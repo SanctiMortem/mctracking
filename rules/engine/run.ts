@@ -17,6 +17,7 @@ import type { CardBehaviour, CopyExceptions } from '../behaviour/types';
 import { checkCommanderStateBasedActions, type SbaProposal } from '../sba/commander';
 import { applyOverlay, currentPT, emptyOverlay, forgetObjects, GOLDFISH, lastsWithSource, newObjects, pruneOverlay, type Delayed, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 import { charsFor } from './characteristics';
+import { abilitiesNow, recordNow } from './abilitiesNow';
 import { covers } from './statics';
 import { castsThisTurn, contextOf, detectTriggers, listenersOf, matches, memoryFor, remember, STEP_OF, type GameEvent, type Listener, type Triggered, type TurnMemory } from '../stack/triggers';
 import { apnap } from '../stack/stack';
@@ -304,10 +305,9 @@ function regenerate(events: TableEvent[], view: EngineView, notes: string[], beh
  * on the cards it exiled — only when `by`'s own text speaks of "tokens created with this" / "cards
  * exiled with this" (so other cards cost nothing).
  */
-function madeWith(table: TableState, by: string, happened: GameEvent[], events: TableEvent[], /** What the effect said, before replacement effects. */ told: TableEvent[], behaviourOf: BehaviourOf): TableEvent[] {
+function madeWith(table: TableState, by: string, happened: GameEvent[], events: TableEvent[], /** What the effect said, before replacement effects. */ told: TableEvent[], /** What `by` says, abilities it was given included (613.1f). */ b: CardBehaviour | null): TableEvent[] {
   const c = table.cards[by];
-  const b = c ? behaviourOf(c.copyOf ?? c.defId) : null;
-  if (!b) return [];
+  if (!c || !b) return [];
   const text = wantsMarks(b);
   const out: TableEvent[] = [];
   if (text.created) for (const e of happened) if (e.kind === 'token_created' && e.obj.iid && table.cards[e.obj.iid]) out.push({ type: 'choose', seat: c.controller, iid: e.obj.iid, key: 'createdWith', value: by });
@@ -372,10 +372,12 @@ function describeEnchant(spec: { types?: string[]; noun?: string; controller?: s
 /** The Auras with umbra armor (702.89a) attached to a permanent. */
 export function armorsOf(view: EngineView, behaviourOf: BehaviourOf): (host: string) => string[] {
   const onField = view.table.players.flatMap((p) => p.zones.battlefield);
+  const chars = charsFor(view, behaviourOf);
   return (host) => onField.filter((x) => {
     const c = view.table.cards[x];
-    if (!c || c.attachedTo !== host || c.faceDown) return false;
-    return !!behaviourOf(c.copyOf ?? c.defId)?.faces[c.faceIndex]?.abilities.some((a) => a.kind === 'keyword' && /^(umbra|totem) armor$/i.test(a.name));
+    if (!c || c.attachedTo !== host) return false;
+    // (As it is now: one that lost its abilities, or is face down, has none, 613.1f, 708.2.)
+    return !!chars(x)?.keywords.some((k) => /^(umbra|totem) armor$/i.test(k));
   });
 }
 
@@ -790,9 +792,8 @@ export function settle(
     // Skullbriar (counters_remain): its own move keeps its counters (not to a hand or library).
     const keeps = (iid: string) => {
       const c = out.table.cards[iid];
-      const b = c ? behaviourOf(c.copyOf ?? c.defId) : null;
-      // (400.7, 113.10: one that lost its abilities where it was no longer has that one.)
-      return !!b?.faces[c?.faceIndex ?? 0]?.abilities.some((a) => a.kind === 'static' && a.effect.kind === 'counters_remain') && !charsFor({ table: out.table, overlay }, behaviourOf)(iid)?.noAbilities;
+      // (400.7, 113.10, 708.2a: one that lost its abilities where it was, or was face down there, has no such ability.)
+      return !!c && !c.faceDown && !!recordNow({ table: out.table, overlay }, behaviourOf, iid)?.faces[c.faceIndex]?.abilities.some((a) => a.kind === 'static' && a.effect.kind === 'counters_remain');
     };
     const replaced0 = fish.filter((e) => !toFish(e)).flatMap((e): TableEvent[] => {
       // "Your life total can't change", "players can't gain life" (119.7-8): the life event doesn't happen.
@@ -805,11 +806,14 @@ export function settle(
       // "As this is turned face up, put five +1/+1 counters on it" (614.1c): with the turning, by any route
       // (its own morph cost, or an effect that turns it face up).
       if (e.type === 'flip' && e.faceDown === false) {
-        const c = out.table.cards[e.iid];
         const more: TableEvent[] = [];
-        for (const a of (c ? behaviourOf(c.copyOf ?? c.defId) : null)?.faces[c?.faceIndex ?? 0]?.abilities ?? []) {
+        // Asked of the permanent as it would be face up: with no abilities then (an Aura on it takes them), there is no such
+        // replacement. (By analogy with 614.12, which says so for entering: no rule states it for turning face up.)
+        // (One that returned face down in these very events is on the battlefield only after them.)
+        const came = out.table.players.some((p) => p.zones.battlefield.includes(e.iid)) ? [] : fish.slice(0, fish.indexOf(e)).filter((x) => x.type === 'move' && x.iids.includes(e.iid));
+        const up = out.table.cards[e.iid] ? [...came, e].reduce((t, x) => apply(t, x), out.table) : out.table;
+        for (const { ability: a } of abilitiesNow({ table: up, overlay }, behaviourOf, e.iid)) {
           if (a.kind !== 'replacement' || a.effect.kind !== 'turned_face_up_with_counters') continue;
-          const up = apply(out.table, e);
           const barred = countersBarred({ table: out.table, overlay }, behaviourOf, e.iid, a.effect.counter, { as: () => charsFor({ table: up, overlay }, behaviourOf)(e.iid) });
           if (barred) { out.notes.push(`${publicName(up, e.iid, 'That permanent')} can't have ${a.effect.counter} counters put on it (${ruleSource({ table: out.table, overlay }, barred)})`); continue; }
           if (typeof a.effect.amount === 'number') more.push({ type: 'counter', seat: e.seat, iid: e.iid, kind: a.effect.counter, delta: a.effect.amount });
@@ -869,7 +873,7 @@ export function settle(
     }
     // "Tokens created with this" / "cards exiled with this": noted on the token or card (it forgets when it moves on).
     const by = isFirstBatch && options.by && out.table.cards[options.by] ? options.by : null;
-    const marks = by ? madeWith(first.table, by, first.happened, replaced, events, behaviourOf) : [];
+    const marks = by ? madeWith(first.table, by, first.happened, replaced, events, recordNow({ table: before, overlay: out.overlay }, behaviourOf, by)) : [];
     // 400.7, 607.2a: a permanent that enters with an id seen before is a new object: the cards its old self exiled aren't "exiled with" it.
     if (entered.length) for (const p of first.table.players) for (const iid of p.zones.exile) {
       const host = first.table.cards[iid]?.chosen?.exiledWith;
@@ -1014,7 +1018,8 @@ export function settle(
     // "when this is turned face up" sees it once, as the card it now is.
     for (const e of replaced) {
       if (e.type !== 'flip' || e.faceDown !== false || !out.table.cards[e.iid]?.faceDown || synced.cards[e.iid]?.faceDown !== false) continue;
-      const obj = objInfo(synced, e.iid);
+      // (With everything that applies to it now: an artifact something makes a creature is a creature turned face up, 613.1d.)
+      const obj = charsFor({ table: synced, overlay }, behaviourOf)(e.iid) ?? objInfo(synced, e.iid);
       if (!obj || !synced.players.some((p) => p.zones.battlefield.includes(e.iid))) continue;
       extra = [...extra.filter((x) => !(x.kind === 'turned_face_up' && x.obj.iid === e.iid)), { kind: 'turned_face_up', obj }];
     }
@@ -1117,7 +1122,8 @@ export function settle(
         if (!/\bAura\b/.test(sub)) return null;
         // 303.4c: the Aura's "enchant …" no longer describes what it's on (as its own controller reads it).
         // (702.103b: a bestowed Aura has enchant creature; when that ends it is a creature again, 702.103f.)
-        const spec = c.chosen?.bestowed ? BESTOW_TARGET : enchantSpec(behaviourOf(c.copyOf ?? c.defId), c.faceIndex);
+        // (By the enchant ability it has now, 613.1f: with none, nothing makes what it is on illegal and it stays, 702.5a.)
+        const spec = c.chosen?.bestowed ? BESTOW_TARGET : enchantSpec(recordNow({ table: out.table, overlay: out.overlay }, behaviourOf, iid), c.faceIndex);
         // ("Enchant creature card in a graveyard" describes what it took, not what it's on now.)
         if (!spec || (spec.zone && spec.zone !== 'battlefield') || spec.noun === 'card') return null;
         return fitsObject({ ...spec, quantifier: 'a', zone: undefined }, on, { controller: c.controller, sourceIid: iid }) === false ? `it enchants only ${describeEnchant(spec)}` : null;

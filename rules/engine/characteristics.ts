@@ -21,11 +21,11 @@
 import { ownTypeLine } from './halves';
 import type { CardDef, CardInstance, SeatId, TableState } from '@/game/types';
 import type { Ability, Amount, ObjectSpec, StaticEffect } from '../behaviour/types';
-import { stationCreatureAt, turnMeta, type RulesOverlay } from '../state/overlay';
+import { currentPT, stationCreatureAt, turnMeta, type RulesOverlay } from '../state/overlay';
 import { evalAmount } from './conditions';
 import { defIdOf, fitsObject, NON_CREATURE_SUBTYPES, objInfo, offTheBattlefield, type ObjInfo, rememberTable } from './objects';
 import type { BehaviourOf, EngineView } from './run';
-import { activeStatics, covers, staticStands, timestampOf, type ActiveStatic } from './statics';
+import { activeStatics, covers, judgedAgain, staticStands, timestampOf, type ActiveStatic } from './statics';
 import { tick } from './budget';
 import { definesPT } from './copyExceptions';
 import { oncePerMoment } from './viewCache';
@@ -235,7 +235,7 @@ export interface Computed {
 
 /** Does any card of the game have changeling (604.3)? Kept per set of card definitions and lookup. */
 const changelings = new WeakMap<object, WeakMap<BehaviourOf, { of: number; any: boolean }>>();
-function changelingAbout(defs: TableState['defs'], behaviourOf: BehaviourOf): boolean {
+export function changelingAbout(defs: TableState['defs'], behaviourOf: BehaviourOf): boolean {
   let by = changelings.get(defs);
   if (!by) changelings.set(defs, by = new WeakMap());
   const ids = Object.keys(defs);
@@ -315,7 +315,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     if (typeof ex.toughness === 'number') w.toughness = ex.toughness;
     if (ex.colors) w.colors = ex.colors.map((c) => COLOR_CODE[c] ?? c);
     for (const k of [...(ex.keywords ?? []), ...(ex.abilities ?? []).flatMap((a) => (a.kind === 'keyword' ? [`${a.name}${a.param ? ` ${a.param}` : ''}`] : []))]) { w.keywords.add(k.toLowerCase()); w.kw.set(k.toLowerCase(), { source: 'printed' }); }
-    if (ex.abilities?.some((a) => !['triggered', 'activated', 'static', 'keyword'].includes(a.kind))) warnings.push(`${table.defs[defIdOf(table.cards[iid])]?.name}: a copy with an extra ability the engine doesn't apply — do it by hand`);
+    if (ex.abilities?.some((a) => !['triggered', 'activated', 'static', 'keyword', 'replacement'].includes(a.kind))) warnings.push(`${table.defs[defIdOf(table.cards[iid])]?.name}: a copy with an extra ability the engine doesn't apply — do it by hand`);
   }
 
   // Combat and "modified" (700.9: counters, or equipped / enchanted by its controller's permanent), for filters.
@@ -330,6 +330,9 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     const att = table.cards[x].attachedTo;
     if (att && table.cards[att] && table.cards[x].controller === table.cards[att].controller && work.get(x)!.subtypes.some((t) => /^(Equipment|Aura)$/i.test(t))) equippedByOwn.add(att);
   }
+  /** What is attached to each permanent, for "equipped" and "enchanted" (301.5, 303.4). */
+  const wears = new Map<string, string[]>();
+  for (const x of iids) { const att = table.cards[x].attachedTo; if (att) wears.set(att, [...(wears.get(att) ?? []), x]); }
   const modifiedSet = new Set(iids.filter((iid) => equippedByOwn.has(iid) || Object.values(table.cards[iid].counters).some((n) => n > 0)));
   // A permanent as the layers have made it so far. Every static looks at every permanent, and most looks find
   // nothing changed since the last: kept until that permanent changes (`apply` drops the ones it changed; anything
@@ -366,6 +369,8 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     o.blocking = blocking.has(iid);
     o.modified = modifiedSet.has(iid);
     if (w.allCreatureTypes) o.allCreatureTypes = true;
+    const on = wears.get(iid);
+    if (on) o.attachedLines = on.map((x) => typeLineOf(work.get(x)!));
     const ex = exceptions?.[iid];
     if (ex?.noManaCost) { o.manaValue = 0; o.manaCost = ''; }
     else if (ex?.manaCost) { o.manaValue = manaCostValue(ex.manaCost); o.manaCost = ex.manaCost; }
@@ -377,7 +382,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
   // 613.7: within a layer, effects apply in timestamp order, whether they come from a static ability
   // (its permanent's timestamp) or from a resolved spell or ability (when it was made). Ties keep the
   // order given here: static abilities first.
-  const statics = activeStatics(view, behaviourOf);
+  let statics = activeStatics(view, behaviourOf);
   /** `s`: a static ability's step, done with `apply` (which keeps `seen` right by itself). `on`: the one permanent this step changes. */
   type Step = { ts: number; run: () => void; s?: ActiveStatic; on?: string };
   /** What a step that has just run changed is read again. */
@@ -408,7 +413,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     }
   };
   /** 613.4a, 613.5: a number counted inside the layers sees the types, colours and controllers worked out so far. */
-  const infoNow = (iid: string): ObjInfo | null => (work.has(iid) ? info(iid) : objInfo(table, iid));
+  const infoNow: ((iid: string) => ObjInfo | null) & { everyType?: Set<string> } = (iid) => (work.has(iid) ? info(iid) : objInfo(table, iid));
   const amount = (a: number | Amount, s: ActiveStatic): number | null => {
     if (typeof a === 'number') return a;
     // "… the number of lands defending player controls": the player this permanent is attacking (none while it isn't: 0).
@@ -570,6 +575,40 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     w.power = undefined; w.toughness = undefined; w.pt = [];
   }
   seen.clear();
+  // Maskwood Nexus's second sentence: creature spells you control and creature cards you own that
+  // aren't on the battlefield are every creature type too.
+  const everyType = new Set<string>();
+  for (const s of statics) {
+    if (s.effect.kind !== 'add_types' || s.effect.subtypes !== 'every_creature_type' || !s.certain) continue;
+    const alts = s.effect.what.anyOf ?? [s.effect.what];
+    for (const p of table.players) {
+      for (const z of ['hand', 'library', 'graveyard', 'exile', 'command'] as const) {
+        const here = alts.filter((alt) => (alt.zone ?? (alt.noun === 'spell' ? 'hand' : 'battlefield')) === z);
+        if (!here.length) continue;
+        for (const iid of p.zones[z]) {
+          const o = objInfo(table, iid);
+          if (o && here.some((alt) => fitsObject({ ...alt, quantifier: 'a', zone: undefined, noun: undefined }, o, { controller: s.controller, sourceIid: s.sourceIid }) === true)) everyType.add(iid);
+        }
+      }
+    }
+  }
+  // Changeling is a characteristic-defining ability (604.3, 702.73a): the card is every creature type in every zone.
+  // (Every card of every library: looked through only when some card of the game has it.)
+  if (changelingAbout(table.defs, behaviourOf)) for (const p of table.players) for (const z of ['hand', 'library', 'graveyard', 'exile', 'command'] as const) for (const iid of p.zones[z]) {
+    const c = table.cards[iid];
+    if (!c || c.faceDown || everyType.has(iid)) continue;
+    const face = behaviourOf(defIdOf(c))?.faces[c.faceIndex];
+    if (face && faceKeywords(face).includes('changeling')) everyType.add(iid);
+  }
+  // (What is counted from here on, "the number of Elf cards in your graveyard", sees those too, 604.3.)
+  Object.assign(infoNow, { everyType });
+  // 611.3a, 613.1d-f: "as long as you control an Island", and who is given a static ability, judged with the types they have
+  // now. (Keywords and what changes power come later: not known here, but for the counters and pumps `currentPT` reads.)
+  statics = judgedAgain(view, behaviourOf, statics, () => Object.assign((iid: string): ObjInfo | null => {
+    if (!work.has(iid)) return objInfo(table, iid);
+    const o = info(iid), c = table.cards[iid], pt = o.noPt || c.faceDown ? null : currentPT(c, table.defs[defIdOf(c)], overlay);
+    return { ...o, ...(pt ?? {}), keywords: undefined, ...(o.keywords?.includes('changeling') ? { allCreatureTypes: true } : {}) };
+  }, { everyType }));
 
   // Layer 5: colours.
   inOrder([
@@ -851,31 +890,6 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     const w = work.get(iid);
     return w ? [...w.keywords].map((keyword) => ({ keyword, from: w.kw.get(keyword) ?? { source: 'an effect' } })) : [];
   };
-  // Maskwood Nexus's second sentence: creature spells you control and creature cards you own that
-  // aren't on the battlefield are every creature type too.
-  const everyType = new Set<string>();
-  for (const s of statics) {
-    if (s.effect.kind !== 'add_types' || s.effect.subtypes !== 'every_creature_type' || !s.certain) continue;
-    const alts = s.effect.what.anyOf ?? [s.effect.what];
-    for (const p of table.players) {
-      for (const z of ['hand', 'library', 'graveyard', 'exile', 'command'] as const) {
-        const here = alts.filter((alt) => (alt.zone ?? (alt.noun === 'spell' ? 'hand' : 'battlefield')) === z);
-        if (!here.length) continue;
-        for (const iid of p.zones[z]) {
-          const o = objInfo(table, iid);
-          if (o && here.some((alt) => fitsObject({ ...alt, quantifier: 'a', zone: undefined, noun: undefined }, o, { controller: s.controller, sourceIid: s.sourceIid }) === true)) everyType.add(iid);
-        }
-      }
-    }
-  }
-  // Changeling is a characteristic-defining ability (604.3, 702.73a): the card is every creature type in every zone.
-  // (Every card of every library: looked through only when some card of the game has it.)
-  if (changelingAbout(table.defs, behaviourOf)) for (const p of table.players) for (const z of ['hand', 'library', 'graveyard', 'exile', 'command'] as const) for (const iid of p.zones[z]) {
-    const c = table.cards[iid];
-    if (!c || c.faceDown || everyType.has(iid)) continue;
-    const face = behaviourOf(defIdOf(c))?.faces[c.faceIndex];
-    if (face && faceKeywords(face).includes('changeling')) everyType.add(iid);
-  }
   const of: CharsOf = Object.assign(charsOf, { everyType });
   const plain = (iid: string) => { const w = work.get(iid); return w ? { noAbilities: w.noAbilities, keywords: w.keywords as ReadonlySet<string> } : null; };
   return { of, plain, ptSteps: (iid) => work.get(iid)?.pt ?? [], keywordSources, warnings: [...new Set(warnings)] };

@@ -290,7 +290,7 @@ export function timingProblem(view: EngineView, rules: TimingState, behaviourOf:
     const loyalty = ability.costs.some((c) => c.kind === 'loyalty');
     if (loyalty) {
       const used = loyaltyUsedThisTurn(view, iid);
-      const allowed = loyaltyAllowance(view, seat);
+      const allowed = loyaltyAllowance(view, behaviourOf, seat);
       if (used >= allowed) return `${publicName(table, iid, 'This planeswalker')} has already used ${allowed > 1 ? `${allowed} loyalty abilities` : 'a loyalty ability'} this turn (606.3)`;
     }
     // "You may activate her loyalty abilities any time you could cast an instant" (while the static says so).
@@ -318,10 +318,11 @@ export function loyaltyUsedThisTurn(view: EngineView, iid: string): number {
  * abilities of planeswalkers you control twice each turn rather than only once"). The Chain Veil's
  * one more activation is done by hand.
  */
-export function loyaltyAllowance(view: EngineView, seat: SeatId): number {
+export function loyaltyAllowance(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId): number {
   const twice = view.table.players.flatMap((p) => p.zones.battlefield).some((x) => {
     const c = view.table.cards[x];
-    return c?.controller === seat && /activate the loyalty abilities of planeswalkers you control twice each turn/i.test(view.table.defs[c.copyOf ?? c.defId]?.oracleText ?? '');
+    // (708.2, 613.1f: not while it is face down or has lost its abilities.)
+    return c?.controller === seat && !c.faceDown && !charsFor(view, behaviourOf)(x)?.noAbilities && /activate the loyalty abilities of planeswalkers you control twice each turn/i.test(view.table.defs[c.copyOf ?? c.defId]?.oracleText ?? '');
   });
   return twice ? 2 : 1;
 }

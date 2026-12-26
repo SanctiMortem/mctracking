@@ -32,7 +32,7 @@ import { drawInsteadOf, drawQuestion, insteadEvents, revealTo, type DrawInstead 
 import { defaultRng, shuffled, type Rng } from '@/game/actions';
 import { tableIf, type BehaviourOf, type EngineView } from './run';
 import { stepOf as instructionOf } from '../stack/parts';
-import { liveReplacements, liveStatics, covers, type ActiveReplacement } from './statics';
+import { liveReplacements, liveStatics, covers, switchedOn, type ActiveReplacement } from './statics';
 import { enchantSpec } from './catalog';
 import { tick } from './budget';
 import { mattersFor } from '../stack/matters';
@@ -1143,16 +1143,18 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
         if (target.faceDown) continue;
         // 614.12, 707.5 (the copy effect first, 616.1c): it enters as that object, so the copied card's own "enters tapped",
         // "enters with counters" and "as this enters, choose" apply to it, and a Saga's or planeswalker's first counters.
-        me = charsFor({ table: apply(table, becomes), overlay }, ctx.behaviourOf)(iid) ?? me;
-        todo.splice(todo.indexOf(r) + 1, 0, ...(ctx.behaviourOf(defIdOf(target))?.faces[target.faceIndex]?.abilities ?? []).flatMap((a) => (a.kind === 'replacement' && a.effect.kind !== 'enters_as_copy' ? [{ ...r, effect: a.effect }] : [])));
+        // The copied object's own "except" values come along (707.3), then this effect's own: part of what it enters as (707.9).
+        const inherited = overlay.copyExceptions?.[pick];
+        const ex = mergeCopyExceptions(inherited, e.exceptions);
+        const as = { table: apply(table, becomes), overlay: Object.keys(ex).length ? { ...overlay, copyExceptions: { ...overlay.copyExceptions, [iid]: ex } } : overlay };
+        me = charsFor(as, ctx.behaviourOf)(iid) ?? me;
+        // (Not an ability of a Class level it hasn't, of a locked door, or of a side nobody chose for it.)
+        todo.splice(todo.indexOf(r) + 1, 0, ...[...(ctx.behaviourOf(defIdOf(target))?.faces[target.faceIndex]?.abilities ?? []).filter((a) => switchedOn(a, as.table.cards[iid])), ...(ex.abilities ?? [])].flatMap((a) => (a.kind === 'replacement' && a.effect.kind !== 'enters_as_copy' ? [{ ...r, effect: a.effect }] : [])));
         if (/\bsaga\b/i.test(me.typeLine) && !/\bsaga\b/i.test(printedMe.typeLine)) out.push({ type: 'counter', seat: c.controller, iid, kind: 'lore', delta: 1 });
         const model = table.defs[defIdOf(target)], loyal = Number(target.faceIndex ? model?.faces?.[target.faceIndex]?.loyalty : model?.loyalty);
         if (/\bplaneswalker\b/i.test(me.typeLine) && !/\bplaneswalker\b/i.test(printedMe.typeLine) && loyal > 0) out.push({ type: 'counter', seat: c.controller, iid, kind: 'loyalty', delta: loyal });
         // 310.4b, 310.12a: so do a battle's defense counters and the choice of its protector.
         if (isBattle(me.typeLine) && !isBattle(printedMe.typeLine)) battleEntry(iid, me.typeLine, defIdOf(target), target.faceIndex);
-        // The copied object's own "except" values come along (707.3), then this effect's own.
-        const inherited = overlay.copyExceptions?.[pick];
-        const ex = mergeCopyExceptions(inherited, e.exceptions);
         if (Object.keys(ex).length) ctx.overlayOut?.push({ type: 'copy_exceptions', iid, exceptions: ex });
         if (e.except && !e.exceptions) ctx.notes.push(`${nameOf(table, iid)}: copy "except ${e.except}" — apply that by hand`);
         // "… until end of turn": the engine turns it back when the time is over (rules/engine/turn.ts).

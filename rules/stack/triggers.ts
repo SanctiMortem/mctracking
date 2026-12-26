@@ -628,6 +628,12 @@ function fromAnywhere(te: TriggerEvent, ev: GameEvent): boolean {
   return (te.from ?? 'anywhere') === 'anywhere' && !(te.what.quantifier === 'this' && 'obj' in ev && !!ev.obj?.isToken);
 }
 
+/** Do this listener's abilities of this level, or behind this door, work now (716.2a, 709.5)? Asked by every loop over a listener's abilities. */
+const works = (a: Ability, l: Listener): boolean => {
+  const t = a as { level?: number; door?: number };
+  return !(t.level !== undefined && t.level > (l.level ?? 1)) && !(t.door !== undefined && l.zone === 'battlefield' && l.doors?.[`door${t.door}`] !== '1');
+};
+
 /** Extra copies from "triggers an additional time" effects the listener's controller has. */
 function additionalTimes(ev: GameEvent, listener: Listener, all: Listener[], doubles?: DetectOptions['doubles'], /** The same happening under its other names: a creature that died also left the battlefield (rulings on "a creature dying causes …"). */ same: GameEvent[] = []): number {
   // 603.2d, 110.1: they all say "a triggered ability of a permanent (or creature) you control": one of a card in a
@@ -637,7 +643,7 @@ function additionalTimes(ev: GameEvent, listener: Listener, all: Listener[], dou
   for (const p of all) {
     if (p.zone !== 'battlefield' || p.controller !== listener.controller || !p.behaviour) continue;
     for (const f of p.face !== undefined ? [p.behaviour.faces[p.face]].filter(Boolean) : p.behaviour.faces) for (const a of f.abilities) {
-      if (a.kind !== 'replacement' || a.effect.kind !== 'multiply' || a.effect.what !== 'triggers') continue;
+      if (a.kind !== 'replacement' || a.effect.kind !== 'multiply' || a.effect.what !== 'triggers' || !works(a, p)) continue;
       const e = a.effect;
       if (e.cause && ![ev, ...same].some((x) => matches(e.cause!, x, { iid: p.iid, controller: p.controller }))) continue;
       // 603.2d: only abilities of the permanents the effect names ("a legendary creature you control") trigger again.
@@ -680,7 +686,7 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
   for (const p of [...lookForward, ...lookBack]) {
     if (p.zone !== 'battlefield' || !p.behaviour || looked.has(p.iid)) continue;
     looked.add(p.iid);
-    for (const f of p.face !== undefined ? [p.behaviour.faces[p.face]].filter(Boolean) : p.behaviour.faces) for (const a of f.abilities) if (a.kind === 'static' && a.effect.kind === 'no_triggers' && (a.zone ?? 'battlefield') === 'battlefield') quiet.push({ by: p, effect: a.effect });
+    for (const f of p.face !== undefined ? [p.behaviour.faces[p.face]].filter(Boolean) : p.behaviour.faces) for (const a of f.abilities) if (a.kind === 'static' && a.effect.kind === 'no_triggers' && (a.zone ?? 'battlefield') === 'battlefield' && works(a, p) && (a.condition === undefined || opts.condition?.(a.condition, p, {}) === true)) quiet.push({ by: p, effect: a.effect });
   }
   const seats = [...new Set([...lookForward, ...lookBack].map((l) => l.controller))];
 
@@ -741,7 +747,7 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
       if (stopper) {
         // Said, so the player sees why nothing happened: each of this permanent's abilities that would have triggered.
         l.behaviour.faces.forEach((f, face) => f.abilities.forEach((a: Ability) => {
-          if (a.kind !== 'triggered' || (l.face !== undefined && face !== l.face) || (a.zone ?? 'battlefield') !== 'battlefield') return;
+          if (a.kind !== 'triggered' || (l.face !== undefined && face !== l.face) || (a.zone ?? 'battlefield') !== 'battlefield' || !works(a, l)) return;
           if (elsewhere(a, at)) return;
           if (matches(a.event, ev, l, memory, opts.amount ? (x) => opts.amount!(x, l) : undefined) !== true) return;
           const why = ev.kind === 'enters' ? `${ev.obj.name || 'a permanent'} entering` : ev.kind === 'dies' ? `${ev.obj.name || 'a creature'} dying` : 'that event';
@@ -761,8 +767,7 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
         if (elsewhere(a, at)) return;
         // 603.10a: an ability that works from the graveyard looks back too: its card was there before the event, not put there by it.
         if (back && l.zone === 'graveyard' && !fromAnywhere(a.event, ev) && 'obj' in ev && ev.obj?.iid !== l.iid && buried.has(`${l.iid}:${step ?? ''}`)) return;
-        if (a.level !== undefined && a.level > (l.level ?? 1)) return; // 716.2a
-        if (a.door !== undefined && l.zone === 'battlefield' && l.doors?.[`door${a.door}`] !== '1') return; // 709.5: a locked door
+        if (!works(a, l)) return;
         const m = matches(a.event, ev, l, memory, opts.amount ? (x) => opts.amount!(x, l) : undefined);
         if (m && a.event.on === 'state') {
           const so = opts.condition ? opts.condition(a.event.condition, l, {}) : null;
