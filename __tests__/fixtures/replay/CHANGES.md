@@ -865,3 +865,160 @@ Records taken in: Archdruid's Charm.
   - turn 15, end, line 126 (answer, seat 1): something out of sight came out different: rules.overlay.memory.events; back on course at line 126
 - two-5050 (Yarus v Tyvar the Bellicose): 1 difference; the recorded actions still stand
   - turn 15, main2, line 194 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.23.source.power, rules.overlay.memory.events.23.source.toughness, rules.overlay.memory.events.23.source.attacking, rules.overlay.memory.events.23.source.blocking, rules.overlay.memory.events.23.source.modified, rules.overlay.memory.events.23.source.enteredThisTurn; back on course at line 194
+
+## 2026-12-26: 603.2: 'for the first time each turn' is about the event, so one that already happened before this was on the battlefield was the first (clause pass)
+
+- judgesZones-20 (judgesZones: zones-06 (400.7): once-a-turn triggers of a new object zones-06: "for the first time each turn" starts afresh after a flicker): 1 difference; the computer plays on from line 18
+  - turn 1, main1, line 16 (pass, seat 1): the table came out different; back on course at line 22
+
+## 2026-12-26: clause pass: questions, notes and targets say the whole of what the ability does (durations, whose, how many, the rest of the target's effects, 601.2c, 608.2d); compared field by field with the engine before the pass, nothing but words is different
+
+- four-6011 (Raph & Mikey v Toph v Vihaan v Yedora): 3 differences; the recorded actions still stand
+  - turn 15, beginning_of_combat, line 138 (pass, seat 3): the table came out different; back on course at line 148
+  - turn 19, beginning_of_combat, line 201 (pass, seat 3): the table came out different; back on course at line 209
+  - turn 21, main1, line 227 (pass, seat 3): the table came out different; back on course at line 260
+- four-6015 (Tannuk v Captain Kirk v Ozai v Kolodin): 6 differences; the recorded actions still stand
+  - turn 10, main1, line 62 (cast, seat 0): the table came out different; back on course at line 71
+  - turn 15, main1, line 112 (pass, seat 3): the table came out different; back on course at line 119
+  - turn 17, main1, line 131 (pass, seat 3): something out of sight came out different: rules.notes; back on course at line 131
+- four-6016 (Ozai v Kolodin v Scion of the Ur-Dragon v Beorn the Fierce): 4 differences; the recorded actions still stand
+  - turn 12, beginning_of_combat, line 81 (pass, seat 3): the table came out different; back on course at line 85
+  - turn 16, beginning_of_combat, line 126 (pass, seat 3): the table came out different; back on course at line 135
+  - turn 17, main1, line 148 (answer, seat 0): the table came out different; back on course at line 172
+- four-6022 (Kaalia of the Vast v Fynn v Skullbriar v Captain Kirk): 1 difference; the recorded actions still stand
+  - turn 19, main1, line 192 (cast, seat 2): the table came out different; back on course at line 200
+- four-6023 (Galadriel v Tannuk v Captain Howler v Kolodin): 2 differences; the recorded actions still stand
+  - turn 21, combat_damage, line 176 (pass, seat 3): the table came out different; back on course at line 181
+  - turn 24, combat_damage, line 223 (pass, seat 0): the table came out different; back on course at line 229
+- interactionsOpen-5 (interactionsOpen: J-22: instructions followed one after another are separate events for "one or more" (603.2c, 608.2c) Sword of Hearth and Home: the land and the creature enter together, one event): 1 difference; the recorded actions still stand
+  - turn 3, combat_damage, line 3 (advance, seat 0): the table came out different; back on course at line 9
+- judgesCasting-14 (judgesCasting: casting-06: a spell announces its division as it is cast; a target gone loses its share, the other gets only its own): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 3 (cast, seat 0): the table came out different; back on course at line 11
+- judgesCasting-17 (judgesCasting: casting-06: no more targets than there is damage, and one target takes it all): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 3 (cast, seat 0): the table came out different; back on course at line 6
+- judgesLayers-5 (judgesLayers: layers-01 layers-01: a keyword-filtered grant waits for the effect that gives or takes the keyword (613.8a) a newer "loses flying": the Flier has neither flying nor indestructible): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 3 (cast, seat 0): the table came out different; back on course at line 5
+- judgesLayers-8 (judgesLayers: layers-02 layers-02: a copy of a copy keeps the first copy's exceptions as well as its own (707.3, 707.9b) a token copy "except it has haste" (Kiki-Jiki, Reflection of Kiki-Jiki) of Mimic-as-Bear (flying) has flying and haste): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 6 (cast, seat 0): the table came out different; back on course at line 8
+- judgesLayers-15 (judgesLayers: layers-07 layers-07: what lost all its abilities stops changing costs and replacing events (613.1f) a cost reducer that lost its abilities reduces nothing): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 3 (cast, seat 0): the table came out different; back on course at line 5
+- judgesLayers-16 (judgesLayers: layers-07 layers-07: what lost all its abilities stops changing costs and replacing events (613.1f) a damage replacement that lost its abilities adds nothing): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 3 (cast, seat 0): the table came out different; back on course at line 10
+- judgesLayers-22 (judgesLayers: layers-conforming 707.4: a pumped creature that becomes a copy keeps the pump (5/5 + 3 = 8) and gets flying): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 3 (cast, seat 0): the table came out different; back on course at line 8
+- judgesSba-3 (judgesSba: sba-00: conforming (the first judge's record of what was run) sba-00 514.2: damage wears off together with "until end of turn": a pumped Bear with 4 damage survives cleanup): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 3 (cast, seat 0): the table came out different; back on course at line 11
+- judgesSba-4 (judgesSba: sba-00: conforming (the first judge's record of what was run) sba-00 701.19 / 704.5f: a regeneration shield does not save a creature at toughness 0, but does save one with lethal damage): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 13 (cast, seat 0): the table came out different; back on course at line 16
+- judgesTriggers-11 (judgesTriggers: triggers-02: Staff of the Storyteller gets a story counter for each creation event): 1 difference; the recorded actions still stand
+  - turn 3, main1, line 5 (pass, seat 1): the table came out different; back on course at line 10
+- judgesTriggers-12 (judgesTriggers: triggers-02: Tempt with Bunnies, an opponent accepts: two draws, two Rabbits, two events): 1 difference; the recorded actions still stand
+  - turn 3, main1, line 5 (pass, seat 1): the table came out different; back on course at line 10
+- judgesTriggers-13 (judgesTriggers: triggers-02: Tempt with Discovery, an opponent searches and finds nothing: you search again): 1 difference; the recorded actions still stand
+  - turn 3, main1, line 6 (answer, seat 0): the table came out different; back on course at line 9
+- judgesTriggers-16 (judgesTriggers: triggers-02: two opponents accept: Staff of the Storyteller gets three story counters): 1 difference; the recorded actions still stand
+  - turn 3, main1, line 6 (pass, seat 2): the table came out different; back on course at line 17
+- judgesZones-14 (judgesZones: zones-04 (611.2b, 400.7): "for as long as" ends when its source leaves, even if it comes straight back zones-04: control for as long as you control this): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 6 (pass, seat 2): the table came out different; back on course at line 20
+- judgesZones-15 (judgesZones: zones-04 (611.2b, 400.7): "for as long as" ends when its source leaves, even if it comes straight back zones-04: flickered in response, the old trigger gives control of nothing): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 6 (pass, seat 2): the table came out different; back on course at line 19
+- liveLayers-1 (liveLayers: control, base power/toughness and what goes on top "creatures your opponents control can't have or gain flying": printed or gained, it isn't there): 1 difference; the recorded actions still stand
+  - turn 2, main1, line 6 (cast, seat 1): the table came out different; back on course at line 9
+- liveLayers-3 (liveLayers: control, base power/toughness and what goes on top base power/toughness set to 1/1 (7b), then +1/+1 counters and a pump on top (7c)): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 7 (cast, seat 0): the table came out different; back on course at line 9
+- liveLayers-4 (liveLayers: losing all abilities (613.1f, 613.6, 613.8) keeps a rule a spell put on the permanent ("can't block this turn"): it isn't one of its abilities): 1 difference; the recorded actions still stand
+  - turn 1, main2, line 12 (answer, seat 0): something out of sight came out different: rules.notes; back on course at line 12
+- liveLayers-5 (liveLayers: losing all abilities (613.1f, 613.6, 613.8) stops the anthem that comes from the affected permanent, whatever the timestamps): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 5 (pass, seat 0): something out of sight came out different: rules.notes, rules.recent; back on course at line 5
+- liveLayers-6 (liveLayers: losing all abilities (613.1f, 613.6, 613.8) what it did in an earlier layer stays: its type-changing effect (layer 4) goes on after it loses its abilities in layer 6): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 5 (pass, seat 0): something out of sight came out different: rules.notes, rules.recent; back on course at line 5
+- liveLayers-8 (liveLayers: timestamp order inside a layer (613.7) 6: flying gained until end of turn, then "creatures lose flying" arrives: no flying; the other way round it flies): 2 differences; the recorded actions still stand
+  - turn 1, main1, line 3 (cast, seat 0): the table came out different; back on course at line 8
+  - turn 1, main1, line 12 (cast, seat 0): the table came out different; back on course at line 14
+- liveLayers-9 (liveLayers: timestamp order inside a layer (613.7) 7b: an Aura sets 1/1, then a spell sets 5/5: the spell is newer and wins): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 6 (cast, seat 0): the table came out different; back on course at line 8
+- liveLayers-10 (liveLayers: timestamp order inside a layer (613.7) 7b: the spell sets 5/5, then the Aura arrives: the Aura is newer and wins): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 3 (cast, seat 0): the table came out different; back on course at line 8
+- liveTriggers-8 (liveTriggers: events the detector now sees becoming the target of a spell): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 3 (cast, seat 0): the table came out different; back on course at line 6
+- liveTriggersDelayed-1 (liveTriggersDelayed: delayed triggers are about their own objects and end with the turn (R10) another creature's hit never sets it off): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 3 (cast, seat 0): the table came out different; back on course at line 7
+- liveTriggersDelayed-2 (liveTriggersDelayed: delayed triggers are about their own objects and end with the turn (R10) only the named creature sets it off, once per hit, and not on a later turn): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 3 (cast, seat 0): the table came out different; back on course at line 9
+- liveZonesCopies-1 (liveZonesCopies: a copy of a commander a token copy of a commander is not a commander: when it dies nobody is asked about the command zone): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 3 (cast, seat 0): the table came out different; back on course at line 8
+- liveZonesCopies-6 (liveZonesCopies: token copies (707.2) "except it's 1/1 and isn't legendary": the token is 1/1, and the legend rule leaves both alone): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 3 (cast, seat 0): the table came out different; back on course at line 5
+- playCouncilDelayed-8 (playCouncilDelayed: PC-49: the other delayed triggers "whenever that creature deals combat damage this turn": gone with the creature): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 3 (cast, seat 0): the table came out different; back on course at line 10
+- judgesOpen-12 (judgesOpen: open-09: "you may cast that card" as an ability resolves, paying its costs (608.2g) open-09: Conduit of Worlds declined: other spells can still be cast): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 3 (activate, seat 0): the table came out different; back on course at line 8
+- dec22Playtest-15 (dec22Playtest: PH-04: backup N (702.165a) on another creature: the counter, and the abilities printed below backup until end of turn): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 5 (pass, seat 1): the table came out different; back on course at line 12
+- judgesPay-46 (judgesPay: pay-10: the words of the question pay-10: the cost is said in words, not by its kind): 1 difference; the recorded actions still stand
+  - turn 3, main1, line 15 (pass, seat 1): something out of sight came out different: rules.private.0.question.drawn; back on course at line 15
+- judgesPay-35 (judgesPay: pay-05, pay-06: costs that are not mana are taken whole or not offered pay-06: Torment of Hailfire: one of the two is really taken; with neither, 3 life is lost unasked): 1 difference; the recorded actions still stand
+  - turn 3, main1, line 5 (pass, seat 1): the table came out different; back on course at line 8
+- liveRound3CardsA2-7 (liveRound3CardsA2: "its owner may play it for as long as it remains exiled; a spell cast this way costs {2} more" the exiled card is its owner's to cast, for its cost plus {2} (on the pay sheet, not "by hand")): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 6 (answer, seat 0): the table came out different; back on course at line 9
+- liveRound3CardsA-5 (liveRound3CardsA: "for each colour, put a +1/+1 counter on a Dragon you control of that colour; five Dragons this way wins" a five-coloured Dragon can take several of the counters, but then fewer than five Dragons got one: no win): 1 difference; the recorded actions still stand
+  - turn 3, upkeep, line 6 (pass, seat 1): the table came out different; back on course at line 8
+- two-5002 (Errant and Giada v Arcades): 3 differences; the recorded actions still stand
+  - turn 13, main1, line 88 (cast, seat 1): the table came out different; back on course at line 107
+  - turn 14, main1, line 110 (pass, seat 1): the table came out different; back on course at line 119
+  - turn 18, main1, line 151 (answer, seat 0): the table came out different; back on course at line 156
+- two-5004 (Toph v Goro-Goro and Satoru): 2 differences; the recorded actions still stand
+  - turn 9, main1, line 76 (cast, seat 0): the table came out different; back on course at line 82
+  - turn 11, main1, line 105 (cast, seat 0): the table came out different; back on course at line 110
+- two-5012 (Kitt Kanto v Kaalia of the Vast): 7 differences; the recorded actions still stand
+  - turn 5, beginning_of_combat, line 36 (pass, seat 0): the table came out different; back on course at line 39
+  - turn 7, beginning_of_combat, line 53 (pass, seat 0): the table came out different; back on course at line 58
+  - turn 9, main1, line 67 (cast, seat 0): the table came out different; back on course at line 77
+- two-5018 (Ingris Stingerquill v Skullbriar): 4 differences; the recorded actions still stand
+  - turn 12, beginning_of_combat, line 98 (pass, seat 1): the table came out different; back on course at line 106
+  - turn 14, beginning_of_combat, line 124 (pass, seat 1): the table came out different; back on course at line 144
+  - turn 15, main1, line 145 (cast, seat 1): the table came out different; back on course at line 160
+- two-5019 (Fynn v Tannuk): 1 difference; the recorded actions still stand
+  - turn 4, main1, line 24 (cast, seat 1): the table came out different; back on course at line 31
+- two-5020 (Galadriel v Atla Palani): 1 difference; the recorded actions still stand
+  - turn 12, declare_attackers, line 88 (answer, seat 1): the table came out different; back on course at line 95
+- two-5026 (Captain Howler v Esika): 2 differences; the recorded actions still stand
+  - turn 10, main1, line 77 (pass, seat 0): something out of sight came out different: rules.notes; back on course at line 77
+  - turn 11, main1, line 91 (answer, seat 0): the table came out different; back on course at line 119
+- two-5031 (Scion of the Ur-Dragon v Hearthhull): 1 difference; the recorded actions still stand
+  - turn 13, main1, line 117 (pass, seat 1): the table came out different; back on course at line 124
+- two-5036 (Henzie "Toolbox" Torre v Ingris Stingerquill): 1 difference; the recorded actions still stand
+  - turn 13, beginning_of_combat, line 92 (answer, seat 1): something out of sight came out different: rules.private.1.question.items.0.label, rules.private.1.question.items.1.label; back on course at line 92
+- two-5038 (Marisi v Galadriel): 5 differences; the recorded actions still stand
+  - turn 8, end, line 69 (answer, seat 0): the table came out different; back on course at line 72
+  - turn 9, combat_damage, line 95 (answer, seat 1): the table came out different; back on course at line 101
+  - turn 10, end, line 119 (answer, seat 0): the table came out different; back on course at line 122
+- two-5042 (Raph & Mikey v Atla Palani): 3 differences; the recorded actions still stand
+  - turn 10, upkeep, line 60 (pass, seat 0): the table came out different; back on course at line 60
+  - turn 14, main1, line 109 (answer, seat 1): the table came out different; back on course at line 113
+  - turn 15, end, line 125 (cast, seat 1): the table came out different; back on course at line 126
+
+## 2026-12-26: clause pass: the repaired records of the cards in these decks (docs/ENGINE_CLAUSE_PASS.md)
+
+Records taken in: Miren, the Moaning Well, Scourge of the Throne, Bringer of the Last Gift, Ugin, the Ineffable, Plagon, Lord of the Beach, Rite of Consumption, Windbrisk Heights, Wrenn and Realmbreaker, Ojer Taq, Deepest Foundation // Temple of Civilization, Susur Secundi, Void Altar, Monstrous Emergence, Dancing from Dark to Dawn, Serpent's Soul-Jar, Passionate Archaeologist, Arena of Glory, Momentous Fall, The Irencrag, Valki, God of Lies // Tibalt, Cosmic Impostor, Sword of Hearth and Home, Grab the Prize, Inscription of Abundance, Life's Legacy, Ugin's Labyrinth, Altar of Dementia, Skyclave Apparition, Oswald Fiddlebender, Greater Good, Kazuul's Fury // Kazuul's Cliffs, Birthing Pod.
+
+- four-6015 (Tannuk v Captain Kirk v Ozai v Kolodin): 2 differences; the recorded actions still stand
+  - turn 16, main1, line 124 (pass, seat 3): the table came out different; back on course at line 131
+  - turn 22, main1, line 188 (pass, seat 3): the table came out different; back on course at line 192
+- four-6022 (Kaalia of the Vast v Fynn v Skullbriar v Captain Kirk): 1 difference; the recorded actions still stand
+  - turn 19, main1, line 192 (cast, seat 2): the table came out different; back on course at line 200
+- four-6023 (Galadriel v Tannuk v Captain Howler v Kolodin): 2 differences; the recorded actions still stand
+  - turn 22, main1, line 181 (pass, seat 3): something out of sight came out different: rules.stack.history.24.item.effects.2.together; back on course at line 181
+  - turn 25, main1, line 229 (pass, seat 2): something out of sight came out different: rules.stack.history.37.item.effects.2.together; back on course at line 229
+- two-5017 (Kambal v Skullbriar): 2 differences; the recorded actions still stand
+  - turn 6, main1, line 41 (pass, seat 0): something out of sight came out different: rules.stack.history.5.item.effects.0.amount.of.paid, rules.stack.history.5.item.effects.0.amount.of.types; back on course at line 41
+  - turn 16, upkeep, line 193 (answer, seat 0): something out of sight came out different: rules.stack.history.34.item.effects.0.amount.of.paid, rules.stack.history.34.item.effects.0.amount.of.types, rules.stack.history.34.item.effects.1.amount.of.paid, rules.stack.history.34.item.effects.1.amount.of.types; back on course at line 193
+- two-5018 (Ingris Stingerquill v Skullbriar): 1 difference; the recorded actions still stand
+  - turn 15, main1, line 145 (cast, seat 1): the table came out different; back on course at line 160
+- two-5020 (Galadriel v Atla Palani): 1 difference; the recorded actions still stand
+  - turn 16, main1, line 137 (answer, seat 0): the table came out different; back on course at line 142
+- two-5026 (Captain Howler v Esika): 1 difference; the recorded actions still stand
+  - turn 9, main1, line 71 (answer, seat 0): the table came out different; back on course at line 77
+- two-5038 (Marisi v Galadriel): 2 differences; the recorded actions still stand
+  - turn 10, main1, line 101 (answer, seat 1): something out of sight came out different: rules.stack.history.22.item.effects.2.together; back on course at line 101
+  - turn 12, main1, line 144 (answer, seat 1): something out of sight came out different: rules.stack.history.34.item.effects.2.together; back on course at line 144

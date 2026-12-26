@@ -869,7 +869,9 @@ function say(raw: Effect, st: WordsState): string {
         const dest = e.restTo ? ` and put one ${zoneTo(e.to)}${e.tapped ? ' tapped' : ''} and the ${n > 2 ? 'rest' : 'other'} ${zoneTo(e.restTo)}` : e.to === 'battlefield' ? ` and put ${many ? 'them' : 'it'} onto the battlefield${e.tapped ? ' tapped' : ''}` : e.to === 'hand' ? ` and put ${many ? 'them' : 'it'} into ${possessive(e.who)} hand` : e.to === 'graveyard' ? ` and put ${many ? 'them' : 'it'} into ${possessive(e.who)} graveyard` : e.to === 'library_top' ? ` and put ${many ? 'them' : 'it'} on top` : '';
         const or = e.orTo ? ` and put it ${e.orTo.to === 'battlefield' ? `onto the battlefield${e.orTo.tapped ? ' tapped' : ''}` : `into ${possessive(e.who)} ${e.orTo.to}`} if it's ${cardWords({ ...e.orTo.what, quantifier: 'a', noun: 'card' })}, otherwise into ${possessive(e.who)} ${e.to}` : '';
         const zones = ['library', ...(e.alsoFrom ?? [])].join(' and/or ');
-        return `${e.optional ? `${mayDo(e.who)} search` : by(e.who, 'search')} ${possessive(e.who)} ${zones} for ${count}${card}${or || dest}${e.countAmount !== undefined ? whereIs('X', e.countAmount) : ''}`;
+        const doer = by(e.who, 'search'), other = !e.optional && doer !== 'search' && doer !== 'you search'; // ("Ana searches their library for a land card and puts it …")
+        const rest = `${or || dest}`;
+        return `${e.optional ? `${mayDo(e.who)} search` : doer} ${other ? 'their' : possessive(e.who)} ${zones} for ${count}${card}${other ? rest.replace(/^ and put /, ' and puts ').replace(/\b\S+'s (?=hand|library|graveyard)/g, 'their ') : rest}${e.countAmount !== undefined ? whereIs('X', e.countAmount) : ''}`;
       }
       case 'shuffle': return e.what || e.zones?.length ? `${by(e.who, 'shuffle')} ${[...(e.what ? [what] : []), ...(e.zones?.length ? [`${possessive(e.who)} ${e.zones.join(' and ')}`] : [])].join(' and ')} into ${e.who === 'you' || e.zones?.length ? possessive(e.who) : "its owner's"} library` : by(e.who, 'shuffle');
       case 'return_from_graveyard': {
