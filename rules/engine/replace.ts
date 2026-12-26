@@ -108,6 +108,11 @@ export interface UsedShield {
 }
 
 const nameOf = (t: TableState, iid: string) => publicName(t, iid);
+/** 616.1: the words for effects a player chooses between: the card each comes from, and whose it is when two of them share a name. */
+const sourceLabels = (t: TableState, rs: { sourceIid: string; controller: SeatId }[]) => rs.map((r) => {
+  const name = nameOf(t, r.sourceIid), alike = rs.filter((x) => nameOf(t, x.sourceIid) === name);
+  return `${name}${alike.length > 1 ? ` (${t.players[r.controller]?.name})` : ''}`;
+});
 
 /** Seats a replacement's `who` covers, from its controller's point of view. */
 function whoCovers(who: string | undefined, seat: SeatId, controller: SeatId): boolean {
@@ -697,7 +702,7 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
           let pick = rest[0];
           // 616.1: when the order matters (not only "draw N instead" for the same player), the player drawing chooses.
           if (rest.length > 1 && rest.some((r) => plain(r)?.to !== e.seat)) {
-            const options = rest.map((r) => nameOf(table, r.sourceIid));
+            const options = sourceLabels(table, rest);
             const a = ctx.choose?.({ kind: 'choose_option', seat: e.seat, options, text: `${who}: you would draw ${count} card${count === 1 ? '' : 's'} — several effects replace that; which applies first? (616.1)`, ask: askKey('drawOrder', { n: count }) });
             if (typeof a === 'number' && rest[a]) pick = rest[a];
             else ctx.notes.push(`${options.join(', ')}: each replaces ${who}'s draw; ${options[0]} was applied first — ${who} chooses (616.1)`);

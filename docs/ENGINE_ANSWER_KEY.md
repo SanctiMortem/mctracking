@@ -32,7 +32,6 @@ measures the rate. The key tells whether what was right stays right, and what wa
 | R2-213.1, R6-202.0 | choice | 106.1b, 605.4a, 608.2d | The colour of "one mana of any color" from a triggered mana ability is chosen as the ability resolves | It floats as "any" and gets its colour as it is spent; nobody is asked | wrong |
 | R4-137.6 | choice | 106.1b, 605.3b, 608.2d | The same for an activated mana ability that makes two mana in any combination of colours | The same: two "any" float | wrong |
 | R5-035.4 | choice | 601.2g-h, 118.3a, 106.4 | A player who taps two Forests for a {1}{G} spell while {W} floats may pay with {G}{G} and keep the {W} | Generic mana is taken from the pool in a fixed order, W U B R G (`spendPool`, `rules/engine/mana.ts`); the {W} is spent, a {G} is left, nobody is asked. {W}{W} later in the phase is one short | wrong |
-| R6-198.0 | choice | 701.23a, 608.2d | A search of "library and/or graveyard" may be of the library alone | Offers both, or the graveyard alone. The result is the same as choosing both and taking the card from the library, so nothing is lost but the option | wrong |
 | R4-213.5 | text | 704.5j | The legend rule's question names both permanents | The one made in the same resolution is offered without a name (on the phone's table it doesn't exist yet) | wrong |
 
 **Repaired since the key found it:** R3-007.1 to .4 (702.78a): both creatures were tapped for conspire and its trigger was lost when the spell's target was asked for during the cast, so there was no copy. It held on the engines of

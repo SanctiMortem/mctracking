@@ -176,7 +176,8 @@ function about(a: (typeof ABOUT)[number], l: (typeof LEAVING)[number], state: St
     const ear = card('Ear', 'Enchantment', { manaCost: '{1}', manaValue: 1 }, [{ kind: 'triggered', event: l.on, effects: a.effects }]);
     const b = new Bench(`${l.kind} ${a.kind} / ${state} / ${then}`, subject(), state, 1, [{ battlefield: ['Ear'] }], [CUB, GEAR, ear]);
     b.extra = [CUB, GEAR, ear];
-    if (state === 'came back') b.strike(state);
+    // (The blink is a leaving itself, 603.6c: what it set off is done before the event looked at.)
+    if (state === 'came back') { b.strike(state); b.settle(); b.replies(); }
     b.setup({ type: 'counter', seat: 1, iid: b.it, kind: '+1/+1', delta: 2 });
     b.replies();
     // (What it is right before the event; a token copy of it has no counters, 707.2.)

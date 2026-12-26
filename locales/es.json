@@ -2288,6 +2288,18 @@
       "canPick": "puedes elegirla"
     },
     "askq": {
+      "removeWhichCounter": "¿Qué contador quitas?",
+      "moveWhichCounter": "¿Qué contador mueves?",
+      "moveCounterFrom": "¿Qué contador mueves de {{card}}?",
+      "removeHowManyOf": "¿Cuántos contadores {{counter}} quitas de {{card}}? (tiene {{x}}; faltan {{left}} por quitar)",
+      "removeHowManyOfAtLeast": "¿Cuántos contadores {{counter}} quitas de {{card}}? (tiene {{x}}; faltan {{left}} por quitar, al menos {{min}} de aquí)",
+      "moveHowManyOf": "¿Cuántos contadores {{counter}} mueves de {{card}}? (tiene {{x}}; faltan {{left}} por mover)",
+      "moveHowManyOfAtLeast": "¿Cuántos contadores {{counter}} mueves de {{card}}? (tiene {{x}}; faltan {{left}} por mover, al menos {{min}} de aquí)",
+      "pickedToTop": "{{ask}} (la última que elijas queda hasta arriba)",
+      "pickedToBottom": "{{ask}} (la última que elijas queda hasta abajo)",
+      "cardsAttackSame": "{{cards}}: ¿atacan todas al mismo jugador o planeswalker?",
+      "theyAttackSame": "Las {{x}} criaturas: ¿atacan todas al mismo jugador o planeswalker?",
+      "manaLeftOver": "{{card}} da más maná del que pide este costo. ¿Qué maná? (el que no gastes se queda en tu reserva)",
       "and": "y",
       "or": "o",
       "kickModes": "¿Pagar el estímulo (kicker) de {{card}}? (así puede tener más de sus modos)",
@@ -2360,6 +2372,8 @@
       "roll": "Tira un d{{sides}}",
       "discardRandom": "Descarta una carta al azar (1 de {{of}})",
       "opt": {
+        "searchLibrary": "Solo la biblioteca",
+        "eachOfThem": "Elegir para cada una",
         "entersUntapped": "Entra enderezada",
         "entersTapped": "Entra girada",
         "pile": "Montón {{k}}: {{names}}",

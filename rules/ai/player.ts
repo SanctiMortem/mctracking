@@ -3598,7 +3598,7 @@ export class AiPlayer implements Opponent {
           set(`${k} times`);
           return k;
         }
-        const x = Math.min(/\bX\b/.test(ask) ? this.pendingX : 1, q.max ?? Infinity);
+        const x = Math.max(q.min ?? 0, Math.min(/\bX\b/.test(ask) ? this.pendingX : 1, q.max ?? Infinity));
         set(`number ${x}`);
         return x;
       }

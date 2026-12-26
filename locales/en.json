@@ -2288,6 +2288,18 @@
       "canPick": "you can pick it"
     },
     "askq": {
+      "removeWhichCounter": "Remove which counter?",
+      "moveWhichCounter": "Move which counter?",
+      "moveCounterFrom": "Move which counter from {{card}}?",
+      "removeHowManyOf": "Remove how many {{counter}} counters from {{card}}? (it has {{x}}; {{left}} still to remove)",
+      "removeHowManyOfAtLeast": "Remove how many {{counter}} counters from {{card}}? (it has {{x}}; {{left}} still to remove, at least {{min}} from here)",
+      "moveHowManyOf": "Move how many {{counter}} counters from {{card}}? (it has {{x}}; {{left}} still to move)",
+      "moveHowManyOfAtLeast": "Move how many {{counter}} counters from {{card}}? (it has {{x}}; {{left}} still to move, at least {{min}} from here)",
+      "pickedToTop": "{{ask}} (the last one you pick ends on top)",
+      "pickedToBottom": "{{ask}} (the last one you pick ends on the very bottom)",
+      "cardsAttackSame": "{{cards}}: do they all attack the same player or planeswalker?",
+      "theyAttackSame": "The {{x}} creatures: do they all attack the same player or planeswalker?",
+      "manaLeftOver": "{{card}} makes more mana than this cost needs. Which mana? (what isn't spent stays in your pool)",
       "and": "and",
       "or": "or",
       "kickModes": "Kick {{card}}? (kicked, it may have more of its modes)",
@@ -2360,6 +2372,8 @@
       "roll": "Roll a d{{sides}}",
       "discardRandom": "Discard a card at random (1 of {{of}})",
       "opt": {
+        "searchLibrary": "Only the library",
+        "eachOfThem": "Choose for each of them",
         "entersUntapped": "It enters untapped",
         "entersTapped": "It enters tapped",
         "pile": "Pile {{k}}: {{names}}",
