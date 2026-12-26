@@ -388,6 +388,11 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
     const iid = a.on.quantifier === 'this' ? env.sourceIid : a.on.quantifier === 'that' ? env.context?.iid : host;
     // "each counter on it", whatever the kind.
     const count = (cs: Record<string, number>) => (a.counters === 'any' ? Object.values(cs).reduce((x, y) => x + Math.max(0, y), 0) : cs[a.counters] ?? 0);
+    // "The number of +1/+1 counters on lands you control": on all of them together (122.1).
+    if (a.on.quantifier === 'each') {
+      const objs = each(a.on);
+      return objs.includes(null) ? null : (objs as ObjInfo[]).reduce((n, o) => n + count((o.iid && env.table.cards[o.iid]?.counters) || {}), 0);
+    }
     // It left the battlefield: the counters it had as it last was there (608.2h).
     if (a.on.quantifier === 'that' && iid && env.context?.lki?.counters && hasLeft(env, iid)) return count(env.context.lki.counters);
     // Counters are on the card itself: read them there (the layers aren't needed, and may be what is asking).

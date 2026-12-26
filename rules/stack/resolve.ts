@@ -1517,7 +1517,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     // that part is applied (608.2c, 608.2h), so on the table as this resolution's own creations and moves leave it.
     // ("Enters with X counters", X a count: the board before that object entered; it doesn't count itself.)
     const done = enteringAt !== undefined ? out.tableEvents.slice(0, enteringAt) : out.tableEvents;
-    const now = ctx.tableSoFar && COUNTS_CARDS.test(JSON.stringify(a)) && done.some((ev) => MOVES_CARDS.has(ev.type)) ? ctx.boardSoFar?.(done, out.overlayEvents.slice(0, nowAt[1])) ?? ctx.tableSoFar(done) : null;
+    const onEach = 'counters' in a && typeof a.on === 'object' && a.on.quantifier === 'each';
+    const now = ctx.tableSoFar && ((COUNTS_CARDS.test(JSON.stringify(a)) && done.some((ev) => MOVES_CARDS.has(ev.type))) || (onEach && done.length)) ? ctx.boardSoFar?.(done, out.overlayEvents.slice(0, nowAt[1])) ?? ctx.tableSoFar(done) : null;
     const known = evalAmount(a, { table: handsOnly(now?.table ?? table, a), overlay: ctx.overlay, controller: me, sourceIid: item.source.iid, context, memory, ...(now ? { infoOf: now.charsOf } : ctx.charsOf ? { infoOf: charsNow } : {}), ...(item.cast ? { cast: item.cast } : {}) });
     // (Without that later table: the tokens this very item made so far are added to the count.)
     if (!now && known !== null && 'countOf' in a && madeSoFar.length) return known + madeFitting(a.countOf, me).length;
