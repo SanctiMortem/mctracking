@@ -43,7 +43,7 @@ import { ambush, atEndStep, bestNewTarget, goodFor, inCombat, instantAnswers, on
 import { targetCheck, wardsOf, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
 import { abilityMana, manaUsableFor, manaYields, yieldColours, type PayFor } from '@/rules/engine/manaBoost';
 import type { BehaviourOf, EngineView } from '@/rules/engine/run';
-import { targetSlots, type Answer, type ManaAsk, type Question } from '@/rules/stack/resolve';
+import { plainModes, targetSlots, type Answer, type ManaAsk, type Question } from '@/rules/stack/resolve';
 import { afterTiedMana, autoPayment, onlySacrifice, strictSources, tapReluctance, usableSource } from '@/rules/engine/manaSources';
 import type { Considered, Opponent, Rng, StayedHome, Weights } from './types';
 import { NORMAL } from './weights';
@@ -1411,6 +1411,22 @@ export class AiPlayer implements Opponent {
       } catch { /* not judged */ }
       return { i, score: worthOf(m, cx) - (bad ? 10 : 0) };
     }).sort((a, b) => b.score - a.score || a.i - b.i);
+    // 700.2d: the same mode again: the best one each time, one that needs a target no more often than it has targets of its own.
+    if (e.repeat) {
+      const left = scored.map((r) => {
+        let times = Infinity;
+        try { for (const sl of targetSlots(e.modes[r.i])) if (sl.kind === 'object' && sl.min > 0 && sl.spec) times = Math.min(times, fitting(sl.spec, cx).length); } catch { /* not judged */ }
+        return { ...r, times };
+      });
+      const out: number[] = [];
+      while (out.length < max) {
+        const next = left.find((r) => r.times > 0 && r.score > 0.5) ?? (out.length < min ? left.find((r) => r.score > -50) ?? left[0] : undefined);
+        if (!next) break;
+        next.times--;
+        out.push(next.i);
+      }
+      return out.sort((a, b) => a - b);
+    }
     // Paid per mode (spree): only as many as it must.
     const most = e.modeCosts?.length ? min : max;
     return scored.filter((r, k) => k < Math.max(1, min) || (k < most && r.score > 0.5)).map((r) => r.i).sort((a, b) => a - b);
@@ -3479,7 +3495,7 @@ export class AiPlayer implements Opponent {
       case 'choose_modes': {
         const open = q.options.map((_, i) => String(i)).filter((i) => !q.unavailable?.[i]);
         const modal = this.modalAsked(view, s, q.options.length);
-        const pick = modal ? this.bestModes(view, modal.e, modal.source, new Set(Object.keys(q.unavailable ?? {}).map(Number)), q.min, q.max, modal.x).map(String) : open.slice(0, Math.max(Math.min(open.length, Math.max(q.min, 1)), q.min));
+        const pick = modal ? this.bestModes(view, modal.e, modal.source, new Set(Object.keys(q.unavailable ?? {}).map(Number)), q.min, q.max, modal.x).map(String) : q.repeat ? plainModes(q, Math.max(q.min, 1)) : open.slice(0, Math.max(Math.min(open.length, Math.max(q.min, 1)), q.min));
         set(`modes: ${pick.map((i) => q.options[Number(i)]).join(' + ') || 'none'}`);
         return pick;
       }

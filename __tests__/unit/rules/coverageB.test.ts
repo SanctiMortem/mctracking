@@ -171,6 +171,24 @@ describe('a counter as a cost, and a state trigger (603.8)', () => {
   });
 });
 
+describe('a state trigger on a permanent with none of its counters left (603.8)', () => {
+  test('entering with ten counters it waits; the last one removed sets it off, once', () => {
+    const s = scene([{ hand: ['Dark Depths'] }, {}]);
+    s.act({ kind: 'play_land', seat: 0, iid: s.find('Dark Depths') });
+    s.drain('d');
+    const iid = s.find('Dark Depths', 0, 'battlefield');
+    expect(s.t.cards[iid].counters.ice).toBe(10);
+    s.act({ kind: 'manual', seat: 0, events: [{ type: 'counter', seat: 0, iid, kind: 'ice', delta: -9 }] });
+    expect(s.snap!.stack.items).toHaveLength(0);
+    const index = s.behaviourOf(s.t.cards[iid].defId)!.faces[0].abilities.findIndex((a) => a.kind === 'activated');
+    s.act({ kind: 'activate', seat: 0, iid, index, pay: { self: true } });
+    s.drain('d');
+    clean(s);
+    expect(names(s, 'graveyard')).toEqual(['Dark Depths']);
+    expect(s.all('Marit Lage')).toHaveLength(1);
+  });
+});
+
 describe('a cumulative upkeep cost that adds mana (702.24a)', () => {
   const braid = (answer: boolean) => {
     const s = scene([{ battlefield: ['Braid of Fire'], hand: ['Lab Bolt'] }, {}], {}, 'untap');
@@ -193,5 +211,55 @@ describe('a cumulative upkeep cost that adds mana (702.24a)', () => {
     const { s, iid } = braid(false);
     expect(s.zoneOf(iid)).toBe('graveyard');
     expect(s.snap!.pool?.['0']?.R ?? 0).toBe(0);
+  });
+});
+
+describe('the same mode chosen more than once (700.2d)', () => {
+  const CEL = 'Planewide Celebration';
+  test('twice the same mode with a target: one target each; the stack shows all four', () => {
+    const s = scene([{ hand: [CEL], graveyard: ['Lab Bear', 'Lab Relic', 'Lab Bolt'] }, {}]);
+    s.cast(CEL);
+    expect(s.question).toMatchObject({ kind: 'choose_modes', repeat: true, min: 4, max: 4 });
+    expect(s.act({ kind: 'answer', seat: 0, answer: ['1', '1', '3', '3'] })).toBe(true);
+    const asked: string[][] = [];
+    for (const want of ['Lab Bear', 'Lab Relic']) { const q = s.question!; if (q.kind === 'choose_objects') asked.push(q.among.map((x) => s.name(x)).sort()); s.act({ kind: 'answer', seat: 0, answer: [s.find(want, 0, 'graveyard')] }); }
+    expect(asked).toEqual([['Lab Bear', 'Lab Relic'], ['Lab Bear', 'Lab Relic']]);
+    expect(s.snap!.stack.items[0].modes).toEqual([1, 1, 3, 3]);
+    s.drain('p');
+    clean(s);
+    expect(names(s, 'hand')).toEqual(['Lab Bear', 'Lab Relic']);
+    expect(s.t.players[0].life).toBe(48);
+  });
+  test('with one mode closed the other three still make four; a closed one and a fifth are refused', () => {
+    const s = scene([{ hand: [CEL] }, {}]);
+    s.cast(CEL);
+    expect(s.question).toMatchObject({ unavailable: { 1: 'no legal target' } });
+    expect(s.act({ kind: 'answer', seat: 0, answer: ['1', '0', '0', '0'] })).toBe(false);
+    expect(s.act({ kind: 'answer', seat: 0, answer: ['0', '0', '0', '0', '0'] })).toBe(false);
+    s.errors.length = 0;
+    expect(s.act({ kind: 'answer', seat: 0, answer: ['0', '0', '0', '0'] })).toBe(true);
+    s.drain('p');
+    clean(s);
+    expect(s.all('Citizen', 0)).toHaveLength(4);
+  });
+  test('any other modal spell still refuses the same mode twice', () => {
+    const s = scene([{ hand: ["Smuggler's Surprise"] }, {}]);
+    expect(s.cast("Smuggler's Surprise", 0, { modes: [0, 0] })).toBe(false);
+    expect(s.errors.join()).toMatch(/twice/);
+  });
+  test('modes with different targets: each asks the controller of its own', () => {
+    const s = scene([{ hand: ['Lab Rite'] }, { hand: ['Mystic Confluence'], battlefield: ['Lab Bear'] }, { battlefield: ['Lab Elf'] }]);
+    s.cast('Lab Rite');
+    s.act({ kind: 'pass', seat: 0 });
+    s.cast('Mystic Confluence', 1, { modes: [0, 1, 1] });
+    const paid: number[] = [];
+    let k = 0;
+    s.drain('m', (q) => { if (q.kind === 'pay') { paid.push(q.seat); return false; } if (q.kind === 'choose_objects' && q.among.some((x) => s.t.cards[x] && s.name(x) === 'Lab Bear')) return [s.find(k++ ? 'Lab Elf' : 'Lab Bear', k > 1 ? 2 : 1)]; return eagerAnswer(q); });
+    clean(s);
+    expect(paid.every((x) => x === 0)).toBe(true);
+    expect(names(s, 'graveyard', 0)).toEqual(['Lab Rite']);
+    expect(names(s, 'hand', 0)).toEqual([]);
+    expect(names(s, 'hand', 1)).toEqual(['Lab Bear']);
+    expect(names(s, 'hand', 2)).toEqual(['Lab Elf']);
   });
 });

@@ -503,11 +503,16 @@ function splitAnswer(a: Answer, total: number, parts: number): number[] {
   return ok ? (a as number[]) : Array.from({ length: parts }, (_, k) => (k === 0 ? total : 0));
 }
 
+/** How many modes could be chosen with these ones closed (700.2a); when a mode may be chosen again (700.2d) one open mode is enough for any number. */
+const roomFor = (modal: Extract<Effect, { kind: 'choose_modes' }>, closed: Record<string, string>): number => { const open = modal.modes.length - Object.keys(closed).length; return modal.repeat && open > 0 ? Infinity : open; };
+/** The modes picked: each once, unless the same one may be chosen again (700.2d). */
+const onceEach = (modal: Extract<Effect, { kind: 'choose_modes' }>, picked: number[]): number[] => (modal.repeat ? picked : [...new Set(picked)]);
+
 /** 700.2: what is wrong with a list of modes given as an answer (the same mode twice, one that can't be chosen, too few or too many), or null. */
 function badModes(q: Extract<Question, { kind: 'choose_modes' }>, a: unknown[]): string | null {
   const picks = a.map(Number);
   if (picks.some((n) => !Number.isInteger(n) || n < 0 || n >= q.options.length)) return 'There is no such mode (700.2a)';
-  if (new Set(picks).size !== picks.length) return "The same mode can't be chosen twice (700.2d)";
+  if (!q.repeat && new Set(picks).size !== picks.length) return "The same mode can't be chosen twice (700.2d)";
   const un = picks.find((n) => q.unavailable?.[String(n)]);
   if (un !== undefined) return q.unavailable![String(un)] === 'no legal target' ? `"${q.options[un]}" has no legal target, choose another mode (700.2a, 601.2c)` : `"${q.options[un]}" can't be chosen: ${q.unavailable![String(un)]}, choose another mode (700.2)`;
   if (picks.length < q.min || picks.length > q.max) return `Choose ${q.min === q.max ? q.min : `${q.min} to ${q.max}`} mode${q.max === 1 ? '' : 's'} (700.2a)`;
@@ -1057,7 +1062,7 @@ class Live {
       const modal = ab?.kind === 'triggered' ? ab.effects.find((e) => e.kind === 'choose_modes') : undefined;
       if (!modal || modal.kind !== 'choose_modes' || modal.min <= 0) return true;
       const unavailable = this.unavailableModes(t.behaviour, t.face, t.index, t.sourceIid, t.controller, modal.modes.length);
-      if (modal.modes.length - Object.keys(unavailable).length >= modal.min) return true;
+      if (roomFor(modal, unavailable) >= modal.min) return true;
       this.note(`${t.behaviour.name}: ${this.noModesWhy(unavailable)}, so the trigger is removed and does nothing (700.2b, 603.3c)`);
       return false;
     });
@@ -1084,15 +1089,15 @@ class Live {
       const options = modeWords(def?.oracleText, modal.modes);
       // 700.2a: a mode with no legal target can't be chosen (shown greyed, with why).
       const unavailable = this.unavailableModes(t.behaviour, t.face, t.index, t.sourceIid, t.controller, modal.modes.length);
-      const free = modal.modes.length - Object.keys(unavailable).length;
+      const free = roomFor(modal, unavailable);
       if (free < modal.min) {
         // 700.2b, 603.3c: no mode chosen (simultaneous triggers of one Galadriel past the third): removed, below.
         this.note(`${t.behaviour.name}: ${this.noModesWhy(unavailable)}, so the trigger is removed and does nothing (700.2b, 603.3c)`);
         noMode.add(t);
         return [];
       }
-      const a = this.choose({ kind: 'choose_modes', seat: t.controller, options, min: modal.min, max: modal.max, text: `${this.table.players[t.controller]?.name}: choose ${modal.min === modal.max ? modal.min : `${modal.min} to ${modal.max}`} for ${t.behaviour.name}'s trigger`, ask: askKey(modal.min === modal.max ? 'modesTrigger' : 'modesRangeTrigger', { n: modal.min, max: modal.max, card: t.behaviour.name }), ...(free < modal.modes.length ? { unavailable } : {}) }) as string[];
-      const picked = [...new Set(a.map(Number).filter((n) => n >= 0 && n < modal.modes.length && !unavailable[String(n)]))];
+      const a = this.choose({ kind: 'choose_modes', seat: t.controller, options, min: modal.min, max: modal.max, text: `${this.table.players[t.controller]?.name}: choose ${modal.min === modal.max ? modal.min : `${modal.min} to ${modal.max}`} for ${t.behaviour.name}'s trigger`, ask: askKey(modal.min === modal.max ? 'modesTrigger' : 'modesRangeTrigger', { n: modal.min, max: modal.max, card: t.behaviour.name }), ...(Object.keys(unavailable).length ? { unavailable } : {}), ...(modal.repeat ? { repeat: true as const } : {}) }) as string[];
+      const picked = onceEach(modal, a.map(Number).filter((n) => n >= 0 && n < modal.modes.length && !unavailable[String(n)]));
       // 700.2b: each of several simultaneous triggers of one permanent chooses in turn; the next sees these as used.
       this.rememberModes(t.behaviour, t.face, t.index, t.sourceIid, picked, options);
       return picked;
@@ -2001,7 +2006,7 @@ class Live {
     const modal = effects.find((e) => e.kind === 'choose_modes');
     if (modal?.kind === 'choose_modes') {
       const unavailable = this.unavailableModes(b, face, index, iid, seat, modal.modes.length);
-      const free = modal.modes.length - Object.keys(unavailable).length;
+      const free = roomFor(modal, unavailable);
       return { problem: free < Math.max(1, modal.min) ? this.noModesWhy(unavailable) : null, unavailable };
     }
     const item = { ...stackItemFrom({ behaviour: b, face, index, sourceIid: iid, controller: seat, targets: {} }), id: '__check' } as StackItem;
@@ -2352,7 +2357,7 @@ class Live {
         // choosable modes the spell can't be cast at all.
         const options = modeWords(def.oracleText, modal.modes);
         const unavailable = this.unavailableModes(b!, face, idx, iid, seat, modal.modes.length, cast);
-        const free = modal.modes.length - Object.keys(unavailable).length;
+        const free = roomFor(modal, unavailable);
         if (free < modal.min) throw new Error(`${def.name}: ${modal.min > 1 ? `${modal.min} of its modes need` : 'every mode needs'} a legal target and ${free ? `only ${free} has one` : 'none has one'} (700.2a, 601.2c)`);
         // "If you control a commander as you cast this spell, you may choose both instead": judged as it's cast (601.2b).
         // 601.4: a choice made later while casting may be counted on now: "if this spell was kicked, choose any number
@@ -2362,14 +2367,14 @@ class Live {
           if (k?.kind === 'keyword') cast.kicked = this.choose({ kind: 'pay', seat, costs: `the kicker${k.param ? ` ${k.param}` : ''}`, text: `${who}: kick ${def.name}? (kicked, it may have more of its modes)`, ask: askKey('kickModes', { card: def.name }) }) ? 1 : 0;
         }
         // 702.42a: entwine: all the modes may be chosen instead of the number given, for its additional cost.
-        const entwine = b!.faces[face].abilities.some((x) => x.kind === 'keyword' && x.name.toLowerCase() === 'entwine') && free === modal.modes.length;
+        const entwine = b!.faces[face].abilities.some((x) => x.kind === 'keyword' && x.name.toLowerCase() === 'entwine') && !Object.keys(unavailable).length;
         const most = entwine || (modal.allIf && evalCondition(modal.allIf, { table: this.table, overlay: this.snap.overlay, controller: seat, sourceIid: iid, memory: this.snap.overlay.memory, infoOf: charsFor(this.view, this.behaviourOf), cast }) === true) ? modal.modes.length : modal.max;
         // 700.2d: a list sent with the cast is held to the same rules as an answer: no mode twice, only modes the card has.
-        if (modes && (new Set(modes).size !== modes.length || modes.some((m) => !Number.isInteger(m) || m < 0 || m >= modal.modes.length))) throw new Error(`${def.name}: ${new Set(modes).size !== modes.length ? "the same mode can't be chosen twice (700.2d)" : 'there is no such mode (700.2a)'}`);
+        if (modes && ((!modal.repeat && new Set(modes).size !== modes.length) || modes.some((m) => !Number.isInteger(m) || m < 0 || m >= modal.modes.length))) throw new Error(`${def.name}: ${!modal.repeat && new Set(modes).size !== modes.length ? "the same mode can't be chosen twice (700.2d)" : 'there is no such mode (700.2a)'}`);
         if (modes && modes.length > most) throw new Error(`${def.name}: choose ${modal.min === most ? modal.min : `${modal.min} to ${most}`} mode${most === 1 ? '' : 's'} (700.2a)`);
         if (!modes) {
-          const a = this.choose({ kind: 'choose_modes', seat, options, min: modal.min, max: most, text: `${who}: choose ${entwine ? `${modal.min === modal.max ? modal.min : `${modal.min} to ${modal.max}`}, or all ${most} with entwine (702.42a)` : modal.min === most ? modal.min : `${modal.min} to ${most}`} for ${def.name}`, ask: askKey(entwine ? (modal.min === modal.max ? 'modesEntwine' : 'modesRangeEntwine') : modal.min === most ? 'modes' : 'modesRange', { n: modal.min, max: entwine ? modal.max : most, all: most, card: def.name }), ...(free < modal.modes.length ? { unavailable } : {}) }) as string[];
-          modes = [...new Set(a.map(Number).filter((n) => n >= 0 && n < modal.modes.length))];
+          const a = this.choose({ kind: 'choose_modes', seat, options, min: modal.min, max: most, text: `${who}: choose ${entwine ? `${modal.min === modal.max ? modal.min : `${modal.min} to ${modal.max}`}, or all ${most} with entwine (702.42a)` : modal.min === most ? modal.min : `${modal.min} to ${most}`} for ${def.name}`, ask: askKey(entwine ? (modal.min === modal.max ? 'modesEntwine' : 'modesRangeEntwine') : modal.min === most ? 'modes' : 'modesRange', { n: modal.min, max: entwine ? modal.max : most, all: most, card: def.name }), ...(Object.keys(unavailable).length ? { unavailable } : {}), ...(modal.repeat ? { repeat: true as const } : {}) }) as string[];
+          modes = onceEach(modal, a.map(Number).filter((n) => n >= 0 && n < modal.modes.length));
         }
         const bad = modes.find((m) => unavailable[String(m)]);
         if (bad !== undefined) throw new Error(`${def.name}: "${options[bad] ?? `mode ${bad + 1}`}" has no legal target, choose another mode (700.2a, 601.2c)`);
@@ -3537,11 +3542,11 @@ class Live {
     if (modal && modal.kind === 'choose_modes') {
       const options = modeWords(this.table.defs[card.defId]?.oracleText, modal.modes);
       const unavailable = this.unavailableModes(b, face, index, iid, seat, modal.modes.length);
-      const free = modal.modes.length - Object.keys(unavailable).length;
+      const free = roomFor(modal, unavailable);
       if (free < modal.min && Object.values(unavailable).includes('already chosen this turn')) throw new Error(`${b.name}: ${this.noModesWhy(unavailable)} (700.2a, 602.2b)`);
       if (free < modal.min) throw new Error(`${b.name}: ${modal.min > 1 ? `${modal.min} of its modes need` : 'every mode needs'} a legal target and ${free ? `only ${free} has one` : 'none has one'} (700.2a, 602.2b)`);
-      const picked = this.choose({ kind: 'choose_modes', seat, options, min: modal.min, max: modal.max, text: `${this.table.players[seat]?.name}: choose ${modal.min === modal.max ? modal.min : `${modal.min} to ${modal.max}`} for ${b.name}`, ask: askKey(modal.min === modal.max ? 'modes' : 'modesRange', { n: modal.min, max: modal.max, card: b.name }), ...(free < modal.modes.length ? { unavailable } : {}) }) as string[];
-      modes = [...new Set(picked.map(Number).filter((n) => n >= 0 && n < modal.modes.length && !unavailable[String(n)]))];
+      const picked = this.choose({ kind: 'choose_modes', seat, options, min: modal.min, max: modal.max, text: `${this.table.players[seat]?.name}: choose ${modal.min === modal.max ? modal.min : `${modal.min} to ${modal.max}`} for ${b.name}`, ask: askKey(modal.min === modal.max ? 'modes' : 'modesRange', { n: modal.min, max: modal.max, card: b.name }), ...(Object.keys(unavailable).length ? { unavailable } : {}), ...(modal.repeat ? { repeat: true as const } : {}) }) as string[];
+      modes = onceEach(modal, picked.map(Number).filter((n) => n >= 0 && n < modal.modes.length && !unavailable[String(n)]));
       this.rememberModes(b, face, index, iid, modes, options);
     }
     const withModes = modes ? { modes } : {};

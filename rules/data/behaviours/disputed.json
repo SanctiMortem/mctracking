@@ -746,12 +746,6 @@
    "missing": "paired creature (soulbond)"
   },
   {
-   "oracleId": "cd11c27b-9368-4622-bc5a-2e0b993cc42b",
-   "name": "Mystic Confluence",
-   "batch": "top-030",
-   "missing": "same mode chosen more than once"
-  },
-  {
    "oracleId": "58aec411-167d-4709-8560-793eaaed62c5",
    "name": "Gifts Ungiven",
    "batch": "top-030",
@@ -762,12 +756,6 @@
    "name": "Cloud, Midgar Mercenary",
    "batch": "top-030",
    "missing": "extra trigger for own and attached Equipment's abilities"
-  },
-  {
-   "oracleId": "c9b82110-7dfd-4617-9399-9510be449043",
-   "name": "Dark Depths",
-   "batch": "top-030",
-   "missing": "state trigger"
   },
   {
    "oracleId": "e7af31ff-fa1b-4225-b3bc-fde80ac72d0a",
@@ -1278,12 +1266,6 @@
    "name": "Worldsoul's Rage",
    "batch": "night2-009",
    "missing": "move choosing cards across two zones (hand and/or graveyard)"
-  },
-  {
-   "oracleId": "af23d348-adc9-451e-af08-bf9b1986c591",
-   "name": "Planewide Celebration",
-   "batch": "fynn-002",
-   "missing": "same mode chosen more than once"
   },
   {
    "oracleId": "7b03910a-2ca7-40cb-9c71-1c2cc856a287",

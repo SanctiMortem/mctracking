@@ -597,6 +597,243 @@
      ]
     }
    ]
+  },
+  "af23d348-adc9-451e-af08-bf9b1986c591": {
+   "name": "Planewide Celebration",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Planewide Celebration",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 4,
+         "max": 4,
+         "modes": [
+          [
+           {
+            "kind": "create_token",
+            "who": "you",
+            "amount": 1,
+            "token": {
+             "name": "Citizen",
+             "power": "2",
+             "toughness": "2",
+             "colors": [
+              "white",
+              "blue",
+              "black",
+              "red",
+              "green"
+             ],
+             "types": [
+              "creature",
+              "Citizen"
+             ]
+            }
+           }
+          ],
+          [
+           {
+            "kind": "return_from_graveyard",
+            "what": {
+             "quantifier": "target",
+             "noun": "card",
+             "notTypes": [
+              "instant",
+              "sorcery"
+             ],
+             "zone": "graveyard",
+             "controller": "you"
+            },
+            "to": "hand"
+           }
+          ],
+          [
+           {
+            "kind": "keyword_action",
+            "name": "proliferate",
+            "who": "you",
+            "rule": "701.34"
+           }
+          ],
+          [
+           {
+            "kind": "gain_life",
+            "who": "you",
+            "amount": 4
+           }
+          ]
+         ],
+         "repeat": true
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "cd11c27b-9368-4622-bc5a-2e0b993cc42b": {
+   "name": "Mystic Confluence",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Mystic Confluence",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 3,
+         "max": 3,
+         "repeat": true,
+         "modes": [
+          [
+           {
+            "kind": "unless_pays",
+            "who": "controller_of_target",
+            "costs": [
+             {
+              "kind": "mana",
+              "mana": "{3}"
+             }
+            ],
+            "effects": [
+             {
+              "kind": "counter_spell",
+              "what": {
+               "quantifier": "target",
+               "noun": "spell"
+              }
+             }
+            ]
+           }
+          ],
+          [
+           {
+            "kind": "bounce",
+            "what": {
+             "quantifier": "target",
+             "types": [
+              "creature"
+             ]
+            },
+            "to": "hand"
+           }
+          ],
+          [
+           {
+            "kind": "draw",
+            "who": "you",
+            "amount": 1
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "c9b82110-7dfd-4617-9399-9510be449043": {
+   "name": "Dark Depths",
+   "typeLine": "Legendary Snow Land",
+   "faces": [
+    {
+     "name": "Dark Depths",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_with_counters",
+        "counter": "ice",
+        "amount": 10
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{3}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "remove_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "ice",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "state",
+        "condition": {
+         "kind": "compare",
+         "left": {
+          "counters": "ice",
+          "on": {
+           "quantifier": "this"
+          }
+         },
+         "op": "==",
+         "right": 0
+        }
+       },
+       "effects": [
+        {
+         "kind": "sacrifice",
+         "who": "you",
+         "what": {
+          "quantifier": "this"
+         }
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "did"
+         },
+         "then": [
+          {
+           "kind": "create_token",
+           "who": "you",
+           "amount": 1,
+           "token": {
+            "name": "Marit Lage",
+            "power": "20",
+            "toughness": "20",
+            "colors": [
+             "black"
+            ],
+            "types": [
+             "legendary",
+             "creature",
+             "Avatar"
+            ],
+            "keywords": [
+             "flying",
+             "indestructible"
+            ]
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
   }
  }
 }

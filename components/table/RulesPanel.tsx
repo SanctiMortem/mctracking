@@ -1594,6 +1594,23 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
       return <RollBody sides={q.sides} then={q.then} answer={answer} />;
     case 'choose_modes': {
       const ids = q.options.map((_, i) => String(i));
+      // 700.2d: the same mode may be chosen again: how many times each, one more or one less at a time.
+      if (q.repeat) return (
+        <>
+          <Text style={styles.hint}>{`${q.min === q.max ? tw('ask.n', { n: q.max }) : tw('ask.range', { min: q.min, max: q.max })} · ${tw('ask.modesAgain')}`}</Text>
+          {ids.map((id, i) => {
+            const n = picked.filter((x) => x === id).length, no = q.unavailable?.[id];
+            const why = no ? (no === 'no legal target' ? tw('pay.modeNoTarget') : tw('pay.modeUnavailable', { why: noWords(no) })) : undefined;
+            return (
+              <View key={id} testID={`mode-times-${id}`}>
+                <Row label={q.options[i]} hint={why ?? (n ? tw('ask.modeTimes', { count: n }) : undefined)} disabled={!!no || picked.length >= q.max} selected={n > 0} onPress={() => setPicked([...picked, id])} />
+                {n ? <Row label={tw('ask.modeLess')} onPress={() => { const at = picked.lastIndexOf(id); setPicked(picked.filter((_, k) => k !== at)); }} /> : null}
+              </View>
+            );
+          })}
+          <PanelFooter><Row primary label={tw('common.confirm')} disabled={picked.length < q.min} onPress={() => answer([...picked].sort())} /></PanelFooter>
+        </>
+      );
       return (
         <>
           <Text style={styles.hint}>{q.min === q.max ? tw('ask.n', { n: q.max }) : tw('ask.range', { min: q.min, max: q.max })}</Text>

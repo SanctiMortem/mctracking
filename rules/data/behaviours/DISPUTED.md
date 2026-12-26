@@ -174,8 +174,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Gift of Immortality** — returned attached to a permanent
 - **Sméagol, Helpful Guide** — reveal_until under your control
 - **Delina, Wild Mage** — roll the die again
-- **Mystic Confluence** — same mode chosen more than once
-- **Planewide Celebration** — same mode chosen more than once
 - **Fiery Confluence** — same mode may be chosen more than once
 - **Mirror Box** — same name as another object
 - **Hoarding Broodlord** — search exiling the card face down
@@ -192,7 +190,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Agatha's Soul Cauldron** — spend mana as any colour on abilities; grant activated abilities of exiled cards
 - **Chromatic Orrery** — spend mana as though any color
 - **Righteous Valkyrie** — starting life total as an amount
-- **Dark Depths** — state trigger
 - **Witness Protection** — static animate that sets the name
 - **Reidane, God of the Worthy // Valkmira, Protector's Shield** — static prevention of a fixed amount; player becomes target trigger
 - **The Ur-Dragon** — static working from two zones (eminence)

@@ -12,7 +12,7 @@ import { rulesStep, snapshotOf, type RulesAction, type RulesSnapshot } from '../
 import { charsFor } from '../../engine/characteristics';
 import { withTokens } from '../../engine/tokens';
 import type { CardBehaviour } from '../../behaviour/types';
-import type { Answer, Question } from '../../stack/resolve';
+import { plainModes, type Answer, type Question } from '../../stack/resolve';
 import { defOf, oracleCards } from './decks';
 
 export type Placement = Partial<Record<ZoneId, string[]>>;
@@ -44,7 +44,7 @@ export function eagerAnswer(q: Question): Answer {
     case 'number': return 2;
     case 'dig': return { top: q.fit.slice(0, Math.max(q.min, Math.min(1, q.max))), away: q.cards };
     case 'roll': return Math.ceil(q.sides / 2);
-    case 'choose_modes': return q.options.map((_, i) => String(i)).filter((i) => !q.unavailable?.[i]).slice(0, Math.max(q.min, 1));
+    case 'choose_modes': return plainModes(q, Math.max(q.min, 1));
     case 'order_items': return q.items.map((i) => i.id);
     case 'divide': return q.preset;
   }

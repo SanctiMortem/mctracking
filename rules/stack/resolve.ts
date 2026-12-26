@@ -427,7 +427,7 @@ type QuestionKind =
   | { kind: 'roll'; seat: SeatId; sides: number; text: string; /** What the result makes, for showing it: "Treasure tokens" ("rolled 14 → 14 Treasure tokens"). */ then?: string }
   /** Modes of a modal spell (601.2b): answer with the chosen option indexes as strings, in order. */
   /** `unavailable`: modes that can't be chosen now, by mode number, with why ("no legal target", 700.2a). */
-  | { kind: 'choose_modes'; seat: SeatId; options: string[]; min: number; max: number; text: string; unavailable?: Record<string, string> }
+  | { kind: 'choose_modes'; seat: SeatId; options: string[]; min: number; max: number; text: string; unavailable?: Record<string, string>; /** The same mode may be in the answer more than once (700.2d). */ repeat?: true }
   /**
    * Put these in order (simultaneous triggers, 603.3b): answer with every id, the first one put
    * on the stack first (so it resolves last).
@@ -455,6 +455,12 @@ export interface PayAnswer { sources?: { iid: string; index: number; color?: 'W'
 /** (`sources`: for a spell cast as something resolves, what is tapped as it is cast; `why`: why it can't be cast at all.) */
 export interface PaidFact { paid: boolean; x?: number; self?: true; fresh?: true; sources?: PayAnswer['sources']; why?: string }
 export const isPaidFact = (a: unknown): a is PaidFact => typeof a === 'object' && a !== null && !Array.isArray(a) && 'paid' in a;
+
+/** The plain answer to a choice of modes: the first ones there are, again from the first when a mode may repeat (700.2d). */
+export function plainModes(q: Extract<Question, { kind: 'choose_modes' }>, n: number): string[] {
+  const open = q.options.map((_, i) => String(i)).filter((i) => !q.unavailable?.[i]);
+  return q.repeat && open.length ? Array.from({ length: n }, (_, k) => open[k % open.length]).sort() : open.slice(0, n);
+}
 
 export type Answer = boolean | number | string[] | number[] | { top: string[]; away: string[] } | PayAnswer | PaidFact;
 

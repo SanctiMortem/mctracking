@@ -8,7 +8,7 @@ import { apply, commanderTax, createTable } from '@/game/core';
 import type { CardDef, CastInfo, SeatId, TableState } from '@/game/types';
 import type { CardBehaviour } from '../behaviour/types';
 import { applyOverlay, emptyOverlay, type RulesOverlay } from '../state/overlay';
-import { resolveItem, stackItemFrom, stormTrigger, targetLegal, targetSlots, triggerItems, type Answer, type ChoiceTotal, type Question, type Resolution, type TargetSlot } from '../stack/resolve';
+import { plainModes, resolveItem, stackItemFrom, stormTrigger, targetLegal, targetSlots, triggerItems, type Answer, type ChoiceTotal, type Question, type Resolution, type TargetSlot } from '../stack/resolve';
 import { applyStack, emptyStack, topItem, type NewItem, type StackItem, type StackState, type Target } from '../stack/stack';
 import { castsThisTurn, listenersOf, type GameEvent, type Triggered } from '../stack/triggers';
 import { detectAndRemember, keywordsOf, settle } from './run';
@@ -483,7 +483,7 @@ export function defaultAnswer(q: Question): Answer {
     case 'number': return 0;
     case 'dig': { const top = q.fit.slice(0, q.min); return { top, away: q.cards.filter((c) => !top.includes(c)) }; }
     case 'roll': return 1 + Math.floor(Math.random() * q.sides);
-    case 'choose_modes': return q.options.map((_, i) => String(i)).filter((i) => !q.unavailable?.[i]).slice(0, q.min);
+    case 'choose_modes': return plainModes(q, q.min);
     case 'order_items': return q.items.map((i) => i.id);
     case 'divide': return q.preset;
   }

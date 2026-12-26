@@ -520,7 +520,7 @@ function say(raw: Effect, st: WordsState): string {
     case 'reflexive': return `when you do, ${all(raw.effects, blind)}`;
     case 'repeat': return `do this ${raw.times === 'X' || typeof raw.times === 'number' ? `${raw.times} times` : `X times, where X is ${amountWords(raw.times)}`}: ${all(raw.effects, blind)}`;
     case 'choose_one': return `${by(raw.who, 'choose')} one: ${optionWords(null, raw.options).join(' / ')}`;
-    case 'choose_modes': return `choose ${raw.min === raw.max ? raw.min : `${raw.min} to ${raw.max}`} of: ${optionWords(null, raw.modes).join(' / ')}`;
+    case 'choose_modes': return `choose ${raw.min === raw.max ? raw.min : `${raw.min} to ${raw.max}`} of${raw.repeat ? ' (the same one may be chosen again)' : ''}: ${optionWords(null, raw.modes).join(' / ')}`;
     case 'unparsed': return String(raw.text ?? 'what the card says');
     default:
   }
