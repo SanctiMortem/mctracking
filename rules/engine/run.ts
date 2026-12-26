@@ -576,6 +576,17 @@ function delayedMatches(dl: Delayed, ev: GameEvent, table: TableState): boolean 
 }
 
 /** Detect triggers for one batch of events and add the batch to the turn's memory. */
+/** 603.8: the state triggers whose state is so on this board (the caller leaves out the ones already waiting or on the stack). */
+export function stateTriggers(view: EngineView, behaviourOf: BehaviourOf): Triggered[] {
+  const { table, overlay } = view;
+  const ls = grantedListeners(view, behaviourOf, listenersOf(table, behaviourOf)).filter((l) => l.behaviour?.faces.some((f) => f.abilities.some((a) => a.kind === 'triggered' && a.event.on === 'state')));
+  if (!ls.length) return [];
+  const infoOf = charsFor(view, behaviourOf), memory = memoryFor(overlay.memory, table.turn);
+  return detectTriggers([{ kind: 'state' }], [], ls, {
+    condition: (c, l) => evalCondition(c, { table, overlay, controller: l.controller, sourceIid: l.iid, memory, infoOf, ...(l.cast ? { cast: l.cast } : {}) }),
+  }).triggered;
+}
+
 export function detectAndRemember(
   view: EngineView, events: GameEvent[], lookBack: Listener[], lookForward: Listener[], spellOrBehaviour?: Listener | BehaviourOf, behaviourOf?: BehaviourOf,
   /** Delayed triggers this very batch created, by id: they don't see the batch's events older than this (603.7a). */ since?: Map<string, number>,

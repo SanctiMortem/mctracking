@@ -145,6 +145,7 @@ export function amountWords(a: Amount | undefined): string {
   if ('ref' in a && a.ref === 'mana_spent_to_cast') return `the mana spent to cast ${typeof a.of === 'object' && a.of.quantifier === 'that' ? 'it' : 'this'}`;
   if ('ref' in a) return a.ref === 'cards_in_hand' ? `the number of cards in ${!a.of || a.of === 'you' ? 'your' : `${typeof a.of === 'string' ? whoWords(a.of) : specWords(a.of)}'s`} hand` : a.ref === 'life_total' ? `${!a.of || a.of === 'you' ? 'your' : `${typeof a.of === 'string' ? whoWords(a.of) : specWords(a.of)}'s`} life total` : REFS[a.ref] ?? a.ref.replace(/_/g, ' ');
   if ('thisTurn' in a) return a.total === 'damage' ? 'the damage dealt this turn' : `the number of times ${pastEventWords(a.thisTurn as Record<string, unknown>)} this turn`;
+  if ('asCast' in a) return `${amountWords(a.asCast)} as this was cast`;
   if ('multiply' in a) return a.by === 2 ? `twice ${amountWords(a.multiply)}` : a.by === 3 ? `three times ${amountWords(a.multiply)}` : a.by === 0.5 ? `half ${amountWords(a.multiply)}` : a.by === -1 ? `minus ${amountWords(a.multiply)}` : `${a.by} times ${amountWords(a.multiply)}`;
   // "The number of cards in your hand plus 1", "10 minus its mana value".
   if ('sum' in a) return a.sum.map((x, k) => { const w = amountWords(x); return !k ? w : typeof x === 'number' && x < 0 ? `minus ${-x}` : w.startsWith('minus ') ? w : `plus ${w}`; }).join(' ');
@@ -163,7 +164,7 @@ export function amountWords(a: Amount | undefined): string {
 
 const CONDITIONS: Record<string, string> = {
   did: 'that was done', did_not: "that wasn't done", kicked: 'it was kicked', foretold: 'it was foretold', cleave_paid: 'its cleave cost was paid', alt_cost_paid: 'its alternative cost was paid',
-  cast_from_graveyard: 'it was cast from a graveyard', cast_from_hand: 'it was cast from a hand', was_cast: 'it was cast', cast_this_way: 'it was cast this way', escaped: 'it escaped',
+  cast_from_graveyard: 'it was cast from a graveyard', cast_from_hand: 'it was cast from a hand', cast_from_exile: 'it was cast from exile', was_cast: 'it was cast', cast_this_way: 'it was cast this way', escaped: 'it escaped',
   gift_promised: 'the gift was promised', city_blessing: "you have the city's blessing", full_party: 'you have a full party',
   renowned: 'it is renowned', monstrous: 'it is monstrous', saddled: 'it is saddled', suspected: 'it is suspected',
   any_combat: "it's a combat phase", your_combat: "it's combat on your turn", your_main_phase: "it's your main phase", first_combat_this_turn: "it's the first combat phase this turn", not_exerted_this_turn: "it hasn't been exerted this turn",
@@ -204,6 +205,7 @@ export function conditionWords(c: Condition): string {
     case 'that_is': if (Object.keys(k.what as object).every((x) => x === 'quantifier' || x === 'is')) return `it is ${((k.what as ObjectSpec).is ?? []).join(' and ')}`; return `it is ${specWords({ ...(k.what as ObjectSpec), quantifier: 'a' })}`;
     case 'turn': return k.whose === 'your' ? "it's your turn" : k.whose === 'opponent' ? "it's an opponent's turn" : "it isn't your turn";
     case 'mana_spent_from': return `mana from ${specWords({ ...(k.what as ObjectSpec), quantifier: 'a' })} was spent to cast it`;
+    case 'discarded_this_way': return `${k.who === 'you' ? 'you' : whoWords(k.who as Who)} discarded ${specWords({ ...(k.what as ObjectSpec), quantifier: 'a' })} this way`;
     case 'this_turn': return `${pastEventWords(k.event as Record<string, unknown> | undefined)} this turn`;
     default: return CONDITIONS[k.kind] ?? k.kind.replace(/_/g, ' ');
   }

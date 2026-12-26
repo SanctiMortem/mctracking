@@ -92,3 +92,106 @@ describe('a copy whose exceptions replace its creature types (707.9b, 707.9d, 20
     expect(c.keywords).not.toContain('changeling');
   });
 });
+
+describe("each opponent who didn't discard a nonland card this way (608.2c, 101.4)", () => {
+  test('a land or an empty hand loses 3; a nonland card does not (three players)', () => {
+    const s = scene([{ hand: ["Kroxa, Titan of Death's Hunger"] }, { hand: ['Forest', 'Lab Bear'] }, { hand: ['Lab Relic', 'Swamp'] }, {}]);
+    s.cast("Kroxa, Titan of Death's Hunger");
+    s.drain('k', pick(s, 'Forest', 'Lab Relic'));
+    clean(s);
+    expect(names(s, 'graveyard', 1)).toEqual(['Forest']);
+    expect(names(s, 'graveyard', 2)).toEqual(['Lab Relic']);
+    expect(s.t.players.map((p) => p.life)).toEqual([40, 37, 40, 37]);
+    expect(names(s, 'graveyard', 0)).toEqual(["Kroxa, Titan of Death's Hunger"]); // it didn't escape
+  });
+});
+
+describe('an amount worked out as the spell is cast (601.2i, 608.2h)', () => {
+  test('the greatest power then, though that creature is gone as it resolves; no life when cast from the hand', () => {
+    const s = scene([{ hand: ["Lifestream's Blessing"], battlefield: ['Lab Dragon', 'Lab Bear'] }, {}]);
+    s.cast("Lifestream's Blessing");
+    expect(JSON.stringify(s.snap!.stack.items[0].effects)).toContain('"amount":5');
+    s.act({ kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: [s.find('Lab Dragon', 0, 'battlefield')], to: 'graveyard' }] });
+    s.drain('l');
+    clean(s);
+    expect(s.t.players[0].zones.hand).toHaveLength(5);
+    expect(s.t.players[0].life).toBe(40);
+  });
+  test('cast from exile (foretold): twice that much life too', () => {
+    const s = scene([{ hand: ["Lifestream's Blessing"], battlefield: ['Lab Bear'] }, {}]);
+    const iid = s.find("Lifestream's Blessing");
+    const ab = s.behaviourOf(s.t.cards[iid].defId)!.faces[0].abilities;
+    expect(s.act({ kind: 'activate', seat: 0, iid, index: ab.findIndex((a) => a.kind === 'activated'), pay: { self: true } })).toBe(true);
+    expect(s.zoneOf(iid)).toBe('exile');
+    s.t = { ...s.t, turn: 7, activeSeat: 0, step: 'main1' };
+    expect(s.act({ kind: 'cast', seat: 0, iid, pay: { self: true }, info: { alt: 'foretell' } } as never)).toBe(true);
+    s.drain('l');
+    clean(s);
+    expect(s.t.players[0].zones.hand.length).toBeGreaterThanOrEqual(2);
+    expect(s.t.players[0].life).toBe(44);
+  });
+});
+
+describe('a counter as a cost, and a state trigger (603.8)', () => {
+  const tome = (pages: number) => {
+    const s = scene([{ battlefield: ['Mazemind Tome'] }, {}]);
+    const iid = s.find('Mazemind Tome');
+    if (pages) s.setup({ type: 'counter', seat: 0, iid, kind: 'page', delta: pages });
+    return { s, iid };
+  };
+  test('the counter goes on as the cost is paid, before the ability resolves', () => {
+    const { s, iid } = tome(0);
+    s.act({ kind: 'activate', seat: 0, iid, index: 1, pay: { self: true } });
+    expect(s.t.cards[iid].counters.page).toBe(1);
+    expect(s.t.players[0].zones.hand).toHaveLength(0);
+    s.drain('t');
+    clean(s);
+    expect(s.t.players[0].zones.hand).toHaveLength(1);
+  });
+  test('the fourth counter sets it off once, above the ability it paid for: exiled, 4 life, and the card is still drawn', () => {
+    const { s, iid } = tome(3);
+    s.act({ kind: 'activate', seat: 0, iid, index: 1, pay: { self: true } });
+    expect(s.snap!.stack.items.map((i) => i.kind).sort()).toEqual(['activated', 'triggered']);
+    s.act({ kind: 'pass', seat: s.snap!.stack.priority! });
+    s.act({ kind: 'pass', seat: s.snap!.stack.priority! });
+    expect(s.t.players[0].life).toBe(44);
+    expect(s.t.players[0].zones.hand).toHaveLength(0);
+    s.drain('t');
+    clean(s);
+    expect(s.zoneOf(iid)).toBe('exile');
+    expect(s.t.players[0].life).toBe(44);
+    expect(s.t.players[0].zones.hand).toHaveLength(1);
+  });
+  test('gone before it resolves: no life ("if you do", 608.2c)', () => {
+    const { s, iid } = tome(3);
+    s.act({ kind: 'activate', seat: 0, iid, index: 1, pay: { self: true } });
+    s.act({ kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: [iid], to: 'hand' }] });
+    s.drain('t');
+    expect(s.t.players[0].life).toBe(40);
+  });
+});
+
+describe('a cumulative upkeep cost that adds mana (702.24a)', () => {
+  const braid = (answer: boolean) => {
+    const s = scene([{ battlefield: ['Braid of Fire'], hand: ['Lab Bolt'] }, {}], {}, 'untap');
+    const iid = s.find('Braid of Fire');
+    s.setup({ type: 'counter', seat: 0, iid, kind: 'age', delta: 1 });
+    s.act({ kind: 'advance', seat: 0, until: 'upkeep' });
+    let q0: Question | undefined;
+    s.drain('b', (q) => { q0 = q; return q.kind === 'pay' ? answer : eagerAnswer(q); });
+    clean(s);
+    return { s, iid, q0 };
+  };
+  test('two age counters: {R}{R}, it stays, and the upkeep waits while that mana can be used (500.5)', () => {
+    const { s, iid } = braid(true);
+    expect(s.t.cards[iid].counters.age).toBe(2);
+    expect(s.snap!.pool?.['0']).toMatchObject({ R: 2 });
+    expect(s.t.step).toBe('upkeep');
+    expect(s.zoneOf(iid)).toBe('battlefield');
+  });
+  test('declined: sacrificed, no mana', () => {
+    const { s, iid } = braid(false);
+    expect(s.zoneOf(iid)).toBe('graveyard');
+    expect(s.snap!.pool?.['0']?.R ?? 0).toBe(0);
+  });
+});

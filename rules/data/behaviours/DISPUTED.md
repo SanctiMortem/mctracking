@@ -13,7 +13,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Curse of Opulence** — additional effect for each opponent attacking the same player
 - **Nicol Bolas, the Ravager // Nicol Bolas, the Arisen** — all but the bottom card of a library
 - **Seize the Spotlight** — all opponents choose first, then effects grouped by choice
-- **Lifestream's Blessing** — amount locked in as the spell was cast
 - **Priest of Forgotten Gods** — any number of target players
 - **Sephiroth, Fabled SOLDIER // Sephiroth, One-Winged Angel** — as this transforms (not a trigger)
 - **Invasion of Ikoria // Zilortha, Apex of Ikoria** — assign combat damage as though unblocked
@@ -37,7 +36,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Leyline of the Guildpact** — colour-setting static (is all colors, layer 5)
 - **Archpriest of Shadows** — combat damage to a battle
 - **Comet Storm** — computed number of targets
-- **Kroxa, Titan of Death's Hunger** — condition "it escaped"; players who did not discard a nonland card this way
 - **Spinerock Knoll** — condition on damage dealt to a player this turn
 - **Locke, Treasure Hunter** — condition on what was milled this way; cast only one spell from among those cards
 - **Sting, the Glinting Dagger** — condition: blocking or blocked by a creature of a given subtype
@@ -63,7 +61,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Throne of Eldraine** — cost payable only with mana of the chosen colour
 - **Forensic Gadgeteer** — cost reduction for activated abilities of other permanents
 - **Training Grounds** — cost reduction with a minimum of one mana
-- **Braid of Fire** — cost that adds mana
 - **Thran Power Suit** — count of Auras and Equipment attached to a creature
 - **Drown in the Loch** — count of cards in target's controller's graveyard
 - **Smuggler's Share** — count of opponents meeting a this-turn threshold
@@ -160,7 +157,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Deflecting Palm** — prevent only the next damage from a chosen source
 - **Commander's Plate** — protection from colours outside commander's identity
 - **Devoted Druid** — put a counter on itself as a cost
-- **Mazemind Tome** — put a counter on the source as a cost; state trigger (603.8)
 - **The Ozolith** — put the counters a departed object had onto another
 - **Ojer Axonil, Deepest Might // Temple of Power** — raise damage to a minimum amount; condition on damage dealt by your sources this turn
 - **Crystalline Giant** — random counter kind from a list

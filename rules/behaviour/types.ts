@@ -247,6 +247,8 @@ export type Amount =
       /** How many cards this resolution manifested or cloaked so far (701.40). */
       | 'manifested_this_way'; of?: ObjectSpec | Who }
   | { multiply: Amount; by: number; round?: 'down' | 'up' }
+  /** Worked out as the spell is cast and kept on it ("creatures you controlled as you cast this spell"), whatever happens before it resolves. */
+  | { asCast: Amount }
   | { sum: Amount[] }
   | { text: string };
 
@@ -271,11 +273,13 @@ export type Condition =
   | { kind: 'controls'; who: Who; what: ObjectSpec; atLeast?: number; exactly?: number; fewerThan?: number }
   | { kind: 'compare'; left: Amount; op: Comparison; right: Amount }
   | { kind: 'turn'; whose: 'your' | 'not_your' | 'opponent' }
-  | { kind: 'kicked' | 'cast_from_graveyard' | 'cast_from_hand' | 'was_cast' | 'did' | 'did_not' | 'foretold' | 'not_exerted_this_turn' | 'suspected' | /** 702.112b, 701.37b: designations on this permanent. */ 'renowned' | 'monstrous' | 'saddled' | 'full_party' | 'cleave_paid' | 'your_combat' | 'first_combat_this_turn' | 'city_blessing' | 'gift_promised' | 'bargained' | 'your_main_phase' | 'attached' | /** "If it's a combat phase" (anyone's), as an effect resolves. */ 'any_combat' | /** This turn's attackers haven't been declared yet ("cast only before attackers are declared"). */ 'before_attackers' | /** It is a combat phase (anyone's). */ 'during_combat' }
+  | { kind: 'kicked' | 'cast_from_graveyard' | 'cast_from_hand' | 'cast_from_exile' | 'was_cast' | 'did' | 'did_not' | 'foretold' | 'not_exerted_this_turn' | 'suspected' | /** 702.112b, 701.37b: designations on this permanent. */ 'renowned' | 'monstrous' | 'saddled' | 'full_party' | 'cleave_paid' | 'your_combat' | 'first_combat_this_turn' | 'city_blessing' | 'gift_promised' | 'bargained' | 'your_main_phase' | 'attached' | /** "If it's a combat phase" (anyone's), as an effect resolves. */ 'any_combat' | /** This turn's attackers haven't been declared yet ("cast only before attackers are declared"). */ 'before_attackers' | /** It is a combat phase (anyone's). */ 'during_combat' }
   /** The object the ability is about passes this filter ("if it's a creature card"). */
   | { kind: 'that_is'; what: ObjectSpec; /** About what this resolution's last effect moved ("if another Desert was returned this way", "if you put a Cave onto the battlefield this way"), not what the trigger is about. */ justMoved?: true }
   /** 702.138b: it was cast from a graveyard with an escape ability (the spell, or the permanent that spell became). */
   | { kind: 'escaped' }
+  /** That player discarded a card like this as this resolves ("each opponent who didn't discard a nonland card this way", inside a `for_each` of players). */
+  | { kind: 'discarded_this_way'; who: Who; what: ObjectSpec }
   /** It is this step or phase now ("during the declare attackers step"); `whose`: of your turn / an opponent's turn only. */
   | { kind: 'step'; step: 'upkeep' | 'draw' | 'main1' | 'main2' | 'combat' | 'declare_attackers' | 'declare_blockers' | 'combat_damage' | 'end_combat' | 'end'; whose?: 'your' | 'opponent' }
   /** Mana from a permanent fitting `what` was spent to cast it (the spell the ability is about, else this). */
@@ -548,6 +552,8 @@ export type TriggerEvent =
   | { on: 'attack_declared'; who: 'you' | 'opponent' | 'any'; min?: number; /** Triggers once for each player attacked. */ perPlayerAttacked?: boolean; /** "Whenever this and at least N other creatures attack": this creature is one of the attackers (`min` counts it). */ withThis?: boolean }
   /** "When this Class becomes level N." */
   | { on: 'level_reached'; level: number }
+  /** A state trigger (603.8): it triggers as soon as this is so, and not again while it is waiting or on the stack. */
+  | { on: 'state'; condition: Condition }
   | { on: 'cycles'; who: 'you' | 'opponent' | 'any'; what: ObjectSpec; /** "cycle or discard" (702.29d): a plain discard counts too. */ orDiscard?: boolean }
   | { on: 'land_played'; who: 'you' | 'opponent' | 'any'; from?: Zone }
   | { on: 'deals_combat_damage_to_player'; /** Also triggers on combat damage to a planeswalker. */ orPlaneswalker?: boolean; what: ObjectSpec; /** Only damage to this player counts. */ player?: 'target_player' | 'that_player' | 'opponent'; /** "to one or more players": one trigger for the whole batch, not one for each player dealt damage. */ oncePerBatch?: boolean }
@@ -597,6 +603,10 @@ export type Cost =
   /** Generic mana equal to an amount ("pays {X}, where X is its power"). */
   | { kind: 'mana_amount'; amount: Amount }
   | { kind: 'remove_counters'; counter: string; amount: Amount; from: ObjectSpec }
+  /** "Put a page counter on this artifact": counters put on a permanent as a cost. */
+  | { kind: 'put_counters'; counter: string; amount: Amount; on: ObjectSpec }
+  /** "Cumulative upkeep—Add {R}": the cost adds mana. */
+  | { kind: 'add_mana'; produces: string[] }
   | { kind: 'tap_other'; what: ObjectSpec }
   | { kind: 'untap_other'; what: ObjectSpec }
   /** Pay any one of these sets of costs. */

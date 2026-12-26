@@ -42,7 +42,7 @@ import { askKey, kindOf, colourAsk, doing, publicAsk, thingsOf, word, type Ask, 
 import { unknownNote } from './unknown';
 import { evalAmount, withKnownAmounts } from './conditions';
 import { cardPT, charsFor, summoningSick } from './characteristics';
-import { activateVerdict, cantPayLife, activatesAsThoughHaste, attackProblems, castVerdict, exiledWithGrant, playerCant, playFrom, playerUntargetable as ruleUntargetable, tableRules, uncounterable, ownPlayFrom } from './restrictions';
+import { activateVerdict, cantPayLife, activatesAsThoughHaste, attackProblems, castVerdict, countersBarred, exiledWithGrant, playerCant, playFrom, playerUntargetable as ruleUntargetable, tableRules, uncounterable, ownPlayFrom } from './restrictions';
 import { modifyDamage, revealFromHand, revealWords, tokensAsReplaced } from './replace';
 import { enchantSpec } from './catalog';
 import { costColors, doorLocked, halfManaValue, halvesOf, isModalDfc, isOmen, layoutOf, ownManaCost } from './halves';
@@ -51,7 +51,7 @@ import { isPrepared, prepareSpellOf } from './prepared';
 import { BESTOW_TARGET, bestowFromGraveyard } from './altCosts';
 import { grantedListeners, grantedSpellKeywords, keywordCost, withAllGranted } from './keywordAbilities';
 import { liveStatics, choiceAllows, covers, levelOf } from './statics';
-import { detectAndRemember, enchantsPlayer, happenedIf, isSaga, keywordsOf, recording, settle, tableIf, type BehaviourOf } from './run';
+import { detectAndRemember, enchantsPlayer, happenedIf, isSaga, keywordsOf, recording, settle, stateTriggers, tableIf, type BehaviourOf } from './run';
 import { defaultAnswer } from './sandbox';
 import { shuffleEvents } from './search';
 import { canAdvance, hasPriority, startNextStep } from './turn';
@@ -765,6 +765,12 @@ class Live {
     for (const e of s.happened) if (e.kind === 'enters' && e.obj.iid) this.sayIfUnknown(e.obj.iid);
     this.pushTriggers([...s.triggered, ...alsoTriggered]);
     if (!this.midResolution) this.sacrificeFinishedSagas();
+    // 603.8: a state trigger, once: not again while the same ability of the same permanent waits or is on the stack.
+    if (!this.midResolution && !this.holdSba) {
+      const waits = new Set([...this.stack.items, ...this.stack.pendingTriggers].flatMap((i) => (i.kind === 'triggered' && i.source.iid && i.ability ? [`${i.source.iid}|${i.ability.face}|${i.ability.index}`] : [])));
+      const now = stateTriggers(this.view, this.behaviourOf).filter((t) => !waits.has(`${t.sourceIid}|${t.face}|${t.index}`) && !this.heldTriggers.some((h) => h.event.kind === 'state' && h.sourceIid === t.sourceIid && h.face === t.face && h.index === t.index));
+      if (now.length) this.pushTriggers(now);
+    }
     this.runPendingThen();
   }
 
@@ -2829,6 +2835,7 @@ class Live {
     if (replicated > 0) { const t = stormTrigger(topItem(this.stack)!, replicated); this.stack = applyStack(this.stack, { type: 'trigger', items: [{ ...t, text: `${def.name} — replicate ×${replicated}` }] }); }
     // 702.78a: "When you cast this spell, if its conspire cost was paid, copy it."
     if (conspired) { const t = stormTrigger(topItem(this.stack)!, 1); this.stack = applyStack(this.stack, { type: 'trigger', items: [{ ...t, text: `${def.name} — conspire` }] }); }
+    this.fixAsCast(iid);
     const prior = this.snap.casts[String(seat)] ?? [];
     this.snap = { ...this.snap, casts: { ...this.snap.casts, [String(seat)]: [...prior, castType] } };
     const ls = grantedListeners(this.view, this.behaviourOf, listenersOf(this.table, this.behaviourOf));
@@ -2874,6 +2881,21 @@ class Live {
     // (702.21a: ward for the targets chosen before the costs.)
     if (top && chosenFirst.length && !this.ward(top.id, chosenFirst)) return;
     if (top) this.chooseTargets(top.id);
+  }
+
+  /** 601.2i: the numbers a spell takes "as you cast this spell" are worked out now and stay with it, for everyone to see on the stack. */
+  private fixAsCast(iid: string) {
+    const item = this.stack.items.find((i) => i.kind === 'spell' && i.source.iid === iid);
+    if (!item || !JSON.stringify(item.effects).includes('"asCast"')) return;
+    const env = this.itemEnv(item);
+    const walk = (v: unknown): unknown => {
+      if (!v || typeof v !== 'object') return v;
+      if (Array.isArray(v)) return v.map(walk);
+      if ('asCast' in v) return evalAmount((v as { asCast: Amount }).asCast, env) ?? v;
+      return Object.fromEntries(Object.entries(v).map(([k, y]) => [k, walk(y)]));
+    };
+    const effects = walk(item.effects) as Effect[];
+    this.stack = { ...this.stack, items: this.stack.items.map((i) => (i.id === item.id ? { ...i, effects } : i)) };
   }
 
   /**
@@ -3291,6 +3313,16 @@ class Live {
           }
           if ((has[kind] ?? 0) < n) throw new Error(`${name}: it hasn't ${n} ${kind} counters`);
           out.push({ type: 'counter', seat, iid: from, kind, delta: -n });
+          break;
+        }
+        case 'put_counters': {
+          // 118.3, 122.1: "put a page counter on this" as a cost; what can't have those counters can't pay it so.
+          const n = num(c.amount, `${c.counter} counters to put`);
+          const on = c.on.quantifier === 'this' ? iid : pick(c.on, 'battlefield', 1, `put ${n} ${c.counter} counter${n === 1 ? '' : 's'}`, askKey('costChoose', { card: name, what: { en: specWords({ ...c.on, controller: undefined }), spec: { ...c.on, controller: undefined } } }))[0];
+          if (!on || this.zoneOf(on) !== 'battlefield') throw new Error(`${name}: nothing to put its ${c.counter} counter on`);
+          const no = countersBarred(this.view, this.behaviourOf, on, c.counter);
+          if (no) throw new Error(`${name}: ${nameOfCard(this.table, on)} can't have ${c.counter} counters put on it (118.3)`);
+          if (n > 0) out.push({ type: 'counter', seat, iid: on, kind: c.counter, delta: n, cost: true });
           break;
         }
         case 'loyalty': {
@@ -4630,7 +4662,8 @@ class Live {
       if (this.snap.justActed === seat) return;
       if (seat === this.table.activeSeat && (step === 'main1' || step === 'main2') && this.snap.endingTurn !== this.table.turn) return;
       // AUTO_PASS_DESIGN §2.1: your own upkeep and draw step don't stop you (a trigger there uses the stack, which does).
-      const ownBeginning = seat === this.table.activeSeat && (step === 'upkeep' || step === 'draw');
+      // Unless a trigger there just gave them mana (a cumulative upkeep that adds mana): it is gone as the step ends (500.5), so they stop if they can use it.
+      const ownBeginning = seat === this.table.activeSeat && (step === 'upkeep' || step === 'draw') && !poolTotal(this.snap.pool?.[String(seat)]);
       if (!ownBeginning && this.snap.endingTurn !== this.table.turn && this.stopsHere(seat, step)) return;
       if (!ownBeginning && this.snap.endingTurn === this.table.turn && seat !== this.table.activeSeat && this.stopsHere(seat, step)) return;
       this.pass(seat);

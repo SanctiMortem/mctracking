@@ -998,6 +998,8 @@ function costSentence(costs: Cost[], amount: (a: Amount) => number | null): stri
     if (c.kind === 'tap' || c.kind === 'untap') return `${c.kind} it`;
     if (c.kind === 'mill') { const n = amount(c.amount); return `mill ${n === 1 ? 'a card' : `${n ?? 'X'} cards`}`; }
     if (c.kind === 'remove_counters') { const n = amount(c.amount); return `remove ${n === 1 ? `a ${c.counter} counter` : `${n ?? 'X'} ${c.counter} counters`}`; }
+    if (c.kind === 'put_counters') { const n = amount(c.amount); return `put ${n === 1 ? `a ${c.counter} counter` : `${n ?? 'X'} ${c.counter} counters`} on ${self(c.on) ? 'it' : thing(c.on, 1, 'permanent')}`; }
+    if (c.kind === 'add_mana') return `add ${c.produces.join('')}`;
     if (c.kind === 'reveal') return `reveal ${thing(c.what, many(c.what), 'card')}`;
     if (c.kind === 'one_of') return c.options.map((o) => costSentence(o, amount)).join(' or ');
     if (isEnergy(c)) return `pay ${energyOf(c, amount) ?? 'X'} {E}`;
@@ -1324,6 +1326,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       return a.aggregate === 'greatest' ? Math.max(0, ...(vs as number[])) : (vs as number[]).reduce((x, y) => x + y, 0);
     }
     // Arithmetic over this resolution's own numbers ("twice the cards discarded this way").
+    if ('asCast' in a) return null; // (a number by now, had it been cast: rules/engine/live.ts)
     if ('multiply' in a) { const v = amount(a.multiply); return v === null ? null : (a.round === 'up' ? Math.ceil : Math.floor)(v * a.by); }
     if ('sum' in a) { const vs = a.sum.map((x) => amount(x)); return vs.some((v) => v === null) ? null : (vs as number[]).reduce((x, y) => x + y, 0); }
     // Counters a player has, counting the ones this item already gave them ("you get an experience counter, then …").
@@ -2260,6 +2263,13 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       const l = amount(c.left), r = amount(c.right);
       return l === null || r === null ? null : compareNums(l, c.op, r);
     }
+    // "Each opponent who didn't discard a nonland card this way" (608.2c): that player's own cards among the ones this item
+    // had discarded, each as the card it is.
+    if (c.kind === 'discarded_this_way') {
+      const who = players(c.who, -1);
+      if (!who || who.length !== 1) return null;
+      return tally.discarded.some((x) => table.cards[x]?.owner === who[0] && !!objInfo(table, x) && fitsObject({ ...c.what, quantifier: 'a', noun: undefined, zone: undefined }, objInfo(table, x)!, { controller: me, sourceIid: item.source.iid }) === true);
+    }
     if (c.kind === 'did' || c.kind === 'did_not') return tally.did === undefined ? null : c.kind === 'did' ? tally.did : !tally.did;
     // "If that card is still on top of your library": a fact the engine knows (608.2c) — a card this resolution
     // cast, put onto the battlefield or drew is not.
@@ -2388,6 +2398,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         payRest(open[Number(a)] ?? open[0] ?? [], seat);
         continue;
       }
+      if (c.kind === 'put_counters' && c.on.quantifier === 'this' && sourceOnBattlefield()) { const n = amount(c.amount) ?? 0; if (n > 0) out.tableEvents.push({ type: 'counter', seat, iid: item.source.iid!, kind: c.counter, delta: n, cost: true }); continue; }
       if (c.kind === 'tap' || c.kind === 'untap') { const src = sourceOnBattlefield(); if (src) out.tableEvents.push({ type: 'tap', seat, iids: [src], tapped: c.kind === 'tap' }); continue; }
       if (c.kind === 'mill') {
         const n = amount(c.amount);

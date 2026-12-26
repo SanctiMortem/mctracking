@@ -285,6 +285,318 @@
      ]
     }
    ]
+  },
+  "2cb1c213-b3f2-4433-8f89-6a3b4c3d2795": {
+   "name": "Kroxa, Titan of Death's Hunger",
+   "typeLine": "Legendary Creature — Elder Giant",
+   "faces": [
+    {
+     "name": "Kroxa, Titan of Death's Hunger",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "not",
+          "of": {
+           "kind": "escaped"
+          }
+         },
+         "then": [
+          {
+           "kind": "sacrifice",
+           "who": "you",
+           "what": {
+            "quantifier": "this"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "enters",
+          "what": {
+           "quantifier": "this"
+          }
+         },
+         {
+          "on": "attacks",
+          "what": {
+           "quantifier": "this"
+          }
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "discard",
+         "who": "each_opponent",
+         "amount": 1
+        },
+        {
+         "kind": "for_each",
+         "of": "each_opponent",
+         "effects": [
+          {
+           "kind": "if",
+           "condition": {
+            "kind": "not",
+            "of": {
+             "kind": "discarded_this_way",
+             "who": "that_player",
+             "what": {
+              "quantifier": "a",
+              "notTypes": [
+               "land"
+              ],
+              "noun": "card"
+             }
+            }
+           },
+           "then": [
+            {
+             "kind": "lose_life",
+             "who": "that_player",
+             "amount": 3
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "escape",
+       "param": "{B}{B}{R}{R}",
+       "rule": "702.138",
+       "cost": [
+        {
+         "kind": "mana",
+         "mana": "{B}{B}{R}{R}"
+        },
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "another",
+          "noun": "card",
+          "zone": "graveyard",
+          "controller": "you",
+          "count": 5
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "7cbdba72-ed33-40c6-a9c0-4d65c280a4d0": {
+   "name": "Lifestream's Blessing",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Lifestream's Blessing",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": {
+          "asCast": {
+           "aggregate": "greatest",
+           "stat": "power",
+           "among": {
+            "quantifier": "each",
+            "types": [
+             "creature"
+            ],
+            "controller": "you"
+           }
+          }
+         }
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "cast_from_exile"
+         },
+         "then": [
+          {
+           "kind": "gain_life",
+           "who": "you",
+           "amount": {
+            "multiply": {
+             "asCast": {
+              "aggregate": "greatest",
+              "stat": "power",
+              "among": {
+               "quantifier": "each",
+               "types": [
+                "creature"
+               ],
+               "controller": "you"
+              }
+             }
+            },
+            "by": 2
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "foretell",
+       "param": "{4}{G}",
+       "rule": "702.143"
+      }
+     ]
+    }
+   ]
+  },
+  "800fb917-8898-4eba-9f94-aec6e9d75236": {
+   "name": "Mazemind Tome",
+   "typeLine": "Artifact — Book",
+   "faces": [
+    {
+     "name": "Mazemind Tome",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "put_counters",
+         "counter": "page",
+         "amount": 1,
+         "on": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "scry",
+         "who": "you",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}"
+        },
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "put_counters",
+         "counter": "page",
+         "amount": 1,
+         "on": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "state",
+        "condition": {
+         "kind": "compare",
+         "left": {
+          "counters": "page",
+          "on": {
+           "quantifier": "this"
+          }
+         },
+         "op": ">=",
+         "right": 4
+        }
+       },
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "this"
+         }
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "did"
+         },
+         "then": [
+          {
+           "kind": "gain_life",
+           "who": "you",
+           "amount": 4
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "796009b3-73b5-42c0-a490-66f12be5a42e": {
+   "name": "Braid of Fire",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Braid of Fire",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "cumulative upkeep",
+       "param": "Add {R}",
+       "rule": "702.24",
+       "cost": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{R}"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
   }
  }
 }

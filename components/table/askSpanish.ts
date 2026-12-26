@@ -399,7 +399,7 @@ function effects(list_: Effect[], env: Env, itFor = Infinity): string {
 }
 
 const IS_SO: Record<string, string> = {
-  kicked: 'se pagó su kicker', was_cast: 'se lanzó', cast_from_hand: 'se lanzó desde una mano', cast_from_graveyard: 'se lanzó desde un cementerio', city_blessing: 'tienes la bendición de la ciudad (city’s blessing)',
+  kicked: 'se pagó su kicker', was_cast: 'se lanzó', cast_from_hand: 'se lanzó desde una mano', cast_from_graveyard: 'se lanzó desde un cementerio', cast_from_exile: 'se lanzó desde el exilio', city_blessing: 'tienes la bendición de la ciudad (city’s blessing)',
 };
 function condition(c: Condition, env: Env = {}): string {
   if (typeof c !== 'object' || !reads('you', env)) return no();
@@ -437,6 +437,7 @@ function cost(c: Cost): string {
     case 'return_to_hand': return it(c.what) ? 'regresarlo a la mano de su propietario' : `regresar ${own(c.what)} a la mano de su propietario`;
     case 'tap_other': return `girar ${own({ ...c.what, is: ['untapped'] })}`;
     case 'untap_other': return `enderezar ${own(c.what)}`;
+    case 'put_counters': return typeof c.amount === 'number' && it(c.on) ? `ponerle ${count(c.amount, `contador ${c.counter}`, `contadores ${c.counter}`)[0]}` : no();
     case 'mill': return typeof c.amount === 'number' ? `moler ${count(c.amount, 'carta', 'cartas', true)[0]}` : no();
     case 'one_of': return list(c.options.map((o) => (o.length ? list(o.map(cost), false) : no())));
     default: return no();

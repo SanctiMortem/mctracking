@@ -1184,18 +1184,6 @@
    "missing": "second target in the first target's controller's graveyard; both-or-nothing simultaneous swap"
   },
   {
-   "oracleId": "2cb1c213-b3f2-4433-8f89-6a3b4c3d2795",
-   "name": "Kroxa, Titan of Death's Hunger",
-   "batch": "night2-005",
-   "missing": "condition \"it escaped\"; players who did not discard a nonland card this way"
-  },
-  {
-   "oracleId": "7cbdba72-ed33-40c6-a9c0-4d65c280a4d0",
-   "name": "Lifestream's Blessing",
-   "batch": "night2-005",
-   "missing": "amount locked in as the spell was cast"
-  },
-  {
    "oracleId": "0ba134d8-ee7d-48ec-8dc6-57942b8e9261",
    "name": "Liliana of the Veil",
    "batch": "night2-005",
@@ -1206,12 +1194,6 @@
    "name": "Locke, Treasure Hunter",
    "batch": "night2-005",
    "missing": "condition on what was milled this way; cast only one spell from among those cards"
-  },
-  {
-   "oracleId": "800fb917-8898-4eba-9f94-aec6e9d75236",
-   "name": "Mazemind Tome",
-   "batch": "night2-005",
-   "missing": "put a counter on the source as a cost; state trigger (603.8)"
   },
   {
    "oracleId": "a806f4ee-f48a-46c3-8772-5aaabebe4c7e",
@@ -1260,12 +1242,6 @@
    "name": "The Soul Stone",
    "batch": "night2-008",
    "missing": "harness and harnessed-only ability"
-  },
-  {
-   "oracleId": "796009b3-73b5-42c0-a490-66f12be5a42e",
-   "name": "Braid of Fire",
-   "batch": "night2-010",
-   "missing": "cost that adds mana"
   },
   {
    "oracleId": "3d240726-5214-4493-8537-29bf65db1e4b",

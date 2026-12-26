@@ -393,6 +393,8 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
     if (a.distinct === 'card_type') return new Set((objs as ObjInfo[]).flatMap((o) => o.typeLine.split(' — ')[0].split(' ').filter((t) => !['Legendary', 'Basic', 'Snow', 'World'].includes(t)))).size;
     return new Set((objs as ObjInfo[]).filter((o) => a.distinct !== 'power' || !o.noPt).map(key)).size;
   }
+  // (Its number is put in its place as the spell is cast: `fixAsCast`, rules/engine/live.ts.)
+  if ('asCast' in a) return null;
   if ('multiply' in a) { const v = evalAmount(a.multiply, env, pick); return v === null ? null : (a.round === 'up' ? Math.ceil : Math.floor)(v * a.by); }
   if ('sum' in a) { const vs = a.sum.map((x) => evalAmount(x, env, pick)); return vs.some((v) => v === null) ? null : (vs as number[]).reduce((x, y) => x + y, 0); }
   if ('thisTurn' in a) {
@@ -600,6 +602,9 @@ function evalOne(c: Exclude<Condition, string>, env: CondEnv, pick?: SeatId): bo
     // How it was cast (601.2), when the table recorded it; otherwise the players say.
     case 'kicked': { const ci = castInfo(env); return ci ? (ci.kicked ?? 0) > 0 : null; }
     case 'cast_from_graveyard': { const ci = castInfo(env); return ci ? (ci.from ?? 'hand') === 'graveyard' : notCast(env); }
+    case 'cast_from_exile': { const ci = castInfo(env); return ci ? (ci.from ?? 'hand') === 'exile' : notCast(env); }
+    // (Only the resolution that discarded knows: rules/stack/resolve.ts.)
+    case 'discarded_this_way': return null;
     case 'cast_from_hand': { const ci = castInfo(env); return ci ? (ci.from ?? 'hand') === 'hand' : notCast(env); }
     case 'was_cast': return castInfo(env) ? true : notCast(env);
     // 702.148a: cast for its cleave cost.
