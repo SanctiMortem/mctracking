@@ -3156,6 +3156,8 @@
       "computer": "Computer"
     },
     "live": {
+      "noAnswer": "The table did not answer your last move. Try it again.",
+      "tooBig": "That is too much to send at once. Do it in smaller parts.",
       "notOpen": "This table is not open any more.",
       "notFound": "Could not find the table.",
       "table": "Table",

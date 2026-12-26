@@ -3156,6 +3156,8 @@
       "computer": "Computadora"
     },
     "live": {
+      "noAnswer": "La mesa no respondió a tu última jugada. Inténtalo de nuevo.",
+      "tooBig": "Es demasiado para enviarlo de una vez. Hazlo por partes.",
       "notOpen": "Esta mesa ya no está abierta.",
       "notFound": "No se encontró la mesa.",
       "table": "Mesa",

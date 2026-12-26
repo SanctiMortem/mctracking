@@ -13,6 +13,9 @@
  * - Reconnects on its own and gets a fresh view; requests that were in
  *   flight are sent again with the same ids, and the server does each once.
  *   A second device taking the seat ends this one ("replaced").
+ * - A line can go dead without closing (wifi to mobile data): the board would keep
+ *   taking drags while everything the server decides went nowhere. So whatever is
+ *   sent has to be answered in SILENT_MS, or the line is dropped and opened again.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
@@ -31,6 +34,7 @@ import type { ClientAction, LogLine as ServerLogLine, SeatInfo, ServerMessage } 
 import type { BoardGame } from '@/components/table/GoldfishTable';
 import { snapshotOf, swapActionSeats, swapSnapshotSeats, type RulesAction } from '@/rules/engine/live';
 import type { PushRegistration } from '@/hooks/usePushToken';
+import { tw } from '@/components/table/words';
 
 export type TableStatus = 'connecting' | 'live' | 'reconnecting' | 'replaced' | 'ended' | 'error';
 
@@ -41,6 +45,12 @@ const PREDICTED: ReadonlySet<TableEvent['type']> = new Set([
 ]);
 
 const RETRY_MS = [500, 1000, 2000, 4000, 8000, 15000];
+/** Nothing heard for this long after something was sent (or since the line was asked for): the line is dead. */
+const SILENT_MS = 12_000;
+/** A request sent this many times without its answer is given up, so it can't hold the table. */
+const MAX_SENDS = 3;
+/** The server refuses longer messages by closing the line (table-server MAX_MESSAGE_BYTES). */
+const MAX_MESSAGE = 64 * 1024;
 
 /**
  * The away times the server stamped, on this phone's clock: the server sends when each seat left on ITS clock
@@ -66,6 +76,9 @@ interface Pending {
   action: ClientAction;
   /** Server-seat events applied locally until the server answers. */
   predicted: TableEvent[] | null;
+  /** Times sent, and when last. */
+  sends: number;
+  sentAt: number;
 }
 
 export interface SharedTable extends BoardGame {
@@ -121,13 +134,22 @@ export function useSharedTable(url: string | null): SharedTable {
   const stopped = useRef(false);
   const attempt = useRef(0);
   const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** The line on which the server said welcome: nothing but hello goes out before it. */
+  const welcomed = useRef<WebSocket | null>(null);
+  /** Since when an answer is owed on this line (hello, ping); null: none. */
+  const owed = useRef<number | null>(null);
   const bump = useCallback(() => setVersion((v) => v + 1), []);
   // Push registration and app state for the table server (table-server/src/push.ts).
   const pushReg = useRef<PushRegistration | null>(null);
   const sendRaw = useCallback((m: object) => {
     const ws = wsRef.current;
-    if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m));
+    if (ws && ws === welcomed.current && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m));
   }, []);
+  const ping = useCallback(() => {
+    if (!wsRef.current || wsRef.current !== welcomed.current) return;
+    sendRaw({ t: 'ping' });
+    owed.current ??= Date.now();
+  }, [sendRaw]);
   const sendPush = useCallback(() => {
     if (pushReg.current) sendRaw({ t: 'push', ...pushReg.current });
   }, [sendRaw]);
@@ -145,8 +167,20 @@ export function useSharedTable(url: string | null): SharedTable {
 
   const send = useCallback((p: Pending) => {
     const ws = wsRef.current;
-    if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: 'act', id: p.id, action: p.action }));
+    if (!ws || ws !== welcomed.current || ws.readyState !== WebSocket.OPEN) return;
+    p.sends += 1;
+    p.sentAt = Date.now();
+    ws.send(JSON.stringify({ t: 'act', id: p.id, action: p.action }));
   }, []);
+
+  /** Requests that will never be answered: let go, with a word. */
+  const giveUp = useCallback((which: (p: Pending) => boolean, why: string) => {
+    const gone = pending.current.filter(which);
+    if (!gone.length) return;
+    for (const p of gone) settle(p.id);
+    setMessage(why);
+    bump();
+  }, [bump, settle]);
 
   const onMessage = useCallback(
     (msg: ServerMessage | ControlMessage) => {
@@ -161,6 +195,7 @@ export function useSharedTable(url: string | null): SharedTable {
           setCanUndo(msg.canUndo);
           setStatus('live');
           setMessage(null);
+          giveUp((p) => p.sends >= MAX_SENDS, tw('live.noAnswer'));
           // What was in flight when the line dropped: the server does each once.
           for (const p of pending.current) send(p);
           sendPush();
@@ -223,7 +258,7 @@ export function useSharedTable(url: string | null): SharedTable {
           break;
       }
     },
-    [bump, send, settle, sendPush],
+    [bump, giveUp, send, settle, sendPush],
   );
 
   const connect = useCallback(() => {
@@ -231,20 +266,30 @@ export function useSharedTable(url: string | null): SharedTable {
     if (wsRef.current && wsRef.current.readyState <= WebSocket.OPEN) return;
     const ws = new WebSocket(url);
     wsRef.current = ws;
+    owed.current = Date.now();
     ws.onopen = async () => {
       const token = await getTokenRef.current().catch(() => null);
       if (ws.readyState !== WebSocket.OPEN) return;
       ws.send(JSON.stringify({ t: 'hello', token, lastSeq: logSeq.current, device: device.current }));
     };
     ws.onmessage = (ev) => {
+      if (wsRef.current !== ws) return;
       try {
-        onMessage(JSON.parse(String(ev.data)));
+        const msg = JSON.parse(String(ev.data)) as ServerMessage | ControlMessage;
+        if (msg.t === 'welcome') welcomed.current = ws;
+        // (Before the welcome only the welcome will do: the others don't mean we are seated.)
+        if (welcomed.current === ws) owed.current = null;
+        onMessage(msg);
       } catch (e) {
+        // What this phone shows is no longer the table: a fresh view.
         console.warn('[table] bad message', e);
+        drop.current();
       }
     };
     ws.onclose = (ev) => {
-      if (wsRef.current === ws) wsRef.current = null;
+      // One that was dropped already has its successor.
+      if (wsRef.current !== ws) return;
+      wsRef.current = null;
       if (ev.code === 4001) {
         stopped.current = true;
         setStatus('replaced');
@@ -262,6 +307,15 @@ export function useSharedTable(url: string | null): SharedTable {
     };
   }, [url, onMessage]);
 
+  /** Leaves a line that is dead (its own close may take minutes to come) and opens another. */
+  const drop = useRef(() => {});
+  drop.current = () => {
+    const ws = wsRef.current;
+    if (!ws) return;
+    ws.onclose?.({ code: 1006 } as CloseEvent);
+    try { ws.close(); } catch { /* already gone */ }
+  };
+
   useEffect(() => {
     stopped.current = false;
     connect();
@@ -269,25 +323,36 @@ export function useSharedTable(url: string | null): SharedTable {
     const sub = AppState.addEventListener('change', (s) => {
       // The table server sends "your turn" only while the app is not open.
       if (s === 'active' || s === 'background') sendRaw({ t: 'app', state: s });
-      if (s === 'active' && !wsRef.current && !stopped.current) {
+      if (s !== 'active' || stopped.current) return;
+      if (!wsRef.current) {
         if (retryTimer.current) clearTimeout(retryTimer.current);
         attempt.current = 0;
         connect();
+        return;
       }
+      // The line may have died while the app slept: asked now, and the wait counts from now.
+      const now = Date.now();
+      if (owed.current !== null) owed.current = now;
+      for (const p of pending.current) p.sentAt = now;
+      ping();
     });
     // Keep the line warm through proxies (answered without waking the server).
-    const ping = setInterval(() => {
-      if (wsRef.current?.readyState === WebSocket.OPEN) wsRef.current.send('{"t":"ping"}');
-    }, 25_000);
+    const warm = setInterval(ping, 25_000);
+    const watch = setInterval(() => {
+      const late = (at: number) => Date.now() - at > SILENT_MS;
+      if (!wsRef.current) return;
+      if ((owed.current !== null && late(owed.current)) || (welcomed.current === wsRef.current && pending.current.some((p) => late(p.sentAt)))) drop.current();
+    }, 1000);
     return () => {
       stopped.current = true;
       sub.remove();
-      clearInterval(ping);
+      clearInterval(warm);
+      clearInterval(watch);
       if (retryTimer.current) clearTimeout(retryTimer.current);
       wsRef.current?.close(1000);
       wsRef.current = null;
     };
-  }, [connect, sendRaw]);
+  }, [connect, ping, sendRaw]);
 
   // ── What the board shows ──────────────────────────────────────────────────
   const serverState = useMemo(() => {
@@ -318,7 +383,11 @@ export function useSharedTable(url: string | null): SharedTable {
   const request = useCallback(
     (action: ClientAction, predicted: TableEvent[] | null): Promise<void> => {
       const id = `${device.current}-${++counter.current}`;
-      const p: Pending = { id, action, predicted };
+      const p: Pending = { id, action, predicted, sends: 0, sentAt: Date.now() };
+      if (JSON.stringify(action).length > MAX_MESSAGE - 200) {
+        setMessage(tw('live.tooBig'));
+        return Promise.resolve();
+      }
       pending.current = [...pending.current, p];
       const done = new Promise<void>((resolve) => waiters.current.set(id, resolve));
       send(p);
