@@ -203,3 +203,21 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Archetype of Imagination** — which keyword a can't-have-keyword restriction names
 - **Arcane Lighthouse** — which keywords a can't-have-keyword rule names
 - **Approach of the Second Sun** — win if same-named spell cast earlier this game; put Nth from top of library
+- **Gather Specimens** — for a turn, permanents enter under another player's control instead
+- **Loxodon Smiter** — a replacement on being discarded by an opponent's spell or ability
+- **Alms Collector** — a replacement on one instruction to draw two or more cards
+- **Soul-Scar Mage** — damage replaced by counters, by whose source and to what
+- **Palisade Giant** — damage redirected to another object (614.9)
+- **Mirror Strike** — damage redirected to another player (614.9)
+- **Ray of Command** — the event of a player losing control of a permanent
+- **Inside Out** — switching power and toughness (613.4d)
+- **Ixidron** — "as this enters, do …" to other permanents
+- **Blood Tyrant** — the event of a player losing the game
+- **Curse of Vengeance** — enchanted player in a cast trigger; the event of a player losing the game
+- **Capital Punishment** — voting, and counts of the votes (701.38)
+- **Yasharn, Implacable Earth** — costs that can't be paid (life, sacrificing nonland permanents)
+- **Sigarda, Host of Herons** — can't be made to sacrifice by opponents' spells and abilities
+- **Experimental Frenzy** — can't play lands from one zone only (the hand)
+- **Dire Fleet Daredevil** — a card allowed to be cast later is exiled instead of going to a graveyard
+- **Ethereal Valkyrie** — an effect that makes a card foretold, with its own foretell cost
+- **Rule of Law** — a limit on how many spells a player casts each turn

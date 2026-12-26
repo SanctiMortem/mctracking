@@ -1,0 +1,852 @@
+{
+ "drafts": {
+  "e3b8d70b-17aa-4a31-a4f9-319907d088c2": {
+   "name": "Gather Specimens",
+   "faces": [
+    {
+     "name": "Gather Specimens",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "unparsed",
+         "text": "this turn, creatures that would enter under an opponent's control enter under yours"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "18ac2282-83af-4acc-b20b-6a95771da688": {
+   "name": "Loxodon Smiter",
+   "faces": [
+    {
+     "name": "Loxodon Smiter",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "this"
+        },
+        "action": "be_countered"
+       },
+       "zone": "stack"
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "unparsed",
+        "text": "discarded because of an opponent's spell or ability: onto the battlefield instead"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "278e51fe-3cd9-4c82-bd81-2164771f8611": {
+   "name": "Alms Collector",
+   "faces": [
+    {
+     "name": "Alms Collector",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flash",
+       "rule": "702.8"
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "unparsed",
+        "text": "an opponent would draw two or more: you and that player draw one each"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "aa286dd5-aa19-446d-9003-684d81eb57ca": {
+   "name": "Laboratory Maniac",
+   "faces": [
+    {
+     "name": "Laboratory Maniac",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "unparsed",
+        "text": "drawing from an empty library: you win instead"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "009240f3-b7f8-4cbe-a3e9-974da66fb62c": {
+   "name": "Soul-Scar Mage",
+   "faces": [
+    {
+     "name": "Soul-Scar Mage",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "prowess",
+       "rule": "702.108"
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "unparsed",
+        "text": "your sources' noncombat damage to opponents' creatures becomes -1/-1 counters"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "f38fe1e9-8997-4b63-9109-7513034bac88": {
+   "name": "Palisade Giant",
+   "faces": [
+    {
+     "name": "Palisade Giant",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "unparsed",
+        "text": "damage to you and your other permanents is dealt to this"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "184fdd23-8235-4500-b2f5-d3b0b93a8f35": {
+   "name": "Mirror Strike",
+   "faces": [
+    {
+     "name": "Mirror Strike",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "unparsed",
+         "text": "this turn, combat damage target unblocked creature would deal to you is dealt to its controller"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "adf41d29-403d-4936-9689-3148d103e700": {
+   "name": "Ray of Command",
+   "faces": [
+    {
+     "name": "Ray of Command",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "controller": "opponent"
+         }
+        },
+        {
+         "kind": "gain_control",
+         "what": {
+          "quantifier": "that"
+         },
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [
+          "haste"
+         ],
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "unparsed",
+          "text": "you lose control of that creature"
+         },
+         "effects": [
+          {
+           "kind": "tap",
+           "what": {
+            "quantifier": "that"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "623d9db1-a3af-4a1c-9643-975de364e073": {
+   "name": "Inside Out",
+   "faces": [
+    {
+     "name": "Inside Out",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "unparsed",
+         "text": "switch target creature's power and toughness until end of turn"
+        },
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "a86587ea-14ec-45db-8bac-10b6b9eaeb25": {
+   "name": "Ixidron",
+   "faces": [
+    {
+     "name": "Ixidron",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "unparsed",
+        "text": "as this enters, the other nontoken creatures are turned face down"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "set_pt",
+        "what": {
+         "quantifier": "this"
+        },
+        "power": {
+         "countOf": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "is": [
+           "face_down"
+          ]
+         }
+        },
+        "toughness": {
+         "countOf": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "is": [
+           "face_down"
+          ]
+         }
+        },
+        "layer": "7a"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "ac74bd52-a450-486f-8161-816fd8d966d0": {
+   "name": "Blood Tyrant",
+   "faces": [
+    {
+     "name": "Blood Tyrant",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "lose_life",
+         "who": "each_player",
+         "amount": 1
+        },
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "+1/+1",
+         "amount": {
+          "ref": "life_lost_this_way"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "unparsed",
+        "text": "a player loses the game"
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "+1/+1",
+         "amount": 5
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "b9b1c644-041a-4b61-9d6d-bc73a3a95bb8": {
+   "name": "Curse of Vengeance",
+   "faces": [
+    {
+     "name": "Curse of Vengeance",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "enchant",
+       "param": "player",
+       "rule": "702.5"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "unparsed",
+        "text": "enchanted player casts a spell"
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "spite",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "unparsed",
+        "text": "enchanted player loses the game"
+       },
+       "effects": [
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": {
+          "counters": "spite",
+          "on": {
+           "quantifier": "this"
+          }
+         }
+        },
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": {
+          "counters": "spite",
+          "on": {
+           "quantifier": "this"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "e0445c80-fa53-4c3e-881e-940e9fce7f57": {
+   "name": "Braids, Arisen Nightmare",
+   "faces": [
+    {
+     "name": "Braids, Arisen Nightmare",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "end",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "sacrifice",
+           "who": "you",
+           "what": {
+            "quantifier": "a",
+            "noun": "permanent",
+            "anyTypes": [
+             "artifact",
+             "creature",
+             "enchantment",
+             "land",
+             "planeswalker"
+            ]
+           }
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "for_each",
+           "of": "each_opponent",
+           "effects": [
+            {
+             "kind": "may",
+             "who": "that_player",
+             "effects": [
+              {
+               "kind": "unparsed",
+               "text": "sacrifices a permanent sharing a card type with the one you sacrificed"
+              }
+             ],
+             "ifNot": [
+              {
+               "kind": "lose_life",
+               "who": "that_player",
+               "amount": 2
+              },
+              {
+               "kind": "draw",
+               "who": "you",
+               "amount": 1
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "c2902f4f-b40e-49f7-8ab0-5b6a70021482": {
+   "name": "Capital Punishment",
+   "faces": [
+    {
+     "name": "Capital Punishment",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "unparsed",
+         "text": "votes: opponents sacrifice a creature per death vote, discard a card per taxes vote"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "6dc23410-4d8f-4c8a-92b4-a8b3fae1af4e": {
+   "name": "Yasharn, Implacable Earth",
+   "faces": [
+    {
+     "name": "Yasharn, Implacable Earth",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "noun": "card",
+          "supertypes": [
+           "basic"
+          ],
+          "subtypes": [
+           "Forest"
+          ]
+         },
+         "to": "hand",
+         "reveal": true,
+         "shuffle": false
+        },
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "noun": "card",
+          "supertypes": [
+           "basic"
+          ],
+          "subtypes": [
+           "Plains"
+          ]
+         },
+         "to": "hand",
+         "reveal": true,
+         "shuffle": false
+        },
+        {
+         "kind": "shuffle",
+         "who": "you"
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "unparsed",
+        "text": "no player can pay life or sacrifice nonland permanents to cast spells or activate abilities"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "e55104e2-4900-48de-b288-d3e6abd5e09e": {
+   "name": "Sigarda, Host of Herons",
+   "faces": [
+    {
+     "name": "Sigarda, Host of Herons",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "hexproof",
+       "rule": "702.11"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "unparsed",
+        "text": "opponents' spells and abilities can't make you sacrifice permanents"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "1f438b8f-fe23-4f3b-ab2e-f6c33676c462": {
+   "name": "Opposition Agent",
+   "faces": [
+    {
+     "name": "Opposition Agent",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flash",
+       "rule": "702.8"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "unparsed",
+        "text": "you control your opponents while they search their libraries"
+       }
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "unparsed",
+        "text": "cards an opponent finds searching are exiled; you may play them, with mana of any colour"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "3715e8b8-31df-499b-8a91-1bcd1199d6eb": {
+   "name": "Experimental Frenzy",
+   "faces": [
+    {
+     "name": "Experimental Frenzy",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "look_at_top",
+        "who": "you"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "play_from",
+        "who": "you",
+        "what": {
+         "quantifier": "each",
+         "noun": "card"
+        },
+        "zone": "library_top",
+        "mode": "play"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "who": "you",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell",
+         "castFrom": [
+          "hand"
+         ]
+        },
+        "action": "cast_spells"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "unparsed",
+        "text": "you can't play lands from your hand"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{3}{R}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ]
+  },
+  "7a3e50a5-c163-4c41-b62d-d52c233c55b7": {
+   "name": "Dire Fleet Daredevil",
+   "faces": [
+    {
+     "name": "Dire Fleet Daredevil",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "first strike",
+       "rule": "702.7"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "target",
+          "noun": "card",
+          "anyTypes": [
+           "instant",
+           "sorcery"
+          ],
+          "zone": "graveyard",
+          "controller": "opponent"
+         }
+        },
+        {
+         "kind": "may_play",
+         "who": "you",
+         "what": {
+          "quantifier": "that"
+         },
+         "mode": "cast",
+         "until": "end_of_turn",
+         "anyManaType": true
+        },
+        {
+         "kind": "unparsed",
+         "text": "that spell is exiled instead of going to a graveyard"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "f0f7c3df-52f8-4835-a18f-69e56ffa3432": {
+   "name": "Ethereal Valkyrie",
+   "faces": [
+    {
+     "name": "Ethereal Valkyrie",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "enters",
+          "what": {
+           "quantifier": "this"
+          }
+         },
+         {
+          "on": "attacks",
+          "what": {
+           "quantifier": "this"
+          }
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        },
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "a",
+          "noun": "card",
+          "zone": "hand",
+          "controller": "you"
+         },
+         "faceDown": true
+        },
+        {
+         "kind": "unparsed",
+         "text": "that card becomes foretold for its mana cost less {2}"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "53e88e64-6f82-4154-a66e-6aeb0154b368": {
+   "name": "Rule of Law",
+   "faces": [
+    {
+     "name": "Rule of Law",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "unparsed",
+        "text": "each player casts at most one spell each turn"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "4b1befff-48fa-47a3-832e-bdaf43495c02": {
+   "name": "Ram Through",
+   "faces": [
+    {
+     "name": "Ram Through",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "damage",
+         "source": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "to": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "controller": "opponent"
+         },
+         "amount": {
+          "stat": "power",
+          "of": {
+           "quantifier": "that"
+          }
+         }
+        },
+        {
+         "kind": "unparsed",
+         "text": "with trample, the excess damage is dealt to that creature's controller instead"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ }
+}
