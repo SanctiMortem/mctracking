@@ -4433,7 +4433,13 @@ class Live {
     // What a resolution changed that the table log can't show (pumps, granted keywords, one-shot rules): said in words.
     const said: string[] = [];
     const sign = (n: number) => (n >= 0 ? `+${n}` : `−${-n}`);
-    const until = (d: unknown) => (d === 'end_of_turn' ? ' until end of turn' : d === 'permanent' ? '' : ` (${String(d).replace(/_/g, ' ')})`);
+    const LASTS: Record<string, string> = {
+      end_of_turn: ' until end of turn', permanent: '', rest_of_game: ' for the rest of the game', this_combat: ' until end of combat',
+      while_source_on_battlefield: ` for as long as ${top.source.name} remains on the battlefield`, while_you_control_source: ` for as long as ${this.table.players[top.controller]?.name} controls ${top.source.name}`,
+      // (502.3: the step it stays tapped in, not one it lasts until.)
+      until_controllers_next_untap: " during its controller's next untap step",
+    };
+    const until = (d: unknown) => LASTS[String(d)] ?? ` (${String(d).replace(/_/g, ' ')})`;
     // (A token that died meanwhile is named as it was, not "a card".)
     // (One made by this same resolution and gone already: by the kind of token it made, when it made one kind.)
     const madeKinds = [...new Set(r.tableEvents.flatMap((ev) => (ev.type === 'token_create' && !ev.notCreated ? [ev.def.name] : [])))];

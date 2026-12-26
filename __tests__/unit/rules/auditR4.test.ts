@@ -87,3 +87,11 @@ it('R4-130: a creature with disguise is cast face down from the top of the libra
   expect(s.t.cards[x].faceDown).toBe(true);
   expect(s.lines.filter((l) => /^\s*(log|note):/.test(l)).join()).not.toMatch(/Experiment Twelve/);
 });
+
+it('R4-133: "doesn\'t untap during its controller\'s next untap step" is said as that, not "until" it (502.3)', () => {
+  const s = new Stage('t', [{ battlefield: ['Lab Bear'] }, { battlefield: ['Wall of Frost'] }]);
+  s.will(/block/i, [s.find('Wall of Frost', 1, 'battlefield')], 1);
+  s.attack(['Lab Bear']); s.settle();
+  const said = s.notes.join('\n');
+  expect(said).toMatch(/Lab Bear can't untap during its controller's next untap step/);
+});
