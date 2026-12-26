@@ -927,7 +927,7 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
           else out.push({ type: 'choose', seat: c.controller, iid, key: 'player', value: String(pick) });
         } else {
           // "Choose Mardu or Jeskai", "your choice of a 3/3 with flying, …": the card's own options.
-          const options = (e.choice === 'option' ? e.options ?? [] : choiceOptions(table, e.choice)).filter((o) => !(e.exclude ?? []).some((x) => x.toLowerCase() === o.toLowerCase()));
+          const options = (e.choice === 'option' ? e.options ?? [] : choiceOptions(table, e.choice, c.controller)).filter((o) => !(e.exclude ?? []).some((x) => x.toLowerCase() === o.toLowerCase()));
           const a = options.length ? ctx.choose?.({ kind: 'choose_option', seat: c.controller, options, text: `${who}: ${nameOf(table, iid)} enters — choose ${e.choice === 'option' ? 'one' : `a ${what}`}`, ask: askKey(e.choice === 'option' ? 'entersOne' : e.choice === 'color' ? 'entersColour' : e.choice === 'creature_type' ? 'entersType' : 'entersWord', { card: nameOf(table, iid), ...(['option', 'color', 'creature_type'].includes(e.choice) ? {} : { what: word(`a_${e.choice}`) }) }), optionAsks: e.choice === 'color' ? options.map(colourAsk) : undefined }) : undefined;
           if (typeof a !== 'number' || !options[a]) ctx.notes.push(`${nameOf(table, iid)}: as it enters, choose ${e.choice === 'option' ? `one of ${options.join(', ')}` : `a ${what}`}`);
           else out.push({ type: 'choose', seat: c.controller, iid, key: e.choice === 'card_name' ? 'name' : e.choice, value: options[a] });

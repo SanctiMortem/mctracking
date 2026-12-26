@@ -213,10 +213,11 @@ export function liveStatics(view: EngineView, behaviourOf: BehaviourOf, includeU
   return includeUncertain ? liveWithDoubts(view, behaviourOf) : liveCertain(view, behaviourOf);
 }
 const standing = (includeUncertain: boolean) => oncePerMoment((view, behaviourOf) => {
+  rememberTable(view.table); // (their conditions, "of the chosen type", read this table)
   const all = activeStatics(view, behaviourOf, includeUncertain);
   // Nothing here takes abilities away: they all stand, and the layers needn't be worked out to say so. (Asked for
   // every pair of creatures while an attack is planned, each time on a table of its own.)
-  if (!takesAbilities(view, behaviourOf)) { rememberTable(view.table); return all; }
+  if (!takesAbilities(view, behaviourOf)) return all;
   const lost = lostAt(charsFor(view, behaviourOf));
   return all.filter((s) => staticStands(s, lost));
 }, (view) => rememberTable(view.table)); // (as working out the cards does)

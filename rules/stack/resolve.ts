@@ -1021,10 +1021,10 @@ const BASIC_LAND_TYPES = ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest'];
 
 /**
  * What can be chosen for "choose a colour / creature type / card type / card name / basic land
- * type". Creature types: every one there is, those on this table's cards first. Names: the ones on
- * cards at this table, in alphabetical order.
+ * type". Creature types: every one there is, those on the cards `seat` knows first. Names: the ones on
+ * the cards `seat` knows, in alphabetical order.
  */
-export function choiceOptions(table: TableState, choice: string): string[] {
+export function choiceOptions(table: TableState, choice: string, seat: SeatId): string[] {
   switch (choice) {
     case 'color': return COLOURS;
     case 'card_type': return CARD_TYPES;
@@ -1034,7 +1034,7 @@ export function choiceOptions(table: TableState, choice: string): string[] {
       // the ones that matter here), then every other type, each list in alphabetical order.
       const real = new Set(CREATURE_TYPES);
       const here = new Set<string>();
-      for (const d of Object.values(table.defs)) {
+      for (const d of knownDefs(table, seat)) {
         // Each face on its own ("Creature — Elf Druid // Land"): only a creature's or a kindred card's subtypes.
         for (const tl of [d.typeLine, ...(d.faces ?? []).map((f) => f.typeLine)].flatMap((x) => (x ?? '').split(' // '))) {
           const [front, back = ''] = tl.split(' — ');
@@ -1047,9 +1047,20 @@ export function choiceOptions(table: TableState, choice: string): string[] {
     }
     case 'card_name':
     case 'name':
-      return [...new Set(Object.values(table.defs).filter((d) => !d.id.startsWith('token:')).flatMap((d) => (d.faces?.length ? d.faces.map((f) => f.name) : [d.name])))].sort();
+      return [...new Set(knownDefs(table, seat).filter((d) => !d.id.startsWith('token:')).flatMap((d) => (d.faces?.length ? d.faces.map((f) => f.name) : [d.name])))].sort();
     default: return [];
   }
+}
+
+/** The cards a player may be offered by name: everything they own, and what lies open. (Every card at the table would tell them the other decks.) */
+function knownDefs(table: TableState, seat: SeatId): CardDef[] {
+  const ids = new Set<string>();
+  for (const c of Object.values(table.cards)) if (c.owner === seat) ids.add(c.defId);
+  for (const p of table.players) for (const z of ['battlefield', 'graveyard', 'exile', 'command'] as const) for (const iid of p.zones[z]) {
+    const c = table.cards[iid];
+    if (c && !c.faceDown) { ids.add(c.defId); if (c.copyOf) ids.add(c.copyOf); }
+  }
+  return [...ids].flatMap((id) => table.defs[id] ?? []);
 }
 
 /** "this way" totals, built up while one item resolves. */
@@ -3291,7 +3302,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           const key = m[1].toLowerCase().replace('colour', 'color').replace(' ', '_');
           let value = chosenNow[key];
           if (value === undefined) {
-            const options = choiceOptions(table, key);
+            const options = choiceOptions(table, key, me);
             const a = options.length ? ask({ kind: 'choose_option', seat: me, options, text: `${seatName(me)}: ${srcName} — choose a ${m[1].toLowerCase()}`, ask: askKey(`choose_${key}`, undefined, { src: srcName }), optionAsks: key === 'color' ? options.map(colourAsk) : undefined }) : undefined;
             if (typeof a === 'number' && options[a]) { value = options[a]; chosenNow[key] = value; }
           }
@@ -3342,7 +3353,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         if (e.setSubtypes === 'chosen_type') {
           let type = chosenNow.creature_type;
           if (type === undefined) {
-            const options = choiceOptions(table, 'creature_type');
+            const options = choiceOptions(table, 'creature_type', me);
             const a = options.length ? ask({ kind: 'choose_option', seat: me, options, text: `${seatName(me)}: ${srcName} — choose a creature type`, ask: askKey('creatureType', { card: srcName }) }) : undefined;
             if (typeof a === 'number' && options[a]) { type = options[a]; chosenNow.creature_type = type; }
           }
@@ -4241,9 +4252,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         else if (q === 'that' && thatSpell) {
           const here = ctx.stackItems?.find((x) => x.id === thatSpell);
           const o = here ?? (ctx.goneItems?.() ?? []).filter((x) => x.id === thatSpell).pop();
-          if (!o) return manual('copy that spell (it left the stack long ago)');
-          out.stackEvents.push({ type: 'copy', ...(here ? { id: here.id } : { item: o }), times, by, ...ex });
-          originals.push(o);
+          // (Who resolves without saying what is on the stack, a sandbox, looks it up by its id.)
+          if (!o && ctx.goneItems) return manual('copy that spell (it left the stack long ago)');
+          out.stackEvents.push({ type: 'copy', ...(here || !o ? { id: thatSpell } : { item: o }), times, by, ...ex });
+          if (o) originals.push(o);
         }
         else {
           const ids = (legal[`t${i}`] ?? []).flatMap((t) => ('stackId' in t ? [t.stackId] : []));
@@ -4795,10 +4807,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const who = players(e.who, i);
         // "Each player chooses a creature type": every choice counts ("of a type chosen this way").
         if (who && who.length > 1 && ['color', 'creature_type', 'card_type', 'card_name', 'basic_land_type'].includes(e.choice)) {
-          const options = choiceOptions(table, e.choice);
           const picks: string[] = [];
           for (const seat of who) {
             if (!table.players[seat]) continue;
+            const options = choiceOptions(table, e.choice, seat);
             const a = ask({ kind: 'choose_option', seat, options, text: `${seatName(seat)}: ${srcName} — choose a ${e.choice.replace(/_/g, ' ')}`, ask: askKey(`choose_${e.choice}`, undefined, { src: srcName }), optionAsks: e.choice === 'color' ? options.map(colourAsk) : undefined });
             if (a === undefined) return manual(`each player chooses a ${e.choice.replace(/_/g, ' ')}`);
             const v = options[a as number];
@@ -4846,7 +4858,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           if (sourceOnBattlefield()) out.tableEvents.push({ type: 'choose', seat: me, iid: item.source.iid!, key: 'player', value: String(pick) });
           return;
         }
-        const options = choiceOptions(table, e.choice);
+        const options = choiceOptions(table, e.choice, seat);
         const a = ask({ kind: 'choose_option', seat, options, text: `${seatName(seat)}: ${srcName} — choose a ${e.choice.replace(/_/g, ' ')}`, ask: askKey(`choose_${e.choice}`, undefined, { src: srcName }), optionAsks: e.choice === 'color' ? options.map(colourAsk) : undefined });
         if (a === undefined) return manual(`choose a ${e.choice.replace(/_/g, ' ')}`);
         const value = options[a as number] ?? options[0];

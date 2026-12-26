@@ -17,6 +17,8 @@ import { leakedNames } from '../judge-sim/referee';
 
 const SECRET = 'secret-def';
 const CARD_ID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
+/** "It becomes a Forest land": rules words, no card. */
+const LAND_WORDS = /\ban? (?:Plains|Island|Swamp|Mountain|Forest) lands?\b/g;
 /** Steps a card named in a question has to be shown to everyone. */
 const WAIT = 12;
 const HIDDEN_ZONES = ['hand', 'library'] as const;
@@ -41,10 +43,10 @@ function pathsOf(x: unknown, id: string, path = 'rules'): string[] {
 }
 
 /** The words of a question (not its data: "Swamp" as a land type to look for is no card). */
-function wordsIn(x: unknown, key = ''): string[] {
-  if (typeof x === 'string') return /^(text|label|title|name|why|hint|options)$/.test(key) ? [x] : [];
+function wordsIn(x: unknown, key = '', own?: Set<string>): string[] {
+  if (typeof x === 'string') return /^(text|label|title|name|why|hint|options)$/.test(key) && !(key === 'options' && own?.has(x)) ? [x] : [];
   if (!x || typeof x !== 'object') return [];
-  return Object.entries(x).flatMap(([k, v]) => wordsIn(v, Array.isArray(x) ? key : k));
+  return Object.entries(x).flatMap(([k, v]) => wordsIn(v, Array.isArray(x) ? key : k, own));
 }
 
 export class LeakCheck {
@@ -54,7 +56,12 @@ export class LeakCheck {
   /** Names read before the card was seen, waiting for it to be shown. */
   private early: Map<string, { left: number; words: string }>[];
 
-  constructor(start: TableState) { this.known = start.players.map(() => new Set()); this.early = start.players.map(() => new Map()); }
+  /** Per seat, the names in its own deck: it may be offered them ("choose a card name"), which says nothing of where they are. */
+  private own: Set<string>[];
+
+  constructor(start: TableState) {
+    this.own = start.players.map((p) => new Set(Object.values(start.cards).filter((c) => c.owner === p.seat).flatMap((c) => { const d = start.defs[c.defId]; return d ? [d.name, ...(d.faces ?? []).map((f) => f.name)] : []; })));
+    this.known = start.players.map(() => new Set()); this.early = start.players.map(() => new Map()); }
 
   /** At the end of the game: the names read of cards never shown. */
   end(): string[] { return this.early.flatMap((m, seat) => [...m.values()].map((e) => `seat ${seat}: ${e.words}`)); }
@@ -83,6 +90,7 @@ export class LeakCheck {
     let mid = before;
     for (const e of events) {
       const next = this.next(mid, e);
+      if (e.type === 'choose' && e.key === 'name' && e.value) known.add(e.value); // (a card named aloud: said, whoever has it)
       for (const p of next.players) for (const z of ['battlefield', 'graveyard', 'exile', 'command'] as const) if (p.zones[z] !== mid.players[p.seat]?.zones[z]) for (const iid of p.zones[z]) if (!next.cards[iid]?.faceDown) known.add(next.defs[next.cards[iid]?.defId]?.name ?? '');
       // (701.20a: shown to everyone, id and all; where it goes from there is hidden, and the view must say no more of it.)
       const shown = e.type === 'reveal' ? e.iids : e.type === 'search_library' && e.reveal ? e.found.map((f) => f.iid) : [];
@@ -116,13 +124,13 @@ export class LeakCheck {
       const found = new Set(open.match(/"c\d+"/g) ?? []);
       for (const iid of hidden) if (!after.cards[iid].faceDown && found.has(`"${iid}"`)) out.push(`the id of ${after.defs[after.cards[iid].defId]?.name} (${iid}), hidden from it, is in its view: ${pathsOf(view.rules, iid).join(', ')}`);
       const sent = new Set(ids.join('').match(/"c\d+"/g) ?? []);
-      for (const iid of hidden) if (!revealed.has(iid) && !view.cards[iid] && sent.has(`"${iid}"`) && !viewFor(before, seat).cards[iid]) out.push(`the id of ${after.defs[after.cards[iid].defId]?.name} (${iid}), hidden from it, is in an event it was sent`);
+      for (const iid of hidden) if (!revealed.has(iid) && !view.cards[iid] && sent.has(`"${iid}"`) && !viewFor(before, seat).cards[iid] && !this.sawInStep(iid, seat, before, events)) out.push(`the id of ${after.defs[after.cards[iid].defId]?.name} (${iid}), hidden from it, is in an event it was sent`);
     }
 
     // Names.
     const secret = new Set(hidden.map((iid) => after.defs[after.cards[iid].defId]?.name).filter((n): n is string => !!n && !known.has(n)));
     if (secret.size) {
-      const words = [...texts, s?.pending?.text ?? '', ...(s?.recent ?? []), ...(s?.stack.items.map((i) => `${i.source.name} ${i.text}`) ?? []), ...wordsIn(s?.private)];
+      const words = [...texts, s?.pending?.text ?? '', ...(s?.recent ?? []), ...(s?.stack.items.map((i) => `${i.source.name} ${i.text}`) ?? []), ...wordsIn(s?.private, '', this.own[seat])].map((x) => x.replace(LAND_WORDS, ' '));
       // A spell being cast, a land being played or a card found that enters the battlefield is public from the moment it is begun
       // (601.2a, 305.1), though the table moves it only once its questions are answered: told apart by what becomes of it.
       const all = words.join('\n');
@@ -134,6 +142,12 @@ export class LeakCheck {
       else if (--e.left <= 0) { out.push(e.words); this.early[seat].delete(n); }
     }
     return out;
+  }
+
+  /** Whether the card was the seat's to see at some moment of the step (on top of a library it may look at, before going to the bottom). */
+  private sawInStep(iid: string, seat: SeatId, before: TableState, events: TableEvent[]): boolean {
+    let t = before;
+    return events.some((e) => { t = this.next(t, e); return !!viewFor(t, seat).cards[iid]; });
   }
 
   private next: (t: TableState, e: TableEvent) => TableState = () => { throw new Error('no apply'); };

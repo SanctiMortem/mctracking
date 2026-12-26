@@ -14,11 +14,15 @@ const CARDS: Record<string, CardSpec> = {
   Troll: ['Creature — Troll', '', ['5', '5'], 2, '{2}'],
   Recruits: ['Creature — Soldier', '', ['3', '3'], 1, '{R}'],
   Litter: ['Creature — Rat', '', ['3', '3'], 1, '{R}'],
+  Coin: ['Artifact', '', undefined, 0, '{0}'],
+  Bargain: ['Instant', '', undefined, 2, '{1}{R}'],
   Rally: ['Sorcery', '', undefined, 1, '{R}'],
 };
 const RECORDS: Record<string, CardBehaviour> = {
   'Biting Tomb': rec('Biting Tomb', [{ kind: 'activated', isManaAbility: true, costs: [{ kind: 'tap' }], effects: [{ kind: 'add_mana', produces: ['{C}', '{C}'] }, { kind: 'damage', to: 'you', amount: 2 }] }] as never),
   Recruits: rec('Recruits', [{ kind: 'keyword', name: 'squad', param: '{1}' }] as never),
+  Coin: rec('Coin', [{ kind: 'activated', isManaAbility: true, costs: [{ kind: 'tap' }, { kind: 'sacrifice', what: { quantifier: 'this' } }], effects: [{ kind: 'add_mana', produces: ['{R}'] }] }] as never),
+  Bargain: rec('Bargain', [{ kind: 'spell', additionalCosts: [{ kind: 'sacrifice', what: { quantifier: 'a', types: ['artifact'], noun: 'permanent' } }], effects: [{ kind: 'draw', who: 'you', amount: 2 }] }] as never),
   Rally: rec('Rally', [{ kind: 'keyword', name: 'escalate', param: '{1}' }, { kind: 'spell', effects: [{ kind: 'choose_modes', min: 1, max: 2, modes: [[{ kind: 'lose_life', who: 'each_opponent', amount: 3 }], [{ kind: 'draw', who: 'you', amount: 1 }]] }] }] as never),
   Litter: rec('Litter', [{ kind: 'keyword', name: 'offspring', param: '{1}' }] as never),
 };
@@ -77,5 +81,20 @@ describe('an optional cost is paid only with mana for both', () => {
     const g = table(['Rally'], Array(lands).fill('Mountain'));
     const answers = plays(g).flatMap((a) => (a.kind === 'answer' ? [a.answer] : []));
     expect(answers).toEqual([['0', '1'].slice(0, n)]);
+  });
+});
+
+describe('a spell that asks for a sacrifice is not paid for with it', () => {
+  it('two coins and no land: it is not cast (nothing would be left to sacrifice)', () => {
+    const g = table(['Bargain'], ['Coin', 'Coin']);
+    expect(plays(g).filter((a) => a.kind === 'cast')).toEqual([]);
+    expect(g.field('Coin')).toHaveLength(2);
+  });
+  it('two lands and a coin: the lands pay', () => {
+    const g = table(['Bargain'], ['Mountain', 'Mountain', 'Coin']);
+    // (Which plays are refused, `act` would throw.)
+    const cast = plays(g).find((a) => a.kind === 'cast');
+    expect(cast).toBeTruthy();
+    expect(JSON.stringify(cast)).not.toContain(g.t.players[0].zones.battlefield.find((i) => g.t.defs[g.t.cards[i].defId].name === 'Coin') ?? 'no coin');
   });
 });

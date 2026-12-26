@@ -762,7 +762,7 @@ export class AiPlayer implements Opponent {
     this.picked = null;
     this.keepBack = new Set();
     let act = this.decideNow(view);
-    for (let k = 0; act?.kind === 'activate' && k < 4; k++) {
+    for (let k = 0; (act?.kind === 'activate' || act?.kind === 'cast') && k < 4; k++) {
       const pay = this.foodKept(view, act);
       if (pay === null) break;
       if (pay) { act = { ...act, pay }; break; }
@@ -784,20 +784,24 @@ export class AiPlayer implements Opponent {
    * "{2}, {T}, Sacrifice a token: …" paid with the mana of the only token there is (a Treasure): nothing is left to
    * sacrifice. Another way to pay for it that keeps enough, `undefined` when there is none, null when it is fine as it is.
    */
-  private foodKept(view: TableState, act: Extract<RulesAction, { kind: 'activate' }>): { sources: { iid: string; index: number }[] } | undefined | null {
+  private foodKept(view: TableState, act: Extract<RulesAction, { kind: 'activate' | 'cast' }>): { sources: { iid: string; index: number }[] } | undefined | null {
     const abilities = (i: string) => this.now(view, i)?.faces[view.cards[i]?.faceIndex ?? 0]?.abilities ?? [];
-    const a = abilities(act.iid)[act.index];
+    // (A spell's "as an additional cost, sacrifice …" is the same.)
+    const spell = act.kind === 'cast' ? this.bOf(view, act.iid)?.faces[0]?.abilities.find((x) => x.kind === 'spell') : undefined;
+    const a = act.kind === 'activate' ? abilities(act.iid)[act.index] : undefined;
+    const costs = a?.kind === 'activated' ? a.costs : spell?.kind === 'spell' ? spell.additionalCosts ?? [] : [];
     const paid = (act.pay as { sources?: { iid: string; index: number }[] } | undefined)?.sources ?? [];
-    if (a?.kind !== 'activated' || !paid.length) return null;
+    if (!costs.length || !paid.length) return null;
     const gone = new Set(paid.filter((x) => { const m = abilities(x.iid)[x.index]; return m?.kind === 'activated' && m.costs.some((c) => c.kind === 'sacrifice' && c.what.quantifier === 'this'); }).map((x) => x.iid));
     if (!gone.size) return null;
-    for (const c of a.costs) {
+    for (const c of costs) {
       if (c.kind !== 'sacrifice' || c.what.quantifier === 'this') continue;
       const food = fitting({ ...c.what, controller: 'you' }, this.uctx(view, act.iid));
       const need = typeof c.what.count === 'number' ? c.what.count : 1;
       if (food.filter((i) => !gone.has(i)).length >= need) continue;
       this.keepBack = new Set(food);
-      const other = this.payForAbility(view, act.iid, a.costs.flatMap((x) => (x.kind === 'mana' ? [x.mana] : [])).join(''), (act as { x?: number }).x ?? 0);
+      const other = act.kind === 'activate' ? this.payForAbility(view, act.iid, costs.flatMap((x) => (x.kind === 'mana' ? [x.mana] : [])).join(''), act.x ?? 0)
+        : act.info?.alt ? null : this.payFor(view, act.iid, act.info?.x ?? 0);
       this.keepBack = new Set();
       return other && other !== 'none' ? other : undefined;
     }
