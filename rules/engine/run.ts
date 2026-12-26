@@ -250,7 +250,11 @@ function applyRecorded(t: TableState, e: TableEvent): TableState {
     if (lib.length !== order.length || order.some((x) => !lib.includes(x))) e = { ...e, order: [...order.filter((x) => lib.includes(x)), ...lib.filter((x) => !order.includes(x))] };
   }
   const next = apply(t, e);
-  recorder?.push(e);
+  // 701.26: only what is untapped becomes tapped, and the other way round: the log names those.
+  if (recorder && e.type === 'tap') {
+    const iids = e.iids.filter((x) => t.cards[x]?.tapped !== e.tapped);
+    if (iids.length) recorder.push(iids.length === e.iids.length ? e : { ...e, iids });
+  } else recorder?.push(e);
   rememberTable(next);
   return next;
 }

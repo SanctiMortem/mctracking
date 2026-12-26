@@ -2118,7 +2118,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     // 708.2a: what the effect says they are, there as they enter and gone once turned face up (708.8).
     if (e.faceDown && e.faceDownAs) for (const iid of iids) out.overlayEvents.push({ type: 'effect', effect: { kind: 'becomes', iid, until: 'permanent', whileFaceDown: true, setTypes: e.faceDownAs, by: me, turn: table.turn, source: null } });
     // 712.14a: "put onto the battlefield transformed": it enters with its back face up (only a double-faced card can).
-    if (e.transformed) for (const iid of iids) if ((table.defs[table.cards[iid].defId]?.faces?.length ?? 0) > 1) out.tableEvents.push({ type: 'transform', seat: table.cards[iid].owner, iid });
+    if (e.transformed) for (const iid of iids) if ((table.defs[table.cards[iid].defId]?.faces?.length ?? 0) > 1) out.tableEvents.push({ type: 'transform', seat: table.cards[iid].owner, iid, enters: true });
     if (e.tapped) out.tableEvents.push({ type: 'tap', seat: me, iids, tapped: true });
     // Each card is moved by its owner, so it enters under its owner's control already ("under their owners' control").
     let under: SeatId | null = null;
@@ -2834,7 +2834,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
    * target is changed when another legal target exists. Returns the whole new set, null when nothing
    * changed, undefined when the choice couldn't be asked.
    */
-  const newTargetsFor = (target: StackItem, seat: SeatId, rule: string, what = target.source.name, must = false): Record<string, Target[]> | null | undefined => {
+  const newTargetsFor = (target: StackItem, seat: SeatId, rule: string, what = target.source.name, must = false, /** "Change the target … to this creature": the one target it can get. */ only?: string): Record<string, Target[]> | null | undefined => {
     let changed = false;
     const next: Record<string, Target[]> = { ...target.targets };
     // The copy is its new controller's: legality is judged for them ("target creature you control"). A spell whose targets
@@ -2860,14 +2860,17 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       for (let j = 0; j < current.length; j++) {
         const mine = idOf(current[j]);
         const others = new Set(current.filter((_, n) => n !== j).map(idOf));
-        const ids = ok.map(idOf).filter((x) => !taken.has(x) && !others.has(x) && x !== mine);
+        const ids = ok.map(idOf).filter((x) => !taken.has(x) && !others.has(x) && x !== mine && (only === undefined || x === only));
         // A target an earlier change made illegal ("another target" is now the same object) has to move.
         const clash = taken.has(mine);
         if (!ids.length) {
           if (clash) { manual(`${what}: the engine kept all its targets, the new ones weren't a legal set (115.7e)`); return null; }
+          if (only !== undefined) { if (mine !== only) say(`${what} keeps its target: ${srcName} isn't a legal target for it (115.7a)`); continue; }
           if (must) manual(`${what} keeps its target: the engine finds no other legal target (115.7a)`);
           continue;
         }
+        // Already that one, or no choice to make: nothing to ask.
+        if (only !== undefined && !clash) { current[j] = { iid: only }; next[sl.slot] = [...current]; changed = true; continue; }
         const forced = clash || must;
         const many = current.length > 1 || slots.length > 1;
         const a = ask({ kind: 'choose_objects', seat, among: ids, min: forced ? 1 : 0, max: 1, ...(forced ? {} : { none: 'Keep the target' }), text: `${seatName(seat)}: new target for ${what}${many || forced ? ` in place of ${wordsOf(current[j])}` : ''}? (${rule})`, ask: askKey(many || forced ? 'newTargetFor' : 'newTarget', { card: what, ...(many || forced ? { was: wordsOf(current[j]) } : {}) }) });
@@ -4717,7 +4720,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           const target = ctx.stackItems?.find((x) => x.id === t.stackId);
           if (!target) continue;
           if (e.what.singleTarget && targetSlots(target.effects).reduce((n, sl) => n + (target.targets[sl.slot]?.length ?? 0), 0) !== 1) { manual(`${target.source.name} has more than one target`); continue; }
-          const next = newTargetsFor(target, me, '115.7', target.source.name, !!e.what.singleTarget);
+          const next = newTargetsFor(target, me, '115.7', target.source.name, !!e.what.singleTarget, e.to?.quantifier === 'this' ? item.source.iid ?? '' : undefined);
           if (next === undefined) return manual(`change the target of ${target.source.name}`);
           if (next) out.stackEvents.push({ type: 'fix_targets', own: true, seat: me, id: target.id, targets: next, reason: `new targets from ${item.source.name} (115.7)` });
         }

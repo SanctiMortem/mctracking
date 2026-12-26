@@ -139,7 +139,7 @@ export function describe(before: TableState, event: TableEvent, was?: { zone: Zo
       // 712.9: a modal double-faced card played as its back face enters with that face up; it doesn't transform (701.27a). Named by the face, true either way.
       const card = before.cards[event.iid];
       const def = card ? before.defs[card.copyOf ?? card.defId] : undefined;
-      if (card && !card.faceDown && isModalDfc(def)) return `${cardName(before, event.iid)}: ${def!.faces![card.faceIndex === 0 ? 1 : 0].name} is face up`;
+      if (card && !card.faceDown && def?.faces && def.faces.length > 1 && (event.enters || isModalDfc(def))) return `${cardName(before, event.iid)}: ${def!.faces![card.faceIndex === 0 ? 1 : 0].name} is face up`;
       return `Transformed ${cardName(before, event.iid)}`;
     }
     case 'counter': {

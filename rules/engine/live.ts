@@ -4323,7 +4323,7 @@ class Live {
         if (time) tableEvents.push({ type: 'counter', seat: top.controller, iid: src, kind: 'time', delta: time });
         // 702.190b: its sneak cost was paid: it enters tapped (and attacking, below).
         if (top.cast?.alt === 'sneak') tableEvents.push({ type: 'tap', seat: top.controller, iids: [src], tapped: true });
-        if ((top.cast?.alt === 'disturb' || top.cast?.face === 1) && this.table.cards[src].faceIndex === 0) tableEvents.push({ type: 'transform', seat: top.controller, iid: src });
+        if ((top.cast?.alt === 'disturb' || top.cast?.face === 1) && this.table.cards[src].faceIndex === 0) tableEvents.push({ type: 'transform', seat: top.controller, iid: src, enters: true });
         // An Aura spell enters attached to its target (303.4b).
         const onto = top.effects[0]?.kind === 'attach' && !unbestowed ? (top.targets.t0 ?? []).find((t): t is { iid: string } => 'iid' in t) : undefined;
         const ontoZone = onto ? this.zoneOf(onto.iid) : null;

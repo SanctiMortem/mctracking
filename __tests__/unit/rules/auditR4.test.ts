@@ -44,3 +44,33 @@ it('R4-029: a creature sacrificed and exiled for its finality counter is not "ex
   expect(lines).toMatch(/Put Lab Dragon onto the battlefield/);
   expect(lines.match(/Lab Dragon is exiled with Emperor of Bones/g)).toHaveLength(1);
 });
+
+it('R4-067: the log names only what was untapped, never a permanent that wasn\'t tapped (701.26b)', () => {
+  const s = new Stage('t', [{ battlefield: ['Aurelia, the Warleader', 'Lab Bear'] }, {}]);
+  s.attack(['Aurelia, the Warleader', 'Lab Bear']); s.resolveTop(); s.replies();
+  const line = s.lines.filter((l) => /log: Untapped/.test(l)).join();
+  expect(line).toMatch(/Lab Bear/);
+  expect(line).not.toMatch(/Aurelia/);
+});
+
+it('R4-082: "change the target to this": no other target is offered (115.7a, 608.2c)', () => {
+  const s = new Stage('t', [{ battlefield: ['Lab Bear', ...Array(5).fill('Island')], hand: ['Hydroelectric Specimen'] }, { battlefield: ['Mountain', 'Lab Dragon'], hand: ['Lightning Bolt'] }]);
+  const bear = s.find('Lab Bear', 0, 'battlefield');
+  s.act({ kind: 'hold', seat: 1, on: true }, 'hold'); s.pass();
+  s.will(/target/i, [bear], 1);
+  s.put('Lightning Bolt', 1, {}, { pay: ['Mountain'] }); s.pass();
+  s.will(/change the target/i, true, 0);
+  s.put('Hydroelectric Specimen', 0, {}, { pay: Array(3).fill('Island') }); s.resolveTop(); s.resolveTop();
+  expect(s.lines.filter((l) => /new target for/.test(l))).toEqual([]);
+  const bolt = s.snap!.stack.items.find((i) => i.source.name === 'Lightning Bolt')!;
+  expect(Object.values(bolt.targets).flat()).toEqual([{ iid: s.findAny('Hydroelectric Specimen', 0, 'battlefield') }]);
+});
+
+it('R4-082: cast with its back face up, it enters that way: not said to transform (702.146b, 712.14a)', () => {
+  const s = new Stage('t', [{ battlefield: ['Lab Bear', ...Array(2).fill('Plains'), 'Island', 'Island'], graveyard: ['Dorothea, Vengeful Victim'] }, {}]);
+  s.will(/target/i, ['Lab Bear'], 0);
+  s.put('Dorothea, Vengeful Victim', 0, { alt: 'disturb' }, { from: 'graveyard', pay: ['Plains', 'Island', 'Plains'] }); s.settle();
+  const lines = s.lines.join('\n');
+  expect(lines).toMatch(/Dorothea's Retribution is face up/);
+  expect(lines).not.toMatch(/Transformed/);
+});
