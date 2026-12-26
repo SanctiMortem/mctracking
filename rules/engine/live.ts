@@ -4647,7 +4647,8 @@ class Live {
       // (A spell exiled from the stack was put into exile by the effect itself.)
       if (e.type !== 'counter' || e.exiled) continue;
       const gone = this.stack.history.find((h) => h.item.id === e.id)?.item;
-      if (gone && top.kind === 'triggered' && / — ward \(/.test(top.text)) this.note(`${gone.source.name}: countered by ward (${top.source.name})`);
+      // (Said for whatever was countered: a counterspell under another one, a copy, an ability.)
+      if (gone) this.note(top.kind === 'triggered' && / — ward \(/.test(top.text) ? `${gone.source.name}: countered by ward (${top.source.name})` : `${gone.source.name}${gone.kind === 'spell' ? (gone.copy ? ' (a copy)' : '') : "'s ability"}: countered by ${e.with ?? top.source.name}`);
       // (A countered copy just stops existing: the card it copies stays where it is.)
       const iid = gone?.kind === 'spell' && !gone.copy ? gone.source.iid : null;
       // 702.34a: a countered flashback spell is exiled, not put into the graveyard.
@@ -5723,7 +5724,10 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
     // 601.2d: a division (or another choice) asked after the last target: giving it up takes the spell back too.
     if (p.under?.kind === 'targets' && p.under.back && p.under.seat === action.seat) return rulesStep({ ...table, rules: { ...rest, pending: p.under } as unknown as NonNullable<TableState['rules']> }, action, behaviourOf, rng);
     const snap: RulesSnapshot = { ...rest, ...underneath(current, p) };
-    const raw = p.action.kind === 'manual' ? p.action.events : [];
+    // (Cancel at the command-zone question of a move by hand: the player takes the whole move back, 903.9.)
+    const zoneAsked = /^command(Instead|From)$/.test(current.private?.[String(p.seat)]?.question?.ask?.key ?? '');
+    if (zoneAsked && p.action.kind === 'manual') snap.recent = ['The move was taken back: the card stays where it was'];
+    const raw = p.action.kind === 'manual' && !zoneAsked ? p.action.events : [];
     // It was asked while another question waited (a mana ability's colour, 2 life for a Phyrexian symbol): that one is asked again.
     if (p.under?.kind === 'resolve' && !raw.length) return runStep({ ...table, rules: snap as unknown as NonNullable<TableState['rules']> }, action, behaviourOf, [], current, rng);
     return { events: [...raw, { type: 'rules', seat: action.seat, state: snap as unknown as NonNullable<TableState['rules']> }] };
