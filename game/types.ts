@@ -384,6 +384,8 @@ export type TableEvent =
       emblem?: boolean;
       /** Rules engine: a copy of a permanent spell becoming a token as it resolves: it isn't "created" (111.13, 608.3f). */
       notCreated?: boolean;
+      /** Rules engine: a copy of a double-faced permanent whose back face was up as it left (707.8a): the token has that face up. */
+      faceIndex?: number;
     }
   | { type: 'copy'; seat: SeatId; iid: string; pos?: { x: number; y: number } | null }
   /**

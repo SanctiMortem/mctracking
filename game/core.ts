@@ -726,6 +726,7 @@ export function apply(state: TableState, event: TableEvent): TableState {
         }
         token.pos = event.positions?.[i] ?? autoPlace(s, event.seat, event.def.id, { token: true });
         if (event.tapped) token.tapped = true;
+        if (event.faceIndex && event.def.faces?.[event.faceIndex]) token.faceIndex = event.faceIndex;
         d.addCard(token);
         d.zone(event.seat, 'battlefield').push(iid);
       }

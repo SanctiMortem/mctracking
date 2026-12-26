@@ -471,6 +471,7 @@ export function applyTableEvents(
     const zb = zones(before), za = zones(t);
     for (const iid of new Set([...zb.keys(), ...za.keys()])) {
       const from = zb.get(iid) ?? null, to = za.get(iid) ?? null;
+      let last: ObjInfo | undefined;
       // 601.2a, 608.2n: a spell's card waits in the table where it was cast from; leaving the stack it comes from the stack, never from
       // there (a countered spell cast from a graveyard is put into the graveyard; the graveyard was left when it was cast, live.ts).
       const offStack = e.type === 'move' && !!e.resolved;
@@ -500,6 +501,7 @@ export function applyTableEvents(
       if (from === 'battlefield') {
         const whole = oneEvent && table.players.some((p) => p.zones.battlefield.includes(iid)) ? table : before;
         const o = asItLeft(whole, overlay, iid, info(whole, iid)!);
+        last = o;
         happened.push({ kind: 'leaves', obj: o, to: toZone });
         if (e.type === 'move' && e.sacrifice) happened.push({ kind: 'sacrificed', seat: o.controller, obj: o });
         if (e.type === 'move' && e.destroy && e.destroyBy !== undefined) happened.push({ kind: 'destroyed', seat: e.destroyBy, obj: o });
@@ -509,12 +511,12 @@ export function applyTableEvents(
       // (One a replacement effect sent elsewhere was discarded all the same: 701.9, 614.6.)
       if ((toZone === 'graveyard' || (e.type === 'move' && e.discarded)) && from === 'hand' && !(e.type === 'move' && e.resolved)) happened.push({ kind: 'discards', seat: before.cards[iid].owner, obj: info(t, iid)! });
       if (toZone === 'graveyard' && from !== null) {
-        happened.push({ kind: 'to_graveyard', obj: (gone ? info(before, iid) : info(t, iid))!, from: offStack ? 'stack' : from });
+        happened.push({ kind: 'to_graveyard', obj: (gone ? info(before, iid) : info(t, iid))!, from: offStack ? 'stack' : from, ...(last ? { last } : {}) });
         // 701.13: milled = put from the top of a library into the graveyard by a mill.
         if (from === 'library' && e.type === 'mill') happened.push({ kind: 'milled', seat: before.cards[iid].owner, obj: (gone ? info(before, iid) : info(t, iid))! });
       }
       // 903.9a-b: put into the command zone from anywhere; from the battlefield it is described as it last was there.
-      if (toZone === 'command' && from !== null) happened.push({ kind: 'to_command', obj: (from === 'battlefield' || gone ? info(before, iid) : info(t, iid))!, from });
+      if (toZone === 'command' && from !== null) happened.push({ kind: 'to_command', obj: (from === 'battlefield' || gone ? info(before, iid) : info(t, iid))!, from, ...(last ? { last } : {}) });
       // A card leaving a graveyard (Syr Konrad, "whenever one or more cards leave your graveyard").
       if (from === 'graveyard' && toZone !== 'graveyard' && !offStack) happened.push({ kind: 'left_graveyard', obj: info(before, iid)!, to: toZone });
     }
@@ -699,7 +701,7 @@ export function detectAndRemember(
       // "It" stays the objects the effect named; "that much" / "that player" come from the event.
       const from = ev.kind === 'step' ? {} : contextOf(ev);
       fired.push({ sourceIid: dl.source ?? '', controller: dl.controller, behaviour, face: 0, index: 0, event: ev, copy: 0,
-        context: { player: dl.repeats && from.player !== undefined ? from.player : dl.controller, ...(from.amount !== undefined ? { amount: from.amount } : {}), ...(dl.objects.length ? { iid: dl.objects[0], iids: dl.objects } : {}), ...(dl.held ? { exiledWith: dl.held } : {}), ...(dl.player !== undefined ? { aboutPlayer: dl.player } : {}), ...(dl.sourceLeft ? { srcLki: dl.sourceLeft.lki, srcLeft: dl.sourceLeft } : {}) }, caveats: [] });
+        context: { player: dl.repeats && from.player !== undefined ? from.player : dl.controller, ...(from.amount !== undefined ? { amount: from.amount } : {}), ...(dl.objects.length ? { iid: dl.objects[0], iids: dl.objects } : {}), ...(from.lki && from.iid === dl.objects[0] && !dl.repeats ? { lki: from.lki } : {}), ...(dl.held ? { exiledWith: dl.held } : {}), ...(dl.player !== undefined ? { aboutPlayer: dl.player } : {}), ...(dl.sourceLeft ? { srcLki: dl.sourceLeft.lki, srcLeft: dl.sourceLeft } : {}) }, caveats: [] });
     }
     if (!dl.repeats) next = applyOverlay(next, { type: 'delayed_remove', id: dl.id });
   }
