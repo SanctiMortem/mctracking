@@ -35,7 +35,7 @@ export interface GameResult {
   end: 'win' | 'turn_limit' | 'stall' | 'engine_stuck' | 'exception' | 'step_limit';
   turns: number;
   steps: number;
-  problems: { kind: 'stall' | 'engine_stuck' | 'exception' | 'refused' | 'leak' | 'random' | 'step_limit' | 'window'; at: number; turn: number; what: string }[];
+  problems: { kind: 'stall' | 'engine_stuck' | 'exception' | 'refused' | 'leak' | 'random' | 'step_limit' | 'window' | 'invariant'; at: number; turn: number; what: string }[];
   /** The table after each step, in a few characters. */
   chain: string[];
   /** Everything there was to know about the table at the end. */

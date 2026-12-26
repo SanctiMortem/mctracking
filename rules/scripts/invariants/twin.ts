@@ -140,7 +140,9 @@ export const otherHalf = twin('only the half that is there counts', 'with an adv
 /** 708.2: a face-down permanent has no name and no colours, whatever is printed under it. */
 export const underFaceDown = twin('a face-down card tells nothing', 'with the name, colours, size and subtypes under a face-down permanent made others, every step comes out the same', '708.2, 708.5', 'what is under a face-down card counts',
   (c, t) => c.faceDown && !c.copyOf && !c.commander && !!t.defs[c.defId],
-  (c, t) => { const d = t.defs[c.defId]; return { def: { ...d, name: DECOY, colors: ['P'], colorIdentity: ['P'], typeLine: (d.typeLine ?? '').replace(/ — .*/, ' — Decoykind').replace('Legendary ', ''), power: d.power ? '13' : d.power, toughness: d.toughness ? '13' : d.toughness } }; }, undefined, true);
+  (c, t) => { const d = t.defs[c.defId]; return { def: { ...d, name: DECOY, colors: ['P'], colorIdentity: ['P'], typeLine: (d.typeLine ?? '').replace(/ — .*/, ' — Decoykind').replace('Legendary ', ''), power: d.power ? '13' : d.power, toughness: d.toughness ? '13' : d.toughness } }; },
+  // (What an effect reveals to everyone is named as it is.)
+  (x) => x.replace(/(face-down permanent: it is|face-down card is revealed:) .*?( \(revealed|\. An)/g, '$1 …$2'), true);
 
 /** 109.5: "you" is who controls a permanent; whose card it is counts only where the rules say owner. */
 export const controllerCounts = twin('who controls it counts', 'with a borrowed permanent made its controller\'s own card, every step comes out the same', '109.5, 108.4', 'who owns a permanent counts',
@@ -160,7 +162,7 @@ export const secrets: Check = {
       // (A made-up scene names its cards' definitions after them: "Lure" in a question is the word.)
       if (/the definition of/.test(w) && Object.keys(s.after.defs).some((d) => d.length < 20 && !d.startsWith('token'))) continue;
       // (An effect revealed it to everyone: that line is the reveal.)
-      if (/the engine shows everyone the face-down permanent/.test(w)) continue;
+      if (/the engine shows everyone the face-down permanent|the face-down card is revealed/.test(w)) continue;
       say('a secret told', w);
     }
   },

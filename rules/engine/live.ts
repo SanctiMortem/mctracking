@@ -2783,14 +2783,16 @@ class Live {
     const halfCost = twoWay && cast.half !== undefined ? (cast.half === 'fuse' ? halves!.map((h) => h.manaCost ?? '').join('') : halves![cast.half].manaCost) : null;
     // "… by paying {2} rather than its mana cost": the grant's own cost (118.9).
     const grantCost = (grant as { cost?: string } | undefined)?.cost;
+    // "You may spend mana as though it were mana of any type to cast it": whichever part of the card is cast (709.3b).
+    const ofAny = (cost: string) => (grant?.anyManaType && !cast.free ? anyTypeCost(cost) : cost);
     const altPick = duringResolution && cast.alt === 'miracle' && cast.altCost ? { alt: 'miracle' as const, label: 'Miracle', mana: cast.altCost, costs: [] }
       : cast.alt && ALT.includes(cast.alt) && !duringResolution ? altCosts(this.view, this.behaviourOf, seat, iid, { allowed: true }).find((a) => a.alt === cast.alt && (!cast.altCost || a.mana === cast.altCost))
-      : halfCost ? { alt: 'other' as const, label: def.name, mana: halfCost, costs: [] }
+      : halfCost ? { alt: 'other' as const, label: def.name, mana: ofAny(halfCost), costs: [] }
       // 712.11b: a back face is cast for its own mana cost.
-      : backDef?.manaCost ? { alt: 'other' as const, label: castName, mana: backDef.manaCost, costs: [] }
+      : backDef?.manaCost ? { alt: 'other' as const, label: castName, mana: ofAny(backDef.manaCost), costs: [] }
       : grantCost && !cast.free ? { alt: 'other' as const, label: def.name, mana: grantCost, costs: [] }
       // "You may spend mana as though it were mana of any type to cast it": its cost, payable with any mana.
-      : grant?.anyManaType && !cast.free && !cast.alt && def.manaCost ? { alt: 'other' as const, label: def.name, mana: anyTypeCost(def.manaCost), costs: [] } : undefined;
+      : grant?.anyManaType && !cast.free && !cast.alt && ownManaCost(def) ? { alt: 'other' as const, label: def.name, mana: ofAny(ownManaCost(def)!), costs: [] } : undefined;
     // (What the cost changes look at: the half or face being cast, not the whole card, 709.3b, 712.6e.)
     const asPart = part ? { spell: part } : {};
     if (cast.alt === 'foretell' && !duringResolution && card.chosen?.foretoldTurn === String(this.table.turn)) throw new Error(`${def.name}: it was foretold this turn — it can be cast for its foretell cost only on a later turn (702.143a)`);
@@ -5841,15 +5843,16 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
  * is public as casting begins (601.2a), so a cast-time question may name it. A land type in rules words is not a name.
  */
 export function publicWords(table: TableState, snap: RulesSnapshot | null | undefined, text: string, /** The card being cast, played or activated: public as that begins (601.2a). */ acting?: string): string {
-  const nameAt = (iid: string) => { const c = table.cards[iid]; return c ? table.defs[c.copyOf ?? c.defId]?.name ?? table.defs[c.defId]?.name : undefined; };
+  // (By its whole name, or by one of its faces: a question names the one it is about, 712.6.)
+  const namesAt = (iid: string) => { const c = table.cards[iid], d = c ? table.defs[c.copyOf ?? c.defId] ?? table.defs[c.defId] : undefined; return d ? [d.name, ...(d.faces ?? []).map((f) => f.name)] : []; };
   const hidden = new Set<string>();
   for (const p of table.players) {
-    for (const iid of [...p.zones.hand, ...p.zones.library]) { const n = nameAt(iid); if (n && n.length > 2 && text.includes(n)) hidden.add(n); }
+    for (const iid of [...p.zones.hand, ...p.zones.library]) for (const n of namesAt(iid)) if (n && n.length > 2 && text.includes(n)) hidden.add(n);
   }
   if (!hidden.size) return text;
   const open = new Set<string>((snap?.stack.items ?? []).map((i) => i.source.name));
-  if (acting) { const n = nameAt(acting); if (n) open.add(n); }
-  for (const p of table.players) for (const z of ['battlefield', 'graveyard', 'exile', 'command'] as const) for (const iid of p.zones[z]) { if (table.cards[iid]?.faceDown) continue; const n = nameAt(iid); if (n) open.add(n); }
+  if (acting) for (const n of namesAt(acting)) open.add(n);
+  for (const p of table.players) for (const z of ['battlefield', 'graveyard', 'exile', 'command'] as const) for (const iid of p.zones[z]) { if (table.cards[iid]?.faceDown) continue; for (const n of namesAt(iid)) open.add(n); }
   const secret = new Set([...hidden].filter((n) => !open.has(n)));
   if (!secret.size) return text;
   // Rules words ("a Swamp or Forest card", "basic Plains land card") and a public card's longer name ("Volcanic Island")

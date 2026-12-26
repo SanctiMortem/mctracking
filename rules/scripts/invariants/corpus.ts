@@ -13,14 +13,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { rulesStep } from '@/rules/engine/live';
-import { apply } from '@/game/core';
-import { rngOf } from '@/rules/ai/types';
-import { patched, bare, type LogEntry } from '@/components/table/soloLogFormat';
-import type { TableState } from '@/game/types';
-import { behaviourOfGame, files, logOf, readCards, readFile } from '../replay/library';
-import { unhurried } from '../replay/record';
+import { watchGame } from './playback';
+import { files, readCards, readFile } from '../replay/library';
 import { CHECKS, Watch, type Violation } from './index';
+import { unhurried } from '../replay/record';
 import { Tally } from './tally';
 import RECORDS from '../../data/records.json';
 import { buildCatalog, type CouncilRecords } from '../../engine/catalog';
@@ -49,17 +45,7 @@ function library(): void {
     for (const g of readFile(f)) {
       // (A whole game is worth some thirty scenes: each kind is dealt out by itself.)
       if (!mine(g.head.table ? nth++ : files().indexOf(f))) continue;
-      const behaviourOf = behaviourOfGame(g, cards), log = logOf(g, cards), w = new Watch(behaviourOf, checks, every);
-      let t = log.header.table as TableState, base = t;
-      g.entries.forEach((e: LogEntry, i) => {
-        if (e.k === 'do' || e.k === 'ev') {
-          const r = e.k === 'do' && !e.ev ? unhurried(() => rulesStep(t, e.a!, behaviourOf, rngOf(e.seed ?? 0))) : { events: e.ev ?? [] };
-          const after = r.events.reduce(apply, t);
-          tally.add(`${g.head.name}:${i + 2}`, unhurried(() => w.step(t, e.k === 'do' ? e.a! : null, r.events, after)));
-          t = after;
-        } else w.jump();
-        if (e.key) { const exact = patched(e.key.from === 'start' ? (bare(log.header.table as TableState) as TableState) : base, e.key.diff) as TableState; base = exact; if (e.k !== 'do' && e.k !== 'ev') t = exact; }
-      });
+      watchGame(g, cards, checks, every, (line, found) => tally.add(`${g.head.name}:${line}`, found));
     }
   }
 }

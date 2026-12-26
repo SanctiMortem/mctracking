@@ -45,7 +45,8 @@ function lineOf(t: TableState, e: TableEvent, next: TableState, say: Report): vo
     }
     case 'become_copy': {
       const a = t.cards[e.iid], b = next.cards[e.iid];
-      if (a && b && a.copyOf === b.copyOf && a.faceIndex === b.faceIndex) say('a copy that changed nothing', `says ${nameIn(t, e.iid)} ${e.of === null ? 'is no longer a copy' : 'became a copy'}, nothing changed`);
+      // (A copy of the same card once more is said as it is.)
+      if (e.of === null && a && b && a.copyOf === b.copyOf && a.faceIndex === b.faceIndex) say('a copy that changed nothing', `says ${nameIn(t, e.iid)} ${e.of === null ? 'is no longer a copy' : 'became a copy'}, nothing changed`);
       return;
     }
     // (Goaded again by the same player adds nothing, 701.15d, and lasts longer: true as said.)

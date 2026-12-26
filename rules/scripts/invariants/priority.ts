@@ -10,6 +10,8 @@ function actorOf(s: Step): SeatId | null | undefined {
   if (ACTS.includes(a.kind) && 'seat' in a) return a.seat;
   if (a.kind !== 'answer') return a.kind === 'hold' || a.kind === 'pass_level' ? undefined : null;
   const p = s.was?.pending;
+  // (An answer that led to another question: whoever acted before all of them.)
+  if (p?.kind === 'replay' && p.action.kind === 'answer') return undefined;
   if (p?.kind === 'replay') return ACTS.includes(p.action.kind) && 'seat' in p.action ? p.action.seat : null;
   if (p?.kind === 'targets') { const i = s.was!.stack.items.find((x) => x.id === p.itemId); return i && i.kind !== 'triggered' ? i.controller : undefined; }
   return null;
