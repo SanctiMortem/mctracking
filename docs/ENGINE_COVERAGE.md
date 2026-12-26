@@ -28,7 +28,7 @@ A card counts by its worst ability. What each class means:
 
 What this does **not** say: that the result is right. The census sees that an ability runs from start to end. Whether it does what the card says is the job of the councils' tests and of the audits.
 
-178 abilities that count as full have an instruction no scenario reached (an "otherwise" nobody took, a mode never picked). They are in `rules/data/census/coverage.json` under `notReached`.
+177 abilities that count as full have an instruction no scenario reached (an "otherwise" nobody took, a mode never picked). They are in `rules/data/census/coverage.json` under `notReached`.
 
 ## Per deck
 

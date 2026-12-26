@@ -601,7 +601,7 @@ function ruleWords(r: StaticEffect, /** It holds for this combat alone. */ once 
         draw_extra: "can't draw extra cards", be_countered: "can't be countered",
         be_attacked: "can't be attacked",
         assign_combat_damage: manyOf ? 'deal no combat damage' : 'deals no combat damage',
-        have_counters_put: "can't have counters put on it", have_keyword: `can't have ${r.detail ?? 'that ability'}`, attack_same_player_again: "can't attack the same player again",
+        have_counters_put: `can't have ${r.counter ? `${r.counter} ` : ''}counters put on ${manyOf ? 'them' : 'it'}`, get_counters: `can't get ${r.counter ? `${r.counter} ` : ''}counters`, have_keyword: `can't have ${r.detail ?? 'that ability'}`, attack_same_player_again: "can't attack the same player again",
       };
       // "Can't attack / block with more than one creature": a limit, not a ban.
       if (r.limit !== undefined && (r.action === 'block' || r.action === 'attack' || r.action === 'attack_you')) return r.what ? `no more than ${r.limit} of ${subject} can ${r.action === 'attack_you' ? 'attack you' : r.action} each combat` : `${subject} ${capWords(r.action, r.limit)}`;

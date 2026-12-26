@@ -666,7 +666,7 @@ export type StaticEffect =
       who?: Who;
       action:
         | 'block' | 'attack' | 'be_blocked' | 'be_countered' | 'untap' | 'attack_you' | 'cast_spells' | 'activate_abilities'
-        | 'gain_life' | 'lose_life' | 'life_change' | 'have_combat_damage_prevented' | 'search_libraries' | 'be_targeted' | 'be_sacrificed' | 'be_regenerated' | 'draw_extra' | 'win' | 'lose' | 'have_counters_put' | 'attack_same_player_again' | 'attack_owner' | 'have_keyword'
+        | 'gain_life' | 'lose_life' | 'life_change' | 'have_combat_damage_prevented' | 'search_libraries' | 'be_targeted' | 'be_sacrificed' | 'be_regenerated' | 'draw_extra' | 'win' | 'lose' | 'have_counters_put' | /** "Players can't get counters" (122.1, 614.17): with `who`; poison, energy, experience and the like. */ 'get_counters' | 'attack_same_player_again' | 'attack_owner' | 'have_keyword'
         /** "Assigns no combat damage" (510.1: it's in combat but deals none). */
         | 'assign_combat_damage'
         /** "It can't be attacked" (508.1c), about a planeswalker: nothing can be declared attacking it; one already attacking it still is. */
@@ -690,7 +690,7 @@ export type StaticEffect =
        * ("can't be blocked by more than one creature"). Otherwise free words.
        */
       detail?: string;
-      /** For 'have_counters_put': which kind. */
+      /** For 'have_counters_put' and 'get_counters': which kind (every kind when left out). */
       counter?: string;
       /**
        * A cap on a whole declaration: with `who` and 'block', those players "can't block with more than

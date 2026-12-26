@@ -866,6 +866,15 @@ Records taken in: Archdruid's Charm.
 - two-5050 (Yarus v Tyvar the Bellicose): 1 difference; the recorded actions still stand
   - turn 15, main2, line 194 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.23.source.power, rules.overlay.memory.events.23.source.toughness, rules.overlay.memory.events.23.source.attacking, rules.overlay.memory.events.23.source.blocking, rules.overlay.memory.events.23.source.modified, rules.overlay.memory.events.23.source.enteredThisTurn; back on course at line 194
 
+## 2026-12-26: a permanent spell the engine can't fully run says so as it is cast, while it can still be answered, and not again as it enters (before: only as it entered); nothing on the table changes
+
+- judgesLayers-17 (judgesLayers: layers-08 layers-08: casting a mutate card says that mutate is done by hand): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 4 (pass, seat 0): something out of sight came out different: rules.recent; back on course at line 4
+- liveTriggersCast-4 (liveTriggersCast: a card the engine doesn't know says so (R12, R13) a card on the council's waiting list (the reader's draft runs): the note says the engine doesn't know it fully): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 4 (pass, seat 0): something out of sight came out different: rules.recent; back on course at line 4
+- judgesKeywords-5 (judgesKeywords: keywords-02: a keyword the engine reads either runs or is named in the by-hand note keywords-02: the note reaches the table when the card is cast): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 5 (pass, seat 1): something out of sight came out different: rules.recent; back on course at line 5
+
 ## 2026-12-26: 603.2: 'for the first time each turn' is about the event, so one that already happened before this was on the battlefield was the first (clause pass)
 
 - judgesZones-20 (judgesZones: zones-06 (400.7): once-a-turn triggers of a new object zones-06: "for the first time each turn" starts afresh after a flicker): 1 difference; the computer plays on from line 18
@@ -1127,3 +1136,10 @@ Records taken in: Miren, the Moaning Well, Scourge of the Throne, Bringer of the
   - turn 12, main1, line 101 (pass, seat 1): something out of sight came out different: cards.c41.faceNo, faceDownCount; back on course at line 101
   - turn 14, main1, line 126 (pass, seat 1): something out of sight came out different: cards.c7.faceNo, faceDownCount; back on course at line 126
   - turn 15, main2, line 194 (pass, seat 1): something out of sight came out different: cards.c7.faceNo, faceDownCount; back on course at line 194
+
+## 2026-12-26: 704.3: mana spent on a spell may have kept a permanent there, so the table is looked at once more after the cast when a card counts unspent mana; only the engine's own count of its steps changes
+
+- four-6015 (Tannuk v Captain Kirk v Ozai v Kolodin): 3 differences; the recorded actions still stand
+  - turn 18, main1, line 139 (pass, seat 3): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c301.seq, rules.overlay.entered.c301.at; back on course at line 139
+  - turn 19, main1, line 148 (pass, seat 3): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c91.seq, rules.overlay.entered.c91.at; back on course at line 148
+  - turn 20, main1, line 161 (pass, seat 3): something out of sight came out different: rules.overlay.seq; back on course at line 161

@@ -115,7 +115,7 @@ export function layeredLines(state: TableState, iid: string, engine: PtEngine | 
   // S-17: goaded by another permanent's static (an Aura: "enchanted creature is goaded"), and "can't attack / block".
   const goads = statics.filter((s) => s.effect.kind === 'goaded');
   if (goads.length && !card.goadedBy?.length) out.push({ key: 'goaded', text: tw('layered.goaded'), sources: uniq(goads.flatMap((s) => src(s.sourceIid))) });
-  const CANT = ['attack', 'block', 'untap', 'activate_abilities', 'be_blocked', 'attack_you', 'be_sacrificed', 'be_targeted', 'be_regenerated', 'assign_combat_damage', 'be_attacked'];
+  const CANT = ['attack', 'block', 'untap', 'activate_abilities', 'be_blocked', 'attack_you', 'be_sacrificed', 'be_targeted', 'be_regenerated', 'assign_combat_damage', 'be_attacked', 'have_counters_put'];
   for (const s of statics) {
     const e = s.effect;
     // "Can't be blocked except by creatures with haste" (an activated Gingerbrute): the exception said with it.
@@ -129,7 +129,7 @@ export function layeredLines(state: TableState, iid: string, engine: PtEngine | 
     // "Can't attack you": whom, by name on the others' phones; nothing on that player's own creatures, which can't attack them anyway.
     if (e.action === 'attack_you' && s.controller === now.controller) continue;
     const whom = e.action === 'attack_you' && s.controller !== undefined && s.controller !== viewer ? state.players[s.controller]?.name : undefined;
-    out.push({ key: `cant:${e.action}:${s.sourceIid}`, text: except ? tw('layeredCant.be_blocked_except', { keyword: except }) : blockers ? tw('sc.notBlockedBy', { what: blockers }) : `${whom ? tw('sc.cantAttackSeat', { name: whom }) : tw(`layeredCant.${e.action}`)}${e.unless ? ` ${tw('sc.unlessPays')}` : ''}`, sources: s.fromEffect ? [{ name: s.sourceName ?? tw('layered.anEffect') }] : src(s.sourceIid) });
+    out.push({ key: `cant:${e.action}:${s.sourceIid}`, text: except ? tw('layeredCant.be_blocked_except', { keyword: except }) : blockers ? tw('sc.notBlockedBy', { what: blockers }) : `${whom ? tw('sc.cantAttackSeat', { name: whom }) : e.action === 'have_counters_put' && e.counter ? tw('layeredCant.have_counter_put', { kind: e.counter }) : tw(`layeredCant.${e.action}`)}${e.unless ? ` ${tw('sc.unlessPays')}` : ''}`, sources: s.fromEffect ? [{ name: s.sourceName ?? tw('layered.anEffect') }] : src(s.sourceIid) });
   }
   // Rules from other permanents that change its combat (510.1a, 702.3, 509.1b). A resolved effect's rule has a chip of its own (playerStatus.ts).
   const creature = /\bcreature\b/i.test(now.typeLine.split(' — ')[0]);

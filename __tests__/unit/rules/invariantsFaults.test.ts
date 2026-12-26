@@ -121,3 +121,33 @@ it('a Treasure that pays for a spell can be its target: targets come before cost
   expect(s.t.players[0].zones.graveyard.map((x) => s.t.defs[s.t.cards[x].defId].name)).toContain('Abrade');
   expect(s.snap!.stack.items).toEqual([]);
 });
+
+it('mana spent on a spell was what kept a damaged creature there: it dies before anybody has priority (704.3, 704.5g)', () => {
+  const s = new Stage('t', [{ battlefield: ['Ozai, the Phoenix King', ...Array(9).fill('Mountain')], hand: Array(4).fill('Lightning Bolt') }, {}]);
+  const ozai = s.find('Ozai, the Phoenix King', 0, 'battlefield')!;
+  for (const at of [ozai, ozai, ozai, 'p1']) s.will(/choose a target/i, [at], 0);
+  for (const l of s.all('Mountain')) s.use(l, 0, 0);
+  for (let i = 0; i < 3; i++) { s.put('Lightning Bolt', 0, {}, { pay: [] }); s.resolveTop(); }
+  // 9 damage on a 7/7, with 6 mana left: indestructible. The next one leaves 5.
+  expect(s.t.players[0].zones.battlefield).toContain(ozai);
+  s.put('Lightning Bolt', 0, {}, { pay: [] });
+  expect(s.snap!.stack.items).toHaveLength(1);
+  expect(s.t.players[0].zones.battlefield).not.toContain(ozai);
+  expect(violations()).toEqual([]);
+});
+
+it('"you may attach an Equipment you control" with none there is not asked (608.2d)', () => {
+  const s = new Stage('t', [{ battlefield: ['Smuggler\'s Copter', 'Plains', 'Mountain', 'Mountain', 'Mountain'], hand: ['Reckless Crew'] }, {}]);
+  s.put('Reckless Crew', 0, {}, { pay: ['Plains', 'Mountain', 'Mountain', 'Mountain'] }); s.resolveTop();
+  expect(log(s)).toMatch(/Dwarf Berserker/);
+  expect(s.lines.join('\n')).not.toMatch(/attach an Equipment/);
+  expect(violations()).toEqual([]);
+});
+
+it('a discard that leaves no choice: the next question still says what was drawn (608.2c)', () => {
+  const s = new Stage('t', [{ battlefield: ['Island', 'Island', 'Island'], hand: ['Frantic Search'], library: ['Lab Bear', 'Lab Elf'] }, {}]);
+  let drawn: string[] | undefined;
+  s.will(/untap up to/i, (q) => { drawn = q.drawn; return []; }, 0);
+  s.put('Frantic Search', 0, {}, { pay: ['Island', 'Island', 'Island'] }); s.resolveTop();
+  expect(drawn).toEqual(['Lab Bear', 'Lab Elf']);
+});

@@ -108,6 +108,13 @@ Found by the recheck: a milled card that a replacement effect sent to exile lost
 - The pass was not complete. Six of the 14 faults are on single cards whose clause it had called a match (R6-011, 129, 189, 190, 198, 205). The ledger's "matches" means one careful reading, not proof.
 - The 14 faults are repaired, each with a test. **The rate after those repairs is not measured**, and no further round was played.
 
+## Found after the round
+
+The last run of the general checks over 100 small-deck games found three more faults, not part of the round's count. All are repaired, each with a test (`invariantsFaults.test.ts`):
+- a wrong result: a creature that had been indestructible only because of unspent mana stayed, with lethal damage, after that mana was spent on a spell, until somebody passed (704.3);
+- "you may attach an Equipment you control" was asked with no Equipment there (608.2d);
+- with a discard that leaves no choice, the next question didn't say what had been drawn (608.2c).
+
 ## Left open
 
 | What | Why | What the player does |
@@ -134,4 +141,16 @@ Worth trying in the two-phone run, because these sheets are new or changed:
 
 ## Checks at the end
 
-GATES
+On the code as committed, with develop (counters that can't be put) merged in:
+
+| Check | Result |
+|---|---|
+| Type errors | 23, the baseline in a worktree |
+| `jest rules game table hooks i18n` | 5,171 passed, none failed (9 skipped, 8 to do, as before) |
+| Table server smoke test | ALL GOOD, 141 checks |
+| Stability gate, 300 games, each twice | passed, no faults |
+| Replay library | 329 of 329; the reason for every changed game is in `CHANGES.md` |
+| Census | 1,763 cards: 1,761 full, 2 by hand |
+| 25 general checks, 100 small-deck games | 18,848 steps, 0 reports |
+| 25 general checks, replay library and the audit's scenes | only reports explained in `docs/ENGINE_INVARIANTS.md` (tables set up by hand) |
+| Ledger | 1,763 of 1,763 cards, none to compare again |

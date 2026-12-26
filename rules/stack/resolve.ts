@@ -1308,7 +1308,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     const names = (xs: Iterable<string>) => [...xs].map((x) => objInfo(table, x)?.name ?? '').filter(Boolean);
     // (Whatever did it, a draw of its own or part of a keyword action, as conniving: the table still has the card in the library.)
     const cameTo = (z: ZoneId, seat?: SeatId) => table.players.filter((p) => seat === undefined || p.seat === seat).flatMap((p) => p.zones.library.filter((x) => moved[x] === z));
-    const drawn = q.drawn ?? names(new Set([...[...drawnNow, ...foundNow].filter((x) => table.cards[x]?.owner === q.seat && moved[x] === 'hand'), ...cameTo('hand', q.seat)]));
+    const drawn = q.drawn ?? names(new Set([...[...drawnNow, ...foundNow].filter((x) => table.cards[x]?.owner === q.seat && (moved[x] === 'hand' || (drawnNow.has(x) && tally.discarded.includes(x)))), ...cameTo('hand', q.seat)]));
     const milled = names(new Set([...milledNow, ...cameTo('graveyard').filter((x) => !drawnNow.has(x) && !tally.discarded.includes(x))]));
     // (608.2c: what was revealed, or exiled face up, on the way: everybody has seen it before this is answered.)
     const inQuestion = 'among' in q ? new Set(q.among) : null;
@@ -2700,6 +2700,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       : table.players.flatMap((p) => p.zones.battlefield).filter((x) => zoneNow(x) === 'battlefield' && fits(x, { ...c.from, quantifier: 'a', controller: 'you' }, seat))).filter((x) => countersNow(x, c.counter) >= n);
   /** 118.3: could this player pay all of this now, its mana left out (payable.ts)? */
   const canPayRest = (costs: Cost[], seat: SeatId): boolean => canPayParts(costs, {
+    canPut: (c) => c.kind !== 'put_counters' || c.on.quantifier !== 'this' || !item.source.iid || !ctx.rules?.countersBarred?.(item.source.iid, c.counter),
     amount,
     // 119.4: only life the player has; 119.8: not while they can't pay life.
     life: (n) => lifeNow(seat) >= n && !ctx.rules?.cantPayLife?.(seat, n),
@@ -2969,15 +2970,40 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     return nothingFor(first, seat);
   };
   /**
+   * 608.2d, 614.17: "you may put a counter on it" when no counter can be put there (or that player can't get any): it can't
+   * be chosen, so it isn't asked. Said, with the card that stops it. Only when every object it is about is known and barred.
+   */
+  const countersStopped = (x: Extract<Effect, { kind: 'add_counters' }>, chooser: SeatId): boolean => {
+    if (typeof x.what === 'string') {
+      const who = players(x.what, -1);
+      const by = (who ?? []).map((seat) => ctx.rules?.playerCountersBarred?.(seat, x.counter));
+      if (!who?.length || !by.every(Boolean)) return false;
+      say(`${who.map(seatName).join(', ')} can't get ${x.counter} counters (${by[0]})`);
+      return true;
+    }
+    const q = x.what.quantifier;
+    const on = q === 'this' || q === 'that' ? objects(x.what, -1, chooser) : TARGETED_OBJECT.has(q) && slots.length === 1 ? legalTargets() : null;
+    const by = (on ?? []).map((iid) => (zoneNow(iid) === 'battlefield' ? ctx.rules?.countersBarred?.(iid, x.counter) : null));
+    if (!on?.length || !by.every(Boolean)) return false;
+    say(`${on.map((iid) => publicName(table, iid)).join(', ')} can't have ${x.counter} counters put on ${on.length > 1 ? 'them' : 'it'} (${by[0]})`);
+    return true;
+  };
+  /**
    * 608.2d, 118.3: is this an instruction to act on something chosen in a public zone, or on "this" / "it", with not
    * enough there that fits? (A hidden zone never says so: false.)
    */
   const nothingFor = (x: Effect, chooser: SeatId): boolean => {
+    if (x.kind === 'add_counters') return countersStopped(x, chooser);
     // Tapping what is already tapped, or untapping what isn't, can't be done (701.26a-b), so it can't be chosen (608.2d).
     if (x.kind === 'tap' || x.kind === 'untap') {
       if (x.what.quantifier !== 'this' && x.what.quantifier !== 'that') return false;
       const it = objects(x.what, -1, chooser);
       return !!it && !it.some((iid) => zoneNow(iid) === 'battlefield' && tappedNow(iid) === (x.kind === 'untap'));
+    }
+    // (Nothing there to attach, "you may attach an Equipment you control to it": not asked.)
+    if (x.kind === 'attach' && x.what.quantifier === 'a' && !x.what.zone) {
+      const spec = { ...x.what, zone: 'battlefield' as const };
+      return !table.players.some((p) => p.zones.battlefield.some((c) => zoneNow(c) === 'battlefield' && fits(c, spec, chooser) !== false));
     }
     if (x.kind !== 'remove_counters' && x.kind !== 'exile' && x.kind !== 'bounce' && x.kind !== 'return_from_graveyard' && x.kind !== 'move' && x.kind !== 'turn_face_up') return false;
     const spec = x.what as ObjectSpec | undefined;
@@ -5181,7 +5207,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             if (have <= 0) continue;
             // 122.5: a counter that can't be put on the second permanent isn't moved: it stays where it is.
             const barred = ctx.rules?.countersBarred?.(to, k);
-            if (barred) { manual(`${objInfo(table, to)?.name || 'it'} can't have ${k} counters put on it (${barred}): none are moved, they stay on ${objInfo(table, from)?.name || 'it'} (122.5)`); continue; }
+            if (barred) { say(`${objInfo(table, to)?.name || 'it'} can't have ${k} counters put on it (${barred}): none are moved, they stay on ${objInfo(table, from)?.name || 'it'} (122.5)`); continue; }
             let n: number | null = e.amount === 'all' ? have : e.amount === 'any_number' ? null : amount(e.amount);
             if (e.amount === 'any_number') {
               const a = ask({ kind: 'number', max: have, seat: me, text: `${seatName(me)}: move how many ${k} counters from ${objInfo(table, from)?.name || 'it'} (it has ${have})?`, ask: askKey('moveHowMany', { counter: k, card: objInfo(table, from)?.name || word('it'), x: have }) });
@@ -5668,7 +5694,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
 
   try {
     // 608.2d: "you may return it": an option that can't be done isn't offered (the card has gone somewhere else since).
-    if (item.optional && item.effects.length && nothingFor(item.effects[0], me) && item.effects.slice(1).every((x) => objectOf(x)?.quantifier === 'that')) {
+    if (item.optional && item.effects[0]?.kind === 'add_counters' && nothingFor(item.effects[0], me)) optionalDeclined = true;
+    else if (item.optional && item.effects.length && nothingFor(item.effects[0], me) && item.effects.slice(1).every((x) => objectOf(x)?.quantifier === 'that')) {
       optionalDeclined = true;
       const it = objectOf(item.effects[0])?.quantifier === 'that' && context.iid && table.cards[context.iid] ? publicName(table, context.iid) : '';
       say(it ? `${item.source.name}: ${it} isn't there any more, so there is nothing to choose` : `${item.source.name}: nothing there fits, so there is nothing to choose`);

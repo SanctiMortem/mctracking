@@ -28,6 +28,7 @@ import { actionWords, hintWords } from './actionWords';
 import { LinkedCards, LinkHolderLine } from './LinkedCards';
 import { faceDownTitle, lookUnder, seesFace, withoutName } from './linked';
 import type { SourcedLine } from './layered';
+import { NotKnownLine } from './NotKnownLine';
 import { SourcedLines } from './SourcedLines';
 import { Foot, type Lift, useFoot } from './foot';
 import { Z } from './layers';
@@ -64,6 +65,8 @@ interface Props {
   onPeek?: (iid: string) => void;
   /** What it is now against the printed card, each difference with its cause (layers, statics, control, token maker). */
   sourced?: (iid: string) => SourcedLine[];
+  /** Rules engine on: the engine can't run (all of) this card, so the players do it by hand. */
+  notKnown?: (iid: string) => boolean;
   /** Landscape: the card, its details and its buttons side by side. */
   wide?: boolean;
   /** How much of the table it covers, for the camera to keep the card's own spot in sight. */
@@ -104,7 +107,7 @@ export function copyEndsThisTurn(state: TableState, iid: string): boolean {
   return effects.some((e) => e.kind === 'copy' && e.iid === iid && e.until === 'end_of_turn');
 }
 
-export function FocusPanel({ lift, state, iid, mySeat, locked, maxHeight, dispatch, onFocus, onMore, onCounters, ptLines, iconLines, engineMain, onByHand, engineMore, onPeek, sourced, wide = false, onHeight }: Props) {
+export function FocusPanel({ lift, state, iid, mySeat, locked, maxHeight, dispatch, onFocus, onMore, onCounters, ptLines, iconLines, engineMain, onByHand, engineMore, onPeek, sourced, notKnown, wide = false, onHeight }: Props) {
   const foot = useFoot(lift);
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
@@ -320,6 +323,7 @@ export function FocusPanel({ lift, state, iid, mySeat, locked, maxHeight, dispat
             </Pressable>
           ) : null}
 
+          {!hidden && notKnown?.(iid) ? <NotKnownLine /> : null}
           {onField && sourced ? <SourcedLines lines={safeLines(sourced(iid))} onSource={(x) => onFocus(x)} /> : null}
           {loc.zone === 'battlefield' && onPeek ? <LinkedCards state={state} host={iid} viewer={mySeat} onOpen={onPeek} /> : null}
           {loc.zone === 'exile' ? <LinkHolderLine state={state} iid={iid} viewer={mySeat} onHost={(h) => onFocus(h)} /> : null}

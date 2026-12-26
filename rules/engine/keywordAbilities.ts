@@ -24,6 +24,7 @@ import { liveStatics, choiceAllows, covers, withGrantedAbilities } from './stati
 import type { Listener } from '../stack/triggers';
 import { charsFor, computeChars, printedKeywords } from './characteristics';
 import { defIdOf, fitsObject, objInfo, type ObjInfo } from './objects';
+import { countersBarred, ruleSource } from './restrictions';
 import type { BehaviourOf, EngineView } from './run';
 import { customTokenDef } from '@/game/actions';
 import { publicName } from '@/game/faceDown';
@@ -559,7 +560,10 @@ export function keywordEntryEvents(
   const times = Math.max(1, printed + given);
   if (!ctx.choose || !ctx.overlayOut) { ctx.notes.push(`${name}: riot${times > 1 ? ` (${times} times, 702.136b)` : ''} — it enters with your choice of a +1/+1 counter or haste${times > 1 ? ', chosen for each' : ''}: do it by hand (702.136a)`); return devoured; }
   let counters = 0, haste = false;
-  for (let k = 1; k <= times; k++) {
+  // 614.17: a +1/+1 counter can't be put on it: it can't enter with one, so it gains haste, and nothing is asked.
+  const barred = ctx.behaviourOf ? countersBarred(ctx.view, ctx.behaviourOf, iid, '+1/+1', { as: () => me as ObjInfo, ...(ctx.entering ? { entering: ctx.entering } : {}) }) : null;
+  if (barred) { haste = true; ctx.notes.push(`${name} can't have +1/+1 counters put on it (${ruleSource(ctx.view, barred)})`); }
+  for (let k = 1; k <= times && !barred; k++) {
     const a = ctx.choose({ kind: 'choose_option', seat: me.controller, options: ['A +1/+1 counter', 'Haste'], text: `${table.players[me.controller]?.name}: riot${times > 1 ? ` (${k} of ${times})` : ''} — ${name} enters with a +1/+1 counter or with haste? (702.136a)`, ask: askKey(times > 1 ? 'riotOf' : 'riot', { card: name, ...(times > 1 ? { k, of: times } : {}) }), optionAsks: [askKey('opt.plusCounter'), askKey('opt.haste')] });
     if (Number(a) === 1) haste = true; else counters++;
   }
@@ -765,8 +769,9 @@ const ACTIONS: Record<string, (e: KeywordEffect, i: number, h: KeywordHelpers) =
     // The whole cost, once for each age counter: all of it is paid, or none (118.3).
     const text = (e.param ?? '').replace(/\.$/, '');
     const life = cost?.length === 1 && cost[0].kind === 'pay_life' && typeof cost[0].amount === 'number' ? cost[0].amount * n : null;
-    const total: Cost[] = life !== null ? [{ kind: 'pay_life', amount: life }] : cost ? Array.from({ length: n }, () => cost).flat() : [{ kind: 'unparsed', text: n === 1 ? text : `${text}, ${n} times` }];
-    const words = life !== null ? `${life} life` : n === 1 ? e.param ?? '' : cost ? `${e.param} ${n} times (${Array.from({ length: n }, () => e.param).join('')})` : `${text}, ${n} times`;
+    // (No age counter could be put on it and it had none, 614.17: {0} may be paid.)
+    const total: Cost[] = !n ? [{ kind: 'mana', mana: '{0}' }] : life !== null ? [{ kind: 'pay_life', amount: life }] : cost ? Array.from({ length: n }, () => cost).flat() : [{ kind: 'unparsed', text: n === 1 ? text : `${text}, ${n} times` }];
+    const words = !n ? '{0}' : life !== null ? `${life} life` : n === 1 ? e.param ?? '' : cost ? `${e.param} ${n} times (${Array.from({ length: n }, () => e.param).join('')})` : `${text}, ${n} times`;
     const paid = h.payment(h.me, total, {
       costs: words, buys: { pay: false, words: `sacrifice ${cardName(h, src)}`, say: { do: 'sacrificed', name: cardName(h, src) } },
       text: `${seatName(h, h.me)}: cumulative upkeep — pay ${words} for ${cardName(h, src)} (${n} age counter${n === 1 ? '' : 's'}), or sacrifice it (702.24a)`,
@@ -827,7 +832,10 @@ const ACTIONS: Record<string, (e: KeywordEffect, i: number, h: KeywordHelpers) =
     const n = Number(e.param ?? 1);
     const src = h.item.source.iid;
     const here = !!src && h.zoneNow(src) === 'battlefield';
-    const a = here ? h.ask({ kind: 'choose_option', seat: h.me, options: [`Put ${n} +1/+1 counter${n === 1 ? '' : 's'} on ${cardName(h, src!)}`, `Create ${n} 1/1 Servo${n === 1 ? '' : 's'}`], text: `${seatName(h, h.me)}: fabricate ${n} (702.123a)`, ask: askKey('fabricate', { x: n }), optionAsks: [askKey('opt.countersOn', { n, card: cardName(h, src!) }), askKey('opt.servos', { n })] }) : 1;
+    // 608.2d: counters that can't be put can't be chosen: the Servos.
+    const barred = here ? h.ctx.rules?.countersBarred?.(src!, '+1/+1') : null;
+    if (barred) h.say(`${cardName(h, src!)} can't have +1/+1 counters put on it (${barred})`);
+    const a = here && !barred ? h.ask({ kind: 'choose_option', seat: h.me, options: [`Put ${n} +1/+1 counter${n === 1 ? '' : 's'} on ${cardName(h, src!)}`, `Create ${n} 1/1 Servo${n === 1 ? '' : 's'}`], text: `${seatName(h, h.me)}: fabricate ${n} (702.123a)`, ask: askKey('fabricate', { x: n }), optionAsks: [askKey('opt.countersOn', { n, card: cardName(h, src!) }), askKey('opt.servos', { n })] }) : 1;
     if (a === undefined) return h.manual(`fabricate ${n}: put ${n} +1/+1 counters on it, or create ${n} 1/1 colorless Servo artifact creature tokens`);
     if (a === 0 && here) h.out.tableEvents.push({ type: 'counter', seat: h.me, iid: src!, kind: '+1/+1', delta: n });
     else h.mintTokens(h.me, customTokenDef({ name: SERVO.name, power: '1', toughness: '1', colors: [], typeLine: 'Token Artifact Creature — Servo' }), n);

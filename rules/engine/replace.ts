@@ -42,7 +42,7 @@ import { predefinedTokenDef, tokenTypeLine } from './tokens';
 import { eventsForMinted } from './minted';
 import { mergeCopyExceptions } from './copyExceptions';
 import { customTokenDef } from '@/game/actions';
-import { cantPayLife, countersBarred, drawCap, permanentCant, exertEndsFor, ruleSource, untapStep } from './restrictions';
+import { cantPayLife, countersBarred, drawCap, playerCountersBarred, permanentCant, exertEndsFor, ruleSource, untapStep } from './restrictions';
 
 /** What a player may do instead of each draw, when that is the one effect replacing it: a resolution asks it draw by draw. */
 export function drawInstead(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId): DrawInstead | null {
@@ -75,6 +75,8 @@ export interface ReplaceCtx {
   extraLoyalty?: string[];
   /** Tokens entering now that are copies of Aura spells: what each enters attached to (the copy's target, 707.10f, 303.4a). */
   attachTo?: Record<string, string>;
+  /** Everything entering at the same time: a "can't" rule of one of these doesn't exist yet as the others enter (614.17a). */
+  entering?: string[];
   /** Damage each numbered prevention shield has prevented so far in this batch of damage (615.7), by the shield's `seq`. */
   shieldUsed?: Record<number, number>;
   /**
@@ -456,6 +458,29 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
     return [...(free.length ? [{ type: 'tap' as const, seat, iids: free, tapped: false }] : []), ...stunned.map((iid): TableEvent => ({ type: 'counter', seat, iid, kind: 'stun', delta: -1 }))];
   };
 
+  /** 614.17: counters a rule kept from being put, by that rule: said once at the end, whatever the number of permanents. */
+  const notPut = new Map<string, { names: Set<string>; kinds: Set<string>; by: string }>();
+  const barCounters = (e: Extract<TableEvent, { type: 'counter' }>): boolean => {
+    // What it is as the counters would be put (614.17d): entering in this very batch, or just become a copy, as it then is; gone from the battlefield, no permanent.
+    let then: TableState | null = null;
+    const as = (): ObjInfo | null => {
+      const went = out.reduce<TableEvent | null>((l, x) => (x.type === 'move' && x.iids.includes(e.iid) ? x : l), null);
+      if (went?.type === 'move' && went.to !== 'battlefield') return null;
+      const copied = out.some((x) => x.type === 'become_copy' && x.iid === e.iid);
+      if (!went && !copied && chars(e.iid)) return chars(e.iid);
+      then = tableIf(table, out, now.overlay, now.overlay.memory, ctx.behaviourOf);
+      return charsFor({ ...ctx.view, overlay: now.overlay, table: then }, ctx.behaviourOf)(e.iid);
+    };
+    const rule = countersBarred(now, ctx.behaviourOf, e.iid, e.kind, { as, ...(ctx.entering ? { entering: ctx.entering } : {}) });
+    if (!rule) return false;
+    const key = `${rule.sourceIid}|${rule.effect.kind === 'cant' ? rule.effect.counter ?? '' : ''}`;
+    const said = notPut.get(key) ?? { names: new Set<string>(), kinds: new Set<string>(), by: ruleSource(now, rule) };
+    said.names.add(nameOf(then ?? table, e.iid));
+    said.kinds.add(e.kind);
+    notPut.set(key, said);
+    return true;
+  };
+
   /** The last event of a token creation that got an additional token ("those tokens plus …"), to tell a second one right after it. */
   let plusJust: TableEvent | null = null;
   /**
@@ -529,9 +554,9 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
       }
       case 'counter': {
         if (e.delta <= 0) { out.push(e); break; }
-        // "Can't have -1/-1 counters put on it": the counters aren't put (614.17).
-        const barred = countersBarred(now, ctx.behaviourOf, e.iid, e.kind);
-        if (barred) { ctx.notes.push(`${nameOf(table, e.iid)} can't have ${e.kind} counters put on it (${ruleSource(now, barred)})`); break; }
+        // "Can't have -1/-1 counters put on it", "counters can't be put on creatures": they aren't put (614.17), whatever
+        // would put them: an effect, proliferate, damage from infect or wither, entering with them.
+        if (barCounters(e)) break;
         // 122.1c, 122.1j: counters with a rule of their own that the engine doesn't run: said, never silent.
         if (e.kind === 'shield') ctx.notes.push(`${nameOf(table, e.iid)} got a shield counter: the engine doesn't apply it — if an effect would destroy it or damage would be dealt to it, remove one shield counter instead, by hand (122.1c)`);
         if (e.kind === 'hone') ctx.notes.push(`${nameOf(table, e.iid)} got a hone counter: the creature it is attached to gets +1/+0 for each one — the engine doesn't count it, keep it in mind (122.1j)`);
@@ -562,6 +587,9 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
         // engine knows), "if you would get counters" (`to`: who gets them).
         if (e.delta <= 0) { out.push(e); break; }
         const kind = e.type === 'poison' ? 'poison' : e.kind;
+        // "Players can't get counters" (614.17): nothing is given, so nothing can replace it (614.17c).
+        const none = playerCountersBarred(now, ctx.behaviourOf, e.seat, kind);
+        if (none) { ctx.notes.push(`${table.players[e.seat]?.name ?? 'the goldfish'} can't get ${kind} counters (${ruleSource(now, none)})`); break; }
         // 122.1i, 729.1: rad counters have a trigger of their own that the engine doesn't run: said, never silent.
         if (kind === 'rad') ctx.notes.push(`${table.players[e.seat]?.name ?? 'That player'} got rad counters: at the beginning of their precombat main phase they mill that many cards, and for each nonland card milled lose 1 life and remove one rad counter — the engine doesn't do it, do it by hand (729.1)`);
         const steps = multiplies(reps, 'counters')
@@ -735,6 +763,7 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
     }
     if (origins) while (origins.length < out.length) origins.push(at);
   }
+  for (const { names, kinds, by } of notPut.values()) ctx.notes.push(`${[...names].join(', ')} can't have ${[...kinds].join(', ')} counters put on ${names.size > 1 ? 'them' : 'it'} (${by})`);
   return out;
 }
 

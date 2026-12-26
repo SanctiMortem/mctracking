@@ -241,13 +241,24 @@ export function permanentCant(view: EngineView, behaviourOf: BehaviourOf, iid: s
   return rules.find((s) => s.effect.what && covers(s.effect.what, me, s) === true) ?? null;
 }
 
-/** "Can't have -1/-1 counters put on it": does a rule stop this kind of counter going on this permanent? */
-export function countersBarred(view: EngineView, behaviourOf: BehaviourOf, iid: string, counter: string): ActiveStatic | null {
-  const rules = cants(view, behaviourOf, ['have_counters_put']);
+/**
+ * "Can't have -1/-1 counters put on it", "counters can't be put on artifacts, creatures, …": the rule that stops this
+ * kind of counter going on this permanent, or null. Not on a card off the battlefield (`covers` is about permanents).
+ *
+ * 614.17d: for one that is entering, `as` is what it will be on the battlefield, and `entering` everything entering at
+ * the same time: a rule of one of those doesn't exist yet (614.17a), except one a permanent has about itself.
+ */
+export function countersBarred(view: EngineView, behaviourOf: BehaviourOf, iid: string, counter: string, o: { as?: () => ObjInfo | null; entering?: string[] } = {}): ActiveStatic | null {
+  const rules = cants(view, behaviourOf, ['have_counters_put']).filter((s) => !s.sourceIid || !o.entering?.includes(s.sourceIid) || (s.sourceIid === iid && s.effect.what?.quantifier === 'this'));
   if (!rules.length) return null;
-  const me = charsFor(view, behaviourOf)(iid);
+  const me = o.as ? o.as() : charsFor(view, behaviourOf)(iid);
   if (!me) return null;
   return rules.find((s) => (!s.effect.counter || s.effect.counter === counter) && s.effect.what && covers(s.effect.what, me, s) === true) ?? null;
+}
+
+/** "Players can't get counters": the rule that stops this player getting this kind of counter, or null. */
+export function playerCountersBarred(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, counter: string): ActiveStatic | null {
+  return cants(view, behaviourOf, ['get_counters']).find((s) => (!s.effect.counter || s.effect.counter === counter) && whoCoversSeat(s.effect.who, seat, s.controller)) ?? null;
 }
 
 // ─── The untap step (502.3) ───────────────────────────────────────────────────
@@ -643,6 +654,8 @@ export interface TableRules {
   playerShield?(seat: SeatId, by: SeatId, src: QualitySource | null): string | null;
   /** What stops this kind of counter from being put on this permanent (122.5: then it can't be moved there either), or null. */
   countersBarred?(iid: string, counter: string): string | null;
+  /** What stops this player from getting this kind of counter (614.17), or null. */
+  playerCountersBarred?(seat: SeatId, counter: string): string | null;
   /** "As you cascade, you may put a land card from among the exiled cards onto the battlefield": one entry per permanent of this seat that says so. */
   cascadePuts?(seat: SeatId): { put: ObjectSpec; tapped: boolean; source: string }[];
   /** Why this seat can't play a land now (305.2b no land play left, 305.3 not their turn, "you can't play lands"), or null. */
@@ -671,6 +684,7 @@ export function tableRules(view: EngineView, behaviourOf: BehaviourOf, stackItem
     cantChangeLife: (seat, delta) => { const s = delta ? playerCant(view, behaviourOf, seat, ['life_change', delta > 0 ? 'gain_life' : 'lose_life']) : null; return s ? ruleSource(view, s) : null; },
     playerShield: (seat, by, src) => (view.table.players[seat] ? playerProtected(view, behaviourOf, seat, by, src) : null),
     countersBarred: (iid, counter) => { const s = countersBarred(view, behaviourOf, iid, counter); return s ? ruleSource(view, s) : null; },
+    playerCountersBarred: (seat, counter) => { const s = playerCountersBarred(view, behaviourOf, seat, counter); return s ? ruleSource(view, s) : null; },
     untargetable: (t, by) => ('seat' in t ? playerUntargetable(view, behaviourOf, t.seat, by) !== null : 'iid' in t ? permanentUntargetable(view, behaviourOf, t.iid, by) : false),
     actionInstead: (seat, name, except) => {
       for (const r of liveReplacements(view, behaviourOf)) {
