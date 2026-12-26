@@ -394,7 +394,7 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
       return objs.includes(null) ? null : (objs as ObjInfo[]).reduce((n, o) => n + count((o.iid && env.table.cards[o.iid]?.counters) || {}), 0);
     }
     // It left the battlefield: the counters it had as it last was there (608.2h).
-    if (a.on.quantifier === 'that' && iid && env.context?.lki?.counters && hasLeft(env, iid)) return count(env.context.lki.counters);
+    if ((a.on.quantifier === 'that' || (a.on.quantifier === 'this' && iid === env.context?.iid)) && iid && env.context?.lki?.counters && hasLeft(env, iid)) return count(env.context.lki.counters);
     // Counters are on the card itself: read them there (the layers aren't needed, and may be what is asking).
     const cs = iid ? env.table.cards[iid]?.counters : undefined;
     return cs ? count(cs) : null;

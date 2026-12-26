@@ -2936,7 +2936,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     effectKind = e.kind;
     effectNow = e;
     watch.effect?.(item, e);
-    createdOk = e.kind === 'grant' || e.kind === 'pump' || e.kind === 'add_counters';
+    createdOk = e.kind === 'grant' || e.kind === 'pump' || e.kind === 'add_counters' || e.kind === 'rule';
     if (out.shuffles?.length && readsLibrary(e)) shuffleNow();
     const sacrificedBefore = sacrificedNow.length, itBefore = context.iid;
     const giveBack = aboutOwn(e);

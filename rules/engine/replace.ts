@@ -516,7 +516,9 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
         // 122.1c, 122.1j: counters with a rule of their own that the engine doesn't run: said, never silent.
         if (e.kind === 'shield') ctx.notes.push(`${nameOf(table, e.iid)} got a shield counter: the engine doesn't apply it — if an effect would destroy it or damage would be dealt to it, remove one shield counter instead, by hand (122.1c)`);
         if (e.kind === 'hone') ctx.notes.push(`${nameOf(table, e.iid)} got a hone counter: the creature it is attached to gets +1/+0 for each one — the engine doesn't count it, keep it in mind (122.1j)`);
-        const target = chars(e.iid);
+        // 122.6a, 614.12: counters it enters with, in the same event that puts it there: judged as it will be on the battlefield, those counters on it.
+        const entering = !chars(e.iid) && out.some((x) => x.type === 'token_create' || x.type === 'copy' || (x.type === 'move' && x.to === 'battlefield' && x.iids.includes(e.iid)));
+        const target = entering ? charsFor({ ...ctx.view, table: tableIf(table, [...out, e], ctx.view.overlay, ctx.view.overlay.memory, ctx.behaviourOf) }, ctx.behaviourOf)(e.iid) : chars(e.iid);
         const steps = multiplies(reps, 'counters')
           .filter((r) => !r.effect.counter || r.effect.counter === e.kind)
           // "If an effect would put counters": not the ones put as a cost (a loyalty ability's +N, 606.4).
