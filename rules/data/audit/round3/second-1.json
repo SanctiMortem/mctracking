@@ -1,0 +1,249 @@
+[
+ {
+  "id": "R3-001",
+  "first": "by_hand",
+  "verdict": "by_hand",
+  "agree": true,
+  "why": "One opponent was attacked, so the discount is 1 and four lands pay it (601.2f); goad forces both creatures at the only player left (701.15b, 508.1d); 40-3=37, 40-7=33. The try before any attack was short and let through with a note."
+ },
+ {
+  "id": "R3-003",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Menace stops the lone blocker (702.111b); the reduced token ability costs no mana (118.7), noncreature tokens have no summoning sickness (302.6), and the second activation has to wait for an empty stack (602.5d). Both creatures 3/4, Opp 38, the exiled land is the land play."
+ },
+ {
+  "id": "R3-004",
+  "first": "by_hand",
+  "verdict": "by_hand",
+  "agree": true,
+  "why": "The artifact's discount does not touch the red card; ten sacrifices, one of them over a spell on the stack, take off ten counters, then the free cast with haste (702.62a) and 9 damage. The hand cast with six lands was short and carried a note."
+ },
+ {
+  "id": "R3-005",
+  "first": "by_hand",
+  "verdict": "by_hand",
+  "agree": true,
+  "why": "Two lands and one white creature pay the three white, the other four creatures the generic part (702.51a); tokens survive until the delayed sacrifice, hexproof does not stop an untargeted effect (702.11b). The try with a green creature for white was let through with a note."
+ },
+ {
+  "id": "R3-006",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "The taxes (4 then, 4 later, 2 at the Dragon) and the plot timing are right, but the plotted card still lists overload, a second alternative cost (118.9a, 702.170d). Also, on your turn the non-active player got priority first once Interrupter had resolved; it belongs to the active player (117.3b).",
+  "fault": "A card castable only through a free-cast permission still offers its other alternative costs."
+ },
+ {
+  "id": "R3-008",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "The opponent's spell triggers the reveal, which resolves first; the promised Treasure comes before the bounce (702.174), nobody can cast afterwards (601.3), and putting a creature in attacking is no cast: 34 and 35 (508.4), then it goes back at the end step (603.7)."
+ },
+ {
+  "id": "R3-009",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "With five creatures the cost is locked at {3}{R} before mana abilities are used (601.2f, 601.2g). After the animated Treasure was sacrificed for mana the engine priced it again at {4}{R} and told the table that a full payment is short.",
+  "fault": "The cost of a spell is worked out again after mana is made instead of staying locked."
+ },
+ {
+  "id": "R3-010",
+  "first": "by_hand",
+  "verdict": "by_hand",
+  "agree": true,
+  "why": "The type is chosen on entering (614.12a); only coloured mana is taken off, so the commander is free and the other Dragon costs 3 (118.7); 5/5, 6/6, 6/6, no Treasures. The early try with ten Forests was short and carried a note."
+ },
+ {
+  "id": "R3-014",
+  "first": "by_hand",
+  "verdict": "by_hand",
+  "agree": true,
+  "why": "The free cost is refused on your own turn; only one green card is left to exile, so no choice was missed. The leave trigger resolves before the enter trigger, so the Bear is exiled for good (603.3, 607.2a). The two-Plains try was let through with a note."
+ },
+ {
+  "id": "R3-019",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Flashback gives ten counters and exiles the card (702.34a); the number to move was asked on resolution (608.2d), Lab Bear was the only creature with counters, its power is 2 as Swords resolves (608.2h): 42, and 11 damage leaves 29."
+ },
+ {
+  "id": "R3-020",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "A generic reduction leaves {G} alone (118.7a); one exiled card with two shared card types takes 2 off; the graveyard card is chosen on resolution from either graveyard; the new Elves cannot tap (302.6)."
+ },
+ {
+  "id": "R3-025",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "Fuse works only for a card cast from hand (702.102a). In the changed probe both halves were cast from exile for 3 life with no note; in the main scene the refusal came only from the missing enchantment target. Life payments and destinations are right.",
+  "fault": "Both halves of a fuse card can be cast from a zone other than the hand."
+ },
+ {
+  "id": "R3-026",
+  "first": "by_hand",
+  "verdict": "by_hand",
+  "agree": true,
+  "why": "One land gives two landfall triggers with separate targets (603.2d), then each creature's counter is doubled: 4/4 and 5/4. Casting the non-Bird from the library was let through with a note."
+ },
+ {
+  "id": "R3-035",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "The enter trigger does not need its source (113.7a); the countered spell has mana value 2 and the delayed trigger waits for the second main phase of the same turn (603.7b, 505.1); 41 life, two colorless pay for the Signet."
+ },
+ {
+  "id": "R3-036",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "The cast trigger resolves first; the changeling is a Bear, 3/5 (702.73a); the exile choice is made on resolution; the Elder becomes the third Bear before the count, so 7/9 and two cards (608.2c)."
+ },
+ {
+  "id": "R3-039",
+  "first": "right",
+  "verdict": "wrong",
+  "agree": false,
+  "why": "Triggers, legal targets (below 6 and below 4), the order and the final 4/4 and 3/2 are right. But it is Opp's turn, and once Wrath had resolved and the triggers were on the stack You held priority and had to pass before Opp; the active player gets it first (117.3b, 117.5). See the 'Wrath resolved, triggers' board and the pass after it.",
+  "fault": "After a resolution that puts a non-active player's trigger on the stack, that player can get priority before the active player."
+ },
+ {
+  "id": "R3-040",
+  "first": "wrong",
+  "verdict": "right",
+  "agree": false,
+  "why": "Both lands trigger the Cobra, Sol Ring because it enters as a land (603.6a); the end-step ability may target either; the indestructible 2/2 survives 3 damage (702.12b). The only complaint, mana kept as any colour until it is spent, is the owner's settled design and here it only paid a generic cost."
+ },
+ {
+  "id": "R3-043",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "Board and mana are right (12/10, six mana kept as red, flying, 28). The yes/no question says the artifact loses all abilities and leaves out the equip ability and bonus it gains; it loses only the others (608.2c, 613.1f), so it would mislead the player who has to choose.",
+  "fault": "The question for an optional 'becomes' effect says all abilities are lost and omits those gained."
+ },
+ {
+  "id": "R3-044",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "The changeling counts as a Vulcan (702.73a), so 3 mana; the nonbasic with two basic land types can be found (305.6) and triggers landfall without using the land play; 4/5 and 3/5."
+ },
+ {
+  "id": "R3-047",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "Only the colorless card of value 7 or more was offered, two mana came from the land, and the used-up tap refuses the return. The artifact's question again says that all abilities are lost and hides the equip ability and bonus gained (608.2c, 613.1f).",
+  "fault": "The question for an optional 'becomes' effect says all abilities are lost and omits those gained."
+ },
+ {
+  "id": "R3-062",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Two enchantment casts draw two; unlocking is a special action and draws nothing (116.2m). The noncreature Overlord survives, the 5/5 dies, hexproof leaves Swords without a target (702.11b), and one of four time counters comes off."
+ },
+ {
+  "id": "R3-064",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "She is turned up first and deals her real power, 6 (608.2c); the graveyard trigger waits for the spell to finish (603.3); up or down is chosen on resolution; megamorph is a special action with one counter, 4/4 (702.37b)."
+ },
+ {
+  "id": "R3-073",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Two effects on how the Bog enters, and the order was asked (616.1); the earthbent Forest dies and returns, untapped because of the enchantment, as a plain new object (400.7). The tapped/untapped log pair is clumsy, and the note beside it is correct."
+ },
+ {
+  "id": "R3-074",
+  "first": "by_hand",
+  "verdict": "by_hand",
+  "agree": true,
+  "why": "One counter from Arwen's toughness plus one more on each entering creature (614.16): 4/5 and 3/3; the type is chosen on entering. The Wolf cast from the library was let through with a note."
+ },
+ {
+  "id": "R3-075",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "The token is untapped, hasty and must attack if able, so an attack without it is illegal (508.1d); it was accepted with no refusal and no note. The second copy is right: 3, then 6 unboosted, then 5, to 26.",
+  "fault": "A 'this token attacks this combat if able' requirement is not enforced when attackers are declared."
+ },
+ {
+  "id": "R3-079",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "The tax is the Sentinel's power on resolution, 2 (608.2h); the attackers untap and are goaded, all combat damage to You is prevented this turn, the next combat follows directly (500.8) and an empty attack is refused (508.1d)."
+ },
+ {
+  "id": "R3-082",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "The copy keeps the exceptions (707.9): not legendary, so no legend rule, and its size follows the different land names: 2, 3, 4. The copied enters trigger searched; two land plays are legal (305.2); 41 life."
+ },
+ {
+  "id": "R3-084",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Station adds 3 for 8 counters; the sacrifice is a cost and triggers once, since no land entered (603.2d); 38, two cards, one extra land play, and the third land is refused (305.2b)."
+ },
+ {
+  "id": "R3-089",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "The entering permanent's controller, Opp, puts its time counters (122.6a), so your Vorinclex halves five to 2, and 1 is left after the end step. The engine put 5 and left 4. The doubled Veil counters, the 2 life and the exile are right.",
+  "fault": "Counters a permanent enters with are not changed by an effect that halves counters put by opponents."
+ },
+ {
+  "id": "R3-090",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "Four cards and 3 damage are right (603.10a, 608.2h), but the question ordering the two dies triggers says the Walker's draws 0 cards when it had two counters and drew 2.",
+  "fault": "A dies trigger's amount shown in the ordering question is read after the counters are gone, not from last known information."
+ },
+ {
+  "id": "R3-091",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "The third counter transforms it and the tokens are doubled to six (614.1a); warp exiles at the end step (702.185a); on turn 5 five mana cast it for its mana cost, so it stays; three Treasures left."
+ },
+ {
+  "id": "R3-094",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "The dies trigger brings the enchantment back above the older triggers; the older pump still resolves (113.7a), 7/5 with haste; the returned enchantment triggers for the Apprentice; 7+4 leaves 29."
+ },
+ {
+  "id": "R3-104",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Three Elves give three mana and three counters before the doubler arrives; the Loyalist dies first, then Tyvar in the next check with 4 damage on toughness 4, and only then is the trigger put on the stack and can find him (704.3)."
+ },
+ {
+  "id": "R3-105",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Hexproof makes Abrade's only target illegal (608.2b), while your own trigger still resolves; third Bear, two cards, 5/5; it kills the Dragon and survives as indestructible (702.12b), then 3/3 after cleanup (514.2)."
+ }
+]

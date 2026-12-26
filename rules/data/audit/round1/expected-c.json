@@ -1,0 +1,861 @@
+[
+ {
+  "id": "R1-056",
+  "status": "ok",
+  "setup": "2 seats, your turn 3, main phase 1, 40 life each. You: Valakut Exploration and 8 untapped Mountains on the battlefield; hand is exactly Mountain, Forest, Forest; top of library is Kozilek, the Broken Reality, then Forests. Opp: hand is exactly Lab Bear and Island; no creatures.",
+  "play": [
+   "You play the Mountain from hand; the landfall trigger resolves and exiles Kozilek.",
+   "You cast Kozilek from exile, paying {9} with all 9 Mountains. Its cast trigger targets both players, You and Opp.",
+   "The trigger resolves: You manifest both Forests, Opp manifests Lab Bear and Island (each has exactly two cards).",
+   "Kozilek resolves. No attack. Go to your end step, then end the turn."
+  ],
+  "expect": [
+   {
+    "what": "Kozilek can be cast from exile for {9}, and its cast trigger goes on the stack and resolves before Kozilek itself",
+    "rule": "603.2, 603.3; Valakut Exploration and Kozilek rulings"
+   },
+   {
+    "what": "You draw 4 cards (one for every card manifested by either player); Opp draws none",
+    "rule": "608.2c"
+   },
+   {
+    "what": "The two Forests put onto the battlefield face down do not trigger Valakut Exploration: no further card is exiled, because they enter as 2/2 creatures and not as lands",
+    "rule": "701.40a, 708.2, 708.3, 603.6a"
+   },
+   {
+    "what": "With Kozilek on the battlefield your two face-down creatures are 5/4 each; Opp's two face-down creatures stay 2/2; Kozilek stays 9/9",
+    "rule": "613.4c, 701.40a, 105.2c"
+   },
+   {
+    "what": "At your end step nothing is exiled with Valakut Exploration any more (Kozilek was played), so it does not trigger; Opp stays at 40",
+    "rule": "603.4, 400.7, 607.2a"
+   }
+  ]
+ },
+ {
+  "id": "R1-057",
+  "status": "ok",
+  "setup": "4 seats, your turn 3, main phase 1, 40 life each. You: Enduring Curiosity and Lab Bear on the battlefield (not summoning sick), 2 untapped Plains, Invasion of Gobakhan in hand. Dani: hand is Lightning Bolt and Forest, 3 untapped Mountains. Opp and Cara have no creatures.",
+  "play": [
+   "You cast Invasion of Gobakhan ({1}{W}, both Plains). As it enters you choose Opp as its protector; it has 3 defense counters.",
+   "Its enters trigger targets Dani; you look at Dani's hand and exile Lightning Bolt.",
+   "Combat: Enduring Curiosity attacks the Invasion, Lab Bear attacks Cara. No blocks.",
+   "After damage, resolve your triggers; when the Siege trigger resolves, exile it and choose to cast it transformed for free. Lightshield Array resolves.",
+   "At your end step Lightshield Array triggers. With that trigger on the stack, Dani casts Lightning Bolt from exile, targeting Enduring Curiosity, tapping all 3 Mountains.",
+   "Resolve the Bolt, then the Curiosity trigger, then the Array trigger."
+  ],
+  "expect": [
+   {
+    "what": "Exactly one card is drawn from Enduring Curiosity in combat, for Lab Bear hitting Cara (Cara 38). Curiosity's own 4 damage to the battle draws nothing, and Opp stays at 40",
+    "rule": "310.6, 120.3h, 603.2"
+   },
+   {
+    "what": "The Invasion loses its last defense counter, is exiled, and you may cast it transformed without paying; Lightshield Array ends up on the battlefield under your control",
+    "rule": "310.12b, 712.8a"
+   },
+   {
+    "what": "Dani may cast the exiled Bolt on your turn, and it costs {2}{R}: all three Mountains are needed",
+    "rule": "601.2f, 601.3"
+   },
+   {
+    "what": "The 3 damage kills Curiosity (4/3); it was a creature, so it returns at once under your control as an enchantment that is not a creature and has no creature types",
+    "rule": "704.5g, 603.10a, 400.7"
+   },
+   {
+    "what": "Then the Array trigger puts a +1/+1 counter on Lab Bear only (3/3). The returned Curiosity gets no counter: it is a new object, not a creature, and did not attack",
+    "rule": "400.7, 608.2h"
+   }
+  ]
+ },
+ {
+  "id": "R1-058",
+  "status": "ok",
+  "setup": "2 seats, begin in your upkeep of turn 3, 40 life each. You: Bitterbloom Bearer, Torbran, Thane of Red Fell and Gut, True Soul Zealot on the battlefield, none summoning sick. Opp: one untapped Greenbelt Radical (face up, 4/4).",
+  "play": [
+   "The Bearer's upkeep trigger resolves. Go to combat.",
+   "You attack Opp with Gut and Bitterbloom Bearer (Torbran stays home).",
+   "Gut's trigger resolves: you sacrifice the Faerie token; the Skeleton enters tapped and attacking Opp.",
+   "Opp first tries to block the Skeleton with Greenbelt Radical alone; that must be refused. Opp then blocks Gut with it.",
+   "Combat damage."
+  ],
+  "expect": [
+   {
+    "what": "In upkeep you lose 1 life (39) and get a 1/1 blue and black Faerie token with flying; Torbran adds nothing to a loss of life",
+    "rule": "119.3, 120.3"
+   },
+   {
+    "what": "The token, though it came this turn, can be sacrificed to Gut's trigger; you get one 4/1 black Skeleton with menace, tapped and attacking, and it causes no new attack trigger",
+    "rule": "508.4, 701.21a"
+   },
+   {
+    "what": "A single creature can't block the Skeleton; blocking Gut with it is legal",
+    "rule": "702.111b, 509.1b"
+   },
+   {
+    "what": "Gut (red, power 2) deals 4 to the Greenbelt Radical, which dies; Gut takes 4 and dies",
+    "rule": "614.1a, 510.2, 704.5g"
+   },
+   {
+    "what": "Opp takes 1 from the black Bearer and 4 from the black Skeleton with no bonus from Torbran and ends at 35",
+    "rule": "105.2, 510.1b"
+   }
+  ]
+ },
+ {
+  "id": "R1-059",
+  "status": "ok",
+  "setup": "2 seats, your turn 3, main phase 1, 40 life each. You: 5 untapped Forests, Evercoat Ursine in hand; library from the top: Overlord of the Boilerbilges, Forest, Forest, Lab Dragon, Forest, Forest, then Forests. Opp has no creatures.",
+  "play": [
+   "You cast Evercoat Ursine ({4}{G}, all 5 Forests).",
+   "First hideaway trigger: look at three, exile Overlord of the Boilerbilges face down. Second hideaway trigger: look at the next three, exile Lab Dragon face down.",
+   "End the turn; Opp does nothing on turn 4.",
+   "On your turn 5 attack Opp with the Ursine; no block.",
+   "When its damage trigger resolves, play Overlord of the Boilerbilges. Its enters trigger targets Opp."
+  ],
+  "expect": [
+   {
+    "what": "Two separate hideaway triggers each look at three new cards and exile exactly one face down; you may look at both, Opp may not",
+    "rule": "702.75a, 406.3"
+   },
+   {
+    "what": "After 6 combat damage (Opp 34) the trigger lets you play one, not both, of the exiled cards, and only while it is resolving, even though it is the combat damage step",
+    "rule": "608.2g, 607.2a"
+   },
+   {
+    "what": "The Overlord is cast for free and the impending cost can't be chosen, as only one alternative cost may be used",
+    "rule": "118.9a, 702.176a"
+   },
+   {
+    "what": "It enters as a 5/5 creature with no time counters, and its enters trigger deals 4 to Opp, who ends at 30",
+    "rule": "702.176a, 603.6a"
+   },
+   {
+    "what": "Lab Dragon stays exiled face down; the Overlord is not attacking",
+    "rule": "608.2c, 508.1a"
+   }
+  ]
+ },
+ {
+  "id": "R1-060",
+  "status": "ok",
+  "setup": "4 seats, your turn 3, main phase 1, 40 life each. You: Ancient Gold Dragon and Lab Dragon on the battlefield (not summoning sick), 6 untapped Swamps, Sower of Discord in hand. Nobody else has creatures.",
+  "play": [
+   "You cast Sower of Discord ({4}{B}{B}). As it enters you choose Opp and Cara.",
+   "Combat: Ancient Gold Dragon attacks Opp, Lab Dragon attacks Cara. No blocks.",
+   "Combat damage; put the three triggers on the stack in any order and resolve them. The d20 comes up 1."
+  ],
+  "expect": [
+   {
+    "what": "The two players are chosen as Sower enters, without targeting and without using the stack, and must be different; you could have been one of them",
+    "rule": "614.1c, 614.12a"
+   },
+   {
+    "what": "Combat damage triggers Sower twice (Opp was dealt 7, Cara was dealt 5) and Ancient Gold Dragon once; all three are yours to order",
+    "rule": "603.2c, 603.3b"
+   },
+   {
+    "what": "Cara loses 7 life and Opp loses 5: both end at 28 (Opp 40-7-5, Cara 40-5-7). You and Dani stay at 40",
+    "rule": "119.3, 120.3a"
+   },
+   {
+    "what": "The life lost to Sower's triggers is not damage, so Sower does not trigger again",
+    "rule": "119.2, 119.3, 603.2"
+   },
+   {
+    "what": "With a result of 1 you create exactly one 1/1 blue Faerie Dragon token with flying",
+    "rule": "608.2c, 701.7a"
+   }
+  ]
+ },
+ {
+  "id": "R1-061",
+  "status": "ok",
+  "setup": "3 seats, your turn 3, main phase 1, 40 life each. You: Lab Relic and Reckoner Bankbuster (3 charge counters) on the battlefield, 7 untapped Mountains, Depthshaker Titan in hand. Opp: one untapped Lab Bear. Cara has no creatures.",
+  "play": [
+   "You cast Depthshaker Titan ({5}{R}{R}). Its enters trigger targets Lab Relic and Reckoner Bankbuster.",
+   "Combat: Lab Relic and Reckoner Bankbuster attack Opp, Depthshaker Titan attacks Cara.",
+   "Resolve the melee triggers. Opp blocks Lab Relic with Lab Bear.",
+   "Combat damage: Lab Relic assigns 2 to the Bear and 3 to Opp. Go to the end step."
+  ],
+  "expect": [
+   {
+    "what": "Both artifacts, the uncrewed Vehicle included, are legal targets and become 3/3 artifact creatures; the Bankbuster is 3/3, not its printed 4/4",
+    "rule": "613.4b, 115.1; Depthshaker Titan rulings"
+   },
+   {
+    "what": "Titan can attack the turn it is cast because it is itself an artifact creature and gives itself haste",
+    "rule": "702.10b"
+   },
+   {
+    "what": "Each attacker's melee gives +2/+2, since two opponents were attacked, no matter whom that creature attacks: Titan 7/7, Lab Relic 5/5, Bankbuster 5/5",
+    "rule": "702.121a"
+   },
+   {
+    "what": "Opp takes 3 trampling over from Lab Relic and 5 from the Bankbuster: 32. Cara takes 7: 33. Lab Bear dies",
+    "rule": "702.19b, 510.2"
+   },
+   {
+    "what": "At the end step you sacrifice Lab Relic and Reckoner Bankbuster; Depthshaker Titan stays",
+    "rule": "603.7a, 701.21a"
+   }
+  ]
+ },
+ {
+  "id": "R1-062",
+  "status": "ok",
+  "setup": "2 seats, your turn 3, main phase 1, 40 life each. You: Voja, Jaws of the Conclave and Lab Elf on the battlefield (not summoning sick); lands 4 Forests, 1 Mountain, 1 Plains, all untapped; hand Cemetery Prowler and Shalai and Hallar. Opp: Llanowar Elves in the graveyard, no creatures.",
+  "play": [
+   "You cast Cemetery Prowler with 3 Forests. Its enters trigger exiles Llanowar Elves from Opp's graveyard.",
+   "You cast Shalai and Hallar with the Mountain, the last Forest and the Plains.",
+   "Combat: only Voja attacks Opp. Its trigger resolves. Shalai and Hallar's triggers all target Opp. No block."
+  ],
+  "expect": [
+   {
+    "what": "With a creature card exiled, Shalai and Hallar costs {R}{G}{W}, so the three remaining lands are enough",
+    "rule": "601.2f, 118.7a"
+   },
+   {
+    "what": "X is 2 (Lab Elf and Shalai and Hallar are Elves; Voja and the Prowler are not): each of your four creatures gets two +1/+1 counters",
+    "rule": "608.2h"
+   },
+   {
+    "what": "You draw 2 cards, for the Wolves Voja and Cemetery Prowler",
+    "rule": "608.2c"
+   },
+   {
+    "what": "Shalai and Hallar triggers four times, once per creature that got counters and including itself, each time for 2 damage: 8 to Opp in total",
+    "rule": "603.2c"
+   },
+   {
+    "what": "Voja hits as a 7/7; Opp ends at 25 (40-8-7)",
+    "rule": "613.4c, 510.1b"
+   }
+  ]
+ },
+ {
+  "id": "R1-063",
+  "status": "ok",
+  "setup": "2 seats, your turn 3, main phase 1, 40 life each. You: Giant Space Amoeba and Captain Kirk, Boldly Going on the battlefield (not summoning sick), Temple of Enlightenment in hand, a Forest in your graveyard; library top is Lab Dragon, then Forests. Opp: one untapped Lab Bear.",
+  "play": [
+   "You play Temple of Enlightenment. Scry 1: you see Lab Dragon and keep it on top.",
+   "Combat: Kirk and the Amoeba attack Opp. Put Kirk's trigger and the Amoeba's trigger (target Lab Bear) on the stack in any order.",
+   "Kirk's trigger: search only your graveyard and take the Forest; do not search the library.",
+   "Opp blocks Kirk with Lab Bear. Combat damage."
+  ],
+  "expect": [
+   {
+    "what": "The Temple enters tapped and its scry trigger lets you keep or bottom the top card",
+    "rule": "614.1d, 701.22a"
+   },
+   {
+    "what": "You may search just the graveyard with Kirk; the Forest goes to your hand and your library is not shuffled, so Lab Dragon is still the top card",
+    "rule": "701.23a, 608.2d; Kirk's own text"
+   },
+   {
+    "what": "Lab Bear is -1/2 until end of turn and deals no damage to Kirk",
+    "rule": "107.1b, 510.1a"
+   },
+   {
+    "what": "You get a token copy of Giant Space Amoeba (3/3 flying, with the same attack trigger) that is untapped, not attacking and makes no further token this combat",
+    "rule": "707.2, 508.1a, 603.2"
+   },
+   {
+    "what": "Kirk kills the Bear; only the original Amoeba hits Opp: 37",
+    "rule": "510.2, 704.5g"
+   }
+  ]
+ },
+ {
+  "id": "R1-064",
+  "status": "ok",
+  "setup": "2 seats, your turn 3, main phase 1, 40 life each. You: Hauntwoods Shrieker on the battlefield (not summoning sick), 2 untapped Forests; library from the top: Greenbelt Radical, Forest, then Forests. Opp: one untapped Lab Bear.",
+  "play": [
+   "Hauntwoods Shrieker attacks Opp. Its trigger resolves: put Greenbelt Radical onto the battlefield face down, the Forest into the graveyard.",
+   "Opp blocks the Shrieker with Lab Bear.",
+   "After blocks you activate the Shrieker's ability ({1}{G}, both Forests) targeting the face-down creature, and turn it face up. Resolve Greenbelt Radical's trigger.",
+   "Combat damage: the Shrieker assigns 2 to the Bear and 2 to Opp."
+  ],
+  "expect": [
+   {
+    "what": "Of the two cards you choose which is manifested; the other goes to the graveyard. The face-down creature is a colorless 2/2 without ward, since it was manifested and not cast with disguise",
+    "rule": "701.62a, 701.40a, 702.168b"
+   },
+   {
+    "what": "The ability turns Greenbelt Radical face up for {1}{G}, without its mana cost or disguise cost being paid",
+    "rule": "708.7, 708.8, 608.2c"
+   },
+   {
+    "what": "Turning face up this way still triggers Greenbelt Radical: each creature you control gets a +1/+1 counter and trample, so the Shrieker is 4/4 and the Radical 5/5",
+    "rule": "603.2, 611.2c"
+   },
+   {
+    "what": "Trample gained after blocks counts: Lab Bear dies and Opp takes 2 (38). The Shrieker survives, and the Radical is not attacking",
+    "rule": "702.19b, 510.1c"
+   }
+  ]
+ },
+ {
+  "id": "R1-065",
+  "status": "ok",
+  "setup": "2 seats, your turn 3, main phase 1, 40 life each. You: Tannuk, Steadfast Second on the battlefield, 3 untapped Mountains, Cityscape Leveler in hand. Opp: Lab Relic and Lab Dragon (untapped).",
+  "play": [
+   "You cast Cityscape Leveler for warp, {2}{R}, with the 3 Mountains. Its cast trigger targets Lab Relic.",
+   "Resolve the trigger, then the Leveler. Combat: only the Leveler attacks Opp; its attack trigger targets Lab Dragon. No block.",
+   "Go to the end step and resolve the warp trigger."
+  ],
+  "expect": [
+   {
+    "what": "Cityscape Leveler can be cast for {2}{R}, because Tannuk gives artifact cards in your hand warp",
+    "rule": "702.185a, 118.9"
+   },
+   {
+    "what": "The cast trigger resolves while the Leveler is still a spell: Lab Relic is destroyed and Opp, not you, gets a tapped Powerstone",
+    "rule": "603.3, 111.10h"
+   },
+   {
+    "what": "The Leveler has haste from Tannuk and attacks; the attack trigger destroys Lab Dragon and Opp gets a second tapped Powerstone",
+    "rule": "702.10b, 603.2"
+   },
+   {
+    "what": "8 trample damage unblocked: Opp 32",
+    "rule": "510.1b"
+   },
+   {
+    "what": "At the beginning of the end step the Leveler is exiled, and you may cast it from exile only on a later turn, for its mana cost and not for warp again",
+    "rule": "702.185a"
+   }
+  ]
+ },
+ {
+  "id": "R1-066",
+  "status": "ok",
+  "setup": "2 seats, your turn 3, main phase 1, 40 life each. You: Raphael, Tag Team Tough and Balefire Dragon on the battlefield (not summoning sick). Opp: Lab Bear and Ancient Gold Dragon (7/10), both untapped; Opp never blocks.",
+  "play": [
+   "Combat: Raphael and Balefire Dragon attack Opp. No blocks. Damage; resolve both triggers.",
+   "In the additional combat phase attack Opp again with both. No blocks. Damage; resolve the trigger."
+  ],
+  "expect": [
+   {
+    "what": "In the first damage step Opp loses 11 (29); Raphael's trigger untaps both attackers and adds one combat phase right after this one, with no main phase between",
+    "rule": "500.8, 510.2"
+   },
+   {
+    "what": "Balefire Dragon's trigger deals 6 to each of Opp's creatures and none to yours: Lab Bear dies, Ancient Gold Dragon stays with 6 damage marked",
+    "rule": "120.3e, 704.5g"
+   },
+   {
+    "what": "In the second combat Balefire Dragon triggers again: 6 more, 12 in total on toughness 10, and Ancient Gold Dragon dies",
+    "rule": "120.6, 704.5g"
+   },
+   {
+    "what": "Raphael does not trigger in the second combat, being the second time this turn, so there is no third combat phase",
+    "rule": "603.2"
+   },
+   {
+    "what": "Opp ends at 18 (40-11-11)",
+    "rule": "120.3a"
+   }
+  ]
+ },
+ {
+  "id": "R1-067",
+  "status": "ok",
+  "setup": "2 seats, your turn 3, main phase 1, 40 life each. You: Sephiroth, Fabled SOLDIER (front face), Exalted Sunborn and Lab Bear on the battlefield (not summoning sick), 3 untapped Plains, Stroke of Midnight in hand. Opp: two untapped Lab Elves.",
+  "play": [
+   "You cast Stroke of Midnight ({2}{W}) on your own Lab Bear. Resolve Sephiroth's death trigger, targeting Opp.",
+   "Combat: Sephiroth and Exalted Sunborn attack Opp. Sephiroth's attack trigger: sacrifice one Human token. Resolve the death trigger, targeting Opp.",
+   "Opp blocks Sephiroth with both Lab Elves.",
+   "Combat damage: Sephiroth assigns 2 to one Elf and 1 to the other. Resolve the two death triggers, each targeting Opp."
+  ],
+  "expect": [
+   {
+    "what": "Stroke of Midnight gives you two 1/1 white Humans, not one, because Exalted Sunborn doubles tokens created under your control",
+    "rule": "614.1a, 614.16"
+   },
+   {
+    "what": "Sacrificing a Human draws you one card and also triggers the drain (second resolution this turn): dying tokens count",
+    "rule": "603.6c, 701.21a"
+   },
+   {
+    "what": "Both Elves die at the same time and trigger Sephiroth separately; Sephiroth, dealt 2, survives as a 3/3",
+    "rule": "603.2c, 704.5g"
+   },
+   {
+    "what": "The fourth resolution drains 1 first and then transforms Sephiroth into the 5/5 flying back face, still the same permanent with 2 damage marked, and you get its emblem",
+    "rule": "701.27a, 701.27c, 114.2"
+   },
+   {
+    "what": "Four drains and 4 lifelink damage from Exalted Sunborn: Opp 32, You 48",
+    "rule": "119.3, 702.15b"
+   }
+  ]
+ },
+ {
+  "id": "R1-068",
+  "status": "ok",
+  "setup": "3 seats, your turn 3, main phase 1, 40 life each. You: Skullbriar, the Walking Grave in the command zone as your commander (never cast yet); Bristly Bill, Spine Sower on the battlefield; 1 Swamp and 8 Forests untapped; Witch's Clinic in hand. Opp and Cara have no creatures.",
+  "play": [
+   "You cast Skullbriar from the command zone ({B}{G}: Swamp and a Forest).",
+   "You play Witch's Clinic; Bristly Bill's landfall trigger targets Skullbriar.",
+   "You activate Bristly Bill's ability ({3}{G}{G}, 5 Forests).",
+   "You activate Witch's Clinic ({2}, tap it; the last 2 Forests) targeting Skullbriar.",
+   "Skullbriar attacks Opp. No block. Resolve its trigger."
+  ],
+  "expect": [
+   {
+    "what": "The landfall trigger makes Skullbriar 2/2; doubling then puts one more counter on it: 3/3 with two counters. Bristly Bill has none and stays 2/2",
+    "rule": "701.10e, 122.1a"
+   },
+   {
+    "what": "Witch's Clinic can be tapped the turn it is played, and only a commander is a legal target: Skullbriar is, Bristly Bill is not",
+    "rule": "302.6, 903.3d, 115.1"
+   },
+   {
+    "what": "Skullbriar has haste and deals 3 to Opp (37); you gain 3 from lifelink (43)",
+    "rule": "702.10b, 702.15b"
+   },
+   {
+    "what": "After damage Skullbriar's trigger adds one counter: three counters, 4/4",
+    "rule": "603.2, 122.1a"
+   },
+   {
+    "what": "Opp has been dealt 3 combat damage by the commander Skullbriar",
+    "rule": "903.10a"
+   }
+  ]
+ },
+ {
+  "id": "R1-069",
+  "status": "ok",
+  "setup": "2 seats, your turn 3, main phase 1, 40 life each. You: 4 untapped Mountains; hand Reckoner Bankbuster and Elegant Parlor; library from the top: Lab Dragon, Lightning Bolt, then Forests.",
+  "play": [
+   "You cast Reckoner Bankbuster with 2 Mountains.",
+   "You play Elegant Parlor. Surveil 1: put Lab Dragon into the graveyard.",
+   "You activate the Bankbuster's draw ability with the other 2 Mountains, tapping it and removing a charge counter."
+  ],
+  "expect": [
+   {
+    "what": "Reckoner Bankbuster enters with three charge counters",
+    "rule": "614.1c, 122.6a"
+   },
+   {
+    "what": "Elegant Parlor enters tapped, so it can't help pay this turn, although it is a Mountain Plains",
+    "rule": "614.1d, 305.6"
+   },
+   {
+    "what": "Surveil 1 lets you put the top card into your graveyard or leave it; Lab Dragon goes to the graveyard",
+    "rule": "701.25a"
+   },
+   {
+    "what": "The ability can be used the turn the Bankbuster was cast, because an uncrewed Vehicle is not a creature",
+    "rule": "302.6"
+   },
+   {
+    "what": "You draw Lightning Bolt; two charge counters remain, so neither the Treasure nor the Pilot is created",
+    "rule": "608.2c"
+   }
+  ]
+ },
+ {
+  "id": "R1-070",
+  "status": "ok",
+  "setup": "2 seats, your turn 3, main phase 1, 40 life each. You: Captain Kirk, Boldly Going on the battlefield; 5 Islands and 1 Forest untapped; hand Colossal Clone Master and Earth, Sector 001; library contains a Plains, the rest Forests.",
+  "play": [
+   "You cast Colossal Clone Master ({5}{U}, all six lands) and have it enter as a copy of your Captain Kirk.",
+   "Resolve the copy's enters trigger: search the library, take the Plains, shuffle.",
+   "You play Earth, Sector 001 and resolve its trigger."
+  ],
+  "expect": [
+   {
+    "what": "The copy is named Captain Kirk, Boldly Going but is not legendary, so the legend rule removes neither one",
+    "rule": "707.9b, 704.5j"
+   },
+   {
+    "what": "The copied enters trigger works: you put the Plains into your hand",
+    "rule": "603.6a, 616.1c; Colossal Clone Master rulings"
+   },
+   {
+    "what": "The copy is 2/2 when it enters (Island and Forest are two different names; the five Islands count once), not Kirk's 3/4 and not 0/0",
+    "rule": "707.9d, 604.3"
+   },
+   {
+    "what": "Earth, Sector 001 enters tapped, you gain 1 life (41), and the copy becomes 3/3 as soon as Earth is on the battlefield; the original Kirk stays 3/4",
+    "rule": "614.1d, 611.3a, 613.4a"
+   },
+   {
+    "what": "The Plains can't be played this turn, the land for the turn having been used",
+    "rule": "305.2b"
+   }
+  ]
+ },
+ {
+  "id": "R1-071",
+  "status": "ok",
+  "setup": "4 seats, your turn 3, main phase 1, 40 life each. You: Panoptic Projektor untapped, 7 untapped Forests, Greenbelt Radical in hand, Deathmist Raptor in your graveyard; no other creatures.",
+  "play": [
+   "You tap Panoptic Projektor for its cost reduction.",
+   "You cast Greenbelt Radical face down with disguise, paying {0}. It resolves.",
+   "You turn it face up for its disguise cost {5}{G}{G} (all 7 Forests).",
+   "You stack the triggers so that Deathmist Raptor's resolves first, and return the Raptor face down. Then resolve Greenbelt Radical's."
+  ],
+  "expect": [
+   {
+    "what": "The face-down spell costs {0} ({3} less {3}) and becomes a 2/2 with ward {2}",
+    "rule": "702.168b, 118.9d, 118.7"
+   },
+   {
+    "what": "Turning it face up is a special action nobody can respond to, and Greenbelt Radical's ability then triggers twice",
+    "rule": "116.2b, 603.2d"
+   },
+   {
+    "what": "Deathmist Raptor's ability triggers only once: it is a card in the graveyard, not a permanent you control",
+    "rule": "603.2d, 113.6m"
+   },
+   {
+    "what": "You choose on resolution whether the Raptor comes back face up, face down or not at all; face down it is a 2/2 without ward",
+    "rule": "608.2d, 708.2a"
+   },
+   {
+    "what": "After both Greenbelt triggers each creature has two +1/+1 counters: Greenbelt Radical 6/6 and the face-down Raptor 4/4, both with trample until end of turn",
+    "rule": "122.1a, 611.2c"
+   }
+  ]
+ },
+ {
+  "id": "R1-072",
+  "status": "ok",
+  "setup": "2 seats, your turn 3, main phase 1, 40 life each. You: Lab Bear on the battlefield; 5 Plains and 3 Islands untapped; hand Boon of the Spirit Realm and Mirrormade.",
+  "play": [
+   "You cast Boon of the Spirit Realm with the 5 Plains; its trigger resolves.",
+   "You cast Mirrormade with the 3 Islands and have it enter as a copy of Boon of the Spirit Realm. Resolve both triggers."
+  ],
+  "expect": [
+   {
+    "what": "The Boon triggers on its own entering and gets one blessing counter: Lab Bear is 3/3",
+    "rule": "603.6a, 613.4c"
+   },
+   {
+    "what": "What Mirrormade copies is chosen as it enters, without targeting, and is optional",
+    "rule": "614.1c, 614.12a, 707.5"
+   },
+   {
+    "what": "The copy enters with no counter; the original's counter is not copied",
+    "rule": "707.2"
+   },
+   {
+    "what": "Mirrormade's entering causes two triggers: the original sees another enchantment enter, the copy sees itself. The original ends with two counters, the copy with one",
+    "rule": "603.2, 603.6a"
+   },
+   {
+    "what": "Both bonuses add up: Lab Bear is 5/5",
+    "rule": "613.4c"
+   }
+  ]
+ },
+ {
+  "id": "R1-073",
+  "status": "ok",
+  "setup": "2 seats, your turn 3, main phase 1, 40 life each. You: Toph, the First Metalbender and Hardened Scales on the battlefield; 2 Forests, 1 Mountain and 1 Plains untapped; Annie Joins Up in hand. Opp: Lab Dragon.",
+  "play": [
+   "You cast Annie Joins Up ({1}{R}{G}{W}, all four lands). Its trigger targets Lab Dragon.",
+   "No attack. At your end step, Toph's ability triggers; every instance targets the same Forest (one tapped for Annie). Resolve them."
+  ],
+  "expect": [
+   {
+    "what": "Annie Joins Up's own enters trigger happens once only, as Annie is not a creature; 5 damage kills Lab Dragon",
+    "rule": "603.2d, 704.5g"
+   },
+   {
+    "what": "At the end step Toph's ability triggers twice, and each instance chooses its own target; the same land may be chosen for both",
+    "rule": "603.2d, 603.3d"
+   },
+   {
+    "what": "The first earthbend makes the Forest a 0/0 creature and then puts three counters on it, not two, as the land already is a creature you control when they are put on: 3/3",
+    "rule": "701.66a, 614.1a, 608.2c"
+   },
+   {
+    "what": "The second adds three more: the Forest has six +1/+1 counters and is a 6/6 land creature with haste, still a Forest and still tapped",
+    "rule": "701.66a, 613.4b, 613.4c"
+   }
+  ]
+ },
+ {
+  "id": "R1-074",
+  "status": "ok",
+  "setup": "2 seats, your turn 3, main phase 1, 40 life each. You: Dauthi Voidwalker, Dour Port-Mage and Lab Bear on the battlefield (not summoning sick); 2 untapped Islands; hand is one Forest; no land played yet. Opp: 3 untapped Islands, Xander's Lounge in hand.",
+  "play": [
+   "You activate Dour Port-Mage ({1}{U}, tap it) targeting Lab Bear.",
+   "In response Opp cycles Xander's Lounge with 3 Islands; the cycling ability resolves.",
+   "Dour Port-Mage's ability resolves, then its trigger.",
+   "You tap and sacrifice Dauthi Voidwalker, choose Xander's Lounge and play it."
+  ],
+  "expect": [
+   {
+    "what": "The Lounge discarded for cycling goes to exile with a void counter instead of Opp's graveyard; the cycling cost is still paid and Opp draws a card",
+    "rule": "614.1a, 614.6, 702.29a"
+   },
+   {
+    "what": "Lab Bear goes back to your hand and Dour Port-Mage draws you one card",
+    "rule": "603.6c"
+   },
+   {
+    "what": "Dauthi Voidwalker goes to your own graveyard, neither exiled nor marked, and since it died Dour Port-Mage draws nothing",
+    "rule": "700.4, 603.2"
+   },
+   {
+    "what": "You may still play the Lounge after the Voidwalker is gone; it enters tapped under your control",
+    "rule": "614.1d, 611.2a, 110.2a"
+   },
+   {
+    "what": "Playing it uses your land for the turn: the Forest in hand can't be played this turn",
+    "rule": "305.2a, 305.2b"
+   }
+  ]
+ },
+ {
+  "id": "R1-075",
+  "status": "ok",
+  "setup": "2 seats, your turn 3, main phase 1, 40 life each. You: Henzie \"Toolbox\" Torre in the command zone as your commander (never cast yet); 1 Swamp, 1 Mountain and 4 Forests untapped; hand is just Rampant Rejuvenator; library top is Lab Dragon, then Forests. Opp has no creatures.",
+  "play": [
+   "You cast Henzie from the command zone (Swamp, Mountain, a Forest).",
+   "You cast Rampant Rejuvenator for its blitz cost with the last 3 Forests.",
+   "Rampant Rejuvenator alone attacks Opp. No block.",
+   "At the end step it is sacrificed. Stack its two death triggers so that the card draw resolves first, then search for two Forests."
+  ],
+  "expect": [
+   {
+    "what": "The blitz cost is {2}{G}: the mana cost less {1} for the one time your commander was cast from the command zone",
+    "rule": "702.152a, 118.9d, 601.2f"
+   },
+   {
+    "what": "It enters with two +1/+1 counters, so it is a 2/2 that lives, has haste and deals 2 to Opp (38)",
+    "rule": "614.1c, 704.5f, 702.10b"
+   },
+   {
+    "what": "At the beginning of the end step you sacrifice it, and both the blitz draw and its own ability trigger",
+    "rule": "702.152a, 603.6c"
+   },
+   {
+    "what": "You draw Lab Dragon",
+    "rule": "702.152a"
+   },
+   {
+    "what": "X is 2, its power as it last was on the battlefield (not 0): up to two basic lands enter the battlefield untapped, giving you 8 lands, and you shuffle",
+    "rule": "608.2h, 603.10a"
+   }
+  ]
+ },
+ {
+  "id": "R1-076",
+  "status": "ok",
+  "setup": "2 seats, your turn 3, main phase 1, 40 life each. You: Arcades, the Strategist and Crystal Barricade on the battlefield (not summoning sick); 4 untapped Islands; Corrupted Shapeshifter in hand. Opp: Lab Bear, 3 untapped Mountains, Brotherhood's End in hand.",
+  "play": [
+   "You cast Corrupted Shapeshifter with the 4 Islands and choose 0/12 with defender. No attack; end the turn.",
+   "On turn 4 Opp casts Brotherhood's End ({1}{R}{R}) in main phase 1, choosing the damage mode. Opp does not attack and ends the turn.",
+   "On your turn 5 attack Opp with Corrupted Shapeshifter and Crystal Barricade. No block."
+  ],
+  "expect": [
+   {
+    "what": "The form is chosen as the Shapeshifter enters, so it already has defender on entering and Arcades draws you a card",
+    "rule": "614.1c, 614.12a, 603.6a"
+   },
+   {
+    "what": "Brotherhood's End may be cast although you have hexproof, since it targets nothing",
+    "rule": "702.11c, 115.1"
+   },
+   {
+    "what": "Its 3 damage is prevented for Arcades and the Shapeshifter but not for Crystal Barricade, which survives as a 0/4 with 3 damage marked; Opp's Lab Bear dies",
+    "rule": "615.1, 615.6, 120.3e, 704.5g"
+   },
+   {
+    "what": "Both creatures with defender may attack thanks to Arcades",
+    "rule": "702.3b; Arcades's own text (101.1)"
+   },
+   {
+    "what": "They assign damage equal to toughness, 12 and 4: Opp ends at 24, while their power is still 0",
+    "rule": "510.1a; Arcades rulings"
+   }
+  ]
+ },
+ {
+  "id": "R1-077",
+  "status": "ok",
+  "setup": "2 seats, your turn 3, main phase 1, 40 life each. You: Tyvar the Bellicose, Branching Evolution, Morcant's Loyalist and Llanowar Elves on the battlefield (not summoning sick); Elvish Mystic in your graveyard. Opp: 3 untapped Plains, Stroke of Midnight in hand.",
+  "play": [
+   "In main phase 1 you tap Llanowar Elves for {G} and resolve the trigger Tyvar gave it; the mana is not used.",
+   "You move to combat. At the beginning of combat Opp casts Stroke of Midnight on Morcant's Loyalist.",
+   "The Loyalist's death trigger targets Elvish Mystic."
+  ],
+  "expect": [
+   {
+    "what": "Llanowar Elves gets two +1/+1 counters: one for the single mana it made, doubled by Branching Evolution",
+    "rule": "614.1a, 603.2"
+   },
+   {
+    "what": "With the Loyalist out it is 4/4 (1/1, two counters, +1/+1 from the Loyalist). The Loyalist's bonus is no counter and isn't doubled: Tyvar is 6/5",
+    "rule": "613.4c, 122.1a"
+   },
+   {
+    "what": "When the Loyalist is destroyed you, not Opp, get a 1/1 white Human; Llanowar Elves drops to 3/3 and Tyvar to 5/4",
+    "rule": "611.3a, 604.2"
+   },
+   {
+    "what": "The death trigger may target Elvish Mystic but not the Loyalist itself; the Mystic returns to your hand",
+    "rule": "603.10a, 115.1"
+   }
+  ]
+ },
+ {
+  "id": "R1-078",
+  "status": "ok",
+  "setup": "2 seats, your turn 3, main phase 1, 40 life each. You: Vorinclex, Monstrous Raider and Manglehorn on the battlefield. Opp: 4 untapped Islands, Reckoner Bankbuster in hand.",
+  "play": [
+   "You do nothing and end the turn.",
+   "On turn 4 Opp casts Reckoner Bankbuster with 2 Islands, then ends the turn. You do nothing on turn 5 (no attack).",
+   "On turn 6 Opp activates the Bankbuster's draw ability: 2 Islands, tap it, remove a charge counter."
+  ],
+  "expect": [
+   {
+    "what": "Reckoner Bankbuster enters tapped, because of Manglehorn",
+    "rule": "614.1d, 614.12"
+   },
+   {
+    "what": "It enters with one charge counter, not three and not six: Opp is the one putting them on, and half of three is rounded down",
+    "rule": "122.6a, 614.1a; Vorinclex's own text"
+   },
+   {
+    "what": "Being tapped, its ability can't be activated on turn 4, even though Opp has 2 more Islands untapped",
+    "rule": "602.2b, 107.5"
+   },
+   {
+    "what": "On turn 6 removing the only counter works; Opp draws a card and, with no counters left, creates a Treasure and a Pilot",
+    "rule": "608.2c"
+   },
+   {
+    "what": "The Treasure enters tapped (an artifact Opp controls); the Pilot, a creature and not an artifact, enters untapped",
+    "rule": "614.1d, 111.10a"
+   }
+  ]
+ },
+ {
+  "id": "R1-079",
+  "status": "ok",
+  "setup": "4 seats, your turn 3, main phase 1, 40 life each. You: Lab Dragon and Lab Elf on the battlefield (not summoning sick); 3 Swamps and 4 Mountains untapped; Overlord of the Balemurk in hand; library from the top: Twinflame Tyrant, Overlord of the Boilerbilges, Forest, Forest, then Forests. Nobody else has creatures.",
+  "play": [
+   "You cast Overlord of the Balemurk for its impending cost with 2 Swamps.",
+   "Its enters trigger mills four cards; you return Twinflame Tyrant to your hand.",
+   "You cast Twinflame Tyrant with the last Swamp and the 4 Mountains.",
+   "Combat: Lab Dragon attacks Opp, Lab Elf attacks Cara. No blocks. Go to your end step."
+  ],
+  "expect": [
+   {
+    "what": "The Overlord enters with five time counters and is not a creature, so it can't attack; its enters trigger still works",
+    "rule": "702.176a, 614.1c, 603.6a"
+   },
+   {
+    "what": "After the mill you may take Twinflame Tyrant; Overlord of the Boilerbilges can't be chosen, being an Avatar. The choice is made on resolution, without targeting",
+    "rule": "701.17a, 608.2d"
+   },
+   {
+    "what": "Twinflame Tyrant doubles each source's damage: Opp takes 10 (30) and Cara takes 2 (38), though the Tyrant itself did not attack",
+    "rule": "614.1a, 701.10g"
+   },
+   {
+    "what": "At your end step one time counter is removed: four are left, and the Overlord is still not a creature",
+    "rule": "702.176a"
+   }
+  ]
+ },
+ {
+  "id": "R1-080",
+  "status": "ok",
+  "setup": "2 seats, your turn 3, main phase 1, 40 life each. You: Innkeeper's Talent at level 1, Vorinclex, Monstrous Raider and Lab Bear on the battlefield (not summoning sick); 5 untapped Forests. Opp: exactly 3 untapped Plains, Stroke of Midnight in hand, no creatures.",
+  "play": [
+   "You raise the Talent to level 2 with one Forest, then to level 3 with the other four ({3}{G}).",
+   "At the beginning of combat the Talent's trigger targets Lab Bear; it resolves.",
+   "Still in the beginning of combat step, Opp casts Stroke of Midnight on Lab Bear with all 3 Plains.",
+   "Only Lab Bear attacks Opp. No block."
+  ],
+  "expect": [
+   {
+    "what": "Level 3 can be bought only once the Talent is level 2; each level is an activated ability that uses the stack, at sorcery timing",
+    "rule": "717.2a"
+   },
+   {
+    "what": "Gaining levels puts no counters on the Talent, so nothing is doubled there and the Talent has no ward",
+    "rule": "717.2b"
+   },
+   {
+    "what": "Lab Bear gets four +1/+1 counters: one, doubled by the Talent and doubled again by Vorinclex, whichever you apply first. It is 6/6",
+    "rule": "616.1, 616.1f, 614.5"
+   },
+   {
+    "what": "Lab Bear, having counters, has ward {1}; Opp has no mana left to pay, so Stroke of Midnight is countered and nobody gets a Human",
+    "rule": "702.21a"
+   },
+   {
+    "what": "Lab Bear hits for 6: Opp 34",
+    "rule": "510.1b"
+   }
+  ]
+ },
+ {
+  "id": "R1-081",
+  "status": "ok",
+  "setup": "2 seats, your turn 3, main phase 1, 40 life each. You: Absorbing Man and Titania on the battlefield (not summoning sick), 3 untapped Mountains, Brotherhood's End in hand. Opp: Greenbelt Radical (face up, 4/4) and Lab Bear.",
+  "play": [
+   "You cast Brotherhood's End with the 3 Mountains and choose the damage mode.",
+   "Absorbing Man and Titania attacks Opp. Opp does not block."
+  ],
+  "expect": [
+   {
+    "what": "Brotherhood's End deals 3 to each creature and is not doubled, as its source is a sorcery and not a creature",
+    "rule": "120.1, 701.10g"
+   },
+   {
+    "what": "Greenbelt Radical therefore survives with 3 damage marked on toughness 4, while Lab Bear dies",
+    "rule": "120.3e, 704.5g"
+   },
+   {
+    "what": "Absorbing Man and Titania is dealt 3 as well and survives with toughness 5",
+    "rule": "120.6, 704.5g"
+   },
+   {
+    "what": "Its combat damage is doubled: 8 instead of 4, and Opp ends at 32",
+    "rule": "701.10g, 614.1a, 510.2"
+   }
+  ]
+ },
+ {
+  "id": "R1-082",
+  "status": "ok",
+  "setup": "2 seats, your turn 3, main phase 1, 40 life each. You: 6 Forests and 1 Mountain untapped; hand Spelunking, Restless Ridgeline and Forest; no land played yet; library is all Forests. Opp has no creatures.",
+  "play": [
+   "You cast Spelunking with 3 Forests. Its trigger: draw a card, then put Restless Ridgeline from hand onto the battlefield; you want it untapped.",
+   "You animate Restless Ridgeline ({2}{R}{G}) with the Mountain and the other 3 Forests.",
+   "You play the Forest from hand. Then try to attack with Restless Ridgeline."
+  ],
+  "expect": [
+   {
+    "what": "Restless Ridgeline can enter untapped: its own effect and Spelunking's both apply, and you, controlling the land, choose the order",
+    "rule": "616.1, 616.1e, 614.1d"
+   },
+   {
+    "what": "You draw one card and gain no life, as Restless Ridgeline is no Cave (You 40)",
+    "rule": "608.2c, 205.3i"
+   },
+   {
+    "what": "Putting the Ridgeline onto the battlefield is not playing a land: the Forest can still be played this turn, and enters untapped",
+    "rule": "305.4, 305.2a"
+   },
+   {
+    "what": "Animated, the Ridgeline is a 3/4 red and green Dinosaur creature that is still a land",
+    "rule": "613.1, 305.9"
+   },
+   {
+    "what": "It came under your control this turn and has no haste, so while it is a creature it can neither attack nor be tapped for mana",
+    "rule": "302.6, 508.1a"
+   }
+  ]
+ }
+]

@@ -116,7 +116,7 @@ describe('"you may cast that card" from an earlier effect', () => {
     const heal = g.hand('Heal', 1);
     g.t = apply(g.t, { type: 'move', seat: 1, iids: [heal], to: 'exile' });
     g.act({ kind: 'start' });
-    expect(g.refusal({ kind: 'cast', seat: 0, iid: heal })).toMatch(/Cast it from/);
+    expect(g.refusal({ kind: 'cast', seat: 0, iid: heal })).toMatch(/Nothing lets you cast that card/);
     // The effect that exiled it said "you may cast it this turn without paying its mana cost".
     const snap = g.snap;
     g.t = { ...g.t, rules: { ...snap, overlay: { ...snap.overlay, mayPlay: [{ iids: [heal], seat: 0, mode: 'cast', until: 'end_of_turn', free: true }] } } as never };

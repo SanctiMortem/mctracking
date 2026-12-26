@@ -1,0 +1,125 @@
+[
+  {
+    "id": "R4-056",
+    "verdict": "right",
+    "words": "The menu for the exile target lists seven identical Forest entries: nothing in its text tells the 2/2 land creature from the others."
+  },
+  {
+    "id": "R4-057",
+    "verdict": "right"
+  },
+  {
+    "id": "R4-058",
+    "verdict": "right",
+    "words": "The log says a Communicator token was created, and the note right after says the copy becomes a token. The note is the exact one: such a token isn't created (111.13). The Forest put onto the battlefield tapped is logged as put and then tapped."
+  },
+  {
+    "id": "R4-059",
+    "verdict": "right"
+  },
+  {
+    "id": "R4-060",
+    "verdict": "right"
+  },
+  {
+    "id": "R4-061",
+    "verdict": "right",
+    "words": "With the stack empty after the Talent's trigger, the table was already at Opp's priority with no pass by You shown; that matches the automatic passing seen in every combat of this batch."
+  },
+  {
+    "id": "R4-062",
+    "verdict": "right",
+    "words": "In the end step Dragonhawk's trigger is labelled with (Mountain), the one card that is no longer exiled; the amount, 4, is right. The log reads 'You now controls'. The boards list permanents by owner, so that you keep the two artifacts after the token is sacrificed shows only by the absence of any line giving them back."
+  },
+  {
+    "id": "R4-063",
+    "verdict": "right"
+  },
+  {
+    "id": "R4-064",
+    "verdict": "right"
+  },
+  {
+    "id": "R4-065",
+    "verdict": "right",
+    "words": "The public log has 'Chose 1 for The Soul Stone', which tells the table nothing; the question reads 'an another creature'."
+  },
+  {
+    "id": "R4-066",
+    "verdict": "right"
+  },
+  {
+    "id": "R4-067",
+    "verdict": "wrong",
+    "why": "The whole line of play is right (extra combat, who untaps, no second trigger, life totals), but when Aurelia's trigger resolves the public log names Aurelia among the permanents that were untapped. Aurelia attacked with vigilance and was never tapped (the script reads it as untapped just before), and only a tapped permanent can be untapped (702.20b, 701.26b): the line reports something that did not happen. It should name only Lab Dragon and Lab Elf."
+  },
+  {
+    "id": "R4-068",
+    "verdict": "right"
+  },
+  {
+    "id": "R4-069",
+    "verdict": "right"
+  },
+  {
+    "id": "R4-070",
+    "verdict": "right"
+  },
+  {
+    "id": "R4-071",
+    "verdict": "right"
+  },
+  {
+    "id": "R4-072",
+    "verdict": "right"
+  },
+  {
+    "id": "R4-073",
+    "verdict": "right"
+  },
+  {
+    "id": "R4-074",
+    "verdict": "right",
+    "words": "The returned land is logged as put onto the battlefield and then tapped; it enters tapped."
+  },
+  {
+    "id": "R4-075",
+    "verdict": "right",
+    "words": "The command zone question speaks of the graveyard while the board shown still has Skullbriar on the battlefield and Opp's life loss isn't in yet."
+  },
+  {
+    "id": "R4-076",
+    "verdict": "right"
+  },
+  {
+    "id": "R4-077",
+    "verdict": "right",
+    "words": "'You has the city's blessing'."
+  },
+  {
+    "id": "R4-078",
+    "verdict": "right"
+  },
+  {
+    "id": "R4-079",
+    "verdict": "right",
+    "words": "The Bridge is logged as played and then tapped; it enters tapped."
+  },
+  {
+    "id": "R4-080",
+    "verdict": "right"
+  },
+  {
+    "id": "R4-081",
+    "verdict": "right"
+  },
+  {
+    "id": "R4-082",
+    "verdict": "wrong",
+    "why": "While Hydroelectric Specimen's trigger resolves, after saying yes You is asked for the Bolt's new target and offered You, Opp, the Specimen and Lab Dragon. The ability can only move the target to the Specimen itself, so no such choice exists (608.2c, 115.7a); a player could send the Bolt at Opp. The answer given was the Specimen, and everything after that is right. Smaller, also untrue: the log says Dorothea was transformed as the disturbed card enters, but it was cast with its back face up and enters that way (702.146b, 712.8a)."
+  },
+  {
+    "id": "R4-083",
+    "verdict": "right"
+  }
+]

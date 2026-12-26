@@ -449,8 +449,8 @@ export function costProblem(costs: Cost[] | undefined, cx: UsefulCtx): string | 
         const zone = what.zone ?? 'battlefield';
         const spec = { ...what, quantifier: what.quantifier === 'another' ? 'another' : 'a', controller: zone === 'battlefield' ? 'you' : what.controller, ...(zone !== 'battlefield' && !what.owner && !what.controller ? { owner: 'you' } : {}) } as ObjectSpec;
         let n = fittingCount(spec, cx);
-        // (The card itself, cast from that zone, is no part of its own cost: escape's "other cards".)
-        if (n && zone !== 'battlefield' && cx.sourceIid && cx.view.players[cx.seat]?.zones[zone as 'graveyard']?.includes(cx.sourceIid)) n -= 1;
+        // (The card itself, cast from that zone, is no part of its own cost; escape's "other cards" are counted without it.)
+        if (n && spec.quantifier !== 'another' && zone !== 'battlefield' && cx.sourceIid && cx.view.players[cx.seat]?.zones[zone as 'graveyard']?.includes(cx.sourceIid)) n -= 1;
         const need = c.kind === 'exile' && c.amount !== undefined ? amountNow(c.amount, cx) ?? 1 : typeof what.count === 'number' ? what.count : what.quantifier === 'any_number' ? 0 : 1;
         if (n !== null && n < need) return `nothing to ${c.kind.replace(/_/g, ' ')} for its cost`;
         break;

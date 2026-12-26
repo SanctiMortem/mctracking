@@ -1,0 +1,115 @@
+[
+ {
+  "id": "R3-139",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-140",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-141",
+  "verdict": "right",
+  "words": "Opp's block question greys out Lab Bear only because it can't block the flying Lab Dragon. That is true, but the reason that matters (Untimely Malfunction keeps it from blocking anything, your Lab Bear included) isn't given. The reason for Lab Dragon names the creature itself as the source instead of Untimely Malfunction."
+ },
+ {
+  "id": "R3-142",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-143",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-144",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-145",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-146",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-147",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-148",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-149",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-150",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-151",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-152",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-153",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-154",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-155",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-156",
+  "verdict": "right",
+  "words": "The Wayfinder question says 'look at' the top four; the cards are revealed to everybody (the log says so afterwards)."
+ },
+ {
+  "id": "R3-157",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-158",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-159",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-160",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-161",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-162",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-163",
+  "verdict": "right",
+  "words": "The question for Bolt Bend's target speaks of choosing new targets; the card makes you change the one target if possible. The later question about the new target is right."
+ },
+ {
+  "id": "R3-164",
+  "verdict": "right",
+  "words": "The refused block gives Wall of Omens itself as the reason instead of Access Tunnel."
+ },
+ {
+  "id": "R3-165",
+  "verdict": "wrong",
+  "why": "When Raph & Mikey's trigger resolves, You is asked which player the creature will attack before anything is revealed: the question only says 'it', and the reveal of Lab Relic, Forest and Lab Dragon comes after the answer (transcript R3-165, 'it enters attacking: which player?', then 'Revealed ...'). The cards have to be revealed first, and the player chooses as that creature enters, knowing which creature it is (608.2c, 608.2d, 701.20a, 508.4). Everything else is as expected: Cara 40, Opp 38 and then 31."
+ }
+]

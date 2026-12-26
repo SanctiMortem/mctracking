@@ -68,6 +68,10 @@ describe('702.21a: ward', () => {
 
   it('B13a-03: each ward ability triggers on its own; every one is paid or the spell is countered', () => {
     const g = aimed(['Twin'], 'Twin');
+    // Two different abilities of one player at the same time: that player orders them (603.3b).
+    const q = g.question!;
+    expect(q).toMatchObject({ kind: 'order_items', seat: 1 });
+    g.act({ kind: 'answer', seat: 1, answer: q.kind === 'order_items' ? q.items.map((i) => i.id) : [] });
     expect(g.stackNames()).toEqual(['Shock', 'Twin', 'Twin']);
     toQuestion(g);
     expect(g.question!.text).toBe('Gabo: Twin — pay 2 life, or Shock is countered');
@@ -236,7 +240,8 @@ describe('B13a-07 (702.33d, 702.33g, 603.4): "when you cast this spell, if it wa
 
   it('kicked: the land is asked for and exiled; whether it was kicked is known, never asked', () => {
     const { g, asked } = play(true);
-    expect(asked.map((q) => q.kind)).toEqual(['pay', 'choose_objects']);
+    // (Its two cast triggers do different things: their player orders them, 603.3b.)
+    expect(asked.map((q) => q.kind)).toEqual(['pay', 'order_items', 'choose_objects']);
     expect(asked.some((q) => /is it true/i.test(q.text))).toBe(false);
     expect(names(g, 'exile', 1)).toEqual(['Forest']);
     expect(life(g)).toEqual([41, 40]);

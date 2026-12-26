@@ -1,0 +1,970 @@
+[
+ {
+  "id": "R1-001",
+  "status": "ok",
+  "setup": "You: 8 untapped Forests; hand Den Protector and one Forest; graveyard Earthbender Ascension only; library all Forests; no land played yet. Opp: nothing. Main phase 1.",
+  "play": [
+   "You cast Den Protector face down with 3 Forests. It resolves.",
+   "You turn it face up for its megamorph cost with 2 Forests ({1}{G}). Its trigger targets Earthbender Ascension in your graveyard; it resolves.",
+   "You cast Earthbender Ascension from hand with the last 3 Forests ({2}{G}). It resolves; its enters trigger targets one of your tapped Forests.",
+   "The trigger resolves: that Forest is earthbent, then you search for a Forest. The landfall trigger resolves.",
+   "You play the Forest from your hand; the landfall trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "Face down the spell costs exactly {3} and is a colourless, nameless 2/2 creature spell; Opp is not told which card it is.",
+    "rule": "702.37b, 702.37c, 708.4"
+   },
+   {
+    "what": "Turning it up costs {1}{G}, uses no stack, and puts one +1/+1 counter on it: Den Protector is 3/2. Only the return trigger uses the stack, and it puts the Ascension into your hand.",
+    "rule": "702.37b, 702.37e, 116.2b, 603.3d"
+   },
+   {
+    "what": "The Ascension's trigger targets a land already on the battlefield; the land it fetches is not offered as the target.",
+    "rule": "701.66a, 603.3d, 601.2c"
+   },
+   {
+    "what": "The chosen Forest is a 0/0 land creature with haste and two +1/+1 counters (2/2), is still a Forest, and stays tapped.",
+    "rule": "701.66a"
+   },
+   {
+    "what": "The fetched Forest enters tapped and causes landfall: 1 quest counter. The Forest played from hand (still allowed, the fetched one was not a land play) makes 2.",
+    "rule": "603.6a, 305.4"
+   },
+   {
+    "what": "At 1 and at 2 quest counters no reflexive trigger appears: nobody is asked for a creature to get a counter or trample.",
+    "rule": "603.12"
+   }
+  ]
+ },
+ {
+  "id": "R1-002",
+  "status": "ok",
+  "setup": "You: Averna, the Chaos Bloom on the battlefield; 6 Forests, 1 Island, 1 Mountain untapped; hand Maelstrom Wanderer only. Library from the top: Forest, Craterhoof Behemoth, Beast Whisperer, Mountain, Ragavan Nimble Pilferer, Island, then Forests. Opp: 40 life, no creatures.",
+  "play": [
+   "You cast Maelstrom Wanderer with all 8 lands.",
+   "First cascade resolves: Forest, Craterhoof Behemoth, Beast Whisperer are exiled. You put the Forest onto the battlefield (Averna), then cast Beast Whisperer for free. Beast Whisperer resolves.",
+   "Second cascade resolves: Mountain and Ragavan are exiled. You put the Mountain onto the battlefield, then cast Ragavan for free. The Beast Whisperer trigger resolves, then Ragavan, then Maelstrom Wanderer.",
+   "You attack Opp with Maelstrom Wanderer and Beast Whisperer. No blocks."
+  ],
+  "expect": [
+   {
+    "what": "Casting the Wanderer costs {5}{G}{U}{R} (all 8 lands) and puts two separate cascade triggers on the stack above it.",
+    "rule": "702.85a, 702.85c"
+   },
+   {
+    "what": "The first cascade passes over Craterhoof Behemoth (mana value 8 is not less than 8) and stops at Beast Whisperer; Craterhoof cannot be cast and goes to the bottom of the library.",
+    "rule": "702.85a, 202.3"
+   },
+   {
+    "what": "Before deciding on the cast, each cascade lets you put one exiled land onto the battlefield tapped: the Forest, then the Mountain. You end with 10 lands and may still play a land this turn.",
+    "rule": "702.85b, 305.4"
+   },
+   {
+    "what": "Beast Whisperer resolves before the second cascade trigger does. So it triggers for Ragavan, and you draw exactly one card, the Island. It did not trigger for the Wanderer or for itself.",
+    "rule": "702.85c, 603.3b, 608.2g"
+   },
+   {
+    "what": "Ragavan is cast for {0}; dash is not offered for this free cast.",
+    "rule": "118.9a, 601.2b"
+   },
+   {
+    "what": "With the Wanderer on the battlefield the creatures that came this turn have haste: Wanderer (7) and Beast Whisperer (2) attack and Opp goes from 40 to 31.",
+    "rule": "702.10b, 510.2"
+   }
+  ]
+ },
+ {
+  "id": "R1-003",
+  "status": "ok",
+  "setup": "You: Ramunap Excavator on the battlefield; 5 Forests and Reliquary Tower untapped; hand Sowing Mycospawn only; library Evolving Wilds somewhere among Forests; graveyard empty; no land played yet. Opp: one Mountain, no other land.",
+  "play": [
+   "You cast Sowing Mycospawn kicked with all 6 lands.",
+   "Of its two cast triggers you put the exile one (target: Opp's Mountain) on the stack first and the search one on top.",
+   "The search resolves: you take Evolving Wilds. The exile trigger resolves. Mycospawn resolves.",
+   "You activate Evolving Wilds (tap, sacrifice) and take a Forest.",
+   "You play Evolving Wilds from your graveyard and activate it again for another Forest.",
+   "You try to play Evolving Wilds from the graveyard once more."
+  ],
+  "expect": [
+   {
+    "what": "The kicked cost is {4}{G}{C}; the {C} has to come from Reliquary Tower, green mana does not pay it.",
+    "rule": "702.33a, 601.2f, 118.8"
+   },
+   {
+    "what": "Both abilities trigger on casting and resolve before Mycospawn does; you choose their order. The exile target is chosen when the trigger goes on the stack, so Evolving Wilds, still in the library, cannot be a target.",
+    "rule": "603.3b, 603.3d"
+   },
+   {
+    "what": "The search accepts any land card, not only basics, and Evolving Wilds enters untapped, so it can be used at once.",
+    "rule": "608.2c"
+   },
+   {
+    "what": "Opp's Mountain is exiled, and Mycospawn enters as a colourless 3/3.",
+    "rule": "702.33d, 702.114a"
+   },
+   {
+    "what": "Playing Evolving Wilds from the graveyard is allowed: the land put onto the battlefield by the trigger was not a land play.",
+    "rule": "305.4, 305.2a"
+   },
+   {
+    "what": "The next attempt to play it from the graveyard is refused: the land play is used. You end with 8 lands (7 Forests, Reliquary Tower) and Evolving Wilds in the graveyard.",
+    "rule": "305.2b"
+   }
+  ]
+ },
+ {
+  "id": "R1-004",
+  "status": "ok",
+  "setup": "You: 2 Mountains and 5 Forests untapped; hand Weftstalker Ardent, Ragavan, Mutagen Man; no other permanents. Opp: 40 life, no creatures, library all Forests.",
+  "play": [
+   "You cast Weftstalker Ardent for its warp cost with a Mountain. It resolves.",
+   "You cast Ragavan for its dash cost with a Mountain and a Forest. It resolves; the Ardent trigger resolves.",
+   "You cast Mutagen Man with X = 2 with 4 Forests. It resolves; all triggers resolve.",
+   "You activate one Mutagen token (tap, sacrifice, no mana) targeting Ragavan.",
+   "You attack Opp with Ragavan. No blocks. All triggers resolve.",
+   "You go to the end step; both delayed triggers resolve in the order you like."
+  ],
+  "expect": [
+   {
+    "what": "Costs paid: {R} for the Ardent, {1}{R} for Ragavan, {2}{G}{G} for Mutagen Man: exactly 7 lands.",
+    "rule": "702.185a, 702.109a, 601.2f"
+   },
+   {
+    "what": "The Ardent deals 1 for Ragavan, 1 for Mutagen Man and 1 for each of the two Mutagen tokens: Opp is at 36 before combat.",
+    "rule": "603.2c, 603.6a"
+   },
+   {
+    "what": "With no lands left, a Mutagen token can still be used: Mutagen Man brings its mana cost to {0}. Ragavan becomes 3/2.",
+    "rule": "118.7, 118.7a, 111.10v"
+   },
+   {
+    "what": "Ragavan, dashed, has haste and deals 3 (Opp 33). The Treasure it makes is an artifact, so the Ardent deals 1 more: Opp ends at 32.",
+    "rule": "702.109a, 111.10a, 603.6a"
+   },
+   {
+    "what": "The top card of Opp's library, a Forest, is exiled and you cannot play it: the permission is only to cast.",
+    "rule": "601.2, 305.4"
+   },
+   {
+    "what": "At the end step Ragavan returns to your hand and the Ardent is exiled, face up. Later the Ardent can be cast from exile only on another turn, for {2}{R}, since warp works only from hand.",
+    "rule": "702.109a, 702.185a, 603.7a"
+   }
+  ]
+ },
+ {
+  "id": "R1-005",
+  "status": "ok",
+  "setup": "You: Ancient Greenwarden on the battlefield; 3 Plains, 1 Island, 5 Forests untapped; hand Sun Titan only; graveyard Echo of Eons, Simic Growth Chamber, Evolving Wilds, Blood Artist; no land played yet. Opp: 2 cards in hand, 1 card in graveyard.",
+  "play": [
+   "You cast Sun Titan with 3 Plains and 3 Forests. It resolves.",
+   "Its trigger targets Simic Growth Chamber; it resolves.",
+   "Both Growth Chamber triggers resolve; you return a different tapped Forest each time.",
+   "You play Evolving Wilds from the graveyard and do not activate it.",
+   "You cast Echo of Eons from the graveyard with the Island and the last 2 untapped Forests. It resolves."
+  ],
+  "expect": [
+   {
+    "what": "Sun Titan's trigger happens once (Greenwarden only doubles triggers caused by a land entering). Echo of Eons, a sorcery, cannot be its target.",
+    "rule": "603.2c, 115.1a"
+   },
+   {
+    "what": "Growth Chamber enters tapped, once, but its own enters trigger happens twice: two lands go back to hand.",
+    "rule": "603.2c, 603.6a, 614.12"
+   },
+   {
+    "what": "Evolving Wilds can be played from the graveyard as the turn's land play: the Chamber was put onto the battlefield, not played.",
+    "rule": "305.2a, 305.4"
+   },
+   {
+    "what": "Echo costs {2}{U} from the graveyard, not {4}{U}{U}.",
+    "rule": "702.34a, 601.2f"
+   },
+   {
+    "what": "You shuffle the two Forests from hand and the rest of the graveyard (Blood Artist) into the library, Opp shuffles hand and graveyard, and then each player has exactly 7 cards in hand.",
+    "rule": "608.2c"
+   },
+   {
+    "what": "Echo of Eons is exiled as it leaves the stack; it was not shuffled in. Your graveyard is empty, and you control 9 lands.",
+    "rule": "702.34a, 608.2n"
+   }
+  ]
+ },
+ {
+  "id": "R1-006",
+  "status": "ok",
+  "setup": "You: The Fire Crystal and Lab Dragon on the battlefield; 11 untapped Mountains; hand Mizzium Mortars and Blasphemous Act. Opp: Lab Dragon, Lab Bear, Lab Elf. No other creatures.",
+  "play": [
+   "You cast Mizzium Mortars for its overload cost. It resolves.",
+   "You cast Blasphemous Act. It resolves."
+  ],
+  "expect": [
+   {
+    "what": "Overloaded Mortars costs {2}{R}{R}{R} (5 lands): the Crystal reduces the alternative cost too.",
+    "rule": "118.9d, 601.2f, 702.96a"
+   },
+   {
+    "what": "No target is asked for.",
+    "rule": "702.96b"
+   },
+   {
+    "what": "It deals 4 to each creature Opp controls and none to yours: Bear and Elf die, Opp's Dragon stays with 4 damage, your Dragon is unhurt.",
+    "rule": "702.96a, 704.5g"
+   },
+   {
+    "what": "Blasphemous Act then costs {5}{R} (6 lands): {8}{R} less 2 for the two creatures left and 1 for the Crystal. The Crystal itself is not a creature.",
+    "rule": "601.2f, 118.7a"
+   },
+   {
+    "what": "It deals 13 to each creature, yours included: both Dragons die. The Fire Crystal stays.",
+    "rule": "704.5g"
+   }
+  ]
+ },
+ {
+  "id": "R1-007",
+  "status": "ok",
+  "setup": "Skullbriar is your commander, in the command zone, not cast yet this game. You: Myth Unbound on the battlefield; 2 Swamps and 7 Forests untapped; hand Beast Whisperer. Opp: 40 life, no creatures, 4 untapped Swamps, Deadly Rollick in hand, no commander on the battlefield.",
+  "play": [
+   "You cast Beast Whisperer with 4 Forests. It resolves.",
+   "You cast Skullbriar from the command zone with a Swamp and a Forest. The Whisperer trigger resolves, then Skullbriar.",
+   "You attack Opp with Skullbriar. No blocks. Its trigger resolves. You go to main phase 2.",
+   "You pass priority; Opp casts Deadly Rollick targeting Skullbriar with 4 Swamps. It resolves; you choose to put Skullbriar into the command zone. The Myth Unbound trigger resolves.",
+   "You cast Skullbriar again with your last 3 lands. The Whisperer trigger resolves, then Skullbriar."
+  ],
+  "expect": [
+   {
+    "what": "The first cast costs {B}{G}: no tax and no reduction yet.",
+    "rule": "903.8, 601.2f"
+   },
+   {
+    "what": "Skullbriar has haste, deals 1 (Opp 39) and gets one +1/+1 counter: 2/2.",
+    "rule": "702.10b, 510.2"
+   },
+   {
+    "what": "Opp, with no commander on the battlefield, has to pay {3}{B} for Deadly Rollick.",
+    "rule": "118.9, 601.2f"
+   },
+   {
+    "what": "Skullbriar is first exiled, then you may move it to the command zone; that move makes Myth Unbound draw you a card.",
+    "rule": "903.9a, 704.3, 603.2"
+   },
+   {
+    "what": "The second cast costs {1}{B}{G}: {2} tax less {1}. Myth Unbound counts casts already made, and cannot reduce {B} or {G}.",
+    "rule": "903.8, 601.2f, 118.7a"
+   },
+   {
+    "what": "The counter stayed through exile and the command zone: Skullbriar enters as a 2/2. In all you drew 3 cards (two casts of Skullbriar, one command zone move; none for casting Beast Whisperer).",
+    "rule": "122.2, 603.2c"
+   }
+  ]
+ },
+ {
+  "id": "R1-008",
+  "status": "ok",
+  "setup": "You: 40 life; Serpent's Soul-Jar (untapped) and Llanowar Elves on the battlefield; 8 Swamps and 1 Forest untapped; hand Haunting Voyage and Infernal Grasp; graveyard Beast Whisperer, Realmwalker, Champions of the Perfect, Blood Artist.",
+  "play": [
+   "You cast Infernal Grasp on your own Llanowar Elves with 2 Swamps. It resolves; the Soul-Jar trigger resolves.",
+   "You cast Haunting Voyage from hand with 6 Swamps. On resolution you choose Elf, and return Beast Whisperer and Realmwalker; for Realmwalker you choose Elf.",
+   "You activate the Soul-Jar (tap, 2 life). It resolves.",
+   "You cast Llanowar Elves from exile with the Forest. The Whisperer trigger resolves, then Llanowar Elves."
+  ],
+  "expect": [
+   {
+    "what": "Llanowar Elves goes to the graveyard, then the Soul-Jar's trigger exiles it, linked to the Jar. You are at 38 from Infernal Grasp.",
+    "rule": "701.8a, 603.10a, 119.3"
+   },
+   {
+    "what": "Haunting Voyage costs {4}{B}{B}, targets nothing, and the type is chosen while it resolves.",
+    "rule": "601.2f, 608.2c, 115.1a"
+   },
+   {
+    "what": "With Elf chosen, Realmwalker is a legal choice (every creature type in the graveyard too); Blood Artist and the exiled Llanowar Elves are not.",
+    "rule": "702.73a, 604.3"
+   },
+   {
+    "what": "Not foretold, it returns at most two cards: Champions of the Perfect stays in the graveyard. Realmwalker asks for its creature type as it enters.",
+    "rule": "608.2c, 614.12a"
+   },
+   {
+    "what": "Paying 2 life (36) and tapping the Jar lets you cast Llanowar Elves from exile, for its normal cost {G}.",
+    "rule": "601.3, 601.2f"
+   },
+   {
+    "what": "That cast is a creature spell, so the returned Beast Whisperer draws you one card before the Elves resolve.",
+    "rule": "603.3b, 603.2"
+   }
+  ]
+ },
+ {
+  "id": "R1-009",
+  "status": "ok",
+  "setup": "You: 40 life; Lab Elf (1/1) and Lab Dragon (5/5) on the battlefield; 4 Forests, 2 Plains, 3 Mountains untapped; hand Augur of Autumn and Burn Down the House. Library from the top: Forest, Belladonna Took, then Forests. No land played yet. Opp: nothing.",
+  "play": [
+   "You cast Augur of Autumn with 3 Forests. It resolves.",
+   "You play the Forest from the top of your library.",
+   "You cast Belladonna Took from the top of your library with 2 Plains. It resolves.",
+   "You cast Burn Down the House, Devil mode, with 3 Mountains, the last Forest and the new Forest. It resolves; the three Belladonna triggers resolve one by one.",
+   "You try to play the next Forest on top of the library."
+  ],
+  "expect": [
+   {
+    "what": "You see the top card of your library; Opp does not. The Forest is playable from there and is your land play for the turn.",
+    "rule": "305.2a, 601.3"
+   },
+   {
+    "what": "With powers 1, 2 and 5 coven is on, so Belladonna can be cast from the top of the library, for the normal {1}{W}.",
+    "rule": "601.3, 604.2, 601.2f"
+   },
+   {
+    "what": "Three Devils entering together trigger Belladonna three separate times.",
+    "rule": "603.2c"
+   },
+   {
+    "what": "The triggers do different things in order: first 1 life (41), second one card, third a +1/+1 counter on each creature you control.",
+    "rule": "608.2c, 608.2h"
+   },
+   {
+    "what": "After the third: Augur 3/4, Belladonna 3/3, Elf 2/2, Dragon 6/6 and three Devils 2/2, with haste until end of turn.",
+    "rule": "122.6, 613.4c"
+   },
+   {
+    "what": "The second land from the library is refused.",
+    "rule": "305.2b"
+   }
+  ]
+ },
+ {
+  "id": "R1-010",
+  "status": "ok",
+  "setup": "Goro-Goro and Satoru is your commander, in the command zone. You: 1 Island, 1 Swamp, 1 Mountain untapped; hand Deadly Rollick. Opp: Toski, Bearer of Secrets on the battlefield (not a commander).",
+  "play": [
+   "You try to cast Deadly Rollick on Toski with your 3 lands.",
+   "You cast Goro-Goro and Satoru from the command zone with all 3 lands. It resolves.",
+   "You cast Deadly Rollick on Toski without paying its mana cost. It resolves."
+  ],
+  "expect": [
+   {
+    "what": "The first try is refused: your commander is in the command zone, not under your control on the battlefield, so the cost is {3}{B} and you have 3 mana.",
+    "rule": "118.9, 601.2f, 601.2h"
+   },
+   {
+    "what": "Goro-Goro costs {U}{B}{R}, with no tax the first time.",
+    "rule": "903.8"
+   },
+   {
+    "what": "With Goro-Goro on the battlefield and no untapped land, Deadly Rollick can be cast for no mana.",
+    "rule": "118.9, 601.2b"
+   },
+   {
+    "what": "Toski is exiled: indestructible only stops destruction. It stays in exile.",
+    "rule": "702.12b"
+   }
+  ]
+ },
+ {
+  "id": "R1-011",
+  "status": "ok",
+  "setup": "You: 40 life; Odric Master Tactician, two Lab Bears and a Lab Elf on the battlefield; 5 untapped Plains; hand Restoration Magic. Opp: 40 life; Lab Dragon and Lab Bear, untapped.",
+  "play": [
+   "You attack Opp with Odric, both Bears and the Elf. Odric's trigger resolves.",
+   "Declare blockers: you decide that Opp's Dragon blocks your Elf and Opp's Bear blocks Odric.",
+   "After blocks you cast Restoration Magic, Curaga mode, with 5 Plains. It resolves. Combat damage is dealt."
+  ],
+  "expect": [
+   {
+    "what": "Odric plus three others is enough: the trigger happens, and it is you, not Opp, who is asked for the blocks. Opp cannot change them.",
+    "rule": "603.2, 509.1a, 608.2c"
+   },
+   {
+    "what": "Curaga costs {W} plus {3}{W}: five mana. It asks for no target.",
+    "rule": "702.183a, 601.2f, 700.2c"
+   },
+   {
+    "what": "All your permanents, lands too, gain hexproof and indestructible until end of turn, and you go to 46.",
+    "rule": "611.2c, 119.3"
+   },
+   {
+    "what": "Odric's first strike kills Opp's Bear before it can deal damage.",
+    "rule": "702.7b, 704.5g"
+   },
+   {
+    "what": "Your Elf takes 5 from the Dragon and survives; Opp's Dragon has 1 damage.",
+    "rule": "702.12b"
+   },
+   {
+    "what": "The two unblocked Bears deal 4: Opp is at 36.",
+    "rule": "510.2"
+   }
+  ]
+ },
+ {
+  "id": "R1-012",
+  "status": "ok",
+  "setup": "You: Blood Artist and Beast Whisperer on the battlefield; 4 untapped Islands; hand Mists of Lórien. Opp: Arasta of the Endless Web and Emerald Medallion on the battlefield; 4 untapped Plains; hand Akroma's Will; no commander on the battlefield.",
+  "play": [
+   "You cast Mists of Lórien targeting Arasta, paying replicate once, with 4 Islands.",
+   "Arasta's trigger resolves, then your replicate trigger: one copy, with the new target Emerald Medallion.",
+   "The copy resolves.",
+   "You pass; Opp casts Akroma's Will with 4 Plains, choosing the mode with lifelink, indestructible and protection. It resolves.",
+   "The original Mists tries to resolve."
+  ],
+  "expect": [
+   {
+    "what": "The cost is {2}{U} plus {U}. Your replicate trigger goes on the stack first and Arasta's above it, so the Spider comes before the copy.",
+    "rule": "702.56a, 601.2f, 603.3b"
+   },
+   {
+    "what": "Arasta makes exactly one 1/2 Spider with reach: the copy is not cast. Akroma's Will, cast by Arasta's own controller, makes none.",
+    "rule": "603.2, 707.10"
+   },
+   {
+    "what": "The copy returns every nonland permanent with mana value 2: Opp's Medallion to Opp's hand and your own Blood Artist to yours. The Spider (mana value 0) and the mana value 4 creatures stay.",
+    "rule": "202.3, 202.3a, 608.2c"
+   },
+   {
+    "what": "Opp, controlling no commander, may choose only one mode of Akroma's Will.",
+    "rule": "700.2a, 700.2d, 601.2b"
+   },
+   {
+    "what": "Arasta now has protection from blue, so the original Mists has no legal target and does nothing: your Beast Whisperer, also mana value 4, stays on the battlefield too.",
+    "rule": "702.16b, 608.2b"
+   }
+  ]
+ },
+ {
+  "id": "R1-013",
+  "status": "ok",
+  "setup": "You: Locke, Treasure Hunter on the battlefield; 5 untapped Mountains; hand empty. Library from the top: Great Train Heist, then Forests. Opp: 40 life, no creatures, library all Forests.",
+  "play": [
+   "You attack Opp with Locke. Its trigger resolves: you mill Great Train Heist, Opp mills a Forest.",
+   "Still in the declare attackers step you cast Great Train Heist from the graveyard with 5 Mountains: first mode (untap, extra combat) and third mode (Treasures, target Opp). It resolves.",
+   "No blocks; damage is dealt and the Treasure trigger resolves.",
+   "In the extra combat phase you attack Opp with Locke again. Its trigger resolves; no blocks; damage and Treasure trigger."
+  ],
+  "expect": [
+   {
+    "what": "The first attack makes one untapped Treasure, because Opp's milled card was a land although yours was not.",
+    "rule": "701.17a, 111.10a"
+   },
+   {
+    "what": "Locke lets you cast Great Train Heist out of the graveyard at instant speed. It is not free: {R} plus {2}{R} plus {R}, five mana.",
+    "rule": "601.3, 702.172a, 601.2f"
+   },
+   {
+    "what": "Locke untaps and is still attacking; it deals 2 (Opp 38), and that gives a tapped Treasure.",
+    "rule": "510.2, 603.7b"
+   },
+   {
+    "what": "A second combat phase follows directly, with no main phase between, and Locke can attack again.",
+    "rule": "500.8, 508.1a"
+   },
+   {
+    "what": "The second attack mills two lands but makes only one Treasure from Locke's trigger. The Heist's Treasure clause still works this turn: Opp is at 36 and one more tapped Treasure comes.",
+    "rule": "603.2c, 603.7b"
+   },
+   {
+    "what": "In the end you control 4 Treasures, 2 untapped and 2 tapped, and Great Train Heist is in your graveyard.",
+    "rule": "111.10a, 608.2n"
+   }
+  ]
+ },
+ {
+  "id": "R1-014",
+  "status": "ok",
+  "setup": "You: Emerald Medallion, Arasta of the Endless Web and Lab Bear on the battlefield; 7 untapped Forests; hand Craterhoof Behemoth. Opp: 40 life, no lands, no creatures; hand Force of Vigor and Beast Whisperer.",
+  "play": [
+   "You cast Craterhoof Behemoth with 7 Forests. It resolves; its enters trigger goes on the stack and you pass.",
+   "Opp casts Force of Vigor by exiling Beast Whisperer, targeting Arasta and Emerald Medallion.",
+   "Arasta's trigger resolves, then Force of Vigor, then the Craterhoof trigger.",
+   "You attack Opp with Craterhoof and Lab Bear. No blocks."
+  ],
+  "expect": [
+   {
+    "what": "Craterhoof costs {4}{G}{G}{G}: the Medallion takes one generic mana off.",
+    "rule": "118.7a, 601.2f"
+   },
+   {
+    "what": "Opp may cast Force of Vigor with no mana, because it is your turn; Beast Whisperer goes to exile as the cost.",
+    "rule": "118.9, 601.2h"
+   },
+   {
+    "what": "Arasta triggers on the cast, and the 1/2 Spider arrives before Force resolves.",
+    "rule": "603.3b, 603.2"
+   },
+   {
+    "what": "Force destroys both: Arasta, an enchantment creature, is a legal target.",
+    "rule": "601.2c, 701.8a"
+   },
+   {
+    "what": "X is counted as the trigger resolves: Craterhoof, Bear and Spider, so 3. Craterhoof is 8/8, Bear 5/5, Spider 4/5, all with trample until end of turn.",
+    "rule": "608.2h, 611.2c"
+   },
+   {
+    "what": "Craterhoof (haste) and Bear deal 13: Opp is at 27. The Spider came this turn and cannot attack.",
+    "rule": "302.6, 702.10b"
+   }
+  ]
+ },
+ {
+  "id": "R1-015",
+  "status": "ok",
+  "setup": "Three seats. Henzie \"Toolbox\" Torre is your commander, in the command zone, not cast yet this game. You: 1 Swamp, 1 Mountain, 5 Forests untapped; hand Overlord of the Hauntwoods only. Opp and Cara: 40 life, no creatures.",
+  "play": [
+   "You cast Henzie from the command zone with Swamp, Mountain and one Forest. It resolves.",
+   "You cast Overlord of the Hauntwoods for its blitz cost with 4 Forests. It resolves; its trigger resolves.",
+   "You attack Cara with the Overlord. The trigger resolves. No blocks.",
+   "End step: the sacrifice trigger resolves, then the draw trigger."
+  ],
+  "expect": [
+   {
+    "what": "For the Overlord you can choose between its mana cost {3}{G}{G}, impending {1}{G}{G} and blitz; only one of them applies.",
+    "rule": "118.9a, 601.2b"
+   },
+   {
+    "what": "Blitz costs {2}{G}{G}: equal to its mana cost, less {1} because Henzie has been cast once from the command zone. Impending is not reduced.",
+    "rule": "702.152a, 118.9d, 601.2f"
+   },
+   {
+    "what": "It enters as a 6/5 creature with haste and with no time counters, and attacks at once: Cara is at 34.",
+    "rule": "702.152a, 702.176a, 702.10b"
+   },
+   {
+    "what": "Entering and attacking each make a tapped colourless land token named Everywhere with all five basic land types and not basic: two of them, 9 lands in all.",
+    "rule": "603.2, 305.7, 205.4c"
+   },
+   {
+    "what": "At the beginning of the end step the Overlord is sacrificed, goes to the graveyard and you draw one card.",
+    "rule": "702.152a, 603.10a"
+   }
+  ]
+ },
+ {
+  "id": "R1-016",
+  "status": "ok",
+  "setup": "Four seats. Skullbriar is your commander, in the command zone, not cast yet. You: 40 life; 1 Swamp and 8 Forests untapped; hand Ozolith, the Shattered Spire and Inscription of Abundance. Dani: Lab Bear. Cara: 40 life, no creatures. Opp: nothing.",
+  "play": [
+   "You cast Ozolith with 2 Forests, then Skullbriar with Swamp and Forest. Both resolve.",
+   "You cast Inscription of Abundance kicked with 5 Forests, all three modes: counters on Skullbriar, life for you, Skullbriar fights Dani's Bear. It resolves.",
+   "You attack Cara with Skullbriar. No blocks. Its trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "Kicked, the Inscription costs {1}{G} plus {2}{G}, five mana, and lets you choose all three modes, each with its own targets.",
+    "rule": "702.33a, 601.2f, 700.2a, 601.2c"
+   },
+   {
+    "what": "Ozolith turns two +1/+1 counters into three: Skullbriar is 4/4.",
+    "rule": "614.16, 122.6"
+   },
+   {
+    "what": "The modes happen in order with nothing in between, so the life gained uses the new power: you go to 44.",
+    "rule": "608.2c, 608.2h"
+   },
+   {
+    "what": "In the fight Skullbriar deals 4 and takes 2: Dani's Bear dies, Skullbriar lives.",
+    "rule": "701.14a, 704.5g"
+   },
+   {
+    "what": "Skullbriar has haste and deals 4 to Cara (36, all commander damage).",
+    "rule": "702.10b, 510.2"
+   },
+   {
+    "what": "Its combat trigger puts two counters instead of one: five in all, 6/6.",
+    "rule": "614.16"
+   }
+  ]
+ },
+ {
+  "id": "R1-017",
+  "status": "ok",
+  "setup": "You: Emerald Medallion on the battlefield; 9 untapped Forests; hand Temur Charger, Avenger of Zendikar, one Forest; no land played yet. Opp: nothing.",
+  "play": [
+   "You cast Temur Charger face down with 3 Forests. It resolves.",
+   "You turn it face up by revealing Avenger of Zendikar from your hand. Its trigger targets Temur Charger; it resolves.",
+   "You cast Avenger of Zendikar with 6 Forests. It resolves; its trigger resolves.",
+   "You play the Forest. The landfall trigger resolves and you put the counters."
+  ],
+  "expect": [
+   {
+    "what": "Face down it costs the full {3}: the spell is colourless, so the Medallion does not reduce it.",
+    "rule": "702.37c, 708.4, 105.2c"
+   },
+   {
+    "what": "Turning it up costs no mana, only revealing a green card, and nobody can respond to it. The Avenger stays in your hand.",
+    "rule": "702.37e, 116.2b"
+   },
+   {
+    "what": "The Charger becomes a 3/1 with no counter, and its trigger gives trample until end of turn to a target creature.",
+    "rule": "708.8, 603.3d"
+   },
+   {
+    "what": "The Avenger costs {4}{G}{G}: the Medallion takes one generic mana off.",
+    "rule": "118.7a, 601.2f"
+   },
+   {
+    "what": "Nine Plants 0/1 come: tapped lands count, the Medallion does not.",
+    "rule": "608.2h"
+   },
+   {
+    "what": "The Forest triggers landfall once: each of the nine Plants gets a +1/+1 counter (1/2). The Charger and the Avenger get none.",
+    "rule": "603.6a, 122.6"
+   }
+  ]
+ },
+ {
+  "id": "R1-018",
+  "status": "ok",
+  "setup": "You: 40 life; Liquimetal Torque (untapped), 2 Mountains and 1 Plains untapped; hand Wear // Tear. Opp: Terror of the Peaks and Myth Unbound on the battlefield.",
+  "play": [
+   "You look for targets for Wear // Tear fused: Terror of the Peaks is not a legal target for Wear.",
+   "You activate Liquimetal Torque's second ability targeting Terror of the Peaks. It resolves.",
+   "You cast Wear // Tear fused with 3 lands: Wear targets Terror of the Peaks, Tear targets Myth Unbound. It resolves."
+  ],
+  "expect": [
+   {
+    "what": "Before the Torque, Terror of the Peaks cannot be chosen for Wear: it is not an artifact.",
+    "rule": "601.2c"
+   },
+   {
+    "what": "Targeting Terror with the Torque costs no life: the extra cost is for spells, and this is an ability.",
+    "rule": "118.8"
+   },
+   {
+    "what": "Terror becomes an artifact creature until end of turn, a legal target for Wear.",
+    "rule": "601.2c, 611.2c"
+   },
+   {
+    "what": "Fused, the spell costs {1}{R} plus {W} plus 3 life, once: you go to 37.",
+    "rule": "702.102a, 702.102c, 601.2f, 118.8"
+   },
+   {
+    "what": "It is one spell that destroys Terror of the Peaks first and Myth Unbound second.",
+    "rule": "702.102d, 608.2c, 701.8a"
+   }
+  ]
+ },
+ {
+  "id": "R1-019",
+  "status": "ok",
+  "setup": "Four seats. You: Master of Barbs on the battlefield; 9 untapped Mountains; hand Burn Down the House, Chandra's Incinerator, Lightning Bolt. Opp, Cara and Dani: 40 life and one untapped Lab Bear each.",
+  "play": [
+   "You cast Burn Down the House, Devil mode, with 5 Mountains. It resolves.",
+   "You attack with the three Devils, one at each opponent. Each opponent blocks the Devil with their Bear.",
+   "The three Devils die. Each Devil trigger targets the player that Devil attacked. All triggers resolve.",
+   "Main phase 2: you cast Chandra's Incinerator with 3 Mountains. It resolves.",
+   "You cast Lightning Bolt on Dani with the last Mountain. The Incinerator trigger targets Dani's Bear. All resolve."
+  ],
+  "expect": [
+   {
+    "what": "The Devil mode deals no damage: three 1/1 Devils come, with haste, and all may attack this turn.",
+    "rule": "700.2a, 702.10b"
+   },
+   {
+    "what": "The Devils' triggers deal 1 to each opponent (39 each). It is noncombat damage though it happens during combat; the 1 each Devil dealt to a Bear does not count.",
+    "rule": "120.2b, 603.10a"
+   },
+   {
+    "what": "Master of Barbs triggers three times, once per damage event: your creatures get +3/+0 in all, Master is 5/1.",
+    "rule": "603.2c"
+   },
+   {
+    "what": "The Incinerator costs {2}{R}: 3 less, for the damage to all three opponents together.",
+    "rule": "601.2f, 118.7a"
+   },
+   {
+    "what": "Lightning Bolt puts Dani at 36. The Incinerator then deals 3 to a creature or planeswalker Dani controls (only Dani's are offered) and the Bear dies.",
+    "rule": "603.3d, 704.5g"
+   },
+   {
+    "what": "Master of Barbs triggers again: until end of turn Master is 6/1 and the Incinerator, which missed the earlier boosts, is 7/6.",
+    "rule": "611.2c, 613.4c"
+   }
+  ]
+ },
+ {
+  "id": "R1-020",
+  "status": "ok",
+  "setup": "You: Jodah, the Unifier on the battlefield; 6 untapped Forests; hand The Capitoline Triad only; graveyard The Great Henge, The Skullspore Nexus, The Endstone, Kogla the Titan Ape, Beast Whisperer. Library from the top: Forest, Craterhoof Behemoth, Old Gnawbone, then Forests. Opp: nothing.",
+  "play": [
+   "You cast The Capitoline Triad with 6 Forests.",
+   "Jodah's trigger resolves: you exile Forest, Craterhoof Behemoth, Old Gnawbone, and cast Old Gnawbone for free. It resolves.",
+   "The Capitoline Triad resolves.",
+   "You activate its ability, exiling the four historic cards from your graveyard. It resolves."
+  ],
+  "expect": [
+   {
+    "what": "The Triad costs {6}: four historic cards in the graveyard (three legendary artifacts and Kogla, a legendary creature). Beast Whisperer does not count.",
+    "rule": "601.2f, 118.7a"
+   },
+   {
+    "what": "Jodah triggers and compares with the Triad's mana value 10, not with the 6 paid: Craterhoof (not legendary) is passed over and Old Gnawbone (7) can be cast free. Forest and Craterhoof go to the bottom.",
+    "rule": "202.3, 118.9c"
+   },
+   {
+    "what": "Old Gnawbone, cast from exile and not from hand, does not trigger Jodah again. It resolves before the Triad: Jodah is 7/7 and Gnawbone 9/9.",
+    "rule": "603.2, 608.2g, 613.4c"
+   },
+   {
+    "what": "With the Triad there are three legendary creatures: Jodah 8/8, Gnawbone 10/10, Triad 10/10.",
+    "rule": "613.4c, 604.2"
+   },
+   {
+    "what": "The ability can be activated at once (no tap symbol) with mana values 9 + 8 + 7 + 6 = 30; Beast Whisperer cannot be exiled for it.",
+    "rule": "602.2, 202.3"
+   },
+   {
+    "what": "The emblem sets the base to 9/9 and Jodah's +3/+3 still applies on top: all three are 12/12.",
+    "rule": "613.4b, 613.4c, 114.4"
+   }
+  ]
+ },
+ {
+  "id": "R1-021",
+  "status": "ok",
+  "setup": "You: 8 untapped Forests; hand Realmwalker and Llanowar Elves. Library from the top: Champions of the Perfect, Beast Whisperer, then Forests. Opp: 40 life, 2 untapped Swamps, hand Infernal Grasp.",
+  "play": [
+   "You cast Realmwalker with 3 Forests. It resolves; you choose Elf.",
+   "You cast Champions of the Perfect from the top of the library with 4 Forests, exiling Realmwalker from the battlefield for the additional cost. It resolves.",
+   "You try to cast Beast Whisperer from the top of the library.",
+   "You cast Llanowar Elves from hand with the last Forest. The Champions trigger resolves, then the Elves.",
+   "You pass priority; Opp casts Infernal Grasp on Champions of the Perfect. It resolves; the leave trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "Champions may be cast from the library: it is an Elf creature spell. The cost is {3}{G} plus exiling an Elf.",
+    "rule": "601.3, 601.2f, 118.8"
+   },
+   {
+    "what": "For that cost Realmwalker on the battlefield is offered (it is every creature type) as well as Llanowar Elves in hand.",
+    "rule": "701.4a, 702.73a"
+   },
+   {
+    "what": "Losing Realmwalker while paying does not stop the cast: Champions resolves as a 6/6. Casting it draws no card.",
+    "rule": "601.2h, 601.2i, 603.2"
+   },
+   {
+    "what": "With Realmwalker gone, casting Beast Whisperer from the library is refused, though it is an Elf (and too expensive now anyway): the permission is over and the top card is no longer shown to you.",
+    "rule": "601.3, 604.2"
+   },
+   {
+    "what": "Casting Llanowar Elves draws you Beast Whisperer from the top.",
+    "rule": "603.2, 603.3b"
+   },
+   {
+    "what": "When Champions dies, Realmwalker returns from exile to your hand, not to the battlefield. Opp is at 38.",
+    "rule": "603.10a, 119.3"
+   }
+  ]
+ },
+ {
+  "id": "R1-022",
+  "status": "ok",
+  "setup": "You: 40 life; 2 Plains, 2 Swamps, 6 Mountains untapped; hand Exalted Sunborn, Blood Artist, Burn Down the House, Blasphemous Act; no creatures. Opp: 40 life, no creatures.",
+  "play": [
+   "You cast Exalted Sunborn for its warp cost with 2 Plains, then Blood Artist with 2 Swamps. Both resolve.",
+   "You cast Burn Down the House, Devil mode, with 5 Mountains. It resolves.",
+   "You cast Blasphemous Act with the last Mountain. It resolves.",
+   "All triggers target Opp and resolve. You go to the end step."
+  ],
+  "expect": [
+   {
+    "what": "Exalted Sunborn costs {1}{W} by warp.",
+    "rule": "702.185a, 601.2f"
+   },
+   {
+    "what": "Six Devils come instead of three, all with haste and with the dies trigger.",
+    "rule": "614.16"
+   },
+   {
+    "what": "With eight creatures on the battlefield Blasphemous Act costs only {R}.",
+    "rule": "601.2f, 118.7a"
+   },
+   {
+    "what": "All eight die at the same time. Blood Artist sees every one, itself included: 8 triggers. The six Devils trigger once each.",
+    "rule": "603.10a, 603.2c, 704.3"
+   },
+   {
+    "what": "Opp loses 8 and takes 6: 26 life. You are at 48.",
+    "rule": "119.3"
+   },
+   {
+    "what": "Sunborn stays in the graveyard: the warp exile at the end step does nothing to it and it cannot be cast from there later.",
+    "rule": "603.7c, 400.7, 702.185a"
+   }
+  ]
+ },
+ {
+  "id": "R1-023",
+  "status": "ok",
+  "setup": "The Ur-Dragon is not your commander (Scion of the Ur-Dragon is, in the command zone). You: Rivaz of the Claw (untapped, not summoning sick) on the battlefield; 1 Plains, 1 Island, 1 Swamp, 4 Forests, 4 Mountains untapped; hand Terror of the Peaks; graveyard The Ur-Dragon and Vengeful Ancestor. Opp: 40 life, 2 untapped Swamps, hand Infernal Grasp.",
+  "play": [
+   "You tap Rivaz for {R}{R} and tap Plains, Island, Swamp and 4 Forests, and cast The Ur-Dragon from your graveyard. Rivaz's trigger resolves, then The Ur-Dragon.",
+   "You try to cast Vengeful Ancestor from the graveyard.",
+   "You cast Terror of the Peaks from hand with 4 Mountains. It resolves.",
+   "You pass priority; Opp casts Infernal Grasp on The Ur-Dragon. It resolves; the trigger that follows resolves."
+  ],
+  "expect": [
+   {
+    "what": "From the graveyard The Ur-Dragon costs the full {4}{W}{U}{B}{R}{G}: its reduction is off in the graveyard and only helps other Dragon spells.",
+    "rule": "601.2f, 604.2"
+   },
+   {
+    "what": "Rivaz's mana, {R}{R}, can pay for it: it is a Dragon creature spell.",
+    "rule": "601.2g, 601.2h"
+   },
+   {
+    "what": "Vengeful Ancestor is refused: only one Dragon from the graveyard each turn.",
+    "rule": "601.3"
+   },
+   {
+    "what": "With The Ur-Dragon on the battlefield Terror of the Peaks costs {2}{R}{R}.",
+    "rule": "118.7a, 601.2f"
+   },
+   {
+    "what": "When Infernal Grasp destroys The Ur-Dragon, it dies and the ability it gained from Rivaz exiles it: it ends in exile, not in the graveyard. Opp is at 38.",
+    "rule": "603.10a, 119.3"
+   }
+  ]
+ },
+ {
+  "id": "R1-024",
+  "status": "ok",
+  "setup": "Four seats. Goro-Goro and Satoru is your commander, in the command zone. You: Lab Bear and Lab Elf on the battlefield; 1 Island, 1 Swamp, 6 Mountains untapped; hand Bloodsoaked Insight // Sanguine Morass only; no land played yet. Opp: 40 life, no creatures, 2 untapped Forests, hand Emerald Medallion. Cara: 40 life, no creatures. Dani: library from the top Fierce Guardianship, Llanowar Elves, Forest, then Forests.",
+  "play": [
+   "You cast Goro-Goro and Satoru with Island, Swamp and a Mountain. It resolves.",
+   "You attack Opp with the Bear and Cara with the Elf. No blocks.",
+   "Main phase 2: you cast Bloodsoaked Insight targeting Dani with 4 Mountains. It resolves.",
+   "You play the exiled Forest, and cast the exiled Llanowar Elves with the last Mountain. It resolves. You end your turn.",
+   "Opp's turn, main phase 1: Opp casts Emerald Medallion with 2 Forests. You cast Fierce Guardianship from exile without paying its mana cost, targeting it. It resolves."
+  ],
+  "expect": [
+   {
+    "what": "Bloodsoaked Insight costs {2} plus two black/red hybrid mana: 3 less, for the 2 life Opp and the 1 life Cara lost.",
+    "rule": "601.2f, 118.7a, 119.3"
+   },
+   {
+    "what": "Dani's top three cards are exiled and you may play them: the Forest is your land play and enters under your control.",
+    "rule": "601.3, 305.2a"
+   },
+   {
+    "what": "Llanowar Elves is cast with red mana: mana of any type may be spent on spells cast this way.",
+    "rule": "609.4b"
+   },
+   {
+    "what": "On Opp's turn the permission is still on (it lasts until the end of your next turn), and since you control your commander Fierce Guardianship costs no mana.",
+    "rule": "118.9, 601.3"
+   },
+   {
+    "what": "Emerald Medallion, a noncreature spell, is countered and goes to Opp's graveyard. Fierce Guardianship goes to Dani's graveyard, its owner's.",
+    "rule": "608.2n, 108.3"
+   }
+  ]
+ },
+ {
+  "id": "R1-025",
+  "status": "ok",
+  "setup": "You: Toph, the First Metalbender on the battlefield; 6 untapped Forests; hand Bristly Bill, Icetill Explorer, Forest, Emerald Medallion; graveyard empty; library all Forests; no land played yet. Opp: nothing.",
+  "play": [
+   "You cast Bristly Bill with 2 Forests, then Icetill Explorer with 4 Forests. Both resolve.",
+   "You play the Forest from hand. Bill's trigger targets Bill; both landfall triggers resolve.",
+   "You play the milled Forest from your graveyard. Bill's trigger targets Bill; both resolve.",
+   "You try to play another Forest from the graveyard.",
+   "You cast Emerald Medallion with the two new Forests. It resolves. Bill's trigger targets Bill; both resolve.",
+   "End step: Toph's trigger targets Emerald Medallion. It resolves."
+  ],
+  "expect": [
+   {
+    "what": "Bill costs {1}{G} and Explorer {2}{G}{G}. Each Forest played triggers both landfall abilities: a counter on Bill and one card milled.",
+    "rule": "601.2f, 603.6a, 603.3b"
+   },
+   {
+    "what": "The second Forest may be played from the graveyard, thanks to Explorer's extra land play; a third land is refused.",
+    "rule": "305.2a, 305.2b"
+   },
+   {
+    "what": "Emerald Medallion is cast as a spell for {2}, not played as a land; but it enters as a land because of Toph and triggers both landfall abilities again.",
+    "rule": "603.6a, 604.2, 305.2"
+   },
+   {
+    "what": "Bill ends 5/5 with three counters. Three cards were milled and one was played: two Forests in the graveyard.",
+    "rule": "613.4c, 701.17a"
+   },
+   {
+    "what": "At the end step the Medallion is a legal target for earthbend: it becomes a 0/0 artifact land creature with haste and two +1/+1 counters (2/2), and still reduces green spells.",
+    "rule": "701.66a, 601.2c"
+   }
+  ]
+ },
+ {
+  "id": "R1-026",
+  "status": "ok",
+  "setup": "Three seats. Tuvasa the Sunlit is your commander, in the command zone. You: 5 Forests, 3 Plains, 1 Island untapped; hand Overlord of the Hauntwoods and The Restoration of Eiganjo. Library from the top: Forest, Plains, then Forests. Opp and Cara: nothing.",
+  "play": [
+   "You cast Tuvasa with Forest, Plains and Island. It resolves.",
+   "You cast Overlord of the Hauntwoods for its impending cost with 3 Forests. Tuvasa's trigger resolves, then the Overlord; its enters trigger resolves.",
+   "You cast The Restoration of Eiganjo with 2 Plains and 1 Forest. It resolves; chapter I resolves and you take the Plains.",
+   "You go to the end step; the impending trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "Tuvasa costs {G}{W}{U} and is not an enchantment spell, so it does not use up the first enchantment spell of the turn.",
+    "rule": "903.8, 603.2"
+   },
+   {
+    "what": "The Overlord, cast for {1}{G}{G}, is an enchantment creature spell and the first of the turn: you draw the Forest before it resolves. The Restoration ({2}{W}) is the second and draws nothing.",
+    "rule": "702.176a, 603.2, 603.3b"
+   },
+   {
+    "what": "The Overlord enters with four time counters and is only an enchantment, not a creature. It still makes a tapped Everywhere land token.",
+    "rule": "702.176a, 603.6a"
+   },
+   {
+    "what": "The Restoration enters with one lore counter, and chapter I finds the basic Plains, revealed and put into your hand.",
+    "rule": "715.3a, 715.2b, 205.4c"
+   },
+   {
+    "what": "Tuvasa is 2/2 after the Overlord and 3/3 after the Restoration; the Everywhere token is not an enchantment.",
+    "rule": "613.4c, 604.2"
+   },
+   {
+    "what": "At your end step one time counter comes off: three are left and it is still not a creature.",
+    "rule": "702.176a"
+   }
+  ]
+ },
+ {
+  "id": "R1-027",
+  "status": "ok",
+  "setup": "Three seats. Kolodin, Triumph Caster is your commander, in the command zone. You: 7 Mountains and 1 Plains untapped; hand Ugin the Ineffable and Consulate Dreadnought. Library from the top: Lightning Bolt, then Mountains. Opp: 40 life, 2 untapped Swamps, hand Infernal Grasp, no creatures. Cara: 40 life, no creatures.",
+  "play": [
+   "You cast Kolodin with Plains and a Mountain, then Ugin with 6 Mountains. Both resolve.",
+   "You use Ugin's +1. It resolves.",
+   "You cast Consulate Dreadnought with no mana. It resolves; Kolodin's trigger resolves.",
+   "You attack Cara with the Dreadnought, without crewing it. No blocks.",
+   "Main phase 2: you pass priority and Opp casts Infernal Grasp on the Spirit token. It resolves; the trigger that follows resolves."
+  ],
+  "expect": [
+   {
+    "what": "Ugin costs the full {6}: Ugin's reduction only works from the battlefield. Kolodin, coloured, is not reduced either.",
+    "rule": "601.2f, 604.2"
+   },
+   {
+    "what": "After the +1 Ugin has 5 loyalty, you have a 2/2 colourless Spirit, and Lightning Bolt is exiled face down: you may look at it, Opp and Cara may not.",
+    "rule": "606.4, 406.3"
+   },
+   {
+    "what": "Consulate Dreadnought, colourless with cost {1}, costs {0}: it is still cast as a spell.",
+    "rule": "118.7, 118.5a, 105.2c"
+   },
+   {
+    "what": "Kolodin makes it a 7/11 artifact creature with haste until end of turn, with no crew needed: Cara is at 33.",
+    "rule": "301.7b, 702.10b"
+   },
+   {
+    "what": "When the Spirit is destroyed, Lightning Bolt goes from exile to your hand. Opp is at 38.",
+    "rule": "603.7c, 119.3"
+   }
+  ]
+ }
+]

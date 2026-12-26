@@ -1,0 +1,979 @@
+[
+ {
+  "id": "R4-111",
+  "status": "ok",
+  "setup": "Two seats. Turn 3, You active in main phase 1, 40 life each. You control Sterling Grove, 3 Forests, 3 Islands and 1 Plains, all untapped. Your hand: Overlord of the Hauntwoods, Mirrormade. Exploration is somewhere in your library, which is otherwise Forests. Opp has nothing that matters.",
+  "play": [
+   "Main phase 1: You cast Overlord of the Hauntwoods for its impending cost with the 3 Forests. It resolves, and so does its enters trigger.",
+   "You cast Mirrormade with the 3 Islands. As it enters, You choose to copy Overlord of the Hauntwoods. Its enters trigger resolves.",
+   "Look at the board.",
+   "You activate Sterling Grove, paying with the Plains and sacrificing it, and find Exploration.",
+   "You go through combat without attacking, to your end step, and let every trigger there resolve."
+  ],
+  "expect": [
+   {
+    "what": "Mirrormade may choose the Overlord although Sterling Grove gives the Overlord shroud, because the choice is not a target.",
+    "rule": "702.18a, 115.10a, 707.5"
+   },
+   {
+    "what": "The original Overlord has 4 time counters and is an enchantment but not a creature. The Mirrormade Overlord has no time counters and is a 6/5 enchantment creature named Overlord of the Hauntwoods, green.",
+    "rule": "702.176a, 707.2, 707.2a, 707.5"
+   },
+   {
+    "what": "The copy's own enters trigger happens too: You end up with two tapped colorless land tokens named Everywhere, each having all five basic land types (each can later tap for any of the five colors).",
+    "rule": "603.6a, 707.5, 305.6"
+   },
+   {
+    "what": "With Sterling Grove on the battlefield both Overlords have shroud and the Grove itself does not. Once the Grove has been sacrificed neither Overlord has shroud, even before the search resolves.",
+    "rule": "611.3a, 702.18a"
+   },
+   {
+    "what": "The Grove's search ends with Exploration revealed and on top of your library after the shuffle.",
+    "rule": "608.2c, 701.23a"
+   },
+   {
+    "what": "At your end step only the original loses a time counter (4 to 3). Nothing happens for the copy, whose impending cost was never paid. The original is still not a creature.",
+    "rule": "702.176a, 603.4"
+   }
+  ]
+ },
+ {
+  "id": "R4-112",
+  "status": "ok",
+  "setup": "Two seats. Turn 3, You active in main phase 1. You control Swiftfoot Boots (unattached) and 6 untapped Mountains. Your hand: Misty Knight, Hero for Hire; Faithless Looting; one Island; one Plains. Your library is Forests. Opp controls an untapped Swamp and Forest and has Abrupt Decay in hand.",
+  "play": [
+   "Main phase 1: You cast Misty Knight with 2 Mountains; it resolves.",
+   "You cast Faithless Looting with 1 Mountain: draw two Forests, discard the Island and the Plains.",
+   "You activate the Boots' equip ability with 1 Mountain, targeting Misty Knight; it resolves.",
+   "You activate Misty Knight's ability: 2 Mountains, tap Misty, discard one Forest.",
+   "With that ability on the stack, Opp looks at Abrupt Decay's legal targets, then casts it targeting Swiftfoot Boots. Decay resolves, then Misty's ability resolves."
+  ],
+  "expect": [
+   {
+    "what": "Misty Knight, cast this turn, can use its tap ability because the Boots give it haste.",
+    "rule": "302.6, 702.10c"
+   },
+   {
+    "what": "When Opp casts Abrupt Decay, Misty Knight (mana value 2) is not among the legal targets because of hexproof; Swiftfoot Boots is.",
+    "rule": "702.11b, 601.2c"
+   },
+   {
+    "what": "Abrupt Decay destroys the Boots. Misty Knight, still on the battlefield and tapped, no longer has hexproof or haste.",
+    "rule": "611.3a, 301.5f"
+   },
+   {
+    "what": "Misty's ability still resolves after the Boots are gone: an activated ability on the stack exists independently of what allowed it to be activated.",
+    "rule": "113.7a"
+   },
+   {
+    "what": "You draw 3 cards: the two discarded to Faithless Looting plus the one discarded as the cost. Your hand ends at 4 cards.",
+    "rule": "608.2h, 602.2b"
+   }
+  ]
+ },
+ {
+  "id": "R4-113",
+  "status": "ok",
+  "setup": "Two seats. Turn 3, You active in main phase 1. Nothing in your command zone. You control Tannuk, Steadfast Second (not summoning sick) and 5 untapped Mountains. Your hand: Terror of Mount Velus, Sabotender. Opp is at 40 with no creatures.",
+  "play": [
+   "Main phase 1: You cast Terror of Mount Velus for warp with 3 Mountains. It resolves; its enters trigger resolves.",
+   "You then cast Sabotender for its normal mana cost with 2 Mountains; it resolves.",
+   "Combat: You attack Opp with Tannuk, Terror and Sabotender. No blocks. Both damage steps happen.",
+   "Main phase 2: nothing. End step: the warp trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "Terror, a red creature card in your hand, can be cast for {2}{R} thanks to Tannuk, and only 3 mana is spent.",
+    "rule": "702.185a, 118.9"
+   },
+   {
+    "what": "Terror and Sabotender can both attack the turn they arrive, having haste from Tannuk.",
+    "rule": "702.10b, 611.3a"
+   },
+   {
+    "what": "Tannuk and Terror have double strike this turn. Sabotender, which arrived after Terror's trigger resolved, does not.",
+    "rule": "611.2c"
+   },
+   {
+    "what": "First-strike damage is 5 + 3 = 8 (Opp 32). Regular damage is 5 + 3 + 2 = 10 (Opp 22).",
+    "rule": "702.4b, 510.4"
+   },
+   {
+    "what": "At the beginning of the end step Terror is exiled; Tannuk and Sabotender (not cast for warp) stay. Terror can't be cast from exile this turn, only on a later turn.",
+    "rule": "702.185a, 603.7a"
+   }
+  ]
+ },
+ {
+  "id": "R4-114",
+  "status": "ok",
+  "setup": "Two seats. Turn 3, You active in main phase 1. You control The Legend of Kyoshi (front face, one lore counter, chapter I already over), Exploration, and 4 untapped Forests, one of them called A. Your hand: Earthbender Ascension, 2 Forests, Swiftfoot Boots, Sword of the Animist. Your library is Forests. Opp controls one Lab Bear and is at 40.",
+  "play": [
+   "Turn 3, main phase 1: You cast Earthbender Ascension with the three Forests other than A. Its enters trigger targets A; for the search You take a Forest.",
+   "You play the two Forests from hand, one after the other, letting every trigger resolve. No attack. End the turn.",
+   "Opp's turn 4: Opp does nothing.",
+   "Your turn 5: You untap and draw a Forest, so you hold three cards (Forest, Boots, Sword). In main phase 1 the Saga gets its lore counter; chapter II targets A and resolves.",
+   "You play the Forest. When Ascension's reflexive trigger asks for a target, You choose A.",
+   "Combat: You attack Opp with A alone. Opp blocks with Lab Bear. You assign 2 to the Bear and the rest to Opp."
+  ],
+  "expect": [
+   {
+    "what": "On turn 3 A is a 2/2 land creature with haste. The three lands that enter that turn bring Ascension to 3 quest counters, and none of them gives a +1/+1 counter to anything.",
+    "rule": "701.66a, 603.12"
+   },
+   {
+    "what": "Chapter II on turn 5 is earthbend 3 (three cards in hand on resolution). A becomes 5/5: base 0/0 with 2 + 3 counters. The older counters stay.",
+    "rule": "701.66a, 613.4b, 613.4c, 608.2h"
+   },
+   {
+    "what": "After chapter II A is a Forest and an Island: it can tap for green or for blue. It is still a land and a creature.",
+    "rule": "205.1b, 305.6"
+   },
+   {
+    "what": "The land played on turn 5 makes the fourth quest counter; only now is there a trigger with a target. A becomes 6/6 with trample until end of turn.",
+    "rule": "603.12, 613.4c"
+   },
+   {
+    "what": "Combat: 2 damage kills Lab Bear, 4 tramples over. Opp goes from 40 to 36. A survives.",
+    "rule": "702.19b, 704.5g"
+   },
+   {
+    "what": "The Saga has 2 lore counters and stays on the battlefield, front face up.",
+    "rule": "715.3c, 715.4"
+   }
+  ]
+ },
+ {
+  "id": "R4-115",
+  "status": "ok",
+  "setup": "Two seats. Turn 3, You active in main phase 1. You control Embodiment of Fury (not summoning sick), 3 untapped Forests (one called A) and 2 untapped Mountains. Your hand: Toph, Greatest Earthbender and one Forest. Opp controls one Lab Bear and is at 40.",
+  "play": [
+   "Main phase 1: You cast Toph with 2 Mountains and the 2 Forests other than A (4 mana). Her enters trigger targets A and resolves.",
+   "You play the Forest from hand. Embodiment's landfall trigger targets A; You choose to do it.",
+   "Combat: You attack Opp with A alone. Opp blocks A with Lab Bear.",
+   "First-strike damage: You assign 2 to the Bear, 5 to Opp. Regular damage: all 7 to Opp.",
+   "Go to Opp's turn 4 and look at A."
+  ],
+  "expect": [
+   {
+    "what": "Toph's trigger is earthbend 4 (4 mana was spent): A is a 0/0 with four +1/+1 counters, so 4/4 with haste.",
+    "rule": "701.66a, 613.4c"
+   },
+   {
+    "what": "After Embodiment's trigger A is 7/7: the later effect sets its base to 3/3 and the four counters still count. It is an Elemental, a Forest and a land, still taps for green.",
+    "rule": "613.4b, 613.4c, 613.7b, 205.1b"
+   },
+   {
+    "what": "A has haste, trample (Embodiment) and double strike (Toph). Toph and Embodiment themselves have no double strike.",
+    "rule": "611.3a, 613.1f"
+   },
+   {
+    "what": "The first damage step deals 2 to Lab Bear, which dies, and 5 to Opp (35).",
+    "rule": "702.4b, 702.19b"
+   },
+   {
+    "what": "In the second damage step no creature blocks A any more, and with trample it deals all 7 to Opp (28).",
+    "rule": "702.19d, 510.4"
+   },
+   {
+    "what": "From the next turn on A is 4/4 again (base 0/0 from earthbend plus four counters). It remains a land creature and doesn't die.",
+    "rule": "514.2, 611.2a"
+   }
+  ]
+ },
+ {
+  "id": "R4-116",
+  "status": "ok",
+  "setup": "Two seats. Turn 3, You active in main phase 1. You control Skullbriar, the Walking Grave (1/1, no counters, not summoning sick), 2 Mountains, 2 Plains and 2 Forests, all untapped. Your hand: Annie Joins Up, Boros Charm. Opp is at 40 and controls Lab Dragon and Lab Bear.",
+  "play": [
+   "Main phase 1: You cast Annie Joins Up with 1 Mountain, 1 Plains and 2 Forests. Its enters trigger targets Lab Dragon and resolves.",
+   "Combat: You attack Opp with Skullbriar. Opp doesn't block.",
+   "Declare blockers step: You cast Boros Charm with the other Mountain and Plains, choosing the double strike mode on Skullbriar. It resolves.",
+   "Both combat damage steps happen, with all triggers resolved in each."
+  ],
+  "expect": [
+   {
+    "what": "Annie's own enters trigger happens once only (it is an ability of an enchantment, not of a legendary creature): one target is asked for, Lab Dragon takes 5 and dies, Lab Bear is untouched.",
+    "rule": "603.2d, 704.5g"
+   },
+   {
+    "what": "First-strike damage: Skullbriar deals 1 (Opp 39). Its trigger happens twice, so it gets two +1/+1 counters, one from each, and is 3/3.",
+    "rule": "603.2d, 702.4b"
+   },
+   {
+    "what": "The regular damage step uses the new power: 3 damage (Opp 36).",
+    "rule": "510.4, 510.1a"
+   },
+   {
+    "what": "That damage triggers Skullbriar twice again. It ends the combat as a 5/5 with four +1/+1 counters.",
+    "rule": "603.2d"
+   },
+   {
+    "what": "Boros Charm asks for a mode and, with the double strike mode, only for a target creature.",
+    "rule": "700.2, 601.2b, 601.2c"
+   }
+  ]
+ },
+ {
+  "id": "R4-117",
+  "status": "ok",
+  "setup": "Two seats. Turn 3, You active in main phase 1. You control Faeburrow Elder (not summoning sick) and 2 untapped Forests, no other permanents. Your hand: Pond Prophet, Errant and Giada. Opp controls an untapped Swamp and Forest and has Abrupt Decay in hand.",
+  "play": [
+   "Main phase 1: You cast Pond Prophet with the 2 Forests. It resolves; draw a card.",
+   "You tap Faeburrow Elder for mana and use all of it to cast Errant and Giada.",
+   "With Errant and Giada on the stack, Opp casts Abrupt Decay on Pond Prophet. It resolves.",
+   "Errant and Giada resolves."
+  ],
+  "expect": [
+   {
+    "what": "At the start Faeburrow Elder is 2/2 (its own green and white; the Forests are colorless).",
+    "rule": "613.4c, 105.2"
+   },
+   {
+    "what": "Pond Prophet can be paid with two green, and it is both green and blue whatever mana was spent. The Elder becomes 3/3.",
+    "rule": "107.4e, 105.2, 202.2d"
+   },
+   {
+    "what": "Tapping the Elder gives exactly one green, one white and one blue, without using the stack. That pays Errant and Giada in full.",
+    "rule": "605.1a, 605.3b"
+   },
+   {
+    "what": "When Pond Prophet is destroyed the Elder is 2/2 again: Errant and Giada, still a spell, is not a permanent and its blue doesn't count.",
+    "rule": "611.3a, 110.1"
+   },
+   {
+    "what": "Errant and Giada still resolves, although the blue source that made the Elder's blue mana is gone, and the Elder is 3/3 again.",
+    "rule": "611.3a, 608.3"
+   }
+  ]
+ },
+ {
+  "id": "R4-118",
+  "status": "ok",
+  "setup": "Three seats (You, Opp, Cara), 40 life each. Turn 3, You active in main phase 1. You control Dream Trawler with one +1/+1 counter on it (4/6, not summoning sick) and 6 untapped Islands. Your hand: only Mockingbird. Your library is Forests. The others have no creatures.",
+  "play": [
+   "Main phase 1: You cast Mockingbird with X = 5, tapping the 6 Islands. As it enters, You choose to copy Dream Trawler.",
+   "Combat: You attack Cara with the original Dream Trawler. Its attack trigger resolves (draw a Forest), then the triggers from that draw resolve. No blocks. Damage.",
+   "Main phase 2: You activate the discard ability of the copy (the former Mockingbird), discarding the Forest. It resolves."
+  ],
+  "expect": [
+   {
+    "what": "Six mana was spent in all (X and the blue), so a creature of mana value 6 may be copied.",
+    "rule": "601.2f, 202.3"
+   },
+   {
+    "what": "The copy is a 3/5 named Dream Trawler, white and blue, Sphinx and Bird, with flying and lifelink. The +1/+1 counter isn't copied.",
+    "rule": "707.2, 707.9a, 707.9b"
+   },
+   {
+    "what": "The one card drawn triggers both Trawlers: the original becomes 5/6 and the copy 4/5 until end of turn.",
+    "rule": "603.2, 707.2"
+   },
+   {
+    "what": "The original deals 5 to Cara (35) and You gain 5 (45). The copy came this turn, has no haste and can't attack.",
+    "rule": "702.15b, 302.6"
+   },
+   {
+    "what": "The discard is paid once and only the copy, whose ability it was, gains hexproof and becomes tapped. The original doesn't gain hexproof.",
+    "rule": "602.2b, 113.7"
+   }
+  ]
+ },
+ {
+  "id": "R4-119",
+  "status": "ok",
+  "setup": "Two seats. Turn 3, You active in main phase 1. You control Ultima, Origin of Oblivion (not summoning sick); Ojer Axonil, Deepest Might already on its land face, Temple of Power, untapped; 4 Mountains and 1 Plains, untapped. Your hand: Boros Charm, Swiftfoot Boots. Opp is at 40 with no creatures.",
+  "play": [
+   "Main phase 1: You cast Boros Charm with 1 Mountain and the Plains, choosing 4 damage to Opp.",
+   "Combat: You attack Opp with Ultima. The attack trigger targets your own Temple of Power and resolves. No blocks. Damage.",
+   "Main phase 2 (3 Mountains still untapped): look at which abilities Temple of Power offers.",
+   "You tap Temple of Power for mana and cast Swiftfoot Boots with only that mana."
+  ],
+  "expect": [
+   {
+    "what": "Boros Charm deals exactly 4 (Opp 36): the Temple face has no damage-raising ability.",
+    "rule": "712.6d, 120.3a"
+   },
+   {
+    "what": "Ultima's combat damage of 4 brings Opp to 32.",
+    "rule": "510.1b, 120.3a"
+   },
+   {
+    "what": "With the blight counter Temple of Power has no ability but tapping for colorless: it can't make red mana.",
+    "rule": "613.1f"
+   },
+   {
+    "what": "Its transform ability can't be activated although red sources dealt 4 noncombat damage this turn, it is a main phase and 3 Mountains are available: the ability is gone.",
+    "rule": "613.1f, 602.1"
+   },
+   {
+    "what": "Tapping the Temple gives two colorless mana, the second from Ultima's trigger, which resolves at once without the stack. That pays for Swiftfoot Boots.",
+    "rule": "605.1b, 605.4a, 106.12a"
+   }
+  ]
+ },
+ {
+  "id": "R4-120",
+  "status": "ok",
+  "setup": "Two seats. Turn 3, You active in main phase 1. You control Lab Dragon (not summoning sick), 2 Forests and 1 Swamp, untapped. Your hand: Arboreal Grazer, Abrupt Decay, 2 Forests. Opp is at 40 and controls their own untapped Arboreal Grazer.",
+  "play": [
+   "Main phase 1: You cast your Arboreal Grazer with 1 Forest. For its enters trigger You put a Forest from hand onto the battlefield.",
+   "You play the other Forest as your land for the turn.",
+   "Combat: You attack Opp with Lab Dragon. Opp blocks it with Arboreal Grazer.",
+   "Declare blockers step: You cast Abrupt Decay with the original Forest and the Swamp, targeting Opp's Grazer. It resolves. Combat damage step."
+  ],
+  "expect": [
+   {
+    "what": "The Forest put by the Grazer enters tapped and isn't a land play: the second Forest can still be played, and enters untapped.",
+    "rule": "305.4, 305.2a"
+   },
+   {
+    "what": "Opp's Grazer may block the flying Dragon, having reach.",
+    "rule": "702.9b, 702.17b"
+   },
+   {
+    "what": "Abrupt Decay can target the blocking Grazer (mana value 1, nonland) and destroys it.",
+    "rule": "202.3, 701.8a"
+   },
+   {
+    "what": "Lab Dragon stays blocked with nothing blocking it. Having no trample, it deals no combat damage; Opp stays at 40.",
+    "rule": "509.1h, 510.1c"
+   },
+   {
+    "what": "Lab Dragon has no damage on it and survives.",
+    "rule": "510.1d"
+   }
+  ]
+ },
+ {
+  "id": "R4-121",
+  "status": "ok",
+  "setup": "Two seats. Turn 3, You active in main phase 1. You control Nelly Borca, Impulsive Accuser (not summoning sick), Sword of the Animist (unattached) and 2 untapped Mountains. Your library is Forests. Opp controls Lab Dragon and Lab Bear, both there since before. 40 life each.",
+  "play": [
+   "Main phase 1: You pay {2} to equip Nelly with the Sword.",
+   "Combat: You attack Opp with Nelly. You put both attack triggers on the stack, Nelly's (targeting Lab Dragon) so that it resolves first, then the Sword's: You search and take a Forest.",
+   "Opp doesn't block. Damage. End your turn.",
+   "Opp's turn 4: go to combat. Opp attacks with Lab Dragon only; You don't block. Damage."
+  ],
+  "expect": [
+   {
+    "what": "Two separate triggers happen on the attack, and You choose their order. Opp's Lab Dragon becomes suspected and goaded; Lab Bear neither.",
+    "rule": "603.3b, 701.60a, 701.15a"
+   },
+   {
+    "what": "Lab Dragon has menace and can't block Nelly; Lab Bear could. Nelly, 3/5 with the Sword, brings Opp to 37.",
+    "rule": "701.60c, 509.1b"
+   },
+   {
+    "what": "The Sword's search is optional; the Forest enters tapped. Nelly didn't tap to attack.",
+    "rule": "508.1f, 702.20b"
+   },
+   {
+    "what": "On turn 4 Lab Dragon must attack, and as there is no other player it may attack You. A declaration without it is illegal; Lab Bear may stay home.",
+    "rule": "701.15b, 508.1d"
+   },
+   {
+    "what": "The Dragon brings You to 35, and nobody draws a card for Nelly's last ability: You are not one of your own opponents.",
+    "rule": "109.5, 603.2"
+   }
+  ]
+ },
+ {
+  "id": "R4-122",
+  "status": "ok",
+  "setup": "Two seats. Turn 3, You active in main phase 1. You control Lab Bear (not summoning sick) and 7 untapped Forests. Duskshell Crawler is in your hand and Scavenged Brawler in your graveyard. Opp controls an untapped Arboreal Grazer, Swamp and Forest and has Abrupt Decay in hand. 40 life each.",
+  "play": [
+   "Main phase 1: You cast Duskshell Crawler with 2 Forests. Its enters trigger targets Lab Bear.",
+   "You activate Scavenged Brawler's ability from the graveyard with 5 Forests, targeting Lab Bear. It resolves.",
+   "Combat: You attack Opp with Lab Bear. Opp blocks with Arboreal Grazer.",
+   "Declare blockers step: Opp casts Abrupt Decay on Duskshell Crawler. It resolves.",
+   "Combat damage: You assign 3 to the Grazer, 4 to Opp."
+  ],
+  "expect": [
+   {
+    "what": "After the Crawler's trigger Lab Bear is 3/3 and already has trample.",
+    "rule": "611.3a, 613.4c"
+   },
+   {
+    "what": "Scavenged Brawler is exiled as the cost is paid. Lab Bear then has five +1/+1 counters and one counter each of flying, vigilance, trample and lifelink: a 7/7 with those four keywords.",
+    "rule": "602.2b, 122.1b, 613.4c"
+   },
+   {
+    "what": "Lab Bear attacks without tapping, and the Grazer can block it because of reach.",
+    "rule": "702.20b, 702.17b"
+   },
+   {
+    "what": "With the Crawler destroyed Lab Bear still has trample, from its trample counter.",
+    "rule": "122.1b, 613.1f"
+   },
+   {
+    "what": "4 damage tramples over (Opp 36), the Grazer dies, and You gain 7, not 4, for all the damage dealt (You 47).",
+    "rule": "702.19b, 702.15b"
+   }
+  ]
+ },
+ {
+  "id": "R4-123",
+  "status": "ok",
+  "setup": "Two seats. Turn 3, You active in main phase 1. You control Yedora, Grave Gardener; Sabotender; Lab Bear (a card, not a token; none are summoning sick); and 1 untapped Forest. Your hand: Enter the Unknown and one Forest. The top card of your library is a Forest. Opp is at 40 and controls one Lab Dragon.",
+  "play": [
+   "Main phase 1: You cast Enter the Unknown with the Forest, targeting Lab Bear. It explores.",
+   "You play both Forests from your hand, one after the other, letting triggers resolve.",
+   "Combat: You attack Opp with Sabotender and Lab Bear. Opp blocks Lab Bear with Lab Dragon. Damage.",
+   "Yedora's trigger: You choose to return Lab Bear. Let what follows resolve.",
+   "Main phase 2: You tap the returned card for mana."
+  ],
+  "expect": [
+   {
+    "what": "Exploring reveals a Forest: it goes to your hand and Lab Bear gets no counter (still 2/2).",
+    "rule": "701.44a"
+   },
+   {
+    "what": "Two lands may be played this turn. Each triggers Sabotender once: Opp 39, then 38.",
+    "rule": "305.2, 305.2a, 603.2"
+   },
+   {
+    "what": "In combat Sabotender deals 2 (Opp 36). Lab Bear dies to Lab Dragon and triggers Yedora, asking You whether to return it.",
+    "rule": "510.2, 603.6c"
+   },
+   {
+    "what": "Lab Bear comes back face down under your control, untapped, as a noncreature Forest without a name. That is a land entering: Sabotender triggers again and Opp goes to 35.",
+    "rule": "708.2, 708.3, 110.5b, 603.6a"
+   },
+   {
+    "what": "The returned card can be tapped for green in main phase 2, even though it arrived this turn.",
+    "rule": "305.6, 302.6"
+   }
+  ]
+ },
+ {
+  "id": "R4-124",
+  "status": "ok",
+  "setup": "Two seats. Turn 3, You active in main phase 1. You control Olivia, Opulent Outlaw (not summoning sick), 4 Mountains and 4 Swamps, untapped. Your hand: Smaug, Wicked Worm; Phoenix Chick. Your library is Forests. Opp controls Swiftfoot Boots, Sword of the Animist and Lab Relic, and no creatures. 40 life each.",
+  "play": [
+   "Main phase 1: You cast Smaug with 2 Mountains and 3 Swamps. Its enters trigger resolves.",
+   "Combat: You attack Opp with Olivia. Damage; her trigger resolves.",
+   "Main phase 2: You activate Olivia's last ability with the 3 lands left, sacrificing two of the tapped Treasures. It resolves.",
+   "You tap and sacrifice the untapped Treasure for red and cast Phoenix Chick with it. Smaug's trigger resolves, then the Chick."
+  ],
+  "expect": [
+   {
+    "what": "Smaug makes 3 tapped Treasures (Opp controls three artifacts). Casting Smaug itself draws nothing.",
+    "rule": "608.2h, 603.6a, 111.10a"
+   },
+   {
+    "what": "Olivia is an outlaw, being an Assassin: her 3 combat damage (Opp 37, You 43) makes one more Treasure, untapped.",
+    "rule": "603.2, 702.15b"
+   },
+   {
+    "what": "Tapped Treasures can be sacrificed to pay for Olivia's ability. Olivia becomes 5/5 and Smaug 7/7.",
+    "rule": "701.21a, 602.2b, 613.4c"
+   },
+   {
+    "what": "Activating that ability isn't casting a spell and doesn't trigger Smaug.",
+    "rule": "603.2, 602.1"
+   },
+   {
+    "what": "Casting Phoenix Chick with Treasure mana triggers Smaug once, before the Chick resolves: You draw one card and lose 1 life (You 42).",
+    "rule": "601.2i, 603.3"
+   },
+   {
+    "what": "One Treasure is left, tapped.",
+    "rule": "701.21a"
+   }
+  ]
+ },
+ {
+  "id": "R4-125",
+  "status": "ok",
+  "setup": "Four seats, 40 life each. Turn 3, You active in main phase 1. You control Toph, Earthbending Master (2/4, not summoning sick), Exploration and 4 untapped Forests, one of them called A. You have no experience counters. Your hand: Earthbender Ascension, 2 Forests. Your library is Forests. Cara controls Lab Dragon.",
+  "play": [
+   "Main phase 1: You cast Earthbender Ascension with the three Forests other than A. Its enters trigger targets A; You fetch a Forest. Resolve every trigger.",
+   "You play both Forests from your hand, one after the other, resolving every trigger.",
+   "Combat: You attack Opp with Toph and Cara with A. Toph's attack trigger targets A and resolves.",
+   "Cara blocks A with Lab Dragon; Opp doesn't block. Damage.",
+   "A dies. Resolve what follows; when Ascension's reflexive trigger asks for a target, You choose Toph."
+  ],
+  "expect": [
+   {
+    "what": "Three lands entered in main phase 1 (one fetched, two played): You have 3 experience counters and Ascension 3 quest counters. The counters from Toph are on You, not on Toph.",
+    "rule": "603.2, 305.2a, 122.1"
+   },
+   {
+    "what": "Attacking two players triggers Toph once. It is earthbend 3 on A, which goes from 2/2 to 5/5 (base 0/0 with five counters).",
+    "rule": "508.1m, 701.66a, 613.4c"
+   },
+   {
+    "what": "Toph deals 2 to Opp (38). A and Lab Dragon deal 5 to each other and both die. Cara stays at 40 and Dani too.",
+    "rule": "509.1h, 704.5g"
+   },
+   {
+    "what": "A returns once, tapped, under your control, as a plain Forest: no counters, not a creature. The second of the two delayed triggers finds nothing to return.",
+    "rule": "701.66a, 603.7c, 400.7, 122.2"
+   },
+   {
+    "what": "The return is a land entering: You go to 4 experience counters, Ascension to 4 quest counters. The reflexive trigger now has its target: Toph gets a +1/+1 counter (3/5) and trample.",
+    "rule": "603.6a, 603.12"
+   }
+  ]
+ },
+ {
+  "id": "R4-126",
+  "status": "ok",
+  "setup": "Three seats (You, Opp, Cara), 40 life each. Turn 3, You active in main phase 1. You control Raph & Mikey, Troublemakers (7/7, not summoning sick). Your library from the top: Evercoat Ursine; Etali, Primal Conqueror; Forest; Forest; Sword of the Animist; Forest; Forest; Forest; Phoenix Chick; then Forests. Opp's library from the top: Forest, Exploration, then Forests. Cara's library from the top: Swiftfoot Boots, then Forests. No one else has creatures.",
+  "play": [
+   "Combat: You attack Opp with Raph & Mikey. Their trigger reveals Evercoat Ursine; it enters tapped and attacking, and You choose Cara as the player it attacks.",
+   "The Ursine's two hideaway triggers resolve: with the first You exile Etali, with the second Sword of the Animist.",
+   "No blocks. Combat damage. The Ursine's damage trigger resolves: You choose to play Etali.",
+   "Etali enters and its trigger resolves. You cast all the nonland cards exiled this way, in this order: Phoenix Chick, Swiftfoot Boots, Exploration. All resolve."
+  ],
+  "expect": [
+   {
+    "what": "You, the Ursine's controller, choose what it attacks, and it may be a player other than the one Raph & Mikey attack.",
+    "rule": "508.4"
+   },
+   {
+    "what": "Each hideaway looks at three cards separately: first Etali and two Forests, then the Sword and two Forests. One card is exiled face down each time.",
+    "rule": "702.75a"
+   },
+   {
+    "what": "Damage: Opp 33 (7 from Raph & Mikey), Cara 34 (6 from the Ursine).",
+    "rule": "510.1b, 120.3a"
+   },
+   {
+    "what": "The Ursine's trigger lets You play just one of its two exiled cards, now, during the resolution, for no mana. Etali is cast and enters untapped and not attacking. The Sword stays exiled.",
+    "rule": "608.2g, 118.5, 607.2a"
+   },
+   {
+    "what": "Etali's trigger exiles Forest and Phoenix Chick from You, Forest and Exploration from Opp, Swiftfoot Boots from Cara. The Forests stay in exile.",
+    "rule": "608.2c"
+   },
+   {
+    "what": "All three spells are cast free, in the order You choose. Phoenix Chick, the Boots and Exploration end on the battlefield under your control, though Opp owns Exploration and Cara the Boots.",
+    "rule": "118.5, 608.3, 110.2"
+   }
+  ]
+ },
+ {
+  "id": "R4-127",
+  "status": "ok",
+  "setup": "Four seats, 40 life each. Turn 3, You active in main phase 1. Scion of the Ur-Dragon is your commander, in the command zone, never cast before. You control Swiftfoot Boots and 8 untapped lands: 1 Plains, 1 Island, 1 Swamp, 1 Mountain, 4 Forests. Ancient Copper Dragon is in your library, otherwise Forests. The d20 comes out 7. No one else has creatures.",
+  "play": [
+   "Main phase 1: You cast Scion from the command zone with Plains, Island, Swamp, Mountain and 1 Forest. You equip it with the Boots for 1 Forest.",
+   "Combat: You attack Opp with Scion. No blocks.",
+   "Declare blockers step: You activate Scion's {2} ability with the last 2 Forests, finding Ancient Copper Dragon. It resolves.",
+   "Combat damage; the trigger resolves. Then go to Opp's turn and look at Scion."
+  ],
+  "expect": [
+   {
+    "what": "Scion can attack this turn thanks to the Boots; as it hasn't been cast before there is no commander tax (5 mana).",
+    "rule": "702.10b, 903.8"
+   },
+   {
+    "what": "Ancient Copper Dragon goes from the library to your graveyard, and Scion becomes a copy of it: 6/5, flying, mono-red, not legendary. It is still attacking and still wears the Boots.",
+    "rule": "707.2, 707.4, 506.4"
+   },
+   {
+    "what": "Until end of turn it no longer has the {2} search ability.",
+    "rule": "707.2"
+   },
+   {
+    "what": "It deals 6 combat damage to Opp (34), and that is 6 commander damage from Scion: being the commander isn't changed by the copy effect.",
+    "rule": "903.3, 903.10a"
+   },
+   {
+    "what": "The copied ability triggers: You roll one d20 and make as many Treasures as it shows (7), untapped.",
+    "rule": "603.2, 706.2, 111.10a"
+   },
+   {
+    "what": "From the next turn on it is Scion of the Ur-Dragon again, 4/4 legendary, five colors.",
+    "rule": "514.2, 611.2a"
+   }
+  ]
+ },
+ {
+  "id": "R4-128",
+  "status": "ok",
+  "setup": "Four seats, 40 life each. Turn 3, You active in main phase 1. You control Goro-Goro and Satoru, Lab Bear, Lab Elf and Lab Dragon (none summoning sick) and 2 untapped Mountains. Phoenix Chick is in your graveyard. The others have no creatures.",
+  "play": [
+   "Combat: You attack Opp with Lab Bear, and Cara with Lab Elf and Lab Dragon. Goro-Goro and Satoru stays home.",
+   "Phoenix Chick's trigger resolves: You pay {R}{R} and choose Dani as the player it attacks.",
+   "No blocks. Combat damage; the Goro-Goro trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "Phoenix Chick triggers from the graveyard: three creatures were declared as attackers, no matter whom they attack.",
+    "rule": "113.6k, 508.1m"
+   },
+   {
+    "what": "On resolution You are asked whether to pay {R}{R}; without the payment it stays in the graveyard.",
+    "rule": "118.12"
+   },
+   {
+    "what": "It enters tapped and attacking with one +1/+1 counter (2/2). You may choose Dani, whom nobody else attacks.",
+    "rule": "508.4, 122.6"
+   },
+   {
+    "what": "Damage: Opp 38 (Bear), Cara 34 (Elf 1 and Dragon 5), Dani 38 (Chick).",
+    "rule": "510.1b, 510.2"
+   },
+   {
+    "what": "Only the Chick entered this turn; its damage to Dani triggers Goro-Goro and Satoru once, making a single 5/5 red flying Dragon Spirit, untapped and not attacking.",
+    "rule": "603.2, 111.1, 110.5b"
+   }
+  ]
+ },
+ {
+  "id": "R4-129",
+  "status": "ok",
+  "setup": "Two seats. Turn 3, You active in main phase 1. You control Firebending Student (1/2, not summoning sick), 1 Mountain and 1 Plains, untapped. Your hand: Boros Charm, Lightning Bolt. Opp is at 40 with no creatures.",
+  "play": [
+   "Combat: You attack Opp with Firebending Student. Its firebending trigger goes on the stack.",
+   "In response, You cast Boros Charm with the Mountain and the Plains, choosing double strike on the Student. Resolve prowess, then the Charm, then firebending.",
+   "No blocks. Declare blockers step: You cast Lightning Bolt at Opp with one of the red mana from firebending. Resolve prowess, then the Bolt.",
+   "Both combat damage steps. Then go on to main phase 2."
+  ],
+  "expect": [
+   {
+    "what": "Firebending uses the stack and can be responded to. Prowess resolves before the Charm: the Student is 2/3 and then gets double strike.",
+    "rule": "702.189a, 603.3, 702.108a"
+   },
+   {
+    "what": "Firebending looks at the power as it resolves: it adds two red mana, not one.",
+    "rule": "608.2h, 702.189a"
+   },
+   {
+    "what": "That mana doesn't vanish between steps: in the declare blockers step one red pays for Lightning Bolt (Opp 37).",
+    "rule": "702.189a, 500.5"
+   },
+   {
+    "what": "The second prowess makes the Student 3/4. It adds no more mana.",
+    "rule": "702.108a, 608.2h"
+   },
+   {
+    "what": "With double strike it deals 3 and 3: Opp 34, then 31.",
+    "rule": "702.4b, 510.4"
+   },
+   {
+    "what": "The other red mana is still there through the combat damage steps and is gone in main phase 2.",
+    "rule": "702.189a, 500.5a"
+   }
+  ]
+ },
+ {
+  "id": "R4-130",
+  "status": "ok",
+  "setup": "Two seats. Turn 3, You active in main phase 1. You control Yarus, Roar of the Old Gods; Elven Chorus; and 3 untapped Forests. The top card of your library is Experiment Twelve, the rest are Forests. Your hand is empty. Opp is at 40 and controls Lab Dragon.",
+  "play": [
+   "Main phase 1: You cast Experiment Twelve face down from the top of your library, for {3} from the Forests. It resolves.",
+   "Combat: You attack Opp with the face-down creature only. Opp blocks with Lab Dragon. Damage.",
+   "Yarus's trigger resolves, then Experiment Twelve's trigger.",
+   "Main phase 2: You tap Experiment Twelve for one blue mana."
+  ],
+  "expect": [
+   {
+    "what": "Elven Chorus lets the card be cast face down from the library with disguise: the face-down spell is a creature spell. It costs 3.",
+    "rule": "702.168a, 702.168b, 708.4"
+   },
+   {
+    "what": "The face-down permanent is a 2/2 without a name and with ward {2}. With haste from Yarus it can attack this turn.",
+    "rule": "702.168a, 702.10b"
+   },
+   {
+    "what": "It dies in the block, is revealed, and Yarus triggers. No damage was dealt to Opp (40), so You draw no card for Yarus.",
+    "rule": "704.5g, 708.9, 603.10a"
+   },
+   {
+    "what": "The card comes back face down and is then turned face up without any payment. It is untapped and not attacking.",
+    "rule": "708.3, 708.8, 110.5b"
+   },
+   {
+    "what": "Being turned face up triggers Experiment Twelve itself: four +1/+1 counters, so 8/8 with trample.",
+    "rule": "603.2, 708.8, 608.2h"
+   },
+   {
+    "what": "In main phase 2 it can tap for mana of any color through Elven Chorus although it has just arrived, having haste from Yarus.",
+    "rule": "702.10c, 605.1a"
+   }
+  ]
+ },
+ {
+  "id": "R4-131",
+  "status": "ok",
+  "setup": "Three seats (You, Opp, Cara), 40 life each. Turn 3, You active in main phase 1. You control Tyvar the Bellicose, Elvish Archdruid and Lab Elf (none summoning sick) and no lands. Your hand: Overgrown Battlement, Exploration. Cara controls Lab Dragon.",
+  "play": [
+   "Main phase 1: You begin with tapping Elvish Archdruid for mana. Tyvar's granted trigger goes on the stack; let it resolve.",
+   "You cast Overgrown Battlement with {G}{G} of that mana; it resolves. You cast Exploration with the last {G}; it resolves.",
+   "Combat: You attack Opp with Tyvar and Cara with Lab Elf. The deathtouch trigger resolves.",
+   "Cara blocks Lab Elf with Lab Dragon. Opp doesn't block. Damage."
+  ],
+  "expect": [
+   {
+    "what": "Before anything happens Tyvar is 6/5, Lab Elf 2/2 and the Archdruid 2/2 (it doesn't raise itself).",
+    "rule": "613.4c"
+   },
+   {
+    "what": "The Archdruid makes {G}{G}{G}: Tyvar, Lab Elf and itself are Elves.",
+    "rule": "605.1a, 608.2h"
+   },
+   {
+    "what": "The mana itself doesn't use the stack, but the granted trigger does, as it makes no mana. It puts 3 counters on the Archdruid only: 5/5.",
+    "rule": "605.1b, 603.3, 613.4c"
+   },
+   {
+    "what": "The three mana stays through that main phase and pays for both spells.",
+    "rule": "106.4, 500.5"
+   },
+   {
+    "what": "One trigger covers both attackers though they attack different players; Tyvar and Lab Elf gain deathtouch.",
+    "rule": "603.2c, 508.1m"
+   },
+   {
+    "what": "Opp goes to 34. Lab Elf dies, and its 2 deathtouch damage kills Lab Dragon. Cara stays at 40.",
+    "rule": "702.2b, 704.5g, 704.5h"
+   }
+  ]
+ },
+ {
+  "id": "R4-132",
+  "status": "ok",
+  "setup": "Two seats. Turn 3, You active in main phase 1. You control Hearthhull, the Worldseed with 4 charge counters; The Gitrog Monster; Iridescent Vinelasher (none summoning sick); 1 Swamp and 1 Forest, untapped. Your hand: one Forest. Your library is Forests. Opp is at 40 with no creatures.",
+  "play": [
+   "Main phase 1: You activate Hearthhull's station ability, tapping The Gitrog Monster.",
+   "Combat: You attack Opp with Hearthhull. No blocks. Damage.",
+   "Main phase 2: You activate Hearthhull's draw ability: {1} from the Swamp, tap Hearthhull, sacrifice the Forest on the battlefield. Resolve the triggers, then the ability.",
+   "You play Forests from your hand as long as it is allowed, each Vinelasher trigger targeting Opp."
+  ],
+  "expect": [
+   {
+    "what": "Station adds 6 charge counters (Gitrog's power): 10 in all. Hearthhull becomes a 6/7 artifact creature with flying, vigilance and haste.",
+    "rule": "702.184a, 722.2b"
+   },
+   {
+    "what": "Hearthhull deals 6 (Opp 34) and stays untapped, so its tap ability can still be used in main phase 2.",
+    "rule": "702.20b, 510.1b"
+   },
+   {
+    "what": "Sacrificing the Forest as a cost causes two triggers that resolve before the draw ability: Opp loses 2 (32), and You draw a card for The Gitrog Monster.",
+    "rule": "602.2b, 603.3, 701.21a"
+   },
+   {
+    "what": "The ability draws two more: your hand is 4 Forests.",
+    "rule": "608.2c"
+   },
+   {
+    "what": "You may play three lands this turn: the normal one, one from Gitrog, one from Hearthhull. The fourth Forest can't be played.",
+    "rule": "305.2, 305.2a, 305.2b"
+   },
+   {
+    "what": "Each of the three lands triggers Vinelasher for 1: Opp ends at 29.",
+    "rule": "603.2, 120.3a"
+   }
+  ]
+ },
+ {
+  "id": "R4-133",
+  "status": "ok",
+  "setup": "Two seats. Turn 3, You active in main phase 1. You control Overgrown Battlement (not summoning sick) and 3 untapped Islands. Your hand: Wall of Frost, Pond Prophet. Both libraries are Forests. Opp controls Lab Bear and Lab Elf, there since before. 40 life each.",
+  "play": [
+   "Main phase 1: You cast Wall of Frost with the 3 Islands. You tap Overgrown Battlement for mana and cast Pond Prophet with that mana; draw a card. No attack; end your turn.",
+   "Opp's turn 4: Opp attacks You with Lab Bear and Lab Elf. You block Lab Bear with Wall of Frost and nothing else. Damage. Opp ends the turn.",
+   "Your turn 5: You do nothing.",
+   "Opp's turn 6: go through the untap step and look at the two attackers."
+  ],
+  "expect": [
+   {
+    "what": "The Battlement makes {G}{G}: itself and Wall of Frost, which counts although it has only just arrived. That pays for Pond Prophet.",
+    "rule": "605.1a, 608.2h, 107.4e"
+   },
+   {
+    "what": "On turn 4 the Battlement is still tapped and can't be chosen as a blocker. Wall of Frost, untapped, can.",
+    "rule": "502.3, 509.1a"
+   },
+   {
+    "what": "Lab Bear and Wall of Frost both survive (the Wall deals 0). Lab Elf deals 1: You are at 39.",
+    "rule": "510.1a, 510.1b"
+   },
+   {
+    "what": "Blocking triggers Wall of Frost once, about Lab Bear only. Lab Bear remains tapped.",
+    "rule": "509.1i, 603.2"
+   },
+   {
+    "what": "In Opp's untap step of turn 6 Lab Elf untaps and Lab Bear doesn't.",
+    "rule": "502.3"
+   }
+  ]
+ },
+ {
+  "id": "R4-134",
+  "status": "ok",
+  "setup": "Three seats (You, Opp, Cara), 40 life each. Turn 3, You active in main phase 1. You control Archon of Sun's Grace and Gremlin Tamer (not summoning sick) and 8 untapped Forests. Your hand: Sandwurm Convergence. Opp controls Lab Dragon and Lab Bear, there since before.",
+  "play": [
+   "Main phase 1: You cast Sandwurm Convergence with the 8 Forests. Resolve the triggers.",
+   "Combat: You attack Opp with Archon of Sun's Grace. Opp doesn't block. Damage.",
+   "Your end step: resolve the Convergence's trigger. End the turn.",
+   "Opp's turn 4, combat: Opp attacks Cara with Lab Dragon and You with Lab Bear.",
+   "You block Lab Bear with both the Wurm and the Pegasus; Cara doesn't block. Opp assigns the Bear's 2 damage to the Wurm. Damage."
+  ],
+  "expect": [
+   {
+    "what": "Sandwurm Convergence entering triggers both creatures, once each: a 2/2 white flying Pegasus and a 1/1 red Gremlin.",
+    "rule": "603.2, 603.6a"
+   },
+   {
+    "what": "The Archon's 3 damage brings Opp to 37 and You to 43.",
+    "rule": "702.15b"
+   },
+   {
+    "what": "At your end step You get a 5/5 green Wurm. On turn 4 it can block.",
+    "rule": "603.2, 509.1a"
+   },
+   {
+    "what": "On turn 4 Lab Dragon can't be declared as attacking You, but it can attack Cara. Lab Bear, without flying, can attack You.",
+    "rule": "508.1b, 508.1c"
+   },
+   {
+    "what": "Lab Bear dies. The Pegasus has lifelink from the Archon, so its 2 damage gives You 2 life (45); the Wurm's gives none. Cara goes to 35.",
+    "rule": "702.15b, 611.3a, 510.2"
+   }
+  ]
+ },
+ {
+  "id": "R4-135",
+  "status": "ok",
+  "setup": "Two seats. Turn 3, You active in main phase 1. You control Charismatic Conqueror and Ojer Taq, Deepest Foundation (front face), neither summoning sick. Opp controls 2 Plains and 1 Island, untapped, and has Errant and Giada in hand. 40 life each.",
+  "play": [
+   "Combat, beginning of combat step: Opp casts Errant and Giada with the 3 lands. It resolves.",
+   "Charismatic Conqueror's trigger resolves. Opp chooses not to tap Errant and Giada.",
+   "You attack Opp with Charismatic Conqueror and Ojer Taq. Opp blocks Charismatic Conqueror with Errant and Giada. Damage."
+  ],
+  "expect": [
+   {
+    "what": "Opp may cast Errant and Giada on your turn (flash), and its arrival untapped triggers Charismatic Conqueror.",
+    "rule": "702.8a, 603.6a, 110.5b"
+   },
+   {
+    "what": "Opp, not You, is asked whether to tap Errant and Giada.",
+    "rule": "608.2d"
+   },
+   {
+    "what": "As Opp declines, You get three 1/1 white lifelink Vampires, not one: Ojer Taq replaces the creation.",
+    "rule": "614.1a, 614.6, 614.16"
+   },
+   {
+    "what": "The Vampires don't trigger Charismatic Conqueror: they came under your control, not an opponent's.",
+    "rule": "603.2, 109.5"
+   },
+   {
+    "what": "Errant and Giada, left untapped, can block. Charismatic Conqueror (2 damage taken) dies; Errant and Giada (toughness 3) survives.",
+    "rule": "509.1a, 704.5g"
+   },
+   {
+    "what": "Ojer Taq is unblocked: Opp goes to 34. Neither attacker tapped, because of vigilance.",
+    "rule": "510.1b, 702.20b"
+   }
+  ]
+ },
+ {
+  "id": "R4-136",
+  "status": "ok",
+  "setup": "Two seats. Turn 3, You active in main phase 1. You control Lathliss, Dragon Queen and Noble Hierarch (not summoning sick) and 8 untapped Mountains. Your hand: Atarka, World Render. Opp is at 40 with no creatures.",
+  "play": [
+   "Main phase 1: You cast Atarka with green from Noble Hierarch and 6 Mountains. It resolves; resolve Lathliss's trigger.",
+   "Combat: You attack Opp with Lathliss alone. Resolve both attack triggers.",
+   "Still in the declare attackers step, You activate Lathliss's pump ability once with the last 2 Mountains. It resolves.",
+   "No blocks. Both damage steps."
+  ],
+  "expect": [
+   {
+    "what": "Atarka entering triggers Lathliss: You get one 5/5 red flying Dragon token. The token, being a token, doesn't trigger her again.",
+    "rule": "603.2, 603.6a"
+   },
+   {
+    "what": "Lathliss attacks alone even though You control other creatures: exalted triggers once, though Noble Hierarch is tapped, and she becomes 7/7.",
+    "rule": "702.83a, 702.83b"
+   },
+   {
+    "what": "Atarka triggers for Lathliss, another Dragon, although Atarka itself doesn't attack: Lathliss gains double strike.",
+    "rule": "603.2, 508.3a"
+   },
+   {
+    "what": "The pump gives +1/+0 to all three Dragons: Lathliss 8/7, Atarka 7/4, the token 6/5. Noble Hierarch gets nothing.",
+    "rule": "611.2c, 613.4c"
+   },
+   {
+    "what": "Lathliss deals 8 in each damage step: Opp 32, then 24.",
+    "rule": "702.4b, 510.4"
+   }
+  ]
+ },
+ {
+  "id": "R4-137",
+  "status": "ok",
+  "setup": "Two seats. Turn 3, You active in main phase 1. You control Rivaz of the Claw and Lab Bear (not summoning sick) and 5 untapped Swamps. In your graveyard: Klauth, Unrivaled Ancient; Atarka, World Render. Your hand: Ancient Copper Dragon. Opp is at 40 and controls Lab Dragon.",
+  "play": [
+   "Main phase 1: You tap Rivaz for one red and one green, and with them and the 5 Swamps cast Klauth from your graveyard. Resolve Rivaz's trigger, then Klauth.",
+   "Combat: You attack Opp with Klauth and Lab Bear. Klauth's trigger resolves: You take only red mana.",
+   "Opp blocks Klauth with Lab Dragon; Lab Bear is unblocked. Damage. Resolve the trigger from Klauth's death.",
+   "Main phase 2: look at whether Atarka can be cast from the graveyard; then cast Ancient Copper Dragon from your hand with Klauth's mana."
+  ],
+  "expect": [
+   {
+    "what": "Rivaz's mana can be spent on Klauth, a Dragon creature spell, and Klauth can be cast from the graveyard with it for 7 mana.",
+    "rule": "106.6, 601.3"
+   },
+   {
+    "what": "Rivaz's cast trigger resolves before Klauth does; the ability it gives stays with the permanent.",
+    "rule": "601.2i, 603.3, 400.7a"
+   },
+   {
+    "what": "Klauth attacks at once (haste). Its trigger adds 6 mana: 4 for itself and 2 for Lab Bear.",
+    "rule": "702.10b, 608.2h"
+   },
+   {
+    "what": "Klauth dies to Lab Dragon (5 damage against toughness 4), goes to the graveyard and is then exiled by the gained trigger. Lab Dragon survives with 4 damage. Lab Bear brings Opp to 38.",
+    "rule": "704.5g, 603.6c, 510.2"
+   },
+   {
+    "what": "The 6 red mana is still there in main phase 2, although Klauth is gone, and pays for Ancient Copper Dragon.",
+    "rule": "611.2a, 500.5, 106.6"
+   },
+   {
+    "what": "Atarka can't be cast from the graveyard this turn: Rivaz's permission was used for Klauth.",
+    "rule": "601.3"
+   }
+  ]
+ },
+ {
+  "id": "R4-138",
+  "status": "ok",
+  "setup": "Two seats. Turn 3, You active in main phase 1. You control Vorinclex, Monstrous Raider and Winding Constrictor (not summoning sick) and 2 untapped Forests. Your hand: Duskshell Crawler. Opp is at 40 and controls one Lab Bear.",
+  "play": [
+   "Main phase 1: You cast Duskshell Crawler with the 2 Forests. Its enters trigger targets Winding Constrictor. If asked which replacement goes first, You choose Winding Constrictor's, then Vorinclex's.",
+   "Combat: You attack Opp with Vorinclex and Winding Constrictor. Opp blocks Winding Constrictor with Lab Bear.",
+   "Damage: You assign 2 to Lab Bear and the rest to Opp."
+  ],
+  "expect": [
+   {
+    "what": "Both Winding Constrictor's and Vorinclex's effects change the one counter, each once, and You (controller of the creature getting it) choose the order.",
+    "rule": "616.1, 616.1e, 616.1f, 614.5"
+   },
+   {
+    "what": "In the chosen order it is (1 + 1) x 2 = 4 counters. The other order would give 1 x 2 + 1 = 3.",
+    "rule": "616.1, 614.16"
+   },
+   {
+    "what": "Winding Constrictor's effect works on itself too: it is now 6/7.",
+    "rule": "613.4c, 614.16"
+   },
+   {
+    "what": "It has trample from Duskshell Crawler; the Crawler itself, with no counter, doesn't.",
+    "rule": "611.3a, 613.1f"
+   },
+   {
+    "what": "Lab Bear dies, 4 damage tramples over and Vorinclex deals 6: Opp goes to 30.",
+    "rule": "702.19b, 510.2"
+   }
+  ]
+ }
+]

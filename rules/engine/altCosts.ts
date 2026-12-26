@@ -130,6 +130,13 @@ export function paidWithLife(view: EngineView, behaviourOf: BehaviourOf, seat: S
   return !!grant?.lifeForCost;
 }
 
+/** Every permission to cast it from exile is one to cast it without paying its mana cost (a plotted card, 702.170d). */
+function castOnlyFree(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string): boolean {
+  if (!view.table.players.some((p) => p.zones.exile.includes(iid))) return false;
+  const grants = mayPlayNow(view, behaviourOf).filter((m) => m.seat === seat && m.iids.includes(iid));
+  return grants.length > 0 && grants.every((m) => m.free) && !exiledWithGrant(view, behaviourOf, seat, iid);
+}
+
 /**
  * The alternative costs `seat` could cast this card with right now. `allowed`: something lets it be cast from where it
  * is that the engine doesn't see (the player's word, already asked for).
@@ -139,6 +146,9 @@ export function altCosts(view: EngineView, behaviourOf: BehaviourOf, seat: SeatI
   if (!all.length) return all;
   // 118.9a: a cost in life that isn't a choice leaves no room for another alternative cost.
   if (paidWithLife(view, behaviourOf, seat, iid)) return all.filter((a) => NOT_ALTERNATIVE.has(a.alt));
+  // 118.9a, 702.170d: a permission to cast it without paying its mana cost, and nothing else that lets it be cast from
+  // there: that already is the alternative cost.
+  if (castOnlyFree(view, behaviourOf, seat, iid)) return all.filter((a) => NOT_ALTERNATIVE.has(a.alt) || FROM_AWAY.has(a.alt));
   return o.allowed || castableThere(view, behaviourOf, seat, iid) ? all : all.filter((a) => FROM_AWAY.has(a.alt));
 }
 

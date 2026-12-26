@@ -1,0 +1,126 @@
+[
+ {
+  "id": "R3-166",
+  "verdict": "right",
+  "words": "Log lines say a resolved spell went from hand to graveyard; it was on the stack (seen in most items)."
+ },
+ {
+  "id": "R3-167",
+  "verdict": "wrong",
+  "why": "Ruinous Intrusion exiled Wilderness Reclamation, mana value 4, but Evolution Sage got only 3 +1/+1 counters ('+3 +1/+1 on Evolution Sage'), so it is 6/5 and then 7/6 instead of 7/6 and then 8/7. X is the mana value of the exiled permanent as it last was on the battlefield (608.2h, 202.3); 3 happens to be the Sage's own mana value."
+ },
+ {
+  "id": "R3-168",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-169",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-170",
+  "verdict": "right",
+  "words": "The cost line of the script adds the full mana cost to the two increases (8) for the plotted card; the payment and the note are right ({4})."
+ },
+ {
+  "id": "R3-171",
+  "verdict": "right",
+  "words": "The target question for a counterspell lists two spells with the same name without saying whose they are."
+ },
+ {
+  "id": "R3-172",
+  "verdict": "wrong",
+  "why": "The board is right (10 to Opp, 3 to Cara, nothing back to you), but the public note after the Gearhulk trigger says that you can't have damage prevented. The effect covers all damage this turn, whoever would be dealt it (615.12); Opp, reading that line, would believe their Deflecting Palm still works against the Dragon."
+ },
+ {
+  "id": "R3-173",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-174",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-175",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-176",
+  "verdict": "wrong",
+  "why": "When Fury entered evoked, its damage trigger and the evoke sacrifice trigger, two different triggers of the same player, went on the stack without the player being asked their order: the engine put the sacrifice on top, so it resolves first. The controller chooses the order (603.3b); here the script's wanted order (damage on top) had no question to answer."
+ },
+ {
+  "id": "R3-177",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-178",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-179",
+  "verdict": "right",
+  "words": "Shigeki's question says look at the top four; the cards are revealed (the log says so)."
+ },
+ {
+  "id": "R3-180",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-181",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-182",
+  "verdict": "wrong",
+  "why": "The zones, the two command zone choices and the costs are right, but the target question of Naya Charm says the card is returned to your hand while it offers Opp's Infernal Grasp as well; that card would go to Opp's hand (400.3). A player choosing between the two targets is told something false."
+ },
+ {
+  "id": "R3-183",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-184",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-185",
+  "verdict": "right",
+  "words": "The follow-up target question speaks of X being 'that much' without saying the number; the limit (one) is only visible in the count."
+ },
+ {
+  "id": "R3-186",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-187",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-188",
+  "verdict": "right",
+  "words": "The log says the library was shuffled after Lab Bear died; the shuffle belongs to Path's resolution, before it."
+ },
+ {
+  "id": "R3-189",
+  "verdict": "right",
+  "words": "The question counts 'cards' exiled this way; tokens count too, and the limit of 4 is right."
+ },
+ {
+  "id": "R3-190",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-191",
+  "verdict": "by_hand",
+  "why": "All combat facts are right and the three unspent R are gone in main phase 2. There Roku's ability with no mana was let through (Ilharg 12/6) with the table note that nothing was paid for {R}{R}{R} and it must be paid by hand."
+ },
+ {
+  "id": "R3-192",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-193",
+  "verdict": "right"
+ }
+]

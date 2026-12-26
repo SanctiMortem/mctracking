@@ -10,11 +10,11 @@
 import { commanderColours } from './identity';
 import type { CastInfo, SeatId, TableState } from '@/game/types';
 import { STARTING_LIFE } from '@/game/core';
-import type { Amount, Condition, ObjectSpec, Who } from '../behaviour/types';
+import type { Amount, Condition, Effect, ObjectSpec, Who } from '../behaviour/types';
 import { currentPT, type RulesOverlay } from '../state/overlay';
 import type { TriggerContext } from '../stack/stack';
 import { castsThisTurn, matches, type TurnMemory } from '../stack/triggers';
-import { compare, fitsObject, hasType, objInfo, statOf, type ObjInfo } from './objects';
+import { compare, fitsObject, hasType, objInfo, singly, statOf, type ObjInfo } from './objects';
 
 export interface CondEnv {
   table: TableState;
@@ -46,8 +46,8 @@ export function devotion(env: CondEnv, seat: SeatId, colors: string[]): number {
   for (const iid of env.table.players.flatMap((p) => p.zones.battlefield)) {
     const card = env.table.cards[iid];
     if (!card || card.controller !== seat || card.faceDown) continue;
-    const def = env.table.defs[card.copyOf ?? card.defId] ?? env.table.defs[card.defId];
-    const cost = def?.manaCost ?? '';
+    // (700.5 with 709.5, 712.8e: a Room's locked half and a card with its back face up have no mana cost of their front.)
+    const cost = objInfo(env.table, iid)?.manaCost ?? '';
     for (const m of cost.matchAll(/\{([^}]+)\}/g)) if (m[1].toUpperCase().split('/').some((x: string) => want.has(x))) n++;
   }
   return n;
@@ -150,7 +150,7 @@ function offBattlefield(spec: ObjectSpec, env: CondEnv, pick?: SeatId): (ObjInfo
       // "cards exiled with this" (607.2a): the links the engine keeps.
       // (702.75a: the card a permanent's hideaway hid is exiled with it too.)
       const o = zone === 'exile' && spec.exiledWith && env.overlay ? { ...seen, exiledWith: [...(env.overlay.exiledWith?.[iid] ? [env.overlay.exiledWith[iid]] : []), ...Object.entries(env.overlay.hidden ?? {}).filter(([, x]) => x === iid).map(([src]) => src)] } : seen;
-      const m = fitsObject({ ...spec, quantifier: 'a', zone: undefined, controller: undefined, owner: undefined, noun: spec.noun === 'card' ? undefined : spec.noun, count: undefined }, o, { controller: env.controller, sourceIid: env.sourceIid, thatIid: env.context?.iid, thatPlayer: env.context?.player });
+      const m = fitsObject({ ...spec, quantifier: singly(spec), zone: undefined, controller: undefined, owner: undefined, noun: spec.noun === 'card' ? undefined : spec.noun, count: undefined }, o, { controller: env.controller, sourceIid: env.sourceIid, thatIid: env.context?.iid, thatPlayer: env.context?.player });
       if (m === true) out.push(o); else if (m === null) out.push(null);
     }
   }
@@ -176,7 +176,7 @@ function count(spec: ObjectSpec, env: CondEnv, pick?: SeatId): number | null {
     if (!o) continue;
     if (controller !== undefined && o.controller !== controller) continue;
     // "another creature" doesn't count the source itself.
-    const m = fitsObject({ ...s, quantifier: s.quantifier === 'this' || s.quantifier === 'that' || s.quantifier === 'another' || s.quantifier === 'enchanted' || s.quantifier === 'equipped' ? s.quantifier : 'a' }, o, {
+    const m = fitsObject({ ...s, quantifier: s.quantifier === 'this' || s.quantifier === 'that' || s.quantifier === 'enchanted' || s.quantifier === 'equipped' ? s.quantifier : singly(s) }, o, {
       // "If this is attached to a creature you control": attached to nothing, there is no enchanted creature (303.4).
       attachedTo: env.sourceIid ? env.table.cards[env.sourceIid]?.attachedTo ?? null : undefined,
       controller: env.controller, sourceIid: env.sourceIid, thatIid: env.context?.iid, thatPlayer: env.context?.player,
@@ -202,7 +202,7 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
   const each = (spec: ObjectSpec) => env.table.players.flatMap((p) => p.zones.battlefield).flatMap((iid) => {
     const o = info(env, iid);
     if (!o) return [];
-    const m = fitsObject({ ...spec, quantifier: spec.quantifier === 'this' || spec.quantifier === 'that' ? spec.quantifier : 'a' }, o, { controller: env.controller, sourceIid: env.sourceIid, thatIid: env.context?.iid, thatPlayer: env.context?.player });
+    const m = fitsObject({ ...spec, quantifier: spec.quantifier === 'this' || spec.quantifier === 'that' ? spec.quantifier : singly(spec) }, o, { controller: env.controller, sourceIid: env.sourceIid, thatIid: env.context?.iid, thatPlayer: env.context?.player });
     return m === true ? [o] : m === null ? [null] : [];
   });
   // X: the value chosen as the spell was cast (107.3), for the spell or the permanent it became.
@@ -388,8 +388,13 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
     const iid = a.on.quantifier === 'this' ? env.sourceIid : a.on.quantifier === 'that' ? env.context?.iid : host;
     // "each counter on it", whatever the kind.
     const count = (cs: Record<string, number>) => (a.counters === 'any' ? Object.values(cs).reduce((x, y) => x + Math.max(0, y), 0) : cs[a.counters] ?? 0);
+    // "The number of +1/+1 counters on lands you control": on all of them together (122.1).
+    if (a.on.quantifier === 'each') {
+      const objs = each(a.on);
+      return objs.includes(null) ? null : (objs as ObjInfo[]).reduce((n, o) => n + count((o.iid && env.table.cards[o.iid]?.counters) || {}), 0);
+    }
     // It left the battlefield: the counters it had as it last was there (608.2h).
-    if (a.on.quantifier === 'that' && iid && env.context?.lki?.counters && hasLeft(env, iid)) return count(env.context.lki.counters);
+    if ((a.on.quantifier === 'that' || (a.on.quantifier === 'this' && iid === env.context?.iid)) && iid && env.context?.lki?.counters && hasLeft(env, iid)) return count(env.context.lki.counters);
     // Counters are on the card itself: read them there (the layers aren't needed, and may be what is asking).
     const cs = iid ? env.table.cards[iid]?.counters : undefined;
     return cs ? count(cs) : null;
@@ -595,9 +600,11 @@ function evalOne(c: Exclude<Condition, string>, env: CondEnv, pick?: SeatId): bo
       // "if it had counters on it" about something that left the battlefield: as it last existed there (603.10a, 608.2h).
       const lki = iid && iid === env.context?.iid && hasLeft(env, iid) ? env.context?.lki : undefined;
       // (Back in a hand or library the card has a new id: only what it was is known.)
-      const seen = o ?? (lki && env.context?.player !== undefined ? { name: '', controller: env.context.player, owner: env.context.player, typeLine: '' } : null);
+      // (A token is gone altogether: what the ability kept of its types and colours, 608.2h.)
+      const owner = env.context?.player ?? (lki?.typeLine !== undefined ? env.controller : undefined);
+      const seen = o ?? (lki && owner !== undefined ? { name: '', controller: owner, owner, typeLine: '' } : null);
       if (!seen) return null;
-      const was = lki ? { ...seen, counters: lki.counters ?? {}, ...(lki.power !== undefined ? { power: lki.power } : {}), ...(lki.toughness !== undefined ? { toughness: lki.toughness } : {}), ...(lki.noPt ? { noPt: true as const } : {}), ...(lki.attacking !== undefined ? { attacking: lki.attacking } : {}), ...(lki.blocking !== undefined ? { blocking: lki.blocking } : {}), ...(lki.isToken ? { isToken: true } : {}) } : seen;
+      const was = lki ? { ...seen, counters: lki.counters ?? {}, ...(lki.power !== undefined ? { power: lki.power } : {}), ...(lki.toughness !== undefined ? { toughness: lki.toughness } : {}), ...(lki.noPt ? { noPt: true as const } : {}), ...(lki.attacking !== undefined ? { attacking: lki.attacking } : {}), ...(lki.blocking !== undefined ? { blocking: lki.blocking } : {}), ...(lki.isToken ? { isToken: true } : {}), ...(lki.typeLine !== undefined ? { typeLine: lki.typeLine } : {}), ...(lki.colors ? { colors: lki.colors } : {}) } : seen;
       return fitsObject({ ...c.what, quantifier: 'a', zone: undefined, noun: c.what.noun === 'card' ? undefined : c.what.noun }, was, { controller: env.controller, sourceIid: env.sourceIid, thatIid: env.context?.iid, thatPlayer: env.context?.player });
     }
     case 'this_turn': {
@@ -645,18 +652,24 @@ function notCast(env: CondEnv): false | null {
   return env.overlay?.entered?.[iid] && env.table.players.some((p) => p.zones.battlefield.includes(iid)) ? false : null;
 }
 
+/** Effects that leave the number of permanents, cards and counters as it is: after any other, a number counted now may not be the one a later part finds. */
+const KEEPS_COUNTS = new Set<string>(['choose', 'gain_life', 'lose_life', 'damage', 'scry', 'shuffle', 'reveal', 'look_at', 'grant', 'tap', 'untap', 'add_mana', 'prevent', 'set_life']);
+
 /**
  * For the words a question shows (never for the rules): every amount inside `x` the engine can work out now
  * replaced by its number ("mana value less than its mana value" → "less than 5", "deal damage equal to its
  * power" → "deal 7 damage"). Amounts it can't work out stay as they are.
  */
-export function withKnownAmounts<T>(x: T, env: CondEnv): T {
+export function withKnownAmounts<T>(x: T, env: CondEnv & { /** "That" is something not chosen yet (the target being asked for): an amount about it isn't known (608.2h). */ noThat?: boolean; /** What this effect or ability does before this part: what those parts can change isn't known yet (608.2c). */ before?: readonly Effect[] }): T {
   const isAmount = (o: Record<string, unknown>) => 'countOf' in o || ('counters' in o && 'on' in o) || ('stat' in o && 'of' in o) || 'aggregate' in o || 'devotion' in o || 'countPlayers' in o;
   const walk = (v: unknown, depth: number): unknown => {
     if (!v || typeof v !== 'object' || depth > 12) return v;
     if (Array.isArray(v)) return v.map((y) => walk(y, depth + 1));
     const o = v as Record<string, unknown>;
     if (isAmount(o)) {
+      // "Create a Food token, then earthbend X, where X is twice the number of Foods you control": not today's number.
+      if (env.before?.some((e) => !KEEPS_COUNTS.has(e.kind)) && ('countOf' in o || 'aggregate' in o || 'devotion' in o || 'counters' in o)) return v;
+      if (env.noThat && JSON.stringify(o).includes('"quantifier":"that"')) return v;
       try { const n = evalAmount(o as never, env); if (typeof n === 'number') return n; } catch { /* words only */ }
       return v;
     }

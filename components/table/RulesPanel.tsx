@@ -1394,11 +1394,21 @@ export function QuestionPrompt({ state, rules, onTable, held, onBoard }: { state
     );
   }
   const takenBack = pending.kind === 'targets' && !!pending.back;
+  /** What the player would know by now, though the table shows it only once this is done (608.2c). */
+  const told = q ? (
+    <>
+      {q.drawn?.length ? <Text style={styles.hint}>{tw('st2.drawnSoFar', { names: q.drawn.join(', ') })}</Text> : null}
+      {q.milled?.length ? <Text style={styles.hint}>{tw('st2.milledSoFar', { names: q.milled.join(', ') })}</Text> : null}
+      {q.others?.length ? <Text style={styles.hint}>{tw('st2.othersSoFar', { list: q.others.map((o) => `${o.who}: ${o.chose ? o.chose.join(', ') || tw('st2.choseNone') : tw(o.yes ? 'common.yes' : 'common.no')}`).join('; ') })}</Text> : null}
+      {q.untapped?.length ? <Text style={styles.hint}>{tw('st2.untappedNow')}</Text> : null}
+    </>
+  ) : null;
   // A cost to pay in mana: its own sheet, in this same panel (118.12, 608.2g).
   if (q.kind === 'pay' && q.mana && pending.kind === 'resolve' && rules.resolvePay) {
     return (
       <Panel key={rules.promptNonce} minimise visible={visible} title={payTitle(q)} subtitle={q.mana.source} onClose={() => rules.showPrompt(false)}>
         {about}
+        {told}
         <ResolvePay key={pending.text} state={state} rules={rules} q={q} answer={answer} skip={cancel} />
       </Panel>
     );
@@ -1411,8 +1421,7 @@ export function QuestionPrompt({ state, rules, onTable, held, onBoard }: { state
       {onTable && q.kind === 'choose_objects' && q.among.some((id) => onBattlefield(state, id)) ? (
         <Row label={tw('ask.onTable')} hint={tw('ask.onTableHint')} onPress={() => { rules.showPrompt(false); onTable(q.among.filter((id) => onBattlefield(state, id))); }} />
       ) : null}
-      {q.drawn?.length ? <Text style={styles.hint}>{tw('st2.drawnSoFar', { names: q.drawn.join(', ') })}</Text> : null}
-      {q.untapped?.length ? <Text style={styles.hint}>{tw('st2.untappedNow')}</Text> : null}
+      {told}
       <QuestionBody key={draftKeyOf(rules.snap) ?? pending?.text} q={q} state={state} answer={answer} engine={{ overlay: rules.snap.overlay, behaviourOf: rules.catalog.behaviourOf }} draftKey={draftKeyOf(rules.snap) ?? undefined} />
       {pending?.kind === 'replay' ? mustOrder ? (q && movedOn && autoWorthIt(q) ? <Row guard label={tw('ask.auto')} onPress={() => answer(defaultAnswer(q))} /> : null) : <Row label={tw('common.cancel')} hint={tw(pending.action.kind === 'manual' ? 'ask.cancelManual' : 'ask.cancelHint')} onPress={cancel} /> : (
         <>
@@ -1562,7 +1571,7 @@ function OrderCards({ ids, hint, state, label, engine, onDone, onBack }: { ids: 
 /** "You may cast it", and it can't be cast now (no legal target, 601.2c): said before the yes, for each such card. */
 function NoCast({ q, state }: { q: Question; state: TableState }) {
   const styles = useThemedStyles(createStyles);
-  return q.noCast ? <>{Object.entries(q.noCast).map(([iid, why]) => <ManaText key={iid} style={styles.warn}>{tw('st2.noCast', { name: nameOf(state, iid), why: hintWords(why) ?? why })}</ManaText>)}</> : null;
+  return q.noCast ? <>{Object.entries(q.noCast).map(([iid, why]) => <ManaText key={iid} style={styles.warn}>{tw(q.kind === 'choose_objects' && q.inOrder ? 'st2.noCastYet' : 'st2.noCast', { name: nameOf(state, iid), why: hintWords(why) ?? why })}</ManaText>)}</> : null;
 }
 
 export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Question; state: TableState; answer: (a: Answer) => void; engine?: PtEngine; /** Keep the picks while the question is set aside (drafts). */ draftKey?: string }) {
@@ -1695,7 +1704,7 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
             onToggle={(id) => (left[id] ? undefined : pileOf(id).length > 1 ? setPileOpen((o) => (o === id ? null : id)) : toggle(id, max))}
             label={(id) => (pileOf(id).length > 1 ? `${label(id)} ×${pileOf(id).length}` : label(id))}
             {...(capped || q.distinct || Object.keys(left).length ? { disabledOf: (id: string) => !!left[id] || over(id) || twin(id) } : {})}
-            hintOf={(id) => (left[id] ? whyWords(plainWords(left[id])) : forced[id] ? tw(picked.includes(id) ? 'duty.required' : 'duty.requiredOff') : pileOf(id).length > 1 ? tw('ask.pileOf', { n: inPile(id), total: pileOf(id).length }) : twin(id) ? tw(q.distinct!.by === 'name' ? 'ask.sameName' : q.distinct!.by === 'mana_value' ? 'ask.sameManaValue' : 'ask.samePlayer') : total && total.of[id] !== undefined ? `${tw(power ? 'ask.power' : 'choice.mv', { n: total.of[id] ?? '?' })}${over(id) ? ` · ${tw('choice.over')}` : ''}${q.kind === 'search' && q.unsure.includes(id) ? ` · ${tw('choice.unsure')}` : ''}` : q.kind === 'search' && q.unsure.includes(id) ? tw('choice.unsure') : undefined)} />
+            hintOf={(id) => (q.kind === 'choose_objects' && q.inOrder && picked.includes(id) ? tw('sa.nth', { n: picked.indexOf(id) + 1 }) : left[id] ? whyWords(plainWords(left[id])) : forced[id] ? tw(picked.includes(id) ? 'duty.required' : 'duty.requiredOff') : pileOf(id).length > 1 ? tw('ask.pileOf', { n: inPile(id), total: pileOf(id).length }) : twin(id) ? tw(q.distinct!.by === 'name' ? 'ask.sameName' : q.distinct!.by === 'mana_value' ? 'ask.sameManaValue' : 'ask.samePlayer') : total && total.of[id] !== undefined ? `${tw(power ? 'ask.power' : 'choice.mv', { n: total.of[id] ?? '?' })}${over(id) ? ` · ${tw('choice.over')}` : ''}${q.kind === 'search' && q.unsure.includes(id) ? ` · ${tw('choice.unsure')}` : ''}` : q.kind === 'search' && q.unsure.includes(id) ? tw('choice.unsure') : undefined)} />
           <NoCast q={q} state={state} />
           {pile ? (
             // The same "how many" stepper as Sacrifice some… / Activate ×N.

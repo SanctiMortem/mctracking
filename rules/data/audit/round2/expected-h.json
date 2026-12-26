@@ -1,0 +1,886 @@
+[
+  {
+    "id": "R2-194",
+    "status": "ok",
+    "setup": "3 seats, everyone at 40. You (active, turn 3, main phase 1): Kaalia of the Vast on the battlefield, 2 Swamps, hand: Twinflame Tyrant, Sign in Blood. Opp and Cara: no creatures.",
+    "play": [
+      "Go to combat; attack Opp with Kaalia alone.",
+      "Kaalia's trigger resolves: You say yes and put Twinflame Tyrant from hand onto the battlefield.",
+      "No blocks; combat damage is dealt.",
+      "Main phase 2: cast Sign in Blood with the 2 Swamps, target Opp; it resolves."
+    ],
+    "expect": [
+      {
+        "what": "Twinflame Tyrant enters tapped and attacking Opp; You are not offered Cara as the player it attacks.",
+        "rule": "508.4"
+      },
+      {
+        "what": "Combat damage to Opp is doubled for both creatures: Kaalia 4, Tyrant 6, so Opp goes to 30.",
+        "rule": "614.1a, 510.2, 120.4b"
+      },
+      {
+        "what": "Sign in Blood makes Opp draw two cards and lose exactly 2 life (life loss is not damage, so Tyrant does not double it): Opp ends at 28.",
+        "rule": "119.3, 120.3a"
+      },
+      {
+        "what": "Cara, not attacked, and You both stay at 40.",
+        "rule": "508.4"
+      }
+    ]
+  },
+  {
+    "id": "R2-195",
+    "status": "ok",
+    "setup": "4 seats, everyone at 40. You (active, turn 3, main phase 1): Kaalia of the Vast (not a commander in this scene) and Gisela, Blade of Goldnight on the battlefield, hand: Ancient Copper Dragon. Cara: one untapped Lab Dragon (5/5 flying). Opp and Dani: no creatures. Any d20 comes out 1.",
+    "play": [
+      "Go to combat; attack Cara with Kaalia and Opp with Gisela.",
+      "Kaalia's trigger resolves: You say yes and put Ancient Copper Dragon onto the battlefield.",
+      "Cara blocks Kaalia with the Lab Dragon; nothing else is blocked.",
+      "First-strike damage, then regular damage.",
+      "Ancient Copper Dragon's trigger resolves (the die shows 1)."
+    ],
+    "expect": [
+      {
+        "what": "Ancient Copper Dragon enters tapped and attacking Cara, the player Kaalia attacked, not Opp whom Gisela attacks.",
+        "rule": "508.4"
+      },
+      {
+        "what": "In the first-strike damage step only Gisela deals damage: 5 doubled to 10, Opp goes to 30.",
+        "rule": "702.7b, 510.4, 614.1a"
+      },
+      {
+        "what": "In the regular step the unblocked Ancient Copper Dragon deals 6 doubled to 12: Cara goes to 28.",
+        "rule": "510.1b, 614.1a"
+      },
+      {
+        "what": "Kaalia deals 4 to the Lab Dragon (2 doubled), which survives; the Lab Dragon's 5 to Kaalia has half, rounded up, prevented (3), so 2 is dealt and Kaalia dies.",
+        "rule": "615.1, 120.4b, 704.5g"
+      },
+      {
+        "what": "Ancient Copper Dragon's damage trigger happens once (one die, not one per point): You get 1 Treasure. Dani stays at 40.",
+        "rule": "603.2c, 111.10a"
+      }
+    ]
+  },
+  {
+    "id": "R2-196",
+    "status": "ok",
+    "setup": "3 seats, everyone at 40. You (active, turn 3, main phase 1, no land played yet): Valakut Exploration and Exploration on the battlefield, hand: Valgavoth's Lair. Your library from the top: Treetop Village, Forest, Forest.",
+    "play": [
+      "Play Valgavoth's Lair from hand, choosing red.",
+      "Valakut Exploration's landfall trigger resolves: Treetop Village is exiled.",
+      "Play Treetop Village from exile (second land of the turn, allowed by Exploration).",
+      "The landfall trigger resolves again: the Forest on top is exiled.",
+      "Try to play that Forest from exile.",
+      "No attacks; go to Your end step and let Valakut Exploration's trigger resolve."
+    ],
+    "expect": [
+      {
+        "what": "Valgavoth's Lair is played as a land (not cast), enters tapped, a colour is asked for as it enters, and it triggers landfall.",
+        "rule": "305.9, 614.1c, 603.6a"
+      },
+      {
+        "what": "Treetop Village can be played from exile while a land play is left; it enters tapped and triggers landfall again.",
+        "rule": "305.2, 305.2a"
+      },
+      {
+        "what": "Playing the exiled Forest is refused: both land plays of the turn are used. The permission does not give a land play.",
+        "rule": "305.2b"
+      },
+      {
+        "what": "At the end step only the Forest is still exiled with the enchantment: it goes to Your graveyard, and Treetop Village stays on the battlefield.",
+        "rule": "603.4, 400.7"
+      },
+      {
+        "what": "Valakut Exploration deals 1 damage to each opponent: Opp 39, Cara 39, You 40.",
+        "rule": "120.3a, 608.2h"
+      }
+    ]
+  },
+  {
+    "id": "R2-197",
+    "status": "ok",
+    "setup": "3 seats. You (active, turn 3, main phase 1): Jungle Basin (untapped, there since earlier) and 5 untapped Forests, hand: Earth Rumble, no creatures. Cara: a Lab Bear (2/2). Opp: a Lab Bear (2/2).",
+    "play": [
+      "Tap 4 Forests and cast Earth Rumble with Jungle Basin as the earthbend target (one Forest stays untapped).",
+      "It resolves; Jungle Basin is earthbent.",
+      "The follow-up trigger goes on the stack: choose Jungle Basin as Your creature and Cara's Lab Bear as the opponent's creature.",
+      "It resolves: they fight.",
+      "The delayed trigger resolves and Jungle Basin returns.",
+      "Jungle Basin's own enters trigger resolves: You return the untapped Forest to hand."
+    ],
+    "expect": [
+      {
+        "what": "Earthbending makes Jungle Basin a 0/0 land creature with haste and two +1/+1 counters (2/2). The fight's targets are chosen only afterwards, so Jungle Basin itself may be chosen.",
+        "rule": "701.66a, 603.12"
+      },
+      {
+        "what": "In the fight each deals 2 to the other: Jungle Basin and Cara's Lab Bear both die; Opp's Lab Bear is untouched.",
+        "rule": "701.14a, 704.5g"
+      },
+      {
+        "what": "Jungle Basin comes back onto the battlefield tapped under Your control as a plain land: not a creature, no counters.",
+        "rule": "701.66a, 400.7"
+      },
+      {
+        "what": "Coming back makes its enters trigger happen: You must return an untapped Forest or sacrifice it. Only the one untapped Forest can be returned; the four tapped ones can't.",
+        "rule": "603.6a, 118.12a"
+      },
+      {
+        "what": "End: Jungle Basin (tapped) and 4 tapped Forests on Your battlefield, one Forest in Your hand, Earth Rumble in Your graveyard.",
+        "rule": "608.2n"
+      }
+    ]
+  },
+  {
+    "id": "R2-198",
+    "status": "ok",
+    "setup": "3 seats. You (active, turn 3, main phase 1, no land played yet): Sam Kirk, Xenoanthropologist (3/3), Lab Dragon (5/5) and Saryth, the Viper's Fang (3/4) on the battlefield, none summoning sick; 2 untapped Forests; hand: Mosswort Bridge. Your library from the top: Twinflame Tyrant, Forest, Forest, Forest. Cara also controls a Sam Kirk, Xenoanthropologist. Opp: nothing.",
+    "play": [
+      "Play Mosswort Bridge. Its hideaway trigger resolves: exile Twinflame Tyrant face down.",
+      "Activate Saryth: pay {1} (Forest) and tap Saryth, target Mosswort Bridge; it untaps.",
+      "Activate Mosswort Bridge's last ability: pay {G} (Forest) and tap the Bridge.",
+      "It resolves: You cast Twinflame Tyrant without paying.",
+      "Resolve everything on the stack."
+    ],
+    "expect": [
+      {
+        "what": "Mosswort Bridge enters tapped; hideaway shows You four cards, one is exiled face down (the other players are not told which), the other three go to the bottom of Your library.",
+        "rule": "702.75a, 614.1c"
+      },
+      {
+        "what": "Creatures You control have total power 11 (3+5+3; the tapped Saryth counts), so You are offered to play the exiled card, and Twinflame Tyrant is cast during the resolution without mana.",
+        "rule": "608.2g, 608.2h"
+      },
+      {
+        "what": "Cara's Sam Kirk triggers, since You are an opponent of Cara; Your own Sam Kirk does not trigger.",
+        "rule": "603.2, 102.3, 109.5"
+      },
+      {
+        "what": "Cara's trigger resolves before Twinflame Tyrant does: Cara gets one Clue while the Tyrant is still on the stack. You get no Clue.",
+        "rule": "603.3, 608.1, 701.16a"
+      },
+      {
+        "what": "Twinflame Tyrant then enters under Your control.",
+        "rule": "608.3a"
+      }
+    ]
+  },
+  {
+    "id": "R2-199",
+    "status": "ok",
+    "setup": "4 seats. You (active, turn 3, main phase 1): Lieutenant Nyota Uhura (2/3, not summoning sick, not a commander here), lands: 4 Forests, 4 Islands, 1 Plains, hand: T'Pring, Never Parted. Opp: a Lab Bear (2/2). Dani's library from the top: Lightning Bolt, Lab Bear, Forest. Cara: nothing.",
+    "play": [
+      "Cast T'Pring with 3 Forests and 2 Islands.",
+      "T'Pring enters: targets Uhura and Opp's Lab Bear. On resolution You choose that they fight.",
+      "The draw trigger for the dead Bear resolves.",
+      "Activate Uhura: {4} (Forest, 2 Islands, Plains) and tap Uhura, target Dani.",
+      "On resolution cast Lightning Bolt without paying, target Uhura. Resolve everything."
+    ],
+    "expect": [
+      {
+        "what": "Uhura and the Lab Bear deal 2 to each other: the Bear dies, Uhura (toughness 3) survives with 2 damage, and You draw one card.",
+        "rule": "701.14a, 704.5g, 603.7b"
+      },
+      {
+        "what": "X is 3 (Forest, Island, Plains; nine lands but three names), so Dani exiles exactly the top 3 cards of their own library.",
+        "rule": "608.2h, 201.2"
+      },
+      {
+        "what": "You may cast Lightning Bolt from among them for free, but not the Lab Bear or the Forest; those two go to the bottom of Dani's library.",
+        "rule": "608.2g"
+      },
+      {
+        "what": "Lightning Bolt's 3 damage on top of the 2 already marked kills Uhura, and as Uhura fought this way this turn, You draw another card (2 in all).",
+        "rule": "120.6, 704.5g, 603.7b"
+      },
+      {
+        "what": "Lightning Bolt ends in Dani's graveyard, its owner's, not Yours.",
+        "rule": "608.2n"
+      }
+    ]
+  },
+  {
+    "id": "R2-200",
+    "status": "ok",
+    "setup": "4 seats, everyone at 40. You (active, turn 3, main phase 1): Djeru and Hazoret on the battlefield, hand empty, graveyard: exactly 7 Forests. Your library from the top: Lab Bear, The Warring Triad, Forest, Forest, Forest, Forest, Swamp, then Forests. Nobody else has creatures.",
+    "play": [
+      "Go to combat; attack Opp with Djeru and Hazoret.",
+      "The attack trigger resolves: exile The Warring Triad, the rest go to the bottom.",
+      "No blocks; damage.",
+      "Main phase 2: cast The Warring Triad from exile without paying; it resolves.",
+      "Activate The Warring Triad: tap it and mill a card, target player Cara. Let it resolve (Cara takes a green mana)."
+    ],
+    "expect": [
+      {
+        "what": "Djeru and Hazoret attacks without tapping (one or fewer cards in hand gives vigilance); Opp goes to 35.",
+        "rule": "702.20b, 508.1f"
+      },
+      {
+        "what": "The Warring Triad can be taken from the six cards: in the library it is a legendary creature card whatever is in Your graveyard. The Lab Bear is not legendary and can't be taken.",
+        "rule": "109.2, 701.20e"
+      },
+      {
+        "what": "It can be cast free in the second main phase the same turn. With 7 cards in Your graveyard it enters as a legendary artifact that is not a creature.",
+        "rule": "608.3a, 613.1d"
+      },
+      {
+        "what": "The mill is part of the cost: the Swamp goes to the graveyard as the ability is activated, making 8 cards, and The Warring Triad becomes a 5/5 creature (tapped) before the ability resolves.",
+        "rule": "601.2h, 602.2b, 701.17a, 613.1d"
+      },
+      {
+        "what": "The ability uses the stack (it targets, so it is no mana ability) and players get to respond; on resolution Cara, not You, gets one mana.",
+        "rule": "605.1a, 106.4"
+      }
+    ]
+  },
+  {
+    "id": "R2-201",
+    "status": "ok",
+    "setup": "3 seats, everyone at 40. You (active, turn 3, main phase 1): 4 Swamps and 3 Forests, hand: Binding the Old Gods, Iridescent Vinelasher. Your library: a Forest on top, an Underground Mortuary among the Forests further down. Cara: a Lab Relic. Opp: a Lab Elf.",
+    "play": [
+      "Cast Iridescent Vinelasher paying its offspring cost ({B} plus {2}: 3 Swamps); let it and the offspring trigger resolve.",
+      "Cast Binding the Old Gods (Swamp, 3 Forests); chapter I targets Cara's Lab Relic; resolve.",
+      "Pass the turn. Opp and Cara do nothing on their turns.",
+      "Your next turn (turn 6): draw, go to the main phase; chapter II triggers and resolves: put Underground Mortuary onto the battlefield.",
+      "Put the triggers on the stack: the two landfall triggers, one aimed at Opp and the other at Cara, and the surveil. Resolve all, keeping the card surveilled on top.",
+      "Play no land this turn."
+    ],
+    "expect": [
+      {
+        "what": "The offspring trigger makes a 1/1 token copy of Iridescent Vinelasher; the original is 1/2.",
+        "rule": "603.6a, 707.2"
+      },
+      {
+        "what": "Chapter I destroys Cara's Lab Relic. The second lore counter comes only as Your next first main phase begins, not in Opp's or Cara's turn.",
+        "rule": "715.3c, 715.2b"
+      },
+      {
+        "what": "Chapter II may find Underground Mortuary, a nonbasic land with the Forest type; it enters tapped.",
+        "rule": "205.3i, 701.23a"
+      },
+      {
+        "what": "The land put onto the battlefield triggers landfall on both the Vinelasher and its token, each trigger with a target of its own, plus the Mortuary's surveil.",
+        "rule": "603.2c, 603.3d, 305.4"
+      },
+      {
+        "what": "With one trigger aimed at each, Opp and Cara both end at 39; You stay at 40. Binding the Old Gods stays on the battlefield with 2 lore counters.",
+        "rule": "120.3a, 715.4"
+      }
+    ]
+  },
+  {
+    "id": "R2-202",
+    "status": "ok",
+    "setup": "4 seats. You at 40 (active, turn 3, main phase 1): 8 Swamps, hand: Archon of Cruelty. Opp at 40: Kokusho, the Evening Star as only creature (not a commander here), one card in hand (a Forest). Cara at 40. Dani at 4 life.",
+    "play": [
+      "Cast Archon of Cruelty with 8 Swamps; it resolves.",
+      "Its enters trigger targets Opp and resolves: Opp sacrifices Kokusho, discards the Forest, loses 3; You draw and gain 3.",
+      "Kokusho's trigger resolves."
+    ],
+    "expect": [
+      {
+        "what": "Opp must sacrifice Kokusho (the only creature), then discards, then loses 3 (37); You draw a card and are at 43 before Kokusho's trigger goes on the stack.",
+        "rule": "608.2c, 701.21a, 704.3"
+      },
+      {
+        "what": "Kokusho's trigger is Opp's: You, Cara and Dani each lose 5. You go to 38, Cara to 35. Opp loses nothing to it.",
+        "rule": "603.3a, 109.5, 102.3"
+      },
+      {
+        "what": "Dani loses the full 5 (from 4 to -1), so Opp gains 15, ending at 52.",
+        "rule": "119.3, 608.2h"
+      },
+      {
+        "what": "Dani loses the game; the game goes on with You, Opp and Cara.",
+        "rule": "704.5a, 800.4a"
+      }
+    ]
+  },
+  {
+    "id": "R2-203",
+    "status": "ok",
+    "setup": "4 seats, everyone at 40. You (active, turn 3, main phase 1): 4 Forests, 5 Mountains, 2 Swamps, a Lab Elf (1/1); hand: Threats Around Every Corner, Chandra's Ignition. Your library from the top: Hunted Horror, Lightning Bolt, then Forests. Opp: a Lab Dragon (5/5). Cara and Dani: no creatures.",
+    "play": [
+      "Cast Threats Around Every Corner with the 4 Forests; resolve it and its manifest dread: put Hunted Horror face down, Lightning Bolt to the graveyard.",
+      "The second trigger resolves: fetch a basic Forest.",
+      "Cast Chandra's Ignition with the 5 Mountains, target the face-down creature.",
+      "While it is on the stack, turn the face-down Hunted Horror face up for {B}{B} (2 Swamps).",
+      "Resolve Chandra's Ignition."
+    ],
+    "expect": [
+      {
+        "what": "Manifest dread shows two cards: one becomes a face-down colourless 2/2 with no name, the other goes to Your graveyard.",
+        "rule": "701.62a, 701.40a, 708.2a"
+      },
+      {
+        "what": "The face-down creature made by Threats Around Every Corner's own trigger makes its second ability trigger: a basic land enters tapped.",
+        "rule": "603.6a, 708.3"
+      },
+      {
+        "what": "Turning Hunted Horror face up costs its mana cost, doesn't use the stack, and may be done while the sorcery waits. Its enters ability doesn't trigger: no opponent gets Centaurs.",
+        "rule": "701.40b, 116.2b, 708.8"
+      },
+      {
+        "what": "The target is still legal (same permanent) and its power is read on resolution: 7, not 2. Opp, Cara and Dani each go to 33.",
+        "rule": "708.8, 608.2h"
+      },
+      {
+        "what": "The 7 damage also kills Opp's Lab Dragon and Your own Lab Elf; Hunted Horror takes none and You stay at 40.",
+        "rule": "120.2b, 704.5g"
+      }
+    ]
+  },
+  {
+    "id": "R2-204",
+    "status": "ok",
+    "setup": "3 seats, everyone at 40. You (active, turn 3, main phase 1): Lab Dragon (5/5) and Lab Bear (2/2), 7 Mountains, hand: Great Train Heist. Opp and Cara: no creatures.",
+    "play": [
+      "Go to combat; attack Opp with the Lab Dragon and Cara with the Lab Bear. No blocks.",
+      "In the declare blockers step cast Great Train Heist with all three modes, target opponent Opp. Resolve it.",
+      "Combat damage; resolve the Treasure trigger.",
+      "In the additional combat phase attack Opp with both creatures. No blocks. Damage; resolve the triggers."
+    ],
+    "expect": [
+      {
+        "what": "The spell costs {R} plus all three mode costs: 7 mana in total, so all 7 Mountains are tapped.",
+        "rule": "702.172a, 700.2h, 601.2f"
+      },
+      {
+        "what": "The two creatures get +1/+0 and first strike and deal their damage only once, in the first-strike step: Opp takes 6 (34), Cara takes 3 (37).",
+        "rule": "702.7b, 510.4, 613.4c"
+      },
+      {
+        "what": "Only damage to Opp counts for the Treasures: one tapped Treasure from the first combat, none for the Lab Bear hitting Cara.",
+        "rule": "603.7b, 603.2c"
+      },
+      {
+        "what": "Both creatures were untapped and there is a second combat phase right after the first, with no main phase between; both can attack again.",
+        "rule": "500.8, 506.4b"
+      },
+      {
+        "what": "The second combat deals 6 + 3 to Opp (25) and makes one Treasure for each creature: 3 tapped Treasures in all. Cara ends at 37.",
+        "rule": "603.2c, 611.2a"
+      }
+    ]
+  },
+  {
+    "id": "R2-205",
+    "status": "ok",
+    "setup": "2 seats, both at 40. You (active, turn 3, main phase 1): Copperhorn Scout (1/1) and Lab Bear (2/2), not summoning sick, 18 Forests, hand: Finale of Devastation. An Allosaurus Shepherd is in Your library. Opp: no creatures.",
+    "play": [
+      "Cast Finale of Devastation with X=10 (12 Forests); find Allosaurus Shepherd in the library.",
+      "Go to combat; attack with Copperhorn Scout and Allosaurus Shepherd, Lab Bear stays home.",
+      "Copperhorn Scout's trigger resolves.",
+      "No blocks. In the declare blockers step activate Allosaurus Shepherd's ability (6 Forests); resolve.",
+      "Combat damage."
+    ],
+    "expect": [
+      {
+        "what": "Allosaurus Shepherd goes from the library to the battlefield and gets +10/+10 and haste with the others: Scout 11/11, Shepherd 11/11, Bear 12/12. The library is shuffled.",
+        "rule": "608.2c, 611.2c, 701.24a"
+      },
+      {
+        "what": "The Shepherd may attack although it came this turn.",
+        "rule": "702.10b"
+      },
+      {
+        "what": "The Scout's trigger untaps the attacking Shepherd, which goes on attacking; the Scout itself stays tapped.",
+        "rule": "506.4b, 508.3a"
+      },
+      {
+        "what": "The Shepherd's ability sets base 5/5 only for the Elves, and the +10/+10 still applies on top: Scout and Shepherd are 15/15 Dinosaurs too, while the Lab Bear stays 12/12.",
+        "rule": "613.4b, 613.4c"
+      },
+      {
+        "what": "30 combat damage: Opp goes to 10.",
+        "rule": "510.1b, 120.3a"
+      }
+    ]
+  },
+  {
+    "id": "R2-206",
+    "status": "ok",
+    "setup": "2 seats. You (active, turn 3, main phase 1): 1 Swamp and 1 untapped Treasure token, hand: two copies of Fatal Push. No permanent of Yours has left the battlefield this turn. Opp: Kaalia of the Vast (mana value 4, not a commander here).",
+    "play": [
+      "Cast the first Fatal Push with the Swamp, target Kaalia; resolve.",
+      "Cast the second Fatal Push, target Kaalia, paying {B} by tapping and sacrificing the Treasure; resolve."
+    ],
+    "expect": [
+      {
+        "what": "The first Fatal Push may legally target Kaalia although its mana value is 4.",
+        "rule": "601.2c, 115.1"
+      },
+      {
+        "what": "The first one resolves and does nothing to Kaalia: mana value 4 is over 2 and no permanent of Yours left the battlefield this turn. It goes to Your graveyard.",
+        "rule": "608.2c, 202.3"
+      },
+      {
+        "what": "Sacrificing the Treasure, a token, as payment counts as a permanent leaving the battlefield under Your control.",
+        "rule": "111.10a, 601.2h, 608.2i"
+      },
+      {
+        "what": "The second one, checking on resolution, destroys Kaalia, which goes to Opp's graveyard.",
+        "rule": "608.2h, 701.8a"
+      }
+    ]
+  },
+  {
+    "id": "R2-207",
+    "status": "ok",
+    "setup": "2 seats. The scene begins in Your upkeep of turn 3 (You active, no card drawn yet this turn). You at 40: Sylvan Library, Surrak and Goreclaw, 4 Forests, hand: Sign in Blood. Your library from the top: Glistening Sphere, Copperhorn Scout, Allosaurus Shepherd, then Forests. Opp has 2 poison counters.",
+    "play": [
+      "Draw step: the normal draw (Glistening Sphere).",
+      "Sylvan Library's trigger resolves: say yes and draw two (Copperhorn Scout, Allosaurus Shepherd).",
+      "Choose Glistening Sphere and Allosaurus Shepherd. For Glistening Sphere pay 4 life; put Allosaurus Shepherd on top of the library.",
+      "Main phase: cast Copperhorn Scout (1 Forest); resolve it and Surrak and Goreclaw's trigger.",
+      "Cast Glistening Sphere (3 Forests); resolve; proliferate choosing Copperhorn Scout and Opp."
+    ],
+    "expect": [
+      {
+        "what": "The normal draw comes first and Glistening Sphere, drawn that way, can be one of the two chosen cards; Sign in Blood, in hand before the turn, can't.",
+        "rule": "504.1, 504.2, 608.2i"
+      },
+      {
+        "what": "The payment is asked for each of the two cards separately: 4 life is paid once, You are at 36, Glistening Sphere stays in hand.",
+        "rule": "118.12a, 119.4"
+      },
+      {
+        "what": "Allosaurus Shepherd is the top card of Your library; Your hand is Sign in Blood, Glistening Sphere, Copperhorn Scout.",
+        "rule": "608.2c"
+      },
+      {
+        "what": "Copperhorn Scout gets a +1/+1 counter and haste (2/2). Glistening Sphere, no creature, gets none and enters tapped.",
+        "rule": "603.6a, 122.1a, 614.1c"
+      },
+      {
+        "what": "Proliferating gives the Scout a second +1/+1 counter (3/3) and Opp a third poison counter.",
+        "rule": "701.34a"
+      }
+    ]
+  },
+  {
+    "id": "R2-208",
+    "status": "ok",
+    "setup": "4 seats, everyone at 40. It is Opp's turn (Opp active, main phase 1). You: 3 Plains, 2 Swamps, a Lab Elf (1/1) untapped, hand: Inkshield. Opp, none summoning sick: Lab Dragon (5/5), Lab Elf (1/1), Lab Bear A and Lab Bear B (2/2). Cara and Dani: no creatures.",
+    "play": [
+      "Opp attacks You with Lab Dragon, Lab Elf and Lab Bear A, and Cara with Lab Bear B.",
+      "You block Lab Bear A with Your Lab Elf; nothing else is blocked.",
+      "In the declare blockers step You cast Inkshield with the five lands; it resolves.",
+      "Combat damage is dealt."
+    ],
+    "expect": [
+      {
+        "what": "No Inklings appear as Inkshield resolves; they come when combat damage is actually prevented.",
+        "rule": "615.1, 615.5"
+      },
+      {
+        "what": "All 6 combat damage to You (5 from the Dragon, 1 from the Elf) is prevented: You stay at 40.",
+        "rule": "615.1a, 510.1b"
+      },
+      {
+        "what": "You create exactly 6 Inklings, white and black 2/1 with flying: one per damage prevented, not per attacker.",
+        "rule": "615.5, 701.7a"
+      },
+      {
+        "what": "Damage to Your blocking Lab Elf is not prevented and makes no Inklings: it dies, Lab Bear A survives with 1 damage.",
+        "rule": "510.1c, 704.5g"
+      },
+      {
+        "what": "Cara is not protected: Cara takes 2 from Lab Bear B and goes to 38.",
+        "rule": "109.5, 120.3a"
+      }
+    ]
+  },
+  {
+    "id": "R2-209",
+    "status": "ok",
+    "setup": "2 seats, both at 40. You (active, turn 3, main phase 1): Lab Dragon (red), 2 Plains, 2 Mountains, 4 Forests; hand: Ajani, Nacatl Pariah; Lightning Bolt; Pest Infestation; Artifact Mutation. Opp: Glistening Sphere (mana value 3) and a Lab Relic.",
+    "play": [
+      "Cast Ajani with 2 Plains; the enters trigger makes a Cat Warrior.",
+      "Cast Lightning Bolt (Mountain) on the Cat Warrior token. When it dies, Ajani's trigger resolves: You say yes.",
+      "Cast Pest Infestation with X=1 (3 Forests), target Lab Relic.",
+      "Cast Artifact Mutation (Mountain, Forest), target Glistening Sphere.",
+      "Activate Ajani's 0 ability; the follow-up trigger targets Opp."
+    ],
+    "expect": [
+      {
+        "what": "When the other Cat dies, Ajani is exiled and returns as a planeswalker with 3 loyalty; one of the loyalty abilities may be used this same turn.",
+        "rule": "712.11a, 306.5b, 606.3"
+      },
+      {
+        "what": "Pest Infestation destroys the Lab Relic and makes 2 Pests (twice X).",
+        "rule": "608.2c, 107.3"
+      },
+      {
+        "what": "Artifact Mutation destroys Glistening Sphere and makes 3 Saprolings (its mana value).",
+        "rule": "608.2h, 202.3"
+      },
+      {
+        "what": "The 0 ability makes a Cat Warrior; the target of the damage is asked for only after that, by a separate trigger, which exists because You control the red Lab Dragon.",
+        "rule": "603.12, 603.3d"
+      },
+      {
+        "what": "The damage is the number of creatures You control on resolution, the new Cat included: Dragon 1 + Pests 2 + Saprolings 3 + Cat 1 = 7; Ajani, a planeswalker, isn't counted. Opp goes to 33 and Ajani stays at 3 loyalty.",
+        "rule": "608.2h, 606.4"
+      }
+    ]
+  },
+  {
+    "id": "R2-210",
+    "status": "ok",
+    "setup": "2 seats. You (active, turn 3, main phase 1): Clive, Ifrit's Dominant (front face, not summoning sick, not a commander here), 6 Mountains, hand empty. Your library is Forests only. Opp: a Lab Dragon (5/5).",
+    "play": [
+      "Activate Clive's transforming ability with 6 Mountains; it resolves.",
+      "Chapter I: Ifrit fights Opp's Lab Dragon.",
+      "No attack; pass. Opp does nothing on turn 4.",
+      "Turn 5: draw a Forest, chapter II resolves; play no land, do nothing, pass. Opp does nothing on turn 6.",
+      "Turn 7: draw a Forest, chapter III resolves. The returned Clive's enters trigger resolves: You say yes and discard the hand (2 Forests).",
+      "Try to activate Clive's transforming ability (6 untapped Mountains plus the four red mana)."
+    ],
+    "expect": [
+      {
+        "what": "Clive returns as Ifrit, a 9/9 Saga creature with one lore counter; chapter I kills the Lab Dragon and Ifrit survives with 5 damage.",
+        "rule": "712.11a, 715.3a, 701.14a, 704.5g"
+      },
+      {
+        "what": "Turn 5: chapter II (second counter) adds four red mana by a trigger that uses the stack, and Ifrit stays on the battlefield (only two counters). Unspent, the mana is gone when the main phase ends.",
+        "rule": "715.3c, 605.1b, 500.5"
+      },
+      {
+        "what": "Turn 7: chapter III adds four red mana and, with three counters, exiles Ifrit and returns it front face up as Clive, with no lore counters. It is not sacrificed as a finished Saga.",
+        "rule": "715.2c, 715.4, 400.7"
+      },
+      {
+        "what": "Clive's enters trigger happens: You discard 2 Forests and draw 2 cards, for a devotion to red of 2 (Clive's own two red symbols).",
+        "rule": "603.6a, 700.5"
+      },
+      {
+        "what": "Activating the transforming ability again is refused that turn, though the mana is there: this Clive is new and has no haste.",
+        "rule": "302.6, 400.7, 602.5a"
+      }
+    ]
+  },
+  {
+    "id": "R2-211",
+    "status": "ok",
+    "setup": "2 seats, both at 40. You (active, turn 3, main phase 1): 3 Forests, 2 Mountains, one untapped Treasure token, one untapped Glistening Sphere (the card, not a token); hand: Roxanne, Starfall Savant and three copies of Lightning Bolt. No poison counters.",
+    "play": [
+      "Cast Roxanne with the 5 lands; the enters trigger makes a Meteorite; its trigger targets Opp.",
+      "Tap and sacrifice the Treasure for red.",
+      "With the mana in the pool cast two Lightning Bolts at Opp; resolve both.",
+      "Tap Glistening Sphere for red and cast the third Lightning Bolt at Opp; resolve."
+    ],
+    "expect": [
+      {
+        "what": "The Meteorite enters tapped and its own enters trigger deals 2 to Opp (38). It can't be tapped for mana this turn.",
+        "rule": "603.6a, 118.3"
+      },
+      {
+        "what": "Tapping the Treasure gives the red mana chosen, and Roxanne adds one more red at once, without the stack, even though the Treasure is already gone: two red in the pool.",
+        "rule": "106.12, 605.1b, 605.4a"
+      },
+      {
+        "what": "The extra mana can only be of a type the Treasure produced (red): no other colour is offered.",
+        "rule": "106.12a"
+      },
+      {
+        "what": "Glistening Sphere is an artifact but no token: tapping it gives only one red, with nothing extra.",
+        "rule": "111.1, 106.12a"
+      },
+      {
+        "what": "Three Lightning Bolts: Opp ends at 29.",
+        "rule": "120.3a"
+      }
+    ]
+  },
+  {
+    "id": "R2-212",
+    "status": "ok",
+    "setup": "2 seats, both at 40. The scene begins in Your upkeep of turn 3 (You active; nobody has drawn a card this turn). You: Malcolm, Alluring Scoundrel with 3 chorus counters, King T'Challa (front face), Reconnaissance Mission; no lands needed; hand: Sign in Blood only. Library: Forests. Opp: no creatures, hand empty.",
+    "play": [
+      "Draw step: draw a Forest. Play nothing in the main phase.",
+      "Go to combat; attack with Malcolm alone; no block; damage.",
+      "Of the two triggers put Reconnaissance Mission's on the stack first and Malcolm's on top.",
+      "Malcolm's resolves: fourth counter, draw, discard Sign in Blood, cast it for free with target Opp.",
+      "Resolve King T'Challa's trigger, then Sign in Blood, then King T'Challa's next trigger, then Reconnaissance Mission's (say yes)."
+    ],
+    "expect": [
+      {
+        "what": "Malcolm deals 2 (Opp 38) and gets its fourth chorus counter before the count is checked, so You may cast the discarded card this time.",
+        "rule": "510.3a, 608.2c"
+      },
+      {
+        "what": "Sign in Blood is cast from the graveyard during combat, though it is a sorcery, for no mana.",
+        "rule": "608.2g, 118.9"
+      },
+      {
+        "what": "Malcolm's draw is Your second of the turn, so King T'Challa triggers and that draw comes before Sign in Blood resolves.",
+        "rule": "603.2, 603.3, 121.2"
+      },
+      {
+        "what": "Sign in Blood: Opp draws two and loses 2 (Opp at 36); Opp's second card of the turn makes King T'Challa trigger again, once, for You.",
+        "rule": "603.2c, 121.2, 119.3"
+      },
+      {
+        "what": "Your draws: turn, Malcolm, T'Challa twice, Reconnaissance Mission: 5 in all. The later draws of Yours don't trigger T'Challa again. You end with 5 Forests in hand, Sign in Blood in the graveyard.",
+        "rule": "121.1, 603.2c"
+      }
+    ]
+  },
+  {
+    "id": "R2-213",
+    "status": "ok",
+    "setup": "2 seats. You (active, turn 3, main phase 1): 1 Plains and 7 Forests, hand: Buried in the Garden, Artifact Mutation, Pest Infestation. Opp: a Lab Dragon and an untapped Glistening Sphere (mana value 3).",
+    "play": [
+      "Cast Buried in the Garden with Plains and 3 Forests, enchanting one of the untapped Forests; its enters trigger exiles Opp's Lab Dragon.",
+      "Tap the enchanted Forest for mana, choosing red for the extra mana.",
+      "With that green and red cast Artifact Mutation on Glistening Sphere; resolve.",
+      "Cast Pest Infestation with X=1 (the last 3 Forests), target Your own Buried in the Garden; resolve."
+    ],
+    "expect": [
+      {
+        "what": "The Aura spell may target only a land; the Lab Dragon is exiled by the enters trigger, which targets a nonland permanent You don't control.",
+        "rule": "303.4a, 603.3d"
+      },
+      {
+        "what": "Tapping the enchanted Forest gives {G} plus one mana of a colour You choose freely (red here), at once and without the stack.",
+        "rule": "605.1b, 605.4a, 106.12a"
+      },
+      {
+        "what": "That one Forest alone pays Artifact Mutation: Glistening Sphere is destroyed and You create 3 Saprolings.",
+        "rule": "608.2h, 202.3"
+      },
+      {
+        "what": "Pest Infestation destroys the Aura and makes 2 Pests; the Lab Dragon returns immediately under Opp's control, without any ability going on the stack.",
+        "rule": "610.3, 610.3c"
+      },
+      {
+        "what": "From then on the Forest it enchanted is an ordinary Forest.",
+        "rule": "611.3a"
+      }
+    ]
+  },
+  {
+    "id": "R2-214",
+    "status": "ok",
+    "setup": "4 seats, everyone at 40. You (active, turn 3, main phase 1): Whip of Erebos (untapped), 4 Swamps, graveyard: Kokusho, the Evening Star (not a commander here). Nobody has creatures.",
+    "play": [
+      "Activate Whip of Erebos with 4 Swamps, target Kokusho; resolve.",
+      "Go to combat; attack Cara with Kokusho; no block; damage.",
+      "Go to Your end step; the delayed trigger resolves."
+    ],
+    "expect": [
+      {
+        "what": "Kokusho returns to the battlefield under Your control with haste and can attack the same turn.",
+        "rule": "702.10b, 602.5d"
+      },
+      {
+        "what": "Whip of Erebos gives it lifelink: Cara goes to 35 and You to 45.",
+        "rule": "702.15b, 120.3f"
+      },
+      {
+        "what": "At the beginning of the end step Kokusho is exiled by a trigger that uses the stack; it ends in Your exile zone, not the graveyard.",
+        "rule": "603.7a, 513.1, 701.13a"
+      },
+      {
+        "what": "Being exiled is not dying: Kokusho's trigger does not happen. Final life: You 45, Cara 35, Opp and Dani 40.",
+        "rule": "700.4"
+      }
+    ]
+  },
+  {
+    "id": "R2-215",
+    "status": "ok",
+    "setup": "2 seats, both at 40. You (active, turn 3, main phase 1): 4 Swamps, 1 Mountain; hand: two copies of Stitch Together and a Lightning Bolt. Your graveyard has exactly 6 cards: Archaeomancer, Kokusho, the Evening Star, and 4 Forests.",
+    "play": [
+      "Cast the first Stitch Together (2 Swamps), target Archaeomancer; resolve.",
+      "Cast Lightning Bolt at Opp (Mountain); resolve.",
+      "Cast the second Stitch Together (2 Swamps), target Kokusho; resolve."
+    ],
+    "expect": [
+      {
+        "what": "The first Stitch Together sees 6 cards (it is itself still on the stack, not in the graveyard), so Archaeomancer goes to Your hand, not to the battlefield.",
+        "rule": "608.2h, 608.2n"
+      },
+      {
+        "what": "After Lightning Bolt (Opp at 37) Your graveyard has 7 cards: Kokusho, 4 Forests, Stitch Together, Lightning Bolt.",
+        "rule": "608.2n, 404.1"
+      },
+      {
+        "what": "The second Stitch Together sees 7 cards, its target counted among them: Kokusho goes to the battlefield under Your control instead of to hand.",
+        "rule": "608.2h, 614.1a"
+      },
+      {
+        "what": "At the end Your graveyard has 7 cards: 4 Forests, Lightning Bolt and both Stitch Togethers.",
+        "rule": "608.2n"
+      }
+    ]
+  },
+  {
+    "id": "R2-216",
+    "status": "ok",
+    "setup": "2 seats. You (active, turn 3, main phase 1): Galadriel, Light of Valinor (3/3), 1 Forest, 4 Islands; hand: Noble Hierarch, Archaeomancer, Copperhorn Scout; graveyard: Sign in Blood. Your library from the top: Lightning Bolt, Swamp, Fatal Push, then Forests.",
+    "play": [
+      "Cast Noble Hierarch (Forest). Galadriel's trigger: choose scry 2 and draw. Put both cards on the bottom, then draw.",
+      "Cast Archaeomancer (4 Islands). Put Galadriel's trigger on the stack first, choosing the three green mana, and Archaeomancer's trigger on top, target Sign in Blood. Resolve both.",
+      "Cast Copperhorn Scout with one of the green mana. Galadriel's trigger: the counters. Resolve."
+    ],
+    "expect": [
+      {
+        "what": "The mode is chosen as the trigger is put on the stack. For Noble Hierarch: scry sees Lightning Bolt and Swamp, both go to the bottom, and the card drawn is Fatal Push.",
+        "rule": "700.2b, 603.3c, 701.22a"
+      },
+      {
+        "what": "For Archaeomancer's entry the scry mode is no longer offered; the mana and the counters are.",
+        "rule": "700.2b, 603.3c"
+      },
+      {
+        "what": "The mana mode uses the stack (it triggers from a creature entering, not from mana), so Archaeomancer's trigger on top resolves first and Sign in Blood returns to hand; then {G}{G}{G} is added.",
+        "rule": "605.1b, 608.1, 106.4"
+      },
+      {
+        "what": "For the third creature only the counters mode is left. It puts one +1/+1 counter on every creature You control: Galadriel 4/4, Hierarch 1/2, Archaeomancer 2/3, Scout 2/2.",
+        "rule": "700.2b, 122.1a"
+      },
+      {
+        "what": "Your hand at the end: Fatal Push and Sign in Blood; {G}{G} is still in the pool until the main phase ends.",
+        "rule": "500.5, 106.4"
+      }
+    ]
+  },
+  {
+    "id": "R2-217",
+    "status": "ok",
+    "setup": "2 seats, both at 40. You (active, turn 3, main phase 1): Daring Piracy, Dour Port-Mage, 1 Mountain, hand: Frantic Scapegoat. Your library: Forests. Opp: one untapped Lab Bear.",
+    "play": [
+      "Cast Frantic Scapegoat; its enters trigger suspects it.",
+      "Go to combat: Daring Piracy's trigger makes the Pirate. Frantic Scapegoat's trigger resolves: say yes, suspect the Pirate.",
+      "Attack with the Pirate alone. Opp tries to block with the Lab Bear, then doesn't block.",
+      "Go to Your end step; resolve the exile and what follows."
+    ],
+    "expect": [
+      {
+        "what": "Frantic Scapegoat is suspected on entering: menace, and it can't block.",
+        "rule": "701.60a, 701.60c"
+      },
+      {
+        "what": "The Pirate token entering makes the still suspected Scapegoat trigger; after You say yes the Pirate is suspected and the Scapegoat no longer is (no menace, can block).",
+        "rule": "603.6a, 603.4, 701.60a"
+      },
+      {
+        "what": "The Pirate has haste and attacks at once; the single Lab Bear can't block it because of menace. Opp goes to 39.",
+        "rule": "702.10b, 702.111b, 702.111c"
+      },
+      {
+        "what": "At the beginning of the end step the Pirate is exiled and, a token, ceases to exist.",
+        "rule": "603.7a, 111.7"
+      },
+      {
+        "what": "Leaving that way is not dying, and a token counts: Dour Port-Mage triggers once and You draw one card.",
+        "rule": "603.10a, 700.4, 111.7"
+      }
+    ]
+  },
+  {
+    "id": "R2-218",
+    "status": "ok",
+    "setup": "2 seats. You (active, turn 3, main phase 1): 8 Swamps, hand: two copies of Haunting Voyage. Your graveyard: Kokusho, the Evening Star; Twinflame Tyrant; Ancient Copper Dragon; Lab Dragon A; Lab Dragon B; Archaeomancer. None is a commander. Opp: nothing.",
+    "play": [
+      "Foretell one Haunting Voyage ({2}: 2 Swamps).",
+      "Cast the other from hand with 6 Swamps. On resolution choose Dragon and return Kokusho and Twinflame Tyrant.",
+      "Do not attack; pass. Opp does nothing on turn 4.",
+      "Turn 5: draw, then cast the foretold Haunting Voyage for 7 Swamps. On resolution choose Dragon."
+    ],
+    "expect": [
+      {
+        "what": "Foretelling costs {2}, uses no stack, and leaves the card face down in exile; it can't be cast on turn 3.",
+        "rule": "702.143a, 702.143b, 116.2h"
+      },
+      {
+        "what": "Nothing is targeted when Haunting Voyage is cast: the creature type and the cards are chosen on resolution. Cast from hand it returns at most two; the other three Dragons stay in the graveyard.",
+        "rule": "608.2d, 115.1"
+      },
+      {
+        "what": "Archaeomancer, not a Dragon, isn't offered.",
+        "rule": "608.2d, 205.3m"
+      },
+      {
+        "what": "On turn 5 the foretold copy costs {5}{B}{B} and returns all the Dragons, with no choice of two: Ancient Copper Dragon and both Lab Dragons. You control five Dragons.",
+        "rule": "702.143a, 702.143c, 614.1a"
+      },
+      {
+        "what": "Your graveyard ends as Archaeomancer and both Haunting Voyages.",
+        "rule": "608.2n"
+      }
+    ]
+  },
+  {
+    "id": "R2-219",
+    "status": "ok",
+    "setup": "3 seats. You (active, turn 3, main phase 1): Entity Tracker (2/3), 4 Forests, 2 Plains, hand: Mirari's Wake, Journey to Nowhere. Library: Forests. Cara: Lab Dragon, 1 Mountain, hand: Lightning Bolt. Opp: nothing.",
+    "play": [
+      "Cast Mirari's Wake with 4 Forests and 1 Plains; resolve it and Entity Tracker's trigger.",
+      "Tap the last Plains for mana and cast Journey to Nowhere with the mana; it resolves.",
+      "Put the triggers on the stack: Entity Tracker's draw and Journey's exile, target Cara's Lab Dragon.",
+      "In response Cara taps the Mountain and casts Lightning Bolt on Entity Tracker; resolve it.",
+      "Resolve the rest."
+    ],
+    "expect": [
+      {
+        "what": "Mirari's Wake entering makes You draw a card, and Entity Tracker becomes 3/4.",
+        "rule": "603.6a, 611.3a, 613.4c"
+      },
+      {
+        "what": "The single Plains gives {W} and Mirari's Wake adds one more {W} at once, without the stack: enough for the whole {1}{W}.",
+        "rule": "605.1b, 605.4a, 106.12a"
+      },
+      {
+        "what": "Cara's Mountain gives Cara one red only: Mirari's Wake looks at lands You tap.",
+        "rule": "109.5"
+      },
+      {
+        "what": "Entity Tracker takes 3 from Lightning Bolt and survives with toughness 4.",
+        "rule": "613.4c, 704.5g"
+      },
+      {
+        "what": "Journey to Nowhere entering draws You a second card, and Cara's Lab Dragon is exiled.",
+        "rule": "603.6a, 701.13a"
+      }
+    ]
+  },
+  {
+    "id": "R2-220",
+    "status": "ok",
+    "setup": "2 seats, both at 40. You (active, turn 3, main phase 1, no land played yet): Exploration, Lab Bear (2/2), 4 Forests; hand: Springheart Nantuko, Underground Mortuary, Cabaretti Courtyard. Your library from the top: Lightning Bolt, then Forests, with one basic Plains and one Treetop Village further down.",
+    "play": [
+      "Cast Springheart Nantuko for its bestow cost (2 Forests) on the Lab Bear.",
+      "Play Underground Mortuary. Resolve surveil (Lightning Bolt to the graveyard) and the landfall trigger, paying {1}{G} with the other 2 Forests.",
+      "Play Cabaretti Courtyard. Resolve the landfall trigger (no payment) and the Courtyard's trigger.",
+      "The follow-up trigger resolves: fetch the basic Plains.",
+      "Resolve the last landfall trigger (no payment)."
+    ],
+    "expect": [
+      {
+        "what": "Bestowed, Springheart Nantuko is an Aura and no creature: the Lab Bear is 3/3.",
+        "rule": "702.103b, 613.4c"
+      },
+      {
+        "what": "Underground Mortuary enters tapped, surveils 1 and triggers landfall. Paying makes a token copy of the Lab Bear, which is 2/2 (the Aura's bonus isn't copied), and no Insect.",
+        "rule": "701.25a, 707.2, 118.12"
+      },
+      {
+        "what": "Cabaretti Courtyard is sacrificed as its trigger resolves; the search comes from a separate trigger after that.",
+        "rule": "603.12, 701.21a"
+      },
+      {
+        "what": "The search offers only basic Mountain, Forest and Plains cards, not Treetop Village; the Plains enters tapped and You gain 1 life (41).",
+        "rule": "305.8, 701.23a, 119.3"
+      },
+      {
+        "what": "The Courtyard and the fetched Plains each trigger landfall too: without payment each makes a 1/1 Insect. At the end You control the Lab Bear, its token copy and 2 Insects.",
+        "rule": "603.6a, 305.4, 118.12"
+      }
+    ]
+  }
+]

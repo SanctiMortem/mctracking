@@ -402,6 +402,8 @@ type DistributiveOmit<T, K extends keyof never> = T extends unknown ? Omit<T, K>
 export interface CombatState {
   attackingSeat: SeatId;
   /** `lost`: the planeswalker or battle it attacks was removed from combat (506.4): it attacks nothing any more, even if that permanent is back (506.4c). */
+  /** Creatures were declared as attackers or put onto the battlefield attacking (508.8). */
+  joined?: true;
   attackers: { iid: string; defender: SeatId; planeswalker?: string; lost?: true; blockedBy: string[]; blocked: boolean }[];
   /** Blocker → the attackers it blocks. */
   blockers: Record<string, string[]>;
@@ -646,7 +648,8 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
       return { ...o, seq, entered };
     }
     case 'combat':
-      return { ...o, seq, combat: e.combat };
+      // 508.8: once something attacks, the combat has its later steps, whatever becomes of the attackers.
+      return { ...o, seq, combat: e.combat?.attackers.length ? { ...e.combat, joined: true } : e.combat };
     case 'goldfish': {
       const g = o.goldfish ?? { life: 40, poison: 0 };
       return { ...o, seq, goldfish: { life: g.life + (e.life ?? 0), poison: g.poison + (e.poison ?? 0) } };

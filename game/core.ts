@@ -344,7 +344,7 @@ function remint(d: Draft, iid: string): string {
   return next;
 }
 
-function placeLibraryBatch(d: Draft, batch: string[], where: 'top' | 'bottom') {
+function placeLibraryBatch(d: Draft, batch: string[], where: 'top' | 'bottom', under = 0) {
   // Group by owner; within one owner keep the order given (first ends highest).
   const byOwner = new Map<SeatId, string[]>();
   for (const iid of batch) {
@@ -353,7 +353,7 @@ function placeLibraryBatch(d: Draft, batch: string[], where: 'top' | 'bottom') {
   }
   for (const [owner, ids] of byOwner) {
     const lib = d.zone(owner, 'library');
-    if (where === 'top') lib.unshift(...ids);
+    if (where === 'top') lib.splice(Math.min(under, lib.length), 0, ...ids);
     else lib.push(...ids);
   }
 }
@@ -441,7 +441,7 @@ export function apply(state: TableState, event: TableEvent): TableState {
       event.iids.forEach((iid, i) =>
         moveOne(d, iid, event.seat, event.to, event.positions?.[i] ?? null, batch, !!event.keepCounters, !!event.put, !!event.faceDown && event.to === 'battlefield'),
       );
-      placeLibraryBatch(d, batch, where);
+      placeLibraryBatch(d, batch, where, event.under ?? 0);
       // Put onto the battlefield face down (manifest, 701.40): part of the move, so it enters face down.
       if (event.faceDown && (event.to === 'battlefield' || event.to === 'exile')) for (const iid of event.iids) d.card(iid).faceDown = true;
       if (event.faceDown && event.unseen && event.to === 'exile') for (const iid of event.iids) d.card(iid).unseen = true;
@@ -857,6 +857,19 @@ export function apply(state: TableState, event: TableEvent): TableState {
       const p = d.player(event.seat);
       const n = Math.max(0, (p.commanderCasts[event.defId] ?? 0) + event.delta);
       if (n) p.commanderCasts[event.defId] = n; else delete p.commanderCasts[event.defId];
+      break;
+    }
+
+    case 'put_back': {
+      for (const { card } of event.cards) {
+        const loc = locate(d.next, card.iid);
+        if (loc) { const list = d.zone(loc.seat, loc.zone); list.splice(list.indexOf(card.iid), 1); }
+      }
+      for (const { card, seat, zone, at } of [...event.cards].sort((a, b) => a.at - b.at)) {
+        d.addCard({ ...card, counters: { ...card.counters } });
+        const list = d.zone(seat, zone);
+        list.splice(Math.min(at, list.length), 0, card.iid);
+      }
       break;
     }
 

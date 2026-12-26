@@ -1,0 +1,895 @@
+[
+ {
+  "id": "R1-166",
+  "status": "ok",
+  "setup": "4 seats. You: Surly Badgersaur (3/3) and 2 Mountains on the battlefield; hand is exactly Thrill of Possibility and Lab Relic. Cara: Lab Bear. Opp and Dani: no creatures. All at 40.",
+  "play": [
+   "Main phase 1: You cast Thrill of Possibility with both Mountains, discarding Lab Relic as the additional cost.",
+   "Badgersaur's trigger goes on the stack; You target Cara's Lab Bear.",
+   "Everybody passes until the trigger has resolved; look at the game; then everybody passes until Thrill has resolved."
+  ],
+  "expect": [
+   {
+    "what": "Only one of Badgersaur's three discard abilities triggers, the fight one: the discarded card is an artifact, neither creature nor land. No +1/+1 counter and no Treasure.",
+    "rule": "603.2, 701.9a"
+   },
+   {
+    "what": "The trigger is on the stack above Thrill and resolves first: while it resolves Thrill is still on the stack and You have drawn nothing (hand is 0 cards).",
+    "rule": "601.2h, 601.2i, 603.3"
+   },
+   {
+    "what": "You choose the target, up to one creature You don't control, and a creature of Cara's is legal although other opponents exist.",
+    "rule": "603.3d, 115.1"
+   },
+   {
+    "what": "The fight: 3 damage to Lab Bear, which dies, and 2 damage to Badgersaur, which survives as a 3/3 with 2 damage. No player loses life.",
+    "rule": "701.14a, 701.14d, 704.5g"
+   },
+   {
+    "what": "Then Thrill resolves and You draw two cards: hand is 2; Lab Relic and Thrill are in Your graveyard.",
+    "rule": "121.2, 608.2n"
+   }
+  ]
+ },
+ {
+  "id": "R1-167",
+  "status": "ok",
+  "setup": "2 seats. You: Vito, Thorn of the Dusk Rose (1/3), Blood Artist (0/1), Lab Bear (2/2), 5 Swamps. Opp: one Lab Bear, untapped. Both at 40.",
+  "play": [
+   "Main phase 1: You pay {3}{B}{B} with the five Swamps for Vito's activated ability; it resolves.",
+   "Combat: You attack Opp with Vito and Your Lab Bear (Blood Artist stays home). Opp blocks Lab Bear with their Lab Bear; Vito is unblocked.",
+   "Combat damage is dealt. You order the triggers as You like, for example both Blood Artist triggers at the bottom and both Vito triggers on top. Every Blood Artist trigger targets Opp; every Vito trigger targets Opp.",
+   "Pass until the stack is empty."
+  ],
+  "expect": [
+   {
+    "what": "Lifelink gives two separate life gains, 1 from Vito's damage and 2 from Lab Bear's, so Vito's first ability triggers twice, for 1 and for 2 (not once for 3).",
+    "rule": "702.15b, 702.15e, 119.9"
+   },
+   {
+    "what": "Both Bears die at the same time and Blood Artist triggers twice; these two triggers wait for the stack together with Vito's two, and You order all four.",
+    "rule": "704.5g, 603.2c, 603.3b"
+   },
+   {
+    "what": "Each Blood Artist trigger, as it resolves, makes Opp lose 1 and You gain 1, and each of those gains triggers Vito again for 1.",
+    "rule": "119.9, 603.2"
+   },
+   {
+    "what": "Life that Opp loses to Vito's or Blood Artist's triggers isn't damage, so lifelink gives nothing for it and there is no endless loop.",
+    "rule": "120.3f, 702.15b"
+   },
+   {
+    "what": "Final life: You 45 (40+1+2+1+1), Opp 32 (40-1 combat-1-2-1-1-1-1).",
+    "rule": "119.3"
+   }
+  ]
+ },
+ {
+  "id": "R1-168",
+  "status": "ok",
+  "setup": "2 seats. You: Lab Bear (2/2) as Your only creature, 5 Forests; Inscription of Abundance in hand. Opp: Surly Badgersaur (3/3) as their only creature. Both at 40.",
+  "play": [
+   "Main phase 1: You cast Inscription of Abundance kicked and choose all three modes. Targets: counters on Your Lab Bear; life for You; Your Lab Bear fights Opp's Surly Badgersaur. Pay with all five Forests.",
+   "Nobody responds; it resolves."
+  ],
+  "expect": [
+   {
+    "what": "The total cost is {3}{G}{G}, five mana: the mana cost plus the kicker.",
+    "rule": "601.2f, 702.33a"
+   },
+   {
+    "what": "Because it is kicked all three modes may be chosen, each once, and the same Lab Bear is a legal target for both the counter mode and the fight mode.",
+    "rule": "700.2d, 115.3"
+   },
+   {
+    "what": "The modes happen in printed order: first two +1/+1 counters (Bear 4/4), then the life, counted with the counters already on: You gain 4, to 44, not 2.",
+    "rule": "608.2c, 608.2h"
+   },
+   {
+    "what": "The fight comes last with a 4/4 Bear: Badgersaur takes 4 and dies; Lab Bear takes 3 and survives with two counters.",
+    "rule": "701.14a, 704.5g"
+   },
+   {
+    "what": "No player gets priority and no creature is put into a graveyard between the modes.",
+    "rule": "608.2c, 704.3, 704.4"
+   }
+  ]
+ },
+ {
+  "id": "R1-169",
+  "status": "ok",
+  "setup": "2 seats. You: 3 Mountains, no creatures; hand is Frantic Scapegoat, Thrill of Possibility, Lab Relic. Opp: 1 Island, Swan Song in hand.",
+  "play": [
+   "Main phase 1: You cast Frantic Scapegoat ({R}); it resolves; its enters trigger resolves.",
+   "You cast Thrill of Possibility ({1}{R}), discarding Lab Relic.",
+   "Opp responds with Swan Song targeting Thrill. It resolves.",
+   "Scapegoat's second ability triggers; as it resolves You choose to suspect the Bird."
+  ],
+  "expect": [
+   {
+    "what": "Scapegoat's own arrival suspects it (menace, can't block) and does not trigger its second ability, which looks for other creatures only.",
+    "rule": "701.60a, 701.60c, 603.6a"
+   },
+   {
+    "what": "Thrill is countered: You draw no cards, and Lab Relic stays discarded because it was a cost.",
+    "rule": "601.2h, 118.8"
+   },
+   {
+    "what": "You, the controller of the countered spell, get the 2/2 blue Bird with flying, not Opp.",
+    "rule": "109.5, 701.7a"
+   },
+   {
+    "what": "The Bird arriving under Your control triggers the suspected Scapegoat; You are asked whether to suspect the Bird, not forced.",
+    "rule": "603.6a, 603.4, 608.2d"
+   },
+   {
+    "what": "Afterwards the Bird is suspected (flying, menace, can't block) and Scapegoat isn't: a 1/1 with haste, without menace, able to block.",
+    "rule": "701.60a, 701.60c"
+   }
+  ]
+ },
+ {
+  "id": "R1-170",
+  "status": "ok",
+  "setup": "2 seats. You: Lab Bear (2/2), 1 Plains, 2 Swamps; Anguished Unmaking in hand. Opp: Blood Artist (0/1) as their only creature, 2 Forests; Inscription of Abundance in hand. Both at 40.",
+  "play": [
+   "Main phase 1: You cast Anguished Unmaking targeting Opp's Blood Artist.",
+   "Opp responds with Inscription of Abundance, not kicked, choosing only the fight mode: Opp's Blood Artist fights Your Lab Bear.",
+   "Inscription resolves; Blood Artist's own trigger goes on the stack with You as its target; it resolves.",
+   "Then Anguished Unmaking comes up to resolve."
+  ],
+  "expect": [
+   {
+    "what": "The fight deals 2 to Blood Artist and 0 to Lab Bear; Blood Artist dies and Lab Bear has no damage.",
+    "rule": "701.14a, 704.5g"
+   },
+   {
+    "what": "Blood Artist sees its own death: its trigger goes on the stack above Anguished Unmaking and resolves first, controlled by Opp.",
+    "rule": "603.10a, 603.3a, 603.3b"
+   },
+   {
+    "what": "From that trigger You go to 39 and Opp to 41.",
+    "rule": "119.3"
+   },
+   {
+    "what": "Anguished Unmaking then has an illegal target, so it doesn't resolve: You do NOT lose 3 life and stay at 39.",
+    "rule": "608.2b"
+   },
+   {
+    "what": "Blood Artist stays in Opp's graveyard; it isn't exiled from there. Unmaking goes to Your graveyard.",
+    "rule": "608.2b, 400.7"
+   }
+  ]
+ },
+ {
+  "id": "R1-171",
+  "status": "ok",
+  "setup": "2 seats. You: Ambush Commander, Quirion Ranger and three Forests A, B and C, all there since before this turn; no cards in hand; no land played yet this turn.",
+  "play": [
+   "Main phase 1: tap Forest A and Forest B for {G}{G}; keep the mana.",
+   "Activate Quirion Ranger, returning the tapped Forest A to hand, targeting Forest B. It resolves; tap B again for {G}. Three green mana are floating.",
+   "With two of it activate Ambush Commander's {1}{G} ability, sacrificing Forest B as the Elf, targeting Ambush Commander. It resolves.",
+   "Try to activate Quirion Ranger again, returning Forest C.",
+   "Play Forest A from hand as the land for the turn, then try to tap it for mana."
+  ],
+  "expect": [
+   {
+    "what": "The Forests are 1/1 green Elf creatures and still lands, so Forest B is a legal target for the untap ability, untaps, and gives mana a second time.",
+    "rule": "613.1d, 205.3m, 115.1"
+   },
+   {
+    "what": "Forest B, a land, can be sacrificed as the Elf, even tapped; it goes to Your graveyard. The Forests, Quirion Ranger and Ambush Commander itself are all offered.",
+    "rule": "701.21a, 118.3"
+   },
+   {
+    "what": "Ambush Commander is 5/5 until end of turn; one green mana is left floating.",
+    "rule": "613.4c, 118.3a"
+   },
+   {
+    "what": "The second Quirion Ranger activation this turn is refused.",
+    "rule": "602.5b"
+   },
+   {
+    "what": "Forest A can be played (it is Your first land this turn) and enters untapped as a 1/1 Elf, but it can't be tapped for mana this turn: it is a creature that hasn't been under Your control since the turn began, and has no haste.",
+    "rule": "302.6, 400.7, 305.2"
+   }
+  ]
+ },
+ {
+  "id": "R1-172",
+  "status": "ok",
+  "setup": "4 seats. You (active, turn 3): Mindslaver and 4 basic lands. Opp: Toph, Earthbending Master, Lab Bear, 2 Forests, no experience counters; hand is one Forest. Cara and Dani: no creatures. All at 40.",
+  "play": [
+   "Main phase 1: You pay {4}, tap and sacrifice Mindslaver, targeting Opp. It resolves. End the turn without attacking.",
+   "Opp's turn: You decide for Opp. After the draw step, in main phase 1, make Opp play a Forest from hand. Toph's landfall trigger resolves.",
+   "Attack Cara with Lab Bear alone. Toph's attack trigger: target one of Opp's Forests. It resolves. Cara doesn't block. Damage.",
+   "Make no other plays; end Opp's turn."
+  ],
+  "expect": [
+   {
+    "what": "During Opp's turn every choice of Opp's (land, attackers, whom to attack, the earthbend target) is asked of You, and You can see Opp's hand. Opp is still the active player.",
+    "rule": "724.3, 724.4, 724.5"
+   },
+   {
+    "what": "The experience counter from landfall goes to Opp, the controller of Toph, not to You.",
+    "rule": "724.3, 109.5, 603.3a"
+   },
+   {
+    "what": "Only lands Opp controls can be targeted for the earthbend; Your own lands are not legal although You make the choice.",
+    "rule": "109.5, 701.66a, 115.1"
+   },
+   {
+    "what": "X is 1: the chosen Forest becomes a 0/0 land creature with haste and one +1/+1 counter, a 1/1, still under Opp's control and still a Forest.",
+    "rule": "701.66a, 613.4b, 613.4c"
+   },
+   {
+    "what": "Cara takes 2 and is at 38; the attack may go to any opponent of Opp's, so You choosing Cara is legal.",
+    "rule": "508.1b, 802.2a, 120.3a"
+   },
+   {
+    "what": "Cara's block choices remain Cara's, and after Opp's turn ends Opp decides for themself again.",
+    "rule": "724.1, 724.5"
+   }
+  ]
+ },
+ {
+  "id": "R1-173",
+  "status": "ok",
+  "setup": "3 seats. You: Vaultborn Tyrant (the card) as Your only creature, 3 Swamps, Victimize in hand; Wolverine Riders and Blood Artist in Your graveyard. You at 40.",
+  "play": [
+   "Main phase 1: You cast Victimize targeting Wolverine Riders and Blood Artist in Your graveyard.",
+   "As it resolves You sacrifice Vaultborn Tyrant (Your only creature).",
+   "Let all triggers resolve."
+  ],
+  "expect": [
+   {
+    "what": "The sacrifice is made while Victimize resolves, not as a cost, and You can't decline it. Then Riders and Blood Artist enter tapped.",
+    "rule": "608.2c, 701.21a"
+   },
+   {
+    "what": "Riders (power 4) entering gives no life and no card: Tyrant had already left when they entered, and an enters ability needs its source on the battlefield.",
+    "rule": "603.6a, 603.10"
+   },
+   {
+    "what": "Blood Artist doesn't trigger for the Tyrant's death: it was still in the graveyard at that moment.",
+    "rule": "603.10a, 608.2c"
+   },
+   {
+    "what": "Tyrant's death trigger waits until Victimize has finished, then creates a token copy: a 6/6 with trample that is an artifact and a creature, Dinosaur, untapped.",
+    "rule": "603.3, 707.2"
+   },
+   {
+    "what": "The token sees itself enter: You gain 3 (to 43) and draw exactly one card in the whole sequence.",
+    "rule": "603.6a, 707.2"
+   },
+   {
+    "what": "The Tyrant card itself stays in Your graveyard.",
+    "rule": "701.21a"
+   }
+  ]
+ },
+ {
+  "id": "R1-174",
+  "status": "ok",
+  "setup": "2 seats. You: Ilharg, the Raze-Boar (not a commander) on the battlefield; Galactus, Devourer of Worlds in hand; library of at least three cards whose top two can be recognised. Opp: Lab Dragon (5/5 flying) untapped, 4 Swamps, Deadly Rollick in hand, no commander on the battlefield. Both at 40.",
+  "play": [
+   "Combat: You attack Opp with Ilharg. Its trigger resolves: You put Galactus onto the battlefield.",
+   "Galactus's enters trigger targets Lab Dragon. In response Opp pays {3}{B} for Deadly Rollick, exiling Ilharg.",
+   "Ilharg's leave trigger resolves; You choose to put it into the library. Then Galactus's trigger resolves.",
+   "No blocks. Combat damage. Go to the end step and let the return happen."
+  ],
+  "expect": [
+   {
+    "what": "Galactus enters tapped and attacking although it wasn't declared as an attacker, with its enters ability triggering at once and needing a target.",
+    "rule": "508.4, 603.6a, 603.3d"
+   },
+   {
+    "what": "Exiling Ilharg triggers its own ability; You may put it into its owner's library third from the top, so it ends up under exactly two cards and not in exile.",
+    "rule": "603.6c, 603.10a"
+   },
+   {
+    "what": "Removing Ilharg doesn't stop anything: Galactus stays on the battlefield attacking, and its trigger still exiles Lab Dragon.",
+    "rule": "113.7a, 506.4"
+   },
+   {
+    "what": "Galactus is unblocked and deals 12: Opp is at 28. Ilharg, gone, deals nothing.",
+    "rule": "510.1b, 120.3a"
+   },
+   {
+    "what": "At the beginning of the end step Galactus returns to Your hand even though Ilharg is no longer there.",
+    "rule": "603.7c, 603.7e, 113.7a"
+   }
+  ]
+ },
+ {
+  "id": "R1-175",
+  "status": "ok",
+  "setup": "2 seats. You: Bow of Nylea, Surrak and Goreclaw (6/5), 3 Forests; Quirion Ranger in hand; empty graveyard. Opp: Kogla, the Titan Ape (7/6), untapped, their only creature. Both at 40.",
+  "play": [
+   "Main phase 1: You cast Quirion Ranger ({G}). It enters; Surrak and Goreclaw's trigger resolves.",
+   "Combat: attack Opp with Quirion Ranger only. Opp blocks with Kogla.",
+   "Assign the Ranger's damage: the least the rules allow to Kogla, the rest to Opp.",
+   "Main phase 2: activate Bow of Nylea ({1}{G}, tap), the graveyard mode, targeting Quirion Ranger in Your graveyard."
+  ],
+  "expect": [
+   {
+    "what": "Quirion Ranger, a nontoken creature card, gets a +1/+1 counter (2/2) and haste, so it may attack this turn.",
+    "rule": "603.6a, 702.10b"
+   },
+   {
+    "what": "While attacking it has trample (from Surrak and Goreclaw) and deathtouch (from the Bow), so 1 damage to Kogla is lethal for assignment and the other 1 may go to Opp: Opp is at 39.",
+    "rule": "702.2c, 702.19b, 510.1c"
+   },
+   {
+    "what": "Kogla is destroyed by that single point of damage; the Ranger dies too, to Kogla's 7.",
+    "rule": "704.5h, 704.5g, 510.2"
+   },
+   {
+    "what": "The Bow can still be used: it has not been tapped by giving deathtouch. Its mode takes up to four targets, all in Your own graveyard; one is legal.",
+    "rule": "700.2a, 115.1"
+   },
+   {
+    "what": "Quirion Ranger goes from the graveyard to the bottom of Your library; its counter is gone.",
+    "rule": "122.2, 400.7"
+   }
+  ]
+ },
+ {
+  "id": "R1-176",
+  "status": "ok",
+  "setup": "2 seats. You: commander Skullbriar, the Walking Grave in the command zone (not cast yet this game), 6 Swamps, 2 Forests; Daring Fiendbonder in Your graveyard. Opp: 4 Swamps, Deadly Rollick in hand, no commander on the battlefield.",
+  "play": [
+   "Main phase 1: You cast Skullbriar from the command zone for {B}{G}. It resolves.",
+   "You pay {1}{B} and exile Daring Fiendbonder from Your graveyard, targeting Skullbriar. It resolves.",
+   "Opp first tries to cast Deadly Rollick for free, then casts it for {3}{B}, targeting Skullbriar. It resolves.",
+   "You choose to move Skullbriar to the command zone, then cast it again with Your four remaining lands."
+  ],
+  "expect": [
+   {
+    "what": "Fiendbonder's ability works from the graveyard at sorcery speed; exiling the card is a cost, and Skullbriar gets an indestructible counter.",
+    "rule": "602.2b, 602.5d, 122.1b"
+   },
+   {
+    "what": "Opp isn't offered the free cast: it needs a commander under Opp's control, and Skullbriar is under Yours. Opp pays four mana.",
+    "rule": "118.9, 109.5"
+   },
+   {
+    "what": "Indestructible doesn't stop the exile.",
+    "rule": "702.12b, 701.13a"
+   },
+   {
+    "what": "From exile the owner may put Skullbriar into the command zone; You are asked, it isn't automatic.",
+    "rule": "903.9a, 704.6d"
+   },
+   {
+    "what": "The indestructible counter stays on Skullbriar through exile, the command zone and the stack, by its own ability, against the usual rule.",
+    "rule": "122.2, 101.1"
+   },
+   {
+    "what": "The second cast costs {2}{B}{G}, and Skullbriar enters still carrying the indestructible counter, able to attack (haste).",
+    "rule": "903.8, 702.10b, 702.12b"
+   }
+  ]
+ },
+ {
+  "id": "R1-177",
+  "status": "ok",
+  "setup": "2 seats. You: Pyreheart Wolf (1/1), Wargling (2/2), Lab Dragon (5/5). Opp: two Lab Bears (2/2), untapped. Both at 40.",
+  "play": [
+   "Combat: attack Opp with Pyreheart Wolf and Wargling; Lab Dragon stays home. Let both attack triggers resolve.",
+   "Blocks: Opp first tries to block Wargling with a single Lab Bear; then blocks Pyreheart Wolf with both Lab Bears instead.",
+   "Pyreheart Wolf's damage: 1 to one of the Bears. Let undying resolve and finish combat."
+  ],
+  "expect": [
+   {
+    "what": "Wargling's ability triggers because of the Dragon at home (power 5); after it Wargling is 3/2 and Your creatures have trample.",
+    "rule": "508.1m, 603.4"
+   },
+   {
+    "what": "Your creatures have menace, Wargling included: the block by a single Bear is refused; two Bears on the Wolf is legal.",
+    "rule": "702.111b, 509.1b"
+   },
+   {
+    "what": "Wargling unblocked deals 3: Opp is at 37. Neither Bear dies.",
+    "rule": "510.1b, 120.3a"
+   },
+   {
+    "what": "Pyreheart Wolf dies without a +1/+1 counter, so undying brings it back under its owner's control with one: a 2/2, untapped and not attacking.",
+    "rule": "702.93a, 508.4"
+   },
+   {
+    "what": "The returned Wolf is a new object: this turn's menace and trample don't apply to it, and its attack ability doesn't trigger again.",
+    "rule": "400.7, 611.2c, 508.3a"
+   }
+  ]
+ },
+ {
+  "id": "R1-178",
+  "status": "ok",
+  "setup": "2 seats. You: Ozai, the Phoenix King (7/7), Lab Elf, 12 Swamps; The Rise of Sozin in hand. Opp: Lab Bear and Kogla, the Titan Ape. Both at 40.",
+  "play": [
+   "Main phase 1: You cast The Rise of Sozin with six Swamps; it resolves and chapter I triggers.",
+   "With chapter I on the stack, You tap the other six Swamps for {B}{B}{B}{B}{B}{B} and keep it. Chapter I resolves.",
+   "Go to combat without spending the mana; attack Opp with Ozai; firebending resolves. No blocks. Damage.",
+   "Go to main phase 2 and look at Your mana."
+  ],
+  "expect": [
+   {
+    "what": "The Saga enters with one lore counter and chapter I goes on the stack, so You can tap lands before it resolves.",
+    "rule": "715.3a, 715.2b, 605.3a"
+   },
+   {
+    "what": "With six unspent mana Ozai has flying and indestructible when chapter I resolves and survives; Lab Elf, Lab Bear and Kogla are destroyed.",
+    "rule": "702.12b, 701.8a"
+   },
+   {
+    "what": "When main phase 1 ends the six black mana aren't lost: they become six red.",
+    "rule": "500.5, 614.1a, 106.4"
+   },
+   {
+    "what": "Attacking, firebending uses the stack and adds {R}{R}{R}{R}: ten red mana unspent.",
+    "rule": "702.189a"
+   },
+   {
+    "what": "Ozai deals 7: Opp is at 33. In main phase 2 all ten red mana are still there.",
+    "rule": "510.1b, 614.1a"
+   }
+  ]
+ },
+ {
+  "id": "R1-179",
+  "status": "ok",
+  "setup": "3 seats. You: Kogla, the Titan Ape (7/6), Masked Vandal, 4 Forests; Lab Bear in Your graveyard. Opp: Bow of Nylea, no creatures. Cara: Lab Relic and Mindslaver. All at 40.",
+  "play": [
+   "Main phase 1: activate Kogla's {1}{G} ability targeting Masked Vandal. It resolves.",
+   "Cast Masked Vandal again ({1}{G}). Its enters trigger targets Cara's Lab Relic; on resolution You exile Lab Bear from Your graveyard.",
+   "Combat: attack Opp with Kogla. Its attack trigger targets Bow of Nylea. No blocks."
+  ],
+  "expect": [
+   {
+    "what": "Masked Vandal is a legal target for the ability that wants a Human: changeling makes it every creature type. It returns to Your hand.",
+    "rule": "702.73a, 205.3m"
+   },
+   {
+    "what": "Kogla is indestructible until end of turn as part of that same resolution.",
+    "rule": "608.2c, 702.12a"
+   },
+   {
+    "what": "Recast, Vandal triggers anew; the opponent's permanent is chosen as the trigger goes on the stack, the creature card to exile only on resolution. Lab Relic is exiled.",
+    "rule": "603.3d, 608.2d, 400.7"
+   },
+   {
+    "what": "Kogla's attack trigger may only target something of Opp's, the player it attacks: Cara's Mindslaver isn't offered. Bow of Nylea is destroyed.",
+    "rule": "508.5, 802.2a, 701.8a"
+   },
+   {
+    "what": "Kogla deals 7: Opp is at 33, Cara stays at 40.",
+    "rule": "510.1b, 120.3a"
+   }
+  ]
+ },
+ {
+  "id": "R1-180",
+  "status": "ok",
+  "setup": "2 seats. You: Wolverine Riders, Reclamation Sage, 2 Islands, 5 Forests; Mists of Lórien in hand. Opp: Starfleet Communicator (not attached), Blood Artist, Mindslaver. Both at 40.",
+  "play": [
+   "Main phase 1: You cast Mists of Lórien targeting Starfleet Communicator, paying replicate once: {2}{U} plus {U}, from two Islands and two Forests.",
+   "The replicate trigger resolves; choose Blood Artist as the new target of the copy. The copy resolves, then the original.",
+   "Cast Reclamation Sage from hand with three Forests. When it enters, target Mindslaver and choose to destroy it. Let both triggers resolve."
+  ],
+  "expect": [
+   {
+    "what": "Four mana are paid and there is exactly one copy, which isn't cast and may get a new target; it resolves before the original.",
+    "rule": "702.56a, 707.10, 707.10c"
+   },
+   {
+    "what": "The copy (mana value 2) returns Blood Artist to Opp's hand; Blood Artist didn't die, so it doesn't trigger.",
+    "rule": "603.6c, 202.3"
+   },
+   {
+    "what": "The original (mana value 3) returns Communicator to Opp's hand and also Your own Reclamation Sage to Yours. Riders and Mindslaver (6) and all lands stay.",
+    "rule": "202.3, 608.2c"
+   },
+   {
+    "what": "Reclamation Sage, an Elf, entering again triggers itself and Wolverine Riders, both under Your control, in the order You choose.",
+    "rule": "603.6a, 603.3b"
+   },
+   {
+    "what": "You gain 1, its toughness, to 41, and Mindslaver goes to Opp's graveyard.",
+    "rule": "119.3, 701.8a"
+   }
+  ]
+ },
+ {
+  "id": "R1-181",
+  "status": "ok",
+  "setup": "2 seats. You: Ragavan, Nimble Pilferer, Mari, the Killing Quill, Mindslaver and 2 Swamps on the battlefield; Takenuma, Abandoned Mire is Your only card in hand; graveyard empty. Your library from the top: Lab Relic, Lab Dragon, Swan Song, then Forests. No land played this turn.",
+  "play": [
+   "Main phase 1: activate Takenuma's channel ability from hand, paying with the two Swamps.",
+   "It resolves; choose Lab Dragon to return."
+  ],
+  "expect": [
+   {
+    "what": "The cost is {1}{B}: reduced by one for each legendary creature You control, Ragavan and Mari. Mindslaver is legendary but not a creature and doesn't count. Two Swamps are enough.",
+    "rule": "601.2f, 602.2b"
+   },
+   {
+    "what": "Takenuma is discarded as part of the cost; no land has been played, and it isn't a spell.",
+    "rule": "602.2b, 701.9a, 305.2a"
+   },
+   {
+    "what": "No target is asked for when activating, even though the graveyard has no creature card at that moment.",
+    "rule": "115.1, 608.2d"
+   },
+   {
+    "what": "Three cards are milled first; Lab Dragon, just milled, can be chosen and goes to Your hand.",
+    "rule": "701.17a, 701.17c, 608.2c"
+   },
+   {
+    "what": "Lab Relic, Swan Song and Takenuma stay in Your graveyard and weren't offered, being neither creature nor planeswalker cards.",
+    "rule": "608.2d"
+   }
+  ]
+ },
+ {
+  "id": "R1-182",
+  "status": "ok",
+  "setup": "2 seats. You: Mari, the Killing Quill (3/2), Ragavan, Nimble Pilferer (2/1), Lab Bear (2/2), no lands, no artifacts. Opp: Lab Elf (1/1) untapped; the top card of Opp's library is Blood Artist, then Forests. Both at 40.",
+  "play": [
+   "Combat: attack Opp with Mari, Ragavan and Lab Bear. Opp blocks Lab Bear with Lab Elf.",
+   "After damage put Your triggers on the stack: Mari's combat damage ability at the bottom, Ragavan's in the middle, Mari's exile ability for the dead Lab Elf on top. Resolve them; for the damage ability remove the hit counter from Lab Elf.",
+   "Main phase 2: cast the exiled Blood Artist with mana from two Treasures."
+  ],
+  "expect": [
+   {
+    "what": "Lab Elf dies in the same combat damage, so all three triggers go on the stack together, ordered by You; the exile resolves first and Lab Elf is in exile with a hit counter.",
+    "rule": "510.2, 704.3, 603.3b"
+   },
+   {
+    "what": "Mari, an Assassin, has the damage ability herself. Ragavan, a Monkey Pirate, has neither it nor deathtouch.",
+    "rule": "205.3m, 613.1f"
+   },
+   {
+    "what": "The hit counter was put there after the damage but can still be removed, because the choice is made on resolution: You draw one card and create two Treasures.",
+    "rule": "608.2d, 608.2c"
+   },
+   {
+    "what": "Ragavan makes one Treasure (three in all) and exiles Blood Artist without a hit counter, so that card could not have paid for Mari's ability.",
+    "rule": "122.1, 608.2c"
+   },
+   {
+    "what": "You may cast Blood Artist this turn only, paying {1}{B}; it enters under Your control, owned by Opp. One Treasure is left. Opp is at 35.",
+    "rule": "601.2h, 608.3a, 510.1b"
+   }
+  ]
+ },
+ {
+  "id": "R1-183",
+  "status": "ok",
+  "setup": "2 seats. You (active, turn 3): Lab Dragon (5/5) and 6 Forests; The Legend of Kyoshi is Your only card in hand; library all Forests. Opp: Lab Bear, 1 Plains; Path to Exile in hand. Both at 40.",
+  "play": [
+   "Turn 3, main phase 1: cast The Legend of Kyoshi with all six Forests; chapter I resolves. Play no land, don't attack, end the turn. Opp's turn 4: no plays, no attack.",
+   "Your turn 5: draw; chapter II targets one of Your six Forests. Play no land, don't attack, end the turn. Opp's turn 6: no plays, no attack.",
+   "Your turn 7: draw; chapter III resolves. Try to use Avatar Kyoshi's mana ability.",
+   "Attack Opp with the earthbent Forest only. Opp first tries Path to Exile on that Forest, then blocks it with Lab Bear. Assign as much as possible to Opp."
+  ],
+  "expect": [
+   {
+    "what": "Chapter I draws five cards, the greatest power among Your creatures.",
+    "rule": "608.2h, 121.2"
+   },
+   {
+    "what": "On turn 5 X is 6 (five cards plus the draw): the Forest becomes a 0/0 land creature with haste and six +1/+1 counters, 6/6, and an Island besides a Forest, so it taps for {G} or {U}.",
+    "rule": "701.66a, 608.2h, 305.6"
+   },
+   {
+    "what": "Chapter III exiles the Saga and returns it as Avatar Kyoshi, 5/4; it isn't sacrificed for having three lore counters.",
+    "rule": "704.5s, 715.4, 400.7"
+   },
+   {
+    "what": "Avatar Kyoshi is a new creature without haste: its tap ability can't be activated on turn 7.",
+    "rule": "302.6, 602.5a, 400.7"
+   },
+   {
+    "what": "Opp's Path to Exile can't target the Forest: Your lands have hexproof.",
+    "rule": "702.11b"
+   },
+   {
+    "what": "The Forest tramples: 2 to Lab Bear and 4 to Opp, who is at 36; Lab Bear dies.",
+    "rule": "702.19b, 510.1c"
+   }
+  ]
+ },
+ {
+  "id": "R1-184",
+  "status": "ok",
+  "setup": "2 seats. You (active, turn 3): Tuvasa the Sunlit placed on the battlefield (not a commander), Lab Bear, 5 Plains, no other enchantments; Elspeth Conquers Death is Your only card in hand; library all Forests. Opp: Kogla, the Titan Ape, Lab Dragon (5/5), 3 Plains; Path to Exile in hand; library all Forests.",
+  "play": [
+   "Turn 3, main phase 1: cast Elspeth Conquers Death ({3}{W}{W}). Tuvasa's trigger resolves, then the Saga. Chapter I targets Kogla.",
+   "Combat: attack with Tuvasa alone; Lab Dragon blocks. End the turn.",
+   "Opp's turn 4: no plays (no land either), no attack. Your turn 5: chapter II resolves; no plays, no attack.",
+   "Opp's turn 6: no land, no attack; in main phase 1 cast Path to Exile on Lab Bear. You don't search.",
+   "Your turn 7: chapter III targets Tuvasa in Your graveyard; choose a +1/+1 counter."
+  ],
+  "expect": [
+   {
+    "what": "Tuvasa's draw resolves before the Saga does; only then does the Saga enter, and Tuvasa is 2/2.",
+    "rule": "603.3, 601.2i, 613.4c"
+   },
+   {
+    "what": "Kogla (mana value 6) is exiled for good, while Tuvasa, blocked by a 5/5, dies and goes to Your graveyard.",
+    "rule": "701.13a, 202.3, 704.5g"
+   },
+   {
+    "what": "On turn 6 Path to Exile costs {2}{W}: Opp must tap all three Plains.",
+    "rule": "601.2f, 611.2c"
+   },
+   {
+    "what": "Chapter III returns Tuvasa with a +1/+1 counter; the Saga stays until that ability has left the stack and is then sacrificed.",
+    "rule": "704.5s, 715.4"
+   },
+   {
+    "what": "After the Saga is gone Tuvasa is 2/2 (1/1 plus the counter); she counted the Saga only until then.",
+    "rule": "613.4c, 122.1a"
+   }
+  ]
+ },
+ {
+  "id": "R1-185",
+  "status": "ok",
+  "setup": "2 seats. You: Tilonalli's Summoner (1/1), Tomik, Izzet Sparkmage (1/2), 5 Mountains: seven permanents in all; You don't have the city's blessing. Opp: no creatures. Both at 40.",
+  "play": [
+   "Combat: attack Opp with Tilonalli's Summoner and Tomik.",
+   "As the Summoner's trigger resolves pay {X}{R} with X = 3, from four Mountains. All three tokens attack Opp.",
+   "No blocks. Damage. Go to the end step and let the delayed trigger resolve."
+  ],
+  "expect": [
+   {
+    "what": "X is chosen and paid while the trigger resolves (four mana), giving three 1/1 red Elementals, tapped and attacking.",
+    "rule": "608.2g, 508.4"
+   },
+   {
+    "what": "With the tokens You control exactly ten permanents (five lands, Summoner, Tomik, three tokens) and get the city's blessing at once, without the stack.",
+    "rule": "702.131b, 702.131c"
+   },
+   {
+    "what": "Paying for the trigger isn't casting a spell, so Tomik's prowess doesn't trigger: Tomik stays 1/2.",
+    "rule": "702.108a"
+   },
+   {
+    "what": "Combat damage is 1+1+3 = 5: Opp is at 35. Tomik's extra damage applies to noncombat damage only.",
+    "rule": "510.2, 614.1a"
+   },
+   {
+    "what": "At the end step the delayed ability triggers, but the tokens stay because You have the blessing.",
+    "rule": "603.7, 608.2c"
+   }
+  ]
+ },
+ {
+  "id": "R1-186",
+  "status": "ok",
+  "setup": "2 seats. You: Ajani, Nacatl Pariah (front face; there is no Cat Warrior token) and Masked Vandal (1/3); library has Forests. Opp: Lab Dragon (5/5) untapped, 1 Plains; Path to Exile in hand.",
+  "play": [
+   "Combat: attack Opp with Masked Vandal only. Lab Dragon blocks; Vandal dies.",
+   "Ajani's second ability triggers. With it on the stack Opp casts Path to Exile on Ajani. It resolves; You choose to search and take a Forest.",
+   "Ajani's trigger resolves; choose yes if asked."
+  ],
+  "expect": [
+   {
+    "what": "Masked Vandal is a Cat (every creature type), so its death triggers Ajani although no Cat Warrior token died.",
+    "rule": "702.73a, 603.10a"
+   },
+   {
+    "what": "Path to Exile exiles Ajani, and You, the creature's controller, may search: the Forest enters tapped and Your library is shuffled.",
+    "rule": "608.2c, 608.2h, 701.13a"
+   },
+   {
+    "what": "Ajani's trigger still resolves after its source left, but it can't exile an Ajani that is no longer on the battlefield.",
+    "rule": "113.7a, 400.7, 101.3"
+   },
+   {
+    "what": "Ajani stays in exile: he doesn't return, as a creature or as a planeswalker.",
+    "rule": "400.7, 101.3"
+   }
+  ]
+ },
+ {
+  "id": "R1-187",
+  "status": "ok",
+  "setup": "2 seats. Opp is the active player (their turn), in main phase 1. Opp: 4 Swamps, Will of the Abzan in hand, no creatures, no commander on the battlefield. You: Riveteers Ascendancy, Kogla, the Titan Ape (7/6), Lab Elf (1/1); in Your graveyard Blood Artist and Vaultborn Tyrant. Both at 40.",
+  "play": [
+   "Opp casts Will of the Abzan choosing only the first mode, with You as the target. It resolves.",
+   "Riveteers Ascendancy triggers; You target Blood Artist and choose to return it."
+  ],
+  "expect": [
+   {
+    "what": "Opp may choose one mode only: Opp controls no commander.",
+    "rule": "700.2a"
+   },
+   {
+    "what": "You must sacrifice Kogla, the greatest power; Lab Elf isn't a legal choice. You lose 3, to 37.",
+    "rule": "608.2d, 701.21a, 119.3"
+   },
+   {
+    "what": "The sacrifice counts for Riveteers Ascendancy although an opponent's spell made You do it.",
+    "rule": "701.21a, 603.2"
+   },
+   {
+    "what": "Only creature cards with mana value below 6, Kogla's, are legal targets: Blood Artist (2) is; Vaultborn Tyrant (7) and Kogla itself (6) aren't.",
+    "rule": "202.3, 603.3d, 608.2h"
+   },
+   {
+    "what": "Blood Artist returns tapped under Your control; no trigger of its own came from Kogla's death.",
+    "rule": "603.10a, 608.2c"
+   }
+  ]
+ },
+ {
+  "id": "R1-188",
+  "status": "ok",
+  "setup": "4 seats. You: The Regalia, Lab Elf (1/1), no lands; one Plains in hand; no land played this turn. Your library from the top: Path to Exile, Lab Dragon, Ishgard, the Holy See, then Forests. Cara: no creatures. All at 40.",
+  "play": [
+   "Combat phase, beginning of combat: activate crew 1 of The Regalia, tapping Lab Elf. It resolves.",
+   "Attack Cara with The Regalia. Its trigger resolves. No blocks. Damage.",
+   "Main phase 2: play the Plains from hand."
+  ],
+  "expect": [
+   {
+    "what": "The reveal goes past Path to Exile and Lab Dragon and stops at Ishgard: in the library the card is only a land, its Adventure half doesn't count.",
+    "rule": "716.4"
+   },
+   {
+    "what": "Ishgard is put onto the battlefield tapped as a Town land. Nothing is cast, and Faith & Grief isn't offered.",
+    "rule": "716.4, 305.4"
+   },
+   {
+    "what": "Path to Exile and Lab Dragon go to the bottom of the library, not to hand or graveyard; the new top card is a Forest.",
+    "rule": "608.2c"
+   },
+   {
+    "what": "Putting Ishgard onto the battlefield didn't use the land play: the Plains can still be played.",
+    "rule": "305.4, 305.2a"
+   },
+   {
+    "what": "The Regalia is a 4/4 artifact creature this turn and deals 4 to Cara, who is at 36.",
+    "rule": "702.122a, 301.7b, 510.1b"
+   }
+  ]
+ },
+ {
+  "id": "R1-189",
+  "status": "ok",
+  "setup": "2 seats. You: Chief Montgomery Scott (3/3), Lab Bear (2/2), 5 Forests, 5 Islands, 1 Plains; hand is Starfleet Communicator and Lab Dragon. The top card of Your library is a Mountain. Opp: no creatures. Both at 40.",
+  "play": [
+   "Main phase 1: cast Starfleet Communicator ({3}). Its cast trigger resolves, then the copy, then the original.",
+   "Equip one Communicator to Scott ({1}) and the other to Lab Bear ({1}).",
+   "Combat: attack Opp with Lab Bear only. Its granted trigger resolves; put the Mountain onto the battlefield. No blocks. Damage.",
+   "Main phase 2: pay {6} with the remaining untapped lands and tap Scott for his ability; put Lab Dragon onto the battlefield."
+  ],
+  "expect": [
+   {
+    "what": "The copy is made when the spell is cast and resolves first, as a token; it wasn't cast, so there is no further copy. You have two Communicators.",
+    "rule": "707.10, 608.3f, 707.10f"
+   },
+   {
+    "what": "For the attacking Bear X is 1: only Scott counts, being another creature with a Communicator attached. You draw one card and may put one land onto the battlefield.",
+    "rule": "608.2h, 301.5a"
+   },
+   {
+    "what": "The drawn Mountain can be the land put onto the battlefield, tapped; that isn't the land play. Opp takes 2 and is at 38.",
+    "rule": "608.2c, 305.4"
+   },
+   {
+    "what": "Scott's X is 4 (Forest, Island, Plains, Mountain), counting names and not lands, and with the tapped Mountain included.",
+    "rule": "608.2h, 201.2"
+   },
+   {
+    "what": "Lab Dragon enters with four +1/+1 counters, a 9/9. It isn't cast.",
+    "rule": "122.6, 614.1c"
+   }
+  ]
+ },
+ {
+  "id": "R1-190",
+  "status": "ok",
+  "setup": "4 seats. You: Innkeeper's Talent (level 1), no creatures, 6 Forests, 2 Swamps; Call of the Death-Dweller in hand; Blood Artist and Quirion Ranger in Your graveyard. Cara: 1 Plains, no other lands; Path to Exile in hand.",
+  "play": [
+   "Main phase 1: activate level 2 ({G}, a Forest), then level 3 ({3}{G}, four Forests); each resolves.",
+   "Cast Call of the Death-Dweller with the last Forest and both Swamps, targeting Blood Artist and Quirion Ranger. On resolution the deathtouch counter goes on Quirion Ranger and the menace counter on Blood Artist.",
+   "Still in main phase 1, Cara casts Path to Exile on Quirion Ranger with the Plains.",
+   "Go to combat: Innkeeper's Talent's trigger targets Blood Artist."
+  ],
+  "expect": [
+   {
+    "what": "Level 3 can only be activated once the Class is level 2, and both level abilities use the stack.",
+    "rule": "717.2a"
+   },
+   {
+    "what": "Total mana value 2 + 1 = 3 is allowed, and both cards return to the battlefield.",
+    "rule": "202.3, 601.2c"
+   },
+   {
+    "what": "The counters are doubled: two deathtouch counters on Quirion Ranger and two menace counters on Blood Artist.",
+    "rule": "614.1a, 614.16, 122.1b"
+   },
+   {
+    "what": "Quirion Ranger has a counter, so it has ward {1}. Cara, out of mana, can't pay: Path to Exile is countered and the Ranger stays.",
+    "rule": "702.21a, 118.3"
+   },
+   {
+    "what": "At the beginning of combat Blood Artist gets two +1/+1 counters instead of one: it is 2/3.",
+    "rule": "614.16, 122.1a"
+   }
+  ]
+ },
+ {
+  "id": "R1-191",
+  "status": "ok",
+  "setup": "4 seats. Start in Your upkeep of turn 3, its triggers not yet on the stack. You: Generous Plunderer (2/2), Ragavan, Nimble Pilferer (2/1), no artifacts; hand is Fury and Thrill of Possibility. Cara: Lab Relic, Lab Bear. Dani: Lab Bear; the top card of Dani's library is Blood Artist. Opp: Lab Relic, no creatures. All at 40.",
+  "play": [
+   "Upkeep: Plunderer's trigger resolves; You create the Treasure. The second trigger targets Cara.",
+   "Main phase 1: cast Fury for its evoke cost, exiling Thrill of Possibility from hand. Put its damage trigger above the sacrifice trigger: 2 to Cara's Lab Bear, 2 to Dani's Lab Bear. Let both resolve.",
+   "Combat: attack Cara with Generous Plunderer and Dani with Ragavan. No blocks (nobody has creatures). Let every trigger resolve."
+  ],
+  "expect": [
+   {
+    "what": "Cara is chosen only after You have made Your Treasure, as a separate trigger, and gets a tapped Treasure.",
+    "rule": "603.12, 603.3d"
+   },
+   {
+    "what": "Evoke costs no mana, only the red card. Both enters triggers are Yours to order; the damage, divided 2 and 2 as it goes on the stack, may hit creatures of two different opponents. Both Bears die; Fury is then sacrificed.",
+    "rule": "702.74a, 118.9, 601.2d, 603.3b"
+   },
+   {
+    "what": "Plunderer's attack trigger counts only the artifacts of Cara, the player it attacks: Lab Relic and the tapped Treasure, so 2. With 2 combat damage Cara is at 36.",
+    "rule": "508.5, 802.2a, 608.2h"
+   },
+   {
+    "what": "Ragavan deals 2 to Dani (38); You create a Treasure and exile the top card of Dani's library, Blood Artist, not of Cara's. You may cast it this turn.",
+    "rule": "510.2, 603.2"
+   },
+   {
+    "what": "At the end You have two Treasures; Opp is untouched at 40.",
+    "rule": "701.7a"
+   }
+  ]
+ },
+ {
+  "id": "R1-192",
+  "status": "ok",
+  "setup": "4 seats. You (active, turn 3): two Lab Dragons (5/5 each) and 1 Forest; Mosswort Bridge is Your only card in hand. Your library from the top: Volcanic Torrent, four Forests (cards 2 to 5), a sixth card Forest, Throes of Chaos, Fury, Quirion Ranger, then Forests. Opp: Surly Badgersaur (3/3). Cara: Kogla, the Titan Ape (7/6). Dani: Lab Bear (2/2).",
+  "play": [
+   "Turn 3, main phase 1: play Mosswort Bridge. Hideaway: exile Volcanic Torrent face down. No attack; end the turn.",
+   "Opp, Cara and Dani take their turns with no plays and no attacks.",
+   "Your next turn: draw (a Forest), main phase 1, play no land. Activate Mosswort Bridge, paying {G} from the Forest and tapping the Bridge; cast Volcanic Torrent for free.",
+   "Torrent's cascade: cast Throes of Chaos. Throes's cascade: cast Quirion Ranger. Let everything resolve."
+  ],
+  "expect": [
+   {
+    "what": "The Bridge enters tapped; You see the top four cards and exile one face down; the others see only a face-down card. The other three go to the bottom.",
+    "rule": "702.75a, 603.6d"
+   },
+   {
+    "what": "With total power exactly 10, checked as the ability resolves, Torrent may be cast during that resolution, in Your main phase, for no mana. It is cast, so cascade triggers.",
+    "rule": "608.2g, 702.85a"
+   },
+   {
+    "what": "Torrent (mana value 5) cascades past the Forest into Throes of Chaos (4). Throes then skips Fury (5, not less than 4) and stops at Quirion Ranger (1).",
+    "rule": "702.85a, 202.3"
+   },
+   {
+    "what": "Quirion Ranger resolves first, then Throes, then Torrent; the uncast Forest and Fury are on the bottom of the library.",
+    "rule": "702.85a, 405.5"
+   },
+   {
+    "what": "X is 3 (Torrent, Throes, Ranger were all cast this turn): 3 damage to each creature of all three opponents. Badgersaur and Lab Bear die, Kogla survives with 3 damage.",
+    "rule": "608.2h, 120.3e, 704.5g"
+   },
+   {
+    "what": "Your own Dragons and Quirion Ranger take no damage, and no player does.",
+    "rule": "109.5, 608.2c"
+   }
+  ]
+ }
+]

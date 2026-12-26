@@ -572,5 +572,9 @@ export function swapEventSeats(event: TableEvent, a: SeatId, b: SeatId): TableEv
     const m = (x: SeatId) => (x === a ? b : x === b ? a : x);
     return { ...event, seat: s, rounds: event.rounds.map((r) => r.map(([seat, n]): [SeatId, number] => [m(seat), n])) };
   }
+  if (event.type === 'put_back') {
+    const m = (x: SeatId) => (x === a ? b : x === b ? a : x);
+    return { ...event, seat: s, cards: event.cards.map((c) => ({ ...c, seat: m(c.seat), card: { ...c.card, owner: m(c.card.owner), controller: m(c.card.controller) } })) };
+  }
   return s === event.seat ? event : { ...event, seat: s };
 }

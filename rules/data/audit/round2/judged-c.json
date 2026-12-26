@@ -1,0 +1,122 @@
+[
+  {
+    "id": "R2-056",
+    "verdict": "right",
+    "words": "The log says each spell was cast only when it resolves, and the sorcery goes 'hand to graveyard' after sitting on the stack; the 9 damage to the creature that survives has no log line."
+  },
+  {
+    "id": "R2-057",
+    "verdict": "right",
+    "words": "Playing Mystic Peak asks whether to pay 3 life so that it enters untapped, without saying that Horizon Explorer makes it untapped anyway: a player could pay for nothing. After the refusal no line says why it came untapped (for the Forest found later a note does), and the order of the two effects is applied without asking."
+  },
+  {
+    "id": "R2-058",
+    "verdict": "right"
+  },
+  {
+    "id": "R2-059",
+    "verdict": "right"
+  },
+  {
+    "id": "R2-060",
+    "verdict": "right",
+    "words": "Log grammar: 'You now controls'."
+  },
+  {
+    "id": "R2-061",
+    "verdict": "right",
+    "words": "The trigger label reads 'its controller manifest dreads'."
+  },
+  {
+    "id": "R2-062",
+    "verdict": "right"
+  },
+  {
+    "id": "R2-063",
+    "verdict": "right",
+    "words": "Treetop Village enters untapped because of Spelunking without a line saying so, and the order of the two effects is applied without asking."
+  },
+  {
+    "id": "R2-064",
+    "verdict": "right"
+  },
+  {
+    "id": "R2-065",
+    "verdict": "right"
+  },
+  {
+    "id": "R2-066",
+    "verdict": "right",
+    "words": "The suspect ability, which offers no choice, is logged as 'Chose yes for Frantic Scapegoat', and the later one as 'Chose yes for Dragon Spirit': neither line says that the creature became suspected or that the Goat stopped being so."
+  },
+  {
+    "id": "R2-067",
+    "verdict": "right"
+  },
+  {
+    "id": "R2-068",
+    "verdict": "right"
+  },
+  {
+    "id": "R2-069",
+    "verdict": "right"
+  },
+  {
+    "id": "R2-070",
+    "verdict": "right"
+  },
+  {
+    "id": "R2-071",
+    "verdict": "right"
+  },
+  {
+    "id": "R2-072",
+    "verdict": "right"
+  },
+  {
+    "id": "R2-073",
+    "verdict": "right"
+  },
+  {
+    "id": "R2-074",
+    "verdict": "right"
+  },
+  {
+    "id": "R2-075",
+    "verdict": "right"
+  },
+  {
+    "id": "R2-076",
+    "verdict": "right"
+  },
+  {
+    "id": "R2-077",
+    "verdict": "right"
+  },
+  {
+    "id": "R2-078",
+    "verdict": "right"
+  },
+  {
+    "id": "R2-079",
+    "verdict": "right"
+  },
+  {
+    "id": "R2-080",
+    "verdict": "right"
+  },
+  {
+    "id": "R2-081",
+    "verdict": "right"
+  },
+  {
+    "id": "R2-082",
+    "verdict": "right"
+  },
+  {
+    "id": "R2-083",
+    "verdict": "wrong",
+    "why": "When Silkguard resolved, Roaming Throne and Lab Elf each got their counter (both shown as modified), but only Trailblazer's Boots got hexproof ('Silkguard resolved' board and the note). Creatures modified by those same counters must get it too, since the counters come first (608.2c, 700.9, 611.2c, 702.11b). So Beast Within, which should have had no legal target (608.2b), destroyed Roaming Throne and made a Beast, and Lightning Bolt was offered Lab Elf as a target.",
+    "words": "The note names only the Boots as gaining hexproof; nothing tells the player that the modified creatures were left out."
+  }
+]

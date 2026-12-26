@@ -1,0 +1,958 @@
+[
+ {
+  "id": "R3-111",
+  "status": "ok",
+  "setup": "You active, turn 3, main phase 1. 2 seats, 40 life each. You: Enduring Curiosity and Falcon and Redwing on the battlefield, Plains, Island, Forest untapped; Dorothea, Vengeful Victim in your graveyard. Opp: one Lab Dragon (5/5 flying), untapped.",
+  "play": [
+   "Cast Dorothea from the graveyard for its disturb cost {1}{W}{U} (all three lands), as Dorothea's Retribution, targeting Enduring Curiosity. It resolves.",
+   "Combat: attack Opp with Enduring Curiosity and Falcon and Redwing. The granted trigger resolves; the Spirit token attacks Opp.",
+   "Opp blocks Enduring Curiosity with Lab Dragon. No other blocks. Combat damage.",
+   "Resolve all the triggers in any order. Go on to the end of combat step, then main phase 2."
+  ],
+  "expect": [
+   {
+    "what": "Disturb brings the card in with the Aura face up, attached to Enduring Curiosity; attacking with it makes a 4/4 white flying Spirit that is tapped and attacking (it wasn't declared as an attacker).",
+    "rule": "702.146a-b, 613.1f, 508.4"
+   },
+   {
+    "what": "Opp takes 1 (Falcon) + 4 (Spirit) = 5 and is at 35; the blocked Curiosity deals its 4 to Lab Dragon, which survives.",
+    "rule": "510.1c, 510.2"
+   },
+   {
+    "what": "Enduring Curiosity takes 5 and dies, but it was on the battlefield when the damage was dealt, so it triggers twice (Falcon and the Spirit): You draw exactly 2 cards.",
+    "rule": "603.2c, 603.10, 113.7a"
+   },
+   {
+    "what": "Falcon's trigger makes exactly one 1/1 flying Bird, then puts a +1/+1 counter on Falcon, which is 2/3.",
+    "rule": "608.2h, 613.4c"
+   },
+   {
+    "what": "Enduring Curiosity returns under its owner's control as an enchantment that isn't a creature (no power/toughness, no Cat or Glimmer).",
+    "rule": "603.10a, 205.1b"
+   },
+   {
+    "what": "Dorothea's Retribution is no longer attached to anything and is exiled instead of going to the graveyard; the Spirit token is still sacrificed at end of combat.",
+    "rule": "704.5m, 614.1, 603.7c, 511.2"
+   }
+  ]
+ },
+ {
+  "id": "R3-112",
+  "status": "ok",
+  "setup": "You active, turn 3, main phase 1. 2 seats, 40 life each. You: Fire Nation Palace and two Mountains untapped, Lab Bear and Lab Elf on the battlefield; Embercleave in hand. Opp: one Lab Bear untapped.",
+  "play": [
+   "Pay {1}{R} with the two Mountains and tap Fire Nation Palace: your Lab Bear gains firebending 4.",
+   "Attack Opp with Lab Bear and Lab Elf. The firebending trigger resolves: RRRR. Nobody does anything else in this step.",
+   "Opp blocks your Lab Bear with their Lab Bear; Lab Elf is unblocked.",
+   "Declare blockers step: cast Embercleave with the four R. Its trigger targets your Lab Bear.",
+   "First-strike damage: Lab Bear assigns 2 to the blocker and 1 to Opp. Then regular damage."
+  ],
+  "expect": [
+   {
+    "what": "Firebending triggers on the attack and uses the stack; the RRRR is still there in the declare blockers step.",
+    "rule": "702.189a, 500.5"
+   },
+   {
+    "what": "With two attacking creatures Embercleave costs {2}{R}{R}: the four R pay for it exactly.",
+    "rule": "601.2f"
+   },
+   {
+    "what": "Embercleave enters, its trigger attaches it to Lab Bear without paying equip: 3/3, double strike, trample.",
+    "rule": "603.6a, 613.1f, 613.4c"
+   },
+   {
+    "what": "First-strike step: 2 to the blocking bear (it dies), 1 to Opp (39); Lab Elf deals nothing yet.",
+    "rule": "702.4b, 702.19b"
+   },
+   {
+    "what": "Regular step: the blocker is gone, so Lab Bear's whole 3 tramples to Opp, plus 1 from Lab Elf. Opp ends at 35; your Lab Bear took no damage.",
+    "rule": "702.19d, 510.4"
+   }
+  ]
+ },
+ {
+  "id": "R3-113",
+  "status": "ok",
+  "setup": "You active, turn 3, main phase 1. 2 seats, 40 life each. You: three Forests and two Mountains untapped; Toph, Greatest Earthbender in hand. Opp: one Lab Dragon (5/5 flying) untapped.",
+  "play": [
+   "Cast Toph, Greatest Earthbender from hand for {2}{R}{G} with two Mountains and two Forests. The third Forest stays untapped.",
+   "Her enters trigger targets the untapped Forest. It resolves.",
+   "Attack Opp with that Forest only. Opp blocks it with Lab Dragon.",
+   "First-strike damage, regular damage, then the return trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "Four mana was spent, so it is earthbend 4: the Forest is a 0/0 land creature with four +1/+1 counters (4/4), haste and still a Forest.",
+    "rule": "701.66a, 608.2h, 613.4b, 613.4c"
+   },
+   {
+    "what": "The Forest, as a land creature, has double strike; Toph herself isn't a land and doesn't.",
+    "rule": "613.1d, 613.1f"
+   },
+   {
+    "what": "First-strike step: Lab Dragon takes 4 and survives, and deals nothing back yet.",
+    "rule": "702.4b, 704.5g"
+   },
+   {
+    "what": "Regular step: the Dragon takes 4 more (8 in all) while the Forest takes 5: both die at the same time. Opp stays at 40.",
+    "rule": "510.2, 704.5g"
+   },
+   {
+    "what": "The Forest card comes back tapped under your control as a plain land: no counters, not a creature.",
+    "rule": "701.66a, 603.7c, 400.7"
+   }
+  ]
+ },
+ {
+  "id": "R3-114",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. Turn 4, Opp is active in main phase 1. You: Ashaya, Soul of the Wild, Lab Bear and three Forests; the three Forests are already tapped, the creatures are untapped and not summoning sick; Heroic Intervention in hand. Opp: Lab Bear, four Plains, one Island; Supreme Verdict and Swords to Plowshares in hand.",
+  "play": [
+   "Opp casts Supreme Verdict with the Island and three Plains.",
+   "In response You cast Heroic Intervention, tapping Ashaya for {G} and your Lab Bear for {G}. It resolves, then Supreme Verdict resolves.",
+   "Opp tries to cast Swords to Plowshares (last Plains) on Ashaya."
+  ],
+  "expect": [
+   {
+    "what": "Ashaya and your Lab Bear are Forest lands too, so each taps for {G}; those two mana pay for Heroic Intervention.",
+    "rule": "613.1d, 305.6, 305.7"
+   },
+   {
+    "what": "Ashaya is 5/5: three Forests, Lab Bear and herself.",
+    "rule": "604.3, 613.1d, 613.4a"
+   },
+   {
+    "what": "Supreme Verdict resolves: Ashaya and your Lab Bear survive (indestructible); Opp's Lab Bear dies.",
+    "rule": "702.12b, 611.2c"
+   },
+   {
+    "what": "Swords to Plowshares can't target Ashaya, nor your Lab Bear: both have hexproof until end of turn.",
+    "rule": "702.11b"
+   }
+  ]
+ },
+ {
+  "id": "R3-115",
+  "status": "ok",
+  "setup": "You active, turn 3, main phase 1. 2 seats, 40 life each. You: Assault Formation and Wingmantle Chaplain on the battlefield (no Bird yet), one Plains and ten Forests; Perimeter Captain and Towering Titan in hand. Opp: one Lab Elf (1/1) untapped.",
+  "play": [
+   "Cast Perimeter Captain (Plains). Chaplain's trigger resolves.",
+   "Pay {2}{G} for Assault Formation: your creatures get +0/+1 until end of turn.",
+   "Cast Towering Titan with six Forests.",
+   "Pay {G} for Assault Formation, targeting Wingmantle Chaplain.",
+   "Attack Opp with Wingmantle Chaplain. Opp blocks it with Lab Elf.",
+   "After blocks, sacrifice Perimeter Captain to Towering Titan's ability. Combat damage: 1 to Lab Elf, the rest to Opp."
+  ],
+  "expect": [
+   {
+    "what": "Perimeter Captain entering makes exactly one 1/1 flying Bird.",
+    "rule": "603.6a"
+   },
+   {
+    "what": "Towering Titan enters with 11 +1/+1 counters: Chaplain 4 + Captain 5 + Bird 2 (toughness after the +0/+1).",
+    "rule": "614.1c, 614.12, 608.2h"
+   },
+   {
+    "what": "Titan is 11/11: it missed the earlier +0/+1, and stays 11/11 after the Captain is sacrificed.",
+    "rule": "611.2c, 613.4c"
+   },
+   {
+    "what": "Wingmantle Chaplain may attack this turn though it has defender.",
+    "rule": "508.1c"
+   },
+   {
+    "what": "Chaplain is 0/4 yet assigns 4 combat damage; with trample 1 goes to Lab Elf (dies) and 3 to Opp, who is at 37.",
+    "rule": "510.1a, 702.19b"
+   }
+  ]
+ },
+ {
+  "id": "R3-116",
+  "status": "ok",
+  "setup": "You active, turn 3, main phase 1. 2 seats, 40 life each. You: Rhythm of the Wild and five Mountains on the battlefield; Ilharg, the Raze-Boar and Lab Dragon (5/5 flying) in hand. Opp: two Islands, Counterspell in hand, no creatures.",
+  "play": [
+   "Cast Ilharg with the five Mountains. Opp casts Counterspell on it; Counterspell resolves, then Ilharg resolves.",
+   "Riot on Ilharg: choose haste.",
+   "Attack Opp with Ilharg. Its trigger: put Lab Dragon onto the battlefield tapped and attacking Opp. Riot on Lab Dragon: choose the +1/+1 counter.",
+   "Combat damage, then go to the end step."
+  ],
+  "expect": [
+   {
+    "what": "Counterspell may target Ilharg but doesn't counter it; Ilharg enters.",
+    "rule": "101.2, 608.2b"
+   },
+   {
+    "what": "You are asked for riot (counter or haste) as Ilharg enters; with haste it is 6/6 and can attack at once.",
+    "rule": "702.136a, 614.1c, 702.10b"
+   },
+   {
+    "what": "Lab Dragon, put in by the trigger, gets its own riot choice although it wasn't cast; it is 6/6, tapped and attacking.",
+    "rule": "702.136a, 614.12, 508.4"
+   },
+   {
+    "what": "Opp takes 6 + 6 = 12 and is at 28.",
+    "rule": "510.2"
+   },
+   {
+    "what": "At the beginning of the end step Lab Dragon returns to your hand; Ilharg stays.",
+    "rule": "603.7, 603.7c"
+   }
+  ]
+ },
+ {
+  "id": "R3-117",
+  "status": "ok",
+  "setup": "You active, turn 3, main phase 1. 2 seats, 40 life each. You: four Forests and three Mountains untapped, no creatures; Overlord of the Hauntwoods and Overlord of the Boilerbilges in hand. Opp: Kogla, the Titan Ape on the battlefield.",
+  "play": [
+   "Cast Overlord of the Hauntwoods for its impending cost {1}{G}{G} with three Forests. Resolve its trigger.",
+   "Cast Overlord of the Boilerbilges for its impending cost {2}{R}{R} with three Mountains and the last Forest. Its trigger targets Opp.",
+   "No attack. Your end step: both impending triggers resolve. End the turn.",
+   "Turn 4: Opp attacks You with Kogla. Its trigger targets Overlord of the Boilerbilges. You try to block with Overlord of the Hauntwoods. Combat damage."
+  ],
+  "expect": [
+   {
+    "what": "The two impending costs total 7 mana; each Overlord enters with four time counters and is an enchantment but not a creature.",
+    "rule": "702.176a, 614.1c, 613.1d"
+   },
+   {
+    "what": "Both enter triggers work anyway: a tapped colorless land token Everywhere with all five basic land types, and 4 damage to Opp, who is at 36.",
+    "rule": "603.6a, 305.6"
+   },
+   {
+    "what": "At your end step each loses one time counter: three left on each, still not creatures.",
+    "rule": "702.176a, 603.2b"
+   },
+   {
+    "what": "Kogla's attack trigger can choose either Overlord (both enchantments) but not Everywhere; Boilerbilges is destroyed.",
+    "rule": "603.3d, 115.1d, 701.8a"
+   },
+   {
+    "what": "Overlord of the Hauntwoods can't block, since it isn't a creature: You take 7 and are at 33.",
+    "rule": "509.1a, 613.1d"
+   }
+  ]
+ },
+ {
+  "id": "R3-118",
+  "status": "ok",
+  "setup": "You active, turn 3, main phase 1. 2 seats, 40 life each. You: thirteen Mountains, Lab Bear, Lab Relic and Improvised Arsenal (unattached) on the battlefield; Depthshaker Titan in hand. Opp: no creatures.",
+  "play": [
+   "Pay {R}: equip Lab Bear with Improvised Arsenal.",
+   "Cast Depthshaker Titan with seven Mountains. Its trigger targets Improvised Arsenal and Lab Relic.",
+   "Pay {4}{R}: Improvised Arsenal makes a token copy of itself.",
+   "Attack Opp with Depthshaker Titan, Improvised Arsenal (the card), Lab Relic and Lab Bear. Resolve the melee triggers. Damage.",
+   "Go to the end step and resolve the sacrifice."
+  ],
+  "expect": [
+   {
+    "what": "Before the Titan, the equipped Lab Bear is 4/2 (two artifacts: Arsenal and Relic).",
+    "rule": "613.4c"
+   },
+   {
+    "what": "Once it is a 3/3 artifact creature, Improvised Arsenal comes off Lab Bear, which is 2/2 again; the Arsenal stays on the battlefield.",
+    "rule": "301.5c, 704.5p"
+   },
+   {
+    "what": "The token copy is a plain Equipment: not a creature, no 3/3.",
+    "rule": "707.2"
+   },
+   {
+    "what": "Titan, Arsenal and Relic have haste, trample and melee; one opponent attacked, so they are 6/6, 4/4 and 4/4. Lab Bear has none of it.",
+    "rule": "702.121a, 613.1f"
+   },
+   {
+    "what": "Opp takes 6 + 4 + 4 + 2 = 16 and is at 24.",
+    "rule": "510.2"
+   },
+   {
+    "what": "At the beginning of the end step the Arsenal card and Lab Relic are sacrificed; Depthshaker Titan and the token stay.",
+    "rule": "603.7c, 701.21a"
+   }
+  ]
+ },
+ {
+  "id": "R3-119",
+  "status": "ok",
+  "setup": "You active, turn 3, main phase 1. 2 seats, 40 life each. You: Klauth, Unrivaled Ancient and Moltensteel Dragon on the battlefield, no lands; Ancient Copper Dragon in hand. Opp: no creatures.",
+  "play": [
+   "Attack Opp with Klauth and Moltensteel Dragon.",
+   "With Klauth's trigger on the stack, activate Moltensteel Dragon twice, paying 2 life each time. Both resolve, then Klauth's trigger: all the mana is red.",
+   "Still in combat, activate Moltensteel Dragon a third time: try to pay with Klauth's red mana, then pay 2 life. Combat damage.",
+   "Main phase 2: cast Ancient Copper Dragon with six of the red mana."
+  ],
+  "expect": [
+   {
+    "what": "The trigger uses the stack and counts power as it resolves: 4 + 6 = 10 mana.",
+    "rule": "608.2h, 113.7a"
+   },
+   {
+    "what": "Klauth's mana can't pay for Moltensteel Dragon's ability (only for spells); the third activation has to be paid with 2 life.",
+    "rule": "106.6, 107.4f"
+   },
+   {
+    "what": "You pay 6 life in all and are at 34.",
+    "rule": "107.4f, 119.3"
+   },
+   {
+    "what": "The third pump adds no mana but counts for damage: 4 + 7 = 11, Opp is at 29.",
+    "rule": "510.1a, 613.4c"
+   },
+   {
+    "what": "The mana is still there in main phase 2: Ancient Copper Dragon ({4}{R}{R}) is cast with it, with no land, leaving 4.",
+    "rule": "500.5, 106.6"
+   }
+  ]
+ },
+ {
+  "id": "R3-120",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. Start in your upkeep of turn 3. You: Generous Plunderer, Ancient Copper Dragon and Xorn on the battlefield, no Treasure. Opp: Lab Relic, no creatures. The d20 comes out 1.",
+  "play": [
+   "Upkeep: Generous Plunderer triggers. Choose yes, create a Treasure. The follow-up trigger targets Opp.",
+   "Main phase 1: nothing. Attack Opp with Generous Plunderer and Ancient Copper Dragon; Xorn stays home.",
+   "Resolve Plunderer's attack trigger, combat damage, and the Dragon's trigger (roll 1)."
+  ],
+  "expect": [
+   {
+    "what": "With Xorn You create 2 Treasures in the upkeep instead of 1.",
+    "rule": "614.1a, 616.1"
+   },
+   {
+    "what": "The follow-up triggers once, not twice, and is targeted only then; Opp creates one tapped Treasure (your Xorn does nothing for Opp).",
+    "rule": "603.12, 603.2c"
+   },
+   {
+    "what": "Plunderer's attack trigger deals 2 damage to Opp: Lab Relic and the Treasure.",
+    "rule": "608.2h"
+   },
+   {
+    "what": "Combat damage is 2 + 6; Opp ends at 30.",
+    "rule": "510.2"
+   },
+   {
+    "what": "The roll of 1 creates 1 + 1 = 2 Treasures: You end with 4.",
+    "rule": "614.1a"
+   }
+  ]
+ },
+ {
+  "id": "R3-121",
+  "status": "ok",
+  "setup": "You active, turn 3, main phase 1. 2 seats, 40 life each. You: Sabotender and four Mountains (untapped) on the battlefield; Nahiri's Lithoforming and two Forests in hand; the top two cards of your library are Bristling Backwoods and Mountain. No land played yet this turn. Opp: no creatures.",
+  "play": [
+   "Cast Nahiri's Lithoforming with X = 2, tapping all four Mountains. On resolution sacrifice two Mountains.",
+   "Play Bristling Backwoods (its trigger targets Opp); resolve both triggers. Play the Mountain just drawn; resolve the trigger.",
+   "Attack Opp with Sabotender. Damage.",
+   "Main phase 2: play a Forest, resolve the trigger. Then try to play the second Forest."
+  ],
+  "expect": [
+   {
+    "what": "The spell costs {2}{R}{R}. The two Mountains are sacrificed only as it resolves; You draw 2 cards.",
+    "rule": "601.2f, 608.2c"
+   },
+   {
+    "what": "You may play three lands in all this turn, also after combat; the fourth is refused.",
+    "rule": "305.2, 305.2a-b"
+   },
+   {
+    "what": "All three lands enter tapped, the basics too.",
+    "rule": "614.1c, 614.12"
+   },
+   {
+    "what": "Sabotender triggers on each land; Backwoods adds its own 1 damage: Opp is at 37 before combat.",
+    "rule": "603.6a, 603.2c"
+   },
+   {
+    "what": "Sabotender deals 2 in combat (35) and the Forest played after combat deals 1 more: Opp ends at 34.",
+    "rule": "510.2, 603.6a"
+   }
+  ]
+ },
+ {
+  "id": "R3-122",
+  "status": "ok",
+  "setup": "You active, turn 3, main phase 1. 2 seats, 40 life each. You: Blighted Agent, Lab Bear and Lab Elf on the battlefield, one Island; Enter the Enigma in hand. Opp: two Lab Bears untapped, no poison counters.",
+  "play": [
+   "Cast Enter the Enigma targeting your Lab Bear.",
+   "Attack Opp with Blighted Agent, Lab Bear and Lab Elf.",
+   "Opp tries to block Blighted Agent with one bear and your Lab Bear with the other; then, since that isn't allowed, blocks Lab Elf with one bear. Damage."
+  ],
+  "expect": [
+   {
+    "what": "Enter the Enigma resolves and You draw one card.",
+    "rule": "608.2c, 121.1"
+   },
+   {
+    "what": "Neither Blighted Agent (its own ability) nor your Lab Bear (the spell) can be blocked; Lab Elf can.",
+    "rule": "509.1b"
+   },
+   {
+    "what": "Your unblocked Lab Bear deals 2: Opp is at 38 life.",
+    "rule": "120.3a"
+   },
+   {
+    "what": "Blighted Agent's damage gives Opp exactly one poison counter and costs no life.",
+    "rule": "702.90b, 120.3b"
+   },
+   {
+    "what": "Lab Elf dies to the blocking bear; the bear survives.",
+    "rule": "704.5g"
+   }
+  ]
+ },
+ {
+  "id": "R3-123",
+  "status": "ok",
+  "setup": "4 seats, 40 life each. Turn 4, Opp is active in main phase 1. You: Alchemist's Refuge, one Forest, two Islands, three Plains (all untapped), Lab Bear; Supreme Verdict in hand. Opp: Lab Dragon (5/5 flying) and Lab Elf, not summoning sick. Cara: Lab Bear. Dani: Ulamog, the Infinite Gyre, two Islands, Counterspell in hand.",
+  "play": [
+   "Opp attacks You with Lab Dragon and Cara with Lab Elf.",
+   "Declare attackers step: You try to cast Supreme Verdict without using the Refuge.",
+   "You activate Alchemist's Refuge ({G}{U}, tap) with the Forest and one Island. It resolves.",
+   "You cast Supreme Verdict with an Island and three Plains. Dani casts Counterspell on it. Resolve both, then finish combat."
+  ],
+  "expect": [
+   {
+    "what": "Without the Refuge's ability the sorcery is refused in combat; once it has resolved, Supreme Verdict can be cast on Opp's turn during combat.",
+    "rule": "307.1, 601.3"
+   },
+   {
+    "what": "Counterspell may target Supreme Verdict but doesn't counter it.",
+    "rule": "101.2, 608.2b"
+   },
+   {
+    "what": "Your and Cara's Lab Bears and Opp's Lab Dragon and Lab Elf are all destroyed, whoever controls them, each to its owner's graveyard.",
+    "rule": "701.8a"
+   },
+   {
+    "what": "Ulamog stays (indestructible).",
+    "rule": "702.12b"
+   },
+   {
+    "what": "The attackers have left combat, so no combat damage: You and Cara stay at 40.",
+    "rule": "506.4, 510.1"
+   }
+  ]
+ },
+ {
+  "id": "R3-124",
+  "status": "ok",
+  "setup": "You active, turn 3, main phase 1. 3 seats, 40 life each. You: Ragavan, Nimble Pilferer, Avatar Roku and Fire Lord Sozin on the battlefield (the last two with their back faces up, put there on earlier turns), no lands. Opp: no creatures; Wildfire Elemental (mana value 4) and Generous Plunderer (mana value 2) in the graveyard. Cara: no creatures; Sabotender in the graveyard; the top card of the library is Lightning Bolt.",
+  "play": [
+   "Attack: Avatar Roku and Fire Lord Sozin at Opp, Ragavan at Cara. Resolve both firebending triggers.",
+   "No blocks. Combat damage.",
+   "Resolve Sozin's trigger first: pay X = 6 with six R; the follow-up trigger targets Wildfire Elemental and Generous Plunderer.",
+   "Resolve Ragavan's trigger. Still in the combat damage step, cast the exiled Lightning Bolt with the last R, targeting Cara."
+  ],
+  "expect": [
+   {
+    "what": "Firebending 4 and 3 give seven R, all still there in the combat damage step.",
+    "rule": "702.189a, 500.5"
+   },
+   {
+    "what": "Opp takes 4 + 5 = 9 (31); Cara takes 2 (38).",
+    "rule": "510.2"
+   },
+   {
+    "what": "The payment is made as Sozin's trigger resolves; targets are chosen only afterwards, and only from Opp's graveyard: Cara's Sabotender isn't a choice.",
+    "rule": "603.12, 115.1d"
+   },
+   {
+    "what": "Wildfire Elemental and Generous Plunderer (total 6) both enter under your control.",
+    "rule": "110.2a"
+   },
+   {
+    "what": "Ragavan makes a Treasure and exiles Lightning Bolt; You may cast it at instant speed paying {R}, with the firebending mana. Cara is at 35.",
+    "rule": "601.3, 117.1a, 702.189a"
+   },
+   {
+    "what": "Lightning Bolt goes to Cara's graveyard, its owner's.",
+    "rule": "608.2n"
+   }
+  ]
+ },
+ {
+  "id": "R3-125",
+  "status": "ok",
+  "setup": "4 seats, 40 life each. Turn 4, Opp is active in main phase 1. You: Sabotender and Evolving Wilds (untapped). Opp: Lab Dragon (5/5 flying, not summoning sick), one Mountain, Lightning Bolt in hand. Cara and Dani: nothing.",
+  "play": [
+   "Opp attacks You with Lab Dragon. You block it with Sabotender.",
+   "Declare blockers step: You activate Evolving Wilds and fetch a Forest. Sabotender triggers.",
+   "With that trigger on the stack Opp casts Lightning Bolt on Sabotender. Resolve the Bolt, then the trigger. Combat damage."
+  ],
+  "expect": [
+   {
+    "what": "Sabotender can block the flying Dragon because of reach.",
+    "rule": "702.17b, 702.9b"
+   },
+   {
+    "what": "The Forest that Evolving Wilds puts in, tapped, on Opp's turn triggers landfall once.",
+    "rule": "603.6a, 305.4"
+   },
+   {
+    "what": "Sabotender dies to the Bolt but the trigger still resolves and deals the damage.",
+    "rule": "113.7a, 608.2h"
+   },
+   {
+    "what": "Each opponent takes 1, not only the attacker: Opp, Cara and Dani are at 39.",
+    "rule": "603.2c, 120.3a"
+   },
+   {
+    "what": "Lab Dragon stays blocked with no blocker left: it deals no combat damage and You stay at 40.",
+    "rule": "509.1h, 510.1c"
+   }
+  ]
+ },
+ {
+  "id": "R3-126",
+  "status": "ok",
+  "setup": "You active, turn 3, main phase 1. 2 seats, 40 life each. You: Skyhunter Skirmisher and two Plains; Restoration Magic in hand. Opp: Lab Dragon (5/5 flying) untapped, one Mountain, Lightning Bolt in hand.",
+  "play": [
+   "Attack Opp with Skyhunter Skirmisher. Opp blocks with Lab Dragon.",
+   "Declare blockers step: cast Restoration Magic with the two Plains, in the Cura mode, targeting Skyhunter Skirmisher. It resolves.",
+   "Opp tries to cast Lightning Bolt on Skyhunter Skirmisher.",
+   "First-strike damage, then regular damage."
+  ],
+  "expect": [
+   {
+    "what": "Exactly one tier is chosen on casting: Cure costs {W} in all, Cura {1}{W}, Curaga {3}{W}{W}. With two Plains Curaga can't be cast.",
+    "rule": "702.183a, 601.2b, 601.2f"
+   },
+   {
+    "what": "Cura: You gain 3 life (43) and the Skirmisher has hexproof and indestructible.",
+    "rule": "119.3, 611.2c"
+   },
+   {
+    "what": "Opp's Lightning Bolt can't target the Skirmisher.",
+    "rule": "702.11b"
+   },
+   {
+    "what": "The Skirmisher deals 1 in each damage step: Lab Dragon has 2 damage marked and survives; Opp stays at 40.",
+    "rule": "702.4b, 510.1c"
+   },
+   {
+    "what": "The Skirmisher (1/1) is dealt 5 in the regular step and isn't destroyed.",
+    "rule": "702.12b"
+   }
+  ]
+ },
+ {
+  "id": "R3-127",
+  "status": "ok",
+  "setup": "You active, turn 3, main phase 1. 2 seats, 40 life each. You: Vaultborn Tyrant, three Mountains, three Forests; Kogla and Yidaro in hand; no other creatures. Opp: Apex Altisaur on the battlefield, untapped; no other creatures.",
+  "play": [
+   "Cast Kogla and Yidaro. Resolve Tyrant's trigger, and Kogla and Yidaro's trigger in the trample and haste mode.",
+   "Attack Opp with Kogla and Yidaro and Vaultborn Tyrant. Opp blocks Tyrant with Apex Altisaur.",
+   "Combat damage: Tyrant assigns all 6 to Altisaur.",
+   "Altisaur's enrage trigger targets Kogla and Yidaro. Resolve everything on the stack."
+  ],
+  "expect": [
+   {
+    "what": "Kogla and Yidaro entering (power 7) gives You 3 life and a card; with haste it can attack at once.",
+    "rule": "603.6a, 702.10b"
+   },
+   {
+    "what": "Kogla and Yidaro is unblocked: Opp is at 33. Tyrant has no excess to trample over with (6 against a toughness of 10).",
+    "rule": "702.19b"
+   },
+   {
+    "what": "Tyrant dies in combat. Your trigger goes on the stack first and Opp's enrage above it, so the fight happens before the token exists.",
+    "rule": "603.3b, 603.10a"
+   },
+   {
+    "what": "Fight: Altisaur deals 10 to Kogla and Yidaro and takes 7, 13 in all: both die.",
+    "rule": "701.14a, 704.5g"
+   },
+   {
+    "what": "Enrage triggers again from the fight, but Opp has nothing to target and nothing more happens.",
+    "rule": "603.3d, 701.14b"
+   },
+   {
+    "what": "Tyrant's trigger makes a token copy that is also an artifact (6/6 trample); its own arrival triggers once more. You end at 46 life having drawn 2 cards.",
+    "rule": "707.2, 603.6a"
+   }
+  ]
+ },
+ {
+  "id": "R3-128",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. Start in your upkeep of turn 3. You: Generous Plunderer on the battlefield, two Mountains, no Treasure; Ragavan, Nimble Pilferer in hand. Opp: no artifacts, no creatures; the top card of the library is Sabotender.",
+  "play": [
+   "Upkeep: Plunderer triggers. Choose yes, create a Treasure; the follow-up trigger targets Opp.",
+   "Main phase 1: cast Ragavan for its dash cost {1}{R} with the two Mountains.",
+   "Attack Opp with Ragavan and Generous Plunderer. Resolve Plunderer's trigger, damage, Ragavan's trigger.",
+   "Main phase 2: cast Sabotender from exile with the mana of your two Treasures.",
+   "Go to the end step and resolve the dash trigger."
+  ],
+  "expect": [
+   {
+    "what": "You make one Treasure, and only then does the trigger that gives Opp one tapped Treasure go on the stack.",
+    "rule": "603.12"
+   },
+   {
+    "what": "Dashed Ragavan has haste and can attack this turn.",
+    "rule": "702.109a, 702.10b"
+   },
+   {
+    "what": "Plunderer's attack trigger deals 1 (the Treasure just given to Opp); with 2 + 2 combat damage Opp ends at 35.",
+    "rule": "608.2h, 510.2"
+   },
+   {
+    "what": "Ragavan's trigger makes your second Treasure and exiles Sabotender; it isn't castable during combat, but it is in main phase 2, for its normal cost, and enters under your control.",
+    "rule": "302.1, 601.3, 608.3a"
+   },
+   {
+    "what": "At the beginning of the end step Ragavan returns to your hand; Sabotender stays. You have no Treasure left.",
+    "rule": "702.109a, 603.7c"
+   }
+  ]
+ },
+ {
+  "id": "R3-129",
+  "status": "ok",
+  "setup": "You active, turn 3, main phase 1. 2 seats, 40 life each. You: Sphere Grid, Ashaya, Soul of the Wild, Toph, Greatest Earthbender (as a helper), Lab Bear with one +1/+1 counter, and three Forests. Opp: one Lab Elf (1/1) untapped.",
+  "play": [
+   "Attack Opp with Ashaya and Lab Bear; Toph stays home.",
+   "Opp blocks Lab Bear with Lab Elf.",
+   "First-strike damage: Lab Bear assigns 1 to Lab Elf, 2 to Opp. Resolve the Sphere Grid triggers.",
+   "Regular damage. Resolve the triggers."
+  ],
+  "expect": [
+   {
+    "what": "Ashaya is 6/6: three Forests, Ashaya, Toph and Lab Bear are all lands.",
+    "rule": "604.3, 613.1d, 613.4a"
+   },
+   {
+    "what": "As land creatures, Ashaya and Lab Bear have double strike from Toph.",
+    "rule": "613.1d, 613.1f"
+   },
+   {
+    "what": "Only Lab Bear has reach and trample from the start (it has a counter): 3/3, 1 to Lab Elf and 2 to Opp. With Ashaya's 6, Opp is at 32 after the first step.",
+    "rule": "613.1f, 702.19b"
+   },
+   {
+    "what": "Sphere Grid triggers once for each of the two creatures, and the counters are on before the second damage step: Ashaya 7/7, Lab Bear 4/4.",
+    "rule": "603.2c, 510.4, 613.4c"
+   },
+   {
+    "what": "Second step: 7 + 4 (the blocker is dead, all of it tramples): Opp ends at 21.",
+    "rule": "702.19d, 702.4b"
+   },
+   {
+    "what": "The triggers happen again: Ashaya ends 8/8 and Lab Bear 5/5, both with reach and trample.",
+    "rule": "603.2c"
+   }
+  ]
+ },
+ {
+  "id": "R3-130",
+  "status": "ok",
+  "setup": "You active, turn 3, main phase 1. 2 seats, 40 life each. You: Tri-Sentinel, Act of Vengeance on the battlefield and seven Mountains. Opp: Lab Dragon (5/5 flying), Sabotender (2/1 reach) and Lab Bear, untapped.",
+  "play": [
+   "Attack Opp with Tri-Sentinel. Opp tries to block with Lab Dragon alone, then with Lab Dragon and Lab Bear; both are refused. Opp blocks with Lab Dragon and Sabotender.",
+   "Combat damage: 5 to Lab Dragon, 1 to Sabotender, 1 to Opp.",
+   "Main phase 2: pay {7} to unearth Tri-Sentinel. Its enters trigger targets Lab Bear.",
+   "Go to the end step."
+  ],
+  "expect": [
+   {
+    "what": "One blocker isn't enough (menace), and Lab Bear can't be one of them (no flying or reach).",
+    "rule": "702.111b, 702.9b"
+   },
+   {
+    "what": "Lab Dragon and Sabotender die and 1 tramples over: Opp is at 39.",
+    "rule": "702.19b, 704.5g"
+   },
+   {
+    "what": "Tri-Sentinel takes 5 + 2 = 7 and dies.",
+    "rule": "704.5g"
+   },
+   {
+    "what": "Unearth returns it from the graveyard and its enters ability triggers: 3 damage kills Lab Bear.",
+    "rule": "702.84a, 603.6a"
+   },
+   {
+    "what": "At the beginning of the end step it is exiled, not put into the graveyard.",
+    "rule": "702.84a, 603.7"
+   }
+  ]
+ },
+ {
+  "id": "R3-131",
+  "status": "ok",
+  "setup": "You active, turn 3, main phase 1. 2 seats, 40 life each. You: Michelangelo, Improviser and Lab Elf on the battlefield, three Mountains; Raphael, the Nightwatcher, Lab Dragon (5/5) and two Forests in hand. No land played yet. Opp: no creatures.",
+  "play": [
+   "Attack Opp with Michelangelo and Lab Elf. No blocks.",
+   "Declare blockers step: cast Raphael for his sneak cost, {1}{R}{R} and returning the unblocked Lab Elf to hand.",
+   "First-strike damage. Michelangelo's trigger: put Lab Elf and one Forest onto the battlefield.",
+   "Regular damage. Michelangelo's trigger: put Lab Dragon onto the battlefield, no land.",
+   "Main phase 2: play the other Forest."
+  ],
+  "expect": [
+   {
+    "what": "Sneak is offered only once blocks are done; Lab Elf goes back to hand as part of the cost.",
+    "rule": "702.190a, 601.2h"
+   },
+   {
+    "what": "Raphael enters tapped and attacking Opp, the player Lab Elf was attacking.",
+    "rule": "702.190b"
+   },
+   {
+    "what": "Michelangelo and Raphael both have double strike: 4 + 2 in each of the two steps, 12 in all. Opp is at 28.",
+    "rule": "702.4b, 510.4"
+   },
+   {
+    "what": "Michelangelo triggers in both steps; each time You may put in a creature, a land, both or neither.",
+    "rule": "603.2c, 608.2c"
+   },
+   {
+    "what": "Lab Elf and Lab Dragon come in untapped and not attacking, and deal no damage this combat.",
+    "rule": "508.4, 508.1k"
+   },
+   {
+    "what": "The Forest put in by the trigger isn't a land play: the other Forest can still be played.",
+    "rule": "305.4"
+   }
+  ]
+ },
+ {
+  "id": "R3-132",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. Turn 4, Opp is active in main phase 1. You: Alchemist's Refuge, Forest, Island, two Mountains and Evolving Wilds, all untapped, no creatures; Sabotender and a Mountain in hand. Opp: Lab Dragon (5/5 flying), not summoning sick.",
+  "play": [
+   "Opp attacks You with Lab Dragon.",
+   "Declare attackers step: pay {G}{U} and tap Alchemist's Refuge. It resolves.",
+   "Try to play the Mountain from hand. Then cast Sabotender with the two Mountains; it resolves.",
+   "Activate Evolving Wilds, fetch a Forest; resolve Sabotender's trigger.",
+   "Block Lab Dragon with Sabotender. Combat damage."
+  ],
+  "expect": [
+   {
+    "what": "After the Refuge's ability Sabotender can be cast on Opp's turn, in combat.",
+    "rule": "601.3, 302.1"
+   },
+   {
+    "what": "The Refuge doesn't let You play a land then: the Mountain is refused.",
+    "rule": "305.1"
+   },
+   {
+    "what": "Evolving Wilds puts a land in tapped, so landfall triggers: Opp is at 39.",
+    "rule": "305.4, 603.6a"
+   },
+   {
+    "what": "Sabotender can block the turn it arrives, and can block a flyer because of reach.",
+    "rule": "302.6, 509.1a, 702.17b"
+   },
+   {
+    "what": "Sabotender dies, Lab Dragon has 2 damage and survives, You stay at 40.",
+    "rule": "510.1c, 704.5g"
+   }
+  ]
+ },
+ {
+  "id": "R3-133",
+  "status": "ok",
+  "setup": "You active, turn 3, main phase 1. 2 seats, 40 life each. You: Ingris Stingerquill, Wildfire Elemental and Talisman of Indulgence on the battlefield, three Mountains. Opp: no creatures.",
+  "play": [
+   "Tap the Talisman for {R} and the three Mountains, and pay {4} for Ingris's ability. It resolves.",
+   "Attack Opp with Ingris, Wildfire Elemental and Cadet. Resolve every trigger. Combat damage."
+  ],
+  "expect": [
+   {
+    "what": "Tapping the Talisman for {R} deals 1 damage to You (39); Wildfire Elemental doesn't trigger, since You aren't an opponent of yours.",
+    "rule": "605.3b, 603.2g"
+   },
+   {
+    "what": "Cadet (2/2) is created first and then gets haste with the others, so it can attack this turn.",
+    "rule": "608.2c, 611.2c, 702.10b"
+   },
+   {
+    "what": "Ingris triggers once per attacking creature: three separate triggers of 1 damage, 3 in all, and none of it is combat damage.",
+    "rule": "603.2c, 120.3a"
+   },
+   {
+    "what": "Each of the three makes Wildfire Elemental trigger: three times +1/+0 for all your creatures, so Ingris 4, Wildfire Elemental 6, Cadet 5 power.",
+    "rule": "603.2c, 613.4c"
+   },
+   {
+    "what": "Combat damage is 15; Opp ends at 40 - 3 - 15 = 22.",
+    "rule": "510.1a, 510.2"
+   }
+  ]
+ },
+ {
+  "id": "R3-134",
+  "status": "ok",
+  "setup": "You active, turn 3, main phase 1. 4 seats, 40 life each. You: Lathril, Blade of the Elves, Tyvar the Bellicose, Lab Elf (1/1) and Llanowar Elves. Opp: one Lab Bear. Cara: one Lab Dragon (5/5). Dani: one Lab Dragon (5/5). All untapped.",
+  "play": [
+   "Main phase 1: tap Llanowar Elves for {G}. Resolve the trigger that follows.",
+   "Attack: Lathril at Opp, Tyvar at Cara, Lab Elf at Dani. Resolve Tyvar's trigger.",
+   "Opp tries to block Lathril with Lab Bear alone. Cara blocks Tyvar with Lab Dragon. Dani blocks Lab Elf with Lab Dragon. Damage; resolve Lathril's trigger."
+  ],
+  "expect": [
+   {
+    "what": "Tapping Llanowar Elves adds {G} at once; then the ability Tyvar gives it uses the stack and puts one +1/+1 counter on it (2/2).",
+    "rule": "605.3b, 603.3, 613.1f"
+   },
+   {
+    "what": "Tyvar's attack trigger happens once for the whole attack, though three players are attacked: Lathril, Tyvar and Lab Elf gain deathtouch, Llanowar Elves doesn't.",
+    "rule": "603.2c, 611.2c, 802.2"
+   },
+   {
+    "what": "Opp's single Lab Bear can't block Lathril (menace).",
+    "rule": "702.111b"
+   },
+   {
+    "what": "Lathril deals 2 to Opp (38) and makes two 1/1 Elf Warriors.",
+    "rule": "608.2h"
+   },
+   {
+    "what": "Dani's Lab Dragon dies to 1 damage from Lab Elf, which also dies.",
+    "rule": "702.2b, 704.5h"
+   },
+   {
+    "what": "Cara's Lab Dragon and Tyvar (toughness 4, dealt 5) kill each other; Cara and Dani stay at 40, and the counter stays on Llanowar Elves.",
+    "rule": "704.5g, 704.5h, 122.1a"
+   }
+  ]
+ },
+ {
+  "id": "R3-135",
+  "status": "ok",
+  "setup": "You active, turn 3, main phase 1. 2 seats, 40 life each. You: Kodama of the West Tree, Wrenn and Six (loyalty 3), Mutavault and one Forest (untapped); a Forest in the graveyard; Rancor in hand. No land played yet. Opp: one Lab Elf (1/1) untapped.",
+  "play": [
+   "Wrenn and Six +1, targeting the Forest in your graveyard. Play that Forest.",
+   "Pay {1} with one Forest: Mutavault becomes a creature. Cast Rancor with the other Forest, on Mutavault.",
+   "Attack Opp with Mutavault only. Opp blocks with Lab Elf. Damage: 1 to Lab Elf, the rest to Opp.",
+   "Kodama's trigger: find a basic Forest.",
+   "End the turn."
+  ],
+  "expect": [
+   {
+    "what": "Wrenn and Six goes to 4 loyalty and the Forest returns to hand; it can be played as the land for the turn.",
+    "rule": "606.4, 305.2"
+   },
+   {
+    "what": "Mutavault is a 2/2 creature and still a land; with Rancor it is 4/2 with trample and counts as modified (an Aura You control).",
+    "rule": "205.1b, 613.4b, 613.4c, 700.9"
+   },
+   {
+    "what": "1 goes to Lab Elf (dies) and 3 to Opp, who is at 37; Mutavault survives 1 damage.",
+    "rule": "702.19b, 704.5g"
+   },
+   {
+    "what": "Kodama triggers although the damage came from a blocked creature trampling: a basic land enters tapped.",
+    "rule": "603.2, 701.23a"
+   },
+   {
+    "what": "In the cleanup step Mutavault stops being a creature, Rancor goes to the graveyard and its trigger returns it to your hand this same turn.",
+    "rule": "514.2, 514.3a, 704.5m, 400.7e"
+   }
+  ]
+ },
+ {
+  "id": "R3-136",
+  "status": "ok",
+  "setup": "You active, turn 3, main phase 1. 2 seats, 40 life each. You: Kodama of the West Tree, Crawling Barrens, eight Forests and Hardened Scales (helper) on the battlefield. Opp: one Lab Bear untapped.",
+  "play": [
+   "Pay {4} with Forests for Crawling Barrens; have it become a creature.",
+   "Pay {4} with the other Forests for Crawling Barrens again; have it become a creature.",
+   "Attack Opp with Crawling Barrens only. Opp blocks with Lab Bear. Damage: 2 to Lab Bear, the rest to Opp.",
+   "Kodama's trigger: find a basic Forest.",
+   "End the turn."
+  ],
+  "expect": [
+   {
+    "what": "First activation: the counters are put on a land that isn't a creature yet, so Hardened Scales adds nothing: 2 counters. Then it is a 0/0 plus counters, 2/2.",
+    "rule": "608.2c, 614.1a, 613.4b"
+   },
+   {
+    "what": "Second activation: now it is a creature, so 3 counters are put on it: 5 in all, 5/5.",
+    "rule": "614.1a, 613.4c"
+   },
+   {
+    "what": "Becoming a creature is offered each time (may), after the counters.",
+    "rule": "608.2c"
+   },
+   {
+    "what": "It has counters, so it is modified and has trample: 2 to Lab Bear (dies) and 3 to Opp, who is at 37.",
+    "rule": "700.9, 702.19b"
+   },
+   {
+    "what": "Kodama triggers: a basic land enters tapped.",
+    "rule": "603.2, 701.23a"
+   },
+   {
+    "what": "After the turn ends Crawling Barrens is a land and not a creature, still with its five counters.",
+    "rule": "514.2, 122.1"
+   }
+  ]
+ },
+ {
+  "id": "R3-137",
+  "status": "ok",
+  "setup": "You active, turn 3, main phase 1. 4 seats, 40 life each. You: It That Betrays, Ulamog, the Infinite Gyre and Aurelia, the Warleader. Opp: Lab Bear and three Forests. Cara: Lab Elf and two Forests. Dani: nothing.",
+  "play": [
+   "Attack: It That Betrays at Opp, Ulamog at Cara, Aurelia at Dani. Resolve Aurelia's trigger first, then the annihilator triggers.",
+   "Opp sacrifices Lab Bear and one Forest. Cara sacrifices everything they have. Resolve It That Betrays's triggers. Damage.",
+   "Second combat phase: the same three attack the same players. Opp sacrifices the last two Forests. Resolve the triggers. Damage."
+  ],
+  "expect": [
+   {
+    "what": "Each annihilator trigger concerns only the player that creature attacks, who chooses: Opp two permanents, Cara all three (fewer than four). Dani sacrifices nothing.",
+    "rule": "702.86a, 802.2a, 101.3"
+   },
+   {
+    "what": "It That Betrays triggers for each nontoken permanent sacrificed, by either player: You get Lab Bear, Lab Elf and three Forests in the first combat.",
+    "rule": "603.2c, 603.10a, 110.2a"
+   },
+   {
+    "what": "Aurelia's trigger untaps your attackers; after this combat phase there is another one, with no main phase between.",
+    "rule": "500.8, 508.1a"
+   },
+   {
+    "what": "The stolen Lab Bear and Lab Elf can't attack in the second combat (just arrived, no haste).",
+    "rule": "508.1a, 302.6"
+   },
+   {
+    "what": "In the second combat annihilator triggers again (You get two more Forests; Cara has nothing left), but Aurelia doesn't: no third combat.",
+    "rule": "702.86a, 603.2c"
+   },
+   {
+    "what": "After both combats: Opp 40 - 22 = 18, Cara 40 - 20 = 20, Dani 40 - 6 = 34.",
+    "rule": "510.2"
+   }
+  ]
+ },
+ {
+  "id": "R3-138",
+  "status": "ok",
+  "setup": "You active, turn 3, main phase 1. 2 seats, 40 life each. You: Westvale Abbey, five Plains (untapped), Teysa Karlov, four Lab Elves (creature cards, not tokens) and Zulaport Cutthroat (helper). Opp: no creatures.",
+  "play": [
+   "Activate Westvale Abbey's last ability: {5} with the Plains, tap it, and sacrifice Teysa Karlov and the four Lab Elves.",
+   "Resolve the Cutthroat triggers, then the Abbey's ability.",
+   "Attack Opp with Ormendahl, Profane Prince. Combat damage."
+  ],
+  "expect": [
+   {
+    "what": "The five creatures are sacrificed as a cost, so the Cutthroat triggers go on the stack above the Abbey's ability and resolve first.",
+    "rule": "602.2b, 601.2h, 603.3b"
+   },
+   {
+    "what": "Teysa dies at the same time as the Elves and still doubles every one of the five deaths, her own included: 10 triggers.",
+    "rule": "603.2d, 603.10a"
+   },
+   {
+    "what": "Opp loses 10 (30) and You gain 10 (50).",
+    "rule": "119.3"
+   },
+   {
+    "what": "The same permanent turns into Ormendahl, a 9/7 creature, no longer a land, and untaps; it can attack this turn.",
+    "rule": "701.27a, 712.15, 702.10b"
+   },
+   {
+    "what": "Ormendahl taps to attack and deals 9 with lifelink: Opp 21, You 59.",
+    "rule": "508.1f, 702.15b"
+   }
+  ]
+ }
+]

@@ -85,6 +85,8 @@ describe('a filter that compares with the object the trigger is about', () => {
     const [bear] = g.field('Bear');
     const [giant] = g.field('Giant');
     g.act({ kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: [bear, giant], to: 'graveyard' }] });
+    // Two triggers about two different cards: their controller orders them (603.3b).
+    if (g.question?.kind === 'order_items') g.act({ kind: 'answer', seat: 0, answer: g.question.items.map((x) => x.id) });
     // The Bear's death (mana value 2) finds nothing smaller: its trigger is removed (603.3d). The Giant's
     // (mana value 5) finds the Bear, its only legal target, and not the Giant itself.
     expect(g.snap.stack.items).toHaveLength(1);

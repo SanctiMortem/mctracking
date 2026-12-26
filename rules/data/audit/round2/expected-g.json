@@ -1,0 +1,988 @@
+[
+ {
+  "id": "R2-166",
+  "status": "ok",
+  "setup": "Two seats, 40 life each. It is Opp's turn, main phase 1. You: Lab Bear, Lab Elf (both nontoken, untapped), 5 untapped Forests; hand Wrap in Vigor, Caller of the Claw. Opp: no creatures, 8 untapped Mountains; hand Blasphemous Act, Lightning Bolt.",
+  "play": [
+   "Opp casts Blasphemous Act. Two creatures are on the battlefield, so it costs {6}{R}: seven Mountains.",
+   "In response You cast Wrap in Vigor ({1}{G}, two Forests). Both players pass; it resolves.",
+   "Both players pass; Blasphemous Act resolves.",
+   "Opp casts Lightning Bolt (last Mountain) at Lab Bear. You do not respond; it resolves.",
+   "Opp passes priority with the stack empty, still in main phase 1. You cast Caller of the Claw ({2}{G}, three Forests) with flash. It resolves, and its enters trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "Blasphemous Act costs exactly 7 mana (nine less one for each of the two creatures).",
+    "rule": "601.2f"
+   },
+   {
+    "what": "Blasphemous Act marks 13 damage on Lab Bear and on Lab Elf, but neither dies: each one's own shield is used, its damage is removed and it becomes tapped. Both are still on the battlefield, tapped.",
+    "rule": "701.19a, 704.5g, 614.8"
+   },
+   {
+    "what": "Lab Bear's shield is spent, so the 3 damage from Lightning Bolt destroys it: it goes to Your graveyard, with no second regeneration.",
+    "rule": "701.19a, 704.5g"
+   },
+   {
+    "what": "Caller of the Claw makes exactly ONE 2/2 green Bear token: only Lab Bear was put into the graveyard this turn. The two regenerations were not deaths.",
+    "rule": "700.4, 614.8, 608.2h"
+   },
+   {
+    "what": "At the end You control Lab Elf (tapped), Caller of the Claw (2/2, untapped) and one Bear token; both players are still at 40.",
+    "rule": "608.2c"
+   }
+  ]
+ },
+ {
+  "id": "R2-167",
+  "status": "ok",
+  "setup": "Two seats, 40 life each, Your turn, main phase 1. You: Underworld Breach, Inkmoth Nexus (untapped, there since before this turn), 5 untapped Mountains; graveyard: Untimely Malfunction and five Forest cards; hand empty. Opp: Lab Bear, one untapped Mountain; hand Lightning Bolt.",
+  "play": [
+   "You activate Inkmoth Nexus's animation with {1} from a Mountain; it resolves.",
+   "Opp casts Lightning Bolt at Inkmoth Nexus.",
+   "In response You cast Untimely Malfunction from the graveyard for its escape cost: {1}{R} (two Mountains) and exile three of the Forest cards. Choose the mode that changes a target; target Lightning Bolt.",
+   "Both pass; Untimely Malfunction resolves. You choose Lab Bear as Lightning Bolt's new target. Both pass; Lightning Bolt resolves.",
+   "You try to cast Untimely Malfunction from the graveyard again, with two Mountains still untapped (mode: destroy target artifact, target Inkmoth Nexus). It must be refused.",
+   "Go to combat: Inkmoth Nexus attacks Opp, no block, combat damage.",
+   "Go to the end step; Underworld Breach's trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "Untimely Malfunction can be cast from the graveyard: You pay {1}{R} and exile exactly three other cards of Your choice from Your graveyard.",
+    "rule": "702.138a, 601.2b, 601.2h"
+   },
+   {
+    "what": "The new target is chosen as Untimely Malfunction resolves, not when it is cast. Lightning Bolt then deals 3 to Lab Bear, which dies; Inkmoth Nexus is unharmed.",
+    "rule": "115.7a, 608.2d, 704.5g"
+   },
+   {
+    "what": "After resolving, Untimely Malfunction goes back to Your graveyard, not to exile.",
+    "rule": "608.2n, 702.138a"
+   },
+   {
+    "what": "The second escape is refused: only two other cards are left in the graveyard, and three are needed.",
+    "rule": "601.2h, 702.138a"
+   },
+   {
+    "what": "Inkmoth Nexus's 1 combat damage gives Opp 1 poison counter; Opp stays at 40 life.",
+    "rule": "702.90b, 120.3b"
+   },
+   {
+    "what": "At the beginning of the end step You sacrifice Underworld Breach; from then on cards in Your graveyard have no escape.",
+    "rule": "603.2b, 701.21a"
+   }
+  ]
+ },
+ {
+  "id": "R2-168",
+  "status": "ok",
+  "setup": "Two seats, 40 life each, Your turn, main phase 1. You: Zulaport Cutthroat (untapped), 5 untapped Plains; hand Knight Paladin. Opp: 3 untapped Forests; hand Beast Within.",
+  "play": [
+   "You cast Knight Paladin (five Plains); it resolves and its enters trigger goes on the stack.",
+   "You pass priority; Opp casts Beast Within targeting Knight Paladin.",
+   "In response You crew Knight Paladin (crew 1) by tapping Zulaport Cutthroat. Both pass; the crew ability resolves.",
+   "Both pass; Beast Within resolves. Then the remaining triggers resolve one at a time, nobody responding."
+  ],
+  "expect": [
+   {
+    "what": "Knight Paladin's trigger needs no target. Crewing is allowed at instant speed with the trigger and Beast Within on the stack; Knight Paladin becomes a 6/6 artifact creature.",
+    "rule": "702.122a, 301.7b, 117.1b"
+   },
+   {
+    "what": "Beast Within destroys Knight Paladin and You, its controller, create one 3/3 green Beast.",
+    "rule": "608.2c, 701.8a"
+   },
+   {
+    "what": "Knight Paladin was a creature when it was put into the graveyard, so it died: Zulaport Cutthroat triggers, and that trigger goes above Knight Paladin's. It resolves first: Opp 39, You 41.",
+    "rule": "700.4, 603.10a, 603.3b"
+   },
+   {
+    "what": "Knight Paladin's enters trigger still resolves with its source gone and deals 4 to Opp: 39 - 4 = 35.",
+    "rule": "113.7a, 608.2h"
+   },
+   {
+    "what": "End: You 41, Opp 35; You control Zulaport Cutthroat (tapped) and the Beast.",
+    "rule": "120.3a"
+   }
+  ]
+ },
+ {
+  "id": "R2-169",
+  "status": "ok",
+  "setup": "Three seats (You, Opp, Cara), 40 life each, Your turn, main phase 1. You: Warren Soultrader, Zulaport Cutthroat, Lab Bear, 3 untapped Plains; hand Teferi's Protection. Opp: one untapped Mountain; hand Lightning Bolt. Cara: nothing.",
+  "play": [
+   "You activate Warren Soultrader: pay 1 life and sacrifice Lab Bear. Zulaport Cutthroat triggers; its trigger is above the Treasure ability.",
+   "You keep priority and cast Teferi's Protection (three Plains). Everybody passes; it resolves.",
+   "Everybody passes; Zulaport Cutthroat's trigger resolves. Everybody passes; Warren Soultrader's ability resolves.",
+   "Opp tries to cast Lightning Bolt at You. It must be refused (Opp then does nothing).",
+   "Turns pass with no action from anybody until Your next turn, main phase 1.",
+   "There You activate Warren Soultrader again: pay 1 life, sacrifice Zulaport Cutthroat. Let everything resolve."
+  ],
+  "expect": [
+   {
+    "what": "The cost is paid at once: You are at 39 and Lab Bear is in the graveyard before Teferi's Protection is cast.",
+    "rule": "602.2b, 601.2h"
+   },
+   {
+    "what": "When Teferi's Protection resolves, all Your permanents phase out: Warren Soultrader, Zulaport Cutthroat and the three Plains too. Nothing dies or leaves the battlefield, so nothing triggers. Teferi's Protection is exiled.",
+    "rule": "702.26b, 702.26d"
+   },
+   {
+    "what": "Zulaport Cutthroat's trigger, already on the stack, still resolves: Opp 39, Cara 39. You gain nothing and stay at 39 because Your life total can't change.",
+    "rule": "113.7a, 119.7, 608.2c"
+   },
+   {
+    "what": "Warren Soultrader's ability still creates a Treasure; it arrives after the phasing, so it is on the battlefield, phased in, Your only visible permanent.",
+    "rule": "113.7a, 111.2, 702.26b"
+   },
+   {
+    "what": "Lightning Bolt can't target You while You have protection from everything.",
+    "rule": "702.16j, 702.16b"
+   },
+   {
+    "what": "In Your next untap step everything phases in, before untapping, with no enters triggers. Your life can change again: paying 1 makes 38; Zulaport Cutthroat triggers for its own death: Opp 38, Cara 38, You 39. You have two Treasures.",
+    "rule": "702.26a, 702.26d, 603.10a, 502.1"
+   }
+  ]
+ },
+ {
+  "id": "R2-170",
+  "status": "ok",
+  "setup": "Four seats, 40 life each. It is Opp's turn, main phase 1. Opp: commander Ragavan, Nimble Pilferer in the command zone (never cast), Lab Bear and Lab Elf (not summoning sick), 3 untapped Mountains, 3 untapped Plains; hand Akroma's Will; library with basic Forests. You: 4 untapped Plains; hand Settle the Wreckage; no creatures. Cara and Dani: nothing.",
+  "play": [
+   "Opp casts Ragavan from the command zone for its dash cost {1}{R} (two Mountains); it resolves.",
+   "Combat: Opp attacks You with Ragavan and Lab Bear; Lab Elf stays home.",
+   "In the declare attackers step Opp casts Akroma's Will ({3}{W}: one Mountain, three Plains) choosing both modes. Everybody passes; it resolves.",
+   "Still in the declare attackers step, You cast Settle the Wreckage (four Plains) targeting the player Opp. Everybody passes; it resolves. Opp searches and takes two basic Forests.",
+   "Opp chooses to put Ragavan into the command zone. Play on to Opp's end step."
+  ],
+  "expect": [
+   {
+    "what": "Opp may choose both modes of Akroma's Will because Opp controls a commander (the dashed Ragavan) as it is cast.",
+    "rule": "700.2d, 903.3d"
+   },
+   {
+    "what": "Settle the Wreckage targets only the player, so protection from white does not stop it; exile is not destruction, so indestructible does not either. Ragavan and Lab Bear are both exiled.",
+    "rule": "702.16b, 702.12b, 115.10a"
+   },
+   {
+    "what": "Lab Elf was not attacking and stays on the battlefield, although it too got both modes.",
+    "rule": "608.2c"
+   },
+   {
+    "what": "Opp may search for up to TWO basic lands (Ragavan counts, wherever it ends up); the two Forests enter tapped and Opp shuffles.",
+    "rule": "608.2c, 701.23b"
+   },
+   {
+    "what": "Ragavan, exiled, may be put into the command zone by its owner as a state-based action.",
+    "rule": "903.9a, 704.6d"
+   },
+   {
+    "what": "No combat damage: You stay at 40 and no Treasure is made. At the end step the dash return does nothing to Ragavan: it stays in the command zone.",
+    "rule": "506.4, 702.109a, 603.7c"
+   }
+  ]
+ },
+ {
+  "id": "R2-171",
+  "status": "ok",
+  "setup": "Two seats, 40 life each, Your turn, main phase 1. You: Old Gnawbone (not summoning sick), no lands; hand Cyclonic Rift. Opp: Saryth, the Viper's Fang; Lab Bear; Lab Relic; all untapped; 2 untapped Islands; hand its own Cyclonic Rift.",
+  "play": [
+   "Combat: You attack Opp with Old Gnawbone; no blocks (nothing of Opp's can block a flyer). Combat damage.",
+   "With Old Gnawbone's trigger on the stack, Opp casts Cyclonic Rift for {1}{U} targeting Old Gnawbone; it resolves. Then the trigger resolves.",
+   "Main phase 2: You try to cast Your Cyclonic Rift for its normal cost targeting Lab Bear. That target must not be on offer.",
+   "You cast Your Cyclonic Rift for its overload cost {6}{U}, paying with seven Treasures. It resolves."
+  ],
+  "expect": [
+   {
+    "what": "Opp takes 7: 40 - 7 = 33.",
+    "rule": "120.3a, 510.2"
+   },
+   {
+    "what": "Old Gnawbone goes back to Your hand, but its trigger is independent of it: You still create SEVEN Treasures.",
+    "rule": "113.7a, 608.2h, 111.10a"
+   },
+   {
+    "what": "For the normal cost, the untapped Lab Bear can't be chosen: Saryth gives it hexproof.",
+    "rule": "702.11b, 601.2c"
+   },
+   {
+    "what": "Seven Treasures pay {6}{U} and are all gone.",
+    "rule": "702.96a, 118.9, 111.7"
+   },
+   {
+    "what": "The overloaded Cyclonic Rift has no targets and returns Saryth, Lab Bear and Lab Relic to Opp's hand, hexproof or not. Opp's two Islands stay.",
+    "rule": "702.96b, 702.96a"
+   }
+  ]
+ },
+ {
+  "id": "R2-172",
+  "status": "ok",
+  "setup": "Three seats (You, Opp, Cara), 40 life each, Your turn, main phase 1. You: Treetop Village (untapped, there since before this turn), Zulaport Cutthroat, 2 untapped Forests. Opp: one untapped Mountain; hand Lightning Bolt. Cara: one untapped Mountain; hand Lightning Bolt.",
+  "play": [
+   "You activate Treetop Village's animation ({1}{G}, the two Forests).",
+   "With that ability on the stack, Cara tries to cast Lightning Bolt at Treetop Village. It must be refused; Cara keeps the card. The ability resolves.",
+   "Combat: You attack Opp with Treetop Village alone.",
+   "In the declare attackers step Opp casts Lightning Bolt at Treetop Village; it resolves. Let the trigger resolve and finish combat."
+  ],
+  "expect": [
+   {
+    "what": "Before the ability resolves, Treetop Village is a noncreature land: not a legal target for Lightning Bolt.",
+    "rule": "115.4, 601.2c"
+   },
+   {
+    "what": "After it resolves, Treetop Village is a 3/3 green Ape creature with trample, still a land, and can attack this turn because You have controlled it since the turn began.",
+    "rule": "302.6, 508.1a"
+   },
+   {
+    "what": "Now it is a legal target. 3 damage on toughness 3 destroys it: the land goes to Your graveyard and is out of combat.",
+    "rule": "115.4, 704.5g, 506.4"
+   },
+   {
+    "what": "A creature You controlled died, so Zulaport Cutthroat triggers: Opp 39, Cara 39, You 41.",
+    "rule": "700.4, 603.10a"
+   },
+   {
+    "what": "Opp takes no combat damage: final life You 41, Opp 39, Cara 39.",
+    "rule": "506.4, 510.2"
+   }
+  ]
+ },
+ {
+  "id": "R2-173",
+  "status": "ok",
+  "setup": "Two seats, 40 life each, Your turn, main phase 1. You: Yarus, Roar of the Old Gods; Hooded Hydra face down (as if cast by morph, a 2/2, no counters). Opp: no creatures, 3 untapped Forests; hand Beast Within.",
+  "play": [
+   "Opp casts Beast Within in Your main phase 1 targeting the face-down creature. It resolves; Yarus's trigger resolves.",
+   "Combat: You attack Opp with Hooded Hydra and the Beast token (Yarus stays home). No blocks. Combat damage."
+  ],
+  "expect": [
+   {
+    "what": "The face-down creature is destroyed and shown to all; You, its controller, create a 3/3 green Beast before Yarus's trigger resolves.",
+    "rule": "708.9, 608.2c"
+   },
+   {
+    "what": "Hooded Hydra's own dies-trigger does not trigger: face down it had no abilities. No Snakes are made.",
+    "rule": "708.2, 603.10a"
+   },
+   {
+    "what": "Yarus's trigger returns Hooded Hydra to the battlefield face down, then turns it face up, at no cost to You.",
+    "rule": "603.10a, 708.3, 400.7e"
+   },
+   {
+    "what": "Being turned face up puts five +1/+1 counters on Hooded Hydra as it turns, so it is a 5/5 and does not die for toughness 0; X never matters.",
+    "rule": "708.11, 708.8, 704.5f"
+   },
+   {
+    "what": "Hooded Hydra and the Beast both arrived this turn, but have haste from Yarus and may attack: Opp takes 5 + 3 = 8, down to 32.",
+    "rule": "702.10b, 302.6"
+   },
+   {
+    "what": "Yarus draws no card: the creatures that dealt the damage were face up.",
+    "rule": "603.2"
+   }
+  ]
+ },
+ {
+  "id": "R2-174",
+  "status": "ok",
+  "setup": "Two seats, 40 life each, Your turn, main phase 1. You: 11 untapped Forests; hand Planewide Celebration; graveyard: Saryth, the Viper's Fang. Opp: 2 poison counters, one untapped Mountain; hand Lightning Bolt.",
+  "play": [
+   "You cast Planewide Celebration (seven Forests), choosing each of the four modes once; the return mode targets Saryth. It resolves; You proliferate and choose Opp.",
+   "You cast Saryth (four Forests); it resolves.",
+   "Opp tries to cast Lightning Bolt at the Citizen token. It must be refused.",
+   "Opp casts Lightning Bolt at Saryth; it resolves."
+  ],
+  "expect": [
+   {
+    "what": "Only the return mode asks for a target, and it is chosen on casting: Saryth, a permanent card in Your graveyard.",
+    "rule": "700.2c, 601.2c"
+   },
+   {
+    "what": "On resolution, in printed order: one 2/2 Citizen token of all five colours, Saryth to Your hand, Opp from 2 to 3 poison counters, You to 44 life.",
+    "rule": "608.2c, 701.34a"
+   },
+   {
+    "what": "Once Saryth is on the battlefield the untapped Citizen has hexproof: Opp can't target it.",
+    "rule": "702.11b"
+   },
+   {
+    "what": "Saryth's protection covers only OTHER creatures, so Saryth is a legal target. 3 damage on toughness 4: it survives.",
+    "rule": "601.2c, 704.5g"
+   },
+   {
+    "what": "End: You 44 life with Saryth and the Citizen; Opp 40 life, 3 poison.",
+    "rule": "122.1f"
+   }
+  ]
+ },
+ {
+  "id": "R2-175",
+  "status": "ok",
+  "setup": "Three seats (You, Opp, Cara), 40 life each, Your turn, main phase 1. You: Lab Elf, 6 untapped Mountains; hand Terminal Velocity, Dragonborn Champion. Opp: Lab Dragon (untapped). Cara: Lab Bear.",
+  "play": [
+   "You cast Terminal Velocity (six Mountains). On resolution You put Dragonborn Champion from hand onto the battlefield.",
+   "Combat: You attack Opp with Dragonborn Champion alone. Opp declares no block. Combat damage; the draw trigger resolves.",
+   "Go to Your end step; the sacrifice trigger resolves, then the leaves trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "Which card to put in (or none) is chosen as Terminal Velocity resolves; Dragonborn Champion is not cast. It has haste and can attack this turn.",
+    "rule": "608.2d, 702.10b"
+   },
+   {
+    "what": "Dragonborn Champion deals 5 to Opp in one go: Opp 35, and You draw one card.",
+    "rule": "603.2, 120.3a"
+   },
+   {
+    "what": "At the beginning of Your end step You must sacrifice Dragonborn Champion.",
+    "rule": "603.2b, 701.21a"
+   },
+   {
+    "what": "Its leaving triggers: it deals damage equal to its mana value, 4, to EACH creature, Yours too. Lab Elf and Cara's Lab Bear die; Lab Dragon (toughness 5) survives with 4 damage.",
+    "rule": "603.10a, 608.2h, 202.3, 704.5g"
+   },
+   {
+    "what": "No player is dealt that damage and no further card is drawn: Your hand is the one card drawn, Opp is at 35, Cara at 40.",
+    "rule": "603.2"
+   }
+  ]
+ },
+ {
+  "id": "R2-176",
+  "status": "ok",
+  "setup": "Two seats, 40 life each, Your turn, main phase 1. You: Esper Sentinel, Lab Elf, Anointed Procession, 10 untapped Plains; hand Everything Comes to Dust. Opp: Esper Sentinel, Zulaport Cutthroat, Lab Bear, Lab Relic; hand empty.",
+  "play": [
+   "You cast Everything Comes to Dust: tap Your Esper Sentinel for convoke (it pays one {W}) and nine Plains for the rest. Lab Elf is not tapped.",
+   "Opp's Esper Sentinel triggers. As it resolves You pay {1} with the tenth Plains.",
+   "Everything Comes to Dust resolves."
+  ],
+  "expect": [
+   {
+    "what": "Convoke: the white Esper Sentinel pays for one of the ten mana, so exactly nine lands are needed.",
+    "rule": "702.51a, 702.51b"
+   },
+   {
+    "what": "Opp's Esper Sentinel triggers on Your first noncreature spell and resolves before that spell. X is 1 (its power): You are asked to pay {1}; You do, so Opp draws nothing. Your own Esper Sentinel does not trigger.",
+    "rule": "603.2, 608.2h, 608.2g"
+   },
+   {
+    "what": "Zulaport Cutthroat shares the type Human with the creature that convoked: it is not exiled.",
+    "rule": "702.51c, 608.2c"
+   },
+   {
+    "what": "BOTH Esper Sentinels are exiled, the one that convoked too: they are spared as creatures but they are artifacts, and all artifacts go.",
+    "rule": "205.2b, 608.2c"
+   },
+   {
+    "what": "Lab Elf, Lab Bear, Lab Relic and Anointed Procession are exiled as well. Only Zulaport Cutthroat and lands are left.",
+    "rule": "608.2c"
+   },
+   {
+    "what": "Exile is not dying: Zulaport Cutthroat does not trigger and both players stay at 40.",
+    "rule": "700.4"
+   }
+  ]
+ },
+ {
+  "id": "R2-177",
+  "status": "ok",
+  "setup": "Two seats, 40 life each, Your turn, main phase 1. You: Turntimber Sower; Tributary Instructor with one +1/+1 counter; a Lab Bear with one +1/+1 counter; Lab Elf (no counters); 4 untapped Forests; hand Bala Ged Recovery (only card); graveyard: one Forest card and a second Lab Bear card. Opp: nothing.",
+  "play": [
+   "You cast Bala Ged Recovery (front face, {2}{G}, three Forests) targeting the Lab Bear card in Your graveyard. It resolves.",
+   "You activate Turntimber Sower ({G} from the last Forest), sacrificing Tributary Instructor, the Lab Bear with the counter, and Lab Elf. First try to choose Bala Ged Recovery in the graveyard as the target: it must not be on offer. Then target the Forest card.",
+   "Let all triggers and then the ability resolve."
+  ],
+  "expect": [
+   {
+    "what": "Bala Ged Recovery returns the Lab Bear card to hand and goes to the graveyard. No Plant is made: in the graveyard the card has only its front face, a sorcery, so no land card was put there.",
+    "rule": "712.6a, 603.2, 608.2n"
+   },
+   {
+    "what": "For the same reason Bala Ged Recovery is not a legal target for Turntimber Sower's ability; the Forest card is.",
+    "rule": "712.6a, 601.2c, 602.2b"
+   },
+   {
+    "what": "The three sacrifices are the cost, paid at once. Tributary Instructor triggers TWICE: for itself (it had a +1/+1 counter) and for the Lab Bear that died with it; not for Lab Elf.",
+    "rule": "603.10a, 602.2b, 700.4"
+   },
+   {
+    "what": "The two draws resolve before the Forest card comes back.",
+    "rule": "603.3b, 608.2c"
+   },
+   {
+    "what": "End: hand of four (Lab Bear, two drawn cards, the Forest); of the creatures only Turntimber Sower is left; no Plant token at any point.",
+    "rule": "121.2, 603.2"
+   }
+  ]
+ },
+ {
+  "id": "R2-178",
+  "status": "ok",
+  "setup": "Two seats, 40 life each, Your turn, main phase 1. You: 5 untapped Swamps, no creatures; hand Call of the Death-Dweller; graveyard: Daring Fiendbonder, Zulaport Cutthroat, Ragavan, Nimble Pilferer. Opp: 3 untapped Forests; hand Beast Within.",
+  "play": [
+   "You cast Call of the Death-Dweller (three Swamps). First try to target Daring Fiendbonder: it must be refused. Then target Zulaport Cutthroat and Ragavan.",
+   "With it on the stack, You try to activate Daring Fiendbonder's graveyard ability. It must be refused.",
+   "Call of the Death-Dweller resolves; You put the deathtouch counter and then the menace counter both on Zulaport Cutthroat.",
+   "You activate Daring Fiendbonder's graveyard ability ({1}{B}, two Swamps) targeting Zulaport Cutthroat; it resolves.",
+   "Opp casts Beast Within at Zulaport Cutthroat; it resolves."
+  ],
+  "expect": [
+   {
+    "what": "Daring Fiendbonder has mana value 4 and can't be a target of a spell that allows a total of 3; Zulaport Cutthroat (2) and Ragavan (1) total exactly 3 and are legal together.",
+    "rule": "202.3, 601.2c"
+   },
+   {
+    "what": "The graveyard ability can only be used when You could cast a sorcery, so not while a spell is on the stack.",
+    "rule": "602.5d, 307.1"
+   },
+   {
+    "what": "Both creatures return to the battlefield. You choose who gets each counter as the spell resolves, and one creature may get both: Zulaport Cutthroat has deathtouch and menace, Ragavan has neither.",
+    "rule": "608.2d, 122.1b"
+   },
+   {
+    "what": "Daring Fiendbonder is exiled from the graveyard as a cost, at activation; Zulaport Cutthroat then gets an indestructible counter (three different counters, still 1/1).",
+    "rule": "602.2b, 122.1b"
+   },
+   {
+    "what": "Beast Within does not destroy Zulaport Cutthroat, but You still create a 3/3 Beast. Nothing died, so both players stay at 40.",
+    "rule": "702.12b, 608.2c"
+   }
+  ]
+ },
+ {
+  "id": "R2-179",
+  "status": "ok",
+  "setup": "Four seats, 40 life each, Your turn, main phase 1. You: Liliana of the Veil with 3 loyalty; hand Lab Elf, Lab Bear. Opp: 2 untapped Swamps; hand Baleful Mastery, Lab Dragon. Cara: empty hand. Dani: empty hand.",
+  "play": [
+   "You activate Liliana's first ability (+1), then pass priority.",
+   "In response Opp casts Baleful Mastery for its alternative cost {1}{B} (two Swamps) targeting Liliana. Everybody passes; it resolves. Opp chooses Cara as the opponent who draws.",
+   "Everybody passes; Liliana's ability resolves. You discard Lab Elf."
+  ],
+  "expect": [
+   {
+    "what": "The loyalty counter is the cost: Liliana has 4 loyalty while the ability is on the stack.",
+    "rule": "606.4"
+   },
+   {
+    "what": "Opp may pay {1}{B} instead of {3}{B}, and Liliana, a planeswalker, is a legal target.",
+    "rule": "118.9, 601.2b, 601.2c"
+   },
+   {
+    "what": "On resolution OPP chooses which one of Opp's opponents (You, Cara or Dani) draws; Cara draws one card, then Liliana is exiled.",
+    "rule": "608.2d, 608.2c"
+   },
+   {
+    "what": "Liliana's ability still resolves without her: each player discards a card.",
+    "rule": "113.7a"
+   },
+   {
+    "what": "The discard hits the card Cara just drew. You choose Lab Elf, Opp has only Lab Dragon, Cara the drawn card; Dani has no cards and simply does nothing. The choices go in turn order, the cards are discarded together.",
+    "rule": "101.4, 701.9a, 609.3"
+   },
+   {
+    "what": "End: You hold Lab Bear; Opp, Cara and Dani have empty hands; Liliana is in exile.",
+    "rule": "701.13a"
+   }
+  ]
+ },
+ {
+  "id": "R2-180",
+  "status": "ok",
+  "setup": "Four seats, 40 life each, Your turn, main phase 1. You: Fanatic of Rhonas (untapped, not summoning sick), 6 untapped Forests; graveyard: a second Fanatic of Rhonas card; hand Disciple of Freyalise only. No other creature is on the battlefield.",
+  "play": [
+   "You try the four-mana ability of the Fanatic on the battlefield. It must be refused.",
+   "You activate eternalize on the Fanatic card in the graveyard ({2}{G}{G}, four Forests); it resolves.",
+   "You try to use the token's tap abilities. They must be refused.",
+   "You tap the original Fanatic for {G}{G}{G}{G}, tap the last two Forests, and cast Disciple of Freyalise (front face, {3}{G}{G}{G}). It resolves.",
+   "Its enters trigger resolves: You sacrifice the Fanatic token."
+  ],
+  "expect": [
+   {
+    "what": "With only a 1/4 creature, the four-mana ability can't be activated.",
+    "rule": "602.5"
+   },
+   {
+    "what": "The Fanatic card is exiled as eternalize is activated; You get a token copy that is a 4/4 black Zombie Snake Druid with no mana cost.",
+    "rule": "702.129a, 707.9b"
+   },
+   {
+    "what": "The token arrived this turn, so its own {T} abilities can't be used yet, but its power 4 is enough to turn on the original's four-mana ability.",
+    "rule": "302.6, 602.5a"
+   },
+   {
+    "what": "The sacrifice is optional and chosen on resolution. With the token sacrificed, X is its power as it last was, 4: You go to 44 life and draw four cards.",
+    "rule": "608.2d, 608.2h"
+   },
+   {
+    "what": "The token ceases to exist, so there is no Fanatic card in the graveyard to eternalize again; the original Fanatic (tapped) and Disciple of Freyalise (3/3) remain.",
+    "rule": "111.7, 702.129a"
+   }
+  ]
+ },
+ {
+  "id": "R2-181",
+  "status": "ok",
+  "setup": "Two seats, 40 life each, Your turn, main phase 1, no land played yet. You: 4 untapped Forests, 2 untapped Mountains; hand Simic Growth Chamber, Aurora Phoenix; library from the top: Forest, Lightning Bolt, then Forests. Opp: nothing.",
+  "play": [
+   "You play Simic Growth Chamber. With its trigger on the stack, You tap one Forest for {G} and keep the mana floating.",
+   "The trigger resolves: You return that tapped Forest to hand.",
+   "You cast Aurora Phoenix: the floating {G}, the three other Forests and the two Mountains.",
+   "Its cascade trigger resolves: You cast the Lightning Bolt it finds, at Opp. It resolves, then Aurora Phoenix resolves.",
+   "You try to play the returned Forest. It must be refused."
+  ],
+  "expect": [
+   {
+    "what": "Simic Growth Chamber enters tapped and makes You return a land You control; the choice is Yours on resolution (it could be the Chamber itself).",
+    "rule": "614.1d, 603.6a, 608.2d"
+   },
+   {
+    "what": "The floating {G} is still there after the trigger resolves (same phase), so all of {4}{R}{R} can be paid with six lands although one is already back in hand.",
+    "rule": "106.4, 500.5"
+   },
+   {
+    "what": "Cascade exiles the Forest (a land does not stop it) and then Lightning Bolt, mana value 1, less than 6. You may cast it free.",
+    "rule": "702.85a"
+   },
+   {
+    "what": "Lightning Bolt resolves before Aurora Phoenix: Opp 37. The exiled Forest goes to the bottom of the library, and Aurora Phoenix then enters as a 5/3 flyer.",
+    "rule": "702.85a, 608.3a"
+   },
+   {
+    "what": "The returned Forest can't be played: the Chamber was the land for the turn.",
+    "rule": "305.2b"
+   }
+  ]
+ },
+ {
+  "id": "R2-182",
+  "status": "ok",
+  "setup": "Two seats, 40 life each, Your turn, main phase 1, no land played yet. You: 6 untapped Forests; hand Glimpse the Core, Regrowth, one Forest; graveyard: Secret Tunnel (a Cave land) and one Forest card; library all basic Forests.",
+  "play": [
+   "You start to cast Glimpse the Core with the graveyard mode and try to target the Forest card. It must be refused.",
+   "You cast Glimpse the Core ({1}{G}) with the search mode; it resolves, You take a Forest.",
+   "You cast Regrowth ({1}{G}) targeting Glimpse the Core in the graveyard; it resolves.",
+   "You cast Glimpse the Core again ({1}{G}) with the graveyard mode, targeting Secret Tunnel; it resolves.",
+   "You play the Forest from hand."
+  ],
+  "expect": [
+   {
+    "what": "The graveyard mode takes only a Cave card: Secret Tunnel is legal, the Forest card is not.",
+    "rule": "700.2a, 601.2c"
+   },
+   {
+    "what": "The search puts a basic Forest onto the battlefield tapped and You shuffle.",
+    "rule": "701.23a, 608.2c"
+   },
+   {
+    "what": "Regrowth can take Glimpse the Core (already in the graveyard) but could never target itself: it is on the stack while targets are chosen.",
+    "rule": "601.2a, 608.2n, 115.5"
+   },
+   {
+    "what": "Cast a second time, Glimpse the Core gets a new mode choice; Secret Tunnel returns to the battlefield tapped.",
+    "rule": "601.2b, 400.7"
+   },
+   {
+    "what": "Neither land put in by Glimpse the Core used up the land play, so the Forest from hand may be played: You control nine lands.",
+    "rule": "305.4, 305.2a"
+   },
+   {
+    "what": "End graveyard: Regrowth, Glimpse the Core and the Forest card.",
+    "rule": "608.2n"
+   }
+  ]
+ },
+ {
+  "id": "R2-183",
+  "status": "ok",
+  "setup": "Four seats, 40 life each, Your turn, main phase 1. You: Lab Elf, 5 untapped Mountains, 4 untapped Forests; hand Mjölnir, Hammer of Thor, and Regrowth. Opp: Lab Dragon. Cara: Lab Bear. Dani: Fanatic of Rhonas.",
+  "play": [
+   "You activate Mjölnir's ability from hand: {2}{R} (three Mountains) and discard it.",
+   "With the ability on the stack You try to cast Regrowth. It must be refused. The ability resolves.",
+   "You cast Regrowth ({1}{G}, two Forests) targeting Mjölnir; it resolves.",
+   "You cast Mjölnir ({3}{R}: two Mountains, two Forests); it resolves. Its enters trigger targets Lab Dragon and resolves."
+  ],
+  "expect": [
+   {
+    "what": "Discarding is part of the cost: Mjölnir is in Your graveyard while its ability is on the stack.",
+    "rule": "602.2b, 701.9a"
+   },
+   {
+    "what": "Regrowth is a sorcery and can't be cast while the ability is on the stack.",
+    "rule": "307.1"
+   },
+   {
+    "what": "The ability deals 2 to every creature of all four players: Lab Elf and Lab Bear die; Lab Dragon (toughness 5) and Fanatic of Rhonas (toughness 4) survive with 2 damage each. No player is damaged.",
+    "rule": "608.2f, 704.5g, 120.3e"
+   },
+   {
+    "what": "Regrowth returns Mjölnir to hand; it can be cast normally the same turn, nine mana spent in all.",
+    "rule": "400.7, 601.2h"
+   },
+   {
+    "what": "Mjölnir enters and deals 4 to its one chosen target, Lab Dragon: 2 + 4 = 6 marked, at least 5, so it dies.",
+    "rule": "120.3e, 704.5g, 603.3d"
+   },
+   {
+    "what": "End: Mjölnir on the battlefield, attached to nothing; Fanatic of Rhonas is the only creature left.",
+    "rule": "301.5"
+   }
+  ]
+ },
+ {
+  "id": "R2-184",
+  "status": "ok",
+  "setup": "Two seats, 40 life each, Your turn, main phase 1. You: Anointed Procession, Lab Elf, 3 untapped Forests; hand Beast Within. Opp: one untapped Plains, 3 untapped Forests; hand Swords to Plowshares, Beast Within.",
+  "play": [
+   "You cast Beast Within on Your own Lab Elf; it resolves.",
+   "Opp casts Swords to Plowshares on one of the two Beast tokens; it resolves.",
+   "Opp casts Beast Within on Anointed Procession; it resolves."
+  ],
+  "expect": [
+   {
+    "what": "Lab Elf is destroyed and Anointed Procession doubles the token: You create TWO 3/3 Beasts.",
+    "rule": "614.1a, 614.16"
+   },
+   {
+    "what": "Swords to Plowshares exiles only the Beast it targets; the token then ceases to exist. The other Beast stays.",
+    "rule": "111.7, 701.13a"
+   },
+   {
+    "what": "You, its controller, gain 3 life (its power as it last was): 43. Anointed Procession doubles tokens, not life.",
+    "rule": "608.2h, 614.16"
+   },
+   {
+    "what": "Opp's Beast Within destroys Anointed Procession BEFORE the token is created, so You get just ONE Beast this time.",
+    "rule": "608.2c, 614.4"
+   },
+   {
+    "what": "End: You 43 life with two Beasts and no Procession; Opp 40.",
+    "rule": "119.3"
+   }
+  ]
+ },
+ {
+  "id": "R2-185",
+  "status": "ok",
+  "setup": "Two seats, 40 life each, Your turn, main phase 1, no land played yet. You: Ragavan, Nimble Pilferer (not summoning sick), Lab Bear, Lab Relic, Arcane Signet, 3 untapped Plains; hand Minas Tirith, Dispatch. Opp: Lab Dragon (untapped), empty hand; top card of Opp's library is a Forest.",
+  "play": [
+   "You play Minas Tirith, then try its card-drawing ability. It must be refused.",
+   "Combat: You attack Opp with Ragavan and Lab Bear. Opp declares no block. Combat damage; Ragavan's trigger resolves.",
+   "Main phase 2: You try to play the exiled Forest. It must be refused.",
+   "You cast Dispatch ({W} from one Plains, not using the Treasure) targeting Lab Dragon; it resolves.",
+   "You activate Minas Tirith's card-drawing ability: {1}{W} from the two other Plains, and tap it."
+  ],
+  "expect": [
+   {
+    "what": "Minas Tirith enters UNTAPPED because You control Ragavan, a legendary creature.",
+    "rule": "614.1d, 614.12"
+   },
+   {
+    "what": "Its drawing ability is refused before combat and legal after You attacked with two creatures.",
+    "rule": "602.5, 602.2"
+   },
+   {
+    "what": "Opp takes 2 + 2 = 4: 36. Ragavan's trigger makes one Treasure and exiles the top card of Opp's library.",
+    "rule": "120.3a, 111.10a, 510.3a"
+   },
+   {
+    "what": "The exiled Forest can't be played: the permission is only to cast, and a land can't be cast. (Minas Tirith was the land play as well.)",
+    "rule": "701.18a, 701.18b, 305.2b"
+   },
+   {
+    "what": "The Treasure is Your third artifact with Lab Relic and Arcane Signet, so Dispatch taps Lab Dragon and then exiles it.",
+    "rule": "608.2c, 608.2h, 207.2c"
+   },
+   {
+    "what": "Minas Tirith draws You one card.",
+    "rule": "121.1"
+   }
+  ]
+ },
+ {
+  "id": "R2-186",
+  "status": "ok",
+  "setup": "Two seats, 40 life each, Your turn, main phase 1. You: commander Arcades, the Strategist in the command zone (never cast); Arcane Signet (untapped), 4 Forests, 4 Plains, 1 Island, all untapped. Opp: 2 untapped Islands; hand Cyclonic Rift.",
+  "play": [
+   "You look at the colours Arcane Signet offers, without using it.",
+   "You cast Arcades from the command zone for {1}{G}{W}{U}: one Forest, two Plains, the Island. It resolves.",
+   "Opp casts Cyclonic Rift for {1}{U} targeting Arcades; it resolves. You choose to put Arcades into the command zone instead of Your hand.",
+   "You cast Arcades again with Arcane Signet for {U}, a Forest for {G}, a Plains for {W}, and the two other Forests and the last Plains for the generic part. It resolves."
+  ],
+  "expect": [
+   {
+    "what": "Arcane Signet offers green, white and blue, never red or black, and does so while the commander is in the command zone.",
+    "rule": "903.4, 903.4a, 106.4"
+   },
+   {
+    "what": "The first cast costs four mana, with no tax.",
+    "rule": "903.8"
+   },
+   {
+    "what": "When Arcades would go to Your hand, You (its owner) may put it into the command zone instead; You are asked, and the answer is Yours, not Opp's.",
+    "rule": "903.9b"
+   },
+   {
+    "what": "The second cast costs {2} more: {3}{G}{W}{U}, six mana, exactly the five remaining lands and Arcane Signet.",
+    "rule": "903.8, 601.2f"
+   },
+   {
+    "what": "Being cast, then returning, draws no card: Arcades has no defender.",
+    "rule": "603.2"
+   }
+  ]
+ },
+ {
+  "id": "R2-187",
+  "status": "ok",
+  "setup": "Four seats, 40 life each, Your turn, main phase 1. You: Living Laser (untapped, not summoning sick), one untapped Mountain; hand Faithless Looting only; library all Forests. Opp: 2 untapped Islands, no creatures; hand You Come to a River. Cara and Dani: no creatures.",
+  "play": [
+   "You cast Faithless Looting ({R}): draw two, discard two.",
+   "Combat: You attack Opp with Living Laser. Its trigger goes on the stack.",
+   "In response Opp casts You Come to a River ({1}{U}) with the return mode targeting Living Laser; it resolves.",
+   "The trigger resolves. You choose Cara for one token and Dani for the other. No blocks; combat damage.",
+   "Go to the end step."
+  ],
+  "expect": [
+   {
+    "what": "Living Laser goes to Your hand and is out of combat, but its trigger still resolves.",
+    "rule": "506.4, 113.7a"
+   },
+   {
+    "what": "You discarded two cards this turn, so TWO tokens are made, copies of Living Laser as it last was on the battlefield: 4/4, haste, not legendary, so the legend rule does not touch them.",
+    "rule": "608.2h, 111.12, 707.9b, 704.5j"
+   },
+   {
+    "what": "They enter tapped and attacking; You choose for each which player it attacks, and it need not be Opp.",
+    "rule": "508.4"
+   },
+   {
+    "what": "They were never declared as attackers, so their own attack abilities do not trigger: no further tokens.",
+    "rule": "508.4, 508.1m"
+   },
+   {
+    "what": "Cara 36, Dani 36; Opp stays at 40.",
+    "rule": "510.2, 120.3a"
+   },
+   {
+    "what": "At the beginning of the end step both tokens are exiled and cease to exist; the real Living Laser is still in Your hand.",
+    "rule": "603.7c, 111.7"
+   }
+  ]
+ },
+ {
+  "id": "R2-188",
+  "status": "ok",
+  "setup": "Two seats, 40 life each, Your turn, main phase 1. You: Eladamri, Korvecdal; Lab Elf (a nontoken card); 6 untapped Forests; empty hand; library from the top: Champions of the Perfect, Fanatic of Rhonas, Regrowth, then Forests. Opp: one untapped Plains; hand Swords to Plowshares.",
+  "play": [
+   "You cast Champions of the Perfect from the top of the library ({3}{G}, four Forests). For the additional cost You behold and exile Lab Elf from the battlefield. It resolves.",
+   "You cast Fanatic of Rhonas from the top of the library ({1}{G}, two Forests). Champions of the Perfect's draw trigger resolves, then Fanatic of Rhonas resolves.",
+   "Opp casts Swords to Plowshares on Champions of the Perfect; it resolves, then its leaves trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "Champions of the Perfect can be cast from the top of the library, but the extra cost is still due: an Elf You control or an Elf card in hand (here Eladamri or Lab Elf, Your choice) is exiled during casting.",
+    "rule": "601.2b, 601.2h, 701.4a"
+   },
+   {
+    "what": "Champions of the Perfect does not draw for its own casting: it is not on the battlefield yet.",
+    "rule": "113.6, 603.2"
+   },
+   {
+    "what": "Casting Fanatic of Rhonas from the library draws one card. The trigger resolves before the Fanatic, and the card drawn is Regrowth, since the Fanatic is already on the stack.",
+    "rule": "603.3b, 601.2a, 121.1"
+   },
+   {
+    "what": "Swords to Plowshares exiles Champions of the Perfect and You gain 6: 46.",
+    "rule": "608.2h"
+   },
+   {
+    "what": "Leaving by exile is enough for its last ability: Lab Elf goes from exile to Your hand (not the battlefield). End hand: Regrowth, Lab Elf.",
+    "rule": "603.6c, 603.10a, 607.2"
+   }
+  ]
+ },
+ {
+  "id": "R2-189",
+  "status": "ok",
+  "setup": "Three seats, 40 life each, Your turn, main phase 1. You: commander Skullbriar, the Walking Grave in the command zone (never cast, no counters); Garruk's Uprising on the battlefield; 5 Swamps and 5 Forests, untapped; hand Astarion's Thirst; no other creatures. Opp: Lab Dragon; 3 untapped Forests; hand Beast Within. Cara: nothing.",
+  "play": [
+   "You cast Skullbriar from the command zone ({B}{G}); it resolves.",
+   "You cast Astarion's Thirst ({3}{B}) targeting Lab Dragon; it resolves, and You put the counters on Skullbriar.",
+   "Opp casts Beast Within on Skullbriar; it resolves. You choose to put Skullbriar from the graveyard into the command zone.",
+   "You cast Skullbriar again from the command zone ({2}{B}{G}, the last four lands); it resolves, then any trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "Skullbriar enters as a 1/1 the first time: Garruk's Uprising draws nothing.",
+    "rule": "603.6a"
+   },
+   {
+    "what": "Lab Dragon is exiled and Skullbriar gets five +1/+1 counters (the exiled creature's power): 6/6 with trample. Growing on the battlefield is not entering: still no card.",
+    "rule": "608.2h, 122.1a, 603.2"
+   },
+   {
+    "what": "Beast Within gives You a 3/3 Beast; power 3 does not trigger Garruk's Uprising.",
+    "rule": "608.2c, 603.6a"
+   },
+   {
+    "what": "The five counters stay on Skullbriar in the graveyard and in the command zone, by its own ability.",
+    "rule": "122.2, 903.9a, 113.6"
+   },
+   {
+    "what": "The second cast costs four mana ({2} tax) and Skullbriar enters as a 6/6 with its five counters.",
+    "rule": "903.8, 122.1a"
+   },
+   {
+    "what": "Entering with power 6 it triggers Garruk's Uprising: You draw exactly one card, the only one in this line.",
+    "rule": "603.6a, 603.6b"
+   }
+  ]
+ },
+ {
+  "id": "R2-190",
+  "status": "ok",
+  "setup": "Two seats, 40 life each, Your turn, main phase 1. You: Fortune, Loyal Steed; Lab Bear; Lab Elf; all untapped and not summoning sick; 6 untapped Mountains; hand Full Throttle. Opp: no creatures.",
+  "play": [
+   "You cast Full Throttle (six Mountains); it resolves.",
+   "You activate Fortune's saddle 1 by tapping Lab Elf; it resolves.",
+   "First combat: any beginning-of-combat trigger resolves. You attack Opp with Fortune and Lab Bear; no blocks; damage. At end of combat the trigger resolves: exile Fortune and choose Lab Elf; both return. Scry 2, keeping both on top.",
+   "Second combat: the untap trigger resolves. You try to attack with Fortune (it must be refused), then attack with Lab Bear alone. Damage.",
+   "Third combat: the untap trigger resolves; attack with Lab Bear alone. Damage. Then main phase 2."
+  ],
+  "expect": [
+   {
+    "what": "The turn has three combat phases in a row, the two extra ones and the normal one, with no main phase between them.",
+    "rule": "500.8"
+   },
+   {
+    "what": "First combat: Fortune 2 + Lab Bear 2, so Opp is at 36.",
+    "rule": "510.2, 120.3a"
+   },
+   {
+    "what": "At end of combat Fortune and one creature that saddled it are exiled and return at once under their owners' control; Lab Elf is offered, Lab Bear is not (it did not saddle). Both come back untapped and Fortune's enters trigger gives scry 2.",
+    "rule": "511.2, 603.7a, 702.171c, 603.6a"
+   },
+   {
+    "what": "The returned Fortune is a new object: not saddled, and under Your control only since this turn, so it can't attack in the later combats.",
+    "rule": "400.7, 702.171b, 302.6"
+   },
+   {
+    "what": "At the beginning of the second and the third combat Lab Bear, which attacked this turn, untaps and may attack again.",
+    "rule": "603.7b, 508.1a"
+   },
+   {
+    "what": "Two more hits of 2: Opp ends at 32.",
+    "rule": "510.2, 120.3a"
+   }
+  ]
+ },
+ {
+  "id": "R2-191",
+  "status": "ok",
+  "setup": "Four seats, 40 life each, Your turn, main phase 1. You: Species Specialist with Bear chosen; Lab Bear; 2 Mountains, 3 Plains, 2 Swamps, untapped; hand Ruinous Ultimatum. Opp: Lab Bear, Lab Relic, 2 Forests. Cara: Lab Bear; Saryth, the Viper's Fang; 2 Forests. Dani: Species Specialist with Bear chosen; 2 Swamps; empty hand.",
+  "play": [
+   "You cast Ruinous Ultimatum with all seven lands; it resolves.",
+   "The Species Specialist triggers go on the stack and resolve; You and Dani each say yes to every draw."
+  ],
+  "expect": [
+   {
+    "what": "All nonland permanents of all three opponents are destroyed at the same time: two Lab Bears, Lab Relic, Saryth and Dani's Species Specialist. Untapped creatures with hexproof die too: nothing is targeted.",
+    "rule": "608.2f, 701.8a, 115.10a"
+   },
+   {
+    "what": "Your Species Specialist and Your Lab Bear stay, and so does every land.",
+    "rule": "608.2c"
+   },
+   {
+    "what": "Your Species Specialist triggers twice, once for each Bear that died, whoever controlled it; not for Saryth (a Human Warlock) or for the other Specialist (a Human Warrior).",
+    "rule": "603.2c, 603.10a"
+   },
+   {
+    "what": "Dani's Species Specialist died together with the Bears, so it triggers twice as well.",
+    "rule": "603.10a"
+   },
+   {
+    "what": "Your two triggers go on the stack first and Dani's two above them, so Dani's resolve first.",
+    "rule": "603.3b, 101.4"
+   },
+   {
+    "what": "Each trigger asks its own controller; with every answer yes, You draw two cards and Dani draws two.",
+    "rule": "608.2d, 121.1"
+   }
+  ]
+ },
+ {
+  "id": "R2-192",
+  "status": "ok",
+  "setup": "Three seats (You, Opp, Cara), 40 life each, Your turn, main phase 1. You: Agitator Ant; 4 Mountains, 4 Plains, untapped; hand Disrupt Decorum, Settle the Wreckage. Opp: Lab Bear, Lab Elf; no lands; library with basic Forests. Cara: Lab Elf.",
+  "play": [
+   "You cast Disrupt Decorum (four Mountains); it resolves. You do not attack.",
+   "Your end step: Agitator Ant's trigger resolves. You put two counters on Agitator Ant, Opp puts two on Lab Bear, Cara declines.",
+   "Opp's turn, combat: Opp first tries to attack with nothing, then tries to attack You with Lab Bear and Cara with Lab Elf. Both must be refused. Then Opp attacks Cara with Lab Bear and Lab Elf.",
+   "In the declare attackers step You cast Settle the Wreckage (four Plains) targeting Opp; it resolves. Opp takes two basic Forests.",
+   "Cara's turn, combat: Cara tries to attack You with Lab Elf (it must be refused), then attacks Opp with it. No block; damage."
+  ],
+  "expect": [
+   {
+    "what": "Disrupt Decorum goads Opp's two creatures and Cara's Lab Elf, not Your Agitator Ant.",
+    "rule": "701.15a"
+   },
+   {
+    "what": "Agitator Ant asks each player in turn order, You first, and each may decline. Agitator Ant and Lab Bear become 4/4 and are goaded by You; Lab Bear already was, which adds nothing.",
+    "rule": "101.4, 608.2d, 122.1a, 701.15d"
+   },
+   {
+    "what": "On Opp's turn both creatures must attack, and must attack Cara rather than You.",
+    "rule": "701.15b, 508.1d"
+   },
+   {
+    "what": "Settle the Wreckage exiles both attackers; Opp may search for up to two basic lands, which enter tapped. Cara takes no damage and stays at 40.",
+    "rule": "608.2c, 701.23b, 506.4"
+   },
+   {
+    "what": "The goad lasts until YOUR next turn, so on Cara's turn Lab Elf must still attack, and must attack Opp: 40 - 1 = 39.",
+    "rule": "701.15a, 701.15b, 508.1d"
+   }
+  ]
+ },
+ {
+  "id": "R2-193",
+  "status": "ok",
+  "setup": "Four seats, 40 life each, Your turn, main phase 1. You: It That Betrays (untapped, not summoning sick), one untapped Forest; hand Legolas's Quick Reflexes. Opp: Lab Dragon, Lab Relic, one Forest, one untapped Plains; hand Swords to Plowshares. Cara: Lab Bear. Dani: nothing.",
+  "play": [
+   "You cast Legolas's Quick Reflexes ({G}) targeting It That Betrays.",
+   "With it on the stack Opp tries to cast Swords to Plowshares on It That Betrays. It must be refused. Legolas's Quick Reflexes resolves.",
+   "Opp tries Swords to Plowshares on It That Betrays again. It must be refused.",
+   "Combat: You attack Opp with It That Betrays. Two abilities trigger; You put annihilator on the stack first and the damage ability above it, targeting Lab Dragon.",
+   "The damage ability resolves. Annihilator resolves: Opp sacrifices Lab Relic and the Forest. The return triggers resolve. No block; combat damage."
+  ],
+  "expect": [
+   {
+    "what": "Split second: while Legolas's Quick Reflexes is on the stack Opp can't cast Swords to Plowshares. After it resolves the reason is hexproof: It That Betrays is not a legal target for Opp.",
+    "rule": "702.61a, 702.11b"
+   },
+   {
+    "what": "Attacking taps It That Betrays, so the granted ability triggers together with annihilator; You control both and choose their order.",
+    "rule": "508.1f, 603.2e, 603.3b"
+   },
+   {
+    "what": "The granted ability deals 11 to Lab Dragon, which dies. It was destroyed, not sacrificed: it stays in Opp's graveyard.",
+    "rule": "608.2h, 704.5g, 701.21a"
+   },
+   {
+    "what": "Annihilator 2 makes only Opp, the defending player, sacrifice, and Opp chooses which two permanents. Cara and Dani lose nothing.",
+    "rule": "702.86a, 508.5"
+   },
+   {
+    "what": "It That Betrays triggers once for each of the two sacrificed cards: Lab Relic and the Forest come back under YOUR control, the land included.",
+    "rule": "603.2c, 603.10a, 400.7e"
+   },
+   {
+    "what": "The unblocked 11 damage leaves Opp at 29; Opp keeps only the Plains.",
+    "rule": "510.2, 120.3a"
+   }
+  ]
+ }
+]

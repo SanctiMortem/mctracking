@@ -1,0 +1,122 @@
+[
+  {
+    "id": "R4-166",
+    "verdict": "wrong",
+    "why": "At Opp's next main phase the delayed trigger gave three colorless mana instead of five (note and pool after 'after resolving'). The countered spell was The Prismatic Bridge, cast as the back face, so its mana value on the stack is 5; the engine used the front face's 3 (712.6e, 202.3, 712.3). Everything else (tax, command zone, timing) was right."
+  },
+  {
+    "id": "R4-167",
+    "verdict": "right"
+  },
+  {
+    "id": "R4-168",
+    "verdict": "right"
+  },
+  {
+    "id": "R4-169",
+    "verdict": "right"
+  },
+  {
+    "id": "R4-170",
+    "verdict": "right"
+  },
+  {
+    "id": "R4-171",
+    "verdict": "right"
+  },
+  {
+    "id": "R4-172",
+    "verdict": "right",
+    "words": "Opp's ordering and target questions name the damage as 2, the count at that moment; it is counted again on resolution (it did 1). 'X, now 2' would be clearer."
+  },
+  {
+    "id": "R4-173",
+    "verdict": "right"
+  },
+  {
+    "id": "R4-174",
+    "verdict": "right"
+  },
+  {
+    "id": "R4-175",
+    "verdict": "right"
+  },
+  {
+    "id": "R4-176",
+    "verdict": "right"
+  },
+  {
+    "id": "R4-177",
+    "verdict": "right"
+  },
+  {
+    "id": "R4-178",
+    "verdict": "right"
+  },
+  {
+    "id": "R4-179",
+    "verdict": "right"
+  },
+  {
+    "id": "R4-180",
+    "verdict": "right"
+  },
+  {
+    "id": "R4-181",
+    "verdict": "not_set_up",
+    "why": "The planned payment, an Island tapped for {G} because of Yavimaya, was never made: the script named a wrong ability index for a land, was refused, and then used the automatic payment, which took {G} from Yavimaya itself. The script should pay for The Pride with one Island using its green ability (right index), the other two Islands for blue, and Yavimaya for green. All other facts came out right, including Opp's Mountain making {G}."
+  },
+  {
+    "id": "R4-182",
+    "verdict": "right"
+  },
+  {
+    "id": "R4-183",
+    "verdict": "right"
+  },
+  {
+    "id": "R4-184",
+    "verdict": "right",
+    "words": "The question about putting a land in doesn't say it enters tapped."
+  },
+  {
+    "id": "R4-185",
+    "verdict": "right"
+  },
+  {
+    "id": "R4-186",
+    "verdict": "right"
+  },
+  {
+    "id": "R4-187",
+    "verdict": "right"
+  },
+  {
+    "id": "R4-188",
+    "verdict": "right",
+    "words": "Rebound note: 'You may cast it ... at the beginning of their next upkeep' should say 'your'."
+  },
+  {
+    "id": "R4-189",
+    "verdict": "right"
+  },
+  {
+    "id": "R4-190",
+    "verdict": "right",
+    "words": "The question about putting a land in doesn't say it enters tapped."
+  },
+  {
+    "id": "R4-191",
+    "verdict": "right"
+  },
+  {
+    "id": "R4-192",
+    "verdict": "wrong",
+    "why": "Lightning Bolt, cast by You from Opp's library during Etali's trigger, dealt 3 to Cara (log 'Life −3 (Cara)', Cara 37). You controlled that spell, so Twinflame Tyrant must double it to 6 and Cara must be at 34 (109.5, 614.1a, 616.1). Etali's own combat damage was doubled correctly to 12."
+  },
+  {
+    "id": "R4-193",
+    "verdict": "right",
+    "words": "The target question for Chandra's Ignition speaks only of damage to each other creature and leaves out the opponents, who are dealt damage too."
+  }
+]

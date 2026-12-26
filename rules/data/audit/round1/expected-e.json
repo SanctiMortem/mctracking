@@ -1,0 +1,932 @@
+[
+ {
+  "id": "R1-111",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1. You: Pathbreaker Ibex, Lab Dragon (5/5), untapped Mountain and Plains; hand Boros Charm. Opp: Lab Bear. Everyone at 40.",
+  "play": [
+   "Attack Opp with Pathbreaker Ibex only; Lab Dragon stays home.",
+   "Let the Ibex attack trigger resolve.",
+   "Opp blocks the Ibex with Lab Bear.",
+   "In the declare blockers step cast Boros Charm (Mountain, Plains), double strike mode, target Ibex; it resolves.",
+   "First combat damage step: assign 2 to Lab Bear and 6 to Opp. Second combat damage step: assign everything the rules allow to Opp."
+  ],
+  "expect": [
+   {
+    "what": "X is 5, taken from the non-attacking Lab Dragon: the Ibex becomes 8/8 and Lab Dragon 10/10, both with trample. X is worked out once and does not grow from the bonus itself",
+    "rule": "608.2h, 611.2c, 613.4c"
+   },
+   {
+    "what": "The Charm asks for a mode (three choices) and, for double strike, one creature target",
+    "rule": "601.2b, 700.2d"
+   },
+   {
+    "what": "First strike step: Lab Bear takes 2 and dies, Opp goes 40 to 34. The Ibex takes no damage in either step, as the Bear is gone before the regular step",
+    "rule": "702.4b, 510.4, 702.19b"
+   },
+   {
+    "what": "Second step: still a blocked creature but with no blocker left, the trampling Ibex assigns all 8 to Opp: 34 to 26",
+    "rule": "702.19d, 509.1h, 510.1c"
+   }
+  ]
+ },
+ {
+  "id": "R1-112",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, three seats. You: Smuggler's Copter, Lab Elf, Lab Bear, three Plains; hand only Unidentified Hovership; library top (after the turn's draw) is a Forest. Opp: RMS Titanic, Lab Dragon. Cara: Lab Dragon; Cara's library top two: Elvish Warmaster, then Forest. All at 40.",
+  "play": [
+   "Cast Unidentified Hovership with the three Plains; its enter trigger targets Cara's Lab Dragon and resolves. Do nothing else; do not attack; pass the turn.",
+   "Opp's turn: in main phase 1 Opp crews RMS Titanic by tapping Opp's Lab Dragon, then attacks You with RMS Titanic only.",
+   "In the declare attackers step You crew Hovership by tapping Lab Elf and crew Copter by tapping Lab Bear.",
+   "You block RMS Titanic with both Hovership and Copter.",
+   "Copter's block trigger: yes, draw (the Forest), then discard that Forest.",
+   "Damage: Opp assigns 3 to Copter, 2 to Hovership, 2 to You.",
+   "Resolve the triggers; Cara manifests Elvish Warmaster."
+  ],
+  "expect": [
+   {
+    "what": "Cara's Lab Dragon, toughness 5, is a legal target and is exiled",
+    "rule": "115.1, 601.2c, 603.3d"
+   },
+   {
+    "what": "The crewed Vehicles are artifact creatures with their printed sizes until end of turn: Titanic 7/1, Copter 3/3, Hovership 2/2; both flying Vehicles may block the flying Titanic, although one of them arrived the turn before",
+    "rule": "702.122a, 613.1d, 702.9b"
+   },
+   {
+    "what": "Copter's ability triggers on blocking, offers its controller the draw, and then makes that player discard",
+    "rule": "603.2, 608.2d"
+   },
+   {
+    "what": "You go 40 to 38; Copter, Hovership and Titanic (dealt 5) all die at the same time",
+    "rule": "702.19b, 510.2, 704.5g"
+   },
+   {
+    "what": "Titanic's trigger still resolves although Titanic is already in the graveyard: it can't be sacrificed, but Opp creates 2 Treasures (the damage dealt to the player, not 7)",
+    "rule": "609.3, 608.2h, 608.2k"
+   },
+   {
+    "what": "Hovership's leave trigger makes Cara, owner of the exiled card, manifest dread, not You or Opp: Cara gets a face-down 2/2 and the Forest goes to Cara's graveyard; Lab Dragon stays in exile",
+    "rule": "701.62a, 607.2a"
+   }
+  ]
+ },
+ {
+  "id": "R1-113",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, two seats. You: Goro-Goro and Satoru, Lab Bear, two Islands; hand Sakashima's Student. Opp: Lab Dragon with two +1/+1 counters (7/7). Both at 40.",
+  "play": [
+   "Attack Opp with Lab Bear only.",
+   "Opp declares no blocks.",
+   "In the declare blockers step activate ninjutsu from hand with the two Islands, returning Lab Bear to hand; it resolves.",
+   "Have the Student enter as a copy of Opp's Lab Dragon.",
+   "Deal combat damage and resolve triggers."
+  ],
+  "expect": [
+   {
+    "what": "Ninjutsu can be activated only once Lab Bear is an unblocked attacker; returning the Bear is part of the cost, and the Student enters tapped and attacking Opp",
+    "rule": "702.49a, 702.49c, 509.1h"
+   },
+   {
+    "what": "The copy choice is asked of You as it enters; Goro-Goro and Satoru or Opp's Lab Dragon are possible, the returned Lab Bear is not",
+    "rule": "614.12, 707.2"
+   },
+   {
+    "what": "The Student is a 5/5 red flying Dragon that is also a Ninja: the counters are not copied, and it is no longer named Sakashima's Student nor has ninjutsu",
+    "rule": "707.2, 707.2a, 613.1a"
+   },
+   {
+    "what": "Opp takes 5 (40 to 35)",
+    "rule": "510.1a, 510.2"
+   },
+   {
+    "what": "Because the Student entered this turn, Goro-Goro and Satoru triggers although it did not attack, and You create one 5/5 red Dragon Spirit token with flying",
+    "rule": "603.2"
+   }
+  ]
+ },
+ {
+  "id": "R1-114",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, two seats. You: Lab Bear, four Forests, one Island, one Mountain; hand Shardless Agent and Violent Outburst. Library from the top: Forest, Birds of Paradise, Necklace of Girion, Elvish Warmaster, then Forests.",
+  "play": [
+   "Cast Shardless Agent (Island, two Forests).",
+   "With its cascade trigger on the stack, You keep priority and cast Violent Outburst (Mountain, two Forests).",
+   "Resolve the Outburst's cascade: cast the Birds; let the Birds resolve, then the Outburst.",
+   "Resolve the Agent's cascade: cast Elvish Warmaster; let it resolve, then the Agent."
+  ],
+  "expect": [
+   {
+    "what": "The Outburst's cascade resolves first and exiles Forest and Birds of Paradise; You may cast the Birds free. The Forest goes to the bottom of the library",
+    "rule": "702.85a, 405.5"
+   },
+   {
+    "what": "The Agent's cascade exiles Necklace of Girion (mana value 3, not less than 3) and goes on to Elvish Warmaster (2). The Necklace can't be cast and goes to the bottom",
+    "rule": "702.85a, 202.3"
+   },
+   {
+    "what": "Birds of Paradise is on the battlefield before the Outburst resolves, so it is 1/1; Lab Bear is 3/2",
+    "rule": "611.2c, 613.4c"
+   },
+   {
+    "what": "Elvish Warmaster and Shardless Agent enter after the Outburst has resolved and get nothing: both are 2/2",
+    "rule": "611.2c"
+   },
+   {
+    "what": "Each cascade spell resolves after its own cascade and whatever that cascade cast; no mana is paid for Birds or Warmaster",
+    "rule": "702.85a, 118.9"
+   }
+  ]
+ },
+ {
+  "id": "R1-115",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, two seats. You: Mirari's Wake, Lab Elf, exactly four Forests; hand Wren's Run Packmaster. Opp: one Plains, hand Swords to Plowshares. Both at 40.",
+  "play": [
+   "Tap two Forests for mana and cast Wren's Run Packmaster.",
+   "Champion trigger: exile Lab Elf.",
+   "Tap the other two Forests and activate the Packmaster's Wolf ability; it resolves.",
+   "Opp casts Swords to Plowshares on Wren's Run Packmaster; it resolves.",
+   "Resolve the Packmaster's leave trigger."
+  ],
+  "expect": [
+   {
+    "what": "Each Forest gives {G} plus one more {G} at once, without using the stack: two Forests pay for the Packmaster, the other two pay for the Wolf with one {G} left over",
+    "rule": "605.1b, 605.4a, 106.4"
+   },
+   {
+    "what": "The champion trigger lets You exile another Elf (Lab Elf) or else sacrifice the Packmaster; the Packmaster, an Elf itself, can't be its own answer",
+    "rule": "702.72a"
+   },
+   {
+    "what": "With both permanents out, the Packmaster is 6/6 and the Wolf token 3/3 with deathtouch",
+    "rule": "613.1f, 613.4c, 604.2"
+   },
+   {
+    "what": "Swords exiles the Packmaster and You gain 6, its last power with the Wake's bonus: 40 to 46",
+    "rule": "608.2h, 613.4c"
+   },
+   {
+    "what": "Lab Elf comes back under your control as a new 2/2 that can't attack this turn; the Wolf stays 3/3 but no longer has deathtouch",
+    "rule": "702.72a, 400.7, 302.6, 604.2"
+   }
+  ]
+ },
+ {
+  "id": "R1-116",
+  "status": "ok",
+  "setup": "Your turn 3, starting in your upkeep, two seats. You: Call the Spirit Dragons, Atarka, World Render, Lab Dragon (red, 5/5). Opp: Blast-Furnace Hellkite (5/5 flying, double strike). Both at 40.",
+  "play": [
+   "Your upkeep: resolve the trigger of Call the Spirit Dragons; for red choose Atarka, for green choose Atarka.",
+   "Go to combat; attack Opp with Atarka and Lab Dragon.",
+   "Resolve both of Atarka's triggers.",
+   "Opp blocks Lab Dragon with Blast-Furnace Hellkite; Atarka is not blocked.",
+   "Deal damage in both combat damage steps."
+  ],
+  "expect": [
+   {
+    "what": "White, blue and black have no Dragon and add nothing. For red You choose between Atarka and Lab Dragon; for green only Atarka fits. Nothing is targeted",
+    "rule": "608.2d, 609.3"
+   },
+   {
+    "what": "Atarka gets two +1/+1 counters and is 8/6; You do not win, as the counters did not go on five Dragons",
+    "rule": "122.1, 104.2b"
+   },
+   {
+    "what": "Attacking with two Dragons triggers Atarka twice, once for itself and once for Lab Dragon, and each gets double strike",
+    "rule": "603.2c, 702.4b"
+   },
+   {
+    "what": "First damage step: Hellkite and Lab Dragon deal 5 to each other at once. Hellkite is destroyed; Lab Dragon has lethal damage but stays, as it is indestructible",
+    "rule": "702.12b, 704.5g, 510.2"
+   },
+   {
+    "what": "Atarka deals 8 in each step: Opp 40 to 24. Lab Dragon stays blocked, has no trample and deals nothing to Opp in the second step",
+    "rule": "510.1c, 510.4, 702.4b"
+   }
+  ]
+ },
+ {
+  "id": "R1-117",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, two seats. You: Suture Priest, Viscera Seer, Swiftfoot Boots (unattached), four Swamps; hand Hunted Bonebrute. Opp: one Plains, hand Swords to Plowshares, no creatures. Both at 40.",
+  "play": [
+   "Cast Hunted Bonebrute (three Swamps).",
+   "Triggers: Priest, gain 1: yes. Bonebrute's trigger targets Opp, who gets two Dogs. Priest for each Dog: yes, Opp loses 1 each.",
+   "Equip Boots to Bonebrute with the last Swamp; Opp does not respond.",
+   "Opp tries to cast Swords to Plowshares on Bonebrute.",
+   "Attack Opp with Bonebrute; Opp does not block.",
+   "Main phase 2: sacrifice Bonebrute to Viscera Seer; resolve everything (scry 1, keep on top)."
+  ],
+  "expect": [
+   {
+    "what": "The Priest asks You for each creature: You go 40 to 41 for Bonebrute, and the two Dogs give two separate triggers, Opp 40 to 38",
+    "rule": "603.2c, 603.6a, 608.2d"
+   },
+   {
+    "what": "With the Boots on, Swords can't be aimed at Bonebrute by Opp",
+    "rule": "702.11b, 601.2c"
+   },
+   {
+    "what": "Bonebrute may attack the turn it was cast thanks to haste and deals 6: Opp 38 to 32",
+    "rule": "702.10b, 302.6"
+   },
+   {
+    "what": "Sacrificing Bonebrute triggers its death ability: Opp loses 3, 32 to 29; You do not gain from it",
+    "rule": "603.6c, 603.10a, 119.3"
+   },
+   {
+    "what": "Swiftfoot Boots stays on the battlefield, attached to nothing",
+    "rule": "704.5n, 301.5c"
+   }
+  ]
+ },
+ {
+  "id": "R1-118",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, two seats. You: Innkeeper's Talent (level 1), Skullbriar, the Walking Grave (1/1, no counters), six Forests; hand Snakeskin Veil. Opp: two Plains, hand Swords to Plowshares, no creatures. Both at 40.",
+  "play": [
+   "Activate level 2 (one Forest), let it resolve; activate level 3 (four Forests), let it resolve.",
+   "Beginning of combat: the Talent trigger targets Skullbriar.",
+   "Attack Opp with Skullbriar.",
+   "Declare attackers step: Opp casts Swords to Plowshares on Skullbriar (one Plains); ward triggers; Opp pays {1} with the other Plains.",
+   "With Swords still on the stack, You cast Snakeskin Veil on Skullbriar (last Forest); resolve the Veil, then Swords.",
+   "No block; deal damage; resolve Skullbriar's trigger."
+  ],
+  "expect": [
+   {
+    "what": "Level 3 can't be activated while the Class is level 1; both level abilities work only at sorcery speed and use the stack",
+    "rule": "717.2, 602.5d"
+   },
+   {
+    "what": "At level 3 the combat trigger puts two +1/+1 counters instead of one: Skullbriar is 3/3 and has ward {1}",
+    "rule": "614.1a, 613.4c, 702.21a"
+   },
+   {
+    "what": "Ward triggers for Opp's Swords and lets Opp pay {1}; your own trigger and Veil never set it off",
+    "rule": "702.21a"
+   },
+   {
+    "what": "The Veil puts two counters (5/5) and gives hexproof, so Swords has no legal target and does nothing: Skullbriar stays and You gain no life",
+    "rule": "608.2b, 702.11b, 614.1a"
+   },
+   {
+    "what": "Skullbriar deals 5 (Opp 40 to 35), then its trigger puts two counters: six counters, 7/7",
+    "rule": "510.2, 603.2, 614.1a"
+   }
+  ]
+ },
+ {
+  "id": "R1-119",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, two seats. You: Dwynen, Gilt-Leaf Daen, Elvish Warmaster, three Forests; hand Patchwork Banner and Llanowar Elves. Opp: one Plains, hand Swords to Plowshares, no creatures. Both at 40.",
+  "play": [
+   "Cast Patchwork Banner with the three Forests; choose Elf as it enters.",
+   "Tap the Banner for {G} and cast Llanowar Elves; resolve the Warmaster trigger.",
+   "Attack Opp with Dwynen and Elvish Warmaster.",
+   "With Dwynen's attack trigger on the stack, Opp casts Swords to Plowshares on Elvish Warmaster; it resolves first.",
+   "Resolve Dwynen's trigger; no blocks; deal damage."
+  ],
+  "expect": [
+   {
+    "what": "The creature type is asked of You as the Banner enters, before anyone can respond",
+    "rule": "614.12"
+   },
+   {
+    "what": "Llanowar Elves entering triggers the Warmaster once: one 1/1 green Elf Warrior token. The token entering does not trigger it again this turn",
+    "rule": "603.2, 603.2c"
+   },
+   {
+    "what": "With both bonuses the token, Llanowar Elves are 3/3 and the Warmaster 4/4; Dwynen gets only the Banner's bonus and is 4/5",
+    "rule": "613.4c, 604.2"
+   },
+   {
+    "what": "Swords gives You 4 life for the Warmaster: 40 to 44",
+    "rule": "608.2h"
+   },
+   {
+    "what": "Dwynen's trigger counts attacking Elves as it resolves: only Dwynen is left, so 1 life, 45 (not 2, and the token and Llanowar Elves at home do not count)",
+    "rule": "608.2h, 506.4"
+   },
+   {
+    "what": "Dwynen deals 4: Opp 40 to 36",
+    "rule": "510.1a"
+   }
+  ]
+ },
+ {
+  "id": "R1-120",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, two seats. You: Ohran Frostfang, Necklace of Girion, Lab Bear, Lab Elf; hand one Forest and Snakeskin Veil; no other lands. Opp: Lab Dragon (5/5). Both at 40.",
+  "play": [
+   "Play the Forest; the Necklace trigger targets Lab Bear and resolves.",
+   "Attack Opp with Lab Bear and Lab Elf; Ohran Frostfang stays home.",
+   "Opp blocks Lab Bear with Lab Dragon.",
+   "Declare blockers step: tap the Necklace for {G} and cast Snakeskin Veil on Lab Bear; the Necklace trigger targets Lab Elf. Resolve both.",
+   "Deal damage; resolve the draw."
+  ],
+  "expect": [
+   {
+    "what": "The Forest entering triggers the Necklace: Lab Bear is 3/3",
+    "rule": "603.6a, 603.2"
+   },
+   {
+    "what": "Casting the green Veil triggers the Necklace again; that trigger resolves before the Veil: Lab Elf 2/2 first, then Lab Bear 4/4 with hexproof",
+    "rule": "603.3b, 405.5"
+   },
+   {
+    "what": "Lab Bear deals only 4 to the 5/5 Lab Dragon, but attacking creatures You control have deathtouch, so the Dragon dies; Lab Bear takes 5 and dies too",
+    "rule": "702.2b, 704.5h, 704.5g"
+   },
+   {
+    "what": "Lab Elf deals 2 to Opp: 40 to 38",
+    "rule": "510.1a"
+   },
+   {
+    "what": "You draw exactly one card: only Lab Elf dealt combat damage to a player",
+    "rule": "603.2, 603.2c"
+   }
+  ]
+ },
+ {
+  "id": "R1-121",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, two seats. You: Mossborn Hydra with one +1/+1 counter (1/1), Icetill Explorer; hand one Forest; library top: Mountain, then Forest, then Forests; graveyard empty. Opp: Lab Bear. Both at 40.",
+  "play": [
+   "Play the Forest from hand; resolve both landfall triggers (Hydra's first, then the mill).",
+   "Play the milled Mountain from the graveyard; resolve both triggers the same way.",
+   "Try to play the newly milled Forest from the graveyard.",
+   "Attack Opp with Mossborn Hydra only; Opp blocks with Lab Bear; assign 2 to the Bear and 2 to Opp."
+  ],
+  "expect": [
+   {
+    "what": "Each land entering gives two triggers of yours, in an order You choose; first land: Hydra goes to two counters and the Mountain is milled",
+    "rule": "603.3b, 603.2"
+   },
+   {
+    "what": "The Mountain may be played from the graveyard as the second land of the turn, and landfall triggers again: Hydra has four counters (4/4), and a Forest is milled",
+    "rule": "305.2, 305.2a"
+   },
+   {
+    "what": "A third land, from hand or graveyard, is refused this turn",
+    "rule": "305.2b"
+   },
+   {
+    "what": "Blocked by the 2/2 Bear, the 4/4 trampling Hydra kills it and 2 go to Opp: 40 to 38; the Hydra survives",
+    "rule": "702.19b, 704.5g"
+   }
+  ]
+ },
+ {
+  "id": "R1-122",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, two seats. You: Goreclaw, Terror of Qal Sisma, Lab Elf (1/1, not a Bear), exactly three Forests; hand Beorn the Fierce. Opp: Lab Bear. Both at 40.",
+  "play": [
+   "Cast Beorn the Fierce with the three Forests; it resolves.",
+   "Beginning of combat: Beorn's trigger targets Lab Elf; resolve it.",
+   "Attack Opp with Goreclaw and Lab Elf; resolve Goreclaw's trigger.",
+   "Opp blocks Goreclaw with Lab Bear. Assign 2 to the Bear and the rest to Opp."
+  ],
+  "expect": [
+   {
+    "what": "Beorn costs {1}{G}{G} because of Goreclaw: three Forests are enough",
+    "rule": "601.2f, 118.7a"
+   },
+   {
+    "what": "Beorn gives Goreclaw, a Bear, +2/+2: 6/5. Lab Elf gets a trample counter, becomes a Bear as well as an Elf Druid, and is then 3/3",
+    "rule": "613.1d, 613.4c, 122.1b, 205.1b"
+   },
+   {
+    "what": "Counted after Lab Elf became a Bear, You have three Bears (Opp's Lab Bear doesn't count) and draw two cards",
+    "rule": "608.2c, 109.5"
+   },
+   {
+    "what": "Goreclaw's trigger looks at power as it resolves: Goreclaw becomes 7/6 and Beorn, though not attacking, 7/7; Lab Elf with power 3 gets nothing",
+    "rule": "608.2h, 611.2c"
+   },
+   {
+    "what": "Goreclaw sends 5 past the blocking Bear and Lab Elf deals 3: Opp 40 to 32",
+    "rule": "702.19b, 510.2"
+   }
+  ]
+ },
+ {
+  "id": "R1-123",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, two seats. You: Skirk Alarmist, and Printlifter Ooze face down as a disguised creature (2/2, ward {2}); no other creatures. Opp: Tree of Redemption (0/13). Both at 40.",
+  "play": [
+   "Attack Opp with the face-down creature only.",
+   "Opp blocks it with Tree of Redemption.",
+   "Declare blockers step: tap Skirk Alarmist to turn the face-down creature up; resolve that and then the Ooze's trigger.",
+   "Deal damage.",
+   "Go on to the end step and resolve the delayed trigger."
+  ],
+  "expect": [
+   {
+    "what": "Alarmist's ability turns the creature face up without its disguise cost, and your own ability doesn't set off ward. It stays the same attacking, blocked creature, now Printlifter Ooze 2/2 with deathtouch",
+    "rule": "708.8, 702.21a"
+   },
+   {
+    "what": "The Ooze sees itself being turned up: one green Ooze token with trample enters",
+    "rule": "603.2, 708.8"
+   },
+   {
+    "what": "X counts the other creatures, not the token itself: Ooze and Alarmist make 2, so the token is 2/2 and not attacking",
+    "rule": "608.2h, 614.12"
+   },
+   {
+    "what": "Tree of Redemption is destroyed by 2 deathtouch damage despite toughness 13; the Ooze survives and Opp stays at 40",
+    "rule": "702.2b, 704.5h"
+   },
+   {
+    "what": "At the end step the Ooze is sacrificed; the token and Alarmist stay",
+    "rule": "603.7, 603.7c"
+   }
+  ]
+ },
+ {
+  "id": "R1-124",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, two seats. You: Blinding Angel, Windreader Sphinx. Opp: Lab Dragon. Both at 40.",
+  "play": [
+   "Attack Opp with Blinding Angel and Windreader Sphinx; draw for each Sphinx trigger. Opp does not block.",
+   "Deal damage and resolve the Angel's trigger. Pass the turn.",
+   "Opp's turn 4: Opp tries to go to combat with Lab Dragon, then passes the turn.",
+   "Your turn 5: do not attack, pass.",
+   "Opp's turn 6: Opp attacks You with Lab Dragon; draw for the Sphinx trigger; You don't block."
+  ],
+  "expect": [
+   {
+    "what": "The Sphinx triggers twice on turn 3, once per flying attacker, itself included; each is a separate optional draw for You",
+    "rule": "603.2c, 608.2d"
+   },
+   {
+    "what": "Opp takes 2 + 3: 40 to 35",
+    "rule": "510.2"
+   },
+   {
+    "what": "On turn 4 Opp has no combat phase at all: no beginning of combat, no attack; the turn goes from the first main phase to the next one",
+    "rule": "614.10, 500.11"
+   },
+   {
+    "what": "The skip is used up: on turn 6 Opp has a normal combat phase and Lab Dragon may attack",
+    "rule": "614.10, 614.10a"
+   },
+   {
+    "what": "Opp's flying attacker on turn 6 triggers the Sphinx too, and the draw is offered to You, not Opp; You go 40 to 35",
+    "rule": "603.2, 109.5"
+   }
+  ]
+ },
+ {
+  "id": "R1-125",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, four seats. You: Arcades, the Strategist, Tree of Redemption (0/13), two Islands; hand Riptide Turtle. Opp: Kogla and Yidaro (7/7), Lab Bear. All at 40.",
+  "play": [
+   "You do nothing and pass the turn.",
+   "Opp's turn 4: Opp attacks You with Kogla and Yidaro and Lab Bear.",
+   "Declare attackers step: You cast Riptide Turtle with the two Islands; resolve it and Arcades's trigger.",
+   "You block Kogla and Yidaro with Tree of Redemption and Lab Bear with Riptide Turtle.",
+   "Declare blockers step: activate Tree of Redemption's exchange; resolve it.",
+   "Deal damage."
+  ],
+  "expect": [
+   {
+    "what": "The Turtle can be cast on Opp's turn, its entering draws You a card, and it can block at once",
+    "rule": "603.6a, 509.1a"
+   },
+   {
+    "what": "The exchange makes your life total 13 (a loss of 27) and Tree of Redemption 0/40",
+    "rule": "701.12g, 613.4b"
+   },
+   {
+    "what": "The Tree, tapped after blocking, is still blocking and still deals damage; under Arcades it assigns its new toughness, 40, and Kogla and Yidaro dies",
+    "rule": "506.4, 510.1a, 510.1d, 704.5g"
+   },
+   {
+    "what": "Riptide Turtle assigns 5, not 0, and Lab Bear dies",
+    "rule": "510.1a, 510.1d"
+   },
+   {
+    "what": "The Tree survives 7 damage with toughness 40; no damage reaches You, who end combat at 13; Cara and Dani stay at 40",
+    "rule": "704.5g, 510.1c"
+   }
+  ]
+ },
+ {
+  "id": "R1-126",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, three seats. You: Galadriel, Light of Valinor, Birds of Paradise, exactly two Forests; hand Elvish Warmaster and Snakeskin Veil. Opp: Lab Dragon (5/5). Cara: no creatures. All at 40.",
+  "play": [
+   "Cast Elvish Warmaster with the two Forests; for Galadriel's trigger choose the +1/+1 counters mode.",
+   "Attack Cara with Galadriel; no block. Pass the turn.",
+   "Opp's turn 4: Opp attacks You with Lab Dragon; You block with Birds of Paradise.",
+   "Declare blockers step: tap Birds of Paradise for {G} and cast Snakeskin Veil on the Birds; it resolves.",
+   "Deal damage."
+  ],
+  "expect": [
+   {
+    "what": "Galadriel's trigger gives a counter to each creature You control, the newcomer included: Galadriel 4/4, Birds 1/2, Warmaster 3/3",
+    "rule": "608.2h, 613.4c"
+   },
+   {
+    "what": "Galadriel deals 4 to Cara: 40 to 36; Opp isn't touched",
+    "rule": "508.1b, 510.1a"
+   },
+   {
+    "what": "The flying Birds may block the flying Dragon; while blocking they can be tapped for {G}, which alone pays for the Veil, as both Forests are still tapped",
+    "rule": "702.9b, 509.1a, 605.3a"
+   },
+   {
+    "what": "The Veil makes the Birds 2/3. Though tapped they still deal their 2 damage to Lab Dragon",
+    "rule": "506.4, 510.1d"
+   },
+   {
+    "what": "The Birds take 5 and die; the Dragon survives with 2 damage marked, and You stay at 40",
+    "rule": "704.5g, 510.1c"
+   }
+  ]
+ },
+ {
+  "id": "R1-127",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, two seats. You: Summon: Bahamut with three lore counters (chapters I to III long done), Tuvasa the Sunlit, seven Plains; hand Emeria's Call; no other nonland permanents. Opp: Blast-Furnace Hellkite (5/5 flying, double strike). Both at 40.",
+  "play": [
+   "Cast the sorcery face, Emeria's Call, with the seven Plains; it resolves.",
+   "Attack Opp with Summon: Bahamut only; Opp blocks with Blast-Furnace Hellkite; deal damage in both steps.",
+   "Pass the turn; Opp's turn 4 passes with no attack.",
+   "Your turn 5: move to main phase 1 and resolve Bahamut's chapter."
+  ],
+  "expect": [
+   {
+    "what": "The card offers a spell face for seven mana and a land face; as a spell it makes two 4/4 flying Angel Warriors, and Bahamut and Tuvasa become indestructible while the Angels do not",
+    "rule": "712.8b, 611.2c, 702.12b"
+   },
+   {
+    "what": "The Hellkite deals 5 in each damage step, 10 in all, on the 9/9 Bahamut, which is not destroyed; Bahamut's 9 destroys the Hellkite; Opp stays at 40",
+    "rule": "702.4b, 702.12b, 704.5g"
+   },
+   {
+    "what": "Bahamut fights as a normal 9/9 flying creature while being a Saga, and gets no lore counter on Opp's turn",
+    "rule": "715.1a, 715.3c"
+   },
+   {
+    "what": "On turn 5 the fourth lore counter comes as the first main phase begins, after the draw, with no stack; chapter IV goes on the stack and Bahamut stays until it has left the stack",
+    "rule": "715.3c, 505.4, 715.4"
+   },
+   {
+    "what": "Chapter IV deals 3 to Opp (40 to 37): Tuvasa's 3, tokens and lands 0, Bahamut itself not counted",
+    "rule": "202.3, 608.2h"
+   },
+   {
+    "what": "Then Bahamut is sacrificed as a state-based action",
+    "rule": "715.4, 701.21a"
+   }
+  ]
+ },
+ {
+  "id": "R1-128",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, two seats. You: Toph, Hardheaded Teacher, Aggressive Mining, Skittering Precursor, one Forest, one Mountain; hand Snakeskin Veil and one Forest. Opp: Lab Bear. Both at 40.",
+  "play": [
+   "Try to play the Forest from hand.",
+   "Cast Snakeskin Veil (tap the Forest) on Skittering Precursor; Toph's trigger targets the Mountain. Resolve both.",
+   "Attack Opp with the Mountain and Skittering Precursor.",
+   "Opp tries to block the Precursor with Lab Bear, then blocks the Mountain instead.",
+   "Declare blockers step: activate Aggressive Mining, sacrificing the Mountain; resolve everything.",
+   "Try to activate Aggressive Mining again. Then deal damage."
+  ],
+  "expect": [
+   {
+    "what": "The land drop is refused while Aggressive Mining is out",
+    "rule": "101.2, 305.1"
+   },
+   {
+    "what": "Casting the Veil triggers Toph first: the Mountain is a 1/1 land creature with haste; then the Precursor is 4/4",
+    "rule": "701.66a, 405.5, 613.4c"
+   },
+   {
+    "what": "Lab Bear alone can't block the menacing Precursor, but may block the Mountain",
+    "rule": "702.111b, 509.1b"
+   },
+   {
+    "what": "Sacrificing the Mountain as a cost triggers the Precursor (one 0/1 Eldrazi Spawn) and the earthbend return; both, in an order You choose, resolve before the two cards are drawn",
+    "rule": "603.3b, 603.7, 603.10a"
+   },
+   {
+    "what": "The Mountain returns tapped under your control as an ordinary land: no creature, no counter, not in combat; putting it onto the battlefield is allowed as it is not playing a land",
+    "rule": "701.66a, 400.7, 305.4"
+   },
+   {
+    "what": "The second activation this turn is refused; the Precursor deals 4: Opp 40 to 36",
+    "rule": "602.5b, 510.1a"
+   }
+  ]
+ },
+ {
+  "id": "R1-129",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, three seats. You: Bumi, Unleashed, Lab Bear, two Mountains, two Forests; hand Toph, Greatest Earthbender. Opp and Cara: no creatures. All at 40.",
+  "play": [
+   "Cast Toph with all four lands; her trigger targets one of the (tapped) Mountains; resolve it.",
+   "Attack Opp with Bumi only; no block; deal damage; resolve Bumi's trigger.",
+   "In the extra combat phase, try to declare Lab Bear as an attacker, then attack Cara with the animated Mountain only; no block; deal damage."
+  ],
+  "expect": [
+   {
+    "what": "Four mana was spent on Toph, so the Mountain becomes a 0/0 land creature with four +1/+1 counters (4/4), haste, and double strike from Toph; it stays tapped and can't attack in the first combat",
+    "rule": "701.66a, 613.4b, 613.4c, 508.1a"
+   },
+   {
+    "what": "Bumi deals 5: Opp 40 to 35",
+    "rule": "510.1a"
+   },
+   {
+    "what": "Bumi's trigger untaps your lands, all four, the animated Mountain included; creatures that aren't lands stay as they are (Bumi stays tapped)",
+    "rule": "603.2, 701.26b"
+   },
+   {
+    "what": "A second combat phase follows straight after this one, before the second main phase; Lab Bear, though untapped, is refused as an attacker",
+    "rule": "500.8, 508.1c"
+   },
+   {
+    "what": "The Mountain attacks and deals 4 in each of two damage steps to Cara: 40 to 32",
+    "rule": "702.4b, 702.10b"
+   },
+   {
+    "what": "Bumi didn't deal damage in the second combat, so there is no third one",
+    "rule": "603.2"
+   }
+  ]
+ },
+ {
+  "id": "R1-130",
+  "status": "ok",
+  "setup": "Your turn 3, starting in your upkeep, three seats. You: Generous Plunderer, Zookeeper Mechan, Overlord of the Balemurk (5/5 creature, no time counters), six Mountains; hand empty; graveyard empty; library from the top: Forest, Soul of Windgrace, Vaultborn Tyrant, Forest, Forest. Opp: Lab Relic, no creatures. Cara: two Lab Relics, no creatures. All at 40.",
+  "play": [
+   "Upkeep: Plunderer trigger, yes; the follow-up trigger targets Opp.",
+   "Draw (Forest); don't play it. Main phase 1: with six Mountains and the Mechan's own {R}, activate the Mechan's +4/+0 ability on Generous Plunderer; resolve it.",
+   "Attack: Plunderer attacks Opp, Overlord attacks Cara.",
+   "Resolve Plunderer's trigger, then Overlord's; return Vaultborn Tyrant.",
+   "No blocks; deal damage."
+  ],
+  "expect": [
+   {
+    "what": "Making your own Treasure is optional; only once it is made does a second trigger go on the stack and ask for a target opponent; Opp gets a tapped Treasure, Cara nothing",
+    "rule": "603.12, 608.2d"
+   },
+   {
+    "what": "The Mechan can tap for mana to pay for its own ability; Plunderer becomes 6/2 until end of turn",
+    "rule": "605.3a, 602.5d, 613.4c"
+   },
+   {
+    "what": "Plunderer's attack trigger deals 2 to Opp: Opp's Lab Relic and the tapped Treasure. Cara's two and your own artifacts aren't counted",
+    "rule": "508.5, 608.2h"
+   },
+   {
+    "what": "Overlord's trigger mills four, then offers a non-Avatar creature card (or planeswalker) from the graveyard: Vaultborn Tyrant may go to hand; Soul of Windgrace, an Avatar, isn't offered",
+    "rule": "701.17a, 608.2c, 608.2d"
+   },
+   {
+    "what": "Combat damage: Opp 38 to 32 (6 from Plunderer), Cara 40 to 35",
+    "rule": "510.1a, 510.2"
+   }
+  ]
+ },
+ {
+  "id": "R1-131",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, two seats. You: Captain Howler, Sea Scourge, Smuggler's Copter, Lab Elf, Lab Bear, one Island; hand only Wonder; library top is a Forest. Opp: Lab Bear, untapped. Both at 40.",
+  "play": [
+   "Crew Smuggler's Copter by tapping Lab Elf.",
+   "Attack Opp with Captain Howler, Lab Bear and Smuggler's Copter.",
+   "Resolve Copter's trigger: yes, draw, then discard Wonder.",
+   "Howler's trigger targets your Lab Bear; resolve it.",
+   "Opp tries to block your Lab Bear with Opp's Lab Bear; then no block. Deal damage; resolve the draw."
+  ],
+  "expect": [
+   {
+    "what": "Wonder is discarded during the declare attackers step; from then on all your creatures have flying, with an Island in play",
+    "rule": "604.2, 113.6, 613.1f"
+   },
+   {
+    "what": "The flying is there before blocks, so Opp's Lab Bear can't block any of the three attackers",
+    "rule": "702.9b, 509.1b"
+   },
+   {
+    "what": "Discarding one card triggers Howler once: Lab Bear gets +2/+0 and is 4/2",
+    "rule": "603.2, 611.2a"
+   },
+   {
+    "what": "Opp takes 5 + 4 + 3 = 12: 40 to 28",
+    "rule": "510.2"
+   },
+   {
+    "what": "You draw one card because Lab Bear dealt combat damage; Howler's and Copter's own damage draws nothing",
+    "rule": "603.7, 603.7c"
+   }
+  ]
+ },
+ {
+  "id": "R1-132",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, three seats. You: Kitt Kanto, Mayhem Diva, Drumbellower, Birds of Paradise; no other creatures. Opp: Lab Bear. Cara: no creatures. All at 40.",
+  "play": [
+   "Your beginning of combat: Kitt trigger, yes, tap Drumbellower and Birds of Paradise; target Kitt Kanto. Attack Opp with Kitt Kanto; no block. Pass the turn.",
+   "Opp's untap step, upkeep, draw. Opp's beginning of combat: Kitt trigger, yes, tap Drumbellower and Birds of Paradise; target Opp's Lab Bear.",
+   "Opp tries to attack You with Lab Bear, then to attack nobody, then attacks Cara. Cara has no block. Pass the turn.",
+   "Cara's untap step."
+  ],
+  "expect": [
+   {
+    "what": "On your turn the target must be a creature You control, as You are the player whose turn it is: Kitt Kanto is 5/5 with trample and Opp goes 40 to 35",
+    "rule": "603.12, 613.4c, 510.1a"
+   },
+   {
+    "what": "In Opp's untap step Kitt Kanto, Drumbellower and Birds of Paradise all untap, with no choice, along with Opp's own permanents",
+    "rule": "502.3"
+   },
+   {
+    "what": "So You can pay for Kitt's trigger again on Opp's turn; its target is a creature Opp controls",
+    "rule": "500.6, 603.12"
+   },
+   {
+    "what": "Lab Bear is 4/4 with trample and goaded: attacking You is refused while Cara can be attacked, and so is staying home",
+    "rule": "701.15a, 701.15b, 508.1d"
+   },
+   {
+    "what": "Cara goes 40 to 36; You stay at 40",
+    "rule": "510.1a, 508.1b"
+   },
+   {
+    "what": "In Cara's untap step the two tapped creatures of yours untap once more",
+    "rule": "502.3"
+   }
+  ]
+ },
+ {
+  "id": "R1-133",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, two seats. You: Kaalia of the Vast, Thought Vessel (untapped), exactly seven Mountains; hand Angel of Despair and Blast-Furnace Hellkite. Opp: Lab Dragon, untapped, no other permanents. Both at 40.",
+  "play": [
+   "Attack Opp with Kaalia of the Vast.",
+   "Kaalia's trigger: yes, put Angel of Despair onto the battlefield.",
+   "Angel of Despair's trigger targets Opp's Lab Dragon; resolve it.",
+   "Still in the declare attackers step, cast Blast-Furnace Hellkite with artifact offering, sacrificing Thought Vessel and tapping the seven Mountains; it resolves.",
+   "No blocks; deal damage in both steps."
+  ],
+  "expect": [
+   {
+    "what": "Kaalia's trigger offers either the Angel or the Dragon card from hand; Angel of Despair enters tapped and attacking Opp, without attack triggers",
+    "rule": "608.2d, 508.4"
+   },
+   {
+    "what": "Angel of Despair's own enter trigger still works and destroys Lab Dragon before blocks",
+    "rule": "603.6a, 701.8a"
+   },
+   {
+    "what": "Offering lets the Hellkite be cast during combat, for {5}{R}{R}: Thought Vessel's {2} comes off the generic part only. The seven Mountains pay for it",
+    "rule": "702.48a, 118.7a, 601.2f"
+   },
+   {
+    "what": "The Hellkite enters not attacking, but Kaalia and Angel of Despair get double strike",
+    "rule": "508.4, 604.2, 702.4b"
+   },
+   {
+    "what": "Opp takes 7 in each damage step (2 + 5): 40 to 26",
+    "rule": "510.4, 702.4b"
+   }
+  ]
+ },
+ {
+  "id": "R1-134",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, three seats. You: Vaultborn Tyrant, two Mountains, four Forests; hand Kogla and Yidaro. Opp: Angel of Despair (5/5), Lab Dragon (5/5). All at 40.",
+  "play": [
+   "Cast Kogla and Yidaro with all six lands. When it enters choose trample and haste; resolve that trigger and Vaultborn Tyrant's.",
+   "Attack Opp with Vaultborn Tyrant and Kogla and Yidaro.",
+   "Opp blocks Vaultborn Tyrant with both Angel of Despair and Lab Dragon; Kogla and Yidaro isn't blocked.",
+   "Deal damage: Vaultborn Tyrant assigns 5 to Angel of Despair and 1 to Lab Dragon.",
+   "Resolve the Tyrant's death trigger and what follows."
+  ],
+  "expect": [
+   {
+    "what": "Kogla and Yidaro (power 7) entering gives You 3 life and a card: 40 to 43. Its own trigger asks for one of two modes",
+    "rule": "603.6a, 603.3c"
+   },
+   {
+    "what": "With haste it attacks at once and deals 7: Opp 40 to 33",
+    "rule": "702.10b, 510.1a"
+   },
+   {
+    "what": "The Tyrant has no damage to send to Opp (both blockers would need lethal damage first); Angel of Despair dies, Lab Dragon lives with 1 damage",
+    "rule": "702.19b, 704.5g"
+   },
+   {
+    "what": "The Tyrant takes 10 and dies; as it was a card, You get a token copy that is also an artifact, 6/6 with trample, untapped and not attacking",
+    "rule": "707.2, 707.9b, 603.10a, 110.5b"
+   },
+   {
+    "what": "The token sees itself enter: 3 more life and a card, 43 to 46, two cards drawn in all",
+    "rule": "603.6a"
+   }
+  ]
+ },
+ {
+  "id": "R1-135",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, two seats. You: Winding Constrictor, Daring Fiendbonder, Skullbriar, the Walking Grave (1/1, no counters), two Swamps; hand empty. Opp: Lab Bear. Both at 40.",
+  "play": [
+   "Try to attack with Skullbriar alone; then attack Opp with Skullbriar and Daring Fiendbonder. Winding Constrictor stays home.",
+   "Opp blocks Daring Fiendbonder with Lab Bear. Deal damage; resolve Skullbriar's trigger.",
+   "Main phase 2: activate Daring Fiendbonder from the graveyard with the two Swamps, targeting Skullbriar; it resolves."
+  ],
+  "expect": [
+   {
+    "what": "Leaving Daring Fiendbonder home while it can attack is refused; Winding Constrictor may stay home",
+    "rule": "508.1d"
+   },
+   {
+    "what": "Daring Fiendbonder and Lab Bear kill each other; Skullbriar deals 1: Opp 40 to 39",
+    "rule": "510.2, 704.5g"
+   },
+   {
+    "what": "Skullbriar's trigger puts two +1/+1 counters instead of one: 3/3",
+    "rule": "614.1a, 122.6"
+   },
+   {
+    "what": "The graveyard ability works only in a main phase of yours with an empty stack; exiling the card is part of the cost, so it is gone from the graveyard at once",
+    "rule": "602.5d, 602.2b"
+   },
+   {
+    "what": "Skullbriar gets two indestructible counters, not one, and has indestructible with no time limit",
+    "rule": "614.1a, 122.1b, 702.12c"
+   }
+  ]
+ },
+ {
+  "id": "R1-136",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, two seats. You: Hunted Bonebrute (face up, there since before), Thought Vessel, two Swamps; hand Hunted Horror and eight Forests. Opp: no creatures. Both at 40.",
+  "play": [
+   "Cast Hunted Horror with the two Swamps; its trigger targets Opp.",
+   "Attack Opp with Hunted Bonebrute only.",
+   "Opp blocks Hunted Bonebrute with both Centaurs. Assign 3 to each; deal damage; resolve Bonebrute's trigger.",
+   "Play no land; end the turn with eight cards in hand."
+  ],
+  "expect": [
+   {
+    "what": "Opp, not You, gets two 3/3 green Centaurs with protection from black",
+    "rule": "111.2, 603.3d"
+   },
+   {
+    "what": "One Centaur alone couldn't block the menacing Bonebrute; two may, though they arrived this turn. Protection stops nothing about blocking",
+    "rule": "702.111b, 702.16f, 509.1a"
+   },
+   {
+    "what": "All damage from the black Bonebrute to the Centaurs is prevented: both live, undamaged",
+    "rule": "702.16e"
+   },
+   {
+    "what": "Bonebrute takes 6 and dies; its trigger makes Opp lose 3: 40 to 37",
+    "rule": "704.5g, 603.6c, 119.3"
+   },
+   {
+    "what": "In the cleanup step You aren't asked to discard, although You hold eight cards",
+    "rule": "402.2, 514.1"
+   }
+  ]
+ },
+ {
+  "id": "R1-137",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, two seats. You: Six, Soul of Windgrace, two Swamps; hand and graveyard empty; library from the top: Forest, Mountain, Thought Vessel, then Forests. Opp: no creatures; graveyard: one Island. Both at 40.",
+  "play": [
+   "Attack Opp with Six and Soul of Windgrace; put the triggers on the stack so that Six's resolves first.",
+   "Six's trigger: mill three; put the Forest into hand.",
+   "Soul of Windgrace's trigger: yes, put Opp's Island onto the battlefield.",
+   "No blocks; deal damage.",
+   "Main phase 2: cast Thought Vessel from the graveyard with the two Swamps, discarding the Forest."
+  ],
+  "expect": [
+   {
+    "what": "The order of the two attack triggers is yours to choose",
+    "rule": "603.3b"
+   },
+   {
+    "what": "Forest, Mountain and Thought Vessel are milled; only one land card among them may go to hand, and it is optional",
+    "rule": "701.17a, 608.2d"
+   },
+   {
+    "what": "Soul of Windgrace may take a land from any graveyard: the Mountain or Opp's Island. The Island enters tapped under your control and doesn't use up your land play",
+    "rule": "305.4, 404.2, 608.2d"
+   },
+   {
+    "what": "Opp takes 2 + 5: 40 to 33",
+    "rule": "510.2"
+   },
+   {
+    "what": "During your turn Thought Vessel in the graveyard can be cast for {2} plus discarding a land card; the Forest goes to the graveyard as the cost is paid, and the Vessel enters the battlefield",
+    "rule": "702.81a, 118.8, 601.2f"
+   }
+  ]
+ }
+]

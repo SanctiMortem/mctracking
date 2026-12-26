@@ -1,0 +1,299 @@
+[
+ {
+  "id": "R4-194",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "Opp's spell on the Bear triggers two different abilities You control, the Rotpriest's and ward, at the same moment, so You choose their order (603.3b). Only the Rotpriest's target was asked and ward was put on top by the engine. Four counters, four poison and the counter by unpaid ward are correct (614.5, 616.1, 702.21a).",
+  "fault": "A ward trigger is placed on the stack by itself, outside the ordering question, when its controller has another trigger from the same event"
+ },
+ {
+  "id": "R4-195",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "With only one door unlocked the permanent lacks the locked half's mana cost (709.5), so devotion to red is 1+2+1=4 (700.5) and Purphoros must not be a creature; the board right after the Room entered shows it as a 6/5 God creature. Damage of 4 per Devil and 3 from the death trigger is correct (614.1a).",
+  "fault": "A half-unlocked Room seems to count its locked half for devotion (the transcript shows only the result: still a creature at devotion four)"
+ },
+ {
+  "id": "R4-204",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "You had two nonland creatures, the Bear and the Gearhulk, so what to keep as your creature was a real choice, announced first in turn order (608.2d, 101.4). No question was put to You and the Bear was kept; Dani, in the same position, was asked. The lands, quest counters and other players' sacrifices are correct.",
+  "fault": "In a 'each player keeps one of each type' effect a player's choice is skipped and filled in when an object can be kept under two types"
+ },
+ {
+  "id": "R4-213",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Boo is 4/4 with haste (Opp 36); the legend rule asks which Boo stays (704.5j); the -2 sacrifices on resolution and a separate trigger targets then (603.12), dealing 4 and drawing 4 by last known information (608.2h). Being asked if it was a Hamster is needless but was harmless."
+ },
+ {
+  "id": "R4-020",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Three triggers from one cast, ordered by You (603.3b); each cascade compares with 8 and works separately (702.85a, 702.85c). The other spells add up to 3+3+2=8, enough for both of Opp's creatures (704.5g); Rashmi doesn't trigger again."
+ },
+ {
+  "id": "R4-026",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "The library permission is used up by the first creature, so the second is refused (601.3). Dusk takes power 3 and 5, Dawn is cast from the graveyard for five mana, returns only the power 2 card and the split card is exiled (702.127a)."
+ },
+ {
+  "id": "R4-031",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "One token from Miirym, one from populate with only one token to copy (701.36a); three attack triggers, 12 damage. One Treasure gives two red for Abrade, and only the populated token is sacrificed in the end step (603.7c)."
+ },
+ {
+  "id": "R4-035",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Counters are added at main phase 1 on turns 3, 5 and 7 (715.3c); the block is refused while the Saga is there (611.2b) and legal once it has been sacrificed after its last chapter (715.4). Smaug takes 5+3 and leaves 14 Treasures to You."
+ },
+ {
+  "id": "R4-042",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Level 2 gives ward only to permanents with counters (702.21a); Opp paid. Three damage kills the 5/3 Bear, Rancor goes to the graveyard and back to hand (704.5m, 603.6c), and the Elf is 3/1 without ward."
+ },
+ {
+  "id": "R4-045",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "The discard is a cost, so Howler's trigger is above the Key's ability (602.2b). Three combats in a row (500.8), an untap at the start of each, 7 damage and one card each time: Opp 19, three cards."
+ },
+ {
+  "id": "R4-056",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Exile trigger first by Your order; the delayed return comes before the search resolves (603.7). The land enters untapped through Spelunking (614.1d) as a new object without counters (400.7); eight lands at the end."
+ },
+ {
+  "id": "R4-065",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Elf exiled as a cost (602.2b); Gut triggers without attacking; the Skeleton enters attacking (508.4) for 9 each combat: 31, then 22. The returned Bear can't attack (302.6) and the indestructible Stone can be sacrificed (701.21a)."
+ },
+ {
+  "id": "R4-076",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "You were asked which entering effect applies last (616.1) and the Garden came in untapped; a Plant, no life. The Lander's Forest is also untapped, pays for the Elves, and the land drop was still available (305.4)."
+ },
+ {
+  "id": "R4-083",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "One counter each, as only tokens are doubled (614.1a); flyers can't be blocked by the Bear (702.9b). One damage trigger for two creatures (603.2c) makes two Treasures; the exiled Bolt is cast with the second: Opp 31."
+ },
+ {
+  "id": "R4-089",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Six tokens, then deaths of Ojer Taq and three Soldiers are resolutions one to four, so Sephiroth transforms on the last and keeps attacking (701.27a). The fourth Soldier triggers only the emblem (114.4). 5 lost plus 5 combat: Opp 30, You 45; later two tokens only."
+ },
+ {
+  "id": "R4-098",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "The 2/0 Elf dies by 704.5f and the two triggers are ordered by You (603.3b). It returns as a face-down Forest that isn't a creature, taps at once, and its sacrifice triggers neither ability; Yedora is 6/4, You 42."
+ },
+ {
+  "id": "R4-099",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "7+6=13 (Opp 27), order of the two triggers asked. The stolen Equipment stays on Opp's Bear (301.5d); everything else You control is indestructible, only the Bear dies and Skullclamp's present controller, You, draws two (603.10a)."
+ },
+ {
+  "id": "R4-101",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Changelings and the Elf token are 2/2 with the Perfect and 1/1 without (613.4c). All tokens have the mana ability but not on the turn they came (302.6). On turn 6 red and white from two tokens pay for the Charm: Opp 36."
+ },
+ {
+  "id": "R4-104",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "6/6 with menace and trample, 2+2+2 divided (702.19b), Opp 38. The trample counter stays on the land after the turn (122.1b, 514.2), so on turn 5 it is 3/3 with trample; Opp 35."
+ },
+ {
+  "id": "R4-115",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Earthbend 4, then base 3/3 with a later timestamp plus four counters: 7/7 (613.4b, 613.4c). 5 tramples over first, then all 7 when the blocker is gone (702.19d): Opp 28. On turn 4 it is 4/4 again."
+ },
+ {
+  "id": "R4-116",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Annie's own trigger isn't doubled, Skullbriar's is (603.2d). 1 damage and two counters, then 3 damage with the new power (510.4) and two more: Opp 36, Skullbriar 5/5."
+ },
+ {
+  "id": "R4-122",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "The Brawler is exiled as a cost; five +1/+1 counters and four keyword counters make a 7/7 (122.1b). It keeps trample without the Crawler. 3 to the blocker, 4 to Opp, lifelink counts all 7 (702.15b)."
+ },
+ {
+  "id": "R4-124",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Three tapped Treasures; one trigger for Olivia's damage. Tapped Treasures may be sacrificed as a cost (701.21a). An activation isn't a cast, so Smaug triggers only for the Chick paid with Treasure mana: one card, life 42."
+ },
+ {
+  "id": "R4-127",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Five mana, no tax (903.8). As a copy Scion is 6/5, still attacking and equipped (707.4), its damage is commander damage (903.10a), the copied trigger gives 7 Treasures, and the copy ends in cleanup (514.2)."
+ },
+ {
+  "id": "R4-140",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "11+1=12 counters: not a creature, so not offered as a target (601.2c). Landfall makes 16: a 4/6 flyer able to attack (302.6). Unblockable for the only flyer, so no block was asked; 4 damage and 4 cards."
+ },
+ {
+  "id": "R4-142",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Both Vehicles crewed (702.122a), triggers ordered by You, the Dragon at 3 damage survives. The third Bear gains flying so Opp's Bear isn't a legal blocker (702.9b); Dragon and Bear trade (3+2) and Opp takes 12."
+ },
+ {
+  "id": "R4-144",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Casting the prepared copy unprepares the creature (723.3c) and triggers prowess. Players answer in turn order (101.4); two life for the Phyrexian symbol; the Agent is a blue artifact, 2/2. Its tapping gives one draw and discard; two poison on Cara (702.90b)."
+ },
+ {
+  "id": "R4-146",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "X=6 is paid with one mana value 7 card (701.59a); the damage is a separate trigger (603.12). Both of Opp's creatures die; the token copy is also an artifact, and its entering gives 3 life and one card: Opp 37."
+ },
+ {
+  "id": "R4-151",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "One counter becomes two on the Bear and on the entering Hydra (614.12). The free cast is legal on Your turn. Ozolith is gone before the landfall trigger resolves, so doubling adds exactly two (701.10e): four."
+ },
+ {
+  "id": "R4-158",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Counterspell resolves without effect (614.17). Base 5/5 for both Elves, which add the Dinosaur type; only the Shepherd entered this turn, so it alone gets the counter and is 6/6 (613.4b, 613.4c). Opp 35."
+ },
+ {
+  "id": "R4-170",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Outlaws hit two players, so the ability triggers once for each (603.2c): two Treasures. Life 43, then 46 from the exiled Olivia's power (608.2h). Her ability is independent of her (113.7a): 3/4 and 4/4."
+ },
+ {
+  "id": "R4-172",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Two Tempest triggers in Opp's order (603.3b); the free cast needs only a commander You control (118.9). On resolution Opp has one Dragon, so Kaalia takes 1 and lives (608.2h). The 2 named in the question was the count at that moment."
+ },
+ {
+  "id": "R4-173",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "The exiled creature's controller searches; the commander moves by choice (903.9a). The trigger resolves without Kaalia (113.7a) and Drakuseth, never declared, doesn't trigger (508.4). 1+7: Opp 32; the second cast costs six (903.8)."
+ },
+ {
+  "id": "R4-174",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "3+1 counters, since Solid Ground is already there (614.1a). The Forest dies and returns tapped as a new object (400.7) before the Rage resolves; 2 damage, two lands put in tapped, and the land drop is still there (305.4): 12 lands."
+ },
+ {
+  "id": "R4-176",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "The search and shuffle are over before Ilharg's trigger goes on the stack (603.3). Opp controls it and says yes; the card is exactly third from the top (401.7) and in no other zone."
+ },
+ {
+  "id": "R4-180",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "One trigger for the milled creatures and You choose one (603.2c, 608.2d). Mode chosen as the trigger is put on the stack (603.3c), the only non-Dragon creature card is its target; You 38. Kaslem returns tapped as the land."
+ },
+ {
+  "id": "R4-182",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "X=3. Undying returns the Wolf as a new 2/2 that isn't attacking (702.93a, 506.4); the earlier trigger still gives menace (113.7a). The split block is refused (702.111b); 4 trample plus 5: Opp 31."
+ },
+ {
+  "id": "R4-184",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "The place to search was a choice; graveyard only means no shuffle (701.23a), so the draw is the known Bolt. The Mountain is put in tapped, not played (305.4), and the Forest can be played: ten lands."
+ },
+ {
+  "id": "R4-191",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Overload destroys only artifacts You don't control (702.96a). The remaining Arbiter limits the whole combat to one attacker (508.1c) and one blocker (509.1b), and both refusals name it. Elf dies, Bear at 1 damage, life unchanged."
+ },
+ {
+  "id": "R4-200",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Loyalty on entering, the loyalty cost and the three counters each count as one event of putting counters (122.6, 606.4): triggers for 3, 1 and 3. Opp 37, Cara 39, Dani's Bear dead; the ordering and all targets were asked."
+ },
+ {
+  "id": "R4-201",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Your counters are doubled, Opp's one is halved to none (614.1a). Modes in printed order (608.2c): Bear 8/8, then 8 life, then the fight it survives. Doubling six puts six, made twelve: 18 counters (701.10e). The log's 'minus zero' line is clumsy, not a change."
+ },
+ {
+  "id": "R4-219",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "X=2 both times. The next end step is that of the same turn, one card left: 2 damage (603.7). On turn 5 the first batch can't be played any more and isn't counted; 5 combat plus 2: Opp 31."
+ }
+]

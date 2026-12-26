@@ -161,6 +161,7 @@ export function validate(state: TableState, event: TableEvent, seat: SeatId): st
       const yours = Object.values(state.cards).some((c) => c.owner === event.seat && c.commander && c.defId === event.defId);
       return yours ? null : 'Not your commander';
     }
+    case 'put_back':
     case 'rules':
       return 'Only the table server runs the rules engine';
     case 'starting_player':

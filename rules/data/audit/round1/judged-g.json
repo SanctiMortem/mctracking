@@ -1,0 +1,127 @@
+[
+ {
+  "id": "R1-166",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-167",
+  "verdict": "right",
+  "words": "The two Vito triggers have the same label in the ordering question; neither shows whether it is for 1 or for 2."
+ },
+ {
+  "id": "R1-168",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-169",
+  "verdict": "right",
+  "words": "The log says yes was chosen for Frantic Scapegoat's own enters trigger, which is not optional."
+ },
+ {
+  "id": "R1-170",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-171",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-172",
+  "verdict": "by_hand",
+  "why": "The table's note, shown when Mindslaver resolved, says controlling the player is to be done by hand; You could not play Opp's land (refused for seat 0) and Opp's seat had to act. Everything else was right: experience counter to Opp, earthbend 1 limited to Opp's lands, a 1/1 haste Forest, Cara at 38.",
+  "words": "The ability never asks for its target and the note says only \"target player\", so the table doesn't record that Opp was the one chosen."
+ },
+ {
+  "id": "R1-173",
+  "verdict": "right",
+  "words": "Victimize's target question starts with \"if you do\" and doesn't mention the sacrifice."
+ },
+ {
+  "id": "R1-174",
+  "verdict": "right",
+  "words": "The log says Ilharg was put on the top of the library and then two cards on the top; true together, but it doesn't say third from the top."
+ },
+ {
+  "id": "R1-175",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-176",
+  "verdict": "right",
+  "words": "The note for the taken-back spell cites rule 730.1; illegal actions are rule 734."
+ },
+ {
+  "id": "R1-177",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-178",
+  "verdict": "right",
+  "words": "The firebending note says the mana stays until end of combat; with Ozai on the battlefield it stays longer, as the board then showed."
+ },
+ {
+  "id": "R1-179",
+  "verdict": "wrong",
+  "why": "Masked Vandal's enters trigger went on the stack without a target and You were never asked for one, although Bow of Nylea, Lab Relic and Mindslaver were all legal (603.3d, 601.2c). On resolution You exiled Lab Bear from the graveyard, but nothing of an opponent's was exiled, and no note said so. See the block from 'Vandal entered, trigger on the stack' to 'Vandal trigger resolved'. The Kogla parts were right."
+ },
+ {
+  "id": "R1-180",
+  "verdict": "right",
+  "words": "The target question for Mists of Lórien leaves out that every other nonland permanent with the same mana value goes back too."
+ },
+ {
+  "id": "R1-181",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-182",
+  "verdict": "right",
+  "words": "The log line \"Chose 0 for Blood Artist\" means nothing to a player."
+ },
+ {
+  "id": "R1-183",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-184",
+  "verdict": "wrong",
+  "why": "The board came out as expected, but the note at chapter II tells the table that each spell Opp casts costs {2} more, while the effect is for noncreature spells only, so a player would believe creature spells are taxed (turn 5). Whether the engine really taxes creature spells wasn't tested. Also, Path to Exile's search is optional (608.2d), but the question has no way to decline: choosing nothing was logged as a search that found nothing and the library was shuffled (turn 6)."
+ },
+ {
+  "id": "R1-185",
+  "verdict": "right",
+  "words": "A note reads \"You has the city's blessing\"."
+ },
+ {
+  "id": "R1-186",
+  "verdict": "right",
+  "words": "You are asked whether to exile Ajani and return him transformed although he is already in exile; after a yes nothing happens and nothing says why."
+ },
+ {
+  "id": "R1-187",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-188",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-189",
+  "verdict": "right",
+  "words": "Scott's question doesn't mention the additional counters."
+ },
+ {
+  "id": "R1-190",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-191",
+  "verdict": "wrong",
+  "why": "When Fury entered, its damage trigger and the evoke sacrifice triggered together, both Yours, and the engine stacked them itself with the sacrifice on top; You were not asked for the order, which is Yours to choose (603.3b). See 'Fury resolved, triggers'. The table does ask in other items. The rest matched: Cara 36, Dani 38, two Treasures, both Bears dead.",
+  "words": "A note reads \"You divides 4 damage\"; both targets are labelled just Lab Bear in the division question, without their controllers."
+ },
+ {
+  "id": "R1-192",
+  "verdict": "right"
+ }
+]

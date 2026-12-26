@@ -399,3 +399,13 @@ commander into a graveyard or a library asks first: command zone instead (903.9)
 - **Not asked**: what the engine does itself, Undo, and an unseen commander in a mill (the question would say where it is).
 - With the engine on, "Move it anyway" is followed by the engine's own 903.9 question to the commander's owner.
 - Tests: `__tests__/unit/game/commanderMove.test.ts`, `__tests__/unit/table/commanderMovePhone.test.tsx`.
+
+## Engine audit by random sample (2026-12-25)
+
+`docs/ENGINE_AUDIT.md`: four rounds of 220 random interactions each, expected results written first, played by the live engine, judged and rechecked.
+Wrong: 18.8, 10.2, 11.9 and 9.7%. **The gate (two rounds in a row under 2%) is not passed**; every confirmed fault is repaired with a test
+(`auditR1.test.ts` to `auditR4.test.ts`). The report says why the rate stays there and which general checks would lower it faster than more rounds.
+
+- To run a round: `rules/scripts/audit/README.md` (`sample.ts`, `stage.ts`, `score.ts`). `AUDIT_TAPS=1` marks false "tapped/untapped" lines in a transcript.
+- `spellAsCast` (`rules/stack/resolve.ts`) is what a spell on the stack is: controller, face or half, mana value with X. Read it, not the card.
+- Ward is made in `targeted` (`rules/engine/live.ts`), together with every other trigger of that targeting.

@@ -1,0 +1,128 @@
+[
+ {
+  "id": "R1-083",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-084",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-085",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-086",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-087",
+  "verdict": "right",
+  "words": "The second try to cast Arc is refused with a list of zones to cast from, which does not say that the Chaser is no longer prepared. The log has two meaningless lines about something chosen for the Chaser (one 'Chose 1', one with nothing chosen)."
+ },
+ {
+  "id": "R1-088",
+  "verdict": "right",
+  "words": "The question for Vinestalk's trigger leaves out that the target must be another creature (the choices offered are right)."
+ },
+ {
+  "id": "R1-089",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-090",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-091",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-092",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-093",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-094",
+  "verdict": "wrong",
+  "why": "All was as expected until the dead Devil's trigger: it dealt 1 to Opp (25 to 24) where 3 is required (22). A source that has left the battlefield is judged by its last known information, so it is still a red source You control and Torbran adds 2 (113.7a, 608.2h, 614.1a). See 'after the dead Devil's trigger'; the Tremors triggers and the living Devils did get the bonus.",
+  "words": "The combat damage summary says each Devil deals 1, while 3 is dealt."
+ },
+ {
+  "id": "R1-095",
+  "verdict": "right",
+  "words": "The target question speaks of dividing among 3 targets where one to three may be chosen."
+ },
+ {
+  "id": "R1-096",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-097",
+  "verdict": "right",
+  "words": "Prankster's target question says 'any target' and then 'player or planeswalker'; only the latter is true, and only legal choices are offered."
+ },
+ {
+  "id": "R1-098",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-099",
+  "verdict": "wrong",
+  "why": "The board came out right (X was 1 for each trigger, two lands in, Opp at 35), but the question that orders the three attack triggers describes the granted ability with X as the number of creatures You control. That is false: X counts only the other creatures with a Communicator attached (608.2h). With two creatures there it promises two lands per trigger, and a player orders the triggers on that text."
+ },
+ {
+  "id": "R1-100",
+  "verdict": "right",
+  "words": "The two mode questions do not say that the first answer goes lower on the stack and resolves last."
+ },
+ {
+  "id": "R1-101",
+  "verdict": "right",
+  "words": "Same as R1-095: the question speaks of 3 targets where one to three may be chosen."
+ },
+ {
+  "id": "R1-102",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-103",
+  "verdict": "right",
+  "words": "The refusal of the third land says the land for the turn was already played, though two were allowed and played."
+ },
+ {
+  "id": "R1-104",
+  "verdict": "wrong",
+  "why": "With X = 5 chosen, the engine asked for one Treasure only and sacrificed one, then gave the Dragon -5/-5: eleven Treasures were left instead of seven. The whole cost with the announced X must be paid, no partial payment (107.3a, 601.2h, 602.2b). R1-104b shows the same when the engine itself asks for X: five Treasures, X = 5, four left. The limit of one is in the engine's own question (1-1), not in the script; no note says the cost is short. The three triggers, the doubling, the life totals and the refusal in combat were right.",
+  "words": "The question asks to sacrifice 1, with nothing about X."
+ },
+ {
+  "id": "R1-105",
+  "verdict": "right",
+  "words": "Not tried in the scene: that the Mountain played from exile used up the land play (the line did not ask for a second land)."
+ },
+ {
+  "id": "R1-106",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-107",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-108",
+  "verdict": "right",
+  "words": "The combat damage summary still says the Dragon deals 5 to the Bear, although protection prevents it; the note afterwards is right."
+ },
+ {
+  "id": "R1-109",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-110",
+  "verdict": "right"
+ }
+]

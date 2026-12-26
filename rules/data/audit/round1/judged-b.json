@@ -1,0 +1,131 @@
+[
+ {
+  "id": "R1-028",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-029",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-030",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-031",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-032",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-033",
+  "verdict": "right",
+  "words": "Log lines 'Chose 1 for Dollmaker's Shop // Porcelain Gallery', on casting and on unlocking, say nothing a player can understand."
+ },
+ {
+  "id": "R1-034",
+  "verdict": "wrong",
+  "why": "Damage, both draws and deaths are right, but when Mirri's attack trigger resolves the note tells the table that Opp can't block this combat. Mirri only stops an opponent blocking with more than one creature (509.1b); Opp was then rightly asked for a block with up to one. A player who believes the note gives up a legal block."
+ },
+ {
+  "id": "R1-035",
+  "verdict": "wrong",
+  "why": "Zones, control, life (Opp 32) and the return to hand are right, but the caster can't choose the order of the free spells: Swords is offered first, then Beast Whisperer, with no order question. In R1-035b Swords, once declined, is not offered again after Beast Whisperer is cast, so casting Whisperer first and Swords second is impossible. The order is the caster's choice during the resolution (608.2d, 608.2g; the card's ruling on order).",
+  "words": "The two 'may' questions come before the log lines that reveal the cards."
+ },
+ {
+  "id": "R1-036",
+  "verdict": "wrong",
+  "why": "The board and all three draws are right, but the target question for Thickest's enter trigger says it puts 0 +1/+1 counters on the target. The number is the target's power as the trigger resolves (608.2h), and it did put 2. The question tells the player the trigger does nothing, just when the target is being chosen."
+ },
+ {
+  "id": "R1-037",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-038",
+  "verdict": "wrong",
+  "why": "The result is right (34 life, two cards, Curiosity back as a non-creature, Spirit sacrificed). But after combat damage three triggers of Yours, two draws and the different return trigger, went on the stack with the return on top and no order question. Their controller chooses the order (603.3b); the engine does ask in R1-029, R1-040 and R1-049. Little hangs on it in this scene.",
+  "words": "The Aura's target question says 'attach this to target creature' without saying what the Aura does."
+ },
+ {
+  "id": "R1-039",
+  "verdict": "right",
+  "words": "The target question for Toph's trigger leaves out the number of counters and the extra one for a Lesson."
+ },
+ {
+  "id": "R1-040",
+  "verdict": "wrong",
+  "why": "The play and all numbers are right: ten red, flying, 27 life, six left after the Saga, Ozai survives, mana kept to the end step. But the question for ordering the attack triggers describes Ozai's as adding one {R}, when it adds four (702.189a). Also, both mana notes say it stays until end of combat, while with Ozai on the battlefield it stays after that (500.5, 614.1a), so a player could spend it early for nothing."
+ },
+ {
+  "id": "R1-041",
+  "verdict": "right",
+  "words": "After two land plays the refusal still says 'You already played your land this turn', which doesn't mention the additional land."
+ },
+ {
+  "id": "R1-042",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-043",
+  "verdict": "right",
+  "words": "The board doesn't show that the token Tyrant is also an artifact, so that detail was not seen."
+ },
+ {
+  "id": "R1-044",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-045",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-046",
+  "verdict": "right",
+  "words": "Played with two seats instead of three; makes no difference here."
+ },
+ {
+  "id": "R1-047",
+  "verdict": "right",
+  "words": "Log line 'Chose 0 for Reckless Fireweaver' means nothing to a player."
+ },
+ {
+  "id": "R1-048",
+  "verdict": "wrong",
+  "why": "Tannuk, the return of Evolving Wilds, haste, the single draw and 37 life are right. But Toph has no power at all: after the earthbend, with two +1/+1 counters on a land of Yours, both the board and her characteristics show only toughness 3, and the same at the end. She must be 2/3 then and 0/3 once Evolving Wilds has returned without counters (613.4a). No note says the players must work it out."
+ },
+ {
+  "id": "R1-049",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-050",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-051",
+  "verdict": "right",
+  "words": "Szarel's question says 'target creature' without 'other'; the choices rightly leave Szarel out."
+ },
+ {
+  "id": "R1-052",
+  "verdict": "right",
+  "words": "The refusal 'Lab Bear can't block Lab Bear (Champion of Lambholt)' doesn't give the reason (power too low)."
+ },
+ {
+  "id": "R1-053",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-054",
+  "verdict": "right",
+  "words": "The Cryomancer's target question says 'up to X target creatures, where X is that much (for Simic Signet)'; the real maximum, one, shows only in the number of choices allowed."
+ },
+ {
+  "id": "R1-055",
+  "verdict": "right"
+ }
+]

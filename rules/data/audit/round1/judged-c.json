@@ -1,0 +1,123 @@
+[
+ {
+  "id": "R1-056",
+  "verdict": "right",
+  "words": "The two manifested cards are each logged as 'Played a face-down card', although nothing was played. The script did not get past the end step (it repeated its own 'next turn' action without anybody passing); all expected facts were already shown by then."
+ },
+ {
+  "id": "R1-057",
+  "verdict": "right",
+  "words": "The log takes 4 defense off a battle that had 3; 'Chose 1 for Invasion of Gobakhan' does not tell a player that Opp was chosen as protector."
+ },
+ {
+  "id": "R1-058",
+  "verdict": "wrong",
+  "why": "The board after damage is right (Gut deals 4, the Radical dies), but the combat-damage question shown just before announces that Gut deals 2 to Greenbelt Radical. That is false: Torbran makes it 4 (614.1a, 120.4b), and a player reading it would think the 4/4 survives. See the question after Opp blocks Gut."
+ },
+ {
+  "id": "R1-059",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-060",
+  "verdict": "right",
+  "words": "'Chose 1,2 for Sower of Discord' shows seat numbers instead of the names Opp and Cara."
+ },
+ {
+  "id": "R1-061",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-062",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-063",
+  "verdict": "wrong",
+  "why": "Taking the Forest from the graveyard still shuffled the library (log: searched the library and found nothing, then shuffled) and Lab Dragon was no longer on top. The player may search only the graveyard, and the shuffle happens only if the library was searched (701.23a, 608.2c, 608.2d); the question offers no way to say which zone to search.",
+  "words": "The search lists 13 cards called Forest without saying which one is in the graveyard."
+ },
+ {
+  "id": "R1-064",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-065",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-066",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-067",
+  "verdict": "wrong",
+  "why": "Sephiroth transformed and gave its emblem when the drain resolved for the third time this turn (Lab Bear, Human, first Elf); the second Elf's trigger was still on the stack. It must happen at the fourth resolution (608.2c, 701.27a). The final board is the same only because a fourth trigger followed; with three deaths it would have transformed wrongly.",
+  "words": "The log calls the emblem a token."
+ },
+ {
+  "id": "R1-068",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-069",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-070",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-071",
+  "verdict": "wrong",
+  "why": "Deathmist Raptor's ability triggered twice (two Raptor entries in the ordering question and on the stack, and a second yes/no question). Panoptic Projektor adds a trigger only for abilities of permanents you control, and the Raptor was a card in the graveyard (603.2d, 110.1). Everything else matched."
+ },
+ {
+  "id": "R1-072",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-073",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-074",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-075",
+  "verdict": "wrong",
+  "why": "The blitz draw and the search ability triggered together, but the player was never asked to order them; the engine put the draw on top by itself. The controller chooses (603.3b), and it matters, because the search shuffles the library before or after the draw. The numbers all matched."
+ },
+ {
+  "id": "R1-076",
+  "verdict": "wrong",
+  "why": "Two faults. Arcades did not trigger when Corrupted Shapeshifter entered as the 0/12 with defender: no trigger, no card drawn, though it has defender as it enters (614.1c, 614.12a, 603.6a). And Crystal Barricade shows 0 damage after Brotherhood's End instead of 3: it protects only your other creatures, not itself (615.1, 120.3e). The attack for 12 and 4 was right."
+ },
+ {
+  "id": "R1-077",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-078",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-079",
+  "verdict": "right",
+  "words": "The question whether to return a card does not name the milled cards or the card that would come back; the mill is logged only after the answer. The transcript does not show whether the player sees the graveyard by then."
+ },
+ {
+  "id": "R1-080",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-081",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-082",
+  "verdict": "right",
+  "words": "Restless Ridgeline entered untapped without the player being asked for the order of the two effects (616.1); harmless here, as untapped was wanted. The question about putting a land comes before the drawn card is logged."
+ }
+]

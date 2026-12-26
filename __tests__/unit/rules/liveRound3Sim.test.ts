@@ -151,8 +151,8 @@ describe('"any number of targets with total mana value X or less, where X is the
     const id = (n: string) => g.find(1, n, 'graveyard');
     driveL(g, (q) => (/attack .*which creatures/.test(q.text) ? [g.field('Brass Roller')[0]] : /attacks whom/.test(q.text) ? 0 : /block with/.test(q.text) ? [] : q.kind === 'roll' ? 3 : undefined), () => (g.question?.kind === 'choose_objects' && /target/.test(g.question.text)) || g.t.turn > 1);
     expect(g.question!.text).toMatch(/mana values must add up to at most 3/);
-    expect(g.refusal({ kind: 'answer', seat: 0, answer: [id('Ogre')] })).toMatch(/add up to 4; it must be <= 3/);
-    expect(g.refusal({ kind: 'answer', seat: 0, answer: [id('Cub'), id('Imp'), id('Ogre')] })).toMatch(/add up to 7/);
+    expect(g.refusal({ kind: 'answer', seat: 0, answer: [id('Ogre')] })).toMatch(/not a legal target/);
+    expect(g.refusal({ kind: 'answer', seat: 0, answer: [id('Cub'), id('Imp'), id('Ogre')] })).toMatch(/not a legal target/);
     const cub = id('Cub'), imp = id('Imp');
     g.act({ kind: 'answer', seat: 0, answer: [cub, imp] });
     driveL(g, () => undefined, () => !g.snap.stack.items.length && !g.snap.pending);

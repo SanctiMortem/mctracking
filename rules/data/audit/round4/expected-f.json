@@ -1,0 +1,972 @@
+[
+ {
+  "id": "R4-139",
+  "status": "ok",
+  "setup": "4 seats. Life 40 each. Turn 3, You are active, main phase 1. You control Voja, Jaws of the Conclave (not a commander), Pyreheart Wolf, Wargling and 2 Lab Elf; hand empty. Opp controls Lab Bear and Lab Dragon. Cara and Dani have nothing.",
+  "play": [
+   "Go to combat. Declare attackers: You attack Opp with Voja, Pyreheart Wolf and Wargling (the Elves stay home).",
+   "Three triggers go on the stack. You order them so that they resolve: Voja's first, then Wargling's, then Pyreheart Wolf's. Nobody responds.",
+   "Declare blockers: Opp first tries to block Voja with Lab Dragon alone. When that is refused, Opp blocks Pyreheart Wolf with both Lab Bear and Lab Dragon.",
+   "Combat damage: You assign Pyreheart Wolf's 3 damage as 2 to Lab Bear and 1 to Lab Dragon. Lab Bear and Lab Dragon deal their damage to Pyreheart Wolf. Stop in main phase 2."
+  ],
+  "expect": [
+   {
+    "what": "Wargling's trigger does trigger (Voja has power 5), so there are exactly three attack triggers, all yours to order.",
+    "rule": "508.1m, 508.3a, 603.3b"
+   },
+   {
+    "what": "Voja's trigger puts two +1/+1 counters on each of your five creatures (X = 2 Elves) and You draw 3 cards (three Wolves, Voja included).",
+    "rule": "608.2h"
+   },
+   {
+    "what": "Blocking Voja with the Dragon alone is refused: all your attackers have menace. The double block on Pyreheart Wolf is accepted.",
+    "rule": "702.111b, 509.1b"
+   },
+   {
+    "what": "Opp goes to 28: Voja 7/7 and Wargling 5/4 (2/2, two counters, +1/+0) are unblocked.",
+    "rule": "510.2, 613.4c"
+   },
+   {
+    "what": "Lab Bear dies, Lab Dragon survives with 1 damage.",
+    "rule": "510.1c, 704.5g"
+   },
+   {
+    "what": "Pyreheart Wolf (3/3 with counters, dealt 7) dies and stays in your graveyard: it had +1/+1 counters, so undying does not trigger.",
+    "rule": "702.93a, 603.10a"
+   }
+  ]
+ },
+ {
+  "id": "R4-140",
+  "status": "ok",
+  "setup": "2 seats. Life 40 each. Turn 3, You are active, main phase 1. You control Starship Enterprise with 11 charge counters (there since before this turn), Jefferies Tube, Lab Elf and 3 Forests; hand is exactly one Forest. Opp controls Lab Dragon (untapped).",
+  "play": [
+   "Main 1: You station Starship Enterprise by tapping Lab Elf. It resolves.",
+   "You try to activate the Tube's {3} ability aiming at Starship Enterprise.",
+   "You play the Forest. The landfall trigger resolves.",
+   "You activate the Tube's {3} ability with target Starship Enterprise, paying with 3 Forests. It resolves.",
+   "Combat: You attack Opp with Starship Enterprise. Opp tries to block it with Lab Dragon; when refused, no block. Damage, then the draw trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "Station with a 1-power creature adds exactly one charge counter: 12.",
+    "rule": "702.184a"
+   },
+   {
+    "what": "At 12 counters the Enterprise is not a creature, so it can't be chosen as the target of the Tube's {3} ability.",
+    "rule": "601.2c, 602.2b, 722.2b"
+   },
+   {
+    "what": "The land adds four: 16 counters. The Enterprise is now a 4/6 artifact creature with flying, and may attack because You have had it since before the turn.",
+    "rule": "722.2b, 302.6"
+   },
+   {
+    "what": "Lab Dragon could block a flyer, but the block is refused because of the Tube.",
+    "rule": "509.1b"
+   },
+   {
+    "what": "Opp goes to 36 and You draw 4 cards; You end with 4 cards in hand.",
+    "rule": "510.2, 120.3a, 603.2"
+   }
+  ]
+ },
+ {
+  "id": "R4-141",
+  "status": "ok",
+  "setup": "3 seats. Life 40 each. Turn 3, You are active, main phase 1. You control Ilharg, the Raze-Boar (not a commander) and Rhythm of the Wild; hand is exactly Blightsteel Colossus. Opp has no creatures. Cara controls Lab Bear and has no poison counters.",
+  "play": [
+   "Combat: You attack Opp with Ilharg alone.",
+   "Ilharg's trigger resolves: You put Blightsteel Colossus onto the battlefield, attacking Cara (not Opp). For riot You choose the +1/+1 counter.",
+   "Declare blockers: Cara blocks Blightsteel Colossus with Lab Bear. Opp does not block.",
+   "Combat damage: You assign Blightsteel's damage as 2 to Lab Bear and 10 to Cara.",
+   "Go on to the end step and let Ilharg's delayed trigger resolve."
+  ],
+  "expect": [
+   {
+    "what": "You are asked which player the Colossus attacks, and may pick Cara although Ilharg attacks Opp. It enters tapped and attacking.",
+    "rule": "508.4"
+   },
+   {
+    "what": "Riot applies to the Colossus although it was not cast: You choose between counter and haste as it enters; with the counter it is 12/12.",
+    "rule": "702.136a, 614.12"
+   },
+   {
+    "what": "Trample needs only 2 on Lab Bear, so 10 may go to Cara. Damage 12 is available only because of the riot counter.",
+    "rule": "702.19b, 510.1c"
+   },
+   {
+    "what": "Cara gets 10 poison counters with life still 40, and loses the game at the next state-based check.",
+    "rule": "702.90b, 704.5c"
+   },
+   {
+    "what": "Opp goes to 34 from Ilharg. The game goes on between You and Opp.",
+    "rule": "510.2, 800.4a"
+   },
+   {
+    "what": "At the beginning of the end step Blightsteel Colossus returns to your hand (it is not shuffled into the library). Ilharg stays.",
+    "rule": "603.7a, 603.7c"
+   }
+  ]
+ },
+ {
+  "id": "R4-142",
+  "status": "ok",
+  "setup": "2 seats. Life 40 each. Turn 3, You are active, main phase 1. You control Thunderhawk Gunship and Skysovereign, Consul Flagship (both since before this turn, no Astartes tokens), three Lab Bears (A, B, C) and one Lab Elf. Opp controls Lab Dragon and Lab Bear, both untapped.",
+  "play": [
+   "Main 1: You crew Skysovereign by tapping Lab Bear A and Lab Elf (power 3). It resolves. You crew Thunderhawk Gunship by tapping Lab Bear B. It resolves.",
+   "Combat: You attack Opp with Skysovereign, Thunderhawk Gunship and Lab Bear C.",
+   "Skysovereign's trigger targets Opp's Lab Dragon. You make Skysovereign's trigger resolve first, then the Gunship's.",
+   "Declare blockers: Opp first tries to block Lab Bear C with Opp's Lab Bear; when refused, Opp blocks Lab Bear C with Lab Dragon only. Damage. Stop in main 2."
+  ],
+  "expect": [
+   {
+    "what": "Both Vehicles become artifact creatures (Skysovereign 6/5, Gunship 6/6) and can attack; no Astartes tokens are made now, as nothing entered.",
+    "rule": "702.122a, 301.7a"
+   },
+   {
+    "what": "Two attack triggers, no more. Skysovereign's deals 3 damage to Lab Dragon, which survives (toughness 5).",
+    "rule": "508.3a, 704.5g"
+   },
+   {
+    "what": "Lab Bear C has flying until end of turn, so Opp's Lab Bear can't block it; the Dragon can.",
+    "rule": "702.9b, 509.1b, 611.2c"
+   },
+   {
+    "what": "The tapped crew members (Bears A and B, the Elf) were not attacking and don't gain flying.",
+    "rule": "611.2c"
+   },
+   {
+    "what": "Lab Bear C and Lab Dragon both die: 3 damage from the trigger plus 2 from combat is lethal for the Dragon.",
+    "rule": "120.6, 704.5g"
+   },
+   {
+    "what": "Opp goes to 28 (6 + 6).",
+    "rule": "510.2"
+   }
+  ]
+ },
+ {
+  "id": "R4-143",
+  "status": "ok",
+  "setup": "2 seats. Life 40 each. Turn 3, You are active, main phase 1. You control Horizon Explorer and 8 untapped Forests; hand is exactly Up the Beanstalk and Return of the Wildspeaker. Library all Forests. Opp has no creatures.",
+  "play": [
+   "Main 1: You cast Up the Beanstalk with 2 Forests. It resolves; its enter trigger resolves. Don't play a land this turn.",
+   "Combat: You attack Opp with Horizon Explorer. The trigger resolves. No blocks, damage.",
+   "Main 2: You activate the Lander token with 2 Forests, find a Forest.",
+   "You cast Return of the Wildspeaker, tapping the 4 Forests still untapped and the Forest just found. Beanstalk's trigger resolves, then the spell resolves with the drawing mode."
+  ],
+  "expect": [
+   {
+    "what": "Beanstalk (mana value 2) draws one card, for entering only.",
+    "rule": "603.6a, 603.2"
+   },
+   {
+    "what": "Attacking Opp makes exactly one Lander token. Opp goes to 38.",
+    "rule": "508.3e, 111.10u"
+   },
+   {
+    "what": "The Forest fetched by the Lander is on the battlefield untapped, although the Lander's instruction says tapped.",
+    "rule": "614.1d, 616.1"
+   },
+   {
+    "what": "That Forest can tap at once, so the five mana for Return of the Wildspeaker is there.",
+    "rule": "601.2g, 601.2h"
+   },
+   {
+    "what": "Casting the mana value 5 spell triggers Beanstalk; that card is drawn before the spell resolves.",
+    "rule": "202.3, 603.3, 405.5"
+   },
+   {
+    "what": "The spell then draws 2 (Horizon Explorer's power). You end with 4 cards in hand.",
+    "rule": "608.2h"
+   }
+  ]
+ },
+ {
+  "id": "R4-144",
+  "status": "ok",
+  "setup": "4 seats. Life 40 each. Turn 3, You are active, main phase 1. You control Unctus, Grand Metatect (not a commander), Blighted Agent and 6 Islands; hand is exactly Variable Chaser. Opp has exactly 2 Forests in hand, Cara and Dani hold 1 Forest each. Cara controls Lab Bear. All libraries Forests.",
+  "play": [
+   "Main 1: You cast Variable Chaser with 3 Islands. It resolves.",
+   "You cast the prepared copy of Arc of Fortune with the other 3 Islands. Prowess resolves, then Arc resolves: You (empty hand) and Opp choose to discard and draw; Cara and Dani decline.",
+   "You activate Unctus's ability paying 2 life, target Blighted Agent. It resolves.",
+   "Combat: You attack Cara with Blighted Agent only. Its trigger resolves: draw, then discard a Forest. Cara tries to block with Lab Bear; when refused, no block. Damage. Stop in main 2."
+  ],
+  "expect": [
+   {
+    "what": "The Chaser enters prepared, and casting the copy unprepares it: Arc can't be cast a second time.",
+    "rule": "723.3a, 723.3c"
+   },
+   {
+    "what": "Casting the copy is casting a noncreature spell: prowess triggers and resolves before Arc; the Chaser is 3/4 this turn.",
+    "rule": "702.108a, 603.3"
+   },
+   {
+    "what": "Each player is asked separately, You first. You draw 7 without discarding; Opp discards 2 and draws 7; Cara and Dani keep their 1 card.",
+    "rule": "101.4, 608.2c"
+   },
+   {
+    "what": "The Phyrexian mana is paid with 2 life: You are at 38. Blighted Agent is blue and also an artifact, so Unctus makes it 2/2.",
+    "rule": "107.4f, 205.1b, 613.4c"
+   },
+   {
+    "what": "Attacking taps the Agent, which triggers its draw-then-discard once: You still have 7 cards in hand, one Forest in your graveyard.",
+    "rule": "508.1f, 603.2"
+   },
+   {
+    "what": "Lab Bear can't block it. Cara gets 2 poison counters and stays at 40 life.",
+    "rule": "509.1b, 702.90b"
+   }
+  ]
+ },
+ {
+  "id": "R4-145",
+  "status": "ok",
+  "setup": "4 seats. Life 40 each. Turn 3, You are active, main phase 1. You control Mossborn Hydra with exactly one +1/+1 counter (there since before this turn); hand is exactly Twisted Landscape; no other lands. Opp controls Lab Bear.",
+  "play": [
+   "Main 1: You play Twisted Landscape. The Hydra's trigger resolves.",
+   "Combat: You attack Opp with the Hydra. Opp blocks with Lab Bear.",
+   "Still in the declare blockers step, You tap and sacrifice Twisted Landscape and find a Forest. The Hydra's trigger resolves.",
+   "Combat damage: You assign 2 to Lab Bear and the rest to Opp. Stop in main 2."
+  ],
+  "expect": [
+   {
+    "what": "Twisted Landscape enters untapped and its arrival doubles the counters: 1 becomes 2.",
+    "rule": "110.5b, 701.10e"
+   },
+   {
+    "what": "The ability can be used in the declare blockers step; the Forest found enters tapped, and it doesn't use up a land play.",
+    "rule": "305.4, 701.23a"
+   },
+   {
+    "what": "The Forest entering triggers landfall again although it wasn't played: 2 become 4. The Hydra is a 4/4.",
+    "rule": "603.6a, 701.10e"
+   },
+   {
+    "what": "With trample 2 damage goes to Lab Bear and 2 to Opp, who goes to 38.",
+    "rule": "702.19b, 510.1c"
+   },
+   {
+    "what": "Lab Bear dies; the Hydra survives with 2 damage and four counters.",
+    "rule": "704.5g, 122.1a"
+   }
+  ]
+ },
+ {
+  "id": "R4-146",
+  "status": "ok",
+  "setup": "2 seats. Life 40 each. Turn 3, You are active, main phase 1. You control Incinerator of the Guilty; your graveyard holds exactly one Vaultborn Tyrant and one Forest. Opp controls Vaultborn Tyrant and Lab Bear, hand empty.",
+  "play": [
+   "Combat: You attack Opp with Incinerator of the Guilty. No blocks (it flies). Damage.",
+   "The Incinerator's trigger resolves: You choose to collect evidence with X = 6, exiling the Vaultborn Tyrant from your graveyard.",
+   "The second trigger (the damage) goes on the stack; nobody responds; it resolves. Then resolve Opp's Tyrant triggers one after the other. Stop in main 2."
+  ],
+  "expect": [
+   {
+    "what": "Opp goes to 34 from combat.",
+    "rule": "510.2"
+   },
+   {
+    "what": "X = 6 may be paid with the single mana value 7 card, the Forest stays; X = 8 would not be possible.",
+    "rule": "701.59a, 701.59b"
+   },
+   {
+    "what": "The damage comes from a separate trigger that both players may respond to, after the evidence was collected.",
+    "rule": "603.12"
+   },
+   {
+    "what": "6 damage is dealt to each of Opp's creatures: Vaultborn Tyrant and Lab Bear die. The Incinerator is not damaged.",
+    "rule": "704.5g"
+   },
+   {
+    "what": "Opp's Tyrant dying gives Opp a token copy that is an artifact creature as well, 6/6 with no damage on it.",
+    "rule": "603.10a, 707.2"
+   },
+   {
+    "what": "The token entering triggers its own ability once: Opp gains 3 (37 life) and draws 1 card.",
+    "rule": "603.6a"
+   }
+  ]
+ },
+ {
+  "id": "R4-147",
+  "status": "ok",
+  "setup": "3 seats. Life 40 each. Turn 3, You are active, main phase 1. You control Jukai Naturalist, Tuvasa the Sunlit (put there as an ordinary permanent; your command zone is empty), 3 Forests and 1 Plains; hand is exactly Up the Beanstalk and Felidar Retreat. Opp controls 2 Lab Bears (A, B) and 1 Lab Elf. Cara has nothing.",
+  "play": [
+   "Main 1: You cast Up the Beanstalk, paying {G} only with one Forest. Tuvasa's trigger resolves, then the spell, then its enter trigger.",
+   "You cast Felidar Retreat with the Plains and 2 Forests. It resolves. Play no land.",
+   "Combat: You attack Opp with Tuvasa and Jukai Naturalist. Opp blocks Tuvasa with Lab Bear A and Lab Elf, and Jukai Naturalist with Lab Bear B.",
+   "Combat damage: Tuvasa assigns 1 to Lab Elf and 3 to Lab Bear A."
+  ],
+  "expect": [
+   {
+    "what": "The Naturalist makes the enchantments cost {G} and {2}{W}; four lands pay for both.",
+    "rule": "601.2f, 118.7a"
+   },
+   {
+    "what": "Tuvasa draws for the first enchantment spell only. With Beanstalk's own draw You have drawn 2 cards in all and hold 2.",
+    "rule": "603.2"
+   },
+   {
+    "what": "Before blocks Tuvasa is 4/4: the Naturalist counts as an enchantment, plus the two new ones.",
+    "rule": "613.4c, 611.3"
+   },
+   {
+    "what": "In combat Jukai Naturalist, both Bears and the Elf die at once. Lifelink gives You 2: 42 life. Opp stays at 40.",
+    "rule": "510.2, 702.15b, 704.5g"
+   },
+   {
+    "what": "Tuvasa has 3 damage. Once the Naturalist is gone it is only 3/3, so the next state-based check destroys it too. It goes to your graveyard.",
+    "rule": "704.3, 704.5g, 120.6"
+   }
+  ]
+ },
+ {
+  "id": "R4-148",
+  "status": "ok",
+  "setup": "2 seats. Life 40 each. Turn 3, You are active, main phase 1. You control Toph, the First Metalbender (not a commander), Bumi, Unleashed, Felidar Retreat, 4 Forests, 4 Plains and Restless Prairie, all untapped and there since before this turn; hand is exactly Portal to Phyrexia. No land is a creature. Opp controls 4 Lab Bears.",
+  "play": [
+   "Main 1: You cast Portal to Phyrexia with all nine lands. It resolves. Its trigger and Felidar Retreat's trigger go on the stack; for the Retreat You choose the +1/+1 counter mode. Both resolve; Opp sacrifices 3 Lab Bears.",
+   "Combat: You attack Opp with Bumi alone. Opp blocks with the last Lab Bear. You assign 2 to the Bear and 4 to Opp. Bumi's trigger resolves.",
+   "Additional combat, beginning of combat step: You activate Restless Prairie with 2 Forests and 2 Plains. It resolves.",
+   "Declare attackers: You first try to attack with Toph, then with Bumi; when refused, attack Opp with Restless Prairie alone. Its trigger resolves. Damage. Stop in main 2."
+  ],
+  "expect": [
+   {
+    "what": "With Toph out the Portal enters as a land too, so Felidar Retreat triggers although no land was played.",
+    "rule": "603.6a, 614.12, 205.1b"
+   },
+   {
+    "what": "Toph is 4/4 and Bumi 6/5, both with vigilance this turn; Restless Prairie gets no counter, it is not a creature.",
+    "rule": "611.2c, 122.1a"
+   },
+   {
+    "what": "Opp chooses the three Bears to sacrifice. The last one dies in combat and Opp goes to 36.",
+    "rule": "701.21a, 702.19b"
+   },
+   {
+    "what": "Bumi's trigger untaps all nine lands, and after this combat phase comes another combat phase.",
+    "rule": "701.26b, 500.8"
+   },
+   {
+    "what": "In that phase Toph and Bumi are untapped but can't be declared as attackers: neither is a land.",
+    "rule": "508.1c"
+   },
+   {
+    "what": "Restless Prairie, 3/3 and still a land, may attack. Opp goes to 33.",
+    "rule": "508.1a, 510.2"
+   }
+  ]
+ },
+ {
+  "id": "R4-149",
+  "status": "ok",
+  "setup": "2 seats. Life 40 each. Turn 3, You are active, main phase 1. You control Garna, Bloodfist of Keld (not a commander), Lab Bear, Lab Elf and 3 Swamps; hand is exactly 2 Deadly Dispute. Library all Forests. Opp controls Lab Dragon.",
+  "play": [
+   "Combat: You attack Opp with Lab Bear only. Opp blocks it with Lab Dragon.",
+   "Declare blockers step, after the block: You cast Deadly Dispute with 2 Swamps, sacrificing the attacking Lab Bear. Let everything resolve.",
+   "Main 2: You cast the second Deadly Dispute with the last Swamp and the Treasure (tap and sacrifice it for {B}), sacrificing Lab Elf as the additional cost. Let everything resolve."
+  ],
+  "expect": [
+   {
+    "what": "The creature is sacrificed as a cost, so Garna triggers before Dispute resolves; the trigger is put above Dispute and resolves first.",
+    "rule": "601.2h, 603.3, 405.5"
+   },
+   {
+    "what": "The Bear was attacking: Garna draws one card and deals no damage. After Dispute You hold 4 cards and have one Treasure.",
+    "rule": "603.10a, 608.2h"
+   },
+   {
+    "what": "Lab Dragon stays blocked-in with no damage; Opp is still at 40.",
+    "rule": "509.1h, 510.1c"
+   },
+   {
+    "what": "The Treasure can pay for the second Dispute; sacrificing it does not trigger Garna, it is no creature.",
+    "rule": "111.10a, 700.4"
+   },
+   {
+    "what": "The Elf was not attacking: Garna deals 1 to Opp (39) and draws nothing.",
+    "rule": "603.10a"
+   },
+   {
+    "what": "At the end You hold 5 cards and control exactly one Treasure.",
+    "rule": "608.2c"
+   }
+  ]
+ },
+ {
+  "id": "R4-150",
+  "status": "ok",
+  "setup": "4 seats. Life 40 each. Turn 3, You are active, main phase 1. You control Guardian Project and 7 Forests; hand is exactly Vorinclex, Monstrous Raider and Legolas's Quick Reflexes. Opp controls Lab Dragon and 2 Plains; hand is exactly 2 Swords to Plowshares. Cara and Dani have nothing.",
+  "play": [
+   "Main 1: You cast Vorinclex with 6 Forests. It resolves. Guardian Project's trigger goes on the stack.",
+   "With that trigger on the stack Opp casts Swords to Plowshares on Vorinclex.",
+   "In response You cast Legolas's Quick Reflexes on Vorinclex with the last Forest. While it is on the stack Opp tries to cast the second Swords. Then Legolas's Quick Reflexes, Swords and the trigger resolve in that order.",
+   "Combat: You attack Opp with Vorinclex. Its new trigger targets Lab Dragon and resolves. No blocks. Damage. Stop in main 2."
+  ],
+  "expect": [
+   {
+    "what": "Guardian Project triggers on Vorinclex and does not count Vorinclex itself as a creature of the same name.",
+    "rule": "603.4"
+   },
+   {
+    "what": "Opp can't cast the second Swords while the split second spell is on the stack.",
+    "rule": "702.61a"
+   },
+   {
+    "what": "Vorinclex has hexproof by the time the first Swords would resolve: its only target is illegal, so nothing is exiled and You gain no life (40).",
+    "rule": "608.2b, 702.11b"
+   },
+   {
+    "what": "Guardian Project still draws You one card: hand of 1.",
+    "rule": "603.4, 405.5"
+   },
+   {
+    "what": "Vorinclex has haste. Tapping to attack triggers the granted ability: 6 damage kills Lab Dragon before blocks.",
+    "rule": "702.10b, 508.1f, 704.5g"
+   },
+   {
+    "what": "Opp goes to 34.",
+    "rule": "510.2"
+   }
+  ]
+ },
+ {
+  "id": "R4-151",
+  "status": "ok",
+  "setup": "2 seats. Life 40 each. Turn 3, You are active, main phase 1. You control Ozolith, the Shattered Spire, Lab Bear and 5 Forests; hand is exactly Mossborn Hydra and one Forest. Opp has no lands; hand is exactly Force of Vigor and Up the Beanstalk.",
+  "play": [
+   "Main 1: You activate Ozolith with 2 Forests, target Lab Bear. It resolves.",
+   "You cast Mossborn Hydra with the other 3 Forests. It resolves.",
+   "You play the Forest. The Hydra's landfall trigger goes on the stack.",
+   "In response Opp casts Force of Vigor by exiling Up the Beanstalk, with Ozolith as its only target. It resolves. Then the landfall trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "The ability puts two +1/+1 counters on Lab Bear instead of one: 4/4.",
+    "rule": "614.5, 122.6"
+   },
+   {
+    "what": "The Hydra enters with two counters instead of one, as a 2/2.",
+    "rule": "122.6, 614.12"
+   },
+   {
+    "what": "Opp may cast Force of Vigor for free on your turn by exiling a green card, and may choose a single target.",
+    "rule": "118.9, 601.2c"
+   },
+   {
+    "what": "Ozolith is destroyed before the landfall trigger resolves; the Bear and the Hydra keep the counters they have.",
+    "rule": "701.8a, 611.3"
+   },
+   {
+    "what": "Doubling then puts exactly two more counters: the Hydra ends with 4, not 5.",
+    "rule": "701.10e, 603.3"
+   }
+  ]
+ },
+ {
+  "id": "R4-152",
+  "status": "ok",
+  "setup": "4 seats. Life 40 each. Turn 3, You are active, main phase 1. Kaalia of the Vast is your commander, in the command zone, never cast this game. You control Ancient Brass Dragon, Reconnaissance, Command Beacon, 4 Swamps, 2 Mountains and 2 Plains, all untapped; hand empty. Opp controls 1 Plains; hand is exactly Swords to Plowshares; Opp's graveyard is exactly Siren Stormtamer and Allosaurus Shepherd. Opp has no creatures. The d20 comes out 1.",
+  "play": [
+   "Main 1: You cast Kaalia from the command zone with 2 Swamps, 1 Mountain, 1 Plains. It resolves.",
+   "Opp casts Swords to Plowshares on Kaalia. It resolves. You put Kaalia into the command zone.",
+   "Combat: You attack Opp with Ancient Brass Dragon. No blocks. Damage. The trigger resolves, the d20 shows 1. For the second trigger You first try to choose both cards in Opp's graveyard, then choose only Siren Stormtamer. It resolves.",
+   "End of combat step: You activate Reconnaissance on Ancient Brass Dragon. It resolves.",
+   "Main 2: You tap and sacrifice Command Beacon for its second ability. It resolves. You cast Kaalia from hand with the last 2 Swamps, Mountain and Plains."
+  ],
+  "expect": [
+   {
+    "what": "Kaalia is exiled, You gain 2 (42 life), and You may put her into the command zone as a state-based action.",
+    "rule": "608.2h, 903.9a"
+   },
+   {
+    "what": "Opp goes to 33. With a 1 on the die X is 1: one card of mana value 1 is allowed, both together (2) are refused.",
+    "rule": "603.12, 601.2c"
+   },
+   {
+    "what": "Siren Stormtamer enters under your control from Opp's graveyard, and it isn't attacking.",
+    "rule": "608.2c, 110.5b"
+   },
+   {
+    "what": "In the end of combat step the Dragon is still an attacking creature, so Reconnaissance can target it: it untaps, and the damage already dealt stays dealt.",
+    "rule": "511.1, 511.3, 506.4"
+   },
+   {
+    "what": "Command Beacon puts Kaalia from the command zone into your hand.",
+    "rule": "608.2c"
+   },
+   {
+    "what": "From hand Kaalia costs her printed {1}{R}{W}{B}, with no extra {2} although she was cast from the command zone before; the four lands left are enough.",
+    "rule": "903.8"
+   }
+  ]
+ },
+ {
+  "id": "R4-153",
+  "status": "ok",
+  "setup": "2 seats. Life 40 each. Turn 3, You are active, main phase 1. You control Grim Hireling, Lord Skitter, Sewer King (not a commander) and 1 Swamp. Opp controls Lab Bear and Lab Elf; Opp's graveyard is exactly Blighted Agent.",
+  "play": [
+   "Go to combat. Lord Skitter's beginning of combat trigger resolves and makes a Rat. The other Skitter trigger targets Blighted Agent and resolves.",
+   "You attack Opp with Grim Hireling and Lord Skitter. Opp doesn't block. Damage. The Hireling's trigger resolves.",
+   "Main 2: You activate Grim Hireling's ability with the Swamp's {B}, sacrificing both Treasures (X = 2), target Lab Bear. It resolves."
+  ],
+  "expect": [
+   {
+    "what": "The Rat token entering triggers Lord Skitter (it is another Rat): Blighted Agent is exiled from Opp's graveyard.",
+    "rule": "603.6a, 603.3d"
+   },
+   {
+    "what": "The Rat token can't attack this turn: it came under your control only now.",
+    "rule": "302.6, 508.1a"
+   },
+   {
+    "what": "Opp goes to 34. Two creatures dealt damage to one player at once, yet the Hireling triggers once: exactly 2 Treasures, not 4.",
+    "rule": "603.2c, 510.2"
+   },
+   {
+    "what": "X is the number of Treasures sacrificed as the cost: both are gone before anyone can respond.",
+    "rule": "601.2h, 602.2b"
+   },
+   {
+    "what": "Lab Bear gets -2/-2, has toughness 0 and is put into the graveyard. Lab Elf is not affected.",
+    "rule": "704.5f, 613.4c"
+   }
+  ]
+ },
+ {
+  "id": "R4-154",
+  "status": "ok",
+  "setup": "2 seats. Life 40 each. Turn 3, You are active, main phase 1. You control Toph, Hardheaded Teacher (not a commander), Unctus, Grand Metatect, Blighted Agent and 2 Forests (A and B, both there since before this turn); hand is exactly Viridescent Wisps. Opp has no creatures and no poison counters.",
+  "play": [
+   "Main 1: You cast Viridescent Wisps on Blighted Agent, tapping Forest A. Toph's trigger targets Forest B. The trigger resolves, then the spell.",
+   "Combat: You attack Opp with Blighted Agent and Forest B. No blocks. Damage. Stop in main 2."
+  ],
+  "expect": [
+   {
+    "what": "Casting the spell triggers Toph; the earthbend resolves before Wisps does.",
+    "rule": "603.3, 405.5"
+   },
+   {
+    "what": "Forest B becomes a 0/0 land creature with haste and gets one +1/+1 counter only (Wisps is not a Lesson): 1/1, still a Forest.",
+    "rule": "701.66a, 205.1b"
+   },
+   {
+    "what": "Blighted Agent is green and no longer blue, with power 2 until end of turn. You draw 1 card.",
+    "rule": "105.3, 613.4c"
+   },
+   {
+    "what": "Since the Agent isn't blue any more, Unctus doesn't give it the ability: tapping it to attack makes nobody draw or discard. You still hold exactly 1 card.",
+    "rule": "611.3, 603.2"
+   },
+   {
+    "what": "Opp gets 2 poison counters and loses only 1 life, from Forest B: 39.",
+    "rule": "702.90b, 510.2"
+   }
+  ]
+ },
+ {
+  "id": "R4-155",
+  "status": "ok",
+  "setup": "2 seats. Life 40 each. Turn 3, You are active, main phase 1. Skullbriar, the Walking Grave is your commander, in the command zone, never cast. You control Beast Whisperer, Witch's Clinic, 1 Swamp and 8 Forests, all untapped; hand empty; Scavenged Brawler is in your graveyard. Opp controls 1 Plains and no creatures; hand is exactly Swords to Plowshares.",
+  "play": [
+   "Main 1: You cast Skullbriar from the command zone with the Swamp and 1 Forest. Beast Whisperer's trigger resolves, then Skullbriar.",
+   "You activate Scavenged Brawler in the graveyard with 5 Forests, choosing Skullbriar. It resolves.",
+   "You activate Witch's Clinic with 2 Forests, target Skullbriar. It resolves.",
+   "Combat: You attack Opp with Skullbriar. No blocks. Damage. Skullbriar's trigger resolves.",
+   "Main 2: Opp casts Swords to Plowshares on Skullbriar. It resolves. You put Skullbriar into the command zone."
+  ],
+  "expect": [
+   {
+    "what": "Casting a commander from the command zone is casting a creature spell: You draw 1 card before Skullbriar resolves.",
+    "rule": "603.3, 903.8"
+   },
+   {
+    "what": "The Brawler is exiled as a cost. Skullbriar gets four +1/+1 counters plus flying, vigilance, trample and lifelink counters: 5/5 with those abilities.",
+    "rule": "602.2b, 122.1b"
+   },
+   {
+    "what": "Skullbriar has haste and attacks; Opp goes to 35. You gain 5 only, not 10: lifelink from the counter and from the Clinic don't add up. You are at 45.",
+    "rule": "702.10b, 702.15f"
+   },
+   {
+    "what": "The combat trigger puts a fifth +1/+1 counter on it: 6/6. With vigilance it is still untapped.",
+    "rule": "603.2, 122.1a"
+   },
+   {
+    "what": "Swords exiles it and You gain 6: 51 life.",
+    "rule": "608.2h"
+   },
+   {
+    "what": "Skullbriar goes on to the command zone and keeps every counter there: five +1/+1 counters and the four keyword counters.",
+    "rule": "903.9a, 113.6, 122.2"
+   }
+  ]
+ },
+ {
+  "id": "R4-156",
+  "status": "ok",
+  "setup": "3 seats. Life 40 each. Turn 3, You are active, main phase 1. You control Sword of Truth and Justice (unattached), Up the Beanstalk, Lab Bear and 2 Forests; hand empty. Opp has no lands and no permanents; hand is exactly Force of Vigor and Wargling. Cara has no creatures and exactly 1 poison counter.",
+  "play": [
+   "Main 1: You equip Lab Bear with 2 Forests.",
+   "Combat: You attack Cara with Lab Bear. No blocks. Damage. The Sword's trigger goes on the stack.",
+   "In response Opp casts Force of Vigor by exiling Wargling, targets Sword of Truth and Justice and Up the Beanstalk. It resolves.",
+   "The Sword's trigger resolves: You put the counter on Lab Bear, then proliferate choosing Lab Bear and Cara. Stop in main 2."
+  ],
+  "expect": [
+   {
+    "what": "Lab Bear hits as a 4/4: Cara goes to 36.",
+    "rule": "613.4c, 510.2"
+   },
+   {
+    "what": "Opp may cast Force of Vigor without mana, exiling the green card, because it is not Opp's turn.",
+    "rule": "118.9, 601.2b"
+   },
+   {
+    "what": "Both the Sword and Up the Beanstalk are destroyed; the Bear drops to 2/2.",
+    "rule": "701.8a, 611.3"
+   },
+   {
+    "what": "The trigger still resolves without its Sword: it is on the stack independently of its source.",
+    "rule": "113.7a"
+   },
+   {
+    "what": "The counter is put first and proliferate then adds another: Lab Bear has two +1/+1 counters, 4/4.",
+    "rule": "608.2c, 701.34a"
+   },
+   {
+    "what": "A player can be chosen for proliferate: Cara has 2 poison counters.",
+    "rule": "701.34a"
+   }
+  ]
+ },
+ {
+  "id": "R4-157",
+  "status": "ok",
+  "setup": "2 seats. Life 40 each. Turn 3, You are active, main phase 1. You control Siren Stormtamer, Lab Elf, 2 Islands and 1 Swamp; hand is exactly Ingenious Infiltrator. Opp controls Lab Bear (untapped) and 1 Plains; hand is exactly Swords to Plowshares.",
+  "play": [
+   "Combat: You attack Opp with Siren Stormtamer and Lab Elf. Opp doesn't block.",
+   "Declare blockers step: You activate ninjutsu of Ingenious Infiltrator with Island and Swamp, returning Lab Elf to hand. It resolves.",
+   "Still in that step Opp casts Swords to Plowshares on Ingenious Infiltrator.",
+   "In response You activate Siren Stormtamer with the other Island, sacrificing it, target Swords to Plowshares. It resolves.",
+   "Combat damage. The Infiltrator's trigger resolves. Stop in main 2."
+  ],
+  "expect": [
+   {
+    "what": "The Elf is returned to hand as part of the cost, before the ability can be responded to.",
+    "rule": "702.49a, 602.2b"
+   },
+   {
+    "what": "Ingenious Infiltrator enters tapped, attacking Opp and unblocked.",
+    "rule": "702.49c, 508.4d"
+   },
+   {
+    "what": "Swords targets a creature You control, so it is a legal target for the Stormtamer; it is countered, nothing is exiled and You stay at 40.",
+    "rule": "601.2c, 701.6a"
+   },
+   {
+    "what": "Only the Infiltrator deals damage, as the Stormtamer was sacrificed and the Elf is in hand: Opp goes to 38.",
+    "rule": "506.4, 510.2"
+   },
+   {
+    "what": "The Infiltrator is itself a Ninja: You draw 1. You hold 2 cards, Lab Elf and the card drawn.",
+    "rule": "603.2"
+   }
+  ]
+ },
+ {
+  "id": "R4-158",
+  "status": "ok",
+  "setup": "3 seats. Life 40 each. Turn 3, You are active, main phase 1. You control Oran-Rief, the Vastwood (untapped), 7 Forests, Lab Elf and Lab Bear, all there since before this turn; hand is exactly Allosaurus Shepherd. Opp controls 2 Islands and no creatures; hand is exactly Counterspell.",
+  "play": [
+   "Main 1: You cast Allosaurus Shepherd with 1 Forest. In response Opp casts Counterspell on it. Both resolve in order.",
+   "You activate the Shepherd's last ability with the other 6 Forests. It resolves.",
+   "You tap Oran-Rief for its counter ability. It resolves.",
+   "Combat: You attack Opp with Lab Elf only (the Shepherd can't attack). No blocks. Damage. Stop in main 2."
+  ],
+  "expect": [
+   {
+    "what": "Counterspell may target the Shepherd, resolves and does nothing to it; the Shepherd enters.",
+    "rule": "614.17, 701.6a"
+   },
+   {
+    "what": "The ability has no {T} in its cost, so the Shepherd may use it the turn it enters.",
+    "rule": "602.5a"
+   },
+   {
+    "what": "The Shepherd and Lab Elf have base 5/5 and are Dinosaurs as well as Elves; Lab Bear stays 2/2.",
+    "rule": "613.4b, 205.1b"
+   },
+   {
+    "what": "Oran-Rief puts one +1/+1 counter on the Shepherd only; Lab Elf and Lab Bear are green but did not enter this turn.",
+    "rule": "608.2h"
+   },
+   {
+    "what": "The counter counts on top of the set base value: the Shepherd is 6/6.",
+    "rule": "613.4b, 613.4c"
+   },
+   {
+    "what": "Opp goes to 35.",
+    "rule": "510.2"
+   }
+  ]
+ },
+ {
+  "id": "R4-159",
+  "status": "ok",
+  "setup": "2 seats. Life 40 each. Turn 3, You are active, main phase 1. You control Lab Dragon and 3 Plains; hand is exactly Temple of Enlightenment and Spectacular Spider-Man. The top card of your library is Lab Bear, the rest Forests. Opp controls 1 Plains and no creatures; hand is exactly Swords to Plowshares.",
+  "play": [
+   "Main 1: You play Temple of Enlightenment. Its scry trigger goes on the stack.",
+   "Opp casts Swords to Plowshares on Lab Dragon with the trigger still on the stack.",
+   "In response You cast Spectacular Spider-Man with 2 Plains. It resolves. You then activate its sacrifice ability with the third Plains. It resolves.",
+   "Swords is next on the stack, then the scry trigger: You put Lab Bear on the bottom.",
+   "Combat: You attack Opp with Lab Dragon. No blocks. Damage. Stop in main 2."
+  ],
+  "expect": [
+   {
+    "what": "The Temple enters tapped, so it gives no mana this turn; the three Plains are exactly enough.",
+    "rule": "614.1d, 118.3"
+   },
+   {
+    "what": "Spider-Man has flash: You may cast it with the trigger and Swords on the stack, and its ability has no {T}, so it can be used at once.",
+    "rule": "702.8a, 602.5a"
+   },
+   {
+    "what": "Spider-Man is sacrificed as a cost; Lab Dragon gets hexproof and indestructible until end of turn.",
+    "rule": "601.2h, 611.2c"
+   },
+   {
+    "what": "Swords has no legal target left: it does not resolve, the Dragon stays and You gain no life (40).",
+    "rule": "608.2b, 702.11b"
+   },
+   {
+    "what": "The scry trigger resolves last and shows Lab Bear; it goes to the bottom, so the top card is a Forest.",
+    "rule": "701.22a, 405.5"
+   },
+   {
+    "what": "Opp goes to 35.",
+    "rule": "510.2"
+   }
+  ]
+ },
+ {
+  "id": "R4-160",
+  "status": "ok",
+  "setup": "2 seats. Life 40 each. Turn 3, You are active, main phase 1. You control Anzrag, the Quake-Mole (not a commander), Jukai Naturalist (a Human) and 5 Forests; hand is exactly Return of the Wildspeaker. Opp controls 1 Lab Bear.",
+  "play": [
+   "Combat: You attack Opp with Anzrag alone. Opp blocks with Lab Bear. Anzrag's trigger goes on the stack.",
+   "With the trigger on the stack You cast Return of the Wildspeaker with 5 Forests, second mode (+3/+3). It resolves, then the trigger resolves. Damage.",
+   "Additional combat phase: You attack Opp with Anzrag alone. Opp has no creatures left. Damage. Go on to the next phase."
+  ],
+  "expect": [
+   {
+    "what": "The mode is chosen as the spell is cast. Anzrag becomes 11/7; Jukai Naturalist is a Human and stays 2/2.",
+    "rule": "700.2, 601.2b, 611.2c"
+   },
+   {
+    "what": "The trigger untaps Anzrag, which stays an attacking, blocked creature.",
+    "rule": "701.26b, 509.1h"
+   },
+   {
+    "what": "In the first combat Lab Bear dies and Opp stays at 40: Anzrag has no trample.",
+    "rule": "510.1c, 704.5g"
+   },
+   {
+    "what": "After that combat phase there is another combat phase, and Anzrag can attack again.",
+    "rule": "500.8, 508.1a"
+   },
+   {
+    "what": "The bonus lasts until end of turn: 11 more damage, Opp goes to 29.",
+    "rule": "611.2a, 510.2"
+   },
+   {
+    "what": "Anzrag wasn't blocked in the second combat, so there is no third: main phase 2 follows.",
+    "rule": "509.3c, 505.1a"
+   }
+  ]
+ },
+ {
+  "id": "R4-161",
+  "status": "ok",
+  "setup": "3 seats. Life 40 each. Turn 3, You are active, main phase 1. You control Weaver of Harmony, Satyr Enchanter, Restless Prairie, 6 Forests and 1 Plains, all untapped and there since before this turn; hand is exactly Up the Beanstalk. Opp and Cara have no creatures.",
+  "play": [
+   "Main 1: You cast Up the Beanstalk with 2 Forests. Satyr Enchanter's trigger goes on the stack: You try to activate Weaver of Harmony ({G}, tap) aiming at it. Then the trigger resolves, then the spell.",
+   "Beanstalk's enter trigger goes on the stack. You activate Weaver of Harmony with 1 Forest, target that trigger. The copy resolves, then the original.",
+   "You activate Restless Prairie with 3 Forests and the Plains. It resolves.",
+   "Combat: You attack Opp with Restless Prairie and Satyr Enchanter. The Prairie's trigger resolves. No blocks. Damage. Stop in main 2."
+  ],
+  "expect": [
+   {
+    "what": "Satyr Enchanter is no enchantment, so its trigger can't be the target of the Weaver's ability.",
+    "rule": "601.2c, 602.2b"
+   },
+   {
+    "what": "Beanstalk's trigger is from an enchantment and can be copied: You draw 2 for it, and 3 in all with Satyr Enchanter's.",
+    "rule": "707.10"
+   },
+   {
+    "what": "Weaver's static bonus reaches neither Satyr Enchanter (2/2 before combat) nor the Prairie (3/3): they are no enchantment creatures.",
+    "rule": "611.3, 613.4c"
+   },
+   {
+    "what": "Attacking, the Prairie gives +1/+1 to your other creatures, the tapped Weaver included, but not to itself: Enchanter 3/3, Weaver 3/3, Prairie 3/3.",
+    "rule": "508.3a, 611.2c"
+   },
+   {
+    "what": "Opp goes to 34.",
+    "rule": "510.2"
+   }
+  ]
+ },
+ {
+  "id": "R4-162",
+  "status": "ok",
+  "setup": "2 seats. Life 40 each. Turn 3, You are active, main phase 1. You control RMS Titanic, Reaver Titan, Lab Bear, Lab Elf and Lab Dragon (all since before this turn) and 4 Plains; hand is exactly Nautiloid Ship. Opp controls Wargling (untapped) and 1 Plains; hand is exactly Swords to Plowshares; Opp's graveyard is exactly Blighted Agent and one Forest.",
+  "play": [
+   "Main 1: You cast Nautiloid Ship with 4 Plains. It resolves; its trigger targets Opp and resolves.",
+   "You crew Nautiloid Ship by tapping Lab Bear and Lab Elf. It resolves. You crew Reaver Titan by tapping Nautiloid Ship. It resolves. You crew RMS Titanic by tapping Lab Dragon. It resolves.",
+   "Combat: You attack Opp with Reaver Titan and RMS Titanic. Reaver Titan's trigger resolves. Opp tries to cast Swords to Plowshares on Reaver Titan. Opp then tries to block Reaver Titan with Wargling; when refused, no block. Damage.",
+   "RMS Titanic's trigger goes on the stack. In response Opp casts Swords to Plowshares on RMS Titanic. It resolves, then the trigger. Stop in main 2."
+  ],
+  "expect": [
+   {
+    "what": "Opp's whole graveyard, land included, is exiled.",
+    "rule": "603.6a, 608.2c"
+   },
+   {
+    "what": "Nautiloid Ship came into play this turn, yet once it is a 5/5 creature it can be tapped to crew Reaver Titan: that is not attacking and not a {T} cost.",
+    "rule": "702.122a, 302.6"
+   },
+   {
+    "what": "Swords (mana value 1) can't target Reaver Titan, and Wargling (mana value 2) can't block it.",
+    "rule": "702.16b, 702.16f"
+   },
+   {
+    "what": "Opp goes to 18: 5 from the attack trigger, then 10 and 7 in combat.",
+    "rule": "508.3a, 510.2"
+   },
+   {
+    "what": "Swords exiles RMS Titanic in response and You gain 7: 47 life.",
+    "rule": "608.2h, 702.122a"
+   },
+   {
+    "what": "The trigger still resolves. The sacrifice is impossible and skipped, the Treasures are made all the same: exactly 7.",
+    "rule": "113.7a, 101.3, 608.2h"
+   }
+  ]
+ },
+ {
+  "id": "R4-163",
+  "status": "ok",
+  "setup": "2 seats. Life 40 each. Turn 3, You are active, main phase 1. Skullbriar, the Walking Grave is your commander, in the command zone. You control Aura Shards, Lurking Predators, 1 Swamp and 1 Forest; hand is exactly Deflecting Swat. The top card of your library is Lab Bear, the rest Forests. Opp controls Lab Relic, Rhythm of the Wild, Staff of the Storyteller and Jefferies Tube, no lands; hand is exactly Force of Vigor and Wargling.",
+  "play": [
+   "Main 1: You cast Skullbriar with both lands. It resolves. Aura Shards triggers, target Lab Relic.",
+   "With that trigger on the stack Opp casts Force of Vigor by exiling Wargling, targets Aura Shards and Lurking Predators. Lurking Predators triggers and resolves.",
+   "Lab Bear entering triggers Aura Shards again, target Rhythm of the Wild. It resolves: You choose to destroy.",
+   "With Force of Vigor next on the stack You cast Deflecting Swat for free, target Force of Vigor. It resolves: You change both targets, to Staff of the Storyteller and Jefferies Tube.",
+   "Force of Vigor resolves. Then the first Aura Shards trigger resolves: You choose to destroy."
+  ],
+  "expect": [
+   {
+    "what": "Lurking Predators triggers on Opp's cast and resolves before Force of Vigor: Lab Bear goes from the library onto the battlefield.",
+    "rule": "601.2i, 603.3, 405.5"
+   },
+   {
+    "what": "Lab Bear was not cast, but it entered: Aura Shards triggers for it and Rhythm of the Wild is destroyed.",
+    "rule": "603.6a, 701.8a"
+   },
+   {
+    "what": "You control your commander, so Deflecting Swat costs nothing although both lands are tapped. Your own spell doesn't trigger Lurking Predators.",
+    "rule": "118.9, 603.2"
+   },
+   {
+    "what": "You, not Opp, choose the new targets; both may be changed, to legal ones.",
+    "rule": "115.7d"
+   },
+   {
+    "what": "Force of Vigor destroys the Staff and the Tube. Aura Shards and Lurking Predators stay.",
+    "rule": "608.2b, 701.8a"
+   },
+   {
+    "what": "The first trigger resolves last and destroys Lab Relic: Opp has no permanents left.",
+    "rule": "405.5, 701.8a"
+   }
+  ]
+ },
+ {
+  "id": "R4-164",
+  "status": "ok",
+  "setup": "4 seats. Life 40 each. Turn 3, You are active, main phase 1. You control 9 Plains and nothing else; hand is exactly Staff of the Storyteller, Grand Crescendo and Resolute Reinforcements. Opponents do nothing.",
+  "play": [
+   "Main 1: You cast Staff of the Storyteller with 2 Plains. It resolves; its enter trigger resolves, then the counter trigger.",
+   "You cast Grand Crescendo with X = 2, using 4 Plains.",
+   "In response You cast Resolute Reinforcements with 2 Plains. It resolves; its trigger resolves, then the Staff's trigger.",
+   "Grand Crescendo resolves, then the Staff's trigger.",
+   "You activate the Staff with the last Plains, tapping it and removing one story counter. It resolves."
+  ],
+  "expect": [
+   {
+    "what": "The Staff's own Spirit token already counts: one story counter.",
+    "rule": "603.2, 603.6a"
+   },
+   {
+    "what": "Resolute Reinforcements can be cast with Grand Crescendo on the stack. The creature itself is no token; its Soldier token gives the second counter.",
+    "rule": "702.8a, 603.2"
+   },
+   {
+    "what": "Two Citizens created together trigger the Staff once: three counters, not four.",
+    "rule": "603.2c"
+   },
+   {
+    "what": "You control five creatures (Spirit, Reinforcements, Soldier, two green and white Citizens) and all five have indestructible this turn.",
+    "rule": "608.2c, 611.2c"
+   },
+   {
+    "what": "The Staff is no creature, so it can be tapped the turn it came. One counter is paid as a cost: two are left.",
+    "rule": "302.6, 602.5a, 602.2b"
+   },
+   {
+    "what": "You draw 1 card, the only card in your hand.",
+    "rule": "608.2c"
+   }
+  ]
+ },
+ {
+  "id": "R4-165",
+  "status": "ok",
+  "setup": "2 seats. Life 40 each. Turn 3, You are active, main phase 1. You control Up the Beanstalk, 7 Forests and 1 Island, all untapped; hand is exactly Gruul Turf, Vorinclex, Monstrous Raider and Double Major. Opp has no creatures.",
+  "play": [
+   "Main 1: You play Gruul Turf. Its trigger goes on the stack.",
+   "With the trigger on the stack You tap one Forest for {G} and keep the mana. The trigger resolves: You return that tapped Forest to your hand.",
+   "You cast Vorinclex with the {G} in your pool and 5 Forests. Beanstalk's trigger goes on the stack.",
+   "With that trigger still on the stack You cast Double Major with the last Forest and the Island, target Vorinclex. Everything resolves.",
+   "Combat: You attack Opp with both Vorinclexes. No blocks. Damage. Stop in main 2."
+  ],
+  "expect": [
+   {
+    "what": "Gruul Turf enters tapped; You choose which land goes back, and may choose the tapped Forest.",
+    "rule": "614.1d, 608.2c"
+   },
+   {
+    "what": "The {G} stays in your pool through the main phase and pays for Vorinclex.",
+    "rule": "106.4, 500.5"
+   },
+   {
+    "what": "Beanstalk draws exactly one card: for Vorinclex. Double Major has mana value 2, and the copy is not cast.",
+    "rule": "707.10, 202.3"
+   },
+   {
+    "what": "The copy resolves first and becomes a token Vorinclex that is not legendary.",
+    "rule": "707.10f, 608.3f"
+   },
+   {
+    "what": "The card resolves too and both stay: the legend rule needs two legendary ones.",
+    "rule": "704.5j, 205.4d"
+   },
+   {
+    "what": "Both have haste and attack: Opp goes to 28. You hold 2 cards, the Forest and the card drawn.",
+    "rule": "702.10b, 510.2"
+   }
+  ]
+ }
+]

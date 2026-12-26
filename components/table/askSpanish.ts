@@ -6,6 +6,7 @@
  * Card names, creature types, land types and keywords stay in English, as the cards show them.
  */
 import type { Amount, Condition, Cost, Effect, ObjectSpec, StaticEffect, TokenSpec } from '@/rules/behaviour/types';
+import { anyGraveyard } from '@/rules/stack/words';
 
 /** Thrown inside, null outside. */
 class NoWords extends Error {}
@@ -69,7 +70,7 @@ function spec(s: ObjectSpec | undefined, env: Env = {}, plain = false): string {
     return `${spec({ ...s, zones: undefined, controller: undefined, owner: undefined, zone: undefined, noun: 'card' }, env, plain)} de tu ${s.zones.map((z) => ZONE_YOURS[z]).join(' y/o ')}`;
   }
   const zoned = s.zone && s.zone !== 'battlefield' && s.zone !== 'stack' ? s.zone : null;
-  if (s.quantifier === 'that' && env.it) return env.it;
+  if (s.quantifier === 'that' && env.it && s.noun !== 'permanent') return env.it;
   if (s.quantifier === 'this' || s.quantifier === 'that') {
     if (s.quantifier === 'this' && env.card) return 'esta carta';
     const [w, , fem] = noun(zoned || s.noun === 'card' ? 'card' : s.noun === 'spell' || s.noun === 'ability' ? s.noun : s.types?.length === 1 ? s.types[0] : 'permanent');
@@ -328,7 +329,7 @@ function effect(e: Effect, env: Env): string {
     case 'return_from_graveyard': {
       if (!reads('you', env)) no();
       const what = { ...e.what, zone: e.what.zone ?? ('graveyard' as const) };
-      return `regresar ${spec(what, env)}${e.what.quantifier === 'this' ? ' de tu cementerio' : ''} ${e.to === 'battlefield' ? 'al campo de batalla' : e.to === 'hand' ? 'a tu mano' : no()}${arrives(e)}${under(e.underControlOf)}`;
+      return `regresar ${spec(what, env)}${e.what.quantifier === 'this' ? ' de tu cementerio' : ''} ${e.to === 'battlefield' ? 'al campo de batalla' : e.to === 'hand' ? (anyGraveyard(e.what) ? 'a la mano de su propietario' : 'a tu mano') : no()}${arrives(e)}${under(e.underControlOf)}`;
     }
     case 'search_library': {
       if (e.countAmount !== undefined) no();
@@ -344,7 +345,7 @@ function effect(e: Effect, env: Env): string {
     case 'choose': return e.what ? `${act(e.who, env, 'elegir', 'elige')} ${spec(e.what, env)}` : no();
     case 'target': return e.anyNumber || e.upTo ? no() : `elegir ${WHO[e.who] ?? no()}`;
     case 'extra_land': return mine(e.who, env) ? `jugar ${e.amount === 1 ? 'una tierra adicional' : `${e.amount} tierras adicionales`}${lasts(e.duration)}` : no();
-    case 'add_mana': return e.choice || e.amount !== undefined && e.amount !== 1 || !e.produces?.length ? no() : `${act(e.who, env, 'agregar', 'agrega')} ${e.produces.join('')}`;
+    case 'add_mana': return e.choice || typeof (e.amount ?? 1) !== 'number' || !e.produces?.length || Number(e.amount ?? 1) * e.produces.length > 10 ? no() : `${act(e.who, env, 'agregar', 'agrega')} ${e.produces.join('').repeat(Number(e.amount ?? 1))}`;
     case 'reveal_until': {
       if (e.count !== undefined && e.count !== 1 || e.attacking || !mine(e.who, env) || !reads(e.who, env)) no();
       const to = e.to === 'battlefield' ? `en el campo de batalla${arrives(e)}` : e.to === 'hand' ? 'en tu mano' : e.to === 'library_top' ? 'arriba' : e.to === 'graveyard' ? 'en tu cementerio' : e.to === 'exile' ? 'en el exilio' : no();
@@ -388,7 +389,7 @@ function effect(e: Effect, env: Env): string {
       const as = [...(cards.length ? cards.map((x) => noun(x)[0]) : ['permanente']), ...subs, ...(e.colors?.length ? [list(e.colors.map((x) => agree(COLOUR[x] ?? no(), cards.length ? noun(cards[0])[2] : false, false)), false)] : []),
         ...(e.power !== undefined ? [[e.power, e.toughness].map((x) => (typeof x === 'object' ? no() : x)).join('/')] : [])].join(' ');
       const w = e.what, many = !['each', 'another_each', 'this', 'that'].includes(w.quantifier) && w.count !== undefined && w.count !== 1;
-      return `hacer que ${spec(w, env)} se ${many ? 'conviertan' : 'convierta'} en ${as}${e.keywords?.length ? ` con ${list(e.keywords, false)}` : ''}${e.setTypes || !all.length ? '' : ' además de sus otros tipos'}${lasts(e.duration)}`;
+      return `hacer que ${spec(w, env)} se ${many ? 'conviertan' : 'convierta'} en ${as}${e.keywords?.length ? ` con ${list(e.keywords, false)}` : ''}${e.setTypes || !all.length ? '' : ' además de sus otros tipos'}${e.name ? ` llamado ${e.name}` : ''}${e.loseAbilities ? `, ${many ? 'pierdan' : 'pierda'} ${e.abilities?.length ? 'las demás' : 'todas sus'} habilidades` : ''}${e.abilities?.length ? ` y ${many ? 'ganen' : 'gane'} ${e.abilities.length > 1 ? `${e.abilities.length} habilidades nuevas` : 'una habilidad nueva'}` : ''}${lasts(e.duration)}`;
     }
     case 'piles': return `${act(e.by, env, 'separar', 'separa')} ${spec(e.what, env)} en dos montones; ${act(e.who, env, 'elegir', 'elige')} uno: ${effects(e.chosen, { ...env, actor: e.who })}${e.rest?.length ? `; con el otro: ${effects(e.rest, { ...env, actor: e.who })}` : ''}`;
     case 'choose_one': return `${act(e.who, env, 'elegir', 'elige')} una opción: ${e.options.map((o) => effects(o, env)).join(' / ')}`;

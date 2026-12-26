@@ -1,0 +1,62 @@
+[
+ {
+  "id": "R2-006",
+  "verdict": "wrong",
+  "why": "Settled for the second auditor: the kicker could be paid (three untapped Forests) and the player said yes; the engine counted the spell as kicked and collected nothing. The owner's rule for underpaid plays covers a player who pays short, not a legal payment the engine didn't take.",
+  "rule": "118.9d, 608.2g"
+ },
+ {
+  "id": "R2-013",
+  "verdict": "wrong",
+  "why": "Settled for the second auditor: the board is right, but the note says both cards are Opp's and one is Cara's. A public line that states something false counts as wrong.",
+  "rule": "601.3"
+ },
+ {
+  "id": "R2-057",
+  "verdict": "wrong",
+  "why": "Settled for the second auditor: same omission as R2-089, the order of \"enters tapped\" and \"enters untapped\" is the controller's choice and nobody was asked.",
+  "rule": "616.1, 616.1e"
+ },
+ {
+  "id": "R2-063",
+  "verdict": "wrong",
+  "why": "Settled for the second auditor: same omission as R2-089.",
+  "rule": "616.1, 616.1e"
+ },
+ {
+  "id": "R2-150",
+  "verdict": "wrong",
+  "why": "Settled for the second auditor: a public line that states something false (an emblem isn't a token) counts as wrong, as in R2-013.",
+  "rule": "114.5, 111.1"
+ },
+ {
+  "id": "R2-060",
+  "verdict": "wrong",
+  "why": "Settled by the lead: after the resolution (or the combat damage) and once a trigger's target was chosen, the player who chose it got priority instead of the active player. Found by a second auditor on R3-039 and looked for in every transcript of rounds 1 to 3.",
+  "rule": "117.3b, 603.3d"
+ },
+ {
+  "id": "R2-061",
+  "verdict": "wrong",
+  "why": "Settled by the lead: after the resolution (or the combat damage) and once a trigger's target was chosen, the player who chose it got priority instead of the active player. Found by a second auditor on R3-039 and looked for in every transcript of rounds 1 to 3.",
+  "rule": "117.3b, 603.3d"
+ },
+ {
+  "id": "R2-158",
+  "verdict": "wrong",
+  "why": "Settled by the lead: after the resolution (or the combat damage) and once a trigger's target was chosen, the player who chose it got priority instead of the active player. Found by a second auditor on R3-039 and looked for in every transcript of rounds 1 to 3.",
+  "rule": "117.3b, 603.3d"
+ },
+ {
+  "id": "R2-160",
+  "verdict": "wrong",
+  "why": "Settled by the lead: after the resolution (or the combat damage) and once a trigger's target was chosen, the player who chose it got priority instead of the active player. Found by a second auditor on R3-039 and looked for in every transcript of rounds 1 to 3.",
+  "rule": "117.3b, 603.3d"
+ },
+ {
+  "id": "R2-115",
+  "verdict": "wrong",
+  "why": "Found in round 4 by searching every transcript: the log says a token was created where a spell copy became one, as in R4-058 and R4-165.",
+  "rule": "608.3f, 111.13"
+ }
+]

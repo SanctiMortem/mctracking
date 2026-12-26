@@ -1,0 +1,74 @@
+[
+ {
+  "id": "R3-012",
+  "verdict": "wrong",
+  "why": "Settled by the lead: after the resolution (or the combat damage) and once a trigger's target was chosen, the player who chose it got priority instead of the active player. Found by a second auditor on R3-039 and looked for in every transcript of rounds 1 to 3.",
+  "rule": "117.3b, 603.3d"
+ },
+ {
+  "id": "R3-039",
+  "verdict": "wrong",
+  "why": "Settled by the lead: after the resolution (or the combat damage) and once a trigger's target was chosen, the player who chose it got priority instead of the active player. Found by a second auditor on R3-039 and looked for in every transcript of rounds 1 to 3.",
+  "rule": "117.3b, 603.3d"
+ },
+ {
+  "id": "R3-103",
+  "verdict": "wrong",
+  "why": "Settled by the lead: after the resolution (or the combat damage) and once a trigger's target was chosen, the player who chose it got priority instead of the active player. Found by a second auditor on R3-039 and looked for in every transcript of rounds 1 to 3.",
+  "rule": "117.3b, 603.3d"
+ },
+ {
+  "id": "R3-127",
+  "verdict": "wrong",
+  "why": "Settled by the lead: after the resolution (or the combat damage) and once a trigger's target was chosen, the player who chose it got priority instead of the active player. Found by a second auditor on R3-039 and looked for in every transcript of rounds 1 to 3.",
+  "rule": "117.3b, 603.3d"
+ },
+ {
+  "id": "R3-170",
+  "verdict": "wrong",
+  "why": "Settled by the lead: after the resolution (or the combat damage) and once a trigger's target was chosen, the player who chose it got priority instead of the active player. Found by a second auditor on R3-039 and looked for in every transcript of rounds 1 to 3.",
+  "rule": "117.3b, 603.3d"
+ },
+ {
+  "id": "R3-040",
+  "verdict": "right",
+  "why": "Settled for the second auditor: mana of any colour whose colour is chosen when it is spent is the owner's settled design, and it paid a generic cost.",
+  "rule": "106.1b"
+ },
+ {
+  "id": "R3-073",
+  "verdict": "wrong",
+  "why": "Settled against both auditors, as in round 2: the public log said a land was tapped and untapped that entered untapped. A public line that states something false counts as wrong.",
+  "rule": "614.6"
+ },
+ {
+  "id": "R3-141",
+  "verdict": "wrong",
+  "why": "Settled against both auditors, same standard: the reason given for the greyed and refused block names the creature itself, not the spell that made it so.",
+  "rule": "509.1b"
+ },
+ {
+  "id": "R3-164",
+  "verdict": "wrong",
+  "why": "Settled against both auditors, same as R3-141.",
+  "rule": "509.1b"
+ },
+ {
+  "id": "R3-195",
+  "verdict": "wrong",
+  "why": "Settled for the second auditor: same fault as R3-123, the steps after declare attackers were skipped although attackers had been declared.",
+  "rule": "508.8"
+ },
+ {
+  "id": "R3-198",
+  "verdict": "wrong",
+  "why": "Settled for the second auditor: the target of the trigger was asked before the player knew the card drawn in the same resolution, as in R1-158.",
+  "rule": "603.3d"
+ },
+ {
+  "id": "R3-204",
+  "verdict": "right",
+  "why": "Settled for the second auditor: the script now prints the type line, and it is right.",
+  "rule": ""
+ }
+]

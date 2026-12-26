@@ -1,0 +1,120 @@
+[
+  {
+    "id": "R3-056",
+    "verdict": "right"
+  },
+  {
+    "id": "R3-057",
+    "verdict": "right"
+  },
+  {
+    "id": "R3-058",
+    "verdict": "right"
+  },
+  {
+    "id": "R3-059",
+    "verdict": "right"
+  },
+  {
+    "id": "R3-060",
+    "verdict": "right"
+  },
+  {
+    "id": "R3-061",
+    "verdict": "right"
+  },
+  {
+    "id": "R3-062",
+    "verdict": "right"
+  },
+  {
+    "id": "R3-063",
+    "verdict": "right"
+  },
+  {
+    "id": "R3-064",
+    "verdict": "right"
+  },
+  {
+    "id": "R3-065",
+    "verdict": "right",
+    "words": "The target question for Haywire Mite's ability says 'noncreature' twice, and reads as if it applied to artifacts only. The targets offered are right."
+  },
+  {
+    "id": "R3-066",
+    "verdict": "right"
+  },
+  {
+    "id": "R3-067",
+    "verdict": "right"
+  },
+  {
+    "id": "R3-068",
+    "verdict": "right"
+  },
+  {
+    "id": "R3-069",
+    "verdict": "right"
+  },
+  {
+    "id": "R3-070",
+    "verdict": "right"
+  },
+  {
+    "id": "R3-071",
+    "verdict": "right"
+  },
+  {
+    "id": "R3-072",
+    "verdict": "right",
+    "words": "The refusal of a second cast of the copy lists the zones a card can be cast from, instead of saying that the Chaser is no longer prepared."
+  },
+  {
+    "id": "R3-073",
+    "verdict": "right",
+    "words": "When the Forest returns, the log says it was tapped and then untapped, although it entered untapped and neither event happened (614.6). The note right after says so correctly and nothing triggered or ended up wrong, so counted as wording, like the 'Tapped' line shown for every land that enters tapped."
+  },
+  {
+    "id": "R3-074",
+    "verdict": "by_hand",
+    "why": "Everything else is right (two counters on Realmwalker and on Llanowar Elves, none on Arwen). Packsong Pup, not an Elf, could still be cast from the top of the library (601.3); the engine let it through with a note to the table that it sees nothing allowing it."
+  },
+  {
+    "id": "R3-075",
+    "verdict": "wrong",
+    "why": "First try, block 1: attacking with Hawkeye and Legion Warboss while the hasty untapped Goblin stayed home was accepted with no refusal and no note. The Goblin had to attack this combat if able, so that declaration is illegal (508.1d). The rest, on the second copy, is right: 3 from Impact Tremors, mentor on the Goblin, 6 unboosted combat damage, 5 from Lightning Bolt, Opp at 26."
+  },
+  {
+    "id": "R3-076",
+    "verdict": "right"
+  },
+  {
+    "id": "R3-077",
+    "verdict": "right"
+  },
+  {
+    "id": "R3-078",
+    "verdict": "right"
+  },
+  {
+    "id": "R3-079",
+    "verdict": "right"
+  },
+  {
+    "id": "R3-080",
+    "verdict": "right"
+  },
+  {
+    "id": "R3-081",
+    "verdict": "right"
+  },
+  {
+    "id": "R3-082",
+    "verdict": "right"
+  },
+  {
+    "id": "R3-083",
+    "verdict": "right",
+    "words": "The log repeats twelve times that a token was made by Tombstone Stairwell; true, but noise."
+  }
+]

@@ -1,0 +1,128 @@
+[
+ {
+  "id": "R4-001",
+  "verdict": "wrong",
+  "why": "Lightning Bolt was cast in the declare attackers step with one lasting {R} from Birgi and ten firebending {R} floating. The engine spent Birgi's {R}, the only one that outlasts combat, without asking and with no way to choose (script remark just before the cast), so main phase 2 has one {R} left, not two. Which unspent mana pays a cost is the paying player's choice, and here it matters (106.4, 601.2h, 702.189a). The rest of the item is right."
+ },
+ {
+  "id": "R4-002",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-003",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-004",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-005",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-006",
+  "verdict": "not_set_up",
+  "why": "Your own attack was right (cost, one draw, Opp 36), but Opp's attack was never made: on turn 4 the script sends Opp straight to main phase 2 ('Opp: goes to main2'). It should, from Opp's main phase 1 on turn 4, declare Opp's Lab Dragon attacking You, let You answer yes to the Windreader Sphinx draw, make no block, and check that You drew and are at 35."
+ },
+ {
+  "id": "R4-007",
+  "verdict": "right",
+  "words": "The crew question speaks only of total power, though Interface Ace (power 0) counts its toughness; it doesn't tell the player that the Ace alone is enough. It was accepted."
+ },
+ {
+  "id": "R4-008",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-009",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-010",
+  "verdict": "right",
+  "words": "Script: the commander staged is another Toph than the one of the item's deck; it stays in the command zone and changes nothing."
+ },
+ {
+  "id": "R4-011",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-012",
+  "verdict": "by_hand",
+  "why": "On turn 3 the exile payment was rightly refused. On the probe stage Force of Vigor was let through for two {G} against {2}{G}{G} (601.2h), with a note saying the mana doesn't cover the cost and to pay by hand. Everything on Opp's turn is right.",
+  "words": "The green card to exile isn't asked for when only one qualifies; the log line shows which one went."
+ },
+ {
+  "id": "R4-013",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-014",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-015",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-016",
+  "verdict": "right",
+  "words": "The log marks the alternative cost only as 'other'."
+ },
+ {
+  "id": "R4-017",
+  "verdict": "right",
+  "words": "The log marks the Fist of Suns cost only as 'other'."
+ },
+ {
+  "id": "R4-018",
+  "verdict": "by_hand",
+  "why": "Ramunap Excavator, not an Elf, was let through from the top of the library (601.3) with a note to the table that the engine sees nothing allowing it. The rest is right: type chosen as it enters, Realmwalker 3/4, Gala Greeters cast from the library for {1}{G} and 2/2.",
+  "words": "While a spell cast from the library is on the stack, the board print shows the card in exile; the log says correctly that it is cast from the library."
+ },
+ {
+  "id": "R4-019",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-020",
+  "verdict": "right",
+  "words": "While the free spells are on the stack the board print shows them in exile; the log is correct."
+ },
+ {
+  "id": "R4-021",
+  "verdict": "wrong",
+  "why": "When targets are chosen for Bumi's Feast Lecture the question tells the player it is earthbend 0 (first cast) and earthbend 2 (second cast). The Food is made first and X is counted on resolution (608.2c, 608.2h), so the real numbers are 2 and 4 before Solid Ground; a player is told the spell will do nothing to the land. The board itself came out right (3 counters, then 5 more, 8/8, Opp 32)."
+ },
+ {
+  "id": "R4-022",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-023",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-024",
+  "verdict": "right",
+  "words": "The log reads 'got a The Capitoline Triad emblem'."
+ },
+ {
+  "id": "R4-025",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-026",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-027",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-028",
+  "verdict": "right",
+  "words": "The Bolt was cast with two damage triggers still waiting, not after all three; every expected fact was still tested. The script remarks that in an earlier run the table went on to main phase 2 after the last damage trigger even with a hand raised: this transcript doesn't show it, but if true the active player is denied priority (117.3b), so it needs its own test."
+ }
+]

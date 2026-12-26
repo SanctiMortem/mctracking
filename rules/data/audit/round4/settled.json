@@ -1,0 +1,44 @@
+[
+ {
+  "id": "R4-006",
+  "verdict": "right",
+  "why": "Played again: the script had skipped Opp's attack. You were asked and drew, no block, You at 35, Opp at 36, hands as expected.",
+  "rule": "508.3a, 120.3"
+ },
+ {
+  "id": "R4-046",
+  "verdict": "right",
+  "why": "Played again with every mana ability printed: the blighted Forest has only {C}, not the Lantern's; the untouched Forest gave the red through the Lantern and the spell was cast for two mana.",
+  "rule": "613.1f, 613.7a"
+ },
+ {
+  "id": "R4-120",
+  "verdict": "right",
+  "why": "Played again with the script's answers kept apart: Decay destroyed the blocking Grazer, the Dragon stayed blocked and dealt nothing, Opp at 40.",
+  "rule": "509.1h, 510.1c"
+ },
+ {
+  "id": "R4-181",
+  "verdict": "right",
+  "why": "Played again with an Island tapped for {G} (the script had named a wrong ability number): the Pride is cast and everything else is as written.",
+  "rule": "305.6, 601.2g"
+ },
+ {
+  "id": "R4-102",
+  "verdict": "wrong",
+  "why": "Judged right by one auditor; found by searching every transcript for the same false line as R4-067: the log says a creature was untapped that wasn't tapped.",
+  "rule": "701.26b"
+ },
+ {
+  "id": "R4-185",
+  "verdict": "wrong",
+  "why": "As R4-102: the log says a creature was untapped that wasn't tapped.",
+  "rule": "701.26b"
+ },
+ {
+  "id": "R4-215",
+  "verdict": "wrong",
+  "why": "As R4-058 and R4-165: the log says a token was created where a spell copy became one.",
+  "rule": "608.3f, 111.13"
+ }
+]

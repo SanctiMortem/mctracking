@@ -1,0 +1,1026 @@
+[
+ {
+  "id": "R4-001",
+  "status": "ok",
+  "setup": "2 seats (You, Opp), 40 life each, Your turn 3, main phase 1. Your commander Ozai stays in the command zone. You: Birgi, God of Storytelling (front face) and Lab Bear on the battlefield, 5 untapped Mountains; hand Sozin's Comet and Lightning Bolt. Opp: no creatures. Libraries: Forests.",
+  "play": [
+   "Turn 3, main phase 1: You foretell Sozin's Comet, paying {2} from two Mountains.",
+   "Still turn 3: You try to cast the foretold Comet from exile with the other three Mountains. It must be refused. Do nothing else; end the turn.",
+   "Turn 4 is Opp's: Opp does nothing and does not attack.",
+   "Turn 5, main phase 1 (untap, draw a Forest, play no land): cast Sozin's Comet from exile for its foretell cost {2}{R} from three Mountains; leave the other two untapped. Let Birgi's trigger resolve, then the Comet. Leave Birgi's {R} in the pool.",
+   "Attack Opp with Birgi and Lab Bear. Let both firebending triggers resolve.",
+   "In the declare attackers step cast Lightning Bolt at Opp, paying {R} out of the firebending mana. Birgi's trigger resolves, then the Bolt. No blocks; damage is dealt.",
+   "Go to main phase 2 and look at the mana pool, then end the turn."
+  ],
+  "expect": [
+   {
+    "what": "Foretelling costs {2}, is a special action and not a cast: Birgi does not trigger and no mana is added on turn 3; the card is face down in exile.",
+    "rule": "702.143a, 702.143b, 116.2h"
+   },
+   {
+    "what": "The Comet can't be cast from exile on turn 3, the turn it was foretold.",
+    "rule": "702.143a"
+   },
+   {
+    "what": "On turn 5 it costs {2}{R}. Casting it from exile does trigger Birgi, whose trigger resolves before the Comet and adds one {R}.",
+    "rule": "702.143a, 118.9, 601.2i"
+   },
+   {
+    "what": "Each of the two attackers has its own firebending trigger worth 5: ten {R} are added, eleven {R} in the pool with Birgi's first one. The triggers use the stack.",
+    "rule": "702.189a, 603.3"
+   },
+   {
+    "what": "Main phase 2: the pool holds exactly two {R}, both from Birgi (Comet and Bolt). All nine unspent firebending {R} are gone, since they only last until end of combat.",
+    "rule": "702.189a, 500.5, 106.4"
+   },
+   {
+    "what": "Opp is at 32 (3 from Birgi, 2 from Lab Bear, 3 from the Bolt).",
+    "rule": "510.2, 120.3"
+   }
+  ]
+ },
+ {
+  "id": "R4-002",
+  "status": "ok",
+  "setup": "2 seats (You, Opp), 40 life each, Your turn 3, main phase 1. Your commander Kambal stays in the command zone. You: Cathars' Crusade and Lab Bear on the battlefield, 5 untapped Plains; hand Exalted Sunborn and Raise the Alarm. Opp: nothing. Libraries: Forests.",
+  "play": [
+   "Turn 3, main phase 1: cast Exalted Sunborn for its warp cost {1}{W}. It enters; resolve the Crusade trigger.",
+   "Cast Raise the Alarm for {1}{W} and resolve it, then resolve every Crusade trigger.",
+   "Do not attack. Go to the end step; the warp trigger resolves. End the turn.",
+   "Turn 4 is Opp's: Opp does nothing.",
+   "Turn 5, main phase 1: draw a Forest, play no land. Cast Exalted Sunborn from exile with the five Plains; resolve the Crusade trigger."
+  ],
+  "expect": [
+   {
+    "what": "Sunborn may be cast for {1}{W} from hand. After it enters, the one Crusade trigger makes Lab Bear 3/3 and Sunborn itself 5/6.",
+    "rule": "702.185a, 603.6a"
+   },
+   {
+    "what": "Raise the Alarm makes four Soldiers instead of two.",
+    "rule": "614.1a, 614.16"
+   },
+   {
+    "what": "The four Soldiers enter together and make four separate Crusade triggers, each putting a counter on every creature You control: each Soldier 5/5, Lab Bear 7/7, Sunborn 9/10.",
+    "rule": "603.2, 603.6a"
+   },
+   {
+    "what": "At the beginning of the turn 3 end step Sunborn is exiled; the Soldiers and all counters on the other creatures stay.",
+    "rule": "702.185a"
+   },
+   {
+    "what": "On turn 5 Sunborn is castable from exile for its mana cost {3}{W}{W}; the warp cost is not offered there, because warp is only for casting from hand.",
+    "rule": "702.185a, 601.2f"
+   },
+   {
+    "what": "It returns as a new object without the old counters: after the one new Crusade trigger Sunborn is 5/6, Lab Bear 8/8, each Soldier 6/6.",
+    "rule": "400.7, 122.2"
+   }
+  ]
+ },
+ {
+  "id": "R4-003",
+  "status": "ok",
+  "setup": "2 seats (You, Opp), 40 life each, Your turn 3, main phase 1. Your commander Skullbriar is in the command zone and hasn't been cast yet. You: Myth Unbound on the battlefield, 4 untapped Swamps and 4 untapped Forests; hand Duskfang Mentor and Deadly Rollick. Opp: no creatures. Libraries: Forests.",
+  "play": [
+   "Main phase 1: cast Skullbriar from the command zone for {B}{G} (Swamp, Forest).",
+   "Cast Duskfang Mentor for {2}{B} (Swamp, two Forests). Its enters trigger targets Skullbriar.",
+   "Cast Deadly Rollick without paying its mana cost, targeting Your own Skullbriar. When asked, put Skullbriar into the command zone.",
+   "Resolve the Myth Unbound trigger.",
+   "Cast Skullbriar again from the command zone with the last three lands (two Swamps, one Forest).",
+   "Attack Opp with Skullbriar alone; no blocks; resolve its trigger."
+  ],
+  "expect": [
+   {
+    "what": "The first Skullbriar costs {B}{G}: no tax and nothing for Myth Unbound to reduce.",
+    "rule": "903.8, 601.2f"
+   },
+   {
+    "what": "Deadly Rollick can be cast for no mana because You control a commander, even though that same commander is its target.",
+    "rule": "118.9, 601.2b"
+   },
+   {
+    "what": "Skullbriar is exiled, then its owner may put it into the command zone; Myth Unbound triggers once, for the move to the command zone, and You draw exactly one card.",
+    "rule": "903.9a, 704.6d, 603.2"
+   },
+   {
+    "what": "The second cast costs {1}{B}{G}: tax {2}, minus {1} for the one earlier cast from the command zone.",
+    "rule": "903.8, 601.2f"
+   },
+   {
+    "what": "Skullbriar returns with the lifelink counter still on it, as neither exile nor the command zone is a hand or library.",
+    "rule": "122.2, 122.1b, 101.1"
+   },
+   {
+    "what": "It can attack at once (haste): Opp 39, You 41 from lifelink, and Skullbriar ends 2/2 with one +1/+1 counter and the lifelink counter.",
+    "rule": "702.10b, 702.15b, 122.1b"
+   }
+  ]
+ },
+ {
+  "id": "R4-004",
+  "status": "ok",
+  "setup": "2 seats (You, Opp), 40 life each, Your turn 3, main phase 1. Your commander Captain Howler stays in the command zone. You: Hazoret's Monument on the battlefield, 6 untapped Mountains; hand Kediss, Emberclaw Familiar, Detective's Phoenix and Fast Forward; graveyard Blasphemous Act. Opp: Lab Bear on the battlefield. Libraries: Forests.",
+  "play": [
+   "Main phase 1: cast Kediss from hand with one Mountain. With the Monument's trigger, discard Detective's Phoenix and draw a card. Kediss resolves.",
+   "Cast Detective's Phoenix from the graveyard bestowed, targeting Kediss: pay {R} from a Mountain and exile Blasphemous Act as evidence. It resolves attached to Kediss.",
+   "Attack Opp with Kediss; no blocks.",
+   "Main phase 2: cast Fast Forward with the last four Mountains. End the turn.",
+   "Turn 4, Opp's: Opp first tries to declare no attackers (must be refused), then attacks You with Lab Bear. You don't block."
+  ],
+  "expect": [
+   {
+    "what": "Kediss ({1}{R}) costs {R}, the Monument taking {1} off a red creature spell; its trigger resolves before Kediss does.",
+    "rule": "601.2f, 118.7a, 601.2i"
+   },
+   {
+    "what": "The Phoenix can be bestowed from the graveyard for {R} plus exiling cards of total mana value 6 or more; Blasphemous Act alone is enough (mana value 9).",
+    "rule": "702.103a, 701.59a, 202.3"
+   },
+   {
+    "what": "The bestowed Phoenix is an Aura spell, not a creature spell: the Monument does not trigger, and no discard or draw is offered.",
+    "rule": "702.103b, 702.103d"
+   },
+   {
+    "what": "Kediss is 3/3 with flying and haste, attacks the turn it was cast and Opp goes to 37.",
+    "rule": "702.10b, 303.4b, 613.4c"
+   },
+   {
+    "what": "Fast Forward costs {3}{R} in main phase 2: one opponent was attacked this turn.",
+    "rule": "601.2f, 608.2i"
+   },
+   {
+    "what": "Lab Bear is goaded until Your next turn. With no other player to attack it still must attack, so it attacks You; You go to 38.",
+    "rule": "701.15a, 701.15b, 508.1d"
+   }
+  ]
+ },
+ {
+  "id": "R4-005",
+  "status": "ok",
+  "setup": "2 seats (You, Opp), 40 life each, Your turn 3, main phase 1. Your commander Tannuk stays in the command zone. You: The Fire Crystal, Lab Bear and Lab Dragon on the battlefield, 8 untapped Mountains; hand Dragonhawk, Fate's Tempest. Opp: Lab Bear. Your library from the top: Blasphemous Act, Forest, then Forests.",
+  "play": [
+   "Main phase 1: cast Dragonhawk from hand with four Mountains; resolve its enters trigger.",
+   "Do not play the exiled Forest. Cast Blasphemous Act from exile with the last four Mountains; it resolves.",
+   "Skip combat, go to the end step and let the delayed trigger resolve."
+  ],
+  "expect": [
+   {
+    "what": "Dragonhawk costs {2}{R}{R} with The Fire Crystal.",
+    "rule": "601.2f, 118.7a"
+   },
+   {
+    "what": "X is 2 (Dragonhawk and Lab Dragon have power 4 or more, Lab Bear doesn't): Blasphemous Act and a Forest are exiled, and You may play them this turn.",
+    "rule": "608.2h"
+   },
+   {
+    "what": "Blasphemous Act costs {3}{R}: four creatures on the battlefield and the Crystal take {5} off {8}{R}.",
+    "rule": "601.2f, 118.7a"
+   },
+   {
+    "what": "All four creatures get 13 damage and die, Dragonhawk included.",
+    "rule": "704.5g"
+   },
+   {
+    "what": "At the end step of this same turn the delayed trigger still happens with Dragonhawk gone. Only the Forest is still exiled by it, so Opp loses 2 and is at 38 (not 40 and not 36).",
+    "rule": "603.7, 113.7a, 608.2h"
+   }
+  ]
+ },
+ {
+  "id": "R4-006",
+  "status": "ok",
+  "setup": "2 seats (You, Opp), 40 life each, Your turn 3, main phase 1. Your commander Errant and Giada stays in the command zone. You: Warden of Evos Isle and Lab Bear on the battlefield, 6 untapped Islands; hand Windreader Sphinx only. Opp: Lab Dragon. Libraries: Forests.",
+  "play": [
+   "Main phase 1: cast Windreader Sphinx with the six Islands.",
+   "Attack Opp with Warden of Evos Isle and Lab Bear. Answer yes to each draw offered. Opp doesn't block. End the turn.",
+   "Turn 4, Opp's: Opp attacks You with Lab Dragon. You answer yes to the draw. You don't block."
+  ],
+  "expect": [
+   {
+    "what": "The Sphinx costs {4}{U}{U}: the spell has flying, so the Warden takes {1} off its generic part.",
+    "rule": "601.2f, 118.7a"
+   },
+   {
+    "what": "On Your attack the Sphinx triggers once, for the Warden and not for Lab Bear; You may draw one card.",
+    "rule": "508.3a, 603.2"
+   },
+   {
+    "what": "Opp is at 36 (2 + 2).",
+    "rule": "510.2"
+   },
+   {
+    "what": "When Opp's Lab Dragon attacks, Your Sphinx triggers too, and it is You (not Opp) who is asked and draws.",
+    "rule": "109.5, 508.3a"
+   },
+   {
+    "what": "You are at 35 after the Dragon's damage.",
+    "rule": "120.3"
+   }
+  ]
+ },
+ {
+  "id": "R4-007",
+  "status": "ok",
+  "setup": "2 seats (You, Opp), 40 life each, Your turn 3, main phase 1. Your commander Kolodin stays in the command zone. You: Cid, Freeflier Pilot and Parhelion II on the battlefield (Parhelion II has been there since before this turn), 3 untapped Plains; hand Interface Ace and Smuggler's Copter. Opp: no creatures. Libraries: Forests.",
+  "play": [
+   "Main phase 1: cast Interface Ace with two Plains.",
+   "Cast Smuggler's Copter with the last Plains.",
+   "Crew Parhelion II (crew 4) by tapping Interface Ace alone. Resolve the Ace's trigger and the crew ability.",
+   "Crew Smuggler's Copter (crew 1) by tapping Interface Ace again; resolve.",
+   "Attack Opp with Parhelion II alone; resolve its trigger; no blocks."
+  ],
+  "expect": [
+   {
+    "what": "Interface Ace costs its full {1}{W}: it is an artifact creature, neither Equipment nor Vehicle, so Cid doesn't reduce it.",
+    "rule": "601.2f, 205.3"
+   },
+   {
+    "what": "Smuggler's Copter costs {1} with Cid.",
+    "rule": "601.2f, 118.7a"
+   },
+   {
+    "what": "Interface Ace, power 0 and just cast, can crew Parhelion II alone: it counts its toughness 4, and crewing isn't stopped by summoning sickness.",
+    "rule": "702.122a, 302.6"
+   },
+   {
+    "what": "Becoming tapped for the crew cost on Your turn triggers the Ace: it untaps, and so can crew the Copter too.",
+    "rule": "603.2e, 702.122b"
+   },
+   {
+    "what": "The second time it becomes tapped this turn there is no trigger: the Ace stays tapped.",
+    "rule": "603.2"
+   },
+   {
+    "what": "Parhelion II makes two 4/4 Angels already attacking; Opp takes 5 + 4 + 4 = 13 and is at 27.",
+    "rule": "508.4, 510.2"
+   }
+  ]
+ },
+ {
+  "id": "R4-008",
+  "status": "ok",
+  "setup": "2 seats (You, Opp), 40 life each, Your turn 3, main phase 1. Your commander Kitt Kanto stays in the command zone. You: Lab Bear and Lab Dragon on the battlefield, 11 untapped Plains; hand Staff of the Storyteller and Everything Comes to Dust. Opp: Lab Bear, Lab Elf and Lab Relic. Libraries: Forests.",
+  "play": [
+   "Main phase 1: cast Staff of the Storyteller with two Plains; resolve it and its triggers (a Spirit token, then a story counter).",
+   "Cast Everything Comes to Dust with convoke: tap the Spirit for one {W} and Your Lab Bear for {1}, and pay the other eight ({6}{W}{W}) from eight Plains.",
+   "With it on the stack, activate the Staff: last Plains for {W}, tap it, remove the story counter. Resolve that, then Everything Comes to Dust."
+  ],
+  "expect": [
+   {
+    "what": "The Staff's own Spirit counts: after its trigger resolves there is a second trigger and the Staff has one story counter.",
+    "rule": "603.2, 603.6a, 701.7a"
+   },
+   {
+    "what": "The spell costs {7}{W}{W}{W}; two convoking creatures leave eight mana. The Spirit made this turn can be tapped for it and, being white, can pay a {W}; green Lab Bear pays a generic one.",
+    "rule": "702.51a, 702.51b, 302.6"
+   },
+   {
+    "what": "The Staff can be activated in response, on the turn it came: You draw one card.",
+    "rule": "117.1b, 302.6"
+   },
+   {
+    "what": "The convoking creatures were a Spirit and a Bear, so Your Spirit, Your Lab Bear and also Opp's Lab Bear survive.",
+    "rule": "702.51c, 608.2h"
+   },
+   {
+    "what": "Your Lab Dragon and Opp's Lab Elf are exiled, not destroyed or put into graveyards.",
+    "rule": "608.2c, 701.13a"
+   },
+   {
+    "what": "The Staff and Opp's Lab Relic are exiled as well: sharing a type only saves creatures.",
+    "rule": "608.2c"
+   }
+  ]
+ },
+ {
+  "id": "R4-009",
+  "status": "ok",
+  "setup": "3 seats (You, Opp, Cara), 40 life each, Your turn 3, main phase 1. Your commander Tuvasa stays in the command zone. You: Herald of the Pantheon on the battlefield, 2 untapped Plains, 1 untapped Island, 1 untapped Forest; hand Inquisitive Glimmer, Myth Unbound, Assemble the Players. Opponents: nothing. Libraries: Forests.",
+  "play": [
+   "Main phase 1: cast Inquisitive Glimmer with a Plains and the Island; resolve the Herald's trigger, then the Glimmer.",
+   "Cast Myth Unbound with the Forest alone; resolve the trigger, then the spell.",
+   "Cast Assemble the Players with the last Plains alone; resolve the trigger, then the spell."
+  ],
+  "expect": [
+   {
+    "what": "Inquisitive Glimmer costs {W}{U}: the Herald can't reduce coloured mana.",
+    "rule": "118.7a, 601.2f"
+   },
+   {
+    "what": "The Glimmer is an enchantment spell though also a creature: the Herald triggers, and You are at 41 before the Glimmer resolves.",
+    "rule": "601.2i, 603.3"
+   },
+   {
+    "what": "Myth Unbound ({2}{G}) costs just {G}: the Herald and the Glimmer each take off {1}.",
+    "rule": "601.2f, 118.7a"
+   },
+   {
+    "what": "Assemble the Players ({1}{W}) costs {W}: only one generic to reduce, and the extra reduction doesn't touch {W}.",
+    "rule": "118.7a"
+   },
+   {
+    "what": "You end at 43: one life for each of the three enchantment spells; only the Herald, not the Glimmer, gains life.",
+    "rule": "603.2"
+   }
+  ]
+ },
+ {
+  "id": "R4-010",
+  "status": "ok",
+  "setup": "2 seats (You, Opp), 40 life each, Your turn 3, main phase 1. Your commander Toph stays in the command zone. You: Traveling Chocobo, Ramunap Excavator and Lotus Cobra on the battlefield, 1 untapped Mountain; graveyard one Forest; hand Minsc & Boo, Timeless Heroes. Opp: no creatures. Library: all Forests.",
+  "play": [
+   "Main phase 1: play the Forest from Your graveyard. Lotus Cobra's triggers resolve; choose red each time.",
+   "In the same phase cast Minsc & Boo for {2}{R}{G}: the two {R} from the Cobra, the Mountain and the Forest. Resolve it and its enters trigger; make Boo.",
+   "Try to play the Forest on top of Your library with Traveling Chocobo. It must be refused.",
+   "Activate Minsc & Boo's +1 targeting Boo.",
+   "Attack Opp with Boo; no blocks."
+  ],
+  "expect": [
+   {
+    "what": "The Forest can be played from the graveyard, as Your land for the turn.",
+    "rule": "305.1, 305.2, 116.2a"
+   },
+   {
+    "what": "The land entering triggers Lotus Cobra twice because of the Chocobo; the colour is chosen for each, {R}{R} in all.",
+    "rule": "603.2d"
+   },
+   {
+    "what": "With the Mountain and the new Forest that is exactly four mana: Minsc & Boo is cast for its full {2}{R}{G}.",
+    "rule": "601.2f, 601.2h"
+   },
+   {
+    "what": "Minsc & Boo's enters trigger happens only once (a planeswalker is neither land nor Bird): one Boo.",
+    "rule": "603.2d"
+   },
+   {
+    "what": "The Forest on top of the library can't be played: both permissions share the one land play of the turn.",
+    "rule": "305.2a, 305.2b"
+   },
+   {
+    "what": "Loyalty 4 after the +1; Boo is a 4/4 with trample and haste, attacks at once and Opp is at 36.",
+    "rule": "606.3, 122.1a, 702.10b"
+   }
+  ]
+ },
+ {
+  "id": "R4-011",
+  "status": "ok",
+  "setup": "3 seats (You, Opp, Cara), 40 life each, Your turn 3, main phase 1. Your commander Yarus is in the command zone, not cast before. You: Panoptic Projektor (untapped) on the battlefield, 5 untapped Mountains and 4 untapped Forests; hand Den Protector and Blasphemous Act; graveyard Professional Face-Breaker. Opp: Lab Bear. Cara: Lab Dragon. Libraries: Forests.",
+  "play": [
+   "Main phase 1: cast Yarus from the command zone for {2}{R}{G} (one Mountain, three Forests).",
+   "Tap Panoptic Projektor for its ability and resolve it. Then cast Den Protector face down.",
+   "Cast Blasphemous Act with the last five lands (four Mountains, one Forest) and resolve it.",
+   "When asked, put Yarus into the command zone. Resolve Yarus's trigger.",
+   "Den Protector's triggers: target Blasphemous Act with one and Professional Face-Breaker with the other; resolve both."
+  ],
+  "expect": [
+   {
+    "what": "The face-down Den Protector costs {0}: its {3} is reduced by {3}.",
+    "rule": "702.37c, 118.7, 601.2f"
+   },
+   {
+    "what": "Blasphemous Act costs {4}{R}: there are four creatures on the battlefield, the face-down one and the opponents' included.",
+    "rule": "601.2f, 118.7a"
+   },
+   {
+    "what": "All four creatures die at once. Yarus still triggers for the face-down creature that died with him.",
+    "rule": "603.10a, 704.5g"
+   },
+   {
+    "what": "Den Protector returns face down under Your control and is then turned face up: a 2/1, with no +1/+1 counter since no megamorph cost was paid.",
+    "rule": "708.2a, 708.8, 702.37b"
+   },
+   {
+    "what": "Being turned face up triggers Den Protector twice because of the Projektor, with a target chosen for each.",
+    "rule": "603.2d, 601.2c"
+   },
+   {
+    "what": "Blasphemous Act is already in the graveyard by then and is a legal target: both it and Professional Face-Breaker return to Your hand.",
+    "rule": "608.2n, 603.3"
+   }
+  ]
+ },
+ {
+  "id": "R4-012",
+  "status": "ok",
+  "setup": "2 seats (You, Opp), 40 life each, Your turn 3, main phase 1. Your commander Fynn stays in the command zone. You: 2 untapped Forests, no other permanents; hand Force of Vigor, Blooming Stinger and Faithless Looting. Opp: Lab Relic and Hazoret's Monument. Libraries: Forests.",
+  "play": [
+   "Turn 3, main phase 1: You try to cast Force of Vigor by exiling Blooming Stinger. It must be refused, as must casting it for mana with two Forests. Do nothing else; end the turn.",
+   "Turn 4, Opp's main phase 1: when You get priority, cast Force of Vigor by exiling Blooming Stinger from Your hand, targeting Lab Relic and Hazoret's Monument. Before confirming, look at which cards are offered to exile. Resolve it. (If Opp must act for You to get priority: Opp moves to end the main phase.)"
+  ],
+  "expect": [
+   {
+    "what": "On Your own turn the exile payment isn't available, and {2}{G}{G} can't be paid with two Forests: no legal cast.",
+    "rule": "118.9, 601.2b, 601.2h"
+   },
+   {
+    "what": "On Opp's turn the exile payment is legal and costs no mana; both Forests stay untapped.",
+    "rule": "118.9, 601.2f"
+   },
+   {
+    "what": "Blooming Stinger is the only card that can be exiled: Faithless Looting isn't green, and Force of Vigor itself is on the stack.",
+    "rule": "601.2a, 601.2h"
+   },
+   {
+    "what": "The Stinger goes to exile, not to the graveyard, and is not cast: nothing enters and nobody gets deathtouch.",
+    "rule": "118.9, 603.6a"
+   },
+   {
+    "what": "Both artifacts are destroyed; Force of Vigor goes to Your graveyard and Your hand is just Faithless Looting.",
+    "rule": "701.8a, 608.2n"
+   }
+  ]
+ },
+ {
+  "id": "R4-013",
+  "status": "ok",
+  "setup": "2 seats (You, Opp), 40 life each, Your turn 3, main phase 1. Your commander Skullbriar is in the command zone and hasn't been cast yet. You: Myth Unbound on the battlefield, 6 untapped Swamps and 6 untapped Forests; graveyard Increasing Savagery; empty hand. Opp: 4 untapped Swamps, hand Deadly Rollick, no creatures; Opp's commander is in the command zone. Libraries: Forests.",
+  "play": [
+   "Main phase 1: cast Skullbriar for {B}{G} (Swamp, Forest).",
+   "Cast Increasing Savagery from the graveyard with flashback for {5}{G}{G} (four Forests, three Swamps), targeting Skullbriar; resolve it.",
+   "Opp, still in Your main phase, casts Deadly Rollick on Skullbriar with four Swamps. When asked, You put Skullbriar into the command zone. Resolve Myth Unbound's trigger.",
+   "Cast Skullbriar again with the last three lands (two Swamps, one Forest).",
+   "Attack Opp with Skullbriar; no blocks; resolve its trigger."
+  ],
+  "expect": [
+   {
+    "what": "Flashback costs {5}{G}{G}, and cast from the graveyard the spell puts ten counters (not five, not fifteen): Skullbriar is 11/11. Then Increasing Savagery is exiled.",
+    "rule": "702.34a, 608.2c"
+   },
+   {
+    "what": "Opp controls no commander (theirs is in the command zone), so Deadly Rollick must be paid for: {3}{B}.",
+    "rule": "118.9, 109.5"
+   },
+   {
+    "what": "Skullbriar goes from exile to the command zone at its owner's choice, keeping all ten +1/+1 counters; You draw one card.",
+    "rule": "903.9a, 122.2, 603.2"
+   },
+   {
+    "what": "The second cast costs {1}{B}{G} (tax {2} less {1} from Myth Unbound).",
+    "rule": "903.8, 601.2f"
+   },
+   {
+    "what": "It enters 11/11 and attacks at once: Opp at 29, with 11 combat damage from this commander, and Skullbriar grows to 12/12.",
+    "rule": "702.10b, 510.2, 903.10a"
+   }
+  ]
+ },
+ {
+  "id": "R4-014",
+  "status": "ok",
+  "setup": "2 seats (You, Opp), 40 life each, Your turn 3, main phase 1. Your commander Beorn stays in the command zone. You: Silverback Elder and Lab Bear on the battlefield, 6 untapped Forests; hand Rishkar's Expertise only. Opp: Lab Relic. Your library from the top: Cemetery Prowler, Greater Gargadon, then Forests.",
+  "play": [
+   "Main phase 1: cast Rishkar's Expertise with the six Forests and let it resolve.",
+   "While it resolves, after drawing, look at which cards may be cast free, then cast Cemetery Prowler for nothing.",
+   "Silverback Elder's trigger: choose destroying an artifact or enchantment, targeting Opp's Lab Relic. Resolve it, then Cemetery Prowler.",
+   "Prowler's enters trigger: exile Rishkar's Expertise from Your graveyard."
+  ],
+  "expect": [
+   {
+    "what": "Casting Rishkar's Expertise ({4}{G}{G}) does not trigger Silverback Elder: it isn't a creature spell.",
+    "rule": "603.2, 601.2f"
+   },
+   {
+    "what": "You draw five cards: the greatest power is Silverback Elder's 5 (not its toughness 7).",
+    "rule": "608.2h"
+   },
+   {
+    "what": "Cemetery Prowler, just drawn, may be cast free (mana value 3); Greater Gargadon (mana value 10) and the Forests may not.",
+    "rule": "608.2g, 202.3"
+   },
+   {
+    "what": "The free cast triggers Silverback Elder. The trigger goes on the stack after Rishkar's Expertise has finished and gone to the graveyard, and resolves before the Prowler: Lab Relic is destroyed first.",
+    "rule": "608.2g, 603.3, 700.2b"
+   },
+   {
+    "what": "The Prowler resolves as a 3/4 and its trigger can exile Rishkar's Expertise from the graveyard. Four cards are left in hand.",
+    "rule": "608.2n, 603.6a"
+   }
+  ]
+ },
+ {
+  "id": "R4-015",
+  "status": "ok",
+  "setup": "2 seats (You, Opp), 40 life each, Your turn 3, main phase 1. The scene itself is on Opp's turn 4. Your commander Atla Palani stays in the command zone. You: Lurking Predators and Terror of the Peaks on the battlefield, 2 Forests; Greater Gargadon in exile, suspended on an earlier turn, with 2 time counters. Opp: 1 untapped Mountain, hand Lightning Bolt, no creatures. Your library from the top: Ramunap Excavator, then Forests.",
+  "play": [
+   "Turn 3: You do nothing, don't attack, and end the turn.",
+   "Turn 4, Opp's main phase 1: Opp casts Lightning Bolt targeting Terror of the Peaks, paying {R} and 3 life.",
+   "Lurking Predators' trigger resolves: Ramunap Excavator is put onto the battlefield. Terror of the Peaks' trigger targets Opp and resolves.",
+   "With the Bolt still on the stack, You sacrifice Ramunap Excavator to remove a time counter; it resolves. Then sacrifice a Forest to remove the other; it resolves.",
+   "Greater Gargadon's last suspend trigger resolves: cast it without paying. It resolves; Terror of the Peaks' trigger targets Opp and resolves.",
+   "Finally the Bolt resolves."
+  ],
+  "expect": [
+   {
+    "what": "The Bolt costs Opp {R} and 3 life because it targets Terror of the Peaks: Opp is at 37.",
+    "rule": "118.8, 601.2f, 119.4"
+   },
+   {
+    "what": "Lurking Predators triggers on the Bolt and resolves first; the Excavator is put onto the battlefield, not cast. Terror of the Peaks deals 2 to Opp (35).",
+    "rule": "603.3, 603.6a"
+   },
+   {
+    "what": "Removing the last counter by sacrificing, on Opp's turn, still triggers suspend: Greater Gargadon may be cast for no mana then and there, though it is a creature card on another player's turn.",
+    "rule": "702.62a, 702.62d, 608.2g"
+   },
+   {
+    "what": "Your casting Greater Gargadon doesn't trigger Your Lurking Predators (it isn't an opponent's spell).",
+    "rule": "603.2, 109.5"
+   },
+   {
+    "what": "Greater Gargadon enters with haste and Terror of the Peaks deals 9 to Opp, who ends at 26.",
+    "rule": "702.62a, 608.2h"
+   },
+   {
+    "what": "The Bolt resolves last: 3 damage on Terror of the Peaks (toughness 4), which survives.",
+    "rule": "608.1, 704.5g"
+   }
+  ]
+ },
+ {
+  "id": "R4-016",
+  "status": "ok",
+  "setup": "2 seats (You, Opp), 40 life each, Your turn 3, main phase 1. Your commander Kaalia stays in the command zone. You: three Lab Dragons on the battlefield, 4 untapped Mountains, 3 untapped Islands, 1 untapped Plains; hand Faithless Looting, Warden of Evos Isle and one Forest. Opp: nothing. Your library from the top: Sephara, Sky's Blade, then Forests. Play no land this turn.",
+  "play": [
+   "Main phase 1: cast Faithless Looting from hand with a Mountain. Draw two (Sephara and a Forest), discard both Forests.",
+   "Cast Warden of Evos Isle with the three Islands.",
+   "Cast Sephara for her alternative cost: the Plains for {W}, and tap the three Lab Dragons and the Warden.",
+   "Cast Faithless Looting from the graveyard with flashback, with the last three Mountains. Draw two and discard two."
+  ],
+  "expect": [
+   {
+    "what": "Faithless Looting costs {R} from hand; You draw two and then discard two within the same resolution, and may keep the Sephara just drawn.",
+    "rule": "608.2c, 601.2f"
+   },
+   {
+    "what": "Sephara may be cast for {W} plus tapping four untapped flyers, and the Warden that came this turn counts: tapping for a cost without the tap symbol ignores summoning sickness.",
+    "rule": "118.9, 302.6, 601.2h"
+   },
+   {
+    "what": "The Warden's reduction does nothing here: the alternative cost has no generic mana, so {W} is still paid.",
+    "rule": "118.9d, 118.7a"
+   },
+   {
+    "what": "With Sephara (7/7) on the battlefield the three Dragons and the Warden have indestructible; Sephara herself does not.",
+    "rule": "702.12b, 604.1"
+   },
+   {
+    "what": "The flashback cast costs {2}{R}. Your hand being empty, both cards drawn must be discarded, and Faithless Looting is then exiled.",
+    "rule": "702.34a, 608.2c"
+   },
+   {
+    "what": "End: empty hand, four Forests in the graveyard, Faithless Looting in exile.",
+    "rule": "702.34a"
+   }
+  ]
+ },
+ {
+  "id": "R4-017",
+  "status": "ok",
+  "setup": "2 seats (You, Opp), 40 life each, Your turn 3, main phase 1. Your commander Scion of the Ur-Dragon stays in the command zone. The Ur-Dragon is an ordinary card of Your deck, in Your hand. You: Fist of Suns and Lab Dragon on the battlefield, 1 untapped Plains, Island, Swamp and Forest and 5 untapped Mountains; hand The Ur-Dragon and Terror of the Peaks. Opp: no creatures. Library: Forests.",
+  "play": [
+   "Main phase 1: cast The Ur-Dragon for the Fist of Suns cost {W}{U}{B}{R}{G}, with one land of each basic type.",
+   "Attack Opp with Lab Dragon. The Ur-Dragon's trigger: draw, then put the drawn Forest from hand onto the battlefield. No blocks.",
+   "Main phase 2: cast Terror of the Peaks for its normal (reduced) cost with the four remaining Mountains."
+  ],
+  "expect": [
+   {
+    "what": "With Fist of Suns The Ur-Dragon can be cast for {W}{U}{B}{R}{G} in place of {4}{W}{U}{B}{R}{G}.",
+    "rule": "118.9, 601.2b"
+   },
+   {
+    "what": "Its own cost reduction doesn't apply to itself: in hand or on the stack it is in neither zone where that ability works, and it only helps other Dragon spells.",
+    "rule": "113.6b, 601.2f"
+   },
+   {
+    "what": "The Ur-Dragon, though not attacking, triggers once when Lab Dragon attacks: You draw exactly one card and may put a permanent card from hand onto the battlefield; a Forest qualifies and isn't a land play.",
+    "rule": "508.1m, 110.4a, 305.4"
+   },
+   {
+    "what": "Terror of the Peaks costs {2}{R}{R} now that The Ur-Dragon is on the battlefield.",
+    "rule": "601.2f, 118.7a"
+   },
+   {
+    "what": "If the Fist of Suns cost is looked at for Terror of the Peaks, it would be the full {W}{U}{B}{R}{G}: The Ur-Dragon's reduction only takes generic mana.",
+    "rule": "118.9d, 118.7a"
+   },
+   {
+    "what": "Opp is at 35.",
+    "rule": "510.2"
+   }
+  ]
+ },
+ {
+  "id": "R4-018",
+  "status": "ok",
+  "setup": "4 seats (You, Opp, Cara, Dani), 40 life each, Your turn 3, main phase 1. Your commander Tyvar stays in the command zone. You: Imperious Perfect on the battlefield, 8 untapped Forests; hand Realmwalker. Opponents: nothing. Your library from the top: Gala Greeters, Ramunap Excavator, then Forests.",
+  "play": [
+   "Main phase 1: cast Realmwalker with three Forests. As it enters choose Elf.",
+   "Look at the top card of Your library, then cast Gala Greeters from there with two Forests.",
+   "With three Forests left, try to cast Ramunap Excavator from the top of Your library. It must be refused."
+  ],
+  "expect": [
+   {
+    "what": "The creature type is chosen as Realmwalker enters: nothing goes on the stack for it and nobody can respond between entering and choosing.",
+    "rule": "614.1c, 614.12"
+   },
+   {
+    "what": "Realmwalker is every creature type and so an Elf: Imperious Perfect makes it 3/4.",
+    "rule": "702.73a, 604.3"
+   },
+   {
+    "what": "Only You see the top card. Gala Greeters, an Elf, can be cast from the library for its normal {1}{G}, and with Imperious Perfect it is 2/2.",
+    "rule": "601.3, 601.2f, 613.4c"
+   },
+   {
+    "what": "Gala Greeters entering doesn't trigger its own ability, and it wasn't there when Realmwalker entered: no mode is asked.",
+    "rule": "603.6a"
+   },
+   {
+    "what": "Ramunap Excavator (Snake Cleric), next on top, can't be cast from the library even with three Forests untapped.",
+    "rule": "601.3"
+   }
+  ]
+ },
+ {
+  "id": "R4-019",
+  "status": "ok",
+  "setup": "2 seats (You, Opp), 40 life each, Your turn 3, main phase 1. Your commander Henzie is in the command zone and hasn't been cast yet. You: Lab Dragon on the battlefield, 5 untapped Swamps, 3 untapped Mountains, 5 untapped Forests; hand The Skullspore Nexus, Bringer of the Last Gift and Deadly Rollick; graveyard Ramunap Excavator. Opp: Lab Dragon and Lab Bear on the battlefield; graveyard Warden of Evos Isle. Libraries: Forests.",
+  "play": [
+   "Main phase 1: cast Henzie for {B}{R}{G} (Swamp, Mountain, Forest).",
+   "Cast The Skullspore Nexus with three Forests.",
+   "Cast Bringer of the Last Gift for its blitz cost with the last seven lands (four Swamps, two Mountains, one Forest).",
+   "It enters and its trigger goes on the stack. In response cast Deadly Rollick without paying its mana cost, targeting Opp's Lab Dragon; resolve it.",
+   "Resolve the Bringer's trigger. When asked, put Henzie into the command zone. Resolve the Nexus trigger.",
+   "Skip combat. At the end step resolve the sacrifice of the Bringer and both triggers that follow."
+  ],
+  "expect": [
+   {
+    "what": "The Skullspore Nexus costs {1}{G}{G}: the greatest power You have is Lab Dragon's 5.",
+    "rule": "601.2f, 118.7a"
+   },
+   {
+    "what": "The Bringer has blitz from Henzie at its mana cost {6}{B}{B}, less {1} for Henzie's one cast from the command zone: {5}{B}{B}.",
+    "rule": "702.152a, 118.9d, 601.2f"
+   },
+   {
+    "what": "Deadly Rollick is free in response, as Henzie is still on the battlefield; Opp's Lab Dragon is exiled and so doesn't go to the graveyard.",
+    "rule": "118.9, 603.3"
+   },
+   {
+    "what": "The Bringer was cast, so its trigger works: Henzie, Your Lab Dragon and Opp's Lab Bear are sacrificed and stay out; Your Ramunap Excavator and Opp's Warden of Evos Isle, in graveyards before, return under their owners' control.",
+    "rule": "603.4, 608.2c, 701.21a"
+   },
+   {
+    "what": "The Nexus triggers once for the two creatures that died together: one Fungus Dinosaur token of 8/8 (3 + 5). It comes after the Bringer's trigger and isn't sacrificed to it.",
+    "rule": "603.2c, 608.2i"
+   },
+   {
+    "what": "At the end step the Bringer is sacrificed even though Henzie has left; You draw one card from blitz and the Nexus makes a 6/6 token.",
+    "rule": "702.152a, 400.7b, 603.7"
+   }
+  ]
+ },
+ {
+  "id": "R4-020",
+  "status": "ok",
+  "setup": "2 seats (You, Opp), 40 life each, Your turn 3, main phase 1. Your commander Averna stays in the command zone (never cast). You: Rashmi, Eternities Crafter on the battlefield, 8 untapped Mountains; hand Call Forth the Tempest. Opp: Lab Dragon and Windreader Sphinx. Your library from the top: Ramunap Excavator, Forest, Professional Face-Breaker, Den Protector, then Forests.",
+  "play": [
+   "Main phase 1: cast Call Forth the Tempest with the eight Mountains; it is Your first spell this turn.",
+   "Put the three triggers on the stack so that Rashmi's resolves first, then one cascade, then the other.",
+   "Rashmi: reveal and cast Ramunap Excavator free; it resolves.",
+   "First cascade: cast Professional Face-Breaker free; it resolves.",
+   "Second cascade: cast Den Protector free, face up; it resolves.",
+   "Call Forth the Tempest resolves."
+  ],
+  "expect": [
+   {
+    "what": "Three triggers come from the one cast: Rashmi's and two separate cascades. You choose their order.",
+    "rule": "702.85c, 603.3b"
+   },
+   {
+    "what": "Rashmi reveals Ramunap Excavator (mana value 3, less than 8) and You may cast it free; the spells cast later this turn don't trigger Rashmi again.",
+    "rule": "202.3, 608.2g"
+   },
+   {
+    "what": "The first cascade exiles the Forest and Professional Face-Breaker and stops there; You may cast the Face-Breaker free, and the Forest goes to the bottom of the library.",
+    "rule": "702.85a"
+   },
+   {
+    "what": "The second cascade starts only after the Face-Breaker has resolved, compares again with 8 and finds Den Protector.",
+    "rule": "702.85a, 702.85c"
+   },
+   {
+    "what": "Call Forth the Tempest deals 8 (3 + 3 + 2, the mana values of the three free spells, itself not counted) to each creature Opp controls: Lab Dragon and Windreader Sphinx (toughness 7) both die.",
+    "rule": "608.2i, 202.3, 704.5g"
+   },
+   {
+    "what": "Your Rashmi, Excavator, Face-Breaker and Den Protector take no damage, and no player loses life.",
+    "rule": "608.2c"
+   }
+  ]
+ },
+ {
+  "id": "R4-021",
+  "status": "ok",
+  "setup": "2 seats (You, Opp), 40 life each, Your turn 3, main phase 1. Your commander Yedora stays in the command zone. You: Solid Ground on the battlefield (its enters ability is long done), 10 untapped Forests, one of them called Forest A below; hand Bumi's Feast Lecture and Den Protector. Opp: no creatures. Library: Forests. Never tap Forest A for mana.",
+  "play": [
+   "Main phase 1: cast Bumi's Feast Lecture with two Forests, targeting Forest A; resolve it.",
+   "Cast Den Protector face down for {3}; it resolves.",
+   "Turn Den Protector face up for its megamorph cost {1}{G}. Its trigger targets Bumi's Feast Lecture in Your graveyard; resolve it.",
+   "Cast Bumi's Feast Lecture again with two Forests, targeting Forest A; resolve it.",
+   "Attack Opp with Forest A; no blocks."
+  ],
+  "expect": [
+   {
+    "what": "The first Lecture makes one Food first, so X is 2; Solid Ground makes it three +1/+1 counters: Forest A is a 3/3 land creature with haste.",
+    "rule": "608.2c, 701.66a, 614.16"
+   },
+   {
+    "what": "Den Protector is cast face down for {3} and turned face up for {1}{G} as a special action that doesn't use the stack.",
+    "rule": "702.37c, 702.37e, 116.2b"
+   },
+   {
+    "what": "The megamorph counter is also raised by Solid Ground: two +1/+1 counters, Den Protector is 4/3.",
+    "rule": "702.37b, 614.16"
+   },
+   {
+    "what": "Being turned face up triggers Den Protector, and Bumi's Feast Lecture returns to hand.",
+    "rule": "603.2, 708.8"
+   },
+   {
+    "what": "The second Lecture sees two Foods: X is 4, so five more counters. Forest A has eight counters and is 8/8 (base 0/0 again, old counters kept).",
+    "rule": "608.2h, 701.66a, 613.4b"
+   },
+   {
+    "what": "Forest A can attack and Opp is at 32; it is still a Forest and could still tap for {G}.",
+    "rule": "205.1b, 305.6, 702.10b"
+   }
+  ]
+ },
+ {
+  "id": "R4-022",
+  "status": "ok",
+  "setup": "3 seats (You, Opp, Cara), 40 life each, Your turn 3, main phase 1. Your commander Voja stays in the command zone. You: 9 untapped Forests, no other permanents; hand Cemetery Prowler, Champions of the Perfect, Imperious Perfect and Den Protector. Opp: 4 untapped Swamps, hand Deadly Rollick; Opp's commander is in the command zone. Cara: graveyard Interface Ace. Libraries: Forests.",
+  "play": [
+   "Main phase 1: cast Cemetery Prowler with three Forests; its enters trigger exiles Interface Ace from Cara's graveyard.",
+   "Cast Champions of the Perfect with three Forests, exiling Imperious Perfect from Your hand for the additional cost. It resolves.",
+   "Cast Den Protector face up with one Forest. Resolve the Champions' trigger, then Den Protector.",
+   "Opp, in Your main phase, casts Deadly Rollick with four Swamps on Champions of the Perfect. Resolve it and the leaves trigger.",
+   "Cast Imperious Perfect with the last two Forests."
+  ],
+  "expect": [
+   {
+    "what": "The Prowler costs its full {1}{G}{G}, and any graveyard may be chosen: Interface Ace in Cara's is exiled.",
+    "rule": "601.2f, 607.2a"
+   },
+   {
+    "what": "Champions of the Perfect costs {2}{G}: it shares one card type (creature) with the exiled artifact creature, so {1} less and not {2}.",
+    "rule": "601.2f, 118.7a"
+   },
+   {
+    "what": "Casting it also needs an Elf exiled, from hand or battlefield; Imperious Perfect goes from hand to exile as a cost, before anybody can respond.",
+    "rule": "118.8, 601.2h, 701.4a"
+   },
+   {
+    "what": "Champions of the Perfect doesn't trigger on its own cast. Den Protector costs {G}, and casting it makes You draw one card.",
+    "rule": "601.2f, 603.2"
+   },
+   {
+    "what": "When the Champions is exiled, its leaves trigger puts Imperious Perfect back into Your hand.",
+    "rule": "603.6c, 607.2a"
+   },
+   {
+    "what": "Imperious Perfect costs {1}{G} thanks to the Prowler, and no card is drawn for it.",
+    "rule": "601.2f, 603.2"
+   }
+  ]
+ },
+ {
+  "id": "R4-023",
+  "status": "ok",
+  "setup": "2 seats (You, Opp), 40 life each, Your turn 3, main phase 1. Your commander Galadriel stays in the command zone. You: Lab Elf on the battlefield, 2 untapped Islands and 5 untapped Forests; hand Starfield Vocalist and Arboreal Alliance. Opp: no creatures. Libraries: Forests.",
+  "play": [
+   "Turn 3, main phase 1: cast Starfield Vocalist for its warp cost {1}{U} with the two Islands.",
+   "Cast Arboreal Alliance with X = 3 using the five Forests; resolve its triggers.",
+   "Attack Opp with Lab Elf; resolve the populate trigger, copying a Treefolk. No blocks.",
+   "Go to the end step: the warp trigger resolves. End the turn.",
+   "Turn 4, Opp's: Opp does nothing.",
+   "Turn 5, main phase 1: play no land. Cast Starfield Vocalist from exile with two Islands and two Forests."
+  ],
+  "expect": [
+   {
+    "what": "The Vocalist can be cast from hand for {1}{U}; Arboreal Alliance with X = 3 costs {3}{G}{G}.",
+    "rule": "702.185a, 107.3a, 601.2f"
+   },
+   {
+    "what": "Arboreal Alliance's enters ability triggers twice because of the Vocalist: two Treefolk, each 3/3 (X is still 3 for both).",
+    "rule": "603.2d, 107.3m"
+   },
+   {
+    "what": "Attacking with an Elf triggers populate once only: nothing entered to cause it, so the Vocalist adds none. A third 3/3 Treefolk is created, not attacking.",
+    "rule": "603.2d, 701.36a"
+   },
+   {
+    "what": "Opp is at 39.",
+    "rule": "510.2"
+   },
+   {
+    "what": "At the turn 3 end step the Vocalist is exiled; the three Treefolk stay.",
+    "rule": "702.185a"
+   },
+   {
+    "what": "On turn 5 it can be cast from exile for {3}{U}, not for the warp cost, so nothing will exile it at that turn's end step.",
+    "rule": "702.185a, 601.2f"
+   }
+  ]
+ },
+ {
+  "id": "R4-024",
+  "status": "ok",
+  "setup": "2 seats (You, Opp), 40 life each, Your turn 3, main phase 1. Your commander Esika stays in the command zone. You: Ultima, Origin of Oblivion on the battlefield, 4 untapped Forests, one of them called Forest A below; hand The Capitoline Triad; graveyard The Ur-Dragon, The Skullspore Nexus, Sephara, Sky's Blade, Dragonhawk, Fate's Tempest, Rashmi, Eternities Crafter and Faithless Looting. Opp: no creatures. Libraries: Forests.",
+  "play": [
+   "Attack Opp with Ultima; its trigger targets Forest A. No blocks.",
+   "Main phase 2: cast The Capitoline Triad from hand, tapping Forest A and the other three Forests.",
+   "Try The Capitoline Triad's ability exiling The Ur-Dragon, The Skullspore Nexus, Sephara and Dragonhawk only. It must be refused.",
+   "Activate it exiling those four and Rashmi; resolve it."
+  ],
+  "expect": [
+   {
+    "what": "Forest A, with a blight counter, is no longer a Forest: it can't make {G}, only {C}.",
+    "rule": "305.7, 305.6, 122.1"
+   },
+   {
+    "what": "Tapping Forest A for {C} gives {C}{C}; Ultima's extra mana comes at once without using the stack.",
+    "rule": "605.1b, 605.4a, 106.12"
+   },
+   {
+    "what": "The Triad costs {5}: five historic cards in the graveyard (a legendary artifact counts once, Faithless Looting not at all). Four lands pay it.",
+    "rule": "700.6, 601.2f, 118.7a"
+   },
+   {
+    "what": "Mana values 9 + 8 + 7 + 5 = 29 don't pay for the ability; with Rashmi's 4 it is 33 and does. Faithless Looting can't be used.",
+    "rule": "202.3, 601.2h, 602.2b"
+   },
+   {
+    "what": "You get the emblem: Ultima and The Capitoline Triad both have base power and toughness 9/9.",
+    "rule": "114.4, 613.4b"
+   },
+   {
+    "what": "Opp is at 36 (Ultima attacked as a 4/4).",
+    "rule": "510.2"
+   }
+  ]
+ },
+ {
+  "id": "R4-025",
+  "status": "ok",
+  "setup": "2 seats (You, Opp), 40 life each, Your turn 3, main phase 1. Your commander Hearthhull stays in the command zone. You: Lab Bear and one Treasure token on the battlefield, 1 untapped Swamp, 1 untapped Mountain, 3 untapped Forests; hand Szarel, Genesis Shepherd and Lightning Bolt; graveyard Evolving Wilds. Opp: nothing. Library: Forests.",
+  "play": [
+   "Main phase 1: cast Szarel with the five lands.",
+   "Play Evolving Wilds from Your graveyard.",
+   "Activate Evolving Wilds (tap and sacrifice it). Szarel's trigger targets Lab Bear and resolves; then the search resolves: a Forest onto the battlefield tapped.",
+   "Try to play Evolving Wilds from the graveyard again. It must be refused.",
+   "Sacrifice the Treasure for {R} and cast Lightning Bolt at Opp."
+  ],
+  "expect": [
+   {
+    "what": "Szarel costs {2}{B}{R}{G}.",
+    "rule": "601.2f"
+   },
+   {
+    "what": "With Szarel, Evolving Wilds can be played from the graveyard as the land play of the turn, untapped and usable at once.",
+    "rule": "305.1, 305.2, 302.6"
+   },
+   {
+    "what": "Sacrificing it as a cost triggers Szarel, whose trigger resolves before the search: two +1/+1 counters (Szarel's power), Lab Bear is 4/4.",
+    "rule": "603.3, 603.10a, 602.2b"
+   },
+   {
+    "what": "Szarel can't be the target of its own trigger; choosing no target at all would be allowed.",
+    "rule": "601.2c, 603.3d"
+   },
+   {
+    "what": "Evolving Wilds, back in the graveyard, can't be played again: the land play is used. The Forest that was fetched didn't use one.",
+    "rule": "305.2b, 305.4"
+   },
+   {
+    "what": "Sacrificing the Treasure doesn't trigger Szarel, as it is a token: Lab Bear stays 4/4. Opp is at 37.",
+    "rule": "111.10a, 603.2"
+   }
+  ]
+ },
+ {
+  "id": "R4-026",
+  "status": "ok",
+  "setup": "3 seats (You, Opp, Cara), 40 life each, Your turn 3, main phase 1. Your commander Arcades stays in the command zone. You: Assemble the Players and Windreader Sphinx on the battlefield, 11 untapped Plains; hand Dusk // Dawn; graveyard Den Protector. Opp: Lab Bear. Cara: Lab Dragon. Your library from the top: Interface Ace, Cid, Freeflier Pilot, then Forests.",
+  "play": [
+   "Main phase 1: cast Interface Ace from the top of Your library with two Plains.",
+   "With nine Plains untapped, try to cast Cid from the top of the library. It must be refused.",
+   "Cast Dusk from hand with four Plains; resolve it.",
+   "Cast Dawn from the graveyard with the last five Plains; resolve it."
+  ],
+  "expect": [
+   {
+    "what": "Interface Ace (power 0) can be cast from the library for its normal {1}{W}.",
+    "rule": "601.3, 601.2f"
+   },
+   {
+    "what": "Cid, though of power 2 and affordable, can't be cast from the library: the permission works once each turn.",
+    "rule": "601.3"
+   },
+   {
+    "what": "Dusk ({2}{W}{W}) destroys Your Windreader Sphinx, whose power is exactly 3, and Cara's Lab Dragon; Interface Ace (0/4) and Opp's Lab Bear stay.",
+    "rule": "709.3b, 608.2c, 701.8a"
+   },
+   {
+    "what": "Dawn can be cast from the graveyard straight away for {3}{W}{W}.",
+    "rule": "702.127a, 709.3a"
+   },
+   {
+    "what": "Dawn returns Den Protector to Your hand and leaves the Sphinx (power 3) in the graveyard; nothing is chosen or targeted.",
+    "rule": "608.2c, 208.1"
+   },
+   {
+    "what": "The whole card Dusk // Dawn is exiled after Dawn resolves.",
+    "rule": "702.127a"
+   }
+  ]
+ },
+ {
+  "id": "R4-027",
+  "status": "ok",
+  "setup": "2 seats (You, Opp), 40 life each, Your turn 3, main phase 1. Your commander Galadriel stays in the command zone. You: Gala Greeters on the battlefield, 9 untapped Forests; hand Galadhrim Brigade and Den Protector. Opp: nothing. Libraries: Forests.",
+  "play": [
+   "Main phase 1: cast Galadhrim Brigade paying squad twice, with seven Forests.",
+   "It enters: Gala Greeters' trigger, choose the Treasure. Resolve it and the squad trigger.",
+   "The two tokens enter: for Gala Greeters' two triggers choose the +1/+1 counter for one and the life for the other. Resolve both.",
+   "Cast Den Protector face up with the last two Forests; it enters."
+  ],
+  "expect": [
+   {
+    "what": "The total cost is {4}{G}{G}{G}: {2}{G} plus {1}{G} twice.",
+    "rule": "702.157a, 601.2f"
+   },
+   {
+    "what": "Squad makes two tokens at the same time, copies of the Brigade; the tokens don't make more (their squad cost wasn't paid) and they aren't cast.",
+    "rule": "702.157a, 707.2"
+   },
+   {
+    "what": "Gala Greeters triggers once for the Brigade and once for each token. Each trigger needs a mode not yet chosen this turn, so all three are used: one tapped Treasure, one counter, 2 life (You 42).",
+    "rule": "700.2b, 603.2c"
+   },
+   {
+    "what": "Each of the three Brigades is 4/4, boosted by the other two and not by itself.",
+    "rule": "613.4c"
+   },
+   {
+    "what": "Gala Greeters is 5/5: 1/1, one counter, and +1/+1 from each of three Brigades.",
+    "rule": "613.4c, 122.1a"
+   },
+   {
+    "what": "When Den Protector enters no mode is left: the Greeters' trigger does nothing and leaves the stack, with no choice offered. Den Protector, not an Elf, is 2/1.",
+    "rule": "603.3c, 700.2b"
+   }
+  ]
+ },
+ {
+  "id": "R4-028",
+  "status": "ok",
+  "setup": "2 seats (You, Opp), 40 life each, Your turn 3, main phase 1. Your commander Aerid Konstrari is in the command zone and hasn't been cast yet; Kediss is an ordinary card of the deck here, not a commander. You: The Fire Crystal, Professional Face-Breaker and Kediss, Emberclaw Familiar on the battlefield, 2 untapped Mountains and 2 untapped Forests; hand Ragavan, Nimble Pilferer. Opp: no creatures. Opp's library from the top: Lightning Bolt, then Forests. Your library: Forests.",
+  "play": [
+   "Main phase 1: cast Aerid Konstrari from the command zone with one Mountain and two Forests; resolve its trigger (a Heartwood token).",
+   "Cast Ragavan for its dash cost with the last Mountain.",
+   "Attack Opp with Aerid Konstrari, Ragavan and Kediss; no blocks. Resolve all damage triggers.",
+   "Still in combat, cast the exiled Lightning Bolt at Opp, paying {R} by sacrificing one Treasure.",
+   "Main phase 2: sacrifice the other Treasure to Professional Face-Breaker; a Forest is exiled; play it.",
+   "Go to the end step and resolve the dash trigger."
+  ],
+  "expect": [
+   {
+    "what": "The Fire Crystal takes {1} off both red spells: Aerid Konstrari costs {R}{G}{G}, Ragavan's dash {R}.",
+    "rule": "601.2f, 118.9d, 118.7a"
+   },
+   {
+    "what": "All three attackers deal 8 in all (5 + 2 + 1): Opp at 32. Aerid could attack the turn it was cast thanks to The Fire Crystal's haste.",
+    "rule": "702.10b, 510.2"
+   },
+   {
+    "what": "Professional Face-Breaker triggers once, not once per creature; with Ragavan's that makes exactly two Treasures.",
+    "rule": "603.2c"
+   },
+   {
+    "what": "Kediss triggers for Aerid Konstrari only (Ragavan and Kediss aren't commanders here), and as there is no other opponent it deals nothing: Opp isn't hit again.",
+    "rule": "603.2, 903.3"
+   },
+   {
+    "what": "You may cast Opp's exiled Lightning Bolt this turn with Your own mana: Opp ends at 29.",
+    "rule": "601.3, 109.5"
+   },
+   {
+    "what": "The Forest exiled with the Face-Breaker may be played as Your land for the turn. At the end step Ragavan returns to Your hand.",
+    "rule": "305.2, 702.109a, 603.7"
+   }
+  ]
+ }
+]

@@ -86,7 +86,7 @@ describe('PG-01: choose one that hasn\'t been chosen this turn', () => {
     const g = setup('Muster');
     cast(g, 'Muster');
     const seen: (Record<string, string> | undefined)[] = [];
-    drive(g, (x) => (x.kind === 'choose_modes' ? (seen.push(x.unavailable), [String(seen.length - 1)]) : x.kind === 'order_items' ? undefined : undefined));
+    drive(g, (x) => (x.kind === 'choose_modes' ? (seen.push(x.unavailable), [String(seen.length - 1)]) : x.kind === 'order_items' ? /* two different modes: their order is the player's (603.3b) */ (x as unknown as { items: { id: string }[] }).items.map((i) => i.id) : undefined));
     expect(seen).toEqual([undefined, { 0: 'already chosen this turn' }]);
     expect(g.t.players[0].life).toBe(43);
   });
@@ -190,7 +190,7 @@ describe('PG-03 / PG-04 / PG-07 / PG-08: what the table is told', () => {
     g.act({ kind: 'cast', seat: 0, iid: g.hand('Bear'), pay: { self: true } }); drive(g);
     expect(notes(g)).toMatch(/Lady: Gabo adds \{G\}\{G\}\{G\} \(floating until the end of the phase\)/);
     expect(manaWords({ C: 8 })).toBe('8 colourless');
-    expect(manaWords({ U: 1, any: 2 })).toBe('{U} and 2 mana of any type');
+    expect(manaWords({ U: 1, any: 2 })).toBe('{U} and 2 mana of any colours');
     expect(addsWords('You', { G: 1 })).toBe('You add {G}');
   });
 

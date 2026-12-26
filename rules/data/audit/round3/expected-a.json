@@ -1,0 +1,992 @@
+[
+ {
+  "id": "R3-001",
+  "status": "ok",
+  "setup": "2 seats. You (active, turn 3, main 1): 4 untapped Mountains, Lab Bear and Lab Elf; Fast Forward in hand. Opp: Lab Bear, Lab Dragon, no cards that matter in hand. Life 40 / 40.",
+  "play": [
+   "Main 1: You try to cast Fast Forward with the 4 Mountains (nobody attacked yet).",
+   "Combat: You attack Opp with both Lab Bear and Lab Elf. Opp declares no blocks.",
+   "Main 2: You cast Fast Forward, tapping all 4 Mountains. It resolves. You end the turn.",
+   "Turn 4 (Opp): Opp plays nothing. In declare attackers Opp first tries to attack with nothing, then with Lab Bear only, then attacks You with Lab Bear and Lab Dragon. You do not block."
+  ],
+  "expect": [
+   {
+    "what": "In main 1 Fast Forward costs {4}{R} and is refused: 4 Mountains are not enough.",
+    "rule": "601.2f, 118.7a"
+   },
+   {
+    "what": "In main 2 it costs exactly {3}{R}: two attackers at the same opponent are still one opponent attacked, so the discount is 1, not 2. All 4 Mountains are tapped.",
+    "rule": "601.2f, 118.7a"
+   },
+   {
+    "what": "Opp is at 38 after the first combat.",
+    "rule": "510.2"
+   },
+   {
+    "what": "Both of Opp's creatures are goaded; none of yours is.",
+    "rule": "701.15a"
+   },
+   {
+    "what": "On turn 4 declaring no attack, or only the Bear, is refused: both creatures are able to attack and must.",
+    "rule": "701.15b, 508.1d"
+   },
+   {
+    "what": "With no other player to attack, both may (and must) attack You although You goaded them. You go to 33.",
+    "rule": "701.15b, 508.1d"
+   }
+  ]
+ },
+ {
+  "id": "R3-002",
+  "status": "ok",
+  "setup": "2 seats. You (active, turn 3): Swamp, Mountain, 3 Plains, a Lab Relic; hand exactly Smaug, Wicked Worm and Damn; library all Forests. Opp: Lab Relic, Emerald Medallion, Slippery Bogbonder (already on the battlefield, no counters), Lab Bear; does nothing on its own turn. Life 40 / 40.",
+  "play": [
+   "Turn 3 main 1: You cast Smaug with all 5 lands. It resolves and its enter trigger resolves.",
+   "You try to use a new Treasure for mana this turn. Then You end the turn without attacking.",
+   "Turn 4 (Opp): Opp does nothing and attacks with nothing.",
+   "Turn 5: You untap, draw a Forest, do not play it. Main 1: You try to cast Damn for {B}{B} (Swamp and a Treasure) with Slippery Bogbonder as target.",
+   "You then cast Damn for its overload cost, paying with the 3 Plains and one Treasure (making {B}). Smaug's trigger resolves, then Damn resolves."
+  ],
+  "expect": [
+   {
+    "what": "Smaug makes exactly 2 Treasures (Opp's Relic and Medallion; your own Relic is not counted), both tapped, so neither can make mana on turn 3.",
+    "rule": "608.2h, 111.10a, 701.26a"
+   },
+   {
+    "what": "Aiming the {B}{B} Damn at the hexproof Bogbonder is refused.",
+    "rule": "702.11b, 601.2c"
+   },
+   {
+    "what": "Overloaded, Damn costs {2}{W}{W}, paid by 3 Plains and one Treasure for the generic part, and asks for no target.",
+    "rule": "702.96a, 702.96b, 118.9"
+   },
+   {
+    "what": "Casting Damn triggers Smaug once, because Treasure mana was spent on it. The trigger resolves before Damn: You draw 1 card and are at 39.",
+    "rule": "603.2, 603.3, 601.2h"
+   },
+   {
+    "what": "Damn destroys Smaug, Slippery Bogbonder and Lab Bear, hexproof or not. One tapped-then-untapped Treasure is left to You; You have 2 cards in hand (both Forests).",
+    "rule": "702.96b, 701.8a"
+   }
+  ]
+ },
+ {
+  "id": "R3-003",
+  "status": "ok",
+  "setup": "2 seats. You (active, turn 3): 4 Forests, Professional Face-Breaker; hand only Mutagen Man, Living Ooze; library top card is a Forest. Opp: one untapped Lab Bear. Life 40 / 40.",
+  "play": [
+   "Combat: You attack Opp with Professional Face-Breaker. Opp tries to block with the lone Lab Bear, then takes the damage.",
+   "Main 2: You cast Mutagen Man with X = 2, tapping the 4 Forests. It resolves and its trigger resolves. No mana is left in any land.",
+   "You activate the first Mutagen token targeting Professional Face-Breaker. With that ability still on the stack You try to activate the second one. Then the first resolves.",
+   "You activate the second Mutagen token targeting Mutagen Man; it resolves.",
+   "You sacrifice the Treasure to Professional Face-Breaker's ability; it resolves. You play the exiled Forest."
+  ],
+  "expect": [
+   {
+    "what": "A single creature may not block Face-Breaker (menace). Opp goes to 38 and You make one untapped Treasure.",
+    "rule": "702.111b, 603.2"
+   },
+   {
+    "what": "Mutagen Man with X = 2 costs {2}{G}{G}, all 4 Forests, and makes 2 Mutagen tokens.",
+    "rule": "601.2b, 601.2f, 107.3"
+   },
+   {
+    "what": "Each Mutagen ability costs {0} mana plus tapping and sacrificing the token: You can use them with no mana, on the turn the tokens were made.",
+    "rule": "118.7, 602.2b, 302.6"
+   },
+   {
+    "what": "The second Mutagen cannot be activated while the first ability is on the stack (sorcery timing).",
+    "rule": "602.5d, 111.10v"
+   },
+   {
+    "what": "Afterwards Face-Breaker is 3/4 and Mutagen Man is 3/4, both tokens are gone.",
+    "rule": "122.1a, 701.21a"
+   },
+   {
+    "what": "The Treasure is the whole cost of Face-Breaker's ability. The exiled Forest can be played as the land for the turn.",
+    "rule": "602.2b, 305.2"
+   }
+  ]
+ },
+ {
+  "id": "R3-004",
+  "status": "ok",
+  "setup": "4 seats. You (active, turn 3): 1 Mountain, 5 Forests, Emerald Medallion, Lab Bear, Lab Elf; hand Greater Gargadon and Ramunap Excavator. Dani has no creatures. All at 40. No land is played this turn.",
+  "play": [
+   "Main 1: You try to cast Greater Gargadon from hand normally.",
+   "You suspend it, paying with the Mountain.",
+   "You cast Ramunap Excavator, tapping exactly 2 Forests. With it on the stack You sacrifice Emerald Medallion to Greater Gargadon's ability. That ability resolves, then Excavator resolves.",
+   "Still in main 1, one at a time, letting each resolve: You sacrifice to the same ability Lab Bear, Lab Elf, Ramunap Excavator, the tapped Mountain, the 2 tapped Forests and the 3 untapped Forests.",
+   "The last trigger resolves; You choose to cast Greater Gargadon. It resolves.",
+   "Combat: You attack Dani with Greater Gargadon; no block."
+  ],
+  "expect": [
+   {
+    "what": "Greater Gargadon is red: Emerald Medallion does not reduce its {9}{R} (6 lands cannot cast it), and suspending costs {R}.",
+    "rule": "118.7a, 702.62a"
+   },
+   {
+    "what": "Suspending uses no stack and exiles it face up with 10 time counters.",
+    "rule": "702.62a, 116.2f"
+   },
+   {
+    "what": "Ramunap Excavator costs {1}{G} with the Medallion. Sacrificing the Medallion afterwards, with the spell on the stack, changes nothing about it: it still resolves.",
+    "rule": "601.2f, 601.2h"
+   },
+   {
+    "what": "Each sacrifice removes one counter; tapped lands may be sacrificed. The ability resolves above Excavator, so 9 counters are left when Excavator enters, and the 10th sacrifice removes the last.",
+    "rule": "702.62b, 602.2b"
+   },
+   {
+    "what": "When the last counter goes, a trigger lets You cast it at once without mana, even though this is not your upkeep and You have no lands.",
+    "rule": "702.62a, 118.9"
+   },
+   {
+    "what": "It enters with haste as a 9/7 and may attack this turn: Dani goes to 31.",
+    "rule": "702.62a, 702.10b"
+   }
+  ]
+ },
+ {
+  "id": "R3-005",
+  "status": "ok",
+  "setup": "4 seats. You (active, turn 3): 2 Plains, 1 Forest, Gloryheath Lynx, Lab Bear, Chandra, Acolyte of Flame (loyalty 4); hand Fyndhorn Elves and Hour of Reckoning. Opp: Lab Dragon. Cara: Slippery Bogbonder. Dani: Lab Bear.",
+  "play": [
+   "Main 1: You use Chandra's second 0 ability (the one that makes tokens); it resolves.",
+   "You cast Fyndhorn Elves with the Forest; it resolves.",
+   "You cast Hour of Reckoning: the 2 Plains pay {W}{W}. First You try to have Lab Bear pay the third {W}. Then You tap Gloryheath Lynx for the third {W}, and the 2 Elemental tokens, Lab Bear and the new Fyndhorn Elves for {1} each. It resolves.",
+   "You go to the end step."
+  ],
+  "expect": [
+   {
+    "what": "The full cost {4}{W}{W}{W} is payable with 2 lands and 5 creatures.",
+    "rule": "702.51a, 702.51b"
+   },
+   {
+    "what": "A green creature cannot pay for {W}; Lab Bear pays only generic mana here. The white Lynx can pay {W}.",
+    "rule": "702.51a"
+   },
+   {
+    "what": "Fyndhorn Elves may be tapped for convoke on the turn it entered, although its own {T} ability could not be used.",
+    "rule": "702.51a, 302.6"
+   },
+   {
+    "what": "On resolution every nontoken creature is destroyed: your Lynx, Bear and Elves, Opp's Dragon, Cara's hexproof Bogbonder and Dani's Bear. Creatures tapped for convoke are not spared.",
+    "rule": "701.8a, 702.11b"
+   },
+   {
+    "what": "The 2 Elemental tokens survive (tapped), and Chandra stays with loyalty 4.",
+    "rule": "111.1, 701.8a"
+   },
+   {
+    "what": "At the beginning of the end step You sacrifice the 2 Elementals.",
+    "rule": "603.7, 701.21a"
+   }
+  ]
+ },
+ {
+  "id": "R3-006",
+  "status": "ok",
+  "setup": "3 seats. You (active, turn 3): 4 Swamps; hand Damn; no land plays during the whole scene. Opp: Jubilant Skybonder, 3 untapped Plains; hand Aven Interrupter. Cara: Lab Dragon. Nobody attacks or casts anything else.",
+  "play": [
+   "Turn 3 main 1: You try to cast Damn for {B}{B} on Jubilant Skybonder paying only 2 Swamps, then cast it paying all 4.",
+   "Opp responds by casting Aven Interrupter with 3 Plains. It resolves; its trigger targets Damn and resolves.",
+   "You try to cast Damn from exile this same turn.",
+   "Turns 4 and 5 (Opp, Cara) pass with no actions.",
+   "Turn 6 (You) main 1: You start casting the plotted Damn. With Cara's Lab Dragon as target look at the price, then take it back. Cast it with Jubilant Skybonder as target, paying 4 Swamps. It resolves."
+  ],
+  "expect": [
+   {
+    "what": "The first Damn costs {2}{B}{B} because it targets an opponent's flier under Skybonder. Two Swamps are not enough.",
+    "rule": "601.2f, 118.7"
+   },
+   {
+    "what": "Interrupter's trigger exiles Damn from the stack. It is not countered, no creature is destroyed, and it is plotted in exile, owned by You.",
+    "rule": "702.170c, 608.2b"
+   },
+   {
+    "what": "Damn cannot be cast on turn 3 again. It can on turn 6 in your main phase with an empty stack.",
+    "rule": "702.170d"
+   },
+   {
+    "what": "On turn 6, aimed at Cara's Dragon it would cost {2} (Interrupter's tax for casting from exile only; Cara's Dragon has no Skybonder tax).",
+    "rule": "118.9d, 601.2f"
+   },
+   {
+    "what": "Aimed at Skybonder it costs {4}: nothing for the card, {2} for exile and {2} for the target. The overload cost is not on offer.",
+    "rule": "118.9a, 118.9d, 702.170d"
+   },
+   {
+    "what": "Skybonder is destroyed and Damn goes to your graveyard.",
+    "rule": "701.8a, 608.2n"
+   }
+  ]
+ },
+ {
+  "id": "R3-007",
+  "status": "ok",
+  "setup": "2 seats. You (active, turn 3): 2 Forests, 2 Islands, Starfield Vocalist, Coiling Oracle, all untapped; hand only Rally the Galadhrim. Library from the top: Fyndhorn Elves, Forest, Ramunap Excavator, then Forests.",
+  "play": [
+   "Main 1: You cast Rally the Galadhrim with the 4 lands, target Coiling Oracle, and pay conspire by tapping Starfield Vocalist and Coiling Oracle.",
+   "The conspire trigger resolves; for the copy You choose Starfield Vocalist as the new target.",
+   "The copy resolves, then the original resolves, then every trigger resolves one at a time."
+  ],
+  "expect": [
+   {
+    "what": "Conspire is payable with the blue Vocalist and the green-blue Oracle; tapping Oracle does not stop it being the target. The mana paid is {2}{G}{U}.",
+    "rule": "702.78a, 118.8"
+   },
+   {
+    "what": "The copy is put on the stack above the original and is not cast. You may choose a new target for it, and it resolves first.",
+    "rule": "702.78a, 707.10"
+   },
+   {
+    "what": "The copy makes a token Starfield Vocalist (untapped, with no warp exile at the end step).",
+    "rule": "707.2, 111.2"
+   },
+   {
+    "what": "The original then makes a token Coiling Oracle. With two Vocalists its enter ability triggers 3 times (not 2 and not 4).",
+    "rule": "603.2d"
+   },
+   {
+    "what": "The three triggers in turn: Fyndhorn Elves to hand, Forest onto the battlefield untapped, Ramunap Excavator to hand. You end with 5 lands and 2 cards in hand.",
+    "rule": "608.2c, 603.6a"
+   }
+  ]
+ },
+ {
+  "id": "R3-008",
+  "status": "ok",
+  "setup": "4 seats. You (active, turn 3): 6 Forests, Ilharg, the Raze-Boar, Lurking Predators; hand Ancient Greenwarden and Fyndhorn Elves. Library top: Salt Road Ambushers, then Forests. Opp: 2 Plains, hand Bilbo's Gambit, no creatures. Cara: 1 Plains, hand Swords to Plowshares, no creatures. All at 40.",
+  "play": [
+   "Main 1: You cast Ancient Greenwarden with the 6 Forests.",
+   "Opp responds with Bilbo's Gambit on Ancient Greenwarden, promising the gift to You, paying 2 Plains.",
+   "The Lurking Predators trigger resolves, then Bilbo's Gambit resolves.",
+   "You try to cast Fyndhorn Elves with the Treasure.",
+   "Combat: You attack Opp with Ilharg. Its trigger resolves: You put Ancient Greenwarden from hand attacking Cara. Cara tries to cast Swords to Plowshares on Ilharg. No blocks.",
+   "You go to the end step."
+  ],
+  "expect": [
+   {
+    "what": "Promising the gift adds no mana: the Gambit costs {1}{W}.",
+    "rule": "702.174a, 118.8"
+   },
+   {
+    "what": "Opp's spell triggers Lurking Predators once (your own Greenwarden did not trigger it). It resolves before the Gambit and puts Salt Road Ambushers onto the battlefield under You.",
+    "rule": "603.2, 603.3"
+   },
+   {
+    "what": "The Gambit gives You an untapped Treasure first, then returns Ancient Greenwarden to your hand.",
+    "rule": "702.174h, 702.174j"
+   },
+   {
+    "what": "For the rest of the turn nobody can cast spells: your Fyndhorn Elves and Cara's Swords are both refused.",
+    "rule": "601.3"
+   },
+   {
+    "what": "Ilharg's trigger still works because it does not cast: Greenwarden enters tapped and attacking, and You may point it at Cara while Ilharg attacks Opp. Opp goes to 34, Cara to 35.",
+    "rule": "508.4, 603.2a"
+   },
+   {
+    "what": "At the beginning of the end step Ancient Greenwarden returns to your hand. Ilharg stays on the battlefield.",
+    "rule": "603.7"
+   }
+  ]
+ },
+ {
+  "id": "R3-009",
+  "status": "ok",
+  "setup": "2 seats. You (active, turn 3): 3 Mountains, Vihaan, Goldwaker, Professional Face-Breaker; hand only Blasphemous Act; library all Forests; no land plays. Opp: Lab Bear, Lab Dragon; does nothing on its turn. Life 40 / 40.",
+  "play": [
+   "Turn 3: at the beginning of combat Vihaan's trigger resolves (You have no Treasure). You attack Opp with Professional Face-Breaker only; no blocks. You make a Treasure and end the turn.",
+   "Turn 4 (Opp): Opp does nothing.",
+   "Turn 5 main 1: You try to cast Blasphemous Act with 3 Mountains and the Treasure.",
+   "Turn 5 combat: Vihaan's trigger resolves and You choose to animate the Treasure. You declare no attackers.",
+   "Main 2: You cast Blasphemous Act. While paying, You tap the 3 Mountains and tap and sacrifice the Treasure for {R}. It resolves."
+  ],
+  "expect": [
+   {
+    "what": "In main 1 there are 4 creatures, so the cost is {4}{R}; the 4 mana You can make are not enough.",
+    "rule": "601.2f"
+   },
+   {
+    "what": "Vihaan makes the Treasure a 3/3 artifact creature until end of turn that keeps its mana ability. In main 2 it is still a creature.",
+    "rule": "611.2a, 205.1b"
+   },
+   {
+    "what": "In main 2 five creatures count (Vihaan, Face-Breaker, the Treasure, Opp's Bear and Dragon): the cost is {3}{R}.",
+    "rule": "601.2f, 118.7a"
+   },
+   {
+    "what": "The cost is fixed before mana is made: sacrificing the Treasure to pay leaves 4 creatures but the cost stays {3}{R} and the spell is cast.",
+    "rule": "601.2f, 601.2g, 601.2h"
+   },
+   {
+    "what": "Each remaining creature takes 13 damage: Vihaan, Face-Breaker, Lab Bear and Lab Dragon all die (Vihaan may go to the command zone if it is the commander). Players lose no life: You 40, Opp 38.",
+    "rule": "120.3, 704.5g"
+   }
+  ]
+ },
+ {
+  "id": "R3-010",
+  "status": "ok",
+  "setup": "2 seats. You (active, turn 3): 10 Forests and no other mana; hand Morophon, the Boundless and Smaug, Wicked Worm; commander Scion of the Ur-Dragon in the command zone, not cast before. Opp: no artifacts.",
+  "play": [
+   "Main 1: You try to cast Scion of the Ur-Dragon.",
+   "You cast Morophon with 7 Forests; it resolves and You choose Dragon.",
+   "You cast Scion of the Ur-Dragon from the command zone; it resolves.",
+   "You cast Smaug, Wicked Worm with the last 3 Forests; it resolves with its trigger."
+  ],
+  "expect": [
+   {
+    "what": "Before Morophon, Scion cannot be cast from Forests alone.",
+    "rule": "601.2h"
+   },
+   {
+    "what": "Morophon costs {7}. The creature type is chosen as it enters, with no chance to respond between entering and the choice.",
+    "rule": "614.1c, 614.12a"
+   },
+   {
+    "what": "Scion then costs {0}: all five coloured mana are taken away. No commander tax the first time.",
+    "rule": "601.2f, 118.7, 903.8"
+   },
+   {
+    "what": "Smaug costs {3}: only {B} and {R} are taken off, the unused {W}{U}{G} do not touch the generic part. Three Forests pay for it.",
+    "rule": "118.7, 601.2f"
+   },
+   {
+    "what": "Scion is 5/5 and Smaug 6/6. Morophon is a Dragon too, but stays 6/6 because it only helps others.",
+    "rule": "702.73a, 613.4c"
+   },
+   {
+    "what": "Smaug's trigger makes 0 Treasures.",
+    "rule": "608.2h"
+   }
+  ]
+ },
+ {
+  "id": "R3-011",
+  "status": "ok",
+  "setup": "2 seats. You (active, turn 3): 3 Forests, Salt Road Ambushers (face up), Skirk Alarmist; hand Mosswort Bridge and Hooded Hydra. Library from the top: Ancient Greenwarden, then Forests. Opp: nothing relevant; does nothing.",
+  "play": [
+   "Turn 3 main 1: You play Mosswort Bridge; its trigger resolves and You exile Ancient Greenwarden. You cast Hooded Hydra face down with the 3 Forests; it resolves. End the turn without attacking.",
+   "Turn 4 (Opp): nothing.",
+   "Turn 5 main 1, no land play: You tap Skirk Alarmist to turn the face-down Hydra face up. The ability resolves, then the Ambushers trigger resolves.",
+   "You activate Mosswort Bridge's second ability, paying {G} from a Forest and tapping the Bridge. On resolution You play the exiled card.",
+   "You go to the end step."
+  ],
+  "expect": [
+   {
+    "what": "Mosswort Bridge enters tapped; You see 4 cards, exile one face down (only You may look at it) and the other 3 go to the bottom.",
+    "rule": "702.75a, 614.1d"
+   },
+   {
+    "what": "Hooded Hydra is cast face down for {3} and is a nameless, colourless 2/2.",
+    "rule": "702.37c, 708.2a"
+   },
+   {
+    "what": "Turned up by Alarmist, with no morph cost paid, Hydra still gets its five +1/+1 counters as it turns up, so it does not die as a 0/0. It is then 5/5.",
+    "rule": "614.1e, 708.8, 704.5f"
+   },
+   {
+    "what": "Ambushers then add two counters: Hydra is 7/7 with 7 counters. Ambushers trigger once.",
+    "rule": "603.2, 122.1a"
+   },
+   {
+    "what": "Your total power is 11 (7 + 3 + 1) when the Bridge ability resolves, so Ancient Greenwarden (mana value 6) is cast without paying, right then.",
+    "rule": "608.2g, 607.2a, 118.9"
+   },
+   {
+    "what": "At the beginning of the end step Hooded Hydra is sacrificed; it dies with 7 counters and You make seven 1/1 Snake tokens.",
+    "rule": "603.7, 603.10a, 608.2h"
+   }
+  ]
+ },
+ {
+  "id": "R3-012",
+  "status": "ok",
+  "setup": "2 seats. You (active, turn 3): 6 Forests (call one of them A), 2 Islands, Ancient Greenwarden, Bristly Bill, Spine Sower (no counters); hand Temporal Tribulation; no land play. Opp does nothing.",
+  "play": [
+   "Main 1: You cast Temporal Tribulation with one Island, Forest A and another Forest, targets Ancient Greenwarden and Forest A. It resolves.",
+   "You go to the end step. The return trigger resolves. Put both Bristly Bill triggers on Bristly Bill and resolve them.",
+   "Still in this end step You cast Temporal Tribulation from the graveyard with the other Island and the 5 untapped Forests (Forest A included), targets Ancient Greenwarden and Forest A. It resolves.",
+   "Finish the turn. Turn 4 (Opp): Opp does nothing; at the beginning of Opp's end step the return trigger resolves, again both Bill triggers on Bill."
+  ],
+  "expect": [
+   {
+    "what": "The first cast costs {2}{U}. Exactly two permanents You control are chosen; a tapped land is a legal target.",
+    "rule": "601.2c, 601.2f"
+   },
+   {
+    "what": "At your end step both return together; Forest A comes back untapped as a new object.",
+    "rule": "603.7, 400.7"
+   },
+   {
+    "what": "Bill triggers twice from the one land, because Greenwarden entering at the same time already counts. Bill becomes 4/4.",
+    "rule": "603.2d, 603.6a"
+   },
+   {
+    "what": "Flashback costs {5}{U}, can be used during the end step, and exiles the card afterwards.",
+    "rule": "702.34a, 118.9"
+   },
+   {
+    "what": "The second pair does not return this turn: that end step has already begun. It returns at the beginning of the end step of Opp's turn 4, under your control.",
+    "rule": "513.2, 603.7a"
+   },
+   {
+    "what": "On that return Bill triggers twice again and is 6/6.",
+    "rule": "603.2d, 122.1a"
+   }
+  ]
+ },
+ {
+  "id": "R3-013",
+  "status": "ok",
+  "setup": "2 seats. You (active, turn 3): 9 Mountains, Lab Dragon, Lab Bear; hand Embercleave and Great Train Heist. Opp: no creatures. Life 40 / 40.",
+  "play": [
+   "Combat: You attack Opp with Lab Dragon and Lab Bear. In the declare blockers step (no blocks) You cast Embercleave with 4 Mountains; it resolves, and its trigger targets Lab Dragon and resolves.",
+   "Same step: You cast Great Train Heist with the first mode (untap, extra combat) and the third mode (Treasures, target Opp), with the other 5 Mountains. It resolves.",
+   "Combat damage is dealt in both damage steps; the Treasure triggers resolve.",
+   "In the additional combat You attack Opp again with Lab Dragon and Lab Bear; cast nothing."
+  ],
+  "expect": [
+   {
+    "what": "With two attackers Embercleave costs {2}{R}{R}.",
+    "rule": "601.2f, 118.7a"
+   },
+   {
+    "what": "Great Train Heist with these modes costs {R} + {2}{R} + {R} = {2}{R}{R}{R}.",
+    "rule": "702.172a, 601.2f"
+   },
+   {
+    "what": "Untapping does not take the attackers out of combat: they still deal damage in the first combat, and can attack again in the next.",
+    "rule": "506.4b"
+   },
+   {
+    "what": "First combat: Dragon (6/6, double strike, trample) deals 6 and 6, Bear 2. Opp is at 26.",
+    "rule": "702.4b, 510.4"
+   },
+   {
+    "what": "Three tapped Treasures come from that combat: Dragon twice, Bear once.",
+    "rule": "603.2c, 111.10a"
+   },
+   {
+    "what": "After the end of the first combat comes another combat directly, with no main phase between. It deals 14 again: Opp ends at 12 and You have 6 Treasures, all tapped.",
+    "rule": "500.8, 603.2c"
+   }
+  ]
+ },
+ {
+  "id": "R3-014",
+  "status": "ok",
+  "setup": "3 seats. You (active, turn 3): 2 Plains; hand Journey to Nowhere, Force of Vigor, Fyndhorn Elves. Opp: no lands, Lab Bear; hand Force of Vigor, Fyndhorn Elves, Suture Priest. Cara: Lab Relic.",
+  "play": [
+   "Main 1: You try to cast your own Force of Vigor by exiling Fyndhorn Elves.",
+   "You cast Journey to Nowhere with the 2 Plains; it resolves; its enter trigger targets Opp's Lab Bear.",
+   "With that trigger on the stack Opp casts Force of Vigor by exiling a card from hand, targets Journey to Nowhere and Cara's Lab Relic. It resolves.",
+   "The rest of the stack resolves."
+  ],
+  "expect": [
+   {
+    "what": "You cannot use the exile cost of Force of Vigor on your own turn; with 2 Plains You cannot cast it at all.",
+    "rule": "118.9, 601.3"
+   },
+   {
+    "what": "Opp casts it on your turn with no mana, exiling exactly one green card: Fyndhorn Elves qualifies, Suture Priest is not accepted.",
+    "rule": "118.9, 601.2b, 601.2h"
+   },
+   {
+    "what": "Both targets are destroyed, Journey to Nowhere and Cara's Lab Relic (a third player's permanent is a legal target).",
+    "rule": "601.2c, 701.8a"
+   },
+   {
+    "what": "Journey's leave trigger goes on the stack above the enter trigger and resolves first: nothing is exiled yet, so nothing returns.",
+    "rule": "603.3, 603.6c, 607.2a"
+   },
+   {
+    "what": "Then the enter trigger exiles Opp's Lab Bear, although Journey is gone. The Bear never comes back.",
+    "rule": "113.7a, 608.2b"
+   }
+  ]
+ },
+ {
+  "id": "R3-015",
+  "status": "ok",
+  "setup": "2 seats. You (active, turn 3): 1 Forest, 1 Mountain; hand only Fyndhorn Elves; graveyard exactly Detective's Phoenix, Fast Forward, Emerald Medallion. Opp: Lab Bear, 1 Plains; hand Swords to Plowshares. Life 40 / 40.",
+  "play": [
+   "Main 1: You cast Fyndhorn Elves with the Forest; it resolves.",
+   "You cast Detective's Phoenix from the graveyard with bestow, target Fyndhorn Elves: pay {R} from the Mountain and collect evidence by exiling Fast Forward and Emerald Medallion. It resolves.",
+   "Combat: You attack Opp with Fyndhorn Elves; Lab Bear cannot block it.",
+   "Main 2: Opp casts Swords to Plowshares on Fyndhorn Elves; it resolves."
+  ],
+  "expect": [
+   {
+    "what": "The Phoenix can be cast from the graveyard only with bestow: {R} plus exiling cards of total mana value 6 or more.",
+    "rule": "702.103a, 701.59a, 118.9a"
+   },
+   {
+    "what": "The Phoenix itself is on the stack by then and cannot be exiled as evidence; Fast Forward (5) and the Medallion (2) make 7 and both are needed.",
+    "rule": "601.2a, 601.2h, 701.59b"
+   },
+   {
+    "what": "As a bestowed Aura it makes the Elves 3/3 with flying and haste, so they attack on the turn they were cast. Lab Bear cannot block. Opp goes to 37.",
+    "rule": "702.103b, 702.10b, 702.9b"
+   },
+   {
+    "what": "Swords exiles the Elves and You gain 3, the power with the Phoenix on: You are at 43.",
+    "rule": "608.2h"
+   },
+   {
+    "what": "The Phoenix does not go to the graveyard: it stays on the battlefield, untapped, as a 2/2 enchantment creature with flying and haste.",
+    "rule": "702.103f"
+   }
+  ]
+ },
+ {
+  "id": "R3-016",
+  "status": "ok",
+  "setup": "2 seats. You (active, turn 3): 5 Plains, Kambal, Profiteering Mayor, Suture Priest; hand Exalted Sunborn. Opp: Chandra, Acolyte of Flame (loyalty 4), no creatures. Life 40 / 40. Answer yes to every Suture Priest question.",
+  "play": [
+   "Turn 3 main 1: You cast Exalted Sunborn for its mana cost, not for warp, with the 5 Plains. End the turn without attacking.",
+   "Turn 4 (Opp) main 1: Opp uses Chandra's second 0 ability (two Elementals). Of your triggers, the two from Suture Priest resolve first, then Kambal's.",
+   "Your own new triggers resolve. Opp does not attack. Go to the end step and let its triggers resolve."
+  ],
+  "expect": [
+   {
+    "what": "Both prices are offered for Sunborn, {3}{W}{W} and warp {1}{W}. Cast for the full price it is not exiled at the end step. Suture Priest triggers: You 41.",
+    "rule": "702.185a, 118.9, 603.6a"
+   },
+   {
+    "what": "Opp makes only 2 Elementals: your Sunborn does not double an opponent's tokens. Suture Priest triggers twice: Opp 38.",
+    "rule": "614.1a, 603.2c"
+   },
+   {
+    "what": "Kambal's copying ability triggers once for both tokens and would make 2; Sunborn makes it 4, all tapped, under You.",
+    "rule": "603.2c, 614.1a, 616.1"
+   },
+   {
+    "what": "Kambal's second ability triggers once for those 4: Opp 37, You 42. Suture Priest triggers 4 times: You end at 46.",
+    "rule": "603.2c, 603.2"
+   },
+   {
+    "what": "At the end step Opp's 2 Elementals are sacrificed. Your 4 copies stay: neither haste nor the sacrifice is copied.",
+    "rule": "707.2, 603.7c"
+   }
+  ]
+ },
+ {
+  "id": "R3-017",
+  "status": "ok",
+  "setup": "2 seats. You (active, turn 3): 2 Forests, 1 Plains, Starfield Mystic; hand Overlord of the Hauntwoods, Journey to Nowhere. Opp: Lab Dragon, no lands; hand Force of Vigor, Fyndhorn Elves.",
+  "play": [
+   "Main 1: You cast Overlord of the Hauntwoods for its impending cost with the 2 Forests; it and its trigger resolve.",
+   "You cast Journey to Nowhere with the Plains; it resolves. When its trigger asks for a target You look for Overlord, then choose Lab Dragon. It resolves.",
+   "You move to combat. In the beginning of combat step Opp casts Force of Vigor by exiling Fyndhorn Elves, targets Overlord of the Hauntwoods and Journey to Nowhere. It and all triggers resolve."
+  ],
+  "expect": [
+   {
+    "what": "With Starfield Mystic the impending cost {1}{G}{G} becomes {G}{G}, and Journey to Nowhere costs {W}.",
+    "rule": "118.9d, 118.7a, 601.2f"
+   },
+   {
+    "what": "Overlord enters with 4 time counters and is not a creature, but its enter trigger still makes the Everywhere land.",
+    "rule": "702.176a, 603.6a"
+   },
+   {
+    "what": "Everywhere enters tapped and has all five basic land types, each with its mana.",
+    "rule": "305.6, 614.1c"
+   },
+   {
+    "what": "Overlord is not a legal target for Journey's trigger, because it is not a creature.",
+    "rule": "702.176a, 601.2c, 603.3d"
+   },
+   {
+    "what": "Force of Vigor destroys both enchantments; Starfield Mystic triggers twice and becomes 4/4.",
+    "rule": "603.2c, 603.10a"
+   },
+   {
+    "what": "Lab Dragon returns to the battlefield under Opp's control. The Everywhere token stays with You.",
+    "rule": "603.6c, 607.2a"
+   }
+  ]
+ },
+ {
+  "id": "R3-018",
+  "status": "ok",
+  "setup": "4 seats. You (active, turn 3): 2 Plains, 4 Mountains, Gloryheath Lynx; hand Cid, Freeflier Pilot and Embercleave. Library from the top: Forest, basic Plains, then Forests. Cara: no creatures. All at 40.",
+  "play": [
+   "Main 1: You cast Cid with the 2 Plains; it resolves. You activate saddle on Gloryheath Lynx by tapping Cid; it resolves.",
+   "Combat: You attack Cara with Gloryheath Lynx. Its trigger resolves and You take the Plains.",
+   "Still in declare attackers You cast Embercleave with the 4 Mountains; it resolves, its trigger targets Gloryheath Lynx and resolves. No blocks; damage.",
+   "Main 2: You play the Plains."
+  ],
+  "expect": [
+   {
+    "what": "Cid, cast this turn, can be tapped for saddle 2: its power is 2 and saddle does not use Cid's own {T} ability.",
+    "rule": "702.171a, 302.6"
+   },
+   {
+    "what": "Lynx is saddled when it attacks, so it triggers: the basic Plains is revealed and goes to your hand, the library is shuffled.",
+    "rule": "702.171b, 508.1m"
+   },
+   {
+    "what": "Embercleave costs {2}{R}{R}: one less for the attacker and one less for Cid, who still counts while tapped.",
+    "rule": "601.2f, 118.7a"
+   },
+   {
+    "what": "The Lynx is 3/4 with double strike, trample and lifelink: it deals 3 and 3. Cara is at 34 and You are at 46.",
+    "rule": "702.4b, 510.4, 702.15b"
+   }
+  ]
+ },
+ {
+  "id": "R3-019",
+  "status": "ok",
+  "setup": "2 seats. You (active, turn 3): 11 Forests, Lab Bear, Lab Elf (no counters); hand Slippery Bogbonder; graveyard Increasing Savagery. Opp: 1 Plains, no creatures; hand Swords to Plowshares. Life 40 / 40.",
+  "play": [
+   "Main 1: You cast Increasing Savagery from the graveyard on Lab Bear with 7 Forests; it resolves.",
+   "Combat: You attack Opp with Lab Bear and Lab Elf. In declare attackers Opp casts Swords to Plowshares on Lab Bear.",
+   "You respond with Slippery Bogbonder from hand with 4 Forests; it resolves. Its trigger targets Lab Elf; on resolution You move all ten +1/+1 counters from Lab Bear to Lab Elf.",
+   "Swords to Plowshares resolves. Combat damage, no blocks."
+  ],
+  "expect": [
+   {
+    "what": "From the graveyard it costs {5}{G}{G}, puts ten counters (not five and not fifteen) on Lab Bear, now 12/12, and the card is exiled.",
+    "rule": "702.34a, 608.2c"
+   },
+   {
+    "what": "Slippery Bogbonder can be cast in response, at instant speed, for {3}{G}.",
+    "rule": "702.8a"
+   },
+   {
+    "what": "On resolution You choose how many counters to move and from which creatures. Lab Elf ends 11/11 with a hexproof counter and ten +1/+1 counters; Lab Bear is 2/2 with none.",
+    "rule": "122.5, 608.2d"
+   },
+   {
+    "what": "Swords still exiles Lab Bear; its power is 2 now, so You gain 2, not 12: You are at 42.",
+    "rule": "608.2h"
+   },
+   {
+    "what": "Lab Elf deals 11: Opp is at 29.",
+    "rule": "122.1a, 510.2"
+   }
+  ]
+ },
+ {
+  "id": "R3-020",
+  "status": "ok",
+  "setup": "2 seats. You (active, turn 3): 7 Forests; hand Cemetery Prowler, Fyndhorn Elves, Overlord of the Hauntwoods; graveyard one Forest. Opp: graveyard one Detective's Phoenix.",
+  "play": [
+   "Main 1: You cast Cemetery Prowler with 3 Forests; it resolves. Its trigger resolves: You exile Detective's Phoenix from Opp's graveyard.",
+   "You cast Fyndhorn Elves with 1 Forest; it resolves. You try to tap it for mana.",
+   "You cast Overlord of the Hauntwoods for its mana cost, not for impending, with the last 3 Forests; it and its trigger resolve."
+  ],
+  "expect": [
+   {
+    "what": "Cemetery Prowler costs {1}{G}{G}: it does not reduce itself.",
+    "rule": "601.2f, 113.6"
+   },
+   {
+    "what": "Its trigger has no target; on resolution You choose one card from any graveyard, and Opp's Phoenix may be chosen.",
+    "rule": "608.2d, 603.6a"
+   },
+   {
+    "what": "Fyndhorn Elves shares the creature type with the exiled card but still costs {G}: only generic mana is reduced.",
+    "rule": "118.7a"
+   },
+   {
+    "what": "Fyndhorn Elves cannot tap for mana this turn.",
+    "rule": "302.6, 602.5a"
+   },
+   {
+    "what": "Overlord shares two card types (enchantment and creature) with the single exiled card, so it costs {1}{G}{G}, two less.",
+    "rule": "601.2f, 118.7a, 607.2a"
+   },
+   {
+    "what": "Cast for its mana cost, Overlord is a 6/5 creature with no time counters, and makes one tapped Everywhere.",
+    "rule": "702.176a, 603.6a"
+   }
+  ]
+ },
+ {
+  "id": "R3-021",
+  "status": "ok",
+  "setup": "2 seats. You (active, turn 3): 7 Mountains, Tomik, Izzet Sparkmage; hand Chandra, Acolyte of Flame; graveyard Collective Defiance. Opp: Lab Dragon only. Life 40 / 40.",
+  "play": [
+   "Main 1: You cast Chandra with 3 Mountains; the prowess trigger and Chandra resolve.",
+   "You use Chandra's -2 on Collective Defiance. While it resolves You cast Collective Defiance with two modes, 4 damage to target creature (Lab Dragon) and 3 damage to target opponent or planeswalker (Opp), with the other 4 Mountains. Prowess resolves, then the spell resolves.",
+   "Combat: You attack Opp with Tomik."
+  ],
+  "expect": [
+   {
+    "what": "Chandra is a noncreature spell: Tomik becomes 2/3. Her -2 leaves her at loyalty 2.",
+    "rule": "702.108a, 606.4"
+   },
+   {
+    "what": "Collective Defiance is cast from the graveyard while the ability resolves and must be paid for: {1}{R}{R} plus {1} for the second mode, 4 mana.",
+    "rule": "608.2g, 702.120a, 601.2f"
+   },
+   {
+    "what": "That cast triggers prowess again: Tomik is 3/4 this turn.",
+    "rule": "702.108a"
+   },
+   {
+    "what": "Tomik adds 1 to each part: 5 damage kills the 5/5 Lab Dragon and Opp takes 4, to 36.",
+    "rule": "614.1a, 120.4b, 704.5g"
+   },
+   {
+    "what": "Collective Defiance is exiled, not put into the graveyard.",
+    "rule": "614.1a, 608.2n"
+   },
+   {
+    "what": "Tomik's combat damage gets no bonus: 3 damage, Opp at 33.",
+    "rule": "614.1a, 510.2"
+   }
+  ]
+ },
+ {
+  "id": "R3-022",
+  "status": "ok",
+  "setup": "2 seats. You (active, turn 3): 6 Forests, Eladamri, Korvecdal, Lab Bear, Lab Elf; hand only Guardian Project. Library from the top: Fyndhorn Elves, Forest, Lab Bear, then Forests. No land is played.",
+  "play": [
+   "Main 1: You cast Guardian Project with 4 Forests; it resolves.",
+   "You cast Fyndhorn Elves from the top of the library with 1 Forest; it resolves, and the Guardian Project trigger resolves.",
+   "You activate Eladamri's ability: {G} from the last Forest, tap Eladamri, tap Lab Elf and the new Fyndhorn Elves. On resolution You reveal the top card of the library."
+  ],
+  "expect": [
+   {
+    "what": "Fyndhorn Elves is cast from the library for {G}. Only You see the top card before it is cast.",
+    "rule": "601.2a, 601.2h, 401.5"
+   },
+   {
+    "what": "Guardian Project triggers once for it and You draw the Forest: 1 card in hand.",
+    "rule": "603.4, 603.6a"
+   },
+   {
+    "what": "Fyndhorn Elves may be tapped for Eladamri's cost on the turn it entered; that is not its own {T} ability.",
+    "rule": "302.6, 602.5a"
+   },
+   {
+    "what": "On resolution You choose between the hand and the top of the library. Lab Bear is revealed and enters without being cast or paid for.",
+    "rule": "608.2d"
+   },
+   {
+    "what": "Guardian Project does not trigger for this Lab Bear, because You control another creature with that name: no card is drawn, the hand stays at 1.",
+    "rule": "603.4"
+   }
+  ]
+ },
+ {
+  "id": "R3-023",
+  "status": "ok",
+  "setup": "3 seats. You (active, turn 3, no land played yet): 8 Forests; hand Walk-In Closet // Forgotten Cellar and a Forest; graveyard exactly Ramunap Excavator and Evolving Wilds.",
+  "play": [
+   "Main 1: You cast the Forgotten Cellar half with 5 Forests; it resolves, and its unlock trigger resolves.",
+   "You try to play Evolving Wilds from the graveyard.",
+   "You cast Ramunap Excavator from the graveyard with the last 3 Forests; it resolves.",
+   "You play Evolving Wilds from the graveyard, then tap and sacrifice it; the ability finds a Forest.",
+   "You try to play the Forest from hand."
+  ],
+  "expect": [
+   {
+    "what": "Only the half You cast counts: Forgotten Cellar costs {3}{G}{G}. It enters with that door unlocked and Walk-In Closet locked.",
+    "rule": "709.3a, 709.5d"
+   },
+   {
+    "what": "The unlock trigger happens as it enters.",
+    "rule": "709.5h"
+   },
+   {
+    "what": "Forgotten Cellar lets You cast spells, not play lands: with Walk-In Closet locked, Evolving Wilds cannot be played yet.",
+    "rule": "305.1, 709.5"
+   },
+   {
+    "what": "Ramunap Excavator is cast from the graveyard for its normal {2}{G}, and then Evolving Wilds can be played from there.",
+    "rule": "601.2f, 601.3, 305.1"
+   },
+   {
+    "what": "The sacrificed Evolving Wilds is exiled instead of going to the graveyard; the Forest enters tapped.",
+    "rule": "614.1a, 701.21a"
+   },
+   {
+    "what": "That was the land for the turn: the Forest in hand cannot be played.",
+    "rule": "305.2, 305.2b"
+   }
+  ]
+ },
+ {
+  "id": "R3-024",
+  "status": "ok",
+  "setup": "2 seats. You (active, turn 3): 4 Mountains, 1 Plains, Venat, Heart of Hydaelyn (front face up); hand only Djeru and Hazoret. Library from the top: Forest, Fast Forward, Anzrag, the Quake-Mole, Greater Gargadon, Forest, Forest, Forest, then Forests. Opp: no creatures, 40 life.",
+  "play": [
+   "Main 1: You cast Djeru and Hazoret with the 5 lands. Venat's trigger resolves, then Djeru and Hazoret resolves. No land is played.",
+   "Combat: You attack Opp with Djeru and Hazoret only. Its trigger resolves; You exile Anzrag. You try to cast Anzrag during combat. No blocks; damage.",
+   "Main 2: You cast Anzrag from exile without paying; it resolves."
+  ],
+  "expect": [
+   {
+    "what": "Casting the legendary Djeru and Hazoret triggers Venat: You draw the Forest before the creature resolves.",
+    "rule": "603.2, 603.3"
+   },
+   {
+    "what": "With exactly 1 card in hand it has haste and vigilance: it can attack the turn it came and stays untapped.",
+    "rule": "702.10b, 702.20b, 611.3a"
+   },
+   {
+    "what": "You see six cards; only a legendary creature card may be taken (Anzrag, not Greater Gargadon). The other five go to the bottom.",
+    "rule": "608.2c, 608.2d"
+   },
+   {
+    "what": "Anzrag cannot be cast during combat: the permission does not change a creature's timing.",
+    "rule": "601.3, 302.1"
+   },
+   {
+    "what": "In main 2 Anzrag costs {0}, with all lands tapped. Opp is at 35.",
+    "rule": "118.9, 601.2f"
+   },
+   {
+    "what": "Anzrag is legendary, but Venat already triggered this turn: no second card, the hand stays at 1.",
+    "rule": "603.2h, 603.2"
+   }
+  ]
+ },
+ {
+  "id": "R3-025",
+  "status": "ok",
+  "setup": "2 seats. You (active, turn 3): Valgavoth, Terror Eater, Lab Relic, Guardian Project; no lands. Opp: 2 Mountains, 1 Plains, Emerald Medallion; hand Wear // Tear. Life 40 / 40.",
+  "play": [
+   "You move to combat. In the beginning of combat step Opp casts Wear // Tear fused with the 3 lands: Wear on Lab Relic, Tear on Guardian Project. It resolves. You do not attack.",
+   "Main 2: You cast Wear // Tear from exile: first try both halves together, then cast Wear alone on Emerald Medallion. It resolves.",
+   "You cast Emerald Medallion from exile; it resolves."
+  ],
+  "expect": [
+   {
+    "what": "Fused, the spell costs {1}{R}{W} and destroys Lab Relic, then Guardian Project. Both go to your graveyard, not to exile: it is your own graveyard.",
+    "rule": "702.102c, 702.102d, 614.1a"
+   },
+   {
+    "what": "Opp's Wear // Tear is exiled with Valgavoth instead of going to Opp's graveyard.",
+    "rule": "614.1a, 608.2n"
+   },
+   {
+    "what": "From exile it cannot be fused: You cast one half only.",
+    "rule": "702.102a, 709.3"
+   },
+   {
+    "what": "Wear alone costs 2 life and no mana (mana value 2, not 3): You are at 38.",
+    "rule": "118.9, 709.3b, 202.3"
+   },
+   {
+    "what": "Emerald Medallion is destroyed and exiled with Valgavoth. Wear // Tear now goes to Opp's graveyard, because You controlled that spell.",
+    "rule": "614.1a, 608.2n"
+   },
+   {
+    "what": "You cast Emerald Medallion for 2 life (36) and it enters under your control.",
+    "rule": "118.9, 608.3a"
+   }
+  ]
+ },
+ {
+  "id": "R3-026",
+  "status": "ok",
+  "setup": "4 seats. You (active, turn 3, no land played yet): 9 Forests; hand Traveling Chocobo and Bristly Bill, Spine Sower. Library from the top: Forest, Fyndhorn Elves, then Forests.",
+  "play": [
+   "Main 1: You cast Traveling Chocobo with 3 Forests, then Bristly Bill with 2 Forests; both resolve.",
+   "You play the Forest from the top of the library. The first landfall trigger targets Bristly Bill, the second Traveling Chocobo; both resolve.",
+   "You try to cast Fyndhorn Elves from the top of the library.",
+   "You activate Bristly Bill's ability with the 4 remaining Forests and the new one; it resolves."
+  ],
+  "expect": [
+   {
+    "what": "The Forest can be played from the top of the library and uses the land play for the turn.",
+    "rule": "305.1, 305.2"
+   },
+   {
+    "what": "Bristly Bill's landfall triggers twice for that one land.",
+    "rule": "603.2d"
+   },
+   {
+    "what": "Each trigger asks for its own target, so the two counters can go on two different creatures: Bill 3/3, Chocobo 4/3.",
+    "rule": "603.2d, 603.3d"
+   },
+   {
+    "what": "Fyndhorn Elves cannot be cast from the library: it is no Bird. You may look at it, the opponents may not.",
+    "rule": "601.3"
+   },
+   {
+    "what": "The ability costs {3}{G}{G} and doubles the counters on every creature You control: 2 counters each, Bill 4/4 and Chocobo 5/4.",
+    "rule": "701.10e, 122.1a"
+   }
+  ]
+ },
+ {
+  "id": "R3-027",
+  "status": "ok",
+  "setup": "2 seats. You (active, turn 3, no land played yet): 7 Forests, Lab Bear; hand The Earth Crystal, Necklace of Girion, Eladamri, Korvecdal and a Forest. Library top: Fyndhorn Elves, then Forests.",
+  "play": [
+   "Main 1: You cast The Earth Crystal with 4 Forests, then Necklace of Girion with 2 Forests; both resolve.",
+   "You play the Forest from hand; the Necklace trigger targets Lab Bear and resolves.",
+   "You cast Eladamri with the 2 untapped Forests; the Necklace trigger targets Lab Bear and resolves, then Eladamri resolves.",
+   "You cast Fyndhorn Elves from the top of the library with the {G} from tapping Necklace of Girion; the trigger targets Eladamri and resolves, then the Elves resolve."
+  ],
+  "expect": [
+   {
+    "what": "The Earth Crystal costs its full {2}{G}{G}: it does not reduce itself.",
+    "rule": "601.2f, 113.6"
+   },
+   {
+    "what": "Necklace of Girion then costs {1}{G} and Eladamri {G}{G}. Fyndhorn Elves still costs {G}.",
+    "rule": "118.7a, 601.2f"
+   },
+   {
+    "what": "The Necklace does not trigger on its own casting; it triggers once each for the Forest, for Eladamri and for Fyndhorn Elves.",
+    "rule": "603.2, 113.6"
+   },
+   {
+    "what": "Each trigger puts two +1/+1 counters instead of one: Lab Bear is 4/4 after the Forest and 6/6 after Eladamri is cast.",
+    "rule": "614.1a, 122.6"
+   },
+   {
+    "what": "Eladamri's trigger resolves before Eladamri does, so Eladamri is no possible target for it. The Fyndhorn Elves one can target it: Eladamri is 5/5.",
+    "rule": "603.3, 601.2i, 603.3d"
+   }
+  ]
+ },
+ {
+  "id": "R3-028",
+  "status": "ok",
+  "setup": "3 seats. You (active, turn 3): 8 Mountains, Lab Bear, Lab Elf; hand Fast Forward and Collective Defiance. Opp: Lab Bear, Lab Dragon. Cara: Salt Road Ambushers; hand Swords to Plowshares and a Forest; no lands. All at 40.",
+  "play": [
+   "Combat: You attack Opp with Lab Bear and Cara with Lab Elf. No blocks.",
+   "Main 2: You cast Fast Forward with 3 Mountains; it resolves.",
+   "You cast Collective Defiance with all three modes and the other 5 Mountains: discard and draw on Cara, 4 damage to Opp's Lab Bear, 3 damage to Opp. It resolves. End the turn.",
+   "Turn 4 (Opp): Opp casts nothing; tries not to attack, then tries to attack You with Lab Dragon, then attacks Cara with it. No block."
+  ],
+  "expect": [
+   {
+    "what": "You attacked two opponents, so Fast Forward costs {2}{R}.",
+    "rule": "601.2f, 118.7a"
+   },
+   {
+    "what": "It goads Lab Bear and Lab Dragon of Opp and Salt Road Ambushers of Cara.",
+    "rule": "701.15a"
+   },
+   {
+    "what": "Collective Defiance with three modes costs {1}{R}{R} plus {1} twice: 5 mana.",
+    "rule": "702.120a, 601.2f"
+   },
+   {
+    "what": "Cara discards 2 cards and draws 2; Opp's Lab Bear dies; Opp goes from 38 to 35. The modes happen in the printed order.",
+    "rule": "608.2c, 704.5g, 120.3"
+   },
+   {
+    "what": "On turn 4 Lab Dragon must attack, and with another player to attack it may not attack You: both other declarations are refused.",
+    "rule": "701.15b, 508.1d"
+   },
+   {
+    "what": "Cara goes from 39 to 34.",
+    "rule": "510.2"
+   }
+  ]
+ }
+]

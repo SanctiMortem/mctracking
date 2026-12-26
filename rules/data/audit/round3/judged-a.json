@@ -1,0 +1,129 @@
+[
+ {
+  "id": "R3-001",
+  "verdict": "by_hand",
+  "why": "Before any attack Fast Forward was let through with 4 Mountains, with a note that {4}{R} is not covered. All else as the rules require: {3}{R} after the attack, both creatures goaded, and attacks with nobody or only the Bear refused. My expected 38 for Opp was an addition slip: 2 + 1 damage gives 37, which the engine has (510.2)."
+ },
+ {
+  "id": "R3-002",
+  "verdict": "right",
+  "words": "A resolved spell is logged as moving from hand to graveyard, although it was on the stack (seen in most items)."
+ },
+ {
+  "id": "R3-003",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-004",
+  "verdict": "by_hand",
+  "why": "Greater Gargadon cast from hand with 6 lands was let through with a note that {9}{R} is not covered (probe). Everything else is right: 10 counters, ten sacrifices, the free cast with haste, Dani at 31."
+ },
+ {
+  "id": "R3-005",
+  "verdict": "by_hand",
+  "why": "With Lab Bear in place of the white creature, Hour of Reckoning was let through with a note that two white mana do not cover {W}{W}{W} (probe). Convoke correctly counted the Bear for generic only; the main line is right."
+ },
+ {
+  "id": "R3-006",
+  "verdict": "wrong",
+  "why": "On turn 6 the plotted Damn in exile still lists overload {2}{W}{W} as another way to cast it ('other ways offered', turn 6, both stages). Plot already uses the one alternative cost allowed, so overload cannot be chosen (118.9a, 702.170d). The script never tried to cast it that way, so whether the engine would go on to accept it is not shown. The taxes, the plot timing and the result are right.",
+  "words": "Before a target is chosen the price from exile reads {B}{B} + 2 = 4, though the card itself is free and Lab Dragon as target costs only {2}; the later note does say only the tax is paid."
+ },
+ {
+  "id": "R3-007",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-008",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-009",
+  "verdict": "wrong",
+  "why": "Blasphemous Act was priced at {3}{R} with five creatures, but once the animated Treasure was sacrificed to pay, the engine told the table that 4 mana does not cover {4}{R}. The cost is fixed before mana abilities are used and must stay {3}{R} (601.2f, 601.2g, 601.2h), so a fully paid spell is announced as short. See the note just before the 'cast' board. The damage and deaths are right."
+ },
+ {
+  "id": "R3-010",
+  "verdict": "by_hand",
+  "why": "Before Morophon, Scion was let through from 10 Forests with a note that the green mana does not cover {W}{U}{B}{R}{G} (probe). Everything else is right: Scion for {0}, Smaug for {3}, sizes 5/5, 6/6 and 6/6."
+ },
+ {
+  "id": "R3-011",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-012",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-013",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-014",
+  "verdict": "by_hand",
+  "why": "Your own Force of Vigor with 2 Plains was let through with a note that {2}{G}{G} is not covered (probe); its exile cost was correctly refused on your own turn. The main line is right: Lab Bear is exiled for good."
+ },
+ {
+  "id": "R3-015",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-016",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-017",
+  "verdict": "right",
+  "words": "The transcript shows Everywhere entering tapped, but never prints its land types or mana, so that half of one fact was not observed."
+ },
+ {
+  "id": "R3-018",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-019",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-020",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-021",
+  "verdict": "right",
+  "words": "The third mode's target question speaks only of a planeswalker, while the choices rightly include the opponent. The pay sheet says {1}{R}{R} is covered, then refuses 3 mana once two modes are chosen; the second mode's extra {1} is not mentioned before that."
+ },
+ {
+  "id": "R3-022",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-023",
+  "verdict": "right",
+  "words": "The log names both halves of the Room when only Forgotten Cellar was cast."
+ },
+ {
+  "id": "R3-024",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-025",
+  "verdict": "wrong",
+  "why": "In the changed probe (Lab Shrine added) the engine let You cast both halves of Wear // Tear together from exile for 3 life, with no note. Fuse works only from the hand, so only one half may be cast from exile (702.102a). In the main scene the fused try was refused only because Tear had no target. The life payments, the exiling and the graveyard destination are right."
+ },
+ {
+  "id": "R3-026",
+  "verdict": "by_hand",
+  "why": "Fyndhorn Elves cast from the top of the library was let through with a note that the engine sees nothing allowing it (probe). Everything else is right: two landfall triggers with separate targets, then the doubling."
+ },
+ {
+  "id": "R3-027",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-028",
+  "verdict": "right",
+  "words": "The third mode's target question speaks only of a planeswalker while listing opponents. In the last probe, when Opp took the forced-attack question back instead of answering, the engine reported itself stuck and refused to go on."
+ }
+]

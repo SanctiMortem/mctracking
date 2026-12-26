@@ -1,0 +1,118 @@
+[
+ {
+  "id": "R2-084",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-085",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-086",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-087",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-088",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-089",
+  "verdict": "wrong",
+  "why": "Both lands came in untapped with no question. Two replacement effects applied to each of them (the land's own 'tapped' and Spelunking's 'untapped'), and their controller chooses which applies first, so entering tapped was a legal choice the player never got; the engine picked for them (616.1, 616.1e; the card's rulings say the same). Transcript: the block after 'Put Sheltered Thicket onto the battlefield' and after 'Played Commercial District'. Everything else is right: Bolt from the Thicket, no life gained, land drop kept, surveil, further land refused."
+ },
+ {
+  "id": "R2-090",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-091",
+  "verdict": "right",
+  "words": "The question which attacker the Elf blocks lists three identical entries (name and 2/2); the original and the tokens cannot be told apart."
+ },
+ {
+  "id": "R2-092",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-093",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-094",
+  "verdict": "right",
+  "words": "No log line says that Lab Bear became an artifact (and a land), nor that Lightning Greaves became a creature; only the counters and the unattaching are logged."
+ },
+ {
+  "id": "R2-095",
+  "verdict": "right",
+  "words": "The refusal for Opp's exiled Forest only says to play a land from your hand; it does not say that the one permitted card has already been used. The copy is still called Sakashima's Student in the lists and logs, but Nashi on the stack."
+ },
+ {
+  "id": "R2-096",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-097",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-098",
+  "verdict": "right",
+  "words": "No log line says that Yavimaya became a creature or an Island; only the counters are logged."
+ },
+ {
+  "id": "R2-099",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-100",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-101",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-102",
+  "verdict": "right",
+  "words": "The target question speaks of the power bonus only, not of the card drawn when that creature deals combat damage."
+ },
+ {
+  "id": "R2-103",
+  "verdict": "by_hand",
+  "why": "With Urborg gone the two Mountains give no black mana, so Infernal Grasp cannot be paid for (601.2h, 611.3b). The engine let the cast go on with a note to everybody that the floating mana does not cover the cost and must be paid by hand; left standing (run 1) it resolves and destroys Lab Dragon. Taken back (run 2), the rest is as expected: station to 8, sacrifice paid with Urborg's own mana, trigger before the draw, two land plays, Grasp paid with Swamp and Mountain. The refusal of a third land was not tried, as no land was left in hand.",
+  "words": "The note calls the mana 'floating' although the player had just tapped two lands for the spell, and does not say plainly that black mana is missing."
+ },
+ {
+  "id": "R2-104",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-105",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-106",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-107",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-108",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-109",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-110",
+  "verdict": "right"
+ }
+]

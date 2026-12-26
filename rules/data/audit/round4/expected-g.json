@@ -1,0 +1,890 @@
+[
+  {
+    "id": "R4-166",
+    "status": "ok",
+    "setup": "Two players: You and Opp. Your turn 3, main phase 1, all at 40 life. Your commander is Esika, God of the Tree // The Prismatic Bridge, in your command zone, never cast yet. You: Plains, Island, Swamp, Mountain, 6 Forest (10 lands), no other permanents. Opp: 2 Island, Mana Drain in hand, nothing else in hand.",
+    "play": [
+      "Main phase 1: You cast the back face, The Prismatic Bridge, from the command zone, paying W U B R G with Plains, Island, Swamp, Mountain and one Forest.",
+      "Opp responds with Mana Drain (both Islands) on The Prismatic Bridge. Everybody passes; Mana Drain resolves.",
+      "You choose to put the commander card from the graveyard into the command zone.",
+      "Still in main phase 1 You cast the front face, Esika, God of the Tree, from the command zone with the other five Forests. It resolves.",
+      "You go to combat without attacking, then end the turn.",
+      "Opp's turn 4: Opp untaps, draws, and moves to main phase 1. The delayed trigger is put on the stack and resolves. Opp does nothing before it."
+    ],
+    "expect": [
+      {
+        "what": "The Bridge is countered and never enters. The card goes to your graveyard, and only then are You offered the command zone; it ends in the command zone.",
+        "rule": "701.6a, 903.9a"
+      },
+      {
+        "what": "The second cast, with the other face, costs {1}{G}{G} plus {2}: exactly the five Forests. The earlier cast of the Bridge counts for the tax even though it was countered and was the other face.",
+        "rule": "903.8, 712.8b"
+      },
+      {
+        "what": "Opp gets no mana during your turn 3 (neither at once nor in your second main phase); the trigger waits for Opp's own main phase on turn 4.",
+        "rule": "603.7a, 505.1"
+      },
+      {
+        "what": "At the start of Opp's main phase 1 on turn 4 a triggered ability goes on the stack (it is not a mana ability) and gives Opp exactly 5 colorless mana: the mana value of the face that was on the stack, not 3 for the front face.",
+        "rule": "712.6e, 202.3, 605.1b, 608.2h"
+      }
+    ]
+  },
+  {
+    "id": "R4-167",
+    "status": "ok",
+    "setup": "Two players: You and Opp. Your turn 3, main phase 1, all at 40 life. You: Mondrak, Glory Dominus, Lab Relic, Lab Bear, Lab Elf, 3 Swamp; Deadly Dispute in hand; two Forests on top of your library. Opp: Swamp, Mountain, Terminate in hand.",
+    "play": [
+      "Main phase 1: You cast Deadly Dispute with two Swamps, sacrificing Lab Relic as the additional cost.",
+      "Opp responds with Terminate (Swamp, Mountain) on Mondrak.",
+      "You respond by activating Mondrak's ability: the third Swamp pays {1}, each of the two Phyrexian white symbols is paid with 2 life, and Lab Bear and Lab Elf are sacrificed.",
+      "Everybody passes until the stack is empty."
+    ],
+    "expect": [
+      {
+        "what": "The activation is legal with no white mana: You pay 4 life and go to 36; Lab Bear and Lab Elf are in the graveyard at once, before anything resolves. Mondrak itself could not be chosen for the sacrifice.",
+        "rule": "107.4f, 602.2b, 119.4"
+      },
+      {
+        "what": "Mondrak's ability resolves first: it has one indestructible counter.",
+        "rule": "405.5, 122.1b"
+      },
+      {
+        "what": "Terminate then resolves with a legal target but Mondrak is not destroyed and stays on the battlefield.",
+        "rule": "702.12b"
+      },
+      {
+        "what": "Deadly Dispute resolves last: You draw two cards and create two Treasure tokens, not one, because Mondrak is still there.",
+        "rule": "614.1a, 111.10"
+      },
+      {
+        "what": "No other token or trigger comes from the sacrifices; at the end You control Mondrak, two untapped Treasures and three tapped Swamps, at 36 life.",
+        "rule": "118.8, 608.2c"
+      }
+    ]
+  },
+  {
+    "id": "R4-168",
+    "status": "ok",
+    "setup": "Two players: You and Opp. Your turn 3, main phase 1, all at 40 life. You: Lab Bear, 5 Mountain, 1 Plains; in hand Spiteful Banditry, Path to Exile, Lightning Bolt. Opp: Lab Bear, two Lab Elves, Lab Dragon, no lands; library of Forests.",
+    "play": [
+      "Main phase 1: You cast Spiteful Banditry with X = 2 for {2}{R}{R} (four Mountains). It resolves and enters; its enters trigger goes on the stack.",
+      "With that trigger on the stack You cast Path to Exile (Plains) on Opp's Lab Bear. It resolves; Opp chooses to search and takes a Forest.",
+      "The enters trigger resolves.",
+      "Any Banditry trigger from the deaths resolves.",
+      "Still in main phase 1 You cast Lightning Bolt (fifth Mountain) on Opp's Lab Dragon. It resolves."
+    ],
+    "expect": [
+      {
+        "what": "Opp's Lab Bear is exiled. That is not dying, so Banditry does not trigger; Opp (not You) is asked about the search, and the Forest enters tapped under Opp's control.",
+        "rule": "700.4, 701.13, 608.2d"
+      },
+      {
+        "what": "The enters trigger deals 2 damage to each creature, the X chosen for the spell: your Lab Bear and both Lab Elves die, Lab Dragon survives with 2 damage marked.",
+        "rule": "107.3m, 704.5g"
+      },
+      {
+        "what": "The two Elves dying together trigger Banditry once: You create exactly one Treasure. Your own Bear adds nothing.",
+        "rule": "603.2c, 111.10"
+      },
+      {
+        "what": "Lightning Bolt brings Lab Dragon to 5 damage and it dies, but Banditry doesn't trigger a second time this turn: You still have only one Treasure.",
+        "rule": "704.5g, 603.2"
+      }
+    ]
+  },
+  {
+    "id": "R4-169",
+    "status": "ok",
+    "setup": "Two players: You and Opp. Your turn 3, main phase 1, all at 40 life. You: Aerid Konstrari (on the battlefield, not cast this turn), Lab Relic, 8 Forest; Heroic Intervention in hand. Opp: 3 Plains, 1 Forest; Generous Gift and Nature's Claim in hand.",
+    "play": [
+      "Main phase 1: You activate Aerid's {6} ability with six Forests.",
+      "With it on the stack Opp casts Generous Gift (three Plains) on Aerid.",
+      "You respond with Heroic Intervention (the last two Forests). Heroic Intervention resolves, then Generous Gift, then Aerid's ability.",
+      "Still in main phase 1 with an empty stack You pass priority, and Opp casts Nature's Claim (Forest) on the new Heartwood token. It resolves."
+    ],
+    "expect": [
+      {
+        "what": "After Heroic Intervention Aerid is an illegal target for Generous Gift, so Gift does nothing at all: Aerid stays and nobody gets an Elephant token.",
+        "rule": "702.11b, 608.2b"
+      },
+      {
+        "what": "Aerid's ability still resolves: one Heartwood token is created first and then counted, so X = 2 (Lab Relic and Heartwood) and Aerid is 7/4 until end of turn.",
+        "rule": "608.2c, 608.2h"
+      },
+      {
+        "what": "The Heartwood came after Heroic Intervention resolved, so it has neither hexproof nor indestructible: Opp may target it, while Lab Relic is not a legal target for Opp.",
+        "rule": "611.2c, 702.11b"
+      },
+      {
+        "what": "Nature's Claim destroys the Heartwood and You, its controller, gain 4 life: 44.",
+        "rule": "701.8, 608.2h"
+      },
+      {
+        "what": "Aerid stays 7/4 after the Heartwood is gone; X was fixed on resolution.",
+        "rule": "608.2h"
+      }
+    ]
+  },
+  {
+    "id": "R4-170",
+    "status": "ok",
+    "setup": "Three players: You, Opp, Cara. Your turn 3, main phase 1, all at 40 life. You: Olivia, Opulent Outlaw, Slither Blade, Lab Bear, 3 Swamp; no Treasures. Olivia is not your commander. Opp: nothing. Cara: 1 Plains, Swords to Plowshares in hand, no creatures.",
+    "play": [
+      "Combat: You attack with Olivia at Opp and with Slither Blade at Cara. No blocks. Combat damage is dealt.",
+      "Olivia's triggers resolve.",
+      "Main phase 2: You activate Olivia's last ability: three Swamps for {3}, sacrificing two Treasures.",
+      "With that ability on the stack Cara casts Swords to Plowshares (Plains) on Olivia. It resolves, then Olivia's ability resolves."
+    ],
+    "expect": [
+      {
+        "what": "Combat: Opp goes to 37, Cara to 39, and You to 43 from Olivia's lifelink (Slither Blade gives no life).",
+        "rule": "510.2, 702.15b"
+      },
+      {
+        "what": "Olivia's ability triggers twice, once for each player that was dealt combat damage by outlaws: You create two Treasures.",
+        "rule": "603.2c, 111.10"
+      },
+      {
+        "what": "Swords exiles Olivia and You, her controller, gain 3 life, her power when she left: 46. Cara gains nothing.",
+        "rule": "608.2h"
+      },
+      {
+        "what": "Olivia's ability resolves although she is gone and the Treasures stay spent: Slither Blade gets two +1/+1 counters (3/4) and Lab Bear two (4/4).",
+        "rule": "113.7a, 122.6"
+      }
+    ]
+  },
+  {
+    "id": "R4-171",
+    "status": "ok",
+    "setup": "Two players: You and Opp. Your turn 3, main phase 1, all at 40 life. You: Tyvar the Bellicose, Ozolith, the Shattered Spire, Llanowar Elves (untapped, not summoning sick), 3 Forest; Heroic Intervention in hand. Opp: Swamp, Mountain, Terminate in hand.",
+    "play": [
+      "Main phase 1: You activate Ozolith ({1}{G} from two Forests, tap Ozolith) targeting Llanowar Elves.",
+      "With it on the stack Opp casts Terminate on Llanowar Elves.",
+      "You respond with Heroic Intervention, paying with {G} from Llanowar Elves' own mana ability and {G} from the third Forest.",
+      "Everybody passes until the stack is empty."
+    ],
+    "expect": [
+      {
+        "what": "Tapping Llanowar Elves while paying triggers the ability Tyvar gives it. That trigger uses the stack, above Heroic Intervention, and resolves first.",
+        "rule": "603.3, 605.1b, 601.2h"
+      },
+      {
+        "what": "The trigger is for 1 mana, and Ozolith makes it two +1/+1 counters: Llanowar Elves is 3/3 before Heroic Intervention resolves.",
+        "rule": "614.1a, 122.6"
+      },
+      {
+        "what": "Heroic Intervention gives your permanents hexproof and indestructible; Terminate then has an illegal target and does nothing.",
+        "rule": "702.11b, 608.2b"
+      },
+      {
+        "what": "Ozolith's own ability is yours, so hexproof does not stop it: it puts 1 + 1 = 2 more counters. Llanowar Elves ends as 5/5 with four +1/+1 counters.",
+        "rule": "702.11b, 614.1a"
+      }
+    ]
+  },
+  {
+    "id": "R4-172",
+    "status": "ok",
+    "setup": "Two players: You and Opp. Your turn 3, main phase 1, all at 40 life. Your commander is Kaalia of the Vast, in the command zone. You: Mountain, Plains, Swamp, Forest; Deadly Rollick in hand. Opp: Dragon Tempest, Lab Dragon, 7 Mountain; Balefire Dragon in hand. Lab Dragon doesn't attack in this scene.",
+    "play": [
+      "Turn 3, main phase 1: You cast Kaalia from the command zone with all four lands; she resolves. You don't attack and end the turn (the four lands stay tapped).",
+      "Opp's turn 4, main phase 1: Opp casts Balefire Dragon with seven Mountains. It resolves and enters.",
+      "Dragon Tempest's two abilities trigger. Opp puts the damage trigger, targeting Kaalia, on the stack first and the haste trigger above it.",
+      "With both on the stack You cast Deadly Rollick on Balefire Dragon, without paying its mana cost. It resolves; then the two triggers resolve."
+    ],
+    "expect": [
+      {
+        "what": "Dragon Tempest triggers twice for Balefire Dragon (once for flying, once for being a Dragon), and Opp chooses the order and the target.",
+        "rule": "603.6a, 603.3b"
+      },
+      {
+        "what": "You may cast Deadly Rollick for no mana with all your lands tapped, because You control your commander.",
+        "rule": "118.9"
+      },
+      {
+        "what": "Balefire Dragon is exiled. The haste trigger resolves and does nothing.",
+        "rule": "113.7a, 400.7"
+      },
+      {
+        "what": "The damage trigger still resolves. X is counted then: Opp controls one Dragon (Lab Dragon), so Kaalia is dealt 1 damage, not 2.",
+        "rule": "608.2h, 113.7a"
+      },
+      {
+        "what": "Kaalia (2/2) survives with 1 damage marked and stays on your battlefield.",
+        "rule": "704.5g"
+      }
+    ]
+  },
+  {
+    "id": "R4-173",
+    "status": "ok",
+    "setup": "Two players: You and Opp. Your turn 3, main phase 1, all at 40 life. Your commander is Kaalia of the Vast, in the command zone. You: Dragon Tempest, 4 Mountain, 3 Plains, 3 Swamp; Drakuseth, Maw of Flames in hand; library of Forests. Opp: 1 Plains, Path to Exile in hand, no creatures.",
+    "play": [
+      "Main phase 1: You cast Kaalia from the command zone (2 Mountain, Plains, Swamp). Dragon Tempest's trigger for flying resolves and gives her haste.",
+      "Combat: You attack Opp with Kaalia. Her attack trigger goes on the stack.",
+      "Opp responds with Path to Exile on Kaalia. It resolves; You choose to search and take a Forest. You choose to move Kaalia from exile to the command zone.",
+      "Kaalia's trigger resolves; You put Drakuseth onto the battlefield.",
+      "Dragon Tempest triggers twice; You target Opp with the damage. Both resolve. No blocks; combat damage.",
+      "Main phase 2: You cast Kaalia again from the command zone with the six lands still untapped (2 Mountain, 2 Plains, 2 Swamp)."
+    ],
+    "expect": [
+      {
+        "what": "The search belongs to You, the controller of the exiled Kaalia, not to Opp; the Forest enters tapped. Kaalia then moves from exile to the command zone at your choice.",
+        "rule": "608.2d, 903.9a"
+      },
+      {
+        "what": "Kaalia's trigger resolves although she has left: You may still put Drakuseth in, tapped and attacking Opp.",
+        "rule": "113.7a, 508.4"
+      },
+      {
+        "what": "Drakuseth was not declared as an attacker, so its own attack trigger (4 and 3 damage) does not happen.",
+        "rule": "508.3a, 508.4"
+      },
+      {
+        "what": "Dragon Tempest's damage trigger deals 1 (one Dragon), then Drakuseth deals 7 unblocked: Opp ends at 32.",
+        "rule": "608.2h, 510.2"
+      },
+      {
+        "what": "The second cast of Kaalia costs {1}{R}{W}{B} plus {2}, six mana in all.",
+        "rule": "903.8"
+      }
+    ]
+  },
+  {
+    "id": "R4-174",
+    "status": "ok",
+    "setup": "Two players: You and Opp. Your turn 3, main phase 1, all at 40 life. You: 6 Forest, 3 Mountain; in hand Solid Ground, Worldsoul's Rage, one Forest and one Plains; in your graveyard a Mountain and a Swamp. Opp: Swamp, Mountain, Terminate in hand.",
+    "play": [
+      "Main phase 1: You cast Solid Ground with four Forests. It enters; its trigger targets the fifth Forest (untapped, 'Forest A') and resolves.",
+      "You cast Worldsoul's Rage with X = 2 for {2}{R}{G} (three Mountains and the sixth Forest), targeting Opp.",
+      "Opp responds with Terminate on Forest A. It resolves; the trigger that returns Forest A resolves.",
+      "Worldsoul's Rage resolves: You put the Mountain from your graveyard and the Forest from your hand onto the battlefield.",
+      "Still in main phase 1 You play the Plains from your hand as your land for the turn."
+    ],
+    "expect": [
+      {
+        "what": "Solid Ground's own enters trigger already benefits from Solid Ground: Forest A gets 3 + 1 = 4 +1/+1 counters and is a 4/4 land creature with haste.",
+        "rule": "701.66a, 614.1a"
+      },
+      {
+        "what": "Forest A dies to Terminate and comes back tapped under your control before Worldsoul's Rage resolves, as an ordinary Forest: no creature, no counters.",
+        "rule": "701.66a, 400.7, 122.2"
+      },
+      {
+        "what": "Worldsoul's Rage deals 2 to Opp (38), and one resolution may take one land from the graveyard and one from the hand; both enter tapped. The Swamp stays in the graveyard: two is the limit.",
+        "rule": "608.2c, 608.2d"
+      },
+      {
+        "what": "Those lands were put, not played, so playing the Plains afterwards is legal; it enters untapped. You end with 12 lands.",
+        "rule": "305.4, 305.2a"
+      }
+    ]
+  },
+  {
+    "id": "R4-175",
+    "status": "ok",
+    "setup": "Two players: You and Opp. Your turn 3, main phase 1, all at 40 life. Beorn is not your commander here (command zone empty). You: Eladamri, Korvecdal, Kodama of the West Tree, Lab Bear, two Lab Elves (Elf A, Elf B), 1 Forest, none summoning sick; the top card of your library is Beorn the Fierce, Forests below it. Opp: one Lab Elf, untapped.",
+    "play": [
+      "Main phase 1: You activate Eladamri: {G} from the Forest, tap Eladamri, tap Kodama and Elf B. You reveal the top card of your library, Beorn, and it goes onto the battlefield.",
+      "Beginning of combat: Beorn's trigger targets Elf A and resolves.",
+      "Declare attackers: Lab Bear and Elf A attack Opp. Opp blocks Elf A with their Lab Elf.",
+      "Combat damage: Elf A assigns 1 to the blocker and 2 to Opp. Kodama's trigger resolves; You find a Forest."
+    ],
+    "expect": [
+      {
+        "what": "Beorn enters straight from the library, without being cast, and stays (untapped, but unable to attack this turn).",
+        "rule": "701.20a, 302.6"
+      },
+      {
+        "what": "Elf A gets a trample counter and becomes a Bear besides Elf Druid. That is the third Bear (Beorn, Lab Bear, Elf A), so You draw two cards.",
+        "rule": "122.1b, 613.1d, 608.2c"
+      },
+      {
+        "what": "Beorn makes the other Bears bigger: Lab Bear is 4/4 and Elf A is 3/3.",
+        "rule": "613.4"
+      },
+      {
+        "what": "Opp takes 4 from Lab Bear and 2 trample damage from Elf A: 34. Opp's Lab Elf dies.",
+        "rule": "702.19b, 510.2"
+      },
+      {
+        "what": "Kodama triggers exactly once, for Elf A (it has a counter). Lab Bear is bigger but not modified, so it neither has trample nor triggers. One basic land enters tapped.",
+        "rule": "603.2, 701.23b"
+      }
+    ]
+  },
+  {
+    "id": "R4-176",
+    "status": "ok",
+    "setup": "Two players: You and Opp. Your turn 3, main phase 1, all at 40 life. You: 1 Plains, Path to Exile in hand. Opp: Ilharg, the Raze-Boar (not a commander), no lands; library of Forests only.",
+    "play": [
+      "Main phase 1: You cast Path to Exile (Plains) on Ilharg.",
+      "It resolves: Opp chooses to search, takes a Forest and shuffles.",
+      "Ilharg's trigger goes on the stack and resolves; Opp chooses to put Ilharg into the library."
+    ],
+    "expect": [
+      {
+        "what": "Path resolves completely first: Ilharg is in exile, Opp (its controller) is offered the search, the Forest enters tapped and Opp shuffles.",
+        "rule": "608.2c, 608.2d, 701.24"
+      },
+      {
+        "what": "Ilharg's last ability triggers on being exiled from the battlefield, though it didn't die, and is controlled by Opp.",
+        "rule": "603.10a, 109.5"
+      },
+      {
+        "what": "It is put on the stack only after Path has finished, so the shuffle can't move Ilharg: it ends exactly third from the top of Opp's library, under two Forests.",
+        "rule": "603.3, 401.7"
+      },
+      {
+        "what": "At the end Ilharg is in no other zone: exile holds no card of Opp's, and Path to Exile is in your graveyard.",
+        "rule": "400.7, 608.2n"
+      }
+    ]
+  },
+  {
+    "id": "R4-177",
+    "status": "ok",
+    "setup": "Three players: You, Opp, Cara. Your turn 3, main phase 1, all at 40 life. You: Lab Bear, 6 Swamp; in hand Fury, Lightning Bolt, The Rise of Sozin // Fire Lord Sozin. Opp: Unstoppable Slasher with no counters. Cara: Lab Elf and Lab Dragon.",
+    "play": [
+      "Main phase 1: You cast Fury for its evoke cost, exiling Lightning Bolt from your hand.",
+      "Fury enters. You put the sacrifice trigger on the stack first and the damage trigger above it: 3 damage to Unstoppable Slasher, 1 to Cara's Lab Elf.",
+      "The damage trigger resolves, the Slasher's trigger resolves, then Fury's sacrifice trigger resolves.",
+      "You cast The Rise of Sozin with six Swamps. It enters, and chapter I resolves."
+    ],
+    "expect": [
+      {
+        "what": "Evoke costs no mana: only the red card, which is exiled. Both Fury triggers go on the stack in the order You choose, and the split 3 / 1 is fixed when the trigger is put there.",
+        "rule": "702.74a, 603.3b, 603.3d"
+      },
+      {
+        "what": "Slasher and Lab Elf die. Slasher had no counters, so it returns tapped under Opp's control with two stun counters.",
+        "rule": "704.5g, 603.10a, 122.6"
+      },
+      {
+        "what": "Fury is sacrificed and lies in your graveyard before the Saga is cast.",
+        "rule": "702.74a, 701.21a"
+      },
+      {
+        "what": "The Rise of Sozin enters with one lore counter and chapter I triggers at once: it destroys your Lab Bear, Cara's Lab Dragon and the Slasher.",
+        "rule": "715.3a, 715.2b, 701.8"
+      },
+      {
+        "what": "This time the Slasher had stun counters when it died, so it does not come back and stays in Opp's graveyard. No creature is left anywhere.",
+        "rule": "603.4, 603.10a"
+      }
+    ]
+  },
+  {
+    "id": "R4-178",
+    "status": "ok",
+    "setup": "Two players: You and Opp. Your turn 3, main phase 1, all at 40 life. You: Yedora, Grave Gardener, Spore Frog, Lab Bear, no lands; a second Spore Frog in hand. Opp: Lab Dragon, untapped.",
+    "play": [
+      "Combat: You attack Opp with Lab Bear only. Opp blocks with Lab Dragon.",
+      "Declare blockers step: You sacrifice Spore Frog for its ability.",
+      "Yedora's trigger resolves; You choose to return the Frog. Then the Frog's ability resolves. Combat damage step.",
+      "Main phase 2: You tap the face-down permanent for {G} and cast the second Spore Frog with it."
+    ],
+    "expect": [
+      {
+        "what": "The Frog is sacrificed as a cost, so Yedora's trigger goes on the stack above the Frog's ability and resolves first.",
+        "rule": "602.2b, 603.3"
+      },
+      {
+        "what": "The Frog comes back face down, untapped, under your control as a Forest land and nothing else: not a creature, no name, no Frog ability.",
+        "rule": "708.2, 708.3"
+      },
+      {
+        "what": "The Frog's ability still resolves: no combat damage is dealt. Lab Bear survives and Lab Dragon has no damage marked.",
+        "rule": "113.7a, 510.2"
+      },
+      {
+        "what": "The face-down Forest can be tapped for {G} the same turn, since a noncreature land has no summoning sickness; that mana pays for the second Frog, which enters.",
+        "rule": "305.6, 302.6"
+      }
+    ]
+  },
+  {
+    "id": "R4-179",
+    "status": "ok",
+    "setup": "Two players: You and Opp. Your turn 3, main phase 1, all at 40 life. You: 2 Plains, Soul Partition in hand. Opp: Hunted Bonebrute (face up), exactly 5 Swamp, no cards in hand; Forests on top of Opp's library.",
+    "play": [
+      "Turn 3, main phase 1: You cast Soul Partition (both Plains) on Hunted Bonebrute. It resolves. You don't attack and end the turn.",
+      "Opp's turn 4: Opp untaps and draws a Forest but does not play it. Main phase 1: Opp casts Hunted Bonebrute face up from exile with all five Swamps.",
+      "It resolves; its enters trigger targets You and resolves."
+    ],
+    "expect": [
+      {
+        "what": "Bonebrute goes to exile, not to a graveyard, so its death trigger does not happen: nobody loses 3 life.",
+        "rule": "700.4"
+      },
+      {
+        "what": "On Opp's own turn Opp, the owner, may cast it from exile although Soul Partition was yours. On your turn it can't be cast: normal creature timing applies.",
+        "rule": "601.3, 108.3"
+      },
+      {
+        "what": "It costs {2}{B} plus {2} because an opponent of Soul Partition's controller casts it: five mana, all the Swamps.",
+        "rule": "601.2f"
+      },
+      {
+        "what": "It enters as a new 6/2 under Opp's control and its enters trigger happens again: You, the targeted opponent, create two 1/1 white Dogs.",
+        "rule": "400.7, 603.6a, 111.2"
+      }
+    ]
+  },
+  {
+    "id": "R4-180",
+    "status": "ok",
+    "setup": "Two players: You and Opp. Your turn 3, main phase 1, all at 40 life. You: 7 Swamp, 1 Forest; Colossal Grave-Reaver in hand; empty graveyard; top three cards of your library: Junji, the Midnight Sky, Ojer Kaslem, Deepest Growth, Forest. Opp: 2 Swamp, 2 Mountain, two Terminates in hand. All graveyards empty.",
+    "play": [
+      "Main phase 1: You cast Colossal Grave-Reaver with all eight lands. It enters; its trigger mills three.",
+      "Its second ability triggers and resolves; You put Junji onto the battlefield.",
+      "With the stack empty You pass priority; Opp casts Terminate on Junji. It resolves. For Junji's trigger You choose the second mode, targeting Ojer Kaslem in your graveyard. It resolves.",
+      "Still in main phase 1 You pass priority again; Opp casts the second Terminate on Ojer Kaslem. It and Ojer Kaslem's trigger resolve."
+    ],
+    "expect": [
+      {
+        "what": "Junji and Ojer Kaslem are milled together: Reaver's ability triggers once, and You choose one of the two creature cards. Junji enters, Ojer Kaslem stays in the graveyard.",
+        "rule": "603.2c, 608.2d"
+      },
+      {
+        "what": "When Junji dies You choose the mode as the trigger goes on the stack. Ojer Kaslem is a legal target; Junji itself, a Dragon, is not.",
+        "rule": "603.3c, 700.2b"
+      },
+      {
+        "what": "Ojer Kaslem enters with its front face up (6/5) under your control and You lose 2 life: 38.",
+        "rule": "712.11, 608.2c"
+      },
+      {
+        "what": "When Ojer Kaslem dies it returns tapped with its back face up: the land Temple of Cultivation under your control. It is not a creature.",
+        "rule": "712.11a, 712.6d"
+      },
+      {
+        "what": "At the end your graveyard holds Junji and the milled Forest; Reaver, the Temple and your eight tapped lands are on the battlefield.",
+        "rule": "400.7"
+      }
+    ]
+  },
+  {
+    "id": "R4-181",
+    "status": "ok",
+    "setup": "Two players: You and Opp. Your turn 3, main phase 1, all at 40 life. You: Lab Dragon, Lab Bear, Lab Relic, 1 Forest, 4 Island; in hand Growth Spiral, The Pride of Hull Clade, one Forest; top card of your library: Yavimaya, Cradle of Growth. Opp: one Mountain, Nature's Claim in hand. No land played yet this turn.",
+    "play": [
+      "Main phase 1: You cast Growth Spiral (Forest for {G}, an Island for {U}). It resolves; You draw Yavimaya and put it onto the battlefield.",
+      "You cast The Pride of Hull Clade, tapping one Island for {G}, the other two Islands for {U}{U} and Yavimaya for {G}. It resolves.",
+      "You play the Forest from your hand.",
+      "You pass priority with an empty stack; Opp casts Nature's Claim on Lab Relic with {G} from the Mountain. It resolves."
+    ],
+    "expect": [
+      {
+        "what": "The card just drawn may be the land that is put in. Yavimaya enters untapped from Growth Spiral.",
+        "rule": "608.2c, 110.5b"
+      },
+      {
+        "what": "The Pride costs {3}{G}: total toughness 5 + 2 = 7 takes 7 off the generic {10}. Exactly four mana is paid.",
+        "rule": "601.2f"
+      },
+      {
+        "what": "With Yavimaya out every Island can also make {G}, so the {G} may come from an Island.",
+        "rule": "305.6"
+      },
+      {
+        "what": "Playing the Forest is still legal: Growth Spiral's land was put, not played.",
+        "rule": "305.4, 305.2a"
+      },
+      {
+        "what": "Yavimaya reaches Opp's lands too: the Mountain makes {G}, Nature's Claim is cast with it, Lab Relic is destroyed and You gain 4 life (44).",
+        "rule": "305.6, 701.8"
+      }
+    ]
+  },
+  {
+    "id": "R4-182",
+    "status": "ok",
+    "setup": "Two players: You and Opp. Your turn 3, main phase 1, all at 40 life. You: Pyreheart Wolf (no counters), Lab Bear, 8 Forest; Craterhoof Behemoth in hand. Opp: two untapped Lab Bears, Swamp, Mountain, Terminate in hand.",
+    "play": [
+      "Main phase 1: You cast Craterhoof Behemoth with eight Forests. It enters; its trigger resolves.",
+      "Combat: Craterhoof, Pyreheart Wolf and Lab Bear all attack Opp. The Wolf's attack trigger goes on the stack.",
+      "With it on the stack Opp casts Terminate on Pyreheart Wolf. Terminate, the undying trigger and the menace trigger resolve in that order.",
+      "Declare blockers: Opp first tries one Lab Bear on Craterhoof and the other on your Lab Bear; that must be refused. Opp then blocks Craterhoof with both Lab Bears.",
+      "Combat damage: Craterhoof assigns 2 to each blocker and the rest to Opp."
+    ],
+    "expect": [
+      {
+        "what": "X = 3 (Craterhoof counts itself): Craterhoof 8/8, Wolf 4/4, your Lab Bear 5/5, all with trample.",
+        "rule": "608.2h, 611.2c"
+      },
+      {
+        "what": "The Wolf had no +1/+1 counter, so undying returns it with one: 2/2, untapped, without Craterhoof's bonus or trample, and not attacking.",
+        "rule": "702.93a, 400.7, 506.4"
+      },
+      {
+        "what": "The menace trigger still resolves after its Wolf died; Craterhoof and your Lab Bear have menace.",
+        "rule": "113.7a, 611.2c"
+      },
+      {
+        "what": "A single creature may not block either attacker, so the split block is illegal; both on Craterhoof is legal.",
+        "rule": "702.111b, 509.1b"
+      },
+      {
+        "what": "Opp takes 4 trample damage from Craterhoof and 5 from Lab Bear: 31. Both blockers die; Craterhoof survives with 4 damage.",
+        "rule": "702.19b, 510.2"
+      }
+    ]
+  },
+  {
+    "id": "R4-183",
+    "status": "ok",
+    "setup": "Two players: You and Opp. Your turn 3, main phase 1, all at 40 life. You: Grand Warlord Radha (not a commander), Lab Bear, Lab Dragon, Lab Elf, no lands at all; Kodama of the West Tree in hand; library of Forests. Opp: 4 Plains, Settle the Wreckage in hand, no creatures.",
+    "play": [
+      "Combat: You attack Opp with Radha, Lab Bear and Lab Dragon; Lab Elf stays home. Radha's trigger goes on the stack.",
+      "With it on the stack Opp casts Settle the Wreckage (four Plains) targeting You. It resolves; You search and take three Forests.",
+      "Radha's trigger resolves; You choose one {R} and two {G}.",
+      "The combat phase ends. Main phase 2: You cast Kodama of the West Tree with {R}{G}{G} from your mana pool. It resolves."
+    ],
+    "expect": [
+      {
+        "what": "All three attackers are exiled; Lab Elf, which did not attack, stays. Only You are targeted, not the creatures.",
+        "rule": "701.13, 115.1"
+      },
+      {
+        "what": "You, not Opp, may search for up to three basic lands; three Forests enter tapped.",
+        "rule": "608.2d, 701.23a"
+      },
+      {
+        "what": "Radha's trigger still resolves without her and gives three mana, counting the creatures that attacked though all are gone; You choose the colors.",
+        "rule": "113.7a, 608.2i"
+      },
+      {
+        "what": "That mana is still there in main phase 2 (it isn't lost between steps and phases this turn) and pays for Kodama while your three Forests are tapped.",
+        "rule": "500.5, 106.4"
+      }
+    ]
+  },
+  {
+    "id": "R4-184",
+    "status": "ok",
+    "setup": "Two players: You and Opp. Your turn 3, main phase 1, all at 40 life. Your commander is Captain Kirk, Boldly Going, in the command zone. You: Jefferies Tube (untapped), 6 Forest, 1 Plains, 1 Island; one Forest in hand; one Mountain in your graveyard; top card of your library: Lightning Bolt. No land played yet this turn. Opp: nothing.",
+    "play": [
+      "Main phase 1: You cast Captain Kirk from the command zone (Plains, Island, two Forests). His enters trigger resolves: You search only your graveyard and take the Mountain.",
+      "You activate Jefferies Tube's last ability ({4} from the other four Forests, tap the Tube). It resolves: You draw, then put the Mountain from your hand onto the battlefield.",
+      "Still in main phase 1 You play the Forest from your hand."
+    ],
+    "expect": [
+      {
+        "what": "You may choose to look only in the graveyard. The Mountain goes to your hand and your library is not shuffled.",
+        "rule": "608.2d, 701.23a"
+      },
+      {
+        "what": "Because nothing was shuffled, the Tube's draw is Lightning Bolt, the known top card.",
+        "rule": "608.2c"
+      },
+      {
+        "what": "After the draw You may put a land from your hand in: the Mountain enters tapped.",
+        "rule": "608.2c, 110.5b"
+      },
+      {
+        "what": "That was not a land play, so the Forest can still be played this turn and enters untapped.",
+        "rule": "305.4, 305.2a"
+      },
+      {
+        "what": "At the end your hand is Lightning Bolt only, your graveyard is empty, and You control ten lands.",
+        "rule": "400.7"
+      }
+    ]
+  },
+  {
+    "id": "R4-185",
+    "status": "ok",
+    "setup": "Two players: You and Opp. Your turn 3, main phase 1, all at 40 life. You: Kogla, the Titan Ape (not summoning sick), Avacyn's Pilgrim, 3 Forest; Legolas's Quick Reflexes in hand. Opp: Lab Relic, Lab Dragon (untapped), Swamp, Mountain, 2 Island; Terminate and Counterspell in hand.",
+    "play": [
+      "Beginning of combat step, your turn: You pass priority; Opp casts Terminate (Swamp, Mountain) on Kogla.",
+      "You respond with Legolas's Quick Reflexes (one Forest) on Kogla.",
+      "Opp tries to answer with Counterspell on Quick Reflexes; that must be refused. Quick Reflexes resolves, then Terminate.",
+      "Declare attackers: Kogla attacks Opp. You target Lab Dragon with the becomes-tapped trigger and Lab Relic with the attack trigger. Both resolve.",
+      "Still in the declare attackers step You activate Kogla's {1}{G} ability (two Forests) targeting Avacyn's Pilgrim. It resolves. No blocks; combat damage."
+    ],
+    "expect": [
+      {
+        "what": "While Quick Reflexes is on the stack Opp can't cast Counterspell, even with two Islands untapped.",
+        "rule": "702.61a"
+      },
+      {
+        "what": "Kogla has hexproof when Terminate tries to resolve, so Terminate does nothing.",
+        "rule": "702.11b, 608.2b"
+      },
+      {
+        "what": "Being declared as an attacker taps Kogla, so two abilities trigger: the one given by Quick Reflexes and Kogla's own attack trigger.",
+        "rule": "603.2, 508.3a"
+      },
+      {
+        "what": "Kogla deals 7 damage to Lab Dragon, which dies, and Lab Relic is destroyed.",
+        "rule": "608.2h, 704.5g, 701.8"
+      },
+      {
+        "what": "Avacyn's Pilgrim, a Human, returns to your hand and Kogla gains indestructible; Kogla's 7 unblocked damage puts Opp at 33.",
+        "rule": "608.2c, 510.2"
+      }
+    ]
+  },
+  {
+    "id": "R4-186",
+    "status": "ok",
+    "setup": "Two players: You and Opp. Your turn 3, main phase 1, all at 40 life. You: Averna, the Chaos Bloom (on the battlefield), 5 Forest, 2 Island, 2 Mountain; Etherium-Horn Sorcerer in hand; top cards of your library in order: Forest, Craterhoof Behemoth, Lightning Bolt, then Forests. Opp: nothing.",
+    "play": [
+      "Main phase 1: You cast Etherium-Horn Sorcerer with four Forests, one Island and one Mountain. Cascade triggers and resolves first.",
+      "You use Averna to put the exiled Forest onto the battlefield, then cast Lightning Bolt for free targeting Opp.",
+      "Lightning Bolt resolves, then the Sorcerer resolves.",
+      "Still in main phase 1 You activate the Sorcerer's {1}{U}{R} ability with the fifth Forest, the second Island and the second Mountain. It resolves."
+    ],
+    "expect": [
+      {
+        "what": "Cascade exiles three cards: past the Forest (a land) and Craterhoof (mana value 8, not less than 6), stopping at Lightning Bolt.",
+        "rule": "702.85a, 202.3"
+      },
+      {
+        "what": "Averna's choice comes after the last card is exiled and before the choice to cast: the Forest enters tapped.",
+        "rule": "702.85b"
+      },
+      {
+        "what": "Lightning Bolt is cast without mana and resolves before the Sorcerer: Opp is at 37 while the Sorcerer is still on the stack. The Bolt goes to your graveyard.",
+        "rule": "702.85a, 608.2g, 405.5"
+      },
+      {
+        "what": "Craterhoof Behemoth, the only card left over, goes to the bottom of your library and is never offered to be cast.",
+        "rule": "702.85a"
+      },
+      {
+        "what": "The bounce returns the Sorcerer to your hand; the land from Averna stays.",
+        "rule": "400.7"
+      }
+    ]
+  },
+  {
+    "id": "R4-187",
+    "status": "ok",
+    "setup": "Two players: You and Opp. Your turn 3, main phase 1, all at 40 life. Your commander is Henzie \"Toolbox\" Torre, in the command zone. You: Ilharg, the Raze-Boar (not a commander), 5 Swamp, 1 Mountain, 1 Forest; Will of the Abzan in hand; library of Forests. Opp: Lab Dragon, Lab Bear, 2 Swamp, 2 Mountain, two Terminates in hand.",
+    "play": [
+      "Main phase 1: You cast Henzie from the command zone (Swamp, Mountain, Forest). With Henzie on the stack Opp casts Terminate on Ilharg. It resolves; Ilharg's trigger resolves and You choose not to move it. Henzie resolves.",
+      "You cast Will of the Abzan with four Swamps, choosing both modes: target opponent Opp, and target creature card Ilharg in your graveyard. It resolves.",
+      "Still in main phase 1 You pass priority; Opp casts the second Terminate on Ilharg. It resolves; Ilharg's trigger resolves and this time You put it into your library."
+    ],
+    "expect": [
+      {
+        "what": "Ilharg's own trigger is optional: declined, Ilharg stays in the graveyard and is a legal target for Will of the Abzan.",
+        "rule": "608.2d, 603.6"
+      },
+      {
+        "what": "With your commander Henzie on the battlefield You may choose both modes; without a commander it would be only one.",
+        "rule": "700.2, 601.2b"
+      },
+      {
+        "what": "Opp must sacrifice Lab Dragon (power 5, the greatest) and can't offer Lab Bear; Opp loses 3 life: 37. Your own creatures are not touched.",
+        "rule": "701.21a, 608.2c"
+      },
+      {
+        "what": "Ilharg returns to the battlefield under your control as a new object.",
+        "rule": "110.2a, 400.7"
+      },
+      {
+        "what": "After the second death its ability triggers again; accepted, Ilharg is exactly third from the top of your library, not in the graveyard.",
+        "rule": "603.10a, 401.7"
+      }
+    ]
+  },
+  {
+    "id": "R4-188",
+    "status": "ok",
+    "setup": "Two players: You and Opp. Your turn 3, main phase 1, all at 40 life. You: Galadriel, Light of Valinor (on the battlefield, not a commander), Lab Bear, 3 Plains, 3 Forest, 1 Island; Ephemerate and Momentary Blink in hand; library of Forests. Opp: nothing, and does nothing on their turn.",
+    "play": [
+      "Main phase 1: You cast Ephemerate from your hand (Plains) on Lab Bear. Galadriel triggers; You choose the +1/+1 counter mode.",
+      "You cast Momentary Blink (Plains, Forest) on Galadriel. It resolves.",
+      "You cast Momentary Blink from your graveyard with flashback (Island, Plains, two Forests) on Lab Bear. Galadriel triggers; You choose the +1/+1 counter mode again.",
+      "You end the turn without attacking. Opp's turn 4 passes with nothing happening.",
+      "Your turn 5, upkeep: Ephemerate's rebound trigger resolves; You cast it for free on Lab Bear. Galadriel triggers; You choose the scry 2 and draw mode, keep both cards on top, and draw."
+    ],
+    "expect": [
+      {
+        "what": "First return: Lab Bear and Galadriel each get a counter (Bear 3/3, Galadriel 4/4). Ephemerate goes to exile instead of the graveyard.",
+        "rule": "702.88a, 608.2d"
+      },
+      {
+        "what": "Momentary Blink on Galadriel: she returns as a new object with no counter (3/3), and her own entering doesn't trigger her.",
+        "rule": "400.7, 122.2"
+      },
+      {
+        "what": "The new Galadriel has no memory of the mode chosen earlier, so the counter mode is legal a second time the same turn: Bear (returned without its old counter) 3/3, Galadriel 4/4.",
+        "rule": "400.7, 700.2b"
+      },
+      {
+        "what": "Momentary Blink is exiled after the flashback cast.",
+        "rule": "702.34a"
+      },
+      {
+        "what": "In your next upkeep Ephemerate is offered from exile at no cost. Lab Bear returns as a plain 2/2, Galadriel triggers and You draw a card; Ephemerate then goes to your graveyard and does not rebound again.",
+        "rule": "702.88a, 400.7"
+      }
+    ]
+  },
+  {
+    "id": "R4-189",
+    "status": "ok",
+    "setup": "Two players: You and Opp. Your turn 3, main phase 1, all at 40 life. Your commander is Toph, Hardheaded Teacher, in the command zone. You: 6 Forest, 2 Mountain; Lightning Bolt in hand (the only card); Regrowth in your graveyard (the only card). Opp: no creatures.",
+    "play": [
+      "Main phase 1: You cast Toph from the command zone (Mountain, three Forests). Her enters trigger targets Regrowth; as it resolves You discard Lightning Bolt and Regrowth returns to your hand.",
+      "You cast Regrowth (two Forests) targeting Lightning Bolt in your graveyard. Toph triggers, targeting the sixth, untapped Forest ('Forest A'). The trigger resolves, then Regrowth.",
+      "You cast Lightning Bolt (second Mountain) at Opp. Toph triggers, targeting Forest A again. The trigger resolves, then the Bolt.",
+      "Combat: Forest A attacks Opp alone. No blocks."
+    ],
+    "expect": [
+      {
+        "what": "Casting Toph herself doesn't trigger her cast ability; she isn't on the battlefield yet.",
+        "rule": "113.6, 601.2i"
+      },
+      {
+        "what": "The target of her enters trigger is chosen when it goes on the stack, before anything is discarded: Regrowth is the only legal target, and Lightning Bolt can't be chosen.",
+        "rule": "603.3d"
+      },
+      {
+        "what": "Regrowth returns Lightning Bolt to your hand and then goes to your graveyard itself.",
+        "rule": "608.2n"
+      },
+      {
+        "what": "Each cast earthbends 1 before the spell itself resolves. Forest A gets one counter, then a second one: 2/2 land creature with haste. Neither spell is a Lesson, so there is no extra counter.",
+        "rule": "701.66a, 405.5"
+      },
+      {
+        "what": "Forest A can attack this turn. Bolt 3 and attack 2: Opp is at 35.",
+        "rule": "702.10b, 510.2"
+      }
+    ]
+  },
+  {
+    "id": "R4-190",
+    "status": "ok",
+    "setup": "Two players: You and Opp. Your turn 3, main phase 1, all at 40 life. You: Insidious Fungus, Yedora, Grave Gardener (not a commander), 2 Forest; in hand one Mountain and Spore Frog; top card of your library: Regrowth. Opp: Swamp, Mountain, Terminate in hand.",
+    "play": [
+      "Main phase 1: You activate Insidious Fungus: both Forests for {2}, sacrifice it, choosing the draw mode. Yedora's trigger goes on the stack above it.",
+      "With both on the stack Opp casts Terminate on Yedora. It resolves.",
+      "Yedora's trigger resolves; You choose to return the Fungus.",
+      "The Fungus's ability resolves; You draw, then put the Mountain from your hand onto the battlefield.",
+      "Still in main phase 1 You tap the face-down permanent for {G} and cast Spore Frog."
+    ],
+    "expect": [
+      {
+        "what": "The mode is chosen on activation; the sacrifice is a cost, so Yedora's trigger is above the ability and resolves before it.",
+        "rule": "602.2b, 700.2, 603.3"
+      },
+      {
+        "what": "Yedora is destroyed and stays in the graveyard: her ability is only about other creatures.",
+        "rule": "603.2, 700.4"
+      },
+      {
+        "what": "Her trigger is independent of her: the Fungus still returns face down under your control, as a Forest land with no other type, name or ability.",
+        "rule": "113.7a, 708.2"
+      },
+      {
+        "what": "The Fungus's ability resolves although the card has left the graveyard: You draw Regrowth and the Mountain enters tapped.",
+        "rule": "113.7a, 608.2c"
+      },
+      {
+        "what": "The face-down land entered untapped and taps for {G} at once, paying for Spore Frog.",
+        "rule": "110.5b, 305.6"
+      }
+    ]
+  },
+  {
+    "id": "R4-191",
+    "status": "ok",
+    "setup": "Three players: You, Opp, Cara. Your turn 3, main phase 1, all at 40 life. You: Silent Arbiter, Lab Relic, Lab Bear, Lab Dragon, 5 Mountain; Vandalblast in hand. Opp: Lab Relic, two untapped Lab Elves. Cara: Silent Arbiter, no other permanents.",
+    "play": [
+      "Main phase 1: You cast Vandalblast for its overload cost with five Mountains. It resolves.",
+      "Combat: You first try to attack Opp with Lab Bear and Cara with Lab Dragon; that must be refused. You then attack Opp with Lab Bear only.",
+      "Opp first tries to block Lab Bear with both Lab Elves; that must be refused. Opp then blocks with one Lab Elf. Combat damage."
+    ],
+    "expect": [
+      {
+        "what": "Overloaded, Vandalblast costs {4}{R}, has no target, and destroys the artifacts of every opponent: Opp's Lab Relic and Cara's Silent Arbiter.",
+        "rule": "702.96a, 118.9"
+      },
+      {
+        "what": "Your own Silent Arbiter and Lab Relic are untouched.",
+        "rule": "109.5, 608.2c"
+      },
+      {
+        "what": "Your remaining Silent Arbiter still limits the whole combat to one attacker, also when the two would attack different players.",
+        "rule": "508.1c, 802.3"
+      },
+      {
+        "what": "It also limits blocking to one creature: the double block is illegal, one Lab Elf is legal.",
+        "rule": "509.1b"
+      },
+      {
+        "what": "The blocking Lab Elf dies, Lab Bear survives with 1 damage, and Opp and Cara both stay at 40.",
+        "rule": "510.1c, 704.5g"
+      }
+    ]
+  },
+  {
+    "id": "R4-192",
+    "status": "ok",
+    "setup": "Three players: You, Opp, Cara. Your turn 3, main phase 1, all at 40 life. You: Twinflame Tyrant, Etali, Primal Storm (neither summoning sick), no lands; top card of your library: Forest. Opp: no creatures; top card of the library: Lightning Bolt. Cara: no creatures; top card of the library: Insidious Fungus.",
+    "play": [
+      "Combat: You attack Opp with Etali only; Twinflame Tyrant stays home. Etali's trigger goes on the stack and resolves.",
+      "While it resolves You first cast Insidious Fungus for free, then Lightning Bolt for free targeting Cara.",
+      "Lightning Bolt resolves, then Insidious Fungus. No blocks; combat damage."
+    ],
+    "expect": [
+      {
+        "what": "One card from the top of each of the three libraries is exiled, yours included; You may cast the two spells for free, whoever owns them. The Forest can't be played and stays in exile.",
+        "rule": "608.2g, 116.2, 305.3"
+      },
+      {
+        "what": "You control the Bolt, so Twinflame Tyrant doubles it: Cara takes 6 and is at 34.",
+        "rule": "616.1, 109.5, 614.1a"
+      },
+      {
+        "what": "Insidious Fungus enters under your control but is owned by Cara; the Bolt goes to Opp's graveyard, not yours.",
+        "rule": "110.2, 400.3"
+      },
+      {
+        "what": "Etali's 6 combat damage is doubled as well, though the Tyrant isn't attacking: Opp takes 12 and is at 28.",
+        "rule": "614.1a, 510.2"
+      }
+    ]
+  },
+  {
+    "id": "R4-193",
+    "status": "ok",
+    "setup": "Three players: You, Opp, Cara. Your turn 3, main phase 1, all at 40 life. You: Lab Bear, 7 Forest, 3 Mountain; Ainok Survivalist and Chandra's Ignition in hand. Opp: Lab Relic, Lab Bear. Cara: Lab Dragon.",
+    "play": [
+      "Main phase 1: You cast Ainok Survivalist face down with three Forests. It resolves.",
+      "You cast Chandra's Ignition ({3}{R}{R} from three Mountains and two Forests) targeting the face-down creature.",
+      "With Ignition on the stack You turn the creature face up for its megamorph cost with the last two Forests. Its trigger targets Opp's Lab Relic and resolves.",
+      "Chandra's Ignition resolves."
+    ],
+    "expect": [
+      {
+        "what": "The Survivalist is cast for {3} as a nameless 2/2 and is a legal target for Ignition.",
+        "rule": "702.37b, 702.37c"
+      },
+      {
+        "what": "Turning it face up needs no stack and can't be answered; it becomes a 2/1 with one +1/+1 counter, so 3/2, and is still the same object and Ignition's target.",
+        "rule": "702.37e, 702.37b, 708.8"
+      },
+      {
+        "what": "The turned-face-up trigger goes above Ignition and destroys Opp's Lab Relic first.",
+        "rule": "603.3, 405.5"
+      },
+      {
+        "what": "Ignition uses the power on resolution, 3 and not 2: Opp and Cara each lose 3 life (37 each). You stay at 40.",
+        "rule": "608.2h, 120.3a"
+      },
+      {
+        "what": "Each other creature takes 3: your Lab Bear and Opp's Lab Bear die, Cara's Lab Dragon survives with 3 damage marked, and the Survivalist itself takes none.",
+        "rule": "704.5g"
+      }
+    ]
+  }
+]

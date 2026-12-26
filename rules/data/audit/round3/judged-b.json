@@ -1,0 +1,122 @@
+[
+ {
+  "id": "R3-029",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-030",
+  "verdict": "right",
+  "words": "The script put Mnemonic Wall's trigger on top instead of the Chaplain's; the result does not depend on it."
+ },
+ {
+  "id": "R3-031",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-032",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-033",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-034",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-035",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-036",
+  "verdict": "right",
+  "words": "The Beorn target question mentions only the trample counter, not that the creature becomes a Bear."
+ },
+ {
+  "id": "R3-037",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-038",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-039",
+  "verdict": "right",
+  "words": "Of Havi's two triggers in the ordering question only the one for Toph names the creature that died."
+ },
+ {
+  "id": "R3-040",
+  "verdict": "wrong",
+  "why": "Lotus Cobra's trigger never asked for a colour. Both times it left one floating mana marked as any colour ('You add 1 mana of any colour'), where the line of play chose green. The colour is a choice made while the trigger resolves (608.2d, 105.4) and the mana then has that one colour; here it could be spent as any colour later. Everything else (Sol Ring entering as a land, the targets, the indestructible 2/2 Bridge surviving the Bolt) was right."
+ },
+ {
+  "id": "R3-041",
+  "verdict": "right",
+  "words": "Opp was told only that You said yes, not which creature You chose. Harmless here (You had one creature); with several, Opp should know the choice first (101.4)."
+ },
+ {
+  "id": "R3-042",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-043",
+  "verdict": "wrong",
+  "why": "The Irencrag's yes/no question tells the player that it becomes the renamed Equipment and loses all abilities, and says nothing of the equip {3} and the +3/+3 it gains. That is false: it gains those two and loses only its other abilities (608.2c, 613.1f), so a player reading it would believe they are throwing the artifact away and could answer no. Seen in the question after Ozai enters. The board and the mana were all as expected (12/10, six mana, flying, black turned red, Opp at 28, six red in main phase 2).",
+  "words": "After the change the board and the equip prompts still call it The Irencrag, not its new name."
+ },
+ {
+  "id": "R3-044",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-045",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-046",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-047",
+  "verdict": "wrong",
+  "why": "The Irencrag's yes/no question tells the player that it becomes the renamed Equipment and loses all abilities, and says nothing of the equip {3} and the +3/+3 it gains. That is false: it gains those two and loses only its other abilities (608.2c, 613.1f), so a player reading it would believe they are throwing the artifact away and could answer no. Seen in the question after Tannuk enters. The rest was as expected (only Kozilek offered, two mana from the Labyrinth, the return ability refused because it is tapped).",
+  "words": "After the change the board still calls it The Irencrag, not its new name."
+ },
+ {
+  "id": "R3-048",
+  "verdict": "right",
+  "words": "The Victimize target question starts with 'if you do' without saying that a creature will be sacrificed. The Archon's target is asked before the triggers are ordered, which is harmless."
+ },
+ {
+  "id": "R3-049",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-050",
+  "verdict": "right",
+  "words": "In Opp's Lightning Bolt target question the transcript prints the face-down creature's real name (the log says 'Face-down creature 1'). If a phone shows that name to Opp it gives away hidden information (708.5); worth a check, as the transcript may be using its own labels."
+ },
+ {
+  "id": "R3-051",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-052",
+  "verdict": "right",
+  "words": "That the Mites cannot block is not visible on the board and was not tried."
+ },
+ {
+  "id": "R3-053",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-054",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-055",
+  "verdict": "right"
+ }
+]

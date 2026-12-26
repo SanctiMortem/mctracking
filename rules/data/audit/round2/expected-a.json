@@ -1,0 +1,926 @@
+[
+ {
+  "id": "R2-001",
+  "status": "ok",
+  "setup": "Two seats, 40 life each. You: Valgavoth, Terror Eater, Kaalia of the Vast (Your commander, already on the battlefield), Lab Elf, 4 untapped Swamps. Opp: Kambal, Profiteering Mayor (Opp's commander, on the battlefield), Lab Bear, no lands; Deadly Rollick in hand. Graveyards empty. Your main phase 1.",
+  "play": [
+   "You pass priority once in main phase 1 with an empty stack (or announce any stop that gives Opp priority there); Opp casts Deadly Rollick for free (Opp controls a commander), target Lab Elf. Nobody responds; it resolves.",
+   "Still Your main phase 1 (if the phase moved on, any later point of Your turn with priority is fine): You cast that Deadly Rollick from exile with Valgavoth's permission, target Lab Bear, and pay what is asked. All 4 Swamps stay untapped.",
+   "It resolves."
+  ],
+  "expect": [
+   {
+    "what": "Opp's Rollick costs Opp no mana and exiles Lab Elf; Rollick itself ends in exile, not in Opp's graveyard, because Opp's own card, which You didn't control, was headed for an opponent's graveyard",
+    "rule": "118.9, 608.2n, 614.6"
+   },
+   {
+    "what": "You may cast that exiled Rollick on Your turn; the only way to pay is 4 life (its mana value): neither the free option for controlling a commander nor {3}{B} is available",
+    "rule": "118.9a, 118.9b, 202.3"
+   },
+   {
+    "what": "You go from 40 to 36 life and none of the 4 Swamps is tapped",
+    "rule": "118.9, 601.2h"
+   },
+   {
+    "what": "Lab Bear is exiled by Rollick's effect, not by Valgavoth: You get no permission to cast it",
+    "rule": "607.2b, 406.6"
+   },
+   {
+    "what": "After Your cast resolves, Rollick goes to Opp's graveyard (its owner's) and is not exiled again: this time You controlled it",
+    "rule": "608.2n, 112.2"
+   }
+  ]
+ },
+ {
+  "id": "R2-002",
+  "status": "ok",
+  "setup": "Two seats. You: 5 untapped Mountains, Lab Relic; Vandalblast in hand. Opp: Noxious Gearhulk with Lightning Greaves attached to it, Lab Relic. Your main phase 1.",
+  "play": [
+   "You look at casting Vandalblast for {R} and try to target Noxious Gearhulk, then Your own Lab Relic (both must be refused); cancel that cast.",
+   "You cast Vandalblast for its overload cost with all 5 Mountains. Nobody responds; it resolves."
+  ],
+  "expect": [
+   {
+    "what": "Cast for {R}, the only legal targets are Opp's Lab Relic and Lightning Greaves; Noxious Gearhulk (shroud) and Your Lab Relic cannot be chosen",
+    "rule": "601.2c, 702.18a"
+   },
+   {
+    "what": "Overloaded, it costs {4}{R}: all five Mountains are tapped, and You are asked for no target",
+    "rule": "702.96a, 702.96b, 118.9"
+   },
+   {
+    "what": "On resolution Noxious Gearhulk, Lightning Greaves and Opp's Lab Relic are all destroyed at once, shroud notwithstanding",
+    "rule": "702.96b, 701.8a"
+   },
+   {
+    "what": "Your own Lab Relic stays on the battlefield; Vandalblast is in Your graveyard",
+    "rule": "702.96a, 608.2n"
+   }
+  ]
+ },
+ {
+  "id": "R2-003",
+  "status": "ok",
+  "setup": "Two seats, 40 life each. You: 5 untapped Swamps, High Market untapped; Hunted Bonebrute in hand. Kambal, Profiteering Mayor stays in the command zone. Opp: no creatures. Your main phase 1.",
+  "play": [
+   "You cast Hunted Bonebrute face down with disguise, paying {3} with 3 Swamps; it resolves.",
+   "You turn it face up for its disguise cost {1}{B} with the other 2 Swamps.",
+   "You activate High Market: tap it and sacrifice Hunted Bonebrute. Everything resolves."
+  ],
+  "expect": [
+   {
+    "what": "The face-down cast costs {3}; what enters is a nameless colourless 2/2 with ward {2}, and Opp is not told which card it is",
+    "rule": "702.168a, 702.168b, 708.2, 708.5"
+   },
+   {
+    "what": "No enters ability triggers when it comes in face down, so nobody is asked for a target and Opp gets no Dogs",
+    "rule": "708.3"
+   },
+   {
+    "what": "Turning it up costs exactly {1}{B}, uses no stack, and it becomes a 6/2 with menace; its enters ability does not trigger then either: Opp still has no Dog tokens",
+    "rule": "702.168d, 708.8"
+   },
+   {
+    "what": "Sacrificing it face up is a death: its trigger makes Opp lose 3 life (40 to 37)",
+    "rule": "603.6c, 603.10a, 701.21a"
+   },
+   {
+    "what": "High Market gives You 1 life (40 to 41); all 5 Swamps and High Market end up tapped",
+    "rule": "602.2b"
+   }
+  ]
+ },
+ {
+  "id": "R2-004",
+  "status": "ok",
+  "setup": "Three seats (You, Opp, Cara). You: Ancient Greenwarden, 4 Forests and 3 Islands untapped; T'Pring, Never Parted and U.S.S. Defiant, Mirror Migrant in hand; one Forest in Your graveyard; no land played this turn. Opp: Lab Dragon. Your main phase 1.",
+  "play": [
+   "You cast T'Pring with 3 Forests and 2 Islands ({3}{G}{U}); it resolves. Its enters ability targets Ancient Greenwarden and Opp's Lab Dragon.",
+   "With that ability on the stack, You cast U.S.S. Defiant with the last Forest and Island. It resolves; its enters ability targets Ancient Greenwarden and resolves. Then T'Pring's ability resolves (if asked whether to fight, You say yes).",
+   "Main phase, stack empty: You try to play the Forest from Your graveyard (must be refused).",
+   "You pass the turn without attacking; Opp and Cara do nothing on their turns (no attacks). On Your next turn, main phase 1, You play the Forest from Your graveyard."
+  ],
+  "expect": [
+   {
+    "what": "Defiant can be cast for {2} while T'Pring's ability is on the stack (flash)",
+    "rule": "702.8a, 601.3"
+   },
+   {
+    "what": "Defiant and Ancient Greenwarden both phase out; neither goes to another zone",
+    "rule": "702.26b, 702.26d"
+   },
+   {
+    "what": "T'Pring's ability still resolves (the Dragon is a legal target) but there is no fight: Lab Dragon has no damage, and You draw no card",
+    "rule": "608.2b, 701.14b, 702.26b"
+   },
+   {
+    "what": "While Greenwarden is phased out You can't play the Forest from Your graveyard, although You have not played a land",
+    "rule": "702.26b, 305.1, 611.3a"
+   },
+   {
+    "what": "In Your next untap step both phase in; Defiant's enters ability does not trigger again",
+    "rule": "702.26a, 702.26d"
+   },
+   {
+    "what": "After that You can play the Forest from Your graveyard, as Your land for the turn",
+    "rule": "305.2, 611.3a"
+   }
+  ]
+ },
+ {
+  "id": "R2-005",
+  "status": "ok",
+  "setup": "Four seats. You: 7 untapped Forests; Avenger of Zendikar and Mosswort Bridge in hand; no land played this turn. Your library from the top: Second Harvest, then Forests. Opponents: no creatures. Your main phase 1.",
+  "play": [
+   "You cast Avenger of Zendikar with all 7 Forests; it resolves and its enters ability resolves.",
+   "You play Mosswort Bridge. Let hideaway resolve first: exile Second Harvest face down. Then the landfall ability resolves: You say yes to the counters.",
+   "You pass; Opp, Cara and Dani do nothing on their turns.",
+   "On Your next turn, main phase 1, without playing a land: You pay {G} with one Forest and tap Mosswort Bridge for its last ability; it resolves; You play the exiled card. Second Harvest resolves."
+  ],
+  "expect": [
+   {
+    "what": "Avenger's enters ability makes 7 Plants, 0/1 each: one per land You control, before the Bridge",
+    "rule": "608.2h, 111.4"
+   },
+   {
+    "what": "The Bridge enters tapped and causes two triggers of Yours, hideaway and landfall; You see the top four cards, exile Second Harvest face down, and the others go to the bottom",
+    "rule": "702.75a, 603.3b, 603.6d"
+   },
+   {
+    "what": "The landfall puts one +1/+1 counter on each of the 7 Plants (1/2 each), so Your creatures have total power 5 + 7 = 12",
+    "rule": "122.1a, 608.2c"
+   },
+   {
+    "what": "Next turn the Bridge's ability costs only {G} and its tap: total power 12 is at least 10, so Second Harvest is cast during the resolution with no mana paid; 6 Forests stay untapped",
+    "rule": "608.2g, 118.9, 608.2h"
+   },
+   {
+    "what": "Second Harvest makes 7 new Plants, each 0/1 with no counter; You end with 14 Plants (seven 1/2, seven 0/1) and one Avenger",
+    "rule": "707.2, 122.1"
+   }
+  ]
+ },
+ {
+  "id": "R2-006",
+  "status": "ok",
+  "setup": "Two seats, 40 life each. You: Lab Dragon, 9 untapped Forests; hand: Rishkar's Expertise and Vaultborn Tyrant. Your library from the top: Forest, Forest, Forest, Forest, Inscription of Abundance, then Forests. Opp: Ancient Greenwarden. Your main phase 1.",
+  "play": [
+   "You cast Rishkar's Expertise with 6 Forests; it resolves.",
+   "For the free spell You choose Inscription of Abundance, kick it for {2}{G} with the last 3 Forests, choose all three modes: counters on Lab Dragon; the life for You; Lab Dragon fights Opp's Ancient Greenwarden.",
+   "Inscription resolves."
+  ],
+  "expect": [
+   {
+    "what": "You draw 5 cards (greatest power 5)",
+    "rule": "608.2h"
+   },
+   {
+    "what": "Among the cards in hand, the just-drawn Inscription can be cast free; Vaultborn Tyrant (mana value 7) and the Forests can't be chosen",
+    "rule": "608.2g, 202.3, 305.9"
+   },
+   {
+    "what": "Casting it free You may still kick it: the total cost is exactly {2}{G}, all 9 Forests are now tapped, and all three modes may be chosen",
+    "rule": "118.9d, 702.33a, 601.2f"
+   },
+   {
+    "what": "Expertise goes to the graveyard first; Inscription then resolves as a separate spell on the stack, after players have had priority",
+    "rule": "608.2g, 608.2n"
+   },
+   {
+    "what": "The modes happen in written order: Lab Dragon becomes 7/7, then You gain 7 life (47), then the Dragon deals 7 to Greenwarden, which dies, and the Dragon survives with 5 damage",
+    "rule": "608.2c, 701.14a, 704.5g"
+   }
+  ]
+ },
+ {
+  "id": "R2-007",
+  "status": "ok",
+  "setup": "Two seats, 40 life each. You: Nadier's Nightblade, 2 Plains, 4 Swamps, High Market, all untapped; Raise the Alarm and Hour of Reckoning in hand. Kambal stays in the command zone. Opp: Lab Bear. Your main phase 1.",
+  "play": [
+   "You cast Raise the Alarm with one Plains and one Swamp; it resolves (two Soldiers).",
+   "You cast Hour of Reckoning: the two Soldiers convoke for {W} each, the other Plains pays the third {W}, Nadier's Nightblade convokes for {1}, the other 3 Swamps pay {3}.",
+   "With Hour on the stack You activate High Market: tap it, sacrifice one of the tapped Soldiers. That ability and the Nightblade trigger resolve. Then Hour resolves."
+  ],
+  "expect": [
+   {
+    "what": "Hour can be cast this way: 3 creatures (the Soldiers just made included) and 4 lands pay its seven mana; the Soldiers pay white, the black Nightblade only generic",
+    "rule": "702.51a, 702.51b, 302.6"
+   },
+   {
+    "what": "The tapped Soldier can still be sacrificed to High Market",
+    "rule": "701.21a, 602.2b"
+   },
+   {
+    "what": "The token leaving triggers the Nightblade once: Opp 40 to 39, You gain 1; with High Market's 1 life You are at 42",
+    "rule": "603.6c, 603.10a"
+   },
+   {
+    "what": "Hour destroys Nadier's Nightblade and Opp's Lab Bear; the remaining Soldier token survives",
+    "rule": "701.8a, 111.6"
+   },
+   {
+    "what": "Nothing more triggers when Hour resolves: totals stay You 42, Opp 39",
+    "rule": "603.2"
+   }
+  ]
+ },
+ {
+  "id": "R2-008",
+  "status": "ok",
+  "setup": "Two seats, 40 life each. You: 10 untapped Swamps; Noxious Gearhulk and Deadly Rollick in hand; Henzie \"Toolbox\" Torre in the command zone, never cast. Opp: Arcades, the Strategist (Opp's commander, on the battlefield), Ancient Greenwarden, no lands; Deadly Rollick in hand. Your main phase 1.",
+  "play": [
+   "You cast Noxious Gearhulk with 6 Swamps; it resolves; its enters ability targets Opp's Ancient Greenwarden.",
+   "In response Opp casts Deadly Rollick for free, target Noxious Gearhulk; it resolves. Then the Gearhulk's ability resolves: You choose to destroy.",
+   "You cast Your own Deadly Rollick, target Arcades; it resolves. Opp puts Arcades into the command zone."
+  ],
+  "expect": [
+   {
+    "what": "Noxious Gearhulk costs {4}{B}{B}; no blitz is offered, since Henzie is not on the battlefield",
+    "rule": "113.6, 601.2f"
+   },
+   {
+    "what": "Opp, with a commander on the battlefield and no mana, can cast Rollick for nothing",
+    "rule": "118.9, 601.2b"
+   },
+   {
+    "what": "With the Gearhulk gone to exile its enters ability still resolves: Ancient Greenwarden is destroyed",
+    "rule": "113.7a, 608.2b"
+   },
+   {
+    "what": "You gain 7 life (40 to 47), Greenwarden's toughness as it last was on the battlefield",
+    "rule": "608.2h"
+   },
+   {
+    "what": "You control no commander (Henzie is in the command zone), so Your Rollick has no free option and costs {3}{B}: all 10 Swamps are tapped",
+    "rule": "118.9, 109.4"
+   },
+   {
+    "what": "Arcades is exiled, then its owner Opp (not You) may move it to the command zone",
+    "rule": "903.9a"
+   }
+  ]
+ },
+ {
+  "id": "R2-009",
+  "status": "ok",
+  "setup": "Two seats, Opp at 40 life. You: Hearthhull, the Worldseed (Your commander, on the battlefield since earlier turns, untapped, with 7 charge counters), 2 Swamps and 2 Forests untapped; Iridescent Vinelasher in hand; no land played this turn. Your library is all Forests. Your main phase 1.",
+  "play": [
+   "You cast Iridescent Vinelasher with offspring: {B} plus {2}, from 2 Swamps and 1 Forest. It resolves; the offspring trigger resolves.",
+   "You activate Hearthhull's station, tapping the 1/1 Vinelasher token.",
+   "You activate Hearthhull's 2+ ability: pay {1} with the last Forest, tap Hearthhull, sacrifice one of the tapped Swamps. All triggers and the ability resolve.",
+   "You play a Forest from hand, both landfall triggers target Opp and resolve; then You play a second Forest, same again."
+  ],
+  "expect": [
+   {
+    "what": "Vinelasher with offspring costs {2}{B} in all; when it enters You get one token copy of it that is 1/1",
+    "rule": "702.175a, 601.2f"
+   },
+   {
+    "what": "The token can be tapped for station the turn it arrives, and its power 1 brings Hearthhull from 7 to 8 counters: Hearthhull is now also a 6/7 creature with flying, vigilance and haste",
+    "rule": "702.184a, 302.6, 722.2b"
+   },
+   {
+    "what": "Sacrificing the Swamp as a cost triggers Hearthhull: Opp loses 2 (40 to 38); then You draw two cards",
+    "rule": "603.6c, 602.2b, 722.2a"
+   },
+   {
+    "what": "Two lands may be played this turn, one normal and one from Hearthhull; a third is refused",
+    "rule": "305.2, 305.2a"
+   },
+   {
+    "what": "Each land triggers both the original and the (tapped) token: 1 damage each, 4 in all; Opp ends at 34",
+    "rule": "603.2, 707.2, 603.3d"
+   }
+  ]
+ },
+ {
+  "id": "R2-010",
+  "status": "ok",
+  "setup": "Two seats, 40 life each. You: Vaultborn Tyrant, 3 untapped Forests; hand: Michelangelo, Improviser and two Forests; no land played yet. Your library is all Forests. Opp: Lab Bear. Your main phase 1.",
+  "play": [
+   "You play a Forest (now 4), then attack Opp with Vaultborn Tyrant. Opp declares no blockers.",
+   "In the declare blockers step You cast Michelangelo for his sneak cost: {2}{G}{G} from the 4 Forests and return the unblocked Vaultborn Tyrant to hand. He resolves.",
+   "Combat damage. Michelangelo's trigger resolves: You put Vaultborn Tyrant and the Forest from Your hand onto the battlefield. The Tyrant's trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "Sneak is available only then, with an unblocked attacker to return; the Tyrant goes to Your hand as part of the cost and all 4 Forests are tapped",
+    "rule": "702.190a, 118.9, 601.2h"
+   },
+   {
+    "what": "Michelangelo enters tapped and attacking Opp; nothing triggers for the Tyrant as he enters, because it is no longer on the battlefield",
+    "rule": "702.190b, 603.2, 603.6a"
+   },
+   {
+    "what": "Only Michelangelo deals combat damage: Opp goes from 40 to 36",
+    "rule": "510.1b, 506.4"
+   },
+   {
+    "what": "His trigger lets You put in both a creature card and a land card, though You already played a land this turn",
+    "rule": "305.4, 608.2d"
+   },
+   {
+    "what": "The Tyrant enters untapped, not attacking, and triggers for itself: You gain 3 (43) and draw one card",
+    "rule": "603.6a, 508.4"
+   }
+  ]
+ },
+ {
+  "id": "R2-011",
+  "status": "ok",
+  "setup": "Two seats, You at 40 life. You: 8 untapped Mountains, Lab Elf; Call Forth the Tempest in hand, nothing else in hand; Aurora Phoenix in Your graveyard. Your library from the top: Forest, Nadier's Nightblade, The Pride of Hull Clade, Vaultborn Tyrant, then Forests. Opp: Ancient Greenwarden and The Pride of Hull Clade. Your main phase 1; no other spell cast this turn.",
+  "play": [
+   "You cast Call Forth the Tempest with all 8 Mountains. Of its three triggers You order them so that Aurora Phoenix's return resolves first, then one cascade, then the other.",
+   "First cascade: You cast the card found; it resolves. Second cascade: You cast the card found; it resolves, and so does its enters trigger.",
+   "Call Forth the Tempest resolves."
+  ],
+  "expect": [
+   {
+    "what": "Casting it triggers cascade twice and the Phoenix in Your graveyard once; You choose the order of the three, and Aurora Phoenix returns to Your hand",
+    "rule": "702.85c, 603.3b, 113.6"
+   },
+   {
+    "what": "The first cascade exiles Forest and Nadier's Nightblade; the Nightblade is cast free and resolves before the second cascade exiles anything",
+    "rule": "702.85a, 608.2g"
+   },
+   {
+    "what": "The second cascade passes over The Pride of Hull Clade (mana value 11, whatever it would cost) and stops at Vaultborn Tyrant (7, less than 8), cast free; the Pride and the Forest go to the bottom of Your library",
+    "rule": "702.85a, 202.3"
+   },
+   {
+    "what": "Vaultborn Tyrant entering gives You 3 life (43) and one card",
+    "rule": "603.6a"
+   },
+   {
+    "what": "Call Forth the Tempest deals 3 + 7 = 10 to each creature Opp controls (itself not counted): Ancient Greenwarden dies, Opp's The Pride of Hull Clade (toughness 15) survives with 10 damage",
+    "rule": "608.2h, 202.3, 704.5g"
+   },
+   {
+    "what": "Your Lab Elf, Nightblade and Tyrant take no damage",
+    "rule": "608.2c"
+   }
+  ]
+ },
+ {
+  "id": "R2-012",
+  "status": "ok",
+  "setup": "Two seats. You: Arcades, the Strategist (Your commander, on the battlefield), Lab Dragon, 2 Plains and 3 Forests untapped; Assemble the Players and Fierce Guardianship in hand. Your library from the top: The Pride of Hull Clade, Forest, Gyre Sage, then Forests. Opp: Kambal, Profiteering Mayor (Opp's commander, on the battlefield), no lands; Fierce Guardianship in hand. Your main phase 1.",
+  "play": [
+   "You cast Assemble the Players with the 2 Plains. Opp casts Fierce Guardianship for free on it. You cast Your Fierce Guardianship for free, target Opp's Fierce Guardianship. All resolves.",
+   "You cast The Pride of Hull Clade from the top of Your library; it resolves, and so does Arcades's trigger.",
+   "You try to cast Gyre Sage from the top of Your library with the 2 remaining Forests (must be refused)."
+  ],
+  "expect": [
+   {
+    "what": "Both Guardianships cost no mana (each caster controls a commander); Yours counters Opp's, and Assemble the Players resolves",
+    "rule": "118.9, 701.6a"
+   },
+   {
+    "what": "The Pride (power 2) can be cast from the top of the library with Assemble the Players",
+    "rule": "601.3, 601.2a"
+   },
+   {
+    "what": "Arcades (5) and Lab Dragon (5) total toughness 10, so it costs {G}: one Forest is tapped, two stay untapped",
+    "rule": "601.2f, 118.7a"
+   },
+   {
+    "what": "The Pride has defender, so Arcades triggers as it enters and You draw one card, the Forest",
+    "rule": "603.6a, 702.3a"
+   },
+   {
+    "what": "Gyre Sage is now on top with power 1 and two Forests could pay for it, but the cast is refused: Assemble the Players was already used this turn",
+    "rule": "601.3"
+   }
+  ]
+ },
+ {
+  "id": "R2-013",
+  "status": "ok",
+  "setup": "Three seats, 40 life each. You: Locke, Treasure Hunter, 3 Mountains and 4 Swamps untapped; Ragavan, Nimble Pilferer in hand; Vihaan stays in the command zone. Library tops: You: Forest. Opp: Hunted Bonebrute. Cara: Nadier's Nightblade, then Vandalblast. Opp has no permanents but lands; Cara has a Lab Relic and no creatures. All graveyards empty. Your main phase 1.",
+  "play": [
+   "You cast Ragavan for dash {1}{R} with 2 Mountains; he resolves. You attack: Locke at Opp, Ragavan at Cara. Locke's trigger resolves. No blocks; combat damage; Ragavan's trigger resolves.",
+   "Main phase 2: You cast Nadier's Nightblade from Cara's graveyard with both Treasures (one of them for {B}) and one Swamp; it resolves.",
+   "You try to cast Hunted Bonebrute from Opp's graveyard with the other 3 Swamps (must be refused).",
+   "You cast the exiled Vandalblast for {R} with the last Mountain, target Cara's Lab Relic; it resolves.",
+   "You move to the end step."
+  ],
+  "expect": [
+   {
+    "what": "Dash costs {1}{R}, and Ragavan has haste, so he attacks this turn",
+    "rule": "702.109a, 702.10b"
+   },
+   {
+    "what": "Locke's trigger mills one card from each of the three libraries; Your Forest is a land, so You get exactly one Treasure",
+    "rule": "701.17a, 608.2c"
+   },
+   {
+    "what": "Opp and Cara go to 38 each; Ragavan's trigger gives You a second Treasure and exiles Vandalblast, Cara's new top card",
+    "rule": "510.2, 603.2"
+   },
+   {
+    "what": "In main phase 2 You cast Nadier's Nightblade from Cara's graveyard for its full {2}{B}; it enters under Your control",
+    "rule": "601.2h, 701.17c, 608.3a"
+   },
+   {
+    "what": "After that no second milled card may be cast with Locke (Bonebrute refused, though payable), while Ragavan's Vandalblast is a separate permission and still castable for {R}; it destroys the Lab Relic and goes to Cara's graveyard",
+    "rule": "601.3, 608.2n"
+   },
+   {
+    "what": "At the beginning of the end step Ragavan returns to Your hand; Nadier's Nightblade stays",
+    "rule": "702.109a, 603.7a"
+   }
+  ]
+ },
+ {
+  "id": "R2-014",
+  "status": "ok",
+  "setup": "Two seats, 40 life each. You: Professional Face-Breaker, Lab Bear, 8 untapped Forests; Toski, Bearer of Secrets in hand. Your library from the top: Forest, Forest, Beast Whisperer, then Forests. Opp: no creatures, 2 untapped Islands, Counterspell in hand. Your main phase 1.",
+  "play": [
+   "You cast Toski with 4 Forests. Opp casts Counterspell with 2 Islands, target Toski. Both resolve.",
+   "You attack Opp with Professional Face-Breaker and Lab Bear only. No blocks. Combat damage; all triggers resolve.",
+   "Main phase 2: You sacrifice the Treasure for Face-Breaker's ability; it resolves. You cast the exiled card with the 4 remaining Forests; it resolves."
+  ],
+  "expect": [
+   {
+    "what": "Counterspell may target Toski, but on resolution Toski is not countered and enters; Counterspell goes to the graveyard",
+    "rule": "101.2, 608.2b"
+   },
+   {
+    "what": "The attack without Toski is accepted: he arrived this turn, so he is not able to attack",
+    "rule": "508.1d, 302.6"
+   },
+   {
+    "what": "Opp takes 2 + 2 = 4 (36). Toski triggers once per creature (two cards drawn), Face-Breaker only once (one Treasure)",
+    "rule": "603.2c, 510.2"
+   },
+   {
+    "what": "Sacrificing the Treasure is the whole cost of Face-Breaker's ability and gives no mana; the top card, Beast Whisperer, is exiled",
+    "rule": "602.2b, 605.1a"
+   },
+   {
+    "what": "Beast Whisperer can be cast from exile this turn for its normal {2}{G}{G}, tapping the last 4 Forests",
+    "rule": "601.2h, 601.3"
+   }
+  ]
+ },
+ {
+  "id": "R2-015",
+  "status": "ok",
+  "setup": "Two seats, 40 life each. You: 10 untapped Forests, no creatures; hand: Hardened Scales, Beast Whisperer, Inscription of Abundance. Skullbriar stays in the command zone. Opp: Lab Dragon. Your main phase 1.",
+  "play": [
+   "You cast Hardened Scales (1 Forest); it resolves. You cast Beast Whisperer (4 Forests); it resolves.",
+   "You cast Inscription of Abundance kicked with the last 5 Forests, all three modes: counters on Beast Whisperer; You gain the life; Beast Whisperer fights Opp's Lab Dragon. It resolves."
+  ],
+  "expect": [
+   {
+    "what": "Kicked, Inscription costs {3}{G}{G} in all, and You may choose all three modes with their separate targets",
+    "rule": "702.33a, 601.2f, 700.2d"
+   },
+   {
+    "what": "Beast Whisperer draws nothing: it was not on the battlefield when it was cast itself, and Inscription is not a creature spell",
+    "rule": "603.2, 113.6"
+   },
+   {
+    "what": "With Hardened Scales the first mode puts three +1/+1 counters, not two: Beast Whisperer is 5/6",
+    "rule": "614.6, 122.1a"
+   },
+   {
+    "what": "The second mode then counts that power: You gain 5 (45)",
+    "rule": "608.2c, 608.2h"
+   },
+   {
+    "what": "In the fight each deals 5: Lab Dragon dies, Beast Whisperer survives with 5 damage on toughness 6",
+    "rule": "701.14a, 704.5g"
+   }
+  ]
+ },
+ {
+  "id": "R2-016",
+  "status": "ok",
+  "setup": "Two seats, 40 life each. You: Herald of the Pantheon, 2 Plains and 5 Forests untapped; Heliod, the Radiant Dawn in hand; Garruk's Uprising and Nylea, Keen-Eyed in Your graveyard. Tuvasa stays in the command zone. Opp: no permanents but lands. Your main phase 1.",
+  "play": [
+   "You cast Heliod with 2 Plains and 1 Forest; Herald's trigger resolves, then Heliod; his enters ability targets Garruk's Uprising and resolves.",
+   "You activate Heliod's transform ability with 3 Forests and 2 life; it resolves. You pass the turn without attacking.",
+   "Opp's upkeep: You try to cast Garruk's Uprising with Your one untapped Forest (must be refused).",
+   "Opp's draw step, after Opp drew one card: You cast Garruk's Uprising with that Forest. Herald's trigger, the enchantment and its enters ability resolve."
+  ],
+  "expect": [
+   {
+    "what": "Heliod is an enchantment spell too: he costs {1}{W}{W}, and Herald gives You 1 life (41)",
+    "rule": "118.7a, 601.2f, 603.2"
+   },
+   {
+    "what": "Heliod's enters ability may take Garruk's Uprising but not Nylea (a God)",
+    "rule": "603.3d, 115.1"
+   },
+   {
+    "what": "With no blue source the Phyrexian blue is paid with 2 life (39) and {3} from 3 Forests; Heliod becomes the 4/6 back face without leaving the battlefield",
+    "rule": "107.4f, 701.27a, 701.27c"
+   },
+   {
+    "what": "On Opp's turn You may cast the enchantment as though it had flash; in upkeep, with no card drawn by Opp yet, it costs {1}{G} and one Forest is not enough",
+    "rule": "601.3, 601.2f"
+   },
+   {
+    "what": "After Opp's draw it costs {G}: one less from Herald and one less from Heliod; Herald gives You 1 life (40)",
+    "rule": "118.7a, 601.2f"
+   },
+   {
+    "what": "Garruk's Uprising entering draws You a card, since Heliod has power 4",
+    "rule": "603.4, 608.2a"
+   }
+  ]
+ },
+ {
+  "id": "R2-017",
+  "status": "ok",
+  "setup": "Four seats, 40 life each. You: Lab Bear, 10 untapped Forests; hand: Temur Charger, Avenger of Zendikar, one Forest; no land played this turn. Yedora stays in the command zone. Opp: Lab Elf. Cara and Dani: no creatures. Your main phase 1.",
+  "play": [
+   "You cast Temur Charger face down with 3 Forests; it resolves. You attack Opp with Lab Bear; Lab Elf blocks.",
+   "In the declare blockers step You turn Temur Charger face up by revealing Avenger of Zendikar; its trigger targets Lab Bear and resolves. Combat damage: the Bear assigns 1 to the Elf and 1 to Opp.",
+   "Main phase 2: You cast Avenger of Zendikar with the 7 remaining Forests; it and its enters ability resolve. You play the Forest; the landfall trigger resolves and You say yes."
+  ],
+  "expect": [
+   {
+    "what": "The Charger is cast face down for {3} as a nameless colourless 2/2",
+    "rule": "702.37a, 702.37c, 708.2"
+   },
+   {
+    "what": "Turning it up costs no mana, only showing the green card, which stays in Your hand; the action does not use the stack, but the turned-up trigger does",
+    "rule": "702.37e, 708.8"
+   },
+   {
+    "what": "Lab Bear with trample assigns 1 to Lab Elf (dies) and 1 to Opp (39)",
+    "rule": "702.19b, 510.1c"
+   },
+   {
+    "what": "Avenger of Zendikar, revealed earlier, is then cast from hand for {5}{G}{G} and makes 10 Plants (0/1), one per land, tapped lands included",
+    "rule": "601.2h, 608.2h"
+   },
+   {
+    "what": "The Forest played afterwards makes no Plant; it puts one +1/+1 counter on each of the 10 Plants (1/2)",
+    "rule": "603.2, 122.1a"
+   }
+  ]
+ },
+ {
+  "id": "R2-018",
+  "status": "ok",
+  "setup": "Two seats, 40 life each. You: Exploration, Lab Elf, Beast Whisperer, Lab Bear, 3 Mountains and 3 Forests untapped; hand: Valakut Exploration and one Forest; no land played this turn. Your library from the top: Secret Tunnel, Vandalblast, then Forests. Toph stays in the command zone. Opp: Lab Dragon. Your main phase 1.",
+  "play": [
+   "You cast Valakut Exploration with 3 Mountains; it resolves. You play the Forest from hand; the landfall trigger resolves.",
+   "You play Secret Tunnel from exile; the landfall trigger resolves.",
+   "You activate Secret Tunnel's last ability with the 4 Forests and its tap. First try Lab Elf and Lab Bear as targets (must be refused), then choose Lab Elf and Beast Whisperer. It resolves.",
+   "You attack Opp with Lab Elf and Beast Whisperer; Opp tries to block with Lab Dragon (must be refused). Combat damage. You go to Your end step; the trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "The first landfall exiles Secret Tunnel, which You may play from exile as Your second land this turn (Exploration's extra one), for no mana",
+    "rule": "305.2, 601.3"
+   },
+   {
+    "what": "Secret Tunnel entering from exile triggers Valakut Exploration again: Vandalblast is exiled",
+    "rule": "603.2, 603.6a"
+   },
+   {
+    "what": "Secret Tunnel can be activated the turn it enters; its targets must share a creature type: Elf and Bear is refused, Lab Elf and Beast Whisperer (both Elf Druids) is allowed",
+    "rule": "601.2c, 302.6"
+   },
+   {
+    "what": "Neither attacker can be blocked: Opp takes 1 + 2 = 3 (37)",
+    "rule": "509.1b, 510.2"
+   },
+   {
+    "what": "At Your end step only Vandalblast is still exiled with it: it goes to Your graveyard and Opp takes 1 (36); Secret Tunnel, played, stays on the battlefield and is not counted",
+    "rule": "607.2a, 603.4, 400.7"
+   }
+  ]
+ },
+ {
+  "id": "R2-019",
+  "status": "ok",
+  "setup": "Two seats, Opp at 40 life with no creatures. You: 10 untapped Mountains; hand: Goldspan Dragon, Great Train Heist. Vihaan stays in the command zone. Your main phase 1.",
+  "play": [
+   "You cast Goldspan Dragon with 5 Mountains; it resolves. You attack Opp with it; its trigger resolves (one Treasure). No blocks.",
+   "In the declare blockers step You cast Great Train Heist with all three modes, target Opp, paying with the other 5 Mountains and that Treasure for {R}{R}. It resolves. Combat damage; the trigger resolves.",
+   "In the additional combat phase You attack Opp with Goldspan Dragon again; triggers and combat damage resolve. Then main phase 2."
+  ],
+  "expect": [
+   {
+    "what": "With three modes Great Train Heist costs {R} plus {2}{R}, {2} and {R}: seven mana, {4}{R}{R}{R}; 5 Mountains and one Treasure are enough because under Goldspan Dragon that Treasure makes two mana",
+    "rule": "702.172a, 700.2h, 601.2f"
+   },
+   {
+    "what": "The Heist targets Opp, not the Dragon: casting it makes no Treasure from Goldspan Dragon",
+    "rule": "603.2, 115.1"
+   },
+   {
+    "what": "Goldspan Dragon, untapped by the Heist, stays attacking and deals 5 first-strike damage: Opp 35, and You get a tapped Treasure",
+    "rule": "506.4b, 510.4, 702.7b"
+   },
+   {
+    "what": "Another combat phase follows directly, with no main phase between; attacking again makes a Treasure (untapped)",
+    "rule": "500.8, 505.1"
+   },
+   {
+    "what": "The second hit is 5 again (Opp 30) and makes another tapped Treasure: You end with 3 Treasures, two of them tapped",
+    "rule": "603.2, 514.2"
+   }
+  ]
+ },
+ {
+  "id": "R2-020",
+  "status": "ok",
+  "setup": "Two seats, 40 life each. You: Lab Dragon, 6 untapped Forests; hand: Hooded Hydra, Mosswort Bridge; no land played this turn. Your library from the top: Vaultborn Tyrant, then Forests. Yarus stays in the command zone. Opp: no creatures. Your main phase 1.",
+  "play": [
+   "You play Mosswort Bridge; hideaway resolves: exile Vaultborn Tyrant face down. You cast Hooded Hydra face down with 3 Forests; it resolves. You pass without attacking; Opp does nothing.",
+   "Your next turn, main phase 1, without playing a land: You turn Hooded Hydra face up for its morph cost with 5 Forests.",
+   "You pay {G} with the last Forest and tap Mosswort Bridge for its last ability; it resolves; You play the exiled card; it resolves and so does its trigger."
+  ],
+  "expect": [
+   {
+    "what": "The Bridge enters tapped; You look at four cards and exile one face down (Opp doesn't see which)",
+    "rule": "603.6d, 702.75a, 406.3"
+   },
+   {
+    "what": "The Hydra cast face down costs {3} with no X asked, and is a 2/2 with no counters",
+    "rule": "702.37a, 708.2"
+   },
+   {
+    "what": "Turned face up for {3}{G}{G} it gets five +1/+1 counters as it turns, with no trigger to respond to and no moment as a 0/0: it is 5/5",
+    "rule": "708.11, 702.37e"
+   },
+   {
+    "what": "Your creatures now total 5 + 5 = 10 power, enough: Vaultborn Tyrant is cast during the resolution without paying mana; all 6 Forests and the Bridge are tapped",
+    "rule": "608.2h, 608.2g, 118.9"
+   },
+   {
+    "what": "Vaultborn Tyrant entering gives You 3 life (43) and one card",
+    "rule": "603.6a"
+   }
+  ]
+ },
+ {
+  "id": "R2-021",
+  "status": "ok",
+  "setup": "Two seats. You: 3 Plains and 4 Islands untapped; Errant and Giada (Your commander, never cast) in the command zone; empty hand. Your library from the top: Dorothea, Vengeful Victim, U.S.S. Defiant, Mirror Migrant, Fierce Guardianship, then Forests. Opp: no permanents but lands. Your main phase 1.",
+  "play": [
+   "You cast Errant and Giada from the command zone with 1 Plains and 2 Islands; they resolve.",
+   "You cast Dorothea from the top of Your library with 1 Plains and 1 Island; she resolves.",
+   "You cast U.S.S. Defiant from the top of Your library with the last Plains and Island. With it on the stack You try to cast Fierce Guardianship from the top of the library, target U.S.S. Defiant (must be refused).",
+   "U.S.S. Defiant resolves; its enters ability gets no target and resolves."
+  ],
+  "expect": [
+   {
+    "what": "Errant and Giada cost {1}{W}{U} from the command zone the first time, with no tax",
+    "rule": "903.8"
+   },
+   {
+    "what": "Dorothea (flying) can be cast from the top of the library, front face, for {W}{U}",
+    "rule": "601.3, 712.8"
+   },
+   {
+    "what": "U.S.S. Defiant can be cast from there for {2} because it has flash",
+    "rule": "601.3, 702.8a"
+   },
+   {
+    "what": "Fierce Guardianship on top is refused, although it would be free with a commander in play and has a legal target: it is an instant but has neither flash nor flying",
+    "rule": "601.3, 702.8a"
+   },
+   {
+    "what": "With no creature targeted, U.S.S. Defiant alone phases out; Errant and Giada and Dorothea stay",
+    "rule": "702.26b, 608.2c"
+   }
+  ]
+ },
+ {
+  "id": "R2-022",
+  "status": "ok",
+  "setup": "Two seats, Opp at 40 life. You: Lab Elf, 6 untapped Mountains; hand: Terminal Velocity, Dragonhawk, Fate's Tempest; no land played this turn. Your library from the top: Forest, Vandalblast, then Forests. Raph & Mikey stay in the command zone. Opp: Lab Bear, Vaultborn Tyrant. Your main phase 1.",
+  "play": [
+   "You cast Terminal Velocity with 6 Mountains; it resolves: You put Dragonhawk onto the battlefield. Dragonhawk's trigger resolves. You play the exiled Forest.",
+   "You attack Opp with Dragonhawk alone; its trigger resolves. No blocks; combat damage. You don't cast the exiled Vandalblast.",
+   "Your end step: You put the sacrifice trigger on the stack last, so it resolves first; then Dragonhawk's leaves trigger; then the remaining trigger(s)."
+  ],
+  "expect": [
+   {
+    "what": "Dragonhawk is not cast and costs nothing beyond the {4}{R}{R}; entering, its trigger exiles exactly one card, the Forest (only Dragonhawk has power 4 or more on Your side), and You may play it",
+    "rule": "603.6a, 608.2h, 305.2"
+   },
+   {
+    "what": "It has haste and attacks at once; the attack triggers again and exiles Vandalblast; Opp takes 5 (35)",
+    "rule": "702.10b, 603.2"
+   },
+   {
+    "what": "At Your end step You must sacrifice Dragonhawk; the abilities it was given still trigger as it leaves",
+    "rule": "603.7a, 701.21a, 603.10a"
+   },
+   {
+    "what": "Leaving, it deals 5 (its mana value) to each creature: Lab Elf and Lab Bear die, Vaultborn Tyrant (toughness 6) survives",
+    "rule": "608.2h, 202.3, 704.5g"
+   },
+   {
+    "what": "The end-step damage counts only Vandalblast, still in exile, not the Forest that was played: Opp takes 2 (33), even though Dragonhawk is already gone",
+    "rule": "603.7c, 113.7a, 608.2h"
+   }
+  ]
+ },
+ {
+  "id": "R2-023",
+  "status": "ok",
+  "setup": "Four seats, Opp at 40 life. You: Michelangelo, Improviser, 7 untapped Forests; hand: Garruk's Uprising, Hunter's Talent, Force of Vigor, Gyre Sage. Opp: Lab Elf, no lands; hand: Force of Vigor, Herald of the Pantheon. Cara: Lab Bear, Lab Relic. Fynn stays in the command zone. Your main phase 1.",
+  "play": [
+   "You cast Garruk's Uprising with 3 Forests; it and its enters ability resolve. You cast Hunter's Talent with 2 Forests; its enters ability: Michelangelo deals damage to Cara's Lab Bear; it resolves.",
+   "You activate Hunter's Talent's level 2 with the last 2 Forests. In response Opp casts Force of Vigor by exiling Herald of the Pantheon from hand, targets Garruk's Uprising and Hunter's Talent; it resolves. Then the level ability resolves.",
+   "You try to cast Your Force of Vigor on Cara's Lab Relic by exiling Gyre Sage (must be refused).",
+   "You attack Opp with Michelangelo; Lab Elf blocks. Combat damage."
+  ],
+  "expect": [
+   {
+    "what": "Garruk's Uprising (3 mana) enters with Michelangelo's power 4 on Your side: You draw one card",
+    "rule": "603.4, 608.2a"
+   },
+   {
+    "what": "Hunter's Talent (2 mana) enters: Michelangelo deals 4 to Lab Bear, which dies",
+    "rule": "603.6a, 704.5g"
+   },
+   {
+    "what": "It isn't Opp's turn, so Opp may cast Force of Vigor with no mana, exiling the green card; both enchantments are destroyed",
+    "rule": "118.9, 601.2h, 701.8a"
+   },
+   {
+    "what": "The level 2 ability then does nothing: no Class is left, and its cost stays paid",
+    "rule": "113.7a, 717.2a, 608.2c"
+   },
+   {
+    "what": "On Your own turn You can't exile a green card to cast Your Force of Vigor, and You have no mana left: refused",
+    "rule": "118.9, 601.3"
+   },
+   {
+    "what": "Michelangelo attacks with no trample, no +1/+0 and no Hunter's Talent trigger: he kills Lab Elf, Opp stays at 40",
+    "rule": "611.3a, 510.1c"
+   }
+  ]
+ },
+ {
+  "id": "R2-024",
+  "status": "ok",
+  "setup": "Two seats, 40 life each. You: Dorothea, Vengeful Victim, Lab Bear, 2 Plains, 1 Island and High Market, all untapped. Opp: no creatures. Your main phase 1.",
+  "play": [
+   "You attack Opp with Dorothea alone; combat damage; at end of combat her trigger resolves.",
+   "Main phase 2: You cast her from the graveyard with disturb, 2 Plains and the Island, target Lab Bear; it resolves. You pass; Opp does nothing.",
+   "Your next turn You attack Opp with Lab Bear; the granted trigger resolves, the token attacking Opp; combat damage; at end of combat the token's sacrifice resolves.",
+   "Main phase 2: You activate High Market, sacrificing Lab Bear; it resolves."
+  ],
+  "expect": [
+   {
+    "what": "Dorothea deals 4 (Opp 36) and is sacrificed at end of combat, not sooner",
+    "rule": "511.2, 603.7a, 701.21a"
+   },
+   {
+    "what": "From the graveyard she can be cast only for disturb, {1}{W}{U}, as the back-face Aura, with a creature as target; it enters attached to Lab Bear",
+    "rule": "702.146a, 702.146b, 712.8a, 303.4a, 608.3c"
+   },
+   {
+    "what": "On the next attack You get a 4/4 white flying Spirit, tapped and attacking; Opp takes 2 + 4 = 6 (30)",
+    "rule": "508.4, 510.2"
+   },
+   {
+    "what": "The Spirit token is sacrificed at end of combat; Lab Bear and the Aura stay",
+    "rule": "511.2, 603.7c"
+   },
+   {
+    "what": "Sacrificing Lab Bear gives You 1 life (41); Dorothea's Retribution, with nothing to enchant, goes to exile and not to the graveyard, so no second disturb",
+    "rule": "704.5m, 614.6"
+   }
+  ]
+ },
+ {
+  "id": "R2-025",
+  "status": "ok",
+  "setup": "Two seats, Opp at 40 life with no creatures. You: Ilharg, the Raze-Boar, 3 untapped Forests; hand: Nylea, Keen-Eyed, Beast Whisperer. Esika stays in the command zone. Your main phase 1.",
+  "play": [
+   "You attack Opp with Ilharg. Its trigger resolves: You put Nylea onto the battlefield. No blocks; combat damage.",
+   "Main phase 2: You cast Beast Whisperer with the 3 Forests; it resolves.",
+   "You go to the end step; the delayed trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "Nylea may be put in, being a creature card in hand; on the battlefield Your devotion to green is 1, so she is not a creature: she enters tapped but is not attacking",
+    "rule": "506.3a, 700.5, 603.6b"
+   },
+   {
+    "what": "Only Ilharg deals combat damage: Opp goes from 40 to 34",
+    "rule": "510.1b, 506.3"
+   },
+   {
+    "what": "Nylea's reduction works while she is not a creature: Beast Whisperer costs {1}{G}{G}, exactly the 3 Forests",
+    "rule": "118.7a, 601.2f, 113.6"
+   },
+   {
+    "what": "With Beast Whisperer Your devotion to green is 3, so Nylea is still not a creature",
+    "rule": "700.5"
+   },
+   {
+    "what": "At the beginning of the next end step Nylea returns to Your hand though she isn't a creature; Beast Whisperer stays",
+    "rule": "603.7c, 608.2k"
+   }
+  ]
+ },
+ {
+  "id": "R2-026",
+  "status": "ok",
+  "setup": "Two seats, You at 40 life. You: Nylea, Keen-Eyed, and untapped 4 Forests, 1 Plains, 1 Island, 1 Swamp, 1 Mountain; hand: Fist of Suns, Vaultborn Tyrant. Scion of the Ur-Dragon stays in the command zone. Your main phase 1.",
+  "play": [
+   "You cast Fist of Suns with 3 Forests; it resolves.",
+   "You cast Vaultborn Tyrant for Fist of Suns's alternative cost with the 5 other lands; it resolves and its trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "Fist of Suns costs its full {3}: Nylea reduces only creature spells",
+    "rule": "601.2f, 118.7"
+   },
+   {
+    "what": "With five lands left Vaultborn Tyrant's own cost, {4}{G}{G} after Nylea, can't be paid, but {W}{U}{B}{R}{G} is offered and can",
+    "rule": "118.9, 118.9a, 601.2b"
+   },
+   {
+    "what": "The alternative cost is still exactly one mana of each colour: Nylea's reduction applies to it but finds no generic mana to take away; all 8 lands are tapped",
+    "rule": "118.9d, 118.7a"
+   },
+   {
+    "what": "Vaultborn Tyrant enters as normal, mana value 7: You gain 3 life (43) and draw one card",
+    "rule": "118.9c, 603.6a"
+   },
+   {
+    "what": "Nylea is still not a creature (devotion to green 3)",
+    "rule": "700.5"
+   }
+  ]
+ },
+ {
+  "id": "R2-027",
+  "status": "ok",
+  "setup": "Three seats. You: Voja, Jaws of the Conclave (Your commander, on the battlefield), Gyre Sage with no counters, 4 untapped Forests; hand: Michelangelo, Improviser, Deflecting Swat, Hardened Scales. Opp: Kambal, Profiteering Mayor (Opp's commander, on the battlefield), no lands; Deadly Rollick in hand. Cara: Lab Dragon. Your main phase 1.",
+  "play": [
+   "You cast Michelangelo with 4 Forests; he resolves; Gyre Sage's evolve triggers.",
+   "With evolve on the stack Opp casts Deadly Rollick for free, target Gyre Sage. You cast Deflecting Swat for free, target Deadly Rollick; it resolves: You choose Cara's Lab Dragon as the new target. Rollick resolves, then evolve.",
+   "You tap Gyre Sage for mana and cast Hardened Scales with it; it resolves."
+  ],
+  "expect": [
+   {
+    "what": "Michelangelo (4/4) is bigger than Gyre Sage (1/2), so evolve triggers; Voja already there causes nothing",
+    "rule": "702.100a"
+   },
+   {
+    "what": "Deflecting Swat costs no mana (You control Voja); all 4 Forests were already tapped",
+    "rule": "118.9, 601.2b"
+   },
+   {
+    "what": "The new target is Your choice, made as Swat resolves, and must be a legal one; Opp stays Rollick's controller and is asked nothing",
+    "rule": "115.7d, 608.2d"
+   },
+   {
+    "what": "Rollick exiles Cara's Lab Dragon; Gyre Sage stays and evolve resolves after: one +1/+1 counter, 2/3",
+    "rule": "608.2b, 702.100a, 405.5"
+   },
+   {
+    "what": "Gyre Sage now taps for exactly {G} (one counter), which pays for Hardened Scales",
+    "rule": "605.3b, 122.1"
+   }
+  ]
+ },
+ {
+  "id": "R2-028",
+  "status": "ok",
+  "setup": "Three seats. You: Beast Whisperer, 8 untapped Forests; hand: Realmwalker, Solemn Simulacrum. Your library from the top: Forest, Cemetery Prowler, Forest, Lab Bear, then Forests. Opp's graveyard: Noxious Gearhulk only; the other graveyards empty. Voja stays in the command zone. Your main phase 1.",
+  "play": [
+   "You cast Realmwalker with 3 Forests; Beast Whisperer's trigger resolves, then Realmwalker, choosing Wolf.",
+   "You cast Cemetery Prowler from the top of Your library with 3 Forests; Beast Whisperer's trigger resolves, then the Prowler; its enters ability exiles Noxious Gearhulk from Opp's graveyard.",
+   "You try to cast Lab Bear from the top of Your library with the last 2 Forests (must be refused).",
+   "You cast Solemn Simulacrum from hand with the last 2 Forests; the trigger resolves, then Solemn; You decline its search."
+  ],
+  "expect": [
+   {
+    "what": "Beast Whisperer's draw happens before Realmwalker resolves: the Forest is drawn and Cemetery Prowler is on top when Wolf is chosen as it enters",
+    "rule": "603.3, 614.12a"
+   },
+   {
+    "what": "Cemetery Prowler, a Wolf, is cast from the library for its full {1}{G}{G}; that is also casting a creature spell, so You draw the next card, a Forest",
+    "rule": "601.3, 601.2h, 603.2"
+   },
+   {
+    "what": "Lab Bear on top is refused: it isn't a Wolf",
+    "rule": "601.3, 607.2d"
+   },
+   {
+    "what": "The Prowler exiled an artifact creature, two card types: Solemn Simulacrum shares both, so it costs {2} instead of {4}",
+    "rule": "601.2f, 118.7a, 607.2a"
+   },
+   {
+    "what": "Casting Solemn draws a third card, Lab Bear; all 8 Forests are tapped",
+    "rule": "603.2"
+   }
+  ]
+ }
+]

@@ -1,0 +1,127 @@
+[
+ {
+  "id": "R4-139",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-140",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-141",
+  "verdict": "right",
+  "words": "the log says the permanent was tapped right after it entered; it entered tapped, it did not become tapped (603.2e). The state shown is true. (Blightsteel Colossus)"
+ },
+ {
+  "id": "R4-142",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-143",
+  "verdict": "right",
+  "words": "the caster's own log says 'hand → graveyard' for a spell that resolved from the stack."
+ },
+ {
+  "id": "R4-144",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-145",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-146",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-147",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-148",
+  "verdict": "wrong",
+  "why": "Play and board are right (Opp at 33), but a log line is false: resolving Bumi's combat trigger, the table's log says Forest, Forest, Forest and 7 more were untapped, i.e. ten lands (transcript line 1396). Only nine were tapped; the tenth is Portal to Phyrexia, which was never tapped and so can't be untapped (701.26b). Log-line fault only."
+ },
+ {
+  "id": "R4-149",
+  "verdict": "right",
+  "words": "the caster's own log says 'hand → graveyard' for a spell that resolved from the stack."
+ },
+ {
+  "id": "R4-150",
+  "verdict": "wrong",
+  "why": "Play and board are right (Opp at 34), but a log line is false: when Legolas's Quick Reflexes resolves, the log says Vorinclex was untapped (transcript line 1776) although it had not been tapped at all; only a tapped permanent can be untapped (701.26b). Log-line fault only.",
+  "words": "the caster's own log says 'hand → graveyard' for a spell that resolved from the stack. The note on what Vorinclex gained leaves out the ability that triggers on becoming tapped."
+ },
+ {
+  "id": "R4-151",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-152",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-153",
+  "verdict": "right",
+  "words": "Lord Skitter's target question says 'from a graveyard'; the card only allows an opponent's graveyard. The cards offered were right."
+ },
+ {
+  "id": "R4-154",
+  "verdict": "right",
+  "words": "The note for Viridescent Wisps mentions only +1/+0, not that the creature became green. the caster's own log says 'hand → graveyard' for a spell that resolved from the stack."
+ },
+ {
+  "id": "R4-155",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-156",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-157",
+  "verdict": "right",
+  "words": "the log says the permanent was tapped right after it entered; it entered tapped, it did not become tapped (603.2e). The state shown is true. (Ingenious Infiltrator)"
+ },
+ {
+  "id": "R4-158",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-159",
+  "verdict": "right",
+  "words": "the log says the permanent was tapped right after it entered; it entered tapped, it did not become tapped (603.2e). The state shown is true. (Temple of Enlightenment)"
+ },
+ {
+  "id": "R4-160",
+  "verdict": "wrong",
+  "why": "Play and board are right (Opp at 29, no third combat), but a log line is false: when Anzrag's trigger resolves, the log says both Anzrag and Jukai Naturalist were untapped (transcript line 3696). The Naturalist had stayed home untapped, so nothing happened to it (701.26b). Log-line fault only.",
+  "words": "the caster's own log says 'hand → graveyard' for a spell that resolved from the stack."
+ },
+ {
+  "id": "R4-161",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-162",
+  "verdict": "wrong",
+  "why": "Reaver Titan's protection from mana value 3 or less does nothing for targeting and blocking. Swords to Plowshares (mana value 1) is offered Reaver Titan as a target and exiles it, You gaining 10 (lines 4274-4300); in the second run Wargling (mana value 2) is allowed to block it and Opp ends at 28 instead of 18 (lines 4534-4556). No refusal and no note. 702.16b, 702.16f, 509.1b. The rest (crewing with the new Ship, Titanic's 7 Treasures after being exiled in response) is right."
+ },
+ {
+  "id": "R4-163",
+  "verdict": "right",
+  "words": "the caster's own log says 'hand → graveyard' for a spell that resolved from the stack."
+ },
+ {
+  "id": "R4-164",
+  "verdict": "right",
+  "words": "the caster's own log says 'hand → graveyard' for a spell that resolved from the stack."
+ },
+ {
+  "id": "R4-165",
+  "verdict": "wrong",
+  "why": "Play and board are right (Opp at 28, both Vorinclexes stay), but the public log says a Vorinclex token was created when the copied spell resolved (transcript line 5403). A copy of a permanent spell that becomes a token is not created (608.3f), which matters to anything that watches for created tokens. The note right after it (line 5404) words it correctly. Log-line fault only.",
+  "words": "the log says the permanent was tapped right after it entered; it entered tapped, it did not become tapped (603.2e). The state shown is true. (Gruul Turf) Also: the caster's own log says 'hand → graveyard' for a spell that resolved from the stack."
+ }
+]

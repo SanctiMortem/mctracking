@@ -1,0 +1,122 @@
+[
+ {
+  "id": "R2-111",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-112",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-113",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-114",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-115",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-116",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-117",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-118",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-119",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-120",
+  "verdict": "right",
+  "words": "The log says 'Chose 1 for' the Room when a door is unlocked, which tells a reader nothing about which door."
+ },
+ {
+  "id": "R2-121",
+  "verdict": "right",
+  "words": "The Kaslem question says 'look at' the top 6 and 'take up to 2'; the cards are in fact revealed to all, and the limit of one creature plus one land is only in brackets."
+ },
+ {
+  "id": "R2-122",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-123",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-124",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-125",
+  "verdict": "right",
+  "words": "After the protector question comes a second one, 'which opponent?', without saying it picks whose hand is looked at."
+ },
+ {
+  "id": "R2-126",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-127",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-128",
+  "verdict": "right",
+  "words": "The payment question reads 'pay {X} to when you do, return…', which is garbled; the log says 'You now controls'."
+ },
+ {
+  "id": "R2-129",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-130",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-131",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-132",
+  "verdict": "right",
+  "words": "When the second landfall trigger doubles zero counters nothing is written, so a player may wonder whether it resolved."
+ },
+ {
+  "id": "R2-133",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-134",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-135",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-136",
+  "verdict": "wrong",
+  "why": "The board is right (Ilharg ends third from the top, the Elf attacks, deals 3 and returns to hand), but the public log is false: after the death trigger it says Ilharg was put on the top of the library, and then that 2 cards were put on the top. Ilharg goes straight to the third position and no other card is moved (the card's instruction, 608.2c; 401.7 for the Nth position); other players would believe two more cards had been placed or rearranged. See the two log lines after the 'third from the top' answer.",
+  "words": "The attack question offers a creature card to put onto the battlefield without saying it enters tapped and attacking or goes back to hand."
+ },
+ {
+  "id": "R2-137",
+  "verdict": "right",
+  "words": "The log says only 'Face-down creature 1 died'; the card's name can be seen in the graveyard but isn't announced (708.9)."
+ },
+ {
+  "id": "R2-138",
+  "verdict": "right"
+ }
+]

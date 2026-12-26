@@ -1,0 +1,118 @@
+[
+ {
+  "id": "R1-111",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-112",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-113",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-114",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-115",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-116",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-117",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-118",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-119",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-120",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-121",
+  "verdict": "right",
+  "words": "The refusal of a third land says you already played your land this turn, although two were allowed and played; it should speak of both land plays being used."
+ },
+ {
+  "id": "R1-122",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-123",
+  "verdict": "wrong",
+  "why": "The Ooze token enters with one +1/+1 counter (1/1) instead of two (2/2) (board after 'Ooze trigger resolved'). The count belongs to the token as it enters: creatures of yours other than the token, so both the face-up Printlifter Ooze and Skirk Alarmist count. The engine seems to leave out the source instead (608.2c, 608.2h, 614.12). The rest of the line is right."
+ },
+ {
+  "id": "R1-124",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-125",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-126",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-127",
+  "verdict": "wrong",
+  "why": "Chapter IV deals 12 (Opp 40 to 28) instead of 3 (to 37): Bahamut's own mana value 9 was added to Tuvasa's 3, though only the other permanents count (202.3, 608.2h). See 'Life -12 (Opp)' in the turn 5 chapter. The rest is right."
+ },
+ {
+  "id": "R1-128",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-129",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-130",
+  "verdict": "wrong",
+  "why": "Final board right, but You are asked whether to return a card before the four milled cards are shown. The mill comes first and the choice is made after it, knowing the cards (608.2c, 608.2d, 701.17a). A rerun of the same attack trigger confirms it: when the yes/no comes the graveyard is still empty, the cards are still on the library, and the question names none; saying no means refusing unseen cards."
+ },
+ {
+  "id": "R1-131",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-132",
+  "verdict": "right",
+  "words": "Declaring Lab Bear at You was only refused because a question was open, so that try proves little; the question itself says it must attack a player other than You, and on choosing the Bear it went to Cara without offering You."
+ },
+ {
+  "id": "R1-133",
+  "verdict": "right",
+  "words": "Offering isn't in the list of alternative costs, but a rerun with a plain cast, in the main phase and in combat, does ask which artifact to sacrifice, so the choice is given."
+ },
+ {
+  "id": "R1-134",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-135",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-136",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-137",
+  "verdict": "wrong",
+  "why": "Final board right, but Six's yes/no about putting a milled land into hand comes before the milled cards are shown; the question says 'one of them' and names none. The mill comes first, then the choice (608.2c, 608.2d, 701.17a). A rerun confirms that the three cards are still on the library and the graveyard empty when the question comes; the land cards are only listed after a yes.",
+  "words": "'You now controls Island' is bad grammar, and the board still lists the Island on Opp's side."
+ }
+]

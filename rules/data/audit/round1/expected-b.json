@@ -1,0 +1,927 @@
+[
+ {
+  "id": "R1-028",
+  "status": "ok",
+  "setup": "3 seats, turn 3, You in main phase 1. You: Yarus, Panoptic Projektor (untapped) and exactly one Forest (untapped) on the battlefield; Nervous Gardener in hand; library all Forests. Opp: Lab Dragon (5/5, untapped). Everyone at 40.",
+  "play": [
+   "You tap Panoptic Projektor for its first ability; it resolves.",
+   "You cast Nervous Gardener face down with disguise, leaving the Forest untapped; it resolves.",
+   "Combat: You attack Opp with only the face-down creature. Opp blocks it with Lab Dragon. Nobody does anything else; damage is dealt.",
+   "Yarus's death trigger resolves, then the Gardener's trigger(s); each time You search, take a Forest."
+  ],
+  "expect": [
+   {
+    "what": "Casting the Gardener face down costs nothing: the disguise cost of {3} less {3}. The Forest is still untapped after the cast, and the cast is offered with only that one Forest available.",
+    "rule": "702.168a, 702.168b, 601.2f, 118.7, 118.7a"
+   },
+   {
+    "what": "The face-down creature came in this turn but may attack at once, because Yarus gives it haste. It is a colourless, nameless 2/2 with ward {2}.",
+    "rule": "702.10b, 708.2, 702.168b"
+   },
+   {
+    "what": "It dies to Lab Dragon and Yarus triggers exactly once (Projektor does not double a death trigger). The card comes back under Your control and is turned face up with no mana paid: a face-up 2/2 Nervous Gardener, untapped and not in combat, the Forest still untapped.",
+    "rule": "603.10a, 603.2d, 400.7, 506.4"
+   },
+   {
+    "what": "Because Yarus's effect turned it face up and You control Projektor, the Gardener's own trigger triggers twice, as two separate abilities on the stack.",
+    "rule": "603.2d, 603.3b"
+   },
+   {
+    "what": "You search twice and put two Forests into hand, revealing each, shuffling after each.",
+    "rule": "701.23a, 608.2c"
+   }
+  ]
+ },
+ {
+  "id": "R1-029",
+  "status": "ok",
+  "setup": "2 seats, turn 3, You in main phase 1, 40 life each. You: Silverback Elder, Necklace of Girion (untapped), Lab Bear and 7 untapped Forests on the battlefield; Craterhoof Behemoth in hand; library all Forests. Opp: no creatures.",
+  "play": [
+   "You cast Craterhoof Behemoth with 7 Forests plus {G} from the Necklace.",
+   "Both cast triggers go on the stack: put the Necklace's first (targeting Lab Bear), the Elder's on top of it, choosing its look-at-five-cards mode as it goes on the stack.",
+   "The Elder's trigger resolves: You put one Forest onto the battlefield. The Necklace triggers again: target Lab Bear.",
+   "Everything resolves, then Craterhoof and its enter trigger resolve.",
+   "Combat: You attack Opp with Craterhoof, Elder and Lab Bear; no blocks."
+  ],
+  "expect": [
+   {
+    "what": "Casting the green creature spell triggers both the Necklace and the Elder; both resolve before Craterhoof. You are asked for the Elder's mode and for the Necklace's target when the triggers go on the stack.",
+    "rule": "601.2i, 603.3b, 603.3c, 603.3d"
+   },
+   {
+    "what": "Craterhoof can't be picked as a target of either Necklace trigger, being still a spell on the stack.",
+    "rule": "603.3d, 115.1"
+   },
+   {
+    "what": "The Forest from the Elder's trigger enters tapped, does not use up the land play for the turn, and triggers the Necklace a second time. The other four cards go to the bottom. Lab Bear ends with two +1/+1 counters.",
+    "rule": "305.4, 603.6a, 122.1a"
+   },
+   {
+    "what": "Craterhoof counts itself: X is 3 (Elder, Bear, Craterhoof). Craterhoof 8/8, Elder 8/10, Lab Bear 7/7, all with trample until end of turn.",
+    "rule": "608.2h, 613.4c"
+   },
+   {
+    "what": "Craterhoof attacks the turn it came in (haste). Opp takes 8+8+7 = 23 and is at 17.",
+    "rule": "702.10b, 510.1b, 120.3a"
+   }
+  ]
+ },
+ {
+  "id": "R1-030",
+  "status": "ok",
+  "setup": "4 seats, turn 3, You in main phase 1, 40 life each. You: Balefire Dragon and Anzrag, the Quake-Mole. Opp: Lab Bear and Lab Dragon, both untapped. Cara: Lab Bear. Dani: no creatures.",
+  "play": [
+   "Go to combat. You attack Opp with both Balefire Dragon and Anzrag.",
+   "Opp blocks Anzrag with Lab Bear; Lab Dragon doesn't block. Anzrag's trigger resolves.",
+   "Combat damage; Balefire's trigger resolves. The combat phase ends.",
+   "In the next combat phase You attack Cara with Balefire Dragon and Dani with Anzrag. No blocks. Balefire's trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "Anzrag's trigger on being blocked untaps both attackers during declare blockers. They remain attacking creatures and still deal their damage.",
+    "rule": "509.1i, 508.1k, 506.4"
+   },
+   {
+    "what": "First combat: Balefire deals 6 to Opp (34). Anzrag, blocked and without trample, deals nothing to Opp; it kills Opp's Lab Bear and survives with 2 damage.",
+    "rule": "510.1b, 510.1c, 704.5g"
+   },
+   {
+    "what": "Balefire's trigger then deals 6 to each creature Opp controls: Lab Dragon dies. Cara's Lab Bear and Your creatures take nothing from it.",
+    "rule": "603.2, 510.3a, 120.3e"
+   },
+   {
+    "what": "A second combat phase comes right after the first, with no main phase between. Both creatures can attack again, and different players.",
+    "rule": "500.8, 508.1a"
+   },
+   {
+    "what": "Second combat: Cara goes to 34 and her Lab Bear dies to Balefire's trigger; Dani goes to 32. Anzrag wasn't blocked, so there is no third combat phase; main phase 2 follows.",
+    "rule": "510.1b, 603.2g, 505.1a"
+   }
+  ]
+ },
+ {
+  "id": "R1-031",
+  "status": "ok",
+  "setup": "3 seats, turn 3, You in main phase 1, 40 life each. You: Scion of the Ur-Dragon (Your commander, on the battlefield) and 4 untapped Swamps; 7 Forests in hand; Moltensteel Dragon and Ancient Silver Dragon in library, the rest Forests. Opp has no creatures. The d20 comes out 1.",
+  "play": [
+   "Combat: You attack Opp with Scion. No blocks.",
+   "In the declare blockers step You activate Scion's {2} ability, keep priority, and activate it again with the other two Swamps.",
+   "The top activation resolves: find Moltensteel Dragon. Scion is now a copy of it.",
+   "With the first activation still on the stack, You activate the {R/P} ability twice, paying 2 life each time. Both resolve.",
+   "The remaining activation resolves: find Ancient Silver Dragon.",
+   "Combat damage, the die trigger resolves (roll 1). Play no land. Go to the end of the turn."
+  ],
+  "expect": [
+   {
+    "what": "The second activation, already on the stack, still resolves although Scion has meanwhile become Moltensteel Dragon and lost that ability. Both Dragon cards end in Your graveyard.",
+    "rule": "113.7a, 201.5"
+   },
+   {
+    "what": "The {R/P} costs are paid with life, with no mana available: You go to 36.",
+    "rule": "107.4f"
+   },
+   {
+    "what": "After the second copy Scion is Ancient Silver Dragon with power 10 (8 copied, plus 2 from the two pumps, which keep applying) and toughness 8. It is still attacking and unblocked.",
+    "rule": "613.1a, 613.2a, 613.4c, 707.2"
+   },
+   {
+    "what": "Opp takes 10 and is at 30; those 10 count as commander damage, since the card is still Your commander.",
+    "rule": "903.3, 903.10a, 510.1b"
+   },
+   {
+    "what": "The copied trigger rolls a d20; on 1 You draw one card. You have 8 cards and discard none in cleanup, having no maximum hand size for the rest of the game.",
+    "rule": "706.2, 402.2, 514.1"
+   },
+   {
+    "what": "As the turn ends it is Scion of the Ur-Dragon, 4/4, again.",
+    "rule": "514.2"
+   }
+  ]
+ },
+ {
+  "id": "R1-032",
+  "status": "ok",
+  "setup": "4 seats, turn 3, You in main phase 1, 40 life each. You: Brokers Ascendancy, Ojer Axonil, Heliod, Sun-Crowned, Reckless Fireweaver and 5 untapped Plains on the battlefield; Sol Ring and Arcane Signet in hand. No other white permanents of Yours. Opponents have no permanents that matter.",
+  "play": [
+   "You activate Heliod's {1}{W} ability targeting Reckless Fireweaver; it resolves.",
+   "You cast Sol Ring ({1}) with a Plains; it resolves. Fireweaver's trigger resolves. Heliod's trigger targets Ojer Axonil and resolves.",
+   "You cast Arcane Signet ({2}) with the last two Plains; it resolves. Fireweaver's trigger resolves. Heliod's trigger targets Heliod itself and resolves.",
+   "No attack. Go to Your end step; Brokers Ascendancy's trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "First artifact: Fireweaver's 1 damage becomes 4 (Axonil's power) to each opponent. Opp, Cara and Dani are each at 36.",
+    "rule": "614.1a, 614.6, 120.4b"
+   },
+   {
+    "what": "Lifelink gains the damage actually dealt, 3 x 4 = 12: You are at 52. That is one life gain from one source, so Heliod triggers once, not three times.",
+    "rule": "702.15b, 120.3f, 119.9"
+   },
+   {
+    "what": "With a +1/+1 counter Axonil is 5/5, so the second artifact deals 5 to each opponent: each is at 31 and You are at 67.",
+    "rule": "122.1a, 614.1a, 702.15b"
+   },
+   {
+    "what": "Heliod isn't a creature (white devotion is 2: Heliod and Brokers Ascendancy), yet it may be the target of its own trigger as an enchantment, and gets one +1/+1 counter.",
+    "rule": "700.5, 115.1"
+   },
+   {
+    "what": "Brokers Ascendancy puts a counter on Axonil (now 6/6) and Fireweaver (now 2/4). Heliod, not a creature, gets none and stays at one counter.",
+    "rule": "500.6, 608.2h, 122.1a"
+   }
+  ]
+ },
+ {
+  "id": "R1-033",
+  "status": "ok",
+  "setup": "2 seats, turn 3, You in main phase 1, 40 life each. You: Kitt Kanto, Lab Bear, Lab Elf, Lab Dragon and 8 untapped Plains on the battlefield; Dollmaker's Shop // Porcelain Gallery in hand. Opp: no creatures.",
+  "play": [
+   "You cast the Dollmaker's Shop half for {1}{W}; it resolves.",
+   "In the same main phase You unlock Porcelain Gallery for {4}{W}{W}.",
+   "Beginning of combat: Kitt's trigger resolves; You tap Lab Bear and Lab Elf. The follow-up trigger targets Lab Dragon and resolves.",
+   "Declare attackers: first try to attack with Kitt alone; then attack Opp with Lab Dragon and Kitt. The Shop's trigger resolves. No blocks."
+  ],
+  "expect": [
+   {
+    "what": "Unlocking the Gallery is a special action: no spell, nothing to respond to. At once Your four creatures are base 4/4, which shrinks Lab Dragon from 5/5 to 4/4.",
+    "rule": "116.2m, 709.5e, 613.4b, 611.3a"
+   },
+   {
+    "what": "The +2/+2 target is chosen only after the two creatures are tapped, in a separate trigger. Lab Dragon becomes 6/6 with trample and is goaded by You.",
+    "rule": "603.12, 701.15a, 613.4c"
+   },
+   {
+    "what": "An attack without the untapped Lab Dragon is refused: a goaded creature attacks if able.",
+    "rule": "701.15b, 508.1d"
+   },
+   {
+    "what": "The Shop triggers once for the two attackers and makes one 1/1 white Toy artifact creature, untapped and not attacking. You now have five creatures, so base size is 5/5: Toy 5/5, Kitt 5/5, Lab Dragon 7/7.",
+    "rule": "603.2c, 508.3e, 613.4b, 611.3a"
+   },
+   {
+    "what": "Opp takes 7 + 5 = 12 and is at 28.",
+    "rule": "510.1a, 510.1b"
+   }
+  ]
+ },
+ {
+  "id": "R1-034",
+  "status": "ok",
+  "setup": "2 seats, turn 3, You in main phase 1, 40 life each. You: Keeper of Fables, Mirri, Weatherlight Duelist, Lab Bear and Lab Elf on the battlefield; library all Forests. Opp: Lab Dragon (untapped).",
+  "play": [
+   "Combat: You attack Opp with Keeper of Fables, Mirri, Lab Bear and Lab Elf. Mirri's trigger resolves.",
+   "Opp blocks Keeper of Fables with Lab Dragon; nothing else is blocked.",
+   "First-strike damage, then Keeper's trigger; then regular damage, then Keeper's trigger."
+  ],
+  "expect": [
+   {
+    "what": "Mirri deals 3 first-strike damage on her own (Opp 37). Keeper of Fables triggers and You draw a card before regular damage is dealt.",
+    "rule": "510.4, 510.3a, 603.2"
+   },
+   {
+    "what": "In the regular step Lab Bear and Lab Elf deal 2 + 1 together (Opp 34). That is one trigger, one card, not one per creature.",
+    "rule": "603.2c, 510.2"
+   },
+   {
+    "what": "Keeper of Fables takes 5 from Lab Dragon and dies in that same step, but its trigger still happens: the damage event came before the state-based check.",
+    "rule": "120.4b, 704.3, 113.7a"
+   },
+   {
+    "what": "In all exactly two cards are drawn in this combat. Lab Dragon survives with 4 damage.",
+    "rule": "603.2c, 704.5g"
+   }
+  ]
+ },
+ {
+  "id": "R1-035",
+  "status": "ok",
+  "setup": "2 seats, turn 3, You in main phase 1, 40 life each. You: Ilharg, the Raze-Boar on the battlefield; Etali, Primal Conqueror in hand; library from the top: Forest, Swords to Plowshares, then Forests. Opp: Lab Dragon on the battlefield; library from the top: Forest, Beast Whisperer, then Forests. You have no untapped lands.",
+  "play": [
+   "Combat: You attack Opp with Ilharg. Its trigger resolves: put Etali onto the battlefield attacking Opp.",
+   "Etali's enter trigger resolves. You cast Beast Whisperer first, then Swords to Plowshares targeting Lab Dragon, both for free.",
+   "Both spells resolve. No blocks. Combat damage. Go to the end step."
+  ],
+  "expect": [
+   {
+    "what": "Etali enters tapped and attacking although it was never declared, and its enter trigger happens in the declare attackers step.",
+    "rule": "508.4, 603.6a"
+   },
+   {
+    "what": "Each player exiles down to a first nonland card: You a Forest and Swords, Opp a Forest and Beast Whisperer. You (not Opp) may cast both nonland cards at that moment, with no mana, the creature included although it is combat.",
+    "rule": "608.2g, 601.2b"
+   },
+   {
+    "what": "Swords resolves first (cast last): Lab Dragon is exiled and Opp gains 5 (45). Then Beast Whisperer enters under Your control, owned by Opp, not attacking. The two Forests stay in exile.",
+    "rule": "608.2h, 701.13a, 110.2, 108.3"
+   },
+   {
+    "what": "Opp takes 6 + 7 = 13 and is at 32.",
+    "rule": "510.1b, 120.3a"
+   },
+   {
+    "what": "At the beginning of the end step Etali goes back to Your hand; Beast Whisperer stays with You.",
+    "rule": "603.7a, 603.7c"
+   }
+  ]
+ },
+ {
+  "id": "R1-036",
+  "status": "ok",
+  "setup": "2 seats, turn 3, You in main phase 1. You: Beast Whisperer and 9 untapped Forests on the battlefield; Thickest in the Thicket and Slippery Bogbonder in hand; library all Forests. Opp: Lab Dragon (5/5). No other creatures.",
+  "play": [
+   "You cast Thickest in the Thicket with 5 Forests; its enter trigger targets Beast Whisperer and resolves.",
+   "No attack. In Your end step, with Thickest's draw trigger on the stack, You cast Slippery Bogbonder with the other 4 Forests.",
+   "Beast Whisperer's trigger resolves, then Bogbonder. Its enter trigger targets Bogbonder itself; on resolution move both +1/+1 counters from Beast Whisperer to it.",
+   "Thickest's draw trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "Thickest is not a creature spell: Beast Whisperer draws nothing for it. Its enter trigger puts 2 counters on Beast Whisperer: 4/5.",
+    "rule": "601.2i, 603.2, 608.2h"
+   },
+   {
+    "what": "Thickest's end step trigger goes on the stack even though Opp's Lab Dragon has the greatest power at that moment.",
+    "rule": "500.6, 603.2b"
+   },
+   {
+    "what": "Bogbonder can be cast in response in the end step (flash); Beast Whisperer draws one card before it resolves.",
+    "rule": "702.8a, 601.2i"
+   },
+   {
+    "what": "How many counters to move is chosen while the trigger resolves. After it Bogbonder is 5/5 with a hexproof counter and two +1/+1 counters; Beast Whisperer is 2/3 with none.",
+    "rule": "608.2d, 122.5, 122.1b"
+   },
+   {
+    "what": "Now Bogbonder's power 5 ties Lab Dragon's, so Thickest draws two cards: three cards in all from these abilities.",
+    "rule": "608.2h"
+   }
+  ]
+ },
+ {
+  "id": "R1-037",
+  "status": "ok",
+  "setup": "2 seats, turn 3, You in main phase 1, no land played yet. You: Simic Signet, Lab Bear and 5 untapped Mountains on the battlefield; Dragonback Assault, Bala Ged Recovery // Bala Ged Sanctuary and one Forest in hand. Opp: Lab Bear and Lab Dragon.",
+  "play": [
+   "You tap a Mountain and use its mana for Simic Signet, making {G}{U}. With that and the other 4 Mountains You cast Dragonback Assault; it and its enter trigger resolve.",
+   "You play Bala Ged Sanctuary (the land face) as Your land for the turn. The landfall trigger resolves.",
+   "You try to tap Bala Ged Sanctuary for mana, and to play the Forest."
+  ],
+  "expect": [
+   {
+    "what": "Dragonback Assault is castable from exactly these permanents: the Signet turns one Mountain's mana into {G}{U}, without the stack, and the other four pay {R} and {3}.",
+    "rule": "605.3b, 601.2h"
+   },
+   {
+    "what": "The enter trigger deals 3 to every creature, Yours too: both Lab Bears die, Lab Dragon survives with 3 damage.",
+    "rule": "120.3e, 704.5g"
+   },
+   {
+    "what": "The card may be played as its land face; it enters tapped and is a land, no spell being cast.",
+    "rule": "712.9, 305.1"
+   },
+   {
+    "what": "It triggers landfall: You get one 4/4 red Dragon token with flying, which has no damage on it.",
+    "rule": "603.6a, 603.2"
+   },
+   {
+    "what": "The Sanctuary can't be tapped for mana this turn, and the Forest can't be played as a second land.",
+    "rule": "118.3, 305.2b"
+   }
+  ]
+ },
+ {
+  "id": "R1-038",
+  "status": "ok",
+  "setup": "2 seats, turn 3, You in main phase 1, 40 life each. You: Enduring Curiosity, Lab Bear, one Plains and two Islands (untapped) on the battlefield; Dorothea, Vengeful Victim in the graveyard; library all Forests. Opp: Lab Dragon (untapped).",
+  "play": [
+   "You cast Dorothea from the graveyard for its disturb cost {1}{W}{U}, targeting Lab Bear; it resolves.",
+   "Combat: You attack Opp with Lab Bear and Enduring Curiosity. The Bear's trigger resolves: the Spirit attacks Opp.",
+   "Opp blocks Enduring Curiosity with Lab Dragon. Damage; the triggers resolve. Go through end of combat to main phase 2."
+  ],
+  "expect": [
+   {
+    "what": "It is cast from the graveyard as the Aura Dorothea's Retribution, asks for a creature target, costs {1}{W}{U}, and enters attached to Lab Bear with that face up.",
+    "rule": "702.146a, 702.146b, 712.8a, 303.4"
+   },
+   {
+    "what": "When Lab Bear attacks You get a 4/4 white flying Spirit, tapped and attacking Opp.",
+    "rule": "508.3a, 508.4"
+   },
+   {
+    "what": "Opp takes 2 + 4 = 6 and is at 34.",
+    "rule": "510.1b, 120.3a"
+   },
+   {
+    "what": "Enduring Curiosity triggers for each creature that dealt the damage, Bear and Spirit: two cards, although Curiosity itself dies in that same damage.",
+    "rule": "603.2c, 120.4b, 113.7a"
+   },
+   {
+    "what": "Enduring Curiosity (5 damage, toughness 3) dies and comes back as an enchantment that isn't a creature, with no power or toughness and not in combat. Lab Dragon survives with 4 damage.",
+    "rule": "704.5g, 603.10a, 400.7, 506.4"
+   },
+   {
+    "what": "At end of combat the Spirit token is sacrificed. Lab Bear and the Aura stay.",
+    "rule": "603.7a, 701.21a"
+   }
+  ]
+ },
+ {
+  "id": "R1-039",
+  "status": "ok",
+  "setup": "2 seats, turn 3, You in main phase 1, 40 life each. You: Toph, Hardheaded Teacher, Bumi, Unleashed, Lab Bear and exactly 4 untapped Forests (call one A) on the battlefield; Earthbending Lesson in hand. Opp: no creatures.",
+  "play": [
+   "You cast Earthbending Lesson, tapping all 4 Forests, targeting Forest A. Toph's trigger also targets Forest A.",
+   "Toph's trigger resolves, then the Lesson.",
+   "Combat: You attack Opp with Bumi only. No blocks. Bumi's trigger resolves.",
+   "In the additional combat phase, first try to attack with Lab Bear; then attack Opp with Forest A alone. No blocks."
+  ],
+  "expect": [
+   {
+    "what": "Toph's trigger resolves before the Lesson and, as the spell is a Lesson, puts two +1/+1 counters on Forest A.",
+    "rule": "601.2i, 603.3, 701.66a"
+   },
+   {
+    "what": "The Lesson then adds four: Forest A is a 6/6 land creature (base 0/0, six counters) with haste, still a Forest and still tapped.",
+    "rule": "701.66a, 205.1b, 613.4b, 613.4c"
+   },
+   {
+    "what": "Tapped, Forest A can't attack in the first combat. Bumi deals 5: Opp at 35.",
+    "rule": "508.1a, 510.1b"
+   },
+   {
+    "what": "Bumi's trigger untaps all four Forests (not Bumi) and adds a combat phase right after this one.",
+    "rule": "500.8, 603.2"
+   },
+   {
+    "what": "In that phase an attack with the untapped Lab Bear is refused, being no land creature. Forest A may attack and deals 6: Opp at 29.",
+    "rule": "508.1c, 510.1b"
+   }
+  ]
+ },
+ {
+  "id": "R1-040",
+  "status": "ok",
+  "setup": "2 seats, turn 3, You in main phase 1, 40 life each. You: Ozai, the Phoenix King (Your commander, on the battlefield), Avatar Roku, Firebender and 2 untapped Swamps, no other lands; The Rise of Sozin in hand. Opp: Lab Bear (untapped).",
+  "play": [
+   "Combat: You attack Opp with Ozai and Roku. Ozai's firebending and Roku's trigger both resolve. Spend none of the mana.",
+   "Opp tries to block Ozai with Lab Bear, then declares no blocks. Combat damage.",
+   "In main phase 2 You cast The Rise of Sozin, paying {4} with four of the red mana and {B}{B} with the two Swamps. It resolves; chapter I resolves.",
+   "Go on to the end step without spending mana."
+  ],
+  "expect": [
+   {
+    "what": "After both attack triggers You have ten {R} unspent (4 + 6); Roku triggers once, not once per attacker.",
+    "rule": "702.189a, 508.3d, 106.4"
+   },
+   {
+    "what": "With six or more unspent mana Ozai is flying: Lab Bear may not block it. Opp takes 7 + 6 = 13 and is at 27.",
+    "rule": "702.9b, 509.1b, 611.3a, 510.1b"
+   },
+   {
+    "what": "The ten red mana are still there in main phase 2, although the until-end-of-combat effects have ended, because Ozai turns mana that would be lost into red mana.",
+    "rule": "500.5, 500.5a, 614.1a"
+   },
+   {
+    "what": "Rise of Sozin can be cast from that mana and the two Swamps, leaving exactly six {R}. Red mana can't pay for {B}{B}.",
+    "rule": "107.4a, 107.4b, 601.2h"
+   },
+   {
+    "what": "The Saga enters with one lore counter and chapter I destroys Roku and Lab Bear. Ozai, with six unspent mana, is indestructible and survives.",
+    "rule": "715.3a, 715.2b, 702.12b, 611.3a"
+   },
+   {
+    "what": "In the end step the six red mana are still in the pool.",
+    "rule": "500.5, 614.6"
+   }
+  ]
+ },
+ {
+  "id": "R1-041",
+  "status": "ok",
+  "setup": "3 seats, turn 3, You in main phase 1, no land played yet. You: Icetill Explorer on the battlefield; Forest in hand; Evolving Wilds as the only card in the graveyard; library all Forests.",
+  "play": [
+   "You play Evolving Wilds from the graveyard; the landfall trigger resolves.",
+   "You activate Evolving Wilds and find a Forest; the landfall trigger resolves.",
+   "You play the same Evolving Wilds from the graveyard again; trigger. Activate it again, find a Forest; trigger.",
+   "You try to play the Forest from hand, then a Forest from the graveyard."
+  ],
+  "expect": [
+   {
+    "what": "Evolving Wilds may be played from the graveyard, and counts as the land play for the turn.",
+    "rule": "305.1, 305.2, 116.2a"
+   },
+   {
+    "what": "The Forest found enters tapped and triggers landfall, but is not a land play: a second land can still be played.",
+    "rule": "305.4, 603.6a"
+   },
+   {
+    "what": "Back in the graveyard Evolving Wilds is a new object and can be played a second time as the additional land.",
+    "rule": "400.7, 305.2"
+   },
+   {
+    "what": "Icetill Explorer triggers four times in all, one milled card each: graveyard ends with Evolving Wilds and four Forests, and two tapped Forests are on the battlefield.",
+    "rule": "603.2c, 701.17a"
+   },
+   {
+    "what": "A third land is refused, from hand and from graveyard alike.",
+    "rule": "305.2a, 305.2b"
+   }
+  ]
+ },
+ {
+  "id": "R1-042",
+  "status": "ok",
+  "setup": "2 seats, turn 3, You in main phase 1, 40 life each. You: Ilharg, the Raze-Boar (Your only legendary creature), The World Tree and 5 Forests (all six lands untapped) on the battlefield; Beast Whisperer and Otawara, Soaring City in hand. Opp: Keeper of Fables (untapped) as only creature.",
+  "play": [
+   "Combat: You attack Opp with Ilharg. Its trigger resolves: put Beast Whisperer onto the battlefield attacking Opp.",
+   "Opp blocks Ilharg with Keeper of Fables.",
+   "In the declare blockers step You activate Otawara's channel ability from hand targeting Keeper of Fables, paying with three Forests.",
+   "Combat damage, all of Ilharg's to Opp. Go to the end step."
+  ],
+  "expect": [
+   {
+    "what": "Channel costs {2}{U}, not {3}{U}: one less for Ilharg. Three lands are left untapped.",
+    "rule": "601.2f, 602.2b, 118.7a"
+   },
+   {
+    "what": "A Forest can pay the {U}, since You control six lands and The World Tree lets each of them make any colour.",
+    "rule": "611.3a, 118.3"
+   },
+   {
+    "what": "Otawara is discarded as part of the cost, and Keeper of Fables returns to Opp's hand.",
+    "rule": "602.2b, 701.9a, 113.6m"
+   },
+   {
+    "what": "Ilharg stays blocked but has trample and no blocker left, so all 6 go to Opp. With Beast Whisperer's 2 Opp is at 32.",
+    "rule": "702.19d, 509.1h"
+   },
+   {
+    "what": "At the beginning of the end step Beast Whisperer returns to Your hand.",
+    "rule": "603.7a, 603.7c"
+   }
+  ]
+ },
+ {
+  "id": "R1-043",
+  "status": "ok",
+  "setup": "4 seats, turn 3, You in main phase 1, 40 life each. You: Atla Palani, Ashnod's Altar and 2 untapped Forests on the battlefield; library from the top: Forest, Vaultborn Tyrant, then Forests.",
+  "play": [
+   "You activate Atla ({2}, tap) to make an Egg.",
+   "You sacrifice the Egg to Ashnod's Altar. Atla's trigger resolves, then the Tyrant's.",
+   "You sacrifice Vaultborn Tyrant to the Altar. Its death trigger resolves, then the token's enter trigger.",
+   "You sacrifice the token Tyrant to the Altar."
+  ],
+  "expect": [
+   {
+    "what": "Sacrificing the Egg counts as dying: Atla triggers. The Forest is revealed and goes to the bottom, and Vaultborn Tyrant goes onto the battlefield.",
+    "rule": "700.4, 603.10a, 608.2c"
+   },
+   {
+    "what": "Vaultborn Tyrant sees itself enter, once: You gain 3 (43) and draw a card.",
+    "rule": "603.6a, 603.2c"
+   },
+   {
+    "what": "When the card dies You get a token that is a 6/6 trample copy of it and also an artifact. The token's own enter ability triggers: You gain 3 (46) and draw a second card.",
+    "rule": "707.2, 603.10a, 603.6a"
+   },
+   {
+    "what": "When the token dies nothing more is made: its death ability doesn't trigger for a token.",
+    "rule": "603.4"
+   },
+   {
+    "what": "At the end You are at 46 with two cards drawn, the Tyrant card in Your graveyard and no token anywhere.",
+    "rule": "111.7, 704.5d"
+   }
+  ]
+ },
+ {
+  "id": "R1-044",
+  "status": "ok",
+  "setup": "2 seats, turn 3, You in main phase 1, 40 life each. You: Voja, Cemetery Prowler, Pyreheart Wolf, Lab Elf and 3 untapped Forests on the battlefield; Beast Whisperer in hand; library all Forests. Opp: Lab Bear and Lab Dragon (untapped); Coiling Oracle is the only card in any graveyard, Opp's.",
+  "play": [
+   "Combat: You attack Opp with Voja, Cemetery Prowler and Pyreheart Wolf; Lab Elf stays home. All attack triggers resolve (any order); Prowler exiles Coiling Oracle.",
+   "Opp tries to block Voja with Lab Dragon alone, then blocks Pyreheart Wolf with both Lab Bear and Lab Dragon.",
+   "Combat damage: Pyreheart Wolf assigns 2 to Lab Bear.",
+   "Main phase 2: You cast Beast Whisperer with the 3 Forests."
+  ],
+  "expect": [
+   {
+    "what": "Voja's trigger puts one counter (one Elf) on each of Your four creatures, Lab Elf included, and draws three cards (Voja, Prowler, Pyreheart Wolf are Wolves).",
+    "rule": "608.2h, 205.3m"
+   },
+   {
+    "what": "All Your creatures have menace this turn: the single block on Voja is refused, the double block is accepted.",
+    "rule": "702.111b, 509.1b"
+   },
+   {
+    "what": "Voja (6/6) and Prowler (4/5) are unblocked: Opp at 30. Lab Bear dies.",
+    "rule": "510.1b, 704.5g"
+   },
+   {
+    "what": "Pyreheart Wolf dies and does not come back: it had a +1/+1 counter, so undying doesn't trigger.",
+    "rule": "702.93a, 603.4, 603.10a"
+   },
+   {
+    "what": "Beast Whisperer costs {1}{G}{G}, one less because a creature card was exiled with Prowler, so three Forests are enough.",
+    "rule": "601.2f, 118.7a, 607.2a"
+   }
+  ]
+ },
+ {
+  "id": "R1-045",
+  "status": "ok",
+  "setup": "2 seats, turn 3, You in main phase 1, 40 life each. You: Ingris Stingerquill (Your commander), Tomik, Izzet Sparkmage and Master of Barbs on the battlefield. Opp: no creatures.",
+  "play": [
+   "Combat: You attack Opp with all three. All triggers resolve one after another. No blocks. Combat damage."
+  ],
+  "expect": [
+   {
+    "what": "Ingris triggers three times, once for each attacker, itself included.",
+    "rule": "508.3a, 603.2c"
+   },
+   {
+    "what": "Each deals 2 to Opp, not 1, because of Tomik: Opp is at 34 before blocks.",
+    "rule": "614.1a, 120.4b"
+   },
+   {
+    "what": "Master of Barbs triggers after each of the three damage events, each time +1/+0 for all Your creatures: Ingris 4/4, Tomik 4/2, Master of Barbs 5/1.",
+    "rule": "603.2, 613.4c"
+   },
+   {
+    "what": "Combat damage is 4 + 4 + 5 = 13, with no extra from Tomik: Opp is at 21. Master of Barbs doesn't trigger for it.",
+    "rule": "510.1a, 120.3a, 603.2g"
+   },
+   {
+    "what": "Ingris has dealt 4 commander damage; the trigger damage doesn't count for that.",
+    "rule": "903.10a"
+   }
+  ]
+ },
+ {
+  "id": "R1-046",
+  "status": "ok",
+  "setup": "3 seats, turn 3, You in main phase 1. You: Vihaan, Goldwaker, Pitiless Plunderer, one Mountain, two Swamps and Fountainport (all untapped) on the battlefield; Strike It Rich in hand; library all Forests.",
+  "play": [
+   "You cast Strike It Rich with the Mountain: Treasure A.",
+   "Beginning of combat: Vihaan's trigger resolves and You choose to make Treasures creatures.",
+   "Still in that step You activate Fountainport's draw ability: {2} from the Swamps, tap it, sacrifice Treasure A.",
+   "Everything resolves, giving Treasure B.",
+   "You sacrifice Treasure B for mana."
+  ],
+  "expect": [
+   {
+    "what": "Vihaan asks whether to do it. Treasure A becomes a 3/3 Construct Assassin artifact creature that is still a Treasure.",
+    "rule": "608.2d, 205.1b, 613.4b"
+   },
+   {
+    "what": "Sacrificing Treasure A as a cost means a creature died, so Pitiless Plunderer triggers.",
+    "rule": "701.21a, 700.4, 603.10a"
+   },
+   {
+    "what": "The Plunderer's trigger goes above the Fountainport ability: Treasure B arrives first, then You draw a card.",
+    "rule": "603.3, 603.3b"
+   },
+   {
+    "what": "Treasure B is not a creature: Vihaan's effect only covers the Treasures You had when it resolved.",
+    "rule": "611.2c"
+   },
+   {
+    "what": "Sacrificing Treasure B for its mana makes no new Treasure.",
+    "rule": "603.2, 111.10a, 605.3b"
+   }
+  ]
+ },
+ {
+  "id": "R1-047",
+  "status": "ok",
+  "setup": "2 seats, turn 3, You in main phase 1, 40 life each. You: 3 untapped Mountains on the battlefield; Ragavan in hand. Opp: no creatures; Reckless Fireweaver on top of the library.",
+  "play": [
+   "You cast Ragavan for its dash cost with two Mountains; it resolves.",
+   "Combat: You attack Opp with Ragavan; no blocks. Its trigger resolves.",
+   "Still in combat, try to cast the exiled Reckless Fireweaver.",
+   "Main phase 2: You cast it with the third Mountain and the Treasure. Go to the end step."
+  ],
+  "expect": [
+   {
+    "what": "The cast offers both the normal cost {R} and dash {1}{R}; dashed, Ragavan has haste and attacks at once.",
+    "rule": "702.109a, 702.10b, 601.2b"
+   },
+   {
+    "what": "Opp takes 2 (38). You create one Treasure and Reckless Fireweaver is exiled from Opp's library.",
+    "rule": "510.1b, 603.2"
+   },
+   {
+    "what": "The exiled creature card can't be cast during combat, only at the time a creature spell normally could be, so in main phase 2.",
+    "rule": "117.1a, 302.1"
+   },
+   {
+    "what": "It must be paid for: {1}{R} from the Mountain and the Treasure. It enters under Your control; Opp still owns it.",
+    "rule": "601.2h, 110.2, 108.3"
+   },
+   {
+    "what": "At the beginning of the end step Ragavan returns to Your hand. The Fireweaver stays.",
+    "rule": "702.109a, 603.7a"
+   }
+  ]
+ },
+ {
+  "id": "R1-048",
+  "status": "ok",
+  "setup": "2 seats, turn 3, You in main phase 1, no land played yet, 40 life each. You: Tannuk, Memorial Ensign and 3 untapped Forests on the battlefield; Evolving Wilds and Toph, the Blind Bandit in hand; library all Forests.",
+  "play": [
+   "You play Evolving Wilds. Tannuk's trigger resolves.",
+   "You cast Toph with the 3 Forests; her enter trigger targets Evolving Wilds and resolves.",
+   "You activate Evolving Wilds (tap, sacrifice). The earthbend return trigger resolves, then Tannuk's trigger, then Evolving Wilds' ability (find a Forest), then Tannuk's trigger."
+  ],
+  "expect": [
+   {
+    "what": "Evolving Wilds becomes a 2/2 land creature, and Toph is 2/3 because of the two counters on it.",
+    "rule": "701.66a, 613.4a, 613.4c"
+   },
+   {
+    "what": "Although it came in this turn and is a creature, Evolving Wilds can be tapped for its ability: earthbend gave it haste.",
+    "rule": "302.6, 702.10c"
+   },
+   {
+    "what": "Sacrificing it counts as dying. The return trigger goes above Evolving Wilds' own ability, so the card is back, tapped, under Your control before the search happens.",
+    "rule": "700.4, 701.66a, 603.3"
+   },
+   {
+    "what": "The returned Evolving Wilds is a plain land without counters: Toph is 0/3 and stays on the battlefield.",
+    "rule": "400.7, 122.2, 704.5f"
+   },
+   {
+    "what": "Tannuk triggers three times (played, returned, Forest found): Opp at 37. You draw exactly one card, on the second resolution, before the search.",
+    "rule": "603.6a, 603.2c, 608.2c"
+   }
+  ]
+ },
+ {
+  "id": "R1-049",
+  "status": "ok",
+  "setup": "2 seats, turn 3, You in main phase 1, 40 life each. You: Arcades, the Strategist, Meekstone, Lab Dragon, one Island and 4 Forests (untapped) on the battlefield; Mnemonic Wall in hand; Swords to Plowshares in the graveyard; library all Forests. Opp: no creatures, and does nothing in the whole scene.",
+  "play": [
+   "Turn 3: You cast Mnemonic Wall with the 5 lands. Its trigger targets Swords to Plowshares (accept); Arcades' trigger draws. Then You attack Opp with Lab Dragon only.",
+   "Opp's turn 4: nothing.",
+   "Turn 5: You attack Opp with Mnemonic Wall only; nothing else.",
+   "Opp's turn 6: nothing. Go to Your turn 7, after the untap step."
+  ],
+  "expect": [
+   {
+    "what": "When the Wall enters, two triggers of Yours go on the stack in the order You choose: Arcades draws a card, the Wall returns Swords to Plowshares to hand.",
+    "rule": "603.3b, 603.6a"
+   },
+   {
+    "what": "Lab Dragon hits for 5 (Opp 35) and stays tapped in Your untap step of turn 5: power 5 is under Meekstone's lock.",
+    "rule": "502.3, 611.3a"
+   },
+   {
+    "what": "On turn 5 the Wall may attack despite defender, thanks to Arcades, and deals 4, its toughness: Opp at 31.",
+    "rule": "702.3b, 508.1c, 510.1a"
+   },
+   {
+    "what": "The Wall's power is still 0, so it untaps normally on turn 7, even though it deals 4 in combat. Lab Dragon is still tapped.",
+    "rule": "502.3, 208.1"
+   }
+  ]
+ },
+ {
+  "id": "R1-050",
+  "status": "ok",
+  "setup": "2 seats, turn 3, You in main phase 1, 40 life each. You: Avatar Kyoshi, Earthbender, Bumi, Eclectic Earthbender and 2 untapped Forests (A and B) on the battlefield; Sol Ring in hand. Opp: one untapped Plains, Swords to Plowshares in hand, no creatures.",
+  "play": [
+   "You cast Sol Ring, tapping Forest A.",
+   "Beginning of combat: Kyoshi's trigger targets Forest A and resolves.",
+   "You attack Opp with Kyoshi, Bumi and Forest A. Bumi's trigger resolves.",
+   "Opp, with priority in the declare attackers step, tries to target Kyoshi with Swords to Plowshares, then casts it on Forest A. It resolves, then the return trigger.",
+   "No blocks; combat damage."
+  ],
+  "expect": [
+   {
+    "what": "Forest A becomes an 8/8 land creature with haste and is untapped by the same ability, so it can attack.",
+    "rule": "701.66a, 608.2c, 702.10b, 508.1a"
+   },
+   {
+    "what": "Bumi's trigger puts two counters on Forest A only (10/10); Forest B is no creature and gets none.",
+    "rule": "508.3a, 608.2h"
+   },
+   {
+    "what": "Kyoshi can't be targeted by Opp: it has hexproof during Your turn.",
+    "rule": "702.11b, 601.2c"
+   },
+   {
+    "what": "Swords exiles Forest A and You, its controller, gain 10, its last power with all counters: You at 50.",
+    "rule": "608.2h, 701.13a"
+   },
+   {
+    "what": "Forest A comes back tapped under Your control as a plain land without counters, not attacking.",
+    "rule": "701.66a, 400.7, 122.2, 506.4"
+   },
+   {
+    "what": "Kyoshi and Bumi deal 6 + 4 = 10: Opp at 30.",
+    "rule": "510.1b, 120.3a"
+   }
+  ]
+ },
+ {
+  "id": "R1-051",
+  "status": "ok",
+  "setup": "4 seats, turn 3, You in main phase 1, no land played yet. You: Szarel, Genesis Shepherd, Sylvan Safekeeper, Lab Bear and 5 untapped Forests on the battlefield; Scapeshift in hand; library all Forests.",
+  "play": [
+   "You cast Scapeshift with 4 Forests. On resolution sacrifice three tapped Forests and find three Forests.",
+   "All of Szarel's triggers target Sylvan Safekeeper; they resolve.",
+   "You activate Sylvan Safekeeper, sacrificing a Forest, targeting Lab Bear. Szarel's trigger targets Lab Bear too. Both resolve.",
+   "You play a Forest from the graveyard."
+  ],
+  "expect": [
+   {
+    "what": "How many lands to sacrifice is chosen as Scapeshift resolves, not while casting. The three found Forests enter tapped; five Forests are on the battlefield afterwards.",
+    "rule": "608.2d, 608.2c, 701.21a"
+   },
+   {
+    "what": "Szarel triggers once per land, three times, and only after Scapeshift has fully resolved. Each may target up to one creature other than Szarel.",
+    "rule": "603.2c, 603.3, 603.3d"
+   },
+   {
+    "what": "Each trigger puts 2 counters (Szarel's power): Sylvan Safekeeper ends at 7/7.",
+    "rule": "608.2h, 122.1a"
+   },
+   {
+    "what": "Sacrificing a land as Safekeeper's cost triggers Szarel as well. That trigger is above the shroud ability, so Lab Bear is still a legal target, gets 2 counters (4/4), and only then gains shroud.",
+    "rule": "602.2b, 603.3, 608.2b, 702.18a"
+   },
+   {
+    "what": "A Forest may be played from the graveyard as the land for the turn: finally five Forests on the battlefield, three Forests and Scapeshift in the graveyard.",
+    "rule": "305.1, 305.2, 116.2a"
+   }
+  ]
+ },
+ {
+  "id": "R1-052",
+  "status": "ok",
+  "setup": "2 seats, turn 3, You in main phase 1, 40 life each. You: Champion of Lambholt, Shadowspear (unattached), Lab Bear and 6 untapped Forests on the battlefield; Beast Whisperer in hand. Opp: Lab Bear and Slippery Bogbonder (3/3), both untapped.",
+  "play": [
+   "You cast Beast Whisperer with 4 Forests; Champion's trigger resolves.",
+   "You equip Shadowspear to Champion of Lambholt ({2}).",
+   "Combat: You attack Opp with Champion and Your Lab Bear.",
+   "Opp tries to block Your Lab Bear with Lab Bear, then blocks Your Lab Bear with Slippery Bogbonder. Combat damage."
+  ],
+  "expect": [
+   {
+    "what": "Champion is 3/3 (1/1, one counter, Shadowspear) with trample and lifelink.",
+    "rule": "603.6a, 613.4c, 702.6a"
+   },
+   {
+    "what": "Opp's Lab Bear can't block at all, not even Your Lab Bear: its power 2 is less than Champion's 3, Shadowspear's bonus included.",
+    "rule": "509.1b, 611.3a"
+   },
+   {
+    "what": "Slippery Bogbonder may block: its power 3 is not less than 3.",
+    "rule": "509.1b"
+   },
+   {
+    "what": "Champion deals 3 to Opp (37) and lifelink puts You at 43.",
+    "rule": "702.15b, 120.3f, 510.1b"
+   },
+   {
+    "what": "Your Lab Bear takes 3 and dies; Bogbonder survives with 2 damage.",
+    "rule": "510.1d, 704.5g"
+   }
+  ]
+ },
+ {
+  "id": "R1-053",
+  "status": "ok",
+  "setup": "2 seats, turn 3, You in main phase 1, 40 life each. You: Mahadi, Emporium Master, Reckless Fireweaver, Lab Bear, Lab Elf and one untapped Plains on the battlefield; Swords to Plowshares in hand. Opp: Lab Bear and Lab Dragon, untapped.",
+  "play": [
+   "Combat: You attack Opp with Lab Bear and Lab Elf.",
+   "Opp blocks Lab Bear with Lab Bear and Lab Elf with Lab Dragon. Combat damage.",
+   "Main phase 2: You cast Swords to Plowshares on Lab Dragon.",
+   "Go to Your end step; all triggers resolve."
+  ],
+  "expect": [
+   {
+    "what": "Both Lab Bears and Lab Elf die; Lab Dragon lives with 1 damage. Opp is still at 40.",
+    "rule": "704.5g, 510.1c"
+   },
+   {
+    "what": "Swords exiles Lab Dragon and Opp, its controller, gains 5 (45).",
+    "rule": "701.13a, 608.2h"
+   },
+   {
+    "what": "Mahadi makes three Treasures: every creature that died counts, whoever controlled it. The exiled Lab Dragon did not die and doesn't count.",
+    "rule": "700.4, 608.2i, 500.6"
+   },
+   {
+    "what": "Reckless Fireweaver triggers three times, once per Treasure, though they enter together: Opp ends at 42.",
+    "rule": "603.2c, 603.6a, 120.3a"
+   }
+  ]
+ },
+ {
+  "id": "R1-054",
+  "status": "ok",
+  "setup": "4 seats, turn 3, You in main phase 1, 40 life each. You: Glint-Horn Buccaneer, 4 untapped Islands and 2 untapped Mountains on the battlefield; Seasoned Cryomancer, Prismari Command and Simic Signet in hand; library all Forests. Opp: Lab Dragon (untapped).",
+  "play": [
+   "You cast Seasoned Cryomancer with 3 Islands. Its enter trigger resolves: draw two Forests, discard Simic Signet and one Forest.",
+   "The follow-up trigger targets Lab Dragon. All triggers resolve.",
+   "You cast Prismari Command with the last Island and 2 Mountains, choosing 2 damage to Opp and draw two, discard two for You. Discard two Forests. All triggers resolve.",
+   "Go to Opp's turn, through the untap step."
+  ],
+  "expect": [
+   {
+    "what": "Glint-Horn Buccaneer triggers once per discarded card: two triggers of 1 damage to each opponent. Opp, Cara and Dani are each at 38.",
+    "rule": "603.2c, 701.9a, 120.3a"
+   },
+   {
+    "what": "Only one nonland card was discarded, so the follow-up trigger may target at most one creature, and its target is chosen only after the discard.",
+    "rule": "603.12, 603.3d"
+   },
+   {
+    "what": "Lab Dragon is tapped and gets one stun counter.",
+    "rule": "122.1, 608.2c"
+   },
+   {
+    "what": "Prismari Command deals 2 to Opp (36), then the two discards give two more Buccaneer triggers: Opp at 34, Cara and Dani at 36. You have one card, a Forest, in hand.",
+    "rule": "608.2c, 603.2c"
+   },
+   {
+    "what": "In Opp's untap step Lab Dragon stays tapped and loses the stun counter instead.",
+    "rule": "122.1d, 502.3"
+   }
+  ]
+ },
+ {
+  "id": "R1-055",
+  "status": "ok",
+  "setup": "2 seats, turn 3, You in main phase 1, 40 life each. You: The Queen of Dale, one Forest and one Island (untapped) on the battlefield; Coiling Oracle is the only card in hand; library from the top: Beast Whisperer, then Forests. Opp: one untapped Plains, Swords to Plowshares in hand; Opp has cast nothing this turn.",
+  "play": [
+   "You cast Coiling Oracle; it resolves and its enter trigger goes on the stack.",
+   "In response Opp casts Swords to Plowshares on Coiling Oracle.",
+   "The Queen's trigger resolves: You draw Beast Whisperer and discard it.",
+   "Swords to Plowshares resolves, then Coiling Oracle's trigger."
+  ],
+  "expect": [
+   {
+    "what": "The Queen triggers on Opp's first noncreature spell this turn, also on Your turn, and resolves before Swords.",
+    "rule": "601.2i, 603.3"
+   },
+   {
+    "what": "You draw Beast Whisperer and then discard it (the only card in hand); as it is a nonland card You get one 1/1 white Human Soldier token.",
+    "rule": "701.70a, 701.9a"
+   },
+   {
+    "what": "Coiling Oracle is exiled and You gain 1 (41).",
+    "rule": "701.13a, 608.2h"
+   },
+   {
+    "what": "Coiling Oracle's trigger still resolves without it, and looks at the library as it is now: a Forest is revealed.",
+    "rule": "113.7a, 608.2h"
+   },
+   {
+    "what": "That Forest goes onto the battlefield untapped, not to hand, and does not use up Your land play.",
+    "rule": "608.2c, 305.4"
+   }
+  ]
+ }
+]

@@ -1,0 +1,940 @@
+[
+ {
+  "id": "R2-084",
+  "status": "ok",
+  "setup": "2 seats, 40 life each, your main phase 1. You control Gisela, Blade of Goldnight and Ancient Gold Dragon (7/10 flyer). Opp controls their own Gisela, Blade of Goldnight, untapped.",
+  "play": [
+   "You attack Opp with Ancient Gold Dragon only; your Gisela stays home.",
+   "Opp declares no blocks.",
+   "Combat damage: the Dragon would deal 7 to Opp. Your Gisela wants to double it, Opp's Gisela wants to prevent half of it (rounded up). Opp picks the order: Opp's prevention first, your doubling second.",
+   "The Dragon's trigger resolves: the d20 comes up 1."
+  ],
+  "expect": [
+   {
+    "what": "The order of the doubling and the prevention is Opp's to choose (the player being dealt the damage), not yours and not settled silently",
+    "rule": "616.1, 616.1e"
+   },
+   {
+    "what": "With prevention first: half of 7 rounded up is 4, 3 is left, doubled to 6. Opp goes to 34 (the other order would give 14, less 7, so 33)",
+    "rule": "616.1f, 615.1, 107.1a"
+   },
+   {
+    "what": "Only two effects apply to this damage, once each: your Gisela's doubling and Opp's Gisela's halving. Your own prevention and Opp's own doubling have nothing to do with damage dealt to Opp",
+    "rule": "614.5, 616.1f"
+   },
+   {
+    "what": "The Dragon's ability triggers once, on the combat damage that was really dealt, and one d20 is rolled",
+    "rule": "603.2, 603.2g, 706.2"
+   },
+   {
+    "what": "The result 1 makes exactly one 1/1 blue Faerie Dragon token with flying under your control, untapped and not attacking; the doubling touches damage only, not the number of tokens",
+    "rule": "111.2, 111.3, 110.5b"
+   }
+  ]
+ },
+ {
+  "id": "R2-085",
+  "status": "ok",
+  "setup": "2 seats, 40 life each, your main phase 1. You control 9 untapped Forests, Lab Bear with one +1/+1 counter (3/3) and Wall of Tanglecord (0/6, defender). Your graveyard: Towering Titan. Your hand: Bala Ged Recovery // Bala Ged Sanctuary. Opp controls Lab Elf (1/1) and Lab Bear (2/2).",
+  "play": [
+   "You cast the front face, Bala Ged Recovery, for {2}{G} (three Forests), target Towering Titan in your graveyard. It resolves.",
+   "You cast Towering Titan for {4}{G}{G} (the other six Forests). It resolves.",
+   "You activate Titan's ability, sacrificing Wall of Tanglecord. It resolves.",
+   "You attack Opp with your Lab Bear. Opp blocks it with Lab Elf. You assign 1 damage to the Elf and 2 to Opp."
+  ],
+  "expect": [
+   {
+    "what": "Cast as the sorcery, the card resolves and goes to your graveyard; Titan is back in your hand. Your land play for the turn is still unused",
+    "rule": "712.8b, 608.2n, 305.2a"
+   },
+   {
+    "what": "Titan enters with 9 +1/+1 counters, as part of entering: 3 for your Bear (its counter counts) plus 6 for your Wall. Opp's creatures and Titan itself are not counted. It is 9/9 and never sits there as a 0/0",
+    "rule": "614.1c, 614.12, 122.1a, 613.4c"
+   },
+   {
+    "what": "After the Wall is sacrificed Titan still has 9 counters and is still 9/9",
+    "rule": "608.2h, 603.6d, 122.1a"
+   },
+   {
+    "what": "Trample goes to every creature on the battlefield, Opp's Elf and Bear included, until end of turn",
+    "rule": "611.2c, 702.19a"
+   },
+   {
+    "what": "Lab Bear tramples over the Elf: the Elf dies and Opp goes to 38",
+    "rule": "702.19b, 510.1c, 704.5g"
+   }
+  ]
+ },
+ {
+  "id": "R2-086",
+  "status": "ok",
+  "setup": "2 seats, 40 life each, your main phase 1. You control Rampant Rejuvenator with two +1/+1 counters (2/2), Goblin Bombardment and one Forest. Your hand: Commercial District. Your library from the top: Mountain, Sheltered Thicket, then only Forests.",
+  "play": [
+   "You play Commercial District as your land for the turn.",
+   "With its surveil trigger on the stack, you activate Goblin Bombardment, sacrificing Rampant Rejuvenator, target Opp.",
+   "Everything resolves from the top of the stack down. For Rejuvenator's trigger you find Mountain and one Forest.",
+   "For the surveil you leave the card you see on top of your library."
+  ],
+  "expect": [
+   {
+    "what": "Commercial District enters tapped; its surveil ability then triggers and uses the stack, so you may act before you look at the card",
+    "rule": "614.1d, 603.6a, 603.6d"
+   },
+   {
+    "what": "Order of resolution: Rejuvenator's death trigger first (it went on the stack last), then Bombardment's 1 damage (Opp to 39), then the surveil",
+    "rule": "603.3b, 405.2"
+   },
+   {
+    "what": "X is 2, the power Rejuvenator had on the battlefield with its two counters, not 0 as it is printed in the graveyard",
+    "rule": "603.10a, 608.2h"
+   },
+   {
+    "what": "Only basic lands may be found: Sheltered Thicket is not offered, although it has basic land types",
+    "rule": "205.4c, 305.8, 701.23a"
+   },
+   {
+    "what": "Mountain and Forest enter untapped and do not use up a land play; Commercial District stays tapped. You then control four lands",
+    "rule": "110.5b, 305.4"
+   },
+   {
+    "what": "The surveil looks at the top card after the shuffle, and you are asked whether it goes to your graveyard or stays on top",
+    "rule": "701.25a"
+   }
+  ]
+ },
+ {
+  "id": "R2-087",
+  "status": "ok",
+  "setup": "2 seats, 40 life each, your main phase 1. You control Torbran, Thane of Red Fell (2/4, red), Ingris Stingerquill (1/4, black and red), Lab Bear (2/2, green) and one Mountain. Your hand: Lightning Bolt. Opp controls Lab Dragon (5/5, red).",
+  "play": [
+   "You attack Opp with Torbran and Lab Bear; Ingris stays home. Ingris's two triggers resolve.",
+   "Opp declares no blocks.",
+   "Combat damage.",
+   "In main phase 2 you cast Lightning Bolt on Lab Dragon."
+  ],
+  "expect": [
+   {
+    "what": "Ingris triggers once per attacker, and the attacker is what deals the damage: Torbran's 1 becomes 3, the green Bear's 1 stays 1 even though Ingris is red. Opp goes to 36",
+    "rule": "603.2c, 113.7a, 616.1"
+   },
+   {
+    "what": "Combat damage: Torbran deals 2+2=4 to Opp, the Bear deals 2. Opp goes to 30",
+    "rule": "510.2, 120.4b"
+   },
+   {
+    "what": "Torbran's own power stays 2; only the damage dealt is raised",
+    "rule": "120.4b, 510.1a"
+   },
+   {
+    "what": "Lightning Bolt deals 3+2=5 to Lab Dragon (a permanent of an opponent) and it is destroyed",
+    "rule": "120.4b, 704.5g"
+   }
+  ]
+ },
+ {
+  "id": "R2-088",
+  "status": "ok",
+  "setup": "3 seats (You, Opp, Cara), 40 life each, your main phase 1. You control 3 untapped Forests, Lab Elf (1/1) and Lab Bear (2/2). Your hand: Patchwork Banner, Bojuka Bog. Opp controls Lab Elf (1/1); Opp's graveyard: Viscera Seer. Cara controls one untapped Forest, has Nature's Claim in hand, and Village Rites and Viscera Seer in the graveyard.",
+  "play": [
+   "You cast Patchwork Banner with the three Forests; as it enters you choose Elf.",
+   "You play Bojuka Bog; its trigger targets Cara.",
+   "With the trigger on the stack Cara casts Nature's Claim (Cara's Forest) on your Patchwork Banner. It resolves.",
+   "The Bog's trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "The creature type is chosen as the Banner enters, without the stack: there is never a moment with the Banner in play and no type chosen",
+    "rule": "614.1c, 614.12a"
+   },
+   {
+    "what": "While the Banner is there your Lab Elf is 2/2; your Lab Bear stays 2/2 and Opp's Lab Elf stays 1/1",
+    "rule": "613.4c, 611.3a"
+   },
+   {
+    "what": "Bojuka Bog enters tapped, so it gives no mana this turn; its ability asks for a target player",
+    "rule": "614.1d, 603.6a"
+   },
+   {
+    "what": "Nature's Claim destroys the Banner: you go to 44 and your Lab Elf is 1/1 again at once",
+    "rule": "611.3b, 613.4c"
+   },
+   {
+    "what": "The Bog exiles Cara's graveyard as it is on resolution: Village Rites, Viscera Seer and the Nature's Claim that has just resolved, three cards",
+    "rule": "608.2h, 608.2n"
+   },
+   {
+    "what": "Patchwork Banner stays in your graveyard and Opp's Viscera Seer stays in Opp's",
+    "rule": "400.3, 608.2b"
+   }
+  ]
+ },
+ {
+  "id": "R2-089",
+  "status": "ok",
+  "setup": "2 seats, 40 life each, your main phase 1. You control 3 untapped Forests. Your hand: Spelunking, Sheltered Thicket, Commercial District, Lightning Bolt. Your library is only Forests.",
+  "play": [
+   "You cast Spelunking with the three Forests. Its trigger resolves: you draw a Forest, then put Sheltered Thicket from your hand onto the battlefield.",
+   "Two effects say how the Thicket enters; you choose the order that leaves it untapped.",
+   "You tap Sheltered Thicket for {R} and cast Lightning Bolt on Opp.",
+   "You play Commercial District from your hand, again choosing to have it enter untapped. For the surveil you leave the card on top."
+  ],
+  "expect": [
+   {
+    "what": "Spelunking is already on the battlefield when the Thicket enters, so both the Thicket's own 'tapped' and Spelunking's 'untapped' apply; you, its controller, may choose the order, so you may have it untapped",
+    "rule": "616.1, 616.1e, 614.12"
+   },
+   {
+    "what": "Sheltered Thicket enters untapped and can be tapped for {R} at once; Lightning Bolt takes Opp to 37",
+    "rule": "305.6, 614.1d"
+   },
+   {
+    "what": "The Thicket is not a Cave: you gain no life and stay at 40",
+    "rule": "608.2c"
+   },
+   {
+    "what": "Putting the Thicket onto the battlefield was not a land play: Commercial District may still be played, and after it no other land",
+    "rule": "305.4, 305.2a"
+   },
+   {
+    "what": "Commercial District also enters untapped, and its surveil 1 still triggers",
+    "rule": "616.1e, 603.6a, 701.25a"
+   }
+  ]
+ },
+ {
+  "id": "R2-090",
+  "status": "ok",
+  "setup": "2 seats, 40 life each, your main phase 1. You control Benevolent Hydra with two +1/+1 counters (3/3), Lab Bear with a lifelink counter (2/2), Lightning Greaves and 5 untapped Swamps. Your hand: Duskfang Mentor. Opp has no creatures.",
+  "play": [
+   "You cast Duskfang Mentor ({2}{B}, three Swamps); its trigger targets Benevolent Hydra.",
+   "You activate Lightning Greaves' equip {0} on Duskfang Mentor.",
+   "You activate Duskfang Mentor's ability ({1}{B}, two Swamps, tap).",
+   "You activate Benevolent Hydra's ability (tap, remove one +1/+1 counter), target Lab Bear.",
+   "You attack Opp with Lab Bear; no blocks."
+  ],
+  "expect": [
+   {
+    "what": "Mentor's trigger may not target Mentor (a Human); the Hydra gets exactly one lifelink counter, because its replacement only looks at +1/+1 counters",
+    "rule": "122.1b, 614.16"
+   },
+   {
+    "what": "With the Greaves on it Mentor has haste, so its tap ability is legal the turn it came in",
+    "rule": "702.10c, 302.6"
+   },
+   {
+    "what": "Mentor's ability: the Hydra gets one +1/+1 counter (it does not raise its own) and Lab Bear gets two. Hydra 4/4, Bear 4/4; Mentor, without lifelink, gets none",
+    "rule": "614.16, 614.5, 122.1a"
+   },
+   {
+    "what": "The Hydra's own ability: it goes down to two counters (3/3) and the Bear gets two more counters, not one: Bear 6/6",
+    "rule": "614.16, 122.1a"
+   },
+   {
+    "what": "The Bear deals 6 with lifelink from its counter: Opp 34, you 46",
+    "rule": "702.15b, 120.3f"
+   }
+  ]
+ },
+ {
+  "id": "R2-091",
+  "status": "ok",
+  "setup": "2 seats, 40 life each, your main phase 1. You control Twinflame Tyrant (3/5 flyer) and 5 untapped Mountains. Your hand: Skitterbeam Battalion. Opp controls Lab Elf (1/1).",
+  "play": [
+   "You cast Skitterbeam Battalion prototyped, for {3}{R}{R}. Its enters trigger resolves.",
+   "You attack Opp with the Battalion and its two tokens; Twinflame Tyrant stays home.",
+   "Opp blocks the original Battalion with Lab Elf.",
+   "You assign 1 of the blocked Battalion's damage to the Elf and 1 to Opp."
+  ],
+  "expect": [
+   {
+    "what": "The prototyped Battalion costs five mana and is a red 2/2 with mana value 5, on the stack and on the battlefield",
+    "rule": "719.3a, 719.3b, 702.160a"
+   },
+   {
+    "what": "Two tokens are made, each a copy as it now is: red, 2/2, trample, haste, not colourless 4/4",
+    "rule": "719.3d, 719.2a, 707.2"
+   },
+   {
+    "what": "The tokens were not cast, so their own enters abilities make nothing more: three Battalions in all",
+    "rule": "603.4, 707.2"
+   },
+   {
+    "what": "Damage is assigned first and doubled after: with 2 power, 1 on the Elf is enough to let 1 trample over; 2 is dealt to the Elf and 2 to Opp",
+    "rule": "702.19b, 120.4b"
+   },
+   {
+    "what": "The unblocked tokens deal 4 each. Opp goes from 40 to 30 (2+4+4) and the Elf dies",
+    "rule": "510.2, 614.1a, 704.5g"
+   }
+  ]
+ },
+ {
+  "id": "R2-092",
+  "status": "ok",
+  "setup": "3 seats (You, Opp, Cara), 40 life each, your main phase 1. You control 12 untapped Forests and Lab Bear (2/2). Your hand: Roaming Throne, Craterhoof Behemoth. Opp controls one untapped Plains and has Swords to Plowshares in hand. Cara has no creatures.",
+  "play": [
+   "You cast Roaming Throne with four Forests; as it enters you choose Beast.",
+   "You cast Craterhoof Behemoth with the other eight Forests. Its enters ability goes on the stack twice.",
+   "The first one resolves.",
+   "Before the second resolves Opp casts Swords to Plowshares on Lab Bear. It resolves, then the second trigger resolves.",
+   "You attack Cara with Craterhoof Behemoth; no blocks."
+  ],
+  "expect": [
+   {
+    "what": "Craterhoof Behemoth is a Beast, so its enters ability triggers twice: two separate abilities on the stack",
+    "rule": "603.2d"
+   },
+   {
+    "what": "The Throne is a Golem Beast and still a 4/4 until the triggers resolve",
+    "rule": "614.1c, 614.12a, 613.1d"
+   },
+   {
+    "what": "First resolution: X is 3 (Bear, Throne, Behemoth). Bear 5/5, Throne 7/7, Behemoth 8/8, all with trample",
+    "rule": "608.2h, 613.4c"
+   },
+   {
+    "what": "Swords exiles the Bear at power 5: you, its controller, go to 45",
+    "rule": "608.2h, 119.9"
+   },
+   {
+    "what": "Second resolution counts again: X is 2, not 3. Throne 9/9, Behemoth 10/10",
+    "rule": "608.2h, 611.2c"
+   },
+   {
+    "what": "Behemoth attacks thanks to its own haste (the Throne cannot) and Cara goes to 30",
+    "rule": "702.10b, 302.6"
+   }
+  ]
+ },
+ {
+  "id": "R2-093",
+  "status": "ok",
+  "setup": "2 seats, 40 life each, your main phase 1. You control Rhythm of the Wild, Imperious Perfect (2/2) and 4 untapped Forests. Your hand: Gyre Sage, Llanowar Loamspeaker.",
+  "play": [
+   "You cast Gyre Sage ({1}{G}); for riot you choose haste.",
+   "You cast Llanowar Loamspeaker ({1}{G}); for riot you choose the +1/+1 counter. Evolve triggers and resolves.",
+   "You tap Gyre Sage for mana.",
+   "With that {G} you activate Imperious Perfect: a token is made."
+  ],
+  "expect": [
+   {
+    "what": "For each nontoken creature you are asked, as it enters and without the stack, between a +1/+1 counter and haste; haste for Gyre Sage lets it tap for mana this very turn",
+    "rule": "702.136a, 614.12a, 702.10c"
+   },
+   {
+    "what": "Gyre Sage is 2/3 with no counter (Perfect gives +1/+1)",
+    "rule": "613.4c"
+   },
+   {
+    "what": "Loamspeaker is already 3/5 as it enters (printed 1/3, riot counter, Perfect), so evolve sees 3 power against 2 and triggers; Gyre Sage gets one counter and is 3/4",
+    "rule": "603.6a, 603.6b, 702.100a, 122.1a"
+   },
+   {
+    "what": "Gyre Sage taps for exactly one {G}, one per +1/+1 counter; the bonus from Perfect is no counter",
+    "rule": "122.1, 605.1a"
+   },
+   {
+    "what": "The Elf Warrior token is 2/2 (Perfect), gets no riot choice and does not make evolve trigger (2/2 against 3/4)",
+    "rule": "702.136a, 702.100a, 611.3a"
+   }
+  ]
+ },
+ {
+  "id": "R2-094",
+  "status": "ok",
+  "setup": "2 seats, 40 life each, your main phase 1. You control Toph, the First Metalbender (3/3), Lightning Greaves (unattached), Liquimetal Coating, Lab Bear (2/2) and one Forest.",
+  "play": [
+   "You activate Lightning Greaves' equip {0} on Toph.",
+   "You try to activate Liquimetal Coating targeting Toph (refused).",
+   "You activate Liquimetal Coating targeting Lab Bear. It resolves.",
+   "You go to your end step without attacking. Toph's trigger (earthbend 2) targets Lightning Greaves and resolves."
+  ],
+  "expect": [
+   {
+    "what": "Toph, wearing the Greaves, has haste and shroud: not even your own Coating may target her, and the attempt costs nothing",
+    "rule": "702.18a, 601.2c"
+   },
+   {
+    "what": "Lab Bear becomes an artifact, and because it is now a nontoken artifact it is also a land: an artifact land creature, still a 2/2 Bear",
+    "rule": "613.1d, 613.8a, 613.8b"
+   },
+   {
+    "what": "That Bear gets no mana ability from being a land; it has no basic land type",
+    "rule": "305.6"
+   },
+   {
+    "what": "In the end step the legal targets are Forest, Lightning Greaves, Liquimetal Coating and Lab Bear (all lands you control), not Toph",
+    "rule": "601.2c, 603.3d, 702.18a"
+   },
+   {
+    "what": "Lightning Greaves becomes a 0/0 creature with haste and two +1/+1 counters, a 2/2, still an artifact and a land",
+    "rule": "701.66a, 613.4b, 613.4c, 122.1a"
+   },
+   {
+    "what": "Being a creature, the Greaves can no longer equip: they come off Toph and stay on the battlefield, and Toph loses haste and shroud",
+    "rule": "301.5c, 704.5n"
+   }
+  ]
+ },
+ {
+  "id": "R2-095",
+  "status": "ok",
+  "setup": "2 seats, 40 life each, your main phase 1. Your commander Goro-Goro and Satoru is in your command zone. You control Loyal Apprentice, 2 Islands, 2 Mountains and 1 Swamp, all untapped. Your hand: Sakashima's Student. The top card of your library is Lightning Bolt. Opp controls Nashi, Moon Sage's Scion, tapped; the top card of Opp's library is a Forest.",
+  "play": [
+   "You cast Goro-Goro and Satoru from the command zone ({U}{B}{R}: Island, Swamp, Mountain).",
+   "At the beginning of combat Loyal Apprentice's trigger resolves: a Thopter token with haste.",
+   "You attack Opp with Loyal Apprentice and the Thopter. No blocks.",
+   "In the declare blockers step you activate Sakashima's Student's ninjutsu ({1}{U}: Mountain, Island), returning Loyal Apprentice to your hand. As it enters you copy Opp's Nashi.",
+   "Combat damage. The triggers resolve: Goro-Goro and Satoru's first, then the copied Nashi's.",
+   "During that combat damage step you cast the exiled Lightning Bolt on Opp by paying life.",
+   "In main phase 2 you try to play Opp's exiled Forest (refused)."
+  ],
+  "expect": [
+   {
+    "what": "Student enters tapped and attacking Opp as Nashi: a black legendary 3/2 Rat Ninja with mana value 3. Loyal Apprentice is in your hand",
+    "rule": "702.49a, 702.49c, 707.2, 508.4d"
+   },
+   {
+    "what": "No legend rule: the two Nashis have different controllers",
+    "rule": "704.5j"
+   },
+   {
+    "what": "Combat damage is 3+1: Opp goes to 36. Goro-Goro's ability triggers once for the two creatures that came in this turn and makes one 5/5 red Dragon Spirit with flying",
+    "rule": "603.2c, 510.2, 111.3"
+   },
+   {
+    "what": "The copied Nashi's ability triggers for you: the top card of each library is exiled, Lightning Bolt and Opp's Forest",
+    "rule": "603.2, 707.2a, 113.8"
+   },
+   {
+    "what": "Lightning Bolt costs you 1 life and no mana: you go to 39, Opp to 33",
+    "rule": "118.9, 118.9c, 202.3"
+   },
+   {
+    "what": "Only one of the exiled cards may be played, so after the Bolt Opp's Forest is refused",
+    "rule": "608.2c, 305.2b"
+   }
+  ]
+ },
+ {
+  "id": "R2-096",
+  "status": "ok",
+  "setup": "2 seats, 40 life each, your main phase 1. You control Teysa Karlov (2/4), Kambal, Profiteering Mayor (2/4) and Cathars' Crusade. Opp controls Imperious Perfect (2/2) and one untapped Forest.",
+  "play": [
+   "You go to combat. In your beginning of combat step Opp activates Imperious Perfect ({G}, tap): an Elf Warrior token for Opp.",
+   "Kambal's first trigger resolves: you create a copy of that token.",
+   "Its arrival triggers Kambal's second ability and Cathars' Crusade; both resolve.",
+   "You attack with nothing."
+  ],
+  "expect": [
+   {
+    "what": "Your token is a tapped 1/1 green Elf Warrior; Opp's token is 2/2 because of Opp's Perfect, but that bonus is not copied and does not reach yours",
+    "rule": "707.2, 611.3a, 613.4c"
+   },
+   {
+    "what": "Your own token entering makes Opp lose 1 and you gain 1: Opp 39, you 41",
+    "rule": "603.2, 603.6a"
+   },
+   {
+    "what": "Cathars' Crusade triggers once and puts one +1/+1 counter on each of your three creatures, the new token too: Teysa 3/5, Kambal 3/5, token 2/2. Opp's creatures get none",
+    "rule": "603.6a, 122.1a, 608.2h"
+   },
+   {
+    "what": "Teysa doubles nothing here: she only repeats abilities set off by a creature dying",
+    "rule": "603.2d"
+   },
+   {
+    "what": "Your token has vigilance and lifelink from Teysa; Opp's token has neither",
+    "rule": "613.1f, 611.3a"
+   }
+  ]
+ },
+ {
+  "id": "R2-097",
+  "status": "ok",
+  "setup": "4 seats, 40 life each, your main phase 1. You control Kodama of the West Tree (3/3), Lab Bear (2/2, no counters) and one untapped Forest. Your hand: Snakeskin Veil. Cara controls Lab Elf (1/1). Dani controls one untapped Mountain and has Lightning Bolt in hand.",
+  "play": [
+   "You attack Cara with Lab Bear only. Cara blocks it with Lab Elf.",
+   "In the declare blockers step you cast Snakeskin Veil on Lab Bear. It resolves.",
+   "Dani tries to cast Lightning Bolt on Lab Bear (refused).",
+   "Combat damage: you assign 1 to the Elf and 2 to Cara. Kodama's trigger resolves; you find a Forest."
+  ],
+  "expect": [
+   {
+    "what": "Before the Veil Lab Bear is not modified and has no trample; the +1/+1 counter makes it modified, so Kodama gives it trample even after blocks",
+    "rule": "700.9, 611.3a, 702.19b"
+   },
+   {
+    "what": "Lab Bear is 3/3: 1 is lethal for the Elf and 2 goes through. Cara goes to 38, the Elf dies",
+    "rule": "702.19b, 510.1c, 704.5g"
+   },
+   {
+    "what": "Dani cannot target Lab Bear with Lightning Bolt: it has hexproof until end of turn",
+    "rule": "702.11b, 601.2c"
+   },
+   {
+    "what": "The modified Bear dealt combat damage to a player, so Kodama's ability triggers once; the basic land comes in tapped and the library is shuffled",
+    "rule": "603.2, 701.23a, 614.1d"
+   },
+   {
+    "what": "After the turn hexproof is gone, but the counter stays, so the Bear is still 3/3 with trample while Kodama is there",
+    "rule": "514.2, 611.3a, 122.1a"
+   }
+  ]
+ },
+ {
+  "id": "R2-098",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. Start in your upkeep of turn 3. You control The Legend of Kyoshi with one lore counter, Yavimaya, Cradle of Growth and one Forest, all untapped and there since an earlier turn. Your hand: two Forests; your library is only Forests. Opp controls 2 untapped Swamps and has Infernal Grasp in hand.",
+  "play": [
+   "You draw for the turn (hand: three cards) and move to main phase 1. The Saga gets its second lore counter; chapter II targets Yavimaya, Cradle of Growth and resolves with three cards still in hand.",
+   "You look at Yavimaya and at Opp's Swamps, then go to combat without attacking.",
+   "In your beginning of combat step Opp casts Infernal Grasp on Yavimaya. It resolves, and so does the returning trigger."
+  ],
+  "expect": [
+   {
+    "what": "The lore counter goes on as main phase 1 begins, without the stack, and chapter II triggers; X is 3, the cards in your hand on resolution",
+    "rule": "505.4, 715.3c, 715.2b, 608.2h"
+   },
+   {
+    "what": "Yavimaya is a 0/0 legendary land creature with three +1/+1 counters (3/3) and haste",
+    "rule": "701.66a, 613.4b, 613.4c"
+   },
+   {
+    "what": "Yavimaya is an Island besides being a Forest and keeps its own ability: it can be tapped for {U} or {G}, and Opp's Swamps are still Forests too",
+    "rule": "305.7, 305.6, 611.3a, 613.1d"
+   },
+   {
+    "what": "Infernal Grasp may target it because it is a creature; it dies and Opp goes to 38. While it is gone no other land is a Forest through it",
+    "rule": "601.2c, 611.3b, 608.2c"
+   },
+   {
+    "what": "Yavimaya returns to the battlefield tapped under your control as a new object: a plain land, no creature, no counters, no longer an Island",
+    "rule": "603.7c, 400.7, 122.2, 701.66a"
+   },
+   {
+    "what": "Once it is back, every land is a Forest again, Yavimaya included, so it could later tap for {G} but not for {U}",
+    "rule": "611.3a, 305.7"
+   }
+  ]
+ },
+ {
+  "id": "R2-099",
+  "status": "ok",
+  "setup": "2 seats, 40 life each, your main phase 1. You control Colossal Grave-Reaver (7/6 flyer) with Skullclamp attached and one untapped Forest. Your library from the top: Viscera Seer, Rampant Rejuvenator, Mountain, then only Forests. Your hand is empty. Opp has no creatures.",
+  "play": [
+   "You attack Opp with Colossal Grave-Reaver. Its attack trigger resolves: you mill three cards.",
+   "Its last ability triggers; as it resolves you choose Viscera Seer.",
+   "No blocks; combat damage.",
+   "In main phase 2 you activate Skullclamp's equip {1} on Viscera Seer."
+  ],
+  "expect": [
+   {
+    "what": "With Skullclamp the Grave-Reaver is 8/5 and Opp goes to 32",
+    "rule": "613.4c, 510.1a"
+   },
+   {
+    "what": "Two creature cards are milled together, so the last ability triggers once and you pick exactly one of Viscera Seer and Rampant Rejuvenator; the other stays in your graveyard with Mountain",
+    "rule": "603.2c, 608.2d"
+   },
+   {
+    "what": "Viscera Seer enters untapped and is not attacking",
+    "rule": "110.5b, 508.4"
+   },
+   {
+    "what": "Once equipped, the Seer has toughness 0 and is put into the graveyard at once; the Grave-Reaver is 7/6 again",
+    "rule": "704.5f, 613.4c, 301.5b"
+   },
+   {
+    "what": "Skullclamp's trigger still sees the equipped creature die: you draw two cards",
+    "rule": "603.10a, 603.6c"
+   },
+   {
+    "what": "The Seer went to the graveyard from the battlefield, not from the library, so the Grave-Reaver does not trigger again; Skullclamp stays, unattached",
+    "rule": "603.2, 704.5n"
+   }
+  ]
+ },
+ {
+  "id": "R2-100",
+  "status": "ok",
+  "setup": "2 seats, 40 life each, your main phase 1. You control Faeburrow Elder and The Queen of Dale (2/1) and no lands. Your hand: Bala Ged Recovery // Bala Ged Sanctuary. The top card of your library is Snakeskin Veil. Opp controls one untapped Mountain and has Lightning Bolt in hand.",
+  "play": [
+   "You go to combat. In your beginning of combat step Opp casts Lightning Bolt on Faeburrow Elder.",
+   "The Queen of Dale's trigger resolves first: you draw Snakeskin Veil and discard Bala Ged Recovery.",
+   "With the Bolt still on the stack you tap Faeburrow Elder for mana and cast Snakeskin Veil with the {G}, on Faeburrow Elder. It resolves.",
+   "Lightning Bolt would resolve."
+  ],
+  "expect": [
+   {
+    "what": "Faeburrow Elder is 2/2 at the start: white and green are the two colours, and the Queen's white adds nothing new",
+    "rule": "613.4c, 611.3a"
+   },
+   {
+    "what": "Recruit is draw, then discard, without a pause. The double-faced card is only a sorcery card in hand and graveyard, so it counts as nonland and you get a 1/1 white Human Soldier token",
+    "rule": "701.70a, 712.6a"
+   },
+   {
+    "what": "With the Soldier Faeburrow Elder is still 2/2: it counts colours, not permanents",
+    "rule": "613.4c, 611.3a"
+   },
+   {
+    "what": "Its mana ability gives one {G} and one {W}, two mana and no more, and cannot be responded to",
+    "rule": "605.1a, 605.3b, 106.4"
+   },
+   {
+    "what": "After the Veil the Elder is 3/3 with hexproof: Lightning Bolt has no legal target, does nothing and goes to Opp's graveyard",
+    "rule": "122.1a, 702.11b, 608.2b"
+   }
+  ]
+ },
+ {
+  "id": "R2-101",
+  "status": "ok",
+  "setup": "2 seats, 40 life each, your main phase 1. You control Shuttlecraft Galileo with no counters, 4 Forests and 3 Islands, all untapped. Your hand: Lt. Arex, Ever-Adapting. Your library from the top: Plains, Sheltered Thicket, Forest, then only Forests. Opp has no creatures.",
+  "play": [
+   "You cast Lt. Arex with the seven lands. The enters trigger resolves: you draw three cards and put all three (Plains, Sheltered Thicket, Forest) onto the battlefield.",
+   "The three landfall triggers resolve.",
+   "You activate Galileo's station, tapping Lt. Arex. It resolves.",
+   "You activate station twice more, tapping one Officer token each time.",
+   "You attack Opp with Shuttlecraft Galileo; its attack trigger is given no targets. Combat damage."
+  ],
+  "expect": [
+   {
+    "what": "Lt. Arex is 2/2 on arrival (Forest, Island) and 4/4 after the trigger (Forest, Island, Plains, Sheltered Thicket): names count, the extra Forest does not",
+    "rule": "613.4a, 604.3a, 208.2a"
+   },
+   {
+    "what": "The three lands enter tapped together and landfall triggers three times: three 1/1 red Officer tokens. No land play is used",
+    "rule": "603.2c, 603.6a, 305.4"
+   },
+   {
+    "what": "Lt. Arex and the Officers may be tapped for station although they came in this turn; Arex gives four charge counters, Arex’s power as station resolves",
+    "rule": "702.184a, 302.6, 608.2h"
+   },
+   {
+    "what": "With four counters Galileo is still no creature; at six it is a 3/3 artifact creature with flying",
+    "rule": "722.2b, 208.3, 702.184a"
+   },
+   {
+    "what": "Galileo has been yours since the turn began, so it can attack: Opp goes to 37",
+    "rule": "302.6, 508.1a"
+   }
+  ]
+ },
+ {
+  "id": "R2-102",
+  "status": "ok",
+  "setup": "2 seats, 40 life each, your main phase 1. You control Captain Howler, Sea Scourge (5/4), Lab Bear (2/2), one Mountain and one Island, both untapped. Your hand: Abandon Attachments and one Mountain. Your library is only Forests. Opp has no creatures.",
+  "play": [
+   "You attack Opp with Captain Howler and Lab Bear. No blocks.",
+   "In the declare blockers step you cast Abandon Attachments with the Mountain and the Island. As it resolves you discard the Mountain and draw two cards.",
+   "Captain Howler's trigger goes on the stack targeting Lab Bear and resolves.",
+   "Combat damage; the draw trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "Abandon Attachments costs two mana, the hybrid half paid with blue or red; whether to discard is asked as it resolves",
+    "rule": "107.4e, 608.2d"
+   },
+   {
+    "what": "You draw the two cards first; only then does Captain Howler's trigger go on the stack and its target get chosen",
+    "rule": "603.3b, 603.3d, 608.2m"
+   },
+   {
+    "what": "One card was discarded: Lab Bear gets +2/+0 once and is 4/2; Captain Howler stays 5/4",
+    "rule": "611.2c, 613.4c"
+   },
+   {
+    "what": "Combat damage is 5+4: Opp goes to 31",
+    "rule": "510.2"
+   },
+   {
+    "what": "The Bear's damage makes you draw one card, and only the Bear's (Howler was not the target). You end with three cards in hand",
+    "rule": "603.7a, 603.7c, 603.7e"
+   }
+  ]
+ },
+ {
+  "id": "R2-103",
+  "status": "ok",
+  "setup": "2 seats, 40 life each, your main phase 1. You control Hearthhull, the Worldseed with 7 charge counters, Lab Elf (1/1), Urborg, Tomb of Yawgmoth and 2 Mountains, all untapped. Your hand: Infernal Grasp. Your library from the top: Swamp, Mountain, then only Forests. Opp controls Lab Dragon (5/5) and one Plains.",
+  "play": [
+   "You activate Hearthhull's station, tapping Lab Elf. It resolves.",
+   "You tap Urborg for {B} and with it activate Hearthhull's ability ({1}, tap), sacrificing Urborg.",
+   "Hearthhull's sacrifice trigger resolves, then the ability: you draw Swamp and Mountain.",
+   "You try to cast Infernal Grasp with the two Mountains (refused).",
+   "You play Swamp, then you play Mountain. You cast Infernal Grasp on Lab Dragon with the Swamp and one Mountain."
+  ],
+  "expect": [
+   {
+    "what": "One more counter makes eight: Hearthhull is an artifact creature 6/7 with flying, vigilance and haste",
+    "rule": "722.2a, 722.2b, 702.184a"
+   },
+   {
+    "what": "While Urborg is there every land is also a Swamp, Urborg and Opp's Plains included, so Urborg can pay the {1} with {B} and be sacrificed for the same cost",
+    "rule": "305.6, 305.7, 601.2g, 601.2h"
+   },
+   {
+    "what": "Sacrificing the land triggers Hearthhull, which resolves above the ability: Opp goes to 38 before you draw",
+    "rule": "603.3b, 405.2, 603.10a"
+   },
+   {
+    "what": "With Urborg gone the Mountains are Mountains only: they give no {B}, and Infernal Grasp cannot be paid for",
+    "rule": "611.3b, 601.2h"
+   },
+   {
+    "what": "You may play two lands this turn, both Swamp and Mountain, and no third",
+    "rule": "305.2, 305.2a"
+   },
+   {
+    "what": "Infernal Grasp destroys Lab Dragon and you go to 38",
+    "rule": "608.2c"
+   }
+  ]
+ },
+ {
+  "id": "R2-104",
+  "status": "ok",
+  "setup": "2 seats, 40 life each, your main phase 1. Your commander Skullbriar, the Walking Grave is in your command zone. You control Lab Bear (2/2), 4 Swamps and 4 Forests, all untapped. Your hand: Vraska Joins Up, Void Beckoner, Snakeskin Veil. Your library is only Forests. Opp controls Lab Dragon (5/5 flyer).",
+  "play": [
+   "You cast Vraska Joins Up (Swamp, Forest). Its trigger resolves.",
+   "You cast Skullbriar from the command zone (Swamp, Forest).",
+   "You cycle Void Beckoner (Swamp, Swamp, Forest); its trigger targets Skullbriar.",
+   "You attack Opp with Skullbriar and Lab Bear. Opp blocks Skullbriar with Lab Dragon.",
+   "In the declare blockers step you cast Snakeskin Veil (Forest) on Skullbriar. Combat damage.",
+   "Skullbriar dies; you choose to put it into the command zone."
+  ],
+  "expect": [
+   {
+    "what": "Vraska's trigger gives a deathtouch counter to Lab Bear only; Skullbriar, cast later, gets none from it",
+    "rule": "608.2h, 122.1b"
+   },
+   {
+    "what": "Cycling: the trigger resolves before the draw and puts one deathtouch counter on Skullbriar, which then has deathtouch",
+    "rule": "702.29c, 122.1b, 613.1f"
+   },
+   {
+    "what": "Skullbriar is 2/2 with haste after the Veil and deals 2 to Lab Dragon: deathtouch destroys the 5/5, and 5 damage destroys Skullbriar at the same time",
+    "rule": "702.2b, 704.5h, 704.5g, 510.2"
+   },
+   {
+    "what": "Lab Bear deals 2 to Opp: Opp 38. You draw nothing from Vraska (the Bear is not legendary) and Skullbriar gets no counter of its own (it hit no player)",
+    "rule": "603.2, 510.2"
+   },
+   {
+    "what": "You are offered to move Skullbriar from the graveyard to the command zone; it keeps both counters all the way, and in the command zone it is a 2/2 with deathtouch",
+    "rule": "903.9a, 122.1a, 122.1b"
+   }
+  ]
+ },
+ {
+  "id": "R2-105",
+  "status": "ok",
+  "setup": "2 seats, 40 life each, your main phase 1. You control Treetop Village, Llanowar Loamspeaker and 5 Forests, all untapped and not summoning sick. Your hand: Toph, the Blind Bandit. Opp controls Lab Bear (2/2).",
+  "play": [
+   "You activate Treetop Village's own ability ({1}{G}, two Forests).",
+   "You cast Toph, the Blind Bandit (the other three Forests); earthbend 2 targets Treetop Village and resolves.",
+   "You activate Llanowar Loamspeaker's second ability (tap), target Treetop Village.",
+   "You attack Opp with Treetop Village. Opp blocks with Lab Bear. You assign 2 to the Bear and 3 to Opp.",
+   "You end the turn."
+  ],
+  "expect": [
+   {
+    "what": "After its own ability Treetop Village is a green 3/3 Ape with trample; after earthbend its base is 0/0 (the newer effect wins) with two counters: 2/2, still green, still with trample, and with haste",
+    "rule": "613.4b, 613.7b, 613.4c, 701.66a"
+   },
+   {
+    "what": "Toph's power is 2, the +1/+1 counters on your lands: Toph is 2/3",
+    "rule": "613.4a, 604.3"
+   },
+   {
+    "what": "After Loamspeaker the base is 3/3 and the two counters stay on top: Treetop Village is 5/5 with trample",
+    "rule": "613.4b, 613.7b, 613.4c"
+   },
+   {
+    "what": "The Bear dies, Opp goes to 37 and Treetop Village has 2 damage marked",
+    "rule": "702.19b, 704.5g, 120.3e"
+   },
+   {
+    "what": "At cleanup damage and 'until end of turn' effects end together: Treetop Village survives as a 2/2 land creature with haste (earthbend does not end), without trample, no longer green",
+    "rule": "514.2, 611.2a, 701.66a"
+   }
+  ]
+ },
+ {
+  "id": "R2-106",
+  "status": "ok",
+  "setup": "4 seats, 40 life each, your main phase 1. You control Skullbriar, the Walking Grave with one +1/+1 counter and one deathtouch counter (2/2), Luxior, Giada's Gift (unattached) and 4 untapped Forests. Your hand: Snakeskin Veil. Cara has no creatures. Dani controls one untapped Mountain and has Lightning Bolt in hand.",
+  "play": [
+   "You activate Luxior's equip {3} on Skullbriar.",
+   "You attack Cara with Skullbriar; no blocks.",
+   "In the declare blockers step you cast Snakeskin Veil on Skullbriar. It resolves.",
+   "Dani tries to cast Lightning Bolt on Skullbriar (refused).",
+   "Combat damage; Skullbriar's trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "Luxior counts every counter, the deathtouch one too: with two counters Skullbriar is 1+1+2 = 4/4",
+    "rule": "122.1, 122.1b, 613.4c"
+   },
+   {
+    "what": "With the Veil's counter it has three counters, two of them +1/+1: 1+2+3 = 6/6. One new counter gives two points",
+    "rule": "122.1a, 611.3a, 613.4c"
+   },
+   {
+    "what": "Dani may not target Skullbriar: hexproof until end of turn",
+    "rule": "702.11b, 601.2c"
+   },
+   {
+    "what": "Cara goes to 34",
+    "rule": "510.2, 120.3a"
+   },
+   {
+    "what": "Skullbriar's own trigger adds one more counter: 1+3+4 = 8/8",
+    "rule": "603.2, 122.1a, 613.4c"
+   }
+  ]
+ },
+ {
+  "id": "R2-107",
+  "status": "ok",
+  "setup": "2 seats, 40 life each, your main phase 1. Your commander Arcades, the Strategist is in your command zone. You control Wall of Tanglecord (0/6), 2 Forests, 1 Plains and 1 Island, all untapped. Your hand: Flawless Maneuver. Opp controls Lab Dragon (5/5) and Lab Bear (2/2).",
+  "play": [
+   "You cast Arcades from the command zone with all four lands.",
+   "You attack Opp with Wall of Tanglecord. Opp blocks it with Lab Dragon and Lab Bear.",
+   "In the declare blockers step you cast Flawless Maneuver without paying its mana cost.",
+   "Combat damage: you assign 5 to Lab Dragon and 1 to Lab Bear.",
+   "You end the turn."
+  ],
+  "expect": [
+   {
+    "what": "Arcades lets the Wall attack despite defender, and the Wall keeps defender",
+    "rule": "702.3b, 611.3a"
+   },
+   {
+    "what": "Flawless Maneuver may be cast for nothing with no untapped land, because you control your commander",
+    "rule": "118.9, 601.2b"
+   },
+   {
+    "what": "The Wall's power is still 0, but it assigns 6 damage, its toughness, divided as you like: Lab Dragon dies, Lab Bear survives with 1",
+    "rule": "510.1a, 510.1c, 704.5g"
+   },
+   {
+    "what": "The Wall takes 7 damage with toughness 6 and stays: it is indestructible",
+    "rule": "702.12b, 704.5g"
+   },
+   {
+    "what": "At cleanup the damage goes away at the same moment as indestructible, so the Wall survives the turn. Opp is still at 40",
+    "rule": "514.2"
+   }
+  ]
+ },
+ {
+  "id": "R2-108",
+  "status": "ok",
+  "setup": "2 seats, 40 life each, your main phase 1. You control Elderfang Venom, Lab Elf (1/1) and 8 untapped Forests. Your hand: Craterhoof Behemoth. Opp controls Lab Dragon (5/5) and Lab Bear (2/2).",
+  "play": [
+   "You cast Craterhoof Behemoth. Its trigger resolves.",
+   "You attack Opp with Lab Elf and Craterhoof Behemoth.",
+   "Opp blocks Lab Elf with Lab Dragon and Craterhoof Behemoth with Lab Bear.",
+   "You assign the least you may to each blocker and the rest to Opp. Combat damage."
+  ],
+  "expect": [
+   {
+    "what": "X is 2: Lab Elf is 3/3 and Craterhoof Behemoth 7/7, both with trample",
+    "rule": "608.2h, 613.4c"
+   },
+   {
+    "what": "While attacking Lab Elf has deathtouch from Elderfang Venom; the Behemoth is no Elf and has none",
+    "rule": "611.3a, 613.1f"
+   },
+   {
+    "what": "Deathtouch with trample: 1 damage is enough for the Dragon, so 2 of the Elf's 3 go to Opp; the Behemoth must assign 2 to the Bear and puts 5 through. Opp goes to 33",
+    "rule": "702.2c, 702.19b"
+   },
+   {
+    "what": "Lab Dragon dies to that 1 damage, Lab Bear dies too, and Lab Elf dies to the Dragon's 5",
+    "rule": "704.5h, 704.5g, 510.2"
+   },
+   {
+    "what": "The Elf's death triggers Elderfang Venom once: Opp goes to 32 and you to 41",
+    "rule": "603.10a, 603.6c"
+   }
+  ]
+ },
+ {
+  "id": "R2-109",
+  "status": "ok",
+  "setup": "4 seats, 40 life each, your main phase 1. You control Urabrask the Hidden (4/4), Lab Bear and 5 untapped Forests. Your hand: Llanowar Loamspeaker, Heroic Intervention. Cara controls 1 Swamp, 1 Mountain and 3 Forests, all untapped, and has Terminate and Beast Within in hand. Dani controls Imperious Perfect and one untapped Forest.",
+  "play": [
+   "You cast Llanowar Loamspeaker (two Forests). With it on the stack Cara casts Terminate (Swamp, Mountain) on Urabrask.",
+   "You answer with Heroic Intervention (two Forests). Everything resolves from the top.",
+   "You activate Llanowar Loamspeaker's second ability (tap), target your fifth, untapped Forest. In response Cara casts Beast Within (three Forests) on Llanowar Loamspeaker. Both resolve.",
+   "You go to combat. In your beginning of combat step Dani activates Imperious Perfect ({G}, tap).",
+   "You attack Cara with the Beast token and the animated Forest; no blocks."
+  ],
+  "expect": [
+   {
+    "what": "Heroic Intervention makes Urabrask an illegal target: Terminate does nothing and Urabrask stays",
+    "rule": "608.2b, 702.11b"
+   },
+   {
+    "what": "Llanowar Loamspeaker came in after Heroic Intervention resolved: it has haste from Urabrask, so its tap ability is legal this turn, but no hexproof and no indestructible, and Beast Within may target and destroy it",
+    "rule": "611.2c, 611.3a, 702.10c, 302.6"
+   },
+   {
+    "what": "The ability still resolves without its source: the Forest is a 3/3 Elemental with haste, still a land, and has hexproof and indestructible because it was there when Heroic Intervention resolved",
+    "rule": "113.7a, 611.2c, 613.4b"
+   },
+   {
+    "what": "You get the 3/3 Beast: untapped and with haste, but without hexproof or indestructible",
+    "rule": "611.3a, 110.5b, 611.2c"
+   },
+   {
+    "what": "Dani's Elf Warrior token enters tapped because of Urabrask (and is 2/2 with Imperious Perfect)",
+    "rule": "614.1d, 614.12"
+   },
+   {
+    "what": "Beast and Forest deal 3 each: Cara goes to 34",
+    "rule": "510.2"
+   }
+  ]
+ },
+ {
+  "id": "R2-110",
+  "status": "ok",
+  "setup": "2 seats, 40 life each, your main phase 1. Your commander Aerid Konstrari is in your command zone. You control Stridehangar Automaton (1/4), Weftstalker Ardent (2/3), 8 Mountains and 3 Forests, all untapped. Your hand: Craterclaw Colossus. Opp has no creatures.",
+  "play": [
+   "You cast Aerid Konstrari from the command zone (2 Mountains, 2 Forests). All triggers resolve.",
+   "You cast Craterclaw Colossus with the other seven lands. All triggers resolve.",
+   "You attack Opp with Craterclaw Colossus, Stridehangar Automaton and Weftstalker Ardent. No blocks."
+  ],
+  "expect": [
+   {
+    "what": "Aerid's trigger makes a Heartwood token and, through the Automaton, one 1/1 colourless Thopter with flying at the same time; the extra Thopter does not bring another one",
+    "rule": "614.1a, 614.5, 614.16"
+   },
+   {
+    "what": "The Thopter is 2/2 with the Automaton",
+    "rule": "613.4c, 611.3a"
+   },
+   {
+    "what": "Weftstalker Ardent triggers once for each other creature or artifact: Aerid, Heartwood, Thopter, Colossus. An artifact creature counts once. Opp goes to 36",
+    "rule": "603.2c, 603.6a"
+   },
+   {
+    "what": "The Colossus counts 4 artifacts (Automaton, Heartwood, Thopter, itself): your creatures get +4/+0 and trample. Colossus 9/5, Automaton 5/4, Ardent 6/3, Aerid 9/4, Thopter 6/2",
+    "rule": "608.2h, 611.2c, 613.4c"
+   },
+   {
+    "what": "The Colossus may attack through its own haste; Aerid and the Thopter may not attack this turn",
+    "rule": "702.10b, 302.6"
+   },
+   {
+    "what": "Combat damage is 9+5+6 = 20: Opp goes from 36 to 16",
+    "rule": "510.2"
+   }
+  ]
+ }
+]

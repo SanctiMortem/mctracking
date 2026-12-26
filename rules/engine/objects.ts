@@ -222,6 +222,9 @@ export function offTheBattlefield(spec: ObjectSpec | undefined): boolean {
   return !!spec.anyOf?.length && spec.anyOf.every((alt) => !!alt.zone && alt.zone !== 'battlefield');
 }
 
+/** "Each other creature you control" asked about one object: "another" (never the source itself), else plain "a". */
+export const singly = (spec: ObjectSpec): 'a' | 'another' => (/another/.test(spec.quantifier) ? 'another' : 'a');
+
 /** Does `obj` fit `spec` from this perspective? null = the engine can't tell (`p.unsure` gets the reason). */
 export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): boolean | null {
   const dunno = (why: string): null => { if (p.unsure && !p.unsure.includes(why)) p.unsure.push(why); return null; };
@@ -259,6 +262,8 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
   const { types, subtypes } = splitType(obj.typeLine);
   const has = (t: string) => types.includes(t.toLowerCase()) || subtypes.includes(t.toLowerCase());
   if (spec.noun === 'token' && !obj.isToken) return false;
+  // 110.4a: a "permanent card" (in a graveyard, a hand) is one that could be put onto the battlefield: never an instant or a sorcery.
+  if (spec.noun === 'permanent' && /\b(instant|sorcery)\b/i.test(obj.typeLine ?? '')) return false;
   if (spec.types && !spec.types.every(has)) return false;
   if (spec.anyTypes && !spec.anyTypes.some(has)) return false;
   if (spec.notTypes && spec.notTypes.some(has)) return false;

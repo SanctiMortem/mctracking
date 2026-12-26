@@ -1,0 +1,124 @@
+[
+ {
+  "id": "R1-138",
+  "verdict": "right",
+  "words": "'Chose 0 for Restoration Angel' in the log means nothing to a player. The log says cast without paying its mana cost while the note correctly says 4 life was paid. The price shown before casting is still {3}{W}, with no word of the life payment (an extra run with four Plains showed they are not tapped, so no harm is done)."
+ },
+ {
+  "id": "R1-139",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-140",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-141",
+  "verdict": "right",
+  "words": "The end of the player protection in turn 5 is not visible anywhere in the transcript; all other facts were seen."
+ },
+ {
+  "id": "R1-142",
+  "verdict": "right",
+  "words": "The search question comes with an empty list and doesn't say that only the top four cards are searched; the note explaining it appears only after the answer."
+ },
+ {
+  "id": "R1-143",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-144",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-145",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-146",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-147",
+  "verdict": "right",
+  "words": "The target question says 2 damage; the amount is counted on resolution and was 3. True at that moment, but it reads as fixed."
+ },
+ {
+  "id": "R1-148",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-149",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-150",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-151",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-152",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-153",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-154",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-155",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-156",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-157",
+  "verdict": "right",
+  "words": "In the ordering and return questions the land is described as 'becomes a Forest'; fine, but nothing says it can be tapped for {G} (an extra run confirmed it can)."
+ },
+ {
+  "id": "R1-158",
+  "verdict": "wrong",
+  "why": "Thirst for Meaning asks for the discard before the player can see the three drawn cards. When 'discard an enchantment card? If not: discard 2 cards' comes up, the board still shows the old hand (Thirst, Sterling Grove), the drawn cards are still on top of the library, and the question doesn't name them; the log line for the draw comes only after the answer. The draw happens first, and the choice is made while following the instructions in order (608.2c, 608.2d). Checked with a small extra run: with Sterling Grove among the three drawn cards the question is the same and the hand shown holds no enchantment, so a player would say no; only then does the list of drawn cards appear, now demanding two discards. Everything else in the item (the refused target, copy order, 4 cards in hand at the end) is as expected."
+ },
+ {
+  "id": "R1-159",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-160",
+  "verdict": "right",
+  "words": "Once the token is gone the stack line shows an internal id ('c37') as the target."
+ },
+ {
+  "id": "R1-161",
+  "verdict": "right",
+  "words": "Once the Food is gone the stack line shows an internal id ('c58') as the target. The mana abilities appear before the target question; the outcome is the legal one."
+ },
+ {
+  "id": "R1-162",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-163",
+  "verdict": "right",
+  "words": "The mode question doesn't say that each extra mode costs {G} more; an extra run showed the engine does take the third Forest and says so in a note."
+ },
+ {
+  "id": "R1-164",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-165",
+  "verdict": "right",
+  "words": "The log says 'Life −0 (You)' for a gain of nothing; it should say nothing at all."
+ }
+]

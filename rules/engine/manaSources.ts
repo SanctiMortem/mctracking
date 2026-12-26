@@ -13,7 +13,7 @@ import type { SeatId, ZoneId } from '@/game/types';
 import type { Ability, Cost } from '../behaviour/types';
 import { charsFor, summoningSick, type CharsOf } from './characteristics';
 import { withAllGranted } from './keywordAbilities';
-import { abilityMana, manaFromTapping, manaUsableFor, manaYields, tiedMayPay, yieldColours, type PayFor } from './manaBoost';
+import { abilityMana, manaFromTapping, manaUsableFor, manaYields, spendOrder, tiedMayPay, yieldColours, type PayFor } from './manaBoost';
 import { CREATURE_LAND_RANK, SMALL_CREATURE_LAND_RANK, USED_UP_RANK, costTotal, matchUnits, parseCost, payLots, poolTotal, poolUnits, sourcesCover, withSnow, suggestSources, unitsOf, type CostParts, type ManaPool, type ManaSource, type ManaUnit, type TiedMana } from './mana';
 import { activateVerdict, activatesAsThoughHaste } from './restrictions';
 import type { BehaviourOf, EngineView } from './run';
@@ -255,6 +255,7 @@ export function otherManaPossible(view: EngineView, behaviourOf: BehaviourOf, se
 
 /** What a cost still needs after the floating mana that may only pay for certain things; `ask` when only the player knows whether some may pay. */
 export function afterTiedMana(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, tied: readonly TiedMana[], parts: CostParts, payFor?: PayFor, others: ManaUnit[] = []): { parts: CostParts; ask: boolean } {
+  tied = spendOrder(tied);
   const says = tied.map((t) => tiedMayPay(view, behaviourOf, t, seat, payFor));
   // As the engine pays (601.2h): it goes first, on the symbols the other mana can't pay.
   const rest = payLots(tied.filter((_, k) => says[k] === true).map((t) => withSnow(t.mana, t.snow)!), parts, others).rest;

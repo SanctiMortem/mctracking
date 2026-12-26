@@ -1,0 +1,126 @@
+[
+ {
+  "id": "R1-001",
+  "verdict": "wrong",
+  "why": "At 1 and again at 2 quest counters the ability that needs four counters still triggered: it went on the stack and You had to choose a target creature for it (blocks 'after the enters trigger' and 'plays Forest'). The condition stands right after the trigger event, so with fewer than four counters it must not trigger and nothing may be asked (603.4, 603.12). The final board is right.",
+  "words": "The target question reads 'if 1 is at least 4, put a +1/+1 counter ...'."
+ },
+ {
+  "id": "R1-002",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-003",
+  "verdict": "wrong",
+  "why": "The two different cast triggers were put on the stack with the exile one on top and You was never asked for the order. Their controller chooses it (603.3b); the line wanted the search on top. The table does ask in other items (R1-004, R1-025). Costs, targets, land plays and the final refusal are right."
+ },
+ {
+  "id": "R1-004",
+  "verdict": "right",
+  "words": "The same-turn cast from exile was not really tested (the turn had already passed); the engine's note states the timing rightly."
+ },
+ {
+  "id": "R1-005",
+  "verdict": "right",
+  "words": "Shuffling hand and graveyard into the library is logged as putting each card on top of the library, then a shuffle."
+ },
+ {
+  "id": "R1-006",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-007",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-008",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-009",
+  "verdict": "wrong",
+  "why": "The board and every expected fact are right; the only fault is a log line. Casting Belladonna Took from the top of the library logs 'library → exile', and the word that she was cast comes only when she resolves. The card goes to the stack, never to exile (601.2a), so the log tells the table something false. Same line in R1-021."
+ },
+ {
+  "id": "R1-010",
+  "verdict": "by_hand",
+  "why": "The short-paid cast of Deadly Rollick (3 mana for {3}{B}, commander not on the battlefield) was let through, with a note that the mana doesn't cover the cost and must be paid by hand (118.9, 601.2h). The rest is right: free with the commander on the battlefield, Toski exiled."
+ },
+ {
+  "id": "R1-011",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-012",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-013",
+  "verdict": "right",
+  "words": "The Heist's end is logged as 'graveyard → graveyard'."
+ },
+ {
+  "id": "R1-014",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-015",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-016",
+  "verdict": "wrong",
+  "why": "You gained 3 life (43) instead of 4 (44). Ozolith had already made it three counters and Skullbriar was 4/4 when the second mode happened; X must use the power at that moment (608.2c, 608.2h, 614.16). The engine seems to count only the two printed counters. Counters, fight, combat and the trigger are right."
+ },
+ {
+  "id": "R1-017",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-018",
+  "verdict": "right",
+  "words": "The target question for the second half says 'choose a target for Wear' although it is Tear's (its text is right)."
+ },
+ {
+  "id": "R1-019",
+  "verdict": "right",
+  "words": "The tokens' triggers are named 'devil', lower case."
+ },
+ {
+  "id": "R1-020",
+  "verdict": "right",
+  "words": "The emblem is logged as 'a The Capitoline Triad emblem token'; an emblem is not a token."
+ },
+ {
+  "id": "R1-021",
+  "verdict": "wrong",
+  "why": "Log line only: casting Champions of the Perfect from the library logs 'library → exile' (as in R1-009), just before the line for the card really exiled as a cost; the spell goes to the stack (601.2a). Without that the item would be by_hand: the cast of Beast Whisperer from the library after Realmwalker left was let through with notes that nothing seen allows it and that the mana is short (601.3). All other facts are right."
+ },
+ {
+  "id": "R1-022",
+  "verdict": "right",
+  "words": "The haste note names three Devils although six came (all six have haste). The Blood Artist question 'which player?' does not say what for."
+ },
+ {
+  "id": "R1-023",
+  "verdict": "wrong",
+  "why": "The Ur-Dragon, cast from the graveyard with Rivaz, was destroyed and stayed in the graveyard: no trigger came. Rivaz's trigger had resolved with the spell on the stack, so the permanent had the ability that exiles it when it dies (603.10a, 603.6). It must end in exile. Costs, mana and the refusal of the second graveyard cast are right."
+ },
+ {
+  "id": "R1-024",
+  "verdict": "right",
+  "words": "Log lines 'Chose 0 for Llanowar Elves' and 'Chose 0 for Fierce Guardianship' mean nothing to a player. 'Until the end of their next turn (Dani's card)' can be read as Dani's turn."
+ },
+ {
+  "id": "R1-025",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-026",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-027",
+  "verdict": "right"
+ }
+]

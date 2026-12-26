@@ -1,0 +1,122 @@
+[
+ {
+  "id": "R3-084",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-085",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-086",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-087",
+  "verdict": "right",
+  "words": "The refusal for the original Guardian says it hasn't '1 counters of one kind'; 'it has no counter to remove' would be clearer."
+ },
+ {
+  "id": "R3-088",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-089",
+  "verdict": "wrong",
+  "why": "Opp's Overlord entered with 5 time counters under your Vorinclex (log '+5 time', board 'Overlord resolved, trigger'; 4 left after the end step). The entering permanent's controller, Opp, puts those counters, so Vorinclex halves them, rounded down: 2, then 1 after the end step (122.6, 122.6a, 614.1a, 614.12). The rest of the line (doubled Veil counters, 2 life, exile) was right.",
+  "words": "The Haywire Mite target question says 'noncreature' twice."
+ },
+ {
+  "id": "R3-090",
+  "verdict": "wrong",
+  "why": "The question that orders the two dies triggers, as Kazuul's Fury was cast, describes Marketback Walker's trigger as drawing 0 cards. It had two +1/+1 counters when it last was on the battlefield and the trigger did draw 2 (603.10a, 608.2h); the player is told something false while ordering triggers. Zones, draws and the 3 damage were right.",
+  "words": "The Kazuul's Fury target question speaks of X as 'its power' without saying whose (the sacrificed creature's)."
+ },
+ {
+  "id": "R3-091",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-092",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-093",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-094",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-095",
+  "verdict": "right",
+  "words": "Not observable in this line: the upkeep ability the copy gets from Estrid's Invocation (no upkeep was played)."
+ },
+ {
+  "id": "R3-096",
+  "verdict": "right",
+  "words": "The Strionic Resonator question says 'target ability'; it should say triggered ability. Only the trigger was offered, which is right."
+ },
+ {
+  "id": "R3-097",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-098",
+  "verdict": "right",
+  "words": "The villainous choice is worded 'choose one' with 'the defending player' though the reader is that player. Not observable in this transcript: that Opp's screen hides the names of the two face-down cards (it shows only You's view)."
+ },
+ {
+  "id": "R3-099",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-100",
+  "verdict": "right",
+  "words": "Kitt Kanto's question reads 'If you do: when you do', which is hard to follow."
+ },
+ {
+  "id": "R3-101",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-102",
+  "verdict": "right",
+  "words": "Not observable in this line: that the land play of the turn is still available (no land in hand)."
+ },
+ {
+  "id": "R3-103",
+  "verdict": "right",
+  "words": "Kitt Kanto's question reads 'If you do: when you do', and 'that player' isn't named (it is the active player)."
+ },
+ {
+  "id": "R3-104",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-105",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-106",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-107",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-108",
+  "verdict": "by_hand",
+  "why": "In Opp's upkeep, with no card drawn yet, Mirrormade cost three mana and only two Islands were available; the engine let the cast through with a note to the table that the floating mana doesn't cover the cost and must be paid by hand (601.2h asks for full payment). Everything else, played on a second fresh setup, was right: legend rule, own trigger returning Mirrormade, transform, the reduced cost in the draw step, the copy of Lab Relic."
+ },
+ {
+  "id": "R3-109",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-110",
+  "verdict": "right"
+ }
+]

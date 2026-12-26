@@ -313,6 +313,8 @@ export type TableEvent =
       to: ZoneId;
       /** Library only: where the cards go. The first id ends up highest. */
       where?: 'top' | 'bottom';
+      /** Library only, from the top: so many cards stay above it ("third from the top": 2). */
+      under?: number;
       /** Rules engine: the cards of a player who left the game leave with them (800.4a); the log says so, not where the table keeps them. */
       leftGame?: boolean;
       /** Rules engine: put there in a random order (cascade's rest, 702.85a): the log names them in alphabetical order, never in the order they lie. */
@@ -326,6 +328,8 @@ export type TableEvent =
       /** With `destroy`: whose spell or ability destroys them (Karmic Justice). */
       destroyBy?: SeatId;
       noRegen?: boolean;
+      /** Rules engine, to exile: a spell cast from a library, on the stack (601.2a); the table keeps its card in exile meanwhile. */
+      asSpell?: boolean;
       /** Rules engine: a land played from hand as the turn's land drop (305.1), not put onto the battlefield. */
       played?: boolean;
       /** Rules engine, with `faceDown` to exile: no player may look at the card, its owner included (406.3). */
@@ -352,9 +356,11 @@ export type TableEvent =
     }
   | { type: 'untap_all'; seat: SeatId }
   | { type: 'flip'; seat: SeatId; iid: string; faceDown: boolean }
-  | { type: 'transform'; seat: SeatId; iid: string }
+  | { type: 'transform'; seat: SeatId; iid: string; /** It comes onto the battlefield with that face up: it didn't transform (701.27a, 712.14a). */ enters?: true }
   | { type: 'counter'; seat: SeatId; iid: string; kind: string; delta: number; /** Rules engine: put as a cost (a loyalty ability's +N), not by an effect ("if an effect would put counters" doesn't see it). */ cost?: boolean; /** Rules engine: doubling (701.10e): `delta` is set to what is there when it happens, after the replacements of the counters put just before. Never in a recorded event. */ double?: true }
   | { type: 'attach'; seat: SeatId; iid: string; to: string | null }
+  /** Rules engine: a cast taken back (734.1): these public cards are again just as they were, each in its zone at its place (a Treasure sacrificed for mana). */
+  | { type: 'put_back'; seat: SeatId; cards: { card: CardInstance; seat: SeatId; zone: ZoneId; at: number }[] }
   | { type: 'arrange'; seat: SeatId; iid: string; pos: { x: number; y: number } }
   | {
       type: 'token_create';

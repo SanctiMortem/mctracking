@@ -15,7 +15,7 @@ export interface SourceLeft {
   turn: number;
   /** Its leaving in `memory.events` of that turn: what it did before then is the old object's, what comes after isn't. */
   at: number;
-  lki: { power?: number; toughness?: number; noPt?: true; counters?: Record<string, number>; keywords?: string[] };
+  lki: { power?: number; toughness?: number; noPt?: true; counters?: Record<string, number>; keywords?: string[]; colors?: string[]; typeLine?: string };
 }
 
 /** What an ability may still ask about an object that left (608.2h). */
@@ -23,6 +23,8 @@ export const lastKnown = (o: ObjInfo): SourceLeft['lki'] => ({
   ...lastSize(o),
   ...(o.counters && Object.keys(o.counters).length ? { counters: o.counters } : {}),
   ...(o.keywords ? { keywords: o.keywords } : {}),
+  ...(o.colors ? { colors: o.colors } : {}),
+  ...(o.typeLine ? { typeLine: o.typeLine } : {}),
 });
 
 /** The last time this permanent left the battlefield, in this turn's memory; null when it didn't. */
