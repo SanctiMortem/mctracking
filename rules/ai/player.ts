@@ -713,8 +713,27 @@ export class AiPlayer implements Opponent {
     const s = snapOf(view)!;
     // 601.2f: modes with a cost of their own (spree) are part of the total: those it will choose when asked.
     const card = view.cards[iid], modal = card && modalCostsOf(this.behaviourOf, card.copyOf ?? card.defId);
-    const choice = modal?.costs.some(Boolean) ? this.bOf(view, iid)?.faces[0]?.abilities.flatMap((a) => (a.kind === 'spell' ? a.effects : [])).find((e) => e.kind === 'choose_modes') : undefined;
-    const modes = modal && choice?.kind === 'choose_modes' ? modeExtras(modal, this.bestModes(view, choice, iid, new Set(), choice.min, choice.max, x)) : [];
+    const choice = modal && (modal.escalate || modal.costs.some(Boolean)) ? this.bOf(view, iid)?.faces[0]?.abilities.flatMap((a) => (a.kind === 'spell' ? a.effects : [])).find((e) => e.kind === 'choose_modes') : undefined;
+    const wanted = modal && choice?.kind === 'choose_modes' ? this.bestModes(view, choice, iid, new Set(), choice.min, choice.max, x) : [];
+    // Escalate (702.120a): as many of them as it can pay. Decided now: with the sources for one mode tapped, the rest may not make the others.
+    for (let n = wanted.length; modal?.escalate && n > 1; n--) {
+      const pay = this.payWith(view, s, iid, x, alt, modeExtras(modal, wanted.slice(0, n)));
+      if (pay) return this.madeFor(iid, pay, n);
+    }
+    const plain = this.payWith(view, s, iid, x, alt, modal ? modeExtras(modal, modal.escalate ? wanted.slice(0, 1) : wanted) : []);
+    return modal?.escalate ? this.madeFor(iid, plain, 1) : plain;
+  }
+  /** The payments it made for an escalate spell, with how many modes each covers: asked for them, it chooses no more (other lands may be kept for something). */
+  private readonly modesPaid = new Map<string, number>();
+  private madeFor<T extends { sources: { iid: string; index: number }[] } | 'none' | null>(iid: string, pay: T, n: number): T {
+    if (pay && pay !== 'none') {
+      if (this.modesPaid.size > 200) this.modesPaid.clear();
+      this.modesPaid.set(`${iid}|${JSON.stringify(pay.sources)}`, n);
+    }
+    return pay;
+  }
+
+  private payWith(view: TableState, s: RulesSnapshot, iid: string, x: number, alt: { mana: string; label: string; alt?: string } | undefined, modes: ExtraCost[]): { sources: { iid: string; index: number }[] } | 'none' | null {
     const now = spellCost(this.ev(view), this.behaviourOf, this.seat, iid, x, alt ?? null, modes);
     // "Spells that target this cost {2} more": its targets come after this (601.2c), so it keeps enough for the dearest one.
     const tax = this.aims(view, iid) ? (now?.ifTargets ?? []).map((t) => t.mana).filter(Boolean).sort((a, b) => costTotal(parseCost(b)) - costTotal(parseCost(a)))[0] : undefined;
@@ -3572,7 +3591,9 @@ export class AiPlayer implements Opponent {
         // 601.2f: more modes than it has mana for (escalate, spree) can't be paid: the last ones chosen go first.
         const act = s.pending?.kind === 'replay' && s.pending.action.kind === 'cast' ? s.pending.action : null, spell = act && view.cards[act.iid];
         const costs = spell && modalCostsOf(this.behaviourOf, spell.copyOf ?? spell.defId);
-        if (act && costs) while (pick.length > Math.max(q.min, 1) && !this.affords(view, act.iid, act.info?.x ?? 0, modeExtras(costs, pick.map(Number)))) pick = pick.slice(0, -1);
+        const covers = act && this.modesPaid.get(`${act.iid}|${JSON.stringify((act.pay as { sources?: unknown } | undefined)?.sources)}`);
+        if (covers) pick = pick.slice(0, Math.max(covers, q.min));
+        else if (act && costs) while (pick.length > Math.max(q.min, 1) && !this.affords(view, act.iid, act.info?.x ?? 0, modeExtras(costs, pick.map(Number)))) pick = pick.slice(0, -1);
         set(`modes: ${pick.map((i) => q.options[Number(i)]).join(' + ') || 'none'}`);
         return pick;
       }

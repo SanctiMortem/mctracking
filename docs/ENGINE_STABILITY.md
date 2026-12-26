@@ -33,6 +33,9 @@ Every step is played again and the table has to be identical, step by step.
 a card's record doesn't break them: only the engine's own changes do. No printed card text, no deck names or owners;
 the deck lists themselves (card names) are in it.
 
+The library was recorded before gate 1's cards and records came in: 25 cards are played as they were read then, and
+battles, the Ring, Cases, miracle, piles, secret numbers and snow mana have no scene yet.
+
 **When a game changes.** The test says which game parts, at which turn and step, and what came out different.
 
 1. If the engine is wrong, fix it.
@@ -59,12 +62,14 @@ What it found, all fixed:
 |---|---|
 | **The answer to a question shuffled again.** "Pay 2 life to have this land enter untapped?" was asked about one card, and after the answer another card entered. A step that asks in the middle runs again from its start, with new luck | What chance gave before the question is kept, on the server only, and used again (`replayChance.test.ts`) |
 | **Nobody could pass any more.** A spell with replicate was countered by ward first, its copies had "nothing to copy", and the error came back as a refusal of every pass | The copies are made from the spell as it last was (608.2h). And any error of the engine after a pass now stops the engine, so the player gets the controls instead of a dead table (`passGoesOn.test.ts`) |
-| **A hidden-information leak.** "Choose a card name" listed every card at the table, the other decks' included | It lists your own cards and what lies open (`nameChoices.test.ts`) |
+| **A hidden-information leak.** "Choose a card name" listed every card at the table, the other decks' included | It lists your own cards and what lies open; any other name can be typed (`nameChoices.test.ts`) |
 | The engine's own plain answer to a die roll was not from the game's seed: the same game went two ways | Seeded |
 | The computer paid with a land that deals 2 damage, at 1 life | It never taps for more damage than it can take (`aiPaysRight.test.ts`) |
 | It said yes to offspring, squad and escalate without the mana, and the spell failed | It counts the mana for both first |
 | It cast a spell for two targets with one there | It checks how many the spell needs |
 | It paid for an ability or a spell with the only thing left to sacrifice for it | It pays another way, or doesn't do it |
+| It used a once-a-turn permission ("cast a creature from the top of your library") a second time | It is used once; auto-pass knows it too |
+| It chose three modes of an escalate spell after tapping lands that only covered one | The lands are chosen for the modes from the start, and it chooses no more than they cover |
 | It cast a plotted instant outside its main phase | It waits for its own main phase |
 | `aiWatchdog` failed now and then | The test's fault: dealt at random, about one hand in six was a mulligan, which is another right answer. Now dealt from seeds, with both cases tested |
 | `allWillBeOne` and `soloResume` failed on a busy computer | They measured the clock. Now they count the engine's work and processor time; what they prove is the same |
@@ -137,7 +142,7 @@ the host could; the notes say who did it.
 
 ## Still open
 
-- "Choose a card name" can't name a card you haven't seen: there is no way to type one yet.
+- Record scenes for gate 1's new mechanics (`replay-library.ts scenes`) and take in the 25 newer card records.
 - Nothing was tried on real phones, with a real bad line, or with two people.
 - While one engine step runs, no button answers: up to two seconds for a pile of triggers, and eight at the very worst.
   Taking the engine off the screen's thread would end that; it is a project of its own.

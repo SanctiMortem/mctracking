@@ -18,6 +18,8 @@ const CARDS: Record<string, CardSpec> = {
   Coin: ['Artifact', '', undefined, 0, '{0}'],
   Bargain: ['Instant', '', undefined, 2, '{1}{R}'],
   Rally: ['Sorcery', '', undefined, 1, '{R}'],
+  Wastes: ['Land', '', undefined, 0],
+  'Double Rally': ['Sorcery', '', undefined, 1, '{1}'],
 };
 const RECORDS: Record<string, CardBehaviour> = {
   'Biting Tomb': rec('Biting Tomb', [{ kind: 'activated', isManaAbility: true, costs: [{ kind: 'tap' }], effects: [{ kind: 'add_mana', produces: ['{C}', '{C}'] }, { kind: 'damage', to: 'you', amount: 2 }] }] as never),
@@ -26,6 +28,8 @@ const RECORDS: Record<string, CardBehaviour> = {
   Coin: rec('Coin', [{ kind: 'activated', isManaAbility: true, costs: [{ kind: 'tap' }, { kind: 'sacrifice', what: { quantifier: 'this' } }], effects: [{ kind: 'add_mana', produces: ['{R}'] }] }] as never),
   Bargain: rec('Bargain', [{ kind: 'spell', additionalCosts: [{ kind: 'sacrifice', what: { quantifier: 'a', types: ['artifact'], noun: 'permanent' } }], effects: [{ kind: 'draw', who: 'you', amount: 2 }] }] as never),
   Rally: rec('Rally', [{ kind: 'keyword', name: 'escalate', param: '{1}' }, { kind: 'spell', effects: [{ kind: 'choose_modes', min: 1, max: 2, modes: [[{ kind: 'lose_life', who: 'each_opponent', amount: 3 }], [{ kind: 'draw', who: 'you', amount: 1 }]] }] }] as never),
+  'Double Rally': rec('Double Rally', [{ kind: 'keyword', name: 'escalate', param: '{R}{R}' }, { kind: 'spell', effects: [{ kind: 'choose_modes', min: 1, max: 2, modes: [[{ kind: 'lose_life', who: 'each_opponent', amount: 3 }], [{ kind: 'draw', who: 'you', amount: 1 }]] }] }] as never),
+  Wastes: rec('Wastes', [{ kind: 'activated', isManaAbility: true, costs: [{ kind: 'tap' }], effects: [{ kind: 'add_mana', produces: ['{C}'] }] }] as never),
   Litter: rec('Litter', [{ kind: 'keyword', name: 'offspring', param: '{1}' }] as never),
 };
 const table = (hand: string[], field: string[], life = 40) => {
@@ -83,6 +87,11 @@ describe('an optional cost is paid only with mana for both', () => {
     const g = table(['Rally'], Array(lands).fill('Mountain'));
     const answers = plays(g).flatMap((a) => (a.kind === 'answer' ? [a.answer] : []));
     expect(answers).toEqual([['0', '1'].slice(0, n)]);
+  });
+  it('escalate chooses its lands for both modes at once ({1}, and {R}{R} for the second)', () => {
+    const g = table(['Double Rally'], ['Wastes', 'Mountain', 'Mountain']);
+    const answers = plays(g).flatMap((a) => (a.kind === 'answer' ? [a.answer] : []));
+    expect(answers).toEqual([['0', '1']]);
   });
 });
 
