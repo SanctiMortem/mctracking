@@ -20,7 +20,7 @@ import { twinsAmong } from '@/game/tokenGroups';
 import { canSee, swapEventSeats } from '@/game/view';
 import { faceUpCost, faceUpWords } from './faceDown';
 import { byHand, type HandEdit } from './byHand';
-import { apply, commanderTax } from '@/game/core';
+import { apply, commanderTax, locate } from '@/game/core';
 import { defaultRng, rollForFirst, shuffled, type Rng } from '@/game/actions';
 import type { CastInfo, SeatId, Step, TableEvent, TableState, ZoneId } from '@/game/types';
 import { applyOverlay, emptyOverlay, modesUsedThisTurn, withModesUsed, type CombatState, type MayPlay, type OverlayEvent, type RulesOverlay } from '../state/overlay';
@@ -1139,6 +1139,13 @@ class Live {
     // A permission that holds only some turns ("during any turn you attacked with a token"), and not this one.
     const waits = (this.snap.overlay.mayPlay ?? []).find((m) => m.seat === seat && m.iids.includes(iid) && m.when !== undefined);
     if (waits) throw new Error(`${name}: you may play it only if ${conditionWords(waits.when!)}`);
+    // Its own permission ("you may cast this card from your graveyard if …"), and the condition isn't met now (601.3).
+    const card = this.table.cards[iid];
+    const own = this.behaviourOf(card.copyOf ?? card.defId)?.faces[0]?.abilities.find((a) => a.kind === 'static' && a.effect.kind === 'play_from' && a.effect.zone === zone && a.condition !== undefined);
+    if (own?.kind === 'static' && own.condition !== undefined) {
+      const memory = this.snap.overlay.memory?.turn === this.table.turn ? this.snap.overlay.memory : { turn: this.table.turn, events: [], fired: {}, seen: {} };
+      if (evalCondition(own.condition, { table: this.table, overlay: this.snap.overlay, controller: seat, sourceIid: iid, memory, infoOf: charsFor(this.view, this.behaviourOf) }) === false) throw new Error(`${name}: you may cast it from ${zone === 'graveyard' ? 'the graveyard' : zone} only if ${conditionWords(own.condition)} (601.3)`);
+    }
     const where = zone === 'library' ? 'the top of the library' : zone === 'graveyard' ? 'the graveyard' : zone === 'exile' ? 'exile' : `the ${zone}`;
     // 305.1: a land is played from the hand unless something says otherwise; with nothing the engine sees,
     // it isn't a land play (the card's own menu still moves it by hand).
@@ -1227,9 +1234,12 @@ class Live {
       let ids = mine.map((x) => x.id);
       // Each names its source and says what it does (with the numbers known now), and what set it off when that
       // isn't its own source ("Terror of the Peaks (trigger) — deal 7 damage to any target (Kogla)").
-      const label = (x: StackItem) => {
+      const withNumbers = (x: StackItem): string => {
         const env = { table: this.table, overlay: this.snap.overlay, controller: x.controller, sourceIid: x.source.iid, ...(x.context ? { context: x.context } : {}), memory: this.snap.overlay.memory, infoOf: charsFor(this.view, this.behaviourOf) };
-        const does = triggerDoes(x.effects, (e) => withKnownAmounts(e, env));
+        return triggerDoes(x.effects, (e) => withKnownAmounts(e, env));
+      };
+      const label = (x: StackItem) => {
+        const does = withNumbers(x);
         const iid = x.context?.iid;
         const about = iid && iid !== x.source.iid && this.table.cards[iid] ? publicName(this.table, iid) : '';
         return `${x.text.replace(x.source.name, () => sourceName(this.table, x.source))}${does ? ` — ${does}` : ''}${about ? ` (${about})` : ''}`;
@@ -1237,7 +1247,10 @@ class Live {
       // Identical triggers (they do the same, from the same kind of card, with the same targets; two instances of cascade
       // or prowess too): any order is the same, so don't ask. Two different abilities of one permanent have the same
       // words ("X (trigger)") and are not identical (603.3b).
-      if (new Set(mine.map((x) => `${x.text}|${JSON.stringify([x.effects, x.condition, x.optional, x.targets])}`)).size > 1) {
+      // One ability that triggered for several cards and does something with or by each ("put that card onto the battlefield",
+      // "it deals 1 damage"), or with different numbers: those are not the same, so which goes first is a choice too.
+      const itsCard = (x: StackItem) => `${x.context?.iid && x.context.iid !== x.source.iid && /"that"/.test(JSON.stringify(x.effects)) ? publicName(this.table, x.context.iid) : ''}|${withNumbers(x)}`;
+      if (new Set(mine.map((x) => `${x.text}|${itsCard(x)}|${JSON.stringify([x.effects, x.condition, x.optional, x.targets])}`)).size > 1) {
         const a = this.choose({ kind: 'order_items', seat, items: mine.map((x) => ({ id: x.id, label: label(x), effects: x.effects })), text: `${this.table.players[seat]?.name}: order your triggers — the first you pick goes on the stack first; the last one goes on top and resolves first`, ask: askKey('orderTriggers') }) as string[];
         if (a.length === ids.length && ids.every((id) => a.includes(id))) ids = a;
       }
@@ -2488,7 +2501,7 @@ class Live {
     // nothing the engine sees the player is asked (a card the engine can't read may allow it): never cast in silence.
     if ((zone === 'graveyard' || zone === 'exile') && !duringResolution && !grant && !(cast.alt && ['flashback', 'escape', 'retrace', 'disturb', 'foretell', 'aftermath', 'bestow', 'jump-start'].includes(cast.alt))
       && !(zone === 'exile' && (this.snap.adventures ?? []).includes(iid))
-      && !b?.faces[0].abilities.some((a) => a.kind === 'static' && a.effect.kind === 'play_from' && a.effect.zone === zone)) this.permissionFor(seat, iid, zone, 'cast');
+      && !b?.faces[0].abilities.some((a) => a.kind === 'static' && a.effect.kind === 'play_from' && a.effect.zone === zone && (cast.ownPermission || a.effect.using))) this.permissionFor(seat, iid, zone, 'cast');
     const idx = b?.faces[face].abilities.findIndex((a) => a.kind === 'spell') ?? -1;
     // 601.2b: modes, X and optional costs are chosen as the spell is cast, so ask them now.
     const spell = b && idx >= 0 ? b.faces[face].abilities[idx] : null;
@@ -5831,13 +5844,44 @@ function underneath(snap: RulesSnapshot, p: Extract<Pending, { kind: 'replay' }>
   return { pending: p.under, private: question ? { [String(p.under.seat)]: { question } } : {} };
 }
 
+/** Zones everyone sees: a card paid from one of them to another can be put back as it was. */
+const OPEN_ZONES = new Set<ZoneId>(['battlefield', 'graveyard', 'exile']);
+
+/** Cards sacrificed, exiled or changed as a cost, put back as they were (734.1); null when something hidden, or anything else, changed. */
+function putBack(events: TableEvent[], before: TableState): TableEvent[] | null {
+  let after = before;
+  try { for (const e of events) if (e.type !== 'rules') after = apply(after, e); } catch { return null; }
+  const cards: Extract<TableEvent, { type: 'put_back' }>['cards'] = [];
+  const changed = new Set(Object.keys({ ...before.cards, ...after.cards }).filter((x) => before.cards[x] !== after.cards[x] && JSON.stringify(before.cards[x]) !== JSON.stringify(after.cards[x])));
+  for (const [k, p] of before.players.entries()) {
+    const now = after.players[k];
+    const { zones: _z, life: _l, ...rest } = p, { zones: _nz, life: _nl, ...nowRest } = now;
+    void _z; void _l; void _nz; void _nl;
+    if (JSON.stringify(rest) !== JSON.stringify(nowRest)) return null;
+    for (const z of Object.keys(p.zones) as ZoneId[]) {
+      const was = p.zones[z], is = now.zones[z] ?? [];
+      if (was.length === is.length && was.every((x, n) => x === is[n])) continue;
+      if (!OPEN_ZONES.has(z)) return null;
+      for (const x of [...was.filter((y) => !is.includes(y)), ...is.filter((y) => !was.includes(y))]) changed.add(x);
+    }
+  }
+  for (const x of changed) {
+    const card = before.cards[x], at = locate(before, x);
+    // (Something made meanwhile, or a card that came from a hidden zone, or lies face down: not put back.)
+    if (!card || !at || card.faceDown || !OPEN_ZONES.has(at.zone)) return null;
+    cards.push({ card, seat: at.seat, zone: at.zone, at: before.players[at.seat].zones[at.zone].indexOf(x) });
+  }
+  const life = events.flatMap((e): TableEvent[] => (e.type === 'life' ? [{ type: 'life', seat: e.seat, delta: -e.delta }] : [])).reverse();
+  return [...life, ...(cards.length ? [{ type: 'put_back' as const, seat: before.activeSeat, cards }] : [])];
+}
+
 function undoOf(events: TableEvent[], before: TableState): TableEvent[] | null {
   const out: TableEvent[] = [];
   const tapped = new Map<string, boolean>();
   for (const e of events) {
     if (e.type === 'rules') continue;
     if (e.type === 'life') { out.unshift({ type: 'life', seat: e.seat, delta: -e.delta }); continue; }
-    if (e.type !== 'tap') return null;
+    if (e.type !== 'tap') return putBack(events, before);
     for (const iid of e.iids) {
       const was = tapped.get(iid) ?? before.cards[iid]?.tapped === true;
       if (was !== e.tapped) out.unshift({ type: 'tap', seat: e.seat, iids: [iid], tapped: was });

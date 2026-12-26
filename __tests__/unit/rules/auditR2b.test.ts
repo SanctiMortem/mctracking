@@ -1,5 +1,7 @@
 /** Engine audit, round 2 (docs/ENGINE_AUDIT.md): faults the lead repaired. */
 import { describe as say_ } from '../../../game/describe';
+import { predefinedTokenDef } from '../../../rules/engine/tokens';
+import { manaWords } from '../../../rules/engine/mana';
 import { mayPlayWords } from '../../../rules/engine/live';
 import { Stage } from '../../../rules/scripts/audit/stage';
 
@@ -96,4 +98,70 @@ it('"you may cast the discarded card": the card this ability just discarded is o
   expect(s.lines.join('\n')).toMatch(/cast Sign in Blood without paying/);
   expect(s.t.players[0]).toMatchObject({ life: 38 });
   expect(s.t.players[0].zones.hand).toHaveLength(3);
+});
+
+it('a cast paid with Treasures is taken back whole when no target is chosen (734.1)', () => {
+  const s = new Stage('t', [{ battlefield: ['Island'], hand: ['Cyclonic Rift'] }, { battlefield: ['Lab Relic'] }]);
+  s.setup({ type: 'token_create', seat: 0, count: 2, def: predefinedTokenDef('Treasure')! });
+  const field = () => s.t.players[0].zones.battlefield.map((x) => `${s.name(x)}${s.t.cards[x].tapped ? ' T' : ''}`);
+  const was = field();
+  s.put('Cyclonic Rift', 0, {}, { pay: ['Treasure:U', 'Treasure:U'], hold: true });
+  expect(field()).toEqual(['Island']);
+  s.act({ kind: 'cancel', seat: 0 } as never);
+  expect(field()).toEqual(was);
+  expect(s.t.players[0].zones.hand.map((x) => s.name(x))).toContain('Cyclonic Rift');
+  expect(s.snap!.stack.items).toHaveLength(0);
+});
+
+it('a creature that left and came back has not attacked this turn (400.7)', () => {
+  const s = new Stage('t', [{ battlefield: ['Fortune, Loyal Steed', 'Lab Elf', 'Lab Bear', ...Array(6).fill('Mountain')], hand: ['Full Throttle'] }, {}]);
+  s.put('Full Throttle', 0, {}, { pay: Array(6).fill('Mountain') }); s.settle();
+  const fortune = s.find('Fortune, Loyal Steed', 0, 'battlefield');
+  s.will(/saddle 1/i, ['Lab Elf']); s.will(/exile up to one/i, []);
+  s.use('Fortune, Loyal Steed', 3); s.settle();
+  s.attack([fortune, s.find('Lab Bear', 0, 'battlefield')]);
+  for (let i = 0; i < 12 && !s.lines.some((l) => /log: Untapped/.test(l)); i++) s.pass();
+  expect(s.lines.filter((l) => /log: Untapped/.test(l)).join()).toMatch(/Lab Bear/);
+  expect(s.lines.filter((l) => /log: Untapped/.test(l)).join()).not.toMatch(/Fortune/);
+});
+
+it('one ability that returns each of two different cards: their controller picks which first (603.3b)', () => {
+  const s = new Stage('t', [{ battlefield: ['It That Betrays'] }, { battlefield: ['Lab Bear', 'Lab Elf'] }]);
+  s.will(/sacrifice/i, ['Lab Bear', 'Lab Elf']); s.will(/order your/i, ((q: { items: { id: string }[] }) => q.items.map((x) => x.id)) as never);
+  s.attack(['It That Betrays']); s.settle();
+  expect(s.lines.join('\n')).toMatch(/order your triggers/);
+});
+
+it('mana that waits for its colour is "any colour", never "any type" (106.1b)', () => { expect(manaWords({ any: 1 })).toBe('1 mana of any colour'); });
+
+it('"third from the top": one move, said as it is', () => {
+  const s = new Stage('t', [{ battlefield: ['Lab Bear'], library: ['Forest', 'Island', 'Swamp'] }, {}]);
+  const bear = s.find('Lab Bear', 0, 'battlefield'), e = { type: 'move', seat: 0, iids: [bear], to: 'library', where: 'top', under: 2 } as const;
+  expect(say_(s.t, e as never, null)).toBe('Put Lab Bear into the library, 2 cards below the top');
+  s.setup(e as never);
+  expect(s.t.players[0].zones.library.slice(0, 4).map((x) => s.name(x))).toEqual(['Forest', 'Island', 'Lab Bear', 'Swamp']);
+});
+
+it('a card that may be cast from the graveyard only "if …" is refused while that is not so (601.3)', () => {
+  const s = new Stage('t', [{ battlefield: ['Swamp', 'Mountain'], graveyard: ['Undead Sprinter', 'Gravecrawler'] }, {}]);
+  s.put('Undead Sprinter', 0, {}, { from: 'graveyard', pay: ['Swamp', 'Mountain'] });
+  s.put('Gravecrawler', 0, {}, { from: 'graveyard', pay: ['Swamp'] });
+  expect(s.snap!.stack.items).toHaveLength(0);
+  expect(s.lines.filter((l) => /REFUSED/.test(l)).join('\n')).toMatch(/only if .*died[\s\S]*only if .*Zombie/i);
+});
+
+it('one ability that has each attacker deal the damage: their order is asked (603.3b); with twin attackers it is not', () => {
+  const ordered = (a: string, b: string) => {
+    const s = new Stage('t', [{ battlefield: ['Ingris Stingerquill', a, b] }, {}]);
+    s.will(/order your/i, ((q: { items: { id: string }[] }) => q.items.map((x) => x.id)) as never);
+    s.attack(s.t.players[0].zones.battlefield.filter((x) => s.name(x) !== 'Ingris Stingerquill')); s.settle();
+    return /order your triggers/.test(s.lines.join('\n'));
+  };
+  expect(ordered('Lab Bear', 'Lab Elf')).toBe(true);
+  expect(ordered('Lab Bear', 'Lab Bear')).toBe(false);
+});
+
+it('an emblem is not called a token (114.5)', () => {
+  const s = new Stage('t', [{}, {}]);
+  expect(say_(s.t, { type: 'token_create', seat: 0, count: 1, emblem: true, def: { id: 'e', name: 'Lab emblem', typeLine: 'Emblem' } } as never, null)).toBe('You: got a Lab emblem');
 });

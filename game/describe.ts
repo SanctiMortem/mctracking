@@ -110,6 +110,7 @@ export function describe(before: TableState, event: TableEvent, was?: { zone: Zo
       if (event.to === 'library') {
         const where = event.where === 'bottom' ? 'bottom' : 'top';
         if (event.random) return `Put ${names(before, [...event.iids].sort((a, b) => cardName(before, a).localeCompare(cardName(before, b))))} on the ${where} of the library in a random order`;
+        if (event.under && where === 'top') return `Put ${what} into the library, ${event.under} card${event.under === 1 ? '' : 's'} below the top`;
         return `Put ${what} on the ${where} of the library`;
       }
       if (event.to === 'graveyard' && event.iids.length) {
@@ -124,6 +125,8 @@ export function describe(before: TableState, event: TableEvent, was?: { zone: Zo
     }
     case 'tap':
       return `${event.tapped ? 'Tapped' : 'Untapped'} ${names(before, event.iids)}`;
+    case 'put_back':
+      return `Put back ${event.cards.map(({ card }) => (card.faceDown ? 'a face-down card' : before.defs[card.copyOf ?? card.defId]?.name ?? 'a card')).join(', ')} as before`;
     case 'untap_all':
       return 'Untapped everything';
     case 'flip':
@@ -150,9 +153,9 @@ export function describe(before: TableState, event: TableEvent, was?: { zone: Zo
     case 'arrange':
       return `Moved ${cardName(before, event.iid)}`;
     case 'token_create':
-      return event.count === 1
-        ? `Created ${article(event.def.name)} ${event.def.name} token`
-        : `Created ${event.count} ${event.def.name} tokens`;
+      // 114.5: an emblem is not a token.
+      if (event.emblem) return `${before.players[event.seat]?.name ?? 'A player'}: got ${/emblem$/i.test(event.def.name) ? `${article(event.def.name)} ${event.def.name}` : `the emblem ${event.def.name}`}`;
+      return `${event.count === 1 ? `Created ${article(event.def.name)} ${event.def.name} token` : `Created ${event.count} ${event.def.name} tokens`}${whose(before, event.seat)}`;
     case 'token_art':
       return ''; // looks only: no log line
     case 'copy':

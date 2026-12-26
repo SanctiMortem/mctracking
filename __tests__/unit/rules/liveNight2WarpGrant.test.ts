@@ -124,7 +124,7 @@ describe('"cards in your hand have warp" (702.185a, 113.6)', () => {
     expect(g.refusal({ kind: 'cast', seat: 0, iid: cog })).toMatch(/once this turn has ended \(702\.185a\)/);
     // On the opponent's turn it may be cast (the turn it was exiled has ended), by its owner only.
     run(g, () => g.t.turn === 2 && g.t.step === 'main1');
-    expect(g.refusal({ kind: 'cast', seat: 1, iid: cog })).toMatch(/Cast it from your hand/);
+    expect(g.refusal({ kind: 'cast', seat: 1, iid: cog })).toMatch(/Nothing lets you cast that card/);
     myNextTurn(g);
     // From exile there is no warp cost: warp is from the hand.
     expect(alts(g, cog)).toEqual([]);

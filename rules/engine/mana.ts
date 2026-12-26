@@ -133,11 +133,11 @@ export function poolText(p: ManaPool | undefined): string {
 }
 
 const MANA_NAMES: Record<string, string> = { W: 'white', U: 'blue', B: 'black', R: 'red', G: 'green', C: 'colourless' };
-/** Mana in a sentence: "{G}{G}{G}", "8 colourless", "{U} and 2 mana of any type". */
+/** Mana in a sentence: "{G}{G}{G}", "8 colourless", "{U} and 2 mana of any colours". */
 export function manaWords(p: ManaPool | undefined): string {
   const parts = MANA_KEYS.filter((k) => p?.[k]).map((k) => {
     const n = p![k]!;
-    if (k === 'any') return `${n} mana of any type`;
+    if (k === 'any') return `${n} mana of any ${n === 1 ? 'colour' : 'colours'}`;
     return n <= 4 ? `{${k}}`.repeat(n) : `${n} ${MANA_NAMES[k] ?? k}`;
   });
   return parts.length ? parts.join(' and ') : 'no mana';

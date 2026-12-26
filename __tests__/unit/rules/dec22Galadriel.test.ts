@@ -190,7 +190,7 @@ describe('PG-03 / PG-04 / PG-07 / PG-08: what the table is told', () => {
     g.act({ kind: 'cast', seat: 0, iid: g.hand('Bear'), pay: { self: true } }); drive(g);
     expect(notes(g)).toMatch(/Lady: Gabo adds \{G\}\{G\}\{G\} \(floating until the end of the phase\)/);
     expect(manaWords({ C: 8 })).toBe('8 colourless');
-    expect(manaWords({ U: 1, any: 2 })).toBe('{U} and 2 mana of any type');
+    expect(manaWords({ U: 1, any: 2 })).toBe('{U} and 2 mana of any colours');
     expect(addsWords('You', { G: 1 })).toBe('You add {G}');
   });
 

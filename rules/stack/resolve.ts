@@ -760,7 +760,11 @@ function fitsSpec(
   else if (here && extra.overlay && table.step !== undefined) info.attacking = false;
   // "that attacked this turn": from the turn's memory (508.1).
   const memory = extra.overlay?.memory;
-  if (spec.attackedThisTurn && extra.overlay) info.attackedThisTurn = !!memory && memory.turn === table.turn && memory.events.some((e) => e.kind === 'attacks' && e.obj.iid === iid);
+  if (spec.attackedThisTurn && extra.overlay) info.attackedThisTurn = !!memory && memory.turn === table.turn && ((past) => {
+    // (One that left and came back is a new object, which hasn't attacked: 400.7.)
+    const came = past.reduce((at, e, k) => (e.kind === 'enters' && e.obj.iid === iid ? k : at), -1);
+    return past.some((e, k) => k > came && e.kind === 'attacks' && e.obj.iid === iid);
+  })(memory.events);
   // 702.171c: the creatures tapped to saddle a permanent this turn; none from before either of them last entered (400.7).
   if (spec.saddledThis && extra.overlay) {
     const past = memory && memory.turn === table.turn ? memory.events : [];
@@ -3790,8 +3794,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           for (const iid of iids) {
             const seat = table.cards[iid].owner;
             const above = library[seat].filter((x) => x !== iid).slice(0, e.nthFromTop - 1);
+            const from = out.tableEvents.length;
             moveEach([iid], 'library', 'top');
-            if (above.length) out.tableEvents.push({ type: 'move', seat, iids: above, to: 'library', where: 'top' });
+            for (const ev of out.tableEvents.slice(from)) if (ev.type === 'move' && ev.to === 'library' && above.length) ev.under = above.length;
             library[seat] = [...above, iid, ...library[seat].filter((x) => x !== iid && !above.includes(x))];
           }
         }
@@ -3926,7 +3931,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           const payer = players(first.who, i);
           if (!payer || payer.length !== 1) return manual(`${seatName(who[0])} may ${costSentence(first.costs, amount)}`);
           const rest = e.effects.slice(1);
-          const buys = [...rest, ...(e.ifDo ?? [])];
+          // ("You may pay {X}. When you do, …": the question says what it buys, without the "when you do".)
+          const bought = [...rest, ...(e.ifDo ?? [])];
+          const buys = bought.length === 1 && bought[0].kind === 'reflexive' ? bought[0].effects : bought;
           const what = buys.length ? effectsFor(buys, payer[0], e.who, itWords) : '';
           const words = costSentence(first.costs, amount);
           // (A payment that buys nothing but avoids something, "if you don't, …": that is what the question says.)
