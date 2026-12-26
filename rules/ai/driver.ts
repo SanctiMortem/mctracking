@@ -162,7 +162,7 @@ export function aiStep(state: TableState, seat: SeatId, ai: Opponent, behaviourO
   const tries: { action: RulesAction; why: string }[] = [];
   if (decided) tries.push({ action: decided, why: ai.why });
   if (q) {
-    tries.push({ action: { kind: 'answer', seat, answer: defaultAnswer(q) }, why: 'the plain answer' });
+    tries.push({ action: { kind: 'answer', seat, answer: defaultAnswer(q, rng) }, why: 'the plain answer' });
     tries.push({ action: { kind: 'cancel', seat }, why: 'drop the question' });
   } else {
     tries.push({ action: { kind: 'pass', seat }, why: 'pass' });
@@ -209,7 +209,7 @@ export function aiFallback(state: TableState, seat: SeatId, behaviourOf: Behavio
   if (!s) return null;
   const q = s.pending?.seat === seat ? s.private[String(seat)]?.question : undefined;
   const tries: RulesAction[] = q
-    ? [{ kind: 'answer', seat, answer: defaultAnswer(q) }, { kind: 'cancel', seat }]
+    ? [{ kind: 'answer', seat, answer: defaultAnswer(q, rng) }, { kind: 'cancel', seat }]
     : [{ kind: 'pass', seat }, { kind: 'cancel', seat }, { kind: 'advance', seat, until: 'next_turn' }];
   let refused = 0;
   const refusals: AiStep['refusals'] = [];

@@ -431,7 +431,7 @@ export function snapshotOf(table: TableState): RulesSnapshot | null {
 }
 
 /** 104.2a / 104.4a: a table of two or more players with at most one still in the game. */
-function gameEnded(table: TableState): boolean {
+export function gameEnded(table: TableState): boolean {
   return table.players.length > 1 && table.players.filter((p) => !p.lost).length <= 1;
 }
 
@@ -672,7 +672,7 @@ class Live {
       if (wrong && !this.replay.length) throw new Error(wrong);
       if (fits(q, a) && !wrong) return a;
       this.note(`${q.text}: the table changed since you were asked; the engine took the plain choice, fix it by hand if needed`);
-      return defaultAnswer(q);
+      return defaultAnswer(q, this.rng);
     }
     throw new AskNeeded(q);
   };
@@ -4661,7 +4661,7 @@ class Live {
     if (this.combatQueue.length) {
       const a = this.combatQueue.shift()!;
       this.combatUsed.push(a);
-      return fits(q, a) ? a : defaultAnswer(q);
+      return fits(q, a) ? a : defaultAnswer(q, this.rng);
     }
     throw new CombatAsk(q);
   }
@@ -5142,7 +5142,7 @@ export function rulesStep(table: TableState, action: RulesAction, behaviourOf: B
     const q = snap.private?.[String(p.seat)]?.question;
     // Their own action was waiting for the answer (a spell they were casting): it is dropped.
     const own = p.kind === 'replay' && p.action.kind !== 'manual' && 'seat' in p.action && p.action.seat === p.seat;
-    const next = rulesStepOnce(after, own ? { kind: 'cancel', seat: p.seat } : { kind: 'answer', seat: p.seat, answer: guard === 0 || !q ? WITHDRAWN : defaultAnswer(q) }, behaviourOf, rng);
+    const next = rulesStepOnce(after, own ? { kind: 'cancel', seat: p.seat } : { kind: 'answer', seat: p.seat, answer: guard === 0 || !q ? WITHDRAWN : defaultAnswer(q, rng) }, behaviourOf, rng);
     if (next.error || !next.events.length) { if (guard === 0 && !own && q) continue; break; }
     const end = next.events[next.events.length - 1];
     const note = guard === 0 || own ? '' : `${after.players[p.seat]?.name} left the game while being asked "${p.text}": the engine took the plain choice in their place (800.4g: the controller of that effect picks another player to choose; fix it by hand if it matters)`;

@@ -10,7 +10,9 @@ jest.mock('@/services/auth', () => ({ getAuth: async () => ({ userId: 'u1' }) })
 
 import { act } from '@testing-library/react-native';
 
+import { BUDGET, clockCuts, workDone } from '@/rules/engine/budget';
 import { snapshotOf } from '@/rules/engine/live';
+import { paces } from '../../helpers/pace';
 import { def, game } from './countedManaTable';
 
 const AWBO = def('All Will Be One', 'Enchantment', 'Whenever you put one or more counters on a permanent or player, All Will Be One deals that much damage to target opponent, creature an opponent controls, or planeswalker an opponent controls.', null, '{3}{R}{R}');
@@ -20,6 +22,12 @@ const GROWTH = def('Giant Growth', 'Instant', 'Target creature gets +3/+3 until 
 type T = Awaited<ReturnType<typeof game>>;
 const fish = (t: T) => t.r().snap.overlay.goldfish!;
 const triggers = (t: T) => t.r().snap.stack.items.filter((i) => i.source.name === 'All Will Be One');
+
+// Speed is judged by the work done and by processor time against a fixed piece of work (helpers/pace.ts), never by the
+// clock: on a busy computer the clock failed these tests, and cut the engine's own steps short (BUDGET.ms).
+const wasMs = BUDGET.ms;
+beforeAll(() => { BUDGET.ms = 600_000; });
+afterAll(() => { BUDGET.ms = wasMs; });
 
 describe('All Will Be One (counters were put)', () => {
   it('a +1/+1 counter put on a creature by hand: one trigger, 2 damage to the goldfish for two counters', async () => {
@@ -47,9 +55,8 @@ describe('All Will Be One (counters were put)', () => {
     for (let i = 0; i < 4 && t.r().snap.stack.items.some((x) => x.source.name.startsWith('Voja')); i++) act(() => { t.r().act({ kind: 'pass', seat: 0 }); });
     expect(t.g().state.cards[voja].counters['+1/+1']).toBe(5);
     expect(triggers(t)).toHaveLength(11);
-    const t0 = Date.now();
-    act(() => { t.r().act({ kind: 'resolve_all', seat: 0 }); });
-    expect(Date.now() - t0).toBeLessThan(3000);
+    const took = paces(() => { act(() => { t.r().act({ kind: 'resolve_all', seat: 0 }); }); });
+    expect(took).toBeLessThan(6);
     expect(triggers(t)).toHaveLength(0);
     // 55 from the triggers, then combat damage carries on: Voja 5/5 + 5 counters + the Archdruid's +1/+1 = 11.
     expect(fish(t).life).toBe(life - 55 - 11);
@@ -78,13 +85,15 @@ describe('All Will Be One (counters were put)', () => {
     const tokens = t.g().state.players[0].zones.battlefield.filter((i) => t.g().state.cards[i].isToken);
     expect(tokens).toHaveLength(120);
     const life = fish(t).life;
-    let ms = Date.now();
-    act(() => { t.g().dispatch(tokens.map((iid) => ({ type: 'counter' as const, seat: 0, iid, kind: '+1/+1', delta: 1 }))); });
-    expect(Date.now() - ms).toBeLessThan(4000);
+    const put = paces(() => { act(() => { t.g().dispatch(tokens.map((iid) => ({ type: 'counter' as const, seat: 0, iid, kind: '+1/+1', delta: 1 }))); }); });
+    // (25 as this was written, 15 for resolving them.)
+    expect(put).toBeLessThan(100);
     expect(triggers(t)).toHaveLength(120);
-    ms = Date.now();
-    act(() => { t.r().act({ kind: 'resolve_all', seat: 0 }); });
-    expect(Date.now() - ms).toBeLessThan(8000);
+    const all = paces(() => { act(() => { t.r().act({ kind: 'resolve_all', seat: 0 }); }); });
+    expect(all).toBeLessThan(60);
+    // In one go: under the work at which a step pauses, and the clock had no part in it.
+    expect(workDone()).toBeLessThan(BUDGET.work * BUDGET.pause.active);
+    expect(clockCuts()).toBe(0);
     expect(snapshotOf(t.g().state)?.stuck).toBeUndefined();
     expect(triggers(t)).toHaveLength(0);
     expect(fish(t).life).toBe(life - 120);

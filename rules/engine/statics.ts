@@ -213,9 +213,18 @@ export function liveStatics(view: EngineView, behaviourOf: BehaviourOf, includeU
   return includeUncertain ? liveWithDoubts(view, behaviourOf) : liveCertain(view, behaviourOf);
 }
 const standing = (includeUncertain: boolean) => oncePerMoment((view, behaviourOf) => {
+  const all = activeStatics(view, behaviourOf, includeUncertain);
+  // Nothing here takes abilities away: they all stand, and the layers needn't be worked out to say so. (Asked for
+  // every pair of creatures while an attack is planned, each time on a table of its own.)
+  if (!takesAbilities(view, behaviourOf)) { rememberTable(view.table); return all; }
   const lost = lostAt(charsFor(view, behaviourOf));
-  return activeStatics(view, behaviourOf, includeUncertain).filter((s) => staticStands(s, lost));
+  return all.filter((s) => staticStands(s, lost));
 }, (view) => rememberTable(view.table)); // (as working out the cards does)
+/** Could a permanent have lost its abilities (613.1f, 305.7)? The only things that make `noAbilities` in the layers. */
+function takesAbilities(view: EngineView, behaviourOf: BehaviourOf): boolean {
+  return certainStatics(view, behaviourOf).some((s) => (s.effect.kind === 'grant_all' && !!s.effect.removeAll) || (s.effect.kind === 'animate' && !!(s.effect.loseAbilities || s.effect.setSubtypes || s.effect.setTypes)))
+    || (view.overlay.effects ?? []).some((e) => (e.kind === 'grant' && !!e.removeAll) || (e.kind === 'becomes' && !!(e.loseAbilities || e.setSubtypes || e.setTypes)));
+}
 const liveCertain = standing(false);
 const liveWithDoubts = standing(true);
 

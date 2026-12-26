@@ -455,7 +455,7 @@ export class AiPlayer implements Opponent {
   }
 
   /** Worked out once per table seen (deciding asks the same things many times). */
-  private memo: { /** Per attacker and defender: the view its blockers are judged on (canBlock). */ pairs?: Map<string, { view: EngineView; kept: { ctx?: unknown } }>; /** What a land drop adds to theirs (`growth`). */ growth?: Map<string, number>; /** landKeep, per player. */ lands?: Map<SeatId, number>; /** Opponents' creatures that may not attack me (`grounded`). */ grounded?: Set<string>; /** My creatures that untap before an opponent's attack. */ wakes?: Set<string>; view: TableState; ev: EngineView; chars?: CharsOf; dmg?: (iid: string) => number; sources: Map<string, ManaSource[]>; filters?: FilterSource[]; cast?: { action: RulesAction | null; why: string; notes?: Map<string, { verb: string; iid: string | null; value?: number; why?: string }> }; /** `now`: each permanent's abilities at the moment. */ now?: Map<string, CardBehaviour | null>; /** Does any static on the table give abilities? */ gives?: boolean; /** Permanents an effect gave abilities to, or made something else. */ touched?: Set<string>; /** payFor's answers (nothing kept back). */ pays?: Map<string, { sources: { iid: string; index: number }[] } | 'none' | null>; /** Can the engine take this activation now (timing and targets), by key? */ legal?: Map<string, boolean>; /** Colours its permanents can make (missingColours). */ colours?: Set<ManaKey>; taxes?: Map<string, Map<SeatId, string | null>> | null; specific?: Map<string, ManaSource[]>; blocks?: Map<string, boolean>; fighters?: Map<string, Fighter>; /** What dies / attacks / connects triggers bring, by creature. */ triggers?: Map<string, { onAttack?: number; onHit?: number; onDeath?: number }>; /** Creatures' {T} plays and their worth (busyAtHome). */ busy?: Map<string, number>; /** Where a loop stands (engines.ts progress). */ progress?: number[]; sight?: PlanSight; /** Cards that would complete a loop, by card. */ completes?: Map<string, boolean>; /** What each permanent does besides its body (threats.ts). */ engines?: Map<string, number>; /** What each permanent of theirs is worth to be rid of. */ prey?: Map<string, number>; manaOf?: Map<string, { now: number; next: number }>; /** Permanents of its that make mana for each creature of a sort. */ counting?: { iid: string; of: ObjectSpec }[]; /** Treasures this attack makes (`spoils`). */ spoils?: number; winning?: boolean; danger?: boolean; /** What each player has going (`strength`). */ strength?: Map<SeatId, number>; /** Mana abilities whose mana may only be spent on certain things (106.6), by `iid|index`. */ restricted?: Map<string, Effect[]> } | null = null;
+  private memo: { /** The table with this blocker untapped (canBlock). */ awake?: Map<string, TableState>; /** Per attacker and defender: the view its blockers are judged on (canBlock). */ pairs?: Map<string, { view: EngineView; kept: { ctx?: unknown } }>; /** What a land drop adds to theirs (`growth`). */ growth?: Map<string, number>; /** landKeep, per player. */ lands?: Map<SeatId, number>; /** Opponents' creatures that may not attack me (`grounded`). */ grounded?: Set<string>; /** My creatures that untap before an opponent's attack. */ wakes?: Set<string>; view: TableState; ev: EngineView; chars?: CharsOf; dmg?: (iid: string) => number; sources: Map<string, ManaSource[]>; filters?: FilterSource[]; cast?: { action: RulesAction | null; why: string; notes?: Map<string, { verb: string; iid: string | null; value?: number; why?: string }> }; /** `now`: each permanent's abilities at the moment. */ now?: Map<string, CardBehaviour | null>; /** Does any static on the table give abilities? */ gives?: boolean; /** Permanents an effect gave abilities to, or made something else. */ touched?: Set<string>; /** payFor's answers (nothing kept back). */ pays?: Map<string, { sources: { iid: string; index: number }[] } | 'none' | null>; /** Can the engine take this activation now (timing and targets), by key? */ legal?: Map<string, boolean>; /** Colours its permanents can make (missingColours). */ colours?: Set<ManaKey>; taxes?: Map<string, Map<SeatId, string | null>> | null; specific?: Map<string, ManaSource[]>; blocks?: Map<string, boolean>; fighters?: Map<string, Fighter>; /** What dies / attacks / connects triggers bring, by creature. */ triggers?: Map<string, { onAttack?: number; onHit?: number; onDeath?: number }>; /** Creatures' {T} plays and their worth (busyAtHome). */ busy?: Map<string, number>; /** Where a loop stands (engines.ts progress). */ progress?: number[]; sight?: PlanSight; /** Cards that would complete a loop, by card. */ completes?: Map<string, boolean>; /** What each permanent does besides its body (threats.ts). */ engines?: Map<string, number>; /** What each permanent of theirs is worth to be rid of. */ prey?: Map<string, number>; manaOf?: Map<string, { now: number; next: number }>; /** Permanents of its that make mana for each creature of a sort. */ counting?: { iid: string; of: ObjectSpec }[]; /** Treasures this attack makes (`spoils`). */ spoils?: number; winning?: boolean; danger?: boolean; /** What each player has going (`strength`). */ strength?: Map<SeatId, number>; /** Mana abilities whose mana may only be spent on certain things (106.6), by `iid|index`. */ restricted?: Map<string, Effect[]> } | null = null;
   private memoFor(view: TableState) {
     if (this.memo?.view !== view) this.memo = { view, ev: { table: withoutPlaceholders(view), overlay: snapOf(view)!.overlay }, sources: new Map() };
     return this.memo;
@@ -747,7 +747,15 @@ export class AiPlayer implements Opponent {
     this.notedOn = view;
     this.picked = null;
     this.keepBack = new Set();
-    const act = this.decideNow(view);
+    let act = this.decideNow(view);
+    for (let k = 0; act?.kind === 'activate' && k < 4; k++) {
+      const pay = this.foodKept(view, act);
+      if (pay === null) break;
+      if (pay) { act = { ...act, pay }; break; }
+      this.noteRefusal(refusalKey(act), view.turn);
+      this.keepBack = new Set();
+      act = this.decideNow(view);
+    }
     this.keepBack = new Set();
     if (act) {
       const key = act.kind === 'answer' ? `pick:${Array.isArray(act.answer) ? String(act.answer[0]) : ''}` : refusalKey(act);
@@ -756,6 +764,30 @@ export class AiPlayer implements Opponent {
       this.picked = { key, what, why: this.lastWhy };
     }
     return act;
+  }
+
+  /**
+   * "{2}, {T}, Sacrifice a token: …" paid with the mana of the only token there is (a Treasure): nothing is left to
+   * sacrifice. Another way to pay for it that keeps enough, `undefined` when there is none, null when it is fine as it is.
+   */
+  private foodKept(view: TableState, act: Extract<RulesAction, { kind: 'activate' }>): { sources: { iid: string; index: number }[] } | undefined | null {
+    const abilities = (i: string) => this.now(view, i)?.faces[view.cards[i]?.faceIndex ?? 0]?.abilities ?? [];
+    const a = abilities(act.iid)[act.index];
+    const paid = (act.pay as { sources?: { iid: string; index: number }[] } | undefined)?.sources ?? [];
+    if (a?.kind !== 'activated' || !paid.length) return null;
+    const gone = new Set(paid.filter((x) => { const m = abilities(x.iid)[x.index]; return m?.kind === 'activated' && m.costs.some((c) => c.kind === 'sacrifice' && c.what.quantifier === 'this'); }).map((x) => x.iid));
+    if (!gone.size) return null;
+    for (const c of a.costs) {
+      if (c.kind !== 'sacrifice' || c.what.quantifier === 'this') continue;
+      const food = fitting({ ...c.what, controller: 'you' }, this.uctx(view, act.iid));
+      const need = typeof c.what.count === 'number' ? c.what.count : 1;
+      if (food.filter((i) => !gone.has(i)).length >= need) continue;
+      this.keepBack = new Set(food);
+      const other = this.payForAbility(view, act.iid, a.costs.flatMap((x) => (x.kind === 'mana' ? [x.mana] : [])).join(''), (act as { x?: number }).x ?? 0);
+      this.keepBack = new Set();
+      return other && other !== 'none' ? other : undefined;
+    }
+    return null;
   }
 
   private decideNow(view: TableState): RulesAction | null {
@@ -3437,11 +3469,14 @@ export class AiPlayer implements Opponent {
           if (why) { set(`don't kick it (${why})`); return false; }
         }
         // One that is mana: only with the mana for both, since a kicker left short takes the whole cast back (601.2h).
-        const km = kc.map((x) => (x.kind === 'mana' ? x.mana : '')).join('');
-        if (kicked && km) {
+        // (Offspring is asked and paid the same way, 702.175a.)
+        const child = /'s offspring cost \{/.test(q.text) && this.lastTry.startsWith('cast:') ? this.lastTry.slice(5) : null;
+        const km = child ? (q.costs.match(/\{[^}]+\}/g) ?? []).join('') : kc.map((x) => (x.kind === 'mana' ? x.mana : '')).join('');
+        const spell = kicked ?? child;
+        if (spell && km) {
           const x = this.pendingX ?? 0;
-          const both = spellCost(this.ev(view), this.behaviourOf, this.seat, kicked, x, null, [{ mana: km, label: 'kicker' }]);
-          if (both && !payFromPool(s.pool?.[String(this.seat)], both.parts) && !this.pick(view, both.parts, [{ kind: 'spell', iid: kicked }])) { set("don't kick it (not enough mana for both)"); return false; }
+          const both = spellCost(this.ev(view), this.behaviourOf, this.seat, spell, x, null, [{ mana: km, label: child ? 'offspring' : 'kicker' }]);
+          if (both && !payFromPool(s.pool?.[String(this.seat)], both.parts) && !this.pick(view, both.parts, [{ kind: 'spell', iid: spell }])) { set(`${child ? "don't pay for offspring" : "don't kick it"} (not enough mana for both)`); return false; }
         }
         // Life for a land that would enter untapped: only when its mana is used this turn.
         if (/\blife\b/i.test(q.costs) && /\benter untapped\b/.test(q.text) && view.activeSeat === this.seat && me.life > 14) {
@@ -4787,7 +4822,12 @@ export class AiPlayer implements Opponent {
       const combat = real?.attackers.some((x) => x.iid === a) ? real
         : { attackingSeat: t.cards[a]?.controller ?? 0, attackers: [{ iid: a, defender, blockedBy: [], blocked: false }], blockers: {}, struckFirst: [], damageSteps: 0 };
       // (Tapped now is the caller's to judge: the pair check sees it untapped.)
-      const untapped = t.cards[b]?.tapped ? { ...t, cards: { ...t.cards, [b]: { ...t.cards[b], tapped: false } } } : t;
+      let untapped = t;
+      if (t.cards[b]?.tapped) {
+        m.awake ??= new Map();
+        untapped = m.awake.get(b) ?? { ...t, cards: { ...t.cards, [b]: { ...t.cards[b], tapped: false } } };
+        m.awake.set(b, untapped);
+      }
       // (The same attacker against the same player: the rest of the table is worked out once for all their blockers.)
       const same = `${a}|${defender}`;
       if (untapped === t) {

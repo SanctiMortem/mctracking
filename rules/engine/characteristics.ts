@@ -216,12 +216,25 @@ const untilWords = (d: unknown) => UNTIL[String(d)] ?? String(d).replace(/_/g, '
 
 export interface Computed {
   of: CharsOf;
+  /** Only this of a permanent, without putting the whole answer together (asked of every permanent after every batch of events). */
+  plain: (iid: string) => { noAbilities: boolean; keywords: ReadonlySet<string> } | null;
   /** The power/toughness steps of each permanent (empty when it has none). */
   ptSteps: (iid: string) => PtStep[];
   /** Each keyword a permanent has now, with where it came from. */
   keywordSources: (iid: string) => { keyword: string; from: KeywordSource }[];
   /** Statics the engine couldn't be sure about, for the players. */
   warnings: string[];
+}
+
+/** Does any card of the game have changeling (604.3)? Kept per set of card definitions and lookup. */
+const changelings = new WeakMap<object, WeakMap<BehaviourOf, { of: number; any: boolean }>>();
+function changelingAbout(defs: TableState['defs'], behaviourOf: BehaviourOf): boolean {
+  let by = changelings.get(defs);
+  if (!by) changelings.set(defs, by = new WeakMap());
+  const ids = Object.keys(defs);
+  let known = by.get(behaviourOf);
+  if (known?.of !== ids.length) by.set(behaviourOf, known = { of: ids.length, any: ids.some((id) => !!behaviourOf(id)?.faces.some((f) => faceKeywords(f).includes('changeling'))) });
+  return known.any;
 }
 
 /** Characteristics of every permanent on the battlefield, computed once per table/overlay state. */
@@ -838,14 +851,16 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     }
   }
   // Changeling is a characteristic-defining ability (604.3, 702.73a): the card is every creature type in every zone.
-  for (const p of table.players) for (const z of ['hand', 'library', 'graveyard', 'exile', 'command'] as const) for (const iid of p.zones[z]) {
+  // (Every card of every library: looked through only when some card of the game has it.)
+  if (changelingAbout(table.defs, behaviourOf)) for (const p of table.players) for (const z of ['hand', 'library', 'graveyard', 'exile', 'command'] as const) for (const iid of p.zones[z]) {
     const c = table.cards[iid];
     if (!c || c.faceDown || everyType.has(iid)) continue;
     const face = behaviourOf(defIdOf(c))?.faces[c.faceIndex];
     if (face && faceKeywords(face).includes('changeling')) everyType.add(iid);
   }
   const of: CharsOf = Object.assign(charsOf, { everyType });
-  return { of, ptSteps: (iid) => work.get(iid)?.pt ?? [], keywordSources, warnings: [...new Set(warnings)] };
+  const plain = (iid: string) => { const w = work.get(iid); return w ? { noAbilities: w.noAbilities, keywords: w.keywords as ReadonlySet<string> } : null; };
+  return { of, plain, ptSteps: (iid) => work.get(iid)?.pt ?? [], keywordSources, warnings: [...new Set(warnings)] };
 }
 
 /**

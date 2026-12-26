@@ -45,9 +45,14 @@ export function withBudget<T>(fn: () => T, opts: { ms?: number; rounds?: number 
   try {
     return fn();
   } finally {
+    lastWork = active.work;
     active = prev;
   }
 }
+
+let lastWork = 0;
+/** The work (`BUDGET.work`) of the step that ended last, for the scripts that measure. */
+export const workDone = (): number => lastWork;
 
 /** This much work was done in the step (`BUDGET.work`). */
 export function worked(n: number): void {
