@@ -67,7 +67,7 @@ Found by the recheck: a milled card that a replacement effect sent to exile lost
 - the duration left out ("this turn", "for as long as you control it", until its source leaves);
 - whose: "you control", "you don't control", "your own", "under its owner's control", "to its owner's hand";
 - "other" and "another" dropped, also inside conditions;
-- a target question that told only the first thing done to the target; it tells all of it now;
+- a target question that told only the first thing done to the target (the pass repaired some shapes of it, round 6 found others: all of them are told now);
 - X without its value where it was known, or without saying of which object ("the sacrificed creature's power");
 - a yes/no question that didn't say what a yes or a no costs;
 - a token without its abilities, or without "tapped and attacking"; a copy without its exceptions;
@@ -91,3 +91,47 @@ Found by the recheck: a milled card that a replacement effect sent to exile lost
 - `clauseWords.test.ts`: the words that name, count or limit something, on the real records.
 - `clauseUnsaid.test.ts`, `aiPaysRight.test.ts`: above.
 
+## The measurement: round 6
+
+220 fresh interactions, seed 20261231, on the engine with everything above repaired (9e9cea20). Details and the decisions on disputed items: `docs/ENGINE_AUDIT.md`, "Round 6".
+
+| | Round 6 | 95% interval | Round 5 | Round 4 |
+|---|---|---|---|---|
+| Wrong results | **7 of 213, 3.3%** | 1.6 to 6.6% | 13 of 217, 6.0% | 8 of 217, 3.7% |
+| – wrong board or outcome | 5 | | 4 | |
+| – a choice taken away | 2 | | 9 | |
+| Misleading text only | **7 of 213, 3.3%** | 1.6 to 6.6% | 8 of 217, 3.7% | 13 of 217, 6.0% |
+| Both | 14 of 213, 6.6% | | 21, 9.7% | 21, 9.7% |
+
+- **Wrong results are not under 2%. Gate 2 is not passed.** Fewer than in round 5, but 220 plays can't tell the difference from chance.
+- Choices taken away fell from 9 to 2. Boards didn't get better: 5 against 4.
+- The pass was not complete. Six of the 14 faults are on single cards whose clause it had called a match (R6-011, 129, 189, 190, 198, 205). The ledger's "matches" means one careful reading, not proof.
+- The 14 faults are repaired, each with a test. **The rate after those repairs is not measured**, and no further round was played.
+
+## Left open
+
+| What | Why | What the player does |
+|---|---|---|
+| Gisela's meld; Mindslaver's controlled turn | By hand on purpose (`docs/ENGINE_COVERAGE.md`) | Do it on the table with the by-hand sheet |
+| A spell cast free while something resolves, with a cost for each further target: that cost is taken only from mana already floating (R6-008) | The payment sheet isn't open during a resolution; a note says what is owed | Tap the lands first, or pay by hand |
+| A yes/no question for a fight doesn't name the two creatures; a few log lines are missing when a trigger resolves without changing anything | Remarks of the auditors, nothing false | Read the targets on the stack |
+
+## Not verified
+
+- **Nothing here ran on a real phone.** It was played through the live engine, the questions it sends, the table server and the component tests.
+- The ledger was judged by models reading the same cards; only the mismatches were read a second time.
+- Older app versions show a new question in English until they take the update, and number face-down cards the old way.
+
+Worth trying in the two-phone run, because these sheets are new or changed:
+1. A card with two faces cast free by an effect: which face?
+2. Targets whose question now goes on ("…, then …"): long sentences on a small screen, in Spanish too.
+3. "… Then: …" when choosing what to return or exile (Arid Archway, Fortune, Loyal Steed).
+4. Counters moved or shared among several creatures; mana of any combination of colors.
+5. The order cards go to the bottom, and the order of triggers that a sacrifice sets off.
+6. Modes that each choose their own player.
+7. Two face-down creatures on both phones: the same number on each, and it stays when the other is turned up.
+8. "Already answered" when each player is asked the same thing.
+
+## Checks at the end
+
+GATES

@@ -434,3 +434,11 @@ Round 5 of the audit was played after them: **wrong results 6.0%, misleading tex
 - **Which face or half may be cast by an effect:** `rules/engine/halves.ts`, for cascade, free casts, permissions and lands on the back. Don't take the front face.
 - **Words to the player asked:** pass `actor` and `you` (`WordsState`); "your" is always the reader.
 - **A question that is one with what follows:** `ask` key `thenIfDo` (a choice whose "if you do" matters) and `chooseForX` (a choice made for its number).
+
+Round 6 of the audit was played after it: **wrong results 7 of 213, 3.3% (1.6 to 6.6%); misleading text 3.3%. Gate 2 is not passed.** Its 14 faults are repaired (`auditR6.test.ts`); the rate after that is not
+measured. What the repairs added:
+
+- **Triggers of a cost** wait (`heldTriggers`) until the state-based actions after it are done, and go on the stack in one batch with what those set off (603.3b, 704.3): `settleHeldSba` in `live.ts`.
+- **`reflexive.each`** in a record: one "when you do" trigger for each token made that it describes (603.12a).
+- **Questions that go on:** a target question tells all that happens to the target (`targetsFor`); a choice made in a resolution, when what follows depends on it, gets "Then: …" (`ask` key `thenAlso`, `dependsOnChoice` in `resolve.ts`).
+- **`faceNo` and `faceDownCount`** on the table: a face-down card's number is its own while it stays face down. They travel in the view patch, so the table server must run the same code.

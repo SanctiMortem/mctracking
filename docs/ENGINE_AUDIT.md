@@ -23,9 +23,11 @@ Settling rules, fixed in rounds 1 and 2 and applied to every round alike:
 | 3 | 20261228 | 4d3ae7dd (round 2 repairs) | 220 | 185 | 25 | 10 | 0 | **11.9%** |
 | 4 | 20261229 | c3e976a4 (round 3 repairs) | 220 | 196 | 21 | 3 | 0 | **9.7%** (8.3% before the late finds) |
 | 5 | 20261230 | d32f6674 (general checks, and what they found repaired) | 220 | 196 | 21 | 3 | 0 | **9.7%** |
+| 6 | 20261231 | 9e9cea20 (every deck card read clause by clause, and what differed repaired) | 220 | 199 | 14 | 7 | 0 | **6.6%** |
 
-**The gate is not passed.** It asks for two rounds in a row under 2%; no round came under 9%. After round 1 the rate stands at about one interaction in
-ten: 10.2, 11.9, 9.7 and 9.7% are the same number as far as 220 samples can tell (the margin is about 4 points either way). See "Where it is stuck".
+**The gate is not passed.** It asks for two rounds in a row under 2%; no round came under 6%. After round 1 the rate stood at about one interaction in
+ten: 10.2, 11.9, 9.7 and 9.7% are the same number as far as 220 samples can tell (the margin is about 4 points either way). Round 6 came out at 6.6%: lower, but still within that margin
+of rounds 4 and 5. See "Where it is stuck".
 
 From round 5 on the rate is read in two parts, and the 2% is asked of the first: **wrong results** (a wrong board or outcome, or a choice taken away) and
 **misleading text only**. The earlier rounds by the same split:
@@ -37,6 +39,7 @@ From round 5 on the rate is read in two parts, and the 2% is asked of the first:
 | 3 | 16 of 210, 7.6% | 9, 4.3% |
 | 4 | 8 of 217, 3.7% | 13, 6.0% |
 | 5 | **13 of 217, 6.0%** (3.5 to 10.0%) | **8, 3.7%** (1.9 to 7.1%) |
+| 6 | **7 of 213, 3.3%** (1.6 to 6.6%): 5 a wrong board or outcome, 2 a choice taken away | **7, 3.3%** (1.6 to 6.6%) |
 
 
 The late finds. A second auditor in round 3 noticed that after a trigger's target was chosen, priority went to the player who chose it instead of the
@@ -214,6 +217,40 @@ repaired.
 Counted apart: a spell that had resolved was logged as leaving the hand ("hand → graveyard") in 81 of the 220 transcripts. No auditor of any round counted it. It says
 "stack → graveyard" now.
 
+## Round 6
+
+Sample: 220 items, seed 20261231, played on 9e9cea20, after the clause pass (`docs/ENGINE_CLAUSE_PASS.md`). 8 first auditors, 68 second opinions (every item not judged right and a random fifth of the
+right). 199 right, 14 wrong, 7 by hand (R6-008, 010, 013, 021, 025, 058, 170).
+
+| Id | Kind | Rule | Fault | Repair |
+|---|---|---|---|---|
+| R6-009 | choice | 101.4b | Later players weren't told the active player's answer | the same question is known as the same whatever it costs each player |
+| R6-011 | text | 608.2c | What to return was asked without what depends on it (another Desert: surveil) | the question goes on with "Then: …" |
+| R6-032 | result | 708.2a | A creature spell cast face down wasn't seen as colorless | cast with no color and mana value 0 |
+| R6-075 | result | 704.5s | A Saga stayed when its last chapter was removed for want of a target | state-based actions are checked again after it |
+| R6-098 | text | 708.2a | A face-down land called a face-down creature | named by what it is now |
+| R6-112 | text | 708.6 | "Face-down creature 3" passed on to another card | each has a number of its own for as long as it is face down |
+| R6-113 | result | 122.2, 113.10 | Counters stayed on a card that had lost the ability keeping them | read from the abilities it still had |
+| R6-129 | text | 707.2 | The target question didn't say that the enchanted creature becomes a copy of the target | it tells everything about the target |
+| R6-137 | result | 119.8 | Life that couldn't be lost was counted as lost | nothing lost, nothing counted |
+| R6-189 | text | 702.165a | Backup's question promised the abilities to the source itself | "if it's another creature" |
+| R6-190 | result | 603.12a | One "when you do" trigger for two tokens created | one for each token made |
+| R6-192 | choice | 603.3b, 704.3 | A trigger of the cost and one of the state-based actions after it were not put in order by their controller | they wait for each other and go on the stack together |
+| R6-198 | text | 603.7b | "Whenever one of them dies" without "this turn" | says so |
+| R6-205 | text | 608.2c | "Exile up to one creature" without its return right after | the question goes on with "Then: …" |
+
+Tests: `auditR6.test.ts` plays each fault's own scene. On the measured engine's transcripts all of them fail.
+
+**Second opinions: all 68 blind.** Each judge got the cards, the line of play and the transcript, with no expectation, first verdict or word about repairs. 11 items were settled by the lead
+(`settled.json`), each with its reason:
+- R6-010, 027 (first: a log line leaks the names of cards put on the bottom): the stage writes the log as the player who looked at them. Others read no names. By hand and right.
+- R6-058, 170 (first: an underpaid spell taken without a note, a wrong result): the stage printed a repeated note only once in a scene. Played again on the measured engine with every note printed, the note is
+  there both times. By hand. The stage is repaired. **Had they counted, wrong results would be 9 of 215, 4.2%.**
+- R6-066: a line of the runner's own, not of the engine. Right, as in the second opinion.
+- R6-115, 118, 152, 174: a true question or note that leaves out a rider. A remark, as in rounds 4 and 5 (R4-193, R5-131), and right in the second opinion. **Had they counted, text would be 11 of 213, 5.2%.** Repaired
+  all the same.
+- R6-189, 198: not left out but false. Wrong, as first judged.
+
 ## Where it is stuck, and why
 
 - **Every round finds new causes.** The 21 faults of round 4 have 14 causes, the 25 of round 3 have 18, and none is a repair of an earlier round that failed.
@@ -231,8 +268,12 @@ Counted apart: a spell that had resolved was logged as leaving the hand ("hand �
 again, and by the split above more of them wrong results than in round 4 (13 against 8, within chance). What is left is mostly the engine not asking, or not knowing, something the card says. The checks can't see that, and twenty random interactions in two hundred
 keep finding new ones. Reading the records of the 35 decks against their cards, clause by clause, is the next thing worth trying.
 
+**After round 6.** The clause pass found 59 clauses with a wrong result or a lost choice and 298 with misleading words, and the next sample still gave 14. Two kinds are left. Eight are where parts of the
+engine meet (a trigger held back while a cost is paid, a Saga whose chapter left by another road, what a card was when it left): no reading of single cards shows them. Six (R6-011, 129, 189, 190, 198, 205) are on
+one card, and the pass had called those clauses a match: its readers let a question pass that was true but said too little, and one ruling was missed.
+
 ## What this audit can't tell
 
-- The last repairs have their own tests and the whole suite, but no fresh sample has been played against them: the rate after round 5's repairs is unknown.
+- The last repairs have their own tests and the whole suite, but no fresh sample has been played against them: **the rate after round 6's repairs is not measured.**
 - It is played through the live engine and the questions it sends, not on phones: how the sheets look and feel was not checked.
 - The auditors are models reading the same rules file; an error they share stays invisible. The two late finds show that some faults were overlooked at first.
