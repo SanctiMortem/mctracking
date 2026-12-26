@@ -10,7 +10,7 @@
 import { commanderColours } from './identity';
 import type { CastInfo, SeatId, TableState } from '@/game/types';
 import { STARTING_LIFE } from '@/game/core';
-import type { Amount, Condition, ObjectSpec, Who } from '../behaviour/types';
+import type { Amount, Condition, Effect, ObjectSpec, Who } from '../behaviour/types';
 import { currentPT, type RulesOverlay } from '../state/overlay';
 import type { TriggerContext } from '../stack/stack';
 import { castsThisTurn, matches, type TurnMemory } from '../stack/triggers';
@@ -650,18 +650,23 @@ function notCast(env: CondEnv): false | null {
   return env.overlay?.entered?.[iid] && env.table.players.some((p) => p.zones.battlefield.includes(iid)) ? false : null;
 }
 
+/** Effects that leave the number of permanents, cards and counters as it is: after any other, a number counted now may not be the one a later part finds. */
+const KEEPS_COUNTS = new Set<string>(['choose', 'gain_life', 'lose_life', 'damage', 'scry', 'shuffle', 'reveal', 'look_at', 'grant', 'tap', 'untap', 'add_mana', 'prevent', 'set_life']);
+
 /**
  * For the words a question shows (never for the rules): every amount inside `x` the engine can work out now
  * replaced by its number ("mana value less than its mana value" → "less than 5", "deal damage equal to its
  * power" → "deal 7 damage"). Amounts it can't work out stay as they are.
  */
-export function withKnownAmounts<T>(x: T, env: CondEnv & { /** "That" is something not chosen yet (the target being asked for): an amount about it isn't known (608.2h). */ noThat?: boolean }): T {
+export function withKnownAmounts<T>(x: T, env: CondEnv & { /** "That" is something not chosen yet (the target being asked for): an amount about it isn't known (608.2h). */ noThat?: boolean; /** What this effect or ability does before this part: what those parts can change isn't known yet (608.2c). */ before?: readonly Effect[] }): T {
   const isAmount = (o: Record<string, unknown>) => 'countOf' in o || ('counters' in o && 'on' in o) || ('stat' in o && 'of' in o) || 'aggregate' in o || 'devotion' in o || 'countPlayers' in o;
   const walk = (v: unknown, depth: number): unknown => {
     if (!v || typeof v !== 'object' || depth > 12) return v;
     if (Array.isArray(v)) return v.map((y) => walk(y, depth + 1));
     const o = v as Record<string, unknown>;
     if (isAmount(o)) {
+      // "Create a Food token, then earthbend X, where X is twice the number of Foods you control": not today's number.
+      if (env.before?.some((e) => !KEEPS_COUNTS.has(e.kind)) && ('countOf' in o || 'aggregate' in o || 'devotion' in o || 'counters' in o)) return v;
       if (env.noThat && JSON.stringify(o).includes('"quantifier":"that"')) return v;
       try { const n = evalAmount(o as never, env); if (typeof n === 'number') return n; } catch { /* words only */ }
       return v;

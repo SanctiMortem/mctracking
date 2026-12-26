@@ -71,7 +71,7 @@ import { GOLDFISH } from '../state/overlay';
 import { lastKnown, lastLeft } from '../state/delayed';
 import { STEPS } from '@/game/types';
 import { BUDGET, budgetOver, EngineStuck, tick, withBudget, worked } from './budget';
-import { manaFromTapping, manaYields, onlyForWords, restOfManaAbility, tiedMayPay, type PayFor } from './manaBoost';
+import { manaFromTapping, manaYields, onlyForWords, outlasts, spendOrder, restOfManaAbility, tiedMayPay, type PayFor } from './manaBoost';
 import type { EngineView } from './run';
 import { attackedSeat, isBattle, protectorsFor } from './battles';
 import { landsLeft, loyaltyUsedThisTurn } from './timing';
@@ -1280,7 +1280,7 @@ class Live {
       // isn't its own source ("Terror of the Peaks (trigger) — deal 7 damage to any target (Kogla)").
       const withNumbers = (x: StackItem): string => {
         const env = { table: this.table, overlay: this.snap.overlay, controller: x.controller, sourceIid: x.source.iid, ...(x.context ? { context: x.context } : {}), memory: this.snap.overlay.memory, infoOf: charsFor(this.view, this.behaviourOf) };
-        return triggerDoes(x.effects, (e) => withKnownAmounts(e, env));
+        return triggerDoes(x.effects, (e) => withKnownAmounts(e, { ...env, before: x.effects.slice(0, Math.max(0, x.effects.indexOf(e))) }));
       };
       const label = (x: StackItem) => {
         const does = withNumbers(x);
@@ -1802,8 +1802,8 @@ class Live {
     const part = twin && item.effects[slot.effectIndex] ? ` — ${effectWords(item.effects[slot.effectIndex])}` : '';
     // What is chosen and what for, with every number the engine knows now ("a creature card with mana value less
     // than 5 from your graveyard"; "deal 7 damage to any target"), and what the trigger is about when that isn't its source.
-    const env = this.itemEnv(item);
-    const what = slot.kind === 'object' && spec ? specWords(withKnownAmounts(spec, env)) : slot.kind === 'any' ? 'any target' : '';
+    const env = { ...this.itemEnv(item), before: item.effects.slice(0, slot.effectIndex) };
+    const what = slot.kind === 'object' && spec ? specWords(withKnownAmounts(spec, this.itemEnv(item))) : slot.kind === 'any' ? 'any target' : '';
     const eff = item.effects[slot.effectIndex];
     // ("Choose target …" on its own says nothing: what the following parts do with it.)
     const does = part || !eff ? '' : eff.kind === 'choose' ? effectsWords(item.effects.slice(slot.effectIndex + 1)) : effectWords(withKnownAmounts(eff, { ...env, noThat: true }));
@@ -1812,7 +1812,7 @@ class Live {
     const inDoes = !!what && does.includes(what);
     const why = [inDoes ? '' : does, about && `for ${about}`].filter(Boolean).join('; ');
     const head = part || (inDoes ? ` — ${does}` : what ? ` — ${what}` : '');
-    const asSpec = slot.kind === 'object' && spec ? { en: what, spec: withKnownAmounts(spec, env) } : word('anyTarget');
+    const asSpec = slot.kind === 'object' && spec ? { en: what, spec: withKnownAmounts(spec, this.itemEnv(item)) } : word('anyTarget');
     const asDone = part && eff ? doing([eff], {}, undefined, effectWords(eff)) : eff?.kind === 'choose' ? doing(item.effects.slice(slot.effectIndex + 1)) : eff ? doing([withKnownAmounts(eff, { ...env, noThat: true })], {}, undefined, does) : null;
     return {
       text: `${head}${why ? ` (${why})` : ''}${group ? ` (${group})` : ''}`,
@@ -2135,7 +2135,8 @@ class Live {
     if (!costTotal(parts)) return undefined;
     const now = poolOf(this.snap, seat);
     // Mana tied to what it may pay for goes first (it's the least useful later), then the plain pool.
-    const tied = this.snap.tied?.[String(seat)] ?? [];
+    // Among them, what is lost soonest goes first (a step's mana, then this combat's, then this turn's): the payer keeps what lasts (601.2h, 106.4).
+    const tied = spendOrder(this.snap.tied?.[String(seat)] ?? []);
     /** The tied mana that may pay for this (said with the plain pool when the whole doesn't cover the cost). */
     const may: TiedMana[] = [];
     for (const t of tied) {
@@ -2146,8 +2147,18 @@ class Live {
     }
     const tiedOk = may.map((t) => poolText(t.mana));
     // 601.2h: which mana pays which symbol is the player's to choose: an "any" kept apart takes what the plain pool can't pay.
-    const paid = payLots(may.map((t) => withSnow(t.mana, t.snow)!), parts, poolUnits(now));
-    const rest = paid.rest;
+    let paid = payLots(may.map((t) => withSnow(t.mana, t.snow)!), parts, poolUnits(now));
+    let rest = paid.rest, floating = now;
+    // Mana that lasts and may pay for anything waits behind the plain pool, which empties as the step ends.
+    const early = may.filter((t) => !outlasts(t)).length;
+    if (early < may.length && poolTotal(now)) {
+      const lots = may.map((t) => withSnow(t.mana, t.snow)!);
+      const all = payLots([...lots.slice(0, early), now ?? {}, ...lots.slice(early)], parts);
+      if (!costTotal(all.rest)) {
+        floating = all.left[early]; rest = all.rest;
+        paid = { rest, left: all.left.filter((_, k) => k !== early), used: all.used.filter((_, k) => k !== early) };
+      }
+    }
     const after: TiedMana[] = [];
     let gives: Gives | undefined;
     for (const t of tied) {
@@ -2159,7 +2170,7 @@ class Live {
       if (poolTotal(paid.left[k])) after.push({ ...t, snow: undefined, ...splitSnow(paid.left[k]) });
     }
     const commit = (pool: SnowPool) => { this.setPool(seat, pool); this.snap = { ...this.snap, ...(this.snap.tied || after.length ? { tied: { ...(this.snap.tied ?? {}), [String(seat)]: after } } : {}) }; };
-    const left = payFromPool(now, rest);
+    const left = payFromPool(floating, rest);
     if (left) { commit(left); return gives; }
     // 107.4h: enough mana, but not from snow sources: refused (its other mana is no payment for {S}).
     if (rest.snow && !opts.short && payFromPool(now, { ...rest, snow: undefined })) throw new Error(`${what}: {S} is paid only with mana from a snow source, and ${snowTotal(now) ? 'not enough of the mana paid is' : 'none of the mana paid is'} (107.4h)`);

@@ -348,6 +348,13 @@ const FACE_UP_ONLY = /^turn (?:a |face-down )?permanents? face up$/i;
 /** What a cost is paid for, for mana that may only be spent on certain things (106.6). */
 export interface PayFor { kind: 'spell' | 'ability' | /** Turning a face-down permanent face up (a special action, 116.2b). */ 'face_up' | /** A cost paid while a spell or ability resolves (118.12): neither casting nor activating, so no "spend this mana only to …" allows it. */ 'resolution'; iid: string; /** The type line of the face being cast, when it isn't the card's front. */ typeLine?: string }
 
+/** How long floating mana with these strings stays: 0 this step, 1 this combat, 2 longer (106.4, 500.5). */
+const lasts = (t: Pick<TiedMana, 'persists'>) => (!t.persists ? 0 : t.persists === 'this_combat' ? 1 : 2);
+/** The order it is spent in when the payer doesn't say: what is lost soonest first, so they keep what lasts. */
+export const spendOrder = <T extends Pick<TiedMana, 'persists'>>(tied: readonly T[]): T[] => [...tied].sort((a, b) => lasts(a) - lasts(b));
+/** Free to be spent on anything and still there after the plain pool has emptied: spent after it. */
+export const outlasts = (t: TiedMana) => lasts(t) > 0 && !t.spendOn && !t.spendOnly && !t.notSpendOn && !t.faceUp && !t.grantsSpell && !t.onSpent;
+
 /**
  * May mana with these strings be spent on that (106.6)? Mana with no restriction pays for anything;
  * restricted mana pays only for a spell or ability its filter fits ("only to cast creature spells",

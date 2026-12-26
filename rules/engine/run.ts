@@ -299,7 +299,7 @@ function regenerate(events: TableEvent[], view: EngineView, notes: string[], beh
  * on the cards it exiled — only when `by`'s own text speaks of "tokens created with this" / "cards
  * exiled with this" (so other cards cost nothing).
  */
-function madeWith(table: TableState, by: string, happened: GameEvent[], events: TableEvent[], behaviourOf: BehaviourOf): TableEvent[] {
+function madeWith(table: TableState, by: string, happened: GameEvent[], events: TableEvent[], /** What the effect said, before replacement effects. */ told: TableEvent[], behaviourOf: BehaviourOf): TableEvent[] {
   const c = table.cards[by];
   const b = c ? behaviourOf(c.copyOf ?? c.defId) : null;
   if (!b) return [];
@@ -307,7 +307,9 @@ function madeWith(table: TableState, by: string, happened: GameEvent[], events: 
   const out: TableEvent[] = [];
   if (text.created) for (const e of happened) if (e.kind === 'token_created' && e.obj.iid && table.cards[e.obj.iid]) out.push({ type: 'choose', seat: c.controller, iid: e.obj.iid, key: 'createdWith', value: by });
   if (text.exiled) {
+    // 607.2a: exiled by the effect itself; not a card it sacrificed or destroyed that something else sent to exile instead (122.1h, 614.6).
     const exiled = new Set(events.flatMap((e) => (e.type === 'move' && e.to === 'exile' ? e.iids : [])));
+    for (const e of told) if (e.type === 'move' && e.to !== 'exile') for (const iid of e.iids) exiled.delete(iid);
     for (const p of table.players) for (const iid of p.zones.exile) if (exiled.has(iid) && table.cards[iid]) out.push({ type: 'choose', seat: c.controller, iid, key: 'exiledWith', value: by });
   }
   return out;
@@ -837,7 +839,7 @@ export function settle(
     }
     // "Tokens created with this" / "cards exiled with this": noted on the token or card (it forgets when it moves on).
     const by = isFirstBatch && options.by && out.table.cards[options.by] ? options.by : null;
-    const marks = by ? madeWith(first.table, by, first.happened, replaced, behaviourOf) : [];
+    const marks = by ? madeWith(first.table, by, first.happened, replaced, events, behaviourOf) : [];
     // 400.7, 607.2a: a permanent that enters with an id seen before is a new object: the cards its old self exiled aren't "exiled with" it.
     if (entered.length) for (const p of first.table.players) for (const iid of p.zones.exile) {
       const host = first.table.cards[iid]?.chosen?.exiledWith;
