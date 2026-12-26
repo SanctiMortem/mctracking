@@ -31,7 +31,7 @@ import {
 } from '../stack/resolve';
 import { afterTiedMana, autoPayment, manaCover, usableSource, withoutPhyrexian } from './manaSources';
 import { canPayRest as canPayParts } from './payable';
-import { applyStack, apnap, emptyStack, newTargets, topItem, type NewItem, type StackItem, type StackEvent, type StackState, type Target } from '../stack/stack';
+import { applyStack, apnap, contextLeft, emptyStack, newTargets, topItem, type NewItem, type StackItem, type StackEvent, type StackState, type Target } from '../stack/stack';
 import { castsThisTurn, emptyMemory, listenersOf, memoryFor, spellInfo, type GameEvent, type Triggered, type TurnMemory } from '../stack/triggers';
 import { shieldEvents } from './shields';
 import { combatChooser } from './combatChoice';
@@ -200,6 +200,12 @@ export interface RulesSnapshot {
   sbaHeld?: true;
   /** Commanders those costs put into a graveyard or exile (sacrificed, discarded, milled): 704.6d is checked with the rest. */
   sbaUnchecked?: string[];
+  /**
+   * What triggered while that spell or ability was being announced, kept while its targets are still being asked: it goes
+   * on the stack once nobody has a choice of the announcement left to make (603.3). `items`: triggers that are no card's
+   * record (storm, replicate, conspire, ward). The engine's own: no seat's view carries it (game/view.ts).
+   */
+  waiting?: { triggered: Triggered[]; items: NewItem[] };
   /** Floating mana per seat (106.4): added by mana abilities, spent on costs, emptied every step. */
   pool?: Record<string, ManaPool>;
   /** How much of it came from a snow source, per seat and colour (107.4h). */
@@ -626,7 +632,9 @@ class Live {
   snap: RulesSnapshot;
   constructor(table: TableState, snap: RulesSnapshot, readonly behaviourOf: BehaviourOf, private replay: Answer[] = [], /** The step's random source (shuffles in a resolution): a seeded one replays the same game. */ readonly rng: Rng = defaultRng) {
     this.table = table;
-    this.snap = withSpellCards({ ...snap, notes: [], private: {} });
+    const { waiting, ...rest } = snap;
+    this.snap = withSpellCards({ ...rest, notes: [], private: {} });
+    if (waiting) { this.heldTriggers = [...waiting.triggered]; this.alsoTriggered = [...waiting.items]; }
   }
 
   get view() {
@@ -752,8 +760,9 @@ class Live {
   }
   /** (603.3b, 704.3: what triggered while the cost was paid and what those state-based actions set off go on the stack together, in the order their controller chooses.) */
   settleHeldSba() {
-    if (!this.snap.sbaHeld || this.snap.pending) return;
-    this.settleWith([], [], [], undefined, undefined, this.paying ? [] : this.heldTriggers.splice(0));
+    if (this.snap.pending) return;
+    if (!this.snap.sbaHeld) { this.releaseHeldTriggers(); return; }
+    this.settleWith([], [], [], undefined, undefined, () => (this.paying ? [] : this.takeHeld()));
   }
 
   /** Which cards were drawn this turn: in the hand since (400.7: one that left and came back is another card). */
@@ -863,19 +872,28 @@ class Live {
     // 400.7: an object that changed zones is no longer the object a spell or ability on the stack targeted (608.2b).
     const moved = s.happened.flatMap((e) => ((e.kind === 'leaves' || e.kind === 'left_graveyard') && e.obj.iid ? [e.obj.iid] : []));
     if (moved.length && (this.stack.items.length || this.stack.pendingTriggers.length)) this.stack = applyStack(this.stack, { type: 'targets_left', iids: moved, fromYard: s.happened.flatMap((e) => (e.kind === 'left_graveyard' && e.obj.iid ? [e.obj.iid] : [])) });
+    // (What is held is about those objects just the same.)
+    if (moved.length && this.heldTriggers.length) {
+      const fromYard = s.happened.flatMap((e) => (e.kind === 'left_graveyard' && e.obj.iid ? [e.obj.iid] : []));
+      this.heldTriggers = this.heldTriggers.map((t) => ({ ...t, context: contextLeft(t.context, t.sourceIid, moved, fromYard) ?? t.context }));
+    }
     // 113.7a: an ability on the stack whose source just left the battlefield keeps the source's last known values.
     // (It is gone for good, 400.7: what enters with its id later is a new object. So how it was cast and which cards it had exiled stay with the ability too.)
     for (const e of s.happened) {
       if (e.kind !== 'leaves' || !e.obj.iid) continue;
       const left = e.obj.iid;
-      const of = (i: StackItem) => i.kind !== 'spell' && i.source.iid === left && !i.context?.srcLki;
-      if (![...this.stack.items, ...this.stack.pendingTriggers].some(of)) continue;
+      const of = (i: NewItem) => i.kind !== 'spell' && i.source.iid === left && !i.context?.srcLki;
+      const ofHeld = (t: Triggered) => t.sourceIid === left && !t.context.srcLki;
+      if (![...this.stack.items, ...this.stack.pendingTriggers, ...this.alsoTriggered].some(of) && !this.heldTriggers.some(ofHeld)) continue;
       const cast = overlayBefore.castOf?.[e.obj.iid];
       const held = Object.entries(overlayBefore.exiledWith ?? {}).filter(([, by]) => by === e.obj.iid).map(([x]) => x);
       const when = lastLeft(this.snap.overlay.memory, left);
       const was = { srcLki: { ...lastKnown(e.obj), ...(cast ? { cast } : {}) }, ...(when ? { srcLeft: when } : {}) };
-      const mark = (i: StackItem): StackItem => (of(i) ? { ...i, context: { ...(held.length ? { exiledWith: held } : {}), ...(i.context ?? {}), ...was } } : i);
+      const mark = <T extends NewItem>(i: T): T => (of(i) ? { ...i, context: { ...(held.length ? { exiledWith: held } : {}), ...(i.context ?? {}), ...was } } : i);
       this.stack = { ...this.stack, items: this.stack.items.map(mark), pendingTriggers: this.stack.pendingTriggers.map(mark) };
+      // (And one that triggered and waits to go there.)
+      this.alsoTriggered = this.alsoTriggered.map(mark);
+      this.heldTriggers = this.heldTriggers.map((t) => (ofHeld(t) ? { ...t, context: { ...(held.length ? { exiledWith: held } : {}), ...t.context, ...was } } : t));
     }
     // 608.2h, 400.7: the creature a spell's cost chose left the battlefield: the spell keeps it as it last was there.
     for (const e of s.happened) {
@@ -1231,7 +1249,8 @@ class Live {
       return false;
     });
     if (!triggered.length && !this.alsoTriggered.length) return;
-    if (this.paying || (!this.midResolution && !this.releasing && (this.holdSba || this.snap.sbaHeld))) { this.heldTriggers.push(...triggered); return; }
+    // (What is no card's record waits where it is, in `alsoTriggered`: for the next batch that goes on the stack, or `keepHeld`.)
+    if (this.paying || (!this.midResolution && (this.holdSba || this.snap.sbaHeld))) { this.heldTriggers.push(...triggered); return; }
     // 104.4b: the engine doesn't judge loops; when the same one or two triggers have resolved LOOP_SEEN times running with
     // no spell or other ability between and trigger again, the table is told what the rule says (a note, never a result).
     // Not when the stack was only being emptied: something that resolved was already waiting under the first of them.
@@ -2128,8 +2147,6 @@ class Live {
    */
   private paying = 0;
   private heldTriggers: Triggered[] = [];
-  /** A question about targets waits with state-based actions still held: what triggered so far goes on the stack now. */
-  private releasing = false;
   /** A spell or ability is resolving and its cost is being paid: state-based actions wait until it has finished (704.3, 704.4). */
   private midResolution = false;
   /** Commanders put into a graveyard or exile meanwhile (704.6d, checked then). */
@@ -2146,7 +2163,8 @@ class Live {
       if (want.has(p.seat) && !p.topRevealed) { events.push({ type: 'top_revealed', seat: p.seat, on: true }); kept = [...kept, p.seat]; }
       else if (!want.has(p.seat) && mine.includes(p.seat) && p.topRevealed) events.push({ type: 'top_revealed', seat: p.seat, on: false });
     }
-    if (events.length) this.settleWith(events, []);
+    // (In the middle of an announcement, state-based actions go on waiting.)
+    if (events.length) { if (this.snap.sbaHeld) this.settleCosts(events); else this.settleWith(events, []); }
     if (kept.length !== mine.length || events.length) { this.snap = { ...this.snap, topRevealed: kept }; if (!kept.length) delete this.snap.topRevealed; }
   }
   /** Whether any card at the table has such a static at all (so the check above costs nothing otherwise). */
@@ -2154,12 +2172,19 @@ class Live {
     return this.table.players.some((p) => p.zones.battlefield.some((iid) => { const c = this.table.cards[iid]; const b = c && !c.faceDown ? this.behaviourOf(c.copyOf ?? c.defId) : null; return !!b?.faces.some((f) => f.abilities.some((a) => a.kind === 'static' && a.effect.kind === 'top_revealed')); }));
   }
 
+  /** The held triggers, to go on the stack now (800.4a: not those of a player who has left meanwhile). */
+  private takeHeld(): Triggered[] {
+    return this.heldTriggers.splice(0).filter((t) => !this.table.players[t.controller]?.lost);
+  }
+  /** What is held goes on the stack, unless a spell or ability is still being announced (`sbaHeld`): then all of it goes on waiting. */
   releaseHeldTriggers() {
-    if (!this.heldTriggers.length || this.paying) return;
-    const held = this.heldTriggers;
-    this.heldTriggers = [];
-    this.releasing = true;
-    try { this.pushTriggers(held); } finally { this.releasing = false; }
+    if (this.paying || this.snap.sbaHeld || !(this.heldTriggers.length || this.alsoTriggered.length)) return;
+    this.pushTriggers(this.takeHeld());
+  }
+  /** The step ends with something still held (a target of the spell being cast is asked for): the snapshot keeps it for the next one. */
+  keepHeld() {
+    if (!this.heldTriggers.length && !this.alsoTriggered.length) return;
+    this.snap = { ...this.snap, waiting: { triggered: this.heldTriggers.splice(0), items: this.alsoTriggered.splice(0) } };
   }
 
   /** May this mana be spent on that (106.6)? null when only the card's words say (the player is asked). */
@@ -5898,6 +5923,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
         if (left.length) live.snap = { ...live.snap, stopAfter: left };
         else { const { stopAfter: _s, ...snap } = live.snap; void _s; live.snap = snap; }
       }
+      live.keepHeld();
     }));
     // A note already said recently isn't said again (a static's "check whether it affects …" every step).
     const said = new Set((prior.notes ?? []).slice(-30));
