@@ -286,3 +286,66 @@ describe('a dead player comes back', () => {
     expect(undone).toEqual([]);
   });
 });
+
+describe('how often it asks', () => {
+  /** The same tiny server, answering like one that knows versions. */
+  function versioned() {
+    const h = server();
+    const plain = mockApi.getMockImplementation()!;
+    const asked: string[] = [];
+    const now = { status: 'in_progress' };
+    mockApi.mockImplementation(async (path: string, method: string, body: any) => {
+      const res = await plain(path, method, body);
+      if (!path.includes('/sync')) return res;
+      asked.push(path);
+      const { syncedAt, ...state } = { ...res.data, status: now.status };
+      const version = JSON.stringify(state).length + ':' + h.s.events.map((e) => e.isUndone).join();
+      if (path.endsWith(`since=${version}`)) return { success: true, data: { unchanged: true, version, syncedAt } };
+      return { success: true, data: { ...state, syncedAt, version } };
+    });
+    return { ...h, asked, now };
+  }
+
+  it('names the state it has, and still adopts it after a change of its own', async () => {
+    const { asked } = versioned();
+    const h = await open();
+    await advance(8400);
+    expect(asked[0]).not.toContain('since=');
+    expect(asked[1]).toContain('since=');
+    const first = h.now.remoteSyncRequestedAtMs;
+    await advance(4200);
+    // "Unchanged" is news too: the state is confirmed as of now.
+    expect(h.now.remoteSync?.participations).toHaveLength(2);
+    expect(h.now.remoteSyncRequestedAtMs).toBeGreaterThan(first);
+    h.unmount();
+  });
+
+  it('slows down while nothing happens; a tap, or a change elsewhere, brings the pace back', async () => {
+    const { asked, event, apply } = versioned();
+    const h = await open();
+    await advance(5 * 60_000);
+    const count = async (ms: number) => { const n = asked.length; await advance(ms); return asked.length - n; };
+    expect(await count(60_000)).toBeLessThanOrEqual(7);
+    act(() => h.now.applyLifeChange(ANA, -1));
+    expect(await count(60_000)).toBeGreaterThanOrEqual(13);
+    await advance(5 * 60_000);
+    apply(event({ participationId: BEN, eventType: 'life_change', delta: -5, debounceGroupId: 'other' }), 1);
+    await advance(11_000);
+    expect(h.life(BEN)).toBe(35);
+    expect(await count(60_000)).toBeGreaterThanOrEqual(13);
+    h.unmount();
+  });
+
+  it('stops once the match has ended', async () => {
+    const { asked, now } = versioned();
+    const h = await open();
+    await advance(4400);
+    now.status = 'completed';
+    await advance(4400);
+    expect(h.now.match?.status).toBe('completed');
+    const n = asked.length;
+    await advance(60_000);
+    expect(asked).toHaveLength(n);
+    h.unmount();
+  });
+});

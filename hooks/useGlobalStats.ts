@@ -18,6 +18,7 @@ import { useAuth } from '@clerk/clerk-expo';
 import i18n from 'i18next';
 
 import { apiFetch } from '@/services/api';
+import { remembered, STATS_MAX_AGE_MS } from '@/services/apiMemory';
 import { errorText } from '@/services/errorText';
 import type { GlobalStats } from '@/services/stats';
 
@@ -42,7 +43,7 @@ export function useGlobalStats(
   groupId?: string | null,
   options: UseGlobalStatsOptions = {},
 ): UseGlobalStatsReturn {
-  const { getToken } = useAuth();
+  const { getToken, userId } = useAuth();
   const getTokenRef = useRef(getToken);
   getTokenRef.current = getToken;
   const [loading, setLoading] = useState(true);
@@ -57,19 +58,21 @@ export function useGlobalStats(
   const data = loaded?.key === scopeKey ? loaded.data : null;
   const requestRef = useRef(0);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (fresh: boolean) => {
     const request = ++requestRef.current;
     setLoading(true);
     setError(null);
 
     try {
-      const token = await getTokenRef.current();
       const params = new URLSearchParams();
       if (groupId) params.set('group_id', groupId);
       if (limitParam) params.set('limit', limitParam);
       const qs = params.toString();
       const path = qs ? `/api/stats/global?${qs}` : '/api/stats/global';
-      const res = await apiFetch<ApiResponse>(path, 'GET', undefined, token ?? undefined);
+      const res = await remembered(userId, path, { maxAgeMs: STATS_MAX_AGE_MS, fresh }, async () => {
+        const token = await getTokenRef.current();
+        return apiFetch<ApiResponse>(path, 'GET', undefined, token ?? undefined);
+      });
       if (request === requestRef.current) {
         setLoaded({ key: scopeKey, data: res.data });
         setError(null);
@@ -79,12 +82,14 @@ export function useGlobalStats(
     } finally {
       if (request === requestRef.current) setLoading(false);
     }
-  }, [groupId, limitParam, scopeKey]);
+  }, [groupId, limitParam, scopeKey, userId]);
 
   useEffect(() => {
-    load();
+    void load(false);
   }, [load]);
 
+  const refresh = useCallback(() => { void load(true); }, [load]);
+
   // Right after a scope change the request has not started yet: still loading, not empty.
-  return { data, loading: loading || (!data && !error), error, refresh: load };
+  return { data, loading: loading || (!data && !error), error, refresh };
 }
