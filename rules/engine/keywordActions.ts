@@ -95,7 +95,9 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
       const src = h.item.source.iid;
       // 702.85a: "this spell's mana value": of the half or face cast, X and all (202.3e, 709.3b), as it last was if it has left the stack.
       const castValue = (iid: string) => {
-        const spell = h.ctx.stackItems?.find((x) => x.kind === 'spell' && !x.copy && x.source.iid === iid);
+        const mine = h.ctx.stackItems?.filter((x) => x.kind === 'spell' && x.source.iid === iid) ?? [];
+        // (The copy cast of a prepared permanent's spell, 723.3c, is its own spell: never the permanent's mana value.)
+        const spell = mine.find((x) => !x.copy) ?? mine[0];
         return (spell && spellAsCast(h.table, spell)?.manaValue) ?? h.item.context?.lki?.manaValue;
       };
       const mv = name === 'exile_until_cast' ? (e.amount !== undefined ? h.amount(e.amount) : null) : src ? castValue(src) ?? objInfo(h.table, src)?.manaValue ?? mvOf(src) : null;

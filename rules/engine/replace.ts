@@ -631,7 +631,7 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
           // 701.9: a discard whose card ends up somewhere else is still a discard ("whenever you discard a card").
           const discarded = e.to === 'graveyard' && !e.resolved && !e.discarded && inHand(iid);
           // 702.35a: madness: discarded, it is exiled instead (its owner's choice among several such effects, 616.1: only this one lets them cast it).
-          const to = discarded && hasMadness(iid, ctx) ? 'exile' : destination(iid, e.to === 'battlefield' && !e.faceDown && !e.cast?.faceDown ? entersInstead(iid, ctx, first) : e.to, ctx, reps, after, e.asked);
+          const to = discarded && hasMadness(iid, ctx) ? 'exile' : destination(iid, e.to === 'battlefield' && !e.faceDown && !e.cast?.faceDown ? entersInstead(iid, ctx, first) : e.to, ctx, reps, after, e.asked, !!e.resolved);
           moved.push({ ...e, iids: [iid], to, ...(discarded && to !== 'graveyard' ? { discarded: true as const } : {}), ...(e.positions ? { positions: [e.positions[e.iids.indexOf(iid)]] } : {}), ...(to === 'library' ? {} : { where: undefined }) });
         }
         // Keep one event when nothing changed, so the log reads the same.
@@ -810,13 +810,14 @@ const hasMadness = (iid: string, ctx: ReplaceCtx) => {
   return !c.isToken && !!ctx.behaviourOf(defIdOf(c))?.faces[c.faceIndex]?.abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'madness');
 };
 
-function destination(iid: string, to: Extract<TableEvent, { type: 'move' }>['to'], ctx: ReplaceCtx, reps: ActiveReplacement[], after?: TableEvent[], asked = false): typeof to {
+function destination(iid: string, to: Extract<TableEvent, { type: 'move' }>['to'], ctx: ReplaceCtx, reps: ActiveReplacement[], after?: TableEvent[], asked = false, /** A spell leaving the stack (the table kept its card where it was cast from). */ offStack = false): typeof to {
   const { table } = ctx.view;
   const card = table.cards[iid];
   if (!card) return to;
   // 903.9b: a commander that would go to a hand or library may go to the command zone instead.
-  // (Leaving the command zone for the hand — Command Beacon — the choice would change nothing: not asked.)
-  if (!asked && card.commander && (to === 'hand' || to === 'library') && !table.players[card.owner]?.zones.command.includes(iid)) {
+  // (Leaving the command zone for the hand — Command Beacon — the choice would change nothing: not asked. A spell cast
+  // from there is on the stack, not in it: asked.)
+  if (!asked && card.commander && (to === 'hand' || to === 'library') && (offStack || !table.players[card.owner]?.zones.command.includes(iid))) {
     const a = ctx.choose?.({ kind: 'may', seat: card.owner, text: `${table.players[card.owner]?.name}: put ${nameOf(table, iid)} in the command zone instead? (903.9b)`, ask: askKey('commandInstead', { card: nameOf(table, iid) }) });
     if (a === undefined) ctx.notes.push(`${nameOf(table, iid)}: its owner may put it in the command zone instead (903.9b); assumed yes`);
     if (a !== false) return 'command';
