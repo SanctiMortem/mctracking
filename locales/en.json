@@ -2535,6 +2535,7 @@
       "choose_card_type": "Choose a card type",
       "choose_card_name": "Choose a card name",
       "choose_basic_land_type": "Choose a basic land type",
+      "secretNumber": "Choose a number in secret (everyone's numbers are revealed together)",
       "chooseNumber": "Choose a number",
       "pilesSplit": "Separate these into two piles: which go in the first pile? The rest are the second (either may be empty)",
       "pileChoose": "Choose a pile: {{do}}",

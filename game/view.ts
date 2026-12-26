@@ -265,7 +265,7 @@ function withoutHidden<T>(x: T, shown: Record<string, unknown>): T {
  */
 function pendingFor(pending: unknown, viewer: Viewer, shown: Record<string, unknown>): unknown {
   if (!pending || typeof pending !== 'object') return pending;
-  const p = pending as { seat?: SeatId; answers?: unknown[]; action?: { kind?: string; seat?: SeatId }; under?: unknown; back?: { id?: string }; held?: unknown; pay?: unknown; unchecked?: unknown };
+  const p = pending as { seat?: SeatId; answers?: unknown[]; action?: { kind?: string; seat?: SeatId }; under?: unknown; back?: { id?: string }; held?: unknown; pay?: unknown; unchecked?: unknown; secret?: boolean };
   const action = () => {
     const a = p.action!;
     if (viewer === null || a.seat !== viewer) {
@@ -276,7 +276,8 @@ function pendingFor(pending: unknown, viewer: Viewer, shown: Record<string, unkn
   };
   return {
     ...p,
-    ...(p.answers ? { answers: viewer !== null && p.seat === viewer ? withoutHidden(p.answers, shown) : [] } : {}),
+    // (Numbers chosen in secret: not even whoever is asked next may read them; how many there are is known.)
+    ...(p.answers ? { answers: viewer !== null && p.seat === viewer ? (p.secret ? p.answers.map(() => null) : withoutHidden(p.answers, shown)) : [] } : {}),
     ...(p.action ? { action: action() } : {}),
     ...(p.held ? { held: withoutHidden(p.held, shown) } : {}),
     // Mana asked for in the middle of a resolution is the payer's: for a card in a hand it would give away the cost.

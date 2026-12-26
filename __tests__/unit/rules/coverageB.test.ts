@@ -487,3 +487,32 @@ describe("searching another player's graveyard, hand and library for a chosen na
     expect(names(s, 'library', 1)).toHaveLength(3);
   });
 });
+
+describe('numbers chosen in secret, revealed together (101.4)', () => {
+  const wheel = (chosen: number[], see?: (s: Scene, seat: number) => void) => {
+    const s = scene(chosen.map((_, i) => ({ hand: i ? ['Lab Bear', 'Lab Bolt'] : ['Wheel of Misfortune', 'Lab Bear'] })));
+    s.cast('Wheel of Misfortune', 0);
+    s.drain('w', (q) => { if (q.kind === 'number') { see?.(s, q.seat); return chosen[q.seat]; } return eagerAnswer(q); });
+    return s;
+  };
+  test('the highest takes that much damage; all but the lowest discard and draw seven', () => {
+    const s = wheel([777, 5, 3]);
+    clean(s);
+    const s2 = wheel([4, 9, 3]);
+    clean(s2);
+    expect(s2.t.players.map((p) => p.life)).toEqual([40, 31, 40]);
+    expect(s2.t.players.map((p) => p.zones.hand.length)).toEqual([7, 7, 2]);
+    expect(s2.notes.join()).toMatch(/chose 4.*chose 9.*chose 3/);
+  });
+  test('all alike: everyone is dealt it, nobody discards (all chose the lowest)', () => {
+    const s = wheel([2, 2]);
+    clean(s);
+    expect(s.t.players.map((p) => p.life)).toEqual([38, 38]);
+    expect(s.t.players.map((p) => p.zones.hand.length)).toEqual([1, 2]);
+  });
+  test('no phone is told a number before all are in, the next player asked included', () => {
+    let checked = 0;
+    wheel([7771, 7772, 7773], (s, seat) => { for (let v = 0; v < 3; v++) for (let k = 0; k < seat; k++) { expect(sees(s, v)).not.toContain(`777${k + 1}`); checked++; } });
+    expect(checked).toBe(9);
+  });
+});

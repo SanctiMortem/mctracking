@@ -1713,7 +1713,7 @@ class Live {
   }
 
   private ask(p: Pending, q: Question) {
-    this.snap.pending = p;
+    this.snap.pending = 'secret' in q && q.secret ? { ...p, secret: true } as Pending : p;
     this.snap.private[String(q.seat)] = { question: q };
   }
 

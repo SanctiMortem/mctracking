@@ -3487,6 +3487,13 @@ export class AiPlayer implements Opponent {
         return ok;
       }
       case 'number': {
+        // A number chosen in secret: with few cards in hand a small one, to be neither the lowest nor the highest; else 0.
+        if (q.secret) {
+          const safe = Math.max(0, Math.min(5, Math.floor((me.life - 1) / 4)));
+          const n = me.zones.hand.length <= 4 && safe ? 1 + Math.floor(this.rng() * safe) : 0;
+          set(`number ${n} (in secret)`);
+          return n;
+        }
         const x = /\bX\b/.test(ask) ? this.pendingX : 1;
         set(`number ${x}`);
         return x;

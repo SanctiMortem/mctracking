@@ -129,7 +129,7 @@ const REFS: Record<string, string> = {
   cards_discarded_this_way: 'the number of cards discarded this way', greatest_discarded_this_way: 'the most cards one player discarded this way', cards_drawn_this_way: 'the number of cards drawn this way',
   sacrificed_this_way: 'the number of permanents sacrificed this way', destroyed_this_way: 'the number of permanents destroyed this way', exiled_this_way: 'the number of cards exiled this way',
   manifested_this_way: 'the number of cards manifested this way', permanents_countered_this_way: 'the number of permanents given counters this way',
-  number_chosen: 'the number chosen', die_result: 'the result of the roll', times_kicked: 'the number of times it was kicked',
+  number_chosen: 'the number chosen', highest_number_chosen: 'the highest number chosen', die_result: 'the result of the roll', times_kicked: 'the number of times it was kicked',
   spells_cast_this_turn: 'the number of spells cast this turn', life_lost_this_turn: 'the life lost this turn', life_gained_this_turn: 'the life gained this turn',
   times_resolved_this_turn: 'the number of times this has resolved this turn', mana_produced: 'the mana produced', commander_casts: 'the number of times the commander was cast',
   opponents_attacked_this_combat: 'the number of opponents attacked this combat', opponents_attacked_this_turn: 'the number of opponents attacked this turn',
@@ -269,6 +269,8 @@ export function whoWords(w: unknown): string {
     case 'other_chosen_player': return 'the other chosen player';
     case 'defending_player': return 'the defending player';
     case 'attacking_player': return 'the attacking player';
+    case 'chose_highest_number': return 'each player who chose the highest number';
+    case 'not_lowest_number': return "each player who didn't choose the lowest number";
     case 'any_opponent': return 'an opponent';
     case 'target_player_or_planeswalker': return 'target player or planeswalker';
     default: return String(w).replace(/_/g, ' ');

@@ -943,25 +943,6 @@
     }
    ]
   },
-  "10aff3f6-8347-4e1b-b8e7-c204c9e46657": {
-   "name": "Wheel of Misfortune",
-   "faces": [
-    {
-     "name": "Wheel of Misfortune",
-     "abilities": [
-      {
-       "kind": "spell",
-       "effects": [
-        {
-         "kind": "unparsed",
-         "text": "secret number choice, highest and lowest"
-        }
-       ]
-      }
-     ]
-    }
-   ]
-  },
   "a5f5e71e-83a7-468d-829a-6392b764c76e": {
    "name": "Witness Protection",
    "faces": [

@@ -174,7 +174,7 @@ function amount(a: Amount | undefined, env: Env = {}): string {
     if (a.ref === 'that_much') return 'esa cantidad';
     if (a.ref === 'cards_in_hand' && (!('of' in a) || !a.of || a.of === 'you')) return reads('you', env) ? 'la cantidad de cartas en tu mano' : no();
     if (a.ref === 'life_total' && (!('of' in a) || !a.of || a.of === 'you')) return reads('you', env) ? 'tu total de vidas' : no();
-    return ({ die_result: 'el resultado del dado', number_chosen: 'el número elegido', life_lost_this_way: 'las vidas perdidas así', life_gained_this_way: 'las vidas ganadas así', cards_discarded_this_way: 'la cantidad de cartas descartadas así', sacrificed_this_way: 'la cantidad de permanentes sacrificados así', times_kicked: 'las veces que se pagó el kicker' } as Record<string, string>)[a.ref] ?? no();
+    return ({ die_result: 'el resultado del dado', number_chosen: 'el número elegido', highest_number_chosen: 'el número más alto elegido', life_lost_this_way: 'las vidas perdidas así', life_gained_this_way: 'las vidas ganadas así', cards_discarded_this_way: 'la cantidad de cartas descartadas así', sacrificed_this_way: 'la cantidad de permanentes sacrificados así', times_kicked: 'las veces que se pagó el kicker' } as Record<string, string>)[a.ref] ?? no();
   }
   if ('aggregate' in a && 'stat' in a && 'among' in a) return a.aggregate === 'greatest' ? `la mayor ${a.stat === 'mana_value' ? no() : STAT[a.stat] ?? no()} entre ${spec({ ...a.among, quantifier: 'a' }, env, true)}` : no();
   if ('multiply' in a) return a.by === 2 ? `el doble de ${amount(a.multiply, env)}` : a.by === 0.5 ? `la mitad de ${amount(a.multiply, env)}` : no();
@@ -194,7 +194,7 @@ function count(n: Amount | undefined, one: string, many: string, fem: boolean, e
 }
 
 const WHO: Record<string, string> = {
-  each_opponent: 'cada oponente', each_player: 'cada jugador', each_other_player: 'cada otro jugador', each_other_opponent: 'cada otro oponente', any_opponent: 'un oponente', target_player: 'el jugador objetivo', target_opponent: 'el oponente objetivo',
+  each_opponent: 'cada oponente', chose_highest_number: 'cada jugador que eligió el número más alto', not_lowest_number: 'cada jugador que no eligió el número más bajo', each_player: 'cada jugador', each_other_player: 'cada otro jugador', each_other_opponent: 'cada otro oponente', any_opponent: 'un oponente', target_player: 'el jugador objetivo', target_opponent: 'el oponente objetivo',
   that_player: 'ese jugador', controller_of_target: 'el controlador del objetivo', owner_of_target: 'el propietario del objetivo', chosen_player: 'el jugador elegido', defending_player: 'el jugador defensor', its_controller: 'su controlador', its_owner: 'su propietario', attacking_player: 'el jugador atacante',
 };
 const mine = (who: unknown, env: Env) => isThem(who, env.actor);

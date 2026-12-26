@@ -42,6 +42,9 @@ export type Who =
   | 'its_owner'
   | 'defending_player'
   | 'attacking_player'
+  /** Of the numbers players chose in secret as this resolves: whoever chose the highest; everyone who didn't choose the lowest. */
+  | 'chose_highest_number'
+  | 'not_lowest_number'
   | 'chosen_player'
   | 'enchanted_player'
   /** The players chosen as the source entered ("choose two players"): in an event, any one of them. */
@@ -238,6 +241,8 @@ export type Amount =
   | { ref: 'that_much' | 'life_lost_this_way' | 'life_gained_this_way' | 'damage_dealt_this_way' | 'cards_discarded_this_way' | 'cards_drawn_this_way' | 'number_chosen' | 'die_result' | 'times_kicked' | 'spells_cast_this_turn' | 'cards_in_hand' | 'life_total' | 'colors_among' | 'life_lost_this_turn' | 'mana_spent_to_cast' | 'damage_prevented' | 'times_resolved_this_turn' | 'life_gained_this_turn' | 'opponents_attacked_this_turn' | 'party_size' | 'destroyed_this_way' | 'sacrificed_this_way' | 'commander_casts' | /** The highest life total among the players still in the game (dethrone). */ 'greatest_life_total' | /** The life total players start the game with (40 in Commander). */ 'starting_life_total' | /** How many objects this resolution exiled so far ("that many" after "exile all …"). */ 'exiled_this_way'
       /** The most cards any one player discarded as this resolved (Windfall). */
       | 'greatest_discarded_this_way'
+      /** The highest of the numbers players chose in secret as this resolved. */
+      | 'highest_number_chosen'
       /** The mana the mana ability that triggered this produced. */
       | 'mana_produced'
       /** Melee (702.121a): the opponents (players, not their planeswalkers) you attacked with a creature in this combat's declaration. */
@@ -526,7 +531,7 @@ export type Effect =
       whileCounter?: string;
     }
   | { kind: 'double'; what: 'power' | 'power_and_toughness' | 'counters' | 'life' | 'mana'; of: ObjectSpec | Who; counter?: string; duration?: Duration }
-  | { kind: 'choose'; who: Who; choice: 'color' | 'creature_type' | 'card_type' | 'card_name' | 'player' | 'opponent' | 'number' | 'basic_land_type' | 'object'; what?: ObjectSpec }
+  | { kind: 'choose'; who: Who; choice: 'color' | 'creature_type' | 'card_type' | 'card_name' | 'player' | 'opponent' | 'number' | 'basic_land_type' | 'object'; what?: ObjectSpec; /** A number each player chooses without the others knowing it, all revealed at once (101.4a). */ secret?: boolean }
   | { kind: 'reveal'; who: Who; what: ObjectSpec | 'hand' | 'top_of_library' }
   | { kind: 'pay'; who: Who; costs: Cost[] }
   /** Do `effects` unless `who` pays ("counter target spell unless its controller pays {1}"). */

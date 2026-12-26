@@ -22,7 +22,7 @@ const CMP = `'<'|'<='|'=='|'>='|'>'|'!='`;
 
 const ENUMS: Record<string, string> = {
   Zone: ZONE,
-  Who: `'you'|'each_opponent'|'each_player'|'each_other_player'|'each_other_opponent'|'any_opponent'|'target_player'|'target_opponent'|'controller_of_target'|'owner_of_target'|'that_player'|'its_controller'|'its_owner'|'defending_player'|'attacking_player'|'chosen_player'|'enchanted_player'|'chosen_players'|'other_chosen_player'|'it'|'each_opponent_attacking_that_player'|'owner_of_exiled'`,
+  Who: `'chose_highest_number'|'not_lowest_number'|'you'|'each_opponent'|'each_player'|'each_other_player'|'each_other_opponent'|'any_opponent'|'target_player'|'target_opponent'|'controller_of_target'|'owner_of_target'|'that_player'|'its_controller'|'its_owner'|'defending_player'|'attacking_player'|'chosen_player'|'enchanted_player'|'chosen_players'|'other_chosen_player'|'it'|'each_opponent_attacking_that_player'|'owner_of_exiled'`,
   Duration: `'end_of_turn'|'permanent'|'until_your_next_turn'|'until_end_of_your_next_turn'|'this_combat'|'while_source_on_battlefield'|'while_you_control_source'|'until_your_next_end_step'|'rest_of_game'|'until_controllers_next_untap'`,
   Choice: `'color'|'creature_type'|'card_type'|'card_name'|'player'|'opponent'|'number'|'basic_land_type'|'object'`,
 };
@@ -93,7 +93,7 @@ const AMOUNT_BY_KEY: Record<string, Fields> = {
   thisTurn: { thisTurn: 'TriggerEvent', total: `'mana_value'|'power'|'damage'?` },
   countPlayers: { countPlayers: `'opponents'|'players'`, where: 'Condition?' },
   ref: {
-    ref: `'that_much'|'life_lost_this_way'|'life_gained_this_way'|'damage_dealt_this_way'|'cards_discarded_this_way'|'cards_drawn_this_way'|'number_chosen'|'die_result'|'times_kicked'|'spells_cast_this_turn'|'cards_in_hand'|'life_total'|'colors_among'|'life_lost_this_turn'|'mana_spent_to_cast'|'damage_prevented'|'times_resolved_this_turn'|'life_gained_this_turn'|'opponents_attacked_this_turn'|'party_size'|'destroyed_this_way'|'sacrificed_this_way'|'commander_casts'|'greatest_life_total'|'greatest_discarded_this_way'|'mana_produced'|'commander_identity_colors'|'unspent_mana'|'starting_life_total'|'exiled_this_way'|'permanents_countered_this_way'|'excess_damage_dealt_this_way'|'manifested_this_way'`,
+    ref: `'highest_number_chosen'|'that_much'|'life_lost_this_way'|'life_gained_this_way'|'damage_dealt_this_way'|'cards_discarded_this_way'|'cards_drawn_this_way'|'number_chosen'|'die_result'|'times_kicked'|'spells_cast_this_turn'|'cards_in_hand'|'life_total'|'colors_among'|'life_lost_this_turn'|'mana_spent_to_cast'|'damage_prevented'|'times_resolved_this_turn'|'life_gained_this_turn'|'opponents_attacked_this_turn'|'party_size'|'destroyed_this_way'|'sacrificed_this_way'|'commander_casts'|'greatest_life_total'|'greatest_discarded_this_way'|'mana_produced'|'commander_identity_colors'|'unspent_mana'|'starting_life_total'|'exiled_this_way'|'permanents_countered_this_way'|'excess_damage_dealt_this_way'|'manifested_this_way'`,
     of: 'ObjectSpec / Who?',
   },
   asCast: { asCast: 'Amount' },
@@ -204,7 +204,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
         setSubtypes: `string[] / 'chosen_type'?`, setSupertypes: `'legendary'|'basic'|'snow'[]?`, addColors: 'string[]?', name: 'string?', abilities: 'Ability[]?', whileCounter: 'string?',
       },
       double: { what: `'power'|'power_and_toughness'|'counters'|'life'|'mana'`, of: 'ObjectSpec / Who', counter: 'string?', duration: 'Duration?' },
-      choose: { who: 'Who', choice: 'Choice', what: 'ObjectSpec?' },
+      choose: { who: 'Who', choice: 'Choice', what: 'ObjectSpec?', secret: 'boolean?' },
       reveal: { who: 'Who', what: `ObjectSpec / 'hand'|'top_of_library'` },
       pay: { who: 'Who', costs: 'Cost[]' },
       unless_pays: { who: 'Who', costs: 'Cost[]', effects: 'Effect[]' },

@@ -2535,6 +2535,7 @@
       "choose_card_type": "Elige un tipo de carta",
       "choose_card_name": "Elige un nombre de carta",
       "choose_basic_land_type": "Elige un tipo de tierra básica",
+      "secretNumber": "Elige un número en secreto (los números de todos se muestran a la vez)",
       "chooseNumber": "Elige un número",
       "pilesSplit": "Separa estos en dos montones: ¿cuáles van en el primero? El resto forma el segundo (cualquiera puede quedar vacío)",
       "pileChoose": "Elige un montón: {{do}}",

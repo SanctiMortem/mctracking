@@ -418,7 +418,7 @@ type QuestionKind =
   | { kind: 'search'; seat: SeatId; among: string[]; unsure: string[]; max: number; min?: number; to: string; restTo?: string; text: string; total?: ChoiceTotal; distinct?: ChoiceDistinct }
   /** "X": the value chosen when it was cast or activated (the table doesn't record casting). */
   /** `max`: the most that makes sense, when the engine knows it (the counters there are, the mana to split). */
-  | { kind: 'number'; seat: SeatId; text: string; max?: number }
+  | { kind: 'number'; seat: SeatId; text: string; max?: number; /** Nobody else may know the answers given so far (numbers chosen in secret). */ secret?: boolean }
   /**
    * Look at the top cards (dig): take up to `max` of `fit` to `to`; put the rest as `rest` says.
    * Answer `{ top: taken, away: the rest in the order they go }` — for "any order" the first of
@@ -1093,6 +1093,8 @@ interface Tally {
   /** The cards discarded as this resolves, and how many each player discarded / drew ("the greatest number a player discarded this way"). */
   discarded: string[];
   discardedBy: Record<number, number>;
+  /** The number each player chose in secret, once all are in. */
+  secretNumbers?: Record<number, number>;
   drawnBy: Record<number, number>;
   exiled_this_way?: number;
 }
@@ -1383,6 +1385,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       if (a.ref === 'manifested_this_way') return manifestedHere.length;
       if (a.ref === 'permanents_countered_this_way') return new Set(out.tableEvents.flatMap((ev) => (ev.type === 'counter' && ev.delta > 0 ? [ev.iid] : []))).size;
       // Windfall: the most cards any one player discarded as this resolved.
+      if (a.ref === 'highest_number_chosen') return tally.secretNumbers ? Math.max(...Object.values(tally.secretNumbers)) : null;
       if (a.ref === 'greatest_discarded_this_way') return Math.max(0, ...Object.values(tally.discardedBy));
       // "The excess damage dealt (to that creature) this way" (120.4a): what this resolution dealt beyond lethal, to the permanents that fit.
       if (a.ref === 'excess_damage_dealt_this_way') {
@@ -1535,6 +1538,12 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       case 'each_player': return live;
       case 'each_other_player': return live.filter((x) => x !== me);
       // "Each other opponent": your opponents other than the one the trigger is about (who may have just lost, 800.4a).
+      case 'chose_highest_number': case 'not_lowest_number': {
+        const all = tally.secretNumbers, ns = Object.values(all ?? {});
+        if (!all || !ns.length) return null;
+        const [low, high] = [Math.min(...ns), Math.max(...ns)];
+        return live.filter((x) => all[x] !== undefined && (w === 'chose_highest_number' ? all[x] === high : all[x] !== low));
+      }
       case 'each_other_opponent': { const first = context.player ?? Object.values(item.targets).flatMap((ts) => (ts ?? []).flatMap((t) => ('seat' in t ? [t.seat] : [])))[0]; return first === undefined ? null : opponents.filter((x) => x !== first); }
       case 'that_player': {
         // "That player": the trigger's player, else the player an earlier part of this item targeted.
@@ -4930,6 +4939,18 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             if (v && !picks.includes(v)) picks.push(v);
           }
           chosenNow[e.choice === 'card_name' ? 'name' : e.choice] = picks.join('|');
+          return;
+        }
+        if (who && e.choice === 'number' && e.secret) {
+          // Each in turn order, no one told what the others chose (their answers stay with the engine), then all at once (101.4).
+          const chose: Record<number, number> = {};
+          for (const seat of who) {
+            const a = ask({ kind: 'number', seat, secret: true, text: `${seatName(seat)}: ${srcName} — choose a number in secret (all are revealed together)`, ask: askKey('secretNumber', undefined, { src: srcName }) });
+            if (typeof a !== 'number') return manual('each player chooses a number in secret');
+            chose[seat] = a;
+          }
+          tally.secretNumbers = chose;
+          (out.notes ??= []).push(`${item.source.name}: ${who.map((s) => `${seatName(s)} chose ${chose[s]}`).join(', ')}`);
           return;
         }
         if (!who || who.length !== 1) return manual(`choose a ${e.choice.replace(/_/g, ' ')}`);

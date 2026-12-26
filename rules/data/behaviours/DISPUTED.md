@@ -176,7 +176,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Praetor's Grasp** — search exiling the card face down; searching an opponent's library
 - **Beseech the Mirror** — search to exile face down
 - **Myriad Landscape** — searched cards must share a land type
-- **Wheel of Misfortune** — secret simultaneous number choice (highest / lowest chooser)
 - **Blood Moon** — set land subtype, replacing others
 - **Braids, Arisen Nightmare** — shares a card type with another object
 - **Opal Palace** — spell paid with this mana enters with counters
