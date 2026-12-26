@@ -395,5 +395,517 @@
     "rule": "601.2i, 603.3, 111.10f"
    }
   ]
+ },
+ {
+  "id": "R1-205",
+  "status": "ok",
+  "setup": "Opp's turn 3, main phase 1, both at 40, 2 seats. You: Venat, Heart of Hydaelyn (front face), 2 Islands, Mana Drain in hand, no other creature. Opp: 5 Mountains, Lab Relic, Goldspan Dragon in hand.",
+  "play": [
+   "Opp casts Goldspan Dragon (5 Mountains). You cast Mana Drain (2 Islands) on it; it resolves.",
+   "Opp ends the turn with nothing else. Your turn: untap, upkeep, draw.",
+   "Your main phase 1 begins: Mana Drain's delayed trigger resolves.",
+   "You activate Venat's Hero's Sundering, paying {7} with the five colourless plus 2 Islands and tapping Venat, targeting Opp's Lab Relic. It resolves.",
+   "Move to combat; no attack."
+  ],
+  "expect": [
+   {
+    "what": "Goldspan Dragon is countered and goes to Opp's graveyard; Opp gets no Treasure, since Goldspan's trigger works only on the battlefield.",
+    "rule": "113.6, 603.6"
+   },
+   {
+    "what": "Venat draws you nothing: Mana Drain is not a legendary spell.",
+    "rule": "601.2i"
+   },
+   {
+    "what": "No mana is added on Opp's turn. As your next precombat main phase begins, a trigger that uses the stack adds {C}{C}{C}{C}{C}, five, Goldspan's mana value.",
+    "rule": "603.7, 605.1b, 505.1a"
+   },
+   {
+    "what": "The five colourless mana can be spent on Venat's ability in that main phase; with 2 Islands it pays {7}.",
+    "rule": "106.4, 500.5"
+   },
+   {
+    "what": "Lab Relic is exiled and Venat becomes Hydaelyn, the Mothercrystal: 4/4, indestructible, still tapped, the same permanent.",
+    "rule": "701.27a, 701.27c, 712.6d"
+   },
+   {
+    "what": "At the beginning of combat Hydaelyn's ability has no other creature of yours to target: no counter and no card.",
+    "rule": "603.3d"
+   }
+  ]
+ },
+ {
+  "id": "R1-206",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, both at 40, 2 seats. You: Tilonalli's Summoner (1/1), 3 Mountains. Opp: Lab Bear (2/2).",
+  "play": [
+   "You attack with Tilonalli's Summoner. Its trigger resolves; you pay {X}{R} with X=2 (3 Mountains).",
+   "Opp blocks the Summoner with Lab Bear. Combat damage.",
+   "Go to the end step; the delayed trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "The payment is offered as the trigger resolves; X=2 costs three mana in all.",
+    "rule": "608.2g, 118.12, 107.3"
+   },
+   {
+    "what": "Two 1/1 red Elemental tokens enter tapped and attacking Opp, before blockers are declared.",
+    "rule": "508.4"
+   },
+   {
+    "what": "The Summoner dies to Lab Bear; the Bear survives with 1 damage. The two unblocked Elementals deal 2: Opp at 38.",
+    "rule": "510.1b, 510.1c, 704.5g"
+   },
+   {
+    "what": "At the end step both Elementals are exiled although the Summoner is dead: the delayed trigger doesn't need it, and you never had ten permanents, so no city's blessing.",
+    "rule": "603.7, 113.7a, 702.131b"
+   },
+   {
+    "what": "The exiled tokens cease to exist; you have only 3 Mountains left on the battlefield.",
+    "rule": "111.7, 704.5d"
+   }
+  ]
+ },
+ {
+  "id": "R1-207",
+  "status": "ok",
+  "setup": "Opp's turn 3, main phase 1, both at 40, 2 seats. You: Charismatic Conqueror. Opp: 1 Forest on the battlefield; Darksteel Citadel, Sol Ring and Elvish Mystic in hand.",
+  "play": [
+   "Opp plays Darksteel Citadel. Conqueror triggers. In response Opp taps the Citadel for {C} and keeps the mana. The trigger resolves.",
+   "Opp casts Sol Ring with that {C}; it resolves. Conqueror triggers; Opp chooses to tap Sol Ring.",
+   "Opp casts Elvish Mystic with the Forest; it resolves. Conqueror triggers; Opp chooses not to tap it."
+  ],
+  "expect": [
+   {
+    "what": "Darksteel Citadel, an artifact as well as a land, triggers Charismatic Conqueror as it enters untapped, though it was played and not cast.",
+    "rule": "603.6a, 305.9"
+   },
+   {
+    "what": "With the Citadel already tapped as the trigger resolves, Opp can't choose to tap it, so you get a 1/1 white Vampire token with lifelink.",
+    "rule": "608.2d, 118.12a, 118.3"
+   },
+   {
+    "what": "For Sol Ring, Opp (not you) is asked; Opp taps it and you get no token. Sol Ring stays tapped.",
+    "rule": "608.2d, 118.12a"
+   },
+   {
+    "what": "For Elvish Mystic, Opp declines: it stays untapped and you get a second Vampire token.",
+    "rule": "118.12a"
+   },
+   {
+    "what": "The Vampire tokens entering under your control never trigger the Conqueror: two tokens in total.",
+    "rule": "109.5, 603.6a"
+   }
+  ]
+ },
+ {
+  "id": "R1-208",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, both at 40, 2 seats. You: Captain Howler, Sea Scourge (5/4) and Magmakin Artillerist (1/4) on the battlefield, 3 Islands; Seasoned Cryomancer and Sol Ring in hand; library all Forests. Opp: Lab Dragon (5/5) as the only creature.",
+  "play": [
+   "You cast Seasoned Cryomancer; it resolves. Its trigger resolves: you draw two Forests and discard Sol Ring and one Forest.",
+   "Targets: the Cryomancer follow-up targets Opp's Lab Dragon; Howler's trigger targets Captain Howler. Resolve all three triggers in any order.",
+   "You attack Opp with Captain Howler alone; no block is possible. Howler's draw trigger resolves.",
+   "End the turn; Opp's untap step."
+  ],
+  "expect": [
+   {
+    "what": "One nonland card was discarded, so the Cryomancer's follow-up has at most one target: Lab Dragon is tapped and gets one stun counter.",
+    "rule": "603.12, 601.2c"
+   },
+   {
+    "what": "Captain Howler triggers once and counts both cards, the land too: +4/+0, so 9/4 until end of turn. You pay no ward for your own trigger.",
+    "rule": "603.2c, 702.21a"
+   },
+   {
+    "what": "Magmakin Artillerist also triggers once and deals 2 to Opp (38).",
+    "rule": "603.2c, 120.3a"
+   },
+   {
+    "what": "The tapped Lab Dragon can't block; Howler deals 9: Opp at 29, and you draw one card from Howler's ability.",
+    "rule": "509.1a, 510.1b, 603.7b"
+   },
+   {
+    "what": "In Opp's untap step the stun counter is removed instead of untapping: Lab Dragon stays tapped, with no counter.",
+    "rule": "122.1d, 502.3"
+   }
+  ]
+ },
+ {
+  "id": "R1-209",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, both at 40, 2 seats. You: The Fire Crystal (untapped), Solemn Simulacrum, 6 Mountains; library all Forests. Opp: nothing.",
+  "play": [
+   "You activate The Fire Crystal with the 6 Mountains, targeting Solemn Simulacrum; it resolves.",
+   "The token's entering trigger resolves; you fetch a Forest.",
+   "You attack Opp with the token only. Combat damage.",
+   "Go to the end step; the delayed trigger resolves; then the token's own trigger, for which you choose to draw."
+  ],
+  "expect": [
+   {
+    "what": "The activation costs all six mana: the Crystal's discount is for red spells, not abilities.",
+    "rule": "601.2f, 602.2b"
+   },
+   {
+    "what": "The token is a full copy of Solemn Simulacrum, a 2/2 colourless artifact creature, and its entering ability triggers: a Forest enters tapped.",
+    "rule": "707.2, 603.6a"
+   },
+   {
+    "what": "The token has haste from the Crystal and can attack at once: Opp at 38.",
+    "rule": "702.10b"
+   },
+   {
+    "what": "At the beginning of the end step you must sacrifice the token; the original Solemn stays.",
+    "rule": "603.7, 701.21a"
+   },
+   {
+    "what": "The sacrificed token dies, so its own dies ability triggers and you may draw a card.",
+    "rule": "700.4, 603.10a, 111.7"
+   }
+  ]
+ },
+ {
+  "id": "R1-210",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, both at 40, 2 seats. You: Yedora, Grave Gardener, Culling Dais (untapped), Lab Bear (a card, not a token); no lands on the battlefield; Jungle Basin in hand. Opp: nothing.",
+  "play": [
+   "You tap Culling Dais and sacrifice Lab Bear. Yedora's trigger resolves first; you say yes. Then the Dais ability resolves.",
+   "You tap the face-down Forest for {G}, pay {1} with it and sacrifice Culling Dais; it resolves.",
+   "You play Jungle Basin. Its entering trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "Lab Bear was a cost, so Yedora's trigger goes on the stack above the Dais ability and resolves first: the Bear returns face down as a Forest land with no name, not a creature, untapped.",
+    "rule": "602.2b, 603.3, 708.2a"
+   },
+   {
+    "what": "That Forest can be tapped for {G} at once.",
+    "rule": "305.6, 302.6"
+   },
+   {
+    "what": "Culling Dais had one charge counter, so you draw exactly one card though it is already in the graveyard.",
+    "rule": "608.2h, 113.7a"
+   },
+   {
+    "what": "Jungle Basin enters tapped and its trigger uses the stack.",
+    "rule": "614.1c, 603.6a"
+   },
+   {
+    "what": "Your only Forest is tapped, so it can't be returned: you aren't allowed to choose it and Jungle Basin is sacrificed.",
+    "rule": "118.12a, 118.3, 608.2d"
+   },
+   {
+    "what": "You end with Yedora and the face-down tapped Forest; Jungle Basin is in the graveyard and does not come back (not a creature).",
+    "rule": "701.21a"
+   }
+  ]
+ },
+ {
+  "id": "R1-211",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, both at 40, 2 seats. You: Lagomos, Hand of Hatred (1/3), 2 Mountains, Pyroclasm in hand; library Forests with one Sol Ring among them. Opp: four Lab Elves (1/1).",
+  "play": [
+   "You cast Pyroclasm; it resolves.",
+   "Move to combat: Lagomos's trigger resolves. Before attacks, try to activate Lagomos's tap ability (refused).",
+   "Attack Opp with the Elemental token only. Combat damage.",
+   "End step: the delayed trigger resolves. Then activate Lagomos's tap ability; search for Sol Ring."
+  ],
+  "expect": [
+   {
+    "what": "Pyroclasm kills all four Lab Elves; Lagomos survives with 2 damage on toughness 3.",
+    "rule": "704.5g, 120.3e"
+   },
+   {
+    "what": "In combat the tap ability can't be activated: only four creatures have died this turn.",
+    "rule": "602.1, 602.5"
+   },
+   {
+    "what": "The token is a 2/1 red Elemental with trample and haste; it attacks at once and Opp is at 38.",
+    "rule": "111.3, 702.10b"
+   },
+   {
+    "what": "At the beginning of the end step the token is sacrificed; Lagomos stays.",
+    "rule": "603.7, 701.21a"
+   },
+   {
+    "what": "The sacrificed token counts as the fifth creature that died this turn, so the tap ability is now legal, and Sol Ring goes to your hand.",
+    "rule": "700.4, 111.7, 701.23"
+   }
+  ]
+ },
+ {
+  "id": "R1-212",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, both at 40, 2 seats. You: Scute Swarm (1/1), High Market, 3 Forests (4 lands); Disciple of Freyalise // Garden of Freyalise and Rampant Growth in hand; library all Forests. Opp: nothing.",
+  "play": [
+   "You play the card as Garden of Freyalise and pay 3 life. Scute Swarm's trigger resolves.",
+   "You cast Rampant Growth with 2 Forests and fetch a Forest. Scute Swarm triggers.",
+   "In response you tap High Market and sacrifice Scute Swarm; it resolves. Then the Scute Swarm trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "The card may be played as a land with its Garden face; having paid 3 life (37) it enters untapped. Nothing is asked about sacrificing a creature (that is the other face).",
+    "rule": "712.9, 712.6e, 614.1c"
+   },
+   {
+    "what": "With five lands the first landfall makes a plain 1/1 green Insect token, not a copy.",
+    "rule": "608.2h, 111.3"
+   },
+   {
+    "what": "The land from Rampant Growth enters tapped and triggers landfall again.",
+    "rule": "305.4, 603.6a"
+   },
+   {
+    "what": "High Market: you gain 1 life and are at 38.",
+    "rule": "119.3"
+   },
+   {
+    "what": "With six lands the second trigger makes a token copy of Scute Swarm even though the original is already in the graveyard; no second plain Insect is made.",
+    "rule": "608.2h, 113.7a, 707.2"
+   }
+  ]
+ },
+ {
+  "id": "R1-213",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, everyone at 40, 3 seats. You: Saheeli, the Sun's Brilliance, Lab Dragon (5/5 red flying), 1 Island, 1 Mountain. Opp and Cara: nothing.",
+  "play": [
+   "You activate Saheeli (Island, Mountain, tap), targeting Lab Dragon; it resolves.",
+   "You attack: Lab Dragon at Opp, the token at Cara. Combat damage.",
+   "Go to the end step; the delayed trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "Saheeli can't target herself; Lab Dragon is a legal target.",
+    "rule": "601.2c, 602.2b"
+   },
+   {
+    "what": "The token is a 5/5 red flying Dragon that is an artifact creature; the original Lab Dragon doesn't become an artifact.",
+    "rule": "707.2, 707.9b"
+   },
+   {
+    "what": "The token has haste and may attack this turn, at a different player: Opp 35 and Cara 35.",
+    "rule": "702.10b, 802.2"
+   },
+   {
+    "what": "At the beginning of the end step you sacrifice only the token; Lab Dragon and Saheeli stay.",
+    "rule": "603.7, 701.21a"
+   }
+  ]
+ },
+ {
+  "id": "R1-214",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, both at 40, 2 seats. You: 3 Plains; The Restoration of Eiganjo and Wall of Omens in hand (no other cards). Library: all Forests except one basic Plains, third from the top. Opp: nothing, does nothing.",
+  "play": [
+   "You cast The Restoration of Eiganjo (3 Plains); it resolves. Chapter I resolves: you find the Plains.",
+   "Both turns pass with no other action (no land played). Your next turn: draw, then main phase 1 begins and chapter II triggers.",
+   "Chapter II resolves; you discard Wall of Omens. The follow-up trigger targets Wall of Omens in your graveyard and resolves.",
+   "Wall of Omens's trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "The Saga enters with one lore counter; chapter I puts the basic Plains in your hand, and the library is shuffled.",
+    "rule": "715.3a, 715.2b, 701.23"
+   },
+   {
+    "what": "The second lore counter comes on your next turn, as the main phase begins and after the draw; no chapter happens on Opp's turn.",
+    "rule": "715.3c, 505.4"
+   },
+   {
+    "what": "Discarding is optional and happens as chapter II resolves; only afterwards is a target chosen, so the Wall just discarded (mana value 2) is legal.",
+    "rule": "603.12, 608.2d"
+   },
+   {
+    "what": "Wall of Omens returns to the battlefield tapped, and its entering ability draws you a card.",
+    "rule": "603.6a"
+   },
+   {
+    "what": "You end with three cards in hand (the Plains and two Forests drawn), and the Saga stays with two lore counters.",
+    "rule": "121.1, 715.4"
+   }
+  ]
+ },
+ {
+  "id": "R1-215",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, both at 40, 2 seats. You: Ilharg, the Raze-Boar (6/6) on the battlefield, Raph & Mikey, Troublemakers in hand. Opp: Lab Bear (2/2).",
+  "play": [
+   "You attack Opp with Ilharg. Its trigger resolves; you put Raph & Mikey onto the battlefield attacking Opp.",
+   "Opp blocks Raph & Mikey with Lab Bear. You assign 2 to the Bear and 5 to Opp.",
+   "Go to the end step; the delayed trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "Raph & Mikey enter tapped and attacking without mana being paid.",
+    "rule": "508.4"
+   },
+   {
+    "what": "Their own attack ability doesn't trigger, since they were never declared as attackers: nothing is revealed from your library.",
+    "rule": "508.4, 508.3a"
+   },
+   {
+    "what": "They can be blocked. Ilharg deals 6 unblocked and Raph & Mikey trample over for 5: Opp at 29, Lab Bear dies.",
+    "rule": "702.19b, 510.1b"
+   },
+   {
+    "what": "At the beginning of the next end step Raph & Mikey return to your hand; Ilharg stays on the battlefield.",
+    "rule": "603.7, 603.7c"
+   }
+  ]
+ },
+ {
+  "id": "R1-216",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, both at 40, 2 seats. You: Insidious Fungus (1/2, a card), Yedora, Grave Gardener, 2 Forests. Opp: Lab Relic.",
+  "play": [
+   "You activate Insidious Fungus: {2} with the 2 Forests, sacrifice it, artifact mode, targeting Opp's Lab Relic.",
+   "Yedora's trigger resolves; you say yes. Then the Fungus's ability resolves.",
+   "You tap the face-down Forest for mana."
+  ],
+  "expect": [
+   {
+    "what": "Mode and target are chosen on activation, and the Fungus is sacrificed as a cost, so it is gone before anyone can respond.",
+    "rule": "602.2b, 601.2b, 601.2h"
+   },
+   {
+    "what": "Yedora triggers on that death; her trigger is above the Fungus's ability and resolves first, returning the Fungus face down as an untapped, nameless Forest that isn't a creature.",
+    "rule": "603.3, 603.10a, 708.2a"
+   },
+   {
+    "what": "The Fungus's ability still resolves though its source has left: Lab Relic is destroyed.",
+    "rule": "113.7a"
+   },
+   {
+    "what": "The new Forest can be tapped for {G} this turn and no longer has the Fungus's abilities.",
+    "rule": "305.6, 302.6, 708.2"
+   }
+  ]
+ },
+ {
+  "id": "R1-217",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, both at 40, 2 seats. You: Balefire Dragon (6/6 flying), 1 Mountain, 1 Plains, Boros Charm in hand. Opp: Lab Bear (2/2), Lab Elf (1/1), 1 Mountain, 1 Plains, Boros Charm in hand.",
+  "play": [
+   "You attack Opp with Balefire Dragon; no block is possible.",
+   "In the declare blockers step you cast Boros Charm, double strike mode, on Balefire Dragon; it resolves.",
+   "First combat damage. Balefire's trigger goes on the stack; in response Opp casts Boros Charm, indestructible mode; it resolves. Then Balefire's trigger resolves.",
+   "Second combat damage; Balefire's second trigger resolves. Finish the turn, cleanup included."
+  ],
+  "expect": [
+   {
+    "what": "With double strike Balefire deals 6 in the first combat damage step: Opp at 34, and its trigger resolves before the regular damage step.",
+    "rule": "702.4b, 510.3a"
+   },
+   {
+    "what": "Opp's Charm asks for no target and makes all Opp's permanents indestructible until end of turn.",
+    "rule": "700.2a, 611.2c"
+   },
+   {
+    "what": "Balefire's trigger deals 6 to each of Opp's creatures; Lab Bear and Lab Elf survive as indestructible.",
+    "rule": "702.12b"
+   },
+   {
+    "what": "Balefire hits again in the second damage step: Opp at 28, a second trigger, 6 more on each creature, and both still survive.",
+    "rule": "702.4b, 603.2c, 702.12b"
+   },
+   {
+    "what": "At cleanup the damage and the indestructible end together, so Lab Bear and Lab Elf are alive after the turn.",
+    "rule": "514.2"
+   }
+  ]
+ },
+ {
+  "id": "R1-218",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, both at 40, 2 seats. You: Cankerbloom (3/2), Lab Bear with two +1/+1 counters (4/4), The Ozolith with no counters, 5 Forests, Slippery Bogbonder in hand. Opp: Lab Relic.",
+  "play": [
+   "You cast Slippery Bogbonder (4 Forests); it resolves. Its trigger targets Cankerbloom; as it resolves you move both +1/+1 counters from Lab Bear onto Cankerbloom.",
+   "You activate Cankerbloom: {1} with the last Forest, sacrifice it, artifact mode, targeting Opp's Lab Relic. The Ozolith's trigger resolves, then Cankerbloom's ability.",
+   "Move to combat: The Ozolith's trigger targets Lab Bear; you choose to move the counters."
+  ],
+  "expect": [
+   {
+    "what": "Cankerbloom gets a hexproof counter and the two +1/+1 counters: 5/4 with hexproof. Lab Bear is back to 2/2.",
+    "rule": "122.1b, 122.5, 122.1a"
+   },
+   {
+    "what": "Sacrificed as a cost, Cankerbloom triggers The Ozolith, whose trigger resolves first: The Ozolith gets two +1/+1 counters and one hexproof counter.",
+    "rule": "603.10a, 122.8, 603.3"
+   },
+   {
+    "what": "Opp's Lab Relic is destroyed although Cankerbloom is gone.",
+    "rule": "113.7a"
+   },
+   {
+    "what": "At the beginning of combat all three counters move together (not just some): Lab Bear is 4/4 with hexproof, and The Ozolith has none.",
+    "rule": "122.5, 122.1b, 603.4"
+   }
+  ]
+ },
+ {
+  "id": "R1-219",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, both at 40, 2 seats. You: Lab Bear (2/2), 5 Forests; Springheart Nantuko, Rampant Growth and a Forest in hand; library all Forests. Opp: nothing.",
+  "play": [
+   "You cast Springheart Nantuko for its bestow cost {1}{G} (2 Forests) on Lab Bear; it resolves.",
+   "You play the Forest. Nantuko's trigger resolves; you pay {1}{G} (2 Forests).",
+   "You cast Rampant Growth with the last 2 untapped Forests and fetch a Forest. Nantuko's trigger resolves; you don't pay (you have no mana left)."
+  ],
+  "expect": [
+   {
+    "what": "The bestowed Nantuko is an Aura on Lab Bear and not a creature; Lab Bear is 3/3.",
+    "rule": "702.103b, 608.3c"
+   },
+   {
+    "what": "The payment is offered as the landfall trigger resolves. Paid, it makes a token copy of Lab Bear and no Insect.",
+    "rule": "608.2g, 118.12, 707.2"
+   },
+   {
+    "what": "The token is a plain 2/2 Lab Bear: neither the Aura nor its +1/+1 is copied.",
+    "rule": "707.2"
+   },
+   {
+    "what": "The land from Rampant Growth triggers landfall too; not paid, it makes a 1/1 green Insect token instead.",
+    "rule": "305.4, 603.6a, 118.12"
+   },
+   {
+    "what": "You end with Lab Bear (3/3, Nantuko attached), a Lab Bear token (2/2) and one Insect token (1/1).",
+    "rule": "707.2, 111.3"
+   }
+  ]
+ },
+ {
+  "id": "R1-220",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, both at 40, 2 seats. You: Urabrask's Forge with no counters, Cankerbloom, 1 Forest. Opp: nothing, does nothing.",
+  "play": [
+   "Move to combat: the Forge's trigger resolves.",
+   "Still at the beginning of combat, you activate Cankerbloom: {1} with the Forest, sacrifice it, proliferate mode; on resolution choose the Forge.",
+   "Attack Opp with the Horror token. Combat damage. End step: the delayed trigger resolves.",
+   "Opp's turn passes. Your next turn: go to combat, the Forge's trigger resolves, attack Opp with the new token. End step: its delayed trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "The counter goes on first, so the first Horror is 1/1 with trample and haste, not 0/1.",
+    "rule": "608.2c, 608.2h"
+   },
+   {
+    "what": "After proliferate the Forge has 2 oil counters, but the Horror stays 1/1: X was fixed when the token was made. Opp goes to 39.",
+    "rule": "701.34a, 608.2h, 111.3"
+   },
+   {
+    "what": "At the end step the Horror is sacrificed; the Forge stays with its 2 counters.",
+    "rule": "603.7, 701.21a"
+   },
+   {
+    "what": "On your next turn the Forge goes to 3 oil counters and makes a 3/1 Horror, which attacks at once: Opp at 36.",
+    "rule": "608.2h, 702.10b"
+   },
+   {
+    "what": "The second Horror is also sacrificed at that turn's end step, so you have no Horror left.",
+    "rule": "603.7"
+   }
+  ]
  }
 ]
