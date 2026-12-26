@@ -3384,13 +3384,17 @@ class Live {
     const total = spellCost(this.view, this.behaviourOf, seat, iid, 0, null, [], { faceDown: true });
     if (total?.usedEffects?.length) this.snap = { ...this.snap, overlay: total.usedEffects.reduce((o, seq) => applyOverlay(o, { type: 'player_effect_remove', seq }), this.snap.overlay) };
     if (total && !pay?.self) cast.manaSpent = pay?.short ? Math.max(0, Math.min(total.total, pay.short.paid)) : total.total; // 601.2h: paid short = what was paid
+    const floating = poolTotal(this.snap.pool?.[String(seat)]);
     this.payMana(seat, total ? partsText(total.parts) : '{3}', total?.total ?? 3, name, { self: pay?.self, short: pay?.short, ...(total ? { parts: total.parts } : {}), for: { kind: 'spell', iid, typeLine: 'Creature' } });
+    this.noteManaSpent(seat, cast, floating + (this.flexAdded[String(seat)] ?? 0), total?.total ?? 3, !!pay?.self);
     this.stack = applyStack(this.stack, { type: 'push', seat, item: { kind: 'spell', controller: seat, source: { iid, oracleId: null, name }, ability: null, effects: [], targets: {}, text: name, origin: 'engine', cast } });
     const prior = this.snap.casts[String(seat)] ?? [];
     this.snap = { ...this.snap, casts: { ...this.snap.casts, [String(seat)]: [...prior, 'Creature'] } };
     const ls = listenersOf(this.table, this.behaviourOf);
-    const d = detectAndRemember(this.view, [{ kind: 'cast', seat, iid, obj: { iid, name: '', controller: seat, owner: card.owner, typeLine: 'Creature', power: 2, toughness: 2, colors: [], manaValue: 0 } /* 708.2a: no colour, no mana cost */, priorCasts: prior, info: cast }], ls, ls);
+    const ev: Extract<GameEvent, { kind: 'cast' }> = { kind: 'cast', seat, iid, obj: { iid, name: '', controller: seat, owner: card.owner, typeLine: 'Creature', power: 2, toughness: 2, colors: [], manaValue: 0 } /* 708.2a: no colour, no mana cost */, priorCasts: prior, info: cast };
+    const d = detectAndRemember(this.view, [ev], ls, ls);
     this.snap = { ...this.snap, overlay: d.overlay };
+    this.manaSpentTriggers(seat, iid, cast, ev);
     this.pushTriggers(d.triggered);
   }
 
@@ -5790,7 +5794,8 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
       const after = r.events.reduce(apply, table);
       const snap = snapshotOf(after);
       // 603.3d: what is on the stack with a target still to choose (the engine stopped at that question) asks for it now, never resolves without.
-      if (!snap || snap.pending || !snap.stack.items.some((i) => targetSlots(i.effects).some((s) => s.kind !== 'player' && i.targets[s.slot] === undefined))) return r;
+      // (And what triggered and still waited to go there does now, 603.3b.)
+      if (!snap || snap.pending || (!snap.waiting && !snap.stack.items.some((i) => targetSlots(i.effects).some((s) => s.kind !== 'player' && i.targets[s.slot] === undefined)))) return r;
       const more = runStep(after, { kind: 'cancel', seat }, behaviourOf, [], snap, rng);
       return more.error ? r : { events: [...r.events, ...more.events] };
     }
@@ -6262,10 +6267,12 @@ function undoOf(events: TableEvent[], before: TableState): TableEvent[] | null {
 
 function stuckStep(table: TableState, prior: RulesSnapshot, action: RulesAction, what: string, /** The item on top of the stack as it gave up. */ top?: string): RulesStepResult {
   const { pending: _p, revealed: _r, ...rest } = prior;
-  void _p; void _r;
+  void _r;
   const words = stuckWords(what);
   const on = jamOf(table, prior, action, top);
-  const snap: RulesSnapshot = { ...rest, private: {}, stuck: { what, action: action.kind, ...(on ? { on } : {}), ...(on && on === prior.jammed ? { again: true } : {}) }, notes: [...(prior.notes ?? []), words].slice(-MAX_NOTES), recent: [words] };
+  // 603.3: what a payment, or a gift, inside the resolution given up on had set off did trigger: it goes on the stack once the engine goes on.
+  const held = _p?.kind === 'resolve' ? _p.held ?? [] : [];
+  const snap: RulesSnapshot = { ...rest, private: {}, ...(held.length ? { waiting: { triggered: [...(prior.waiting?.triggered ?? []), ...held], items: prior.waiting?.items ?? [] } } : {}), stuck: { what, action: action.kind, ...(on ? { on } : {}), ...(on && on === prior.jammed ? { again: true } : {}) }, notes: [...(prior.notes ?? []), words].slice(-MAX_NOTES), recent: [words] };
   return { events: [{ type: 'rules', seat: 'seat' in action ? action.seat : table.activeSeat, state: snap as unknown as NonNullable<TableState['rules']> }] };
 }
 
