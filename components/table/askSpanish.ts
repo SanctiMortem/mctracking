@@ -344,7 +344,7 @@ function effect(e: Effect, env: Env): string {
     case 'choose': return e.what ? `${act(e.who, env, 'elegir', 'elige')} ${spec(e.what, env)}` : no();
     case 'target': return e.anyNumber || e.upTo ? no() : `elegir ${WHO[e.who] ?? no()}`;
     case 'extra_land': return mine(e.who, env) ? `jugar ${e.amount === 1 ? 'una tierra adicional' : `${e.amount} tierras adicionales`}${lasts(e.duration)}` : no();
-    case 'add_mana': return e.choice || e.amount !== undefined && e.amount !== 1 || !e.produces?.length ? no() : `${act(e.who, env, 'agregar', 'agrega')} ${e.produces.join('')}`;
+    case 'add_mana': return e.choice || typeof (e.amount ?? 1) !== 'number' || !e.produces?.length || Number(e.amount ?? 1) * e.produces.length > 10 ? no() : `${act(e.who, env, 'agregar', 'agrega')} ${e.produces.join('').repeat(Number(e.amount ?? 1))}`;
     case 'reveal_until': {
       if (e.count !== undefined && e.count !== 1 || e.attacking || !mine(e.who, env) || !reads(e.who, env)) no();
       const to = e.to === 'battlefield' ? `en el campo de batalla${arrives(e)}` : e.to === 'hand' ? 'en tu mano' : e.to === 'library_top' ? 'arriba' : e.to === 'graveyard' ? 'en tu cementerio' : e.to === 'exile' ? 'en el exilio' : no();

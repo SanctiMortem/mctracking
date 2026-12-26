@@ -650,13 +650,14 @@ function notCast(env: CondEnv): false | null {
  * replaced by its number ("mana value less than its mana value" → "less than 5", "deal damage equal to its
  * power" → "deal 7 damage"). Amounts it can't work out stay as they are.
  */
-export function withKnownAmounts<T>(x: T, env: CondEnv): T {
+export function withKnownAmounts<T>(x: T, env: CondEnv & { /** "That" is something not chosen yet (the target being asked for): an amount about it isn't known (608.2h). */ noThat?: boolean }): T {
   const isAmount = (o: Record<string, unknown>) => 'countOf' in o || ('counters' in o && 'on' in o) || ('stat' in o && 'of' in o) || 'aggregate' in o || 'devotion' in o || 'countPlayers' in o;
   const walk = (v: unknown, depth: number): unknown => {
     if (!v || typeof v !== 'object' || depth > 12) return v;
     if (Array.isArray(v)) return v.map((y) => walk(y, depth + 1));
     const o = v as Record<string, unknown>;
     if (isAmount(o)) {
+      if (env.noThat && JSON.stringify(o).includes('"quantifier":"that"')) return v;
       try { const n = evalAmount(o as never, env); if (typeof n === 'number') return n; } catch { /* words only */ }
       return v;
     }
