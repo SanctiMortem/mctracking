@@ -43,13 +43,14 @@ import { unknownNote, unknownNoteAt } from './unknown';
 import { evalAmount, withKnownAmounts } from './conditions';
 import { cardPT, charsFor, summoningSick } from './characteristics';
 import { activateVerdict, cantPayLife, activatesAsThoughHaste, attackProblems, cantTurnFaceUp, castVerdict, exiledWithGrant, playerCant, playFrom, playerUntargetable as ruleUntargetable, tableRules, uncounterable, ownPlayFrom, playFromKey, countersBarred, mayPlayNow } from './restrictions';
-import { drawInstead, lifeReplaced, modifyDamage, revealFromHand, revealWords, eventsAsReplaced } from './replace';
+import { drawInstead, lifeReplaced, millCount, modifyDamage, revealFromHand, revealWords, eventsAsReplaced } from './replace';
 import { enchantSpec } from './catalog';
 import { FACE_DOWN_PART, cardFront, castForms, castPart, formInfo, landForms, costColors, doorLocked, halfManaValue, halvesOf, isModalDfc, isOmen, layoutOf, ownManaCost, partInfo, type SpellPart } from './halves';
 import { ALT_KINDS, NOT_ALTERNATIVE, altCosts, altCostWhyNot, emergeChoices, exiledAfter, impendingCounters, overloaded, prototypeOf } from './altCosts';
 import { isPrepared, prepareSpellOf } from './prepared';
 import { BESTOW_TARGET, bestowFromGraveyard } from './altCosts';
 import { grantedListeners, grantedSpellKeywords, keywordCost, withAllGranted } from './keywordAbilities';
+import { finalChapter, isChapterOf } from './sagas';
 import { liveStatics, choiceAllows, covers, levelOf } from './statics';
 import { applyTableEvents, detectAndRemember, enchantsPlayer, happenedIf, isSaga, keywordsOf, recording, reflexiveHolds, settle, stateTriggers, tableIf, type BehaviourOf } from './run';
 import { defaultAnswer } from './sandbox';
@@ -840,12 +841,12 @@ class Live {
       if (e.kind === 'draws' && e.iid && this.table.cards[e.iid]) this.unshown.drawn.push({ seat: e.seat, name: nameOfCard(this.table, e.iid) });
       if (e.kind === 'milled' && e.obj.name) this.unshown.milled.push(e.obj.name);
     }
-    if (this.midResolution || this.holdSba) this.unchecked = [...new Set([...this.unchecked, ...commandersAway(this.table).filter((x) => !commandersAway(before).includes(x))])];
+    if (this.midResolution || this.holdSba) this.unchecked = [...new Set([...this.unchecked, ...commandersAway(this.table).filter((x) => !commandersAway(before).includes(x)), ...this.table.players.filter((p) => (p.failedDraws ?? 0) > (before.players[p.seat]?.failedDraws ?? 0)).map((p) => `draw:${p.seat}`)])];
     else this.unchecked = [];
     // 708.9: a face-down permanent is shown to everyone as it leaves the battlefield. In a graveyard or in exile the
-    // card lies face up; going to a hand or library, or leaving with its owner, the engine says what it was.
+    // card lies face up; going to a hand or library, the engine says what it was (leaving with its owner: leaveGame does).
     for (const e of s.happened) {
-      if (e.kind !== 'leaves' || !e.obj.faceDown || !e.obj.iid || e.obj.isToken || !(e.to === 'hand' || e.to === 'library' || e.to === null)) continue;
+      if (e.kind !== 'leaves' || !e.obj.faceDown || !e.obj.iid || e.obj.isToken || !(e.to === 'hand' || e.to === 'library')) continue;
       const was = before.cards[e.obj.iid]?.faceDown ? before.defs[before.cards[e.obj.iid].defId]?.name : undefined;
       if (was) this.note(`${publicName(before, e.obj.iid)} was ${was}: revealed as it left the battlefield (708.9)`);
     }
@@ -886,14 +887,18 @@ class Live {
     // A card the engine doesn't know (fully) entered: say so, once (never for a face-down one).
     for (const e of s.happened) if (e.kind === 'enters' && e.obj.iid) this.sayIfUnknown(e.obj.iid);
     this.pushTriggers([...s.triggered, ...revealed, ...(typeof alsoTriggered === 'function' ? alsoTriggered() : alsoTriggered).filter((t) => t.event.kind !== 'keyword_action' || t.event.name !== 'reflexive' || reflexiveHolds(this.view, this.behaviourOf, t))]);
-    if (!this.midResolution) { this.sacrificeFinishedSagas(); this.checkBattles(); }
-    // 603.8: a state trigger, once: not again while the same ability of the same permanent waits or is on the stack.
-    if (!this.midResolution && !this.holdSba) {
-      const waits = new Set([...this.stack.items, ...this.stack.pendingTriggers].flatMap((i) => (i.kind === 'triggered' && i.source.iid && i.ability ? [`${i.source.iid}|${i.ability.face}|${i.ability.index}`] : [])));
-      const now = stateTriggers(this.view, this.behaviourOf).filter((t) => !waits.has(`${t.sourceIid}|${t.face}|${t.index}`) && !this.heldTriggers.some((h) => h.event.kind === 'state' && h.sourceIid === t.sourceIid && h.face === t.face && h.index === t.index));
-      if (now.length) this.pushTriggers(now);
-    }
+    // (Not while a cost is being paid, 704.3: they wait with the other state-based actions.)
+    if (!this.midResolution && !this.holdSba) { this.sacrificeFinishedSagas(); this.checkBattles(); }
+    if (!this.midResolution && !this.holdSba) this.pushStateTriggers();
     this.runPendingThen();
+  }
+
+  /** 603.8: a state trigger, once: not again while the same ability of the same permanent waits or is on the stack. Whether there were any. */
+  private pushStateTriggers(): boolean {
+    const waits = new Set([...this.stack.items, ...this.stack.pendingTriggers].flatMap((i) => (i.kind === 'triggered' && i.source.iid && i.ability ? [`${i.source.iid}|${i.ability.face}|${i.ability.index}`] : [])));
+    const now = stateTriggers(this.view, this.behaviourOf).filter((t) => !waits.has(`${t.sourceIid}|${t.face}|${t.index}`) && !this.heldTriggers.some((h) => h.event.kind === 'state' && h.sourceIid === t.sourceIid && h.face === t.face && h.index === t.index));
+    if (now.length) this.pushTriggers(now);
+    return now.length > 0;
   }
 
   /** 400.7: what a spell was given ends when it leaves the stack without becoming a permanent (countered): its card is a new object. */
@@ -961,16 +966,16 @@ class Live {
    * it waiting on the stack, is sacrificed.
    */
   private sacrificeFinishedSagas() {
-    let busy: Set<string> | null = null;
     const done: TableEvent[] = [];
     for (const p of this.table.players) for (const iid of p.zones.battlefield) {
       if (!isSaga(this.table, iid)) continue;
       const c = this.table.cards[iid];
-      const b = this.behaviourOf(c.copyOf ?? c.defId);
-      const last = Math.max(0, ...(b?.faces[c.faceIndex]?.abilities ?? []).flatMap((a) => (a.kind === 'triggered' && a.event.on === 'chapter' ? a.event.chapters : [])));
+      const last = finalChapter(this.view, this.behaviourOf, iid);
       if (!last || (c.counters.lore ?? 0) < last) continue;
-      busy ??= new Set([...this.stack.items, ...this.stack.pendingTriggers].flatMap((i) => (i.kind === 'triggered' && i.source.iid ? [i.source.iid] : [])));
-      if (busy.has(iid)) continue;
+      // (Only its chapter abilities keep it, and one that triggered but isn't on the stack yet does too.)
+      const own = withAllGranted(this.view, this.behaviourOf, iid, this.behaviourOf(c.copyOf ?? c.defId));
+      if ([...this.stack.items, ...this.stack.pendingTriggers].some((i) => isChapterOf(i, iid, own))) continue;
+      if (this.heldTriggers.some((t) => t.sourceIid === iid && t.event.kind === 'counter_placed')) continue;
       done.push({ type: 'move', seat: c.controller, iids: [iid], to: 'graveyard', sacrifice: true });
       this.note(`${nameOfCard(this.table, iid)}: its last chapter is done, so it's sacrificed (715.4)`);
     }
@@ -986,12 +991,14 @@ class Live {
     const done: TableEvent[] = [];
     for (const p of this.table.players) for (const iid of p.zones.battlefield) {
       const c = this.table.cards[iid], d = this.table.defs[c.copyOf ?? c.defId];
-      const typeLine = d?.faces?.[c.faceIndex]?.typeLine ?? d?.typeLine;
-      if (c.faceDown || !isBattle(typeLine)) continue;
+      if (c.faceDown || !isBattle(d?.faces?.[c.faceIndex]?.typeLine ?? d?.typeLine)) continue;
+      // What it is now, after layers: one that is only a land at the moment has no defense to lose and no protector.
+      const typeLine = charsFor(this.view, this.behaviourOf)(iid)?.typeLine;
+      if (!isBattle(typeLine)) continue;
       // (One with no defense counters at all counts too, unless the engine doesn't know its defense: then they are put by hand.)
       const known = this.behaviourOf(c.copyOf ?? c.defId)?.faces[c.faceIndex]?.defense !== undefined;
       if (c.counters.defense === undefined ? known : c.counters.defense <= 0) {
-        if ([...this.stack.items, ...this.stack.pendingTriggers].some((i) => i.kind === 'triggered' && i.source.iid === iid)) continue;
+        if ([...this.stack.items, ...this.stack.pendingTriggers].some((i) => i.kind === 'triggered' && i.source.iid === iid) || this.heldTriggers.some((t) => t.sourceIid === iid)) continue;
         done.push({ type: 'move', seat: c.owner, iids: [iid], to: 'graveyard' });
         this.note(`${nameOfCard(this.table, iid)} has no defense left (704.5v)`);
         continue;
@@ -2529,8 +2536,8 @@ class Live {
     const b = this.behaviourOf(card.copyOf ?? card.defId);
     // 101.2: "can't cast spells" also stops a spell an effect lets you cast as it resolves (cascade, "you may cast it").
     // (A card with two halves and none named yet: each is judged as the choice is offered, below.)
-    const barred = (as: SpellPart | undefined): boolean => {
-      const v = castVerdict(this.view, this.behaviourOf, seat, iid, zone as ZoneId, as);
+    const barred = (as: SpellPart | undefined, x?: number): boolean => {
+      const v = castVerdict(this.view, this.behaviourOf, seat, iid, zone as ZoneId, as, x);
       if (v.refuse && !duringResolution) throw new Error(v.refuse);
       const word = v.refuse ? `${as?.name || def?.name || 'That card'} isn't cast: ${v.refuse}` : v.check;
       if (word) this.note(word);
@@ -2711,6 +2718,8 @@ class Live {
     }
     // "X can't be 0" (Lair of the Hydra, some X spells): refused as it's cast.
     if (cast.x === 0 && !duringResolution && /\{X\}/.test(castCost ?? '') && xCantBeZero({ oracleText: part?.text ?? def.oracleText })) throw new Error(`${def.name}: X can't be 0`);
+    // 601.3a, 202.3e: its mana value counts the X chosen: "can't cast spells with even mana values" is asked again now.
+    if (/\{X\}/.test((part ? part.manaCost : def.manaCost) ?? '') && barred(part, /\{X\}/.test(castCost ?? '') ? cast.x ?? 0 : 0)) return false;
     const kicker = b?.faces[face]?.abilities.find((a) => a.kind === 'keyword' && /^(multi)?kicker$/.test(a.name.toLowerCase()));
     if (kicker && cast.kicked === undefined) {
       const multi = kicker.kind === 'keyword' && kicker.name.toLowerCase() === 'multikicker';
@@ -4280,7 +4289,8 @@ class Live {
     let lifeChanges: boolean | undefined;
     return {
       keywordsOf: keywordsOf(this.table, this.behaviourOf, this.snap.overlay), charsOf: charsFor(this.view, this.behaviourOf),
-      damageMod: (src: Parameters<typeof modifyDamage>[0], to: Parameters<typeof modifyDamage>[1], n: number, now?: TableState) => modifyDamage(src, to, n, false, { view: now ? { ...this.view, table: now } : this.view, behaviourOf: this.behaviourOf, choose: this.choose, notes: this.snap.notes, ...shields }),
+      damageMod: (src: Parameters<typeof modifyDamage>[0], to: Parameters<typeof modifyDamage>[1], n: number, now?: TableState, shieldCounters?: ReplaceCtx['shieldCounters'], rules?: RulesOverlay) => modifyDamage(src, to, n, false, { ...(shieldCounters ? { shieldCounters } : {}), view: now || rules ? { table: now ?? this.table, overlay: rules ?? this.view.overlay } : this.view, behaviourOf: this.behaviourOf, choose: this.choose, notes: this.snap.notes, ...shields }),
+      millCount: (seat: SeatId, n: number, now?: TableState) => millCount(seat, n, { view: now ? { ...this.view, table: now } : this.view, behaviourOf: this.behaviourOf, choose: this.choose, notes: this.snap.notes }),
       onStack: this.stack.items.map((i) => i.id), stackItems: this.stack.items, goneItems: () => this.stack.history.map((h) => h.item), overlay: this.snap.overlay, answers, mana: this.manaCoverNow, castCost: this.castCostNow, drawInstead: (seat: SeatId) => drawInstead(this.view, this.behaviourOf, seat), shuffle: (cards: string[]) => shuffled(cards, this.resolveRng), memory: this.snap.overlay.memory, rules: this.rules,
       asTransforms: (iid: string) => this.asTransformsOf(iid),
       drawnThisTurn: this.snap.drawn?.turn === this.table.turn ? this.snap.drawn.iids : [],
@@ -4875,7 +4885,9 @@ class Live {
     this.runPendingThen();
     // 704.5x: a battle whose protector left while it was attacked gets its new one as combat ends.
     this.checkBattles();
-    if (r.advance.step === 'cleanup' && (triggered.length || r.sba.length)) this.snap = { ...this.snap, cleanupAgain: true };
+    // 603.8: a state can come about as a step begins too (an "until end of turn" effect ends, damage is dealt).
+    const state = this.pushStateTriggers();
+    if (r.advance.step === 'cleanup' && (triggered.length || r.sba.length || state)) this.snap = { ...this.snap, cleanupAgain: true };
     // 514.3: a cleanup step where nothing happened ends the turn without anyone getting priority.
     else if (r.advance.step === 'cleanup' && !this.snap.pending && !this.stack.items.length && !this.stack.pendingTriggers.length) this.nextStep([]);
     // Combat once attackers are declared: a step with nothing on the stack and nothing to answer
@@ -6383,6 +6395,7 @@ function swapOverlaySeats(o: RulesOverlay, sw: (s: SeatId) => SeatId): RulesOver
     // Who made the rules of this combat, or of an extra one.
     ...(o.combatOnly?.by !== undefined ? { combatOnly: { ...o.combatOnly, by: sw(o.combatOnly.by) } } : {}),
     ...(o.extraCombatOnly ? { extraCombatOnly: o.extraCombatOnly.map((x) => (x?.by !== undefined ? { ...x, by: sw(x.by) } : x)) } : {}),
+    ...(o.extraPhases ? { extraPhases: o.extraPhases.map((x) => (x.only?.by !== undefined ? { ...x, only: { ...x.only, by: sw(x.only.by) } } : x)) } : {}),
     ...(o.skips ? { skips: o.skips.map((s) => ({ ...s, seat: sw(s.seat) })) } : {}),
     ...(o.cityBlessing ? { cityBlessing: bySeat(o.cityBlessing) } : {}),
     ...(o.ringTempted ? { ringTempted: bySeat(o.ringTempted) } : {}),

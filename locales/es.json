@@ -2390,7 +2390,10 @@
         "drawAll": "Robar las {{n}}",
         "fromTop": "La carta superior de tu biblioteca",
         "regenerate": "Regenerar {{card}} (girado, fuera de combate)",
-        "umbra": "En su lugar se destruye {{card}} (umbra armor)"
+        "umbra": "En su lugar se destruye {{card}} (umbra armor)",
+        "shieldCounter": "Quitar un contador de escudo",
+        "finality": "Contador de finalidad (se exilia)",
+        "exileInstead": "Exiliarlo en su lugar"
       },
       "w": {
         "door": "puerta",
@@ -2582,7 +2585,7 @@
       "revealTappedAnyway": "¿Mostrar {{what}} de tu mano mientras {{card}} entra? (entra girada de todos modos)",
       "revealToEnter": "¿Mostrar {{what}} de tu mano para que {{card}} entre enderezada?",
       "revealFor": "¿Mostrar {{what}} de tu mano para {{card}}?",
-      "regenerateOrArmor": "{{card}} sería destruido. Un escudo de regeneración y umbra armor lo reemplazan: ¿cuál se aplica?",
+      "destroyedInstead": "{{card}} sería destruido y varios efectos lo reemplazan. ¿Cuál se aplica?",
       "enchantPlayer": "{{card}}: ¿a qué jugador encanta?",
       "enchantOpponent": "{{card}}: ¿a qué oponente encanta?",
       "handSizeWhy": "Descarta {{name}}: puedes quedarte con {{max}} cartas ({{why}})",
@@ -2716,6 +2719,7 @@
       "upkeepPay": "Cumulative upkeep: {{cost}} por {{card}} ({{n}} contadores age) o sacrifícalo",
       "upkeepPay_one": "Cumulative upkeep: {{cost}} por {{card}} ({{n}} contador age) o sacrifícalo",
       "damageTo": "{{x}} de daño a {{to}}",
+      "cardsToMill": "{{x}} carta(s) a moler",
       "countersTo": "{{x}} contador(es) {{counter}} en {{to}}",
       "ringBearer": "El Anillo te tienta — ¿qué criatura es tu portador del Anillo?"
     },

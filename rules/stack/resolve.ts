@@ -47,6 +47,7 @@ import { tick } from '../engine/budget';
 import { canPayRest as canPayParts, energyOf, isEnergy } from '../engine/payable';
 import { AGE, mark, PART, startsEvent, STEP, unmark, verbOf, verbsIn } from './parts';
 import { excessDamage, lifelinkGain } from '../engine/excess';
+import { shieldCounters, type ShieldCounters } from '../engine/shieldCounters';
 import { permanentUntargetable, sourceOf, type QualitySource } from '../engine/protection';
 import { mergeCopyExceptions } from '../engine/copyExceptions';
 
@@ -669,7 +670,9 @@ export interface ResolveContext {
   lifeReplaced?: () => boolean;
   boardSoFar?: (tableEvents: TableEvent[], overlayEvents: OverlayEvent[]) => { table: TableState; overlay: RulesOverlay; charsOf: (iid: string) => ObjInfo | null; /** Those table events, as the replacement effects make them. */ events?: TableEvent[] };
   /** Damage after prevention and doubling (rules/engine/replace.ts `modifyDamage`). */
-  damageMod?: (source: ObjInfo, to: { seat: SeatId } | { iid: string }, amount: number, /** The table as this resolution's earlier instructions left it, when they moved something (608.2c, 614.4). */ now?: TableState) => number;
+  damageMod?: (source: ObjInfo, to: { seat: SeatId } | { iid: string }, amount: number, /** The table as this resolution's earlier instructions left it, when they moved something (608.2c, 614.4). */ now?: TableState, /** The shield counters on what is damaged, and where one taken off goes (122.1c). */ counters?: (iid: string) => ShieldCounters, /** The overlay, when an earlier instruction made a rule. */ rules?: RulesOverlay) => number;
+  /** How many cards this player mills when told to mill `n` (rules/engine/replace.ts `millCount`). */
+  millCount?: (seat: SeatId, n: number, now?: TableState) => number;
   /** "Can't" rules in force (can't be countered, can't be sacrificed, hexproof players, search limits): rules/engine/restrictions.ts. */
   rules?: import('../engine/restrictions').TableRules;
   /** "As this transforms into …, you get an emblem": what the face a permanent is about to turn to says happens as it does. */
@@ -1958,6 +1961,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     }
     return board;
   };
+  /** The overlay it finds, when an earlier one made a rule ("damage can't be prevented this turn. … deals 3 damage", 608.2c). */
+  const rulesBefore = (): RulesOverlay | undefined => {
+    const made = out.overlayEvents.slice(0, nowAt[1]);
+    return ctx.charsAfter && made.some((e) => e.type === 'player_effect' || (e.type === 'effect' && e.effect.kind === 'rule')) ? ctx.charsAfter(made).overlay : undefined;
+  };
   /** While "for each opponent, … target … that player controls" runs: the player whose turn in the loop it is. */
   let eachPlayerNow: SeatId | undefined;
   /** The effect being carried out. */
@@ -2391,6 +2399,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   };
   /** Counts the damage effects of this resolution: one effect's damage is dealt at the same time (120.3f: one lifelink gain per source). */
   let damageBatch = 0;
+  /** Where, in this resolution's events, the damage dealt now at the same time begins. */
+  let damageFrom = 0;
   /** Damage to a player or object; from this item's source unless `from` names another object (fight). */
   const damageTo = (t: Target, dealt: number, from?: string, was?: ObjInfo) => {
     let n = dealt;
@@ -2401,7 +2411,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     const last = !was && !from && src ? sourceAsLast(src) : null;
     const srcKw = was ? was.keywords ?? [] : last?.keywords ?? kw(src);
     const srcInfo = was || (last && { ...last, keywords: srcKw }) || (src && ofSpell(src, asNow(src, srcKw))) || { controller: me, typeLine: '', name: from ? publicName(table, from, '') : item.source.name };
-    if (ctx.damageMod) n = ctx.damageMod(srcInfo, 'seat' in t ? { seat: t.seat } : { iid: t.iid }, n, boardBefore());
+    if (ctx.damageMod) n = ctx.damageMod(srcInfo, 'seat' in t ? { seat: t.seat } : { iid: t.iid }, n, boardBefore(), shieldCounters(out.tableEvents, damageFrom, (iid) => table.cards[iid]?.counters.shield ?? 0), rulesBefore());
     if (n <= 0) return;
     // 120.4a / 120.10: how much of it is excess, from the state as it is dealt (damage and counters this resolution already dealt counted).
     let excess = 0;
@@ -3192,12 +3202,12 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       case 'draw':
       case 'mill': {
         const who = players(e.who, i);
-        const n = amountOrChosen(e.amount, e);
-        if (!who || n === null) return manual(`${e.kind} ${amountWords(e.amount)} (choose who / how many)`);
+        const all = amountOrChosen(e.amount, e);
+        if (!who || all === null) return manual(`${e.kind} ${amountWords(e.amount)} (choose who / how many)`);
         const milled: string[] = [];
         for (const seat of who) {
           if (!hasCards(seat)) continue;
-          const instead = e.kind === 'draw' && n > 0 ? ctx.drawInstead?.(seat) : null;
+          const instead = e.kind === 'draw' && all > 0 ? ctx.drawInstead?.(seat) : null;
           if (instead) {
             // 121.2, 614.11a: card by card, so what comes next in this resolution finds the cards that are really there.
             let drew = 0;
@@ -3207,7 +3217,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
               library[seat] = library[seat].slice(k);
               drew += k;
             };
-            for (let left = n; left > 0; left--) {
+            for (let left = all; left > 0; left--) {
               const { q, means } = drawQuestion(instead, seat, seatName(seat), left);
               const so = [...drawnNow, ...foundNow].filter((x) => table.cards[x]?.owner === seat).map((x) => objInfo(table, x)?.name ?? '').filter(Boolean);
               const a = ask(so.length ? { ...q, drawn: so } : q);
@@ -3229,7 +3239,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             tally.cards_drawn_this_way += drew; tally.drawnBy[seat] = (tally.drawnBy[seat] ?? 0) + drew; didBy[seat] = drew > 0;
             continue;
           }
-          out.tableEvents.push({ type: e.kind, seat, count: n });
+          // 614.1a: "… mills that many plus four instead": said now, so the cards it mills are known to what comes next.
+          const mills = e.kind === 'mill' ? ctx.millCount?.(seat, all, boardBefore()) : undefined, n = mills ?? all;
+          out.tableEvents.push({ type: e.kind, seat, count: n, ...(mills !== undefined ? { asked: true as const } : {}) });
           // Later effects of this item see the drawn / milled cards where they went (Growth Spiral).
           for (const iid of library[seat].slice(0, n)) { moved[iid] = e.kind === 'draw' ? 'hand' : 'graveyard'; if (e.kind === 'draw') drawnNow.add(iid); }
           if (e.kind === 'mill') milled.push(...library[seat].slice(0, n).filter((x) => !table.cards[x]?.isToken));
@@ -3288,7 +3300,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       }
       case 'damage': {
         // (Records write "to each creature and each opponent" as two damage effects in a row: still one event.)
-        if (i <= 0 || item.effects[i - 1]?.kind !== 'damage') damageBatch++;
+        if (i <= 0 || item.effects[i - 1]?.kind !== 'damage') { damageBatch++; damageFrom = out.tableEvents.length; }
         // 120.1: the source is this card, or the objects the card names ("each creature you control deals damage
         // equal to its power to …"): each deals its own amount ("its power" is that source's).
         if (e.source && e.source.quantifier !== 'this') {
@@ -4882,6 +4894,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         };
         const pa = Math.max(0, power(a)), pb = Math.max(0, power(b));
         // 701.14c: a creature fighting itself deals damage to itself twice.
+        damageFrom = out.tableEvents.length;
         if (a === b) { damageTo({ iid: a }, pa * 2, a); return; }
         damageTo({ iid: b }, pa, a);
         damageTo({ iid: a }, pb, b);
@@ -4917,9 +4930,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       case 'extra_combat': {
         // 500.8: "there's an additional combat phase after this one" (Aurelia, Karlach).
         if (e.untap) { const iids = objects(e.untap, i); if (iids?.length) out.tableEvents.push({ type: 'tap', seat: me, iids, tapped: false }); }
-        // "After this main phase, an additional combat phase followed by an additional main phase" (500.8):
-        // from a main phase the extra combat comes after a main phase, with one more after it.
-        out.overlayEvents.push({ type: 'extra_combat', ...(srcName ? { source: srcName } : {}), ...(e.thenMainPhase ? { afterMain: true } : {}), ...(e.only ? { only: { what: e.only, by: me, ...(srcName ? { source: srcName } : {}) } } : {}) });
+        // "After this main phase, an additional combat phase followed by an additional main phase" (500.8).
+        out.overlayEvents.push({ type: 'extra_combat', ...(srcName ? { source: srcName } : {}), ...(e.thenMainPhase ? { thenMain: true } : {}), ...(e.only ? { only: { what: e.only, by: me, ...(srcName ? { source: srcName } : {}) } } : {}) });
         return;
       }
       case 'extra_turn': {

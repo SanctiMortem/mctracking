@@ -31,6 +31,7 @@ import { evalAmount } from './conditions';
 import type { Amount } from '../behaviour/types';
 import { modifyDamage, numberedShields, type ReplaceCtx } from './replace';
 import { shieldEvents } from './shields';
+import { shieldCounters } from './shieldCounters';
 import { askKey, type Ask } from '../stack/ask';
 import { specWords } from '../stack/words';
 import { excessDamage, lifelinkGain } from './excess';
@@ -1221,7 +1222,7 @@ export function combatDamage(
   out.warnings.push(...plan.warnings);
   if (plan.problems.length) { out.problems.push(...plan.problems); return out; }
   const inCombat = [...combat.attackers.map((a) => a.iid), ...Object.keys(combat.blockers)];
-  const replace: ReplaceCtx = { view, behaviourOf, notes: out.warnings, overlayOut: [], used: [], ...(opts.choose ? { choose: opts.choose } : {}) };
+  const replace: ReplaceCtx = { view, behaviourOf, notes: out.warnings, overlayOut: [], used: [], shieldCounters: shieldCounters(out.tableEvents, 0, (iid) => view.table.cards[iid]?.counters.shield ?? 0), ...(opts.choose ? { choose: opts.choose } : {}) };
   const caps = shieldSplits(view, plan.lines, ctx, replace);
   // What each line really deals, after what changes or prevents it (120.4b): what the phones read once it is done.
   const amounts = plan.lines.map((h, i) => {

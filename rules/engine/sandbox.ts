@@ -256,12 +256,12 @@ export class Sandbox {
     const top = topItem(this.stack)!;
     const permanent = top.kind === 'spell' && top.ability === null && top.source.iid;
     const answers: Answer[] = [];
-    let r = resolveItem(this.table, top, { keywordsOf: keywordsOf(this.table, this.behaviourOf, this.overlay), charsOf: charsFor(this.view, this.behaviourOf), damageMod: (src, to, n) => modifyDamage(src, to, n, false, { view: this.view, behaviourOf: this.behaviourOf, choose: this.ask, notes: this.notes }), onStack: this.stack.items.map((i) => i.id), overlay: this.overlay, answers, memory: this.overlay.memory });
+    let r = resolveItem(this.table, top, { keywordsOf: keywordsOf(this.table, this.behaviourOf, this.overlay), charsOf: charsFor(this.view, this.behaviourOf), damageMod: (src, to, n, _now, shieldCounters) => modifyDamage(src, to, n, false, { ...(shieldCounters ? { shieldCounters } : {}), view: this.view, behaviourOf: this.behaviourOf, choose: this.ask, notes: this.notes }), onStack: this.stack.items.map((i) => i.id), overlay: this.overlay, answers, memory: this.overlay.memory });
     while (r.outcome === 'needs_answer') {
       const a = this.answer(r.question!);
       this.asked.push({ q: r.question!, a });
       answers.push(a);
-      r = resolveItem(this.table, top, { keywordsOf: keywordsOf(this.table, this.behaviourOf, this.overlay), charsOf: charsFor(this.view, this.behaviourOf), damageMod: (src, to, n) => modifyDamage(src, to, n, false, { view: this.view, behaviourOf: this.behaviourOf, choose: this.ask, notes: this.notes }), onStack: this.stack.items.map((i) => i.id), overlay: this.overlay, answers, memory: this.overlay.memory });
+      r = resolveItem(this.table, top, { keywordsOf: keywordsOf(this.table, this.behaviourOf, this.overlay), charsOf: charsFor(this.view, this.behaviourOf), damageMod: (src, to, n, _now, shieldCounters) => modifyDamage(src, to, n, false, { ...(shieldCounters ? { shieldCounters } : {}), view: this.view, behaviourOf: this.behaviourOf, choose: this.ask, notes: this.notes }), onStack: this.stack.items.map((i) => i.id), overlay: this.overlay, answers, memory: this.overlay.memory });
     }
     this.manual.push(...r.manual);
     this.stack = applyStack(this.stack, { type: 'resolve', id: top.id, outcome: r.outcome as 'resolved' | 'fizzled' });

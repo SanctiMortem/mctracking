@@ -330,7 +330,7 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
       if (!event.during && s.priority !== event.seat) throw new StackError('Only the player with priority can cast or activate');
       if (event.during && event.at !== undefined && event.at >= 0 && event.at < s.items.length) s.items.splice(event.at, 0, mint(s, event.item));
       else s.items.push(mint(s, event.item));
-      s.priority = event.during ? s.activeSeat : event.seat; // 117.3c; 117.3b after a resolution
+      s.priority = event.during ? activePriority(s) : event.seat; // 117.3c; 117.3b after a resolution
       if (!event.during) s.actor = event.seat;
       s.passed = [];
       break;

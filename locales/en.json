@@ -2390,7 +2390,10 @@
         "drawAll": "Draw all {{n}}",
         "fromTop": "The top card of your library",
         "regenerate": "Regenerate {{card}} (tapped, out of combat)",
-        "umbra": "{{card}} is destroyed instead (umbra armor)"
+        "umbra": "{{card}} is destroyed instead (umbra armor)",
+        "shieldCounter": "Remove a shield counter",
+        "finality": "Finality counter (exile it)",
+        "exileInstead": "Exile it instead"
       },
       "w": {
         "door": "door",
@@ -2582,7 +2585,7 @@
       "revealTappedAnyway": "Reveal {{what}} from your hand as {{card}} enters? (it enters tapped either way)",
       "revealToEnter": "Reveal {{what}} from your hand so {{card}} enters untapped?",
       "revealFor": "Reveal {{what}} from your hand for {{card}}?",
-      "regenerateOrArmor": "{{card}} would be destroyed — a regeneration shield and umbra armor both replace that; which applies?",
+      "destroyedInstead": "{{card}} would be destroyed — several effects replace that; which applies?",
       "enchantPlayer": "{{card}} — which player does it enchant?",
       "enchantOpponent": "{{card}} — which opponent does it enchant?",
       "handSizeWhy": "Discard {{name}} — your maximum hand size is {{max}} ({{why}})",
@@ -2716,6 +2719,7 @@
       "upkeepPay": "Cumulative upkeep — pay {{cost}} for {{card}} ({{n}} age counters), or sacrifice it",
       "upkeepPay_one": "Cumulative upkeep — pay {{cost}} for {{card}} ({{n}} age counter), or sacrifice it",
       "damageTo": "{{x}} damage to {{to}}",
+      "cardsToMill": "{{x}} card(s) to mill",
       "countersTo": "{{x}} {{counter}} counter(s) on {{to}}",
       "ringBearer": "The Ring tempts you — which creature is your Ring-bearer?"
     },
