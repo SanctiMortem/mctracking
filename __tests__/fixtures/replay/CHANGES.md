@@ -865,3 +865,12 @@ Records taken in: Archdruid's Charm.
   - turn 15, end, line 126 (answer, seat 1): something out of sight came out different: rules.overlay.memory.events; back on course at line 126
 - two-5050 (Yarus v Tyvar the Bellicose): 1 difference; the recorded actions still stand
   - turn 15, main2, line 194 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.23.source.power, rules.overlay.memory.events.23.source.toughness, rules.overlay.memory.events.23.source.attacking, rules.overlay.memory.events.23.source.blocking, rules.overlay.memory.events.23.source.modified, rules.overlay.memory.events.23.source.enteredThisTurn; back on course at line 194
+
+## 2026-12-26: a permanent spell the engine can't fully run says so as it is cast, while it can still be answered, and not again as it enters (before: only as it entered); nothing on the table changes
+
+- judgesLayers-17 (judgesLayers: layers-08 layers-08: casting a mutate card says that mutate is done by hand): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 4 (pass, seat 0): something out of sight came out different: rules.recent; back on course at line 4
+- liveTriggersCast-4 (liveTriggersCast: a card the engine doesn't know says so (R12, R13) a card on the council's waiting list (the reader's draft runs): the note says the engine doesn't know it fully): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 4 (pass, seat 0): something out of sight came out different: rules.recent; back on course at line 4
+- judgesKeywords-5 (judgesKeywords: keywords-02: a keyword the engine reads either runs or is named in the by-hand note keywords-02: the note reaches the table when the card is cast): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 5 (pass, seat 1): something out of sight came out different: rules.recent; back on course at line 5

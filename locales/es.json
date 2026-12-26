@@ -1707,7 +1707,9 @@
       "be_targeted": "No puede ser objetivo de hechizos ni habilidades",
       "be_regenerated": "No puede regenerarse",
       "assign_combat_damage": "No asigna daño de combate",
-      "be_attacked": "No puede ser atacado"
+      "be_attacked": "No puede ser atacado",
+      "have_counters_put": "No se le pueden poner contadores",
+      "have_counter_put": "No se le pueden poner contadores {{kind}}"
     },
     "notes": {
       "chosenPlayers": "jugadores elegidos",
@@ -2014,7 +2016,8 @@
       "tapAll": "Girar las {{name}}",
       "untapAll": "Enderezar las {{name}}",
       "sacrificeSome": "Sacrificar algunas…",
-      "putTrigger": "Poner un disparo en la pila"
+      "putTrigger": "Poner un disparo en la pila",
+      "notKnown": "El motor de reglas no entiende toda esta carta: haz a mano lo que le falte."
     },
     "zone": {
       "library": "Biblioteca",
@@ -2823,7 +2826,8 @@
         "be_targeted": "No puede ser objetivo",
         "search_libraries": "No puede buscar en bibliotecas",
         "draw_extra": "No puede robar más de una carta cada turno",
-        "play_lands": "No puede jugar tierras"
+        "play_lands": "No puede jugar tierras",
+        "get_counters": "No puede recibir contadores"
       },
       "cant": {
         "attack": "No puede atacar",
@@ -2917,6 +2921,7 @@
       "untapped": "ya está enderezada",
       "sick": "acaba de llegar: todavía no puede usar habilidades de {{t}}",
       "cantSacrifice": "{{name}} no se puede sacrificar ({{what}})",
+      "noCountersOn": "a {{name}} no se le pueden poner contadores {{what}}",
       "noSacrifice": "no tienes nada que sacrificar para ello",
       "sacrificeOne": "elige al menos uno para sacrificar",
       "noDiscard": "no tienes suficientes cartas para descartar",
@@ -3396,6 +3401,9 @@
       "noPopulate": "{{name}}: {{who}} no tiene ninguna ficha de criatura que copiar, así que populate no hace nada",
       "unpaid": "{{name}} no ataca: no se pagó el costo",
       "mustAttackNow": "{{name}} debe atacar si puede: ataca a {{whom}}",
+      "countersNotPut": "No se pueden poner contadores {{what}} en {{name}} ({{src}})",
+      "countersNotMoved": "A {{name}} no se le pueden poner contadores {{what}} ({{src}}): no se mueve ninguno, se quedan en {{from}}",
+      "countersNotGot": "{{name}} no puede recibir contadores {{what}} ({{src}})",
       "skipsThis": "{{name}} se salta {{what}}",
       "step": {
         "upkeep step": "este mantenimiento",

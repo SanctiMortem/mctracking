@@ -19,6 +19,7 @@ import type { LogLine } from '@/hooks/useGoldfish';
 
 import { castFromHand } from './castFromHand';
 import { ManaText } from './ManaText';
+import { NotKnownLine } from './NotKnownLine';
 import { BoardCard, faceOf } from './BoardCard';
 import { chosenSubtitle, permanentStatus } from './playerStatus';
 import { hostName, linkHolder, seesFace } from './linked';
@@ -61,6 +62,8 @@ interface CardMenuProps {
   onChangeArt?: (defId: string) => void;
   /** Rules engine: who may play this card from where it is, until when ("You may cast it · this turn"). */
   permissionLines?: (iid: string) => string[];
+  /** Rules engine: the engine can't run (all of) this card, so the players do it by hand. */
+  notKnown?: (iid: string) => boolean;
   /** Rules engine: "Let me play it…" by hand, for a card in exile or a graveyard (anyone's). */
   onLetPlay?: (iid: string) => void;
   /** Rules engine: this phone's player already may play it from where it is. */
@@ -69,7 +72,7 @@ interface CardMenuProps {
   onByHand?: (iid: string) => void;
 }
 
-export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCounters, onAttachPick, engineActions, onChangeArt, permissionLines, onLetPlay, allowedForMe, onByHand }: CardMenuProps) {
+export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCounters, onAttachPick, engineActions, onChangeArt, permissionLines, notKnown, onLetPlay, allowedForMe, onByHand }: CardMenuProps) {
   const styles = useThemedStyles(createStyles);
   const width = useCardWidth(300);
   // Hideaway (702.75): the card exiled face down under this permanent; only its controller may look.
@@ -120,6 +123,7 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
         <BoardCard def={def} card={card} width={width} large peek />
       </View>
       {face.oracleText && !face.imageNormal ? <ManaText style={styles.oracle}>{face.oracleText}</ManaText> : null}
+      {notKnown?.(iid) ? <NotKnownLine /> : null}
       {(permissionLines?.(iid) ?? []).map((line) => <ManaText key={line} style={styles.permission} testID="card-permission">{line}</ManaText>)}
 
       {(engineActions?.(iid) ?? []).map((a, i) => (

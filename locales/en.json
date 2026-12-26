@@ -1707,7 +1707,9 @@
       "be_targeted": "Can't be the target of spells or abilities",
       "be_regenerated": "Can't be regenerated",
       "assign_combat_damage": "Assigns no combat damage",
-      "be_attacked": "Can't be attacked"
+      "be_attacked": "Can't be attacked",
+      "have_counters_put": "Can't have counters put on it",
+      "have_counter_put": "Can't have {{kind}} counters put on it"
     },
     "notes": {
       "chosenPlayers": "chosen players",
@@ -2014,7 +2016,8 @@
       "tapAll": "Tap all {{name}}",
       "untapAll": "Untap all {{name}}",
       "sacrificeSome": "Sacrifice some…",
-      "putTrigger": "Put a trigger on the stack"
+      "putTrigger": "Put a trigger on the stack",
+      "notKnown": "The rules engine doesn't understand all of this card: do what it misses by hand."
     },
     "zone": {
       "library": "Library",
@@ -2823,7 +2826,8 @@
         "be_targeted": "Can't be targeted",
         "search_libraries": "Can't search libraries",
         "draw_extra": "Can't draw more than one card each turn",
-        "play_lands": "Can't play lands"
+        "play_lands": "Can't play lands",
+        "get_counters": "Can't get counters"
       },
       "cant": {
         "attack": "Can't attack",
@@ -2917,6 +2921,7 @@
       "untapped": "it is already untapped",
       "sick": "it came in this turn: it can't use {{t}} abilities yet",
       "cantSacrifice": "{{name}} can't be sacrificed ({{what}})",
+      "noCountersOn": "{{name}} can't have {{what}} counters put on it",
       "noSacrifice": "you have nothing to sacrifice for it",
       "sacrificeOne": "choose at least one to sacrifice",
       "noDiscard": "not enough cards to discard",
@@ -3396,6 +3401,9 @@
       "noPopulate": "{{name}}: {{who}} has no creature token to copy, so populate does nothing",
       "unpaid": "{{name}} doesn't attack: the cost wasn't paid",
       "mustAttackNow": "{{name}} must attack if able: it attacks {{whom}}",
+      "countersNotPut": "No {{what}} counters can be put on {{name}} ({{src}})",
+      "countersNotMoved": "{{name}} can't have {{what}} counters put on it ({{src}}): none are moved, they stay on {{from}}",
+      "countersNotGot": "{{name}} can't get {{what}} counters ({{src}})",
       "skipsThis": "{{name}} skips this {{what}}",
       "step": {
         "upkeep step": "upkeep step",

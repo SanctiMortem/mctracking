@@ -56,6 +56,7 @@ const SHAPES: [RegExp, string, string[]][] = [
   [/^it is already untapped$/, 'untapped', []],
   [/^(?:(?!: ).)+ has summoning sickness, so it can't use (\{[TQ]\}) abilities yet$/, 'sick', ['t']],
   [/^(.+) can't be sacrificed \((.+)\)$/, 'cantSacrifice', ['name', 'what']],
+  [/^(.+) can't have (.+) counters put on (?:it|them)$/, 'noCountersOn', ['name', 'what']],
   [/^nothing to sacrifice for it$/, 'noSacrifice', []],
   [/^choose at least one to sacrifice$/, 'sacrificeOne', []],
   [/^not enough cards to discard$/, 'noDiscard', []],
@@ -190,6 +191,11 @@ export function changedWords(note: string): string | null {
   if (idle) return tw('sq.idleTrigger', { name: idle[1], why: known(idle[2]) ?? idle[2] });
   const bare = /^(.+?): (.+) has no creature token to copy, so populate does nothing$/.exec(note);
   if (bare) return tw('sp.noPopulate', { name: bare[1], who: bare[2] });
+  // 614.17: counters a card keeps from being put, on a permanent or on a player.
+  const barred = /^(.+) can't have (.+) counters put on (?:it|them) \((.+?)\)(?:: none are moved, they stay on (.+))?$/.exec(note);
+  if (barred) return tw(barred[4] ? 'sp.countersNotMoved' : 'sp.countersNotPut', { name: barred[1], what: barred[2], src: barred[3], from: barred[4] ?? '' });
+  const none = /^(.+) can't get (.+) counters \((.+)\)$/.exec(note);
+  if (none) return tw('sp.countersNotGot', { name: none[1] === 'the goldfish' ? tw('sp.goldfish') : none[1], what: none[2], src: none[3] });
   const skip = /^(.+) skips this (upkeep step|draw step|untap step|combat phase|turn)$/.exec(note);
   return skip ? tw('sp.skipsThis', { name: skip[1], what: tw(`sp.step.${skip[2]}`) }) : null;
 }

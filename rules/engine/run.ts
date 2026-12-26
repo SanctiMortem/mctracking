@@ -31,7 +31,7 @@ import { withReturned } from '../stack/stack';
 import { cardFront, ownTypeLine } from './halves';
 import { defIdOf, hasType, objInfo, rememberTable, type ObjInfo } from './objects';
 import { faceDownTypeLine, publicName } from '@/game/faceDown';
-import { legendRuleOff, permanentCant, playerCant, ruleSource } from './restrictions';
+import { countersBarred, legendRuleOff, permanentCant, playerCant, ruleSource } from './restrictions';
 import { tick } from './budget';
 import { askKey, word } from '../stack/ask';
 import { ageOf, carryMarks, fillMarks, sameMarks, stepOf } from '../stack/parts';
@@ -788,8 +788,11 @@ export function settle(
         const more: TableEvent[] = [];
         for (const a of (c ? behaviourOf(c.copyOf ?? c.defId) : null)?.faces[c?.faceIndex ?? 0]?.abilities ?? []) {
           if (a.kind !== 'replacement' || a.effect.kind !== 'turned_face_up_with_counters') continue;
+          const up = apply(out.table, e);
+          const barred = countersBarred({ table: out.table, overlay }, behaviourOf, e.iid, a.effect.counter, { as: () => charsFor({ table: up, overlay }, behaviourOf)(e.iid) });
+          if (barred) { out.notes.push(`${publicName(up, e.iid, 'That permanent')} can't have ${a.effect.counter} counters put on it (${ruleSource({ table: out.table, overlay }, barred)})`); continue; }
           if (typeof a.effect.amount === 'number') more.push({ type: 'counter', seat: e.seat, iid: e.iid, kind: a.effect.counter, delta: a.effect.amount });
-          else out.notes.push(`${publicName(apply(out.table, e), e.iid, 'That permanent')}: put the ${a.effect.counter} counters it gets as it is turned face up on it by hand`);
+          else out.notes.push(`${publicName(up, e.iid, 'That permanent')}: put the ${a.effect.counter} counters it gets as it is turned face up on it by hand`);
         }
         if (more.length) return [e, ...more];
       }
@@ -852,7 +855,7 @@ export function settle(
       if (host && entered.includes(host) && !marks.some((m) => m.type === 'choose' && m.iid === iid && m.key === 'exiledWith')) marks.push({ type: 'choose', seat: first.table.cards[iid].owner, iid, key: 'exiledWith', value: null });
     }
     const second = entry.length || marks.length
-      ? applyTableEvents(first.table, [...marks, ...(entry.length ? replaceEvents(entry, { ...rctx, view: { table: first.table, overlay } }) : [])], overlay, overlay.memory, behaviourOf)
+      ? applyTableEvents(first.table, [...marks, ...(entry.length ? replaceEvents(entry, { ...rctx, view: { table: first.table, overlay }, entering: entered }) : [])], overlay, overlay.memory, behaviourOf)
       : { table: first.table, happened: [] };
     // 614.1d, 614.6: told to enter tapped, and something has it enter untapped: it never was tapped, so neither is said.
     for (const e of entry) if (e.type === 'tap' && !e.tapped) for (const iid of e.iids) neverTapped(iid);

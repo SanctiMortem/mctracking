@@ -1,0 +1,162 @@
+{
+ "batch": "counters-001",
+ "createdAt": "2026-12-26T18:00:00.000Z",
+ "by": "counter prohibition (Solemnity scene): each reading checked against the card, its rulings and the rules",
+ "records": {
+  "f0b4331b-ddd3-4f11-ba16-67c651c8954c": {
+   "name": "Solemnity",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Solemnity",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "who": "each_player",
+        "action": "get_counters"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "each",
+         "noun": "permanent",
+         "anyTypes": [
+          "artifact",
+          "creature",
+          "enchantment",
+          "land"
+         ]
+        },
+        "action": "have_counters_put"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2017-07-14",
+     "says": "Infect damage gives a player no poison counters: the ban is on every kind of counter",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect",
+     "equals": {
+      "kind": "cant",
+      "who": "each_player",
+      "action": "get_counters"
+     }
+    },
+    {
+     "ruling": "2017-07-14",
+     "says": "Permanents of these four types take no counters, as they enter or later; cards elsewhere (suspend) still do",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.what",
+     "equals": {
+      "quantifier": "each",
+      "noun": "permanent",
+      "anyTypes": [
+       "artifact",
+       "creature",
+       "enchantment",
+       "land"
+      ]
+     }
+    }
+   ],
+   "notes": "A planeswalker or battle that is none of the four types still takes counters. Counters already there stay."
+  },
+  "f90fe86c-5cca-483b-93c2-6e856fa01c88": {
+   "name": "Darksteel Myr",
+   "typeLine": "Artifact Creature — Myr",
+   "faces": [
+    {
+     "name": "Darksteel Myr",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "indestructible",
+       "rule": "702.12"
+      }
+     ]
+    }
+   ]
+  },
+  "74c4c1e2-c50d-4c8f-889a-0d5674dc6d67": {
+   "name": "Turn to Frog",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Turn to Frog",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         },
+         "loseAbilities": true,
+         "setSubtypes": [
+          "Frog"
+         ],
+         "colors": [
+          "blue"
+         ],
+         "power": 1,
+         "toughness": 1,
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2014-07-18",
+     "says": "It loses its other creature types: Frog is set, not added; card types and supertypes stay",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].setSubtypes",
+     "equals": [
+      "Frog"
+     ]
+    }
+   ],
+   "notes": "The reader's draft added Frog to the other creature types; the ruling says the others are lost."
+  },
+  "837182db-1bf3-4a2c-bd01-1af9d9873561": {
+   "name": "Unsummon",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Unsummon",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "bounce",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         },
+         "to": "hand"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ }
+}
