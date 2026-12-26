@@ -455,7 +455,16 @@
   {"fn": "prototypeOf", "kind": "front", "expr": "behaviourOf(defId)?.faces[0]", "why": "A card off the battlefield has only its front's abilities (712.8a); a one-face record for the rest"},
   {"fn": "everyAltCost", "kind": "front", "expr": "b.faces[0]", "why": "A card off the battlefield has only its front's abilities (712.8a); a one-face record for the rest"},
   {"fn": "everyAltCost", "kind": "owner", "expr": "card.owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
-  {"fn": "altCostWhyNot", "kind": "front", "expr": "b.faces[0]", "why": "A card off the battlefield has only its front's abilities (712.8a); a one-face record for the rest"}
+  {"fn": "altCostWhyNot", "kind": "front", "expr": "b.faces[0]", "why": "A card off the battlefield has only its front's abilities (712.8a); a one-face record for the rest"},
+  {"fn": "bestowFromGraveyard", "kind": "abilities", "expr": "behaviourOf(defId)", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "impendingCounters", "kind": "abilities", "expr": "behaviourOf(defId)", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "prototypeOf", "kind": "abilities", "expr": "behaviourOf(defId)", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "everyAltCost", "kind": "abilities", "expr": "behaviourOf(card.copyOf ?? card.defId)", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "everyAltCost", "kind": "abilities", "expr": "b.faces[card.faceIndex]?.abilities", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "everyAltCost", "kind": "abilities", "expr": "b.faces[0].abilities", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "altCostWhyNot", "kind": "abilities", "expr": "behaviourOf(card.copyOf ?? card.defId)", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "altCostWhyNot", "kind": "abilities", "expr": "b.faces[card.faceIndex]?.abilities", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "altCostWhyNot", "kind": "abilities", "expr": "b.faces[0].abilities", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"}
 ],
 "rules/engine/autopass.ts": [
   {"fn": "abilitiesOf", "kind": "front", "expr": "b?.faces[0]", "why": "A card off the battlefield has only its front's abilities (712.8a); a one-face record for the rest"},
@@ -464,7 +473,14 @@
   {"fn": "canRespond.front", "kind": "field", "expr": "table.defs[table.cards[iid]?.defId]?.typeLine", "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"},
   {"fn": "canRespond.front", "kind": "def", "expr": "table.defs[table.cards[iid]?.defId]", "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"},
   {"fn": "canRespond.payable", "kind": "def", "expr": "table.defs[table.cards[iid]?.defId]", "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"},
-  {"fn": "canRespond.payable", "kind": "field", "expr": "def?.manaCost", "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"}
+  {"fn": "canRespond.payable", "kind": "field", "expr": "def?.manaCost", "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"},
+  {"fn": "abilitiesOf", "kind": "abilities", "expr": "b?.faces[face]?.abilities", "why": "Cards in the hand, command zone, graveyard and exile and on top of the library; permanents are asked with abilitiesNow"},
+  {"fn": "abilitiesOf", "kind": "abilities", "expr": "b?.faces[0]?.abilities", "why": "Cards in the hand, command zone, graveyard and exile and on top of the library; permanents are asked with abilitiesNow"},
+  {"fn": "canAct.bOf", "kind": "abilities", "expr": "behaviourOf(c.copyOf ?? c.defId)", "why": "Cards in the hand, command zone, graveyard and exile and on top of the library; permanents are asked with abilitiesNow"},
+  {"fn": "canAct", "kind": "abilities", "expr": "bOf(iid)", "n": 3, "why": "Cards in the hand, command zone, graveyard and exile and on top of the library; permanents are asked with abilitiesNow"},
+  {"fn": "canRespond.bOf", "kind": "abilities", "expr": "behaviourOf(c.copyOf ?? c.defId)", "why": "Cards in the hand, command zone, graveyard and exile and on top of the library; permanents are asked with abilitiesNow"},
+  {"fn": "canRespond.payable", "kind": "abilities", "expr": "bOf(iid)", "why": "Cards in the hand, command zone, graveyard and exile and on top of the library; permanents are asked with abilitiesNow"},
+  {"fn": "canRespond", "kind": "abilities", "expr": "bOf(iid)", "why": "Cards in the hand, command zone, graveyard and exile and on top of the library; permanents are asked with abilitiesNow"}
 ],
 "rules/engine/battles.ts": [
   {"fn": "attackedSeat", "kind": "field", "expr": "d?.faces?.[c.faceIndex]?.typeLine", "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"},
@@ -527,7 +543,11 @@
   {"fn": "compute", "kind": "field", "expr": "d?.faces?.[c.faceIndex]?.power", "why": "The reader itself: the starting values (copy and face already picked) before the layers"},
   {"fn": "compute", "kind": "field", "expr": "d?.faces?.[c.faceIndex]?.toughness", "why": "The reader itself: the starting values (copy and face already picked) before the layers"},
   {"fn": "compute", "kind": "field", "expr": "d?.faces?.[c?.faceIndex ?? 0]?.typeLine", "why": "The reader itself: the starting values (copy and face already picked) before the layers"},
-  {"fn": "compute", "kind": "field", "expr": "d?.typeLine", "why": "The reader itself: the starting values (copy and face already picked) before the layers"}
+  {"fn": "compute", "kind": "field", "expr": "d?.typeLine", "why": "The reader itself: the starting values (copy and face already picked) before the layers"},
+  {"fn": "printedKeywords", "kind": "abilities", "expr": "behaviourOf(defIdOf(c))", "why": "One of the readers themselves: it starts from the card's own record and works out what was given and lost"},
+  {"fn": "cardPT", "kind": "abilities", "expr": "behaviourOf(defIdOf(c))", "why": "One of the readers themselves: it starts from the card's own record and works out what was given and lost"},
+  {"fn": "changelingAbout", "kind": "abilities", "expr": "behaviourOf(id)", "why": "One of the readers themselves: it starts from the card's own record and works out what was given and lost"},
+  {"fn": "compute", "kind": "abilities", "expr": "behaviourOf(defIdOf(c))", "why": "One of the readers themselves: it starts from the card's own record and works out what was given and lost"}
 ],
 "rules/engine/combat.ts": [
   {"fn": "attackCheck", "kind": "owner", "expr": "table.cards[a.iid]?.owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
@@ -543,11 +563,24 @@
   {"fn": "spellCost", "kind": "def", "expr": "table.defs[card.defId]", "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"},
   {"fn": "spellCost", "kind": "field", "expr": "def.manaValue", "n": 2, "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"},
   {"fn": "spellCost.consider", "kind": "field", "expr": "def.name", "n": 2, "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"},
-  {"fn": "offeringChoices", "kind": "front", "expr": "b?.faces[0]", "why": "A card off the battlefield has only its front's abilities (712.8a); a one-face record for the rest"}
+  {"fn": "offeringChoices", "kind": "front", "expr": "b?.faces[0]", "why": "A card off the battlefield has only its front's abilities (712.8a); a one-face record for the rest"},
+  {"fn": "optionalCosts", "kind": "abilities", "expr": "behaviourOf(card.copyOf ?? card.defId)", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "optionalCosts", "kind": "abilities", "expr": "b?.faces[face]?.abilities", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "modalCostsOf", "kind": "abilities", "expr": "behaviourOf(defId)", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "costChoiceOf", "kind": "abilities", "expr": "behaviourOf(defId)", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "spellCost", "kind": "abilities", "expr": "behaviourOf(defIdOf(card))", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "spellCost", "kind": "abilities", "expr": "behaviourOf(card.copyOf ?? card.defId)", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "spellCost", "kind": "abilities", "expr": "own?.faces[ownFace!]?.abilities", "n": 3, "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "payHelps", "kind": "abilities", "expr": "behaviourOf(card.copyOf ?? card.defId)", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "payHelps.has", "kind": "abilities", "expr": "b?.faces[part?.face ?? card!.faceIndex]?.abilities", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "offeringChoices", "kind": "abilities", "expr": "behaviourOf(card.copyOf ?? card.defId)", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "offeringChoices", "kind": "abilities", "expr": "b?.faces[0].abilities", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"}
 ],
 "rules/engine/faceDown.ts": [
   {"fn": "faceUpCost", "kind": "def", "expr": "table.defs[c.defId]", "why": "What a face-down card really is, for the cost to turn it up (708.7, 701.40b)"},
-  {"fn": "faceUpCost", "kind": "front", "expr": "b?.faces[0]", "why": "A card off the battlefield has only its front's abilities (712.8a); a one-face record for the rest"}
+  {"fn": "faceUpCost", "kind": "front", "expr": "b?.faces[0]", "why": "A card off the battlefield has only its front's abilities (712.8a); a one-face record for the rest"},
+  {"fn": "faceUpCost", "kind": "abilities", "expr": "behaviourOf(c.copyOf ?? c.defId)", "why": "What turning the card face up costs is read off the card as it would be face up (702.37e, 708.7), whatever it has while face down"},
+  {"fn": "faceUpCost", "kind": "abilities", "expr": "b?.faces[0]?.abilities", "why": "What turning the card face up costs is read off the card as it would be face up (702.37e, 708.7), whatever it has while face down"}
 ],
 "rules/engine/halves.ts": [
   {"fn": "halvesOf", "kind": "field", "expr": "def.faces", "why": "The reader itself: it takes the halves and faces off the printed card"},
@@ -634,7 +667,13 @@
   {"fn": "withGrantedKeywords", "kind": "field", "expr": "def?.manaCost", "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"},
   {"fn": "withGrantedKeywords", "kind": "field", "expr": "def?.manaValue", "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"},
   {"fn": "ACTIONS.myriad", "kind": "field", "expr": "h.table.defs[h.table.cards[x].defId]?.typeLine", "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"},
-  {"fn": "ACTIONS.myriad", "kind": "def", "expr": "h.table.defs[h.table.cards[x].defId]", "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"}
+  {"fn": "ACTIONS.myriad", "kind": "def", "expr": "h.table.defs[h.table.cards[x].defId]", "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"},
+  {"fn": "splitSecondOnStack", "kind": "abilities", "expr": "behaviourOf(defIdOf(c))", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "devourEvents", "kind": "abilities", "expr": "ctx.behaviourOf?.(card.copyOf ?? card.defId)", "why": "A card on its way from one zone to another, not a permanent yet: its own record, copy and face picked (614.12)"},
+  {"fn": "keywordEntryEvents", "kind": "abilities", "expr": "ctx.behaviourOf(defIdOf(card))", "why": "A card on its way from one zone to another, not a permanent yet: its own record, copy and face picked (614.12)"},
+  {"fn": "grantedSpellKeywords", "kind": "abilities", "expr": "b?.faces[face]?.abilities", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "withGrantedKeywords", "kind": "abilities", "expr": "behaviourOf(defIdOf(c))", "why": "One of the readers themselves: it starts from the card's own record and works out what was given and lost"},
+  {"fn": "grantedListeners", "kind": "abilities", "expr": "behaviourOf(defIdOf(c))", "why": "One of the readers themselves: it starts from the card's own record and works out what was given and lost"}
 ],
 "rules/engine/keywordActions.ts": [
   {"fn": "keywordAction.mvOf", "kind": "field", "expr": "d.manaValue", "n": 2, "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"},
@@ -750,10 +789,62 @@
   {"fn": "Live", "kind": "field", "expr": "other?.manaCost", "why": "The card before it is cast or played (a copy ends as it changes zones, 400.7): which of its halves or faces may be cast or played, or the whole card named in words"},
   {"fn": "Live", "kind": "field", "expr": "other.manaCost", "n": 2, "why": "The card before it is cast or played (a copy ends as it changes zones, 400.7): which of its halves or faces may be cast or played, or the whole card named in words"},
   {"fn": "Live", "kind": "field", "expr": "other.name", "why": "The card before it is cast or played (a copy ends as it changes zones, 400.7): which of its halves or faces may be cast or played, or the whole card named in words"},
-  {"fn": "Live.resolveTop.canCast", "kind": "def", "expr": "this.table.defs[this.table.cards[c.iid].defId]", "why": "The card before it is cast or played (a copy ends as it changes zones, 400.7): which of its halves or faces may be cast or played, or the whole card named in words"}
-],
-"rules/engine/manaBoost.ts": [
-  {"fn": "landsCouldProduce", "kind": "front", "expr": "b?.faces[0]", "why": "A card off the battlefield has only its front's abilities (712.8a); a one-face record for the rest"}
+  {"fn": "Live.resolveTop.canCast", "kind": "def", "expr": "this.table.defs[this.table.cards[c.iid].defId]", "why": "The card before it is cast or played (a copy ends as it changes zones, 400.7): which of its halves or faces may be cast or played, or the whole card named in words"},
+  {"fn": "wardsOf", "kind": "abilities", "expr": "behaviourOf(c.copyOf ?? c.defId)", "why": "The cost printed with a ward it still has: the caller hands over the keywords it has now, and a face-down one is asked nothing"},
+  {"fn": "wardsOf", "kind": "abilities", "expr": "b?.faces[c.faceIndex]?.abilities", "why": "The cost printed with a ward it still has: the caller hands over the keywords it has now, and a face-down one is asked nothing"},
+  {"fn": "Live.openingHands", "kind": "abilities", "expr": "this.behaviourOf(c.copyOf ?? c.defId)", "why": "Cards in the opening hands (103.6)"},
+  {"fn": "Live.miracles", "kind": "abilities", "expr": "this.behaviourOf(card.copyOf ?? card.defId)", "why": "A card in a hand: its own abilities. (OPEN in the sweep: miracle or ninjutsu given to a card in hand would be missed; no record gives it)"},
+  {"fn": "Live.checkBattles", "kind": "abilities", "expr": "this.behaviourOf(c.copyOf ?? c.defId)", "why": "A battle's printed defense (310.4), not an ability"},
+  {"fn": "Live.permissionFor", "kind": "abilities", "expr": "this.behaviourOf(card.copyOf ?? card.defId)", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "Live.pushTriggers", "kind": "abilities", "expr": "t.behaviour.faces[t.face]?.abilities", "n": 2, "why": "A trigger or stack item already made: the record it carries is the one its permanent had as it triggered or was activated (113.7a), given abilities included"},
+  {"fn": "Live.pushTriggers.modesOf", "kind": "abilities", "expr": "t.behaviour.faces[t.face]?.abilities", "why": "A trigger or stack item already made: the record it carries is the one its permanent had as it triggered or was activated (113.7a), given abilities included"},
+  {"fn": "Live.pushTriggers.anyPlayer", "kind": "abilities", "expr": "t.behaviour.faces[t.face]?.abilities", "why": "A trigger or stack item already made: the record it carries is the one its permanent had as it triggered or was activated (113.7a), given abilities included"},
+  {"fn": "Live.pushTriggers.trigOf", "kind": "abilities", "expr": "t.behaviour.faces[t.face]?.abilities", "why": "A trigger or stack item already made: the record it carries is the one its permanent had as it triggered or was activated (113.7a), given abilities included"},
+  {"fn": "Live.ninjutsuEnters", "kind": "abilities", "expr": "this.behaviourOf(card.defId)", "why": "A card in a hand: its own abilities. (OPEN in the sweep: miracle or ninjutsu given to a card in hand would be missed; no record gives it)"},
+  {"fn": "Live.uncastableNow", "kind": "abilities", "expr": "this.behaviourOf(card.copyOf ?? card.defId)", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "Live.uncastableNow", "kind": "abilities", "expr": "b?.faces[k]?.abilities", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "Live.targetsMatter", "kind": "abilities", "expr": "b?.faces[face]?.abilities", "why": "The spell being cast, and listeners that grantedListeners already gave what they have now"},
+  {"fn": "Live.targetsMatter", "kind": "abilities", "expr": "l.behaviour?.faces[l.face ?? 0]?.abilities", "why": "The spell being cast, and listeners that grantedListeners already gave what they have now"},
+  {"fn": "Live.striveOf", "kind": "abilities", "expr": "this.behaviourOf(card.copyOf ?? card.defId)", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "Live.usesUp", "kind": "abilities", "expr": "this.behaviourOf(c.copyOf ?? c.defId)", "why": "OPEN: the number of a mana ability a permanent was given is not found in its printed record (repaired with the costs, on another branch)"},
+  {"fn": "Live", "kind": "abilities", "expr": "this.behaviourOf(c.copyOf ?? c.defId)", "why": "Whether any permanent's card has such a static at all, so that the check costs nothing otherwise: what counts is asked of liveStatics"},
+  {"fn": "Live.payMana.commit", "kind": "abilities", "expr": "this.behaviourOf(c.copyOf ?? c.defId)", "why": "Whether a check of state-based actions is worth making: the check itself asks what the permanent has now"},
+  {"fn": "Live.targetCheck", "kind": "abilities", "expr": "b?.faces[face]?.abilities", "why": "A spell's own abilities; a permanent's come from recordNow, on the line that picks the record"},
+  {"fn": "Live.unavailableModes", "kind": "abilities", "expr": "b.faces[face]?.abilities", "why": "The record is handed over by the caller, who picked it: the spell's, or the permanent's with what it was given"},
+  {"fn": "Live.rememberModes", "kind": "abilities", "expr": "b.faces[face]?.abilities", "why": "The record is handed over by the caller, who picked it: the spell's, or the permanent's with what it was given"},
+  {"fn": "Live.cantDo", "kind": "abilities", "expr": "this.behaviourOf(card.copyOf ?? card.defId)", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "Live.cantDo", "kind": "abilities", "expr": "own?.faces[face]?.abilities", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "Live.cantDo", "kind": "abilities", "expr": "b?.faces[face]?.abilities", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "Live.manaSpentTriggers", "kind": "abilities", "expr": "b?.faces[src.face]?.abilities", "why": "The record comes from recordNow, a line above"},
+  {"fn": "Live.cast", "kind": "abilities", "expr": "this.behaviourOf(card.copyOf ?? card.defId)", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "Live.cast.spellFace", "kind": "abilities", "expr": "b?.faces[k]?.abilities", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "Live.cast.aftermath", "kind": "abilities", "expr": "b!.faces[k].abilities", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "Live.cast", "kind": "abilities", "expr": "b!.faces[face].abilities", "n": 3, "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "Live.cast", "kind": "abilities", "expr": "b?.faces[0].abilities", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "Live.cast", "kind": "abilities", "expr": "b?.faces[face].abilities", "n": 2, "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "Live.cast", "kind": "abilities", "expr": "b.faces[face].abilities", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "Live.cast", "kind": "abilities", "expr": "b?.faces[face]?.abilities", "n": 2, "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "Live.cast.hasKeyword", "kind": "abilities", "expr": "b?.faces[face].abilities", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "Live.cast.kw", "kind": "abilities", "expr": "b?.faces[face].abilities", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "Live.cast", "kind": "abilities", "expr": "b?.faces[1].abilities", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "Live.cast", "kind": "abilities", "expr": "b?.faces[0]?.abilities", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "Live.cast", "kind": "abilities", "expr": "b!.faces[1].abilities", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "Live.cast", "kind": "abilities", "expr": "b.faces[face]?.abilities", "n": 2, "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "Live.cast", "kind": "abilities", "expr": "t.behaviour.faces[t.face]?.abilities", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "Live.castPrepared", "kind": "abilities", "expr": "this.behaviourOf(card.copyOf ?? card.defId)", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "Live.castPrepared", "kind": "abilities", "expr": "b?.faces[1]?.abilities", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "Live.costFitting", "kind": "abilities", "expr": "this.behaviourOf(sc.copyOf ?? sc.defId)", "why": "OPEN: the number of a mana ability a permanent was given is not found in its printed record (repaired with the costs, on another branch)"},
+  {"fn": "Live.activate", "kind": "abilities", "expr": "this.behaviourOf(card.copyOf ?? card.defId)", "n": 2, "why": "Handed to withAllGranted or withGrantedAbilities, which add what a permanent was given and take what it lost; off the battlefield it is the card's own record"},
+  {"fn": "Live.activate", "kind": "abilities", "expr": "b?.faces[face]?.abilities", "why": "Handed to withAllGranted or withGrantedAbilities, which add what a permanent was given and take what it lost; off the battlefield it is the card's own record"},
+  {"fn": "Live.activate", "kind": "abilities", "expr": "b.faces[face].abilities", "why": "Handed to withAllGranted or withGrantedAbilities, which add what a permanent was given and take what it lost; off the battlefield it is the card's own record"},
+  {"fn": "Live.putAbility", "kind": "abilities", "expr": "this.behaviourOf(card.copyOf ?? card.defId)", "n": 2, "why": "Handed to withAllGranted or withGrantedAbilities, which add what a permanent was given and take what it lost; off the battlefield it is the card's own record"},
+  {"fn": "Live.putAbility", "kind": "abilities", "expr": "b?.faces[f]?.abilities", "why": "Handed to withAllGranted or withGrantedAbilities, which add what a permanent was given and take what it lost; off the battlefield it is the card's own record"},
+  {"fn": "Live.asTransformsOf", "kind": "abilities", "expr": "this.behaviourOf(c.copyOf ?? c.defId)", "why": "The face it is about to show: what the card's other face says (701.27, 614.1c)"},
+  {"fn": "Live.asTransformsOf", "kind": "abilities", "expr": "b?.faces[c.faceIndex === 0 ? 1 : 0]?.abilities", "why": "The face it is about to show: what the card's other face says (701.27, 614.1c)"},
+  {"fn": "Live.ninjutsuWindow", "kind": "abilities", "expr": "this.behaviourOf(c.defId)", "why": "A card in a hand: its own abilities. (OPEN in the sweep: miracle or ninjutsu given to a card in hand would be missed; no record gives it)"},
+  {"fn": "Live.exiledOffStack", "kind": "abilities", "expr": "this.behaviourOf(c.copyOf ?? c.defId)", "why": "The spell that resolves, by its own words. (Rebound given to a spell would be missed; no record gives it)"},
+  {"fn": "Live.hasRebound", "kind": "abilities", "expr": "this.behaviourOf(c.copyOf ?? c.defId)", "why": "The spell that resolves, by its own words. (Rebound given to a spell would be missed; no record gives it)"},
+  {"fn": "Live.giftEffects", "kind": "abilities", "expr": "this.behaviourOf(c.copyOf ?? c.defId)", "why": "The spell that resolves, by its own words. (Rebound given to a spell would be missed; no record gives it)"}
 ],
 "rules/engine/manaSources.ts": [
   {"fn": "tapReluctance", "kind": "field", "expr": "view.table.defs[c?.defId]?.typeLine", "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"},
@@ -764,12 +855,18 @@
   {"fn": "otherManaPossible.possible", "kind": "field", "expr": "def?.faces?.[c.faceIndex]?.oracleText", "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"},
   {"fn": "otherManaPossible.possible", "kind": "field", "expr": "def?.faces", "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"},
   {"fn": "otherManaPossible.possible", "kind": "field", "expr": "def?.oracleText", "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"},
-  {"fn": "otherManaPossible", "kind": "owner", "expr": "view.table.cards[iid]?.owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""}
+  {"fn": "otherManaPossible", "kind": "owner", "expr": "view.table.cards[iid]?.owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
+  {"fn": "allSources", "kind": "abilities", "expr": "behaviourOf(c.copyOf ?? c.defId)", "why": "Handed to withAllGranted or withGrantedAbilities, which add what a permanent was given and take what it lost; off the battlefield it is the card's own record"},
+  {"fn": "allSources", "kind": "abilities", "expr": "b?.faces[c.faceIndex]?.abilities", "why": "Handed to withAllGranted or withGrantedAbilities, which add what a permanent was given and take what it lost; off the battlefield it is the card's own record"},
+  {"fn": "allSources", "kind": "abilities", "expr": "b!.faces[c.faceIndex].abilities", "why": "Handed to withAllGranted or withGrantedAbilities, which add what a permanent was given and take what it lost; off the battlefield it is the card's own record"},
+  {"fn": "manaFromHand", "kind": "abilities", "expr": "behaviourOf(c.defId)", "why": "A card in the hand: its front"},
+  {"fn": "otherManaPossible.possible", "kind": "abilities", "expr": "behaviourOf(c.copyOf ?? c.defId)", "why": "Handed to withAllGranted or withGrantedAbilities, which add what a permanent was given and take what it lost; off the battlefield it is the card's own record"},
+  {"fn": "otherManaPossible.possible", "kind": "abilities", "expr": "b?.faces[face]?.abilities", "why": "Handed to withAllGranted or withGrantedAbilities, which add what a permanent was given and take what it lost; off the battlefield it is the card's own record"}
 ],
 "rules/engine/objects.ts": [
-  {"fn": "attachedTo", "kind": "field", "expr": "d?.typeLine", "why": "The reader itself: the starting values (copy and face already picked) before the layers"},
-  {"fn": "attachedTo", "kind": "field", "expr": "d?.faces?.[c.faceIndex]?.typeLine", "why": "The reader itself: the starting values (copy and face already picked) before the layers"},
-  {"fn": "attachedTo", "kind": "field", "expr": "d?.faces", "why": "The reader itself: the starting values (copy and face already picked) before the layers"},
+  {"fn": "attachedTo", "kind": "field", "expr": "d?.typeLine", "why": "The last resort where nobody worked out the layers: ObjInfo.attachedLines has the types as they are now"},
+  {"fn": "attachedTo", "kind": "field", "expr": "d?.faces?.[c.faceIndex]?.typeLine", "why": "The last resort where nobody worked out the layers: ObjInfo.attachedLines has the types as they are now"},
+  {"fn": "attachedTo", "kind": "field", "expr": "d?.faces", "why": "The last resort where nobody worked out the layers: ObjInfo.attachedLines has the types as they are now"},
   {"fn": "nameOnTable", "kind": "field", "expr": "d.faces?.[c.faceIndex]?.name", "why": "The reader itself: the starting values (copy and face already picked) before the layers"},
   {"fn": "nameOnTable", "kind": "field", "expr": "d.faces", "why": "The reader itself: the starting values (copy and face already picked) before the layers"},
   {"fn": "objInfo", "kind": "field", "expr": "d.faces", "why": "The reader itself: the starting values (copy and face already picked) before the layers"},
@@ -811,11 +908,21 @@
   {"fn": "aurasStayPut", "kind": "field", "expr": "d?.faces?.[c.faceIndex]?.typeLine", "why": "The card or face being copied or entering, picked just before"},
   {"fn": "aurasStayPut", "kind": "field", "expr": "d?.faces", "why": "The card or face being copied or entering, picked just before"},
   {"fn": "aurasStayPut", "kind": "field", "expr": "d?.typeLine", "why": "The card or face being copied or entering, picked just before"},
-  {"fn": "aurasStayPut", "kind": "owner", "expr": "table.cards[iid].owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""}
+  {"fn": "aurasStayPut", "kind": "owner", "expr": "table.cards[iid].owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
+  {"fn": "entersInstead", "kind": "abilities", "expr": "ctx.behaviourOf(defIdOf(card))", "why": "The moving card's own words about its move, in the zone it leaves (hand, stack, library, graveyard)"},
+  {"fn": "hasMadness", "kind": "abilities", "expr": "ctx.behaviourOf(defIdOf(c))", "why": "The moving card's own words about its move, in the zone it leaves (hand, stack, library, graveyard)"},
+  {"fn": "destination", "kind": "abilities", "expr": "ctx.behaviourOf(defIdOf(card))", "why": "The moving card's own words about its move, in the zone it leaves (hand, stack, library, graveyard)"},
+  {"fn": "destination.srcKeeps", "kind": "abilities", "expr": "ctx.behaviourOf(defIdOf(table.cards[r.sourceIid]))", "why": "A trait of the card the replacement comes from, already found among the ones in effect"},
+  {"fn": "entryEvents", "kind": "abilities", "expr": "ctx.behaviourOf(defIdOf(c))", "why": "A card on its way from one zone to another, not a permanent yet: its own record, copy and face picked (614.12)"},
+  {"fn": "entryEvents.battleEntry", "kind": "abilities", "expr": "ctx.behaviourOf(defId)", "why": "A card on its way from one zone to another, not a permanent yet: its own record, copy and face picked (614.12)"},
+  {"fn": "entryEvents", "kind": "abilities", "expr": "ctx.behaviourOf(defIdOf(target))", "why": "A card on its way from one zone to another, not a permanent yet: its own record, copy and face picked (614.12)"},
+  {"fn": "entryEvents", "kind": "abilities", "expr": "ctx.behaviourOf(copied?.defId ?? defIdOf(c))", "why": "A card on its way from one zone to another, not a permanent yet: its own record, copy and face picked (614.12)"},
+  {"fn": "aurasStayPut", "kind": "abilities", "expr": "behaviourOf(defIdOf(c))", "why": "What an Aura may enchant, by its enchant ability (303.4)"}
 ],
 "rules/engine/restrictions.ts": [
   {"fn": "attackProblems", "kind": "owner", "expr": "view.table.cards[a.iid]?.owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
-  {"fn": "playFrom", "kind": "def", "expr": "table.defs[card.defId]", "why": "The card before it is cast or played (a copy ends as it changes zones, 400.7): which of its halves or faces may be cast or played, or the whole card named in words"}
+  {"fn": "playFrom", "kind": "def", "expr": "table.defs[card.defId]", "why": "The card before it is cast or played (a copy ends as it changes zones, 400.7): which of its halves or faces may be cast or played, or the whole card named in words"},
+  {"fn": "castInfo", "kind": "abilities", "expr": "behaviourOf(defIdOf(c))", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"}
 ],
 "rules/engine/ring.ts": [
   {"fn": "ringOf", "kind": "def", "expr": "t.defs[t.cards[iid]?.defId ?? '']", "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"},
@@ -825,7 +932,9 @@
 "rules/engine/rulings.ts": [
   {"fn": "causesOn.targetsFor", "kind": "owner", "expr": "table.cards[iid].owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
   {"fn": "causesOn.targetsFor", "kind": "field", "expr": "table.defs[table.cards[iid].defId].typeLine", "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"},
-  {"fn": "causesOn.targetsFor", "kind": "def", "expr": "table.defs[table.cards[iid].defId]", "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"}
+  {"fn": "causesOn.targetsFor", "kind": "def", "expr": "table.defs[table.cards[iid].defId]", "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"},
+  {"fn": "runTriggersCheck", "kind": "abilities", "expr": "rec.faces[c.face]?.abilities", "why": "A test tool over records, not a game"},
+  {"fn": "causesOn", "kind": "abilities", "expr": "rec.faces[c.face]?.abilities", "why": "A test tool over records, not a game"}
 ],
 "rules/engine/run.ts": [
   {"fn": "isSaga", "kind": "field", "expr": "d?.faces?.[c.faceIndex]?.typeLine", "why": "The physical card as it leaves, is revealed or would enter, or the face that is up with the copy picked before"},
@@ -842,7 +951,10 @@
   {"fn": "applyTableEvents", "kind": "owner", "expr": "before.cards[iid].owner", "n": 2, "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
   {"fn": "settle.batch", "kind": "owner", "expr": "first.table.cards[iid].owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
   {"fn": "settle.batch", "kind": "owner", "expr": "from.cards[iid].owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
-  {"fn": "settle.batch", "kind": "owner", "expr": "synced.cards[iid].owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""}
+  {"fn": "settle.batch", "kind": "owner", "expr": "synced.cards[iid].owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
+  {"fn": "enchantsPlayer", "kind": "abilities", "expr": "behaviourOf(c.copyOf ?? c.defId)", "why": "What the Aura may enchant, by its enchant ability (303.4)"},
+  {"fn": "enchantsPlayer", "kind": "abilities", "expr": "b?.faces[b.faces[c.faceIndex] ? c.faceIndex : 0]?.abilities", "why": "What the Aura may enchant, by its enchant ability (303.4)"},
+  {"fn": "reflexiveHolds", "kind": "abilities", "expr": "t.behaviour.faces[t.face]?.abilities", "why": "A trigger or stack item already made: the record it carries is the one its permanent had as it triggered or was activated (113.7a), given abilities included"}
 ],
 "rules/engine/sandbox.ts": [
   {"fn": "Sandbox.find.pick", "kind": "field", "expr": "this.table.defs[this.table.cards[i].defId]?.name", "why": "The test bench finds the cards its script names by their printed names"},
@@ -896,12 +1008,11 @@
 ],
 "rules/engine/statics.ts": [
   {"fn": "listStatics", "kind": "owner", "expr": "c.owner", "n": 2, "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
-  {"fn": "listStatics", "kind": "field", "expr": "table.defs[defIdOf(c)]?.name", "why": "OPEN (words only): the source of an ability given by an effect is named by its whole card, not the face that is up"},
   {"fn": "withGrantedAbilities", "kind": "field", "expr": "view.table.defs[defIdOf(c)]?.faces?.[c.faceIndex]?.typeLine", "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"},
   {"fn": "withGrantedAbilities", "kind": "field", "expr": "view.table.defs[defIdOf(c)]?.faces", "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"},
   {"fn": "withGrantedAbilities", "kind": "field", "expr": "view.table.defs[defIdOf(c)]?.typeLine", "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"},
-  {"fn": "withGrantedAbilities", "kind": "field", "expr": "view.table.defs[c.defId]?.name", "n": 2, "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"},
-  {"fn": "withGrantedAbilities", "kind": "def", "expr": "view.table.defs[c.defId]", "n": 2, "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"}
+  {"fn": "listStatics", "kind": "abilities", "expr": "behaviourOf(defIdOf(c))", "why": "One of the readers themselves: it starts from the card's own record and works out what was given and lost"},
+  {"fn": "listStatics", "kind": "abilities", "expr": "b.faces[c.faceIndex]?.abilities", "why": "One of the readers themselves: it starts from the card's own record and works out what was given and lost"}
 ],
 "rules/engine/timing.ts": [
   {"fn": "hasFlash", "kind": "def", "expr": "view.table.defs[card.defId]", "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"},
@@ -915,7 +1026,11 @@
   {"fn": "timingProblem", "kind": "def", "expr": "table.defs[card.defId]", "n": 2, "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"},
   {"fn": "timingProblem", "kind": "field", "expr": "def0?.faces", "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"},
   {"fn": "timingProblem", "kind": "field", "expr": "def?.typeLine", "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"},
-  {"fn": "loyaltyAllowance", "kind": "field", "expr": "view.table.defs[c.copyOf ?? c.defId]?.oracleText", "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"}
+  {"fn": "loyaltyAllowance", "kind": "field", "expr": "view.table.defs[c.copyOf ?? c.defId]?.oracleText", "why": "Words of the card it is (copy picked), asked only while it is face up and has its abilities"},
+  {"fn": "kw", "kind": "abilities", "expr": "b?.faces[face]?.abilities", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "hasFlash", "kind": "abilities", "expr": "behaviourOf(card.copyOf ?? card.defId)", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "timingProblem", "kind": "abilities", "expr": "behaviourOf(card.copyOf ?? card.defId)", "n": 2, "why": "Handed to withAllGranted or withGrantedAbilities, which add what a permanent was given and take what it lost; off the battlefield it is the card's own record"},
+  {"fn": "timingProblem", "kind": "abilities", "expr": "b?.faces[face]?.abilities", "why": "Handed to withAllGranted or withGrantedAbilities, which add what a permanent was given and take what it lost; off the battlefield it is the card's own record"}
 ],
 "rules/engine/tokens.ts": [
   {"fn": "tokenBehaviour", "kind": "field", "expr": "def.oracleText", "why": "About the card definition itself: its record, its layout or its printed values, handed over by the caller (which picks the copied card where one is copied)"},
@@ -1017,10 +1132,14 @@
   {"fn": "resolveItem.formFor", "kind": "field", "expr": "def!.name", "n": 2, "why": "The card before it is cast (a copy ends as it changes zones, 400.7): which of its faces may be cast (712.8b), and its name in words"},
   {"fn": "resolveItem.castPayment", "kind": "field", "expr": "table.defs[defIdOf(table.cards[iid])]?.faces?.[1]?.name", "why": "The card before it is cast (a copy ends as it changes zones, 400.7): which of its faces may be cast (712.8b), and its name in words"},
   {"fn": "resolveItem.castPayment", "kind": "field", "expr": "table.defs[defIdOf(table.cards[iid])]?.faces", "why": "The card before it is cast (a copy ends as it changes zones, 400.7): which of its faces may be cast (712.8b), and its name in words"},
-  {"fn": "resolveItem.oneEffect", "kind": "field", "expr": "madeSoFar.find((m) => m.iid === context.iid)?.def.name", "why": "A token this resolution just made, not on the table yet: its own definition is all there is of it"}
+  {"fn": "resolveItem.oneEffect", "kind": "field", "expr": "madeSoFar.find((m) => m.iid === context.iid)?.def.name", "why": "A token this resolution just made, not on the table yet: its own definition is all there is of it"},
+  {"fn": "stackItemFrom", "kind": "abilities", "expr": "input.behaviour.faces[face]?.abilities", "why": "A trigger or stack item already made: the record it carries is the one its permanent had as it triggered or was activated (113.7a), given abilities included"},
+  {"fn": "triggerItems", "kind": "abilities", "expr": "t.behaviour.faces[t.face].abilities", "why": "A trigger or stack item already made: the record it carries is the one its permanent had as it triggered or was activated (113.7a), given abilities included"}
 ],
 "rules/stack/triggers.ts": [
-  {"fn": "listenersOf", "kind": "owner", "expr": "c.owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""}
+  {"fn": "listenersOf", "kind": "owner", "expr": "c.owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
+  {"fn": "listenersOf", "kind": "abilities", "expr": "behaviourOf(defIdOf(c))", "why": "The listeners' own records, in every zone: grantedListeners gives the ones on the battlefield what they have now"},
+  {"fn": "listenersOf", "kind": "abilities", "expr": "b.faces[face]?.abilities", "why": "The listeners' own records, in every zone: grantedListeners gives the ones on the battlefield what they have now"}
 ],
 "rules/state/overlay.ts": [
   {"fn": "stationCreatureAt", "kind": "field", "expr": "def.power", "why": "About the card definition itself: its record, its layout or its printed values, handed over by the caller (which picks the copied card where one is copied)"},
@@ -1032,5 +1151,8 @@
   {"fn": "currentPT", "kind": "field", "expr": "def.power", "why": "About the card definition itself: its record, its layout or its printed values, handed over by the caller (which picks the copied card where one is copied)"},
   {"fn": "currentPT", "kind": "field", "expr": "face.toughness", "why": "About the card definition itself: its record, its layout or its printed values, handed over by the caller (which picks the copied card where one is copied)"},
   {"fn": "currentPT", "kind": "field", "expr": "def.toughness", "why": "About the card definition itself: its record, its layout or its printed values, handed over by the caller (which picks the copied card where one is copied)"}
+],
+"rules/engine/turn.ts": [
+  {"fn": "advance.has", "kind": "abilities", "expr": "combat?.behaviourOf(c.copyOf ?? c.defId)", "why": "The last resort when the layered reader gives nothing; never of a face-down card"}
 ]
 }

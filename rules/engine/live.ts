@@ -49,6 +49,7 @@ import { FACE_DOWN_PART, cardFront, castForms, castPart, formInfo, landForms, co
 import { ALT_KINDS, NOT_ALTERNATIVE, altCosts, altCostWhyNot, emergeChoices, exiledAfter, impendingCounters, overloaded, prototypeOf } from './altCosts';
 import { isPrepared, prepareSpellOf } from './prepared';
 import { BESTOW_TARGET, bestowFromGraveyard } from './altCosts';
+import { abilitiesNow, recordNow } from './abilitiesNow';
 import { grantedListeners, grantedSpellKeywords, keywordCost, withAllGranted } from './keywordAbilities';
 import { liveStatics, choiceAllows, covers, levelOf } from './statics';
 import { applyTableEvents, detectAndRemember, enchantsPlayer, happenedIf, isSaga, keywordsOf, recording, reflexiveHolds, settle, stateTriggers, tableIf, type BehaviourOf } from './run';
@@ -984,8 +985,8 @@ class Live {
     for (const p of this.table.players) for (const iid of p.zones.battlefield) {
       if (!isSaga(this.table, iid)) continue;
       const c = this.table.cards[iid];
-      const b = this.behaviourOf(c.copyOf ?? c.defId);
-      const last = Math.max(0, ...(b?.faces[c.faceIndex]?.abilities ?? []).flatMap((a) => (a.kind === 'triggered' && a.event.on === 'chapter' ? a.event.chapters : [])));
+      // (715.2d: of the chapter abilities it has now; one that lost them has none and stays.)
+      const last = Math.max(0, ...abilitiesNow(this.view, this.behaviourOf, iid).flatMap(({ ability: a }) => (a.kind === 'triggered' && a.event.on === 'chapter' ? a.event.chapters : [])));
       if (!last || (c.counters.lore ?? 0) < last) continue;
       busy ??= new Set([...this.stack.items, ...this.stack.pendingTriggers].flatMap((i) => (i.kind === 'triggered' && i.source.iid ? [i.source.iid] : [])));
       if (busy.has(iid)) continue;
@@ -1096,21 +1097,16 @@ class Live {
   }
 
   /** Which trigger events the cards on the table listen for (so the engine skips reporting what nobody hears). */
-  private heard: { table: TableState; on: Set<string> } | null = null;
+  private heard: { table: TableState; effects: unknown; copies: unknown; on: Set<string> } | null = null;
   private hears(on: string): boolean {
-    if (this.heard?.table !== this.table) {
+    const { effects, copyExceptions: copies } = this.snap.overlay;
+    if (this.heard?.table !== this.table || this.heard.effects !== effects || this.heard.copies !== copies) {
+      // (From the very listeners the detector asks, so the two can't disagree: with every ability given to a permanent, by
+      // another one, an effect or a copy's "except it has …" (707.9a), and without the ones it lost.)
       const set = new Set<string>();
-      for (const l of listenersOf(this.table, this.behaviourOf)) if (l.behaviour) for (const k of eventKinds(l.behaviour)) set.add(k);
-      // Quoted abilities other cards give (613.1f): the granting card's record holds them.
-      for (const p of this.table.players) for (const iid of p.zones.battlefield) {
-        const c = this.table.cards[iid];
-        const b = c && !c.faceDown ? this.behaviourOf(c.copyOf ?? c.defId) : null;
-        if (b) for (const k of quotedEventKinds(b)) set.add(k);
-      }
-      this.heard = { table: this.table, on: set };
+      for (const l of grantedListeners(this.view, this.behaviourOf, listenersOf(this.table, this.behaviourOf))) if (l.behaviour) for (const k of eventKinds(l.behaviour)) set.add(k);
+      this.heard = { table: this.table, effects, copies, on: set };
     }
-    // An ability gained for a while ("gains 'Whenever …' until end of turn") may listen for anything.
-    if ((this.snap.overlay.effects ?? []).some((e) => e.kind === 'grant' && !!e.abilities?.length)) return true;
     return this.heard.on.has(on);
   }
 
@@ -2312,8 +2308,7 @@ class Live {
    * needs), or null. Also the modes that can't be chosen, each with why. For the computer and the pay sheet.
    */
   targetCheck(seat: SeatId, iid: string, face: number, index: number): { problem: string | null; unavailable: Record<string, string>; legal?: { effectIndex: number; min: number; among: string[] }[] } {
-    const card = this.table.cards[iid];
-    const b = card ? this.behaviourOf(card.copyOf ?? card.defId) : null;
+    const b = recordNow(this.view, this.behaviourOf, iid);
     const ab = b?.faces[face]?.abilities[index];
     if (!b || !ab || !('effects' in ab)) return { problem: null, unavailable: {} };
     const effects = ab.effects as Effect[];
@@ -2480,8 +2475,7 @@ class Live {
       const k = `${src.iid}:${src.face}:${src.index}`;
       if (seen.has(k)) continue;
       seen.add(k);
-      const c = this.table.cards[src.iid];
-      const b = c ? this.behaviourOf(c.copyOf ?? c.defId) : null;
+      const b = recordNow(this.view, this.behaviourOf, src.iid);
       const a = b?.faces[src.face]?.abilities[src.index];
       if (!b || !a || a.kind !== 'activated') continue;
       for (const e of a.effects) {
@@ -3844,7 +3838,7 @@ class Live {
           const crewRules = crewLike ? liveStatics(this.view, this.behaviourOf).flatMap((s) => (s.effect.kind === 'crew_power' && (!s.effect.only || s.effect.only === c.name) ? [{ s, e: s.effect }] : [])) : [];
           const power = (x: string) => {
             const ch = chars(x);
-            const info = crewRules.length ? objInfo(this.table, x) : null;
+            const info = crewRules.length ? ch : null;
             const mine = info ? crewRules.filter((r) => covers(r.e.what, info, r.s) === true) : [];
             const base = mine.some((r) => r.e.useToughness) ? ch?.toughness ?? 0 : ch?.power ?? 0;
             return Math.max(0, base + mine.reduce((n, r) => n + (r.e.plus ?? 0), 0));
@@ -3857,7 +3851,7 @@ class Live {
           if (!ids.length || ids.reduce((n, x) => n + power(x), 0) < need) throw new Error(`${name}: those creatures have total power ${ids.reduce((n, x) => n + power(x), 0)}, ${c.name} needs ${need} (${c.name === 'crew' ? '702.122a' : '702.171a'})`);
           out.push({ type: 'tap', seat, iids: ids, tapped: true });
           // 702.171c: the creatures tapped for it saddle the Mount ("a creature that saddled it this turn").
-          if (c.name === 'saddle') this.fire([{ kind: 'keyword_action', seat, name: 'saddled_by', by: ids, obj: objInfo(this.table, iid) ?? undefined }]);
+          if (c.name === 'saddle') this.fire([{ kind: 'keyword_action', seat, name: 'saddled_by', by: ids, obj: chars(iid) ?? objInfo(this.table, iid) ?? undefined }]);
           break;
         }
         default: { const other = c as Cost; manual.push(other.kind === 'unparsed' ? other.text : other.kind.replace(/_/g, ' ')); }
@@ -3881,7 +3875,9 @@ class Live {
     if (card.faceDown && this.zoneOf(iid) === 'battlefield' && a?.kind !== 'activated') throw new Error('A face-down permanent has no abilities (708.2): turn it face up first');
     if (!b || !a || a.kind !== 'activated') throw new Error('That card has no such ability');
     // 602.2: only a permanent's controller can activate its abilities.
-    if (!byHand && this.zoneOf(iid) === 'battlefield' && card.controller !== seat && !/any player may activate/i.test(this.table.defs[card.copyOf ?? card.defId]?.oracleText ?? '')) throw new Error(`${b.name}: only its controller can activate its abilities (602.2)`);
+    // ("Any player may activate this ability" is said by the card's own words: of its own abilities, not of one it was given.)
+    const ownAbility = !card.faceDown && index < (this.behaviourOf(card.copyOf ?? card.defId)?.faces[face]?.abilities.length ?? 0);
+    if (!byHand && this.zoneOf(iid) === 'battlefield' && card.controller !== seat && !(ownAbility && /any player may activate/i.test(this.table.defs[card.copyOf ?? card.defId]?.oracleText ?? ''))) throw new Error(`${b.name}: only its controller can activate its abilities (602.2)`);
     // 717.2: a Class's abilities work from their level up; "Level N" can be activated only at level N−1.
     const shut = byHand ? null : this.abilityShut(iid, b.name, a);
     if (shut) throw new Error(shut);
@@ -6039,27 +6035,6 @@ export function publicWords(table: TableState, snap: RulesSnapshot | null | unde
 
 const kindsCache = new WeakMap<CardBehaviour, string[]>();
 /** The trigger events a card's abilities listen for ('cast+copy' for "cast or copy"). */
-/** The trigger events of the quoted abilities a card gives others ("creatures you control have 'Whenever …'"). */
-const quotedCache = new WeakMap<CardBehaviour, string[]>();
-function quotedEventKinds(b: CardBehaviour): string[] {
-  const hit = quotedCache.get(b);
-  if (hit) return hit;
-  const out = new Set<string>();
-  const walk = (v: unknown, quoted: boolean): void => {
-    if (Array.isArray(v)) { v.forEach((x) => walk(x, quoted)); return; }
-    if (!v || typeof v !== 'object') return;
-    const o = v as Record<string, unknown>;
-    if (quoted && o.kind === 'triggered' && o.event && typeof o.event === 'object') {
-      const ev = (te: { on?: string; events?: unknown[] }) => { if (te.on) out.add(te.on); for (const sub of te.events ?? []) ev(sub as { on?: string }); };
-      ev(o.event as { on?: string });
-    }
-    for (const [k, x] of Object.entries(o)) walk(x, quoted || (k === 'abilities' && (o.kind === 'grant_all' || o.kind === 'grant')));
-  };
-  walk(b.faces, false);
-  const kinds = [...out];
-  quotedCache.set(b, kinds);
-  return kinds;
-}
 function eventKinds(b: CardBehaviour): string[] {
   const hit = kindsCache.get(b);
   if (hit) return hit;
