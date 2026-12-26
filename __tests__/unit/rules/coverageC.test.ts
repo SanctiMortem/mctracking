@@ -18,10 +18,7 @@ describe('battles (310)', () => {
   const pick = (seat: number) => (q: Question): Answer => (q.kind === 'choose_objects' && q.among.includes(`p${seat}`) ? [`p${seat}`] : eagerAnswer(q));
   /** Your Siege on the battlefield, protected by player `protector`, of three. */
   const battle = (protector: number, mine: string[] = [], theirs: string[] = []) => {
-    const s = new Scene([{ hand: [SIEGE], battlefield: ['Lab Dragon', ...mine], library: LIB }, { battlefield: theirs, library: LIB }, { library: LIB }], {
-      extra: [made('Shock', 'Instant'), made('Quell', 'Instant')],
-      behaviours: { Shock: rec('Shock', [{ kind: 'spell', effects: [{ kind: 'damage', amount: 2, to: 'any_target' }] }]) },
-    });
+    const s = new Scene([{ hand: [SIEGE], battlefield: ['Lab Dragon', ...mine], library: LIB }, { battlefield: theirs, library: LIB }, { library: LIB }]);
     s.start();
     s.cast(SIEGE, 0);
     s.drain('cast', pick(protector));
@@ -74,5 +71,20 @@ describe('battles (310)', () => {
     s.act({ kind: 'manual', seat: 1, events: [{ type: 'life', seat: 1, delta: -40 }] } as never);
     s.drain('lost');
     expect(s.t.cards[iid].chosen?.protector).toBe('2');
+  });
+});
+
+describe('"You may cast it. If you don\'t, put it into your hand": it has no legal target (601.2c; Rashmi)', () => {
+  it('it goes to the hand, not left on the library', () => {
+    const s = new Scene([{ hand: ['Lab Dragon'], battlefield: ['Rashmi, Eternities Crafter'], library: ['Quell', ...LIB] }, { library: LIB }], {
+      extra: [made('Quell', 'Sorcery')], behaviours: { Quell: rec('Quell', [{ kind: 'spell', effects: [{ kind: 'destroy', what: { quantifier: 'target', types: ['planeswalker'] } }] }]) },
+    });
+    s.start();
+    const quell = s.find('Quell', 0);
+    s.setup({ type: 'move', seat: 0, iids: [quell], to: 'library', position: 'top' } as never);
+    s.cast('Lab Dragon', 0);
+    s.drain('dragon');
+    expect(s.errors).toEqual([]);
+    expect(s.zoneOf(s.find('Quell', 0))).toBe('hand');
   });
 });

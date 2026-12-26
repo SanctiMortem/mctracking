@@ -3657,6 +3657,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           run(e.effects, false);
           tally.did = (out.casts?.length ?? 0) > casts;
           if (!tally.did && out.manual.length === byHand) ifNot(e, i);
+          // 601.2c: chosen to be cast, but it has no legal target: it isn't cast, so "if you don't, put it into your hand" applies.
+          const instead = e.ifNot?.length === 1 ? e.ifNot[0] : null;
+          if (tally.did && instead?.kind === 'move' && instead.to === 'hand' && instead.what.quantifier === 'that') for (const c of out.casts!.slice(casts)) c.otherwise ??= 'hand';
           return;
         }
         // 608.2d: an impossible option can't be chosen: nothing to discard, nothing to sacrifice. Not asked; "if you don't" applies.

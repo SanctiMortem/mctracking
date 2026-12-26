@@ -313,7 +313,8 @@ export function runCard(card: CensusCard): CardReport {
   const isLand = /\bLand\b/.test(front), isSpell = /\b(Instant|Sorcery)\b/.test(front);
 
   lab.listen(() => {
-    lab.toMain(0);
+    // The first main phase of the turn it starts in (`toMain` would go a whole round).
+    lab.walk(() => lab.t.step === 'main1' && !lab.snap?.stack.items.length && !lab.snap?.pending);
     const start = lab.t;
     const spells = spellKeys(b);
     const hand = lab.me('hand')!;
@@ -356,10 +357,9 @@ export function runCard(card: CensusCard): CardReport {
     if (!isSpell && at()) {
       // Next turn, so it isn't summoning sick; with every kind of counter it counts.
       const quiet = lab.t;
-      lab.branch('its turns go by', () => { for (let i = 0; i < 3; i++) { lab.toMain(1); lab.toMain(0); } });
-      lab.t = quiet;
-      lab.where = 'on the battlefield';
+      lab.where = 'as turns go by';
       lab.toMain(1); lab.toMain(0);
+      lab.where = 'on the battlefield';
       if (!at()) lab.t = quiet;
       const ready = lab.t;
       const stocked = () => { const iid = at(); if (iid) for (const c of new Set(['charge', '+1/+1', ...lab.kit.counters])) if (!/loyalty|lore|time|^any$|poison|energy|experience|rad|^-/.test(c)) lab.setup({ type: 'counter', seat: 0, iid, kind: c, delta: 12 }); };
