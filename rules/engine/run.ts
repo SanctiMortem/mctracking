@@ -18,7 +18,7 @@ import { checkCommanderStateBasedActions, type SbaProposal } from '../sba/comman
 import { applyOverlay, currentPT, emptyOverlay, forgetObjects, GOLDFISH, lastsWithSource, newObjects, pruneOverlay, type Delayed, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 import { charsFor } from './characteristics';
 import { covers } from './statics';
-import { castsThisTurn, contextOf, detectTriggers, listenersOf, matches, memoryFor, remember, STEP_OF, type GameEvent, type Listener, type Triggered, type TurnMemory } from '../stack/triggers';
+import { batchIn, castsThisTurn, contextOf, detectTriggers, listenersOf, matches, memoryFor, remember, STEP_OF, timesTriggered, type DetectOptions, type GameEvent, type Listener, type Triggered, type TurnMemory } from '../stack/triggers';
 import { apnap } from '../stack/stack';
 import { evalAmount, evalCondition } from './conditions';
 import { inChosenOrder, orderMatters } from './entryOrder';
@@ -433,8 +433,20 @@ export function applyTableEvents(
     return evs.slice(start + 1).some((e) => e.kind === 'draws' && e.seat === seat);
   };
   let t = table;
+  // 603.10a: permanents one instruction moves off the battlefield together ("destroy all creatures") leave at the same time:
+  // each is described as it was before the first of them left, with the bonus of a lord that goes too.
+  let together: { at: TableState; like: TableEvent } | null = null;
+  const offField = (e: TableEvent) => e.type === 'move' && e.to !== 'battlefield' && e.iids.some((x) => t.players.some((p) => p.zones.battlefield.includes(x)));
+  /** A permanent as it last was on the battlefield: before `now`, or before all that left with it. */
+  const lastWas = (now: TableState, iid: string): ObjInfo => {
+    const at = oneEvent ? table : together?.at;
+    return (at && at !== now && at.players.some((p) => p.zones.battlefield.includes(iid)) ? info(at, iid) : null) ?? info(now, iid)!;
+  };
   for (let i = 0; i < events.length; i++) {
     const e = events[i], from0 = happened.length;
+    // (Saved ones, tapped as they regenerate, come between them.)
+    if (offField(e)) { if (!together || !sameMarks(together.like, e)) together = { at: t, like: e }; }
+    else if (e.type !== 'tap') together = null;
     // A run of counters (Voja putting X on each of 150 creatures): applied together and the cards
     // worked out once for the run, not once per counter (each recompute is the whole board).
     if (e.type === 'counter') {
@@ -493,7 +505,7 @@ export function applyTableEvents(
         if (from === null && e.type === 'token_create' && !e.notCreated) happened.push({ kind: 'token_created', seat: e.seat, obj: o });
       }
       if (from === 'battlefield') {
-        const o = (oneEvent && table.players.some((p) => p.zones.battlefield.includes(iid)) ? info(table, iid) : null) ?? info(before, iid)!;
+        const o = lastWas(before, iid);
         happened.push({ kind: 'leaves', obj: o, to: toZone });
         if (e.type === 'move' && e.sacrifice) happened.push({ kind: 'sacrificed', seat: o.controller, obj: o });
         if (e.type === 'move' && e.destroy && e.destroyBy !== undefined) happened.push({ kind: 'destroyed', seat: e.destroyBy, obj: o });
@@ -508,7 +520,7 @@ export function applyTableEvents(
         if (from === 'library' && e.type === 'mill') happened.push({ kind: 'milled', seat: before.cards[iid].owner, obj: (gone ? info(before, iid) : info(t, iid))! });
       }
       // 903.9a-b: put into the command zone from anywhere; from the battlefield it is described as it last was there.
-      if (toZone === 'command' && from !== null) happened.push({ kind: 'to_command', obj: (from === 'battlefield' || gone ? info(before, iid) : info(t, iid))!, from });
+      if (toZone === 'command' && from !== null) happened.push({ kind: 'to_command', obj: from === 'battlefield' ? lastWas(before, iid) : (gone ? info(before, iid) : info(t, iid))!, from });
       // A card leaving a graveyard (Syr Konrad, "whenever one or more cards leave your graveyard").
       if (from === 'graveyard' && toZone !== 'graveyard') happened.push({ kind: 'left_graveyard', obj: info(before, iid)!, to: toZone });
     }
@@ -638,10 +650,26 @@ export function reflexiveHolds(view: EngineView, behaviourOf: BehaviourOf, t: Tr
   return evalCondition(only.condition, { table, overlay, controller: t.controller, sourceIid: t.sourceIid, context: withReturned(table, t.context), memory: memoryFor(overlay.memory, table.turn), infoOf: charsFor(view, behaviourOf) }) !== false;
 }
 
+/** Is a listener one of the permanents a "triggers an additional time" effect names? As it is, or as it last was when the event is its own leaving. */
+const doublesWith = (infoOf: ((iid: string) => ObjInfo | null) | undefined): NonNullable<DetectOptions['doubles']> => (f, l, by, ev) => {
+  const o = 'obj' in ev && ev.obj?.iid === l.iid && ev.obj.typeLine ? ev.obj : infoOf?.(l.iid);
+  return o ? covers(f, o, { sourceIid: by.iid, controller: by.controller, attachedTo: by.attachedTo }) : null;
+};
+
+/** `timesTriggered` on this board, for an ability of the permanent `iid` that no record carries (ward, evoke, offspring, squad, gift). `stopped`: the line that says why it doesn't trigger. */
+export function timesOnBoard(view: EngineView, behaviourOf: BehaviourOf, ev: GameEvent, iid: string, controller: SeatId): { times: number; stopped?: string } {
+  const all = grantedListeners(view, behaviourOf, listenersOf(view.table, behaviourOf));
+  const me = all.find((l) => l.zone === 'battlefield' && l.iid === iid) ?? { iid, controller, zone: 'battlefield' as const, behaviour: null };
+  const r = timesTriggered(ev, { ...me, controller }, all, doublesWith(charsFor(view, behaviourOf)));
+  return { times: r.times, ...(r.stopper ? { stopped: `${r.stopper.behaviour?.name ?? 'A static ability'} stops ${publicName(view.table, iid)}'s triggered ability` } : {}) };
+}
+
 export function detectAndRemember(
   view: EngineView, events: GameEvent[], lookBack: Listener[], lookForward: Listener[], spellOrBehaviour?: Listener | BehaviourOf, behaviourOf?: BehaviourOf,
   /** Delayed triggers this very batch created, by id: they don't see the batch's events older than this (603.7a). */ since?: Map<string, number>,
   lookBackAt?: (step: number) => Listener[] | null,
+  /** The board right after instruction `step` of the resolution, when later ones changed it (603.4). */
+  boardAfter?: (step: number) => EngineView | null,
 ): Detected {
   const { table, overlay } = view;
   const spell = typeof spellOrBehaviour === 'function' ? undefined : spellOrBehaviour;
@@ -654,10 +682,15 @@ export function detectAndRemember(
     spell,
     entered: (l) => l.entered ?? (l.zone === 'battlefield' ? overlay.entered?.[l.iid]?.seq : undefined) ?? 0,
     // (Back on the battlefield already as this triggers, exiled and returned at once: a new object, 400.7.)
-    condition: (c, l, context) => evalCondition(c, { table, overlay, controller: l.controller, sourceIid: l.iid, context: withReturned(table, context), memory, infoOf, ...(l.cast ? { cast: l.cast } : {}) }),
+    // (603.4: as the event happens: what a later instruction of the same resolution did doesn't count.)
+    condition: (c, l, context, ev) => {
+      const step = ev && boardAfter ? stepOf(ev) : undefined;
+      const at = step !== undefined ? boardAfter!(step) : null;
+      return evalCondition(c, { table: at?.table ?? table, overlay: at?.overlay ?? overlay, controller: l.controller, sourceIid: l.iid, context: withReturned(at?.table ?? table, context), memory, infoOf: at && bOf ? charsFor(at, bOf) : infoOf, ...(l.cast ? { cast: l.cast } : {}) });
+    },
     amount: (a, l) => evalAmount(a, { table, overlay, controller: l.controller, sourceIid: l.iid, memory, infoOf }),
     // As it last was on the battlefield when the event is its own leaving (603.10a); else as it is now.
-    doubles: (f, l, by, ev) => { const o = 'obj' in ev && ev.obj?.iid === l.iid && ev.obj.typeLine ? ev.obj : infoOf?.(l.iid); return o ? covers(f, o, { sourceIid: by.iid, controller: by.controller, attachedTo: by.attachedTo }) : null; },
+    doubles: doublesWith(infoOf),
   });
   let next = applyOverlay(overlay, { type: 'memory', memory: remember(memory, events, d, table.turn) });
   // 607.2a: a permanent that exiled cards with its own ability left the battlefield: its triggers from that
@@ -689,9 +722,14 @@ export function detectAndRemember(
     if (!hits.length) continue;
     const behaviour = { oracleId: `delayed:${dl.id}`, name: `${dl.sourceName} (${dl.label ?? 'delayed'})`, source: 'reader', version: 1, schema: 1,
       faces: [{ name: `${dl.sourceName} (${dl.label ?? 'delayed'})`, abilities: [{ kind: 'triggered', event: dl.event, effects: dl.effects }] }] } as unknown as CardBehaviour;
-    for (const ev of dl.repeats ? hits : hits.slice(0, 1)) {
+    // 603.2c: "one or more …", and all the damage of one moment, are one event here as in a card's own ability.
+    const batches = new Map<string, GameEvent[]>();
+    hits.forEach((e, k) => { const te = dl.event.on === 'any_of' ? dl.event.events.find((x) => delayedMatches({ ...dl, event: x }, e, table)) ?? dl.event : dl.event, key = batchIn(te, e)?.key ?? `each${k}`; batches.set(key, [...(batches.get(key) ?? []), e]); });
+    for (const evs of dl.repeats ? batches.values() : [...batches.values()].slice(0, 1)) {
+      const ev = evs[0];
       // "It" stays the objects the effect named; "that much" / "that player" come from the event.
       const from = ev.kind === 'step' ? {} : contextOf(ev);
+      if (evs.length > 1) from.amount = ev.kind === 'damage' && batchIn(dl.event, ev)?.sum !== false ? evs.reduce((n, e) => n + (contextOf(e).amount ?? 0), 0) : evs.length;
       fired.push({ sourceIid: dl.source ?? '', controller: dl.controller, behaviour, face: 0, index: 0, event: ev, copy: 0,
         context: { player: dl.repeats && from.player !== undefined ? from.player : dl.controller, ...(from.amount !== undefined ? { amount: from.amount } : {}), ...(dl.objects.length ? { iid: dl.objects[0], iids: dl.objects } : {}), ...(dl.held ? { exiledWith: dl.held } : {}), ...(dl.player !== undefined ? { aboutPlayer: dl.player } : {}), ...(dl.sourceLeft ? { srcLki: dl.sourceLeft.lki, srcLeft: dl.sourceLeft } : {}) }, caveats: [] });
     }
@@ -1003,6 +1041,25 @@ export function settle(
       boards.set(step, past);
       return past;
     };
+    // 603.4: the board right after instruction `step`, for an "if" looked at as its event happens. (How things entered, and
+    // what they were cast as or chosen to be, is with them from then on.)
+    const later = new Map<number, EngineView | null>();
+    const boardAfter = (step: number): EngineView | null => {
+      if (!later.has(step)) {
+        const soFar = (e: object) => (stepOf(e) ?? step) <= step;
+        const evs = replaced.filter(soFar);
+        let view: EngineView | null = null;
+        if (evs.length < replaced.length) {
+          let t = evs.reduce(apply, before);
+          const here = new Set(t.players.flatMap((p) => p.zones.battlefield));
+          t = { ...t, cards: Object.fromEntries(Object.entries(t.cards).map(([iid, c]) => [iid, here.has(iid) && entered.includes(iid) && synced.cards[iid] ? { ...synced.cards[iid], attachedTo: synced.cards[iid].attachedTo && here.has(synced.cards[iid].attachedTo!) ? synced.cards[iid].attachedTo : null } : c])) };
+          const o = overlayDone.filter(soFar).reduce(applyOverlay, out.overlay);
+          view = { table: t, overlay: pruneOverlay({ ...o, castOf: overlay.castOf, entered: overlay.entered }, t) };
+        }
+        later.set(step, view);
+      }
+      return later.get(step)!;
+    };
     // 708.8, 603.6: a face-down permanent turned face up, by whatever route (its own cost, an effect, or by hand):
     // "when this is turned face up" sees it once, as the card it now is.
     for (const e of replaced) {
@@ -1023,7 +1080,7 @@ export function settle(
       });
     }
     const d = detectAndRemember({ table: synced, overlay }, [...extra, ...happened], 
-      lookBack, grantedListeners({ table: synced, overlay }, behaviourOf, listenersOf(synced, behaviourOf)), behaviourOf, undefined, since, lookBackAt);
+      lookBack, grantedListeners({ table: synced, overlay }, behaviourOf, listenersOf(synced, behaviourOf)), behaviourOf, undefined, since, lookBackAt, boardAfter);
     out.table = synced;
     out.overlay = d.overlay;
     // 702.131b: ascend. "Any time you control ten or more permanents": no stack, checked like a state-based action.

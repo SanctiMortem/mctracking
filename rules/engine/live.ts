@@ -51,7 +51,7 @@ import { isPrepared, prepareSpellOf } from './prepared';
 import { BESTOW_TARGET, bestowFromGraveyard } from './altCosts';
 import { grantedListeners, grantedSpellKeywords, keywordCost, withAllGranted } from './keywordAbilities';
 import { liveStatics, choiceAllows, covers, levelOf } from './statics';
-import { applyTableEvents, detectAndRemember, enchantsPlayer, happenedIf, isSaga, keywordsOf, recording, reflexiveHolds, settle, stateTriggers, tableIf, type BehaviourOf } from './run';
+import { applyTableEvents, detectAndRemember, enchantsPlayer, happenedIf, isSaga, keywordsOf, recording, reflexiveHolds, settle, stateTriggers, tableIf, timesOnBoard, type BehaviourOf } from './run';
 import { defaultAnswer } from './sandbox';
 import { shuffleEvents } from './search';
 import { canAdvance, hasPriority, startNextStep } from './turn';
@@ -802,7 +802,7 @@ class Live {
    * they trigger on the same entering as the permanent's own abilities, so they go on the stack with them, in the order
    * their controller picks (603.3b).
    */
-  private paidEntry(top: StackItem, src: string | null | undefined, resolved: boolean): Triggered[] {
+  private paidEntry(top: StackItem, src: string | null | undefined, resolved: boolean, happened: GameEvent[]): Triggered[] {
     const out: Triggered[] = [];
     // 702.174b: a permanent whose gift was promised: "When this permanent enters, if its gift cost was paid, [the gift]".
     if (top.kind === 'spell' && typeof top.cast?.gift === 'number' && src && this.zoneOf(src) === 'battlefield' && resolved) {
@@ -824,10 +824,15 @@ class Live {
       const name = `${top.source.name} (squad)`;
       out.push({ sourceIid: src, controller: top.controller, behaviour: { oracleId: `squad:${src}`, name, source: 'reader', version: 1, schema: 1, faces: [{ name, abilities: [{ kind: 'triggered', event: { on: 'enters', what: { quantifier: 'this' } }, effects: [{ kind: 'create_token', who: 'you', amount: top.cast.squad, token: { name: 'copy', types: [], copyOf: { quantifier: 'this' } } }] }] }] } as unknown as CardBehaviour, face: 0, index: 0, event: { kind: 'keyword_action', seat: top.controller, name: 'squad' }, copy: 0, context: { player: top.controller, iid: src }, caveats: [] });
     }
-    return out;
+    // 603.2d: abilities of the permanent like the ones its record has: more times, or not at all, where something says so of its entering.
+    const entering = out.length ? happened.find((e) => e.kind === 'enters' && e.obj.iid === src) : undefined;
+    if (!entering) return out;
+    const { times, stopped } = timesOnBoard(this.view, this.behaviourOf, entering, src!, top.controller);
+    if (stopped) this.note(stopped);
+    return out.flatMap((t) => Array.from({ length: times }, (_, copy) => ({ ...t, copy, context: { ...t.context } })));
   }
 
-  private settleWith(tableEvents: TableEvent[], overlayEvents: Parameters<typeof settle>[2], extraEvents: GameEvent[] = [], copies?: Resolution['copies'], by?: string | null, alsoTriggered: Triggered[] | (() => Triggered[]) = []) {
+  private settleWith(tableEvents: TableEvent[], overlayEvents: Parameters<typeof settle>[2], extraEvents: GameEvent[] = [], copies?: Resolution['copies'], by?: string | null, alsoTriggered: Triggered[] | ((happened: GameEvent[]) => Triggered[]) = []) {
     const before = this.table;
     const orders = new Map(this.tokenOrders);
     this.tokenOrders.clear();
@@ -885,7 +890,7 @@ class Live {
     }
     // A card the engine doesn't know (fully) entered: say so, once (never for a face-down one).
     for (const e of s.happened) if (e.kind === 'enters' && e.obj.iid) this.sayIfUnknown(e.obj.iid);
-    this.pushTriggers([...s.triggered, ...revealed, ...(typeof alsoTriggered === 'function' ? alsoTriggered() : alsoTriggered).filter((t) => t.event.kind !== 'keyword_action' || t.event.name !== 'reflexive' || reflexiveHolds(this.view, this.behaviourOf, t))]);
+    this.pushTriggers([...s.triggered, ...revealed, ...(typeof alsoTriggered === 'function' ? alsoTriggered(s.happened) : alsoTriggered).filter((t) => t.event.kind !== 'keyword_action' || t.event.name !== 'reflexive' || reflexiveHolds(this.view, this.behaviourOf, t))]);
     if (!this.midResolution) { this.sacrificeFinishedSagas(); this.checkBattles(); }
     // 603.8: a state trigger, once: not again while the same ability of the same permanent waits or is on the stack.
     if (!this.midResolution && !this.holdSba) {
@@ -1580,7 +1585,12 @@ class Live {
       if (!c || c.controller === item.controller || !this.table.players.some((p) => p.zones.battlefield.includes(iid))) continue;
       const name = nameOfCard(this.table, iid);
       const who = this.table.players[item.controller]?.name;
-      for (const w of wardsOf(this.table, this.behaviourOf, iid, chars(iid)?.keywords ?? [])) {
+      const obj = chars(iid), wards = wardsOf(this.table, this.behaviourOf, iid, obj?.keywords ?? []);
+      if (!obj || !wards.length) continue;
+      // 603.2d: ward is a triggered ability of its permanent: "triggers an additional time" covers it.
+      const { times, stopped } = timesOnBoard(this.view, this.behaviourOf, { kind: 'targeted', obj, by: item.kind === 'spell' ? 'spell' : 'ability', bySeat: item.controller, stackId: item.id }, iid, c.controller);
+      if (stopped) this.note(stopped);
+      for (const w of wards.flatMap((x) => Array.from({ length: times }, () => x))) {
         // A cost the engine can't take itself ("ward {X}, where X is …"): the player says whether it was paid.
         const costs: Cost[] = w.costs ?? [{ kind: 'unparsed', text: w.words }];
         out.push({
@@ -4501,7 +4511,7 @@ class Live {
         faces: [{ name, abilities: [{ kind: 'triggered', event: { on: 'unparsed', text: 'when you do' }, effects: x.effects }] }] } as unknown as CardBehaviour;
       return { sourceIid: top.source.iid ?? '', controller: top.controller, behaviour, face: 0, index: 0, event: { kind: 'keyword_action', seat: top.controller, name: 'reflexive' }, copy: 0, context: x.context, caveats: [] };
     });
-    this.settleWith(tableEvents, [...r.overlayEvents, ...shields.overlayOut], gameEvents, r.copies, (top.kind !== 'spell' && !top.context?.srcLki) || (top.kind === 'spell' && this.isPermanentCardSafe(src)) ? src : null, () => [...reflexive, ...this.paidEntry(top, src, r.outcome === 'resolved')]);
+    this.settleWith(tableEvents, [...r.overlayEvents, ...shields.overlayOut], gameEvents, r.copies, (top.kind !== 'spell' && !top.context?.srcLki) || (top.kind === 'spell' && this.isPermanentCardSafe(src)) ? src : null, (happened) => [...reflexive, ...this.paidEntry(top, src, r.outcome === 'resolved', happened)]);
     ninja?.attack();
     // 702.185a–b: exiled by its own warp ability (the delayed trigger made as it resolved): its owner may cast it
     // for as long as it stays exiled, once this turn has ended. (Exiled any other way, it has no such permission.)
