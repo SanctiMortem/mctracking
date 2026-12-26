@@ -6,6 +6,8 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { blockersLeftOut } from '../../../rules/engine/combat';
+import { parseCost } from '../../../rules/engine/mana';
+import { leftovers } from '../../../rules/engine/manaLeft';
 import { Seam, type SeamScene } from '../../../rules/scripts/seams/kit';
 
 jest.setTimeout(120000);
@@ -39,6 +41,7 @@ const prepare = (s: any, name: string): string => {
   return iid;
 };
 const withKeywords = (s: any, iid: string): any[] => s.behaviourOf(s.t.cards[iid].defId).faces[0].abilities;
+const poolSize = (p: object): number => Object.values(p).reduce((n: number, v) => n + Number(v), 0);
 const castPrepared = (s: any, iid: string, pay: string[] | null = null) =>
   s.act({ kind: 'cast', seat: 0, iid, info: {}, pay: pay ? { sources: s.sources(pay, 0) } : { self: true } }, 'cast its prepare spell');
 /** Exile the top cards of seat 0's library, playable (Escape to the Wilds). */
@@ -263,6 +266,87 @@ describe('costs named by an ability or known late', () => {
     expect(spells(s)).toHaveLength(1);
     expect(s.perms('Mountain', 0).filter((x: string) => s.t.cards[x].tapped)).toHaveLength(3);
     expect(s.notes.join('\n')).toMatch(/also taps Mountain, Mountain for its targets/);
+  });
+});
+
+describe('which mana is spent, and what colour it is, is the player\'s to say', () => {
+  const TWO = card('Lab Two', 'Sorcery', '{1}{G}', 2, ['G']), RING = card('Lab Well', 'Land', '', 0), SPRAWL = card('Lab Sprawl', 'Enchantment', '{G}', 1, ['G']);
+  const seat0 = (more: string[]) => {
+    const s = table([{ hand: ['Lab Two'], battlefield: ['Plains', 'Forest', 'Forest', ...more] }], [TWO, RING, SPRAWL]);
+    s.behaviours['Lab Two'] = record('Lab Two', [{ kind: 'spell', effects: [{ kind: 'gain_life', who: 'you', amount: 1 }] }]);
+    s.behaviours['Lab Well'] = record('Lab Well', [{ kind: 'activated', isManaAbility: true, costs: [{ kind: 'tap' }], effects: [{ kind: 'add_mana', produces: ['R', 'G'], amount: 1 }] }]);
+    s.behaviours['Lab Sprawl'] = record('Lab Sprawl', [{ kind: 'triggered', event: { on: 'tapped_for_mana', what: { quantifier: 'a', noun: 'land', subtypes: ['Forest'], controller: 'you' } }, effects: [{ kind: 'add_mana', who: 'you', produces: [], amount: 1, choice: 'any_color' }] }]);
+    return s;
+  };
+  const pool = (s: any) => Object.fromEntries(Object.entries(s.snap.pool?.['0'] ?? {}).filter(([, n]) => n));
+  const tap = (s: any, iid: string) => s.act({ kind: 'activate', seat: 0, iid, index: 0 }, 'tap for mana');
+  const forests = (s: any, n: number) => ({ sources: s.perms('Forest', 0).slice(0, n).map((iid: string) => ({ iid, index: 0 })) });
+  const castTwo = (s: any, pay: any) => s.act({ kind: 'cast', seat: 0, iid: s.findAny('Lab Two', 0), info: {}, pay }, 'cast');
+  it('the sources tapped for a cost pay it; what was floating stays (118.3a)', () => {
+    const s = seat0([]);
+    tap(s, s.one('Plains'));
+    castTwo(s, forests(s, 2));
+    expect(s.question).toBeFalsy();
+    expect(pool(s)).toEqual({ W: 1 });
+  });
+  it('all of it floating: the player is asked which mana stays', () => {
+    for (const [keep, left] of [['{W}', { W: 1 }], ['{G}', { G: 1 }]] as const) {
+      const s = seat0([]);
+      tap(s, s.one('Plains')); s.perms('Forest', 0).forEach((x: string) => tap(s, x));
+      s.choose(0, keep);
+      castTwo(s, { sources: [] }); s.replies();
+      expect(texts(s)).toMatch(/keep which mana floating/);
+      expect(pool(s)).toEqual(left);
+    }
+  });
+  it('nothing to choose, nothing asked: the same mana left either way, or none', () => {
+    const s = seat0([]);
+    s.perms('Forest', 0).forEach((x: string) => tap(s, x));
+    castTwo(s, { sources: [] });
+    expect(texts(s)).toBe('');
+    expect(pool(s)).toEqual({});
+    const one = seat0([]);
+    tap(one, one.one('Plains')); castTwo(one, forests(one, 1));
+    expect(texts(one)).toBe('');
+    expect(pool(one)).toEqual({});
+  });
+  it('a source that makes more than the cost: which of it stays', () => {
+    const s = seat0(['Lab Well']);
+    s.choose(0, '{R}');
+    castTwo(s, { sources: [{ iid: s.one('Lab Well'), index: 0 }, ...forests(s, 1).sources] }); s.replies();
+    expect(texts(s)).toMatch(/keep which mana floating/);
+    expect(pool(s)).toEqual({ R: 1 });
+  });
+  it('"one mana of any color" of a triggered mana ability is chosen as it resolves (605.4a, 608.2d)', () => {
+    const s = seat0(['Lab Sprawl']);
+    s.choose(0, '{B}');
+    tap(s, s.perms('Forest', 0)[0]); s.replies();
+    expect(texts(s)).toMatch(/Lab Sprawl — add which mana/);
+    expect(pool(s)).toEqual({ G: 1, B: 1 });
+  });
+  it('tapped to pay: asked only when some of it stays', () => {
+    const s = seat0(['Lab Sprawl']);
+    castTwo(s, forests(s, 1)); s.replies();
+    expect(texts(s)).toBe('');
+    expect(spells(s)).toHaveLength(1);
+    expect(pool(s)).toEqual({});
+    const x = seat0(['Lab Sprawl', 'Lab Sprawl']);
+    x.choose(0, '{U}'); x.choose(0, '{R}');
+    castTwo(x, forests(x, 1)); x.replies();
+    expect(texts(x)).toMatch(/add which mana/);
+    expect(pool(x)).not.toHaveProperty('any');
+    expect(poolSize(pool(x))).toBe(1);
+  });
+  it('a triggered mana ability never leaves mana of no colour in the pool', () => {
+    const s = seat0(['Lab Sprawl', 'Lab Sprawl']);
+    tap(s, s.perms('Forest', 0)[0]); s.replies(); s.all_();
+    expect(pool(s)).not.toHaveProperty('any');
+  });
+  it('leftovers: what is no better than another way is not a choice', () => {
+    expect(leftovers({ W: 1, any: 1 }, parseCost('{1}'))).toEqual([{ any: 1 }]);
+    expect(leftovers({ W: 1, G: 2 }, parseCost('{1}{G}'))).toHaveLength(2);
+    expect(leftovers({ W: 1 }, parseCost('{1}{G}'))).toBeNull();
+    expect(leftovers({ G: 1, U: 1, W: 1 }, parseCost('{G/W}{G/U}'))).toHaveLength(3);
   });
 });
 

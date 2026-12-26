@@ -61,7 +61,8 @@ import { canAct, canRespond } from './autopass';
 import { mark, PART } from '../stack/parts';
 import { compare as compareNumbers, creatureTypes, fitsObject, groupWords, lastSize, objInfo, type ObjInfo, type SpellTarget } from './objects';
 import type { Ability, Amount, CardBehaviour, Cost, Effect, ObjectSpec, StaticEffect } from '../behaviour/types';
-import { addsWords, bestYield, costTotal, parseCost, partsText, payFromPool, payLots, payPartly, poolSymbols, poolText, poolUnits, settledYield, sourcesCover, unitsOf, settleYields, splitOptions, type CostParts, type ManaYield, type TiedMana, pickAlike, yieldUnits } from './mana';
+import { addsWords, bestYield, costTotal, matchUnits, parseCost, partsText, payFromPool, payLots, payPartly, poolSymbols, poolText, poolUnits, settledYield, sourcesCover, unitsOf, settleYields, splitOptions, type CostParts, type ManaYield, type TiedMana, pickAlike, yieldUnits } from './mana';
+import { leftovers } from './manaLeft';
 import { describeCost } from './altCosts';
 import { dividedPart, targetKey } from '../stack/division';
 import { applyPayHelp, costChoices, offeringChoices, payHelps, spellCost, spellPart, unlockCost, type ExtraCost } from './costs';
@@ -2016,12 +2017,12 @@ class Live {
    */
   /** Mana the sources settled late (see `flex`) added to each seat's pool since it was last reset (a cast counts what it spent). */
   private flexAdded: Record<string, number> = {};
-  private flex: { seat: SeatId; iid: string; name: string; view: EngineView; taps: boolean; typeLine?: string; face?: number; index?: number; onSpent?: TiedMana['onSpent']; quiet?: boolean; /** What the trigger mana of `manaFromTapping` with a type to choose was chosen to be. */ picked?: ManaPool[]; parts: { effect: Extract<Effect, { kind: 'add_mana' }>; made: ManaYield; pool?: ManaPool }[] }[] = [];
+  private flex: { seat: SeatId; iid: string; name: string; view: EngineView; taps: boolean; typeLine?: string; face?: number; index?: number; onSpent?: TiedMana['onSpent']; quiet?: boolean; /** What the trigger mana of `manaFromTapping` with a type to choose was chosen to be. */ picked?: ManaPool[]; /** What a triggered mana ability added: its type is chosen now (605.4a), asked when the cost doesn't settle it. */ trigger?: boolean; parts: { effect: Extract<Effect, { kind: 'add_mana' }>; made: ManaYield; pool?: ManaPool }[] }[] = [];
 
   /** The result of one "add mana" instruction: settled by itself, by the colour named, or asked (106.1b: chosen as the ability resolves). */
-  private pickYield(seat: SeatId, name: string, y: ManaYield, color: ManaKey | undefined): ManaPool {
+  private pickYield(seat: SeatId, name: string, y: ManaYield, color: ManaKey | undefined, /** Never left as "any": its colour is chosen now (a triggered mana ability, 605.4a, 608.2d). */ now = false): ManaPool {
     const done = settledYield(y, color);
-    if (done) return done;
+    if (done && !(now && done.any)) return done;
     const who = this.table.players[seat]?.name;
     const options = 'oneOf' in y ? y.oneOf : 'split' in y ? splitOptions(y.split.n, y.split.among) : null;
     if (options) {
@@ -2041,7 +2042,7 @@ class Live {
     return out;
   }
 
-  private static oneOf(c: { among: ManaKey[]; n: number }): ManaYield { return c.n === 1 ? { oneOf: c.among.map((k) => ({ [k]: 1 }) as ManaPool) } : { split: { n: c.n, among: c.among } }; }
+  private static oneOf(c: { among: ManaKey[]; n: number; made?: ManaYield }): ManaYield { return c.made ?? (c.n === 1 ? { oneOf: c.among.map((k) => ({ [k]: 1 }) as ManaPool) } : { split: { n: c.n, among: c.among } }); }
 
   /**
    * Put a mana ability's mana where it goes: what tapping for mana multiplies or adds on top
@@ -2065,7 +2066,7 @@ class Live {
     // to pay a cost with no colour named, settled by what that cost needs, like the land's own choices.
     (boosted?.choose ?? []).forEach((c, i) => {
       if (entry.picked?.[i]) this.addMana(c.seat, entry.picked[i]);
-      else this.flex.push({ ...entry, seat: c.seat, name: c.name, taps: false, onSpent: undefined, picked: undefined, parts: [{ effect: { kind: 'add_mana', produces: [] }, made: Live.oneOf(c) }] });
+      else this.flex.push({ ...entry, seat: c.seat, name: c.name, taps: false, onSpent: undefined, picked: undefined, trigger: true, parts: [{ effect: { kind: 'add_mana', produces: [] }, made: Live.oneOf(c) }] });
     });
     // Why the pool holds more than the land makes (106.12b, 605.1b): said ("Savannah: Vorinclex makes it twice as much").
     if (boosted?.why.length) this.note(`${entry.name}: ${boosted.why.join('; ')}`);
@@ -2089,6 +2090,46 @@ class Live {
     return obj ? [{ kind: 'mana_ability', seat: entry.seat, obj, amount: produced }] : [];
   }
 
+  /**
+   * 605.4a, 608.2d: the type of what triggered mana abilities added while sources were tapped for this cost. All of it spent
+   * on the cost: whatever the cost needs. Some of it left over: its player says, among the types that still pay the cost.
+   */
+  private chooseAdded(mine: Live['flex'], parts: CostParts) {
+    const all = mine.filter((f) => f.trigger).flatMap((f) => f.parts.map((part) => ({ f, part }))).filter((x) => !x.part.pool);
+    for (const { f, part } of all) {
+      const rest = mine.filter((x) => x.seat === f.seat).flatMap((x) => x.parts).filter((x) => x !== part).flatMap((x) => (x.pool ? poolUnits(x.pool) : yieldUnits(x.made) ?? []));
+      const units = [...poolUnits(addPool(poolOf(this.snap, f.seat), {})), ...rest];
+      const options = 'oneOf' in part.made ? part.made.oneOf : 'split' in part.made ? splitOptions(part.made.split.n, part.made.split.among, 40) : null;
+      // (Mana kept apart may pay too, and 2 life may pay a Phyrexian symbol: either leaves some of this over.)
+      const apart = (this.snap.tied?.[String(f.seat)] ?? []).reduce((n, t) => n + poolTotal(t.mana), 0) + parts.hybrid.filter((h) => h.includes('life')).length;
+      if (!options || units.length + apart + poolTotal(options[0]) <= costTotal(parts)) continue;
+      const pips = Object.values(parts.colored).reduce((n, v) => n + (v ?? 0), 0) + parts.hybrid.filter((h) => !h.includes('life') && !h.includes('generic2')).length;
+      const pays = options.filter((p) => matchUnits([...units, ...poolUnits(p)], { ...parts, hybrid: parts.hybrid.filter((h) => !h.includes('life') && !h.includes('generic2')) }).filter((k) => k).length >= pips);
+      const among = pays.length ? pays : options;
+      part.pool = among.length === 1 ? among[0] : this.pickYield(f.seat, f.name, among.length === options.length ? part.made : { oneOf: among }, undefined, true);
+    }
+  }
+
+  /**
+   * 118.3a, 601.2h: the pool after paying `cost` from it, or null when it doesn't cover it. The payer chooses which mana is
+   * spent: asked when what stays floating depends on it, unless the sources they tapped for this payment already say.
+   */
+  private payFloating(seat: SeatId, pool: SnowPool | undefined, cost: CostParts, what: string, before: SnowPool | undefined): SnowPool | null {
+    let can = leftovers(pool, cost, before);
+    if (!can || can.length === 1) return can && can[0];
+    const pick = (options: string[]): number => {
+      const k = Number(this.choose({ kind: 'choose_option', seat, options, text: `${this.table.players[seat]?.name}: ${what} — keep which mana floating?`, ask: askKey('keepMana', { card: what }) }));
+      return Number.isInteger(k) && k >= 0 && k < options.length ? k : 0;
+    };
+    // (Many ways: one type of mana at a time.)
+    for (const k of MANA_KEYS) {
+      if (can.length <= 8) break;
+      const counts: number[] = [...new Set(can.map((p) => p[k] ?? 0))];
+      if (counts.length > 1) { const n = counts[pick(counts.map((c) => `${c} {${k}}`))]; can = can.filter((p) => (p[k] ?? 0) === n); }
+    }
+    return can.length === 1 ? can[0] : can[pick(can.map(poolSymbols))];
+  }
+
   /** Settle what the sources tapped for this cost make (see `flex`), by what the cost still needs. */
   flushFlex(seat?: SeatId, parts?: CostParts) {
     if (!this.flex.length) return;
@@ -2096,6 +2137,7 @@ class Live {
     this.flex = this.flex.filter((f) => !mine.includes(f));
     // Paying a cost: every open choice is settled together, so the coloured symbols are all paid when they can be.
     if (parts) {
+      this.chooseAdded(mine, parts);
       for (const who of new Set(mine.map((f) => f.seat))) {
         // A dual land with Mirari's Wake gives two mana of the one colour chosen: those lands' colours first, all together.
         const theirs = mine.filter((f) => f.seat === who);
@@ -2117,7 +2159,7 @@ class Live {
       }
     }
     for (const f of mine) {
-      for (const part of f.parts) if (!part.pool) part.pool = bestYield(part.made, poolOf(this.snap, f.seat), parts);
+      for (const part of f.parts) if (!part.pool) part.pool = f.trigger ? this.pickYield(f.seat, f.name, part.made, undefined, true) : bestYield(part.made, poolOf(this.snap, f.seat), parts);
       const key = String(f.seat);
       const floating = poolTotal(this.snap.pool?.[key]);
       const produced = this.produce(f);
@@ -2173,11 +2215,16 @@ class Live {
   private usesUp(pay?: Payment): boolean { return !!pay?.sources?.some((x) => givesItselfUp(this.sourceCosts(x))); }
   /** Tap the chosen mana sources (each a mana ability: its mana goes into the pool). */
   tapSources(seat: SeatId, pay?: Payment) {
+    this.tappedFor = undefined;
     if (!pay?.sources?.length) return;
     this.nameSources(pay);
+    const before = poolOf(this.snap, seat);
     this.paying++;
     try { for (const s of pay.sources) this.activate(seat, s.iid, s.index, undefined, {}, false, undefined, undefined, s.color, true); } finally { this.paying--; }
+    this.tappedFor = { seat, before };
   }
+  /** What was floating before the sources named for the payment coming next were tapped (see `payFloating`). */
+  private tappedFor?: { seat: SeatId; before: SnowPool | undefined };
   /**
    * 603.3b: an ability that triggers while a cost is being paid (a Treasure sacrificed for mana: "whenever you
    * sacrifice a Treasure") waits until a player would receive priority: it goes on the stack above the spell or
@@ -2235,6 +2282,8 @@ class Live {
       const chars = charsFor(this.view, this.behaviourOf);
       if (!this.flex.some((f) => f.seat === seat) && !this.table.players.some((p) => p.zones.battlefield.some((x) => this.table.cards[x]?.controller === seat && /\bSnow\b/.test((chars(x)?.typeLine ?? '').split(' — ')[0])))) throw new Error(`${what}: {S} is paid only with mana from a snow source, and you control none (107.4h)`);
     }
+    const tappedFor = this.tappedFor;
+    this.tappedFor = undefined;
     if (opts.self) { this.flushFlex(seat); return undefined; }
     let parts: CostParts = opts.parts ?? (cost ? parseCost(cost, opts.x ?? 0, opts.extra ?? 0) : { generic: amount + (opts.x ?? 0) + (opts.extra ?? 0), colored: {}, hybrid: [] });
     this.flushFlex(seat, parts);
@@ -2300,7 +2349,7 @@ class Live {
       // 704.3: what mana was spent may have kept a permanent there: looked at once the player would get priority.
       if (!this.midResolution && this.table.players.some((p) => p.zones.battlefield.some((x) => { const c = this.table.cards[x]; return !!c && !c.faceDown && countsMana(this.behaviourOf(c.copyOf ?? c.defId)); }))) this.snap = { ...this.snap, sbaHeld: true };
     };
-    const left = payFromPool(floating, rest);
+    const left = this.payFloating(seat, floating, rest, what, tappedFor?.seat === seat ? tappedFor.before : undefined);
     if (left) { commit(left); return gives; }
     // 107.4h: enough mana, but not from snow sources: refused (its other mana is no payment for {S}).
     if (rest.snow && !opts.short && payFromPool(now, { ...rest, snow: undefined })) throw new Error(`${what}: {S} is paid only with mana from a snow source, and ${snowTotal(now) ? 'not enough of the mana paid is' : 'none of the mana paid is'} (107.4h)`);
@@ -4128,7 +4177,11 @@ class Live {
       // (Asked before anything is paid, like the land's own choices.)
       if (entry?.taps && entry.parts.every((x) => x.pool)) {
         const open = manaFromTapping(view, this.behaviourOf, seat, iid, entry.parts.reduce((p, x) => addPool(p, x.pool ?? {}), {} as ManaPool)).choose;
-        if (open.length && (!auto || color)) entry.picked = open.map((c) => (color && c.among.includes(color) ? { [color]: c.n } as ManaPool : auto ? undefined : this.pickYield(c.seat, c.name, Live.oneOf(c), undefined))) as ManaPool[];
+        if (open.length && (!auto || color)) {
+          // (A colour named with the source is its own choice, when it has one; else that of what the trigger adds.)
+          const own = entry.parts.some((x) => !('fixed' in x.made));
+          entry.picked = open.map((c) => (color && c.among.includes(color) && (!c.made || !own) ? settledYield(Live.oneOf(c), color) ?? undefined : auto ? undefined : this.pickYield(c.seat, c.name, Live.oneOf(c), undefined, true))) as ManaPool[];
+        }
       }
       this.settleWith(costs.map((e) => (e.type === 'tap' ? { ...e, forMana: true } : e)), []);
       let produced = 0;

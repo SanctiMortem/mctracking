@@ -2296,6 +2296,7 @@
       "bargain": "¿Pagar bargain en {{card}}? Sacrifica un artefacto, un encantamiento o una ficha",
       "gift": "{{card}}: ¿a qué oponente le prometes el regalo (gift)?",
       "whichMana": "{{card}}: ¿qué maná agregas?",
+      "keepMana": "{{card}}: ¿qué maná conservas sin gastar?",
       "colourFor": "{{card}}: elige un color",
       "payWhich": "{{card}}: ¿cuál pagas?",
       "untapFor": "Endereza {{n}} para {{card}}",

@@ -22,6 +22,9 @@ import { fitsObject } from './objects';
 import type { BehaviourOf, EngineView } from './run';
 import { liveReplacements } from './statics';
 
+/** Mana whose type its player chooses as the ability that adds it resolves (106.1b, 605.4a, 608.2d): `n` of it among these, or as `made` says. */
+interface OpenMana { among: ManaKey[]; n: number; made?: ManaYield }
+
 export interface ManaMade {
   /** Mana per seat: the one who tapped gets the boosted mana; a trigger may give it to someone else. */
   pools: Record<string, ManaPool>;
@@ -32,7 +35,7 @@ export interface ManaMade {
   /** What triggered mana abilities added on top, per seat (it is plain mana: no strings of the source's attached). */
   extra: Record<string, ManaPool>;
   /** Of what they added, the mana whose type its player still chooses (in `pools` as "any", not in `extra`). */
-  choose: { seat: SeatId; name: string; among: ManaKey[]; n: number }[];
+  choose: ({ seat: SeatId; name: string } & OpenMana)[];
   /** The same by the ability that added it: that mana is its source's (106.3, 113.7), not the permanent's that was tapped. */
   from: { seat: SeatId; iid: string; face: number; index: number; n: number }[];
 }
@@ -40,9 +43,9 @@ export interface ManaMade {
 const scale = (p: ManaPool, k: number): ManaPool => Object.fromEntries(Object.entries(p).map(([key, n]) => [key, (n ?? 0) * k])) as ManaPool;
 
 /** Mana a triggered mana ability adds, from its effects ("an additional {G}", "one mana of any type that land produced"). */
-function extraMana(effects: Effect[], made: ManaPool): { pool: ManaPool; choose: { among: ManaKey[]; n: number }[] } | null {
+function extraMana(effects: Effect[], made: ManaPool, yieldsOf: (e: Effect) => { made: ManaYield }[] | null): { pool: ManaPool; choose: OpenMana[] } | null {
   let out: ManaPool = {};
-  const choose: { among: ManaKey[]; n: number }[] = [];
+  const choose: OpenMana[] = [];
   let any = false;
   for (const e of effects) {
     if (e.kind !== 'add_mana') return null;
@@ -56,7 +59,18 @@ function extraMana(effects: Effect[], made: ManaPool): { pool: ManaPool; choose:
       else if (kinds.length) choose.push({ among: kinds, n });
       continue;
     }
-    if (e.choice) { out = addPool(out, { any: n }); continue; }
+    if (e.choice) {
+      // "One mana of any color", "of the chosen color", "in any combination of colors": what a mana ability with those words leaves to choose.
+      for (const y of yieldsOf(e) ?? [{ made: { fixed: { any: n } } as ManaYield }]) {
+        if ('fixed' in y.made) { out = addPool(out, y.made.fixed); continue; }
+        const pools = 'oneOf' in y.made ? y.made.oneOf : [Object.fromEntries(y.made.split.among.map((k) => [k, 1])) as ManaPool];
+        const among = MANA_KEYS.filter((k) => pools.some((p) => p[k]));
+        const many = 'split' in y.made ? y.made.split.n : Math.max(0, ...pools.map(poolTotal));
+        if ('oneOf' in y.made && pools.length === 1) out = addPool(out, pools[0]);
+        else if (many && among.length) choose.push({ among, n: many, made: y.made });
+      }
+      continue;
+    }
     for (const sym of e.produces) {
       const s = sym.replace(/[{}]/g, '');
       if (/^\d+$/.test(s)) out = addPool(out, { C: Number(s) * n });
@@ -143,11 +157,11 @@ export function manaFromTapping(view: EngineView, behaviourOf: BehaviourOf, seat
         if (a.event.forMana && !((made as Record<string, number | undefined>)[a.event.forMana.replace(/[{}]/g, '')] ?? 0)) continue;
         const fits = fitsObject(what, obj, { controller: card.controller, sourceIid: src, attachedTo: card.attachedTo ?? null });
         if (fits === false || fits === null) continue;
-        const extra = extraMana(a.effects, made);
-        const open = extra?.choose.reduce((n, x) => n + x.n, 0) ?? 0;
-        if (!extra || !(poolTotal(extra.pool) + open)) continue;
         // "Its controller / that player adds": the one who tapped; "add" alone: the trigger's controller.
         const who = a.effects.some((e) => e.kind === 'add_mana' && (e.who === 'that_player' || e.who === 'its_controller')) ? seat : card.controller;
+        const extra = extraMana(a.effects, made, (e) => manaYields(view, behaviourOf, who, src, [{ ...e, who: undefined } as Effect]));
+        const open = extra?.choose.reduce((n, x) => n + x.n, 0) ?? 0;
+        if (!extra || !(poolTotal(extra.pool) + open)) continue;
         pools[String(who)] = addPool(addPool(pools[String(who)], extra.pool), open ? { any: open } : {});
         for (const x of extra.choose) choose.push({ seat: who, name: name(src), ...x });
         extras[String(who)] = addPool(extras[String(who)], extra.pool);

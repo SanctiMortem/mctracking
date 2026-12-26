@@ -2296,6 +2296,7 @@
       "bargain": "Bargain {{card}}? Sacrifice an artifact, enchantment or token",
       "gift": "{{card}} — promise which opponent the gift?",
       "whichMana": "{{card}} — add which mana?",
+      "keepMana": "{{card}} — keep which mana floating?",
       "colourFor": "{{card}}, choose a colour",
       "payWhich": "{{card}} — pay which?",
       "untapFor": "Untap {{n}} for {{card}}",

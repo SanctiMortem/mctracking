@@ -81,6 +81,7 @@ const SHAPES: [RegExp, string, string[]][] = [
   [/^bargain (.+)\? Sacrifice an artifact, enchantment or token$/, 'bargain', ['card']],
   [/^(.+?) — promise which opponent the gift\?$/, 'gift', ['card']],
   [/^(.+?) — add which mana\?$/, 'whichMana', ['card']],
+  [/^(.+?) — keep which mana floating\?$/, 'keepMana', ['card']],
   [/^(.+), choose a colour$/, 'colourFor', ['card']],
   [/^(.+?) — pay which\?$/, 'payWhich', ['card']],
   [/^untap (\d+) for (.+)$/, 'untapFor', ['n', 'card']],
