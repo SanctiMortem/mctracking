@@ -53,7 +53,7 @@ export function validate(state: TableState, event: TableEvent, seat: SeatId): st
   if (!ANY_SEAT.has(event.type) && event.seat !== seat) return 'That is not your seat';
   if (event.type === 'become_copy') { const why = copyRefusal(state, event, seat); if (why) return why; }
   // Next turn names the next player, but only the player whose turn it is ends it.
-  if (event.type === 'next_turn' && state.phase === 'playing' && seat !== state.activeSeat) return 'Only the active player ends the turn';
+  if (event.type === 'next_turn' && state.phase === 'playing' && seat !== state.activeSeat && !state.players[state.activeSeat]?.lost) return 'Only the active player ends the turn';
   const blind = blindTo(state, event, seat);
   if (blind) return blind;
 

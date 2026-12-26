@@ -5126,8 +5126,19 @@ export function cantDo(table: TableState, behaviourOf: BehaviourOf, seat: SeatId
   try { return new Live(table, snap, behaviourOf).cantDo(seat, iid, what); } catch { return null; }
 }
 
+/** 104.2a: the game ended with a question open: nobody can answer it any more ("The game is over"), so it isn't asked. */
+function overNow(table: TableState, r: RulesStepResult): RulesStepResult {
+  const last = r.events[r.events.length - 1];
+  const snap = last?.type === 'rules' ? (last.state as unknown as RulesSnapshot | null) : null;
+  if (r.error || last?.type !== 'rules' || !snap?.pending || !r.events.some((e) => e.type === 'player_lost')) return r;
+  try { if (!gameEnded(r.events.reduce(apply, table))) return r; } catch { return r; }
+  const { pending: _p, ...rest } = snap;
+  void _p;
+  return { ...r, events: [...r.events.slice(0, -1), { ...last, state: { ...rest, private: {} } as unknown as typeof last.state }] };
+}
+
 export function rulesStep(table: TableState, action: RulesAction, behaviourOf: BehaviourOf, rng: Rng = defaultRng): RulesStepResult {
-  let r = rulesStepOnce(table, action, behaviourOf, rng);
+  let r = overNow(table, rulesStepOnce(table, action, behaviourOf, rng));
   // 800.4f–h: the player being asked has left the game (they conceded with the question open): the question is
   // withdrawn and what was being done goes on without them (a cost is not paid; what they would have chosen among
   // left with them). Only if the same thing still asks them is the plain answer taken in their place, and said.
