@@ -18,9 +18,15 @@ Settling rules, fixed in rounds 1 and 2 and applied to every round alike:
 
 | Round | Seed | Engine | Played | Right | Wrong | By hand | Not set up | Rate |
 |---|---|---|---|---|---|---|---|---|
-| 1 | 20261226 | before any repair | 220 | 181 | 37 | 2 | 0 | **17.0%** |
-| 2 | 20261227 | 40728ee3 (round 1 repairs) | 220 | 199 | 17 | 4 | 0 | **7.9%** |
+| 1 | 20261226 | before any repair | 220 | 178 | 40 | 2 | 0 | **18.3%** (17.0% before the late find) |
+| 2 | 20261227 | 40728ee3 (round 1 repairs) | 220 | 195 | 21 | 4 | 0 | **9.7%** (7.9% before the late find) |
+| 3 | 20261228 | 4d3ae7dd (round 2 repairs) | 220 | 185 | 25 | 10 | 0 | **11.9%** |
 <!-- trend -->
+
+The late find: a second auditor in round 3 noticed that after a trigger's target was chosen, priority went to the player who chose it instead of the
+active player (117.3b). The transcripts of all three rounds were searched for it: five more items in round 3 and seven in rounds 1 and 2
+(R1-132, 141, 187, R2-060, 061, 158, 160) had been judged right with it. They count as wrong above. It means the earlier rates were slightly flattering, and
+that a judge reading board and questions can miss a fault in who may act.
 
 By kind, wrong ÷ judged: see `npx tsx rules/scripts/audit/score.ts --round N`.
 
@@ -89,3 +95,33 @@ Disagreements: 5 of 61, all settled for the second auditor. R2-006 (by hand → 
 By hand: R2-016, R2-021, R2-028, R2-103, each a short or unexplained play let through with a note.
 Also repaired from the auditors' remarks: log lines that showed the engine's own marks ("Chose 3 for …"), "Life −0", the refusals for a spent permission and
 for a third land, attackers that read the same in the block question, a card that alone breaks a total limit no longer offered, a wrong rule number (734).
+
+## Round 3
+
+Sample: 220 items, seed 20261228, nothing reused, all 35 decks (8 auditors, 4 runners, 2 second opinions on 69 ids).
+
+| Id | Rule | Fault | Repair |
+|---|---|---|---|
+| R3-006 | 118.9a, 702.170d | A plotted card also listed its overload cost | a permission to cast free allows no second alternative cost |
+| R3-009 | 601.2f, 601.2g | The cost was worked out again after a creature was sacrificed for mana, and a full payment was called short | the total is settled before mana is made |
+| R3-012, 039, 103, 127, 170 (and R3-006) | 117.3b, 603.3d | After a trigger's target was chosen, whoever chose it had priority | choosing targets as the game asks changes nobody's priority |
+| R3-025 | 702.102a | Fused from exile | only from the hand |
+| R3-043, 047 | 608.2d | A yes/no question said what is lost, not what is gained | both, in English and Spanish |
+| R3-073 | 614.6 | Log said a land was tapped and untapped that entered untapped | the replaced tap isn't logged |
+| R3-075 | 508.1d | A token told to attack as it was made could stay home | the rule reaches objects made in the same resolution |
+| R3-089 | 122.6a, 614.12 | Counters a permanent enters with missed an opponent's replacement effect | the entering permanent is judged as it will be on the battlefield |
+| R3-090 | 603.10a, 608.2h | The question to order triggers counted 0 counters on the dead creature | last known information |
+| R3-123, 195 | 508.8 | Blockers and damage steps skipped when the declared attackers had left | skipped only when nothing attacked |
+| R3-136 | 608.2c, 614.1a | A counter put before "it becomes a creature" was replaced as if on a creature | each part is judged on the board as it was then |
+| R3-141, 164 | 509.1b | A refused block named the creature itself as the reason | names the spell or ability that made it so |
+| R3-165 | 608.2c, 508.4 | "Whom does it attack?" came before any card was found | the question names the card that is entering |
+| R3-167 | 608.2h | "That permanent's mana value" read from the creature that gets the counters | read from the exiled permanent |
+| R3-172 | 615.12 | "You can't have damage prevented" for a rule about all damage | "damage can't be prevented" |
+| R3-176 | 603.3b, 702.74a | Evoke's sacrifice always on top of the other enters triggers | gift, evoke, offspring and squad triggers are ordered with them |
+| R3-182 | 400.3 | "To your hand" for a card of any graveyard | "to its owner's hand" |
+| R3-198 | 603.3d | A trigger's target asked before the player knew the card just drawn | the question says what was drawn and milled |
+
+Disagreements: 5 of 69. R3-040 (wrong → right: colour chosen when the mana is spent, the owner's design), R3-195, 198, 039 (right → wrong), R3-204 (not
+set up → right once the script printed the type line). The lead settled three more against both auditors, to hold the standard of round 2: R3-073 (a false
+log line) and R3-141, 164 (a false reason).
+By hand: R3-001, 004, 005, 010, 014, 026, 074, 108, 119, 191, each a probe with a short payment or without a permission, let through with a note.
