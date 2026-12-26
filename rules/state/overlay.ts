@@ -262,6 +262,8 @@ export interface MayPlay {
   cost?: string;
   /** "You may spend mana as though it were mana of any type to cast it." */
   anyManaType?: boolean;
+  /** Only while this holds ("during any turn you attacked with a token"): see `mayPlayNow`. */
+  when?: import('../behaviour/types').Condition;
   /** How many of these cards may be played this way in all ("you may play one of them"). */
   limit?: number;
   /** The name of the card whose effect gave a limited permission (for "that one play was already used"). */

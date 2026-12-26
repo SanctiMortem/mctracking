@@ -705,7 +705,7 @@ function fitsSpec(
   extra: { /** Cards the resolving item itself exiled so far. */ exiledNow?: string[]; overlay?: RulesOverlay; charsOf?: (iid: string) => ObjInfo | null; sourceIid?: string | null; chosen?: Record<string, string>; /** How the item was cast (its X). */ cast?: CastInfo; /** What the item's trigger was about ("that creature's mana value"). */ context?: TriggerContext; /** Told each part of the words the engine couldn't check (said once, by the caller). */ unsure?: (why: string) => void; /** The resolving item's own numbers ("that creature's power" of its target), tried when the table alone can't say. */ amount?: (a: Amount) => number | null } = {},
 ): boolean {
   const zone = zoneNow ? zoneNow(iid) : zoneOf(table, iid)?.zone;
-  if (!zone || zone !== (spec.zone ?? 'battlefield')) return false;
+  if (!zone || (spec.zones ? !spec.zones.includes(zone as Zone) : zone !== (spec.zone ?? 'battlefield'))) return false;
   const card = table.cards[iid];
   if (!card) return false;
   const here = zone === 'battlefield';
@@ -821,7 +821,7 @@ const FITS_KEYS = new Set([
   'notSharesCreatureTypeWith', 'saddledThis',
 ]);
 /** Parts that aren't about one object: how many, where, the "or a player" part, limits on the whole choice (asked with the choice). */
-const NOT_PER_OBJECT = new Set(['zone', 'count', 'min', 'orPlayer', 'notThat', 'shareCreatureType', 'totalManaValue', 'singleTarget', 'abilityKind', 'targets', 'countAmount', 'differentNames', 'differentManaValues', 'totalPower', 'differentControllers', 'notPutThereThisWay', 'oneOfEach']);
+const NOT_PER_OBJECT = new Set(['zone', 'zones', 'milledThisWay', 'count', 'min', 'orPlayer', 'notThat', 'shareCreatureType', 'totalManaValue', 'singleTarget', 'abilityKind', 'targets', 'countAmount', 'differentNames', 'differentManaValues', 'totalPower', 'differentControllers', 'notPutThereThisWay', 'oneOfEach']);
 
 /**
  * Is a chosen target still legal (608.2b)? An object must still be in the
@@ -1636,6 +1636,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   let manifestedHere: string[] = [];
   /** Set by "one of those": the set stays the same for the effects after it. */
   let keepAffected: string[] | null = null;
+  /** Every card this resolution milled (608.2c: "from among those cards"), whatever was done since. */
+  const milledNow: string[] = [];
   /** The card "reveal the top card of your library" showed: "that card" for the cast, the move and the "still on top" check after it. */
   let revealedTop: string | undefined;
   /** Cards this resolution lets a player cast straight from a library: they are no longer in it for the effects after. */
@@ -1734,7 +1736,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   /** A card this item itself put onto the battlefield is judged as it is there (608.2c: "put creature cards onto the battlefield", then "creatures with power 4 or greater gain …"). */
   const cameNow = (iid: string): ObjInfo | null => (moved[iid] === 'battlefield' && zoneOf(table, iid)?.zone !== 'battlefield' ? ctx.boardSoFar?.(out.tableEvents, out.overlayEvents).charsOf(iid) ?? null : null);
   const fitsChars = ctx.charsOf ? Object.assign((iid: string) => cameNow(iid) ?? ctx.charsOf!(iid), { everyType: (ctx.charsOf as { everyType?: Set<string> }).everyType }) : undefined;
-  const fits = (iid: string, spec: ObjectSpec, controller: SeatId) => fitsSpec(table, iid, withOwnMarks(iid, spec), controller, zoneNow, { exiledNow, overlay: ctx.overlay, charsOf: fitsChars, sourceIid: item.source.iid, unsure: unsureFilter, chosen: chosenNow, ...(item.cast ? { cast: item.cast } : {}), context, amount: (a) => amount(a) });
+  const fits = (iid: string, spec: ObjectSpec, controller: SeatId) => (!spec.milledThisWay || milledNow.includes(iid)) && fitsSpec(table, iid, withOwnMarks(iid, spec), controller, zoneNow, { exiledNow, overlay: ctx.overlay, charsOf: fitsChars, sourceIid: item.source.iid, unsure: unsureFilter, chosen: chosenNow, ...(item.cast ? { cast: item.cast } : {}), context, amount: (a) => amount(a) });
 
   /**
    * Objects an effect acts on: chosen targets, "this", "that", every matching object, or a choice
@@ -1882,6 +1884,19 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     // (601.2a: a spell's card waits in the zone it was cast from while it is on the stack — this one too: it isn't there.)
     const spellCards = zone === 'battlefield' || zone === 'library' ? null : new Set([...(item.kind === 'spell' && item.source.iid && !moved[item.source.iid] ? [item.source.iid] : []), ...(ctx.stackItems ?? []).flatMap((it) => (it.kind === 'spell' && !it.copy && it.source.iid && !moved[it.source.iid] ? [it.source.iid] : []))]);
     // "That weren't put there this way": not the cards this resolution itself moved into that zone.
+    // "From your hand and/or graveyard": one choice, one count, over both zones; what isn't chosen from the hand stays hidden.
+    if (spec.zones?.length) {
+      const waiting = new Set([...(item.kind === 'spell' && item.source.iid && !moved[item.source.iid] ? [item.source.iid] : []), ...(ctx.stackItems ?? []).flatMap((it) => (it.kind === 'spell' && !it.copy && it.source.iid && !moved[it.source.iid] ? [it.source.iid] : []))]);
+      const all = spec.zones.flatMap((z) => [...table.players.flatMap((p) => p.zones[z as ZoneId] ?? []).filter((x) => zoneNow(x) === z), ...Object.keys(moved).filter((x) => moved[x] === z && zoneOf(table, x)?.zone !== z)]);
+      const among = [...new Set(all)].filter((x) => !waiting.has(x) && fits(x, spec, chooser));
+      const n = spec.countAmount !== undefined ? amount(spec.countAmount) : spec.count === 'X' ? amount('X') : spec.quantifier === 'any_number' ? among.length : spec.count ?? 1;
+      if (n === null) return null;
+      const min = optional || spec.quantifier === 'up_to' || spec.quantifier === 'any_number' ? 0 : Math.min(n, among.length);
+      if (n <= 0 || !among.length) return [];
+      const wanted = specWords({ ...spec, countAmount: undefined, count: n });
+      const a = ask({ kind: 'choose_objects', seat: chooser, among, min, max: Math.min(n, among.length), text: `${seatName(chooser)}: ${srcName} — ${verbWith(verb, wanted, n > 1)}`.replace(/ {2,}/g, ' '), ask: verbAsk(verb, effectNow, { ...spec, countAmount: undefined, count: n }, wanted, { src: srcName }) });
+      return a === undefined ? null : (a as string[]).filter((x) => among.includes(x)).slice(0, n);
+    }
     const pool = table.players.flatMap((p) => p.zones[zone as ZoneId] ?? []).filter((iid) => zoneNow(iid) === zone && !spellCards?.has(iid) && !(spec.notPutThereThisWay && moved[iid] === zone))
       .concat(spec.notPutThereThisWay ? [] : Object.entries(moved).filter(([iid, z]) => z === zone && zoneOf(table, iid)?.zone !== zone).map(([iid]) => iid));
     if (spec.quantifier === 'each' || spec.quantifier === 'another_each') {
@@ -2805,6 +2820,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         }
         // "… from among the cards milled this way": those cards are what this item acted on (608.2c).
         if (milled.length) lastAffected = milled;
+        milledNow.push(...milled);
         return;
       }
       case 'discard': {
@@ -4209,7 +4225,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const lifeForCost = e.altCosts?.length === 1 && e.altCosts[0].kind === 'pay_life' && typeof e.altCosts[0].amount === 'object' && 'stat' in e.altCosts[0].amount && e.altCosts[0].amount.stat === 'mana_value';
         if (e.altCosts?.length && !lifeForCost) manual('a spell cast this way has another cost: pay it by hand');
         const tied = (until === 'while_source_on_battlefield' || until === 'while_you_control_source') && item.source.iid ? { source: item.source.iid } : {};
-        if (playable.length) out.overlayEvents.push({ type: 'may_play', grant: { iids: playable, seat: who[0], mode: e.mode, until, by: me, turn: table.turn, zone: 'exile', ...tied, ...(e.free ? { free: true } : {}), ...(e.anyManaType ? { anyManaType: true } : {}), ...(e.limit !== undefined ? { limit: e.limit, sourceName: item.source.name } : {}), ...(lifeForCost ? { lifeForCost: true } : {}) } });
+        if (playable.length) out.overlayEvents.push({ type: 'may_play', grant: { iids: playable, seat: who[0], mode: e.mode, until, by: me, turn: table.turn, zone: 'exile', ...tied, ...(e.free ? { free: true } : {}), ...(e.anyManaType ? { anyManaType: true } : {}), ...(e.limit !== undefined ? { limit: e.limit, sourceName: item.source.name } : {}), ...(e.during !== undefined ? { when: e.during } : {}), ...(lifeForCost ? { lifeForCost: true } : {}) } });
         if (e.rest) manual(`the cards not played go ${e.rest.replace(/_/g, ' ')} when the time to play them is over — do that by hand`);
         return;
       }
@@ -4228,7 +4244,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const zones = [...new Set(iids.map((x) => zoneNow(x)))];
         const at = zones.length === 1 && (zones[0] === 'exile' || zones[0] === 'graveyard' || zones[0] === 'hand') ? { zone: zones[0] as 'exile' | 'graveyard' | 'hand' } : {};
         const tiedTo = (e.until === 'while_source_on_battlefield' || e.until === 'while_you_control_source') && item.source.iid ? { source: item.source.iid } : {};
-        if (iids.length) out.overlayEvents.push({ type: 'may_play', grant: { iids, seat: who[0], mode: e.mode, until: e.until, by: me, turn: table.turn, ...at, ...tiedTo, ...(e.free ? { free: true } : {}), ...(e.anyManaType ? { anyManaType: true } : {}), ...(more ? { extra: more } : {}) } });
+        if (iids.length) out.overlayEvents.push({ type: 'may_play', grant: { iids, seat: who[0], mode: e.mode, until: e.until, by: me, turn: table.turn, ...at, ...tiedTo, ...(e.free ? { free: true } : {}), ...(e.anyManaType ? { anyManaType: true } : {}), ...(e.limit !== undefined ? { limit: e.limit, sourceName: item.source.name } : {}), ...(e.during !== undefined ? { when: e.during } : {}), ...(more ? { extra: more } : {}) } });
         if (e.costChange && !more && !(e.costChangeFor === 'opponent' && who[0] === me)) manual(`it costs ${e.costChange.replace(/^\+/, '')} more to cast this way — pay that by hand`);
         return;
       }

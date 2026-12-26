@@ -1178,22 +1178,10 @@
    "missing": "separate into piles"
   },
   {
-   "oracleId": "a800bec4-bacc-43f9-a773-dd795959935b",
-   "name": "Locke, Treasure Hunter",
-   "batch": "night2-005",
-   "missing": "condition on what was milled this way; cast only one spell from among those cards"
-  },
-  {
    "oracleId": "a806f4ee-f48a-46c3-8772-5aaabebe4c7e",
    "name": "Mindslaver",
    "batch": "night2-005",
    "missing": "control another player's turn"
-  },
-  {
-   "oracleId": "4012b400-7dcd-43d6-8806-39a3cb743d8f",
-   "name": "Neyali, Suns' Vanguard",
-   "batch": "night2-006",
-   "missing": "play permission open only in turns you attacked with a token"
   },
   {
    "oracleId": "44443716-8356-40cd-a879-35264b29108c",
@@ -1260,12 +1248,6 @@
    "name": "Witness Protection",
    "batch": "night2-009",
    "missing": "static animate that sets the name"
-  },
-  {
-   "oracleId": "3b6ef144-bb98-4686-9718-204f1c3cf020",
-   "name": "Worldsoul's Rage",
-   "batch": "night2-009",
-   "missing": "move choosing cards across two zones (hand and/or graveyard)"
   },
   {
    "oracleId": "7b03910a-2ca7-40cb-9c71-1c2cc856a287",

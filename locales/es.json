@@ -3190,6 +3190,7 @@
       "anyMana": "con maná de cualquier tipo",
       "limit": "solo {{n}} de estas cartas",
       "limit_one": "solo una de estas cartas",
+      "onlyIf": "solo si {{cond}}",
       "forLife": "pagando vidas iguales a su valor de maná",
       "laterTurn": "desde un turno posterior",
       "regenFrom": "un escudo de regeneración de {{name}}",

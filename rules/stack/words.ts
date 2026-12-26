@@ -60,6 +60,10 @@ export function specWords(s: ObjectSpec | undefined, many = false): string {
     const from = specWords({ quantifier: 'a', noun: 'permanent', ...(s.types ? { types: s.types } : {}), ...(s.anyTypes ? { anyTypes: s.anyTypes } : {}) });
     return `${specWords({ ...s, types: undefined, anyTypes: undefined }, many)} from ${from} source`;
   }
+  if (s.zones?.length) {
+    const cards = specWords({ ...s, zones: undefined, controller: undefined, owner: undefined, zone: 'graveyard' }, many).replace(/ from a graveyard/, '');
+    return `${cards} from ${(s.controller ?? s.owner) === 'you' ? 'your' : 'a'} ${s.zones.join(' and/or ')}`;
+  }
   if (s.position === 'top' && s.zone === 'library') return `the top card of ${s.controller === 'that_player' || s.owner === 'that_player' ? "that player's" : 'your'} library`;
   const bits: string[] = [];
   if (s.is?.length) bits.push(...s.is.filter((x) => x !== 'commander' && !(x === 'token' && (!s.noun || s.noun === 'permanent' || s.noun === 'token') && !s.types?.length && !s.anyTypes?.length)).map((x) => STATE[x] ?? x));
@@ -672,9 +676,9 @@ function say(raw: Effect, st: WordsState): string {
       case 'impulse': {
         const n = e.amount;
         const [c, w] = countOfThings(n, 'card');
-        return `exile the top ${n === 1 ? 'card' : c} of ${whose(e.from)} library${w}${e.faceDown ? ' face down' : ''}; ${mayDo(e.who)} ${e.mode} ${n === 1 ? 'it' : e.limit === 1 ? 'one of them' : 'them'}${e.free ? ` without paying ${n === 1 ? 'its mana cost' : 'their mana costs'}` : ''}${e.until === 'resolution' ? ' now' : FOR_NOW[e.until] ?? ''}`;
+        return `exile the top ${n === 1 ? 'card' : c} of ${whose(e.from)} library${w}${e.faceDown ? ' face down' : ''}; ${mayDo(e.who)} ${e.mode} ${n === 1 ? 'it' : e.limit === 1 ? 'one of them' : 'them'}${e.free ? ` without paying ${n === 1 ? 'its mana cost' : 'their mana costs'}` : ''}${e.until === 'resolution' ? ' now' : FOR_NOW[e.until] ?? ''}${e.during !== undefined ? `, only if ${conditionWords(e.during)}` : ''}`;
       }
-      case 'may_play': return `${mayDo(e.who)} ${e.mode} ${what}${e.free ? ' without paying its mana cost' : ''}${FOR_NOW[e.until] ?? ''}`;
+      case 'may_play': if (e.limit !== undefined) return `${mayDo(e.who)} ${e.mode} ${e.limit === 1 ? 'one' : e.limit} of those cards${e.free ? ' without paying its mana cost' : ''}${FOR_NOW[e.until] ?? ''}`; return `${mayDo(e.who)} ${e.mode} ${what}${e.free ? ' without paying its mana cost' : ''}${FOR_NOW[e.until] ?? ''}${e.during !== undefined ? `, only if ${conditionWords(e.during)}` : ''}`;
       case 'cast_free': return `${e.optional ? mayDo(e.who) : (e.who ?? 'you') === addressed ? '' : mayDo(e.who)} ${e.mode ?? 'cast'} ${what} without paying its mana cost`.trim();
       case 'next_spell': return `the next spell ${(e.who ?? 'you') === 'you' ? 'you cast' : `${whoWords(e.who)} casts`} has ${e.keywords.join(', ')}`;
       case 'exile_not_graveyard': return `exile ${specWords(e.what)} instead if it would be put into a graveyard${FOR_NOW[e.duration] ?? ''}`;

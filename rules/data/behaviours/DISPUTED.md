@@ -37,7 +37,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Archpriest of Shadows** — combat damage to a battle
 - **Comet Storm** — computed number of targets
 - **Spinerock Knoll** — condition on damage dealt to a player this turn
-- **Locke, Treasure Hunter** — condition on what was milled this way; cast only one spell from among those cards
 - **Sting, the Glinting Dagger** — condition: blocking or blocked by a creature of a given subtype
 - **Kodama of the East Tree** — condition: not put onto the battlefield by this ability
 - **Tataru Taru** — condition: not the event player's own turn
@@ -119,7 +118,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Silent Hallcreeper** — mode chosen only once ever
 - **Averna, the Chaos Bloom** — modify how cascade resolves
 - **Battle Angels of Tyr** — more than each other player
-- **Worldsoul's Rage** — move choosing cards across two zones (hand and/or graveyard)
 - **Bigger on the Inside** — next spell a player casts gains a keyword
 - **Archway of Innovation** — next spell you cast gains a keyword
 - **Mistrise Village** — next spell you cast this turn gets a property
@@ -145,7 +143,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Well of Lost Dreams** — pay X capped by an amount
 - **The Aetherspark** — permanent can't be attacked
 - **Steel Hellkite** — permanents of players dealt combat damage by this this turn
-- **Neyali, Suns' Vanguard** — play permission open only in turns you attacked with a token
 - **Courser of Kruphix** — play with top card of library revealed
 - **Skrelv's Hive** — player's poison counter count
 - **Teferi, Time Raveler** — players cast only at sorcery timing

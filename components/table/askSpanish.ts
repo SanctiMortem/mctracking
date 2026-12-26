@@ -32,7 +32,7 @@ const STAT: Record<string, string> = { power: 'fuerza', toughness: 'resistencia'
 const ZONE_YOURS: Record<string, string> = { hand: 'mano', graveyard: 'cementerio', library: 'biblioteca', exile: 'exilio' };
 const PERMANENT_TYPES = ['artifact', 'battle', 'creature', 'enchantment', 'land', 'planeswalker'];
 /** What the words below know how to say. Anything else a description asks for is not left out silently. */
-const SAID = new Set(['quantifier', 'count', 'min', 'types', 'anyTypes', 'noun', 'notTypes', 'subtypes', 'notSubtypes', 'supertypes', 'notSupertypes', 'colors', 'controller', 'owner', 'zone', 'stat', 'stats', 'is',
+const SAID = new Set(['quantifier', 'count', 'min', 'types', 'anyTypes', 'noun', 'notTypes', 'subtypes', 'notSubtypes', 'supertypes', 'notSupertypes', 'colors', 'controller', 'owner', 'zone', 'zones', 'stat', 'stats', 'is',
   'hasCounter', 'hasKeyword', 'lacksKeyword', 'ofChosen', 'named', 'anyOf', 'notThis', 'notHost', 'notThat', 'enteredThisTurn', 'countAmount']);
 
 const compare = (op: string, v: string) => ({ '<': `menor que ${v}`, '<=': `${v} o menos`, '>': `mayor que ${v}`, '>=': `${v} o más`, '==': v, '!=': `distinto de ${v}` } as Record<string, string>)[op] ?? no();
@@ -63,6 +63,11 @@ function place(s: ObjectSpec, zoned: string | null, env: Env): string {
 function spec(s: ObjectSpec | undefined, env: Env = {}, plain = false): string {
   if (!s) return env.it ?? no();
   for (const [k, v] of Object.entries(s)) if (v !== undefined && !SAID.has(k)) no();
+  // "De tu mano y/o cementerio": the cards, then the zones of one player.
+  if (s.zones?.length) {
+    if (!reads(s.controller ?? s.owner ?? 'any', env) || s.zones.some((z) => !ZONE_YOURS[z])) no();
+    return `${spec({ ...s, zones: undefined, controller: undefined, owner: undefined, zone: undefined, noun: 'card' }, env, plain)} de tu ${s.zones.map((z) => ZONE_YOURS[z]).join(' y/o ')}`;
+  }
   const zoned = s.zone && s.zone !== 'battlefield' && s.zone !== 'stack' ? s.zone : null;
   if (s.quantifier === 'that' && env.it) return env.it;
   if (s.quantifier === 'this' || s.quantifier === 'that') {
@@ -417,6 +422,10 @@ function condition(c: Condition, env: Env = {}): string {
       const x = c as unknown as { left: Amount; op: string; right: Amount };
       const is = ({ '<': 'es menor que', '<=': 'es como máximo', '==': 'es', '>=': 'es al menos', '>': 'es mayor que', '!=': 'no es' } as Record<string, string>)[x.op] ?? no();
       return `${amount(x.left, env)} ${is} ${amount(x.right, env)}`;
+    }
+    case 'this_turn': {
+      const ev = c.event as { on?: string; what?: ObjectSpec } | undefined;
+      return ev?.on === 'attacks' && ev.what?.controller === 'you' && Object.keys(ev).length === 2 ? `atacaste con ${spec({ ...ev.what, quantifier: 'a', controller: undefined }, env)} este turno` : no();
     }
     case 'mana_spent_from': return `se gastó maná de ${spec({ ...c.what, quantifier: 'a' }, env)} para lanzarlo`;
     default: return IS_SO[c.kind] ?? no();

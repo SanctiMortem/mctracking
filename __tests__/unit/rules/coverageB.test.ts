@@ -5,6 +5,8 @@
 import { Scene, eagerAnswer, type Placement } from '../../../rules/scripts/judge-sim/scene';
 import type { Answer, Question } from '../../../rules/stack/resolve';
 import { viewFor } from '@/game/view';
+import { mayPlayNow } from '@/rules/engine/restrictions';
+import { permissionsFor, termsText } from '@/components/table/mayPlay';
 
 jest.setTimeout(120000);
 
@@ -24,6 +26,13 @@ const clean = (s: Scene) => { expect(s.errors).toEqual([]); expect(s.crashed).to
 /** Everything a seat's phone is sent. */
 const sees = (s: Scene, seat: number) => JSON.stringify(viewFor(s.t, seat));
 const names = (s: Scene, zone: 'hand' | 'graveyard' | 'battlefield' | 'exile' | 'library', seat = 0) => s.t.players[seat].zones[zone].map((x) => s.name(x)).sort();
+
+const castIt = (s: Scene, iid: string, seat = 0) => s.act({ kind: 'cast', seat, iid, pay: { self: true } });
+/** Seat 0's creature attacks seat 1, and what that sets off resolves. */
+const attackWith = (s: Scene, name: string) => {
+  s.act({ kind: 'advance', seat: 0, until: 'declare_attackers', attackers: [{ iid: s.find(name), defender: 1 }] });
+  s.drain('a');
+};
 
 describe("cards from among those milled (608.2c)", () => {
   test('up to two creature and/or land cards of the four milled; two lands are allowed', () => {
@@ -261,5 +270,78 @@ describe('the same mode chosen more than once (700.2d)', () => {
     expect(names(s, 'hand', 0)).toEqual([]);
     expect(names(s, 'hand', 1)).toEqual(['Lab Bear']);
     expect(names(s, 'hand', 2)).toEqual(['Lab Elf']);
+  });
+});
+
+describe('cards chosen across a hand and a graveyard with one count (608.2d)', () => {
+  const RAGE = "Worldsoul's Rage";
+  test('up to X lands from either zone, tapped; only the caster is shown the hand', () => {
+    const s = scene([{ hand: [RAGE, 'Forest', 'Lab Bear'], graveyard: ['Swamp', 'Mountain', 'Lab Relic'] }, {}, {}]);
+    s.cast(RAGE, 0, { info: { x: 2 }, targets: { t0: [{ seat: 1 }], p0: [{ seat: 1 }] } } as never);
+    let q0: Extract<Question, { kind: 'choose_objects' }> | undefined;
+    s.drain('r', (q) => {
+      if (q.kind !== 'choose_objects') return eagerAnswer(q);
+      if (q.among.some((x) => /^p\d$/.test(x))) return ['p1'];
+      q0 = q;
+      expect(sees(s, 1)).not.toMatch(/Forest/);
+      return pick(s, 'Forest', 'Swamp')(q);
+    });
+    clean(s);
+    expect([q0!.min, q0!.max, q0!.among.map((x) => s.name(x)).sort()]).toEqual([0, 2, ['Forest', 'Mountain', 'Swamp']]);
+    expect(names(s, 'battlefield')).toEqual(['Forest', 'Swamp']);
+    expect(s.t.players[0].zones.battlefield.every((x) => s.t.cards[x].tapped)).toBe(true);
+    expect(s.t.players[1].life).toBe(38);
+  });
+});
+
+describe('one spell from among the cards milled (608.2c, 601.3)', () => {
+  const attack = (...tops: string[]) => {
+    const s = scene([{ battlefield: ['Locke, Treasure Hunter'], library: [tops[0], 'Island'] }, { library: [tops[1], 'Island'] }, { library: [tops[2], 'Island'] }]);
+    attackWith(s, 'Locke, Treasure Hunter');
+    return s;
+  };
+  test("a land among them makes a Treasure; one spell of anyone's, then no more", () => {
+    const s = attack('Lab Bolt', 'Lab Bolt', 'Forest');
+    clean(s);
+    expect(s.all('Treasure', 0)).toHaveLength(1);
+    const grant = s.snap!.overlay.mayPlay!.at(-1)!;
+    expect(grant).toMatchObject({ seat: 0, mode: 'cast', limit: 1, until: 'end_of_turn' });
+    expect(grant.iids).toHaveLength(2); // never the land
+    expect(castIt(s, s.t.players[1].zones.graveyard[0])).toBe(true);
+    s.drain('c');
+    clean(s);
+    expect(castIt(s, s.t.players[0].zones.graveyard[0])).toBe(false);
+    expect(s.errors.join()).toMatch(/already used/);
+  });
+  test('no land milled, no Treasure', () => {
+    const s = attack('Lab Bolt', 'Lab Bear', 'Lab Relic');
+    clean(s);
+    expect(s.all('Treasure', 0)).toHaveLength(0);
+  });
+});
+
+describe('a card playable during any turn you attacked with a token (601.3)', () => {
+  const neyali = () => {
+    const s = scene([{ battlefield: ["Neyali, Suns' Vanguard", 'Lab Bear', 'Lab Elf'], library: ['Lab Relic', 'Island', 'Island', 'Island'] }, {}, {}]);
+    return s;
+  };
+  test('playable on the turn of the attack, refused on a later one without it', () => {
+    const s = neyali();
+    const elf = s.find('Lab Elf');
+    if (!s.t.cards[elf].isToken) s.t = { ...s.t, cards: { ...s.t.cards, [elf]: { ...s.t.cards[elf], isToken: true } } };
+    attackWith(s, 'Lab Elf');
+    clean(s);
+    expect(names(s, 'exile')).toEqual(['Lab Relic']);
+    const relic = s.find('Lab Relic', 0, 'exile');
+    expect(s.snap!.overlay.mayPlay![0]).toMatchObject({ iids: [relic], until: 'permanent', when: { kind: 'this_turn' } });
+    const now = s.t;
+    expect(mayPlayNow({ table: s.t, overlay: s.snap!.overlay }, s.behaviourOf)).toHaveLength(1);
+    // A turn later, with no attack: the permission waits.
+    s.t = { ...now, turn: now.turn + 4, step: 'main1' } as never;
+    expect(mayPlayNow({ table: s.t, overlay: s.snap!.overlay }, s.behaviourOf)).toHaveLength(0);
+    expect(castIt(s, relic)).toBe(false);
+    expect(s.errors.join()).toMatch(/only if a token you control attacked this turn/);
+    expect(permissionsFor(s.t, relic)[0]).toMatchObject({ seat: 0, when: { kind: 'this_turn' } });
+    expect(termsText(permissionsFor(s.t, relic)[0])).toMatch(/only if a token you control attacked this turn/);
   });
 });

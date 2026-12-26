@@ -834,6 +834,209 @@
      ]
     }
    ]
+  },
+  "3b6ef144-bb98-4686-9718-204f1c3cf020": {
+   "name": "Worldsoul's Rage",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Worldsoul's Rage",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "any_target",
+         "amount": "X"
+        },
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "up_to",
+          "countAmount": "X",
+          "noun": "card",
+          "types": [
+           "land"
+          ],
+          "controller": "you",
+          "zones": [
+           "hand",
+           "graveyard"
+          ]
+         },
+         "to": "battlefield",
+         "tapped": true
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "a800bec4-bacc-43f9-a773-dd795959935b": {
+   "name": "Locke, Treasure Hunter",
+   "typeLine": "Legendary Creature — Human Rogue",
+   "faces": [
+    {
+     "name": "Locke, Treasure Hunter",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "this"
+        },
+        "action": "be_blocked",
+        "by": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "stat": {
+          "stat": "power",
+          "op": ">",
+          "value": {
+           "stat": "power",
+           "of": {
+            "quantifier": "this"
+           }
+          }
+         }
+        }
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "mill",
+         "who": "each_player",
+         "amount": 1
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "that_is",
+          "what": {
+           "quantifier": "a",
+           "noun": "card",
+           "types": [
+            "land"
+           ]
+          },
+          "justMoved": true
+         },
+         "then": [
+          {
+           "kind": "create_token",
+           "who": "you",
+           "amount": 1,
+           "token": {
+            "name": "Treasure",
+            "types": [
+             "artifact",
+             "Treasure"
+            ]
+           }
+          }
+         ]
+        },
+        {
+         "kind": "may_play",
+         "who": "you",
+         "what": {
+          "quantifier": "each",
+          "noun": "card",
+          "notTypes": [
+           "land"
+          ],
+          "zone": "graveyard",
+          "milledThisWay": true
+         },
+         "mode": "cast",
+         "until": "end_of_turn",
+         "limit": 1
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "4012b400-7dcd-43d6-8806-39a3cb743d8f": {
+   "name": "Neyali, Suns' Vanguard",
+   "typeLine": "Legendary Creature — Human Rebel",
+   "faces": [
+    {
+     "name": "Neyali, Suns' Vanguard",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "controller": "you",
+         "is": [
+          "attacking",
+          "token"
+         ]
+        },
+        "keywords": [
+         "double strike"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "one_or_more",
+         "controller": "you",
+         "is": [
+          "token"
+         ]
+        },
+        "target": "player",
+        "perPlayerAttacked": true
+       },
+       "effects": [
+        {
+         "kind": "impulse",
+         "who": "you",
+         "from": "you",
+         "amount": 1,
+         "mode": "play",
+         "until": "permanent",
+         "during": {
+          "kind": "this_turn",
+          "event": {
+           "on": "attacks",
+           "what": {
+            "quantifier": "a",
+            "controller": "you",
+            "is": [
+             "token"
+            ]
+           }
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
   }
  }
 }

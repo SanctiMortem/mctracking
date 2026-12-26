@@ -3190,6 +3190,7 @@
       "anyMana": "with mana of any type",
       "limit": "only {{n}} of these cards",
       "limit_one": "only one of these cards",
+      "onlyIf": "only if {{cond}}",
       "forLife": "paying life equal to its mana value",
       "laterTurn": "from a later turn",
       "regenFrom": "a regeneration shield from {{name}}",

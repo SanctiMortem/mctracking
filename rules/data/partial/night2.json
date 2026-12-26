@@ -438,62 +438,6 @@
     }
    ]
   },
-  "a800bec4-bacc-43f9-a773-dd795959935b": {
-   "name": "Locke, Treasure Hunter",
-   "faces": [
-    {
-     "name": "Locke, Treasure Hunter",
-     "abilities": [
-      {
-       "kind": "static",
-       "effect": {
-        "kind": "cant",
-        "what": {
-         "quantifier": "this"
-        },
-        "action": "be_blocked",
-        "by": {
-         "quantifier": "each",
-         "types": [
-          "creature"
-         ],
-         "stat": {
-          "stat": "power",
-          "op": ">",
-          "value": {
-           "stat": "power",
-           "of": {
-            "quantifier": "this"
-           }
-          }
-         }
-        }
-       }
-      },
-      {
-       "kind": "triggered",
-       "event": {
-        "on": "attacks",
-        "what": {
-         "quantifier": "this"
-        }
-       },
-       "effects": [
-        {
-         "kind": "mill",
-         "who": "each_player",
-         "amount": 1
-        },
-        {
-         "kind": "unparsed",
-         "text": "if a land card was milled this way, create a Treasure; until end of turn you may cast one spell from among the milled cards"
-        }
-       ]
-      }
-     ]
-    }
-   ]
-  },
   "a806f4ee-f48a-46c3-8772-5aaabebe4c7e": {
    "name": "Mindslaver",
    "faces": [
@@ -524,65 +468,6 @@
         }
        ],
        "isManaAbility": false
-      }
-     ]
-    }
-   ]
-  },
-  "4012b400-7dcd-43d6-8806-39a3cb743d8f": {
-   "name": "Neyali, Suns' Vanguard",
-   "faces": [
-    {
-     "name": "Neyali, Suns' Vanguard",
-     "abilities": [
-      {
-       "kind": "static",
-       "effect": {
-        "kind": "grant_all",
-        "what": {
-         "quantifier": "each",
-         "controller": "you",
-         "is": [
-          "attacking",
-          "token"
-         ]
-        },
-        "keywords": [
-         "double strike"
-        ],
-        "layer": "6"
-       }
-      },
-      {
-       "kind": "triggered",
-       "event": {
-        "on": "attacks",
-        "what": {
-         "quantifier": "one_or_more",
-         "controller": "you",
-         "is": [
-          "token"
-         ]
-        },
-        "target": "player",
-        "perPlayerAttacked": true
-       },
-       "effects": [
-        {
-         "kind": "exile",
-         "what": {
-          "quantifier": "a",
-          "noun": "card",
-          "zone": "library",
-          "controller": "you",
-          "position": "top"
-         }
-        },
-        {
-         "kind": "unparsed",
-         "text": "may play that card during any turn you attacked with a token"
-        }
-       ]
       }
      ]
     }
@@ -1390,30 +1275,6 @@
       {
        "kind": "unparsed",
        "text": "sets its name"
-      }
-     ]
-    }
-   ]
-  },
-  "3b6ef144-bb98-4686-9718-204f1c3cf020": {
-   "name": "Worldsoul's Rage",
-   "faces": [
-    {
-     "name": "Worldsoul's Rage",
-     "abilities": [
-      {
-       "kind": "spell",
-       "effects": [
-        {
-         "kind": "damage",
-         "to": "any_target",
-         "amount": "X"
-        },
-        {
-         "kind": "unparsed",
-         "text": "put cards chosen across hand and graveyard"
-        }
-       ]
       }
      ]
     }

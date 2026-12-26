@@ -11,8 +11,10 @@
 import { publicName } from '@/game/faceDown';
 import type { SeatId, TableEvent, ZoneId } from '@/game/types';
 import type { Ability, ObjectSpec, StaticEffect, Who } from '../behaviour/types';
+import type { MayPlay } from '../state/overlay';
 import type { StackItem } from '../stack/stack';
 import { cardPT, charsFor, printedKeywords } from './characteristics';
+import { evalCondition } from './conditions';
 import { defIdOf, fitsObject, objInfo, type ObjInfo } from './objects';
 import { playerUntargetable as playerProtected, type QualitySource } from './protection';
 import type { BehaviourOf, EngineView } from './run';
@@ -470,6 +472,18 @@ export function ownPlayFrom(view: EngineView, behaviourOf: BehaviourOf, seat: Se
     else out.others.push(ruleSource(view, s));
   }
   return out;
+}
+
+/**
+ * The permissions to play a card from elsewhere that hold right now: one with a condition ("during any turn you attacked
+ * with a token") only while it does (601.3). A condition the engine can't tell is left to the player.
+ */
+export function mayPlayNow(view: EngineView, behaviourOf: BehaviourOf): MayPlay[] {
+  const all = view.overlay.mayPlay ?? [];
+  if (!all.some((m) => m.when !== undefined)) return all;
+  const memory = view.overlay.memory?.turn === view.table.turn ? view.overlay.memory : { turn: view.table.turn, events: [], fired: {}, seen: {} };
+  const infoOf = charsFor(view, behaviourOf);
+  return all.filter((m) => m.when === undefined || evalCondition(m.when, { table: view.table, overlay: view.overlay, controller: m.seat, sourceIid: null, memory, infoOf }) !== false);
 }
 
 /**

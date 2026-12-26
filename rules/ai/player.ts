@@ -34,7 +34,7 @@ import { attackChoices, blockChoices, blockRestriction, combatDamageOf, mustBloc
 import { altCosts, overloaded } from '@/rules/engine/altCosts';
 import { modalCostsOf, modeExtras, spellCost } from '@/rules/engine/costs';
 import { activationProblem, hasFlash, landsLeft, timingProblem } from '@/rules/engine/timing';
-import { activatesAsThoughHaste, exiledWithGrant, playerCant, playFrom, untapDuring } from '@/rules/engine/restrictions';
+import { activatesAsThoughHaste, exiledWithGrant, mayPlayNow, playerCant, playFrom, untapDuring } from '@/rules/engine/restrictions';
 import { keywordCost } from '@/rules/engine/keywordAbilities';
 import { toxicValue, withAllGranted } from '@/rules/engine/keywordAbilities';
 import { addPool, costTotal, parseCost, payFromPool, poolTotal, sourcesCover, type CostParts, type ManaKey, type ManaPool, type ManaSource } from '@/rules/engine/mana';
@@ -1775,7 +1775,7 @@ export class AiPlayer implements Opponent {
     // Cards an effect lets it cast from elsewhere: another player's exile (Ragavan-like), its own impulse draws, and
     // cards "exiled with" a permanent of its that lets it play them. One that is only allowed this turn is used now or lost.
     // (A card plotted this turn waits for a later turn, 702.170d: not tried now.)
-    const grants = (s.overlay.mayPlay ?? []).filter((m) => m.seat === this.seat && !(m.plotted && (m.turn ?? 0) >= view.turn));
+    const grants = mayPlayNow(ev, this.behaviourOf).filter((m) => m.seat === this.seat && !(m.plotted && (m.turn ?? 0) >= view.turn));
     const expiring = new Set(grants.filter((m) => m.until === 'end_of_turn').flatMap((m) => m.iids));
     // "Without paying its mana cost" (a plotted card, a free grant): nothing to pay for it.
     const freeGrant = new Set(grants.filter((m) => m.free).flatMap((m) => m.iids));
@@ -2503,7 +2503,7 @@ export class AiPlayer implements Opponent {
   }
 
   private grantedLand(view: TableState, s: RulesSnapshot): RulesAction | null {
-    for (const m of s.overlay.mayPlay ?? []) {
+    for (const m of mayPlayNow({ table: view, overlay: s.overlay }, this.behaviourOf)) {
       if (m.seat !== this.seat || m.mode !== 'play') continue;
       for (const iid of m.iids) {
         if (!view.cards[iid] || isPlaceholder(iid) || this.refused.has(`land:${iid}`)) continue;

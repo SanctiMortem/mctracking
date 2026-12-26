@@ -107,6 +107,7 @@ function zoneSeats(spec: ObjectSpec, cx: UsefulCtx): SeatId[] | null {
  */
 export function fittingCount(spec: ObjectSpec, cx: UsefulCtx): number | null {
   if (!COUNTABLE.has(spec.quantifier)) return null;
+  if (spec.zones) return spec.zones.every((z) => fittingCount({ ...spec, zones: undefined, zone: z }, cx) === 0) ? 0 : null;
   const zone = spec.zone ?? 'battlefield';
   if (zone === 'stack') return null;
   // "With total mana value 3 or less": each of them has that much or less, and that is all that matters for "none at all".
