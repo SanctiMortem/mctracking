@@ -377,3 +377,19 @@ describe('a request is never left without an answer (the board would take drags 
     expect(server.sockets.length).toBeLessThan(4);
   });
 });
+
+it('the host is gone before the engine started: this phone, next in line, becomes the one that starts it', async () => {
+  jest.useFakeTimers();
+  const pass = async (ms: number) => { for (let t = 0; t < ms; t += 500) await act(async () => { await jest.advanceTimersByTimeAsync(500); server.flush(); }); };
+  const { result } = renderHook(() => useSharedTable('ws://table/t/x'));
+  await pass(1000);
+  expect(result.current.rulesHost).toBe(false); // nobody said yet who is here
+  const now = Date.now();
+  await act(async () => { server.toClient(server.sockets[0], { t: 'presence', connected: [1, 2], away: [0], awaySince: { 0: now }, now, waitMs: 60_000 }); server.flush(); });
+  expect(result.current.rulesHost).toBe(false);
+  await pass(62_000);
+  expect(result.current.rulesHost).toBe(true);
+  await act(async () => { server.toClient(server.sockets[0], { t: 'presence', connected: [0, 1, 2], away: [], awaySince: {}, now: Date.now(), waitMs: 60_000 }); server.flush(); });
+  expect(result.current.rulesHost).toBe(false);
+  jest.useRealTimers();
+});

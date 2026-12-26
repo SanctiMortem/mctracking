@@ -5600,6 +5600,17 @@ function stuckStep(table: TableState, prior: RulesSnapshot, action: RulesAction,
   return { events: [{ type: 'rules', seat: 'seat' in action ? action.seat : table.activeSeat, state: snap as unknown as NonNullable<TableState['rules']> }] };
 }
 
+/**
+ * The computer has no move the engine takes, not even the plain one: the engine stops here and says so, and the player
+ * has "Turn on" and the moves by hand. (Turning it on goes past the step at once: trying again would end the same way.)
+ */
+export function stopHere(table: TableState, seat: SeatId, what: string): TableEvent[] {
+  const snap = snapshotOf(table);
+  if (!snap) return [];
+  const on = snap.stack.items.at(-1)?.id ?? `step:${table.turn}:${table.step}`;
+  return stuckStep(table, { ...snap, jammed: on }, { kind: 'pass', seat }, what, snap.stack.items.at(-1)?.id).events;
+}
+
 /** What moving the game on got stuck on: an item of the stack ("s12"), or the step itself ("step:4:upkeep"). Null for what a player chose to do (a cast): they can just not do it. */
 function jamOf(table: TableState, prior: RulesSnapshot, action: RulesAction, top?: string): string | null {
   if (!['pass', 'answer', 'advance', 'resolve_all', 'cancel'].includes(action.kind)) return null;

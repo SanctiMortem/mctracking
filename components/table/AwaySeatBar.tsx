@@ -14,7 +14,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import type { SeatId, TableState } from '@/game';
 import type { RulesControls } from '@/hooks/useRulesEngine';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
-import { ACT_FOR_WAIT_MS, actForWhat } from '@/rules/engine/actFor';
+import { ACT_FOR_WAIT_MS, actForWhat, hostFrom } from '@/rules/engine/actFor';
 import type { AppTheme } from '@/styles/themes/types';
 import type { TableSeats } from './PlayersRow';
 import { whoActs } from './RulesPanel';
@@ -25,12 +25,21 @@ const SEAT = 0;
 const toServer = (i: number, mySeat: number) => (i === 0 ? mySeat : i === mySeat ? 0 : i);
 
 /** The seat the table waits on, when it is someone else's and their phone is away; else null. */
-export function awaitedAwaySeat(state: TableState, snap: RulesControls['snap'], seats: TableSeats): SeatId | null {
+export function awaitedAwaySeat(state: TableState, snap: RulesControls['snap'] | null, seats: TableSeats): SeatId | null {
+  const away = (seat: SeatId) => { const sv = toServer(seat, seats.mySeat); return !seats.connected.includes(sv) || (seats.away ?? []).includes(sv); };
+  // Before turn 1, or with the engine off or stopped: a hand to keep, a turn to pass.
+  if (!snap || snap.stuck) return state.players.find((p) => p.seat !== SEAT && away(p.seat) && actForWhat(snap, p.seat, state))?.seat ?? null;
   const t = whoActs(state, snap);
   if (t.seat === null || t.mine || t.seat < 0) return null;
-  const sv = toServer(t.seat, seats.mySeat);
-  const away = !seats.connected.includes(sv) || (seats.away ?? []).includes(sv);
-  return away && actForWhat(snap, t.seat) ? t.seat : null;
+  return away(t.seat) && actForWhat(snap, t.seat) ? t.seat : null;
+}
+
+/** When this phone's player becomes the host's stand-in (ms, this phone's clock; 0: is the host), or null: somebody before them is here. */
+export function standInFrom(state: TableState, seats: TableSeats, waitMs: number): number | null {
+  // (No word yet from the server about who is here.)
+  if (seats.mySeat !== 0 && !seats.connected.includes(seats.mySeat)) return null;
+  const server = { ...state, players: state.players.map((_, sv) => state.players[toServer(sv, seats.mySeat)]) };
+  return hostFrom(server, seats.mySeat, (sv) => (seats.connected.includes(sv) && !(seats.away ?? []).includes(sv) ? undefined : awaySinceOnPhone(seats, sv) ?? Date.now()), waitMs);
 }
 
 /**
@@ -45,17 +54,17 @@ export function awaySinceOnPhone(seats: TableSeats, serverSeat: number): number 
   return null;
 }
 
-export function AwaySeatBar({ state, rules, seats, waitMs: waitProp }: { state: TableState; rules: RulesControls; seats: TableSeats; waitMs?: number }) {
+export function AwaySeatBar({ state, rules, act: send, seats, waitMs: waitProp }: { state: TableState; /** Null: the engine is off (or not on yet). */ rules: RulesControls | null; /** Where to send it (the engine's own when it is on). */ act?: RulesControls['act']; seats: TableSeats; waitMs?: number }) {
   const styles = useThemedStyles(createStyles);
   const { theme } = useTheme();
-  const seat = awaitedAwaySeat(state, rules.snap, seats);
-  const what = seat !== null ? actForWhat(rules.snap, seat) : null;
+  const seat = awaitedAwaySeat(state, rules?.snap ?? null, seats);
+  const what = seat !== null ? actForWhat(rules?.snap, seat, state) : null;
   // The wait is the server's: from when the server saw that seat leave, with the server's wait. Only shown here;
   // the server checks it again when the host acts (rules/engine/actFor.ts).
   const waitMs = waitProp ?? seats.awayWaitMs ?? ACT_FOR_WAIT_MS;
   const stamped = seat === null ? null : awaySinceOnPhone(seats, toServer(seat, seats.mySeat));
   // (An older server sends no stamp: counted from when this phone first saw the table waiting on that seat.)
-  const key = seat === null ? null : `${seat}|${what}|${rules.snap.pending?.text ?? ''}|${rules.snap.stack.seq}`;
+  const key = seat === null ? null : `${seat}|${what}|${rules?.snap.pending?.text ?? ''}|${rules?.snap.stack.seq ?? state.turn}`;
   const since = useRef<{ key: string; at: number } | null>(null);
   if (key && stamped !== null) since.current = { key, at: stamped };
   else if (key && since.current?.key !== key) since.current = { key, at: Date.now() };
@@ -68,17 +77,19 @@ export function AwaySeatBar({ state, rules, seats, waitMs: waitProp }: { state: 
   }, [key]);
   if (seat === null || !what || !since.current) return null;
   const name = state.players[seat]?.name ?? '';
-  const host = seats.mySeat === 0;
-  const left = Math.max(0, Math.ceil((since.current.at + waitMs - Date.now()) / 1000));
+  // The host, or the next in line when the host is away too.
+  const from = standInFrom(state, seats, waitMs);
+  const host = from !== null;
+  const left = Math.max(0, Math.ceil((Math.max(since.current.at + waitMs, from ?? 0) - Date.now()) / 1000));
   const ready = host && left === 0;
-  const act = () => rules.act({ kind: 'act_for', seat: SEAT, for: seat });
+  const act = () => (send ?? rules?.act)?.({ kind: 'act_for', seat: SEAT, for: seat });
   return (
     <View style={styles.bar} testID="away-bar" accessibilityRole="alert">
       <Feather name="wifi-off" size={16} color={theme.colors.text.secondary} />
       <View style={{ flex: 1 }}>
         <Text style={styles.title} numberOfLines={1}>{tw('away.title', { name })}</Text>
         <Text style={styles.sub} numberOfLines={2}>
-          {ready ? tw('away.hostHint') : host ? tw('away.hostWait', { s: left }) : left > 0 ? tw('away.othersWait', { s: left }) : tw('away.othersReady')}
+          {ready ? tw(seats.mySeat === 0 ? 'away.hostHint' : 'away.standInHint') : host ? tw('away.hostWait', { s: left }) : left > 0 ? tw('away.othersWait', { s: left }) : tw('away.othersReady')}
         </Text>
       </View>
       {ready ? (

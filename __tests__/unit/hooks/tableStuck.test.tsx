@@ -19,7 +19,7 @@ jest.mock('@/components/table/DragLayer', () => {
 });
 jest.mock('react-native-reanimated', () => ({ runOnJS: (f: unknown) => f, useAnimatedReaction: () => {} }));
 jest.mock('@/components/table/TableCamera', () => ({
-  useCamera: () => ({ scale: { value: 1 }, x: { value: 0 }, y: { value: 0 } }),
+  useCamera: () => ({ scale: { value: 1 }, x: { value: 0 }, y: { value: 0 }, fit: () => {}, keepAbove: () => {}, jump: () => {} }),
   TableViewport: ({ children, overlay }: { children: unknown; overlay: unknown }) => require('react').createElement(require('react-native').View, null, children, overlay),
 }));
 jest.mock('@/components/table/FocusPanel', () => ({ FocusPanel: () => null }));
@@ -120,4 +120,25 @@ it('solo: when you lose (an empty library, life 0), the board says so with New g
   render(<TableBoard game={g()} deck={deck} onExit={() => {}} searchTokens={async () => []} rules={r()} />);
   expect(screen.getByText(`You lost: you had to draw from an empty library (turn ${turn}).`)).toBeTruthy();
   expect(screen.getByText('New game')).toBeTruthy();
+});
+
+it('against the computer, the engine off in its turn: Next turn works, and the menu switches the engine on again', () => {
+  const catalog = buildCatalog([{ seat: 0, defs: [BEAR] }, { seat: 1, defs: [BEAR] }], {});
+  const bears = (id: string): TableDeck => ({ deckId: id, name: id, commanders: [], library: [{ def: BEAR, quantity: 40 }] });
+  function Solo() {
+    const { game, rules } = useRulesEngine(useGoldfish(bears('a'), 'You', undefined, { deck: bears('b'), name: 'Computer' }), catalog);
+    seen = { game, rules };
+    return <TableBoard game={game} deck={bears('a')} onExit={() => {}} searchTokens={async () => []} rules={rules} />;
+  }
+  let seen = {} as ReturnType<typeof useRulesEngine>;
+  render(<Solo />);
+  act(() => { seen.game.dispatch([{ type: 'keep', seat: 0 }, { type: 'keep', seat: 1 }]); });
+  act(() => { seen.rules!.act({ kind: 'stop' }); });
+  if (seen.game.state.activeSeat === 0) act(() => { seen.game.dispatch({ type: 'next_turn', seat: 1 }); });
+  expect([seen.rules, seen.game.state.activeSeat]).toEqual([null, 1]);
+  fireEvent.press(screen.getByLabelText(/^Next turn/));
+  expect(seen.game.state.activeSeat).toBe(0);
+  fireEvent.press(screen.getAllByLabelText('More')[0]);
+  fireEvent.press(screen.getByText('Switch the rules engine on'));
+  expect(seen.rules).not.toBeNull();
 });

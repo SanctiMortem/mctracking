@@ -1180,9 +1180,12 @@
       "title": "{{name}} is away",
       "hostWait": "The table waits on them. In {{s}} s you can move the game on for them.",
       "hostHint": "You are the host: you can move the game on for them (everyone reads it in the notes).",
+      "standInHint": "The host is away too: you can move the game on for them (everyone reads it in the notes).",
       "othersWait": "The table waits on them. In {{s}} s the host can move the game on for them.",
       "othersReady": "The table waits on them. The host can move the game on for them.",
       "do": {
+        "keep": "Keep the hand for {{name}}",
+        "turn": "Pass {{name}}'s turn",
         "pass": "Pass for {{name}}",
         "answer": "Let the engine answer for {{name}}",
         "cancel": "Take back {{name}}'s unfinished cast"
@@ -1542,6 +1545,8 @@
       "stackFix": "By hand…",
       "stackFixHint": "targets, controller",
       "stackAdd": "Put something on the stack…",
+      "engineOn": "Switch the rules engine on",
+      "engineOnHint": "from here on, with the table as it is",
       "engineOff": "Switch the rules engine off",
       "engineOffHint": "for everyone; play on by hand",
       "engineOffTitle": "Switch the rules engine off?",

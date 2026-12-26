@@ -11,7 +11,8 @@
  * AI_WATCHDOG_MS with nothing changing — its move refused or thrown, the table refusing the events, a
  * timer lost, or nobody asked to act on its turn — the state is logged (console and `aiStalls()`, which
  * "Copy game state" includes) and the plain choice is forced (rules/ai/driver.ts aiFallback), with a
- * line in the game log. It checks again after each try, so a game never waits on the computer for good.
+ * line in the game log. It checks again after each try, so a game never waits on the computer for good: when the
+ * engine takes no move at all from the computer, it stops (rules/engine/live.ts stopHere) and the player goes on.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 
@@ -22,7 +23,7 @@ import { AiPlayer } from '@/rules/ai/player';
 import type { Opponent } from '@/rules/ai/types';
 import type { GamePlan } from '@/rules/ai/plan';
 import type { TableCatalog } from '@/rules/engine/catalog';
-import { rulesStep } from '@/rules/engine/live';
+import { rulesStep, stopHere } from '@/rules/engine/live';
 import type { BehaviourOf } from '@/rules/engine/run';
 
 /** Pause before a move worth watching (a land, a spell, an attack, an answer). */
@@ -76,7 +77,7 @@ export function useAiOpponent(game: Game, catalog: TableCatalog | null, seat: Se
   const lastMove = useRef<string | null>(null);
   /** The watchdog's own tries in a row on an unchanged game: it waits longer each time, and says so. */
   const kicks = useRef(0);
-  /** Re-arms the watchdog when its try changed nothing (up to 3 times on one position). */
+  /** Re-arms the watchdog when its try changed nothing: every 30 s in the end, for as long as it takes. */
   const [rearm, setRearm] = useState(0);
   const { state, soloLog } = game;
   useEffect(() => { if (catalog && seat !== null) soloLog?.knows(catalog.behaviourOf, plan); }, [soloLog, catalog, seat, plan]);
@@ -133,8 +134,14 @@ export function useAiOpponent(game: Game, catalog: TableCatalog | null, seat: Se
         noteStall(`fallback threw: ${(e as Error).message}`);
       }
       kicks.current += 1;
-      const again = () => { if (kicks.current < 3) setRearm((n) => n + 1); };
-      if (!step) { noteStall('fallback: the engine accepted nothing'); again(); return; }
+      const again = () => setRearm((n) => n + 1);
+      if (!step) {
+        noteStall('fallback: the engine accepted nothing');
+        // No move of any kind goes through: the engine stops and the player gets the controls.
+        const stop = kicks.current >= 2 ? stopHere(state, seat, `${state.players[seat]?.name ?? 'the computer'}'s move`) : [];
+        if (!stop.length || !g.dispatch(stop)) again();
+        return;
+      }
       g.soloLog?.intent({ by: 'ai', action: step.action, dice, ms: Date.now() - from, step });
       const ok = g.dispatch(step.events, `${state.players[seat]?.name ?? 'The computer'} was stuck: ${step.why.replace('watchdog: ', '')}`);
       lastMove.current = `${step.why}${ok ? '' : ' (the table refused it)'}`;

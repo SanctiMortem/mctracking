@@ -57,3 +57,23 @@ it('a sheet that never appeared: touch the board, "Something is waiting", Show i
   expect(screen.queryByTestId('something-waiting')).toBeNull();
   jest.useRealTimers();
 });
+
+it('a sheet of the engine left open as the engine goes off draws nothing: it is let go, not left counting as open', async () => {
+  const t = await game();
+  t.onto('Forest');
+  const board = (on: boolean) => <TableBoard game={t.g()} deck={t.deck} onExit={() => {}} searchTokens={async () => []} rules={on ? t.r() : null} />;
+  const { rerender } = render(board(true));
+  jest.useFakeTimers();
+  jest.spyOn(console, 'warn').mockImplementation(() => {});
+  const wait = (ms: number) => act(() => { jest.advanceTimersByTime(ms); });
+  fireEvent.press(screen.getByLabelText('More'));
+  wait(1000);
+  fireEvent.press(screen.getByText('Stack and history'));
+  wait(1000);
+  rerender(board(false));
+  wait(SHEET_IN_MS + 100);
+  fireEvent(screen.getByTestId('board'), 'touchStart', { nativeEvent: { touches: [{}] } });
+  wait(1000);
+  expect(screen.queryByTestId('something-waiting')).toBeNull();
+  jest.useRealTimers();
+});

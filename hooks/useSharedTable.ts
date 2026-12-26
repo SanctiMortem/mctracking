@@ -35,6 +35,8 @@ import type { BoardGame } from '@/components/table/GoldfishTable';
 import { snapshotOf, swapActionSeats, swapSnapshotSeats, type RulesAction } from '@/rules/engine/live';
 import type { PushRegistration } from '@/hooks/usePushToken';
 import { tw } from '@/components/table/words';
+import { standInFrom } from '@/components/table/AwaySeatBar';
+import { ACT_FOR_WAIT_MS } from '@/rules/engine/actFor';
 
 export type TableStatus = 'connecting' | 'live' | 'reconnecting' | 'replaced' | 'ended' | 'error';
 
@@ -446,6 +448,16 @@ export function useSharedTable(url: string | null): SharedTable {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [log, seats, version]);
 
+  // The host, or their stand-in once they have been away long enough (rules/engine/actFor.ts): somebody can always start the engine.
+  const from = state ? standInFrom(state, { mySeat: mySeat.current, connected, away, awayAt, awayWaitMs }, awayWaitMs ?? ACT_FOR_WAIT_MS) : null;
+  const rulesHost = from !== null && from <= Date.now();
+  const [, hostTick] = useState(0);
+  useEffect(() => {
+    if (from === null || rulesHost) return;
+    const t = setTimeout(() => hostTick((n) => n + 1), Math.max(0, from - Date.now()) + 500);
+    return () => clearTimeout(t);
+  }, [from, rulesHost]);
+
   return {
     state: state as TableState,
     ready: !!state,
@@ -455,7 +467,7 @@ export function useSharedTable(url: string | null): SharedTable {
     undo,
     peek,
     rules,
-    rulesHost: mySeat.current === 0,
+    rulesHost,
     lastRoll,
     status,
     message,
