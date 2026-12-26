@@ -940,6 +940,17 @@ export function settle(
       if (!obj || !synced.players.some((p) => p.zones.battlefield.includes(e.iid))) continue;
       extra = [...extra.filter((x) => !(x.kind === 'turned_face_up' && x.obj.iid === e.iid)), { kind: 'turned_face_up', obj }];
     }
+    // 603.6a, 614.12: what entered is looked at as it is on the battlefield: with what was chosen for it as it entered, the
+    // counters it came with, or as the copy it entered as ("whenever a creature with defender enters").
+    const shaped = new Set(entry.flatMap((x) => (x.type === 'choose' || x.type === 'counter' || x.type === 'become_copy' ? [x.iid] : [])));
+    if (shaped.size) {
+      const now = charsFor({ table: synced, overlay }, behaviourOf);
+      happened.forEach((e, k) => {
+        if (e.kind !== 'enters' || !e.obj.iid || !shaped.has(e.obj.iid) || synced.cards[e.obj.iid]?.faceDown) return;
+        const o = now(e.obj.iid);
+        if (o) happened[k] = { ...e, obj: { ...e.obj, ...o } };
+      });
+    }
     const d = detectAndRemember({ table: synced, overlay }, [...extra, ...happened], 
       lookBack, grantedListeners({ table: synced, overlay }, behaviourOf, listenersOf(synced, behaviourOf)), behaviourOf, undefined, since, lookBackAt);
     out.table = synced;
