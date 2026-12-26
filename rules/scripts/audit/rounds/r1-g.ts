@@ -291,7 +291,7 @@ play({
     s.attack([T]); s.show('attack, blocked'); s.to('main2'); s.show('after combat');
     s.to('next_turn'); s.show("turn 4, Opp's"); s.to('next_turn'); s.show('turn 5: after chapter II');
     s.to('next_turn'); s.show("turn 6, Opp's main phase");
-    s.will(/target for Path/i, ['Lab Bear'], 1); s.will(/search/i, [], 0);
+    s.will(/target for Path/i, ['Lab Bear'], 1); s.will(/search/i, false, 0);
     s.note(`cost of Path to Exile now: ${JSON.stringify(s.cost(s.find('Path to Exile', 1), 1)?.lines)}`);
     s.put('Path to Exile', 1, {}, { pay: ['Plains', 'Plains', 'Plains'] }); s.settle(); s.show('Path resolved');
     s.to('next_turn'); s.show('turn 7: after chapter III'); s.settle(); s.show('end'); if (s.zoneOf(T) === 'battlefield') chars(s, T);
@@ -312,7 +312,7 @@ play({
     if (!s.snap?.stack.items.length) step(s, 'combat_damage');
     if (!s.snap?.stack.items.length) step(s, 'combat_damage');
     s.show("Ajani's trigger on the stack");
-    s.will(/target for Path/i, ['Ajani, Nacatl Pariah // Ajani, Nacatl Avenger'], 1); s.will(/search/i, ['Forest'], 0); s.will(/search/i, true, 0); s.will(/Ajani/i, true, 0, true);
+    s.will(/target for Path/i, ['Ajani, Nacatl Pariah // Ajani, Nacatl Avenger'], 1); s.will(/search/i, true, 0); s.will(/search/i, ['Forest'], 0); s.will(/Ajani/i, true, 0, true);
     if (s.snap?.stack.priority === 0) s.pass(); s.put('Path to Exile', 1, {}, { pay: ['Plains'] }); s.show('Path on the stack'); one(s); s.show('Path resolved'); s.settle(); s.show('Ajani trigger resolved'); lib(s);
   },
   'R1-187': () => {
@@ -363,7 +363,7 @@ play({
     s.act({ kind: 'hold', seat: 2 } as never, 'Cara raises a hand');
     s.note(`priority seat ${s.snap?.stack.priority}; step ${s.t.step}`);
     if (s.snap?.stack.priority === 0 && s.snap.stack.items.length) s.pass();
-    s.will(/target for Path/i, ['Quirion Ranger'], 2); s.will(/search/i, [], 0);
+    s.will(/target for Path/i, ['Quirion Ranger'], 2); s.will(/search/i, false, 0);
     s.will(/ward|pay/i, false, 2, true);
     s.act({ kind: 'advance', seat: 0, until: 'beginning_of_combat' }, 'goes to beginning_of_combat (Cara holds, so she gets priority in main phase 1 first)');
     s.note(`priority seat ${s.snap?.stack.priority}; step ${s.t.step}`);

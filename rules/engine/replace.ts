@@ -26,7 +26,7 @@ import type { Continuous, OverlayEvent } from '../state/overlay';
 import { choiceOptions, optionSaid, type Answer, type Question } from '../stack/resolve';
 import { charsFor, type Chars } from './characteristics';
 import { evalAmount, evalCondition } from './conditions';
-import { defIdOf, fitsObject, objInfo, type ObjInfo, groupWords } from './objects';
+import { defIdOf, fitsObject, objInfo, singly, type ObjInfo, groupWords } from './objects';
 import { drawInsteadOf, drawQuestion, insteadEvents, revealTo, type DrawInstead } from './drawInstead';
 import { defaultRng, shuffled, type Rng } from '@/game/actions';
 import { tableIf, type BehaviourOf, type EngineView } from './run';
@@ -1182,7 +1182,7 @@ export function modifyDamage(source: Chars | ObjInfo, to: DamageTarget, amount: 
     if (spec === undefined) return true;
     if (typeof spec === 'string') return 'seat' in to && whoCovers(spec === 'each_opponent' ? 'opponent' : spec, to.seat, r.controller);
     if ('seat' in to) return !!spec.orPlayer && whoCovers(spec.orPlayer === 'that_player' ? 'any' : spec.orPlayer, to.seat, r.controller);
-    return !!victim && fitsObject({ ...spec, quantifier: 'a', orPlayer: undefined }, victim, persp(r)) === true;
+    return !!victim && fitsObject({ ...spec, quantifier: singly(spec), orPlayer: undefined }, victim, persp(r)) === true;
   };
   const steps: Step[] = [];
   /**
@@ -1213,7 +1213,7 @@ export function modifyDamage(source: Chars | ObjInfo, to: DamageTarget, amount: 
     const srcSpec = e.source ?? (e.filter && typeof e.filter !== 'string' ? e.filter : undefined);
     // 614.1: "damage equipped / enchanted creature would deal": only the permanent this is attached to (nothing while unattached).
     const worn = srcSpec?.quantifier === 'equipped' || srcSpec?.quantifier === 'enchanted';
-    if (srcSpec && fitsObject({ ...srcSpec, quantifier: worn ? srcSpec.quantifier : 'a', noun: undefined }, source as ObjInfo, worn ? { ...persp(r), attachedTo: table.cards[r.sourceIid]?.attachedTo ?? null } : persp(r)) !== true) continue;
+    if (srcSpec && fitsObject({ ...srcSpec, quantifier: worn ? srcSpec.quantifier : singly(srcSpec), noun: undefined }, source as ObjInfo, worn ? { ...persp(r), attachedTo: table.cards[r.sourceIid]?.attachedTo ?? null } : persp(r)) !== true) continue;
     if (e.noncombatOnly && combat) continue;
     if (e.during && (e.during === 'your_turn') !== (table.activeSeat === r.controller)) continue;
     if (!toMatches(e.to, r)) continue;
@@ -1249,7 +1249,7 @@ export function modifyDamage(source: Chars | ObjInfo, to: DamageTarget, amount: 
   ];
   for (const { r, e } of prevents) {
     if ((e.combatOnly && !combat) || (e.noncombatOnly && combat)) continue;
-    if (e.damageFrom && fitsObject({ ...e.damageFrom, quantifier: 'a' }, source as ObjInfo, persp(r)) !== true) continue;
+    if (e.damageFrom && fitsObject({ ...e.damageFrom, quantifier: singly(e.damageFrom) }, source as ObjInfo, persp(r)) !== true) continue;
     if (e.damageTo !== undefined && !toMatches(e.damageTo, r)) continue;
     // "Prevent half that damage, rounded up": what is left is the other half.
     if (e.half) { const part = e.half === 'up' ? Math.ceil : Math.floor; steps.push({ label: `${nameOf(table, r.sourceIid)} (prevent half, rounded ${e.half})`, apply: (n) => (n <= 0 ? n : n - part(n / 2)) }); continue; }
@@ -1298,7 +1298,7 @@ function preventFits(x: PreventEffect, source: Chars | ObjInfo, to: DamageTarget
   if (x.toSeat !== undefined && !('seat' in to && to.seat === x.toSeat)) return false;
   if (x.toIid !== undefined && !('iid' in to && to.iid === x.toIid)) return false;
   if (x.fromIid !== undefined && (source as ObjInfo).iid !== x.fromIid) return false;
-  if (x.fromSpec && fitsObject({ ...x.fromSpec, quantifier: 'a' }, source as ObjInfo, { controller: x.by ?? affected, sourceIid: x.source ?? null }) !== true) return false;
+  if (x.fromSpec && fitsObject({ ...x.fromSpec, quantifier: singly(x.fromSpec) }, source as ObjInfo, { controller: x.by ?? affected, sourceIid: x.source ?? null }) !== true) return false;
   return true;
 }
 

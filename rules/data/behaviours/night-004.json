@@ -959,8 +959,7 @@
               "types": [
                "creature"
               ],
-              "controller": "you",
-              "notThis": true
+              "controller": "you"
              }
             }
            }

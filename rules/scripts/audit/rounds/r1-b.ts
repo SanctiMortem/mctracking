@@ -111,8 +111,7 @@ play({
     s.will(/target.*Swords|Swords.*target/i, ['Lab Dragon']);
     s.attack(['Ilharg, the Raze-Boar']); s.show("Ilharg's trigger");
     s.will(/Ilharg/i, ['Etali, Primal Conqueror']);
-    s.note('CHANGED: the line casts Beast Whisperer first, then Swords; the engine asks about Swords first, so both are accepted in the order offered (R1-035b tries declining Swords first)');
-    s.will(/cast Swords/i, true); s.will(/cast Beast Whisperer/i, true);
+    s.will(/cast any of them/i, ['Beast Whisperer', 'Swords to Plowshares']);
     one(s); s.show('after Ilharg');
     one(s); s.show('after Etali');
     one(s); s.show('one spell resolved');
@@ -122,10 +121,9 @@ play({
   },
   'R1-035b': () => {
     const s = new Stage('R1-035b', [{ battlefield: ['Ilharg, the Raze-Boar'], hand: ['Etali, Primal Conqueror'], library: ['Forest', 'Swords to Plowshares'] }, { battlefield: ['Lab Dragon'], library: ['Forest', 'Beast Whisperer'] }]);
-    s.note('order probe: decline Swords when offered first, then see whether it is offered again after Beast Whisperer is cast');
     s.will(/block with which/i, [], 1, true); s.will(/Ilharg/i, ['Etali, Primal Conqueror']);
-    s.will(/cast Swords/i, false); s.will(/cast Beast Whisperer/i, true); s.will(/cast Swords/i, true); s.will(/target for Swords/i, ['Lab Dragon']);
-    s.attack(['Ilharg, the Raze-Boar']); one(s); one(s); s.show('after Etali'); one(s); s.show('after Whisperer'); 
+    s.will(/cast any of them/i, ['Swords to Plowshares', 'Beast Whisperer']); s.will(/target for Swords/i, ['Lab Dragon']);
+    s.attack(['Ilharg, the Raze-Boar']); one(s); one(s); s.show('after Etali'); one(s); s.show('after Whisperer');
   },
   'R1-036': () => {
     const s = new Stage('R1-036', [{ battlefield: ['Beast Whisperer', ...Array(9).fill('Forest')], hand: ['Thickest in the Thicket', 'Slippery Bogbonder'] }, { battlefield: ['Lab Dragon'] }]);

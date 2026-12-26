@@ -168,8 +168,7 @@ play({
     s.will(/target/i, 'Lab Bear');
     s.will(/order your triggers/i, ['Captain Kirk', 'Giant Space Amoeba']);
     deals(s);
-    s.will(/search your library and\/or graveyard/i, (q, st) => (q.kind === 'search' ? q.among.filter((i) => st.zoneOf(i) === 'graveyard') : []));
-    s.note('the Forest answered to the search is the one in the graveyard (by its id); the question lists graveyard and library Forests together');
+    s.will(/search where/i, /^Only the graveyard/); s.will(/search your graveyard/i, ['Forest']);
     s.attack(['Captain Kirk, Boldly Going', 'Giant Space Amoeba']); s.show('triggers on the stack');
     s.settle(); s.show('after the triggers');
     blk(s, [['Lab Bear', 'Captain Kirk, Boldly Going']]); dmg(s); s.settle(); s.show('after damage');
@@ -298,7 +297,7 @@ play({
       {},
     ]);
     s.will(/copy/i, 'Captain Kirk, Boldly Going');
-    s.will(/search/i, 'Plains');
+    s.will(/search where/i, /^Library and/); s.will(/search your/i, 'Plains');
     s.put('Colossal Clone Master'); s.resolveTop(); s.show('the copy entered, trigger on the stack');
     s.settle(); s.show('after the search');
     s.land('Earth, Sector 001'); s.show('Earth played'); s.settle(); s.show('after the Earth trigger');
