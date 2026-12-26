@@ -1,0 +1,124 @@
+[
+ {
+  "id": "R1-193",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-194",
+  "verdict": "right",
+  "words": "The target question for Chandra's Ignition mentions only the damage to each other creature, not the damage to each opponent (which was dealt correctly)."
+ },
+ {
+  "id": "R1-195",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-196",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-197",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-198",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-199",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-200",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-201",
+  "verdict": "by_hand",
+  "why": "The exchange, the energy, Petty Theft and the adventure were all right, and Reidane's tax was counted (total 6). But with only 5 Plains Cara's Settle the Wreckage went on the stack and resolved: a note said the floating mana doesn't cover the cost and to pay it by hand. The rules make the cast impossible (118.3, 601.2h). The script chose the 5 lands itself, so the automatic payment was not tested.",
+  "words": "The question whether to pay 3 energy says 'sacrifice it' without naming Reidane, and comes before the log shows the exchange."
+ },
+ {
+  "id": "R1-202",
+  "verdict": "wrong",
+  "why": "Your Charm put two +1/+1 counters on Lab Bear (4/4) because of Branching Evolution, but the Bear then dealt only 3 to Wall of Omens, which survived ('Wall of Omens: zone battlefield, damage 3'). The damage uses its power at that moment, after the counters: 4, so the Wall must die (608.2c, 608.2h, 704.5g)."
+ },
+ {
+  "id": "R1-203",
+  "verdict": "right",
+  "words": "Cara's question reads 'pay 1 life to its controller draws 1 card?': garbled, and it doesn't say that Cara is the one who draws."
+ },
+ {
+  "id": "R1-204",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-205",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-206",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-207",
+  "verdict": "wrong",
+  "why": "The tokens are right, but with Darksteel Citadel already tapped Opp was still asked whether to tap it, with no token as the promised result. Opp said yes, the log says 'Tapped Darksteel Citadel', and the Vampire was created anyway. An impossible option may not be offered (608.2d, 118.3), and both the question and the log line tell the player something false.",
+  "words": "'You creates' is ungrammatical."
+ },
+ {
+  "id": "R1-208",
+  "verdict": "right",
+  "words": "The Cryomancer follow-up says 'up to X target creatures, where X is that much': it never says X is 1 (the selection limit was right)."
+ },
+ {
+  "id": "R1-209",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-210",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-211",
+  "verdict": "right",
+  "words": "The refusal says 'the number of times a creature died this turn is at least 5'; clumsy but true."
+ },
+ {
+  "id": "R1-212",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-213",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-214",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-215",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-216",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-217",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-218",
+  "verdict": "right"
+ },
+ {
+  "id": "R1-219",
+  "verdict": "right",
+  "words": "The payment question doesn't say that you get an Insect if you don't pay."
+ },
+ {
+  "id": "R1-220",
+  "verdict": "right"
+ }
+]
