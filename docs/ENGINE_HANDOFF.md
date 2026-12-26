@@ -338,3 +338,16 @@ through the hooks or the server's functions.
 - **The engine off** can be switched on again from More (`BoardGame.engineOn`). A computer with no move the engine takes
   stops the engine after the second try (30 s) (`stopHere`), so the player has "Turn on" and the moves by hand.
 - **Open.** One engine step may hold the phone's JS for up to `BUDGET.ms` (8 s): cards still drag, no button answers.
+
+## Stability, replay and speed (2026-12-25)
+
+`docs/ENGINE_STABILITY.md` is the record; `docs/TWO_PHONE_CHECKLIST.md` is the script for real phones.
+
+- **After an engine change**: `npx tsx rules/scripts/replay-library.ts` (a minute). A game that went another way is a
+  bug, or a rule fix to accept with a reason (`accept "…"`); the suite plays a part of the library.
+- **Before a release**: `npx tsx rules/scripts/stability.ts` (300 games, each twice; an hour or more). `--game 2-7097` for one, step by step.
+- **An answer runs the action again from its start.** What chance gave before the question is kept in
+  `private[seat].drawn` and used again; it never leaves the server or the phone's own engine. Use the step's `rng` for
+  anything random, never `Math.random`.
+- **An error after a pass** is a stop of the engine (`goingOn` in `live.ts`), not a refusal.
+- **Speed tests** count in `paces` (`__tests__/helpers/pace.ts`), not in milliseconds.
