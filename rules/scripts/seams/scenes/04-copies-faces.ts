@@ -9,6 +9,16 @@ const having = (s: Seam, name: string, word: string, seat: SeatId = 0): number =
 /** Turn a face-down permanent face up. */
 const up = (s: Seam, name: string, seat: SeatId = 0): boolean => { const ok = (s as any).act({ kind: 'turn_face_up', seat, iid: s.one(name), pay: { self: true } }, 'turns it face up'); s.replies(); return !!ok; };
 const keep = (s: Seam, what: Record<string, unknown>) => { Object.assign(s as any, what); };
+// To a step of this turn, stopping there with every hand up: what triggers in it waits on the stack until `s.all_()`. (`s.turnOf(seat, 'upkeep')` overshoots: it goes to that turn's main phase first.)
+const until = (s: any, step: string) => { s.all_(); s.hands(false); for (let i = 0; i < 40 && s.t.step !== step && !s.snap?.stack.items.length; i++) if (!s.act({ kind: 'advance', seat: s.t.activeSeat, until: step }, `goes to ${step}`)) break; return s.hands(); };
+/** To the next turn's upkeep: this turn's end step resolves first, then what the cleanup triggers. */
+const nextUpkeep = (s: any) => { until(s, 'end'); s.all_(); for (let i = 0; i < 4 && s.t.step !== 'upkeep'; i++) until(s, 'upkeep'); return s; };
+// An attachment made as a move by hand (not `s.attached`), so the engine sees it and gives it its timestamp.
+const worn = (s: Seam, what: string, to: string, seat: number, toSeat = seat) => (s as any).act({ kind: 'manual', seat, events: [{ type: 'attach', seat, iid: (s as any).findAny(what, seat, 'battlefield'), to: (s as any).findAny(to, toSeat, 'battlefield') }] }, `attaches ${what}`);
+/** Zones of the cards printed with this name (`s.where` also finds what is a copy of it now). */
+const cards = (s: any, name: string) => { const l = s.t.players.flatMap((p: any) => Object.keys(p.zones).flatMap((z) => p.zones[z].filter((i: string) => s.name(i) === name).map(() => `${p.name} ${z}`))).sort(); return l.length > 1 ? l : l[0] ?? 'nowhere'; };
+/** Two lands from the library for somebody who will be asked to pay {2}: the engine doesn't ask a player with no mana (118.3), and a payment by hand can't be told to it there. */
+const lands = (s: any, seat: SeatId) => s.setup({ type: 'move', seat, iids: s.t.players[seat].zones.library.filter((i: string) => s.name(i) === 'Forest').slice(-2), to: 'battlefield' });
 
 export default scenes([
   {
@@ -17,7 +27,7 @@ export default scenes([
     steps: ["You cast Sakashima's Student for its mana cost; it enters as a copy of Solemn Simulacrum", 'You say yes to every "may" and take a Forest if a search is offered', "Cara casts Lab Kill on Sakashima's Student"],
     seats: [{ hand: ["Sakashima's Student"] }, { battlefield: ['Solemn Simulacrum'] }, { battlefield: ['Unable to Scream'], hand: ['Lab Kill'] }],
     play: (s) => {
-      s.attached('Unable to Scream', 'Solemn Simulacrum', 2, 1); s.counters('Solemn Simulacrum', '+1/+1', 2, 1);
+      worn(s, 'Unable to Scream', 'Solemn Simulacrum', 2, 1); s.counters('Solemn Simulacrum', '+1/+1', 2, 1);
       s.choose(0, 'Solemn Simulacrum'); s.casts("Sakashima's Student", 0); s.all_(); s.mark('the Student is in');
       s.casts('Lab Kill', 2, { at: s.one("Sakashima's Student") }); s.all_();
     },
@@ -35,7 +45,7 @@ export default scenes([
     setup: 'You: Orthion, Hero of Lavabrink and Lab Ox, Second Harvest in hand. Opp: Kambal, Profiteering Mayor. Cara: nothing that matters. Everybody at 40.',
     steps: ["You activate Orthion's first ability on Lab Ox; everything resolves", 'You cast Second Harvest; everything resolves', "The game goes on to Opp's upkeep"],
     seats: [{ battlefield: ['Orthion, Hero of Lavabrink', 'Lab Ox'], hand: ['Second Harvest'] }, { battlefield: ['Kambal, Profiteering Mayor'] }, { battlefield: ['Island'] }],
-    play: (s) => { s.activate('Orthion, Hero of Lavabrink', 0, 0, { at: 'Lab Ox' }); s.all_(); s.casts('Second Harvest', 0); s.all_(); s.mark('after Second Harvest'); s.turnOf(1, 'upkeep'); s.all_(); },
+    play: (s) => { s.activate('Orthion, Hero of Lavabrink', 0, 0, { at: 'Lab Ox' }); s.all_(); s.casts('Second Harvest', 0); s.all_(); s.mark('after Second Harvest'); nextUpkeep(s); s.all_(); },
     facts: [
       { ask: 'How many Lab Oxen does You control after Second Harvest?', be: 3, rule: '707.2', at: 'after Second Harvest', see: (s) => s.count('Lab Ox', 0) },
       { ask: "How many of You's Lab Oxen have haste then?", be: 1, rule: '707.2', at: 'after Second Harvest', see: (s) => having(s, 'Lab Ox', 'haste') },
@@ -50,7 +60,7 @@ export default scenes([
     setup: "You: Heat Shimmer and Second Harvest in hand. Opp: nothing that matters. Cara: Blood Artist. Everybody at 40.",
     steps: ["You cast Heat Shimmer on Cara's Blood Artist", 'You cast Second Harvest', "The game goes on to Opp's upkeep"],
     seats: [{ hand: ['Heat Shimmer', 'Second Harvest'] }, { battlefield: ['Island'] }, { battlefield: ['Blood Artist'] }],
-    play: (s) => { s.casts('Heat Shimmer', 0, { at: 'Blood Artist' }); s.all_(); s.casts('Second Harvest', 0); s.all_(); s.mark('two tokens'); s.turnOf(1, 'upkeep'); s.all_(); },
+    play: (s) => { s.casts('Heat Shimmer', 0, { at: 'Blood Artist' }); s.all_(); s.casts('Second Harvest', 0); s.all_(); s.mark('two tokens'); nextUpkeep(s); s.all_(); },
     facts: [
       { ask: 'How many Blood Artists does You control after Second Harvest?', be: 2, rule: '707.2', at: 'two tokens', see: (s) => s.count('Blood Artist', 0) },
       { ask: 'How many of those have haste?', be: 2, rule: '707.9a', at: 'two tokens', see: (s) => having(s, 'Blood Artist', 'haste') },
@@ -131,7 +141,7 @@ export default scenes([
     setup: 'You: Yarus, Roar of the Old Gods; Greenbelt Radical in hand. Opp: Lab Kill in hand. Cara: Blood Artist. Everybody at 40.',
     steps: ['You cast Greenbelt Radical face down (disguise); it resolves', 'Opp casts Lab Kill on it and pays when asked to', "Everything resolves; Cara's Blood Artist targets Opp every time it triggers"],
     seats: [{ battlefield: ['Yarus, Roar of the Old Gods'], hand: ['Greenbelt Radical'] }, { hand: ['Lab Kill'] }, { battlefield: ['Blood Artist'] }],
-    play: (s) => { s.casts('Greenbelt Radical', 0, { faceDown: 'disguise' }); s.all_(); s.choose(2, 'Opp'); s.yes(1); s.casts('Lab Kill', 1, { at: s.one('Greenbelt Radical') }); s.all_(); },
+    play: (s) => { lands(s, 1); s.casts('Greenbelt Radical', 0, { faceDown: 'disguise' }); s.all_(); s.choose(2, 'Opp'); s.yes(1); s.casts('Lab Kill', 1, { at: s.one('Greenbelt Radical') }); s.all_(); },
     facts: [
       { ask: 'How many times was Opp asked to pay something?', be: 1, rule: '702.168a', see: (s) => s.askedOf(1, { kind: 'pay' }).length },
       { ask: 'Power/toughness of Greenbelt Radical', be: '5/5', rule: '708.8', see: (s) => s.pt('Greenbelt Radical') },
@@ -195,7 +205,7 @@ export default scenes([
     play: (s) => {
       s.choose(2, 'Opp'); s.activate('Scroll of Fate', 0, 0); s.all_();
       s.activate('Skirk Alarmist', 0, 0, { at: s.one('Lab Zap') }); s.all_(); s.mark('after the Alarmist');
-      s.turnOf(1, 'upkeep'); s.all_();
+      nextUpkeep(s); s.all_();
     },
     facts: [
       { ask: "Where is Lab Zap after Skirk Alarmist's ability resolved?", be: 'You battlefield', rule: '701.40g', at: 'after the Alarmist', see: (s) => s.where('Lab Zap') },
@@ -247,7 +257,7 @@ export default scenes([
     seats: [{ battlefield: ['Mayor of Avabruck'], hand: ['Moonmist', 'Rally the Galadhrim'] }, { battlefield: ['Island'] }],
     play: (s) => {
       s.casts('Moonmist', 0); s.all_(); s.casts('Rally the Galadhrim', 0, { at: s.one('Mayor of Avabruck') }); s.all_(); s.mark('after Rally');
-      s.go('end'); s.all_(); s.mark('end step'); s.turnOf(1, 'upkeep'); s.all_();
+      until(s, 'end'); s.all_(); s.mark('end step'); nextUpkeep(s); s.all_();
     },
     facts: [
       { ask: 'Power/toughness of each Howlpack Alpha after Rally the Galadhrim', be: ['4/4', '4/4'], rule: '707.8a', at: 'after Rally', see: (s) => pts(s, 'Howlpack Alpha') },
@@ -263,7 +273,7 @@ export default scenes([
     steps: ['You cast Silvan Rally (the Adventure of Thranduil)', 'Opp tries to cast Disdainful Stroke on it', 'Silvan Rally resolves', 'You cast Thranduil, Sindarin Liege from exile', 'Opp tries to cast Disdainful Stroke on it; if cast, it resolves'],
     seats: [{ hand: ['Thranduil, Sindarin Liege'], library: ['Lab Bear', 'Lab Ox', 'Lab Bolt', 'Lab Relic'] }, { hand: ['Disdainful Stroke'] }],
     play: (s) => {
-      s.casts('Thranduil, Sindarin Liege', 0, { face: 1 }); keep(s, { got: s.tries(() => s.casts('Disdainful Stroke', 1)) }); s.all_(); s.mark('Rally resolved');
+      s.casts('Thranduil, Sindarin Liege', 0, { half: 1 }); keep(s, { got: s.tries(() => s.casts('Disdainful Stroke', 1)) }); s.all_(); s.mark('Rally resolved');
       s.casts('Thranduil, Sindarin Liege', 0, { from: 'exile' }); keep(s, { got2: s.tries(() => s.casts('Disdainful Stroke', 1)) }); s.all_();
     },
     facts: [
@@ -280,8 +290,8 @@ export default scenes([
     steps: ["You cast Petty Theft (the Adventure of Brazen Borrower) on Opp's Lab Ox; it resolves", 'You cast Brazen Borrower from exile; everything resolves', "The game goes on to Opp's upkeep; Cara's Blood Artist targets Opp every time it triggers"],
     seats: [{ battlefield: ['Nalfeshnee'], hand: ['Brazen Borrower'] }, { battlefield: ['Lab Ox'] }, { battlefield: ['Blood Artist'] }],
     play: (s) => {
-      s.choose(2, 'Opp'); s.casts('Brazen Borrower', 0, { face: 1, at: 'Lab Ox' }); s.all_(); s.mark('Theft resolved');
-      s.casts('Brazen Borrower', 0, { from: 'exile' }); s.all_(); s.mark('Borrower resolved'); s.turnOf(1, 'upkeep'); s.all_();
+      s.choose(2, 'Opp'); s.casts('Brazen Borrower', 0, { half: 1, at: 'Lab Ox' }); s.all_(); s.mark('Theft resolved');
+      s.casts('Brazen Borrower', 0, { from: 'exile' }); s.all_(); s.mark('Borrower resolved'); nextUpkeep(s); s.all_();
     },
     facts: [
       { ask: 'Where is Lab Ox after Petty Theft?', be: 'Opp hand', rule: '608.2c', at: 'Theft resolved', see: (s) => s.where('Lab Ox') },
@@ -311,7 +321,7 @@ export default scenes([
     steps: ['You cast Spiked Corridor (left half); everything resolves', 'You cast Mirrormade; it enters as a copy of that Room', 'Cara activates the second ability of Ratchet Bomb (tap and sacrifice it)', 'Every damage trigger You gets targets Cara'],
     seats: [{ hand: ['Spiked Corridor', 'Mirrormade'] }, { battlefield: ['Island'] }, { battlefield: ['Ratchet Bomb'] }],
     play: (s) => {
-      s.casts('Spiked Corridor', 0, { face: 0 }); s.all_(); s.choose(0, s.one('Spiked Corridor')); s.casts('Mirrormade', 0); s.all_(); s.mark('Mirrormade is in');
+      s.casts('Spiked Corridor', 0, { half: 0 }); s.all_(); s.choose(0, s.one('Spiked Corridor')); s.casts('Mirrormade', 0); s.all_(); s.mark('Mirrormade is in');
       s.choose(0, 'Cara'); s.choose(0, 'Cara'); s.choose(0, 'Cara'); s.activate('Ratchet Bomb', 1, 2); s.all_();
     },
     facts: [
@@ -329,7 +339,7 @@ export default scenes([
     seats: [{ battlefield: ['Lab Bear'], hand: ['Lab Zap', 'Mirrorweave'] }, { battlefield: ['Lab Ox'] }, { battlefield: ['Kokusho, the Evening Star'] }],
     play: (s) => {
       s.counters('Lab Ox', '+1/+1', 1, 1); s.casts('Lab Zap', 0, { at: 'Kokusho, the Evening Star' }); s.all_(); s.mark('after Lab Zap');
-      s.casts('Mirrorweave', 0, { at: 'Lab Bear' }); s.all_(); s.mark('after Mirrorweave'); s.turnOf(1, 'upkeep'); s.all_();
+      s.casts('Mirrorweave', 0, { at: 'Lab Bear' }); s.all_(); s.mark('after Mirrorweave'); nextUpkeep(s); s.all_();
     },
     facts: [
       { ask: 'Where is Kokusho after Lab Zap?', be: 'Cara battlefield', rule: '704.5g', at: 'after Lab Zap', see: (s) => s.where('Kokusho, the Evening Star') },
@@ -350,7 +360,7 @@ export default scenes([
     },
     facts: [
       { ask: "Scion's power/toughness after its ability resolved", be: '5/5', rule: '707.2', at: 'Scion is a copy', see: (s) => s.pt('Scion of the Ur-Dragon') },
-      { ask: 'Where is the Kokusho card then?', be: 'You graveyard', rule: '707.2', at: 'Scion is a copy', see: (s) => s.where('Kokusho, the Evening Star') },
+      { ask: 'Where is the Kokusho card then?', be: 'You graveyard', rule: '707.2', at: 'Scion is a copy', see: (s) => cards(s, 'Kokusho, the Evening Star') },
       { ask: "Dani's life at the end", be: 35, rule: '603.10a', see: (s) => s.life(3) },
       { ask: "You's life at the end", be: 55, rule: '603.10a', see: (s) => s.life(0) },
       { ask: 'Where is Scion of the Ur-Dragon at the end?', be: 'You command', rule: '903.9a', see: (s) => s.where('Scion of the Ur-Dragon') },
@@ -363,7 +373,7 @@ export default scenes([
     seats: [{ battlefield: ['Shore Leave Planet', 'Lab Dragon'] }, { battlefield: ['Island'] }, { hand: ['Lab Zap'] }],
     play: (s) => {
       s.activate('Shore Leave Planet', 0, 0, { at: 'Lab Dragon' }); s.all_(); s.mark('it is a copy');
-      s.attacks(['Shore Leave Planet'], 1); s.blocks(); s.damage(); s.casts('Lab Zap', 2, { at: s.one('Shore Leave Planet') }); s.all_(); s.turnOf(1, 'upkeep'); s.all_();
+      s.attacks(['Shore Leave Planet'], 1); s.blocks(); s.damage(); s.casts('Lab Zap', 2, { at: s.one('Shore Leave Planet') }); s.all_(); nextUpkeep(s); s.all_();
     },
     facts: [
       { ask: 'Is Shore Leave Planet a land once its ability has resolved?', be: false, rule: '707.2', at: 'it is a copy', see: (s) => s.types('Shore Leave Planet').includes('Land') },
@@ -430,7 +440,7 @@ export default scenes([
     setup: "You: Whisperwood Elemental, Solemn Simulacrum and Lab Bear; Lab Wrath is the only card in hand; the top two cards of You's library are Lab Ox and Lab Dragon. Opp: Unable to Scream attached to You's Solemn Simulacrum. Cara: Lab Elf.",
     steps: ["You activate Whisperwood Elemental's ability (sacrificing it); it resolves", 'You cast Lab Wrath; everything resolves'],
     seats: [{ battlefield: ['Whisperwood Elemental', 'Solemn Simulacrum', 'Lab Bear'], hand: ['Lab Wrath'], library: ['Lab Ox', 'Lab Dragon'] }, { battlefield: ['Unable to Scream'] }, { battlefield: ['Lab Elf'] }],
-    play: (s) => { s.attached('Unable to Scream', 'Solemn Simulacrum', 1, 0); s.activate('Whisperwood Elemental', 0, 0); s.all_(); s.casts('Lab Wrath', 0); s.all_(); },
+    play: (s) => { worn(s, 'Unable to Scream', 'Solemn Simulacrum', 1, 0); s.activate('Whisperwood Elemental', 0, 0); s.all_(); s.casts('Lab Wrath', 0); s.all_(); },
     facts: [
       { ask: 'Where is Lab Ox?', be: 'You battlefield', rule: '603.10a', see: (s) => s.where('Lab Ox') },
       { ask: 'Where is Lab Dragon?', be: 'You battlefield', rule: '613.7', see: (s) => s.where('Lab Dragon') },
@@ -494,8 +504,8 @@ export default scenes([
     steps: ["You cast Secret Invasion on Lab Bear; its trigger targets Opp's Vaultborn Tyrant; everything resolves", "Opp casts Lab Zap on You's enchanted creature and pays when asked to", 'Cara casts Tear (the right half only) on Secret Invasion; everything resolves'],
     seats: [{ battlefield: ['Lab Bear'], hand: ['Secret Invasion'] }, { battlefield: ['Vaultborn Tyrant'], hand: ['Lab Zap'] }, { hand: ['Wear'] }],
     play: (s) => {
-      s.counters('Lab Bear', '+1/+1', 1); s.casts('Secret Invasion', 0, { at: ['Lab Bear', 'Vaultborn Tyrant'] }); s.all_(); s.mark('it is a copy');
-      s.yes(1); s.casts('Lab Zap', 1, { at: s.one('Lab Bear') }); s.all_(); s.mark('damaged'); s.casts('Wear', 2, { face: 1, at: 'Secret Invasion' }); s.all_();
+      lands(s, 1); s.counters('Lab Bear', '+1/+1', 1); s.casts('Secret Invasion', 0, { at: ['Lab Bear', 'Vaultborn Tyrant'] }); s.all_(); s.mark('it is a copy');
+      s.yes(1); s.casts('Lab Zap', 1, { at: s.one('Lab Bear') }); s.all_(); s.mark('damaged'); s.casts('Wear', 2, { half: 1, at: 'Secret Invasion' }); s.all_();
     },
     facts: [
       { ask: "Power/toughness of You's enchanted creature once Secret Invasion's trigger resolved", be: '7/7', rule: '707.2', at: 'it is a copy', see: (s) => s.pt('Lab Bear') },
@@ -530,7 +540,7 @@ export default scenes([
     seats: [{ battlefield: ['Ojer Taq, Deepest Foundation', 'Orthion, Hero of Lavabrink'], hand: ['Lab Ox', 'Double Major'] }, { battlefield: ['Island'] }],
     play: (s) => {
       s.casts('Lab Ox', 0); s.casts('Double Major', 0, { at: 'Lab Ox' }); s.all_(); s.mark('both in');
-      s.activate('Orthion, Hero of Lavabrink', 0, 0, { at: s.one('Lab Ox') }); s.all_(); s.mark('after Orthion'); s.turnOf(1, 'upkeep'); s.all_();
+      s.activate('Orthion, Hero of Lavabrink', 0, 0, { at: s.one('Lab Ox') }); s.all_(); s.mark('after Orthion'); nextUpkeep(s); s.all_();
     },
     facts: [
       { ask: 'How many Lab Oxen does You control once both spells and the copy have resolved?', be: 2, rule: '111.13', at: 'both in', see: (s) => s.count('Lab Ox', 0) },
@@ -544,7 +554,7 @@ export default scenes([
     setup: "You: Ugin's Mastery; Akroma, Angel of Fury in hand; the top card of You's library is Lab Ox. Opp: Disdainful Stroke in hand. Cara: Lab No in hand.",
     steps: ['You cast Akroma, Angel of Fury face down (morph)', 'Opp tries to cast Disdainful Stroke on that spell', 'Cara casts Lab No on that spell; everything resolves'],
     seats: [{ battlefield: ["Ugin's Mastery"], hand: ['Akroma, Angel of Fury'], library: ['Lab Ox'] }, { hand: ['Disdainful Stroke'] }, { hand: ['Lab No'] }],
-    play: (s) => { s.casts('Akroma, Angel of Fury', 0, { faceDown: 'morph' }); s.replies(); s.mark('Akroma is cast'); keep(s, { got: s.tries(() => s.casts('Disdainful Stroke', 1)) }); s.casts('Lab No', 2); s.all_(); },
+    play: (s) => { s.casts('Akroma, Angel of Fury', 0, { faceDown: 'morph' }); s.replies(); s.mark('Akroma is cast'); keep(s, { got: s.tries(() => s.casts('Disdainful Stroke', 1)) }); s.casts('Lab No', 2, { at: 'Face-down spell' }); s.all_(); },
     facts: [
       { ask: 'How many objects are on the stack once Akroma has been cast and triggers are put on it?', be: 2, rule: '708.4', at: 'Akroma is cast', see: (s) => s.stack().length },
       { ask: 'Could Opp cast Disdainful Stroke on the face-down spell?', be: false, rule: '702.37c', see: (s) => (s as any).got },
@@ -558,7 +568,7 @@ export default scenes([
     setup: 'You: Cursed Mirror and Rally the Galadhrim are the only cards in hand. Opp: Mulldrifter. Cara: nothing that matters.',
     steps: ['You cast Cursed Mirror; it enters as a copy of Mulldrifter; everything resolves', 'You cast Rally the Galadhrim (no conspire) on Cursed Mirror; everything resolves', "The game goes on to Opp's upkeep"],
     seats: [{ hand: ['Cursed Mirror', 'Rally the Galadhrim'] }, { battlefield: ['Mulldrifter'] }, { battlefield: ['Island'] }],
-    play: (s) => { s.choose(0, 'Mulldrifter'); s.casts('Cursed Mirror', 0); s.all_(); s.casts('Rally the Galadhrim', 0, { at: s.one('Cursed Mirror') }); s.all_(); s.mark('after Rally'); s.turnOf(1, 'upkeep'); s.all_(); },
+    play: (s) => { s.choose(0, 'Mulldrifter'); s.casts('Cursed Mirror', 0); s.all_(); s.casts('Rally the Galadhrim', 0, { at: s.one('Cursed Mirror') }); s.all_(); s.mark('after Rally'); nextUpkeep(s); s.all_(); },
     facts: [
       { ask: "Cards in You's hand after Rally the Galadhrim", be: 4, rule: '707.5', at: 'after Rally', see: (s) => s.handSize(0) },
       { ask: 'How many Mulldrifters does You control then?', be: 2, rule: '707.3', at: 'after Rally', see: (s) => s.count('Mulldrifter', 0) },
@@ -573,7 +583,7 @@ export default scenes([
     steps: ["You cast Mirrormade; it enters as a copy of Unable to Scream, enchanting Opp's Lab Ox if that is allowed", "Cara tries to cast Lab Kill on Lab Ox; if cast, it resolves"],
     seats: [{ battlefield: ['Lab Dragon'], hand: ['Mirrormade'] }, { battlefield: ['Lab Ox', 'Whispersilk Cloak', 'Unable to Scream'] }, { hand: ['Lab Kill'] }],
     play: (s) => {
-      s.attached('Unable to Scream', 'Lab Dragon', 1, 0); s.attached('Whispersilk Cloak', 'Lab Ox', 1);
+      worn(s, 'Unable to Scream', 'Lab Dragon', 1, 0); worn(s, 'Whispersilk Cloak', 'Lab Ox', 1);
       s.choose(0, 'Unable to Scream'); s.choose(0, 'Lab Ox'); s.casts('Mirrormade', 0); s.all_(); s.mark('Mirrormade is in');
       keep(s, { got: s.tries(() => s.casts('Lab Kill', 2, { at: 'Lab Ox' })) }); s.all_();
     },
@@ -624,7 +634,7 @@ export default scenes([
     seats: [{ hand: ['Reality Shift', 'Unable to Scream'] }, { battlefield: ['Lab Bear'], library: ['Lab Dragon'] }, { hand: ['Wear'] }],
     play: (s) => {
       s.casts('Reality Shift', 0, { at: 'Lab Bear' }); s.all_(); s.casts('Unable to Scream', 0, { at: s.one('Lab Dragon') }); s.all_(); s.mark('enchanted');
-      s.prio(1); keep(s, { got: s.tries(() => up(s, 'Lab Dragon', 1)) }); s.casts('Wear', 2, { face: 1, at: 'Unable to Scream' }); s.all_();
+      s.prio(1); keep(s, { got: s.tries(() => up(s, 'Lab Dragon', 1)) }); s.casts('Wear', 2, { half: 1, at: 'Unable to Scream' }); s.all_();
       s.prio(1); keep(s, { got2: s.tries(() => up(s, 'Lab Dragon', 1)) }); s.all_();
     },
     facts: [

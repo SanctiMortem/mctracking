@@ -472,6 +472,10 @@ export function applyTableEvents(
     const zb = zones(before), za = zones(t);
     for (const iid of new Set([...zb.keys(), ...za.keys()])) {
       const from = zb.get(iid) ?? null, to = za.get(iid) ?? null;
+      // 601.2a, 608.2n: a spell's card waits in the table where it was cast from; leaving the stack it comes from the stack, never from
+      // there (a countered spell cast from a graveyard is put into the graveyard; the graveyard was left when it was cast, live.ts).
+      const offStack = e.type === 'move' && !!e.resolved;
+      if (offStack && from === 'graveyard' && to === 'graveyard' && e.iids.includes(iid)) happened.push({ kind: 'to_graveyard', obj: info(t, iid)!, from: 'stack' });
       if (from === to) continue;
       // 702.26d: phasing out or in isn't a zone change: nothing leaves, enters or triggers.
       if ((from as string) === 'phased' || (to as string) === 'phased') continue;
@@ -505,14 +509,14 @@ export function applyTableEvents(
       // (One a replacement effect sent elsewhere was discarded all the same: 701.9, 614.6.)
       if ((toZone === 'graveyard' || (e.type === 'move' && e.discarded)) && from === 'hand' && !(e.type === 'move' && e.resolved)) happened.push({ kind: 'discards', seat: before.cards[iid].owner, obj: info(t, iid)! });
       if (toZone === 'graveyard' && from !== null) {
-        happened.push({ kind: 'to_graveyard', obj: (gone ? info(before, iid) : info(t, iid))!, from });
+        happened.push({ kind: 'to_graveyard', obj: (gone ? info(before, iid) : info(t, iid))!, from: offStack ? 'stack' : from });
         // 701.13: milled = put from the top of a library into the graveyard by a mill.
         if (from === 'library' && e.type === 'mill') happened.push({ kind: 'milled', seat: before.cards[iid].owner, obj: (gone ? info(before, iid) : info(t, iid))! });
       }
       // 903.9a-b: put into the command zone from anywhere; from the battlefield it is described as it last was there.
       if (toZone === 'command' && from !== null) happened.push({ kind: 'to_command', obj: (from === 'battlefield' || gone ? info(before, iid) : info(t, iid))!, from });
       // A card leaving a graveyard (Syr Konrad, "whenever one or more cards leave your graveyard").
-      if (from === 'graveyard' && toZone !== 'graveyard') happened.push({ kind: 'left_graveyard', obj: info(before, iid)!, to: toZone });
+      if (from === 'graveyard' && toZone !== 'graveyard' && !offStack) happened.push({ kind: 'left_graveyard', obj: info(before, iid)!, to: toZone });
     }
     if (e.type === 'draw') {
       const drawn = t.players[e.seat].zones.hand.length - before.players[e.seat].zones.hand.length;

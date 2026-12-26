@@ -17,7 +17,7 @@ export default scenes([
       s.casts('Ragavan, Nimble Pilferer', 0, { from: 'command', pay: 'lands' }); s.all_(); s.mark('first');
       s.yes(0); s.casts('Lab Kill', 1, { at: 'Ragavan, Nimble Pilferer' }); s.all_();
       s.casts('Ragavan, Nimble Pilferer', 0, { from: 'command', alt: 'dash', pay: 'lands' }); s.all_(); s.mark('dashed');
-      s.yes(0); s.turnOf(1);
+      s.yes(0); s.go('main2'); s.pass(2); s.all_(); s.turnOf(1);
     },
     facts: [
       { ask: 'How many of the 8 Mountains are untapped after the first casting?', be: 7, rule: '601.2f', at: 'first', see: (s) => free(s, 0, 'Mountain') },
@@ -33,7 +33,7 @@ export default scenes([
     seats: [{ battlefield: ['Tannuk, Steadfast Second', 'Dracogenesis', ...n(5, 'Mountain')], hand: ['Lab Dragon'] }, {}, {}],
     play: (s) => {
       s.casts('Lab Dragon', 0, { alt: 'warp', pay: 'lands' }); s.all_(); s.mark('warped');
-      s.attacks(['Lab Dragon'], 2); s.blocks(); s.damage();
+      s.attacks(['Lab Dragon'], 2); s.blocks(); s.damage(); s.pass(3); s.all_();
       s.turnOf(1); s.mark('away');
       s.turnOf(0); note(s).got = s.tries(() => s.casts('Lab Dragon', 0, { from: 'exile', alt: 'warp' }));
       s.casts('Lab Dragon', 0, { from: 'exile' }); s.all_(); s.turnOf(1);
@@ -54,7 +54,7 @@ export default scenes([
     play: (s) => {
       s.casts('Burst Lightning', 0, { at: 'Cara' }); s.choose(1, 'Burst Lightning'); s.casts('Aven Interrupter', 1); s.all_(); s.mark('plotted');
       note(s).got = s.tries(() => s.casts('Burst Lightning', 0, { from: 'exile', at: 'Cara' }));
-      s.turnOf(0); s.casts('Burst Lightning', 0, { from: 'exile', kicked: 1, at: 'Cara', pay: 'lands' }); s.all_();
+      s.turnOf(0); s.casts('Burst Lightning', 0, { from: 'exile', free: true, kicked: 1, at: 'Cara', pay: 'lands' }); s.all_();
     },
     facts: [
       { ask: 'Where is Burst Lightning after the trigger?', be: 'You exile', rule: '702.170c', at: 'plotted', see: (s) => s.where('Burst Lightning') },
@@ -135,7 +135,7 @@ export default scenes([
     seats: [{ battlefield: ['Lab Bear', 'Lab Relic', 'Island'], hand: ["Aang's Iceberg"] }, { battlefield: ['Lab Ox'] }, { battlefield: ['Yasharn, Implacable Earth'] }],
     play: (s) => {
       s.choose(0, 'Lab Ox'); s.casts("Aang's Iceberg", 0); s.all_(); s.mark('iced');
-      s.activate("Aang's Iceberg", 0, 0, { pay: [s.one('Lab Bear', 0), s.one('Lab Relic', 0), s.one('Island', 0)] }); s.all_();
+      s.choose(0, 'Lab Bear', 'Lab Relic'); s.activate("Aang's Iceberg", 0, 0, { pay: ['Island'] }); s.all_();
     },
     facts: [
       { ask: 'Where is Lab Ox after the enters trigger?', be: 'Opp exile', rule: '406.1', at: 'iced', see: (s) => s.where('Lab Ox') },
@@ -183,8 +183,9 @@ export default scenes([
     steps: ['You try to activate Prismatic Vista', 'You try to cast Toxic Deluge with X = 2', 'You cast Toxic Deluge with X = 0; it resolves', "You cast Night's Whisper; it resolves", 'Opp casts Lab Zap at You; it resolves'],
     seats: [{ battlefield: ['Platinum Emperion', 'Prismatic Vista'], hand: ['Toxic Deluge', "Night's Whisper"] }, { hand: ['Lab Zap'] }],
     play: (s) => {
-      note(s).a = s.tries(() => s.activate('Prismatic Vista', 0, 0));
-      note(s).b = s.tries(() => s.casts('Toxic Deluge', 0, { x: 2 }));
+      // (What should be refused is put back when it isn't, so that the rest is still played as written.)
+      const was = s.t; note(s).a = s.tries(() => s.activate('Prismatic Vista', 0, 0)); s.t = was;
+      note(s).b = s.tries(() => s.casts('Toxic Deluge', 0, { x: 2 })); s.t = was;
       note(s).c = s.tries(() => s.casts('Toxic Deluge', 0, { x: 0 })); s.all_();
       s.casts("Night's Whisper", 0); s.all_(); s.casts('Lab Zap', 1, { at: 'You' }); s.all_();
     },
@@ -221,10 +222,11 @@ export default scenes([
     steps: ['You try to cast Village Rites sacrificing Lab Ox', 'You try to activate Prismatic Vista', 'You try to cast Primal Growth kicked, sacrificing Lab Ox', 'Opp tries to cast Deadly Dispute sacrificing Yasharn', 'You cast Crop Rotation sacrificing Evolving Wilds and finds a Forest'],
     seats: [{ battlefield: ['Lab Ox', 'Prismatic Vista', 'Evolving Wilds'], hand: ['Village Rites', 'Primal Growth', 'Crop Rotation'] }, { battlefield: ['Yasharn, Implacable Earth'], hand: ['Deadly Dispute'] }],
     play: (s) => {
-      note(s).a = s.tries(() => s.casts('Village Rites', 0));
-      note(s).b = s.tries(() => s.activate('Prismatic Vista', 0, 0));
-      note(s).c = s.tries(() => s.casts('Primal Growth', 0, { kicked: 1 }));
-      note(s).d = s.tries(() => s.casts('Deadly Dispute', 1));
+      // (What should be refused is put back when it isn't.)
+      const was = s.t; note(s).a = s.tries(() => s.casts('Village Rites', 0)); s.t = was;
+      note(s).b = s.tries(() => s.activate('Prismatic Vista', 0, 0)); s.t = was;
+      note(s).c = s.tries(() => s.casts('Primal Growth', 0, { kicked: 1 })); s.t = was;
+      note(s).d = s.tries(() => s.casts('Deadly Dispute', 1)); s.t = was;
       s.choose(0, 'Evolving Wilds'); s.choose(0, 'Forest'); s.casts('Crop Rotation', 0); s.all_();
     },
     facts: [
@@ -241,7 +243,7 @@ export default scenes([
     steps: ['You cast Reactor Raid, paying with Swamps', 'As it resolves, You choose to sacrifice Lab Relic', 'You play Midgar from exile', 'You try to play Island from hand'],
     seats: [{ battlefield: ['Lab Relic', ...n(5, 'Swamp')], hand: ['Midgar, City of Mako', 'Island'] }, { battlefield: ['Yasharn, Implacable Earth'] }, { battlefield: ['Thalia, Guardian of Thraben'] }],
     play: (s) => {
-      s.yes(0); s.choose(0, 'Lab Relic'); s.casts('Midgar, City of Mako', 0, { face: 1, pay: 'lands' }); s.all_(); s.mark('raid');
+      s.yes(0); s.choose(0, 'Lab Relic'); s.casts('Midgar, City of Mako', 0, { half: 1, pay: 'lands' }); s.all_(); s.mark('raid');
       s.land('Midgar, City of Mako', 0); note(s).a = tryLand(s, 'Island');
     },
     facts: [
@@ -301,10 +303,10 @@ export default scenes([
     steps: ["Opp activates Quirion Ranger (returning a Forest) targeting Quirion Ranger; it resolves", 'You cast Act of Treason on Quirion Ranger; it resolves', "You try to activate Quirion Ranger's ability", 'You cast Lab Blink on Quirion Ranger; it resolves', "Opp tries to activate Quirion Ranger's ability targeting itself; if it works it resolves"],
     seats: [{ battlefield: ['Forest', 'Forest'], hand: ['Act of Treason', 'Lab Blink'] }, { battlefield: ['Quirion Ranger', ...n(3, 'Forest')] }],
     play: (s) => {
-      const q = 'Quirion Ranger';
+      const q = s.one('Quirion Ranger'); // (By its id: You controls it later on.)
       s.choose(1, 'Forest'); s.activate(q, 0, 1, { at: q }); s.all_();
       s.casts('Act of Treason', 0, { at: q }); s.all_(); s.mark('stolen');
-      note(s).a = s.tries(() => s.activate(q, 0, 0, { at: q }));
+      const was = s.t; note(s).a = s.tries(() => s.activate(q, 0, 0, { at: q })); s.t = was;
       s.casts('Lab Blink', 0, { at: q }); s.all_();
       s.choose(1, 'Forest'); note(s).b = s.tries(() => s.activate(q, 0, 1, { at: q })); s.all_();
     },
@@ -321,10 +323,10 @@ export default scenes([
     steps: ["In Opp's upkeep You cast Lab Rite; it resolves", 'In that upkeep You cast Lab Ox; it resolves', "In that upkeep You try to activate Ba Sing Se's earthbend ability on Island", 'In that upkeep You try to play Swamp', "On You's next turn, main phase, You activate Ba Sing Se's earthbend ability on Island; it resolves"],
     seats: [{ battlefield: ['Leyline of Anticipation', 'Ba Sing Se', 'Island'], hand: ['Lab Rite', 'Lab Ox', 'Swamp'] }, {}, {}],
     play: (s) => {
-      s.turnOf(1, 'upkeep');
+      s.go('upkeep');
       note(s).a = s.tries(() => s.casts('Lab Rite', 0)); s.all_(); s.casts('Lab Ox', 0); s.all_();
       note(s).b = s.tries(() => s.activate('Ba Sing Se', 0, 0, { at: 'Island' }));
-      note(s).c = tryLand(s, 'Swamp'); s.mark('upkeep');
+      s.prio(0); note(s).c = tryLand(s, 'Swamp'); s.mark('upkeep');
       s.turnOf(0); s.activate('Ba Sing Se', 0, 0, { at: 'Island' }); s.all_();
     },
     facts: [
@@ -375,7 +377,8 @@ export default scenes([
     seats: [{ battlefield: [...n(3, 'Plains'), 'Lab Bear', 'Carven Caryatid', 'Elvish Warmaster'], hand: ['Lab Ox', 'March of the Multitudes'] }, { battlefield: ['Thalia, Guardian of Thraben'] }],
     play: (s) => {
       s.casts('Lab Ox', 0); s.all_();
-      note(s).a = s.tries(() => s.casts('March of the Multitudes', 0, { x: 3, pay: [...s.perms('Plains', 0), s.one('Lab Ox', 0), s.one('Lab Bear', 0), s.one('Carven Caryatid', 0), s.one('Elvish Warmaster', 0)] })); s.all_();
+      s.choose(0, 'Lab Ox', 'Lab Bear', 'Carven Caryatid', 'Elvish Warmaster');
+      note(s).a = s.tries(() => s.casts('March of the Multitudes', 0, { x: 3, pay: n(3, 'Plains') })); s.all_();
     },
     facts: [
       { ask: 'Could You cast March of the Multitudes that way?', be: true, rule: '702.51a', see: (s) => note(s).a },
@@ -391,7 +394,7 @@ export default scenes([
     seats: [{ battlefield: ['Ragavan, Nimble Pilferer', 'Faldorn, Dread Wolf Herald', 'Swamp', 'Swamp'] }, { library: ['Zulaport Cutthroat'] }, { hand: ['Lab Kill'] }],
     play: (s) => {
       s.attacks(['Ragavan, Nimble Pilferer'], 1); s.blocks(); s.damage(); s.mark('hit');
-      s.casts('Zulaport Cutthroat', 0, { from: 'exile', pay: 'lands' }); s.all_(); s.mark('cast');
+      s.casts(s.findAny('Zulaport Cutthroat', 1), 0, { from: 'exile', pay: n(2, 'Swamp') }); s.all_(); s.mark('cast');
       s.casts('Lab Kill', 2, { at: 'Zulaport Cutthroat' }); s.all_();
     },
     facts: [
@@ -409,7 +412,7 @@ export default scenes([
     seats: [{ hand: ['Demonic Tutor'], library: ['Swords to Plowshares'] }, { battlefield: ['Opposition Agent', 'Forest'] }, { battlefield: ['Lab Dragon'] }],
     play: (s) => {
       s.choose(1, 'Swords to Plowshares'); s.casts('Demonic Tutor', 0); s.all_(); s.mark('searched');
-      note(s).a = s.tries(() => s.casts('Swords to Plowshares', 1, { from: 'exile', at: 'Lab Dragon', pay: 'lands' })); s.all_();
+      note(s).a = s.tries(() => s.casts(s.findAny('Swords to Plowshares', 0), 1, { from: 'exile', at: 'Lab Dragon', pay: ['Forest'] })); s.all_();
     },
     facts: [
       { ask: 'Was Opp asked to pick the card in the search, with Swords to Plowshares on offer?', be: true, rule: '724.5', at: 'searched', see: (s) => s.askedOf(1, { offers: ['Swords to Plowshares'] }).length > 0 },
@@ -445,9 +448,9 @@ export default scenes([
     steps: ["You cast Dollmaker's Shop, paying with Plains; it resolves", "Cara casts Abrupt Decay on Dollmaker's Shop if that is a legal target; it resolves", 'You cast Restricted Office, paying with Plains; it resolves, and what it triggers resolves'],
     seats: [{ battlefield: ['Inquisitive Glimmer', ...n(8, 'Plains')], hand: ["Dollmaker's Shop", 'Restricted Office'] }, { battlefield: ['Reidane, God of the Worthy'] }, { battlefield: ['Lab Ox'], hand: ['Abrupt Decay'] }],
     play: (s) => {
-      s.casts("Dollmaker's Shop", 0, { face: 0, pay: 'lands' }); s.all_(); s.mark('shop');
+      s.casts("Dollmaker's Shop", 0, { half: 0, pay: 'lands' }); s.all_(); s.mark('shop');
       s.casts('Abrupt Decay', 2, { at: "Dollmaker's Shop" }); s.all_(); s.mark('decay');
-      s.casts('Restricted Office', 0, { face: 0, pay: 'lands' }); s.all_();
+      s.casts('Restricted Office', 0, { half: 0, pay: 'lands' }); s.all_();
     },
     facts: [
       { ask: "How many of the 8 Plains are untapped after Dollmaker's Shop?", be: 7, rule: '709.3a', at: 'shop', see: (s) => free(s, 0, 'Plains') },
@@ -463,10 +466,10 @@ export default scenes([
     seats: [{ battlefield: n(9, 'Island'), hand: ['Brazen Borrower'] }, { battlefield: ['Aven Interrupter', 'Lab Ox'] }, { hand: ['Lab Kill'] }],
     play: (s) => {
       const b = 'Brazen Borrower';
-      s.casts(b, 0, { face: 1, at: 'Lab Ox', pay: 'lands' }); s.all_(); s.mark('theft');
-      note(s).a = s.tries(() => s.casts(b, 0, { from: 'exile', face: 1 }));
-      s.casts(b, 0, { from: 'exile', face: 0, pay: 'lands' }); s.all_(); s.mark('borrower');
-      s.casts('Lab Kill', 2, { at: b }); s.all_(); note(s).b = s.tries(() => s.casts(b, 0, { from: 'graveyard', face: 0 }));
+      s.casts(b, 0, { half: 1, at: 'Lab Ox', pay: 'lands' }); s.all_(); s.mark('theft');
+      note(s).a = s.tries(() => s.casts(b, 0, { from: 'exile', half: 1 }));
+      s.casts(b, 0, { from: 'exile', half: 0, pay: 'lands' }); s.all_(); s.mark('borrower');
+      s.casts('Lab Kill', 2, { at: b }); s.all_(); s.no(0); note(s).b = s.tries(() => s.casts(b, 0, { from: 'graveyard', half: 0 }));
     },
     facts: [
       { ask: 'Where are Brazen Borrower and Lab Ox after Petty Theft resolves?', be: ['You exile', 'Opp hand'], rule: '716.3d', at: 'theft', see: (s) => [s.where('Brazen Borrower'), s.where('Lab Ox')] },
@@ -499,10 +502,10 @@ export default scenes([
     steps: ["In Opp's upkeep You try to cast Lab Rite", 'You cast Beast Whisperer, paying with Forests', 'Opp counters it with Lab No', 'Still in that upkeep, You try to cast Lab Bear', "In Cara's upkeep You cast Lab Bear; it resolves"],
     seats: [{ battlefield: ['Radagast of Rhosgobel', ...n(5, 'Forest')], hand: ['Beast Whisperer', 'Lab Bear', 'Lab Rite'] }, { hand: ['Lab No'] }, {}],
     play: (s) => {
-      s.turnOf(1, 'upkeep'); note(s).a = s.tries(() => s.casts('Lab Rite', 0));
+      s.go('upkeep'); note(s).a = s.tries(() => s.casts('Lab Rite', 0));
       s.casts('Beast Whisperer', 0, { pay: 'lands' }); s.mark('cast'); s.casts('Lab No', 1, { at: 'Beast Whisperer' }); s.all_();
       note(s).b = s.tries(() => s.casts('Lab Bear', 0));
-      s.turnOf(2, 'upkeep'); note(s).c = s.tries(() => s.casts('Lab Bear', 0)); s.all_();
+      s.go('main1'); s.go('upkeep'); note(s).c = s.tries(() => s.casts('Lab Bear', 0)); s.all_();
     },
     facts: [
       { ask: "Could You cast Lab Rite in Opp's upkeep?", be: false, rule: '307.1', see: (s) => note(s).a },
@@ -517,7 +520,7 @@ export default scenes([
     steps: ["It is Opp's main phase. Opp tries to cast Song of Totentanz with X = 1", 'Opp casts Song of Totentanz with X = 2; it resolves', 'Cara tries to cast Cyclonic Rift for its overload cost', 'Opp casts Burst Lightning kicked at You; it resolves'],
     seats: [{ battlefield: ['Void Winnower'] }, { hand: ['Song of Totentanz', 'Burst Lightning'] }, { hand: ['Cyclonic Rift'] }],
     play: (s) => {
-      s.turnOf(1); note(s).a = s.tries(() => s.casts('Song of Totentanz', 1, { x: 1 }));
+      s.turnOf(1); const was = s.t; note(s).a = s.tries(() => s.casts('Song of Totentanz', 1, { x: 1 })); s.t = was;
       note(s).b = s.tries(() => s.casts('Song of Totentanz', 1, { x: 2 })); s.all_();
       note(s).c = s.tries(() => s.casts('Cyclonic Rift', 2, { alt: 'overload' }));
       s.casts('Burst Lightning', 1, { kicked: 1, at: 'You' }); s.all_();
@@ -558,7 +561,7 @@ export default scenes([
     play: (s) => {
       s.casts('Big Score', 2, { at: 'Lab Ox' }); s.all_(); s.mark('cara');
       s.choose(0, 'Big Score'); s.activate('Dauthi Voidwalker', 0, 0); s.all_();
-      s.casts('Big Score', 0, { from: 'exile', at: 'Lab Bear', pay: 'lands' }); s.all_();
+      s.casts(s.findAny('Big Score', 2), 0, { from: 'exile', free: true, at: 'Lab Bear', pay: 'lands' }); s.all_();
     },
     facts: [
       { ask: "Where are Lab Ox and Big Score after Cara's casting?", be: ['Cara exile', 'Cara exile'], rule: '614.6', at: 'cara', see: (s) => [s.where('Lab Ox'), s.where('Big Score')] },
@@ -590,6 +593,7 @@ export default scenes([
     seats: [{ hand: ['Exhaustion'] }, { battlefield: ['Elvish Mystic', 'Sol Ring', 'Scryb Ranger', 'Forest', 'Forest'] }, {}],
     play: (s) => {
       s.activate('Elvish Mystic', 0, 1, { mana: true }); s.activate('Sol Ring', 0, 1, { mana: true });
+      s.go('main2'); // (Passing priority round for Opp's mana ended the first main phase.)
       s.casts('Exhaustion', 0, { at: 'Opp' }); s.all_(); s.turnOf(1); s.mark('untapped');
       s.choose(1, 'Forest'); s.activate('Scryb Ranger', 0, 1, { at: 'Elvish Mystic' }); s.all_();
     },
@@ -605,7 +609,7 @@ export default scenes([
     steps: ['You try to cast Lab Bolt from hand', 'You try to play Island from hand', 'You cast Lab Bear from the top of the library; it resolves', 'You play the Forest that is now on top of the library', 'You try to cast Rhonas from the command zone; if it works it resolves', "You activate Experimental Frenzy's {3}{R} ability; it resolves", 'You cast Lab Bolt from hand at Opp; it resolves'],
     seats: [{ battlefield: ['Experimental Frenzy'], command: ['Rhonas the Indomitable'], hand: ['Lab Bolt', 'Island'], library: ['Lab Bear'] }, {}],
     play: (s) => {
-      note(s).a = s.tries(() => s.casts('Lab Bolt', 0)); note(s).b = tryLand(s, 'Island');
+      const was = s.t; note(s).a = s.tries(() => s.casts('Lab Bolt', 0)); s.t = was; note(s).b = tryLand(s, 'Island'); s.t = was;
       s.casts('Lab Bear', 0, { from: 'library' }); s.all_(); s.land('Forest', 0);
       note(s).c = s.tries(() => s.casts('Rhonas the Indomitable', 0, { from: 'command' })); s.all_(); s.mark('frenzy');
       s.activate('Experimental Frenzy', 0, 0); s.all_(); s.casts('Lab Bolt', 0, { at: 'Opp' }); s.all_();
@@ -625,7 +629,7 @@ export default scenes([
     seats: [{ battlefield: n(8, 'Mountain'), hand: ['Dire Fleet Daredevil'] }, { battlefield: ['Aven Interrupter'] }, { graveyard: ['Read the Bones'] }],
     play: (s) => {
       s.choose(0, 'Read the Bones'); s.casts('Dire Fleet Daredevil', 0, { pay: 'lands' }); s.all_(); s.mark('daredevil');
-      note(s).a = s.tries(() => s.casts('Read the Bones', 0, { from: 'exile', pay: 'lands' })); s.all_();
+      note(s).a = s.tries(() => s.casts(s.findAny('Read the Bones', 2), 0, { from: 'exile', pay: 'lands' })); s.all_();
     },
     facts: [
       { ask: 'How many of the 8 Mountains are untapped after Dire Fleet Daredevil?', be: 6, rule: '601.2f', at: 'daredevil', see: (s) => free(s, 0, 'Mountain') },
@@ -641,10 +645,9 @@ export default scenes([
     steps: ['You cast Read the Bones, paying with Sol Ring and one Swamp', 'Opp tries to cast Lab No on it', 'Read the Bones resolves', "You cast Night's Whisper, paying with the other two Swamps", 'Opp tries to cast Lab No on it; if it works it resolves'],
     seats: [{ battlefield: ['Shadow the Hedgehog', 'Sol Ring', ...n(3, 'Swamp')], hand: ['Read the Bones', "Night's Whisper"] }, { hand: ['Lab No'] }],
     play: (s) => {
-      const w = s.perms('Swamp', 0);
-      s.casts('Read the Bones', 0, { pay: [s.one('Sol Ring', 0), w[0]] });
-      note(s).a = s.tries(() => s.casts('Lab No', 1, { at: 'Read the Bones' })); s.all_(); s.mark('bones');
-      s.casts("Night's Whisper", 0, { pay: [w[1], w[2]] });
+      s.casts('Read the Bones', 0, { pay: ['Sol Ring', 'Swamp'] });
+      const was = s.t; note(s).a = s.tries(() => s.casts('Lab No', 1, { at: 'Read the Bones' })); s.t = was; s.all_(); s.mark('bones');
+      s.casts("Night's Whisper", 0, { pay: n(2, 'Swamp') });
       note(s).b = s.tries(() => s.casts('Lab No', 1, { at: "Night's Whisper" })); s.all_();
     },
     facts: [
@@ -661,10 +664,10 @@ export default scenes([
     seats: [{ battlefield: ['Delighted Halfling', ...n(3, 'Forest')], hand: ['Rashmi, Eternities Crafter'] }, { hand: ['Lab No', 'Counterspell'] }, { hand: ['Aven Interrupter'] }],
     play: (s) => {
       const r = 'Rashmi, Eternities Crafter';
-      s.casts(r, 0, { pay: [...s.perms('Forest', 0), s.one('Delighted Halfling', 0)] });
+      s.casts(r, 0, { pay: [...n(3, 'Forest'), 'Delighted Halfling:U'] });
       s.casts('Lab No', 1, { at: r }); s.resolve(); s.mark('no');
       s.choose(2, r); s.casts('Aven Interrupter', 2); s.all_(); s.mark('plotted');
-      s.turnOf(0); s.casts(r, 0, { from: 'exile', pay: 'lands' }); s.mark('again'); s.casts('Counterspell', 1, { at: r }); s.all_();
+      s.turnOf(0); s.casts(r, 0, { from: 'exile', free: true, pay: 'lands' }); s.mark('again'); s.casts('Counterspell', 1, { at: r }); s.all_();
     },
     facts: [
       { ask: 'Where is Rashmi after Lab No has resolved?', be: 'stack', rule: '101.2', at: 'no', see: (s) => s.where('Rashmi, Eternities Crafter') },

@@ -630,7 +630,9 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
         for (const iid of e.iids) {
           // 701.9: a discard whose card ends up somewhere else is still a discard ("whenever you discard a card").
           const discarded = e.to === 'graveyard' && !e.resolved && !e.discarded && inHand(iid);
-          // 702.35a: madness: discarded, it is exiled instead (its owner's choice among several such effects, 616.1: only this one lets them cast it).
+          // 702.35a: madness: discarded, it is exiled instead. When another effect would exile it too, the discarding player would choose (616.1). That choice
+          // is skipped here, and may be skipped anywhere, only because one order gives the chooser everything the other does: with madness first
+          // casting is still a "may", and a card not cast then meets the other effect on its way to the graveyard. A likely answer is not enough.
           const to = discarded && hasMadness(iid, ctx) ? 'exile' : destination(iid, e.to === 'battlefield' && !e.faceDown && !e.cast?.faceDown ? entersInstead(iid, ctx, first) : e.to, ctx, reps, after, e.asked);
           moved.push({ ...e, iids: [iid], to, ...(discarded && to !== 'graveyard' ? { discarded: true as const } : {}), ...(e.positions ? { positions: [e.positions[e.iids.indexOf(iid)]] } : {}), ...(to === 'library' ? {} : { where: undefined }) });
         }
