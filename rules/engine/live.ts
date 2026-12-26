@@ -1779,7 +1779,9 @@ class Live {
     const slot = this.sized(item, given);
     const offered = slot.max === 0 ? [] : this.candidates(itemId, slot);
     const group = slot.spec?.shareCreatureType && slot.min > 1 ? this.sharingGroup(offered, slot.min) : undefined;
-    const among = group === null ? [] : offered;
+    // "… with total mana value 3 or less": a card over the limit by itself is part of no legal choice, so it isn't offered (601.2c).
+    const cap = this.groupLimits(slot.spec, offered, item).total;
+    const among = group === null ? [] : cap?.op === '<=' && cap.stat === 'mana_value' ? offered.filter((x) => (cap.of[x] ?? 0) <= cap.value) : offered;
     if (!among.length) {
       // 603.3d: a trigger with a required target and none legal is removed; "up to" just has none.
       if (slot.min > 0 && item.kind === 'triggered') {

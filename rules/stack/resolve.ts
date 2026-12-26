@@ -4394,7 +4394,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         // "Reveal the top card of your library. You may cast that card without paying its mana cost": that one
         // card, from where it is (608.2g) — never a card from the hand.
         if (e.what.quantifier === 'that' && !e.what.exiledWith && (!e.what.zone || e.what.zone === 'library')) {
-          const card = revealedTop ?? context.iid;
+          // ("Discard a card. You may cast the discarded card": the one this resolution discarded, 608.2c.)
+          const gaveUp = item.effects.some((x) => x.kind === 'discard') && !item.effects.some((x) => x.kind === 'reveal');
+          if (gaveUp && !revealedTop && !tally.discarded.length) return;
+          const card = revealedTop ?? (gaveUp ? tally.discarded[tally.discarded.length - 1] : context.iid);
           const at = card && table.cards[card] ? zoneNow(card) : undefined;
           if (!card || !at || at === 'battlefield' || at === 'gone') {
             // (A reveal that found no card — an empty library — leaves nothing to cast.)

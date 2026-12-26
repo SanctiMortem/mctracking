@@ -76,3 +76,24 @@ it('the note on what may be cast names every owner', () => {
   const words = mayPlayWords(table as never, { tableEvents: [], overlayEvents: [{ type: 'may_play', grant: { seat: 0, iids: ['c1', 'c2'], mode: 'cast', until: 'end_of_turn', limit: 1 } }] } as never, 'Locke');
   expect(words).toEqual(["Locke: You may cast one of A, B this turn (Opp's and Cara's cards)"]);
 });
+
+it('a card over a total limit by itself is not offered (601.2c)', () => {
+  const s = new Stage('t', [{ battlefield: ['Swamp', 'Swamp', 'Swamp'], hand: ['Call of the Death-Dweller'], graveyard: ['Lab Dragon', 'Lab Bear', 'Lab Elf'] }, {}]);
+  s.will(/target/i, ['Lab Bear']);
+  s.put('Call of the Death-Dweller', 0, {}, { pay: ['Swamp', 'Swamp', 'Swamp'] }); s.settle();
+  const asked = s.lines.filter((l) => /choose a target for Call.*\[/.test(l)).join();
+  expect(asked).toContain('Lab Elf');
+  expect(asked).not.toContain('Lab Dragon');
+});
+
+it('"you may cast the discarded card": the card this ability just discarded is offered (608.2c, 608.2g)', () => {
+  const s = new Stage('t', [{ battlefield: ['Malcolm, Alluring Scoundrel'], hand: ['Sign in Blood'], library: Array(12).fill('Forest') }, {}]);
+  const mal = s.find('Malcolm, Alluring Scoundrel', 0, 'battlefield');
+  s.setup({ type: 'counter', seat: 0, iid: mal, kind: 'chorus', delta: 3 });
+  s.will(/discard/i, ['Sign in Blood']); s.will(/without paying/i, true); s.will(/target/i, ['You']);
+  s.attack([mal]); s.to('main2'); s.settle();
+  expect(s.notes.join('\n')).not.toMatch(/which card/);
+  expect(s.lines.join('\n')).toMatch(/cast Sign in Blood without paying/);
+  expect(s.t.players[0]).toMatchObject({ life: 38 });
+  expect(s.t.players[0].zones.hand).toHaveLength(3);
+});
