@@ -1,4 +1,6 @@
 /** Engine audit, round 4 (docs/ENGINE_AUDIT.md): faults the round found. */
+import { describe as describeEvent } from '../../../game/describe';
+import { blockRestriction } from '../../../rules/engine/combat';
 import { viewFor } from '../../../game/view';
 import { Stage } from '../../../rules/scripts/audit/stage';
 
@@ -111,4 +113,29 @@ it('R4-192: a spell cast from another player\'s library is a source its caster c
   s.will(/target/i, ['p2'], 0);
   s.attack([s.find('Etali, Primal Storm', 0, 'battlefield')], 1); s.settle();
   expect(s.t.players[2].life).toBe(34);
+});
+
+it('R4-162: "protection from mana value 3 or less": no target, no block, no damage from such a source (702.16b, e, f)', () => {
+  const s = new Stage('t', [{ battlefield: ['Reaver Titan', 'Lab Dragon', 'Mountain'], hand: ['Lightning Bolt'] }, { battlefield: ['Lab Bear', 'Lab Dragon', 'Plains'], hand: ['Swords to Plowshares'] }]);
+  const titan = s.find('Reaver Titan', 0, 'battlefield');
+  s.will(/crew/i, ['Lab Dragon'], 0); s.use('Reaver Titan', 3); s.settle();
+  const offered: string[] = [];
+  s.act({ kind: 'hold', seat: 1, on: true }, 'hold'); s.pass();
+  s.will(/target/i, (q) => { offered.push(...(q as { among: string[] }).among); return [offered[0]]; }, 1);
+  s.put('Swords to Plowshares', 1, {}, { pay: ['Plains'] });
+  expect(offered.length).toBeGreaterThan(0);
+  expect(offered).not.toContain(titan);
+  s.act({ kind: 'hold', seat: 1, on: false }, 'hold'); s.settle();
+  s.attack([titan]);
+  const view = { table: s.t, overlay: s.snap!.overlay };
+  expect(blockRestriction(view, s.behaviourOf, s.find('Lab Bear', 1, 'battlefield'), titan)).toMatch(/protection from mana value 3 or less/);
+  expect(blockRestriction(view, s.behaviourOf, s.find('Lab Dragon', 1, 'battlefield'), titan)).toBeNull();
+});
+
+it('R4-058, R4-165: a copy of a permanent spell becomes a token: the log doesn\'t say one was created (608.3f)', () => {
+  const s = new Stage('t', [{}, {}]);
+  const def = Object.values(s.t.defs)[0] ?? { id: 'x', name: 'Bear', typeLine: 'Creature' };
+  const event = { type: 'token_create', seat: 0, def, count: 1 } as never;
+  expect(describeEvent(s.t, event)).toMatch(/^Created /);
+  expect(describeEvent(s.t, { ...(event as object), notCreated: true } as never)).toMatch(/copy became a token/);
 });

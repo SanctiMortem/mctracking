@@ -888,7 +888,10 @@ export function shielded(table: TableState, iid: string, by: SeatId, charsOf?: (
 function itemQuality(table: TableState, item: StackItem, charsOf?: (iid: string) => ObjInfo | null): QualitySource | null {
   const src = item.source.iid;
   const o = src ? charsOf?.(src) ?? objInfo(table, src) : null;
-  return o ? { ...sourceOf(o), controller: item.controller } : null;
+  // (A spell's own mana value counts its X, and the half, face or face-down spell cast is what it is: 202.3e, 709.3b, 708.2a.)
+  const spell = item.kind === 'spell' ? spellAsCast(table, item) : null;
+  const other = spell && (item.cast?.half !== undefined || item.cast?.face === 1 || item.cast?.faceDown);
+  return o ? { ...sourceOf(o), ...(other ? sourceOf(spell) : spell?.manaValue !== undefined ? { manaValue: spell.manaValue } : {}), controller: item.controller } : null;
 }
 
 /** Protection from / hexproof from a quality of `item` on a permanent (702.16b, 702.11d). */

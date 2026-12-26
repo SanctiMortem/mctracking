@@ -155,6 +155,8 @@ export function describe(before: TableState, event: TableEvent, was?: { zone: Zo
     case 'token_create':
       // 114.5: an emblem is not a token.
       if (event.emblem) return `${before.players[event.seat]?.name ?? 'A player'}: got ${/emblem$/i.test(event.def.name) ? `${article(event.def.name)} ${event.def.name}` : `the emblem ${event.def.name}`}`;
+      // 608.3f, 111.13: a copy of a permanent spell becomes a token as it resolves: nobody created one.
+      if (event.notCreated) return `${event.def.name}: the copy became a token${whose(before, event.seat)}`;
       return `${event.count === 1 ? `Created ${article(event.def.name)} ${event.def.name} token` : `Created ${event.count} ${event.def.name} tokens`}${whose(before, event.seat)}`;
     case 'token_art':
       return ''; // looks only: no log line

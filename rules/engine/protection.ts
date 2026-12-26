@@ -33,11 +33,13 @@ export type Quality =
   /** "protection from each opponent" (seen from the holder's controller). */
   | { kind: 'opponents' }
   | { kind: 'player'; seat: SeatId }
+  /** "protection from mana value 3 or less" (702.16a: any characteristic value). */
+  | { kind: 'mana_value'; op: '<=' | '>=' | '='; value: number }
   /** Words the engine can't judge: never treated as protection, said to the players instead. */
   | { kind: 'unknown'; text: string };
 
 /** What a source of damage, a blocker, a spell or an attachment is, as far as qualities go. */
-export interface QualitySource { colors: string[]; typeLine: string; controller: SeatId }
+export interface QualitySource { colors: string[]; typeLine: string; controller: SeatId; manaValue?: number }
 
 /** What an "as it enters, choose …" made, by kind ('color': "white", 'card_type': "creature"). */
 export type Chosen = Record<string, string>;
@@ -72,6 +74,8 @@ function qualityOf(part: string, chosen?: Chosen | null): Quality[] {
     return [s !== undefined && /^-?\d+$/.test(s) ? { kind: 'player', seat: Number(s) } : { kind: 'unknown', text: p }];
   }
   if (p === 'each opponent' || p === 'your opponents' || p === 'opponents' || p === 'each of your opponents') return [{ kind: 'opponents' }];
+  const mv = /^mana value (\d+)(?: or (less|greater))?$/.exec(p);
+  if (mv) return [{ kind: 'mana_value', op: mv[2] === 'less' ? '<=' : mv[2] === 'greater' ? '>=' : '=', value: Number(mv[1]) }];
   // "creatures", "artifacts", "Dragons", "instants": one word, a card type or a subtype.
   if (/^[a-z'-]+$/.test(p)) return [{ kind: 'type', type: singular(p) }];
   return [{ kind: 'unknown', text: p }];
@@ -103,6 +107,8 @@ export function fitsQuality(q: Quality, src: QualitySource, holder: SeatId): boo
     case 'type': return new RegExp(`\\b${q.type.replace(/[^a-z'-]/g, '')}\\b`, 'i').test(src.typeLine);
     case 'opponents': return src.controller !== holder;
     case 'player': return src.controller === q.seat;
+    // (202.3a: no mana cost is mana value 0.)
+    case 'mana_value': { const v = src.manaValue ?? 0; return q.op === '<=' ? v <= q.value : q.op === '>=' ? v >= q.value : v === q.value; }
     case 'unknown': return false;
   }
 }
@@ -121,11 +127,12 @@ export function qualityWords(q: Quality): string {
     case 'type': return `${q.type}s`.replace(/ys$/, 'ies');
     case 'opponents': return 'each opponent';
     case 'player': return 'the chosen player';
+    case 'mana_value': return `mana value ${q.value}${q.op === '<=' ? ' or less' : q.op === '>=' ? ' or greater' : ''}`;
     case 'unknown': return q.text;
   }
 }
 
-export const sourceOf = (o: Pick<ObjInfo, 'colors' | 'typeLine' | 'controller'>): QualitySource => ({ colors: o.colors ?? [], typeLine: o.typeLine ?? '', controller: o.controller });
+export const sourceOf = (o: Pick<ObjInfo, 'colors' | 'typeLine' | 'controller' | 'manaValue'>): QualitySource => ({ colors: o.colors ?? [], typeLine: o.typeLine ?? '', controller: o.controller, ...(o.manaValue !== undefined ? { manaValue: o.manaValue } : {}) });
 
 /** What the permanent chose as it entered or as an ability resolved (it remembers it on its card, 607). */
 export function chosenOf(table: EngineView['table'] | undefined, iid: string | null | undefined): Chosen | null {
