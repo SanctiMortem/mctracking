@@ -481,7 +481,7 @@ export function effectsData(effects: Effect[], env: WordsEnv = {}): { effects: E
   });
   return { effects: out, fresh };
 }
-const HOLDS = new Set(['may', 'if', 'for_each', 'delayed', 'reflexive', 'repeat', 'choose_one', 'choose_modes', 'unparsed']);
+const HOLDS = new Set(['may', 'if', 'for_each', 'delayed', 'reflexive', 'repeat', 'choose_one', 'piles', 'choose_modes', 'unparsed']);
 /** Objects picked only as the effect happens. */
 const UNCHOSEN = new Set<string>(['a', 'chosen', 'up_to', 'any_number', 'one_or_more', 'another', 'one_of_those']);
 
@@ -523,6 +523,7 @@ function say(raw: Effect, st: WordsState): string {
     case 'delayed': return `${whenWords(raw.event as Record<string, unknown>, !!raw.repeatsUntil)}, ${all(raw.effects, blind)}`;
     case 'reflexive': return `when you do, ${all(raw.effects, blind)}`;
     case 'repeat': return `do this ${raw.times === 'X' || typeof raw.times === 'number' ? `${raw.times} times` : `X times, where X is ${amountWords(raw.times)}`}: ${all(raw.effects, blind)}`;
+    case 'piles': return `${by(raw.by, 'separate')} ${specWords(raw.what)} into two piles, then ${by(raw.who, 'choose')} one: ${all(raw.chosen, { actor: raw.who })}${raw.rest?.length ? `; with the other: ${all(raw.rest, { actor: raw.who })}` : ''}`;
     case 'choose_one': return `${by(raw.who, 'choose')} one: ${optionWords(null, raw.options).join(' / ')}`;
     case 'choose_modes': return `choose ${raw.min === raw.max ? raw.min : `${raw.min} to ${raw.max}`} of${raw.repeat ? ' (the same one may be chosen again)' : ''}: ${optionWords(null, raw.modes).join(' / ')}`;
     // "Pay 4 life, or put it on top of your library".
@@ -570,6 +571,7 @@ function say(raw: Effect, st: WordsState): string {
       case 'target': return `choose ${e.anyNumber ? `any number of ${whoWords(e.who)}s` : e.upTo ? `up to ${e.upTo} ${whoWords(e.who)}s` : whoWords(e.who)}`;
       case 'cast_now': return `${by(e.who, 'cast')} ${what} now, paying its costs`;
       case 'gain_control': return `gain control of ${what}${FOR_NOW[e.duration] ?? ''}`;
+      case 'trade_for_card': return `the controller of ${specWords(e.a)} sacrifices it and returns ${specWords(e.b)} to the battlefield`;
       case 'exchange_control': return `exchange control of ${specWords(e.a)} and ${specWords(e.b)}`;
       case 'exchange_life': return `exchange ${(e.who ?? 'you') === addressed ? 'your' : whose(e.who)} life total with ${typeof e.with === 'object' ? `${specWords(e.with)}'s toughness` : whose(e.with)}`;
       case 'pump': return `${does('get')} ${sizeChange(e.power, e.toughness)}`;
@@ -655,6 +657,7 @@ function say(raw: Effect, st: WordsState): string {
       case 'level_up': return `this becomes level ${e.to}`;
       case 'choose': return `${by(e.who, 'choose')} ${what || (e.choice === 'object' ? 'one' : an(e.choice.replace(/_/g, ' ')))}`;
       case 'reveal': return `${by(e.who, 'reveal')} ${e.what === 'hand' ? `${possessive(e.who)} hand` : e.what === 'top_of_library' ? `the top card of ${possessive(e.who)} library` : what}`;
+      case 'search_player': return `${by(e.who, 'search')} ${whose(e.of)} ${e.zones.join(', ')} for ${e.upTo === 'all' ? 'all' : `up to ${typeof e.upTo === 'number' ? e.upTo : 'that many'}`} ${cardWords(e.what, true)}${e.chosenName ? ' with that name' : ''} and ${e.to === 'exile' ? 'exile them' : `put them into the ${e.to}`}`;
       case 'look_at': return `${by(e.who, 'look')} at ${e.what === 'hand' ? `${whose(e.of ?? e.who)} hand` : e.what === 'top_of_library' ? `the top card of ${whose(e.of ?? e.who)} library` : what}`;
       case 'reveal_until': {
         const [c, w] = countOfThings(e.count ?? 1, 'card');

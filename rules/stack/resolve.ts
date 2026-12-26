@@ -152,6 +152,7 @@ function objectOf(e: Effect): ObjectSpec | null {
   // "Prevent the next 3 damage that would be dealt to target creature" / "… that target creature would deal": the target is chosen as it's cast (601.2c).
   if (e.kind === 'prevent_damage') return e.to && typeof e.to === 'object' && TARGETED_OBJECT.has(e.to.quantifier) ? e.to : e.from && TARGETED_OBJECT.has(e.from.quantifier) ? e.from : null;
   // "Exchange control of this and target creature": whichever of the two is the target (both: a second slot).
+  if (e.kind === 'trade_for_card') return e.a;
   if (e.kind === 'exchange_control') return TARGETED_OBJECT.has(e.a.quantifier) ? e.a : TARGETED_OBJECT.has(e.b.quantifier) ? e.b : null;
   // "Exchange your life total with target creature's toughness".
   if (e.kind === 'exchange_life' && typeof e.with === 'object') return e.with;
@@ -167,6 +168,7 @@ function objectOf(e: Effect): ObjectSpec | null {
 function whoOf(e: Effect): WhoLike | null {
   if (e.kind === 'damage' && typeof e.to === 'string') return e.to;
   // "Look at target opponent's hand": the target is whose cards they are.
+  if (e.kind === 'search_player' && (e.of === 'target_player' || e.of === 'target_opponent')) return e.of;
   if (e.kind === 'look_at' && (e.of === 'target_player' || e.of === 'target_opponent')) return e.of;
   // An Aura with "enchant player": the target is the player (303.4a).
   if (e.kind === 'attach' && e.player) return e.player;
@@ -264,7 +266,7 @@ function slotsAndAliases(effects: Effect[]): { slots: TargetSlot[]; aliases: Rec
       out.push({ slot: `t${i}`, effectIndex: i, kind: 'object', spec: o, min: o.quantifier === 'up_to_target' || o.quantifier === 'up_to_another_target' || o.quantifier === 'any_number_target' ? 0 : typeof o.min === 'number' ? Math.min(o.min, n) : n, max: n });
     }
     // "Target creature you control fights target creature you don't control": a second slot.
-    if ((e.kind === 'fight' || e.kind === 'exchange_control') && TARGETED_OBJECT.has(e.a.quantifier) && TARGETED_OBJECT.has(e.b.quantifier)) {
+    if ((e.kind === 'fight' || e.kind === 'exchange_control' || e.kind === 'trade_for_card') && TARGETED_OBJECT.has(e.a.quantifier) && TARGETED_OBJECT.has(e.b.quantifier)) {
       out.push({ slot: `u${i}`, effectIndex: i, kind: 'object', spec: e.b, min: e.b.quantifier === 'up_to_target' ? 0 : 1, max: 1 });
     }
     // "Move all +1/+1 counters from target land you control onto target creature": the second target.
@@ -406,7 +408,7 @@ type QuestionKind =
   | { kind: 'choose_objects'; seat: SeatId; among: string[]; min: number; max: number; text: string; /** The words for choosing none ("No blocks"). */ none?: string; /** Shown greyed out with why they can't be chosen (blockers that can't block). */ left?: Record<string, string>; /** Picked already when the question opens (creatures that must attack or block, 508.1d / 509.1c); the player may still change it. */ preset?: string[]; /** Why some of them are required ("attacks each combat if able (Kardur)"): marked on each. */ forced?: Record<string, string>; /** Cards from the asker's hand to reveal: every player sees the one picked (701.20). */ reveal?: boolean; total?: ChoiceTotal; distinct?: ChoiceDistinct; /** What is chosen is kept and the rest is lost ("…, then sacrifices the rest"). */ keep?: true; /** A choice that keeps to its limits, when the first ones may not (targets that share a creature type). */ plain?: string[]; /** Targets chosen before the spell or ability is on the stack (601.2c): the effect they are for. */ aim?: { effect: Effect; slot: string } }
   /** Scry / surveil: the top cards; answer which stay on top (in order) and which go away. */
   | { kind: 'order_library'; seat: SeatId; cards: string[]; away: 'bottom' | 'graveyard'; text: string }
-  | { kind: 'choose_option'; seat: SeatId; options: string[]; text: string }
+  | { kind: 'choose_option'; seat: SeatId; options: string[]; text: string; /** The objects each option stands for (piles, 700.3). */ piles?: string[][] }
   /**
    * Search a library (701.19): pick up to `max` of `among` (the cards that fit; `unsure` ones
    * the engine couldn't judge). Answer with the chosen ids; the first goes to `to`, the rest
@@ -967,6 +969,19 @@ export function targetLegal(
     const tl = (extra.charsOf?.(t.iid)?.typeLine ?? typeLineOf(table, t.iid)).toLowerCase();
     const kinds = whoOf(e) === 'target_player_or_planeswalker' ? /\bplaneswalker\b/ : /\b(creature|planeswalker|battle)\b/;
     return zoneOf(table, t.iid)?.zone === 'battlefield' && kinds.test(tl);
+  }
+  // "Target artifact a player controls and target artifact card in that player's graveyard" (601.2c): the two go together:
+  // a permanent whose controller has no such card, or a card of anyone but the first target's controller, is no legal choice.
+  if (e?.kind === 'trade_for_card' && 'iid' in t) {
+    const holder = (iid: string) => extra.charsOf?.(iid)?.controller ?? table.cards[iid]?.controller;
+    const seen = { ...extra, sourceIid: item.source.iid };
+    const card = (iid: string) => fitsSpec(table, iid, { ...e.b, owner: undefined }, item.controller, undefined, seen);
+    const permanent = (iid: string) => fitsSpec(table, iid, e.a, item.controller, undefined, seen);
+    if (slot.slot.startsWith('t')) return permanent(t.iid) && (table.players[holder(t.iid)]?.zones.graveyard ?? []).some(card);
+    const first = (item.targets[`t${slot.effectIndex}`] ?? [])[0], seat = table.cards[t.iid]?.owner;
+    if (!card(t.iid)) return false;
+    return first && 'iid' in first ? !first.gone && zoneOf(table, first.iid)?.zone === 'battlefield' && holder(first.iid) === seat
+      : table.players.some((p) => p.zones.battlefield.some((x) => holder(x) === seat && permanent(x)));
   }
   // A permanent is judged by the alternatives that name permanents ("creature or spell": never by "spell").
   const spec = stackAlts(slot.spec).length ? { ...slot.spec!, anyOf: slot.spec!.anyOf!.filter((a) => !STACK_NOUNS.has(a.noun ?? '')) } : slot.spec!;
@@ -3850,6 +3865,29 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         parent = savedParent;
         return;
       }
+      case 'piles': {
+        const by = players(e.by, i), who = players(e.who, i);
+        const all = objects({ ...e.what, quantifier: e.what.quantifier === 'that' ? 'that' : 'each' }, i);
+        if (!by || by.length !== 1 || !who || who.length !== 1 || all === null) return manual(`separate ${describeSpec(e.what)} into two piles, then choose one`);
+        // Nothing to separate: two empty piles, and whichever is chosen nothing happens (700.3d).
+        if (!all.length) return;
+        const nameIt = (x: string) => publicName(table, x);
+        const a = ask({ kind: 'choose_objects', seat: by[0], among: all, min: 0, max: all.length, text: `${seatName(by[0])}: ${srcName} — separate these into two piles: which go in the first pile? The rest are the second (either may be empty)`, ask: askKey('pilesSplit', undefined, { src: srcName }) });
+        if (a === undefined) return manual(`separate ${describeSpec(e.what)} into two piles, then choose one`);
+        const first = all.filter((x) => (a as string[]).includes(x)), piles = [first, all.filter((x) => !first.includes(x))];
+        const does = effectsFor(e.chosen, who[0], e.who);
+        const b = ask({ kind: 'choose_option', seat: who[0], piles, options: piles.map((p, k) => `Pile ${k + 1}: ${p.length ? p.map(nameIt).join(', ') : 'nothing'}`), text: `${seatName(who[0])}: ${srcName} — choose a pile: ${does}`,
+          ask: askKey('pileChoose', { do: buysData(e.chosen, who[0], e.who, does) }, { src: srcName }), optionAsks: piles.map((p, k) => (p.length ? askKey('opt.pile', { k: k + 1, names: p.map(nameIt).join(', ') }) : askKey('opt.pileEmpty', { k: k + 1 }))) });
+        const took = b === 1 ? 1 : 0;
+        const kept = { player: context.player, iid: context.iid, iids: context.iids };
+        for (const [pile, then] of [[piles[took], e.chosen], [piles[1 - took], e.rest ?? []]] as const) {
+          if (!pile.length || !then.length) continue;
+          context.player = who[0]; context.iid = pile[0]; context.iids = [...pile];
+          run(then, false);
+        }
+        for (const k of ['player', 'iid', 'iids'] as const) if (kept[k] === undefined) delete context[k]; else (context as Record<string, unknown>)[k] = kept[k];
+        return;
+      }
       case 'choose_one': {
         const who = players(e.who, i);
         if (!who || who.length !== 1) return manual('choose one …');
@@ -4824,6 +4862,45 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         }
         return;
       }
+      case 'search_player': {
+        // 701.23a: whoever searches looks at all the cards of those zones; in a library, in no order that means anything.
+        const who = players(e.who, i), of = players(e.of, i);
+        const named = e.chosenName ? chosenNow.name : undefined;
+        const most = e.upTo === 'all' ? Infinity : amount(e.upTo);
+        if (!who || who.length !== 1 || !of || of.length !== 1 || most === null) return manual(`search a player's ${e.zones.join(', ')} for ${describeSpec(e.what)}`);
+        const [seat, owner] = [who[0], of[0]];
+        // "An opponent searching a library searches the top four cards instead": the rest of it isn't seen (701.23f).
+        const limit = e.zones.includes('library') ? ctx.rules?.search(seat) ?? null : null;
+        if (limit) out.manual.push(limit.top > 0 ? `${seatName(seat)} searches only the top ${limit.top} cards of the library (${limit.source})` : `${seatName(seat)} can't search libraries (${limit.source})`);
+        const nameOf = (x: string) => objInfo(table, x)?.name ?? '';
+        const inZone = (z: Zone) => {
+          const all = z === 'library' ? library[owner] : cardsIn(owner, z as 'hand' | 'graveyard');
+          return z === 'library' ? (limit ? all.slice(0, limit.top) : [...all]).sort((a, b) => nameOf(a).localeCompare(nameOf(b))) : all;
+        };
+        const cards = e.zones.flatMap(inZone);
+        // (An object with several names has the chosen one if one of them is it: 201.4d, 709.4a.)
+        const judged = searchCandidates(table, owner, e.what, e.zones as ZoneId[], (ctx.charsOf as { everyType?: Set<string> } | undefined)?.everyType);
+        const fit = e.chosenName && !named ? [] : cards.filter((x) => {
+          const def = table.defs[table.cards[x].defId];
+          return (!named || def?.name === named || (def?.faces ?? []).some((f) => f.name === named)) && (judged.fit.includes(x) || judged.unsure.includes(x));
+        });
+        const max = Math.min(most, fit.length);
+        const min = e.upTo === 'all' ? fit.filter((x) => zoneNow(x) === 'graveyard').length : 0;
+        const things = named ? (max === 1 ? `a card named ${named}` : `cards named ${named}`) : cardWords(e.what, true);
+        const a = !cards.length ? { top: [] } : ask({ kind: 'dig', seat, cards, fit, min, max, to: e.to, rest: 'stay', reveal: false, text: `${seatName(seat)}: ${srcName} — search ${seatName(owner)}'s ${e.zones.join(', ')}${max ? `: take up to ${max} of the ${things}` : ': nothing there can be taken'} (${e.to})`,
+          ask: askKey(max ? 'searchPlayer' : 'searchPlayerNone', { whose: seatName(owner), zones: { all: e.zones.map((z) => word(`from_${z}`)) }, n: max, ...(named ? { name: named } : {}) }, { src: srcName }) });
+        if (a === undefined) return manual(`search ${seatName(owner)}'s ${e.zones.join(', ')} for ${things}`);
+        const found = ((a as { top?: string[] }).top ?? []).filter((x) => fit.includes(x)).slice(0, max);
+        if (min) for (const x of fit) if (zoneNow(x) === 'graveyard' && !found.includes(x) && found.length < max) found.push(x);
+        moveEach(found, e.to as ZoneId);
+        if (e.zones.includes('library')) {
+          if (!limit || limit.top > 0) (out.gameEvents ??= []).push({ kind: 'searched', seat, of: owner });
+          (out.shuffles ??= []).push({ seat: owner });
+        }
+        lastAffected = found;
+        tally.did = found.length > 0;
+        return;
+      }
       case 'look_at': {
         // 701.16-style: only the looking player sees the cards (nothing moves, nothing is revealed).
         const who = players(e.who, i);
@@ -4966,6 +5043,18 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         if (stopped) { tally.did = false; return manual(`nothing is exchanged: a life total can't go ${tough > was ? 'up' : 'down'} (${stopped}, 701.12g)`); }
         life(who[0], tough - was);
         out.overlayEvents.push({ type: 'effect', effect: { kind: 'becomes', iid, toughness: was, until: 'permanent', by: me, turn: table.turn, source: item.source.iid } });
+        return;
+      }
+      case 'trade_for_card': {
+        // One of them no longer legal: neither happens. Both at once otherwise: no event between them.
+        const at = (slot: string) => { const t = (legal[slot] ?? []).find((x) => 'iid' in x); return t && 'iid' in t ? t.iid : null; };
+        const a = at(`t${i}`), b = at(`u${i}`);
+        tally.did = false;
+        if (!a || !b) return;
+        if (!ctx.rules?.cantSacrifice(a)) { moveEach([a], 'graveyard', undefined, { sacrifice: true }); tally.sacrificed_this_way = (tally.sacrificed_this_way ?? 0) + 1; }
+        toBattlefield([b], {}, i);
+        tally.did = true;
+        lastAffected = [b];
         return;
       }
       case 'exchange_control': {

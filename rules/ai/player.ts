@@ -63,7 +63,7 @@ import { commanderToHand, entersPrice, entersTapped, handUse, landScore, landsNe
 import { searchedColours, handCard } from './hand';
 import { turnMeta } from '@/rules/state/overlay';
 import { evalAmount, evalCondition } from '@/rules/engine/conditions';
-import { exiledWith, actsOn, attachPolarity, condEnv, costProblem, amountNow, ownLifeLoss, polarity, targetSideProblem, usefulNow, type UsefulCtx } from './useful';
+import { exiledWith, inYards, actsOn, attachPolarity, condEnv, costProblem, amountNow, ownLifeLoss, polarity, targetSideProblem, usefulNow, type UsefulCtx } from './useful';
 import type { Cost, ObjectSpec } from '@/rules/behaviour/types';
 import { COUNTERS_THAT_ACT, faceDamage, fitting, flat, massReturn, readsCounter, targetPlayerLoss, targetPlayerSwing, withX, worthOf, type WorthCtx } from './worth';
 
@@ -3634,6 +3634,29 @@ export class AiPlayer implements Opponent {
             return [to.id];
           }
         }
+        // Separating objects into two piles (700.3): as even as it can make them, the most valuable first.
+        if (/into two piles/i.test(ask)) {
+          const pile: string[] = [];
+          let diff = 0;
+          for (const i of [...q.among].sort((x, y) => val(y) - val(x))) { if (diff <= 0) { pile.push(i); diff += val(i); } else diff -= val(i); }
+          set(`first pile: ${pile.map((i) => this.nameOf(view, i)).join(', ')}`);
+          return pile;
+        }
+        // A permanent and a card in its controller's graveyard changing places: the pair that is best for me.
+        const trade = this.announced(view, s)?.effects.find((e) => e.kind === 'trade_for_card');
+        if (trade?.kind === 'trade_for_card' && q.max === 1 && q.among.every((i) => view.cards[i])) {
+          const onField = view.players.some((p) => p.zones.battlefield.includes(q.among[0]));
+          const yard = (seat: number) => inYards(trade.b, { view, seat: this.seat }).filter((i) => view.cards[i]?.owner === seat).map(val);
+          const worth = (i: string) => {
+            const mine = (onField ? ctl(i) : view.cards[i].owner) === this.seat;
+            if (!onField) return mine ? val(i) : -val(i);
+            const cards = yard(ctl(i) ?? -1);
+            return !cards.length ? -99 : mine ? Math.max(...cards) - val(i) : val(i) - Math.min(...cards);
+          };
+          const to = [...q.among].sort((x, y) => worth(y) - worth(x))[0];
+          set(`swap ${this.nameOf(view, to)}`);
+          return [to];
+        }
         // Players ("target which player?"): itself for something helpful, else the opponent with the lowest life.
         if (q.among.every((a) => /^p\d+$/.test(a))) {
           const helpful = /draw|gain|create|search|untap/i.test(instruction(view, this.seat, s.pending?.text ?? q.text)) && !/opponent/i.test(ask);
@@ -3941,6 +3964,13 @@ export class AiPlayer implements Opponent {
 
   private option(view: TableState, q: Extract<Question, { kind: 'choose_option' }>, chars: CharsOf): Answer {
     const text = instruction(view, this.seat, q.text);
+    // Two piles (700.3): the one worth less when it is lost, else the one worth more.
+    if (q.piles?.length === 2) {
+      const [a, b] = q.piles.map((p) => p.reduce((n, i) => n + Math.max(0.1, this.value(view, chars, i)), 0));
+      const lost = /sacrifice|destroy|discard|exile|mill/i.test(text);
+      this.lastWhy = `pile worth ${a.toFixed(1)} or ${b.toFixed(1)}${lost ? ', lost' : ''}`;
+      return (lost ? a <= b : a >= b) ? 0 : 1;
+    }
     if (/attack whom|attacks whom/i.test(text)) {
       if (this.attackSplit.size) {
         const split = q.options.findIndex((o) => /Split/.test(o));
@@ -4028,6 +4058,15 @@ export class AiPlayer implements Opponent {
       const types = board.length ? board : [...view.players[this.seat].zones.command.flatMap((i) => [...of(i), ...of(i)]), ...view.players[this.seat].zones.hand.flatMap(of)];
       const k = q.options.map((o, i) => ({ i, n: types.filter((t) => t === o).length })).sort((a, b) => b.n - a.n)[0];
       if (k && k.n > 0) { this.lastWhy = `creature type ${q.options[k.i]} (most of my creatures)`; return k.i; }
+    }
+    // A card name to search an opponent's cards for: the best nonland card of theirs it can see.
+    const wanted = snapOf(view)?.stack.items.at(-1);
+    if (/card name/i.test(text) && wanted && flat(wanted.effects as Effect[]).some((e) => e.kind === 'search_player')) {
+      const at = wanted.targets && Object.values(wanted.targets).flat().find((t) => 'seat' in t);
+      const seats = at && 'seat' in at ? [at.seat] : view.players.filter((p) => p.seat !== this.seat).map((p) => p.seat);
+      const seen = Object.values(view.cards).filter((c) => seats.includes(c.owner) && !c.isToken && !c.faceDown && !landCard(view, c.iid)).map((c) => ({ name: this.cardName(view, c.iid).split(' // ')[0], n: this.value(view, chars, c.iid) })).sort((a, b) => b.n - a.n);
+      const k = seen.map((x) => q.options.indexOf(x.name)).find((x) => x >= 0);
+      if (k !== undefined) { this.lastWhy = `name ${q.options[k]}`; return k; }
     }
     // "Create a Food token or a Treasure token": the one that brings more.
     const asked = snapOf(view)?.pending;

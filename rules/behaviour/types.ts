@@ -460,12 +460,20 @@ export type Effect =
   | { kind: 'exchange_life'; who: Who; with: Who | ObjectSpec }
   /** 701.12b: exchange control of two permanents: both change, or neither does. */
   | { kind: 'exchange_control'; a: ObjectSpec; b: ObjectSpec }
+  /** Target permanent `a` and target card `b` in the graveyard of `a`'s controller: if both are still legal, that player at once sacrifices `a` and returns `b` to the battlefield. */
+  | { kind: 'trade_for_card'; a: ObjectSpec; b: ObjectSpec }
   /** "End the combat phase": every creature leaves combat and the turn goes on after combat (as 511: "this combat" effects end). */
   | { kind: 'end_combat' }
   /** "End the turn" (725.1): the stack is exiled, combat is over, the game goes straight to the cleanup step. */
   | { kind: 'end_turn' }
   /** 508.7-style: "reselect which player or permanent target attacking creature is attacking". */
   | { kind: 'reselect_attack_target'; what: ObjectSpec; optional?: boolean }
+  /**
+   * 701.23: `who` searches those zones of `of` (graveyard, hand, library) for cards that fit; the owner shuffles after, when the library is one of them.
+   * Whoever searches sees all of them, nobody else does. `chosenName`: with the card name chosen earlier in this ability (201.4). `all`: the ones in a
+   * public zone must be found, those in hidden ones may be left (701.23b).
+   */
+  | { kind: 'search_player'; who: Who; of: Who; zones: Zone[]; what: ObjectSpec; chosenName?: boolean; upTo: Amount | 'all'; to: Zone }
   | { kind: 'look_at'; who: Who; what: 'hand' | 'top_of_library' | ObjectSpec; of?: Who }
   | { kind: 'gain_control'; what: ObjectSpec; duration: Duration }
   | { kind: 'attach'; what: ObjectSpec; to: ObjectSpec; /** An Aura with "enchant player": the player it becomes attached to (303.4), instead of `to`. */ player?: Who }
@@ -492,6 +500,8 @@ export type Effect =
   | { kind: 'keyword_action'; name: string; param?: string; /** The action's number when it is computed ("discover X"). */ amount?: Amount; /** How long its result lasts, when not the usual ("goaded for the rest of the game"). */ duration?: Duration; who?: Who; what?: ObjectSpec; rule?: string; newEvent?: NewEvent }
   /** One of several effects, chosen as this resolves (not a mode chosen on casting). */
   | { kind: 'choose_one'; who: Who; options: Effect[][] }
+  /** 700.3: `by` separates those objects into two piles, `who` chooses one: `chosen` is done with it ("that" = its objects, "that player" = who chose), `rest` with the other. */
+  | { kind: 'piles'; by: Who; what: ObjectSpec; who: Who; chosen: Effect[]; rest?: Effect[] }
   | { kind: 'skip'; who: Who; step: 'untap' | 'upkeep' | 'draw' | 'combat' | 'main' | 'turn'; next?: boolean }
   | { kind: 'emblem'; who: Who; abilities: Ability[] }
   /** Class cards: "{cost}: Level N". Abilities gated by level carry `level`. */

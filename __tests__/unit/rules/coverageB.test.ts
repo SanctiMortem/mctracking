@@ -387,3 +387,103 @@ describe('cards in hand drawn this turn (607.2, 119.4): known to that player onl
     expect(s.t.players[0].life).toBe(6);
   });
 });
+
+describe("an artifact and a card in its controller's graveyard, both or neither (601.2c, 608.2b)", () => {
+  const weld = () => {
+    const s = scene([{ battlefield: ['Goblin Welder', 'Lab Blade'], graveyard: ['Lab Bear'] }, { battlefield: ['Lab Relic'], graveyard: ['Lab Blade', 'Lab Elf'] }, { battlefield: ['Lab Relic'], hand: ['Lab Bolt'] }]);
+    const asked: string[][] = [];
+    expect(s.act({ kind: 'activate', seat: 0, iid: s.find('Goblin Welder'), index: 0, pay: { self: true } })).toBe(true);
+    for (let i = 0; i < 4 && s.question?.kind === 'choose_objects'; i++) { const q = s.question; asked.push(q.among); s.act({ kind: 'answer', seat: 0, answer: [q.among[0]] }); }
+    return { s, asked };
+  };
+  test("only an artifact whose controller has an artifact card there is offered, then only that player's cards", () => {
+    const { s, asked } = weld();
+    // Mine has no artifact card in my graveyard, seat 2 has an empty one: a single choice is taken without asking.
+    expect(asked.flat().every((x) => s.t.cards[x].owner === 1)).toBe(true);
+    const item = s.snap!.stack.items[0];
+    expect(item.targets).toMatchObject({ t0: [{ iid: s.find('Lab Relic', 1) }], u0: [{ iid: s.find('Lab Blade', 1, 'graveyard') }] });
+    s.drain('w');
+    clean(s);
+    expect(names(s, 'battlefield', 1)).toEqual(['Lab Blade']);
+    expect(names(s, 'graveyard', 1)).toEqual(['Lab Elf', 'Lab Relic']);
+  });
+  test('the card left the graveyard in response: nothing is sacrificed', () => {
+    const { s } = weld();
+    s.act({ kind: 'manual', seat: 1, events: [{ type: 'move', seat: 1, iids: [s.find('Lab Blade', 1, 'graveyard')], to: 'exile' }] });
+    s.drain('w');
+    expect(s.errors).toEqual([]);
+    expect(names(s, 'battlefield', 1)).toEqual(['Lab Relic']);
+    expect(names(s, 'exile', 1)).toEqual(['Lab Blade']);
+  });
+  test('no graveyard with an artifact card: it can\'t be activated', () => {
+    const s = scene([{ battlefield: ['Goblin Welder', 'Lab Blade'] }, { battlefield: ['Lab Relic'], graveyard: ['Lab Elf'] }]);
+    expect(s.act({ kind: 'activate', seat: 0, iid: s.find('Goblin Welder'), index: 0, pay: { self: true } })).toBe(false);
+    expect(s.errors.join()).toMatch(/legal target/);
+  });
+});
+
+describe('two piles (700.3)', () => {
+  const ult = () => {
+    const s = scene([{ battlefield: ['Liliana of the Veil', 'Lab Bear'] }, { battlefield: ['Lab Dragon', 'Lab Relic', 'Lab Elf', 'Forest'] }, { battlefield: ['Lab Bear'] }]);
+    const lili = s.find('Liliana of the Veil');
+    s.t = { ...s.t, cards: { ...s.t.cards, [lili]: { ...s.t.cards[lili], counters: { loyalty: 7 } } } };
+    expect(s.act({ kind: 'activate', seat: 0, iid: lili, index: 2, targets: { p0: [{ seat: 1 }] } })).toBe(true);
+    return s;
+  };
+  test('one player separates, the other chooses which pile it sacrifices', () => {
+    const s = ult();
+    const seen: Question[] = [];
+    s.drain('p', (q) => { seen.push(q); return q.kind === 'choose_objects' ? pick(s, 'Lab Dragon')(q) : q.kind === 'choose_option' ? 1 : eagerAnswer(q); });
+    clean(s);
+    expect(seen.map((q) => [q.kind, q.seat])).toEqual([['choose_objects', 0], ['choose_option', 1]]);
+    expect((seen[0] as { among: string[] }).among).toHaveLength(4);
+    expect((seen[1] as { options: string[] }).options).toEqual(['Pile 1: Lab Dragon', 'Pile 2: Lab Relic, Lab Elf, Forest']);
+    expect(names(s, 'battlefield', 1)).toEqual(['Lab Dragon']);
+    expect(names(s, 'battlefield', 2)).toEqual(['Lab Bear']);
+  });
+  test('an empty pile may be chosen: nothing is sacrificed (700.3d)', () => {
+    const s = ult();
+    s.drain('p', (q) => (q.kind === 'choose_objects' ? [] : q.kind === 'choose_option' ? 0 : eagerAnswer(q)));
+    clean(s);
+    expect(names(s, 'battlefield', 1)).toHaveLength(4);
+  });
+});
+
+describe("searching another player's graveyard, hand and library for a chosen name (701.23, 201.4)", () => {
+  const SAGA = 'The Rise of Sozin // Fire Lord Sozin';
+  const chapter = () => {
+    const s = scene([{ battlefield: [SAGA] }, { graveyard: ['Lab Bear'], hand: ['Lab Bear', 'Lab Bolt'], library: ['Lab Elf', 'Lab Bear', 'Lab Dragon'] }, { hand: ['Lab Bear'] }], undefined, 'draw');
+    const saga = s.find(SAGA);
+    s.t = { ...s.t, cards: { ...s.t.cards, [saga]: { ...s.t.cards[saga], counters: { lore: 1 } } } };
+    s.act({ kind: 'advance', seat: 0 });
+    return s;
+  };
+  test('the searcher sees all of those zones and nobody else does; the ones found are exiled, the library shuffled', () => {
+    const s = chapter();
+    let dig: Extract<Question, { kind: 'dig' }> | null = null;
+    s.drain('s', (q) => {
+      if (q.kind === 'choose_objects' && q.among.every((x) => /^p\d$/.test(x))) return ['p1'];
+      if (q.kind === 'choose_option') return q.options.indexOf('Lab Bear');
+      if (q.kind !== 'dig') return eagerAnswer(q);
+      dig = q;
+      const lib = s.t.players[1].zones.library;
+      expect(lib.every((x) => viewFor(s.t, 0).cards[x])).toBe(true);
+      expect(lib.some((x) => viewFor(s.t, 2).cards[x])).toBe(false);
+      expect(sees(s, 2)).not.toContain('Lab Dragon');
+      return { top: q.fit, away: q.cards.filter((x) => !q.fit.includes(x)) };
+    });
+    clean(s);
+    expect(dig!.seat).toBe(0);
+    expect(dig!.cards).toHaveLength(6);
+    expect(dig!.fit).toHaveLength(3);
+    expect(names(s, 'exile', 1)).toEqual(['Lab Bear', 'Lab Bear', 'Lab Bear']);
+    expect(names(s, 'hand', 1)).toEqual(['Lab Bolt']);
+    expect(names(s, 'hand', 2)).toEqual(['Lab Bear']);
+  });
+  test('a name none of them has: the search is still made, nothing is found', () => {
+    const s = chapter();
+    s.drain('s', (q) => (q.kind === 'choose_objects' ? ['p1'] : q.kind === 'choose_option' ? q.options.indexOf('Lab Relic') : eagerAnswer(q)));
+    expect(names(s, 'exile', 1)).toEqual([]);
+    expect(names(s, 'library', 1)).toHaveLength(3);
+  });
+});

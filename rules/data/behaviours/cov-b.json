@@ -1113,6 +1113,288 @@
      ]
     }
    ]
+  },
+  "9fc28e1f-f4ea-4bf8-9442-a36dba3b3b29": {
+   "name": "Goblin Welder",
+   "typeLine": "Creature — Goblin Artificer",
+   "faces": [
+    {
+     "name": "Goblin Welder",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "trade_for_card",
+         "a": {
+          "quantifier": "target",
+          "types": [
+           "artifact"
+          ]
+         },
+         "b": {
+          "quantifier": "target",
+          "noun": "card",
+          "types": [
+           "artifact"
+          ],
+          "zone": "graveyard",
+          "owner": "that_player"
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ]
+  },
+  "0ba134d8-ee7d-48ec-8dc6-57942b8e9261": {
+   "name": "Liliana of the Veil",
+   "typeLine": "Legendary Planeswalker — Liliana",
+   "faces": [
+    {
+     "name": "Liliana of the Veil",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": 1
+        }
+       ],
+       "effects": [
+        {
+         "kind": "discard",
+         "who": "each_player",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": -2
+        }
+       ],
+       "effects": [
+        {
+         "kind": "sacrifice",
+         "who": "target_player",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": -6
+        }
+       ],
+       "effects": [
+        {
+         "kind": "piles",
+         "by": "you",
+         "what": {
+          "quantifier": "each",
+          "controller": "target_player"
+         },
+         "who": "target_player",
+         "chosen": [
+          {
+           "kind": "sacrifice",
+           "who": "that_player",
+           "what": {
+            "quantifier": "that"
+           }
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    }
+   ]
+  },
+  "9b0b217d-cc9d-4187-89cb-f13160ed2983": {
+   "name": "The Rise of Sozin // Fire Lord Sozin",
+   "typeLine": "Enchantment — Saga // Legendary Creature — Human Noble",
+   "faces": [
+    {
+     "name": "The Rise of Sozin",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         1
+        ]
+       },
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         2
+        ]
+       },
+       "effects": [
+        {
+         "kind": "choose",
+         "who": "you",
+         "choice": "card_name"
+        },
+        {
+         "kind": "search_player",
+         "who": "you",
+         "of": "target_opponent",
+         "zones": [
+          "graveyard",
+          "hand",
+          "library"
+         ],
+         "what": {
+          "quantifier": "any_number",
+          "noun": "card"
+         },
+         "chosenName": true,
+         "upTo": 4,
+         "to": "exile"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         3
+        ]
+       },
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "this"
+         }
+        },
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "that"
+         },
+         "from": "exile",
+         "to": "battlefield",
+         "transformed": true,
+         "underControlOf": "you"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Fire Lord Sozin",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "menace",
+       "rule": "702.111"
+      },
+      {
+       "kind": "keyword",
+       "name": "firebending",
+       "param": "3",
+       "rule": "702.189"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "pay",
+           "who": "you",
+           "costs": [
+            {
+             "kind": "mana",
+             "mana": "{X}"
+            }
+           ]
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "reflexive",
+           "effects": [
+            {
+             "kind": "return_from_graveyard",
+             "what": {
+              "quantifier": "any_number_target",
+              "types": [
+               "creature"
+              ],
+              "noun": "card",
+              "zone": "graveyard",
+              "controller": "that_player",
+              "totalManaValue": {
+               "op": "<=",
+               "value": "X"
+              }
+             },
+             "to": "battlefield",
+             "underControlOf": "you"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
   }
  }
 }

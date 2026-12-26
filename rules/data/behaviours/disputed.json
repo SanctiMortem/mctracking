@@ -1166,18 +1166,6 @@
    "missing": "trigger: a creature's attack makes its own triggered ability trigger"
   },
   {
-   "oracleId": "9fc28e1f-f4ea-4bf8-9442-a36dba3b3b29",
-   "name": "Goblin Welder",
-   "batch": "night2-004",
-   "missing": "second target in the first target's controller's graveyard; both-or-nothing simultaneous swap"
-  },
-  {
-   "oracleId": "0ba134d8-ee7d-48ec-8dc6-57942b8e9261",
-   "name": "Liliana of the Veil",
-   "batch": "night2-005",
-   "missing": "separate into piles"
-  },
-  {
    "oracleId": "a806f4ee-f48a-46c3-8772-5aaabebe4c7e",
    "name": "Mindslaver",
    "batch": "night2-005",
@@ -1200,12 +1188,6 @@
    "name": "The Brothers' War",
    "batch": "night2-008",
    "missing": "two target players"
-  },
-  {
-   "oracleId": "9b0b217d-cc9d-4187-89cb-f13160ed2983",
-   "name": "The Rise of Sozin // Fire Lord Sozin",
-   "batch": "night2-008",
-   "missing": "searching an opponent's graveyard, hand and library"
   },
   {
    "oracleId": "92cfba68-12f6-4f97-9187-0f6a39656a0f",

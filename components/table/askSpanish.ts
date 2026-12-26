@@ -250,7 +250,7 @@ const FIELDS: Record<string, string> = {
   move: 'what from to nthFromTop tapped underControlOf optional faceDown transformed attacking', return_from_graveyard: 'what to tapped underControlOf faceDown transformed', search_library: 'who what to tapped reveal optional upTo countAmount shuffle',
   shuffle: 'who what zones', choose: 'who choice what', target: 'who anyNumber upTo', extra_land: 'who amount duration', add_mana: 'produces amount who choice', reveal_until: 'who until to tapped optional rest count attacking',
   keyword_action: 'name param amount who what rule newEvent', may: 'who effects ifDo ifNot oncePerTurn', if: 'condition then else', reflexive: 'effects', delayed: 'event effects repeatsUntil', rule: 'rule duration next',
-  choose_one: 'who options', choose_modes: 'min max modes repeat',
+  choose_one: 'who options', trade_for_card: 'a b', piles: 'by what who chosen rest', choose_modes: 'min max modes repeat',
   reveal: 'who what', change_targets: 'what to', cast_free: 'who what mode optional alt', becomes: 'what power toughness addTypes setTypes addSubtypes colors keywords duration',
 };
 
@@ -298,6 +298,7 @@ function effect(e: Effect, env: Env): string {
     case 'turn_face_down': return `poner boca abajo ${spec(e.what, env)}`;
     case 'counter_spell': return `contrarrestar ${e.what.quantifier === 'that' && !e.what.noun ? env.it ?? 'ese hechizo' : spec(e.what, env)}`;
     case 'copy_spell': return e.times !== undefined && e.times !== 1 || e.exceptions ? no() : `${act(e.who ?? env.actor, env, 'copiar', 'copia')} ${e.what.quantifier === 'this' ? 'este hechizo' : e.what.quantifier === 'that' && !e.what.noun ? env.it ?? 'ese hechizo' : spec(e.what, env)}${e.newTargets ? ' (con nuevos objetivos si quieres)' : ''}`;
+    case 'trade_for_card': return `el controlador de ${spec(e.a, env)} lo sacrifica y regresa ${spec({ ...e.b, owner: undefined }, env)} al campo de batalla`;
     case 'fight': return `hacer que ${spec(e.a, env)} pelee con ${spec(e.b, env)}`;
     case 'attach': return e.player ? no() : `anexar ${spec(e.what, env)} a ${spec(e.to, env)}`;
     case 'gain_control': return `ganar el control de ${spec(e.what, env)}${lasts(e.duration)}`;
@@ -389,6 +390,7 @@ function effect(e: Effect, env: Env): string {
       const w = e.what, many = !['each', 'another_each', 'this', 'that'].includes(w.quantifier) && w.count !== undefined && w.count !== 1;
       return `hacer que ${spec(w, env)} se ${many ? 'conviertan' : 'convierta'} en ${as}${e.keywords?.length ? ` con ${list(e.keywords, false)}` : ''}${e.setTypes || !all.length ? '' : ' además de sus otros tipos'}${lasts(e.duration)}`;
     }
+    case 'piles': return `${act(e.by, env, 'separar', 'separa')} ${spec(e.what, env)} en dos montones; ${act(e.who, env, 'elegir', 'elige')} uno: ${effects(e.chosen, { ...env, actor: e.who })}${e.rest?.length ? `; con el otro: ${effects(e.rest, { ...env, actor: e.who })}` : ''}`;
     case 'choose_one': return `${act(e.who, env, 'elegir', 'elige')} una opción: ${e.options.map((o) => effects(o, env)).join(' / ')}`;
     case 'choose_modes': return `elegir ${e.min === e.max ? e.max : `de ${e.min} a ${e.max}`}${e.repeat ? ' (se puede repetir)' : ''}: ${e.modes.map((m) => effects(m, env)).join(' / ')}`;
     default: return no();
