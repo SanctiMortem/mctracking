@@ -3,6 +3,7 @@
  *
  *   npx tsx rules/scripts/clauses/ledger.ts check          # every deck card and clause covered, nothing out of date
  *   npx tsx rules/scripts/clauses/ledger.ts count          # clauses per class
+ *   npx tsx rules/scripts/clauses/ledger.ts seal [name…]   # after repairing a record: the entry stands for the repaired one
  *   npx tsx rules/scripts/clauses/ledger.ts take <file…>   # file the judges' answers (format: README.md)
  */
 import fs from 'node:fs';
@@ -74,6 +75,14 @@ async function main() {
     writeLedger(ledger);
     console.log(`${ledger.size} of ${cards.length} cards in the ledger${bad ? `; ${bad} refused` : ''}`);
     if (bad) process.exitCode = 1;
+    return;
+  }
+  // A repair of the pass itself changed the record: its card is marked with the record as it stands, once its own test or scene was seen to pass.
+  if (cmd === 'seal') {
+    const again = cards.filter((c) => { const e = ledger.get(c.def.oracleId!); return e && stale(e, c) === 'its record changed' && (!files.length || files.includes(c.def.name)); });
+    for (const c of again) ledger.set(c.def.oracleId!, { ...ledger.get(c.def.oracleId!)!, record: recordMark(marked(c)) });
+    writeLedger(ledger);
+    console.log(`${again.length} records marked: ${again.map((c) => c.def.name).join('; ')}`);
     return;
   }
   const todo = cards.flatMap((c) => { const w = stale(ledger.get(c.def.oracleId!), c); return w ? [`${c.def.name}: ${w}`] : []; });

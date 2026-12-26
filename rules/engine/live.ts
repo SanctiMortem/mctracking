@@ -1841,14 +1841,22 @@ class Live {
     const strive = item.kind === 'spell' && slot.max > 1 ? this.striveOf(item) : null;
     const eff = item.effects[slot.effectIndex];
     // ("Choose target …" on its own says nothing: what the following parts do with it.)
-    const does = part || !eff ? '' : eff.kind === 'choose' ? effectsWords(item.effects.slice(slot.effectIndex + 1)) : effectWords(withKnownAmounts(eff, { ...env, noThat: true }));
+    // ("Tap up to one target creature, then it loses all abilities": what else happens to the target belongs in the question.)
+    const also: Effect[] = [];
+    if (eff && eff.kind !== 'choose') for (const x of item.effects.slice(slot.effectIndex + 1)) {
+      const on = x.kind === 'grant' || x.kind === 'becomes' ? x.what : x.kind === 'rule' && 'what' in x.rule ? (x.rule.what as ObjectSpec | undefined) : undefined;
+      if (on?.quantifier !== 'that' && on?.quantifier !== 'source_of_that') break;
+      also.push(x);
+    }
+    const all = eff ? [withKnownAmounts(eff, { ...env, noThat: true }), ...also] : [];
+    const does = part || !eff ? '' : eff.kind === 'choose' ? effectsWords(item.effects.slice(slot.effectIndex + 1)) : effectsWords(all);
     const about = item.kind === 'triggered' && item.context?.iid && item.context.iid !== item.source.iid && this.table.cards[item.context.iid] ? publicName(this.table, item.context.iid) : '';
     // ("Deal 4 damage to target creature" already says what the target is: said once.)
     const inDoes = !!what && does.includes(what);
     const why = [inDoes ? '' : does, about && `for ${about}`].filter(Boolean).join('; ');
     const head = part || (inDoes ? ` — ${does}` : what ? ` — ${what}` : '');
     const asSpec = slot.kind === 'object' && spec ? { en: what, spec: withKnownAmounts(spec, this.itemEnv(item)) } : narrow ? narrow === 'target player or planeswalker' ? word('playerOrPlaneswalker') : { cost: narrow } : word('anyTarget');
-    const asDone = part && eff ? doing([eff], {}, undefined, effectWords(eff)) : eff?.kind === 'choose' ? doing(item.effects.slice(slot.effectIndex + 1)) : eff ? doing([withKnownAmounts(eff, { ...env, noThat: true })], {}, undefined, does) : null;
+    const asDone = part && eff ? doing([eff], {}, undefined, effectWords(eff)) : eff?.kind === 'choose' ? doing(item.effects.slice(slot.effectIndex + 1)) : eff ? doing(all, {}, undefined, does) : null;
     return {
       text: `${head}${why ? ` (${why})` : ''}${group ? ` (${group})` : ''}${strive ? ` (each target after the first costs ${strive} more)` : ''}`,
       ask: [
@@ -2660,7 +2668,7 @@ class Live {
         if (modes && modes.length > most) throw new Error(`${def.name}: choose ${modal.min === most ? modal.min : `${modal.min} to ${most}`} mode${most === 1 ? '' : 's'} (700.2a)`);
         const least = modal.minIf !== undefined && most > modal.max && !entwine ? modal.minIf : modal.min;
         if (!modes) {
-          const a = this.choose({ kind: 'choose_modes', seat, options, min: least, max: most, text: `${who}: choose ${entwine ? `${modal.min === modal.max ? modal.min : `${modal.min} to ${modal.max}`}, or all ${most} with entwine (702.42a)` : modal.min === most ? modal.min : `${modal.min} to ${most}`} for ${def.name}`, ask: askKey(entwine ? (modal.min === modal.max ? 'modesEntwine' : 'modesRangeEntwine') : modal.min === most ? 'modes' : 'modesRange', { n: modal.min, max: entwine ? modal.max : most, all: most, card: def.name }), ...(Object.keys(unavailable).length ? { unavailable } : {}), ...(modal.repeat ? { repeat: true as const } : {}) }) as string[];
+          const a = this.choose({ kind: 'choose_modes', seat, options, min: least, max: most, text: `${who}: choose ${entwine ? `${modal.min === modal.max ? modal.min : `${modal.min} to ${modal.max}`}, or all ${most} with entwine (702.42a)` : least === most ? least : `${least} to ${most}`} for ${def.name}`, ask: askKey(entwine ? (modal.min === modal.max ? 'modesEntwine' : 'modesRangeEntwine') : least === most ? 'modes' : 'modesRange', { n: entwine ? modal.min : least, max: entwine ? modal.max : most, all: most, card: def.name }), ...(Object.keys(unavailable).length ? { unavailable } : {}), ...(modal.repeat ? { repeat: true as const } : {}) }) as string[];
           modes = onceEach(modal, a.map(Number).filter((n) => n >= 0 && n < modal.modes.length));
         }
         const bad = modes.find((m) => unavailable[String(m)]);
@@ -4538,7 +4546,7 @@ class Live {
     for (const ev of r.overlayEvents) {
       // Everything it gains and loses: the quoted abilities too ("gains deathtouch, "whenever …""), and what it lost.
       if (ev.type === 'effect' && ev.effect.kind === 'grant' && (ev.effect.keywords.length || ev.effect.abilities?.length || ev.effect.removeAll || ev.effect.remove?.length)) said.push(`${grantAbout(nameNow(ev.effect.iid), ev.effect)}${ev.effect.whileCounter ? ` for as long as it has a ${ev.effect.whileCounter} counter on it` : until(ev.effect.until)}`);
-      if (ev.type === 'effect' && ev.effect.kind === 'becomes' && ev.effect.loseAbilities) said.push(`${nameNow(ev.effect.iid)} loses all abilities${until(ev.effect.until)}`);
+      if (ev.type === 'effect' && ev.effect.kind === 'becomes' && ev.effect.loseAbilities) said.push(`${nameNow(ev.effect.iid)} loses all ${ev.effect.addSubtypes && !ev.effect.addSubtypes.length ? 'land types and ' : ''}${ev.effect.abilities?.length ? 'other ' : ''}abilities${ev.effect.whileCounter ? ` for as long as it has a ${ev.effect.whileCounter} counter on it` : until(ev.effect.until)}`);
       // A rule about a player ("can't cast spells this turn", "your life total can't change") or keywords they gain.
       // "The next face-down creature spell you cast this turn costs {3} less": said, so everyone knows it is waiting.
       if (ev.type === 'player_effect' && ev.effect.rule?.kind === 'cost_change') said.push(`${ev.effect.next ? 'the next' : 'each'} ${specWords({ ...ev.effect.rule.what, quantifier: 'a', noun: 'spell', controller: undefined }).replace(/^an? /, '')} ${this.table.players[ev.effect.seat]?.name ?? 'that player'} casts costs ${ev.effect.rule.delta.replace(/^-/, '').replace(/^\+/, '')} ${ev.effect.rule.delta.startsWith('+') ? 'more' : 'less'}${until(ev.effect.until)}`.replace(/ {2,}/g, ' '));
@@ -4551,7 +4559,7 @@ class Live {
       if (ev.type === 'player_effect' && ev.effect.rule?.kind === 'must' && ev.effect.rule.action === 'attack' && typeof ev.effect.rule.whom !== 'object') said.push(`the ${(ev.effect.rule.what.types ?? ['creature']).join(' ')}s it names attack each combat if able${ev.effect.rule.whom === 'opponent' ? ` and attack a player other than ${this.table.players[ev.effect.seat]?.name ?? 'its controller'} if able` : ''}${until(ev.effect.until)}, those that arrive later too`);
       if (ev.type === 'player_effect' && ev.effect.keywords?.length) said.push(`${this.table.players[ev.effect.seat]?.name ?? 'A player'} gains ${ev.effect.keywords.join(', ')}${until(ev.effect.until)}`);
       // ("Can't be blocked except by creatures with haste": the exception with it, 509.1b.)
-      if (ev.type === 'effect' && ev.effect.kind === 'rule' && ['cant', 'must', 'attack_despite_defender', 'damage_by_toughness', 'assign_as_unblocked', 'extra_block'].includes(ev.effect.rule.kind)) said.push(`${ruleAbout(nameNow(ev.effect.iid), ev.effect.rule)}${until(ev.effect.until)}`);
+      if (ev.type === 'effect' && ev.effect.kind === 'rule' && ['cant', 'must', 'attack_despite_defender', 'damage_by_toughness', 'assign_as_unblocked', 'extra_block'].includes(ev.effect.rule.kind)) said.push(`${ruleAbout(nameNow(ev.effect.iid), ev.effect.rule, ev.effect.until === 'this_combat')}${ev.effect.rule.kind === 'must' && ev.effect.until === 'this_combat' ? '' : until(ev.effect.until)}`);
     }
     if (said.length) this.note(`${top.source.name}: ${said.join('; ')}`);
     // 702.185a: warped, the permanent is exiled at the beginning of the next end step (its owner may cast it on a later turn).
@@ -6027,6 +6035,7 @@ export function mayPlayWords(table: TableState, r: Pick<Resolution, 'overlayEven
     const owners = [...new Set(g.iids.map((x) => table.cards[x]?.owner))];
     const whose = (o: number | undefined) => (o === g.seat ? 'their own' : `${table.players[o ?? -1]?.name ?? 'another player'}'s`);
     const from = owners.every((o) => o === undefined || o === g.seat) ? '' : owners.length === 1 ? ` (${whose(owners[0])} card${g.iids.length > 1 ? 's' : ''})` : ` (${owners.map(whose).join(' and ')} cards)`;
+    if (g.with) return [`${source}: ${who} may ${g.mode === 'play' ? 'play' : 'cast'} ${g.limit === 1 ? 'one' : 'any'} of the cards exiled with it ${until(String(g.until), g.zone)} (${cards} now; one it exiles later counts too)`];
     const one = g.limit !== undefined && g.iids.length > 1 ? `one of ${cards}` : cards;
     return [`${source}: ${who} may ${g.mode === 'play' ? 'play' : 'cast'} ${one} ${until(String(g.until), g.zone)}${from}${g.free ? ' without paying its mana cost' : ''}${g.lifeForCost ? ', paying life equal to its mana value instead of its mana cost' : ''}${g.cost ? ` for ${g.cost} instead of its mana cost` : ''}${g.extra ? `, for ${g.extra} more` : ''}${g.anyManaType ? `, with mana of any ${g.anyManaType === 'color' ? 'color' : 'type'}` : ''}${g.when !== undefined ? `, only if ${conditionWords(g.when)}` : ''}`];
   });

@@ -67,7 +67,7 @@ const sac = (s: Stage, w: string) => { s.will(/sacrifice 1/, w); s.use("Ashnod's
 play({
   b25_j_selvala() {
   const s = new Stage('selvala', [{ hand:['Lab Dragon'], battlefield: [...all,'Selvala, Heart of the Wilds',"Ashnod's Altar",'Scourge of Valkas'] }, {}, {}]);
-  s.note('SELVALA+VALKAS lki'); s.will(/target|which/,'p1'); s.put('Lab Dragon'); s.pass(3); sac(s,'Lab Dragon'); s.settle(); s.show();
+  s.note('SELVALA+VALKAS lki'); s.will(/target|which/,'p1'); s.put('Lab Dragon'); s.pass(3); s.replies(); sac(s,'Lab Dragon'); s.settle(); s.show();
 },
   b25_j_semester() {
   const s = new Stage('semester', [{ hand:["Semester's End"], battlefield: [...all,'Liliana of the Veil'] }, {}, {}]);

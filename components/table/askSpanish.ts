@@ -308,13 +308,13 @@ function effect(e: Effect, env: Env): string {
     case 'bounce': return `${e.to === 'hand' ? 'regresar' : 'poner'} ${spec(e.what, env)} ${e.to === 'hand' ? 'a la mano de su propietario' : e.to === 'library_top' ? 'en la parte superior de la biblioteca de su propietario' : 'en el fondo de la biblioteca de su propietario'}`;
     case 'tap': case 'untap': return `${e.kind === 'tap' ? 'girar' : 'enderezar'} ${spec(e.what, env)}`;
     case 'transform': return `transformar ${spec(e.what, env)}`;
-    case 'join_attack': return `hacer que ${spec(e.what, env)} pase a ser una criatura atacante que ataca ${e.whom === 'that_player' ? 'a ese jugador' : 'al jugador que elijas'}`;
+    case 'join_attack': return `hacer que ${spec(e.what, env)} pase a ser una criatura atacante que ataca ${e.whom === 'that_player' ? (env.reader === 'defending_player' ? 'a ti' : 'a ese jugador') : 'al jugador que elijas'}`;
     case 'phase_out': return `sacar de fase ${spec(e.what, env)}`;
     case 'regenerate': return `regenerar ${spec(e.what, env)}`;
     case 'turn_face_up': return `poner boca arriba ${spec(e.what, env)}`;
     case 'turn_face_down': return `poner boca abajo ${spec(e.what, env)}`;
     case 'counter_spell': return `contrarrestar ${e.what.quantifier === 'that' && !e.what.noun ? env.it ?? 'ese hechizo' : spec(e.what, env)}`;
-    case 'copy_spell': return e.times !== undefined && e.times !== 1 || e.exceptions ? no() : `${act(e.who ?? env.actor, env, 'copiar', 'copia')} ${e.what.quantifier === 'this' ? 'este hechizo' : e.what.quantifier === 'that' && !e.what.noun ? env.it ?? 'ese hechizo' : spec(e.what, env)}${e.newTargets ? ' (con nuevos objetivos si quieres)' : ''}`;
+    case 'copy_spell': return e.times !== undefined && e.times !== 1 || e.exceptions ? no() : `${act(e.who ?? env.actor, env, 'copiar', 'copia')} ${e.what.quantifier === 'this' ? 'este hechizo' : e.what.quantifier === 'that' && !e.what.noun ? env.it ?? 'ese hechizo' : e.what.quantifier === 'that' && e.what.noun === 'ability' ? (env.it ? `la habilidad disparada de ${env.it}` : 'esa habilidad') : spec(e.what, env)}${e.newTargets ? ' (con nuevos objetivos si quieres)' : ''}`;
     case 'trade_for_card': return `el controlador de ${spec(e.a, env)} lo sacrifica y regresa ${spec({ ...e.b, owner: undefined }, env)} al campo de batalla`;
     case 'fight': return `hacer que ${spec(e.a, env)} pelee con ${spec(e.b, env)}`;
     case 'attach': return e.player ? no() : `anexar ${spec(e.what, env)} a ${spec(e.to, env)}`;
@@ -434,7 +434,9 @@ function condition(c: Condition, env: Env = {}): string {
     case 'controls': {
       if (c.who !== 'you') return no();
       const what = { ...c.what, controller: undefined };
-      if (c.atLeast === 1) return `controlas ${spec({ ...what, quantifier: 'a' }, env)}`;
+      const other = c.what.quantifier === 'another' || c.what.notThat || c.what.notThis;
+      if (c.atLeast === 1) return `controlas ${spec({ ...what, quantifier: other ? 'another' : 'a', notThat: undefined, notThis: undefined }, env)}`;
+      if (other) return no();
       const n = c.atLeast !== undefined ? `${c.atLeast} o más` : c.fewerThan !== undefined ? `menos de ${c.fewerThan}` : c.exactly !== undefined ? `exactamente ${c.exactly}` : no();
       return `controlas ${n} ${spec({ ...what, quantifier: 'a' }, env, true)}`;
     }

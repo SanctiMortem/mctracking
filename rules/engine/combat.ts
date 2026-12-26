@@ -275,7 +275,7 @@ function attackRequirements(ctx: Ctx, iid: string, warn: string[]): AttackRequir
     const src = s.sourceIid === iid && !s.sourceName ? '508.1d' : s.sourceName ?? ctx.name(s.sourceIid);
     const whom = s.effect.whom;
     // ("Attacks the other chosen player each combat if able" asks for that attack only: unable to, it needn't attack anybody.)
-    if (typeof whom !== 'object') out.push({ words: `${n} attacks each combat if able (${src})`, ok: () => true });
+    if (typeof whom !== 'object') out.push({ words: `${n} attacks ${s.thisCombat ? 'this' : 'each'} combat if able (${src})`, ok: () => true });
     if (whom === 'you') out.push({ words: `${n} must attack ${seatName(ctx.view, s.controller)} if able (${src})`, ok: (o) => !o.planeswalker && o.defender === s.controller });
     if (whom === 'opponent') out.push({ words: `${n} must attack an opponent of ${seatName(ctx.view, s.controller)} if able (${src})`, ok: (o) => !o.planeswalker && o.defender !== s.controller });
     // The player an effect chose ("attacks the other chosen player each combat if able").

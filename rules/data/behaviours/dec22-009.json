@@ -55,7 +55,7 @@
       { "kind": "keyword", "name": "flying", "rule": "702.9" },
       { "kind": "triggered", "event": { "on": "enters", "what": { "quantifier": "this" } }, "condition": { "kind": "was_cast" }, "effects": [
        { "kind": "sacrifice", "who": "each_player", "what": { "quantifier": "another_each", "types": ["creature"] } },
-       { "kind": "return_from_graveyard", "what": { "quantifier": "each", "noun": "card", "types": ["creature"], "zone": "graveyard", "notPutThereThisWay": true }, "to": "battlefield" }
+       { "kind": "return_from_graveyard", "what": { "quantifier": "each", "noun": "card", "types": ["creature"], "zone": "graveyard", "notPutThereThisWay": true }, "underControlOf": "its_owner", "to": "battlefield" }
       ] }
      ]
     }

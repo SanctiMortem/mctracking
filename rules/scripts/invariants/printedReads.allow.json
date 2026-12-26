@@ -1016,7 +1016,8 @@
   {"fn": "resolveItem.shuffleNow", "kind": "owner", "expr": "card.owner", "why": "903.9b: a commander's owner chooses the command zone, and a library is its owner's (400.3)"},
   {"fn": "resolveItem.formFor", "kind": "field", "expr": "def!.name", "n": 2, "why": "The card before it is cast (a copy ends as it changes zones, 400.7): which of its faces may be cast (712.8b), and its name in words"},
   {"fn": "resolveItem.castPayment", "kind": "field", "expr": "table.defs[defIdOf(table.cards[iid])]?.faces?.[1]?.name", "why": "The card before it is cast (a copy ends as it changes zones, 400.7): which of its faces may be cast (712.8b), and its name in words"},
-  {"fn": "resolveItem.castPayment", "kind": "field", "expr": "table.defs[defIdOf(table.cards[iid])]?.faces", "why": "The card before it is cast (a copy ends as it changes zones, 400.7): which of its faces may be cast (712.8b), and its name in words"}
+  {"fn": "resolveItem.castPayment", "kind": "field", "expr": "table.defs[defIdOf(table.cards[iid])]?.faces", "why": "The card before it is cast (a copy ends as it changes zones, 400.7): which of its faces may be cast (712.8b), and its name in words"},
+  {"fn": "resolveItem.oneEffect", "kind": "field", "expr": "madeSoFar.find((m) => m.iid === context.iid)?.def.name", "why": "A token this resolution just made, not on the table yet: its own definition is all there is of it"}
 ],
 "rules/stack/triggers.ts": [
   {"fn": "listenersOf", "kind": "owner", "expr": "c.owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""}
