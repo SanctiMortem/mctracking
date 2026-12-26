@@ -1190,12 +1190,6 @@
    "missing": "prepared"
   },
   {
-   "oracleId": "92eed395-62ca-4293-882b-8565c40daab5",
-   "name": "Sylvan Library",
-   "batch": "night2-008",
-   "missing": "choose among cards drawn this turn"
-  },
-  {
    "oracleId": "483c747a-b602-4747-95bc-72c2c17ed509",
    "name": "The Aetherspark",
    "batch": "night2-008",

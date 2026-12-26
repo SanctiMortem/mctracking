@@ -110,6 +110,8 @@ export interface ObjectSpec {
   zones?: Zone[];
   /** Milled by this same resolution ("from among those cards", after a mill). */
   milledThisWay?: true;
+  /** "A card in your hand drawn this turn": known to its owner's phone only. */
+  drawnThisTurn?: true;
   /** "with power 4 or greater", "with mana value 3 or less". */
   stat?: { stat: 'power' | 'toughness' | 'mana_value' | /** Its power and toughness added together ("with total power and toughness 5 or less"). */ 'power_and_toughness'; op: Comparison; value: Amount };
   /** More stat filters that must all hold too ("with power 1 and toughness 1", Pendelhaven). */

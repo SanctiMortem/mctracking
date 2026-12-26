@@ -1037,6 +1037,82 @@
      ]
     }
    ]
+  },
+  "92eed395-62ca-4293-882b-8565c40daab5": {
+   "name": "Sylvan Library",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Sylvan Library",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "draw",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": 2
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "choose",
+           "who": "you",
+           "choice": "object",
+           "what": {
+            "quantifier": "chosen",
+            "count": 2,
+            "noun": "card",
+            "zone": "hand",
+            "controller": "you",
+            "drawnThisTurn": true
+           }
+          },
+          {
+           "kind": "for_each",
+           "of": {
+            "quantifier": "chosen_this_way",
+            "zone": "hand"
+           },
+           "effects": [
+            {
+             "kind": "unless_pays",
+             "who": "you",
+             "costs": [
+              {
+               "kind": "pay_life",
+               "amount": 4
+              }
+             ],
+             "effects": [
+              {
+               "kind": "move",
+               "what": {
+                "quantifier": "that"
+               },
+               "from": "hand",
+               "to": "library_top"
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
   }
  }
 }

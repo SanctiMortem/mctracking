@@ -36,7 +36,7 @@ export type GameEvent =
   | { kind: 'step'; step: Step; activeSeat: SeatId; /** A main phase: which one of the turn it is (505.1b). */ mainNth?: number }
   | { kind: 'cast'; seat: SeatId; iid?: string; obj: ObjInfo; /** Type lines of spells this seat cast earlier this turn. */ priorCasts: string[]; /** How it was cast, when the table recorded it. */ info?: CastInfo }
   /** One card drawn (each card is its own event, 121.2). `index`: how many this seat drew this turn, this one included. */
-  | { kind: 'draws'; seat: SeatId; index: number; firstInDrawStep: boolean }
+  | { kind: 'draws'; seat: SeatId; index: number; firstInDrawStep: boolean; /** The card drawn: said to its owner only (game/view.ts). */ iid?: string }
   | { kind: 'life'; seat: SeatId; delta: number }
   /** Not an event: the moment the state triggers look at the board (603.8). Never remembered. */
   | { kind: 'state' }

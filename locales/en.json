@@ -2533,6 +2533,7 @@
       "choose_card_name": "Choose a card name",
       "choose_basic_land_type": "Choose a basic land type",
       "chooseNumber": "Choose a number",
+      "topOrPay": "Which do you put on top of your library (the last one you pick ends on top)? You pay {{n}} life for each of the others",
       "preventSource": "Choose a source: the next damage it would deal this turn is prevented",
       "preventSourceYou": "Choose a source: the next damage it would deal to you this turn is prevented",
       "search": "Search your library for {{what}}{{goes}}",

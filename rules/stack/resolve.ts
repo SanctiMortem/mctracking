@@ -593,6 +593,8 @@ export interface ResolveContext {
   /** Characteristics after layers, for "its power" (rules/engine/characteristics.ts). */
   charsOf?: (iid: string) => ObjInfo | null;
   /** Characteristics on the board as this resolution's own table and overlay events so far leave it (608.2c: counters put, pumps given by an earlier instruction). */
+  /** The cards drawn this turn that are still in the hand they were drawn into. */
+  drawnThisTurn?: string[];
   boardSoFar?: (tableEvents: TableEvent[], overlayEvents: OverlayEvent[]) => { table: TableState; overlay: RulesOverlay; charsOf: (iid: string) => ObjInfo | null };
   /** Damage after prevention and doubling (rules/engine/replace.ts `modifyDamage`). */
   damageMod?: (source: ObjInfo, to: { seat: SeatId } | { iid: string }, amount: number, /** The table as this resolution's earlier instructions left it, when they moved something (608.2c, 614.4). */ now?: TableState) => number;
@@ -821,7 +823,7 @@ const FITS_KEYS = new Set([
   'notSharesCreatureTypeWith', 'saddledThis',
 ]);
 /** Parts that aren't about one object: how many, where, the "or a player" part, limits on the whole choice (asked with the choice). */
-const NOT_PER_OBJECT = new Set(['zone', 'zones', 'milledThisWay', 'count', 'min', 'orPlayer', 'notThat', 'shareCreatureType', 'totalManaValue', 'singleTarget', 'abilityKind', 'targets', 'countAmount', 'differentNames', 'differentManaValues', 'totalPower', 'differentControllers', 'notPutThereThisWay', 'oneOfEach']);
+const NOT_PER_OBJECT = new Set(['zone', 'zones', 'milledThisWay', 'drawnThisTurn', 'count', 'min', 'orPlayer', 'notThat', 'shareCreatureType', 'totalManaValue', 'singleTarget', 'abilityKind', 'targets', 'countAmount', 'differentNames', 'differentManaValues', 'totalPower', 'differentControllers', 'notPutThereThisWay', 'oneOfEach']);
 
 /**
  * Is a chosen target still legal (608.2b)? An object must still be in the
@@ -1638,6 +1640,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   let keepAffected: string[] | null = null;
   /** Every card this resolution milled (608.2c: "from among those cards"), whatever was done since. */
   const milledNow: string[] = [];
+  /** The cards this resolution itself drew. */
+  const drawnNow = new Set<string>();
   /** The card "reveal the top card of your library" showed: "that card" for the cast, the move and the "still on top" check after it. */
   let revealedTop: string | undefined;
   /** Cards this resolution lets a player cast straight from a library: they are no longer in it for the effects after. */
@@ -1736,7 +1740,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   /** A card this item itself put onto the battlefield is judged as it is there (608.2c: "put creature cards onto the battlefield", then "creatures with power 4 or greater gain …"). */
   const cameNow = (iid: string): ObjInfo | null => (moved[iid] === 'battlefield' && zoneOf(table, iid)?.zone !== 'battlefield' ? ctx.boardSoFar?.(out.tableEvents, out.overlayEvents).charsOf(iid) ?? null : null);
   const fitsChars = ctx.charsOf ? Object.assign((iid: string) => cameNow(iid) ?? ctx.charsOf!(iid), { everyType: (ctx.charsOf as { everyType?: Set<string> }).everyType }) : undefined;
-  const fits = (iid: string, spec: ObjectSpec, controller: SeatId) => (!spec.milledThisWay || milledNow.includes(iid)) && fitsSpec(table, iid, withOwnMarks(iid, spec), controller, zoneNow, { exiledNow, overlay: ctx.overlay, charsOf: fitsChars, sourceIid: item.source.iid, unsure: unsureFilter, chosen: chosenNow, ...(item.cast ? { cast: item.cast } : {}), context, amount: (a) => amount(a) });
+  const fits = (iid: string, spec: ObjectSpec, controller: SeatId) => (!spec.milledThisWay || milledNow.includes(iid)) && (!spec.drawnThisTurn || drawnNow.has(iid) || !!ctx.drawnThisTurn?.includes(iid)) && fitsSpec(table, iid, withOwnMarks(iid, spec), controller, zoneNow, { exiledNow, overlay: ctx.overlay, charsOf: fitsChars, sourceIid: item.source.iid, unsure: unsureFilter, chosen: chosenNow, ...(item.cast ? { cast: item.cast } : {}), context, amount: (a) => amount(a) });
 
   /**
    * Objects an effect acts on: chosen targets, "this", "that", every matching object, or a choice
@@ -1894,7 +1898,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       const min = optional || spec.quantifier === 'up_to' || spec.quantifier === 'any_number' ? 0 : Math.min(n, among.length);
       if (n <= 0 || !among.length) return [];
       const wanted = specWords({ ...spec, countAmount: undefined, count: n });
-      const a = ask({ kind: 'choose_objects', seat: chooser, among, min, max: Math.min(n, among.length), text: `${seatName(chooser)}: ${srcName} — ${verbWith(verb, wanted, n > 1)}`.replace(/ {2,}/g, ' '), ask: verbAsk(verb, effectNow, { ...spec, countAmount: undefined, count: n }, wanted, { src: srcName }) });
+      const a = ask({ kind: 'choose_objects', seat: chooser, among, min, max: Math.min(n, among.length), text: `${seatName(chooser)}: ${srcName} — ${verbWith(verb, wanted, n > 1)}`.replace(/ {2,}/g, ' '), ask: verbAsk(verb, effectNow, { ...spec, countAmount: undefined, count: n }, wanted, 'do', srcName) });
       return a === undefined ? null : (a as string[]).filter((x) => among.includes(x)).slice(0, n);
     }
     const pool = table.players.flatMap((p) => p.zones[zone as ZoneId] ?? []).filter((iid) => zoneNow(iid) === zone && !spellCards?.has(iid) && !(spec.notPutThereThisWay && moved[iid] === zone))
@@ -2813,7 +2817,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           if (!hasCards(seat)) continue;
           out.tableEvents.push({ type: e.kind, seat, count: n });
           // Later effects of this item see the drawn / milled cards where they went (Growth Spiral).
-          for (const iid of library[seat].slice(0, n)) moved[iid] = e.kind === 'draw' ? 'hand' : 'graveyard';
+          for (const iid of library[seat].slice(0, n)) { moved[iid] = e.kind === 'draw' ? 'hand' : 'graveyard'; if (e.kind === 'draw') drawnNow.add(iid); }
           if (e.kind === 'mill') milled.push(...library[seat].slice(0, n).filter((x) => !table.cards[x]?.isToken));
           library[seat] = library[seat].slice(n);
           if (e.kind === 'draw') { tally.cards_drawn_this_way += n; tally.drawnBy[seat] = (tally.drawnBy[seat] ?? 0) + n; didBy[seat] = n > 0; }
@@ -3779,7 +3783,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         if (typeof e.of !== 'string') {
           // "For each creature you control, …": once per object, "it" being that object.
           // "For each of them / for each token that entered" (707.2): the objects the trigger is about, not every permanent.
-          const keepQ = TARGETED_OBJECT.has(e.of.quantifier) || e.of.quantifier === 'this';
+          const keepQ = TARGETED_OBJECT.has(e.of.quantifier) || e.of.quantifier === 'this' || e.of.quantifier === 'chosen_this_way';
           let objs: string[] | null;
           if (e.of.quantifier === 'that') {
             // "Them": the trigger's objects, else this item's targets, else what its last effect acted on —
@@ -3795,6 +3799,22 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           // 608.2c: the tokens this resolution made before this part are among them ("for each token you control that entered this turn").
           if (objs && !keepQ && madeSoFar.length) { const had = objs; objs = [...had, ...madeFitting(e.of, me).filter((x) => !had.includes(x))]; }
           if (objs === null) return manual('for each object …');
+          // "For each of those cards, pay 4 life or put the card on top of your library", of cards in a hand: one question that
+          // shows the cards to that player only, instead of one about each that would have to say which card it means.
+          const or = e.effects.length === 1 && e.effects[0].kind === 'unless_pays' ? e.effects[0] : null;
+          const top = or?.effects.length === 1 && or.effects[0].kind === 'move' && or.effects[0].what.quantifier === 'that' && or.effects[0].to === 'library_top';
+          const price = or && or.costs.length === 1 && or.costs[0].kind === 'pay_life' ? amount(or.costs[0].amount) : null;
+          if (or && or.who === 'you' && top && price && objs.length && objs.every((x) => zoneNow(x) === 'hand')) {
+            let kept = 0;
+            while (kept < objs.length && canPayRest([{ kind: 'pay_life', amount: price * (kept + 1) }], me)) kept++; // 119.4
+            const text = `${seatName(me)}: ${srcName} — which do you put on top of your library (the last one you pick ends on top)? You pay ${price} life for each of the others`;
+            const a = ask({ kind: 'choose_objects', seat: me, among: objs, min: objs.length - kept, max: objs.length, text, ask: askKey('topOrPay', { n: price }, { src: srcName }) });
+            if (a === undefined) return manual(`for each of those cards, pay ${price} life or put it on top of the library`);
+            const back = (a as string[]).filter((x) => objs!.includes(x));
+            for (const x of objs) if (!back.includes(x)) payRest(or.costs, me);
+            if (back.length) moveEach(back, 'library', 'top');
+            return;
+          }
           const saved = context.iid, savedParent = parent;
           parent = -1; // a target inside "for each …" is chosen per object: not held on the stack yet
           for (const iid of objs) { context.iid = iid; ownThat = null; run(e.effects, false); }

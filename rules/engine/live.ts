@@ -227,6 +227,8 @@ export interface RulesSnapshot {
    * seats besides its owner that see it. game/view.ts `handViewers` sends them its cards, and only them.
    */
   handsShown?: { seat: SeatId; to: SeatId[] }[];
+  /** The cards drawn this turn that never left the hand since: each owner's phone gets its own only (game/view.ts). */
+  drawn?: { turn: number; iids: string[] };
 }
 
 export interface ManaSource { iid: string; typeLine: string; face: number; index: number; /** How much mana it made. */ n?: number }
@@ -718,6 +720,16 @@ class Live {
   }
   settleHeldSba() { if (this.snap.sbaHeld && !this.snap.pending) this.settleWith([], []); }
 
+  /** Which cards were drawn this turn: in the hand since (400.7: one that left and came back is another card). */
+  private keepDrawn(before: TableState, happened: GameEvent[]) {
+    const hand = new Set(this.table.players.flatMap((p) => p.zones.hand));
+    const was = this.snap.drawn?.turn === this.table.turn ? this.snap.drawn.iids : [];
+    const inHand = new Set(before.players.flatMap((p) => p.zones.hand));
+    const now = [...was.filter((x) => hand.has(x) && inHand.has(x)), ...happened.flatMap((e) => (e.kind === 'draws' && e.iid && hand.has(e.iid) ? [e.iid] : []))];
+    if (now.length) this.snap = { ...this.snap, drawn: { turn: this.table.turn, iids: [...new Set(now)] } };
+    else if (this.snap.drawn) { const { drawn: _d, ...snap } = this.snap; void _d; this.snap = snap; }
+  }
+
   private settleWith(tableEvents: TableEvent[], overlayEvents: Parameters<typeof settle>[2], extraEvents: GameEvent[] = [], copies?: Resolution['copies'], by?: string | null, alsoTriggered: Triggered[] = []) {
     const before = this.table;
     const orders = new Map(this.tokenOrders);
@@ -738,6 +750,7 @@ class Live {
     }
     this.snap = { ...this.snap, overlay: s.overlay };
     this.pruneAdventures();
+    this.keepDrawn(before, s.happened);
     this.note(...s.notes, ...s.pendingSba.map((p) => `${p.rule}: ${p.reason}`));
     this.sayUnsure(s.unsure);
     // A static ability whose condition the engine can't judge isn't applied (never on a guess): said once a turn.
@@ -3896,6 +3909,7 @@ class Live {
       damageMod: (src: Parameters<typeof modifyDamage>[0], to: Parameters<typeof modifyDamage>[1], n: number, now?: TableState) => modifyDamage(src, to, n, false, { view: now ? { ...this.view, table: now } : this.view, behaviourOf: this.behaviourOf, choose: this.choose, notes: this.snap.notes, ...shields }),
       onStack: this.stack.items.map((i) => i.id), stackItems: this.stack.items, overlay: this.snap.overlay, answers, mana: this.manaCoverNow, castCost: this.castCostNow, shuffle: (cards: string[]) => shuffled(cards, this.rng), memory: this.snap.overlay.memory, rules: this.rules,
       asTransforms: (iid: string) => this.asTransformsOf(iid),
+      drawnThisTurn: this.snap.drawn?.turn === this.table.turn ? this.snap.drawn.iids : [],
       happenedSoFar: (evs: TableEvent[]) => happenedIf(this.table, evs, this.snap.overlay, this.snap.overlay.memory, this.behaviourOf),
       tableSoFar: (evs: TableEvent[]) => this.soFar(evs),
       charsAfter: (evs: OverlayEvent[]) => { let o = this.snap.overlay; for (const e of evs) o = applyOverlay(o, e); return { overlay: o, charsOf: charsFor({ table: this.table, overlay: o }, this.behaviourOf) }; },
@@ -4384,8 +4398,10 @@ class Live {
     if ('question' in r) { this.ask({ kind: 'step', seat: r.question.seat, answers, text: r.question.text, ...(r.question.ask ? { ask: r.question.ask } : {}) }, r.question); return; }
     if ('problems' in r) throw new Error(r.problems.join('; '));
     this.note(...r.advance.warnings, ...r.advance.manual, ...r.notes, ...r.pendingSba.map((p) => `${p.rule}: ${p.reason}`));
+    const beforeStep = this.table;
     this.table = r.table;
     this.pruneAdventures();
+    this.keepDrawn(beforeStep, r.happened);
     this.sayUnsure(r.unsure);
     // 106.4: mana pools empty at the end of each step and phase …
     // … unless something says that player doesn't lose it ("if you would lose unspent mana, that mana becomes

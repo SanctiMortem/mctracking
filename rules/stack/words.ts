@@ -95,7 +95,7 @@ export function specWords(s: ObjectSpec | undefined, many = false): string {
     ...(s.hasKeyword ? [s.hasKeyword] : []),
     ...(s.hasCounter ? [`${s.hasCounter === 'any' ? 'a counter' : `a ${s.hasCounter} counter`} on it`] : []),
   ];
-  const stat = `${limits.length ? ` with ${limits.join(' and ')}` : ''}${s.lacksKeyword ? ` without ${s.lacksKeyword}` : ''}${s.ofChosen ? ` of the chosen ${s.ofChosen.replace('_', ' ')}` : ''}${s.notHost ? ' other than the one this is attached to' : ''}${s.exiledWith ? ' exiled with this' : ''}${s.enteredThisTurn ? ' that entered this turn' : ''}${s.saddledThis ? ' that saddled it this turn' : ''}${s.sharesCreatureTypeWith ? ` that share${several ? '' : 's'} a creature type with ${s.sharesCreatureTypeWith === 'commander' ? 'your commander' : s.sharesCreatureTypeWith === 'this' ? 'this' : 'it'}` : ''}`;
+  const stat = `${limits.length ? ` with ${limits.join(' and ')}` : ''}${s.lacksKeyword ? ` without ${s.lacksKeyword}` : ''}${s.ofChosen ? ` of the chosen ${s.ofChosen.replace('_', ' ')}` : ''}${s.notHost ? ' other than the one this is attached to' : ''}${s.exiledWith ? ' exiled with this' : ''}${s.enteredThisTurn ? ' that entered this turn' : ''}${s.drawnThisTurn ? ' drawn this turn' : ''}${s.saddledThis ? ' that saddled it this turn' : ''}${s.sharesCreatureTypeWith ? ` that share${several ? '' : 's'} a creature type with ${s.sharesCreatureTypeWith === 'commander' ? 'your commander' : s.sharesCreatureTypeWith === 'this' ? 'this' : 'it'}` : ''}`;
   const named = s.named?.length ? ` named ${orList(s.named)}` : '';
   // "A basic land card or a card named …": each alternative with its own description.
   const alts = s.anyOf?.length ? orList(s.anyOf.map((x, k) => specWords({ noun: s.noun, ...x, quantifier: 'a', count: undefined, zone: undefined }, several).replace(k ? /^$/ : /^an? /, ''))) : '';
@@ -519,12 +519,14 @@ function say(raw: Effect, st: WordsState): string {
       const cond = c === 'did' ? 'if you do' : c === 'did_not' ? "if you don't" : `if ${conditionWords(raw.condition)}`;
       return `${cond}, ${all(raw.then) || 'nothing'}${raw.else?.length ? `; otherwise ${all(raw.else)}` : ''}`;
     }
-    case 'for_each': return `for each ${typeof raw.of === 'object' ? (raw.of.quantifier === 'that' ? 'of them' : specWords({ ...raw.of, quantifier: 'a', count: undefined }).replace(/^an? /, '')) : whoWords(raw.of).replace(/^each /, '')}: ${all(raw.effects, blind)}`;
+    case 'for_each': return `for each ${typeof raw.of === 'object' ? (raw.of.quantifier === 'that' || raw.of.quantifier === 'chosen_this_way' ? 'of them' : specWords({ ...raw.of, quantifier: 'a', count: undefined }).replace(/^an? /, '')) : whoWords(raw.of).replace(/^each /, '')}: ${all(raw.effects, blind)}`;
     case 'delayed': return `${whenWords(raw.event as Record<string, unknown>, !!raw.repeatsUntil)}, ${all(raw.effects, blind)}`;
     case 'reflexive': return `when you do, ${all(raw.effects, blind)}`;
     case 'repeat': return `do this ${raw.times === 'X' || typeof raw.times === 'number' ? `${raw.times} times` : `X times, where X is ${amountWords(raw.times)}`}: ${all(raw.effects, blind)}`;
     case 'choose_one': return `${by(raw.who, 'choose')} one: ${optionWords(null, raw.options).join(' / ')}`;
     case 'choose_modes': return `choose ${raw.min === raw.max ? raw.min : `${raw.min} to ${raw.max}`} of${raw.repeat ? ' (the same one may be chosen again)' : ''}: ${optionWords(null, raw.modes).join(' / ')}`;
+    // "Pay 4 life, or put it on top of your library".
+    case 'unless_pays': return `${by(raw.who, all([{ kind: 'pay', who: raw.who, costs: raw.costs } as Effect]))}, or ${all(raw.effects)}`;
     case 'unparsed': return String(raw.text ?? 'what the card says');
     default:
   }

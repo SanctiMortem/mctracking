@@ -29,7 +29,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Detective's Phoenix** — cast from graveyard only with a named keyword cost
 - **Exploration Broodship** — cast permission with added non-mana cost
 - **The Black Gate** — choose a player with the most life
-- **Sylvan Library** — choose among cards drawn this turn
 - **Flame of Anor** — choose more modes on a condition (not all)
 - **Sower of Discord** — choose two players as enters
 - **Eerie Ultimatum** — chosen cards must have different names

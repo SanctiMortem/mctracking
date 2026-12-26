@@ -36,7 +36,7 @@ const OBJECT_SPEC: Fields = {
   colors: 'string[]?', notColors: 'string[]?',
   controller: `'you'|'opponent'|'any'|'that_player'|'target_player'|'defending_player'|'any_opponent'?`,
   owner: `'you'|'opponent'|'any'|'that_player'|'target_player'?`,
-  zone: 'Zone?', zones: 'Zone[]?', milledThisWay: 'boolean?',
+  zone: 'Zone?', zones: 'Zone[]?', milledThisWay: 'boolean?', drawnThisTurn: 'boolean?',
   stat: 'StatFilter?',
   stats: 'StatFilter[]?',
   manaValueParity: `'even'|'odd'?`,

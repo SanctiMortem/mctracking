@@ -33,7 +33,7 @@ const ZONE_YOURS: Record<string, string> = { hand: 'mano', graveyard: 'cementeri
 const PERMANENT_TYPES = ['artifact', 'battle', 'creature', 'enchantment', 'land', 'planeswalker'];
 /** What the words below know how to say. Anything else a description asks for is not left out silently. */
 const SAID = new Set(['quantifier', 'count', 'min', 'types', 'anyTypes', 'noun', 'notTypes', 'subtypes', 'notSubtypes', 'supertypes', 'notSupertypes', 'colors', 'controller', 'owner', 'zone', 'zones', 'stat', 'stats', 'is',
-  'hasCounter', 'hasKeyword', 'lacksKeyword', 'ofChosen', 'named', 'anyOf', 'notThis', 'notHost', 'notThat', 'enteredThisTurn', 'countAmount']);
+  'hasCounter', 'hasKeyword', 'lacksKeyword', 'ofChosen', 'named', 'anyOf', 'notThis', 'notHost', 'notThat', 'enteredThisTurn', 'drawnThisTurn', 'countAmount']);
 
 const compare = (op: string, v: string) => ({ '<': `menor que ${v}`, '<=': `${v} o menos`, '>': `mayor que ${v}`, '>=': `${v} o más`, '==': v, '!=': `distinto de ${v}` } as Record<string, string>)[op] ?? no();
 
@@ -131,6 +131,7 @@ function spec(s: ObjectSpec | undefined, env: Env = {}, plain = false): string {
   const withs = [...(s.stat ? [s.stat] : []), ...(s.stats ?? [])].map((x) => `${STAT[x.stat] ?? no()} ${compare(x.op, amount(x.value, env))}`)
     .concat(s.hasKeyword ? [s.hasKeyword] : [], s.hasCounter ? [s.hasCounter === 'any' ? 'un contador' : `un contador ${s.hasCounter}`] : []);
   const rest = `${nots.length ? ` que no ${be} ${nots.join(' ni ')}` : ''}${where}${withs.length ? ` con ${list(withs, false)}` : ''}${s.lacksKeyword ? ` sin ${s.lacksKeyword}` : ''}${s.notHost ? ' que no sea el permanente al que está anexado esto' : ''}${s.ofChosen ? ` ${s.ofChosen === 'color' ? 'del color elegido' : s.ofChosen === 'name' ? 'con el nombre elegido' : 'del tipo elegido'}` : ''}${s.named?.length ? ` con el nombre ${list(s.named)}` : ''}${s.enteredThisTurn ? ` que ${several ? 'entraron' : 'entró'} este turno` : ''}`;
+  const drawn = s.drawnThisTurn ? ` ${several ? 'robadas' : 'robada'} este turno` : '';
   const target = /target/.test(s.quantifier);
   // Several kinds with an article each ("un artefacto o una criatura"); the rest of the description is about all of them.
   const core = (article: ((f: boolean) => string) | null) => {
@@ -159,7 +160,7 @@ function spec(s: ObjectSpec | undefined, env: Env = {}, plain = false): string {
       default: return no();
     }
   })();
-  return `${said}${rest}${each}`;
+  return `${said}${drawn}${rest}${each}`;
 }
 
 function amount(a: Amount | undefined, env: Env = {}): string {
@@ -446,7 +447,7 @@ function cost(c: Cost): string {
     case 'return_to_hand': return it(c.what) ? 'regresarlo a la mano de su propietario' : `regresar ${own(c.what)} a la mano de su propietario`;
     case 'tap_other': return `girar ${own({ ...c.what, is: ['untapped'] })}`;
     case 'untap_other': return `enderezar ${own(c.what)}`;
-    case 'put_counters': return typeof c.amount === 'number' && it(c.on) ? `ponerle ${count(c.amount, `contador ${c.counter}`, `contadores ${c.counter}`)[0]}` : no();
+    case 'put_counters': return typeof c.amount === 'number' && it(c.on) ? `ponerle ${count(c.amount, `contador ${c.counter}`, `contadores ${c.counter}`, false)[0]}` : no();
     case 'mill': return typeof c.amount === 'number' ? `moler ${count(c.amount, 'carta', 'cartas', true)[0]}` : no();
     case 'one_of': return list(c.options.map((o) => (o.length ? list(o.map(cost), false) : no())));
     default: return no();

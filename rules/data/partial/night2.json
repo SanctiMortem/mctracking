@@ -636,43 +636,6 @@
     }
    ]
   },
-  "92eed395-62ca-4293-882b-8565c40daab5": {
-   "name": "Sylvan Library",
-   "faces": [
-    {
-     "name": "Sylvan Library",
-     "abilities": [
-      {
-       "kind": "triggered",
-       "event": {
-        "on": "step",
-        "step": "draw",
-        "whose": "your"
-       },
-       "effects": [
-        {
-         "kind": "may",
-         "who": "you",
-         "effects": [
-          {
-           "kind": "draw",
-           "who": "you",
-           "amount": 2
-          }
-         ],
-         "ifDo": [
-          {
-           "kind": "unparsed",
-           "text": "choose two cards in hand drawn this turn; for each, pay 4 life or put it on top"
-          }
-         ]
-        }
-       ]
-      }
-     ]
-    }
-   ]
-  },
   "483c747a-b602-4747-95bc-72c2c17ed509": {
    "name": "The Aetherspark",
    "faces": [

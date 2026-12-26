@@ -478,7 +478,7 @@ export function applyTableEvents(
       for (let k = 0; k < drawn; k++) {
         tick('drawing cards');
         const first = t.step === 'draw' && e.seat === t.activeSeat && !drewThisDrawStep(e.seat);
-        happened.push({ kind: 'draws', seat: e.seat, index: priorDraws(e.seat) + 1, firstInDrawStep: first });
+        happened.push({ kind: 'draws', seat: e.seat, index: priorDraws(e.seat) + 1, firstInDrawStep: first, iid: before.players[e.seat].zones.library[k] });
       }
     }
     if (e.type === 'life' && e.delta !== 0) happened.push({ kind: 'life', seat: e.seat, delta: e.delta });

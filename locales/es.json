@@ -2533,6 +2533,7 @@
       "choose_card_name": "Elige un nombre de carta",
       "choose_basic_land_type": "Elige un tipo de tierra básica",
       "chooseNumber": "Elige un número",
+      "topOrPay": "¿Cuáles pones en la parte superior de tu biblioteca (la última que elijas queda arriba)? Pagas {{n}} vidas por cada una de las otras",
       "preventSource": "Elige una fuente: se previene el próximo daño que haría este turno",
       "preventSourceYou": "Elige una fuente: se previene el próximo daño que te haría este turno",
       "search": "Busca en tu biblioteca {{what}}{{goes}}",

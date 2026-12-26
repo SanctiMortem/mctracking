@@ -3875,6 +3875,17 @@ export class AiPlayer implements Opponent {
           set(`choose ${pick.map((p) => this.nameOf(view, p)).join(', ')} (theirs)`);
           return pick;
         }
+        // Cards that go back on top of the library: the least of them chosen for it, the best of those left on top.
+        const goesBack = !losing && q.among.every((i) => me.zones.hand.includes(i) || me.zones.library.includes(i)) && (() => {
+          const p = s.pending;
+          const it = p?.kind === 'resolve' ? s.stack.items.find((x) => x.id === p.itemId) : undefined;
+          return !!it && /"chosen_this_way".*"to":"library_top"/.test(JSON.stringify(it.effects));
+        })();
+        if (goesBack) {
+          const pick = [...sorted].reverse().slice(0, q.max);
+          set(`put back ${pick.map((p) => this.nameOf(view, p)).join(', ')}`);
+          return pick;
+        }
         const n = losing ? q.min : Math.max(q.min, q.max === Infinity ? q.among.length : Math.min(q.max, q.among.length));
         const pick = sorted.slice(0, n);
         set(`${losing ? 'give up' : 'choose'} ${pick.map((p) => this.nameOf(view, p)).join(', ') || 'none'}`);

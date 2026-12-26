@@ -345,3 +345,45 @@ describe('a card playable during any turn you attacked with a token (601.3)', ()
     expect(termsText(permissionsFor(s.t, relic)[0])).toMatch(/only if a token you control attacked this turn/);
   });
 });
+
+describe('cards in hand drawn this turn (607.2, 119.4): known to that player only', () => {
+  const library = (life = 40, more: string[] = []) => {
+    const s = scene([{ battlefield: ['Sylvan Library', ...more], hand: ['Lab Bear'], library: ['Lab Relic', 'Lab Bolt', 'Lab Elf', 'Lab Dragon', 'Island', 'Island'] }, {}, {}], {}, 'upkeep');
+    if (life !== 40) s.t = { ...s.t, players: s.t.players.map((p, k) => (k ? p : { ...p, life })) };
+    s.act({ kind: 'advance', seat: 0, until: 'draw' });
+    return s;
+  };
+  const answer = (s: Scene, top: string[], seen: Question[], leaks: string[] = []) => s.drain('l', (q) => {
+    if (q.kind !== 'choose_objects') return true;
+    seen.push(q);
+    for (const seat of [1, 2]) if (/Lab (Relic|Bolt|Elf|Bear)/.test(sees(s, seat))) leaks.push(sees(s, seat).match(/.{60}Lab (Relic|Bolt|Elf|Bear).{20}/)![0]);
+    return seen.length === 1 ? pick(s, 'Lab Relic', 'Lab Bolt')(q) : top.map((n) => q.among.find((x) => s.name(x) === n)!);
+  });
+  test('two of the three drawn are chosen: one goes on top, 4 life for the other; nobody else learns which', () => {
+    const s = library();
+    const seen: Question[] = [], leaks: string[] = [];
+    answer(s, ['Lab Bolt'], seen, leaks);
+    clean(s);
+    expect((seen[0] as { among: string[] }).among.map((x) => s.name(x)).sort()).toEqual(['Lab Bolt', 'Lab Elf', 'Lab Relic']); // not the Bear held before
+    expect(seen[1]).toMatchObject({ min: 0, max: 2 });
+    expect(leaks).toEqual([]);
+    expect(names(s, 'hand')).toEqual(['Lab Bear', 'Lab Elf', 'Lab Relic']);
+    expect(s.name(s.t.players[0].zones.library[0])).toBe('Lab Bolt');
+    expect(s.t.players[0].life).toBe(36);
+    // The list itself: its owner's own cards, nothing for the others, in the memory of the turn either.
+    expect((viewFor(s.t, 0).rules as unknown as { drawn: { iids: string[] } }).drawn.iids).toHaveLength(2);
+    expect((viewFor(s.t, 1).rules as unknown as { drawn: { iids: string[] } }).drawn.iids).toEqual([]);
+    const draws = (seat: number) => (viewFor(s.t, seat).rules as unknown as { overlay: { memory: { events: { kind: string; iid?: string }[] } } }).overlay.memory.events.filter((e) => e.kind === 'draws');
+    expect(draws(1)).toHaveLength(3);
+    expect(draws(1).every((e) => e.iid === undefined)).toBe(true);
+  });
+  test('with 6 life only one can be paid for; with the last picked on top', () => {
+    const s = library(6);
+    const seen: Question[] = [];
+    answer(s, ['Lab Bolt', 'Lab Relic'], seen);
+    clean(s);
+    expect(seen[1]).toMatchObject({ min: 1, max: 2 });
+    expect(s.t.players[0].zones.library.slice(0, 2).map((x) => s.name(x))).toEqual(['Lab Relic', 'Lab Bolt']);
+    expect(s.t.players[0].life).toBe(6);
+  });
+});
