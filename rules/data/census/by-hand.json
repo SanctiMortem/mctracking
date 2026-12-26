@@ -1,0 +1,20 @@
+[
+ {
+  "name": "Mindslaver",
+  "what": "Controlling another player's next turn",
+  "rule": "724.1, 724.5",
+  "why": "The engine asks each player for their own choices, and a player's hidden cards never go to another phone. Handing a whole turn to somebody else would send every question and that hand elsewhere for one card in one deck.",
+  "told": "“Mindslaver: the engine doesn't know part of this card yet — do it by hand”, with that part in words. The cost ({4}, tap, sacrifice) is already paid.",
+  "step": "Name the player. In their next turn they show their hand (By hand, on their own player: reveal hand) and play it on their own phone the way you tell them.",
+  "test": "coverageByHand.test.ts"
+ },
+ {
+  "name": "Gisela, the Broken Blade",
+  "what": "Melding with Bruna, the Fading Light into one permanent",
+  "rule": "701.42a, 713",
+  "why": "One permanent made of two cards exists nowhere else in the app's decks, and no deck has the other half, so today it can't happen at all.",
+  "told": "“Gisela, the Broken Blade: meld Brisela, Voice of Nightmares (701.42) — do it by hand”. Both cards are already exiled. Without Bruna nothing happens and nothing is said.",
+  "step": "Make a token named Brisela (9/10) from the token sheet and leave the two cards in exile; if it leaves the battlefield, move both cards where it went.",
+  "test": "coverageByHand.test.ts"
+ }
+]
