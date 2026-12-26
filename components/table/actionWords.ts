@@ -36,7 +36,8 @@ export function actionWords(label: string): string {
 const HINTS: Record<string, string> = {
   'your land for the turn': 'why.landForTurn', 'onto the stack': 'why.ontoStack', 'a special action: no stack': 'why.special',
   'Answer the question first': 'why.question', 'Wait until you have priority': 'why.priority', 'Only on your turn': 'why.yourTurn',
-  'Only in a main phase': 'why.mainPhase', 'Only when the stack is empty': 'why.emptyStack', 'You already played your land this turn': 'why.landPlayed',
+  'Only in a main phase': 'why.mainPhase', 'Only when the stack is empty': 'why.emptyStack', 'You already played your land this turn': 'why.landPlayed', 'You already played all the lands you may play this turn': 'why.landsPlayed',
+  'Nothing lets you cast that card now': 'why.noPermission',
   'Nobody gets priority in the untap step': 'why.untap', 'Only after blockers are declared': 'why.blockers', 'You need an unblocked attacker to return': 'why.unblocked',
 };
 

@@ -169,7 +169,7 @@ describe('messages that were missing', () => {
     setup(g, { type: 'move', seat: 0, iids: [g.hand('Sage')], to: 'battlefield' }, { type: 'move', seat: 1, iids: [g.hand('Rock', 1)], to: 'library', where: 'top' } as never, { type: 'move', seat: 0, iids: [g.hand('Pebble')], to: 'library', where: 'top' } as never);
     g.act({ kind: 'start' });
     throughCombat(g, 'Sage');
-    expect(g.snap.notes.join('\n')).toMatch(/Sage: Gabo may play one of .* this turn, paying life equal to its mana value/);
+    expect(g.snap.notes.join('\n')).toMatch(/Sage: Gabo may play one of .* this turn .*, paying life equal to its mana value/);
     const theirs = g.t.players[1].zones.exile[0];
     const mine = g.t.players[0].zones.exile[0];
     g.act({ kind: 'cast', seat: 0, iid: theirs, pay: { self: true } } as never);

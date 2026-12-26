@@ -101,6 +101,7 @@ export class Stage extends Scene {
     if (line !== this.asked && q.milled?.length) this.say_(`    (their phone also says: milled so far: ${q.milled.join(', ')})`);
     if (line !== this.asked && q.others?.length) this.say_(`    (their phone also says: already answered: ${q.others.map((o) => `${o.who}: ${o.chose ? o.chose.join(', ') || 'none' : o.yes ? 'yes' : 'no'}`).join('; ')})`);
     if (line !== this.asked && q.drawn?.length) this.say_(`    (their phone also says: drawn or found so far: ${q.drawn.join(', ')})`);
+    if (line !== this.asked && q.trig) this.say_(`    (their phone also says: this is for the trigger "${q.trig.does.en}"${q.trig.about ? ` about ${q.trig.about}` : ''}${q.trig.of > 1 ? `, ${q.trig.n} of ${q.trig.of}` : ''})`);
     if (line !== this.asked && q.untapped?.length) this.say_(`    (their phone also says: a new turn began, untapped: ${q.untapped.map((x) => this.label(x)).join(', ')})`);
     this.asked = line;
   }

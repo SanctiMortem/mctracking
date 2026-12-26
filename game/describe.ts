@@ -110,6 +110,7 @@ export function describe(before: TableState, event: TableEvent, was?: { zone: Zo
       if (event.to === 'library') {
         const where = event.where === 'bottom' ? 'bottom' : 'top';
         if (event.random) return `Put ${names(before, [...event.iids].sort((a, b) => cardName(before, a).localeCompare(cardName(before, b))))} on the ${where} of the library in a random order`;
+        if (event.under && where === 'top') return `Put ${what} into the library, ${event.under} card${event.under === 1 ? '' : 's'} below the top`;
         return `Put ${what} on the ${where} of the library`;
       }
       if (event.to === 'graveyard' && event.iids.length) {
@@ -124,6 +125,8 @@ export function describe(before: TableState, event: TableEvent, was?: { zone: Zo
     }
     case 'tap':
       return `${event.tapped ? 'Tapped' : 'Untapped'} ${names(before, event.iids)}`;
+    case 'put_back':
+      return `Put back ${event.cards.map(({ card }) => (card.faceDown ? 'a face-down card' : before.defs[card.copyOf ?? card.defId]?.name ?? 'a card')).join(', ')} as before`;
     case 'untap_all':
       return 'Untapped everything';
     case 'flip':
@@ -150,9 +153,9 @@ export function describe(before: TableState, event: TableEvent, was?: { zone: Zo
     case 'arrange':
       return `Moved ${cardName(before, event.iid)}`;
     case 'token_create':
-      return event.count === 1
-        ? `Created ${article(event.def.name)} ${event.def.name} token`
-        : `Created ${event.count} ${event.def.name} tokens`;
+      // 114.5: an emblem is not a token.
+      if (event.emblem) return `${before.players[event.seat]?.name ?? 'A player'}: got ${/emblem$/i.test(event.def.name) ? `${article(event.def.name)} ${event.def.name}` : `the emblem ${event.def.name}`}`;
+      return `${event.count === 1 ? `Created ${article(event.def.name)} ${event.def.name} token` : `Created ${event.count} ${event.def.name} tokens`}${whose(before, event.seat)}`;
     case 'token_art':
       return ''; // looks only: no log line
     case 'copy':
@@ -187,7 +190,7 @@ export function describe(before: TableState, event: TableEvent, was?: { zone: Zo
       return event.key === 'level'
         ? `${cardName(before, event.iid)} is now level ${event.value}`
         // A card chosen or remembered (a source, the card it was exiled with) is said by name, never by its id.
-        : event.value === null ? '' : chosenWords(before, event.key, event.iid, before.cards[event.value] ? cardName(before, event.value) : /^c\d+$/.test(event.value) ? 'a card' : event.value);
+        : event.value === null ? (event.key === 'suspected' ? `${cardName(before, event.iid)} is no longer suspected` : '') : chosenWords(before, event.key, event.iid, before.cards[event.value] ? cardName(before, event.value) : /^c\d+$/.test(event.value) ? 'a card' : event.value);
     case 'phase':
       return `${names(before, event.iids)} phased ${event.out ? 'out' : 'in'}`;
     case 'goad':
@@ -206,6 +209,7 @@ export function describe(before: TableState, event: TableEvent, was?: { zone: Zo
         : event.reason === 'conceded' ? 'Conceded' : `Lost the game (${LOSS_NAMES[event.reason]})`;
     case 'life':
       // Whose life, when the table has more than one player (the line's actor may be someone else).
+      if (event.delta === 0) return '';
       return `Life ${event.delta > 0 ? '+' : '−'}${Math.abs(event.delta)}${before.players.length > 1 && before.players[event.seat] ? ` (${before.players[event.seat].name})` : ''}`;
     case 'player_counter':
       return `${event.kind[0].toUpperCase()}${event.kind.slice(1)} counters ${event.delta > 0 ? '+' : '−'}${Math.abs(event.delta)}${before.players.length > 1 && before.players[event.seat] ? ` (${before.players[event.seat].name})` : ''}`;
@@ -247,11 +251,26 @@ export function describe(before: TableState, event: TableEvent, was?: { zone: Zo
   }
 }
 
+const STATED_MARKS: Record<string, string> = {
+  suspected: 'is suspected', renowned: 'becomes renowned', ringBearer: 'is the Ring-bearer', prepared: 'becomes prepared', saddled: 'is saddled', exerted: 'is exerted',
+};
+const SILENT_MARKS = new Set(['castBy', 'exertedBy', 'foretoldTurn', 'bestowed']);
+
 /** What the engine noted on a card: a choice made for it, or the card it was exiled with / made by (never an id). */
 function chosenWords(state: TableState, key: string, iid: string, value: string): string {
   if (key === 'exiledWith') return `${cardName(state, iid)} is exiled with ${value}`;
   if (key === 'createdWith') return `${cardName(state, iid)} was made by ${value}`;
-  return `Chose ${value} for ${cardName(state, iid)}`;
+  const card = cardName(state, iid);
+  // A mark that means something said plainly; the engine's own bookkeeping isn't said (the action has its own line).
+  const said = STATED_MARKS[key];
+  if (said) return value === '' ? '' : `${card} ${said}`;
+  if (SILENT_MARKS.has(key) || /^door\d+$/.test(key) || /^(exhaust|power-?up)/i.test(key)) return '';
+  // A chosen player is said by name, never by seat number.
+  if (key === 'player' || key === 'players' || key === 'protector') {
+    const who = value.split(',').map((v) => (/^\d+$/.test(v) ? state.players[Number(v)]?.name : undefined) ?? v).join(' and ');
+    return key === 'protector' ? `${who} protects ${card}` : `Chose ${who} for ${card}`;
+  }
+  return `Chose ${value} for ${card}`;
 }
 
 /**

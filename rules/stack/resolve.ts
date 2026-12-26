@@ -760,7 +760,11 @@ function fitsSpec(
   else if (here && extra.overlay && table.step !== undefined) info.attacking = false;
   // "that attacked this turn": from the turn's memory (508.1).
   const memory = extra.overlay?.memory;
-  if (spec.attackedThisTurn && extra.overlay) info.attackedThisTurn = !!memory && memory.turn === table.turn && memory.events.some((e) => e.kind === 'attacks' && e.obj.iid === iid);
+  if (spec.attackedThisTurn && extra.overlay) info.attackedThisTurn = !!memory && memory.turn === table.turn && ((past) => {
+    // (One that left and came back is a new object, which hasn't attacked: 400.7.)
+    const came = past.reduce((at, e, k) => (e.kind === 'enters' && e.obj.iid === iid ? k : at), -1);
+    return past.some((e, k) => k > came && e.kind === 'attacks' && e.obj.iid === iid);
+  })(memory.events);
   // 702.171c: the creatures tapped to saddle a permanent this turn; none from before either of them last entered (400.7).
   if (spec.saddledThis && extra.overlay) {
     const past = memory && memory.turn === table.turn ? memory.events : [];
@@ -1829,7 +1833,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   };
   /** A card this item itself put onto the battlefield is judged as it is there (608.2c: "put creature cards onto the battlefield", then "creatures with power 4 or greater gain …"). */
   const cameNow = (iid: string): ObjInfo | null => (moved[iid] === 'battlefield' && zoneOf(table, iid)?.zone !== 'battlefield' ? ctx.boardSoFar?.(out.tableEvents, out.overlayEvents).charsOf(iid) ?? null : null);
-  const fitsChars = ctx.charsOf ? Object.assign((iid: string) => cameNow(iid) ?? ctx.charsOf!(iid), { everyType: (ctx.charsOf as { everyType?: Set<string> }).everyType }) : undefined;
+  const fitsChars = ctx.charsOf ? Object.assign((iid: string) => cameNow(iid) ?? charsNow(iid), { everyType: (ctx.charsOf as { everyType?: Set<string> }).everyType }) : undefined;
   const fits = (iid: string, spec: ObjectSpec, controller: SeatId) => (!spec.milledThisWay || milledNow.includes(iid)) && (!spec.drawnThisTurn || drawnNow.has(iid) || !!ctx.drawnThisTurn?.includes(iid)) && fitsSpec(table, iid, withOwnMarks(iid, spec), controller, zoneNow, { exiledNow, overlay: ctx.overlay, charsOf: fitsChars, sourceIid: item.source.iid, unsure: unsureFilter, chosen: chosenNow, ...(item.cast ? { cast: item.cast } : {}), context, amount: (a) => amount(a) });
 
   /**
@@ -3790,8 +3794,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           for (const iid of iids) {
             const seat = table.cards[iid].owner;
             const above = library[seat].filter((x) => x !== iid).slice(0, e.nthFromTop - 1);
+            const from = out.tableEvents.length;
             moveEach([iid], 'library', 'top');
-            if (above.length) out.tableEvents.push({ type: 'move', seat, iids: above, to: 'library', where: 'top' });
+            for (const ev of out.tableEvents.slice(from)) if (ev.type === 'move' && ev.to === 'library' && above.length) ev.under = above.length;
             library[seat] = [...above, iid, ...library[seat].filter((x) => x !== iid && !above.includes(x))];
           }
         }
@@ -3926,7 +3931,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           const payer = players(first.who, i);
           if (!payer || payer.length !== 1) return manual(`${seatName(who[0])} may ${costSentence(first.costs, amount)}`);
           const rest = e.effects.slice(1);
-          const buys = [...rest, ...(e.ifDo ?? [])];
+          // ("You may pay {X}. When you do, …": the question says what it buys, without the "when you do".)
+          const bought = [...rest, ...(e.ifDo ?? [])];
+          const buys = bought.length === 1 && bought[0].kind === 'reflexive' ? bought[0].effects : bought;
           const what = buys.length ? effectsFor(buys, payer[0], e.who, itWords) : '';
           const words = costSentence(first.costs, amount);
           // (A payment that buys nothing but avoids something, "if you don't, …": that is what the question says.)
@@ -4394,7 +4401,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         // "Reveal the top card of your library. You may cast that card without paying its mana cost": that one
         // card, from where it is (608.2g) — never a card from the hand.
         if (e.what.quantifier === 'that' && !e.what.exiledWith && (!e.what.zone || e.what.zone === 'library')) {
-          const card = revealedTop ?? context.iid;
+          // ("Discard a card. You may cast the discarded card": the one this resolution discarded, 608.2c.)
+          const gaveUp = item.effects.some((x) => x.kind === 'discard') && !item.effects.some((x) => x.kind === 'reveal');
+          if (gaveUp && !revealedTop && !tally.discarded.length) return;
+          const card = revealedTop ?? (gaveUp ? tally.discarded[tally.discarded.length - 1] : context.iid);
           const at = card && table.cards[card] ? zoneNow(card) : undefined;
           if (!card || !at || at === 'battlefield' || at === 'gone') {
             // (A reveal that found no card — an empty library — leaves nothing to cast.)

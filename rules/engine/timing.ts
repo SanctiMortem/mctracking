@@ -253,7 +253,11 @@ export function timingProblem(view: EngineView, rules: TimingState, behaviourOf:
   if (what.kind === 'land') {
     const p = sorcery('305.1');
     if (p) return p;
-    if (landsLeft(view, behaviourOf, seat) <= 0) return 'You already played your land this turn (305.2)';
+    if (landsLeft(view, behaviourOf, seat) <= 0) {
+      const mem = view.overlay.memory?.turn === table.turn ? view.overlay.memory : undefined;
+      const played = (mem?.events ?? []).filter((e) => e.kind === 'land_played' && e.seat === seat).length;
+      return played > 1 ? 'You already played all the lands you may play this turn (305.2)' : 'You already played your land this turn (305.2)';
+    }
     return null;
   }
   if (what.kind === 'cast') {
