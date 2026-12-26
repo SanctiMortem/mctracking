@@ -105,6 +105,10 @@ export interface RulesOverlay {
   extraCombats?: number;
   /** The cards that gave the additional combat phases still to come, oldest first. */
   extraCombatFrom?: string[];
+  /** What only can attack in each of `extraCombats` ("only land creatures can attack during that combat phase"), in the order they were made; null: no such rule. */
+  extraCombatOnly?: (CombatOnly | null)[];
+  /** … and in the combat phase going on now. */
+  combatOnly?: CombatOnly;
   /** Additional combat phases that come after a main phase and are followed by another main phase (Aggravated Assault). */
   extraCombatsAfterMain?: number;
   /** 500.8: the additional combat phases running now follow the second main phase itself, so no main phase comes after them. */
@@ -177,7 +181,7 @@ export type OverlayEvent =
   /** Life or poison for the goldfish (solo table). */
   | { type: 'goldfish'; life?: number; poison?: number }
   /** An additional combat phase after this one (500.8); `used` when it starts. */
-  | { type: 'extra_combat'; used?: boolean; /** The card that gave it, by name. */ source?: string; /** After a main phase, followed by another main phase. */ afterMain?: boolean; /** With `used`: it starts right after the second main phase (500.8), with no main phase after it. */ noMain?: boolean }
+  | { type: 'extra_combat'; used?: boolean; /** Only these can attack in it. */ only?: CombatOnly; /** The card that gave it, by name. */ source?: string; /** After a main phase, followed by another main phase. */ afterMain?: boolean; /** With `used`: it starts right after the second main phase (500.8), with no main phase after it. */ noMain?: boolean }
   /** An extra turn for `seat` after this one (500.7); `used` when it starts. */
   | { type: 'extra_turn'; seat: SeatId; used?: boolean; /** The card that gave it, by name. */ source?: string; /** With `used`: dropped, not taken (its player left the game). */ gone?: boolean; /** "During that turn, power-up abilities can't be activated." */ noPowerUp?: boolean }
   /** `seat` gets the city's blessing for the rest of the game (ascend, 702.131). */
@@ -221,6 +225,9 @@ export interface PendingThen {
 }
 
 /** An effect on a player that lasts a while (611.2): keywords they gain, a rule about them, extra land plays. */
+/** "Only land creatures can attack during that combat phase": what can, whose effect it is ("you"), and the card that said so. */
+export interface CombatOnly { what: import('../behaviour/types').ObjectSpec; by: SeatId; source?: string }
+
 export interface PlayerEffect {
   seat: SeatId;
   until: Duration;
@@ -486,6 +493,8 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
         ...(o.playerEffects ? { playerEffects: o.playerEffects.filter((x) => !ends(x, e)) } : {}),
         ...(o.extraCombats ? { extraCombats: 0 } : {}),
         ...(o.extraCombatFrom?.length ? { extraCombatFrom: [] } : {}),
+        ...(o.extraCombatOnly?.length ? { extraCombatOnly: [] } : {}),
+        ...(o.combatOnly ? { combatOnly: undefined } : {}),
         ...(o.extraCombatsAfterMain ? { extraCombatsAfterMain: 0 } : {}),
         ...(o.noMainAfterCombat ? { noMainAfterCombat: false } : {}),
       };
@@ -541,8 +550,13 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
     }
     case 'extra_combat': {
       const from = e.used ? (o.extraCombatFrom?.length ? { extraCombatFrom: o.extraCombatFrom.slice(1) } : {}) : e.source ? { extraCombatFrom: [...(o.extraCombatFrom ?? []), e.source] } : {};
-      if (e.afterMain) return { ...o, ...from, seq, extraCombatsAfterMain: Math.max(0, (o.extraCombatsAfterMain ?? 0) + (e.used ? -1 : 1)), ...(e.used && o.noMainAfterCombat ? { noMainAfterCombat: false } : {}) };
-      return { ...o, ...from, seq, extraCombats: Math.max(0, (o.extraCombats ?? 0) + (e.used ? -1 : 1)), ...(e.noMain ? { noMainAfterCombat: true } : {}) };
+      // 500.8: of several made after the same phase, the one made last comes first.
+      const rules = o.extraCombatOnly ?? [];
+      const only = e.afterMain ? (e.used && o.combatOnly ? { combatOnly: undefined } : {})
+        : e.used ? (rules.length || o.combatOnly ? { extraCombatOnly: rules.slice(0, -1), combatOnly: rules[rules.length - 1] ?? undefined } : {})
+          : e.only || rules.length ? { extraCombatOnly: [...Array.from({ length: o.extraCombats ?? 0 }, (_, k) => rules[k] ?? null), e.only ?? null] } : {};
+      if (e.afterMain) return { ...o, ...from, ...only, seq, extraCombatsAfterMain: Math.max(0, (o.extraCombatsAfterMain ?? 0) + (e.used ? -1 : 1)), ...(e.used && o.noMainAfterCombat ? { noMainAfterCombat: false } : {}) };
+      return { ...o, ...from, ...only, seq, extraCombats: Math.max(0, (o.extraCombats ?? 0) + (e.used ? -1 : 1)), ...(e.noMain ? { noMainAfterCombat: true } : {}) };
     }
     case 'extra_turn': {
       const from = !e.source && !o.extraTurnFrom ? {} : { extraTurnFrom: e.used ? (o.extraTurnFrom ?? []).slice(1) : [e.source ?? null, ...(o.extraTurns ?? []).map((_, k) => o.extraTurnFrom?.[k] ?? null)] };
@@ -556,7 +570,7 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
       return { ...o, ...from, seq, extraTurns: e.used ? (o.extraTurns ?? []).slice(1) : [e.seat, ...(o.extraTurns ?? [])] };
     }
     case 'main_phase':
-      return { ...o, seq, mainPhases: (o.mainPhases ?? 0) + 1 };
+      return { ...o, seq, mainPhases: (o.mainPhases ?? 0) + 1, ...(o.combatOnly ? { combatOnly: undefined } : {}) };
     case 'city_blessing':
       return { ...o, seq, cityBlessing: { ...(o.cityBlessing ?? {}), [String(e.seat)]: true } };
     case 'turn_started':

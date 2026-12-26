@@ -561,6 +561,8 @@ function evalOne(c: Exclude<Condition, string>, env: CondEnv, pick?: SeatId): bo
     case 'suspected': { const iid = env.context?.iid ?? env.sourceIid; return iid ? !!env.table.cards[iid]?.chosen?.suspected : null; }
     // 702.112b: renowned, until it leaves the battlefield (kept as `chosen.renowned`, which a zone change clears).
     case 'renowned': { const iid = env.context?.iid ?? env.sourceIid; return iid ? !!env.table.cards[iid]?.chosen?.renowned : null; }
+    // 720.3b, 701.64b: designations of the permanent the ability is on (never of what the trigger is about).
+    case 'solved': case 'harnessed': return env.sourceIid ? !!env.table.cards[env.sourceIid]?.chosen?.[c.kind] : null;
     // 701.37b: monstrous, until it leaves the battlefield.
     case 'monstrous': { const iid = env.context?.iid ?? env.sourceIid; return iid ? !!env.table.cards[iid]?.monstrous : null; }
     case 'foretold': { const ci = castInfo(env); return ci ? ci.alt === 'foretell' : notCast(env); }

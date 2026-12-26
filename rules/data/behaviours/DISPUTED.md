@@ -19,13 +19,9 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Invasion of Ikoria // Zilortha, Apex of Ikoria** — assign combat damage as though unblocked
 - **Starfleet Communicator** — attached-subtype filter
 - **Promise of Loyalty** — attack restriction covering your planeswalkers; restriction while a counter remains
-- **Bumi, Unleashed** — attack restriction during the extra combat
-- **Desert Were-Worm** — attack with total power N or more
 - **Kazuul, Tyrant of the Cliffs** — attacks on you or your planeswalkers (being the defending player)
 - **Norn's Annex** — attacks on you or your planeswalkers (being the defending player)
 - **Necromancy** — becomes an Aura attached to the returned creature; flash with sacrifice at cleanup
-- **Unable to Scream** — cant action: be turned face up
-- **Case of the Locked Hothouse** — Case solved state
 - **Detective's Phoenix** — cast from graveyard only with a named keyword cost
 - **Exploration Broodship** — cast permission with added non-mana cost
 - **The Black Gate** — choose a player with the most life
@@ -103,7 +99,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Call the Spirit Dragons** — for each colour, act on a permanent of that colour
 - **Underworld Breach** — grant a keyword with a computed cost to cards in a zone
 - **Jace's Archivist** — greatest number of cards one player discarded this way
-- **The Soul Stone** — harness and harnessed-only ability
 - **Moonsilver Key** — has a mana ability filter
 - **Marvin, Murderous Mimic** — has activated abilities of other permanents
 - **Drana and Linvala** — has other permanents' activated abilities
@@ -146,7 +141,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Season of Gathering** — pawprint mode budget
 - **K'rrik, Son of Yawgmoth** — pay life in place of coloured mana symbols
 - **Well of Lost Dreams** — pay X capped by an amount
-- **The Aetherspark** — permanent can't be attacked
 - **Steel Hellkite** — permanents of players dealt combat damage by this this turn
 - **Neyali, Suns' Vanguard** — play permission open only in turns you attacked with a token
 - **Courser of Kruphix** — play with top card of library revealed
@@ -225,7 +219,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Starting Town** — turn-number-of-the-game condition
 - **Gleaming Splendor** — two different target players
 - **Scheming Symmetry** — two target players
-- **The Brothers' War** — two target players
 - **Ashling, Flame Dancer** — unspent mana of a colour persists
 - **Endurance** — up to one target player
 - **Archetype of Imagination** — which keyword a can't-have-keyword restriction names

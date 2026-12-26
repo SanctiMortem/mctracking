@@ -63,7 +63,7 @@ export type GameEvent =
   | { kind: 'cycled'; seat: SeatId; obj: ObjInfo; /** The X paid for it ("Cycling {X}{1}"). */ x?: number }
   // Combat (rules/engine/combat.ts).
   | { kind: 'attacks'; obj: ObjInfo; defender: SeatId; planeswalker?: string; alone: boolean }
-  | { kind: 'attack_declared'; seat: SeatId; count: number; defenders: SeatId[]; /** The creatures declared as attackers. */ attackers?: string[]; /** The players attacked themselves (not only a planeswalker of theirs). */ players?: SeatId[] }
+  | { kind: 'attack_declared'; seat: SeatId; count: number; /** The attackers' powers added up, as they were declared. */ power?: number; defenders: SeatId[]; /** The creatures declared as attackers. */ attackers?: string[]; /** The players attacked themselves (not only a planeswalker of theirs). */ players?: SeatId[] }
   | { kind: 'blocks'; obj: ObjInfo; attacker: ObjInfo; /** false: not the first attacker this creature blocks in this declaration (509.3a). */ first?: boolean }
   | { kind: 'becomes_blocked'; obj: ObjInfo; by: ObjInfo[] }
   | { kind: 'damage'; source: ObjInfo; combat: boolean; amount: number; toSeat?: SeatId; toObj?: ObjInfo; /** How much of it was excess damage to that permanent (120.10), when any. */ excess?: number }
@@ -434,6 +434,7 @@ export function matches(
       if (w !== true) return w;
       // "Whenever this and at least three other creatures attack": this one is among the attackers.
       if (te.withThis && !(ev.attackers ?? []).includes(listener.iid)) return ev.attackers ? false : null;
+      if (te.totalPower !== undefined && (ev.power === undefined || ev.power < te.totalPower)) return ev.power === undefined ? null : false;
       return ev.count >= (te.min ?? 1);
     }
     case 'player_attacked':

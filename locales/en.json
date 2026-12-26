@@ -1549,7 +1549,9 @@
       "engineOffConfirm": "Switch it off",
       "cancel": "Cancel",
       "countersExile": "Counters…",
-      "countersExileHint": "time (suspend), void"
+      "countersExileHint": "time (suspend), void",
+      "solved": "Solved",
+      "harnessed": "Harnessed"
     },
     "handShown": {
       "theirs": "{{name}}'s hand, shown to you · {{n}}",
@@ -1674,7 +1676,8 @@
       "be_sacrificed": "Can't be sacrificed",
       "be_targeted": "Can't be the target of spells or abilities",
       "be_regenerated": "Can't be regenerated",
-      "assign_combat_damage": "Assigns no combat damage"
+      "assign_combat_damage": "Assigns no combat damage",
+      "be_attacked": "Can't be attacked"
     },
     "notes": {
       "chosenPlayers": "chosen players",
@@ -1695,7 +1698,11 @@
       "renowned": "Renowned",
       "renownedHint": "renown: it stays renowned until it leaves the battlefield",
       "monstrous": "Monstrous",
-      "monstrousHint": "monstrosity: it stays monstrous until it leaves the battlefield"
+      "monstrousHint": "monstrosity: it stays monstrous until it leaves the battlefield",
+      "solved": "Solved",
+      "solvedHint": "its “Solved” ability works from now on, until it leaves the battlefield",
+      "harnessed": "Harnessed",
+      "harnessedHint": "its ∞ ability works from now on, until it leaves the battlefield"
     },
     "number": {
       "minus": "Minus 1",
@@ -2709,7 +2716,9 @@
         "prepared": " · prepared",
         "bestowed": " · bestowed",
         "renowned": " · renowned",
-        "and": "and"
+        "and": "and",
+        "solved": " · solved",
+        "harnessed": " · harnessed"
       },
       "cantPlayer": {
         "life_change": "Life total can't change",
@@ -2738,7 +2747,9 @@
         "be_targeted": "Can't be targeted",
         "be_regenerated": "Can't be regenerated",
         "be_countered": "Can't be countered",
-        "have_counters_put": "Can't have counters put"
+        "have_counters_put": "Can't have counters put",
+        "be_attacked": "Can't be attacked",
+        "be_turned_face_up": "Can't be turned face up"
       },
       "printed": "printed",
       "printedPt": "printed {{pt}}",
@@ -2859,7 +2870,8 @@
       "tapAnother": "you need another untapped creature to tap",
       "sacrificeNames": "it needs {{n}} to sacrifice with different names",
       "noReveal": "you have no {{what}} in hand to reveal",
-      "timesTurn": "activate only {{n}} times each turn"
+      "timesTurn": "activate only {{n}} times each turn",
+      "faceUpStopped": "It can't be turned face up ({{name}})"
     },
     "sheets": {
       "emblemSub": "Emblem · stays for the rest of the game",
@@ -3337,7 +3349,16 @@
       "capAttackWhomOne": "No more than 1 creature can attack {{whom}} this combat",
       "capAttackOne": "No more than 1 creature can attack this combat",
       "capBlockOne": "{{name}} can't block with more than 1 creature this combat",
-      "capThemOne": "No more than 1 creature can attack them each combat"
+      "capThemOne": "No more than 1 creature can attack them each combat",
+      "cantAttackPhase": "{{name}} can't attack in this combat phase: only {{what}} can",
+      "cantBeAttacked": "{{name}} can't be attacked",
+      "capAll": "No more than {{n}} creatures can attack each combat",
+      "capAllOne": "No more than 1 creature can attack each combat",
+      "capBlocks": "Can't block with more than {{n}} creatures each combat",
+      "capBlocksOne": "Can't block with more than 1 creature each combat",
+      "onlyAttack": "Only {{what}} can attack in this combat phase",
+      "onlyAttackNext": "Only {{what}} can attack in the extra combat",
+      "mustAttackSeat": "Creatures must attack {{name}} each combat if able"
     },
     "sa": {
       "none": {

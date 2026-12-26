@@ -269,7 +269,7 @@ export type Condition =
   | { kind: 'controls'; who: Who; what: ObjectSpec; atLeast?: number; exactly?: number; fewerThan?: number }
   | { kind: 'compare'; left: Amount; op: Comparison; right: Amount }
   | { kind: 'turn'; whose: 'your' | 'not_your' | 'opponent' }
-  | { kind: 'kicked' | 'cast_from_graveyard' | 'cast_from_hand' | 'was_cast' | 'did' | 'did_not' | 'foretold' | 'not_exerted_this_turn' | 'suspected' | /** 702.112b, 701.37b: designations on this permanent. */ 'renowned' | 'monstrous' | 'saddled' | 'full_party' | 'cleave_paid' | 'your_combat' | 'first_combat_this_turn' | 'city_blessing' | 'gift_promised' | 'bargained' | 'your_main_phase' | 'attached' | /** "If it's a combat phase" (anyone's), as an effect resolves. */ 'any_combat' | /** This turn's attackers haven't been declared yet ("cast only before attackers are declared"). */ 'before_attackers' | /** It is a combat phase (anyone's). */ 'during_combat' }
+  | { kind: 'kicked' | 'cast_from_graveyard' | 'cast_from_hand' | 'was_cast' | 'did' | 'did_not' | 'foretold' | 'not_exerted_this_turn' | 'suspected' | /** 702.112b, 701.37b: designations on this permanent. */ 'renowned' | 'monstrous' | /** 720.3b (a Case), 701.64b: this permanent is solved / harnessed, until it leaves the battlefield. What works only then carries it: a static's or trigger's `condition`, an activated ability's `restriction` (702.169, 702.186). The keyword actions `solve` and `harness` give it. */ 'solved' | 'harnessed' | 'saddled' | 'full_party' | 'cleave_paid' | 'your_combat' | 'first_combat_this_turn' | 'city_blessing' | 'gift_promised' | 'bargained' | 'your_main_phase' | 'attached' | /** "If it's a combat phase" (anyone's), as an effect resolves. */ 'any_combat' | /** This turn's attackers haven't been declared yet ("cast only before attackers are declared"). */ 'before_attackers' | /** It is a combat phase (anyone's). */ 'during_combat' }
   /** The object the ability is about passes this filter ("if it's a creature card"). */
   | { kind: 'that_is'; what: ObjectSpec; /** About what this resolution's last effect moved ("if another Desert was returned this way", "if you put a Cave onto the battlefield this way"), not what the trigger is about. */ justMoved?: true }
   /** 702.138b: it was cast from a graveyard with an escape ability (the spell, or the permanent that spell became). */
@@ -353,6 +353,8 @@ export type Effect =
   | { kind: 'damage'; to: ObjectSpec | Who | 'any_target' | 'target_player_or_planeswalker'; /** Number of targets when `to` is a string target ("up to two targets"). */ targets?: number; upTo?: boolean; amount: Amount; /** Default: this card. */ source?: ObjectSpec; /** "Divided as you choose among" the targets: each gets at least 1 (601.2d). */ divided?: boolean; /** "If a permanent dealt damage this way would die this turn, exile it instead." */ exileIfWouldDie?: boolean }
   | { kind: 'gain_life'; who: Who; amount: Amount }
   | { kind: 'lose_life'; who: Who; amount: Amount }
+  /** "Choose two target players. Until your next turn, each creature they control attacks the other chosen player each combat if able" (508.1d): `count` players are targeted, and each one's creatures (later ones too, 611.2c) must attack another of them. */
+  | { kind: 'must_attack_each_other'; who: 'target_player' | 'target_opponent'; count: number; duration: Duration }
   /** A creature already on the battlefield becomes an attacking creature (508.4: it never "attacked"), attacking `whom`. */
   | { kind: 'join_attack'; what: ObjectSpec; whom: 'that_player' | 'chosen' }
   | { kind: 'destroy'; what: ObjectSpec; noRegenerate?: boolean; /** "Destroy one of them at random": one of the objects `what` names, picked by a die roll everyone sees. */ random?: boolean }
@@ -468,7 +470,7 @@ export type Effect =
   | { kind: 'multiply_damage'; who: Who; factor: number; permanentsToo?: boolean; duration: Duration }
   | { kind: 'extra_land'; who: Who; amount: number; duration: Duration }
   | { kind: 'extra_turn'; who: Who; /** "During that turn, power-up abilities can't be activated." */ noPowerUp?: boolean }
-  | { kind: 'extra_combat'; untap?: ObjectSpec; /** "followed by an additional main phase". */ thenMainPhase?: boolean }
+  | { kind: 'extra_combat'; untap?: ObjectSpec; /** "Only land creatures can attack during that combat phase" (508.1c): the creatures that can, in that phase alone. */ only?: ObjectSpec; /** "followed by an additional main phase". */ thenMainPhase?: boolean }
   | { kind: 'remove_from_combat'; what: ObjectSpec }
   /** "When you do, …": a new trigger made on resolution, with its own targets (rule 603.12). */
   | { kind: 'reflexive'; effects: Effect[]; /** "When you discard one or more nonland cards this way, … that many": the number the new trigger carries (`{ ref: 'that_much' }` inside it); it triggers only when this is 1 or more. */ amount?: Amount }
@@ -541,7 +543,7 @@ export type TriggerEvent =
   | { on: 'mana_ability_resolves'; what: ObjectSpec }
   | { on: 'blocks' | 'becomes_blocked'; what: ObjectSpec; /** "blocks a creature": once for each attacker it blocks (509.3b), not once for the block (509.3a). */ perAttacker?: boolean }
   /** "Whenever you attack" (with at least `min` creatures). */
-  | { on: 'attack_declared'; who: 'you' | 'opponent' | 'any'; min?: number; /** Triggers once for each player attacked. */ perPlayerAttacked?: boolean; /** "Whenever this and at least N other creatures attack": this creature is one of the attackers (`min` counts it). */ withThis?: boolean }
+  | { on: 'attack_declared'; who: 'you' | 'opponent' | 'any'; min?: number; /** "… with creatures with total power N or greater": the attackers' powers as they are declared add up to at least this. */ totalPower?: number; /** Triggers once for each player attacked. */ perPlayerAttacked?: boolean; /** "Whenever this and at least N other creatures attack": this creature is one of the attackers (`min` counts it). */ withThis?: boolean }
   /** "When this Class becomes level N." */
   | { on: 'level_reached'; level: number }
   | { on: 'cycles'; who: 'you' | 'opponent' | 'any'; what: ObjectSpec; /** "cycle or discard" (702.29d): a plain discard counts too. */ orDiscard?: boolean }
@@ -624,6 +626,10 @@ export type StaticEffect =
         | 'gain_life' | 'lose_life' | 'life_change' | 'have_combat_damage_prevented' | 'search_libraries' | 'be_targeted' | 'be_sacrificed' | 'be_regenerated' | 'draw_extra' | 'win' | 'lose' | 'have_counters_put' | 'attack_same_player_again' | 'attack_owner' | 'have_keyword'
         /** "Assigns no combat damage" (510.1: it's in combat but deals none). */
         | 'assign_combat_damage'
+        /** "It can't be attacked" (508.1c), about a planeswalker: nothing can be declared attacking it; one already attacking it still is. */
+        | 'be_attacked'
+        /** "It can't be turned face up" (708): neither by its controller's special action (116.2b) nor by an effect. */
+        | 'be_turned_face_up'
         /** "You can't play lands" (with `who`): 305.2's land plays are barred, whatever would allow one. */
         | 'play_lands'
         /** "Damage can't be prevented" (615.12): all damage, or with `what` the damage those sources would deal; prevention effects and protection don't reduce it. */
@@ -645,7 +651,8 @@ export type StaticEffect =
       counter?: string;
       /**
        * A cap on a whole declaration: with `who` and 'block', those players "can't block with more than
-       * `limit` creatures"; with 'attack_you', "no more than `limit` creatures can attack you each combat".
+       * `limit` creatures"; with 'attack_you', "no more than `limit` creatures can attack you each combat"; with
+       * 'attack', "no more than `limit` creatures can attack each combat" (whoever they attack, 508.1c).
        */
       limit?: number;
       /** With 'attack_you': "… or planeswalkers you control": attacking a planeswalker of that player is covered too (506.2, 508.1c). Without it only the player is. */
@@ -662,7 +669,7 @@ export type StaticEffect =
    * creatures able to block it do so". `whom`: "attacks you each combat if able" (the source's
    * controller), "attacks an opponent of yours".
    */
-  | { kind: 'must'; what: ObjectSpec; action: 'attack' | 'block' | 'be_blocked'; all?: boolean; /** Attacks you / an opponent of yours / an opponent with the most life among your opponents (ties: the attacker's choice among them). */ whom?: 'you' | 'opponent' | 'opponent_most_life' }
+  | { kind: 'must'; what: ObjectSpec; action: 'attack' | 'block' | 'be_blocked'; all?: boolean; /** Attacks you / an opponent of yours / an opponent with the most life among your opponents (ties: the attacker's choice among them). */ whom?: 'you' | 'opponent' | 'opponent_most_life' | { /** That player, by seat: what the engine writes for an effect that chose the player (`must_attack_each_other`), never a record. */ seat: number } }
   /** "can block an additional creature each combat"; 'any': "can block any number of creatures". */
   | { kind: 'extra_block'; what: ObjectSpec; amount: number | 'any' }
   /** "You may cast … without paying their mana costs" as a standing permission. */

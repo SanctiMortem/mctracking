@@ -285,7 +285,7 @@ function slotsAndAliases(effects: Effect[]): { slots: TargetSlot[]; aliases: Rec
       if (firstPlayerSlot[w]) aliases[`p${i}`] = firstPlayerSlot[w];
       else {
         firstPlayerSlot[w] = `p${i}`;
-        out.push({ slot: `p${i}`, effectIndex: i, kind: 'player', ...(e.kind === 'target' && e.anyNumber ? { min: 0, max: 99 } : e.kind === 'target' && e.upTo ? { min: 0, max: e.upTo } : { min: 1, max: 1 }) });
+        out.push({ slot: `p${i}`, effectIndex: i, kind: 'player', ...(e.kind === 'must_attack_each_other' ? { min: e.count, max: e.count } : e.kind === 'target' && e.anyNumber ? { min: 0, max: 99 } : e.kind === 'target' && e.upTo ? { min: 0, max: e.upTo } : { min: 1, max: 1 }) });
       }
     }
     if (w === 'any_target' || w === 'target_player_or_planeswalker') {
@@ -3062,6 +3062,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         if (iids === null) return manual('turn it face up');
         for (const iid of iids) {
           if (!table.cards[iid]?.faceDown && moved[iid] !== 'battlefield') continue;
+          const stopped = table.cards[iid].faceDown ? ctx.rules?.cantTurnFaceUp?.(iid) : null;
+          if (stopped) { say(`The face-down permanent can't be turned face up (${stopped})`); continue; }
           // 701.40g, 701.58g: an instant or sorcery card that would turn face up is revealed and stays face down (nothing "turned face up").
           const real = table.defs[table.cards[iid].defId];
           if (table.cards[iid].faceDown && /\b(Instant|Sorcery)\b/.test((real?.typeLine ?? '').split(' — ')[0])) { manual(`the face-down card is revealed: ${real.name}. An instant or sorcery card stays face down (701.40g): the engine left it so`); continue; }
@@ -4317,7 +4319,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         if (e.untap) { const iids = objects(e.untap, i); if (iids?.length) out.tableEvents.push({ type: 'tap', seat: me, iids, tapped: false }); }
         // "After this main phase, an additional combat phase followed by an additional main phase" (500.8):
         // from a main phase the extra combat comes after a main phase, with one more after it.
-        out.overlayEvents.push({ type: 'extra_combat', ...(srcName ? { source: srcName } : {}), ...(e.thenMainPhase ? { afterMain: true } : {}) });
+        out.overlayEvents.push({ type: 'extra_combat', ...(srcName ? { source: srcName } : {}), ...(e.thenMainPhase ? { afterMain: true } : {}), ...(e.only ? { only: { what: e.only, by: me, ...(srcName ? { source: srcName } : {}) } } : {}) });
         return;
       }
       case 'extra_turn': {
@@ -4856,6 +4858,18 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const abilities = e.abilities.map((a) => (a.kind === 'triggered' || a.kind === 'static' || a.kind === 'activated' ? { ...a, zone: 'command' as const } : a));
         const def = { ...customTokenDef({ name: `${item.source.name} emblem`, typeLine: 'Emblem', abilities }), power: null, toughness: null };
         for (const seat of who) if (table.players[seat]) out.tableEvents.push({ type: 'token_create', seat, def, count: 1, emblem: true });
+        return;
+      }
+      case 'must_attack_each_other': {
+        // 508.1d, 611.2c: a requirement on whatever creatures each of them controls as attackers are declared, later ones too.
+        // Each of the players still a legal target is bound (608.2b); "the other chosen player" is whoever was chosen with them.
+        const bound = (legal[`p${i}`] ?? []).flatMap((t) => ('seat' in t ? [t.seat] : []));
+        const chosen = (item.targets[`p${i}`] ?? []).flatMap((t) => ('seat' in t ? [t.seat] : []));
+        for (const seat of bound) for (const other of chosen) {
+          if (other === seat || !live.includes(other)) continue;
+          out.overlayEvents.push({ type: 'player_effect', effect: { seat, rule: { kind: 'must', what: { quantifier: 'each', types: ['creature'], controller: 'you' }, action: 'attack', whom: { seat: other } }, until: e.duration, by: me, turn: table.turn, source: item.source.name } });
+          say(`Creatures ${seatName(seat)} controls attack ${seatName(other)} each combat if able`);
+        }
         return;
       }
       case 'target': {

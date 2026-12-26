@@ -37,6 +37,7 @@ export function dutyName(state: TableState, d: CombatDuty, viewer: SeatId): stri
     case 'attack':
       if (d.whom === 'you') return d.controller === viewer ? tw('duty.attackYou') : tw('duty.attackSeat', { name: seatWord(state, d.controller, viewer) });
       if (d.whom === 'opponent') return d.controller === viewer ? tw('duty.attackYourOpponent') : tw('duty.attackOpponentOf', { name: seatWord(state, d.controller, viewer) });
+      if (typeof d.whom === 'object') return d.whom.seat === viewer ? tw('duty.attackYou') : tw('duty.attackSeat', { name: seatWord(state, d.whom.seat, viewer) });
       if (d.whom === 'opponent_most_life') return tw('duty.attackMostLife');
       return tw('duty.attack');
   }

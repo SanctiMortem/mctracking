@@ -115,7 +115,7 @@ export function layeredLines(state: TableState, iid: string, engine: PtEngine | 
   // S-17: goaded by another permanent's static (an Aura: "enchanted creature is goaded"), and "can't attack / block".
   const goads = statics.filter((s) => s.effect.kind === 'goaded');
   if (goads.length && !card.goadedBy?.length) out.push({ key: 'goaded', text: tw('layered.goaded'), sources: uniq(goads.flatMap((s) => src(s.sourceIid))) });
-  const CANT = ['attack', 'block', 'untap', 'activate_abilities', 'be_blocked', 'attack_you', 'be_sacrificed', 'be_targeted', 'be_regenerated', 'assign_combat_damage'];
+  const CANT = ['attack', 'block', 'untap', 'activate_abilities', 'be_blocked', 'attack_you', 'be_sacrificed', 'be_targeted', 'be_regenerated', 'assign_combat_damage', 'be_attacked'];
   for (const s of statics) {
     const e = s.effect;
     // "Can't be blocked except by creatures with haste" (an activated Gingerbrute): the exception said with it.
@@ -124,7 +124,8 @@ export function layeredLines(state: TableState, iid: string, engine: PtEngine | 
     const blockers = e.kind === 'cant' && e.action === 'be_blocked' && e.by && !e.whom && !except ? theirWords(state, e.by, s.controller, viewer, true) : undefined;
     if (e.kind !== 'cant' || !e.what || !CANT.includes(e.action) || (e.by && !except && !blockers) || e.whom) continue;
     // Its own words about itself ("This creature can't block") are printed on it: only another permanent's rule is news.
-    if (!s.fromEffect && s.sourceIid === iid) continue;
+    // ("… as long as it's attached to a creature, it can't be attacked" comes and goes: said while it holds.)
+    if (!s.fromEffect && s.sourceIid === iid && e.action !== 'be_attacked') continue;
     // "Can't attack you": whom, by name on the others' phones; nothing on that player's own creatures, which can't attack them anyway.
     if (e.action === 'attack_you' && s.controller === now.controller) continue;
     const whom = e.action === 'attack_you' && s.controller !== undefined && s.controller !== viewer ? state.players[s.controller]?.name : undefined;

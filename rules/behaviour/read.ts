@@ -2239,6 +2239,22 @@ export function readLine(rawLine: string, isSpell: boolean, ctx: ReaderContext):
     return read.length === 1 && read[0].kind === 'activated' && !read[0].restriction
       ? [{ ...read[0], keyword: 'boast', oncePerTurn: true, restriction: { kind: 'this_turn', event: { on: 'attacks', what: { quantifier: 'this' } } } }] : [{ kind: 'unparsed', text: rawLine }];
   }
+  // 702.169a, 720.3a: "To solve — [condition]" is "At the beginning of your end step, if [condition] and this Case is not solved, it becomes solved."
+  const toSolve = rawLine.match(/^To solve — (.+?)\.?$/);
+  if (toSolve) {
+    const met = readCondition(toSolve[1]);
+    return typeof met === 'string' ? [{ kind: 'unparsed', text: rawLine }]
+      : [{ kind: 'triggered', event: { on: 'step', step: 'end', whose: 'your' }, condition: { kind: 'and', of: [met, { kind: 'not', of: { kind: 'solved' } }] }, effects: [{ kind: 'keyword_action', name: 'solve', what: { quantifier: 'this' }, rule: '720.3' }] }];
+  }
+  // 702.169b-d, 702.186b: "Solved — [ability]" / "∞ — [ability]" works only while this permanent is solved / harnessed.
+  const while_ = rawLine.match(/^(Solved|∞) — ([\s\S]+)$/);
+  if (while_) {
+    const only: Condition = { kind: while_[1] === 'Solved' ? 'solved' : 'harnessed' };
+    const read = readLine(while_[2], false, ctx);
+    const both = (c: Condition | undefined): Condition => (c === undefined ? only : { kind: 'and', of: [only, c] });
+    if (read.some((a) => !['static', 'triggered', 'activated'].includes(a.kind) || (a.kind === 'triggered' && a.condition !== undefined))) return [{ kind: 'unparsed', text: rawLine }];
+    return read.map((a) => (a.kind === 'activated' ? { ...a, restriction: both(a.restriction) } : a.kind === 'triggered' ? { ...a, condition: only, conditionOnTrigger: true } : a.kind === 'static' ? { ...a, condition: both(a.condition) } : a));
+  }
   activeCtx = ctx;
   // 702.178a: "Max speed — [ability]" works only while its controller's speed is 4, and the engine doesn't track speed
   // (702.179): left unread, so the card says "by hand" instead of having the ability all the time.

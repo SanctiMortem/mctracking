@@ -487,6 +487,22 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
       return;
     }
 
+    // 720.3a: a Case becomes solved; 701.64a: a permanent becomes harnessed. Kept on the permanent until it leaves
+    // the battlefield (not copied, 720.3b, 701.64b): what works only then asks for it (702.169, 702.186).
+    case 'solve':
+    case 'harness': {
+      const key = name === 'solve' ? 'solved' : 'harnessed';
+      const iids = h.objects(e.what ?? self, i);
+      if (iids === null) return h.manual(`${name} (which permanent)`);
+      for (const iid of iids) {
+        if (h.zoneNow(iid) !== 'battlefield' || h.table.cards[iid].chosen?.[key]) continue;
+        h.out.tableEvents.push({ type: 'choose', seat: h.me, iid, key, value: '1' });
+        h.say(`${nameOf(h, iid)} is ${key}`);
+        h.keywordEvent(h.me, name, iid);
+      }
+      return;
+    }
+
     // 701.60: the creature becomes suspected (menace and "can't block") until it leaves or is told otherwise.
     case 'suspect': {
       const iids = h.objects(e.what ?? self, i);

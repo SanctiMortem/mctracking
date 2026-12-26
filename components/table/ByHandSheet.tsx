@@ -118,7 +118,7 @@ const CHOICE_KEYS: { key: string; label: string }[] = [
   { key: 'basic_land_type', label: 'byHand.mark.landType' },
 ];
 /** What the engine keeps on a card for itself (links, doors, preparation): not a mark to set or clear here. */
-const ENGINE_KEYS = /^(door\d|exiledWith|createdWith|castBy|prepared|exertedBy|level|suspected|saddled|exerted|renowned)$/;
+const ENGINE_KEYS = /^(door\d|exiledWith|createdWith|castBy|prepared|exertedBy|level|suspected|saddled|exerted|renowned|solved|harnessed)$/;
 const COLOURS: [string, string][] = [['W', 'white'], ['U', 'blue'], ['B', 'black'], ['R', 'red'], ['G', 'green']];
 const FIELD_COUNTERS = ['+1/+1', '-1/-1', 'shield', 'stun'];
 const EXILE_COUNTERS = ['time'];
@@ -153,6 +153,9 @@ export function CardByHandSheet({ state, rules, iid, onClose }: { state: TableSt
   const delayed = (ov.delayed ?? []).filter((d) => d.objects.includes(iid) || d.tracked?.includes(iid) || d.source === iid);
   const coming = delayed.length ? pendingAll(state, SEAT) : [];
   const chosen = Object.entries(card.chosen ?? {}).filter(([k]) => !ENGINE_KEYS.test(k));
+  // 720.3b, 701.64b: a Case may be solved, an Infinity Stone harnessed.
+  const typeWords = card.faceDown ? '' : def?.typeLine ?? '';
+  const isCase = /\bCase\b/.test(typeWords) || !!card.chosen?.solved, isStone = /\bInfinity Stone\b/.test(typeWords) || !!card.chosen?.harnessed;
   const isClass = (!card.faceDown && /\bClass\b/.test(def?.typeLine ?? '')) || card.chosen?.level !== undefined;
   const others = livePlayers(state).filter((p) => p.seat !== card.controller);
   const copyables = field ? [...new Map(state.players.flatMap((p) => p.zones.battlefield).filter((x) => x !== iid && !state.cards[x]?.faceDown).map((x) => [state.cards[x].copyOf ?? state.cards[x].defId, x] as const)).entries()].slice(0, 30) : [];
@@ -243,6 +246,8 @@ export function CardByHandSheet({ state, rules, iid, onClose }: { state: TableSt
             <IconChip icon="zap" label={tw('byHand.exerted')} active={card.chosen?.exerted !== undefined} onPress={() => (card.chosen?.exerted !== undefined ? run([{ type: 'choose', seat: SEAT, iid, key: 'exerted', value: null }, { type: 'choose', seat: SEAT, iid, key: 'exertedBy', value: null }], undefined, false) : run([{ type: 'choose', seat: SEAT, iid, key: 'exerted', value: String(state.turn) }, { type: 'choose', seat: SEAT, iid, key: 'exertedBy', value: String(card.controller) }], undefined, false))} />
             <IconChip icon="anchor" label={tw('byHand.saddled')} active={card.chosen?.saddled === String(state.turn)} onPress={() => flag('saddled', card.chosen?.saddled === String(state.turn), String(state.turn))} />
             <IconChip icon="star" label={tw('byHand.renowned')} active={!!card.chosen?.renowned} onPress={() => flag('renowned', !!card.chosen?.renowned, 'renowned')} />
+            {isCase ? <IconChip icon="check-circle" label={tw('byHand.solved')} active={!!card.chosen?.solved} onPress={() => flag('solved', !!card.chosen?.solved, '1')} /> : null}
+            {isStone ? <IconChip icon="link" label={tw('byHand.harnessed')} active={!!card.chosen?.harnessed} onPress={() => flag('harnessed', !!card.chosen?.harnessed, '1')} /> : null}
           </View>
 
           {!blind ? <SectionLabel>{tw('byHand.copy')}</SectionLabel> : null}

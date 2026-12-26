@@ -165,7 +165,7 @@ const CONDITIONS: Record<string, string> = {
   did: 'that was done', did_not: "that wasn't done", kicked: 'it was kicked', foretold: 'it was foretold', cleave_paid: 'its cleave cost was paid', alt_cost_paid: 'its alternative cost was paid',
   cast_from_graveyard: 'it was cast from a graveyard', cast_from_hand: 'it was cast from a hand', was_cast: 'it was cast', cast_this_way: 'it was cast this way', escaped: 'it escaped',
   gift_promised: 'the gift was promised', city_blessing: "you have the city's blessing", full_party: 'you have a full party',
-  renowned: 'it is renowned', monstrous: 'it is monstrous', saddled: 'it is saddled', suspected: 'it is suspected',
+  renowned: 'it is renowned', monstrous: 'it is monstrous', saddled: 'it is saddled', suspected: 'it is suspected', solved: 'it is solved', harnessed: 'it is harnessed',
   any_combat: "it's a combat phase", your_combat: "it's combat on your turn", your_main_phase: "it's your main phase", first_combat_this_turn: "it's the first combat phase this turn", not_exerted_this_turn: "it hasn't been exerted this turn",
 };
 
@@ -222,6 +222,7 @@ export function pastEventWords(ev: Record<string, unknown> | undefined): string 
   switch (on) {
     case 'attack_declared': {
       const min = typeof ev.min === 'number' ? ev.min : 1;
+      if (typeof ev.totalPower === 'number') return `${who} attacked with creatures with total power ${ev.totalPower} or greater`;
       return min > 1 ? `${who} attacked with ${NUM[min] ?? min} or more creatures` : `${who} attacked`;
     }
     case 'attacks': return `${what('a creature')} attacked`;
@@ -394,6 +395,7 @@ function ruleWords(r: StaticEffect): string {
       const acts: Record<string, string> = {
         attack_you: "can't attack you", attack_owner: "can't attack its owner", lose: "can't lose the game", win: "can't win the game",
         draw_extra: "can't draw extra cards", be_countered: "can't be countered",
+        be_attacked: "can't be attacked",
         assign_combat_damage: manyOf ? 'deal no combat damage' : 'deals no combat damage',
         have_counters_put: "can't have counters put on it", have_keyword: `can't have ${r.detail ?? 'that ability'}`, attack_same_player_again: "can't attack the same player again",
       };
@@ -637,7 +639,8 @@ function say(raw: Effect, st: WordsState): string {
       case 'fight': return `${specWords(e.a)} fights ${specWords(e.b)}`;
       case 'remove_from_combat': return `remove ${what} from combat`;
       case 'extra_turn': return `${by(e.who, 'take')} an extra turn`;
-      case 'extra_combat': return `there is an additional combat phase${e.thenMainPhase ? ' and main phase' : ''} after this one${e.untap ? ` (untap ${specWords(e.untap)})` : ''}`;
+      case 'extra_combat': return `there is an additional combat phase${e.thenMainPhase ? ' and main phase' : ''} after this one${e.untap ? ` (untap ${specWords(e.untap)})` : ''}${e.only ? `; only ${specWords({ ...e.only, quantifier: 'each' }, true)} can attack in it` : ''}`;
+      case 'must_attack_each_other': return `choose ${e.count} ${whoWords(e.who)}s: the creatures each controls attack the other each combat if able${FOR_NOW[e.duration] ?? ''}`;
       case 'extra_land': return `${mayDo(e.who)} play ${e.amount === 1 ? 'an additional land' : `${e.amount} additional lands`}${FOR_NOW[e.duration] ?? ''}`;
       case 'end_turn': return 'end the turn';
       case 'end_combat': return 'end the combat phase';
