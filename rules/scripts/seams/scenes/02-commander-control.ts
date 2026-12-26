@@ -9,6 +9,9 @@ const tappedOf = (s: Seam, name: string, seat: number) => s.perms(name, seat as 
 // A face-down card is followed by its id, since it has no name.
 const keep = (s: Seam, name: string) => { (s as any).kept = (s as any).findAny(name, 0, 'battlefield'); };
 const kept = (s: Seam) => (s as any).chars((s as any).kept);
+// An Aura that gives control, put on by a move by hand (not `s.attached`), so the engine settles who controls the creature before play starts.
+// (A creature under another player's control is named by its id, `s.one(name)`, where the kit looks names up among a player's own cards.)
+const worn = (s: Seam, aura: string, to: string, seat: number, toSeat: number) => (s as any).act({ kind: 'manual', seat, events: [{ type: 'attach', seat, iid: (s as any).findAny(aura, seat, 'battlefield'), to: (s as any).findAny(to, toSeat, 'battlefield') }] }, `attaches ${aura}`);
 
 export default scenes([
   {
@@ -72,7 +75,7 @@ export default scenes([
     setup: "You: commander Aerid Konstrari on the battlefield with two +1/+1 counters. Opp: Control Magic attached to Aerid. Cara: Lab Blink in hand.",
     steps: ['Cara casts Lab Blink on Aerid', 'Everything resolves'],
     seats: [{ command: [AERID] }, { battlefield: ['Control Magic'] }, { hand: ['Lab Blink'] }],
-    play: (s) => { s.bring(AERID); s.counters(AERID, '+1/+1', 2); s.attached('Control Magic', AERID, 1, 0); s.casts('Lab Blink', 2, { at: AERID }); s.mark('before it resolves'); s.all_(); },
+    play: (s) => { s.bring(AERID); s.counters(AERID, '+1/+1', 2); worn(s, 'Control Magic', AERID, 1, 0); s.casts('Lab Blink', 2, { at: AERID }); s.mark('before it resolves'); s.all_(); },
     facts: [
       { ask: 'Who controls Aerid before Lab Blink resolves?', be: 'Opp', rule: '613.1b', at: 'before it resolves', see: (s) => s.controller(AERID) },
       { ask: 'Who controls Aerid at the end?', be: 'You', rule: '400.7', see: (s) => s.controller(AERID) },
@@ -87,7 +90,7 @@ export default scenes([
     setup: 'You: Grasp of Fate in hand. Opp: commander Atla Palani on the battlefield. Cara: commander Fynn, the Fangbearer on the battlefield, Sundering Growth in hand. Dani: Lab Ox.',
     steps: ['You cast Grasp of Fate; its trigger targets Atla, Fynn and Lab Ox and resolves', 'If asked about the command zone, Opp says yes and Cara says no', 'Cara casts Sundering Growth on Grasp of Fate (Cara has no tokens); everything resolves'],
     seats: [{ hand: ['Grasp of Fate'] }, { command: [ATLA] }, { command: [FYNN], hand: ['Sundering Growth'] }, { battlefield: ['Lab Ox'] }],
-    play: (s) => { s.bring(ATLA, 1); s.bring(FYNN, 2); s.choose(0, ATLA).choose(0, FYNN).choose(0, 'Lab Ox'); s.yes(1); s.no(2); s.casts('Grasp of Fate', 0); s.all_(); s.mark('after the exile'); s.casts('Sundering Growth', 2, { at: 'Grasp of Fate' }); s.all_(); },
+    play: (s) => { s.bring(ATLA, 1); s.bring(FYNN, 2); s.choose(0, ATLA, FYNN, 'Lab Ox'); s.yes(1); s.no(2); s.casts('Grasp of Fate', 0); s.all_(); s.mark('after the exile'); s.casts('Sundering Growth', 2, { at: 'Grasp of Fate' }); s.all_(); },
     facts: [
       { ask: 'After the exile, where are Atla, Fynn and Lab Ox?', be: ['Opp command', 'Cara exile', 'Dani exile'], rule: '903.9a, 610.3', at: 'after the exile', see: (s) => [s.where(ATLA), s.where(FYNN), s.where('Lab Ox')] },
       { ask: 'Where is Atla at the end?', be: 'Opp command', rule: '610.3, 400.7', see: (s) => s.where(ATLA) },
@@ -182,7 +185,7 @@ export default scenes([
     setup: 'You: commander Skullbriar, the Walking Grave on the battlefield with ten +1/+1 counters (11/11, haste). Opp: Act of Treason in hand. Cara and Dani: one Island each. Nobody has been dealt damage yet.',
     steps: ['You attack Cara with Skullbriar; no blocks; damage; its trigger resolves', "In Opp's next turn, first main phase, Opp casts Act of Treason on Skullbriar", 'Opp attacks Cara with Skullbriar; no blocks; damage; its trigger resolves'],
     seats: [{ command: [SKULL] }, { hand: ['Act of Treason'] }, { battlefield: ['Island'] }, { battlefield: ['Island'] }],
-    play: (s) => { s.bring(SKULL); s.counters(SKULL, '+1/+1', 10); s.attacks([[SKULL, 2]], 2); s.blocks(); s.damage(); s.mark('after the first hit'); s.turnOf(1, 'main1'); s.casts('Act of Treason', 1, { at: SKULL }); s.all_(); s.attacks([[SKULL, 2]], 2); s.blocks(); s.damage(); },
+    play: (s) => { s.bring(SKULL); s.counters(SKULL, '+1/+1', 10); s.attacks([[SKULL, 2]], 2); s.blocks(); s.damage(); s.mark('after the first hit'); s.turnOf(1, 'main1'); s.casts('Act of Treason', 1, { at: SKULL }); s.all_(); s.attacks([[s.one(SKULL), 2]], 2); s.blocks(); s.damage(); },
     facts: [
       { ask: "Cara's life after the first attack (starts at 40)", be: 29, rule: '510.2', at: 'after the first hit', see: (s) => s.life(2) },
       { ask: "Has Cara lost the game after the second attack?", be: true, rule: '903.10a, 704.6c', see: (s) => s.lost(2) },
@@ -277,7 +280,7 @@ export default scenes([
     setup: "You: commander Fynn, the Fangbearer on the battlefield, Hallowed Burial in hand. Opp: Control Magic attached to Cara's commander. Cara: commander Atla Palani on the battlefield. Dani: Lab Ox.",
     steps: ['You cast Hallowed Burial; it resolves', 'If asked about the command zone, You says no and Cara says yes'],
     seats: [{ command: [FYNN], hand: ['Hallowed Burial'] }, { battlefield: ['Control Magic'] }, { command: [ATLA] }, { battlefield: ['Lab Ox'] }],
-    play: (s) => { s.bring(FYNN); s.bring(ATLA, 2); s.attached('Control Magic', ATLA, 1, 2); s.no(0); s.yes(2); s.casts('Hallowed Burial', 0); s.all_(); },
+    play: (s) => { s.bring(FYNN); s.bring(ATLA, 2); worn(s, 'Control Magic', ATLA, 1, 2); s.no(0); s.yes(2); s.casts('Hallowed Burial', 0); s.all_(); },
     facts: [
       { ask: 'Where is Fynn at the end?', be: 'You library', rule: '903.9b', see: (s) => s.where(FYNN) },
       { ask: 'Where is Atla at the end?', be: 'Cara command', rule: '903.9b', see: (s) => s.where(ATLA) },
@@ -317,7 +320,7 @@ export default scenes([
     setup: "You: commanders Gut, True Soul Zealot and Agent of the Iron Throne (its Background), both on the battlefield; Lab Ox; Lab Kill in hand. Opp: Control Magic attached to Gut, Lab Bear. Cara: Lab Zap in hand.",
     steps: ["You cast Lab Kill on Opp's Lab Bear; everything resolves", "Cara casts Lab Zap on You's Lab Ox; everything resolves"],
     seats: [{ command: [GUT, 'Agent of the Iron Throne'], battlefield: ['Lab Ox'], hand: ['Lab Kill'] }, { battlefield: ['Control Magic', 'Lab Bear'] }, { hand: ['Lab Zap'] }],
-    play: (s) => { s.bring(GUT); s.bring('Agent of the Iron Throne'); s.attached('Control Magic', GUT, 1, 0); s.casts('Lab Kill', 0, { at: 'Lab Bear' }); s.all_(); s.mark('Lab Bear died'); s.casts('Lab Zap', 2, { at: 'Lab Ox' }); s.all_(); },
+    play: (s) => { s.bring(GUT); s.bring('Agent of the Iron Throne'); worn(s, 'Control Magic', GUT, 1, 0); s.casts('Lab Kill', 0, { at: 'Lab Bear' }); s.all_(); s.mark('Lab Bear died'); s.casts('Lab Zap', 2, { at: 'Lab Ox' }); s.all_(); },
     facts: [
       { ask: 'Lives of You, Opp and Cara after Lab Bear died (all start at 40)', be: [39, 40, 39], rule: '109.5, 603.3a', at: 'Lab Bear died', see: (s) => [s.life(0), s.life(1), s.life(2)] },
       { ask: 'Lives of You, Opp and Cara at the end', be: [39, 40, 39], rule: '109.5, 603.3a', see: (s) => [s.life(0), s.life(1), s.life(2)] },
@@ -330,7 +333,7 @@ export default scenes([
     setup: "You: Act of Treason in hand. Opp: Control Magic, attached to Cara's Lab Ox since earlier turns. Cara: Lab Ox (owner), Sundering Growth in hand, no tokens.",
     steps: ['You cast Act of Treason on Lab Ox; it resolves', 'You attack Cara with Lab Ox; no blocks; damage', "The game goes to Opp's first main phase", 'Cara casts Sundering Growth on Control Magic; it resolves'],
     seats: [{ hand: ['Act of Treason'] }, { battlefield: ['Control Magic'] }, { battlefield: ['Lab Ox'], hand: ['Sundering Growth'] }],
-    play: (s) => { s.attached('Control Magic', 'Lab Ox', 1, 2); s.casts('Act of Treason', 0, { at: 'Lab Ox' }); s.all_(); s.mark('after Act of Treason'); s.attacks([['Lab Ox', 2]], 2); s.blocks(); s.damage(); s.turnOf(1, 'main1'); s.mark('Opp main'); s.casts('Sundering Growth', 2, { at: 'Control Magic' }); s.all_(); },
+    play: (s) => { worn(s, 'Control Magic', 'Lab Ox', 1, 2); s.casts('Act of Treason', 0, { at: 'Lab Ox' }); s.all_(); s.mark('after Act of Treason'); s.attacks([[s.one('Lab Ox'), 2]], 2); s.blocks(); s.damage(); s.turnOf(1, 'main1'); s.mark('Opp main'); s.casts('Sundering Growth', 2, { at: 'Control Magic' }); s.all_(); },
     facts: [
       { ask: 'Who controls Lab Ox after Act of Treason?', be: 'You', rule: '613.7, 613.1b', at: 'after Act of Treason', see: (s) => s.controller('Lab Ox') },
       { ask: "Cara's life at the end (starts at 40)", be: 37, rule: '510.2', see: (s) => s.life(2) },
@@ -343,7 +346,7 @@ export default scenes([
     setup: "You: Goblin Bombardment, Act of Treason as the only card in hand. Opp: Lab Ox with Opp's Skullclamp attached, empty hand. Cara: one Island.",
     steps: ["You cast Act of Treason on Lab Ox; it resolves", 'You attack Cara with Lab Ox; no blocks; damage', 'In the second main phase You activate Goblin Bombardment, sacrificing Lab Ox, targeting Cara; everything resolves'],
     seats: [{ battlefield: ['Goblin Bombardment'], hand: ['Act of Treason'] }, { battlefield: ['Lab Ox', 'Skullclamp'] }, { battlefield: ['Island'] }],
-    play: (s) => { s.attached('Skullclamp', 'Lab Ox', 1); s.casts('Act of Treason', 0, { at: 'Lab Ox' }); s.all_(); s.attacks([['Lab Ox', 2]], 2); s.blocks(); s.damage(); s.mark('after combat'); s.activate('Goblin Bombardment', 0, 0, { at: ['Cara', 'Lab Ox'] }); s.all_(); },
+    play: (s) => { s.attached('Skullclamp', 'Lab Ox', 1); s.casts('Act of Treason', 0, { at: 'Lab Ox' }); s.all_(); s.attacks([[s.one('Lab Ox'), 2]], 2); s.blocks(); s.damage(); s.mark('after combat'); s.activate('Goblin Bombardment', 0, 0, { at: ['Cara', 'Lab Ox'] }); s.all_(); },
     facts: [
       { ask: "Cara's life after combat (starts at 40)", be: 36, rule: '301.5d', at: 'after combat', see: (s) => s.life(2) },
       { ask: 'Who controls Skullclamp after combat?', be: 'Opp', rule: '301.5d', at: 'after combat', see: (s) => s.controller('Skullclamp') },
@@ -404,7 +407,7 @@ export default scenes([
     setup: 'You: Lab Ox and Lab Bear. Opp: Ray of Command in hand, no creatures. Cara: one Island.',
     steps: ['You attack Opp with Lab Ox and Lab Bear', 'Before blocks Opp casts Ray of Command on Lab Ox; it resolves', 'Opp blocks Lab Bear with Lab Ox', 'Combat damage is dealt', "The game goes to Opp's first main phase"],
     seats: [{ battlefield: ['Lab Ox', 'Lab Bear'] }, { hand: ['Ray of Command'] }, { battlefield: ['Island'] }],
-    play: (s) => { s.attacks([['Lab Ox', 1], ['Lab Bear', 1]], 1); s.casts('Ray of Command', 1, { at: 'Lab Ox' }); s.all_(); s.blocks([['Lab Ox', 'Lab Bear']]); s.damage(); s.mark('after combat'); s.turnOf(1, 'main1'); },
+    play: (s) => { s.attacks([['Lab Ox', 1], ['Lab Bear', 1]], 1); s.casts('Ray of Command', 1, { at: 'Lab Ox' }); s.all_(); s.blocks([[s.one('Lab Ox'), 'Lab Bear']]); s.damage(); s.mark('after combat'); s.turnOf(1, 'main1'); },
     facts: [
       { ask: "Opp's life after combat (starts at 40)", be: 40, rule: '506.4', at: 'after combat', see: (s) => s.life(1) },
       { ask: 'Where is Lab Bear after combat?', be: 'You graveyard', rule: '509.1a, 510.1d', at: 'after combat', see: (s) => s.where('Lab Bear') },
@@ -457,7 +460,7 @@ export default scenes([
     setup: "You: Control Magic in hand. Opp: Lab Ox, Homeward Path. Cara: Lab Bear (owner). Dani: Mind Control attached to Cara's Lab Bear.",
     steps: ["You cast Control Magic on Opp's Lab Ox; it resolves", "Opp activates Homeward Path's second ability; it resolves", "The game goes to Opp's first main phase"],
     seats: [{ hand: ['Control Magic'] }, { battlefield: ['Lab Ox', 'Homeward Path'] }, { battlefield: ['Lab Bear'] }, { battlefield: ['Mind Control'] }],
-    play: (s) => { s.attached('Mind Control', 'Lab Bear', 3, 2); s.casts('Control Magic', 0, { at: 'Lab Ox' }); s.all_(); s.mark('before Homeward Path'); s.activate('Homeward Path', 0, 1); s.all_(); s.turnOf(1, 'main1'); },
+    play: (s) => { worn(s, 'Mind Control', 'Lab Bear', 3, 2); s.casts('Control Magic', 0, { at: 'Lab Ox' }); s.all_(); s.mark('before Homeward Path'); s.activate('Homeward Path', 0, 1); s.all_(); s.turnOf(1, 'main1'); },
     facts: [
       { ask: 'Before Homeward Path, who controls Lab Ox and Lab Bear?', be: ['You', 'Dani'], rule: '613.1b', at: 'before Homeward Path', see: (s) => [s.controller('Lab Ox'), s.controller('Lab Bear')] },
       { ask: "In Opp's main phase, who controls Lab Ox?", be: 'Opp', rule: '613.7, 611.2a', see: (s) => s.controller('Lab Ox') },
@@ -486,9 +489,9 @@ export default scenes([
     seats: [{ battlefield: ['Lightning Greaves'], hand: ['Control Magic'] }, { battlefield: ['Prodigal Sorcerer'] }, { battlefield: ['Island'] }],
     play: (s) => {
       s.casts('Control Magic', 0, { at: 'Prodigal Sorcerer' }); s.all_();
-      (s as any).first = s.tries(() => s.activate('Prodigal Sorcerer', 0, 0, { at: 'Cara' }));
+      (s as any).first = s.tries(() => s.activate(s.one('Prodigal Sorcerer'), 0, 0, { at: 'Cara' }));
       s.activate('Lightning Greaves', 0, 0, { at: 'Prodigal Sorcerer' }); s.all_();
-      (s as any).second = s.tries(() => s.activate('Prodigal Sorcerer', 0, 0, { at: 'Cara' })); s.all_();
+      (s as any).second = s.tries(() => s.activate(s.one('Prodigal Sorcerer'), 0, 0, { at: 'Cara' })); s.all_();
     },
     facts: [
       { ask: 'Could You activate Prodigal Sorcerer before equipping it?', be: false, rule: '302.6', see: (s) => (s as any).first },

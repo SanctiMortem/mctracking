@@ -182,7 +182,7 @@ export default scenes([
     setup: 'You: Xorn, Academy Manufactor, 1 Strike It Rich in hand. Opp: Kambal, Profiteering Mayor.',
     steps: ['You cast Strike It Rich; it resolves. If You must choose which effect to apply first, You take Academy Manufactor', 'Everything that triggered resolves'],
     seats: [{ battlefield: ['Xorn', 'Academy Manufactor'], hand: ['Strike It Rich'] }, { battlefield: ['Kambal, Profiteering Mayor'] }, {}, {}],
-    play: (s) => { s.choose(0, 'Academy Manufactor'); s.casts('Strike It Rich', 0); s.all_(); },
+    play: (s) => { s.choose(0, 'Treasure instead) then Xorn'); s.casts('Strike It Rich', 0); s.all_(); },
     facts: [
       { ask: 'Was You asked to choose between Xorn and Academy Manufactor?', be: true, rule: '616.1', see: (s) => s.askedOf(0, { offers: ['Xorn', 'Academy Manufactor'] }).length > 0 },
       { ask: 'How many Treasure tokens does You control?', be: 2, rule: '614.5', see: (s) => s.count('Treasure', 0) },
@@ -196,7 +196,7 @@ export default scenes([
     setup: 'You: Peregrin Took, Draconic Visitor, 1 Strike It Rich in hand.',
     steps: ['You cast Strike It Rich; it resolves. If You must choose which effect to apply first, You take Draconic Visitor', 'You cast Strike It Rich from the graveyard with flashback; it resolves. This time You apply Peregrin Took first'],
     seats: [{ battlefield: ['Peregrin Took', 'Draconic Visitor'], hand: ['Strike It Rich'] }, {}, {}, {}],
-    play: (s) => { s.choose(0, 'Draconic Visitor'); s.casts('Strike It Rich', 0); s.all_(); s.mark('after the first'); s.choose(0, 'Peregrin Took'); s.casts('Strike It Rich', 0, { alt: 'flashback', from: 'graveyard' }); s.all_(); },
+    play: (s) => { s.choose(0, 'Dragon instead) then Peregrin Took'); s.casts('Strike It Rich', 0); s.all_(); s.mark('after the first'); s.choose(0, '+1 Food) then Draconic Visitor'); s.casts('Strike It Rich', 0, { alt: 'flashback', from: 'graveyard' }); s.all_(); },
     facts: [
       { ask: 'How many Dragon tokens does You control after the first resolution?', be: 1, rule: '614.5', at: 'after the first', see: (s) => s.count('Dragon', 0) },
       { ask: 'How many Food tokens does You control after the first resolution?', be: 1, rule: '614.5', at: 'after the first', see: (s) => s.count('Food', 0) },
@@ -426,8 +426,8 @@ export default scenes([
     seats: [{ battlefield: ['Torbran, Thane of Red Fell'], hand: ['Lightning Bolt', 'Spikefield Hazard'] }, { battlefield: ['Gisela, Blade of Goldnight'] }, {}, {}],
     play: (s) => { s.casts('Lightning Bolt', 0, { at: 'Opp' }); s.choose(1, 'Torbran'); s.all_(); s.mark('after the first'); s.casts('Spikefield Hazard', 0, { at: 'Opp' }); s.choose(1, 'Gisela'); s.all_(); },
     facts: [
-      { ask: 'Was Opp asked to choose between Torbran and Gisela?', be: true, rule: '616.1', at: 'after the first', see: (s) => s.askedOf(1, { offers: ['Torbran', 'Gisela'] }).length > 0 },
-      { ask: 'Was You asked to choose between them?', be: false, rule: '616.1', see: (s) => s.askedOf(0, { offers: ['Torbran', 'Gisela'] }).length > 0 },
+      { ask: 'Was Opp asked to choose between Torbran and Gisela?', be: true, rule: '616.1', at: 'after the first', see: (s) => s.askedOf(1, { kind: 'choose_option', offers: ['Torbran', 'Gisela'] }).length > 0 },
+      { ask: 'Was You asked to choose between them?', be: false, rule: '616.1', see: (s) => s.askedOf(0, { kind: 'choose_option', offers: ['Torbran', 'Gisela'] }).length > 0 },
       { ask: "Opp's life after Lightning Bolt (starts at 40)", be: 38, rule: '616.1f', at: 'after the first', see: (s) => s.life(1) },
       { ask: "Opp's life at the end", be: 38, rule: '614.7a', see: (s) => s.life(1) },
     ],

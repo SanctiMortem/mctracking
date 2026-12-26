@@ -17,7 +17,7 @@ export function behind(m: Made): Made {
   const name = `Front of ${m.def.name}`, f = (d: CardDef) => ({ name: d.name, typeLine: d.typeLine, oracleText: '', imageNormal: null, imageSmall: null, power: d.power ?? null, toughness: d.toughness ?? null, loyalty: d.loyalty ?? null, colors: d.colors });
   const front = face(name, 'Creature — Moth', { power: '1', toughness: '1', manaCost: '{W}', manaValue: 1, colors: ['W'] });
   return {
-    def: { ...front, id: `${m.def.name} (back)`, name: `${name} // ${m.def.name}`, faces: [{ ...f(front), manaCost: '{W}' }, { ...f(m.def), manaCost: null }], imageBack: 'x' } as unknown as CardDef,
+    def: { ...front, id: `${m.def.name} (back)`, name: `${name} // ${m.def.name}`, faces: [{ ...f(front), manaCost: '{W}' }, { ...f(m.def), oracleText: 'transform' }], imageBack: 'x' } as unknown as CardDef,
     behaviour: { ...m.behaviour, name: `${name} // ${m.def.name}`, faces: [{ name, abilities: [], manaCost: '{W}' }, { ...m.behaviour.faces[0], manaCost: undefined }] } as unknown as CardBehaviour,
   };
 }
@@ -45,7 +45,7 @@ export function read(s: Seam, before?: Table): Table {
   const field: Record<string, Obj> = {}, fresh: string[] = [];
   for (const p of t.players) for (const iid of p.zones.battlefield) {
     const c = t.cards[iid], ch = s.chars(iid)!;
-    const o: Obj = { iid, card: s.name(iid), name: ch.name || '(none)', seat: c.controller, owner: c.owner, token: c.isToken, types: ch.typeLine, pt: ch.power === undefined || ch.power === null ? '' : `${ch.power}/${ch.toughness}`, colors: [...ch.colors].sort().join(''), keywords: [...ch.keywords].map((k) => k.toLowerCase()).sort(), tapped: c.tapped, counters: Object.fromEntries(Object.entries(c.counters).filter(([, n]) => n)), damage: s.snap?.overlay?.damage?.[iid] ?? 0, on: c.attachedTo, faceDown: !!c.faceDown, attacking: !!s.snap?.overlay.combat?.attackers?.some((a) => a.iid === iid), goaded: [...(c.goadedBy ?? [])] };
+    const o: Obj = { iid, card: s.name(iid), name: (c.defId === 'token:face-down-copy' ? '' : ch.name) || '(none)', seat: c.controller, owner: c.owner, token: c.isToken, types: ch.typeLine, pt: ch.power === undefined || ch.power === null ? '' : `${ch.power}/${ch.toughness}`, colors: [...ch.colors].sort().join(''), keywords: [...ch.keywords].map((k) => k.toLowerCase()).sort(), tapped: c.tapped, counters: Object.fromEntries(Object.entries(c.counters).filter(([, n]) => n)), damage: s.snap?.overlay?.damage?.[iid] ?? 0, on: c.attachedTo, faceDown: !!c.faceDown, attacking: !!s.snap?.overlay.combat?.attackers?.some((a) => a.iid === iid), goaded: [...(c.goadedBy ?? [])] };
     if (before && !before.field[iid]) fresh.push(`${o.name} ${o.pt} ${t.players[o.seat].name}${o.tapped ? ' tapped' : ''}${o.token ? ' token' : ''}`); else field[iid] = o;
   }
   return { life: t.players.map((p) => p.life), poison: t.players.map((p) => p.poison ?? 0), lost: t.players.map((p) => !!p.lost), hand: names('hand').map((l) => l.sort()), graveyard: names('graveyard').map((l) => l.sort()), exile: names('exile').map((l) => l.sort()), library: names('library'), phased: t.players.flatMap((p) => ((p.zones as Record<string, string[]>).phased ?? []).map((i) => s.name(i))).sort(), field, fresh: fresh.sort() };
@@ -123,10 +123,7 @@ export class Bench extends Seam {
   quick(name: string, seat: SeatId, at = this.subject) {
     this.give(name, seat);
     this.choose(seat, at); this.prio(seat); this.put(name, seat, {}, { pay: 'self' }); this.resolve();
-    // (Its card is out of the way: only what it did counts.)
-    const g = this.t.players[seat].zones.graveyard.find((i) => this.name(i) === name);
-    if (g) this.drop(g);
-    return this;
+    return this.sweep(name);
   }
   /** A card made now in a player's hand. */
   give(name: string, seat: SeatId, zone: ZoneId = 'hand', owner = seat) {
@@ -136,6 +133,22 @@ export class Bench extends Seam {
     this.t = { ...this.t, defs: { ...this.t.defs, [from.id]: from }, cards: { ...this.t.cards, [iid]: { iid, defId: from.id, owner, controller: owner, tapped: false, faceDown: false, faceIndex: 0, counters: {}, attachedTo: null, pos: null, isToken: false } as never }, players: this.t.players.map((x) => (x.seat === owner ? { ...x, zones: { ...p.zones, [zone]: [...p.zones[zone], iid] } } : x)) };
     return iid;
   }
+  /** This happens now, by an instant of this player that is gone right after; what it triggers waits on the stack. */
+  does(seat: SeatId, effects: unknown[], ...targets: string[]) {
+    const m = instant(`Cause ${++this.causes}`, ...effects);
+    this.extra.push(m); this.give(m.def.name, seat);
+    for (const t of targets) this.choose(seat, t);
+    this.prio(seat);
+    const ok = this.put(m.def.name, seat, {}, { pay: 'self' });
+    this.resolve();
+    this.sweep(m.def.name);
+    return ok;
+  }
+  private causes = 0;
+  /** Its card is out of the way: only what it did counts. */
+  sweep(name: string) { for (const p of this.t.players) for (const i of p.zones.graveyard) if (this.name(i) === name) this.drop(i); return this; }
+  /** A permanent put there now. */
+  lay(name: string, seat: SeatId) { const iid = this.give(name, seat); this.setup({ type: 'move', seat, iids: [iid], to: 'battlefield' }); return iid; }
   extra: Made[] = [];
   private drop(iid: string) { this.t = { ...this.t, players: this.t.players.map((p) => ({ ...p, zones: Object.fromEntries(Object.entries(p.zones).map(([z, l]) => [z, (l as string[]).filter((i) => i !== iid)])) as never })) }; }
   get it() { return this.subject; }

@@ -3,6 +3,9 @@ import { n, scenes } from '../kit';
 const lifeAt = (s: any, seat: number, to: number) => s.setup({ type: 'life', seat, delta: to - 40 });
 const poisonAt = (s: any, seat: number, to: number) => s.setup({ type: 'poison', seat, delta: to });
 const idle = { battlefield: ['Forest'] };
+// (To a step of this turn, or of the next turn of `seat`, stopping at every end step: what waits there resolves before the turn passes.)
+const until = (s: any, step: string) => { s.all_(); s.hands(false); for (let i = 0; i < 40 && s.t.step !== step; i++) if (!s.act({ kind: 'advance', seat: s.t.activeSeat, until: step }, `goes to ${step}`)) break; return s.hands(); };
+const later = (s: any, seat: number, step = 'main1') => { for (let i = 0; i < 6; i++) { if (s.t.step !== 'end') until(s, 'end'); s.all_(); until(s, 'upkeep'); if (s.t.activeSeat === seat) break; } if (step !== 'upkeep') until(s, step); return s; };
 const NAMES = ['You', 'Opp', 'Cara', 'Dani'];
 
 export default scenes([
@@ -139,8 +142,8 @@ export default scenes([
     steps: ["In Opp's first main phase you cast Lab Bolt on Cara", 'Then you cast Lab Zap on Opp', 'The turn goes on to its end step and everything there resolves', 'Then the next turn begins'],
     seats: [{ battlefield: ['Wound Reflection'], hand: ['Lab Bolt', 'Lab Zap'] }, idle, idle, idle],
     play: (s) => {
-      lifeAt(s, 1, 3); s.turnOf(1); s.casts('Lab Bolt', 0, { at: 'Cara' }); s.all_(); s.casts('Lab Zap', 0, { at: 'Opp' }); s.all_(); s.mark('Opp gone');
-      s.go('end'); s.all_(); s.mark('end step done'); s.go('next_turn');
+      lifeAt(s, 1, 3); later(s, 1); s.casts('Lab Bolt', 0, { at: 'Cara' }); s.all_(); s.casts('Lab Zap', 0, { at: 'Opp' }); s.all_(); s.mark('Opp gone');
+      until(s, 'end'); s.all_(); s.mark('end step done'); until(s, 'upkeep');
     },
     facts: [
       { ask: "Cara's life before the end step (starts at 40)", be: 39, rule: '120.3a', at: 'Opp gone', see: (s) => s.life(2) },
@@ -175,7 +178,7 @@ export default scenes([
     play: (s) => {
       lifeAt(s, 1, 3); s.turnOf(1); s.choose(1, 'Lab Bear'); s.casts('Banishing Light', 1); s.all_();
       s.choose(1, 'Lab Ox'); s.casts('Flickerwisp', 1); s.all_(); s.mark('both exiled');
-      s.casts('Lab Zap', 0, { at: 'Opp' }); s.all_(); s.mark('Opp gone'); s.go('end'); s.all_(); s.turnOf(2);
+      s.casts('Lab Zap', 0, { at: 'Opp' }); s.all_(); s.mark('Opp gone'); until(s, 'end'); s.all_(); later(s, 2);
     },
     facts: [
       { ask: 'Where is Lab Bear before Lab Zap?', be: 'Cara exile', rule: '610.3', at: 'both exiled', see: (s) => s.where('Lab Bear') },
@@ -265,7 +268,7 @@ export default scenes([
     play: (s) => {
       s.bring('Arcades, the Strategist', 1); s.counters('Arcades, the Strategist', '+1/+1', 18, 1);
       s.casts('Act of Treason', 0, { at: 'Arcades, the Strategist' }); s.all_();
-      s.attacks([['Arcades, the Strategist', 2]]); s.blocks(); s.mark('attacking'); s.damage(); s.mark('after combat'); s.turnOf(1);
+      s.attacks([[s.one('Arcades, the Strategist'), 2]]); s.blocks(); s.mark('attacking'); s.damage(); s.mark('after combat'); s.turnOf(1);
     },
     facts: [
       { ask: "Arcades' power and toughness while attacking", be: '21/23', rule: '613.4c', at: 'attacking', see: (s) => s.pt('Arcades, the Strategist') },
@@ -280,8 +283,8 @@ export default scenes([
     steps: ["On Opp's turn Opp casts Queen Marchesa; its trigger resolves", 'You cast Lab Zap on Opp', "Cara's turn is played through to its end step without casting anything, and everything there resolves", "Dani's turn the same"],
     seats: [{ hand: ['Lab Zap'] }, { hand: ['Queen Marchesa'] }, idle, idle],
     play: (s) => {
-      lifeAt(s, 1, 3); s.turnOf(1); s.casts('Queen Marchesa', 1); s.all_(); s.casts('Lab Zap', 0, { at: 'Opp' }); s.all_();
-      s.turnOf(2, 'end'); s.all_(); s.mark("Cara's end step"); s.turnOf(3, 'end'); s.all_();
+      lifeAt(s, 1, 3); later(s, 1); s.casts('Queen Marchesa', 1); s.all_(); s.casts('Lab Zap', 0, { at: 'Opp' }); s.all_();
+      later(s, 2, 'end'); s.all_(); s.mark("Cara's end step"); later(s, 3, 'end'); s.all_();
     },
     facts: [
       { ask: 'Has Opp lost?', be: true, rule: '704.5a', see: (s) => s.lost(1) },
@@ -455,7 +458,7 @@ export default scenes([
     seats: [{ battlefield: ['Vengeful Ancestor'], hand: ['Disrupt Decorum', 'Act of Treason'] }, { battlefield: ['Lab Ox'] }, idle],
     play: (s) => {
       s.casts('Disrupt Decorum', 0); s.all_(); s.casts('Act of Treason', 0, { at: 'Lab Ox' }); s.all_();
-      s.attacks([['Lab Ox', 2]]); s.blocks(); s.damage(); s.mark('your combat');
+      s.attacks([[s.one('Lab Ox'), 2]]); s.blocks(); s.damage(); s.mark('your combat');
       s.turnOf(1); s.attacks([['Lab Ox', 2]]); s.blocks(); s.damage();
     },
     facts: [
@@ -515,9 +518,8 @@ export default scenes([
     steps: ['You cast Queen Marchesa; its trigger resolves; your turn ends without an attack', "On Opp's turn Opp attacks you with Lab Bear; you don't block", "Opp's end step passes, then Cara's turn with nothing done", 'Your upkeep comes and everything there resolves'],
     seats: [{ hand: ['Queen Marchesa'] }, { battlefield: ['Lab Bear'] }, idle],
     play: (s) => {
-      s.casts('Queen Marchesa', 0); s.all_(); s.turnOf(1); s.mark("Opp's turn");
-      s.attacks([['Lab Bear', 0]]); s.blocks(); s.damage(); s.go('end'); s.all_(); s.mark("Opp's end step");
-      s.turnOf(0, 'upkeep'); s.all_();
+      s.casts('Queen Marchesa', 0); s.all_(); later(s, 1); s.mark("Opp's turn");
+      s.attacks([['Lab Bear', 0]]); s.blocks(); s.damage(); until(s, 'end'); s.all_(); s.mark("Opp's end step"); later(s, 0, 'upkeep'); s.all_();
     },
     facts: [
       { ask: "How many cards are in your hand as Opp's main phase begins?", be: 1, rule: '726.2', at: "Opp's turn", see: (s) => s.handSize(0) },

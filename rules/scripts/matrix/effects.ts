@@ -13,6 +13,8 @@ export interface EffectRow {
   effects: (what: object) => object[];
   /** The rules, on the model. `me` controls the spell or ability. */
   does: (m: M, id: string, me: number, before: Obj) => void;
+  /** What it still does when the ability's own source is gone or another object by then (113.7a, 608.2h). Default: nothing. */
+  gone?: (m: M, me: number, before: Obj) => void;
   /** Whether the object can be the source of the ability doing it to itself ("this creature …"). Default yes. */
   self?: false;
   /** Before the play. */
@@ -56,7 +58,7 @@ export const OBJECT_ROWS: EffectRow[] = [
   { kind: 'fight', mine: ['Cub'], effects: (w) => [{ kind: 'fight', a: { quantifier: 'a', subtypes: ['Cub'], controller: 'you' }, b: w }], does: (m, id) => { const c = cub(m), [p] = m.size(id); m.hurt(c, p); m.hurt(id, 4); }, self: false },
   { kind: 'phase_out', effects: (w) => [{ kind: 'phase_out', what: w }], does: (m, id) => { const o = m.t.field[id]; delete m.t.field[id]; m.t.phased.push(o.card); m.t.phased.sort(); } },
   { kind: 'attach', mine: ['Gear'], effects: (w) => [{ kind: 'attach', what: { quantifier: 'a', subtypes: ['Equipment'], controller: 'you' }, to: w }], does: (m, id) => { Object.values(m.t.field).find((o) => o.card === 'Gear')!.on = id; }, self: false },
-  { kind: 'create_token', as: 'a copy of it', effects: (w) => [{ kind: 'create_token', who: 'you', amount: 1, token: { name: 'Copy', types: ['Creature'], copyOf: w } }], does: (m, id, me, x) => m.fresh(x.name, x.faceDown ? '2/2' : '3/3', me as never) },
+  { kind: 'create_token', as: 'a copy of it', effects: (w) => [{ kind: 'create_token', who: 'you', amount: 1, token: { name: 'Copy', types: ['Creature'], copyOf: w } }], does: (m, id, me, x) => m.fresh(x.name, x.faceDown ? '2/2' : '3/3', me as never), gone: (m, me) => m.fresh('Subject', '3/3', me as never) },
   { kind: 'regenerate', as: 'then destroy', effects: (w) => [{ kind: 'regenerate', what: w }, { kind: 'destroy', what: { ...w, quantifier: 'that' } }], does: (m, id) => { m.t.field[id].tapped = true; m.t.field[id].damage = 0; }, self: false },
   { kind: 'exile_if_dies', as: 'then destroy', effects: (w) => [{ kind: 'exile_if_dies', what: w, duration: 'end_of_turn' }, { kind: 'destroy', what: { ...w, quantifier: 'that' } }], does: (m, id) => m.leave(id, 'exile'), self: false },
   { kind: 'turn_face_down', effects: (w) => [{ kind: 'turn_face_down', what: w }], does: (m, id) => { const o = m.t.field[id], c = o.counters['+1/+1'] ?? 0; o.pt = `${2 + c}/${2 + c}`; o.name = '(none)'; o.types = 'Creature'; o.colors = ''; o.keywords = []; o.faceDown = true; }, self: false, skip: { 'other face': '712.16: a double-faced permanent can\'t be turned face down', token: 'allowed (a token can be turned face down); its name is then hidden like any other' } },
@@ -82,7 +84,7 @@ const MV = (x: Obj) => (x.faceDown ? 0 : x.card.includes(' // ') ? 1 : 3);
 export interface PlayerRow { kind: string; as?: string; effects: (who: string) => object[]; does: (m: M, seat: number, me: number) => void; asks?: boolean; hand?: string[] }
 export const PLAYER_ROWS: PlayerRow[] = [
   { kind: 'draw', effects: (who) => [{ kind: 'draw', who, amount: 2 }], does: (m, s) => m.draw(s as never, 2) },
-  { kind: 'discard', as: 'a card of their choice', hand: ['Lab Rite', 'Lab Bolt'], effects: (who) => [{ kind: 'discard', who, amount: 1 }], does: (m, s) => m.discard(s as never, 'Lab Bolt'), asks: true },
+  { kind: 'discard', as: 'a card of their choice', hand: ['Lab Rite', 'Lab Bolt'], effects: (who) => [{ kind: 'discard', who, amount: 1 }], does: (m, s) => { const l = m.t.hand[s], n = ['Lab Bolt', 'Lab Rite'].find((x) => l.includes(x)); if (n) m.discard(s as never, n); }, asks: true },
   { kind: 'discard', as: 'their hand', hand: ['Lab Rite', 'Lab Bolt'], effects: (who) => [{ kind: 'discard', who, amount: 'hand' }], does: (m, s) => { for (const n of [...m.t.hand[s]]) m.discard(s as never, n); } },
   { kind: 'mill', effects: (who) => [{ kind: 'mill', who, amount: 2 }], does: (m, s) => m.mill(s as never, 2) },
   { kind: 'gain_life', effects: (who) => [{ kind: 'gain_life', who, amount: 3 }], does: (m, s) => m.gain(s as never, 3) },
@@ -92,6 +94,6 @@ export const PLAYER_ROWS: PlayerRow[] = [
   { kind: 'create_token', effects: (who) => [{ kind: 'create_token', who, amount: 2, token: { name: 'Imp', types: ['Creature'], subtypes: ['Imp'], power: '1', toughness: '1', colors: ['red'] } }], does: (m, s) => { m.fresh('Imp', '1/1', s as never); m.fresh('Imp', '1/1', s as never); } },
   { kind: 'add_counters', as: 'poison on players', effects: (who) => [{ kind: 'add_counters', what: who, counter: 'poison', amount: 1 }], does: (m, s) => { m.t.poison[s] += 1; } },
   { kind: 'lose_game', effects: (who) => [{ kind: 'lose_game', who }], does: (m, s) => { m.t.lost[s] = true; } },
-  { kind: 'may', as: 'draw a card', effects: (who) => [{ kind: 'may', who, effects: [{ kind: 'draw', who, amount: 1 }] }], does: (m, s) => m.draw(s as never, 1), asks: true },
+  { kind: 'may', as: 'draw a card', effects: (who) => [{ kind: 'may', who, effects: [{ kind: 'draw', who: 'that_player', amount: 1 }] }], does: (m, s) => m.draw(s as never, 1), asks: true },
   { kind: 'unless_pays', as: '2 life', effects: (who) => [{ kind: 'unless_pays', who, costs: [{ kind: 'pay_life', amount: 2 }], effects: [{ kind: 'mill', who, amount: 1 }] }], does: (m, s) => m.gain(s as never, -2), asks: true },
 ];

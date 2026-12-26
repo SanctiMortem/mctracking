@@ -165,7 +165,7 @@ export default scenes([
     setup: 'You: Twincast in hand, no lands. Opp: Izzet Charm in hand, no lands. Cara: untapped Plains and Island, Raise the Alarm in hand.',
     steps: ['In your main phase Cara casts Raise the Alarm (with mana from elsewhere: the two lands stay untapped)', "Opp casts Izzet Charm on it, choosing 'counter target noncreature spell unless its controller pays {2}'", 'You cast Twincast on Izzet Charm and leave Raise the Alarm as the target of the copy', 'Everything resolves; Cara pays whenever Cara is asked and able to'],
     seats: [{ hand: ['Twincast'] }, { hand: ['Izzet Charm'] }, { battlefield: ['Plains', 'Island'], hand: ['Raise the Alarm'] }],
-    play: (s) => { s.casts('Raise the Alarm', 2); s.modes(1, 0); s.casts('Izzet Charm', 1, { at: 'Raise the Alarm' }); s.casts('Twincast', 0, { at: 'Izzet Charm' }); s.choose(0, 'Raise the Alarm'); s.yes(2); s.yes(2); s.all_(); },
+    play: (s) => { s.casts('Raise the Alarm', 2); s.modes(1, 0); s.casts('Izzet Charm', 1, { at: 'Raise the Alarm' }); s.casts('Twincast', 0, { at: 'Izzet Charm' }); s.none(0); s.yes(2); s.yes(2); s.all_(); },
     facts: [
       q('How many Soldier tokens does Cara have?', 0, '118.3', (s) => s.count('Soldier', 2)),
       q('Are Plains and Island tapped (in that order)?', [true, true], '118.12a', (s) => [s.tapped('Plains', 2), s.tapped('Island', 2)]),
@@ -459,7 +459,7 @@ export default scenes([
     setup: 'You: Shark Typhoon, Wear // Tear in hand. Opp: Lab Relic, Prohibit in hand. Cara: Lab Shrine.',
     steps: ['You cast Wear // Tear fused: Wear on Lab Relic, Tear on Lab Shrine', 'Opp responds with Prohibit, not kicked, on it', 'Everything resolves'],
     seats: [{ battlefield: ['Shark Typhoon'], hand: ['Wear'] }, { battlefield: ['Lab Relic'], hand: ['Prohibit'] }, { battlefield: ['Lab Shrine'] }],
-    play: (s) => { s.casts('Wear', 0, { alt: 'fuse', at: ['Lab Relic', 'Lab Shrine'] }); s.casts('Prohibit', 1, { at: 'Wear' }); s.all_(); },
+    play: (s) => { s.modes(0, 2); s.casts('Wear', 0, { alt: 'fuse', at: ['Lab Relic', 'Lab Shrine'] }); s.casts('Prohibit', 1, { at: 'Wear' }); s.all_(); },
     facts: [
       q('Where is Lab Relic?', 'Opp graveyard', '702.102d', (s) => s.where('Lab Relic')),
       q('Where is Lab Shrine?', 'Cara graveyard', '702.102d', (s) => s.where('Lab Shrine')),

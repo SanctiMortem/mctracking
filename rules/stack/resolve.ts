@@ -1501,6 +1501,12 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       return xValue;
     }
     if (typeof a !== 'object') return null;
+    // "The number of counters on it", it being what this item just acted on: with the ones it put there itself (608.2c), and as it
+    // still is on the table when this same item moved it (608.2h). One that left before is read below, as it last was.
+    if ('counters' in a && typeof a.on === 'object' && (a.on.quantifier === 'that' || TARGETED_OBJECT.has(a.on.quantifier))) {
+      const iid = a.on.quantifier === 'that' ? context.iid ?? firstTargetIid() : firstTargetIid();
+      if (iid && context.returned !== iid && zoneOf(table, iid)?.zone === 'battlefield') return a.counters === 'any' ? [...new Set([...Object.keys(table.cards[iid].counters), ...out.tableEvents.flatMap((ev) => (ev.type === 'counter' && ev.iid === iid ? [ev.kind] : []))])].reduce((n, k) => n + Math.max(0, countersNow(iid, k)), 0) : Math.max(0, countersNow(iid, a.counters));
+    }
     // 608.2h: a number of an object that isn't there (no creature was sacrificed): 0.
     if (ownIsNone && 'stat' in a && 'of' in a && a.of.quantifier === 'that') return 0;
     // (608.2c, 608.2h: as this item's earlier parts leave them: counters put on a creature first count for its power.)

@@ -188,7 +188,7 @@ export default scenes([
     setup: 'You: Lab Dragon, Lab Ox. Opp: Ray of Command in hand. Both at 40 life.',
     steps: ['You attack Opp with Lab Dragon and Lab Ox', 'Before blocks Opp casts Ray of Command on Lab Dragon; it resolves', 'Lab Dragon blocks Lab Ox; combat damage', "The game goes on to the upkeep of Opp's next turn"],
     seats: [{ battlefield: ['Lab Dragon', 'Lab Ox'] }, { hand: ['Ray of Command'] }],
-    play: (s) => { s.attacks(['Lab Dragon', 'Lab Ox'], 1); s.casts('Ray of Command', 1, { at: 'Lab Dragon' }); s.all_(); s.blocks([['Lab Dragon', 'Lab Ox']]); s.damage(); s.mark('after combat'); s.turnOf(1, 'upkeep'); },
+    play: (s) => { s.attacks(['Lab Dragon', 'Lab Ox'], 1); s.casts('Ray of Command', 1, { at: 'Lab Dragon' }); s.all_(); s.blocks([[s.one('Lab Dragon'), 'Lab Ox']]); s.damage(); s.mark('after combat'); s.go('upkeep'); },
     facts: [
       { ask: "Opp's life after combat (starts at 40)", be: 40, rule: '506.4', at: 'after combat', see: (s) => s.life(1) },
       { ask: 'Where is Lab Ox after combat?', be: 'You graveyard', rule: '509.1a', at: 'after combat', see: (s) => s.where('Lab Ox') },
@@ -328,7 +328,7 @@ export default scenes([
     setup: 'You: Archpriest of Shadows (without extra counters), Lab Dragon in the graveyard, Invasion of Gobakhan in hand. Opp and Cara: empty hands, no creatures. All at 40 life.',
     steps: ['You cast Invasion of Gobakhan, choose Opp as its protector and target Cara with its enters trigger', 'You attack the battle with Archpriest of Shadows; no blocks', "The Archpriest's trigger targets Lab Dragon; when the battle is defeated you cast it transformed", 'The turn goes on to your end step and its triggers resolve'],
     seats: [{ battlefield: ['Archpriest of Shadows'], graveyard: ['Lab Dragon'], hand: ['Invasion of Gobakhan'] }, {}, {}],
-    play: (s) => { s.choose(0, 'Opp'); s.choose(0, 'Cara'); s.casts('Invasion of Gobakhan'); s.all_(); s.attacks([['Archpriest of Shadows', 'Invasion of Gobakhan']]); s.blocks(); s.choose(0, 'Lab Dragon'); s.damage(); s.mark('after combat'); s.go('end'); s.all_(); },
+    play: (s) => { s.choose(0, 'Opp'); s.choose(0, 'Cara'); s.casts('Invasion of Gobakhan'); s.all_(); s.attacks([['Archpriest of Shadows', 'Invasion of Gobakhan // Lightshield Array']]); s.blocks(); s.choose(0, 'Lab Dragon'); s.damage(); s.mark('after combat'); s.go('end'); s.all_(); },
     facts: [
       { ask: 'Where is Lab Dragon after combat?', be: 'You battlefield', rule: '510.3a', at: 'after combat', see: (s) => s.where('Lab Dragon') },
       { ask: 'How many Lightshield Arrays do you control after combat?', be: 1, rule: '310.12b', at: 'after combat', see: (s) => s.count('Lightshield Array', 0) },
