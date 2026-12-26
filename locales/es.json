@@ -1300,6 +1300,29 @@
       "pickBottom": "Toca las cartas que van al fondo",
       "keepFirst": "Primero quédate la mano o haz mulligan"
     },
+    "cmdrMove": {
+      "title": "¿Mover {{names}}?",
+      "and": "{{a}} y {{b}}",
+      "mine": {
+        "graveyard": "Esto pone a tu comandante, {{names}}, en tu cementerio.",
+        "libraryTop": "Esto pone a tu comandante, {{names}}, arriba de tu biblioteca, donde nadie puede ver la carta.",
+        "libraryBottom": "Esto pone a tu comandante, {{names}}, en el fondo de tu biblioteca, donde nadie puede ver la carta."
+      },
+      "theirs": {
+        "graveyard": "Esto pone al comandante de {{owner}}, {{names}}, en su cementerio.",
+        "libraryTop": "Esto pone al comandante de {{owner}}, {{names}}, arriba de su biblioteca, donde nadie puede ver la carta.",
+        "libraryBottom": "Esto pone al comandante de {{owner}}, {{names}}, en el fondo de su biblioteca, donde nadie puede ver la carta."
+      },
+      "others": "Las demás cartas van a donde las mandaste, salvo que canceles.",
+      "instead": "Ponerla en la zona de mando en su lugar",
+      "insteadMany": "Ponerlas en la zona de mando en su lugar",
+      "stay": "Dejarla en la zona de mando",
+      "stayMany": "Dejarlas en la zona de mando",
+      "zoneOf": "la zona de mando de {{owner}}",
+      "anyway": "Moverla de todos modos",
+      "anywayMany": "Moverlas de todos modos",
+      "cancel": "Cancelar"
+    },
     "dropCast": {
       "title": "¿Lanzar {{name}}?",
       "subtitle": "La soltaste en la mesa",

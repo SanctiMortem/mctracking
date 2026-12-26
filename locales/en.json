@@ -1300,6 +1300,29 @@
       "pickBottom": "Tap the cards to put on the bottom",
       "keepFirst": "Keep or mulligan first"
     },
+    "cmdrMove": {
+      "title": "Move {{names}}?",
+      "and": "{{a}} and {{b}}",
+      "mine": {
+        "graveyard": "This puts your commander, {{names}}, into your graveyard.",
+        "libraryTop": "This puts your commander, {{names}}, on top of your library, where nobody can see it.",
+        "libraryBottom": "This puts your commander, {{names}}, on the bottom of your library, where nobody can see it."
+      },
+      "theirs": {
+        "graveyard": "This puts {{owner}}'s commander, {{names}}, into {{owner}}'s graveyard.",
+        "libraryTop": "This puts {{owner}}'s commander, {{names}}, on top of {{owner}}'s library, where nobody can see it.",
+        "libraryBottom": "This puts {{owner}}'s commander, {{names}}, on the bottom of {{owner}}'s library, where nobody can see it."
+      },
+      "others": "The other cards go where you sent them, unless you cancel.",
+      "instead": "Put it in the command zone instead",
+      "insteadMany": "Put them in the command zone instead",
+      "stay": "Leave it in the command zone",
+      "stayMany": "Leave them in the command zone",
+      "zoneOf": "{{owner}}'s command zone",
+      "anyway": "Move it anyway",
+      "anywayMany": "Move them anyway",
+      "cancel": "Cancel"
+    },
     "dropCast": {
       "title": "Cast {{name}}?",
       "subtitle": "You dropped it on the table",

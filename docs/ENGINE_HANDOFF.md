@@ -322,3 +322,15 @@ open: `docs/INTERACTIONS_COUNCIL.md`.
 ## Bot council (2026-12-25)
 
 A second pass on the computer player: regressions of the strategy council read game by game, three more decks, several opponents, combos, planned turns. Numbers, what got worse, open weaknesses and engine faults found: `docs/BOT_COUNCIL.md`.
+
+## A commander moved by hand is asked first (2026-12-25)
+
+A commander ended up on top of its owner's library by a move by hand and nobody could find it. Now a move by hand that puts a
+commander into a graveyard or a library asks first: command zone instead (903.9), move it anyway, or cancel.
+
+- **Which moves**: `game/commanderMove.ts` `commandersToAsk` (one zone more: add it to `ASK_BEFORE` and give it words under `table.cmdrMove`).
+- **Where**: `useCommanderMove` (`components/table/CommanderMove.tsx`) wraps the board's `dispatch` and the engine's `by_hand`. A new
+  by-hand control must use the board's wrapped `dispatch` (or `commander.rules`), never `game.dispatch`.
+- **Not asked**: what the engine does itself, Undo, and an unseen commander in a mill (the question would say where it is).
+- With the engine on, "Move it anyway" is followed by the engine's own 903.9 question to the commander's owner.
+- Tests: `__tests__/unit/game/commanderMove.test.ts`, `__tests__/unit/table/commanderMovePhone.test.tsx`.
