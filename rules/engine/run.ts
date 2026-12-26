@@ -292,7 +292,7 @@ function regenerate(events: TableEvent[], view: EngineView, notes: string[], beh
     for (const iid of saved) {
       shields.set(iid, shields.get(iid)! - 1);
       const c = view.table.cards[iid];
-      if (!c.tapped) out.push({ type: 'tap', seat: c.controller, iids: [iid], tapped: true });
+      if (!c.tapped) { out.push({ type: 'tap', seat: c.controller, iids: [iid], tapped: true }); carryMarks(e, [out[out.length - 1]]); }
       overlayEvents.push({ type: 'regen_used', iid }, { type: 'heal', iid }, { type: 'leave_combat', iids: [iid] });
       notes.push(`${publicName(view.table, iid)} regenerated: tapped, its damage removed, out of combat (701.19)`);
     }
@@ -304,7 +304,7 @@ function regenerate(events: TableEvent[], view: EngineView, notes: string[], beh
  * on the cards it exiled — only when `by`'s own text speaks of "tokens created with this" / "cards
  * exiled with this" (so other cards cost nothing).
  */
-function madeWith(table: TableState, by: string, happened: GameEvent[], events: TableEvent[], /** What the effect said, before replacement effects. */ told: TableEvent[], behaviourOf: BehaviourOf): TableEvent[] {
+export function madeWith(table: TableState, by: string, happened: GameEvent[], events: TableEvent[], /** What the effect said, before replacement effects. */ told: TableEvent[], behaviourOf: BehaviourOf): TableEvent[] {
   const c = table.cards[by];
   const b = c ? behaviourOf(c.copyOf ?? c.defId) : null;
   if (!b) return [];
@@ -394,12 +394,20 @@ function umbraArmor(events: TableEvent[], view: EngineView, notes: string[], beh
       if (!armor) { rest.push(iid); continue; }
       used.add(armor);
       out.push({ type: 'move', seat: view.table.cards[armor].owner, iids: [armor], to: 'graveyard', destroy: true, ...(e.destroyBy !== undefined ? { destroyBy: e.destroyBy } : {}) });
+      carryMarks(e, [out[out.length - 1]]);
       overlayEvents.push({ type: 'heal', iid });
       notes.push(`${publicName(view.table, armor)} was destroyed instead of ${publicName(view.table, iid)}, and its damage was removed (umbra armor, 702.89a)`);
     }
     if (rest.length) out.push({ ...e, iids: rest, ...(e.positions ? { positions: rest.map((iid) => e.positions![e.iids.indexOf(iid)] ?? null) } : {}) });
   }
   return { events: out, overlayEvents };
+}
+
+/** What is destroyed, once regeneration (701.19) and umbra armor (702.89a) have had their say: as `settle` does it, for an instruction that comes after the destruction (608.2c). */
+export function destructionReplaced(events: TableEvent[], view: EngineView, notes: string[], behaviourOf: BehaviourOf, choose?: (q: Question) => Answer): { events: TableEvent[]; overlayEvents: OverlayEvent[] } {
+  const regen = regenerate(events, view, notes, behaviourOf, choose);
+  const armor = umbraArmor(regen.events, { table: view.table, overlay: regen.overlayEvents.reduce(applyOverlay, view.overlay) }, notes, behaviourOf);
+  return { events: armor.events, overlayEvents: [...regen.overlayEvents, ...armor.overlayEvents] };
 }
 
 export function recording<T>(fn: () => T): { result: T; events: TableEvent[] } {
@@ -550,6 +558,22 @@ export function tableIf(table: TableState, events: TableEvent[], overlay?: Rules
   const outer = recorder;
   recorder = null;
   try { return applyTableEvents(table, events, overlay, memory, behaviourOf).table; } finally { recorder = outer; rememberTable(table); }
+}
+
+/** Token copies (707.2): the copy's "except …" values, for the tokens of that card just made. */
+export function copiesExcept(table: TableState, happened: GameEvent[], copies: { defId: string; seat: SeatId; exceptions: CopyExceptions }[] | undefined, overlay: RulesOverlay): RulesOverlay {
+  for (const m of copies ?? []) {
+    const made = happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid && e.obj.isToken && table.cards[e.obj.iid]?.defId === m.defId && table.cards[e.obj.iid]?.controller === m.seat ? [e.obj.iid] : []));
+    if (Object.keys(m.exceptions).length) for (const iid of made) overlay = applyOverlay(overlay, { type: 'copy_exceptions', iid, exceptions: m.exceptions });
+  }
+  return overlay;
+}
+
+/** Both at once: the table a list of table events would leave and what they would amount to (608.2c, 608.2h). */
+export function boardIf(table: TableState, events: TableEvent[], overlay?: RulesOverlay, memory?: TurnMemory, behaviourOf?: BehaviourOf): { table: TableState; happened: GameEvent[] } {
+  const outer = recorder;
+  recorder = null;
+  try { return applyTableEvents(table, events, overlay, memory, behaviourOf); } finally { recorder = outer; rememberTable(table); }
 }
 
 export interface Detected {
@@ -772,7 +796,8 @@ export function settle(
       overlay = withOverlayEvents(granted);
       for (const e of [...regen.overlayEvents, ...armor.overlayEvents]) overlay = applyOverlay(overlay, e);
     }
-    const minted = mintedMap(events, fish, origins, out.table.nextIid, toFish);
+    const minted = mintedMap(events, fish, origins, out.table.nextIid, toFish, out.table.hiddenIds && fish.some((e) => e.type === 'move' && (e.to === 'hand' || e.to === 'library'))
+      ? (k) => tableIf(out.table, fish.slice(0, k).filter((e) => !toFish(e)), out.overlay, out.overlay.memory, behaviourOf).nextIid : undefined);
     if (minted) {
       fish = fish.flatMap((e) => eventsForMinted(e, minted));
       extra = extra.map((e) => withMinted(e, minted));
@@ -856,10 +881,7 @@ export function settle(
       overlay = applyOverlay(overlay, { type: 'delayed_bind', id: dl.id, iids: made });
     }
     // Token copies (707.2): the copy's "except …" values, for tokens of that card this batch made.
-    for (const m of options.copies ?? []) {
-      const made = first.happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid && e.obj.isToken && first.table.cards[e.obj.iid]?.defId === m.defId && first.table.cards[e.obj.iid]?.controller === m.seat ? [e.obj.iid] : []));
-      if (Object.keys(m.exceptions).length) for (const iid of made) overlay = applyOverlay(overlay, { type: 'copy_exceptions', iid, exceptions: m.exceptions });
-    }
+    overlay = copiesExcept(first.table, first.happened, options.copies, overlay);
     // "Tokens created with this" / "cards exiled with this": noted on the token or card (it forgets when it moves on).
     const by = isFirstBatch && options.by && out.table.cards[options.by] ? options.by : null;
     const marks = by ? madeWith(first.table, by, first.happened, replaced, events, behaviourOf) : [];

@@ -14,15 +14,17 @@ const mints = (e: TableEvent): number => (e.type === 'token_create' ? Math.max(1
 
 /**
  * `proposed`: the events as the resolution wrote them; `replaced`: what became of them, with `origins[k]` the
- * number of the proposed event the k-th came from. `skip`: events that never reach the table. Null when every
+ * number of the proposed event the k-th came from. `skip`: events that never reach the table. `nextAt`: the next id the
+ * table gives out as the k-th happens, where cards take new ids too (into a hidden zone, 400.7). Null when every
  * id is the one the resolution expected (nearly always).
  */
-export function mintedMap(proposed: TableEvent[], replaced: TableEvent[], origins: number[], nextIid: number, skip: (e: TableEvent) => boolean = () => false): Map<string, string[]> | null {
+export function mintedMap(proposed: TableEvent[], replaced: TableEvent[], origins: number[], nextIid: number, skip: (e: TableEvent) => boolean = () => false, nextAt?: (k: number) => number): Map<string, string[]> | null {
   if (!proposed.some((e) => mints(e))) return null;
   const real = new Map<number, string[]>();
   let next = nextIid;
   replaced.forEach((e, k) => {
     if (skip(e)) return;
+    if (nextAt && mints(e)) next = nextAt(k);
     for (let j = mints(e); j > 0; j--) real.set(origins[k], [...(real.get(origins[k]) ?? []), `c${next++}`]);
   });
   const map = new Map<string, string[]>();

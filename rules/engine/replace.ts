@@ -23,6 +23,7 @@ import { apply } from '@/game/core';
 import type { CardDef, CastInfo, SeatId, TableEvent, TableState } from '@/game/types';
 import type { Amount, CardBehaviour, Effect, ObjectSpec, ReplacementEffect, TokenSpec, Who } from '../behaviour/types';
 import type { Continuous, OverlayEvent } from '../state/overlay';
+import { applyOverlay } from '../state/overlay';
 import { choiceOptions, optionSaid, type Answer, type Question } from '../stack/resolve';
 import { charsFor, type Chars } from './characteristics';
 import { evalAmount, evalCondition } from './conditions';
@@ -30,7 +31,7 @@ import { cardFront } from './halves';
 import { defIdOf, fitsObject, objInfo, singly, type ObjInfo, groupWords } from './objects';
 import { drawInsteadOf, drawQuestion, insteadEvents, revealTo, type DrawInstead } from './drawInstead';
 import { defaultRng, shuffled, type Rng } from '@/game/actions';
-import { tableIf, type BehaviourOf, type EngineView } from './run';
+import { destructionReplaced, tableIf, type BehaviourOf, type EngineView } from './run';
 import { stepOf as instructionOf } from '../stack/parts';
 import { liveReplacements, liveStatics, covers, type ActiveReplacement } from './statics';
 import { enchantSpec } from './catalog';
@@ -42,7 +43,7 @@ import { predefinedTokenDef, tokenTypeLine } from './tokens';
 import { eventsForMinted } from './minted';
 import { mergeCopyExceptions } from './copyExceptions';
 import { customTokenDef } from '@/game/actions';
-import { cantPayLife, countersBarred, drawCap, playerCountersBarred, permanentCant, exertEndsFor, ruleSource, untapStep } from './restrictions';
+import { cantPayLife, countersBarred, drawCap, playerCant, playerCountersBarred, permanentCant, exertEndsFor, ruleSource, untapStep } from './restrictions';
 
 /** What a player may do instead of each draw, when that is the one effect replacing it: a resolution asks it draw by draw. */
 export function drawInstead(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId): DrawInstead | null {
@@ -63,6 +64,10 @@ export interface ReplaceCtx {
   choose?: (q: Question) => Answer;
   /** What the engine assumed or left to the players. */
   notes: string[];
+  /** Only looking ahead (608.2c): a commander goes to the hand or library it is sent to; its owner is asked once it really happens (903.9b). */
+  commandersGo?: boolean;
+  /** Cards each seat drew in the events worked out before these ones ("can't draw more than one card each turn"). */
+  drawnHere?: Map<SeatId, number>;
   /** The step's random source (cards put on the bottom in a random order). */
   rng?: Rng;
   /** Libraries to shuffle once these events have happened ("shuffle it into its owner's library instead"). */
@@ -355,50 +360,80 @@ function plusTokens(ev: Extract<TableEvent, { type: 'token_create' }>, rs: Token
  * The resolution knows its tokens by the ids it expects (minted.ts), so those stay: what a replacement adds is
  * created after everything else, and what was done to a token is done to the ones added for it too.
  */
-export function eventsAsReplaced(events: TableEvent[], overlayEvents: OverlayEvent[], view: EngineView, behaviourOf: BehaviourOf, choose?: ReplaceCtx['choose']): { events: TableEvent[]; overlayEvents: OverlayEvent[] } {
+export function eventsAsReplaced(events: TableEvent[], overlayEvents: OverlayEvent[], view: EngineView, behaviourOf: BehaviourOf, choose?: ReplaceCtx['choose']): { events: TableEvent[]; overlayEvents: OverlayEvent[]; /** The tokens a replacement effect added, each with the one of the resolution's own it goes with. */ twins?: Map<string, string> } {
   const makes = (e: TableEvent) => e.type === 'token_create' || e.type === 'copy';
   /** Counters being put on a permanent or a player (122.1, 614.16), life gained or lost (614.1a: "twice that much"). */
   const puts = (e: TableEvent): e is Extract<TableEvent, { type: 'counter' | 'poison' | 'player_counter' | 'life' }> => (e.type === 'life' && e.delta !== 0 && !!view.table.players[e.seat]) || (e.type === 'counter' && (e.delta > 0 || !!e.double)) || ((e.type === 'poison' || e.type === 'player_counter') && e.delta > 0);
-  if (!events.some((e) => makes(e) || puts(e))) return { events, overlayEvents };
-  const ctx: ReplaceCtx = { view, behaviourOf, notes: [], ...(choose ? { choose } : {}) };
+  /** Cards going somewhere, cards drawn or milled, permanents untapped: where they really end up, how many there really are (614.6). */
+  const goes = (e: TableEvent) => e.type === 'move' || e.type === 'mill' || e.type === 'draw' || (e.type === 'tap' && !e.tapped);
+  if (!events.some((e) => makes(e) || puts(e) || goes(e))) return { events, overlayEvents };
+  // 701.19, 702.89a: what is regenerated or saved by an umbra isn't destroyed: it is still there for what follows.
+  if (events.some((e) => e.type === 'move' && e.destroy)) {
+    const kept = destructionReplaced(events, { table: view.table, overlay: overlayEvents.reduce(applyOverlay, view.overlay) }, [], behaviourOf, choose);
+    events = kept.events;
+    if (kept.overlayEvents.length) overlayEvents = [...overlayEvents, ...kept.overlayEvents];
+  }
+  const ctx: ReplaceCtx = { view, behaviourOf, notes: [], commandersGo: true, drawnHere: new Map(), ...(choose ? { choose } : {}) };
   // As `replaceEvents` does: each instruction meets the board the ones before it left (608.2c, 614.4). (The instruction
   // being carried out now has no number yet.)
   const before: TableEvent[] = [];
-  let step = events.length ? instructionOf(events[0]) : undefined, moved = false;
+  let step = events.length ? instructionOf(events[0]) : undefined, moved = false, libraries = false;
   const each = (e: TableEvent): TableEvent[] => (e.type === 'token_create' ? Array.from({ length: Math.max(1, e.count) }, () => ({ ...e, count: 1 })) : makes(e) ? [e] : []);
+  const soFar = () => tableIf(view.table, before, view.overlay, view.overlay.memory, behaviourOf);
   let next = view.table.nextIid;
   const added: { e: TableEvent; of: string }[] = [];
-  const first = events.flatMap((e) => {
+  const first: TableEvent[] = [];
+  for (let k = 0; k < events.length; k++) {
+    const e = events[k];
     if (instructionOf(e) !== step) {
       step = instructionOf(e);
-      if (moved) ctx.view = { ...view, table: tableIf(view.table, before, view.overlay, view.overlay.memory, behaviourOf) };
+      if (moved) { ctx.view = { ...view, table: soFar() }; libraries = false; }
       moved = false;
     }
-    if (puts(e)) {
+    if (goes(e)) {
+      let to = k + 1;
+      while (to < events.length && goes(events[to]) && instructionOf(events[to]) === step) to++;
+      if (libraries && events.slice(k, to).some((x) => x.type === 'mill' || x.type === 'draw')) {
+        const now = soFar();
+        ctx.view = { ...ctx.view, table: { ...ctx.view.table, players: ctx.view.table.players.map((p, n) => ({ ...p, zones: { ...p.zones, library: now.players[n].zones.library } })) } };
+        libraries = false;
+      }
+      const got = replaceEvents(events.slice(k, to), ctx);
+      moved ||= got.some((x) => changesBoard(x, view.table) || changesBoard(x, ctx.view.table));
+      libraries ||= got.some((x) => x.type === 'mill' || x.type === 'draw' || x.type === 'move');
+      before.push(...got);
+      first.push(...got);
+      k = to - 1;
+    } else if (puts(e)) {
       // (Doubling: as many as are there by now, 701.10e.)
-      if (e.type === 'life') { const got = replaceEvents([e], ctx); before.push(...got); return got; }
+      if (e.type === 'life') {
+        // (119.7-8: a life total that can't change that way doesn't.)
+        const got = replaceEvents([e], ctx).filter((x) => x.type !== 'life' || !playerCant(ctx.view, behaviourOf, x.seat, ['life_change', x.delta > 0 ? 'gain_life' : 'lose_life']));
+        before.push(...got); first.push(...got); continue;
+      }
       const { double, ...put } = e as Extract<TableEvent, { type: 'counter' }>;
       const put2 = double ? { ...put, delta: before.reduce((n, x) => n + (x.type === 'counter' && x.iid === put.iid && x.kind === put.kind ? x.delta : 0), view.table.cards[put.iid]?.counters[put.kind] ?? 0) } : e;
       const got = replaceEvents([put2], ctx);
       before.push(...got);
-      return got;
+      first.push(...got);
+    } else if (!makes(e)) { moved ||= changesBoard(e, view.table); before.push(e); first.push(e); }
+    else {
+      const ids = each(e).map(() => `c${next++}`);
+      const made = replaceEvents([e], ctx).flatMap(each);
+      moved = true;
+      before.push(...made);
+      // (As many as expected or more, nearly always; fewer leave the ids after them to be a little off.)
+      made.slice(ids.length).forEach((x, n) => added.push({ e: x, of: ids[n % ids.length] }));
+      first.push(...made.slice(0, ids.length));
     }
-    if (!makes(e)) { moved ||= changesBoard(e, view.table); before.push(e); return [e]; }
-    const ids = each(e).map(() => `c${next++}`);
-    const made = replaceEvents([e], ctx).flatMap(each);
-    moved = true;
-    before.push(...made);
-    // (As many as expected or more, nearly always; fewer leave the ids after them to be a little off.)
-    made.slice(ids.length).forEach((x, k) => added.push({ e: x, of: ids[k % ids.length] }));
-    return made.slice(0, ids.length);
-  });
+  }
   if (!added.length) return { events: first, overlayEvents };
   const more = new Map<string, string[]>();
   for (const x of added) more.set(x.of, [...(more.get(x.of) ?? []), `c${next++}`]);
   const too = first.filter((e) => !makes(e)).flatMap((e) => (('iid' in e && typeof e.iid === 'string' && more.has(e.iid)) ? eventsForMinted(e, more)
     : 'iids' in e && e.iids?.some((x) => more.has(x)) ? [{ ...e, iids: e.iids.flatMap((x) => more.get(x) ?? []) } as TableEvent] : []));
   const both = new Map([...more].map(([id, xs]) => [id, [id, ...xs]]));
-  return { events: [...first, ...added.map((x) => x.e), ...too], overlayEvents: overlayEvents.flatMap((e) => eventsForMinted(e, both)) };
+  return { events: [...first, ...added.map((x) => x.e), ...too], overlayEvents: overlayEvents.flatMap((e) => eventsForMinted(e, both)), twins: new Map([...more].flatMap(([id, xs]) => xs.map((x): [string, string] => [x, id]))) };
 }
 
 /** Whether something in play changes life gained or lost ("twice that much instead"): only then a resolution has to work out what its own life changes came to. */
@@ -445,7 +480,7 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
     chars = charsFor(now, ctx.behaviourOf);
   };
   /** Cards each seat draws in this batch so far (for "can't draw more than one card each turn"). */
-  const drawnHere = new Map<SeatId, number>();
+  const drawnHere = ctx.drawnHere ?? new Map<SeatId, number>();
   /** 122.1d: stun counters this batch already took off (a permanent untapped twice at once loses two). */
   const unstunned = new Map<string, number>();
   /** Untap these, except that a stun counter comes off instead (122.1d). */
@@ -495,6 +530,9 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
     const t = touched ? tableIf(table, out, now.overlay, now.overlay.memory, ctx.behaviourOf) : table;
     return !!t.players[t.cards[iid]?.owner]?.zones.hand.includes(iid);
   };
+  /** A player's library as this event finds it: an earlier one of these may have milled, drawn or put cards there (608.2c). */
+  const libraryOf = (seat: SeatId): string[] => ((out.some((x) => x.type === 'mill' || x.type === 'draw' || x.type === 'move' || x.type === 'search_library' || x.type === 'shuffle')
+    ? tableIf(table, out, now.overlay, now.overlay.memory, ctx.behaviourOf) : table).players[seat]?.zones.library ?? []);
   for (const [at, event] of events.entries()) {
     nextInstruction(event);
     const e = event.type === 'counter' && event.double ? doubled(event) : event;
@@ -654,7 +692,7 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
           ctx.notes.push(`${nameOf(table, r.sourceIid)}: ${table.players[e.seat]?.name} mills ${n} instead of ${count} (614.1a)`);
           count = n;
         }
-        const lib = (table.players[e.seat]?.zones.library ?? []).slice(0, Math.max(0, count));
+        const lib = libraryOf(e.seat).slice(0, Math.max(0, count));
         const dest = lib.map((iid) => destination(iid, 'graveyard', ctx, reps));
         if (dest.every((d) => d === 'graveyard')) { out.push(count === e.count ? e : { ...e, count }); break; }
         lib.forEach((iid, k) => out.push({ type: 'move', seat: e.seat, iids: [iid], to: dest[k] }));
@@ -664,8 +702,8 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
         // 903.9b: a draw puts the top card of the library into the hand (121.1), so a commander lying there may go to the
         // command zone instead; that draw is replaced (no other card is drawn for it). Only its owner is asked.
         const pushDraw = (d: Extract<TableEvent, { type: 'draw' }>) => {
-          const top = (table.players[d.seat]?.zones.library ?? []).slice(0, Math.max(0, d.count));
-          if (!top.some((iid) => table.cards[iid]?.commander && table.cards[iid].owner === d.seat)) { out.push(d); return; }
+          if (ctx.commandersGo || !(table.players[d.seat]?.zones.library ?? []).some((iid) => table.cards[iid]?.commander && table.cards[iid].owner === d.seat)) { out.push(d); return; }
+          const top = libraryOf(d.seat).slice(0, Math.max(0, d.count));
           let run = 0;
           const parts: TableEvent[] = [];
           for (const iid of top) {
@@ -816,7 +854,7 @@ function destination(iid: string, to: Extract<TableEvent, { type: 'move' }>['to'
   if (!card) return to;
   // 903.9b: a commander that would go to a hand or library may go to the command zone instead.
   // (Leaving the command zone for the hand — Command Beacon — the choice would change nothing: not asked.)
-  if (!asked && card.commander && (to === 'hand' || to === 'library') && !table.players[card.owner]?.zones.command.includes(iid)) {
+  if (!asked && !ctx.commandersGo && card.commander && (to === 'hand' || to === 'library') && !table.players[card.owner]?.zones.command.includes(iid)) {
     const a = ctx.choose?.({ kind: 'may', seat: card.owner, text: `${table.players[card.owner]?.name}: put ${nameOf(table, iid)} in the command zone instead? (903.9b)`, ask: askKey('commandInstead', { card: nameOf(table, iid) }) });
     if (a === undefined) ctx.notes.push(`${nameOf(table, iid)}: its owner may put it in the command zone instead (903.9b); assumed yes`);
     if (a !== false) return 'command';

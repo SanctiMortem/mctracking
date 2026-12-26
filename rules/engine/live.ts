@@ -23,6 +23,7 @@ import { byHand, type HandEdit } from './byHand';
 import { apply, commanderTax, locate } from '@/game/core';
 import { defaultRng, rollForFirst, shuffled, type Rng } from '@/game/actions';
 import type { CastInfo, SeatId, Step, TableEvent, TableState, ZoneId } from '@/game/types';
+import { boardSoFar, type Made } from './soFar';
 import { applyOverlay, emptyOverlay, modesUsedThisTurn, withModesUsed, type CombatState, type MayPlay, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 import {
   orPlayerCovers, resolveItem, spellAsCast, stackAlts, stackItemFits, stackItemFrom, stormTrigger, targetLegal, targetSlots, triggerItems,
@@ -4267,28 +4268,17 @@ class Live {
     return (b?.faces[c.faceIndex === 0 ? 1 : 0]?.abilities ?? []).flatMap((a) => (a.kind === 'replacement' && a.effect.kind === 'as_transforms' ? a.effect.effects : []));
   }
 
-  /** The board as a resolution's events so far leave it, its tokens and counters as the replacement effects make them (608.2c, 614.1a), with those events. */
-  private soFar(evs: TableEvent[], overlayEvents: OverlayEvent[] = []) {
-    const made = eventsAsReplaced(evs, overlayEvents, this.view, this.behaviourOf, this.tokenOrder());
-    const overlay = made.overlayEvents.reduce(applyOverlay, this.snap.overlay);
-    const table = made.events.length ? tableIf(this.table, made.events, overlay, overlay.memory, this.behaviourOf) : this.table;
-    return { table, overlay, charsOf: charsFor({ table, overlay }, this.behaviourOf), events: made.events };
-  }
-
   /** What a resolution reads from the table as it is now (the answers given so far included). */
   private resolveCtx(answers: Answer[], shields: Pick<ReplaceCtx, 'overlayOut' | 'shieldUsed' | 'used'>) {
     let lifeChanges: boolean | undefined;
     return {
       keywordsOf: keywordsOf(this.table, this.behaviourOf, this.snap.overlay), charsOf: charsFor(this.view, this.behaviourOf),
-      damageMod: (src: Parameters<typeof modifyDamage>[0], to: Parameters<typeof modifyDamage>[1], n: number, now?: TableState) => modifyDamage(src, to, n, false, { view: now ? { ...this.view, table: now } : this.view, behaviourOf: this.behaviourOf, choose: this.choose, notes: this.snap.notes, ...shields }),
+      damageMod: (src: Parameters<typeof modifyDamage>[0], to: Parameters<typeof modifyDamage>[1], n: number, now?: { table: TableState; overlay?: RulesOverlay }) => modifyDamage(src, to, n, false, { view: now ? { table: now.table, overlay: now.overlay ?? this.view.overlay } : this.view, behaviourOf: this.behaviourOf, choose: this.choose, notes: this.snap.notes, ...shields }),
       onStack: this.stack.items.map((i) => i.id), stackItems: this.stack.items, goneItems: () => this.stack.history.map((h) => h.item), overlay: this.snap.overlay, answers, mana: this.manaCoverNow, castCost: this.castCostNow, drawInstead: (seat: SeatId) => drawInstead(this.view, this.behaviourOf, seat), shuffle: (cards: string[]) => shuffled(cards, this.resolveRng), memory: this.snap.overlay.memory, rules: this.rules,
       asTransforms: (iid: string) => this.asTransformsOf(iid),
       drawnThisTurn: this.snap.drawn?.turn === this.table.turn ? this.snap.drawn.iids : [],
-      happenedSoFar: (evs: TableEvent[]) => happenedIf(this.table, evs, this.snap.overlay, this.snap.overlay.memory, this.behaviourOf),
       lifeReplaced: () => (lifeChanges ??= lifeReplaced(this.view, this.behaviourOf)),
-      tableSoFar: (evs: TableEvent[]) => this.soFar(evs),
-      charsAfter: (evs: OverlayEvent[]) => { let o = this.snap.overlay; for (const e of evs) o = applyOverlay(o, e); return { overlay: o, charsOf: charsFor({ table: this.table, overlay: o }, this.behaviourOf) }; },
-      boardSoFar: (evs: TableEvent[], overlayEvents: OverlayEvent[]) => this.soFar(evs, overlayEvents),
+      boardSoFar: (evs: TableEvent[], overlayEvents: OverlayEvent[], gameEvents: GameEvent[], of?: Made) => boardSoFar(this.view, this.behaviourOf, evs, overlayEvents, gameEvents, this.tokenOrder(), of),
       // 800.4a: a player who left the game isn't "each opponent" / "each player" any more (the goldfish is one at a solo table).
       live: [...liveSeats(this.table), ...(this.table.players.length === 1 ? [GOLDFISH] : [])],
     };
