@@ -1,0 +1,124 @@
+[
+ {
+  "id": "R4-029",
+  "verdict": "wrong",
+  "why": "All board facts are right, but when the end-step trigger resolves the public log says Lab Dragon \"is exiled with Emperor of Bones\". It was sacrificed, and exiled only because of its finality counter, not by the Emperor's exiling ability, so it does not count as a card exiled with the Emperor (607.2a, 122.1h). The line tells players a later +1/+1 counter could bring it back. Transcript R4-029, just after the end-step trigger. Whether the engine also offers the card again was not played.",
+  "words": "\"You now controls Lab Dragon\" is bad grammar."
+ },
+ {
+  "id": "R4-030",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-031",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-032",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-033",
+  "verdict": "right",
+  "words": "The greyed reason names the Skirmisher as the cause of its own block ban; it could say it is suspected."
+ },
+ {
+  "id": "R4-034",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-035",
+  "verdict": "right",
+  "words": "\"Lab Bear is You's Ring-bearer\" and \"can't block (while you control source)\" read badly; the Smaug trigger is shown as lower-case \"smaug\"."
+ },
+ {
+  "id": "R4-036",
+  "verdict": "right",
+  "words": "Guardian Project's trigger resolves without a card and without any line saying why."
+ },
+ {
+  "id": "R4-037",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-038",
+  "verdict": "right",
+  "words": "The token's trigger is shown as lower-case \"bird\"."
+ },
+ {
+  "id": "R4-039",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-040",
+  "verdict": "right",
+  "words": "The order question describes The Ozolith's leave trigger as moving counters \"from it onto this\", which is hard to follow."
+ },
+ {
+  "id": "R4-041",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-042",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-043",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-044",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-045",
+  "verdict": "right",
+  "words": "The target question and the note for Howler's trigger mention only the power bonus, not the card draw on combat damage."
+ },
+ {
+  "id": "R4-046",
+  "verdict": "not_set_up",
+  "why": "Everything played is right (Nylea no creature, Forest A a basic land with no land type giving two colourless at once, reveal, cost 2, Opp at 36). But the point where Ultima and the Lantern touch was not tested: the script used only the first mana ability the helper lists (it lists one per permanent), so nothing shows whether Forest A still has the Lantern's any-colour ability (it must not: 613.7a, 613.7b), and Lannery was auto-paid, so Forest C giving red through the Lantern is not shown either. Script should: list every mana ability of Forest A and try the Lantern's granted one for red (must be missing or refused); then tap Forest C for red through the granted ability, by its own index, and use the Lantern only for the generic mana."
+ },
+ {
+  "id": "R4-047",
+  "verdict": "right",
+  "words": "Nothing tells the players that two of the three damage were prevented, nor that Crystal Barricade was dealt 1."
+ },
+ {
+  "id": "R4-048",
+  "verdict": "right",
+  "words": "Abrade's target is asked after the sacrifice for its mana and after ordering the triggers (601.2c puts targets before payment); harmless here. The Iguanar question says \"any target\" although only players and planeswalkers may be chosen (the choices offered are right)."
+ },
+ {
+  "id": "R4-049",
+  "verdict": "right",
+  "words": "\"pay 1 life to its controller draws 1 card?\" is garbled."
+ },
+ {
+  "id": "R4-050",
+  "verdict": "right",
+  "words": "\"Goaded Lab Bear\" is logged twice; the second goad by the same player changes nothing (701.15d)."
+ },
+ {
+  "id": "R4-051",
+  "verdict": "right",
+  "words": "\"You divides 3 damage\" is bad grammar."
+ },
+ {
+  "id": "R4-052",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-053",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-054",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-055",
+  "verdict": "right"
+ }
+]

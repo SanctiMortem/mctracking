@@ -4,5 +4,11 @@
   "verdict": "right",
   "why": "Played again: the script had skipped Opp's attack. You were asked and drew, no block, You at 35, Opp at 36, hands as expected.",
   "rule": "508.3a, 120.3"
+ },
+ {
+  "id": "R4-046",
+  "verdict": "right",
+  "why": "Played again with every mana ability printed: the blighted Forest has only {C}, not the Lantern's; the untouched Forest gave the red through the Lantern and the spell was cast for two mana.",
+  "rule": "613.1f, 613.7a"
  }
 ]

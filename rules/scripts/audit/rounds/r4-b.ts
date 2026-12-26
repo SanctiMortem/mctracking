@@ -1,5 +1,6 @@
 // @ts-nocheck
 // a transcript script, run with tsx
+import { withGrantedAbilities } from '@/rules/engine/statics';
 import { Stage, play } from '../stage';
 import { strictSources } from '../../../engine/manaSources';
 
@@ -30,7 +31,7 @@ const toTurn = (s: Stage, t: number, step = 'main1') => { for (let i = 0; i < 60
 const goTurn = (s: Stage, t: number, step: string) => { for (let i = 0; i < 60 && !(s.t.turn === t && s.t.step === step) && !s.crashed; i++) { if (s.snap?.pending) { s.replies(); continue; } const was = `${s.t.turn} ${s.t.step}`, pr = s.snap?.stack.priority; if (pr !== null && pr !== undefined && pr !== s.t.activeSeat) { s.act({ kind: 'pass', seat: pr }, 'pass'); continue; } s.act({ kind: 'advance', seat: s.t.activeSeat, until: s.t.turn === t ? step : 'next_turn' }, 'goes on'); if (`${s.t.turn} ${s.t.step}` === was && !s.snap?.pending && pr !== null && pr !== undefined) s.act({ kind: 'pass', seat: pr }, 'pass'); } s.note(`turn ${s.t.turn} ${s.t.step} active ${s.t.players[s.t.activeSeat].name}`); return s; };
 const asked = (s: Stage, fn: (q: any) => any) => (q: any) => { const opts = q.options ?? (q.among ?? q.cards ?? []).map((i: string) => s.label(i)); s.note(`question ${q.kind} "${q.text}" offers ${JSON.stringify(opts)}`); return fn(q); };
 const floating = (s: Stage) => s.note(`floating: ${JSON.stringify(s.snap?.pool)} tied: ${JSON.stringify(s.snap?.tied)}`);
-const sourceIdx = (s: Stage, iid: string) => { const all = strictSources({ table: s.t, overlay: s.snap!.overlay }, s.behaviourOf, s.t.cards[iid].controller).filter((x) => x.iid === iid); s.note(`what ${s.name(iid)} can be tapped for by itself: ${all.map((x) => `ability #${x.index} makes ${JSON.stringify(x.makes)}${x.options ? ` of ${x.options}` : ''}`).join('; ') || 'nothing'}`); return all[0]?.index; };
+const sourceIdx = (s: Stage, iid: string) => { const all = strictSources({ table: s.t, overlay: s.snap!.overlay }, s.behaviourOf, s.t.cards[iid].controller).filter((x) => x.iid === iid); s.note(`a mana ability the engine lists for ${s.name(iid)} (one per permanent): ${all.map((x) => `ability #${x.index} makes ${JSON.stringify(x.makes)}${x.options ? ` of ${x.options}` : ''}`).join('; ') || 'nothing'}`); return all[0]?.index; };
 /** Resolve the top of the stack with every hand raised, so that the step is not left behind. */
 const resolveStay = (s: Stage) => { const top = s.snap?.stack.items.at(-1)?.id; for (let i = 0; i < 10 && top && s.snap?.stack.items.some((x) => x.id === top) && !s.crashed; i++) { if (s.snap.pending) { s.replies(); continue; } for (const p of s.t.players) s.act({ kind: 'hold', seat: p.seat, mode: 'all' }, 'raises a hand'); const pr = s.snap.stack.priority; if (pr === null || pr === undefined) break; s.act({ kind: 'pass', seat: pr }, 'pass'); } s.replies(); return s; };
 const manaIdx = (s: Stage, iid: string) => idx(s, iid, (a) => a.kind === 'activated' && a.isManaAbility);
@@ -304,7 +305,7 @@ play({
       s.note(`--- combat ${c}`);
       if (c > 1) { walk(s, 'beginning_of_combat'); s.show(`beginning of combat ${c}`); chars(s, how); chars(s, key); }
       walk(s, 'declare_attackers'); s.show(`attack ${c}`); chars(s, how); chars(s, key);
-      if (c === 1) { for (const p of s.t.players) s.act({ kind: 'hold', seat: p.seat, mode: 'all' }, 'raises a hand'); s.note('try: Lab Bear blocks Howler'); tried(s, () => s.act({ kind: 'advance', seat: 0, until: 'declare_blockers', blockers: [{ blocker: bf(s, 'Lab Bear', 1), attacker: how }] }, 'blocks Howler with Lab Bear')); s.show('after the try'); }
+      if (c === 1) { s.note('try: Lab Bear blocks Howler'); tried(s, () => s.block([['Lab Bear', how]])); s.show('after the try'); s.note(`step ${s.t.step}`); }
       walk(s, 'end_of_combat'); s.show(`end of combat ${c}`); lives(s); drawn(); chars(s, how); chars(s, key);
     }
     walk(s, 'main2'); s.show('main 2'); lives(s); drawn();
@@ -326,7 +327,11 @@ play({
     s.abilities('Nylea, Keen-Eyed');
     s.use(ny, idx(s, ny), 0, { pay: [] }); s.show('Nylea activated'); floating(s); s.settle(); s.show('resolved'); zone(s, 'hand');
     const lan = s.findAny('Captain Lannery Storm', 0); const cost = s.cost(lan, 0); s.note(`Lannery cost now: ${cost?.lines.join(' ')}`);
-    s.put('Captain Lannery Storm', 0, {}); s.settle(); s.show('end'); floating(s); chars(s, ny);
+    // Every mana ability each Forest has now (Forest C may use the Lantern's, Forest A may not), then the payment by hand: C for red, the Lantern for one.
+    const all = (iid: string) => withGrantedAbilities({ table: s.t, overlay: s.snap!.overlay }, s.behaviourOf, iid, s.behaviourOf(s.t.cards[iid].defId))!.faces[0].abilities.map((x, i) => ({ i, x: JSON.stringify(x) })).filter((x) => /add_mana/.test(x.x));
+    for (const [w, i] of [['A', a], ['C', c]] as const) s.note(`mana abilities of Forest ${w}: ${all(i).map((x) => `#${x.i} ${x.x}`).join(' | ')}`);
+    const red = all(c).find((x) => /any/.test(x.x))!, lamp = bf(s, 'Chromatic Lantern')!;
+    s.act({ kind: 'cast', seat: 0, iid: lan, pay: { sources: [{ iid: c, index: red?.i ?? 0, color: 'R' }, { iid: lamp, index: 1, color: 'W' }] } } as never, `casts Captain Lannery Storm, Forest C for red through ability #${red?.i}, the Lantern for one`); s.replies(); s.settle(); s.show('end'); floating(s); chars(s, ny);
   },
   'R4-047': () => {
     const s = new Stage('R4-047', [{ battlefield: ['Crystal Barricade', 'Wall of Tears', ...n(3, 'Forest')], hand: ['Carven Caryatid'] }, { battlefield: ['Inferno Titan'] }]);
