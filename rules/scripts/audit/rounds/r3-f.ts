@@ -182,14 +182,14 @@ play({
     const ts = () => s.note(`Treasures: ${perms(s, 'Treasure').length} (tapped ${perms(s, 'Treasure').filter((i) => s.t.cards[i].tapped).length})`);
     order(s); dmgShow(s);
     att(s, [tr, si]); s.show('myriad trigger'); hold(s, 0); s.resolveTop(); s.show('myriad resolved'); till(s, 'declare_blockers', 0);
-    s.will(/Great Train Heist|target/i, offer(s, 'Heist target', ['p1']), 0);
     s.put('Great Train Heist', 0, {}, { pay: n(7, 'Mountain'), modes: [0, 1, 2] }); s.show('Heist cast'); hold(s, 0); s.resolveTop(); s.show('Heist resolved'); chars(s, tr); chars(s, si);
-    s.will(/which creatures/i, (q) => { s.note(`second attack question (step ${s.t.step}): offered ${q.among.map((i) => s.label(i)).join(', ')}`); s.show('at the second attack'); ts(); return [tr, si]; }, 0);
+    let again = false;
+    s.will(/which creatures/i, (q) => { again = true; s.note(`second attack question (step ${s.t.step}): offered ${q.among.map((i) => s.label(i)).join(', ')}`); s.show('at the second attack'); ts(); return [tr, si]; }, 0);
     for (let i = 0; i < 12 && !s.snap?.stack.items.length && !s.snap?.pending; i++) s.act({ kind: 'pass', seat: pri(s) }, 'pass');
     s.replies(); s.show('after first combat damage / triggers'); lives(s);
-    hold(s, 0); s.resolveTop(); hold(s, 0); s.resolveTop(); s.replies(); ts(); where(s);
-    for (let i = 0; i < 20 && !(s.snap?.stack.items.some((x) => /myriad/i.test(x.text))) && s.t.turn === 3 && s.t.step !== 'main2'; i++) { s.replies(); if (s.snap?.stack.items.some((x) => /myriad/i.test(x.text))) break; if (pri(s) === null) break; s.act({ kind: 'pass', seat: pri(s) }, 'pass'); }
-    s.replies(); s.show('second combat, myriad'); where(s);
+    hold(s, 0); s.resolveTop(); hold(s, 0); s.resolveTop(); hold(s, 0); s.resolveTop(); s.replies(); ts(); where(s);
+    for (let i = 0; i < 20 && !again && s.t.turn === 3; i++) { s.replies(); if (again || pri(s) === null) break; s.act({ kind: 'pass', seat: pri(s) }, 'pass'); }
+    s.replies(); s.show('second combat, attack declared'); where(s);
     get(s, 1); s.will(/target/i, offer(s, 'Path target', [tr]), 1); s.will(/search/i, (q) => (q.kind === 'may' ? false : []), undefined, true);
     s.put('Path to Exile', 1, {}, { pay: ['Plains'] }); get(s, 0);
     s.abilities(si);
@@ -227,7 +227,7 @@ play({
     hold(s, 0); till(s, 'end', 0); s.show('end step, delayed trigger'); hold(s, 0); s.resolveTop(); s.show('cards return'); hold(s, 0); s.resolveTop(); s.show('Solemn enter trigger resolved'); lands(); where(s);
     s.note(`graveyard: ${s.t.players[0].zones.graveyard.map((i) => s.name(i)).join(', ')}`);
     s.will(/target/i, offer(s, 'Tribulation targets (flashback)', [so, re]), 0);
-    s.put(tt, 0, { alt: 'flashback' }, { from: 'graveyard', pay: n(6, 'Island') }); s.show('flashback cast'); s.resolveTop(); s.show('flashback resolved'); s.settle(); s.show('your end step'); zone(s, 'exile'); lands();
+    s.put(tt, 0, { alt: 'flashback' }, { from: 'graveyard', pay: n(6, 'Island') }); s.show('flashback cast'); hold(s, 0); s.resolveTop(); s.show('flashback resolved'); s.settle(); s.show('your end step'); zone(s, 'exile'); lands();
     s.to('next_turn'); s.note(`turn ${s.t.turn} active ${s.t.activeSeat} step ${s.t.step}`); s.show('Opp\'s main phase'); zone(s, 'exile'); lands();
     till(s, 'end', 0); s.show('Opp\'s end step'); hold(s, 0); s.resolveTop(); s.show('cards return'); hold(s, 0); s.resolveTop(); s.show('enter trigger'); lands(); zone(s, 'exile');
   },
