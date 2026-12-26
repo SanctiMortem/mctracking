@@ -1,0 +1,166 @@
+/**
+ * The same step on a table that differs only in what the rules say doesn't count (docs/ENGINE_INVARIANTS.md): what comes
+ * out has to be the same. Nobody has to know what a card does for that. What a permanent is, is one thing (707.2, 708.2,
+ * 712.8, 709.5): the card under a copy, the face that isn't up, the half that isn't open and the name of a face-down
+ * card may be anything at all, and who owns a permanent is not who controls it (109.5).
+ */
+import { apply } from '@/game/core';
+import { describe } from '@/game/describe';
+import { rngOf } from '@/rules/ai/types';
+import type { CardBehaviour } from '@/rules/behaviour/types';
+import { halvesOf, layoutOf, isModalDfc } from '@/rules/engine/halves';
+import { rulesStep } from '@/rules/engine/live';
+import type { BehaviourOf } from '@/rules/engine/run';
+import type { CardDef, CardInstance, TableEvent, TableState } from '@/game/types';
+import { viewFor } from '@/game/view';
+import { LeakCheck } from '../stability/leaks';
+import { byHand, nameIn, type Check, type Step } from './types';
+
+const DECOY = 'Decoyname', MARK = 'decoy:';
+type Alter = (c: CardInstance, t: TableState, behaviourOf: BehaviourOf) => { def?: CardDef; behaviour?: CardBehaviour | null; card?: Partial<CardInstance> } | null;
+
+/** One step played, and what came of it. */
+interface Played { events: TableEvent[]; after: TableState; error?: string }
+const SEED = 77;
+export function play(t: TableState, s: Step, behaviourOf: BehaviourOf): Played {
+  const r = rulesStep(t, s.action!, behaviourOf, rngOf(SEED));
+  return { events: r.events, after: r.events.reduce(apply, t), error: r.error };
+}
+
+const same = (a: CardInstance | undefined, b: CardInstance | undefined) => !!a && !!b && a.copyOf === b.copyOf && a.faceDown === b.faceDown && a.faceIndex === b.faceIndex && a.controller === b.controller && a.defId === b.defId && JSON.stringify(a.chosen ?? null) === JSON.stringify(b.chosen ?? null);
+
+/** `t` with each of these permanents' part that doesn't count made something else. */
+function altered(t: TableState, ids: string[], alter: Alter, behaviourOf: BehaviourOf): { table: TableState; behaviourOf: BehaviourOf } {
+  const defs = { ...t.defs }, cards = { ...t.cards }, own = new Map<string, CardBehaviour | null>();
+  for (const iid of ids) {
+    const c = t.cards[iid], a = alter(c, t, behaviourOf);
+    if (!a) continue;
+    if (a.def) {
+      const id = `${MARK}${iid}:${c.copyOf && !a.card?.copyOf ? c.defId : c.copyOf ?? c.defId}`;
+      defs[id] = { ...a.def, id };
+      own.set(id, a.behaviour === undefined ? behaviourOf(c.defId) ?? null : a.behaviour);
+      cards[iid] = { ...c, defId: id, ...a.card };
+    } else cards[iid] = { ...c, ...a.card };
+  }
+  return { table: { ...t, defs, cards }, behaviourOf: (id) => (id && own.has(id) ? own.get(id)! : behaviourOf(id)) };
+}
+
+/** What everybody reads and what comes next, with the decoys' ids taken back. */
+function essence(t: TableState, p: Played, hideFrom?: Set<number>): { log: string; words: string; next: string } {
+  // (The engine numbers what it does: which number doesn't matter, which came first does.)
+  const plain = (x: string) => {
+    const seqs = [...new Set([...x.matchAll(/"seq":(\d+)/g)].map((m) => Number(m[1])))].sort((a, b) => a - b), rank = new Map(seqs.map((n, i) => [n, i]));
+    // (That something was targeted is written down only where a card on the table could hear of it.)
+    return x.replace(/,?\{"kind":"targeted","obj":\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}[^{}]*\}/g, '').replace(/decoy:[^:"]+:/g, '').replace(/"seq":(\d+)/g, (_, n: string) => `"seq":${rank.get(Number(n))}`);
+  };
+  let u = t;
+  const words: string[] = [];
+  for (const e of p.events) { if (e.type !== 'rules') words.push(describe(u, e)); u = apply(u, e); }
+  // (What each other player is sent of it: who controls or owns the card may look at it, 708.5.)
+  if (hideFrom) return { log: '', words: words.join('\n'), next: plain(t.players.map((_, k) => (hideFrom.has(k) ? '' : JSON.stringify(viewFor(p.after, k).rules ?? null))).join('\n')) };
+  return { log: plain(JSON.stringify(p.events.filter((e) => e.type !== 'rules'))), words: words.join('\n'), next: plain(JSON.stringify([p.error ?? null, p.events.filter((e) => e.type === 'rules')])) };
+}
+
+/** Where two texts part, with a little before and after. */
+export function parting(a: string, b: string): string {
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  const from = Math.max(0, i - 70);
+  return `"…${a.slice(from, i + 70)}…" against "…${b.slice(from, i + 70)}…"`;
+}
+
+function twin(name: string, asserts: string, rules: string, sort: string, whose: (c: CardInstance, t: TableState) => boolean, alter: Alter, clean: (x: string, s: Step, ids: string[]) => string = (x) => x, seen = false): Check {
+  return {
+    name, asserts, rules, deep: true,
+    run: (s, say) => {
+      if (!s.was || !s.action || byHand(s.action) || s.action.kind === 'start') return;
+      const t = s.before;
+      const on = t.players.flatMap((p) => p.zones.battlefield).filter((x) => t.cards[x] && whose(t.cards[x], t) && alter(t.cards[x], t, s.behaviourOf));
+      if (!on.length) return;
+      const plain = play(t, s, s.behaviourOf), field = new Set(plain.after.players.flatMap((p) => p.zones.battlefield));
+      // (What leaves, turns or changes in the step shows its other side by right.)
+      const acting = 'iid' in s.action ? s.action.iid : s.was.pending?.kind === 'replay' && 'iid' in s.was.pending.action ? s.was.pending.action.iid : null;
+      const ids = on.filter((x) => field.has(x) && x !== acting && same(t.cards[x], plain.after.cards[x]) && !plain.events.some((e) => (e.type === 'become_copy' || e.type === 'token_create') && JSON.stringify(e).includes(t.cards[x].defId)));
+      if (!ids.length) return;
+      const know = seen ? new Set(ids.flatMap((x) => [t.cards[x].owner, t.cards[x].controller])) : undefined;
+      const want = essence(t, plain, know);
+      const tryOut = (some: string[]): string | null => {
+        const a = altered(t, some, alter, s.behaviourOf);
+        const got = essence(a.table, play(a.table, s, a.behaviourOf), know);
+        for (const k of ['log', 'words', 'next'] as const) { const x = clean(want[k], s, some), y = clean(got[k], s, some); if (x !== y) return `${k}: ${parting(x, y)}`; }
+        return null;
+      };
+      if (tryOut(ids) === null) return;
+      for (const x of ids) { const d = tryOut([x]); if (d !== null) { say(sort, `${nameIn(t, x)}; ${d}`); return; } }
+      say(sort, `${ids.map((x) => nameIn(t, x)).join(' + ')} together`);
+    },
+  };
+}
+
+const NOTHING: Omit<CardDef, 'id'> = { name: DECOY, typeLine: 'Tribal Sorcery — Decoykind', oracleText: '', imageNormal: null, imageSmall: null, faces: null, manaCost: '{9}{P}', manaValue: 13, power: '13', toughness: '13', colors: ['P'], colorIdentity: ['P'] };
+const EMPTY = (b: CardBehaviour | undefined): CardBehaviour | null => (b ? { ...b, name: DECOY, faces: [{ name: DECOY, abilities: [] }] } : null);
+
+/** 707.2: a copy is what it copies; the card it is printed on counts again only where it leaves (400.7) or the copy ends. */
+export const underCopy = twin('a copy is what it copies', 'with the card under a copy made another card, every step comes out the same', '707.2, 707.2b', 'the card under a copy counts',
+  (c) => !!c.copyOf && c.copyOf !== c.defId && !c.commander,
+  (c, _t, b) => ({ def: { ...NOTHING, id: '' }, behaviour: EMPTY(b(c.defId) ?? undefined) }),
+  // (The table says what is under a copy on purpose, "Student (a copy of Morpher)": the player finds the card by it.)
+  (x, s, ids) => ids.reduce((y, id) => y.split(`${s.before.defs[s.before.cards[id].defId].name} (a copy of`).join(`${DECOY} (a copy of`), x));
+
+/** 712.8: only the face that is up counts (a transformed one keeps its front's mana value, 202.3b). */
+export const otherFace = twin('only the face that is up counts', 'with the other face of a double-faced permanent made another one, every step comes out the same', '712.8a-e, 202.3b', 'the face that is down counts',
+  (c, t) => !c.faceDown && !c.copyOf && !c.commander && t.defs[c.defId]?.faces?.length === 2,
+  (c, t, b) => {
+    const d = t.defs[c.defId], down = c.faceIndex ? 0 : 1, own = b(c.defId);
+    const face = { ...d.faces![down], name: DECOY, typeLine: 'Tribal Sorcery — Decoykind', oracleText: /\btransform|\bconvert/i.test(d.faces![down].oracleText ?? '') ? 'transform' : '' } as NonNullable<CardDef['faces']>[number];
+    // With the back up the printed front line is what is down; its mana cost stays (202.3b), unless the card is a modal one.
+    const lines = (d.typeLine ?? '').split(' // '), typeLine = lines.length === 2 ? lines.map((l, i) => (i === down ? 'Tribal Sorcery — Decoykind' : l)).join(' // ') : down === 0 ? 'Tribal Sorcery — Decoykind' : d.typeLine;
+    const front = down === 1 ? { typeLine } : { typeLine, power: '13', toughness: '13', ...(isModalDfc(d) ? { manaCost: '{9}{P}', manaValue: 13 } : {}) };
+    return { def: { ...d, ...front, faces: d.faces!.map((f, i) => (i === down ? face : f)) }, behaviour: own ? { ...own, faces: own.faces.map((f, i) => (i === down ? { name: DECOY, abilities: [] } : f)) } : undefined };
+  },
+  // (A question may name the other face on purpose: "cast … from exile", "transform it into …".)
+  (x, s, ids) => ids.reduce((y, id) => { const c = s.before.cards[id]; return y.split(DECOY).join(s.before.defs[c.defId].faces![c.faceIndex ? 0 : 1].name); }, x));
+
+/** 715.4, 709.5: an adventurer card is its permanent half; a locked door is not there. */
+export const otherHalf = twin('only the half that is there counts', 'with an adventurer permanent\'s spell half, or the locked door of a Room, made another one, every step comes out the same', '715.4, 709.5', 'the half that isn\'t there counts',
+  (c, t) => !c.faceDown && !c.copyOf && !c.commander && ['adventure', 'room'].includes(layoutOf(t.defs[c.defId]) ?? ''),
+  (c, t, b) => {
+    const d = t.defs[c.defId], h = halvesOf(d)!, room = layoutOf(d) === 'room', shut = [0, 1].filter((i) => (room ? c.chosen?.[`door${i}`] !== '1' : i === 1));
+    if (!shut.length) return null;
+    const own = b(c.defId), join = (f: (x: typeof h[number], i: number) => string) => h.map(f).join(' // ');
+    const def: CardDef = {
+      ...d, name: join((x, i) => (shut.includes(i) ? `${DECOY}${i}` : x.name)), manaCost: join((x, i) => (shut.includes(i) ? '{9}{P}' : x.manaCost ?? '')),
+      typeLine: join((x, i) => (shut.includes(i) && !room ? x.typeLine.replace(/ — .*/, ' — Adventure') : x.typeLine)),
+    };
+    return { def, behaviour: own ? { ...own, faces: room ? own.faces.map((f) => ({ ...f, abilities: f.abilities.map((a) => ('door' in a && a.door !== undefined && shut.includes(a.door as number) ? ({ kind: 'keyword', name: 'decoy', door: a.door } as unknown as typeof a) : a)) })) : own.faces.map((f, i) => (i === 1 ? { name: DECOY, abilities: [] } : f)) } : undefined };
+  },
+  // (The table writes the whole name of the card: that much is allowed to change.)
+  (x, s, ids) => ids.reduce((y, id) => { const h = halvesOf(s.before.defs[s.before.cards[id].defId])!; return y.split(`${DECOY}0`).join(h[0].name).split(`${DECOY}1`).join(h[1].name); }, x));
+
+/** 708.2: a face-down permanent has no name and no colours, whatever is printed under it. */
+export const underFaceDown = twin('a face-down card tells nothing', 'with the name, colours, size and subtypes under a face-down permanent made others, every step comes out the same', '708.2, 708.5', 'what is under a face-down card counts',
+  (c, t) => c.faceDown && !c.copyOf && !c.commander && !!t.defs[c.defId],
+  (c, t) => { const d = t.defs[c.defId]; return { def: { ...d, name: DECOY, colors: ['P'], colorIdentity: ['P'], typeLine: (d.typeLine ?? '').replace(/ — .*/, ' — Decoykind').replace('Legendary ', ''), power: d.power ? '13' : d.power, toughness: d.toughness ? '13' : d.toughness } }; }, undefined, true);
+
+/** 109.5: "you" is who controls a permanent; whose card it is counts only where the rules say owner. */
+export const controllerCounts = twin('who controls it counts', 'with a borrowed permanent made its controller\'s own card, every step comes out the same', '109.5, 108.4', 'who owns a permanent counts',
+  (c) => c.owner !== c.controller && !c.commander,
+  (c) => ({ card: { owner: c.controller } }),
+  (x) => x.replace(/"owner":\d/g, '"owner":-'));
+
+export const TWINS = [underCopy, otherFace, otherHalf, underFaceDown, controllerCounts];
+
+/** 400.2, 701.20: what the stability gate looks for in its games (rules/scripts/stability/leaks.ts), here in every game and scene. */
+export const secrets: Check = {
+  name: 'hidden stays hidden', asserts: 'no player is sent a card, an id or a name they may not know: their view is the same whatever the hidden cards are', rules: '400.2, 701.20a, 708.5', deep: true, whole: true,
+  run: (s, say, m) => {
+    const leaks = m.leaks as LeakCheck | undefined ?? new LeakCheck(s.before).withApply(apply);
+    m.leaks = leaks;
+    if (s.action && !byHand(s.action)) for (const w of leaks.step(s.before, s.events, s.after)) {
+      // (A made-up scene names its cards' definitions after them: "Lure" in a question is the word.)
+      if (/the definition of/.test(w) && Object.keys(s.after.defs).some((d) => d.length < 20 && !d.startsWith('token'))) continue;
+      say('a secret told', w);
+    }
+  },
+};
+TWINS.push(secrets);

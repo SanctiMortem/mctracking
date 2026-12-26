@@ -29,6 +29,7 @@ import { buildCatalog, type CouncilRecords } from '../engine/catalog';
 import { appDecks, tableDeckOf } from './judge-sim/decks';
 import { bundle, runBundled } from './stability/bundle';
 import { DECISION_MS, ENGINE_MS } from './stability/budgets';
+import { theGames, type Game } from './stability/games';
 import { playGame, type GameResult, type StepTime } from './stability/game';
 
 const args = process.argv.slice(2);
@@ -41,19 +42,9 @@ const SHARDS = Math.max(1, Math.min(3, Number(opt('shards', '2'))));
 const TURNS: Record<number, number> = { 2: Number(opt('turns2', '40')), 4: Number(opt('turns4', '30')) };
 const only = opt('decks', '').split(',').map((s) => s.trim()).filter(Boolean);
 
-interface Game { seats: 2 | 4; seed: number; decks: number[] }
-
-/** The games: the decks walked so that each plays as often as the others, against ones that change every round. */
-function theGames(decks: number): Game[] {
-  const two = Array.from({ length: TWO }, (_, g) => { const a = g % decks; return { seats: 2 as const, seed: SEED + g, decks: [a, (a + 1 + (Math.floor(g / decks) * 11 + 5) % Math.max(1, decks - 1)) % decks] }; });
-  const four = Array.from({ length: FOUR }, (_, g) => ({ seats: 4 as const, seed: SEED + 1000 + g, decks: [0, 1, 2, 3].map((k) => (g * 4 + k * (1 + Math.floor((g * 4) / decks))) % decks) }));
-  // Short and long ones mixed, so the processes end together.
-  return [...two, ...four].map((g, i) => ({ g, at: g.seats === 2 ? i / Math.max(1, TWO) : (i - TWO) / Math.max(1, FOUR) })).sort((a, b) => a.at - b.at).map((x) => x.g);
-}
-
 const listed = appDecks().filter((d) => !only.length || only.some((n) => d.name.toLowerCase() === n.toLowerCase() || d.commanders.some((c) => c.toLowerCase().includes(n.toLowerCase()))));
 if (!listed.length) throw new Error('No such deck');
-const games = theGames(listed.length);
+const games = theGames(listed.length, TWO, FOUR, SEED);
 
 function play(g: Game, leaks: boolean, trace?: (l: string) => void): GameResult {
   const decks = g.decks.map((i) => tableDeckOf(listed[i]));

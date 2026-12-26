@@ -1,0 +1,84 @@
+/** Question truth: what a player is offered can be chosen, what they are asked after is shown to them, and it can be taken back. */
+import { apply } from '@/game/core';
+import type { TableEvent, TableState } from '@/game/types';
+import { rngOf } from '@/rules/ai/types';
+import { rulesStep } from '@/rules/engine/live';
+import { defaultAnswer } from '@/rules/engine/sandbox';
+import type { Answer, Question } from '@/rules/stack/resolve';
+import { apart, things } from './canon';
+import { byHand, type Check } from './types';
+
+/** A few different answers the question itself says may be given (never one that breaks a limit it states). */
+export function offered(q: Question): Answer[] {
+  const plain = defaultAnswer(q, rngOf(3));
+  switch (q.kind) {
+    case 'may': return [false, true];
+    case 'pay': return [false];
+    case 'choose_objects': {
+      if (q.total || q.distinct || q.preset?.length || q.forced) return [plain];
+      const n = Math.max(q.min, Math.min(1, q.max)), out = [plain, q.among.slice(0, n), q.among.slice(-n)];
+      if (q.max > n) out.push(q.among.slice(0, Math.min(q.max, q.among.length)));
+      return out;
+    }
+    case 'choose_option': return [...new Set([0, q.options.length - 1, Math.floor(q.options.length / 2)])];
+    case 'search': return q.total || q.distinct || !q.among.length ? [plain] : [plain, q.among.slice(0, 1), q.among.slice(-1), ...(q.min ? [] : [[]])].filter((a) => !q.min || (a as string[]).length >= q.min);
+    case 'number': return q.max !== undefined ? [plain, 0, q.max] : [plain];
+    case 'order_items': return [q.items.map((i) => i.id), q.items.map((i) => i.id).reverse()];
+    case 'dig': { const take = (x: string[]) => ({ top: x, away: q.cards.filter((c) => !x.includes(c)) }); return [plain, take(q.fit.slice(0, Math.min(q.max, q.fit.length))), take(q.fit.slice(q.fit.length - q.min))]; }
+    case 'order_library': return [{ top: q.cards, away: [] }, { top: [], away: q.cards }];
+    case 'choose_modes': { const open = q.options.map((_, i) => String(i)).filter((i) => !q.unavailable?.[i]); return [plain, open.slice(0, Math.max(1, q.min)), open.slice(-Math.max(1, q.min))]; }
+    case 'divide': return [q.preset];
+    default: return [plain];
+  }
+}
+
+const once = (xs: Answer[]) => xs.filter((x, i) => xs.findIndex((y) => JSON.stringify(y) === JSON.stringify(x)) === i);
+const table = (e: TableEvent) => e.type !== 'rules';
+
+export const questionTruth: Check = {
+  name: 'a question means what it says', deep: true, rules: '608.2c-d, 601.2c, 121.2',
+  asserts: 'every choice offered is accepted, its limits can be met, two choices never read the same, and what was drawn, milled or found before it is shown with it',
+  run: (s, say) => {
+    const p = s.now?.pending, q = p && s.now!.private[String(p.seat)]?.question;
+    if (!p || !q || s.now!.stuck) return;
+    const head = `"${q.text}"`;
+    if ('min' in q && 'max' in q && q.min !== undefined && q.max < q.min) say('limits that cross', `${head}: ${q.min} to ${q.max}`);
+    if (q.kind === 'choose_objects') {
+      if (new Set(q.among).size !== q.among.length) say('the same thing offered twice', head);
+      if (q.among.length < q.min) say('fewer choices than must be chosen', `${head}: ${q.among.length} for ${q.min}`);
+      if (!q.among.length) say('nothing to choose from', head);
+    }
+    if (q.kind === 'choose_option' && !q.piles) { const two = q.options.find((o, i) => q.options.indexOf(o) !== i); if (two !== undefined) say('two choices that read the same', `${head}: "${two}" twice`); }
+    if (q.kind === 'order_items') { const two = q.items.find((x, i) => q.items.findIndex((y) => y.label === x.label) !== i); if (two && new Set(q.items.map((x) => x.label)).size === 1) say('an order asked of things that read the same', `${head}: "${two.label}"`); }
+    const got = once(offered(q)).map((answer) => ({ answer, r: rulesStep(s.after, { kind: 'answer', seat: p.seat, answer }, s.behaviourOf, rngOf(3)) }));
+    for (const g of got) if (g.r.error && !/isn't covered by the mana paid/.test(g.r.error) && !(p.kind === 'replay' && 'targets' in p.action && p.action.targets)) { say(`an offered answer refused (${q.kind})`, `${head}: ${JSON.stringify(g.answer).slice(0, 80)} → ${g.r.error}`); return; }
+    // What every answer has in common at its beginning had happened when the question came (608.2c): they have to know it.
+    if (p.kind !== 'resolve' || got.length < 2) return;
+    const runs = got.map((g) => g.r.events.filter(table)), texts = runs.map((r) => r.map((e) => JSON.stringify(e)));
+    if (new Set(texts.map((x) => x.join())).size < 2) return;
+    let n = 0;
+    while (texts.every((x) => x[n] !== undefined && x[n] === texts[0][n])) n++;
+    const before = runs[0].slice(0, n);
+    const drew = before.filter((e) => e.type === 'draw' && e.seat === q.seat && s.after.players[q.seat].zones.library.length), milled = before.filter((e) => e.type === 'mill');
+    if (drew.length && !q.drawn?.length) say('asked before what they drew is shown', head);
+    if (milled.length && !q.milled?.length) say('asked before what was milled is shown', head);
+  },
+};
+
+/** 601.2, 734.1: a spell or ability taken back while it is being announced leaves the game as it was. */
+export const takenBack: Check = {
+  name: 'taken back is as it was', deep: true, whole: true, rules: '601.2, 602.2, 734.1',
+  asserts: 'dropping the question asked while a spell or ability is being announced puts back everything: cards, mana, counters, life',
+  run: (s, say, m) => {
+    const p = s.now?.pending;
+    if (s.action && ['cast', 'activate', 'turn_face_up', 'unlock', 'play_land'].includes(s.action.kind)) m.start = s.before;
+    else if (byHand(s.action) || s.action?.kind !== 'answer') m.start = undefined;
+    if (!p || !m.start || s.now!.stuck) return;
+    const own = p.kind === 'targets' ? !!p.back : p.kind === 'replay' && ['cast', 'activate', 'turn_face_up', 'unlock'].includes(p.action.kind);
+    if (!own) return;
+    const r = rulesStep(s.after, { kind: 'cancel', seat: p.seat }, s.behaviourOf, rngOf(3));
+    if (r.error) { say('can\'t be taken back', `"${p.text}": ${r.error}`); return; }
+    const d = apart(things(m.start, s.behaviourOf), things(r.events.reduce(apply, s.after), s.behaviourOf));
+    if (d) say('taken back, and not as it was', `"${p.text}": ${d}`);
+  },
+};
