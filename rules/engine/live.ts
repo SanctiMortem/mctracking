@@ -43,7 +43,7 @@ import { unknownNote } from './unknown';
 import { evalAmount, withKnownAmounts } from './conditions';
 import { cardPT, charsFor, summoningSick } from './characteristics';
 import { activateVerdict, cantPayLife, activatesAsThoughHaste, attackProblems, cantTurnFaceUp, castVerdict, exiledWithGrant, playerCant, playFrom, playerUntargetable as ruleUntargetable, tableRules, uncounterable, ownPlayFrom, countersBarred, mayPlayNow } from './restrictions';
-import { drawInstead, modifyDamage, revealFromHand, revealWords, tokensAsReplaced } from './replace';
+import { drawInstead, modifyDamage, revealFromHand, revealWords, eventsAsReplaced } from './replace';
 import { enchantSpec } from './catalog';
 import { costColors, doorLocked, halfManaValue, halvesOf, isModalDfc, isOmen, layoutOf, ownManaCost } from './halves';
 import { ALT_KINDS, NOT_ALTERNATIVE, altCosts, altCostWhyNot, emergeChoices, exiledAfter, impendingCounters, overloaded, prototypeOf } from './altCosts';
@@ -4014,12 +4014,12 @@ class Live {
     return (b?.faces[c.faceIndex === 0 ? 1 : 0]?.abilities ?? []).flatMap((a) => (a.kind === 'replacement' && a.effect.kind === 'as_transforms' ? a.effect.effects : []));
   }
 
-  /** The board as a resolution's events so far leave it, the tokens it made as the replacement effects make them (608.2c, 614.1a). */
+  /** The board as a resolution's events so far leave it, its tokens and counters as the replacement effects make them (608.2c, 614.1a), with those events. */
   private soFar(evs: TableEvent[], overlayEvents: OverlayEvent[] = []) {
-    const made = tokensAsReplaced(evs, overlayEvents, this.view, this.behaviourOf, this.tokenOrder());
+    const made = eventsAsReplaced(evs, overlayEvents, this.view, this.behaviourOf, this.tokenOrder());
     const overlay = made.overlayEvents.reduce(applyOverlay, this.snap.overlay);
     const table = made.events.length ? tableIf(this.table, made.events, overlay, overlay.memory, this.behaviourOf) : this.table;
-    return { table, overlay, charsOf: charsFor({ table, overlay }, this.behaviourOf) };
+    return { table, overlay, charsOf: charsFor({ table, overlay }, this.behaviourOf), events: made.events };
   }
 
   /** What a resolution reads from the table as it is now (the answers given so far included). */
