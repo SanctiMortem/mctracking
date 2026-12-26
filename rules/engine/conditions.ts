@@ -600,9 +600,11 @@ function evalOne(c: Exclude<Condition, string>, env: CondEnv, pick?: SeatId): bo
       // "if it had counters on it" about something that left the battlefield: as it last existed there (603.10a, 608.2h).
       const lki = iid && iid === env.context?.iid && hasLeft(env, iid) ? env.context?.lki : undefined;
       // (Back in a hand or library the card has a new id: only what it was is known.)
-      const seen = o ?? (lki && env.context?.player !== undefined ? { name: '', controller: env.context.player, owner: env.context.player, typeLine: '' } : null);
+      // (A token is gone altogether: what the ability kept of its types and colours, 608.2h.)
+      const owner = env.context?.player ?? (lki?.typeLine !== undefined ? env.controller : undefined);
+      const seen = o ?? (lki && owner !== undefined ? { name: '', controller: owner, owner, typeLine: '' } : null);
       if (!seen) return null;
-      const was = lki ? { ...seen, counters: lki.counters ?? {}, ...(lki.power !== undefined ? { power: lki.power } : {}), ...(lki.toughness !== undefined ? { toughness: lki.toughness } : {}), ...(lki.noPt ? { noPt: true as const } : {}), ...(lki.attacking !== undefined ? { attacking: lki.attacking } : {}), ...(lki.blocking !== undefined ? { blocking: lki.blocking } : {}), ...(lki.isToken ? { isToken: true } : {}) } : seen;
+      const was = lki ? { ...seen, counters: lki.counters ?? {}, ...(lki.power !== undefined ? { power: lki.power } : {}), ...(lki.toughness !== undefined ? { toughness: lki.toughness } : {}), ...(lki.noPt ? { noPt: true as const } : {}), ...(lki.attacking !== undefined ? { attacking: lki.attacking } : {}), ...(lki.blocking !== undefined ? { blocking: lki.blocking } : {}), ...(lki.isToken ? { isToken: true } : {}), ...(lki.typeLine !== undefined ? { typeLine: lki.typeLine } : {}), ...(lki.colors ? { colors: lki.colors } : {}) } : seen;
       return fitsObject({ ...c.what, quantifier: 'a', zone: undefined, noun: c.what.noun === 'card' ? undefined : c.what.noun }, was, { controller: env.controller, sourceIid: env.sourceIid, thatIid: env.context?.iid, thatPlayer: env.context?.player });
     }
     case 'this_turn': {

@@ -4873,7 +4873,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         // on a trigger about its own source too, where the source would be "this".
         const acted = Array.isArray(lastAffected) && lastAffected.length && (context.iid === undefined || (context.iid === item.source.iid && !lastAffected.includes(context.iid))) ? lastAffected : null;
         const was = acted && moved[acted[0]] && moved[acted[0]] !== 'battlefield' ? ctx.charsOf?.(acted[0]) ?? objInfo(table, acted[0]) : null;
-        const lki = was ? { lki: { ...lastSize(was), ...(was.manaValue !== undefined ? { manaValue: was.manaValue } : {}), ...(was.counters ? { counters: was.counters } : {}) } } : {};
+        const lki = was ? { lki: { ...lastSize(was), ...(was.manaValue !== undefined ? { manaValue: was.manaValue } : {}), ...(was.counters ? { counters: was.counters } : {}), typeLine: was.typeLine, ...(was.colors ? { colors: was.colors } : {}), ...(was.isToken ? { isToken: true } : {}) } } : {};
         (out.reflexive ??= []).push({ effects: e.effects, context: { ...context, reflexive: true, ...(tally.die_result !== undefined ? { die: tally.die_result } : {}), ...(carried !== undefined ? { amount: carried } : {}), ...(acted ? { iid: acted[0], ...(context.iid === undefined ? { iids: acted } : {}), ...lki } : {}) } });
         return;
       }

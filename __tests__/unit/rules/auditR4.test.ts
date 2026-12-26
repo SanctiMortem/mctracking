@@ -139,3 +139,15 @@ it('R4-058, R4-165: a copy of a permanent spell becomes a token: the log doesn\'
   expect(describeEvent(s.t, event)).toMatch(/^Created /);
   expect(describeEvent(s.t, { ...(event as object), notCreated: true } as never)).toMatch(/copy became a token/);
 });
+
+it('R4-213: "if it was a Hamster" about a sacrificed token is known, not asked (608.2h, 603.12)', () => {
+  const s = new Stage('t', [{ battlefield: [...Array(2).fill('Mountain'), ...Array(2).fill('Forest')], hand: ['Minsc & Boo, Timeless Heroes'], library: ['Forest', 'Forest'] }, {}]);
+  s.will(/create a legendary/i, true, 0);
+  s.put('Minsc & Boo, Timeless Heroes', 0, {}, { pay: ['Mountain', 'Mountain', 'Forest', 'Forest'] }); s.settle();
+  const hand = s.t.players[0].zones.hand.length;
+  s.will(/target/i, ['p1'], 0);
+  s.use('Minsc & Boo, Timeless Heroes', 2); s.settle();
+  expect(s.lines.join('\n')).not.toMatch(/is it true/);
+  expect(s.t.players[1].life).toBe(39);
+  expect(s.t.players[0].zones.hand.length).toBe(hand + 1);
+});
