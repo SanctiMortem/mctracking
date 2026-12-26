@@ -4199,6 +4199,14 @@ export class AiPlayer implements Opponent {
         if (best && best.n > 0) { this.lastWhy = `creature type ${q.options[best.i]} (what comes back)`; return best.i; }
       }
     }
+    // Mana left floating (118.3a): the usual order keeps what pays for the most. Mana to add: the colour most of the cards in hand are.
+    if (/ — keep which mana floating\?$/.test(text)) { this.lastWhy = `keeps ${q.options[0]}`; return 0; }
+    if (/ — add which mana\?$/.test(text)) {
+      const mine = view.players[this.seat].zones.hand.flatMap((i) => view.defs[view.cards[i]?.defId]?.colors ?? []);
+      const k = q.options.map((o, i) => ({ i, n: mine.filter((c) => o.includes(`{${c}}`)).length })).sort((a, b) => b.n - a.n)[0]?.i ?? 0;
+      this.lastWhy = `adds ${q.options[k]} (most of the cards in hand)`;
+      return k;
+    }
     const COLOURS: Record<string, string> = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
     if (q.options.length >= 2 && q.options.every((o) => COLOURS[o.toLowerCase()])) {
       const mine = [...view.players[this.seat].zones.hand, ...view.players[this.seat].zones.battlefield].flatMap((i) => view.defs[view.cards[i]?.defId]?.colors ?? []);

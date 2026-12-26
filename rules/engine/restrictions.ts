@@ -568,18 +568,24 @@ function playFromFits(what: ObjectSpec, o: ObjInfo, s: ActiveStatic): boolean {
 /**
  * "You may cast spells from your hand without paying their mana costs", "you may cast Dragon spells
  * without paying …": the card that lets `seat` cast this one for free now, or null. (118.9: an
- * alternative cost, chosen as it's cast; "once each turn" is the players' to keep.)
+ * alternative cost, chosen as it's cast. One that is once each turn and was used isn't there any more: `key`, written as it
+ * is used, live.ts.)
  */
-export function freeCast(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string): { source: string; oncePerTurn: boolean } | null {
+export function freeCast(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string): { source: string; oncePerTurn: boolean; key: string } | null {
   const zone = zoneOfCard(view, iid);
+  const memory = view.overlay.memory;
+  let once: { source: string; oncePerTurn: boolean; key: string } | null = null;
   for (const s of liveStatics(view, behaviourOf)) {
     const e = s.effect;
     if (e.kind !== 'free_cast' || !s.certain || !whoCoversSeat(e.who, seat, s.controller)) continue;
     if (e.what.zone && e.what.zone !== zone) continue;
     if (spellFits(view, e.what, iid, seat, s, zone, true) !== true) continue;
-    return { source: ruleSource(view, s), oncePerTurn: !!e.oncePerTurn };
+    const found = { source: ruleSource(view, s), oncePerTurn: !!e.oncePerTurn, key: `freecast:${s.sourceIid}` };
+    // (One without the limit first: the other stays for another spell.)
+    if (!e.oncePerTurn) return found;
+    if (!(memory?.turn === view.table.turn && memory.fired[found.key])) once ??= found;
   }
-  return null;
+  return once;
 }
 
 /** 118.9: "you may pay … rather than pay the mana cost for spells you cast": the alternative costs permanents give this spell of `seat`'s. */
@@ -600,10 +606,10 @@ export function grantedAltCosts(view: EngineView, behaviourOf: BehaviourOf, seat
  * 118.9: "The next creature spell you cast this turn can be cast without paying its mana cost": the
  * one-shot permissions (by `seq`) this spell is "the next" one for. Casting it uses them up, free or paid.
  */
-export function nextFreeCasts(view: EngineView, seat: SeatId, iid: string): number[] {
+export function nextFreeCasts(view: EngineView, seat: SeatId, iid: string, /** What is cast of the card, when it isn't the card as printed. */ part?: SpellPart): number[] {
   const zone = zoneOfCard(view, iid);
   return (view.overlay.playerEffects ?? []).filter((pe) => !!pe.next && pe.seat === seat && pe.rule?.kind === 'free_cast'
-    && spellFits(view, pe.rule.what, iid, seat, { sourceIid: '', controller: seat } as ActiveStatic, zone, true) === true).map((pe) => pe.seq);
+    && spellFits(view, pe.rule.what, iid, seat, { sourceIid: '', controller: seat } as ActiveStatic, zone, true, part) === true).map((pe) => pe.seq);
 }
 
 /** "You may look at the top card of your library any time": the card that lets `seat` do so, or null. */

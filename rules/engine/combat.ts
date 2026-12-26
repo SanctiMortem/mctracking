@@ -20,6 +20,7 @@ import { attackedSeat, isBattle } from './battles';
 import { toxicValue } from './keywordAbilities';
 import { publicName } from '@/game/faceDown';
 import { objInfo } from './objects';
+import { controlledBy } from './payment';
 import type { SeatId, TableEvent } from '@/game/types';
 import { commanderKey } from '../sba/commander';
 import { GOLDFISH, type CombatState, type OverlayEvent } from '../state/overlay';
@@ -706,7 +707,7 @@ export function blockersLeftOut(view: EngineView, behaviourOf: BehaviourOf, defe
   const ctx = ctxOf(view, behaviourOf, chars);
   const able = ableBlockers(ctx, combat, [defender], []);
   const ats = combat.attackers.filter((a) => defendingSeat(ctx, a) === defender);
-  for (const iid of view.table.players[defender]?.zones.battlefield ?? []) {
+  for (const iid of controlledBy(view.table, defender)) {
     const c = ctx.chars(iid);
     if (!c || !isCreature(c) || c.tapped || able.has(iid) || !ats.length) continue;
     const why = pairProblem(ctx, combat, iid, ats[0].iid, []);

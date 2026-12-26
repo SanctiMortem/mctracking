@@ -276,12 +276,12 @@ export const KEYWORD_ABILITIES: Record<string, Expand> = {
   // from it"; "when the last time counter is removed from this card, if it's exiled, you may play it without paying
   // its mana cost" (a creature cast this way has haste while you control it).
   suspend: (k) => {
-    const m = (k.param ?? '').trim().replace(/\.$/, '').match(/^(\d+)\s*[—–-]\s*((?:\{[^}]+\})+)$/);
+    const m = (k.param ?? '').trim().replace(/\.? X can't be 0\.?$/i, '').replace(/\.$/, '').match(/^(\d+|X)\s*[—–-]\s*((?:\{[^}]+\})+)$/);
     if (!m) return [];
     const inExile: ObjectSpec = { quantifier: 'this', zone: 'exile' };
     const suspended: Condition = { kind: 'compare', left: { counters: 'time', on: THIS }, op: '>=', right: 1 };
     return [
-      activated('suspend', [{ kind: 'mana', mana: m[2] }], [{ kind: 'add_counters', what: THIS, counter: 'time', amount: Number(m[1]) }], { zone: 'hand' }),
+      activated('suspend', [{ kind: 'mana', mana: m[2] }], [{ kind: 'add_counters', what: THIS, counter: 'time', amount: m[1] === 'X' ? 'X' : Number(m[1]) }], { zone: 'hand' }),
       triggered({ on: 'step', step: 'upkeep', whose: 'your' }, [{ kind: 'remove_counters', what: inExile, counter: 'time', amount: 1 }], { zone: 'exile', condition: suspended }),
       triggered({ on: 'last_counter_removed', counter: 'time', what: THIS }, [{ kind: 'cast_free', who: 'you', what: inExile, optional: true, alt: 'suspend' }], { zone: 'exile' }),
     ];
@@ -603,7 +603,9 @@ export function grantedSpellKeywords(
     .map((): Ability => ({ kind: 'triggered', event: { on: 'cast', what: THIS, who: 'you' }, zone: 'stack', effects: [action('cascade', '702.85')] }));
   given.push(...once);
   if (!extra.length) return { behaviour: b, keywords: [...new Set([...printed, ...given])] };
-  const from: CardBehaviour = b ?? ({ oracleId: card.defId, name: def.name, faces: [{ name: def.name, abilities: [] }], source: 'reader', version: 1, schema: 1 } as CardBehaviour);
+  // (A spell cast face down has no name and shows nothing of its card, 708.4.)
+  const name = card.faceDown ? publicName(view.table, iid) : def.name;
+  const from: CardBehaviour = b ?? ({ oracleId: card.faceDown ? `facedown:${iid}` : card.defId, name, faces: [{ name, abilities: [] }], source: 'reader', version: 1, schema: 1 } as CardBehaviour);
   return { behaviour: { ...from, faces: from.faces.map((f, k) => (k === face ? { ...f, abilities: [...f.abilities, ...extra] } : f)) } as CardBehaviour, keywords: [...new Set([...printed, ...given])] };
 }
 

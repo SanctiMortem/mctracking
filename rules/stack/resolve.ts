@@ -47,6 +47,7 @@ import { amountWords, conditionWords, cardWords, effectsWords, effectWords, opti
 import { askKey, colourAsk, costsParam, doing, type Ask, type AskData, type EffectsParam, thingsOf, verbAsk, word } from './ask';
 import { tick } from '../engine/budget';
 import { canPayRest as canPayParts, energyOf, isEnergy } from '../engine/payable';
+import { exiledAnywhere, offStackRule } from '../engine/altCosts';
 import { AGE, mark, PART, startsEvent, STEP, unmark, verbOf, verbsIn } from './parts';
 import { excessDamage, lifelinkGain } from '../engine/excess';
 import { shieldCounters, type ShieldCounters } from '../engine/shieldCounters';
@@ -3594,22 +3595,26 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         // "Return target spell to its owner's hand" / "put target spell on top of its owner's library" the same way (it
         // isn't countered either). "Target spell or nonland permanent": the stack targets here, the permanents below.
         if ((e.kind === 'bounce' || !e.until) && TARGETED_OBJECT.has(e.what.quantifier) && (STACK_NOUNS.has(e.what.noun ?? '') || stackAlts(e.what).length > 0)) {
-          const to: ZoneId = e.kind === 'exile' ? 'exile' : e.to === 'hand' ? 'hand' : 'library';
-          const where = e.kind === 'bounce' && e.to !== 'hand' ? (e.to === 'library_top' ? 'top' as const : 'bottom' as const) : undefined;
+          const goes: ZoneId = e.kind === 'exile' ? 'exile' : e.to === 'hand' ? 'hand' : 'library';
+          const spot = e.kind === 'bounce' && e.to !== 'hand' ? (e.to === 'library_top' ? 'top' as const : 'bottom' as const) : undefined;
           let any = false;
           for (const t of legal[`t${i}`] ?? []) {
             if (!('stackId' in t)) continue;
             const it = ctx.stackItems?.find((x) => x.id === t.stackId);
             if (!it) continue;
             any = true;
+            // 702.34a: a spell cast with flashback is exiled instead of going anywhere else.
+            const to: ZoneId = it.kind === 'spell' && !it.copy && exiledAnywhere(it.cast) ? 'exile' : goes, where = to === goes ? spot : undefined;
+            if (to !== goes) say(`${it.source.name} is exiled instead of ${goes === 'hand' ? "returning to its owner's hand" : "going to its owner's library"} (${offStackRule(it.cast)})`);
             out.stackEvents.push({ type: 'counter', id: t.stackId, by: me, exiled: true, with: item.source.name, ...(to !== 'exile' ? { reason: to === 'hand' ? "returned to its owner's hand" : "put into its owner's library" } : {}) });
             // 707.10a: a copy of a spell just ceases to exist; the card of a real spell goes where the effect says.
             const card = it.kind === 'spell' && !it.copy ? it.source.iid : null;
             if (card && table.cards[card] && zoneNow(card) !== 'battlefield') {
               // (A spell's card waits in the zone it was cast from: cast from the hand, it is already there.)
-              if (!(to === 'hand' && zoneNow(card) === 'hand')) out.tableEvents.push({ type: 'move', seat: table.cards[card].owner, iids: [card], to, ...(where ? { where } : {}), resolved: true });
+              // (A commander's owner may put it into the command zone instead, 903.9b: moved, so that it is asked.)
+              if (!(to === 'hand' && zoneNow(card) === 'hand') || table.cards[card].commander) out.tableEvents.push({ type: 'move', seat: table.cards[card].owner, iids: [card], to, ...(where ? { where } : {}), resolved: true });
               // (The table log shows no move then: said, so everyone sees the spell went back.)
-              else out.manual.push(`${it.source.name} leaves the stack and returns to ${seatName(table.cards[card].owner)}'s hand`);
+              else say(`${it.source.name} leaves the stack and returns to ${seatName(table.cards[card].owner)}'s hand`);
               moved[card] = to;
               if (to === 'exile' && !exiledNow.includes(card)) exiledNow.push(card);
               lastAffected = [card];
