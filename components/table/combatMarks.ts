@@ -17,6 +17,8 @@ export interface CombatMark {
   role: 'attacker' | 'blocker';
   /** Short words for the badge: "→ Ana", "Blocked by Bear", "Blocking Cobra". */
   label: string;
+  /** The words already count a whole pile (picking blockers): nothing to add to them. */
+  pile?: boolean;
 }
 
 export function combatOf(state: TableState): CombatState | null {

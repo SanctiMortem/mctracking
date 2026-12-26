@@ -2209,7 +2209,17 @@
       "attackerA11y": "{{name}} te ataca, {{n}} lo bloquean",
       "blockedBy": "bloqueo · {{n}}",
       "tapAttack": "Toca tus atacantes",
-      "tapBlock": "Toca tus bloqueadores"
+      "tapBlock": "Toca tus bloqueadores",
+      "free": "{{n}} libres",
+      "freeOf": "{{k}} de {{n}} siguen libres",
+      "allBusy": "Las {{n}} bloquean",
+      "blockedSome": "{{k}} de {{of}} bloqueados · {{n}}",
+      "hintPile": "Toca cada atacante que bloquean tus {{n}}; − y + para cuántas en cada uno",
+      "hintMany": "Toca los atacantes que bloquea: hasta {{n}}",
+      "full": "Las {{n}} hacen falta donde están. Toca un atacante que bloqueen para liberar alguna.",
+      "fullOne": "Puede bloquear a {{n}}. Toca uno que bloquee para cambiarlo.",
+      "fewer": "Una menos bloqueando a {{name}}",
+      "moreOf": "Una más bloqueando a {{name}}"
     },
     "list": {
       "show": "Ver la mesa como lista",

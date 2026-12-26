@@ -71,7 +71,7 @@ interface Props {
   /** The creature's current power/toughness (one total): coloured up / down against the printed values. */
   pt?: { power: number; toughness: number; tone: 'up' | 'down' | 'mixed' | 'same'; damage: number } | null;
   /** In combat (rules engine): attackers framed in red with whom they attack; blockers with what they block. */
-  combat?: { role: 'attacker' | 'blocker'; label: string } | null;
+  combat?: { role: 'attacker' | 'blocker'; label: string; /** A pile's words: one bit per attacker, so more lines. */ pile?: boolean } | null;
   /** Summoning sick (302.6): it can't attack or use {T} abilities yet. A small mark, not a counter. 'fresh': it entered
    * this turn and isn't sick (shown while a card cares, Goro-Goro and Satoru). */
   sick?: boolean | 'sick' | 'fresh';
@@ -270,7 +270,7 @@ function CombatBadge({ combat, badge: k, width, radius, name }: { badge: number;
     <>
       {attacker ? <View style={[styles.attackFrame, calm && styles.attackFrameCalm, { borderRadius: radius }]} pointerEvents="none" testID={calm ? 'attack-frame-calm' : 'attack-frame'} /> : <View style={[styles.blockFrame, calm && styles.blockFrameCalm, { borderRadius: radius }]} pointerEvents="none" />}
       <View style={[styles.combatBadge, attacker ? (calm ? styles.attackBadgeCalm : styles.attackBadge) : (calm ? styles.blockBadgeCalm : styles.blockBadge)]} pointerEvents="none" accessibilityLabel={`${name}: ${attacker ? `${tw('creatureNow.attacking')}, ` : ''}${combat.label}`}>
-        <Text style={[styles.combatText, attacker && styles.attackText, calm && attacker && styles.attackTextCalm, { fontSize: Math.max(7, Math.min(11, width * 0.13)) * k }]} numberOfLines={3}>
+        <Text style={[styles.combatText, attacker && styles.attackText, calm && attacker && styles.attackTextCalm, { fontSize: Math.max(7, Math.min(11, width * 0.13)) * k }]} numberOfLines={combat.pile ? 5 : 3}>
           {`${attacker ? '⚔ ' : '🛡 '}${combat.label}`}
         </Text>
       </View>
