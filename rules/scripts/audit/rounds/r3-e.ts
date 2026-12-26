@@ -25,6 +25,10 @@ const offer = (s: Stage, label: string, pickNames: string[] | ((q: any) => any))
 const goto = (s: Stage, until: string) => { if (s.t.step !== until) adv(s, until); return s; };
 /** Combat damage buttons: show the board each time one is asked, so each damage step is seen. */
 const watch = (s: Stage, f: () => void = () => {}) => s.will(/^Combat damage/, (q) => { s.show(`damage about to be dealt: ${q.text}`); lives(s); f(); return 0; }, undefined, true);
+/** Pass (never answering) until something is asked, then raise a hand for `seat` and answer: the way to stand in declare blockers. */
+const toBlocks = (s: Stage, seat: number) => { for (let i = 0; i < 6 && !s.snap?.pending && s.snap?.stack.priority != null; i++) s.act({ kind: 'pass', seat: s.snap.stack.priority }, 'pass'); hold(s, seat); s.replies(); s.note(`step ${s.t.step}, priority ${s.t.players[s.snap?.stack.priority]?.name ?? '-'}`); };
+/** Pass until the turn's main phase 2. */
+const passOn = (s: Stage) => { const turn = s.t.turn; for (let i = 0; i < 20; i++) { s.replies(); if (s.t.step === 'main2' || s.t.turn !== turn || s.snap?.stack.priority == null) break; s.act({ kind: 'pass', seat: s.snap.stack.priority }, 'pass'); } };
 const unblockedDmg = (s: Stage) => { if (['declare_attackers', 'declare_blockers'].includes(s.t.step!)) adv(s, 'combat_damage'); };
 
 const topLand = (s: Stage, seat = 0) => { const iid = s.t.players[seat].zones.library[0]; const ok = s.act({ kind: 'play_land', seat, iid }, `plays ${s.name(iid)} from the top of the library`); if (ok) s.replies(); return ok; };
@@ -160,5 +164,167 @@ play({
     s.use(ars, abil(s, ars, /copy/i), 0, { pay: n(5, 'Mountain') }); s.settle(); s.show('token copy'); const tok = s.t.players[0].zones.battlefield.find((i) => i !== ars && /Improvised Arsenal/.test(s.name(i))); chars(s, tok);
     s.attack([ti, ars, rel, bear]); s.show('attack, melee triggers'); s.settle(); s.show('melee resolved'); [ti, ars, rel, bear].forEach((i) => chars(s, i));
     adv(s, 'main2'); s.settle(); s.show('after damage'); lives(s); adv(s, 'end'); s.show('end step'); s.settle(); s.show('end'); zone(s, 'graveyard'); zone(s, 'battlefield');
+  },
+  'R3-119': () => {
+    const s = new Stage('R3-119', [{ battlefield: ['Klauth, Unrivaled Ancient', 'Moltensteel Dragon'], hand: ['Ancient Copper Dragon'] }, {}]);
+    const kl = bf(s, 'Klauth, Unrivaled Ancient'), md = bf(s, 'Moltensteel Dragon');
+    order(s); s.abilities(md);
+    s.will(/colou?r|mana|combination/i, (q) => { s.note(`mana question: ${q.kind} ${q.text} ${JSON.stringify(q.options ?? q.parts?.map((x) => x.label) ?? '')}`); if (q.kind === 'choose_option') return q.options.findIndex((o) => /\{R\}|red/i.test(o)); if (q.kind === 'divide') return q.parts.map((x) => (/\{R\}|red/i.test(x.label) ? q.total : 0)); return true; }, 0, true);
+    let pays = 0;
+    s.will(/pay 2 life/i, true, 0); s.will(/pay 2 life/i, true, 0); s.will(/pay 2 life/i, false, 0); s.will(/pay 2 life/i, true, 0);
+    s.act({ kind: 'advance', seat: 0, until: 'declare_attackers', attackers: [{ iid: kl, defender: 1 }, { iid: md, defender: 1 }] }, 'attacks with Klauth and Moltensteel Dragon'); s.replies(); s.show('Klauth trigger');
+    const ix = abil(s, md, /pump|power/);
+    s.use(md, ix, 0, { pay: [], hold: false }); s.use(md, ix, 0, { pay: [] }); s.show('two activations on the stack'); lives(s);
+    s.resolveTop(); s.resolveTop(); s.show('both pumps resolved'); chars(s, md);
+    s.resolveTop(); s.show('Klauth trigger resolved'); s.note(`step ${s.t.step}`);
+    s.note('third activation: first answer the life question with no (use the mana)');
+    const ok = s.use(md, ix, 0, { pay: [] }); s.show(`after third try (accepted=${ok})`); lives(s);
+    if (s.snap.stack.items.length === 0) { s.note('try again, paying life'); s.use(md, ix, 0, { pay: [] }); }
+    s.resolveTop(); s.show('third pump'); chars(s, md);
+    deals(s); adv(s, 'main2'); s.settle(); s.show('main 2'); lives(s);
+    const cd = s.findAny('Ancient Copper Dragon', 0); s.put(cd, 0, {}, { pay: [] }); s.settle(); s.show('Ancient Copper Dragon cast'); s.note(`zone ${s.zoneOf(cd)}`);
+  },
+  'R3-120': () => {
+    const s = new Stage('R3-120', [{ battlefield: ['Generous Plunderer', 'Ancient Copper Dragon', 'Xorn'] }, { battlefield: ['Lab Relic'] }], { turn: 1 });
+    const pl = bf(s, 'Generous Plunderer'), acd = bf(s, 'Ancient Copper Dragon');
+    const tr = () => `Treasures: You ${perms(s, 'Treasure').length}, Opp ${perms(s, 'Treasure', 1).length} (tapped ${perms(s, 'Treasure', 1).filter((i) => s.t.cards[i].tapped).length})`;
+    order(s);
+    s.will(/which creatures/i, () => [], undefined, true);
+    let ups = 0;
+    s.will(/create a Treasure|Plunderer/i, (q) => { s.show(`question for Plunderer: ${q.text} (step ${s.t.step}, turn ${s.t.turn})`); if (q.kind === 'may') { ups++; return ups === 1; } return q.among ? ['p1'] : 1; }, 0, true);
+    s.note('CHANGED: the game starts two turns earlier and is passed round so that your upkeep of turn 3 happens');
+    s.to('next_turn'); s.note(`turn ${s.t.turn} active ${s.t.activeSeat} step ${s.t.step}`);
+    s.to('next_turn'); s.note(`turn ${s.t.turn} active ${s.t.activeSeat} step ${s.t.step}`); s.show('your turn after the upkeep'); s.note(tr());
+    s.rules = s.rules.filter((r) => !/which creatures/.test(String(r.when)));
+    s.will(/roll|d20/i, 1, 0, true); deals(s); s.will(/block/i, () => [], 1, true);
+    s.attack([pl, acd]); s.show('attack'); s.resolveTop(); s.show('Plunderer attack trigger resolved'); lives(s);
+    adv(s, 'main2'); s.settle(); s.show('end'); lives(s); s.note(tr());
+  },
+  'R3-121': () => {
+    const s = new Stage('R3-121', [{ battlefield: ['Sabotender', ...n(4, 'Mountain')], hand: ["Nahiri's Lithoforming", 'Forest', 'Forest'], library: ['Bristling Backwoods', 'Mountain'] }, {}]);
+    const sab = bf(s, 'Sabotender'), ms = perms(s, 'Mountain');
+    const fs = s.t.players[0].zones.hand.filter((i) => s.name(i) === 'Forest');
+    order(s);
+    s.will(/sacrifice/i, (q) => { s.note(`sacrifice asked while resolving: ${q.text}`); return [ms[0], ms[1]]; }, 0);
+    s.put("Nahiri's Lithoforming", 0, { x: 2 }, { pay: n(4, 'Mountain') }); s.show('Lithoforming on the stack'); s.settle(); s.show('resolved'); zone(s, 'hand'); zone(s, 'graveyard');
+    s.will(/Bristling|target/i, ['p1'], 0);
+    s.land('Bristling Backwoods'); s.show('Backwoods triggers'); s.settle(); s.show('Backwoods resolved'); lives(s);
+    const drawn = s.t.players[0].zones.hand.find((i) => s.name(i) === 'Mountain'); s.land(drawn ?? 'Mountain'); s.settle(); s.show('Mountain'); lives(s); s.note(`Mountain tapped=${s.t.cards[drawn]?.tapped}`);
+    deals(s); s.attack([sab]); goto(s, 'main2'); s.settle(); s.show('after combat'); lives(s);
+    s.land(fs[0]); s.settle(); s.show('Forest'); lives(s); s.note(`Forest tapped=${s.t.cards[fs[0]].tapped}`);
+    s.note('the second Forest (fourth land)'); s.land(fs[1]); s.settle(); s.show('end'); lives(s);
+  },
+  'R3-122': () => {
+    const s = new Stage('R3-122', [{ battlefield: ['Blighted Agent', 'Lab Bear', 'Lab Elf', 'Island'], hand: ['Enter the Enigma'] }, { battlefield: ['Lab Bear', 'Lab Bear'] }]);
+    const ag = bf(s, 'Blighted Agent'), mb = bf(s, 'Lab Bear'), elf = bf(s, 'Lab Elf'), [b1, b2] = perms(s, 'Lab Bear', 1);
+    order(s);
+    s.will(/target|Enigma/i, offer(s, 'Enigma target', [mb]), 0);
+    s.put('Enter the Enigma', 0, {}, { pay: ['Island'] }); s.settle(); s.show('Enigma resolved'); zone(s, 'hand');
+    s.note('Opp\'s try: the question shows which attackers a bear may be put in front of');
+    s.will(/block with which/i, offer(s, 'blockers', [b1]), 1); s.will(/blocks which attacker/i, (q) => { s.note(`attackers offered to the bear: ${q.options.join(' | ')}`); return Math.max(0, q.options.findIndex((o) => /Lab Elf/.test(o))); }, 1, true);
+    deals(s);
+    s.act({ kind: 'advance', seat: 0, until: 'declare_attackers', attackers: [ag, mb, elf].map((iid) => ({ iid, defender: 1 })) }, 'attacks with Blighted Agent, Lab Bear, Lab Elf'); s.replies(); s.show('after blocks and damage');
+    goto(s, 'main2'); s.settle(); s.show('end'); lives(s); zone(s, 'graveyard'); s.note('the engine asked no which-attacker question of the bear: nothing but Lab Elf could be picked for it'); s.note(`Lab Elf zone ${s.zoneOf(elf)}; blocking bear zone ${s.zoneOf(b1)} damage ${s.snap?.overlay.damage[b1] ?? 0}`);
+  },
+  'R3-123': () => {
+    const s = new Stage('R3-123', [{ battlefield: ["Alchemist's Refuge", 'Forest', ...n(2, 'Island'), ...n(3, 'Plains'), 'Lab Bear'], hand: ['Supreme Verdict'] }, { battlefield: ['Lab Dragon', 'Lab Elf'] }, { battlefield: ['Lab Bear'] }, { battlefield: ['Ulamog, the Infinite Gyre', 'Island', 'Island'], hand: ['Counterspell'] }]);
+    const dr = bf(s, 'Lab Dragon', 1), elf = bf(s, 'Lab Elf', 1), ref = bf(s, "Alchemist's Refuge"), ul = bf(s, 'Ulamog, the Infinite Gyre', 3);
+    order(s); s.will(/which creatures/i, () => [], 0, true); s.will(/which creatures/i, () => [], 3, true);
+    s.to('next_turn'); s.note(`turn ${s.t.turn} active ${s.t.activeSeat} step ${s.t.step}`);
+    s.act({ kind: 'advance', seat: 1, until: 'declare_attackers', attackers: [{ iid: dr, defender: 0 }, { iid: elf, defender: 2 }] }, 'Opp attacks You with Lab Dragon and Cara with Lab Elf'); s.replies(); hold(s, 0);
+    if (s.snap?.stack.priority !== 0) s.pass(); s.note(`step ${s.t.step}, priority ${s.t.players[s.snap?.stack.priority]?.name ?? '-'}`); s.show('declare attackers');
+    s.note('Verdict without the Refuge'); s.put('Supreme Verdict', 0, {}, { pay: ['Island', 'Plains', 'Plains', 'Plains'] }); s.show('after try');
+    s.abilities(ref);
+    s.use(ref, abil(s, ref, /flash/i), 0, { pay: ['Forest', 'Island'] }); s.resolveTop(); s.show('Refuge ability resolved'); s.note(`step ${s.t.step}, priority ${s.t.players[s.snap?.stack.priority]?.name ?? '-'}`);
+    if (s.snap?.stack.priority !== 0) { hold(s, 0); s.pass(); }
+    s.put('Supreme Verdict', 0, {}, { pay: ['Island', 'Plains', 'Plains', 'Plains'] }); s.show('Verdict cast');
+    hold(s, 3); for (let i = 0; i < 4 && s.snap?.stack.priority !== 3 && s.snap?.stack.items.length; i++) s.pass();
+    s.will(/target|Counterspell/i, offer(s, 'Counterspell target', (q) => [q.among[0]]), 3);
+    s.put('Counterspell', 3, {}, { pay: ['Island', 'Island'] }); s.show('Counterspell cast'); s.resolveTop(); s.show('Counterspell resolved'); s.resolveTop(); s.show('Verdict resolved');
+    deals(s); passOn(s); s.show('after combat'); lives(s); [0, 1, 2, 3].forEach((p) => zone(s, 'graveyard', p));
+  },
+  'R3-124': () => {
+    const s = new Stage('R3-124', [{ battlefield: ['Ragavan, Nimble Pilferer', 'The Legend of Roku // Avatar Roku', 'The Rise of Sozin // Fire Lord Sozin'] }, { graveyard: ['Wildfire Elemental', 'Generous Plunderer'] }, { graveyard: ['Sabotender'], library: ['Lightning Bolt'] }]);
+    const rag = bf(s, 'Ragavan, Nimble Pilferer'), roku = bf(s, 'The Legend of Roku // Avatar Roku'), soz = bf(s, 'The Rise of Sozin // Fire Lord Sozin');
+    s.setup({ type: 'transform', seat: 0, iid: roku }); s.setup({ type: 'transform', seat: 0, iid: soz });
+    const bolt = s.t.players[2].zones.library[0];
+    chars(s, roku); chars(s, soz);
+    order(s, /Ragavan|Treasure/i, /Sozin.*(pay|deals|\{X\})/i);
+    s.act({ kind: 'advance', seat: 0, until: 'declare_attackers', attackers: [{ iid: roku, defender: 1 }, { iid: soz, defender: 1 }, { iid: rag, defender: 2 }] }, 'attacks: Roku and Sozin at Opp, Ragavan at Cara'); s.replies(); s.show('firebending triggers');
+    s.resolveTop(); s.resolveTop(); s.show('firebending resolved');
+    s.will(/block/i, () => [], undefined, true); deals(s);
+    s.will(/pay.*\{X\}|value of X|X =|Sozin/i, (q) => { s.note(`Sozin question: ${q.kind} ${q.text} ${q.max ?? ''} ${JSON.stringify(q.options ?? (q.among ?? []).map((i) => `${s.label(i)}(${s.t.players[s.t.cards[i]?.controller]?.name})`))}; stack: ${s.snap.stack.items.map((i) => i.text).join(' | ')}`); if (q.kind === 'number') return 6; if (q.kind === 'may' || q.kind === 'pay') return true; if (q.kind === 'choose_option') return q.options.findIndex((o) => /6/.test(o)); return q.among.filter((i) => /Wildfire|Plunderer/.test(s.label(i))); }, 0, true);
+    adv(s, 'combat_damage'); s.note(`step ${s.t.step}`); s.show('combat damage, triggers on the stack'); lives(s);
+    hold(s, 0); s.resolveTop(); s.show('first trigger resolved'); hold(s, 0); s.resolveTop(); s.show('second resolved'); hold(s, 0); s.resolveTop(); s.show('third resolved'); lives(s); s.note(`step ${s.t.step}; Bolt zone ${s.zoneOf(bolt)}`);
+    s.will(/target|Lightning Bolt/i, offer(s, 'Bolt target', ['p2']), 0);
+    s.put(bolt, 0, {}, { from: 'exile', pay: [] }); s.settle(); s.show('Bolt resolved'); lives(s); s.note(`step ${s.t.step}`); zone(s, 'graveyard', 2); zone(s, 'graveyard', 0); zone(s, 'graveyard', 1);
+  },
+  'R3-125': () => {
+    const s = new Stage('R3-125', [{ battlefield: ['Sabotender', 'Evolving Wilds'] }, { battlefield: ['Lab Dragon', 'Mountain'], hand: ['Lightning Bolt'] }, {}, {}]);
+    const sab = bf(s, 'Sabotender'), dr = bf(s, 'Lab Dragon', 1), ew = bf(s, 'Evolving Wilds');
+    order(s); s.will(/which creatures/i, () => [], 0, true);
+    s.to('next_turn'); s.note(`turn ${s.t.turn} active ${s.t.activeSeat} step ${s.t.step}`);
+    s.rules = s.rules.filter((r) => !/which creatures/.test(String(r.when)));
+    s.act({ kind: 'advance', seat: 1, until: 'declare_attackers', attackers: [{ iid: dr, defender: 0 }] }, 'Opp attacks You with Lab Dragon'); s.replies();
+    s.will(/block with which/i, offer(s, 'blockers', [sab]), 0); s.will(/blocks which attacker/i, 'Lab Dragon', 0);
+    toBlocks(s, 0);
+    if (s.snap?.stack.priority !== 0) s.pass(); s.note(`step ${s.t.step}, priority ${s.t.players[s.snap?.stack.priority]?.name ?? '-'}`); s.show('blocks');
+    s.abilities(ew);
+    s.will(/search/i, (q) => [q.among.find((i) => s.name(i) === 'Forest')], 0);
+    s.use(ew, abil(s, ew, /search/i), 0); hold(s, 1); s.resolveTop(); s.show('Wilds resolved, landfall'); s.note(`priority ${s.t.players[s.snap?.stack.priority]?.name ?? '-'}`);
+    if (s.snap?.stack.priority !== 1) s.pass();
+    s.will(/target|Lightning Bolt/i, offer(s, 'Bolt target', [sab]), 1);
+    s.put('Lightning Bolt', 1, {}, { pay: ['Mountain'] }); s.show('Bolt on the stack'); s.resolveTop(); s.show('Bolt resolved'); s.resolveTop(); s.show('trigger resolved'); lives(s);
+    deals(s); passOn(s); s.show('after combat'); lives(s); zone(s, 'graveyard'); s.note(`Dragon damage ${s.snap?.overlay.damage[dr] ?? 0}`);
+  },
+  'R3-126': () => {
+    const s = new Stage('R3-126', [{ battlefield: ['Skyhunter Skirmisher', 'Plains', 'Plains'], hand: ['Restoration Magic'] }, { battlefield: ['Lab Dragon', 'Mountain'], hand: ['Lightning Bolt'] }]);
+    const sk = bf(s, 'Skyhunter Skirmisher'), dr = bf(s, 'Lab Dragon', 1);
+    order(s);
+    s.act({ kind: 'advance', seat: 0, until: 'declare_attackers', attackers: [{ iid: sk, defender: 1 }] }, 'attacks with Skyhunter Skirmisher'); s.replies();
+    hold(s, 0);
+    s.act({ kind: 'advance', seat: 0, until: 'declare_blockers', blockers: [{ blocker: dr, attacker: sk }] }, 'Opp blocks with Lab Dragon'); s.replies(); s.show('blocks'); s.note(`step ${s.t.step}, priority ${s.t.players[s.snap?.stack.priority]?.name ?? '-'}`);
+    s.will(/target/i, offer(s, 'Restoration Magic target', [sk]), 0, true);
+    s.note('a look at Curaga with two Plains'); s.put('Restoration Magic', 0, {}, { pay: ['Plains', 'Plains'], modes: [2] }); if (s.snap?.pending) acts(s, { kind: 'cancel', seat: s.snap.pending.seat }, 'cancels'); s.show('after the Curaga try');
+    s.note('Cura'); s.put('Restoration Magic', 0, {}, { pay: ['Plains', 'Plains'], modes: [1] }); s.show('Cura cast'); s.resolveTop(); s.show('Cura resolved'); chars(s, sk); lives(s);
+    hold(s, 1); if (s.snap?.stack.priority !== 1) s.pass(); s.note(`step ${s.t.step}, priority ${s.t.players[s.snap?.stack.priority]?.name ?? '-'}`);
+    s.will(/target|Lightning Bolt/i, offer(s, 'Bolt target', [sk]), 1);
+    s.put('Lightning Bolt', 1, {}, { pay: ['Mountain'] }); if (s.snap?.pending) acts(s, { kind: 'cancel', seat: s.snap.pending.seat }, 'cancels'); s.show('after Bolt try'); s.rules = s.rules.filter((r) => r.seat !== 1);
+    s.will(/^Combat damage/, (q) => { s.show(`damage about to be dealt: ${q.text}`); s.note(`Dragon damage ${s.snap?.overlay.damage[dr] ?? 0}`); return 0; }, undefined, true);
+    passOn(s); s.show('after damage'); lives(s); s.note(`Dragon damage ${s.snap?.overlay.damage[dr] ?? 0}; Skirmisher damage ${s.snap?.overlay.damage[sk] ?? 0} zone ${s.zoneOf(sk)}`);
+  },
+  'R3-127': () => {
+    const s = new Stage('R3-127', [{ battlefield: ['Vaultborn Tyrant', ...n(3, 'Mountain'), ...n(3, 'Forest')], hand: ['Kogla and Yidaro'] }, { battlefield: ['Apex Altisaur'] }]);
+    const ty = bf(s, 'Vaultborn Tyrant'), al = bf(s, 'Apex Altisaur', 1), ky = s.findAny('Kogla and Yidaro', 0);
+    order(s);
+    s.will(/Kogla and Yidaro|choose one|mode/i, (q) => { s.note(`mode question: ${q.kind} ${JSON.stringify(q.options)}`); return q.kind === 'choose_modes' ? [String(q.options.findIndex((o) => /trample/i.test(o)))] : q.options.findIndex((o) => /trample/i.test(o)); }, 0);
+    s.put(ky, 0, {}, { pay: [...n(3, 'Mountain'), ...n(3, 'Forest')] }); s.settle(); s.show('Kogla and Yidaro in'); chars(s, ky); lives(s); zone(s, 'hand');
+    s.will(/block with/i, offer(s, 'blockers', [al]), 1); s.will(/blocks which attacker/i, 'Vaultborn', 1);
+    let e = 0;
+    s.will(/Apex Altisaur|fight/i, (q) => { e++; s.note(`Altisaur question ${e}: ${q.kind} ${q.text} [${(q.among ?? []).map((i) => s.label(i)).join(', ')}]`); return q.kind === 'may' ? true : q.among.includes(ky) ? [ky] : q.among.slice(0, q.min); }, 1, true);
+    s.will(/divide|assign/i, (q) => (q.kind === 'divide' ? (s.note(`divide: ${q.text} ${q.parts.map((x) => x.label).join(' | ')}`), q.preset) : 0), 0);
+    deals(s);
+    s.attack([ky, ty]); s.settle(); s.show('after combat and triggers'); goto(s, 'main2'); s.settle(); s.show('end'); lives(s); zone(s, 'hand'); zone(s, 'graveyard'); zone(s, 'graveyard', 1); s.note(`Tyrant tokens ${perms(s, 'Vaultborn Tyrant').length}`); perms(s, 'Vaultborn Tyrant').forEach((i) => chars(s, i));
+  },
+  'R3-128': () => {
+    const s = new Stage('R3-128', [{ battlefield: ['Generous Plunderer', 'Mountain', 'Mountain'], hand: ['Ragavan, Nimble Pilferer'] }, { library: ['Sabotender'] }], { turn: 1 });
+    const pl = bf(s, 'Generous Plunderer'), rag = s.findAny('Ragavan, Nimble Pilferer', 0);
+    const tr = () => `Treasures: You ${perms(s, 'Treasure').length}, Opp ${perms(s, 'Treasure', 1).length}`;
+    order(s);
+    s.will(/which creatures/i, () => [], undefined, true);
+    let ups = 0;
+    s.will(/create a Treasure|Plunderer/i, (q) => { s.note(`Plunderer question: ${q.kind} ${q.text} (step ${s.t.step}, turn ${s.t.turn}); ${tr()}; stack: ${s.snap.stack.items.map((i) => i.text).join(' | ')}`); if (q.kind === 'may') { ups++; return ups === 1; } return q.among ? ['p1'] : 1; }, 0, true);
+    s.note('CHANGED: the game starts two turns earlier and is passed round so that your upkeep of turn 3 happens; in the first pass the card on top of Opp\'s library is put back before the game reaches your turn');
+    const sab = s.t.players[1].zones.library[0];
+    s.to('next_turn'); if (s.zoneOf(sab) === 'hand') s.setup({ type: 'move', seat: 1, iids: [sab], to: 'library', where: 'top' }); s.note(`turn ${s.t.turn} active ${s.t.activeSeat} step ${s.t.step}; top of Opp's library ${s.name(s.t.players[1].zones.library[0])}`);
+    s.to('next_turn'); s.note(`turn ${s.t.turn} active ${s.t.activeSeat} step ${s.t.step}`); s.show('your turn after the upkeep'); s.note(`${tr()}; top of Opp's library ${s.name(s.t.players[1].zones.library[0])}`);
+    s.rules = s.rules.filter((r) => !/which creatures/.test(String(r.when)));
+    s.put(rag, 0, { alt: 'dash' }, { pay: ['Mountain', 'Mountain'] }); s.settle(); s.show('Ragavan dashed'); chars(s, rag);
+    deals(s); s.will(/block/i, () => [], 1, true);
+    s.attack([rag, pl]); s.show('attack'); s.resolveTop(); s.show('Plunderer trigger resolved'); lives(s);
+    adv(s, 'combat_damage'); s.show('damage, Ragavan trigger'); hold(s, 0); s.resolveTop(); s.show('Ragavan trigger resolved'); lives(s); s.note(`step ${s.t.step}; Sabotender zone ${s.zoneOf(sab)}; ${tr()}`);
+    s.note('try to cast Sabotender during combat'); s.put(sab, 0, {}, { from: 'exile', pay: ['Treasure:R', 'Treasure:R'] }); if (s.snap?.pending) acts(s, { kind: 'cancel', seat: s.snap.pending.seat }, 'cancels'); s.show('after try');
+    passOn(s); s.put(sab, 0, {}, { from: 'exile', pay: ['Treasure:R', 'Treasure:R'] }); s.settle(); s.show('main 2 cast'); lives(s); s.note(`Sabotender zone ${s.zoneOf(sab)} controller ${s.t.players[s.t.cards[sab].controller].name}; ${tr()}`);
+    adv(s, 'end'); s.show('end step'); s.settle(); s.show('end'); zone(s, 'hand'); zone(s, 'battlefield'); s.note(tr());
   },
 });
