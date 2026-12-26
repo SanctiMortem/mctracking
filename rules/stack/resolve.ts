@@ -590,8 +590,8 @@ export interface ResolveContext {
   charsAfter?: (overlayEvents: OverlayEvent[]) => { overlay: RulesOverlay; charsOf: (iid: string) => ObjInfo | null };
   /** The items on the stack themselves, for "change the target of target spell" (115.7). */
   stackItems?: StackItem[];
-  /** What left the stack, as it last was there (608.2h), oldest first. */
-  leftStack?: StackItem[];
+  /** Items that left the stack, oldest first: a copy of a spell countered meanwhile is made from it as it last was (608.2h). */
+  goneItems?: () => StackItem[];
   /** Damage and P/T changes so far (for "its power" and the like). */
   overlay?: RulesOverlay;
   /** Answers to this item's questions so far, in the order asked. Omit to turn every choice into a manual step. */
@@ -1071,10 +1071,10 @@ const BASIC_LAND_TYPES = ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest'];
 
 /**
  * What can be chosen for "choose a colour / creature type / card type / card name / basic land
- * type". Creature types: every one there is, those on this table's cards first. Names: the ones on
- * cards at this table, in alphabetical order.
+ * type". Creature types: every one there is, those on the cards `seat` knows first. Names: the ones on
+ * the cards `seat` knows, in alphabetical order.
  */
-export function choiceOptions(table: TableState, choice: string, seat?: SeatId): string[] {
+export function choiceOptions(table: TableState, choice: string, seat: SeatId): string[] {
   switch (choice) {
     case 'color': return COLOURS;
     case 'card_type': return CARD_TYPES;
@@ -1084,7 +1084,7 @@ export function choiceOptions(table: TableState, choice: string, seat?: SeatId):
       // the ones that matter here), then every other type, each list in alphabetical order.
       const real = new Set(CREATURE_TYPES);
       const here = new Set<string>();
-      for (const d of Object.values(table.defs)) {
+      for (const d of knownDefs(table, seat)) {
         // Each face on its own ("Creature — Elf Druid // Land"): only a creature's or a kindred card's subtypes.
         for (const tl of [d.typeLine, ...(d.faces ?? []).map((f) => f.typeLine)].flatMap((x) => (x ?? '').split(' // '))) {
           const [front, back = ''] = tl.split(' — ');
@@ -1097,20 +1097,26 @@ export function choiceOptions(table: TableState, choice: string, seat?: SeatId):
     }
     case 'card_name':
     case 'name':
-      return [...new Set(namesSeen(table, seat).filter((d) => !d.id.startsWith('token:')).flatMap((d) => (d.faces?.length ? d.faces.map((f) => f.name) : [d.name])))].sort();
+      return [...new Set(knownDefs(table, seat).filter((d) => !d.id.startsWith('token:')).flatMap((d) => (d.faces?.length ? d.faces.map((f) => f.name) : [d.name])))].sort();
     default: return [];
   }
-}
-/** The cards a player may be offered by name: their own and the ones face up in a public zone, never what is in another player's hand or library (400.2). */
-function namesSeen(table: TableState, seat: SeatId | undefined) {
-  const open = new Set(table.players.flatMap((p) => [...p.zones.battlefield, ...p.zones.graveyard, ...p.zones.exile, ...p.zones.command]));
-  return Object.values(table.cards).filter((c) => (seat !== undefined && c.owner === seat) || (open.has(c.iid) && !c.faceDown)).flatMap((c) => (table.defs[c.defId] ? [table.defs[c.defId]] : []));
 }
 /** The answer to "choose …": one of the options, or a card name that was typed (201.4: any card's), spelled as an option is when it is one. */
 export function optionSaid(options: string[], a: unknown): string | undefined {
   if (typeof a === 'number') return options[a];
   const typed = Array.isArray(a) && typeof a[0] === 'string' ? a[0].trim() : '';
   return typed ? options.find((o) => o.toLowerCase() === typed.toLowerCase()) ?? typed : undefined;
+}
+
+/** The cards a player may be offered by name: everything they own, and what lies open. (Every card at the table would tell them the other decks.) */
+function knownDefs(table: TableState, seat: SeatId): CardDef[] {
+  const ids = new Set<string>();
+  for (const c of Object.values(table.cards)) if (c.owner === seat) ids.add(c.defId);
+  for (const p of table.players) for (const z of ['battlefield', 'graveyard', 'exile', 'command'] as const) for (const iid of p.zones[z]) {
+    const c = table.cards[iid];
+    if (c && !c.faceDown) { ids.add(c.defId); if (c.copyOf) ids.add(c.copyOf); }
+  }
+  return [...ids].flatMap((id) => table.defs[id] ?? []);
 }
 
 /** "this way" totals, built up while one item resolves. */
@@ -3516,7 +3522,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           const key = m[1].toLowerCase().replace('colour', 'color').replace(' ', '_');
           let value = chosenNow[key];
           if (value === undefined) {
-            const options = choiceOptions(table, key);
+            const options = choiceOptions(table, key, me);
             const a = options.length ? ask({ kind: 'choose_option', seat: me, options, text: `${seatName(me)}: ${srcName} — choose a ${m[1].toLowerCase()}`, ask: askKey(`choose_${key}`, undefined, { src: srcName }), optionAsks: key === 'color' ? options.map(colourAsk) : undefined }) : undefined;
             if (typeof a === 'number' && options[a]) { value = options[a]; chosenNow[key] = value; }
           }
@@ -3571,7 +3577,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         if (e.setSubtypes === 'chosen_type') {
           let type = chosenNow.creature_type;
           if (type === undefined) {
-            const options = choiceOptions(table, 'creature_type');
+            const options = choiceOptions(table, 'creature_type', me);
             const a = options.length ? ask({ kind: 'choose_option', seat: me, options, text: `${seatName(me)}: ${srcName} — choose a creature type`, ask: askKey('creatureType', { card: srcName }) }) : undefined;
             if (typeof a === 'number' && options[a]) { type = options[a]; chosenNow.creature_type = type; }
           }
@@ -4538,18 +4544,20 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const thatSpell = context.stackId ?? (q === 'that' && context.castIid ? (ctx.stackItems ?? []).find((x) => x.kind === 'spell' && !x.copy && x.source.iid === context.castIid)?.id : undefined);
         if (q === 'this' && item.kind !== 'spell') {
           // "When you cast this spell, copy it": the trigger copies the spell it came from (still on the stack
-          // below it), not itself; gone from the stack, there is nothing to copy.
-          const spell = (ctx.stackItems ?? []).find((x) => x.kind === 'spell' && !x.copy && x.source.iid === item.source.iid);
+          // below it), not itself; countered meanwhile, it is copied as it last was there (608.2h).
+          const cast = (x: StackItem) => x.kind === 'spell' && !x.copy && x.source.iid === item.source.iid;
+          const spell = (ctx.stackItems ?? []).find(cast), gone = spell ? undefined : (ctx.goneItems?.() ?? []).filter(cast).pop();
           if (spell) { out.stackEvents.push({ type: 'copy', id: spell.id, times, by, ...ex }); originals.push(spell); }
+          else if (gone) { out.stackEvents.push({ type: 'copy', item: gone, times, by, ...ex }); originals.push(gone); }
         }
         else if (q === 'this') { out.stackEvents.push({ type: 'copy', item, times, by, ...ex }); originals.push(item); }
         else if (q === 'that' && thatSpell) {
-          const o = ctx.stackItems?.find((x) => x.id === thatSpell);
-          // 608.2h: countered or gone in answer, it is copied as it last was on the stack.
-          const gone = o ? undefined : ctx.leftStack?.filter((x) => x.id === thatSpell).at(-1);
-          if (!o && !gone && ctx.stackItems) return manual('copy it (it left the stack)');
-          out.stackEvents.push({ type: 'copy', ...(gone ? { item: gone } : { id: thatSpell }), times, by, ...ex });
-          if (o ?? gone) originals.push((o ?? gone)!);
+          const here = ctx.stackItems?.find((x) => x.id === thatSpell);
+          const o = here ?? (ctx.goneItems?.() ?? []).filter((x) => x.id === thatSpell).pop();
+          // (Who resolves without saying what is on the stack, a sandbox, looks it up by its id.)
+          if (!o && (ctx.goneItems || ctx.stackItems)) return manual('copy that spell (it left the stack long ago)');
+          out.stackEvents.push({ type: 'copy', ...(here || !o ? { id: thatSpell } : { item: o }), times, by, ...ex });
+          if (o) originals.push(o);
         }
         else {
           const ids = (legal[`t${i}`] ?? []).flatMap((t) => ('stackId' in t ? [t.stackId] : []));

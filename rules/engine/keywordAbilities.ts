@@ -22,7 +22,7 @@ import type { Answer, KeywordHelpers, Question } from '../stack/resolve';
 import type { OverlayEvent } from '../state/overlay';
 import { liveStatics, choiceAllows, covers, withGrantedAbilities } from './statics';
 import type { Listener } from '../stack/triggers';
-import { charsFor, printedKeywords } from './characteristics';
+import { charsFor, computeChars, printedKeywords } from './characteristics';
 import { defIdOf, fitsObject, objInfo, type ObjInfo } from './objects';
 import type { BehaviourOf, EngineView } from './run';
 import { customTokenDef } from '@/game/actions';
@@ -668,11 +668,13 @@ export function grantedListeners(view: EngineView, behaviourOf: BehaviourOf, lis
     }
   }
   // A permanent that lost all abilities (layer 6) listens with none of its own (rules/engine/statics.ts blanks them).
-  const lostAll = (iid: string) => !!chars(iid)?.noAbilities;
-  const given = (iid: string) => quoted.has(iid) || lostAll(iid) || (chars(iid)?.keywords ?? []).some(expandable);
+  const { plain } = computeChars(view, behaviourOf);
+  const lostAll = (iid: string) => !!plain(iid)?.noAbilities;
+  const expands = (iid: string) => { for (const k of plain(iid)?.keywords ?? []) if (expandable(k)) return true; return false; };
+  const given = (iid: string) => quoted.has(iid) || lostAll(iid) || expands(iid);
   const both = (iid: string, b: CardBehaviour | null) => {
     const withQuoted = quoted.has(iid) || lostAll(iid) ? withGrantedAbilities(view, behaviourOf, iid, b) : b;
-    return (chars(iid)?.keywords ?? []).some(expandable) ? withGrantedKeywords(view, behaviourOf, iid, withQuoted) : withQuoted;
+    return expands(iid) ? withGrantedKeywords(view, behaviourOf, iid, withQuoted) : withQuoted;
   };
   const out = listeners.map((l) => {
     if (l.zone !== 'battlefield') return l;

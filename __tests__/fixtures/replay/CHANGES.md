@@ -1,0 +1,336 @@
+# What changed in the replay library, and why
+
+A game here changes only through `npx tsx rules/scripts/replay-library.ts accept "the rule and why"`, which adds its
+reason and the differences below. Read them in review: each one is a game that now goes another way
+(docs/ENGINE_STABILITY.md).
+
+## 2026-12-25: first recorded
+
+21 games of the computer against itself and 308 scenes from the rules tests, on the engine as gate 3 left it.
+
+## 2026-12-26: hidden information: 'choose a card name' and the creature types put first are of the cards the player knows, not of every card at the table; the recorded answers are places in that list
+
+- two-5031 (Scion of the Ur-Dragon v Hearthhull): 1 difference; the computer plays on from line 176
+  - turn 14, main2, line 145 (answer, seat 1): the table came out different; back on course at line 150
+- two-5050 (Yarus v Tyvar the Bellicose): 2 differences; the recorded actions still stand
+  - turn 9, main1, line 64 (pass, seat 1): something out of sight came out different: cards.c189.chosen.creature_type; back on course at line 64
+  - turn 14, main2, line 147 (pass, seat 0): the table came out different; back on course at line 149
+
+## 2026-12-26: gate 1 (engine coverage): the engine notes three more things, the power of a declared attacker, which card was drawn (only its owner is told) and the cards drawn this turn; compared step by step with the engine before the merge, nothing on the table, on the stack, in a question or in a refusal is different
+
+- four-6011 (Raph & Mikey v Toph v Vihaan v Yedora): 23 differences; the recorded actions still stand
+  - turn 2, main1, line 12 (pass, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 12
+  - turn 3, main1, line 18 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 18
+  - turn 4, main1, line 23 (pass, seat 2): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 23
+- four-6015 (Tannuk v Captain Kirk v Ozai v Kolodin): 24 differences; the recorded actions still stand
+  - turn 2, main1, line 11 (pass, seat 3): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 11
+  - turn 3, main1, line 15 (pass, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 15
+  - turn 4, main1, line 21 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 21
+- four-6016 (Ozai v Kolodin v Scion of the Ur-Dragon v Beorn the Fierce): 24 differences; the recorded actions still stand
+  - turn 2, main1, line 13 (pass, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 13
+  - turn 3, main1, line 17 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 17
+  - turn 4, main1, line 21 (pass, seat 2): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 21
+- four-6018 (Hearthhull v Errant and Giada v Toph v Arcades): 24 differences; the recorded actions still stand
+  - turn 2, main1, line 11 (pass, seat 2): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 11
+  - turn 3, main1, line 15 (pass, seat 3): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 15
+  - turn 4, main1, line 19 (pass, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 19
+- four-6022 (Kaalia of the Vast v Fynn v Skullbriar v Captain Kirk): 24 differences; the recorded actions still stand
+  - turn 2, main1, line 13 (pass, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 13
+  - turn 3, main1, line 19 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 19
+  - turn 4, main1, line 23 (pass, seat 2): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 23
+- four-6023 (Galadriel v Tannuk v Captain Howler v Kolodin): 24 differences; the recorded actions still stand
+  - turn 2, main1, line 13 (pass, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 13
+  - turn 3, main1, line 18 (pass, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 18
+  - turn 4, main1, line 24 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 24
+- interactionsOpen-8 (interactionsOpen: J-22: instructions followed one after another are separate events for "one or more" (603.2c, 608.2c) create, do something else, create: two events): 1 difference; the recorded actions still stand
+  - turn 3, main1, line 9 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 9
+- interactionsOpen-20 (interactionsOpen: J-75: a permanent that is not a creature has no power or toughness (208.3) the board still shows the numbers printed on it): 1 difference; the recorded actions still stand
+  - turn 3, main1, line 5 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.1.iid, rules.drawn; back on course at line 5
+- judgesCasting-8 (judgesCasting: casting-03: gift is offered for a spell cast as an effect resolves): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 9 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.4.iid, rules.drawn; back on course at line 9
+- judgesCasting-20 (judgesCasting: casting-09: "whenever you cast a spell that targets a permanent, gain control of those permanents" sees the targets): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 11 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.1.iid, rules.drawn; back on course at line 11
+- judgesCasting-29 (judgesCasting: casting-X02: "draw a card, then … the number of cards in your hand" counts the card just drawn, and not the spell): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 5 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.1.iid, rules.drawn; back on course at line 5
+- judgesLayers-2 (judgesLayers: B08-15 B08-15: permanents entering together are stamped in APNAP order (613.7m): active seat 1, every creature has base power 1): 1 difference; the recorded actions still stand
+  - turn 2, main1, line 4 (advance, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 4
+- judgesLayers-11 (judgesLayers: layers-04 layers-04: after "becomes a copy until end of turn" ends, the earlier copy's exceptions are back): 1 difference; the recorded actions still stand
+  - turn 2, main1, line 9 (advance, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 9
+- judgesReplace-1 (judgesReplace: replace-01 · 615.7: a numbered shield hit by several sources at once: the shielded player splits it replace-01: split 1 and 1: 2 dealt, 1 gained): 1 difference; the recorded actions still stand
+  - turn 1, main2, line 10 (answer, seat 1): something out of sight came out different: rules.overlay.memory.events.4.power; back on course at line 10
+- judgesReplace-2 (judgesReplace: replace-01 · 615.7: a numbered shield hit by several sources at once: the shielded player splits it replace-01: the defender is asked; the shield on the Cleric's damage: no lifelink, the Bear's 2 dealt): 1 difference; the recorded actions still stand
+  - turn 1, main2, line 10 (answer, seat 1): something out of sight came out different: rules.overlay.memory.events.4.power; back on course at line 10
+- judgesReplace-3 (judgesReplace: replace-01 · 615.7: a numbered shield hit by several sources at once: the shielded player splits it replace-01: the shield on the Bear's damage: the Cleric's 2 dealt and gained): 1 difference; the recorded actions still stand
+  - turn 1, main2, line 10 (answer, seat 1): something out of sight came out different: rules.overlay.memory.events.4.power; back on course at line 10
+- judgesReplace-12 (judgesReplace: replace-05 · 615.7: a numbered shield is used up by damage outside a resolution or combat replace-05: combat damage dealt back by a "next time" shield also uses up the attacker's shield): 1 difference; the recorded actions still stand
+  - turn 1, main2, line 19 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.6.power; back on course at line 19
+- judgesSba-2 (judgesSba: sba-00: conforming (the first judge's record of what was run) sba-00 510.2 / 120.3f: lifelink gain and combat damage are simultaneous: at 2 life, unblocked Bear deals 2 while the blocking Leech gains 3 → 3, alive): 1 difference; the recorded actions still stand
+  - turn 1, main2, line 8 (answer, seat 0): something out of sight came out different: rules.overlay.memory.events.2.power; back on course at line 8
+- judgesSba-3 (judgesSba: sba-00: conforming (the first judge's record of what was run) sba-00 514.2: damage wears off together with "until end of turn": a pumped Bear with 4 damage survives cleanup): 1 difference; the recorded actions still stand
+  - turn 2, main1, line 11 (advance, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 11
+- judgesSba-5 (judgesSba: sba-00: conforming (the first judge's record of what was run) sba-00 702.4 + 702.19: double strike trample over a 1/1: 2 then 3 to the player): 1 difference; the recorded actions still stand
+  - turn 1, main2, line 7 (answer, seat 0): something out of sight came out different: rules.overlay.memory.events.2.power; back on course at line 7
+- judgesSba-6 (judgesSba: sba-00: conforming (the first judge's record of what was run) sba-00 702.7b: a first striker kills its blocker before it deals damage): 1 difference; the recorded actions still stand
+  - turn 1, main2, line 6 (answer, seat 0): something out of sight came out different: rules.overlay.memory.events.2.power; back on course at line 6
+- judgesSba-8 (judgesSba: sba-00: conforming (the first judge's record of what was run) sba-00 704.6c / 903.10a: 17 + 4 from the same commander loses): 1 difference; the recorded actions still stand
+  - turn 1, combat_damage, line 5 (answer, seat 0): something out of sight came out different: rules.overlay.memory.events.2.power; back on course at line 5
+- judgesSba-9 (judgesSba: sba-00: conforming (the first judge's record of what was run) sba-00 903.10a: infect commander: its combat damage counts as commander damage (and gives poison)): 1 difference; the recorded actions still stand
+  - turn 1, main2, line 4 (answer, seat 0): something out of sight came out different: rules.overlay.memory.events.2.power; back on course at line 4
+- judgesSba-12 (judgesSba: sba-02-b (second judge): the refused division is asked again, and the order of the attackers does not matter sba-02-b (2) 0 on the 0/5 is refused; 1 on it and 2 past it is kept): 1 difference; the recorded actions still stand
+  - turn 1, main2, line 8 (answer, seat 0): something out of sight came out different: rules.overlay.memory.events.2.power; back on course at line 8
+- judgesSba-13 (judgesSba: sba-02-b (second judge): the refused division is asked again, and the order of the attackers does not matter sba-02-b (3) plain trampler declared before the deathtouch 1/1: all 4 may still go past the 0/5): 1 difference; the recorded actions still stand
+  - turn 1, main2, line 7 (answer, seat 0): something out of sight came out different: rules.overlay.memory.events.2.power; back on course at line 7
+- judgesSba-14 (judgesSba: sba-02: lethal damage for trample counts marked damage, the other attackers and any deathtouch (702.19b, 702.2c) sba-02 (1) a blocker that already has lethal damage marked needs no more: all 3 may trample over): 1 difference; the recorded actions still stand
+  - turn 1, main2, line 10 (answer, seat 0): something out of sight came out different: rules.overlay.memory.events.5.power; back on course at line 10
+- judgesSba-15 (judgesSba: sba-02: lethal damage for trample counts marked damage, the other attackers and any deathtouch (702.19b, 702.2c) sba-02 (2) 2 non-deathtouch damage from another attacker is not lethal to a 0/5: the deathtouch trampler must still put 1 on it): 1 difference; the recorded actions still stand
+  - turn 1, main2, line 9 (answer, seat 0): something out of sight came out different: rules.overlay.memory.events.2.power; back on course at line 9
+- judgesSba-16 (judgesSba: sba-02: lethal damage for trample counts marked damage, the other attackers and any deathtouch (702.19b, 702.2c) sba-02 (3) 1 deathtouch damage assigned by another attacker is lethal to the 0/5: a plain trampler may put all 4 past it): 1 difference; the recorded actions still stand
+  - turn 1, main2, line 7 (answer, seat 0): something out of sight came out different: rules.overlay.memory.events.2.power; back on course at line 7
+- judgesSba-17 (judgesSba: sba-02: the phone's divide sheet shows the right "needs" sba-02 deathtouch trampler after 2 plain damage on the 0/5: needs 1): 1 difference; the recorded actions still stand
+  - turn 1, main2, line 7 (answer, seat 0): something out of sight came out different: rules.overlay.memory.events.2.power; back on course at line 7
+- judgesSba-18 (judgesSba: sba-02: the phone's divide sheet shows the right "needs" sba-02 plain trampler with a deathtouch 1/1 on the same 0/5, either order: needs 0): 1 difference; the recorded actions still stand
+  - turn 1, main2, line 14 (answer, seat 0): something out of sight came out different: rules.overlay.memory.events.2.power; back on course at line 14
+- judgesSba-19 (judgesSba: sba-03 / open-13: state-based actions wait for the targets too open-13 a targeted Phyrexian spell at 2 life, four seats: the target is chosen first, then the player loses): 1 difference; the recorded actions still stand
+  - turn 2, main1, line 6 (answer, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 6
+- judgesTriggers-5 (judgesTriggers: triggers-01: Gitrog: a land is milled, then a later instruction destroys it: it saw the land go): 1 difference; the recorded actions still stand
+  - turn 3, main1, line 7 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.8.iid, rules.drawn; back on course at line 7
+- judgesTriggers-8 (judgesTriggers: triggers-01: Gitrog: it stays): 1 difference; the recorded actions still stand
+  - turn 3, main1, line 7 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.6.iid, rules.drawn; back on course at line 7
+- judgesTriggers-10 (judgesTriggers: triggers-01: Gitrog: the land goes, then a later instruction exiles it: it saw the land go): 1 difference; the recorded actions still stand
+  - turn 3, main1, line 7 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.6.iid, rules.drawn; back on course at line 7
+- judgesTriggers-12 (judgesTriggers: triggers-02: Tempt with Bunnies, an opponent accepts: two draws, two Rabbits, two events): 1 difference; the recorded actions still stand
+  - turn 3, main1, line 10 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.1.iid, rules.overlay.memory.events.4.iid, rules.overlay.memory.events.7.iid, rules.drawn; back on course at line 10
+- judgesTriggers-17 (judgesTriggers: triggers-03: the token made before the delayed trigger existed does not trigger it): 1 difference; the recorded actions still stand
+  - turn 3, main1, line 10 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.6.iid, rules.drawn; back on course at line 10
+- judgesTriggers-18 (judgesTriggers: triggers-04: a card's own leaves-the-graveyard ability triggers): 1 difference; the recorded actions still stand
+  - turn 3, main1, line 11 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 11
+- judgesTriggers-20 (judgesTriggers: triggers-08: Satoru with creatures that were not cast draws without a question): 1 difference; the recorded actions still stand
+  - turn 3, main1, line 7 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.8.iid, rules.drawn; back on course at line 7
+- judgesTriggers-22 (judgesTriggers: triggers-X01: Fire Lord Azula gone in response: the spell is copied): 1 difference; the recorded actions still stand
+  - turn 3, main2, line 15 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.2.power; back on course at line 15
+- judgesTriggers-23 (judgesTriggers: triggers-X01: Fire Lord Azula still attacking (control): the spell is copied): 1 difference; the recorded actions still stand
+  - turn 3, main2, line 14 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.2.power; back on course at line 14
+- judgesTriggers-24 (judgesTriggers: triggers-X01: Ugin's Mastery, an attacker gone in response: the face-down creature turns up): 1 difference; the recorded actions still stand
+  - turn 3, main2, line 7 (answer, seat 0): something out of sight came out different: rules.overlay.memory.events.2.power; back on course at line 7
+- judgesTriggers-25 (judgesTriggers: triggers-X01: Ugin's Mastery, control: the face-down creature turns up): 1 difference; the recorded actions still stand
+  - turn 3, main2, line 6 (answer, seat 0): something out of sight came out different: rules.overlay.memory.events.2.power; back on course at line 6
+- judgesZones-1 (judgesZones: zones-01 (613.1b, 303.4e) zones-01: an Aura that gives control follows its own new controller at once): 2 differences; the recorded actions still stand
+  - turn 2, main1, line 10 (pass, seat 2): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 10
+  - turn 3, main1, line 13 (pass, seat 2): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 13
+- judgesZones-2 (judgesZones: zones-02 (500.8) zones-02: "at the beginning of each combat this turn, untap …" made in main 2 works in both (Full Throttle)): 1 difference; the recorded actions still stand
+  - turn 2, main1, line 20 (answer, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 20
+- judgesZones-3 (judgesZones: zones-02 (500.8) zones-02: "followed by an additional main phase" in main 2 still brings its main phase): 1 difference; the recorded actions still stand
+  - turn 2, main1, line 13 (pass, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 13
+- judgesZones-5 (judgesZones: zones-02 (500.8) zones-02: made in main 1, still three combats and one second main phase): 1 difference; the recorded actions still stand
+  - turn 2, main1, line 14 (pass, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 14
+- judgesZones-6 (judgesZones: zones-02 (500.8) zones-02: two extra combats made in main 2 come right after it, then the end step (no main phase again)): 1 difference; the recorded actions still stand
+  - turn 2, main1, line 14 (answer, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 14
+- judgesZones-14 (judgesZones: zones-04 (611.2b, 400.7): "for as long as" ends when its source leaves, even if it comes straight back zones-04: control for as long as you control this): 1 difference; the recorded actions still stand
+  - turn 2, main1, line 20 (advance, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 20
+- judgesZones-16 (judgesZones: zones-05 (400.7d): a flickered permanent was not cast zones-05: "if you cast it" is false for the returned one): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 11 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.2.iid, rules.drawn; back on course at line 11
+- judgesZones-18 (judgesZones: zones-05 (400.7d): a flickered permanent was not cast zones-05: the trigger of the one that was cast still draws when it is flickered in response (603.4, 608.2h)): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 11 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.6.iid, rules.drawn; back on course at line 11
+- judgesZones-19 (judgesZones: zones-06 (400.7): once-a-turn triggers of a new object zones-06: "do this only once each turn" is about the player: a flicker does not reset it (603.2h)): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 17 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.6.iid, rules.drawn; back on course at line 17
+- judgesZones-20 (judgesZones: zones-06 (400.7): once-a-turn triggers of a new object zones-06: "for the first time each turn" starts afresh after a flicker): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 22 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.6.iid, rules.overlay.memory.events.17.iid, rules.drawn; back on course at line 22
+- judgesZones-21 (judgesZones: zones-06 (400.7): once-a-turn triggers of a new object zones-06: "only once each turn" starts afresh after a flicker): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 22 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.6.iid, rules.overlay.memory.events.17.iid, rules.drawn; back on course at line 22
+- judgesZones-22 (judgesZones: zones-06 (400.7): once-a-turn triggers of a new object zones-06: one that already triggered and dies together with another creature does not trigger again (603.10a)): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 15 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.10.iid, rules.drawn; back on course at line 15
+- liveLayers-1 (liveLayers: control, base power/toughness and what goes on top "creatures your opponents control can't have or gain flying": printed or gained, it isn't there): 1 difference; the recorded actions still stand
+  - turn 2, main1, line 5 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 5
+- liveLayers-4 (liveLayers: losing all abilities (613.1f, 613.6, 613.8) keeps a rule a spell put on the permanent ("can't block this turn"): it isn't one of its abilities): 1 difference; the recorded actions still stand
+  - turn 1, main2, line 12 (answer, seat 0): something out of sight came out different: rules.overlay.memory.events.6.power; back on course at line 12
+- liveLayers-7 (liveLayers: timestamp order inside a layer (613.7) 2: control from an Aura, then a newer "gain control until end of turn": the newer one wins, and the Aura again after the turn): 3 differences; the recorded actions still stand
+  - turn 2, main1, line 3 (advance, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 3
+  - turn 3, main1, line 8 (advance, seat 1): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 8
+  - turn 4, main1, line 13 (advance, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 13
+- liveTriggers-1 (liveTriggers: Sagas (714) a lore counter as it enters and after each draw step; chapters trigger; sacrificed after the last one): 1 difference; the recorded actions still stand
+  - turn 2, main1, line 6 (advance, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 6
+- liveTriggers-2 (liveTriggers: an optional trigger is asked as it resolves, not left as a note (603.5) "you may draw a card": no "optional" note; the question comes on resolution): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 5 (answer, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 5
+- liveTriggers-6 (liveTriggers: events the detector now sees a player being attacked, and damage dealt to an opponent): 1 difference; the recorded actions still stand
+  - turn 1, main2, line 6 (pass, seat 0): something out of sight came out different: rules.overlay.memory.events.2.power; back on course at line 6
+- liveTriggersCast-1 (liveTriggersCast: "Activate only if …" and "only once each turn" (602.5b, R16) once each turn: the second time is refused; next turn it works again): 1 difference; the recorded actions still stand
+  - turn 2, main1, line 5 (advance, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 5
+- liveTriggersDelayed-1 (liveTriggersDelayed: delayed triggers are about their own objects and end with the turn (R10) another creature's hit never sets it off): 1 difference; the recorded actions still stand
+  - turn 1, main2, line 7 (answer, seat 0): something out of sight came out different: rules.overlay.memory.events.4.power; back on course at line 7
+- liveTriggersDelayed-2 (liveTriggersDelayed: delayed triggers are about their own objects and end with the turn (R10) only the named creature sets it off, once per hit, and not on a later turn): 2 differences; the recorded actions still stand
+  - turn 2, main1, line 9 (advance, seat 0): something out of sight came out different: rules.overlay.memory.events.5.iid, rules.drawn; back on course at line 9
+  - turn 2, main2, line 11 (answer, seat 0): something out of sight came out different: rules.overlay.memory.events.9.power; back on course at line 11
+- liveZonesCopies-2 (liveZonesCopies: a copy of a face-down creature (707.2, 708.2) a creature entering as a copy of a face-down creature becomes a 2/2 with no abilities, and learns nothing about the hidden card): 1 difference; the recorded actions still stand
+  - turn 2, main1, line 3 (advance, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 3
+- liveZonesCopies-3 (liveZonesCopies: a copy of a face-down creature (707.2, 708.2) a token copy is a 2/2 creature with no name and no abilities; the hidden card's name is nowhere in what the table shows): 1 difference; the recorded actions still stand
+  - turn 2, main1, line 3 (advance, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 3
+- liveZonesCopies-7 (liveZonesCopies: token copies (707.2) a plain copy of your own legend: the legend rule asks which to keep (704.5j); an opponent's copy is left alone): 1 difference; the recorded actions still stand
+  - turn 2, main1, line 8 (advance, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 8
+- playCouncilDelayed-2 (playCouncilDelayed: PC-49: a Mount that left before end of combat it died: the creature that saddled it may still be exiled and returned; the dead Mount stays dead): 1 difference; the recorded actions still stand
+  - turn 1, main2, line 17 (answer, seat 0): something out of sight came out different: rules.overlay.memory.events.5.power; back on course at line 17
+- playCouncilDelayed-6 (playCouncilDelayed: PC-49: the other delayed triggers "sacrifice this and draw a card": it died, the card is still drawn): 1 difference; the recorded actions still stand
+  - turn 2, main1, line 12 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 12
+- playCouncilDelayed-7 (playCouncilDelayed: PC-49: the other delayed triggers "sacrifice this at the next end step": gone once it dies, nothing goes on the stack): 15 differences; the recorded actions still stand
+  - turn 2, main1, line 10 (pass, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 10
+  - turn 3, main1, line 12 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 12
+  - turn 4, main1, line 14 (pass, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 14
+- playCouncilDelayed-9 (playCouncilDelayed: PC-49: the other delayed triggers about another card: it returns, and the blinked source gets no counter): 1 difference; the recorded actions still stand
+  - turn 2, main1, line 12 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 12
+- playCouncilDelayed-10 (playCouncilDelayed: PC-49: the other delayed triggers … and once it is blinked: the one that came back stays): 1 difference; the recorded actions still stand
+  - turn 2, main1, line 10 (advance, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 10
+- dec22Playtest-15 (dec22Playtest: PH-04: backup N (702.165a) on another creature: the counter, and the abilities printed below backup until end of turn): 1 difference; the recorded actions still stand
+  - turn 2, main2, line 12 (advance, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 12
+- judgesOpen-23 (judgesOpen: open-14: exert is chosen as the creature attacks (701.43d, 508.1g) open-14: asked at declaration; "when you do" waits on the stack and survives the creature): 1 difference; the recorded actions still stand
+  - turn 1, beginning_of_combat, line 11 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.2.power; back on course at line 11
+- liveRound3CardsA-11 (liveRound3CardsA: a spree spell: an extra combat only in your combat phase, and a Treasure for each hit on the chosen opponent cast during your combat: another combat phase follows, and each creature that connects makes a tapped Treasure): 1 difference; the recorded actions still stand
+  - turn 1, beginning_of_combat, line 10 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.2.power; back on course at line 10
+- dec22Playtest-2 (dec22Playtest: PA-02: suspend (702.62a) the special action exiles it with its time counters; one comes off at each of its owner's upkeeps; at the last it may be cast free, with haste): 3 differences; the recorded actions still stand
+  - turn 2, main1, line 4 (advance, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 4
+  - turn 4, main1, line 8 (advance, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 8
+  - turn 5, main1, line 16 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.6.iid, rules.drawn; back on course at line 16
+- judgesPay-27 (judgesPay: pay-03 (open-03): ward and "counter it unless its controller pays" pay-03-b: a face-down disguise creature, ward given by another permanent, ward on its controller's turn): 1 difference; the recorded actions still stand
+  - turn 3, main2, line 25 (answer, seat 0): something out of sight came out different: rules.overlay.memory.events.4.power; back on course at line 25
+- liveEvents4-2 (liveEvents4: attack triggers Scourge of the Throne: attacking the player with the most life, the first time each turn: attackers untap and another combat follows): 1 difference; the recorded actions still stand
+  - turn 1, main2, line 11 (answer, seat 0): something out of sight came out different: rules.overlay.memory.events.3.power; back on course at line 11
+- liveNight2Station-11 (liveNight2Station: counters falling back below the number (722.2b, 506.4) attacking, it is removed from combat and deals no damage): 1 difference; the recorded actions still stand
+  - turn 1, main2, line 17 (pass, seat 0): something out of sight came out different: rules.overlay.memory.events.6.power; back on course at line 17
+- liveRound3CardsA2-7 (liveRound3CardsA2: "its owner may play it for as long as it remains exiled; a spell cast this way costs {2} more" the exiled card is its owner's to cast, for its cost plus {2} (on the pay sheet, not "by hand")): 1 difference; the recorded actions still stand
+  - turn 2, main1, line 9 (advance, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 9
+- judgesPay-25 (judgesPay: pay-02: "unless that player pays" asked of another player pay-02: declined, the Treasure is made and nothing is tapped): 1 difference; the recorded actions still stand
+  - turn 3, main1, line 9 (answer, seat 1): something out of sight came out different: rules.overlay.memory.events.1.iid, rules.drawn; back on course at line 9
+- keywordCycling-3 (keywordCycling: cycling (702.29) "when you cycle this card" and "whenever you cycle a card" trigger (702.29c)): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 10 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.5.iid, rules.drawn; back on course at line 10
+- liveRound3CardsB-26 (liveRound3CardsB: reselect what an attacker is attacking (508.7) the attacker is pointed at another opponent of its controller, and deals its damage there): 6 differences; the recorded actions still stand
+  - turn 2, main1, line 16 (pass, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 16
+  - turn 3, main1, line 18 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 18
+  - turn 4, main1, line 20 (pass, seat 2): something out of sight came out different: rules.overlay.memory.events.4.iid, rules.drawn; back on course at line 20
+- liveRound3Combat-8 (liveRound3Combat: blocks chosen by another player "you choose how creatures block this combat" ends with that combat: in an additional combat phase the defender chooses again): 1 difference; the recorded actions still stand
+  - turn 1, beginning_of_combat, line 9 (answer, seat 0): something out of sight came out different: rules.overlay.memory.events.2.power; back on course at line 9
+- keywordActivated-12 (keywordActivated: keywords with activated abilities unearth (702.84a): back from the graveyard with haste, exiled at the next end step): 1 difference; the recorded actions still stand
+  - turn 2, main1, line 9 (pass, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 9
+- keywordAltCosts-9 (keywordAltCosts: keywords that are other ways to cast impending 4 (702.176a): enters with four time counters, not a creature until they are gone; one comes off each end step): 1 difference; the recorded actions still stand
+  - turn 2, main1, line 7 (pass, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 7
+- liveEffects2-23 (liveEffects2: phasing (702.26) permanents phase out with their counters and Auras, nothing triggers, and a board wipe misses them): 2 differences; the recorded actions still stand
+  - turn 2, main1, line 6 (advance, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 6
+  - turn 3, main1, line 12 (advance, seat 1): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 12
+- liveNewDecksCombat-13 (liveNewDecksCombat: the damage dealt back is damage like any other it is doubled against a player whose damage is being doubled): 2 differences; the recorded actions still stand
+  - turn 2, main1, line 11 (advance, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 11
+  - turn 2, main2, line 18 (answer, seat 0): something out of sight came out different: rules.overlay.memory.events.7.power; back on course at line 18
+- liveRound3CardsA-5 (liveRound3CardsA: "for each colour, put a +1/+1 counter on a Dragon you control of that colour; five Dragons this way wins" a five-coloured Dragon can take several of the counters, but then fewer than five Dragons got one: no win): 2 differences; the recorded actions still stand
+  - turn 2, main1, line 3 (advance, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 3
+  - turn 3, main1, line 8 (answer, seat 0): something out of sight came out different: rules.overlay.memory.events.4.iid, rules.drawn; back on course at line 8
+- dec22Cast-13 (dec22Cast: new vocabulary (convention 18j) permanents entering trigger nothing of an opponent's permanents; the controller's own still trigger): 1 difference; the recorded actions still stand
+  - turn 2, main1, line 11 (pass, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 11
+- judgesPay-21 (judgesPay: pay-02: "unless that player pays" asked of another player pay-02: Esper Sentinel asks for {X}, its power): 1 difference; the recorded actions still stand
+  - turn 3, main1, line 15 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.2.iid, rules.drawn; back on course at line 15
+- liveEvents4-3 (liveEvents4: attack triggers a creature that can only attack alone; unblocked, the player goes to 1 life and its own combat damage is prevented): 1 difference; the recorded actions still stand
+  - turn 1, main2, line 6 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.2.power; back on course at line 6
+- liveNewDecksGods-7 (liveNewDecksGods: "if you had another creature enter the battlefield under your control last turn" (the turn before this one) a creature that entered on your turn draws you a card at the next upkeep, and not at the one after): 1 difference; the recorded actions still stand
+  - turn 3, main1, line 9 (advance, seat 1): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 9
+- liveEffects2-3 (liveEffects2: Class levels (716) level 2 abilities work only from level 2; "level 3" needs level 2 first; "becomes level 2" triggers): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 7 (pass, seat 0): something out of sight came out different: rules.overlay.memory.events.1.iid, rules.drawn; back on course at line 7
+- liveNight2Small-7 (liveNight2Small: "lands you control enter tapped this turn" (614.1c, 614.12) the whole made-up spell: sacrifice X lands, draw that many, X more land plays, and they enter tapped): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 8 (play_land, seat 0): something out of sight came out different: rules.overlay.memory.events.7.iid, rules.overlay.memory.events.8.iid, rules.drawn; back on course at line 8
+- liveRound3CardsA2-17 (liveRound3CardsA2: power-up (702.193) the turn it entered its cost is reduced by its mana cost; it is activated only once; the extra turn follows): 1 difference; the recorded actions still stand
+  - turn 2, main1, line 9 (advance, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 9
+- liveRound3Combat-15 (liveRound3Combat: commander rules (903) "you may choose both instead if you control a commander as you cast it": one mode without, both with): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 9 (pass, seat 0): something out of sight came out different: rules.overlay.memory.events.5.iid, rules.drawn; back on course at line 9
+- keywordActivated-3 (keywordActivated: keywords with activated abilities commander ninjutsu (702.49d): from the command zone, swapping with an unblocked attacker): 1 difference; the recorded actions still stand
+  - turn 1, main2, line 10 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.3.power; back on course at line 10
+- keywordRules-3 (keywordRules: keywords that are rules a token created "with toxic 1" gives one poison counter): 2 differences; the recorded actions still stand
+  - turn 2, main1, line 5 (advance, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 5
+  - turn 2, main2, line 7 (answer, seat 0): something out of sight came out different: rules.overlay.memory.events.7.power; back on course at line 7
+- keywordTriggers-5 (keywordTriggers: keyword triggers bushido 1 (702.45a): +1/+1 when it becomes blocked): 1 difference; the recorded actions still stand
+  - turn 1, declare_blockers, line 7 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.2.power; back on course at line 7
+- keywordTriggers-14 (keywordTriggers: keyword triggers training (702.149a): a counter when it attacks with a stronger creature, none when it attacks alone): 1 difference; the recorded actions still stand
+  - turn 1, main2, line 9 (answer, seat 0): something out of sight came out different: rules.overlay.memory.events.2.power; back on course at line 9
+- liveEffects3b-1 (liveEffects3b: combat: ending it, redirecting an attacker, no combat damage "end the combat phase": attackers and blockers leave combat, the stack is exiled, no damage is dealt): 1 difference; the recorded actions still stand
+  - turn 1, main2, line 9 (pass, seat 0): something out of sight came out different: rules.overlay.memory.events.2.power; back on course at line 9
+- liveEvents3-8 (liveEvents3: bargain (702.166) and gift (702.174) gift a card: the chosen opponent draws first; the spell knows the gift was promised): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 10 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.2.iid, rules.drawn; back on course at line 10
+- liveRound3CardsA-10 (liveRound3CardsA: a counter chosen at random from the kinds the creature doesn't have yet rolls among the kinds it lacks; the counter gives the keyword; with one kind left there is no roll): 2 differences; the recorded actions still stand
+  - turn 2, main1, line 9 (advance, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 9
+  - turn 3, main1, line 10 (advance, seat 1): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 10
+- judgesKeywordsConform-13 (judgesKeywordsConform: 702.91a: battle cry pumps the other attackers only): 1 difference; the recorded actions still stand
+  - turn 1, main2, line 6 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.2.power; back on course at line 6
+- keywordAltCosts-5 (keywordAltCosts: foretell (702.143) pay {2} to exile it face down on your turn (no stack); cast it later for the foretell cost, and it knows it was foretold): 2 differences; the recorded actions still stand
+  - turn 2, main1, line 5 (pass, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 5
+  - turn 3, main1, line 7 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 7
+- liveCombat-4 (liveCombat: combat at the live table two players: the defender is asked to block; a block trigger goes on the stack): 1 difference; the recorded actions still stand
+  - turn 1, main2, line 8 (answer, seat 0): something out of sight came out different: rules.overlay.memory.events.2.power; back on course at line 8
+- liveEffects3-11 (liveEffects3: copies and prevention from permanents "as this enters, you may have it become a copy of a creature until end of turn, except it has haste": then it is itself again): 1 difference; the recorded actions still stand
+  - turn 2, main1, line 6 (advance, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 6
+- liveNewDecksGoad-3 (liveNewDecksGoad: "enchanted creature is goaded" (a static ability, 701.15) the creature must attack, and a player other than the Aura's controller when it can; it stops when the Aura leaves): 2 differences; the recorded actions still stand
+  - turn 2, main1, line 3 (advance, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 3
+  - turn 2, main2, line 7 (answer, seat 2): something out of sight came out different: rules.overlay.memory.events.7.power; back on course at line 7
+- castingCostsDec22-10 (castingCostsDec22: plot (702.170) a special action at sorcery speed: pay {1}{G}, exiled face up, plotted; cast free only on a later turn, in your main phase): 2 differences; the recorded actions still stand
+  - turn 2, main1, line 4 (advance, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 4
+  - turn 3, main1, line 5 (advance, seat 1): something out of sight came out different: rules.overlay.memory.events.5.iid, rules.drawn; back on course at line 5
+- judgesTurn-23 (judgesTurn: turn-07: untap-step triggers go on the stack at the next priority when the upkeep is skipped (503.1a, 117.5) turn-07: "whenever this untaps, gain 1 life" with the upkeep skipped: it triggers in the untap step and resolves before main 1): 2 differences; the recorded actions still stand
+  - turn 2, main1, line 3 (advance, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 3
+  - turn 3, draw, line 4 (advance, seat 1): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 4
+- liveEffects2-12 (liveEffects2: effects on a player "skips their next combat phase": the turn goes from main 1 to main 2, once): 1 difference; the recorded actions still stand
+  - turn 2, main1, line 6 (advance, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 6
+- judgesTurn-17 (judgesTurn: turn-03: a skipped untap step does not happen, so nothing phases (614.10, 502.1) turn-03: phasing in a skipped untap step seat 0 skips its untap steps: its phasing creature does not phase out): 2 differences; the recorded actions still stand
+  - turn 2, main1, line 3 (advance, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 3
+  - turn 3, main1, line 4 (advance, seat 1): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 4
+- two-5002 (Errant and Giada v Arcades): 19 differences; the recorded actions still stand
+  - turn 2, main1, line 13 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 13
+  - turn 3, main1, line 17 (pass, seat 0): something out of sight came out different: rules.overlay.memory.events.4.iid, rules.drawn; back on course at line 17
+  - turn 4, main1, line 22 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 22
+- two-5004 (Toph v Goro-Goro and Satoru): 14 differences; the recorded actions still stand
+  - turn 2, main1, line 12 (pass, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 12
+  - turn 3, main1, line 17 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.4.iid, rules.drawn; back on course at line 17
+  - turn 4, main1, line 21 (pass, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 21
+- two-5012 (Kitt Kanto v Kaalia of the Vast): 14 differences; the recorded actions still stand
+  - turn 2, main1, line 14 (pass, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 14
+  - turn 3, main1, line 18 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.4.iid, rules.drawn; back on course at line 18
+  - turn 4, main1, line 24 (pass, seat 0): something out of sight came out different: rules.overlay.memory.events.4.iid, rules.drawn; back on course at line 24
+- two-5017 (Kambal v Skullbriar): 12 differences; the recorded actions still stand
+  - turn 2, main1, line 9 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 9
+  - turn 3, main1, line 15 (pass, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 15
+  - turn 4, main1, line 21 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.4.iid, rules.drawn; back on course at line 21
+- two-5018 (Ingris Stingerquill v Skullbriar): 16 differences; the recorded actions still stand
+  - turn 2, main1, line 11 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 11
+  - turn 3, main1, line 15 (pass, seat 0): something out of sight came out different: rules.overlay.memory.events.4.iid, rules.drawn; back on course at line 15
+  - turn 4, main1, line 21 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 21
+- two-5019 (Fynn v Tannuk): 11 differences; the recorded actions still stand
+  - turn 2, main1, line 13 (pass, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 13
+  - turn 3, main1, line 18 (pass, seat 0): something out of sight came out different: rules.overlay.memory.events.5.iid, rules.drawn; back on course at line 18
+  - turn 4, main1, line 22 (pass, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 22
+- two-5020 (Galadriel v Atla Palani): 18 differences; the recorded actions still stand
+  - turn 2, main1, line 11 (pass, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 11
+  - turn 3, main1, line 15 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 15
+  - turn 4, main1, line 19 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 19
+- two-5021 (Skullbriar v Captain Kirk): 10 differences; the recorded actions still stand
+  - turn 2, main1, line 10 (pass, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 10
+  - turn 3, main1, line 14 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 14
+  - turn 4, main1, line 20 (pass, seat 0): something out of sight came out different: rules.overlay.memory.events.4.iid, rules.drawn; back on course at line 20
+- two-5026 (Captain Howler v Esika): 13 differences; the recorded actions still stand
+  - turn 2, main1, line 14 (pass, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 14
+  - turn 3, main1, line 18 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.4.iid, rules.drawn; back on course at line 18
+  - turn 4, main1, line 24 (pass, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 24
+- two-5031 (Scion of the Ur-Dragon v Hearthhull): 16 differences; the recorded actions still stand
+  - turn 2, main1, line 10 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 10
+  - turn 3, main1, line 14 (pass, seat 0): something out of sight came out different: rules.overlay.memory.events.4.iid, rules.drawn; back on course at line 14
+  - turn 4, main1, line 22 (pass, seat 0): something out of sight came out different: rules.overlay.memory.events.4.iid, rules.drawn; back on course at line 22
+- two-5036 (Henzie "Toolbox" Torre v Ingris Stingerquill): 13 differences; the recorded actions still stand
+  - turn 2, main1, line 12 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 12
+  - turn 3, main1, line 16 (pass, seat 0): something out of sight came out different: rules.overlay.memory.events.4.iid, rules.drawn; back on course at line 16
+  - turn 4, main1, line 21 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 21
+- two-5037 (Errant and Giada v Fynn): 13 differences; the recorded actions still stand
+  - turn 2, main1, line 10 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 10
+  - turn 3, main1, line 15 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 15
+  - turn 4, main1, line 23 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 23
+- two-5038 (Marisi v Galadriel): 9 differences; the recorded actions still stand
+  - turn 2, main1, line 15 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 15
+  - turn 3, main1, line 19 (pass, seat 0): something out of sight came out different: rules.overlay.memory.events.4.iid, rules.drawn; back on course at line 19
+  - turn 4, main1, line 22 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 22
+- two-5042 (Raph & Mikey v Atla Palani): 15 differences; the recorded actions still stand
+  - turn 2, main1, line 10 (pass, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 10
+  - turn 3, main1, line 14 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.4.iid, rules.drawn; back on course at line 14
+  - turn 4, main1, line 17 (pass, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 17
+- two-5050 (Yarus v Tyvar the Bellicose): 15 differences; the recorded actions still stand
+  - turn 2, main1, line 13 (pass, seat 0): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 13
+  - turn 3, main1, line 17 (pass, seat 1): something out of sight came out different: rules.overlay.memory.events.3.iid, rules.drawn; back on course at line 17
+  - turn 4, main1, line 22 (pass, seat 0): something out of sight came out different: rules.overlay.memory.events.4.iid, rules.drawn; back on course at line 22

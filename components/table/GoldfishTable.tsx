@@ -70,6 +70,7 @@ import { NinjutsuBar, useNinjutsuReady } from './NinjutsuBar';
 import { graveyardCastables, permissionLabel, permissionsFor, untilText, whereText } from './mayPlay';
 import { AwaySeatBar } from './AwaySeatBar';
 import { useSheetSettle } from './sheetSettle';
+import { CommanderMoveSheet, useCommanderMove } from './CommanderMove';
 import { BoardList } from './BoardList';
 import { useBoardView } from './boardView';
 import { CombatPickBar, PickButtons } from './CombatPickBar';
@@ -192,6 +193,9 @@ type SheetState =
   | { kind: 'hand-stack'; id: string }
   | { kind: 'engine-off' };
 
+/** Drawn only with the rules engine on. */
+const ENGINE_SHEETS: ReadonlySet<SheetState['kind']> = new Set(['stack', 'coming-up', 'modify', 'drop-cast', 'exile-top', 'let-play', 'hand-card', 'hand-player', 'hand-stack', 'engine-off']);
+
 interface Props {
   deck: TableDeck;
   playerName: string;
@@ -228,6 +232,8 @@ export interface BoardGame {
   rules?: (action: import('@/rules/engine/live').RulesAction) => boolean;
   /** Table games: this phone holds the server's seat 0, which switches the rules engine on. */
   rulesHost?: boolean;
+  /** The rules engine is off in the middle of a game and may be switched on from here (useRulesEngine). */
+  engineOn?: () => void;
 }
 
 export function GoldfishTable({ deck, playerName, onExit, searchTokens, findTokenArt, catalog, persist, opponent, plan }: Props) {
@@ -262,18 +268,41 @@ interface BoardProps {
 /** The board for seat 0. A table game shows the phone's own seat as seat 0. */
 export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, header, onEnd, rules, seats }: BoardProps) {
   const styles = useThemedStyles(createStyles);
-  const { state, dispatch } = game;
+  const { state } = game;
+  const [sheet, setSheet] = useState<SheetState>({ kind: 'none' });
+  // Every move made by hand on this board goes through here: a commander into a graveyard or a library is asked first.
+  const sheetRef = useRef(sheet);
+  sheetRef.current = sheet;
+  /** On the way back to a look or a search after Cancel: the cards shown for it stay shown. */
+  const backToCards = useRef(false);
+  const commander = useCommanderMove(state, game.dispatch, rules ?? null, () => {
+    const from = sheetRef.current;
+    setSheet({ kind: 'none' });
+    return (moved) => {
+      // Cancelled: back to the cards being looked through. Moved out of a search: the library is still to be shuffled.
+      if (!moved && (from.kind === 'zone' || from.kind === 'look')) {
+        backToCards.current = true;
+        setTimeout(() => { backToCards.current = false; setSheet((s) => (s.kind === 'none' ? from : s)); }, SHEET_SETTLE_MS);
+      } else if (moved && from.kind === 'zone' && from.zone === 'library') setTimeout(() => setSheet((s) => (s.kind === 'none' ? { kind: 'shuffle-prompt' } : s)), SHEET_SETTLE_MS);
+    };
+  });
+  const { dispatch } = commander;
+  const askingCommander = !!commander.ask;
+  const commanderHeld = useSheetSettle(sheet.kind !== 'none', askingCommander ? 'commander' : null);
   // Tokens made without a picture (by the rules engine, or by hand) get their printed token's.
   const tokenArt = useTokenArt(state, dispatch, findTokenArt);
-  const [sheet, setSheet] = useState<SheetState>({ kind: 'none' });
   // A-14: a question opening while a board sheet closes waits for the close to settle (components/table/sheetSettle.ts).
-  const questionHeld = useSheetSettle(sheet.kind !== 'none', rules?.snap.pending?.seat === SEAT ? `${rules.snap.pending.kind}|${rules.snap.pending.text}` : null);
+  const questionHeld = useSheetSettle(sheet.kind !== 'none' || askingCommander, rules?.snap.pending?.seat === SEAT ? `${rules.snap.pending.kind}|${rules.snap.pending.text}` : null);
   const [attachFrom, setAttachFrom] = useState<string | null>(null);
   /** Why the lifted hand card's button is grey, once asked by tapping it. */
   const [whyOff, setWhyOff] = useState<{ iid: string; text: string } | null>(null);
   const [bottomPicks, setBottomPicks] = useState<string[]>([]);
   const [lastRoll, setLastRoll] = useState<string | null>(null);
   const close = useCallback(() => setSheet({ kind: 'none' }), []);
+
+  // A sheet with nothing to draw any more (its card is gone, the engine went off under it) is let go: it would count as open for ever.
+  const emptySheet = (!rules && ENGINE_SHEETS.has(sheet.kind)) || ('iid' in sheet && !state.cards[sheet.iid]);
+  useEffect(() => { if (emptySheet) setSheet({ kind: 'none' }); }, [emptySheet]);
 
   // Table games: library cards are hidden until the server shows them.
   const peekStage = useRef<'idle' | 'opening' | 'open'>('idle');
@@ -293,11 +322,11 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   useEffect(() => {
     // The look or search sheet closed: the cards go back to hidden.
     const looking = sheet.kind === 'look' || (sheet.kind === 'zone' && sheet.zone === 'library');
-    if (peekStage.current === 'open' && !looking) {
+    if (peekStage.current === 'open' && !looking && !askingCommander && !backToCards.current) {
       peekStage.current = 'idle';
       void peekRef.current?.(null);
     }
-  }, [sheet]);
+  }, [sheet, askingCommander]);
 
   const commanderDefIds = useMemo(() => new Set(deck.commanders.map((c) => c.id)), [deck]);
   const me = state.players[SEAT];
@@ -786,7 +815,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const tiny = !wide && winW < TINY_BAR_W;
   const floating = Object.values(rules?.snap.pool?.[String(SEAT)] ?? {}).some((n) => (n ?? 0) > 0);
   // The right column in landscape is narrow too: the compact buttons, stacked.
-  const turnArea = pick.active ? <PickButtons pick={pick} compact={narrow || wide} stacked={wide} /> : <TurnArea passTurn={passTurn} compact={narrow || wide} stacked={wide} small={!lifted || wide} setting={!(tiny && floating)} state={state} locked={mulligan} rules={rules ?? null} onNextTurn={() => dispatch({ type: 'next_turn', seat: SEAT })} onDraw={() => dispatch({ type: 'draw', seat: SEAT, count: 1 })} />;
+  const turnArea = pick.active ? <PickButtons pick={pick} compact={narrow || wide} stacked={wide} /> : <TurnArea passTurn={passTurn} compact={narrow || wide} stacked={wide} small={!lifted || wide} setting={!(tiny && floating)} state={state} locked={mulligan} alone={!seats} rules={rules ?? null} onNextTurn={() => dispatch({ type: 'next_turn', seat: SEAT })} onDraw={() => dispatch({ type: 'draw', seat: SEAT, count: 1 })} />;
   const piles = (vertical: boolean) => (
     <Piles gyCastable={gyCastable} state={state} vertical={vertical} extra={rules ? <ManaButton rules={rules} state={state} tall /> : null} onLibrary={() => setSheet({ kind: 'library' })} onZone={(zone) => setSheet({ kind: 'zone', zone })} onMore={() => setSheet({ kind: 'menu' })} />
   );
@@ -864,7 +893,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
           />
         ) : null}
 
-        {rules && seats ? <AwaySeatBar state={state} rules={rules} seats={seats} /> : null}
+        {seats && (rules || game.rules) ? <AwaySeatBar state={state} rules={rules ?? null} act={rules?.act ?? game.rules!} seats={seats} /> : null}
         {rules && !wide && !tablet ? <MayPlayBar state={state} items={elsewhere} onOpen={(iid) => openHand(iid)} onList={() => openHand(null)} atTop /> : null}
         {rules && !wide && !tablet ? <NinjutsuBar state={state} items={ninjas} onOpen={(n) => (n?.from === 'command' ? openCard(n.iid) : openHand(n?.iid ?? null))} atTop /> : null}
 
@@ -1020,9 +1049,9 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
       {rules ? <LetPlaySheet state={state} rules={rules} iid={sheet.kind === 'let-play' ? sheet.iid : null} onClose={close} /> : null}
       {rules ? <StackSheet visible={sheet.kind === 'stack'} state={state} rules={rules} onClose={close} onFix={(id) => setSheet({ kind: 'hand-stack', id })} /> : null}
       {/* Mounted only while open: a table render stays as cheap as before. */}
-      {rules && sheet.kind === 'hand-card' ? <CardByHandSheet state={state} rules={rules} iid={sheet.iid} onClose={close} /> : null}
-      {rules && sheet.kind === 'hand-player' ? <PlayerByHandSheet state={state} rules={rules} seat={sheet.seat} onClose={close} /> : null}
-      {rules && sheet.kind === 'hand-stack' ? <StackByHandSheet state={state} rules={rules} id={sheet.id} onClose={close} /> : null}
+      {rules && sheet.kind === 'hand-card' ? <CardByHandSheet state={state} rules={commander.rules!} iid={sheet.iid} onClose={close} /> : null}
+      {rules && sheet.kind === 'hand-player' ? <PlayerByHandSheet state={state} rules={commander.rules!} seat={sheet.seat} onClose={close} /> : null}
+      {rules && sheet.kind === 'hand-stack' ? <StackByHandSheet state={state} rules={commander.rules!} id={sheet.id} onClose={close} /> : null}
       {rules ? <QuestionPrompt state={state} rules={rules} held={questionHeld} onBoard={onBoard} onTable={(iids) => {
         // Each board that has some shows them; when none of the two does, the player who has them comes up (useShownOpponent).
         for (const [seat, field] of fields) { const b = cardsBox(stateRef.current, table.mats.filter((m) => m.seat === seat), iids, viewOf(seat), new Map([[seat, field]])); if (b) cameraOf(seat).fit(b); }
@@ -1114,6 +1143,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
           <SheetAction label={tw('dropCast.cancel')} onPress={close} />
         </Sheet>
       ) : null}
+      <CommanderMoveSheet state={state} ask={commander.ask} visible={!commanderHeld} />
       <PlayerBadgeSheet visible={sheet.kind === 'badges'} state={state} seat={SEAT} behaviourOf={behaviourOf} dispatch={(e) => dispatch(e)} onCard={focusCard} onClose={close} />
       <PlayerDetailSheet state={state} behaviourOf={behaviourOf} seat={sheet.kind === 'player' ? sheet.seat : null} read={sheet.kind === 'player' ? sheet.read : undefined} seats={seats} dispatch={(e) => dispatch(e)} onWatch={watch} onZone={(seat, zone) => setSheet({ kind: 'zone', zone, seat })} onExileTop={rules ? (seat) => setSheet({ kind: 'exile-top', seat }) : undefined} onByHand={rules ? (seat) => setSheet({ kind: 'hand-player', seat }) : undefined} onClose={close} />
 
@@ -1137,6 +1167,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
           <SheetAction label={tw('menu.newGame')} hint={tw('menu.newGameHint')} danger onPress={() => { if (gameOver) { game.restart?.(); setBottomPicks([]); close(); } else setSheet({ kind: 'new-game' }); }} />
         ) : null}
         {rules && (!game.rules || game.rulesHost) ? <SheetAction label={tw('byHand.engineOff')} hint={tw('byHand.engineOffHint')} onPress={() => setSheet({ kind: 'engine-off' })} /> : null}
+        {game.engineOn ? <SheetAction label={tw('byHand.engineOn')} hint={tw('byHand.engineOnHint')} onPress={() => { close(); game.engineOn?.(); }} /> : null}
         {rules && state.players.length > 1 && !mulligan && !me.lost ? <SheetAction label={tw('concede.menu')} hint={tw('concede.menuHint')} danger onPress={() => setSheet({ kind: 'concede' })} /> : null}
         {onEnd ? <SheetAction label={tw('menu.end')} hint={tw('menu.endHint')} onPress={() => { close(); onEnd(); }} /> : null}
         <SheetAction label={tw('menu.leave')} hint={onEnd ? tw('menu.leaveHint') : undefined} onPress={() => { close(); onExit(); }} />
@@ -1695,14 +1726,14 @@ function Piles({ state, vertical, extra, onLibrary, onZone, onMore, gyCastable =
  * The turn's two buttons, by the thumb (bottom right in both orientations). With the rules engine on
  * they are the engine's (TurnButtons); with it off, or while it is stuck, Draw and Next turn by hand.
  */
-function TurnArea({ state, locked, rules, onNextTurn, onDraw, small = true, compact, stacked, setting = true, passTurn }: { passTurn?: PassTurn; /** The pass setting has room. */ setting?: boolean;  /** The landscape column: the big button across, the small ones above it. */ stacked?: boolean; state: TableState; locked: boolean; rules: RulesControls | null; onNextTurn: () => void; onDraw: () => void; /** The small button too (it gives way to a lifted card's buttons in portrait). */ small?: boolean; /** A narrow portrait bar. */ compact?: boolean }) {
+function TurnArea({ state, locked, alone, rules, onNextTurn, onDraw, small = true, compact, stacked, setting = true, passTurn }: { /** Everybody plays on this phone (against the computer): the turn can be passed for the other seat. */ alone?: boolean; passTurn?: PassTurn; /** The pass setting has room. */ setting?: boolean;  /** The landscape column: the big button across, the small ones above it. */ stacked?: boolean; state: TableState; locked: boolean; rules: RulesControls | null; onNextTurn: () => void; onDraw: () => void; /** The small button too (it gives way to a lifted card's buttons in portrait). */ small?: boolean; /** A narrow portrait bar. */ compact?: boolean }) {
   const styles = useThemedStyles(createStyles);
   const me = state.players[SEAT];
   if (rules && !rules.stuck) return <TurnButtons passTurn={passTurn} setting={setting} state={state} rules={rules} small={small} compact={compact} stacked={stacked} />;
   return (
     <View style={[styles.turnByHand, stacked && styles.turnByHandStacked]}>
       {small ? <TurnButton label={tw('bar.draw')} disabled={locked || me.zones.library.length === 0} onPress={onDraw} /> : null}
-      <TurnButton big primary label={tw('bar.nextTurn')} a11y={`${tw('bar.nextTurn')}: ${tw('bar.nextTurnHint')}`} disabled={locked || (state.players.length > 1 && state.phase === 'playing' && state.activeSeat !== SEAT)} onPress={onNextTurn} />
+      <TurnButton big primary label={tw('bar.nextTurn')} a11y={`${tw('bar.nextTurn')}: ${tw('bar.nextTurnHint')}`} disabled={locked || (!alone && state.players.length > 1 && state.phase === 'playing' && state.activeSeat !== SEAT && !state.players[state.activeSeat]?.lost)} onPress={onNextTurn} />
     </View>
   );
 }

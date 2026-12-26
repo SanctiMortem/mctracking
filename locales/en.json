@@ -1180,9 +1180,12 @@
       "title": "{{name}} is away",
       "hostWait": "The table waits on them. In {{s}} s you can move the game on for them.",
       "hostHint": "You are the host: you can move the game on for them (everyone reads it in the notes).",
+      "standInHint": "The host is away too: you can move the game on for them (everyone reads it in the notes).",
       "othersWait": "The table waits on them. In {{s}} s the host can move the game on for them.",
       "othersReady": "The table waits on them. The host can move the game on for them.",
       "do": {
+        "keep": "Keep the hand for {{name}}",
+        "turn": "Pass {{name}}'s turn",
         "pass": "Pass for {{name}}",
         "answer": "Let the engine answer for {{name}}",
         "cancel": "Take back {{name}}'s unfinished cast"
@@ -1299,6 +1302,29 @@
       "tapToLift": "Tap a card to lift it",
       "pickBottom": "Tap the cards to put on the bottom",
       "keepFirst": "Keep or mulligan first"
+    },
+    "cmdrMove": {
+      "title": "Move {{names}}?",
+      "and": "{{a}} and {{b}}",
+      "mine": {
+        "graveyard": "This puts your commander, {{names}}, into your graveyard.",
+        "libraryTop": "This puts your commander, {{names}}, on top of your library, where nobody can see it.",
+        "libraryBottom": "This puts your commander, {{names}}, on the bottom of your library, where nobody can see it."
+      },
+      "theirs": {
+        "graveyard": "This puts {{owner}}'s commander, {{names}}, into their graveyard.",
+        "libraryTop": "This puts {{owner}}'s commander, {{names}}, on top of their library, where nobody can see it.",
+        "libraryBottom": "This puts {{owner}}'s commander, {{names}}, on the bottom of their library, where nobody can see it."
+      },
+      "others": "The other cards go where you sent them, unless you cancel.",
+      "instead": "Put it in the command zone instead",
+      "insteadMany": "Put them in the command zone instead",
+      "stay": "Leave it in the command zone",
+      "stayMany": "Leave them in the command zone",
+      "zoneOf": "{{owner}}'s command zone",
+      "anyway": "Move it anyway",
+      "anywayMany": "Move them anyway",
+      "cancel": "Cancel"
     },
     "dropCast": {
       "title": "Cast {{name}}?",
@@ -1542,6 +1568,8 @@
       "stackFix": "By hand…",
       "stackFixHint": "targets, controller",
       "stackAdd": "Put something on the stack…",
+      "engineOn": "Switch the rules engine on",
+      "engineOnHint": "from here on, with the table as it is",
       "engineOff": "Switch the rules engine off",
       "engineOffHint": "for everyone; play on by hand",
       "engineOffTitle": "Switch the rules engine off?",
@@ -3238,6 +3266,8 @@
       "computer": "Computer"
     },
     "live": {
+      "noAnswer": "The table did not answer your last move. Try it again.",
+      "tooBig": "That is too much to send at once. Do it in smaller parts.",
       "notOpen": "This table is not open any more.",
       "notFound": "Could not find the table.",
       "table": "Table",

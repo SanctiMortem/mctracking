@@ -43,6 +43,12 @@ class FakeServer {
   sockets: FakeSocket[] = [];
   queue: (() => void)[] = [];
   done = new Set<string>();
+  /** The line is open but nothing gets through (a phone that changed from wifi to mobile data). */
+  silent = false;
+  /** Requests the server loses while working on them (it threw, or was restarted): never answered. */
+  lose = 0;
+  /** What the next update carries instead of its patch. */
+  spoil = 0;
   constructor() {
     this.engine.start(new Date(0));
   }
@@ -50,12 +56,17 @@ class FakeServer {
     while (this.queue.length) this.queue.shift()!();
   }
   toClient(ws: FakeSocket, msg: unknown) {
+    if (this.spoil > 0 && (msg as { t: string }).t === 'update') { this.spoil--; msg = { ...(msg as object), patch: null }; }
     this.queue.push(() => ws.readyState === 1 && ws.onmessage?.({ data: JSON.stringify(msg) }));
   }
   fromClient(ws: FakeSocket, raw: string) {
+    if (this.silent) return;
     this.queue.push(() => {
+      if (raw.length > 64 * 1024) return ws.serverClose(1009);
       const msg = JSON.parse(raw);
-      if (msg.t === 'ping') return;
+      if (msg.t === 'ping') return this.toClient(ws, { t: 'pong' });
+      // As the table does: nothing before hello.
+      if (msg.t !== 'hello' && ws.seat === null) return ws.serverClose(4401);
       if (msg.t === 'hello') {
         const seat = Number(String(msg.token).replace('token-user', ''));
         for (const other of this.sockets) {
@@ -69,6 +80,7 @@ class FakeServer {
         return;
       }
       if (msg.t === 'act') {
+        if (this.lose > 0) { this.lose--; return; }
         if (this.done.has(msg.id)) return this.toClient(ws, { t: 'dup', ack: msg.id });
         const { messages } = this.engine.handle(ws.seat!, msg.action as ClientAction, msg.id);
         if (messages.get(ws.seat!)?.t !== 'reject') this.done.add(msg.id);
@@ -249,4 +261,135 @@ describe('useSharedTable', () => {
     expect(result.current.state.players[0].life).toBe(40);
     expect(result.current.log.some((l) => l.text === 'Life −3 (P1)')).toBe(false);
   });
+});
+
+describe('a request is never left without an answer (the board would take drags and refuse every tap that needs the server)', () => {
+  /** Lets time pass with the server answering at once. */
+  const pass = async (ms: number) => {
+    for (let t = 0; t < ms; t += 100) await act(async () => { await jest.advanceTimersByTimeAsync(100); server.flush(); });
+  };
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+  const life = (t: { state: { players: { life: number }[] } }) => t.state.players[0].life;
+
+  it('the line goes silent without closing: a new one is opened and the request is done, once', async () => {
+    const { result } = renderHook(() => useSharedTable('ws://table/t/x'));
+    await pass(300);
+    server.silent = true;
+    act(() => { result.current.dispatch({ type: 'draw', seat: 0, count: 1 }); });
+    await pass(1000);
+    expect(result.current.status).toBe('live');
+    await pass(15_000);
+    expect(result.current.status).not.toBe('live');
+    server.silent = false;
+    await pass(16_000);
+    expect(result.current.status).toBe('live');
+    expect(result.current.state.players[0].zones.hand).toHaveLength(8);
+    expect(server.engine.state.players[1].zones.hand).toHaveLength(8);
+  });
+
+  it('a silent line is found out with nobody playing too', async () => {
+    const { result } = renderHook(() => useSharedTable('ws://table/t/x'));
+    await pass(300);
+    server.silent = true;
+    await pass(40_000);
+    expect(result.current.status).toBe('reconnecting');
+    server.silent = false;
+    await pass(16_000);
+    expect(result.current.status).toBe('live');
+  });
+
+  it('a quiet table with a good line stays on it', async () => {
+    const { result } = renderHook(() => useSharedTable('ws://table/t/x'));
+    await pass(120_000);
+    expect(result.current.status).toBe('live');
+    expect(server.sockets).toHaveLength(1);
+  });
+
+  it('the server loses one request: it is sent again', async () => {
+    const { result } = renderHook(() => useSharedTable('ws://table/t/x'));
+    await pass(300);
+    server.lose = 1;
+    act(() => { result.current.dispatch({ type: 'draw', seat: 0, count: 1 }); });
+    await pass(20_000);
+    expect(result.current.status).toBe('live');
+    expect(result.current.state.players[0].zones.hand).toHaveLength(8);
+  });
+
+  it('the server never answers one request: it is given up with a word, and the next one works', async () => {
+    const { result } = renderHook(() => useSharedTable('ws://table/t/x'));
+    await pass(300);
+    server.lose = 1000;
+    let settled = false;
+    act(() => { void result.current.peek!({ top: 1 }).then(() => { settled = true; }); });
+    await pass(80_000);
+    expect(settled).toBe(true);
+    expect(result.current.message).toMatch(/did not answer/);
+    server.lose = 0;
+    const sockets = server.sockets.length;
+    await pass(30_000);
+    expect(server.sockets).toHaveLength(sockets);
+    act(() => { result.current.dispatch({ type: 'draw', seat: 0, count: 1 }); });
+    await pass(500);
+    expect(result.current.state.players[0].zones.hand).toHaveLength(8);
+  });
+
+  it('a move made while the new line has not said hello yet does not close it', async () => {
+    const { result } = renderHook(() => useSharedTable('ws://table/t/x'));
+    await pass(300);
+    // Signing in takes a while on the new line.
+    mockGetToken.mockImplementation(() => new Promise((r) => { setTimeout(() => r('token-user1'), 1000); }));
+    server.sockets[0].serverClose(1006);
+    await pass(700);
+    act(() => { result.current.dispatch({ type: 'life', seat: 0, delta: -2 }); });
+    await pass(2000);
+    expect(server.sockets).toHaveLength(2);
+    expect(result.current.status).toBe('live');
+    expect(server.engine.state.players[1].life).toBe(38);
+    expect(life(result.current)).toBe(38);
+  });
+
+  it('signing in never comes back: tried again', async () => {
+    mockGetToken.mockImplementation(() => new Promise(() => undefined));
+    const { result } = renderHook(() => useSharedTable('ws://table/t/x'));
+    await pass(5000);
+    mockGetToken.mockImplementation(async () => 'token-user1');
+    await pass(30_000);
+    expect(result.current.status).toBe('live');
+  });
+
+  it("an update the phone can't read: a fresh view of the table", async () => {
+    const { result } = renderHook(() => useSharedTable('ws://table/t/x'));
+    await pass(300);
+    server.spoil = 1;
+    act(() => { result.current.dispatch({ type: 'draw', seat: 0, count: 1 }); });
+    await pass(3000);
+    expect(result.current.status).toBe('live');
+    expect(result.current.state.players[0].zones.hand).toHaveLength(8);
+  });
+
+  it('a request too big for the server is dropped, not sent again for ever', async () => {
+    const { result } = renderHook(() => useSharedTable('ws://table/t/x'));
+    await pass(300);
+    act(() => { result.current.rules!({ kind: 'put_ability', seat: 0, text: 'x'.repeat(70_000) }); });
+    await pass(20_000);
+    expect(result.current.status).toBe('live');
+    expect(server.sockets.length).toBeLessThan(4);
+  });
+});
+
+it('the host is gone before the engine started: this phone, next in line, becomes the one that starts it', async () => {
+  jest.useFakeTimers();
+  const pass = async (ms: number) => { for (let t = 0; t < ms; t += 500) await act(async () => { await jest.advanceTimersByTimeAsync(500); server.flush(); }); };
+  const { result } = renderHook(() => useSharedTable('ws://table/t/x'));
+  await pass(1000);
+  expect(result.current.rulesHost).toBe(false); // nobody said yet who is here
+  const now = Date.now();
+  await act(async () => { server.toClient(server.sockets[0], { t: 'presence', connected: [1, 2], away: [0], awaySince: { 0: now }, now, waitMs: 60_000 }); server.flush(); });
+  expect(result.current.rulesHost).toBe(false);
+  await pass(62_000);
+  expect(result.current.rulesHost).toBe(true);
+  await act(async () => { server.toClient(server.sockets[0], { t: 'presence', connected: [0, 1, 2], away: [], awaySince: {}, now: Date.now(), waitMs: 60_000 }); server.flush(); });
+  expect(result.current.rulesHost).toBe(false);
+  jest.useRealTimers();
 });

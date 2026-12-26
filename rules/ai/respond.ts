@@ -631,6 +631,8 @@ function protections(b: Board, item: StackItem, o: Outlook, options: Option[]): 
     const worth = [...o.lost].filter((l) => canAim(b, sl.spec, l.iid, x.iid) && saves(x.effects, l, item, b)).sort((p, q) => q.v - p.v);
     if (!worth.length) continue;
     const picks = worth.slice(0, Math.max(1, sl.max));
+    // 601.2c: "two target permanents" takes two: not with only one of them worth saving.
+    if (picks.length < sl.min) continue;
     // Its only target gone, all of it does nothing (608.2b).
     const fizzles = aimedOnce && picks[0].aimed && flat(x.effects).some((e) => e.kind === 'phase_out' || e.kind === 'exile' || e.kind === 'bounce' || (e.kind === 'grant' && e.keywords.some((k) => !/^indestructible$/i.test(k) && SHIELDS.test(k))));
     const tempo = flat(x.effects).some((e) => e.kind === 'bounce') ? 0.5 : 1;
@@ -777,8 +779,9 @@ function removals(b: Board, options: Option[], worth: (iid: string) => number, o
       const back = mineFighter && (b.chars(i)?.power ?? 0) >= left(b, mineFighter) ? leftover(b, mineFighter) : 0;
       return [{ i, w: worth(i) * share - (kind === 'exile' || kind === 'bounce' ? 0 : b.deathGain(i)) - back }];
     }).sort((p, q) => q.w - p.w);
-    if (!pool.length) continue;
-    targets[sl.slot] = [{ iid: pool[0].i }];
+    // (601.2c: one that takes two or more takes that many, the best ones.)
+    if (pool.length < Math.max(1, sl.min)) continue;
+    targets[sl.slot] = pool.slice(0, Math.max(1, sl.min)).map((y) => ({ iid: y.i }));
     // (Life it costs me: "you lose life equal to its toughness".)
     const own = flat(x.effects).reduce((m, y) => m + (y.kind === 'lose_life' && y.who === 'you' ? (typeof y.amount === 'number' ? y.amount : b.chars(pool[0].i)?.toughness ?? 3) : 0), 0);
     if (own >= b.view.players[b.seat].life) continue;
@@ -893,7 +896,7 @@ export function inCombat(b: Board): Play | null {
         if (!w || b.given.has(`trick:${b.view.turn}:${x.iid}`)) continue;
         const reached = new Set(fitting(w, b.cx(b.seat, x.iid)));
         plays.push({ action: act(b, x, {}), gain: change({ as: as((i) => reached.has(i)) }) - x.price, why: `${nameOf(b, x.iid)} wins the fight`, marks: [`trick:${b.view.turn}:${x.iid}`] });
-      } else if (slots.length === 1 && slots[0].kind === 'object') {
+      } else if (slots.length === 1 && slots[0].kind === 'object' && slots[0].min <= 1) {
         for (const i of inFight) {
           if (!mineIs(b, i) || b.given.has(`trick:${b.view.turn}:${i}`) || !canAim(b, slots[0].spec, i, x.iid)) continue;
           plays.push({ action: act(b, x, { [slots[0].slot]: [{ iid: i }] }), gain: change({ as: as((k) => k === i) }) - x.price, why: `${nameOf(b, x.iid)} on ${nameOf(b, i)}: it wins the fight`, marks: [`trick:${b.view.turn}:${i}`] });

@@ -324,14 +324,17 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
   // moment the trigger's question opened, and iOS never showed the question (a Modal presented while another is
   // being dismissed is dropped, though React still counts it as shown). So the question waits until no other
   // engine sheet is open, and SHEET_SETTLE_MS more after the last one closed.
-  // (A picker whose card is gone, a token that died meanwhile, draws nothing: it holds no question back.)
-  const there = (iid: string | null) => !!iid && !!state?.cards[iid];
+  // (A picker whose card is gone, a token that died meanwhile or a card back in the library, draws nothing: it holds
+  // no question back.)
+  const there = (iid: string | null) => !!iid && !!state && canSee(state, iid, SEAT);
   const otherSheet = !!(payAsk || manaSheet || there(tapPicker) || there(abilityPicker) || countAsk || peek);
   const sheetWas = useRef(otherSheet);
   const sheetClosedAt = useRef(0);
   if (sheetWas.current && !otherSheet) sheetClosedAt.current = Date.now();
   sheetWas.current = otherSheet;
-  const settleLeft = otherSheet ? 0 : Math.max(0, sheetClosedAt.current + SHEET_SETTLE_MS - Date.now());
+  const closedFor = Date.now() - sheetClosedAt.current;
+  // (Less than nothing: the phone's clock was set back meanwhile. It doesn't wait for the clock to catch up.)
+  const settleLeft = otherSheet || closedFor < 0 ? 0 : Math.max(0, SHEET_SETTLE_MS - closedFor);
   const [, settleTick] = useState(0);
   useEffect(() => {
     if (!settleLeft) return;
@@ -340,6 +343,16 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
   }, [settleLeft]);
   const promptBlocked = otherSheet || settleLeft > 0;
   useEffect(() => setPromptHidden(false), [pendingKey]);
+  // Those pickers are let go, and with the engine off (or a new game, which begins without it) every sheet is: they
+  // would come back over the next game, about a card of the last one.
+  const running = !!snap;
+  const lostTap = !!tapPicker && !there(tapPicker), lostAbility = !!abilityPicker && !there(abilityPicker);
+  useEffect(() => { if (lostTap) setTapPicker(null); }, [lostTap]);
+  useEffect(() => { if (lostAbility) setAbilityPicker(null); }, [lostAbility]);
+  useEffect(() => {
+    if (running) return;
+    setTapPicker(null); setAbilityPicker(null); setPayAsk(null); setCountAsk(null); setManaSheet(null); setPeek(null);
+  }, [running]);
 
   const act = useCallback((action: RulesAction) => {
     if (!catalog) return false;
@@ -1073,7 +1086,10 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     setCountAsk(null);
   }, [act, dispatch]);
 
-  const wrapped = useMemo<BoardGame>(() => ({ ...game, dispatch }), [game, dispatch]);
+  // Off in the middle of a game (switched off, or its start undone or refused): the menu can switch it on again.
+  const canStart = !!catalog && !!state && state.phase === 'playing' && !state.rules && !state.players[SEAT]?.lost && (!game.rules || !!game.rulesHost);
+  const several = (state?.players.length ?? 0) > 1;
+  const wrapped = useMemo<BoardGame>(() => ({ ...game, dispatch, ...(canStart ? { engineOn: () => { act({ kind: 'start', ...(several ? { flow: 'auto' as const } : {}) }); } } : {}) }), [game, dispatch, canStart, several, act]);
   const rules = useMemo<RulesControls | null>(
     () => (catalog && snap ? { snap, local, catalog, error, clearError: () => setError(null), act, cardActions, peek, showPeek: setPeek, payAsk, resolvePay, closePay: () => setPayAsk(null), pay, setPayX, setPayExtra, togglePayMode, setPayChoice, togglePayTarget, setPayEmerge, castOrActivate, turnFaceUp, recent: snap.recent && dismissed !== snap ? snap.recent : [], dismissRecent: () => setDismissed(snap), tapPicker, pickTap: setTapPicker, tapAbilities, countAsk, askCount: setCountAsk, doCount, abilityPicker, pickAbility: setAbilityPicker, abilitiesOf, promptHidden, showPrompt: (v: boolean) => setPromptHidden(!v), promptNonce, promptBlocked, reopenPrompt: () => { setPeek(null); setPayAsk(null); setManaSheet(null); setTapPicker(null); setAbilityPicker(null); setCountAsk(null); setPromptHidden(false); setPromptNonce((n) => n + 1); }, stuck: snap.stuck ? stuckWords(snap.stuck.what) : null, resume: () => { act({ kind: 'resume', seat: SEAT }); }, manaSheet, openManaSheet: setManaSheet, floatSources, floatMana } : null),
     [catalog, snap, local, error, dismissed, act, cardActions, peek, payAsk, pay, setPayX, setPayExtra, togglePayMode, setPayChoice, togglePayTarget, setPayEmerge, castOrActivate, tapPicker, tapAbilities, countAsk, doCount, abilityPicker, abilitiesOf, promptHidden, promptNonce, promptBlocked, manaSheet, floatSources, floatMana, turnFaceUp],

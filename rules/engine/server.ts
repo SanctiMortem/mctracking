@@ -11,7 +11,7 @@ import type { SeatId, TableEvent, TableState } from '@/game/types';
 import type { Question } from '../stack/resolve';
 import type { TableCatalog } from './catalog';
 import { rulesStep, snapshotOf, type RulesAction, type RulesSnapshot } from './live';
-import { ACT_FOR_WAIT_MS, actForAction, actForNote, actForRefusal } from './actFor';
+import { ACT_FOR_WAIT_MS, actForAction, actForByHand, actForNote, actForRefusal, hostFrom } from './actFor';
 
 /** Every action a seat takes for itself (all of `RulesAction` but start and stop): a phone can't send one in another seat's name. */
 const SEAT_ACTIONS = new Set(['manual', 'cast', 'activate', 'pass', 'answer', 'advance', 'fix', 'play_land', 'cancel', 'put_ability', 'activate_many', 'resume', 'resolve_all', 'modify', 'turn_face_up', 'unlock', 'hold', 'pass_level', 'exile_top', 'let_play', 'by_hand']);
@@ -51,7 +51,12 @@ export function rulesPlug(catalog: TableCatalog, rng: Rng = defaultRng, presence
       if (!SEAT_ACTIONS.has(a.kind) && !HOST_ACTIONS.has(a.kind)) return { events: [], error: 'Not a rules action' };
       // A phone acts for its own seat only; start and stop are the host's (seat 0) choice.
       if (SEAT_ACTIONS.has(a.kind) && (a as { seat?: SeatId }).seat !== seat) return { events: [], error: 'That is not your seat' };
-      if ((a.kind === 'start' || a.kind === 'stop') && seat !== 0) return { events: [], error: 'Only the table host switches the rules engine' };
+      // (…or of the player standing in for a host who has been away a while.)
+      const now = presence?.now?.() ?? Date.now();
+      const waitMs = presence?.waitMs ?? ACT_FOR_WAIT_MS;
+      const from = hostFrom(state, seat, (s) => presence?.awaySince(s), waitMs);
+      const host = from !== null && from <= now;
+      if ((a.kind === 'start' || a.kind === 'stop') && !host) return { events: [], error: 'Only the table host switches the rules engine' };
       // The host moves the game on for a seat that has been away a while (rules/engine/actFor.ts): checked here, then run in that seat's name.
       let note: string | null = null;
       let forSeat: SeatId | null = null;
@@ -60,8 +65,10 @@ export function rulesPlug(catalog: TableCatalog, rng: Rng = defaultRng, presence
         if ((a as { seat?: SeatId }).seat !== seat) return { events: [], error: 'That is not your seat' };
         const who = (a as { for?: unknown }).for;
         if (typeof who !== 'number' || !Number.isInteger(who)) return { events: [], error: 'Act for which player?' };
-        const why = actForRefusal(state, seat, who, presence?.awaySince(who), presence?.now?.() ?? Date.now(), presence?.waitMs ?? ACT_FOR_WAIT_MS);
+        const why = actForRefusal(state, seat, who, presence?.awaySince(who), now, waitMs, host);
         if (why) return { events: [], error: why };
+        const byHand = actForByHand(state, who);
+        if (byHand) return { events: byHand };
         const snap0 = snapshotOf(state);
         const inner = actForAction(snap0, who);
         if ('error' in inner) return { events: [], error: inner.error };

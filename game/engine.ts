@@ -12,7 +12,7 @@
  *    nothing else can put a hidden card into a message.
  */
 import { diceEvent, mulliganEvent, shuffleEvent, type Rng } from './actions';
-import { apply, createTable, locate, OPENING_HAND, replay, TableError } from './core';
+import { apply, createTable, locate, OPENING_HAND, replay, TableError, seatAfter } from './core';
 import { describe } from './describe';
 import type { SeatId, TableDeck, TableEvent, TableState } from './types';
 import { validate } from './validate';
@@ -252,10 +252,11 @@ export class TableEngine {
         return diceEvent(seat, Math.round(event.sides), this.rng);
       case 'next_turn': {
         // "Next turn" passes to the next seat; only the active seat passes.
-        if (state.phase === 'playing' && state.activeSeat !== seat) {
+        // (Its player left with the rules engine off: anybody passes it on.)
+        if (state.phase === 'playing' && state.activeSeat !== seat && !state.players[state.activeSeat]?.lost) {
           throw new TableError('Only the active player can pass the turn');
         }
-        const next = state.phase === 'playing' ? (state.activeSeat + 1) % state.players.length : seat;
+        const next = state.phase === 'playing' ? seatAfter(state, state.activeSeat) : seat;
         return { type: 'next_turn', seat: next };
       }
       case 'token_create':
