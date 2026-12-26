@@ -243,6 +243,19 @@ export function emptyStack(activeSeat: SeatId, seats: SeatId[]): StackState {
   };
 }
 
+/**
+ * What a triggered ability on the stack, or waiting to go there, remembers once these objects changed zones
+ * (`fromYard`: those that left a graveyard). The same context when none of it is about them.
+ */
+export function contextLeft(was: TriggerContext | undefined, source: string | null, iids: string[], fromYard: string[] = []): TriggerContext | undefined {
+  let context = was;
+  // 400.7, 603.7c: a permanent the ability is about left the battlefield while it waited: one that comes back is another object.
+  const left = [context?.iid, ...(context?.iids ?? [])].filter((x): x is string => !!x && iids.includes(x) && !fromYard.includes(x) && !context?.left?.includes(x));
+  if (left.length) context = { ...context, left: [...(context?.left ?? []), ...new Set(left)] };
+  const gone = [source, context?.iid, ...(context?.iids ?? [])].filter((x): x is string => !!x && fromYard.includes(x) && !context?.gone?.includes(x));
+  return gone.length ? { ...context, gone: [...(context?.gone ?? []), ...new Set(gone)] } : context;
+}
+
 /** Seats in APNAP order: the active player, then the others in turn order (101.4). */
 export function apnap(s: Pick<StackState, 'activeSeat' | 'seats'>): SeatId[] {
   let i = s.seats.indexOf(s.activeSeat);
@@ -520,15 +533,6 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
     }
   }
   return s;
-}
-
-/** What a triggered ability is about once these objects changed zones while it waited: the same context when none of them is its. */
-export function contextLeft(c: TriggerContext | undefined, source: string | null | undefined, iids: string[], fromYard: string[] = []): TriggerContext | undefined {
-  // 400.7, 603.7c: a permanent the ability is about left the battlefield while it waited: one that comes back is another object.
-  const left = [c?.iid, ...(c?.iids ?? [])].filter((x): x is string => !!x && iids.includes(x) && !fromYard.includes(x) && !c?.left?.includes(x));
-  if (left.length) c = { ...c, left: [...(c?.left ?? []), ...new Set(left)] };
-  const gone = fromYard.length ? [source, c?.iid, ...(c?.iids ?? [])].filter((x): x is string => !!x && fromYard.includes(x) && !c?.gone?.includes(x)) : [];
-  return gone.length ? { ...(c ?? {}), gone: [...(c?.gone ?? []), ...new Set(gone)] } : c;
 }
 
 export function replayStack(initial: StackState, events: StackEvent[]): StackState {

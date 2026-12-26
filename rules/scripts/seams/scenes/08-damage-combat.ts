@@ -1,4 +1,7 @@
+import { card } from '../../matrix/board';
 import { n, scenes, type Seam } from '../kit';
+
+const LEECH = card('Lab Leech', 'Enchantment', { manaCost: '{B}', manaValue: 1, colors: ['B'] }, [{ kind: 'triggered', event: { on: 'loses_life', who: 'opponent' }, effects: [{ kind: 'gain_life', who: 'you', amount: 1 }] }]);
 
 /** Poison counters of a seat, however the table keeps them. */
 const poison = (s: Seam, seat: number): number => { const p = (s as any).t.players[seat]; return p.poison ?? p.poisonCounters ?? p.counters?.poison ?? 0; };
@@ -26,7 +29,7 @@ export default scenes([
     facts: [
       { ask: "Opp's life (starts at 40)", be: 38, rule: '616.1', see: (s) => s.life(1) },
       { ask: "Your life (starts at 40)", be: 42, rule: '702.15b', see: (s) => s.life(0) },
-      { ask: "Cara's life (starts at 40)", be: 34, rule: '120.4b', see: (s) => s.life(2) },
+      { ask: "Cara's life (starts at 40)", be: 28, rule: '616.1, 120.4b', see: (s) => s.life(2) },
       { ask: 'How many Treasures do you control?', be: 1, rule: '510.3a', see: (s) => s.count('Treasure', 0) },
     ],
   },
@@ -347,7 +350,7 @@ export default scenes([
       { ask: "Opp's life after the first combat (starts at 40)", be: 26, rule: '120.3a', at: 'after the first combat', see: (s) => s.life(1) },
       { ask: 'Has Opp lost after the first combat?', be: false, rule: '903.10a', at: 'after the first combat', see: (s) => s.lost(1) },
       { ask: 'Has Opp lost after the second combat?', be: true, rule: '903.10a', see: (s) => s.lost(1) },
-      { ask: 'How many Treasures do you control at the end?', be: 28, rule: '120.9', see: (s) => s.count('Treasure', 0) },
+      { ask: 'How many Treasures do you control at the end?', be: 34, rule: '510.3a', see: (s) => s.count('Treasure', 0) },
       { ask: "Cara's life at the end (starts at 40)", be: 34, rule: '120.3a', see: (s) => s.life(2) },
     ],
   },
@@ -496,6 +499,19 @@ export default scenes([
       { ask: 'How many poison counters does Cara have?', be: 4, rule: '702.164c', see: (s) => poison(s, 2) },
       { ask: "Cara's life (starts at 40)", be: 30, rule: '120.3g', see: (s) => s.life(2) },
       { ask: 'Has Cara lost the game?', be: false, rule: '704.5c', see: (s) => s.lost(2) },
+    ],
+  },
+  {
+    id: 'S-DM-39', seam: 'combat damage at the same time × a trigger on losing life',
+    setup: 'You: Lab Leech ("Whenever an opponent loses life, you gain 1 life."), Lab Bear, Lab Ox. Opp: no creatures. All at 40 life.',
+    steps: ['You attack Opp with Lab Bear and Lab Ox; no blocks', 'Combat damage; triggers resolve'],
+    made: [LEECH.def], behaviours: { 'Lab Leech': LEECH.behaviour },
+    seats: [{ battlefield: ['Lab Leech', 'Lab Bear', 'Lab Ox'] }, {}, {}],
+    play: (s) => { s.attacks(['Lab Bear', 'Lab Ox'], 1); s.blocks(); s.damage(); },
+    facts: [
+      { ask: "Opp's life (starts at 40)", be: 35, rule: '120.3a', see: (s) => s.life(1) },
+      { ask: 'Your life (starts at 40): one trigger for each creature that dealt damage', be: 42, rule: '120.3a, 603.2c (ruled by the lead, D-06)', see: (s) => s.life(0) },
+      { ask: 'Are both creatures still on the battlefield?', be: true, rule: '510.2', see: (s) => s.count('Lab Bear', 0) + s.count('Lab Ox', 0) === 2 },
     ],
   },
 ]);

@@ -346,16 +346,17 @@ function rulesFor(rules: NonNullable<TableState['rules']>, viewer: Viewer, shown
   const priv = rules.private as Record<string, unknown> | undefined;
   const drawn = rules.drawn as { turn: number; iids: string[] } | undefined;
   const mine = viewer !== null ? (priv?.[String(viewer)] as { question?: unknown } | undefined) : undefined;
+  // Triggers waiting for a spell to be complete are the engine's own: a phone sees them once they are on the stack.
+  const { waiting: _w, ...told } = rules as typeof rules & { waiting?: unknown };
+  void _w;
   return {
-    ...rules,
+    ...told,
     ...rememberedFor(rules, shown, all, viewer),
     // Which cards of a hand were drawn this turn is that player's to know.
     ...(drawn ? { drawn: { ...drawn, iids: drawn.iids.filter((x) => (all[x] as { owner?: SeatId } | undefined)?.owner === viewer) } } : {}),
     // (The question waiting under it is the engine's to ask again: its cards aren't being shown now.)
     ...(priv ? { private: mine?.question === undefined ? {} : { [String(viewer)]: { question: mine.question } } } : {}),
     ...(rules.pending ? { pending: pendingFor(rules.pending, viewer, shown) } : {}),
-    // Triggers waiting to go on the stack: what they are about, never the id of a card this viewer can't see.
-    ...(rules.waiting ? { waiting: withoutHidden(rules.waiting, shown) } : {}),
   };
 }
 

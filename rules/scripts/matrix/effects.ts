@@ -94,6 +94,6 @@ export const PLAYER_ROWS: PlayerRow[] = [
   { kind: 'create_token', effects: (who) => [{ kind: 'create_token', who, amount: 2, token: { name: 'Imp', types: ['Creature'], subtypes: ['Imp'], power: '1', toughness: '1', colors: ['red'] } }], does: (m, s) => { m.fresh('Imp', '1/1', s as never); m.fresh('Imp', '1/1', s as never); } },
   { kind: 'add_counters', as: 'poison on players', effects: (who) => [{ kind: 'add_counters', what: who, counter: 'poison', amount: 1 }], does: (m, s) => { m.t.poison[s] += 1; } },
   { kind: 'lose_game', effects: (who) => [{ kind: 'lose_game', who }], does: (m, s) => { m.t.lost[s] = true; } },
-  { kind: 'may', as: 'draw a card', effects: (who) => [{ kind: 'may', who, effects: [{ kind: 'draw', who: 'that_player', amount: 1 }] }], does: (m, s) => m.draw(s as never, 1), asks: true },
+  { kind: 'may', as: 'draw a card', effects: (who) => (who.startsWith('each') ? [{ kind: 'for_each', of: who, effects: [{ kind: 'may', who: 'that_player', effects: [{ kind: 'draw', who: 'that_player', amount: 1 }] }] }] : [{ kind: 'may', who, effects: [{ kind: 'draw', who: 'that_player', amount: 1 }] }]), does: (m, s) => m.draw(s as never, 1), asks: true },
   { kind: 'unless_pays', as: '2 life', effects: (who) => [{ kind: 'unless_pays', who, costs: [{ kind: 'pay_life', amount: 2 }], effects: [{ kind: 'mill', who, amount: 1 }] }], does: (m, s) => m.gain(s as never, -2), asks: true },
 ];

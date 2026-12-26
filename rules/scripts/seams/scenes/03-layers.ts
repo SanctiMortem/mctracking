@@ -5,6 +5,12 @@ const isA = (s: Seam, name: string, word: string, seat?: 0 | 1 | 2 | 3) => s.typ
 const LUMRA = 'Lumra, Bellow of the Woods', ADELINE = 'Adeline, Resplendent Cathar', PURPHOROS = 'Purphoros, God of the Forge', NYLEA = 'Nylea, God of the Hunt';
 const HALDIR = 'Haldir, Lórien Lieutenant', ELADAMRI = 'Eladamri, Korvecdal', GALILEO = 'Shuttlecraft Galileo', KOLODIN = 'Kolodin, Triumph Caster';
 const URBORG = 'Urborg, Tomb of Yawgmoth', YAVIMAYA = 'Yavimaya, Cradle of Growth', SCION = 'Scion of the Ur-Dragon', SKY = 'Skysovereign, Consul Flagship', NISSA = 'Nissa, Vital Force';
+// To a step of this turn, stopping there with every hand up: what triggers in it waits on the stack until `s.all_()`. (`s.turnOf(seat, 'upkeep')` overshoots: it goes to that turn's main phase first.)
+const until = (s: any, step: string) => { s.all_(); s.hands(false); for (let i = 0; i < 40 && s.t.step !== step && !s.snap?.stack.items.length; i++) if (!s.act({ kind: 'advance', seat: s.t.activeSeat, until: step }, `goes to ${step}`)) break; return s.hands(); };
+/** To the next turn's upkeep: this turn's end step resolves first, then what the cleanup triggers. */
+const nextUpkeep = (s: any) => { until(s, 'end'); s.all_(); for (let i = 0; i < 4 && s.t.step !== 'upkeep'; i++) until(s, 'upkeep'); return s; };
+// An attachment made as a move by hand (not `s.attached`), so the engine sees it and gives it its timestamp.
+const worn = (s: Seam, what: string, to: string, seat: number, toSeat = seat) => (s as any).act({ kind: 'manual', seat, events: [{ type: 'attach', seat, iid: (s as any).findAny(what, seat, 'battlefield'), to: (s as any).findAny(to, toSeat, 'battlefield') }] }, `attaches ${what}`);
 
 export default scenes([
   {
@@ -18,7 +24,7 @@ export default scenes([
       s.casts('Multiply by Zero', 1, { at: 'Lab Bear' }); s.all_(); s.mark('after Multiply');
       s.casts('Lab Ox', 0); s.all_(); s.mark('Ox there');
       s.activate('Mirror Entity', 0, 0, { x: 1 }); s.all_(); s.mark('after X=1');
-      s.turnOf(1, 'upkeep');
+      nextUpkeep(s);
     },
     facts: [
       { ask: "Lab Bear's power/toughness after the first activation resolves", be: '8/8', rule: '613.4b, 613.4c', at: 'after X=5', see: (s) => s.pt('Lab Bear') },
@@ -54,7 +60,7 @@ export default scenes([
     steps: ['Opp casts Final Showdown choosing only its first mode (all creatures lose all abilities) and it resolves', 'You activate the equip ability of Swiftfoot Boots targeting Lab Bear and it resolves', 'Cara casts Lab Kill targeting Lab Dragon and it resolves'],
     seats: [{ battlefield: ['Lab Dragon', 'Swiftfoot Boots', 'Lab Bear'] }, { hand: ['Final Showdown'] }, { hand: ['Lab Kill'] }],
     play: (s) => {
-      s.attached('Swiftfoot Boots', 'Lab Dragon');
+      worn(s, 'Swiftfoot Boots', 'Lab Dragon', 0);
       s.modes(1, 0); s.casts('Final Showdown', 1); s.all_(); s.mark('after Showdown');
       s.activate('Swiftfoot Boots', 0, 0, { at: 'Lab Bear' }); s.all_(); s.mark('Boots moved');
       s.casts('Lab Kill', 2, { at: 'Lab Dragon' }); s.all_();
@@ -73,7 +79,7 @@ export default scenes([
     steps: ["You move to combat; Beorn's ability triggers targeting Lab Ox and resolves", 'Opp casts Final Showdown choosing only its first mode (all creatures lose all abilities) and it resolves'],
     seats: [{ battlefield: ['Beorn the Fierce', 'Lab Bear', 'Lab Ox'] }, { battlefield: ['Unable to Scream'], hand: ['Final Showdown'] }],
     play: (s) => {
-      s.attached('Unable to Scream', 'Lab Ox', 1, 0); s.mark('start');
+      worn(s, 'Unable to Scream', 'Lab Ox', 1, 0); s.mark('start');
       s.choose(0, 'Lab Ox'); s.go('beginning_of_combat'); s.all_(); s.mark('after Beorn');
       s.modes(1, 0); s.casts('Final Showdown', 1); s.all_();
     },
@@ -92,7 +98,7 @@ export default scenes([
     steps: ['Cara casts Lab Zap on Ulvenwald Hydra and it resolves', 'Opp casts Lab Kill on Ashaya and it resolves'],
     seats: [{ battlefield: ['Ashaya, Soul of the Wild', 'Ulvenwald Hydra', 'Lab Bear', ...n(3, 'Forest')] }, { battlefield: ['Unable to Scream'], hand: ['Lab Kill'] }, { hand: ['Lab Zap'] }],
     play: (s) => {
-      s.attached('Unable to Scream', 'Ashaya, Soul of the Wild', 1, 0); s.mark('start');
+      worn(s, 'Unable to Scream', 'Ashaya, Soul of the Wild', 1, 0); s.mark('start');
       s.casts('Lab Zap', 2, { at: 'Ulvenwald Hydra' }); s.all_(); s.mark('after Zap');
       s.casts('Lab Kill', 1, { at: 'Ashaya, Soul of the Wild' }); s.all_();
     },
@@ -111,9 +117,9 @@ export default scenes([
     steps: ['You cast Final Showdown choosing only its first mode (all creatures lose all abilities) and it resolves', "The turn ends; Opp's turn begins"],
     seats: [{ battlefield: ['Faeburrow Elder'], hand: ['Final Showdown'] }, { battlefield: [LUMRA, 'Lab Blade', ...n(4, 'Forest')] }, { battlefield: [ADELINE, 'Lab Bear'] }, { battlefield: [HALDIR] }],
     play: (s) => {
-      s.attached('Lab Blade', LUMRA, 1); s.counters(HALDIR, '+1/+1', 3, 3);
+      s.counters(HALDIR, '+1/+1', 3, 3); worn(s, 'Lab Blade', LUMRA, 1);
       s.modes(0, 0); s.casts('Final Showdown', 0); s.all_(); s.mark('after');
-      s.turnOf(1, 'upkeep');
+      nextUpkeep(s);
     },
     facts: [
       { ask: 'Where is Faeburrow Elder after the spell resolves?', be: 'You graveyard', rule: '613.1f, 704.5f', at: 'after', see: (s) => s.where('Faeburrow Elder') },
@@ -182,19 +188,23 @@ export default scenes([
     ],
   },
   {
-    id: 'S-LY-10', seam: 'layers × a color and a type added after blocks × protection × a lord for artifacts',
+    // Step corrected (D-11): the ability was first written after blocks, which 602.5d forbids; the expectations didn't change.
+    id: 'S-LY-10', seam: 'layers × a color and a type added × protection × a lord for artifacts × sorcery timing',
     setup: 'You: Scryb Ranger. Cara: Lab Dragon (red, flying), Unctus, Grand Metatect. Everybody at 40.',
-    steps: ['You attack Cara with Scryb Ranger', 'Cara blocks it with Lab Dragon', "After blocks Cara activates Unctus's ability targeting Lab Dragon and it resolves", 'Combat damage'],
+    steps: ["It is Cara's turn: in the first main phase Cara activates Unctus's ability targeting Lab Dragon and it resolves", 'Cara attacks You with Lab Dragon', 'You block it with Scryb Ranger', 'Combat damage'],
     seats: [{ battlefield: ['Scryb Ranger'] }, {}, { battlefield: ['Lab Dragon', 'Unctus, Grand Metatect'] }],
     play: (s) => {
-      s.attacks([['Scryb Ranger', 2]]); s.blocks([['Lab Dragon', 'Scryb Ranger']]);
+      s.turnOf(2);
       s.activate('Unctus, Grand Metatect', 0, 2, { at: 'Lab Dragon' }); s.all_(); s.mark('Dragon changed');
+      s.attacks([['Lab Dragon', 0]]); s.blocks([['Scryb Ranger', 'Lab Dragon']]);
+      (s as any).late = s.tries(() => s.activate('Unctus, Grand Metatect', 0, 2, { at: 'Lab Dragon' }));
       s.damage();
     },
     facts: [
       { ask: "Lab Dragon's power/toughness after the ability resolves", be: '6/6', rule: '613.1d, 613.4c', at: 'Dragon changed', see: (s) => s.pt('Lab Dragon') },
       { ask: 'Does Lab Dragon still have flying then?', be: true, rule: '205.1b', at: 'Dragon changed', see: (s) => s.has('Lab Dragon', 'flying') },
       { ask: 'Where is Scryb Ranger after combat?', be: 'You battlefield', rule: '105.3, 702.16e', see: (s) => s.where('Scryb Ranger') },
+      { ask: "Could Cara activate Unctus's ability again after blocks?", be: false, rule: '602.5d', see: (s) => (s as any).late },
       { ask: "Cara's life after combat", be: 40, rule: '506.4a, 509.1h', see: (s) => s.life(2) },
     ],
   },
@@ -239,7 +249,7 @@ export default scenes([
     steps: ['You cast Elesh Norn and it resolves', 'You cast Swords to Plowshares on Duskshell Crawler and it resolves'],
     seats: [{ hand: ['Elesh Norn, Grand Cenobite', 'Swords to Plowshares'] }, { battlefield: ['Lab Bear', 'Mithril Coat'] }, { battlefield: ["Mirari's Wake", 'Lab Elf'] }, { battlefield: ['Duskshell Crawler'] }],
     play: (s) => {
-      s.attached('Mithril Coat', 'Lab Bear', 1); s.counters('Lab Elf', '+1/+1', 1, 2);
+      worn(s, 'Mithril Coat', 'Lab Bear', 1); s.counters('Lab Elf', '+1/+1', 1, 2);
       s.casts('Elesh Norn, Grand Cenobite', 0); s.all_(); s.mark('Norn there');
       s.casts('Swords to Plowshares', 0, { at: 'Duskshell Crawler' }); s.all_();
     },
@@ -293,7 +303,7 @@ export default scenes([
     steps: ['You cast Song of the Dryads on Lab Dragon and it resolves', 'You cast Lab Wrath and it resolves', 'Cara casts Beast Within on Song of the Dryads and it resolves'],
     seats: [{ hand: ['Song of the Dryads', 'Lab Wrath'] }, { battlefield: ['Lab Dragon', 'Lab Blade'] }, { battlefield: ['Lab Bear'], hand: ['Beast Within'] }],
     play: (s) => {
-      s.counters('Lab Dragon', '+1/+1', 2, 1); s.attached('Lab Blade', 'Lab Dragon', 1);
+      s.counters('Lab Dragon', '+1/+1', 2, 1); worn(s, 'Lab Blade', 'Lab Dragon', 1);
       s.casts('Song of the Dryads', 0, { at: 'Lab Dragon' }); s.all_(); s.mark('Song there');
       s.casts('Lab Wrath', 0); s.all_(); s.mark('after Wrath');
       s.casts('Beast Within', 2, { at: 'Song of the Dryads' }); s.all_();
@@ -312,7 +322,7 @@ export default scenes([
     steps: ["You cast Kitesail Larcenist; its ability targets Opp's Lab Dragon and Cara's Elvish Archdruid; everything resolves", 'You cast Lab Wrath and it resolves'],
     seats: [{ hand: ['Kitesail Larcenist', 'Lab Wrath'] }, { battlefield: ['Lab Dragon', 'Rancor'] }, { battlefield: ['Elvish Archdruid', 'Lab Elf'] }, {}],
     play: (s) => {
-      s.counters('Lab Dragon', '+1/+1', 1, 1); s.attached('Rancor', 'Lab Dragon', 1);
+      s.counters('Lab Dragon', '+1/+1', 1, 1); worn(s, 'Rancor', 'Lab Dragon', 1);
       s.choose(0, 'Lab Dragon', 'Elvish Archdruid'); s.choose(0, 'Lab Dragon'); s.choose(0, 'Elvish Archdruid');
       s.casts('Kitesail Larcenist', 0); s.all_(); s.mark('Larcenist there');
       s.casts('Lab Wrath', 0); s.all_();
@@ -334,7 +344,7 @@ export default scenes([
     play: (s) => {
       s.activate('Mutavault', 0, 0); s.all_();
       s.casts('Springheart Nantuko', 0, { alt: 'bestow', at: 'Mutavault' } as any); s.all_(); s.mark('bestowed');
-      s.turnOf(1, 'upkeep');
+      nextUpkeep(s);
     },
     facts: [
       { ask: "Mutavault's power/toughness with Nantuko on it", be: '3/3', rule: '613.4c', at: 'bestowed', see: (s) => s.pt('Mutavault') },
@@ -372,7 +382,7 @@ export default scenes([
       s.counters('Student of Warfare', 'level', 6); s.counters('Student of Warfare', '+1/+1', 2); s.mark('start');
       s.casts('Multiply by Zero', 1, { at: 'Student of Warfare' }); s.all_();
       s.activate('Student of Warfare', 0, 0); s.all_(); s.mark('leveled');
-      s.turnOf(1, 'upkeep');
+      nextUpkeep(s);
     },
     facts: [
       { ask: "Student of Warfare's power/toughness at the start", be: '5/5', rule: '711.2a, 613.4c', at: 'start', see: (s) => s.pt('Student of Warfare') },
@@ -427,7 +437,7 @@ export default scenes([
     play: (s) => {
       s.activate('Liquimetal Coating', 0, 0, { at: 'Lab Bear' }); s.all_(); s.mark('coated');
       s.attacks([['Lab Bear', 2], ['Lab Ox', 2]]); s.blocks(); s.damage(); s.mark('after combat');
-      s.turnOf(1, 'upkeep');
+      nextUpkeep(s);
     },
     facts: [
       { ask: "Does Lab Bear have double strike after the Coating's ability resolves?", be: true, rule: '613.1d, 613.1f, 700.6', at: 'coated', see: (s) => s.has('Lab Bear', 'double strike') },
@@ -464,8 +474,8 @@ export default scenes([
     play: (s) => {
       s.casts('Lab Bolt', 2, { at: 'Lab Elf' }); s.all_(); s.mark('after Bolt');
       s.casts('Act of Treason', 0, { at: 'Elvish Archdruid' }); s.all_(); s.mark('taken');
-      s.attacks([['Elvish Archdruid', 2]]); s.blocks(); s.damage(); s.mark('after combat');
-      s.turnOf(1, 'upkeep');
+      s.attacks([[s.one('Elvish Archdruid'), 2]]); s.blocks(); s.damage(); s.mark('after combat');
+      nextUpkeep(s);
     },
     facts: [
       { ask: 'Where is Lab Elf after Lab Bolt resolves?', be: 'Opp battlefield', rule: '704.5g', at: 'after Bolt', see: (s) => s.where('Lab Elf') },
@@ -483,7 +493,7 @@ export default scenes([
     play: (s) => {
       s.mark('start');
       s.activate('Shore Leave Planet', 0, 0, { at: LUMRA }); s.all_(); s.mark('copied');
-      s.turnOf(1, 'upkeep');
+      nextUpkeep(s);
     },
     facts: [
       { ask: "Lumra's power/toughness at the start", be: '5/5', rule: '613.4a', at: 'start', see: (s) => s.pt(LUMRA) },
@@ -502,7 +512,7 @@ export default scenes([
       s.counters(SCION, '+1/+1', 2);
       s.activate(SCION, 0, 0); s.casts('Turn to Frog', 1, { at: SCION }); s.resolve(); s.mark('frogged');
       s.choose(0, 'Dragonlord Dromoka'); s.all_(); s.mark('copied');
-      s.turnOf(1, 'upkeep');
+      nextUpkeep(s);
     },
     facts: [
       { ask: "Scion's power/toughness after Turn to Frog resolves", be: '3/3', rule: '613.4b, 613.4c', at: 'frogged', see: (s) => s.pt(SCION) },
@@ -521,7 +531,7 @@ export default scenes([
       s.mark('start');
       s.choose(1, 'Masked Vandal'); s.casts('The Wondrous Wasp', 1); s.all_(); s.mark('stung');
       s.casts('Turn to Frog', 2, { at: 'Masked Vandal' }); s.all_(); s.mark('frogged');
-      s.turnOf(1, 'upkeep');
+      nextUpkeep(s);
     },
     facts: [
       { ask: "Masked Vandal's power/toughness at the start", be: '2/4', rule: '702.73a, 613.4c', at: 'start', see: (s) => s.pt('Masked Vandal') },
@@ -615,7 +625,7 @@ export default scenes([
       s.casts('Turn to Frog', 1, { at: 'Mutavault' }); s.resolve(); s.mark('frogged');
       s.all_(); s.mark('both resolved');
       (s as any).got = s.tries(() => s.activate('Mutavault', 0, 0));
-      s.turnOf(1, 'upkeep');
+      nextUpkeep(s);
     },
     facts: [
       { ask: "Mutavault's power/toughness after one activation has resolved", be: '3/3', rule: '613.4b, 613.4c', at: 'one resolved', see: (s) => s.pt('Mutavault') },
@@ -634,7 +644,7 @@ export default scenes([
       s.activate('Destiny Spinner', 0, 0, { at: 'Plains' }); s.all_(); s.mark('animated');
       s.casts('Rancor', 0, { at: 'Plains' }); s.all_(); s.mark('with Rancor');
       s.casts('Lab Kill', 1, { at: 'Destiny Spinner' }); s.all_(); s.mark('Spinner gone');
-      s.turnOf(1, 'upkeep');
+      nextUpkeep(s);
     },
     facts: [
       { ask: "The Plains's power/toughness after the ability resolves", be: '3/3', rule: '611.2d, 608.2h', at: 'animated', see: (s) => s.pt('Plains', 0) },

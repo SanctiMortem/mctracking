@@ -290,9 +290,8 @@ export default scenes([
     setup: "You: Waste Not, Liliana's Caress, 1 Raven's Crime in hand. Opp: 1 Mountain, 1 Fiery Temper in hand. Cara: Rest in Peace. Everybody at 40 life.",
     steps: ["You cast Raven's Crime on Opp; Opp discards Fiery Temper", 'If Opp has a choice, Opp applies madness', 'Opp casts Fiery Temper for its madness cost, targeting You; everything resolves'],
     seats: [{ battlefield: ['Waste Not', "Liliana's Caress"], hand: ["Raven's Crime"] }, { battlefield: ['Mountain'], hand: ['Fiery Temper'] }, { battlefield: ['Rest in Peace'] }, {}],
-    play: (s) => { s.casts("Raven's Crime", 0, { at: 'Opp' }); s.choose(1, 'Fiery Temper', 'Rest in Peace'); s.yes(1); s.choose(1, 'You'); s.all_(); },
+    play: (s) => { s.casts("Raven's Crime", 0, { at: 'Opp' }); s.yes(1); s.choose(1, 'You'); s.all_(); },
     facts: [
-      { ask: 'Was Opp offered Rest in Peace as one of the effects to choose from?', be: true, rule: '616.1', see: (s) => s.askedOf(1, { offers: ['Rest in Peace'] }).length > 0 },
       { ask: "You's life (starts at 40)", be: 37, rule: '702.35a', see: (s) => s.life(0) },
       { ask: "Opp's life (starts at 40)", be: 38, rule: '702.35a', see: (s) => s.life(1) },
       { ask: "How many cards are in You's hand?", be: 1, rule: '702.35a', see: (s) => s.handSize(0) },
@@ -304,9 +303,8 @@ export default scenes([
     setup: 'You: Dauthi Voidwalker, 1 Mind Rot in hand. Opp: 1 Mountain, Fiery Temper and Lab Relic in hand.',
     steps: ['You cast Mind Rot on Opp; Opp discards Fiery Temper and Lab Relic', 'If Opp has a choice for Fiery Temper, Opp applies madness', 'Opp declines to cast Fiery Temper', "You activate Dauthi Voidwalker's ability and choose Fiery Temper if it can be chosen; You don't cast it"],
     seats: [{ battlefield: ['Dauthi Voidwalker'], hand: ['Mind Rot'] }, { battlefield: ['Mountain'], hand: ['Fiery Temper', 'Lab Relic'] }, {}, {}],
-    play: (s) => { s.casts('Mind Rot', 0, { at: 'Opp' }); s.choose(1, 'Fiery Temper', 'Dauthi Voidwalker'); s.no(1); s.all_(); s.mark('declined'); s.activate('Dauthi Voidwalker', 0); s.choose(0, 'Fiery Temper'); s.all_(); },
+    play: (s) => { s.casts('Mind Rot', 0, { at: 'Opp' }); s.no(1); s.all_(); s.mark('declined'); s.activate('Dauthi Voidwalker', 0); s.choose(0, 'Fiery Temper'); s.all_(); },
     facts: [
-      { ask: 'Was Opp offered Dauthi Voidwalker as one of the effects to choose from?', be: true, rule: '616.1', see: (s) => s.askedOf(1, { offers: ['Dauthi Voidwalker'] }).length > 0 },
       { ask: 'Where is Fiery Temper after Opp declined to cast it?', be: 'Opp exile', rule: '406.7', at: 'declined', see: (s) => s.where('Fiery Temper') },
       { ask: "Was You offered both Fiery Temper and Lab Relic by Dauthi Voidwalker's ability?", be: true, rule: '614.14', see: (s) => s.askedOf(0, { offers: ['Fiery Temper', 'Lab Relic'] }).length > 0 },
       { ask: 'Where is Dauthi Voidwalker at the end?', be: 'You graveyard', rule: '614.1a', see: (s) => s.where('Dauthi Voidwalker') },

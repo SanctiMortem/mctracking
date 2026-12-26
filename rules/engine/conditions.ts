@@ -445,6 +445,13 @@ function usesAnyOpponent(x: unknown): boolean {
 
 /** A condition left in words: the few plain ones the table can answer; null for the rest (the player says). */
 function evalWords(text: string, env: CondEnv): boolean | null {
+  // 724.1, 725.1: who is the monarch or has the initiative is on the table for everyone to see.
+  const crown = text.match(/^(?:if )?(you|an opponent|a player|no one|there)(?:['’]re| are| is|['’]s)?( not|n['’]t)? (?:the |no )?(monarch|(?:have |has )?the initiative)$/i);
+  if (crown) {
+    const holder = env.table[/monarch/i.test(crown[3]) ? 'monarch' : 'initiative'], who = crown[1].toLowerCase();
+    const is = who === 'you' ? holder === env.controller : who === 'an opponent' ? holder !== undefined && holder !== env.controller : who === 'a player' ? holder !== undefined : holder === undefined;
+    return crown[2] ? !is : is;
+  }
   const t = text.trim().toLowerCase().replace(/\.$/, '');
   const onField = (iid: string | null | undefined) => !!iid && env.table.players.some((p) => p.zones.battlefield.includes(iid));
   // "this is on the battlefield" / "it's still on the battlefield" (the reader's "this" is the card itself).

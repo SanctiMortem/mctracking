@@ -6,7 +6,7 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { Seam, type SeamScene } from '../../../rules/scripts/seams/kit';
-import { viewFor, snapshotFor } from '@/game/view';
+import { snapshotFor, viewFor } from '@/game/view';
 
 jest.setTimeout(180000);
 beforeAll(() => { jest.spyOn(console, 'log').mockImplementation(() => {}); });
@@ -258,6 +258,42 @@ describe('nothing that triggered is lost while a target is asked during the cast
     expect([s.errors, s.perms('Spring', 0).map((x) => s.t.cards[x].tapped)]).toEqual([[], [true, true, true]]);
     expect(s.stack().filter((x) => x === 'Spring (mana spent)')).toHaveLength(3);
   });
+  const EAR = card('Ear', 'Enchantment', 'Whenever a player casts a spell, you gain 1 life.');
+  const asking = (o: Made = {}) => {
+    const s = table([{ battlefield: ['Lab Ox', 'Lab Bear', 'Ear', 'Mourner'], hand: ['Lab Kill'] }, { battlefield: ['Ear'] }, { battlefield: ['Ear'] }], { made: [EAR, card('Mourner', 'Enchantment', 'Whenever a creature dies, draw a card.')], ...o });
+    s.go('main1'); s.hands(false); s.act({ kind: 'cast', seat: 0, iid: s.t.players[0].zones.hand[0], pay: { self: true } } as never);
+    expect([s.snap!.pending?.kind, s.snap!.waiting?.triggered.length]).toEqual(['targets', 3]);
+    return s;
+  };
+  const aim = (s: Seam, name: string) => s.act({ kind: 'answer', seat: 0, answer: [s.perms(name, 0)[0]] } as never);
+  it('a player leaves while triggers wait: theirs are gone, the others\' stay (800.4a)', () => {
+    const s = asking();
+    s.act({ kind: 'manual', seat: 1, events: [{ type: 'player_lost', seat: 1, reason: 'conceded' }] } as never);
+    expect(s.snap!.pending?.kind).toBe('targets');
+    aim(s, 'Lab Ox');
+    expect(s.errors).toEqual([]);
+    expect(whose(s)).toEqual(['Lab Kill/0', 'Ear/0', 'Ear/2']);
+  });
+  it('… and when it is the caster who leaves, the game goes on without the spell', () => {
+    const s = asking();
+    s.act({ kind: 'manual', seat: 0, events: [{ type: 'player_lost', seat: 0, reason: 'conceded' }] } as never);
+    expect([s.errors, s.snap!.pending, s.snap!.waiting, s.snap!.stuck]).toEqual([[], undefined, undefined, undefined]);
+    expect(whose(s)).toEqual(['Ear/1', 'Ear/2']);
+  });
+  it('a move by hand during the target question: what it sets off waits with the rest, and nothing is lost', () => {
+    const s = asking();
+    s.act({ kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: [s.perms('Lab Bear', 0)[0]], to: 'graveyard' }] } as never);
+    expect([s.snap!.pending?.kind, s.stack()]).toEqual(['targets', ['Lab Kill']]);
+    aim(s, 'Lab Ox'); s.replies();
+    expect(s.errors).toEqual([]);
+    expect(whose(s).slice(1).sort()).toEqual(['Ear/0', 'Ear/1', 'Ear/2', 'Mourner/0']);
+  });
+  it('… also when it takes the source of one that waits away: the ability doesn\'t need it (113.7a)', () => {
+    const s = asking();
+    s.act({ kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: [s.perms('Ear', 0)[0]], to: 'graveyard' }] } as never);
+    aim(s, 'Lab Ox'); s.replies();
+    expect(whose(s)).toEqual(['Lab Kill/0', 'Ear/0', 'Ear/1', 'Ear/2']);
+  });
   it('a resolution given up on: what its payment set off goes on the stack once the engine goes on', () => {
     const s = table([{ battlefield: ['Captain Lannery Storm', 'Treasure'], hand: ['Pay'], library: ['Forest', 'Forest', 'Forest'] }, {}], { made: [TREASURE, card('Pay', 'Sorcery', 'You may pay {1}. If you do, you gain 1 life.\nScry 1.')] });
     s.go('main1'); s.casts('Pay', 0); s.hands(false);
@@ -287,7 +323,7 @@ describe('the class', () => {
     expect(s.snap?.pending?.kind).toBe('targets');
     const rules = { ...s.snap!, waiting: { triggered: [{ sourceIid: iid, context: { iid: s.t.players[1].zones.hand[0] } }], items: [] } } as unknown as NonNullable<typeof s.snap>;
     const seen = snapshotFor(rules, 0, s.t, viewFor(s.t, 0));
-    expect(JSON.stringify(seen.waiting)).not.toContain(`"${s.t.players[1].zones.hand[0]}"`);
+    expect(seen).not.toHaveProperty('waiting');
     expect(s.stack()).toEqual(['Lab Kill']);
     s.act({ kind: 'cancel', seat: 0 });
     expect([s.stack(), s.snap?.waiting, s.where('Lab Kill')]).toEqual([[], undefined, 'You hand']);

@@ -1705,6 +1705,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     return { kind: 'choose_objects', seat: me, among, min: 1, max: 1, text: `${seatName(me)}: ${srcName} — ${en}`,
       ask: takes.length ? askKey('chooseForX', { do: doing([choose]), then: doing(takes), stat: word(`stat_${stat}`) }, { src: srcName }) : askKey('do', { do: { en, effects: [choose] } }, { src: srcName }) };
   };
+  /** How many to draw, put, make, deal, gain …: a number worked out below zero (a power of -2) is zero there (107.1b). Not for a size or a life total. */
+  const howMany = (a: Amount, use?: Effect): number | null => { const n = use ? amountOrChosen(a, use) : amount(a); return n === null ? null : Math.max(0, n); };
   const amountOrChosen = (a: Amount, /** What the number is for: "draw X cards, where X is its mana value". */ use?: Effect): number | null => {
     const known = amount(a);
     if (known !== null || typeof a !== 'object' || !('stat' in a) || !('of' in a) || a.of.quantifier !== 'chosen') return known;
@@ -3192,7 +3194,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       case 'draw':
       case 'mill': {
         const who = players(e.who, i);
-        const n = amountOrChosen(e.amount, e);
+        const n = howMany(e.amount, e);
         if (!who || n === null) return manual(`${e.kind} ${amountWords(e.amount)} (choose who / how many)`);
         const milled: string[] = [];
         for (const seat of who) {
@@ -3250,7 +3252,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           const hand = cardsIn(seat, 'hand');
           const discardedNow = (ids: string[]) => { tally.discarded.push(...ids); tally.discardedBy[seat] = (tally.discardedBy[seat] ?? 0) + ids.length; didBy[seat] = ids.length > 0; if (who.length === 1) tally.did = ids.length > 0; /* 701.9a: nothing discarded = not done */ };
           if (e.amount === 'hand') { moveEach(hand, 'graveyard'); tally.cards_discarded_this_way += hand.length; discardedNow(hand); continue; }
-          const n = amount(e.amount);
+          const n = howMany(e.amount);
           if (n === null) { manual(`discard ${amountWords(e.amount)}`); continue; }
           if (hand.length <= n) { moveEach(hand, 'graveyard'); tally.cards_discarded_this_way += hand.length; discardedNow(hand); continue; }
           if (e.random) {
@@ -3281,7 +3283,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       case 'gain_life':
       case 'lose_life': {
         const who = players(e.who, i);
-        const n = amountOrChosen(e.amount, e);
+        const n = howMany(e.amount, e);
         if (!who || n === null) return manual(`${e.kind.replace('_', ' ')} ${amountWords(e.amount)}`);
         for (const seat of who) life(seat, e.kind === 'gain_life' ? n : -n);
         return;
@@ -3313,7 +3315,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             context.iid = src;
             // "Damage equal to its power": its power as it last existed.
             if (was && !context.lki) context.lki = { ...lastSize(was), ...(was.manaValue !== undefined ? { manaValue: was.manaValue } : {}) };
-            const dealt = amount(e.amount);
+            const dealt = howMany(e.amount);
             if (dealt === null) { manual(`${src ? publicName(table, src, 'it') : 'it'} deals ${amountWords(e.amount)} damage — do it by hand`); continue; }
             let to: Target[] | null;
             if (typeof e.to === 'object') {
@@ -3330,7 +3332,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           if (was) { if (savedLki === undefined) delete context.lki; else context.lki = savedLki; }
           return;
         }
-        const n = amount(e.amount);
+        const n = howMany(e.amount);
         if (n === null) return manual(`deal ${amountWords(e.amount)} damage`);
         let targets: Target[];
         if (typeof e.to === 'object' && e.to.orPlayer && TARGETED_OBJECT.has(e.to.quantifier)) {
@@ -3542,7 +3544,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         return;
       }
       case 'add_counters': {
-        const n = amount(e.amount);
+        const n = howMany(e.amount);
         if (typeof e.what === 'string') {
           const who = players(e.what, i);
           if (!who || n === null) return manual(`give ${amountWords(e.amount)} ${e.counter} counter(s)`);
@@ -3565,7 +3567,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           const saved = context.iid;
           for (const iid of iids!) {
             context.iid = iid;
-            const k = amount(e.amount);
+            const k = howMany(e.amount);
             if (k === null) manual(`put ${amountWords(e.amount)} ${e.counter} counter(s)`);
             else if (k > 0) out.tableEvents.push({ type: 'counter', seat: me, iid, kind: e.counter, delta: k });
           }
@@ -3609,7 +3611,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       }
       case 'create_token': {
         const who = players(e.who, i);
-        const n = amount(e.amount);
+        const n = howMany(e.amount);
         if (who && n !== null && e.token.copyOf) {
           if (n <= 0) return; // no copies at all
           // "a token that's a copy of …" (707.2): the token is that card, from wherever it is now (it may have died).
@@ -4092,7 +4094,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       case 'scry':
       case 'surveil': {
         const who = players(e.who, i);
-        const n = amount(e.amount);
+        const n = howMany(e.amount);
         if (!who || who.length !== 1 || n === null) return manual(`${e.kind} ${amountWords(e.amount)}`);
         const seat = who[0];
         const cards = library[seat].slice(0, n);
@@ -4385,7 +4387,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         return;
       case 'dig': {
         const who = players(e.who, i);
-        const n = amount(e.amount);
+        const n = howMany(e.amount);
         if (!who || who.length !== 1 || n === null) return manual(`look at the top ${amountWords(e.amount)} cards`);
         const seat = who[0];
         const cards = library[seat].slice(0, n);
@@ -4716,7 +4718,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         // 608.2c: cards this same resolution already put into the hand ("draw cards … then you may cast a spell from your hand") are in it.
         const cameToHand = zone === 'hand' ? Object.entries(moved).filter(([iid, z]) => z === 'hand' && table.cards[iid]?.owner === seat && !(table.players[seat]?.zones.hand ?? []).includes(iid)).map(([iid]) => iid) : [];
         const asParts: Record<string, (0 | 1)[]> = {};
-        const pool = [...(table.players[seat]?.zones[zone] ?? []), ...cameToHand].filter((iid) => zoneNow(iid) === zone).filter((iid) => {
+        // "Cast target instant or sorcery card from a graveyard …": the card it targeted, whoever's graveyard it is in; "a card from a graveyard": any of them.
+        const aimed = TARGETED_OBJECT.has(e.what.quantifier) ? objects(e.what, i) ?? [] : null;
+        const from = aimed ?? (zone === 'graveyard' ? table.players.flatMap((p) => p.zones.graveyard) : table.players[seat]?.zones[zone] ?? []);
+        const pool = [...from, ...cameToHand].filter((iid) => zoneNow(iid) === zone).filter((iid) => {
           // 601.2a, 608.2n: a spell on the stack (this one, while it resolves) isn't a card in the hand.
           if (iid === item.source.iid || (ctx.stackItems ?? []).some((it) => it.kind === 'spell' && it.source.iid === iid)) return false;
           if (!objInfo(table, iid)) return false;
@@ -4732,7 +4737,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       case 'impulse': {
         // Exile the top cards; the player may play / cast them until a time (the table shows the permission).
         const from = players(e.from, i);
-        const n = amount(e.amount);
+        const n = howMany(e.amount);
         const who = players(e.who, i);
         // "Exile the top card of each player's library": several libraries, when the cards simply stay exiled afterwards.
         // The player whose library it names has left the game (800.4a): nothing to exile.

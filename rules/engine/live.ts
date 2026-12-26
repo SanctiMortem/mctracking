@@ -153,11 +153,6 @@ export interface RulesSnapshot {
   pending?: Pending;
   /** Triggers from the untap step wait for upkeep (503.1a). */
   held?: Triggered[];
-  /**
-   * What triggered while something is still being done (a spell whose targets are being chosen, a batch of triggers
-   * choosing theirs): it goes on the stack, all together, the next time a player would receive priority (603.3b, 117.5).
-   */
-  waiting?: { triggered: Triggered[]; items: NewItem[] };
   /** Something happened during cleanup: another cleanup step follows (514.3a). */
   cleanupAgain?: boolean;
   /** Plain-language steps the engine left to the players, newest last. */
@@ -205,6 +200,12 @@ export interface RulesSnapshot {
   sbaHeld?: true;
   /** Commanders those costs put into a graveyard or exile (sacrificed, discarded, milled): 704.6d is checked with the rest. */
   sbaUnchecked?: string[];
+  /**
+   * What triggered while a spell or ability was being announced, or a batch of triggers was choosing its targets, kept
+   * while those are still being asked: it goes on the stack once nobody has a choice left to make (603.3, `putWaiting`). `items`: triggers that are no card's
+   * record (storm, replicate, conspire, ward). The engine's own: no seat's view carries it (game/view.ts).
+   */
+  waiting?: { triggered: Triggered[]; items: NewItem[] };
   /** Floating mana per seat (106.4): added by mana abilities, spent on costs, emptied every step. */
   pool?: Record<string, ManaPool>;
   /** How much of it came from a snow source, per seat and colour (107.4h). */
@@ -631,8 +632,9 @@ class Live {
   snap: RulesSnapshot;
   constructor(table: TableState, snap: RulesSnapshot, readonly behaviourOf: BehaviourOf, private replay: Answer[] = [], /** The step's random source (shuffles in a resolution): a seeded one replays the same game. */ readonly rng: Rng = defaultRng) {
     this.table = table;
-    this.snap = withSpellCards({ ...snap, notes: [], private: {} });
-    if (snap.waiting) { this.heldTriggers = [...snap.waiting.triggered]; this.alsoTriggered = [...snap.waiting.items]; }
+    const { waiting, ...rest } = snap;
+    this.snap = withSpellCards({ ...rest, notes: [], private: {} });
+    if (waiting) { this.heldTriggers = [...waiting.triggered]; this.alsoTriggered = [...waiting.items]; }
   }
 
   get view() {
@@ -758,7 +760,8 @@ class Live {
   }
   /** (603.3b, 704.3: what triggered while the cost was paid and what those state-based actions set off go on the stack together, in the order their controller chooses.) */
   settleHeldSba() {
-    if (!this.snap.sbaHeld || this.snap.pending) return;
+    if (this.snap.pending) return;
+    if (!this.snap.sbaHeld) { this.putWaiting(); return; }
     this.settleWith([], []);
   }
 
@@ -886,16 +889,18 @@ class Live {
     for (const e of s.happened) {
       if (e.kind !== 'leaves' || !e.obj.iid) continue;
       const left = e.obj.iid;
-      const of = (i: StackItem) => i.kind !== 'spell' && i.source.iid === left && !i.context?.srcLki;
-      const waits = (t: Triggered) => t.sourceIid === left && !t.context.srcLki;
-      if (![...this.stack.items, ...this.stack.pendingTriggers].some(of) && !this.heldTriggers.some(waits)) continue;
+      const of = (i: NewItem) => i.kind !== 'spell' && i.source.iid === left && !i.context?.srcLki;
+      const ofHeld = (t: Triggered) => t.sourceIid === left && !t.context.srcLki;
+      if (![...this.stack.items, ...this.stack.pendingTriggers, ...this.alsoTriggered].some(of) && !this.heldTriggers.some(ofHeld)) continue;
       const cast = overlayBefore.castOf?.[e.obj.iid];
       const held = Object.entries(overlayBefore.exiledWith ?? {}).filter(([, by]) => by === e.obj.iid).map(([x]) => x);
       const when = lastLeft(this.snap.overlay.memory, left);
       const was = { srcLki: { ...lastKnown(e.obj), ...(cast ? { cast } : {}) }, ...(when ? { srcLeft: when } : {}) };
-      const mark = (i: StackItem): StackItem => (of(i) ? { ...i, context: { ...(held.length ? { exiledWith: held } : {}), ...(i.context ?? {}), ...was } } : i);
+      const mark = <T extends NewItem>(i: T): T => (of(i) ? { ...i, context: { ...(held.length ? { exiledWith: held } : {}), ...(i.context ?? {}), ...was } } : i);
       this.stack = { ...this.stack, items: this.stack.items.map(mark), pendingTriggers: this.stack.pendingTriggers.map(mark) };
-      this.heldTriggers = this.heldTriggers.map((t) => (waits(t) ? { ...t, context: { ...(held.length ? { exiledWith: held } : {}), ...t.context, ...was } } : t));
+      // (And one that triggered and waits to go there.)
+      this.alsoTriggered = this.alsoTriggered.map(mark);
+      this.heldTriggers = this.heldTriggers.map((t) => (ofHeld(t) ? { ...t, context: { ...(held.length ? { exiledWith: held } : {}), ...t.context, ...was } } : t));
     }
     // 608.2h, 400.7: the creature a spell's cost chose left the battlefield: the spell keeps it as it last was there.
     for (const e of s.happened) {
@@ -1288,15 +1293,10 @@ class Live {
     if (this.gathering || this.paying || this.holdSba || this.snap.sbaHeld || this.snap.pending?.kind === 'targets' || this.snap.pending?.kind === 'resolve') return;
     if (!this.heldTriggers.length && !this.alsoTriggered.length) return;
     // (800.4a: not those of a player who left meanwhile.)
-    const triggered = this.heldTriggers.splice(0).filter((t) => !this.table.players[t.controller]?.lost);
-    const removed = this.putOnStack(triggered, this.alsoTriggered.splice(0));
+    const here = (seat: SeatId) => !this.table.players[seat]?.lost;
+    const removed = this.putOnStack(this.heldTriggers.splice(0).filter((t) => here(t.controller)), this.alsoTriggered.splice(0).filter((i) => here(i.controller)));
     // 704.3: one that never got there (no mode, no target) may have been all a finished Saga waited for.
     if (removed && !this.snap.pending) this.gather(() => this.checkState());
-  }
-
-  /** What is left waiting as the step ends (targets are being chosen), for the next step to go on from. */
-  stillWaiting(): Pick<RulesSnapshot, 'waiting'> {
-    return this.heldTriggers.length || this.alsoTriggered.length ? { waiting: { triggered: this.heldTriggers, items: this.alsoTriggered } } : {};
   }
 
   /** One batch of triggers on the stack (603.3b-d). Returns whether some were removed instead. Called by `putWaiting` only. */
@@ -2244,12 +2244,19 @@ class Live {
       if (want.has(p.seat) && !p.topRevealed) { events.push({ type: 'top_revealed', seat: p.seat, on: true }); kept = [...kept, p.seat]; }
       else if (!want.has(p.seat) && mine.includes(p.seat) && p.topRevealed) events.push({ type: 'top_revealed', seat: p.seat, on: false });
     }
-    if (events.length) this.settleWith(events, []);
+    // (In the middle of an announcement, state-based actions go on waiting.)
+    if (events.length) { if (this.snap.sbaHeld) this.settleCosts(events); else this.settleWith(events, []); }
     if (kept.length !== mine.length || events.length) { this.snap = { ...this.snap, topRevealed: kept }; if (!kept.length) delete this.snap.topRevealed; }
   }
   /** Whether any card at the table has such a static at all (so the check above costs nothing otherwise). */
   private get hasTopRevealed(): boolean {
     return this.table.players.some((p) => p.zones.battlefield.some((iid) => { const c = this.table.cards[iid]; const b = c && !c.faceDown ? this.behaviourOf(c.copyOf ?? c.defId) : null; return !!b?.faces.some((f) => f.abilities.some((a) => a.kind === 'static' && a.effect.kind === 'top_revealed')); }));
+  }
+
+  /** The step ends with something still held (a target of the spell being cast is asked for): the snapshot keeps it for the next one. */
+  keepHeld() {
+    if (!this.heldTriggers.length && !this.alsoTriggered.length) return;
+    this.snap = { ...this.snap, waiting: { triggered: this.heldTriggers.splice(0), items: this.alsoTriggered.splice(0) } };
   }
 
   /** May this mana be spent on that (106.6)? null when only the card's words say (the player is asked). */
@@ -3286,8 +3293,12 @@ class Live {
       this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'player_effect_used', seq: pe.seq }) };
       this.note(`${castName} has ${pe.nextSpell.join(', ')}${pe.source ? ` (${pe.source})` : ''}`);
     }
+    // 400.7, 608.2b: what targeted (or was about) the card in the graveyard no longer finds it there.
+    if (this.zoneOf(iid) === 'graveyard') this.stack = applyStack(this.stack, { type: 'targets_left', iids: [iid], fromYard: [iid] });
     const d = detectAndRemember(this.view,
-      [{ kind: 'cast', seat, iid, obj: { iid, name: castName, controller: seat, owner: card.owner, typeLine: castType, keywords: asCast.keywords, colors: castColors, ...castPT, ...(typeof castValue === 'number' ? { manaValue: castValue + (cast.x ?? 0) * ((castCost ?? '').match(/\{X\}/g)?.length ?? 0) } : {}), ...(charsFor(this.view, this.behaviourOf).everyType?.has(iid) ? { allCreatureTypes: true } : {}), ...(matter ? { targets: aims } : {}) }, priorCasts: prior, info: cast }],
+      [{ kind: 'cast', seat, iid, obj: { iid, name: castName, controller: seat, owner: card.owner, typeLine: castType, keywords: asCast.keywords, colors: castColors, ...castPT, ...(typeof castValue === 'number' ? { manaValue: castValue + (cast.x ?? 0) * ((castCost ?? '').match(/\{X\}/g)?.length ?? 0) } : {}), ...(charsFor(this.view, this.behaviourOf).everyType?.has(iid) ? { allCreatureTypes: true } : {}), ...(matter ? { targets: aims } : {}) }, priorCasts: prior, info: cast },
+        // 601.2a: cast from a graveyard, it left the graveyard now, not as it leaves the stack.
+        ...(this.zoneOf(iid) === 'graveyard' ? [{ kind: 'left_graveyard' as const, obj: objInfo(this.table, iid)!, to: 'stack' as const }] : [])],
       ls, ls, asCast.behaviour ? { iid, controller: seat, zone: 'stack', behaviour: asCast.behaviour, face, cast } : undefined);
     // 702.33d: the spell's own cast triggers know how it was cast (checked again as they resolve, 603.4).
     for (const t of d.triggered) if (t.sourceIid === iid && t.event.kind === 'cast') t.context = { ...t.context, cast };
@@ -6011,6 +6022,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
         if (left.length) live.snap = { ...live.snap, stopAfter: left };
         else { const { stopAfter: _s, ...snap } = live.snap; void _s; live.snap = snap; }
       }
+      live.keepHeld();
     }));
     // A note already said recently isn't said again (a static's "check whether it affects …" every step).
     const said = new Set((prior.notes ?? []).slice(-30));
@@ -6020,9 +6032,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
     // turn of triggers otherwise grows the snapshot by hundreds of KB, copied on every step.
     const st = live.snap.stack;
     const stack = st.history.length > MAX_HISTORY || st.fixes.length > MAX_HISTORY ? { ...st, history: st.history.slice(-MAX_HISTORY), fixes: st.fixes.slice(-MAX_HISTORY) } : st;
-    const { waiting: _w, ...kept } = live.snap;
-    void _w;
-    const snap: RulesSnapshot = { ...kept, ...live.stillWaiting(), stack, notes: [...(prior.notes ?? []), ...fresh].slice(-MAX_NOTES), recent: fresh.slice(-8) };
+    const snap: RulesSnapshot = { ...live.snap, stack, notes: [...(prior.notes ?? []), ...fresh].slice(-MAX_NOTES), recent: fresh.slice(-8) };
     // "You may look at the top card of your library any time": who may, as the table is now (the view sends them their top card).
     const lookTop = live.table.players.filter((p) => !p.lost && looksAtTop(live.view, live.behaviourOf, p.seat)).map((p) => p.seat);
     if (lookTop.length) snap.lookTop = lookTop;
