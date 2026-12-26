@@ -55,7 +55,8 @@ battles, the Ring, Cases, miracle, piles, secret numbers and snow mana have no s
 engine that stops, an exception, a table that waits on nobody, an action of the computer the engine refuses, a hidden card
 in what another seat is sent, or two runs that differ. `--quick` for a small one, `--game 4-8012` for one game step by step.
 
-**Passed on 25 December 2026, with gate 1's engine coverage merged in.** 19 minutes for the games, 5 more for the cards.
+**Passed again on 26 December 2026, with the general checks (`docs/ENGINE_INVARIANTS.md`) in it: 300 games, 69,427 steps, 0 of every fault, all deck cards.**
+The figures below are the first pass's. **Passed on 25 December 2026, with gate 1's engine coverage merged in.** 19 minutes for the games, 5 more for the cards.
 
 | | |
 |---|---|

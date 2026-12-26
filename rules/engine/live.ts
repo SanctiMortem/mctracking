@@ -1706,7 +1706,7 @@ class Live {
    * without a legal one for every required target. Checked once, as it's put on the stack (never
    * while a player answers a later target, which would leave them stuck on the question).
    */
-  private requireTargets(itemId: string) {
+  private requireTargets(itemId: string, /** Chosen before it was paid for (601.2c): judged then, and one that paid for it is gone by now. */ judged: string[] = []) {
     const item = this.stack.items.find((i) => i.id === itemId);
     if (!item || (item.kind !== 'spell' && item.kind !== 'activated') || item.origin === 'player') return;
     for (const slot of targetSlots(item.effects)) {
@@ -1716,7 +1716,7 @@ class Live {
       const among = this.candidates(itemId, slot);
       // 601.2c / 115.3: targets sent with the action are held to the same rules as an answer: legal ones, no repeats, the right number.
       if (given.length) {
-        if (given.some((x) => !among.includes(x))) throw new Error(`${item.source.name}: that is not a legal target for it (115.1)`);
+        if (given.some((x) => !among.includes(x) && !judged.includes(x))) throw new Error(`${item.source.name}: that is not a legal target for it (115.1)`);
         if (new Set(given).size !== given.length) throw new Error(`${item.source.name}: the same target can't be chosen twice for one "target" (115.3)`);
         if (given.length < Math.min(slot.min, among.length) || given.length > slot.max) throw new Error(`${item.source.name}: choose ${slot.min === slot.max ? slot.min : `${slot.min} to ${slot.max}`} target${slot.max === 1 ? '' : 's'} (601.2c)`);
         continue;
@@ -1735,10 +1735,10 @@ class Live {
    * ability then finds it gone as it resolves, 608.2b), and a planeswalker its own minus ability takes to 0
    * is still on the battlefield. Returns the targets, with the ones chosen here.
    */
-  private targetsFirst(item: NewItem, costs: Cost[], targets: Record<string, Target[]>, /** Something looks at what it targets as it is cast (a cost, a cast trigger): every target is chosen now, players too. */ all = false): Record<string, Target[]> {
+  private targetsFirst(item: NewItem, costs: Cost[], targets: Record<string, Target[]>, /** Something looks at what it targets as it is cast (a cost, a cast trigger): every target is chosen now, players too. */ all = false, /** What pays for it leaves too (a Treasure sacrificed for its mana, 601.2g). */ used = false): Record<string, Target[]> {
     const leaves = (c: Cost): boolean => c.kind === 'sacrifice' || c.kind === 'return_to_hand' || c.kind === 'exile' || c.kind === 'discard' || c.kind === 'mill' || c.kind === 'remove_counters'
       || (c.kind === 'loyalty' && (c.amount === '-X' || (typeof c.amount === 'number' && c.amount < 0))) || (c.kind === 'one_of' && c.options.some((o) => o.some(leaves)));
-    if (!all && !costs.some(leaves)) return targets;
+    if (!all && !used && !costs.some(leaves)) return targets;
     // A cost that can't be paid is refused before anything is asked (601.2h): tried here, its own choices are asked later.
     const real = this.replay;
     for (const c of costs) {
@@ -2058,6 +2058,13 @@ class Live {
   }
 
   /** Tap the chosen mana sources (each a mana ability: its mana goes into the pool). */
+  /** Is something in this payment given up for its mana (a Treasure)? */
+  private usesUp(pay?: Payment): boolean {
+    return !!pay?.sources?.some((s) => {
+      const c = this.table.cards[s.iid], own = c && this.behaviourOf(c.copyOf ?? c.defId)?.faces[c.faceIndex ?? 0]?.abilities[s.index];
+      return !!own && 'costs' in own && Array.isArray(own.costs) && own.costs.some((x: Cost) => (x.kind === 'sacrifice' || x.kind === 'exile') && 'what' in x && x.what?.quantifier === 'this');
+    });
+  }
   tapSources(seat: SeatId, pay?: Payment) {
     if (!pay?.sources?.length) return;
     this.paying++;
@@ -2851,7 +2858,7 @@ class Live {
       const aimed = b && idx >= 0 && spell?.kind === 'spell' ? stackItemFrom({ behaviour: b, face, index: idx, sourceIid: iid, controller: seat, targets, cast, ...(modes ? { modes } : {}) }) : enchanting;
       const other = cast.half === 'fuse' ? b?.faces[1].abilities.find((a) => a.kind === 'spell') : undefined;
       if (aimed && other?.kind === 'spell') aimed.effects = [...aimed.effects, ...other.effects];
-      try { if (aimed) targets = this.targetsFirst(aimed, [...ownCosts, ...(altPick?.costs ?? []), ...chosenCosts], targets, matter); }
+      try { if (aimed) targets = this.targetsFirst(aimed, [...ownCosts, ...(altPick?.costs ?? []), ...chosenCosts], targets, matter, this.usesUp(pay)); }
       catch (err) {
         if (!duringResolution || err instanceof AskNeeded) throw err;
         this.note(`${def.name} isn't cast: ${(err as Error).message.replace(`${def.name}: `, '')}`);
@@ -3037,7 +3044,7 @@ class Live {
     if (lifeCost) { this.settleCosts([{ type: 'life', seat, delta: -lifeCost }]); this.note(`${def.name}: ${who} paid ${lifeCost} life rather than its mana cost`); }
     this.stack = applyStack(this.stack, { type: 'push', seat, item, ...(duringResolution ? { during: true, ...(this.duringAt !== null ? { at: this.duringAt++ } : {}) } : {}) });
     // 601.2c: every required target has a legal choice, judged before the costs are paid (601.2h comes later).
-    { const put = this.stack.items.find((i) => i.source.iid === iid && i.kind === 'spell'); if (put && !duringResolution) this.requireTargets(put.id); }
+    { const put = this.stack.items.find((i) => i.source.iid === iid && i.kind === 'spell'); if (put && !duringResolution) this.requireTargets(put.id, chosenFirst); }
     // A spell its caster doesn't own: who controls it is remembered on the card while it is a spell ("a card you didn't control").
     if (card.owner !== seat && !duringResolution) this.settleWith([{ type: 'choose', seat, iid, key: 'castBy', value: String(seat) }], []);
     // "When that mana is spent to cast a creature spell that shares a creature type with your commander, scry 1":
@@ -3834,7 +3841,7 @@ class Live {
     const withModes = modes ? { modes } : {};
     // 602.2b with 601.2c: targets before costs, when a cost changes the board (sacrifice, discard, loyalty…).
     const given = targets;
-    if (!byHand && !a.isManaAbility) targets = this.targetsFirst(stackItemFrom({ behaviour: b, face, index, sourceIid: iid, controller: seat, targets, ...withModes, ...(x !== undefined ? { cast: { x } } : {}) }), a.costs, targets);
+    if (!byHand && !a.isManaAbility) targets = this.targetsFirst(stackItemFrom({ behaviour: b, face, index, sourceIid: iid, controller: seat, targets, ...withModes, ...(x !== undefined ? { cast: { x } } : {}) }), a.costs, targets, false, this.usesUp(pay));
     const chosenFirst = targets === given ? [] : Object.entries(targets).flatMap(([k, v]) => (given[k]?.length ? [] : v.flatMap((t) => ('iid' in t ? [t.iid] : []))));
     let item: NewItem = { ...stackItemFrom({ behaviour: b, face, index, sourceIid: iid, controller: seat, targets, ...withModes, ...(x !== undefined ? { cast: { x } } : {}) }), ...(byHand ? { origin: 'player' as const } : {}) };
     // 602.2b: the costs are paid as it's activated; the ability exists even if its source is gone by then.
@@ -3913,7 +3920,7 @@ class Live {
     }
     this.stack = applyStack(this.stack, byHand ? { type: 'fix_add', seat, item, reason: 'activated by hand' } : { type: 'push', seat, item });
     const top = topItem(this.stack);
-    if (top && !byHand) this.requireTargets(top.id);
+    if (top && !byHand) this.requireTargets(top.id, chosenFirst);
     // 702.29c: discarding a card to pay for cycling is "cycling" it.
     const cycled: GameEvent[] = a.keyword && /cycling$/.test(a.keyword) && a.zone === 'hand' ? [{ kind: 'cycled', seat, obj: objInfo(this.table, iid)!, ...(x !== undefined ? { x } : {}) }] : [];
     if (costs.length) this.settleCosts(costs, cycled);

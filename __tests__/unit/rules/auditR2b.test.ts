@@ -106,7 +106,8 @@ it('a cast paid with Treasures is taken back whole when no target is chosen (734
   const field = () => s.t.players[0].zones.battlefield.map((x) => `${s.name(x)}${s.t.cards[x].tapped ? ' T' : ''}`);
   const was = field();
   s.put('Cyclonic Rift', 0, {}, { pay: ['Treasure:U', 'Treasure:U'], hold: true });
-  expect(field()).toEqual(['Island']);
+  expect(s.snap!.pending).toBeTruthy();
+  expect(field()).toEqual(was); // (Asked for its target before anything is paid: the Treasures are still there, 601.2c before 601.2h.)
   s.act({ kind: 'cancel', seat: 0 } as never);
   expect(field()).toEqual(was);
   expect(s.t.players[0].zones.hand.map((x) => s.name(x))).toContain('Cyclonic Rift');

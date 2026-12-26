@@ -104,7 +104,7 @@ function twin(name: string, asserts: string, rules: string, sort: string, whose:
       };
       if (tryOut(ids) === null) return;
       for (const x of ids) { const d = tryOut([x]); if (d !== null) { say(sort, `${nameIn(t, x)}; ${d}`); return; } }
-      say(sort, `${ids.map((x) => nameIn(t, x)).join(' + ')} together`);
+      say(sort, `${ids.map((x) => nameIn(t, x)).join(' + ')} together; ${tryOut(ids)}`);
     },
   };
 }
@@ -141,13 +141,13 @@ export const otherHalf = twin('only the half that is there counts', 'with an adv
     if (!shut.length) return null;
     const own = b(c.defId), join = (f: (x: typeof h[number], i: number) => string) => h.map(f).join(' // ');
     const def: CardDef = {
-      ...d, name: join((x, i) => (shut.includes(i) ? `${DECOY}${i}` : x.name)), manaCost: join((x, i) => (shut.includes(i) ? '{9}{P}' : x.manaCost ?? '')),
+      ...d, name: join((x, i) => (shut.includes(i) ? `${DECOY}${c.iid}-${i}` : x.name)), manaCost: join((x, i) => (shut.includes(i) ? '{9}{P}' : x.manaCost ?? '')),
       typeLine: join((x, i) => (shut.includes(i) && !room ? x.typeLine.replace(/ — .*/, ' — Adventure') : x.typeLine)),
     };
     return { def, behaviour: own ? { ...own, faces: room ? own.faces.map((f) => ({ ...f, abilities: f.abilities.map((a) => ('door' in a && a.door !== undefined && shut.includes(a.door as number) ? ({ kind: 'keyword', name: 'decoy', door: a.door } as unknown as typeof a) : a)) })) : own.faces.map((f, i) => (i === 1 ? { name: DECOY, abilities: [] } : f)) } : undefined };
   },
   // (The table writes the whole name of the card: that much is allowed to change.)
-  (x, s, ids) => ids.reduce((y, id) => { const h = halvesOf(s.before.defs[s.before.cards[id].defId])!; return y.split(`${DECOY}0`).join(h[0].name).split(`${DECOY}1`).join(h[1].name); }, x));
+  (x, s, ids) => ids.reduce((y, id) => { const h = halvesOf(s.before.defs[s.before.cards[id].defId])!; return y.split(`${DECOY}${id}-0`).join(h[0].name).split(`${DECOY}${id}-1`).join(h[1].name); }, x));
 
 /** 708.2: a face-down permanent has no name and no colours, whatever is printed under it. */
 export const underFaceDown = twin('a face-down card tells nothing', 'with the name, colours, size and subtypes under a face-down permanent made others, every step comes out the same', '708.2, 708.5', 'what is under a face-down card counts',

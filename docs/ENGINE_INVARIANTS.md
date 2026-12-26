@@ -84,7 +84,7 @@ aren't the same measure:
 | Staged interactions of rounds 1 to 4 | 24,696 | 229 | 7, all explained below |
 | Staged interactions of round 5 | 9,172 | see "Round 5" | 1, explained below; and 6,310 (in 17 scenes) because the script trimmed the libraries or set the turn by hand |
 | Replay library, 329 games and scenes | 6,269 | 62 | 10, all in 5 scenes that start from a table no game reaches |
-| The stability gate's 300 games (cheap checks) | 69,731 | 234 | 0 |
+| The stability gate's 300 games (cheap checks at every step, the comparing ones at one in 40) | 69,427 | 234 | 0 |
 | Small decks, 200 games (cards meeting over and over) | 36,677 | 24 with the checks extended after round 5 | 4: one repaired since, three explained below |
 | Small decks, 200 new games | 36,939 | 77 in the first 300 of such games | 1, explained below |
 
@@ -103,6 +103,10 @@ By check, as each kind was first seen, over all of them:
 | the other checks | 0 to 2 each | Kept: they are cheap and say what a later change must not break |
 
 Tests of the faults found: `invariantsFaults.test.ts`, `invariantsPrinted.test.ts`; of round 5's: `auditR5.test.ts`. Each fails on the engine before its repair.
+
+The gate's last full run found one more: with a Treasure among what pays, a spell asked for its targets after paying, so the Treasure couldn't be
+aimed at and a mode with nothing else to aim at was offered and then refused (601.2c comes before 601.2h). Targets come first now. It also showed a slip of
+a check: two cards with a hidden half changed at once were put back under one name.
 
 **Tightened because they were too strict**: a permanent goaded or a color chosen again (it lasts longer, so it is said); combat steps after a second
 declaration; a refusal in the question's own words ("choose at most …"); a face-down card an effect shows to everyone; a copy of the same card; the actor

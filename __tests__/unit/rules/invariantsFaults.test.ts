@@ -1,4 +1,5 @@
 /** Faults the general checks found (docs/ENGINE_INVARIANTS.md), each with the scene it was found in made small. */
+import { predefinedTokenDef } from '../../../rules/engine/tokens';
 import { Watch, type Violation } from '../../../rules/scripts/invariants';
 import { Stage, stageWatch } from '../../../rules/scripts/audit/stage';
 
@@ -106,4 +107,17 @@ it('damage takes off as many loyalty counters as there are, and the log says tha
   s.put('Lightning Bolt', 0, {}, { pay: ['Mountain'] }); s.settle();
   expect(s.t.players[1].zones.graveyard).toContain(walker);
   expect(violations()).toEqual([]);
+});
+
+it('a Treasure that pays for a spell can be its target: targets come before costs (601.2c, 601.2h, 608.2b)', () => {
+  const s = new Stage('t', [{ battlefield: ['Mountain'], hand: ['Abrade'] }, { battlefield: ['Lab Bear'] }]);
+  s.setup({ type: 'token_create', seat: 0, count: 1, def: predefinedTokenDef('Treasure')! });
+  const asked: string[][] = [];
+  s.will(/choose 1 for Abrade/, { modes: [1] });
+  s.will(/target/i, (q) => { const a = 'among' in q ? q.among : []; asked.push(a); return a as never; }, 0, true);
+  const treasure = s.find('Treasure', 0, 'battlefield');
+  s.put('Abrade', 0, {}, { pay: ['Mountain', 'Treasure'] }); s.settle();
+  expect(asked[0]).toEqual([treasure]);
+  expect(s.t.players[0].zones.graveyard.map((x) => s.t.defs[s.t.cards[x].defId].name)).toContain('Abrade');
+  expect(s.snap!.stack.items).toEqual([]);
 });
