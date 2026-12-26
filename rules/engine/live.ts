@@ -55,7 +55,7 @@ import { detectAndRemember, enchantsPlayer, happenedIf, isSaga, keywordsOf, reco
 import { defaultAnswer } from './sandbox';
 import { shuffleEvents } from './search';
 import { canAdvance, hasPriority, startNextStep } from './turn';
-import { activationKey, activationProblem, hasFlash, restrictionHolds, timingProblem, type TimedAction } from './timing';
+import { activationKey, activationProblem, activationsThisTurn, hasFlash, restrictionHolds, timingProblem, type TimedAction } from './timing';
 import { canAct, canRespond } from './autopass';
 import { mark, PART } from '../stack/parts';
 import { compare as compareNumbers, creatureTypes, fitsObject, groupWords, lastSize, objInfo, type ObjInfo, type SpellTarget } from './objects';
@@ -3543,7 +3543,7 @@ class Live {
     // 702.184a: the creature tapped to station is "that creature" for the ability.
     const crewedBy = a.keyword === 'station' ? costs.flatMap((e) => (e.type === 'tap' && e.tapped ? e.iids : [])).find((x) => x !== iid) : undefined;
     if (crewedBy) item = { ...item, context: { iid: crewedBy, player: seat } };
-    if (a.oncePerTurn && !byHand) this.markUsed(activationKey(this.view, iid, face, index));
+    if (a.oncePerTurn && !byHand) { const key = activationKey(this.view, iid, face, index), n = activationsThisTurn(this.view, key); this.markUsed(n ? `${key}#${n + 1}` : key); }
     // 606.3: count this planeswalker's loyalty activation for the turn.
     if (a.costs.some((c) => c.kind === 'loyalty')) {
       const entered = this.snap.overlay.entered?.[iid]?.seq ?? 0;

@@ -713,6 +713,8 @@ export type StaticEffect =
   /** "You may activate abilities of creatures you control as though they had haste." */
   | { kind: 'activate_as_though_haste'; what: ObjectSpec }
   | { kind: 'legend_rule_off'; what: ObjectSpec }
+  /** "Creatures you control can boast twice during each of your turns rather than once" (702.142a): an "only once each turn" ability with this `keyword` of the permanents fitting `what` may be activated `times` times; `during`: only in turns of this static's controller. */
+  | { kind: 'activate_more'; what: ObjectSpec; keyword: string; times: number; during?: 'your_turn' }
   /** "Permanents entering don't cause abilities of permanents your opponents control to trigger": events of this kind (`cause`) trigger no ability of the permanents of `whose` (relative to this static's controller). */
   | { kind: 'no_triggers'; cause: TriggerEvent; whose: 'opponent' | 'you' | 'any' }
   | { kind: 'grant_player'; who: Who; keywords: string[] }
@@ -795,7 +797,7 @@ export type Ability =
       effects: Effect[];
       isManaAbility: boolean;
       timing?: 'sorcery' | 'instant';
-      /** The keyword this ability spells out (Equip {2}: 'equip'), when the engine expanded one; 'exhaust' on an "Exhaust — cost: effect" ability (702.177a: activate only once). */
+      /** The keyword this ability spells out (Equip {2}: 'equip'), when the engine expanded one; 'exhaust' on an "Exhaust — cost: effect" ability (702.177a: activate only once); 'boast' on a boast ability (702.142a: with `oncePerTurn` and "attacked this turn" as its restriction). */
       keyword?: string;
       /** "Activate only if you control five or more lands." */
       restriction?: Condition;

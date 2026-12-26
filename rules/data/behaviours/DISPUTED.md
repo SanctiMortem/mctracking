@@ -24,7 +24,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Kazuul, Tyrant of the Cliffs** — attacks on you or your planeswalkers (being the defending player)
 - **Norn's Annex** — attacks on you or your planeswalkers (being the defending player)
 - **Necromancy** — becomes an Aura attached to the returned creature; flash with sacrifice at cleanup
-- **Birgi, God of Storytelling // Harnfel, Horn of Bounty** — boast twice each turn
 - **Unable to Scream** — cant action: be turned face up
 - **Case of the Locked Hothouse** — Case solved state
 - **Detective's Phoenix** — cast from graveyard only with a named keyword cost

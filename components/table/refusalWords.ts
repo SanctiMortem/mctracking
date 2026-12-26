@@ -9,6 +9,7 @@ import { tw, twHas } from './words';
 const SHAPES: [RegExp, string, string[]][] = [
   [/^that ability works only while it is on the battlefield$/, 'onlyBattlefield', []],
   [/^activate only once each turn$/, 'onceTurn', []],
+  [/^activate only (\d+) times each turn$/, 'timesTurn', ['n']],
   [/^activate only if (.+)$/, 'onlyIf', ['what']],
   [/^an exhaust ability can be activated only once$/, 'exhaust', []],
   [/^a power-up ability can be activated only once$/, 'powerUp', []],

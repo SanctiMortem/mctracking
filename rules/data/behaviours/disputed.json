@@ -1148,12 +1148,6 @@
    "missing": "targets with different mana values"
   },
   {
-   "oracleId": "fb81e4d3-1d8c-4779-be62-87cf49277e51",
-   "name": "Birgi, God of Storytelling // Harnfel, Horn of Bounty",
-   "batch": "night2-001",
-   "missing": "boast twice each turn"
-  },
-  {
    "oracleId": "1fef13d8-5da2-46a6-91ed-7a31bd46e538",
    "name": "Bumi, Unleashed",
    "batch": "night2-001",

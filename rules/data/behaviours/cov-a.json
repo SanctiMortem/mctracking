@@ -1,0 +1,81 @@
+{
+ "batch": "cov-a",
+ "createdAt": "2026-12-25T18:00:00.000Z",
+ "by": "coverage builder A",
+ "records": {
+  "fb81e4d3-1d8c-4779-be62-87cf49277e51": {
+   "name": "Birgi, God of Storytelling // Harnfel, Horn of Bounty",
+   "typeLine": "Legendary Creature — God // Legendary Artifact",
+   "faces": [
+    {
+     "name": "Birgi, God of Storytelling",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell"
+        },
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{R}"
+         ],
+         "persists": "end_of_turn"
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "activate_more",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        },
+        "keyword": "boast",
+        "times": 2,
+        "during": "your_turn"
+       }
+      }
+     ]
+    },
+    {
+     "name": "Harnfel, Horn of Bounty",
+     "manaCost": "{4}{R}",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "discard",
+         "amount": 1
+        }
+       ],
+       "effects": [
+        {
+         "kind": "impulse",
+         "who": "you",
+         "from": "you",
+         "amount": 2,
+         "mode": "play",
+         "until": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "702.142a: the once-each-turn limit of boast abilities is raised to twice, on your own turns only."
+  }
+ }
+}

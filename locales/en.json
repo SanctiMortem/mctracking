@@ -2858,7 +2858,8 @@
       "otherChoice": "that ability belongs to {{name}}, which wasn't chosen for it",
       "tapAnother": "you need another untapped creature to tap",
       "sacrificeNames": "it needs {{n}} to sacrifice with different names",
-      "noReveal": "you have no {{what}} in hand to reveal"
+      "noReveal": "you have no {{what}} in hand to reveal",
+      "timesTurn": "activate only {{n}} times each turn"
     },
     "sheets": {
       "emblemSub": "Emblem · stays for the rest of the game",

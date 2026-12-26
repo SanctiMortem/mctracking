@@ -2858,7 +2858,8 @@
       "otherChoice": "esa habilidad es de {{name}}, que no se eligió",
       "tapAnother": "necesitas otra criatura enderezada que girar",
       "sacrificeNames": "necesita sacrificar {{n}} con nombres distintos",
-      "noReveal": "no tienes en la mano nada que mostrar para ello ({{what}})"
+      "noReveal": "no tienes en la mano nada que mostrar para ello ({{what}})",
+      "timesTurn": "solo se activa {{n}} veces cada turno"
     },
     "sheets": {
       "emblemSub": "Emblema · se queda el resto de la partida",

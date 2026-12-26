@@ -419,6 +419,7 @@ function ruleWords(r: StaticEffect): string {
     case 'cast_as_though_flash': return `${whoWords(r.who)} may cast ${specWords(r.what, true)} as though they had flash`;
     case 'no_max_hand_size': return `${whoWords(r.who)} ${r.who === 'you' ? 'have' : 'has'} no maximum hand size`;
     case 'extra_land': return `${whoWords(r.who)} may play ${r.amount} more land${r.amount === 1 ? '' : 's'}`;
+    case 'activate_more': return `${specWords(r.what, true)} can ${r.keyword} ${r.times === 2 ? 'twice' : `${r.times} times`} each turn`;
     case 'unparsed': return r.text;
     default: return `${about ? `${about}: ` : ''}${r.kind.replace(/_/g, ' ')}`;
   }

@@ -314,6 +314,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       can_be_commander: {},
       activate_as_though_haste: { what: 'ObjectSpec' },
       legend_rule_off: { what: 'ObjectSpec' },
+      activate_more: { what: 'ObjectSpec', keyword: 'string', times: 'number', during: `'your_turn'?` },
       no_triggers: { cause: 'TriggerEvent', whose: `'opponent'|'you'|'any'` },
       grant_player: { who: 'Who', keywords: 'string[]' },
       untap_during: { what: 'ObjectSpec', when: `'each_other_untap_step'` },

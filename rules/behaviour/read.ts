@@ -2237,7 +2237,7 @@ export function readLine(rawLine: string, isSpell: boolean, ctx: ReaderContext):
   if (boast) {
     const read = readLine(boast[1], false, ctx);
     return read.length === 1 && read[0].kind === 'activated' && !read[0].restriction
-      ? [{ ...read[0], oncePerTurn: true, restriction: { kind: 'this_turn', event: { on: 'attacks', what: { quantifier: 'this' } } } }] : [{ kind: 'unparsed', text: rawLine }];
+      ? [{ ...read[0], keyword: 'boast', oncePerTurn: true, restriction: { kind: 'this_turn', event: { on: 'attacks', what: { quantifier: 'this' } } } }] : [{ kind: 'unparsed', text: rawLine }];
   }
   activeCtx = ctx;
   // 702.178a: "Max speed — [ability]" works only while its controller's speed is 4, and the engine doesn't track speed
