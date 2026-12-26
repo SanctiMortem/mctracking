@@ -881,13 +881,13 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     const why = (what: TimedAction, of = iid) => whenOf(what, of) ?? cantDo(g.state, catalog.behaviourOf, SEAT, of, what) ?? undefined;
     // "You may play lands from your graveyard", "you may play lands and cast spells from the top of your library".
     /** The permanent whose rule lets it be cast from there, and from where: on its Cast button. */
-    let byCard: string | undefined;
+    let byCard: string | undefined, castFromTop = false;
     if (zone && zone !== 'hand' && zone !== 'battlefield' && !onStack) {
       const from = playFrom({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, iid, isLand ? 'land' : 'cast');
       const where = from?.zone === 'library' ? 'the top of your library' : `your ${from?.zone}`;
       if (from && !isLand && zone !== 'library') byCard = `from ${where} (${from.source})`;
       if (from && isLand) { const d = why({ kind: 'land' }); out.push({ label: 'Play land', hint: d ?? `from ${where} (${from.source})`, disabled: d, onPress: () => { act({ kind: 'play_land', seat: SEAT, iid }); } }); }
-      if (from && !isLand && zone === 'library') { const d = why({ kind: 'cast' }); out.push({ label: 'Cast', hint: d ?? `from ${where} (${from.source})`, disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid }); } }); }
+      if (from && !isLand && zone === 'library') { castFromTop = !from.used; const d = why({ kind: 'cast' }); out.push({ label: 'Cast', hint: d ?? `from ${where} (${from.source})`, disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid }); } }); }
     }
     if (zone && zone !== 'battlefield' && (zone !== 'library' || grant) && !onStack) {
       // 716.3d: a land exiled on an adventure is played from there (a land drop), by the player who cast its Adventure.
@@ -976,7 +976,8 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       if (plain >= 0) out[plain] = { ...out[plain], label: `Cast · ${tw('cast.plotted')}`, hint: d ?? tw('cast.plottedFree'), disabled: d };
     }
     // 702.37c / 702.168a: morph, megamorph, disguise: cast face down for {3} from the hand.
-    if (zone === 'hand' && !onStack) {
+    // (From the top of the library too, when a card lets you cast it from there: the face-down spell is a creature spell, 708.4.)
+    if ((zone === 'hand' || (zone === 'library' && castFromTop)) && !onStack) {
       const up = faceUpCost(g.state, catalog.behaviourOf, iid);
       if (up && up.how !== 'manifest' && up.how !== 'cloak') {
         const d = whenOf({ kind: 'cast' });

@@ -1,4 +1,5 @@
 /** Engine audit, round 4 (docs/ENGINE_AUDIT.md): faults the round found. */
+import { viewFor } from '../../../game/view';
 import { Stage } from '../../../rules/scripts/audit/stage';
 
 jest.setTimeout(120000);
@@ -73,4 +74,16 @@ it('R4-082: cast with its back face up, it enters that way: not said to transfor
   const lines = s.lines.join('\n');
   expect(lines).toMatch(/Dorothea's Retribution is face up/);
   expect(lines).not.toMatch(/Transformed/);
+});
+
+it('R4-130: a creature with disguise is cast face down from the top of the library, unnamed to the others (702.168a, 708.4)', () => {
+  const s = new Stage('t', [{ battlefield: ['Yarus, Roar of the Old Gods', 'Elven Chorus', 'Forest', 'Forest', 'Forest'], library: ['Experiment Twelve', 'Forest'] }, {}]);
+  const x = s.find('Experiment Twelve', 0, 'library');
+  s.act({ kind: 'cast', seat: 0, iid: x, info: { faceDown: 'disguise' }, pay: { sources: s.sources(['Forest', 'Forest', 'Forest'], 0) } } as never, 'casts it face down');
+  expect(s.snap!.stack.items.map((i) => i.source.name)).toEqual([expect.stringMatching(/^Face-down/)]);
+  expect(JSON.stringify(viewFor(s.t, 1))).not.toContain('Experiment Twelve');
+  s.settle();
+  expect(s.t.players[0].zones.battlefield).toContain(x);
+  expect(s.t.cards[x].faceDown).toBe(true);
+  expect(s.lines.filter((l) => /^\s*(log|note):/.test(l)).join()).not.toMatch(/Experiment Twelve/);
 });

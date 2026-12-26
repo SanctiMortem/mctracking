@@ -3167,10 +3167,11 @@ class Live {
   private castFaceDown(seat: SeatId, iid: string, how: 'morph' | 'megamorph' | 'disguise', zone: ZoneId, pay?: Payment) {
     const card = this.table.cards[iid];
     // 702.37c, 702.168a: from any zone it could be cast from (the command zone, with the tax on top of {3}: 903.8).
-    if (zone === 'library') throw new Error('Cast it face down from your hand, command zone, graveyard or exile (702.37c); from the library, do it by hand');
     if (!faceUpCost(this.table, this.behaviourOf, iid)) throw new Error(`${this.table.defs[card.defId]?.name}: it has no morph or disguise`);
     this.checkTiming(seat, iid, { kind: 'cast' });
-    this.settleWith([{ type: 'flip', seat, iid, faceDown: true }], []);
+    // From the top of the library (a permission checked before this): it leaves face down, so nobody else reads it (708.4).
+    if (zone === 'library') this.settleWith([{ type: 'move', seat: card.owner, iids: [iid], to: 'exile', asSpell: true, faceDown: true }], []);
+    if (!this.table.cards[iid].faceDown) this.settleWith([{ type: 'flip', seat, iid, faceDown: true }], []);
     const name = publicName(this.table, iid);
     const cast: CastInfo = { from: zone, faceDown: how, ...(pay?.self ? {} : { manaSpent: 3 }) };
     this.tapSources(seat, pay);
