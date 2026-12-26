@@ -196,7 +196,7 @@ export default scenes([
     play: (s) => {
       s.casts('Lab Kill', 3, { at: 'The Balrog of Moria' }); s.resolve(); s.mark('it died');
       s.casts('Lab Bounce', 1, { at: 'Lab Dragon' }); s.resolve();
-      s.yes(0); s.choose(0, 'Lab Ox'); s.choose(0, 'Lab Bear'); s.resolve(); s.mark('exiled');
+      s.yes(0); s.choose(0, 'Lab Ox', 'Lab Bear'); s.resolve(); s.mark('exiled');
       s.casts('Lab Blink', 2, { at: 'Lab Ox' }); s.all_();
     },
     facts: [
@@ -336,7 +336,7 @@ export default scenes([
     setup: 'You: Corpse Knight, Elas il-Kor, Sadistic Pilgrim, Lab Bear; Eerie Interlude in hand. Opp: Essence Warden. Cara: Soulherder. Everybody at 40.',
     steps: ['You casts Eerie Interlude on all three of You\'s creatures and it resolves', "The game goes to You's end step; everything resolves"],
     seats: [{ battlefield: ['Corpse Knight', 'Elas il-Kor, Sadistic Pilgrim', 'Lab Bear'], hand: ['Eerie Interlude'] }, { battlefield: ['Essence Warden'] }, { battlefield: ['Soulherder'] }],
-    play: (s) => { s.choose(0, 'Corpse Knight', 'Elas il-Kor, Sadistic Pilgrim', 'Lab Bear'); s.casts('Eerie Interlude'); s.all_(); s.mark('exiled'); s.go('end'); s.all_(); },
+    play: (s) => { s.choose(0, 'Corpse Knight', 'Elas il-Kor, Sadistic Pilgrim', 'Lab Bear'); s.casts('Eerie Interlude'); s.all_(); s.mark('exiled'); s.go('main2'); s.pass(3); s.all_(); },
     facts: [
       { ask: 'Power and toughness of Soulherder once Eerie Interlude has resolved', be: '4/4', rule: '603.2c', at: 'exiled', see: (s) => s.pt('Soulherder') },
       { ask: "Opp's life once Eerie Interlude has resolved", be: 40, rule: '700.4', at: 'exiled', see: (s) => s.life(1) },
@@ -537,7 +537,7 @@ export default scenes([
     seats: [{ battlefield: ['Dour Port-Mage', 'Lab Bear', 'Lab Ox'], hand: ['Guardian of Faith', 'Eerie Interlude'] }, { battlefield: ['Essence Warden'] }, {}],
     play: (s) => {
       s.choose(0, 'Lab Ox'); s.casts('Guardian of Faith'); s.all_(); s.mark('phased'); s.choose(0, 'Dour Port-Mage', 'Lab Bear'); s.casts('Eerie Interlude'); s.all_(); s.mark('exiled');
-      s.go('end'); s.all_(); s.mark('end step'); s.turnOf(0, 'main1');
+      s.go('main2'); s.pass(3); s.all_(); s.mark('end step'); s.turnOf(0, 'main1');
     },
     facts: [
       { ask: "How many cards are in You's hand once Guardian of Faith's trigger has resolved?", be: 1, rule: '702.26d', at: 'phased', see: (s) => s.handSize(0) },
