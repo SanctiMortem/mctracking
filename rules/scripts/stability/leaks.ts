@@ -16,6 +16,7 @@ import { diff, diffPaths } from '@/components/table/soloLogFormat';
 import { leakedNames } from '../judge-sim/referee';
 
 const SECRET = 'secret-def';
+const CARD_ID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
 /** Steps a card named in a question has to be shown to everyone. */
 const WAIT = 12;
 const HIDDEN_ZONES = ['hand', 'library'] as const;
@@ -103,13 +104,16 @@ export class LeakCheck {
 
     // Ids. (`defs` is what it was shown; the cards themselves were compared above.)
     const s = snap(view);
-    const said = JSON.stringify([view.players, view.rules]);
+    const open = JSON.stringify([view.players, { ...s, private: {} }]);
+    const said = open + JSON.stringify(s?.private ?? null);
     const shownDefs = new Set(Object.keys(view.defs));
     const defs = new Set(hidden.map((iid) => after.cards[iid].defId).filter((x) => !shownDefs.has(x) && !known.has(after.defs[x]?.name)));
-    for (const x of defs) if (said.includes(x)) out.push(`the definition of ${after.defs[x]?.name}, hidden from it, is in its view`);
+    // (Ids of cards are all of one form: found in one reading; any other is looked for by itself.)
+    const there = defs.size ? new Set(said.match(CARD_ID) ?? []) : new Set<string>();
+    for (const x of defs) if (x.length === 36 && x.replace(CARD_ID, '') === '' ? there.has(x) : said.includes(x)) out.push(`the definition of ${after.defs[x]?.name}, hidden from it, is in its view`);
     if (after.hiddenIds) {
       // (Its own question may name cards it is looking at: their ids are the answer.)
-      const found = new Set(JSON.stringify([view.players, { ...s, private: {} }]).match(/"c\d+"/g) ?? []);
+      const found = new Set(open.match(/"c\d+"/g) ?? []);
       for (const iid of hidden) if (!after.cards[iid].faceDown && found.has(`"${iid}"`)) out.push(`the id of ${after.defs[after.cards[iid].defId]?.name} (${iid}), hidden from it, is in its view: ${pathsOf(view.rules, iid).join(', ')}`);
       const sent = new Set(ids.join('').match(/"c\d+"/g) ?? []);
       for (const iid of hidden) if (!revealed.has(iid) && !view.cards[iid] && sent.has(`"${iid}"`) && !viewFor(before, seat).cards[iid]) out.push(`the id of ${after.defs[after.cards[iid].defId]?.name} (${iid}), hidden from it, is in an event it was sent`);
@@ -121,7 +125,9 @@ export class LeakCheck {
       const words = [...texts, s?.pending?.text ?? '', ...(s?.recent ?? []), ...(s?.stack.items.map((i) => `${i.source.name} ${i.text}`) ?? []), ...wordsIn(s?.private)];
       // A spell being cast, a land being played or a card found that enters the battlefield is public from the moment it is begun
       // (601.2a, 305.1), though the table moves it only once its questions are answered: told apart by what becomes of it.
-      for (const n of leakedNames(words, secret, [...known])) if (!this.early[seat].has(n)) this.early[seat].set(n, { left: WAIT, words: `it reads "${n}", a card hidden from it: ${words.find((w) => leakedNames([w], new Set([n]), [...known]).length)?.slice(0, 200)}` });
+      const all = words.join('\n');
+      const near = new Set([...secret].filter((n) => all.includes(n))); // (whether it is really read, in its own right, is judged next)
+      if (near.size) for (const n of leakedNames(words, near, [...known])) if (!this.early[seat].has(n)) this.early[seat].set(n, { left: WAIT, words: `it reads "${n}", a card hidden from it: ${words.find((w) => leakedNames([w], new Set([n]), [...known]).length)?.slice(0, 200)}` });
     }
     for (const [n, e] of this.early[seat]) {
       if (known.has(n)) this.early[seat].delete(n);

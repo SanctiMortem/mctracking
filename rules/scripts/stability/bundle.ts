@@ -15,6 +15,6 @@ export function bundle(entry: string, outfile: string): void {
 
 export const bundledEnv = (): NodeJS.ProcessEnv => ({ RULES_GENERATED: path.join(root, 'rules/data/generated'), NODE_PATH: path.join(root, 'node_modules'), ...process.env });
 
-export function runBundled(file: string, args: string[], nodeArgs: string[], opts: SpawnOptions): ChildProcess {
+export function runBundled(file: string, args: string[], nodeArgs: string[], opts: Omit<SpawnOptions, 'env'> & { env?: Record<string, string> }): ChildProcess {
   return spawn(process.execPath, [...nodeArgs, file, ...args], { ...opts, env: { ...bundledEnv(), ...opts.env } });
 }

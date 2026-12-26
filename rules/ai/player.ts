@@ -32,7 +32,7 @@ import { isPlaceholder } from '@/game/view';
 import { charsFor, summoningSick, type CharsOf } from '@/rules/engine/characteristics';
 import { attackChoices, blockChoices, blockRestriction, combatDamageOf, mustBlockAttacker } from '@/rules/engine/combat';
 import { altCosts, overloaded } from '@/rules/engine/altCosts';
-import { modalCostsOf, modeExtras, spellCost } from '@/rules/engine/costs';
+import { modalCostsOf, modeExtras, optionalCosts, spellCost } from '@/rules/engine/costs';
 import { activationProblem, hasFlash, landsLeft, timingProblem } from '@/rules/engine/timing';
 import { activatesAsThoughHaste, exiledWithGrant, playerCant, playFrom, untapDuring } from '@/rules/engine/restrictions';
 import { keywordCost } from '@/rules/engine/keywordAbilities';
@@ -151,6 +151,8 @@ type LegalTargets = NonNullable<ReturnType<typeof targetCheck>['legal']>;
 
 /** Paying life for mana stops when it would leave less than this. */
 const SAFE_LIFE = 5;
+/** Damage or life a mana ability costs its controller as it makes the mana (a painful land). */
+const manaHarm = (e: Effect): number => ((e.kind === 'damage' && e.to === 'you') || (e.kind === 'lose_life' && e.who === 'you') ? (typeof e.amount === 'number' ? e.amount : 0) : 0);
 
 export interface AiOptions {
   weights?: Weights;
@@ -558,6 +560,7 @@ export class AiPlayer implements Opponent {
     const out: ManaSource[] = [];
     m.sources.set(exclude ?? '', out);
     m.specific ??= new Map();
+    let harm = 0; // (what tapping everything listed so far deals to it: never as much as its life)
     for (const iid of view.players.flatMap((p) => p.zones.battlefield)) {
       const c = view.cards[iid];
       // (A face-down land that is a Forest now taps for its mana, 305.6: `now` leaves out what the card itself says, 708.2.)
@@ -571,6 +574,7 @@ export class AiPlayer implements Opponent {
       // Every {T} mana ability of the permanent (a painland's {C} and its coloured one, a talisman's): one source
       // for the permanent, making any of their colours; the pay step then picks the harmless ability that will do.
       const mine: ManaSource[] = [];
+      let most = 0;
       (b?.faces[c.faceIndex]?.abilities ?? []).forEach((a, index) => {
         if (a.kind !== 'activated' || !a.isManaAbility || !(a.costs.some((x) => x.kind === 'tap') || onlySacrifice(a, chars, iid))) return;
         // (A point of life for the mana, Mana Confluence: used, tapped after the painless ones, while there is life to spare.)
@@ -580,6 +584,9 @@ export class AiPlayer implements Opponent {
         if (activationProblem(ev, this.behaviourOf, this.seat, iid, c.faceIndex, index, a, b?.name)) return;
         const makes = abilityMana(ev, this.behaviourOf, this.seat, iid, a.effects);
         if (!makes || !poolTotal(makes)) return;
+        const hurt = lifeCost + a.effects.reduce((n, e) => n + manaHarm(e), 0);
+        if (hurt && harm + hurt >= view.players[this.seat].life) return;
+        most = Math.max(most, hurt);
         const options = this.coloursOf(view, iid, a.effects);
         // (One that can make itself a creature is tapped after the mana rocks: untapped, it may attack once the spells are cast.)
         const mayFight = landCard(view, iid) && !!b?.faces[c.faceIndex]?.abilities.some((x) => x.kind === 'activated' && !!this.selfAnimation(x.effects));
@@ -587,6 +594,7 @@ export class AiPlayer implements Opponent {
         mine.push({ iid, index, makes, ...(options.length ? { options } : {}), rank: tapReluctance(ev, chars, iid, a, b!.faces[c.faceIndex].abilities) + (mayFight && !this.isCreature(chars, iid) ? 0.8 : 0) + fighter + (lifeCost ? 1.6 : 0) });
       });
       if (!mine.length) continue;
+      harm += most;
       mine.sort((x, y) => x.rank - y.rank || x.index - y.index);
       m.specific!.set(iid, mine);
       out.push(asOneSource(mine));
@@ -3506,6 +3514,19 @@ export class AiPlayer implements Opponent {
         return ok;
       }
       case 'number': {
+        // "Pay it how many times?" (squad, replicate, multikicker) of the spell being cast: as often as there is mana for it.
+        const paid = /how many times/i.test(q.text) && this.lastTry.startsWith('cast:') ? this.lastTry.slice(5) : null;
+        const cost = paid ? optionalCosts(this.ev(view), this.behaviourOf, paid).find((o) => o.max > 1 && o.mana && !o.other.length) : undefined;
+        if (paid && cost) {
+          const affords = (k: number) => {
+            const both = spellCost(this.ev(view), this.behaviourOf, this.seat, paid, this.pendingX ?? 0, null, [{ mana: cost.mana.repeat(k), label: cost.key }]);
+            return !!both && (payFromPool(s.pool?.[String(this.seat)], both.parts) || !!this.pick(view, both.parts, [{ kind: 'spell', iid: paid }]));
+          };
+          let k = 0;
+          while (k < 10 && affords(k + 1)) k++;
+          set(`${k} times`);
+          return k;
+        }
         const x = /\bX\b/.test(ask) ? this.pendingX : 1;
         set(`number ${x}`);
         return x;

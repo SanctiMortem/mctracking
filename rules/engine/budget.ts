@@ -32,6 +32,11 @@ export const BUDGET = {
    * active player, to another player, and while an answer already given is still to be used further on.
    */
   pause: { active: 0.5, other: 0.7, answer: 0.9 },
+  /**
+   * The same by the clock comes at this part of those shares (not `answer`): nothing on the screen answers while a step
+   * runs, so a pile stops after two seconds. At half of `ms`, four, it passed for a table that takes no taps any more.
+   */
+  pauseClock: 0.5,
 };
 
 interface Budget { from: number; deadline: number; rounds: Map<string, number>; checks: number; limit: number; work: number }
@@ -67,10 +72,10 @@ let cuts = 0;
 export const clockCuts = (): number => cuts;
 
 /** Is more than this share of the step's time or work used (1 = all; never outside a step)? What can stop halfway stops then, before the limit. */
-export function budgetOver(share: number): boolean {
+export function budgetOver(share: number, /** The share of the time, when it isn't the same. */ clock = share): boolean {
   if (!active) return false;
   if (active.work / BUDGET.work > share) return true;
-  if ((Date.now() - active.from) / Math.max(1, active.deadline - active.from) <= share) return false;
+  if ((Date.now() - active.from) / Math.max(1, active.deadline - active.from) <= clock) return false;
   cuts++;
   return true;
 }

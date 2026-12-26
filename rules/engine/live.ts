@@ -143,7 +143,8 @@ export interface RulesSnapshot {
   /** Plain-language steps the engine left to the players, newest last. */
   notes: string[];
   /** Per seat: the full question being asked of that seat. Only that seat sees it (game/view.ts). */
-  private: Record<string, { question?: Question; /** The question waiting under the one being asked (`pending.under`), asked again when that one is dropped or answered. */ under?: Question }>;
+  private: Record<string, { question?: Question; /** The question waiting under the one being asked (`pending.under`), asked again when that one is dropped or answered. */ under?: Question;
+    /** What chance gave the action that asks (a shuffle, a card picked at random), for its replay with the answer. It never leaves the engine: not even the seat asked is sent it (game/view.ts). */ drawn?: number[] }>;
   /** Spells cast this turn per seat (type lines), for "first spell each turn". */
   casts: Record<string, string[]>;
   /** What this step left to the players (the newest of `notes`), shown on the board until dismissed. */
@@ -4589,9 +4590,10 @@ class Live {
    * Once stopped, the step is over (said once). While an answer given to a question further on is still to be used
    * (the step runs again from its start to get there), it stops only at the last moment: a pause would drop it.
    */
-  pausesHere(share: number): boolean {
+  pausesHere(who: 'active' | 'other'): boolean {
     if (this.paused) return true;
-    if (!budgetOver(this.replay.length ? Math.max(share, BUDGET.pause.answer) : share)) return false;
+    const until = this.replay.length ? 'answer' : who;
+    if (!budgetOver(BUDGET.pause[until], until === 'answer' ? undefined : BUDGET.pause[until] * BUDGET.pauseClock)) return false;
     this.paused = true;
     this.note(`${this.stack.items.length} more on the stack: pass to go on resolving`);
     return true;
@@ -4617,7 +4619,7 @@ class Live {
         // "Resolve one": this player passed for the top item only; this is their next priority with more to come.
         if ((this.snap.stopAfter ?? []).includes(seat)) return;
         // (Only once this step got somewhere; with the active player if possible: the turn is theirs.)
-        if (resolved && this.pausesHere(seat === this.table.activeSeat ? BUDGET.pause.active : BUDGET.pause.other)) return;
+        if (resolved && this.pausesHere(seat === this.table.activeSeat ? 'active' : 'other')) return;
         const waiting = this.stack.items;
         this.pass(seat);
         resolved ||= waiting.some((x) => !this.stack.items.some((y) => y.id === x.id));
@@ -5227,7 +5229,7 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
     const { pending: _asked, ...rest } = current;
     void _asked;
     const under: RulesSnapshot = { ...rest, ...underneath(current, p) };
-    return runStep({ ...table, rules: under as unknown as NonNullable<TableState['rules']> }, p.action, behaviourOf, action.answer === WITHDRAWN ? [...p.answers] : [...p.answers, action.answer], current, rng);
+    return runStep({ ...table, rules: under as unknown as NonNullable<TableState['rules']> }, p.action, behaviourOf, action.answer === WITHDRAWN ? [...p.answers] : [...p.answers, action.answer], current, rng, current.private?.[String(p.seat)]?.drawn);
   }
   // What became of a payment is written by the engine, never sent.
   if (action.kind === 'answer' && isPaidFact(action.answer)) return { events: [], error: 'That is not an answer' };
@@ -5237,7 +5239,11 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
   return runStep(table, action, behaviourOf, [], current, rng);
 }
 
-function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourOf, answers: Answer[], asked: RulesSnapshot | null, rng: Rng = defaultRng): RulesStepResult {
+function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourOf, answers: Answer[], asked: RulesSnapshot | null, chance: Rng = defaultRng, /** What chance gave this action before it asked: the same again. */ drawn: number[] = []): RulesStepResult {
+  // The action runs again from its start with each answer: the library it shuffled, or the card it picked at random,
+  // before the question has to come out the same (the question was about that very card).
+  const draws: number[] = [];
+  const rng: Rng = () => { const n = drawn[draws.length] ?? chance(); draws.push(n); return n; };
   if (action.kind === 'stop') return { events: [{ type: 'rules', seat: table.activeSeat, state: null }] };
   const prior = action.kind === 'start' ? startSnapshot(table, action.flow) : snapshotOf(table);
   if (!prior) return { events: [], error: 'The rules engine is off at this table' };
@@ -5260,6 +5266,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
             if (seats.length > 1 && untouched(live.table)) {
               const e = action.roll ?? rollForFirst(seats, rng);
               rolled = e;
+              draws.length = 0; // (the roll itself is kept with the action)
               live.table = apply(live.table, e);
               lead.push(e);
               live.snap = { ...live.snap, stack: emptyStack(e.seat, seats), firstRoll: { seat: e.seat, rounds: e.rounds } };
@@ -5312,7 +5319,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
           if (live.table.players.length > 1) throw new Error('Resolve all is for a solo table: everyone gets priority for each item');
           for (let guard = 0; guard < 5000 && live.stack.items.length && !live.snap.pending && live.stack.priority === action.seat; guard++) {
             tick('resolving the whole stack');
-            if (guard > 0 && live.pausesHere(BUDGET.pause.active)) break;
+            if (guard > 0 && live.pausesHere('active')) break;
             live.pass(action.seat);
           }
           live.skipIdle();
@@ -5427,7 +5434,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
       const { revealed: _shown, ...kept } = base;
       void _shown;
       const below = prior.pending ? prior.private[String(prior.pending.seat)]?.question : undefined;
-      const asks: RulesSnapshot['private'] = { [String(q.seat)]: { question: q } };
+      const asks: RulesSnapshot['private'] = { [String(q.seat)]: { question: q, ...(draws.length ? { drawn: draws } : {}) } };
       if (prior.pending && below) asks[String(prior.pending.seat)] = { ...asks[String(prior.pending.seat)], under: below };
       const snap: RulesSnapshot = { ...kept, pending, private: asks };
       return { events: [{ type: 'rules', seat: q.seat, state: snap as unknown as NonNullable<TableState['rules']> }] };
@@ -5698,7 +5705,7 @@ export function swapSnapshotSeats(snap: RulesSnapshot, a: SeatId, b: SeatId): Ru
     ...(p.kind === 'replay' && p.under ? { under: pending(p.under) } : {}),
     ...(p.kind === 'combat' && p.attackers ? { attackers: p.attackers.map((x) => ({ ...x, defender: sw(x.defender) })) } : {}),
   } as Pending);
-  const q = (x: { question?: Question; under?: Question }) => ({ ...(x.question ? { question: one(x.question) } : {}), ...(x.under ? { under: one(x.under) } : {}) });
+  const q = (x: { question?: Question; under?: Question; drawn?: number[] }) => ({ ...(x.drawn ? { drawn: x.drawn } : {}), ...(x.question ? { question: one(x.question) } : {}), ...(x.under ? { under: one(x.under) } : {}) });
   return {
     ...snap,
     stack: {
