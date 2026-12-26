@@ -969,6 +969,7 @@
           "kind": "that_is",
           "what": {
            "quantifier": "that",
+           "paid": "discarded",
            "noun": "card",
            "notTypes": [
             "land"

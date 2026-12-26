@@ -3323,14 +3323,14 @@
        },
        "effects": [
         {
+         "kind": "reveal",
+         "who": "each_opponent",
+         "what": "hand"
+        },
+        {
          "kind": "for_each",
          "of": "each_opponent",
          "effects": [
-          {
-           "kind": "reveal",
-           "who": "that_player",
-           "what": "hand"
-          },
           {
            "kind": "exile",
            "what": {
@@ -3389,20 +3389,11 @@
      "loyalty": 5,
      "abilities": [
       {
-       "kind": "triggered",
-       "event": {
-        "on": "enters",
-        "what": {
-         "quantifier": "this"
-        }
-       },
-       "effects": [
-        {
-         "kind": "emblem",
-         "who": "you",
-         "abilities": []
-        }
-       ]
+       "kind": "replacement",
+       "effect": {
+        "kind": "as_enters_emblem",
+        "abilities": []
+       }
       },
       {
        "kind": "activated",
@@ -3424,7 +3415,7 @@
            "amount": 1,
            "mode": "play",
            "until": "rest_of_game",
-           "anyManaType": true
+           "anyManaType": "color"
           }
          ]
         }
@@ -3460,7 +3451,7 @@
          },
          "mode": "play",
          "until": "rest_of_game",
-         "anyManaType": true
+         "anyManaType": "color"
         }
        ],
        "isManaAbility": false,
@@ -3492,7 +3483,7 @@
          },
          "mode": "play",
          "until": "rest_of_game",
-         "anyManaType": true
+         "anyManaType": "color"
         },
         {
          "kind": "add_mana",

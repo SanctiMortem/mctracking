@@ -445,7 +445,7 @@ export type TableEvent =
   | { type: 'commander_damage'; seat: SeatId; to: SeatId; commander: string; delta: number; /** Rules engine: the player can't lose the game right now (104.3), so 21 doesn't mark them lost here; the engine's own check does when that ends. */ noLoss?: boolean }
   | { type: 'mulligan'; seat: SeatId; order: string[] }
   | { type: 'keep'; seat: SeatId }
-  | { type: 'dice'; seat: SeatId; sides: number; result: number }
+  | { type: 'dice'; seat: SeatId; sides: number; result: number; /** One of `sides` things picked at random (never a coin, though there may be two). */ pick?: true }
   /**
    * Who takes the first turn (103.1), decided by a roll when the rules engine starts a table of two
    * or more: `seat` won. `rounds` are the rolls (a d20 each), one round per entry as [seat, result]

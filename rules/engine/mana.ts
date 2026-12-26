@@ -4,7 +4,7 @@
  * it empties at the end of each step and phase. When it doesn't cover a cost, the player's word
  * stands (they paid with mana the engine didn't see).
  */
-import type { Amount, Effect } from '../behaviour/types';
+import type { Amount, Effect, ObjectSpec } from '../behaviour/types';
 
 export const MANA_KEYS = ['W', 'U', 'B', 'R', 'G', 'C', 'any'] as const;
 export type ManaKey = (typeof MANA_KEYS)[number];
@@ -587,7 +587,7 @@ export interface TiedMana {
   faceUp?: boolean;
   /** What it may be spent on, in words, for the notes and the question ("creature spells of the chosen type"). */
   only?: string;
-  grantsSpell?: { keywords?: string[]; cantBeCountered?: boolean; entersWith?: { counter: string; amount: unknown; ifSpell?: unknown } };
+  grantsSpell?: { keywords?: string[]; cantBeCountered?: boolean; ifSpell?: ObjectSpec; entersWith?: { counter: string; amount: unknown; ifSpell?: unknown } };
   persists?: string;
   /** "When that mana is spent to cast …": what it must pay for, and what happens then (a trigger). */
   onSpent?: { what?: unknown; effects: unknown[] };

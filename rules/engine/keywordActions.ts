@@ -139,9 +139,10 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
           text: `${seatName(h, h.me)}: ${label} (mana value less than ${mv}) exiled ${exiled.length} card${exiled.length > 1 ? 's' : ''}${others.length ? ` (${others.join(', ')}, then ${nameOf(h, hit)})` : ''}: cast ${nameOf(h, hit)} without paying its mana cost? The rest go to the bottom of your library in a random order.`, ask: askKey(others.length ? 'cascadeThen' : 'cascade', { source: label, mv, n: exiled.length, card: nameOf(h, hit), ...(others.length ? { others: others.join(', ') } : {}) }), casts: { [hit]: 'exile' } });
         if (a === undefined) return h.manual(`${label}: you may cast ${nameOf(h, hit)} without paying its mana cost; the other exiled cards go to the bottom in a random order`);
         cast = (a as string[]).includes(hit);
-        if (cast) (h.out.casts ??= []).push({ seat: h.me, iid: hit, info: { free: true, from: 'exile' }, otherwise: 'bottom_random', mvMax: mv - 1 });
+        if (cast) (h.out.casts ??= []).push({ seat: h.me, iid: hit, info: { free: true, from: 'exile' }, ...(name === 'cascade' ? { otherwise: 'bottom_random' as const, mvMax: mv - 1 } : {}) });
       }
-      const rest = exiled.filter((x) => !(cast && x === hit) && !put.includes(x));
+      // (Without the word "cascade", a card found but not cast isn't one of "the rest": it stays exiled.)
+      const rest = exiled.filter((x) => !((cast || name !== 'cascade') && x === hit) && !put.includes(x));
       if (rest.length) (h.out.bottomRandom ??= []).push({ seat: h.me, iids: rest });
       return;
     }

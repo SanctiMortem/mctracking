@@ -2,7 +2,7 @@
 
 > Written by `rules/scripts/engine-census.ts --write`. Don't edit it by hand: change the engine, a record or `rules/data/census/by-hand.json`, and run it again.
 
-**1761 of 1763 distinct cards resolve fully (99.9%).** Decks read on 2026-12-26: 35.
+**1761 of 1763 distinct cards resolve fully (99.9%).** Decks read on 2026-12-22: 35.
 
 Target: under 2% of the distinct cards left by hand. **Met: 2 cards, 0.1%.**
 
@@ -28,7 +28,7 @@ A card counts by its worst ability. What each class means:
 
 What this does **not** say: that the result is right. The census sees that an ability runs from start to end. Whether it does what the card says is the job of the councils' tests and of the audits.
 
-175 abilities that count as full have an instruction no scenario reached (an "otherwise" nobody took, a mode never picked). They are in `rules/data/census/coverage.json` under `notReached`.
+178 abilities that count as full have an instruction no scenario reached (an "otherwise" nobody took, a mode never picked). They are in `rules/data/census/coverage.json` under `notReached`.
 
 ## Per deck
 

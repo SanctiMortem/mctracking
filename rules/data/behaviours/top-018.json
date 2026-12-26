@@ -286,16 +286,7 @@
             "creature"
            ],
            "controller": "you",
-           "stat": {
-            "stat": "toughness",
-            "op": ">",
-            "value": {
-             "stat": "power",
-             "of": {
-              "quantifier": "that"
-             }
-            }
-           }
+           "toughnessOverPower": true
           }
          }
         }

@@ -828,7 +828,7 @@ export function settle(
     }
     // 107.3m: a permanent that came back from a graveyard, exile or a library wasn't cast: its X is 0. A token neither.
     const notCast = first.happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid && !castOf[e.obj.iid] && (e.from === 'graveyard' || e.from === 'exile' || e.from === 'library' || (e.from === null && e.obj.isToken)) ? [e.obj.iid] : []));
-    const entry = entered.length ? [...entryEvents(entered, { ...rctx, view: { table: first.table, overlay }, castOf, notCast, attachTo })] : [];
+    const entry = entered.length ? [...entryEvents(entered, { ...rctx, view: { table: first.table, overlay }, castOf, notCast, attachTo, extraLoyalty: replaced.flatMap((ev) => (ev.type === 'counter' && ev.kind === 'loyalty' && ev.delta > 0 && entered.includes(ev.iid) ? [ev.iid] : [])) })] : [];
     // 715.3a: as a Saga enters, its controller puts a lore counter on it.
     for (const iid of entered) if (isSaga(first.table, iid)) entry.push({ type: 'counter', seat: first.table.cards[iid].controller, iid, kind: 'lore', delta: 1 });
     for (const e of overlayOut) overlay = applyOverlay(overlay, e);

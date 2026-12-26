@@ -57,7 +57,7 @@
          "amount": {
           "stat": "power",
           "of": {
-           "quantifier": "that"
+           "quantifier": "that", "paid": "chosen", "types": ["creature"]
           }
          }
         }

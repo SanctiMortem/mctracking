@@ -237,33 +237,19 @@
          "produces": [
           "{R}",
           "{R}"
-         ]
-        },
-        {
-         "kind": "delayed",
-         "event": {
-          "on": "mana_spent",
-          "what": {
+         ],
+         "grantsSpell": {
+          "keywords": [
+           "haste"
+          ],
+          "ifSpell": {
            "quantifier": "a",
            "noun": "spell",
            "types": [
             "creature"
            ]
           }
-         },
-         "effects": [
-          {
-           "kind": "grant",
-           "what": {
-            "quantifier": "that"
-           },
-           "keywords": [
-            "haste"
-           ],
-           "duration": "end_of_turn"
-          }
-         ],
-         "repeatsUntil": "end_of_turn"
+         }
         }
        ],
        "isManaAbility": true
@@ -276,14 +262,16 @@
      "ruling": "2024-06-07",
      "says": "Each creature spell paid for with this mana gets haste, not just the first",
      "kind": "field",
-     "path": "faces[0].abilities[2].effects[1].repeatsUntil",
-     "equals": "end_of_turn"
+     "path": "faces[0].abilities[2].effects[0].grantsSpell.keywords",
+     "equals": [
+      "haste"
+     ]
     },
     {
      "ruling": "2024-06-07",
      "says": "Only creature spells get haste; the mana itself is unrestricted",
      "kind": "field",
-     "path": "faces[0].abilities[2].effects[1].event.what.types",
+     "path": "faces[0].abilities[2].effects[0].grantsSpell.ifSpell.types",
      "equals": [
       "creature"
      ]

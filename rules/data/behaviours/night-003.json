@@ -388,7 +388,8 @@
         "on": "attacks",
         "what": {
          "quantifier": "this"
-        }
+        },
+        "target": "player"
        },
        "condition": {
         "kind": "compare",

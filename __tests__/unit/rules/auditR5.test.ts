@@ -41,7 +41,7 @@ it('R5-059: an option that can\'t be done is not offered (608.2d)', () => { expe
 it('R5-069, R5-198: "other" targets are other than the ones chosen before, the source itself is one of them (115.3)', () => {
   for (const id of ['R5-069', 'R5-198']) expect(questions(id).filter((l) => /up to 2 other targets \[.*Drakuseth, Maw of Flames\(You\)/.test(l)).length).toBeGreaterThan(0);
 });
-it('R5-079: two of the same ability are told apart by their targets (603.3b)', () => { expect(questions('R5-079').join('\n')).toMatch(/exile target graveyard → You \| .*exile target graveyard → Opp/); });
+it('R5-079: two of the same ability are told apart by their targets (603.3b)', () => { expect(questions('R5-079').join('\n')).toMatch(/exile target player's graveyard → You \| .*exile target player's graveyard → Opp/); });
 it('R5-081: a choice in the middle of an effect shows the cards revealed before it (608.2c)', () => { expect(said['R5-081']).toMatch(/revealed so far: .*Sol Ring/); });
 it('R5-112: a permanent that stops being a planeswalker loses its planeswalker types (205.1a)', () => { expect(said['R5-112']).toMatch(/"typeLine":"Legendary Creature"/); expect(said['R5-112']).not.toMatch(/Creature — Elspeth/); });
 it('R5-150: one card coming back is told once', () => { expect(said['R5-150']).toMatch(/Llanowar Elves: exile → hand/); expect(said['R5-150']).not.toMatch(/a card → hand/); });

@@ -325,7 +325,8 @@
          },
          "from": "exile",
          "to": "battlefield",
-         "underControlOf": "you"
+         "underControlOf": "you",
+         "together": true
         }
        ]
       },

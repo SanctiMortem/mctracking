@@ -176,7 +176,7 @@ export function compare(a: number, op: Comparison, b: number): boolean {
 const HANDLED = new Set([
   'quantifier', 'count', 'types', 'anyTypes', 'notTypes', 'noun', 'subtypes', 'notSubtypes', 'supertypes', 'notSupertypes',
   'controller', 'owner', 'is', 'stat', 'stats', 'hasCounter', 'noCounters', 'lacksCounter', 'named', 'notThis', 'notHost', 'notThat', 'hasKeyword', 'lacksKeyword', 'zone', 'anyOf',
-  'colors', 'notColors', 'enteredThisTurn', 'controlledThisTurn', 'ofChosen', 'notOfChosen',
+  'colors', 'notColors', 'toughnessOverPower', 'paid', 'enteredThisTurn', 'controlledThisTurn', 'ofChosen', 'notOfChosen',
   // "a permanent or player": the object part is checked here; the player part by the caller.
   'orPlayer',
   'hasKeywordAny', 'attackedThisTurn', 'sharesCreatureTypeWith', 'attackingWhom', 'exiledWith', 'position', 'castFrom', 'notCastFrom', 'hasXInCost',
@@ -417,6 +417,7 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
     if (spec.notColors && spec.notColors.some(has)) return false;
   }
   // "that entered this turn", "that came under your control this turn": unknown → ask, never guess.
+  if (spec.toughnessOverPower) { if (obj.power === undefined || obj.toughness === undefined) return dunno('its power and toughness'); if (!(obj.toughness > obj.power)) return false; }
   if (spec.enteredThisTurn && obj.enteredThisTurn !== true) return obj.enteredThisTurn === undefined ? dunno('whether it entered this turn') : false;
   if (spec.controlledThisTurn && obj.controlledThisTurn !== true) return obj.controlledThisTurn === undefined ? dunno('whether it came under your control this turn') : false;
   if (spec.named && (!obj.name || !spec.named.includes(obj.name))) return obj.name ? false : dunno('its name');

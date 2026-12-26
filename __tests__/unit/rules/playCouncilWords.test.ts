@@ -90,7 +90,7 @@ describe('PC-43: quantities read as a sentence', () => {
     [{ kind: 'draw', who: 'you', amount: { ref: 'that_much' } }, 'draw that many cards'],
     [{ kind: 'create_token', who: 'you', amount: { ref: 'that_much' }, token: { name: 'Treasure', types: ['artifact', 'Treasure'] } }, 'create that many Treasure tokens'],
     [{ kind: 'pump', what: THIS, power: { multiply: { ref: 'cards_discarded_this_way' }, by: 2 }, toughness: 0, until: 'end_of_turn' }, 'this gets +X/+0, where X is twice the number of cards discarded this way'],
-    [{ kind: 'add_counters', what: { quantifier: 'target', types: ['creature'] }, counter: '+1/+1', amount: { counters: '+1/+1', on: THAT } }, 'put X +1/+1 counters on target creature, where X is the number of +1/+1 counters on it'],
+    [{ kind: 'add_counters', what: { quantifier: 'target', types: ['creature'] }, counter: '+1/+1', amount: { counters: '+1/+1', on: THAT } }, 'put X +1/+1 counters on target creature, where X is the number of +1/+1 counters that creature had'],
     [{ kind: 'move', what: { quantifier: 'up_to', count: 1, types: ['creature'], noun: 'card', zone: 'hand', controller: 'you' }, from: 'hand', to: 'battlefield' }, 'put up to one creature card from your hand onto the battlefield'],
   ])('%#', (e, said) => { expect(words(e)).toBe(said); });
   it('counts agree with their noun', () => {

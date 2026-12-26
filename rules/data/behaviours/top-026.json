@@ -115,7 +115,7 @@
        "effects": [
         {
          "kind": "create_token",
-         "who": "its_owner",
+         "who": "owner_of_exiled",
          "amount": 1,
          "token": {
           "name": "Illusion",
@@ -155,7 +155,7 @@
      "says": "The exiled card's owner gets the token",
      "kind": "field",
      "path": "faces[0].abilities[1].effects[0].who",
-     "equals": "its_owner",
+     "equals": "owner_of_exiled",
      "ruling": "2020-09-25"
     }
    ],

@@ -410,7 +410,7 @@ export function tiedMayPay(view: EngineView, behaviourOf: BehaviourOf, t: Pick<T
 type Strings = Pick<AddMana, 'spendOn' | 'spendOnly' | 'spendOnFaceUp' | 'notSpendOn'>;
 /** What mana with strings attached is only for, in words ("creature spells or Dragon abilities"); `not`: "anything but …" (106.6). */
 export function onlyForWords(e: Strings): { only: string; not: boolean } {
-  const kind = (x: ObjectSpec) => `${[...(x.supertypes ?? []), ...(x.colors ?? []), ...(x.subtypes ?? []), ...(x.types ?? [])].join(' ')} ${x.noun === 'ability' ? 'abilities' : 'spells'}${x.ofChosen ? ` of the chosen ${x.ofChosen === 'creature_type' ? 'type' : x.ofChosen.replace(/_/g, ' ')}` : ''}`.trim();
+  const kind = (x: ObjectSpec) => `${[...(x.supertypes ?? []), ...(x.colors ?? []), (x.subtypes ?? []).join(' or '), ...(x.types ?? [])].filter(Boolean).join(' ')} ${x.noun === 'ability' ? 'abilities' : 'spells'}${x.ofChosen ? ` of the chosen ${x.ofChosen === 'creature_type' ? 'type' : x.ofChosen.replace(/_/g, ' ')}` : ''}`.trim();
   const only = e.spendOn || e.spendOnly || e.spendOnFaceUp ? e.spendOnly ?? [...new Set([...(e.spendOn ?? []).map(kind), ...(e.spendOnFaceUp ? ['turning permanents face up'] : [])])].join(' or ') : '';
   if (only || !e.notSpendOn) return { only, not: false };
   return { only: `anything but ${e.notSpendOn.map((x) => `${(x.notTypes ?? []).map((t) => `non${t}`).join(' ')} ${kind({ ...x, notTypes: undefined })}${x.castFrom ? ` cast from your ${x.castFrom.join(' or ')}` : ''}`.trim()).join(' or ')}`, not: true };

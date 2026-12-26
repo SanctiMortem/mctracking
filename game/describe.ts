@@ -246,7 +246,7 @@ export function describe(before: TableState, event: TableEvent, was?: { zone: Zo
     case 'starting_player':
       return startingPlayerWords(before, event);
     case 'dice':
-      return event.sides === 2
+      return event.pick ? `Picked at random: ${event.result} of ${event.sides}` : event.sides === 2
         ? `Flipped a coin: ${event.result === 1 ? 'heads' : 'tails'}`
         : `Rolled a d${event.sides}: ${event.result}`;
     case 'next_turn':

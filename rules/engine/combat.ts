@@ -498,15 +498,16 @@ export function blockersAllowed(view: EngineView, behaviourOf: BehaviourOf, seat
   return Math.min(Infinity, ...blockCaps(ctxOf(view, behaviourOf), seat).map((c) => c.limit));
 }
 /** "Can't block with more than N creatures" for the players it names. */
-function blockCaps(ctx: Ctx, defender: SeatId): { limit: number; source: string }[] {
+function blockCaps(ctx: Ctx, defender: SeatId): { limit: number; source: string; whole: boolean }[] {
   return ctx.statics.flatMap((s) => (s.effect.kind === 'cant' && s.effect.action === 'block' && s.effect.limit !== undefined && s.certain && inForce(s.effect.during, s, ctx.view)
     && (s.effect.who === undefined || s.effect.who === 'each_player' || (s.effect.who === 'you' ? s.controller === defender : (s.effect.who === 'each_opponent' || s.effect.who === 'each_other_player') && s.controller !== defender))
-    ? [{ limit: s.effect.limit, source: s.sourceName ?? (s.sourceIid ? ctx.name(s.sourceIid) : 'an effect') }] : []));
+    ? [{ limit: s.effect.limit, source: s.sourceName ?? (s.sourceIid ? ctx.name(s.sourceIid) : 'an effect'), whole: s.effect.who === undefined || s.effect.who === 'each_player' }] : []));
 }
 function blockCapProblems(ctx: Ctx, blockers: string[]): string[] {
   const bySeat = new Map<SeatId, number>();
   for (const b of blockers) { const c = ctx.chars(b); if (c) bySeat.set(c.controller, (bySeat.get(c.controller) ?? 0) + 1); }
-  return [...bySeat].flatMap(([seat, n]) => blockCaps(ctx, seat).flatMap((c) => (n > c.limit ? [`${seatName(ctx.view, seat)} can't block with more than ${c.limit} creature${c.limit === 1 ? '' : 's'} this combat (${c.source})`] : [])));
+  // ("No more than one creature can block each combat": counted over every defending player together.)
+  return [...bySeat].flatMap(([seat, n]) => blockCaps(ctx, seat).flatMap((c) => ((c.whole ? blockers.length : n) > c.limit ? [`${seatName(ctx.view, seat)} can't block with more than ${c.limit} creature${c.limit === 1 ? '' : 's'} this combat (${c.source})`] : [])));
 }
 
 export function declareAttackers(view: EngineView, behaviourOf: BehaviourOf, decl: AttackDecl[], chars?: CharsOf): CombatResult {
@@ -925,12 +926,19 @@ export function declareBlockers(view: EngineView, behaviourOf: BehaviourOf, decl
   return out;
 }
 
+/** "No more than one creature can block each combat": how many more may block after `before` (the other players' blocks), and what says so. */
+function wholeRoom(ctx: Ctx, defender: SeatId, before: BlockDecl[]): { left: number; source: string } | null {
+  const least = blockCaps(ctx, defender).filter((c) => c.whole).sort((x, y) => x.limit - y.limit)[0];
+  return least ? { left: Math.max(0, least.limit - new Set(before.map((b) => b.blocker)).size), source: least.source } : null;
+}
+export const blockRoom = (view: EngineView, behaviourOf: BehaviourOf, defender: SeatId, before: BlockDecl[], chars?: CharsOf) => wholeRoom(ctxOf(view, behaviourOf, chars), defender, before);
+
 /**
  * Blocks made legal for one defending player (the last resort after asking again): blocks that
  * break a restriction are dropped, and when a requirement is still unmet the blocks that obey
  * the most requirements are taken (509.1b-c).
  */
-export function legalBlocks(view: EngineView, behaviourOf: BehaviourOf, decl: BlockDecl[], defender: SeatId, chars?: CharsOf): BlockDecl[] {
+export function legalBlocks(view: EngineView, behaviourOf: BehaviourOf, decl: BlockDecl[], defender: SeatId, chars?: CharsOf, before: BlockDecl[] = []): BlockDecl[] {
   const combat = view.overlay.combat;
   if (!combat) return [];
   const ctx = ctxOf(view, behaviourOf, chars);
@@ -958,7 +966,8 @@ export function legalBlocks(view: EngineView, behaviourOf: BehaviourOf, decl: Bl
   } };
   settle();
   // "Can't block with more than one creature": the first blockers stay.
-  const cap = Math.min(Infinity, ...blockCaps(ctx, defender).map((c) => c.limit));
+  // ("No more than one creature can block each combat": the other defending players' blockers, declared before, count too.)
+  const cap = Math.min(...blockCaps(ctx, defender).map((c) => c.limit), wholeRoom(ctx, defender, before)?.left ?? Infinity);
   if (per.size > cap) {
     for (const b of [...per.keys()].slice(cap)) per.delete(b);
     settle(); // (one blocker left on a creature with menace is no block at all: the step could never go on)
@@ -1012,8 +1021,10 @@ export interface DamageChoice {
   trample: boolean;
   /** The engine's division when the player doesn't change it. */
   preset: number[];
-  /** "As though it weren't blocked": any of it may go to the player or planeswalker it attacks. */
+  /** "As though it weren't blocked": all of it may go to the player or planeswalker it attacks. */
   free?: boolean;
+  /** (With `free`: it tramples too, so it may also be divided as a trampler's.) */
+  tramples?: boolean;
 }
 
 export interface DamagePlan {
@@ -1088,6 +1099,12 @@ export function damagePlan(view: EngineView, behaviourOf: BehaviourOf, opts: { c
     if (asg.some((x) => x.amount < 0 || !Number.isInteger(x.amount))) return `${name}: damage comes in whole amounts`;
     if (total !== ch.power) return `${name} must assign exactly ${ch.power} damage (510.1a)`;
     if (asg.some((x) => x.amount > 0 && !ch.options.some((o) => sameTo(o, x.to)))) return `${name} can only assign damage to ${ch.trample || ch.free ? 'its blockers and whom it attacks' : 'the creatures blocking it'} (510.1c)`;
+    // 510.1c: "as though it weren't blocked" is all of it to what it attacks; else it is divided among its blockers as usual.
+    if (ch.free) {
+      const past = asg.filter((x) => x.amount > 0 && sameTo(x.to, ch.options[ch.options.length - 1])).reduce((t, x) => t + x.amount, 0);
+      if (past > 0 && past < ch.power && !ch.tramples) return `${name}: all of its damage goes to what it attacks, or none of it (510.1c)`;
+      if (past > 0 && past < ch.power && ch.lethal.some((need, i) => asg.filter((x) => sameTo(x.to, ch.options[i])).reduce((t, x) => t + x.amount, 0) < need)) return `${name}: trample needs lethal damage on each blocker before any goes past them (702.19b)`;
+    }
     if (ch.trample) {
       const past = asg.filter((x) => x.amount > 0 && !('iid' in x.to && ch.options.slice(0, ch.lethal.length).some((o) => sameTo(o, x.to)))).reduce((t, x) => t + x.amount, 0);
       const short = ch.lethal.some((need, i) => asg.filter((x) => sameTo(x.to, ch.options[i])).reduce((t, x) => t + x.amount, 0) < need);
@@ -1127,7 +1144,7 @@ export function damagePlan(view: EngineView, behaviourOf: BehaviourOf, opts: { c
     const options: DamageTo[] = blockers.map((iid) => ({ iid }));
     if ((trample || through) && defenderTarget) { options.push(defenderTarget); preset.push(left); }
     // As though it weren't blocked: all of it may go past, no lethal first (so not the trample rule).
-    const choice: DamageChoice = { iid: a.iid, seat: src.controller, power, options, lethal: through ? [] : need, trample: trample && !through && !!defenderTarget, preset, ...(through ? { free: true } : {}) };
+    const choice: DamageChoice = { iid: a.iid, seat: src.controller, power, options, lethal: through && !trample ? [] : need, trample: trample && !through && !!defenderTarget, preset, ...(through ? { free: true, ...(trample ? { tramples: true } : {}) } : {}) };
     // A real choice: two or more blockers, a trampler with damage beyond lethal, or "as though it weren't blocked".
     if (blockers.length > 1 || through || (trample && defenderTarget && power > need[0])) plan.choices.push(choice);
     let asg: Assignment = options.map((to, i) => ({ to, amount: preset[i] }));

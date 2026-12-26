@@ -272,7 +272,7 @@ export interface MayPlay {
   /** What it costs instead of its mana cost ("{2}" for a card exiled by airbend, 701.65a). */
   cost?: string;
   /** "You may spend mana as though it were mana of any type to cast it." */
-  anyManaType?: boolean;
+  anyManaType?: boolean | 'color';
   /** Only while this holds ("during any turn you attacked with a token"): see `mayPlayNow`. */
   when?: import('../behaviour/types').Condition;
   /** How many of these cards may be played this way in all ("you may play one of them"). */

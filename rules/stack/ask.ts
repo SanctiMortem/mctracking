@@ -106,7 +106,8 @@ export function verbAsk(verb: string, now: Effect | null, what: ObjectSpec, en: 
     'exile {}': { kind: 'exile', what } as Effect, 'destroy {}': { kind: 'destroy', what }, 'untap {}': { kind: 'untap', what }, 'transform {}': { kind: 'transform', what } as Effect,
     'phase out {}': { kind: 'phase_out', what } as Effect,
     "return {} to its owner's hand": { kind: 'bounce', what, to: 'hand' } as Effect,
-    'put onto the battlefield': { kind: 'move', what, to: 'battlefield' } as Effect, 'put into the hand': { kind: 'move', what, to: 'hand' } as Effect,
+    'put onto the battlefield': { kind: 'move', what, to: 'battlefield' } as Effect, 'put onto the battlefield tapped': { kind: 'move', what, to: 'battlefield', tapped: true } as Effect,
+    'put onto the battlefield tapped and attacking': { kind: 'move', what, to: 'battlefield', tapped: true, attacking: 'that_player' } as Effect, 'put into the hand': { kind: 'move', what, to: 'hand' } as Effect,
     'put on the bottom of the library': { kind: 'move', what, to: 'library_bottom' } as Effect, 'put on top of the library': { kind: 'move', what, to: 'library_top' } as Effect,
     'put into graveyard': { kind: 'move', what, to: 'graveyard' } as Effect, 'put into exile': { kind: 'exile', what } as Effect,
   };

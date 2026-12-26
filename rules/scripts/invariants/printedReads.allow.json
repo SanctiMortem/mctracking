@@ -588,9 +588,25 @@
   {"fn": "spellPart", "kind": "field", "expr": "front?.oracleText", "why": "The reader itself: it takes the halves and faces off the printed card"},
   {"fn": "spellPart", "kind": "field", "expr": "def.oracleText", "why": "The reader itself: it takes the halves and faces off the printed card"},
   {"fn": "isModalDfc", "kind": "field", "expr": "def?.faces", "why": "The reader itself: it takes the halves and faces off the printed card"},
-  {"fn": "isModalDfc", "kind": "field", "expr": "def.faces", "n": 2, "why": "The reader itself: it takes the halves and faces off the printed card"},
+  {"fn": "isModalDfc", "kind": "field", "expr": "def.faces", "n": 3, "why": "The reader itself: it takes the halves and faces off the printed card"},
   {"fn": "isModalDfc", "kind": "field", "expr": "def.oracleText", "why": "The reader itself: it takes the halves and faces off the printed card"},
-  {"fn": "isModalDfc", "kind": "field", "expr": "f.oracleText", "why": "The reader itself: it takes the halves and faces off the printed card"}
+  {"fn": "isModalDfc", "kind": "field", "expr": "f.oracleText", "why": "The reader itself: it takes the halves and faces off the printed card"},
+  {"fn": "isModalDfc", "kind": "field", "expr": "def.faces[1]?.manaCost", "why": "The reader itself: it takes the halves and faces off the printed card"},
+  {"fn": "castForms", "kind": "field", "expr": "def.manaValue", "n": 3, "why": "The reader itself: it takes the halves and faces off the printed card"},
+  {"fn": "castForms", "kind": "field", "expr": "def.faces", "why": "The reader itself: it takes the halves and faces off the printed card"},
+  {"fn": "castForms", "kind": "field", "expr": "f.typeLine", "why": "The reader itself: it takes the halves and faces off the printed card"},
+  {"fn": "castForms", "kind": "field", "expr": "f.name", "why": "The reader itself: it takes the halves and faces off the printed card"},
+  {"fn": "castForms", "kind": "field", "expr": "f.manaCost", "n": 3, "why": "The reader itself: it takes the halves and faces off the printed card"},
+  {"fn": "castForms", "kind": "field", "expr": "def.manaCost", "n": 2, "why": "The reader itself: it takes the halves and faces off the printed card"},
+  {"fn": "castForms", "kind": "field", "expr": "def.faces?.[0]?.typeLine", "why": "The reader itself: it takes the halves and faces off the printed card"},
+  {"fn": "castForms", "kind": "front", "expr": "def.faces?.[0]", "n": 3, "why": "The reader itself: it takes the halves and faces off the printed card"},
+  {"fn": "castForms", "kind": "field", "expr": "def.typeLine", "why": "The reader itself: it takes the halves and faces off the printed card"},
+  {"fn": "castForms", "kind": "field", "expr": "def.faces?.[0]?.name", "why": "The reader itself: it takes the halves and faces off the printed card"},
+  {"fn": "castForms", "kind": "field", "expr": "def.name", "why": "The reader itself: it takes the halves and faces off the printed card"},
+  {"fn": "castForms", "kind": "field", "expr": "def.faces?.[0]?.manaCost", "why": "The reader itself: it takes the halves and faces off the printed card"},
+  {"fn": "landForms", "kind": "field", "expr": "def.faces", "n": 2, "why": "The reader itself: it takes the halves and faces off the printed card"},
+  {"fn": "landForms", "kind": "field", "expr": "def.name", "why": "The reader itself: it takes the halves and faces off the printed card"},
+  {"fn": "landForms", "kind": "field", "expr": "def.typeLine", "why": "The reader itself: it takes the halves and faces off the printed card"}
 ],
 "rules/engine/identity.ts": [
   {"fn": "identityOf", "kind": "field", "expr": "def.colors", "why": "About the card definition itself: its record, its layout or its printed values, handed over by the caller (which picks the copied card where one is copied)"},
@@ -641,17 +657,15 @@
   {"fn": "Live.pushTriggers.modesOf", "kind": "field", "expr": "def?.faces?.[t.face]?.oracleText", "why": "Copy and face already picked on that line, or a card outside the battlefield"},
   {"fn": "Live.pushTriggers.modesOf", "kind": "field", "expr": "def?.faces", "why": "Copy and face already picked on that line, or a card outside the battlefield"},
   {"fn": "Live.pushTriggers.modesOf", "kind": "field", "expr": "def?.oracleText", "why": "Copy and face already picked on that line, or a card outside the battlefield"},
-  {"fn": "Live.playerTargets", "kind": "front", "expr": "this.behaviourOf(this.table.cards[item.source.iid]?.copyOf ?? this.table.cards[item.source.iid]?.defId ?? '')?.faces[0]", "why": "A card in a hand, or a spell's record with one face: its front (712.8a)"},
   {"fn": "Live.ninjutsu", "kind": "owner", "expr": "this.table.cards[back].owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
   {"fn": "Live.ninjutsuEnters", "kind": "front", "expr": "this.behaviourOf(card.defId)?.faces[0]", "why": "A card in a hand, or a spell's record with one face: its front (712.8a)"},
   {"fn": "Live.ninjutsuEnters", "kind": "def", "expr": "this.behaviourOf(card.defId)", "why": "The card before it is cast or played (a copy ends as it changes zones, 400.7): its halves are taken from here by castPart; or the whole card named in words"},
   {"fn": "Live.ninjutsuEnters", "kind": "owner", "expr": "card.owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
-  {"fn": "Live.uncastableNow", "kind": "def", "expr": "this.table.defs[card.defId]", "n": 3, "why": "The card before it is cast or played (a copy ends as it changes zones, 400.7): its halves are taken from here by castPart; or the whole card named in words"},
+  {"fn": "Live.uncastableNow", "kind": "def", "expr": "this.table.defs[card.defId]", "n": 5, "why": "The card before it is cast or played (a copy ends as it changes zones, 400.7): its halves are taken from here by castPart; or the whole card named in words"},
   {"fn": "Live.uncastableNow", "kind": "field", "expr": "def?.name", "n": 2, "why": "The card before it is cast or played (a copy ends as it changes zones, 400.7): its halves are taken from here by castPart; or the whole card named in words"},
-  {"fn": "Live.targetsFirst", "kind": "front", "expr": "this.behaviourOf(this.table.cards[item.source.iid]?.copyOf ?? this.table.cards[item.source.iid]?.defId ?? '')?.faces[0]", "why": "A card in a hand, or a spell's record with one face: its front (712.8a)"},
   {"fn": "Live.cantDo.noTarget", "kind": "def", "expr": "this.table.defs[card.defId]", "why": "The card before it is cast or played (a copy ends as it changes zones, 400.7): its halves are taken from here by castPart; or the whole card named in words"},
   {"fn": "Live.manaSpentTriggers", "kind": "owner", "expr": "this.table.cards[x].owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
-  {"fn": "Live.cast", "kind": "def", "expr": "this.table.defs[card.defId]", "n": 11, "why": "The card before it is cast or played (a copy ends as it changes zones, 400.7): its halves are taken from here by castPart; or the whole card named in words"},
+  {"fn": "Live.cast", "kind": "def", "expr": "this.table.defs[card.defId]", "n": 13, "why": "The card before it is cast or played (a copy ends as it changes zones, 400.7): its halves are taken from here by castPart; or the whole card named in words"},
   {"fn": "Live.cast", "kind": "field", "expr": "this.table.defs[card.defId]?.faces", "why": "The card before it is cast or played (a copy ends as it changes zones, 400.7): its halves are taken from here by castPart; or the whole card named in words"},
   {"fn": "Live.cast", "kind": "field", "expr": "this.table.defs[card.defId]?.name", "n": 2, "why": "The card before it is cast or played (a copy ends as it changes zones, 400.7): its halves are taken from here by castPart; or the whole card named in words"},
   {"fn": "Live.cast", "kind": "field", "expr": "backDef.typeLine", "why": "The card before it is cast or played (a copy ends as it changes zones, 400.7): its halves are taken from here by castPart; or the whole card named in words"},
@@ -705,7 +719,6 @@
   {"fn": "Live.putAbility", "kind": "owner", "expr": "card.owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
   {"fn": "Live.putAbility", "kind": "def", "expr": "this.table.defs[card.defId]", "n": 2, "why": "The card in another zone, or the copied card and its present name on the battlefield"},
   {"fn": "Live.putAbility", "kind": "field", "expr": "def.name", "n": 2, "why": "The card in another zone, or the copied card and its present name on the battlefield"},
-  {"fn": "Live.answer", "kind": "front", "expr": "this.behaviourOf(this.table.cards[item.source.iid]?.copyOf ?? this.table.cards[item.source.iid]?.defId ?? '')?.faces[0]", "why": "A card in a hand, or a spell's record with one face: its front (712.8a)"},
   {"fn": "Live", "kind": "def", "expr": "this.table.defs[card?.defId ?? '']", "why": "Copy and face already picked on that line, or a card outside the battlefield"},
   {"fn": "Live", "kind": "field", "expr": "def.manaCost", "why": "A card with halves has returned \"unsure\" two lines before: this is a one-part card"},
   {"fn": "Live.resolveTop", "kind": "def", "expr": "this.table.defs[this.table.cards[src]?.defId]", "why": "The card of the resolving spell (its part comes from castPart), or its whole card named in words"},
@@ -716,10 +729,7 @@
   {"fn": "Live.resolveTop", "kind": "owner", "expr": "this.table.cards[iid].owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
   {"fn": "Live.resolveTop.canCast", "kind": "owner", "expr": "this.table.cards[c.iid].owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
   {"fn": "Live.resolveTop", "kind": "def", "expr": "this.table.defs[this.table.cards[c.iid]?.defId]", "why": "The card of the resolving spell (its part comes from castPart), or its whole card named in words"},
-  {"fn": "Live.resolveTop", "kind": "field", "expr": "def.faces?.[0]?.typeLine", "why": "OPEN: a land card with an Adventure, cast as something resolves, is always played as the land: its Adventure is never offered (716.3)"},
-  {"fn": "Live.resolveTop", "kind": "front", "expr": "def.faces?.[0]", "why": "OPEN: a land card with an Adventure, cast as something resolves, is always played as the land: its Adventure is never offered (716.3)"},
-  {"fn": "Live.resolveTop", "kind": "field", "expr": "def.typeLine", "why": "OPEN: a land card with an Adventure, cast as something resolves, is always played as the land: its Adventure is never offered (716.3)"},
-  {"fn": "Live.resolveTop", "kind": "field", "expr": "def.name", "why": "The card of the resolving spell (its part comes from castPart), or its whole card named in words"},
+  {"fn": "Live.resolveTop", "kind": "field", "expr": "def.name", "n": 3, "why": "The card of the resolving spell (its part comes from castPart), or its whole card named in words"},
   {"fn": "Live.resolveTop", "kind": "field", "expr": "def?.name", "why": "The card of the resolving spell (its part comes from castPart), or its whole card named in words"},
   {"fn": "Live.resolveTop", "kind": "owner", "expr": "this.table.cards[c.iid].owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
   {"fn": "Live.nextStep", "kind": "owner", "expr": "c.owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
@@ -733,7 +743,14 @@
   {"fn": "publicWords.namesAt", "kind": "def", "expr": "table.defs[c.defId]", "why": "Every name the card can be called by, its faces' too: what a question may not say of a card in a hidden zone (400.2)"},
   {"fn": "publicWords.namesAt", "kind": "field", "expr": "d.name", "why": "Every name the card can be called by, its faces' too: what a question may not say of a card in a hidden zone (400.2)"},
   {"fn": "publicWords.namesAt", "kind": "field", "expr": "d.faces", "why": "Every name the card can be called by, its faces' too: what a question may not say of a card in a hidden zone (400.2)"},
-  {"fn": "publicWords.namesAt", "kind": "field", "expr": "f.name", "why": "Every name the card can be called by, its faces' too: what a question may not say of a card in a hidden zone (400.2)"}
+  {"fn": "publicWords.namesAt", "kind": "field", "expr": "f.name", "why": "Every name the card can be called by, its faces' too: what a question may not say of a card in a hidden zone (400.2)"},
+  {"fn": "Live.striveOf", "kind": "front", "expr": "this.behaviourOf(card.copyOf ?? card.defId)?.faces[0]", "why": "A spell's record with one face: its front (712.8a), for the cost each more target adds"},
+  {"fn": "Live.cast", "kind": "field", "expr": "whole.name", "n": 3, "why": "The card before it is cast or played (a copy ends as it changes zones, 400.7): which of its halves or faces may be cast or played, or the whole card named in words"},
+  {"fn": "Live", "kind": "field", "expr": "def?.faces", "why": "The card before it is cast or played (a copy ends as it changes zones, 400.7): which of its halves or faces may be cast or played, or the whole card named in words"},
+  {"fn": "Live", "kind": "field", "expr": "other?.manaCost", "why": "The card before it is cast or played (a copy ends as it changes zones, 400.7): which of its halves or faces may be cast or played, or the whole card named in words"},
+  {"fn": "Live", "kind": "field", "expr": "other.manaCost", "n": 2, "why": "The card before it is cast or played (a copy ends as it changes zones, 400.7): which of its halves or faces may be cast or played, or the whole card named in words"},
+  {"fn": "Live", "kind": "field", "expr": "other.name", "why": "The card before it is cast or played (a copy ends as it changes zones, 400.7): which of its halves or faces may be cast or played, or the whole card named in words"},
+  {"fn": "Live.resolveTop.canCast", "kind": "def", "expr": "this.table.defs[this.table.cards[c.iid].defId]", "why": "The card before it is cast or played (a copy ends as it changes zones, 400.7): which of its halves or faces may be cast or played, or the whole card named in words"}
 ],
 "rules/engine/manaBoost.ts": [
   {"fn": "landsCouldProduce", "kind": "front", "expr": "b?.faces[0]", "why": "A card off the battlefield has only its front's abilities (712.8a); a one-face record for the rest"}
@@ -797,7 +814,8 @@
   {"fn": "aurasStayPut", "kind": "owner", "expr": "table.cards[iid].owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""}
 ],
 "rules/engine/restrictions.ts": [
-  {"fn": "attackProblems", "kind": "owner", "expr": "view.table.cards[a.iid]?.owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""}
+  {"fn": "attackProblems", "kind": "owner", "expr": "view.table.cards[a.iid]?.owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
+  {"fn": "playFrom", "kind": "def", "expr": "table.defs[card.defId]", "why": "The card before it is cast or played (a copy ends as it changes zones, 400.7): which of its halves or faces may be cast or played, or the whole card named in words"}
 ],
 "rules/engine/ring.ts": [
   {"fn": "ringOf", "kind": "def", "expr": "t.defs[t.cards[iid]?.defId ?? '']", "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"},
@@ -970,7 +988,7 @@
   {"fn": "resolveItem.localCondition", "kind": "owner", "expr": "table.cards[card].owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
   {"fn": "resolveItem.localCondition", "kind": "owner", "expr": "table.cards[iid]?.owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
   {"fn": "resolveItem.payWith", "kind": "owner", "expr": "table.cards[iid]?.owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
-  {"fn": "resolveItem.oneEffect", "kind": "owner", "expr": "table.cards[x]?.owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
+  {"fn": "resolveItem.oneEffect", "kind": "owner", "expr": "table.cards[x]?.owner", "n": 3, "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
   {"fn": "resolveItem.oneEffect", "kind": "owner", "expr": "table.cards[card].owner", "n": 4, "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
   {"fn": "resolveItem.oneEffect", "kind": "def", "expr": "table.defs[table.cards[iid].defId]", "why": "A card in another zone or revealed, or the physical card's faces (701.27d); words name the card"},
   {"fn": "resolveItem.oneEffect", "kind": "field", "expr": "real.name", "why": "A card in another zone or revealed, or the physical card's faces (701.27d); words name the card"},
@@ -995,7 +1013,10 @@
   {"fn": "resolveItem.oneEffect", "kind": "field", "expr": "table.defs[table.cards[x].defId]?.name", "why": "A card in another zone or revealed, or the physical card's faces (701.27d); words name the card"},
   {"fn": "resolveItem.oneEffect", "kind": "def", "expr": "table.defs[table.cards[x].defId]", "n": 2, "why": "A card in another zone or revealed, or the physical card's faces (701.27d); words name the card"},
   {"fn": "resolveItem.oneEffect", "kind": "field", "expr": "def?.name", "why": "A card in another zone or revealed, or the physical card's faces (701.27d); words name the card"},
-  {"fn": "resolveItem.shuffleNow", "kind": "owner", "expr": "card.owner", "why": "903.9b: a commander's owner chooses the command zone, and a library is its owner's (400.3)"}
+  {"fn": "resolveItem.shuffleNow", "kind": "owner", "expr": "card.owner", "why": "903.9b: a commander's owner chooses the command zone, and a library is its owner's (400.3)"},
+  {"fn": "resolveItem.formFor", "kind": "field", "expr": "def!.name", "n": 2, "why": "The card before it is cast (a copy ends as it changes zones, 400.7): which of its faces may be cast (712.8b), and its name in words"},
+  {"fn": "resolveItem.castPayment", "kind": "field", "expr": "table.defs[defIdOf(table.cards[iid])]?.faces?.[1]?.name", "why": "The card before it is cast (a copy ends as it changes zones, 400.7): which of its faces may be cast (712.8b), and its name in words"},
+  {"fn": "resolveItem.castPayment", "kind": "field", "expr": "table.defs[defIdOf(table.cards[iid])]?.faces", "why": "The card before it is cast (a copy ends as it changes zones, 400.7): which of its faces may be cast (712.8b), and its name in words"}
 ],
 "rules/stack/triggers.ts": [
   {"fn": "listenersOf", "kind": "owner", "expr": "c.owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""}

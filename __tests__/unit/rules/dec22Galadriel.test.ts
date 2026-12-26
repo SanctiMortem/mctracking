@@ -237,7 +237,7 @@ describe('PG-05 conspire (702.78a), PG-02 new targets for replicate copies (707.
     expect(ask.text).toMatch(/conspire: tap two untapped creatures you control that share a colour with it/);
     // The blue Crow doesn't share a colour with the green spell.
     expect(ask.among.sort()).toEqual([bear, elf, ox].sort());
-    expect(refused(g, [elf])).toMatch(/conspire taps two creatures, not one/);
+    expect(refused(g, [elf])).toMatch(/Choose none or 2/);
     answer(g, [elf, ox]);
     expect(g.t.cards[elf].tapped && g.t.cards[ox].tapped).toBe(true);
     expect(g.snap.stack.items.map((i) => i.text)).toContain('Nudge — conspire');

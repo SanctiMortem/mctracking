@@ -641,7 +641,7 @@
         {
          "kind": "move",
          "what": {
-          "quantifier": "that",
+          "quantifier": "each",
           "noun": "card",
           "zone": "exile",
           "exiledWith": "this"
@@ -1474,7 +1474,8 @@
              "planeswalker"
             ]
            },
-           "to": "hand"
+           "to": "hand",
+           "from": "graveyard"
           }
          ]
         }

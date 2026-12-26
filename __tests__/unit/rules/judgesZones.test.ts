@@ -264,7 +264,8 @@ describe('zones-05 (400.7d): a flickered permanent was not cast', () => {
 
 describe('zones-06 (400.7): once-a-turn triggers of a new object', () => {
   const dies = (more: object) => rec('Mourner', [{ kind: 'triggered', event: { on: 'dies', what: { quantifier: 'another', types: ['creature'] } }, effects: [{ kind: 'draw', who: 'you', amount: 1 }], ...more } as never]);
-  it.each([['only once each turn', { oncePerTurn: true }], ['for the first time each turn', { firstTimeEachTurn: true }]])('zones-06: "%s" starts afresh after a flicker', (_n, more) => {
+  // ("For the first time each turn" is about the event: one that already happened this turn, before this was there, was the first; Rielle's ruling, 2020-04-17.)
+  it.each([['only once each turn', { oncePerTurn: true }, 2], ['for the first time each turn', { firstTimeEachTurn: true }, 1]])('zones-06: "%s" after a flicker', (_n, more, drawn) => {
     const g = table(CARDS, [['Mourner', 'Flick', 'Zap', 'Zap', 'Zap'], ['Elf', 'Elf', 'Elf']], { Mourner: dies(more) });
     g.put(0, 'Mourner').put(1, 'Elf', 'Elf', 'Elf');
     g.act({ kind: 'start' });
@@ -273,9 +274,9 @@ describe('zones-06 (400.7): once-a-turn triggers of a new object', () => {
     cast(g, 'Zap', 0, [e1]); settle(g);
     cast(g, 'Flick', 0, [g.field('Mourner')[0]]); settle(g);
     cast(g, 'Zap', 0, [e2]); settle(g);
-    expect(hand(g)).toBe(h0 - 3 + 2);
-    cast(g, 'Zap', 0, [e3]); settle(g); // the new one has now triggered this turn
-    expect(hand(g)).toBe(h0 - 4 + 2);
+    expect(hand(g)).toBe(h0 - 3 + drawn);
+    cast(g, 'Zap', 0, [e3]); settle(g); // the new one has now triggered this turn, or missed the first time
+    expect(hand(g)).toBe(h0 - 4 + drawn);
   });
   it('zones-06: one that already triggered and dies together with another creature does not trigger again (603.10a)', () => {
     const g = table(CARDS, [['Mourner', 'Zap', 'Wrath'], ['Elf', 'Ogre']], { Mourner: dies({ oncePerTurn: true }) });

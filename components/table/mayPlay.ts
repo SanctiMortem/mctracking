@@ -38,7 +38,7 @@ export interface Elsewhere {
   /** What the permission asks for or allows besides (see `MayPlay`): "{2}" more, any mana, one of these cards, life instead of mana. */
   extra?: string;
   cost?: string;
-  anyManaType?: boolean;
+  anyManaType?: boolean | 'color';
   limit?: number;
   lifeForCost?: boolean;
   /** Only while this holds. */
@@ -50,7 +50,7 @@ type Terms = Pick<MayPlay, 'extra' | 'anyManaType' | 'limit' | 'lifeForCost' | '
 export const onlyIfText = (c: Condition): string => tw('sc.onlyIf', { cond: (spanish() ? conditionEs(c) : null) ?? conditionWords(c) });
 /** "costs {2} more · with mana of any type · only one of these cards": the terms of a permission, '' when it has none. */
 export const termsText = (g: Terms): string => [
-  g.extra ? tw('sc.costsMore', { cost: g.extra }) : '', g.lifeForCost ? tw('sc.forLife') : '', g.anyManaType ? tw('sc.anyMana') : '', g.limit !== undefined ? twn('sc.limit', g.limit) : '', g.when !== undefined ? onlyIfText(g.when) : '',
+  g.extra ? tw('sc.costsMore', { cost: g.extra }) : '', g.lifeForCost ? tw('sc.forLife') : '', g.anyManaType ? tw(g.anyManaType === 'color' ? 'sc.anyColor' : 'sc.anyMana') : '', g.limit !== undefined ? twn('sc.limit', g.limit) : '', g.when !== undefined ? onlyIfText(g.when) : '',
 ].filter(Boolean).join(' · ');
 
 /** "Foretold" / "On an adventure": the card's own permission to be cast from its owner's exile (public). */
@@ -92,7 +92,7 @@ export function permissionsFor(state: TableState, iid: string, behaviourOf?: Beh
     ...(g.plotted ? { kind: 'plotted' as const, fromTurn: (g.turn ?? 0) + 1 } : {}),
     // 702.185a: exiled by its warp ability: castable once that turn has ended.
     ...(g.warped ? { kind: 'warped' as const, fromTurn: (g.turn ?? 0) + 1 } : {}),
-    ...(g.extra ? { extra: g.extra } : {}), ...(g.cost ? { cost: g.cost } : {}), ...(g.anyManaType ? { anyManaType: true } : {}), ...(g.limit !== undefined ? { limit: g.limit } : {}), ...(g.lifeForCost ? { lifeForCost: true } : {}), ...(g.when !== undefined ? { when: g.when } : {}),
+    ...(g.extra ? { extra: g.extra } : {}), ...(g.cost ? { cost: g.cost } : {}), ...(g.anyManaType ? { anyManaType: g.anyManaType } : {}), ...(g.limit !== undefined ? { limit: g.limit } : {}), ...(g.lifeForCost ? { lifeForCost: true } : {}), ...(g.when !== undefined ? { when: g.when } : {}),
   }));
   const own = ownWay(state, iid, at);
   if (own && !out.some((e) => e.seat === own.seat)) out.push(own);
@@ -171,7 +171,7 @@ export function graveyardCastables(state: TableState, seat: SeatId, behaviourOf:
     const b = behaviourOf(card.copyOf ?? card.defId);
     if (b?.faces[0]?.abilities.some((a) => a.kind === 'activated' && a.zone === 'graveyard')) return true;
     if (altCosts(view, behaviourOf, seat, iid).some((a) => ['flashback', 'escape', 'retrace', 'disturb', 'jump-start'].includes(a.alt))) return true;
-    const land = /\bLand\b/.test((state.defs[card.defId]?.typeLine ?? '').split(' — ')[0]);
-    return !!playFrom(view, behaviourOf, seat, iid, land ? 'land' : 'cast');
+    // (A modal double-faced card may be a land on one face and a spell on the other.)
+    return !!playFrom(view, behaviourOf, seat, iid, 'land') || !!playFrom(view, behaviourOf, seat, iid, 'cast');
   });
 }

@@ -1199,16 +1199,16 @@
          "kind": "may_play",
          "who": "you",
          "what": {
-          "quantifier": "a",
+          "quantifier": "each",
           "types": [
            "creature"
           ],
           "noun": "spell",
-          "exiledWith": "this",
-          "count": 1
+          "exiledWith": "this"
          },
          "mode": "cast",
-         "until": "end_of_turn"
+         "until": "end_of_turn",
+         "limit": 1
         }
        ],
        "isManaAbility": false

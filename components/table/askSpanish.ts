@@ -228,7 +228,7 @@ const DEST: Record<string, string> = { battlefield: 'en el campo de batalla', ha
 
 function token(t: TokenSpec, n: Amount | undefined, env: Env): string {
   const many = n !== 1 && n !== undefined;
-  if (t.sizeAmount !== undefined || t.except || t.exceptions || t.attacking && !t.tapped) no();
+  if (t.sizeAmount !== undefined || t.abilities?.length || t.except || t.exceptions || t.attacking && !t.tapped) no();
   const state = `${t.tapped ? ` ${many ? 'giradas' : 'girada'}` : ''}${t.attacking ? ` y ${many ? 'atacantes' : 'atacante'}` : ''}`;
   if (t.copyOf) { const [c, w] = count(n ?? 1, 'ficha', 'fichas', true, env); return `${c} copia de ${spec(t.copyOf, env)}${state}${w}`; }
   const kinds = (t.types ?? []).filter((x) => x !== 'token' && x !== 'legendary');
@@ -291,7 +291,7 @@ function effect(e: Effect, env: Env): string {
       const [n, is] = that || typeof e.amount !== 'object' ? [x, ''] : [letter, `, donde ${letter} es ${x}`];
       if (e.divided || e.targets !== undefined) {
         if (!e.divided || e.to !== 'any_target' && typeof e.to === 'string') no();
-        return `hacer ${n} de daño repartido como elijas entre ${typeof e.to === 'string' ? `${e.targets === undefined ? 'cualquier cantidad de' : `${e.upTo ? 'hasta ' : ''}${e.targets}`} objetivos` : spec(e.to as ObjectSpec, env)}${is}`;
+        return `hacer ${n} de daño repartido como elijas entre ${typeof e.to === 'string' ? `${e.targets === undefined ? 'cualquier cantidad de' : e.divided && typeof e.targets === 'number' && e.targets > 1 && e.targets <= 5 ? ['uno', 'dos', 'tres', 'cuatro', 'cinco'].slice(0, e.targets).join(', ').replace(/, (\w+)$/, ' o $1') : `${e.upTo ? 'hasta ' : ''}${e.targets}`} objetivos` : spec(e.to as ObjectSpec, env)}${is}`;
       }
       if (typeof e.to === 'string' && reads(e.to, env)) return `hacerte ${n} de daño${is}`;
       const to = e.to === 'any_target' ? 'cualquier objetivo' : e.to === 'target_player_or_planeswalker' ? 'el jugador o planeswalker objetivo' : typeof e.to === 'string' ? player(e.to, env) : spec(e.to, env);
@@ -478,7 +478,7 @@ function cost(c: Cost): string {
 
 /** `bare`: only the kind ("tierra", "tierras"), where the sentence has its own article. */
 export const specEs = (s: ObjectSpec, many?: boolean, bare?: boolean): string | null => orNull(() => (bare && !many ? spec(s).replace(/^una? /, '') : spec(s, {}, many)));
-export const effectsEs = (e: { effects: Effect[]; actor?: string; you?: string; it?: string; itFor?: number }): string | null => orNull(() => effects(e.effects, { it: e.it, actor: e.actor, reader: e.actor, you: e.you }, e.itFor));
+export const effectsEs = (e: { effects: Effect[]; actor?: string; you?: string; it?: string; itFor?: number }): string | null => orNull(() => effects(e.effects, { it: e.it === '@each' ? 'cada uno de ellos' : e.it, actor: e.actor, reader: e.actor, you: e.you }, e.itFor));
 export const conditionEs = (c: Condition): string | null => orNull(() => condition(c));
 /** "pagar {2} y descartar una carta". */
 export const costsEs = (cs: Cost[]): string | null => orNull(() => (cs.length ? list(cs.map((c, k) => { const w = cost(c); return k && /^pagar /.test(w) && /^pagar /.test(cost(cs[0])) ? w.slice(6) : w; }), false) : no()));

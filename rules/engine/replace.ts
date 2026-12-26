@@ -71,6 +71,8 @@ export interface ReplaceCtx {
   castOf?: Record<string, CastInfo>;
   /** Permanents entering now that weren't cast (returned from a graveyard, exile or a library): X is 0 for them (107.3m). */
   notCast?: string[];
+  /** Permanents entering now with loyalty counters besides their own ("with an additional loyalty counter on it", 306.5b). */
+  extraLoyalty?: string[];
   /** Tokens entering now that are copies of Aura spells: what each enters attached to (the copy's target, 707.10f, 303.4a). */
   attachTo?: Record<string, string>;
   /** Damage each numbered prevention shield has prevented so far in this batch of damage (615.7), by the shield's `seq`. */
@@ -268,7 +270,7 @@ function insteadSteps(reps: ActiveReplacement[], seat: SeatId): InsteadStep[] {
  */
 function plusTokens(ev: Extract<TableEvent, { type: 'token_create' }>, rs: TokenChange[], ctx: ReplaceCtx, insteads: InsteadStep[] = []): Extract<TableEvent, { type: 'token_create' }>[] {
   const { table } = ctx.view;
-  /** `orig`: the original tokens, or what replaced them (they keep how they're created: tapped). */
+  /** `orig`: created the way the effect says (tapped): the original tokens, what replaced them, and the additional ones too (rulings on the "plus an additional token" cards). */
   type Group = { def: CardDef; count: number; orig: boolean };
   const fitsSpec = (spec: ObjectSpec | string | undefined, r: ActiveReplacement, g: Group) => !spec || typeof spec === 'string'
     || fitsObject({ ...spec, quantifier: 'a', noun: undefined }, tokenInfo(g.def, ev.seat), { controller: r.controller, sourceIid: r.sourceIid }) === true;
@@ -315,7 +317,7 @@ function plusTokens(ev: Extract<TableEvent, { type: 'token_create' }>, rs: Token
         continue;
       }
       const def = extra.get(s.r);
-      if (def) groups = merge([...groups, { def, count: 1, orig: false }]);
+      if (def) groups = merge([...groups, { def, count: 1, orig: true }]);
       else { const st = stepOf(s.r, table); groups = groups.map((g) => (fits(s, g) ? { ...g, count: st.apply(g.count) } : g)); }
     }
     return { groups, applied };
@@ -915,7 +917,7 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
     let copied: { defId: string; face: number } | null = null;
     // 306.5b / 122.6: a planeswalker enters with loyalty counters equal to its printed loyalty
     // (the starting loyalty of the face that's up; a copy's own, 707.2).
-    if (/\bplaneswalker\b/i.test(me.typeLine) && c.counters.loyalty === undefined) {
+    if (/\bplaneswalker\b/i.test(me.typeLine) && (c.counters.loyalty === undefined || ctx.extraLoyalty?.includes(iid))) {
       const d = table.defs[defIdOf(c)];
       // The back face's loyalty isn't in the card data the app keeps: the card's record has it (712.12).
       const start = Number((d?.faces?.[c.faceIndex] as { loyalty?: string | null } | undefined)?.loyalty ?? ctx.behaviourOf(defIdOf(c))?.faces[c.faceIndex]?.loyalty ?? (c.faceIndex ? undefined : d?.loyalty));
@@ -992,7 +994,7 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
           // decided as it enters, not on the stack. Only fitting cards can be picked; none is fine.
           const shown = e.unlessPays.find((x) => x.kind === 'reveal');
           if (shown && shown.kind === 'reveal') {
-            const r = revealFromHand(table, c.controller, iid, shown.what, `so ${nameOf(table, iid)} enters untapped`, "Don't reveal (it enters tapped)", { key: 'revealToEnter', card: nameOf(table, iid) }, ctx);
+            const r = revealFromHand(table, c.controller, iid, shown.what, c.tapped ? `as ${nameOf(table, iid)} enters (it enters tapped either way)` : `so ${nameOf(table, iid)} enters untapped`, "Don't reveal (it enters tapped)", { key: c.tapped ? 'revealTappedAnyway' : 'revealToEnter', card: nameOf(table, iid) }, ctx);
             // Said the same way whether or not the hand had one: the hand stays hidden.
             if (r === 'none') ctx.notes.push(`${nameOf(table, iid)}: nothing revealed, so it entered tapped`);
             else if (r === 'unasked') ctx.notes.push(`${nameOf(table, iid)}: entered tapped; its controller could have revealed ${revealWords(shown.what, true)}`);
@@ -1004,7 +1006,7 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
           // 119.4, 119.8, 614.17b: a payment of life that can't be made isn't offered.
           const no = life && life.kind === 'pay_life' && typeof life.amount === 'number' ? cantPayLife(ctx.view, ctx.behaviourOf, c.controller, life.amount + (lifePaid.get(c.controller) ?? 0)) : null;
           if (no) { ctx.notes.push(`${nameOf(table, iid)}: entered tapped — ${table.players[c.controller]?.name} can't pay ${cost}: ${no}`); tapped = true; continue; }
-          const a = ctx.choose?.({ kind: 'pay', seat: c.controller, costs: cost, text: `${table.players[c.controller]?.name}: pay ${cost} to have ${nameOf(table, iid)} enter untapped?`, ask: askKey('enterUntapped', { cost: { cost }, card: nameOf(table, iid) }) });
+          const a = ctx.choose?.({ kind: 'pay', seat: c.controller, costs: cost, text: c.tapped ? `${table.players[c.controller]?.name}: pay ${cost} as ${nameOf(table, iid)} enters? It enters tapped either way` : `${table.players[c.controller]?.name}: pay ${cost} to have ${nameOf(table, iid)} enter untapped?`, ask: askKey(c.tapped ? 'enterTappedAnyway' : 'enterUntapped', { cost: { cost }, card: nameOf(table, iid) }) });
           if (a === true && life && life.kind === 'pay_life' && typeof life.amount === 'number') { lifePaid.set(c.controller, (lifePaid.get(c.controller) ?? 0) + life.amount); out.push({ type: 'life', seat: c.controller, delta: -life.amount }); continue; }
           if (a === undefined) ctx.notes.push(`${nameOf(table, iid)}: entered tapped; its controller could have paid instead`);
         }
@@ -1033,6 +1035,11 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
           : { table, overlay, controller: c.controller, sourceIid: iid, memory: overlay.memory, infoOf: chars, ...(ctx.castOf?.[iid] ? { cast: copied && ctx.castOf[iid].x === undefined ? { ...ctx.castOf[iid], x: 0 } : ctx.castOf[iid] } : ctx.notCast?.includes(iid) ? { cast: { x: 0 } } : {}) });
         if (n === null) ctx.notes.push(`${nameOf(table, iid)}: enters with ${typeof e.amount === 'object' && 'manaSpentFrom' in e.amount ? `extra ${e.counter} counters, one for each mana ${groupWords({ ...e.amount.manaSpentFrom, quantifier: 'a' })} made that was spent to cast it (${nameOf(table, r.sourceIid)}): the engine can't tell how many` : `${JSON.stringify(e.amount)} ${e.counter} counters`} — add them by hand`);
         else if (n > 0) out.push({ type: 'counter', seat: c.controller, iid, kind: e.counter, delta: n });
+      }
+      if (e.kind === 'as_enters_emblem' && r.sourceIid === iid) {
+        // 614.1c, 114.1: the emblem is there as the permanent is: nothing goes on the stack.
+        const def = { ...customTokenDef({ name: `${nameOf(table, iid)} emblem`, typeLine: 'Emblem', abilities: e.abilities }), power: null, toughness: null };
+        out.push({ type: 'token_create', seat: c.controller, def, count: 1, emblem: true });
       }
       if (e.kind === 'as_enters_choose' && r.sourceIid === iid) {
         // 614.12: chosen as it enters; the permanent remembers it ("the chosen type").
