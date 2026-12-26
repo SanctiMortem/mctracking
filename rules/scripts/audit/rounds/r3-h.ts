@@ -220,7 +220,7 @@ play({
     order(s); deals(s); s.will(/block/i, () => [], undefined, true);
     const hawk = s.findAny("Dragonhawk, Fate's Tempest", 2, 'graveyard');
     s.will(/target/i, (q) => { offered(s, q); return [hawk]; }, 0);
-    toMyUpkeep(s); s.show('your upkeep'); s.settle(); s.show('Portal and Dragonhawk triggers resolved'); zone(s, 'exile'); zone(s, 'hand');
+    toMyUpkeep(s); s.show('your upkeep'); s.settle(); s.show('Portal and Dragonhawk triggers resolved'); s.note(`Dragonhawk now: ${JSON.stringify(s.chars(hawk))}`); zone(s, 'exile'); zone(s, 'hand');
     if (s.t.step !== 'main1') s.to('main1'); s.show('after the draw step'); zone(s, 'hand');
     s.put('Anger of the Gods', 0, {}, { from: 'exile', pay: n(3, 'Mountain') }); s.show('Anger cast'); s.settle(); s.show('Anger resolved'); zone(s, 'exile'); zone(s, 'graveyard'); zone(s, 'exile', 1); zone(s, 'exile', 3);
     const h = bf(s, "Dragonhawk, Fate's Tempest", 2);

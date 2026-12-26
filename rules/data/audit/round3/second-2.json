@@ -1,0 +1,256 @@
+[
+ {
+  "id": "R3-108",
+  "first": "by_hand",
+  "verdict": "by_hand",
+  "agree": true,
+  "why": "The legend rule leaves the copy in the graveyard before its trigger picks a target, so it can return itself (704.3, 603.3d); the discount needs a card drawn this turn, so the upkeep cast is one mana short (601.2h). It was let through with a note to the table; the draw step part is right."
+ },
+ {
+  "id": "R3-115",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "The other creatures' toughness on entry is 4+5+2, so 11 counters, and the earlier pump does not reach the newcomer (611.2c). The 0/4 attacker assigns 4, one lethal to the 1/1 and 3 tramples through (510.1a, 702.19b): 37."
+ },
+ {
+  "id": "R3-119",
+  "first": "by_hand",
+  "verdict": "by_hand",
+  "agree": true,
+  "why": "Ten mana from 4+6 on resolution, spendable on spells only (106.6); the third pump can only be paid with 2 life (107.4f) but went through unpaid with a note. Damage 4+7 and the later spell paid from that mana are right."
+ },
+ {
+  "id": "R3-122",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Two attackers can't be blocked and only the 1/1 could be picked (509.1b). Two damage to life, one poison without life loss (702.90b), and the 1/1 dies (704.5g)."
+ },
+ {
+  "id": "R3-123",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "The timing refusal, the failed counter and the destruction are right, but the transcript goes from declare attackers directly to end of combat. The two middle steps are skipped only if no attacker was declared or put in attacking (506.1, 508.8), and two had been declared.",
+  "fault": "When all attackers leave combat after being declared, the declare blockers and combat damage steps (and priority in them) are skipped."
+ },
+ {
+  "id": "R3-125",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Reach allows the block, the land entering triggers once, and the trigger resolves without its source (113.7a) for 1 to each of three opponents. The attacker stays blocked and deals nothing to the player (509.1h, 510.1c)."
+ },
+ {
+  "id": "R3-136",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "On the first activation the counters go on while the permanent is still only a land, so the creature-only replacement adds nothing (608.2c, 614.1a): 2, then 3, making 5/5 and Opp at 37. The engine placed 3 and 3: 6/6, Opp at 36.",
+  "fault": "Instructions of one ability aren't applied in order: a later 'becomes a creature' already counts when the earlier counters are placed."
+ },
+ {
+  "id": "R3-141",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "The spell has two targets, so the redirecting spell has no legal target (115.9a, 601.2c). The two targeted creatures can't block (509.1b), the third can; 5 damage to Opp and the small blocker dies."
+ },
+ {
+  "id": "R3-149",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "The animated land can be tapped for mana and then sacrificed for the same spell (601.2g, 601.2h). It dies as a creature, so the draw trigger sits above the spell and resolves first (603.3); the fetched land enters tapped by its own text."
+ },
+ {
+  "id": "R3-160",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Free cast is legal with a commander in play, and graveyard mana value 4+4 caps the evidence at 8 (701.59a). The damage is a separate reflexive trigger (603.12) that hits only the damaged player's creatures; the dies trigger still draws."
+ },
+ {
+  "id": "R3-164",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Power 5 is no legal target, power 0 is (601.2c), and the block is refused (509.1b). With the commander gone the wall stays an attacker but assigns its power, 0 (506.4, 510.1a); the command zone choice was offered."
+ },
+ {
+  "id": "R3-165",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "The player to be attacked is asked for before any card has been revealed. The reveal comes first and the choice is made as the now known creature enters (608.2c, 608.2d, 508.4). The rest, 2 then 7 to Opp and the exile of the unprotected creature, is right.",
+  "fault": "A choice inside a resolving effect is asked before the earlier reveal has been carried out and shown."
+ },
+ {
+  "id": "R3-167",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "X is the mana value of the exiled enchantment as it last existed, 4 (608.2h, 202.3). Only 3 counters were placed, which gives 6/5 and then 7/6 instead of 7/6 and then 8/7.",
+  "fault": "'The permanent exiled this way' reads the mana value of the wrong object (it seems to take the target that gets the counters)."
+ },
+ {
+  "id": "R3-171",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "The artifact's ability is no spell and wasn't offered to the counterspells (112.1). The stack resolves top down (405.5): the draw-two spell survives, its discard question shows the new cards, and the ability resolves last with a Treasure."
+ },
+ {
+  "id": "R3-172",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "Sizes, menace refusals and life totals are right: nothing is prevented, so nothing is dealt back (615.12). But the public note limits the effect to damage dealt to one player, while it covers all damage; Opp would wrongly think the prevention spell works.",
+  "fault": "The note for a global 'damage can't be prevented' effect is worded as if it protected against prevention for its controller only."
+ },
+ {
+  "id": "R3-174",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "The commander is exiled before the first token appears, so nothing triggers (603.6a); the recast costs 2 more (903.8). Opp's token gives a tapped copy, and that copy entering triggers the one point drain: 41 and 39."
+ },
+ {
+  "id": "R3-175",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Both attackers have haste and 3 damage goes through; the exiled card is cast for its cost and ends in its owner's graveyard (400.3). The optional swap draws, and both end step triggers were ordered by their controller (603.3b)."
+ },
+ {
+  "id": "R3-176",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "Two different triggers of one player wait at the same time, so that player chooses their order (603.3b). No question was asked; the sacrifice trigger was put on top, against the order the script wanted. The new object isn't sacrificed (400.7), which is right.",
+  "fault": "The enters trigger and the evoke sacrifice trigger are put on the stack in a fixed order without asking their controller."
+ },
+ {
+  "id": "R3-178",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Loyalty is paid as a cost and the spell is cast during resolution for its mana (608.2g). Noncombat damage is 3+2, combat damage unchanged; the spell is exiled, a second loyalty activation is refused (606.3), the token is exiled at the end step."
+ },
+ {
+  "id": "R3-181",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "The target phases out, so the removal spell does nothing (702.26b, 608.2b). The attack is legal but its damage is prevented (702.16e); everything phases in before untapping on its controller's own turn (502.1) and the creature can use its tap ability."
+ },
+ {
+  "id": "R3-182",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "Both command zone choices (903.9a, 903.9b) and the untaxed cast from hand (903.8) are right. But the target question says the card returns to the chooser's hand while also offering Opp's card, which would go to Opp's hand (400.3).",
+  "fault": "Target question for returning a card from any graveyard says 'your hand' instead of its owner's hand."
+ },
+ {
+  "id": "R3-188",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Three damage stays marked on the indestructible 2/2 (702.12b). Exile gets past indestructible, the exiled creature's controller searches, and only after the spell has resolved do state-based actions destroy the damaged creature (704.3, 704.5g)."
+ },
+ {
+  "id": "R3-191",
+  "first": "by_hand",
+  "verdict": "by_hand",
+  "agree": true,
+  "why": "One trigger for the attack, six red that last until combat ends, 9 to Opp and 11 to Cara, and the creature returns at the end step: all right. In main phase 2 the mana is gone (500.5), and the unpaid activation went through with a note."
+ },
+ {
+  "id": "R3-194",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "The source can't be chosen as its own fighter, and any opponent's creature may be. Each fighter that dies this turn draws a card for the controller, also after the later burn spell (603.7b), and the creature that didn't fight draws nothing: two draws."
+ },
+ {
+  "id": "R3-195",
+  "first": "right",
+  "verdict": "wrong",
+  "agree": false,
+  "why": "Life totals, devotion 7 then 5, the untap, the extra combat and the removal from combat are right (506.4, 700.5). But in the second combat the turn goes from declare attackers directly to end of combat although two attackers had been declared; the two middle steps may not be skipped (506.1, 508.8), the same fault as in R3-123.",
+  "fault": "When all attackers leave combat after being declared, the declare blockers and combat damage steps (and priority in them) are skipped."
+ },
+ {
+  "id": "R3-196",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "The response cast before the lock resolves is legal, the later counterspell is refused (101.2). Choices go in turn order (101.4), every player gets back all chosen types including the changeling (702.73a), and only its controller's other creature is boosted."
+ },
+ {
+  "id": "R3-197",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "The cast trigger happens once, since a spell being cast is no permanent entering, while the token entering triggers the damage twice (603.2d). Opp's enters ability is stopped, the second noncreature spell gives nothing, and Cara's first one triggers again."
+ },
+ {
+  "id": "R3-198",
+  "first": "right",
+  "verdict": "wrong",
+  "agree": false,
+  "why": "Order, counts, the change on the fourth resolution and the emblem are right. But the target of the first death trigger is asked before the card drawn in the same resolution is drawn or shown; that target is chosen only when the trigger goes on the stack afterwards (603.3, 603.3d, 608.2c). Same kind of fault as R1-158.",
+  "fault": "The target of a trigger caused during a resolution is asked before the rest of that resolution (here a draw) has been carried out and shown."
+ },
+ {
+  "id": "R3-200",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Protector and target of the look are separate choices, the exiled card costs 2 more, and only the protector could block (310.9). The siege is defeated and its back face cast; one opponent-draw trigger (second card this turn), and both attackers get a counter. The log's -5 and -1 on three counters is only clumsy."
+ },
+ {
+  "id": "R3-201",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "The replacement adds one each time: 4 and 3 counters (614.1a). The fight targets are picked after the land became a creature (603.12); it dies and comes back tapped as a new plain land (400.7), and the other land hits for 4."
+ },
+ {
+  "id": "R3-202",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Abilities don't count as spells, so only the instant triggers the poison (603.2). Six damage plus one poison from combat, none from the noncombat hit (120.3g), and proliferate then makes 2, 2 and a second counter; the class level isn't offered."
+ },
+ {
+  "id": "R3-203",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Face down it has no abilities of its own (708.2a), so only the other creature's trigger returns it and turns it up, 2 to each player. Dying face up, only its own trigger works and it stays face down (603.10a); the token goes to the destroyed permanent's controller."
+ },
+ {
+  "id": "R3-204",
+  "first": "not_set_up",
+  "verdict": "right",
+  "agree": false,
+  "why": "The printed type line now has the added type beside its own (613.1d), under the right controller. X is 2, the exiled spell costs its full mana, small creatures are exiled instead (614.6), the attack is refused (302.6), and one card left means 2 to each opponent."
+ },
+ {
+  "id": "R3-207",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Targets are chosen after the roll in the follow-up trigger (603.12). Total 2 is refused and 1+0 accepted, since X counts as 0 in a graveyard (202.3e); the 0/0 dies at once (704.5f) and its trigger draws nothing."
+ },
+ {
+  "id": "R3-213",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "X=6 costs eight, the Aura isn't offered, and four 4/4s enter together with two enchantment triggers (603.6a). The mana rock can't tap (302.6); abilities are lost before the destruction in the same spell (608.2c), so the indestructible one dies too."
+ }
+]
