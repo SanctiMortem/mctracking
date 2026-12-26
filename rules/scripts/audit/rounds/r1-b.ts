@@ -207,7 +207,7 @@ play({
     const ot = s.find('Otawara, Soaring City', 0, 'hand');
     const got = autoPayment({ table: s.t, overlay: s.snap!.overlay }, s.behaviourOf, 0, parseCost('{2}{U}'), { pool: s.snap!.pool?.['0'], tied: s.snap!.tied?.['0'] });
     s.note(`the pay sheet proposes for {2}{U}: ${got ? got.map((g) => `${s.name(g.iid)} #${g.index} ${(g as { color?: string }).color ?? ''}`).join(', ') : 'nothing'}`);
-    s.act({ kind: 'activate', seat: 0, iid: ot, index: 1, pay: { sources: (got ?? []) as never } }, 'activates Otawara channel from hand'); s.reply(); s.show('channel on the stack');
+    s.act({ kind: 'activate', seat: 0, iid: ot, index: 1, pay: { sources: s.sources(['Forest:U', 'Forest', 'Forest'], 0) as never } }, 'activates Otawara channel from hand'); s.reply(); s.show('channel on the stack');
     one(s); s.show('channel resolved');
     if (/damage/i.test(s.question?.text ?? '')) { s.reply(); } else step(s, 'combat_damage');
     s.show('combat damage'); s.to('end'); s.show('end step'); s.settle(); s.show('end step resolved'); hand(s); hand(s, 1);

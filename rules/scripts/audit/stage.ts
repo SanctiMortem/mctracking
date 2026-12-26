@@ -28,7 +28,13 @@ export type Say = boolean | number | string | string[] | RegExp | { modes: numbe
 export interface Rule { seat?: SeatId; when: RegExp | string; say: Say; /** Used once unless `always`. */ always?: boolean; used?: number }
 
 /** Told every step of every stage (rules/scripts/invariants/corpus.ts); nothing is there when a round is played by hand. */
-export const stageWatch: { step?: (s: Stage, before: TableState, a: RulesAction, events: TableEvent[], after: TableState) => void } = {};
+export const stageWatch: {
+  step?: (s: Stage, before: TableState, a: RulesAction, events: TableEvent[], after: TableState) => void;
+  /** The stage that is about to say something (rules/scripts/answer-key/trace.ts): what it prints next is of the table it holds then. */
+  on?: (s: Stage) => void;
+  /** Takes the scenes of a round's script instead of playing them. */
+  collect?: (scenes: Record<string, () => void>) => void;
+} = {};
 
 export class Stage extends Scene {
   lines: string[] = [];
@@ -42,15 +48,17 @@ export class Stage extends Scene {
   constructor(readonly id: string, seats: Placement[], opts: ConstructorParameters<typeof Scene>[1] = {}) {
     // A library to draw from, where none was given.
     super(seats.map((s) => ({ ...s, library: [...(s.library ?? []), ...Array(12).fill('Forest')] })), { ...opts, extra: [...BASICS, ...(opts.extra ?? [])] });
+    stageWatch.on?.(this);
     this.say_(`\n=== ${id}`);
     this.act({ kind: 'start' }, 'start');
   }
   private say_(l: string) { this.lines.push(l); console.log(l); }
   /** A remark of the script in the transcript. */
-  note(l: string) { this.say_(`# ${l}`); return this; }
+  note(l: string) { stageWatch.on?.(this); this.say_(`# ${l}`); return this; }
 
   override act(a: RulesAction, label: string = a.kind): boolean {
     this.steps++;
+    stageWatch.on?.(this);
     let r;
     try { r = rulesStep(this.t, a, this.behaviourOf, (this as unknown as { rng?: () => number }).rng ?? fixedRolls(20, 1, 1, 1)); } catch (err) { this.crashed = `${label}: ${(err as Error).message}`; this.say_(`! CRASH ${this.crashed}`); return false; }
     this.say_(`> ${'seat' in a ? `${this.t.players[a.seat]?.name}: ` : ''}${label}`);
@@ -80,7 +88,7 @@ export class Stage extends Scene {
     this.t = next;
   }
   /** Put the table in a state by hand, before the interaction (counters, life, attached Equipment, tapped, poison). */
-  override setup(e: TableEvent) { this.t = apply(this.t, e); this.say_(`# setup ${e.type}`); return this; }
+  override setup(e: TableEvent) { stageWatch.on?.(this); this.t = apply(this.t, e); this.say_(`# setup ${e.type}`); return this; }
 
   label(id: string) { const m = id.match(/^p(\d)$/); return m ? this.t.players[Number(m[1])].name : this.t.cards[id] ? this.name(id) : this.snap?.stack.items.find((i) => i.id === id)?.source.name ?? id; }
   private choices(q: Question): string {
@@ -297,12 +305,13 @@ export class Stage extends Scene {
     return this.replies();
   }
   /** The table now, without the libraries. */
-  show(title = 'board') { this.say_(`--- ${title}`); for (const l of this.dump().split('\n')) if (!/^\s+library:/.test(l) && !/^(notes|errors):/.test(l) && !/^\s+- /.test(l)) this.say_(`  ${l}`); const pool = this.snap?.pool; if (pool && Object.values(pool).some((p) => Object.values(p ?? {}).some(Boolean))) this.say_(`  floating mana: ${JSON.stringify(pool)}`); const tied = Object.entries(this.snap?.tied ?? {}).filter(([, l]) => l.length); if (tied.length) this.say_(`  floating mana with conditions: ${tied.map(([k, l]) => `${this.t.players[Number(k)].name} ${l.map((x) => JSON.stringify(x.mana)).join(' ')}`).join('; ')}`); return this; }
+  show(title = 'board') { stageWatch.on?.(this); this.say_(`--- ${title}`); for (const l of this.dump().split('\n')) if (!/^\s+library:/.test(l) && !/^(notes|errors):/.test(l) && !/^\s+- /.test(l)) this.say_(`  ${l}`); const pool = this.snap?.pool; if (pool && Object.values(pool).some((p) => Object.values(p ?? {}).some(Boolean))) this.say_(`  floating mana: ${JSON.stringify(pool)}`); const tied = Object.entries(this.snap?.tied ?? {}).filter(([, l]) => l.length); if (tied.length) this.say_(`  floating mana with conditions: ${tied.map(([k, l]) => `${this.t.players[Number(k)].name} ${l.map((x) => JSON.stringify(x.mana)).join(' ')}`).join('; ')}`); return this; }
 }
 export interface CastHow { x?: number; kicked?: number; alt?: string; altCost?: string; half?: 0 | 1 | 'fuse'; face?: number; faceDown?: 'morph' | 'megamorph' | 'disguise'; free?: boolean }
 
 /** Run interactions one after another; one that throws doesn't stop the rest. `ONLY=R1-004,R1-009` runs some. */
 export function play(scenes: Record<string, () => void>) {
+  if (stageWatch.collect) return stageWatch.collect(scenes);
   const only = process.env.ONLY?.split(',');
   for (const [id, f] of Object.entries(scenes)) if (!only || only.includes(id)) try { f(); } catch (e) { console.log(`! SCRIPT FAILED ${id}: ${(e as Error).stack?.split('\n').slice(0, 3).join(' ')}`); }
 }
