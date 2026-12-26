@@ -1130,7 +1130,15 @@ export function settle(
     if (!automatic.length && !decided.length) break;
     out.sba.push(...automatic);
     const beforeLoss = out.table;
-    batch([...automatic.flatMap((p) => p.events!), ...decided], [], [], true);
+    // 704.3: all of it is one event: what two of them would put somewhere (the legend rule and toughness 0) goes there once.
+    const going = new Set<string>();
+    const once = [...automatic.flatMap((p) => p.events!), ...decided].flatMap((e): TableEvent[] => {
+      if (e.type !== 'move') return [e];
+      const iids = e.iids.filter((x) => !going.has(x));
+      for (const x of iids) going.add(x);
+      return iids.length === e.iids.length ? [e] : iids.length ? [{ ...e, iids }] : [];
+    });
+    batch(once, [], [], true);
     // 726.4 / 727.4: a monarch who left hands it to the active player (or the next one).
     const handed = handOverDesignations(beforeLoss, out.table);
     if (handed.length) batch(handed, [], handed.flatMap((e) => (e.type === 'designation' ? [{ kind: 'keyword_action' as const, seat: e.seat, name: e.which }] : [])));

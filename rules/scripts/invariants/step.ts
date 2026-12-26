@@ -11,6 +11,7 @@ import { unhurried } from '../replay/record';
 import RECORDS from '../../data/records.json';
 import { buildCatalog, type CouncilRecords } from '../../engine/catalog';
 import { appDecks, tableDeckOf } from '../judge-sim/decks';
+import { smallGame } from './smallGame';
 import { playGame } from '../stability/game';
 import { theGames } from '../stability/games';
 
@@ -36,6 +37,11 @@ export function stepAt(name: string, line: number, each: (t: TableState, e: LogE
 }
 /** The same for a game of the stability gate ("4-8100:344"): it is played from its seed up to there. */
 export function gameStepAt(seats: number, seed: number, line: number, each: (t: TableState, a: unknown, events: import('@/game/types').TableEvent[], after: TableState, behaviourOf: import('@/rules/engine/run').BehaviourOf, at: number) => void): void {
+  if (!seats) {
+    const small = smallGame(seed);
+    playGame(small.decks, small.decks.map((d) => d.name), small.behaviourOf, { seed, maxTurns: 24, maxSteps: line + 2, onStep: (b, events, after, at, action) => { if (at <= line) each(b, action, events, after, small.behaviourOf, at); } });
+    return;
+  }
   const listed = appDecks(), g = theGames(listed.length, 200, 100, 7001).find((x) => x.seats === seats && x.seed === seed)!;
   const decks = g.decks.map((x) => tableDeckOf(listed[x]));
   const { behaviourOf } = buildCatalog(decks.map((s, seat) => ({ seat, defs: [...s.deck.commanders, ...s.deck.library.map((l) => l.def)] })), RECORDS as unknown as CouncilRecords);
@@ -54,7 +60,7 @@ if (process.argv[1]?.endsWith('step.ts')) {
     if (s?.pending) console.log(`  ? ${t.players[s.pending.seat].name}: ${s.pending.text}  ${JSON.stringify(s.private[String(s.pending.seat)]?.question)?.slice(0, 500)}`);
     console.log(`  priority ${s?.stack.priority}, passed ${s?.stack.passed}`);
   };
-  const g = /^([24])-(\d+)$/.exec(name);
-  if (g) gameStepAt(Number(g[1]), Number(g[2]), Number(at), show);
+  const g = /^([24f])-(\d+)$/.exec(name);
+  if (g) gameStepAt(Number(g[1]) || 0, Number(g[2]), Number(at), show);
   else stepAt(name, Number(at), (t, e, events, after, b, i) => show(t, e.k === 'do' ? e.a : e.k, events, after, b, i));
 }

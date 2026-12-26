@@ -1249,8 +1249,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
    */
   const known = (q: Question): Question => {
     const names = (xs: Iterable<string>) => [...xs].map((x) => objInfo(table, x)?.name ?? '').filter(Boolean);
-    const drawn = q.drawn ?? names([...drawnNow, ...foundNow].filter((x) => table.cards[x]?.owner === q.seat && moved[x] === 'hand'));
-    const milled = names(milledNow);
+    // (Whatever did it, a draw of its own or part of a keyword action, as conniving: the table still has the card in the library.)
+    const cameTo = (z: ZoneId, seat?: SeatId) => table.players.filter((p) => seat === undefined || p.seat === seat).flatMap((p) => p.zones.library.filter((x) => moved[x] === z));
+    const drawn = q.drawn ?? names(new Set([...[...drawnNow, ...foundNow].filter((x) => table.cards[x]?.owner === q.seat && moved[x] === 'hand'), ...cameTo('hand', q.seat)]));
+    const milled = names(new Set([...milledNow, ...cameTo('graveyard')]));
     const others = answered.flatMap(({ q: was, a }): NonNullable<AskData['others']> => {
       if (was.seat === q.seat || was.kind !== q.kind || bare(was) !== bare(q)) return [];
       if (typeof a === 'boolean' && was.kind === 'may') return [{ who: seatName(was.seat), yes: a }];
@@ -1282,6 +1284,19 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   const shuffleNow = () => {
     if (!ctx.shuffle || !ctx.answers) return;
     for (const seat of new Set((out.shuffles ?? []).filter((x) => !x.thenTop?.length).map((x) => x.seat))) {
+      // 903.9b: whether a commander goes there at all is settled before that library is shuffled.
+      for (const x of Object.keys(moved)) {
+        const card = table.cards[x];
+        if (moved[x] !== 'library' || !card?.commander || card.owner !== seat || library[seat].includes(x) || table.players[seat].zones.command.includes(x)) continue;
+        const k = out.tableEvents.findLastIndex((ev) => ev.type === 'move' && ev.to === 'library' && ev.iids.includes(x));
+        const ev = out.tableEvents[k];
+        if (ev?.type !== 'move' || ev.asked) continue;
+        const name = objInfo(table, x)?.name ?? 'your commander';
+        const stays = ask({ kind: 'may', seat, text: `${seatName(seat)}: put ${name} in the command zone instead? (903.9b)`, ask: askKey('commandInstead', { card: name }) }) === false;
+        const others = ev.iids.filter((y) => y !== x);
+        out.tableEvents.splice(k, 1, ...(others.length ? [{ ...ev, iids: others }] : []), stays ? { ...ev, iids: [x], asked: true as const } : { type: 'move' as const, seat, iids: [x], to: 'command' as const });
+        if (!stays) moved[x] = 'command';
+      }
       // Cards this resolution put into the library from elsewhere get new ids at a table with hidden hands:
       // the engine can't order what it can't name. The shuffle then comes after, and it says so.
       // (At a table with hidden hands a card put into a library gets a new id, 400.7: the table as the events so far
@@ -2100,6 +2115,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     const went: string[] = [];
     for (const iid of iids) {
       if (to === 'battlefield' && !flags.faceDown && staysOut(iid)) continue;
+      // 701.8a, 701.21a: only what is on the battlefield is destroyed or sacrificed; an earlier part of this moved it.
+      if ((flags.destroy || flags.sacrifice) && moved[iid] && zoneNow(iid) !== 'battlefield') continue;
       // 406.3: exiled face down straight from a library by an effect that lets nobody look: not even its owner sees it.
       const unseen = to === 'exile' && !!flags.faceDown && zoneNow(iid) === 'library' && !item.effects.some((x) => /^(look|dig|scry|surveil|search|reveal)/.test(x.kind));
       out.tableEvents.push({ type: 'move', seat: table.cards[iid].owner, iids: [iid], to, ...(where ? { where } : {}), ...(to === 'battlefield' ? { put: true } : {}), ...flags, ...(unseen ? { unseen: true } : {}) });
@@ -5402,7 +5419,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         out.overlayEvents.push({ type: 'end_combat', skip: e.kind === 'end_turn' ? 'turn' : 'set' });
         for (const it of ctx.stackItems ?? []) {
           if (it.id === item.id) continue;
-          out.stackEvents.push({ type: 'fix_remove', seat: me, id: it.id, reason: `${item.source.name} ended the ${e.kind === 'end_turn' ? 'turn' : 'combat phase'}` });
+          out.stackEvents.push({ type: 'fix_remove', own: true, seat: me, id: it.id, reason: `${item.source.name} ended the ${e.kind === 'end_turn' ? 'turn' : 'combat phase'}` });
           if (it.kind === 'spell' && it.source.iid && table.cards[it.source.iid] && !table.cards[it.source.iid].isToken && zoneNow(it.source.iid) !== 'battlefield') moveEach([it.source.iid], 'exile');
         }
         if (item.kind === 'spell' && item.source.iid && table.cards[item.source.iid]) moveEach([item.source.iid], 'exile');

@@ -1849,7 +1849,7 @@ class Live {
     if (!among.length) {
       // 603.3d: a trigger with a required target and none legal is removed; "up to" just has none.
       if (slot.min > 0 && item.kind === 'triggered') {
-        this.stack = applyStack(this.stack, { type: 'fix_remove', seat: item.controller, id: item.id, reason: 'no legal target (603.3d)' });
+        this.stack = applyStack(this.stack, { type: 'fix_remove', own: true, seat: item.controller, id: item.id, reason: 'no legal target (603.3d)' });
         this.note(`${item.source.name}: no legal target, so the trigger is removed (603.3d)`);
       } else {
         this.stack = applyStack(this.stack, { type: 'fix_targets', own: true, seat: item.controller, id: item.id, targets: { ...item.targets, [slot.slot]: [] }, reason: 'no legal target' });
@@ -2747,12 +2747,14 @@ class Live {
       const offer = kw('offering') && !duringResolution && !cast.free ? offeringChoices(this.view, this.behaviourOf, seat, iid, charsFor(this.view, this.behaviourOf)) : [];
       const sorcerySpeed = seat === this.table.activeSeat && (this.table.step === 'main1' || this.table.step === 'main2') && !this.stack.items.length;
       if (offer.length) {
-        const a = this.choose({ kind: 'choose_objects', seat, among: offer, min: 0, max: 1, none: 'No offering', text: `${who}: ${def.name} — sacrifice which ${kw('offering')!.param} as its offering? Its mana cost comes off the total (702.48a)`, ask: askKey('offering', { card: def.name, kind: kindOf(kw('offering')!.param ?? '') }) }) as string[];
+        // (When only the offering lets it be cast now, there is no casting it without one.)
+        const must = !sorcerySpeed && this.table.step !== undefined && !hasFlash(this.view, this.behaviourOf, seat, iid, true);
+        const a = this.choose({ kind: 'choose_objects', seat, among: offer, min: must ? 1 : 0, max: 1, ...(must ? {} : { none: 'No offering' }), text: `${who}: ${def.name} — sacrifice which ${kw('offering')!.param} as its offering? Its mana cost comes off the total (702.48a)`, ask: askKey('offering', { card: def.name, kind: kindOf(kw('offering')!.param ?? '') }) }) as string[];
         const pick = a.find((x) => offer.includes(x));
         if (pick) {
           extras.push({ mana: this.table.defs[this.table.cards[pick].copyOf ?? this.table.cards[pick].defId]?.manaCost ?? '', label: `offering: ${nameOfCard(this.table, pick)}`, reduce: true });
           offered.push({ type: 'move', seat, iids: [pick], to: 'graveyard', sacrifice: true });
-        } else if (!sorcerySpeed && this.table.step !== undefined && !hasFlash(this.view, this.behaviourOf, seat, iid, true)) throw new Error(`${def.name}: at this time it can only be cast with its offering (702.48a)`);
+        } else if (must) throw new Error(`${def.name}: at this time it can only be cast with its offering (702.48a)`);
       }
     }
     // 601.2b: "discard a card or pay {5}": which one is chosen now, before the targets; mana is part of the total (601.2f),
@@ -3058,7 +3060,7 @@ class Live {
       const name = `${sp.source} (mana spent)`;
       const behaviour = { oracleId: `spent:${iid}:${sp.source}`, name, source: 'reader', version: 1, schema: 1,
         faces: [{ name, abilities: [{ kind: 'triggered', event: { on: 'unparsed', text: 'when that mana is spent' }, effects: sp.onSpent.effects }] }] } as unknown as CardBehaviour;
-      this.pushTriggers([{ sourceIid: sp.sourceIid ?? '', controller: seat, behaviour, face: 0, index: 0, event: { kind: 'keyword_action', seat, name: 'reflexive' }, copy: 0, context: { iid, player: seat }, caveats: [] }]);
+      this.heldTriggers.push({ sourceIid: sp.sourceIid ?? '', controller: seat, behaviour, face: 0, index: 0, event: { kind: 'keyword_action', seat, name: 'reflexive' }, copy: 0, context: { iid, player: seat }, caveats: [] }); // (with the cast triggers below, 603.3b)
     }
     // A spell the engine has nothing for (no record, pieces it can't read, an instant or sorcery with no effects): say so.
     if (!duringResolution || !built) {
@@ -3072,12 +3074,12 @@ class Live {
     if (additional.length || altExtra.length || helped.length || offered.length || bargain.length) { this.paying++; try { this.settleCosts([...altExtra, ...additional, ...offered, ...bargain, ...helped]); } finally { this.paying--; } }
     if (b?.faces[face]?.abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'storm')) {
       const before = castsThisTurn(this.snap.overlay.memory, this.table.turn).length;
-      if (before > 0) this.stack = applyStack(this.stack, { type: 'trigger', items: [stormTrigger(topItem(this.stack)!, before)] });
+      if (before > 0) this.alsoTriggered.push(stormTrigger(topItem(this.stack)!, before));
     }
     // 702.56a: "When you cast this spell, if a replicate cost was paid for it, copy it for each time … was paid."
-    if (replicated > 0) { const t = stormTrigger(topItem(this.stack)!, replicated); this.stack = applyStack(this.stack, { type: 'trigger', items: [{ ...t, text: `${def.name} — replicate ×${replicated}` }] }); }
+    if (replicated > 0) { const t = stormTrigger(topItem(this.stack)!, replicated); this.alsoTriggered.push({ ...t, text: `${def.name} — replicate ×${replicated}` }); }
     // 702.78a: "When you cast this spell, if its conspire cost was paid, copy it."
-    if (conspired) { const t = stormTrigger(topItem(this.stack)!, 1); this.stack = applyStack(this.stack, { type: 'trigger', items: [{ ...t, text: `${def.name} — conspire` }] }); }
+    if (conspired) { const t = stormTrigger(topItem(this.stack)!, 1); this.alsoTriggered.push({ ...t, text: `${def.name} — conspire` }); }
     this.fixAsCast(iid);
     const prior = this.snap.casts[String(seat)] ?? [];
     this.snap = { ...this.snap, casts: { ...this.snap.casts, [String(seat)]: [...prior, castType] } };
@@ -3115,8 +3117,10 @@ class Live {
     this.snap = { ...this.snap, overlay: d.overlay };
     this.sayUnsure(d.unsure);
     // 603.3b: one batch with everything that triggered while the spell was being cast: APNAP order, each player ordering their own.
+    // (So does "when that mana is spent to cast …", and storm, replicate and conspire, kept in `alsoTriggered`.)
+    this.paying++;
+    try { this.manaSpentTriggers(seat, iid, cast, castEvent(asCast.keywords)); } finally { this.paying--; }
     this.pushTriggers([...(this.paying ? [] : this.heldTriggers.splice(0)), ...d.triggered]);
-    this.manaSpentTriggers(seat, iid, cast, castEvent(asCast.keywords));
     // A spell with a target slot left empty: ask now (601.2c).
     const top = this.stack.items.find((i) => i.source.iid === iid && i.kind === 'spell');
     if (top) this.targeted(top.id, Object.values(top.targets).flat());
@@ -3863,6 +3867,8 @@ class Live {
     }
     // A mana ability doesn't use the stack (605.3): it just happens.
     if (a.isManaAbility) {
+      // 117.3c: whoever activates it with priority has priority afterwards, also when something triggers on it.
+      if (!auto && this.stack.priority === seat) this.stack = { ...this.stack, actor: seat };
       // What it makes, counted as it's activated, on the table before its costs are paid (a Treasure is
       // still there; Archdruid counts itself). Each choice it leaves (a colour, {U}{U} / {U}{R} / {R}{R},
       // Nykthos's colour) is the colour named on the sheet, else asked (106.1b) — or, tapped to pay a cost
@@ -5501,7 +5507,32 @@ export function rulesStep(table: TableState, action: RulesAction, behaviourOf: B
     const told = note && end.type === 'rules' && end.state ? { ...end, state: { ...end.state, notes: [...((end.state as unknown as RulesSnapshot).notes ?? []), note], recent: [...((end.state as unknown as RulesSnapshot).recent ?? []), note] } as typeof end.state } : end;
     r = { events: [...r.events, ...next.events.slice(0, -1), told] };
   }
-  return r;
+  return r.error || action.kind === 'manual' ? r : { ...r, events: onlyWhatHappened(table, r.events) };
+}
+
+/**
+ * What is told of a step is what happened: no line for counters, draws or mills of nothing (107.1b), and never more
+ * counters taken off than there were (120.3c, 120.3h: damage takes that many off, as far as there are any).
+ */
+function onlyWhatHappened(table: TableState, events: TableEvent[]): TableEvent[] {
+  const nothing = (e: TableEvent) => ((e.type === 'counter' || e.type === 'player_counter' || e.type === 'poison') && !e.delta) || ((e.type === 'draw' || e.type === 'mill') && e.count <= 0);
+  if (!events.some((e) => nothing(e) || e.type === 'attach' || e.type === 'mill' || (e.type === 'counter' && e.delta < 0))) return events;
+  const out: TableEvent[] = [];
+  let t = table;
+  for (const e of events) {
+    let said = e;
+    if (nothing(e) || (e.type === 'mill' && !t.players[e.seat]?.zones.library.length)) continue;
+    // 701.3b: attached to what it is attached to already: nothing happens.
+    if (e.type === 'attach' && e.to && t.cards[e.iid]?.attachedTo === e.to) continue;
+    if (e.type === 'counter' && e.delta < 0) {
+      const had = t.cards[e.iid]?.counters[e.kind] ?? 0;
+      if (!had) continue;
+      if (-e.delta > had) said = { ...e, delta: -had };
+    }
+    out.push(said);
+    t = apply(t, said);
+  }
+  return out;
 }
 
 function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: BehaviourOf, rng: Rng = defaultRng): RulesStepResult {
@@ -6050,7 +6081,7 @@ function resumeStep(table: TableState, current: RulesSnapshot, seat: SeatId): Ru
   const left = stuck?.again ? stuck.on : undefined;
   const item = left ? stack.items.find((i) => i.id === left) : undefined;
   if (item) {
-    stack = applyStack(stack, { type: 'fix_remove', seat, id: item.id, reason: "the engine can't resolve it" });
+    stack = applyStack(stack, { type: 'fix_remove', own: true, seat, id: item.id, reason: "the engine can't resolve it" });
     const iid = item.kind === 'spell' && !item.copy ? item.source.iid : null;
     const at = iid ? table.players.flatMap((p) => Object.entries(p.zones).filter(([, ids]) => ids.includes(iid)).map(([z]) => z))[0] : undefined;
     // (Moved by hand while the engine was stopped, countered into exile or the like: it stays where they put it.)

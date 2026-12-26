@@ -1,0 +1,984 @@
+[
+  {
+    "id": "R5-001",
+    "status": "ok",
+    "setup": "2 seats (You, Opp), 40 life each. Your turn 8, first main phase, no land played yet. You: battlefield Cid, Freeflier Pilot (there since last turn), 6 Plains, 2 Mountain, all untapped; hand Elegant Parlor and Ugin, the Ineffable; library from the top Lightning Greaves (Equipment, {2}), then Islands; graveyard empty. Opp: battlefield Llanowar Elves; empty hand.",
+    "play": [
+      "You play Elegant Parlor. Its surveil 1 trigger resolves: you put Lightning Greaves into your graveyard.",
+      "You cast Ugin, the Ineffable, tapping 5 Plains and 1 Mountain. It resolves.",
+      "You activate Cid ({2}, tap Cid) with the last Plains and Mountain, targeting Lightning Greaves in your graveyard. It resolves.",
+      "You cast Lightning Greaves with no untapped basic land. It resolves.",
+      "You activate equip {0} targeting Cid. It resolves.",
+      "You activate Ugin -3. Before choosing, read the list of legal targets; choose Llanowar Elves. It resolves."
+    ],
+    "expect": [
+      {
+        "what": "Elegant Parlor enters tapped and cannot help pay for Ugin; the surveil is a trigger on the stack and puts Greaves in the graveyard, where Cid can target it.",
+        "rule": "603.6d, 701.25a"
+      },
+      {
+        "what": "Ugin costs the full 6 mana: it does not reduce itself while being cast, and Cid does not reduce it because it is neither Equipment nor Vehicle.",
+        "rule": "601.2f, 604.1"
+      },
+      {
+        "what": "Lightning Greaves costs {0}: Ugin takes 2 off (colorless spell) and Cid takes 1 off (Equipment spell), and the cost stops at zero with no mana refunded. It is castable with all eight basics tapped.",
+        "rule": "601.2f, 118.7a, 118.5"
+      },
+      {
+        "what": "Ugin -3 has exactly one legal target, Llanowar Elves: Cid is white but has shroud from Greaves (even against its own controller); Elegant Parlor, the basics, Greaves and Ugin have no color.",
+        "rule": "702.18a, 105.2c, 202.2"
+      },
+      {
+        "what": "At the end Llanowar Elves is in Opp's graveyard and Ugin stays with loyalty 1.",
+        "rule": "306.5b, 606.4"
+      }
+    ]
+  },
+  {
+    "id": "R5-002",
+    "status": "ok",
+    "setup": "2 seats (You, Opp), 40 life each. Your turn 8, first main phase, no land played yet. You: battlefield Grenzo, Havoc Raiser (since last turn), 2 Mountain, 3 Swamp untapped; hand two Lightning Bolts. Opp: battlefield one TAPPED Lab Bear, no untapped lands; Chandra's Incinerator (owned by Opp) on top of Opp's library.",
+    "play": [
+      "Go to combat. Attack Opp with Grenzo; no blocks; 2 combat damage.",
+      "Grenzo triggers: choose the second mode (exile the top card). It resolves and exiles Chandra's Incinerator.",
+      "Second main phase: cast Lightning Bolt with a Mountain targeting Opp. It resolves.",
+      "Cast Chandra's Incinerator from exile, tapping the 3 Swamps. It resolves.",
+      "Cast the second Lightning Bolt with the other Mountain targeting Opp. It resolves.",
+      "Incinerator triggers: target Lab Bear. It resolves."
+    ],
+    "expect": [
+      {
+        "what": "Incinerator is exiled face up in Opp's exile and only You may cast it, this turn only, at normal creature timing (not during combat).",
+        "rule": "406.3, 117.1a, 601.3"
+      },
+      {
+        "what": "Incinerator costs {2}{R}, 3 mana in total: only the 3 damage of the Bolt counts; Grenzo's 2 combat damage does not.",
+        "rule": "601.2f, 120.2a, 120.2b"
+      },
+      {
+        "what": "The three black mana from the Swamps pay everything, the {R} included; the cost itself is still {2}{R}.",
+        "rule": "609.4b"
+      },
+      {
+        "what": "The second Bolt makes Incinerator trigger once for 3 damage; the target must be a creature or planeswalker Opp controls, so Lab Bear is the only legal choice, and it dies.",
+        "rule": "603.2, 115.1, 704.5g"
+      },
+      {
+        "what": "Opp ends at 32 life (2 + 3 + 3). Incinerator is on the battlefield under Your control and Opp is still its owner.",
+        "rule": "119.3, 608.3a"
+      }
+    ]
+  },
+  {
+    "id": "R5-003",
+    "status": "ok",
+    "setup": "3 seats (You, Opp, Cara), 40 life each. Your turn 8, first main phase. You: battlefield 5 Mountain, 3 Forest untapped; hand exactly one Forest; graveyard Throes of Chaos; library from the top: Mountain, Solemn Simulacrum ({4}), Up the Beanstalk, Swamp, Sol Ring, then 20 Forests. Opponents do nothing.",
+    "play": [
+      "Cast Throes of Chaos from the graveyard with retrace: discard Forest, pay {3}{R} with Mountain, 3 Forest.",
+      "Cascade resolves: cast the card it finds without paying.",
+      "Everybody passes until that spell and any trigger it makes have resolved, then Throes of Chaos resolves.",
+      "Cast Throes of Chaos again from the graveyard with retrace: discard the Swamp, pay {3}{R} with the 4 remaining Mountains.",
+      "Cascade resolves: cast Sol Ring without paying. Let everything resolve."
+    ],
+    "expect": [
+      {
+        "what": "Each cast costs 4 mana plus discarding one land card; retrace's discard is added to the mana cost, it does not replace it.",
+        "rule": "702.81a, 601.2f"
+      },
+      {
+        "what": "The first cascade exiles Mountain, Solemn Simulacrum and Up the Beanstalk and offers only Up the Beanstalk: Simulacrum's mana value 4 is not less than Throes' 4. Mountain and Simulacrum go to the bottom before Beanstalk resolves.",
+        "rule": "702.85a, 202.3"
+      },
+      {
+        "what": "Up the Beanstalk resolves while Throes is still on the stack, triggers for entering and draws exactly one card, the Swamp.",
+        "rule": "608.2g, 405.5, 603.6a"
+      },
+      {
+        "what": "The second Throes does not make Up the Beanstalk trigger: its mana value is 4 however much was paid or discarded. Neither does the free Sol Ring (1). No card is drawn.",
+        "rule": "202.3, 603.2"
+      },
+      {
+        "what": "At the end: hand empty, all 8 lands tapped, Up the Beanstalk and Sol Ring on the battlefield, Throes back in the graveyard with both discarded lands.",
+        "rule": "608.2n, 404.1"
+      }
+    ]
+  },
+  {
+    "id": "R5-004",
+    "status": "ok",
+    "setup": "2 seats (You, Opp), 40 life each. Your turn 8, first main phase, no land played yet. Your commander is Skullbriar, the Walking Grave ({B}{G}, 1/1), already cast twice from the command zone this game; it is on the battlefield with no counters. You also have Myth Unbound, 3 Forest, 1 Swamp untapped; empty hand; library from the top: Temple of Malady, Island, Mountain, Forests. Opp: 1 untapped Plains, hand Swords to Plowshares.",
+    "play": [
+      "You pass priority in your main phase. Opp casts Swords to Plowshares on Skullbriar; it resolves.",
+      "You are asked about Skullbriar in exile: put it into the command zone.",
+      "Myth Unbound's trigger resolves: draw.",
+      "Play Temple of Malady. Its scry 1 trigger resolves: put Island on the bottom.",
+      "Cast Skullbriar from the command zone with the 3 Forests and the Swamp. It resolves."
+    ],
+    "expect": [
+      {
+        "what": "Swords exiles Skullbriar and You gain 1 life (41). Then, as a state-based action, its owner is asked whether to move it to the command zone; it does not go there straight from the battlefield.",
+        "rule": "903.9a, 119.3"
+      },
+      {
+        "what": "Myth Unbound triggers once, on the move from exile to the command zone, and draws Temple of Malady.",
+        "rule": "603.2, 603.6"
+      },
+      {
+        "what": "Temple enters tapped and cannot be tapped for this cast; its scry sees Island, and after bottoming it the top card is Mountain.",
+        "rule": "603.6d, 701.22a"
+      },
+      {
+        "what": "Skullbriar costs {2}{B}{G}, 4 mana: {B}{G} plus {4} for two earlier casts, less {2} from Myth Unbound for the same two casts.",
+        "rule": "903.8, 601.2f, 118.7a"
+      }
+    ]
+  },
+  {
+    "id": "R5-005",
+    "status": "ok",
+    "setup": "2 seats (You, Opp), 40 life each. Your turn 8, first main phase, no land played yet. You: battlefield Lab Dragon (5/5), 6 Forest untapped; hand The Great Henge and Realmwalker; library from the top: Forest, Llanowar Elves, Island, Plains. Opp does nothing.",
+    "play": [
+      "Cast The Great Henge, tapping 4 Forests. It resolves.",
+      "Tap The Great Henge for mana: {G}{G}.",
+      "Cast Realmwalker with that {G}{G} and one Forest. It resolves; choose Elf as it enters.",
+      "The Great Henge's trigger resolves.",
+      "Cast Llanowar Elves from the top of the library with the last Forest. It resolves.",
+      "The Great Henge's trigger resolves."
+    ],
+    "expect": [
+      {
+        "what": "The Great Henge costs {2}{G}{G}, 4 mana: the greatest power is 5 and only generic mana comes off.",
+        "rule": "601.2f, 118.7a"
+      },
+      {
+        "what": "Tapping The Great Henge gives {G}{G} and 2 life (You 42).",
+        "rule": "106.4, 119.3"
+      },
+      {
+        "what": "The creature type is chosen before Realmwalker is on the battlefield, not by a trigger: nobody can respond between entering and the choice. Then only The Great Henge's trigger goes on the stack.",
+        "rule": "614.12a, 614.1c"
+      },
+      {
+        "what": "The trigger makes Realmwalker 3/4 and draws Forest, so Llanowar Elves becomes the top card; You see it and may cast it from the library for its normal {G}.",
+        "rule": "613.4c, 401.5, 601.3"
+      },
+      {
+        "what": "Llanowar Elves, cast from the library, also triggers The Great Henge: it is 2/2 and You draw Island. Final hand: Forest and Island.",
+        "rule": "603.6a, 122.1"
+      }
+    ]
+  },
+  {
+    "id": "R5-006",
+    "status": "ok",
+    "setup": "2 seats (You, Opp), 40 life each. Your turn 8, first main phase, no land played yet. Your commander Hearthhull, the Worldseed is in the command zone and has been cast once from there before. You: battlefield Szarel, Genesis Shepherd (2/5) and Tannuk, Memorial Ensign (2/4), both untapped; 1 Swamp, 3 Mountain, 3 Forest untapped; empty hand; graveyard empty; library from the top: Island, Plains, Swamp, Forests. Opp has no permanents.",
+    "play": [
+      "Cast Hearthhull from the command zone, tapping Swamp, 2 Mountain, 3 Forest. It resolves.",
+      "Activate station: tap Szarel. It resolves.",
+      "Activate Hearthhull's 2+ ability: {1} from the last Mountain, tap Hearthhull, sacrifice one TAPPED Forest.",
+      "Szarel triggers: target Tannuk. Let it resolve, then the Hearthhull ability.",
+      "Play the Forest from the graveyard; Tannuk's trigger resolves.",
+      "Play Island from hand; Tannuk's trigger resolves.",
+      "Try to play Plains."
+    ],
+    "expect": [
+      {
+        "what": "Hearthhull costs {3}{B}{R}{G}, 6 mana, with {2} of commander tax.",
+        "rule": "903.8, 601.2f"
+      },
+      {
+        "what": "Station takes Szarel's power: 2 charge counters. Hearthhull has the 2+ ability but is still not a creature, so it may tap for its own ability the turn it arrives.",
+        "rule": "702.184a, 722.2a, 302.6"
+      },
+      {
+        "what": "Szarel's trigger goes above Hearthhull's ability, because the sacrifice is a cost, and resolves first: Tannuk gets 2 +1/+1 counters and is 4/6. Hearthhull is not a legal target.",
+        "rule": "601.2h, 603.3, 613.4c"
+      },
+      {
+        "what": "Sacrificing the Forest does not make Opp lose 2 life: that ability needs 8 counters.",
+        "rule": "722.2a"
+      },
+      {
+        "what": "The Forest is played from the graveyard and arrives untapped, as a new object. Each land gives 1 damage; the second time Tannuk's ability resolves You also draw a card (Swamp). Opp 38; hand Plains and Swamp.",
+        "rule": "400.7, 603.2"
+      },
+      {
+        "what": "Two lands may be played this turn, whichever zones they come from; the third (Plains) is refused.",
+        "rule": "305.2, 305.2a"
+      }
+    ]
+  },
+  {
+    "id": "R5-007",
+    "status": "ok",
+    "setup": "2 seats (You, Opp), 40 life each. Your turn 8, first main phase, no land played yet. You: battlefield Goldspan Dragon (since last turn), 5 Mountain untapped; exile: Haunting Voyage, foretold face down on your previous turn; graveyard Terror of the Peaks and two Lab Dragons (Dragon creature cards). Opp has no creatures and no untapped lands.",
+    "play": [
+      "Attack Opp with Goldspan Dragon. Its trigger resolves: create a Treasure. No blocks; 4 damage.",
+      "Second main phase: cast Haunting Voyage from exile for its foretell cost: sacrifice the Treasure for {B}{B} and tap the 5 Mountains.",
+      "It resolves: choose Dragon.",
+      "Put the triggers on the stack, each targeting Opp. They resolve."
+    ],
+    "expect": [
+      {
+        "what": "The one Treasure makes two mana of the same color because Goldspan is on the battlefield; without that the {B}{B} could not be paid here.",
+        "rule": "113.10, 601.2g"
+      },
+      {
+        "what": "The total cost is {5}{B}{B}, 7 mana, instead of the printed {4}{B}{B}; the spell's mana value stays 6.",
+        "rule": "702.143a, 118.9c"
+      },
+      {
+        "what": "The type is chosen on resolution and nothing is targeted. As the spell was foretold, all three Dragon cards return at once, not just two, and You are not asked to pick among them.",
+        "rule": "608.2d, 608.2c"
+      },
+      {
+        "what": "Terror of the Peaks triggers exactly twice, once for each Lab Dragon that entered together with it, and not for itself or for Goldspan. Each trigger has its own target.",
+        "rule": "603.6a, 603.2c"
+      },
+      {
+        "what": "Each trigger deals 5: Opp ends at 26 (4 combat + 10).",
+        "rule": "608.2h, 120.2b"
+      }
+    ]
+  },
+  {
+    "id": "R5-008",
+    "status": "ok",
+    "setup": "2 seats, 40 life each. Your turn 11, first main phase. You: battlefield The Earth Crystal (untapped), Lab Bear 2/2, 6 Forest, 1 Plains, 1 Island, 1 Swamp, 1 Mountain untapped; hand Survey Mechan. Opp: 1 untapped Plains, hand Swords to Plowshares.",
+    "play": [
+      "Cast Survey Mechan with Plains, Island, Swamp, Mountain. It resolves.",
+      "Activate The Earth Crystal: {4}{G}{G} from the 6 Forests, tap it; targets Lab Bear and Survey Mechan, one counter each.",
+      "Opp responds with Swords to Plowshares: check the legal targets, then target Lab Bear. It resolves.",
+      "The Earth Crystal's ability resolves."
+    ],
+    "expect": [
+      {
+        "what": "Survey Mechan costs the full {4}: it is a colorless spell and The Earth Crystal reduces only green ones.",
+        "rule": "601.2f, 105.2c"
+      },
+      {
+        "what": "The targets and the split (1 and 1; a split of 2 and 0 is refused) are fixed on activation, before Opp can respond.",
+        "rule": "601.2c, 602.2b"
+      },
+      {
+        "what": "Opp cannot aim Swords at Survey Mechan (hexproof), while You could target it with the Crystal. Lab Bear is legal, is exiled, and You go to 42.",
+        "rule": "702.11b, 119.3"
+      },
+      {
+        "what": "The ability still resolves for the one legal target. Mechan's single counter is doubled to 2 and it is 3/5; the Bear's share is lost, not moved to Mechan (it is not 5/7).",
+        "rule": "608.2b, 614.1a, 613.4c"
+      },
+      {
+        "what": "After this, Mechan's own ability would cost {5}: five different land names among ten lands. With no mana left You cannot activate it.",
+        "rule": "601.2f, 118.3"
+      }
+    ]
+  },
+  {
+    "id": "R5-009",
+    "status": "ok",
+    "setup": "2 seats (You, Opp), 40 life each. Your turn 8, first main phase, no land played yet. You: battlefield Terror of the Peaks and two Lab Dragons (since last turn), Ancient Brass Dragon (came under your control this turn), all untapped, 1 Plains untapped; hand Sephara, Sky's Blade. Opp: 3 Forest untapped, hand Beast Within ({2}{G} instant: destroy target permanent, its controller creates a 3/3 green Beast).",
+    "play": [
+      "Cast Sephara for the alternative cost: {W} from Plains and tap Terror, Ancient Brass Dragon and both Lab Dragons. It resolves.",
+      "Terror of the Peaks triggers: target Opp. It resolves.",
+      "You pass priority. Opp casts Beast Within targeting Ancient Brass Dragon. It resolves.",
+      "Terror triggers for the Beast: target Opp. It resolves."
+    ],
+    "expect": [
+      {
+        "what": "The total cost is {W} plus tapping four untapped flyers. Ancient Brass Dragon may be tapped although it arrived this turn, since the cost has no tap symbol of its own.",
+        "rule": "118.9a, 302.6, 601.2f"
+      },
+      {
+        "what": "Sephara's arrival makes Terror deal 7 to Opp (33). You gain nothing: the source is Terror, not lifelinking Sephara.",
+        "rule": "603.6a, 702.15b"
+      },
+      {
+        "what": "Beast Within on Ancient Brass Dragon costs Opp only 3 mana. The additional 3 life is for spells that target Terror itself; Opp pays no life.",
+        "rule": "601.2f"
+      },
+      {
+        "what": "Ancient Brass Dragon is not destroyed: Sephara gives it indestructible. You still create the Beast.",
+        "rule": "702.12b, 608.2c, 609.3"
+      },
+      {
+        "what": "The Beast token makes Terror trigger again for 3: Opp ends at 30, You at 40. Ancient Brass Dragon stays tapped and never rolled a die.",
+        "rule": "603.6a, 111.1"
+      }
+    ]
+  },
+  {
+    "id": "R5-010",
+    "status": "ok",
+    "setup": "4 seats (You, Opp, Cara, Dani), 40 life each. Your turn 8, first main phase. You: battlefield Goreclaw, Terror of Qal Sisma (since last turn), 3 Mountain, 2 Forest untapped; hand Etali, Primal Conqueror; library from the top Forest, Lightning Bolt. Library tops: Opp Llanowar Elves; Cara Sol Ring; Dani Swamp, Island, Swords to Plowshares. Nobody else has creatures or untapped lands.",
+    "play": [
+      "Cast Etali, front face, with all 5 lands. It resolves.",
+      "Etali's trigger resolves. Cast, in this order: Lightning Bolt targeting Opp, Llanowar Elves, Sol Ring. Do not cast Swords to Plowshares.",
+      "Everybody passes until the stack is empty.",
+      "Attack Opp with Goreclaw; its trigger resolves; no blocks."
+    ],
+    "expect": [
+      {
+        "what": "Etali costs {3}{R}{R}, 5 mana: a creature spell of power 7, so Goreclaw takes {2} off.",
+        "rule": "601.2f, 118.7a"
+      },
+      {
+        "what": "Seven cards are exiled: Forest and Bolt; Elves; Sol Ring; Swamp, Island and Swords. Each player stops at the first nonland. You alone are offered the four nonland cards, from all the libraries, in the order You like.",
+        "rule": "101.4, 608.2g"
+      },
+      {
+        "what": "The three spells are cast while the trigger is still resolving, with no priority in between and with sorcery timing ignored. They then resolve in reverse: Sol Ring, Llanowar Elves, Bolt (Opp 37).",
+        "rule": "608.2g, 405.5"
+      },
+      {
+        "what": "Llanowar Elves and Sol Ring are under Your control and owned by Opp and Cara. Swords stays in Dani's exile and cannot be cast later.",
+        "rule": "608.3a, 601.3"
+      },
+      {
+        "what": "When Goreclaw's trigger resolves, Goreclaw is 5/4 and Etali 8/8, both with trample, although Etali is not attacking and cannot attack this turn. Llanowar Elves stays 1/1.",
+        "rule": "611.2c, 302.6, 613.4c"
+      },
+      {
+        "what": "Goreclaw deals 5: Opp ends at 32.",
+        "rule": "510.2"
+      }
+    ]
+  },
+  {
+    "id": "R5-011",
+    "status": "ok",
+    "setup": "2 seats (You, Opp), 40 life each. Your turn 8, first main phase, no land played yet. You: battlefield The Queen of Dale (untapped), Caretaker's Talent at level 1 (nothing has triggered this turn), 4 Plains untapped; hand Bennie Bracks, Zoologist and Lab Relic; library: Islands only. Opp: 1 untapped Mountain, hand Lightning Bolt; has cast nothing this turn.",
+    "play": [
+      "Cast Bennie Bracks: tap The Queen of Dale for {W} with convoke and 3 Plains for {3}.",
+      "In response Opp casts Lightning Bolt on The Queen of Dale.",
+      "The Queen's trigger resolves: draw, then discard Lab Relic.",
+      "Caretaker's Talent triggers and resolves; then Lightning Bolt; then Bennie Bracks.",
+      "Activate Level 2 with the last Plains; it resolves. Its trigger targets the Human Soldier token and resolves.",
+      "Pass to the end step and let the trigger resolve."
+    ],
+    "expect": [
+      {
+        "what": "Bennie costs {3}{W}: 3 mana from lands and one tapped white creature. Convoke changes how it is paid, not the cost.",
+        "rule": "702.51a, 702.51b"
+      },
+      {
+        "what": "The Queen triggers on Opp's first noncreature spell and resolves before the Bolt: draw first, then discard; Lab Relic is not a land, so You make a 1/1 white Human Soldier.",
+        "rule": "701.70a, 405.5"
+      },
+      {
+        "what": "The Soldier makes Caretaker's Talent trigger: draw a card, still before the Bolt kills The Queen.",
+        "rule": "603.3, 704.5g"
+      },
+      {
+        "what": "Level 2 costs {W} and creates a second 1/1 Human Soldier as a copy. Caretaker's Talent does not draw again: it already triggered this turn.",
+        "rule": "717.2a, 707.2, 603.2"
+      },
+      {
+        "what": "At the end step Bennie triggers although the first token was made before Bennie was on the battlefield, and draws one card, not one per token.",
+        "rule": "603.4, 608.2i"
+      },
+      {
+        "what": "Final hand: 3 Islands (one each from recruit, Talent and Bennie). You control two Soldiers and Bennie.",
+        "rule": "121.2"
+      }
+    ]
+  },
+  {
+    "id": "R5-012",
+    "status": "ok",
+    "setup": "3 seats (You, Opp, Cara), 40 life each. OPP's turn 8, upkeep. Opp: battlefield Gravecrawler (their only creature) and 4 Swamp untapped; no other Zombie. You: 2 Plains untapped, hand Soul Partition. Cara: 1 Mountain untapped, hand Lightning Bolt.",
+    "play": [
+      "In Opp's upkeep You cast Soul Partition ({1}{W}) targeting Gravecrawler. It resolves.",
+      "Opp's main phase: Opp casts Gravecrawler from exile, tapping 3 Swamps. It resolves.",
+      "Opp passes priority; Cara casts Lightning Bolt on Gravecrawler. It resolves.",
+      "Opp, with one Swamp untapped, tries to cast Gravecrawler from the graveyard."
+    ],
+    "expect": [
+      {
+        "what": "Gravecrawler is exiled face up and only its owner, Opp, may play it; neither You nor Cara is offered it.",
+        "rule": "406.3, 601.3"
+      },
+      {
+        "what": "From exile it costs {2}{B}, 3 mana: its {B} plus {2}, because Opp is an opponent of Soul Partition's controller.",
+        "rule": "601.2f, 118.8"
+      },
+      {
+        "what": "Opp may cast it from exile without controlling a Zombie: the permission comes from Soul Partition, not from Gravecrawler's own ability. It is still refused in the upkeep.",
+        "rule": "601.3, 117.1a"
+      },
+      {
+        "what": "The Gravecrawler that returns is a new object and cannot attack this turn.",
+        "rule": "400.7, 302.6"
+      },
+      {
+        "what": "After the Bolt it is in the graveyard, a new object: Soul Partition's permission and tax are over. Its own ability needs a Zombie under Opp's control, there is none, and the cast is refused although {B} is available.",
+        "rule": "400.7, 601.3"
+      }
+    ]
+  },
+  {
+    "id": "R5-013",
+    "status": "ok",
+    "setup": "2 seats, 40 life each. OPP's turn 9, first main phase. You: battlefield your commander Arcades, the Strategist (3/5, first time cast), Lab Bear, Lab Shrine, no untapped lands; hand Fierce Guardianship. Opp: 7 Island and 1 Plains untapped, controls no commander; hand Cyclonic Rift and Swords to Plowshares.",
+    "play": [
+      "Opp casts Cyclonic Rift for its overload cost, tapping the 7 Islands.",
+      "You respond with Fierce Guardianship without paying its mana cost, targeting Cyclonic Rift.",
+      "Opp responds with Swords to Plowshares on Arcades. It resolves.",
+      "You put Arcades from exile into the command zone.",
+      "Fierce Guardianship resolves."
+    ],
+    "expect": [
+      {
+        "what": "Overloaded Cyclonic Rift costs {6}{U}, 7 mana, and has no targets; its mana value is still 2.",
+        "rule": "702.96a, 702.96b, 118.9c"
+      },
+      {
+        "what": "Fierce Guardianship is offered for free, 0 mana, because You control a commander as You cast it, and Rift is a legal target.",
+        "rule": "601.2b, 118.9a, 903.3d"
+      },
+      {
+        "what": "Swords resolves first: You gain 3 (43), and Arcades may go from exile to the command zone.",
+        "rule": "405.5, 119.3, 903.9a"
+      },
+      {
+        "what": "Fierce Guardianship still resolves although You no longer control a commander: that was a condition for casting, not for resolving.",
+        "rule": "601.2b, 608.2b"
+      },
+      {
+        "what": "Cyclonic Rift is countered and goes to Opp's graveyard. Lab Bear and Lab Shrine stay on the battlefield.",
+        "rule": "701.6a"
+      }
+    ]
+  },
+  {
+    "id": "R5-014",
+    "status": "ok",
+    "setup": "3 seats (You, Opp, Cara), 40 life each. Your turn 9, first main phase. Your commander Skullbriar, the Walking Grave ({B}{G}, 1/1) is in the command zone, cast once from there before. You: battlefield Lab Dragon 5/5, Lab Bear 2/2, 7 Forest, 2 Swamp untapped; hand Rishkar's Expertise; library from the top: Myth Unbound, Island, Plains, Mountain, Forests. Opp: 1 untapped Plains, hand Swords to Plowshares. Cara: 1 untapped Mountain, hand Lightning Bolt.",
+    "play": [
+      "Cast Rishkar's Expertise with 6 Forests.",
+      "Opp responds with Swords to Plowshares on Lab Dragon. It resolves.",
+      "Rishkar's Expertise resolves: draw, then cast Myth Unbound from hand without paying. Myth Unbound resolves.",
+      "Cast Skullbriar from the command zone with the last Forest and 2 Swamps. It resolves.",
+      "You pass priority; Cara casts Lightning Bolt on Skullbriar. It resolves.",
+      "Put Skullbriar from the graveyard into the command zone; Myth Unbound's trigger resolves."
+    ],
+    "expect": [
+      {
+        "what": "Expertise costs 6. It counts power as it resolves: Lab Dragon is gone, so You draw 2 cards (Lab Bear), not 5. You are at 45 from Swords.",
+        "rule": "601.2f, 608.2h, 119.3"
+      },
+      {
+        "what": "Myth Unbound, just drawn, may be cast for free in the middle of the resolution, though it is an enchantment. It resolves after Expertise is in the graveyard.",
+        "rule": "608.2g, 608.2n"
+      },
+      {
+        "what": "Skullbriar is not offered for the free cast: it is in the command zone, not in hand.",
+        "rule": "601.3, 608.2g"
+      },
+      {
+        "what": "Skullbriar costs {1}{B}{G}, 3 mana: tax {2} for one earlier cast, less {1} from Myth Unbound.",
+        "rule": "903.8, 601.2f"
+      },
+      {
+        "what": "Skullbriar dies, then goes to the command zone as a state-based action if You choose so; Myth Unbound triggers once and draws Plains. Final hand: Island and Plains.",
+        "rule": "903.9a, 603.2"
+      }
+    ]
+  },
+  {
+    "id": "R5-015",
+    "status": "ok",
+    "setup": "2 seats (You, Opp), 40 life each. Your turn 8, first main phase, no land played yet. You: battlefield four Lab Dragons 5/5 flying (A and B since last turn; C and D came this turn) and one Lab Bear, all untapped, 1 Plains untapped; hand Sephara, Sky's Blade. Opp: 2 Mountain and 1 Plains untapped, hand two Lightning Bolts and Swords to Plowshares.",
+    "play": [
+      "Cast Sephara for the alternative cost: {W} from Plains, tapping Dragons A, B, C and D (try to choose Lab Bear in place of one first). It resolves.",
+      "You pass priority. Opp casts Lightning Bolt on Dragon A; it resolves. You pass again; Opp casts the second Bolt on Dragon A; it resolves.",
+      "You pass again. Opp casts Swords to Plowshares on Sephara. It resolves."
+    ],
+    "expect": [
+      {
+        "what": "The total cost is one white mana and four tapped flyers. Lab Bear cannot be one of them; C and D can, although they came this turn.",
+        "rule": "118.9a, 118.3, 302.6"
+      },
+      {
+        "what": "Sephara's mana value is 7 on the stack and on the battlefield even though only {W} was paid.",
+        "rule": "118.9c, 202.3"
+      },
+      {
+        "what": "After both Bolts Dragon A has 6 damage on 5 toughness and stays on the battlefield: it has indestructible.",
+        "rule": "702.12b, 704.5g"
+      },
+      {
+        "what": "Swords may target Sephara and exiles it; You gain 7 (47).",
+        "rule": "119.3, 701.13a"
+      },
+      {
+        "what": "As soon as Sephara is gone Dragon A is destroyed by the damage already on it. B, C, D and Lab Bear stay.",
+        "rule": "120.6, 704.5g, 611.3a"
+      }
+    ]
+  },
+  {
+    "id": "R5-016",
+    "status": "ok",
+    "setup": "3 seats (You, Opp, Cara), 40 life each. Your turn 9, first main phase. You: battlefield Nylea, Keen-Eyed (your only permanent with a mana cost), 8 Forest untapped; empty hand; graveyard Sol Ring, Arcane Signet, Lightning Greaves, Solemn Simulacrum, Lightning Bolt; library top The Capitoline Triad. Cara: 1 untapped Plains, hand Swords to Plowshares.",
+    "play": [
+      "Activate Nylea ({2}{G}) with 3 Forests. It resolves.",
+      "Cast The Capitoline Triad with the other 5 Forests. It resolves.",
+      "Try to activate The Capitoline Triad's ability by exiling the whole graveyard.",
+      "Pass priority. Cara casts Swords to Plowshares: check whether Nylea is a legal target, then target The Capitoline Triad. It resolves."
+    ],
+    "expect": [
+      {
+        "what": "Nylea's ability reveals The Capitoline Triad to everybody and it must go to Your hand, being a creature card.",
+        "rule": "608.2c"
+      },
+      {
+        "what": "The Capitoline Triad costs {5}: {10} less 4 for historic cards (the four artifacts; Lightning Bolt does not count) less 1 from Nylea.",
+        "rule": "601.2f, 700.6, 118.7a"
+      },
+      {
+        "what": "Nylea reduces the cost although she is not a creature: Your devotion to green is only 1.",
+        "rule": "700.5, 604.1"
+      },
+      {
+        "what": "The Triad's ability is refused: the historic cards in the graveyard have total mana value 9 (1 + 2 + 2 + 4), under 30. No card is exiled and there is no emblem.",
+        "rule": "118.3, 602.2b, 202.3"
+      },
+      {
+        "what": "Swords cannot target Nylea, who is not a creature. It exiles the 7/7 Triad and You go to 47.",
+        "rule": "115.1, 613.1d, 119.3"
+      }
+    ]
+  },
+  {
+    "id": "R5-017",
+    "status": "ok",
+    "setup": "2 seats, 40 life each. OPP's turn 9, first main phase. You: battlefield Lab Dragon with two +1/+1 counters (7/7), Lab Bear 2/2, NO untapped lands; hand Not of This World. Opp: 1 Mountain, 3 Forest, 1 Plains untapped; hand Lightning Bolt, Beast Within ({2}{G} instant: destroy target permanent, its controller creates a 3/3 green Beast), Swords to Plowshares.",
+    "play": [
+      "Opp casts Lightning Bolt on Lab Bear. You try to cast Not of This World on the Bolt; then pass. The Bolt resolves.",
+      "Opp casts Beast Within on Lab Dragon.",
+      "You cast Not of This World targeting Beast Within.",
+      "Opp responds with Swords to Plowshares on Lab Dragon. It resolves.",
+      "Everybody passes until the stack is empty."
+    ],
+    "expect": [
+      {
+        "what": "Against the Bolt, Not of This World would cost {7} because Lab Bear has power 2: with no mana it cannot be cast. Lab Bear dies.",
+        "rule": "601.2f, 601.2h, 118.3"
+      },
+      {
+        "what": "Against Beast Within it costs {0}: the spell targets a creature You control whose power is 7, counters included. It is cast with no lands.",
+        "rule": "601.2f, 118.5, 613.4c"
+      },
+      {
+        "what": "Swords exiles Lab Dragon and You gain 7 (47).",
+        "rule": "608.2h, 119.3"
+      },
+      {
+        "what": "Not of This World does not resolve: Beast Within no longer targets a permanent You control, so it is an illegal target. It goes to Your graveyard without countering anything.",
+        "rule": "608.2b"
+      },
+      {
+        "what": "Beast Within is not countered, but does not resolve either, as its only target is gone: You get no Beast token.",
+        "rule": "608.2b"
+      }
+    ]
+  },
+  {
+    "id": "R5-018",
+    "status": "ok",
+    "setup": "2 seats (You, Opp), 40 life each. Your turn 8, first main phase, no land played yet. You: battlefield, all since last turn and untapped, Odric, Master Tactician 3/4, Professional Face-Breaker 2/3, Lab Bear 2/2, Lab Elf 1/1; 1 Plains, 1 Mountain untapped; hand Boros Charm; library from the top: Mountain, Sol Ring, Forests. Opp: Lab Dragon and Lab Bear, both untapped, no untapped lands.",
+    "play": [
+      "Attack Opp with Odric, Face-Breaker, Lab Bear and Lab Elf. Odric's trigger resolves.",
+      "Declare blockers: first try to have only Opp's Lab Bear block Face-Breaker; then choose no blocks.",
+      "Still in the declare blockers step cast Boros Charm ({R}{W}), third mode, on Professional Face-Breaker. It resolves.",
+      "First combat damage step; Face-Breaker's trigger resolves. Sacrifice the Treasure to Face-Breaker's ability; it resolves (exiles Mountain).",
+      "Second combat damage step; Face-Breaker's trigger resolves.",
+      "Second main phase: play Mountain from exile. Sacrifice the second Treasure to the same ability (exiles Sol Ring). Cast Sol Ring from exile with that Mountain."
+    ],
+    "expect": [
+      {
+        "what": "You, not Opp, make the block declaration, and Opp is not asked. It must still be legal: a single creature blocking Face-Breaker is refused because of menace. Choosing no blocks is legal.",
+        "rule": "509.1a, 509.1b, 702.111b"
+      },
+      {
+        "what": "Boros Charm costs {R}{W}, 2 mana, and because it is cast before damage Face-Breaker deals damage in both steps.",
+        "rule": "601.2f, 702.4b"
+      },
+      {
+        "what": "First step: Odric 3 and Face-Breaker 2 (Opp 35), one single trigger and one Treasure. Second step: Face-Breaker 2, Lab Bear 2, Lab Elf 1 (Opp 30), without Odric, and one more Treasure.",
+        "rule": "510.4, 702.7b, 603.2c"
+      },
+      {
+        "what": "Mountain cannot be played during combat; in the second main phase it can, from exile, and it uses the turn's land play.",
+        "rule": "305.1, 305.2, 116.2a"
+      },
+      {
+        "what": "Sol Ring is cast from exile for {1}, paid with that Mountain: nothing here makes it free.",
+        "rule": "601.2f, 601.3"
+      }
+    ]
+  },
+  {
+    "id": "R5-019",
+    "status": "ok",
+    "setup": "3 seats (You, Opp, Cara), 40 life each. Your turn 5, first main phase. You: battlefield 2 Plains, 2 Mountain untapped; hand Exalted Sunborn and Ragavan, Nimble Pilferer. Opp: no creatures; library top Sol Ring, then Island. Cara does nothing.",
+    "play": [
+      "Cast Exalted Sunborn for warp {1}{W} with the 2 Plains. It resolves.",
+      "Cast Ragavan for dash {1}{R} with the 2 Mountains. It resolves.",
+      "Attack Opp with Ragavan; no blocks; 2 damage; Ragavan's trigger resolves.",
+      "Second main phase: cast Sol Ring from Opp's exile, sacrificing one Treasure for {1}. It resolves.",
+      "End step: both delayed triggers go on the stack, Ragavan's above; both resolve. Go to the next turn."
+    ],
+    "expect": [
+      {
+        "what": "Sunborn costs {1}{W} and Ragavan {1}{R}, 4 mana in all, both as alternative costs.",
+        "rule": "702.185a, 702.109a, 118.9a"
+      },
+      {
+        "what": "Ragavan has haste from dash and can attack. Sunborn has no haste: warp does not give it, and it cannot attack this turn.",
+        "rule": "702.10b, 302.6"
+      },
+      {
+        "what": "Ragavan's trigger creates two Treasures because of Sunborn, but exiles only one card, Sol Ring; Island stays on top of Opp's library.",
+        "rule": "614.1a, 111.10a"
+      },
+      {
+        "what": "Sol Ring is cast by You at its normal cost {1}. You control it, Opp owns it, and it remains on the battlefield after the turn.",
+        "rule": "601.3, 608.3a"
+      },
+      {
+        "what": "At the end step You order the two triggers. Ragavan returns to Your hand; Sunborn is exiled. One Treasure is left.",
+        "rule": "603.3b, 603.7a"
+      },
+      {
+        "what": "Sunborn cannot be cast from exile this turn; on a later turn it can, for {3}{W}{W}, as warp works only from the hand.",
+        "rule": "702.185a"
+      }
+    ]
+  },
+  {
+    "id": "R5-020",
+    "status": "ok",
+    "setup": "4 seats (You, Opp, Cara, Dani), 40 life each. Your turn 8, first main phase. You: battlefield 5 Swamp, 3 Forest untapped; hand Haunting Voyage (not foretold); graveyard Realmwalker, Lab Bear (a Bear), Lab Dragon (a Dragon); library from the top Llanowar Elves (Elf Druid), Lab Bear, Forest. The others do nothing.",
+    "play": [
+      "Cast Haunting Voyage from hand with 5 Swamps and 1 Forest.",
+      "It resolves: choose Bear; return Realmwalker and Lab Bear. As Realmwalker enters choose Elf.",
+      "Cast Llanowar Elves from the top of the library with one Forest. It resolves.",
+      "With one Forest still untapped, look at the new top card and check whether it is offered for casting."
+    ],
+    "expect": [
+      {
+        "what": "Haunting Voyage costs {4}{B}{B}, 6 mana, has no targets, and the type is announced only as it resolves.",
+        "rule": "601.2f, 608.2d"
+      },
+      {
+        "what": "Realmwalker may be returned as a Bear: changeling makes it every creature type in the graveyard too. Lab Dragon is not offered.",
+        "rule": "702.73a, 604.3"
+      },
+      {
+        "what": "Realmwalker's own choice is a separate one, made as it enters, and need not be the type chosen for Voyage.",
+        "rule": "614.12a, 614.1c"
+      },
+      {
+        "what": "Llanowar Elves is cast from the library for {G}, during the same main phase, once Voyage has finished.",
+        "rule": "601.3, 601.2f, 117.1a"
+      },
+      {
+        "what": "With the Elves gone, You (and only You) see Lab Bear on top. It may not be cast from there: it is a Bear, not an Elf.",
+        "rule": "401.5, 601.3"
+      }
+    ]
+  },
+  {
+    "id": "R5-021",
+    "status": "ok",
+    "setup": "2 seats (You, Opp), 40 life each. Your turn 8, first main phase, no land played yet. You: battlefield Terror of the Peaks, Lab Bear, 3 Forest untapped; hand Primal Growth; exile Greater Gargadon, suspended, with 2 time counters; library has several basic Forests. Opp has no creatures and no untapped lands.",
+    "play": [
+      "Cast Primal Growth kicked: pay {2}{G} with the 3 Forests and sacrifice Lab Bear.",
+      "Keeping priority, activate Greater Gargadon's ability twice, sacrificing one tapped Forest each time. Both resolve.",
+      "The last-counter trigger resolves: cast Greater Gargadon without paying. It resolves.",
+      "Terror of the Peaks triggers: target Opp. It resolves.",
+      "Primal Growth resolves: find two Forests.",
+      "Attack Opp with Greater Gargadon only."
+    ],
+    "expect": [
+      {
+        "what": "Primal Growth costs {2}{G} plus the sacrifice of Lab Bear, all paid on casting. That sacrifice does not remove a time counter: it paid another cost.",
+        "rule": "702.33a, 601.2h"
+      },
+      {
+        "what": "Each activation removes one counter on resolution, with tapped lands accepted as payment. Removing the second makes suspend's last ability trigger, outside Your upkeep.",
+        "rule": "702.62a, 602.2b"
+      },
+      {
+        "what": "Gargadon is cast for 0 mana with Primal Growth still on the stack, in spite of being a creature spell; its mana value is 10.",
+        "rule": "702.62a, 608.2g, 202.3"
+      },
+      {
+        "what": "Terror triggers when Gargadon enters and deals 9: Opp 31, before Primal Growth resolves.",
+        "rule": "603.6a, 405.5"
+      },
+      {
+        "what": "Primal Growth, kicked, puts two basics onto the battlefield untapped; You end with 3 lands.",
+        "rule": "702.33d, 701.23a"
+      },
+      {
+        "what": "Gargadon has haste and hits for 9: Opp ends at 22.",
+        "rule": "702.62a, 702.10b"
+      }
+    ]
+  },
+  {
+    "id": "R5-022",
+    "status": "ok",
+    "setup": "4 seats (You, Opp, Cara, Dani), 40 life each. Your turn 7, first main phase. You: battlefield 7 Mountain untapped; hand Dragonspeaker Shaman, Goldspan Dragon ({3}{R}{R}) and Terror of the Peaks ({3}{R}{R}). Dani: 1 untapped Mountain, hand Lightning Bolt. Cara: 1 untapped Plains, hand Swords to Plowshares. Nobody else has creatures.",
+    "play": [
+      "Cast Dragonspeaker Shaman with 3 Mountains. It resolves.",
+      "Cast Goldspan Dragon with 3 Mountains. It resolves.",
+      "Attack Opp with Goldspan Dragon; its trigger creates a Treasure; no blocks.",
+      "Second main phase: cast Terror of the Peaks with the last Mountain and the Treasure ({R}{R}).",
+      "Dani responds with Lightning Bolt on Dragonspeaker Shaman. It resolves. Then Terror resolves.",
+      "You pass priority; Cara casts Swords to Plowshares on Terror of the Peaks. It resolves."
+    ],
+    "expect": [
+      {
+        "what": "Dragonspeaker Shaman costs its full {1}{R}{R}: it is no Dragon.",
+        "rule": "601.2f"
+      },
+      {
+        "what": "Goldspan Dragon costs {1}{R}{R}, 3 mana instead of 5.",
+        "rule": "601.2f, 118.7a"
+      },
+      {
+        "what": "Terror costs {1}{R}{R} too, and the single Treasure pays two of it thanks to Goldspan Dragon.",
+        "rule": "601.2f, 113.10"
+      },
+      {
+        "what": "Killing the Shaman in response changes nothing: the cost was fixed and paid while casting. Terror resolves, and does not trigger for itself.",
+        "rule": "601.2f, 601.2i"
+      },
+      {
+        "what": "Cara must pay 3 life on top of {W} to target Terror: Cara 37. Terror is exiled; You gain 5 (45). Opp is at 36.",
+        "rule": "601.2f, 118.8, 119.3"
+      }
+    ]
+  },
+  {
+    "id": "R5-023",
+    "status": "ok",
+    "setup": "2 seats (You, Opp), 40 life each. Your turn 8, first main phase, no land played yet. You: battlefield Garruk's Uprising, Sol Ring (tapped), 5 Forest untapped; hand only Green Sun's Zenith; library contains Goreclaw, Terror of Qal Sisma ({3}{G}, 4/3), Terastodon ({6}{G}{G}) and basic lands. Opp: no untapped lands; hand Force of Vigor and Green Sun's Zenith (their own copy).",
+    "play": [
+      "Cast Green Sun's Zenith with X = 4, tapping 5 Forests. It resolves: put Goreclaw onto the battlefield.",
+      "Garruk's Uprising triggers. In response Opp casts Force of Vigor by exiling Green Sun's Zenith from hand, targeting Garruk's Uprising and Sol Ring. It resolves.",
+      "The Uprising trigger resolves."
+    ],
+    "expect": [
+      {
+        "what": "Green Sun's Zenith costs {4}{G}, 5 mana, with X = 4. Terastodon is not a legal find; Goreclaw is.",
+        "rule": "601.2b, 601.2f, 701.23a"
+      },
+      {
+        "what": "Your Zenith is shuffled into Your library as part of its resolution, before the Uprising trigger is put on the stack. It is not in the graveyard.",
+        "rule": "608.2c, 603.3"
+      },
+      {
+        "what": "Opp pays 0 mana for Force of Vigor, because it is not their turn, and exiles one other green card from hand; Force cannot be exiled to pay for itself, as it is already on the stack.",
+        "rule": "118.9a, 601.2a, 601.2b"
+      },
+      {
+        "what": "Garruk's Uprising and Sol Ring are destroyed. The trigger, already on the stack, still resolves and You draw one card.",
+        "rule": "113.7a"
+      },
+      {
+        "what": "Goreclaw stays a 4/3 and no longer has trample, which came from the Uprising. The enters trigger of the Uprising itself plays no part: one card in total.",
+        "rule": "611.3a, 603.6a"
+      }
+    ]
+  },
+  {
+    "id": "R5-024",
+    "status": "ok",
+    "setup": "4 seats (You, Opp, Cara, Dani), 40 life each. Your turn 9, first main phase. You: battlefield Lab Bear 2/2, 9 Forest untapped; hand Overlord of the Hauntwoods and The Skullspore Nexus. Cara: 1 untapped Mountain, hand Lightning Bolt. The others do nothing.",
+    "play": [
+      "Cast Overlord of the Hauntwoods for its impending cost with 3 Forests. It resolves, then its trigger resolves.",
+      "Cast The Skullspore Nexus with the other 6 Forests. It resolves.",
+      "You pass priority; Cara casts Lightning Bolt on Lab Bear. It resolves and the Nexus trigger resolves.",
+      "Pass to Your end step; Overlord's trigger resolves."
+    ],
+    "expect": [
+      {
+        "what": "Overlord costs {1}{G}{G}, 3 mana, and enters with 4 time counters as a noncreature enchantment.",
+        "rule": "702.176a, 118.9a"
+      },
+      {
+        "what": "Its enters trigger still happens: a tapped colorless land token named Everywhere with all five basic land types. Being tapped, it cannot help pay for the Nexus.",
+        "rule": "603.6a, 305.6"
+      },
+      {
+        "what": "The Skullspore Nexus costs {4}{G}{G}, 6 mana: the greatest power is Lab Bear's 2. Overlord's printed 6 does not count, as it is not a creature (otherwise the cost would be just {G}{G}).",
+        "rule": "601.2f, 118.7a, 702.176a"
+      },
+      {
+        "what": "When Lab Bear dies, You create one green 2/2 Fungus Dinosaur (its power as it last was).",
+        "rule": "608.2h, 603.10a, 111.1"
+      },
+      {
+        "what": "In Your end step Overlord goes from 4 to 3 time counters and is still not a creature.",
+        "rule": "702.176a"
+      }
+    ]
+  },
+  {
+    "id": "R5-025",
+    "status": "ok",
+    "setup": "2 seats (You, Opp), 40 life each. Your turn 8, first main phase, no land played yet. You: battlefield, all since last turn and untapped, Augur of Autumn 2/3, Lieutenant Nyota Uhura 2/3, Lab Elf 1/1; 1 Island, 3 Forest untapped; empty hand; library from the top: Swamp, Llanowar Elves, Island. Opp: library from the top Mountain, Giant Growth, Lightning Bolt, Plains, Island; nothing untapped.",
+    "play": [
+      "Play Swamp from the top of Your library.",
+      "Try to cast Llanowar Elves from the top of the library.",
+      "Activate Uhura: {4} with Island, Swamp and 2 Forest, tap Uhura, target Opp. It resolves: cast Giant Growth without paying, targeting Augur of Autumn. Giant Growth resolves.",
+      "Cast Llanowar Elves from the top of the library with the last Forest. It resolves."
+    ],
+    "expect": [
+      {
+        "what": "Swamp may be played from the library with no coven, and it uses the turn's land play.",
+        "rule": "305.2, 116.2a, 401.5"
+      },
+      {
+        "what": "The first try at Llanowar Elves is refused: three creatures, but powers 2, 2 and 1 are only two different ones.",
+        "rule": "601.3, 611.3a"
+      },
+      {
+        "what": "Uhura exiles 3 cards: Island, Forest and Swamp are three names (three Forests count once), counted as the ability resolves.",
+        "rule": "608.2h"
+      },
+      {
+        "what": "You are offered one spell, Giant Growth or Lightning Bolt, for 0 mana. The other one and Mountain go to the bottom of Opp's library at random, before Giant Growth resolves, and Bolt cannot be cast later.",
+        "rule": "608.2g, 608.2c"
+      },
+      {
+        "what": "Augur becomes 5/6. Powers 5, 2 and 1 give coven, so Llanowar Elves may now be cast from the library for its normal {G}.",
+        "rule": "613.4c, 611.3a, 601.2f"
+      },
+      {
+        "what": "Giant Growth ends in Opp's graveyard, its owner's.",
+        "rule": "608.2n, 400.3"
+      }
+    ]
+  },
+  {
+    "id": "R5-026",
+    "status": "ok",
+    "setup": "2 seats (You, Opp), 40 life each. Your turn 8, first main phase, no land played yet. You: battlefield Lab Dragon 5/5, 7 Forest untapped; hand The Earth Crystal, The Great Henge, Llanowar Elves, Elvish Mystic; library: Islands. Opp: 1 untapped Mountain, hand Lightning Bolt.",
+    "play": [
+      "Cast The Earth Crystal with 4 Forests. It resolves.",
+      "Cast The Great Henge with the other 3 Forests. It resolves.",
+      "Tap The Great Henge: {G}{G}. Cast Llanowar Elves with one {G}; it resolves and the Henge trigger resolves.",
+      "Cast Elvish Mystic with the other {G}; it resolves. With the Henge trigger on the stack Opp casts Lightning Bolt on Elvish Mystic. The Bolt resolves, then the trigger."
+    ],
+    "expect": [
+      {
+        "what": "The Earth Crystal costs its full {2}{G}{G}: it does not reduce itself.",
+        "rule": "601.2f, 604.1"
+      },
+      {
+        "what": "The Great Henge costs {1}{G}{G}, 3 mana: 5 off for Lab Dragon and 1 more off from the Crystal, since the Henge is a green spell though an artifact.",
+        "rule": "601.2f, 202.2, 118.7a"
+      },
+      {
+        "what": "Llanowar Elves and Elvish Mystic still cost {G} each: the Crystal takes only generic mana off.",
+        "rule": "118.7a"
+      },
+      {
+        "what": "The Henge puts one counter and the Crystal makes it two: Llanowar Elves is 3/3. You draw one card, not two.",
+        "rule": "614.1a, 613.4c"
+      },
+      {
+        "what": "Elvish Mystic dies before the trigger resolves. No counters are placed, but You still draw.",
+        "rule": "113.7a, 609.3"
+      },
+      {
+        "what": "You are at 42 life with exactly 2 Islands in hand.",
+        "rule": "119.3, 121.2"
+      }
+    ]
+  },
+  {
+    "id": "R5-027",
+    "status": "ok",
+    "setup": "3 seats (You, Opp, Cara), 40 life each. Your turn 7, first main phase. You: battlefield Tuvasa the Sunlit (your commander, 1/1, no enchantments around), 3 Plains, 1 Island, 2 Forest untapped; hand Inquisitive Glimmer, Jukai Naturalist, Smothering Tithe ({3}{W} enchantment); library: Swamps. Cara: 1 untapped Mountain, hand Lightning Bolt. Opp: 1 untapped Plains, hand Swords to Plowshares.",
+    "play": [
+      "Cast Inquisitive Glimmer with Plains and Island. Tuvasa's trigger resolves, then Glimmer.",
+      "Cast Jukai Naturalist with Forest and Plains. It resolves.",
+      "Cast Smothering Tithe with Plains and Forest. It resolves.",
+      "You pass priority; Cara casts Lightning Bolt on Tuvasa. It resolves.",
+      "You pass priority again; Opp casts Swords to Plowshares on Inquisitive Glimmer. It resolves.",
+      "Put Tuvasa into the command zone."
+    ],
+    "expect": [
+      {
+        "what": "Jukai Naturalist costs the full {G}{W} with Glimmer in play: there is no generic mana to take off.",
+        "rule": "118.7a, 601.2f"
+      },
+      {
+        "what": "Smothering Tithe costs {1}{W}, 2 mana: Glimmer and Naturalist each take {1} off.",
+        "rule": "601.2f"
+      },
+      {
+        "what": "Tuvasa draws one card in all, for Glimmer (an enchantment creature spell), and does so before Glimmer resolves. The other two enchantment spells draw nothing.",
+        "rule": "603.2, 405.5"
+      },
+      {
+        "what": "With three enchantments Tuvasa is 4/4 and survives the Bolt with 3 damage marked.",
+        "rule": "613.4c, 611.3a, 704.5g"
+      },
+      {
+        "what": "When Glimmer is exiled Tuvasa becomes 3/3 with 3 damage and dies at once, though Swords never touched it. You gain 2 (42).",
+        "rule": "120.6, 704.5g, 119.3"
+      },
+      {
+        "what": "You are asked whether to move Tuvasa from the graveyard to the command zone.",
+        "rule": "903.9a"
+      }
+    ]
+  },
+  {
+    "id": "R5-028",
+    "status": "ok",
+    "setup": "2 seats (You, Opp), 40 life each. Your turn 8, first main phase, no land played yet. Your commander is in the command zone. You: battlefield Obscuring Aether, 7 Forest, 2 Mountain untapped; hand Threats Around Every Corner and Deflecting Swat; library from the top: Sol Ring, Plains, then basic Forests and Mountains. Opp: 1 untapped Mountain, hand Lightning Bolt.",
+    "play": [
+      "Cast Threats Around Every Corner with 4 Forests. It resolves.",
+      "Its manifest dread trigger resolves: manifest Sol Ring.",
+      "Threats' second trigger resolves: fetch a Forest.",
+      "Activate Obscuring Aether ({1}{G}) with 2 Forests. It resolves.",
+      "You pass priority. Opp casts Lightning Bolt on the face-down Obscuring Aether.",
+      "You cast Deflecting Swat on the Bolt with Forest and 2 Mountain. It resolves: the new target is Opp. The Bolt resolves."
+    ],
+    "expect": [
+      {
+        "what": "Threats costs the full {3}{G}, 4 mana: Obscuring Aether reduces only creature spells cast face down.",
+        "rule": "601.2f"
+      },
+      {
+        "what": "Manifest dread puts Sol Ring on the battlefield as a face-down 2/2 with no name, and Plains into the graveyard. Opp is not told what the face-down card is.",
+        "rule": "701.62a, 701.40a, 708.5"
+      },
+      {
+        "what": "The manifested card entering makes Threats trigger once; the basic land enters tapped.",
+        "rule": "603.6a, 701.23a"
+      },
+      {
+        "what": "Obscuring Aether becomes a face-down 2/2 creature. Threats does not trigger for it: it did not enter, it was already on the battlefield. The Bolt can target it now.",
+        "rule": "708.2a, 603.2, 115.4"
+      },
+      {
+        "what": "Deflecting Swat costs {2}{R}, 3 mana. The free option is not available: Your commander is in the command zone and You do not control it.",
+        "rule": "903.3d, 601.2b"
+      },
+      {
+        "what": "The Bolt now targets Opp, a legal new target, and Opp goes to 37. Obscuring Aether stays, face down, and has no way to turn itself face up.",
+        "rule": "115.7d, 708.2a"
+      }
+    ]
+  }
+]

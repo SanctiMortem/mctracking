@@ -311,6 +311,8 @@ export type TableEvent =
       seat: SeatId;
       iids: string[];
       to: ZoneId;
+      /** Rules engine: a commander's owner already chose that it goes there, not to the command zone (903.9b): not asked again. */
+      asked?: true;
       /** Library only: where the cards go. The first id ends up highest. */
       where?: 'top' | 'bottom';
       /** Library only, from the top: so many cards stay above it ("third from the top": 2). */

@@ -79,8 +79,12 @@ export function describe(before: TableState, event: TableEvent, was?: { zone: Zo
   switch (event.type) {
     case 'shuffle':
       return 'Shuffled the library';
-    case 'draw':
-      return `${event.count === 1 ? 'Drew a card' : `Drew ${plural(event.count, 'card')}`}${whose(before, event.seat)}`;
+    case 'draw': {
+      // 121.4: only what the library held is drawn; the rest of the draw is a try that failed.
+      const n = Math.min(event.count, before.players[event.seat]?.zones.library.length ?? event.count);
+      if (n < 1) return `Couldn't draw: the library is empty${whose(before, event.seat)}`;
+      return `${n === 1 ? 'Drew a card' : `Drew ${plural(n, 'card')}`}${whose(before, event.seat)}${n < event.count ? ', and the library is empty' : ''}`;
+    }
     case 'mill':
       // 701.17b: as many as the library held.
       return `Milled ${plural(Math.min(event.count, before.players[event.seat]?.zones.library.length ?? event.count), 'card')}${whose(before, event.seat)}`;

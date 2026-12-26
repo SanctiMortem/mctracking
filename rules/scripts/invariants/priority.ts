@@ -56,7 +56,8 @@ export const combatSteps: Check = {
     for (let k = 0; k < s.events.length; k++) {
       const a = s.tables[k], b = s.tables[k + 1];
       const fighting = (t: typeof a) => t.step === 'declare_attackers' && !!snapshotOf(t)?.overlay.combat?.attackers.length;
-      if (fighting(a) || fighting(b)) m.attacked = true;
+      // (Whoever attacked in an earlier combat of the turn is still noted when another begins: only this combat's count.)
+      if ((k === 0 && fighting(a)) || (fighting(b) && b.step === a.step)) m.attacked = true;
       if (a.step === b.step && a.turn === b.turn) continue;
       if (m.attacked && a.step === 'declare_attackers' && b.step !== 'declare_blockers' && b.phase === 'playing' && !b.players[a.activeSeat]?.lost && !m.byHand) say('blocks skipped', `from declare attackers to ${b.step}`);
       if (m.attacked && a.step === 'declare_blockers' && b.step !== 'combat_damage' && b.phase === 'playing' && !b.players[a.activeSeat]?.lost && !m.byHand) say('damage skipped', `from declare blockers to ${b.step}`);

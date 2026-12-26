@@ -99,7 +99,8 @@ export function specWords(s: ObjectSpec | undefined, many = false): string {
   const named = s.named?.length ? ` named ${orList(s.named)}` : '';
   // "A basic land card or a card named …": each alternative with its own description.
   const alts = s.anyOf?.length ? orList(s.anyOf.map((x, k) => specWords({ noun: s.noun, ...x, quantifier: 'a', count: undefined, zone: undefined }, several).replace(k ? /^$/ : /^an? /, ''))) : '';
-  const body = alts || `${bits.join(' ')}`.trim();
+  // (A record may say one thing twice, as a word of its own and in a list of kinds.)
+  const body = alts || bits.filter((x, i) => bits.indexOf(x) === i).join(' ').trim();
   const q = many ? (s.notThis || s.quantifier === 'another' || s.quantifier === 'another_each' ? 'other ' : '') : quantity(s, body);
   const card = several ? 'cards' : 'card';
   const yours = holder === 'you';
@@ -579,7 +580,7 @@ function say(raw: Effect, st: WordsState): string {
       case 'scry': case 'surveil': return `${by(e.who, e.kind)} ${plainAmount(e.amount) ? String(e.amount) : `X${whereIs('X', e.amount)}`}`;
       case 'gain_life': case 'lose_life': { const [c, w] = countOfThings(e.amount, 'life', true); return `${by(e.who, e.kind === 'gain_life' ? 'gain' : 'lose')} ${c}${w}`; }
       case 'set_life': return `${(e.who ?? 'you') === addressed ? 'your' : whose(e.who)} life total becomes ${amountWords(e.amount)}`;
-      case 'sacrifice': return `${by(e.who, 'sacrifice')} ${e.what.quantifier === 'each' || e.what.quantifier === 'another_each' ? `all ${e.what.quantifier === 'another_each' ? 'other ' : ''}` : ''}${specWords({ ...e.what, controller: e.what.controller === 'you' && (e.who ?? 'you') !== 'you' ? undefined : e.what.controller }, e.what.quantifier === 'each' || e.what.quantifier === 'another_each')}`;
+      case 'sacrifice': return `${by(e.who, 'sacrifice')} ${e.what.quantifier === 'each' || e.what.quantifier === 'another_each' ? 'all ' : ''}${specWords({ ...e.what, controller: e.what.controller === 'you' && (e.who ?? 'you') !== 'you' ? undefined : e.what.controller }, e.what.quantifier === 'each' || e.what.quantifier === 'another_each')}`;
       case 'sacrifice_rest': return `${by(e.who, 'keep')} ${e.keep.map((k) => specWords({ ...k, controller: undefined })).join(' and ')}, then ${(e.who ?? 'you') === addressed ? 'sacrifice' : 'sacrifices'} all other ${specWords({ ...e.among, controller: undefined }, true)}`;
       case 'destroy': return `destroy ${what}${e.random ? ' (one at random)' : ''}`;
       case 'exile': return `exile ${what}${e.faceDown ? ' face down' : ''}${e.until === 'source_leaves' ? ' until this leaves the battlefield' : typeof e.until === 'object' ? ` until ${specWords(e.until.leaves)} leaves the battlefield` : e.until === 'next_end_step' ? ' until the next end step' : ''}`;

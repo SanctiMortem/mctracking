@@ -51,7 +51,9 @@ export const questionTruth: Check = {
     if (q.kind === 'choose_option' && !q.piles) { const two = q.options.find((o, i) => q.options.indexOf(o) !== i); if (two !== undefined) say('two choices that read the same', `${head}: "${two}" twice`); }
     if (q.kind === 'order_items') { const two = q.items.find((x, i) => q.items.findIndex((y) => y.label === x.label) !== i); if (two && new Set(q.items.map((x) => x.label)).size === 1) say('an order asked of things that read the same', `${head}: "${two.label}"`); }
     const got = once(offered(q)).map((answer) => ({ answer, r: rulesStep(s.after, { kind: 'answer', seat: p.seat, answer }, s.behaviourOf, rngOf(3)) }));
-    for (const g of got) if (g.r.error && !/isn't covered by the mana paid/.test(g.r.error) && !(p.kind === 'replay' && 'targets' in p.action && p.action.targets)) { say(`an offered answer refused (${q.kind})`, `${head}: ${JSON.stringify(g.answer).slice(0, 80)} → ${g.r.error}`); return; }
+    // (Refused with the question's own words, "at most one creature and one land card", or by an answer that says it cancels.)
+    const fair = (g: (typeof got)[number]) => /choose at most/.test(g.r.error ?? '') || ('none' in q && /cancel/i.test(q.none ?? '') && Array.isArray(g.answer) && !g.answer.length);
+    for (const g of got) if (g.r.error && !fair(g) && !/isn't covered by the mana paid/.test(g.r.error) && !(p.kind === 'replay' && 'targets' in p.action && p.action.targets)) { say(`an offered answer refused (${q.kind})`, `${head}: ${JSON.stringify(g.answer).slice(0, 80)} → ${g.r.error}`); return; }
     // What every answer has in common at its beginning had happened when the question came (608.2c): they have to know it.
     if (p.kind !== 'resolve' || got.length < 2) return;
     const runs = got.map((g) => g.r.events.filter(table)), texts = runs.map((r) => r.map((e) => JSON.stringify(e)));

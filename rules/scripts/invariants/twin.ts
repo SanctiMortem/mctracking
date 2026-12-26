@@ -159,6 +159,8 @@ export const secrets: Check = {
     if (s.action && !byHand(s.action)) for (const w of leaks.step(s.before, s.events, s.after)) {
       // (A made-up scene names its cards' definitions after them: "Lure" in a question is the word.)
       if (/the definition of/.test(w) && Object.keys(s.after.defs).some((d) => d.length < 20 && !d.startsWith('token'))) continue;
+      // (An effect revealed it to everyone: that line is the reveal.)
+      if (/the engine shows everyone the face-down permanent/.test(w)) continue;
       say('a secret told', w);
     }
   },

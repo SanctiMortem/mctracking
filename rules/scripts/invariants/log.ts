@@ -18,7 +18,8 @@ function lineOf(t: TableState, e: TableEvent, next: TableState, say: Report): vo
     }
     case 'draw': {
       const n = t.players[e.seat]?.zones.library.length ?? 0;
-      if (e.count > n) say('drew more than there was', `says ${seat(e.seat)} drew ${e.count}, the library held ${n} (121.4)`);
+      const said = Number(/^Drew (\d+)/.exec(describe(t, e))?.[1] ?? (/^Drew a card/.test(describe(t, e)) ? 1 : 0));
+      if (said > n) say('drew more than there was', `says ${seat(e.seat)} drew ${said}, the library held ${n} (121.4)`);
       if (e.count <= 0) say('drew none', `a draw of ${e.count}`);
       return;
     }

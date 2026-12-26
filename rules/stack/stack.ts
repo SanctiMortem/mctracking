@@ -205,7 +205,7 @@ export type StackEvent =
    */
   | { type: 'counter'; id: string; by: SeatId; exiled?: boolean; reason?: string; /** The name of the spell or ability that countered or exiled it. */ with?: string }
   // ── Fixes: any seat may make them; each is logged with who and why ──
-  | { type: 'fix_remove'; seat: SeatId; id: string; reason: string }
+  | { type: 'fix_remove'; seat: SeatId; id: string; reason: string; /** The game removes it (603.3d, 724), nobody fixed anything: who has priority doesn't change by it. */ own?: true }
   | { type: 'fix_move'; seat: SeatId; id: string; /** New index, 0 = bottom. */ to: number; reason: string }
   | { type: 'fix_targets'; seat: SeatId; id: string; targets: Record<string, Target[]>; reason: string; /** The game chose them (casting, a trigger, a copy), nobody corrected it: not shown as edited. */ own?: true }
   /** 601.2d: the division of its damage or counters among its targets, as announced. */
@@ -400,7 +400,9 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
       const i = find(s, event.id);
       const [item] = s.items.splice(i, 1);
       s.history.push({ item, outcome: 'removed', by: event.seat, reason: event.reason });
-      fixed(s, event.seat, `removed "${item.text}": ${event.reason}`);
+      // (603.3d, 117.3b: a trigger without a legal target never was on the stack: whoever had priority has it.)
+      if (event.own) s.fixes.push({ seq: s.seq, by: event.seat, what: `removed "${item.text}": ${event.reason}` });
+      else fixed(s, event.seat, `removed "${item.text}": ${event.reason}`);
       break;
     }
     case 'fix_move': {
