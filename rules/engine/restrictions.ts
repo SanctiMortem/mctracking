@@ -96,7 +96,7 @@ const zoneOfCard = (view: EngineView, iid: string): ZoneId | null => {
  * ("noncreature spells", "green spells you control", "spells cast from anywhere but a hand")?
  * null: the description uses something the engine can't check.
  */
-function spellFits(view: EngineView, what: ObjectSpec | undefined, iid: string, caster: SeatId, s: ActiveStatic, from: ZoneId | null, byWho: boolean, part?: SpellPart): boolean | null {
+function spellFits(view: EngineView, what: ObjectSpec | undefined, iid: string, caster: SeatId, s: ActiveStatic, from: ZoneId | null, byWho: boolean, part?: SpellPart, x?: number): boolean | null {
   if (!what) return true;
   if (what.quantifier === 'this') return iid === s.sourceIid;
   const card = objInfo(view.table, iid);
@@ -109,7 +109,14 @@ function spellFits(view: EngineView, what: ObjectSpec | undefined, iid: string, 
   // With `who`, the rule already says whose spells; otherwise "spells you control" is the caster.
   const spec: ObjectSpec = { ...what, quantifier: 'a', noun: undefined, zone: undefined, count: undefined, castFrom: undefined, notCastFrom: undefined, ...(byWho ? { controller: undefined } : {}) };
   for (const k of Object.keys(spec) as (keyof ObjectSpec)[]) if (spec[k] === undefined) delete spec[k];
-  return fitsObject(spec, { ...o, controller: caster }, { controller: s.controller, sourceIid: s.sourceIid });
+  const fits = (manaValue: number | undefined) => fitsObject(spec, { ...o, manaValue, controller: caster }, { controller: s.controller, sourceIid: s.sourceIid });
+  // 202.3e: on the stack each {X} counts as the X chosen. Before it is chosen the spell may be begun when some X keeps it
+  // clear of the rule (601.3a); it is asked again once X is known.
+  const xs = (o.manaCost?.match(/\{X\}/g) ?? []).length;
+  if (!xs || o.manaValue === undefined || !(spec.manaValueParity || [spec.stat, ...(spec.stats ?? [])].some((q) => q?.stat === 'mana_value'))) return fits(o.manaValue);
+  if (x !== undefined) return fits(o.manaValue + xs * x);
+  const ways = Array.from({ length: 21 }, (_, k) => fits(o.manaValue! + xs * k));
+  return ways.includes(false) ? false : ways.includes(null) ? null : true;
 }
 
 /** "noncreature spells", "green spells", "spells from anywhere but your hand": a rule's spells in words. */
@@ -141,7 +148,7 @@ export interface Verdict {
  * can't cast spells this turn", "can't cast noncreature spells", "can't cast spells from anywhere
  * other than their hands")? 101.2: a "can't" beats every permission.
  */
-export function castVerdict(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, from?: ZoneId | null, /** What is cast of the card, when it isn't the card as printed (rules/engine/halves.ts). */ part?: SpellPart): Verdict {
+export function castVerdict(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, from?: ZoneId | null, /** What is cast of the card, when it isn't the card as printed (rules/engine/halves.ts). */ part?: SpellPart, /** The X chosen for it; none chosen yet: it may be begun when some X would be allowed (601.3a). */ x?: number): Verdict {
   const zone = from ?? zoneOfCard(view, iid);
   let check: string | undefined;
   // 205.4e: a legendary instant or sorcery can be cast only by a player who controls a legendary creature or planeswalker.
@@ -155,7 +162,7 @@ export function castVerdict(view: EngineView, behaviourOf: BehaviourOf, seat: Se
   for (const s of cants(view, behaviourOf, ['cast_spells'])) {
     const e = s.effect;
     if (e.who ? !whoCoversSeat(e.who, seat, s.controller) : false) continue;
-    const fit = spellFits(view, e.what, iid, seat, s, zone, !!e.who, part);
+    const fit = spellFits(view, e.what, iid, seat, s, zone, !!e.who, part, x);
     if (fit === false) continue;
     const words = `${spellWords(e.what)}${whenWords(view, s)}`;
     if (fit === null) { check ??= `${ruleSource(view, s)} may stop this: check whether it's one of the ${words} it forbids`; continue; }

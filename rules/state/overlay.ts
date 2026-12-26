@@ -11,6 +11,7 @@ import type { CardDef, CardInstance, CastInfo, SeatId, TableState } from '@/game
 import type { CopyExceptions, Duration, Effect, TriggerEvent } from '../behaviour/types';
 import type { TurnMemory } from '../stack/triggers';
 import { isSpent, lastLeft, type SourceLeft } from './delayed';
+import { phasesToCome, withoutCombat, withPhases, type ExtraPhase } from './phases';
 
 export interface Pump {
   iid: string;
@@ -109,16 +110,19 @@ export interface RulesOverlay {
   extraCombatOnly?: (CombatOnly | null)[];
   /** … and in the combat phase going on now. */
   combatOnly?: CombatOnly;
-  /** Additional combat phases that come after a main phase and are followed by another main phase (Aggravated Assault). */
-  extraCombatsAfterMain?: number;
-  /** 500.8: the additional combat phases running now follow the second main phase itself, so no main phase comes after them. */
-  noMainAfterCombat?: boolean;
+  /** The additional phases still to come, next first; the counts above are worked out from it (rules/state/phases.ts). */
+  extraPhases?: ExtraPhase[];
+  /** While additional phases run: where the turn goes on once there are none left. */
+  afterExtras?: 'beginning_of_combat' | 'main2' | 'end';
   /** Main phases after the first begun this turn (505.1b: "your second main phase" is the first of them only). */
   mainPhases?: number;
   /** Extra turns to be taken, in order: the seat that takes each (500.7, Final Fortune). */
   extraTurns?: SeatId[];
   /** Beside `extraTurns`: the card that gave each (null: none known, or by hand). */
   extraTurnFrom?: (string | null)[];
+  /** Beside `extraTurns`: a number for each, and the one of the extra turn going on ("at the beginning of that turn's end step", 603.7). */
+  extraTurnIds?: (number | null)[];
+  extraTurnNow?: number;
   /** While extra turns are being taken: the player whose turn (not an extra one) came last; the turn order carries on after them (500.7). */
   orderFrom?: SeatId;
   /** Beside `extraTurns`: whether power-up abilities can't be activated during that extra turn; and the turn that holds for once it began. */
@@ -184,8 +188,8 @@ export type OverlayEvent =
   | { type: 'may_play_more'; grant: number; iids: string[] }
   /** Life or poison for the goldfish (solo table). */
   | { type: 'goldfish'; life?: number; poison?: number }
-  /** An additional combat phase after this one (500.8); `used` when it starts. */
-  | { type: 'extra_combat'; used?: boolean; /** Only these can attack in it. */ only?: CombatOnly; /** The card that gave it, by name. */ source?: string; /** After a main phase, followed by another main phase. */ afterMain?: boolean; /** With `used`: it starts right after the second main phase (500.8), with no main phase after it. */ noMain?: boolean }
+  /** An additional combat phase right after this phase (500.8); `used` when the first additional phase to come starts (or is skipped). */
+  | { type: 'extra_combat'; used?: boolean; /** Only these can attack in it. */ only?: CombatOnly; /** The card that gave it, by name. */ source?: string; /** "… followed by an additional main phase". */ thenMain?: boolean; /** With `used`: where the turn goes on after them all. */ resume?: RulesOverlay['afterExtras']; /** None left: the turn goes on. */ over?: boolean; /** By hand: one fewer. */ removed?: boolean }
   /** An extra turn for `seat` after this one (500.7); `used` when it starts. */
   | { type: 'extra_turn'; seat: SeatId; used?: boolean; /** The card that gave it, by name. */ source?: string; /** With `used`: dropped, not taken (its player left the game). */ gone?: boolean; /** "During that turn, power-up abilities can't be activated." */ noPowerUp?: boolean }
   /** `seat` gets the city's blessing for the rest of the game (ascend, 702.131). */
@@ -333,6 +337,8 @@ export interface Delayed {
   /** When it was made, so "the next end step" isn't the current one. */
   turn: number;
   step?: string;
+  /** "That turn": the extra turn it is about, by its number (`extraTurnIds`). It never happens when that turn is never taken. */
+  extraTurn?: number;
   /** Triggers every time until then instead of once. */
   repeats?: boolean;
   /** How long a repeating one lasts (603.7c); "this turn" when absent. */
@@ -477,6 +483,16 @@ const tiedTo = (o: RulesOverlay, x: Lasting): { sourceSeq?: number } => (lastsWi
 /** Is the source of such an effect no longer that object? (Effects saved before the engine kept this have no `sourceSeq`: by id only.) */
 const sourceChanged = (o: RulesOverlay, x: Lasting): boolean => x.sourceSeq !== undefined && lastsWithSource(x) && (o.entered?.[x.source!]?.seq ?? 0) !== x.sourceSeq;
 
+/** "At the beginning of that turn's end step" for an extra turn that will never come (skipped, taken off by hand, ended early): forgotten. */
+export function withoutTurns(o: RulesOverlay, gone: (id: number) => boolean): Pick<RulesOverlay, 'delayed'> {
+  return o.delayed?.some((d) => d.extraTurn !== undefined && gone(d.extraTurn)) ? { delayed: o.delayed.filter((d) => d.extraTurn === undefined || !gone(d.extraTurn)) } : {};
+}
+/** A turn begins: `extra` says whether it is the extra turn just taken from the list; the ones before it are over. */
+function extraTurnBegan(o: RulesOverlay, extra: boolean): Partial<RulesOverlay> {
+  const now = extra ? o.extraTurnNow : undefined;
+  return { ...(o.extraTurnNow !== undefined && !extra ? { extraTurnNow: undefined } : {}), ...withoutTurns(o, (id) => id !== now && !o.extraTurnIds?.includes(id)) };
+}
+
 export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
   const seq = o.seq + 1;
   switch (e.type) {
@@ -510,8 +526,8 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
         ...(o.extraCombatFrom?.length ? { extraCombatFrom: [] } : {}),
         ...(o.extraCombatOnly?.length ? { extraCombatOnly: [] } : {}),
         ...(o.combatOnly ? { combatOnly: undefined } : {}),
-        ...(o.extraCombatsAfterMain ? { extraCombatsAfterMain: 0 } : {}),
-        ...(o.noMainAfterCombat ? { noMainAfterCombat: false } : {}),
+        ...(o.extraPhases?.length ? { extraPhases: [] } : {}),
+        ...(o.afterExtras ? { afterExtras: undefined } : {}),
       };
     case 'player_effect':
       return { ...o, seq, playerEffects: [...(o.playerEffects ?? []), { ...e.effect, seq }] };
@@ -564,25 +580,26 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
       } };
     }
     case 'extra_combat': {
-      const from = e.used ? (o.extraCombatFrom?.length ? { extraCombatFrom: o.extraCombatFrom.slice(1) } : {}) : e.source ? { extraCombatFrom: [...(o.extraCombatFrom ?? []), e.source] } : {};
-      // 500.8: of several made after the same phase, the one made last comes first.
-      const rules = o.extraCombatOnly ?? [];
-      const only = e.afterMain ? (e.used && o.combatOnly ? { combatOnly: undefined } : {})
-        : e.used ? (rules.length || o.combatOnly ? { extraCombatOnly: rules.slice(0, -1), combatOnly: rules[rules.length - 1] ?? undefined } : {})
-          : e.only || rules.length ? { extraCombatOnly: [...Array.from({ length: o.extraCombats ?? 0 }, (_, k) => rules[k] ?? null), e.only ?? null] } : {};
-      if (e.afterMain) return { ...o, ...from, ...only, seq, extraCombatsAfterMain: Math.max(0, (o.extraCombatsAfterMain ?? 0) + (e.used ? -1 : 1)), ...(e.used && o.noMainAfterCombat ? { noMainAfterCombat: false } : {}) };
-      return { ...o, ...from, ...only, seq, extraCombats: Math.max(0, (o.extraCombats ?? 0) + (e.used ? -1 : 1)), ...(e.noMain ? { noMainAfterCombat: true } : {}) };
+      if (e.over) return { ...o, seq, afterExtras: undefined, ...(o.combatOnly ? { combatOnly: undefined } : {}) };
+      const list = phasesToCome(o);
+      if (e.removed) return { ...withPhases(o, withoutCombat(list)), seq };
+      if (e.used) return { ...withPhases(o, list.slice(1)), seq, ...(list[0]?.only || o.combatOnly ? { combatOnly: list[0]?.only } : {}), ...(e.resume && !o.afterExtras ? { afterExtras: e.resume } : {}) };
+      const made = { ...(e.only ? { only: e.only } : {}), ...(e.source ? { source: e.source } : {}) };
+      return { ...withPhases(o, [{ phase: 'combat', ...made }, ...(e.thenMain ? [{ phase: 'main' as const }] : []), ...list]), seq };
     }
     case 'extra_turn': {
       const from = !e.source && !o.extraTurnFrom ? {} : { extraTurnFrom: e.used ? (o.extraTurnFrom ?? []).slice(1) : [e.source ?? null, ...(o.extraTurns ?? []).map((_, k) => o.extraTurnFrom?.[k] ?? null)] };
+      // (Each extra turn has a number of its own: "that turn's end step" means that one, whatever comes before it.)
+      const ids = (o.extraTurns ?? []).map((_, k) => o.extraTurnIds?.[k] ?? null);
+      const id = e.used ? { extraTurnIds: ids.slice(1), ...(e.gone ? withoutTurns(o, (id) => id === ids[0]) : { extraTurnNow: ids[0] ?? undefined }) } : { extraTurnIds: [seq, ...ids] };
       // 500.7: the most recently created extra turn is taken first.
       // (A rule that comes with an extra turn is kept beside it, and holds for the turn once it starts.)
       if (e.noPowerUp || o.extraTurnNoPowerUp?.some(Boolean)) {
         const flags = (o.extraTurns ?? []).map((_, k) => !!o.extraTurnNoPowerUp?.[k]);
-        return e.used ? { ...o, ...from, seq, extraTurns: (o.extraTurns ?? []).slice(1), extraTurnNoPowerUp: flags.slice(1), ...(flags[0] && !e.gone ? { noPowerUpNext: true } : {}) }
-          : { ...o, ...from, seq, extraTurns: [e.seat, ...(o.extraTurns ?? [])], extraTurnNoPowerUp: [!!e.noPowerUp, ...flags] };
+        return e.used ? { ...o, ...from, ...id, seq, extraTurns: (o.extraTurns ?? []).slice(1), extraTurnNoPowerUp: flags.slice(1), ...(flags[0] && !e.gone ? { noPowerUpNext: true } : {}) }
+          : { ...o, ...from, ...id, seq, extraTurns: [e.seat, ...(o.extraTurns ?? [])], extraTurnNoPowerUp: [!!e.noPowerUp, ...flags] };
       }
-      return { ...o, ...from, seq, extraTurns: e.used ? (o.extraTurns ?? []).slice(1) : [e.seat, ...(o.extraTurns ?? [])] };
+      return { ...o, ...from, ...id, seq, extraTurns: e.used ? (o.extraTurns ?? []).slice(1) : [e.seat, ...(o.extraTurns ?? [])] };
     }
     case 'main_phase':
       return { ...o, seq, mainPhases: (o.mainPhases ?? 0) + 1, ...(o.combatOnly ? { combatOnly: undefined } : {}) };
@@ -591,7 +608,7 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
     case 'ring_tempted':
       return { ...o, seq, ringTempted: { ...(o.ringTempted ?? {}), [String(e.seat)]: Math.max(0, (o.ringTempted?.[String(e.seat)] ?? 0) + (e.delta ?? 1)) } };
     case 'turn_started':
-      return { ...o, seq, ...(e.seat !== undefined && e.turn !== undefined ? { turnStarts: { ...(o.turnStarts ?? {}), [String(e.seat)]: e.turn } } : {}), pumps: o.pumps.filter((p) => !ends(p, e)), ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}), ...(o.playerEffects ? { playerEffects: o.playerEffects.filter((x) => !ends(x, e)) } : {}), ...(o.noPowerUpNext && e.turn !== undefined ? { noPowerUpNext: false, noPowerUpTurn: e.turn } : {}), ...(e.orderFrom !== undefined ? { orderFrom: e.orderFrom ?? undefined } : {}), ...(e.turn !== undefined && o.mainPhases ? { mainPhases: 0 } : {}) };
+      return { ...o, seq, ...(e.seat !== undefined && e.turn !== undefined ? { turnStarts: { ...(o.turnStarts ?? {}), [String(e.seat)]: e.turn } } : {}), pumps: o.pumps.filter((p) => !ends(p, e)), ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}), ...(o.playerEffects ? { playerEffects: o.playerEffects.filter((x) => !ends(x, e)) } : {}), ...(o.noPowerUpNext && e.turn !== undefined ? { noPowerUpNext: false, noPowerUpTurn: e.turn } : {}), ...(e.orderFrom !== undefined ? { orderFrom: e.orderFrom ?? undefined } : {}), ...(e.turn !== undefined ? extraTurnBegan(o, typeof e.orderFrom === 'number') : {}), ...(e.turn !== undefined && o.mainPhases ? { mainPhases: 0 } : {}) };
     case 'effect':
       return { ...o, seq, effects: [...(o.effects ?? []), { ...e.effect, ...tiedTo(o, e.effect), seq } as Continuous] };
     case 'control_changed': {
@@ -638,7 +655,8 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
       return { ...o, seq, delayed };
     }
     case 'delayed_add':
-      return { ...o, seq, delayed: [...(o.delayed ?? []), e.delayed] };
+      // ("Take an extra turn after this one. At the beginning of that turn's end step, …": the one just made.)
+      return { ...o, seq, delayed: [...(o.delayed ?? []), e.delayed.event.on === 'step' && e.delayed.event.whose === 'that_turn' && o.extraTurnIds?.[0] != null ? { ...e.delayed, extraTurn: o.extraTurnIds[0] } : e.delayed] };
     case 'delayed_bind':
       return { ...o, seq, delayed: (o.delayed ?? []).map((d) => (d.id === e.id ? { ...d, objects: [...d.objects, ...e.iids], bindCreated: false } : d)) };
     case 'delayed_remove':

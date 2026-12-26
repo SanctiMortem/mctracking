@@ -58,6 +58,16 @@
 "game/logText.ts": [
   {"fn": "logTextFor.name", "kind": "def", "expr": "before.defs[c.defId]", "n": 2, "why": "Hands a seat the definitions of the cards it may see: by definition, not by characteristic"}
 ],
+"game/prepared.ts": [
+  {"fn": "prepareSpellOf", "kind": "field", "expr": "def?.faces", "why": "About the card definition itself: its record, its layout or its printed values, handed over by the caller (which picks the copied card where one is copied)"},
+  {"fn": "prepareSpellOf", "kind": "field", "expr": "f[0].typeLine", "why": "About the card definition itself: its record, its layout or its printed values, handed over by the caller (which picks the copied card where one is copied)"},
+  {"fn": "prepareSpellOf", "kind": "field", "expr": "f[1].typeLine", "n": 2, "why": "About the card definition itself: its record, its layout or its printed values, handed over by the caller (which picks the copied card where one is copied)"},
+  {"fn": "prepareSpellOf", "kind": "field", "expr": "def?.oracleText", "why": "About the card definition itself: its record, its layout or its printed values, handed over by the caller (which picks the copied card where one is copied)"},
+  {"fn": "prepareSpellOf", "kind": "field", "expr": "f[0].oracleText", "why": "About the card definition itself: its record, its layout or its printed values, handed over by the caller (which picks the copied card where one is copied)"},
+  {"fn": "prepareSpellOf", "kind": "field", "expr": "f[1].name", "why": "About the card definition itself: its record, its layout or its printed values, handed over by the caller (which picks the copied card where one is copied)"},
+  {"fn": "prepareCopyDef", "kind": "field", "expr": "def.faces", "why": "723.3c: the copy in exile takes the prepare spell printed on the permanent's (copied) card"},
+  {"fn": "prepareCopyDef", "kind": "field", "expr": "f.oracleText", "why": "723.3c: the copy in exile takes the prepare spell printed on the permanent's (copied) card"}
+],
 "game/printedValues.ts": [
   {"fn": "withPrintedValues", "kind": "field", "expr": "d.faces", "n": 3, "why": "About the card definition itself: its record, its layout or its printed values, handed over by the caller (which picks the copied card where one is copied)"},
   {"fn": "withPrintedValues", "kind": "field", "expr": "f.faces", "n": 3, "why": "About the card definition itself: its record, its layout or its printed values, handed over by the caller (which picks the copied card where one is copied)"}
@@ -576,6 +586,9 @@
   {"fn": "offeringChoices", "kind": "abilities", "expr": "behaviourOf(card.copyOf ?? card.defId)", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
   {"fn": "offeringChoices", "kind": "abilities", "expr": "b?.faces[0].abilities", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"}
 ],
+"rules/engine/destruction.ts": [
+  {"fn": "replaceDestruction.destroy", "kind": "owner", "expr": "table.cards[armor].owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""}
+],
 "rules/engine/faceDown.ts": [
   {"fn": "faceUpCost", "kind": "def", "expr": "table.defs[c.defId]", "why": "What a face-down card really is, for the cost to turn it up (708.7, 701.40b)"},
   {"fn": "faceUpCost", "kind": "front", "expr": "b?.faces[0]", "why": "A card off the battlefield has only its front's abilities (712.8a); a one-face record for the rest"},
@@ -881,14 +894,6 @@
   {"fn": "objInfo", "kind": "field", "expr": "d.manaValue", "n": 2, "why": "The reader itself: the starting values (copy and face already picked) before the layers"},
   {"fn": "objInfo", "kind": "field", "expr": "d.manaCost", "why": "The reader itself: the starting values (copy and face already picked) before the layers"}
 ],
-"rules/engine/prepared.ts": [
-  {"fn": "prepareSpellOf", "kind": "field", "expr": "def?.faces", "why": "About the card definition itself: its record, its layout or its printed values, handed over by the caller (which picks the copied card where one is copied)"},
-  {"fn": "prepareSpellOf", "kind": "field", "expr": "f[0].typeLine", "why": "About the card definition itself: its record, its layout or its printed values, handed over by the caller (which picks the copied card where one is copied)"},
-  {"fn": "prepareSpellOf", "kind": "field", "expr": "f[1].typeLine", "n": 2, "why": "About the card definition itself: its record, its layout or its printed values, handed over by the caller (which picks the copied card where one is copied)"},
-  {"fn": "prepareSpellOf", "kind": "field", "expr": "def?.oracleText", "why": "About the card definition itself: its record, its layout or its printed values, handed over by the caller (which picks the copied card where one is copied)"},
-  {"fn": "prepareSpellOf", "kind": "field", "expr": "f[0].oracleText", "why": "About the card definition itself: its record, its layout or its printed values, handed over by the caller (which picks the copied card where one is copied)"},
-  {"fn": "prepareSpellOf", "kind": "field", "expr": "f[1].name", "why": "About the card definition itself: its record, its layout or its printed values, handed over by the caller (which picks the copied card where one is copied)"}
-],
 "rules/engine/replace.ts": [
   {"fn": "replaceEvents.inHand", "kind": "owner", "expr": "t.cards[iid]?.owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
   {"fn": "tokenInfo", "kind": "field", "expr": "def.name", "why": "The card or face being copied or entering, picked just before"},
@@ -947,7 +952,6 @@
   {"fn": "cantEnter", "kind": "def", "expr": "t.defs[c.defId]", "why": "The physical card as it leaves, is revealed or would enter, or the face that is up with the copy picked before"},
   {"fn": "enchantPlayers", "kind": "field", "expr": "d?.faces?.[c.faceIndex]?.typeLine", "why": "The physical card as it leaves, is revealed or would enter, or the face that is up with the copy picked before"},
   {"fn": "enchantPlayers", "kind": "field", "expr": "d?.faces", "why": "The physical card as it leaves, is revealed or would enter, or the face that is up with the copy picked before"},
-  {"fn": "umbraArmor", "kind": "owner", "expr": "view.table.cards[armor].owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
   {"fn": "applyTableEvents", "kind": "owner", "expr": "before.cards[iid].owner", "n": 2, "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
   {"fn": "settle.batch", "kind": "owner", "expr": "first.table.cards[iid].owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
   {"fn": "settle.batch", "kind": "owner", "expr": "from.cards[iid].owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
@@ -955,6 +959,10 @@
   {"fn": "enchantsPlayer", "kind": "abilities", "expr": "behaviourOf(c.copyOf ?? c.defId)", "why": "What the Aura may enchant, by its enchant ability (303.4)"},
   {"fn": "enchantsPlayer", "kind": "abilities", "expr": "b?.faces[b.faces[c.faceIndex] ? c.faceIndex : 0]?.abilities", "why": "What the Aura may enchant, by its enchant ability (303.4)"},
   {"fn": "reflexiveHolds", "kind": "abilities", "expr": "t.behaviour.faces[t.face]?.abilities", "why": "A trigger or stack item already made: the record it carries is the one its permanent had as it triggered or was activated (113.7a), given abilities included"}
+],
+"rules/engine/sagas.ts": [
+  {"fn": "finalChapter", "kind": "abilities", "expr": "behaviourOf(c.copyOf ?? c.defId)", "why": "Only whether the engine knows the card at all; its chapters come from abilitiesNow"},
+  {"fn": "isChapterOf", "kind": "abilities", "expr": "own?.faces[i.ability.face]?.abilities", "why": "The record is the one given by recordNow: which of its abilities the one on the stack is"}
 ],
 "rules/engine/sandbox.ts": [
   {"fn": "Sandbox.find.pick", "kind": "field", "expr": "this.table.defs[this.table.cards[i].defId]?.name", "why": "The test bench finds the cards its script names by their printed names"},
@@ -1036,6 +1044,9 @@
   {"fn": "tokenBehaviour", "kind": "field", "expr": "def.oracleText", "why": "About the card definition itself: its record, its layout or its printed values, handed over by the caller (which picks the copied card where one is copied)"},
   {"fn": "tokenBehaviour", "kind": "field", "expr": "def.typeLine", "why": "About the card definition itself: its record, its layout or its printed values, handed over by the caller (which picks the copied card where one is copied)"}
 ],
+"rules/engine/turn.ts": [
+  {"fn": "advance.has", "kind": "abilities", "expr": "combat?.behaviourOf(c.copyOf ?? c.defId)", "why": "The last resort when the layered reader gives nothing; never of a face-down card"}
+],
 "rules/engine/unknown.ts": [
   {"fn": "waitingOn", "kind": "field", "expr": "def.name", "why": "About the card definition itself: its record, its layout or its printed values, handed over by the caller (which picks the copied card where one is copied)"},
   {"fn": "unknownNote", "kind": "field", "expr": "def.oracleText", "why": "About the card definition itself: its record, its layout or its printed values, handed over by the caller (which picks the copied card where one is copied)"},
@@ -1050,7 +1061,7 @@
   {"fn": "knownToughness", "kind": "field", "expr": "def.toughness", "n": 3, "why": "Values used when the engine gives none (hand-played tables), a commander's own name (903.3), or words"},
   {"fn": "deriveCommanderDefIds", "kind": "owner", "expr": "c.owner", "n": 2, "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
   {"fn": "checkCommanderStateBasedActions", "kind": "field", "expr": "state.defs[defId]?.name", "why": "Values used when the engine gives none (hand-played tables), a commander's own name (903.3), or words"},
-  {"fn": "checkCommanderStateBasedActions", "kind": "owner", "expr": "card.owner", "n": 13, "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
+  {"fn": "checkCommanderStateBasedActions", "kind": "owner", "expr": "card.owner", "n": 15, "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
   {"fn": "checkCommanderStateBasedActions", "kind": "field", "expr": "def.colors", "why": "Values used when the engine gives none (hand-played tables), a commander's own name (903.3), or words"},
   {"fn": "checkCommanderStateBasedActions", "kind": "field", "expr": "def.manaValue", "why": "Values used when the engine gives none (hand-played tables), a commander's own name (903.3), or words"},
   {"fn": "checkCommanderStateBasedActions.toGraveyard", "kind": "owner", "expr": "card.owner", "n": 2, "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
@@ -1151,8 +1162,5 @@
   {"fn": "currentPT", "kind": "field", "expr": "def.power", "why": "About the card definition itself: its record, its layout or its printed values, handed over by the caller (which picks the copied card where one is copied)"},
   {"fn": "currentPT", "kind": "field", "expr": "face.toughness", "why": "About the card definition itself: its record, its layout or its printed values, handed over by the caller (which picks the copied card where one is copied)"},
   {"fn": "currentPT", "kind": "field", "expr": "def.toughness", "why": "About the card definition itself: its record, its layout or its printed values, handed over by the caller (which picks the copied card where one is copied)"}
-],
-"rules/engine/turn.ts": [
-  {"fn": "advance.has", "kind": "abilities", "expr": "combat?.behaviourOf(c.copyOf ?? c.defId)", "why": "The last resort when the layered reader gives nothing; never of a face-down card"}
 ]
 }

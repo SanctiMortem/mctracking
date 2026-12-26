@@ -81,7 +81,8 @@ export const colourAsk = (colour: string): Ask => askKey('opt.colour', { colour:
 export const thingsOf = (what: string): AskParam => { const m = /^(.+) counters$/.exec(what); return m ? { said: [askKey('counters', { counter: m[1] })], sep: '' } : word(what); };
 /** What is about to happen to something: "2 damage to Bear", "3 +1/+1 counter(s) on Bear". */
 export const eventOf = (what: string): AskParam => {
-  const d = /^(\d+) damage to (.+)$/.exec(what), c = /^(\d+) (.+) counter\(s\) on (.+)$/.exec(what);
+  const d = /^(\d+) damage to (.+)$/.exec(what), c = /^(\d+) (.+) counter\(s\) on (.+)$/.exec(what), m = /^(\d+) card\(s\) to mill$/.exec(what);
+  if (m) return { said: [askKey('cardsToMill', { x: Number(m[1]) })], sep: '' };
   return d ? { said: [askKey('damageTo', { x: Number(d[1]), to: d[2] })], sep: '' } : c ? { said: [askKey('countersTo', { x: Number(c[1]), counter: c[2], to: c[3] })], sep: '' } : what;
 };
 /** The kind of permanent asked for, as a word: "sacrifice which lands?"; a creature type stays as it is. */

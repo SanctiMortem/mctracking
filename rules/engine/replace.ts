@@ -36,7 +36,8 @@ import { liveReplacements, liveStatics, covers, switchedOn, type ActiveReplaceme
 import { enchantSpec } from './catalog';
 import { tick } from './budget';
 import { specWords } from '../stack/words';
-import { askKey, eventOf, colourAsk, word } from '../stack/ask';
+import { askKey, eventOf, colourAsk, word, type Ask } from '../stack/ask';
+import type { ShieldCounters } from './shieldCounters';
 import { permanentQualities, playerQualities, qualityHit, qualityWords, sourceOf } from './protection';
 import { predefinedTokenDef, tokenTypeLine } from './tokens';
 import { eventsForMinted } from './minted';
@@ -84,6 +85,8 @@ export interface ReplaceCtx {
    * choice would deal damage to you, prevent it"): the caller ends each (`effect_used`) and deals what it reflects.
    */
   used?: UsedShield[];
+  /** The shield counters (122.1c) on a permanent as this damage would be dealt; without it they do nothing here. */
+  shieldCounters?: (iid: string) => ShieldCounters;
   /**
    * 615.7: what each numbered shield may prevent of the damage worked out now, by `seq`, when the shielded player
    * split the shield between sources dealing damage at the same time (combat damage).
@@ -434,7 +437,8 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
     chars = charsFor(now, ctx.behaviourOf);
   }
   const nextInstruction = (e: TableEvent) => {
-    const n = instructionOf(e);
+    // (608.2n: the spell's own card goes to the graveyard as the last step, after every instruction.)
+    const n = e.type === 'move' && e.resolved && !e.cast && e.to !== 'battlefield' ? Infinity : instructionOf(e);
     if (n === undefined || n === step) return;
     step = n;
     const over = overlayFor(n), moved = out.slice(seen).some((x) => changesBoard(x, now.table));
@@ -557,16 +561,15 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
         // "Can't have -1/-1 counters put on it", "counters can't be put on creatures": they aren't put (614.17), whatever
         // would put them: an effect, proliferate, damage from infect or wither, entering with them.
         if (barCounters(e)) break;
-        // 122.1c, 122.1j: counters with a rule of their own that the engine doesn't run: said, never silent.
-        if (e.kind === 'shield') ctx.notes.push(`${nameOf(table, e.iid)} got a shield counter: the engine doesn't apply it — if an effect would destroy it or damage would be dealt to it, remove one shield counter instead, by hand (122.1c)`);
+        // 122.1j: a counter with a rule of its own that the engine doesn't run: said, never silent.
         if (e.kind === 'hone') ctx.notes.push(`${nameOf(table, e.iid)} got a hone counter: the creature it is attached to gets +1/+0 for each one — the engine doesn't count it, keep it in mind (122.1j)`);
         // 122.6a, 614.12: counters it enters with, in the same event that puts it there: judged as it will be on the battlefield, those counters on it.
         const entering = !chars(e.iid) && out.some((x) => x.type === 'token_create' || x.type === 'copy' || (x.type === 'move' && x.to === 'battlefield' && x.iids.includes(e.iid)));
         const target = entering ? charsFor({ ...ctx.view, table: tableIf(table, [...out, e], ctx.view.overlay, ctx.view.overlay.memory, ctx.behaviourOf) }, ctx.behaviourOf)(e.iid) : chars(e.iid);
         const steps = multiplies(reps, 'counters')
           .filter((r) => !r.effect.counter || r.effect.counter === e.kind)
-          // "If an effect would put counters": not the ones put as a cost (a loyalty ability's +N, 606.4).
-          .filter((r) => !(e.cost && r.effect.effectOnly))
+          // "If an effect would put counters": not the ones put as a cost (a loyalty ability's +N, 606.4) or by a turn-based action (a Saga's, 715.3c, 703.4f).
+          .filter((r) => !((e.cost || e.turnBased) && r.effect.effectOnly))
           .filter((r) => {
             if (!target) return false;
             // "… on you" (counters a player gets: poison, energy) is not about permanents.
@@ -644,18 +647,7 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
         break;
       }
       case 'mill': {
-        // "If an opponent would mill one or more cards, they mill that many plus four instead" (614.1a): each once (614.5).
-        let count = e.count;
-        for (const r of reps) {
-          const x = r.effect;
-          if (count <= 0 || x.kind !== 'instead' || !('on' in x.event) || x.event.on !== 'mills' || !whoCovers((x.event as { who?: string }).who, e.seat, r.controller)) continue;
-          const m = x.effects.length === 1 && x.effects[0].kind === 'mill' && ['that_player', 'you'].includes(String(x.effects[0].who)) ? x.effects[0] : null;
-          const terms = m ? (typeof m.amount === 'number' ? [m.amount] : (m.amount as { sum?: unknown[] }).sum ?? [m.amount]) : [];
-          const n = terms.reduce<number | null>((t, a) => (t === null ? null : typeof a === 'number' ? t + a : (a as { ref?: string })?.ref === 'that_much' ? t + count : null), 0);
-          if (!m || n === null || (m.who === 'you' && r.controller !== e.seat)) { ctx.notes.push(`${nameOf(table, r.sourceIid)}: replaces ${table.players[e.seat]?.name}'s milling of ${count} — do it by hand`); continue; }
-          ctx.notes.push(`${nameOf(table, r.sourceIid)}: ${table.players[e.seat]?.name} mills ${n} instead of ${count} (614.1a)`);
-          count = n;
-        }
+        const count = e.asked ? e.count : millCount(e.seat, e.count, { ...ctx, view: now }, reps);
         const lib = (table.players[e.seat]?.zones.library ?? []).slice(0, Math.max(0, count));
         const dest = lib.map((iid) => destination(iid, 'graveyard', ctx, reps));
         if (dest.every((d) => d === 'graveyard')) { out.push(count === e.count ? e : { ...e, count }); break; }
@@ -824,8 +816,10 @@ function destination(iid: string, to: Extract<TableEvent, { type: 'move' }>['to'
     if (a !== false) return 'command';
   }
   const fromBattlefield = table.players.some((p) => p.zones.battlefield.includes(iid));
+  const effects = fromBattlefield ? (ctx.view.overlay.effects ?? []).filter((x) => 'iid' in x && x.iid === iid) : [];
   // "If it would leave the battlefield, exile it instead of putting it anywhere else" (unearth, 702.84a; 614.1a).
-  if (fromBattlefield && to !== 'exile' && to !== 'battlefield' && ctx.view.overlay.effects?.some((x) => x.kind === 'exile_if_leaves' && x.iid === iid)) {
+  const leaves = to !== 'exile' && to !== 'battlefield' ? effects.find((x) => x.kind === 'exile_if_leaves') : undefined;
+  if (leaves && to !== 'graveyard') {
     ctx.notes.push(`${nameOf(table, iid)} would leave the battlefield: it's exiled instead`);
     return 'exile';
   }
@@ -834,20 +828,25 @@ function destination(iid: string, to: Extract<TableEvent, { type: 'move' }>['to'
   const d = table.defs[defIdOf(card)];
   // (A spell cast by a player who doesn't own the card is controlled by its caster until it leaves the stack.)
   const obj: ObjInfo = chars ?? { iid, name: cardFront(d).name, controller: card.chosen?.castBy !== undefined ? Number(card.chosen.castBy) : card.owner, owner: card.owner, typeLine: cardFront(d).typeLine, isToken: card.isToken };
+  /**
+   * Everything that would replace this move (616.1): an effect a spell put on it, a finality counter, the "… instead" of a
+   * permanent or of the card itself. One is applied, the others then have nothing to replace (616.1f). `rest`: what an
+   * "exile it instead" does besides; none for one the engine leaves by hand. `library`: shuffled into its owner's library instead.
+   */
+  const exiles: { name: string; ask?: Ask; r?: ActiveReplacement; rest?: Effect[]; library?: true; note?: string }[] = [];
+  const from = (x: { source?: string | null; sourceName?: string }) => x.sourceName ?? (x.source && table.cards[x.source] ? nameOf(table, x.source) : null);
+  const put = (x: (typeof effects)[number] | undefined, note?: string) => {
+    if (!x) return;
+    const by = from(x as { source?: string | null; sourceName?: string });
+    exiles.push({ name: by ?? 'Exile it instead', ...(by ? {} : { ask: askKey('opt.exileInstead') }), rest: [], ...(note ? { note } : {}) });
+  };
+  put(leaves, `${nameOf(table, iid)} would leave the battlefield: it's exiled instead`);
   // "If it would die this turn, exile it instead" (614.6): a one-shot replacement a resolved spell put on this object (700.4: dies).
-  if (fromBattlefield && /\b(creature|planeswalker)\b/i.test(obj.typeLine) && (ctx.view.overlay.effects ?? []).some((x) => x.kind === 'exile_if_dies' && x.iid === iid)) {
-    ctx.notes.push(`${nameOf(table, iid)} would die: it's exiled instead`);
-    return 'exile';
-  }
-  // "If it would die this turn, exile it instead" (614.1a): an effect a spell or ability put on this creature.
-  if (fromBattlefield && /\bcreature\b/i.test(obj.typeLine.split(' — ')[0]) && ctx.view.overlay.effects?.some((x) => x.kind === 'exile_instead' && x.iid === iid)) return 'exile';
+  if (/\b(creature|planeswalker)\b/i.test(obj.typeLine)) put(effects.find((x) => x.kind === 'exile_if_dies'), `${nameOf(table, iid)} would die: it's exiled instead`);
+  // The same (614.1a), put on a creature by an effect that says it of that creature alone.
+  if (/\bcreature\b/i.test(obj.typeLine.split(' — ')[0])) put(effects.find((x) => x.kind === 'exile_instead'));
   // 122.1h: a finality counter: exiled instead of going to a graveyard from the battlefield.
-  if (fromBattlefield && (card.counters.finality ?? 0) > 0) {
-    ctx.notes.push(`${nameOf(table, iid)} has a finality counter: it's exiled instead (122.1h)`);
-    return 'exile';
-  }
-  /** "… instead" effects that apply to this card: one is applied, the others then have nothing to replace (616.1e-f). `rest`: what an "exile it instead" does besides; none for one the engine leaves by hand. `library`: shuffled into its owner's library instead. */
-  const exiles: { r: ActiveReplacement; rest?: Effect[]; library?: true }[] = [];
+  if (fromBattlefield && (card.counters.finality ?? 0) > 0) exiles.push({ name: 'Finality counter (exile it)', ask: askKey('opt.finality'), rest: [], note: `${nameOf(table, iid)} has a finality counter: it's exiled instead (122.1h)` });
   // "If this would be put into a graveyard from anywhere": from a hand, a library or the stack too, where only the card's own
   // text says so (113.6). On the battlefield it is among `reps`, unless it has lost its abilities or is face down.
   const own: ActiveReplacement[] = fromBattlefield || card.isToken ? [] : (ctx.behaviourOf(defIdOf(card))?.faces[card.faceIndex]?.abilities ?? [])
@@ -872,52 +871,56 @@ function destination(iid: string, to: Extract<TableEvent, { type: 'move' }>['to'
     const first = x.effects[0];
     // ("If THIS would be put into a graveyard from anywhere, exile it instead": the card speaks of itself.)
     if (first?.kind === 'exile' && (first.what.quantifier === 'that' || (first.what.quantifier === 'this' && r.sourceIid === iid))) {
-      exiles.push({ r, rest: x.effects.slice(1) });
+      exiles.push({ name: nameOf(table, r.sourceIid), r, rest: x.effects.slice(1) });
       continue;
     }
     // "… reveal it and shuffle it into its owner's library instead" (Darksteel Colossus): it never gets to the graveyard, so it never died (614.6, 700.4).
     const [main, ...others] = x.effects.filter((y) => y.kind !== 'reveal');
     if (main?.kind === 'shuffle' && !others.length && !main.zones && main.what && (main.what.quantifier === 'that' || (main.what.quantifier === 'this' && r.sourceIid === iid))) {
-      exiles.push({ r, rest: [], library: true });
+      exiles.push({ name: nameOf(table, r.sourceIid), r, rest: [], library: true });
       continue;
     }
-    exiles.push({ r });
+    exiles.push({ name: nameOf(table, r.sourceIid), r });
   }
   if (!exiles.length) return to;
   // What each would do beyond the exile: with a counter, "exiled with" its source (who may play it later).
   const srcKeeps = (r: ActiveReplacement) => !!table.cards[r.sourceIid] && !card.isToken && JSON.stringify(ctx.behaviourOf(defIdOf(table.cards[r.sourceIid]))?.faces ?? '').includes('"exiledWith"');
-  const outcome = (x: (typeof exiles)[number]) => (x.library ? 'library' : !x.rest || x.rest.length || srcKeeps(x.r) ? x.r.sourceIid : '');
+  const outcome = (x: (typeof exiles)[number]) => (!x.r ? '' : x.library ? 'library' : !x.rest || x.rest.length || srcKeeps(x.r) ? x.r.sourceIid : '');
   // When they'd do different things, the card's controller (its owner when it has none) chooses which one applies
   // (616.1, 616.1e); the plain choice is the first the engine can do itself.
   let pick = exiles.find((x) => x.rest) ?? exiles[0];
   if (new Set(exiles.map(outcome)).size > 1) {
     // (Two of the same card: whose each one is tells them apart; two of one player's do the same.)
-    const same = (x: (typeof exiles)[number], y: (typeof exiles)[number]) => nameOf(table, x.r.sourceIid) === nameOf(table, y.r.sourceIid);
-    const each = exiles.filter((x, i) => exiles.findIndex((y) => same(x, y) && x.r.controller === y.r.controller) === i);
-    const options = each.map((x) => `${nameOf(table, x.r.sourceIid)}${each.some((y) => y !== x && same(x, y)) ? ` (${table.players[x.r.controller]?.name})` : ''}`);
-    const a = options.length < 2 ? 0 : ctx.choose?.({ kind: 'choose_option', seat: obj.controller, options, text: `${table.players[obj.controller]?.name}: ${nameOf(table, iid)} would go to the graveyard — several effects replace that; which one applies? (616.1)`, ask: askKey('graveyardOrder', { card: nameOf(table, iid) }) });
+    const same = (x: (typeof exiles)[number], y: (typeof exiles)[number]) => x.name === y.name;
+    const each = exiles.filter((x, i) => exiles.findIndex((y) => same(x, y) && x.r?.controller === y.r?.controller) === i);
+    const options = each.map((x) => `${x.name}${x.r && each.some((y) => y !== x && same(x, y)) ? ` (${table.players[x.r.controller]?.name})` : ''}`);
+    const a = options.length < 2 ? 0 : ctx.choose?.({ kind: 'choose_option', seat: obj.controller, options, ...(each.some((x) => x.ask) ? { optionAsks: each.map((x) => x.ask ?? null) } : {}), text: `${table.players[obj.controller]?.name}: ${nameOf(table, iid)} would go to the graveyard — several effects replace that; which one applies? (616.1)`, ask: askKey('graveyardOrder', { card: nameOf(table, iid) }) });
     if (typeof a === 'number' && each[a]) pick = each[a];
-    else ctx.notes.push(`${options.join(', ')}: each would replace ${nameOf(table, iid)} going to the graveyard; ${nameOf(table, pick.r.sourceIid)} was applied — its ${chars ? 'controller' : 'owner'} chooses (616.1)`);
+    else ctx.notes.push(`${options.join(', ')}: each would replace ${nameOf(table, iid)} going to the graveyard; ${pick.name} was applied — its ${chars ? 'controller' : 'owner'} chooses (616.1)`);
   }
+  if (!pick.r) { if (pick.note) ctx.notes.push(pick.note); return 'exile'; }
+  const { r: chosen } = pick;
   if (!pick.rest) {
-    ctx.notes.push(`${nameOf(table, pick.r.sourceIid)}: replaces ${nameOf(table, iid)} going to the graveyard; do it by hand`);
+    ctx.notes.push(`${nameOf(table, chosen.sourceIid)}: replaces ${nameOf(table, iid)} going to the graveyard; do it by hand`);
     return to;
   }
   if (pick.library) {
     ctx.notes.push(`${nameOf(table, iid)} is revealed and shuffled into its owner's library instead of going to the graveyard (614.6)`);
-    // (The library is shuffled even when the owner puts a commander in the command zone.)
-    ctx.shuffles?.push(card.owner);
-    return destination(iid, 'library', ctx, reps, after);
+    // (Then what is still there to replace is looked at again, 616.1f: "if it would leave the battlefield, exile it instead".
+    // The library is shuffled even when the owner puts a commander in the command zone.)
+    const at = destination(iid, 'library', ctx, reps, after);
+    if (at !== 'exile') ctx.shuffles?.push(card.owner);
+    return at;
   }
   // "Exile it instead … with a void counter on it" (Dauthi Voidwalker, 614.1a): the counter comes with it.
   for (const y of pick.rest) {
     if (y.kind === 'add_counters' && (y.what as { quantifier?: string }).quantifier === 'that' && typeof y.amount === 'number') after?.push({ type: 'counter', seat: card.owner, iid, kind: y.counter, delta: y.amount });
     // "… exile it instead and you gain 2 life" (614.1a, 614.6): the life is part of the replaced event, for the effect's controller.
-    else if ((y.kind === 'gain_life' || y.kind === 'lose_life') && y.who === 'you' && typeof y.amount === 'number' && after) after.push(...replaceEvents([{ type: 'life', seat: pick.r.controller, delta: y.kind === 'gain_life' ? y.amount : -y.amount }], ctx));
-    else ctx.notes.push(`${nameOf(table, pick.r.sourceIid)}: ${nameOf(table, iid)} was exiled instead; the rest of that effect (${y.kind.replace(/_/g, ' ')}) is not done — do it by hand`);
+    else if ((y.kind === 'gain_life' || y.kind === 'lose_life') && y.who === 'you' && typeof y.amount === 'number' && after) after.push(...replaceEvents([{ type: 'life', seat: chosen.controller, delta: y.kind === 'gain_life' ? y.amount : -y.amount }], ctx));
+    else ctx.notes.push(`${nameOf(table, chosen.sourceIid)}: ${nameOf(table, iid)} was exiled instead; the rest of that effect (${y.kind.replace(/_/g, ' ')}) is not done — do it by hand`);
   }
   // 607.2a: "cards exiled with this", when its text speaks of them: the card remembers what exiled it.
-  if (srcKeeps(pick.r)) after?.push({ type: 'choose', seat: card.owner, iid, key: 'exiledWith', value: pick.r.sourceIid });
+  if (srcKeeps(chosen)) after?.push({ type: 'choose', seat: card.owner, iid, key: 'exiledWith', value: chosen.sourceIid });
   return 'exile';
 }
 
@@ -1263,6 +1266,29 @@ export function revealFromHand(table: TableState, seat: SeatId, self: string, sp
 export type DamageTarget = { seat: SeatId } | { iid: string };
 
 /**
+ * How many cards this player mills when told to mill `count`: "if an opponent would mill one or more cards, they mill that
+ * many plus four instead" (614.1a), each once (614.5), in the order the player milling chooses (616.1). A resolution asks
+ * as it mills, so that "from among the milled cards" is all of them (701.17); then the event says it was asked.
+ */
+export function millCount(seat: SeatId, count: number, ctx: ReplaceCtx, reps = liveReplacements(ctx.view, ctx.behaviourOf)): number {
+  if (count <= 0) return count;
+  const { table } = ctx.view, who = table.players[seat]?.name;
+  const steps = reps.flatMap((r): Step[] => {
+    const x = r.effect;
+    if (x.kind !== 'instead' || !('on' in x.event) || x.event.on !== 'mills' || !whoCovers((x.event as { who?: string }).who, seat, r.controller)) return [];
+    const m = x.effects.length === 1 && x.effects[0].kind === 'mill' && ['that_player', 'you'].includes(String(x.effects[0].who)) ? x.effects[0] : null;
+    const terms = m ? (typeof m.amount === 'number' ? [m.amount] : (m.amount as { sum?: unknown[] }).sum ?? [m.amount]) : [];
+    const mills = (that: number) => terms.reduce<number | null>((t, a) => (t === null ? null : typeof a === 'number' ? t + a : (a as { ref?: string })?.ref === 'that_much' ? t + that : null), 0);
+    if (!m || mills(count) === null || (m.who === 'you' && r.controller !== seat)) { ctx.notes.push(`${nameOf(table, r.sourceIid)}: replaces ${who}'s milling of ${count} — do it by hand`); return []; }
+    return [{ label: nameOf(table, r.sourceIid), id: r.sourceIid, apply: (n) => (n <= 0 ? n : mills(n)!) }];
+  });
+  if (!steps.length) return count;
+  const n = ordered(count, steps, seat, `${count} card(s) to mill`, 'min', ctx);
+  if (n !== count) ctx.notes.push(`${steps.map((s) => s.label).join(', ')}: ${who} mills ${n} instead of ${count} (614.1a)`);
+  return n;
+}
+
+/**
  * The damage that's actually dealt after prevention and "deals that much plus
  * 2 / twice that much" effects. The affected player (or controller of the
  * affected object) orders them (616.1); by default, the order that hurts them
@@ -1386,6 +1412,16 @@ export function modifyDamage(source: Chars | ObjInfo, to: DamageTarget, amount: 
     if (all && !x.then?.length) { steps.push({ label: 'a prevention effect', apply: () => 0 }); continue; }
     const cap = ctx.shieldCap?.[x.seq];
     steps.push(shield({ all, seq: x.seq, ...(all ? {} : { left: Math.max(0, Math.min((x.amount as number) - (ctx.shieldUsed?.[x.seq] ?? 0), cap ?? Infinity)) }), ...(x.then?.length ? { then: x.then } : {}), controller: x.by ?? affected, source: x.source ?? null, sourceName: x.sourceName ?? (x.source ? nameOf(table, x.source) : 'A prevention effect') }));
+  }
+  // 122.1c: a shield counter prevents all of it and comes off; when the damage can't be prevented it comes off all the same (615.12).
+  const counters = 'iid' in to && victim ? ctx.shieldCounters?.(to.iid) : undefined;
+  if (counters && 'iid' in to && (counters.spent || counters.left > 0)) {
+    const { iid } = to, by = (source as ObjInfo).name || 'that source';
+    if (unpreventable) { if (!counters.spent) { counters.spend(affected); ctx.notes.push(`${nameOf(table, iid)}: a shield counter was removed, but the damage from ${by} can't be prevented (122.1c, 615.12)`); } }
+    else steps.push({ label: 'a shield counter (prevent all, remove it)', apply: () => 0, ...(counters.spent ? {} : { gain: -1 }), used: (prevented) => {
+      if (!counters.spent) counters.spend(affected);
+      ctx.notes.push(`${nameOf(table, iid)}: ${prevented} damage from ${by} is prevented by a shield counter${counters.spent ? '' : ', which was removed'} (122.1c)`);
+    } });
   }
   return ordered(amount, steps, affected, `${amount} damage to ${'seat' in to ? table.players[to.seat]?.name : nameOf(table, to.iid)}`, 'min', ctx);
 }
