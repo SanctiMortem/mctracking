@@ -4,6 +4,7 @@
  * without the answers, go to a second judge who never sees the engine (`suite.ts --blind`).
  */
 import type { CardDef, SeatId, TableState, ZoneId } from '@/game/types';
+import type { CardBehaviour } from '../../behaviour/types';
 import type { Question } from '../../stack/resolve';
 import { Stage, type CastHow, type Say } from '../audit/stage';
 import type { Placement } from '../judge-sim/scene';
@@ -21,7 +22,9 @@ export interface SeamScene {
   steps: string[];
   seats: Placement[];
   turn?: number;
-  /** Put cards of a seat's command zone elsewhere before the start: they stay commanders (903.3). */
+  /** Made-up cards of this scene, and records for them (else their own words are read). */
+  made?: CardDef[];
+  behaviours?: Record<string, CardBehaviour | null>;
   play: (s: Seam) => void;
   facts: Fact[];
 }
@@ -47,7 +50,7 @@ export class Seam extends Stage {
   private seen = '';
 
   constructor(readonly def: SeamScene) {
-    super(def.id, def.seats, { turn: def.turn ?? 8, extra: LAB });
+    super(def.id, def.seats, { turn: def.turn ?? 8, extra: [...LAB, ...(def.made ?? [])], ...(def.behaviours ? { behaviours: def.behaviours } : {}) });
     this.hands();
   }
   // ---- answers, by who is asked and what is offered (never by the question's words) ----
