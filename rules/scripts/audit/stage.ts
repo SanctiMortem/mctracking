@@ -98,6 +98,8 @@ export class Stage extends Scene {
     if (!q || !p) { this.asked = ''; return; }
     const line = `  ? ${this.t.players[p.seat].name} is asked (${q.kind}): ${q.text}${this.choices(q)}`;
     if (line !== this.asked) this.say_(line);
+    if (line !== this.asked && q.drawn?.length) this.say_(`    (their phone also says: drawn or found so far: ${q.drawn.join(', ')})`);
+    if (line !== this.asked && q.untapped?.length) this.say_(`    (their phone also says: a new turn began, untapped: ${q.untapped.map((x) => this.label(x)).join(', ')})`);
     this.asked = line;
   }
 
@@ -207,7 +209,8 @@ export class Stage extends Scene {
       if (!iid) { this.say_(`# SCRIPT: no untapped ${name}`); return []; }
       used.add(iid);
       const b = this.behaviourOf(this.t.cards[iid].defId), face = this.t.cards[iid].faceIndex ?? 0;
-      const index = Math.max(0, b?.faces[face]?.abilities.findIndex((a) => a.kind === 'activated' && (a as { isManaAbility?: boolean }).isManaAbility && (!color || JSON.stringify(a).includes(`"${color}"`) || JSON.stringify(a).includes('any'))) ?? 0);
+      const mana = (b?.faces[face]?.abilities ?? []).flatMap((a, i) => (a.kind === 'activated' && (a as { isManaAbility?: boolean }).isManaAbility ? [{ i, text: JSON.stringify(a) }] : []));
+      const index = (color ? mana.find((m) => m.text.includes(`{${color}}`) || m.text.includes(`"${color}"`)) ?? mana.find((m) => /any/.test(m.text)) : undefined)?.i ?? mana[0]?.i ?? 0;
       return [{ iid, index, ...(color ? { color } : {}) }];
     });
   }
