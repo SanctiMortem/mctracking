@@ -1,0 +1,199 @@
+[
+ {
+  "id": "R4-001",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "The payer decides which unspent mana pays (106.4, 601.2h). With one lasting red and ten that end with combat floating, the Bolt silently took the lasting one, so one red instead of two is left in main phase 2 (702.189a).",
+  "fault": "Mana with different lifetimes in the pool is spent by the engine without asking the payer which one"
+ },
+ {
+  "id": "R4-006",
+  "first": "not_set_up",
+  "verdict": "right",
+  "agree": false,
+  "why": "Replayed. Cost reduced by one to six; one trigger for the flyer only on your attack and one, asked of You, on Opp's (508.3a, 603.2); 40-4=36 and 40-5=35."
+ },
+ {
+  "id": "R4-012",
+  "first": "by_hand",
+  "verdict": "by_hand",
+  "agree": true,
+  "why": "The exile way is only open on another player's turn and is refused on yours; the mana try with two Forests is short (601.2h) but went on the stack with a note. On Opp's turn the only green card is exiled, no mana is spent and both artifacts die (118.9)."
+ },
+ {
+  "id": "R4-018",
+  "first": "by_hand",
+  "verdict": "by_hand",
+  "agree": true,
+  "why": "Type chosen as it enters (614.12), every creature type so 3/4 (702.73a), the Elf cast off the library for full cost. The non-Elf cast from the library is illegal (601.3) and was let through with a note."
+ },
+ {
+  "id": "R4-021",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "The Food is made before X is counted on resolution (608.2c, 608.2h), so the spell can never earthbend 0 here; the target question says 0, then 2, where 2 and 4 are true before the extra counter. Board right: 3 counters, then 8, Opp 32.",
+  "fault": "A target question prints an amount computed from the board now, ignoring what the same spell does before it counts"
+ },
+ {
+  "id": "R4-029",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "Damage 11, mana lifetime, one charge counter and the exile through the finality counter are right. The log then says the Dragon is exiled with the Emperor, but it was exiled by the counter's replacement, not by the linked exiling ability (607.2a, 406.6, 122.1h).",
+  "fault": "A card exiled by a finality counter while a linked permanent's trigger sacrifices it is recorded in the log as exiled with that permanent"
+ },
+ {
+  "id": "R4-046",
+  "first": "not_set_up",
+  "verdict": "right",
+  "agree": false,
+  "why": "Replayed. The later ability-removing effect beats the earlier grant (613.1f, 613.7a), so Forest A only has the colourless ability and yields two at once (605.4a); the untouched Forest gives red through the grant and the reduced cost of two is paid."
+ },
+ {
+  "id": "R4-048",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Counters 3+1 (614.1a); the animated Forest is sacrificed as a mana ability during casting, both triggers wait for the cast to end and go above the spell (603.3); it returns tapped as a new plain land (400.7). Two single-damage triggers, Opp 38."
+ },
+ {
+  "id": "R4-058",
+  "first": "right",
+  "verdict": "wrong",
+  "agree": false,
+  "why": "Two Communicators, X is 1 for each trigger, optional land, Opp 32: all right. But the public log says a token was created when the copy resolved; a spell copy that becomes a token is not created (111.13, 608.3f). The note beside it is correct, the log line isn't. Same measure as R4-165.",
+  "fault": "The log says 'created' for a copy of a permanent spell that becomes a token"
+ },
+ {
+  "id": "R4-061",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Cycling isn't casting (702.29a); counters of both kinds are doubled at level 3 (614.16); one draw for the Elves; 4/5 with a single ward trigger that Opp can't pay (702.21a)."
+ },
+ {
+  "id": "R4-062",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Three creatures of power 4 or more, 17 damage (23), both artifacts taken for good, the exiled Mountain played, then 2 for each of the two cards left (19) and the token sacrificed the same end step (603.7, 608.2h). The trigger label naming the played Mountain is only unclear."
+ },
+ {
+  "id": "R4-067",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "Extra combat, untapped creatures, no second trigger, 37/35/31 all right (500.8, 508.1a). The log names Aurelia as untapped although vigilance had kept it untapped; only a tapped permanent can be untapped (701.26b, 702.20b).",
+  "fault": "A log line for a mass or single tap/untap lists permanents whose state didn't change"
+ },
+ {
+  "id": "R4-082",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "The trigger may only move the target to the Specimen itself (115.7a, 608.2c); after the yes, You was offered both players and the Dragon too. The log also says the disturbed card transformed, though it was cast and entered with its back face up (712.8a). Numbers right.",
+  "fault": "An effect that changes a spell's target to one fixed object asks for a new target among all legal ones"
+ },
+ {
+  "id": "R4-092",
+  "first": "expected_wrong",
+  "verdict": "right",
+  "agree": true,
+  "why": "The Chaser becomes a blue artifact creature, 3/4, then 4/5 with prowess; each player decides on the wheel separately; tapping it to crew triggers draw then discard. The crewed Copter is another artifact creature, so 4/4 is correct (613.4c)."
+ },
+ {
+  "id": "R4-107",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "X fixed at 5 on resolution (608.2h), indestructible keeps Tyvar in combat (702.12b), 38 then 20: right. The log says Tyvar was tapped by the ability, but he was already tapped from attacking and only an untapped permanent can be tapped (701.26a).",
+  "fault": "A log line for a mass or single tap/untap lists permanents whose state didn't change"
+ },
+ {
+  "id": "R4-120",
+  "first": "not_set_up",
+  "verdict": "right",
+  "agree": false,
+  "why": "Replayed. The put land isn't a land play (305.4); Decay on Opp's blocking Grazer leaves the Dragon blocked with nobody to damage, without trample (509.1h, 510.1c); Opp stays at 40."
+ },
+ {
+  "id": "R4-130",
+  "first": "by_hand",
+  "verdict": "by_hand",
+  "agree": true,
+  "why": "A face-down cast with disguise is allowed from any zone the card could be cast from, and what counts is the face-down creature spell (702.168b, 601.3e). The engine refused and told the player to do it by hand. Return, turning up, four counters, 8/8 and the blue mana are right."
+ },
+ {
+  "id": "R4-133",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "Two green mana, legal blockers, 39, and the Bear stays tapped on turn 6: right (502.3). The note on turn 4 says the Bear can't untap until its controller's next untap, which reads as free in exactly the untap step it must miss, and as barring other untap effects.",
+  "fault": "The note for 'doesn't untap during its controller's next untap step' gives the wrong duration"
+ },
+ {
+  "id": "R4-148",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "The Portal enters as a land, landfall works, the extra combat admits only land creatures, 36 then 33: right (603.6a, 508.1c). The log counts ten lands untapped, but the Portal was never tapped, so only nine were (701.26b).",
+  "fault": "A log line for a mass or single tap/untap lists permanents whose state didn't change"
+ },
+ {
+  "id": "R4-150",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "Split second refusal, fizzled removal, one draw, 6 to the Dragon and Opp at 34 are right (702.61a, 608.2b, 603.4). The log says Vorinclex was untapped although it had never been tapped (701.26b).",
+  "fault": "A log line for a mass or single tap/untap lists permanents whose state didn't change"
+ },
+ {
+  "id": "R4-160",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "11/7 with the Human left out, one additional combat, no third, Opp 29: right (611.2c, 500.8). The log says the Naturalist was untapped too, though it had stayed untapped at home (701.26b).",
+  "fault": "A log line for a mass or single tap/untap lists permanents whose state didn't change"
+ },
+ {
+  "id": "R4-162",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "Protection from mana value 3 or less stops a one-mana spell from targeting and a two-mana creature from blocking (702.16b, 702.16f). The spell was offered and exiled the Titan; in the second run the Wargling blocked it, with no refusal or note.",
+  "fault": "Protection from a mana value range is shown but not applied to targeting or blocking"
+ },
+ {
+  "id": "R4-165",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "One Beanstalk draw, a nonlegendary copy beside the card, Opp 28, hand of two: right (707.10, 704.5j). The public log says the token was created, which is not so for a spell copy (111.13, 608.3f; the card's ruling agrees). Same measure as R4-058.",
+  "fault": "The log says 'created' for a copy of a permanent spell that becomes a token"
+ },
+ {
+  "id": "R4-166",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "The countered spell had only its back face's characteristics (712.6e), whose own mana cost gives mana value 5 (202.3; 202.3b is for nonmodal cards). Opp got three colourless instead of five. Tax and timing are right.",
+  "fault": "Mana value of a countered modal double-faced spell is read from the front face instead of the face that was cast"
+ },
+ {
+  "id": "R4-181",
+  "first": "not_set_up",
+  "verdict": "right",
+  "agree": false,
+  "why": "Replayed. Total toughness 7 leaves a cost of four (601.2f); every land is also a Forest, so an Island and Opp's Mountain give green (305.6); the land play is still there after the put (305.4); 44 life."
+ },
+ {
+  "id": "R4-192",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "You controlled the free Bolt (109.5), so its damage to an opponent is doubled to 6 (614.1a) and Cara must be at 34, not 37. Etali's combat damage was doubled correctly (28).",
+  "fault": "A damage-doubling replacement for sources you control misses a spell you cast that another player owns"
+ }
+]

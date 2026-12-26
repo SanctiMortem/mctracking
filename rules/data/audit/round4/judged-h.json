@@ -1,0 +1,122 @@
+[
+ {
+  "id": "R4-194",
+  "verdict": "wrong",
+  "why": "Opp's Swords triggers two different abilities you control at once, Venerated Rotpriest and the Bear's ward. You were asked only for the Rotpriest's target; the engine put ward on top itself. You choose the order of your own simultaneous triggers (603.3b), and these two are not identical. Everything else (level 2 and 3, four counters, four poison on Cara, ward unpaid, Swords countered) is right."
+ },
+ {
+  "id": "R4-195",
+  "verdict": "wrong",
+  "why": "After Torture Pit resolves (board 'Torture Pit resolved', Spiked Corridor still locked) Purphoros is shown as a 6/5 creature. Your devotion to red is 4 then: Purphoros 1, All Will Be One 2, the unlocked door 1; the locked half has no mana cost on the battlefield (709.5, 700.5). It must become a creature only when Spiked Corridor is unlocked. The mana cost of the locked door seems to be counted; the transcript doesn't show Purphoros before the Room, so that cause is a guess. The damage part is right.",
+  "words": "The log says 'Cast Spiked Corridor // Torture Pit' when only the Torture Pit half was cast."
+ },
+ {
+  "id": "R4-196",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-197",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-198",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-199",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-200",
+  "verdict": "right",
+  "words": "The question for All Will Be One speaks only of a creature or planeswalker an opponent controls, but it also offers the opponents themselves, which is correct."
+ },
+ {
+  "id": "R4-201",
+  "verdict": "right",
+  "words": "Opp's halved counter is logged as '−0 +1/+1 on Lab Elf', which reads like a removal; nothing was put on it."
+ },
+ {
+  "id": "R4-202",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-203",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-204",
+  "verdict": "wrong",
+  "why": "You were never asked what to keep for Cataclysmic Gearhulk, though you had a choice: you controlled two nonland creatures, Lab Bear and the Gearhulk, and the Gearhulk may be chosen both as artifact and as creature. The engine kept the Gearhulk as artifact and the Bear as creature for you, so Lab Bear stayed instead of being sacrificed (608.2d, 101.4). Dani, in the same situation with Solemn Simulacrum, was asked for both types."
+ },
+ {
+  "id": "R4-205",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-206",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-207",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-208",
+  "verdict": "right",
+  "words": "The log says the Fable was put onto the battlefield and then 'Transformed'; it enters with its back face up, no transforming takes place."
+ },
+ {
+  "id": "R4-209",
+  "verdict": "right",
+  "words": "The Conduit's target question carries a clumsy double negative ('if it isn't true that you cast a spell this turn')."
+ },
+ {
+  "id": "R4-210",
+  "verdict": "right",
+  "words": "Opp's three options are not named money, friends and secrets, and 'create a Treasure token, then that player creates a Treasure token' doesn't tell Opp who gets what."
+ },
+ {
+  "id": "R4-211",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-212",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-213",
+  "verdict": "right",
+  "words": "On resolution you are asked whether 'it' is a Hamster. The game knows this from the sacrificed creature (608.2h) and should not ask; a wrong 'no' would cost you the cards. The question is not misleading and was answered truthfully, so the result is right. In the legend rule question the new Boo shows as 'c31' in the transcript, without power or counters to tell the two apart."
+ },
+ {
+  "id": "R4-214",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-215",
+  "verdict": "right",
+  "words": "The log says the Geode Rager token was 'created'; a copy of a permanent spell becomes a token and is not created (608.3f)."
+ },
+ {
+  "id": "R4-216",
+  "verdict": "right",
+  "words": "You are asked whether to exile Ajani and return him transformed although he is already in the graveyard; the yes does nothing and no line says why."
+ },
+ {
+  "id": "R4-217",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-218",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-219",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-220",
+  "verdict": "right"
+ }
+]
