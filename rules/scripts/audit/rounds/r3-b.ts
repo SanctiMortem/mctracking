@@ -138,7 +138,7 @@ play({
     s.abilities('Void Beckoner'); s.will(/target/i, offered(s, () => [sk]), 0);
     s.use(vb, idx(s, vb, (a) => a.kind === 'activated'), 0, { pay: n(3, 'Swamp') }); s.show('cycled, triggers'); res(s); s.show('top resolved'); cmdr(s, sk); hand(s); res(s); s.show('next resolved'); hand(s); chars(s, sk);
     deals(s); hold(s, 0); s.attack([sk]); s.show('attack'); for (let i = 0; i < 12 && s.t.step !== 'combat_damage'; i++) { if (!s.act({ kind: 'pass', seat: s.snap.stack.priority ?? 0, keep: true }, 'passes')) break; s.replies(); } s.show('combat damage, trigger'); res(s); s.show('trigger resolved'); cmdr(s, sk); lives(s); s.note(`step ${s.t.step}`);
-    s.will(/command zone/i, true, 0, true); hold(s, 1); s.act({ kind: 'pass', seat: 0, keep: true }, 'passes'); s.put('Swords to Plowshares', 1, {}, { pay: ['Plains'], hold: true }); res(s); s.show('Swords resolved'); s.note(`step ${s.t.step}, turn ${s.t.turn}`); cmdr(s, sk); lives(s); hold(s, 1, false); hold(s, 0, false);
+    s.will(/command zone/i, true, 0, true); s.will(/target for Swords/i, offered(s, () => [sk]), 1); hold(s, 1); s.act({ kind: 'pass', seat: 0, keep: true }, 'passes'); s.put('Swords to Plowshares', 1, {}, { pay: ['Plains'], hold: true }); res(s); s.show('Swords resolved'); s.note(`step ${s.t.step}, turn ${s.t.turn}`); cmdr(s, sk); lives(s); hold(s, 1, false); hold(s, 0, false);
     adv(s, 'main2'); s.note(`cost now ${s.cost(sk, 0)?.lines.join(' ')}`); s.put(sk, 0, {}, { pay: ['Swamp', ...n(3, 'Forest')] }); s.settle(); s.show('recast'); cmdr(s, sk); chars(s, sk);
   },
   'R3-038': () => {
@@ -198,11 +198,14 @@ play({
     const s = new Stage('R3-043', [{ command: ['Ozai, the Phoenix King'], battlefield: ['The Irencrag', 'Enduring Courage', ...n(7, 'Mountain'), ...n(4, 'Swamp')] }, { battlefield: ['Lab Bear'] }]);
     const oz = s.findAny('Ozai, the Phoenix King', 0), ic = bf(s, 'The Irencrag'), bear = bf(s, 'Lab Bear', 1);
     s.will(/order your/i, order(s, /Courage/, /Irencrag/), 0); s.will(/this becomes/i, true, 0, true);
-    s.put(oz, 0, {}, { pay: [...n(4, 'Mountain'), ...n(2, 'Swamp')] }); s.settle(); s.show('Ozai entered, triggers resolved'); chars(s, oz); const ev = () => { const c = s.chars(ic); s.note(`the Irencrag now: name ${JSON.stringify(c.name)} types ${JSON.stringify(c.types ?? c.typeLine)} subtypes ${JSON.stringify(c.subtypes)} supertypes ${JSON.stringify(c.supertypes)} tapped ${s.t.cards[ic].tapped}`); }; ev();
+    s.put(oz, 0, {}, { pay: [...n(4, 'Mountain'), ...n(2, 'Swamp')] }); s.settle(); s.show('Ozai entered, triggers resolved'); chars(s, oz); const ev = () => { const c = s.chars(ic); s.note(`the Irencrag now: name ${JSON.stringify(c.name)} type line ${JSON.stringify(c.typeLine)} tapped ${s.t.cards[ic].tapped}`); }; ev();
     const eq = granted(s, ic); s.will(/target/i, offered(s, () => [oz]), 0); s.use(ic, eq, 0, { pay: n(3, 'Mountain') }); s.settle(); s.show('equipped'); chars(s, oz);
     s.will(/attack .* with which/i, () => [], 0, true); hold(s); s.attack([oz]); s.show('attack, trigger'); res(s); s.show('firebending resolved'); chars(s, oz);
-    for (const sw of perms(s, 'Swamp').filter((i) => !s.t.cards[i].tapped)) s.use(sw, 0, 0, { pay: [] }); s.show('two Swamps tapped, nothing spent'); chars(s, oz); hold(s, 0, false);
-    s.block([['Lab Bear', 'Ozai, the Phoenix King']]); s.show('after the block attempt'); s.act({ kind: 'advance', seat: 0, until: 'declare_blockers', blockers: [] }, 'goes to the declare blockers step, no blocks'); s.replies(); s.show('declare blockers step'); chars(s, oz); s.note(`step ${s.t.step}, floating ${JSON.stringify(s.snap.pool)} tied ${JSON.stringify(s.snap.tied)}`); adv(s, 'main2'); s.show('main 2'); s.note(`step ${s.t.step}, floating ${JSON.stringify(s.snap.pool)}`); chars(s, oz); lives(s);
+    for (const sw of perms(s, 'Swamp').filter((i) => !s.t.cards[i].tapped)) s.use(sw, 0, 0, { pay: [] }); s.show('two Swamps tapped, nothing spent'); chars(s, oz);
+    noblock(s, 1); s.block([['Lab Bear', 'Ozai, the Phoenix King']]); hold(s, 1); s.show('after the block attempt'); s.note(`step ${s.t.step}`);
+    for (let i = 0; i < 4 && s.t.step === 'declare_attackers'; i++) { if (!s.act({ kind: 'pass', seat: s.snap.stack.priority ?? 0, keep: true }, 'passes')) break; s.replies(); }
+    s.show('next step'); s.note(`step ${s.t.step}, floating ${JSON.stringify(s.snap.pool)} tied ${JSON.stringify(s.snap.tied)}`); chars(s, oz); hold(s, 1, false); hold(s, 0, false);
+    s.act({ kind: 'advance', seat: 0, until: 'main2' }, 'goes to main 2'); s.replies(); s.settle(); s.show('main 2'); s.note(`step ${s.t.step}, turn ${s.t.turn}, floating ${JSON.stringify(s.snap.pool)} tied ${JSON.stringify(s.snap.tied)}`); chars(s, oz); lives(s);
   },
   'R3-044': () => {
     const s = new Stage('R3-044', [{ battlefield: ['Masked Vandal', ...n(5, 'Forest')], hand: ['Amanda Grayson, Logic\'s Link', 'Farseek', 'Forest'], library: ['Irrigated Farmland'] }, {}]);
@@ -233,11 +236,11 @@ play({
     const who = () => { [cc, ...perms(s, 'Elturel Survivors')].forEach((i) => chars(s, i)); s.note(`combat: ${JSON.stringify(s.snap.overlay.combat?.attackers?.map((x) => ({ who: s.name(x.iid), at: s.t.players[x.defender]?.name })))}`); };
     s.will(/exert/i, offered(s, (q) => (q.kind === 'may' ? true : [cc])), 0);
     s.will(/order your/i, order(s, /Celebrant/, /Elturel|myriad/i), 0); s.will(/myriad.*create a token|create a token copy/i, offered(s, (q) => (q.kind === 'may' ? true : q.kind === 'choose_modes' ? ['0'] : 0)), 0, true);
-    s.will(/attack Opp with which/i, offered(s, () => []), 0, true); s.will(/attack Cara with which/i, offered(s, () => [es]), 0, true);
+    s.will(/attack with which creatures/i, offered(s, () => [es]), 0); s.will(/attacks whom/i, offered(s, (q) => q.options.indexOf('Cara')), 0); s.will(/copy of Elturel Survivors attacking Opp/i, 0, 0);
     deals(s); noblock(s, 1); noblock(s, 2); hold(s);
     s.attack([cc, es]); s.show('attack, triggers'); res(s); s.show('myriad resolved'); who(); res(s); s.show('Celebrant trigger resolved'); who(); hold(s, 0, false);
-    adv(s, 'end_of_combat'); s.note(`step ${s.t.step}`); s.show('first combat damage done'); lives(s);
-    s.settle(); hold(s); s.act({ kind: 'advance', seat: 0, until: 'declare_attackers' }, 'goes on to the additional combat'); s.replies(); s.show('additional combat'); s.note(`step ${s.t.step}`); if (!s.snap.overlay.combat?.attackers?.length) { s.attack([[es, 2]], 2); s.show('second attack'); } res(s); s.show('myriad in the second combat'); who(); hold(s, 0, false); adv(s, 'main2'); s.show('after'); lives(s);
+    s.act({ kind: 'advance', seat: 0, until: 'end_of_combat' }, 'goes through the first combat'); s.replies(); s.settle(); s.note(`step ${s.t.step}, turn ${s.t.turn}`); s.show('after both combats'); lives(s); s.note(`tokens left: ${perms(s, 'Elturel Survivors').length - 1}`);
+    who();
   },
   'R3-047': () => {
     const s = new Stage('R3-047', [{ command: ['Tannuk, Steadfast Second'], battlefield: n(3, 'Mountain'), hand: ['Ugin\'s Labyrinth', 'The Irencrag', 'Kozilek, Butcher of Truth', 'Void Beckoner'] }, {}]);
@@ -245,14 +248,14 @@ play({
     s.will(/exile|Imprint|Labyrinth/i, offered(s, (q) => (q.kind === 'may' ? true : [ko])), 0, true);
     s.land("Ugin's Labyrinth"); s.settle(); s.show('Labyrinth, trigger resolved'); zone(s, 'exile'); const lab = bf(s, "Ugin's Labyrinth");
     s.put(ic, 0, {}, { pay: ["Ugin's Labyrinth"] }); s.settle(); s.show('Irencrag');
-    s.will(/this becomes/i, true, 0, true); s.put(ta, 0, {}, { pay: ['The Irencrag', ...n(3, 'Mountain')] }); s.settle(); s.show('Tannuk, trigger resolved'); chars(s, ic); { const c = s.chars(ic); s.note(`the Irencrag now: name ${JSON.stringify(c.name)} types ${JSON.stringify(c.types ?? c.typeLine)} subtypes ${JSON.stringify(c.subtypes)}`); } chars(s, ta); granted(s, ic); zone(s, 'exile');
+    s.will(/this becomes/i, true, 0, true); s.put(ta, 0, {}, { pay: ['The Irencrag', ...n(3, 'Mountain')] }); s.settle(); s.show('Tannuk, trigger resolved'); chars(s, ic); { const c = s.chars(ic); s.note(`the Irencrag now: name ${JSON.stringify(c.name)} type line ${JSON.stringify(c.typeLine)}`); } chars(s, ta); granted(s, ic); zone(s, 'exile');
     s.abilities("Ugin's Labyrinth"); s.use(lab, idx(s, lab), 0, { pay: [] }); s.settle(); s.show('tried the return ability');
   },
   'R3-048': () => {
     const s = new Stage('R3-048', [{ battlefield: ['Lab Bear', ...n(3, 'Swamp')], hand: ['Victimize'], graveyard: ['Kogla, the Titan Ape', 'Archon of Cruelty'] }, { battlefield: ['Lab Elf'] }, { battlefield: ['Lab Dragon'], hand: ['Forest'] }, {}]);
     const bear = bf(s, 'Lab Bear'), dr = bf(s, 'Lab Dragon', 2), ko = s.findAny('Kogla, the Titan Ape', 0), ar = s.findAny('Archon of Cruelty', 0);
     s.will(/choose.*target.*Victimize/i, offered(s, () => [ko, ar]), 0); s.will(/Victimize.*sacrifice/i, offered(s, () => [bear]), 0);
-    s.will(/order your/i, order(s, /Kogla/, /Archon/), 0); s.will(/target for Kogla/i, offered(s, () => [dr]), 0); s.will(/target for Archon/i, offered(s, (q) => { s.note(`seats offered: ${JSON.stringify(q.among ?? q.options)}`); return [(q.among ?? []).find((x) => /2/.test(String(x))) ?? 'Cara']; }), 0);
+    s.will(/order your/i, order(s, /Kogla/, /Archon/), 0); s.will(/which opponent/i, offered(s, (q) => [q.among[1]]), 0); s.will(/target for Kogla/i, offered(s, () => [dr]), 0); s.will(/target for Archon/i, offered(s, (q) => { s.note(`seats offered: ${JSON.stringify(q.among ?? q.options)}`); return [(q.among ?? []).find((x) => /2/.test(String(x))) ?? 'Cara']; }), 0);
     s.will(/sacrifice a creature or planeswalker/i, offered(s, () => [dr]), 2); s.will(/discard/i, offered(s, (q) => q.among.slice(0, 1)), 2);
     hold(s); s.put('Victimize', 0, {}, { pay: n(3, 'Swamp') }); s.show('Victimize cast'); res(s); s.show('Victimize resolved, triggers'); chars(s, bf(s, 'Kogla, the Titan Ape')); chars(s, bf(s, 'Archon of Cruelty'));
     res(s); s.show('top resolved'); lives(s); res(s); s.show('next resolved'); hold(s, 0, false); s.settle(); s.show('end'); s.note(`damage on Kogla: ${s.snap.overlay.damage[ko] ?? 0}`); zone(s, 'graveyard'); lives(s);
@@ -268,7 +271,7 @@ play({
   'R3-050': () => {
     const s = new Stage('R3-050', [{ battlefield: ['Yedora, Grave Gardener', 'Lightning Greaves', ...n(8, 'Forest')], hand: ['Proteus Machine', 'Bumi, Eclectic Earthbender'] }, { battlefield: ['Mountain'], hand: ['Lightning Bolt'] }]);
     const pm = s.findAny('Proteus Machine', 0), bu = s.findAny('Bumi, Eclectic Earthbender', 0), gr = bf(s, 'Lightning Greaves');
-    const it = () => { const c = s.chars(pm); s.note(`that permanent: zone ${s.zoneOf(pm)}; name ${JSON.stringify(c?.name)} ${c?.power}/${c?.toughness} types ${JSON.stringify(c?.types)} subtypes ${JSON.stringify(c?.subtypes)} kw ${JSON.stringify(c?.keywords)} counters ${JSON.stringify(s.t.cards[pm].counters)} faceDown ${s.t.cards[pm].faceDown} tapped ${s.t.cards[pm].tapped} chosen ${JSON.stringify(s.t.cards[pm].chosen)}`); };
+    const it = () => { const c = s.chars(pm); s.note(`that permanent: zone ${s.zoneOf(pm)}; name ${JSON.stringify(c?.name)} ${c?.power}/${c?.toughness} type line ${JSON.stringify(c?.typeLine)} kw ${JSON.stringify(c?.keywords)} counters ${JSON.stringify(s.t.cards[pm].counters)} faceDown ${s.t.cards[pm].faceDown} tapped ${s.t.cards[pm].tapped} chosen ${JSON.stringify(s.t.cards[pm].chosen)}`); };
     s.put(pm, 0, { faceDown: 'morph' }, { pay: n(3, 'Forest') }); s.settle(); it();
     s.will(/target/i, offered(s, () => [pm]), 1); s.will(/face down|return/i, true, 0); yield_(s, 1); s.put('Lightning Bolt', 1, {}, { pay: ['Mountain'] }); hold(s, 1, false); res(s); s.settle(); s.show('Bolt and Yedora resolved'); it();
     s.will(/target for Bumi/i, offered(s, () => [pm]), 0); s.put(bu, 0, {}, { pay: n(5, 'Forest') }); s.settle(); s.show('Bumi entered'); it();
@@ -286,15 +289,15 @@ play({
     s.act({ kind: 'advance', seat: 0, until: 'draw' }, 'goes to the draw step'); s.replies(); s.settle(); s.show('draw step, Library resolved'); s.note(`step ${s.t.step}`); hand(s); lives(s); s.note(`library top: ${s.t.players[0].zones.library.slice(0, 3).map((i) => s.name(i)).join(', ')}`);
     adv(s, 'main1'); s.note(`step ${s.t.step}`);
     s.put(sg, 0, {}, { pay: n(6, 'Forest') }); s.settle(); s.put(wm, 0, {}, { pay: n(2, 'Forest') }); s.settle(); s.show('both cast, triggers resolved'); chars(s, wm); chars(s, sg);
-    deals(s); s.will(/block with which/i, offered(s, () => [elf]), 1); s.will(/assign|divide/i, offered(s, (q) => { s.note(`parts: ${q.parts.map((p) => p.label).join(' | ')}; total ${q.total}`); return q.parts.map((p) => (/Elf/.test(p.label) ? 1 : q.total - 1)); }), 0, true);
-    s.attack([wm]); s.show('attack and block'); adv(s, 'main2'); s.show('after combat'); lives(s); s.note(`Warmaster damage ${s.snap.overlay.damage[wm] ?? 0}`);
+    deals(s); s.will(/assign|divide/i, offered(s, (q) => { s.note(`parts: ${q.parts.map((p) => p.label).join(' | ')}; total ${q.total}`); return q.parts.map((p) => (/Elf/.test(p.label) ? 1 : q.total - 1)); }), 0, true);
+    s.attack([wm]); s.show('attack'); s.block([['Lab Elf', 'Elvish Warmaster']]); s.show('block'); adv(s, 'main2'); s.show('after combat'); lives(s); s.note(`Warmaster damage ${s.snap.overlay.damage[wm] ?? 0}`);
   },
   'R3-052': () => {
     const s = new Stage('R3-052', [{ battlefield: ['The Queen of Dale', 'Lab Dragon', 'Lab Relic'], hand: ['Rampant Growth'] }, { battlefield: [...n(7, 'Plains'), 'Lab Bear'], hand: ['White Sun\'s Twilight'] }]);
     const rg = s.findAny('Rampant Growth', 0);
     s.to('next_turn'); s.show("Opp's turn");
     s.will(/discard/i, offered(s, () => [rg]), 0);
-    hold(s); s.put("White Sun's Twilight", 1, { x: 5 }, { pay: n(7, 'Plains') }); s.show('Twilight cast, Queen trigger'); res(s); s.show('Queen resolved'); hand(s); res(s); s.show('Twilight resolved'); lives(s); perms(s, 'Phyrexian Mite', 1).slice(0, 1).forEach((i) => chars(s, i)); s.note(`Opp creatures: ${s.t.players[1].zones.battlefield.map((i) => s.name(i)).join(', ')}`); hold(s, 0, false);
+    hold(s); s.put("White Sun's Twilight", 1, { x: 5 }, { pay: n(7, 'Plains') }); s.show('Twilight cast, Queen trigger'); res(s); s.show('Queen resolved'); hand(s); res(s); s.show('Twilight resolved'); lives(s); perms(s, 'Phyrexian Mite', 1).slice(0, 1).forEach((i) => chars(s, i)); s.note(`Opp permanents: ${s.t.players[1].zones.battlefield.map((i) => s.name(i)).join(', ')}`); hold(s, 0, false);
   },
   'R3-053': () => {
     const s = new Stage('R3-053', [{ battlefield: ['Avatar Kyoshi, Earthbender', 'Toph, Earthbending Master', 'Mountain'], hand: ['Evolving Wilds', 'Sol Ring'] }, { battlefield: ['Plains'], hand: ['Swords to Plowshares'] }, {}, {}]);
@@ -313,13 +316,18 @@ play({
     const s = new Stage('R3-054', [{ battlefield: ['Combat Celebrant', 'Crystalline Giant'] }, {}, { battlefield: ['Lab Dragon'] }]);
     const cc = bf(s, 'Combat Celebrant'), gi = bf(s, 'Crystalline Giant'), dr = bf(s, 'Lab Dragon', 2);
     for (const kind of ['flying', 'first strike', 'deathtouch', 'hexproof', 'lifelink', 'menace', 'reach', 'trample', '+1/+1']) s.setup({ type: 'counter', seat: 0, iid: gi, kind, delta: 1 });
-    s.will(/exert/i, offered(s, (q) => (q.kind === 'may' ? true : [cc])), 0); s.will(/attack .* with which/i, () => [], 0, true);
-    s.act({ kind: 'advance', seat: 0, until: 'beginning_of_combat' }, 'goes to beginning of combat'); s.replies(); res(s); s.note(`step ${s.t.step}`); s.show('Giant trigger resolved'); cmdr(s, gi); chars(s, gi);
+    s.will(/exert/i, offered(s, (q) => (q.kind === 'may' ? true : [cc])), 0);
+    s.will(/attack with which creatures/i, offered(s, () => [gi, cc]), 0); s.will(/attack with which creatures/i, offered(s, () => [gi]), 0); s.will(/Giant attacks whom/i, offered(s, (q) => q.options.indexOf('Cara')), 0, true); s.will(/Celebrant attacks whom/i, offered(s, (q) => q.options.indexOf('Opp')), 0, true);
+    s.will(/: attack whom\?/i, offered(s, (q) => q.options.indexOf('Split them up')), 0);
+    const pass = () => { s.act({ kind: 'pass', seat: s.snap.stack.priority ?? 0, keep: true }, 'passes'); s.replies(); };
+    hold(s); s.act({ kind: 'advance', seat: 0, until: 'beginning_of_combat' }, 'goes to beginning of combat'); s.replies(); s.show('Giant trigger'); res(s); s.note(`step ${s.t.step}`); s.show('Giant trigger resolved'); cmdr(s, gi); chars(s, gi);
     deals(s); noblock(s, 1); s.will(/block with which/i, offered(s, () => [dr]), 2); s.will(/block with which/i, offered(s, () => []), 2, true); s.will(/blocks which attacker/i, 0, 2);
-    hold(s); s.attack([[gi, 2], [cc, 1]]); s.show('attack'); chars(s, gi); res(s); s.show('Celebrant trigger resolved'); hold(s, 0, false);
-    s.act({ kind: 'advance', seat: 0, until: 'end_of_combat' }, 'goes through damage'); s.replies(); s.note(`step ${s.t.step}`); s.show('first combat done'); lives(s);
-    hold(s); if (s.t.step === 'end_of_combat') { s.act({ kind: 'advance', seat: 0, until: 'beginning_of_combat' }, 'goes to the additional combat'); s.replies(); } s.note(`step ${s.t.step}`); res(s); s.show('Giant trigger in the additional combat'); cmdr(s, gi); chars(s, gi); hold(s, 0, false);
-    s.attack([[gi, 2]], 2); s.show('second attack'); adv(s, 'main2'); s.show('after'); lives(s);
+    s.act({ kind: 'advance', seat: 0, until: 'declare_attackers' }, 'goes to the declaration of attackers'); s.replies(); s.show('attack'); s.note(`combat: ${JSON.stringify(s.snap.overlay.combat?.attackers?.map((x) => ({ who: s.name(x.iid), at: s.t.players[x.defender]?.name })))}`); chars(s, gi); res(s); s.show('Celebrant trigger resolved');
+    s.block([['Lab Dragon', 'Crystalline Giant']]); s.show('after the block attempt'); s.note(`step ${s.t.step}`);
+    for (let i = 0; i < 14 && !(s.snap.stack.items.length && s.t.step === 'beginning_of_combat'); i++) pass(); s.note(`step ${s.t.step}, turn ${s.t.turn}`); s.show('the additional combat, Giant trigger'); lives(s);
+    res(s); s.show('Giant trigger resolved again'); cmdr(s, gi); chars(s, gi);
+    s.act({ kind: 'advance', seat: 0, until: 'declare_attackers' }, 'goes to the second declaration of attackers'); s.replies(); s.show('second attack'); s.note(`combat: ${JSON.stringify(s.snap.overlay.combat?.attackers?.map((x) => ({ who: s.name(x.iid), at: s.t.players[x.defender]?.name })))}`); hold(s, 0, false);
+    s.act({ kind: 'advance', seat: 0, until: 'main2' }, 'goes to main 2'); s.replies(); s.show('after'); lives(s);
   },
   'R3-055': () => {
     const s = new Stage('R3-055', [{ battlefield: ['Kolodin, Triumph Caster', 'The Regalia', ...n(7, 'Plains')], hand: ['Gloryheath Lynx', 'Salvation Engine'], graveyard: ['Sol Ring'], library: ['Lab Bear', 'Mountain', 'Plains'] }, {}]);
