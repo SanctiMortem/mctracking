@@ -1,0 +1,161 @@
+[
+  {
+    "id": "R5-001",
+    "verdict": "right",
+    "why": "Every fact as due: Parlor tapped and its surveil on the stack, Ugin {6} in full, Greaves \"{2} − 1 (Cid) − 1 (Ugin) = 0\", the only target offered for -3 is Llanowar Elves, Ugin left with 1 loyalty.",
+    "words": "\"Tapped Elegant Parlor\" is logged after \"Played Elegant Parlor\", though the land entered tapped; \"Cast Ugin\" is logged only when the spell resolves."
+  },
+  {
+    "id": "R5-002",
+    "verdict": "right",
+    "why": "The combat-time cast is refused (302.1), later cost \"{5}{R} − 3 = 3\" paid with three Swamps, one trigger aimed at Lab Bear (the only legal target, so not asked), Opp 32, Incinerator controlled by You and owned by Opp.",
+    "words": "\"Lightning Bolt: hand → graveyard\": the resolved spell came from the stack."
+  },
+  {
+    "id": "R5-003",
+    "verdict": "wrong",
+    "kind": "text",
+    "fault": "log says a spell cast from the graveyard went \"graveyard → graveyard\"",
+    "rule": "601.2a, 608.2n",
+    "why": "\"Throes of Chaos: graveyard → graveyard\", twice. The card left the graveyard for the stack when it was cast and goes from the stack to the graveyard as it finishes resolving. All else is right: {3}{R} plus one land each time, cascade offers only Up the Beanstalk and then Sol Ring, Beanstalk draws one card for entering and nothing for Throes.",
+    "words": "The same habit gives \"hand → graveyard\" or \"exile → graveyard\" for other spells that resolve (seen in 002, 007, 010, 012, 013, 014, 017, 018, 020, 021, 025, 028)."
+  },
+  {
+    "id": "R5-004",
+    "verdict": "right",
+    "why": "Swords gives 1 life, the 903.9a question comes, Myth Unbound draws Temple, the scry sees Island, and the cost line reads {B}{G} + 4 − 2 = 4."
+  },
+  {
+    "id": "R5-005",
+    "verdict": "right",
+    "why": "Henge costs 4, 42 life, Elf is asked for while Realmwalker is still not on the battlefield, Realmwalker 3/4, Elves cast from the library for {G} and 2/2, hand Forest and Island."
+  },
+  {
+    "id": "R5-006",
+    "verdict": "right",
+    "why": "Cost 6 with tax 2, station puts 2 charge counters, Szarel's trigger is above the ability and offers only Tannuk (0-1), no loss of life for Opp from the sacrifice, second Tannuk trigger draws, third land refused by 305.2.",
+    "words": "The ability that allows one more land logs only \"Drew 2 cards\": nothing tells the table about the additional land play."
+  },
+  {
+    "id": "R5-007",
+    "verdict": "right",
+    "why": "{5}{B}{B} paid with one Treasure ({B}{B}) and 5 Mountains, all three Dragons return without a choice among them, two Terror triggers each with its own target question, Opp 26.",
+    "words": "\"Haunting Voyage: exile → graveyard\": the spell came from the stack."
+  },
+  {
+    "id": "R5-008",
+    "verdict": "by_hand",
+    "why": "All the rest is as due: {4} for Mechan, only Lab Bear offered to Swords, 42 life, \"+2 +1/+1 on Survey Mechan\" (3/5), and the 2/0 split cannot be made (1 and 1 is the only legal one, so it is not asked). The last try, Mechan's ability with no mana, is accepted with \"no mana was paid for {5}; pay it by hand\"; the price {5} is right."
+  },
+  {
+    "id": "R5-009",
+    "verdict": "right",
+    "why": "{W} plus the four flyers tapped, Brass Dragon included; 7 to Opp; Beast Within for 3 mana with no life paid; Brass Dragon stays; the Beast makes Terror trigger for 3; Opp 30, You 40.",
+    "words": "\"Tapped Lab Dragon, Lab Dragon, Ancient Brass Dragon and 1 more\" hides which creature is the fourth; \"Cast Sephara (other)\" does not say what \"other\" is; nothing says that Ancient Brass Dragon was not destroyed because it is indestructible."
+  },
+  {
+    "id": "R5-010",
+    "verdict": "right",
+    "why": "Etali {5}{R}{R} − 2 = 5; the right seven cards exiled; the four nonland cards offered to You (0-4, in Your order); Sol Ring, Elves, Bolt resolve in that order; Swords refused later (601.3); Goreclaw 5/4 and Etali 8/8; Opp 32. The target of the Bolt is asked after all three spells are on the stack, but the choices are the same as they would have been."
+  },
+  {
+    "id": "R5-011",
+    "verdict": "right",
+    "why": "Convoke offered, {W} paid by the Queen; recruit resolves above the Bolt, draw then discard among the right cards; Talent draws once only this turn; the level 2 copy arrives; one Bennie trigger in the end step; hand 3 Islands."
+  },
+  {
+    "id": "R5-012",
+    "verdict": "right",
+    "why": "Refused in the upkeep (302.1), then {B} + {2} = 3 from exile, only for Opp; attack refused (302.6); after the Bolt the graveyard cast is refused for lack of a Zombie (601.3).",
+    "words": "The public note \"Opp may play Gravecrawler for as long as it stays exiled\" leaves out that it costs {2} more."
+  },
+  {
+    "id": "R5-013",
+    "verdict": "right",
+    "why": "Overload {6}{U} without targets, Guardianship for {0} with Rift as its only target, 43 life, Arcades to the command zone, Rift countered all the same, Lab Bear and Lab Shrine stay.",
+    "words": "\"Cyclonic Rift → graveyard\" does not say that it was countered."
+  },
+  {
+    "id": "R5-014",
+    "verdict": "right",
+    "why": "Two cards drawn (power counted on resolution), 45 life, only Myth Unbound offered for the free cast, it resolves after Expertise is in the graveyard, Skullbriar {B}{G} + 2 − 1 = 3, one Myth trigger draws Plains."
+  },
+  {
+    "id": "R5-015",
+    "verdict": "right",
+    "why": "{W} plus Dragons A to D tapped, the two new ones included; mana value 7; A stays with 6 damage; Swords gives 7 life (47), then only A dies. Not tried: naming Lab Bear for the cost, since exactly four flyers were there and no question was needed; Lab Bear was left untapped.",
+    "words": "The two Bolts on Dragon A leave only \"Lightning Bolt → graveyard\" in the log: no line about the damage dealt."
+  },
+  {
+    "id": "R5-016",
+    "verdict": "right",
+    "why": "The Triad is revealed and goes to hand; {10} − 1 − 4 = 5; the emblem ability is refused (total mana value under 30) and nothing is exiled; Swords is offered only the Triad; 47 life."
+  },
+  {
+    "id": "R5-017",
+    "verdict": "by_hand",
+    "why": "The try against the Bolt on Lab Bear is accepted with \"no mana was paid for {7}; pay it by hand\"; the price {7} is right. In the second run all else is as due: free against Beast Within on the 7/7 (no note, nothing paid), Swords gives 7 life (47), Beast Within gives no Beast, both spells end in their graveyards.",
+    "words": "\"Not of This World: hand → graveyard\" and \"Beast Within → graveyard\" do not say that neither resolved for want of a legal target."
+  },
+  {
+    "id": "R5-018",
+    "verdict": "right",
+    "why": "You are asked \"(for Opp): block with which creatures?\", Lab Bear alone on Face-Breaker is turned down for menace, no blocks accepted; Charm {R}{W}; 35 after the first step and 30 after the second, one trigger in each; Mountain refused in combat and playable in the second main phase; Sol Ring cast for {1}.",
+    "words": "Nothing in the log tells Opp why somebody else declares their blocks this combat."
+  },
+  {
+    "id": "R5-019",
+    "verdict": "right",
+    "why": "Warp and dash 2 mana each; attack with Sunborn refused (302.6); 2 Treasures and one card exiled; Sol Ring for {1}; both end step triggers ordered by You; Ragavan in hand, Sunborn in exile and castable on turn 8 for {3}{W}{W}. The cast from exile in the same turn could only be tried in the end step, where it is refused as sorcery timing (302.1)."
+  },
+  {
+    "id": "R5-020",
+    "verdict": "by_hand",
+    "why": "All the rest is as due: {4}{B}{B}, type asked on resolution, only Realmwalker and Lab Bear offered for Bear, a separate choice of Elf, Llanowar Elves from the library for {G}. The try at Lab Bear from the top is accepted with \"the engine doesn't see what allows it — check that a card does (done by hand)\"."
+  },
+  {
+    "id": "R5-021",
+    "verdict": "right",
+    "why": "Kicker sacrifice asked and paid without touching the time counters; each activation takes one counter on resolution, tapped Forests accepted; the last one triggers; the cast is optional and free, above Primal Growth; Terror 9 (31); two untapped Forests; Gargadon attacks with haste (22)."
+  },
+  {
+    "id": "R5-022",
+    "verdict": "right",
+    "why": "Shaman 3, Goldspan 3, Terror 3 with {R}{R} from one Treasure; the Shaman's death in response changes nothing; Swords on Terror takes 3 life from Cara (37); You 45, Opp 36."
+  },
+  {
+    "id": "R5-023",
+    "verdict": "wrong",
+    "kind": "text",
+    "fault": "log says Green Sun's Zenith was put on top of the library",
+    "rule": "608.2c, 701.24c",
+    "why": "\"Put Green Sun's Zenith on the top of the library\", then \"Shuffled the library\" twice. The card is shuffled into the library and never has a place on top. All else is right: 5 mana with X = 4, only Goreclaw offered, Force for {0} and the exiled green card, both permanents destroyed, trigger still draws one card, Goreclaw 4/3 without trample."
+  },
+  {
+    "id": "R5-024",
+    "verdict": "right",
+    "why": "Impending for {1}{G}{G}, 4 time counters, not a creature; Everywhere tapped, colorless, five land types; Nexus {6}{G}{G} − 2 = 6; a green 2/2 Fungus Dinosaur; 3 counters after the end step trigger and still no creature."
+  },
+  {
+    "id": "R5-025",
+    "verdict": "by_hand",
+    "why": "The first try at Llanowar Elves without coven (powers 2, 2, 1) is accepted with \"the engine doesn't see what allows it — check that a card does (done by hand)\". In the second run all else is as due: three cards exiled for three land names, one spell offered of two, Mountain and Bolt to the bottom before Giant Growth resolves, Augur 5/6, then Elves for {G} with no note; Giant Growth in Opp's graveyard."
+  },
+  {
+    "id": "R5-026",
+    "verdict": "right",
+    "why": "Crystal {2}{G}{G} in full, Henge − 1 − 5 = 3, Elves and Mystic {G} each, \"+2 +1/+1 on Llanowar Elves\" and one card; Mystic dies in response and the card is still drawn; 42 life, 2 Islands."
+  },
+  {
+    "id": "R5-027",
+    "verdict": "right",
+    "why": "Glimmer and Naturalist at full price, Tithe {3}{W} − 1 − 1 = 2, one Tuvasa trigger above Glimmer, 4/4 surviving 3 damage, dead when Glimmer is exiled, 42 life, the 903.9a question asked.",
+    "words": "The Bolt that leaves Tuvasa with 3 damage logs only \"Lightning Bolt → graveyard\"."
+  },
+  {
+    "id": "R5-028",
+    "verdict": "right",
+    "why": "Threats {3}{G} in full; You choose between the two cards, the log hides the manifested one; one trigger fetches a tapped Forest; turning Aether face down triggers nothing; Swat {2}{R}, no free option; the new target is chosen among legal ones; Opp 37; Aether cannot be turned up.",
+    "words": "\"Turned a card face down\" does not name Obscuring Aether, though everybody saw which one it was."
+  }
+]

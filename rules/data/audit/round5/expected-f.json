@@ -1,0 +1,980 @@
+[
+ {
+  "id": "R5-140",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. Turn 5, your turn, precombat main phase. Skullbriar, the Walking Grave is your commander; you have cast it exactly once before from the command zone. It is on your battlefield since an earlier turn, untapped, with two +1/+1 counters (3/3), and has dealt no combat damage yet. You have 2 Swamps and 2 Forests untapped. Opp has 1 Plains untapped, Swords to Plowshares in hand, no creatures.",
+  "play": [
+   "You go to combat and attack Opp with Skullbriar. Opp does not block; nobody casts anything before damage.",
+   "Combat damage is dealt; Skullbriar's trigger goes on the stack and both players pass, so it resolves.",
+   "Still in the combat damage step, you pass priority; Opp casts Swords to Plowshares ({W}) on Skullbriar; you pass and it resolves.",
+   "When asked, you put Skullbriar from exile into the command zone.",
+   "Postcombat main phase: you cast Skullbriar from the command zone, tapping all four lands. Opp passes; it resolves."
+  ],
+  "expect": [
+   {
+    "what": "Skullbriar deals 3 combat damage (Opp 40 -> 37), then its trigger adds one counter: three +1/+1 counters, 4/4.",
+    "rule": "510.1a, 603.2"
+   },
+   {
+    "what": "Swords exiles it and you gain 4 life, its last power on the battlefield counters included: you are at 44.",
+    "rule": "608.2h"
+   },
+   {
+    "what": "After it reaches exile you, its owner, are asked whether to move it to the command zone; this happens as a state-based action, not instead of the exile.",
+    "rule": "903.9a"
+   },
+   {
+    "what": "In the command zone it still has three +1/+1 counters: its own text overrides the usual loss of counters on a zone change.",
+    "rule": "122.2, 400.7"
+   },
+   {
+    "what": "The recast costs {2}{B}{G}, four mana in all, for the one earlier cast from the command zone.",
+    "rule": "903.8, 601.2f"
+   },
+   {
+    "what": "It is back on the battlefield as a 4/4 with exactly three +1/+1 counters, and Opp's commander damage from it stays at 3.",
+    "rule": "122.2, 903.10a"
+   }
+  ]
+ },
+ {
+  "id": "R5-141",
+  "status": "ok",
+  "setup": "3 seats, 40 life each. Turn 7, beginning of your turn (order You, Opp, Cara). You control, all untapped: Haldir, Lórien Lieutenant with three +1/+1 counters (cast earlier for X=3) and Wolverine Riders, both since before your last turn; Elf Warrior tokens A and B, made in Opp's and Cara's last upkeeps; 6 Forests. Opp has 1 Mountain untapped, Lightning Bolt in hand, no creatures. Cara has no creatures. Haldir is not a commander. Life totals already include everything before this turn.",
+  "play": [
+   "Your upkeep: Riders' trigger resolves and makes token C; Riders' life trigger then resolves. Draw a basic land and do not play it.",
+   "Beginning of combat: you pay {5}{G} with the 6 Forests to activate Haldir's ability; everybody passes and it resolves.",
+   "Declare attackers: Riders and token A attack Opp; Haldir and token B attack Cara. (Trying to add token C must fail.)",
+   "In the declare attackers step Opp casts Lightning Bolt on Haldir; everybody passes and it resolves.",
+   "No blocks. Combat damage. You finish the turn. In Opp's upkeep Riders' trigger makes token D."
+  ],
+  "expect": [
+   {
+    "what": "In your upkeep token C enters and you gain 1 life (its toughness): 41.",
+    "rule": "603.2, 608.2h"
+   },
+   {
+    "what": "After Haldir's ability Riders are 7/7 and A, B and C are 4/4, all with vigilance; Haldir gets nothing from it and stays 3/3.",
+    "rule": "611.2c, 611.2d"
+   },
+   {
+    "what": "Token C can't be declared as an attacker: it arrived in the upkeep, after the turn began, and the ability does not give haste.",
+    "rule": "302.6, 508.1a"
+   },
+   {
+    "what": "Bolt kills Haldir, but the others keep +3/+3 until end of turn: the number was fixed when the ability resolved.",
+    "rule": "608.2h, 611.2d"
+   },
+   {
+    "what": "Damage: Opp takes 7+4=11 (29 left); Cara takes only 4 from token B (36 left). Riders, A and B are still untapped.",
+    "rule": "510.2, 506.4, 702.20b"
+   },
+   {
+    "what": "Token D in Opp's upkeep is a plain 1/1 and you gain 1 life: 42.",
+    "rule": "611.2c, 514.2"
+   }
+  ]
+ },
+ {
+  "id": "R5-142",
+  "status": "ok",
+  "setup": "4 seats, 40 life each. Turn 9, your precombat main phase. You control since an earlier turn, untapped: Oketra the True, Venat, Heart of Hydaelyn (front face), Lab Bear A, Lab Bear B, and 7 Plains. Opp controls Lab Dragon, no other creature, 1 Mountain untapped, Lightning Bolt in hand. Cara and Dani have no creatures.",
+  "play": [
+   "You activate Venat's ability: {7} from the Plains, {T}, targeting Lab Dragon. Everybody passes; it resolves.",
+   "Beginning of combat: the back face's ability triggers; you target Oketra. Everybody passes; it resolves.",
+   "You attack Opp with Oketra alone.",
+   "In the declare attackers step Opp casts Lightning Bolt on Lab Bear A; it resolves. No blocks; damage is dealt."
+  ],
+  "expect": [
+   {
+    "what": "Lab Dragon is exiled, then Venat turns over into Hydaelyn, the Mothercrystal, the same permanent and still tapped, a 4/4 with indestructible.",
+    "rule": "608.2c, 701.27a, 701.27c"
+   },
+   {
+    "what": "At the beginning of this same turn's combat Hydaelyn's ability triggers; Hydaelyn itself is not among the legal targets.",
+    "rule": "603.2, 115.1"
+   },
+   {
+    "what": "Oketra gets one +1/+1 counter (4/7) and, being legendary, makes you draw exactly one card.",
+    "rule": "608.2c, 613.4c"
+   },
+   {
+    "what": "The attack is legal: the tapped Hydaelyn and the two Bears, none of them attacking, are three other creatures.",
+    "rule": "508.1c"
+   },
+   {
+    "what": "After Lab Bear A dies you have only two other creatures, yet Oketra stays an attacking creature.",
+    "rule": "506.4, 506.4a"
+   },
+   {
+    "what": "Double strike deals 4 in each of two damage steps: Opp goes from 40 to 36 to 32.",
+    "rule": "702.4b, 510.4"
+   }
+  ]
+ },
+ {
+  "id": "R5-143",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. Turn 6, your precombat main phase. You: Tune Up in hand, Thunderhawk Gunship in the graveyard, 3 Mountains and 1 Plains untapped, no creatures. Opp: Lab Dragon and two Lab Bears, on the battlefield since earlier, untapped.",
+  "play": [
+   "You cast Tune Up ({3}{W}) targeting Thunderhawk Gunship. It resolves; the enters trigger resolves. You try to attack with the Gunship and may not; end the turn.",
+   "Opp's turn: Opp attacks you with Lab Dragon only. You block it with the Gunship without crewing. Damage is dealt. Opp ends the turn.",
+   "Your next turn: you attack Opp with the Gunship and both Astartes Warrior tokens. You do not crew. The attack trigger resolves.",
+   "Opp tries to block with the Lab Bears. Damage is dealt."
+  ],
+  "expect": [
+   {
+    "what": "Gunship comes back as an artifact creature, still a Vehicle, 6/6 flying, and its enters trigger makes two 2/2 white Warriors with vigilance.",
+    "rule": "205.1b, 301.7b, 603.6"
+   },
+   {
+    "what": "On the turn it returned the Gunship can't attack: it is a creature that has not been under your control since the turn began.",
+    "rule": "302.6"
+   },
+   {
+    "what": "On Opp's turn the Gunship is still a creature with nothing tapped to crew it, so it may block; the effect has no end.",
+    "rule": "611.2a, 509.1a"
+   },
+   {
+    "what": "Lab Dragon takes 6 and dies; the Gunship takes 5 damage with toughness 6 and survives.",
+    "rule": "704.5g, 510.2"
+   },
+   {
+    "what": "On your next turn it attacks with no crew activation; its trigger gives flying to both Warriors, and neither Lab Bear may block any of the three.",
+    "rule": "611.2c, 702.9b, 509.1b"
+   },
+   {
+    "what": "Opp takes 6+2+2=10 (40 -> 30). The Warriors stay untapped; the Gunship is tapped.",
+    "rule": "510.2, 702.20b"
+   }
+  ]
+ },
+ {
+  "id": "R5-144",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. Turn 8, your precombat main phase. You control Ancient Copper Dragon and Lab Bear, both since an earlier turn, untapped. Opp has 1 Plains untapped, Swords to Plowshares in hand, no creatures.",
+  "play": [
+   "You attack Opp with Ancient Copper Dragon and Lab Bear. No blocks. Combat damage is dealt.",
+   "With the Dragon's trigger on the stack you pass priority; Opp casts Swords to Plowshares on the Dragon; you pass; it resolves.",
+   "Both players pass; the trigger resolves. Call the number shown by the die N."
+  ],
+  "expect": [
+   {
+    "what": "Opp takes 6+2=8: 40 -> 32.",
+    "rule": "510.2"
+   },
+   {
+    "what": "Exactly one trigger goes on the stack: Lab Bear's damage does not cause a second one.",
+    "rule": "603.2, 603.2c"
+   },
+   {
+    "what": "When Opp must decide about Swords no die has been rolled yet; the roll is part of the trigger's resolution.",
+    "rule": "603.2, 706.1"
+   },
+   {
+    "what": "Swords exiles the Dragon and you gain 6: you are at 46.",
+    "rule": "608.2h"
+   },
+   {
+    "what": "The trigger still resolves without its source: you roll one d20 and create exactly N Treasures (between 1 and 20), untapped, under your control.",
+    "rule": "113.7a, 706.2, 110.5b"
+   }
+  ]
+ },
+ {
+  "id": "R5-145",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. Turn 6, your precombat main phase, no land played yet, you have no experience counters. You control Toph, Earthbending Master (since an earlier turn), 3 Forests and 2 Mountains, all untapped. Hand: Forest, Escape to the Wilds. Top five cards of your library: Forest, Mountain, Lightning Bolt, Lab Bear, Lab Relic. Opp has 1 Mountain untapped, Lightning Bolt in hand, no creatures.",
+  "play": [
+   "You play the Forest from your hand; the landfall trigger resolves.",
+   "You cast Escape to the Wilds ({3}{R}{G}) with the five older lands; it resolves.",
+   "You play the exiled Forest; the landfall trigger resolves. Then you try to play the exiled Mountain.",
+   "You attack Opp with Toph. The attack trigger targets the Forest that came from exile; it resolves.",
+   "In the declare attackers step Opp casts Lightning Bolt on that Forest; it resolves. All triggers resolve. No blocks; damage is dealt."
+  ],
+  "expect": [
+   {
+    "what": "Two landfalls, one from hand and one from exile: you have 2 experience counters before combat.",
+    "rule": "603.2, 305.2"
+   },
+   {
+    "what": "Playing the exiled Mountain is refused this turn: two land plays are allowed and both are used. It stays in exile, still playable until the end of your next turn.",
+    "rule": "305.2a, 305.2b"
+   },
+   {
+    "what": "Earthbend 2 makes the targeted Forest a 0/0 land creature with haste and two +1/+1 counters, a 2/2; it is not attacking, since attackers were already declared.",
+    "rule": "701.66a, 613.4b, 613.4c, 508.1k"
+   },
+   {
+    "what": "Bolt kills the 2/2 Forest; a delayed trigger returns it to the battlefield tapped, as a plain Forest with no counters and no longer a creature.",
+    "rule": "701.66a, 603.7, 400.7"
+   },
+   {
+    "what": "That return is another landfall: you have 3 experience counters.",
+    "rule": "603.2"
+   },
+   {
+    "what": "Only Toph deals combat damage: Opp 40 -> 38.",
+    "rule": "510.2"
+   }
+  ]
+ },
+ {
+  "id": "R5-146",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. Turn 9, your precombat main phase. You control Master of Cruelties and Terror of the Peaks (both since an earlier turn, untapped), 4 Mountains, 2 Swamps. Hand: Ancient Copper Dragon. Opp has 1 Plains untapped, Swords to Plowshares in hand, no creatures.",
+  "play": [
+   "You first try to declare Master of Cruelties and Terror of the Peaks as attackers together; then you declare Master of Cruelties alone, attacking Opp.",
+   "Opp does not block. Master's trigger resolves. The damage steps pass.",
+   "Postcombat main phase: you cast Ancient Copper Dragon with all six lands; it resolves. Terror of the Peaks triggers; you target Opp.",
+   "You pass priority. Opp first tries to cast Swords to Plowshares on Terror of the Peaks, then casts it on Ancient Copper Dragon instead. It resolves.",
+   "Both players pass and the Terror trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "Declaring Master together with Terror is refused; Master alone is accepted.",
+    "rule": "508.1c, 506.5"
+   },
+   {
+    "what": "Master's trigger goes on the stack in the declare blockers step and makes Opp lose 39 life: Opp is at 1.",
+    "rule": "119.5, 509.1h"
+   },
+   {
+    "what": "Master assigns no combat damage, so Opp is still at 1 and still in the game after combat.",
+    "rule": "510.1a, 704.5a"
+   },
+   {
+    "what": "Swords on Terror of the Peaks can't be cast: it would cost 3 extra life and Opp has 1.",
+    "rule": "119.4, 118.3, 601.2h"
+   },
+   {
+    "what": "Swords on Ancient Copper Dragon costs only {W}; the Dragon is exiled and you gain 6: 46.",
+    "rule": "608.2h, 601.2f"
+   },
+   {
+    "what": "Terror's trigger still deals 6 to Opp, the Dragon's last power on the battlefield: Opp goes to -5 and loses.",
+    "rule": "608.2h, 704.5a"
+   }
+  ]
+ },
+ {
+  "id": "R5-147",
+  "status": "ok",
+  "setup": "3 seats (order You, Opp, Cara), 40 life each. Turn 5, Opp's turn, before attackers. You control Lab Bear, tapped (it attacked on your last turn), and 2 untapped Forests; hand: Scryb Ranger. Opp controls Lab Dragon, Lab Bear and Lab Elf, all able to attack. Cara controls no creatures.",
+  "play": [
+   "Opp attacks you with Lab Dragon and Lab Bear, and Cara with Lab Elf.",
+   "In the declare attackers step you cast Scryb Ranger, tapping both Forests; it resolves.",
+   "You activate Scryb Ranger, returning one tapped Forest to your hand, targeting your Lab Bear; it resolves.",
+   "You try to activate Scryb Ranger again with the other Forest, targeting Lab Bear.",
+   "Blocks: you try to block Lab Elf with Lab Bear; then you block Lab Dragon with Scryb Ranger and Opp's Lab Bear with your Lab Bear. Damage is dealt."
+  ],
+  "expect": [
+   {
+    "what": "Scryb Ranger can be cast in Opp's declare attackers step for {1}{G}, and its ability can be used at once: the cost has no tap symbol of the creature.",
+    "rule": "117.1a, 302.6"
+   },
+   {
+    "what": "A tapped Forest is a valid payment; it goes to your hand while the ability is being activated, before it resolves. Then your Lab Bear untaps.",
+    "rule": "602.2b, 601.2h"
+   },
+   {
+    "what": "The second activation is refused this turn although you still control a Forest.",
+    "rule": "602.5b"
+   },
+   {
+    "what": "You may not block Lab Elf, which attacks Cara; the untapped Lab Bear and the just-arrived flying Ranger may block the attackers coming at you.",
+    "rule": "509.1a, 702.9b"
+   },
+   {
+    "what": "Scryb Ranger and both Lab Bears die; Lab Dragon survives with 1 damage.",
+    "rule": "704.5g, 510.2"
+   },
+   {
+    "what": "You stay at 40; Cara is at 39.",
+    "rule": "510.1a, 510.2"
+   }
+  ]
+ },
+ {
+  "id": "R5-148",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. Turn 7, your precombat main phase. You control Professional Face-Breaker and Lab Bear (both since an earlier turn, untapped), 3 Mountains, 2 Swamps. Hand: Smaug, Wicked Worm. Top of your library: Lightning Bolt, then Lab Relic. Opp controls Sol Ring and Lab Relic, no creatures, no mana left to use.",
+  "play": [
+   "You cast Smaug ({3}{B}{R}) with the five lands; it and its enters trigger resolve.",
+   "You attack Opp with Professional Face-Breaker and Lab Bear. No blocks. Damage is dealt and the Face-Breaker trigger resolves.",
+   "In the postcombat main phase you activate Face-Breaker by sacrificing one of the TAPPED Treasures; it resolves.",
+   "You cast the exiled Lightning Bolt on Opp, paying {R} with the untapped Treasure. The Smaug trigger resolves, then the Bolt."
+  ],
+  "expect": [
+   {
+    "what": "Smaug's enters trigger makes two Treasures, tapped, for Opp's two artifacts; casting Smaug itself draws no card.",
+    "rule": "603.6, 608.2h, 603.2"
+   },
+   {
+    "what": "Opp takes 2+2=4 (36) and you get exactly one Treasure for the two creatures' damage; this one is untapped.",
+    "rule": "603.2c, 110.5b"
+   },
+   {
+    "what": "The tapped Treasure can pay for Face-Breaker, whose cost asks only for a sacrifice; its own mana ability would be refused, as it is already tapped.",
+    "rule": "118.3, 602.2b, 111.10a"
+   },
+   {
+    "what": "Lightning Bolt is exiled from the library's top and may be cast from exile this turn, for its normal cost {R}.",
+    "rule": "601.3, 601.2f"
+   },
+   {
+    "what": "Smaug's trigger goes above the Bolt and resolves first: you draw Lab Relic and lose 1 life (39) while the Bolt is still on the stack.",
+    "rule": "603.3b, 405.5"
+   },
+   {
+    "what": "The Bolt then puts Opp at 33. You keep one Treasure, tapped.",
+    "rule": "608.2c, 120.3"
+   }
+  ]
+ },
+ {
+  "id": "R5-149",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. Turn 9, Opp's end step. You control Elemental Bond and 9 untapped Forests; no creatures; hand: Smuggler's Surprise only. Top of your library: Michelangelo, Improviser; Lab Dragon; Island; Sol Ring; Lab Bear; Lab Elf. Opp has 1 Mountain untapped and Lightning Bolt in hand.",
+  "play": [
+   "In Opp's end step, when you get priority, you cast Smuggler's Surprise choosing all three modes, tapping 9 Forests. Opp passes; it resolves.",
+   "While resolving: take Michelangelo and Lab Dragon from the milled cards into your hand, then put both onto the battlefield.",
+   "With the Elemental Bond triggers on the stack you pass; Opp tries to cast Lightning Bolt on Michelangelo, then on Lab Dragon, then gives up and passes.",
+   "The triggers resolve."
+  ],
+  "expect": [
+   {
+    "what": "The total cost is {7}{G}{G}, nine mana: {G} plus {2}, {4}{G} and {1}.",
+    "rule": "702.172a, 601.2f"
+   },
+   {
+    "what": "The modes work in printed order within one resolution: the two creature cards milled by the first are in hand in time to be put onto the battlefield by the second. Nobody gets priority in between.",
+    "rule": "608.2c, 701.17a"
+   },
+   {
+    "what": "Island and Sol Ring stay in your graveyard, together with Smuggler's Surprise.",
+    "rule": "608.2c, 701.17a"
+   },
+   {
+    "what": "Michelangelo (4/4) and Lab Dragon (5/5) both have hexproof and indestructible this turn, since they were there when the last mode was carried out.",
+    "rule": "611.2c"
+   },
+   {
+    "what": "Elemental Bond triggers twice, put on the stack only after the spell has finished; you draw Lab Bear and Lab Elf.",
+    "rule": "603.3b, 603.2c"
+   },
+   {
+    "what": "Opp has priority with the triggers waiting, but Lightning Bolt can't be aimed at either creature.",
+    "rule": "702.11b, 601.2c"
+   }
+  ]
+ },
+ {
+  "id": "R5-150",
+  "status": "ok",
+  "setup": "3 seats, 40 life each. Turn 5, your precombat main phase. You control Lightning Greaves (unattached), Lab Bear, 3 untapped Swamps. Hand: Valki, God of Lies. Opp's hand: Llanowar Elves, Island. Cara's hand: Sol Ring, Lightning Bolt; Cara has 1 Mountain untapped.",
+  "play": [
+   "You cast Valki ({1}{B}); it resolves. With its trigger on the stack you try to equip Lightning Greaves to Valki.",
+   "The trigger resolves; you exile Llanowar Elves from Opp's revealed hand.",
+   "You equip Greaves ({0}) to Valki; it resolves. You activate Valki's ability with X=1 (one Swamp); it resolves and you choose Llanowar Elves.",
+   "You tap Valki, now Llanowar Elves, for {G}.",
+   "You equip Greaves ({0}) to Lab Bear; it resolves. Cara casts Lightning Bolt on the former Valki; it resolves."
+  ],
+  "expect": [
+   {
+    "what": "Equipping while Valki's trigger is on the stack is refused.",
+    "rule": "702.6a"
+   },
+   {
+    "what": "Both opponents reveal their hands; you exile Llanowar Elves from Opp's and nothing from Cara's, who has no creature card.",
+    "rule": "701.20a, 608.2c"
+   },
+   {
+    "what": "The X=1 ability works though Valki has shroud, as it targets nothing. Valki becomes a 1/1 green Llanowar Elves, not legendary, without the X ability.",
+    "rule": "702.18a, 707.2, 707.2a"
+   },
+   {
+    "what": "Greaves is still attached, so it has haste and can tap for {G} the same turn it entered.",
+    "rule": "702.10b, 602.5a, 611.3a"
+   },
+   {
+    "what": "Once Greaves has moved to Lab Bear the copy has no shroud and Cara's Bolt is legal; it dies and goes to your graveyard as the card Valki.",
+    "rule": "702.18a, 704.5g, 400.7"
+   },
+   {
+    "what": "At once, with nothing on the stack for it, the exiled Llanowar Elves returns to Opp's hand, not to the battlefield.",
+    "rule": "610.3"
+   }
+  ]
+ },
+ {
+  "id": "R5-151",
+  "status": "ok",
+  "setup": "2 seats. Turn 8, your precombat main phase. You are at 4 life, Opp at 40. You control Tree of Redemption (since an earlier turn, untapped), Lab Relic, 3 Forests and an Island; no other cards matter. Opp controls Lab Bear and 7 Islands, untapped, with Cyclonic Rift in hand.",
+  "play": [
+   "You activate Tree of Redemption; both pass; it resolves. You end the turn without attacking.",
+   "Opp's turn: Opp draws and does nothing else, keeping all Islands untapped.",
+   "Your next upkeep: you activate Tree of Redemption. You pass; Opp responds with Cyclonic Rift for its overload cost, tapping 7 Islands. Both pass; it resolves. Both pass; the Tree's ability resolves.",
+   "In your main phase you cast Tree of Redemption from your hand with your four lands; it resolves. You try to activate it."
+  ],
+  "expect": [
+   {
+    "what": "First activation: you gain 9 and are at 13 life; the Tree is 0/4.",
+    "rule": "701.12g, 613.4b"
+   },
+   {
+    "what": "On the later turn the Tree is still 0/4: the new toughness has no end.",
+    "rule": "611.2a"
+   },
+   {
+    "what": "The overloaded Rift costs {6}{U}, asks for no target, and returns your Tree and Lab Relic to your hand; Opp's own Lab Bear stays, and so do all lands.",
+    "rule": "702.96a, 702.96b"
+   },
+   {
+    "what": "The second activation resolves with the Tree gone: no exchange at all, you stay at 13 (not 4).",
+    "rule": "701.12a"
+   },
+   {
+    "what": "The recast Tree is a new object, 0/13 again.",
+    "rule": "400.7"
+   },
+   {
+    "what": "Its ability is refused this turn: it needs {T} and the creature has just arrived.",
+    "rule": "302.6, 602.5a"
+   }
+  ]
+ },
+ {
+  "id": "R5-152",
+  "status": "ok",
+  "setup": "4 seats, 40 life each. Turn 10, your precombat main phase. You control Deathmist Raptor face down (cast face down for {3} last turn, untapped), Kessig Wolf Run, 4 Mountains, 5 Forests, all untapped. Opp controls Lab Dragon (untapped) and 1 Mountain, Lightning Bolt in hand. Cara and Dani have nothing relevant.",
+  "play": [
+   "You attack Opp with the face-down creature. Opp blocks with Lab Dragon.",
+   "Declare blockers step: you activate Kessig Wolf Run with X=2 on the face-down creature ({2}{R}{G} from 3 Mountains and 1 Forest, tapping Wolf Run) and pass priority.",
+   "In response Opp casts Lightning Bolt on the face-down creature. Everybody else passes until you have priority.",
+   "You turn the creature face up for its megamorph cost {4}{G} (1 Mountain, 4 Forests). Then everybody passes: the Bolt resolves, then the Wolf Run ability.",
+   "Damage: assign the least you may to Lab Dragon and the rest to Opp."
+  ],
+  "expect": [
+   {
+    "what": "Turning it face up does not use the stack and nobody can respond; you keep priority and the Bolt is still waiting.",
+    "rule": "116.2b, 702.37e, 117.3c"
+   },
+   {
+    "what": "It is now Deathmist Raptor, 3/3 deathtouch with one +1/+1 counter, a 4/4. Its own graveyard ability does not trigger, as it is on the battlefield.",
+    "rule": "708.8, 702.37e, 603.2"
+   },
+   {
+    "what": "Bolt still has its legal target, the same permanent; 3 damage on toughness 4 doesn't kill it.",
+    "rule": "608.2b, 704.5g"
+   },
+   {
+    "what": "Wolf Run's ability still applies to it: 6/4 with trample.",
+    "rule": "708.8, 613.4c"
+   },
+   {
+    "what": "With deathtouch and trample, 1 damage to Lab Dragon is enough and 5 go to Opp: 35.",
+    "rule": "702.2c, 702.19b"
+   },
+   {
+    "what": "Both die: Lab Dragon by deathtouch, the Raptor from 3+5=8 damage on toughness 4. The Raptor stays in the graveyard; no trigger for having been turned up earlier.",
+    "rule": "704.5h, 704.5g, 603.2"
+   }
+  ]
+ },
+ {
+  "id": "R5-153",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. Turn 10, your precombat main phase. Goro-Goro and Satoru is your commander, in the command zone, never cast this game. You have 6 Mountains, 2 Islands, 2 Swamps untapped; hand: Great Train Heist, Fierce Guardianship. No other creatures. Opp has 2 Islands untapped, Counterspell in hand, no creatures.",
+  "play": [
+   "You cast Goro-Goro and Satoru ({U}{B}{R}); it resolves. You activate its {1}{R} ability; it resolves.",
+   "You attack Opp with Goro-Goro and Satoru. No blocks.",
+   "Declare blockers step: you cast Great Train Heist with its first and third modes, targeting Opp, tapping your last five lands. You pass.",
+   "Opp casts Counterspell on Great Train Heist. You cast Fierce Guardianship on Counterspell without paying its mana cost. Everybody passes until the stack is empty.",
+   "Combat damage; you order the two triggers as you like; both resolve. In the additional combat phase you attack Opp again with Goro-Goro and Satoru (and try to add the Dragon Spirit). No blocks; damage; triggers resolve."
+  ],
+  "expect": [
+   {
+    "what": "Great Train Heist costs {2}{R}{R}{R}, five mana, for the first and third modes.",
+    "rule": "702.172a, 601.2f"
+   },
+   {
+    "what": "Fierce Guardianship may be cast for no mana with all your lands tapped, because your commander is on the battlefield; it counters Counterspell and the Heist resolves.",
+    "rule": "118.9, 903.3d, 701.6a"
+   },
+   {
+    "what": "The Heist untaps Goro-Goro and Satoru, which stays an attacking creature and still deals its damage in this combat.",
+    "rule": "506.4, 500.8"
+   },
+   {
+    "what": "First hit: 3 damage and two separate triggers, one 5/5 flying Dragon Spirit and one tapped Treasure.",
+    "rule": "603.2, 603.3b"
+   },
+   {
+    "what": "A second combat phase follows directly, with no main phase between. The Dragon Spirit can't attack in it: it arrived after the haste ability resolved.",
+    "rule": "500.8, 611.2c, 302.6"
+   },
+   {
+    "what": "After the second hit Opp is at 34 with 6 commander damage; you have two Dragon Spirits and two tapped Treasures.",
+    "rule": "510.2, 903.10a"
+   }
+  ]
+ },
+ {
+  "id": "R5-154",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. Turn 5, your precombat main phase. You control Evie Frye and Scrounging Skyray (both since an earlier turn, untapped) and 2 untapped Islands. Hand: Swan Song, Lab Bear. Top of your library: Island. Opp has 1 Mountain untapped, Lightning Bolt in hand, no creatures.",
+  "play": [
+   "You activate Evie Frye ({1}, {T}). You try to cast Swan Song on that ability; then both pass and it resolves: you draw, and discard Lab Bear.",
+   "Two triggers: put Evie's below, targeting Scrounging Skyray, and Skyray's own on top.",
+   "You pass priority. Opp casts Lightning Bolt on Scrounging Skyray. You cast Swan Song on Lightning Bolt. Everybody passes until the stack is empty.",
+   "You attack Opp with Scrounging Skyray. Opp tries to block it with the Bird token. Damage is dealt."
+  ],
+  "expect": [
+   {
+    "what": "Swan Song can't be aimed at Evie's activated ability, which is not a spell.",
+    "rule": "601.2c, 115.1"
+   },
+   {
+    "what": "Evie's activation asks for no target. The target for the can't-be-blocked part is chosen only after the creature card was discarded, as a new trigger goes on the stack.",
+    "rule": "603.12, 603.3d"
+   },
+   {
+    "what": "Both triggers are yours and go on the stack in the order you choose, after the ability has finished resolving; Opp gets priority with both waiting.",
+    "rule": "603.3b, 117.5"
+   },
+   {
+    "what": "Swan Song counters the Bolt and Opp, its controller, gets a 2/2 blue Bird with flying. Skyray survives.",
+    "rule": "701.6a, 608.2c"
+   },
+   {
+    "what": "Skyray gets one +1/+1 counter (2/3) for the one card discarded.",
+    "rule": "613.4c, 603.2"
+   },
+   {
+    "what": "The Bird flies but may not block Skyray this turn: Opp takes 2 and is at 38.",
+    "rule": "509.1b, 510.2"
+   }
+  ]
+ },
+ {
+  "id": "R5-155",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. Turn 9, your precombat main phase. You control 7 lands (4 Mountains, 3 Forests) and a 3/3 green Beast creature token (left by a Beast Within some turns ago) which is tapped and has one +1/+1 counter. Hand: Etali, Primal Conqueror. Top of your library: Forest, Sundering Growth. Opp controls Lab Relic; top of Opp's library: Island, Sol Ring. Opp has nothing to respond with.",
+  "play": [
+   "You cast Etali ({5}{R}{R}) with the seven lands; it resolves and its trigger goes on the stack; both pass.",
+   "While the trigger resolves you cast Sundering Growth first, targeting Lab Relic (try Sol Ring first), then cast Sol Ring.",
+   "Both players pass until the stack is empty; for populate you choose the Beast token."
+  ],
+  "expect": [
+   {
+    "what": "You exile Forest and Sundering Growth; Opp exiles Island and Sol Ring. You, and only you, may cast the two nonland cards, for no mana.",
+    "rule": "608.2g, 118.9"
+   },
+   {
+    "what": "Sol Ring can't be the target of Sundering Growth: it is not on the battlefield, and won't be until the trigger has finished and it resolves.",
+    "rule": "601.2c, 109.2, 608.2g"
+   },
+   {
+    "what": "Nobody gets priority between the two casts. Sol Ring, cast last, resolves first and enters under your control though Opp owns it.",
+    "rule": "608.2g, 405.5, 608.3a, 110.2"
+   },
+   {
+    "what": "Sundering Growth destroys Lab Relic, then you create a copy of the Beast: a 3/3, untapped, without the +1/+1 counter. Etali is not offered, as it is not a token.",
+    "rule": "701.36a, 707.2, 110.5b"
+   },
+   {
+    "what": "Forest and Island remain in exile: Etali lets you cast spells only, not play lands.",
+    "rule": "608.2c, 116.2a"
+   }
+  ]
+ },
+ {
+  "id": "R5-156",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. Turn 6, your precombat main phase. You control Lab Bear and 4 untapped Forests; hand: Collective Resistance. Opp controls Sol Ring, Lab Shrine, 1 Mountain and 1 Plains untapped; hand: Lightning Bolt, Swords to Plowshares.",
+  "play": [
+   "You pass priority with the stack empty; Opp casts Lightning Bolt on your Lab Bear.",
+   "In response you cast Collective Resistance with all three modes: Sol Ring, Lab Shrine, Lab Bear. Opp passes; it resolves.",
+   "Before the Bolt resolves Opp tries to cast Swords to Plowshares on Lab Bear. Then both pass."
+  ],
+  "expect": [
+   {
+    "what": "All three modes and all three targets are announced while casting; the total cost is {1}{G}{G}{G}, four mana: two escalate payments.",
+    "rule": "702.120a, 601.2b, 601.2f"
+   },
+   {
+    "what": "Sol Ring and Lab Shrine are destroyed and Lab Bear gains hexproof and indestructible, in one resolution, before the Bolt.",
+    "rule": "608.2c, 405.5"
+   },
+   {
+    "what": "Opp may not aim Swords at Lab Bear now; Swords stays in hand and the Plains untapped.",
+    "rule": "702.11b, 601.2c"
+   },
+   {
+    "what": "Lightning Bolt does not resolve, its only target having become illegal: no damage is marked on Lab Bear, and Bolt goes to the graveyard.",
+    "rule": "608.2b"
+   },
+   {
+    "what": "The Collective Resistance spell has mana value 2 whatever was paid for escalate.",
+    "rule": "202.3, 601.2f"
+   }
+  ]
+ },
+ {
+  "id": "R5-157",
+  "status": "ok",
+  "setup": "3 seats, 40 life each. Turn 8, your precombat main phase. You control Caretaker's Talent (level 1; none of its abilities has triggered this turn), Kher Keep, 4 Mountains, 6 Plains, all untapped; no creatures. Your commander is in the command zone. Hand: Flawless Maneuver. Opp has 1 Mountain untapped and Lightning Bolt in hand. Cara has nothing relevant.",
+  "play": [
+   "You activate Kher Keep ({1}{R} from 2 Mountains, {T}); it resolves; the Talent trigger resolves.",
+   "You pay {W} for level 2; it resolves; the level 2 trigger targets the Kobold token and resolves.",
+   "You pay {3}{W} (2 Mountains, 2 Plains) for level 3 and pass. In response Opp casts Lightning Bolt on the second Kobold token.",
+   "You respond with Flawless Maneuver, paying {2}{W} with your last three Plains. Everybody passes until the stack is empty. The turn goes to its cleanup step."
+  ],
+  "expect": [
+   {
+    "what": "The first Kobold draws you one card. The copy made at level 2 draws none: one draw in total this turn.",
+    "rule": "603.2, 717.3"
+   },
+   {
+    "what": "The copy is again a 0/1 red Kobold named Kobolds of Kher Keep.",
+    "rule": "707.2, 717.2"
+   },
+   {
+    "what": "Flawless Maneuver costs {2}{W}: casting it for free is not offered, because no commander is under your control on the battlefield.",
+    "rule": "118.9, 903.3d"
+   },
+   {
+    "what": "The Bolt marks 3 damage on the 0/1 Kobold, but it is indestructible and stays.",
+    "rule": "702.12b, 704.5g"
+   },
+   {
+    "what": "Then level 3 resolves: both Kobolds are 2/3, one of them with 3 damage marked, alive.",
+    "rule": "613.4c, 611.3a"
+   },
+   {
+    "what": "In cleanup damage and indestructible go away at the same moment, so the Kobold survives the turn.",
+    "rule": "514.2"
+   }
+  ]
+ },
+ {
+  "id": "R5-158",
+  "status": "ok",
+  "setup": "4 seats, 40 life each. Turn 8, your precombat main phase. You control Linvala, Shield of Sea Gate, Enduring Curiosity (a creature) and Lab Bear, all since an earlier turn, untapped. Opp has 1 Mountain untapped and Lightning Bolt in hand; so does Cara. Dani has 1 Plains untapped and Swords to Plowshares in hand. No opponent has creatures.",
+  "play": [
+   "Precombat main: you pass priority; Opp casts Lightning Bolt on Enduring Curiosity. It resolves; the return trigger resolves.",
+   "You pass priority again; Cara tries to cast Lightning Bolt on Enduring Curiosity, may not, and keeps it.",
+   "You go to combat and attack Cara with Linvala alone. No blocks. Damage is dealt.",
+   "With Curiosity's draw trigger on the stack, you, Opp and Cara pass; Dani casts Swords to Plowshares on Linvala. In response you sacrifice Linvala, everybody passes, and as the ability resolves you choose hexproof. Everybody passes until the stack is empty."
+  ],
+  "expect": [
+   {
+    "what": "Enduring Curiosity (4/3) dies to the Bolt and its trigger returns it under your control as an enchantment that is not a creature.",
+    "rule": "700.4, 603.10a, 704.5g"
+   },
+   {
+    "what": "Cara's Bolt can't target it: a noncreature enchantment is no legal choice.",
+    "rule": "115.4"
+   },
+   {
+    "what": "At the beginning of combat Linvala's party ability doesn't trigger: your party is one (a Wizard). Nobody is asked for a target.",
+    "rule": "603.4, 700.8a"
+   },
+   {
+    "what": "Linvala hits Cara for 3 (37), and Enduring Curiosity, though only an enchantment now, triggers and later draws you one card.",
+    "rule": "603.2, 510.2"
+   },
+   {
+    "what": "Swords does not resolve, Linvala being gone as a cost: nothing is exiled and you gain no life (40).",
+    "rule": "608.2b, 602.2b"
+   },
+   {
+    "what": "Only Lab Bear gains hexproof; Enduring Curiosity doesn't, as it is not a creature.",
+    "rule": "611.2c, 109.2"
+   }
+  ]
+ },
+ {
+  "id": "R5-159",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. Turn 6, your precombat main phase, no land played yet. You control 2 Swamps and 2 Mountains, untapped. Hand: Raucous Theater, Fell the Profane // Fell Mire. Top of your library: Lab Bear. Opp controls Lab Dragon and has nothing to respond with.",
+  "play": [
+   "You play Raucous Theater. Its trigger goes on the stack.",
+   "With the trigger on the stack you try to tap Raucous Theater for {B}, then cast Fell the Profane on Lab Dragon with the four other lands. Before casting it, also try to play the card as Fell Mire.",
+   "Both players pass until the stack is empty. For surveil you put Lab Bear into the graveyard."
+  ],
+  "expect": [
+   {
+    "what": "Raucous Theater enters tapped, so it can't produce mana now; the spell must be paid {2}{B}{B} from the four other lands.",
+    "rule": "118.3, 601.2h"
+   },
+   {
+    "what": "Playing the land is not put on the stack and can't be answered, but its surveil trigger is, and you get priority with it waiting.",
+    "rule": "116.2a, 603.3b"
+   },
+   {
+    "what": "The card can't be played as Fell Mire: your one land play is used and the stack is not empty. Its instant face can be cast right then.",
+    "rule": "305.2b, 116.2a, 117.1a"
+   },
+   {
+    "what": "Fell the Profane resolves first and destroys Lab Dragon; you have not looked at your library yet.",
+    "rule": "405.5"
+   },
+   {
+    "what": "Then surveil 1: only you look at the top card and choose. Lab Bear in the graveyard is seen by all, next to Fell the Profane.",
+    "rule": "701.25a, 400.2"
+   }
+  ]
+ },
+ {
+  "id": "R5-160",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. Turn 6, Opp's turn, before attackers. You control 3 untapped Plains, no creatures; hand: Cathar Commando. Opp controls Lab Bear (able to attack), Lab Shrine and 1 untapped Plains; hand: Swords to Plowshares.",
+  "play": [
+   "Opp attacks you with Lab Bear.",
+   "In the declare attackers step you cast Cathar Commando ({1}{W}); it resolves. You block Lab Bear with it.",
+   "Declare blockers step: Opp casts Swords to Plowshares on Cathar Commando.",
+   "In response you pay {1} and sacrifice Cathar Commando, targeting Lab Shrine. Both players pass until the stack is empty. Damage step."
+  ],
+  "expect": [
+   {
+    "what": "Cathar Commando arrives before blocks and may block at once.",
+    "rule": "117.1a, 509.1a"
+   },
+   {
+    "what": "It can use its ability though it has just arrived: the cost has no tap symbol. It is in your graveyard before Opp can answer.",
+    "rule": "302.6, 602.2b, 701.21a"
+   },
+   {
+    "what": "Its ability resolves without it and destroys Lab Shrine.",
+    "rule": "113.7a"
+   },
+   {
+    "what": "Swords finds no legal target and does not resolve: Commando stays in the graveyard, not exile, and you gain no life.",
+    "rule": "608.2b"
+   },
+   {
+    "what": "Lab Bear remains blocked with no blocker left and deals no damage to you: you are still at 40.",
+    "rule": "509.1h"
+   }
+  ]
+ },
+ {
+  "id": "R5-161",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. Turn 7, your precombat main phase. You control Solemn Simulacrum (2/2, mana value 4) and Lab Bear, both since an earlier turn, untapped, and 4 untapped Mountains; hand: Embercleave. Opp controls no creatures and 3 untapped Swamps; hand: Fatal Push, Baleful Mastery. No permanent of Opp's has left the battlefield this turn.",
+  "play": [
+   "You attack Opp with Solemn Simulacrum and Lab Bear. No blocks.",
+   "Declare blockers step: you cast Embercleave with 4 Mountains; it resolves. Its trigger targets Solemn Simulacrum. You pass.",
+   "Opp casts Fatal Push ({B}) on Solemn Simulacrum; you pass; it resolves. You pass priority again.",
+   "Opp casts Baleful Mastery on Solemn Simulacrum for its alternative cost {1}{B}; you pass; it resolves. Both pass on the Embercleave trigger. Damage is dealt."
+  ],
+  "expect": [
+   {
+    "what": "With two attackers Embercleave costs {2}{R}{R}, four mana.",
+    "rule": "601.2f"
+   },
+   {
+    "what": "Fatal Push may target Solemn Simulacrum but does nothing on resolution: mana value 4 and no revolt for Opp.",
+    "rule": "608.2c, 608.2h, 601.2c"
+   },
+   {
+    "what": "Baleful Mastery for {1}{B}: you, the only opponent of its caster, draw one card first, then Solemn Simulacrum is exiled.",
+    "rule": "118.9, 608.2c"
+   },
+   {
+    "what": "Solemn Simulacrum was exiled, not put into the graveyard: its dies ability does not trigger and you draw nothing more.",
+    "rule": "700.4, 603.6c"
+   },
+   {
+    "what": "Embercleave's trigger does not resolve and can't be moved to Lab Bear; Embercleave stays on the battlefield unattached.",
+    "rule": "608.2b, 301.5b"
+   },
+   {
+    "what": "Lab Bear, without the Equipment, deals 2: Opp is at 38.",
+    "rule": "510.1a, 510.2"
+   }
+  ]
+ },
+ {
+  "id": "R5-162",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. Turn 6, your precombat main phase. You control 1 Forest and 4 Islands, untapped; your commander is in the command zone. Hand: Pond Prophet, Fierce Guardianship. Opp controls 3 Islands and 1 Mountain, untapped, and no commander; hand: Lightning Bolt and their own Fierce Guardianship.",
+  "play": [
+   "You cast Pond Prophet with the Forest and one Island. Opp tries to counter it with Fierce Guardianship, may not, and passes; it resolves.",
+   "With Pond Prophet's trigger on the stack you pass; Opp casts Lightning Bolt on Pond Prophet.",
+   "You cast Fierce Guardianship on Lightning Bolt with your 3 other Islands. Opp casts Fierce Guardianship on yours with 3 Islands. Everybody passes until the stack is empty."
+  ],
+  "expect": [
+   {
+    "what": "Opp's Fierce Guardianship has no legal target while Pond Prophet, a creature spell, is the only spell on the stack.",
+    "rule": "601.2c, 115.1"
+   },
+   {
+    "what": "Neither player may cast Fierce Guardianship for free; a commander in the command zone is not controlled. Each pays {2}{U}.",
+    "rule": "903.3d, 118.9"
+   },
+   {
+    "what": "Fierce Guardianship may target the other Fierce Guardianship, a noncreature spell; Opp's resolves first and counters yours.",
+    "rule": "405.5, 701.6a"
+   },
+   {
+    "what": "Lightning Bolt then resolves and kills Pond Prophet.",
+    "rule": "704.5g"
+   },
+   {
+    "what": "The trigger is still on the stack and draws you one card though Pond Prophet is dead.",
+    "rule": "113.7a"
+   }
+  ]
+ },
+ {
+  "id": "R5-163",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. Turn 6, your precombat main phase. You control Nissa, Who Shakes the World (5 loyalty, not used this turn) and Forests A and B, untapped, under your control since earlier turns. Hand: Ouroboroid. Opp has 1 Mountain untapped, Lightning Bolt in hand, no creatures.",
+  "play": [
+   "You tap Forest A and Forest B for mana and cast Ouroboroid; it resolves.",
+   "You activate Nissa's +1 targeting Forest A; it resolves.",
+   "Beginning of combat: Ouroboroid's trigger goes on the stack. You pass; Opp casts Lightning Bolt on Ouroboroid; it resolves. The trigger then resolves.",
+   "You attack Opp with Forest A. No blocks; damage. In the postcombat main phase you tap Forest A for mana."
+  ],
+  "expect": [
+   {
+    "what": "Each Forest gives {G}{G} with Nissa; the extra mana is there at once, without the stack, so two Forests pay {2}{G}{G}.",
+    "rule": "605.1b, 605.4a, 106.12a"
+   },
+   {
+    "what": "Nissa goes to 6. Forest A untaps and is a 3/3 Elemental land creature (0/0 with three counters) with vigilance and haste; Forest B is not a creature.",
+    "rule": "606.4, 613.4b, 613.4c"
+   },
+   {
+    "what": "Ouroboroid (1/3) dies to the Bolt, yet its trigger still resolves with X=1, its last power.",
+    "rule": "113.7a, 608.2h"
+   },
+   {
+    "what": "Only Forest A gets a counter: four counters, 4/4. Forest B gets none.",
+    "rule": "608.2c, 109.2"
+   },
+   {
+    "what": "Forest A hits for 4: Opp is at 36. It is still untapped, by vigilance.",
+    "rule": "702.20b, 510.2"
+   },
+   {
+    "what": "After combat Forest A, still a Forest, taps for {G}{G}.",
+    "rule": "205.1b, 605.4a"
+   }
+  ]
+ },
+ {
+  "id": "R5-164",
+  "status": "ok",
+  "setup": "3 seats (order You, Opp, Cara), 40 life each. Turn 7, your upkeep. You control 6 untapped Plains; hand: Enlightened Tutor; The Stasis Coffin is somewhere in your library. Opp controls Lab Dragon (able to attack on Opp's turn) and 1 Mountain; hand: Lightning Bolt. Cara has 1 untapped Mountain; hand: Lightning Bolt.",
+  "play": [
+   "In your upkeep you cast Enlightened Tutor and find The Stasis Coffin; it resolves. Draw step: you draw.",
+   "Main phase: you cast The Stasis Coffin ({3}); it resolves. You pass priority, Opp passes, and Cara casts Lightning Bolt on you.",
+   "In response you activate The Stasis Coffin ({2}, {T}, exile it). Everybody passes until the stack is empty. You end your turn.",
+   "Opp's turn: Opp tries to cast Lightning Bolt on you, then attacks you with Lab Dragon. You don't block. Damage step.",
+   "Play goes on, with no further actions, until your next turn begins."
+  ],
+  "expect": [
+   {
+    "what": "The Coffin is shown to everybody, goes on top after the shuffle, and is the card you draw this turn.",
+    "rule": "701.20a, 608.2c"
+   },
+   {
+    "what": "The Coffin can be used the turn it arrives: the wait for {T} costs applies to creatures only. It is exiled as part of the cost.",
+    "rule": "302.6, 602.2b"
+   },
+   {
+    "what": "Cara's Bolt does not resolve: you became an illegal target. You stay at 40.",
+    "rule": "608.2b, 702.16j"
+   },
+   {
+    "what": "On Opp's turn you can't be chosen as the target of Lightning Bolt.",
+    "rule": "702.16j, 601.2c"
+   },
+   {
+    "what": "Lab Dragon may still attack you; its 5 combat damage is prevented and you stay at 40.",
+    "rule": "702.16e, 702.16j"
+   },
+   {
+    "what": "The protection lasts through Opp's and Cara's turns and ends when your next turn begins, not at any cleanup step.",
+    "rule": "611.2a"
+   }
+  ]
+ },
+ {
+  "id": "R5-165",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. Turn 9, your precombat main phase. You control Nautiloid Ship (it entered last turn and exiled Opp's graveyard, which was exactly one Lab Bear card), 3 Plains and 6 Mountains, untapped; no creatures. Hand: Valor's Flagship, Surgehacker Mech. Opp controls Lab Dragon, untapped, and has nothing to respond with.",
+  "play": [
+   "You cycle Valor's Flagship with X=2, paying {2}{2}{W}. Both pass on everything until the stack is empty.",
+   "You cast Surgehacker Mech with the other four lands; it resolves. Its trigger targets Lab Dragon and resolves.",
+   "You crew Nautiloid Ship by tapping one Pilot token; it resolves. You try to crew Surgehacker Mech by tapping the other Pilot.",
+   "You attack Opp with Nautiloid Ship. Opp does not block. Damage is dealt; the ship's trigger resolves and you say yes, choosing Lab Bear."
+  ],
+  "expect": [
+   {
+    "what": "Cycling costs five mana with X=2. The token trigger goes above the draw and resolves first: two 1/1 Pilots, then you draw a card.",
+    "rule": "107.3a, 702.29a, 702.29c, 603.3b"
+   },
+   {
+    "what": "Surgehacker Mech deals 4 to Lab Dragon: it counts itself and Nautiloid Ship; Valor's Flagship in the graveyard does not count. Lab Dragon (5/5) survives.",
+    "rule": "608.2h, 109.2, 704.5g"
+   },
+   {
+    "what": "A Pilot made this turn may crew, and alone it is enough for crew 3 (1+2).",
+    "rule": "702.122a, 302.6"
+   },
+   {
+    "what": "The second Pilot counts as 3 and can't pay crew 4 for Surgehacker Mech by itself; refused.",
+    "rule": "702.122a, 118.3"
+   },
+   {
+    "what": "Nautiloid Ship hits for 5: Opp is at 35.",
+    "rule": "510.2, 301.7b"
+   },
+   {
+    "what": "Opp's Lab Bear card enters from exile under your control; Opp remains its owner.",
+    "rule": "607.2a, 110.2, 110.2a"
+   }
+  ]
+ },
+ {
+  "id": "R5-166",
+  "status": "ok",
+  "setup": "4 seats, 40 life each. Turn 9, your precombat main phase. You control Siege-Gang Lieutenant, Elegy Acolyte and two 1/1 red Goblin tokens A and B (made on an earlier turn), all under your control since then and untapped, and 2 untapped Mountains. Your commander is in the command zone. No opponent has creatures or anything to respond with. No permanent has left the battlefield this turn.",
+  "play": [
+   "You go to combat (nothing should trigger). You attack Opp with Elegy Acolyte and Cara with Goblin A. No blocks. Damage is dealt.",
+   "With the Elegy Acolyte triggers on the stack you activate Siege-Gang Lieutenant: {2}, sacrificing Siege-Gang Lieutenant itself, targeting Dani. Everybody passes until the stack is empty.",
+   "You do nothing else and go to your end step; the trigger there resolves."
+  ],
+  "expect": [
+   {
+    "what": "No Goblins are made at the beginning of combat: with your commander in the command zone the lieutenant ability doesn't even trigger.",
+    "rule": "603.4, 903.3d"
+   },
+   {
+    "what": "Opp is at 36 and Cara at 39; Acolyte's lifelink puts you at 44.",
+    "rule": "510.2, 702.15b"
+   },
+   {
+    "what": "Elegy Acolyte triggers twice, once for each player who was dealt combat damage in that step.",
+    "rule": "603.2c"
+   },
+   {
+    "what": "Siege-Gang Lieutenant is a Goblin and may pay for its own ability; the ability still deals 1 to Dani (39), before the Acolyte triggers resolve. You gain no life from it and no third trigger follows, as it is not combat damage.",
+    "rule": "113.7a, 602.2b, 405.5"
+   },
+   {
+    "what": "The two triggers together draw you 2 cards and cost you 2 life: you are at 42.",
+    "rule": "608.2c, 119.3"
+   },
+   {
+    "what": "In your end step the void ability triggers, since a nonland permanent left the battlefield this turn, and makes exactly one 2/2 colorless Robot artifact creature token.",
+    "rule": "603.4, 608.2i"
+   }
+  ]
+ }
+]

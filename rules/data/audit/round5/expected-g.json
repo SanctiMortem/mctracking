@@ -1,0 +1,870 @@
+[
+ {
+  "id": "R5-167",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. Opp's turn 6, first main phase. You: battlefield Mondrak, Glory Dominus (there since an earlier turn, untapped), Lab Relic, 3 Plains, all untapped; hand Teferi's Protection, Bovine Intervention. Opp: battlefield Lab Bear (there since an earlier turn), 2 Plains; hand Bovine Intervention (Opp's own copy).",
+  "play": [
+   "Opp taps 2 Plains and casts Bovine Intervention targeting Mondrak. Opp passes.",
+   "You respond: tap 3 Plains, cast Teferi's Protection. Both pass; it resolves.",
+   "Both pass; Opp's Bovine Intervention tries to resolve.",
+   "Opp goes to combat and attacks You with Lab Bear. No other plays. Opp ends the turn.",
+   "Your turn: untap step, no play in upkeep, draw. In your first main phase tap 2 Plains, cast Bovine Intervention targeting your own Lab Relic. Both pass; it resolves."
+  ],
+  "expect": [
+   {
+    "what": "When Teferi's Protection resolves, Mondrak, Lab Relic and all 3 Plains phase out; Teferi's Protection goes to exile, not to your graveyard. Nothing sees Mondrak or the Relic leave the battlefield.",
+    "rule": "702.26b, 702.26d, 608.2c"
+   },
+   {
+    "what": "Opp's Bovine Intervention has its only target phased out, so it doesn't resolve: Mondrak is not destroyed, nobody gets an Ox, and the card goes to Opp's graveyard.",
+    "rule": "608.2b, 702.26b"
+   },
+   {
+    "what": "Lab Bear may legally attack You, but its 2 combat damage is prevented; You stay at 40.",
+    "rule": "702.16j, 702.16e"
+   },
+   {
+    "what": "At the start of your untap step Mondrak, Lab Relic and the 3 Plains phase in together before the untapping, so the 3 Plains tapped for Teferi's Protection are untapped afterwards and Mondrak can attack this turn.",
+    "rule": "502.1, 702.26a, 702.26d"
+   },
+   {
+    "what": "Your own Bovine Intervention destroys Lab Relic and You get exactly two 2/2 white Ox tokens, because You control the Relic and the phased-in Mondrak doubles the one token.",
+    "rule": "614.1a, 111.2, 702.26c"
+   }
+  ]
+ },
+ {
+  "id": "R5-168",
+  "status": "ok",
+  "setup": "4 seats, 40 life each. Your turn 7, first main phase, stack empty. You: Tyvar the Bellicose, Haldir, Lórien Lieutenant (cast on an earlier turn with X=2, so two +1/+1 counters, 2/2) and Llanowar Elves, all there since earlier turns and untapped; 5 untapped Forests; hand Vitalize. No opponent controls a creature.",
+  "play": [
+   "Cast Vitalize, paying {G} with the mana ability of Llanowar Elves. Everybody passes until the stack is empty.",
+   "Activate Haldir's pump ability, paying {5}{G} with the 5 Forests and a second activation of Llanowar Elves. Everybody passes; it resolves.",
+   "Go to combat. Declare Tyvar attacking Opp and Haldir attacking Cara; Llanowar Elves (tapped) stays home. Everybody passes; no blocks; damage."
+  ],
+  "expect": [
+   {
+    "what": "Tapping Llanowar Elves for Vitalize makes the ability it has from Tyvar trigger; that trigger is put on the stack above Vitalize and resolves first: one +1/+1 counter, Llanowar Elves is 2/2 while Vitalize is still on the stack. The counter ability is not a mana ability and uses the stack.",
+    "rule": "605.3b, 605.1b, 603.3, 405.5"
+   },
+   {
+    "what": "Vitalize untaps Llanowar Elves, so it can be tapped for {G} again; the second time gives mana but no second trigger and no second counter this turn.",
+    "rule": "603.2, 602.5a"
+   },
+   {
+    "what": "Haldir's ability counts Haldir's 2 counters as it resolves and affects the other Elves only: Tyvar becomes 7/6 with vigilance, Llanowar Elves 4/4 (1/1, one counter, +2/+2) with vigilance, Haldir stays 2/2.",
+    "rule": "611.2c, 611.2d, 608.2h"
+   },
+   {
+    "what": "Tyvar and Haldir attack without tapping, and Tyvar's attack ability triggers only once for both although they attack different players; Tyvar and Haldir gain deathtouch, the Llanowar Elves that stayed home does not.",
+    "rule": "702.20b, 603.2c, 508.1b"
+   },
+   {
+    "what": "Combat damage: Opp goes to 33 and Cara to 38; Dani stays at 40.",
+    "rule": "510.2, 120.3a"
+   }
+  ]
+ },
+ {
+  "id": "R5-169",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. Your turn 5, first main phase, stack empty. You: 3 untapped Mountains; hand Lightning Bolt, Untimely Malfunction. Opp: 3 untapped Islands; hand You Find the Villains' Lair. No creatures.",
+  "play": [
+   "You tap 1 Mountain and cast Lightning Bolt targeting Opp. You pass.",
+   "Opp taps 3 Islands and casts You Find the Villains' Lair with the counter mode, targeting Lightning Bolt. Opp passes.",
+   "You tap the other 2 Mountains and cast Untimely Malfunction with the second mode (change a target), targeting You Find the Villains' Lair. Both pass until the stack is empty; as Untimely Malfunction resolves, name itself as the new target."
+  ],
+  "expect": [
+   {
+    "what": "You announce only Untimely Malfunction's mode and its target (the Villains' Lair spell) while casting; the new target for the Lair is asked of You only when Untimely Malfunction resolves.",
+    "rule": "601.2b, 601.2c, 608.2d"
+   },
+   {
+    "what": "At that moment the only other legal target for the Lair is Untimely Malfunction itself, which is still on the stack while it resolves. The Lair can't be made to target itself, and since a legal change exists You can't leave it on Lightning Bolt.",
+    "rule": "115.7a, 115.5, 608.2n"
+   },
+   {
+    "what": "Untimely Malfunction then goes to your graveyard as it finishes. When You Find the Villains' Lair comes to resolve, its target is gone, so it doesn't resolve: nothing is countered and it goes to Opp's graveyard.",
+    "rule": "608.2n, 608.2b"
+   },
+   {
+    "what": "Lightning Bolt then resolves: Opp goes to 37.",
+    "rule": "405.5, 120.3a"
+   }
+  ]
+ },
+ {
+  "id": "R5-170",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. Your turn 5, first main phase, stack empty. You: Ba Sing Se (untapped, played on an earlier turn), 3 untapped Forests. Opp: 1 untapped Plains; hand Swords to Plowshares. No creatures.",
+  "play": [
+   "You tap 3 Forests for {2}{G}, tap Ba Sing Se, and activate its earthbend ability targeting Ba Sing Se itself. You pass.",
+   "With the ability on the stack Opp tries to cast Swords to Plowshares on Ba Sing Se; this must be refused. Opp passes; the ability resolves.",
+   "You pass priority in the main phase; Opp now taps the Plains and casts Swords to Plowshares targeting Ba Sing Se. Both pass until the stack is empty."
+  ],
+  "expect": [
+   {
+    "what": "Ba Sing Se is a legal target for its own ability even though it was tapped for the cost; only lands You control are offered.",
+    "rule": "601.2c, 602.2b, 701.66a"
+   },
+   {
+    "what": "While the ability is on the stack Ba Sing Se is still not a creature, so Swords to Plowshares can't target it.",
+    "rule": "601.2c, 115.1a"
+   },
+   {
+    "what": "After it resolves Ba Sing Se is a 2/2 creature with haste (0/0 base with two +1/+1 counters), still a land with its abilities, and still tapped.",
+    "rule": "701.66a, 613.1d, 613.4b, 613.4c"
+   },
+   {
+    "what": "Swords to Plowshares exiles it and You gain 2 life, its last power: You are at 42.",
+    "rule": "608.2h, 119.3"
+   },
+   {
+    "what": "Being exiled sets off the earthbend return: Ba Sing Se comes back from exile under your control tapped, although You control basic lands that would let it enter untapped by its own text. It is a new object: a plain land, no counters, not a creature.",
+    "rule": "701.66a, 603.7c, 110.5b, 400.7, 122.2"
+   }
+  ]
+ },
+ {
+  "id": "R5-171",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. Your turn 7, first main phase, stack empty. You: Ojer Axonil, Deepest Might (untapped, there since an earlier turn), 4 Mountains, 2 Swamps, all untapped; no land played yet; hand Lightning Bolt, Deadly Dispute; library with at least 5 cards. Opp: no creatures, no plays.",
+  "play": [
+   "Tap 1 Mountain, cast Lightning Bolt targeting Opp. Keep priority.",
+   "Tap 2 Swamps, cast Deadly Dispute, sacrificing Ojer Axonil as the additional cost. Both pass until the stack is empty.",
+   "Still in the main phase, with 3 untapped Mountains, try to activate the last ability of Temple of Power."
+  ],
+  "expect": [
+   {
+    "what": "Axonil's death trigger goes on the stack above Deadly Dispute, because the sacrifice was a cost paid while casting. The order of resolution is: Axonil's trigger, Deadly Dispute, Lightning Bolt.",
+    "rule": "601.2h, 603.3, 405.5"
+   },
+   {
+    "what": "Axonil's card returns under your control with its back face up: Temple of Power, a land, tapped, on the battlefield before You draw the two cards. It isn't a land play: You may still play a land this turn.",
+    "rule": "712.11a, 712.6d, 305.4"
+   },
+   {
+    "what": "Deadly Dispute then draws You 2 cards and makes one Treasure token.",
+    "rule": "608.2c, 111.10a"
+   },
+   {
+    "what": "Lightning Bolt deals only 3 damage, not 4, because Axonil is no longer there when the damage is dealt: Opp is at 37.",
+    "rule": "614.1a, 120.4, 120.3a"
+   },
+   {
+    "what": "The Temple's transform ability is refused: the Temple is tapped, and besides only 3 noncombat damage has been dealt by your red sources this turn.",
+    "rule": "107.5, 602.2, 118.3"
+   }
+  ]
+ },
+ {
+  "id": "R5-172",
+  "status": "ok",
+  "setup": "3 seats, 40 life each. Opp's turn 9, first main phase, stack empty. Opp: 9 untapped Forests, Lab Elf 1/1; hand Apex Altisaur. You: Lab Dragon 5/5, 3 untapped Mountains; hand Deflecting Swat; You control no commander. Cara: Lab Bear 2/2.",
+  "play": [
+   "Opp taps 9 Forests and casts Apex Altisaur. Everybody passes; it resolves.",
+   "Its enters ability triggers; Opp targets your Lab Dragon. Opp passes.",
+   "You tap 3 Mountains and cast Deflecting Swat targeting that triggered ability. Everybody passes; as Swat resolves You choose Cara's Lab Bear as the new target.",
+   "Everybody passes; the enters ability resolves. When enrage triggers, Opp targets your Lab Dragon; everybody passes. When enrage triggers again, Opp chooses no target; everybody passes."
+  ],
+  "expect": [
+   {
+    "what": "Deflecting Swat costs {2}{R} here, as You control no commander.",
+    "rule": "118.9, 601.2f"
+   },
+   {
+    "what": "The new target must be a creature Opp doesn't control, since Opp controls the ability: Cara's Lab Bear and your own Lab Dragon are possible, Opp's Lab Elf and the Altisaur are not. You also can't reduce the ability to no target.",
+    "rule": "115.7d, 601.2c"
+   },
+   {
+    "what": "The Altisaur fights Lab Bear: Lab Bear is dealt 10 and dies, the Altisaur has 2 damage. Lab Dragon isn't touched by this ability.",
+    "rule": "701.14a, 120.3e, 704.5g"
+   },
+   {
+    "what": "That damage triggers enrage, controlled by Opp; the Altisaur fights Lab Dragon, which dies to 10 damage, while the Altisaur is dealt 5 more (7 in total) and survives as a 10/10.",
+    "rule": "603.2, 701.14a, 120.6, 704.5g"
+   },
+   {
+    "what": "The 5 damage triggers enrage once more; Opp may choose zero targets, and then no fight happens. Final board: Altisaur with 7 damage and Lab Elf alive, no creatures left for You and Cara.",
+    "rule": "115.6, 603.2c"
+   }
+  ]
+ },
+ {
+  "id": "R5-173",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. Your turn 6, first main phase, stack empty. You: Yarus, Roar of the Old Gods (there since an earlier turn), 3 untapped Forests; hand Hooded Hydra; library with at least 5 cards. Opp: 1 untapped Mountain, no creatures; hand Lightning Bolt.",
+  "play": [
+   "Tap 3 Forests, cast Hooded Hydra face down with morph. Both pass; it resolves.",
+   "Combat: attack Opp with the face-down creature only. Both pass, no blocks, damage; both pass on the trigger.",
+   "In your second main phase You pass priority; Opp taps the Mountain and casts Lightning Bolt on the face-down creature. Both pass until the stack is empty."
+  ],
+  "expect": [
+   {
+    "what": "The Hydra is cast face down for {3}; no value of X is asked, and it enters as a nameless 2/2 without counters.",
+    "rule": "702.37a, 702.37c, 708.3"
+   },
+   {
+    "what": "It may attack at once, because Yarus gives your other creatures haste. Opp goes to 38 and You draw exactly one card.",
+    "rule": "702.10b, 510.2, 603.2"
+   },
+   {
+    "what": "Lightning Bolt kills the 2/2; the card is shown to everybody as it goes to the graveyard. No Snakes are created: the Hydra had no abilities when it died.",
+    "rule": "708.9, 708.2a, 603.10a"
+   },
+   {
+    "what": "Yarus's trigger returns the card face down and then turns it face up at once, with no morph cost paid: it ends as a face-up Hooded Hydra.",
+    "rule": "608.2c, 708.8"
+   },
+   {
+    "what": "As it is turned face up it gets five +1/+1 counters, without using the stack: it is a 5/5, and is never put into the graveyard as a 0/0.",
+    "rule": "708.11, 613.4c, 704.3"
+   }
+  ]
+ },
+ {
+  "id": "R5-174",
+  "status": "ok",
+  "setup": "4 seats, 40 life each. Your turn 8, first main phase. You: Ilharg, the Raze-Boar (there since an earlier turn, untapped), Conjurer's Closet, 5 Mountains; hand Lab Dragon (a creature card). No opponent controls a creature; nobody else plays anything.",
+  "play": [
+   "Go to combat; declare Ilharg attacking Opp. Ilharg's trigger resolves: put Lab Dragon from hand onto the battlefield, attacking Cara.",
+   "No blocks; combat damage. No plays in the second main phase; go to the end step.",
+   "Two abilities of yours trigger. Put Ilharg's delayed return of Lab Dragon on the stack first and Conjurer's Closet, targeting Lab Dragon, on top of it. Everybody passes; choose to exile Lab Dragon with the Closet. Everybody passes on the other ability."
+  ],
+  "expect": [
+   {
+    "what": "Lab Dragon enters tapped and attacking, and You choose which opponent it attacks (Opp, Cara or Dani), not necessarily the player Ilharg attacks.",
+    "rule": "508.4, 802.2"
+   },
+   {
+    "what": "Combat damage: Opp goes to 34, Cara to 35, Dani stays at 40.",
+    "rule": "510.2, 120.3a"
+   },
+   {
+    "what": "At the end step both abilities trigger at the same time and You, controlling both, choose their order; the Closet's target is chosen as it goes on the stack and Lab Dragon is legal.",
+    "rule": "603.3b, 603.3d"
+   },
+   {
+    "what": "The Closet exiles Lab Dragon and returns it at once under your control, untapped, as a new object.",
+    "rule": "400.7, 110.5b, 400.7j"
+   },
+   {
+    "what": "Ilharg's delayed ability then resolves and does nothing to the new Lab Dragon: it is not returned to hand and is still on your battlefield at the end of the turn.",
+    "rule": "603.7c, 400.7"
+   }
+  ]
+ },
+ {
+  "id": "R5-175",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. Your turn 5, first main phase, stack empty. You: The Ozolith (no counters), 4 untapped Forests; hand Toph, the Blind Bandit. Opp: Haywire Mite, 1 untapped Mountain, 1 untapped Forest; hand Lightning Bolt.",
+  "play": [
+   "Tap 3 Forests, cast Toph, the Blind Bandit; both pass. Its enters ability targets the fourth, untapped Forest; both pass.",
+   "You pass priority; Opp taps the Mountain and casts Lightning Bolt on that animated Forest; both pass; it resolves.",
+   "Two abilities of yours trigger: put the earthbend return on the stack first, The Ozolith's ability on top; both pass on each.",
+   "Go to combat. The Ozolith's combat ability triggers, targeting Toph. You pass; in response Opp taps the Forest for {G}, sacrifices Haywire Mite and targets The Ozolith. Both pass until the stack is empty; if asked, You choose to move the counters."
+  ],
+  "expect": [
+   {
+    "what": "After the earthbend the Forest is a 2/2 land creature with haste and Toph is 2/3, as its power counts the two +1/+1 counters on your land.",
+    "rule": "701.66a, 208.2a, 613.4a"
+   },
+   {
+    "what": "When the Forest dies, The Ozolith gets two +1/+1 counters (as many as the Forest last had). They are not on a land, so Toph is 0/3.",
+    "rule": "603.10a, 608.2h, 122.2, 208.2a"
+   },
+   {
+    "what": "The Forest card returns tapped under your control as an ordinary noncreature Forest without counters.",
+    "rule": "701.66a, 603.7c, 400.7"
+   },
+   {
+    "what": "Haywire Mite's death trigger is put on the stack above the Mite's own exile ability, as the sacrifice was a cost, and resolves first: Opp goes to 42. Then The Ozolith is exiled.",
+    "rule": "601.2h, 602.2b, 603.3, 405.5"
+   },
+   {
+    "what": "The Ozolith's combat ability is still on the stack but moves nothing: the counters ceased to exist with The Ozolith, and Toph stays 0/3.",
+    "rule": "113.7a, 122.2, 122.5"
+   }
+  ]
+ },
+ {
+  "id": "R5-176",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. Your turn 6, first main phase. You: Toski, Bearer of Secrets and Lab Bear, both there since earlier turns and untapped; library with at least 5 cards. Opp: 1 untapped Plains, no creatures; hand Swords to Plowshares.",
+  "play": [
+   "Go to combat. First try to declare Lab Bear alone as an attacker; this must be refused. Then declare Toski and Lab Bear attacking Opp. Both pass; no blocks; combat damage.",
+   "Two draw abilities trigger. You pass priority; with both on the stack Opp taps the Plains and casts Swords to Plowshares on Toski. Both pass until the stack is empty."
+  ],
+  "expect": [
+   {
+    "what": "An attack without Toski is illegal: it is able to attack and has to.",
+    "rule": "508.1d"
+   },
+   {
+    "what": "Toski and Lab Bear deal 1 and 2 combat damage: Opp is at 37. Toski's ability triggers twice, once for each of the two creatures.",
+    "rule": "510.2, 603.2c"
+   },
+   {
+    "what": "Swords to Plowshares exiles Toski; indestructible doesn't help, because nothing is being destroyed. You gain 1 life: You are at 41.",
+    "rule": "702.12b, 608.2h, 119.3"
+   },
+   {
+    "what": "Both draw abilities still resolve after Toski has left the battlefield: You draw 2 cards in total.",
+    "rule": "113.7a"
+   }
+  ]
+ },
+ {
+  "id": "R5-177",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. Your turn 7, first main phase, stack empty, no land played yet. You: Turntimber Sower, Evendo Brushrazer, Lab Bear, Lab Elf (all there since earlier turns, untapped), exactly 2 untapped Forests (A and B); empty graveyard; library from the top: Lightning Bolt, Sol Ring, Mountain, then other cards. Opp: no plays.",
+  "play": [
+   "Tap Evendo Brushrazer and sacrifice Forest A for {R}{R}. Put the Brushrazer's trigger on the stack first and the Sower's on top; both pass on each.",
+   "Cast the exiled Lightning Bolt with one floating {R}, targeting Opp; both pass.",
+   "Activate Turntimber Sower: target the Forest card in your graveyard, tap Forest B for {G}, sacrifice the Plant token, Lab Bear and Lab Elf. Both pass until the stack is empty.",
+   "Cast the exiled Sol Ring with the remaining floating {R}; both pass. Play the exiled Mountain as your land. Then try to play the Forest from your hand."
+  ],
+  "expect": [
+   {
+    "what": "Sacrificing Forest A causes two triggers, one of each creature: a 0/1 green Plant token is created and Lightning Bolt is exiled from the top of the library. The {R}{R} is added at once, without the stack, and stays available through the main phase.",
+    "rule": "605.3b, 603.3b, 106.4, 701.21a"
+   },
+   {
+    "what": "Lightning Bolt is cast from exile for its normal cost {R}; Opp goes to 37.",
+    "rule": "601.3, 601.2f, 120.3a"
+   },
+   {
+    "what": "For the Sower's cost the Brushrazer triggers exactly twice, for Lab Bear and Lab Elf; the Plant is a token and doesn't count. Both triggers resolve before the Sower's ability and exile Sol Ring and Mountain. The Sower makes no new Plant.",
+    "rule": "601.2h, 602.2b, 603.2c, 405.5"
+   },
+   {
+    "what": "The Sower's ability returns the Forest card to your hand.",
+    "rule": "608.2c, 404.1"
+   },
+   {
+    "what": "Sol Ring may be cast from exile for {1} (paid with the floating {R}) and the Mountain may be played from exile; that uses the land play of the turn, so playing the returned Forest is refused.",
+    "rule": "305.2, 305.2b, 116.2a, 106.4"
+   }
+  ]
+ },
+ {
+  "id": "R5-178",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. Opp's turn 6, first main phase, stack empty. You: Lab Dragon 5/5, Lab Bear 2/2, Lab Elf 1/1 (there since earlier turns), 2 untapped Islands; hand U.S.S. Defiant, Mirror Migrant. Opp: 1 untapped Plains, no creatures; hand Swords to Plowshares.",
+  "play": [
+   "Opp taps the Plains and casts Swords to Plowshares on Lab Dragon. Opp passes.",
+   "You tap 2 Islands and cast U.S.S. Defiant with flash. Both pass; it resolves. Its enters ability targets Lab Dragon. Both pass; it resolves.",
+   "Both pass; Swords to Plowshares tries to resolve. Opp ends the turn without attacking.",
+   "Your turn: untap, draw. In the first main phase activate station three times, letting each resolve: tap Lab Dragon, then Lab Bear, then Lab Elf.",
+   "Go to combat, attack Opp with U.S.S. Defiant; no blocks."
+  ],
+  "expect": [
+   {
+    "what": "The Defiant and Lab Dragon phase out; Swords to Plowshares then has no legal target and doesn't resolve: Lab Dragon isn't exiled and You stay at 40.",
+    "rule": "702.26b, 608.2b"
+   },
+   {
+    "what": "In your untap step both phase in before the untapping; the Defiant's enters ability doesn't trigger again.",
+    "rule": "502.1, 702.26a, 702.26d"
+   },
+   {
+    "what": "Station puts 5, then 2, then 1 charge counters on the Defiant. At 5 and at 7 counters it is still a noncreature artifact; with the 8th it is a 5/5 artifact creature with flying.",
+    "rule": "702.184a, 722.2b, 722.2a"
+   },
+   {
+    "what": "The Defiant can attack this turn: You have controlled it continuously since the turn began, and phasing in doesn't count as coming under your control.",
+    "rule": "302.6, 702.26d"
+   },
+   {
+    "what": "Its 5 combat damage puts Opp at 35.",
+    "rule": "510.2, 120.3a"
+   }
+  ]
+ },
+ {
+  "id": "R5-179",
+  "status": "ok",
+  "setup": "4 seats, 40 life each. Your turn 13, first main phase. You: Wall of Junk, The Pride of Hull Clade, Lab Bear 2/2, all there since earlier turns and untapped; Sol Ring, 2 Islands, 4 Plains, 7 Forests, all untapped; hand Dusk // Dawn; graveyard exactly one card: Lab Dragon (a creature card, 5/5); library with at least 25 cards. Opp: Lab Dragon 5/5. Cara: Lab Bear 2/2. Dani: no creatures. Nobody else plays anything.",
+  "play": [
+   "Activate The Pride of Hull Clade's ability targeting The Pride of Hull Clade: Sol Ring for {2}, 2 Islands for {U}{U}. Everybody passes.",
+   "Combat: attack Opp with The Pride of Hull Clade only. Opp doesn't block. Damage; everybody passes on the draw trigger.",
+   "Second main phase: cast Dusk from hand with 2 Plains and 2 Forests ({2}{W}{W}). Everybody passes.",
+   "Cast Dawn from your graveyard with 2 Plains and 3 Forests ({3}{W}{W}). Everybody passes.",
+   "Cast The Pride of Hull Clade from hand with the last 2 Forests. Everybody passes."
+  ],
+  "expect": [
+   {
+    "what": "The Pride may attack despite its defender ability; as a 3/15 it takes Opp to 37 and You draw 15 cards.",
+    "rule": "702.3b, 611.2c, 608.2h, 120.3a"
+   },
+   {
+    "what": "Dusk destroys your own Pride (power 3 until end of turn) and Opp's Lab Dragon. Wall of Junk (0/7), your Lab Bear and Cara's Lab Bear survive.",
+    "rule": "701.8a, 613.4c"
+   },
+   {
+    "what": "Dawn may be cast from the graveyard, for {3}{W}{W}, and returns The Pride to your hand, since as a card in the graveyard its power is 2 again. Lab Dragon (power 5) stays in the graveyard.",
+    "rule": "702.127a, 400.7, 709.3b"
+   },
+   {
+    "what": "Dusk // Dawn goes to exile after Dawn resolves, not to the graveyard.",
+    "rule": "702.127a"
+   },
+   {
+    "what": "The Pride now costs {1}{G}: Wall of Junk 7 and Lab Bear 2 give a total toughness of 9, taken from the generic 10; the {G} is not reduced and The Pride's own toughness doesn't count while it is a spell.",
+    "rule": "601.2f, 118.7a, 107.3c"
+   }
+  ]
+ },
+ {
+  "id": "R5-180",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. Opp's turn 4, first main phase, stack empty. You: 3 untapped Plains; hand Aven Interrupter. Opp: 1 untapped Mountain and no other permanents; hand Lightning Bolt, Mountain (land not played yet).",
+  "play": [
+   "Opp taps the Mountain and casts Lightning Bolt targeting You. Opp passes.",
+   "You tap 3 Plains and cast Aven Interrupter with flash. Both pass; it resolves. Its enters ability targets Lightning Bolt. Both pass.",
+   "Opp plays the second Mountain and tries to cast the plotted Lightning Bolt this same turn; this must be refused. Opp ends the turn.",
+   "Your turn: no plays and no attack; during it Opp tries to cast Lightning Bolt from exile; this must be refused.",
+   "Opp's next turn, upkeep: Opp tries to cast Lightning Bolt from exile; refused. First main phase, stack empty, no land played: Opp casts it from exile targeting Aven Interrupter, tapping both Mountains. Both pass."
+  ],
+  "expect": [
+   {
+    "what": "Aven Interrupter's ability exiles the Lightning Bolt spell; it never resolves, You stay at 40, and the card lies face up in exile as a plotted card that Opp, its owner, may cast later.",
+    "rule": "702.170c, 608.2c"
+   },
+   {
+    "what": "Opp can't cast it in the turn it became plotted, not on your turn, and not in the upkeep: although it is an instant it needs Opp's main phase and an empty stack.",
+    "rule": "702.170d"
+   },
+   {
+    "what": "On Opp's next turn it costs Opp exactly {2} in total: nothing for the mana cost, plus the increase from Aven Interrupter for a spell cast from exile.",
+    "rule": "702.170d, 601.2f, 118.9"
+   },
+   {
+    "what": "Its target is chosen anew: Aven Interrupter is dealt 3 damage and dies.",
+    "rule": "601.2c, 704.5g"
+   },
+   {
+    "what": "This time Lightning Bolt goes to Opp's graveyard, not back to exile.",
+    "rule": "608.2n"
+   }
+  ]
+ },
+ {
+  "id": "R5-181",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. Your turn 5, first main phase, stack empty. You: Cid, Freeflier Pilot and Kolodin, Triumph Caster, both there since earlier turns and untapped; 2 untapped Plains, 1 untapped Mountain; Smuggler's Copter (cost {2}, Vehicle 3/3 with flying, crew 1, loots when it attacks or blocks) in your graveyard; hand empty; library with at least 5 cards. Opp: 1 untapped Plains, no creatures; hand Swords to Plowshares.",
+  "play": [
+   "Tap 2 Plains and Cid: activate Cid's last ability targeting Smuggler's Copter in your graveyard. Both pass.",
+   "Tap the Mountain, cast Smuggler's Copter. Both pass; it enters and Kolodin's Vehicle ability triggers. You pass.",
+   "With the trigger on the stack Opp tries to cast Swords to Plowshares on Smuggler's Copter; this must be refused. Opp passes; the trigger resolves.",
+   "Go to combat and attack Opp with Smuggler's Copter only, without crewing. Loot trigger: draw a card and discard it. Opp doesn't block and plays nothing. Damage. End the turn."
+  ],
+  "expect": [
+   {
+    "what": "Smuggler's Copter returns from the graveyard to your hand and is then cast for a total of {1}: Cid reduces the cost although Cid is tapped.",
+    "rule": "601.2f, 118.7a"
+   },
+   {
+    "what": "Kolodin's ability uses the stack; until it resolves Smuggler's Copter is not a creature, so Swords to Plowshares can't target it.",
+    "rule": "603.3, 601.2c, 208.3"
+   },
+   {
+    "what": "When it resolves Smuggler's Copter is an artifact creature 3/3 with flying until end of turn, with nobody tapped to crew it.",
+    "rule": "301.7b, 613.1d"
+   },
+   {
+    "what": "It can attack in the turn it entered, since Kolodin gives it haste; Opp goes to 37.",
+    "rule": "702.10b, 302.6, 510.2"
+   },
+   {
+    "what": "After the cleanup step it is no longer a creature: on Opp's turn it could block only if You crewed it.",
+    "rule": "514.2, 506.3, 702.122a"
+   }
+  ]
+ },
+ {
+  "id": "R5-182",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. Your turn 7, first main phase, stack empty. You: Tempestra, Dame of Games (there since an earlier turn, untapped), Marketback Walker (cast earlier with X=2, two +1/+1 counters, 2/2), 3 Forests and 3 Mountains, untapped; hand Dr. Leonard \"Bones\" McCoy; graveyard exactly one card: a Forest; library with at least 5 cards. Opp: no plays.",
+  "play": [
+   "Tap 3 Forests, cast Dr. McCoy. Both pass; choose the second mode of the enters ability for Marketback Walker. Both pass.",
+   "Tap 3 Mountains and Tempestra, sacrifice Marketback Walker: activate Tempestra targeting Dr. McCoy. Put the Walker's draw trigger and McCoy's trigger on the stack in any order; both pass on each, then on Tempestra's ability.",
+   "The token's enters ability: first mode, targeting the Forest card in your graveyard. Both pass.",
+   "No attack. Go to the end step; the two abilities that trigger there are put on the stack in any order; both pass on each."
+  ],
+  "expect": [
+   {
+    "what": "Marketback Walker dies as a cost, so its triggers resolve before the copy is made: You draw 2 cards, for the two counters it last had.",
+    "rule": "601.2h, 603.3, 603.10a, 608.2h"
+   },
+   {
+    "what": "The token is a Dr. McCoy that isn't legendary, with haste: You keep both McCoys and nothing goes to the graveyard for the legend rule.",
+    "rule": "707.2, 704.5j"
+   },
+   {
+    "what": "The token's own enters ability triggers. For the first mode the Forest and Marketback Walker are both legal targets; Dr. McCoy itself could never be one. With the Forest chosen it returns to your hand.",
+    "rule": "603.6a, 700.2b, 601.2c"
+   },
+   {
+    "what": "At the beginning of the end step the sacrifice of the token and the return of Marketback Walker trigger together, and You choose their order. The token is sacrificed; the original Dr. McCoy stays.",
+    "rule": "603.3b, 603.7"
+   },
+   {
+    "what": "Marketback Walker returns with X=0 but enters with one +1/+1 counter from McCoy: it is a 1/1 and survives, with none of its old counters.",
+    "rule": "107.3g, 122.6, 122.2, 704.5f"
+   }
+  ]
+ },
+ {
+  "id": "R5-183",
+  "status": "ok",
+  "setup": "4 seats, 40 life each. Your turn 8, first main phase, stack empty. You: Commander Spock and Sam Kirk, Xenoanthropologist, both there since earlier turns and untapped; exactly 5 untapped lands: 1 Forest, 1 Plains, 3 Islands; hand Starfleet Communicator, Mountain, Swamp; library from the top: Llanowar Elves, Sol Ring, then other cards. No opponent controls a creature or plays anything.",
+  "play": [
+   "Tap 3 Islands, cast Starfleet Communicator. Everybody passes on the cast trigger, on the copy and on the original.",
+   "Tap the Plains: equip one Communicator to Spock. Tap the Forest: equip the other to Sam Kirk. Everybody passes on each.",
+   "Combat: attack Opp with Spock only. Two abilities trigger: put the ability from the Communicator on the stack first and Spock's own on top.",
+   "Everybody passes; Spock's ability reveals Llanowar Elves: cast it free of charge. Everybody passes until the stack is empty. For the Communicator's ability put the Mountain onto the battlefield. No blocks; damage."
+  ],
+  "expect": [
+   {
+    "what": "Casting Starfleet Communicator gives You two of them: the copy resolves first and becomes a token. The copy isn't cast, so there is no third one.",
+    "rule": "707.10, 707.10f, 608.3f"
+   },
+   {
+    "what": "Llanowar Elves (mana value 1) may be cast because You control 3 differently named lands. It is cast while Spock's ability is resolving, is no longer on top of the library, and so no card is drawn by that ability.",
+    "rule": "608.2g, 201.2a"
+   },
+   {
+    "what": "Your own Sam Kirk doesn't trigger for Llanowar Elves: You are not your opponent, so there is no Clue.",
+    "rule": "603.2"
+   },
+   {
+    "what": "Llanowar Elves resolves before the Communicator's ability. X is still 1: Sam Kirk is the only other creature of yours with a Communicator attached. You draw one card (Sol Ring).",
+    "rule": "405.5, 608.2h, 301.5a"
+   },
+   {
+    "what": "You may put at most one land from hand onto the battlefield: the Mountain enters tapped, the Swamp stays in hand, and the land play of the turn is still available. Opp goes to 37.",
+    "rule": "305.4, 608.2d, 510.2"
+   }
+  ]
+ },
+ {
+  "id": "R5-184",
+  "status": "ok",
+  "setup": "4 seats, 40 life each. Your turn 9, first main phase, stack empty. You: Venat, Heart of Hydaelyn and Anzrag, the Quake-Mole, both there since earlier turns and untapped; 7 untapped lands (4 Plains, 3 Forests); library with at least 5 cards. Opp: Lab Relic, Lab Dragon 5/5 untapped. Cara and Dani: no creatures. Nobody else plays anything.",
+  "play": [
+   "Tap 7 lands and Venat: activate Hero's Sundering targeting Opp's Lab Relic. Everybody passes.",
+   "Go to combat: Hydaelyn's ability triggers, targeting Anzrag; everybody passes. Attack Opp with Anzrag alone. Opp blocks with Lab Dragon. Everybody passes on Anzrag's trigger, then damage.",
+   "Additional combat phase: Hydaelyn's ability targets Anzrag again; everybody passes. Attack Cara with Anzrag alone; no blocks; damage."
+  ],
+  "expect": [
+   {
+    "what": "Lab Relic is exiled and Venat becomes Hydaelyn, the Mothercrystal, the same permanent and still tapped.",
+    "rule": "701.27a, 712.15, 712.6d"
+   },
+   {
+    "what": "In the first combat Anzrag gets a +1/+1 counter (9/5) and indestructible, and You draw a card because it is legendary.",
+    "rule": "613.4c, 122.6, 608.2c"
+   },
+   {
+    "what": "When Anzrag becomes blocked, Anzrag and Hydaelyn both untap at once, before damage, and one more combat phase will follow directly after this one, without a main phase between them.",
+    "rule": "509.1h, 500.8"
+   },
+   {
+    "what": "Anzrag deals 9 to Lab Dragon, which dies, and is dealt 5, equal to its toughness; it survives because it is indestructible. No damage goes to Opp (40).",
+    "rule": "702.12b, 704.5g, 510.1c"
+   },
+   {
+    "what": "The additional combat phase has its own beginning of combat step: Hydaelyn triggers a second time, Anzrag becomes 10/6 and You draw a second card. Cara goes to 30.",
+    "rule": "500.8, 506.1, 510.2"
+   }
+  ]
+ },
+ {
+  "id": "R5-185",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. Your turn 7, first main phase, stack empty. You: Yedora, Grave Gardener (there since an earlier turn), Panoptic Projektor (untapped), 4 untapped Forests; hand Den Protector ({1}{G}, 2/1, megamorph {3}{G}; when it is turned face up its controller returns a target card from their graveyard to hand); graveyard exactly Sol Ring and Llanowar Elves. Opp: 1 untapped Mountain, no creatures; hand Lightning Bolt.",
+  "play": [
+   "Tap Panoptic Projektor for its ability; both pass. Cast Den Protector face down; both pass; it enters.",
+   "You pass priority; Opp taps the Mountain and casts Lightning Bolt on the face-down creature. Both pass; it dies. Yedora triggers; both pass; choose to return the card.",
+   "Tap the 4 other Forests ({3}{G}) and turn the face-down Forest face up for its megamorph cost.",
+   "Its triggers go on the stack: one targets Sol Ring, the other Llanowar Elves. Both pass on each."
+  ],
+  "expect": [
+   {
+    "what": "The face-down spell costs {0}: the {3} for casting it face down, less 3. No mana is spent.",
+    "rule": "702.37c, 601.2f, 118.7"
+   },
+   {
+    "what": "The dead creature comes back face down as a Forest land and nothing else: not a creature, no power or toughness, no name, able to tap for {G}.",
+    "rule": "708.2, 305.6, 208.3"
+   },
+   {
+    "what": "Although it is only a land, You may turn it face up any time You have priority by paying {3}{G}; this doesn't use the stack and Opp can't respond to it. It is then Den Protector, no longer a Forest or a land.",
+    "rule": "702.37e, 116.2b, 708.8"
+   },
+   {
+    "what": "As the megamorph cost was paid it gets one +1/+1 counter, only one: it is a 3/2. Panoptic Projektor doesn't double this, as it isn't a triggered ability.",
+    "rule": "702.37b, 708.11, 603.2d"
+   },
+   {
+    "what": "The ability for being turned face up triggers twice; each one takes its own target, and both Sol Ring and Llanowar Elves return to your hand.",
+    "rule": "603.2d, 601.2c"
+   }
+  ]
+ },
+ {
+  "id": "R5-186",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. Your turn 6, second main phase, stack empty, no attack was made. You: Soulherder (no counters, 1/1) and Lab Dragon 5/5, both there since earlier turns; 1 untapped Plains; hand Swords to Plowshares. Opp: Lab Bear 2/2, Lab Elf 1/1 (both there since earlier turns), 4 untapped Plains; hand Galadriel's Dismissal.",
+  "play": [
+   "Tap the Plains, cast Swords to Plowshares on Opp's Lab Bear. Both pass; then both pass on Soulherder's trigger.",
+   "Go to your end step. Soulherder's ability triggers, targeting Lab Dragon. You pass; Opp taps 4 Plains and casts Galadriel's Dismissal kicked, targeting You. Both pass until the stack is empty.",
+   "Opp's turn: attack You with Lab Elf; no other plays.",
+   "Your next turn: no attack and no plays; in the end step Soulherder's ability targets Lab Dragon; both pass; choose to exile and return it."
+  ],
+  "expect": [
+   {
+    "what": "Swords to Plowshares gives Opp 2 life (42), and Soulherder gets a +1/+1 counter, although the exiled creature was an opponent's: 2/2.",
+    "rule": "608.2h, 119.3, 603.2"
+   },
+   {
+    "what": "The kicked Dismissal costs four mana in total, {W} plus the kicker {2}{W}. Its only target is a player: Opp isn't asked for a creature.",
+    "rule": "702.33a, 601.2f, 601.2c"
+   },
+   {
+    "what": "Soulherder and Lab Dragon both phase out. The end step ability has no legal target and doesn't resolve: Lab Dragon isn't exiled, and phasing out isn't exile, so Soulherder gets no counter.",
+    "rule": "702.26b, 608.2b, 702.26d"
+   },
+   {
+    "what": "You have no creature to block with on Opp's turn: Lab Elf takes You to 39.",
+    "rule": "702.26b, 509.1h, 120.3a"
+   },
+   {
+    "what": "Both phase in at the start of your next untap step, Soulherder still with its counter (2/2). In that turn's end step Lab Dragon is exiled and returns, and Soulherder becomes 3/3.",
+    "rule": "502.1, 702.26d, 603.2"
+   }
+  ]
+ },
+ {
+  "id": "R5-187",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. Your turn 8, first main phase, stack empty. You: Branching Evolution, Lab Bear 2/2 (there since an earlier turn, untapped), 5 untapped Forests; Scavenged Brawler in your graveyard. Opp: Lab Dragon 5/5 with flying, untapped; no plays.",
+  "play": [
+   "Tap 5 Forests, exile Scavenged Brawler from your graveyard: activate its ability targeting Lab Bear. Both pass.",
+   "Combat: attack Opp with Lab Bear. Opp blocks with Lab Dragon. Assign 5 damage to Lab Dragon and 5 to Opp."
+  ],
+  "expect": [
+   {
+    "what": "Scavenged Brawler is already in exile when the ability is on the stack: exiling it is part of the cost.",
+    "rule": "602.1a, 602.2b"
+   },
+   {
+    "what": "Branching Evolution turns the four +1/+1 counters into eight but leaves the four keyword counters alone: Lab Bear has eight +1/+1, one flying, one vigilance, one trample and one lifelink counter, twelve in all, and is 10/10.",
+    "rule": "614.1a, 122.1b, 613.4c"
+   },
+   {
+    "what": "Lab Bear attacks without tapping (vigilance counter), and only a creature with flying or reach could block it; Lab Dragon can.",
+    "rule": "702.20b, 702.9b, 613.1f"
+   },
+   {
+    "what": "Because of the trample counter 5 damage may go through to Opp, who is at 35; Lab Dragon dies.",
+    "rule": "702.19b, 704.5g"
+   },
+   {
+    "what": "Lifelink counts all 10 damage dealt, to the creature and the player: You are at 50. Lab Bear survives with 5 damage.",
+    "rule": "702.15b, 120.3f, 120.6"
+   }
+  ]
+ },
+ {
+  "id": "R5-188",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. Your turn 6, first main phase, stack empty, no land played yet. You: Turntimber Sower, Lab Bear, Lab Elf (there since earlier turns), Strip Mine (untapped; it taps for {C}, or is tapped and sacrificed to destroy a target land), 1 untapped Forest; empty graveyard; hand Pinnacle Monk // Mystic Peak. Opp: Strip Mine, untapped, and 1 Plains.",
+  "play": [
+   "Play the card from hand as a land with its Mystic Peak face; pay 3 life as it enters.",
+   "Tap and sacrifice your Strip Mine targeting Opp's Strip Mine. Turntimber Sower triggers. You pass.",
+   "In response Opp taps and sacrifices the other Strip Mine targeting Mystic Peak. Both pass until the stack is empty.",
+   "Activate Turntimber Sower with {G} from the Forest, sacrificing the Plant token, Lab Bear and Lab Elf. First try to target the Pinnacle Monk // Mystic Peak card, then target your Strip Mine. Both pass."
+  ],
+  "expect": [
+   {
+    "what": "Mystic Peak is played as your land for the turn; You go to 37 and it enters untapped.",
+    "rule": "712.9, 305.1, 603.6d"
+   },
+   {
+    "what": "Your Strip Mine going to the graveyard as a cost triggers Turntimber Sower: one Plant token. Opp's Strip Mine goes to Opp's graveyard and gives You nothing.",
+    "rule": "603.2, 601.2h, 404.1"
+   },
+   {
+    "what": "Mystic Peak is destroyed but gives no Plant: in the graveyard the card has only its front face, Pinnacle Monk, a creature card. You have exactly one Plant in total.",
+    "rule": "712.6a, 603.2, 603.6"
+   },
+   {
+    "what": "Your own Strip Mine ability finds its target gone and doesn't resolve; Opp's Plains is untouched.",
+    "rule": "608.2b"
+   },
+   {
+    "what": "The Sower can't target the Pinnacle Monk // Mystic Peak card, as it isn't a land card in the graveyard; Strip Mine is the only legal target and returns to your hand. You can't play it this turn.",
+    "rule": "712.6a, 601.2c, 305.2b"
+   }
+  ]
+ },
+ {
+  "id": "R5-189",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. Your turn 7, first main phase, stack empty. You: 4 Forests and 2 Mountains, untapped; hand Aurora Phoenix only; library from the top: Forest, Temur Ascendancy, Lab Relic, then at least 10 more cards. Opp: no creatures, no plays.",
+  "play": [
+   "Tap all 6 lands, cast Aurora Phoenix. Cascade triggers; both pass; it exiles Forest, then Temur Ascendancy; cast Temur Ascendancy without paying.",
+   "Both pass: Temur Ascendancy resolves. Both pass: Aurora Phoenix resolves. Temur Ascendancy triggers; both pass; choose to draw.",
+   "Combat: attack Opp with Aurora Phoenix; no blocks."
+  ],
+  "expect": [
+   {
+    "what": "Casting Aurora Phoenix costs {4}{R}{R} and puts only the cascade ability on the stack. Its own return ability doesn't trigger, because the Phoenix is on the stack and not in the graveyard.",
+    "rule": "601.2i, 702.85a, 113.6k"
+   },
+   {
+    "what": "Cascade passes over the Forest and stops at Temur Ascendancy (mana value 3, less than 6); it is cast for nothing, though You have no mana left. The Forest goes to the bottom of the library.",
+    "rule": "702.85a, 118.9, 608.2g"
+   },
+   {
+    "what": "Temur Ascendancy resolves before Aurora Phoenix, so it is on the battlefield when the Phoenix enters with power 5 and triggers: You may draw, and the card is Lab Relic.",
+    "rule": "405.5, 603.6a, 121.1"
+   },
+   {
+    "what": "Aurora Phoenix has haste from Temur Ascendancy and can attack at once; Opp goes to 35.",
+    "rule": "702.10b, 510.2"
+   }
+  ]
+ },
+ {
+  "id": "R5-190",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. Your turn 9, first main phase, stack empty. You: Kitt Kanto, Mayhem Diva (Cat Bard Druid; red, green and white) and its Citizen token (1/1 green and white), both there since earlier turns and untapped; Lab Bear 2/2 (creature type Bear), untapped; Sol Ring, tapped; Lab Shrine; 8 untapped Plains; hand Everything Comes to Dust. Opp: Llanowar Elves (Elf Druid), Lab Dragon (creature type Dragon), Lab Relic, 1 Forest; no plays.",
+  "play": [
+   "Cast Everything Comes to Dust with convoke: tap Kitt Kanto for {W}, the Citizen token for {W}, and 8 Plains for the rest. Lab Bear is not tapped. Both pass.",
+   "Go to combat; Kitt Kanto's ability triggers. Both pass."
+  ],
+  "expect": [
+   {
+    "what": "The total cost is {7}{W}{W}{W}, paid with 8 mana and two tapped creatures; each of Kitt Kanto and the Citizen may pay for {W} because each is white, among other colours.",
+    "rule": "702.51a, 702.51b, 601.2h"
+   },
+   {
+    "what": "Kitt Kanto and the Citizen token stay: each convoked the spell and so shares a type with a creature that did.",
+    "rule": "702.51c, 205.3m"
+   },
+   {
+    "what": "Opp's Llanowar Elves stays too: it is a Druid, like Kitt Kanto. It doesn't matter who controls it.",
+    "rule": "702.51c, 205.3m, 302.3"
+   },
+   {
+    "what": "Lab Bear, which didn't convoke, and Opp's Lab Dragon are exiled, as are Sol Ring, Lab Shrine and Lab Relic. The lands stay.",
+    "rule": "608.2c, 608.2f"
+   },
+   {
+    "what": "Kitt Kanto's ability still triggers at the beginning of combat, but Kitt Kanto and the Citizen are tapped, so You can't tap two untapped creatures; nothing gets +2/+2 and no target is asked for.",
+    "rule": "603.12, 608.2d, 118.3"
+   }
+  ]
+ },
+ {
+  "id": "R5-191",
+  "status": "ok",
+  "setup": "4 seats, 40 life each. Your turn 8, first main phase, stack empty, no land played yet. You: Hearthhull, the Worldseed (untapped, 3 charge counters from earlier turns), Soul of Windgrace (there since an earlier turn, untapped), Lab Dragon 5/5 untapped, 1 Forest and 1 Mountain, untapped; hand Swamp, Mountain, Plains; library from the top: Lab Relic, Sol Ring, then other cards; all graveyards empty. No opponent controls a creature or plays anything.",
+  "play": [
+   "Station Hearthhull by tapping Lab Dragon. Everybody passes.",
+   "Activate Hearthhull's draw ability: tap the Mountain for {1}, tap Hearthhull, sacrifice the Forest. Everybody passes until the stack is empty.",
+   "Combat: attack Opp with Soul of Windgrace. Its trigger resolves: put the Forest from your graveyard onto the battlefield. No blocks; damage.",
+   "Second main phase: play Swamp, play Mountain, then try to play Plains."
+  ],
+  "expect": [
+   {
+    "what": "Station adds 5 counters, for 8 in total: Hearthhull becomes a 6/7 artifact creature with flying, vigilance and haste, and keeps the draw ability it already had at 2 counters.",
+    "rule": "702.184a, 722.2a, 722.2b"
+   },
+   {
+    "what": "Sacrificing the Forest as a cost triggers Hearthhull above its own draw ability: first Opp, Cara and Dani each lose 2 life (38 each), then You draw Lab Relic and Sol Ring.",
+    "rule": "601.2h, 602.2b, 603.3, 405.5, 119.3"
+   },
+   {
+    "what": "Soul of Windgrace's attack ability puts the Forest onto the battlefield tapped under your control; this isn't playing a land.",
+    "rule": "508.3a, 305.4"
+   },
+   {
+    "what": "Soul of Windgrace deals 5: Opp is at 33, Cara and Dani at 38.",
+    "rule": "510.2, 120.3a"
+   },
+   {
+    "what": "In the second main phase both Swamp and Mountain may be played, one normally and one from Hearthhull's ability; the Plains is refused.",
+    "rule": "305.2, 305.2a, 305.2b"
+   }
+  ]
+ },
+ {
+  "id": "R5-192",
+  "status": "ok",
+  "setup": "3 seats, 40 life each. Your turn 8, as your first main phase begins. You: Binding the Old Gods with 2 lore counters, Lab Bear 2/2 and Lab Elf 1/1 (there since earlier turns, untapped), 1 untapped Forest; hand Llanowar Elves. Opp: Lab Dragon 5/5 untapped, 2 untapped Swamps; hand Baleful Mastery. Cara: no creatures, library with at least 5 cards.",
+  "play": [
+   "Your first main phase begins; Binding the Old Gods gets its third lore counter and chapter III triggers. You pass, and in response Opp taps 2 Swamps and casts Baleful Mastery for {1}{B} targeting Lab Elf. Everybody passes; as it resolves Opp chooses Cara to draw.",
+   "Everybody passes; chapter III resolves.",
+   "You tap the Forest and cast Llanowar Elves; everybody passes.",
+   "Combat: attack Opp with Lab Bear. Opp blocks with Lab Dragon. Damage."
+  ],
+  "expect": [
+   {
+    "what": "Opp pays only {1}{B}; Baleful Mastery's mana value stays 4.",
+    "rule": "118.9, 118.9c, 601.2f"
+   },
+   {
+    "what": "As Baleful Mastery resolves Opp chooses which of Opp's opponents draws, You or Cara; it needn't be the controller of the exiled creature. Cara draws one card, then Lab Elf is exiled.",
+    "rule": "608.2c, 608.2d"
+   },
+   {
+    "what": "Binding the Old Gods stays on the battlefield with 3 lore counters while chapter III is on the stack; only after that ability has resolved is it sacrificed, without using the stack.",
+    "rule": "715.3c, 715.4, 704.5s"
+   },
+   {
+    "what": "Chapter III gives deathtouch to Lab Bear, the only creature You control as it resolves; Llanowar Elves, which enters later in the turn, doesn't have it.",
+    "rule": "611.2c"
+   },
+   {
+    "what": "Lab Bear deals 2 damage to Lab Dragon and both die: the Dragon because of deathtouch, Lab Bear from 5 damage. Opp stays at 40.",
+    "rule": "702.2b, 704.5g, 510.1c"
+   }
+  ]
+ },
+ {
+  "id": "R5-193",
+  "status": "ok",
+  "setup": "4 seats, 40 life each. Your turn 6, first main phase. You: Kaalia of the Vast (there since an earlier turn, untapped), 4 lands; hand Sephara, Sky's Blade. Opp: Lab Dragon 5/5 with flying, untapped, 1 untapped Plains; hand Swords to Plowshares. Cara and Dani: no creatures.",
+  "play": [
+   "Combat: attack Opp with Kaalia. Kaalia's trigger resolves: put Sephara from hand onto the battlefield.",
+   "Opp blocks Kaalia with Lab Dragon; Sephara isn't blocked. Everybody passes; damage.",
+   "Second main phase: You pass priority; Opp taps the Plains and casts Swords to Plowshares on Sephara. Everybody passes."
+  ],
+  "expect": [
+   {
+    "what": "Sephara enters tapped and attacking Opp, the player Kaalia attacked; You aren't offered Cara or Dani, and no mana and no tapping of creatures is asked, as Sephara isn't cast.",
+    "rule": "508.4, 118.9"
+   },
+   {
+    "what": "Kaalia is dealt 5 damage as a 2/2 and survives, being indestructible through Sephara; Lab Dragon has 2 damage and survives.",
+    "rule": "702.12b, 704.5g, 120.6"
+   },
+   {
+    "what": "Sephara deals 7 to Opp (33) and lifelink takes You to 47.",
+    "rule": "702.15b, 120.3a, 120.3f"
+   },
+   {
+    "what": "Swords to Plowshares exiles Sephara and You gain 7 life: You are at 54.",
+    "rule": "608.2h, 119.3"
+   },
+   {
+    "what": "Kaalia then loses indestructible with 5 damage still marked on it, and is destroyed right away as a state-based action, before anybody gets priority.",
+    "rule": "120.6, 704.5g, 704.3"
+   }
+  ]
+ }
+]

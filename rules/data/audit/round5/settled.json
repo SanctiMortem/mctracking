@@ -1,0 +1,6 @@
+[
+ { "id": "R5-043", "verdict": "right", "why": "Dash's end-step trigger is not put on the stack when the creature it would return is already gone. The first auditor and the second one of another item with the same thing (R5-099) call it right, the second auditor here wrong. The engine leaves out a delayed trigger with nothing left to do on purpose (rules/state/delayed.ts), in every round alike: no board, choice or number changes. Counted wrong it would add two (R5-043, R5-099).", "rule": "603.7c" },
+ { "id": "R5-057", "verdict": "wrong", "kind": "choice", "fault": "discover asks without telling which cards it exiled first", "why": "The question names the card found and not the Mountain exiled before it; cascade's question does name them. Judged like R5-081: the player answers before being told what everybody has already seen.", "rule": "701.57a, 608.2d" },
+ { "id": "R5-164", "verdict": "right", "why": "The line \"Searched their library for The Stasis Coffin\" names the card only when the search reveals it, and then every seat reads the name (game/describe.ts, game/view.ts): the reveal is said.", "rule": "701.20a" },
+ { "id": "R5-169", "verdict": "wrong", "kind": "text", "fault": "\"choose new targets\" said of an effect that changes the target", "why": "The same question as R5-037, which both auditors call a false text.", "rule": "115.7a" }
+]

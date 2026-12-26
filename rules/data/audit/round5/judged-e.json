@@ -1,0 +1,134 @@
+[
+ {
+  "id": "R5-113",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-114",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-115",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-116",
+  "verdict": "right",
+  "words": "stack line. The Bolt's 3 damage on Roaming Throne gets no public line (the damage is only marked on the card)."
+ },
+ {
+  "id": "R5-117",
+  "verdict": "right",
+  "words": "The color of Selvala's mana was given with the activation, so the transcript shows no question about the combination; mixing colors was not tried."
+ },
+ {
+  "id": "R5-118",
+  "verdict": "right",
+  "words": "stack line. The dead token's trigger is called \"devil\" in lower case on the stack and in its target question."
+ },
+ {
+  "id": "R5-119",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-120",
+  "verdict": "right",
+  "words": "The animated Crawling Barrens died as a creature, but its line says \"battlefield → graveyard\" where Lab Bear's says \"died\"."
+ },
+ {
+  "id": "R5-121",
+  "verdict": "right",
+  "words": "stack line"
+ },
+ {
+  "id": "R5-122",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "one of three prevention notes is missing",
+  "rule": "702.16e, 510.2",
+  "why": "Two unblocked Battalions (2 each) and the blocked one (1) had 5 damage prevented. The transcript has only two notes, \"2 damage from Skitterbeam Battalion is prevented\" and \"1 damage … is prevented\", so the public account shows 3 of 5. The second, identically worded note is not there. Board, life, legality and choices are all right.",
+  "words": "\"Opp gains protection from everything (until your next turn)\" is read by every seat; it should say Opp's next turn."
+ },
+ {
+  "id": "R5-123",
+  "verdict": "right",
+  "words": "stack line. Wisps' target question speaks only of becoming green, and its note only of +1/+0."
+ },
+ {
+  "id": "R5-124",
+  "verdict": "right",
+  "words": "\"Opp lost the game (10 poison counters)\" while Opp has 11: true as the reason (ten or more), but it reads like the count."
+ },
+ {
+  "id": "R5-125",
+  "verdict": "right",
+  "words": "stack line"
+ },
+ {
+  "id": "R5-126",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-127",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-128",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-129",
+  "verdict": "right",
+  "words": "The combat summary names two different Dragon Snipers without saying whose is whose."
+ },
+ {
+  "id": "R5-130",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-131",
+  "verdict": "right",
+  "words": "\"Tapped Groundchuck & Dirtbag\" for a creature that entered tapped. The question does not say that the creature arrives tapped, attacking and only until the end step."
+ },
+ {
+  "id": "R5-132",
+  "verdict": "right",
+  "words": "The 3 and 2 combat damage between Amoeba and Lab Dragon get no log line; only the summary shown before the damage tells it."
+ },
+ {
+  "id": "R5-133",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-134",
+  "verdict": "wrong",
+  "kind": "result",
+  "fault": "combat moves on over a player who has priority and never passed",
+  "rule": "117.3, 117.4",
+  "why": "\"step: turn 7 beginning_of_combat, active You, priority Dani\" is followed directly by \"You: attacks with c1→2\", then declare_attackers, declare_blockers and combat_damage, with no pass by Dani, who holds a castable Swords to Plowshares (untapped Plains, Toski a legal target). Dani should have had the chance in each of those steps. Dani had not raised a hand: if the table's agreed rule is that an unraised hand lets a step go by, this is that rule and not a fault. The rest is right: level 3, two counters, 3/3, ward {1} counters Swords, Cara 37, one card.",
+  "words": "Because of this the script cast Swords in the combat damage step, not in declare attackers as written; every expected fact was still tested."
+ },
+ {
+  "id": "R5-135",
+  "verdict": "right",
+  "words": "The first Mutagen gets a note that it costs {0}, the second identical activation gets none."
+ },
+ {
+  "id": "R5-136",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-137",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-138",
+  "verdict": "right",
+  "words": "\"Tapped Blightsteel Colossus\" for a creature that entered tapped."
+ },
+ {
+  "id": "R5-139",
+  "verdict": "right",
+  "words": "stack line. Myriad resolves without a line saying that no token is made."
+ }
+]

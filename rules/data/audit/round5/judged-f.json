@@ -1,0 +1,136 @@
+[
+ {
+  "id": "R5-140",
+  "verdict": "right",
+  "words": "The question about the command zone comes while the board still shows Skullbriar on the battlefield and you at 40; exile and life gain are logged only after the answer. 'Cast Skullbriar, the Walking Grave (from the command zone, tax 2)' is logged when it resolves, not when it is cast."
+ },
+ {
+  "id": "R5-141",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-142",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-143",
+  "verdict": "right",
+  "words": "stack line"
+ },
+ {
+  "id": "R5-144",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-145",
+  "verdict": "right",
+  "words": "stack line; 'You may play ... until the end of their next turn' should say your next turn; earthbend's only line is '+2 +1/+1 on Forest': nothing says the land became a 0/0 creature with haste"
+ },
+ {
+  "id": "R5-146",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-147",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-148",
+  "verdict": "right",
+  "words": "stack line; Smaug's trigger is already shown above the Bolt while the Bolt's target is still being asked (the final order is right)"
+ },
+ {
+  "id": "R5-149",
+  "verdict": "right",
+  "words": "stack line"
+ },
+ {
+  "id": "R5-150",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "one returned card is logged as two",
+  "rule": "610.3",
+  "why": "When the copied Valki dies the log says 'Llanowar Elves: exile → hand' and then 'a card → hand'. Only one card moved: Opp's hand goes from Island to Island, Llanowar Elves. The second line tells the table that another, unnamed card went to a hand. Board, zones, copy, haste and shroud are all right."
+ },
+ {
+  "id": "R5-151",
+  "verdict": "right",
+  "words": "The Tree's second ability resolves with no line saying that no exchange took place."
+ },
+ {
+  "id": "R5-152",
+  "verdict": "right",
+  "words": "The Bolt's 3 damage on the surviving Raptor gets no line."
+ },
+ {
+  "id": "R5-153",
+  "verdict": "right",
+  "words": "stack line; no line announces the additional combat phase"
+ },
+ {
+  "id": "R5-154",
+  "verdict": "right",
+  "words": "stack line"
+ },
+ {
+  "id": "R5-155",
+  "verdict": "right",
+  "words": "stack line; both free casts are picked in one question at the start, before the first one's target is chosen (nothing new could be learnt in between)"
+ },
+ {
+  "id": "R5-156",
+  "verdict": "right",
+  "words": "stack line"
+ },
+ {
+  "id": "R5-157",
+  "verdict": "right",
+  "words": "stack line; the Bolt's 3 damage on the surviving Kobold gets no line"
+ },
+ {
+  "id": "R5-158",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-159",
+  "verdict": "right",
+  "words": "stack line; 'Tapped Raucous Theater' for a land that entered tapped reads as if it had been tapped for mana"
+ },
+ {
+  "id": "R5-160",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-161",
+  "verdict": "right",
+  "words": "Fatal Push resolves without effect and no line says why; its target question ('if it is a permanent with mana value 2 or less or a permanent you control left the battlefield this turn and ...') is hard to read."
+ },
+ {
+  "id": "R5-162",
+  "verdict": "right",
+  "words": "stack line"
+ },
+ {
+  "id": "R5-163",
+  "verdict": "right",
+  "words": "No line says that Forest became a 0/0 Elemental creature with vigilance and haste."
+ },
+ {
+  "id": "R5-164",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "the tutored card is never announced as revealed",
+  "rule": "701.20a",
+  "why": "Enlightened Tutor must show the card to all players. The log has only 'Searched their library for The Stasis Coffin (to library)' and 'Put The Stasis Coffin on the top of the library', lines whose card name is hidden from the other seats according to the brief; there is no 'Revealed The Stasis Coffin' line, though Valki and Etali get such lines in this same batch. If the app does show the name to every seat for this search, this is no fault. All else is right.",
+  "words": "stack line"
+ },
+ {
+  "id": "R5-165",
+  "verdict": "right",
+  "words": "Surgehacker Mech's trigger resolves without any line, so the 4 damage on Lab Dragon is never announced."
+ },
+ {
+  "id": "R5-166",
+  "verdict": "right"
+ }
+]

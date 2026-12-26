@@ -1,0 +1,183 @@
+[
+ {
+  "id": "R5-029",
+  "verdict": "right",
+  "why": "All six facts hold: {10} from nine lands and the Treasure, Food before the draw, three cards, Opp at 32."
+ },
+ {
+  "id": "R5-030",
+  "verdict": "right",
+  "why": "All five facts hold: Swords gives 2 life, the trigger resolves without its source, Island enters untapped, the land play is still there."
+ },
+ {
+  "id": "R5-031",
+  "verdict": "right",
+  "why": "All five facts hold: five time counters, no creature, both tries refused, only the surveilled Lab Dragon to return, four counters after the end step."
+ },
+ {
+  "id": "R5-032",
+  "verdict": "right",
+  "why": "All five facts hold: 3 life paid for Swords, 5 life gained, 2 damage by last known information, haste attack, channel in the end step."
+ },
+ {
+  "id": "R5-033",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "the log says a resolved spell went from hand (or exile) to the graveyard",
+  "rule": "601.2a, 608.2n",
+  "why": "The log reads \"Flare of Cultivation: hand → graveyard\" as the spell finishes resolving. The card left that zone when it was cast and goes to the graveyard from the stack, so the line describes a move that did not happen (it reads like a discard). Opponents' spells get the correct \"Swords to Plowshares → graveyard\". Board, choices and numbers are all as due.",
+  "words": "Nothing is logged when the Druid's trigger turns the Forest into a 4/5 Treefolk; only the board shows it."
+ },
+ {
+  "id": "R5-034",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "the ordering question misstates what Ojer Kaslem lets you put",
+  "rule": "608.2c",
+  "why": "The question \"order your triggers\" describes the damage trigger as \"put up to 2 creature or land cards onto the battlefield\". The card allows at most one creature card and one land card, never two of a kind; the later question says it correctly (\"at most one creature and one land\"). All expected facts hold.",
+  "words": "The last trigger does nothing and no line says why. The later question says \"look at the top 1\" for cards that are revealed."
+ },
+ {
+  "id": "R5-035",
+  "verdict": "wrong",
+  "kind": "choice",
+  "fault": "Nissa's mana: the color is never asked, the mana floats as any color",
+  "rule": "608.2d, 106.1b",
+  "why": "Both landfall resolutions give only \"You add 1 mana of any colour (floating until the end of the phase)\", and the pool holds {\"any\":2}. The color has to be chosen while the ability resolves, and everybody then knows it; there is no such thing as mana of any color that is settled when it is spent. Everything else is as due (order of triggers, reveal only the second time, Temple paid with the two mana and two Forests, Nissa 4/4).",
+  "words": "Also in the log: \"Rampant Growth: hand → graveyard\", though the spell came from the stack (608.2n)."
+ },
+ {
+  "id": "R5-036",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "the log says a resolved spell went from hand (or exile) to the graveyard",
+  "rule": "601.2a, 608.2n",
+  "why": "The log reads \"Silence: hand → graveyard\" as the spell finishes resolving. The card left that zone when it was cast and goes to the graveyard from the stack, so the line describes a move that did not happen (it reads like a discard). Opponents' spells get the correct \"Swords to Plowshares → graveyard\". Board, choices and numbers are all as due.",
+  "words": "Lightning Bolt resolves with only \"Lightning Bolt → graveyard\": the log never says that Terror took 3 damage, though the damage is marked."
+ },
+ {
+  "id": "R5-037",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "the log says a resolved spell went from hand (or exile) to the graveyard",
+  "rule": "601.2a, 608.2n",
+  "why": "The log reads \"Untimely Malfunction: hand → graveyard\" as the spell finishes resolving. The card left that zone when it was cast and goes to the graveyard from the stack, so the line describes a move that did not happen (it reads like a discard). Opponents' spells get the correct \"Swords to Plowshares → graveyard\". In addition the target question says \"choose new targets for target spell or ability\", while the card only changes the target of something with a single target (115.7a, not 115.7d). Board, choices and numbers are all as due.",
+  "words": "No log line says that Swords to Plowshares now targets the Forest; only the stack display does."
+ },
+ {
+  "id": "R5-038",
+  "verdict": "right",
+  "why": "All five facts hold, including the empty upkeep at the end."
+ },
+ {
+  "id": "R5-039",
+  "verdict": "right",
+  "why": "All six facts hold: the counter trigger resolves before the Mystic, two counters, life 42, one attack trigger, both deaths."
+ },
+ {
+  "id": "R5-040",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "the log says a resolved spell went from hand (or exile) to the graveyard",
+  "rule": "601.2a, 608.2n",
+  "why": "The log reads \"Lightning Bolt: hand → graveyard\" as the spell finishes resolving. The card left that zone when it was cast and goes to the graveyard from the stack, so the line describes a move that did not happen (it reads like a discard). Opponents' spells get the correct \"Swords to Plowshares → graveyard\". Board, choices and numbers are all as due."
+ },
+ {
+  "id": "R5-041",
+  "verdict": "expected_wrong",
+  "rule": "502.3, 509.1a",
+  "why": "I let the Goat block on Opp's turn, but it attacked on yours and only untaps in your own untap step. It is tapped, so the refusal is right, and so are the 2 damage (you at 38, no creature dies). The other facts hold: menace refuses the single blocker, the Elves are suspected in the Goat's place, no trigger for Elvish Mystic, the Elves cannot block.",
+  "words": "The reason given for the greyed Elves is \"Llanowar Elves can't block (Llanowar Elves)\": it should say that they are suspected. \"Untapped everything\" on Opp's turn while your own creatures stay tapped is easy to misread."
+ },
+ {
+  "id": "R5-042",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "the Spider-Man question gives the wrong count for the draw",
+  "rule": "608.2i",
+  "why": "The ordering question and the yes/no question say \"draw X cards, where X is the number of times discards happened this turn\". The card counts cards discarded, not occasions: Kiora's two cards were discarded in one go. The engine itself does it right (\"Drew 5 cards\" for 2 + 3 cards), so the player decides on a false description. All expected facts hold."
+ },
+ {
+  "id": "R5-043",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "the log says a resolved spell went from hand (or exile) to the graveyard",
+  "rule": "601.2a, 608.2n",
+  "why": "The log reads \"Swords to Plowshares: exile → graveyard\" as the spell finishes resolving. The card left that zone when it was cast and goes to the graveyard from the stack, so the line describes a move that did not happen (it reads like a discard). Opponents' spells get the correct \"Swords to Plowshares → graveyard\". Board, choices and numbers are all as due.",
+  "words": "Dash's delayed return trigger does not appear on the stack in the end step. It could do nothing (603.7c), so nobody loses anything; in R5-051 the same kind of empty trigger does appear."
+ },
+ {
+  "id": "R5-044",
+  "verdict": "right",
+  "why": "All five facts hold: {C}{C} at once, 44 life, one Heliod trigger, Heliod no creature, one {C} from the blighted Plains later."
+ },
+ {
+  "id": "R5-045",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "the log says a resolved spell went from hand (or exile) to the graveyard",
+  "rule": "601.2a, 608.2n",
+  "why": "The log reads \"Bala Ged Recovery // Bala Ged Sanctuary: hand → graveyard\" as the spell finishes resolving. The card left that zone when it was cast and goes to the graveyard from the stack, so the line describes a move that did not happen (it reads like a discard). Opponents' spells get the correct \"Swords to Plowshares → graveyard\". Board, choices and numbers are all as due.",
+  "words": "\"You divides 2 +1/+1 counters\" is a fair note; the forced one-and-one split is rightly not asked."
+ },
+ {
+  "id": "R5-046",
+  "verdict": "right",
+  "why": "All five facts hold: Tracker in response, three draws, Tuvasa 1/1, 2/2, 1/1."
+ },
+ {
+  "id": "R5-047",
+  "verdict": "right",
+  "why": "All six facts hold: four mana, {1}{G}{G} for the Henge, draw without a counter, life 44, Mystic 3/3."
+ },
+ {
+  "id": "R5-048",
+  "verdict": "right",
+  "why": "All five facts hold: mode and target chosen on the stack, the trigger does not resolve once its target is gone, no new mode."
+ },
+ {
+  "id": "R5-049",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "the log names the cards Brainstorm puts back, and is silent on what Tidebinder did",
+  "rule": "400.2, 401.2, 701.6a",
+  "why": "\"Put Mountain on the top of the library\" and \"Put Forest on the top of the library\" stand in the shared log: Opp learns two hidden cards and their order. (Lagomos's search in R5-051 is properly anonymous.) And when the Tidebinder trigger resolves there is no line at all: neither that the Signpost trigger was countered nor that the Signpost lost its abilities. Also \"Brainstorm: hand → graveyard\" and \"Swords to Plowshares: hand → graveyard\" for spells that came from the stack (608.2n). Board, choices and numbers are as due."
+ },
+ {
+  "id": "R5-050",
+  "verdict": "right",
+  "why": "All five facts hold: trigger with exactly five others, full channel cost, the may asked on resolution, Opp at 35."
+ },
+ {
+  "id": "R5-051",
+  "verdict": "right",
+  "why": "All six facts hold: first try refused, six deaths, one draw, the second try allowed, the late sacrifice does nothing.",
+  "words": "The search is shown as \"up to 1\". With no quality named the player must find a card (701.23d); the transcript does not show whether finding none would be accepted."
+ },
+ {
+  "id": "R5-052",
+  "verdict": "right",
+  "why": "All six facts hold: attack without the goaded Bear refused, you draw, 1 damage to Opp, life 35 and 39."
+ },
+ {
+  "id": "R5-053",
+  "verdict": "right",
+  "why": "All six facts hold: two tokens, two life triggers, X = 2 on resolution, counters not doubled, 5 trample damage."
+ },
+ {
+  "id": "R5-054",
+  "verdict": "right",
+  "why": "All six facts hold: summoning-sick Mystic refused, loyalty 4, two counters, {B} for Sol Ring, three cards exiled."
+ },
+ {
+  "id": "R5-055",
+  "verdict": "right",
+  "why": "All six facts hold: blessing at the tenth permanent, Cybership 10/10, The Regalia 6/6, Forest tapped, two 4/4 Cybermen only you may look at.",
+  "words": "\"Put a face-down card onto the battlefield\" followed by \"You now controls Face-down creature 1\" sounds like a change of control; they enter under your control. They are listed on Opp's side of the table, with you as controller."
+ },
+ {
+  "id": "R5-056",
+  "verdict": "right",
+  "why": "All six facts hold: two hexproof counters, two counters removed and four put, 10/10, Swords refused and taken back, Opp at 30."
+ }
+]
