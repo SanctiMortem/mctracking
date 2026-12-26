@@ -339,3 +339,11 @@ How much of the app's decks the engine runs, per card and per deck, and the shor
   record or the missing mechanic. By hand on purpose: `rules/data/census/by-hand.json`, plus its path in `coverageByHand.test.ts`.
 - **Faster**: `ORACLE_CARDS=<file>` with a file made by `rules/scripts/slim-cards.ts` cuts the start from ~11 s to under 1 s. Keep that file
   out of the repository (card text).
+- **New in the engine with this work** (records: `rules/COUNCIL.md` 18r and 18t): battles (`rules/engine/battles.ts`), the Ring (`ring.ts`),
+  Cases and harness, miracle, behold, piles, secret numbers, state triggers (603.8), {S} paid with tracked snow mana, a replacement chosen
+  for each draw, "attack each other", extra combats for some creatures only, face-down cards with set characteristics.
+- **Attacked through one field**: a battle is attacked through `planeswalker` in `CombatState`, its protector is the defending player.
+  `lost: true` there means the planeswalker or battle left combat (506.4): it is no longer attacked, even if it is back.
+- **Anything new that holds a seat** must be swapped for the phones that aren't seat 0: `chosen.*` in `swapSeats` (`game/view.ts`), the rules
+  memory in `swapOverlaySeats` (`rules/engine/live.ts`). The audit found two that weren't; tests in seat 0 never see it.
+- **Audits of this work**: every fault found, with its scene: `coverageAudit.test.ts`.
