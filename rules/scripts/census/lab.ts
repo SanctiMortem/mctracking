@@ -19,7 +19,7 @@ import { isModalDfc, layoutOf } from '../../engine/halves';
 import { SCENES } from './special';
 import { asInstruction, rulesStep, snapshotOf, type RulesAction } from '../../engine/live';
 import { withTokens } from '../../engine/tokens';
-import type { Answer, Question } from '../../stack/resolve';
+import { plainModes, type Answer, type Question } from '../../stack/resolve';
 import { watch } from '../../stack/watch';
 import { kinFor, type Kit } from './kit';
 
@@ -232,7 +232,7 @@ export class Lab {
       case 'number': return Math.min(2, q.max ?? 2);
       case 'dig': return { top: q.fit.slice(0, Math.max(q.min, this.yes ? Math.min(1, q.max) : 0)), away: q.cards };
       case 'roll': return this.yes ? q.sides : 1;
-      case 'choose_modes': { const ok = q.options.map((_, i) => String(i)).filter((i) => !q.unavailable?.[i]); return (this.yes ? ok : [...ok].reverse()).slice(0, this.yes ? Math.max(q.min, q.max) : Math.max(q.min, 1)).sort(); }
+      case 'choose_modes': { if (q.repeat) return plainModes(q, Math.max(q.min, q.max)); const ok = q.options.map((_, i) => String(i)).filter((i) => !q.unavailable?.[i]); return (this.yes ? ok : [...ok].reverse()).slice(0, this.yes ? Math.max(q.min, q.max) : Math.max(q.min, 1)).sort(); }
       case 'order_items': return q.items.map((i) => i.id);
       case 'divide': return q.preset;
     }

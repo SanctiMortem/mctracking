@@ -70,7 +70,7 @@ export interface Settled extends EngineView {
 
 /** The cards something in the overlay is tied to (a permission, "exiled with", "until …") that these events made new objects: moved to another zone, or exiled again from exile (400.7, 406.7). */
 function movedOn(before: TableState, after: TableState, events: TableEvent[], o: RulesOverlay): [moved: Set<string>, leftExile: Set<string>] {
-  const tied = new Set([...(o.mayPlay ?? []).flatMap((m) => m.iids), ...(o.mayPlaySpent ?? []).flatMap((m) => m.iids), ...Object.keys(o.exiledWith ?? {}), ...(o.delayed ?? []).flatMap((d) => d.objects)]);
+  const tied = new Set([...(o.mayPlay ?? []).flatMap((m) => m.iids), ...(o.mayPlaySpent ?? []).flatMap((m) => m.iids), ...Object.keys(o.exiledWith ?? {}), ...(o.delayed ?? []).flatMap((d) => [...d.objects, ...(d.held ?? [])])]);
   const out = new Set<string>();
   if (!tied.size || before.players === after.players) return [out, out];
   const was = zones(before), is = zones(after);
@@ -478,7 +478,7 @@ export function applyTableEvents(
       for (let k = 0; k < drawn; k++) {
         tick('drawing cards');
         const first = t.step === 'draw' && e.seat === t.activeSeat && !drewThisDrawStep(e.seat);
-        happened.push({ kind: 'draws', seat: e.seat, index: priorDraws(e.seat) + 1, firstInDrawStep: first });
+        happened.push({ kind: 'draws', seat: e.seat, index: priorDraws(e.seat) + 1, firstInDrawStep: first, iid: before.players[e.seat].zones.library[k] });
       }
     }
     if (e.type === 'life' && e.delta !== 0) happened.push({ kind: 'life', seat: e.seat, delta: e.delta });
@@ -576,6 +576,17 @@ function delayedMatches(dl: Delayed, ev: GameEvent, table: TableState): boolean 
 }
 
 /** Detect triggers for one batch of events and add the batch to the turn's memory. */
+/** 603.8: the state triggers whose state is so on this board (the caller leaves out the ones already waiting or on the stack). */
+export function stateTriggers(view: EngineView, behaviourOf: BehaviourOf): Triggered[] {
+  const { table, overlay } = view;
+  const ls = grantedListeners(view, behaviourOf, listenersOf(table, behaviourOf)).filter((l) => l.behaviour?.faces.some((f) => f.abilities.some((a) => a.kind === 'triggered' && a.event.on === 'state')));
+  if (!ls.length) return [];
+  const infoOf = charsFor(view, behaviourOf), memory = memoryFor(overlay.memory, table.turn);
+  return detectTriggers([{ kind: 'state' }], [], ls, {
+    condition: (c, l) => evalCondition(c, { table, overlay, controller: l.controller, sourceIid: l.iid, memory, infoOf, ...(l.cast ? { cast: l.cast } : {}) }),
+  }).triggered;
+}
+
 export function detectAndRemember(
   view: EngineView, events: GameEvent[], lookBack: Listener[], lookForward: Listener[], spellOrBehaviour?: Listener | BehaviourOf, behaviourOf?: BehaviourOf,
   /** Delayed triggers this very batch created, by id: they don't see the batch's events older than this (603.7a). */ since?: Map<string, number>,
@@ -607,6 +618,9 @@ export function detectAndRemember(
     const held = Object.entries(next.exiledWith ?? {}).filter(([, s]) => s === ev.obj.iid).map(([x]) => x);
     if (ev.kind === 'enters') {
       if (held.length) next = applyOverlay(next, { type: 'exiled_with', source: ev.obj.iid });
+      // (Cards exiled as a cost of the spell it was: those are its own, 607.2.)
+      const paid = (next.castOf?.[ev.obj.iid]?.costExiled ?? []).filter((x) => table.players.some((p) => p.zones.exile.includes(x)));
+      if (paid.length) next = applyOverlay(next, { type: 'exiled_with', source: ev.obj.iid, iids: paid });
       // Hideaway (702.75): the card the old object hid stays exiled face down; the new one has none.
       if (next.hidden?.[ev.obj.iid]) next = applyOverlay(next, { type: 'hidden', source: ev.obj.iid, iid: null });
       continue;
@@ -628,7 +642,7 @@ export function detectAndRemember(
       // "It" stays the objects the effect named; "that much" / "that player" come from the event.
       const from = ev.kind === 'step' ? {} : contextOf(ev);
       fired.push({ sourceIid: dl.source ?? '', controller: dl.controller, behaviour, face: 0, index: 0, event: ev, copy: 0,
-        context: { player: dl.repeats && from.player !== undefined ? from.player : dl.controller, ...(from.amount !== undefined ? { amount: from.amount } : {}), ...(dl.objects.length ? { iid: dl.objects[0], iids: dl.objects } : {}), ...(dl.player !== undefined ? { aboutPlayer: dl.player } : {}), ...(dl.sourceLeft ? { srcLki: dl.sourceLeft.lki, srcLeft: dl.sourceLeft } : {}) }, caveats: [] });
+        context: { player: dl.repeats && from.player !== undefined ? from.player : dl.controller, ...(from.amount !== undefined ? { amount: from.amount } : {}), ...(dl.objects.length ? { iid: dl.objects[0], iids: dl.objects } : {}), ...(dl.held ? { exiledWith: dl.held } : {}), ...(dl.player !== undefined ? { aboutPlayer: dl.player } : {}), ...(dl.sourceLeft ? { srcLki: dl.sourceLeft.lki, srcLeft: dl.sourceLeft } : {}) }, caveats: [] });
     }
     if (!dl.repeats) next = applyOverlay(next, { type: 'delayed_remove', id: dl.id });
   }

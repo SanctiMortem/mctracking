@@ -34,7 +34,7 @@ import { attackChoices, attackersAllowed, blockChoices, blockersAllowed, blockRe
 import { altCosts, overloaded } from '@/rules/engine/altCosts';
 import { modalCostsOf, modeExtras, spellCost } from '@/rules/engine/costs';
 import { activationProblem, hasFlash, landsLeft, timingProblem } from '@/rules/engine/timing';
-import { activatesAsThoughHaste, cantTurnFaceUp, exiledWithGrant, playerCant, playFrom, untapDuring } from '@/rules/engine/restrictions';
+import { activatesAsThoughHaste, cantTurnFaceUp, exiledWithGrant, playerCant, playFrom, untapDuring, mayPlayNow } from '@/rules/engine/restrictions';
 import { keywordCost } from '@/rules/engine/keywordAbilities';
 import { toxicValue, withAllGranted } from '@/rules/engine/keywordAbilities';
 import { addPool, costTotal, parseCost, payFromPool, poolTotal, sourcesCover, type CostParts, type ManaKey, type ManaPool, type ManaSource } from '@/rules/engine/mana';
@@ -43,7 +43,7 @@ import { ambush, atEndStep, bestNewTarget, goodFor, inCombat, instantAnswers, on
 import { targetCheck, wardsOf, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
 import { abilityMana, manaUsableFor, manaYields, yieldColours, type PayFor } from '@/rules/engine/manaBoost';
 import type { BehaviourOf, EngineView } from '@/rules/engine/run';
-import { targetSlots, type Answer, type ManaAsk, type Question } from '@/rules/stack/resolve';
+import { plainModes, targetSlots, type Answer, type ManaAsk, type Question } from '@/rules/stack/resolve';
 import { afterTiedMana, autoPayment, onlySacrifice, strictSources, tapReluctance, usableSource } from '@/rules/engine/manaSources';
 import type { Considered, Opponent, Rng, StayedHome, Weights } from './types';
 import { NORMAL } from './weights';
@@ -63,7 +63,7 @@ import { commanderToHand, entersPrice, entersTapped, handUse, landScore, landsNe
 import { searchedColours, handCard } from './hand';
 import { turnMeta } from '@/rules/state/overlay';
 import { evalAmount, evalCondition } from '@/rules/engine/conditions';
-import { exiledWith, actsOn, attachPolarity, condEnv, costProblem, amountNow, ownLifeLoss, polarity, targetSideProblem, usefulNow, type UsefulCtx } from './useful';
+import { exiledWith, inYards, actsOn, attachPolarity, condEnv, costProblem, amountNow, ownLifeLoss, polarity, targetSideProblem, usefulNow, type UsefulCtx } from './useful';
 import type { Cost, ObjectSpec } from '@/rules/behaviour/types';
 import { COUNTERS_THAT_ACT, faceDamage, fitting, flat, massReturn, readsCounter, targetPlayerLoss, targetPlayerSwing, withX, worthOf, type WorthCtx } from './worth';
 
@@ -1411,6 +1411,22 @@ export class AiPlayer implements Opponent {
       } catch { /* not judged */ }
       return { i, score: worthOf(m, cx) - (bad ? 10 : 0) };
     }).sort((a, b) => b.score - a.score || a.i - b.i);
+    // 700.2d: the same mode again: the best one each time, one that needs a target no more often than it has targets of its own.
+    if (e.repeat) {
+      const left = scored.map((r) => {
+        let times = Infinity;
+        try { for (const sl of targetSlots(e.modes[r.i])) if (sl.kind === 'object' && sl.min > 0 && sl.spec) times = Math.min(times, fitting(sl.spec, cx).length); } catch { /* not judged */ }
+        return { ...r, times };
+      });
+      const out: number[] = [];
+      while (out.length < max) {
+        const next = left.find((r) => r.times > 0 && r.score > 0.5) ?? (out.length < min ? left.find((r) => r.score > -50) ?? left[0] : undefined);
+        if (!next) break;
+        next.times--;
+        out.push(next.i);
+      }
+      return out.sort((a, b) => a - b);
+    }
     // Paid per mode (spree): only as many as it must.
     const most = e.modeCosts?.length ? min : max;
     return scored.filter((r, k) => k < Math.max(1, min) || (k < most && r.score > 0.5)).map((r) => r.i).sort((a, b) => a - b);
@@ -1759,7 +1775,7 @@ export class AiPlayer implements Opponent {
     // Cards an effect lets it cast from elsewhere: another player's exile (Ragavan-like), its own impulse draws, and
     // cards "exiled with" a permanent of its that lets it play them. One that is only allowed this turn is used now or lost.
     // (A card plotted this turn waits for a later turn, 702.170d: not tried now.)
-    const grants = (s.overlay.mayPlay ?? []).filter((m) => m.seat === this.seat && !(m.plotted && (m.turn ?? 0) >= view.turn));
+    const grants = mayPlayNow(ev, this.behaviourOf).filter((m) => m.seat === this.seat && !(m.plotted && (m.turn ?? 0) >= view.turn));
     const expiring = new Set(grants.filter((m) => m.until === 'end_of_turn').flatMap((m) => m.iids));
     // "Without paying its mana cost" (a plotted card, a free grant): nothing to pay for it.
     const freeGrant = new Set(grants.filter((m) => m.free).flatMap((m) => m.iids));
@@ -2487,7 +2503,7 @@ export class AiPlayer implements Opponent {
   }
 
   private grantedLand(view: TableState, s: RulesSnapshot): RulesAction | null {
-    for (const m of s.overlay.mayPlay ?? []) {
+    for (const m of mayPlayNow({ table: view, overlay: s.overlay }, this.behaviourOf)) {
       if (m.seat !== this.seat || m.mode !== 'play') continue;
       for (const iid of m.iids) {
         if (!view.cards[iid] || isPlaceholder(iid) || this.refused.has(`land:${iid}`)) continue;
@@ -3471,6 +3487,13 @@ export class AiPlayer implements Opponent {
         return ok;
       }
       case 'number': {
+        // A number chosen in secret: with few cards in hand a small one, to be neither the lowest nor the highest; else 0.
+        if (q.secret) {
+          const safe = Math.max(0, Math.min(5, Math.floor((me.life - 1) / 4)));
+          const n = me.zones.hand.length <= 4 && safe ? 1 + Math.floor(this.rng() * safe) : 0;
+          set(`number ${n} (in secret)`);
+          return n;
+        }
         const x = /\bX\b/.test(ask) ? this.pendingX : 1;
         set(`number ${x}`);
         return x;
@@ -3479,7 +3502,7 @@ export class AiPlayer implements Opponent {
       case 'choose_modes': {
         const open = q.options.map((_, i) => String(i)).filter((i) => !q.unavailable?.[i]);
         const modal = this.modalAsked(view, s, q.options.length);
-        const pick = modal ? this.bestModes(view, modal.e, modal.source, new Set(Object.keys(q.unavailable ?? {}).map(Number)), q.min, q.max, modal.x).map(String) : open.slice(0, Math.max(Math.min(open.length, Math.max(q.min, 1)), q.min));
+        const pick = modal ? this.bestModes(view, modal.e, modal.source, new Set(Object.keys(q.unavailable ?? {}).map(Number)), q.min, q.max, modal.x).map(String) : q.repeat ? plainModes(q, Math.max(q.min, 1)) : open.slice(0, Math.max(Math.min(open.length, Math.max(q.min, 1)), q.min));
         set(`modes: ${pick.map((i) => q.options[Number(i)]).join(' + ') || 'none'}`);
         return pick;
       }
@@ -3627,6 +3650,29 @@ export class AiPlayer implements Opponent {
           set(`Ring-bearer: ${this.nameOf(view, best)}`);
           return [best];
         }
+        // Separating objects into two piles (700.3): as even as it can make them, the most valuable first.
+        if (/into two piles/i.test(ask)) {
+          const pile: string[] = [];
+          let diff = 0;
+          for (const i of [...q.among].sort((x, y) => val(y) - val(x))) { if (diff <= 0) { pile.push(i); diff += val(i); } else diff -= val(i); }
+          set(`first pile: ${pile.map((i) => this.nameOf(view, i)).join(', ')}`);
+          return pile;
+        }
+        // A permanent and a card in its controller's graveyard changing places: the pair that is best for me.
+        const trade = this.announced(view, s)?.effects.find((e) => e.kind === 'trade_for_card');
+        if (trade?.kind === 'trade_for_card' && q.max === 1 && q.among.every((i) => view.cards[i])) {
+          const onField = view.players.some((p) => p.zones.battlefield.includes(q.among[0]));
+          const yard = (seat: number) => inYards(trade.b, { view, seat: this.seat }).filter((i) => view.cards[i]?.owner === seat).map(val);
+          const worth = (i: string) => {
+            const mine = (onField ? ctl(i) : view.cards[i].owner) === this.seat;
+            if (!onField) return mine ? val(i) : -val(i);
+            const cards = yard(ctl(i) ?? -1);
+            return !cards.length ? -99 : mine ? Math.max(...cards) - val(i) : val(i) - Math.min(...cards);
+          };
+          const to = [...q.among].sort((x, y) => worth(y) - worth(x))[0];
+          set(`swap ${this.nameOf(view, to)}`);
+          return [to];
+        }
         // Players ("target which player?"): itself for something helpful, else the opponent with the lowest life.
         if (q.among.every((a) => /^p\d+$/.test(a))) {
           const helpful = /draw|gain|create|search|untap/i.test(instruction(view, this.seat, s.pending?.text ?? q.text)) && !/opponent/i.test(ask);
@@ -3741,11 +3787,13 @@ export class AiPlayer implements Opponent {
             : val(i) + (shapes ? this.asCreature(view, chars, i, eff, s) : 0) + (untaps && view.cards[i]?.tapped ? 100 + 3 * this.manaOf(view, i).next : 0) + (forNow && this.attackReady(view, chars, i) ? 100 : 0) - (copies && ctl(i) === this.seat && /\bLegendary\b/.test(chars(i)?.typeLine ?? '') ? 200 : 0));
           const sorted = [...pool].sort((a, b) => harmful && ctl(a) === this.seat ? val(a) - val(b) : tv(b) - tv(a));
           for (const i of sorted.slice(0, 5)) this.note(`pick:${i}`, 'target', i, spared(i) ? 'it would do nothing to it' : futile(i) ? 'indestructible' : undefined, tv(i));
-          const n = Math.max(q.min, Math.min(q.max, harmful ? 3 : 1, sorted.length));
+          // "Each with a different name / mana value": the best of each; help for several cards at once takes them all.
+          const like = q.distinct?.of;
+          const n = Math.max(q.min, Math.min(q.max, harmful ? 3 : like ? sorted.length : 1, sorted.length));
           // "For each player, up to one permanent that player controls": the best of each controller.
           const apart = !!item && (JSON.stringify(item.effects).includes('"differentControllers":true')
             || item.effects.some((e) => e.kind === 'for_each' && (e.of === 'each_opponent' || e.of === 'each_player') && /"quantifier":"[a-z_]*target","count":1\b.*"controller":"that_player"/.test(JSON.stringify(e.effects))));
-          const picks = apart ? sorted.filter((i, k) => sorted.findIndex((y) => ctl(y) === ctl(i)) === k) : sorted;
+          const picks = like ? sorted.filter((i, k) => sorted.findIndex((y) => (like[y] ?? y) === (like[i] ?? i)) === k) : apart ? sorted.filter((i, k) => sorted.findIndex((y) => ctl(y) === ctl(i)) === k) : sorted;
           // "With total mana value 3 or less": the best that fit under it together.
           const cap = q.text.match(/their (mana values|powers) must add up to at most (\d+)/);
           let room = Number(cap?.[2] ?? 0);
@@ -3869,6 +3917,17 @@ export class AiPlayer implements Opponent {
           set(`choose ${pick.map((p) => this.nameOf(view, p)).join(', ')} (theirs)`);
           return pick;
         }
+        // Cards that go back on top of the library: the least of them chosen for it, the best of those left on top.
+        const goesBack = !losing && q.among.every((i) => me.zones.hand.includes(i) || me.zones.library.includes(i)) && (() => {
+          const p = s.pending;
+          const it = p?.kind === 'resolve' ? s.stack.items.find((x) => x.id === p.itemId) : undefined;
+          return !!it && /"chosen_this_way".*"to":"library_top"/.test(JSON.stringify(it.effects));
+        })();
+        if (goesBack) {
+          const pick = [...sorted].reverse().slice(0, q.max);
+          set(`put back ${pick.map((p) => this.nameOf(view, p)).join(', ')}`);
+          return pick;
+        }
         const n = losing ? q.min : Math.max(q.min, q.max === Infinity ? q.among.length : Math.min(q.max, q.among.length));
         const pick = sorted.slice(0, n);
         set(`${losing ? 'give up' : 'choose'} ${pick.map((p) => this.nameOf(view, p)).join(', ') || 'none'}`);
@@ -3924,6 +3983,13 @@ export class AiPlayer implements Opponent {
 
   private option(view: TableState, q: Extract<Question, { kind: 'choose_option' }>, chars: CharsOf): Answer {
     const text = instruction(view, this.seat, q.text);
+    // Two piles (700.3): the one worth less when it is lost, else the one worth more.
+    if (q.piles?.length === 2) {
+      const [a, b] = q.piles.map((p) => p.reduce((n, i) => n + Math.max(0.1, this.value(view, chars, i)), 0));
+      const lost = /sacrifice|destroy|discard|exile|mill/i.test(text);
+      this.lastWhy = `pile worth ${a.toFixed(1)} or ${b.toFixed(1)}${lost ? ', lost' : ''}`;
+      return (lost ? a <= b : a >= b) ? 0 : 1;
+    }
     if (/attack whom|attacks whom/i.test(text)) {
       if (this.attackSplit.size) {
         const split = q.options.findIndex((o) => /Split/.test(o));
@@ -4011,6 +4077,15 @@ export class AiPlayer implements Opponent {
       const types = board.length ? board : [...view.players[this.seat].zones.command.flatMap((i) => [...of(i), ...of(i)]), ...view.players[this.seat].zones.hand.flatMap(of)];
       const k = q.options.map((o, i) => ({ i, n: types.filter((t) => t === o).length })).sort((a, b) => b.n - a.n)[0];
       if (k && k.n > 0) { this.lastWhy = `creature type ${q.options[k.i]} (most of my creatures)`; return k.i; }
+    }
+    // A card name to search an opponent's cards for: the best nonland card of theirs it can see.
+    const wanted = snapOf(view)?.stack.items.at(-1);
+    if (/card name/i.test(text) && wanted && flat(wanted.effects as Effect[]).some((e) => e.kind === 'search_player')) {
+      const at = wanted.targets && Object.values(wanted.targets).flat().find((t) => 'seat' in t);
+      const seats = at && 'seat' in at ? [at.seat] : view.players.filter((p) => p.seat !== this.seat).map((p) => p.seat);
+      const seen = Object.values(view.cards).filter((c) => seats.includes(c.owner) && !c.isToken && !c.faceDown && !landCard(view, c.iid)).map((c) => ({ name: this.cardName(view, c.iid).split(' // ')[0], n: this.value(view, chars, c.iid) })).sort((a, b) => b.n - a.n);
+      const k = seen.map((x) => q.options.indexOf(x.name)).find((x) => x >= 0);
+      if (k !== undefined) { this.lastWhy = `name ${q.options[k]}`; return k; }
     }
     // "Create a Food token or a Treasure token": the one that brings more.
     const asked = snapOf(view)?.pending;

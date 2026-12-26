@@ -10,7 +10,7 @@ import type { Cost, Effect, ObjectSpec } from '../behaviour/types';
 import { evalCondition } from './conditions';
 import { keywordCost } from './keywordAbilities';
 import type { BehaviourOf, EngineView } from './run';
-import { exiledWithGrant, freeCast, grantedAltCosts, playFrom, tableRules } from './restrictions';
+import { exiledWithGrant, freeCast, grantedAltCosts, mayPlayNow, playFrom, tableRules } from './restrictions';
 import { liveStatics } from './statics';
 import { fitsObject, hasType, objInfo } from './objects';
 import { charsFor } from './characteristics';
@@ -32,6 +32,7 @@ export interface AltCost {
 }
 
 export const describeCost = (c: Cost): string => {
+  if (c.kind === 'behold') return `behold ${specWords(c.what)}${c.exile ? ' and exile it' : ''}`;
   if (c.kind === 'tap_other') return `tap ${typeof c.what.count === 'number' ? c.what.count : 'a'} untapped ${c.what.hasKeyword ? `${c.what.hasKeyword} ` : ''}creature${c.what.count === 1 ? '' : 's'}`;
   if (c.kind === 'pay_life') return `pay ${c.amount} life`;
   if (c.kind === 'sacrifice') return `sacrifice ${typeof c.what.count === 'number' && c.what.count > 1 ? c.what.count : 'a'} ${(c.what.types ?? ['permanent']).join(' ')}${typeof c.what.count === 'number' && c.what.count > 1 ? 's' : ''}`;
@@ -118,14 +119,14 @@ function castableThere(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId,
   const { table } = view;
   const zones = table.players[seat]?.zones;
   if (!['graveyard', 'exile', 'library'].some((z) => table.players.some((p) => p.zones[z as 'exile'].includes(iid)))) return true;
-  return (view.overlay.mayPlay ?? []).some((m) => m.seat === seat && m.iids.includes(iid))
+  return mayPlayNow(view, behaviourOf).some((m) => m.seat === seat && m.iids.includes(iid))
     || !!exiledWithGrant(view, behaviourOf, seat, iid) || !!playFrom(view, behaviourOf, seat, iid, 'cast')
     || (!!zones?.exile.includes(iid) && !!(table.rules as { adventures?: string[] } | null | undefined)?.adventures?.includes(iid));
 }
 
 /** "Pay life equal to its mana value rather than pay its mana cost" (118.9): the permission this card would be cast with says so. */
 export function paidWithLife(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string): boolean {
-  const grant = (view.overlay.mayPlay ?? []).find((m) => m.seat === seat && m.iids.includes(iid)) ?? exiledWithGrant(view, behaviourOf, seat, iid);
+  const grant = mayPlayNow(view, behaviourOf).find((m) => m.seat === seat && m.iids.includes(iid)) ?? exiledWithGrant(view, behaviourOf, seat, iid);
   return !!grant?.lifeForCost;
 }
 

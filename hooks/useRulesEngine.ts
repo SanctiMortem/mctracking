@@ -52,7 +52,8 @@ function sheetExtras(ask: Pick<PayAsk, 'modes' | 'emerge' | 'choice' | 'ifTarget
   ];
 }
 import { charsFor, summoningSick } from '@/rules/engine/characteristics';
-import { activatesAsThoughHaste, cantTurnFaceUp, exiledWithGrant, playFrom } from '@/rules/engine/restrictions';
+import { activatesAsThoughHaste, cantTurnFaceUp, exiledWithGrant, playFrom, mayPlayNow } from '@/rules/engine/restrictions';
+import { onlyIfText } from '@/components/table/mayPlay';
 import { abilityMana, manaFromTapping, manaYields, needsChosenColor, tiedMayPay, yieldColours, type PayFor } from '@/rules/engine/manaBoost';
 import { faceUpCost, faceUpWords } from '@/rules/engine/faceDown';
 import { sourcesFor, strictSources, tapReluctance, withoutPhyrexian } from '@/rules/engine/manaSources';
@@ -591,7 +592,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     const halfNow = ask.half === undefined ? null : halvesOf(askDef);
     const byLife = ask.kind === 'cast' && paidWithLife({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, ask.iid);
     const instead = byLife ? { mana: '{0}', label: '' } : ask.alt ?? (ask.backFace ? { mana: ask.cost, label: ask.backFace.name } : halfNow ? { mana: (ask.half === 'fuse' ? halfNow.map((h) => h.manaCost ?? '').join('') : halfNow[ask.half as 0 | 1].manaCost) || '{0}', label: askDef?.name ?? '' }
-      : (s.overlay.mayPlay ?? []).some((m) => m.seat === SEAT && m.free && m.iids.includes(ask.iid)) ? { mana: '{0}', label: '' } : undefined);
+      : mayPlayNow({ table: g.state, overlay: s.overlay }, catalog.behaviourOf).some((m) => m.seat === SEAT && m.free && m.iids.includes(ask.iid)) ? { mana: '{0}', label: '' } : undefined);
     const part = spellPart(askDef, { back: !!ask.backFace, half: ask.half, alt: ask.alt?.alt });
     const sc = ask.kind === 'cast' ? spellCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, ask.iid, x ?? 0, instead, sheetExtras(ask, extras), part ? { spell: part } : {}) : (() => {
       const card = g.state.cards[ask.iid];
@@ -724,7 +725,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     // "Without paying its mana cost" (a plotted card, 702.170d; a free grant, 118.9): only its mana cost is waived (X is 0, 107.3b).
     // ("Pay life equal to its mana value rather than its mana cost": no mana for it either, whichever half is cast.)
     const byLife = a.kind === 'cast' && paidWithLife({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, a.iid);
-    const freeGrant = byLife || (a.kind === 'cast' && !a.alt && a.half === undefined && (s.overlay.mayPlay ?? []).some((m) => m.seat === SEAT && m.free && m.iids.includes(a.iid)));
+    const freeGrant = byLife || (a.kind === 'cast' && !a.alt && a.half === undefined && mayPlayNow({ table: g.state, overlay: s.overlay }, catalog.behaviourOf).some((m) => m.seat === SEAT && m.free && m.iids.includes(a.iid)));
     const hasX = a.kind === 'cast' ? !a.alt && !freeGrant && /\{X\}/.test(def?.manaCost ?? '') : /\{X\}/.test(abilityCost);
     const xMin = hasX && xCantBeZero(def) ? 1 : 0;
     if (a.kind === 'cast') {
@@ -836,7 +837,10 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     if (!catalog || !s) return [];
     const card = g.state.cards[iid];
     // "You may play / cast that card" (an impulse draw, a card exiled from another player's library): a grant covers it wherever it is.
-    const grant = (s.overlay.mayPlay ?? []).find((m) => m.seat === SEAT && m.iids.includes(iid)) ?? exiledWithGrant({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, iid) ?? undefined;
+    const grant = mayPlayNow({ table: g.state, overlay: s.overlay }, catalog.behaviourOf).find((m) => m.seat === SEAT && m.iids.includes(iid)) ?? exiledWithGrant({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, iid) ?? undefined;
+    // A permission that holds only some turns, and not now: shown greyed, with what it waits for.
+    const waits = !grant && card && !s.stuck ? (s.overlay.mayPlay ?? []).find((m) => m.seat === SEAT && m.when !== undefined && m.iids.includes(iid)) : undefined;
+    if (waits) { const why = onlyIfText(waits.when!); return [{ label: tw(waits.mode === 'play' ? 'mayPlay.playIt' : 'mayPlay.castIt'), hint: why, disabled: why, onPress: () => {} }]; }
     if (!card || (card.controller !== SEAT && !grant) || s.stuck) return [];
     // An emblem (114) isn't a card: it can't be cast, played or activated.
     if (/^Emblem\b/.test(g.state.defs[card.defId]?.typeLine ?? '')) return [];

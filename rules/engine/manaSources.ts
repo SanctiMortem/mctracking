@@ -108,7 +108,8 @@ function allSources(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, pa
       // A dual land with Mirari's Wake: both mana are of the one type it made ({G}{G} or {W}{W}).
       const each = options.length > 1 && (makes.any ?? 0) > 1 && !open.length ? options.map((k) => [k, manaFromTapping(view, behaviourOf, seat, iid, Object.fromEntries(Object.entries(printed).map(([x, n]) => [x === 'any' ? k : x, n])) as ManaPool)] as const) : [];
       const alike = yields?.length === 1 && 'oneOf' in yields[0].made && each.length && each.every(([, m]) => !m.choose.length && !m.pools[String(seat)]?.any) ? Object.fromEntries(each.map(([k, m]) => [k, m.pools[String(seat)]])) : undefined;
-      out.push({ iid, index, makes, ...(options.length ? { options } : {}), ...(alike ? { alike } : {}), rank: tapReluctance(view, chars, iid, a, b!.faces[c.faceIndex].abilities) });
+      const snow = /\bSnow\b/.test((chars(iid)?.typeLine ?? '').split(' — ')[0]) ? { snow: Math.min(poolTotal(makes), poolTotal(printed) * tapped.factor) } : {};
+      out.push({ iid, index, makes, ...snow, ...(options.length ? { options } : {}), ...(alike ? { alike } : {}), rank: tapReluctance(view, chars, iid, a, b!.faces[c.faceIndex].abilities) });
     });
   }
   return out;

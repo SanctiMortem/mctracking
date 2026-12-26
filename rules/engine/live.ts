@@ -42,7 +42,7 @@ import { askKey, kindOf, colourAsk, doing, publicAsk, thingsOf, word, type Ask, 
 import { unknownNote } from './unknown';
 import { evalAmount, withKnownAmounts } from './conditions';
 import { cardPT, charsFor, summoningSick } from './characteristics';
-import { activateVerdict, cantPayLife, activatesAsThoughHaste, attackProblems, cantTurnFaceUp, castVerdict, exiledWithGrant, playerCant, playFrom, playerUntargetable as ruleUntargetable, tableRules, uncounterable, ownPlayFrom } from './restrictions';
+import { activateVerdict, cantPayLife, activatesAsThoughHaste, attackProblems, cantTurnFaceUp, castVerdict, exiledWithGrant, playerCant, playFrom, playerUntargetable as ruleUntargetable, tableRules, uncounterable, ownPlayFrom, countersBarred, mayPlayNow } from './restrictions';
 import { modifyDamage, revealFromHand, revealWords, tokensAsReplaced } from './replace';
 import { enchantSpec } from './catalog';
 import { costColors, doorLocked, halfManaValue, halvesOf, isModalDfc, isOmen, layoutOf, ownManaCost } from './halves';
@@ -51,7 +51,7 @@ import { isPrepared, prepareSpellOf } from './prepared';
 import { BESTOW_TARGET, bestowFromGraveyard } from './altCosts';
 import { grantedListeners, grantedSpellKeywords, keywordCost, withAllGranted } from './keywordAbilities';
 import { liveStatics, choiceAllows, covers, levelOf } from './statics';
-import { detectAndRemember, enchantsPlayer, happenedIf, isSaga, keywordsOf, recording, settle, tableIf, type BehaviourOf } from './run';
+import { detectAndRemember, enchantsPlayer, happenedIf, isSaga, keywordsOf, recording, settle, stateTriggers, tableIf, type BehaviourOf } from './run';
 import { defaultAnswer } from './sandbox';
 import { shuffleEvents } from './search';
 import { canAdvance, hasPriority, startNextStep } from './turn';
@@ -64,7 +64,7 @@ import { addsWords, bestYield, costTotal, parseCost, partsText, payFromPool, pay
 import { describeCost } from './altCosts';
 import { dividedPart, targetKey } from '../stack/division';
 import { applyPayHelp, costChoices, offeringChoices, payHelps, spellCost, spellPart, unlockCost, type ExtraCost } from './costs';
-import { addPool, manaCostValue, MANA_KEYS, poolTotal, spendPool, type ManaKey, type ManaPool } from './mana';
+import { addPool, asSnow, manaCostValue, MANA_KEYS, poolTotal, snowTotal, spendPool, type ManaKey, type ManaPool } from './mana';
 import { attackChoices, attackersLeftOut, blockChoices, blockDuties, blockersLeftOut, mustBlockAttacker, blocksAllowed, damageAsk, damagePlan, damageWords, declareAttackers, declareBlockers, legalAttack, legalBlocks, mayExert, needsSecondDamageStep, type AttackChoice, type AttackDecl, type Assignment, type BlockDecl } from './combat';
 import { playerUntargetable } from './protection';
 import { GOLDFISH } from '../state/overlay';
@@ -228,6 +228,8 @@ export interface RulesSnapshot {
    * seats besides its owner that see it. game/view.ts `handViewers` sends them its cards, and only them.
    */
   handsShown?: { seat: SeatId; to: SeatId[] }[];
+  /** The cards drawn this turn that never left the hand since: each owner's phone gets its own only (game/view.ts). */
+  drawn?: { turn: number; iids: string[] };
 }
 
 export interface ManaSource { iid: string; typeLine: string; face: number; index: number; /** How much mana it made. */ n?: number }
@@ -504,11 +506,16 @@ function splitAnswer(a: Answer, total: number, parts: number): number[] {
   return ok ? (a as number[]) : Array.from({ length: parts }, (_, k) => (k === 0 ? total : 0));
 }
 
+/** How many modes could be chosen with these ones closed (700.2a); when a mode may be chosen again (700.2d) one open mode is enough for any number. */
+const roomFor = (modal: Extract<Effect, { kind: 'choose_modes' }>, closed: Record<string, string>): number => { const open = modal.modes.length - Object.keys(closed).length; return modal.repeat && open > 0 ? Infinity : open; };
+/** The modes picked: each once, unless the same one may be chosen again (700.2d). */
+const onceEach = (modal: Extract<Effect, { kind: 'choose_modes' }>, picked: number[]): number[] => (modal.repeat ? picked : [...new Set(picked)]);
+
 /** 700.2: what is wrong with a list of modes given as an answer (the same mode twice, one that can't be chosen, too few or too many), or null. */
 function badModes(q: Extract<Question, { kind: 'choose_modes' }>, a: unknown[]): string | null {
   const picks = a.map(Number);
   if (picks.some((n) => !Number.isInteger(n) || n < 0 || n >= q.options.length)) return 'There is no such mode (700.2a)';
-  if (new Set(picks).size !== picks.length) return "The same mode can't be chosen twice (700.2d)";
+  if (!q.repeat && new Set(picks).size !== picks.length) return "The same mode can't be chosen twice (700.2d)";
   const un = picks.find((n) => q.unavailable?.[String(n)]);
   if (un !== undefined) return q.unavailable![String(un)] === 'no legal target' ? `"${q.options[un]}" has no legal target, choose another mode (700.2a, 601.2c)` : `"${q.options[un]}" can't be chosen: ${q.unavailable![String(un)]}, choose another mode (700.2)`;
   if (picks.length < q.min || picks.length > q.max) return `Choose ${q.min === q.max ? q.min : `${q.min} to ${q.max}`} mode${q.max === 1 ? '' : 's'} (700.2a)`;
@@ -714,6 +721,16 @@ class Live {
   }
   settleHeldSba() { if (this.snap.sbaHeld && !this.snap.pending) this.settleWith([], []); }
 
+  /** Which cards were drawn this turn: in the hand since (400.7: one that left and came back is another card). */
+  private keepDrawn(before: TableState, happened: GameEvent[]) {
+    const hand = new Set(this.table.players.flatMap((p) => p.zones.hand));
+    const was = this.snap.drawn?.turn === this.table.turn ? this.snap.drawn.iids : [];
+    const inHand = new Set(before.players.flatMap((p) => p.zones.hand));
+    const now = [...was.filter((x) => hand.has(x) && inHand.has(x)), ...happened.flatMap((e) => (e.kind === 'draws' && e.iid && hand.has(e.iid) ? [e.iid] : []))];
+    if (now.length) this.snap = { ...this.snap, drawn: { turn: this.table.turn, iids: [...new Set(now)] } };
+    else if (this.snap.drawn) { const { drawn: _d, ...snap } = this.snap; void _d; this.snap = snap; }
+  }
+
   private settleWith(tableEvents: TableEvent[], overlayEvents: Parameters<typeof settle>[2], extraEvents: GameEvent[] = [], copies?: Resolution['copies'], by?: string | null, alsoTriggered: Triggered[] = []) {
     const before = this.table;
     const orders = new Map(this.tokenOrders);
@@ -734,6 +751,7 @@ class Live {
     }
     this.snap = { ...this.snap, overlay: s.overlay };
     this.pruneAdventures();
+    this.keepDrawn(before, s.happened);
     this.note(...s.notes, ...s.pendingSba.map((p) => `${p.rule}: ${p.reason}`));
     this.sayUnsure(s.unsure);
     // A static ability whose condition the engine can't judge isn't applied (never on a guess): said once a turn.
@@ -766,6 +784,12 @@ class Live {
     for (const e of s.happened) if (e.kind === 'enters' && e.obj.iid) this.sayIfUnknown(e.obj.iid);
     this.pushTriggers([...s.triggered, ...alsoTriggered]);
     if (!this.midResolution) { this.sacrificeFinishedSagas(); this.checkBattles(); }
+    // 603.8: a state trigger, once: not again while the same ability of the same permanent waits or is on the stack.
+    if (!this.midResolution && !this.holdSba) {
+      const waits = new Set([...this.stack.items, ...this.stack.pendingTriggers].flatMap((i) => (i.kind === 'triggered' && i.source.iid && i.ability ? [`${i.source.iid}|${i.ability.face}|${i.ability.index}`] : [])));
+      const now = stateTriggers(this.view, this.behaviourOf).filter((t) => !waits.has(`${t.sourceIid}|${t.face}|${t.index}`) && !this.heldTriggers.some((h) => h.event.kind === 'state' && h.sourceIid === t.sourceIid && h.face === t.face && h.index === t.index));
+      if (now.length) this.pushTriggers(now);
+    }
     this.runPendingThen();
   }
 
@@ -896,7 +920,7 @@ class Live {
     const pw = !spec.totalManaValue && typeof spec.totalPower?.value === 'number' ? spec.totalPower.value : null;
     return {
       ...(mv !== null ? { total: { stat: 'mana_value' as const, op: spec.totalManaValue!.op, value: mv, of: each((x) => info(x)?.manaValue ?? null) } } : pw !== null ? { total: { stat: 'power' as const, op: spec.totalPower!.op, value: pw, of: each((x) => info(x)?.power ?? null) } } : {}),
-      ...(spec.differentNames ? { distinct: { by: 'name' as const, of: each((x) => info(x)?.name || x) } } : spec.differentControllers ? { distinct: { by: 'player' as const, of: each((x) => String(this.table.cards[x].controller)) } } : {}),
+      ...(spec.differentNames ? { distinct: { by: 'name' as const, of: each((x) => info(x)?.name || x) } } : spec.differentManaValues ? { distinct: { by: 'mana_value' as const, of: each((x) => String(info(x)?.manaValue ?? x)) } } : spec.differentControllers ? { distinct: { by: 'player' as const, of: each((x) => String(this.table.cards[x].controller)) } } : {}),
     };
   }
   /** "That share a creature type", with a number to choose: the first `n` that do, null when no such group exists (there is no legal choice then, 601.2c). */
@@ -931,6 +955,7 @@ class Live {
     if (spec.differentControllers && new Set(cards.map((x) => this.table.cards[x].controller)).size !== cards.length) return 'choose at most one for each player';
     const { total: limits, distinct } = this.groupLimits(spec, cards, item);
     if (distinct?.by === 'name' && sameTwice(cards, distinct)) return `they must all have different names, and two of those are ${sameTwice(cards, distinct)}`;
+    if (distinct?.by === 'mana_value' && sameTwice(cards, distinct)) return `they must all have different mana values, and two of those are ${sameTwice(cards, distinct)}`;
     if (limits?.stat === 'power') {
       const sum = cards.reduce((n, x) => n + (limits.of[x] ?? 0), 0);
       if (!compareNumbers(sum, limits.op, limits.value)) return `their powers add up to ${sum}; it must be ${limits.op} ${limits.value}`;
@@ -1007,7 +1032,7 @@ class Live {
 
   /** The permission an earlier effect gave `seat` to play this card ("you may play that card this turn"), if any. A land needs one that says "play". */
   private grantFor(seat: SeatId, iid: string, mode: 'cast' | 'play' = 'cast') {
-    const given = (this.snap.overlay.mayPlay ?? []).find((m) => m.seat === seat && m.iids.includes(iid) && (mode === 'cast' || m.mode === 'play') && (!m.warped || this.zoneOf(iid) === 'exile'));
+    const given = mayPlayNow(this.view, this.behaviourOf).find((m) => m.seat === seat && m.iids.includes(iid) && (mode === 'cast' || m.mode === 'play') && (!m.warped || this.zoneOf(iid) === 'exile'));
     if (given) return given;
     // "You may play cards exiled with this" (a permanent's standing permission): the same thing, while it lasts.
     const standing = exiledWithGrant(this.view, this.behaviourOf, seat, iid);
@@ -1058,6 +1083,9 @@ class Live {
       const by = spent.sourceName ?? 'the effect that exiled it';
       throw new Error(`${name}: ${by} let you play only one of those cards, and that one play was already used (the others stay exiled)`);
     }
+    // A permission that holds only some turns ("during any turn you attacked with a token"), and not this one.
+    const waits = (this.snap.overlay.mayPlay ?? []).find((m) => m.seat === seat && m.iids.includes(iid) && m.when !== undefined);
+    if (waits) throw new Error(`${name}: you may play it only if ${conditionWords(waits.when!)}`);
     const where = zone === 'library' ? 'the top of the library' : zone === 'graveyard' ? 'the graveyard' : zone === 'exile' ? 'exile' : `the ${zone}`;
     // 305.1: a land is played from the hand unless something says otherwise; with nothing the engine sees,
     // it isn't a land play (the card's own menu still moves it by hand).
@@ -1078,7 +1106,7 @@ class Live {
       const modal = ab?.kind === 'triggered' ? ab.effects.find((e) => e.kind === 'choose_modes') : undefined;
       if (!modal || modal.kind !== 'choose_modes' || modal.min <= 0) return true;
       const unavailable = this.unavailableModes(t.behaviour, t.face, t.index, t.sourceIid, t.controller, modal.modes.length, undefined, t.context);
-      if (modal.modes.length - Object.keys(unavailable).length >= modal.min) return true;
+      if (roomFor(modal, unavailable) >= modal.min) return true;
       this.note(`${t.behaviour.name}: ${this.noModesWhy(unavailable)}, so the trigger is removed and does nothing (700.2b, 603.3c)`);
       return false;
     });
@@ -1105,15 +1133,15 @@ class Live {
       const options = modeWords(def?.oracleText, modal.modes);
       // 700.2a: a mode with no legal target can't be chosen (shown greyed, with why).
       const unavailable = this.unavailableModes(t.behaviour, t.face, t.index, t.sourceIid, t.controller, modal.modes.length, undefined, t.context);
-      const free = modal.modes.length - Object.keys(unavailable).length;
+      const free = roomFor(modal, unavailable);
       if (free < modal.min) {
         // 700.2b, 603.3c: no mode chosen (simultaneous triggers of one Galadriel past the third): removed, below.
         this.note(`${t.behaviour.name}: ${this.noModesWhy(unavailable)}, so the trigger is removed and does nothing (700.2b, 603.3c)`);
         noMode.add(t);
         return [];
       }
-      const a = this.choose({ kind: 'choose_modes', seat: t.controller, options, min: modal.min, max: modal.max, text: `${this.table.players[t.controller]?.name}: choose ${modal.min === modal.max ? modal.min : `${modal.min} to ${modal.max}`} for ${t.behaviour.name}'s trigger`, ask: askKey(modal.min === modal.max ? 'modesTrigger' : 'modesRangeTrigger', { n: modal.min, max: modal.max, card: t.behaviour.name }), ...(free < modal.modes.length ? { unavailable } : {}) }) as string[];
-      const picked = [...new Set(a.map(Number).filter((n) => n >= 0 && n < modal.modes.length && !unavailable[String(n)]))];
+      const a = this.choose({ kind: 'choose_modes', seat: t.controller, options, min: modal.min, max: modal.max, text: `${this.table.players[t.controller]?.name}: choose ${modal.min === modal.max ? modal.min : `${modal.min} to ${modal.max}`} for ${t.behaviour.name}'s trigger`, ask: askKey(modal.min === modal.max ? 'modesTrigger' : 'modesRangeTrigger', { n: modal.min, max: modal.max, card: t.behaviour.name }), ...(Object.keys(unavailable).length ? { unavailable } : {}), ...(modal.repeat ? { repeat: true as const } : {}) }) as string[];
+      const picked = onceEach(modal, a.map(Number).filter((n) => n >= 0 && n < modal.modes.length && !unavailable[String(n)]));
       // 700.2b: each of several simultaneous triggers of one permanent chooses in turn; the next sees these as used.
       this.rememberModes(t.behaviour, t.face, t.index, t.sourceIid, picked, options);
       return picked;
@@ -1603,7 +1631,7 @@ class Live {
     for (const asked of targetSlots(item.effects)) {
       const slot = asked.kind === 'player' || out[asked.slot]?.length ? asked : this.sized(weighed, asked);
       // (Players, and limits on the whole choice, are asked the usual way once it is on the stack.)
-      if (slot.kind === 'player' || out[slot.slot]?.length || slot.spec?.totalManaValue || slot.spec?.shareCreatureType || slot.spec?.differentControllers) {
+      if (slot.kind === 'player' || out[slot.slot]?.length || slot.spec?.totalManaValue || slot.spec?.shareCreatureType || slot.spec?.differentControllers || slot.spec?.differentManaValues) {
         if (all && slot.kind !== 'player' && !out[slot.slot]?.length) this.note(`${item.source.name}: its targets are chosen after its cost here — if what it targets changes the cost, settle the difference by hand (601.2f)`);
         continue;
       }
@@ -1723,8 +1751,14 @@ class Live {
   }
 
   private ask(p: Pending, q: Question) {
-    this.snap.pending = p;
+    this.snap.pending = 'secret' in q && q.secret ? { ...p, secret: true } as Pending : p;
     this.snap.private[String(q.seat)] = { question: q };
+  }
+
+  /** The mana this permanent made, marked when it is a snow source (107.4h: for {S}). */
+  private fromSnow(iid: string | undefined | null, mana: ManaPool, view: EngineView = this.view): ManaPool {
+    const line = iid ? charsFor(view, this.behaviourOf)(iid)?.typeLine ?? objInfo(this.table, iid)?.typeLine ?? '' : '';
+    return /\bSnow\b/.test(line.split(' — ')[0]) ? asSnow(mana) : mana;
   }
 
   /** Add mana to a seat's floating pool. */
@@ -1801,7 +1835,7 @@ class Live {
     const boosted = entry.taps ? manaFromTapping(entry.view, this.behaviourOf, entry.seat, entry.iid, total) : null;
     const k = boosted?.factor ?? 1;
     for (const part of entry.parts) {
-      const mana = Object.fromEntries(Object.entries(part.pool ?? {}).map(([key, n]) => [key, (n ?? 0) * k])) as ManaPool;
+      const mana = this.fromSnow(entry.iid, Object.fromEntries(MANA_KEYS.flatMap((key) => (part.pool?.[key] ? [[key, part.pool[key]! * k]] : []))) as ManaPool, entry.view);
       if (Live.tiedTo(part.effect) || entry.onSpent) this.addTied(entry.seat, mana, part.effect, entry.iid, entry.name, entry.onSpent, entry.quiet);
       else this.addMana(entry.seat, mana);
     }
@@ -1931,14 +1965,10 @@ class Live {
    * `for`: the spell or ability being paid for. Returns what the mana spent gives the spell (106.6).
    */
   payMana(seat: SeatId, cost: string | null, amount: number, what: string, opts: { x?: number; extra?: number; self?: boolean; parts?: CostParts; short?: Payment['short']; for?: PayFor; /** All of it or nothing: refused when the mana there is doesn't cover it (118.3). */ strict?: boolean } = {}): Gives | undefined {
-    // 107.4h: {S} is paid with one mana from a snow source. The pool doesn't remember where mana came from: with no
-    // snow permanent the cost can't be paid at all; with one, the player is told to check it (never a guess).
-    const snow = (cost?.match(/\{S\}/gi) ?? []).length;
-    if (snow) {
-      const mine = this.table.players[seat]?.zones.battlefield ?? [];
+    // 107.4h: with no snow permanent and no such mana floating, {S} can't be paid at all.
+    if (/\{S\}/i.test(cost ?? '') && !opts.self && !snowTotal(this.snap.pool?.[String(seat)])) {
       const chars = charsFor(this.view, this.behaviourOf);
-      if (!mine.some((iid) => /\bSnow\b/.test((chars(iid)?.typeLine ?? '').split(' — ')[0]))) throw new Error(`${what}: {S} is paid only with mana from a snow source, and you control none (107.4h)`);
-      this.note(`${what}: ${snow > 1 ? `${snow} of the mana` : 'one mana'} must come from a snow source (107.4h) — the engine doesn't track which mana is snow: check it by hand`);
+      if (!this.flex.some((f) => f.seat === seat) && !this.table.players.some((p) => p.zones.battlefield.some((x) => this.table.cards[x]?.controller === seat && /\bSnow\b/.test((chars(x)?.typeLine ?? '').split(' — ')[0])))) throw new Error(`${what}: {S} is paid only with mana from a snow source, and you control none (107.4h)`);
     }
     if (opts.self) { this.flushFlex(seat); return undefined; }
     let parts: CostParts = opts.parts ?? (cost ? parseCost(cost, opts.x ?? 0, opts.extra ?? 0) : { generic: amount + (opts.x ?? 0) + (opts.extra ?? 0), colored: {}, hybrid: [] });
@@ -1993,6 +2023,8 @@ class Live {
     const commit = (pool: ManaPool) => { this.snap = { ...this.snap, pool: { ...(this.snap.pool ?? {}), [String(seat)]: pool }, ...(this.snap.tied || after.length ? { tied: { ...(this.snap.tied ?? {}), [String(seat)]: after } } : {}) }; };
     const left = payFromPool(now, rest);
     if (left) { commit(left); return gives; }
+    // 107.4h: enough mana, but not from snow sources: refused (its other mana is no payment for {S}).
+    if (rest.snow && !opts.short && payFromPool(now, { ...rest, snow: undefined })) throw new Error(`${what}: {S} is paid only with mana from a snow source, and ${snowTotal(now) ? 'not enough of the mana paid is' : 'none of the mana paid is'} (107.4h)`);
     if (opts.strict) throw new Error(`${what}: the mana you chose (${[poolText(now), ...tiedOk].filter(Boolean).join(' · ') || 'none'}) doesn't pay ${partsText(parts)}: choose other sources, or don't pay (118.3)`);
     if (opts.short) {
       // Paid less on purpose: the pool gives what it can (up to the total) and everyone sees the difference.
@@ -2032,7 +2064,7 @@ class Live {
     const modal = effects.find((e) => e.kind === 'choose_modes');
     if (modal?.kind === 'choose_modes') {
       const unavailable = this.unavailableModes(b, face, index, iid, seat, modal.modes.length);
-      const free = modal.modes.length - Object.keys(unavailable).length;
+      const free = roomFor(modal, unavailable);
       return { problem: free < Math.max(1, modal.min) ? this.noModesWhy(unavailable) : null, unavailable };
     }
     const item = { ...stackItemFrom({ behaviour: b, face, index, sourceIid: iid, controller: seat, targets: {} }), id: '__check' } as StackItem;
@@ -2383,7 +2415,7 @@ class Live {
         // choosable modes the spell can't be cast at all.
         const options = modeWords(def.oracleText, modal.modes);
         const unavailable = this.unavailableModes(b!, face, idx, iid, seat, modal.modes.length, cast);
-        const free = modal.modes.length - Object.keys(unavailable).length;
+        const free = roomFor(modal, unavailable);
         if (free < modal.min) throw new Error(`${def.name}: ${modal.min > 1 ? `${modal.min} of its modes need` : 'every mode needs'} a legal target and ${free ? `only ${free} has one` : 'none has one'} (700.2a, 601.2c)`);
         // "If you control a commander as you cast this spell, you may choose both instead": judged as it's cast (601.2b).
         // 601.4: a choice made later while casting may be counted on now: "if this spell was kicked, choose any number
@@ -2393,14 +2425,14 @@ class Live {
           if (k?.kind === 'keyword') cast.kicked = this.choose({ kind: 'pay', seat, costs: `the kicker${k.param ? ` ${k.param}` : ''}`, text: `${who}: kick ${def.name}? (kicked, it may have more of its modes)`, ask: askKey('kickModes', { card: def.name }) }) ? 1 : 0;
         }
         // 702.42a: entwine: all the modes may be chosen instead of the number given, for its additional cost.
-        const entwine = b!.faces[face].abilities.some((x) => x.kind === 'keyword' && x.name.toLowerCase() === 'entwine') && free === modal.modes.length;
+        const entwine = b!.faces[face].abilities.some((x) => x.kind === 'keyword' && x.name.toLowerCase() === 'entwine') && !Object.keys(unavailable).length;
         const most = entwine || (modal.allIf && evalCondition(modal.allIf, { table: this.table, overlay: this.snap.overlay, controller: seat, sourceIid: iid, memory: this.snap.overlay.memory, infoOf: charsFor(this.view, this.behaviourOf), cast }) === true) ? modal.modes.length : modal.max;
         // 700.2d: a list sent with the cast is held to the same rules as an answer: no mode twice, only modes the card has.
-        if (modes && (new Set(modes).size !== modes.length || modes.some((m) => !Number.isInteger(m) || m < 0 || m >= modal.modes.length))) throw new Error(`${def.name}: ${new Set(modes).size !== modes.length ? "the same mode can't be chosen twice (700.2d)" : 'there is no such mode (700.2a)'}`);
+        if (modes && ((!modal.repeat && new Set(modes).size !== modes.length) || modes.some((m) => !Number.isInteger(m) || m < 0 || m >= modal.modes.length))) throw new Error(`${def.name}: ${!modal.repeat && new Set(modes).size !== modes.length ? "the same mode can't be chosen twice (700.2d)" : 'there is no such mode (700.2a)'}`);
         if (modes && modes.length > most) throw new Error(`${def.name}: choose ${modal.min === most ? modal.min : `${modal.min} to ${most}`} mode${most === 1 ? '' : 's'} (700.2a)`);
         if (!modes) {
-          const a = this.choose({ kind: 'choose_modes', seat, options, min: modal.min, max: most, text: `${who}: choose ${entwine ? `${modal.min === modal.max ? modal.min : `${modal.min} to ${modal.max}`}, or all ${most} with entwine (702.42a)` : modal.min === most ? modal.min : `${modal.min} to ${most}`} for ${def.name}`, ask: askKey(entwine ? (modal.min === modal.max ? 'modesEntwine' : 'modesRangeEntwine') : modal.min === most ? 'modes' : 'modesRange', { n: modal.min, max: entwine ? modal.max : most, all: most, card: def.name }), ...(free < modal.modes.length ? { unavailable } : {}) }) as string[];
-          modes = [...new Set(a.map(Number).filter((n) => n >= 0 && n < modal.modes.length))];
+          const a = this.choose({ kind: 'choose_modes', seat, options, min: modal.min, max: most, text: `${who}: choose ${entwine ? `${modal.min === modal.max ? modal.min : `${modal.min} to ${modal.max}`}, or all ${most} with entwine (702.42a)` : modal.min === most ? modal.min : `${modal.min} to ${most}`} for ${def.name}`, ask: askKey(entwine ? (modal.min === modal.max ? 'modesEntwine' : 'modesRangeEntwine') : modal.min === most ? 'modes' : 'modesRange', { n: modal.min, max: entwine ? modal.max : most, all: most, card: def.name }), ...(Object.keys(unavailable).length ? { unavailable } : {}), ...(modal.repeat ? { repeat: true as const } : {}) }) as string[];
+          modes = onceEach(modal, a.map(Number).filter((n) => n >= 0 && n < modal.modes.length));
         }
         const bad = modes.find((m) => unavailable[String(m)]);
         if (bad !== undefined) throw new Error(`${def.name}: "${options[bad] ?? `mode ${bad + 1}`}" has no legal target, choose another mode (700.2a, 601.2c)`);
@@ -2669,6 +2701,7 @@ class Live {
     // One that can't be paid then means the spell isn't cast, 601.2h.)
     let additional: TableEvent[] = [];
     this.costObject = null;
+    this.costExiled = [];
     this.costDiscard = null;
     // 601.2f: "spells that target this cost an additional 3 life to cast": paid with the other additional costs.
     const others = matter ? spellCost(this.view, this.behaviourOf, seat, iid, cast.x ?? 0, altPick, extras, priced)?.otherCosts ?? [] : [];
@@ -2687,6 +2720,8 @@ class Live {
     }
     // "Sacrifice one or more creatures. When you do, copy this for each": how many, for the spell and its own cast trigger.
     if (toPay.some((k) => k.kind === 'sacrifice' && (k.what.quantifier === 'any_number' || k.what.quantifier === 'one_or_more'))) cast.sacrificed = additional.reduce((k, e) => k + (e.type === 'move' && e.sacrifice ? e.iids.length : 0), 0);
+    // 607.2: "the exiled card" of the permanent this spell becomes: kept with how it was cast.
+    if (this.costExiled.length) cast.costExiled = [...this.costExiled]; else delete cast.costExiled;
     const paidWith = additional.flatMap((e) => (e.type === 'move' && e.sacrifice ? e.iids : []))[0];
     // "The sacrificed creature's power": what it was as it was sacrificed, with its counters and what was attached (608.2h).
     const paidWas = paidWith && this.zoneOf(paidWith) === 'battlefield' ? charsFor(this.view, this.behaviourOf)(paidWith) ?? objInfo(this.table, paidWith) : null;
@@ -2866,6 +2901,7 @@ class Live {
     if (replicated > 0) { const t = stormTrigger(topItem(this.stack)!, replicated); this.stack = applyStack(this.stack, { type: 'trigger', items: [{ ...t, text: `${def.name} — replicate ×${replicated}` }] }); }
     // 702.78a: "When you cast this spell, if its conspire cost was paid, copy it."
     if (conspired) { const t = stormTrigger(topItem(this.stack)!, 1); this.stack = applyStack(this.stack, { type: 'trigger', items: [{ ...t, text: `${def.name} — conspire` }] }); }
+    this.fixAsCast(iid);
     const prior = this.snap.casts[String(seat)] ?? [];
     this.snap = { ...this.snap, casts: { ...this.snap.casts, [String(seat)]: [...prior, castType] } };
     const ls = grantedListeners(this.view, this.behaviourOf, listenersOf(this.table, this.behaviourOf));
@@ -2911,6 +2947,21 @@ class Live {
     // (702.21a: ward for the targets chosen before the costs.)
     if (top && chosenFirst.length && !this.ward(top.id, chosenFirst)) return;
     if (top) this.chooseTargets(top.id);
+  }
+
+  /** 601.2i: the numbers a spell takes "as you cast this spell" are worked out now and stay with it, for everyone to see on the stack. */
+  private fixAsCast(iid: string) {
+    const item = this.stack.items.find((i) => i.kind === 'spell' && i.source.iid === iid);
+    if (!item || !JSON.stringify(item.effects).includes('"asCast"')) return;
+    const env = this.itemEnv(item);
+    const walk = (v: unknown): unknown => {
+      if (!v || typeof v !== 'object') return v;
+      if (Array.isArray(v)) return v.map(walk);
+      if ('asCast' in v) return evalAmount((v as { asCast: Amount }).asCast, env) ?? v;
+      return Object.fromEntries(Object.entries(v).map(([k, y]) => [k, walk(y)]));
+    };
+    const effects = walk(item.effects) as Effect[];
+    this.stack = { ...this.stack, items: this.stack.items.map((i) => (i.id === item.id ? { ...i, effects } : i)) };
   }
 
   /**
@@ -3143,6 +3194,8 @@ class Live {
   }
 
   /** What a cost just paid named without moving it: the creature chosen or the card revealed for it ("the creature you chose"). */
+  /** Cards exiled for a spell's own cost: "the exiled card" of the permanent it becomes (607.2). */
+  private costExiled: string[] = [];
   private costObject: { iid: string; revealed: boolean } | null = null;
   /** The one card a cost just paid discarded, as it was ("if the discarded card wasn't a land card"). */
   private costDiscard: ObjInfo | null = null;
@@ -3332,6 +3385,16 @@ class Live {
           out.push({ type: 'counter', seat, iid: from, kind, delta: -n });
           break;
         }
+        case 'put_counters': {
+          // 118.3, 122.1: "put a page counter on this" as a cost; what can't have those counters can't pay it so.
+          const n = num(c.amount, `${c.counter} counters to put`);
+          const on = c.on.quantifier === 'this' ? iid : pick(c.on, 'battlefield', 1, `put ${n} ${c.counter} counter${n === 1 ? '' : 's'}`, askKey('costChoose', { card: name, what: { en: specWords({ ...c.on, controller: undefined }), spec: { ...c.on, controller: undefined } } }))[0];
+          if (!on || this.zoneOf(on) !== 'battlefield') throw new Error(`${name}: nothing to put its ${c.counter} counter on`);
+          const no = countersBarred(this.view, this.behaviourOf, on, c.counter);
+          if (no) throw new Error(`${name}: ${nameOfCard(this.table, on)} can't have ${c.counter} counters put on it (118.3)`);
+          if (n > 0) out.push({ type: 'counter', seat, iid: on, kind: c.counter, delta: n, cost: true });
+          break;
+        }
         case 'loyalty': {
           const n = typeof c.amount === 'number' ? c.amount : (c.amount === '-X' ? -1 : 1) * num('X', 'X');
           if (n < 0 && (card.counters.loyalty ?? 0) < -n) throw new Error(`${name}: not enough loyalty`);
@@ -3363,6 +3426,23 @@ class Live {
           if (r === 'unasked' || !r.length) throw new Error(`${name}: reveal ${revealWords(c.what, true)} to pay for it`);
           out.push({ type: 'reveal', seat, iids: r });
           this.costObject = { iid: r[0], revealed: true };
+          break;
+        }
+        case 'behold': {
+          // 701.4a: a permanent you control or a card in your hand; exiled too when the cost says so.
+          const what: ObjectSpec = { ...c.what, quantifier: 'a', noun: undefined, zone: undefined, controller: undefined, owner: undefined };
+          const field = fitting({ ...what, controller: 'you' }, 'battlefield'), among = [...field, ...fitting(what, 'hand')];
+          const kind = specWords({ ...c.what, zone: undefined, controller: undefined });
+          if (!among.length) throw new Error(`${name}: you have no ${kind.replace(/^an? /, '')} to behold, on the battlefield or in hand (701.4a)`);
+          const a = among.length === 1 ? among : this.choose({ kind: 'choose_objects', seat, among, min: 1, max: 1, text: `${who}: behold ${kind}${c.exile ? ' and exile it' : ''} for ${name} (a permanent you control or a card in your hand)`,
+            ask: askKey(c.exile ? 'beholdExile' : 'behold', { card: name, what: { en: kind, spec: { ...c.what, zone: undefined, controller: undefined } } }) }) as string[];
+          const it = a.find((y) => among.includes(y));
+          if (!it) throw new Error(`${name}: choose what to behold (701.4a)`);
+          const shown = !field.includes(it);
+          this.costObject = { iid: it, revealed: shown };
+          if (c.exile) { out.push({ type: 'move', seat: this.table.cards[it].owner, iids: [it], to: 'exile' }); this.costExiled.push(it); }
+          else if (shown) out.push({ type: 'reveal', seat, iids: [it] });
+          else this.note(`${name}: ${who} beheld ${chars(it)?.name || nameOfCard(this.table, it)}`);
           break;
         }
         case 'choose': {
@@ -3544,11 +3624,11 @@ class Live {
     if (modal && modal.kind === 'choose_modes') {
       const options = modeWords(this.table.defs[card.defId]?.oracleText, modal.modes);
       const unavailable = this.unavailableModes(b, face, index, iid, seat, modal.modes.length);
-      const free = modal.modes.length - Object.keys(unavailable).length;
+      const free = roomFor(modal, unavailable);
       if (free < modal.min && Object.values(unavailable).includes('already chosen this turn')) throw new Error(`${b.name}: ${this.noModesWhy(unavailable)} (700.2a, 602.2b)`);
       if (free < modal.min) throw new Error(`${b.name}: ${modal.min > 1 ? `${modal.min} of its modes need` : 'every mode needs'} a legal target and ${free ? `only ${free} has one` : 'none has one'} (700.2a, 602.2b)`);
-      const picked = this.choose({ kind: 'choose_modes', seat, options, min: modal.min, max: modal.max, text: `${this.table.players[seat]?.name}: choose ${modal.min === modal.max ? modal.min : `${modal.min} to ${modal.max}`} for ${b.name}`, ask: askKey(modal.min === modal.max ? 'modes' : 'modesRange', { n: modal.min, max: modal.max, card: b.name }), ...(free < modal.modes.length ? { unavailable } : {}) }) as string[];
-      modes = [...new Set(picked.map(Number).filter((n) => n >= 0 && n < modal.modes.length && !unavailable[String(n)]))];
+      const picked = this.choose({ kind: 'choose_modes', seat, options, min: modal.min, max: modal.max, text: `${this.table.players[seat]?.name}: choose ${modal.min === modal.max ? modal.min : `${modal.min} to ${modal.max}`} for ${b.name}`, ask: askKey(modal.min === modal.max ? 'modes' : 'modesRange', { n: modal.min, max: modal.max, card: b.name }), ...(Object.keys(unavailable).length ? { unavailable } : {}), ...(modal.repeat ? { repeat: true as const } : {}) }) as string[];
+      modes = onceEach(modal, picked.map(Number).filter((n) => n >= 0 && n < modal.modes.length && !unavailable[String(n)]));
       this.rememberModes(b, face, index, iid, modes, options);
     }
     const withModes = modes ? { modes } : {};
@@ -3895,6 +3975,7 @@ class Live {
       damageMod: (src: Parameters<typeof modifyDamage>[0], to: Parameters<typeof modifyDamage>[1], n: number, now?: TableState) => modifyDamage(src, to, n, false, { view: now ? { ...this.view, table: now } : this.view, behaviourOf: this.behaviourOf, choose: this.choose, notes: this.snap.notes, ...shields }),
       onStack: this.stack.items.map((i) => i.id), stackItems: this.stack.items, leftStack: this.stack.history.map((h) => h.item), overlay: this.snap.overlay, answers, mana: this.manaCoverNow, castCost: this.castCostNow, shuffle: (cards: string[]) => shuffled(cards, this.rng), memory: this.snap.overlay.memory, rules: this.rules,
       asTransforms: (iid: string) => this.asTransformsOf(iid),
+      drawnThisTurn: this.snap.drawn?.turn === this.table.turn ? this.snap.drawn.iids : [],
       happenedSoFar: (evs: TableEvent[]) => happenedIf(this.table, evs, this.snap.overlay, this.snap.overlay.memory, this.behaviourOf),
       tableSoFar: (evs: TableEvent[]) => this.soFar(evs),
       charsAfter: (evs: OverlayEvent[]) => { let o = this.snap.overlay; for (const e of evs) o = applyOverlay(o, e); return { overlay: o, charsOf: charsFor({ table: this.table, overlay: o }, this.behaviourOf) }; },
@@ -4275,7 +4356,7 @@ class Live {
       for (const part of y) made = addPool(made, this.pickYield(m.seat, top.source.name, part.made, undefined));
       if (!poolTotal(made)) continue;
       if (Live.tiedTo(e)) this.addTied(m.seat, made, e, top.source.iid ?? undefined, top.source.name);
-      else { this.addMana(m.seat, made); this.note(`${top.source.name}: ${addsWords(this.table.players[m.seat]?.name, made)} (floating until the end of the ${this.table.step === 'main1' || this.table.step === 'main2' ? 'phase' : 'step'})`); }
+      else { this.addMana(m.seat, this.fromSnow(top.source.iid, made)); this.note(`${top.source.name}: ${addsWords(this.table.players[m.seat]?.name, made)} (floating until the end of the ${this.table.step === 'main1' || this.table.step === 'main2' ? 'phase' : 'step'})`); }
     }
     // A card an effect casts as it resolves that can't be cast after all (601.2c: no legal target; "can't cast
     // spells") isn't cast: cascade puts it on the bottom with the rest (702.85a), discover into the hand (701.57a).
@@ -4383,8 +4464,10 @@ class Live {
     if ('question' in r) { this.ask({ kind: 'step', seat: r.question.seat, answers, text: r.question.text, ...(r.question.ask ? { ask: r.question.ask } : {}) }, r.question); return; }
     if ('problems' in r) throw new Error(r.problems.join('; '));
     this.note(...r.advance.warnings, ...r.advance.manual, ...r.notes, ...r.pendingSba.map((p) => `${p.rule}: ${p.reason}`));
+    const beforeStep = this.table;
     this.table = r.table;
     this.pruneAdventures();
+    this.keepDrawn(beforeStep, r.happened);
     this.sayUnsure(r.unsure);
     // 106.4: mana pools empty at the end of each step and phase …
     // … unless something says that player doesn't lose it ("if you would lose unspent mana, that mana becomes
@@ -4669,7 +4752,8 @@ class Live {
       if (this.snap.justActed === seat) return;
       if (seat === this.table.activeSeat && (step === 'main1' || step === 'main2') && this.snap.endingTurn !== this.table.turn) return;
       // AUTO_PASS_DESIGN §2.1: your own upkeep and draw step don't stop you (a trigger there uses the stack, which does).
-      const ownBeginning = seat === this.table.activeSeat && (step === 'upkeep' || step === 'draw');
+      // Unless a trigger there just gave them mana (a cumulative upkeep that adds mana): it is gone as the step ends (500.5), so they stop if they can use it.
+      const ownBeginning = seat === this.table.activeSeat && (step === 'upkeep' || step === 'draw') && !poolTotal(this.snap.pool?.[String(seat)]);
       if (!ownBeginning && this.snap.endingTurn !== this.table.turn && this.stopsHere(seat, step)) return;
       if (!ownBeginning && this.snap.endingTurn === this.table.turn && seat !== this.table.activeSeat && this.stopsHere(seat, step)) return;
       this.pass(seat);

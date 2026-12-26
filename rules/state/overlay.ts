@@ -273,6 +273,8 @@ export interface MayPlay {
   cost?: string;
   /** "You may spend mana as though it were mana of any type to cast it." */
   anyManaType?: boolean;
+  /** Only while this holds ("during any turn you attacked with a token"): see `mayPlayNow`. */
+  when?: import('../behaviour/types').Condition;
   /** How many of these cards may be played this way in all ("you may play one of them"). */
   limit?: number;
   /** The name of the card whose effect gave a limited permission (for "that one play was already used"). */
@@ -312,6 +314,8 @@ export interface Delayed {
   effects: Effect[];
   /** What "it" / "them" means: the objects the creating effect was about. */
   objects: string[];
+  /** "The exiled card": what the creating resolution exiled, when the trigger's event is about something else (607.2a). */
+  held?: string[];
   /**
    * The ones that were on the battlefield when it was made: once one leaves the battlefield it is a new
    * object wherever it goes (400.7), and "it" no longer means that card ("sacrifice it at the next end step"
@@ -785,13 +789,14 @@ export function newObjects(o: RulesOverlay, iids: Set<string>, left: Set<string>
   const grants = (list: MayPlay[]) => list.map((m) => ((m.seq ?? 0) <= before.seq && m.iids.some((x) => iids.has(x)) ? { ...m, iids: m.iids.filter((x) => !iids.has(x)) } : m)).filter((m) => m.iids.length);
   const old = new Set((before.delayed ?? []).map((d) => d.id));
   const inExile = (d: Delayed) => d.effects.some((e) => ('from' in e && e.from === 'exile') || ('what' in e && (e.what as { zone?: string } | undefined)?.zone === 'exile'));
+  const kept = (d: Delayed): Delayed => (old.has(d.id) && d.held?.some((x) => left.has(x)) ? { ...d, held: d.held.filter((x) => !left.has(x)) } : d);
   const lost = (d: Delayed) => old.has(d.id) && d.objects.some((x) => left.has(x)) && inExile(d);
   return {
     ...o,
     ...(o.mayPlay ? { mayPlay: grants(o.mayPlay) } : {}),
     ...(o.mayPlaySpent ? { mayPlaySpent: grants(o.mayPlaySpent) } : {}),
     ...(o.exiledWith ? { exiledWith: Object.fromEntries(Object.entries(o.exiledWith).filter(([x, by]) => !(iids.has(x) && before.exiledWith?.[x] === by))) } : {}),
-    ...(o.delayed?.some(lost) ? { delayed: o.delayed.flatMap((d) => { if (!lost(d)) return [d]; const objects = d.objects.filter((x) => !left.has(x)); return objects.length ? [{ ...d, objects }] : []; }) } : {}),
+    ...(o.delayed?.some((d) => lost(d) || kept(d) !== d) ? { delayed: o.delayed.map(kept).flatMap((d) => { if (!lost(d)) return [d]; const objects = d.objects.filter((x) => !left.has(x)); return objects.length ? [{ ...d, objects }] : []; }) } : {}),
   };
 }
 

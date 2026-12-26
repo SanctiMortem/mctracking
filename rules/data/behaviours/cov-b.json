@@ -1,0 +1,1686 @@
+{
+ "batch": "cov-b",
+ "createdAt": "2026-12-25T23:00:00.000Z",
+ "by": "council: engine coverage, builder B",
+ "records": {
+  "605f719d-01f8-406c-9d4c-3f4992c6a69f": {
+   "name": "Smuggler's Surprise",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Smuggler's Surprise",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "spree",
+       "rule": "702.172"
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 3,
+         "modeCosts": [
+          "{2}",
+          "{4}{G}",
+          "{1}"
+         ],
+         "modes": [
+          [
+           {
+            "kind": "mill",
+            "who": "you",
+            "amount": 4
+           },
+           {
+            "kind": "move",
+            "what": {
+             "quantifier": "one_of_those",
+             "count": 2,
+             "min": 0,
+             "anyTypes": [
+              "creature",
+              "land"
+             ],
+             "noun": "card",
+             "zone": "graveyard"
+            },
+            "from": "graveyard",
+            "to": "hand"
+           }
+          ],
+          [
+           {
+            "kind": "move",
+            "what": {
+             "quantifier": "up_to",
+             "count": 2,
+             "types": [
+              "creature"
+             ],
+             "noun": "card",
+             "zone": "hand",
+             "controller": "you"
+            },
+            "from": "hand",
+            "to": "battlefield"
+           }
+          ],
+          [
+           {
+            "kind": "grant",
+            "what": {
+             "quantifier": "each",
+             "types": [
+              "creature"
+             ],
+             "controller": "you",
+             "stat": {
+              "stat": "power",
+              "op": ">=",
+              "value": 4
+             }
+            },
+            "keywords": [
+             "hexproof",
+             "indestructible"
+            ],
+            "duration": "end_of_turn"
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "562d71b9-1646-474e-9293-55da6947a758": {
+   "name": "Agadeem's Awakening // Agadeem, the Undercrypt",
+   "typeLine": "Sorcery // Land",
+   "faces": [
+    {
+     "name": "Agadeem's Awakening",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "any_number_target",
+          "types": [
+           "creature"
+          ],
+          "noun": "card",
+          "zone": "graveyard",
+          "controller": "you",
+          "stat": {
+           "stat": "mana_value",
+           "op": "<=",
+           "value": "X"
+          },
+          "differentManaValues": true
+         },
+         "to": "battlefield"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Agadeem, the Undercrypt",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unlessPays": [
+         {
+          "kind": "pay_life",
+          "amount": 3
+         }
+        ]
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{B}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ]
+  },
+  "0d2fa39a-9cac-4a1f-bb1e-b6162e6d5169": {
+   "name": "Lazotep Quarry",
+   "typeLine": "Land — Desert",
+   "faces": [
+    {
+     "name": "Lazotep Quarry",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 1,
+         "choice": "any_color"
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{X}{2}"
+        },
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "subtypes": [
+           "Desert"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "target",
+          "zone": "graveyard",
+          "controller": "you",
+          "stat": {
+           "stat": "mana_value",
+           "op": "==",
+           "value": "X"
+          },
+          "noun": "card",
+          "types": [
+           "creature"
+          ]
+         }
+        },
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "copy",
+          "types": [],
+          "copyOf": {
+           "quantifier": "that",
+           "noun": "card"
+          },
+          "exceptions": {
+           "power": 4,
+           "toughness": 4,
+           "colors": [
+            "black"
+           ],
+           "setCreatureTypes": [
+            "Zombie"
+           ]
+          }
+         }
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    }
+   ]
+  },
+  "2cb1c213-b3f2-4433-8f89-6a3b4c3d2795": {
+   "name": "Kroxa, Titan of Death's Hunger",
+   "typeLine": "Legendary Creature — Elder Giant",
+   "faces": [
+    {
+     "name": "Kroxa, Titan of Death's Hunger",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "not",
+          "of": {
+           "kind": "escaped"
+          }
+         },
+         "then": [
+          {
+           "kind": "sacrifice",
+           "who": "you",
+           "what": {
+            "quantifier": "this"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "enters",
+          "what": {
+           "quantifier": "this"
+          }
+         },
+         {
+          "on": "attacks",
+          "what": {
+           "quantifier": "this"
+          }
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "discard",
+         "who": "each_opponent",
+         "amount": 1
+        },
+        {
+         "kind": "for_each",
+         "of": "each_opponent",
+         "effects": [
+          {
+           "kind": "if",
+           "condition": {
+            "kind": "not",
+            "of": {
+             "kind": "discarded_this_way",
+             "who": "that_player",
+             "what": {
+              "quantifier": "a",
+              "notTypes": [
+               "land"
+              ],
+              "noun": "card"
+             }
+            }
+           },
+           "then": [
+            {
+             "kind": "lose_life",
+             "who": "that_player",
+             "amount": 3
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "escape",
+       "param": "{B}{B}{R}{R}",
+       "rule": "702.138",
+       "cost": [
+        {
+         "kind": "mana",
+         "mana": "{B}{B}{R}{R}"
+        },
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "another",
+          "noun": "card",
+          "zone": "graveyard",
+          "controller": "you",
+          "count": 5
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "7cbdba72-ed33-40c6-a9c0-4d65c280a4d0": {
+   "name": "Lifestream's Blessing",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Lifestream's Blessing",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": {
+          "asCast": {
+           "aggregate": "greatest",
+           "stat": "power",
+           "among": {
+            "quantifier": "each",
+            "types": [
+             "creature"
+            ],
+            "controller": "you"
+           }
+          }
+         }
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "cast_from_exile"
+         },
+         "then": [
+          {
+           "kind": "gain_life",
+           "who": "you",
+           "amount": {
+            "multiply": {
+             "asCast": {
+              "aggregate": "greatest",
+              "stat": "power",
+              "among": {
+               "quantifier": "each",
+               "types": [
+                "creature"
+               ],
+               "controller": "you"
+              }
+             }
+            },
+            "by": 2
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "foretell",
+       "param": "{4}{G}",
+       "rule": "702.143"
+      }
+     ]
+    }
+   ]
+  },
+  "800fb917-8898-4eba-9f94-aec6e9d75236": {
+   "name": "Mazemind Tome",
+   "typeLine": "Artifact — Book",
+   "faces": [
+    {
+     "name": "Mazemind Tome",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "put_counters",
+         "counter": "page",
+         "amount": 1,
+         "on": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "scry",
+         "who": "you",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}"
+        },
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "put_counters",
+         "counter": "page",
+         "amount": 1,
+         "on": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "state",
+        "condition": {
+         "kind": "compare",
+         "left": {
+          "counters": "page",
+          "on": {
+           "quantifier": "this"
+          }
+         },
+         "op": ">=",
+         "right": 4
+        }
+       },
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "this"
+         }
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "did"
+         },
+         "then": [
+          {
+           "kind": "gain_life",
+           "who": "you",
+           "amount": 4
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "796009b3-73b5-42c0-a490-66f12be5a42e": {
+   "name": "Braid of Fire",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Braid of Fire",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "cumulative upkeep",
+       "param": "Add {R}",
+       "rule": "702.24",
+       "cost": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{R}"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "af23d348-adc9-451e-af08-bf9b1986c591": {
+   "name": "Planewide Celebration",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Planewide Celebration",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 4,
+         "max": 4,
+         "modes": [
+          [
+           {
+            "kind": "create_token",
+            "who": "you",
+            "amount": 1,
+            "token": {
+             "name": "Citizen",
+             "power": "2",
+             "toughness": "2",
+             "colors": [
+              "white",
+              "blue",
+              "black",
+              "red",
+              "green"
+             ],
+             "types": [
+              "creature",
+              "Citizen"
+             ]
+            }
+           }
+          ],
+          [
+           {
+            "kind": "return_from_graveyard",
+            "what": {
+             "quantifier": "target",
+             "noun": "card",
+             "notTypes": [
+              "instant",
+              "sorcery"
+             ],
+             "zone": "graveyard",
+             "controller": "you"
+            },
+            "to": "hand"
+           }
+          ],
+          [
+           {
+            "kind": "keyword_action",
+            "name": "proliferate",
+            "who": "you",
+            "rule": "701.34"
+           }
+          ],
+          [
+           {
+            "kind": "gain_life",
+            "who": "you",
+            "amount": 4
+           }
+          ]
+         ],
+         "repeat": true
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "cd11c27b-9368-4622-bc5a-2e0b993cc42b": {
+   "name": "Mystic Confluence",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Mystic Confluence",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 3,
+         "max": 3,
+         "repeat": true,
+         "modes": [
+          [
+           {
+            "kind": "unless_pays",
+            "who": "controller_of_target",
+            "costs": [
+             {
+              "kind": "mana",
+              "mana": "{3}"
+             }
+            ],
+            "effects": [
+             {
+              "kind": "counter_spell",
+              "what": {
+               "quantifier": "target",
+               "noun": "spell"
+              }
+             }
+            ]
+           }
+          ],
+          [
+           {
+            "kind": "bounce",
+            "what": {
+             "quantifier": "target",
+             "types": [
+              "creature"
+             ]
+            },
+            "to": "hand"
+           }
+          ],
+          [
+           {
+            "kind": "draw",
+            "who": "you",
+            "amount": 1
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "c9b82110-7dfd-4617-9399-9510be449043": {
+   "name": "Dark Depths",
+   "typeLine": "Legendary Snow Land",
+   "faces": [
+    {
+     "name": "Dark Depths",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_with_counters",
+        "counter": "ice",
+        "amount": 10
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{3}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "remove_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "ice",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "state",
+        "condition": {
+         "kind": "compare",
+         "left": {
+          "counters": "ice",
+          "on": {
+           "quantifier": "this"
+          }
+         },
+         "op": "==",
+         "right": 0
+        }
+       },
+       "effects": [
+        {
+         "kind": "sacrifice",
+         "who": "you",
+         "what": {
+          "quantifier": "this"
+         }
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "did"
+         },
+         "then": [
+          {
+           "kind": "create_token",
+           "who": "you",
+           "amount": 1,
+           "token": {
+            "name": "Marit Lage",
+            "power": "20",
+            "toughness": "20",
+            "colors": [
+             "black"
+            ],
+            "types": [
+             "legendary",
+             "creature",
+             "Avatar"
+            ],
+            "keywords": [
+             "flying",
+             "indestructible"
+            ]
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "3b6ef144-bb98-4686-9718-204f1c3cf020": {
+   "name": "Worldsoul's Rage",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Worldsoul's Rage",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "any_target",
+         "amount": "X"
+        },
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "up_to",
+          "countAmount": "X",
+          "noun": "card",
+          "types": [
+           "land"
+          ],
+          "controller": "you",
+          "zones": [
+           "hand",
+           "graveyard"
+          ]
+         },
+         "to": "battlefield",
+         "tapped": true
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "a800bec4-bacc-43f9-a773-dd795959935b": {
+   "name": "Locke, Treasure Hunter",
+   "typeLine": "Legendary Creature — Human Rogue",
+   "faces": [
+    {
+     "name": "Locke, Treasure Hunter",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "this"
+        },
+        "action": "be_blocked",
+        "by": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "stat": {
+          "stat": "power",
+          "op": ">",
+          "value": {
+           "stat": "power",
+           "of": {
+            "quantifier": "this"
+           }
+          }
+         }
+        }
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "mill",
+         "who": "each_player",
+         "amount": 1
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "that_is",
+          "what": {
+           "quantifier": "a",
+           "noun": "card",
+           "types": [
+            "land"
+           ]
+          },
+          "justMoved": true
+         },
+         "then": [
+          {
+           "kind": "create_token",
+           "who": "you",
+           "amount": 1,
+           "token": {
+            "name": "Treasure",
+            "types": [
+             "artifact",
+             "Treasure"
+            ]
+           }
+          }
+         ]
+        },
+        {
+         "kind": "may_play",
+         "who": "you",
+         "what": {
+          "quantifier": "each",
+          "noun": "card",
+          "notTypes": [
+           "land"
+          ],
+          "zone": "graveyard",
+          "milledThisWay": true
+         },
+         "mode": "cast",
+         "until": "end_of_turn",
+         "limit": 1
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "4012b400-7dcd-43d6-8806-39a3cb743d8f": {
+   "name": "Neyali, Suns' Vanguard",
+   "typeLine": "Legendary Creature — Human Rebel",
+   "faces": [
+    {
+     "name": "Neyali, Suns' Vanguard",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "controller": "you",
+         "is": [
+          "attacking",
+          "token"
+         ]
+        },
+        "keywords": [
+         "double strike"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "one_or_more",
+         "controller": "you",
+         "is": [
+          "token"
+         ]
+        },
+        "target": "player",
+        "perPlayerAttacked": true
+       },
+       "effects": [
+        {
+         "kind": "impulse",
+         "who": "you",
+         "from": "you",
+         "amount": 1,
+         "mode": "play",
+         "until": "permanent",
+         "during": {
+          "kind": "this_turn",
+          "event": {
+           "on": "attacks",
+           "what": {
+            "quantifier": "a",
+            "controller": "you",
+            "is": [
+             "token"
+            ]
+           }
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "92eed395-62ca-4293-882b-8565c40daab5": {
+   "name": "Sylvan Library",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Sylvan Library",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "draw",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": 2
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "choose",
+           "who": "you",
+           "choice": "object",
+           "what": {
+            "quantifier": "chosen",
+            "count": 2,
+            "noun": "card",
+            "zone": "hand",
+            "controller": "you",
+            "drawnThisTurn": true
+           }
+          },
+          {
+           "kind": "for_each",
+           "of": {
+            "quantifier": "chosen_this_way",
+            "zone": "hand"
+           },
+           "effects": [
+            {
+             "kind": "unless_pays",
+             "who": "you",
+             "costs": [
+              {
+               "kind": "pay_life",
+               "amount": 4
+              }
+             ],
+             "effects": [
+              {
+               "kind": "move",
+               "what": {
+                "quantifier": "that"
+               },
+               "from": "hand",
+               "to": "library_top"
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "9fc28e1f-f4ea-4bf8-9442-a36dba3b3b29": {
+   "name": "Goblin Welder",
+   "typeLine": "Creature — Goblin Artificer",
+   "faces": [
+    {
+     "name": "Goblin Welder",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "trade_for_card",
+         "a": {
+          "quantifier": "target",
+          "types": [
+           "artifact"
+          ]
+         },
+         "b": {
+          "quantifier": "target",
+          "noun": "card",
+          "types": [
+           "artifact"
+          ],
+          "zone": "graveyard",
+          "owner": "that_player"
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ]
+  },
+  "0ba134d8-ee7d-48ec-8dc6-57942b8e9261": {
+   "name": "Liliana of the Veil",
+   "typeLine": "Legendary Planeswalker — Liliana",
+   "faces": [
+    {
+     "name": "Liliana of the Veil",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": 1
+        }
+       ],
+       "effects": [
+        {
+         "kind": "discard",
+         "who": "each_player",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": -2
+        }
+       ],
+       "effects": [
+        {
+         "kind": "sacrifice",
+         "who": "target_player",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": -6
+        }
+       ],
+       "effects": [
+        {
+         "kind": "piles",
+         "by": "you",
+         "what": {
+          "quantifier": "each",
+          "controller": "target_player"
+         },
+         "who": "target_player",
+         "chosen": [
+          {
+           "kind": "sacrifice",
+           "who": "that_player",
+           "what": {
+            "quantifier": "that"
+           }
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    }
+   ]
+  },
+  "9b0b217d-cc9d-4187-89cb-f13160ed2983": {
+   "name": "The Rise of Sozin // Fire Lord Sozin",
+   "typeLine": "Enchantment — Saga // Legendary Creature — Human Noble",
+   "faces": [
+    {
+     "name": "The Rise of Sozin",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         1
+        ]
+       },
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         2
+        ]
+       },
+       "effects": [
+        {
+         "kind": "choose",
+         "who": "you",
+         "choice": "card_name"
+        },
+        {
+         "kind": "search_player",
+         "who": "you",
+         "of": "target_opponent",
+         "zones": [
+          "graveyard",
+          "hand",
+          "library"
+         ],
+         "what": {
+          "quantifier": "any_number",
+          "noun": "card"
+         },
+         "chosenName": true,
+         "upTo": 4,
+         "to": "exile"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         3
+        ]
+       },
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "this"
+         }
+        },
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "that"
+         },
+         "from": "exile",
+         "to": "battlefield",
+         "transformed": true,
+         "underControlOf": "you"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Fire Lord Sozin",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "menace",
+       "rule": "702.111"
+      },
+      {
+       "kind": "keyword",
+       "name": "firebending",
+       "param": "3",
+       "rule": "702.189"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "pay",
+           "who": "you",
+           "costs": [
+            {
+             "kind": "mana",
+             "mana": "{X}"
+            }
+           ]
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "reflexive",
+           "effects": [
+            {
+             "kind": "return_from_graveyard",
+             "what": {
+              "quantifier": "any_number_target",
+              "types": [
+               "creature"
+              ],
+              "noun": "card",
+              "zone": "graveyard",
+              "controller": "that_player",
+              "totalManaValue": {
+               "op": "<=",
+               "value": "X"
+              }
+             },
+             "to": "battlefield",
+             "underControlOf": "you"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "10aff3f6-8347-4e1b-b8e7-c204c9e46657": {
+   "name": "Wheel of Misfortune",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Wheel of Misfortune",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose",
+         "who": "each_player",
+         "choice": "number",
+         "secret": true
+        },
+        {
+         "kind": "damage",
+         "to": "chose_highest_number",
+         "amount": {
+          "ref": "highest_number_chosen"
+         }
+        },
+        {
+         "kind": "discard",
+         "who": "not_lowest_number",
+         "amount": "hand"
+        },
+        {
+         "kind": "draw",
+         "who": "not_lowest_number",
+         "amount": 7
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "9cb7f23f-322d-4a87-b6c6-15b9d446aef3": {
+   "name": "Champions of the Perfect",
+   "typeLine": "Creature — Elf Warrior",
+   "faces": [
+    {
+     "name": "Champions of the Perfect",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [],
+       "additionalCosts": [
+        {
+         "kind": "behold",
+         "what": {
+          "quantifier": "a",
+          "subtypes": [
+           "Elf"
+          ]
+         },
+         "exile": true
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell",
+         "types": [
+          "creature"
+         ]
+        },
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "leaves",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "each",
+          "noun": "card",
+          "zone": "exile",
+          "exiledWith": "this"
+         },
+         "from": "exile",
+         "to": "hand"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "c886fa01-bcee-4c73-9c46-2328711fc4f0": {
+   "name": "Thermopod",
+   "typeLine": "Snow Creature — Slug",
+   "faces": [
+    {
+     "name": "Thermopod",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{S}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "this"
+         },
+         "keywords": [
+          "haste"
+         ],
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{R}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ]
+  },
+  "18bdc181-9592-4147-81fb-7f83ce137f70": {
+   "name": "Ugin, the Ineffable",
+   "typeLine": "Legendary Planeswalker — Ugin",
+   "faces": [
+    {
+     "name": "Ugin, the Ineffable",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "each",
+         "colors": [
+          "colorless"
+         ],
+         "noun": "spell"
+        },
+        "delta": "-{2}",
+        "who": "you"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": 1
+        }
+       ],
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "a",
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "position": "top"
+         },
+         "faceDown": true
+        },
+        {
+         "kind": "look_at",
+         "who": "you",
+         "what": {
+          "quantifier": "that"
+         }
+        },
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Spirit",
+          "power": "2",
+          "toughness": "2",
+          "colors": [
+           "colorless"
+          ],
+          "types": [
+           "creature",
+           "Spirit"
+          ]
+         }
+        },
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "leaves",
+          "what": {
+           "quantifier": "that",
+           "noun": "token"
+          }
+         },
+         "effects": [
+          {
+           "kind": "move",
+           "what": {
+            "quantifier": "each",
+            "noun": "card",
+            "zone": "exile",
+            "exiledWith": "this"
+           },
+           "from": "exile",
+           "to": "hand"
+          }
+         ],
+         "holdsExiled": true
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": -3
+        }
+       ],
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "target",
+          "noun": "permanent",
+          "notColors": [
+           "colorless"
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

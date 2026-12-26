@@ -265,7 +265,7 @@ function withoutHidden<T>(x: T, shown: Record<string, unknown>): T {
  */
 function pendingFor(pending: unknown, viewer: Viewer, shown: Record<string, unknown>): unknown {
   if (!pending || typeof pending !== 'object') return pending;
-  const p = pending as { seat?: SeatId; answers?: unknown[]; action?: { kind?: string; seat?: SeatId }; under?: unknown; back?: { id?: string }; held?: unknown; pay?: unknown; unchecked?: unknown };
+  const p = pending as { seat?: SeatId; answers?: unknown[]; action?: { kind?: string; seat?: SeatId }; under?: unknown; back?: { id?: string }; held?: unknown; pay?: unknown; unchecked?: unknown; secret?: boolean };
   const action = () => {
     const a = p.action!;
     if (viewer === null || a.seat !== viewer) {
@@ -276,7 +276,8 @@ function pendingFor(pending: unknown, viewer: Viewer, shown: Record<string, unkn
   };
   return {
     ...p,
-    ...(p.answers ? { answers: viewer !== null && p.seat === viewer ? withoutHidden(p.answers, shown) : [] } : {}),
+    // (Numbers chosen in secret: not even whoever is asked next may read them; how many there are is known.)
+    ...(p.answers ? { answers: viewer !== null && p.seat === viewer ? (p.secret ? p.answers.map(() => null) : withoutHidden(p.answers, shown)) : [] } : {}),
     ...(p.action ? { action: action() } : {}),
     ...(p.held ? { held: withoutHidden(p.held, shown) } : {}),
     // Mana asked for in the middle of a resolution is the payer's: for a card in a hand it would give away the cost.
@@ -314,9 +315,14 @@ type Remembering = {
   stack?: { items?: { context?: object }[]; history?: { item: object }[] };
   overlay?: { memory?: { events?: object[]; last?: { events: object[] } } };
 };
-function rememberedFor(rules: object, shown: Record<string, unknown>, owned: Record<string, unknown>): object {
+function rememberedFor(rules: object, shown: Record<string, unknown>, owned: Record<string, unknown>, viewer: Viewer): object {
   const { stack, overlay } = rules as Remembering;
-  const hide = <T extends object>(x: T) => forget(x, shown, owned);
+  const hide = <T extends object>(x: T): T => {
+    // That a card was drawn is public; which one is not, even once it has been played.
+    const d = x as { kind?: string; seat?: SeatId; iid?: string };
+    if (d.kind === 'draws' && d.iid && d.seat !== viewer) { const { iid: _i, ...rest } = d; void _i; return rest as T; }
+    return forget(x, shown, owned);
+  };
   const history = stack?.history && each(stack.history, (h) => { const item = hide(h.item); return item === h.item ? h : { ...h, item }; });
   const items = stack?.items && each(stack.items, (i) => { const context = i.context && hide(i.context); return context === i.context ? i : { ...i, context }; });
   const m = overlay?.memory;
@@ -335,10 +341,13 @@ function rememberedFor(rules: object, shown: Record<string, unknown>, owned: Rec
  */
 function rulesFor(rules: NonNullable<TableState['rules']>, viewer: Viewer, shown: Record<string, unknown>, all: Record<string, unknown>): NonNullable<TableState['rules']> {
   const priv = rules.private as Record<string, unknown> | undefined;
+  const drawn = rules.drawn as { turn: number; iids: string[] } | undefined;
   const mine = viewer !== null ? (priv?.[String(viewer)] as { question?: unknown } | undefined) : undefined;
   return {
     ...rules,
-    ...rememberedFor(rules, shown, all),
+    ...rememberedFor(rules, shown, all, viewer),
+    // Which cards of a hand were drawn this turn is that player's to know.
+    ...(drawn ? { drawn: { ...drawn, iids: drawn.iids.filter((x) => (all[x] as { owner?: SeatId } | undefined)?.owner === viewer) } } : {}),
     // (The question waiting under it is the engine's to ask again: its cards aren't being shown now.)
     ...(priv ? { private: mine?.question === undefined ? {} : { [String(viewer)]: { question: mine.question } } } : {}),
     ...(rules.pending ? { pending: pendingFor(rules.pending, viewer, shown) } : {}),

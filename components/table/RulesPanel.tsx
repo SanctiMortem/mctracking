@@ -23,7 +23,7 @@ import type { SeatId, Step, TableState } from '@/game';
 import { makesWords, type FloatSource, type RulesControls } from '@/hooks/useRulesEngine';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { Answer, Question } from '@/rules/stack/resolve';
-import { addPool, costTotal, MANA_KEYS, payFromPool, poolText, poolTotal, sourcesCover, type ManaKey, type ManaPool, type ManaSource, USED_UP_RANK } from '@/rules/engine/mana';
+import { addPool, asSnow, costTotal, MANA_KEYS, payFromPool, poolText, poolTotal, snowTotal, sourcesCover, type ManaKey, type ManaPool, type ManaSource, USED_UP_RANK } from '@/rules/engine/mana';
 import { canAct } from '@/rules/engine/autopass';
 import { passLevelOf } from '@/rules/engine/live';
 import { manaStrings } from '@/rules/engine/manaBoost';
@@ -652,7 +652,8 @@ export function pickedPool(sources: ManaSource[], picked: string[], colors: Reco
     const s = sources.find((x) => x.iid === iid);
     if (!s) continue;
     const c = colors[iid];
-    pool = addPool(pool, c && s.makes.any ? { ...s.makes, any: undefined, [c]: (s.makes[c] ?? 0) + s.makes.any } : s.makes);
+    const made: ManaPool = c && s.makes.any ? { ...s.makes, any: undefined, [c]: (s.makes[c] ?? 0) + s.makes.any } : s.makes;
+    pool = addPool(pool, s.snow ? asSnow(made) : made);
   }
   return pool;
 }
@@ -872,6 +873,8 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
   const paid = poolTotal(paying);
   const short = paid < ask.total;
   const covers = payFromPool(paying, ask.parts) !== null;
+  // {S} (107.4h): how much of what is being paid comes from snow sources.
+  const snow = ask.parts.snow ? tw('pay.snow', { n: Math.min(snowTotal(paying), ask.parts.snow), of: ask.parts.snow }) : null;
   // (Your own card being turned up: its name, not "Face-down creature 1 (…)".)
   const name = ask.backFace?.name ?? (ask.kind === 'turn_up' ? state.defs[state.cards[ask.iid]?.defId]?.name : undefined) ?? nameOf(state, ask.iid);
   const kind = ask.kind === 'cast' ? 'Cast' : ask.kind === 'turn_up' ? 'TurnUp' : ask.kind === 'unlock' ? 'Unlock' : 'Activate';
@@ -968,6 +971,7 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
         <Text style={styles.hint}>{covers ? tw('pay.paying') : short ? tw('pay.short', { n: paid, total: ask.total }) : tw('pay.wrongColours')}</Text>
         <PoolPips pool={paying} size={18} />
       </View>
+      {snow ? <ManaText style={styles.hint}>{snow}</ManaText> : null}
       <PanelFooter>
       {waiting ? (
         <Row primary disabled label={waiting} onPress={() => {}} />
@@ -1594,6 +1598,23 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
       return <RollBody sides={q.sides} then={q.then} answer={answer} />;
     case 'choose_modes': {
       const ids = q.options.map((_, i) => String(i));
+      // 700.2d: the same mode may be chosen again: how many times each, one more or one less at a time.
+      if (q.repeat) return (
+        <>
+          <Text style={styles.hint}>{`${q.min === q.max ? tw('ask.n', { n: q.max }) : tw('ask.range', { min: q.min, max: q.max })} · ${tw('ask.modesAgain')}`}</Text>
+          {ids.map((id, i) => {
+            const n = picked.filter((x) => x === id).length, no = q.unavailable?.[id];
+            const why = no ? (no === 'no legal target' ? tw('pay.modeNoTarget') : tw('pay.modeUnavailable', { why: noWords(no) })) : undefined;
+            return (
+              <View key={id} testID={`mode-times-${id}`}>
+                <Row label={q.options[i]} hint={why ?? (n ? tw('ask.modeTimes', { count: n }) : undefined)} disabled={!!no || picked.length >= q.max} selected={n > 0} onPress={() => setPicked([...picked, id])} />
+                {n ? <Row label={tw('ask.modeLess')} onPress={() => { const at = picked.lastIndexOf(id); setPicked(picked.filter((_, k) => k !== at)); }} /> : null}
+              </View>
+            );
+          })}
+          <PanelFooter><Row primary label={tw('common.confirm')} disabled={picked.length < q.min} onPress={() => answer([...picked].sort())} /></PanelFooter>
+        </>
+      );
       return (
         <>
           <Text style={styles.hint}>{q.min === q.max ? tw('ask.n', { n: q.max }) : tw('ask.range', { min: q.min, max: q.max })}</Text>
@@ -1672,7 +1693,7 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
             onToggle={(id) => (left[id] ? undefined : pileOf(id).length > 1 ? setPileOpen((o) => (o === id ? null : id)) : toggle(id, max))}
             label={(id) => (pileOf(id).length > 1 ? `${label(id)} ×${pileOf(id).length}` : label(id))}
             {...(capped || q.distinct || Object.keys(left).length ? { disabledOf: (id: string) => !!left[id] || over(id) || twin(id) } : {})}
-            hintOf={(id) => (left[id] ? whyWords(plainWords(left[id])) : forced[id] ? tw(picked.includes(id) ? 'duty.required' : 'duty.requiredOff') : pileOf(id).length > 1 ? tw('ask.pileOf', { n: inPile(id), total: pileOf(id).length }) : twin(id) ? tw(q.distinct!.by === 'name' ? 'ask.sameName' : 'ask.samePlayer') : total && total.of[id] !== undefined ? `${tw(power ? 'ask.power' : 'choice.mv', { n: total.of[id] ?? '?' })}${over(id) ? ` · ${tw('choice.over')}` : ''}${q.kind === 'search' && q.unsure.includes(id) ? ` · ${tw('choice.unsure')}` : ''}` : q.kind === 'search' && q.unsure.includes(id) ? tw('choice.unsure') : undefined)} />
+            hintOf={(id) => (left[id] ? whyWords(plainWords(left[id])) : forced[id] ? tw(picked.includes(id) ? 'duty.required' : 'duty.requiredOff') : pileOf(id).length > 1 ? tw('ask.pileOf', { n: inPile(id), total: pileOf(id).length }) : twin(id) ? tw(q.distinct!.by === 'name' ? 'ask.sameName' : q.distinct!.by === 'mana_value' ? 'ask.sameManaValue' : 'ask.samePlayer') : total && total.of[id] !== undefined ? `${tw(power ? 'ask.power' : 'choice.mv', { n: total.of[id] ?? '?' })}${over(id) ? ` · ${tw('choice.over')}` : ''}${q.kind === 'search' && q.unsure.includes(id) ? ` · ${tw('choice.unsure')}` : ''}` : q.kind === 'search' && q.unsure.includes(id) ? tw('choice.unsure') : undefined)} />
           <NoCast q={q} state={state} />
           {pile ? (
             // The same "how many" stepper as Sacrifice some… / Activate ×N.

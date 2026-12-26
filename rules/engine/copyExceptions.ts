@@ -5,6 +5,7 @@
  * an extra effect rather than a characteristic ("enters with counters") is not copied.
  */
 import type { CopyExceptions } from '../behaviour/types';
+import { NON_CREATURE_SUBTYPES } from './objects';
 
 /** Do these exceptions give an ability that defines power and toughness ("… are each equal to the number of …", 604.3)? */
 export const definesPT = (ex: CopyExceptions | null | undefined): boolean => !!ex?.abilities?.some(isPT);
@@ -15,6 +16,8 @@ export function mergeCopyExceptions(inherited: CopyExceptions | null | undefined
   // 707.9d: new values for power and toughness, a number or an ability that defines them, take the place of the first copy's.
   if (definesPT(own)) { delete base.power; delete base.toughness; }
   if ((definesPT(own) || own?.power !== undefined || own?.toughness !== undefined) && base.abilities) base.abilities = base.abilities.filter((a) => !isPT(a));
+  // 205.1a: new creature types take the place of the first copy's, the ones it added included.
+  if (own?.setCreatureTypes && base.addSubtypes) base.addSubtypes = base.addSubtypes.filter((t) => NON_CREATURE_SUBTYPES.has(t.toLowerCase()));
   const out: CopyExceptions = { ...base, ...(own ?? {}) };
   const union = (a: string[] | undefined, b: string[] | undefined, same: (x: string, y: string) => boolean) => {
     const v: string[] = [];

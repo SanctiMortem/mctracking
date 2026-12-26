@@ -36,8 +36,10 @@ export type GameEvent =
   | { kind: 'step'; step: Step; activeSeat: SeatId; /** A main phase: which one of the turn it is (505.1b). */ mainNth?: number }
   | { kind: 'cast'; seat: SeatId; iid?: string; obj: ObjInfo; /** Type lines of spells this seat cast earlier this turn. */ priorCasts: string[]; /** How it was cast, when the table recorded it. */ info?: CastInfo }
   /** One card drawn (each card is its own event, 121.2). `index`: how many this seat drew this turn, this one included. */
-  | { kind: 'draws'; seat: SeatId; index: number; firstInDrawStep: boolean }
+  | { kind: 'draws'; seat: SeatId; index: number; firstInDrawStep: boolean; /** The card drawn: said to its owner only (game/view.ts). */ iid?: string }
   | { kind: 'life'; seat: SeatId; delta: number }
+  /** Not an event: the moment the state triggers look at the board (603.8). Never remembered. */
+  | { kind: 'state' }
   | { kind: 'token_created'; seat: SeatId; obj: ObjInfo }
   | { kind: 'tapped'; obj: ObjInfo; tapped: boolean; forMana?: boolean }
   | { kind: 'sacrificed'; seat: SeatId; obj: ObjInfo }
@@ -485,6 +487,8 @@ export function matches(
       if (typeof te.what === 'string') return whoIs(te.what, ev.toSeat, listener);
       return ev.toObj ? fits(te.what, ev.toObj) : false;
     }
+    // 603.8: whether the state holds is judged by `detectTriggers` (it needs the board, not an event).
+    case 'state': return ev.kind === 'state';
     case 'level_reached':
       return ev.kind === 'level' && ev.obj.iid === listener.iid && ev.level === te.level;
     case 'leaves_graveyard': {
@@ -572,6 +576,7 @@ export function contextOf(ev: GameEvent): TriggerContext {
     // "That spell's mana value" (the spell as cast, its X included; 202.3).
     case 'cast': return { player: ev.seat, ...(ev.iid ? { castIid: ev.iid } : {}), ...(ev.obj.manaValue !== undefined ? { lki: { manaValue: ev.obj.manaValue + (ev.obj.hasXInCost ? ev.info?.x ?? 0 : 0) } } : {}), spell: spellInfo(ev) };
     case 'step': return { player: ev.activeSeat };
+    case 'state': return {};
     case 'draws': return { player: ev.seat };
     case 'life': return { player: ev.seat, amount: Math.abs(ev.delta) };
     case 'attack_declared': return { player: ev.seat, amount: ev.count };
@@ -750,6 +755,11 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
         if (a.level !== undefined && a.level > (l.level ?? 1)) return; // 716.2a
         if (a.door !== undefined && l.zone === 'battlefield' && l.doors?.[`door${a.door}`] !== '1') return; // 709.5: a locked door
         const m = matches(a.event, ev, l, memory, opts.amount ? (x) => opts.amount!(x, l) : undefined);
+        if (m && a.event.on === 'state') {
+          const so = opts.condition ? opts.condition(a.event.condition, l, {}) : null;
+          if (so === null) out.unsure.push(`${l.behaviour!.name}: can't tell whether ${conditionWords(a.event.condition)}`);
+          if (!so) return;
+        }
         // 607.2d, 707.2: a permanent that became a copy of a "choose as it enters" card made no choice: "of the chosen type" is nothing.
         const ofChosen = m === null && l.copyChose ? (a.event as { what?: ObjectSpec }).what?.ofChosen : undefined;
         if (ofChosen && !l.copyChose!.includes(ofChosen)) return;

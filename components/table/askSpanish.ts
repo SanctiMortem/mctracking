@@ -32,8 +32,8 @@ const STAT: Record<string, string> = { power: 'fuerza', toughness: 'resistencia'
 const ZONE_YOURS: Record<string, string> = { hand: 'mano', graveyard: 'cementerio', library: 'biblioteca', exile: 'exilio' };
 const PERMANENT_TYPES = ['artifact', 'battle', 'creature', 'enchantment', 'land', 'planeswalker'];
 /** What the words below know how to say. Anything else a description asks for is not left out silently. */
-const SAID = new Set(['quantifier', 'count', 'min', 'types', 'anyTypes', 'noun', 'notTypes', 'subtypes', 'notSubtypes', 'supertypes', 'notSupertypes', 'colors', 'controller', 'owner', 'zone', 'stat', 'stats', 'is',
-  'hasCounter', 'hasKeyword', 'lacksKeyword', 'ofChosen', 'named', 'anyOf', 'notThis', 'notHost', 'notThat', 'enteredThisTurn', 'countAmount']);
+const SAID = new Set(['quantifier', 'count', 'min', 'types', 'anyTypes', 'noun', 'notTypes', 'subtypes', 'notSubtypes', 'supertypes', 'notSupertypes', 'colors', 'controller', 'owner', 'zone', 'zones', 'stat', 'stats', 'is',
+  'hasCounter', 'hasKeyword', 'lacksKeyword', 'ofChosen', 'named', 'anyOf', 'notThis', 'notHost', 'notThat', 'enteredThisTurn', 'drawnThisTurn', 'countAmount']);
 
 const compare = (op: string, v: string) => ({ '<': `menor que ${v}`, '<=': `${v} o menos`, '>': `mayor que ${v}`, '>=': `${v} o más`, '==': v, '!=': `distinto de ${v}` } as Record<string, string>)[op] ?? no();
 
@@ -63,6 +63,11 @@ function place(s: ObjectSpec, zoned: string | null, env: Env): string {
 function spec(s: ObjectSpec | undefined, env: Env = {}, plain = false): string {
   if (!s) return env.it ?? no();
   for (const [k, v] of Object.entries(s)) if (v !== undefined && !SAID.has(k)) no();
+  // "De tu mano y/o cementerio": the cards, then the zones of one player.
+  if (s.zones?.length) {
+    if (!reads(s.controller ?? s.owner ?? 'any', env) || s.zones.some((z) => !ZONE_YOURS[z])) no();
+    return `${spec({ ...s, zones: undefined, controller: undefined, owner: undefined, zone: undefined, noun: 'card' }, env, plain)} de tu ${s.zones.map((z) => ZONE_YOURS[z]).join(' y/o ')}`;
+  }
   const zoned = s.zone && s.zone !== 'battlefield' && s.zone !== 'stack' ? s.zone : null;
   if (s.quantifier === 'that' && env.it) return env.it;
   if (s.quantifier === 'this' || s.quantifier === 'that') {
@@ -126,6 +131,7 @@ function spec(s: ObjectSpec | undefined, env: Env = {}, plain = false): string {
   const withs = [...(s.stat ? [s.stat] : []), ...(s.stats ?? [])].map((x) => `${STAT[x.stat] ?? no()} ${compare(x.op, amount(x.value, env))}`)
     .concat(s.hasKeyword ? [s.hasKeyword] : [], s.hasCounter ? [s.hasCounter === 'any' ? 'un contador' : `un contador ${s.hasCounter}`] : []);
   const rest = `${nots.length ? ` que no ${be} ${nots.join(' ni ')}` : ''}${where}${withs.length ? ` con ${list(withs, false)}` : ''}${s.lacksKeyword ? ` sin ${s.lacksKeyword}` : ''}${s.notHost ? ' que no sea el permanente al que está anexado esto' : ''}${s.ofChosen ? ` ${s.ofChosen === 'color' ? 'del color elegido' : s.ofChosen === 'name' ? 'con el nombre elegido' : 'del tipo elegido'}` : ''}${s.named?.length ? ` con el nombre ${list(s.named)}` : ''}${s.enteredThisTurn ? ` que ${several ? 'entraron' : 'entró'} este turno` : ''}`;
+  const drawn = s.drawnThisTurn ? ` ${several ? 'robadas' : 'robada'} este turno` : '';
   const target = /target/.test(s.quantifier);
   // Several kinds with an article each ("un artefacto o una criatura"); the rest of the description is about all of them.
   const core = (article: ((f: boolean) => string) | null) => {
@@ -154,7 +160,7 @@ function spec(s: ObjectSpec | undefined, env: Env = {}, plain = false): string {
       default: return no();
     }
   })();
-  return `${said}${rest}${each}`;
+  return `${said}${drawn}${rest}${each}`;
 }
 
 function amount(a: Amount | undefined, env: Env = {}): string {
@@ -168,7 +174,7 @@ function amount(a: Amount | undefined, env: Env = {}): string {
     if (a.ref === 'that_much') return 'esa cantidad';
     if (a.ref === 'cards_in_hand' && (!('of' in a) || !a.of || a.of === 'you')) return reads('you', env) ? 'la cantidad de cartas en tu mano' : no();
     if (a.ref === 'life_total' && (!('of' in a) || !a.of || a.of === 'you')) return reads('you', env) ? 'tu total de vidas' : no();
-    return ({ die_result: 'el resultado del dado', number_chosen: 'el número elegido', life_lost_this_way: 'las vidas perdidas así', life_gained_this_way: 'las vidas ganadas así', cards_discarded_this_way: 'la cantidad de cartas descartadas así', sacrificed_this_way: 'la cantidad de permanentes sacrificados así', times_kicked: 'las veces que se pagó el kicker' } as Record<string, string>)[a.ref] ?? no();
+    return ({ die_result: 'el resultado del dado', number_chosen: 'el número elegido', highest_number_chosen: 'el número más alto elegido', life_lost_this_way: 'las vidas perdidas así', life_gained_this_way: 'las vidas ganadas así', cards_discarded_this_way: 'la cantidad de cartas descartadas así', sacrificed_this_way: 'la cantidad de permanentes sacrificados así', times_kicked: 'las veces que se pagó el kicker' } as Record<string, string>)[a.ref] ?? no();
   }
   if ('aggregate' in a && 'stat' in a && 'among' in a) return a.aggregate === 'greatest' ? `la mayor ${a.stat === 'mana_value' ? no() : STAT[a.stat] ?? no()} entre ${spec({ ...a.among, quantifier: 'a' }, env, true)}` : no();
   if ('multiply' in a) return a.by === 2 ? `el doble de ${amount(a.multiply, env)}` : a.by === 0.5 ? `la mitad de ${amount(a.multiply, env)}` : no();
@@ -188,7 +194,7 @@ function count(n: Amount | undefined, one: string, many: string, fem: boolean, e
 }
 
 const WHO: Record<string, string> = {
-  each_opponent: 'cada oponente', each_player: 'cada jugador', each_other_player: 'cada otro jugador', each_other_opponent: 'cada otro oponente', any_opponent: 'un oponente', target_player: 'el jugador objetivo', target_opponent: 'el oponente objetivo',
+  each_opponent: 'cada oponente', chose_highest_number: 'cada jugador que eligió el número más alto', not_lowest_number: 'cada jugador que no eligió el número más bajo', each_player: 'cada jugador', each_other_player: 'cada otro jugador', each_other_opponent: 'cada otro oponente', any_opponent: 'un oponente', target_player: 'el jugador objetivo', target_opponent: 'el oponente objetivo',
   that_player: 'ese jugador', controller_of_target: 'el controlador del objetivo', owner_of_target: 'el propietario del objetivo', chosen_player: 'el jugador elegido', defending_player: 'el jugador defensor', its_controller: 'su controlador', its_owner: 'su propietario', attacking_player: 'el jugador atacante',
 };
 const mine = (who: unknown, env: Env) => isThem(who, env.actor);
@@ -244,7 +250,7 @@ const FIELDS: Record<string, string> = {
   move: 'what from to nthFromTop tapped underControlOf optional faceDown transformed attacking', return_from_graveyard: 'what to tapped underControlOf faceDown transformed', search_library: 'who what to tapped reveal optional upTo countAmount shuffle',
   shuffle: 'who what zones', choose: 'who choice what', target: 'who anyNumber upTo', extra_land: 'who amount duration', add_mana: 'produces amount who choice', reveal_until: 'who until to tapped optional rest count attacking',
   keyword_action: 'name param amount who what rule newEvent', may: 'who effects ifDo ifNot oncePerTurn', if: 'condition then else', reflexive: 'effects', delayed: 'event effects repeatsUntil', rule: 'rule duration next',
-  choose_one: 'who options', choose_modes: 'min max modes',
+  choose_one: 'who options', trade_for_card: 'a b', piles: 'by what who chosen rest', choose_modes: 'min max modes repeat',
   reveal: 'who what', change_targets: 'what to', cast_free: 'who what mode optional alt', becomes: 'what power toughness addTypes setTypes addSubtypes colors keywords duration',
 };
 
@@ -292,6 +298,7 @@ function effect(e: Effect, env: Env): string {
     case 'turn_face_down': return `poner boca abajo ${spec(e.what, env)}`;
     case 'counter_spell': return `contrarrestar ${e.what.quantifier === 'that' && !e.what.noun ? env.it ?? 'ese hechizo' : spec(e.what, env)}`;
     case 'copy_spell': return e.times !== undefined && e.times !== 1 || e.exceptions ? no() : `${act(e.who ?? env.actor, env, 'copiar', 'copia')} ${e.what.quantifier === 'this' ? 'este hechizo' : e.what.quantifier === 'that' && !e.what.noun ? env.it ?? 'ese hechizo' : spec(e.what, env)}${e.newTargets ? ' (con nuevos objetivos si quieres)' : ''}`;
+    case 'trade_for_card': return `el controlador de ${spec(e.a, env)} lo sacrifica y regresa ${spec({ ...e.b, owner: undefined }, env)} al campo de batalla`;
     case 'fight': return `hacer que ${spec(e.a, env)} pelee con ${spec(e.b, env)}`;
     case 'attach': return e.player ? no() : `anexar ${spec(e.what, env)} a ${spec(e.to, env)}`;
     case 'gain_control': return `ganar el control de ${spec(e.what, env)}${lasts(e.duration)}`;
@@ -383,8 +390,9 @@ function effect(e: Effect, env: Env): string {
       const w = e.what, many = !['each', 'another_each', 'this', 'that'].includes(w.quantifier) && w.count !== undefined && w.count !== 1;
       return `hacer que ${spec(w, env)} se ${many ? 'conviertan' : 'convierta'} en ${as}${e.keywords?.length ? ` con ${list(e.keywords, false)}` : ''}${e.setTypes || !all.length ? '' : ' además de sus otros tipos'}${lasts(e.duration)}`;
     }
+    case 'piles': return `${act(e.by, env, 'separar', 'separa')} ${spec(e.what, env)} en dos montones; ${act(e.who, env, 'elegir', 'elige')} uno: ${effects(e.chosen, { ...env, actor: e.who })}${e.rest?.length ? `; con el otro: ${effects(e.rest, { ...env, actor: e.who })}` : ''}`;
     case 'choose_one': return `${act(e.who, env, 'elegir', 'elige')} una opción: ${e.options.map((o) => effects(o, env)).join(' / ')}`;
-    case 'choose_modes': return `elegir ${e.min === e.max ? e.max : `de ${e.min} a ${e.max}`}: ${e.modes.map((m) => effects(m, env)).join(' / ')}`;
+    case 'choose_modes': return `elegir ${e.min === e.max ? e.max : `de ${e.min} a ${e.max}`}${e.repeat ? ' (se puede repetir)' : ''}: ${e.modes.map((m) => effects(m, env)).join(' / ')}`;
     default: return no();
   }
 }
@@ -399,7 +407,7 @@ function effects(list_: Effect[], env: Env, itFor = Infinity): string {
 }
 
 const IS_SO: Record<string, string> = {
-  kicked: 'se pagó su kicker', was_cast: 'se lanzó', cast_from_hand: 'se lanzó desde una mano', cast_from_graveyard: 'se lanzó desde un cementerio', city_blessing: 'tienes la bendición de la ciudad (city’s blessing)',
+  kicked: 'se pagó su kicker', was_cast: 'se lanzó', cast_from_hand: 'se lanzó desde una mano', cast_from_graveyard: 'se lanzó desde un cementerio', cast_from_exile: 'se lanzó desde el exilio', city_blessing: 'tienes la bendición de la ciudad (city’s blessing)',
 };
 function condition(c: Condition, env: Env = {}): string {
   if (typeof c !== 'object' || !reads('you', env)) return no();
@@ -418,6 +426,10 @@ function condition(c: Condition, env: Env = {}): string {
       const is = ({ '<': 'es menor que', '<=': 'es como máximo', '==': 'es', '>=': 'es al menos', '>': 'es mayor que', '!=': 'no es' } as Record<string, string>)[x.op] ?? no();
       return `${amount(x.left, env)} ${is} ${amount(x.right, env)}`;
     }
+    case 'this_turn': {
+      const ev = c.event as { on?: string; what?: ObjectSpec } | undefined;
+      return ev?.on === 'attacks' && ev.what?.controller === 'you' && Object.keys(ev).length === 2 ? `atacaste con ${spec({ ...ev.what, quantifier: 'a', controller: undefined }, env)} este turno` : no();
+    }
     case 'mana_spent_from': return `se gastó maná de ${spec({ ...c.what, quantifier: 'a' }, env)} para lanzarlo`;
     default: return IS_SO[c.kind] ?? no();
   }
@@ -435,8 +447,10 @@ function cost(c: Cost): string {
     case 'sacrifice': return it(c.what) ? 'sacrificarlo' : `sacrificar ${own(c.what)}`;
     case 'exile': return c.amount !== undefined || it(c.what) ? no() : `exiliar ${own(c.what)}`;
     case 'return_to_hand': return it(c.what) ? 'regresarlo a la mano de su propietario' : `regresar ${own(c.what)} a la mano de su propietario`;
+    case 'behold': return `contemplar ${spec(c.what, {})}${c.exile ? ' y exiliarlo' : ''}`;
     case 'tap_other': return `girar ${own({ ...c.what, is: ['untapped'] })}`;
     case 'untap_other': return `enderezar ${own(c.what)}`;
+    case 'put_counters': return typeof c.amount === 'number' && it(c.on) ? `ponerle ${count(c.amount, `contador ${c.counter}`, `contadores ${c.counter}`, false)[0]}` : no();
     case 'mill': return typeof c.amount === 'number' ? `moler ${count(c.amount, 'carta', 'cartas', true)[0]}` : no();
     case 'one_of': return list(c.options.map((o) => (o.length ? list(o.map(cost), false) : no())));
     default: return no();
