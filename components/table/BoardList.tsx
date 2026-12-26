@@ -142,7 +142,7 @@ export const BoardList = memo(function BoardList({ state, focused, choices, pick
                     const mark = going.length ? marks.get(going[0])! : null;
                     const can = !!choices && r.ids.some((i) => choices.has(i));
                     const name = r.ids.length > 1 ? `${r.name} ×${r.ids.length}` : r.name;
-                    const fight = mark ? (r.ids.length > 1 ? `${mark.label} · ${going.length}` : mark.label) : null;
+                    const fight = mark ? (r.ids.length > 1 && !mark.pile ? `${mark.label} · ${going.length}` : mark.label) : null;
                     const words = [...(r.tapped ? [tw('list.tapped')] : []), ...r.words];
                     const label = [name, pt ? `${pt.power}/${pt.toughness}` : null, fight, ...words, can ? tw('list.canPick') : null].filter(Boolean).join(', ');
                     return (
