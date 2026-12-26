@@ -32,7 +32,7 @@ import { isPlaceholder } from '@/game/view';
 import { charsFor, summoningSick, type CharsOf } from '@/rules/engine/characteristics';
 import { attackChoices, blockChoices, blockRestriction, combatDamageOf, mustBlockAttacker } from '@/rules/engine/combat';
 import { altCosts, overloaded } from '@/rules/engine/altCosts';
-import { modalCostsOf, modeExtras, optionalCosts, spellCost } from '@/rules/engine/costs';
+import { modalCostsOf, modeExtras, optionalCosts, spellCost, type ExtraCost } from '@/rules/engine/costs';
 import { activationProblem, hasFlash, landsLeft, timingProblem } from '@/rules/engine/timing';
 import { activatesAsThoughHaste, exiledWithGrant, playerCant, playFrom, untapDuring } from '@/rules/engine/restrictions';
 import { keywordCost } from '@/rules/engine/keywordAbilities';
@@ -720,6 +720,12 @@ export class AiPlayer implements Opponent {
     if (payFromPool(s.pool?.[String(this.seat)], sc.parts)) return 'none';
     const sources = this.pick(view, sc.parts, [{ kind: 'spell', iid }]);
     return sources ? { sources } : null;
+  }
+
+  /** Whether there is mana for the spell with these chosen on top (squad, escalate): asked while it is being cast, nothing of it paid yet. */
+  private affords(view: TableState, iid: string, x: number, extras: ExtraCost[]): boolean {
+    const both = spellCost(this.ev(view), this.behaviourOf, this.seat, iid, x, null, extras);
+    return !!both && (payFromPool(snapOf(view)!.pool?.[String(this.seat)], both.parts) || !!this.pick(view, both.parts, [{ kind: 'spell', iid }]));
   }
 
   /** Does casting this card choose a target? */
@@ -3518,12 +3524,8 @@ export class AiPlayer implements Opponent {
         const paid = /how many times/i.test(q.text) && this.lastTry.startsWith('cast:') ? this.lastTry.slice(5) : null;
         const cost = paid ? optionalCosts(this.ev(view), this.behaviourOf, paid).find((o) => o.max > 1 && o.mana && !o.other.length) : undefined;
         if (paid && cost) {
-          const affords = (k: number) => {
-            const both = spellCost(this.ev(view), this.behaviourOf, this.seat, paid, this.pendingX ?? 0, null, [{ mana: cost.mana.repeat(k), label: cost.key }]);
-            return !!both && (payFromPool(s.pool?.[String(this.seat)], both.parts) || !!this.pick(view, both.parts, [{ kind: 'spell', iid: paid }]));
-          };
           let k = 0;
-          while (k < 10 && affords(k + 1)) k++;
+          while (k < 10 && this.affords(view, paid, this.pendingX ?? 0, [{ mana: cost.mana.repeat(k + 1), label: cost.key }])) k++;
           set(`${k} times`);
           return k;
         }
@@ -3535,7 +3537,11 @@ export class AiPlayer implements Opponent {
       case 'choose_modes': {
         const open = q.options.map((_, i) => String(i)).filter((i) => !q.unavailable?.[i]);
         const modal = this.modalAsked(view, s, q.options.length);
-        const pick = modal ? this.bestModes(view, modal.e, modal.source, new Set(Object.keys(q.unavailable ?? {}).map(Number)), q.min, q.max, modal.x).map(String) : open.slice(0, Math.max(Math.min(open.length, Math.max(q.min, 1)), q.min));
+        let pick = modal ? this.bestModes(view, modal.e, modal.source, new Set(Object.keys(q.unavailable ?? {}).map(Number)), q.min, q.max, modal.x).map(String) : open.slice(0, Math.max(Math.min(open.length, Math.max(q.min, 1)), q.min));
+        // 601.2f: more modes than it has mana for (escalate, spree) can't be paid: the last ones chosen go first.
+        const act = s.pending?.kind === 'replay' && s.pending.action.kind === 'cast' ? s.pending.action : null, spell = act && view.cards[act.iid];
+        const costs = spell && modalCostsOf(this.behaviourOf, spell.copyOf ?? spell.defId);
+        if (act && costs) while (pick.length > Math.max(q.min, 1) && !this.affords(view, act.iid, act.info?.x ?? 0, modeExtras(costs, pick.map(Number)))) pick = pick.slice(0, -1);
         set(`modes: ${pick.map((i) => q.options[Number(i)]).join(' + ') || 'none'}`);
         return pick;
       }

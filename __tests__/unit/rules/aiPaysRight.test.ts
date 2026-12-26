@@ -14,10 +14,12 @@ const CARDS: Record<string, CardSpec> = {
   Troll: ['Creature — Troll', '', ['5', '5'], 2, '{2}'],
   Recruits: ['Creature — Soldier', '', ['3', '3'], 1, '{R}'],
   Litter: ['Creature — Rat', '', ['3', '3'], 1, '{R}'],
+  Rally: ['Sorcery', '', undefined, 1, '{R}'],
 };
 const RECORDS: Record<string, CardBehaviour> = {
   'Biting Tomb': rec('Biting Tomb', [{ kind: 'activated', isManaAbility: true, costs: [{ kind: 'tap' }], effects: [{ kind: 'add_mana', produces: ['{C}', '{C}'] }, { kind: 'damage', to: 'you', amount: 2 }] }] as never),
   Recruits: rec('Recruits', [{ kind: 'keyword', name: 'squad', param: '{1}' }] as never),
+  Rally: rec('Rally', [{ kind: 'keyword', name: 'escalate', param: '{1}' }, { kind: 'spell', effects: [{ kind: 'choose_modes', min: 1, max: 2, modes: [[{ kind: 'lose_life', who: 'each_opponent', amount: 3 }], [{ kind: 'draw', who: 'you', amount: 1 }]] }] }] as never),
   Litter: rec('Litter', [{ kind: 'keyword', name: 'offspring', param: '{1}' }] as never),
 };
 const table = (hand: string[], field: string[], life = 40) => {
@@ -70,5 +72,10 @@ describe('an optional cost is paid only with mana for both', () => {
     const g = table(['Litter'], Array(lands).fill('Mountain'));
     plays(g);
     expect(g.t.players[0].zones.battlefield.length - lands).toBe(n);
+  });
+  it.each([[1, 1], [2, 2]])('escalate with %i lands: %i modes', (lands, n) => {
+    const g = table(['Rally'], Array(lands).fill('Mountain'));
+    const answers = plays(g).flatMap((a) => (a.kind === 'answer' ? [a.answer] : []));
+    expect(answers).toEqual([['0', '1'].slice(0, n)]);
   });
 });
