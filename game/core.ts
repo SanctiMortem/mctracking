@@ -8,6 +8,7 @@
  * wrong zone, not a reordering of the library). It never checks Magic rules.
  */
 import { FACE_DOWN_COPY_DEF } from './faceDown';
+import { isPrepared, prepareCopyDef, preparedHost } from './prepared';
 import { hiddenUnder } from './linkedLook';
 import { autoPlace } from './layout';
 import { STEPS } from './types';
@@ -267,6 +268,27 @@ function seatOfField(state: TableState, iid: string): SeatId | null {
   return p ? p.seat : null;
 }
 
+/**
+ * 723.3c: the copy of a prepared permanent's prepare spell: in its controller's exile while the permanent is prepared and
+ * on the battlefield (made again as it phases in prepared), nowhere otherwise.
+ */
+function keepPreparedCopy(d: Draft, host: string): void {
+  const card = d.next.cards[host];
+  const there = Object.values(d.next.cards).find((x) => x.chosen?.preparedBy === host);
+  const def = card && isPrepared(card) && d.next.players.some((p) => p.zones.battlefield.includes(host)) ? prepareCopyDef(d.next.defs[card.copyOf ?? card.defId]) : null;
+  if (!def === !there) return;
+  if (there) {
+    const loc = locate(d.next, there.iid);
+    if (loc) { const list = d.zone(loc.seat, loc.zone); list.splice(list.indexOf(there.iid), 1); }
+    d.deleteCard(there.iid);
+    return;
+  }
+  d.addDef(def!);
+  const iid = mint(d.next);
+  d.addCard({ ...newInstance(iid, def!.id, card.controller, true), chosen: { preparedBy: host } });
+  d.zone(card.controller, 'exile').push(iid);
+}
+
 /** Move one card. A token leaving the battlefield stops existing. Library moves are collected in `libraryBatch`. */
 function moveOne(
   d: Draft,
@@ -291,6 +313,9 @@ function moveOne(
   const leavingBattlefield = (from === 'battlefield' || (from as string) === 'phased') && to !== 'battlefield';
   // 406.3: a hideaway permanent leaving: whoever controlled it keeps looking at the card hidden under it.
   if (leavingBattlefield) rememberLooker(d, iid, card.controller);
+  if (leavingBattlefield && isPrepared(card)) keepPreparedCopy(d, iid);
+  // 704.5e: the copy itself is nowhere but in exile.
+  if (preparedHost(card)) { d.deleteCard(iid); return; }
 
   if (from === 'battlefield' || (from as string) === 'phased') {
     // Anything attached to this card falls off but stays in play.
@@ -544,6 +569,7 @@ export function apply(state: TableState, event: TableEvent): TableState {
           d.zone(owner.seat, 'phased' as ZoneId).push(iid);
         // (Back on its owner's battlefield list, where a permanent sits whoever controls it: a control effect may have ended meanwhile, 702.26f.)
         } else d.zone(state.cards[iid].owner, 'battlefield').push(iid);
+        if (isPrepared(state.cards[iid])) keepPreparedCopy(d, iid);
       }
       break;
     }
@@ -554,6 +580,7 @@ export function apply(state: TableState, event: TableEvent): TableState {
       const chosen = { ...(card.chosen ?? {}) };
       if (event.value === null) delete chosen[event.key]; else chosen[event.key] = event.value;
       if (Object.keys(chosen).length) card.chosen = chosen; else delete card.chosen;
+      if (event.key === 'prepared') keepPreparedCopy(d, event.iid);
       break;
     }
 

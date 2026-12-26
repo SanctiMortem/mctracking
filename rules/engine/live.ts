@@ -47,7 +47,7 @@ import { drawInstead, lifeReplaced, modifyDamage, revealFromHand, revealWords, e
 import { enchantSpec } from './catalog';
 import { FACE_DOWN_PART, cardFront, castForms, castPart, formInfo, landForms, costColors, doorLocked, halfManaValue, halvesOf, isModalDfc, isOmen, layoutOf, ownManaCost, partInfo, type SpellPart } from './halves';
 import { ALT_KINDS, NOT_ALTERNATIVE, altCosts, altCostWhyNot, emergeChoices, exiledAfter, impendingCounters, overloaded, prototypeOf } from './altCosts';
-import { isPrepared, prepareSpellOf } from './prepared';
+import { isPrepared, preparedHost, prepareSpellOf } from './prepared';
 import { BESTOW_TARGET, bestowFromGraveyard } from './altCosts';
 import { abilitiesNow, recordNow } from './abilitiesNow';
 import { grantedListeners, grantedSpellKeywords, keywordCost, withAllGranted } from './keywordAbilities';
@@ -2504,7 +2504,14 @@ class Live {
   cast(seat: SeatId, iid: string, targets: Record<string, Target[]> = {}, info: CastInfo = {}, modes?: number[], duringResolution = false, pay?: Payment, /** Cast by an effect that limits the spell's mana value (cascade, discover): the most it may be. */ mvMax?: number, /** … or that lets only some halves or faces of it be cast. */ parts?: (0 | 1)[]): false | void {
     const card = this.table.cards[iid];
     if (!card) throw new Error('That card is not at the table');
-    // 723.3c: a prepared permanent's controller may cast a copy of its prepare spell.
+    // 723.3c: a prepared permanent's controller may cast the copy of its prepare spell, chosen in exile or on the permanent.
+    const host = preparedHost(card);
+    if (host) {
+      if (this.table.cards[host]?.controller !== seat) throw new Error(`Only the player who controls ${nameOfCard(this.table, host)} may cast this copy (723.3c)`);
+      if (duringResolution) { this.note(`${nameOfCard(this.table, iid)} isn't cast now: it is cast when its player has priority (723.3c)`); return false; }
+      this.castPrepared(seat, host, targets, pay);
+      return;
+    }
     if (!duringResolution && this.zoneOf(iid) === 'battlefield' && card.controller === seat && isPrepared(card) && prepareSpellOf(this.table.defs[card.copyOf ?? card.defId])) { this.castPrepared(seat, iid, targets, pay); return; }
     // A card with two halves (split, adventurer, Room): each half has its own timing, checked once the half is known.
     const twoHalves = !info.faceDown && !!layoutOf(this.table.defs[card.defId]);

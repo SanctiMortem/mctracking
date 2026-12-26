@@ -28,6 +28,7 @@ import { costTotal, parseCost, poolTotal, type ManaPool } from './mana';
 import type { BehaviourOf, EngineView } from './run';
 import { spellCost } from './costs';
 import { liveStatics } from './statics';
+import { isPrepared, prepareSpellOf } from './prepared';
 
 const FROM_HAND = new Set(['cycling', 'channel', 'ninjutsu', 'commander ninjutsu', 'sneak', 'forecast', 'transfigure', 'bloodrush', 'plainscycling', 'islandcycling', 'swampcycling', 'mountaincycling', 'forestcycling', 'landcycling', 'basic landcycling', 'typecycling', 'wizardcycling', 'slivercycling']);
 const FROM_GRAVEYARD = new Set(['flashback', 'jump-start', 'retrace', 'aftermath', 'scavenge', 'embalm', 'eternalize', 'encore', 'unearth', 'escape', 'disturb']);
@@ -89,6 +90,8 @@ export function canAct(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId,
     for (const iid of p.zones.battlefield) {
       const c = table.cards[iid];
       if (!c || c.controller !== seat) continue;
+      // 723.3c: prepared, with an instant to cast.
+      if (isPrepared(c) && !c.faceDown && /^Instant\b/.test(prepareSpellOf(table.defs[c.copyOf ?? c.defId])?.typeLine ?? '')) return true;
       // 116.2b, 702.37e: a face-down permanent with a way to be turned face up.
       if (c.faceDown && faceUpCost(table, behaviourOf, iid, view.overlay.castOf?.[iid]?.faceDown) && !cantTurnFaceUp(view, behaviourOf, iid)) return true;
       for (const { ability: a } of abilitiesNow(view, behaviourOf, iid)) {

@@ -29,7 +29,6 @@ measures the rate. The key tells whether what was right stays right, and what wa
 
 | Fact | Kind | Rule | What the rules require | What the engine does | Then |
 |---|---|---|---|---|---|
-| R1-087.0, R3-072.0, R4-092.0, R6-092.0 | result | 723.3a, 723.3c | A prepared creature's copy is in exile | The permanent is marked as prepared and the copy can be cast, but no card is in exile | wrong |
 | R2-213.1, R6-202.0 | choice | 106.1b, 605.4a, 608.2d | The colour of "one mana of any color" from a triggered mana ability is chosen as the ability resolves | It floats as "any" and gets its colour as it is spent; nobody is asked | wrong |
 | R4-137.6 | choice | 106.1b, 605.3b, 608.2d | The same for an activated mana ability that makes two mana in any combination of colours | The same: two "any" float | wrong |
 | R5-035.4 | choice | 601.2g-h, 118.3a, 106.4 | A player who taps two Forests for a {1}{G} spell while {W} floats may pay with {G}{G} and keep the {W} | Generic mana is taken from the pool in a fixed order, W U B R G (`spendPool`, `rules/engine/mana.ts`); the {W} is spent, a {G} is left, nobody is asked. {W}{W} later in the phase is one short | wrong |

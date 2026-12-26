@@ -20,6 +20,7 @@
  * plain-language instruction, never a guess.
  */
 import { attackedSeat, isBattle } from '../engine/battles';
+import { preparedHost } from '../engine/prepared';
 import { watch } from './watch';
 import { announcedShares } from './division';
 import { CREATURE_TYPES } from '../data/creatureTypes';
@@ -1937,7 +1938,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   const cardsIn = (seat: SeatId, zone: 'hand' | 'graveyard' | 'exile' | 'command'): string[] => {
     const spells = new Set([...(item.kind === 'spell' && item.source.iid ? [item.source.iid] : []), ...(ctx.stackItems ?? []).flatMap((it) => (it.kind === 'spell' && !it.copy && it.source.iid ? [it.source.iid] : []))].filter((x) => !moved[x]));
     const there = zonesOf(seat)[zone] ?? [];
-    return [...there.filter((x) => zoneNow(x) === zone && !spells.has(x)), ...Object.entries(moved).flatMap(([x, z]) => (z === zone && table.cards[x]?.owner === seat && !table.cards[x].isToken && !there.includes(x) ? [x] : []))];
+    return [...there.filter((x) => zoneNow(x) === zone && !spells.has(x) && !preparedHost(table.cards[x])) /* 723.3c: a copy is no card, 108.2 */, ...Object.entries(moved).flatMap(([x, z]) => (z === zone && table.cards[x]?.owner === seat && !table.cards[x].isToken && !there.includes(x) ? [x] : []))];
   };
   // 608.2c, 608.2h: an instruction reads a permanent's size and types as this item's EARLIER instructions left them
   // (counters put, a pump given): the board with the events made before this instruction began. An object that has
