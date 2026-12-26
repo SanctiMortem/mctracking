@@ -19,6 +19,7 @@
  * Rule of the house: anything we can't do exactly goes to `manual`, with a
  * plain-language instruction, never a guess.
  */
+import { watch } from './watch';
 import { announcedShares } from './division';
 import { CREATURE_TYPES } from '../data/creatureTypes';
 import { costColors, halfManaValue, halvesOf } from '../engine/halves';
@@ -2755,6 +2756,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     const outerKind = effectKind, outerEffect = effectNow, affectedBefore = lastAffected;
     effectKind = e.kind;
     effectNow = e;
+    watch.effect?.(item, e);
     createdOk = e.kind === 'grant' || e.kind === 'pump' || e.kind === 'add_counters';
     if (out.shuffles?.length && readsLibrary(e)) shuffleNow();
     const sacrificedBefore = sacrificedNow.length, itBefore = context.iid;

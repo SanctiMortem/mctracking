@@ -14,6 +14,7 @@
  * Where a cast spell is: its card stays where it was cast from (hand, command zone, graveyard)
  * while its item is on the stack, then moves when it resolves, is countered or fizzles.
  */
+import { watch } from '../stack/watch';
 import { publicName } from '@/game/faceDown';
 import { twinsAmong } from '@/game/tokenGroups';
 import { canSee, swapEventSeats } from '@/game/view';
@@ -3939,6 +3940,7 @@ class Live {
     }
     const tableBefore = this.table;
     const r = resolveItem(this.table, top, { ...ctx(), ...(begun ? { begun } : {}), ...(again === 'ask_again' ? { reask: true } : {}) });
+    watch.resolving?.(top, r.outcome, r.manual);
     if (r.outcome === 'needs_answer') {
       const q = this.withNoCast(r.question!);
       // (Whether the engine's own count covers it stays with the asked player: it could tell the others about a hand.)
