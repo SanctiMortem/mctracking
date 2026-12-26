@@ -2204,7 +2204,17 @@
       "attackerA11y": "{{name}} attacks you, {{n}} blocking it",
       "blockedBy": "blocked · {{n}}",
       "tapAttack": "Tap your attackers",
-      "tapBlock": "Tap your blockers"
+      "tapBlock": "Tap your blockers",
+      "free": "{{n}} free",
+      "freeOf": "{{k}} of {{n}} still free",
+      "allBusy": "All {{n}} are blocking",
+      "blockedSome": "{{k}} of {{of}} blocked · {{n}}",
+      "hintPile": "Tap each attacker your {{n}} block; − and + for how many on each",
+      "hintMany": "Tap the attackers it blocks: up to {{n}}",
+      "full": "All {{n}} are needed where they are. Tap an attacker they block to free some.",
+      "fullOne": "It can block {{n}}. Tap one it blocks to change it.",
+      "fewer": "One fewer blocking {{name}}",
+      "moreOf": "One more blocking {{name}}"
     },
     "list": {
       "show": "Show the board as a list",
