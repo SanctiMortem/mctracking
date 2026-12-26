@@ -2162,6 +2162,21 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (!ok) manual(`that division doesn't give each at least 1 and add up to ${total}: the engine split it evenly (601.2d) — fix it by hand if needed`);
     return ok ? shares : preset;
   };
+  /**
+   * 113.7a, 608.2h: the ability's own source when it has left the battlefield, as it last was there: its colours, types and
+   * controller, not the card's in the graveyard (whose controller is its owner) nor nothing (a token is gone). Null: it is still there.
+   */
+  const sourceAsLast = (src: string): ObjInfo | null => {
+    if (item.kind === 'spell' || !(sourceReplaced || zoneNow(src) !== 'battlefield')) return null;
+    const known = context.srcLki ?? (context.iid === src || (context.iid === undefined && item.kind === 'activated') ? context.lki : undefined);
+    const left = ctx.memory?.turn === table.turn ? [...ctx.memory.events].reverse().find((ev) => ev.kind === 'leaves' && ev.obj.iid === src) : undefined;
+    // (An ability of a card in a graveyard is that card's, whatever it was on the battlefield earlier this turn.)
+    if (left?.kind === 'leaves' && (known || (item.kind === 'triggered' && left.obj.controller === me))) return { ...left.obj, ...(known?.keywords ? { keywords: known.keywords } : {}) };
+    // It left in an earlier turn (a delayed trigger): what the trigger kept of it.
+    if (!known) return null;
+    const card = objInfo(table, src);
+    return { ...(card ?? { name: item.source.name, typeLine: '' }), controller: me, ...(known.keywords ? { keywords: known.keywords } : {}), ...(context.srcLki?.colors ? { colors: context.srcLki.colors } : {}), ...(context.srcLki?.typeLine ? { typeLine: context.srcLki.typeLine } : {}) };
+  };
   /** Counts the damage effects of this resolution: one effect's damage is dealt at the same time (120.3f: one lifelink gain per source). */
   let damageBatch = 0;
   /** Damage to a player or object; from this item's source unless `from` names another object (fight). */
@@ -2171,9 +2186,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if ('stackId' in t) return;
     // `was`: the source as it last existed on the battlefield (608.2h), when it has left it.
     // 113.7a, 702.2 / 702.15b: this ability's own source left the battlefield: its keywords as it last was there.
-    const lastKw = !was && !from && src && item.kind !== 'spell' && (sourceReplaced || zoneNow(src) !== 'battlefield') ? context.srcLki?.keywords ?? (context.iid === src ? context.lki?.keywords : undefined) : undefined;
-    const srcKw = was ? was.keywords ?? [] : lastKw ?? kw(src);
-    const srcInfo = was || (src && objInfo(table, src, { keywords: srcKw })) || { controller: me, typeLine: '', name: from ? table.defs[table.cards[from]?.defId]?.name ?? '' : item.source.name };
+    const last = !was && !from && src ? sourceAsLast(src) : null;
+    const srcKw = was ? was.keywords ?? [] : last?.keywords ?? kw(src);
+    const srcInfo = was || (last && { ...last, keywords: srcKw }) || (src && objInfo(table, src, { keywords: srcKw })) || { controller: me, typeLine: '', name: from ? table.defs[table.cards[from]?.defId]?.name ?? '' : item.source.name };
     if (ctx.damageMod) n = ctx.damageMod(srcInfo, 'seat' in t ? { seat: t.seat } : { iid: t.iid }, n, boardBefore());
     if (n <= 0) return;
     // 120.4a / 120.10: how much of it is excess, from the state as it is dealt (damage and counters this resolution already dealt counted).
