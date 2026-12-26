@@ -207,7 +207,8 @@ export class Stage extends Scene {
       if (!iid) { this.say_(`# SCRIPT: no untapped ${name}`); return []; }
       used.add(iid);
       const b = this.behaviourOf(this.t.cards[iid].defId), face = this.t.cards[iid].faceIndex ?? 0;
-      const index = Math.max(0, b?.faces[face]?.abilities.findIndex((a) => a.kind === 'activated' && (a as { isManaAbility?: boolean }).isManaAbility && (!color || JSON.stringify(a).includes(`"${color}"`) || JSON.stringify(a).includes('any'))) ?? 0);
+      const mana = (b?.faces[face]?.abilities ?? []).flatMap((a, i) => (a.kind === 'activated' && (a as { isManaAbility?: boolean }).isManaAbility ? [{ i, text: JSON.stringify(a) }] : []));
+      const index = (color ? mana.find((m) => m.text.includes(`{${color}}`) || m.text.includes(`"${color}"`)) ?? mana.find((m) => /any/.test(m.text)) : undefined)?.i ?? mana[0]?.i ?? 0;
       return [{ iid, index, ...(color ? { color } : {}) }];
     });
   }
