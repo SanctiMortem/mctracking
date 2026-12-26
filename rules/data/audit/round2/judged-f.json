@@ -1,0 +1,121 @@
+[
+ {
+  "id": "R2-139",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-140",
+  "verdict": "wrong",
+  "why": "Two Ingris triggers with different results (Axonil deals 4 to each opponent; Silvertongue deals 1 to each and gains you 2) went on the stack without You being asked for the order; the engine put Axonil's at the bottom. Their controller chooses the order (603.3b), and the engine does ask in R2-145 and R2-146. Transcript: the attack step, no order question. All the numbers, the prepared copy and its single use came out as expected.",
+  "words": "On the stack both triggers read just 'Ingris Stingerquill (trigger)', so nobody can tell which attacker each one is about. The log line for becoming prepared is 'Chose 1 for Scheming Silvertongue', which tells a player nothing. The refused second cast gives a list of zones instead of saying that the creature is no longer prepared."
+ },
+ {
+  "id": "R2-141",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-142",
+  "verdict": "right",
+  "words": "The added Island type shows in the type line; making U with it was not tried in this run."
+ },
+ {
+  "id": "R2-143",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-144",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-145",
+  "verdict": "wrong",
+  "why": "Undead Sprinter was cast from the graveyard and resolved before any creature had died, with no refusal and no note: only two 'Tapped' lines and, on resolution, a log line saying it was cast from the graveyard. The permission needs a non-Zombie creature to have died this turn (601.2e). It correctly entered without the counter for that early cast (2/2), but nobody at the table is told that the play wasn't allowed. The legal cast after the Elf's death, with its counter (614.12), was therefore never played. The rest was right for a 3/3 Sprinter: 1 damage to each opponent, a tapped Swamp, 2 to the Bear and 1 to Dani."
+ },
+ {
+  "id": "R2-146",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-147",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-148",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-149",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-150",
+  "verdict": "right",
+  "words": "The log calls Nissa's emblem an 'emblem token'; an emblem is not a token (114.5)."
+ },
+ {
+  "id": "R2-151",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-152",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-153",
+  "verdict": "right",
+  "words": "The note for Shields mentions only +0/+1, not that the creatures gained every creature type, which is what makes Atla trigger."
+ },
+ {
+  "id": "R2-154",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-155",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-156",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-157",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-158",
+  "verdict": "right",
+  "words": "Neither the log nor a note says that Malcolm's trigger was countered or that Malcolm lost its abilities; only the missing keywords show it."
+ },
+ {
+  "id": "R2-159",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-160",
+  "verdict": "right",
+  "words": "Nothing in the log says that the Mind Stone ability was countered."
+ },
+ {
+  "id": "R2-161",
+  "verdict": "right",
+  "words": "'Created a Bird token' doesn't say who got it, which matters for Swan Song."
+ },
+ {
+  "id": "R2-162",
+  "verdict": "right",
+  "words": "The log says Clive was put onto the battlefield and then transformed; it actually enters with its back face up (712.11a). No effect here."
+ },
+ {
+  "id": "R2-163",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-164",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-165",
+  "verdict": "right",
+  "words": "'Created a Bird token' doesn't say who got it."
+ }
+]
