@@ -14,9 +14,11 @@ const one = (s: Stage) => {
   }
   return s;
 };
-/** On to the combat damage step, only while combat is still going on (the table may already have run past it). */
-const dmg = (s: Stage) => { s.replies(); if (['beginning_of_combat', 'declare_attackers', 'declare_blockers'].includes(s.t.step)) step(s, 'combat_damage'); return s; };
+/** On through combat damage, only while combat is still going on (the table may already have run past it). */
+const dmg = (s: Stage) => { s.replies(); if (['beginning_of_combat', 'declare_attackers', 'declare_blockers'].includes(s.t.step)) step(s, 'main2'); return s; };
 const who = (s: Stage, ...names: string[]) => names.forEach((n) => Object.values(s.t.cards).filter((c) => s.name(c.iid) === n).forEach((c) => s.note(`${n}: zone ${s.zoneOf(c.iid)}, controller ${s.t.players[c.controller].name}, tapped ${c.tapped}`)));
+/** Pass (the other seats too) until this seat has priority. */
+const give = (s: Stage, seat: number) => { for (let i = 0; i < 6 && !s.snap?.pending; i++) { const p = s.snap?.stack.priority ?? s.t.activeSeat; if (p === seat) { if (s.snap?.stack.priority === seat || seat === s.t.activeSeat) break; } if (i === 0 && !s.snap?.stack.items.length && seat !== s.t.activeSeat) s.act({ kind: 'hold', seat }, 'raises a hand (hold)'); if (!s.act({ kind: 'pass', seat: p }, 'pass')) break; if (s.snap?.stack.priority === seat) break; } return s; };
 const hand = (s: Stage, seat = 0) => s.note(`${s.t.players[seat].name} hand: ${s.t.players[seat].zones.hand.map((i) => s.name(i)).join(', ') || 'empty'}`);
 const chars = (s: Stage, iid: string) => s.note(`${s.name(iid)} chars: ${JSON.stringify(s.chars(iid))}`);
 const hold = (s: Stage, seat = 0) => s.act({ kind: 'hold', seat }, 'raises a hand (hold)');
@@ -144,9 +146,13 @@ play({
     s.show('start of the scene');
     s.will(/Klothys/i, ['Lightning Bolt']);
     s.will(/target for Heliod/i, ['Lab Bear']);
-    s.note('the scene starts in turn 1 main phase; going on to Your turn 3'); s.to('next_turn');
-    s.act({ kind: 'advance', seat: 1, until: 'next_turn' }, 'goes to turn 3'); s.show('turn 3');
-    s.replies(); s.show('Klothys trigger');
+    s.note('the scene starts in turn 1 main phase; going on to Your turn 3');
+    s.to('next_turn');
+    for (let k = 0; k < 40 && !(s.t.turn === 3 && (s.snap?.pending || s.snap?.stack.items.length)) && !s.snap?.stuck; k++) {
+      const q = s.snap?.stack.priority;
+      if (s.snap?.pending) s.reply(); else if (!(q != null && s.act({ kind: 'pass', seat: q }, 'pass'))) s.act({ kind: 'advance', seat: s.t.activeSeat, until: 'next_turn' }, 'goes on');
+    }
+    s.show('Your turn 3'); s.replies(); s.show('Klothys trigger');
     one(s); s.show('Klothys resolved'); s.replies(); s.show('Heliod trigger'); s.settle(); s.show('Heliod trigger resolved');
     s.abilities('Heliod, Sun-Crowned');
     s.will(/Heliod/i, ['Lab Bear']);
@@ -195,7 +201,6 @@ play({
     const s = new Stage('R1-148', [{ battlefield: ['Bothersome Quasit', 'Mountain'], hand: ['Sol Ring'] }, { battlefield: ['Lab Dragon', 'Lab Bear'] }, {}, {}]);
     s.will(/target/i, ['Lab Dragon']);
     s.put('Sol Ring', 0, {}, { pay: ['Mountain'] }); s.show('trigger on the stack'); one(s); s.show('goad resolved'); s.settle(); s.show('Sol Ring resolved');
-    s.note(`goaded: ${JSON.stringify(s.snap?.overlay?.goaded ?? null)}`);
     hold(s, 0);
     s.attack(['Bothersome Quasit']); s.show('attack');
     s.note('block with both'); s.block([['Lab Dragon', 'Bothersome Quasit'], ['Lab Bear', 'Bothersome Quasit']]); s.show('after');
@@ -205,9 +210,13 @@ play({
     s.to('beginning_of_combat'); s.show('beginning of combat');
     const d = s.find('Lab Dragon', 1, 'battlefield');
     const decl = (attackers, label) => s.act({ kind: 'advance', seat: 1, until: 'declare_attackers', attackers }, label);
-    s.note('declaring no attack'); decl([], 'declares no attackers'); if (s.snap?.pending) { s.reply([]); s.act({ kind: 'cancel', seat: 1 }, 'cancel'); } s.show('after');
-    s.note('Lab Dragon at You'); decl([{ iid: d, defender: 0 }], 'attacks You with Lab Dragon'); if (s.snap?.pending) s.act({ kind: 'cancel', seat: 1 }, 'cancel'); s.show('after');
-    s.note('Lab Dragon at Cara'); decl([{ iid: d, defender: 2 }], 'attacks Cara with Lab Dragon'); s.replies(); s.show('after'); s.to('main2'); s.show('after combat');
+    s.note('ORDER CHANGED: the attempt at You is made first, so that the other two go through the open question');
+    s.note('Lab Dragon at You'); decl([{ iid: d, defender: 0 }], 'attacks You with Lab Dragon'); s.show('after');
+    if (s.zoneOf(d) && !s.t.cards[d].tapped) {
+      s.note('declaring no attack'); if (!s.snap?.pending) decl([], 'declares no attackers'); if (s.snap?.pending) s.reply([]); s.show('after no attack');
+      s.note('now Lab Dragon alone, at Cara'); s.will(/attacks whom/i, /Cara/, 1); if (s.snap?.pending) s.reply(['Lab Dragon']); else decl([{ iid: d, defender: 2 }], 'attacks Cara with Lab Dragon'); s.replies(); s.show('after');
+    }
+    s.to('main2'); s.show('after combat');
   },
   'R1-149': () => {
     const s = new Stage('R1-149', [{ battlefield: ['Arbor Elf', 'Lab Bear', 'Beastmaster Ascension', 'Forest', 'Forest'], hand: ['Inspiring Call'] }, { battlefield: ['Mountain'], hand: ['Lightning Bolt'] }]);
@@ -252,7 +261,7 @@ play({
     s.will(/surveil/i, { top: [], away: ['Lightning Bolt'] });
     s.land('Raucous Theater'); s.settle(); s.show('Theater resolved'); chars(s, h); s.abilities('Hearthhull, the Worldseed');
     const ab = s.behaviourOf(s.t.cards[h].defId).faces[0].abilities;
-    const st = ab.findIndex((a) => /station/i.test(JSON.stringify(a))), two = ab.findIndex((a) => a.kind === 'activated' && /sacrifice/.test(JSON.stringify(a)));
+    const st = ab.findIndex((a) => a.kind === 'activated' && /station/i.test(JSON.stringify(a))), two = ab.findIndex((a) => a.kind === 'activated' && /sacrifice/.test(JSON.stringify(a)));
     s.will(/tap/i, ['Lab Elf']);
     s.use(h, st, 0, { pay: [], hold: true }); s.replies(); s.show('station activated'); chars(s, h);
     s.settle(); s.show('station resolved'); chars(s, h);
@@ -261,5 +270,107 @@ play({
     one(s); s.show('top resolved'); hand(s);
     s.settle(); s.show('all resolved'); hand(s);
     s.land('Forest'); s.note('now the Swamp'); s.land('Swamp'); s.show('end');
+  },
+  'R1-152': () => {
+    const opp = { battlefield: ['Mountain'], hand: ['Lightning Bolt'] };
+    const s = new Stage('R1-152', [{ battlefield: ['Plains', 'Plains', 'Forest', 'Forest'], hand: ['Ajani, Nacatl Pariah // Ajani, Nacatl Avenger', 'Heroic Intervention'] }, opp, opp, opp]);
+    s.put('Ajani, Nacatl Pariah', 0, {}, { pay: ['Plains', 'Plains'] }); one(s); s.show('Ajani resolved, trigger');
+    give(s, 1);
+    s.will(/target for Lightning Bolt/i, ['Ajani, Nacatl Pariah // Ajani, Nacatl Avenger'], 1);
+    s.put('Lightning Bolt', 1, {}, { pay: ['Mountain'] }); give(s, 0);
+    s.put('Heroic Intervention', 0, {}, { pay: ['Forest', 'Forest'] }); s.show('Intervention cast');
+    one(s); s.show('Intervention resolved'); one(s); s.show('Bolt resolved'); one(s); s.show('Ajani trigger resolved'); chars(s, s.find('Ajani, Nacatl Pariah // Ajani, Nacatl Avenger'));
+    give(s, 2);
+    s.will(/target for Lightning Bolt/i, ['Cat Warrior'], 2);
+    s.put('Lightning Bolt', 2, {}, { pay: ['Mountain'] }); s.show('Cara bolts the token');
+    s.will(/Ajani.*exile.*\?|exile Ajani.*\?|Ajani, Nacatl Pariah.*\?/i, true, 0);
+    one(s); s.show("Bolt resolved, Ajani's death trigger"); s.settle(); s.show('trigger resolved');
+    const a = s.find('Ajani, Nacatl Pariah // Ajani, Nacatl Avenger');
+    if (s.zoneOf(a) === 'battlefield') chars(s, a);
+    s.abilities(a);
+    const face = s.t.cards[a].faceIndex ?? 0, ab = s.behaviourOf(s.t.cards[a].defId).faces[face].abilities;
+    const zero = ab.findIndex((x) => /create/i.test(JSON.stringify(x)) && x.kind === 'activated');
+    s.use(a, zero, 0, { pay: [] }); s.show('0 activated'); s.settle(); s.show('0 resolved');
+    give(s, 3);
+    s.will(/target for Lightning Bolt/i, ['Ajani, Nacatl Pariah // Ajani, Nacatl Avenger'], 3);
+    s.put('Lightning Bolt', 3, {}, { pay: ['Mountain'] }); s.show('Dani bolts Ajani'); s.settle(); s.show('end');
+  },
+  'R1-153': () => {
+    const s = new Stage('R1-153', [{ battlefield: ['Ravenous Amulet', 'Solemn Simulacrum', 'Lab Elf', ...Array(5).fill('Forest')] }, {}]);
+    const am = s.find('Ravenous Amulet');
+    s.setup({ type: 'counter', seat: 0, iid: am, kind: 'soul', delta: 2 });
+    s.abilities('Ravenous Amulet');
+    const ab = s.behaviourOf(s.t.cards[am].defId).faces[0].abilities.map((a, i) => [a, i]).filter(([a]) => a.kind === 'activated').map(([, i]) => i);
+    s.will(/sacrifice/i, ['Solemn Simulacrum']); s.will(/Solemn Simulacrum.*draw/i, true);
+    s.use(am, ab[0], 0, { pay: ['Forest'] }); s.show('activated, triggers'); one(s); s.show('top resolved'); hand(s); s.settle(); s.show('all resolved'); hand(s);
+    s.to('next_turn'); s.show("Opp's turn");
+    s.act({ kind: 'hold', seat: 0 }, 'raises a hand (hold)');
+    for (let k = 0; k < 60 && !(s.t.turn === 5 && s.t.step === 'upkeep') && !s.snap?.stuck; k++) {
+      const q = s.snap?.stack.priority;
+      if (s.snap?.pending) s.reply();
+      else if (q != null) { if (q === 0) s.act({ kind: 'hold', seat: 0 }, 'raises a hand (hold)'); s.act({ kind: 'pass', seat: q }, 'pass'); }
+      else s.act({ kind: 'advance', seat: s.t.activeSeat, until: (s.t.activeSeat === 1 ? 'next_turn' : 'upkeep') as never }, 'goes on');
+    }
+    s.show('turn 5 upkeep'); hand(s);
+    s.note('first ability, sacrificing Lab Elf, in the upkeep'); s.will(/sacrifice/i, ['Lab Elf']);
+    s.use(am, ab[0], 0, { pay: ['Forest'] }); s.show('after the attempt'); s.rules.length = 0;
+    s.use(am, ab[1], 0, { pay: ['Forest', 'Forest', 'Forest', 'Forest'] }); s.show('second ability activated'); s.settle(); s.show('end');
+  },
+  'R1-154': () => {
+    const s = new Stage('R1-154', [{ battlefield: ['Raph & Mikey, Troublemakers'], hand: ['Deflecting Swat'] }, { battlefield: ['Lab Dragon', 'Plains'], hand: ['Swords to Plowshares'] }]);
+    commander(s, 'Raph & Mikey, Troublemakers');
+    give(s, 1);
+    s.will(/target for Swords/i, ['Raph & Mikey, Troublemakers'], 1);
+    s.put('Swords to Plowshares', 1, {}, { pay: ['Plains'] }); s.show('Swords cast'); give(s, 0);
+    const sw = s.find('Deflecting Swat'); offered(s, sw);
+    s.will(/target for Deflecting Swat/i, ['Swords to Plowshares']);
+    const alts = altCosts({ table: s.t, overlay: s.snap!.overlay }, s.behaviourOf, 0, sw);
+    s.put('Deflecting Swat', 0, alts.length ? { alt: alts[0].alt } : { free: true }, { pay: 'self' }); s.show('Swat cast');
+    for (let k = 0; k < 10 && !s.snap?.pending && s.snap?.stack.items.some((x) => s.name(x.source.iid) === 'Deflecting Swat' || x.source.name === 'Deflecting Swat'); k++) s.act({ kind: 'pass', seat: s.snap.stack.priority }, 'pass');
+    s.show('Swat resolving');
+    if (s.question?.kind === 'may') s.reply(true);
+    s.note('choosing the player Opp as the new target'); s.reply(['p1']);
+    if (s.snap?.pending) { s.note('now Lab Dragon'); s.reply(['Lab Dragon']); }
+    s.replies(); s.show('Swat resolved'); s.settle(); s.show('end');
+  },
+  'R1-155': () => {
+    const s = new Stage('R1-155', [{ battlefield: Array(7).fill('Mountain'), hand: ["Peter Parker's Camera", 'Solemn Simulacrum'] }, { battlefield: ['Mountain'], hand: ['Lightning Bolt'] }]);
+    s.put("Peter Parker's Camera", 0, {}, { pay: ['Mountain'] }); s.settle(); s.show('Camera');
+    const cam = s.find("Peter Parker's Camera");
+    s.put('Solemn Simulacrum', 0, {}, { pay: Array(4).fill('Mountain') }); one(s); s.show('Solemn resolved, trigger'); s.abilities(cam);
+    const i = s.behaviourOf(s.t.cards[cam].defId).faces[0].abilities.findIndex((a) => a.kind === 'activated');
+    s.will(/target for Peter/i, ['Solemn Simulacrum']);
+    s.use(cam, i, 0, { pay: ['Mountain', 'Mountain'] }); s.show('Camera activated'); one(s); s.show('copy on the stack');
+    give(s, 1);
+    s.will(/target for Lightning Bolt/i, ['Solemn Simulacrum'], 1);
+    s.put('Lightning Bolt', 1, {}, { pay: ['Mountain'] }); one(s); s.show('Bolt resolved');
+    s.will(/draw a card\?/i, true); one(s); s.show('death trigger resolved'); hand(s);
+    s.will(/search your library.*\?/i, true); s.will(/search/i, ['Forest']); one(s); s.show('copy resolved');
+    s.will(/search your library.*\?/i, true); s.will(/search/i, ['Forest']); one(s); s.show('original resolved'); hand(s);
+  },
+  'R1-156': () => {
+    const s = new Stage('R1-156', [{ battlefield: ['Lab Bear', 'Lightning Greaves', 'Forest', 'Forest', 'Forest', 'Forest'], hand: ['Questing Beast'] }, { battlefield: ['Nissa, Vital Force', 'Lab Elf', 'Mountain', 'Plains'], hand: ['Lightning Bolt', 'Swords to Plowshares'] }, { battlefield: ['Wrenn and Six'] }]);
+    const gr = s.find('Lightning Greaves'), nissa = s.find('Nissa, Vital Force', 1), wr = s.find('Wrenn and Six', 2);
+    s.setup({ type: 'attach', seat: 0, iid: gr, to: s.find('Lab Bear') });
+    for (const [iid, seat, n] of [[nissa, 1, 5], [wr, 2, 3]]) { const have = s.t.cards[iid].counters.loyalty ?? 0; if (have !== n) s.setup({ type: 'counter', seat, iid, kind: 'loyalty', delta: n - have }); }
+    s.put('Questing Beast', 0, {}, { pay: Array(4).fill('Forest') }); s.settle(); s.show('Beast on the battlefield');
+    const qb = s.find('Questing Beast', 0, 'battlefield');
+    s.abilities(gr);
+    const i = s.behaviourOf(s.t.cards[gr].defId).faces[0].abilities.findIndex((a) => a.kind === 'activated' || a.name === 'equip');
+    const eq = s.behaviourOf(s.t.cards[gr].defId).faces[0].abilities.findIndex((a) => a.kind === 'activated');
+    s.will(/target for Lightning Greaves/i, [qb]);
+    s.use(gr, eq >= 0 ? eq : i, 0, { pay: [] }); s.show('equip on the stack');
+    give(s, 1);
+    s.will(/target for Lightning Bolt/i, ['Questing Beast'], 1);
+    s.put('Lightning Bolt', 1, {}, { pay: ['Mountain'] }); s.show('Bolt cast'); one(s); s.show('Bolt resolved'); s.note(`marked damage: ${JSON.stringify(s.snap?.overlay?.damage)}`); s.settle(); s.show('equip resolved'); chars(s, qb);
+    s.to('beginning_of_combat'); hold(s, 0);
+    s.attack([qb]); s.show('declare attackers');
+    give(s, 1);
+    s.note('Opp tries Swords to Plowshares on Questing Beast'); s.will(/target for Swords/i, ['Questing Beast'], 1);
+    s.put('Swords to Plowshares', 1, {}, { pay: ['Plains'] }); s.show('after the attempt');
+    if (s.snap?.pending) { s.act({ kind: 'cancel', seat: s.snap.pending.seat }, 'cancel'); s.show('after cancel'); }
+    s.note('block attempt with Lab Elf'); s.block([['Lab Elf', 'Questing Beast']]); s.show('after block attempt');
+    s.note('no block'); s.will(/block with which/i, [], 1); s.will(/target for Questing Beast/i, ['Nissa, Vital Force']);
+    s.to('main2'); s.show('end');
   },
 });

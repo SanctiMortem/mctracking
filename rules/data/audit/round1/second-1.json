@@ -1,0 +1,305 @@
+[
+ {
+  "id": "R1-001",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "The landfall ability's second part has its condition directly after its trigger event, so below four counters it may not trigger at all (603.4, 603.12). At 1 and at 2 counters it went on the stack and asked for a target.",
+  "fault": "A reflexive trigger with a condition right after 'when you do' is put on the stack without checking the condition."
+ },
+ {
+  "id": "R1-003",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "Two different abilities of one player triggered on the same cast; that player orders them (603.3b). No order question came and the exile one was put on top; the script had an answer ready for the question.",
+  "fault": "Cast triggers of the same spell are stacked in a fixed order instead of asking their controller."
+ },
+ {
+  "id": "R1-009",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "Board, life, draw and counters are right. The cast from the library is logged as a move to exile, while the card goes to the stack (601.2a); the word that it was cast comes only at resolution.",
+  "fault": "Casting from the library is logged as 'library to exile'."
+ },
+ {
+  "id": "R1-010",
+  "first": "by_hand",
+  "verdict": "by_hand",
+  "agree": true,
+  "why": "With the commander in the command zone the full {3}{B} is due and three lands can't pay it (118.9, 601.2h). The cast went through with a note that the mana is short and must be settled by hand. The free cast with the commander in play and the exile of an indestructible creature are right (702.12b)."
+ },
+ {
+  "id": "R1-016",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "Instructions are followed in order and X is read when that part is applied (608.2c, 608.2h). Skullbriar already had three counters and power 4, so the gain is 4 (44), not 3 (43).",
+  "fault": "A value read later in the same resolution misses the extra counter a replacement effect added earlier in it."
+ },
+ {
+  "id": "R1-021",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "The cast from the library is logged as a move to exile, next to the line for the card truly exiled as a cost (601.2a). The cast of Beast Whisperer without permission or enough mana went through with notes, which alone would be by hand; the rest is right.",
+  "fault": "Casting from the library is logged as 'library to exile'."
+ },
+ {
+  "id": "R1-023",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "Rivaz's trigger resolved while the spell was on the stack, and what it gave carries over to the permanent (400.7a and the card's ruling). The destroyed Ur-Dragon must trigger and be exiled (603.10a); it stayed in the graveyard and nothing triggered.",
+  "fault": "An ability given to a spell on the stack is lost when the spell becomes a permanent."
+ },
+ {
+  "id": "R1-034",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "Two draws, 34 life and the deaths are right. The note says Opp can't block this combat, while the restriction only forbids more than one blocker (509.1b).",
+  "fault": "A 'can't block with more than one creature' restriction is announced as 'can't block'."
+ },
+ {
+  "id": "R1-035",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "The caster picks the order of the spells cast during the resolution (608.2d, 608.2g). The engine offers them one by one in a fixed order and, as the b run shows, a declined one is not offered again, so Whisperer first and Swords second is impossible.",
+  "fault": "Casting several cards during one resolution has a fixed order."
+ },
+ {
+  "id": "R1-036",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "The draws, counters and final board are right. The number is the target's power, read on resolution (608.2h), and 2 counters came; the target question announced 0.",
+  "fault": "A target question shows an amount that depends on the target as 0 before the target is chosen."
+ },
+ {
+  "id": "R1-038",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "Life, cards, the return and the sacrifice are right. The two draw triggers and the return trigger differ and had one controller, who orders them (603.3b); no order question came and the return was put on top.",
+  "fault": "A dies trigger and damage triggers from the same combat damage are stacked without asking the order."
+ },
+ {
+  "id": "R1-040",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "The play and numbers are right. The order question describes the firebending 4 trigger as adding one red, while it adds four (702.189a). The mana notes also give end of combat as the limit though Ozai keeps the mana longer.",
+  "fault": "The label of a firebending trigger shows one mana instead of N."
+ },
+ {
+  "id": "R1-048",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "The landfall count, return, draw and 37 life are right. Toph's power comes from a characteristic-defining ability (604.3, 613.4a): 2 after the earthbend, 0 at the end. The engine gives no power at all.",
+  "fault": "A power defined by counting counters on other permanents is not computed."
+ },
+ {
+  "id": "R1-058",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "After blocks the damage summary says Gut deals 2 to the Radical, while Torbran makes it 4 and the Radical dies (614.1a, 120.4b). The damage really dealt and Opp at 35 are right.",
+  "fault": "The combat damage summary leaves out replacement effects that change the damage."
+ },
+ {
+  "id": "R1-063",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "The player may search only the graveyard, and shuffles only if the library was searched. Taking the graveyard Forest still logged a library search and shuffled, which lost the card kept on top by the scry (608.2c, 701.23a).",
+  "fault": "'Library and/or graveyard' is always treated as a library search, with a shuffle and no choice of zone."
+ },
+ {
+  "id": "R1-067",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "The deaths so far were the Bear, a Human and two Elves; the fourth drain is the second Elf's. The transform and the emblem came with the third resolution while the fourth trigger was still on the stack (608.2c).",
+  "fault": "The count of how often an ability has resolved this turn is off, so the 'fourth time' effect happens at the third resolution."
+ },
+ {
+  "id": "R1-071",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "Projektor adds a trigger only for abilities of permanents the player controls, and a card in the graveyard is no permanent (110.1, 603.2d). The Raptor's ability was put on the stack twice.",
+  "fault": "An extra-trigger effect for permanents also multiplies abilities of cards in the graveyard."
+ },
+ {
+  "id": "R1-075",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "The blitz draw and the creature's own dies ability trigger together and their controller orders them (603.3b), which matters as the search shuffles. No question; the draw was put on top.",
+  "fault": "The blitz draw and the creature's own dies trigger are stacked without asking the order."
+ },
+ {
+  "id": "R1-076",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "The Shapeshifter has defender as it enters (614.1c, 614.12), so Arcades must trigger and draw; nothing did. The Barricade protects only other creatures, so 3 damage must be marked on it (120.3e); it shows 0, while the same readout works in R1-081.",
+  "fault": "A characteristic chosen as a creature enters isn't seen by enter triggers; and a prevention effect for 'other creatures' also covers its own source."
+ },
+ {
+  "id": "R1-094",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "The dead Devil's damage comes from a red source judged by last known information (113.7a, 608.2h), so Torbran makes it 3: Opp at 22. It dealt 1 and Opp was at 24.",
+  "fault": "Damage replacement by source colour is skipped when the source is a token that has left the battlefield."
+ },
+ {
+  "id": "R1-099",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "X, the lands and 35 life are right. The order question describes X as the number of creatures the player controls, while it counts only other creatures with a Communicator attached.",
+  "fault": "The label of a trigger drops the qualifiers of what X counts."
+ },
+ {
+  "id": "R1-104",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "X is announced and the whole cost is paid (107.3a, 601.2h, 602.2b): five Treasures. The question allowed exactly one, one was sacrificed and the Dragon still got -5/-5, with no note; the b run, where the engine itself asks for X, does the same.",
+  "fault": "A 'sacrifice X' cost takes one permanent whatever X is."
+ },
+ {
+  "id": "R1-005",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Titan's trigger isn't caused by a land and happens once; the Chamber's own happens twice (603.2d). Echo costs {2}{U}, shuffles two Forests and Blood Artist in, and is exiled (702.34a); 9 lands and 7 cards each fit."
+ },
+ {
+  "id": "R1-008",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Realmwalker is an Elf in the graveyard (702.73a), at most two return, and the exiled Elves can be cast after paying life. 40 less 2 less 2 is 36, and the returned Whisperer draws one."
+ },
+ {
+  "id": "R1-011",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Odric's controller was asked for both blocks (509.1a). Five Plains were used with nothing left floating, first strike killed the Bear, the Elf survived 5 damage (702.12b); 46 and 36 are right. The mode was handed in by the script, so its question wasn't seen."
+ },
+ {
+  "id": "R1-015",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "One commander cast makes blitz {2}{G}{G} (702.152a). Two triggers make two tapped tokens, 9 lands; 6 damage to Cara, then one sacrifice trigger and one draw, in sequence, so nothing to order."
+ },
+ {
+  "id": "R1-024",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Opponents lost 3, so the cost is 4 (601.2f). The Forest is the land play, red mana pays for the Elves (609.4b), the permission still runs on Opp's turn, and the countering card goes to its owner's graveyard (608.2n)."
+ },
+ {
+  "id": "R1-025",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Two land plays and an artifact that enters as a land give three pairs of landfall triggers, ordered by the player each time (603.3b). Bill 5/5, two Forests in the graveyard and a 2/2 Medallion are right; the third land is refused (305.2b)."
+ },
+ {
+  "id": "R1-030",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Untapping doesn't remove attackers from combat (506.4). 34 for Opp, the Dragon dies to 6, then a second combat with 6 and 8. Cara's Bear can't block a flyer or an attacker of Dani, so no block question was missing."
+ },
+ {
+  "id": "R1-031",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "The second activation is independent of its source (113.7a). The pumps stay on the new copy, 10/8 (613.4c), 10 commander damage, 4 life paid, one card drawn, no discard at 8 cards, and Scion is back after cleanup."
+ },
+ {
+  "id": "R1-043",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Both entries give 3 life and a card, the token's death makes nothing more (603.4), and three sacrifices leave six colourless mana. No draw or trigger was missing."
+ },
+ {
+  "id": "R1-051",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Three simultaneous sacrifices give three triggers of 2 counters each: 7/7. The trigger from the activation cost sits above the shroud ability, so the Bear was still a legal target (602.2b, 608.2b)."
+ },
+ {
+  "id": "R1-055",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "The Queen's trigger resolves above Swords. The only card in hand was discarded, so no choice was missing; a nonland gives the token. Oracle's trigger resolves without its source and finds a Forest (113.7a)."
+ },
+ {
+  "id": "R1-060",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Two damage events give two Sower triggers and one die trigger, all ordered by the player. 40-7-5 and 40-5-7 are both 28, and life loss isn't damage, so no loop (119.3, 120.3a). The log line on the chosen players shows seat numbers."
+ },
+ {
+  "id": "R1-068",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "One counter, doubled to two (701.10e), makes 3/3; 3 damage with lifelink gives 37 and 43, then a third counter: 4/4. Only the commander was offered as target of the Clinic."
+ },
+ {
+  "id": "R1-079",
+  "first": "right",
+  "verdict": "wrong",
+  "agree": false,
+  "why": "Milling comes first and only then does the player choose whether and what to return (608.2c, 608.2d, 701.17a). The yes/no question came before any sign of the four milled cards and names no card; the mill is logged only after the answer and the engine then took the single fit by itself. The numbers (30, 38, four counters) are right.",
+  "fault": "A choice after a mill in the same resolution is asked before the milled cards are shown, without naming the card."
+ },
+ {
+  "id": "R1-081",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "The source of the sorcery's damage is no creature, so 3 stays 3 and the 4/4 lives (120.1). The creature's combat damage is doubled to 8: 32."
+ },
+ {
+  "id": "R1-087",
+  "first": "right",
+  "verdict": "wrong",
+  "agree": false,
+  "why": "Opp chooses second and must know the first player's choice (101.4b, 608.2e). The question to Opp says nothing of it and the log shows the discard and draw only after Opp has answered. The prowess, 9/4, 31 life and 8 cards are right.",
+  "fault": "When players choose in turn order, the later player isn't told what the earlier one chose."
+ },
+ {
+  "id": "R1-097",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "The 2/0 Elf dies (704.5f) and both triggers are ordered by the player. The sacrifice is a mana ability, the Prankster doesn't see its own death, and mana from a snow permanent pays {S} (107.4h). Four cards and 38 are right. Whether non-snow mana would be refused wasn't tested."
+ },
+ {
+  "id": "R1-110",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Each of the two creatures with deathtouch triggers Fynn: 4 poison and 36 life. The mode was chosen on activation and the player on resolution (700.2a, 701.34a): 5 poison."
+ }
+]
