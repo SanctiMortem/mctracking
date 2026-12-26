@@ -628,6 +628,12 @@ function fromAnywhere(te: TriggerEvent, ev: GameEvent): boolean {
   return (te.from ?? 'anywhere') === 'anywhere' && !(te.what.quantifier === 'this' && 'obj' in ev && !!ev.obj?.isToken);
 }
 
+/** Do this listener's abilities of this level, or behind this door, work now (716.2a, 709.5)? Asked by every loop over a listener's abilities. */
+const works = (a: Ability, l: Listener): boolean => {
+  const t = a as { level?: number; door?: number };
+  return !(t.level !== undefined && t.level > (l.level ?? 1)) && !(t.door !== undefined && l.zone === 'battlefield' && l.doors?.[`door${t.door}`] !== '1');
+};
+
 /** The "triggers an additional time" effects the listener's controller has that cover this event, each with its extra times (603.2d). */
 function additionalTimes(ev: GameEvent, listener: Listener, all: Listener[], doubles?: DetectOptions['doubles'], /** The same happening under its other names: a creature that died also left the battlefield (rulings on "a creature dying causes …"). */ same: GameEvent[] = []): Map<string, number> {
   // 603.2d, 110.1: they all say "a triggered ability of a permanent (or creature) you control": one of a card in a
@@ -637,7 +643,7 @@ function additionalTimes(ev: GameEvent, listener: Listener, all: Listener[], dou
   for (const p of all) {
     if (p.zone !== 'battlefield' || p.controller !== listener.controller || !p.behaviour) continue;
     for (const [k, f] of (p.face !== undefined ? [p.behaviour.faces[p.face]].filter(Boolean) : p.behaviour.faces).entries()) for (const [n, a] of f.abilities.entries()) {
-      if (a.kind !== 'replacement' || a.effect.kind !== 'multiply' || a.effect.what !== 'triggers') continue;
+      if (a.kind !== 'replacement' || a.effect.kind !== 'multiply' || a.effect.what !== 'triggers' || !works(a, p)) continue;
       const e = a.effect;
       if (e.cause && ![ev, ...same].some((x) => matches(e.cause!, x, { iid: p.iid, controller: p.controller }))) continue;
       // 603.2d: only abilities of the permanents the effect names ("a legendary creature you control") trigger again.
@@ -651,12 +657,12 @@ const totalOf = (m: Map<string, number>) => [...m.values()].reduce((n, x) => n +
 
 /** The static abilities on the battlefield that stop triggers, with the permanent each is of. */
 type Quiet = { by: Listener; effect: Extract<StaticEffect, { kind: 'no_triggers' }> };
-function quietOf(all: Listener[]): Quiet[] {
+function quietOf(all: Listener[], condition?: DetectOptions['condition']): Quiet[] {
   const out: Quiet[] = [], looked = new Set<string>();
   for (const p of all) {
     if (p.zone !== 'battlefield' || !p.behaviour || looked.has(p.iid)) continue;
     looked.add(p.iid);
-    for (const f of p.face !== undefined ? [p.behaviour.faces[p.face]].filter(Boolean) : p.behaviour.faces) for (const a of f.abilities) if (a.kind === 'static' && a.effect.kind === 'no_triggers' && (a.zone ?? 'battlefield') === 'battlefield') out.push({ by: p, effect: a.effect });
+    for (const f of p.face !== undefined ? [p.behaviour.faces[p.face]].filter(Boolean) : p.behaviour.faces) for (const a of f.abilities) if (a.kind === 'static' && a.effect.kind === 'no_triggers' && (a.zone ?? 'battlefield') === 'battlefield' && works(a, p) && (a.condition === undefined || condition?.(a.condition, p, {}) === true)) out.push({ by: p, effect: a.effect });
   }
   return out;
 }
@@ -668,9 +674,9 @@ const silences = (q: Quiet, ev: GameEvent, seat: SeatId) => matches(q.effect.cau
  * this event: it is an ability of its permanent like any other, so what makes those trigger again (603.2d), or stops
  * them, covers it too. `stopper`: what keeps it from triggering at all.
  */
-export function timesTriggered(ev: GameEvent, listener: Listener, all: Listener[], doubles?: DetectOptions['doubles']): { times: number; stopper?: Listener } {
-  const stopper = quietOf(all).find((q) => silences(q, ev, listener.controller))?.by;
-  return stopper ? { times: 0, stopper } : { times: 1 + totalOf(additionalTimes(ev, listener, all, doubles)) };
+export function timesTriggered(ev: GameEvent, listener: Listener, all: Listener[], opts: Pick<DetectOptions, 'doubles' | 'condition'> = {}): { times: number; stopper?: Listener } {
+  const stopper = quietOf(all, opts.condition).find((q) => silences(q, ev, listener.controller))?.by;
+  return stopper ? { times: 0, stopper } : { times: 1 + totalOf(additionalTimes(ev, listener, all, opts.doubles)) };
 }
 
 /**
@@ -726,7 +732,7 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
   const again = new Map<string, Map<string, number>>(); // what makes each batch's trigger trigger again (603.2d)
   const firedNow = new Set<string>();
   // Static abilities that stop triggers (see below), found once for the batch.
-  const quiet = quietOf([...lookForward, ...lookBack]);
+  const quiet = quietOf([...lookForward, ...lookBack], opts.condition);
   const seats = [...new Set([...lookForward, ...lookBack].map((l) => l.controller))];
 
   // Which instruction of the resolution each permanent first left the battlefield in, and last entered it in.
@@ -785,7 +791,7 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
       if (stopper) {
         // Said, so the player sees why nothing happened: each of this permanent's abilities that would have triggered.
         l.behaviour.faces.forEach((f, face) => f.abilities.forEach((a: Ability) => {
-          if (a.kind !== 'triggered' || (l.face !== undefined && face !== l.face) || (a.zone ?? 'battlefield') !== 'battlefield') return;
+          if (a.kind !== 'triggered' || (l.face !== undefined && face !== l.face) || (a.zone ?? 'battlefield') !== 'battlefield' || !works(a, l)) return;
           if (elsewhere(a, at)) return;
           if (matches(a.event, ev, l, memory, opts.amount ? (x) => opts.amount!(x, l) : undefined) !== true) return;
           const why = ev.kind === 'enters' ? `${ev.obj.name || 'a permanent'} entering` : ev.kind === 'dies' ? `${ev.obj.name || 'a creature'} dying` : 'that event';
@@ -805,8 +811,7 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
         if (elsewhere(a, at)) return;
         // 603.10a: an ability that works from the graveyard looks back too: its card was there before the event, not put there by it.
         if (back && l.zone === 'graveyard' && !fromAnywhere(a.event, ev) && 'obj' in ev && ev.obj?.iid !== l.iid && buried.has(`${l.iid}:${step ?? ''}`)) return;
-        if (a.level !== undefined && a.level > (l.level ?? 1)) return; // 716.2a
-        if (a.door !== undefined && l.zone === 'battlefield' && l.doors?.[`door${a.door}`] !== '1') return; // 709.5: a locked door
+        if (!works(a, l)) return;
         const m = matches(a.event, ev, l, memory, opts.amount ? (x) => opts.amount!(x, l) : undefined);
         if (m && a.event.on === 'state') {
           const so = opts.condition ? opts.condition(a.event.condition, l, {}) : null;

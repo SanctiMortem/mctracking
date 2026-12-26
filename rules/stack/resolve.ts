@@ -2579,8 +2579,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       const mine = t.players.flatMap((p) => p.zones.battlefield).filter((iid) => t.cards[iid]?.controller === me);
       if (mine.length < 10) return false;
       // (702.131a: or an instant or sorcery that has ascend itself.)
+      // (Of the half that was cast, 709.3b, 715.3b: the other half's words aren't the spell's.)
       const spellDef = item.kind === 'spell' && item.source.iid ? table.defs[table.cards[item.source.iid]?.defId ?? ''] : undefined;
-      if (!mine.some((iid) => charsOf(iid)?.keywords?.includes('ascend')) && !/(^|\n)ascend\b/i.test(spellDef?.oracleText ?? '')) return false;
+      const spellText = castPart(spellDef, item.cast)?.text ?? spellDef?.oracleText ?? '';
+      if (!mine.some((iid) => charsOf(iid)?.keywords?.includes('ascend')) && !/(^|\n)ascend\b/i.test(spellText)) return false;
       out.overlayEvents.push({ type: 'city_blessing', seat: me });
       return true;
     }

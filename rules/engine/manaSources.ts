@@ -240,7 +240,7 @@ export function otherManaPossible(view: EngineView, behaviourOf: BehaviourOf, se
     });
     if (found) return true;
     // A card the engine can't read (fully) whose words add mana: the player knows better.
-    if (c.tapped || sick || c.faceDown) return false;
+    if (c.tapped || sick || c.faceDown || (onField && chars(iid)?.noAbilities)) return false;
     const def = view.table.defs[c.copyOf ?? c.defId];
     const text = def?.faces?.[c.faceIndex]?.oracleText ?? def?.oracleText ?? '';
     return onField && ADDS_MANA.test(text) && (!b || JSON.stringify(b.faces[face] ?? null).includes('"unparsed"')) && !strict.some((s) => s.iid === iid);

@@ -25,7 +25,7 @@ export interface CondEnv {
   context?: TriggerContext;
   memory?: TurnMemory;
   /** Characteristics of a permanent now (layers); default: printed values, counters and pumps. */
-  infoOf?: (iid: string) => ObjInfo | null;
+  infoOf?: ((iid: string) => ObjInfo | null) & { /** Cards off the battlefield that are every creature type (702.73a, or an effect says so). */ everyType?: ReadonlySet<string> };
   /** How the spell being resolved was cast (for a permanent, the overlay's record is used). */
   cast?: CastInfo;
   /** How the permanent another one's rule is about was cast as it enters (null: it wasn't cast), for `manaSpentFrom`. */
@@ -143,7 +143,8 @@ function offBattlefield(spec: ObjectSpec, env: CondEnv, pick?: SeatId): (ObjInfo
     if (whose === 'that_player' && p.seat !== env.context?.player) continue;
     for (const iid of p.zones[zone] ?? []) {
       if (env.overlay?.spells?.includes(iid)) continue; // on the stack, not in the zone it was cast from (601.2a)
-      const seen = objInfo(env.table, iid);
+      const card = objInfo(env.table, iid);
+      const seen = card && env.infoOf?.everyType?.has(iid) ? { ...card, allCreatureTypes: true } : card;
       if (!seen) continue; // a card this phone can't see
       // 603.7c, 607.2a: "those cards still exiled" in a delayed trigger: only the cards its effect was about.
       if (spec.quantifier === 'that' && env.context?.iids && !env.context.iids.includes(iid)) continue;
@@ -241,7 +242,8 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
   // "for each card type they share with cards exiled with this": the object the ability is about against those cards.
   if ('sharedCardTypes' in a) {
     const iid = env.context?.iid;
-    const mine = iid ? objInfo(env.table, iid) : null;
+    // (A permanent as it is now, 613.1d.)
+    const mine = iid ? env.infoOf?.(iid) ?? objInfo(env.table, iid) : null;
     if (!mine) return null;
     const spec = a.sharedCardTypes.with;
     const zone = spec.zone ?? (spec.exiledWith ? 'exile' : 'battlefield');

@@ -258,6 +258,16 @@ describe('nothing that triggered is lost while a target is asked during the cast
     expect([s.errors, s.perms('Spring', 0).map((x) => s.t.cards[x].tapped)]).toEqual([[], [true, true, true]]);
     expect(s.stack().filter((x) => x === 'Spring (mana spent)')).toHaveLength(3);
   });
+  it('… and the copy of a prepare spell (723.3c)', () => {
+    const face = (name: string, typeLine: string, oracleText: string) => ({ name, typeLine, oracleText, power: null, toughness: null, manaCost: '{1}' });
+    const chaser = { ...card('Chaser', 'Creature — Human', 'This creature enters prepared.'), faces: [face('Chaser', 'Creature — Human', 'This creature enters prepared.'), face('Spark', 'Sorcery', '')] };
+    const s = table([{ battlefield: ['Spring', 'Chaser'] }, {}], { made: [...SPRING.made, chaser], behaviours: { ...SPRING.behaviours, Chaser: { ...rec('Chaser').Chaser, faces: [{ name: 'Chaser', abilities: [] }, { name: 'Spark', abilities: [{ kind: 'spell', effects: [gain] }] }] } } });
+    s.go('main1');
+    const it = s.perms('Chaser', 0)[0];
+    s.act({ kind: 'manual', seat: 0, events: [{ type: 'choose', seat: 0, iid: it, key: 'prepared', value: '1' }] } as never);
+    s.act({ kind: 'cast', seat: 0, iid: it, pay: { sources: [{ iid: s.perms('Spring', 0)[0], index: 0 }] } } as never);
+    expect([s.errors, s.stack()]).toEqual([[], ['Spark', 'Spring (mana spent)']]);
+  });
   const EAR = card('Ear', 'Enchantment', 'Whenever a player casts a spell, you gain 1 life.');
   const asking = (o: Made = {}) => {
     const s = table([{ battlefield: ['Lab Ox', 'Lab Bear', 'Ear', 'Mourner'], hand: ['Lab Kill'] }, { battlefield: ['Ear'] }, { battlefield: ['Ear'] }], { made: [EAR, card('Mourner', 'Enchantment', 'Whenever a creature dies, draw a card.')], ...o });
