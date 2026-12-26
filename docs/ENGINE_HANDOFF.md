@@ -356,3 +356,13 @@ How much of the app's decks the engine runs, per card and per deck, and the shor
   isn't snow; (6) a permanent copying a face-down card with set characteristics is a plain 2/2, with a note (707.2, 708.2a); (7) the computer's
   answers for piles, secret numbers, searching a player's zones, behold and repeated modes have no tests of their own.
 - **The guard is slow** (about 12 minutes of one processor, over four files): alone, `npx jest engineCensus --maxWorkers=2`.
+
+## Engine audit by random sample (2026-12-25)
+
+`docs/ENGINE_AUDIT.md`: four rounds of 220 random interactions each, expected results written first, played by the live engine, judged and rechecked.
+Wrong: 18.8, 10.2, 11.9 and 9.7%. **The gate (two rounds in a row under 2%) is not passed**; every confirmed fault is repaired with a test
+(`auditR1.test.ts` to `auditR4.test.ts`). The report says why the rate stays there and which general checks would lower it faster than more rounds.
+
+- To run a round: `rules/scripts/audit/README.md` (`sample.ts`, `stage.ts`, `score.ts`). `AUDIT_TAPS=1` marks false "tapped/untapped" lines in a transcript.
+- `spellAsCast` (`rules/stack/resolve.ts`) is what a spell on the stack is: controller, face or half, mana value with X. Read it, not the card.
+- Ward is made in `targeted` (`rules/engine/live.ts`), together with every other trigger of that targeting.

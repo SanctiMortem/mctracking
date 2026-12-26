@@ -68,6 +68,7 @@ export class Stage extends Scene {
   }
   /** Apply one event, with its log line as seat 0 reads it. */
   private log(e: TableEvent) {
+    if (process.env.AUDIT_TAPS && e.type === 'tap') { const no = e.iids.filter((x) => this.t.cards[x]?.tapped === e.tapped); if (no.length) this.say_(`# FALSE ${e.tapped ? 'TAP' : 'UNTAP'}: ${no.map((x) => this.name(x)).join(', ')}`); }
     const next = apply(this.t, e);
     if (this.verbose || !['rules', 'step'].includes(e.type)) { let l = ''; try { l = logTextFor(this.t, next, e, 0); } catch { l = e.type; } if (l && e.type !== ('rules' as string)) this.say_(`  log: ${l}`); }
     if (e.type === 'step') this.say_(`  -- turn ${next.turn}, ${this.t.players[next.activeSeat]?.name}: ${next.step}`);

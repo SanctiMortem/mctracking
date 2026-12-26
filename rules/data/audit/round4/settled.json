@@ -22,5 +22,23 @@
   "verdict": "right",
   "why": "Played again with an Island tapped for {G} (the script had named a wrong ability number): the Pride is cast and everything else is as written.",
   "rule": "305.6, 601.2g"
+ },
+ {
+  "id": "R4-102",
+  "verdict": "wrong",
+  "why": "Judged right by one auditor; found by searching every transcript for the same false line as R4-067: the log says a creature was untapped that wasn't tapped.",
+  "rule": "701.26b"
+ },
+ {
+  "id": "R4-185",
+  "verdict": "wrong",
+  "why": "As R4-102: the log says a creature was untapped that wasn't tapped.",
+  "rule": "701.26b"
+ },
+ {
+  "id": "R4-215",
+  "verdict": "wrong",
+  "why": "As R4-058 and R4-165: the log says a token was created where a spell copy became one.",
+  "rule": "608.3f, 111.13"
  }
 ]

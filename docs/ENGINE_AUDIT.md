@@ -18,12 +18,16 @@ Settling rules, fixed in rounds 1 and 2 and applied to every round alike:
 
 | Round | Seed | Engine | Played | Right | Wrong | By hand | Not set up | Rate |
 |---|---|---|---|---|---|---|---|---|
-| 1 | 20261226 | before any repair | 220 | 178 | 40 | 2 | 0 | **18.3%** (17.0% before the late find) |
-| 2 | 20261227 | 40728ee3 (round 1 repairs) | 220 | 195 | 21 | 4 | 0 | **9.7%** (7.9% before the late find) |
+| 1 | 20261226 | before any repair | 220 | 177 | 41 | 2 | 0 | **18.8%** (17.0% before the late finds) |
+| 2 | 20261227 | 40728ee3 (round 1 repairs) | 220 | 194 | 22 | 4 | 0 | **10.2%** (7.9% before the late finds) |
 | 3 | 20261228 | 4d3ae7dd (round 2 repairs) | 220 | 185 | 25 | 10 | 0 | **11.9%** |
-<!-- trend -->
+| 4 | 20261229 | c3e976a4 (round 3 repairs) | 220 | 196 | 21 | 3 | 0 | **9.7%** (8.3% before the late finds) |
 
-The late find: a second auditor in round 3 noticed that after a trigger's target was chosen, priority went to the player who chose it instead of the
+**The gate is not passed.** It asks for two rounds in a row under 2%; no round came under 9%. After round 1 the rate stands at about one interaction in
+ten: 10.2, 11.9 and 9.7% are the same number as far as 220 samples can tell (the margin is about 4 points either way). See "Where it is stuck".
+
+
+The late finds. A second auditor in round 3 noticed that after a trigger's target was chosen, priority went to the player who chose it instead of the
 active player (117.3b). The transcripts of all three rounds were searched for it: five more items in round 3 and seven in rounds 1 and 2
 (R1-132, 141, 187, R2-060, 061, 158, 160) had been judged right with it. They count as wrong above. It means the earlier rates were slightly flattering, and
 that a judge reading board and questions can miss a fault in who may act.
@@ -125,3 +129,55 @@ Disagreements: 5 of 69. R3-040 (wrong → right: colour chosen when the mana is 
 set up → right once the script printed the type line). The lead settled three more against both auditors, to hold the standard of round 2: R3-073 (a false
 log line) and R3-141, 164 (a false reason).
 By hand: R3-001, 004, 005, 010, 014, 026, 074, 108, 119, 191, each a probe with a short payment or without a permission, let through with a note.
+
+A second one, in round 4: two false log lines had been marked wrong in some games and overlooked in others, so all the transcripts were searched by a script
+for "created" said of a spell copy that became a token (R1-189, R2-115 and R4-215 moved to wrong), and round 4 also for "tapped" or "untapped" said of a
+permanent that already was (R4-102, R4-185). That last search was not made for rounds 1 to 3: their rates may be a little low.
+
+## Round 4
+
+Sample: 220 items, seed 20261229, nothing reused, all 35 decks (8 auditors, 5 runners, 2 second opinions on 68 ids).
+
+| Id | Rule | Fault | Repair |
+|---|---|---|---|
+| R4-001 | 106.4, 601.2h | Mana that lasts all turn was spent before mana about to be lost | the mana that is lost first is spent first |
+| R4-021 | 608.2c, 608.2h | A target question told a number that an earlier part of the same spell was going to change | told in words, not as a number |
+| R4-029 | 607.2a, 122.1h | "Exiled with" a permanent, for a creature its finality counter exiled | only what the ability itself exiled is linked, and said so |
+| R4-058, 165, 215 | 608.3f, 111.13 | The log said a token was created when a spell copy became one | "the copy became a token" |
+| R4-067, 102, 107, 148, 150, 160, 185 | 701.26 | The log named permanents as tapped or untapped that already were | only what really changed is an event and a line |
+| R4-082 | 115.7a, 608.2c | "Change the target to this creature" offered every legal target | the one it names, without a question |
+| R4-082 | 712.14a | A card cast with its back face up was said to transform | says which face is up |
+| R4-133 | 502.3 | "Can't untap until its next untap" for a step it stays tapped in | how long an effect lasts is said in full words |
+| R4-162 | 702.16b, e, f | Protection from a mana value did nothing | a quality like the others: targets, blocks, damage, attachments |
+| R4-166 | 202.3, 712.8b | "That spell's mana value" read later gave the front face's | kept as the spell was on the stack (face, half, X) |
+| R4-192 | 109.5, 112.2 | A spell cast from another player's library dealt damage as its owner's | a spell's source is controlled by who cast it |
+| R4-194 | 603.3b, 702.21a | Ward went on the stack by itself, its controller not asked for the order | one batch with whatever else the targeting triggers |
+| R4-195 | 700.5, 709.5 | Devotion counted a locked door (and a front face that isn't up) | the mana cost the permanent has now |
+| R4-204 | 608.2d | "Keep an artifact, a creature …": an artifact creature could be only one of them | either or both |
+
+Repaired as well, though not counted wrong: R4-130 (by hand: a face-down cast from the top of the library was refused; now the engine does it and the card
+sheet offers it), R4-213 (the player was asked whether the creature just sacrificed was a Hamster; the engine remembers it), and ward for a trigger whose only
+legal target was taken without a question (found while repairing R4-194).
+
+Disagreements: 1 of 68 that wasn't a replay: R4-058 (right → wrong, the same line as R4-165). R4-006, 046, 120 and 181 were script faults, played again and
+right. R4-092: the first auditor's expectation was wrong and the engine right. The lead moved R4-102, 185 and 215 to wrong (the search above).
+By hand: R4-012, 018 (probes with a short payment or without a permission, let through with a note), R4-130.
+
+## Where it is stuck, and why
+
+- **Every round finds new causes.** The 21 faults of round 4 have 14 causes, the 25 of round 3 have 18, and none is a repair of an earlier round that failed.
+  They sit in the long tail: a face, a half, a locked door, a copy or a borrowed card where one place in the engine still read the printed card. Each is repaired as a mechanic, and
+  the next sample meets others. At about 15 causes a round, more rounds of the same kind will lower the rate slowly.
+- **Half of what is left is words.** 13 of the 21 have a right board and right choices with a false line or number (10 of them just two log lines, "untapped"
+  and "created"). 8 of 217 (3.7%) gave a wrong board or took a choice away from a player.
+- **By rate the weakest kinds** in round 4 were multiplayer (4 of 14) and the stack (5 of 24); zone changes (0 of 18) and abilities no game had reached before (0 of 16)
+  came out clean. The groups are small.
+- **What would move it faster than a fifth round:** checks that hold for every game and need no auditor, run over the replay library and the simulated games: a
+  log line only for something that changed, a source's controller equal to its spell's, every reader of mana cost, colours and types going through the
+  characteristics as they are now and never the printed card, every pair of simultaneous triggers of one player asked for or identical.
+
+## What this audit can't tell
+
+- The last repairs have their own tests and the whole suite, but no fresh sample has been played against them: the rate after round 4's repairs is unknown.
+- It is played through the live engine and the questions it sends, not on phones: how the sheets look and feel was not checked.
+- The auditors are models reading the same rules file; an error they share stays invisible. The two late finds show that some faults were overlooked at first.

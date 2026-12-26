@@ -666,7 +666,7 @@ Limits the fixers reported that are still true with every branch merged. "Run" m
 | 615.7 | A numbered shield is split only for combat damage. Other damage from several sources at once uses it up in the order it is dealt. | read |
 | 614.1a, 614.12 | "Instead of entering" works only when the entering card says it about itself. "Instead" effects of other shapes get a by-hand note. | read |
 | 616.1, 122.1h | A finality counter and "exile it if it would die" still apply before the player's choice of order (B09-03). | read |
-| 616.1, 614.12 | With Spelunking, a land that enters tapped always enters untapped; the player can't choose the other order. | read |
+| 616.1, 614.12 | With Spelunking, a land that enters tapped always entered untapped. Repaired in the engine audit: its controller is asked which applies first (`docs/ENGINE_AUDIT.md`). | fixed |
 | 614.1a | Academy Manufactor is still by hand, with a note: the engine replaces a token with one other kind only. | read |
 | 702.140, 731 | Mutate is by hand, with a note. | run |
 | 613.6 | An effect that animates and removes all abilities stops if its own source lost its abilities in layer 4. | read |
