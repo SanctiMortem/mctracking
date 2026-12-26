@@ -4,12 +4,14 @@
  * chance that isn't from the seed, or game that comes out differently when played again in another process.
  *
  *   npx tsx rules/scripts/stability.ts                      # the gate: 300 games (200 with two seats, 100 with four), each twice
+ *                                                           # and then every deck card through the coverage guard
  *   npx tsx rules/scripts/stability.ts --quick              # 24 games, about a minute
  *   npx tsx rules/scripts/stability.ts --four 0 --two 40 --seed 9001 --decks "Tokens,Elves"
  *   npx tsx rules/scripts/stability.ts --game 4-7012        # one game (seats-seed), step by step
  *
  * Flags: --two N, --four N, --seed N (7001: the first two-seat game; the four-seat ones start 1000 later), --turns2 40,
- * --turns4 30, --shards 2 (processes at a time), --out file.json, --once (no second playing).
+ * --turns4 30, --shards 2 (processes at a time), --out file.json, --once (no second playing),
+ * --no-census (without the coverage guard, which only the whole gate runs).
  * The exit code says whether it passed. What each game is checked for: rules/scripts/stability/game.ts and leaks.ts.
  *
  * Times: each step's is the smaller of its two playings, by processor time, so other programs count for little. The
@@ -134,7 +136,15 @@ async function main(): Promise<void> {
     for (const t of [...times].sort((a, b) => b[k] - a[k]).slice(0, 5)) console.log(`     ${Math.round(t[k])} ms: ${t.key} turn ${t.turn} ${t.step}, ${t.permanents} permanents (${t.tokens} tokens), ${t.stack} on the stack, work ${t.work}: ${t.what}`);
   }
   if (opt('out', '')) fs.writeFileSync(opt('out', ''), JSON.stringify({ games: first.map(({ times: _t, chain: _c, ...r }) => r), different, times }));
-  const bad = failed || first.length < games.length || different.length || first.some((r) => r.problems.length);
+  // Every deck card that resolved still does (the normal suite looks at one in ten).
+  let lost = false;
+  if (!quick && !args.some((a) => ['--no-census', '--decks', '--two', '--four'].includes(a))) {
+    const at = Date.now();
+    const r = spawnSync(path.join(process.cwd(), 'node_modules/.bin/jest'), ['engineCensus', '--maxWorkers=2', '--testTimeout=600000'], { env: { ...process.env, CENSUS: 'all' }, encoding: 'utf8', maxBuffer: 1 << 28 });
+    lost = r.status !== 0;
+    console.log(`  deck cards that still resolve: ${lost ? `NOT ALL\n${`${r.stdout}${r.stderr}`.slice(-6000)}` : 'all'}; ${/^Tests:.*$/m.exec(r.stderr)?.[0] ?? 'no summary'}, ${Math.round((Date.now() - at) / 1000)} s`);
+  }
+  const bad = failed || lost || first.length < games.length || different.length || first.some((r) => r.problems.length);
   console.log(bad ? `NOT PASSED${failed ? `: ${failed}` : ''}` : 'PASSED');
   process.exit(bad ? 1 : 0);
 }

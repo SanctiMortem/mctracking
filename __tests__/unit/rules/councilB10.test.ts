@@ -203,13 +203,13 @@ describe('700.16 / 702.6c: equip with a quality', () => {
   });
 });
 
-describe('310: a battle entering is said to be by hand', () => {
-  it('the note says what to do by hand', () => {
+describe('310.4b: a battle whose defense the engine does not know', () => {
+  it('stays, and the note says to put its counters', () => {
     const g = table({ Invasion: ['Battle — Siege', ''] }, [['Invasion'], []], {});
     g.act({ kind: 'start' });
     cast(g, 'Invasion'); settle(g, first);
     expect(names(g, 'battlefield')).toEqual(['Invasion']);
-    expect(notes(g)).toMatch(/Invasion is a battle.*defense counters.*protects it/);
+    expect(notes(g)).toMatch(/Invasion: put its defense counters on it by hand/);
   });
 });
 

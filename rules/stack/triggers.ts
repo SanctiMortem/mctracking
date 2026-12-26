@@ -36,8 +36,10 @@ export type GameEvent =
   | { kind: 'step'; step: Step; activeSeat: SeatId; /** A main phase: which one of the turn it is (505.1b). */ mainNth?: number }
   | { kind: 'cast'; seat: SeatId; iid?: string; obj: ObjInfo; /** Type lines of spells this seat cast earlier this turn. */ priorCasts: string[]; /** How it was cast, when the table recorded it. */ info?: CastInfo }
   /** One card drawn (each card is its own event, 121.2). `index`: how many this seat drew this turn, this one included. */
-  | { kind: 'draws'; seat: SeatId; index: number; firstInDrawStep: boolean }
+  | { kind: 'draws'; seat: SeatId; index: number; firstInDrawStep: boolean; /** The card drawn: said to its owner only (game/view.ts). */ iid?: string }
   | { kind: 'life'; seat: SeatId; delta: number }
+  /** Not an event: the moment the state triggers look at the board (603.8). Never remembered. */
+  | { kind: 'state' }
   | { kind: 'token_created'; seat: SeatId; obj: ObjInfo }
   | { kind: 'tapped'; obj: ObjInfo; tapped: boolean; forMana?: boolean }
   | { kind: 'sacrificed'; seat: SeatId; obj: ObjInfo }
@@ -62,8 +64,8 @@ export type GameEvent =
   /** A card was discarded to pay a cycling cost (702.29c): "when you cycle this", "whenever you cycle a card". */
   | { kind: 'cycled'; seat: SeatId; obj: ObjInfo; /** The X paid for it ("Cycling {X}{1}"). */ x?: number }
   // Combat (rules/engine/combat.ts).
-  | { kind: 'attacks'; obj: ObjInfo; defender: SeatId; planeswalker?: string; alone: boolean }
-  | { kind: 'attack_declared'; seat: SeatId; count: number; defenders: SeatId[]; /** The creatures declared as attackers. */ attackers?: string[]; /** The players attacked themselves (not only a planeswalker of theirs). */ players?: SeatId[] }
+  | { kind: 'attacks'; obj: ObjInfo; defender: SeatId; planeswalker?: string; /** `planeswalker` is a battle: attacked through the same field (508.5). */ battle?: true; alone: boolean }
+  | { kind: 'attack_declared'; seat: SeatId; count: number; /** The attackers' powers added up, as they were declared. */ power?: number; defenders: SeatId[]; /** The creatures declared as attackers. */ attackers?: string[]; /** The players attacked themselves (not only a planeswalker of theirs). */ players?: SeatId[] }
   | { kind: 'blocks'; obj: ObjInfo; attacker: ObjInfo; /** false: not the first attacker this creature blocks in this declaration (509.3a). */ first?: boolean }
   | { kind: 'becomes_blocked'; obj: ObjInfo; by: ObjInfo[] }
   | { kind: 'damage'; source: ObjInfo; combat: boolean; amount: number; toSeat?: SeatId; toObj?: ObjInfo; /** How much of it was excess damage to that permanent (120.10), when any. */ excess?: number }
@@ -81,6 +83,8 @@ export type GameEvent =
   | { kind: 'targeted'; obj?: ObjInfo; seat?: SeatId; by: 'spell' | 'ability'; bySeat: SeatId; stackId?: string }
   /** An ability of `obj` was activated (602.2); `mana`: a mana ability (605.1a). */
   | { kind: 'activated'; seat: SeatId; obj: ObjInfo; mana: boolean; stackId?: string }
+  /** A triggered ability of `obj` triggered because `obj` attacked (508.3a), and is on the stack. */
+  | { kind: 'ability_triggered'; seat: SeatId; obj: ObjInfo; cause: 'attacks'; stackId: string }
   /** A spell was copied (707.10): not cast, but "cast or copy" triggers see it. */
   | { kind: 'spell_copied'; seat: SeatId; obj: ObjInfo; stackId?: string }
   /** One player was attacked (508.1): derived from `attack_declared`, one per defending player. */
@@ -417,11 +421,11 @@ export function matches(
       if (attackingWhom === 'opponent' && ev.defender === listener.controller) return false;
       if (attackingWhom === 'you' && ev.defender !== listener.controller) return false;
       // 508.3a: a creature attacking a planeswalker isn't attacking that player.
-      if ((attackingWhom === 'opponent' || attackingWhom === 'you') && ev.planeswalker && !te.orPlaneswalker) return false;
+      if ((attackingWhom === 'opponent' || attackingWhom === 'you') && ev.planeswalker && (!te.orPlaneswalker || ev.battle)) return false;
       if (te.how === 'alone') return ev.alone ? fits(what as ObjectSpec, ev.obj) : false;
       // "attacks a player" (not a planeswalker or battle).
       if (te.how && /^(a )?player$/i.test(te.how)) return ev.planeswalker ? false : fits(what as ObjectSpec, ev.obj);
-      if (te.how && /planeswalker/i.test(te.how)) return ev.planeswalker ? fits(what as ObjectSpec, ev.obj) : false;
+      if (te.how && /planeswalker/i.test(te.how)) return ev.planeswalker && !ev.battle ? fits(what as ObjectSpec, ev.obj) : false;
       if (te.how) return null;
       if (te.target === 'player' && ev.planeswalker) return false;
       return fits(what as ObjectSpec, ev.obj);
@@ -434,6 +438,7 @@ export function matches(
       if (w !== true) return w;
       // "Whenever this and at least three other creatures attack": this one is among the attackers.
       if (te.withThis && !(ev.attackers ?? []).includes(listener.iid)) return ev.attackers ? false : null;
+      if (te.totalPower !== undefined && (ev.power === undefined || ev.power < te.totalPower)) return ev.power === undefined ? null : false;
       return ev.count >= (te.min ?? 1);
     }
     case 'player_attacked':
@@ -448,10 +453,12 @@ export function matches(
       // 509.3a: "blocks" triggers once for that creature however many it blocks; 509.3b: "blocks a creature" once for each.
       return ev.kind === 'blocks' && (te.perAttacker || ev.first !== false) ? fits(te.what, ev.obj) : false;
     case 'becomes_blocked':
+      // 509.3d: "becomes blocked by a creature": once for each creature blocking it.
+      if (te.by) { const at = ev.kind === 'blocks' ? fits(te.what, ev.attacker) : false; const by = at === false || ev.kind !== 'blocks' ? false : fits(te.by, ev.obj); return at === false || by === false ? false : at === null || by === null ? null : true; }
       return ev.kind === 'becomes_blocked' ? fits(te.what, ev.obj) : false;
     case 'deals_combat_damage_to_player': {
       if (ev.kind !== 'damage' || !ev.combat || ev.amount <= 0) return false;
-      if (ev.toSeat === undefined && !(te.orPlaneswalker && ev.toObj && /planeswalker/i.test(ev.toObj.typeLine))) return false;
+      if (ev.toSeat === undefined && !(ev.toObj && ((te.orPlaneswalker && /planeswalker/i.test(ev.toObj.typeLine)) || (te.orBattle && /\bbattle\b/i.test(ev.toObj.typeLine.split(' — ')[0]))))) return false;
       if (te.player === 'opponent' && ev.toSeat === listener.controller) return false;
       // "… to that player" / "… to target player" (a delayed trigger about one player): the caller knows who.
       if ((te.player === 'that_player' || te.player === 'target_player') && ev.toSeat !== undefined) {
@@ -480,6 +487,8 @@ export function matches(
       if (typeof te.what === 'string') return whoIs(te.what, ev.toSeat, listener);
       return ev.toObj ? fits(te.what, ev.toObj) : false;
     }
+    // 603.8: whether the state holds is judged by `detectTriggers` (it needs the board, not an event).
+    case 'state': return ev.kind === 'state';
     case 'level_reached':
       return ev.kind === 'level' && ev.obj.iid === listener.iid && ev.level === te.level;
     case 'leaves_graveyard': {
@@ -508,6 +517,8 @@ export function matches(
       if (!ev.obj) { const orPlayer = (te.what as ObjectSpec).orPlayer; return orPlayer ? whoMatches(orPlayer === 'that_player' ? 'any' : orPlayer, ev.seat!, listener) : false; }
       return fits(te.what, ev.obj);
     }
+    case 'ability_triggers':
+      return ev.kind === 'ability_triggered' && ev.cause === te.cause ? fits(te.what, ev.obj) : false;
     case 'activates': {
       if (ev.kind !== 'activated') return false;
       // `manaAbility: false` = "that isn't a mana ability"; true = only mana abilities; absent = either.
@@ -565,6 +576,7 @@ export function contextOf(ev: GameEvent): TriggerContext {
     // "That spell's mana value" (the spell as cast, its X included; 202.3).
     case 'cast': return { player: ev.seat, ...(ev.iid ? { castIid: ev.iid } : {}), ...(ev.obj.manaValue !== undefined ? { lki: { manaValue: ev.obj.manaValue + (ev.obj.hasXInCost ? ev.info?.x ?? 0 : 0) } } : {}), spell: spellInfo(ev) };
     case 'step': return { player: ev.activeSeat };
+    case 'state': return {};
     case 'draws': return { player: ev.seat };
     case 'life': return { player: ev.seat, amount: Math.abs(ev.delta) };
     case 'attack_declared': return { player: ev.seat, amount: ev.count };
@@ -586,6 +598,7 @@ export function contextOf(ev: GameEvent): TriggerContext {
     case 'milled': return { player: ev.seat, iid: ev.obj.iid };
     case 'targeted': return { player: ev.bySeat, iid: ev.obj?.iid, ...(ev.stackId ? { stackId: ev.stackId } : {}) };
     case 'activated': return { player: ev.seat, iid: ev.obj.iid, ...(ev.stackId ? { stackId: ev.stackId } : {}) };
+    case 'ability_triggered': return { player: ev.seat, iid: ev.obj.iid, stackId: ev.stackId };
     case 'spell_copied': return { player: ev.seat, ...(ev.stackId ? { stackId: ev.stackId } : {}) };
     case 'player_attacked': return { player: ev.seat };
     case 'searched': return { player: ev.seat };
@@ -742,6 +755,11 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
         if (a.level !== undefined && a.level > (l.level ?? 1)) return; // 716.2a
         if (a.door !== undefined && l.zone === 'battlefield' && l.doors?.[`door${a.door}`] !== '1') return; // 709.5: a locked door
         const m = matches(a.event, ev, l, memory, opts.amount ? (x) => opts.amount!(x, l) : undefined);
+        if (m && a.event.on === 'state') {
+          const so = opts.condition ? opts.condition(a.event.condition, l, {}) : null;
+          if (so === null) out.unsure.push(`${l.behaviour!.name}: can't tell whether ${conditionWords(a.event.condition)}`);
+          if (!so) return;
+        }
         // 607.2d, 707.2: a permanent that became a copy of a "choose as it enters" card made no choice: "of the chosen type" is nothing.
         const ofChosen = m === null && l.copyChose ? (a.event as { what?: ObjectSpec }).what?.ofChosen : undefined;
         if (ofChosen && !l.copyChose!.includes(ofChosen)) return;
@@ -750,7 +768,9 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
         // 400.7: with which time it has been on the battlefield: one that left and came back is a new object, whose
         // "only once each turn" and "for the first time each turn" start afresh.
         const key = `${l.iid}:${opts.entered?.(l) ?? l.entered ?? 0}:${face}:${index}`;
-        const context = contextOf(ev);
+        // "Becomes blocked by a creature": that creature is the blocker (509.3d).
+        const blockedBy = ev.kind === 'blocks' && (a.event.on === 'any_of' ? a.event.events : [a.event]).some((x) => x.on === 'becomes_blocked' && !!x.by);
+        const context = blockedBy ? { player: ev.obj.controller, iid: ev.obj.iid } : contextOf(ev);
         const caveats: string[] = [];
 
         const what = 'what' in a.event && a.event.what && typeof a.event.what === 'object' ? (a.event.what as ObjectSpec) : null;

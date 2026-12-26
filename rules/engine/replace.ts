@@ -16,21 +16,25 @@
  * the order that's best for that player and says so in `notes`.
  * Anything it can't do exactly is left as a note for the players.
  */
+import { isBattle, protectorsFor } from './battles';
 import { keywordEntryEvents } from './keywordAbilities';
-import { FACE_DOWN_COPY_DEF, publicName } from '@/game/faceDown';
+import { FACE_DOWN_COPY_DEF, faceDownTypeLine, publicName } from '@/game/faceDown';
 import { apply } from '@/game/core';
 import type { CardDef, CastInfo, SeatId, TableEvent, TableState } from '@/game/types';
 import type { Amount, CardBehaviour, Effect, ObjectSpec, ReplacementEffect, TokenSpec, Who } from '../behaviour/types';
 import type { Continuous, OverlayEvent } from '../state/overlay';
-import { choiceOptions, type Answer, type Question } from '../stack/resolve';
+import { choiceOptions, optionSaid, type Answer, type Question } from '../stack/resolve';
 import { charsFor, type Chars } from './characteristics';
 import { evalAmount, evalCondition } from './conditions';
 import { defIdOf, fitsObject, objInfo, type ObjInfo, groupWords } from './objects';
+import { drawInsteadOf, drawQuestion, insteadEvents, revealTo, type DrawInstead } from './drawInstead';
+import { defaultRng, shuffled, type Rng } from '@/game/actions';
 import { tableIf, type BehaviourOf, type EngineView } from './run';
 import { stepOf as instructionOf } from '../stack/parts';
 import { liveReplacements, liveStatics, covers, type ActiveReplacement } from './statics';
 import { enchantSpec } from './catalog';
 import { tick } from './budget';
+import { specWords } from '../stack/words';
 import { askKey, eventOf, colourAsk, word } from '../stack/ask';
 import { permanentQualities, playerQualities, qualityHit, qualityWords, sourceOf } from './protection';
 import { predefinedTokenDef, tokenTypeLine } from './tokens';
@@ -38,6 +42,14 @@ import { eventsForMinted } from './minted';
 import { mergeCopyExceptions } from './copyExceptions';
 import { customTokenDef } from '@/game/actions';
 import { cantPayLife, countersBarred, drawCap, permanentCant, exertEndsFor, ruleSource, untapStep } from './restrictions';
+
+/** What a player may do instead of each draw, when that is the one effect replacing it: a resolution asks it draw by draw. */
+export function drawInstead(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId): DrawInstead | null {
+  const mine = liveReplacements(view, behaviourOf).filter((r) => r.effect.kind === 'instead' && 'on' in r.effect.event && r.effect.event.on === 'draws' && whoCovers((r.effect.event as { who?: string }).who, seat, r.controller));
+  const r = mine.length === 1 ? mine[0] : null;
+  if (r?.effect.kind !== 'instead' || r.controller !== seat || (r.effect.event as { exceptFirstInDrawStep?: boolean }).exceptFirstInDrawStep || drawCap(view, behaviourOf, seat)) return null;
+  return drawInsteadOf(nameOf(view.table, r.sourceIid), r.effect.effects, !!r.effect.optional);
+}
 
 export interface ReplaceCtx {
   view: EngineView;
@@ -48,6 +60,8 @@ export interface ReplaceCtx {
   choose?: (q: Question) => Answer;
   /** What the engine assumed or left to the players. */
   notes: string[];
+  /** The step's random source (cards put on the bottom in a random order). */
+  rng?: Rng;
   /** Libraries to shuffle once these events have happened ("shuffle it into its owner's library instead"). */
   shuffles?: SeatId[];
   /** How the permanents entering now were cast (X for "enters with X +1/+1 counters"). */
@@ -634,6 +648,36 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
             // Another player draws instead (614.6): the one who would have drawn doesn't, even from an empty library (614.11).
             if ((count - exempt) * draws.n > 0) out.push({ type: 'draw', seat: draws.to, count: (count - exempt) * draws.n });
             count = exempt;
+          } else if (count > exempt && drawInsteadOf(src, pick.effect.effects, !!pick.effect.optional) && ctx.choose) {
+            // 121.2, 614.11a: one draw at a time, each replaced (or not) before the next.
+            const d = drawInsteadOf(src, pick.effect.effects, !!pick.effect.optional)!;
+            if (e.asked) continue;
+            const others = rest.length > 0;
+            let kept = 0;
+            /** What was drawn or found so far, by name: said with each question (the hand on the table doesn't show it yet). */
+            const so: string[] = [];
+            const next = () => { const x = (tableIf(table, out, ctx.view.overlay, ctx.view.overlay.memory, ctx.behaviourOf).players[e.seat]?.zones.library ?? [])[kept]; if (x) so.push(nameOf(table, x)); };
+            if (exempt) { next(); if (others) kept = exempt; else pushDraw({ ...e, count: exempt }); }
+            for (let left = count - exempt; left > 0; left--) {
+              tick('replacement effects');
+              const { q, means } = drawQuestion(d, e.seat, who ?? 'A player', left);
+              const a = ctx.choose(so.length ? { ...q, drawn: [...so] } : q), way = typeof a === 'number' ? means[a] : undefined;
+              const plainly = way === undefined || way === 'draw' ? 1 : way === 'all' ? left : 0;
+              // (With another replacement effect still to apply, the draws kept go on to it together.)
+              if (plainly === 1) next();
+              if (plainly) { if (others) kept += plainly; else pushDraw({ ...e, count: plainly }); if (way === 'all') break; continue; }
+              const library = tableIf(table, out, ctx.view.overlay, ctx.view.overlay.memory, ctx.behaviourOf).players[e.seat]?.zones.library ?? [];
+              const { until, rest: under } = d.ways[way as number], got = revealTo(table, e.seat, library, until);
+              if (got.unsure) { ctx.notes.push(`${src}: a revealed card can't be judged; that draw was replaced — reveal and put the cards by hand`); continue; }
+              const away = got.revealed.filter((x) => x !== got.hit);
+              const o = under === 'bottom_any_order' && away.length > 1 ? ctx.choose({ kind: 'dig', seat: e.seat, cards: away, fit: [], min: 0, max: 0, to: 'none', rest: 'bottom_any_order', reveal: true, text: `${who}: order the rest for the bottom`, ask: askKey('orderBottom') }) : null;
+              const said = o && typeof o === 'object' && 'away' in o ? o.away.filter((x) => away.includes(x)) : [];
+              const order = under === 'bottom_random' ? shuffled(away, ctx.rng ?? defaultRng) : [...said, ...away.filter((x) => !said.includes(x))];
+              out.push(...insteadEvents(e.seat, got.revealed, got.hit, order, under === 'bottom_random' && away.length > 1, got.hit && destination(got.hit, 'hand', ctx, reps) === 'command' ? 'command' : 'hand'));
+              if (got.hit) so.push(nameOf(table, got.hit));
+              if (!got.hit) ctx.notes.push(`${src}: ${who} revealed the whole library and found ${specWords(until).replace(/^an? /, 'no ')}`);
+            }
+            count = kept;
           } else if (count > exempt) {
             // One the engine can't do itself: the draw doesn't happen when it's replaced (614.6, 614.11); the rest is by hand.
             const many = count - exempt;
@@ -831,6 +875,19 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
       if (Number.isFinite(start) && start > 0) out.push({ type: 'counter', seat: c.controller, iid, kind: 'loyalty', delta: start });
       else ctx.notes.push(`${nameOf(table, iid)}: put its starting loyalty counters on it by hand (306.5b)`);
     }
+    // 310.4b, 310.9a: a battle enters with its defense in counters, and its controller chooses who protects it.
+    const battleEntry = (iid: string, typeLine: string, defId: string, face: number) => {
+      const start = ctx.behaviourOf(defId)?.faces[face]?.defense;
+      if (c.counters.defense === undefined) {
+        if (start) out.push({ type: 'counter', seat: c.controller, iid, kind: 'defense', delta: start });
+        else ctx.notes.push(`${nameOf(table, iid)}: put its defense counters on it by hand (310.4b)`);
+      }
+      const among = protectorsFor(table, c.controller, typeLine);
+      const a = among.length > 1 ? ctx.choose?.({ kind: 'choose_objects', seat: c.controller, among: among.map((s) => `p${s}`), min: 1, max: 1, text: `${table.players[c.controller]?.name}: ${nameOf(table, iid)} enters — choose the opponent who protects it`, ask: askKey('entersProtector', { card: nameOf(table, iid) }) }) : [`p${among[0]}`];
+      const pick = Array.isArray(a) && typeof a[0] === 'string' ? Number(a[0].slice(1)) : NaN;
+      if (among.length) out.push({ type: 'choose', seat: c.controller, iid, key: 'protector', value: String(among.includes(pick) ? pick : among[0]) });
+    };
+    if (isBattle(me.typeLine) && !c.faceDown) battleEntry(iid, me.typeLine, defIdOf(c), c.faceIndex);
     // Keywords that change how a permanent enters (riot, 702.136a): rules/engine/keywordAbilities.ts.
     out.push(...keywordEntryEvents(iid, me, { ...ctx, entering: entered }));
     // 106.6: counters the mana spent on the spell says it enters with ("for each time it's been cast from the command zone").
@@ -928,9 +985,10 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
         } else {
           // "Choose Mardu or Jeskai", "your choice of a 3/3 with flying, …": the card's own options.
           const options = (e.choice === 'option' ? e.options ?? [] : choiceOptions(table, e.choice, c.controller)).filter((o) => !(e.exclude ?? []).some((x) => x.toLowerCase() === o.toLowerCase()));
-          const a = options.length ? ctx.choose?.({ kind: 'choose_option', seat: c.controller, options, text: `${who}: ${nameOf(table, iid)} enters — choose ${e.choice === 'option' ? 'one' : `a ${what}`}`, ask: askKey(e.choice === 'option' ? 'entersOne' : e.choice === 'color' ? 'entersColour' : e.choice === 'creature_type' ? 'entersType' : 'entersWord', { card: nameOf(table, iid), ...(['option', 'color', 'creature_type'].includes(e.choice) ? {} : { what: word(`a_${e.choice}`) }) }), optionAsks: e.choice === 'color' ? options.map(colourAsk) : undefined }) : undefined;
-          if (typeof a !== 'number' || !options[a]) ctx.notes.push(`${nameOf(table, iid)}: as it enters, choose ${e.choice === 'option' ? `one of ${options.join(', ')}` : `a ${what}`}`);
-          else out.push({ type: 'choose', seat: c.controller, iid, key: e.choice === 'card_name' ? 'name' : e.choice, value: options[a] });
+          const a = options.length ? ctx.choose?.({ kind: 'choose_option', seat: c.controller, options, ...(e.choice === 'card_name' ? { names: true as const } : {}), text: `${who}: ${nameOf(table, iid)} enters — choose ${e.choice === 'option' ? 'one' : `a ${what}`}`, ask: askKey(e.choice === 'option' ? 'entersOne' : e.choice === 'color' ? 'entersColour' : e.choice === 'creature_type' ? 'entersType' : 'entersWord', { card: nameOf(table, iid), ...(['option', 'color', 'creature_type'].includes(e.choice) ? {} : { what: word(`a_${e.choice}`) }) }), optionAsks: e.choice === 'color' ? options.map(colourAsk) : undefined }) : undefined;
+          const said = optionSaid(options, a);
+          if (!said) ctx.notes.push(`${nameOf(table, iid)}: as it enters, choose ${e.choice === 'option' ? `one of ${options.join(', ')}` : `a ${what}`}`);
+          else out.push({ type: 'choose', seat: c.controller, iid, key: e.choice === 'card_name' ? 'name' : e.choice, value: said });
         }
       }
       if (e.kind === 'enters_as_copy' && r.sourceIid === iid) {
@@ -959,6 +1017,8 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
         // 707.2 / 708.2: a copy of a face-down permanent is what that is while face down: a 2/2 creature with
         // no name, subtypes, abilities or mana cost. The hidden card is never copied (nobody learns what it is).
         if (target.faceDown) ctx.notes.push(`${nameOf(table, iid)} entered as a copy of a face-down creature: a 2/2 creature with no name or abilities (707.2, 708.2)`);
+        const set = target.faceDown ? faceDownTypeLine(ctx.view.overlay.effects, pick) : null;
+        if (set) ctx.notes.push(`${nameOf(table, iid)}: by hand, it is ${set} too: the face-down permanent it copies is that (707.2, 708.2a)`);
         // 707.8: of a double-faced permanent, the face that is up.
         const becomes: TableEvent = { type: 'become_copy', seat: c.controller, iid, of: target.faceDown ? FACE_DOWN_COPY_DEF.id : defIdOf(target), ...(!target.faceDown && table.defs[defIdOf(target)]?.faces?.length ? { face: target.faceIndex } : {}) };
         out.push(becomes);
@@ -971,6 +1031,8 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
         if (/\bsaga\b/i.test(me.typeLine) && !/\bsaga\b/i.test(printedMe.typeLine)) out.push({ type: 'counter', seat: c.controller, iid, kind: 'lore', delta: 1 });
         const loyal = Number(table.defs[defIdOf(target)]?.loyalty);
         if (/\bplaneswalker\b/i.test(me.typeLine) && !/\bplaneswalker\b/i.test(printedMe.typeLine) && loyal > 0) out.push({ type: 'counter', seat: c.controller, iid, kind: 'loyalty', delta: loyal });
+        // 310.4b, 310.12a: so do a battle's defense counters and the choice of its protector.
+        if (isBattle(me.typeLine) && !isBattle(printedMe.typeLine)) battleEntry(iid, me.typeLine, defIdOf(target), target.faceIndex);
         // The copied object's own "except" values come along (707.3), then this effect's own.
         const inherited = overlay.copyExceptions?.[pick];
         const ex = mergeCopyExceptions(inherited, e.exceptions);

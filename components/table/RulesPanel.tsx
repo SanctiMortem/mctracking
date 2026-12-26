@@ -23,7 +23,7 @@ import type { SeatId, Step, TableState } from '@/game';
 import { makesWords, type FloatSource, type RulesControls } from '@/hooks/useRulesEngine';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { Answer, Question } from '@/rules/stack/resolve';
-import { addPool, costTotal, MANA_KEYS, payFromPool, poolText, poolTotal, sourcesCover, type ManaKey, type ManaPool, type ManaSource, USED_UP_RANK } from '@/rules/engine/mana';
+import { addPool, asSnow, costTotal, MANA_KEYS, payFromPool, poolOf, poolText, poolTotal, snowTotal, sourcesCover, type ManaKey, type ManaPool, type ManaSource, type SnowPool, USED_UP_RANK } from '@/rules/engine/mana';
 import { canAct } from '@/rules/engine/autopass';
 import { passLevelOf } from '@/rules/engine/live';
 import { manaStrings } from '@/rules/engine/manaBoost';
@@ -318,7 +318,7 @@ function PassSetting({ rules, compact, stacked }: { rules: RulesControls; compac
 export function ManaButton({ rules, state, tall }: { rules: RulesControls; /** For whether the floating mana is kept as steps end. */ state?: TableState; /** The landscape rail: as tall as the piles. */ tall?: boolean }) {
   const styles = useThemedStyles(createStyles);
   const { snap } = rules;
-  const pool = snap.pool?.[String(SEAT)];
+  const pool = poolOf(snap, SEAT);
   const mana = poolText(pool);
   const tied = tiedOf(snap, SEAT);
   const stays = state ? poolStays(state, snap, rules.catalog?.behaviourOf, SEAT) : null;
@@ -646,13 +646,14 @@ function TappedNote({ state, engine }: { state: TableState; engine?: PtEngine })
 }
 
 /** The mana a set of picked sources makes, with chosen colours in place of "any". */
-export function pickedPool(sources: ManaSource[], picked: string[], colors: Record<string, ManaKey>): ManaPool {
-  let pool: ManaPool = {};
+export function pickedPool(sources: ManaSource[], picked: string[], colors: Record<string, ManaKey>): SnowPool {
+  let pool: SnowPool = {};
   for (const iid of picked) {
     const s = sources.find((x) => x.iid === iid);
     if (!s) continue;
     const c = colors[iid];
-    pool = addPool(pool, c && s.makes.any ? { ...s.makes, any: undefined, [c]: (s.makes[c] ?? 0) + s.makes.any } : s.makes);
+    const made: ManaPool = c && s.makes.any ? { ...s.makes, any: undefined, [c]: (s.makes[c] ?? 0) + s.makes.any } : s.makes;
+    pool = addPool(pool, s.snow ? asSnow(made) : made);
   }
   return pool;
 }
@@ -781,7 +782,7 @@ function ResolvePay({ state, rules, q, answer, skip }: { state: TableState; rule
   const ask = useMemo(() => resolvePay?.(q, x) ?? null, [resolvePay, snap, q, x]);
   useEffect(() => { setPicked(ask?.suggested ?? []); setColors({}); setChoosing(null); }, [ask]);
   if (!ask) return null;
-  const pool = snap.pool?.[String(SEAT)];
+  const pool = poolOf(snap, SEAT);
   const floating = poolTotal(pool) > 0;
   const chosen = ask.sources.filter((s) => picked.includes(s.iid)).map((s) => { const c = colors[s.iid]; return c && s.makes.any ? { ...s, options: [c] } : s; });
   const covers = [ask.parts, ...(ask.lifeParts ? [ask.lifeParts] : [])].some((parts) => sourcesCover(pool, parts, chosen));
@@ -866,12 +867,14 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
   const [confirmShort, setConfirmShort] = useState(false);
   useEffect(() => { setPicked(ask?.suggested ?? []); setColors({}); setChoosing(null); setConfirmShort(false); }, [ask]);
   if (!ask) return null;
-  const floatingPool = rules.snap.pool?.[String(SEAT)];
+  const floatingPool = poolOf(rules.snap, SEAT);
   const floating = poolTotal(floatingPool) > 0;
   const paying = addPool(floatingPool, pickedPool(ask.sources, picked, colors));
   const paid = poolTotal(paying);
   const short = paid < ask.total;
   const covers = payFromPool(paying, ask.parts) !== null;
+  // {S} (107.4h): how much of what is being paid comes from snow sources.
+  const snow = ask.parts.snow ? tw('pay.snow', { n: Math.min(snowTotal(paying), ask.parts.snow), of: ask.parts.snow }) : null;
   // (Your own card being turned up: its name, not "Face-down creature 1 (…)".)
   const name = ask.backFace?.name ?? (ask.kind === 'turn_up' ? state.defs[state.cards[ask.iid]?.defId]?.name : undefined) ?? nameOf(state, ask.iid);
   const kind = ask.kind === 'cast' ? 'Cast' : ask.kind === 'turn_up' ? 'TurnUp' : ask.kind === 'unlock' ? 'Unlock' : 'Activate';
@@ -968,6 +971,7 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
         <Text style={styles.hint}>{covers ? tw('pay.paying') : short ? tw('pay.short', { n: paid, total: ask.total }) : tw('pay.wrongColours')}</Text>
         <PoolPips pool={paying} size={18} />
       </View>
+      {snow ? <ManaText style={styles.hint}>{snow}</ManaText> : null}
       <PanelFooter>
       {waiting ? (
         <Row primary disabled label={waiting} onPress={() => {}} />
@@ -1008,7 +1012,7 @@ export function ManaSheet({ state, rules }: { state: TableState; rules: RulesCon
   const only = open === true ? undefined : open;
   const close = () => rules.openManaSheet(null);
   const rows = rules.floatSources(only);
-  const pool = rules.snap.pool?.[String(SEAT)];
+  const pool = poolOf(rules.snap, SEAT);
   const stays = poolStays(state, rules.snap, rules.catalog?.behaviourOf, SEAT);
   const use = (src: FloatSource, color?: ManaKey, sure = false) => {
     if (src.options?.length && !color) { setChoosing(src.key); setConfirm(null); return; }
@@ -1407,6 +1411,8 @@ export function QuestionPrompt({ state, rules, onTable, held, onBoard }: { state
       {onTable && q.kind === 'choose_objects' && q.among.some((id) => onBattlefield(state, id)) ? (
         <Row label={tw('ask.onTable')} hint={tw('ask.onTableHint')} onPress={() => { rules.showPrompt(false); onTable(q.among.filter((id) => onBattlefield(state, id))); }} />
       ) : null}
+      {q.drawn?.length ? <Text style={styles.hint}>{tw('st2.drawnSoFar', { names: q.drawn.join(', ') })}</Text> : null}
+      {q.untapped?.length ? <Text style={styles.hint}>{tw('st2.untappedNow')}</Text> : null}
       <QuestionBody key={draftKeyOf(rules.snap) ?? pending?.text} q={q} state={state} answer={answer} engine={{ overlay: rules.snap.overlay, behaviourOf: rules.catalog.behaviourOf }} draftKey={draftKeyOf(rules.snap) ?? undefined} />
       {pending?.kind === 'replay' ? mustOrder ? (q && movedOn && autoWorthIt(q) ? <Row guard label={tw('ask.auto')} onPress={() => answer(defaultAnswer(q))} /> : null) : <Row label={tw('common.cancel')} hint={tw(pending.action.kind === 'manual' ? 'ask.cancelManual' : 'ask.cancelHint')} onPress={cancel} /> : (
         <>
@@ -1589,11 +1595,28 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
     case 'pay':
       return (<><Row primary label={payWords(q.costs)} onPress={() => answer(true)} /><Row label={tw('ask.dontPay')} onPress={() => answer(false)} /></>);
     case 'choose_option':
-      return <OptionList options={q.options} asks={q.optionAsks} results={q.optionResults} state={state} answer={answer} />;
+      return <OptionList names={q.names} options={q.options} asks={q.optionAsks} results={q.optionResults} state={state} answer={answer} />;
     case 'roll':
       return <RollBody sides={q.sides} then={q.then} answer={answer} />;
     case 'choose_modes': {
       const ids = q.options.map((_, i) => String(i));
+      // 700.2d: the same mode may be chosen again: how many times each, one more or one less at a time.
+      if (q.repeat) return (
+        <>
+          <Text style={styles.hint}>{`${q.min === q.max ? tw('ask.n', { n: q.max }) : tw('ask.range', { min: q.min, max: q.max })} · ${tw('ask.modesAgain')}`}</Text>
+          {ids.map((id, i) => {
+            const n = picked.filter((x) => x === id).length, no = q.unavailable?.[id];
+            const why = no ? (no === 'no legal target' ? tw('pay.modeNoTarget') : tw('pay.modeUnavailable', { why: noWords(no) })) : undefined;
+            return (
+              <View key={id} testID={`mode-times-${id}`}>
+                <Row label={q.options[i]} hint={why ?? (n ? tw('ask.modeTimes', { count: n }) : undefined)} disabled={!!no || picked.length >= q.max} selected={n > 0} onPress={() => setPicked([...picked, id])} />
+                {n ? <Row label={tw('ask.modeLess')} onPress={() => { const at = picked.lastIndexOf(id); setPicked(picked.filter((_, k) => k !== at)); }} /> : null}
+              </View>
+            );
+          })}
+          <PanelFooter><Row primary label={tw('common.confirm')} disabled={picked.length < q.min} onPress={() => answer([...picked].sort())} /></PanelFooter>
+        </>
+      );
       return (
         <>
           <Text style={styles.hint}>{q.min === q.max ? tw('ask.n', { n: q.max }) : tw('ask.range', { min: q.min, max: q.max })}</Text>
@@ -1672,7 +1695,7 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
             onToggle={(id) => (left[id] ? undefined : pileOf(id).length > 1 ? setPileOpen((o) => (o === id ? null : id)) : toggle(id, max))}
             label={(id) => (pileOf(id).length > 1 ? `${label(id)} ×${pileOf(id).length}` : label(id))}
             {...(capped || q.distinct || Object.keys(left).length ? { disabledOf: (id: string) => !!left[id] || over(id) || twin(id) } : {})}
-            hintOf={(id) => (left[id] ? whyWords(plainWords(left[id])) : forced[id] ? tw(picked.includes(id) ? 'duty.required' : 'duty.requiredOff') : pileOf(id).length > 1 ? tw('ask.pileOf', { n: inPile(id), total: pileOf(id).length }) : twin(id) ? tw(q.distinct!.by === 'name' ? 'ask.sameName' : 'ask.samePlayer') : total && total.of[id] !== undefined ? `${tw(power ? 'ask.power' : 'choice.mv', { n: total.of[id] ?? '?' })}${over(id) ? ` · ${tw('choice.over')}` : ''}${q.kind === 'search' && q.unsure.includes(id) ? ` · ${tw('choice.unsure')}` : ''}` : q.kind === 'search' && q.unsure.includes(id) ? tw('choice.unsure') : undefined)} />
+            hintOf={(id) => (left[id] ? whyWords(plainWords(left[id])) : forced[id] ? tw(picked.includes(id) ? 'duty.required' : 'duty.requiredOff') : pileOf(id).length > 1 ? tw('ask.pileOf', { n: inPile(id), total: pileOf(id).length }) : twin(id) ? tw(q.distinct!.by === 'name' ? 'ask.sameName' : q.distinct!.by === 'mana_value' ? 'ask.sameManaValue' : 'ask.samePlayer') : total && total.of[id] !== undefined ? `${tw(power ? 'ask.power' : 'choice.mv', { n: total.of[id] ?? '?' })}${over(id) ? ` · ${tw('choice.over')}` : ''}${q.kind === 'search' && q.unsure.includes(id) ? ` · ${tw('choice.unsure')}` : ''}` : q.kind === 'search' && q.unsure.includes(id) ? tw('choice.unsure') : undefined)} />
           <NoCast q={q} state={state} />
           {pile ? (
             // The same "how many" stepper as Sacrifice some… / Activate ×N.
@@ -1755,21 +1778,23 @@ export function orderedOptions(options: string[], state: TableState, search: str
 }
 
 /** "Choose one": plain rows; a long list (creature types) gets a search box, the types in your own deck first, and scrolls. */
-export function OptionList({ options, asks, results, state, answer }: { options: string[]; /** The number each one ends in ("which applies first?"). */ results?: [number, number][]; /** The same as data, where the engine sent it. */ asks?: (Ask | null)[]; state: TableState; answer: (a: Answer) => void }) {
+export function OptionList({ names, options, asks, results, state, answer }: { /** Card names: one not on the list may be typed (201.4). */ names?: true; options: string[]; /** The number each one ends in ("which applies first?"). */ results?: [number, number][]; /** The same as data, where the engine sent it. */ asks?: (Ask | null)[]; state: TableState; answer: (a: Answer) => void }) {
   const styles = useThemedStyles(createStyles);
   const { theme } = useTheme();
   const [search, setSearch] = useState('');
-  const long = options.length > LONG_LIST;
+  const long = options.length > LONG_LIST || !!names;
+  const typed = names ? search.trim() : '';
   const list = useMemo(() => orderedOptions(options, state, search), [options, state, search]);
   const shown = long ? list.slice(0, LIST_SHOWN) : list;
   return (
     <>
       {long ? (
-        <TextInput style={styles.input} value={search} onChangeText={setSearch} placeholder={tw('choice.searchN', { n: options.length })} placeholderTextColor={theme.colors.text.muted}
+        <TextInput style={styles.input} value={search} onChangeText={setSearch} placeholder={names ? tw('st2.typeName') : tw('choice.searchN', { n: options.length })} placeholderTextColor={theme.colors.text.muted}
           autoCorrect={false} autoCapitalize="none" accessibilityLabel={tw('choice.searchA11y')} testID="option-search" />
       ) : null}
       {shown.map((o) => <Row key={`${o.index}`} label={optionWords(o.option, asks?.[o.index])} hint={long && o.mine ? tw('choice.inDeck') : resultWords(results?.[o.index]) || undefined} onPress={() => answer(o.index)} />)}
-      {long && !list.length ? <Text style={styles.hint}>{tw('choice.noMatch')}</Text> : null}
+      {typed && !options.some((o) => o.toLowerCase() === typed.toLowerCase()) ? <Row label={tw('st2.nameTyped', { name: typed })} onPress={() => answer([typed])} /> : null}
+      {long && !list.length && !names ? <Text style={styles.hint}>{tw('choice.noMatch')}</Text> : null}
       {long && list.length > shown.length ? <Text style={styles.hint}>{tw('choice.moreFind', { n: list.length - shown.length })}</Text> : null}
     </>
   );

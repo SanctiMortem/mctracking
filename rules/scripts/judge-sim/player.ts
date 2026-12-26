@@ -16,7 +16,7 @@ import { charsFor, summoningSick, type CharsOf } from '@/rules/engine/characteri
 import { altCosts } from '@/rules/engine/altCosts';
 import { spellCost } from '@/rules/engine/costs';
 import { activationProblem, landsLeft, timingProblem } from '@/rules/engine/timing';
-import { costTotal, manaFromEffects, parseCost, payFromPool, poolTotal, suggestSources, type ManaSource } from '@/rules/engine/mana';
+import { costTotal, manaFromEffects, parseCost, payFromPool, poolOf, poolTotal, suggestSources, type ManaSource } from '@/rules/engine/mana';
 import type { RulesAction, RulesSnapshot } from '@/rules/engine/live';
 import { abilityMana, manaYields, yieldColours } from '@/rules/engine/manaBoost';
 import { withGrantedAbilities } from '@/rules/engine/statics';
@@ -141,16 +141,16 @@ export class SeatPlayer {
     const sc = spellCost(this.ev(view), this.behaviourOf, this.seat, iid, x);
     if (!sc) return 'none';
     if (!costTotal(sc.parts)) return 'none';
-    if (payFromPool(s.pool?.[String(this.seat)], sc.parts)) return 'none';
-    const got = suggestSources(s.pool?.[String(this.seat)], sc.parts, this.manaSources(view));
+    if (payFromPool(poolOf(s, this.seat), sc.parts)) return 'none';
+    const got = suggestSources(poolOf(s, this.seat), sc.parts, this.manaSources(view));
     return got ? { sources: got.map((g) => ({ iid: g.iid, index: g.index })) } : null;
   }
 
   payForAbility(view: TableState, iid: string, mana: string, x = 0): { sources: { iid: string; index: number }[] } | 'none' | null {
     const s = snap(view)!;
     const parts = parseCost(mana, x);
-    if (!costTotal(parts) || payFromPool(s.pool?.[String(this.seat)], parts)) return 'none';
-    const got = suggestSources(s.pool?.[String(this.seat)], parts, this.manaSources(view, iid));
+    if (!costTotal(parts) || payFromPool(poolOf(s, this.seat), parts)) return 'none';
+    const got = suggestSources(poolOf(s, this.seat), parts, this.manaSources(view, iid));
     return got ? { sources: got.map((g) => ({ iid: g.iid, index: g.index })) } : null;
   }
 

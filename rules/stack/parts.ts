@@ -70,7 +70,7 @@ export function verbOf(e: Effect): string | null {
     case 'sacrifice': case 'sacrifice_rest': return 'sacrifice';
     case 'exile': case 'impulse': return 'exile';
     case 'move': return e.to === 'exile' ? 'exile' : 'put';
-    case 'bounce': case 'return_from_graveyard': case 'search_library': case 'dig': case 'reveal_until': return 'put';
+    case 'bounce': case 'return_from_graveyard': case 'search_library': case 'search_player': case 'dig': case 'reveal_until': return 'put';
     case 'damage': case 'fight': return 'damage';
     case 'add_counters': return typeof e.what === 'object' && ABOUT_THAT.has(e.what.quantifier) ? 'counters on that' : 'counters';
     case 'move_counters': return 'counters';

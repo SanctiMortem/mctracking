@@ -660,6 +660,12 @@ export function apply(state: TableState, event: TableEvent): TableState {
       if (!state.players[event.controller]) throw new TableError('No such seat');
       // 406.3: the player losing a hideaway permanent keeps looking at the card hidden under it.
       if (state.cards[event.iid].controller !== event.controller) rememberLooker(d, event.iid, state.cards[event.iid].controller);
+      // 701.54a: a Ring-bearer stops being one when another player gains control of it.
+      if (state.cards[event.iid].controller !== event.controller && state.cards[event.iid].chosen?.ringBearer) {
+        const { ringBearer: _r, ...chosen } = state.cards[event.iid].chosen!;
+        void _r;
+        if (Object.keys(chosen).length) d.card(event.iid).chosen = chosen; else delete d.card(event.iid).chosen;
+      }
       d.card(event.iid).controller = event.controller;
       break;
     }

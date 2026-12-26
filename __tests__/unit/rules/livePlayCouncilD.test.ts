@@ -110,11 +110,11 @@ describe('PC-40: {S} is paid only with mana from a snow source (107.4h)', () => 
     return g;
   };
 
-  it('with a snow permanent: the ability is paid, and a note asks the player to check the snow mana', () => {
+  it('mana from a snow land pays it, with nothing left to check', () => {
     const g = run('Snow Forest');
     g.act({ kind: 'activate', seat: 0, iid: g.field('Sled')[0], index: 0, pay: { sources: [{ iid: g.field('Snow Forest')[0], index: 0 }] } });
     expect(g.stackNames()).toEqual(['Sled']);
-    expect(notes(g)).toMatch(/must come from a snow source \(107\.4h\)/);
+    expect(notes(g)).not.toMatch(/snow/);
   });
 
   it('with no snow permanent at all: refused, with the rule', () => {

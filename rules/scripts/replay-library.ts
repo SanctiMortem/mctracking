@@ -169,7 +169,7 @@ function choose(): void {
 
 /** Plays the recorded actions again as the engine is now; the computer goes on from the first it refuses. */
 function again(g: Game, cards: Cards, of: BehaviourOf): { game: Game; by: 'actions' | 'computer'; at: number } {
-  const start = startTable(g.head, cards), w = new Writer(start);
+  const start = startTable(g.head, cards), w = new Writer(start), log = logOf(g, cards);
   let t = start;
   const at = unhurried(() => {
     for (const [i, e] of g.entries.entries()) {
@@ -180,8 +180,10 @@ function again(g: Game, cards: Cards, of: BehaviourOf): { game: Game; by: 'actio
         events = r.events;
       }
       try { t = (events ?? []).reduce(apply, t); } catch { return i; }
+      // (A scene that goes on with another table, set by its test: that very table again.)
+      if (e.k === 'resume') t = replayLog(log, of, { until: i + 1 }).state;
       const { fp: _f, key: _k, t: _t, st: _s, ...plain } = e;
-      w.add(plain, t);
+      w.add(plain, t, e.k === 'resume');
     }
     return -1;
   });

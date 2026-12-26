@@ -35,6 +35,8 @@ export type HandEdit =
   | { what: 'skip'; who: SeatId; step: SkipWhat; remove?: boolean }
   /** The city's blessing (702.131c) on or off. */
   | { what: 'city_blessing'; who: SeatId; on: boolean }
+  /** How many times the Ring has tempted `who` (701.54c), one more or one fewer. */
+  | { what: 'ring_tempted'; who: SeatId; delta: 1 | -1 }
   /** Forget a remembered order of replacement effects (616.1): the player is asked again next time. */
   | { what: 'forget_order'; key: string }
   /** Drop a delayed trigger that waits (603.7) and shouldn't. */
@@ -172,6 +174,13 @@ export function byHand(live: HandLive, seat: SeatId, events: TableEvent[] = [], 
         if (edit.on) ov.push({ type: 'city_blessing', seat: edit.who });
         else { const { [String(edit.who)]: _x, ...rest } = o.cityBlessing ?? {}; void _x; set({ ...o, cityBlessing: rest }); }
         words.push(`${nameOf(t, edit.who)} ${edit.on ? 'has' : 'no longer has'} the city's blessing`);
+        break;
+      }
+      case 'ring_tempted': {
+        if (!t.players[edit.who]) throw new Error('No such player');
+        const by = edit.delta === 1 ? 1 : -1, n = Math.max(0, (o.ringTempted?.[String(edit.who)] ?? 0) + by);
+        ov.push({ type: 'ring_tempted', seat: edit.who, delta: by });
+        words.push(`the Ring has tempted ${nameOf(t, edit.who)} ${n} ${n === 1 ? 'time' : 'times'}`);
         break;
       }
       case 'forget_order': {

@@ -195,7 +195,7 @@ const changeWords = (label: string): string => (spanish() ? CHANGES.reduce((s, [
 
 /** What the button for choosing nothing says, when the engine names it ("Don't cast it"). */
 const NONE: Record<string, string> = {
-  'No one': 'noOne', "Don't bargain": 'bargain', 'No gift': 'gift', 'No conspire': 'conspire', 'No offering': 'offering', 'Pay with mana': 'mana', None: 'none', 'No blocks': 'blocks',
+  'No one': 'noOne', "Don't bargain": 'bargain', 'No gift': 'gift', 'No conspire': 'conspire', 'No offering': 'offering', 'Pay with mana': 'mana', None: 'none', 'No blocks': 'blocks', "Don't reveal it": 'reveal',
   'Sacrifice nothing': 'sacrifice', 'No land': 'land', "Don't cast it": 'cast', 'Put it into your hand': 'hand', 'Keep the target': 'target', 'Leave it as it is': 'leave',
 };
 export const noneWords = (none: string): string => (NONE[none] ? tw(`sa.none.${NONE[none]}`) : none);

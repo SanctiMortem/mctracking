@@ -78,6 +78,23 @@ export function activationKey(view: EngineView, iid: string, face: number, index
   return `act:${iid}:${view.overlay.entered?.[iid]?.seq ?? 0}:${face}:${index}`;
 }
 
+/** How often this "only once each turn" ability was activated this turn (the second time and on are kept beside the first as `key#2`…). */
+export function activationsThisTurn(view: EngineView, key: string): number {
+  const m = view.overlay.memory;
+  if (!m || m.turn !== view.table.turn || !m.fired[key]) return 0;
+  let n = 1;
+  while (m.fired[`${key}#${n + 1}`]) n++;
+  return n;
+}
+
+/** How often an "only once each turn" ability may be activated each turn: once, unless a static says more ("can boast twice", 702.142a). */
+export function activationsAllowed(view: EngineView, behaviourOf: BehaviourOf, iid: string, ability: Extract<Ability, { kind: 'activated' }>): number {
+  if (!ability.keyword) return 1;
+  const more = liveStatics(view, behaviourOf).filter((s) => s.effect.kind === 'activate_more' && s.effect.keyword === ability.keyword && s.certain && (s.effect.during !== 'your_turn' || view.table.activeSeat === s.controller));
+  const me = more.length ? charsFor(view, behaviourOf)(iid) : null;
+  return Math.max(1, ...(me ? more.map((s) => (s.effect.kind === 'activate_more' && covers(s.effect.what, me, s) === true ? s.effect.times : 1)) : []));
+}
+
 /** Does an "Activate only if …" restriction hold now (602.5b)? null = the engine can't tell. */
 export function restrictionHolds(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, ability: Extract<Ability, { kind: 'activated' }>, x?: number): boolean | null {
   if (ability.restriction === undefined) return true;
@@ -176,7 +193,11 @@ function worksFrom(a: Extract<Ability, { kind: 'activated' }>): string {
  */
 export function activationProblem(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, face: number, index: number, ability: Extract<Ability, { kind: 'activated' }>, name = 'This ability', x?: number): string | null {
   if (worksFrom(ability) === 'battlefield' && !view.table.players.some((p) => p.zones.battlefield.includes(iid))) return `${name}: that ability works only while it is on the battlefield (113.6)`;
-  if (ability.oncePerTurn && view.overlay.memory?.turn === view.table.turn && view.overlay.memory.fired[activationKey(view, iid, face, index)]) return `${name}: activate only once each turn (602.5b)`;
+  const used = ability.oncePerTurn ? activationsThisTurn(view, activationKey(view, iid, face, index)) : 0;
+  if (used) {
+    const allowed = activationsAllowed(view, behaviourOf, iid, ability);
+    if (used >= allowed) return allowed > 1 ? `${name}: activate only ${allowed} times each turn (602.5b)` : `${name}: activate only once each turn (602.5b)`;
+  }
   if (ability.restriction !== undefined && restrictionHolds(view, behaviourOf, seat, iid, ability, x) === false) return `${name}: activate only if ${conditionWords(ability.restriction)} (602.5b)`;
   // 702.177a: an exhaust ability is activated only once (for as long as the permanent stays the same object).
   if (ability.keyword === 'exhaust' && view.table.cards[iid]?.chosen?.[exhaustKey(face, index)]) return `${name}: an exhaust ability can be activated only once (702.177a)`;

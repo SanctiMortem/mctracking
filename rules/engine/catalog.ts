@@ -8,6 +8,7 @@ import { readCard, readObject } from '../behaviour/read';
 import type { CardBehaviour, ObjectSpec } from '../behaviour/types';
 import KEYWORDS from '../data/keywords.json';
 import { compileMatch, type MatchIndex } from '../match/compile';
+import { withBattleRules } from './battles';
 import { expandFace } from './keywordAbilities';
 import { layoutOf } from './halves';
 import { keywordMatcher } from '../oracle/analyze';
@@ -128,7 +129,7 @@ export function enchantSpec(b: CardBehaviour | null, face = 0): ObjectSpec | nul
 /** A card's behaviour: its council record, else the reader's draft of its text. */
 export function behaviourFor(def: CardDef, records: CouncilRecords): CardBehaviour | null {
   const b = behaviourBase(def, records);
-  return b ? withKeywordAbilities(withIntrinsicMana(asRoom(b, def), def), def) : null;
+  return b ? withKeywordAbilities(withBattleRules(withIntrinsicMana(asRoom(b, def), def), def), def) : null;
 }
 
 /**
@@ -184,6 +185,8 @@ function recordFor(def: CardDef, records: CouncilRecords): [string, CouncilRecor
   return names.get(def.name.toLowerCase()) ?? null;
 }
 
+/** A card's reading before its keywords are spelled out (the census keeps the reader's). */
+export const baseOf = (def: CardDef, records: CouncilRecords): CardBehaviour | null => behaviourBase(def, records);
 function behaviourBase(def: CardDef, records: CouncilRecords): CardBehaviour | null {
   const found = recordFor(def, records);
   if (found) return { oracleId: found[0], name: found[1].name, faces: found[1].faces, source: 'council', version: 1, schema: 1 } as CardBehaviour;

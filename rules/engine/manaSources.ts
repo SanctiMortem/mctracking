@@ -14,7 +14,7 @@ import type { Ability, Cost } from '../behaviour/types';
 import { charsFor, summoningSick, type CharsOf } from './characteristics';
 import { withAllGranted } from './keywordAbilities';
 import { abilityMana, manaFromTapping, manaUsableFor, manaYields, tiedMayPay, yieldColours, type PayFor } from './manaBoost';
-import { CREATURE_LAND_RANK, SMALL_CREATURE_LAND_RANK, USED_UP_RANK, costTotal, matchUnits, parseCost, payLots, poolTotal, poolUnits, sourcesCover, suggestSources, unitsOf, type CostParts, type ManaPool, type ManaSource, type ManaUnit, type TiedMana } from './mana';
+import { CREATURE_LAND_RANK, SMALL_CREATURE_LAND_RANK, USED_UP_RANK, costTotal, matchUnits, parseCost, payLots, poolTotal, poolUnits, sourcesCover, withSnow, suggestSources, unitsOf, type CostParts, type ManaPool, type ManaSource, type ManaUnit, type TiedMana } from './mana';
 import { activateVerdict, activatesAsThoughHaste } from './restrictions';
 import type { BehaviourOf, EngineView } from './run';
 import { withGrantedAbilities } from './statics';
@@ -108,7 +108,8 @@ function allSources(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, pa
       // A dual land with Mirari's Wake: both mana are of the one type it made ({G}{G} or {W}{W}).
       const each = options.length > 1 && (makes.any ?? 0) > 1 && !open.length ? options.map((k) => [k, manaFromTapping(view, behaviourOf, seat, iid, Object.fromEntries(Object.entries(printed).map(([x, n]) => [x === 'any' ? k : x, n])) as ManaPool)] as const) : [];
       const alike = yields?.length === 1 && 'oneOf' in yields[0].made && each.length && each.every(([, m]) => !m.choose.length && !m.pools[String(seat)]?.any) ? Object.fromEntries(each.map(([k, m]) => [k, m.pools[String(seat)]])) : undefined;
-      out.push({ iid, index, makes, ...(options.length ? { options } : {}), ...(alike ? { alike } : {}), rank: tapReluctance(view, chars, iid, a, b!.faces[c.faceIndex].abilities) });
+      const snow = /\bSnow\b/.test((chars(iid)?.typeLine ?? '').split(' — ')[0]) ? { snow: Math.min(poolTotal(makes), poolTotal(printed) * tapped.factor) } : {};
+      out.push({ iid, index, makes, ...snow, ...(options.length ? { options } : {}), ...(alike ? { alike } : {}), rank: tapReluctance(view, chars, iid, a, b!.faces[c.faceIndex].abilities) });
     });
   }
   return out;
@@ -256,7 +257,7 @@ export function otherManaPossible(view: EngineView, behaviourOf: BehaviourOf, se
 export function afterTiedMana(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, tied: readonly TiedMana[], parts: CostParts, payFor?: PayFor, others: ManaUnit[] = []): { parts: CostParts; ask: boolean } {
   const says = tied.map((t) => tiedMayPay(view, behaviourOf, t, seat, payFor));
   // As the engine pays (601.2h): it goes first, on the symbols the other mana can't pay.
-  const rest = payLots(tied.filter((_, k) => says[k] === true).map((t) => t.mana), parts, others).rest;
+  const rest = payLots(tied.filter((_, k) => says[k] === true).map((t) => withSnow(t.mana, t.snow)!), parts, others).rest;
   return { parts: rest, ask: says.includes(null) };
 }
 

@@ -259,6 +259,12 @@ export const KEYWORD_ABILITIES: Record<string, Expand> = {
     const cost = keywordCost(k);
     return cost ? [triggered({ on: 'discards', who: 'you', what: THIS }, [action('madness', '702.35', k.param ?? '')], { zone: 'graveyard' })] : [];
   },
+  // 702.94a: miracle. The reveal, as it is drawn, is the live table's question (rules/engine/live.ts `miracles`); this is
+  // the triggered ability it sets off (603.11), from the hand.
+  miracle: (k) => {
+    const cost = keywordCost(k);
+    return cost?.length && cost.every((c) => c.kind === 'mana') ? [triggered({ on: 'keyword_action', name: 'miracle', who: 'you', what: THIS }, [action('miracle', '702.94', cost.map((c) => (c.kind === 'mana' ? c.mana : '')).join(''))], { zone: 'hand' })] : [];
+  },
   // 702.143a: "During your turn, you may pay {2} and exile this card from your hand face down" (a special
   // action, no stack: rules/engine/live.ts). Cast on a later turn for its foretell cost (rules/engine/altCosts.ts).
   foretell: (k) => (keywordCost(k) ? [activated('foretell', [{ kind: 'mana', mana: '{2}' }], [], { zone: 'hand' })] : []),
@@ -777,6 +783,15 @@ const ACTIONS: Record<string, (e: KeywordEffect, i: number, h: KeywordHelpers) =
     const a = h.ask({ kind: 'pay', seat: h.me, costs: e.param ?? '', text: `${seatName(h, h.me)}: madness — cast ${cardName(h, src)} for ${e.param}? (702.35a)`, ask: askKey('madness', { card: cardName(h, src), cost: e.param ?? '' }) });
     if (a === undefined) return h.manual(`madness: you may cast ${cardName(h, src)} for ${e.param}`);
     if (a === true) (h.out.casts ??= []).push({ seat: h.me, iid: src, info: { alt: 'madness', from: 'graveyard' } });
+  },
+  // 702.94a: "you may cast it by paying [cost] rather than its mana cost": now, as this resolves (608.2g), so its card
+  // type doesn't matter. One that left the hand meanwhile is another card (400.7).
+  miracle(e, _i, h) {
+    const src = h.item.source.iid;
+    if (!src || !h.cardsIn(h.me, 'hand').includes(src)) return;
+    const paid = h.castPayment(h.me, src, { mana: e.param ?? '{0}', label: 'Miracle', alt: 'miracle' });
+    if (paid === undefined) return h.manual(`miracle: you may cast ${cardName(h, src)} for ${e.param}`);
+    if (paid) (h.out.casts ??= []).push({ seat: h.me, iid: src, info: { alt: 'miracle', from: 'hand', altCost: e.param }, pay: paid });
   },
   // 702.176a: "remove a time counter from it."
   impending(_e, _i, h) {

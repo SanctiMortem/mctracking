@@ -73,6 +73,8 @@ export interface ObjInfo {
   goaded?: boolean;
   /** Suspected (701.60). */
   suspected?: boolean;
+  /** Its controller's Ring-bearer (701.54). */
+  ringBearer?: boolean;
   /** Renowned (702.112b) / monstrous (701.37b): designations it keeps until it leaves the battlefield. */
   renowned?: boolean;
   monstrous?: boolean;
@@ -133,7 +135,7 @@ const chosenFor = (p: Perspective): Record<string, string> | undefined => p.chos
 export const SUPERTYPES = ['legendary', 'basic', 'snow', 'world'];
 
 /** Subtypes that aren't creature types (205.3): what changeling doesn't make a creature. */
-const NON_CREATURE_SUBTYPES = new Set(['plains', 'island', 'swamp', 'mountain', 'forest', 'desert', 'gate', 'cave', 'lair', 'locus', 'mine', 'power-plant', 'tower', 'sphere', 'urza\'s', 'town',
+export const NON_CREATURE_SUBTYPES = new Set(['plains', 'island', 'swamp', 'mountain', 'forest', 'desert', 'gate', 'cave', 'lair', 'locus', 'mine', 'power-plant', 'tower', 'sphere', 'urza\'s', 'town',
   'aura', 'cartouche', 'case', 'class', 'curse', 'role', 'room', 'rune', 'saga', 'shard', 'shrine', 'background',
   'equipment', 'vehicle', 'treasure', 'food', 'clue', 'blood', 'gold', 'map', 'powerstone', 'incubator', 'fortification', 'contraption', 'attraction', 'bobblehead', 'junk', 'lander', 'spacecraft',
   'adventure', 'arcane', 'chorus', 'lesson', 'omen', 'trap']);
@@ -183,7 +185,7 @@ const HANDLED = new Set([
   // How many, not which: the caller counts ("one or two targets", "up to X").
   'min', 'countAmount',
   // About the whole choice, not one object: the caller checks the group (rules/engine/live.ts asks with these words).
-  'shareCreatureType', 'totalManaValue', 'differentNames', 'totalPower', 'oneOfEach',
+  'shareCreatureType', 'totalManaValue', 'differentNames', 'differentManaValues', 'totalPower', 'oneOfEach',
   // "a spell that targets …": judged when the caller knows the spell's targets.
   'targets',
 ]);
@@ -197,6 +199,7 @@ export function groupWords(spec: ObjectSpec | undefined): string {
   const out: string[] = [];
   if (spec.shareCreatureType) out.push('they must share a creature type');
   if (spec.differentNames) out.push('they must all have different names');
+  if (spec.differentManaValues) out.push('they must all have different mana values');
   if (spec.totalPower) out.push(`their powers must add up to ${spec.totalPower.op === '<=' ? 'at most' : spec.totalPower.op === '>=' ? 'at least' : spec.totalPower.op} ${typeof spec.totalPower.value === 'number' ? spec.totalPower.value : 'the amount the card says'}`);
   if (spec.differentControllers) out.push('at most one for each player');
   if (spec.totalManaValue) out.push(`their mana values must add up to ${spec.totalManaValue.op === '<=' ? 'at most' : spec.totalManaValue.op === '>=' ? 'at least' : spec.totalManaValue.op} ${typeof spec.totalManaValue.value === 'number' ? spec.totalManaValue.value : 'the amount the card says'}`);
@@ -276,7 +279,7 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
     const one = (value: string) => (kind === 'creature_type' ? isSub(value)
       : kind === 'color' ? (obj.colors ? obj.colors.includes(CODES[value] ?? value) : null)
       : kind === 'card_type' ? types.includes(value.toLowerCase())
-      : obj.name ? obj.name === value : null);
+      : obj.name ? obj.name.toLowerCase() === value.toLowerCase() : null);
     const each = values.map(one);
     const is = each.some((x) => x === true) ? true : each.some((x) => x === null) ? null : false;
     if (is === null) return null;
@@ -321,6 +324,7 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
     }
     // 700.6: historic = legendary, an artifact, or a Saga.
     if (i === 'historic') { if (!(types.includes('legendary') || types.includes('artifact') || subtypes.includes('saga'))) return false; continue; }
+    if (i === 'ring_bearer') { if (!obj.ringBearer) return false; continue; } // 701.54e
     // 701.15 / 701.60: designations the permanent carries.
     if (i === 'goaded' || i === 'suspected' || i === 'renowned' || i === 'monstrous') { if (!obj[i]) return false; continue; }
     // "enchanted" / "equipped": an Aura / Equipment is attached to it (301.5, 303.4).
@@ -511,7 +515,7 @@ export function objInfo(
     // An adventurer card is only its permanent half off the stack; a Room's doors share one type line (rules/engine/halves.ts).
     iid, name: c.faceDown || d.id === 'token:face-down-copy' ? '' : room ? room.name : face?.name ?? ownName(d), controller: c.controller, owner: c.owner,
     typeLine: c.faceDown ? 'Creature' : face?.typeLine ?? ownTypeLine(d),
-    ...(c.goadedBy?.length ? { goaded: true } : {}), ...(c.chosen?.suspected ? { suspected: true } : {}), ...(c.chosen?.renowned ? { renowned: true } : {}), ...(c.monstrous ? { monstrous: true } : {}),
+    ...(c.goadedBy?.length ? { goaded: true } : {}), ...(c.chosen?.suspected ? { suspected: true } : {}), ...(c.chosen?.ringBearer ? { ringBearer: true } : {}), ...(c.chosen?.renowned ? { renowned: true } : {}), ...(c.monstrous ? { monstrous: true } : {}),
     isToken: c.isToken, tapped: c.tapped, commander: c.commander === true, faceDown: c.faceDown === true, counters: c.counters, colors: c.faceDown ? [] : room ? room.colors : backColors ?? d.colors ?? [],
     // 202.3a: an object with no mana cost has mana value 0 (a land whose card data gives no number).
     ...(c.faceDown ? { manaValue: 0 } : room ? { manaValue: room.manaValue } : backValue !== null ? { manaValue: backValue } : typeof d.manaValue === 'number' ? { manaValue: d.manaValue } : !d.manaCost && !(face as { manaCost?: string | null } | undefined)?.manaCost ? { manaValue: 0 } : {}),

@@ -12,7 +12,7 @@ import { rulesStep, snapshotOf, type RulesAction, type RulesSnapshot } from '../
 import { charsFor } from '../../engine/characteristics';
 import { withTokens } from '../../engine/tokens';
 import type { CardBehaviour } from '../../behaviour/types';
-import type { Answer, Question } from '../../stack/resolve';
+import { plainModes, type Answer, type Question } from '../../stack/resolve';
 import { defOf, oracleCards } from './decks';
 
 export type Placement = Partial<Record<ZoneId, string[]>>;
@@ -44,7 +44,7 @@ export function eagerAnswer(q: Question): Answer {
     case 'number': return 2;
     case 'dig': return { top: q.fit.slice(0, Math.max(q.min, Math.min(1, q.max))), away: q.cards };
     case 'roll': return Math.ceil(q.sides / 2);
-    case 'choose_modes': return q.options.map((_, i) => String(i)).filter((i) => !q.unavailable?.[i]).slice(0, Math.max(q.min, 1));
+    case 'choose_modes': return plainModes(q, Math.max(q.min, 1));
     case 'order_items': return q.items.map((i) => i.id);
     case 'divide': return q.preset;
   }
@@ -59,13 +59,15 @@ export class Scene {
   errors: string[] = [];
   crashed?: string;
   steps = 0;
+  private rng?: () => number;
   private seenNotes = new Set<string>();
 
   /**
    * `seats`: per seat, card names per zone (library order as listed, top first). Names are real
    * cards (the Scryfall file) or STOCK ones; `extra` adds made-up defs (with optional behaviours).
    */
-  constructor(seats: Placement[], opts: { extra?: CardDef[]; behaviours?: Record<string, CardBehaviour | null>; turn?: number; names?: string[] } = {}) {
+  constructor(seats: Placement[], opts: { extra?: CardDef[]; behaviours?: Record<string, CardBehaviour | null>; turn?: number; names?: string[]; /** Real dice (a different roll each step) instead of the fixed ones. */ rng?: () => number } = {}) {
+    this.rng = opts.rng;
     const by = oracleCards();
     const defs = new Map<string, CardDef>();
     const defFor = (name: string): CardDef => {
@@ -122,7 +124,7 @@ export class Scene {
   act(a: RulesAction, label: string = a.kind): boolean {
     this.steps++;
     let r;
-    try { r = rulesStep(this.t, a, this.behaviourOf, fixedRolls(20, 1, 1, 1)); } catch (err) { this.crashed = `${label}: ${(err as Error).message}`; return false; }
+    try { r = rulesStep(this.t, a, this.behaviourOf, this.rng ?? fixedRolls(20, 1, 1, 1)); } catch (err) { this.crashed = `${label}: ${(err as Error).message}`; return false; }
     if (r.error) { this.errors.push(`${label}: ${r.error}`); return false; }
     for (const e of r.events) this.t = apply(this.t, e);
     const s = this.snap;

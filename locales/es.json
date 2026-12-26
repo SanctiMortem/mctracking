@@ -1554,7 +1554,11 @@
       "engineOffConfirm": "Apagarlo",
       "cancel": "Cancelar",
       "countersExile": "Contadores…",
-      "countersExileHint": "de tiempo (suspender), de vacío"
+      "countersExileHint": "de tiempo (suspender), de vacío",
+      "solved": "Resuelto",
+      "harnessed": "Dominada",
+      "ringBearer": "Portador del Anillo",
+      "ringTempted": "Veces que el Anillo le ha tentado"
     },
     "handShown": {
       "theirs": "Mano de {{name}}, mostrada a ti · {{n}}",
@@ -1679,7 +1683,8 @@
       "be_sacrificed": "No puede ser sacrificada",
       "be_targeted": "No puede ser objetivo de hechizos ni habilidades",
       "be_regenerated": "No puede regenerarse",
-      "assign_combat_damage": "No asigna daño de combate"
+      "assign_combat_damage": "No asigna daño de combate",
+      "be_attacked": "No puede ser atacado"
     },
     "notes": {
       "chosenPlayers": "jugadores elegidos",
@@ -1697,10 +1702,16 @@
       "poweredUp": "Potenciación usada",
       "poweredUpHint": "se activó su habilidad de potenciación",
       "faceDownMine": "Tu carta boca abajo: toca para ver cuál es",
+      "protector": "La protege {{name}}",
+      "protectorHint": "una batalla: todos menos quien la protege pueden atacarla, y quien la protege bloquea por ella",
       "renowned": "Renombrada",
       "renownedHint": "renombre: sigue renombrada hasta que deje el campo de batalla",
       "monstrous": "Monstruosa",
-      "monstrousHint": "monstruosidad: sigue monstruosa hasta que deje el campo de batalla"
+      "monstrousHint": "monstruosidad: sigue monstruosa hasta que deje el campo de batalla",
+      "solved": "Resuelto",
+      "solvedHint": "su habilidad de «Resuelto» ya funciona, hasta que deje el campo de batalla",
+      "harnessed": "Dominada",
+      "harnessedHint": "su habilidad ∞ ya funciona, hasta que deje el campo de batalla"
     },
     "number": {
       "minus": "Menos 1",
@@ -1735,6 +1746,7 @@
       "floatingActivate": "Usar el maná flotante y activar",
       "anywayActivate": "Activar de todos modos",
       "titleFaceDown": "Pagar para lanzar {{name}} boca abajo",
+      "snow": "{S} requiere maná de una fuente nevada: {{n}} de {{of}} elegido",
       "floatingFirst": "Primero se usa el maná flotante",
       "sub": "Toca un grupo para usar una de sus fuentes",
       "floating": "Flotante",
@@ -1885,6 +1897,11 @@
       "totalPower": "Fuerza total: {{n}} ({{limit}})",
       "power": "fuerza {{n}}",
       "sameName": "ya elegiste una con este nombre",
+      "modesAgain": "toca uno otra vez para elegirlo más de una vez",
+      "modeTimes_one": "elegido una vez",
+      "modeTimes_other": "elegido {{count}} veces",
+      "modeLess": "Una vez menos",
+      "sameManaValue": "ya elegiste una con este valor de maná",
       "samePlayer": "ya elegiste una de este jugador",
       "mustTarget": "Hay que elegir su objetivo. No se puede cancelar.",
       "mustTargetNone": "Puedes no elegir ninguno. No se puede cancelar.",
@@ -2272,6 +2289,8 @@
       "enterUntapped": "¿Pagar {{cost}} para que {{card}} entre enderezada?",
       "entersNumber": "{{card}} entra: elige un número",
       "entersOpponent": "{{card}} entra: elige un oponente",
+      "newProtector": "{{card}} no tiene protector: elige al oponente que la protege",
+      "entersProtector": "{{card}} entra: elige al oponente que la protege",
       "entersPlayer": "{{card}} entra: elige un jugador",
       "entersOne": "{{card}} entra: elige una opción",
       "entersColour": "{{card}} entra: elige un color",
@@ -2307,6 +2326,8 @@
       "roll": "Tira un d{{sides}}",
       "discardRandom": "Descarta una carta al azar (1 de {{of}})",
       "opt": {
+        "pile": "Montón {{k}}: {{names}}",
+        "pileEmpty": "Montón {{k}}: nada",
         "allAttack": "Todas atacan a {{whom}}",
         "splitUp": "Repartirlas",
         "allThere": "Las {{n}} atacan ahí",
@@ -2324,6 +2345,9 @@
         "dontPay": "No pagar",
         "landLeft": "Es una tierra y ahora no puedes jugar tierras ({{why}}): se queda exiliada",
         "fromHand": "Una carta de tu mano",
+        "drawCard": "Robar una carta",
+        "revealUntil": "Mostrar cartas hasta {{what}}",
+        "drawAll": "Robar las {{n}}",
         "fromTop": "La carta superior de tu biblioteca",
         "regenerate": "Regenerar {{card}} (girado, fuera de combate)",
         "umbra": "En su lugar se destruye {{card}} (umbra armor)"
@@ -2358,6 +2382,7 @@
         "a_card_type": "un tipo de carta",
         "a_card_name": "un nombre de carta",
         "a_basic_land_type": "un tipo de tierra básica",
+        "from_library": "biblioteca",
         "from_graveyard": "cementerio",
         "from_hand": "mano",
         "mana": "maná",
@@ -2426,6 +2451,8 @@
       "modesRangeTrigger": "Elige de {{n}} a {{max}} para la habilidad disparada de {{card}}",
       "divideTargets": "{{card}}: reparte {{total}} {{what}} entre sus objetivos (al menos 1 a cada uno)",
       "counters": "contadores {{counter}}",
+      "targetPlayersN": "{{name}}: ¿a qué jugadores? (elige {{n}})",
+      "targetOpponentsN": "{{name}}: ¿a qué oponentes? (elige {{n}})",
       "targetPlayers": "{{name}}: ¿a qué jugadores? (los que quieras)",
       "targetOpponents": "{{name}}: ¿a qué oponentes? (los que quieras)",
       "whichPlayer": "{{card}}: ¿qué jugador?",
@@ -2462,6 +2489,8 @@
       "costExile": "Exilia {{n}} para {{card}}",
       "costTap": "Gira {{n}} para {{card}}",
       "costReturn": "Regresa {{n}} a la mano para {{card}}",
+      "behold": "Contempla {{what}} para {{card}}: un permanente que controlas o una carta de tu mano",
+      "beholdExile": "Contempla {{what}} y exílialo para {{card}}: un permanente que controlas o una carta de tu mano",
       "costChoose": "Elige {{what}} que controlas para {{card}}",
       "sacrificeOneOrMore": "{{card}}: ¿qué sacrificas como coste adicional? (una o más: {{what}})",
       "sacrificeAnyNumber": "{{card}}: ¿qué sacrificas como coste adicional? (las que quieras: {{what}})",
@@ -2542,7 +2571,11 @@
       "choose_card_type": "Elige un tipo de carta",
       "choose_card_name": "Elige un nombre de carta",
       "choose_basic_land_type": "Elige un tipo de tierra básica",
+      "secretNumber": "Elige un número en secreto (los números de todos se muestran a la vez)",
       "chooseNumber": "Elige un número",
+      "pilesSplit": "Separa estos en dos montones: ¿cuáles van en el primero? El resto forma el segundo (cualquiera puede quedar vacío)",
+      "pileChoose": "Elige un montón: {{do}}",
+      "topOrPay": "¿Cuáles pones en la parte superior de tu biblioteca (la última que elijas queda arriba)? Pagas {{n}} vidas por cada una de las otras",
       "preventSource": "Elige una fuente: se previene el próximo daño que haría este turno",
       "preventSourceYou": "Elige una fuente: se previene el próximo daño que te haría este turno",
       "search": "Busca en tu biblioteca {{what}}{{goes}}",
@@ -2571,6 +2604,14 @@
       "digTake": "Mira las {{x}} de arriba y toma {{max}}{{kind}}",
       "digUpTo": "Mira las {{x}} de arriba y toma hasta {{max}}{{kind}}",
       "kindOf": "({{what}})",
+      "searchPlayer": "Busca en {{zones}} de {{whose}}: toma hasta {{n}} (solo tú ves estas cartas)",
+      "searchPlayerNone": "Busca en {{zones}} de {{whose}}: no hay nada que tomar (solo tú ves estas cartas)",
+      "lookFaceDown": "Mira la carta boca abajo (solo tú la ves)",
+      "miracleReveal": "{{card}} es la primera carta que robas este turno: ¿la muestras para lanzarla por su coste de miracle, {{cost}}?",
+      "deciding": "Una decisión",
+      "searchPlayerNamed": "Busca en {{zones}} de {{whose}}: toma hasta {{n}} con el nombre {{name}} (solo tú ves estas cartas)",
+      "drawInstead": "Vas a robar una carta: ¿la robas o la reemplazas?",
+      "drawInsteadOf": "Vas a robar una carta (faltan {{n}} por robar): ¿la robas o la reemplazas?",
       "lookHand": "Mira la mano de {{whose}}",
       "lookTopYours": "Mira la carta superior de tu biblioteca",
       "lookTopOf": "Mira la carta superior de la biblioteca de {{whose}}",
@@ -2608,7 +2649,8 @@
       "upkeepPay": "Cumulative upkeep: {{cost}} por {{card}} ({{n}} contadores age) o sacrifícalo",
       "upkeepPay_one": "Cumulative upkeep: {{cost}} por {{card}} ({{n}} contador age) o sacrifícalo",
       "damageTo": "{{x}} de daño a {{to}}",
-      "countersTo": "{{x}} contador(es) {{counter}} en {{to}}"
+      "countersTo": "{{x}} contador(es) {{counter}} en {{to}}",
+      "ringBearer": "El Anillo te tienta — ¿qué criatura es tu portador del Anillo?"
     },
     "creatureNow": {
       "creature": "criatura {{pt}}",
@@ -2724,7 +2766,10 @@
         "prepared": " · preparada",
         "bestowed": " · otorgada",
         "renowned": " · renombrada",
-        "and": "y"
+        "and": "y",
+        "solved": " · resuelto",
+        "harnessed": " · dominada",
+        "ringBearer": " · portador del Anillo"
       },
       "cantPlayer": {
         "life_change": "Su total de vidas no puede cambiar",
@@ -2753,7 +2798,9 @@
         "be_targeted": "No puede ser objetivo",
         "be_regenerated": "No puede regenerarse",
         "be_countered": "No puede ser contrarrestada",
-        "have_counters_put": "No se le pueden poner contadores"
+        "have_counters_put": "No se le pueden poner contadores",
+        "be_attacked": "No puede ser atacado",
+        "be_turned_face_up": "No se puede poner boca arriba"
       },
       "printed": "impreso",
       "printedPt": "impresa {{pt}}",
@@ -2769,7 +2816,18 @@
       "showEmblem": "Mostrar el emblema",
       "nothingYet": "Todavía nada más que vidas.",
       "nothing": "Nada más que vidas.",
-      "addCounter": "Añadir un contador"
+      "addCounter": "Añadir un contador",
+      "ringBearer": "Portador del Anillo",
+      "ringTempted_one": "El Anillo le ha tentado una vez",
+      "ringTempted": "El Anillo le ha tentado {{n}} veces",
+      "ringBearerIs": "Portador: {{name}}",
+      "ringNoBearer": "sin portador ahora",
+      "ringLevel": {
+        "1": "legendario, y no lo pueden bloquear criaturas con más fuerza",
+        "2": "al atacar: roba y luego descarta",
+        "3": "cada criatura que lo bloquee se sacrifica al final del combate",
+        "4": "su daño de combate a un jugador: cada oponente pierde 3 vidas"
+      }
     },
     "whyNot": {
       "onlyBattlefield": "esa habilidad solo funciona en el campo de batalla",
@@ -2792,6 +2850,7 @@
       "sameTarget": "no se puede elegir dos veces el mismo objetivo",
       "chooseTargets": "elige {{n}} objetivos",
       "chooseTargetsTo": "elige de {{n}} a {{m}} objetivos",
+      "snowShort": "{S} solo se paga con maná de una fuente nevada, y el maná pagado no lo es en cantidad suficiente",
       "snow": "{S} solo se paga con maná de una fuente nevada, y no controlas ninguna",
       "manaShort": "el maná que elegiste ({{have}}) no paga {{cost}}: elige otras fuentes, o no pagues",
       "isLand": "{{name}} es una tierra: se juega, no se lanza",
@@ -2873,7 +2932,9 @@
       "otherChoice": "esa habilidad es de {{name}}, que no se eligió",
       "tapAnother": "necesitas otra criatura enderezada que girar",
       "sacrificeNames": "necesita sacrificar {{n}} con nombres distintos",
-      "noReveal": "no tienes en la mano nada que mostrar para ello ({{what}})"
+      "noReveal": "no tienes en la mano nada que mostrar para ello ({{what}})",
+      "timesTurn": "solo se activa {{n}} veces cada turno",
+      "faceUpStopped": "No se puede poner boca arriba ({{name}})"
     },
     "sheets": {
       "emblemSub": "Emblema · se queda el resto de la partida",
@@ -3202,6 +3263,7 @@
       "anyMana": "con maná de cualquier tipo",
       "limit": "solo {{n}} de estas cartas",
       "limit_one": "solo una de estas cartas",
+      "onlyIf": "solo si {{cond}}",
       "forLife": "pagando vidas iguales a su valor de maná",
       "laterTurn": "desde un turno posterior",
       "regenFrom": "un escudo de regeneración de {{name}}",
@@ -3353,7 +3415,16 @@
       "capAttackWhomOne": "No puede atacar a {{whom}} más de 1 criatura en este combate",
       "capAttackOne": "No puede atacar más de 1 criatura en este combate",
       "capBlockOne": "{{name}} no puede bloquear con más de 1 criatura en este combate",
-      "capThemOne": "No puede atacarle más de 1 criatura en cada combate"
+      "capThemOne": "No puede atacarle más de 1 criatura en cada combate",
+      "cantAttackPhase": "{{name}} no puede atacar en esta fase de combate: solo pueden {{what}}",
+      "cantBeAttacked": "{{name}} no puede ser atacado",
+      "capAll": "No pueden atacar más de {{n}} criaturas en cada combate",
+      "capAllOne": "No puede atacar más de 1 criatura en cada combate",
+      "capBlocks": "No puede bloquear con más de {{n}} criaturas en cada combate",
+      "capBlocksOne": "No puede bloquear con más de 1 criatura en cada combate",
+      "onlyAttack": "En esta fase de combate solo pueden atacar {{what}}",
+      "onlyAttackNext": "En el combate adicional solo pueden atacar {{what}}",
+      "mustAttackSeat": "Las criaturas deben atacar a {{name}} en cada combate si pueden"
     },
     "sa": {
       "none": {
@@ -3364,6 +3435,7 @@
         "offering": "Sin offering",
         "mana": "Pagar con maná",
         "none": "Ninguna",
+        "reveal": "No mostrarla",
         "blocks": "No bloquear",
         "sacrifice": "No sacrificar nada",
         "land": "Ninguna tierra",
@@ -3438,6 +3510,10 @@
       "totalOver": "Pasa del total: quita una para confirmar",
       "totalShort": "Aún no alcanza: elige más para confirmar",
       "noCast": "{{name}} no se puede lanzar ahora: {{why}}. Si lo eliges, no se lanza.",
+      "drawnSoFar": "Hasta ahora robaste: {{names}}",
+      "untappedNow": "Tu turno ya empezó: tus permanentes ya están enderezados.",
+      "nameTyped": "Cualquier carta: nombra “{{name}}”",
+      "typeName": "Escribe el nombre de una carta",
       "result": "Resultado: {{n}}",
       "resultRange": "Resultado: de {{min}} a {{max}}",
       "topIs": "Carta de arriba: {{name}}",

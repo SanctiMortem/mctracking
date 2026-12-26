@@ -21,6 +21,7 @@ import type { Amount, Condition, Cost, Effect, ObjectSpec, Who } from '@/rules/b
 import type { CharsOf } from '@/rules/engine/characteristics';
 import { evalAmount, evalCondition, type CondEnv } from '@/rules/engine/conditions';
 import type { EngineView } from '@/rules/engine/run';
+import { fitsObject, objInfo } from '@/rules/engine/objects';
 import { searchCandidates } from '@/rules/engine/search';
 import { isPlaceholder } from '@/game/view';
 
@@ -101,12 +102,19 @@ function zoneSeats(spec: ObjectSpec, cx: UsefulCtx): SeatId[] | null {
   return null;
 }
 
+/** The cards in graveyards that fit a description, whoever's they are. */
+export const inYards = (spec: ObjectSpec, cx: Pick<UsefulCtx, 'view' | 'seat'>): string[] => cx.view.players.flatMap((p) => p.zones.graveyard).filter((i) => {
+  const o = cx.view.cards[i] ? objInfo(cx.view, i) : null;
+  return !!o && fitsObject({ ...spec, quantifier: 'a', zone: undefined, owner: undefined, controller: undefined, noun: undefined }, o, { controller: cx.seat }) !== false;
+});
+
 /**
  * How many objects fit `spec` now, by the engine's own count; null when it can't tell (a quantifier about a
  * particular object, a hidden zone that isn't empty, a description the matcher can't decide).
  */
 export function fittingCount(spec: ObjectSpec, cx: UsefulCtx): number | null {
   if (!COUNTABLE.has(spec.quantifier)) return null;
+  if (spec.zones) return spec.zones.every((z) => fittingCount({ ...spec, zones: undefined, zone: z }, cx) === 0) ? 0 : null;
   const zone = spec.zone ?? 'battlefield';
   if (zone === 'stack') return null;
   // "With total mana value 3 or less": each of them has that much or less, and that is all that matters for "none at all".
@@ -205,6 +213,14 @@ function nothingOf(e: Effect, cx: UsefulCtx): string | null {
     case 'damage': {
       if (amountNow(e.amount, cx) === 0) return 'no damage';
       return isSpec(e.to) ? none(e.to, 'nothing to deal the damage to') : null;
+    }
+    // The card worth more than what is given up (mine), or less than what they lose (theirs), by mana value.
+    case 'trade_for_card': {
+      const mv = (i: string) => cx.view.defs[cx.view.cards[i]?.defId]?.manaValue ?? 0;
+      const fields = cx.view.players.flatMap((p) => p.zones.battlefield).filter((i) => { const o = cx.chars(i); return !!o && fitsObject({ ...e.a, quantifier: 'a' }, o, { controller: cx.seat, sourceIid: cx.sourceIid }) !== false; });
+      const yards = inYards(e.b, cx);
+      const good = fields.some((x) => { const seat = cx.view.cards[x]?.controller; return yards.some((y) => cx.view.cards[y]?.owner === seat && (seat === cx.seat ? mv(y) > mv(x) : mv(x) > mv(y))); });
+      return good ? null : 'no swap worth making';
     }
     case 'fight': return fittingCount(e.a, cx) === 0 || fittingCount(e.b, cx) === 0 ? 'nothing to fight' : null;
     case 'sacrifice': {
@@ -437,6 +453,12 @@ export function costProblem(costs: Cost[] | undefined, cx: UsefulCtx): string | 
         if (n && zone !== 'battlefield' && cx.sourceIid && cx.view.players[cx.seat]?.zones[zone as 'graveyard']?.includes(cx.sourceIid)) n -= 1;
         const need = c.kind === 'exile' && c.amount !== undefined ? amountNow(c.amount, cx) ?? 1 : typeof what.count === 'number' ? what.count : what.quantifier === 'any_number' ? 0 : 1;
         if (n !== null && n < need) return `nothing to ${c.kind.replace(/_/g, ' ')} for its cost`;
+        break;
+      }
+      case 'behold': {
+        // 701.4a: one on the battlefield or, by its printed characteristics, in hand.
+        const inHand = (cx.view.players[cx.seat]?.zones.hand ?? []).some((i) => { const o = i !== cx.sourceIid && cx.view.cards[i] ? objInfo(cx.view, i) : null; return !!o && fitsObject({ ...c.what, quantifier: 'a', noun: undefined, zone: undefined, controller: undefined }, o, { controller: cx.seat }) !== false; });
+        if (!inHand && fittingCount({ ...c.what, quantifier: 'a', controller: 'you' }, cx) === 0) return 'nothing to behold for its cost';
         break;
       }
       case 'discard': {

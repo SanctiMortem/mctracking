@@ -57,7 +57,15 @@ export interface AskData {
   optionResults?: [number, number][];
   /** Cards a yes casts, with where they are: the engine says beside it which of them couldn't be cast now, and why (`noCast`). */
   casts?: Record<string, string>;
+  /** They would be cast with this face up (712.11: "cast it transformed"). */
+  castFace?: number;
+  /** What the other seats read instead, when the question itself would tell them about a hidden card. */
+  quiet?: { text: string; ask: Ask };
   noCast?: Record<string, string>;
+  /** The cards this player has drawn or found so far in what is being done, by name: the table doesn't show them yet (121.2). */
+  drawn?: string[];
+  /** A new turn began in what is being done (502.3): these permanents of the player asked are untapped by now, though the table still shows them tapped. */
+  untapped?: string[];
 }
 
 export const askKey = (key: string, p?: Record<string, AskParam>, more?: Omit<Ask, 'key' | 'p'>): Ask => ({ key, ...(p ? { p } : {}), ...(more ?? {}) });

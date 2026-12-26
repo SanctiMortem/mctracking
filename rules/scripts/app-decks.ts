@@ -13,7 +13,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { neon } from '@neondatabase/serverless';
 
-const OUT = path.join(__dirname, '..', 'data', 'generated', 'app-decks.json');
+/** APP_DECKS: write (and let the sims read) another file, so an export in use by other sessions isn't replaced. */
+const OUT = process.env.APP_DECKS ?? path.join(__dirname, '..', 'data', 'generated', 'app-decks.json');
 
 async function main() {
   const url = process.env.DATABASE_URL;

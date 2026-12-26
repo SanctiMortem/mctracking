@@ -47,8 +47,8 @@ test('the land the question named is the land that enters', () => {
     const named = GARDENS.find((n) => g.question!.text.includes(n))!;
     expect(named).toBeTruthy();
     // How the library was shuffled is told to nobody, the seat asked included.
-    expect(g.snap.private['1'].drawn!.length).toBeGreaterThan(0);
-    for (const v of [0, 1, null]) expect(JSON.stringify(viewFor(g.t, v))).not.toContain('"drawn"');
+    expect((g.snap.pending as { rolls?: number[] }).rolls!.length).toBeGreaterThan(0);
+    for (const v of [0, 1, null]) expect(JSON.stringify(viewFor(g.t, v))).not.toContain('"rolls"');
     g.act({ kind: 'answer', seat: 1, answer: true });
     expect(g.field(named, 1)).toHaveLength(1);
     expect(g.t.players[1].life).toBe(38);

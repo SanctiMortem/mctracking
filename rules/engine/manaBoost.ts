@@ -8,6 +8,7 @@
  *    don't use the stack (605.4a): the mana is added at once, as the ability that triggered them resolves.
  * "A land" means lands only (a Treasure isn't one); "a permanent" includes Treasures.
  */
+import { watch } from '../stack/watch';
 import { publicName } from '@/game/faceDown';
 import type { SeatId } from '@/game/types';
 import type { Effect } from '../behaviour/types';
@@ -151,6 +152,7 @@ export function manaFromTapping(view: EngineView, behaviourOf: BehaviourOf, seat
         for (const x of extra.choose) choose.push({ seat: who, name: name(src), ...x });
         extras[String(who)] = addPool(extras[String(who)], extra.pool);
         from.push({ seat: who, iid: src, face, index, n: poolTotal(extra.pool) + open });
+        watch.mana?.(src, face, index);
         why.push(`${name(src)} adds ${poolTotal(extra.pool) + open} more`);
       }
     }
