@@ -5,13 +5,7 @@
  *    same rule as every other stats screen), their full event log, and runs
  *    the pure calculations in leaderboards.ts.
  */
-import { and, eq, inArray } from 'drizzle-orm';
-
-import { matchEvents } from '@/db/schema';
-import { db } from '@/services/db';
-import { isMissingKillerSchemaError } from '@/services/deathKillers';
-
-import { BOARDS, buildLeaderboards, type BoardDef, type Boards, type LeaderEvent, type LeaderMatch } from './leaderboards';
+import { BOARDS, buildLeaderboards, type BoardDef, type Boards } from './leaderboards';
 import { loadStatsMatches, type StatsScope } from './load';
 import type { Color } from './types';
 
@@ -26,60 +20,10 @@ export interface LeaderboardsPayload {
   coverage: ReturnType<typeof buildLeaderboards>['coverage'];
 }
 
-const CHUNK = 200;
-
-async function loadEvents(matchIds: string[]): Promise<Map<string, LeaderEvent[]>> {
-  const out = new Map<string, LeaderEvent[]>();
-  for (let i = 0; i < matchIds.length; i += CHUNK) {
-    const ids = matchIds.slice(i, i + CHUNK);
-    const base = {
-      id: matchEvents.id,
-      matchId: matchEvents.matchId,
-      participationId: matchEvents.participationId,
-      eventType: matchEvents.eventType,
-      delta: matchEvents.delta,
-      createdAt: matchEvents.createdAt,
-      commanderIdSource: matchEvents.commanderIdSource,
-      turnDurationSeconds: matchEvents.turnDurationSeconds,
-    };
-    const where = and(inArray(matchEvents.matchId, ids), eq(matchEvents.isUndone, false));
-    type Row = { [K in keyof typeof base]: any } & { killerParticipationId?: string | null; deathCause?: 'opponent' | 'self' | null };
-    let rows: Row[];
-    try {
-      rows = await db
-        .select({ ...base, killerParticipationId: matchEvents.killerParticipationId, deathCause: matchEvents.deathCause })
-        .from(matchEvents)
-        .where(where);
-    } catch (e) {
-      // A database without the "Killed by" columns: same events, no marked killers.
-      if (!isMissingKillerSchemaError(e)) throw e;
-      rows = await db.select(base).from(matchEvents).where(where);
-    }
-    for (const r of rows) {
-      const list = out.get(r.matchId) ?? [];
-      list.push({
-        id: r.id,
-        participationId: r.participationId,
-        type: r.eventType,
-        delta: r.delta,
-        at: r.createdAt,
-        commanderIdSource: r.commanderIdSource ?? null,
-        killerParticipationId: r.killerParticipationId ?? null,
-        deathCause: r.deathCause ?? null,
-        turnDurationSeconds: r.turnDurationSeconds ?? null,
-      });
-      out.set(r.matchId, list);
-    }
-  }
-  return out;
-}
-
 export async function getLeaderboards(userId: string, groupId?: string | null): Promise<LeaderboardsPayload> {
   const scope: StatsScope = groupId ? { kind: 'group', groupId } : { kind: 'personal', userId };
-  const loaded = await loadStatsMatches(scope, { events: false });
-  const events = await loadEvents(loaded.matches.map((m) => m.id));
-  const matches: LeaderMatch[] = loaded.matches.map((m) => ({ ...m, events: events.get(m.id) ?? [] }));
-  const result = buildLeaderboards(matches);
+  const loaded = await loadStatsMatches(scope, { events: true, art: true });
+  const result = buildLeaderboards(loaded.matches);
 
   // Deleted decks and players drop out of every board.
   const keep = (boards: Boards, alive: (id: string) => boolean): Boards => {
