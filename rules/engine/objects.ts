@@ -222,6 +222,9 @@ export function offTheBattlefield(spec: ObjectSpec | undefined): boolean {
   return !!spec.anyOf?.length && spec.anyOf.every((alt) => !!alt.zone && alt.zone !== 'battlefield');
 }
 
+/** "Each other creature you control" asked about one object: "another" (never the source itself), else plain "a". */
+export const singly = (spec: ObjectSpec): 'a' | 'another' => (/another/.test(spec.quantifier) ? 'another' : 'a');
+
 /** Does `obj` fit `spec` from this perspective? null = the engine can't tell (`p.unsure` gets the reason). */
 export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): boolean | null {
   const dunno = (why: string): null => { if (p.unsure && !p.unsure.includes(why)) p.unsure.push(why); return null; };

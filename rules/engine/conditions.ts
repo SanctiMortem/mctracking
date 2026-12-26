@@ -14,7 +14,7 @@ import type { Amount, Condition, ObjectSpec, Who } from '../behaviour/types';
 import { currentPT, type RulesOverlay } from '../state/overlay';
 import type { TriggerContext } from '../stack/stack';
 import { castsThisTurn, matches, type TurnMemory } from '../stack/triggers';
-import { compare, fitsObject, hasType, objInfo, statOf, type ObjInfo } from './objects';
+import { compare, fitsObject, hasType, objInfo, singly, statOf, type ObjInfo } from './objects';
 
 export interface CondEnv {
   table: TableState;
@@ -150,7 +150,7 @@ function offBattlefield(spec: ObjectSpec, env: CondEnv, pick?: SeatId): (ObjInfo
       // "cards exiled with this" (607.2a): the links the engine keeps.
       // (702.75a: the card a permanent's hideaway hid is exiled with it too.)
       const o = zone === 'exile' && spec.exiledWith && env.overlay ? { ...seen, exiledWith: [...(env.overlay.exiledWith?.[iid] ? [env.overlay.exiledWith[iid]] : []), ...Object.entries(env.overlay.hidden ?? {}).filter(([, x]) => x === iid).map(([src]) => src)] } : seen;
-      const m = fitsObject({ ...spec, quantifier: 'a', zone: undefined, controller: undefined, owner: undefined, noun: spec.noun === 'card' ? undefined : spec.noun, count: undefined }, o, { controller: env.controller, sourceIid: env.sourceIid, thatIid: env.context?.iid, thatPlayer: env.context?.player });
+      const m = fitsObject({ ...spec, quantifier: singly(spec), zone: undefined, controller: undefined, owner: undefined, noun: spec.noun === 'card' ? undefined : spec.noun, count: undefined }, o, { controller: env.controller, sourceIid: env.sourceIid, thatIid: env.context?.iid, thatPlayer: env.context?.player });
       if (m === true) out.push(o); else if (m === null) out.push(null);
     }
   }
@@ -176,7 +176,7 @@ function count(spec: ObjectSpec, env: CondEnv, pick?: SeatId): number | null {
     if (!o) continue;
     if (controller !== undefined && o.controller !== controller) continue;
     // "another creature" doesn't count the source itself.
-    const m = fitsObject({ ...s, quantifier: s.quantifier === 'this' || s.quantifier === 'that' || s.quantifier === 'another' || s.quantifier === 'enchanted' || s.quantifier === 'equipped' ? s.quantifier : 'a' }, o, {
+    const m = fitsObject({ ...s, quantifier: s.quantifier === 'this' || s.quantifier === 'that' || s.quantifier === 'enchanted' || s.quantifier === 'equipped' ? s.quantifier : singly(s) }, o, {
       // "If this is attached to a creature you control": attached to nothing, there is no enchanted creature (303.4).
       attachedTo: env.sourceIid ? env.table.cards[env.sourceIid]?.attachedTo ?? null : undefined,
       controller: env.controller, sourceIid: env.sourceIid, thatIid: env.context?.iid, thatPlayer: env.context?.player,
@@ -202,7 +202,7 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
   const each = (spec: ObjectSpec) => env.table.players.flatMap((p) => p.zones.battlefield).flatMap((iid) => {
     const o = info(env, iid);
     if (!o) return [];
-    const m = fitsObject({ ...spec, quantifier: spec.quantifier === 'this' || spec.quantifier === 'that' ? spec.quantifier : 'a' }, o, { controller: env.controller, sourceIid: env.sourceIid, thatIid: env.context?.iid, thatPlayer: env.context?.player });
+    const m = fitsObject({ ...spec, quantifier: spec.quantifier === 'this' || spec.quantifier === 'that' ? spec.quantifier : singly(spec) }, o, { controller: env.controller, sourceIid: env.sourceIid, thatIid: env.context?.iid, thatPlayer: env.context?.player });
     return m === true ? [o] : m === null ? [null] : [];
   });
   // X: the value chosen as the spell was cast (107.3), for the spell or the permanent it became.
