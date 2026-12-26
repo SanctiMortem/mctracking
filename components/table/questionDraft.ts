@@ -17,3 +17,10 @@ export const draftPicks = (key: string | null): string[] | null => (key ? drafts
 export function setDraftPicks(key: string | null, picked: string[]) {
   if (key) drafts.set(key, { away: [], num: '0', ...drafts.get(key), picked });
 }
+
+/** The amounts of a "how many at each?" question, kept the same way. Only the last question's. */
+let split: { key: string; amounts: number[] } | null = null;
+export const draftAmounts = (key: string | undefined): number[] | null => (key && split?.key === key ? split.amounts : null);
+export function setDraftAmounts(key: string | null | undefined, /** null: answered, forget them. */ amounts: number[] | null) {
+  if (key) split = amounts && { key, amounts };
+}
