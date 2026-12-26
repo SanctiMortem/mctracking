@@ -135,6 +135,8 @@ export interface RulesOverlay {
   orderChoice?: Record<string, { set: string; order: string[] }>;
   /** Players who have the city's blessing (ascend, 702.131c), for the rest of the game. */
   cityBlessing?: Record<string, true>;
+  /** How many times the Ring has tempted each player this game (701.54c). */
+  ringTempted?: Record<string, number>;
   seq: number;
 }
 
@@ -186,6 +188,8 @@ export type OverlayEvent =
   | { type: 'extra_turn'; seat: SeatId; used?: boolean; /** The card that gave it, by name. */ source?: string; /** With `used`: dropped, not taken (its player left the game). */ gone?: boolean; /** "During that turn, power-up abilities can't be activated." */ noPowerUp?: boolean }
   /** `seat` gets the city's blessing for the rest of the game (ascend, 702.131). */
   | { type: 'city_blessing'; seat: SeatId }
+  /** The Ring tempts `seat` (701.54), or by hand: `delta` times more or fewer. */
+  | { type: 'ring_tempted'; seat: SeatId; delta?: number }
   | { type: 'player_effect'; effect: Omit<PlayerEffect, 'seq'> }
   /** A one-shot effect on a player is used up ("the next spell you cast this turn costs less"): by its `seq`. */
   | { type: 'player_effect_remove'; seq: number }
@@ -573,6 +577,8 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
       return { ...o, seq, mainPhases: (o.mainPhases ?? 0) + 1, ...(o.combatOnly ? { combatOnly: undefined } : {}) };
     case 'city_blessing':
       return { ...o, seq, cityBlessing: { ...(o.cityBlessing ?? {}), [String(e.seat)]: true } };
+    case 'ring_tempted':
+      return { ...o, seq, ringTempted: { ...(o.ringTempted ?? {}), [String(e.seat)]: Math.max(0, (o.ringTempted?.[String(e.seat)] ?? 0) + (e.delta ?? 1)) } };
     case 'turn_started':
       return { ...o, seq, ...(e.seat !== undefined && e.turn !== undefined ? { turnStarts: { ...(o.turnStarts ?? {}), [String(e.seat)]: e.turn } } : {}), pumps: o.pumps.filter((p) => !ends(p, e)), ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}), ...(o.playerEffects ? { playerEffects: o.playerEffects.filter((x) => !ends(x, e)) } : {}), ...(o.noPowerUpNext && e.turn !== undefined ? { noPowerUpNext: false, noPowerUpTurn: e.turn } : {}), ...(e.orderFrom !== undefined ? { orderFrom: e.orderFrom ?? undefined } : {}), ...(e.turn !== undefined && o.mainPhases ? { mainPhases: 0 } : {}) };
     case 'effect':

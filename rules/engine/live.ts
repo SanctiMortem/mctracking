@@ -5780,6 +5780,7 @@ function swapOverlaySeats(o: RulesOverlay, sw: (s: SeatId) => SeatId): RulesOver
     ...(o.playerEffects ? { playerEffects: o.playerEffects.map((e) => ({ ...e, seat: sw(e.seat), ...(e.by !== undefined ? { by: sw(e.by) } : {}) })) } : {}),
     ...(o.skips ? { skips: o.skips.map((s) => ({ ...s, seat: sw(s.seat) })) } : {}),
     ...(o.cityBlessing ? { cityBlessing: bySeat(o.cityBlessing) } : {}),
+    ...(o.ringTempted ? { ringTempted: bySeat(o.ringTempted) } : {}),
     ...(o.extraTurns ? { extraTurns: o.extraTurns.map(sw) } : {}),
     ...(o.orderFrom !== undefined ? { orderFrom: sw(o.orderFrom) } : {}),
     // What happened this turn ("lost 3 life", lands played, "if you gained life"), and what is coming up later: whose it is.
@@ -5823,7 +5824,7 @@ export function swapActionSeats(action: RulesAction, a: SeatId, b: SeatId): Rule
       const ed = action.edit;
       const edit: HandEdit | undefined = !ed ? undefined
         : ed.what === 'control' ? { ...ed, to: sw(ed.to) }
-        : ed.what === 'extra_turn' || ed.what === 'skip' || ed.what === 'city_blessing' ? { ...ed, who: sw(ed.who) }
+        : ed.what === 'extra_turn' || ed.what === 'skip' || ed.what === 'city_blessing' || ed.what === 'ring_tempted' ? { ...ed, who: sw(ed.who) }
         : ed.what === 'forget_order' ? { ...ed, key: ed.key.replace(/\|(-?\d+)$/, (_m, s: string) => `|${sw(Number(s))}`) }
         : ed;
       // A player chosen for a card ("choose an opponent") is a seat number too.

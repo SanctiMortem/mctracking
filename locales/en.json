@@ -1551,7 +1551,9 @@
       "countersExile": "Counters…",
       "countersExileHint": "time (suspend), void",
       "solved": "Solved",
-      "harnessed": "Harnessed"
+      "harnessed": "Harnessed",
+      "ringBearer": "Ring-bearer",
+      "ringTempted": "Times the Ring tempted them"
     },
     "handShown": {
       "theirs": "{{name}}'s hand, shown to you · {{n}}",
@@ -2600,7 +2602,8 @@
       "upkeepPay": "Cumulative upkeep — pay {{cost}} for {{card}} ({{n}} age counters), or sacrifice it",
       "upkeepPay_one": "Cumulative upkeep — pay {{cost}} for {{card}} ({{n}} age counter), or sacrifice it",
       "damageTo": "{{x}} damage to {{to}}",
-      "countersTo": "{{x}} {{counter}} counter(s) on {{to}}"
+      "countersTo": "{{x}} {{counter}} counter(s) on {{to}}",
+      "ringBearer": "The Ring tempts you — which creature is your Ring-bearer?"
     },
     "creatureNow": {
       "creature": "creature {{pt}}",
@@ -2718,7 +2721,8 @@
         "renowned": " · renowned",
         "and": "and",
         "solved": " · solved",
-        "harnessed": " · harnessed"
+        "harnessed": " · harnessed",
+        "ringBearer": " · Ring-bearer"
       },
       "cantPlayer": {
         "life_change": "Life total can't change",
@@ -2765,7 +2769,18 @@
       "showEmblem": "Show the emblem",
       "nothingYet": "Nothing but life yet.",
       "nothing": "Nothing but life.",
-      "addCounter": "Add a counter"
+      "addCounter": "Add a counter",
+      "ringBearer": "Ring-bearer",
+      "ringTempted_one": "The Ring has tempted them once",
+      "ringTempted_other": "The Ring has tempted them {{n}} times",
+      "ringBearerIs": "Ring-bearer: {{name}}",
+      "ringNoBearer": "no Ring-bearer now",
+      "ringLevel": {
+        "1": "legendary, and creatures with more power can't block it",
+        "2": "when it attacks: draw, then discard",
+        "3": "each creature blocking it is sacrificed at end of combat",
+        "4": "its combat damage to a player: each opponent loses 3 life"
+      }
     },
     "whyNot": {
       "onlyBattlefield": "that ability works only on the battlefield",

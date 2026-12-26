@@ -99,10 +99,10 @@ export function combatDamageOf(view: EngineView, behaviourOf: BehaviourOf, chars
  * Numbers a static's filter compares with, worked out from the table now (509.1b: a restriction is checked
  * as blockers are declared, with current characteristics): "creatures with power less than this one's".
  */
-const amountFor = (ctx: Ctx, s: ActiveStatic) => (a: Amount) =>
-  evalAmount(a, { table: ctx.view.table, overlay: ctx.view.overlay, controller: s.controller, sourceIid: s.sourceIid, memory: ctx.view.overlay.memory, infoOf: ctx.chars });
-/** covers() with the numbers worked out (amountFor). */
-const coversNow = (ctx: Ctx, spec: Parameters<typeof covers>[0], obj: Chars, s: ActiveStatic) => covers(spec, obj, s, amountFor(ctx, s));
+const amountFor = (ctx: Ctx, s: ActiveStatic, that?: string) => (a: Amount) =>
+  evalAmount(a, { ...(that ? { context: { iid: that } } : {}), table: ctx.view.table, overlay: ctx.view.overlay, controller: s.controller, sourceIid: s.sourceIid, memory: ctx.view.overlay.memory, infoOf: ctx.chars });
+/** covers() with the numbers worked out (amountFor); `that`: the creature the restriction is about ("with greater power" than it). */
+const coversNow = (ctx: Ctx, spec: Parameters<typeof covers>[0], obj: Chars, s: ActiveStatic, that?: string) => covers(spec, obj, s, amountFor(ctx, s, that));
 
 /** Statics of `kind` that apply to `iid` (and are certain), plus uncertain ones as warnings. */
 function staticsOn(ctx: Ctx, iid: string, test: (s: ActiveStatic) => boolean, warn: string[]): ActiveStatic[] {
@@ -620,7 +620,7 @@ function blockProblem(ctx: Ctx, blocker: Chars, attacker: Chars, warn: string[])
     if (s.effect.detail === 'more_than_one') continue; // judged over the whole declaration
     if (s.effect.unless) { warn.push(`${ctx.name(s.sourceIid)}: ${a} can't be blocked unless ${costWords(s.effect.unless)} is paid — the engine doesn't ask for it (509.1d): pay it by hand as ${b} blocks, or don't block`); continue; }
     if (!s.effect.by) return `${a} can't be blocked (${ctx.name(s.sourceIid)})`;
-    const m = coversNow(ctx, s.effect.by, blocker, s);
+    const m = coversNow(ctx, s.effect.by, blocker, s, attacker.iid);
     if (m === null) warn.push(`${ctx.name(s.sourceIid)}: check whether ${b} may block ${a}`);
     // "Can't be blocked except by creatures with haste" (Gingerbrute, Tin Street Dodger): the exception is the reason.
     else if (m) return `${a} can't be blocked ${s.effect.by.lacksKeyword ? `except by creatures with ${s.effect.by.lacksKeyword}, and ${b} has no ${s.effect.by.lacksKeyword}` : `by ${b}`} (${ctx.name(s.sourceIid)})`;

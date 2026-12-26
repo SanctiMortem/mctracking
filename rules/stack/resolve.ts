@@ -1720,8 +1720,13 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   /** A part of a description the engine couldn't check: said once, as something for the players to check. */
   const unsureFilter = (why: string) => { if (!unsureSaid.has(why)) { unsureSaid.add(why); out.manual.push(`${item.source.name}: the engine can't check ${why} — check by hand that what it affects fits`); } };
   /** A creature this item itself just suspected counts as suspected for its later effects (608.2c: "suspect …, then goad all suspected creatures"). */
-  const withOwnMarks = (iid: string, spec: ObjectSpec): ObjectSpec => (spec.is?.includes('suspected') && out.tableEvents.some((ev) => ev.type === 'choose' && ev.iid === iid && ev.key === 'suspected' && !!ev.value)
+  const withOwnMarks = (iid: string, given: ObjectSpec): ObjectSpec => {
+    // The same for the Ring-bearer it just chose, and the one that no longer is (701.54a).
+    const bearer = given.is?.includes('ring_bearer') ? out.tableEvents.filter((ev) => ev.type === 'choose' && ev.iid === iid && ev.key === 'ringBearer').at(-1) : undefined;
+    const spec = !bearer ? given : bearer.type === 'choose' && bearer.value ? { ...given, is: given.is!.filter((x) => x !== 'ring_bearer') } : { ...given, types: ['no longer the Ring-bearer'] };
+    return (spec.is?.includes('suspected') && out.tableEvents.some((ev) => ev.type === 'choose' && ev.iid === iid && ev.key === 'suspected' && !!ev.value)
     ? { ...spec, is: spec.is.filter((x) => x !== 'suspected') } : spec);
+  };
   const fits = (iid: string, spec: ObjectSpec, controller: SeatId) => fitsSpec(table, iid, withOwnMarks(iid, spec), controller, zoneNow, { exiledNow, overlay: ctx.overlay, charsOf: ctx.charsOf, sourceIid: item.source.iid, unsure: unsureFilter, chosen: chosenNow, ...(item.cast ? { cast: item.cast } : {}), context, amount: (a) => amount(a) });
 
   /**
@@ -2238,6 +2243,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     }
     // 702.131b-c: a player with ascend has the blessing the moment they control ten permanents, in the middle of a
     // resolution too, and keeps it whatever its later instructions do.
+    // 701.54c: this resolution's own temptation counts too ("the Ring tempts you. Then if it has tempted you two or more times").
+    if (c.kind === 'ring_tempted' && ctx.overlay) return (ctx.overlay.ringTempted?.[String(me)] ?? 0) + out.overlayEvents.filter((ev) => ev.type === 'ring_tempted' && ev.seat === me).length >= c.atLeast;
     if (c.kind === 'city_blessing' && ctx.overlay) {
       if (ctx.overlay.cityBlessing?.[String(me)] || out.overlayEvents.some((ev) => ev.type === 'city_blessing' && ev.seat === me)) return true;
       const board = out.tableEvents.length ? ctx.boardSoFar?.(out.tableEvents, out.overlayEvents) : undefined;

@@ -20,6 +20,7 @@ import { evalAmount } from '@/rules/engine/conditions';
 import { roomOf } from '@/rules/engine/designations';
 import { halvesOf, layoutOf } from '@/rules/engine/halves';
 import { liveStatics, ruleSource, whoCoversSeat } from '@/rules/engine/restrictions';
+import { bearerOf, ringOf } from '@/rules/engine/ring';
 import type { BehaviourOf } from '@/rules/engine/run';
 
 import type { TypeChip } from './cardIcons';
@@ -151,9 +152,15 @@ export function playerBadges(state: TableState, seat: SeatId, behaviourOf?: Beha
   if (state.monarch === seat) out.push({ key: 'monarch', chip: '👑', line: tw('st.monarch') });
   if (state.initiative === seat) out.push({ key: 'initiative', chip: '🏰', line: tw('st.initiative') });
   if (o.cityBlessing?.[String(seat)]) out.push({ key: 'city', chip: '🏛', line: tw('st.city') });
+  // 701.54: how many times the Ring has tempted them, who their Ring-bearer is, and what the emblem does by now.
+  const tempted = o.ringTempted?.[String(seat)] ?? 0;
+  if (tempted) {
+    const bearer = bearerOf(state, seat), ring = ringOf(state, seat);
+    out.push({ key: 'ring', chip: `💍 ${tempted}`, ...(ring ? { iid: ring } : {}), line: [twn('st.ringTempted', tempted), bearer ? tw('st.ringBearerIs', { name: seenName(state, bearer, 0) }) : tw('st.ringNoBearer'), ...[1, 2, 3, 4].filter((n) => n <= tempted).map((n) => tw(`st.ringLevel.${n}`))].join(' · ') });
+  }
   if (p.dungeon) out.push({ key: 'dungeon', chip: '🗝', line: dungeonWords(p.dungeon) });
   for (const iid of p.zones.command ?? []) {
-    if (!isEmblem(state, iid)) continue;
+    if (!isEmblem(state, iid) || iid === ringOf(state, seat)) continue;
     const def = state.defs[state.cards[iid].defId];
     out.push({ key: `e:${iid}`, chip: '✦', line: `${def?.name ?? tw('st.emblem')}${def?.oracleText ? `: ${def.oracleText}` : ''}`, iid });
   }
@@ -215,7 +222,7 @@ export function preventWords(state: TableState, e: Extract<Continuous, { kind: '
 }
 
 /** Keys of `CardInstance.chosen` that are the engine's own notes, each shown its own way (not "chosen …"). */
-const NOTE_KEYS = new Set(['level', 'suspected', 'saddled', 'exerted', 'exertedBy', 'exiledWith', 'createdWith', 'option', 'player', 'opponent', 'players', 'bestowed', 'foretoldTurn', 'castBy', 'prepared', 'renowned', 'solved', 'harnessed']);
+const NOTE_KEYS = new Set(['level', 'suspected', 'saddled', 'exerted', 'exertedBy', 'exiledWith', 'createdWith', 'option', 'player', 'opponent', 'players', 'bestowed', 'foretoldTurn', 'castBy', 'prepared', 'renowned', 'solved', 'harnessed', 'ringBearer']);
 /** Engine notes written with a number in the key: a Room's doors (709.5), power-up and exhaust abilities used (702.177a). */
 const NOTE_PATTERNS = [/^door\d$/, /^powerup:\d+:\d+$/, /^exhaust:\d+:\d+$/];
 /** The player's own choices "as it enters" / "choose a …" (607.2d), shown as "chosen …". */
@@ -230,7 +237,7 @@ export function chosenSubtitle(state: TableState, card: { chosen?: Record<string
     if (k === 'players') return tw('st.sub.chose', { v: v.split(',').map(player).join(` ${tw('st.sub.and')} `) });
     if (k === 'prepared') return v === '1' ? tw('st.sub.prepared') : '';
     if (k === 'bestowed') return v === '1' ? tw('st.sub.bestowed') : '';
-    if (k === 'renowned' || k === 'solved' || k === 'harnessed') return v ? tw(`st.sub.${k}`) : '';
+    if (k === 'renowned' || k === 'solved' || k === 'harnessed' || k === 'ringBearer') return v ? tw(`st.sub.${k}`) : '';
     // (A colour or a card type in the app's language, in small letters inside the sentence; the rest are names.)
     if (k === 'color' || k === 'card_type') return tw('st.sub.chose', { v: choiceValue(k, v).toLowerCase() });
     if (k === 'option' || CHOICE_KEYS.includes(k)) return tw('st.sub.chose', { v: v });
@@ -263,6 +270,7 @@ export function permanentStatus(state: TableState, iid: string, viewer: SeatId =
   for (const [k, v] of Object.entries(card.chosen ?? {})) {
     if (/^door\d$/.test(k)) { if (!doors) out.push({ name: tw('status.unlocked', { name: `${tw('status.door')} ${Number(k.slice(4)) + 1}` }), source: tw('status.unlockedHint') }); continue; }
     if (k === 'level') out.push({ name: tw('st.level', { n: v }), source: tw('st.levelHint') });
+    else if (k === 'ringBearer') { if (v) out.push({ name: tw('st.ringBearer'), source: tw('st.ringLevel.1') }); }
     else if (k === 'suspected') out.push({ name: tw('st.suspected'), source: tw('st.suspectedHint') });
     // 702.171b: saddled only for the turn the engine noted.
     else if (k === 'saddled') { if (v === String(state.turn)) out.push({ name: tw('status.saddled'), source: tw('status.saddledHint'), until: untilWords('end_of_turn') }); }

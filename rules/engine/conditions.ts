@@ -557,6 +557,7 @@ function evalOne(c: Exclude<Condition, string>, env: CondEnv, pick?: SeatId): bo
       if (env.overlay?.cityBlessing?.[String(env.controller)]) return true;
       if (env.table.players.flatMap((p) => p.zones.battlefield).filter((iid) => env.table.cards[iid]?.controller === env.controller).length >= 10) return true;
       return env.overlay ? false : null;
+    case 'ring_tempted': return env.overlay ? (env.overlay.ringTempted?.[String(env.controller)] ?? 0) >= c.atLeast : null; // 701.54c
     // 701.60: suspected is a designation the permanent remembers.
     case 'suspected': { const iid = env.context?.iid ?? env.sourceIid; return iid ? !!env.table.cards[iid]?.chosen?.suspected : null; }
     // 702.112b: renowned, until it leaves the battlefield (kept as `chosen.renowned`, which a zone change clears).

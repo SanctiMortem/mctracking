@@ -334,3 +334,89 @@ describe('harness, and an ability there only while harnessed (701.64, 702.186)',
     expect(g.field('Ogre')).toHaveLength(0);
   });
 });
+
+describe('the Ring tempts you (701.54)', () => {
+  const RING = { kind: 'keyword_action', name: 'the ring tempts you', who: 'you', rule: '701.54' };
+  const CARDS: Record<string, CardSpec> = {
+    Lure: ['Sorcery', '', undefined, 1], Raider: ['Creature — Goblin', '', ['2', '2'], 2], Wall: ['Creature — Ogre', '', ['4', '4'], 4], Small: ['Creature — Cat', '', ['1', '5'], 1],
+    Watcher: ['Creature — Halfling', '', ['0', '1'], 1], Thief: ['Sorcery', '', undefined, 1],
+  };
+  const spell = (...effects: unknown[]) => [{ kind: 'spell', effects }] as never;
+  const RECS = {
+    Lure: rec('Lure', spell(RING)),
+    Watcher: rec('Watcher', [{ kind: 'triggered', event: { on: 'keyword_action', name: 'the ring tempts you', who: 'you' }, effects: [{ kind: 'gain_life', who: 'you', amount: 1 }] }] as never),
+    Thief: rec('Thief', spell({ kind: 'gain_control', what: { quantifier: 'target', types: ['creature'] }, duration: 'end_of_turn' })),
+  };
+  const bearer = (g: LiveTable) => Object.values(g.t.cards).filter((c) => c.chosen?.ringBearer).map((c) => nameOf(g, c.iid));
+  const count = (g: LiveTable, seat = 0) => g.snap.overlay.ringTempted?.[String(seat)] ?? 0;
+  /** Cast one Lure and choose this creature. */
+  const tempt = (g: LiveTable, who: string) => {
+    g.act({ kind: 'cast', seat: 0, iid: g.t.players[0].zones.hand.find((i) => nameOf(g, i) === 'Lure')!, pay: { self: true } } as never);
+    run(g, (q) => (/Ring-bearer/.test(q.text) ? named(g, q, who) : undefined), (x) => !x.snap.stack.items.length && !x.snap.pending);
+  };
+  const board = (mine: string[], theirs: string[], times: number, extra: string[][] = []) => {
+    const g = begin(CARDS, RECS, [[...Array(4).fill('Lure'), 'Small'], ['Small', 'Small'], ...extra.map(() => [] as string[])], [mine, theirs, ...extra]);
+    for (let i = 0; i < times; i++) tempt(g, 'Raider');
+    return g;
+  };
+
+  it('one emblem, one bearer at a time, legendary; it triggers with no creature too (701.54a-d)', () => {
+    const g = board(['Raider', 'Wall', 'Watcher'], [], 1);
+    expect(bearer(g)).toEqual(['Raider']);
+    expect(chars(g, g.field('Raider')[0]).typeLine).toMatch(/^Legendary /);
+    tempt(g, 'Wall');
+    expect(bearer(g)).toEqual(['Wall']);
+    expect(chars(g, g.field('Raider')[0]).typeLine).not.toMatch(/Legendary/);
+    expect(g.t.players[0].zones.command.filter((i) => nameOf(g, i) === 'The Ring')).toHaveLength(1);
+    expect(count(g)).toBe(2);
+    expect(count(g, 1)).toBe(0);
+    expect(life(g)[0]).toBe(42);
+    const none = board([], [], 1);
+    expect([count(none), bearer(none)]).toEqual([1, []]);
+  });
+
+  it("creatures with greater power can't block it; an equal or smaller one can (701.54c)", () => {
+    const g = board(['Raider'], ['Wall', 'Small'], 1);
+    let blockers: string[] = [];
+    run(g, (q, x) => { if (/block with which/.test(q.text) && q.kind === 'choose_objects') blockers = q.among.map((i) => nameOf(x, i)); return fight(['Raider'], ['Small'])(q, x); }, at('main2'));
+    expect(blockers).toEqual(['Small']);
+    expect(g.field('Small', 1)).toHaveLength(1); // only tempted once: nothing is sacrificed
+  });
+
+  it('tempted twice: attacking draws, then discards; three times: the blocker is sacrificed at end of combat', () => {
+    const g = board(['Raider'], ['Small'], 3);
+    g.act({ kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: g.t.players[0].zones.hand.filter((i) => nameOf(g, i) === 'Small'), to: 'library', position: 'top' } as never] });
+    const hand = g.t.players[0].zones.hand.length, yard = g.t.players[0].zones.graveyard.length;
+    run(g, fight(['Raider'], ['Small']), (x) => x.t.step === 'end_of_combat' && !!x.snap.stack.items.length);
+    expect([g.t.players[0].zones.hand.length, g.t.players[0].zones.graveyard.length]).toEqual([hand, yard + 1]);
+    expect(g.field('Small', 1)).toHaveLength(1);
+    run(g, () => undefined, at('main2'));
+    expect(g.field('Small', 1)).toHaveLength(0);
+    expect(g.field('Raider')).toHaveLength(1);
+  });
+
+  it('tempted four times, three players: combat damage makes each opponent lose 3 (701.54c)', () => {
+    const g = board(['Raider'], [], 4, [[]]);
+    run(g, fight(['Raider']), at('main2'));
+    expect(life(g).slice(1).sort((a, b) => a - b)).toEqual([35, 37]);
+  });
+
+  it('another player gaining control ends it, for good (701.54a)', () => {
+    const g = board(['Raider'], [], 1);
+    const raider = g.field('Raider')[0];
+    g.act({ kind: 'manual', seat: 0, events: [{ type: 'control', seat: 1, iid: raider, controller: 1 }] });
+    expect(bearer(g)).toEqual([]);
+    g.act({ kind: 'manual', seat: 0, events: [{ type: 'control', seat: 0, iid: raider, controller: 0 }] });
+    expect(bearer(g)).toEqual([]);
+  });
+
+  it('the Saga: its first chapter tempts and stops a blocker while you control it', () => {
+    const name = 'There and Back Again';
+    const g = begin({ ...CARDS, [name]: ['Enchantment — Saga', '', undefined, 5] }, { ...RECS, [name]: council(name) }, [[name], []], [['Raider'], ['Small']]);
+    g.act({ kind: 'cast', seat: 0, iid: g.t.players[0].zones.hand.find((i) => nameOf(g, i) === name)!, pay: { self: true } } as never);
+    run(g, (q, x) => (q.kind === 'choose_objects' && /can't block/.test(q.text) ? named(x, q, 'Small') : undefined), (x) => count(x) === 1 && !x.snap.pending && !x.snap.stack.items.length);
+    expect(bearer(g)).toEqual(['Raider']);
+    run(g, fight(['Raider'], ['Small']), at('main2'));
+    expect(life(g)[1]).toBe(38);
+  });
+});

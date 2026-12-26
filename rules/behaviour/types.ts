@@ -113,7 +113,7 @@ export interface ObjectSpec {
   /** "With even mana values" / "odd" (zero is even): the object's or spell's mana value (202.3). */
   manaValueParity?: 'even' | 'odd';
   /** States that must hold. */
-  is?: ('tapped' | 'untapped' | 'attacking' | 'blocking' | 'token' | 'nontoken' | 'commander' | 'face_down' | 'enchanted' | 'equipped' | 'modified' | 'historic' | /** Not face down (708). */ 'face_up' | /** Goaded now (701.15), by an effect or by an Aura that says so. */ 'goaded' | /** Suspected (701.60). */ 'suspected' | /** Renowned (702.112b), monstrous (701.37b). */ 'renowned' | 'monstrous')[];
+  is?: (/** 701.54: its controller's Ring-bearer. */ 'ring_bearer' | 'tapped' | 'untapped' | 'attacking' | 'blocking' | 'token' | 'nontoken' | 'commander' | 'face_down' | 'enchanted' | 'equipped' | 'modified' | 'historic' | /** Not face down (708). */ 'face_up' | /** Goaded now (701.15), by an effect or by an Aura that says so. */ 'goaded' | /** Suspected (701.60). */ 'suspected' | /** Renowned (702.112b), monstrous (701.37b). */ 'renowned' | 'monstrous')[];
   /** "with a +1/+1 counter on it". */
   /** A counter kind, or 'any' for a counter of any kind. */
   hasCounter?: string;
@@ -271,6 +271,8 @@ export type Condition =
   | { kind: 'turn'; whose: 'your' | 'not_your' | 'opponent' }
   | { kind: 'kicked' | 'cast_from_graveyard' | 'cast_from_hand' | 'was_cast' | 'did' | 'did_not' | 'foretold' | 'not_exerted_this_turn' | 'suspected' | /** 702.112b, 701.37b: designations on this permanent. */ 'renowned' | 'monstrous' | /** 720.3b (a Case), 701.64b: this permanent is solved / harnessed, until it leaves the battlefield. What works only then carries it: a static's or trigger's `condition`, an activated ability's `restriction` (702.169, 702.186). The keyword actions `solve` and `harness` give it. */ 'solved' | 'harnessed' | 'saddled' | 'full_party' | 'cleave_paid' | 'your_combat' | 'first_combat_this_turn' | 'city_blessing' | 'gift_promised' | 'bargained' | 'your_main_phase' | 'attached' | /** "If it's a combat phase" (anyone's), as an effect resolves. */ 'any_combat' | /** This turn's attackers haven't been declared yet ("cast only before attackers are declared"). */ 'before_attackers' | /** It is a combat phase (anyone's). */ 'during_combat' }
   /** The object the ability is about passes this filter ("if it's a creature card"). */
+  /** 701.54c: the Ring has tempted you this many times or more this game. */
+  | { kind: 'ring_tempted'; atLeast: number }
   | { kind: 'that_is'; what: ObjectSpec; /** About what this resolution's last effect moved ("if another Desert was returned this way", "if you put a Cave onto the battlefield this way"), not what the trigger is about. */ justMoved?: true }
   /** 702.138b: it was cast from a graveyard with an escape ability (the spell, or the permanent that spell became). */
   | { kind: 'escaped' }
@@ -541,7 +543,7 @@ export type TriggerEvent =
   | { on: 'searches_library'; who: 'you' | 'opponent' | 'any' }
   /** "Whenever a mana ability of … resolves" (605): `{ ref: 'mana_produced' }` is the mana it made. */
   | { on: 'mana_ability_resolves'; what: ObjectSpec }
-  | { on: 'blocks' | 'becomes_blocked'; what: ObjectSpec; /** "blocks a creature": once for each attacker it blocks (509.3b), not once for the block (509.3a). */ perAttacker?: boolean }
+  | { on: 'blocks' | 'becomes_blocked'; what: ObjectSpec; /** "blocks a creature": once for each attacker it blocks (509.3b), not once for the block (509.3a). */ perAttacker?: boolean; /** With `becomes_blocked`, "… by a creature": once for each such blocker (509.3d), and "that creature" is the blocker. */ by?: ObjectSpec }
   /** "Whenever you attack" (with at least `min` creatures). */
   | { on: 'attack_declared'; who: 'you' | 'opponent' | 'any'; min?: number; /** "… with creatures with total power N or greater": the attackers' powers as they are declared add up to at least this. */ totalPower?: number; /** Triggers once for each player attacked. */ perPlayerAttacked?: boolean; /** "Whenever this and at least N other creatures attack": this creature is one of the attackers (`min` counts it). */ withThis?: boolean }
   /** "When this Class becomes level N." */
@@ -613,7 +615,7 @@ export type StaticEffect =
   /** "This creature's power and toughness are each equal to …" (7a when it's a characteristic-defining ability, else 7b). */
   | { kind: 'set_pt'; what: ObjectSpec; power?: Amount; toughness?: Amount; layer: '7a' | '7b'; /** 613.6: the 7b half of one "… lose all abilities and have base power and toughness …" ability: it goes on once its layer-6 half applied, even after that removed the ability. */ withLoss?: boolean }
   | { kind: 'grant_all'; removeAll?: boolean; keywordCost?: 'its_mana_cost'; what: ObjectSpec; keywords: string[]; /** Quoted abilities granted. */ abilities?: Ability[]; /** Keywords removed. */ remove?: string[]; layer: '6'; /** With `keywordCost`: what the granted keyword costs besides ("… plus exile three other cards from your graveyard"). */ keywordExtraCosts?: Cost[] }
-  | { kind: 'add_types'; what: ObjectSpec; types?: string[]; subtypes?: string[] | 'every_basic_land_type' | 'every_creature_type' | 'chosen_type'; layer: '4' }
+  | { kind: 'add_types'; what: ObjectSpec; /** "… is legendary". */ supertypes?: string[]; types?: string[]; subtypes?: string[] | 'every_basic_land_type' | 'every_creature_type' | 'chosen_type'; layer: '4' }
   | { kind: 'control'; what: ObjectSpec; who: Who; layer: '2' }
   | { kind: 'cost_change'; what: ObjectSpec; /** "-{1}", "+{2}", "-{X}"; '' when only `extraCosts` apply. */ delta: string; /** Non-mana costs added ("costs 3 life more"). */ extraCosts?: Cost[]; who?: 'you' | 'opponent' | 'any'; /** Applies once per … */ per?: Amount; condition?: Condition; /** "This effect reduces only the amount of colored mana you pay": a coloured reduction never comes off the generic part (otherwise 118.7c). */ coloredOnly?: boolean; /** "Each spell that would cost less than N mana to cast costs N" (applied last, 601.2f). */ minimum?: number; /** "Blitz costs you pay cost {1} less": the change applies only to a spell cast for this alternative cost (601.2f, 118.9). */ onlyAlt?: 'blitz' | 'dash' | 'flashback' | 'escape' | 'evoke' | 'overload' | 'warp' | 'bestow' | 'foretell' | 'disturb' | 'spectacle' | 'surge' }
   | {

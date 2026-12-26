@@ -449,6 +449,8 @@ export function matches(
       // 509.3a: "blocks" triggers once for that creature however many it blocks; 509.3b: "blocks a creature" once for each.
       return ev.kind === 'blocks' && (te.perAttacker || ev.first !== false) ? fits(te.what, ev.obj) : false;
     case 'becomes_blocked':
+      // 509.3d: "becomes blocked by a creature": once for each creature blocking it.
+      if (te.by) { const at = ev.kind === 'blocks' ? fits(te.what, ev.attacker) : false; const by = at === false || ev.kind !== 'blocks' ? false : fits(te.by, ev.obj); return at === false || by === false ? false : at === null || by === null ? null : true; }
       return ev.kind === 'becomes_blocked' ? fits(te.what, ev.obj) : false;
     case 'deals_combat_damage_to_player': {
       if (ev.kind !== 'damage' || !ev.combat || ev.amount <= 0) return false;
@@ -751,7 +753,9 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
         // 400.7: with which time it has been on the battlefield: one that left and came back is a new object, whose
         // "only once each turn" and "for the first time each turn" start afresh.
         const key = `${l.iid}:${opts.entered?.(l) ?? l.entered ?? 0}:${face}:${index}`;
-        const context = contextOf(ev);
+        // "Becomes blocked by a creature": that creature is the blocker (509.3d).
+        const blockedBy = ev.kind === 'blocks' && (a.event.on === 'any_of' ? a.event.events : [a.event]).some((x) => x.on === 'becomes_blocked' && !!x.by);
+        const context = blockedBy ? { player: ev.obj.controller, iid: ev.obj.iid } : contextOf(ev);
         const caveats: string[] = [];
 
         const what = 'what' in a.event && a.event.what && typeof a.event.what === 'object' ? (a.event.what as ObjectSpec) : null;

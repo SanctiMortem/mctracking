@@ -3618,6 +3618,15 @@ export class AiPlayer implements Opponent {
             return [to.id];
           }
         }
+        // 701.54a: my Ring-bearer: one hard to block (creatures with more power can't) that isn't a second copy of a
+        // name I have (it becomes legendary: the legend rule would take one).
+        if ((q as { ask?: { key?: string } }).ask?.key === 'ringBearer') {
+          const same = (i: string) => q.among.filter((x) => x !== i && view.cards[x] && view.defs[view.cards[x].defId]?.name === view.defs[view.cards[i]?.defId ?? '']?.name).length;
+          const worth = (i: string) => { const c = chars(i); return -same(i) * 10 - (c?.power ?? 0) * 0.5 + (c?.toughness ?? 0) * 0.2 + ((c?.power ?? 0) > 0 ? 2 : 0) + (c?.keywords?.some((k) => /^(flying|menace|trample|shadow|fear|skulk)$/i.test(k)) ? 1.5 : 0) + (view.cards[i]?.chosen?.ringBearer ? 0.5 : 0); };
+          const best = [...q.among].sort((a, b) => worth(b) - worth(a))[0];
+          set(`Ring-bearer: ${this.nameOf(view, best)}`);
+          return [best];
+        }
         // Players ("target which player?"): itself for something helpful, else the opponent with the lowest life.
         if (q.among.every((a) => /^p\d+$/.test(a))) {
           const helpful = /draw|gain|create|search|untap/i.test(instruction(view, this.seat, s.pending?.text ?? q.text)) && !/opponent/i.test(ask);

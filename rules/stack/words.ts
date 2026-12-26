@@ -77,7 +77,7 @@ export function specWords(s: ObjectSpec | undefined, many = false): string {
   const typed = s.types?.length ? s.types.join(' ') : anyPermanent ? 'permanent' : s.anyTypes?.length ? (several && s.noun !== 'card' && s.noun !== 'spell' ? orList(s.anyTypes.map(plural)) : orList(s.anyTypes)) : '';
   // ("Creature cards from a graveyard": with a zone the plural is on "cards".)
   const zoned = (s.zone === 'hand' && (s.controller !== undefined || s.owner !== undefined)) || s.zone === 'graveyard' || s.zone === 'library' || s.zone === 'exile';
-  const noun = s.is?.includes('commander') ? 'commander' : typed ? (s.noun === 'spell' || (s.noun === 'card' && !zoned) ? `${typed} ${s.noun}` : typed) : plainNoun?.replace(/_/g, ' ') ?? (s.subtypes?.length ? '' : 'permanent');
+  const noun = s.is?.includes('ring_bearer') ? 'Ring-bearer' : s.is?.includes('commander') ? 'commander' : typed ? (s.noun === 'spell' || (s.noun === 'card' && !zoned) ? `${typed} ${s.noun}` : typed) : plainNoun?.replace(/_/g, ' ') ?? (s.subtypes?.length ? '' : 'permanent');
   // "Bears": a subtype on its own is the noun.
   if (s.subtypes?.length) bits.push(noun || !several ? orList(s.subtypes) : orList(s.subtypes.map(plural)));
   if (noun) bits.push(several && !zoned ? plural(noun) : noun);
@@ -176,6 +176,7 @@ export function conditionWords(c: Condition): string {
   if (typeof c === 'string') return c;
   const k = c as { kind: string } & Record<string, unknown>;
   switch (k.kind) {
+    case 'ring_tempted': return `the Ring has tempted you ${Number(k.atLeast)} or more times`;
     case 'controls': {
       const x = c as Extract<Condition, { kind: 'controls' }>;
       // "You control a legendary creature" (not "1 or more legendary creatures").
@@ -404,7 +405,7 @@ function ruleWords(r: StaticEffect): string {
     case 'must': return r.action === 'be_blocked' ? `${about} must be blocked if able` : `${about} ${does(r.action)}${r.whom === 'you' ? ' you' : r.whom ? ' an opponent' : ''} each combat if able`;
     // ("Each player gains control of all creatures they own", Homeward Path.)
     case 'control': return r.who === 'its_owner' ? `each player gains control of ${about} they own` : `${whoWords(r.who)} ${r.who === undefined || r.who === 'you' ? 'gain' : 'gains'} control of ${about}`;
-    case 'add_types': return r.subtypes === 'every_creature_type' ? `${about} ${does('gain')} all creature types` : `${about} ${does('become')} ${[...(Array.isArray(r.subtypes) ? r.subtypes : r.subtypes ? [r.subtypes.replace(/_/g, ' ')] : []), ...(r.types ?? [])].join(' ')} in addition to other types`;
+    case 'add_types': return r.subtypes === 'every_creature_type' ? `${about} ${does('gain')} all creature types` : `${about} ${does('become')} ${[...(r.supertypes ?? []), ...(Array.isArray(r.subtypes) ? r.subtypes : r.subtypes ? [r.subtypes.replace(/_/g, ' ')] : []), ...(r.types ?? [])].join(' ')}${r.supertypes && !r.types && !r.subtypes ? '' : ' in addition to other types'}`;
     case 'set_pt': return `${about} ${manyOf ? 'have' : 'has'} base power and toughness ${plainAmount(r.power) && plainAmount(r.toughness) ? `${String(r.power)}/${String(r.toughness)}` : `X/X, where X is ${amountWords(r.power)}`}`;
     case 'pump_all': return `${about} ${does('get')} ${sizeChange(r.power, r.toughness)}`;
     case 'grant_all': return `${about} ${does('gain')} ${r.keywords.join(', ') || 'an ability'}`;

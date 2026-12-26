@@ -1551,7 +1551,9 @@
       "countersExile": "Contadores…",
       "countersExileHint": "de tiempo (suspender), de vacío",
       "solved": "Resuelto",
-      "harnessed": "Dominada"
+      "harnessed": "Dominada",
+      "ringBearer": "Portador del Anillo",
+      "ringTempted": "Veces que el Anillo le ha tentado"
     },
     "handShown": {
       "theirs": "Mano de {{name}}, mostrada a ti · {{n}}",
@@ -2600,7 +2602,8 @@
       "upkeepPay": "Cumulative upkeep: {{cost}} por {{card}} ({{n}} contadores age) o sacrifícalo",
       "upkeepPay_one": "Cumulative upkeep: {{cost}} por {{card}} ({{n}} contador age) o sacrifícalo",
       "damageTo": "{{x}} de daño a {{to}}",
-      "countersTo": "{{x}} contador(es) {{counter}} en {{to}}"
+      "countersTo": "{{x}} contador(es) {{counter}} en {{to}}",
+      "ringBearer": "El Anillo te tienta — ¿qué criatura es tu portador del Anillo?"
     },
     "creatureNow": {
       "creature": "criatura {{pt}}",
@@ -2718,7 +2721,8 @@
         "renowned": " · renombrada",
         "and": "y",
         "solved": " · resuelto",
-        "harnessed": " · dominada"
+        "harnessed": " · dominada",
+        "ringBearer": " · portador del Anillo"
       },
       "cantPlayer": {
         "life_change": "Su total de vidas no puede cambiar",
@@ -2765,7 +2769,18 @@
       "showEmblem": "Mostrar el emblema",
       "nothingYet": "Todavía nada más que vidas.",
       "nothing": "Nada más que vidas.",
-      "addCounter": "Añadir un contador"
+      "addCounter": "Añadir un contador",
+      "ringBearer": "Portador del Anillo",
+      "ringTempted_one": "El Anillo le ha tentado una vez",
+      "ringTempted_other": "El Anillo le ha tentado {{n}} veces",
+      "ringBearerIs": "Portador: {{name}}",
+      "ringNoBearer": "sin portador ahora",
+      "ringLevel": {
+        "1": "legendario, y no lo pueden bloquear criaturas con más fuerza",
+        "2": "al atacar: roba y luego descarta",
+        "3": "cada criatura que lo bloquee se sacrifica al final del combate",
+        "4": "su daño de combate a un jugador: cada oponente pierde 3 vidas"
+      }
     },
     "whyNot": {
       "onlyBattlefield": "esa habilidad solo funciona en el campo de batalla",
