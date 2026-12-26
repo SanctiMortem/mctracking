@@ -155,7 +155,7 @@ play({
   },
   'R5-034': () => {
     const s = new S('R5-034', [{ battlefield: ['Athreos, God of Passage', 'Ojer Kaslem, Deepest Growth', 'Forest', 'Forest', 'Plains', 'Plains', 'Swamp'], library: ['Lab Bear'] }, { battlefield: ['Lab Dragon'] }], { turn: 6 });
-    order(s, /from your graveyard/i, /Athreos/i, /reveal the top/i);
+    order(s, /from (your|the) graveyard/i, /Athreos/i, /reveal the top/i);
     s.abilities('Athreos, God of Passage'); s.abilities('Ojer Kaslem, Deepest Growth // Temple of Cultivation');
     const oj = bf(s, 'Ojer Kaslem, Deepest Growth'), dr = bf(s, 'Lab Dragon', 1), ath = bf(s, 'Athreos, God of Passage');
     s.to('beginning_of_combat'); who(s); chars(s, ath);

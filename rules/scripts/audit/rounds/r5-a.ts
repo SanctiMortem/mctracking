@@ -373,7 +373,7 @@ play({
     give(s, 2); s.will(/target/i, (q) => { s.note(`Swords legal targets: ${q.among.map((i) => s.label(i)).join(', ')}`); return [tr]; }, 2);
     s.put('Swords to Plowshares', 2, {}, { pay: ['Plains'] }); s.show('Swords cast'); lower(s, 2); resolveOne(s); s.show('resolved'); lives(s);
   },
-  'R5-017': () => r017(true),
+  'R5-017': () => { r017(true); r017(false); },
   'R5-017b': () => r017(false),
   'R5-018': () => {
     const s = new Stage('R5-018', [{ battlefield: ['Odric, Master Tactician', 'Professional Face-Breaker', 'Lab Bear', 'Lab Elf', 'Plains', 'Mountain'], hand: ['Boros Charm'], library: ['Mountain', 'Sol Ring', ...n(6, 'Forest')] }, { battlefield: ['Lab Dragon', 'Lab Bear'] }], { turn: 8 });
@@ -499,7 +499,7 @@ play({
     give(s, 2); s.will(/target/i, pick(s, 'Lab Bear'), 2); s.put('Lightning Bolt', 2, {}, { pay: ['Mountain'] }); s.show('Bolt cast'); lower(s, 2); resolveOne(s); s.show('Bolt resolved'); s.settle(); s.show('Nexus trigger resolved'); all(s);
     s.act({ kind: 'advance', seat: 0, until: 'end', attackers: [] }, 'goes to end'); s.replies(); s.show('end step'); prio(s); hold(s, 0); if (s.snap?.stack.items.length) resolveOne(s); s.show('Overlord end-step trigger resolved'); prio(s); chars(s, ov);
   },
-  'R5-025': () => r025(true),
+  'R5-025': () => { r025(true); r025(false); },
   'R5-025b': () => r025(false),
   'R5-026': () => {
     const s = new Stage('R5-026', [{ battlefield: ['Lab Dragon', ...n(7, 'Forest')], hand: ['The Earth Crystal', 'The Great Henge', 'Llanowar Elves', 'Elvish Mystic'], library: n(8, 'Island') }, { battlefield: ['Mountain'], hand: ['Lightning Bolt'] }], { turn: 8 });

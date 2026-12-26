@@ -309,7 +309,7 @@ play({
   'R6-108'() {
     const s = new S('R6-108', [{ battlefield: ['Aerid Konstrari', 'Tempestra, Dame of Games', ...n(9, 'Mountain')] }, {}, {}], { turn: 8 });
     s.setup({ type: 'token_create', seat: 0, def: predefinedTokenDef('Heartwood'), count: 1 }); const H1 = bf(s, 'Heartwood'), ae = bf(s, 'Aerid Konstrari'), te = bf(s, 'Tempestra, Dame of Games'); ch(s, H1, 'H1');
-    use(s, te, other, 0, n(3, 'Mountain'), [[/sacrifice/i, H1, 0], [/target/i, ae, 0]]); s.show('Tempestra activated'); res(s, 'ability resolved'); const tk = perms(s, 'Aerid Konstrari').find((i) => i !== ae); ch(s, tk, 'the token'); ch(s, ae, 'the original'); res(s, 'enter trigger resolved'); const hw = () => s.note(`Heartwoods: ${perms(s, 'Heartwood').length}`); hw();
+    use(s, te, other, 0, n(3, 'Mountain'), [[/choose a target for Tempestra/i, ae, 0], [/sacrifice 1 for/i, H1, 0]]); s.show('Tempestra activated'); res(s, 'ability resolved'); const tk = perms(s, 'Aerid Konstrari').find((i) => i !== ae); ch(s, tk, 'the token'); ch(s, ae, 'the original'); res(s, 'enter trigger resolved'); const hw = () => s.note(`Heartwoods: ${perms(s, 'Heartwood').length}`); hw();
     att(s, [[ae, 1], [tk, 1]]); blk(s); use(s, tk, other, 0, n(6, 'Mountain')); s.show('{6} ability activated'); res(s, 'ability resolved'); hw(); ch(s, tk, 'the token'); ch(s, ae, 'the original'); dmg(s);
     goto_(s, 8, 'end'); s.show('end step'); res(s, 'sacrifice trigger resolved'); ch(s, tk, 'the token'); hw(); if (s.snap.stack.items.length) res(s, 'dies trigger resolved'); resAll(s); hw(); ch(s, ae, 'the original');
   },

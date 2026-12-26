@@ -46,6 +46,10 @@ Node first: `export PATH="/Users/gabrielasse/.local/node-v22.16.0-darwin-x64/bin
 2. Checks, all green before pushing:
    - `npx tsc --noEmit -p .`: baseline 17 errors in the main checkout (23 in worktrees). Never add one.
    - jest rules/game/table/hooks.
+   - The answer key, after any engine or record change: `npx tsx rules/scripts/answer-key/score.ts --list` (every audited interaction, under two minutes).
+     Nothing may FAIL and **the count of known faults may only go down**: a repair that makes one hold takes its `known_fault` mark off
+     (`rules/data/answer-key/`) and its row out of `docs/ENGINE_ANSWER_KEY.md`. Every audited or seam scene judged from now on goes into the key the same
+     way (`rules/scripts/answer-key/README.md`), with a fact for each fault its judges found.
    - `cd table-server && (npx wrangler dev --port 8788 --ip 127.0.0.1 &) ; ../node_modules/.bin/tsx scripts/rules-smoke.cts` prints ALL GOOD; then kill wrangler and workerd.
 3. Push (repo SanctiMortem/mctracking; GaboAs gets 403): `gh auth switch --user SanctiMortem`, `git -c http.postBuffer=524288000 push origin develop`, `gh auth switch --user GaboAs`.
 4. `cd table-server && npx wrangler deploy`: every time `game/` or `rules/` changed, or table games run stale logic.
