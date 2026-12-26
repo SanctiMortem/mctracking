@@ -70,6 +70,7 @@ import { NinjutsuBar, useNinjutsuReady } from './NinjutsuBar';
 import { graveyardCastables, permissionLabel, permissionsFor, untilText, whereText } from './mayPlay';
 import { AwaySeatBar } from './AwaySeatBar';
 import { useSheetSettle } from './sheetSettle';
+import { CommanderMoveSheet, useCommanderMove } from './CommanderMove';
 import { BoardList } from './BoardList';
 import { useBoardView } from './boardView';
 import { CombatPickBar, PickButtons } from './CombatPickBar';
@@ -262,12 +263,31 @@ interface BoardProps {
 /** The board for seat 0. A table game shows the phone's own seat as seat 0. */
 export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, header, onEnd, rules, seats }: BoardProps) {
   const styles = useThemedStyles(createStyles);
-  const { state, dispatch } = game;
+  const { state } = game;
+  const [sheet, setSheet] = useState<SheetState>({ kind: 'none' });
+  // Every move made by hand on this board goes through here: a commander into a graveyard or a library is asked first.
+  const sheetRef = useRef(sheet);
+  sheetRef.current = sheet;
+  /** On the way back to a look or a search after Cancel: the cards shown for it stay shown. */
+  const backToCards = useRef(false);
+  const commander = useCommanderMove(state, game.dispatch, rules ?? null, () => {
+    const from = sheetRef.current;
+    setSheet({ kind: 'none' });
+    return (moved) => {
+      // Cancelled: back to the cards being looked through. Moved out of a search: the library is still to be shuffled.
+      if (!moved && (from.kind === 'zone' || from.kind === 'look')) {
+        backToCards.current = true;
+        setTimeout(() => { backToCards.current = false; setSheet((s) => (s.kind === 'none' ? from : s)); }, SHEET_SETTLE_MS);
+      } else if (moved && from.kind === 'zone' && from.zone === 'library') setTimeout(() => setSheet((s) => (s.kind === 'none' ? { kind: 'shuffle-prompt' } : s)), SHEET_SETTLE_MS);
+    };
+  });
+  const { dispatch } = commander;
+  const askingCommander = !!commander.ask;
+  const commanderHeld = useSheetSettle(sheet.kind !== 'none', askingCommander ? 'commander' : null);
   // Tokens made without a picture (by the rules engine, or by hand) get their printed token's.
   const tokenArt = useTokenArt(state, dispatch, findTokenArt);
-  const [sheet, setSheet] = useState<SheetState>({ kind: 'none' });
   // A-14: a question opening while a board sheet closes waits for the close to settle (components/table/sheetSettle.ts).
-  const questionHeld = useSheetSettle(sheet.kind !== 'none', rules?.snap.pending?.seat === SEAT ? `${rules.snap.pending.kind}|${rules.snap.pending.text}` : null);
+  const questionHeld = useSheetSettle(sheet.kind !== 'none' || askingCommander, rules?.snap.pending?.seat === SEAT ? `${rules.snap.pending.kind}|${rules.snap.pending.text}` : null);
   const [attachFrom, setAttachFrom] = useState<string | null>(null);
   /** Why the lifted hand card's button is grey, once asked by tapping it. */
   const [whyOff, setWhyOff] = useState<{ iid: string; text: string } | null>(null);
@@ -293,11 +313,11 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   useEffect(() => {
     // The look or search sheet closed: the cards go back to hidden.
     const looking = sheet.kind === 'look' || (sheet.kind === 'zone' && sheet.zone === 'library');
-    if (peekStage.current === 'open' && !looking) {
+    if (peekStage.current === 'open' && !looking && !askingCommander && !backToCards.current) {
       peekStage.current = 'idle';
       void peekRef.current?.(null);
     }
-  }, [sheet]);
+  }, [sheet, askingCommander]);
 
   const commanderDefIds = useMemo(() => new Set(deck.commanders.map((c) => c.id)), [deck]);
   const me = state.players[SEAT];
@@ -1020,9 +1040,9 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
       {rules ? <LetPlaySheet state={state} rules={rules} iid={sheet.kind === 'let-play' ? sheet.iid : null} onClose={close} /> : null}
       {rules ? <StackSheet visible={sheet.kind === 'stack'} state={state} rules={rules} onClose={close} onFix={(id) => setSheet({ kind: 'hand-stack', id })} /> : null}
       {/* Mounted only while open: a table render stays as cheap as before. */}
-      {rules && sheet.kind === 'hand-card' ? <CardByHandSheet state={state} rules={rules} iid={sheet.iid} onClose={close} /> : null}
-      {rules && sheet.kind === 'hand-player' ? <PlayerByHandSheet state={state} rules={rules} seat={sheet.seat} onClose={close} /> : null}
-      {rules && sheet.kind === 'hand-stack' ? <StackByHandSheet state={state} rules={rules} id={sheet.id} onClose={close} /> : null}
+      {rules && sheet.kind === 'hand-card' ? <CardByHandSheet state={state} rules={commander.rules!} iid={sheet.iid} onClose={close} /> : null}
+      {rules && sheet.kind === 'hand-player' ? <PlayerByHandSheet state={state} rules={commander.rules!} seat={sheet.seat} onClose={close} /> : null}
+      {rules && sheet.kind === 'hand-stack' ? <StackByHandSheet state={state} rules={commander.rules!} id={sheet.id} onClose={close} /> : null}
       {rules ? <QuestionPrompt state={state} rules={rules} held={questionHeld} onBoard={onBoard} onTable={(iids) => {
         // Each board that has some shows them; when none of the two does, the player who has them comes up (useShownOpponent).
         for (const [seat, field] of fields) { const b = cardsBox(stateRef.current, table.mats.filter((m) => m.seat === seat), iids, viewOf(seat), new Map([[seat, field]])); if (b) cameraOf(seat).fit(b); }
@@ -1114,6 +1134,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
           <SheetAction label={tw('dropCast.cancel')} onPress={close} />
         </Sheet>
       ) : null}
+      <CommanderMoveSheet state={state} ask={commander.ask} visible={!commanderHeld} />
       <PlayerBadgeSheet visible={sheet.kind === 'badges'} state={state} seat={SEAT} behaviourOf={behaviourOf} dispatch={(e) => dispatch(e)} onCard={focusCard} onClose={close} />
       <PlayerDetailSheet state={state} behaviourOf={behaviourOf} seat={sheet.kind === 'player' ? sheet.seat : null} read={sheet.kind === 'player' ? sheet.read : undefined} seats={seats} dispatch={(e) => dispatch(e)} onWatch={watch} onZone={(seat, zone) => setSheet({ kind: 'zone', zone, seat })} onExileTop={rules ? (seat) => setSheet({ kind: 'exile-top', seat }) : undefined} onByHand={rules ? (seat) => setSheet({ kind: 'hand-player', seat }) : undefined} onClose={close} />
 

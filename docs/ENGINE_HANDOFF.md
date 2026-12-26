@@ -356,3 +356,15 @@ How much of the app's decks the engine runs, per card and per deck, and the shor
   isn't snow; (6) a permanent copying a face-down card with set characteristics is a plain 2/2, with a note (707.2, 708.2a); (7) the computer's
   answers for piles, secret numbers, searching a player's zones, behold and repeated modes have no tests of their own.
 - **The guard is slow** (about 12 minutes of one processor, over four files): alone, `npx jest engineCensus --maxWorkers=2`.
+
+## A commander moved by hand is asked first (2026-12-25)
+
+A commander ended up on top of its owner's library by a move by hand and nobody could find it. Now a move by hand that puts a
+commander into a graveyard or a library asks first: command zone instead (903.9), move it anyway, or cancel.
+
+- **Which moves**: `game/commanderMove.ts` `commandersToAsk` (one zone more: add it to `ASK_BEFORE` and give it words under `table.cmdrMove`).
+- **Where**: `useCommanderMove` (`components/table/CommanderMove.tsx`) wraps the board's `dispatch` and the engine's `by_hand`. A new
+  by-hand control must use the board's wrapped `dispatch` (or `commander.rules`), never `game.dispatch`.
+- **Not asked**: what the engine does itself, Undo, and an unseen commander in a mill (the question would say where it is).
+- With the engine on, "Move it anyway" is followed by the engine's own 903.9 question to the commander's owner.
+- Tests: `__tests__/unit/game/commanderMove.test.ts`, `__tests__/unit/table/commanderMovePhone.test.tsx`.
