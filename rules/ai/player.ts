@@ -3497,7 +3497,7 @@ export class AiPlayer implements Opponent {
           set(`number ${n} (in secret)`);
           return n;
         }
-        const x = /\bX\b/.test(ask) ? this.pendingX : 1;
+        const x = Math.min(/\bX\b/.test(ask) ? this.pendingX : 1, q.max ?? Infinity);
         set(`number ${x}`);
         return x;
       }
