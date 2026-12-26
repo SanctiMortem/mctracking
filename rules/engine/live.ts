@@ -787,7 +787,7 @@ class Live {
       const was = before.cards[e.obj.iid]?.faceDown ? before.defs[before.cards[e.obj.iid].defId]?.name : undefined;
       if (was) this.note(`${publicName(before, e.obj.iid)} was ${was}: revealed as it left the battlefield (708.9)`);
     }
-    this.snap = { ...this.snap, overlay: s.overlay };
+    this.snap = { ...this.snap, overlay: this.withoutLostSpells(s.overlay) };
     this.pruneAdventures();
     this.keepDrawn(before, s.happened);
     const revealed = this.miracles(s.happened);
@@ -830,6 +830,12 @@ class Live {
       if (now.length) this.pushTriggers(now);
     }
     this.runPendingThen();
+  }
+
+  /** 400.7: what a spell was given ends when it leaves the stack without becoming a permanent (countered): its card is a new object. */
+  private withoutLostSpells(o: RulesOverlay): RulesOverlay {
+    const lost = (x: { spell?: boolean; iid: string }) => !!x.spell && !this.stack.items.some((i) => i.kind === 'spell' && i.source.iid === x.iid);
+    return o.effects?.some(lost) ? { ...o, effects: o.effects.filter((x) => !lost(x)) } : o;
   }
 
   /** 716.3d: a card is "on an adventure" only while it stays in exile; one that left (`gone`: it is a spell now) is a new object (400.7). */
