@@ -41,7 +41,7 @@ import { askKey, kindOf, colourAsk, doing, publicAsk, thingsOf, word, type Ask, 
 import { unknownNote } from './unknown';
 import { evalAmount, withKnownAmounts } from './conditions';
 import { cardPT, charsFor, summoningSick } from './characteristics';
-import { activateVerdict, cantPayLife, activatesAsThoughHaste, attackProblems, castVerdict, exiledWithGrant, playerCant, playFrom, playerUntargetable as ruleUntargetable, tableRules, uncounterable, ownPlayFrom } from './restrictions';
+import { activateVerdict, cantPayLife, activatesAsThoughHaste, attackProblems, castVerdict, exiledWithGrant, playerCant, playFrom, playerUntargetable as ruleUntargetable, tableRules, uncounterable, ownPlayFrom, playFromKey } from './restrictions';
 import { modifyDamage, revealFromHand, revealWords, tokensAsReplaced } from './replace';
 import { enchantSpec } from './catalog';
 import { costColors, doorLocked, halfManaValue, halvesOf, isModalDfc, isOmen, layoutOf, ownManaCost } from './halves';
@@ -1014,7 +1014,7 @@ class Live {
       if (mode === 'play' && e.mode !== 'play') continue;
       if (e.ownTurnOnly && this.table.activeSeat !== seat) continue;
       if (fitsObject({ ...e.what, quantifier: 'a', zone: undefined, noun: undefined, controller: undefined, owner: undefined, position: undefined, count: undefined }, me!, { controller: seat, sourceIid: s.sourceIid }) === false) continue;
-      const key = `playfrom:${s.sourceIid}`;
+      const key = playFromKey(s.sourceIid);
       if (e.oncePerTurn && this.wasUsed(key)) { usedUp = nameOfCard(this.table, s.sourceIid); continue; }
       covering.push({ key, once: !!e.oncePerTurn });
     }

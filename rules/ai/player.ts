@@ -34,7 +34,7 @@ import { attackChoices, blockChoices, blockRestriction, combatDamageOf, mustBloc
 import { altCosts, overloaded } from '@/rules/engine/altCosts';
 import { modalCostsOf, modeExtras, optionalCosts, spellCost, type ExtraCost } from '@/rules/engine/costs';
 import { activationProblem, hasFlash, landsLeft, timingProblem } from '@/rules/engine/timing';
-import { activatesAsThoughHaste, exiledWithGrant, playerCant, playFrom, untapDuring } from '@/rules/engine/restrictions';
+import { activatesAsThoughHaste, exiledWithGrant, playerCant, mayPlayFrom, untapDuring } from '@/rules/engine/restrictions';
 import { keywordCost } from '@/rules/engine/keywordAbilities';
 import { toxicValue, withAllGranted } from '@/rules/engine/keywordAbilities';
 import { addPool, costTotal, parseCost, payFromPool, poolTotal, sourcesCover, type CostParts, type ManaKey, type ManaPool, type ManaSource } from '@/rules/engine/mana';
@@ -1821,7 +1821,7 @@ export class AiPlayer implements Opponent {
     const ours = this.myCreatures(view, chars);
     // The top card of its library, when a permanent lets it cast from there and it can see it: a card for nothing.
     const top = me.zones.library[0];
-    const onTop = top && view.cards[top] && !isPlaceholder(top) && playFrom(ev, this.behaviourOf, this.seat, top, 'cast') ? [top] : [];
+    const onTop = top && view.cards[top] && !isPlaceholder(top) && mayPlayFrom(ev, this.behaviourOf, this.seat, top, 'cast') ? [top] : [];
     for (const iid of [...new Set([...me.zones.hand, ...me.zones.command, ...grantedIids, ...yard, ...onTop])]) {
       const c = view.cards[iid];
       const def = c && view.defs[c.defId];

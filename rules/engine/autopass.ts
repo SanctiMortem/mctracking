@@ -21,7 +21,7 @@ import type { Ability, CardBehaviour } from '../behaviour/types';
 import { hasFlash } from './timing';
 import { altCosts } from './altCosts';
 import { charsFor, summoningSick } from './characteristics';
-import { activatesAsThoughHaste, exiledWithGrant, playFrom } from './restrictions';
+import { activatesAsThoughHaste, exiledWithGrant, mayPlayFrom } from './restrictions';
 import { faceUpCost } from './faceDown';
 import { costTotal, parseCost, poolTotal, type ManaPool } from './mana';
 import type { BehaviourOf, EngineView } from './run';
@@ -75,12 +75,12 @@ export function canAct(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId,
       const c = table.cards[iid];
       if (!c) continue;
       const foretold = p.seat === seat && c.faceDown && abilitiesOf(bOf(iid), 0).some((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'foretell');
-      const granted = (view.overlay.mayPlay ?? []).some((m) => m.seat === seat && m.iids.includes(iid)) || !!exiledWithGrant(view, behaviourOf, seat, iid) || (p.seat === seat && !!playFrom(view, behaviourOf, seat, iid, 'cast'));
+      const granted = (view.overlay.mayPlay ?? []).some((m) => m.seat === seat && m.iids.includes(iid)) || !!exiledWithGrant(view, behaviourOf, seat, iid) || (p.seat === seat && mayPlayFrom(view, behaviourOf, seat, iid, 'cast'));
       if ((foretold || granted) && atInstantSpeed(iid)) return true;
     }
   }
   const top = me.zones.library[0];
-  if (top && table.cards[top] && playFrom(view, behaviourOf, seat, top, 'cast') && atInstantSpeed(top)) return true;
+  if (top && table.cards[top] && mayPlayFrom(view, behaviourOf, seat, top, 'cast') && atInstantSpeed(top)) return true;
   for (const p of table.players) {
     for (const iid of p.zones.battlefield) {
       const c = table.cards[iid];
@@ -151,7 +151,7 @@ export function canRespond(view: EngineView, behaviourOf: BehaviourOf, seat: Sea
   for (const iid of me.zones.graveyard) if (/\bInstant\b/.test(front(iid)) && (abilitiesOf(bOf(iid), 0).some((a) => a.kind === 'keyword' && FROM_GRAVEYARD.has(a.name.toLowerCase())) || altCosts(view, behaviourOf, seat, iid).some((a) => a.alt === 'retrace'))) return true;
   for (const p of table.players) for (const iid of p.zones.exile) if (table.cards[iid] && ((view.overlay.mayPlay ?? []).some((m) => m.seat === seat && m.iids.includes(iid)) || !!exiledWithGrant(view, behaviourOf, seat, iid)) && quick(iid)) return true;
   const top = me.zones.library[0];
-  if (top && table.cards[top] && playFrom(view, behaviourOf, seat, top, 'cast') && quick(top)) return true;
+  if (top && table.cards[top] && mayPlayFrom(view, behaviourOf, seat, top, 'cast') && quick(top)) return true;
   let charsMemo: ReturnType<typeof charsFor> | null = null;
   const chars = () => (charsMemo ??= charsFor(view, behaviourOf));
   for (const iid of mine) {

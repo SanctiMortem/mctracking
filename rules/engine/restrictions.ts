@@ -415,12 +415,23 @@ export function legendRuleOff(view: EngineView, behaviourOf: BehaviourOf, iid: s
 }
 
 export interface PlayFrom {
+  /** "Once each turn", and this turn's was used: the engine refuses it (601.3). */
+  used?: true;
   /** The card that gives the permission. */
   source: string;
   sourceIid: string;
   zone: 'graveyard' | 'exile' | 'library';
   effect: Extract<StaticEffect, { kind: 'play_from' }>;
 }
+
+/** Can this card be played from where it is right now (`playFrom`, its once-a-turn use not spent)? */
+export const mayPlayFrom = (view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, as: 'land' | 'cast'): boolean => {
+  const by = playFrom(view, behaviourOf, seat, iid, as);
+  return !!by && !by.used;
+};
+
+/** The turn-memory key of a permanent's "once each turn, you may play …". */
+export const playFromKey = (sourceIid: string): string => `playfrom:${sourceIid}`;
 
 /**
  * The permission that lets `seat` play this land / cast this card from where it is ("you may play
@@ -438,6 +449,8 @@ export function playFrom(view: EngineView, behaviourOf: BehaviourOf, seat: SeatI
   if (!o) return null;
   const isLand = /\bland\b/i.test(o.typeLine.split(' — ')[0]);
   if (as === 'land' ? !isLand : isLand) return null;
+  const memory = view.overlay.memory;
+  let used: PlayFrom | null = null;
   for (const s of liveStatics(view, behaviourOf)) {
     const e = s.effect;
     if (e.kind !== 'play_from' || !s.certain || !whoCoversSeat(e.who, seat, s.controller)) continue;
@@ -446,9 +459,12 @@ export function playFrom(view: EngineView, behaviourOf: BehaviourOf, seat: SeatI
     if (as === 'land' && e.mode !== 'play') continue;
     if (e.ownTurnOnly && table.activeSeat !== seat) continue;
     if (!playFromFits(e.what, o, s)) continue;
-    return { source: ruleSource(view, s), sourceIid: s.sourceIid, zone, effect: e };
+    const found: PlayFrom = { source: ruleSource(view, s), sourceIid: s.sourceIid, zone, effect: e };
+    // (Another permission may still be there.)
+    if (e.oncePerTurn && memory?.turn === table.turn && memory.fired[playFromKey(s.sourceIid)]) { used ??= { ...found, used: true }; continue; }
+    return found;
   }
-  return null;
+  return used;
 }
 
 /**

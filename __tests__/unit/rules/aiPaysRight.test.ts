@@ -14,6 +14,7 @@ const CARDS: Record<string, CardSpec> = {
   Troll: ['Creature — Troll', '', ['5', '5'], 2, '{2}'],
   Recruits: ['Creature — Soldier', '', ['3', '3'], 1, '{R}'],
   Litter: ['Creature — Rat', '', ['3', '3'], 1, '{R}'],
+  Porch: ['Enchantment', ''],
   Coin: ['Artifact', '', undefined, 0, '{0}'],
   Bargain: ['Instant', '', undefined, 2, '{1}{R}'],
   Rally: ['Sorcery', '', undefined, 1, '{R}'],
@@ -21,6 +22,7 @@ const CARDS: Record<string, CardSpec> = {
 const RECORDS: Record<string, CardBehaviour> = {
   'Biting Tomb': rec('Biting Tomb', [{ kind: 'activated', isManaAbility: true, costs: [{ kind: 'tap' }], effects: [{ kind: 'add_mana', produces: ['{C}', '{C}'] }, { kind: 'damage', to: 'you', amount: 2 }] }] as never),
   Recruits: rec('Recruits', [{ kind: 'keyword', name: 'squad', param: '{1}' }] as never),
+  Porch: rec('Porch', [{ kind: 'static', effect: { kind: 'play_from', who: 'you', what: { quantifier: 'a', types: ['creature'], noun: 'spell' }, zone: 'library_top', mode: 'cast', oncePerTurn: true } }, { kind: 'static', effect: { kind: 'top_revealed', who: 'you' } }] as never),
   Coin: rec('Coin', [{ kind: 'activated', isManaAbility: true, costs: [{ kind: 'tap' }, { kind: 'sacrifice', what: { quantifier: 'this' } }], effects: [{ kind: 'add_mana', produces: ['{R}'] }] }] as never),
   Bargain: rec('Bargain', [{ kind: 'spell', additionalCosts: [{ kind: 'sacrifice', what: { quantifier: 'a', types: ['artifact'], noun: 'permanent' } }], effects: [{ kind: 'draw', who: 'you', amount: 2 }] }] as never),
   Rally: rec('Rally', [{ kind: 'keyword', name: 'escalate', param: '{1}' }, { kind: 'spell', effects: [{ kind: 'choose_modes', min: 1, max: 2, modes: [[{ kind: 'lose_life', who: 'each_opponent', amount: 3 }], [{ kind: 'draw', who: 'you', amount: 1 }]] }] }] as never),
@@ -96,5 +98,16 @@ describe('a spell that asks for a sacrifice is not paid for with it', () => {
     const cast = plays(g).find((a) => a.kind === 'cast');
     expect(cast).toBeTruthy();
     expect(JSON.stringify(cast)).not.toContain(g.t.players[0].zones.battlefield.find((i) => g.t.defs[g.t.cards[i].defId].name === 'Coin') ?? 'no coin');
+  });
+});
+
+describe('"once each turn, you may cast a creature from the top of your library"', () => {
+  it.each([[1, 1], [2, 2]])('%i of them on the table: it casts %i of the three on top, and asks no more', (porches, n) => {
+    const g = table(['Bear', 'Bear', 'Bear'], [...Array(porches).fill('Porch'), ...Array(8).fill('Mountain'), ...Array(8).fill('Forest')]);
+    setup(g, { type: 'move', seat: 0, iids: [...g.t.players[0].zones.hand], to: 'library' } as never);
+    const top = g.t.players[0].zones.library[0];
+    expect(g.t.defs[g.t.cards[top].defId].name).toBe('Bear');
+    plays(g);
+    expect(g.field('Bear')).toHaveLength(n);
   });
 });
