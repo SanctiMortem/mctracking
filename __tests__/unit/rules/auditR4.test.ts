@@ -95,3 +95,20 @@ it('R4-133: "doesn\'t untap during its controller\'s next untap step" is said as
   const said = s.notes.join('\n');
   expect(said).toMatch(/Lab Bear can't untap during its controller's next untap step/);
 });
+
+it('R4-166: "that spell\'s mana value" later is that of the face that was cast (712.8c, 608.2h)', () => {
+  const s = new Stage('t', [{ battlefield: ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest'], hand: ['Esika, God of the Tree // The Prismatic Bridge'] }, { battlefield: ['Island', 'Island'], hand: ['Mana Drain'] }]);
+  s.act({ kind: 'hold', seat: 1, on: true }, 'hold');
+  s.put(s.findAny('Esika, God of the Tree', 0), 0, { face: 1 }, { pay: ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest'] }); s.pass();
+  s.will(/target/i, (q) => [(q as { among: string[] }).among[0]], 1);
+  s.put('Mana Drain', 1, {}, { pay: ['Island', 'Island'] }); s.settle();
+  expect(s.snap!.overlay.delayed?.map((d) => (d.effects[0] as { amount?: unknown }).amount)).toEqual([5]);
+});
+
+it('R4-192: a spell cast from another player\'s library is a source its caster controls (112.2, 614.1a)', () => {
+  const s = new Stage('t', [{ battlefield: ['Twinflame Tyrant', 'Etali, Primal Storm'], library: ['Forest'] }, { library: ['Lightning Bolt'] }, { library: ['Forest'] }]);
+  s.will(/cast any|cast it|cast one/i, (q) => (q.kind === 'may' ? true : [(q as { among: string[] }).among[0]]), 0);
+  s.will(/target/i, ['p2'], 0);
+  s.attack([s.find('Etali, Primal Storm', 0, 'battlefield')], 1); s.settle();
+  expect(s.t.players[2].life).toBe(34);
+});

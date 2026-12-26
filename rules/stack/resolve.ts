@@ -899,6 +899,27 @@ function shieldedFrom(table: TableState, iid: string, item: StackItem, extra: { 
 }
 
 /**
+ * A spell on the stack as it is there: the half or face being cast gives it its types, colours and mana value
+ * (709.3b, 712.8c), {X} counts as chosen (202.3e), a face-down one has none of its card's (708.2a), and its
+ * controller is who cast it (112.2), whoever owns the card. Null when its card isn't known.
+ */
+export function spellAsCast(table: TableState, it: StackItem): ObjInfo | null {
+  const card = it.source.iid ? table.cards[it.source.iid] : undefined;
+  const def = card ? table.defs[defIdOf(card)] : undefined;
+  if (it.kind !== 'spell' || !card || !def) return null;
+  if (it.cast?.faceDown) return { controller: it.controller, owner: card.owner, typeLine: 'Creature', colors: [], manaValue: 0 };
+  const half = it.cast?.half === 0 || it.cast?.half === 1 ? halvesOf(def)?.[it.cast.half] : undefined;
+  const part = half ?? (it.cast?.face === 1 ? def.faces?.[1] : undefined);
+  const value = part ? (part.manaCost != null ? halfManaValue(part.manaCost) : undefined) : def.manaValue ?? undefined;
+  const xs = (it.cast?.x ?? 0) * (((part ? part.manaCost : def.manaCost) ?? '').match(/\{X\}/g)?.length ?? 0);
+  return {
+    controller: it.controller, owner: card.owner, typeLine: part?.typeLine ?? typeLineOf(table, it.source.iid!),
+    colors: part ? ('colors' in part && part.colors ? part.colors : costColors(part.manaCost)) : def.colors ?? [],
+    ...(typeof value === 'number' ? { manaValue: value + xs } : {}),
+  };
+}
+
+/**
  * Does a stack item fit a spell target's words ("target instant or sorcery spell", "target creature
  * spell", "target noncreature spell", "target spell an opponent controls", "activated ability")?
  */
@@ -941,11 +962,7 @@ export function stackItemFits(table: TableState, it: StackItem, spec: ObjectSpec
   if (spec.notTypes && spec.notTypes.some(has)) return false;
   // Its colours and mana value are those of the half or face cast too (709.3b, 712.6e; a face-down spell has none, 708.2a).
   if (def && (spec.colors?.length || spec.stat?.stat === 'mana_value')) {
-    const part = it.cast?.half === 0 || it.cast?.half === 1 ? halvesOf(def)?.[it.cast.half] : it.cast?.face === 1 ? def.faces?.[1] : undefined;
-    const own = part ? ('colors' in part && part.colors ? part.colors : costColors(part.manaCost)) : def.colors ?? [];
-    const value = part ? (part.manaCost != null ? halfManaValue(part.manaCost) : undefined) : def.manaValue ?? undefined;
-    const xs = (it.cast?.x ?? 0) * (((part ? part.manaCost : def.manaCost) ?? '').match(/\{X\}/g)?.length ?? 0);
-    const as: ObjInfo = it.cast?.faceDown ? { controller: it.controller, typeLine: 'Creature', colors: [], manaValue: 0 } : { controller: it.controller, typeLine: front, colors: own, ...(typeof value === 'number' ? { manaValue: value + xs } : {}) };
+    const as = spellAsCast(table, it)!;
     if (fitsObject({ quantifier: 'a', ...(spec.colors ? { colors: spec.colors } : {}), ...(spec.stat?.stat === 'mana_value' ? { stat: spec.stat } : {}) }, as, { controller, sourceIid: null }) === false) return false;
   }
   // Where it was cast from, {X} in its cost (for a spell).
@@ -1510,7 +1527,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     }
     if ('stat' in a && 'of' in a && a.stat === 'mana_value') {
       const iid = a.of.quantifier === 'this' ? item.source.iid : a.of.quantifier === 'that' ? context.iid ?? firstTargetIid() : TARGETED_OBJECT.has(a.of.quantifier) ? firstTargetIid() : null;
-      const mv = iid ? objInfo(table, iid)?.manaValue : undefined;
+      // "That spell's mana value": the spell this item targets, as it was cast (202.3b, 608.2h).
+      const spell = iid || a.of.quantifier === 'this' ? undefined : targetedStackItems().find((x) => x.kind === 'spell');
+      const mv = iid ? objInfo(table, iid)?.manaValue : spell ? spellAsCast(table, spell)?.manaValue : undefined;
       return mv ?? null;
     }
     // 113.7a: an ability whose source left the battlefield while it was on the stack reads the source as it last was.
@@ -1777,6 +1796,19 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     const lost = !!left && Array.isArray(objs) && objs.length > 0 && objs === byContext && objs[0] === item.source.iid && zoneNow(objs[0]) === 'battlefield';
     if (lost) objs = [];
     if (left && isSpent({ event, effects }, { source: true, objects: lost })) return;
+    // 608.2h: "that spell's mana value" said later is the spell's as it last was on the stack (the face cast, its X), not its card's.
+    const spells = objs === spellCards ? targetedStackItems().filter((x) => x.kind === 'spell') : [];
+    const worth = spells.length === 1 ? spellAsCast(table, spells[0])?.manaValue : undefined;
+    if (worth !== undefined) {
+      const fix = (v: unknown): unknown => {
+        if (!v || typeof v !== 'object') return v;
+        if (Array.isArray(v)) return v.map(fix);
+        const o = v as { stat?: unknown; of?: { quantifier?: string; noun?: string } };
+        if (o.stat === 'mana_value' && o.of?.quantifier === 'that' && o.of.noun === 'spell') return worth;
+        return Object.fromEntries(Object.entries(v).map(([k, y]) => [k, fix(y)]));
+      };
+      effects = fix(effects) as Effect[];
+    }
     // 603.7a: it doesn't see what this resolution did before creating it.
     const before = [...out.tableEvents, ...(out.gameEvents ?? [])];
     if (before.length) mark(before, AGE, age++);
@@ -2229,6 +2261,12 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     const card = objInfo(table, src);
     return { ...(card ?? { name: item.source.name, typeLine: '' }), controller: me, ...(known.keywords ? { keywords: known.keywords } : {}), ...(context.srcLki?.colors ? { colors: context.srcLki.colors } : {}), ...(context.srcLki?.typeLine ? { typeLine: context.srcLki.typeLine } : {}) };
   };
+  /** This spell as the source of its own damage: its controller's (whoever owns the card), with the face or half that was cast (112.2, 709.3b, 712.8c). */
+  const ofSpell = (src: string, o: ObjInfo | null | undefined): ObjInfo | null | undefined => {
+    if (!o || item.kind !== 'spell' || src !== item.source.iid || zoneNow(src) === 'battlefield') return o;
+    const as = item.cast?.half !== undefined || item.cast?.face === 1 ? spellAsCast(table, item) : null;
+    return { ...o, ...(as ?? {}), controller: me };
+  };
   /** Counts the damage effects of this resolution: one effect's damage is dealt at the same time (120.3f: one lifelink gain per source). */
   let damageBatch = 0;
   /** Damage to a player or object; from this item's source unless `from` names another object (fight). */
@@ -2240,7 +2278,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     // 113.7a, 702.2 / 702.15b: this ability's own source left the battlefield: its keywords as it last was there.
     const last = !was && !from && src ? sourceAsLast(src) : null;
     const srcKw = was ? was.keywords ?? [] : last?.keywords ?? kw(src);
-    const srcInfo = was || (last && { ...last, keywords: srcKw }) || (src && objInfo(table, src, { keywords: srcKw })) || { controller: me, typeLine: '', name: from ? table.defs[table.cards[from]?.defId]?.name ?? '' : item.source.name };
+    const srcInfo = was || (last && { ...last, keywords: srcKw }) || (src && ofSpell(src, objInfo(table, src, { keywords: srcKw }))) || { controller: me, typeLine: '', name: from ? table.defs[table.cards[from]?.defId]?.name ?? '' : item.source.name };
     if (ctx.damageMod) n = ctx.damageMod(srcInfo, 'seat' in t ? { seat: t.seat } : { iid: t.iid }, n, boardBefore());
     if (n <= 0) return;
     // 120.4a / 120.10: how much of it is excess, from the state as it is dealt (damage and counters this resolution already dealt counted).
