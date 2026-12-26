@@ -354,6 +354,8 @@ function rulesFor(rules: NonNullable<TableState['rules']>, viewer: Viewer, shown
     // (The question waiting under it is the engine's to ask again: its cards aren't being shown now.)
     ...(priv ? { private: mine?.question === undefined ? {} : { [String(viewer)]: { question: mine.question } } } : {}),
     ...(rules.pending ? { pending: pendingFor(rules.pending, viewer, shown) } : {}),
+    // Triggers waiting to go on the stack: what they are about, never the id of a card this viewer can't see.
+    ...(rules.waiting ? { waiting: withoutHidden(rules.waiting, shown) } : {}),
   };
 }
 
