@@ -1,0 +1,170 @@
+[
+ {
+  "id": "R6-194",
+  "verdict": "right",
+  "why": "Both Justice triggers, their targets and the returned Dragon came out as required.",
+  "words": "The first trigger's prompt doesn't name the permanent it is for, the second does."
+ },
+ {
+  "id": "R6-195",
+  "verdict": "right",
+  "why": "Halved loyalty on entering and on the plus ability, refused Elf block, unprevented damage and the 4 damage to Freyalise are all as required.",
+  "words": "The log shows 2 loyalty lost, not the 4 damage dealt; nothing tells the table why Inkshield did nothing."
+ },
+ {
+  "id": "R6-196",
+  "verdict": "right",
+  "why": "Opponents asked in turn order with the earlier answer shown, 6 and 3 tokens, six triggers, all totals correct.",
+  "words": ""
+ },
+ {
+  "id": "R6-197",
+  "verdict": "right",
+  "why": "Two counters, one trigger for 2, correct target list, mana ability and no second evolve.",
+  "words": ""
+ },
+ {
+  "id": "R6-198",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "T'Pring's questions promise a card whenever one of the fighters dies, without the limit to this turn",
+  "rule": "603.7a, card text",
+  "why": "The target question and the yes/no question both state an open-ended draw. The draw only lasts this turn, so a player could pick a fight that a creature survives and expect a card later. Board and choices were right.",
+  "words": "The yes/no question names neither of the two creatures."
+ },
+ {
+  "id": "R6-199",
+  "verdict": "right",
+  "why": "One copy trigger for two tokens, one drain, correct totals, no second copy later in the turn.",
+  "words": "Fatal Push's sentence is hard to read."
+ },
+ {
+  "id": "R6-200",
+  "verdict": "right",
+  "why": "Counters arrive before the spells resolve; amount and receivers asked on resolution, shrouded Bear offered.",
+  "words": "Counters are handed out one creature at a time."
+ },
+ {
+  "id": "R6-201",
+  "verdict": "right",
+  "why": "Order asked, fight and last-known power correct, manifested card turned up for its mana cost.",
+  "words": "'you may it fights' is broken grammar."
+ },
+ {
+  "id": "R6-202",
+  "verdict": "right",
+  "why": "Extra mana at once, a single Justice trigger, Dragon back in time to be targeted.",
+  "words": ""
+ },
+ {
+  "id": "R6-203",
+  "verdict": "right",
+  "why": "Plotting, the same-turn refusal, two draws, and one Mastermind trigger are correct; the paid cast went through and an unpaid try got a note.",
+  "words": "The second plot note says free for as long as it is exiled without mentioning the extra 2."
+ },
+ {
+  "id": "R6-204",
+  "verdict": "right",
+  "why": "Counter first, deathtouch from the attacking Elf, deaths and life totals correct.",
+  "words": ""
+ },
+ {
+  "id": "R6-205",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "the end of combat question speaks only of exiling a creature, not of its return",
+  "rule": "608.2c, card text",
+  "why": "You are asked to exile up to one creature that saddled Fortune, with no word that it comes straight back to the battlefield. That is what the decision hangs on, and a player would decline to lose the creature. Board and timing were right.",
+  "words": "Nothing is logged when the attack trigger resolves and sets up the end of combat part."
+ },
+ {
+  "id": "R6-206",
+  "verdict": "right",
+  "why": "Triggers asked separately, Talisman damage at once, land and spell played during the resolution.",
+  "words": "The two Gix questions don't say which creature each is for."
+ },
+ {
+  "id": "R6-207",
+  "verdict": "right",
+  "why": "One extra green per land, none for Sol Ring, mana usable immediately, combat numbers correct.",
+  "words": ""
+ },
+ {
+  "id": "R6-208",
+  "verdict": "right",
+  "why": "Source chosen on resolution, order asked of the damaged player, 12 prevented and 12 dealt back, Bear's 4 taken.",
+  "words": "The order question doesn't remind that the prevented amount is dealt back, which is why the order matters."
+ },
+ {
+  "id": "R6-209",
+  "verdict": "right",
+  "why": "Third counter by proliferate does nothing, all four removed, Cove stays tapped, draw works later.",
+  "words": ""
+ },
+ {
+  "id": "R6-210",
+  "verdict": "right",
+  "why": "Attack refused and then legal, separate targeted trigger after the discard, 7 milled.",
+  "words": "The refusal gives only the card's name as reason, not the graveyard count."
+ },
+ {
+  "id": "R6-211",
+  "verdict": "right",
+  "why": "Mode, mandatory target, sacrifice as cost and X counted late all correct.",
+  "words": ""
+ },
+ {
+  "id": "R6-212",
+  "verdict": "right",
+  "why": "Trigger before the copy, both Specialists trigger with own targets, two Spiders, token sacrificed without damage.",
+  "words": "The target question leaves out that the token is sacrificed at the end step."
+ },
+ {
+  "id": "R6-213",
+  "verdict": "right",
+  "why": "Mana of all colours, both Gods found, Athreos no creature, card returned at once, Opp asked to pay.",
+  "words": ""
+ },
+ {
+  "id": "R6-214",
+  "verdict": "right",
+  "why": "New target chosen by you on resolution from the legal ones; Prankster's trigger targeted by you.",
+  "words": ""
+ },
+ {
+  "id": "R6-215",
+  "verdict": "right",
+  "why": "Chapter, face, summoning sickness, own three counters, 3 + 3 Gnomes and the sacrifice are correct.",
+  "words": "The target question leaves out the end step sacrifice."
+ },
+ {
+  "id": "R6-216",
+  "verdict": "right",
+  "why": "Afflict undoubled, nine red mana, 14 divided on casting and doubled afterwards.",
+  "words": "The spell's sentence shows both the 14 and the 7 version though X is already known."
+ },
+ {
+  "id": "R6-217",
+  "verdict": "right",
+  "why": "Ability survives its source, no megamorph counter, trigger, attack and end step sacrifice correct.",
+  "words": "The target question doesn't mention the later sacrifice; harmless with a single face-down creature."
+ },
+ {
+  "id": "R6-218",
+  "verdict": "right",
+  "why": "Forest land doesn't untap the Station, two optional untaps, three activations, tokens don't return.",
+  "words": "The second untap question no longer says which Goblin it is for."
+ },
+ {
+  "id": "R6-219",
+  "verdict": "right",
+  "why": "Two landfalls, separate follow-up trigger, life, counter before the draw.",
+  "words": "The log puts the life gain before the shuffle."
+ },
+ {
+  "id": "R6-220",
+  "verdict": "right",
+  "why": "Five counters before the trigger resolves, 5 + 5 Gnomes, trample damage correct.",
+  "words": "The log lists the two extra counters before the three it enters with."
+ }
+]

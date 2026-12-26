@@ -742,7 +742,11 @@ class Live {
     try { this.settleWith(tableEvents, [], extraEvents); } finally { this.holdSba = false; }
     this.snap = { ...this.snap, sbaHeld: true, ...(this.unchecked.length && !this.midResolution ? { sbaUnchecked: [...this.unchecked] } : {}) };
   }
-  settleHeldSba() { if (this.snap.sbaHeld && !this.snap.pending) this.settleWith([], []); }
+  /** (603.3b, 704.3: what triggered while the cost was paid and what those state-based actions set off go on the stack together, in the order their controller chooses.) */
+  settleHeldSba() {
+    if (!this.snap.sbaHeld || this.snap.pending) return;
+    this.settleWith([], [], [], undefined, undefined, this.paying ? [] : this.heldTriggers.splice(0));
+  }
 
   /** Which cards were drawn this turn: in the hand since (400.7: one that left and came back is another card). */
   private keepDrawn(before: TableState, happened: GameEvent[]) {
@@ -838,6 +842,8 @@ class Live {
       if (was) this.note(`${publicName(before, e.obj.iid)} was ${was}: revealed as it left the battlefield (708.9)`);
     }
     this.snap = { ...this.snap, overlay: this.withoutLostSpells(s.overlay) };
+    // (What a face-down permanent is, a creature or a land only, is read from the table's own copy of the overlay for its name, 708.2a.)
+    if (this.table.rules && s.happened.some((e) => e.kind === 'enters' && !!e.obj.iid && this.table.cards[e.obj.iid]?.faceDown)) this.table = { ...this.table, rules: { ...this.table.rules, overlay: this.snap.overlay } as typeof this.table.rules };
     this.pruneAdventures();
     this.keepDrawn(before, s.happened);
     const revealed = this.miracles(s.happened);
@@ -1223,7 +1229,7 @@ class Live {
       return false;
     });
     if (!triggered.length && !this.alsoTriggered.length) return;
-    if (this.paying) { this.heldTriggers.push(...triggered); return; }
+    if (this.paying || (!this.midResolution && !this.releasing && (this.holdSba || this.snap.sbaHeld))) { this.heldTriggers.push(...triggered); return; }
     // 104.4b: the engine doesn't judge loops; when the same one or two triggers have resolved LOOP_SEEN times running with
     // no spell or other ability between and trigger again, the table is told what the rule says (a note, never a result).
     // Not when the stack was only being emptied: something that resolved was already waiting under the first of them.
@@ -1844,8 +1850,12 @@ class Live {
     // ("Tap up to one target creature, then it loses all abilities": what else happens to the target belongs in the question.)
     const also: Effect[] = [];
     if (eff && eff.kind !== 'choose') for (const x of item.effects.slice(slot.effectIndex + 1)) {
-      const on = x.kind === 'grant' || x.kind === 'becomes' ? x.what : x.kind === 'rule' && 'what' in x.rule ? (x.rule.what as ObjectSpec | undefined) : undefined;
-      if (on?.quantifier !== 'that' && on?.quantifier !== 'source_of_that') break;
+      // (A counter on it, a copy of it, its return, what is drawn when it deals damage: anything about "it", and what depends on that.)
+      const own = JSON.stringify(x);
+      const about = /"quantifier":"(that|source_of_that)"/.test(own) || (x.kind === 'if' && also.length > 0);
+      // (On a trigger about another object, "if it is …" speaks of that one, not of the target.)
+      if (x.kind === 'if' && item.kind === 'triggered' && typeof x.condition === 'object' && x.condition.kind === 'that_is' && !x.condition.justMoved && (item.context?.iid || x.condition.what.noun === 'spell')) break;
+      if (!about || targetSlots([x]).length || /"kind":"unparsed"/.test(own)) break;
       also.push(x);
     }
     const all = eff ? [withKnownAmounts(eff, { ...env, noThat: true }), ...also] : [];
@@ -1888,6 +1898,10 @@ class Live {
       if (slot.min > 0 && item.kind === 'triggered') {
         this.stack = applyStack(this.stack, { type: 'fix_remove', own: true, seat: item.controller, id: item.id, reason: 'no legal target (603.3d)' });
         this.note(`${item.source.name}: no legal target, so the trigger is removed (603.3d)`);
+        // 704.3: state-based actions are checked again before anyone gets priority: a Saga waiting only for this chapter goes (704.5s).
+        this.askNextTargets();
+        if (!this.snap.pending && !this.midResolution && !this.holdSba) this.sacrificeFinishedSagas();
+        return;
       } else {
         this.stack = applyStack(this.stack, { type: 'fix_targets', own: true, seat: item.controller, id: item.id, targets: { ...item.targets, [slot.slot]: [] }, reason: 'no legal target' });
         if (slot.min > 0) this.note(`${item.source.name}: no legal target`);
@@ -2112,6 +2126,8 @@ class Live {
    */
   private paying = 0;
   private heldTriggers: Triggered[] = [];
+  /** A question about targets waits with state-based actions still held: what triggered so far goes on the stack now. */
+  private releasing = false;
   /** A spell or ability is resolving and its cost is being paid: state-based actions wait until it has finished (704.3, 704.4). */
   private midResolution = false;
   /** Commanders put into a graveyard or exile meanwhile (704.6d, checked then). */
@@ -2140,7 +2156,8 @@ class Live {
     if (!this.heldTriggers.length || this.paying) return;
     const held = this.heldTriggers;
     this.heldTriggers = [];
-    this.pushTriggers(held);
+    this.releasing = true;
+    try { this.pushTriggers(held); } finally { this.releasing = false; }
   }
 
   /** May this mana be spent on that (106.6)? null when only the card's words say (the player is asked). */
@@ -3273,7 +3290,7 @@ class Live {
     const prior = this.snap.casts[String(seat)] ?? [];
     this.snap = { ...this.snap, casts: { ...this.snap.casts, [String(seat)]: [...prior, 'Creature'] } };
     const ls = listenersOf(this.table, this.behaviourOf);
-    const d = detectAndRemember(this.view, [{ kind: 'cast', seat, iid, obj: { iid, name: '', controller: seat, owner: card.owner, typeLine: 'Creature', power: 2, toughness: 2 }, priorCasts: prior, info: cast }], ls, ls);
+    const d = detectAndRemember(this.view, [{ kind: 'cast', seat, iid, obj: { iid, name: '', controller: seat, owner: card.owner, typeLine: 'Creature', power: 2, toughness: 2, colors: [], manaValue: 0 } /* 708.2a: no colour, no mana cost */, priorCasts: prior, info: cast }], ls, ls);
     this.snap = { ...this.snap, overlay: d.overlay };
     this.pushTriggers(d.triggered);
   }
@@ -4546,6 +4563,8 @@ class Live {
     for (const ev of r.overlayEvents) {
       // Everything it gains and loses: the quoted abilities too ("gains deathtouch, "whenever …""), and what it lost.
       if (ev.type === 'effect' && ev.effect.kind === 'grant' && (ev.effect.keywords.length || ev.effect.abilities?.length || ev.effect.removeAll || ev.effect.remove?.length)) said.push(`${grantAbout(nameNow(ev.effect.iid), ev.effect)}${ev.effect.whileCounter ? ` for as long as it has a ${ev.effect.whileCounter} counter on it` : until(ev.effect.until)}`);
+      // (Every creature type for a while: which ones is what other cards look at.)
+      if (ev.type === 'effect' && ev.effect.kind === 'rule' && ev.effect.rule.kind === 'add_types' && ev.effect.rule.subtypes === 'every_creature_type') said.push(`${nameNow(ev.effect.iid)} has every creature type${until(ev.effect.until)}`);
       if (ev.type === 'effect' && ev.effect.kind === 'becomes' && ev.effect.loseAbilities) said.push(`${nameNow(ev.effect.iid)} loses all ${ev.effect.addSubtypes && !ev.effect.addSubtypes.length ? 'land types and ' : ''}${ev.effect.abilities?.length ? 'other ' : ''}abilities${ev.effect.whileCounter ? ` for as long as it has a ${ev.effect.whileCounter} counter on it` : until(ev.effect.until)}`);
       // A rule about a player ("can't cast spells this turn", "your life total can't change") or keywords they gain.
       // "The next face-down creature spell you cast this turn costs {3} less": said, so everyone knows it is waiting.

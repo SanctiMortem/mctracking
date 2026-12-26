@@ -1,0 +1,176 @@
+[
+ {
+  "id": "R6-085",
+  "verdict": "right",
+  "why": "Garden still tapped, both attackers untapped and goaded, both bad declarations refused, second combat without a main phase; Cara 30, You 40.",
+  "words": "The 6 and the 1 prevented for You leave no log line at all; a player sees only Cara's loss."
+ },
+ {
+  "id": "R6-086",
+  "verdict": "right",
+  "why": "Tapped entries, ten mana with granted colours, three Gods at once, two of them not creatures, a single Purphoros trigger: Opp 38.",
+  "words": ""
+ },
+ {
+  "id": "R6-087",
+  "verdict": "right",
+  "why": "Cost reduced by one, choice after the mill with the milled cards shown, land from the library, two Tatyova triggers, second land refused.",
+  "words": "The runner prints \"who may look at the top card: false\" while Traveling Chocobo is out. It is a runner line, so not judged, but check that its controller really can look at the top card at any time (401.5 and the card's ruling)."
+ },
+ {
+  "id": "R6-088",
+  "verdict": "right",
+  "why": "Two triggers with different modes, two counters each, one Spider, and the last instance removed for lack of a mode; warp exile at the end step.",
+  "words": ""
+ },
+ {
+  "id": "R6-089",
+  "verdict": "right",
+  "why": "Titan triggered once, Bog twice with separate targets, land play still available from the graveyard.",
+  "words": ""
+ },
+ {
+  "id": "R6-090",
+  "verdict": "right",
+  "why": "Last power 5 gave up to five basics, untapped; the land play stayed free.",
+  "words": ""
+ },
+ {
+  "id": "R6-091",
+  "verdict": "right",
+  "why": "Four counters, Beast to the land's controller, land back tapped as a new plain object.",
+  "words": ""
+ },
+ {
+  "id": "R6-092",
+  "verdict": "right",
+  "why": "Two counters, copy cast for its own cost and sorcery timing, creature unprepared, Rampant Growth resolved after the creature died.",
+  "words": "The prepared copy is never listed in exile (the zone reads empty); it is cast through the creature, whose name and {G} cost stand on the cast line. The last try cast the creature card from the graveyard by hand, after a question and with a note, rather than the copy."
+ },
+ {
+  "id": "R6-093",
+  "verdict": "right",
+  "why": "Land not offered to the return mode, 2/1 kept through the second animation, block refused, two poison and no life lost.",
+  "words": ""
+ },
+ {
+  "id": "R6-094",
+  "verdict": "right",
+  "why": "Lone blocker refused, Wolf and Bears died together, Wolf back as a fresh 2/2 out of combat; Opp 35.",
+  "words": ""
+ },
+ {
+  "id": "R6-095",
+  "verdict": "right",
+  "why": "Four separate resolutions with Vito after each, transformed 3/3 flyer, one emblem that missed the earlier deaths; 42 and 32.",
+  "words": "The emblem is logged under the front face's name."
+ },
+ {
+  "id": "R6-096",
+  "verdict": "right",
+  "why": "Crew powers checked, flying given to the Elf, block refused, Cara 28, Brawn under You's control and the Copter left in exile.",
+  "words": "\"You now controls Brawn\". The stage lists Brawn on Opp's row although its controller is You. The yes/no question doesn't name the one eligible card."
+ },
+ {
+  "id": "R6-097",
+  "verdict": "right",
+  "why": "Split second and hexproof respected, triggers ordered by You, sacrifices chosen by Opp from the six left; Opp 30.",
+  "words": ""
+ },
+ {
+  "id": "R6-098",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "A face-down land is called a creature",
+  "rule": "708.2",
+  "why": "When Yedora returns Forest A face down, the question that orders the landfall triggers and the target question both name it \"Face-down creature 1\", but it is only a Forest land; a later question calls the same permanent \"Face-down land 1\". Board, order, counters and the lapsed earthbend return are all right.",
+  "words": "\"you may target land you control becomes a 3/3\" reads badly."
+ },
+ {
+  "id": "R6-099",
+  "verdict": "right",
+  "why": "Intervention locked in its set, token left out of it, Treasure before Fell, token destroyed.",
+  "words": ""
+ },
+ {
+  "id": "R6-100",
+  "verdict": "right",
+  "why": "New creature could crew, Copter not targetable until crewed, trigger outlived it, discard chosen with the drawn card in view.",
+  "words": ""
+ },
+ {
+  "id": "R6-101",
+  "verdict": "right",
+  "why": "Fresh Treasures attacked untapped, the later one stayed a noncreature, two mana from A; Opp 30.",
+  "words": ""
+ },
+ {
+  "id": "R6-102",
+  "verdict": "right",
+  "why": "Crew with power 0 refused, 6 dealt by toughness, 3 taken from Opp's creature, untapped afterwards; Opp 38.",
+  "words": ""
+ },
+ {
+  "id": "R6-103",
+  "verdict": "right",
+  "why": "Seven then three mana, power checked after the creatures arrived, Fell fizzled, Copter destroyed.",
+  "words": "The mode question for Collective Resistance says 1 to 3 without mentioning that each extra mode costs {G}, whereas Smuggler's Surprise shows its costs beside the modes."
+ },
+ {
+  "id": "R6-104",
+  "verdict": "right",
+  "why": "You chose the creature, second combat came, repeat attack, sick creature and equip at that time all refused; Opp 27.",
+  "words": "\"You now controls Brawn\". The stage lists it on Opp's row. The question for the creature shows only the eligible cards, before the exile lines of all seven."
+ },
+ {
+  "id": "R6-105",
+  "verdict": "right",
+  "why": "Haste, two lifelink gains, one Treasure, Swamp played from exile, exile instead of the graveyard.",
+  "words": "The target line mentions haste but not that the creature is exiled later."
+ },
+ {
+  "id": "R6-106",
+  "verdict": "right",
+  "why": "One copy, token first, bonuses right at each stage, no double strike for the later Dragons; Opp 24.",
+  "words": ""
+ },
+ {
+  "id": "R6-107",
+  "verdict": "right",
+  "why": "Shroud respected, Brawn's trample appeared after blocks and the split was offered; Opp 39.",
+  "words": ""
+ },
+ {
+  "id": "R6-108",
+  "verdict": "right",
+  "why": "Nonlegendary hasty token, +2 on the token only, three Heartwoods at the end; Opp 28.",
+  "words": "The target line mentions haste but not the sacrifice at the end step."
+ },
+ {
+  "id": "R6-109",
+  "verdict": "right",
+  "why": "Green from Swamps, 4/5 then 3/4, one life lost, Crown returned to hand.",
+  "words": ""
+ },
+ {
+  "id": "R6-110",
+  "verdict": "right",
+  "why": "Sacrifice on resolution, one trigger for the land creature, three tapped lands and the fourth refused; Opp 39.",
+  "words": ""
+ },
+ {
+  "id": "R6-111",
+  "verdict": "right",
+  "why": "Three counters, Island also a Forest with both colours, Ashaya 9/9, sick Bear refused for mana.",
+  "words": "The refusal repeats the name: \"Lab Bear: Lab Bear has summoning sickness\"."
+ },
+ {
+  "id": "R6-112",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The same number names two different face-down creatures",
+  "rule": "708.6",
+  "why": "The public log says Face-down creature 3 was turned up and is Greenbelt Radical, and right after that the counter and trample lines give Face-down creature 3, now the manifested card, its bonus. Players can't tell from the lines which face-down permanent is meant; board and numbers are right.",
+  "words": "Option lists and board rows print the real names of face-down cards (Opp's Lab Bolt list has Greenbelt Radical); taken as the stage's naming, but the phone must not show that to Opp."
+ }
+]

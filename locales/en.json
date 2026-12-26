@@ -2599,6 +2599,7 @@
       "payElseEnergy": "{{cost}}? If not: {{else}} (you have {{have}} {E})",
       "payOrCountered": "{{cost}}, or {{spell}} is countered",
       "chooseForX": "{{do}}: {{then}}, where X is its {{stat}}",
+      "thenAlso": "{{ask}}. Then: {{do}}.",
       "thenIfDo": "{{ask}}. If you do: {{do}}.",
       "castNow": "Cast {{card}} now, paying its costs?{{more}}",
       "castNowExiled": "Cast {{card}} now, paying its costs? (it is exiled instead of going to the graveyard){{more}}",

@@ -1,0 +1,897 @@
+[
+ {
+  "id": "R6-194",
+  "status": "ok",
+  "setup": "3 seats. Turn 9, Opp's turn. You: Karmic Justice and Banishing Light, which holds Opp's Lab Dragon in exile (exiled on your turn 8), plus lands. Opp: 3 Plains and 3 Islands, Austere Command in hand, no other permanents. Cara: Sol Ring and lands.",
+  "play": [
+   "Opp, main phase: taps the 6 lands and casts Austere Command, modes 'all artifacts' and 'all enchantments'. No responses.",
+   "Your Karmic Justice triggers go on the stack: first one targets the Lab Dragon, second one targets one of Opp's Plains.",
+   "Both resolve; you say yes to both."
+  ],
+  "expect": [
+   {
+    "what": "Karmic Justice and Banishing Light are destroyed together and Justice triggers exactly twice (once for itself, once for Banishing Light), though it is already in the graveyard",
+    "rule": "603.10a, 603.2c, ruling"
+   },
+   {
+    "what": "Lab Dragon is back under Opp's control before the Justice triggers get their targets, so it is a legal target",
+    "rule": "610.3, 610.3c, 603.3d"
+   },
+   {
+    "what": "Only permanents Opp controls may be targeted (creature or land included); nothing of Cara's is offered, though Cara's Sol Ring was also destroyed",
+    "rule": "603.3d, 601.2c"
+   },
+   {
+    "what": "Each trigger asks you (not Opp) whether to destroy; after two yeses the Lab Dragon and one Plains are in Opp's graveyard and Opp has 5 lands",
+    "rule": "603.5, 701.8a"
+   },
+   {
+    "what": "Cara's destroyed Sol Ring causes no Justice trigger",
+    "rule": "603.2"
+   }
+  ]
+ },
+ {
+  "id": "R6-195",
+  "status": "ok",
+  "setup": "3 seats. You already control Kogla and Vorinclex (both since earlier turns) and 4 Forests; Questing Beast in hand. Opp has 10 lands (4 Forests, 3 Plains, 3 Swamps) and, on turn 6, Freyalise, Llanowar's Fury in hand. Cara: Sol Ring. Opp pays Freyalise with 4 Forests and 1 Plains, so 5 lands stay untapped for Inkshield, also in hand; no artifacts. Everyone at 40.",
+  "play": [
+   "Turn 6: Opp casts Freyalise and activates her +2 (Elf Druid token).",
+   "Turn 8: you cast Questing Beast, then attack Opp with Questing Beast and Vorinclex, and Cara with Kogla. Kogla's trigger targets Cara's Sol Ring.",
+   "Opp casts Inkshield after attacks. Opp tries to block Questing Beast with the Elf token, then declares no blocks. Cara doesn't block.",
+   "Damage; Questing Beast's trigger targets Freyalise."
+  ],
+  "expect": [
+   {
+    "what": "Because of your Vorinclex, Freyalise enters with 1 loyalty (half of 3, rounded down) and the +2 adds only 1: she has 2 loyalty afterwards",
+    "rule": "616.1, 122.6a, 306.5b, 606.4"
+   },
+   {
+    "what": "Kogla's trigger can only target an artifact or enchantment of Cara, the player Kogla attacks; Sol Ring is destroyed",
+    "rule": "508.5"
+   },
+   {
+    "what": "The 1/1 Elf token is refused as a blocker for Questing Beast",
+    "rule": "509.1b"
+   },
+   {
+    "what": "Inkshield prevents nothing and creates 0 Inklings: Opp 40 - 4 - 6 = 30; Cara 40 - 7 = 33",
+    "rule": "615.12"
+   },
+   {
+    "what": "Questing Beast's trigger deals 4 damage to Freyalise (2 loyalty): she goes to the graveyard. Only the Beast's own 4 count, not Vorinclex's 6",
+    "rule": "120.3c, 306.8, 704.5i"
+   }
+  ]
+ },
+ {
+  "id": "R6-196",
+  "status": "ok",
+  "setup": "3 seats. Your turn 8. You: Impact Tremors, 4 Mountains, Tempt with Vengeance in hand, no creatures. Opp and Cara: no creatures. All at 40.",
+  "play": [
+   "Cast Tempt with Vengeance with X=3 (four Mountains).",
+   "On resolution Opp accepts, Cara declines.",
+   "All Impact Tremors triggers resolve.",
+   "Combat: attack Cara with all your Elementals; no blocks."
+  ],
+  "expect": [
+   {
+    "what": "Opp is asked first, then Cara, who already knows Opp's answer; you are not asked anything",
+    "rule": "101.4, 101.4b, ruling"
+   },
+   {
+    "what": "You end with 6 Elementals (3 at first, 3 more for the one accepting opponent), Opp with 3, Cara with 0",
+    "rule": "608.2c, ruling"
+   },
+   {
+    "what": "Impact Tremors triggers 6 times, for your tokens only, and not until the sorcery has finished resolving: Opp 34, Cara 34",
+    "rule": "603.2c, 603.3"
+   },
+   {
+    "what": "Your 6 tokens, those of the second batch included, can attack this turn thanks to haste: Cara 34 - 6 = 28",
+    "rule": "702.10b, 302.6"
+   }
+  ]
+ },
+ {
+  "id": "R6-197",
+  "status": "ok",
+  "setup": "3 seats. Your turn 8. You: All Will Be One, Hardened Scales, Gyre Sage (no counters, here since last turn), 2 untapped Forests, two Lab Bears in hand. Cara: Lab Bear. Opp: no creatures.",
+  "play": [
+   "Tap the 2 Forests and cast the first Lab Bear; evolve triggers and resolves.",
+   "All Will Be One's trigger targets Cara's Lab Bear.",
+   "Tap Gyre Sage for mana and cast the second Lab Bear with it."
+  ],
+  "expect": [
+   {
+    "what": "The first Bear (power 2 against 1) triggers evolve; Hardened Scales turns the one counter into two: Gyre Sage is 3/4",
+    "rule": "702.100a, 614.1a, 616.1"
+   },
+   {
+    "what": "All Will Be One triggers once, for 2 damage (the counters really put, not 1)",
+    "rule": "603.2c, ruling"
+   },
+   {
+    "what": "Its target may be Opp, Cara or a creature/planeswalker of theirs, never your own creature or you; Cara's Lab Bear dies",
+    "rule": "603.3d, 704.5g"
+   },
+   {
+    "what": "Gyre Sage taps for {G}{G}, without the stack, which pays the whole second Lab Bear",
+    "rule": "605.1a, 605.3b"
+   },
+   {
+    "what": "The second Lab Bear (2/2 against 3/4) doesn't trigger evolve; Sage stays at two counters and All Will Be One does nothing more",
+    "rule": "702.100a, ruling"
+   }
+  ]
+ },
+ {
+  "id": "R6-198",
+  "status": "ok",
+  "setup": "4 seats. Your turn 8. You: Sun Titan and Captain Kirk (both since earlier turns), 5 untapped lands (3 Forest, 2 Island), T'Pring in hand. Your graveyard: one Forest, one Lab Bear. Your library from the top: Lab Elf, Lab Blade, then more, basics among them. Opp: no creatures. Cara: untapped Lab Dragon. All at 40.",
+  "play": [
+   "Attack Opp with Sun Titan and Captain Kirk. Sun Titan's trigger targets the Lab Bear card.",
+   "Kirk's trigger: search only the graveyard and take the Forest. Titan's trigger: yes.",
+   "No blocks; damage.",
+   "Second main phase: cast T'Pring with the 5 lands. Its trigger targets your Sun Titan and Cara's Lab Dragon. Say yes to the fight."
+  ],
+  "expect": [
+   {
+    "what": "Kirk's trigger lets you choose graveyard, library or both; with the graveyard only, Forest goes to hand and the library isn't shuffled",
+    "rule": "701.23a, 608.2c"
+   },
+   {
+    "what": "Sun Titan's trigger puts Lab Bear (mana value 2) onto the battlefield under your control",
+    "rule": "608.2c, 202.3"
+   },
+   {
+    "what": "Opp is at 40 - 6 - 3 = 31; both attackers stay untapped (vigilance)",
+    "rule": "702.20b, 120.3a"
+   },
+   {
+    "what": "T'Pring itself isn't offered as your creature for the fight; the other target must be an opponent's creature",
+    "rule": "601.2c, 603.3d"
+   },
+   {
+    "what": "Titan and Dragon deal 6 to each other and both die; you draw two cards, one for each, the opponent's Dragon included",
+    "rule": "701.14a, 603.7a, 603.2c"
+   },
+   {
+    "what": "The two cards drawn are Lab Elf and Lab Blade, the known top of the unshuffled library",
+    "rule": "121.1"
+   }
+  ]
+ },
+ {
+  "id": "R6-199",
+  "status": "ok",
+  "setup": "3 seats. Your turn 8. You: Kambal and Ayara on the battlefield, 3 Swamps, Slaughter Specialist and Fatal Push in hand. Opp: 2 Plains, Raise the Alarm in hand. No other creatures. All at 40.",
+  "play": [
+   "Cast Slaughter Specialist with 2 Swamps. Let every trigger resolve.",
+   "Cast Fatal Push with the third Swamp on Opp's Human token.",
+   "In your end step Opp casts Raise the Alarm."
+  ],
+  "expect": [
+   {
+    "what": "The Specialist is black: Ayara triggers for it once (each opponent loses 1, you gain 1)",
+    "rule": "603.6a"
+   },
+   {
+    "what": "Opp and Cara get one 1/1 Human each at the same time; Kambal's copy ability triggers once and makes you two tapped 1/1 white Humans",
+    "rule": "603.2c, 111.2, 707.2, ruling"
+   },
+   {
+    "what": "Your two Humans arriving trigger Kambal's drain once, not twice; Ayara ignores them (white). Totals: you 42, Opp 38, Cara 38",
+    "rule": "603.2c, 603.6a"
+   },
+   {
+    "what": "Fatal Push kills Opp's Human and the Specialist gets one +1/+1 counter: 4/4",
+    "rule": "603.6c, 122.1a"
+   },
+   {
+    "what": "Raise the Alarm gives Opp two Soldiers and you get no copies: the once-a-turn trigger is already used",
+    "rule": "603.2, card text"
+   }
+  ]
+ },
+ {
+  "id": "R6-200",
+  "status": "ok",
+  "setup": "4 seats (order You, Opp, Cara, Dani). Start in Opp's turn 5. You: Forgotten Ancient (no counters), Lab Elf, Lab Bear wearing Lightning Greaves. Opp: 2 Mountains, two Lab Bolts in hand. Cara and Dani: a Lab Bear in hand each, with 2 lands (Forests). You always say yes to the counter.",
+  "play": [
+   "Turn 5: Opp casts Lab Bolt on Forgotten Ancient.",
+   "Turn 6: Cara casts Lab Bear. Turn 7: Dani casts Lab Bear.",
+   "Turn 8, your upkeep: Forgotten Ancient's trigger goes on the stack; in response Opp casts the second Lab Bolt on your Lab Elf.",
+   "When the upkeep trigger resolves, move three counters onto your Lab Bear and leave the rest."
+  ],
+  "expect": [
+   {
+    "what": "The counter arrives before the first Bolt resolves: the Ancient is 1/4, takes 3 and survives",
+    "rule": "603.3, 704.5g, ruling"
+   },
+   {
+    "what": "Spells of all opponents count; when your upkeep starts it has 3 counters (3/6)",
+    "rule": "603.2"
+   },
+   {
+    "what": "The Bolt cast in response adds a fourth counter and kills Lab Elf before the upkeep ability resolves",
+    "rule": "405.5, 603.3"
+   },
+   {
+    "what": "How many and where is asked of you only on resolution, without targeting: Lab Bear with shroud can receive counters, the dead Elf isn't offered",
+    "rule": "115.10, 122.5, 702.18a, ruling"
+   },
+   {
+    "what": "End: Lab Bear 5/5 with three counters, Forgotten Ancient 1/4 with one",
+    "rule": "122.5, 122.1a"
+   }
+  ]
+ },
+ {
+  "id": "R6-201",
+  "status": "ok",
+  "setup": "3 seats. Your turn 8. You: Pyrotechnic Performer face down (cast with disguise on an earlier turn), 9 lands (1 Mountain, 8 Forests), Temur War Shaman in hand; top of library Lab Bear. Opp: Lab Bear. Cara: Lab Elf. All at 40.",
+  "play": [
+   "Cast Temur War Shaman with 6 Forests; its trigger manifests the top card.",
+   "Pay {R} (Mountain) to turn Performer face up. Put Performer's own trigger on the stack first and the Shaman's on top, targeting Opp's Lab Bear.",
+   "The Shaman's trigger resolves: yes, fight. Then Performer's trigger resolves.",
+   "Pay {1}{G} (2 Forests) to turn the manifested Lab Bear face up; Shaman's trigger targets Cara's Lab Elf; yes, fight."
+  ],
+  "expect": [
+   {
+    "what": "The manifested card is a face-down 2/2 without name; it entering triggers nothing about turning face up",
+    "rule": "701.40a, 708.2"
+   },
+   {
+    "what": "Turning Performer up costs {R}, doesn't use the stack, and triggers both abilities; you choose their order",
+    "rule": "702.168d, 116.2b, 603.3b"
+   },
+   {
+    "what": "Performer (3/2) and Opp's Lab Bear (2/2) kill each other in the fight",
+    "rule": "701.14a, 704.5g"
+   },
+   {
+    "what": "Performer's trigger still resolves with its last power, 3: Opp 37, Cara 37",
+    "rule": "608.2h, 113.7a, ruling"
+   },
+   {
+    "what": "The manifested Lab Bear can be turned up for its mana cost {1}{G}; only the Shaman triggers (Performer is gone), so life totals stay 37/37",
+    "rule": "701.40b, 603.2"
+   },
+   {
+    "what": "Lab Bear kills Cara's Lab Elf and survives with 1 damage",
+    "rule": "701.14a, 704.5g"
+   }
+  ]
+ },
+ {
+  "id": "R6-202",
+  "status": "ok",
+  "setup": "3 seats. Your turn 8. You: 3 Forests (call one A) and 3 Plains, all untapped; Buried in the Garden and Karmic Justice in hand. Opp: Lab Dragon, Plains, Swamp, Mountain, and Vindicate in hand. Cara: Lab Bear.",
+  "play": [
+   "Tap the 2 other Forests and 2 Plains: cast Buried in the Garden on Forest A; its trigger targets Opp's Lab Dragon.",
+   "Tap Forest A for {G}, choosing white for the additional mana, and the last Plains: cast Karmic Justice.",
+   "Turn 9: Opp casts Vindicate on Forest A.",
+   "Karmic Justice's trigger targets the Lab Dragon; you say yes."
+  ],
+  "expect": [
+   {
+    "what": "Forest A gives {G} plus one mana of a colour you choose at once, without the stack; with one Plains that pays {2}{W}",
+    "rule": "605.1b, 605.4a"
+   },
+   {
+    "what": "Vindicate destroys Forest A (a noncreature permanent of yours): Karmic Justice triggers",
+    "rule": "603.2, 701.8a"
+   },
+   {
+    "what": "Buried in the Garden then goes to the graveyard because it enchants nothing; that isn't destruction by Opp's spell, so there is exactly one Justice trigger",
+    "rule": "704.5m, 701.8b"
+   },
+   {
+    "what": "Lab Dragon returns to Opp at once, before the Justice trigger chooses its target, so it can be targeted; it dies",
+    "rule": "610.3, 610.3c, 603.3b"
+   },
+   {
+    "what": "Cara's Lab Bear is not a legal target for the trigger",
+    "rule": "603.3d"
+   }
+  ]
+ },
+ {
+  "id": "R6-203",
+  "status": "ok",
+  "setup": "4 seats (You, Opp, Cara, Dani). You: Faerie Mastermind and Reconnaissance Mission on the battlefield, 2 Plains and 1 Island untapped, Aven Interrupter in hand. Opp: Night's Whisper in hand, 4 lands (Swamps). Nobody has flying creatures but you. All at 40.",
+  "play": [
+   "Turn 9, Opp's main phase, after the normal draw: Opp casts Night's Whisper. In response you cast Aven Interrupter ({1}{W}{W}); its trigger targets Night's Whisper.",
+   "Turn 9, later: Opp tries to cast Night's Whisper from exile.",
+   "Turn 12: attack Dani with Faerie Mastermind and Aven Interrupter; no blocks; say yes to every draw.",
+   "Turn 13: Opp draws for the turn, then in the main phase casts the plotted Night's Whisper."
+  ],
+  "expect": [
+   {
+    "what": "Night's Whisper is exiled plotted and doesn't resolve: on turn 9 Opp draws nothing more, stays at 40, and Mastermind doesn't trigger",
+    "rule": "702.170c, ruling"
+   },
+   {
+    "what": "Opp can't cast it again on turn 9",
+    "rule": "702.170d"
+   },
+   {
+    "what": "Turn 12: Dani goes to 36 and Reconnaissance Mission triggers twice, once per creature: two separate optional draws for you",
+    "rule": "603.2c, 510.2, ruling"
+   },
+   {
+    "what": "Turn 13: Opp may cast it without its mana cost but must pay {2} for Aven Interrupter's tax",
+    "rule": "601.2f, 118.9d, 702.170d"
+   },
+   {
+    "what": "Its two cards are Opp's 2nd and 3rd of the turn: Mastermind triggers once, you draw one card, and Opp is at 38",
+    "rule": "121.2, 603.2"
+   }
+  ]
+ },
+ {
+  "id": "R6-204",
+  "status": "ok",
+  "setup": "3 seats. Your turn 8. You: Elderfang Venom, Lab Elf (able to attack), 3 Forests, Archdruid's Charm in hand. Opp: Lab Bear. Cara: Lab Dragon. All at 40.",
+  "play": [
+   "Attack Opp with Lab Elf; Opp blocks with Lab Bear.",
+   "After blocks, cast Archdruid's Charm with {G}{G}{G}, second mode: targets your Lab Elf and Cara's Lab Dragon.",
+   "Combat damage is dealt."
+  ],
+  "expect": [
+   {
+    "what": "Charm's second mode needs both targets: your creature and one you don't control, which may be Cara's though you attack Opp",
+    "rule": "601.2c, ruling"
+   },
+   {
+    "what": "Lab Elf gets the counter first (2/2) and then itself deals 2 damage to Lab Dragon",
+    "rule": "608.2c"
+   },
+   {
+    "what": "Lab Elf is still attacking, so it has deathtouch and 2 damage destroys the 6/6 Dragon",
+    "rule": "702.2b, 704.5h"
+   },
+   {
+    "what": "In combat Lab Elf (2/2) and Lab Bear deal 2 to each other and both die",
+    "rule": "510.2, 704.5g, 704.5h"
+   },
+   {
+    "what": "Elderfang Venom triggers once for the Elf: you 41, Opp 39, Cara 39",
+    "rule": "603.10a, 119.3"
+   }
+  ]
+ },
+ {
+  "id": "R6-205",
+  "status": "ok",
+  "setup": "2 seats. Your turn 8. You: Fortune, Loyal Steed (since an earlier turn), 4 untapped Plains, Solemn Simulacrum in hand. Library has several basic lands. Opp: no creatures, 40 life.",
+  "play": [
+   "Cast Solemn Simulacrum; its trigger: yes, fetch a Plains.",
+   "Saddle 1: tap Solemn Simulacrum. Attack Opp with Fortune; its trigger resolves. No blocks.",
+   "End of combat: the delayed trigger resolves; choose Solemn Simulacrum.",
+   "Put Solemn's trigger on top: yes, fetch another Plains; then Fortune's scry 2, both cards on top."
+  ],
+  "expect": [
+   {
+    "what": "Solemn Simulacrum may saddle the turn it arrives: tapping it isn't paid with its own tap symbol",
+    "rule": "702.171a, 302.6"
+   },
+   {
+    "what": "Fortune deals 2 (Opp 38) and stays on the battlefield until the end of combat step",
+    "rule": "511.2, 603.7a"
+   },
+   {
+    "what": "At that point you are offered 'up to one' among creatures that saddled Fortune this turn, on resolution and without a target",
+    "rule": "115.10, 608.2c, ruling"
+   },
+   {
+    "what": "Both cards return under their owner's control as new objects: untapped, Fortune not saddled and not attacking",
+    "rule": "400.7, 702.171b, 610.3"
+   },
+   {
+    "what": "Both enter triggers happen again: scry 2 and a second basic land, tapped; you have 6 lands. Solemn never died, so no card is drawn",
+    "rule": "603.6a, 603.6c"
+   }
+  ]
+ },
+ {
+  "id": "R6-206",
+  "status": "ok",
+  "setup": "2 seats. Your turn 8, no land played yet. You: Gix, Lab Bear (both able to attack), Talisman of Indulgence, 6 Swamps. Hand: Lab Elf, Lab Blade. Opp: no creatures; library from the top: Forest, Lab Bear, others. Both at 40.",
+  "play": [
+   "Attack with Gix and Lab Bear; no blocks. For Gix's first trigger pay 1 life; for the second decline.",
+   "Second main phase: activate Gix's last ability with X=2, discarding Lab Elf and Lab Blade; pay with 6 Swamps and Talisman of Indulgence for {B}. Target Opp.",
+   "On resolution play the Forest and cast the exiled Lab Bear."
+  ],
+  "expect": [
+   {
+    "what": "Opp takes 3 + 2: 35. Gix's first ability triggers twice, once per creature, and asks you each time",
+    "rule": "603.2c, 510.2"
+   },
+   {
+    "what": "Paying 1 life once draws exactly one card; declining draws nothing",
+    "rule": "608.2c, 118.12"
+   },
+   {
+    "what": "The Talisman deals its 1 damage immediately while the cost is being paid, without the stack: you are at 40 - 1 - 1 = 38",
+    "rule": "605.3b, 601.2g, 602.2b"
+   },
+   {
+    "what": "Top two cards of Opp's library are exiled; you may play Forest only because it's your turn and your land play is unused",
+    "rule": "305.2, 305.3, ruling"
+   },
+   {
+    "what": "Lab Bear is cast for no mana during the resolution (not later) and enters under your control, Opp being its owner",
+    "rule": "608.2g, 118.9, ruling"
+   }
+  ]
+ },
+ {
+  "id": "R6-207",
+  "status": "ok",
+  "setup": "2 seats. Your turn 8. You: Groundchuck & Dirtbag (able to attack), Gruul Turf, Forest, Sol Ring, all untapped. Hand: Questing Beast, Llanowar Elves, Talisman of Indulgence. Opp: Lab Bear, 40 life.",
+  "play": [
+   "Tap Gruul Turf and Forest for mana.",
+   "Cast Questing Beast with {R}{G}{G}{G}, then Llanowar Elves with the last {G}.",
+   "Tap Sol Ring and cast Talisman of Indulgence.",
+   "Attack with Groundchuck & Dirtbag and Questing Beast; Opp's Lab Bear blocks Groundchuck & Dirtbag. Assign 2 to the Bear, the rest to Opp."
+  ],
+  "expect": [
+   {
+    "what": "Gruul Turf yields {R}{G} plus one {G}: one extra per land tapped, not per mana",
+    "rule": "603.2c, 605.4a"
+   },
+   {
+    "what": "Forest yields {G}{G}; the two lands together give 5 mana ({R}{G}{G}{G}{G}), enough for both spells",
+    "rule": "106.4, 605.4a"
+   },
+   {
+    "what": "The extra {G} is there immediately: nothing goes on the stack, nobody can respond",
+    "rule": "605.1b, 605.4a, ruling"
+   },
+   {
+    "what": "Sol Ring gives only {C}{C}: it isn't a land",
+    "rule": "603.2"
+   },
+   {
+    "what": "Combat: 8 trample over a 2/2 is 6, plus 4 from Questing Beast: Opp at 30, Lab Bear dead",
+    "rule": "702.19b, 702.10b"
+   }
+  ]
+ },
+ {
+  "id": "R6-208",
+  "status": "ok",
+  "setup": "3 seats. Turn 9, Opp's turn. You: 1 Mountain, 1 Plains, Deflecting Palm in hand, no creatures. Opp: Twinflame Tyrant (stays home), Lab Dragon wearing Lightning Greaves, Lab Bear. All at 40.",
+  "play": [
+   "Opp attacks you with Lab Dragon and Lab Bear.",
+   "In the declare blockers step you cast Deflecting Palm ({R}{W}). On resolution choose Lab Dragon as the source.",
+   "At damage, when asked for the order for the Dragon's damage: Twinflame Tyrant's doubling first, then Deflecting Palm."
+  ],
+  "expect": [
+   {
+    "what": "Palm has no target; the source is chosen by you as it resolves, and the shrouded Dragon can be chosen",
+    "rule": "609.7a, 702.18a, ruling"
+   },
+   {
+    "what": "You, the player being damaged, choose between doubling and prevention, not Opp",
+    "rule": "616.1, 616.1e, ruling"
+   },
+   {
+    "what": "Doubling first: all 12 damage of the Dragon is prevented and Palm deals 12 to Opp, who goes to 28",
+    "rule": "615.1, 616.1f, 120.3a"
+   },
+   {
+    "what": "Tyrant doesn't double Palm's damage: Palm's source is yours",
+    "rule": "614.1a, 109.5"
+   },
+   {
+    "what": "Lab Bear's damage isn't covered: doubled to 4, you are at 36. Cara stays at 40",
+    "rule": "609.7b, 120.3a"
+   }
+  ]
+ },
+ {
+  "id": "R6-209",
+  "status": "ok",
+  "setup": "2 seats. Your turn 8. You: Treasure Map with 2 landmark counters, Staff of Compleation, both untapped, 1 Plains; 40 life. Top of library: Lab Bear, then Lab Elf.",
+  "play": [
+   "Activate Staff of Compleation: tap, pay 3 life, proliferate, choosing Treasure Map.",
+   "Activate Treasure Map ({1} from Plains, tap): scry Lab Bear to the bottom.",
+   "Try to use Treasure Cove right away.",
+   "Turn 10, main phase, after the normal draw: tap Treasure Cove, sacrificing a Treasure, to draw."
+  ],
+  "expect": [
+   {
+    "what": "Proliferate brings the Map to 3 counters and nothing else happens: no transformation, no Treasures; you are at 37",
+    "rule": "701.34a, 608.2c, ruling"
+   },
+   {
+    "what": "The activation scries first, adds a fourth counter, then removes all four and transforms the Map",
+    "rule": "608.2c"
+   },
+   {
+    "what": "You get three untapped Treasure tokens",
+    "rule": "111.2"
+   },
+   {
+    "what": "Treasure Cove is the same permanent and still tapped: neither of its tap abilities can be used on turn 8",
+    "rule": "712.15, 602.5, 107.5"
+   },
+   {
+    "what": "Turn 10: it untaps as a land, its second ability draws one card, two Treasures remain; your land play of the turn is still unused",
+    "rule": "502.3, 305.4"
+   }
+  ]
+ },
+ {
+  "id": "R6-210",
+  "status": "ok",
+  "setup": "2 seats. Your turn 8. You: The Ancient One (since an earlier turn), 2 Islands, 2 Swamps, Threefold Thunderhulk in hand; top of library: Island. Your graveyard: Lab Bear, Lab Elf, Lab Dragon, Lab Blade, Sol Ring, Swamp, Forest and Lab Bolt. Opp: no creatures, 40 life, a big library.",
+  "play": [
+   "Main phase: activate The Ancient One ({2}{U}{B}). Draw, then discard Threefold Thunderhulk.",
+   "The second trigger targets Opp.",
+   "Attack Opp with The Ancient One; no blocks."
+  ],
+  "expect": [
+   {
+    "what": "Before the activation it can't attack: 8 cards in the graveyard, but only 7 permanent cards (Lab Bolt isn't one)",
+    "rule": "508.1c, 110.4a, ruling"
+   },
+   {
+    "what": "No target is asked for when activating; you draw first and then choose what to discard",
+    "rule": "602.2b, 608.2c"
+   },
+   {
+    "what": "The mill is a separate trigger after the discard: the target player is chosen then, and players can respond",
+    "rule": "603.12, 603.3d, ruling"
+   },
+   {
+    "what": "Opp mills exactly 7 (the Thunderhulk's mana value)",
+    "rule": "701.17a, 202.3"
+   },
+   {
+    "what": "The Thunderhulk is the eighth permanent card: the attack is legal and Opp goes to 32",
+    "rule": "508.1c, 120.3a"
+   }
+  ]
+ },
+ {
+  "id": "R6-211",
+  "status": "ok",
+  "setup": "2 seats. Your turn 8. You: Lab Bear and Lab Elf (both able to attack), Sol Ring, 6 Forests, 2 Islands. Hand: Aether Channeler, Man-o'-War, Natural Order. Craterhoof Behemoth in library. Opp: Lab Dragon (only creature), 1 Mountain, Lab Bolt in hand, 40 life.",
+  "play": [
+   "Cast Aether Channeler (Island + Sol Ring): choose the Bird mode.",
+   "Cast Man-o'-War (Island + 2 Forests): target Opp's Lab Dragon.",
+   "Cast Natural Order (4 Forests), sacrificing Lab Elf; find Craterhoof Behemoth.",
+   "With Craterhoof's trigger on the stack, Opp casts Lab Bolt on the Bird.",
+   "After it resolves, attack with Craterhoof Behemoth and Lab Bear; no blocks."
+  ],
+  "expect": [
+   {
+    "what": "Aether Channeler's mode is chosen as the trigger goes on the stack, among three; the Bird mode gives a 1/1 white flying Bird",
+    "rule": "603.3c, 700.2b"
+   },
+   {
+    "what": "Man-o'-War returns Lab Dragon to Opp's hand; its target is mandatory and may be any creature, itself too",
+    "rule": "603.3d, ruling"
+   },
+   {
+    "what": "Lab Elf is sacrificed while casting Natural Order (a cost), so it isn't counted later",
+    "rule": "601.2h, 118.8"
+   },
+   {
+    "what": "X is counted only on resolution, after the Bird died: Channeler, Man-o'-War, Lab Bear, Craterhoof = 4",
+    "rule": "608.2h, ruling"
+   },
+   {
+    "what": "Craterhoof 9/9 with haste and Lab Bear 6/6, both trampling, deal 15: Opp at 25",
+    "rule": "702.10b, 120.3a"
+   },
+   {
+    "what": "Aether Channeler and Man-o'-War get the bonus but can't attack (arrived this turn)",
+    "rule": "302.6, 508.1a"
+   }
+  ]
+ },
+ {
+  "id": "R6-212",
+  "status": "ok",
+  "setup": "4 seats. Your turn 8. You: Tempestra, Biotech Specialist, Twitching Doll with 2 nest counters (all since earlier turns), one Lander token, 3 Mountains. All at 40, no other creatures.",
+  "play": [
+   "Main phase: activate Tempestra ({2}{R}, tap, sacrifice the Lander) targeting Biotech Specialist. The Specialist's trigger targets Opp.",
+   "The token arrives; its enter trigger resolves.",
+   "Activate Twitching Doll's second ability (tap, sacrifice it). One Specialist trigger targets Opp, the other Cara.",
+   "No attack. Go to the end step."
+  ],
+  "expect": [
+   {
+    "what": "The Lander is sacrificed as a cost, so the Specialist's trigger resolves before the copy exists: Opp 38, a single trigger",
+    "rule": "601.2h, 602.2b, 603.3"
+   },
+   {
+    "what": "The token is a 1/3 Biotech Specialist with haste and its own enter trigger gives you a new Lander",
+    "rule": "707.2, 603.6a, ruling"
+   },
+   {
+    "what": "Sacrificing Twitching Doll (an artifact creature) triggers both Specialists: Opp 36, Cara 38, each with its own target",
+    "rule": "603.2c, 603.3d"
+   },
+   {
+    "what": "You get two 2/2 green Spiders with reach, from the counters the Doll had last",
+    "rule": "608.2h, 113.7a"
+   },
+   {
+    "what": "End step: the token Specialist is sacrificed; it isn't an artifact, so the original deals no more damage; the new Lander stays",
+    "rule": "603.7a, 701.21a"
+   }
+  ]
+ },
+ {
+  "id": "R6-213",
+  "status": "ok",
+  "setup": "2 seats. Your turn 12. You: The World Tree and 10 basic lands (5 Plains, 5 Forests), all untapped; the only God cards in your library are Athreos and Valki. Opp: 1 Mountain; hand: Lab Bolt, Lab Bear. Both at 40.",
+  "play": [
+   "Tap the 10 basics for {W}{W}{U}{U}{B}{B}{R}{R}{G}{G}, activate The World Tree's last ability (tap, sacrifice it); fetch Athreos and Valki.",
+   "Valki's trigger: Opp reveals the hand; Lab Bear is exiled.",
+   "Opp casts Lab Bolt on Valki.",
+   "Athreos's trigger targets Opp, who doesn't pay."
+  ],
+  "expect": [
+   {
+    "what": "Plains and Forests can make all five colours, since you control 11 lands with The World Tree while the mana is made",
+    "rule": "601.2g, 602.2b, 613.1f"
+   },
+   {
+    "what": "You may take any number of Gods: both enter at once, Valki with its front face, the 2/1 creature",
+    "rule": "712.11, 701.23b"
+   },
+   {
+    "what": "Athreos isn't a creature: devotion to white and black is 3 (2 from itself, 1 from Valki)",
+    "rule": "700.5, ruling"
+   },
+   {
+    "what": "When Valki dies, Lab Bear returns to Opp's hand immediately, before Athreos's trigger resolves",
+    "rule": "610.3"
+   },
+   {
+    "what": "Opp, not you, is asked on resolution to pay 3 life; Opp declines, stays at 40 and Valki goes to your hand",
+    "rule": "608.2c, 603.10a, ruling"
+   }
+  ]
+ },
+ {
+  "id": "R6-214",
+  "status": "ok",
+  "setup": "2 seats. Turn 9, Opp's turn. You: Spiteful Prankster, 2 Mountains, Untimely Malfunction in hand. Opp: Lab Bear, 1 Mountain, Lab Bolt in hand. Both at 40.",
+  "play": [
+   "Opp casts Lab Bolt on Spiteful Prankster.",
+   "In response you cast Untimely Malfunction ({1}{R}), second mode, targeting Lab Bolt.",
+   "On resolution choose Opp's Lab Bear as the new target.",
+   "Lab Bolt resolves; Prankster's trigger targets Opp."
+  ],
+  "expect": [
+   {
+    "what": "Malfunction targets the Lab Bolt spell, which is legal because it has a single target; the new target is not named while casting",
+    "rule": "601.2c, 115.7, ruling"
+   },
+   {
+    "what": "On resolution you (not Opp) must choose a different legal target: Lab Bear, Opp or you are possible, keeping Prankster isn't",
+    "rule": "115.7a, ruling"
+   },
+   {
+    "what": "Lab Bolt, still Opp's spell, deals 3 to Opp's Lab Bear, which dies; Prankster is undamaged",
+    "rule": "115.7a, 704.5g"
+   },
+   {
+    "what": "Prankster triggers for the Bear, another creature though an opponent's, and you choose the target: Opp at 39",
+    "rule": "603.6c, 603.3d"
+   }
+  ]
+ },
+ {
+  "id": "R6-215",
+  "status": "ok",
+  "setup": "2 seats. Your turn 8. You: Fable of the Mirror-Breaker with 2 lore counters, Threefold Thunderhulk with 4 +1/+1 counters (4/4, since an earlier turn), no Gnomes or Goblin left, 1 Mountain. Opp: no creatures, 40 life.",
+  "play": [
+   "Turn 8: precombat main begins, lore counter, chapter III resolves. Try to activate Reflection of Kiki-Jiki. No attack; pass.",
+   "Turn 10, precombat main: activate Reflection ({1}, tap) targeting Threefold Thunderhulk. Let the token's trigger resolve.",
+   "Attack with the token only; no blocks. Go to the end step."
+  ],
+  "expect": [
+   {
+    "what": "The third lore counter comes as your precombat main phase begins and triggers chapter III: the Saga is exiled and returns as Reflection of Kiki-Jiki, a 2/2 enchantment creature without lore counters",
+    "rule": "715.3c, 712.11a, 400.7"
+   },
+   {
+    "what": "Turn 8: its tap ability is refused, it arrived this turn",
+    "rule": "302.6"
+   },
+   {
+    "what": "The token copies the printed 0/0 and enters with its own three counters: 3/3, not 4/4",
+    "rule": "707.2, 614.12, ruling"
+   },
+   {
+    "what": "Its enter trigger makes 3 Gnomes; it attacks at once thanks to haste and makes 3 more: 6 Gnomes in all",
+    "rule": "603.6a, 508.3a, 702.10b"
+   },
+   {
+    "what": "Opp goes to 37; at the next end step the token is sacrificed, while the original Thunderhulk (4/4) and the Gnomes stay",
+    "rule": "603.7a, 513.1a"
+   }
+  ]
+ },
+ {
+  "id": "R6-216",
+  "status": "ok",
+  "setup": "4 seats. Your turn 8. You: Twinflame Tyrant and Neheb, the Eternal (both able to attack), 2 Mountains (not used), Shatterskull Smashing in hand. Opp: Elspeth, Storm Slayer (loyalty 5), no creatures. Cara: Lab Bear. Dani: Lab Dragon. All at 40.",
+  "play": [
+   "Attack Opp (the player) with Twinflame Tyrant and Cara with Neheb. Cara blocks Neheb with Lab Bear.",
+   "Second main phase: Neheb's trigger resolves.",
+   "Cast Shatterskull Smashing with X=7, paid only with Neheb's mana. Divide: 3 to Dani's Lab Dragon, 11 to Elspeth."
+  ],
+  "expect": [
+   {
+    "what": "Afflict makes Cara lose 3, undoubled, since it is life loss and not damage: 37",
+    "rule": "702.130a, 119.3, ruling"
+   },
+   {
+    "what": "Tyrant's 3 combat damage is doubled: Opp 34",
+    "rule": "614.1a, 120.4b"
+   },
+   {
+    "what": "Neheb adds {R} nine times (6 + 3 lost by opponents), through the stack, in the postcombat main phase",
+    "rule": "505.1a, 603.3, ruling"
+   },
+   {
+    "what": "X=7 costs exactly those nine mana; X being 6 or more, 14 damage is divided, and that's done while casting",
+    "rule": "601.2b, 601.2d, 601.2f, ruling"
+   },
+   {
+    "what": "Doubling comes after the division: Lab Dragon takes 6 and dies, Elspeth takes 22 and goes to the graveyard",
+    "rule": "614.1a, 120.3c, 704.5g, 704.5i, ruling"
+   },
+   {
+    "what": "Opp and Dani lose no life from the sorcery: Opp 34, Dani 40",
+    "rule": "120.3c, 120.3e"
+   }
+  ]
+ },
+ {
+  "id": "R6-217",
+  "status": "ok",
+  "setup": "2 seats. Your turn 8. You: Ainok Survivalist face down (cast for {3} on turn 6), 2 Mountains, Skirk Alarmist in hand. Opp: Sol Ring, 1 Mountain, Lab Bolt in hand, no creatures, 40 life.",
+  "play": [
+   "Cast Skirk Alarmist, then tap it at once targeting the face-down creature.",
+   "In response Opp casts Lab Bolt on Skirk Alarmist.",
+   "Alarmist's ability resolves; Survivalist's trigger targets Sol Ring.",
+   "Attack with Ainok Survivalist; no blocks. Go to the end step."
+  ],
+  "expect": [
+   {
+    "what": "Skirk Alarmist can use its ability the turn it arrives (haste)",
+    "rule": "302.6, 702.10c"
+   },
+   {
+    "what": "The ability resolves though Alarmist has died",
+    "rule": "113.7a"
+   },
+   {
+    "what": "Survivalist is turned up without paying megamorph, so it gets no +1/+1 counter: it's 2/1",
+    "rule": "702.37b, 708.8"
+   },
+   {
+    "what": "Being turned up triggers it anyway: Sol Ring is destroyed",
+    "rule": "708.8, 603.2"
+   },
+   {
+    "what": "It's the same permanent as before, so it can attack: Opp 38",
+    "rule": "302.6, 708.8"
+   },
+   {
+    "what": "At the beginning of this turn's end step you sacrifice it, Alarmist gone or not",
+    "rule": "603.7a, 603.7c"
+   }
+  ]
+ },
+ {
+  "id": "R6-218",
+  "status": "ok",
+  "setup": "2 seats. Your turn 8. You: Blasting Station (untapped), Yedora, Grave Gardener, Lab Bear, 1 Mountain, Krenko's Command in hand. Opp at 40.",
+  "play": [
+   "Activate Blasting Station sacrificing Lab Bear, target Opp. Yedora's trigger: yes.",
+   "Tap Mountain and the face-down Forest: cast Krenko's Command.",
+   "Two Blasting Station triggers: let the first resolve (yes, untap). With the second still on the stack, activate the Station sacrificing one Goblin, target Opp.",
+   "Let the second trigger resolve (yes, untap); activate again sacrificing the other Goblin, target Opp."
+  ],
+  "expect": [
+   {
+    "what": "Lab Bear comes back face down as a Forest land and not a creature: Blasting Station doesn't trigger and stays tapped",
+    "rule": "708.2, 603.6a"
+   },
+   {
+    "what": "That Forest can be tapped for {G} at once and pays the generic mana of Krenko's Command",
+    "rule": "305.6, 302.6"
+   },
+   {
+    "what": "The two Goblins cause two separate untap triggers, each optional",
+    "rule": "603.2c, 603.5"
+   },
+   {
+    "what": "With an activation between the triggers the Station is used three times in the turn: Opp at 37",
+    "rule": "117.1b, 602.2"
+   },
+   {
+    "what": "The Goblin tokens don't trigger Yedora and don't come back",
+    "rule": "111.8, 603.2"
+   }
+  ]
+ },
+ {
+  "id": "R6-219",
+  "status": "ok",
+  "setup": "2 seats. Your turn 8. You: Tireless Tracker, 2 untapped Forests, Riveteers Overlook in hand; library contains Swamp, Island and Plains among nonland cards; 40 life.",
+  "play": [
+   "Play Riveteers Overlook. Put Tracker's trigger on the stack first and Overlook's on top.",
+   "Overlook's trigger resolves; then its follow-up trigger: search for Swamp.",
+   "Resolve all landfall triggers.",
+   "Tap the 2 Forests: sacrifice one Clue to draw."
+  ],
+  "expect": [
+   {
+    "what": "Overlook's arrival triggers both Tracker and itself; you order them",
+    "rule": "603.3b, 603.6a"
+   },
+   {
+    "what": "The search is a second trigger that exists only once Overlook has been sacrificed; it goes above the waiting investigate and can be responded to",
+    "rule": "603.12"
+   },
+   {
+    "what": "Only a basic Swamp, Mountain or Forest may be found (Island and Plains refused); Swamp enters tapped, the library is shuffled and you gain 1: 41",
+    "rule": "701.23a, 608.2c"
+   },
+   {
+    "what": "Swamp put onto the battlefield is a second landfall: two Clues in all, although only one land was played",
+    "rule": "305.4, 603.6a, ruling"
+   },
+   {
+    "what": "Sacrificing the Clue as a cost triggers Tracker, whose +1/+1 counter (4/3) arrives before the card is drawn",
+    "rule": "602.2b, 603.3, 405.5"
+   }
+  ]
+ },
+ {
+  "id": "R6-220",
+  "status": "ok",
+  "setup": "2 seats. Start in Opp's end step, turn 7. You: Oviya (since an earlier turn), 1 untapped Forest, Threefold Thunderhulk in hand. Opp: Lab Bear, 40 life.",
+  "play": [
+   "Opp's end step: activate Oviya ({G}, tap) and put Threefold Thunderhulk onto the battlefield.",
+   "Let the Thunderhulk's enter trigger resolve.",
+   "Turn 8: attack with the Thunderhulk only; its trigger resolves.",
+   "Opp blocks it with Lab Bear; assign 2 to the Bear and the rest to Opp."
+  ],
+  "expect": [
+   {
+    "what": "The card is chosen from hand on resolution, not when activating; only a creature or Vehicle card is offered",
+    "rule": "115.10, 608.2c"
+   },
+   {
+    "what": "Thunderhulk enters with three counters and then gets two more for being an artifact: 5/5 with five counters",
+    "rule": "614.1c, 614.12, 608.2c"
+   },
+   {
+    "what": "Its enter trigger resolves after both counters are on it: 5 Gnomes, not 3",
+    "rule": "603.3, 608.2h"
+   },
+   {
+    "what": "On turn 8 it may attack; the attack trigger makes 5 more: 10 Gnomes",
+    "rule": "302.6, 508.3a, 608.2h"
+   },
+   {
+    "what": "Oviya gives it trample while it attacks Opp: 3 goes through, Opp at 37, and Lab Bear dies",
+    "rule": "702.19b, 704.5g"
+   }
+  ]
+ }
+]

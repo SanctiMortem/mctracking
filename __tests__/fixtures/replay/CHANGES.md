@@ -1022,3 +1022,108 @@ Records taken in: Miren, the Moaning Well, Scourge of the Throne, Bringer of the
 - two-5038 (Marisi v Galadriel): 2 differences; the recorded actions still stand
   - turn 10, main1, line 101 (answer, seat 1): something out of sight came out different: rules.stack.history.22.item.effects.2.together; back on course at line 101
   - turn 12, main1, line 144 (answer, seat 1): something out of sight came out different: rules.stack.history.34.item.effects.2.together; back on course at line 144
+
+## 2026-12-26: audit round 6: questions say what else happens to the card chosen (608.2c), backup says for whom (702.165a), a trigger for this turn says so, and a face-down card keeps a number of its own (708.6); no board changed (docs/ENGINE_AUDIT.md, round 6)
+
+- four-6011 (Raph & Mikey v Toph v Vihaan v Yedora): 1 difference; the recorded actions still stand
+  - turn 23, declare_blockers, line 284 (answer, seat 1): something out of sight came out different: rules.notes; back on course at line 284
+- four-6016 (Ozai v Kolodin v Scion of the Ur-Dragon v Beorn the Fierce): 3 differences; the recorded actions still stand
+  - turn 12, beginning_of_combat, line 81 (pass, seat 3): the table came out different; back on course at line 85
+  - turn 16, beginning_of_combat, line 126 (pass, seat 3): the table came out different; back on course at line 135
+  - turn 20, beginning_of_combat, line 235 (pass, seat 3): the table came out different; back on course at line 246
+- four-6023 (Galadriel v Tannuk v Captain Howler v Kolodin): 1 difference; the recorded actions still stand
+  - turn 24, main1, line 211 (pass, seat 2): something out of sight came out different: cards.c235.faceNo, cards.c245.faceNo, cards.c257.faceNo, faceDownCount; back on course at line 211
+- judgesLayers-9 (judgesLayers: layers-03 layers-03: a copy "except it is 7/7 with haste" turned face down is a 2/2 with no abilities): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 8 (pass, seat 0): something out of sight came out different: cards.c1.faceNo, faceDownCount; back on course at line 8
+- judgesLayers-10 (judgesLayers: layers-03-b layers-03-b: the opponent phone sees a face-down copy as a nameless 2/2 with no keywords): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 10 (pass, seat 1): something out of sight came out different: cards.c1.faceNo, faceDownCount; back on course at line 10
+- judgesZones-7 (judgesZones: zones-03 (400.7, 113.7a, 610.3b): the source of an ability on the stack came back as a new object zones-03: "exile until this leaves" exiles nothing once its source left, even if it is back): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 7 (cast, seat 0): the table came out different; back on course at line 16
+- judgesZones-8 (judgesZones: zones-03 (400.7, 113.7a, 610.3b): the source of an ability on the stack came back as a new object zones-03: "this deals damage" is still done by the source that left (113.7a)): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 5 (cast, seat 0): the table came out different; back on course at line 10
+- judgesZones-10 (judgesZones: zones-03 (400.7, 113.7a, 610.3b): the source of an ability on the stack came back as a new object zones-03: an activated ability does nothing to the returned creature): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 4 (cast, seat 0): the table came out different; back on course at line 9
+- judgesZones-11 (judgesZones: zones-03 (400.7, 113.7a, 610.3b): the source of an ability on the stack came back as a new object zones-03: an enters trigger puts nothing on the returned creature; only its own trigger does): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 6 (cast, seat 0): the table came out different; back on course at line 13
+- judgesZones-13 (judgesZones: zones-04 (611.2b, 400.7): "for as long as" ends when its source leaves, even if it comes straight back zones-04: a permission "for as long as you control this" ends too): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 8 (cast, seat 0): the table came out different; back on course at line 13
+- judgesZones-14 (judgesZones: zones-04 (611.2b, 400.7): "for as long as" ends when its source leaves, even if it comes straight back zones-04: control for as long as you control this): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 11 (cast, seat 0): the table came out different; back on course at line 20
+- judgesZones-15 (judgesZones: zones-04 (611.2b, 400.7): "for as long as" ends when its source leaves, even if it comes straight back zones-04: flickered in response, the old trigger gives control of nothing): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 8 (cast, seat 0): the table came out different; back on course at line 19
+- judgesZones-16 (judgesZones: zones-05 (400.7d): a flickered permanent was not cast zones-05: "if you cast it" is false for the returned one): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 8 (cast, seat 0): the table came out different; back on course at line 11
+- judgesZones-17 (judgesZones: zones-05 (400.7d): a flickered permanent was not cast zones-05: X of the cast one stays with its own trigger; the returned one has X = 0 (107.3m)): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 6 (cast, seat 0): the table came out different; back on course at line 13
+- judgesZones-18 (judgesZones: zones-05 (400.7d): a flickered permanent was not cast zones-05: the trigger of the one that was cast still draws when it is flickered in response (603.4, 608.2h)): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 6 (cast, seat 0): the table came out different; back on course at line 11
+- judgesZones-19 (judgesZones: zones-06 (400.7): once-a-turn triggers of a new object zones-06: "do this only once each turn" is about the player: a flicker does not reset it (603.2h)): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 10 (cast, seat 0): the table came out different; back on course at line 17
+- judgesZones-20 (judgesZones: zones-06 (400.7): once-a-turn triggers of a new object zones-06: "for the first time each turn" starts afresh after a flicker): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 9 (cast, seat 0): the table came out different; back on course at line 22
+- judgesZones-21 (judgesZones: zones-06 (400.7): once-a-turn triggers of a new object zones-06: "only once each turn" starts afresh after a flicker): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 9 (cast, seat 0): the table came out different; back on course at line 22
+- judgesZones-23 (judgesZones: zones-08 (607.2a, 400.7): "exiled with this" is about the object that exiled it zones-08: a flickered permanent no longer lets you cast what its old self exiled; one that stayed does): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 10 (cast, seat 0): the table came out different; back on course at line 16
+- judgesZones-24 (judgesZones: zones: a flickered commander keeps its tax and the commander damage it dealt (903.8, 903.10a)): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 7 (cast, seat 0): the table came out different; back on course at line 10
+- liveTriggers-10 (liveTriggers: face-down permanents have no abilities (708.2, R03) a face-down creature's hidden trigger doesn't fire; face up again, it does): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 7 (pass, seat 0): something out of sight came out different: faceDownCount; back on course at line 7
+- liveTriggers-11 (liveTriggers: face-down permanents have no abilities (708.2, R03) a face-down permanent can't activate its hidden card's abilities, mana abilities included): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 6 (pass, seat 0): something out of sight came out different: cards.c2.faceNo, faceDownCount; back on course at line 6
+- liveTriggersDelayed-1 (liveTriggersDelayed: delayed triggers are about their own objects and end with the turn (R10) another creature's hit never sets it off): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 3 (cast, seat 0): the table came out different; back on course at line 7
+- liveTriggersDelayed-2 (liveTriggersDelayed: delayed triggers are about their own objects and end with the turn (R10) only the named creature sets it off, once per hit, and not on a later turn): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 3 (cast, seat 0): the table came out different; back on course at line 9
+- liveZonesCopies-5 (liveZonesCopies: double-faced permanents a transformed permanent that is flickered returns with its front face up (712.8a)): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 3 (cast, seat 0): the table came out different; back on course at line 5
+- playCouncilDelayed-1 (playCouncilDelayed: PC-49: a Mount that left before end of combat a creature that saddled the one that came back is not one that saddled the old one): 2 differences; the recorded actions still stand
+  - turn 1, declare_attackers, line 10 (cast, seat 0): the table came out different; back on course at line 14
+  - turn 1, end_of_combat, line 17 (pass, seat 1): the table came out different; back on course at line 18
+- playCouncilDelayed-2 (playCouncilDelayed: PC-49: a Mount that left before end of combat it died: the creature that saddled it may still be exiled and returned; the dead Mount stays dead): 1 difference; the recorded actions still stand
+  - turn 1, end_of_combat, line 16 (pass, seat 1): the table came out different; back on course at line 17
+- playCouncilDelayed-3 (playCouncilDelayed: PC-49: a Mount that left before end of combat it was blinked with the attack trigger on the stack, before the delayed one was made: the same): 2 differences; the recorded actions still stand
+  - turn 1, declare_attackers, line 8 (cast, seat 0): the table came out different; back on course at line 12
+  - turn 1, end_of_combat, line 17 (pass, seat 1): the table came out different; back on course at line 18
+- playCouncilDelayed-4 (playCouncilDelayed: PC-49: a Mount that left before end of combat it was blinked with the end of combat trigger on the stack: the same): 2 differences; the recorded actions still stand
+  - turn 1, end_of_combat, line 12 (cast, seat 0): the table came out different; back on course at line 16
+  - turn 1, end_of_combat, line 18 (pass, seat 1): the table came out different; back on course at line 19
+- playCouncilDelayed-5 (playCouncilDelayed: PC-49: a Mount that left before end of combat it was blinked: the one that came back is left alone): 2 differences; the recorded actions still stand
+  - turn 1, declare_attackers, line 10 (cast, seat 0): the table came out different; back on course at line 14
+  - turn 1, end_of_combat, line 17 (pass, seat 1): the table came out different; back on course at line 18
+- playCouncilDelayed-8 (playCouncilDelayed: PC-49: the other delayed triggers "whenever that creature deals combat damage this turn": gone with the creature): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 3 (cast, seat 0): the table came out different; back on course at line 10
+- playCouncilDelayed-9 (playCouncilDelayed: PC-49: the other delayed triggers about another card: it returns, and the blinked source gets no counter): 1 difference; the recorded actions still stand
+  - turn 1, declare_attackers, line 6 (cast, seat 0): the table came out different; back on course at line 12
+- playCouncilDelayed-10 (playCouncilDelayed: PC-49: the other delayed triggers … and once it is blinked: the one that came back stays): 1 difference; the recorded actions still stand
+  - turn 1, declare_attackers, line 6 (cast, seat 0): the table came out different; back on course at line 10
+- dec22Playtest-15 (dec22Playtest: PH-04: backup N (702.165a) on another creature: the counter, and the abilities printed below backup until end of turn): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 5 (pass, seat 1): the table came out different; back on course at line 12
+- liveNight2Gaps2-10 (liveNight2Gaps2: an effect that says to play a land when that player can't (305.2b, 305.3, 101.2) "you can't play lands": it stays exiled, and only its owner is told why): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 10 (answer, seat 0): something out of sight came out different: cards.c3.faceNo, faceDownCount; back on course at line 10
+- keywordAltCosts-5 (keywordAltCosts: foretell (702.143) pay {2} to exile it face down on your turn (no stack); cast it later for the foretell cost, and it knows it was foretold): 1 difference; the recorded actions still stand
+  - turn 2, main1, line 5 (pass, seat 0): something out of sight came out different: cards.c1.faceNo, faceDownCount; back on course at line 5
+- two-5002 (Errant and Giada v Arcades): 2 differences; the recorded actions still stand
+  - turn 16, main1, line 132 (pass, seat 1): something out of sight came out different: cards.c168.faceNo, faceDownCount; back on course at line 132
+  - turn 18, main1, line 150 (pass, seat 0): the table came out different; back on course at line 156
+- two-5012 (Kitt Kanto v Kaalia of the Vast): 5 differences; the recorded actions still stand
+  - turn 5, beginning_of_combat, line 37 (answer, seat 0): the table came out different; back on course at line 39
+  - turn 7, beginning_of_combat, line 55 (answer, seat 0): the table came out different; back on course at line 58
+  - turn 9, main1, line 67 (cast, seat 0): the table came out different; back on course at line 77
+- two-5017 (Kambal v Skullbriar): 2 differences; the recorded actions still stand
+  - turn 7, main1, line 57 (cast, seat 1): the table came out different; back on course at line 63
+  - turn 9, main1, line 81 (cast, seat 1): the table came out different; back on course at line 92
+- two-5018 (Ingris Stingerquill v Skullbriar): 1 difference; the recorded actions still stand
+  - turn 9, main2, line 63 (cast, seat 1): the table came out different; back on course at line 66
+- two-5021 (Skullbriar v Captain Kirk): 1 difference; the recorded actions still stand
+  - turn 5, main1, line 34 (cast, seat 0): the table came out different; back on course at line 39
+- two-5026 (Captain Howler v Esika): 1 difference; the recorded actions still stand
+  - turn 11, main1, line 91 (answer, seat 0): the table came out different; back on course at line 119
+- two-5031 (Scion of the Ur-Dragon v Hearthhull): 1 difference; the recorded actions still stand
+  - turn 14, main2, line 156 (cast, seat 0): the table came out different; back on course at line 161
+- two-5042 (Raph & Mikey v Atla Palani): 1 difference; the recorded actions still stand
+  - turn 15, main1, line 113 (pass, seat 1): something out of sight came out different: rules.notes; back on course at line 113
+- two-5050 (Yarus v Tyvar the Bellicose): 3 differences; the recorded actions still stand
+  - turn 12, main1, line 101 (pass, seat 1): something out of sight came out different: cards.c41.faceNo, faceDownCount; back on course at line 101
+  - turn 14, main1, line 126 (pass, seat 1): something out of sight came out different: cards.c7.faceNo, faceDownCount; back on course at line 126
+  - turn 15, main2, line 194 (pass, seat 1): something out of sight came out different: cards.c7.faceNo, faceDownCount; back on course at line 194

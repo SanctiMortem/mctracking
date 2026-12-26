@@ -266,7 +266,7 @@ const FIELDS: Record<string, string> = {
   grant: 'what keywords abilities remove removeAll duration', add_counters: 'what counter amount distribute newEvent', remove_counters: 'what counter amount', create_token: 'who amount token newEvent',
   move: 'what from to nthFromTop tapped underControlOf optional faceDown transformed attacking', return_from_graveyard: 'what to tapped underControlOf faceDown transformed', search_library: 'who what to tapped reveal optional upTo countAmount shuffle orTo',
   shuffle: 'who what zones', choose: 'who choice what', target: 'who anyNumber upTo', extra_land: 'who amount duration', add_mana: 'produces amount who choice', reveal_until: 'who until to tapped optional rest count attacking',
-  keyword_action: 'name param amount who what rule newEvent', may: 'who effects ifDo ifNot oncePerTurn', if: 'condition then else', reflexive: 'effects', delayed: 'event effects repeatsUntil', rule: 'rule duration next',
+  keyword_action: 'name param amount who what rule newEvent', may: 'who effects ifDo ifNot oncePerTurn', if: 'condition then else', reflexive: 'effects each', delayed: 'event effects repeatsUntil', rule: 'rule duration next',
   choose_one: 'who options', trade_for_card: 'a b', piles: 'by what who chosen rest', choose_modes: 'min max modes repeat',
   reveal: 'who what', change_targets: 'what to', cast_free: 'who what mode optional alt', becomes: 'what power toughness addTypes setTypes addSubtypes colors keywords duration',
 };
@@ -320,7 +320,7 @@ function effect(e: Effect, env: Env): string {
     case 'attach': return e.player ? no() : `anexar ${spec(e.what, env)} a ${spec(e.to, env)}`;
     case 'gain_control': return `ganar el control de ${spec(e.what, env)}${lasts(e.duration)}`;
     case 'pump': return `dar ${size(e.power, e.toughness)} a ${spec(e.what, env)}${lasts(e.duration)}`;
-    case 'grant': return e.removeAll || e.abilities?.length || e.remove?.length || !e.keywords.length ? no() : `dar ${list(e.keywords, false)} a ${spec(e.what, env)}${lasts(e.duration)}`;
+    case 'grant': return e.removeAll || e.abilities?.length || e.remove?.length || !e.keywords.length ? no() : `${e.what.quantifier === 'that' && e.what.notThis ? 'si es otra criatura, ' : ''}dar ${list(e.keywords, false)} a ${spec(e.what, env)}${lasts(e.duration)}`;
     case 'add_counters': {
       if (typeof e.what === 'string' || e.distribute) return no();
       const [c, w] = count(e.amount, `contador ${e.counter}`, `contadores ${e.counter}`, false, env);

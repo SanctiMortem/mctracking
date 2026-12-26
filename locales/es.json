@@ -2599,6 +2599,7 @@
       "payElseEnergy": "¿{{cost}}? Si no: {{else}} (tienes {{have}} {E})",
       "payOrCountered": "{{cost}}, o {{spell}} se contrarresta",
       "chooseForX": "{{do}}: {{then}}, donde X es su {{stat}}",
+      "thenAlso": "{{ask}}. Luego: {{do}}.",
       "thenIfDo": "{{ask}}. Si lo haces: {{do}}.",
       "castNow": "¿Lanzar {{card}} ahora, pagando sus costes?{{more}}",
       "castNowExiled": "¿Lanzar {{card}} ahora, pagando sus costes? (se exilia en vez de ir al cementerio){{more}}",

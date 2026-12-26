@@ -129,6 +129,13 @@ function choiceVerb(e: Effect | null, spec: ObjectSpec): string {
   }
 }
 
+/** Whether what comes next depends on which permanent this part has a player choose: the surveil for another Desert returned, the return of what was exiled. */
+function dependsOnChoice(e: Effect, next: Effect | null): boolean {
+  if (!next || (e.kind !== 'exile' && e.kind !== 'bounce') || !['a', 'another', 'chosen', 'up_to'].includes(e.what.quantifier)) return false;
+  if (next.kind === 'if') return typeof next.condition === 'object' && next.condition.kind === 'that_is' && !!next.condition.justMoved;
+  return e.kind === 'exile' && next.kind === 'move' && next.from === 'exile' && (next.what.exiledWith === 'this' || next.what.quantifier === 'that');
+}
+
 function objectOf(e: Effect): ObjectSpec | null {
   if (e.kind === 'keyword_action' && e.name.toLowerCase() === 'earthbend' && !e.what) return EARTHBEND_TARGET;
   // "Create a token that's a copy of target creature" (Kiki-Jiki): the target is the copied object.
@@ -1289,7 +1296,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   /** What the players asked so far in this resolution answered: the next one asked the same knows it (101.4b, 608.2e). */
   const answered: { q: Question; a: Answer }[] = [];
   /** A question without the name in front ("Ana: draw a card?" → "draw a card?"). */
-  const bare = (q: Question) => q.text.replace(`${seatName(q.seat)}: `, '');
+  // (101.4b: the same question to each player, though only some of them are told what it costs them, "If you do: … damage to you".)
+  const bare = (q: Question) => q.text.replace(`${seatName(q.seat)}: `, '').replace(/ If you do: .*$/s, '');
   /** In plain sight: an answer that names it gives nothing away. */
   const open = (x: string) => /^p\d+$/.test(x) || Object.values(table.players).some((p) => p.zones.battlefield.includes(x) || p.zones.graveyard.includes(x)) && !table.cards[x]?.faceDown;
   /**
@@ -1322,9 +1330,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   /** The next answer; undefined (→ manual step) when no answers were passed at all. */
   /** What choosing something sets off, for the question that chooses it ("… If you do: at the next end step, return it"). */
   let sets: Effect[] | null = null;
+  /** The same for what follows whatever is chosen, and depends on it ("… Then: if another Desert was returned this way, surveil 1"). */
+  let after: { effects: Effect[]; words: string } | null = null;
   const ask = (asked0: Question): Answer | undefined => {
     if (!ctx.answers) return undefined;
-    const q = sets && asked0.kind === 'choose_objects' ? { ...asked0, text: `${asked0.text}. If you do: ${effectsWords(sets)}`, ask: asked0.ask ? askKey('thenIfDo', { ask: { said: [asked0.ask], sep: '' }, do: doing(sets) }) : undefined } : asked0;
+    const q = after && !sets && asked0.kind === 'choose_objects' ? { ...asked0, text: `${asked0.text}. Then: ${after.words}`, ask: asked0.ask ? askKey('thenAlso', { ask: { said: [asked0.ask], sep: '' }, do: doing(after.effects, {}, undefined, after.words) }) : undefined } : sets && asked0.kind === 'choose_objects' ? { ...asked0, text: `${asked0.text}. If you do: ${effectsWords(sets)}`, ask: asked0.ask ? askKey('thenIfDo', { ask: { said: [asked0.ask], sep: '' }, do: doing(sets) }) : undefined } : asked0;
     if (asked < ctx.answers.length) { const a = ctx.answers[asked++]; answered.push({ q, a }); return a; }
     throw new NeedsAnswer(known(named(q)));
   };
@@ -2319,12 +2329,15 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     }
   };
   const life = (seat: SeatId, delta: number) => {
-    const changed = !!table.players[seat] && !!ctx.lifeReplaced?.();
+    // (119.7-8: a life total that can't change that way loses or gains nothing.)
+    const stays = !!table.players[seat] && !!delta && !!ctx.rules?.cantChangeLife?.(seat, delta);
+    const changed = !!table.players[seat] && !stays && !!ctx.lifeReplaced?.();
     const sum = () => eventsNow().reduce((k, ev) => k + (ev.type === 'life' && ev.seat === seat ? ev.delta : 0), 0);
     const before = changed ? sum() : 0;
     out.tableEvents.push({ type: 'life', seat, delta });
     // What was really gained or lost ("they lose twice that much instead", 614.1a), for "the life lost this way" (608.2c).
     if (changed) delta = sum() - before;
+    if (stays) delta = 0;
     if (delta < 0 && seat !== me && !out.overlayEvents.some((e) => e.type === 'hurt' && e.seat === seat)) out.overlayEvents.push({ type: 'hurt', seat, by: me });
     if (delta < 0) tally.life_lost_this_way += -delta; else tally.life_gained_this_way += delta;
   };
@@ -2928,7 +2941,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (e.kind === 'for_each') looping++;
     if (own) within++;
     effectAfter = effects[i + 1] ?? null;
+    after = dependsOnChoice(e, effectAfter) ? { effects: [effectAfter!], words: effectsWords([effectAfter!], { last: e.kind }) } : null;
     one(e, top ? i : parent);
+    after = null;
     if (own) within--;
     if (e.kind === 'for_each') { looping--; for (const v of does) verbs.add(v); }
     parent = saved;
@@ -5076,12 +5091,16 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const carried = e.amount !== undefined ? amount(e.amount) : undefined;
         if (carried === null) return manual('a "when you do" trigger whose number the engine can\'t work out');
         if (carried !== undefined && carried <= 0) return;
+        // "When you create a … token this way": one trigger for each token made (603.2c, 603.12a).
+        // (As many as really were made: a doubled one too, and none for a token of another kind made instead, 614.1a.)
+        const made = e.each ? ctx.boardSoFar?.(out.tableEvents, out.overlayEvents) : undefined;
+        const times = !e.each ? 1 : made ? made.table.players.flatMap((p) => p.zones.battlefield).filter((x) => { const o = table.cards[x] ? null : made.charsOf(x); return !!o && fitsObject({ ...e.each!, quantifier: 'a' }, o, { controller: me, sourceIid: item.source.iid }) === true; }).length : madeFitting(e.each, me).length;
         // "That creature" in it is what the action was done to (the creature sacrificed), as it last was (608.2h);
         // on a trigger about its own source too, where the source would be "this".
         const acted = Array.isArray(lastAffected) && lastAffected.length && (context.iid === undefined || (context.iid === item.source.iid && !lastAffected.includes(context.iid))) ? lastAffected : null;
         const was = acted && moved[acted[0]] && moved[acted[0]] !== 'battlefield' ? ctx.charsOf?.(acted[0]) ?? objInfo(table, acted[0]) : null;
         const lki = was ? { lki: { ...lastSize(was), ...(was.manaValue !== undefined ? { manaValue: was.manaValue } : {}), ...(was.counters ? { counters: was.counters } : {}), typeLine: was.typeLine, ...(was.colors ? { colors: was.colors } : {}), ...(was.isToken ? { isToken: true } : {}) } } : {};
-        (out.reflexive ??= []).push({ effects: e.effects, context: { ...context, reflexive: true, ...(tally.die_result !== undefined ? { die: tally.die_result } : {}), ...(carried !== undefined ? { amount: carried } : {}), ...(acted ? { iid: acted[0], ...(context.iid === undefined ? { iids: acted } : {}), ...lki } : {}) } });
+        for (let n = 0; n < times; n++) (out.reflexive ??= []).push({ effects: e.effects, context: { ...context, reflexive: true, ...(tally.die_result !== undefined ? { die: tally.die_result } : {}), ...(carried !== undefined ? { amount: carried } : {}), ...(acted ? { iid: acted[0], ...(context.iid === undefined ? { iids: acted } : {}), ...lki } : {}) } });
         return;
       }
       case 'remove_counters': {

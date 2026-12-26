@@ -1,0 +1,180 @@
+[
+ {
+  "id": "R6-113",
+  "verdict": "wrong",
+  "kind": "result",
+  "fault": "Skullbriar keeps its three +1/+1 counters in the graveyard although it had lost all abilities when it died",
+  "rule": "122.2, 400.7, 603.10a, Skullbriar ruling (Humility case)",
+  "why": "The Aura had removed the counter-keeping ability on the battlefield, the zone it was leaving, so the counters should have ceased to exist. The engine shows it in the graveyard with +1/+1x3; recast later it would be too big.",
+  "words": ""
+ },
+ {
+  "id": "R6-114",
+  "verdict": "right",
+  "why": "Every expected fact happened; choices went to the right player and no line was false.",
+  "words": "Saheeli's target question doesn't say that the token is sacrificed at the next end step (same for every target)."
+ },
+ {
+  "id": "R6-115",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "Howler's target question leaves out the card draw tied to the chosen creature",
+  "rule": "603.3d, card text",
+  "why": "The question only speaks of +X/+0. It is silent about drawing whenever that same creature deals combat damage to a player this turn, which is a main reason to choose one creature over another. Board and outcome were right. Borderline case: I count as wrong only omissions about what happens to or through the chosen object.",
+  "words": "The attack trigger's question speaks of untapping only, not of the added combat phase (same for every target, so only a remark)."
+ },
+ {
+  "id": "R6-116",
+  "verdict": "right",
+  "why": "Every expected fact happened; choices went to the right player and no line was false.",
+  "words": ""
+ },
+ {
+  "id": "R6-117",
+  "verdict": "right",
+  "why": "Every expected fact happened; choices went to the right player and no line was false.",
+  "words": "Depala's reveal is worded as looking at the top 2 and taking 1. Galleon's 5 damage has no log line, only the death."
+ },
+ {
+  "id": "R6-118",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "Sanctum's target question says only that the creature becomes a God, not that it gets a +1/+1 counter",
+  "rule": "602.2b, 601.2c, card text",
+  "why": "The counter goes on the chosen creature and matters here: with Kodama it also gives trample. The player chooses the target without being told. Board and outcome were right. Borderline case, same measure as R6-115.",
+  "words": ""
+ },
+ {
+  "id": "R6-119",
+  "verdict": "right",
+  "why": "Every expected fact happened; choices went to the right player and no line was false.",
+  "words": ""
+ },
+ {
+  "id": "R6-120",
+  "verdict": "right",
+  "why": "Every expected fact happened; choices went to the right player and no line was false.",
+  "words": "Grenzo's short line says mana of any type where the card says any colour. The refusal for the exiled Forest just says to play a land from hand, not that only casting is allowed."
+ },
+ {
+  "id": "R6-121",
+  "verdict": "right",
+  "why": "Every expected fact happened; choices went to the right player and no line was false.",
+  "words": "The turn-up log line reads 'Turned Face-down creature 1 face up: Face-down card'; only the note names the card. The log and graveyard list the manifest before the countered Angel, though countering comes first. No line says the Angel was countered."
+ },
+ {
+  "id": "R6-122",
+  "verdict": "right",
+  "why": "Every expected fact happened; choices went to the right player and no line was false.",
+  "words": "The second untap trigger leaves no log line, so the second extra combat isn't announced. In combat 3 the refusal gives the already-attacked reason, not that it is tapped."
+ },
+ {
+  "id": "R6-123",
+  "verdict": "right",
+  "why": "Every expected fact happened; choices went to the right player and no line was false.",
+  "words": "No line explains why Vitalize's untap doesn't trigger Well Rested again."
+ },
+ {
+  "id": "R6-124",
+  "verdict": "expected_wrong",
+  "rule": "615.1a, 615.12, Questing Beast's text",
+  "why": "The engine is right that Questing Beast survives. Only damage from creatures controlled by the Beast's controller is unpreventable; Lab Dragon belongs to Opp, so Spore Frog does prevent its 6 to the Beast. Everything else matched (7 poison, 40 life, Dragon dead, Vraska gone).",
+  "words": "Nothing in the log says that Spore Frog's shield took effect, whose damage it stops, or that the Beast's side ignores it."
+ },
+ {
+  "id": "R6-125",
+  "verdict": "right",
+  "why": "Every expected fact happened; choices went to the right player and no line was false.",
+  "words": "The cascade question counts 4 cards but names 3 (Forest is only in the side line)."
+ },
+ {
+  "id": "R6-126",
+  "verdict": "right",
+  "why": "Every expected fact happened; choices went to the right player and no line was false.",
+  "words": ""
+ },
+ {
+  "id": "R6-127",
+  "verdict": "right",
+  "why": "Every expected fact happened; choices went to the right player and no line was false.",
+  "words": "No line says that Elesh Norn is why the abilities trigger twice."
+ },
+ {
+  "id": "R6-128",
+  "verdict": "right",
+  "why": "Every expected fact happened; choices went to the right player and no line was false.",
+  "words": ""
+ },
+ {
+  "id": "R6-129",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "Secret Invasion's target question leaves out that the enchanted creature becomes a copy of the exiled one",
+  "rule": "603.3d, card text",
+  "why": "The question speaks only of exiling a creature until the Aura leaves. The copy half depends wholly on which creature is chosen, so a player going by the line would choose differently (for example simply an opposing creature). Board, copy, return and lore counters were all right.",
+  "words": "Dance's question doesn't mention that the cards come back as 4/4 creatures with X=9. The copied creature is still listed as Lab Bear in options while the log calls it Summon: Bahamut."
+ },
+ {
+  "id": "R6-130",
+  "verdict": "right",
+  "why": "Every expected fact happened; choices went to the right player and no line was false.",
+  "words": "The log lists each exiled card twice (exiled, then exiled with Etali). The note for Heroic Intervention repeats the same words for every Mountain."
+ },
+ {
+  "id": "R6-131",
+  "verdict": "right",
+  "why": "Every expected fact happened; choices went to the right player and no line was false.",
+  "words": ""
+ },
+ {
+  "id": "R6-132",
+  "verdict": "right",
+  "why": "Every expected fact happened; choices went to the right player and no line was false.",
+  "words": "No line says that the Walls dealt no damage after Arcades left."
+ },
+ {
+  "id": "R6-133",
+  "verdict": "right",
+  "why": "Every expected fact happened; choices went to the right player and no line was false.",
+  "words": "Opp isn't warned when aiming Counterspell that the creature can't be countered; the note comes afterwards."
+ },
+ {
+  "id": "R6-134",
+  "verdict": "right",
+  "why": "Every expected fact happened; choices went to the right player and no line was false.",
+  "words": "The target question says earthbend X without giving the number, 4."
+ },
+ {
+  "id": "R6-135",
+  "verdict": "right",
+  "why": "Every expected fact happened; choices went to the right player and no line was false.",
+  "words": "The emblem is named after the front face, once in lower case; it comes from the back face."
+ },
+ {
+  "id": "R6-136",
+  "verdict": "right",
+  "why": "Every expected fact happened; choices went to the right player and no line was false.",
+  "words": "The two Treasures look the same in the sacrifice question, although one is a 3/3 creature. Nothing announces that the Bolt has split second until Opp is refused."
+ },
+ {
+  "id": "R6-137",
+  "verdict": "wrong",
+  "kind": "result",
+  "fault": "You gain 10 from Kokusho although only 5 life was lost",
+  "rule": "119.3, 101.2, 608.2c",
+  "why": "Cara's life total couldn't change, so Cara lost no life; only Opp lost 5. The gain is the life really lost, so You should be at 45, not 50. The engine's own note says Cara can't lose life, yet it counts 5 for Cara.",
+  "words": ""
+ },
+ {
+  "id": "R6-138",
+  "verdict": "right",
+  "why": "Every expected fact happened; choices went to the right player and no line was false.",
+  "words": ""
+ },
+ {
+  "id": "R6-139",
+  "verdict": "right",
+  "why": "Every expected fact happened; choices went to the right player and no line was false.",
+  "words": "The Lander question says the land comes in tapped; the note then rightly says untapped."
+ }
+]

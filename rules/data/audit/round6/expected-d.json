@@ -1,0 +1,979 @@
+[
+ {
+  "id": "R6-085",
+  "status": "ok",
+  "setup": "3 seats. Your turn 8. You: Plains, Mountain, 2 Forest untapped; hand Jetmir's Garden, Take the Bait. Opp: Lab Dragon, Lab Bear, Lab Elf (all there since earlier). Cara: no creatures. All 40.",
+  "play": [
+   "Your turn 8: play Jetmir's Garden; pass the turn without tapping anything.",
+   "Opp's turn 9, combat: Lab Dragon attacks you, Lab Bear attacks Cara, Lab Elf stays home. Nobody blocks.",
+   "Declare blockers step: you cast Take the Bait with Plains, Mountain, 2 Forest (try the Garden for mana first: refused).",
+   "First combat damage. Then the additional combat: try to declare Lab Dragon attacking you, and try to leave Lab Bear home; then declare Lab Dragon and Lab Bear attacking Cara and Lab Elf attacking you. No blocks."
+  ],
+  "expect": [
+   {
+    "what": "The Garden came in tapped on turn 8 and is still tapped on Opp's turn 9, so it can't make mana for the spell",
+    "rule": "614.1c, 502.3"
+   },
+   {
+    "what": "On resolution Lab Dragon and Lab Bear untap and are goaded but stay in combat; Lab Elf, not attacking, is not goaded",
+    "rule": "506.4b, 701.15a"
+   },
+   {
+    "what": "First combat: the 6 to you is prevented (you 40), the 2 to Cara is not (Cara 38)",
+    "rule": "615.1"
+   },
+   {
+    "what": "A second combat follows directly with no main phase between",
+    "rule": "500.8, 505.1a"
+   },
+   {
+    "what": "Second combat: both goaded creatures must attack and may not be sent at you while Cara can be attacked; Lab Elf may attack you",
+    "rule": "701.15b, 508.1d"
+   },
+   {
+    "what": "After it Cara is at 30 and you are still at 40: the Elf's 1 is prevented too, since the shield lasts the turn",
+    "rule": "615.1, 611.2a"
+   }
+  ]
+ },
+ {
+  "id": "R6-086",
+  "status": "ok",
+  "setup": "2 seats. Your turn 8. You: 5 Forest untapped; hand The World Tree, Timeless Lotus. Library contains Purphoros, God of the Forge; Heliod, God of the Sun; Birgi, God of Storytelling // Harnfel; the rest Islands. No other permanents. Opp 40.",
+  "play": [
+   "Turn 8: play The World Tree. Tap the 5 Forests, cast Timeless Lotus. Try to tap the Lotus: refused. Pass; Opp does nothing on turn 9.",
+   "Turn 10 (all untapped), main phase: tap Lotus for W U B R G; tap the 5 Forests for W, U, B, R, G, one each.",
+   "Activate the Tree's third ability with those ten mana, tapping and sacrificing it. Search: take Purphoros, Heliod and Birgi. Purphoros's trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "Tree and Lotus both enter tapped, so neither gives mana on turn 8",
+    "rule": "614.1c, 603.6d"
+   },
+   {
+    "what": "With six lands each basic Forest can make any one colour, so 5 Forests + Lotus pay the exact ten mana without the Tree's own mana",
+    "rule": "305.6, 611.3a"
+   },
+   {
+    "what": "All three God cards may be taken in one search and enter at the same time, Birgi as her front face; they aren't cast",
+    "rule": "701.23, 712.8"
+   },
+   {
+    "what": "Purphoros (red devotion 2) and Heliod (white devotion 1) are not creatures; Birgi is a 3/3 creature",
+    "rule": "700.5, 613.1d"
+   },
+   {
+    "what": "Purphoros sees Birgi enter alongside it and triggers exactly once (not for Heliod): Opp 38",
+    "rule": "603.6a"
+   },
+   {
+    "what": "With the Tree gone the 5 Forests make only green again",
+    "rule": "611.3a, 604.2"
+   }
+  ]
+ },
+ {
+  "id": "R6-087",
+  "status": "ok",
+  "setup": "2 seats. Your turn 8, no land played yet. You: Traveling Chocobo, Tatyova Benthic Druid, 3 Swamp untapped; hand Takenuma, Abandoned Mire only; graveyard Arasta of the Endless Web. Library from top: Brawn, Mountain, Lightning Greaves, Forest, Swamp, Island, Plains. Life 40.",
+  "play": [
+   "Main phase: channel Takenuma from hand, paying with the 3 Swamps.",
+   "On resolution choose Brawn to return.",
+   "Play the Forest from the top of the library; resolve all Tatyova triggers.",
+   "Try to play the Swamp you drew: refused."
+  ],
+  "expect": [
+   {
+    "what": "The channel costs {2}{B}: one legendary creature (Tatyova) takes 1 generic off; Takenuma is discarded as a cost and nothing is targeted",
+    "rule": "118.7a, 602.2b"
+   },
+   {
+    "what": "Brawn, Mountain, Greaves are milled first, and only then you choose between Arasta and the just-milled Brawn (not a land or the Greaves); Brawn goes to hand",
+    "rule": "608.2c, 608.2d, 701.17c"
+   },
+   {
+    "what": "The Forest, now on top and visible to you, may be played from the library as the turn's land",
+    "rule": "305.1, 305.2"
+   },
+   {
+    "what": "Tatyova triggers twice for that one Forest: life 42, you draw Swamp and Island",
+    "rule": "603.2d"
+   },
+   {
+    "what": "Hand is Brawn, Swamp, Island; Plains is on top and you may look at it; another land play is refused",
+    "rule": "305.2"
+   }
+  ]
+ },
+ {
+  "id": "R6-088",
+  "status": "ok",
+  "setup": "2 seats. Your turn 8. You: Galadriel, Light of Valinor (3/3), Ozolith, the Shattered Spire, Arasta of the Endless Web (3/5), 2 Island untapped; hand Starfield Vocalist. Library top: Forest, Plains, Island. Opp: Mountain, hand Lab Bolt. You 40. No alliance mode chosen yet this turn.",
+  "play": [
+   "Main phase: cast Starfield Vocalist for its warp cost with the 2 Islands.",
+   "Galadriel's triggers for it: first instance the +1/+1 counter mode, second the scry-and-draw mode (keep both on top). Resolve both.",
+   "Opp casts Lab Bolt at you. Resolve Arasta's trigger, then Galadriel's for the Spider, then the Bolt.",
+   "Go to the end step."
+  ],
+  "expect": [
+   {
+    "what": "Vocalist entering makes Galadriel trigger twice, Vocalist counting itself; the two instances must take different modes",
+    "rule": "603.2d, 603.3c"
+   },
+   {
+    "what": "The counter mode puts 2 (1+1 from Ozolith) on each creature: Galadriel 5/5, Arasta 5/7, Vocalist 5/6",
+    "rule": "614.16, 614.1a"
+   },
+   {
+    "what": "Opp's spell gives only one Spider: Arasta triggers on a cast, not on something entering",
+    "rule": "603.2d"
+   },
+   {
+    "what": "The Spider makes Galadriel trigger twice, but only the {G}{G}{G} mode is left: one instance takes it, the other has no legal mode and is removed. Spider stays 1/2",
+    "rule": "603.3c, 700.2"
+   },
+   {
+    "what": "You are at 37. At the end step Vocalist is exiled and can be cast from exile only on a later turn",
+    "rule": "702.185a"
+   }
+  ]
+ },
+ {
+  "id": "R6-089",
+  "status": "ok",
+  "setup": "4 seats. Your turn 8, no land played. You: Ancient Greenwarden, 6 Plains untapped; hand Sun Titan; graveyard Bojuka Bog, Forest. Graveyards: Opp has Brawn, Cara has Lightning Greaves, Dani has Whip of Erebos.",
+  "play": [
+   "Main phase: cast Sun Titan with the 6 Plains.",
+   "Its enter trigger targets Bojuka Bog; return it.",
+   "Bog's triggers: first targets Opp, second targets Cara; resolve.",
+   "Play Forest from your graveyard."
+  ],
+  "expect": [
+   {
+    "what": "Sun Titan entering triggers its own ability just once: Greenwarden only doubles for lands entering",
+    "rule": "603.2d"
+   },
+   {
+    "what": "Bog (mana value 0) returns under your control, tapped",
+    "rule": "202.3, 614.1c"
+   },
+   {
+    "what": "Bog's own trigger happens twice, each with its own target chosen as it goes on the stack",
+    "rule": "603.2d, 603.3d"
+   },
+   {
+    "what": "Opp's and Cara's graveyards are exiled; Dani's still holds Whip of Erebos",
+    "rule": "406.2"
+   },
+   {
+    "what": "The Bog was put, not played, so the Forest may still be played from the graveyard as this turn's land",
+    "rule": "305.4, 305.2"
+   }
+  ]
+ },
+ {
+  "id": "R6-090",
+  "status": "ok",
+  "setup": "2 seats. Your turn 8. You: Rampant Rejuvenator (2/2 with two +1/+1 counters, no other creatures), 4 Swamp, 5 Forest untapped; hand Fell the Profane // Fell Mire, Return of the Wildspeaker. Library: 3 Forest, 2 Swamp, 1 Mountain, Bojuka Bog, Yavimaya, nothing else.",
+  "play": [
+   "Main phase: cast Fell the Profane (front face) with 4 Swamps targeting your own Rejuvenator.",
+   "Holding priority, cast Return of the Wildspeaker with 5 Forests, second mode (+3/+3).",
+   "Resolve both; for the Rejuvenator's trigger take 2 Forest, 2 Swamp, 1 Mountain."
+  ],
+  "expect": [
+   {
+    "what": "Wildspeaker resolves first: Rejuvenator (not a Human) is 5/5, with still two counters",
+    "rule": "405.5, 613.4c"
+   },
+   {
+    "what": "Fell destroys it and the dies trigger uses its last power on the battlefield, 5, not 2 and not 0",
+    "rule": "608.2h, 603.10a"
+   },
+   {
+    "what": "You may take up to five basic land cards; Bojuka Bog and Yavimaya can't be chosen",
+    "rule": "701.23, 205.4a"
+   },
+   {
+    "what": "The five lands enter untapped and can be tapped for mana at once",
+    "rule": "110.5b"
+   },
+   {
+    "what": "They weren't played: this turn's land play is still unused",
+    "rule": "305.4"
+   },
+   {
+    "what": "Fell goes to your graveyard, where it is only its instant front face",
+    "rule": "712.8, 608.2n"
+   }
+  ]
+ },
+ {
+  "id": "R6-091",
+  "status": "ok",
+  "setup": "4 seats. Your turn 8. You: 5 Forest untapped; hand Solid Ground. Opp: 3 Forest untapped, hand Beast Within. No other permanents.",
+  "play": [
+   "Main phase: tap 4 Forests, cast Solid Ground. Its enter trigger targets the fifth, untapped Forest (F); resolve.",
+   "Opp casts Beast Within on F; resolve it, then the return trigger."
+  ],
+  "expect": [
+   {
+    "what": "Solid Ground is already on the battlefield when its own trigger resolves: F gets 4 counters, not 3",
+    "rule": "614.16, 614.1a"
+   },
+   {
+    "what": "F is a 4/4 land creature with haste, still a Forest that taps for {G}",
+    "rule": "701.66a, 305.6"
+   },
+   {
+    "what": "Beast Within destroys F and you, F's controller, get the 3/3 Beast; Opp gets none",
+    "rule": "608.2h, 701.8a"
+   },
+   {
+    "what": "The delayed trigger then returns F to the battlefield tapped under your control",
+    "rule": "701.66a, 603.7"
+   },
+   {
+    "what": "Returned F is a new object: plain noncreature Forest without counters; the Beast has no counters either",
+    "rule": "400.7"
+   }
+  ]
+ },
+ {
+  "id": "R6-092",
+  "status": "ok",
+  "setup": "4 seats. Your turn 8. You: Ozolith, the Shattered Spire (untapped), 5 Forest untapped; hand Studious First-Year. Library holds one Forest among other cards. Opp: Mountain, hand Lab Bolt.",
+  "play": [
+   "Main phase: cast Studious First-Year with 1 Forest; it enters prepared.",
+   "Activate Ozolith ({1}{G}, tap) targeting it; resolve.",
+   "Cast the Rampant Growth copy from exile with the last 2 Forests.",
+   "In response Opp casts Lab Bolt at First-Year; resolve the Bolt, then Rampant Growth (take the Forest).",
+   "Try to cast Rampant Growth again: refused."
+  ],
+  "expect": [
+   {
+    "what": "First-Year enters prepared and a castable Rampant Growth copy sits in exile; no counters on it yet, so Ozolith adds nothing",
+    "rule": "723.3a, 723.3c"
+   },
+   {
+    "what": "Ozolith's ability puts 2 counters: First-Year is 3/3",
+    "rule": "614.16"
+   },
+   {
+    "what": "The copy is cast for {1}{G}, its normal cost, although First-Year came in this turn; First-Year becomes unprepared as it is cast",
+    "rule": "601.2, 723.3"
+   },
+   {
+    "what": "The Bolt's 3 damage kills the 3/3; a creature card goes to your graveyard",
+    "rule": "704.5g"
+   },
+   {
+    "what": "Rampant Growth still resolves and the Forest enters tapped",
+    "rule": "113.7a, 608.2c"
+   },
+   {
+    "what": "Afterwards there is no copy in exile and it can't be cast a second time",
+    "rule": "704.5e, 723.3"
+   }
+  ]
+ },
+ {
+  "id": "R6-093",
+  "status": "ok",
+  "setup": "2 seats. Your turn 8. You: Inkmoth Nexus (there since earlier, untapped), 4 Island untapped; hand You Come to a River. Opp: Lab Dragon untapped, 40 life, no poison.",
+  "play": [
+   "Main phase: {1} (Island): animate Inkmoth; resolve.",
+   "Cast You Come to a River with 2 Islands: try the return mode on Inkmoth (refused), then choose Find a Crossing on Inkmoth; resolve.",
+   "Activate Inkmoth's {1} ability again with the last Island; resolve.",
+   "Attack Opp with Inkmoth; Opp tries to block with Lab Dragon."
+  ],
+  "expect": [
+   {
+    "what": "The return mode can't target Inkmoth: animated, it is still a land",
+    "rule": "115.1, 205.1b"
+   },
+   {
+    "what": "Find a Crossing makes it 2/1",
+    "rule": "613.4c"
+   },
+   {
+    "what": "The second animation sets base 1/1 again but the +1/+0 applies later: it stays 2/1, still unblockable",
+    "rule": "613.4b, 613.4c"
+   },
+   {
+    "what": "Lab Dragon may not block it",
+    "rule": "509.1b"
+   },
+   {
+    "what": "Opp gets 2 poison counters and stays at 40 life",
+    "rule": "702.90b, 120.3"
+   }
+  ]
+ },
+ {
+  "id": "R6-094",
+  "status": "ok",
+  "setup": "4 seats. Your turn 8. You: Pyreheart Wolf (1/1, no counters), Lab Bear, both since earlier, 5 Forest untapped; hand Return of the Wildspeaker. Opp: 2 Lab Bears, Lab Elf untapped, 40 life.",
+  "play": [
+   "Attack Opp with Wolf and Lab Bear; resolve the Wolf's trigger.",
+   "Still in declare attackers, cast Return of the Wildspeaker, second mode; resolve.",
+   "Opp tries to block your Lab Bear with only Lab Elf (refused), then blocks the Wolf with both Lab Bears.",
+   "Damage: Wolf assigns 2 to each Bear. Resolve undying."
+  ],
+  "expect": [
+   {
+    "what": "Both your creatures have menace; a lone blocker is refused",
+    "rule": "702.111b, 509.1b"
+   },
+   {
+    "what": "After Wildspeaker Wolf is 4/4 and Bear 5/5",
+    "rule": "613.4c"
+   },
+   {
+    "what": "Wolf and both blocking Bears die at once; your Bear deals 5: Opp 35",
+    "rule": "510.2, 704.5g"
+   },
+   {
+    "what": "Undying returns the Wolf: the +3/+3 was no counter",
+    "rule": "702.93a"
+   },
+   {
+    "what": "The returned Wolf is a new object: 2/2 with one +1/+1 counter, no +3/+3, no menace, not attacking",
+    "rule": "400.7, 611.2c"
+   }
+  ]
+ },
+ {
+  "id": "R6-095",
+  "status": "ok",
+  "setup": "2 seats. Your turn 8. You: Sephiroth, Fabled SOLDIER (3/3), Vito, Thorn of the Dusk Rose (1/3), Lab Elf, 3 Swamp; hand Toxic Deluge. Opp: 2 Lab Bears, Lab Elf. Both 40. None of Sephiroth's triggers has resolved this turn.",
+  "play": [
+   "Main phase: cast Toxic Deluge with 3 Swamps, X = 2, paying 2 life.",
+   "Resolve all triggers, always targeting Opp; each Vito trigger resolves before the next Sephiroth trigger."
+  ],
+  "expect": [
+   {
+    "what": "You pay 2 life as a cost while casting: 38 before it resolves",
+    "rule": "601.2h, 119.4"
+   },
+   {
+    "what": "Your Elf and Opp's three creatures die together; Sephiroth (1/1) and Vito (-1/1) survive",
+    "rule": "704.3, 704.5f"
+   },
+   {
+    "what": "Sephiroth triggers four times, once per death; each gain of 1 triggers Vito separately",
+    "rule": "603.2c"
+   },
+   {
+    "what": "Final life: Opp 32 (4 from Sephiroth, 4 from Vito), you 42",
+    "rule": "119.3"
+   },
+   {
+    "what": "As the fourth resolves Sephiroth transforms: same object, so -2/-2 still applies and he is a 3/3 flyer",
+    "rule": "701.27c, 613.4c"
+   },
+   {
+    "what": "You get exactly one emblem, and it doesn't trigger for the four earlier deaths",
+    "rule": "114.2, 603.2g"
+   }
+  ]
+ },
+ {
+  "id": "R6-096",
+  "status": "ok",
+  "setup": "3 seats. Your turn 8. You: 10 Plains, Lab Bear, Lab Elf (since earlier); hand Nautiloid Ship, Thunderhawk Gunship. Opp's graveyard: Brawn, Smuggler's Copter. Cara: Lab Bear untapped, 40 life.",
+  "play": [
+   "Turn 8: cast Nautiloid Ship (4 lands), its trigger targets Opp. Cast Thunderhawk Gunship (6 lands); resolve its trigger. Pass. Opp and Cara do nothing on turns 9 and 10.",
+   "Turn 11, beginning of combat: crew Nautiloid Ship by tapping both Astartes tokens; crew the Gunship by tapping Lab Bear.",
+   "Attack Cara with both Vehicles and Lab Elf; resolve the Gunship's trigger. Cara tries to block Lab Elf with Lab Bear.",
+   "Damage; for Nautiloid's trigger choose yes."
+  ],
+  "expect": [
+   {
+    "what": "Brawn and Copter are exiled; two 2/2 vigilance Warrior tokens arrive",
+    "rule": "603.6a, 111.1"
+   },
+   {
+    "what": "One Warrior alone (power 2) can't pay crew 3; both can. Lab Bear alone pays crew 2",
+    "rule": "702.122a"
+   },
+   {
+    "what": "Attacking Lab Elf gains flying, so Cara's Lab Bear can't block it",
+    "rule": "702.9b, 509.1b"
+   },
+   {
+    "what": "Cara takes 5 + 6 + 1 = 12: 28",
+    "rule": "510.2"
+   },
+   {
+    "what": "Nautiloid's trigger works although Cara, not Opp, was hit: you may put Brawn onto the battlefield under your control; Copter is not a legal pick",
+    "rule": "607.2a, 608.2d"
+   }
+  ]
+ },
+ {
+  "id": "R6-097",
+  "status": "ok",
+  "setup": "3 seats. Your turn 8. You: Ulamog, the Infinite Gyre (since earlier, untapped), 1 Forest; hand Legolas's Quick Reflexes. Opp: Lab Dragon, Lab Bear, Mountain, 4 Forest, hand Lab Bolt, 40 life.",
+  "play": [
+   "Beginning of combat: cast Quick Reflexes on Ulamog. Opp tries to cast Lab Bolt in response (refused). Resolve.",
+   "Attack Opp with Ulamog. Put annihilator on the stack first and the tapped trigger, targeting Lab Dragon, above it.",
+   "Resolve the damage trigger, then annihilator: Opp sacrifices Lab Bear and 3 Forests.",
+   "Opp tries to Lab Bolt Ulamog (refused). No blocks; damage."
+  ],
+  "expect": [
+   {
+    "what": "Opp can't cast Lab Bolt while the split second spell is on the stack",
+    "rule": "702.61a"
+   },
+   {
+    "what": "Attacking taps Ulamog, so the granted ability triggers together with annihilator and you order them",
+    "rule": "508.1f, 603.2e, 603.3b"
+   },
+   {
+    "what": "Ulamog deals 10 to Lab Dragon, which dies before annihilator resolves",
+    "rule": "608.2h, 704.5g"
+   },
+   {
+    "what": "Opp, not you, picks the four permanents, from the six left; Mountain and one Forest remain",
+    "rule": "702.86a, 701.21a"
+   },
+   {
+    "what": "Later Ulamog can't be targeted by Lab Bolt: hexproof",
+    "rule": "702.11b"
+   },
+   {
+    "what": "Unblocked, Ulamog deals 10: Opp 30",
+    "rule": "510.2"
+   }
+  ]
+ },
+ {
+  "id": "R6-098",
+  "status": "ok",
+  "setup": "3 seats. Your turn 8. You: Yedora, Grave Gardener, Embodiment of Insight, Forest A and 3 other Forests untapped; hand Earthbender Ascension; library has one Forest. Opp: 4 Swamp, hand Fell the Profane.",
+  "play": [
+   "Main phase: cast Earthbender Ascension tapping the 3 other Forests. Enter trigger targets Forest A; resolve, fetching the Forest tapped.",
+   "Landfall triggers: resolve Ascension's, then Embodiment's targeting Forest A (yes).",
+   "Opp casts Fell the Profane on Forest A.",
+   "Both of your death triggers: put earthbend's return on the stack first, Yedora's above it. Resolve Yedora's (yes), the new landfall triggers (Embodiment's targeting the fetched Forest, answer no), then earthbend's."
+  ],
+  "expect": [
+   {
+    "what": "Earthbend makes Forest A a 2/2 with haste, and vigilance from Embodiment",
+    "rule": "701.66a, 613.1f"
+   },
+   {
+    "what": "The fetched Forest triggers both landfalls: 1 quest counter, no +1/+1 counter yet",
+    "rule": "603.4, 603.12"
+   },
+   {
+    "what": "Embodiment then resets A's base to 3/3 and the two counters stay: 5/5",
+    "rule": "613.4b, 613.4c, 613.7"
+   },
+   {
+    "what": "Forest A dying is a nontoken creature dying: Yedora's ability and earthbend's return both trigger and you order them",
+    "rule": "603.3b, 603.10a"
+   },
+   {
+    "what": "Yedora's first: A returns face down, untapped, a nameless noncreature Forest land without counters",
+    "rule": "708.2, 708.3, 400.7"
+   },
+   {
+    "what": "That is a land entering: second quest counter. Earthbend's return then does nothing, A stays untapped and face down",
+    "rule": "603.7c, 400.7"
+   }
+  ]
+ },
+ {
+  "id": "R6-099",
+  "status": "ok",
+  "setup": "4 seats. Your turn 8. You: Miirym, Sentinel Wyrm, 5 Mountain, 2 Forest untapped; hand Goldspan Dragon, Heroic Intervention. Opp: 6 Swamp, hand Fell the Profane. You control no Treasure.",
+  "play": [
+   "Main phase: cast Goldspan Dragon with 5 Mountains; it resolves and Miirym triggers.",
+   "With that trigger on the stack cast Heroic Intervention with 2 Forests; resolve it, then Miirym's trigger.",
+   "Opp tries Fell the Profane on Miirym, then on the Goldspan card (both refused), then casts it on the Goldspan token. Resolve everything."
+  ],
+  "expect": [
+   {
+    "what": "Miirym and Goldspan (and your lands) gain hexproof and indestructible",
+    "rule": "611.2c"
+   },
+   {
+    "what": "Miirym's trigger makes a token copy of Goldspan, 4/4 flying haste; the token doesn't trigger Miirym",
+    "rule": "707.2, 603.2"
+   },
+   {
+    "what": "The token came after Intervention resolved: neither hexproof nor indestructible",
+    "rule": "611.2c, 707.2"
+   },
+   {
+    "what": "Opp can't target Miirym or the original, but can target the token",
+    "rule": "702.11b, 601.2c"
+   },
+   {
+    "what": "The token's own copied ability triggers on being targeted: you get one Treasure before Fell resolves",
+    "rule": "603.2, 603.3"
+   },
+   {
+    "what": "Fell destroys the token; Miirym and the original stay",
+    "rule": "701.8a"
+   }
+  ]
+ },
+ {
+  "id": "R6-100",
+  "status": "ok",
+  "setup": "2 seats. Your turn 8. You: Smuggler's Copter (since earlier), 2 Forest untapped; hand Lab Bear, Plains. Library top: Brawn. Opp: Mountain, hand Lab Bolt, 40 life.",
+  "play": [
+   "Main phase: cast Lab Bear with 2 Forests.",
+   "Beginning of combat: activate crew 1 tapping Lab Bear. Opp tries to Lab Bolt the Copter in response (refused). Resolve.",
+   "Attack Opp with the Copter. With its trigger on the stack Opp casts Lab Bolt on it; resolve.",
+   "Resolve the trigger: draw yes, discard Brawn."
+  ],
+  "expect": [
+   {
+    "what": "Lab Bear can be tapped for crew the turn it arrives",
+    "rule": "702.122a, 302.6"
+   },
+   {
+    "what": "Until crew resolves the Copter is a noncreature artifact, not a legal target for Lab Bolt",
+    "rule": "115.4, 301.7"
+   },
+   {
+    "what": "Crewed, it is a 3/3 flying artifact creature that may attack",
+    "rule": "301.7, 508.1a"
+   },
+   {
+    "what": "Lab Bolt destroys it, but the attack trigger still resolves",
+    "rule": "113.7a, 704.5g"
+   },
+   {
+    "what": "You are asked whether to draw; the discard is chosen after the draw, so the drawn Brawn may go. You keep Plains; Brawn is in the graveyard",
+    "rule": "608.2c, 608.2d"
+   },
+   {
+    "what": "Opp stays at 40",
+    "rule": "506.4, 510.1"
+   }
+  ]
+ },
+ {
+  "id": "R6-101",
+  "status": "ok",
+  "setup": "3 seats. Your turn 8. You: Vihaan, Goldwaker, Goldspan Dragon (since earlier), two Treasure tokens A and B created this turn, untapped; hand Lab Bolt; no lands. Opp: no creatures, 40 life.",
+  "play": [
+   "Beginning of combat: Vihaan's trigger, answer yes.",
+   "Attack Opp with Goldspan, A and B (not Vihaan). Resolve Goldspan's trigger (Treasure C).",
+   "Before damage tap and sacrifice A for {R}{R}; cast Lab Bolt at Opp with one {R}.",
+   "No blocks; damage."
+  ],
+  "expect": [
+   {
+    "what": "A and B become 3/3 Construct Assassin artifact creatures, still Treasures with their mana ability",
+    "rule": "205.1b, 613.4b"
+   },
+   {
+    "what": "Being outlaws they have haste and vigilance: made this turn, they may attack and stay untapped",
+    "rule": "702.10b, 702.20b"
+   },
+   {
+    "what": "Treasure C, created after Vihaan's ability resolved, is not a creature",
+    "rule": "611.2c"
+   },
+   {
+    "what": "Attacking A can still be tapped and sacrificed, for two mana of one colour thanks to Goldspan",
+    "rule": "605.1a, 702.10c"
+   },
+   {
+    "what": "Opp takes Bolt 3 + Goldspan 4 + B 3 = 10: 30; A deals nothing",
+    "rule": "506.4, 510.1"
+   }
+  ]
+ },
+ {
+  "id": "R6-102",
+  "status": "ok",
+  "setup": "2 seats. Your turn 8. You: High Alert, Fortified Rampart, Lab Bear (all since earlier), Smuggler's Copter, 2 Plains, 2 Island untapped. Opp: Starfield Vocalist (3/4) untapped, 40 life.",
+  "play": [
+   "Main phase: try to crew the Copter by tapping only Rampart (refused).",
+   "Attack Opp with Rampart and Lab Bear. Vocalist blocks Rampart. Damage.",
+   "Second main phase: {2}{W}{U} with the four lands, High Alert untaps Rampart."
+  ],
+  "expect": [
+   {
+    "what": "Rampart's power is still 0, so it can't pay crew 1",
+    "rule": "702.122a, 613.4"
+   },
+   {
+    "what": "Rampart, with defender, may be declared as an attacker",
+    "rule": "702.3b, 508.1c"
+   },
+   {
+    "what": "Rampart deals 6 (its toughness) to Vocalist, which dies",
+    "rule": "510.1a, 704.5g"
+   },
+   {
+    "what": "Vocalist, Opp's creature, deals 3 (power), not 4; Rampart survives with 3 damage",
+    "rule": "510.1a"
+   },
+   {
+    "what": "Lab Bear deals 2: Opp 38",
+    "rule": "510.2"
+   },
+   {
+    "what": "Rampart ends untapped and can block on Opp's turn",
+    "rule": "701.26b, 509.1a"
+   }
+  ]
+ },
+ {
+  "id": "R6-103",
+  "status": "ok",
+  "setup": "2 seats. Opp's turn 9. You: 10 Forest untapped, no creatures; hand Smuggler's Surprise, Collective Resistance, Ancient Greenwarden, Brawn. Opp: Smuggler's Copter (not crewed), 4 Swamp, hand Fell the Profane.",
+  "play": [
+   "Opp's beginning of combat: cast Smuggler's Surprise with the second and third modes; put Greenwarden and Brawn onto the battlefield.",
+   "Opp tries Fell the Profane on Greenwarden (refused), then casts it on Brawn.",
+   "In response cast Collective Resistance with the artifact mode (Copter) and the creature mode (Brawn). Resolve all."
+  ],
+  "expect": [
+   {
+    "what": "Surprise costs {5}{G}{G}, 7 mana: base plus both chosen modes",
+    "rule": "702.172a, 601.2f"
+   },
+   {
+    "what": "Modes happen in printed order: Greenwarden (5/7), just put in, gains hexproof and indestructible; Brawn (3/3) doesn't",
+    "rule": "608.2c, 611.2c"
+   },
+   {
+    "what": "Fell can't target Greenwarden but can target Brawn",
+    "rule": "702.11b"
+   },
+   {
+    "what": "Resistance with two modes costs {1}{G}{G}, the last 3 Forests",
+    "rule": "702.120a"
+   },
+   {
+    "what": "Copter is destroyed; Brawn gains hexproof and indestructible",
+    "rule": "608.2c, 701.8a"
+   },
+   {
+    "what": "Fell's only target is now illegal: it doesn't resolve and goes to the graveyard; Brawn lives",
+    "rule": "608.2b"
+   }
+  ]
+ },
+ {
+  "id": "R6-104",
+  "status": "ok",
+  "setup": "2 seats. Your turn 8. You: Lord of the Void (since earlier), Swiftfoot Boots, 7 Mountain untapped; hand Bloodthirster. Opp: no creatures, 40 life; library top seven: Brawn, Embodiment of Insight, 5 Islands.",
+  "play": [
+   "Main phase: cast Bloodthirster (6 lands), equip Boots to it ({1}).",
+   "Attack Opp with both. Damage; stack Bloodthirster's trigger first, Lord's above it.",
+   "Lord's trigger: choose Brawn. Resolve Bloodthirster's.",
+   "Additional combat: try to attack Opp with Bloodthirster, then with Brawn; try to move the Boots. No attack is made."
+  ],
+  "expect": [
+   {
+    "what": "With Boots, Bloodthirster may attack the turn it was cast",
+    "rule": "702.10b"
+   },
+   {
+    "what": "13 damage: Opp 27",
+    "rule": "510.2"
+   },
+   {
+    "what": "Seven cards are exiled; you, not Opp, must pick Brawn or Embodiment; Brawn enters under your control, the other six stay exiled",
+    "rule": "608.2c, 608.2d"
+   },
+   {
+    "what": "Bloodthirster untaps and a second combat phase follows; Lord stays tapped",
+    "rule": "500.8, 701.26b"
+   },
+   {
+    "what": "There Bloodthirster can't attack Opp again: Opp is the only opponent, so it has no legal attack",
+    "rule": "508.1c"
+   },
+   {
+    "what": "Brawn has no haste and the Boots can't be moved during combat, so Brawn can't attack either",
+    "rule": "302.6, 702.6a"
+   }
+  ]
+ },
+ {
+  "id": "R6-105",
+  "status": "ok",
+  "setup": "2 seats. Your turn 8, no land played. You: Whip of Erebos, Lab Bear (since earlier), 4 Swamp untapped; graveyard Professional Face-Breaker. Library top: Swamp. Opp: Mountain, hand Lab Bolt, no creatures. Both 40.",
+  "play": [
+   "Main phase: activate Whip with 4 Swamps targeting Face-Breaker.",
+   "Attack Opp with Face-Breaker and Lab Bear; damage; resolve the trigger.",
+   "Second main phase: sacrifice the Treasure to Face-Breaker's ability; play the exiled Swamp.",
+   "Opp casts Lab Bolt on Face-Breaker."
+  ],
+  "expect": [
+   {
+    "what": "Face-Breaker returns with haste and may attack at once",
+    "rule": "702.10b"
+   },
+   {
+    "what": "Both creatures have lifelink: Opp 36, you 44",
+    "rule": "702.15b, 510.2"
+   },
+   {
+    "what": "Two creatures connecting together make only one Treasure",
+    "rule": "603.2c"
+   },
+   {
+    "what": "Sacrificing the Treasure exiles the top card face up; the Swamp may be played from exile as this turn's land, untapped",
+    "rule": "305.1, 305.2"
+   },
+   {
+    "what": "Killed by Lab Bolt, Face-Breaker is exiled instead of going to the graveyard: it doesn't die",
+    "rule": "614.6, 614.1a"
+   }
+  ]
+ },
+ {
+  "id": "R6-106",
+  "status": "ok",
+  "setup": "2 seats. Your turn 8. You: Lab Dragon (6/6 flying, since earlier), 13 Mountain untapped; hand Terror of Mount Velus, Stormscale Scion. No spell cast yet this turn. Opp: no creatures, 40 life.",
+  "play": [
+   "Main phase: cast Terror of Mount Velus (7 lands); resolve its enter trigger.",
+   "Cast Stormscale Scion (6 lands); resolve storm, the copy, then the original.",
+   "Attack Opp with Lab Dragon only."
+  ],
+  "expect": [
+   {
+    "what": "Storm counts one earlier spell (Terror): one copy, which resolves before the original and becomes a token",
+    "rule": "702.40a, 608.3f"
+   },
+   {
+    "what": "Each Scion boosts the other Dragons, not itself: both Scions 5/5, Terror 7/7, Lab Dragon 8/8",
+    "rule": "613.4c"
+   },
+   {
+    "what": "Lab Dragon has double strike from Terror's trigger; the Scions, which came later, don't",
+    "rule": "611.2c"
+   },
+   {
+    "what": "Terror and the Scions can't attack this turn",
+    "rule": "302.6"
+   },
+   {
+    "what": "Lab Dragon deals 8 twice: Opp 24",
+    "rule": "702.4b"
+   }
+  ]
+ },
+ {
+  "id": "R6-107",
+  "status": "ok",
+  "setup": "3 seats. Your turn 8. You: Brawn (3/3, since earlier), Lightning Greaves, 2 Forest untapped; hand Lab Bear. Opp: Lab Elf untapped, Mountain, hand Lab Bolt, 40 life.",
+  "play": [
+   "Main phase: cast Lab Bear with the Forests; equip Greaves to it for {0}.",
+   "Attack Opp with Lab Bear and Brawn. Opp blocks Lab Bear with Lab Elf; Brawn unblocked.",
+   "After blocks Opp tries Lab Bolt on Lab Bear (refused), then casts it on Brawn.",
+   "Damage: Lab Bear assigns 1 to Lab Elf and 1 to Opp."
+  ],
+  "expect": [
+   {
+    "what": "Lab Bear may attack the turn it was cast: haste from Greaves",
+    "rule": "702.10b"
+   },
+   {
+    "what": "Lab Bolt can't target Lab Bear: shroud",
+    "rule": "702.18a"
+   },
+   {
+    "what": "Brawn dies before damage and deals none",
+    "rule": "704.5g, 506.4"
+   },
+   {
+    "what": "From the graveyard, with a Forest in play, Brawn gives your creatures trample at once, even after blocks",
+    "rule": "113.6b, 611.3a"
+   },
+   {
+    "what": "Lab Bear may assign 1 to Lab Elf and 1 to Opp: Elf dies, Opp 39",
+    "rule": "702.19b, 510.1c"
+   }
+  ]
+ },
+ {
+  "id": "R6-108",
+  "status": "ok",
+  "setup": "3 seats. Your turn 8. You: Aerid Konstrari and Tempestra, Dame of Games (both since earlier), one Heartwood token H1, 9 Mountain untapped. No other artifacts. Opp: no creatures, 40 life.",
+  "play": [
+   "Main phase: activate Tempestra ({2}{R}, tap, sacrifice H1) targeting Aerid. Resolve; resolve the token's enter trigger.",
+   "Attack Opp with Aerid and the token. No blocks; then activate the token's {6} ability with the last 6 Mountains.",
+   "Damage. End step: resolve the sacrifice and what it triggers."
+  ],
+  "expect": [
+   {
+    "what": "The token is a nonlegendary Aerid: both stay, no legend rule",
+    "rule": "707.2, 704.5j"
+   },
+   {
+    "what": "Its copied enter ability triggers: one new Heartwood (H2)",
+    "rule": "603.6a, 707.2"
+   },
+   {
+    "what": "The token has haste and may attack",
+    "rule": "702.10b"
+   },
+   {
+    "what": "{6} makes H3 first and then counts: X = 2, only the token becomes 7/4",
+    "rule": "608.2c, 608.2h"
+   },
+   {
+    "what": "Opp takes 5 + 7 = 12: 28",
+    "rule": "510.2"
+   },
+   {
+    "what": "At the end step you sacrifice the token; its dies ability triggers: H4. You end with three Heartwoods and the original Aerid",
+    "rule": "603.7, 603.10a"
+   }
+  ]
+ },
+ {
+  "id": "R6-109",
+  "status": "ok",
+  "setup": "2 seats. Your turn 8. You: Yavimaya, Cradle of Growth, 6 Swamp, all untapped, Poison-Tip Archer, Lab Elf; hand Crown of Skemfar. Opp: Mountain, 4 Swamp, hand Lab Bolt, Fell the Profane. Opp 40.",
+  "play": [
+   "Main phase: cast Crown of Skemfar on Archer tapping 4 Swamps, two of them for {G}.",
+   "Opp casts Lab Bolt on Lab Elf; resolve the triggers.",
+   "Opp casts Fell the Profane on Archer.",
+   "Activate Crown in the graveyard ({2}{G}) with Yavimaya and the last 2 Swamps."
+  ],
+  "expect": [
+   {
+    "what": "Swamps are also Forests and can make {G}, so the Crown can be cast; Yavimaya itself taps for {G}",
+    "rule": "305.6, 305.7"
+   },
+   {
+    "what": "Two Elves, Archer included: Archer is 4/5",
+    "rule": "613.4c"
+   },
+   {
+    "what": "Lab Elf dies: Archer triggers, Opp 39, and Archer shrinks at once to 3/4",
+    "rule": "603.10a, 611.3a"
+   },
+   {
+    "what": "Archer destroyed: its own death doesn't trigger it, Opp stays at 39",
+    "rule": "603.2"
+   },
+   {
+    "what": "The Crown, attached to nothing, goes to your graveyard",
+    "rule": "704.5m"
+   },
+   {
+    "what": "From there {2}{G} returns it to your hand",
+    "rule": "113.6, 602.2"
+   }
+  ]
+ },
+ {
+  "id": "R6-110",
+  "status": "ok",
+  "setup": "2 seats. Your turn 8, no land played. You: Spiteful Prankster, Inkmoth Nexus, 5 Mountain untapped; hand Nahiri's Lithoforming, 3 Mountains. Library top: Island, Island. Opp 40.",
+  "play": [
+   "Main phase: {1} (Mountain): animate Inkmoth; resolve.",
+   "Cast Nahiri's Lithoforming, X = 2, with the other 4 Mountains. On resolution sacrifice Inkmoth and one Mountain.",
+   "Prankster's trigger targets Opp.",
+   "Play the 3 Mountains one after another; try to play an Island (refused)."
+  ],
+  "expect": [
+   {
+    "what": "Lands are chosen and sacrificed on resolution, not as a cost; tapped ones are fine",
+    "rule": "608.2c, 701.21a"
+   },
+   {
+    "what": "Two sacrificed: you draw the two Islands",
+    "rule": "608.2c"
+   },
+   {
+    "what": "Inkmoth was a creature, so it died: Prankster triggers once (not for the Mountain) after the spell has resolved. Opp 39",
+    "rule": "700.4, 603.3, 603.10a"
+   },
+   {
+    "what": "You may play three lands this turn, normal one plus two; the fourth is refused",
+    "rule": "305.2, 305.2a"
+   },
+   {
+    "what": "All three Mountains enter tapped",
+    "rule": "614.1c, 614.12"
+   }
+  ]
+ },
+ {
+  "id": "R6-111",
+  "status": "ok",
+  "setup": "2 seats. Your turn 8, no land played. You: Ashaya, Soul of the Wild (since earlier), 5 Forest untapped, no other creatures; hand Forest, Lab Bear, Emergent Sequence. Library has an Island.",
+  "play": [
+   "Main phase: play Forest.",
+   "Cast Lab Bear with 2 Forests. Try to tap Lab Bear for {G} (refused).",
+   "Cast Emergent Sequence with 2 Forests; fetch the Island."
+  ],
+  "expect": [
+   {
+    "what": "Ashaya counts itself: 6/6 at the start (5 Forests + itself), 8/8 after the Forest and Lab Bear",
+    "rule": "613.4a, 305.6"
+   },
+   {
+    "what": "Lab Bear enters as a Forest land creature but, just arrived, can't tap for mana",
+    "rule": "302.6, 603.6b"
+   },
+   {
+    "what": "The Island gets 3 counters: played Forest, Lab Bear and the Island itself all entered as your lands this turn",
+    "rule": "608.2i, 603.6b"
+   },
+   {
+    "what": "It is a tapped 3/3 green and blue Fractal, never dying as a 0/0",
+    "rule": "704.3, 613.4c"
+   },
+   {
+    "what": "Now a nontoken creature, it is also a Forest: Island Forest that can make {U} or {G}",
+    "rule": "613.8a, 305.6"
+   },
+   {
+    "what": "Ashaya is 9/9 in the end",
+    "rule": "613.4a"
+   }
+  ]
+ },
+ {
+  "id": "R6-112",
+  "status": "ok",
+  "setup": "2 seats. Your turn 8. You: Yedora, Grave Gardener (5/5), Whisperwood Elemental, Greenbelt Radical face down (cast by disguise on an earlier turn), Lab Bear, 7 Forest untapped. Library top: Island, Plains. Opp: Mountain, hand Lab Bolt.",
+  "play": [
+   "Main phase: sacrifice Whisperwood Elemental for its ability. Yedora's trigger resolves first: yes.",
+   "Resolve Whisperwood's ability.",
+   "Opp casts Lab Bolt on Lab Bear. Resolve both of your triggers (Yedora's: yes).",
+   "Turn Greenbelt Radical face up for {5}{G}{G} with the 7 Forests; resolve its trigger."
+  ],
+  "expect": [
+   {
+    "what": "Whisperwood was sacrificed as a cost, so Yedora's trigger resolves before the ability: it returns face down as a Forest land, not a creature",
+    "rule": "603.3b, 602.2b, 708.2"
+   },
+   {
+    "what": "The dies ability is gained by Yedora and Lab Bear, not by the face-down Radical, even once it is turned up later",
+    "rule": "611.2c, 708.2"
+   },
+   {
+    "what": "Lab Bear's death triggers both the granted ability and Yedora: Island is manifested as a 2/2 and Lab Bear returns as a face-down Forest",
+    "rule": "603.10a, 701.40a"
+   },
+   {
+    "what": "Turning Radical up uses no stack; its trigger does",
+    "rule": "116.2b, 702.168d"
+   },
+   {
+    "what": "Yedora 6/6, Radical 5/5, manifested Island 3/3, all with trample",
+    "rule": "613.4c, 611.2c"
+   },
+   {
+    "what": "The two face-down Forests are not creatures: no counters",
+    "rule": "708.2, 305.6"
+   }
+  ]
+ }
+]

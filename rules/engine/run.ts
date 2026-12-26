@@ -784,7 +784,8 @@ export function settle(
     const keeps = (iid: string) => {
       const c = out.table.cards[iid];
       const b = c ? behaviourOf(c.copyOf ?? c.defId) : null;
-      return !!b?.faces[c?.faceIndex ?? 0]?.abilities.some((a) => a.kind === 'static' && a.effect.kind === 'counters_remain');
+      // (400.7, 113.10: one that lost its abilities where it was no longer has that one.)
+      return !!b?.faces[c?.faceIndex ?? 0]?.abilities.some((a) => a.kind === 'static' && a.effect.kind === 'counters_remain') && !charsFor({ table: out.table, overlay }, behaviourOf)(iid)?.noAbilities;
     };
     const replaced0 = fish.filter((e) => !toFish(e)).flatMap((e): TableEvent[] => {
       // "Your life total can't change", "players can't gain life" (119.7-8): the life event doesn't happen.

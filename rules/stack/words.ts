@@ -645,8 +645,8 @@ const FOR_NOW: Partial<Record<string, string>> = { end_of_turn: ' this turn', wh
  * changed the table the numbers stay in words ("create X tokens, where X is the number of counters on this"), and
  * once an earlier part chose or made a new object, "it" is that object, which nobody knows yet.
  */
-export interface WordsEnv { actor?: Who; you?: string; known?: (e: Effect) => Effect; it?: (words: string) => string }
-interface WordsState extends WordsEnv { fresh: boolean; stale: boolean; /** The actor is somebody the sentence speaks of ("that player may …"), not whom it speaks to. */ apart?: boolean; /** Inside a "for each player". */ each?: boolean; /** Several players were chosen as targets before. */ players?: boolean; /** What "it" would be is several objects: tokens just made, targets just exiled. */ several?: boolean; /** Something was exiled before; `exiledApart`: and another object came in between. */ exiledNow?: boolean; exiledApart?: boolean; /** The kind of the effect before. */ last?: string }
+export interface WordsEnv { actor?: Who; you?: string; known?: (e: Effect) => Effect; it?: (words: string) => string; /** The kind of the effect these follow ("was returned this way"). */ last?: string }
+interface WordsState extends WordsEnv { fresh: boolean; stale: boolean; /** The actor is somebody the sentence speaks of ("that player may …"), not whom it speaks to. */ apart?: boolean; /** Inside a "for each player". */ each?: boolean; /** Several players were chosen as targets before. */ players?: boolean; /** What "it" would be is several objects: tokens just made, targets just exiled. */ several?: boolean; /** Something was exiled before; `exiledApart`: and another object came in between. */ exiledNow?: boolean; exiledApart?: boolean; }
 const TARGETS_MANY = (s: ObjectSpec) => /target/.test(s.quantifier) && isMany(s);
 /** "It" said of several: "they gain haste", "exile them". */
 const THEM = (w: string) => w
@@ -754,9 +754,9 @@ function say(raw: Effect, st: WordsState): string {
     }
     case 'for_each': return `for each ${typeof raw.of === 'object' ? (raw.of.quantifier === 'that' || raw.of.quantifier === 'chosen_this_way' ? 'of them' : specWords({ ...raw.of, quantifier: 'a', count: undefined }).replace(/^an? /, '')) : whoWords(raw.of).replace(/^each /, '')}: ${all(raw.effects, { ...blind, ...(typeof raw.of === 'string' && raw.of !== 'you' ? { each: true } : {}) })}`;
     // (It is about the card this very resolution exiled, not everything exiled with this.)
-    case 'delayed': { const w = all(raw.effects, blind); return `${whenWords(raw.event as Record<string, unknown>, !!raw.repeatsUntil)}, ${raw.holdsExiled ? w.replace(/each card(?: you own)?(?: in exile)? exiled with this/, 'the exiled card') : w}`; }
+    case 'delayed': { const w = all(raw.effects, blind); return `${whenWords(raw.event as Record<string, unknown>, !!raw.repeatsUntil)}${raw.repeatsUntil === 'end_of_turn' ? ' this turn' : ''}, ${raw.holdsExiled ? w.replace(/each card(?: you own)?(?: in exile)? exiled with this/, 'the exiled card') : w}`; }
     // ("That many" in it is the number its own words give: "the number of nonland cards discarded this way".)
-    case 'reflexive': { const w = all(raw.effects, blind); const n = (raw as { amount?: Amount }).amount; return `when you do, ${n === undefined ? w : w.replace(/, where X is that (?:much|number)\b/, whereIs('X', n))}`; }
+    case 'reflexive': { const w = all(raw.effects, blind); const { amount: n, each: one } = raw as { amount?: Amount; each?: ObjectSpec }; return `${one ? `when you create ${specWords({ ...one, quantifier: 'a' })} this way` : 'when you do'}, ${n === undefined ? w : w.replace(/, where X is that (?:much|number)\b/, whereIs('X', n))}`; }
     case 'repeat': return `do this ${raw.times === 'X' || typeof raw.times === 'number' ? `${raw.times} times` : `X times, where X is ${amountWords(raw.times)}`}: ${all(raw.effects, blind)}`;
     case 'piles': return `${by(raw.by, 'separate')} ${specWords(raw.what)} into two piles, then ${by(raw.who, 'choose')} one: ${all(raw.chosen, { actor: raw.who })}${raw.rest?.length ? `; with the other: ${all(raw.rest, { actor: raw.who })}` : ''}`;
     case 'choose_one': return `${by(raw.who, 'choose')} one: ${raw.options.map((o) => { const alone = o.every((x) => !('who' in x) || (x.who ?? 'you') === raw.who); return all(o, alone ? { actor: raw.who, apart: raw.who === addressed ? st.apart : true } : {}); }).join(' / ')}`;
@@ -821,7 +821,8 @@ function say(raw: Effect, st: WordsState): string {
       case 'grant': {
         const gains = [...(e.keywords ?? []), ...(e.abilities ?? []).map(gainedWords)].join(', ');
         const loses = e.removeAll ? (gains ? 'all other abilities' : 'all abilities') : e.remove?.join(', ');
-        return `${does(gains || !loses ? 'gain' : 'lose')} ${gains || (loses ? loses : 'an ability')}${gains && loses ? ` and ${isMany(e.what) ? 'lose' : 'loses'} ${loses}` : ''}${FOR_NOW[e.duration] ?? ''}${e.whileCounter ? ` for as long as it has a ${e.whileCounter} counter on it` : ''}`;
+        // (Backup, 702.165a: "if that's another creature": nothing is gained by the source itself.)
+        return `${e.what.quantifier === 'that' && e.what.notThis ? "if it's another creature, " : ''}${does(gains || !loses ? 'gain' : 'lose')} ${gains || (loses ? loses : 'an ability')}${gains && loses ? ` and ${isMany(e.what) ? 'lose' : 'loses'} ${loses}` : ''}${FOR_NOW[e.duration] ?? ''}${e.whileCounter ? ` for as long as it has a ${e.whileCounter} counter on it` : ''}`;
       }
       case 'grant_player': return `${by(e.who, 'gain')} ${(e.keywords ?? []).join(', ')}${FOR_NOW[e.duration] ?? ''}`;
       case 'create_token': return `${by(e.who, 'create')} ${tokenWords(e.token, e.amount)}`;

@@ -190,7 +190,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       extra_turn: { who: 'Who', noPowerUp: 'boolean?' },
       extra_combat: { untap: 'ObjectSpec?', only: 'ObjectSpec?', thenMainPhase: 'boolean?' },
       remove_from_combat: { what: 'ObjectSpec' },
-      reflexive: { effects: 'Effect[]', amount: 'Amount?' },
+      reflexive: { effects: 'Effect[]', amount: 'Amount?', each: 'ObjectSpec?' },
       win_game: { who: 'Who' }, lose_game: { who: 'Who' },
       set_life: { who: 'Who', amount: 'Amount' },
       keyword_action: { newEvent: 'boolean?', name: 'string', param: 'string?', amount: 'Amount?', duration: 'Duration?', who: 'Who?', what: 'ObjectSpec?', rule: 'string?' },

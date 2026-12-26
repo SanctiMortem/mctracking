@@ -82,6 +82,8 @@ export interface CardInstance {
   controller: SeatId;
   tapped: boolean;
   faceDown: boolean;
+  /** The number in its public name while it is face down ("Face-down creature 3"): its own for as long as it stays so, and never given to another. */
+  faceNo?: number;
   /** Exiled face down by an effect that lets nobody look at it (406.3): hidden from every seat, its owner's too, while it stays in exile. */
   unseen?: boolean;
   /**
@@ -285,6 +287,8 @@ export interface TableState {
    * whole by `rules` events so it syncs and undoes like the table. Opaque here: rules/ owns it.
    */
   rules?: EngineSnapshot;
+  /** How many cards were put face down so far, on the battlefield and in exile (`CardInstance.faceNo`). */
+  faceDownCount?: { field: number; exile: number };
   /** Next number used to mint a card id. */
   nextIid: number;
   /** Number of events applied so far. */

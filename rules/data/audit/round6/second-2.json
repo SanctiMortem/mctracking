@@ -1,0 +1,188 @@
+[
+ {
+  "id": "R6-004",
+  "verdict": "right",
+  "fault": "",
+  "rule": "",
+  "why": "Six mana for three targets; your Bear goes from 3 to 7 counters with the Constrictor's extra one, the Constrictor gets none, Cara's Bear goes to 4.",
+  "words": "The strive surcharge note strings the symbols together instead of giving one total."
+ },
+ {
+  "id": "R6-010",
+  "verdict": "by_hand",
+  "fault": "cast from the library without coven let through with a note",
+  "rule": "601.3",
+  "why": "With powers 2, 5 and 2 the Bear can't be cast from the library; the engine allowed it with a note asking the table to check. Everything after that was correct.",
+  "words": "Casting cost shown as a bare 1 rather than a green mana."
+ },
+ {
+  "id": "R6-018",
+  "verdict": "right",
+  "fault": "",
+  "rule": "",
+  "why": "Free cast, goad, block refusals, damage, mass goad and the forced attacks next turn are all as required.",
+  "words": ""
+ },
+ {
+  "id": "R6-027",
+  "verdict": "right",
+  "fault": "",
+  "rule": "",
+  "why": "Four land names give four cards; the Bolt is cast during resolution, the rest go to the bottom, and the Bridge condition of 10 power is met.",
+  "words": "The two cards that can't be cast are only named in the log after the pick; the Bridge question doesn't name the exiled card, though its controller may look at it."
+ },
+ {
+  "id": "R6-042",
+  "verdict": "right",
+  "fault": "",
+  "rule": "",
+  "why": "Modes are chosen once each, the Oracle's card goes to hand, the free counterspell saves the Bear and the mana trigger uses the stack.",
+  "words": ""
+ },
+ {
+  "id": "R6-055",
+  "verdict": "right",
+  "fault": "",
+  "rule": "",
+  "why": "Station gives 2 and landfall 4, making a 7/9 flyer with Kirk; 7 damage draws 7 cards, and Kirk's search finds the Plains.",
+  "words": "The log says the library was shuffled, yet the seven cards drawn are exactly the first seven of the list shown in the search: worth checking whether the stage holds shuffles still."
+ },
+ {
+  "id": "R6-069",
+  "verdict": "right",
+  "fault": "",
+  "rule": "",
+  "why": "Level 3 doubles the counter and the poison, ward is paid, and the Gate stops the damage to the blocked Viper.",
+  "words": "The board line doesn't show the Class level."
+ },
+ {
+  "id": "R6-089",
+  "verdict": "right",
+  "fault": "",
+  "rule": "",
+  "why": "The Bog triggers twice with separate targets, both graveyards go, and the Forest is a legal land play.",
+  "words": "Targets are asked before the order of the two triggers; harmless."
+ },
+ {
+  "id": "R6-098",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "a face-down Forest land is called a face-down creature in the questions",
+  "rule": "708.2",
+  "why": "The card Yedora returned is only a land, yet the trigger-order and target questions name it as a face-down creature; a later question calls it a land. Board, choices and the fizzled earthbend return are correct.",
+  "words": "Lands of the same name can't be told apart in the target list; the earthbend return does nothing without any line saying why."
+ },
+ {
+  "id": "R6-111",
+  "verdict": "right",
+  "fault": "",
+  "rule": "",
+  "why": "Three lands entered this turn, the Bear among them, so the Island gets three counters; the summoning-sick Bear can't tap.",
+  "words": "The refusal repeats the creature's name."
+ },
+ {
+  "id": "R6-114",
+  "verdict": "right",
+  "fault": "",
+  "rule": "",
+  "why": "Shroud and summoning sickness are respected; the copy is an unmodified 6/6 artifact with haste, triggers the Dragon token and is sacrificed.",
+  "words": "The target question leaves out that the token is sacrificed at the next end step."
+ },
+ {
+  "id": "R6-124",
+  "verdict": "right",
+  "fault": "",
+  "rule": "",
+  "why": "The Frog can't block, its prevention covers only damage to your side, deathtouch lets 1 be lethal, 7 poison is given and Vraska loses 4.",
+  "words": "The Frog's prevention resolves, and later stops the Dragon's damage, without any line."
+ },
+ {
+  "id": "R6-137",
+  "verdict": "wrong",
+  "kind": "result",
+  "fault": "life gained counts a player who lost none",
+  "rule": "119.8",
+  "why": "Cara couldn't lose life, so only Opp's 5 was lost and you should gain 5, ending at 45. The engine gave 10 and left you at 50.",
+  "words": "The note about Cara's life is correct, which makes the gain of 10 more confusing."
+ },
+ {
+  "id": "R6-147",
+  "verdict": "right",
+  "fault": "",
+  "rule": "",
+  "why": "With the second Scourge exiled both triggers count two Dragons; combat then deals 7 and 6.",
+  "words": "The questions give the present count (3) as the damage without saying it is counted again on resolution, when it was 2. Only the first pump leaves a note."
+ },
+ {
+  "id": "R6-163",
+  "verdict": "right",
+  "fault": "",
+  "rule": "",
+  "why": "The ability returns the three lands tapped, the Bog hits Cara, the Bolt has no target and the mill comes last.",
+  "words": "The mill line doesn't name the cards."
+ },
+ {
+  "id": "R6-175",
+  "verdict": "right",
+  "fault": "",
+  "rule": "",
+  "why": "The spell is already in the graveyard when the trigger picks its target, both loops work, and a used mode isn't offered again.",
+  "words": "The target question gives only the exile half and not the return."
+ },
+ {
+  "id": "R6-183",
+  "verdict": "right",
+  "fault": "",
+  "rule": "",
+  "why": "The Tome is gone before its trigger resolves, so no exile and no life; the draw still happens and one counter gives one Mutagen.",
+  "words": "The Tome's own trigger does nothing without a line saying so."
+ },
+ {
+  "id": "R6-189",
+  "verdict": "right",
+  "fault": "",
+  "rule": "",
+  "why": "Backup resolves without its source, the Bear returns the Archpriest, and backup on itself gives just a counter.",
+  "words": "The granted trigger is described for players only, not battles."
+ },
+ {
+  "id": "R6-195",
+  "verdict": "right",
+  "fault": "",
+  "rule": "",
+  "why": "Vorinclex halves both loyalty additions, the small blocker is refused, and Inkshield prevents nothing and makes no tokens.",
+  "words": "Inkshield resolves without any line, and nothing says why its prevention did not apply."
+ },
+ {
+  "id": "R6-198",
+  "verdict": "right",
+  "fault": "",
+  "rule": "",
+  "why": "The graveyard-only search doesn't shuffle, the Bear returns, and both fighters die for two cards.",
+  "words": "The yes/no question about the fight doesn't name the two creatures."
+ },
+ {
+  "id": "R6-203",
+  "verdict": "right",
+  "fault": "",
+  "rule": "",
+  "why": "The plotted spell is refused that turn, costs only the extra 2 later, and Mastermind triggers once on the second draw.",
+  "words": "The second plot note doesn't repeat the timing limit or the extra cost. A side try with nothing paid was let through with a note to pay the 2 by hand; the real cast was paid properly."
+ },
+ {
+  "id": "R6-206",
+  "verdict": "right",
+  "fault": "",
+  "rule": "",
+  "why": "One payment and one refusal, seven mana with a point from the Talisman, then the land and the creature are played during resolution.",
+  "words": "The pay question doesn't say which creature's damage it is for."
+ },
+ {
+  "id": "R6-216",
+  "verdict": "right",
+  "fault": "",
+  "rule": "",
+  "why": "Opponents lost 9, which pays exactly for X=7; 14 is divided on casting and doubled as it is dealt.",
+  "words": "The target question spells out both branches although X is already known."
+ }
+]

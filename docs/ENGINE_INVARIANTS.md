@@ -147,12 +147,12 @@ One fresh round, 220 interactions, seed 20261230, on the engine with everything 
 
 ## What is deliberately not checked
 
-- **Whether a card's record says what the card says.** The checks believe the record. That stays with the audit and the coverage work.
+- **Whether a card's record says what the card says.** The checks believe the record. That was compared card by card in the clause pass (`docs/ENGINE_CLAUSE_PASS.md`); new or changed cards show in its ledger's `check`.
 - **Whether a rule was applied at all**, unless its absence leaves an impossible table. No check knows that a card should have done something more.
 - **Whether every legal choice was offered.** They try what is offered; what is missing they can't see, unless the layout decided it.
 - **Whether a sentence is true.** Only holes, code words, two alike, and lines that name a zone, a number or a change.
 - **Order inside one resolution** (a later part that reads the board too early) and last-known information.
-- **The AI's choices.** It sometimes begins a cost it can't pay; the engine refuses.
+- **The AI's choices.** (The costs it began and couldn't pay came from mana of mixed colors spent on "X mana of any one color"; repaired in the clause pass.)
 - **The phone.** Nothing here ran on one: what a sheet looks like, or whether a tap reaches it, isn't covered.
 
 ## What would bring it down

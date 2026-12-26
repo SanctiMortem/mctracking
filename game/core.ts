@@ -238,11 +238,19 @@ function resetForZoneChange(card: CardInstance) {
   delete card.chosen;
   card.tapped = false;
   card.faceDown = false;
+  delete card.faceNo;
   card.faceIndex = 0;
   card.counters = {};
   card.attachedTo = null;
   card.pos = null;
   card.controller = card.owner;
+}
+
+/** 708.6: a card just put face down gets a number of its own, so two of them can be told apart and a later one is never taken for it. */
+function numberFaceDown(d: Draft, iid: string, where: 'field' | 'exile') {
+  const so = d.next.faceDownCount ?? { field: 0, exile: 0 };
+  d.next.faceDownCount = { ...so, [where]: so[where] + 1 };
+  d.card(iid).faceNo = so[where] + 1;
 }
 
 /** 406.3: `seat` was allowed to look at the cards hidden under `host` (hideaway): it keeps that look while they stay in exile. */
@@ -443,7 +451,7 @@ export function apply(state: TableState, event: TableEvent): TableState {
       );
       placeLibraryBatch(d, batch, where, event.under ?? 0);
       // Put onto the battlefield face down (manifest, 701.40): part of the move, so it enters face down.
-      if (event.faceDown && (event.to === 'battlefield' || event.to === 'exile')) for (const iid of event.iids) d.card(iid).faceDown = true;
+      if (event.faceDown && (event.to === 'battlefield' || event.to === 'exile')) for (const iid of event.iids) { d.card(iid).faceDown = true; numberFaceDown(d, iid, event.to === 'exile' ? 'exile' : 'field'); }
       if (event.faceDown && event.unseen && event.to === 'exile') for (const iid of event.iids) d.card(iid).unseen = true;
       if (bottomingFromHand) {
         d.player(event.seat).toBottom -= event.iids.length;
@@ -468,6 +476,9 @@ export function apply(state: TableState, event: TableEvent): TableState {
 
     case 'flip':
       requireLocation(state, event.iid);
+      // (Not a card turned face down in a hand, as it is cast that way: that is nobody else's to know.)
+      if (event.faceDown && !d.card(event.iid).faceDown) { const z = requireLocation(state, event.iid).zone; if (z === 'battlefield' || z === 'exile') numberFaceDown(d, event.iid, z === 'exile' ? 'exile' : 'field'); }
+      else if (!event.faceDown) delete d.card(event.iid).faceNo;
       d.card(event.iid).faceDown = event.faceDown;
       break;
 

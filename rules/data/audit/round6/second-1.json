@@ -1,0 +1,191 @@
+[
+ {
+  "id": "R6-001",
+  "verdict": "right",
+  "fault": "",
+  "rule": "305.2, 601",
+  "why": "Three landfalls gave one counter, a doubling, then one counter again; two land plays allowed, the third refused.",
+  "words": ""
+ },
+ {
+  "id": "R6-009",
+  "verdict": "wrong",
+  "kind": "choice",
+  "fault": "Opp was asked without being told You's yes; Cara was told only Opp's",
+  "rule": "101.4b",
+  "why": "Each player knows earlier players' choices when choosing. You had accepted, nothing was logged yet, and neither Opp's question nor Cara's list of answers showed it.",
+  "words": ""
+ },
+ {
+  "id": "R6-013",
+  "verdict": "by_hand",
+  "fault": "Equip with only two lands tapped was let through with a note to pay by hand",
+  "rule": "601.2h, 602.2b",
+  "why": "The short payment came with a note for the table. The fully paid equip and everything else was right.",
+  "words": ""
+ },
+ {
+  "id": "R6-025",
+  "verdict": "by_hand",
+  "fault": "A non-Elf cast from the top of the library was let through with a note to check it",
+  "rule": "601.3",
+  "why": "Nothing allowed that cast; the engine said it saw no permission and left it to the table. The rest was right.",
+  "words": ""
+ },
+ {
+  "id": "R6-036",
+  "verdict": "right",
+  "fault": "",
+  "rule": "603.3b, 700.2",
+  "why": "Mode chosen as the trigger went on the stack, order asked, the counter mode touched only the Bear still there.",
+  "words": ""
+ },
+ {
+  "id": "R6-054",
+  "verdict": "right",
+  "fault": "",
+  "rule": "603.2, 107.3",
+  "why": "The deaths together made one Treasure, the later death that turn none, and the ability worked again next turn.",
+  "words": ""
+ },
+ {
+  "id": "R6-066",
+  "verdict": "right",
+  "fault": "",
+  "rule": "500.8, 611, 118.9",
+  "why": "Extra combat, changing hand size, Bane's two-step offer and the free cast in main phase two all came out as they must.",
+  "words": "The cast is announced with its printed cost though nothing is paid; the log corrects it."
+ },
+ {
+  "id": "R6-077",
+  "verdict": "right",
+  "fault": "",
+  "rule": "615.1, 702.7, 702.11",
+  "why": "First strike damage, prevention to the attacker, hexproof against the Bolt and end-of-turn expiry are all correct.",
+  "words": ""
+ },
+ {
+  "id": "R6-094",
+  "verdict": "right",
+  "fault": "",
+  "rule": "702.111, 702.93",
+  "why": "Menace enforced, only creatures present were pumped, undying returned the Wolf untapped and out of combat.",
+  "words": ""
+ },
+ {
+  "id": "R6-110",
+  "verdict": "right",
+  "fault": "",
+  "rule": "701.21, 305.2, 614",
+  "why": "The animated land counted as a creature dying; three land plays, all tapped, the fourth refused.",
+  "words": ""
+ },
+ {
+  "id": "R6-113",
+  "verdict": "wrong",
+  "kind": "result",
+  "fault": "Skullbriar kept three counters in the graveyard although it had lost all abilities",
+  "rule": "122.2, 113.6",
+  "why": "The Aura had taken away the ability that keeps counters through a zone change, so they should have ceased to exist when it died.",
+  "words": "The command zone question comes before the line saying it died."
+ },
+ {
+  "id": "R6-118",
+  "verdict": "right",
+  "fault": "",
+  "rule": "122.2, 122.1b, 903.8, 903.9a",
+  "why": "Counters stayed through exile and command zone, the God type did not, tax and life gain are right.",
+  "words": "The first Sanctum question leaves out the +1/+1 counter; nothing says why Infernal Grasp destroyed nothing."
+ },
+ {
+  "id": "R6-129",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "Secret Invasion's target question leaves out that the enchanted creature becomes a copy of the target",
+  "rule": "601.2c, 603.3d",
+  "why": "The question reads as plain removal, but the target also decides what your own creature becomes, which matters to the pick. Board and numbers were right.",
+  "words": "The question for Dance doesn't say that the cards come back as 4/4 creatures."
+ },
+ {
+  "id": "R6-146",
+  "verdict": "right",
+  "fault": "",
+  "rule": "502.3, 508",
+  "why": "The new Plains untapped with four lands, late vigilance untapped nothing, and only creatures untapped in Opp's untap step.",
+  "words": ""
+ },
+ {
+  "id": "R6-152",
+  "verdict": "right",
+  "fault": "",
+  "rule": "611.2c, 122.1b",
+  "why": "Three Bears at resolution drew two, starting with the tutored card; the Elf stays a Bear after Beorn leaves.",
+  "words": "Beorn's target question leaves out the draw for three Bears."
+ },
+ {
+  "id": "R6-174",
+  "verdict": "right",
+  "fault": "",
+  "rule": "611.2c, 508.4, 603.10a",
+  "why": "Ilharg died as an Egg, went third from the top and was found by Atla's trigger; Kozilek made no annihilator trigger and went back to hand.",
+  "words": "The Shields note names only the toughness, not the creature types."
+ },
+ {
+  "id": "R6-181",
+  "verdict": "right",
+  "fault": "",
+  "rule": "509.1, 510.4, 903.9a",
+  "why": "You chose legal blocks for both defenders, the goad hit only Opp's creatures, four attackers gave four lands.",
+  "words": "The yes/no speaks of X cards exiled without a number, though a token counts too; the next question says four."
+ },
+ {
+  "id": "R6-187",
+  "verdict": "right",
+  "fault": "",
+  "rule": "500.8, 603.7, 305.2",
+  "why": "The land came back tapped as a plain land, landfall resolved first, then the untap and the restricted combat; one card counted at the end step.",
+  "words": ""
+ },
+ {
+  "id": "R6-192",
+  "verdict": "wrong",
+  "kind": "choice",
+  "fault": "You was never asked to order the Rancor and Yedora triggers",
+  "rule": "603.3b, 704.3",
+  "why": "Both abilities had triggered before a player next got priority and had one controller, so that player picks their order; the engine picked it.",
+  "words": "The sacrifice is asked before the target; with one creature left it is sacrificed without being named first."
+ },
+ {
+  "id": "R6-197",
+  "verdict": "right",
+  "fault": "",
+  "rule": "702.100, 614.1, 603.2",
+  "why": "Evolve gave two counters with the replacement, two damage followed, and the second Bear was not larger so nothing triggered.",
+  "words": ""
+ },
+ {
+  "id": "R6-201",
+  "verdict": "right",
+  "fault": "",
+  "rule": "708, 701.14, 608.2h",
+  "why": "Both turn-up triggers were ordered, the dead creature's last power was used, and the manifested card's fight was offered.",
+  "words": "'You may it fights' is clumsy; two different cards are both called face-down creature 1."
+ },
+ {
+  "id": "R6-205",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The end-of-combat question speaks only of exiling a creature, not that it returns at once",
+  "rule": "608.2d",
+  "why": "Without the return the choice looks like losing the creature, so a player could wrongly decline. The board was right.",
+  "words": ""
+ },
+ {
+  "id": "R6-215",
+  "verdict": "right",
+  "fault": "",
+  "rule": "707.2, 302.6, 714",
+  "why": "The copy entered with its own three counters, made Gnomes on entering and attacking, and was sacrificed at the end step.",
+  "words": "The copy question doesn't say that the token is sacrificed at the end step."
+ }
+]

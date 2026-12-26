@@ -53,6 +53,20 @@ const CARDS: Record<string, Spec> = {
 };
 
 describe('face-down names are the same on every phone', () => {
+  it('a number is a card\'s own: it stays as others leave or are turned up, and no later card gets it', () => {
+    let s = twoSeats();
+    const [a, b, c, x] = s.players[0].zones.library;
+    const down = (iid: string, to: 'battlefield' | 'exile' = 'battlefield') => { s = apply(s, { type: 'move', seat: 0, iids: [iid], to, faceDown: true }); };
+    down(a); down(b); down(x, 'exile');
+    s = apply(s, { type: 'flip', seat: 0, iid: a, faceDown: false });
+    expect(publicName(s, a)).toBe('Gabo Wurm');
+    expect(publicName(s, b)).toBe('Face-down creature 2');
+    s = apply(s, { type: 'move', seat: 0, iids: [b], to: 'graveyard' });
+    down(c);
+    expect(publicName(s, c)).toBe('Face-down creature 3');
+    expect(publicName(s, x)).toBe('Face-down card 1');
+    for (const v of [0, 1, null] as const) expect(faceDownName(viewFor(s, v), c)).toBe('Face-down creature 3');
+  });
   it('while a face-down spell is on the stack; exiled face-down cards are "Face-down card N"', () => {
     const g = new JudgeTable(CARDS, [{ hand: ['Qwov Sliver', 'Omen Jolt'], battlefield: ['Forest', 'Forest', 'Forest', 'Mountain', 'Mountain', 'Mountain'] }, { battlefield: ['Bear'] }]);
     // Ana's Bear is turned face down (by hand), then Gabo foretells a card and casts a morph face down.
