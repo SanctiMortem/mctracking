@@ -15,15 +15,12 @@ import path from 'node:path';
 import RECORDS from '../../data/records.json';
 import type { CardBehaviour } from '../../behaviour/types';
 import { behaviourFor, type CouncilRecords } from '../../engine/catalog';
+import { AUDIT_DIR, type Kind, type SampleItem } from './items';
 import { appDecks, defOf, oracleCards } from '../judge-sim/decks';
 
-export const AUDIT_DIR = path.join(__dirname, '..', '..', 'data', 'audit');
-export interface SampleItem { id: string; kind: Kind; deck: string; seats: number; cards: string[]; /** For `not_reached`: the ability and the instruction of the first card to reach. */ reach?: { key: string; what: string; instructions: string[] } }
-
 /** How many of each kind (weighted toward what real games do), and how many spares. */
-const WANT = { casting: 28, triggers: 40, replacement: 24, layers: 26, combat: 30, stack: 24, zones: 18, multiplayer: 14, not_reached: 16 } as const;
-const SPARE = { casting: 3, triggers: 4, replacement: 4, layers: 4, combat: 4, stack: 3, zones: 3, multiplayer: 3, not_reached: 2 } as const;
-type Kind = keyof typeof WANT;
+const WANT = { casting: 28, triggers: 40, replacement: 24, layers: 26, combat: 30, stack: 24, zones: 18, multiplayer: 14, not_reached: 16 } satisfies Record<Kind, number>;
+const SPARE = { casting: 3, triggers: 4, replacement: 4, layers: 4, combat: 4, stack: 3, zones: 3, multiplayer: 3, not_reached: 2 } satisfies Record<Kind, number>;
 
 const args = process.argv.slice(2);
 const opt = (k: string) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : undefined; };
