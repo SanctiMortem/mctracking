@@ -10,7 +10,7 @@
  *   npx tsx rules/scripts/replay-library.ts check --dir D          # check a larger set, kept outside the repository
  *   npx tsx rules/scripts/replay-library.ts choose --dir D --ms 12000 --kb 2500   # the library made anew from them
  *   TAP_SCENES=/tmp/tap.jsonl npx jest -c rules/scripts/replay/tap.config.js judgesLayers liveTriggers … --maxWorkers=2
- *   npx tsx rules/scripts/replay-library.ts scenes --from /tmp/tap.jsonl      # the scenes, from the rules tests' own tables
+ *   npx tsx rules/scripts/replay-library.ts scenes --from /tmp/tap.jsonl [--more /tmp/more.jsonl]   # the scenes, from the rules tests' own tables (of `more`, those that add a mechanic)
  *
  * The policy: `check` failing is a change in how the game goes. Either the engine is wrong (fix it), or a rule was
  * fixed: then `accept` with the reason. It shows for each game where it parts and what is different, keeps everything
@@ -220,6 +220,18 @@ function accept(): void {
 function scenes(): void {
   const from = opt('from', '');
   const { games, left } = scenesFrom(from.split(','));
+  // `--more`: of these only the scenes that show a mechanic neither the games nor the scenes before them do.
+  if (opt('more', '')) {
+    const cards = readCards(dir);
+    const got = new Set([...coverageOf(files(dir).filter((f) => /^(two|four)-/.test(f)).flatMap((f) => readFile(f, dir)), cards), ...coverageOf(games, {})].flatMap((x) => [...x.c.mechanics]));
+    const before = got.size, more = scenesFrom(opt('more', '').split(','));
+    for (const x of coverageOf(more.games, {}).sort((a, b) => b.c.mechanics.size - a.c.mechanics.size)) {
+      if ([...x.c.mechanics].every((m) => got.has(m))) continue;
+      games.push(x.g);
+      for (const m of x.c.mechanics) got.add(m);
+    }
+    console.log(`${before} mechanics, ${got.size} with ${games.length} scenes`);
+  }
   const size = writeFile('scenes.jsonl.gz', games);
   console.log(`${games.length} scenes, ${games.reduce((n, g) => n + g.entries.length, 0)} steps, ${Math.round(size / 1024)} KB${left.length ? `; left out: ${left.join('; ')}` : ''}`);
 }

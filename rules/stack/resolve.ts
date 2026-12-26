@@ -566,6 +566,8 @@ export interface ResolveContext {
   charsAfter?: (overlayEvents: OverlayEvent[]) => { overlay: RulesOverlay; charsOf: (iid: string) => ObjInfo | null };
   /** The items on the stack themselves, for "change the target of target spell" (115.7). */
   stackItems?: StackItem[];
+  /** Items that left the stack, oldest first: a copy of a spell countered meanwhile is made from it as it last was (608.2h). */
+  goneItems?: () => StackItem[];
   /** Damage and P/T changes so far (for "its power" and the like). */
   overlay?: RulesOverlay;
   /** Answers to this item's questions so far, in the order asked. Omit to turn every choice into a manual step. */
@@ -4229,12 +4231,20 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const thatSpell = context.stackId ?? (q === 'that' && context.castIid ? (ctx.stackItems ?? []).find((x) => x.kind === 'spell' && !x.copy && x.source.iid === context.castIid)?.id : undefined);
         if (q === 'this' && item.kind !== 'spell') {
           // "When you cast this spell, copy it": the trigger copies the spell it came from (still on the stack
-          // below it), not itself; gone from the stack, there is nothing to copy.
-          const spell = (ctx.stackItems ?? []).find((x) => x.kind === 'spell' && !x.copy && x.source.iid === item.source.iid);
+          // below it), not itself; countered meanwhile, it is copied as it last was there (608.2h).
+          const cast = (x: StackItem) => x.kind === 'spell' && !x.copy && x.source.iid === item.source.iid;
+          const spell = (ctx.stackItems ?? []).find(cast), gone = spell ? undefined : (ctx.goneItems?.() ?? []).filter(cast).pop();
           if (spell) { out.stackEvents.push({ type: 'copy', id: spell.id, times, by, ...ex }); originals.push(spell); }
+          else if (gone) { out.stackEvents.push({ type: 'copy', item: gone, times, by, ...ex }); originals.push(gone); }
         }
         else if (q === 'this') { out.stackEvents.push({ type: 'copy', item, times, by, ...ex }); originals.push(item); }
-        else if (q === 'that' && thatSpell) { out.stackEvents.push({ type: 'copy', id: thatSpell, times, by, ...ex }); const o = ctx.stackItems?.find((x) => x.id === thatSpell); if (o) originals.push(o); }
+        else if (q === 'that' && thatSpell) {
+          const here = ctx.stackItems?.find((x) => x.id === thatSpell);
+          const o = here ?? (ctx.goneItems?.() ?? []).filter((x) => x.id === thatSpell).pop();
+          if (!o) return manual('copy that spell (it left the stack long ago)');
+          out.stackEvents.push({ type: 'copy', ...(here ? { id: here.id } : { item: o }), times, by, ...ex });
+          originals.push(o);
+        }
         else {
           const ids = (legal[`t${i}`] ?? []).flatMap((t) => ('stackId' in t ? [t.stackId] : []));
           if (!ids.length) return manual(`copy ${describeSpec(e.what)}`);

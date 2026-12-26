@@ -1,0 +1,109 @@
+# Engine stability
+
+Gate 3 of the rules engine: the same game always ends the same way, no game gets stuck, and a phone can keep up.
+25 December 2026. **Nothing here ran on a real phone**: that is gate 4, `docs/TWO_PHONE_CHECKLIST.md`.
+
+| Question | Command | In the normal tests |
+|---|---|---|
+| Did an engine change alter a game? | `npx tsx rules/scripts/replay-library.ts` | `replayLibrary.test.ts` |
+| Do whole games run clean? | `npx tsx rules/scripts/stability.ts` | no (it takes an hour or more) |
+| Is it fast enough? | `npx tsx rules/scripts/speed-bench.ts` | `speedBudgets.test.ts` |
+| Can the player always go on? | `WALKS=200 npx jest wayForward` | `wayForward`, `stuckStates`, `stuckLeave` |
+
+## Replay library
+
+`__tests__/fixtures/replay`: games of the computer against itself with the app's own decks, two and four seats, and
+short scenes taken from the rules tests (layers, triggers, replacement effects, state-based actions, zones, copies).
+Every step is played again and the table has to be identical, step by step.
+
+@@LIBRARY@@
+
+**What it keeps.** The solo log's format, compressed. Each card's behaviour record is kept with the games, so a change to
+a card's record doesn't break them: only the engine's own changes do. No printed card text, no deck names or owners;
+the deck lists themselves (card names) are in it.
+
+**When a game changes.** The test says which game parts, at which turn and step, and what came out different.
+
+1. If the engine is wrong, fix it.
+2. If a rule was fixed and the game is right to change, run `replay-library.ts accept "704.5k: what and why"`. A reason is
+   required. It shows each difference, keeps the recorded actions for as long as the engine takes them, lets the
+   computer play on from the first it refuses, and adds the reason and the differences to
+   `__tests__/fixtures/replay/CHANGES.md`. That file is read in review with the change that caused it.
+3. Nothing is ever written again by the check itself.
+
+`accept … --records` also takes in today's card records. A larger set can be recorded outside the repository
+(`candidates --dir D`) and checked the same way (`check --dir D`).
+
+## Stability gate
+
+300 games, 200 with two seats and 100 with four, every app deck, each from its own seed, played **twice**. It fails on: an
+engine that stops, an exception, a table that waits on nobody, an action of the computer the engine refuses, a hidden card
+in what another seat is sent, or two runs that differ. `--quick` for a small one, `--game 4-8012` for one game step by step.
+
+@@GATE@@
+
+What it found, all fixed:
+
+| Found | Fixed |
+|---|---|
+| **The answer to a question shuffled again.** "Pay 2 life to have this land enter untapped?" was asked about one card, and after the answer another card entered. A step that asks in the middle runs again from its start, with new luck | What chance gave before the question is kept, on the server only, and used again (`replayChance.test.ts`) |
+| The engine's own plain answer to a die roll was not from the game's seed: the same game went two ways | Seeded |
+| The computer paid with a land that deals 2 damage, at 1 life | It never taps for more damage than it can take (`aiPaysRight.test.ts`) |
+| It said yes to offspring, squad and escalate without the mana, and the spell failed | It counts the mana for both first |
+| It cast a spell for two targets with one there | It checks how many the spell needs |
+| It paid for an ability with the only token the ability had to sacrifice | It pays another way, or doesn't use it |
+| `aiWatchdog` failed now and then | The test's fault: dealt at random, about one hand in six was a mulligan, which is another right answer. Now dealt from seeds, with both cases tested |
+| `allWillBeOne` and `soloResume` failed on a busy computer | They measured the clock. Now they count the engine's work and processor time; what they prove is the same |
+
+## Speed
+
+**The phone.** Its engine (Hermes) has no just-in-time compiler. With node's switched off (`--jitless`) these boards take
+between 1 and 4 times as long here. A recent phone's processor is taken to be about as fast as this laptop's. So: **four times
+slower**, taking the worst. This is an estimate. The checklist asks for the slowest moments to correct it.
+
+| | On a phone | Here |
+|---|---|---|
+| One step of the engine | 2 s | 500 ms |
+| One decision of the computer | 2 s | 500 ms |
+
+A step that would take longer (a long pile of triggers) stops by itself after about two seconds and says "N more on the
+stack: pass to go on resolving". It was four seconds, which looked like a table that takes no taps.
+
+@@SPEED@@
+
+What made the difference: the layers are worked out once for a board and not for every attacker and blocker pair; they are
+skipped where nothing on the table can take abilities away; the search for cards that count as every creature type no
+longer reads every library.
+
+`speedBudgets.test.ts` holds six of these boards to a limit, counted against a fixed piece of work timed in the same
+moment, so a busy computer doesn't fail it.
+
+## Stuck states
+
+"Sometimes the table stops taking taps." Every state where the table waits on something that can't come was tried through
+the hooks and the server's functions. `rules/engine/wayForward.ts` says who can move the game on and with what; tests walk
+seeded games through conceding, undo, New game, reopening and switching the engine off and on, and ask at every step.
+
+| Stuck on | Now |
+|---|---|
+| A line that died without closing (wifi to mobile data): cards still dragged, and nothing the server decides came back | **The likeliest cause of the report.** What is sent has to be answered in 12 seconds, or the line is opened again |
+| A request that is never answered held the table | Sent three times, then given up, in words |
+| The host is away, so nobody could move the game on for a missing player | The next player at the table stands in after the same minute |
+| Somebody left before keeping a hand, or the engine was off in an absent player's turn | Not waited for; the host can keep the hand or pass the turn |
+| A player left while the engine was stopped: priority went back to them | They leave as the engine starts again |
+| The game ended with a question open | The question goes |
+| A sheet about a card that is gone, or left open as the engine went off, held the next question back | Let go |
+| The phone's clock was set back: questions waited for it to catch up | They don't |
+| The computer has no move the engine takes | After two tries (30 s) the engine stops and the player has the controls |
+| The engine went off in the middle of a game with no way back | More → Switch the rules engine on |
+
+The table server has to be deployed with this for the away-player changes to work at table games.
+
+## Still open
+
+- Nothing was tried on real phones, with a real bad line, or with two people.
+- While one engine step runs, no button answers: up to two seconds for a pile of triggers, and eight at the very worst.
+  Taking the engine off the screen's thread would end that; it is a project of its own.
+- Resolving a trigger on a board of hundreds of permanents still takes about 15 ms here, 60 on a phone. A pile of 500
+  needs several passes.
+- The phone factor is an estimate.

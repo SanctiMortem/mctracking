@@ -725,7 +725,7 @@ export class AiPlayer implements Opponent {
   /** Whether there is mana for the spell with these chosen on top (squad, escalate): asked while it is being cast, nothing of it paid yet. */
   private affords(view: TableState, iid: string, x: number, extras: ExtraCost[]): boolean {
     const both = spellCost(this.ev(view), this.behaviourOf, this.seat, iid, x, null, extras);
-    return !!both && (payFromPool(snapOf(view)!.pool?.[String(this.seat)], both.parts) || !!this.pick(view, both.parts, [{ kind: 'spell', iid }]));
+    return !!both && (!!payFromPool(snapOf(view)!.pool?.[String(this.seat)], both.parts) || !!this.pick(view, both.parts, [{ kind: 'spell', iid }]));
   }
 
   /** Does casting this card choose a target? */
@@ -1804,8 +1804,9 @@ export class AiPlayer implements Opponent {
     const landCount = me.zones.battlefield.filter((i) => landCard(view, i)).length;
     // Cards an effect lets it cast from elsewhere: another player's exile (Ragavan-like), its own impulse draws, and
     // cards "exiled with" a permanent of its that lets it play them. One that is only allowed this turn is used now or lost.
-    // (A card plotted this turn waits for a later turn, 702.170d: not tried now.)
-    const grants = (s.overlay.mayPlay ?? []).filter((m) => m.seat === this.seat && !(m.plotted && (m.turn ?? 0) >= view.turn));
+    // (A plotted card, an instant too, is cast in its own main phase with an empty stack, on a later turn, 702.170d: not tried otherwise.)
+    const calm = view.activeSeat === this.seat && /^main/.test(view.step ?? '') && !s.stack.items.length;
+    const grants = (s.overlay.mayPlay ?? []).filter((m) => m.seat === this.seat && !(m.plotted && (!calm || (m.turn ?? 0) >= view.turn)));
     const expiring = new Set(grants.filter((m) => m.until === 'end_of_turn').flatMap((m) => m.iids));
     // "Without paying its mana cost" (a plotted card, a free grant): nothing to pay for it.
     const freeGrant = new Set(grants.filter((m) => m.free).flatMap((m) => m.iids));

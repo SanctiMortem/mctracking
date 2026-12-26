@@ -3686,9 +3686,14 @@ class Live {
     if (this.snap.justActed !== undefined) { const { justActed: _j, ...rest } = this.snap; void _j; this.snap = rest; }
     this.stack = applyStack(this.stack, { type: 'pass', seat });
     if (this.stack.priority !== null && this.stack.passed.length < this.stack.seats.length) return;
+    // (Said at once: an error from here on is the engine's own, never a reason why this player may not pass.)
+    this.goingOn = this.stack.items.length ? `resolving ${topItem(this.stack)!.source.name}` : 'the next step';
     if (this.stack.items.length) this.resolveTop([]);
     else if (this.stack.stepEnded) this.nextStep([]);
+    this.goingOn = null;
   }
+  /** What the engine is doing by itself since everybody passed: words for `stuckStep`, null outside of it. */
+  goingOn: string | null = null;
 
   answer(seat: SeatId, answer: Answer) {
     const p = this.snap.pending;
@@ -3853,7 +3858,7 @@ class Live {
     return {
       keywordsOf: keywordsOf(this.table, this.behaviourOf, this.snap.overlay), charsOf: charsFor(this.view, this.behaviourOf),
       damageMod: (src: Parameters<typeof modifyDamage>[0], to: Parameters<typeof modifyDamage>[1], n: number, now?: TableState) => modifyDamage(src, to, n, false, { view: now ? { ...this.view, table: now } : this.view, behaviourOf: this.behaviourOf, choose: this.choose, notes: this.snap.notes, ...shields }),
-      onStack: this.stack.items.map((i) => i.id), stackItems: this.stack.items, overlay: this.snap.overlay, answers, mana: this.manaCoverNow, castCost: this.castCostNow, shuffle: (cards: string[]) => shuffled(cards, this.rng), memory: this.snap.overlay.memory, rules: this.rules,
+      onStack: this.stack.items.map((i) => i.id), stackItems: this.stack.items, goneItems: () => this.stack.history.map((h) => h.item), overlay: this.snap.overlay, answers, mana: this.manaCoverNow, castCost: this.castCostNow, shuffle: (cards: string[]) => shuffled(cards, this.rng), memory: this.snap.overlay.memory, rules: this.rules,
       asTransforms: (iid: string) => this.asTransformsOf(iid),
       happenedSoFar: (evs: TableEvent[]) => happenedIf(this.table, evs, this.snap.overlay, this.snap.overlay.memory, this.behaviourOf),
       tableSoFar: (evs: TableEvent[]) => this.soFar(evs),
@@ -5451,6 +5456,12 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
       return { events: [{ type: 'rules', seat: q.seat, state: snap as unknown as NonNullable<TableState['rules']> }] };
     }
     if (err instanceof EngineStuck) return stuckStep(table, prior, action, err.what, topItem(live.stack)?.id);
+    // The engine tripped over something as it moved the game on after a pass. Said as a refusal, nobody could ever pass
+    // again: it stops instead, and the player goes on by hand or past it. (With an answer given it may be the answer.)
+    if (live.goingOn && !answers.length && ['pass', 'advance', 'resolve_all'].includes(action.kind)) {
+      if (typeof process !== 'undefined' && process.env?.ENGINE_DEBUG) console.error((err as Error).stack);
+      return stuckStep(table, prior, action, live.goingOn, topItem(live.stack)?.id);
+    }
     // Scripts: ENGINE_DEBUG=1 prints where a refusal came from (process is absent on the phone and the worker).
     if (typeof process !== 'undefined' && process.env?.ENGINE_DEBUG) console.error((err as Error).stack);
     return { events: [], error: (err as Error).message };
