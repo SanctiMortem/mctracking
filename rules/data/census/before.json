@@ -1,0 +1,461 @@
+{
+ "when": "develop 8560ddc2, 25 Dec 2026",
+ "cards": 1763,
+ "counts": {
+  "full": 1723,
+  "by_hand": 36,
+  "refused": 0,
+  "unseen": 0,
+  "unread": 4,
+  "crash": 0
+ },
+ "decks": [
+  {
+   "commanders": [
+    "Henzie \"Toolbox\" Torre"
+   ],
+   "cards": 96,
+   "full": 95
+  },
+  {
+   "commanders": [
+    "Errant and Giada"
+   ],
+   "cards": 93,
+   "full": 92
+  },
+  {
+   "commanders": [
+    "Marisi, Breaker of the Coil"
+   ],
+   "cards": 81,
+   "full": 81
+  },
+  {
+   "commanders": [
+    "Toph, Hardheaded Teacher"
+   ],
+   "cards": 88,
+   "full": 85
+  },
+  {
+   "commanders": [
+    "Averna, the Chaos Bloom"
+   ],
+   "cards": 78,
+   "full": 78
+  },
+  {
+   "commanders": [
+    "Arcades, the Strategist"
+   ],
+   "cards": 86,
+   "full": 86
+  },
+  {
+   "commanders": [
+    "Raph & Mikey, Troublemakers"
+   ],
+   "cards": 85,
+   "full": 82
+  },
+  {
+   "commanders": [
+    "Goro-Goro and Satoru"
+   ],
+   "cards": 91,
+   "full": 91
+  },
+  {
+   "commanders": [
+    "Toph, Greatest Earthbender"
+   ],
+   "cards": 91,
+   "full": 89
+  },
+  {
+   "commanders": [
+    "Aerid Konstrari"
+   ],
+   "cards": 90,
+   "full": 86
+  },
+  {
+   "commanders": [
+    "Vihaan, Goldwaker"
+   ],
+   "cards": 96,
+   "full": 93
+  },
+  {
+   "commanders": [
+    "Kitt Kanto, Mayhem Diva"
+   ],
+   "cards": 94,
+   "full": 94
+  },
+  {
+   "commanders": [
+    "Yedora, Grave Gardener"
+   ],
+   "cards": 86,
+   "full": 86
+  },
+  {
+   "commanders": [
+    "Tuvasa the Sunlit"
+   ],
+   "cards": 93,
+   "full": 90
+  },
+  {
+   "commanders": [
+    "Yarus, Roar of the Old Gods"
+   ],
+   "cards": 82,
+   "full": 82
+  },
+  {
+   "commanders": [
+    "Kaalia of the Vast"
+   ],
+   "cards": 82,
+   "full": 81
+  },
+  {
+   "commanders": [
+    "Kambal, Profiteering Mayor"
+   ],
+   "cards": 82,
+   "full": 82
+  },
+  {
+   "commanders": [
+    "Ingris Stingerquill"
+   ],
+   "cards": 86,
+   "full": 83
+  },
+  {
+   "commanders": [
+    "Fynn, the Fangbearer"
+   ],
+   "cards": 82,
+   "full": 80
+  },
+  {
+   "commanders": [
+    "Galadriel, Light of Valinor"
+   ],
+   "cards": 87,
+   "full": 87
+  },
+  {
+   "commanders": [
+    "Skullbriar, the Walking Grave"
+   ],
+   "cards": 82,
+   "full": 82
+  },
+  {
+   "commanders": [
+    "Skullbriar, the Walking Grave"
+   ],
+   "cards": 82,
+   "full": 82
+  },
+  {
+   "commanders": [
+    "Tannuk, Steadfast Second"
+   ],
+   "cards": 68,
+   "full": 66
+  },
+  {
+   "commanders": [
+    "Atla Palani, Nest Tender"
+   ],
+   "cards": 90,
+   "full": 90
+  },
+  {
+   "commanders": [
+    "Captain Kirk, Boldly Going"
+   ],
+   "cards": 95,
+   "full": 94
+  },
+  {
+   "commanders": [
+    "Captain Howler, Sea Scourge"
+   ],
+   "cards": 87,
+   "full": 87
+  },
+  {
+   "commanders": [
+    "Ozai, the Phoenix King"
+   ],
+   "cards": 87,
+   "full": 78
+  },
+  {
+   "commanders": [
+    "Voja, Jaws of the Conclave"
+   ],
+   "cards": 86,
+   "full": 85
+  },
+  {
+   "commanders": [
+    "Kolodin, Triumph Caster"
+   ],
+   "cards": 82,
+   "full": 79
+  },
+  {
+   "commanders": [
+    "Esika, God of the Tree // The Prismatic Bridge"
+   ],
+   "cards": 83,
+   "full": 83
+  },
+  {
+   "commanders": [
+    "Scion of the Ur-Dragon"
+   ],
+   "cards": 93,
+   "full": 93
+  },
+  {
+   "commanders": [
+    "Tyvar the Bellicose"
+   ],
+   "cards": 82,
+   "full": 81
+  },
+  {
+   "commanders": [
+    "Beorn the Fierce"
+   ],
+   "cards": 79,
+   "full": 79
+  },
+  {
+   "commanders": [
+    "Toph, the First Metalbender"
+   ],
+   "cards": 95,
+   "full": 92
+  },
+  {
+   "commanders": [
+    "Hearthhull, the Worldseed"
+   ],
+   "cards": 94,
+   "full": 93
+  }
+ ],
+ "notFull": [
+  {
+   "name": "Agadeem's Awakening // Agadeem, the Undercrypt",
+   "cls": "by_hand",
+   "why": "spell: targets with different mana values"
+  },
+  {
+   "name": "Archpriest of Shadows",
+   "cls": "unread",
+   "why": "triggered: deals_combat_damage_to_player/unparsed: combat damage to a battle; triggered: enters: combat damage to a battle; Archpriest of Shadows: the engine doesn't know part of this card yet — do it by hand: \"combat damage to a battle\""
+  },
+  {
+   "name": "Birgi, God of Storytelling // Harnfel, Horn of Bounty",
+   "cls": "by_hand",
+   "why": "static: unparsed: boast twice each turn; Birgi, God of Storytelling // Harnfel, Horn of Bounty: the engine doesn't know part of this card yet — do it by hand: \"boast twice each turn\""
+  },
+  {
+   "name": "Braid of Fire",
+   "cls": "by_hand",
+   "why": "keyword: cumulative upkeep: cost that adds mana; Braid of Fire: the engine doesn't know part of this card yet — do it by hand: \"cost that adds mana\""
+  },
+  {
+   "name": "Bumi, Unleashed",
+   "cls": "by_hand",
+   "why": "triggered: deals_combat_damage_to_player: attack restriction during the extra combat; Bumi, Unleashed: the engine doesn't know part of this card yet — do it by hand: \"attack restriction during the extra combat\""
+  },
+  {
+   "name": "Case of the Locked Hothouse",
+   "cls": "by_hand",
+   "why": "unparsed: Case solved state; Case of the Locked Hothouse: the engine doesn't know part of this card yet — do it by hand: \"Case solved state\""
+  },
+  {
+   "name": "Champions of the Perfect",
+   "cls": "by_hand",
+   "why": "Champions of the Perfect: pay its additional cost by hand (behold Elf, exile it)"
+  },
+  {
+   "name": "Cityscape Leveler",
+   "cls": "by_hand",
+   "why": "triggered: cast: Cityscape Leveler: create 1 Powerstone token(s)"
+  },
+  {
+   "name": "Cybership",
+   "cls": "by_hand",
+   "why": "triggered: deals_combat_damage_to_player: face-down permanents with set characteristics; Cybership: the engine doesn't know part of this card yet — do it by hand: \"face-down permanents with set characteristics\""
+  },
+  {
+   "name": "Desert Were-Worm",
+   "cls": "unread",
+   "why": "triggered: unparsed: attack with total power N or more; Desert Were-Worm: the engine doesn't know part of this card yet — do it by hand: \"attack with total power N or more\""
+  },
+  {
+   "name": "Firebender Ascension",
+   "cls": "unread",
+   "why": "triggered: unparsed: a creature you control attacking makes its own triggered ability trigger; Firebender Ascension: the engine doesn't know part of this card yet — do it by hand: \"a creature you control attacking makes its own triggered ability tr…\""
+  },
+  {
+   "name": "Gisela, the Broken Blade",
+   "cls": "by_hand",
+   "why": "triggered: step: Gisela, the Broken Blade: meld Brisela, Voice of Nightmares (701.42) — do it by hand"
+  },
+  {
+   "name": "Goblin Welder",
+   "cls": "by_hand",
+   "why": "activated: second target in the first target's controller's graveyard; both-or-nothing simultaneous swap; Goblin Welder: the engine doesn't know part of this card yet — do it by hand: \"second target in the first target's controller's graveyard; both-or…\""
+  },
+  {
+   "name": "Grenzo, Havoc Raiser",
+   "cls": "by_hand",
+   "why": "Grenzo, Havoc Raiser: the engine can't check which player \"that player\" is — check by hand that your choice fits"
+  },
+  {
+   "name": "Invasion of Gobakhan // Lightshield Array",
+   "cls": "by_hand",
+   "why": "Invasion of Gobakhan // Lightshield Array is a battle, and the engine doesn't run battles yet (310) — by hand: put its defense counters on it, choose the opponent who protects it, move its counters when it is dealt damage, and when the last one is gone do what its text says (a Siege: exile it, then "
+  },
+  {
+   "name": "Kroxa, Titan of Death's Hunger",
+   "cls": "by_hand",
+   "why": "triggered: enters/attacks: each opponent who did not discard a nonland card this way loses 3 life; Kroxa, Titan of Death's Hunger: the engine doesn't know part of this card yet — do it by hand: \"each opponent who did not discard a nonland card this way loses 3 life\""
+  },
+  {
+   "name": "Lazotep Quarry",
+   "cls": "by_hand",
+   "why": "activated: create a token copy of it, except 4/4, black, and Zombie replaces its creature types; Lazotep Quarry: the engine doesn't know part of this card yet — do it by hand: \"create a token copy of it, except 4/4, black, and Zombie replaces i…\""
+  },
+  {
+   "name": "Lifestream's Blessing",
+   "cls": "by_hand",
+   "why": "spell: draw X, X = greatest power among your creatures as this was cast; if cast from exile, gain twice X life"
+  },
+  {
+   "name": "Liliana of the Veil",
+   "cls": "by_hand",
+   "why": "activated: separate all permanents target player controls into two piles; that player sacrifices one pile of their choice; Liliana of the Veil: the engine doesn't know part of this card yet — do it by hand: \"separate all permanents target player controls into two piles; that…\""
+  },
+  {
+   "name": "Locke, Treasure Hunter",
+   "cls": "by_hand",
+   "why": "triggered: attacks: if a land card was milled this way, create a Treasure; until end of turn you may cast one spell from among the milled cards; Locke, Treasure Hunter: the engine doesn't know part of this card yet — do it by hand: \"if a land card was milled this way, create a Treasure; until end of"
+  },
+  {
+   "name": "Mazemind Tome",
+   "cls": "unread",
+   "why": "activated: put a page counter on this as a cost; triggered: unparsed: state trigger: four or more page counters on this; Mazemind Tome: the engine doesn't know part of this card yet — do it by hand: \"put a page counter on this as a cost\" (+1 more)"
+  },
+  {
+   "name": "Mindslaver",
+   "cls": "by_hand",
+   "why": "activated: you control target player during their next turn; Mindslaver: the engine doesn't know part of this card yet — do it by hand: \"you control target player during their next turn\""
+  },
+  {
+   "name": "Neheb, the Eternal",
+   "cls": "by_hand",
+   "why": "triggered: step: Neheb, the Eternal: add the mana by hand"
+  },
+  {
+   "name": "Neyali, Suns' Vanguard",
+   "cls": "by_hand",
+   "why": "triggered: attacks: may play that card during any turn you attacked with a token; Neyali, Suns' Vanguard: the engine doesn't know part of this card yet — do it by hand: \"may play that card during any turn you attacked with a token\""
+  },
+  {
+   "name": "Pavel Chekov, First Posting",
+   "cls": "by_hand",
+   "why": "Pavel Chekov, First Posting: 1 draw was replaced, no card drawn — do what it says instead by hand"
+  },
+  {
+   "name": "Planewide Celebration",
+   "cls": "by_hand",
+   "why": "spell: same mode chosen more than once"
+  },
+  {
+   "name": "Redress Fate",
+   "cls": "by_hand",
+   "why": "spell: Redress Fate: the engine doesn't run miracle {3}{W} — it is charged its mana cost here. If it was the first card you drew this turn, you may reveal it as you draw it and, when that trigger resolves, cast it for its miracle cost: to do that, undo this, pay the miracle cost yourself and cast it"
+  },
+  {
+   "name": "Silent Arbiter",
+   "cls": "by_hand",
+   "why": "static: unparsed: limit on number of attackers or blockers; Silent Arbiter: the engine doesn't know part of this card yet — do it by hand: \"limit on number of attackers or blockers\""
+  },
+  {
+   "name": "Smuggler's Surprise",
+   "cls": "by_hand",
+   "why": "spell: take cards from among the milled cards"
+  },
+  {
+   "name": "Sylvan Library",
+   "cls": "by_hand",
+   "why": "triggered: step: choose two cards in hand drawn this turn; for each, pay 4 life or put it on top; Sylvan Library: the engine doesn't know part of this card yet — do it by hand: \"choose two cards in hand drawn this turn; for each, pay 4 life or p…\""
+  },
+  {
+   "name": "The Aetherspark",
+   "cls": "by_hand",
+   "why": "unparsed: this permanent can't be attacked (while attached); The Aetherspark: the engine doesn't know part of this card yet — do it by hand: \"this permanent can't be attacked (while attached)\""
+  },
+  {
+   "name": "The Brothers' War",
+   "cls": "by_hand",
+   "why": "triggered: chapter: two target players; until your next turn each one's creatures must attack the other chosen player; The Brothers' War: the engine doesn't know part of this card yet — do it by hand: \"two target players; until your next turn each one's creatures must …\""
+  },
+  {
+   "name": "The Rise of Sozin // Fire Lord Sozin",
+   "cls": "by_hand",
+   "why": "triggered: chapter: search target opponent's graveyard, hand and library for up to four cards with that name, exile them, that player shuffles; The Rise of Sozin // Fire Lord Sozin: the engine doesn't know part of this card yet — do it by hand: \"search target opponent's graveyard, hand and library f"
+  },
+  {
+   "name": "The Soul Stone",
+   "cls": "by_hand",
+   "why": "activated: The Soul Stone: harness (701.64) — do it by hand; unparsed: infinity ability: only while harnessed, at your upkeep return target creature card from your graveyard to the battlefield; The Soul Stone: the engine doesn't know part of this card yet — do it by hand: \"infinity ability: only whi"
+  },
+  {
+   "name": "There and Back Again",
+   "cls": "by_hand",
+   "why": "triggered: chapter: There and Back Again: the ring tempts you (701.54) — do it by hand"
+  },
+  {
+   "name": "Thermopod",
+   "cls": "by_hand",
+   "why": "activated: Thermopod: one mana must come from a snow source (107.4h) — the engine doesn't track which mana is snow: check it by hand"
+  },
+  {
+   "name": "Ugin, the Ineffable",
+   "cls": "by_hand",
+   "why": "activated: Ugin, the Ineffable: look at the cards"
+  },
+  {
+   "name": "Unable to Scream",
+   "cls": "by_hand",
+   "why": "unparsed: can't be turned face up; Unable to Scream: the engine doesn't know part of this card yet — do it by hand: \"can't be turned face up\""
+  },
+  {
+   "name": "Wheel of Misfortune",
+   "cls": "by_hand",
+   "why": "spell: secret number choice, highest and lowest"
+  },
+  {
+   "name": "Worldsoul's Rage",
+   "cls": "by_hand",
+   "why": "spell: put cards chosen across hand and graveyard"
+  }
+ ]
+}

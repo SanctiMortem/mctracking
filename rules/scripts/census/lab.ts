@@ -39,7 +39,7 @@ export interface AbilityReport {
   /** Instructions of it never carried out in any scenario (an "otherwise" part nobody took). */
   notReached?: string[];
 }
-export interface CardReport { name: string; id: string; source: 'council' | 'reader' | 'none'; cls: AbilityClass; abilities: AbilityReport[]; /** By-hand notes that belong to no one ability. */ notes: string[]; steps: number; /** How long it took (only on the way to the census's log). */ ms?: number }
+export interface CardReport { name: string; id: string; source: 'council' | 'reader' | 'none'; cls: AbilityClass; abilities: AbilityReport[]; /** By-hand notes that belong to no one ability. */ notes: string[]; steps: number; /** The scenarios that proved it, the outer ones too: what the guard test runs again (`runCard`'s `route`). */ route?: string[]; /** How long it took (only on the way to the census's log). */ ms?: number }
 
 /** A line that leaves something to the players, or says the engine couldn't tell. */
 const BY_HAND = /by hand|the engine (doesn't|can't|didn't|couldn't)|can't tell|check that/i;
@@ -77,7 +77,7 @@ function instructions(a: Ability): Effect[] {
   return out;
 }
 
-interface Hit { manual: string[]; where: string }
+interface Hit { manual: string[]; where: string; path: string[] }
 
 export interface CensusCard { def: CardDef; behaviour: CardBehaviour | null; source: CardReport['source'] }
 
@@ -108,7 +108,11 @@ export class Lab {
   private resolved: string[] = [];
   private seen = new Set<string>();
 
-  constructor(readonly card: CensusCard) {
+  /** The scenarios being run now, outer ones first. */
+  private path: string[] = [];
+
+  /** `route`: run only these scenarios (the ones that proved the card before). */
+  constructor(readonly card: CensusCard, readonly route?: ReadonlySet<string>) {
     const { def, behaviour } = card;
     this.kit = kinFor(behaviour);
     const defs = [...this.kit.cards.map((c) => c.def).filter((d) => d.name !== def.name), def];
@@ -161,7 +165,7 @@ export class Lab {
   }
   hit(key: string, manual: string[]) {
     const l = this.hits.get(key) ?? [];
-    l.push({ manual: manual.filter(leftToYou), where: this.where });
+    l.push({ manual: manual.filter(leftToYou), where: this.where, path: [...this.path] });
     this.hits.set(key, l);
   }
   isSeen(key: string) { return !!this.hits.get(key)?.length; }
@@ -266,9 +270,11 @@ export class Lab {
   }
   /** Try something on a copy of the table: the table is put back afterwards unless `keep`. */
   branch(where: string, fn: () => void, keep = false) {
+    if (this.route && !this.route.has(where)) return;
     const saved = this.t, w = this.where, p = this.prefer, y = this.yes;
     this.where = where;
-    try { fn(); } finally { if (!keep) this.t = saved; this.where = w; this.prefer = p; this.yes = y; }
+    this.path.push(where);
+    try { fn(); } finally { if (!keep) this.t = saved; this.path.pop(); this.where = w; this.prefer = p; this.yes = y; }
   }
   /** Pass on until `stop` holds (at most `max` passes); everything attacks when `attack` says so. */
   walk(stop: () => boolean, o: { max?: number; attackers?: (among: string[]) => string[]; blockers?: (among: string[]) => string[] } = {}) {
@@ -357,11 +363,13 @@ function castings(lab: Lab, iid: string): { label: string; info: CastInfo }[] {
 
 const spellKeys = (b: CardBehaviour | null) => (b?.faces ?? []).flatMap((f, face) => f.abilities.flatMap((a, i) => (a.kind === 'spell' ? [`${face}.${i}`] : [])));
 
-export function runCard(card: CensusCard): CardReport {
-  const lab = new Lab(card);
+/** The card's report. `route`: only by the scenarios that proved it before, stopping once every ability was seen (the guard test). */
+export function runCard(card: CensusCard, route?: string[]): CardReport {
+  const lab = new Lab(card, route && new Set(route));
   const b = card.behaviour;
   const abilities = (b?.faces ?? []).flatMap((f, face) => f.abilities.map((a, index) => ({ key: `${face}.${index}`, face, index, a })));
   const triggers = abilities.filter((x) => x.a.kind === 'triggered') as { key: string; face: number; index: number; a: Extract<Ability, { kind: 'triggered' }> }[];
+  const proved = () => !!route && abilities.every((x) => !['spell', 'activated', 'triggered'].includes(x.a.kind) || lab.isSeen(x.key));
   const unseen = () => triggers.filter((x) => !lab.isSeen(x.key));
   const typeLine = card.def.faces?.[0]?.typeLine ?? card.def.typeLine ?? '';
   const front = typeLine.split(' // ')[0].split(' — ')[0];
@@ -461,6 +469,7 @@ export function runCard(card: CensusCard): CardReport {
       }
     });
 
+    if (proved()) return;
     // On the battlefield.
     lab.t = field ?? start;
     lab.focus = '';
@@ -472,6 +481,7 @@ export function runCard(card: CensusCard): CardReport {
       lab.where = 'as turns go by';
       lab.toMain(1); lab.toMain(0);
       lab.where = 'on the battlefield';
+      if (proved()) return;
       if (!at()) lab.t = quiet;
       const ready = lab.t;
       if (!SCENES[card.def.name]?.hand) runScene(ready);
@@ -585,7 +595,8 @@ export function runCard(card: CensusCard): CardReport {
   if (lab.crashes.has('')) reports.push({ key: 'card', kind: 'unparsed', what: 'card', cls: 'crash', why: lab.crashes.get('') });
   const hasText = !!(card.def.oracleText || card.def.faces?.some((f) => f.oracleText));
   const cls = !b && hasText ? 'unread' : worst([...reports.map((r) => r.cls), ...(notes.length ? ['by_hand' as const] : [])]);
-  return { name: card.def.name, id: card.def.id, source: card.source, cls, abilities: reports, notes, steps: lab.steps };
+  const via = [...new Set(abilities.flatMap(({ key }) => (lab.hits.get(key)?.find((h) => h.where !== FORCED && !h.manual.length) ?? lab.hits.get(key)?.[0])?.path ?? []))];
+  return { name: card.def.name, id: card.def.id, source: card.source, cls, abilities: reports, notes, steps: lab.steps, ...(via.length ? { route: via } : {}) };
 }
 
 /** Cause, one after another, the events its silent triggers wait for. */
