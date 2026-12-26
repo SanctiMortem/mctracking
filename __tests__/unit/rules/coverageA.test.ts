@@ -413,13 +413,13 @@ describe('the Ring tempts you (701.54)', () => {
     expect(bearer(g)).toEqual([]);
   });
 
-  it('the computer chooses its own bearer: never one of two with the same name (704.5j)', () => {
+  it('the computer chooses its own bearer: one that can attack; a second one with its name is no trouble, only the bearer is legendary (701.54c, 704.5j)', () => {
     const g = begin(CARDS, { ...RECS, Lure: rec('Lure', spell({ ...RING, who: 'each_player' })) }, [['Lure'], []], [[], ['Raider', 'Raider', 'Wall']]);
     g.act({ kind: 'cast', seat: 0, iid: g.t.players[0].zones.hand[0], pay: { self: true } } as never);
     run(g, () => undefined, (x) => x.snap.pending?.seat === 1);
     const ai = new AiPlayer(1, g.behaviourOf);
     for (let i = 0; i < 4 && g.snap.pending?.seat === 1; i++) g.act(aiStep(g.t, 1, ai, g.behaviourOf)!.action!);
-    expect(bearer(g)).toEqual(['Wall']);
+    expect(bearer(g)).toEqual(['Raider']);
     expect(g.field('Raider', 1)).toHaveLength(2);
   });
 
