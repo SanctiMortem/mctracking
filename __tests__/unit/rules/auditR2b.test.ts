@@ -30,3 +30,20 @@ describe('a land that enters tapped while another permanent has lands enter unta
   });
   it('or tapped', () => { expect(run('It enters tapped').tapped).toBe(true); });
 });
+
+it('a "permanent card" in a graveyard is never an instant or a sorcery (110.4a)', () => {
+  const s = new Stage('t', [{ battlefield: ['Evolution Witness', 'Forest', 'Forest'], graveyard: ['Explore', 'Lab Relic', 'Wood Elves'] }, {}]);
+  s.will(/target for Evolution Witness/i, ['Wood Elves']);
+  s.use('Evolution Witness', 0, 0, { pay: ['Forest', 'Forest'] }); s.settle();
+  const asked = s.lines.filter((l) => /target for Evolution Witness.*\[/.test(l)).join();
+  expect(asked).toContain('Lab Relic');
+  expect(asked).not.toContain('Explore');
+});
+
+it('mana that something keeps is not said to float only until the end of the step (500.5)', () => {
+  const s = new Stage('t', [{ battlefield: ['Electro, Assaulting Battery', 'Mountain'], hand: ['Lightning Bolt'] }, {}]);
+  s.will(/target for Lightning Bolt/i, ['Opp']);
+  s.put('Lightning Bolt', 0, {}, { pay: ['Mountain'] }); s.settle();
+  const said = s.notes.filter((n) => /You add \{R\}/.test(n)).join();
+  expect(said).toContain('(floating)');
+});

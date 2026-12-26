@@ -1850,9 +1850,15 @@ class Live {
     // Tapped to pay a cost right now: the player knows what it is; said only when it's left floating.
     if (quiet) return;
     // With something that keeps this player's mana anyway, "until end of combat" would make them spend it for nothing (500.5, 614.1a).
-    const keeps = !!e.persists && MANA_KEYS.every((k) => !mana[k] || this.keepers().some((x) => keepsFor(x, seat) && (!x.e.only || x.e.only.includes(`{${k}}`))));
+    const keeps = !!e.persists && this.keepsAll(seat, mana);
     const strings = [only ? `only for ${only}` : entry.only ? `for ${entry.only}` : '', onSpent ? 'its ability triggers when it pays for the spell the card names' : '', e.grantsSpell?.cantBeCountered ? "a spell it pays for can't be countered" : '', e.persists && !keeps ? `it stays ${e.persists === 'end_of_turn' ? 'until end of turn' : e.persists === 'this_combat' ? 'until end of combat' : String(e.persists).replace(/_/g, ' ')}` : '', e.grantsSpell?.entersWith ? `a spell it pays for${e.grantsSpell.entersWith.ifSpell?.is?.includes('commander') ? ', if it is your commander,' : ''} enters with extra ${e.grantsSpell.entersWith.counter} counters` : ''].filter(Boolean);
     this.note(`${source}: ${addsWords(this.table.players[seat]?.name, mana)}${strings.length ? ` (${strings.join('; ')})` : ''}`);
+  }
+
+  /** Whether all of this mana stays with its player as steps and phases end anyway. */
+  private keepsAll(seat: SeatId, mana: SnowPool): boolean {
+    const mine = this.keepers().filter((x) => keepsFor(x, seat));
+    return mine.length > 0 && MANA_KEYS.every((k) => !mana[k] || mine.some((x) => !x.e.only || x.e.only.includes(`{${k}}`)));
   }
 
   /** What keeps mana from emptying as steps and phases end ("you don't lose unspent red mana …"), with its controller. */
@@ -4452,7 +4458,7 @@ class Live {
       for (const part of y) made = addPool(made, this.pickYield(m.seat, top.source.name, part.made, undefined));
       if (!poolTotal(made)) continue;
       if (Live.tiedTo(e)) this.addTied(m.seat, made, e, top.source.iid ?? undefined, top.source.name);
-      else { this.addMana(m.seat, this.fromSnow(top.source.iid, made)); this.note(`${top.source.name}: ${addsWords(this.table.players[m.seat]?.name, made)} (floating until the end of the ${this.table.step === 'main1' || this.table.step === 'main2' ? 'phase' : 'step'})`); }
+      else { this.addMana(m.seat, this.fromSnow(top.source.iid, made)); this.note(`${top.source.name}: ${addsWords(this.table.players[m.seat]?.name, made)} (floating${this.keepsAll(m.seat, made) ? '' : ` until the end of the ${this.table.step === 'main1' || this.table.step === 'main2' ? 'phase' : 'step'}`})`); }
     }
     // A card an effect casts as it resolves that can't be cast after all (601.2c: no legal target; "can't cast
     // spells") isn't cast: cascade puts it on the bottom with the rest (702.85a), discover into the hand (701.57a).

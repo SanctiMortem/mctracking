@@ -262,6 +262,8 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
   const { types, subtypes } = splitType(obj.typeLine);
   const has = (t: string) => types.includes(t.toLowerCase()) || subtypes.includes(t.toLowerCase());
   if (spec.noun === 'token' && !obj.isToken) return false;
+  // 110.4a: a "permanent card" (in a graveyard, a hand) is one that could be put onto the battlefield: never an instant or a sorcery.
+  if (spec.noun === 'permanent' && /\b(instant|sorcery)\b/i.test(obj.typeLine ?? '')) return false;
   if (spec.types && !spec.types.every(has)) return false;
   if (spec.anyTypes && !spec.anyTypes.some(has)) return false;
   if (spec.notTypes && spec.notTypes.some(has)) return false;
