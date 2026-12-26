@@ -243,6 +243,19 @@ export function emptyStack(activeSeat: SeatId, seats: SeatId[]): StackState {
   };
 }
 
+/**
+ * What a triggered ability on the stack, or waiting to go there, remembers once these objects changed zones
+ * (`fromYard`: those that left a graveyard). The same context when none of it is about them.
+ */
+export function contextLeft(was: TriggerContext | undefined, source: string | null, iids: string[], fromYard: string[] = []): TriggerContext | undefined {
+  let context = was;
+  // 400.7, 603.7c: a permanent the ability is about left the battlefield while it waited: one that comes back is another object.
+  const left = [context?.iid, ...(context?.iids ?? [])].filter((x): x is string => !!x && iids.includes(x) && !fromYard.includes(x) && !context?.left?.includes(x));
+  if (left.length) context = { ...context, left: [...(context?.left ?? []), ...new Set(left)] };
+  const gone = [source, context?.iid, ...(context?.iids ?? [])].filter((x): x is string => !!x && fromYard.includes(x) && !context?.gone?.includes(x));
+  return gone.length ? { ...context, gone: [...(context?.gone ?? []), ...new Set(gone)] } : context;
+}
+
 /** Seats in APNAP order: the active player, then the others in turn order (101.4). */
 export function apnap(s: Pick<StackState, 'activeSeat' | 'seats'>): SeatId[] {
   let i = s.seats.indexOf(s.activeSeat);
@@ -507,12 +520,8 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
         ? { ...it, targets: Object.fromEntries(Object.entries(it.targets).map(([k, ts]) => [k, ts.map((t) => ('iid' in t && event.iids.includes(t.iid) ? { ...t, gone: true as const } : t))])) } : it);
       const about = (it: StackItem): StackItem => {
         if (it.kind !== 'triggered') return it;
-        // 400.7, 603.7c: a permanent the ability is about left the battlefield while it waited: one that comes back is another object.
-        const left = [it.context?.iid, ...(it.context?.iids ?? [])].filter((x): x is string => !!x && event.iids.includes(x) && !event.fromYard?.includes(x) && !it.context?.left?.includes(x));
-        if (left.length) it = { ...it, context: { ...it.context, left: [...(it.context?.left ?? []), ...new Set(left)] } };
-        if (!event.fromYard?.length) return it;
-        const gone = [it.source.iid, it.context?.iid, ...(it.context?.iids ?? [])].filter((x): x is string => !!x && event.fromYard!.includes(x) && !it.context?.gone?.includes(x));
-        return gone.length ? { ...it, context: { ...(it.context ?? {}), gone: [...(it.context?.gone ?? []), ...new Set(gone)] } } : it;
+        const context = contextLeft(it.context, it.source.iid, event.iids, event.fromYard);
+        return context === it.context ? it : { ...it, context };
       };
       s.items = s.items.map(mark).map(about);
       s.pendingTriggers = s.pendingTriggers.map(mark).map(about);

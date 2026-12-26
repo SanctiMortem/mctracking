@@ -346,8 +346,11 @@ function rulesFor(rules: NonNullable<TableState['rules']>, viewer: Viewer, shown
   const priv = rules.private as Record<string, unknown> | undefined;
   const drawn = rules.drawn as { turn: number; iids: string[] } | undefined;
   const mine = viewer !== null ? (priv?.[String(viewer)] as { question?: unknown } | undefined) : undefined;
+  // Triggers waiting for a spell to be complete are the engine's own: a phone sees them once they are on the stack.
+  const { waiting: _w, ...told } = rules as typeof rules & { waiting?: unknown };
+  void _w;
   return {
-    ...rules,
+    ...told,
     ...rememberedFor(rules, shown, all, viewer),
     // Which cards of a hand were drawn this turn is that player's to know.
     ...(drawn ? { drawn: { ...drawn, iids: drawn.iids.filter((x) => (all[x] as { owner?: SeatId } | undefined)?.owner === viewer) } } : {}),
