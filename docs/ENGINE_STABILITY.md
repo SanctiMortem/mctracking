@@ -6,7 +6,7 @@ Gate 3 of the rules engine: the same game always ends the same way, no game gets
 | Question | Command | In the normal tests |
 |---|---|---|
 | Did an engine change alter a game? | `npx tsx rules/scripts/replay-library.ts` | `replayLibrary.test.ts` |
-| Do whole games run clean? | `npx tsx rules/scripts/stability.ts` | no (it takes an hour or more) |
+| Do whole games run clean? | `npx tsx rules/scripts/stability.ts` | no (about half an hour) |
 | Is it fast enough? | `npx tsx rules/scripts/speed-bench.ts` | `speedBudgets.test.ts` |
 | Can the player always go on? | `WALKS=200 npx jest wayForward` | `wayForward`, `stuckStates`, `stuckLeave` |
 
@@ -54,7 +54,21 @@ battles, the Ring, Cases, miracle, piles, secret numbers and snow mana have no s
 engine that stops, an exception, a table that waits on nobody, an action of the computer the engine refuses, a hidden card
 in what another seat is sent, or two runs that differ. `--quick` for a small one, `--game 4-8012` for one game step by step.
 
-@@GATE@@
+**Passed on 25 December 2026, with gate 1's engine coverage merged in.** 19 minutes for the games, 5 more for the cards.
+
+| | |
+|---|---|
+| Games | 300, each played twice; 35 decks; 6,016 turns; 68,877 steps of the computer |
+| Two seats | 200 of 200 won |
+| Four seats | 48 won, 52 stopped at the turn limit (30 turns) |
+| Stalls, stuck engine, exceptions, refused actions, leaks, chance not from the seed, games that differ | 0 of each |
+| Largest board | 268 permanents |
+| A decision of the computer | 99% under 25 ms, longest 678 ms; 6 over the budget of 500, all in one game with 235 permanents or more |
+| An engine step | 99% under 25 ms, longest 130 ms; none over the budget |
+| Deck cards that resolved fully | all still do |
+
+At its end the command runs gate 1's coverage guard over every deck card (`--no-census` leaves it out). It takes about
+10 minutes of processor, too long for a suite that is run many times a day: there it looks at one card in ten.
 
 What it found, all fixed:
 
@@ -88,22 +102,23 @@ slower**, taking the worst. This is an estimate. The checklist asks for the slow
 A step that would take longer (a long pile of triggers) stops by itself after about two seconds and says "N more on the
 stack: pass to go on resolving". It was four seconds, which looked like a table that takes no taps.
 
-Milliseconds here, best of several runs on a busy laptop (`speed-bench.ts`). "Without JIT" is how the phone's engine works.
+Milliseconds here, best of several runs on a busy laptop, less busy for "after" than for "before", so part of the gain is that (`speed-bench.ts`). "Without JIT" is how the phone's engine works.
 
 | Board | Before | After | After, without JIT |
 |---|---|---|---|
-| The computer declares attackers: 27 creatures against three boards like it | 1,694 | **393** | 1,450 |
-| The computer in its main phase, 160 permanents | 76 | **16** | 59 |
-| The turn passed, 160 permanents, four seats | 34 | **15 to 37** | 32 |
-| A sweep of 100 creatures with 3 death triggers each | 591 | **312 to 484** | 390 |
-| 120 counters at once, a trigger for each | 334 | **223** | 713 |
-| A land with 32 landfall creatures that copy themselves (81 permanents) | 356 | **280** | 214 |
-| The same with 128 (267 permanents) | 2,028 | **1,781** | 2,143 |
-| The same with 512 (575 permanents) | 1,652 | **1,094** | 2,351 |
+| The computer declares attackers: 27 creatures against three boards like it | 1,694 | **334** | 1,366 |
+| The computer in its main phase, 160 permanents | 76 | **15** | 39 |
+| The turn passed, 160 permanents, four seats | 34 | **17** | 22 |
+| A sweep of 100 creatures with 3 death triggers each | 591 | **180** | 278 |
+| 120 counters at once, a trigger for each | 334 | **164** | 544 |
+| A land with 32 landfall creatures that copy themselves (81 permanents) | 356 | **191** | 186 |
+| The same with 128 (267 permanents) | 2,028 | **1,307** | 1,940 |
+| The same with 512 (575 permanents) | 1,652 | **1,047** | 2,183 |
 
 The last two are over the budget: they are one step that resolves 122 and 46 triggers. On a phone such a step ends by
 the clock after about two seconds and the player passes to go on; with 500 triggers that is some 25 passes. The game
-stays right and never locks, but it is slow. The attack without JIT is over it too if the phone is as slow as assumed.
+stays right and never locks, but it is slow. Without JIT the attack
+(1.4 s) and the 120 counters (0.54 s) are over 500 ms too.
 
 What made the difference: the layers are worked out once for a board and not for every attacker and blocker pair; they are
 skipped where nothing on the table can take abilities away; the search for cards that count as every creature type no

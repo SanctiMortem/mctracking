@@ -379,7 +379,7 @@ through the hooks or the server's functions.
 
 - **After an engine change**: `npx tsx rules/scripts/replay-library.ts` (a minute). A game that went another way is a
   bug, or a rule fix to accept with a reason (`accept "…"`); the suite plays a part of the library.
-- **Before a release**: `npx tsx rules/scripts/stability.ts` (300 games, each twice; an hour or more). `--game 2-7097` for one, step by step.
+- **Before a release**: `npx tsx rules/scripts/stability.ts` (300 games, each twice, then every deck card; about half an hour). `--game 2-7097` for one, step by step.
 - **An answer runs the action again from its start.** What chance gave before the question is kept in
   `Pending.rolls` and used again; no seat is ever sent it (`game/view.ts`). Use the step's `rng` for
   anything random, never `Math.random`.
