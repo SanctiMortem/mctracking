@@ -321,3 +321,19 @@ open: `docs/INTERACTIONS_COUNCIL.md`.
 ## Bot council (2026-12-25)
 
 A second pass on the computer player: regressions of the strategy council read game by game, three more decks, several opponents, combos, planned turns. Numbers, what got worse, open weaknesses and engine faults found: `docs/BOT_COUNCIL.md`.
+
+## Stuck states (2026-12-25)
+
+Gabo: "sometimes the table stops taking taps". Every state where the table waits on something that can't come was tried
+through the hooks or the server's functions.
+
+- **`rules/engine/wayForward.ts`** says who can move the game on now, and with what; null is a dead end. Two walks use it
+  (`wayForward.test.ts`: 3 and 4 seats, conceding, undo, the engine giving up; `stuckStates.test.ts`: the solo hooks).
+  `WALKS=200 npx jest wayForward` for a longer one. New waiting states belong in it.
+- **Table games**: what a phone sends has to be answered in 12 s or the line is dropped and opened again (`useSharedTable`);
+  a request sent three times without an answer is given up, in words. Nothing but `hello` goes out before `welcome`.
+- **Away players**: `act_for` also keeps a hand before turn 1 and passes a turn with the engine off. When the host (seat 0)
+  is away too, the next live seat at the table stands in after the same wait (`hostFrom` in `rules/engine/actFor.ts`).
+- **The engine off** can be switched on again from More (`BoardGame.engineOn`). A computer with no move the engine takes
+  stops the engine after the second try (30 s) (`stopHere`), so the player has "Turn on" and the moves by hand.
+- **Open.** One engine step may hold the phone's JS for up to `BUDGET.ms` (8 s): cards still drag, no button answers.
