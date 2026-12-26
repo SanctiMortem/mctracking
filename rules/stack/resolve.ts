@@ -416,7 +416,7 @@ type QuestionKind =
   | { kind: 'may'; seat: SeatId; text: string }
   /** `mana`: part of the cost is mana, really paid (118.12, 608.2g): the answer says which sources to tap (see `Answer`). `buys`: what paying (or not paying) does, for the phone's words. */
   | { kind: 'pay'; seat: SeatId; costs: string; text: string; mana?: ManaAsk; buys?: PayBuys; tax?: TaxAsk }
-  | { kind: 'choose_objects'; seat: SeatId; among: string[]; min: number; max: number; text: string; /** The words for choosing none ("No blocks"). */ none?: string; /** Shown greyed out with why they can't be chosen (blockers that can't block). */ left?: Record<string, string>; /** Picked already when the question opens (creatures that must attack or block, 508.1d / 509.1c); the player may still change it. */ preset?: string[]; /** Why some of them are required ("attacks each combat if able (Kardur)"): marked on each. */ forced?: Record<string, string>; /** Cards from the asker's hand to reveal: every player sees the one picked (701.20). */ reveal?: boolean; total?: ChoiceTotal; distinct?: ChoiceDistinct; /** What is chosen is kept and the rest is lost ("…, then sacrifices the rest"). */ keep?: true; /** A choice that keeps to its limits, when the first ones may not (targets that share a creature type). */ plain?: string[]; /** Targets chosen before the spell or ability is on the stack (601.2c): the effect they are for. */ aim?: { effect: Effect; slot: string } }
+  | { kind: 'choose_objects'; seat: SeatId; among: string[]; min: number; max: number; text: string; /** The words for choosing none ("No blocks"). */ none?: string; /** Shown greyed out with why they can't be chosen (blockers that can't block). */ left?: Record<string, string>; /** Picked already when the question opens (creatures that must attack or block, 508.1d / 509.1c); the player may still change it. */ preset?: string[]; /** Why some of them are required ("attacks each combat if able (Kardur)"): marked on each. */ forced?: Record<string, string>; /** Cards from the asker's hand to reveal: every player sees the one picked (701.20). */ reveal?: boolean; total?: ChoiceTotal; distinct?: ChoiceDistinct; /** What is chosen is kept and the rest is lost ("…, then sacrifices the rest"). */ keep?: true; /** They are done in the order picked (spells cast one after another, 608.2g): the answer keeps it, the phone numbers them. */ inOrder?: true; /** A choice that keeps to its limits, when the first ones may not (targets that share a creature type). */ plain?: string[]; /** Targets chosen before the spell or ability is on the stack (601.2c): the effect they are for. */ aim?: { effect: Effect; slot: string } }
   /** Scry / surveil: the top cards; answer which stay on top (in order) and which go away. */
   | { kind: 'order_library'; seat: SeatId; cards: string[]; away: 'bottom' | 'graveyard'; text: string }
   | { kind: 'choose_option'; seat: SeatId; options: string[]; text: string; /** The objects each option stands for (piles, 700.3). */ piles?: string[][]; /** Card names (201.4): any other may be typed, answered as [name]. */ names?: true }
@@ -4273,6 +4273,15 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           const a = e.optional === false ? true : ask({ kind: 'may', seat, text: `${seatName(seat)}: ${srcName} — cast ${o?.name || 'that card'} from exile without paying its mana cost?`, ask: askKey('castExileFree', { card: o?.name || word('thatCard') }, { src: srcName }), casts: { [thatExiled]: 'exile' } });
           if (a === undefined) return manual(`${seatName(seat)} may cast ${o?.name || 'that card'} from exile without paying its mana cost`);
           if (a) (out.casts ??= []).push({ seat, iid: thatExiled, info: { free: true, from: 'exile' } });
+          // 608.2g: several spells cast while this resolves are cast in the order their player likes: one question, picked in that order.
+          const spells = held.filter((x) => e.mode === 'play' || !/\bland\b/i.test((objInfo(table, x)?.typeLine ?? '').split(' — ')[0]));
+          if (e.who !== 'its_owner' && spells.length > 1) {
+            const max = e.what.quantifier === 'a' ? 1 : spells.length;
+            const a = ask({ kind: 'choose_objects', seat, among: spells, min: e.optional === false ? max : 0, max, ...(max > 1 ? { inOrder: true as const } : {}), text: `${seatName(seat)}: ${srcName} — cast ${max === 1 ? 'one' : 'any'} of them now without paying?${max > 1 ? ' (the first one you pick is cast first)' : ''}`, ask: askKey(max === 1 ? 'castOfOneFree' : 'castOfAnyFree', undefined, { src: srcName }), casts: Object.fromEntries(spells.map((x) => [x, 'exile'])) });
+            if (a === undefined) return manual(`${seatName(seat)} may cast the exiled cards without paying their mana costs`);
+            for (const card of (a as string[]).filter((x) => spells.includes(x)).slice(0, max)) (out.casts ??= []).push({ seat, iid: card, info: { free: true, from: 'exile' } });
+            return;
+          }
           return;
         }
         if (zone === 'exile' && (e.what.exiledWith === 'this' || e.what.quantifier === 'that') && item.source.iid) {
@@ -4372,7 +4381,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         };
         if (e.until === 'resolution') {
           const max = e.what?.quantifier === 'a' || typeof e.what?.count === 'number' ? Math.min(playable.length, typeof e.what?.count === 'number' ? e.what.count : 1) : playable.length;
-          const pick = playable.length ? ask({ kind: 'choose_objects', seat: who[0], among: playable, min: 0, max, text: `${seatName(who[0])}: ${srcName} — cast ${max === 1 ? 'one' : 'any'} of them now${e.free ? ' without paying' : ''}?`, ask: askKey(`castOf${max === 1 ? 'One' : 'Any'}${e.free ? 'Free' : ''}`, undefined, { src: srcName }) }) : [];
+          const pick = playable.length ? ask({ kind: 'choose_objects', seat: who[0], among: playable, min: 0, max, ...(max > 1 ? { inOrder: true as const } : {}), text: `${seatName(who[0])}: ${srcName} — cast ${max === 1 ? 'one' : 'any'} of them now${e.free ? ' without paying' : ''}?${max > 1 ? ' (the first one you pick is cast first)' : ''}`, ask: askKey(`castOf${max === 1 ? 'One' : 'Any'}${e.free ? 'Free' : ''}`, undefined, { src: srcName }) }) : [];
           if (pick === undefined) return manual(`you may cast the exiled cards now${e.free ? ' without paying their mana costs' : ''}${e.rest ? `; the rest: ${e.rest.replace(/_/g, ' ')}` : ''}`);
           const chosen = (pick as string[]).filter((x) => playable.includes(x)).slice(0, max);
           // Without "without paying its mana cost", each is paid for (608.2g); one that isn't is not cast.
