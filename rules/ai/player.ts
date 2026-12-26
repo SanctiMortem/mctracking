@@ -3630,6 +3630,13 @@ export class AiPlayer implements Opponent {
       case 'choose_option': return this.option(view, q, chars);
       case 'choose_objects': {
         if (!q.among.length) { set('nothing to choose'); return []; }
+        // A card just drawn with miracle (702.94a): shown only when it can pay for it now.
+        if (q.ask?.key === 'miracleReveal') {
+          const cost = String(q.ask.p?.cost ?? '');
+          const can = (() => { try { return this.payForAbility(view, '', cost.replace(/\{X\}/gi, '')) !== null; } catch { return false; } })();
+          set(can ? 'reveal it: its miracle can be paid' : 'keep it (no mana for its miracle)');
+          return can ? [...q.among] : [];
+        }
         // A spell or ability of theirs turned elsewhere (115.7): where it does me the most good.
         if (/: new targets? for /i.test(q.text)) {
           const turned = [...s.stack.items].reverse().find((x) => x.controller !== this.seat && q.text.includes(x.source.name));

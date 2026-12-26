@@ -27,7 +27,7 @@ import { applyOverlay, emptyOverlay, modesUsedThisTurn, withModesUsed, type Comb
 import {
   orPlayerCovers, resolveItem, stackAlts, stackItemFits, stackItemFrom, stormTrigger, targetLegal, targetSlots, triggerItems,
   isPaidFact, sameTwice, type Answer, type ChoiceDistinct, type ChoiceTotal, type ManaAsk, type PaidFact, type PayAnswer, type Question, type Resolution, type TargetSlot, type TaxAsk,
-  sourceName,
+  sourceName, type CastFor,
 } from '../stack/resolve';
 import { afterTiedMana, autoPayment, manaCover, usableSource, withoutPhyrexian } from './manaSources';
 import { canPayRest as canPayParts } from './payable';
@@ -51,7 +51,7 @@ import { isPrepared, prepareSpellOf } from './prepared';
 import { BESTOW_TARGET, bestowFromGraveyard } from './altCosts';
 import { grantedListeners, grantedSpellKeywords, keywordCost, withAllGranted } from './keywordAbilities';
 import { liveStatics, choiceAllows, covers, levelOf } from './statics';
-import { detectAndRemember, enchantsPlayer, happenedIf, isSaga, keywordsOf, recording, settle, stateTriggers, tableIf, type BehaviourOf } from './run';
+import { applyTableEvents, detectAndRemember, enchantsPlayer, happenedIf, isSaga, keywordsOf, recording, settle, stateTriggers, tableIf, type BehaviourOf } from './run';
 import { defaultAnswer } from './sandbox';
 import { shuffleEvents } from './search';
 import { canAdvance, hasPriority, startNextStep } from './turn';
@@ -125,7 +125,7 @@ type PendingKind =
    * yet; the answer replays it from the start with this answer added (the engine is pure, so the
    * replay reaches the same question and takes the answer instead of guessing).
    */
-  | { kind: 'replay'; seat: SeatId; text: string; action: RulesAction; answers: Answer[]; under?: Pending }
+  | { kind: 'replay'; seat: SeatId; text: string; action: RulesAction; answers: Answer[]; under?: Pending; /** The random numbers this action already used (a shuffle before the draw it asks about): the same ones when it runs again. No seat is told them. */ rolls?: number[] }
   /**
    * Declaring attackers or blockers (508.1, 509.1) as the next step starts: everything before it
    * stays done; the answers so far plus the next one start the step.
@@ -730,6 +730,37 @@ class Live {
     else if (this.snap.drawn) { const { drawn: _d, ...snap } = this.snap; void _d; this.snap = snap; }
   }
 
+  /**
+   * 702.94a, 121.9: the first card a player draws in a turn, when it has miracle: they look at it and may reveal it, which
+   * sets off its triggered ability (603.11), put on the stack with whatever else the draw triggered. The others read
+   * only that this player is choosing (`quiet`): not which card, not that it is a miracle.
+   */
+  private miracles(happened: GameEvent[]): Triggered[] {
+    const out: Triggered[] = [];
+    for (const e of happened) {
+      if (e.kind !== 'draws' || e.index !== 1 || !e.iid || !this.table.players[e.seat]?.zones.hand.includes(e.iid)) continue;
+      const iid = e.iid, card = this.table.cards[iid];
+      const own = card && this.behaviourOf(card.copyOf ?? card.defId)?.faces[0]?.abilities.find((a) => a.kind === 'triggered' && a.zone === 'hand' && a.event.on === 'keyword_action' && a.event.name === 'miracle');
+      const act = own?.kind === 'triggered' ? own.effects[0] : undefined;
+      if (act?.kind !== 'keyword_action') continue;
+      const who = this.table.players[e.seat].name, name = nameOfCard(this.table, iid);
+      const a = this.choose({
+        kind: 'choose_objects', seat: e.seat, among: [iid], min: 0, max: 1, none: "Don't reveal it",
+        text: `${who}: ${name} is the first card you drew this turn — reveal it to cast it for its miracle cost ${act.param}? (702.94a)`, ask: askKey('miracleReveal', { card: name, cost: act.param ?? '' }),
+        quiet: { text: `${who}: a choice about a card they drew`, ask: askKey('drawnChoice') },
+      }) as string[];
+      if (!a.includes(iid)) continue;
+      this.table = applyTableEvents(this.table, [{ type: 'reveal', seat: e.seat, iids: [iid] }], this.snap.overlay).table;
+      const obj = objInfo(this.table, iid);
+      if (!obj) continue;
+      const ls = listenersOf(this.table, this.behaviourOf);
+      const d = detectAndRemember(this.view, [{ kind: 'keyword_action', seat: e.seat, name: 'miracle', obj }], ls, ls, this.behaviourOf);
+      this.snap = { ...this.snap, overlay: d.overlay };
+      out.push(...d.triggered);
+    }
+    return out;
+  }
+
   private settleWith(tableEvents: TableEvent[], overlayEvents: Parameters<typeof settle>[2], extraEvents: GameEvent[] = [], copies?: Resolution['copies'], by?: string | null, alsoTriggered: Triggered[] = []) {
     const before = this.table;
     const orders = new Map(this.tokenOrders);
@@ -751,6 +782,7 @@ class Live {
     this.snap = { ...this.snap, overlay: s.overlay };
     this.pruneAdventures();
     this.keepDrawn(before, s.happened);
+    const revealed = this.miracles(s.happened);
     this.note(...s.notes, ...s.pendingSba.map((p) => `${p.rule}: ${p.reason}`));
     this.sayUnsure(s.unsure);
     // A static ability whose condition the engine can't judge isn't applied (never on a guess): said once a turn.
@@ -781,7 +813,7 @@ class Live {
     }
     // A card the engine doesn't know (fully) entered: say so, once (never for a face-down one).
     for (const e of s.happened) if (e.kind === 'enters' && e.obj.iid) this.sayIfUnknown(e.obj.iid);
-    this.pushTriggers([...s.triggered, ...alsoTriggered]);
+    this.pushTriggers([...s.triggered, ...revealed, ...alsoTriggered]);
     if (!this.midResolution) this.sacrificeFinishedSagas();
     // 603.8: a state trigger, once: not again while the same ability of the same permanent waits or is on the stack.
     if (!this.midResolution && !this.holdSba) {
@@ -2262,8 +2294,9 @@ class Live {
     if (cast.alt === 'suspend' && !duringResolution) throw new Error(`${def?.name ?? 'That card'}: suspend isn't a way to cast it (702.62a): suspend it from your hand, and it is cast when its last time counter is removed`);
     if (!duringResolution) delete cast.exileAfter;
     // 608.2g: "you may cast that card" as something resolves, with nothing said about its cost: it is paid like any cast.
-    const paidNow = duringResolution && !cast.free && !cast.alt;
-    if (paidNow && this.table.defs[card.defId]?.manaCost === '' && !this.table.defs[card.defId]?.manaValue) { this.note(`${nameOfCard(this.table, iid)} isn't cast: it has no mana cost, so its cost can't be paid (118.6)`); return false; }
+    // (For its miracle cost too, 702.94a: agreed to in the trigger's own question, charged here.)
+    const paidNow = duringResolution && !cast.free && (!cast.alt || cast.alt === 'miracle');
+    if (paidNow && !cast.alt && this.table.defs[card.defId]?.manaCost === '' && !this.table.defs[card.defId]?.manaValue) { this.note(`${nameOfCard(this.table, iid)} isn't cast: it has no mana cost, so its cost can't be paid (118.6)`); return false; }
     // 118.9a: only one alternative cost: "without paying its mana cost" can't be claimed together with another one
     // (retrace and prototype are not alternative costs).
     if (info.free && info.alt && !duringResolution && (ALT_KINDS as readonly string[]).includes(info.alt) && info.alt !== 'retrace' && info.alt !== 'prototype' && info.alt !== 'jump-start') throw new Error(`${def?.name ?? 'That spell'}: only one alternative cost can be applied to a spell (118.9a): cast it with ${info.alt === 'other' ? 'its other cost' : info.alt} or without paying its mana cost, not both`);
@@ -2571,7 +2604,8 @@ class Live {
     const halfCost = twoWay && cast.half !== undefined ? (cast.half === 'fuse' ? halves!.map((h) => h.manaCost ?? '').join('') : halves![cast.half].manaCost) : null;
     // "… by paying {2} rather than its mana cost": the grant's own cost (118.9).
     const grantCost = (grant as { cost?: string } | undefined)?.cost;
-    const altPick = cast.alt && ALT.includes(cast.alt) && !duringResolution ? altCosts(this.view, this.behaviourOf, seat, iid, { allowed: true }).find((a) => a.alt === cast.alt && (!cast.altCost || a.mana === cast.altCost))
+    const altPick = duringResolution && cast.alt === 'miracle' && cast.altCost ? { alt: 'miracle' as const, label: 'Miracle', mana: cast.altCost, costs: [] }
+      : cast.alt && ALT.includes(cast.alt) && !duringResolution ? altCosts(this.view, this.behaviourOf, seat, iid, { allowed: true }).find((a) => a.alt === cast.alt && (!cast.altCost || a.mana === cast.altCost))
       : halfCost ? { alt: 'other' as const, label: def.name, mana: halfCost, costs: [] }
       // 712.11b: a back face is cast for its own mana cost.
       : backDef?.manaCost ? { alt: 'other' as const, label: castName, mana: backDef.manaCost, costs: [] }
@@ -2846,12 +2880,6 @@ class Live {
       const permanentSpell = this.isPermanentCard(iid, face) && !asAdventure;
       if (b && idx < 0 && !enchant && !onlyKeywords && !permanentSpell && !unknownNote(def, b)) this.note(`${def.name}: the engine doesn't know this card yet — do what it says by hand`);
       else if (!permanentSpell && !asAdventure) this.sayIfUnknown(iid, b);
-    }
-    // 702.94a: miracle isn't run by the engine (which card was drawn is hidden from the table): said as the card is cast
-    // from the hand for its mana cost, the public moment the cheaper cast was passed over.
-    if (!duringResolution && !cast.free && !cast.alt && (cast.from ?? 'hand') === 'hand') {
-      const miracle = b?.faces[0]?.abilities.find((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'miracle');
-      if (miracle && miracle.kind === 'keyword') this.note(`${def.name}: the engine doesn't run miracle${miracle.param ? ` ${miracle.param}` : ''} — it is charged its mana cost here. If it was the first card you drew this turn, you may reveal it as you draw it and, when that trigger resolves, cast it for its miracle cost: to do that, undo this, pay the miracle cost yourself and cast it as paid by hand (702.94a)`);
     }
     // 603.3b: what triggers as the costs are paid waits (held, like triggers of the mana payment) and goes on the stack together with the cast triggers below.
     if (additional.length || altExtra.length || helped.length || offered.length || bargain.length) { this.paying++; try { this.settleCosts([...altExtra, ...additional, ...offered, ...bargain, ...helped]); } finally { this.paying--; } }
@@ -3899,16 +3927,16 @@ class Live {
     manaCover(this.view, this.behaviourOf, seat, cost, { pool: this.snap.pool?.[String(seat)], tied: this.snap.tied?.[String(seat)] }, { payFor: { kind: 'resolution', iid: '' }, exclude: o.exclude, life: o.life });
 
   /** What casting this card would cost a player while something resolves (608.2g), for the resolution's own question. */
-  private readonly castCostNow = (seat: SeatId, iid: string, exclude: string[]): { why: string } | { cost: string | null; cover: 'covered' | 'unsure' | 'no'; life: number } => {
+  private readonly castCostNow = (seat: SeatId, iid: string, exclude: string[], alt?: CastFor): { why: string } | { cost: string | null; cover: 'covered' | 'unsure' | 'no'; life: number } => {
     const why = this.uncastableNow(seat, iid);
     if (why) return { why };
     const life = cantPayLife(this.view, this.behaviourOf, seat, 1) ? 0 : this.table.players[seat]?.life ?? 0;
     const card = this.table.cards[iid];
     const def = this.table.defs[card?.defId ?? ''];
-    const total = spellCost(this.view, this.behaviourOf, seat, iid, 0);
+    const total = spellCost(this.view, this.behaviourOf, seat, iid, 0, alt);
     // (Which half, or which creatures help to pay for it, is chosen as it is cast: the cost is worked out then.)
     if (!def || !total || halvesOf(def) || payHelps(this.view, this.behaviourOf, seat, iid, total.parts, charsFor(this.view, this.behaviourOf)).length) return { cost: null, cover: 'unsure', life };
-    const xs = (def.manaCost?.match(/\{X\}/gi) ?? []).join('');
+    const xs = ((alt ? alt.mana : def.manaCost)?.match(/\{X\}/gi) ?? []).join('');
     const cost = xs ? `${xs}${costTotal(total.parts) ? partsText(total.parts) : ''}` : partsText(total.parts);
     return { cost, life, cover: manaCover(this.view, this.behaviourOf, seat, cost, { pool: this.snap.pool?.[String(seat)], tied: this.snap.tied?.[String(seat)] }, { payFor: { kind: 'spell', iid }, exclude, life }) };
   };
@@ -4491,7 +4519,7 @@ class Live {
     // priority: the upkeep normally, the draw step or main phase when the upkeep (and draw) are skipped.
     const triggered = this.snap.held?.length ? [...this.snap.held, ...r.triggered] : r.triggered;
     if (this.snap.held?.length) this.snap = { ...this.snap, held: [] };
-    this.pushTriggers(triggered);
+    this.pushTriggers([...triggered, ...this.miracles(r.happened)]);
     // Prevention effects that do something for the damage they prevented in this step (615.5).
     this.runPendingThen();
     if (r.advance.step === 'cleanup' && (triggered.length || r.sba.length)) this.snap = { ...this.snap, cleanupAgain: true };
@@ -5313,7 +5341,7 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
     const { pending: _asked, ...rest } = current;
     void _asked;
     const under: RulesSnapshot = { ...rest, ...underneath(current, p) };
-    return runStep({ ...table, rules: under as unknown as NonNullable<TableState['rules']> }, p.action, behaviourOf, action.answer === WITHDRAWN ? [...p.answers] : [...p.answers, action.answer], current, rng);
+    return runStep({ ...table, rules: under as unknown as NonNullable<TableState['rules']> }, p.action, behaviourOf, action.answer === WITHDRAWN ? [...p.answers] : [...p.answers, action.answer], current, rng, p.rolls);
   }
   // What became of a payment is written by the engine, never sent.
   if (action.kind === 'answer' && isPaidFact(action.answer)) return { events: [], error: 'That is not an answer' };
@@ -5323,7 +5351,9 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
   return runStep(table, action, behaviourOf, [], current, rng);
 }
 
-function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourOf, answers: Answer[], asked: RulesSnapshot | null, rng: Rng = defaultRng): RulesStepResult {
+function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourOf, answers: Answer[], asked: RulesSnapshot | null, dice: Rng = defaultRng, rolls: number[] = []): RulesStepResult {
+  const used: number[] = [];
+  const rng: Rng = () => { const n = used.length < rolls.length ? rolls[used.length] : dice(); used.push(n); return n; };
   if (action.kind === 'stop') return { events: [{ type: 'rules', seat: table.activeSeat, state: null }] };
   const prior = action.kind === 'start' ? startSnapshot(table, action.flow) : snapshotOf(table);
   if (!prior) return { events: [], error: 'The rules engine is off at this table' };
@@ -5508,8 +5538,8 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
       const base = asked ?? prior;
       // What everyone reads ("waiting: …") never names a card still in a hand or library (the asked seat's own question does).
       const acting = action.kind === 'cast' || action.kind === 'play_land' || action.kind === 'activate' ? action.iid : undefined;
-      const said = publicAsk(q.ask, (x) => publicWords(table, base, x, acting));
-      const pending: Pending = { kind: 'replay', seat: q.seat, text: publicWords(table, base, q.text, acting), ...(said ? { ask: said } : {}), action: action.kind === 'start' && rolled ? { ...action, roll: rolled } : action, answers, ...(prior.pending ? { under: prior.pending } : {}) };
+      const said = q.quiet ? q.quiet.ask : publicAsk(q.ask, (x) => publicWords(table, base, x, acting));
+      const pending: Pending = { kind: 'replay', seat: q.seat, text: q.quiet ? q.quiet.text : publicWords(table, base, q.text, acting), ...(said ? { ask: said } : {}), action: action.kind === 'start' && rolled ? { ...action, roll: rolled } : action, answers, ...(used.length ? { rolls: used } : {}), ...(prior.pending ? { under: prior.pending } : {}) };
       const { revealed: _shown, ...kept } = base;
       void _shown;
       const below = prior.pending ? prior.private[String(prior.pending.seat)]?.question : undefined;

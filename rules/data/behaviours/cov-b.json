@@ -1681,6 +1681,43 @@
      ]
     }
    ]
+  },
+  "e8ff6780-5f22-42fa-a7c1-7406e8203063": {
+   "name": "Redress Fate",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Redress Fate",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "each",
+          "zone": "graveyard",
+          "controller": "you",
+          "noun": "card",
+          "anyTypes": [
+           "artifact",
+           "enchantment"
+          ]
+         },
+         "to": "battlefield"
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "miracle",
+       "param": "{3}{W}",
+       "rule": "702.94"
+      }
+     ]
+    }
+   ],
+   "notes": "Either card type is enough (anyTypes); only your graveyard, all such cards, not optional. Miracle is offered as it is drawn and cast from the hand as its trigger resolves (702.94a)."
   }
  }
 }

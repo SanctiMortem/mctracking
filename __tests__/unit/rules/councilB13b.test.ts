@@ -201,12 +201,12 @@ describe('B13b-06: replicate (702.56a)', () => {
   });
 });
 
-describe('B13b-07: miracle is left to the players, said and never charged wrong (702.94a)', () => {
-  it('a cast sent as miracle is refused; cast for its mana cost, a note says what to do by hand', () => {
+describe('B13b-07: miracle is only a choice as the card is drawn (702.94a)', () => {
+  it('a cast from the hand sent as miracle is refused; it is cast for its mana cost, with nothing left to do by hand', () => {
     const g = table(CARDS, [['Windfall'], []]);
     g.act({ kind: 'start' });
     expect(g.refusal({ kind: 'cast', seat: 0, iid: g.hand('Windfall'), info: { alt: 'miracle' }, pay: { self: true } })).toMatch(/can't be cast that way/);
     cast(g, 'Windfall');
-    expect(notes(g)).toMatch(/doesn't run miracle \{W\}.*702\.94a/);
+    expect(notes(g)).not.toMatch(/miracle/);
   });
 });
