@@ -2,13 +2,19 @@
  * Engine coverage census: every distinct card of the app's decks, every ability of it, seen working or not
  * (rules/scripts/census/lab.ts). Runs in up to three processes at once.
  *
- *   npx tsx rules/scripts/engine-census.ts --json out.json           # every deck card
+ *   npx tsx rules/scripts/engine-census.ts --write                    # every deck card; writes docs/ENGINE_COVERAGE.md and rules/data/census/
+ *   npx tsx rules/scripts/engine-census.ts --json out.json           # every deck card, to a file
+ *   npx tsx rules/scripts/engine-census.ts --json out.json --stubs   # … from the committed cards (no card text), as the guard runs it
+ *   npx tsx rules/scripts/engine-census.ts --again out.json --json out.json  # only the ones that weren't full
  *   npx tsx rules/scripts/engine-census.ts --only "Rancor|Sun Titan"  # some cards, printed in full
  */
 import { fork } from 'node:child_process';
 import fs from 'node:fs';
+import path from 'node:path';
 import RECORDS from '../data/records.json';
-import { behaviourFor, type CouncilRecords } from '../engine/catalog';
+import { baseOf as readingOf, behaviourFor, type CouncilRecords } from '../engine/catalog';
+import { CENSUS_DIR, DECK_CARDS, censusCard, committed, type DeckFile } from './census/deckFile';
+import { COVERAGE, countOf, deckRows, reasonsOf, writeReport, type Before } from './census/report';
 import { runCard, type CardReport, type CensusCard } from './census/lab';
 import { appDecks, defOf, oracleCards } from './judge-sim/decks';
 
@@ -43,19 +49,45 @@ async function runAll(cards: CensusCard[], n: number, onDone: (r: CardReport) =>
   return out;
 }
 
+/** The decks by the oracle ids of their cards. */
+const baseOf = (def: CensusCard['def']) => readingOf(def, {});
+function deckIds() {
+  const by = oracleCards();
+  return appDecks().map((d) => ({ commanders: d.commanders, cards: [...new Set([...d.cards, ...d.commanders].map((n) => by.get(n)!.oracle_id))] }));
+}
+const readAt = () => (JSON.parse(fs.readFileSync(process.env.APP_DECKS ?? path.join(__dirname, '..', 'data', 'generated', 'app-decks.json'), 'utf8')) as { readAt: string }).readAt;
+
+/** Keep these results as the "before" column (`--before out.json --label "25 Dec, 8560ddc2"`). */
+function keepBefore(reports: CardReport[], label: string) {
+  const by = new Map(reports.map((r) => [r.id, r]));
+  const before: Before = { when: label, cards: reports.length, counts: countOf(reports), decks: deckRows(deckIds(), by).map(({ commanders, cards, full }) => ({ commanders, cards, full })), notFull: reports.filter((r) => r.cls !== 'full').map((r) => ({ name: r.name, cls: r.cls, why: reasonsOf(r).join('; ').slice(0, 300) })) };
+  fs.writeFileSync(path.join(CENSUS_DIR, 'before.json'), JSON.stringify(before, null, 1));
+}
+
+/** The committed cards, the results by card, and the document. */
+function write(all: Map<string, CensusCard>, reports: CardReport[]) {
+  const cards = [...all.values()].sort((a, b) => a.def.id.localeCompare(b.def.id)).map((c) => committed(c, baseOf(c.def)));
+  const file: DeckFile = { readAt: readAt(), cards };
+  fs.writeFileSync(DECK_CARDS, `{"readAt":${JSON.stringify(file.readAt)},"cards":[\n${cards.map((c) => JSON.stringify(c)).join(',\n')}\n]}\n`);
+  fs.writeFileSync(COVERAGE, `[\n${reports.map((r) => JSON.stringify(r)).join(',\n')}\n]\n`);
+  writeReport(file.readAt, deckIds(), reports);
+}
+
 const ORDER = ['full', 'by_hand', 'refused', 'unseen', 'unread', 'crash'] as const;
 
 async function main() {
   if (args.includes('--worker')) {
     process.on('message', (c: CensusCard) => {
       let r: CardReport;
+      const began = Date.now();
       try { r = runCard(c); } catch (e) { r = { name: c.def.name, id: c.def.id, source: c.source, cls: 'crash', abilities: [], notes: [`the lab itself failed: ${(e as Error).message}`], steps: 0 }; }
-      process.send!(r);
+      process.send!({ ...r, ms: Date.now() - began });
     });
     process.send!('ready');
     return;
   }
-  const all = deckCards();
+  if (opt('before')) { keepBefore(JSON.parse(fs.readFileSync(opt('before')!, 'utf8')) as CardReport[], opt('label') ?? ''); return; }
+  const all = args.includes('--stubs') ? new Map((JSON.parse(fs.readFileSync(DECK_CARDS, 'utf8')) as DeckFile).cards.map((c) => [c.def.id, censusCard(c)])) : deckCards();
   let cards = [...all.values()].sort((a, b) => a.def.name.localeCompare(b.def.name));
   const only = opt('only')?.split('|').map((s) => s.trim().toLowerCase());
   if (only) { for (const c of cards.filter((x) => only.some((o) => x.def.name.toLowerCase().includes(o)))) console.log(show(runCard(c))); return; }
@@ -65,9 +97,10 @@ async function main() {
   cards = cards.filter((c) => !known.has(c.def.id));
   const out = opt('json') ?? 'census.json', started = Date.now();
   let done = 0;
-  const fresh = await runAll(cards, Number(opt('jobs') ?? 3), () => { if (++done % 100 === 0) console.log(`${done}/${cards.length} (${Math.round((Date.now() - started) / 1000)} s)`); });
+  const fresh = await runAll(cards, Number(opt('jobs') ?? 3), (r) => { if (r.ms! > 15000) console.log(`slow: ${r.name}, ${Math.round(r.ms! / 1000)} s`); delete r.ms; if (++done % 100 === 0) console.log(`${done}/${cards.length} (${Math.round((Date.now() - started) / 1000)} s)`); });
   const reports = [...earlier, ...fresh].sort((a, b) => a.name.localeCompare(b.name));
-  fs.writeFileSync(out, JSON.stringify(reports, null, 1));
+  if (opt('json')) fs.writeFileSync(out, JSON.stringify(reports, null, 1));
+  if (args.includes('--write')) write(all, reports);
   console.log(`${reports.length} cards: ${ORDER.map((c) => `${reports.filter((r) => r.cls === c).length} ${c}`).join(', ')}`);
 }
 void main();

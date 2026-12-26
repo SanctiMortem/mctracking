@@ -1077,7 +1077,7 @@ class Live {
       const ab = t.behaviour.faces[t.face]?.abilities[t.index];
       const modal = ab?.kind === 'triggered' ? ab.effects.find((e) => e.kind === 'choose_modes') : undefined;
       if (!modal || modal.kind !== 'choose_modes' || modal.min <= 0) return true;
-      const unavailable = this.unavailableModes(t.behaviour, t.face, t.index, t.sourceIid, t.controller, modal.modes.length);
+      const unavailable = this.unavailableModes(t.behaviour, t.face, t.index, t.sourceIid, t.controller, modal.modes.length, undefined, t.context);
       if (modal.modes.length - Object.keys(unavailable).length >= modal.min) return true;
       this.note(`${t.behaviour.name}: ${this.noModesWhy(unavailable)}, so the trigger is removed and does nothing (700.2b, 603.3c)`);
       return false;
@@ -1104,7 +1104,7 @@ class Live {
       const def = t.sourceIid ? this.table.defs[this.table.cards[t.sourceIid]?.defId] : undefined;
       const options = modeWords(def?.oracleText, modal.modes);
       // 700.2a: a mode with no legal target can't be chosen (shown greyed, with why).
-      const unavailable = this.unavailableModes(t.behaviour, t.face, t.index, t.sourceIid, t.controller, modal.modes.length);
+      const unavailable = this.unavailableModes(t.behaviour, t.face, t.index, t.sourceIid, t.controller, modal.modes.length, undefined, t.context);
       const free = modal.modes.length - Object.keys(unavailable).length;
       if (free < modal.min) {
         // 700.2b, 603.3c: no mode chosen (simultaneous triggers of one Galadriel past the third): removed, below.
@@ -2036,7 +2036,7 @@ class Live {
     return { problem: null, unavailable: {}, legal };
   }
 
-  private unavailableModes(b: CardBehaviour, face: number, index: number, sourceIid: string | null, controller: SeatId, count: number, cast?: CastInfo): Record<string, string> {
+  private unavailableModes(b: CardBehaviour, face: number, index: number, sourceIid: string | null, controller: SeatId, count: number, cast?: CastInfo, context?: Triggered['context']): Record<string, string> {
     const out: Record<string, string> = {};
     // "Choose one that hasn't been chosen this turn": modes this permanent's ability already used this turn (400.7: this object only).
     const ab = b.faces[face]?.abilities[index];
@@ -2046,7 +2046,7 @@ class Live {
     }
     for (let m = 0; m < count; m++) {
       if (out[String(m)]) continue;
-      const item = { ...stackItemFrom({ behaviour: b, face, index, sourceIid, controller, targets: {}, modes: [m], ...(cast ? { cast } : {}) }), id: '__mode' } as StackItem;
+      const item = { ...stackItemFrom({ behaviour: b, face, index, sourceIid, controller, targets: {}, modes: [m], ...(cast ? { cast } : {}), ...(context ? { context } : {}) }), id: '__mode' } as StackItem;
       for (const slot of targetSlots(item.effects)) {
         if (slot.kind === 'player' || slot.min <= 0) continue;
         if (!this.candidatesOf(item, slot).length) { out[String(m)] = 'no legal target'; break; }

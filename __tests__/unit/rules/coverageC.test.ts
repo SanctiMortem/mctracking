@@ -36,12 +36,12 @@ describe('battles (310)', () => {
     expect(s.errors).toEqual([]);
     expect(s.t.cards[iid].counters.defense).toBe(3);
     expect(s.t.cards[iid].chosen?.protector).toBe('2');
-    expect(s.snap.notes.filter((n) => /by hand/.test(n))).toEqual([]);
+    expect(s.snap!.notes.filter((n) => /by hand/.test(n))).toEqual([]);
   });
   it('its own controller may attack it; the defending player is its protector (310.9b, 508.5)', () => {
     const { s, iid } = battle(2);
     const dragon = s.find('Lab Dragon', 0);
-    const options = attackChoices({ table: s.t, overlay: { ...s.snap.overlay, combat: null } }, s.behaviourOf).find((c) => c.iid === dragon)!.options;
+    const options = attackChoices({ table: s.t, overlay: { ...s.snap!.overlay, combat: null } }, s.behaviourOf).find((c) => c.iid === dragon)!.options;
     expect(options.filter((o) => o.planeswalker)).toEqual([expect.objectContaining({ defender: 2, planeswalker: iid })]);
   });
   it('defeated in combat: exiled, then cast transformed for free (310.6, 310.12b)', () => {
@@ -86,5 +86,37 @@ describe('"You may cast it. If you don\'t, put it into your hand": it has no leg
     s.drain('dragon');
     expect(s.errors).toEqual([]);
     expect(s.zoneOf(s.find('Quell', 0))).toBe('hand');
+  });
+});
+
+describe('counts over several opponents, and triggers that name a player', () => {
+  const byHand = (s: Scene) => s.snap!.notes.filter((n) => /by hand/.test(n));
+  it('"the life your opponents have lost this turn" is their total (Neheb, the Eternal)', () => {
+    const s = new Scene([{ battlefield: ['Neheb, the Eternal'], library: LIB }, { library: LIB }, { library: LIB }]);
+    s.start();
+    s.act({ kind: 'manual', seat: 1, events: [{ type: 'life', seat: 1, delta: -3 }] } as never);
+    s.act({ kind: 'manual', seat: 2, events: [{ type: 'life', seat: 2, delta: -4 }] } as never);
+    for (let i = 0; i < 8 && s.t.step !== 'main2'; i++) { s.act({ kind: 'advance', seat: 0, until: 'main2' } as never); s.drain('go', (q) => (q.kind === 'choose_objects' ? q.among.slice(0, q.min) : eagerAnswer(q))); }
+    expect(byHand(s)).toEqual([]);
+    expect(s.snap!.pool?.['0']?.R ?? 0).toBe(7);
+  });
+  it('a modal trigger knows "that player" while its modes are weighed (700.2a, 700.2b; Grenzo)', () => {
+    const s = new Scene([{ battlefield: ['Grenzo, Havoc Raiser', 'Lab Dragon'], library: LIB }, { library: LIB }, { battlefield: ['Lab Dragon'], library: LIB }]);
+    s.start();
+    // The damaged player controls no creature, so goading isn't offered; another opponent's creature doesn't count.
+    let offered: Question | undefined;
+    s.act({ kind: 'advance', seat: 0, until: 'declare_attackers', attackers: [{ iid: s.find('Lab Dragon', 0), defender: 1 }] } as never);
+    for (let i = 0; i < 6 && s.t.step !== 'main2'; i++) { s.act({ kind: 'advance', seat: 0, until: 'main2' } as never); s.drain('hit', (q) => { if (q.kind === 'choose_modes') { offered = q; return ['1']; } return eagerAnswer(q); }); }
+    expect(offered?.kind === 'choose_modes' && Object.keys(offered.unavailable ?? {})).toEqual(['0']);
+    expect(byHand(s)).toEqual([]);
+  });
+  it('"up to one target … its controller creates" with no target chosen: nobody does, nothing is left by hand (Cityscape Leveler)', () => {
+    const s = new Scene([{ hand: ['Cityscape Leveler'], library: LIB }, { library: LIB }]);
+    s.start();
+    s.cast('Cityscape Leveler', 0);
+    s.drain('cast', (q) => (q.kind === 'choose_objects' ? [] : eagerAnswer(q)));
+    expect(s.errors).toEqual([]);
+    expect(byHand(s)).toEqual([]);
+    expect(s.t.players[1].zones.battlefield).toEqual([]);
   });
 });

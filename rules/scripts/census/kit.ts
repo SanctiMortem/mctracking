@@ -81,6 +81,11 @@ export const BUTTONS = {
   steal: [{ kind: 'gain_control', what: { quantifier: 'target', noun: 'permanent' }, duration: 'end_of_turn' }],
   treasure: [{ kind: 'create_token', who: 'you', amount: 1, token: { name: 'Treasure', types: ['artifact', 'Treasure'] } }],
   food: [{ kind: 'create_token', who: 'you', amount: 1, token: { name: 'Food', types: ['artifact', 'Food'] } }],
+  tapped: [{ kind: 'create_token', who: 'you', amount: 1, tapped: true, token: { name: 'Treasure', types: ['artifact', 'Treasure'] } }],
+  tappedCreature: [{ kind: 'create_token', who: 'you', amount: 1, token: { name: 'Soldier', power: '1', toughness: '1', colors: ['white'], types: ['creature', 'Soldier'], tapped: true } }],
+  party: ['Cleric', 'Rogue', 'Warrior', 'Wizard'].map((x) => ({ kind: 'create_token', who: 'you', amount: 1, token: { name: x, power: '1', toughness: '1', colors: ['white'], types: ['creature', x] } })),
+  impulse: [{ kind: 'impulse', who: 'you', from: 'you', amount: 1, mode: 'cast', until: 'end_of_turn' }],
+  hoard: [{ kind: 'create_token', who: 'you', amount: 32, token: { name: 'Treasure', types: ['artifact', 'Treasure'] } }],
   clue: [{ kind: 'create_token', who: 'you', amount: 1, token: { name: 'Clue', types: ['artifact', 'Clue'] } }],
 } as unknown as Record<string, Effect[]>;
 export type Button = string;
@@ -99,20 +104,24 @@ export function kinFor(b: CardBehaviour | null): Kit {
   const colors = m.colors.length ? m.colors : ['G'];
   const pip = colors.map((c) => `{${c}}`).join('');
   const kws = (more: string[] = []): Ability[] => [...new Set([...m.keywords.filter((k) => !['defender', 'changeling'].includes(k)), ...more])].map((name) => ({ kind: 'keyword', name } as Ability));
-  const tokenOf = (types: string[]): Effect[] => [{ kind: 'create_token', who: 'you', amount: 1, token: { name: types[types.length - 1], power: '1', toughness: '1', colors: ['white'], types: ['creature', ...types] } } as Effect];
-  const buttons: Record<string, Effect[]> = { ...BUTTONS, token: tokenOf(m.creature.length ? m.creature : ['Soldier']) };
+  const tokenOf = (types: string[], amount = 1): Effect[] => [{ kind: 'create_token', who: 'you', amount, token: { name: types[types.length - 1], power: '1', toughness: '1', colors: ['white'], types: ['creature', ...types] } } as Effect];
+  const buttons: Record<string, Effect[]> = { ...BUTTONS, token: tokenOf(m.creature.length ? m.creature : ['Soldier']), crowd: tokenOf(m.creature.length ? m.creature : ['Soldier'], 16) };
   const names = Object.keys(buttons);
-  const console: LabCard = { def: made('Lab Console', 'Enchantment', { manaCost: '{2}', manaValue: 2 }), behaviour: behaviour('Lab Console', names.map((n) => ({ kind: 'triggered', event: NEVER, effects: buttons[n] } as Ability))) };
+  const console: LabCard = { def: made('Lab Console', 'Enchantment', { manaCost: '{2}', manaValue: 2 }), behaviour: behaviour('Lab Console', [...names.map((n) => ({ kind: 'triggered', event: NEVER, effects: buttons[n] } as Ability)), { kind: 'static', effect: { kind: 'no_max_hand_size', who: 'you' } } as Ability]) };
   const kinTypes = [...new Set([...m.creature, 'Human', 'Bear'])].join(' ');
   const cards: LabCard[] = [
     console,
     { def: made('Lab Kin', `Legendary Creature — ${kinTypes}`, { power: '5', toughness: '5', manaCost: `{4}${pip}`, manaValue: 4 + colors.length, colors }), behaviour: behaviour('Lab Kin', kws()) },
     { def: made('Lab Cousin', `Creature — ${kinTypes}`, { power: '4', toughness: '4', manaCost: `{2}${pip}`, manaValue: 2 + colors.length, colors }), behaviour: behaviour('Lab Cousin', kws()) },
     { def: made('Lab Bear', 'Creature — Bear', { power: '2', toughness: '2', manaCost: '{1}{G}', manaValue: 2, colors: ['G'] }), behaviour: null },
-    { def: made('Lab Elf', 'Creature — Elf Druid', { power: '1', toughness: '1', manaCost: '{G}', manaValue: 1, colors: ['G'] }), behaviour: null },
+    { def: made('Lab Elf', 'Creature — Elf Druid', { power: '1', toughness: '1', manaCost: '{G}', manaValue: 1, colors: ['G'] }), behaviour: behaviour('Lab Elf', [{ kind: 'activated', costs: [{ kind: 'tap' }], effects: [{ kind: 'add_mana', produces: ['{G}'] }], isManaAbility: true } as unknown as Ability]) },
+    { def: made('Lab Mask', `Creature — ${kinTypes}`, { power: '4', toughness: '4', manaCost: `{3}${pip}`, manaValue: 3 + colors.length, colors }), behaviour: behaviour('Lab Mask', [{ kind: 'keyword', name: 'morph', param: '{1}' } as Ability]) },
+    { def: made('Lab Echo', 'Instant', { manaCost: '{U}', manaValue: 1, colors: ['U'] }), behaviour: behaviour('Lab Echo', [{ kind: 'spell', effects: BUTTONS.gain } as Ability, { kind: 'keyword', name: 'flashback', param: '{1}' } as Ability]) },
     { def: made('Lab Bird', 'Creature — Bird', { power: '1', toughness: '3', manaCost: '{1}{W}', manaValue: 2, colors: ['W'] }), behaviour: behaviour('Lab Bird', [{ kind: 'keyword', name: 'flying' } as Ability]) },
     { def: made('Lab Wall', 'Creature — Wall', { power: '0', toughness: '6', manaCost: '{1}{U}', manaValue: 2, colors: ['U'] }), behaviour: behaviour('Lab Wall', [{ kind: 'keyword', name: 'defender' } as Ability]) },
     { def: made('Lab Mythic', `Legendary Creature — ${kinTypes}`, { power: '8', toughness: '8', manaCost: `{6}${pip}`, manaValue: 6 + colors.length, colors }), behaviour: behaviour('Lab Mythic', kws(['trample'])) },
+    { def: made('Lab Squire', `Legendary Creature — ${kinTypes}`, { power: '1', toughness: '1', manaCost: '{W}', manaValue: 1, colors: ['W'] }), behaviour: null },
+    { def: made('Lab Blaze', 'Sorcery', { manaCost: '{4}{R}', manaValue: 5, colors: ['R'] }), behaviour: behaviour('Lab Blaze', [{ kind: 'spell', effects: [{ kind: 'damage', to: 'any_target', amount: 6 }] } as Ability]) },
     { def: made('Lab Golem', 'Artifact Creature — Golem', { power: '3', toughness: '3', manaCost: '{3}', manaValue: 3 }), behaviour: null },
     { def: made('Lab Relic', `Artifact${m.artifact.filter((s) => s !== 'Equipment' && s !== 'Vehicle').length ? ` — ${m.artifact.filter((s) => s !== 'Equipment' && s !== 'Vehicle').join(' ')}` : ''}`, { manaCost: '{2}', manaValue: 2 }), behaviour: null },
     { def: made('Lab Rune', `Enchantment${m.enchantment.filter((s) => s !== 'Aura').length ? ` — ${m.enchantment.filter((s) => !['Aura', 'Saga', 'Room', 'Class', 'Case'].includes(s)).join(' ')}` : ''}`.replace(/ — $/, ''), { manaCost: '{1}{W}', manaValue: 2, colors: ['W'] }), behaviour: null },
@@ -134,9 +143,9 @@ export function kinFor(b: CardBehaviour | null): Kit {
   const lands = ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest'];
   return {
     cards, counters: m.counters, buttons: names,
-    board: ['Lab Console', 'Lab Kin', 'Lab Cousin', 'Lab Cousin', 'Lab Bear', 'Lab Elf', 'Lab Bird', 'Lab Wall', 'Lab Golem', 'Lab Relic', 'Lab Rune', 'Lab Blade', 'Lab Cloak', 'Lab Sage', 'Lab Field', ...m.names, ...lands, ...lands],
-    hand: ['Lab Cousin', 'Lab Bear', 'Lab Bolt', 'Lab Rite', 'Lab Growth', 'Lab Relic', 'Lab Rune', 'Lab Crank', 'Lab Field', 'Forest'],
-    graveyard: ['Lab Cousin', 'Lab Bear', 'Lab Mythic', 'Lab Bolt', 'Lab Rite', 'Lab Relic', 'Lab Rune', 'Lab Skiff', 'Forest', 'Lab Field', 'Lab Sage', 'Island'],
-    library: ['Lab Bear', 'Forest', 'Lab Bolt', 'Lab Cousin', 'Lab Relic', 'Island', 'Lab Epic', 'Lab Rune', 'Lab Rite', 'Lab Field', 'Lab Mythic', 'Lab Blade', 'Lab Cloak', 'Lab Skiff', 'Swamp', 'Lab Sage', 'Lab Bird', 'Plains', 'Lab Cousin', 'Mountain', ...m.names, 'Lab Elf', 'Forest', 'Lab Golem', 'Lab Bear', 'Lab Rite', 'Lab Bolt', 'Lab Cousin', 'Forest', 'Lab Relic', 'Island', 'Swamp', 'Lab Bear', 'Plains', 'Mountain', 'Forest'],
+    board: ['Lab Console', 'Lab Kin', 'Lab Cousin', 'Lab Cousin', 'Lab Bear', 'Lab Elf', 'Lab Bird', 'Lab Wall', 'Lab Golem', 'Lab Relic', 'Lab Rune', 'Lab Blade', 'Lab Cloak', 'Lab Sage', 'Lab Field', 'Lab Skiff', ...m.names, ...lands, ...lands],
+    hand: ['Lab Cousin', 'Lab Bear', 'Lab Bolt', 'Lab Rite', 'Lab Growth', 'Lab Relic', 'Lab Rune', 'Lab Crank', 'Lab Field', 'Forest', 'Lab Mask', 'Lab Blaze'],
+    graveyard: ['Lab Echo', 'Lab Squire', 'Lab Cousin', 'Lab Bear', 'Lab Mythic', 'Lab Bolt', 'Lab Rite', 'Lab Relic', 'Lab Rune', 'Lab Skiff', 'Forest', 'Lab Field', 'Lab Sage', 'Island'],
+    library: [...m.land.filter((l) => lands.includes(l)).flatMap((l) => Array.from({ length: 8 }, () => l)), 'Lab Wall', 'Lab Bear', 'Forest', 'Lab Bolt', 'Lab Cousin', 'Lab Relic', 'Island', 'Lab Epic', 'Lab Rune', 'Lab Rite', 'Lab Field', 'Lab Mythic', 'Lab Blade', 'Lab Cloak', 'Lab Skiff', 'Swamp', 'Lab Sage', 'Lab Bird', 'Plains', 'Lab Cousin', 'Mountain', ...m.names, 'Lab Elf', 'Forest', 'Lab Golem', 'Lab Bear', 'Lab Rite', 'Lab Bolt', 'Lab Cousin', 'Forest', 'Lab Relic', 'Island', 'Swamp', 'Lab Bear', 'Plains', 'Mountain', 'Forest'],
   };
 }

@@ -1568,7 +1568,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         if (c) return [w === 'owner_of_target' ? c.owner : c.controller];
         // "Any target" was a player ("that player or that permanent's controller may …"): that player.
         const seats = Object.values(legal).flat().flatMap((t) => ('seat' in t ? [t.seat] : []));
-        return seats.length ? [seats[0]] : null;
+        if (seats.length) return [seats[0]];
+        // "Up to one target …" and none was chosen: there is no controller, so nobody does it (115.6, 608.2b).
+        return !Object.values(item.targets).some((l) => l.length) && /"quantifier":"up_to_target"/.test(JSON.stringify(item.effects)) ? [] : null;
       }
       // "Each opponent attacking that player": your opponents who control a creature attacking the player this is about.
       case 'each_opponent_attacking_that_player': {

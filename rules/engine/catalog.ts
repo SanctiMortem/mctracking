@@ -185,6 +185,8 @@ function recordFor(def: CardDef, records: CouncilRecords): [string, CouncilRecor
   return names.get(def.name.toLowerCase()) ?? null;
 }
 
+/** A card's reading before its keywords are spelled out (the census keeps the reader's). */
+export const baseOf = (def: CardDef, records: CouncilRecords): CardBehaviour | null => behaviourBase(def, records);
 function behaviourBase(def: CardDef, records: CouncilRecords): CardBehaviour | null {
   const found = recordFor(def, records);
   if (found) return { oracleId: found[0], name: found[1].name, faces: found[1].faces, source: 'council', version: 1, schema: 1 } as CardBehaviour;

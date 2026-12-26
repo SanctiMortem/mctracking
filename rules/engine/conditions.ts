@@ -258,6 +258,11 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
   if ('ref' in a) {
     const who = typeof a.of === 'string' ? seatsOf(a.of, env, pick) : a.of === undefined ? [env.controller] : null;
     const one = who && who.length === 1 ? who[0] : null;
+    // "The life your opponents lost this turn", "cards in all players' hands": of several players, the total.
+    if (who && who.length !== 1 && (a.ref === 'life_lost_this_turn' || a.ref === 'life_gained_this_turn' || a.ref === 'cards_in_hand')) {
+      const all = who.map((s) => evalAmount({ ...a, of: 'you' }, { ...env, controller: s }));
+      return all.some((n) => n === null) ? null : all.reduce<number>((n, x) => n + x!, 0);
+    }
     switch (a.ref) {
       // The goldfish (solo table, seat -1) keeps its life beside the table.
       case 'life_total': return one === null ? null : one < 0 ? env.overlay?.goldfish?.life ?? null : env.table.players[one]?.life ?? null;
