@@ -1127,20 +1127,25 @@ export function settle(
     const rest: SbaProposal[] = [];
     // 101.4: when several players choose at once, the active player chooses first, then the others in turn order.
     const turnOrder = (p: SbaProposal) => { const s = p.kind === 'legend_rule' ? p.controller : p.kind === 'commander_to_command_zone' ? p.owner : null; const n = out.table.players.length; return s === null ? -1 : (s - out.table.activeSeat + n) % n; };
+    // 101.4b: a player asked after another one knows what that one chose.
+    const said: { kind: string; seat: SeatId; yes?: boolean; chose?: string[] }[] = [];
+    const before = (kind: string, seat: SeatId) => { const o = said.filter((x) => x.kind === kind && x.seat !== seat); return o.length ? { others: o.map(({ seat: s, yes, chose }) => ({ who: out.table.players[s]?.name ?? '', ...(chose ? { chose } : { yes }) })) } : {}; };
     for (const p of [...proposals].sort((a, b) => turnOrder(a) - turnOrder(b))) {
       // "You can't lose the game": the state-based action doesn't apply to them.
       if (p.kind === 'player_loses' && playerCant({ table: out.table, overlay: out.overlay }, behaviourOf, p.seat, ['lose'])) continue;
       if (p.kind === 'legend_rule' && options.choose) {
         const who = out.table.players[p.controller]?.name;
-        const a = options.choose({ kind: 'choose_objects', seat: p.controller, among: p.iids, min: 1, max: 1, text: `${who}: the legend rule (704.5j). Keep which ${p.name}? The others go to the graveyard`, ask: askKey('legend', { card: p.name }) }) as string[];
+        const a = options.choose({ kind: 'choose_objects', seat: p.controller, among: p.iids, min: 1, max: 1, text: `${who}: the legend rule (704.5j). Keep which ${p.name}? The others go to the graveyard`, ask: askKey('legend', { card: p.name }), ...before(p.kind, p.controller) }) as string[];
         const keep = (a ?? []).find((x) => p.iids.includes(x)) ?? p.iids[p.iids.length - 1];
+        said.push({ kind: p.kind, seat: p.controller, chose: [p.name] });
         decided.push({ type: 'move', seat: p.controller, iids: p.iids.filter((x) => x !== keep), to: 'graveyard' });
         out.sba.push(p);
       } else if (p.kind === 'commander_to_command_zone' && options.choose) {
         if (declined.has(p.iid)) continue;
         const who = out.table.players[p.owner]?.name;
         const name = publicName(out.table, p.iid, 'your commander');
-        const a = options.choose({ kind: 'may', seat: p.owner, text: `${who}: move ${name} from your ${p.from} to the command zone? (903.9a)`, ask: askKey('commandFrom', { card: name, zone: word(p.from) }) });
+        const a = options.choose({ kind: 'may', seat: p.owner, text: `${who}: move ${name} from your ${p.from} to the command zone? (903.9a)`, ask: askKey('commandFrom', { card: name, zone: word(p.from) }), ...before(p.kind, p.owner) });
+        said.push({ kind: p.kind, seat: p.owner, yes: a !== false });
         if (a === false) { declined.add(p.iid); continue; }
         decided.push(...(p.events ?? []));
         out.sba.push(p);

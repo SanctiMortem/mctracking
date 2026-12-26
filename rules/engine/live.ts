@@ -31,6 +31,7 @@ import {
 } from '../stack/resolve';
 import { afterTiedMana, autoPayment, manaCover, usableSource, withoutPhyrexian } from './manaSources';
 import { canPayRest as canPayParts } from './payable';
+import { enoughOf, isPooled, pickCounters } from '../stack/choices';
 import { applyStack, apnap, emptyStack, newTargets, topItem, type NewItem, type StackItem, type StackEvent, type StackState, type Target } from '../stack/stack';
 import { castsThisTurn, emptyMemory, listenersOf, memoryFor, spellInfo, type GameEvent, type Triggered, type TurnMemory } from '../stack/triggers';
 import { shieldEvents } from './shields';
@@ -60,7 +61,7 @@ import { canAct, canRespond } from './autopass';
 import { mark, PART } from '../stack/parts';
 import { compare as compareNumbers, creatureTypes, fitsObject, groupWords, lastSize, objInfo, type ObjInfo, type SpellTarget } from './objects';
 import type { Ability, Amount, CardBehaviour, Cost, Effect, ObjectSpec, StaticEffect } from '../behaviour/types';
-import { addsWords, bestYield, costTotal, parseCost, partsText, payFromPool, payLots, payPartly, poolSymbols, poolText, poolUnits, settledYield, sourcesCover, unitsOf, settleYields, splitOptions, type CostParts, type ManaYield, type TiedMana, pickAlike, yieldUnits } from './mana';
+import { addsWords, bestYield, costTotal, parseCost, partsText, payFromPool, payLots, payPartly, poolSymbols, poolText, poolUnits, settledYield, sourcesCover, unitsOf, settleYields, leftoverWays, splitOptions, type CostParts, type ManaYield, type TiedMana, pickAlike, yieldUnits } from './mana';
 import { describeCost } from './altCosts';
 import { dividedPart, targetKey } from '../stack/division';
 import { applyPayHelp, costChoices, offeringChoices, payHelps, spellCost, spellPart, unlockCost, type ExtraCost } from './costs';
@@ -562,7 +563,7 @@ function answerProblem(q: Question, a: Answer, asked: Pending['kind']): string |
     case 'choose_option':
       if (q.names && Array.isArray(a)) return a.length === 1 && typeof a[0] === 'string' && !!a[0].trim() && a[0].length <= 150 ? null : 'Type the name of a card';
       return whole(a, 0, q.options.length - 1) ? null : 'That is not one of the options';
-    case 'number': return !whole(a, 0, Number.MAX_SAFE_INTEGER) ? 'Choose a whole number, 0 or more (107.1)' : q.max !== undefined && Number(a) > q.max ? `Choose a number no greater than ${q.max}` : null;
+    case 'number': return !whole(a, 0, Number.MAX_SAFE_INTEGER) ? 'Choose a whole number, 0 or more (107.1)' : q.max !== undefined && Number(a) > q.max ? `Choose a number no greater than ${q.max}` : q.min !== undefined && Number(a) < q.min ? `Choose a number no less than ${q.min}` : null;
     case 'roll': return whole(a, 1, q.sides) ? null : `A roll of that die is 1 to ${q.sides} (706.2)`;
     case 'choose_modes': return badModes(q, a as unknown[]);
     case 'order_items': {
@@ -2091,6 +2092,17 @@ class Live {
         const open = mine.filter((f) => f.seat === who).flatMap((f) => f.parts).filter((x) => !x.pool);
         const fixed = mine.filter((f) => f.seat === who).flatMap((f) => f.parts).reduce((p, x) => addPool(p, x.pool ?? {}), addPool(poolOf(this.snap, who), boosted));
         settleYields(open.map((x) => x.made), fixed, parts).forEach((pool, i) => { if (pool) open[i].pool = pool; });
+        // 106.1b, 605.3: more mana than the cost needs, of a colour its player chooses: what stays over is theirs to say, among the ways that still pay it.
+        const all = theirs.flatMap((f) => f.parts);
+        for (const x of open) {
+          if (!x.pool || !('oneOf' in x.made || 'split' in x.made)) continue;
+          const others = all.filter((y) => y !== x).flatMap((y) => (y.pool ? poolUnits(y.pool) : yieldUnits(y.made) ?? []));
+          const ways = leftoverWays(x.made, poolUnits(poolOf(this.snap, who)), others, parts);
+          if (ways.length < 2) continue;
+          const src = nameOfCard(this.table, mine.find((f) => f.parts.includes(x))!.iid);
+          const a = Number(this.choose({ kind: 'choose_option', seat: who, options: ways.map(poolSymbols), text: `${this.table.players[who]?.name}: ${src} makes more mana than this cost needs — which? (what isn't spent stays in your pool)`, ask: askKey('manaLeftOver', { card: src }) }));
+          x.pool = ways[a] ?? x.pool;
+        }
       }
     }
     for (const f of mine) {
@@ -3668,21 +3680,18 @@ class Live {
         case 'remove_counters': {
           const n = num(c.amount, `${c.counter} counters to remove`);
           // From this permanent, or from one the player picks ("remove a +1/+1 counter from a creature you control").
-          let from = iid;
+          // (Of any kind, or from among several: how they are spread is the player's choice, 122.1.)
+          const pooled = isPooled(c.from), ofKind = c.counter === 'any' ? '' : `${c.counter} `, some = `${n} ${ofKind}counter${n === 1 ? '' : 's'}`;
+          const own = (x: string) => (c.counter === 'any' ? this.table.cards[x].counters : { [c.counter]: this.table.cards[x].counters[c.counter] ?? 0 });
+          let from = [iid];
           if (c.from.quantifier !== 'this') {
-            const among = fitting(c.from, 'battlefield').filter((x) => (c.counter === 'any' ? Object.values(this.table.cards[x].counters).some((v) => v >= n) : (this.table.cards[x].counters[c.counter] ?? 0) >= n));
-            if (!among.length) throw new Error(`${name}: nothing has ${n} ${c.counter === 'any' ? '' : `${c.counter} `}counter${n === 1 ? '' : 's'} to remove`);
-            from = among.length === 1 ? among[0] : ((this.choose({ kind: 'choose_objects', seat, among, min: 1, max: 1, text: `${who}: remove ${n} ${c.counter === 'any' ? '' : `${c.counter} `}counter${n === 1 ? '' : 's'} from which, for ${name}?`, ask: askKey(c.counter === 'any' ? 'removeCounters' : 'removeCountersOf', { card: name, n, ...(c.counter === 'any' ? {} : { counter: c.counter }) }) }) as string[]).find((y) => among.includes(y)) ?? among[0]);
+            const among = enoughOf(fitting(c.from, 'battlefield').filter((x) => !(c.from.quantifier === 'another_each' && x === iid)), n, pooled, (x) => Object.values(own(x)).reduce((k, v) => k + Math.max(0, v), 0));
+            if (!among.length) throw new Error(`${name}: nothing has ${some} to remove`);
+            from = pooled || among.length === 1 ? among : [((this.choose({ kind: 'choose_objects', seat, among, min: 1, max: 1, text: `${who}: remove ${some} from which, for ${name}?`, ask: askKey(c.counter === 'any' ? 'removeCounters' : 'removeCountersOf', { card: name, n, ...(c.counter === 'any' ? {} : { counter: c.counter }) }) }) as string[]).find((y) => among.includes(y)) ?? among[0])];
           }
-          const has = this.table.cards[from].counters;
-          let kind = c.counter;
-          if (kind === 'any') {
-            const kinds = Object.keys(has).filter((k) => has[k] >= n);
-            if (!kinds.length) throw new Error(`${name}: it hasn't ${n} counters of one kind`);
-            kind = kinds.length === 1 ? kinds[0] : kinds[Number(this.choose({ kind: 'choose_option', seat, options: kinds, text: `${who}: remove which counter for ${name}?`, ask: askKey('counterFor', { card: name }) })) || 0] ?? kinds[0];
-          }
-          if ((has[kind] ?? 0) < n) throw new Error(`${name}: it hasn't ${n} ${kind} counters`);
-          out.push({ type: 'counter', seat, iid: from, kind, delta: -n });
+          const got = pickCounters(from.map((x) => ({ iid: x, name: nameOfCard(this.table, x), counters: own(x) })), n, { seat, who: who ?? 'A player', src: name, verb: 'remove' }, (q) => this.choose(q)) ?? [];
+          if (got.reduce((k, g) => k + g.n, 0) < n) throw new Error(`${name}: it hasn't ${some}`);
+          for (const g of got) out.push({ type: 'counter', seat, iid: g.iid, kind: g.kind, delta: -g.n });
           break;
         }
         case 'put_counters': {
@@ -4287,6 +4296,7 @@ class Live {
       damageMod: (src: Parameters<typeof modifyDamage>[0], to: Parameters<typeof modifyDamage>[1], n: number, now?: TableState) => modifyDamage(src, to, n, false, { view: now ? { ...this.view, table: now } : this.view, behaviourOf: this.behaviourOf, choose: this.choose, notes: this.snap.notes, ...shields }),
       onStack: this.stack.items.map((i) => i.id), stackItems: this.stack.items, goneItems: () => this.stack.history.map((h) => h.item), overlay: this.snap.overlay, answers, mana: this.manaCoverNow, castCost: this.castCostNow, drawInstead: (seat: SeatId) => drawInstead(this.view, this.behaviourOf, seat), shuffle: (cards: string[]) => shuffled(cards, this.resolveRng), memory: this.snap.overlay.memory, rules: this.rules,
       asTransforms: (iid: string) => this.asTransformsOf(iid),
+      cantCast: (seat: SeatId, iid: string) => this.uncastableNow(seat, iid, undefined, 'exile'),
       drawnThisTurn: this.snap.drawn?.turn === this.table.turn ? this.snap.drawn.iids : [],
       happenedSoFar: (evs: TableEvent[]) => happenedIf(this.table, evs, this.snap.overlay, this.snap.overlay.memory, this.behaviourOf),
       lifeReplaced: () => (lifeChanges ??= lifeReplaced(this.view, this.behaviourOf)),

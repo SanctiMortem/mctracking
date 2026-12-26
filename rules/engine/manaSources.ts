@@ -194,7 +194,7 @@ function mayPayCosts(view: EngineView, seat: SeatId, iid: string, costs: Cost[])
       case 'pay_life': return typeof x.amount !== 'number' || view.table.players[seat].life >= x.amount;
       case 'tap_other': return mine.some((y) => y !== iid && !view.table.cards[y].tapped);
       case 'sacrifice': return x.what.quantifier === 'this' || mine.length > 0;
-      case 'remove_counters': return x.from.quantifier !== 'this' || typeof x.amount !== 'number' || (c?.counters[x.counter] ?? 0) >= x.amount;
+      case 'remove_counters': return x.from.quantifier !== 'this' || typeof x.amount !== 'number' || (x.counter === 'any' ? Object.values(c?.counters ?? {}).reduce((n, k) => n + Math.max(0, k), 0) : c?.counters[x.counter] ?? 0) >= x.amount;
       default: return true;
     }
   });
