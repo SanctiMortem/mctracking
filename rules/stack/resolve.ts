@@ -605,6 +605,8 @@ export interface ResolveContext {
   /** Characteristics on the board as this resolution's own table and overlay events so far leave it (608.2c: counters put, pumps given by an earlier instruction). */
   /** The cards drawn this turn that are still in the hand they were drawn into. */
   drawnThisTurn?: string[];
+  /** Whether something in play changes life gained or lost (614.1a). */
+  lifeReplaced?: () => boolean;
   boardSoFar?: (tableEvents: TableEvent[], overlayEvents: OverlayEvent[]) => { table: TableState; overlay: RulesOverlay; charsOf: (iid: string) => ObjInfo | null; /** Those table events, as the replacement effects make them. */ events?: TableEvent[] };
   /** Damage after prevention and doubling (rules/engine/replace.ts `modifyDamage`). */
   damageMod?: (source: ObjInfo, to: { seat: SeatId } | { iid: string }, amount: number, /** The table as this resolution's earlier instructions left it, when they moved something (608.2c, 614.4). */ now?: TableState) => number;
@@ -2165,11 +2167,12 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     }
   };
   const life = (seat: SeatId, delta: number) => {
+    const changed = !!table.players[seat] && !!ctx.lifeReplaced?.();
     const sum = () => eventsNow().reduce((k, ev) => k + (ev.type === 'life' && ev.seat === seat ? ev.delta : 0), 0);
-    const before = sum();
+    const before = changed ? sum() : 0;
     out.tableEvents.push({ type: 'life', seat, delta });
     // What was really gained or lost ("they lose twice that much instead", 614.1a), for "the life lost this way" (608.2c).
-    delta = sum() - before;
+    if (changed) delta = sum() - before;
     if (delta < 0 && seat !== me && !out.overlayEvents.some((e) => e.type === 'hurt' && e.seat === seat)) out.overlayEvents.push({ type: 'hurt', seat, by: me });
     if (delta < 0) tally.life_lost_this_way += -delta; else tally.life_gained_this_way += delta;
   };
@@ -2308,7 +2311,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     }).map((m) => m.iid);
   };
   /** This item's table events so far, its counters as the replacement effects make them ("that many plus one", 608.2c, 614.16). */
-  const eventsNow = (): TableEvent[] => (out.tableEvents.some((ev) => ev.type === 'life' || ((ev.type === 'counter' || ev.type === 'player_counter') && ev.delta > 0)) ? ctx.boardSoFar?.(out.tableEvents, out.overlayEvents).events : undefined) ?? out.tableEvents;
+  const eventsNow = (): TableEvent[] => (out.tableEvents.some((ev) => (ev.type === 'life' && !!ctx.lifeReplaced?.()) || ((ev.type === 'counter' || ev.type === 'player_counter') && ev.delta > 0)) ? ctx.boardSoFar?.(out.tableEvents, out.overlayEvents).events : undefined) ?? out.tableEvents;
   /** Counters on an object, counting the ones this item already put there. */
   const countersNow = (iid: string, kind: string) => (kind === 'any' ? Object.values(table.cards[iid]?.counters ?? {}).reduce((x, y) => x + Math.max(0, y), 0) : table.cards[iid]?.counters[kind] ?? 0)
     + (out.tableEvents.some((ev) => ev.type === 'counter' && ev.iid === iid) ? eventsNow() : []).reduce((k, ev) => k + (ev.type === 'counter' && ev.iid === iid && (kind === 'any' || ev.kind === kind) ? ev.delta : 0), 0);

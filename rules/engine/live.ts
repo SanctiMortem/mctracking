@@ -43,7 +43,7 @@ import { unknownNote } from './unknown';
 import { evalAmount, withKnownAmounts } from './conditions';
 import { cardPT, charsFor, summoningSick } from './characteristics';
 import { activateVerdict, cantPayLife, activatesAsThoughHaste, attackProblems, cantTurnFaceUp, castVerdict, exiledWithGrant, playerCant, playFrom, playerUntargetable as ruleUntargetable, tableRules, uncounterable, ownPlayFrom, countersBarred, mayPlayNow } from './restrictions';
-import { drawInstead, modifyDamage, revealFromHand, revealWords, eventsAsReplaced } from './replace';
+import { drawInstead, lifeReplaced, modifyDamage, revealFromHand, revealWords, eventsAsReplaced } from './replace';
 import { enchantSpec } from './catalog';
 import { costColors, doorLocked, halfManaValue, halvesOf, isModalDfc, isOmen, layoutOf, ownManaCost } from './halves';
 import { ALT_KINDS, NOT_ALTERNATIVE, altCosts, altCostWhyNot, emergeChoices, exiledAfter, impendingCounters, overloaded, prototypeOf } from './altCosts';
@@ -4056,6 +4056,7 @@ class Live {
 
   /** What a resolution reads from the table as it is now (the answers given so far included). */
   private resolveCtx(answers: Answer[], shields: Pick<ReplaceCtx, 'overlayOut' | 'shieldUsed' | 'used'>) {
+    let lifeChanges: boolean | undefined;
     return {
       keywordsOf: keywordsOf(this.table, this.behaviourOf, this.snap.overlay), charsOf: charsFor(this.view, this.behaviourOf),
       damageMod: (src: Parameters<typeof modifyDamage>[0], to: Parameters<typeof modifyDamage>[1], n: number, now?: TableState) => modifyDamage(src, to, n, false, { view: now ? { ...this.view, table: now } : this.view, behaviourOf: this.behaviourOf, choose: this.choose, notes: this.snap.notes, ...shields }),
@@ -4063,6 +4064,7 @@ class Live {
       asTransforms: (iid: string) => this.asTransformsOf(iid),
       drawnThisTurn: this.snap.drawn?.turn === this.table.turn ? this.snap.drawn.iids : [],
       happenedSoFar: (evs: TableEvent[]) => happenedIf(this.table, evs, this.snap.overlay, this.snap.overlay.memory, this.behaviourOf),
+      lifeReplaced: () => (lifeChanges ??= lifeReplaced(this.view, this.behaviourOf)),
       tableSoFar: (evs: TableEvent[]) => this.soFar(evs),
       charsAfter: (evs: OverlayEvent[]) => { let o = this.snap.overlay; for (const e of evs) o = applyOverlay(o, e); return { overlay: o, charsOf: charsFor({ table: this.table, overlay: o }, this.behaviourOf) }; },
       boardSoFar: (evs: TableEvent[], overlayEvents: OverlayEvent[]) => this.soFar(evs, overlayEvents),

@@ -351,7 +351,7 @@ function plusTokens(ev: Extract<TableEvent, { type: 'token_create' }>, rs: Token
 export function eventsAsReplaced(events: TableEvent[], overlayEvents: OverlayEvent[], view: EngineView, behaviourOf: BehaviourOf, choose?: ReplaceCtx['choose']): { events: TableEvent[]; overlayEvents: OverlayEvent[] } {
   const makes = (e: TableEvent) => e.type === 'token_create' || e.type === 'copy';
   /** Counters being put on a permanent or a player (122.1, 614.16), life gained or lost (614.1a: "twice that much"). */
-  const puts = (e: TableEvent): e is Extract<TableEvent, { type: 'counter' | 'poison' | 'player_counter' | 'life' }> => (e.type === 'life' && e.delta !== 0) || (e.type === 'counter' && (e.delta > 0 || !!e.double)) || ((e.type === 'poison' || e.type === 'player_counter') && e.delta > 0);
+  const puts = (e: TableEvent): e is Extract<TableEvent, { type: 'counter' | 'poison' | 'player_counter' | 'life' }> => (e.type === 'life' && e.delta !== 0 && !!view.table.players[e.seat]) || (e.type === 'counter' && (e.delta > 0 || !!e.double)) || ((e.type === 'poison' || e.type === 'player_counter') && e.delta > 0);
   if (!events.some((e) => makes(e) || puts(e))) return { events, overlayEvents };
   const ctx: ReplaceCtx = { view, behaviourOf, notes: [], ...(choose ? { choose } : {}) };
   // As `replaceEvents` does: each instruction meets the board the ones before it left (608.2c, 614.4). (The instruction
@@ -392,6 +392,12 @@ export function eventsAsReplaced(events: TableEvent[], overlayEvents: OverlayEve
     : 'iids' in e && e.iids?.some((x) => more.has(x)) ? [{ ...e, iids: e.iids.flatMap((x) => more.get(x) ?? []) } as TableEvent] : []));
   const both = new Map([...more].map(([id, xs]) => [id, [id, ...xs]]));
   return { events: [...first, ...added.map((x) => x.e), ...too], overlayEvents: overlayEvents.flatMap((e) => eventsForMinted(e, both)) };
+}
+
+/** Whether something in play changes life gained or lost ("twice that much instead"): only then a resolution has to work out what its own life changes came to. */
+export function lifeReplaced(view: EngineView, behaviourOf: BehaviourOf): boolean {
+  const reps = liveReplacements(view, behaviourOf);
+  return multiplies(reps, 'life_gain').length > 0 || multiplies(reps, 'life_loss').length > 0;
 }
 
 /** Could this event change which permanents are on the battlefield, or who controls them? */
