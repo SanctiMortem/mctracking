@@ -5158,7 +5158,7 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
   if (current?.stuck) {
     if (action.kind === 'resume' || action.kind === 'start') {
       const seat = action.kind === 'resume' ? action.seat : table.activeSeat;
-      const r = resumeStep(table, current, seat);
+      const r = leftWhileStuck(table, resumeStep(table, current, seat), behaviourOf, rng);
       const after = r.events.reduce(apply, table);
       const snap = snapshotOf(after);
       // 603.3d: what is on the stack with a target still to choose (the engine stopped at that question) asks for it now, never resolves without.
@@ -5598,6 +5598,32 @@ function jamOf(table: TableState, prior: RulesSnapshot, action: RulesAction, top
   if (items.length) return items.find((i) => i.id === top)?.id ?? items[items.length - 1].id;
   // (A question of a step the player skipped themselves is no jam: skipping two must not cost them their turn.)
   return table.step !== undefined && action.kind !== 'cancel' ? `step:${table.turn}:${table.step}` : null;
+}
+
+/**
+ * A player who left while the engine was stopped (800.4a): the engine never saw them go, so priority could come back to
+ * them and the table would wait for ever. They leave now, as the engine starts again.
+ */
+function leftWhileStuck(table: TableState, r: RulesStepResult, behaviourOf: BehaviourOf, rng: Rng): RulesStepResult {
+  let events = r.events;
+  for (const seat of snapshotOf(table)?.stack.seats ?? []) {
+    if (!table.players[seat]?.lost) continue;
+    const now = events.reduce(apply, table);
+    if (gameEnded(now)) break;
+    const reason = table.players[seat].lost!;
+    const here = { ...now, players: now.players.map((p) => (p.seat === seat ? { ...p, lost: undefined } : p)) };
+    const step = runStep(here, { kind: 'manual', seat, events: [{ type: 'player_lost', seat, reason }] }, behaviourOf, [], null, rng);
+    const goes = step.events.filter((e) => !(e.type === 'player_lost' && e.seat === seat));
+    try { goes.reduce(apply, now); events = [...events, ...goes]; } catch { /* below */ }
+    // (The engine couldn't follow it: at least nobody waits for them.)
+    const snap = snapshotOf(events.reduce(apply, table));
+    if (!snap) continue;
+    let stack = snap.stack.seats.includes(seat) ? applyStack(snap.stack, { type: 'player_left', seat }) : snap.stack;
+    // Their own turn, every pass already in: the next player takes it on from here (800.4j), it has nobody else to.
+    if (seat === table.activeSeat && !snap.pending && stack.priority === null && !stack.items.length) stack = applyStack(stack, { type: 'new_step', activeSeat: seat });
+    if (stack !== snap.stack) events = [...events, { type: 'rules', seat, state: { ...snap, stack } as unknown as NonNullable<TableState['rules']> }];
+  }
+  return { ...r, events };
 }
 
 /**
