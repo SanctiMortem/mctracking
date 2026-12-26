@@ -253,7 +253,9 @@ function slotsAndAliases(effects: Effect[]): { slots: TargetSlot[]; aliases: Rec
     }
     // A target inside a branch ("if it was kicked, … target creature") is the parent's slot.
     // (An object target inside "you may …" counts, though the "may" itself names a player.)
-    const e = objectOf(top) ? top : branches(top).find((b) => objectOf(b)) ?? (whoOf(top) ? top : branches(top).find((b) => whoOf(b)) ?? top);
+    // (The targeted object first: "you may exile a creature card from your graveyard. If you do, exile target artifact …"
+    // has its target chosen as it goes on the stack, the card to exile only on resolution, 603.3d, 608.2d.)
+    const e = objectOf(top) ? top : branches(top).find((b) => TARGETED_OBJECT.has(objectOf(b)?.quantifier ?? '')) ?? branches(top).find((b) => objectOf(b)) ?? (whoOf(top) ? top : branches(top).find((b) => whoOf(b)) ?? top);
     const found = objectOf(e);
     // "return target creature card from your graveyard", "put target card from exile …": the zone is implied.
     const implied = e.kind === 'return_from_graveyard' ? 'graveyard' : e.kind === 'move' && e.from ? e.from : undefined;
@@ -334,6 +336,13 @@ export function stackItemFrom(input: {
     if (only?.kind === 'unless_pays') effects = [{ ...only, effects: [{ kind: 'may', who: 'you', effects: only.effects }] }];
     else optional = true; // asked first on resolution; targets stay where they are
   }
+  // 601.2b-c: whether it is kicked is settled before its targets are chosen: only the part that applies has targets.
+  const kicked = kind === 'spell' ? input.cast?.kicked : undefined;
+  if (kicked !== undefined) effects = effects.map((e) => {
+    if (e.kind !== 'if' || typeof e.condition !== 'object' || JSON.stringify(e.condition) !== '{"kind":"kicked"}' || !targetSlots([e]).length) return e;
+    const applies = kicked ? e.then : e.else ?? [];
+    return applies.length === 1 ? applies[0] : { ...e, then: kicked ? e.then : [], else: kicked ? undefined : e.else };
+  });
   // Modes are chosen when the item is put on the stack (700.2a); keep only the chosen ones (and which, for every phone to read).
   // (608.2c: the chosen modes are followed in the card's order, whatever order they were picked in.)
   const modal = !!input.modes && effects.some((e) => e.kind === 'choose_modes');
