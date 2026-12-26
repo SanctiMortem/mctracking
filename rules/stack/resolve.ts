@@ -2083,12 +2083,15 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     // 508.4: a battle that player protects can be entered attacking too.
     return isBattle(tl) ? attackedSeat(table, x, tl) === s : /\bplaneswalker\b/i.test(tl) && (ctx.charsOf?.(x)?.controller ?? table.cards[x].controller) === s;
   });
-  const attackWhom = (how: string | undefined): { defender: SeatId; planeswalker?: string } | undefined => {
+  const attackWhom = (how: string | undefined, entering: string[] = []): { defender: SeatId; planeswalker?: string } | undefined => {
     if (how === 'that_player' || how === 'defending_player') return context.player === undefined ? undefined : { defender: context.player };
     const among = opponents.filter((x) => x !== GOLDFISH || table.players.length === 1);
     const options = among.flatMap((x) => [`p${x}`, ...walkersOf(x)]);
     if (options.length <= 1) return among.length ? { defender: among[0] } : undefined;
-    const a = ask({ kind: 'choose_objects', seat: me, among: options, min: 1, max: 1, text: `${seatName(me)}: ${srcName} — it enters attacking: which player${options.length > among.length ? ' or planeswalker' : ''}? (508.4)`, ask: askKey(options.length > among.length ? 'entersAttackingWalker' : 'entersAttacking', undefined, { src: srcName }) });
+    // 608.2c: the card is known (revealed, or chosen) by the time its controller says whom it attacks: the question names it.
+    const names = entering.map((x) => publicName(table, x)).join(', ');
+    const walker = options.length > among.length;
+    const a = ask({ kind: 'choose_objects', seat: me, among: options, min: 1, max: 1, text: `${seatName(me)}: ${srcName} — ${names || 'it'} ${entering.length > 1 ? 'enter' : 'enters'} attacking: which player${walker ? ' or planeswalker' : ''}? (508.4)`, ask: names ? askKey(walker ? 'cardEntersAttackingWalker' : 'cardEntersAttacking', { cards: names }, { src: srcName }) : askKey(walker ? 'entersAttackingWalker' : 'entersAttacking', undefined, { src: srcName }) });
     if (a === undefined) return undefined;
     const pick = (a as string[])[0] ?? '';
     // 508.4: its controller chooses: an answer that names none of them is refused (the question stays), never guessed.
@@ -2136,7 +2139,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       const combat = combatNow ?? ctx.overlay?.combat;
       // 506.3b: under the control of a player who isn't the attacking player, it enters but is never an attacking creature.
       const mine = combat ? iids.filter((iid) => (under ?? table.cards[iid].owner) === combat.attackingSeat) : iids;
-      const whom = combat && mine.length ? attackWhom(e.attacking) : undefined;
+      const whom = combat && mine.length ? attackWhom(e.attacking, e.faceDown ? [] : iids) : undefined;
       if (combat && !mine.length) { /* it simply enters */ }
       else if (!combat || whom === undefined) manual('it enters attacking: add it to combat by hand');
       else {
@@ -3304,7 +3307,15 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         }
         const iids = objects(e.what, i);
         // "Put X counters on target creature, where X is that creature's power": each target's own number.
-        const perTarget = iids !== null && TARGETED_OBJECT.has(e.what.quantifier) && typeof e.amount === 'object' && 'stat' in e.amount && 'of' in e.amount && e.amount.of.quantifier === 'that';
+        const perTarget = iids !== null && TARGETED_OBJECT.has(e.what.quantifier) && typeof e.amount === 'object' && 'stat' in e.amount && 'of' in e.amount && e.amount.of.quantifier === 'that' && e.amount.of.noun !== 'permanent';
+        // "Exile target artifact. Put X counters on target creature, where X is THAT PERMANENT's mana value": what the effect
+        // before this one acted on, as it last was on the battlefield (608.2h); 0 when it was an illegal target.
+        if (iids !== null && i > 0 && typeof e.amount === 'object' && 'stat' in e.amount && 'of' in e.amount && e.amount.of.quantifier === 'that' && e.amount.of.noun === 'permanent') {
+          const was = (legal[`t${i - 1}`] ?? []).flatMap((t) => ('iid' in t ? [t.iid] : []))[0];
+          const k = was ? statOf(ctx.charsOf?.(was) ?? objInfo(table, was), e.amount.stat) ?? 0 : 0;
+          if (k > 0) for (const iid of iids) out.tableEvents.push({ type: 'counter', seat: me, iid, kind: e.counter, delta: k });
+          return;
+        }
         if (perTarget) {
           const saved = context.iid;
           for (const iid of iids!) {
@@ -5394,7 +5405,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (part) mark(all, PART, part);
     if (age) mark(all, AGE, age);
     // (Only when a card moved: with the same permanents there all along, the instructions hear the same abilities.)
-    if (step) { const steps = [...all, ...out.overlayEvents]; if (all.some((e) => 'type' in e && (e.type === 'move' || e.type === 'mill' || e.type === 'search_library'))) mark(steps, STEP, step); else unmark(steps, STEP); }
+    if (step) { const steps = [...all, ...out.overlayEvents]; if (all.some((e) => 'type' in e && (e.type === 'move' || e.type === 'mill' || e.type === 'search_library')) || (all.some((e) => 'type' in e && (e.type === 'counter' || e.type === 'token_create')) && out.overlayEvents.some((e) => e.type === 'effect'))) mark(steps, STEP, step); else unmark(steps, STEP); }
   } catch (err) {
     if (err instanceof NeedsAnswer) {
       return { outcome: 'needs_answer', tableEvents: [], overlayEvents: [], stackEvents: [], manual: [], question: err.question };

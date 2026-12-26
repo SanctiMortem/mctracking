@@ -683,6 +683,16 @@ class Live {
    * replacement effects, the commander's zone, modes, X): asked, never guessed. The first time
    * through it stops the action and asks; the replay with the answer takes it from here.
    */
+  /**
+   * 603.3d, 608.2c: what this action drew and milled before a question asked in it (a trigger's target, its mode, the order
+   * of triggers): the table shows it only once the action is done, so the question says it. Drawn cards to their owner only.
+   */
+  private readonly unshown: { drawn: { seat: SeatId; name: string }[]; milled: string[] } = { drawn: [], milled: [] };
+  private readonly choose1 = (q: Question): Answer => {
+    const { drawn, milled } = this.unshown;
+    const mine = drawn.filter((x) => x.seat === q.seat).map((x) => x.name);
+    return this.choose({ ...q, ...(mine.length && !q.drawn ? { drawn: mine } : {}), ...(milled.length && !q.milled ? { milled: [...milled] } : {}) } as Question);
+  };
   readonly choose = (q: Question): Answer => {
     if (this.replay.length) {
       const a = this.replay.shift()!;
@@ -772,7 +782,37 @@ class Live {
     return out;
   }
 
-  private settleWith(tableEvents: TableEvent[], overlayEvents: Parameters<typeof settle>[2], extraEvents: GameEvent[] = [], copies?: Resolution['copies'], by?: string | null, alsoTriggered: Triggered[] = []) {
+  /**
+   * "When this permanent enters, if its evoke (gift, offspring, squad) cost was paid …" (702.74a, 702.174b, 702.175a, 702.157a):
+   * they trigger on the same entering as the permanent's own abilities, so they go on the stack with them, in the order
+   * their controller picks (603.3b).
+   */
+  private paidEntry(top: StackItem, src: string | null | undefined, resolved: boolean): Triggered[] {
+    const out: Triggered[] = [];
+    // 702.174b: a permanent whose gift was promised: "When this permanent enters, if its gift cost was paid, [the gift]".
+    if (top.kind === 'spell' && typeof top.cast?.gift === 'number' && src && this.zoneOf(src) === 'battlefield' && resolved) {
+      const effects = this.giftEffects(src);
+      if (effects) out.push({ sourceIid: src, controller: top.controller, behaviour: { oracleId: `gift:${src}`, name: top.source.name, source: 'reader', version: 1, schema: 1, faces: [{ name: top.source.name, abilities: [{ kind: 'triggered', event: { on: 'enters', what: { quantifier: 'this' } }, effects }] }] } as unknown as CardBehaviour, face: 0, index: 0, event: { kind: 'keyword_action', seat: top.controller, name: 'gift' }, copy: 0, context: { player: top.cast.gift }, caveats: [] });
+    }
+    // 702.74a: "When this permanent enters, if its evoke cost was paid, its controller sacrifices it."
+    if (top.kind === 'spell' && top.cast?.alt === 'evoke' && src && this.zoneOf(src) === 'battlefield' && resolved) {
+      const name = `${top.source.name} (evoke)`;
+      out.push({ sourceIid: src, controller: top.controller, behaviour: { oracleId: `evoke:${src}`, name, source: 'reader', version: 1, schema: 1, faces: [{ name, abilities: [{ kind: 'triggered', event: { on: 'enters', what: { quantifier: 'this' } }, effects: [{ kind: 'sacrifice', who: 'its_controller', what: { quantifier: 'that' } }] }] }] } as unknown as CardBehaviour, face: 0, index: 0, event: { kind: 'keyword_action', seat: top.controller, name: 'evoke' }, copy: 0, context: { player: top.controller, iid: src }, caveats: [] });
+    }
+    // 702.175a: "When this permanent enters, if its offspring cost was paid, create a token that's a copy of it, except it's 1/1."
+    if (top.kind === 'spell' && top.cast?.offspring && src && this.zoneOf(src) === 'battlefield' && resolved) {
+      const name = `${top.source.name} (offspring)`;
+      out.push({ sourceIid: src, controller: top.controller, behaviour: { oracleId: `offspring:${src}`, name, source: 'reader', version: 1, schema: 1, faces: [{ name, abilities: [{ kind: 'triggered', event: { on: 'enters', what: { quantifier: 'this' } }, effects: [{ kind: 'create_token', who: 'you', amount: 1, token: { name: 'copy', types: [], copyOf: { quantifier: 'this' }, exceptions: { power: 1, toughness: 1 } } }] }] }] } as unknown as CardBehaviour, face: 0, index: 0, event: { kind: 'keyword_action', seat: top.controller, name: 'offspring' }, copy: 0, context: { player: top.controller, iid: src }, caveats: [] });
+    }
+    // 702.157a: "When this creature enters, if its squad cost was paid, create a token that's a copy of it for each time its squad cost was paid."
+    if (top.kind === 'spell' && top.cast?.squad && src && this.zoneOf(src) === 'battlefield' && resolved) {
+      const name = `${top.source.name} (squad)`;
+      out.push({ sourceIid: src, controller: top.controller, behaviour: { oracleId: `squad:${src}`, name, source: 'reader', version: 1, schema: 1, faces: [{ name, abilities: [{ kind: 'triggered', event: { on: 'enters', what: { quantifier: 'this' } }, effects: [{ kind: 'create_token', who: 'you', amount: top.cast.squad, token: { name: 'copy', types: [], copyOf: { quantifier: 'this' } } }] }] }] } as unknown as CardBehaviour, face: 0, index: 0, event: { kind: 'keyword_action', seat: top.controller, name: 'squad' }, copy: 0, context: { player: top.controller, iid: src }, caveats: [] });
+    }
+    return out;
+  }
+
+  private settleWith(tableEvents: TableEvent[], overlayEvents: Parameters<typeof settle>[2], extraEvents: GameEvent[] = [], copies?: Resolution['copies'], by?: string | null, alsoTriggered: Triggered[] | (() => Triggered[]) = []) {
     const before = this.table;
     const orders = new Map(this.tokenOrders);
     this.tokenOrders.clear();
@@ -781,6 +821,10 @@ class Live {
     if (!this.holdSba && this.snap.sbaHeld) { const { sbaHeld: _h, sbaUnchecked: _u, ...snap } = this.snap; void _h; void _u; this.snap = snap; }
     const s = settle(this.view, tableEvents, overlayEvents, this.behaviourOf, { extraEvents, rng: this.rng, choose: orders.size ? this.tokenOrder(orders) : this.choose, ...(copies ? { copies } : {}), ...(by ? { by } : {}), ...((this as { byHand?: boolean }).byHand ? { byHand: true } : {}), ...(this.midResolution ? { midResolution: true } : {}), ...(this.holdSba ? { noSba: true } : {}), ...(this.unchecked.length ? { unchecked: this.unchecked } : {}) });
     this.table = s.table;
+    for (const e of s.happened) {
+      if (e.kind === 'draws' && e.iid && this.table.cards[e.iid]) this.unshown.drawn.push({ seat: e.seat, name: nameOfCard(this.table, e.iid) });
+      if (e.kind === 'milled' && e.obj.name) this.unshown.milled.push(e.obj.name);
+    }
     if (this.midResolution || this.holdSba) this.unchecked = [...new Set([...this.unchecked, ...commandersAway(this.table).filter((x) => !commandersAway(before).includes(x))])];
     else this.unchecked = [];
     // 708.9: a face-down permanent is shown to everyone as it leaves the battlefield. In a graveyard or in exile the
@@ -824,7 +868,7 @@ class Live {
     }
     // A card the engine doesn't know (fully) entered: say so, once (never for a face-down one).
     for (const e of s.happened) if (e.kind === 'enters' && e.obj.iid) this.sayIfUnknown(e.obj.iid);
-    this.pushTriggers([...s.triggered, ...revealed, ...alsoTriggered.filter((t) => t.event.kind !== 'keyword_action' || t.event.name !== 'reflexive' || reflexiveHolds(this.view, this.behaviourOf, t))]);
+    this.pushTriggers([...s.triggered, ...revealed, ...(typeof alsoTriggered === 'function' ? alsoTriggered() : alsoTriggered).filter((t) => t.event.kind !== 'keyword_action' || t.event.name !== 'reflexive' || reflexiveHolds(this.view, this.behaviourOf, t))]);
     if (!this.midResolution) { this.sacrificeFinishedSagas(); this.checkBattles(); }
     // 603.8: a state trigger, once: not again while the same ability of the same permanent waits or is on the stack.
     if (!this.midResolution && !this.holdSba) {
@@ -1200,7 +1244,7 @@ class Live {
         noMode.add(t);
         return [];
       }
-      const a = this.choose({ kind: 'choose_modes', seat: t.controller, options, min: modal.min, max: modal.max, text: `${this.table.players[t.controller]?.name}: choose ${modal.min === modal.max ? modal.min : `${modal.min} to ${modal.max}`} for ${t.behaviour.name}'s trigger`, ask: askKey(modal.min === modal.max ? 'modesTrigger' : 'modesRangeTrigger', { n: modal.min, max: modal.max, card: t.behaviour.name }), ...(Object.keys(unavailable).length ? { unavailable } : {}), ...(modal.repeat ? { repeat: true as const } : {}) }) as string[];
+      const a = this.choose1({ kind: 'choose_modes', seat: t.controller, options, min: modal.min, max: modal.max, text: `${this.table.players[t.controller]?.name}: choose ${modal.min === modal.max ? modal.min : `${modal.min} to ${modal.max}`} for ${t.behaviour.name}'s trigger`, ask: askKey(modal.min === modal.max ? 'modesTrigger' : 'modesRangeTrigger', { n: modal.min, max: modal.max, card: t.behaviour.name }), ...(Object.keys(unavailable).length ? { unavailable } : {}), ...(modal.repeat ? { repeat: true as const } : {}) }) as string[];
       const picked = onceEach(modal, a.map(Number).filter((n) => n >= 0 && n < modal.modes.length && !unavailable[String(n)]));
       // 700.2b: each of several simultaneous triggers of one permanent chooses in turn; the next sees these as used.
       this.rememberModes(t.behaviour, t.face, t.index, t.sourceIid, picked, options);
@@ -1251,7 +1295,7 @@ class Live {
       // "it deals 1 damage"), or with different numbers: those are not the same, so which goes first is a choice too.
       const itsCard = (x: StackItem) => `${x.context?.iid && x.context.iid !== x.source.iid && /"that"/.test(JSON.stringify(x.effects)) ? publicName(this.table, x.context.iid) : ''}|${withNumbers(x)}`;
       if (new Set(mine.map((x) => `${x.text}|${itsCard(x)}|${JSON.stringify([x.effects, x.condition, x.optional, x.targets])}`)).size > 1) {
-        const a = this.choose({ kind: 'order_items', seat, items: mine.map((x) => ({ id: x.id, label: label(x), effects: x.effects })), text: `${this.table.players[seat]?.name}: order your triggers — the first you pick goes on the stack first; the last one goes on top and resolves first`, ask: askKey('orderTriggers') }) as string[];
+        const a = this.choose1({ kind: 'order_items', seat, items: mine.map((x) => ({ id: x.id, label: label(x), effects: x.effects })), text: `${this.table.players[seat]?.name}: order your triggers — the first you pick goes on the stack first; the last one goes on top and resolves first`, ask: askKey('orderTriggers') }) as string[];
         if (a.length === ids.length && ids.every((id) => a.includes(id))) ids = a;
       }
       this.stack = applyStack(this.stack, { type: 'order_triggers', seat, ids });
@@ -1434,11 +1478,11 @@ class Live {
     // "Up to two target players" / "any number of target opponents" on a trigger: that many, chosen together (601.2c).
     if (max > 1 || min === 0) {
       if (!opps.length) return [];
-      const a = this.choose({ kind: 'choose_objects', seat: controller, among: opps.map((s) => `p${s}`), min: Math.min(min, opps.length), max: Math.min(max, opps.length), text: `${this.table.players[controller]?.name} — ${text}`, ask, ...(trigOf ? { trig: trigOf() } : {}) }) as string[];
+      const a = this.choose1({ kind: 'choose_objects', seat: controller, among: opps.map((s) => `p${s}`), min: Math.min(min, opps.length), max: Math.min(max, opps.length), text: `${this.table.players[controller]?.name} — ${text}`, ask, ...(trigOf ? { trig: trigOf() } : {}) }) as string[];
       return [...new Set(a.map((x) => Number(x.slice(1))))].filter((s) => opps.includes(s)).slice(0, max).map((seat) => ({ seat }));
     }
     if (opps.length <= 1) return opps.map((seat) => ({ seat }));
-    const a = this.choose({ kind: 'choose_objects', seat: controller, among: opps.map((s) => `p${s}`), min: 1, max: 1, text: `${this.table.players[controller]?.name} — ${text}`, ask, ...(trigOf ? { trig: trigOf() } : {}) }) as string[];
+    const a = this.choose1({ kind: 'choose_objects', seat: controller, among: opps.map((s) => `p${s}`), min: 1, max: 1, text: `${this.table.players[controller]?.name} — ${text}`, ask, ...(trigOf ? { trig: trigOf() } : {}) }) as string[];
     const seat = Number((a[0] ?? `p${opps[0]}`).slice(1));
     return [{ seat: opps.includes(seat) ? seat : opps[0] }];
   }
@@ -4316,7 +4360,7 @@ class Live {
         faces: [{ name, abilities: [{ kind: 'triggered', event: { on: 'unparsed', text: 'when you do' }, effects: x.effects }] }] } as unknown as CardBehaviour;
       return { sourceIid: top.source.iid ?? '', controller: top.controller, behaviour, face: 0, index: 0, event: { kind: 'keyword_action', seat: top.controller, name: 'reflexive' }, copy: 0, context: x.context, caveats: [] };
     });
-    this.settleWith(tableEvents, [...r.overlayEvents, ...shields.overlayOut], gameEvents, r.copies, (top.kind !== 'spell' && !top.context?.srcLki) || (top.kind === 'spell' && this.isPermanentCardSafe(src)) ? src : null, reflexive);
+    this.settleWith(tableEvents, [...r.overlayEvents, ...shields.overlayOut], gameEvents, r.copies, (top.kind !== 'spell' && !top.context?.srcLki) || (top.kind === 'spell' && this.isPermanentCardSafe(src)) ? src : null, () => [...reflexive, ...this.paidEntry(top, src, r.outcome === 'resolved')]);
     ninja?.attack();
     // 702.185a–b: exiled by its own warp ability (the delayed trigger made as it resolved): its owner may cast it
     // for as long as it stays exiled, once this turn has ended. (Exiled any other way, it has no such permission.)
@@ -4392,6 +4436,8 @@ class Live {
       if (ev.type === 'player_effect' && ev.effect.rule?.kind === 'cost_change') said.push(`${ev.effect.next ? 'the next' : 'each'} ${specWords({ ...ev.effect.rule.what, quantifier: 'a', noun: 'spell', controller: undefined }).replace(/^an? /, '')} ${this.table.players[ev.effect.seat]?.name ?? 'that player'} casts costs ${ev.effect.rule.delta.replace(/^-/, '').replace(/^\+/, '')} ${ev.effect.rule.delta.startsWith('+') ? 'more' : 'less'}${until(ev.effect.until)}`.replace(/ {2,}/g, ' '));
       // (611.2c: a rule about every permanent of a kind, not about that player.)
       if (ev.type === 'player_effect' && ev.effect.rule?.kind === 'cant' && ev.effect.rule.what?.quantifier === 'each' && ev.effect.rule.what.noun !== 'spell') said.push(`the ${(ev.effect.rule.what.types ?? ['permanent']).join(' ')}s it names can't ${String(ev.effect.rule.action).replace(/_/g, ' ')}${until(ev.effect.until)}, those that arrive later too`);
+      // (615.12: about damage, from any source to anyone, not about the player whose effect it is.)
+      else if (ev.type === 'player_effect' && ev.effect.rule?.kind === 'cant' && ev.effect.rule.action === 'have_damage_prevented') said.push(`damage can't be prevented${until(ev.effect.until)}`);
       else if (ev.type === 'player_effect' && ev.effect.rule?.kind === 'cant') said.push(`${this.table.players[ev.effect.seat]?.name ?? 'A player'}${ev.effect.rule.action === 'be_countered' ? "'s spells can't be countered" : ` ${ev.effect.rule.limit !== undefined ? capWords(ev.effect.rule.action, ev.effect.rule.limit) : `can't ${ev.effect.rule.action === 'life_change' ? 'gain or lose life' : String(ev.effect.rule.action).replace(/_/g, ' ')}`}`}${ev.effect.rule.action === 'cast_spells' && ev.effect.rule.what?.named?.length ? ` named ${ev.effect.rule.what.named.join(' or ')}` : ''}${until(ev.effect.until)}`);
       // 508.1d: "creatures your opponents control attack each combat if able …" (a rule of the game for its duration).
       if (ev.type === 'player_effect' && ev.effect.rule?.kind === 'must' && ev.effect.rule.action === 'attack' && typeof ev.effect.rule.whom !== 'object') said.push(`the ${(ev.effect.rule.what.types ?? ['creature']).join(' ')}s it names attack each combat if able${ev.effect.rule.whom === 'opponent' ? ` and attack a player other than ${this.table.players[ev.effect.seat]?.name ?? 'its controller'} if able` : ''}${until(ev.effect.until)}, those that arrive later too`);
@@ -4399,30 +4445,10 @@ class Live {
       if (ev.type === 'effect' && ev.effect.kind === 'rule' && ev.effect.rule.kind === 'cant') said.push(`${nameOfCard(this.table, ev.effect.iid)} can't ${String(ev.effect.rule.action).replace(/_/g, ' ')}${until(ev.effect.until)}`);
     }
     if (said.length) this.note(`${top.source.name}: ${said.join('; ')}`);
-    // 702.174b: a permanent whose gift was promised: "When this permanent enters, if its gift cost was paid, [the gift]".
-    if (top.kind === 'spell' && typeof top.cast?.gift === 'number' && src && this.zoneOf(src) === 'battlefield' && r.outcome === 'resolved') {
-      const effects = this.giftEffects(src);
-      if (effects) this.pushTriggers([{ sourceIid: src, controller: top.controller, behaviour: { oracleId: `gift:${src}`, name: top.source.name, source: 'reader', version: 1, schema: 1, faces: [{ name: top.source.name, abilities: [{ kind: 'triggered', event: { on: 'enters', what: { quantifier: 'this' } }, effects }] }] } as unknown as CardBehaviour, face: 0, index: 0, event: { kind: 'keyword_action', seat: top.controller, name: 'gift' }, copy: 0, context: { player: top.cast.gift }, caveats: [] }]);
-    }
-    // 702.74a: "When this permanent enters, if its evoke cost was paid, its controller sacrifices it."
-    if (top.kind === 'spell' && top.cast?.alt === 'evoke' && src && this.zoneOf(src) === 'battlefield' && r.outcome === 'resolved') {
-      const name = `${top.source.name} (evoke)`;
-      this.pushTriggers([{ sourceIid: src, controller: top.controller, behaviour: { oracleId: `evoke:${src}`, name, source: 'reader', version: 1, schema: 1, faces: [{ name, abilities: [{ kind: 'triggered', event: { on: 'enters', what: { quantifier: 'this' } }, effects: [{ kind: 'sacrifice', who: 'its_controller', what: { quantifier: 'that' } }] }] }] } as unknown as CardBehaviour, face: 0, index: 0, event: { kind: 'keyword_action', seat: top.controller, name: 'evoke' }, copy: 0, context: { player: top.controller, iid: src }, caveats: [] }]);
-    }
     // 702.185a: warped, the permanent is exiled at the beginning of the next end step (its owner may cast it on a later turn).
     if (top.kind === 'spell' && top.cast?.alt === 'warp' && src && this.zoneOf(src) === 'battlefield' && r.outcome === 'resolved') {
       this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'delayed_add', delayed: { id: `${top.id}:warp`, controller: top.controller, source: src, sourceName: top.source.name, label: 'warp: exile it', event: { on: 'step', step: 'end', whose: 'next' } as never, effects: [{ kind: 'exile', what: { quantifier: 'that' } }], objects: [src], tracked: [src], turn: this.table.turn, ...(this.table.step ? { step: this.table.step } : {}) } }) };
       this.note(`${top.source.name} was warped: it is exiled at the next end step, and its owner may cast it from exile on a later turn (702.185a)`);
-    }
-    // 702.175a: "When this permanent enters, if its offspring cost was paid, create a token that's a copy of it, except it's 1/1."
-    if (top.kind === 'spell' && top.cast?.offspring && src && this.zoneOf(src) === 'battlefield' && r.outcome === 'resolved') {
-      const name = `${top.source.name} (offspring)`;
-      this.pushTriggers([{ sourceIid: src, controller: top.controller, behaviour: { oracleId: `offspring:${src}`, name, source: 'reader', version: 1, schema: 1, faces: [{ name, abilities: [{ kind: 'triggered', event: { on: 'enters', what: { quantifier: 'this' } }, effects: [{ kind: 'create_token', who: 'you', amount: 1, token: { name: 'copy', types: [], copyOf: { quantifier: 'this' }, exceptions: { power: 1, toughness: 1 } } }] }] }] } as unknown as CardBehaviour, face: 0, index: 0, event: { kind: 'keyword_action', seat: top.controller, name: 'offspring' }, copy: 0, context: { player: top.controller, iid: src }, caveats: [] }]);
-    }
-    // 702.157a: "When this creature enters, if its squad cost was paid, create a token that's a copy of it for each time its squad cost was paid."
-    if (top.kind === 'spell' && top.cast?.squad && src && this.zoneOf(src) === 'battlefield' && r.outcome === 'resolved') {
-      const name = `${top.source.name} (squad)`;
-      this.pushTriggers([{ sourceIid: src, controller: top.controller, behaviour: { oracleId: `squad:${src}`, name, source: 'reader', version: 1, schema: 1, faces: [{ name, abilities: [{ kind: 'triggered', event: { on: 'enters', what: { quantifier: 'this' } }, effects: [{ kind: 'create_token', who: 'you', amount: top.cast.squad, token: { name: 'copy', types: [], copyOf: { quantifier: 'this' } } }] }] }] } as unknown as CardBehaviour, face: 0, index: 0, event: { kind: 'keyword_action', seat: top.controller, name: 'squad' }, copy: 0, context: { player: top.controller, iid: src }, caveats: [] }]);
     }
     // 702.160a: cast prototyped, the permanent has the prototype's mana cost, colour and size: copiable values (a copy of it has them too).
     if (top.kind === 'spell' && top.cast?.alt === 'prototype' && src && this.zoneOf(src) === 'battlefield' && r.outcome === 'resolved') {

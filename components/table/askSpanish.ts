@@ -6,6 +6,7 @@
  * Card names, creature types, land types and keywords stay in English, as the cards show them.
  */
 import type { Amount, Condition, Cost, Effect, ObjectSpec, StaticEffect, TokenSpec } from '@/rules/behaviour/types';
+import { anyGraveyard } from '@/rules/stack/words';
 
 /** Thrown inside, null outside. */
 class NoWords extends Error {}
@@ -69,7 +70,7 @@ function spec(s: ObjectSpec | undefined, env: Env = {}, plain = false): string {
     return `${spec({ ...s, zones: undefined, controller: undefined, owner: undefined, zone: undefined, noun: 'card' }, env, plain)} de tu ${s.zones.map((z) => ZONE_YOURS[z]).join(' y/o ')}`;
   }
   const zoned = s.zone && s.zone !== 'battlefield' && s.zone !== 'stack' ? s.zone : null;
-  if (s.quantifier === 'that' && env.it) return env.it;
+  if (s.quantifier === 'that' && env.it && s.noun !== 'permanent') return env.it;
   if (s.quantifier === 'this' || s.quantifier === 'that') {
     if (s.quantifier === 'this' && env.card) return 'esta carta';
     const [w, , fem] = noun(zoned || s.noun === 'card' ? 'card' : s.noun === 'spell' || s.noun === 'ability' ? s.noun : s.types?.length === 1 ? s.types[0] : 'permanent');
@@ -328,7 +329,7 @@ function effect(e: Effect, env: Env): string {
     case 'return_from_graveyard': {
       if (!reads('you', env)) no();
       const what = { ...e.what, zone: e.what.zone ?? ('graveyard' as const) };
-      return `regresar ${spec(what, env)}${e.what.quantifier === 'this' ? ' de tu cementerio' : ''} ${e.to === 'battlefield' ? 'al campo de batalla' : e.to === 'hand' ? 'a tu mano' : no()}${arrives(e)}${under(e.underControlOf)}`;
+      return `regresar ${spec(what, env)}${e.what.quantifier === 'this' ? ' de tu cementerio' : ''} ${e.to === 'battlefield' ? 'al campo de batalla' : e.to === 'hand' ? (anyGraveyard(e.what) ? 'a la mano de su propietario' : 'a tu mano') : no()}${arrives(e)}${under(e.underControlOf)}`;
     }
     case 'search_library': {
       if (e.countAmount !== undefined) no();

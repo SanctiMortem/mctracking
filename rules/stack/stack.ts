@@ -421,7 +421,9 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
       const item = edit(event.id, { targets: event.targets, division: keptDivision(was.division, event.targets) });
       if (event.own) item.edited = was.edited;
       if (!item.division) delete item.division;
-      fixed(s, event.seat, `changed targets of "${item.text}": ${event.reason}`);
+      // 603.3d, 117.3b: choosing targets as the game asks is part of putting it there; who has priority doesn't change by it.
+      if (event.own) s.fixes.push({ seq: s.seq, by: event.seat, what: `changed targets of "${item.text}": ${event.reason}` });
+      else fixed(s, event.seat, `changed targets of "${item.text}": ${event.reason}`);
       break;
     }
     case 'fix_effects': {

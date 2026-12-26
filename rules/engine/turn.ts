@@ -191,7 +191,7 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
     const next = afterPhase('combat', view.overlay);
     step = next.step;
     if (next.uses) overlayEvents.push(next.uses);
-  } else if (now === 'declare_attackers' && !view?.overlay.combat?.attackers.length) step = 'end_of_combat'; // 508.8
+  } else if (now === 'declare_attackers' && !view?.overlay.combat?.attackers.length && !view?.overlay.combat?.joined) step = 'end_of_combat'; // 508.8 (attackers that died since don't end it)
   else if (now === 'combat_damage' && view && needsSecondDamageStep(view)) step = 'combat_damage'; // 510.4
   else if (now === 'combat_damage') step = 'end_of_combat';
   // 500.8: additional combat phases, straight after this one or after the second main phase.

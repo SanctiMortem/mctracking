@@ -52,6 +52,8 @@ export function drawInstead(view: EngineView, behaviourOf: BehaviourOf, seat: Se
 }
 
 export interface ReplaceCtx {
+  /** The rules overlay as the instructions of this resolution up to number `n` leave it, when later ones change it (608.2c). */
+  overlayAt?: (n: number) => import('../state/overlay').RulesOverlay;
   view: EngineView;
   behaviourOf: BehaviourOf;
   /** Rules-overlay events a replacement produced (a Clone's copy exceptions), for the caller to apply. */
@@ -419,13 +421,21 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
    */
   let now: EngineView = ctx.view;
   let seen = 0, step = events.length ? instructionOf(events[0]) : undefined;
+  /** 608.2c: what a later instruction does beside the table ("then it becomes a creature") isn't there yet for an earlier one. */
+  const overlayFor = (n: number | undefined) => (n === undefined ? undefined : ctx.overlayAt?.(n)) ?? ctx.view.overlay;
+  if (overlayFor(step) !== ctx.view.overlay) {
+    now = { ...ctx.view, overlay: overlayFor(step) };
+    reps = liveReplacements(now, ctx.behaviourOf);
+    chars = charsFor(now, ctx.behaviourOf);
+  }
   const nextInstruction = (e: TableEvent) => {
     const n = instructionOf(e);
     if (n === undefined || n === step) return;
     step = n;
-    if (!out.slice(seen).some((x) => changesBoard(x, now.table))) return;
-    seen = out.length;
-    now = { ...ctx.view, table: tableIf(table, out, ctx.view.overlay, ctx.view.overlay.memory, ctx.behaviourOf) };
+    const over = overlayFor(n), moved = out.slice(seen).some((x) => changesBoard(x, now.table));
+    if (!moved && over === now.overlay) return;
+    if (moved) seen = out.length;
+    now = { ...ctx.view, overlay: over, table: moved ? tableIf(table, out, over, over.memory, ctx.behaviourOf) : now.table };
     reps = liveReplacements(now, ctx.behaviourOf);
     chars = charsFor(now, ctx.behaviourOf);
   };

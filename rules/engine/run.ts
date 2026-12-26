@@ -209,6 +209,17 @@ export function withoutFollowUps(asked: TableEvent[], events: TableEvent[], tabl
   });
 }
 
+/** 608.2c: the overlay as a resolution's instructions up to number n leave it: without the effects of the later ones. */
+function overlaysByStep(evs: OverlayEvent[], all: RulesOverlay, make: (evs: OverlayEvent[]) => RulesOverlay): (n: number) => RulesOverlay {
+  const made = new Map<number, RulesOverlay>();
+  return (n) => {
+    const kept = evs.filter((e) => e.type !== 'effect' || (stepOf(e) ?? n) <= n);
+    if (kept.length === evs.length) return all;
+    if (!made.has(kept.length)) made.set(kept.length, make(kept));
+    return made.get(kept.length)!;
+  };
+}
+
 /** Take the last "tapped, then untapped" of a permanent that entered untapped out of what was recorded. */
 function neverTapped(iid: string): void {
   if (!recorder) return;
@@ -733,7 +744,8 @@ export function settle(
     for (const e of armor.overlayEvents) overlay = applyOverlay(overlay, e);
     // 614: replacement effects rewrite the events before they happen.
     const overlayOut: OverlayEvent[] = [];
-    const rctx = { view: { table: out.table, overlay }, behaviourOf, choose: options.choose, notes: out.notes, overlayOut, shuffles: [] as SeatId[], ...(options.rng ? { rng: options.rng } : {}) };
+    const rctx = { view: { table: out.table, overlay }, behaviourOf, choose: options.choose, notes: out.notes, overlayOut, shuffles: [] as SeatId[], ...(options.rng ? { rng: options.rng } : {}),
+      ...(overlayEv.some((e) => stepOf(e) !== undefined && e.type === 'effect') ? { overlayAt: overlaysByStep(overlayEv, overlay, withOverlayEvents) } : {}) };
     // The goldfish (solo table) isn't a seat: its life and poison live beside the table.
     const origins: number[] = [];
     let fish = replaceEvents(events, rctx, origins);

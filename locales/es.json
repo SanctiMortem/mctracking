@@ -2554,6 +2554,8 @@
       "castNow": "¿Lanzar {{card}} ahora, pagando sus costes?",
       "castNowExiled": "¿Lanzar {{card}} ahora, pagando sus costes? (se exilia en vez de ir al cementerio)",
       "entersAttacking": "Entra atacando: ¿a qué jugador?",
+      "cardEntersAttacking": "{{cards}} entra atacando: ¿a qué jugador?",
+      "cardEntersAttackingWalker": "{{cards}} entra atacando: ¿a qué jugador o planeswalker?",
       "entersAttackingWalker": "Entra atacando: ¿a qué jugador o planeswalker?",
       "tokenAttacks": "La ficha de {{token}} entra atacando: ¿a qué jugador o planeswalker?",
       "tokensAttack": "Las fichas de {{token}} entran atacando: ¿a qué jugador o planeswalker?",

@@ -47,7 +47,7 @@ const ordinalWord = (n: number) => ['first', 'second', 'third', 'fourth', 'fifth
 export function specWords(s: ObjectSpec | undefined, many = false): string {
   if (!s) return 'it';
   if (s.quantifier === 'this') return 'this';
-  if (s.quantifier === 'that') return many ? 'those cards' : 'it';
+  if (s.quantifier === 'that') return many ? 'those cards' : s.noun === 'permanent' ? 'that permanent' : 'it';
   if (s.quantifier === 'source_of_that') return 'that permanent';
   if (s.quantifier === 'chosen_this_way') return 'the chosen permanents';
   if (s.quantifier === 'one_of_those') {
@@ -147,7 +147,7 @@ export function amountWords(a: Amount | undefined): string {
   if (a === undefined) return 'some';
   if (typeof a === 'number' || a === 'X') return String(a);
   if ('countOf' in a) return `the number of ${a.countOf.quantifier === 'this' ? 'these' : specWords(a.countOf, true)}`;
-  if ('stat' in a && 'of' in a) return `${a.of.quantifier === 'this' ? "this card's" : a.of.quantifier === 'that' ? 'its' : `${specWords(a.of)}'s`} ${a.stat.replace('_', ' ')}`;
+  if ('stat' in a && 'of' in a) return `${a.of.quantifier === 'this' ? "this card's" : a.of.quantifier === 'that' && a.of.noun !== 'permanent' ? 'its' : `${specWords(a.of)}'s`} ${a.stat.replace('_', ' ')}`;
   if ('aggregate' in a) return `the ${a.aggregate} ${a.stat.replace('_', ' ')} among ${specWords(a.among, true)}`;
   if ('counters' in a) return typeof a.on === 'string' ? `the number of ${a.counters} counters ${a.on === 'you' ? 'you have' : `${whoWords(a.on)} has`}` : `the number of ${a.counters === 'any' ? '' : `${a.counters} `}counters on ${specWords(a.on)}`;
   // "the mana spent to cast it" names what it is about ("mana spent to cast is 0" said nothing of whom).
@@ -388,6 +388,9 @@ function becomesWords(x: Extract<Effect, { kind: 'becomes' }>): string {
   ].filter(Boolean).join(' ');
   return `${body}${body && extra ? ' ' : ''}${extra}`;
 }
+
+/** A card from whoever's graveyard it is: it goes to its owner's hand (400.3), not to yours. */
+export const anyGraveyard = (s: ObjectSpec): boolean => s.quantifier !== 'this' && s.quantifier !== 'that' && s.controller === undefined && s.owner === undefined && s.zone === 'graveyard';
 
 /** An ability something gains, told as the card would: `"{3}: attach this to …"`, `"equipped creature gets +3/+3"`. */
 function gainedWords(a: Ability): string {
@@ -651,7 +654,7 @@ function say(raw: Effect, st: WordsState): string {
       case 'return_from_graveyard': {
         const it = e.what.quantifier === 'this' || e.what.quantifier === 'that' || / from .*graveyards?\b/.test(what) ? what : `${what} from a graveyard`;
         const from = e.what.quantifier === 'this' ? ' from your graveyard' : '';
-        return `return ${it}${from} to ${e.to === 'battlefield' ? 'the battlefield' : e.to === 'hand' ? 'your hand' : `your ${String(e.to)}`}${stateWords(e)}`;
+        return `return ${it}${from} to ${e.to === 'battlefield' ? 'the battlefield' : e.to === 'hand' ? (anyGraveyard(e.what) ? `${isMany(e.what) ? 'their owners\'' : 'its owner\'s'} hand` : 'your hand') : `your ${String(e.to)}`}${stateWords(e)}`;
       }
       case 'add_mana': {
         const made = (e.produces ?? []).join(e.choice === 'one_of' ? ' or ' : '') || (e.choice ? `mana (${String(e.choice).replace(/_/g, ' ')})` : 'mana');
