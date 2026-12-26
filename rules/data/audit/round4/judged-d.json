@@ -1,0 +1,126 @@
+[
+ {
+  "id": "R4-084",
+  "verdict": "right",
+  "words": "Nothing tells the players that Gisela prevented 2 of the 3 damage to Gemstone Caverns; only the damage on the card shows it."
+ },
+ {
+  "id": "R4-085",
+  "verdict": "right",
+  "words": "After the change of name, the log and the questions still say The Irencrag (attached, sacrificed) instead of Everflame, Heroes' Legacy."
+ },
+ {
+  "id": "R4-086",
+  "verdict": "right",
+  "words": "The target question for Boros Charm opens with 'any target' although only players and planeswalkers are legal and offered. Also seen in R4-101."
+ },
+ {
+  "id": "R4-087",
+  "verdict": "right",
+  "words": "No line says that the regeneration shield was made; only its use is noted."
+ },
+ {
+  "id": "R4-088",
+  "verdict": "right",
+  "words": "Both triggers are labelled with the attacker (Lab Bear), not with the creature with defender that blocked, so the two can't be told apart."
+ },
+ {
+  "id": "R4-089",
+  "verdict": "right",
+  "words": "Ojer Taq's return is logged as three events (put, transformed, tapped) though it enters already transformed and tapped. The emblem's name is in lower case in the question."
+ },
+ {
+  "id": "R4-090",
+  "verdict": "right",
+  "words": "The target text of Haywire Mite says 'noncreature' twice in a row and leaves the enchantment's condition unclear; what it offers is right."
+ },
+ {
+  "id": "R4-091",
+  "verdict": "right",
+  "words": "The log says the Student was put in and then tapped and then became a copy; it enters that way at once (the note says so)."
+ },
+ {
+  "id": "R4-092",
+  "verdict": "expected_wrong",
+  "why": "My expectation called the crewed Smuggler's Copter a 3/3. Once crewed it is an artifact creature other than Unctus under your control, so Unctus's bonus makes it 4/4, as the engine shows (611.3a, 613.4c, 702.122a). Every other fact happened as expected.",
+  "words": "The cast line names Variable Chaser, not Arc of Fortune; the note that follows names the right spell."
+ },
+ {
+  "id": "R4-093",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-094",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-095",
+  "verdict": "right",
+  "words": "The remembered order gave 4 again at the second placement, as the note had announced; variant b shows that the player can have it asked again and get 3."
+ },
+ {
+  "id": "R4-096",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-097",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-098",
+  "verdict": "right",
+  "words": "The text for Yedora says the card returns and then becomes a Forest; it is a Forest as it enters."
+ },
+ {
+  "id": "R4-099",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-100",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-101",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-102",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-103",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-104",
+  "verdict": "right",
+  "words": "The trigger's target text says 'a graveyard' without saying it is the defending player's; only the right cards are offered."
+ },
+ {
+  "id": "R4-105",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-106",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-107",
+  "verdict": "wrong",
+  "why": "Only the public log is at fault. When Tyvar's first ability resolves ('first ability resolved'), the log says Tyvar was tapped, but he was already tapped from attacking, and only an untapped permanent can be tapped (701.26a): that event didn't happen. The board, the indestructible, the locked +5/+5 and the life totals are all right."
+ },
+ {
+  "id": "R4-108",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-109",
+  "verdict": "right",
+  "words": "The log says three Human tokens were created but not that they are attacking, nor whom each attacks."
+ },
+ {
+  "id": "R4-110",
+  "verdict": "right",
+  "words": "The trigger's question says 'any number' and adds the limit of one per player only at the end."
+ }
+]
