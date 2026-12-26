@@ -7,6 +7,7 @@ import type { TableState } from '@/game/types';
 import type { Cost } from '../behaviour/types';
 import { describeCost } from './altCosts';
 import { revealWords } from './replace';
+import { cardFront } from './halves';
 import type { BehaviourOf } from './run';
 
 export type FaceDownHow = 'morph' | 'megamorph' | 'disguise' | 'manifest' | 'cloak';
@@ -16,7 +17,9 @@ export function faceUpCost(table: TableState, behaviourOf: BehaviourOf, iid: str
   if (!c) return null;
   const def = table.defs[c.defId];
   // 701.40b: a creature card's mana cost (107.3: an X in it is 0 here).
-  const mana = (how === 'manifest' || how === 'cloak') && /\bCreature\b/.test((def?.typeLine ?? '').split(' — ')[0]) && def?.manaCost ? { cost: def.manaCost.replace(/\{X\}/g, '') || '{0}', how } : null;
+  // (Its front face or permanent half is what the card is, 712.8a, 716.4.)
+  const front = cardFront(def);
+  const mana = (how === 'manifest' || how === 'cloak') && /\bCreature\b/.test(front.typeLine.split(' — ')[0]) && front.manaCost ? { cost: front.manaCost.replace(/\{X\}/g, '') || '{0}', how } : null;
   const b = behaviourOf(c.copyOf ?? c.defId);
   for (const a of b?.faces[0]?.abilities ?? []) {
     if (a.kind !== 'keyword') continue;

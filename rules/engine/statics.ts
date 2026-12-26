@@ -9,6 +9,7 @@ import type { Ability, CardBehaviour, ObjectSpec, ReplacementEffect, StaticEffec
 import { charsFor, printedKeywords, type CharsOf } from './characteristics';
 import type { RulesOverlay } from '../state/overlay';
 import { evalCondition } from './conditions';
+import { publicName } from '@/game/faceDown';
 import { defIdOf, fitsObject, objInfo, offTheBattlefield, rememberedTable, rememberTable, type ObjInfo, type Perspective } from './objects';
 import type { BehaviourOf, EngineView } from './run';
 import { oncePerMoment } from './viewCache';
@@ -152,7 +153,7 @@ function listStatics(view: EngineView, behaviourOf: BehaviourOf, includeUncertai
     const made = e.source ? table.cards[e.source] : undefined;
     // "… attacks you / a player other than you if able" (508.1d): "you" is the effect's controller, not the creature's.
     const ruleBy = e.rule.kind === 'must' && (e.rule as { whom?: string }).whom && e.by !== undefined ? e.by : undefined;
-    out.push({ sourceIid: e.iid, controller: ruleBy ?? table.cards[e.iid]?.controller ?? 0, attachedTo: null, effect: { ...e.rule, what: { quantifier: 'this' } } as StaticEffect, timestamp: effectTimestamp(e.seq), certain: true, fromEffect: true, ...(made ? { sourceName: table.defs[made.defId]?.name } : {}) });
+    out.push({ sourceIid: e.iid, controller: ruleBy ?? table.cards[e.iid]?.controller ?? 0, attachedTo: null, effect: { ...e.rule, what: { quantifier: 'this' } } as StaticEffect, timestamp: effectTimestamp(e.seq), certain: true, fromEffect: true, ...(made ? { sourceName: publicName(table, made.iid) } : {}) });
   }
   // Static abilities a permanent was given along with a new shape ("becomes an Equipment … with 'Equipped
   // creature gets +3/+3'"): its own from then on, though it lost the others (so: kept like an effect's rule).

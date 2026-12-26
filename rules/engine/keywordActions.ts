@@ -12,7 +12,8 @@ import { askKey } from '../stack/ask';
 import type { SeatId } from '@/game/types';
 import type { Effect, ObjectSpec } from '../behaviour/types';
 import { customTokenDef } from '@/game/actions';
-import { EARTHBEND_TARGET, type KeywordHelpers } from '../stack/resolve';
+import { EARTHBEND_TARGET, spellAsCast, type KeywordHelpers } from '../stack/resolve';
+import { cardFront } from './halves';
 import { defIdOf, objInfo } from './objects';
 import { armyTokenDef, predefinedTokenDef } from './tokens';
 import { dungeonNamed, dungeons, isLastRoom } from './designations';
@@ -26,13 +27,13 @@ const isLandCard = (h: KeywordHelpers, iid: string) => {
   const c = h.table.cards[iid];
   const d = c && h.table.defs[defIdOf(c)];
   // A card's characteristics in the library are its front face's (711.4a / 712.8a).
-  const tl = d?.faces?.[0]?.typeLine ?? d?.typeLine ?? '';
+  const tl = cardFront(d).typeLine;
   return /\bland\b/i.test(tl.split(' — ')[0]);
 };
 /** Has this subtype now (after layers when the caller gave them; the resolver's own matcher ignores subtypes). */
 const hasSubtype = (h: KeywordHelpers, iid: string, sub: string) => {
   const c = h.table.cards[iid];
-  const tl = h.ctx.charsOf?.(iid)?.typeLine ?? (c && h.table.defs[defIdOf(c)]?.typeLine) ?? '';
+  const tl = h.ctx.charsOf?.(iid)?.typeLine ?? (c && objInfo(h.table, iid)?.typeLine) ?? '';
   return (tl.split(' — ')[1] ?? '').split(' ').some((x) => x.toLowerCase() === sub.toLowerCase());
 };
 const nameOf = (h: KeywordHelpers, iid: string) => publicName(h.table, iid, 'that card');
@@ -84,13 +85,20 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
         const c = iid ? h.table.cards[iid] : undefined;
         const d = c ? h.table.defs[defIdOf(c)] : undefined;
         if (!d) return null;
+        const own = objInfo(h.table, iid!)?.manaValue;
+        if (typeof own === 'number') return own;
         if (typeof d.manaValue === 'number') return d.manaValue;
         // 202.3: from the mana cost (X is 0 off the stack; {2/W} counts 2); a card with no cost is 0.
         const cost = d.faces?.[0] && 'manaCost' in d.faces[0] ? (d.faces[0] as { manaCost?: string }).manaCost ?? d.manaCost : d.manaCost;
         return [...(cost ?? '').matchAll(/\{([^}]+)\}/g)].reduce((t, [, sym]) => t + (/^\d+$/.test(sym) ? Number(sym) : sym === 'X' ? 0 : /^2\//.test(sym) ? 2 : 1), 0);
       };
       const src = h.item.source.iid;
-      const mv = name === 'exile_until_cast' ? (e.amount !== undefined ? h.amount(e.amount) : null) : src ? objInfo(h.table, src)?.manaValue ?? mvOf(src) : null;
+      // 702.85a: "this spell's mana value": of the half or face cast, X and all (202.3e, 709.3b), as it last was if it has left the stack.
+      const castValue = (iid: string) => {
+        const spell = h.ctx.stackItems?.find((x) => x.kind === 'spell' && !x.copy && x.source.iid === iid);
+        return (spell && spellAsCast(h.table, spell)?.manaValue) ?? h.item.context?.lki?.manaValue;
+      };
+      const mv = name === 'exile_until_cast' ? (e.amount !== undefined ? h.amount(e.amount) : null) : src ? castValue(src) ?? objInfo(h.table, src)?.manaValue ?? mvOf(src) : null;
       if (mv === null || mv === undefined) return h.manual(name === 'cascade' ? 'cascade (the spell\'s mana value is unknown)' : 'exile cards from the top of your library until one fits (the mana value to stay under is unknown)');
       const label = name === 'cascade' ? 'cascade' : h.item.source.name;
       const lib = h.library[h.me] ?? [];

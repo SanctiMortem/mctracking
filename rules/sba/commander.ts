@@ -40,7 +40,8 @@
 import { currentPT, type RulesOverlay } from '../state/overlay';
 import type { CardDef, CardInstance, SeatId, TableEvent, TableState } from '@/game/types';
 import { permanentQualities, qualityHit, qualityWords } from '../engine/protection';
-import { faceDownName } from '@/game/faceDown';
+import { faceDownName, publicName } from '@/game/faceDown';
+import { ownTypeLine } from '../engine/halves';
 
 /** Commander identity across zone changes: the owner's seat plus the card definition. */
 export type CommanderKey = `${number}:${string}`;
@@ -72,6 +73,8 @@ export interface SbaOptions {
   toughnessOf?: (iid: string) => number | null;
   /** Type line now, after layers (a non-legendary token copy of a legend, 707.9b); printed when omitted. */
   typeLineOf?: (iid: string) => string | null;
+  /** Colours and mana value now, after copies, faces and layers (702.16c: protection from a colour an Aura was given); printed when omitted. */
+  qualityOf?: (iid: string) => { colors: string[]; manaValue?: number } | null;
   /** Name now, after copy and renaming effects (201.2a: the legend rule compares current names); printed when omitted. */
   nameOf?: (iid: string) => string | null | undefined;
   /** Check 704.5m (an Aura attached to nothing goes to the graveyard): the rules engine attaches Auras. */
@@ -118,7 +121,7 @@ export const COMMANDER_DAMAGE_LIMIT = 21;
 function visible(state: TableState, card: CardInstance, def: CardDef): { name: string; typeLine: string } {
   if (card.faceDown) return { name: faceDownName(state, card.iid) ?? 'A face-down creature', typeLine: 'Creature' };
   const face = def.faces?.[card.faceIndex];
-  return { name: face?.name ?? def.name, typeLine: face?.typeLine ?? def.typeLine ?? '' };
+  return { name: publicName(state, card.iid, def.name), typeLine: face?.typeLine ?? ownTypeLine(def) };
 }
 
 /** A pattern per card type asked for (every permanent is asked about several of them at each check). */
@@ -267,10 +270,10 @@ export function checkCommanderStateBasedActions(state: TableState, options: SbaO
         const host = state.cards[card.attachedTo];
         const kws = options.keywordsOf(card.attachedTo);
         const hit = host && kws.some((k) => k.startsWith('protection from'))
-          ? qualityHit(permanentQualities({ table: state, overlay: options.overlay }, kws, card.attachedTo, 'protection'), { colors: card.faceDown ? [] : def.colors ?? [], typeLine: options.typeLineOf?.(iid) ?? face.typeLine, controller: card.controller, manaValue: card.faceDown ? 0 : def.manaValue ?? undefined }, host.controller)
+          ? qualityHit(permanentQualities({ table: state, overlay: options.overlay }, kws, card.attachedTo, 'protection'), { colors: card.faceDown ? [] : def.colors ?? [], manaValue: card.faceDown ? 0 : def.manaValue ?? undefined, ...(options.qualityOf?.(iid) ?? {}), typeLine: options.typeLineOf?.(iid) ?? face.typeLine, controller: card.controller }, host.controller)
           : null;
         if (hit) {
-          const hostName = faceDownName(state, card.attachedTo) ?? state.defs[host.copyOf ?? host.defId]?.name ?? 'that permanent';
+          const hostName = publicName(state, card.attachedTo, 'that permanent');
           const reason = `${hostName} has protection from ${qualityWords(hit)}: ${face.name} can't be attached to it`;
           if (/\bAura\b/.test(face.typeLine.split(' — ')[1] ?? '')) {
             out.push({ kind: 'to_graveyard', iid, owner: card.owner, cause: 'unattached_aura', rule: '704.5m', reason, events: [{ type: 'move', seat: card.owner, iids: [iid], to: 'graveyard' }], optional: false });
@@ -351,7 +354,7 @@ export function checkCommanderStateBasedActions(state: TableState, options: SbaO
         const card = state.cards[iid];
         out.push({
           kind: 'to_graveyard', iid, owner: card.owner, cause: 'world_rule', rule: '704.5k',
-          reason: `${state.defs[card.copyOf ?? card.defId]?.name ?? 'A permanent'}: only the newest world permanent stays`,
+          reason: `${publicName(state, iid, 'A permanent')}: only the newest world permanent stays`,
           events: [{ type: 'move', seat: card.owner, iids: [iid], to: 'graveyard' }], optional: false,
         });
       }

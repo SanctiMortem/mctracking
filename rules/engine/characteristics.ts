@@ -258,7 +258,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
       return ch?.[key] ?? m;
     });
   };
-  const nameOf = (iid: string | null | undefined) => (iid ? table.defs[table.cards[iid]?.defId]?.name ?? undefined : undefined);
+  const nameOf = (iid: string | null | undefined) => (iid && table.cards[iid] ? publicName(table, iid) : undefined);
   const warnings: string[] = [];
   const iids = table.players.flatMap((p) => p.zones.battlefield);
   const work = new Map<string, Work>();
@@ -321,7 +321,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
   const equippedByOwn = new Set<string>();
   for (const x of iids) {
     const att = table.cards[x].attachedTo;
-    if (att && table.cards[att] && table.cards[x].controller === table.cards[att].controller && /\b(Equipment|Aura)\b/.test(table.defs[defIdOf(table.cards[x])]?.typeLine ?? '')) equippedByOwn.add(att);
+    if (att && table.cards[att] && table.cards[x].controller === table.cards[att].controller && work.get(x)!.subtypes.some((t) => /^(Equipment|Aura)$/i.test(t))) equippedByOwn.add(att);
   }
   const modifiedSet = new Set(iids.filter((iid) => equippedByOwn.has(iid) || Object.values(table.cards[iid].counters).some((n) => n > 0)));
   // A permanent as the layers have made it so far. Every static looks at every permanent, and most looks find
@@ -384,7 +384,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
   const began = new Map<ActiveStatic, Set<string>>();
   const apply = (s: ActiveStatic, kinds: StaticEffect['kind'][], fn: (w: Work, iid: string) => void) => {
     if (!kinds.includes(s.effect.kind)) return;
-    if (!s.certain) { warnings.push(`${table.defs[table.cards[s.sourceIid]?.defId]?.name}: a condition the engine can't check`); return; }
+    if (!s.certain) { warnings.push(`${publicName(table, s.sourceIid, 'an effect')}: a condition the engine can't check`); return; }
     const what = 'what' in s.effect ? (s.effect.what as ObjectSpec | undefined) : undefined;
     // "This creature …" covers its source only, "equipped / enchanted creature" what it's attached to: no
     // need to check every permanent on the battlefield against it (most statics are one of these).
@@ -396,7 +396,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     if (now) began.set(s, now);
     for (const iid of set ?? (only === undefined ? iids : only && work.has(only) ? [only] : [])) {
       const m = set ? true : covers(what, info(iid), s);
-      if (m === null) { warnings.push(`${table.defs[table.cards[s.sourceIid]?.defId]?.name}: check whether it affects ${publicName(table, iid)}`); continue; }
+      if (m === null) { warnings.push(`${publicName(table, s.sourceIid, 'an effect')}: check whether it affects ${publicName(table, iid)}`); continue; }
       if (m) { now?.add(iid); changing = iid; fn(work.get(iid)!, iid); changing = null; seen.delete(iid); }
     }
   };

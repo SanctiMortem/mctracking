@@ -73,11 +73,17 @@ export function shownDef(state: TableState, card: { defId: string; copyOf?: stri
   return (card.copyOf && !card.faceDown ? state.defs[card.copyOf] : undefined) ?? state.defs[card.defId];
 }
 
-/** The name everyone may read: the card's name, or "Face-down creature N". */
+/** The name a face-up card has now: the card it is a copy of (707.2), the face that is up when that is the back one (712.6). */
+function nameNow(state: TableState, c: { defId: string; copyOf?: string; faceIndex?: number }): string | undefined {
+  const d = shownDef(state, c);
+  return (c.faceIndex ? d?.faces?.[c.faceIndex]?.name : undefined) ?? d?.name;
+}
+
+/** The name everyone may read: the name the card has now, or "Face-down creature N". */
 export function publicName(state: TableState, iid: string, fallback = 'a card'): string {
   const c = state.cards[iid];
   if (!c) return fallback;
-  return faceDownName(state, iid) ?? state.defs[c.defId]?.name ?? fallback;
+  return faceDownName(state, iid) ?? nameNow(state, c) ?? fallback;
 }
 
 /**
@@ -88,7 +94,7 @@ export function viewerName(state: TableState, iid: string, fallback = 'a card'):
   const c = state.cards[iid];
   if (!c) return fallback;
   const fd = faceDownName(state, iid);
-  if (!fd) return state.defs[c.defId]?.name ?? fallback;
+  if (!fd) return nameNow(state, c) ?? fallback;
   const real = state.defs[c.defId];
   return real && real.id !== HIDDEN_DEF_ID ? `${fd} (${real.name})` : fd;
 }

@@ -15,6 +15,7 @@ import type { MayPlay } from '../state/overlay';
 import type { StackItem } from '../stack/stack';
 import { cardPT, charsFor, printedKeywords } from './characteristics';
 import { evalCondition } from './conditions';
+import { partInfo, type SpellPart } from './halves';
 import { defIdOf, fitsObject, objInfo, type ObjInfo } from './objects';
 import { playerUntargetable as playerProtected, type QualitySource } from './protection';
 import type { BehaviourOf, EngineView } from './run';
@@ -94,11 +95,13 @@ const zoneOfCard = (view: EngineView, iid: string): ZoneId | null => {
  * ("noncreature spells", "green spells you control", "spells cast from anywhere but a hand")?
  * null: the description uses something the engine can't check.
  */
-function spellFits(view: EngineView, what: ObjectSpec | undefined, iid: string, caster: SeatId, s: ActiveStatic, from: ZoneId | null, byWho: boolean): boolean | null {
+function spellFits(view: EngineView, what: ObjectSpec | undefined, iid: string, caster: SeatId, s: ActiveStatic, from: ZoneId | null, byWho: boolean, part?: SpellPart): boolean | null {
   if (!what) return true;
   if (what.quantifier === 'this') return iid === s.sourceIid;
-  const o = objInfo(view.table, iid);
-  if (!o) return null;
+  const card = objInfo(view.table, iid);
+  if (!card) return null;
+  // 709.3b, 712.8c: the half or face cast, and how it is cast, is what the spell is.
+  const o = part ? { ...card, ...partInfo(part) } : card;
   if (what.castFrom && (!from || !what.castFrom.includes(from as never))) return false;
   if (what.notCastFrom && from && what.notCastFrom.includes(from as never)) return false;
   if ((what.castFrom || what.notCastFrom) && !from) return null;
@@ -137,12 +140,12 @@ export interface Verdict {
  * can't cast spells this turn", "can't cast noncreature spells", "can't cast spells from anywhere
  * other than their hands")? 101.2: a "can't" beats every permission.
  */
-export function castVerdict(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, from?: ZoneId | null): Verdict {
+export function castVerdict(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, from?: ZoneId | null, /** What is cast of the card, when it isn't the card as printed (rules/engine/halves.ts). */ part?: SpellPart): Verdict {
   const zone = from ?? zoneOfCard(view, iid);
   let check: string | undefined;
   // 205.4e: a legendary instant or sorcery can be cast only by a player who controls a legendary creature or planeswalker.
   const mine = view.table.cards[iid];
-  const tl = (mine ? view.table.defs[mine.copyOf ?? mine.defId]?.typeLine ?? '' : '').split(' — ')[0];
+  const tl = (part?.typeLine ?? (mine ? objInfo(view.table, iid)?.typeLine : '') ?? '').split(' — ')[0];
   if (/\bLegendary\b/.test(tl) && /\b(Instant|Sorcery)\b/.test(tl)) {
     const chars = charsFor(view, behaviourOf);
     const ok = view.table.players.flatMap((p) => p.zones.battlefield).some((x) => { const c = chars(x); return !!c && c.controller === seat && /\bLegendary\b/.test(c.typeLine.split(' — ')[0]) && /\b(Creature|Planeswalker)\b/.test(c.typeLine.split(' — ')[0]); });
@@ -151,7 +154,7 @@ export function castVerdict(view: EngineView, behaviourOf: BehaviourOf, seat: Se
   for (const s of cants(view, behaviourOf, ['cast_spells'])) {
     const e = s.effect;
     if (e.who ? !whoCoversSeat(e.who, seat, s.controller) : false) continue;
-    const fit = spellFits(view, e.what, iid, seat, s, zone, !!e.who);
+    const fit = spellFits(view, e.what, iid, seat, s, zone, !!e.who, part);
     if (fit === false) continue;
     const words = `${spellWords(e.what)}${whenWords(view, s)}`;
     if (fit === null) { check ??= `${ruleSource(view, s)} may stop this: check whether it's one of the ${words} it forbids`; continue; }

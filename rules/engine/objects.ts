@@ -6,7 +6,7 @@
  * Returns null when the description uses something the engine can't check
  * yet; callers treat null as "ask the players", never as yes or no.
  */
-import { costColors, halfManaValue, isModalDfc, ownName, ownTypeLine, roomNow } from './halves';
+import { bestowedLine, cardFront, costColors, halfManaValue, isModalDfc, ownName, ownTypeLine, roomNow } from './halves';
 import type { CardInstance, SeatId, TableState } from '@/game/types';
 
 /** The definition a card's characteristics come from: what it copies (layer 1, 707.2), else itself. */
@@ -485,7 +485,7 @@ function attachedTo(iid: string | undefined): string[] | null {
     const c = t.cards[x];
     if (!c || c.attachedTo !== iid) continue;
     const d = t.defs[defIdOf(c)];
-    out.push(c.faceDown ? 'Creature' : d?.faces?.[c.faceIndex]?.typeLine ?? d?.typeLine ?? '');
+    out.push(c.faceDown ? 'Creature' : c.chosen?.bestowed ? bestowedLine(d?.typeLine ?? '') : d?.faces?.[c.faceIndex]?.typeLine ?? ownTypeLine(d));
   }
   return out;
 }
@@ -495,7 +495,7 @@ function nameOnTable(iid: string | null | undefined): string | null {
   const c = iid ? choiceTable?.cards[iid] : undefined;
   const d = c && choiceTable?.defs[defIdOf(c)];
   if (!c || !d) return null;
-  return c.faceDown ? '' : d.faces?.[c.faceIndex]?.name ?? d.name;
+  return c.faceDown ? '' : d.faces?.[c.faceIndex]?.name ?? ownName(d);
 }
 
 /** A snapshot of a card on the table, with power/toughness and keywords if the caller knows them. */
@@ -524,7 +524,7 @@ export function objInfo(
     isToken: c.isToken, tapped: c.tapped, commander: c.commander === true, faceDown: c.faceDown === true, counters: c.counters, colors: c.faceDown ? [] : room ? room.colors : backColors ?? d.colors ?? [],
     // 202.3a: an object with no mana cost has mana value 0 (a land whose card data gives no number).
     ...(c.faceDown ? { manaValue: 0 } : room ? { manaValue: room.manaValue } : backValue !== null ? { manaValue: backValue } : typeof d.manaValue === 'number' ? { manaValue: d.manaValue } : !d.manaCost && !(face as { manaCost?: string | null } | undefined)?.manaCost ? { manaValue: 0 } : {}),
-    ...(c.faceDown ? {} : room ? { hasXInCost: false, manaCost: room.manaCost } : back ? { hasXInCost: false, manaCost: (isModalDfc(d) ? backCost : null) ?? '' } : { hasXInCost: /\{X\}/.test(d.manaCost ?? ''), manaCost: d.manaCost ?? '' }),
+    ...(c.faceDown ? {} : room ? { hasXInCost: false, manaCost: room.manaCost } : back ? { hasXInCost: false, manaCost: (isModalDfc(d) ? backCost : null) ?? '' } : { hasXInCost: /\{X\}/.test(cardFront(d).manaCost ?? ''), manaCost: cardFront(d).manaCost ?? '' }),
     ...(c.isToken && c.chosen?.createdWith ? { createdWith: c.chosen.createdWith } : {}),
     // "cards exiled with this": the engine notes the exiling permanent on the card while it stays in exile.
     ...(c.chosen?.exiledWith ? { exiledWith: [c.chosen.exiledWith] } : {}),

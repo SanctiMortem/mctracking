@@ -176,7 +176,7 @@ export function describe(before: TableState, event: TableEvent, was?: { zone: Zo
       return `Revealed ${names(before, event.iids, true)}`;
     case 'become_copy':
       return event.of === null
-        ? `${cardName(before, event.iid)} is no longer a copy`
+        ? `${before.defs[before.cards[event.iid]?.defId ?? '']?.name ?? cardName(before, event.iid)} is no longer a copy` // its own name again (707.2)
         : `${cardName(before, event.iid)} became a copy of ${before.defs[event.of]?.name ?? 'a card'}`;
     case 'search_library': {
       if (!event.found.length) return 'Searched their library and found nothing';

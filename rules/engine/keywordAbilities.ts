@@ -28,6 +28,7 @@ import type { BehaviourOf, EngineView } from './run';
 import { customTokenDef } from '@/game/actions';
 import { publicName } from '@/game/faceDown';
 import { askKey, kindOf, word } from '../stack/ask';
+import { castPart, partInfo, type SpellPart } from './halves';
 
 export type KeywordAbility = Extract<Ability, { kind: 'keyword' }>;
 
@@ -436,21 +437,19 @@ const TYPE_WORDS = ['artifact', 'creature', 'enchantment', 'instant', 'sorcery',
  * qualities the engine can judge: colours, monocolored / multicolored, card types, and "activated and
  * triggered abilities" (any ability, not a spell). Any other quality is left to the players (no).
  */
-export function hexproofFrom(table: TableState, iid: string, keywords: string[], item: { kind: string; source: { iid: string | null } }): boolean {
+export function hexproofFrom(table: TableState, iid: string, keywords: string[], item: { kind: string; source: { iid: string | null } }, /** What its source, or the spell as it is cast, is now (113.7, 709.3b). */ of: { colors: string[]; typeLine: string } | null): boolean {
   const qualities: string[] = [];
   for (const k of keywords) { const m = k.toLowerCase().match(/^hexproof from (.+)$/); if (m) qualities.push(m[1]); }
   if (keywords.some((k) => k.toLowerCase() === 'hexproof from')) for (const m of printedText(table, iid).matchAll(/hexproof from ([^\n(.]+)/gi)) qualities.push(m[1].toLowerCase().trim());
   if (!qualities.length) return false;
-  const src = item.source.iid ? table.cards[item.source.iid] : undefined;
-  const def = src ? table.defs[defIdOf(src)] : undefined;
-  const colors = new Set(def?.colors ?? []);
-  const types = (def?.faces?.[src?.faceIndex ?? 0]?.typeLine ?? def?.typeLine ?? '').split(' — ')[0].toLowerCase();
+  const colors = new Set(of?.colors ?? []);
+  const types = (of?.typeLine ?? '').split(' — ')[0].toLowerCase();
   const ability = item.kind !== 'spell';
   for (const q of qualities) {
     // "activated and triggered abilities": any ability of those kinds (a loyalty ability is activated).
     if (/abilities$/.test(q)) { if (ability && (q === 'abilities' || (/activated/.test(q) && item.kind === 'activated') || (/triggered/.test(q) && item.kind === 'triggered'))) return true; continue; }
     for (const part of q.split(/,? and from |,? and |, from |, /).map((x) => x.replace(/^from /, '').trim()).filter(Boolean)) {
-      if (!def) continue;
+      if (!of) continue;
       if (COLOR_WORDS[part] && colors.has(COLOR_WORDS[part])) return true;
       if (part === 'each color' && colors.size > 0) return true;
       if (part === 'multicolored' && colors.size > 1) return true;
@@ -467,14 +466,15 @@ export function hexproofFrom(table: TableState, iid: string, keywords: string[],
  * players can't cast spells or activate abilities that aren't mana abilities (special actions and
  * triggers go on as usual, 702.61b).
  */
-export function splitSecondOnStack(table: TableState, stack: { items: { kind: string; source: { iid: string | null; name: string }; ability: { face: number; index: number } | null; cast?: { splitSecond?: boolean }; copy?: boolean }[] }, behaviourOf: BehaviourOf): string | null {
+export function splitSecondOnStack(table: TableState, stack: { items: { kind: string; source: { iid: string | null; name: string }; ability: { face: number; index: number } | null; cast?: { splitSecond?: boolean; half?: 0 | 1 | 'fuse'; face?: number; alt?: string }; copy?: boolean }[] }, behaviourOf: BehaviourOf): string | null {
   for (const it of stack.items) {
     if (it.kind !== 'spell' || !it.source.iid) continue;
     if (it.cast?.splitSecond && !it.copy) return it.source.name; // given as it was cast
     const c = table.cards[it.source.iid];
     if (!c || c.faceDown) continue;
     const b = behaviourOf(defIdOf(c));
-    const face = b?.faces[it.ability?.face ?? 0] ?? b?.faces[0];
+    // (A permanent spell has no spell ability to say its face: the part cast does, 712.8c.)
+    const face = b?.faces[it.ability?.face ?? castPart(table.defs[defIdOf(c)], it.cast)?.face ?? 0] ?? b?.faces[0];
     if (face?.abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'split second')) return it.source.name;
   }
   return null;
@@ -575,14 +575,16 @@ export function keywordEntryEvents(
 export function grantedSpellKeywords(
   view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, b: CardBehaviour | null, x = 0,
   /** What the cast knows about the spell (where it was cast from, whose mana paid) and the spells its controller cast earlier this turn. */
-  spell: { info?: Partial<ObjInfo>; earlier?: ObjInfo[] } = {},
+  spell: { info?: Partial<ObjInfo>; earlier?: ObjInfo[]; /** The part of the card being cast (a half, a back face, bestowed, prototyped). */ part?: SpellPart } = {},
 ): { behaviour: CardBehaviour | null; keywords: string[] } {
   const card = view.table.cards[iid];
   const def = card ? view.table.defs[defIdOf(card)] : undefined;
-  const printed = (b?.faces[0]?.abilities ?? []).flatMap((a) => (a.kind === 'keyword' ? [a.name.toLowerCase()] : []));
+  const face = spell.part?.face ?? 0;
+  const printed = (b?.faces[face]?.abilities ?? []).flatMap((a) => (a.kind === 'keyword' ? [a.name.toLowerCase()] : []));
   if (!card || !def) return { behaviour: b, keywords: printed };
-  const base = objInfo(view.table, iid);
-  const xs = (def.manaCost ?? '').match(/\{X\}/g)?.length ?? 0;
+  const card0 = objInfo(view.table, iid);
+  const base = card0 && spell.part ? { ...card0, ...partInfo(spell.part) } : card0;
+  const xs = (base?.manaCost ?? '').match(/\{X\}/g)?.length ?? 0;
   const me = base ? { ...base, controller: seat, manaValue: (base.manaValue ?? def.manaValue ?? 0) + x * xs, ...(spell.info ?? {}) } : null;
   const given: string[] = [];
   if (me) for (const s of liveStatics(view, behaviourOf)) {
@@ -597,7 +599,7 @@ export function grantedSpellKeywords(
   given.push(...once);
   if (!extra.length) return { behaviour: b, keywords: [...new Set([...printed, ...given])] };
   const from: CardBehaviour = b ?? ({ oracleId: card.defId, name: def.name, faces: [{ name: def.name, abilities: [] }], source: 'reader', version: 1, schema: 1 } as CardBehaviour);
-  return { behaviour: { ...from, faces: from.faces.map((f, k) => (k === 0 ? { ...f, abilities: [...f.abilities, ...extra] } : f)) } as CardBehaviour, keywords: [...new Set([...printed, ...given])] };
+  return { behaviour: { ...from, faces: from.faces.map((f, k) => (k === face ? { ...f, abilities: [...f.abilities, ...extra] } : f)) } as CardBehaviour, keywords: [...new Set([...printed, ...given])] };
 }
 
 // ─── Granted keywords ─────────────────────────────────────────────────────────
@@ -702,7 +704,7 @@ export function grantedListeners(view: EngineView, behaviourOf: BehaviourOf, lis
 
 type KeywordEffect = Extract<Effect, { kind: 'keyword_action' }>;
 const seatName = (h: KeywordHelpers, seat: SeatId) => h.table.players[seat]?.name ?? 'A player';
-const cardName = (h: KeywordHelpers, iid: string) => h.table.defs[h.table.cards[iid]?.defId]?.name ?? 'that card';
+const cardName = (h: KeywordHelpers, iid: string) => publicName(h.table, iid, 'that card');
 
 /**
  * Resolve a keyword ability's own action (the effects above that say `keyword_action`). True when

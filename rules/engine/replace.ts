@@ -26,6 +26,7 @@ import type { Continuous, OverlayEvent } from '../state/overlay';
 import { choiceOptions, optionSaid, type Answer, type Question } from '../stack/resolve';
 import { charsFor, type Chars } from './characteristics';
 import { evalAmount, evalCondition } from './conditions';
+import { cardFront } from './halves';
 import { defIdOf, fitsObject, objInfo, singly, type ObjInfo, groupWords } from './objects';
 import { drawInsteadOf, drawQuestion, insteadEvents, revealTo, type DrawInstead } from './drawInstead';
 import { defaultRng, shuffled, type Rng } from '@/game/actions';
@@ -785,7 +786,7 @@ function destination(iid: string, to: Extract<TableEvent, { type: 'move' }>['to'
   const chars = fromBattlefield ? charsFor(ctx.view, ctx.behaviourOf)(iid) : null;
   const d = table.defs[defIdOf(card)];
   // (A spell cast by a player who doesn't own the card is controlled by its caster until it leaves the stack.)
-  const obj: ObjInfo = chars ?? { iid, name: d?.name, controller: card.chosen?.castBy !== undefined ? Number(card.chosen.castBy) : card.owner, owner: card.owner, typeLine: d?.typeLine ?? '', isToken: card.isToken };
+  const obj: ObjInfo = chars ?? { iid, name: cardFront(d).name, controller: card.chosen?.castBy !== undefined ? Number(card.chosen.castBy) : card.owner, owner: card.owner, typeLine: cardFront(d).typeLine, isToken: card.isToken };
   // "If it would die this turn, exile it instead" (614.6): a one-shot replacement a resolved spell put on this object (700.4: dies).
   if (fromBattlefield && /\b(creature|planeswalker)\b/i.test(obj.typeLine) && (ctx.view.overlay.effects ?? []).some((x) => x.kind === 'exile_if_dies' && x.iid === iid)) {
     ctx.notes.push(`${nameOf(table, iid)} would die: it's exiled instead`);
@@ -1086,7 +1087,7 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
         me = charsFor({ table: apply(table, becomes), overlay }, ctx.behaviourOf)(iid) ?? me;
         todo.splice(todo.indexOf(r) + 1, 0, ...(ctx.behaviourOf(defIdOf(target))?.faces[target.faceIndex]?.abilities ?? []).flatMap((a) => (a.kind === 'replacement' && a.effect.kind !== 'enters_as_copy' ? [{ ...r, effect: a.effect }] : [])));
         if (/\bsaga\b/i.test(me.typeLine) && !/\bsaga\b/i.test(printedMe.typeLine)) out.push({ type: 'counter', seat: c.controller, iid, kind: 'lore', delta: 1 });
-        const loyal = Number(table.defs[defIdOf(target)]?.loyalty);
+        const model = table.defs[defIdOf(target)], loyal = Number(target.faceIndex ? model?.faces?.[target.faceIndex]?.loyalty : model?.loyalty);
         if (/\bplaneswalker\b/i.test(me.typeLine) && !/\bplaneswalker\b/i.test(printedMe.typeLine) && loyal > 0) out.push({ type: 'counter', seat: c.controller, iid, kind: 'loyalty', delta: loyal });
         // 310.4b, 310.12a: so do a battle's defense counters and the choice of its protector.
         if (isBattle(me.typeLine) && !isBattle(printedMe.typeLine)) battleEntry(iid, me.typeLine, defIdOf(target), target.faceIndex);
