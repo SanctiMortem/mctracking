@@ -6,7 +6,7 @@
 import type { TableState } from '@/game';
 import { viewerName } from '@/game/faceDown';
 import type { ObjectSpec } from '@/rules/behaviour/types';
-import { MANA_KEYS, type ManaKey, type ManaPool, type TiedMana } from '@/rules/engine/mana';
+import { MANA_KEYS, poolOf, type ManaKey, type ManaPool, type TiedMana } from '@/rules/engine/mana';
 import type { BehaviourOf } from '@/rules/engine/run';
 import { liveStatics } from '@/rules/engine/statics';
 import type { RulesOverlay } from '@/rules/state/overlay';
@@ -42,7 +42,7 @@ export function tiedLabel(t: Pick<TiedMana, 'only' | 'spendOnly' | 'spendOn' | '
  * lose unspent green mana …"). `kept`: the part that stays; `text`: the same in words, with the card that says so.
  */
 export function poolStays(state: TableState, snap: { pool?: Record<string, ManaPool>; overlay: RulesOverlay } | null | undefined, behaviourOf: BehaviourOf | undefined, seat: number): { kept: 'all' | 'some' | 'none'; text: string } | null {
-  const pool = snap?.pool?.[String(seat)];
+  const pool = poolOf(snap, seat);
   const has = MANA_KEYS.filter((k) => (pool?.[k] ?? 0) > 0);
   if (!snap || !has.length) return null;
   const rules = behaviourOf ? liveStatics({ table: state, overlay: snap.overlay }, behaviourOf).flatMap((s) => (s.effect.kind === 'keep_mana' && (s.effect.who === 'you' ? s.controller === seat : s.effect.who === 'each_player' || (s.effect.who === 'each_opponent' && s.controller !== seat)) ? [{ e: s.effect, name: state.cards[s.sourceIid] ? viewerName(state, s.sourceIid) : s.sourceName ?? '' }] : [])) : [];

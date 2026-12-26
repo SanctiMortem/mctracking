@@ -42,6 +42,9 @@ export type Who =
   | 'its_owner'
   | 'defending_player'
   | 'attacking_player'
+  /** Of the numbers players chose in secret as this resolves: whoever chose the highest; everyone who didn't choose the lowest. */
+  | 'chose_highest_number'
+  | 'not_lowest_number'
   | 'chosen_player'
   | 'enchanted_player'
   /** The players chosen as the source entered ("choose two players"): in an event, any one of them. */
@@ -106,6 +109,12 @@ export interface ObjectSpec {
   controller?: 'you' | 'opponent' | 'any' | 'that_player' | 'target_player' | 'defending_player' | 'any_opponent';
   owner?: 'you' | 'opponent' | 'any' | 'that_player' | 'target_player';
   zone?: Zone;
+  /** "From your hand and/or graveyard": in any of these zones, one count for all of them (instead of `zone`). */
+  zones?: Zone[];
+  /** Milled by this same resolution ("from among those cards", after a mill). */
+  milledThisWay?: true;
+  /** "A card in your hand drawn this turn": known to its owner's phone only. */
+  drawnThisTurn?: true;
   /** "with power 4 or greater", "with mana value 3 or less". */
   stat?: { stat: 'power' | 'toughness' | 'mana_value' | /** Its power and toughness added together ("with total power and toughness 5 or less"). */ 'power_and_toughness'; op: Comparison; value: Amount };
   /** More stat filters that must all hold too ("with power 1 and toughness 1", Pendelhaven). */
@@ -113,7 +122,7 @@ export interface ObjectSpec {
   /** "With even mana values" / "odd" (zero is even): the object's or spell's mana value (202.3). */
   manaValueParity?: 'even' | 'odd';
   /** States that must hold. */
-  is?: ('tapped' | 'untapped' | 'attacking' | 'blocking' | 'token' | 'nontoken' | 'commander' | 'face_down' | 'enchanted' | 'equipped' | 'modified' | 'historic' | /** Not face down (708). */ 'face_up' | /** Goaded now (701.15), by an effect or by an Aura that says so. */ 'goaded' | /** Suspected (701.60). */ 'suspected' | /** Renowned (702.112b), monstrous (701.37b). */ 'renowned' | 'monstrous')[];
+  is?: (/** 701.54: its controller's Ring-bearer. */ 'ring_bearer' | 'tapped' | 'untapped' | 'attacking' | 'blocking' | 'token' | 'nontoken' | 'commander' | 'face_down' | 'enchanted' | 'equipped' | 'modified' | 'historic' | /** Not face down (708). */ 'face_up' | /** Goaded now (701.15), by an effect or by an Aura that says so. */ 'goaded' | /** Suspected (701.60). */ 'suspected' | /** Renowned (702.112b), monstrous (701.37b). */ 'renowned' | 'monstrous')[];
   /** "with a +1/+1 counter on it". */
   /** A counter kind, or 'any' for a counter of any kind. */
   hasCounter?: string;
@@ -177,6 +186,8 @@ export interface ObjectSpec {
   notNamed?: string[];
   /** The objects chosen must all have different names (a limit on the whole choice). */
   differentNames?: boolean;
+  /** The objects chosen must each have a different mana value (a limit on the whole choice). */
+  differentManaValues?: boolean;
   /** Its printed mana cost is one of these ("with mana cost {0} or {1}"). */
   manaCostIn?: string[];
   /** The chosen objects' powers add up to this at most / at least (a limit on the whole choice). */
@@ -230,6 +241,8 @@ export type Amount =
   | { ref: 'that_much' | 'life_lost_this_way' | 'life_gained_this_way' | 'damage_dealt_this_way' | 'cards_discarded_this_way' | 'cards_drawn_this_way' | 'number_chosen' | 'die_result' | 'times_kicked' | 'spells_cast_this_turn' | 'cards_in_hand' | 'life_total' | 'colors_among' | 'life_lost_this_turn' | 'mana_spent_to_cast' | 'damage_prevented' | 'times_resolved_this_turn' | 'life_gained_this_turn' | 'opponents_attacked_this_turn' | 'party_size' | 'destroyed_this_way' | 'sacrificed_this_way' | 'commander_casts' | /** The highest life total among the players still in the game (dethrone). */ 'greatest_life_total' | /** The life total players start the game with (40 in Commander). */ 'starting_life_total' | /** How many objects this resolution exiled so far ("that many" after "exile all …"). */ 'exiled_this_way'
       /** The most cards any one player discarded as this resolved (Windfall). */
       | 'greatest_discarded_this_way'
+      /** The highest of the numbers players chose in secret as this resolved. */
+      | 'highest_number_chosen'
       /** The mana the mana ability that triggered this produced. */
       | 'mana_produced'
       /** Melee (702.121a): the opponents (players, not their planeswalkers) you attacked with a creature in this combat's declaration. */
@@ -245,6 +258,8 @@ export type Amount =
       /** How many cards this resolution manifested or cloaked so far (701.40). */
       | 'manifested_this_way'; of?: ObjectSpec | Who }
   | { multiply: Amount; by: number; round?: 'down' | 'up' }
+  /** Worked out as the spell is cast and kept on it ("creatures you controlled as you cast this spell"), whatever happens before it resolves. */
+  | { asCast: Amount }
   | { sum: Amount[] }
   | { text: string };
 
@@ -269,11 +284,15 @@ export type Condition =
   | { kind: 'controls'; who: Who; what: ObjectSpec; atLeast?: number; exactly?: number; fewerThan?: number }
   | { kind: 'compare'; left: Amount; op: Comparison; right: Amount }
   | { kind: 'turn'; whose: 'your' | 'not_your' | 'opponent' }
-  | { kind: 'kicked' | 'cast_from_graveyard' | 'cast_from_hand' | 'was_cast' | 'did' | 'did_not' | 'foretold' | 'not_exerted_this_turn' | 'suspected' | /** 702.112b, 701.37b: designations on this permanent. */ 'renowned' | 'monstrous' | 'saddled' | 'full_party' | 'cleave_paid' | 'your_combat' | 'first_combat_this_turn' | 'city_blessing' | 'gift_promised' | 'bargained' | 'your_main_phase' | 'attached' | /** "If it's a combat phase" (anyone's), as an effect resolves. */ 'any_combat' | /** This turn's attackers haven't been declared yet ("cast only before attackers are declared"). */ 'before_attackers' | /** It is a combat phase (anyone's). */ 'during_combat' }
+  | { kind: 'kicked' | 'cast_from_graveyard' | 'cast_from_hand' | 'cast_from_exile' | 'was_cast' | 'did' | 'did_not' | 'foretold' | 'not_exerted_this_turn' | 'suspected' | /** 702.112b, 701.37b: designations on this permanent. */ 'renowned' | 'monstrous' | /** 720.3b (a Case), 701.64b: this permanent is solved / harnessed, until it leaves the battlefield. What works only then carries it: a static's or trigger's `condition`, an activated ability's `restriction` (702.169, 702.186). The keyword actions `solve` and `harness` give it. */ 'solved' | 'harnessed' | 'saddled' | 'full_party' | 'cleave_paid' | 'your_combat' | 'first_combat_this_turn' | 'city_blessing' | 'gift_promised' | 'bargained' | 'your_main_phase' | 'attached' | /** "If it's a combat phase" (anyone's), as an effect resolves. */ 'any_combat' | /** This turn's attackers haven't been declared yet ("cast only before attackers are declared"). */ 'before_attackers' | /** It is a combat phase (anyone's). */ 'during_combat' }
   /** The object the ability is about passes this filter ("if it's a creature card"). */
+  /** 701.54c: the Ring has tempted you this many times or more this game. */
+  | { kind: 'ring_tempted'; atLeast: number }
   | { kind: 'that_is'; what: ObjectSpec; /** About what this resolution's last effect moved ("if another Desert was returned this way", "if you put a Cave onto the battlefield this way"), not what the trigger is about. */ justMoved?: true }
   /** 702.138b: it was cast from a graveyard with an escape ability (the spell, or the permanent that spell became). */
   | { kind: 'escaped' }
+  /** That player discarded a card like this as this resolves ("each opponent who didn't discard a nonland card this way", inside a `for_each` of players). */
+  | { kind: 'discarded_this_way'; who: Who; what: ObjectSpec }
   /** It is this step or phase now ("during the declare attackers step"); `whose`: of your turn / an opponent's turn only. */
   | { kind: 'step'; step: 'upkeep' | 'draw' | 'main1' | 'main2' | 'combat' | 'declare_attackers' | 'declare_blockers' | 'combat_damage' | 'end_combat' | 'end'; whose?: 'your' | 'opponent' }
   /** Mana from a permanent fitting `what` was spent to cast it (the spell the ability is about, else this). */
@@ -323,6 +342,8 @@ export interface CopyExceptions {
   notLegendary?: boolean;
   addTypes?: string[];
   addSubtypes?: string[];
+  /** "Except it's a Zombie": these creature types replace the original's (707.9b, 205.1a); its other subtypes stay, and an ability of it that defines its creature types isn't copied (707.9d). */
+  setCreatureTypes?: string[];
   power?: Amount;
   toughness?: Amount;
   keywords?: string[];
@@ -353,6 +374,8 @@ export type Effect =
   | { kind: 'damage'; to: ObjectSpec | Who | 'any_target' | 'target_player_or_planeswalker'; /** Number of targets when `to` is a string target ("up to two targets"). */ targets?: number; upTo?: boolean; amount: Amount; /** Default: this card. */ source?: ObjectSpec; /** "Divided as you choose among" the targets: each gets at least 1 (601.2d). */ divided?: boolean; /** "If a permanent dealt damage this way would die this turn, exile it instead." */ exileIfWouldDie?: boolean }
   | { kind: 'gain_life'; who: Who; amount: Amount }
   | { kind: 'lose_life'; who: Who; amount: Amount }
+  /** "Choose two target players. Until your next turn, each creature they control attacks the other chosen player each combat if able" (508.1d): `count` players are targeted, and each one's creatures (later ones too, 611.2c) must attack another of them. */
+  | { kind: 'must_attack_each_other'; who: 'target_player' | 'target_opponent'; count: number; duration: Duration }
   /** A creature already on the battlefield becomes an attacking creature (508.4: it never "attacked"), attacking `whom`. */
   | { kind: 'join_attack'; what: ObjectSpec; whom: 'that_player' | 'chosen' }
   | { kind: 'destroy'; what: ObjectSpec; noRegenerate?: boolean; /** "Destroy one of them at random": one of the objects `what` names, picked by a die roll everyone sees. */ random?: boolean }
@@ -410,7 +433,7 @@ export type Effect =
   | { kind: 'scry' | 'surveil'; who: Who; amount: Amount }
   | { kind: 'return_from_graveyard'; what: ObjectSpec; to: Zone; tapped?: boolean; underControlOf?: Who; faceDown?: boolean; transformed?: boolean }
   /** Any other zone change: "put a land card from your hand onto the battlefield", "exile target player's graveyard" uses `exile`. */
-  | { kind: 'move'; what: ObjectSpec; from?: Zone; to: Zone | 'library_top' | 'library_bottom'; tapped?: boolean; underControlOf?: Who; optional?: boolean; faceDown?: boolean; transformed?: boolean; /** Enters attacking this player. */ attacking?: 'that_player' | 'defending_player' | 'chosen'; /** With `to: 'library_top'`: that many cards down from the top ("third from the top": 3). */ nthFromTop?: number; /** Enters with these counters (only when it matches `if`). */ withCounters?: { counter: string; amount: Amount; if?: ObjectSpec } | { counter: string; amount: Amount; if?: ObjectSpec }[] }
+  | { kind: 'move'; what: ObjectSpec; from?: Zone; to: Zone | 'library_top' | 'library_bottom'; tapped?: boolean; underControlOf?: Who; optional?: boolean; faceDown?: boolean; /** With `faceDown`, onto the battlefield: what the effect says the 2/2 face-down permanents are (708.2a), card types and subtypes together ("they're 2/2 Cyberman artifact creatures"), until turned face up. */ faceDownAs?: string[]; transformed?: boolean; /** Enters attacking this player. */ attacking?: 'that_player' | 'defending_player' | 'chosen'; /** With `to: 'library_top'`: that many cards down from the top ("third from the top": 3). */ nthFromTop?: number; /** Enters with these counters (only when it matches `if`). */ withCounters?: { counter: string; amount: Amount; if?: ObjectSpec } | { counter: string; amount: Amount; if?: ObjectSpec }[] }
   /** Reveal cards from the top of a library until one matches; it goes `to`, the others go to `rest`. */
   | { kind: 'reveal_until'; /** Stop after this many matches (default 1). */ count?: Amount; tapped?: boolean; who: Who; until: ObjectSpec; to: Zone | 'library_top'; optional?: boolean; rest: 'bottom_any_order' | 'bottom_random' | 'graveyard' | 'exile' | 'shuffle'; /** "… onto the battlefield tapped and attacking" (508.4): whom it attacks, as on `move`. */ attacking?: 'that_player' | 'defending_player' | 'chosen' }
   /**
@@ -426,13 +449,13 @@ export type Effect =
       rest: 'top_any_order' | 'bottom_any_order' | 'bottom_random' | 'graveyard' | 'exile' | 'shuffle' | 'stay' | 'hand';
     }
   /** Exile cards from the top of a library and let someone play/cast them. */
-  | { kind: 'impulse'; who: Who; from: Who; amount: Amount; mode: 'play' | 'cast'; /** 'resolution': only while this ability resolves. */ until: Duration | 'end_of_next_turn' | 'resolution'; free?: boolean; what?: ObjectSpec; faceDown?: boolean; anyManaType?: boolean; /** Where unplayed cards go afterwards, when not left in exile. */ rest?: 'bottom_random' | 'bottom_any_order' | 'graveyard'; /** How many of them may be played in all ("you may play one of those cards"). */ limit?: number; /** What a spell cast this way costs rather than its mana cost ("pay life equal to its mana value"). */ altCosts?: Cost[] }
+  | { kind: 'impulse'; who: Who; from: Who; amount: Amount; mode: 'play' | 'cast'; /** 'resolution': only while this ability resolves. */ until: Duration | 'end_of_next_turn' | 'resolution'; free?: boolean; what?: ObjectSpec; faceDown?: boolean; anyManaType?: boolean; /** Where unplayed cards go afterwards, when not left in exile. */ rest?: 'bottom_random' | 'bottom_any_order' | 'graveyard'; /** How many of them may be played in all ("you may play one of those cards"). */ limit?: number; /** Only while this holds ("during any turn you attacked with a token"). */ during?: Condition; /** What a spell cast this way costs rather than its mana cost ("pay life equal to its mana value"). */ altCosts?: Cost[] }
   /** Permission to play/cast specific cards (from exile, graveyard, …). */
-  | { kind: 'may_play'; who: Who; what: ObjectSpec; mode: 'play' | 'cast'; until: Duration; free?: boolean; anyManaType?: boolean; /** "+{2}". */ costChange?: string; /** "A spell cast by an opponent this way costs {2} more": `costChange` applies only when the player allowed is an opponent of this effect's controller. */ costChangeFor?: 'opponent' }
+  | { kind: 'may_play'; who: Who; what: ObjectSpec; mode: 'play' | 'cast'; until: Duration; free?: boolean; anyManaType?: boolean; /** How many of them in all ("a spell from among those cards"). */ limit?: number; /** Only while this holds ("during any turn you attacked with a token"). */ during?: Condition; /** "+{2}". */ costChange?: string; /** "A spell cast by an opponent this way costs {2} more": `costChange` applies only when the player allowed is an opponent of this effect's controller. */ costChangeFor?: 'opponent' }
   /** Cast (or, with mode 'play', also play as a land) right now without paying. */
   /** "You may cast that card" during the resolution, paying its costs (608.2g). `exileAfter`: "if that spell would be put into a graveyard, exile it instead". `then`: "if you do, …", done once it has been cast. */
   | { kind: 'cast_now'; who: Who; what: ObjectSpec; exileAfter?: boolean; then?: Effect[] }
-  | { kind: 'cast_free'; who: Who; what: ObjectSpec; mode?: 'play' | 'cast'; optional?: boolean; /** Cast by suspend's last-counter trigger (702.62a): a creature cast this way has haste. */ alt?: 'suspend' }
+  | { kind: 'cast_free'; who: Who; what: ObjectSpec; mode?: 'play' | 'cast'; optional?: boolean; /** Cast by suspend's last-counter trigger (702.62a): a creature cast this way has haste. */ alt?: 'suspend'; /** "Cast it transformed": its back face, whatever its front is (310.12b). */ transformed?: boolean }
   /** Roll a die; the result is `{ ref: 'die_result' }`. `results` lists what each range does, when the card has a table. */
   | { kind: 'roll_die'; who: Who; sides: number; results?: { min: number; max: number; effects: Effect[] }[] }
   | { kind: 'copy_spell'; /** Who copies it, and so controls the copy (707.10). Default: the player an enclosing "may" is about, else you. */ who?: Who; what: ObjectSpec; newTargets?: boolean; times?: Amount; exceptions?: CopyExceptions }
@@ -446,12 +469,20 @@ export type Effect =
   | { kind: 'exchange_life'; who: Who; with: Who | ObjectSpec }
   /** 701.12b: exchange control of two permanents: both change, or neither does. */
   | { kind: 'exchange_control'; a: ObjectSpec; b: ObjectSpec }
+  /** Target permanent `a` and target card `b` in the graveyard of `a`'s controller: if both are still legal, that player at once sacrifices `a` and returns `b` to the battlefield. */
+  | { kind: 'trade_for_card'; a: ObjectSpec; b: ObjectSpec }
   /** "End the combat phase": every creature leaves combat and the turn goes on after combat (as 511: "this combat" effects end). */
   | { kind: 'end_combat' }
   /** "End the turn" (725.1): the stack is exiled, combat is over, the game goes straight to the cleanup step. */
   | { kind: 'end_turn' }
   /** 508.7-style: "reselect which player or permanent target attacking creature is attacking". */
   | { kind: 'reselect_attack_target'; what: ObjectSpec; optional?: boolean }
+  /**
+   * 701.23: `who` searches those zones of `of` (graveyard, hand, library) for cards that fit; the owner shuffles after, when the library is one of them.
+   * Whoever searches sees all of them, nobody else does. `chosenName`: with the card name chosen earlier in this ability (201.4). `all`: the ones in a
+   * public zone must be found, those in hidden ones may be left (701.23b).
+   */
+  | { kind: 'search_player'; who: Who; of: Who; zones: Zone[]; what: ObjectSpec; chosenName?: boolean; upTo: Amount | 'all'; to: Zone }
   | { kind: 'look_at'; who: Who; what: 'hand' | 'top_of_library' | ObjectSpec; of?: Who }
   | { kind: 'gain_control'; what: ObjectSpec; duration: Duration }
   | { kind: 'attach'; what: ObjectSpec; to: ObjectSpec; /** An Aura with "enchant player": the player it becomes attached to (303.4), instead of `to`. */ player?: Who }
@@ -468,7 +499,7 @@ export type Effect =
   | { kind: 'multiply_damage'; who: Who; factor: number; permanentsToo?: boolean; duration: Duration }
   | { kind: 'extra_land'; who: Who; amount: number; duration: Duration }
   | { kind: 'extra_turn'; who: Who; /** "During that turn, power-up abilities can't be activated." */ noPowerUp?: boolean }
-  | { kind: 'extra_combat'; untap?: ObjectSpec; /** "followed by an additional main phase". */ thenMainPhase?: boolean }
+  | { kind: 'extra_combat'; untap?: ObjectSpec; /** "Only land creatures can attack during that combat phase" (508.1c): the creatures that can, in that phase alone. */ only?: ObjectSpec; /** "followed by an additional main phase". */ thenMainPhase?: boolean }
   | { kind: 'remove_from_combat'; what: ObjectSpec }
   /** "When you do, …": a new trigger made on resolution, with its own targets (rule 603.12). */
   | { kind: 'reflexive'; effects: Effect[]; /** "When you discard one or more nonland cards this way, … that many": the number the new trigger carries (`{ ref: 'that_much' }` inside it); it triggers only when this is 1 or more. */ amount?: Amount }
@@ -478,6 +509,8 @@ export type Effect =
   | { kind: 'keyword_action'; name: string; param?: string; /** The action's number when it is computed ("discover X"). */ amount?: Amount; /** How long its result lasts, when not the usual ("goaded for the rest of the game"). */ duration?: Duration; who?: Who; what?: ObjectSpec; rule?: string; newEvent?: NewEvent }
   /** One of several effects, chosen as this resolves (not a mode chosen on casting). */
   | { kind: 'choose_one'; who: Who; options: Effect[][] }
+  /** 700.3: `by` separates those objects into two piles, `who` chooses one: `chosen` is done with it ("that" = its objects, "that player" = who chose), `rest` with the other. */
+  | { kind: 'piles'; by: Who; what: ObjectSpec; who: Who; chosen: Effect[]; rest?: Effect[] }
   | { kind: 'skip'; who: Who; step: 'untap' | 'upkeep' | 'draw' | 'combat' | 'main' | 'turn'; next?: boolean }
   | { kind: 'emblem'; who: Who; abilities: Ability[] }
   /** Class cards: "{cost}: Level N". Abilities gated by level carry `level`. */
@@ -502,7 +535,7 @@ export type Effect =
       whileCounter?: string;
     }
   | { kind: 'double'; what: 'power' | 'power_and_toughness' | 'counters' | 'life' | 'mana'; of: ObjectSpec | Who; counter?: string; duration?: Duration }
-  | { kind: 'choose'; who: Who; choice: 'color' | 'creature_type' | 'card_type' | 'card_name' | 'player' | 'opponent' | 'number' | 'basic_land_type' | 'object'; what?: ObjectSpec }
+  | { kind: 'choose'; who: Who; choice: 'color' | 'creature_type' | 'card_type' | 'card_name' | 'player' | 'opponent' | 'number' | 'basic_land_type' | 'object'; what?: ObjectSpec; /** A number each player chooses without the others knowing it, all revealed at once (101.4a). */ secret?: boolean }
   | { kind: 'reveal'; who: Who; what: ObjectSpec | 'hand' | 'top_of_library' }
   | { kind: 'pay'; who: Who; costs: Cost[] }
   /** Do `effects` unless `who` pays ("counter target spell unless its controller pays {1}"). */
@@ -513,8 +546,8 @@ export type Effect =
   /** Repeat for each object or player ("for each opponent, …"). */
   | { kind: 'for_each'; of: ObjectSpec | Who; effects: Effect[]; newEvent?: NewEvent }
   /** Set up a trigger for later ("at the beginning of the next end step, sacrifice it"). */
-  | { kind: 'delayed'; event: TriggerEvent; effects: Effect[]; /** Triggers every time until then, not just once. */ repeatsUntil?: Duration }
-  | { kind: 'choose_modes'; min: number; max: number; modes: Effect[][]; /** "you may choose both instead" when this holds. */ allIf?: Condition; /** A mode can't be chosen again this turn. */ notChosenThisTurn?: boolean; /** Spree: the extra cost of each mode, in order. */ modeCosts?: string[] }
+  | { kind: 'delayed'; event: TriggerEvent; effects: Effect[]; /** Its event is about one object (a token) and its effects about "the exiled card": the cards this same resolution exiled, as `exiledWith: 'this'` (603.7c, 607.2a). */ holdsExiled?: boolean; /** Triggers every time until then, not just once. */ repeatsUntil?: Duration }
+  | { kind: 'choose_modes'; min: number; max: number; modes: Effect[][]; /** "you may choose both instead" when this holds. */ allIf?: Condition; /** A mode can't be chosen again this turn. */ notChosenThisTurn?: boolean; /** "You may choose the same mode more than once" (700.2d): each time is an instruction of its own, with its own target. */ repeat?: true; /** Spree: the extra cost of each mode, in order. */ modeCosts?: string[] }
   /** "Choose a kind of counter at random that `what` doesn't have on it from among …; put a counter of that kind on it." */
   | { kind: 'random_counter'; what: ObjectSpec; among: string[] }
   /** "The next spell `who` casts this turn has cascade": keywords for that one spell, as it is cast. */
@@ -539,14 +572,16 @@ export type TriggerEvent =
   | { on: 'searches_library'; who: 'you' | 'opponent' | 'any' }
   /** "Whenever a mana ability of … resolves" (605): `{ ref: 'mana_produced' }` is the mana it made. */
   | { on: 'mana_ability_resolves'; what: ObjectSpec }
-  | { on: 'blocks' | 'becomes_blocked'; what: ObjectSpec; /** "blocks a creature": once for each attacker it blocks (509.3b), not once for the block (509.3a). */ perAttacker?: boolean }
+  | { on: 'blocks' | 'becomes_blocked'; what: ObjectSpec; /** "blocks a creature": once for each attacker it blocks (509.3b), not once for the block (509.3a). */ perAttacker?: boolean; /** With `becomes_blocked`, "… by a creature": once for each such blocker (509.3d), and "that creature" is the blocker. */ by?: ObjectSpec }
   /** "Whenever you attack" (with at least `min` creatures). */
-  | { on: 'attack_declared'; who: 'you' | 'opponent' | 'any'; min?: number; /** Triggers once for each player attacked. */ perPlayerAttacked?: boolean; /** "Whenever this and at least N other creatures attack": this creature is one of the attackers (`min` counts it). */ withThis?: boolean }
+  | { on: 'attack_declared'; who: 'you' | 'opponent' | 'any'; min?: number; /** "… with creatures with total power N or greater": the attackers' powers as they are declared add up to at least this. */ totalPower?: number; /** Triggers once for each player attacked. */ perPlayerAttacked?: boolean; /** "Whenever this and at least N other creatures attack": this creature is one of the attackers (`min` counts it). */ withThis?: boolean }
   /** "When this Class becomes level N." */
   | { on: 'level_reached'; level: number }
+  /** A state trigger (603.8): it triggers as soon as this is so, and not again while it is waiting or on the stack. */
+  | { on: 'state'; condition: Condition }
   | { on: 'cycles'; who: 'you' | 'opponent' | 'any'; what: ObjectSpec; /** "cycle or discard" (702.29d): a plain discard counts too. */ orDiscard?: boolean }
   | { on: 'land_played'; who: 'you' | 'opponent' | 'any'; from?: Zone }
-  | { on: 'deals_combat_damage_to_player'; /** Also triggers on combat damage to a planeswalker. */ orPlaneswalker?: boolean; what: ObjectSpec; /** Only damage to this player counts. */ player?: 'target_player' | 'that_player' | 'opponent'; /** "to one or more players": one trigger for the whole batch, not one for each player dealt damage. */ oncePerBatch?: boolean }
+  | { on: 'deals_combat_damage_to_player'; /** Also triggers on combat damage to a planeswalker. */ orPlaneswalker?: boolean; /** … or to a battle. */ orBattle?: boolean; what: ObjectSpec; /** Only damage to this player counts. */ player?: 'target_player' | 'that_player' | 'opponent'; /** "to one or more players": one trigger for the whole batch, not one for each player dealt damage. */ oncePerBatch?: boolean }
   | { on: 'deals_damage'; what: ObjectSpec; to?: 'player' | 'opponent' | 'creature' | 'any'; combat?: boolean; /** "deals excess damage": only damage beyond what the permanent could take (120.10). */ excess?: boolean }
   | { on: 'dealt_damage'; what: ObjectSpec | Who; /** true: combat damage only; false: noncombat damage only. */ combat?: boolean; /** "is dealt excess damage": only damage beyond lethal / loyalty / defense (120.10). */ excess?: boolean; /** "One or more opponents are dealt …": once for everything dealt at the same time (603.2c). */ oncePerBatch?: boolean }
   | { on: 'cast'; what: ObjectSpec; who: 'you' | 'opponent' | 'any'; /** "their second spell each turn". */ nth?: number; /** Magecraft: "cast or copy". */ orCopy?: boolean; /** Cast for this alternative cost ("a spell was warped"). */ alt?: string }
@@ -569,6 +604,8 @@ export type TriggerEvent =
   /** "is put into a graveyard from anywhere". */
   | { on: 'put_into_graveyard'; what: ObjectSpec; from?: Zone | 'anywhere' | 'not_battlefield' }
   | { on: 'leaves_graveyard'; what: ObjectSpec }
+  /** A triggered ability of a permanent fitting `what` triggers because of `cause` ("a creature you control attacking causes a triggered ability of that creature to trigger"); that ability is "that ability". Each time it triggers. */
+  | { on: 'ability_triggers'; what: ObjectSpec; /** That same permanent attacking. */ cause: 'attacks' }
   | { on: 'activates'; who: 'you' | 'opponent' | 'any'; what?: ObjectSpec; manaAbility?: boolean }
   | { on: 'chapter'; chapters: number[] }
   | { on: 'turned_face_up'; what: ObjectSpec }
@@ -593,6 +630,10 @@ export type Cost =
   /** Generic mana equal to an amount ("pays {X}, where X is its power"). */
   | { kind: 'mana_amount'; amount: Amount }
   | { kind: 'remove_counters'; counter: string; amount: Amount; from: ObjectSpec }
+  /** "Put a page counter on this artifact": counters put on a permanent as a cost. */
+  | { kind: 'put_counters'; counter: string; amount: Amount; on: ObjectSpec }
+  /** "Cumulative upkeep—Add {R}": the cost adds mana. */
+  | { kind: 'add_mana'; produces: string[] }
   | { kind: 'tap_other'; what: ObjectSpec }
   | { kind: 'untap_other'; what: ObjectSpec }
   /** Pay any one of these sets of costs. */
@@ -602,6 +643,8 @@ export type Cost =
   /** "As an additional cost, choose a creature you control": nothing happens to it; it (or the card revealed) is "that" for the spell's effects (601.2b, 608.2h). */
   | { kind: 'choose'; what: ObjectSpec }
   | { kind: 'mill'; amount: Amount }
+  /** 701.4: behold a … — choose such a permanent you control or reveal such a card from your hand. `exile`: it is exiled too, linked to this (607: "the exiled card"). */
+  | { kind: 'behold'; what: ObjectSpec; exile?: boolean }
   | { kind: 'keyword'; name: string; param?: string; /** How many, when computed ("an amount of {E} equal to its mana value"). */ amount?: Amount } // exert, {E} energy…
   | { kind: 'unparsed'; text: string };
 
@@ -611,7 +654,7 @@ export type StaticEffect =
   /** "This creature's power and toughness are each equal to …" (7a when it's a characteristic-defining ability, else 7b). */
   | { kind: 'set_pt'; what: ObjectSpec; power?: Amount; toughness?: Amount; layer: '7a' | '7b'; /** 613.6: the 7b half of one "… lose all abilities and have base power and toughness …" ability: it goes on once its layer-6 half applied, even after that removed the ability. */ withLoss?: boolean }
   | { kind: 'grant_all'; removeAll?: boolean; keywordCost?: 'its_mana_cost'; what: ObjectSpec; keywords: string[]; /** Quoted abilities granted. */ abilities?: Ability[]; /** Keywords removed. */ remove?: string[]; layer: '6'; /** With `keywordCost`: what the granted keyword costs besides ("… plus exile three other cards from your graveyard"). */ keywordExtraCosts?: Cost[] }
-  | { kind: 'add_types'; what: ObjectSpec; types?: string[]; subtypes?: string[] | 'every_basic_land_type' | 'every_creature_type' | 'chosen_type'; layer: '4' }
+  | { kind: 'add_types'; what: ObjectSpec; /** "… is legendary". */ supertypes?: string[]; types?: string[]; subtypes?: string[] | 'every_basic_land_type' | 'every_creature_type' | 'chosen_type'; layer: '4' }
   | { kind: 'control'; what: ObjectSpec; who: Who; layer: '2' }
   | { kind: 'cost_change'; what: ObjectSpec; /** "-{1}", "+{2}", "-{X}"; '' when only `extraCosts` apply. */ delta: string; /** Non-mana costs added ("costs 3 life more"). */ extraCosts?: Cost[]; who?: 'you' | 'opponent' | 'any'; /** Applies once per … */ per?: Amount; condition?: Condition; /** "This effect reduces only the amount of colored mana you pay": a coloured reduction never comes off the generic part (otherwise 118.7c). */ coloredOnly?: boolean; /** "Each spell that would cost less than N mana to cast costs N" (applied last, 601.2f). */ minimum?: number; /** "Blitz costs you pay cost {1} less": the change applies only to a spell cast for this alternative cost (601.2f, 118.9). */ onlyAlt?: 'blitz' | 'dash' | 'flashback' | 'escape' | 'evoke' | 'overload' | 'warp' | 'bestow' | 'foretell' | 'disturb' | 'spectacle' | 'surge' }
   | {
@@ -624,6 +667,10 @@ export type StaticEffect =
         | 'gain_life' | 'lose_life' | 'life_change' | 'have_combat_damage_prevented' | 'search_libraries' | 'be_targeted' | 'be_sacrificed' | 'be_regenerated' | 'draw_extra' | 'win' | 'lose' | 'have_counters_put' | 'attack_same_player_again' | 'attack_owner' | 'have_keyword'
         /** "Assigns no combat damage" (510.1: it's in combat but deals none). */
         | 'assign_combat_damage'
+        /** "It can't be attacked" (508.1c), about a planeswalker: nothing can be declared attacking it; one already attacking it still is. */
+        | 'be_attacked'
+        /** "It can't be turned face up" (708): neither by its controller's special action (116.2b) nor by an effect. */
+        | 'be_turned_face_up'
         /** "You can't play lands" (with `who`): 305.2's land plays are barred, whatever would allow one. */
         | 'play_lands'
         /** "Damage can't be prevented" (615.12): all damage, or with `what` the damage those sources would deal; prevention effects and protection don't reduce it. */
@@ -645,7 +692,8 @@ export type StaticEffect =
       counter?: string;
       /**
        * A cap on a whole declaration: with `who` and 'block', those players "can't block with more than
-       * `limit` creatures"; with 'attack_you', "no more than `limit` creatures can attack you each combat".
+       * `limit` creatures"; with 'attack_you', "no more than `limit` creatures can attack you each combat"; with
+       * 'attack', "no more than `limit` creatures can attack each combat" (whoever they attack, 508.1c).
        */
       limit?: number;
       /** With 'attack_you': "… or planeswalkers you control": attacking a planeswalker of that player is covered too (506.2, 508.1c). Without it only the player is. */
@@ -662,7 +710,7 @@ export type StaticEffect =
    * creatures able to block it do so". `whom`: "attacks you each combat if able" (the source's
    * controller), "attacks an opponent of yours".
    */
-  | { kind: 'must'; what: ObjectSpec; action: 'attack' | 'block' | 'be_blocked'; all?: boolean; /** Attacks you / an opponent of yours / an opponent with the most life among your opponents (ties: the attacker's choice among them). */ whom?: 'you' | 'opponent' | 'opponent_most_life' }
+  | { kind: 'must'; what: ObjectSpec; action: 'attack' | 'block' | 'be_blocked'; all?: boolean; /** Attacks you / an opponent of yours / an opponent with the most life among your opponents (ties: the attacker's choice among them). */ whom?: 'you' | 'opponent' | 'opponent_most_life' | { /** That player, by seat: what the engine writes for an effect that chose the player (`must_attack_each_other`), never a record. */ seat: number } }
   /** "can block an additional creature each combat"; 'any': "can block any number of creatures". */
   | { kind: 'extra_block'; what: ObjectSpec; amount: number | 'any' }
   /** "You may cast … without paying their mana costs" as a standing permission. */
@@ -713,6 +761,8 @@ export type StaticEffect =
   /** "You may activate abilities of creatures you control as though they had haste." */
   | { kind: 'activate_as_though_haste'; what: ObjectSpec }
   | { kind: 'legend_rule_off'; what: ObjectSpec }
+  /** "Creatures you control can boast twice during each of your turns rather than once" (702.142a): an "only once each turn" ability with this `keyword` of the permanents fitting `what` may be activated `times` times; `during`: only in turns of this static's controller. */
+  | { kind: 'activate_more'; what: ObjectSpec; keyword: string; times: number; during?: 'your_turn' }
   /** "Permanents entering don't cause abilities of permanents your opponents control to trigger": events of this kind (`cause`) trigger no ability of the permanents of `whose` (relative to this static's controller). */
   | { kind: 'no_triggers'; cause: TriggerEvent; whose: 'opponent' | 'you' | 'any' }
   | { kind: 'grant_player'; who: Who; keywords: string[] }
@@ -795,7 +845,7 @@ export type Ability =
       effects: Effect[];
       isManaAbility: boolean;
       timing?: 'sorcery' | 'instant';
-      /** The keyword this ability spells out (Equip {2}: 'equip'), when the engine expanded one; 'exhaust' on an "Exhaust — cost: effect" ability (702.177a: activate only once). */
+      /** The keyword this ability spells out (Equip {2}: 'equip'), when the engine expanded one; 'exhaust' on an "Exhaust — cost: effect" ability (702.177a: activate only once); 'boast' on a boast ability (702.142a: with `oncePerTurn` and "attacked this turn" as its restriction). */
       keyword?: string;
       /** "Activate only if you control five or more lands." */
       restriction?: Condition;
@@ -826,6 +876,8 @@ export interface CardBehaviour {
     manaCost?: string;
     /** … and its starting loyalty, when that face is a planeswalker. */
     loyalty?: number;
+    /** A battle's starting defense (310.4a). */
+    defense?: number;
   }[];
   source: BehaviourSource;
   /** Bumped on every change; older versions stay in history. */

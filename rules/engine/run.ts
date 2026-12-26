@@ -29,7 +29,7 @@ import { BESTOW_TARGET } from './altCosts';
 import type { Answer, Question } from '../stack/resolve';
 import { withReturned } from '../stack/stack';
 import { hasType, objInfo, rememberTable, type ObjInfo } from './objects';
-import { publicName } from '@/game/faceDown';
+import { faceDownTypeLine, publicName } from '@/game/faceDown';
 import { legendRuleOff, permanentCant, playerCant, ruleSource } from './restrictions';
 import { tick } from './budget';
 import { askKey, word } from '../stack/ask';
@@ -70,7 +70,7 @@ export interface Settled extends EngineView {
 
 /** The cards something in the overlay is tied to (a permission, "exiled with", "until …") that these events made new objects: moved to another zone, or exiled again from exile (400.7, 406.7). */
 function movedOn(before: TableState, after: TableState, events: TableEvent[], o: RulesOverlay): [moved: Set<string>, leftExile: Set<string>] {
-  const tied = new Set([...(o.mayPlay ?? []).flatMap((m) => m.iids), ...(o.mayPlaySpent ?? []).flatMap((m) => m.iids), ...Object.keys(o.exiledWith ?? {}), ...(o.delayed ?? []).flatMap((d) => d.objects)]);
+  const tied = new Set([...(o.mayPlay ?? []).flatMap((m) => m.iids), ...(o.mayPlaySpent ?? []).flatMap((m) => m.iids), ...Object.keys(o.exiledWith ?? {}), ...(o.delayed ?? []).flatMap((d) => [...d.objects, ...(d.held ?? [])])]);
   const out = new Set<string>();
   if (!tied.size || before.players === after.players) return [out, out];
   const was = zones(before), is = zones(after);
@@ -478,7 +478,7 @@ export function applyTableEvents(
       for (let k = 0; k < drawn; k++) {
         tick('drawing cards');
         const first = t.step === 'draw' && e.seat === t.activeSeat && !drewThisDrawStep(e.seat);
-        happened.push({ kind: 'draws', seat: e.seat, index: priorDraws(e.seat) + 1, firstInDrawStep: first });
+        happened.push({ kind: 'draws', seat: e.seat, index: priorDraws(e.seat) + 1, firstInDrawStep: first, iid: before.players[e.seat].zones.library[k] });
       }
     }
     if (e.type === 'life' && e.delta !== 0) happened.push({ kind: 'life', seat: e.seat, delta: e.delta });
@@ -576,6 +576,17 @@ function delayedMatches(dl: Delayed, ev: GameEvent, table: TableState): boolean 
 }
 
 /** Detect triggers for one batch of events and add the batch to the turn's memory. */
+/** 603.8: the state triggers whose state is so on this board (the caller leaves out the ones already waiting or on the stack). */
+export function stateTriggers(view: EngineView, behaviourOf: BehaviourOf): Triggered[] {
+  const { table, overlay } = view;
+  const ls = grantedListeners(view, behaviourOf, listenersOf(table, behaviourOf)).filter((l) => l.behaviour?.faces.some((f) => f.abilities.some((a) => a.kind === 'triggered' && a.event.on === 'state')));
+  if (!ls.length) return [];
+  const infoOf = charsFor(view, behaviourOf), memory = memoryFor(overlay.memory, table.turn);
+  return detectTriggers([{ kind: 'state' }], [], ls, {
+    condition: (c, l) => evalCondition(c, { table, overlay, controller: l.controller, sourceIid: l.iid, memory, infoOf, ...(l.cast ? { cast: l.cast } : {}) }),
+  }).triggered;
+}
+
 export function detectAndRemember(
   view: EngineView, events: GameEvent[], lookBack: Listener[], lookForward: Listener[], spellOrBehaviour?: Listener | BehaviourOf, behaviourOf?: BehaviourOf,
   /** Delayed triggers this very batch created, by id: they don't see the batch's events older than this (603.7a). */ since?: Map<string, number>,
@@ -607,6 +618,9 @@ export function detectAndRemember(
     const held = Object.entries(next.exiledWith ?? {}).filter(([, s]) => s === ev.obj.iid).map(([x]) => x);
     if (ev.kind === 'enters') {
       if (held.length) next = applyOverlay(next, { type: 'exiled_with', source: ev.obj.iid });
+      // (Cards exiled as a cost of the spell it was: those are its own, 607.2.)
+      const paid = (next.castOf?.[ev.obj.iid]?.costExiled ?? []).filter((x) => table.players.some((p) => p.zones.exile.includes(x)));
+      if (paid.length) next = applyOverlay(next, { type: 'exiled_with', source: ev.obj.iid, iids: paid });
       // Hideaway (702.75): the card the old object hid stays exiled face down; the new one has none.
       if (next.hidden?.[ev.obj.iid]) next = applyOverlay(next, { type: 'hidden', source: ev.obj.iid, iid: null });
       continue;
@@ -628,7 +642,7 @@ export function detectAndRemember(
       // "It" stays the objects the effect named; "that much" / "that player" come from the event.
       const from = ev.kind === 'step' ? {} : contextOf(ev);
       fired.push({ sourceIid: dl.source ?? '', controller: dl.controller, behaviour, face: 0, index: 0, event: ev, copy: 0,
-        context: { player: dl.repeats && from.player !== undefined ? from.player : dl.controller, ...(from.amount !== undefined ? { amount: from.amount } : {}), ...(dl.objects.length ? { iid: dl.objects[0], iids: dl.objects } : {}), ...(dl.player !== undefined ? { aboutPlayer: dl.player } : {}), ...(dl.sourceLeft ? { srcLki: dl.sourceLeft.lki, srcLeft: dl.sourceLeft } : {}) }, caveats: [] });
+        context: { player: dl.repeats && from.player !== undefined ? from.player : dl.controller, ...(from.amount !== undefined ? { amount: from.amount } : {}), ...(dl.objects.length ? { iid: dl.objects[0], iids: dl.objects } : {}), ...(dl.held ? { exiledWith: dl.held } : {}), ...(dl.player !== undefined ? { aboutPlayer: dl.player } : {}), ...(dl.sourceLeft ? { srcLki: dl.sourceLeft.lki, srcLeft: dl.sourceLeft } : {}) }, caveats: [] });
     }
     if (!dl.repeats) next = applyOverlay(next, { type: 'delayed_remove', id: dl.id });
   }
@@ -687,7 +701,7 @@ export function settle(
     for (const e of armor.overlayEvents) overlay = applyOverlay(overlay, e);
     // 614: replacement effects rewrite the events before they happen.
     const overlayOut: OverlayEvent[] = [];
-    const rctx = { view: { table: out.table, overlay }, behaviourOf, choose: options.choose, notes: out.notes, overlayOut, shuffles: [] as SeatId[] };
+    const rctx = { view: { table: out.table, overlay }, behaviourOf, choose: options.choose, notes: out.notes, overlayOut, shuffles: [] as SeatId[], ...(options.rng ? { rng: options.rng } : {}) };
     // The goldfish (solo table) isn't a seat: its life and poison live beside the table.
     const origins: number[] = [];
     let fish = replaceEvents(events, rctx, origins);
@@ -765,11 +779,6 @@ export function settle(
     const entry = entered.length ? [...entryEvents(entered, { ...rctx, view: { table: first.table, overlay }, castOf, notCast, attachTo })] : [];
     // 715.3a: as a Saga enters, its controller puts a lore counter on it.
     for (const iid of entered) if (isSaga(first.table, iid)) entry.push({ type: 'counter', seat: first.table.cards[iid].controller, iid, kind: 'lore', delta: 1 });
-    // 310: the engine doesn't run battles (defense counters, the protector, attacks on it, 704.5v-y): said as one enters.
-    for (const iid of entered) {
-      const c = first.table.cards[iid], d = c && first.table.defs[c.copyOf ?? c.defId];
-      if (c && !c.faceDown && /\bBattle\b/i.test((d?.faces?.[c.faceIndex]?.typeLine ?? d?.typeLine ?? '').split(' — ')[0])) out.notes.push(`${publicName(first.table, iid)} is a battle, and the engine doesn't run battles yet (310) — by hand: put its defense counters on it, choose the opponent who protects it, move its counters when it is dealt damage, and when the last one is gone do what its text says (a Siege: exile it, then cast its other face)`);
-    }
     for (const e of overlayOut) overlay = applyOverlay(overlay, e);
     // A delayed trigger about tokens this resolution made ("sacrifice it at the next end step").
     for (const dl of overlay.delayed ?? []) {
@@ -798,6 +807,9 @@ export function settle(
     // What entered is described as it is once it has entered (614.1c: tapped, with its counters). The counters it
     // enters with were put on it (122.6): "whenever counters are put on" abilities see them.
     const asEntered = (e: GameEvent): GameEvent => {
+      // 708.2a: face down as what the effect said ("artifact creatures", "a Forest land"): that is what enters.
+      const set = e.kind === 'enters' && e.obj.iid && e.obj.faceDown ? faceDownTypeLine(overlay.effects, e.obj.iid) : null;
+      if (set && e.kind === 'enters') e = { ...e, obj: { ...e.obj, typeLine: set } };
       if (e.kind !== 'enters' || !e.obj.iid || !entry.length) return e;
       const c = table.cards[e.obj.iid];
       return c && table.players.some((p) => p.zones.battlefield.includes(e.obj.iid!)) ? { ...e, obj: { ...e.obj, tapped: c.tapped, counters: c.counters } } : e;
@@ -860,6 +872,11 @@ export function settle(
         const front = chars(iid)?.typeLine.split(' — ')[0];
         return (moved.includes(iid) && !joined.has(iid)) || (front !== undefined && (!/\bcreature\b/i.test(front) || /\bbattle\b/i.test(front)));
       });
+      // … and so is an attacked planeswalker or battle whose controller, or whose protector, changed.
+      for (const a of overlay.combat.attackers) {
+        const at = a.planeswalker;
+        if (at && !a.lost && !leavers.includes(at) && (moved.includes(at) || (before.cards[at] && (before.cards[at].controller !== synced.cards[at]?.controller || before.cards[at].chosen?.protector !== synced.cards[at]?.chosen?.protector)))) leavers.push(at);
+      }
       if (leavers.length) overlay = applyOverlay(overlay, { type: 'leave_combat', iids: leavers });
     }
     for (const ev of replaced) if (ev.type === 'move' && ev.cast && ev.to === 'battlefield') for (const iid of ev.iids) overlay = applyOverlay(overlay, { type: 'cast_info', iid, info: ev.cast });
@@ -975,6 +992,11 @@ export function settle(
     // 506.4: an attacking or blocking creature that stops being a creature is removed from combat.
     const fighting = out.overlay.combat ? [...out.overlay.combat.attackers.map((a) => a.iid), ...Object.keys(out.overlay.combat.blockers)] : [];
     const noLonger = fighting.filter((iid) => { const c = chars(iid); return !!c && !/\bcreature\b/i.test(c.typeLine.split(' — ')[0]); });
+    // (So is an attacked planeswalker or battle that stops being one.)
+    for (const a of out.overlay.combat?.attackers ?? []) {
+      const c = a.planeswalker && !a.lost ? chars(a.planeswalker) : null;
+      if (c && !/\b(planeswalker|battle)\b/i.test(c.typeLine.split(' — ')[0]) && !noLonger.includes(a.planeswalker!)) out.overlay = applyOverlay(out.overlay, { type: 'leave_combat', iids: [a.planeswalker!] });
+    }
     if (noLonger.length) {
       out.overlay = applyOverlay(out.overlay, { type: 'leave_combat', iids: noLonger });
       for (const iid of noLonger) out.notes.push(`${publicName(out.table, iid)} is no longer a creature: removed from combat (506.4)`);

@@ -6,11 +6,14 @@
  */
 import type { SeatId, TableState, ZoneId } from '@/game';
 import { altCosts } from '@/rules/engine/altCosts';
+import type { Condition } from '@/rules/behaviour/types';
+import { conditionWords } from '@/rules/stack/words';
 import { exiledWithGrant, playFrom } from '@/rules/engine/restrictions';
 import type { BehaviourOf } from '@/rules/engine/run';
 import type { MayPlay } from '@/rules/state/overlay';
+import { conditionEs } from './askSpanish';
 import { twn } from './stateWords';
-import { tw } from './words';
+import { spanish, tw } from './words';
 
 export interface Elsewhere {
   iid: string;
@@ -38,12 +41,16 @@ export interface Elsewhere {
   anyManaType?: boolean;
   limit?: number;
   lifeForCost?: boolean;
+  /** Only while this holds. */
+  when?: Condition;
 }
 
-type Terms = Pick<MayPlay, 'extra' | 'anyManaType' | 'limit' | 'lifeForCost'>;
+type Terms = Pick<MayPlay, 'extra' | 'anyManaType' | 'limit' | 'lifeForCost' | 'when'>;
+/** "only if a token you control attacked this turn": what a permission waits for. */
+export const onlyIfText = (c: Condition): string => tw('sc.onlyIf', { cond: (spanish() ? conditionEs(c) : null) ?? conditionWords(c) });
 /** "costs {2} more · with mana of any type · only one of these cards": the terms of a permission, '' when it has none. */
 export const termsText = (g: Terms): string => [
-  g.extra ? tw('sc.costsMore', { cost: g.extra }) : '', g.lifeForCost ? tw('sc.forLife') : '', g.anyManaType ? tw('sc.anyMana') : '', g.limit !== undefined ? twn('sc.limit', g.limit) : '',
+  g.extra ? tw('sc.costsMore', { cost: g.extra }) : '', g.lifeForCost ? tw('sc.forLife') : '', g.anyManaType ? tw('sc.anyMana') : '', g.limit !== undefined ? twn('sc.limit', g.limit) : '', g.when !== undefined ? onlyIfText(g.when) : '',
 ].filter(Boolean).join(' · ');
 
 /** "Foretold" / "On an adventure": the card's own permission to be cast from its owner's exile (public). */
@@ -85,7 +92,7 @@ export function permissionsFor(state: TableState, iid: string, behaviourOf?: Beh
     ...(g.plotted ? { kind: 'plotted' as const, fromTurn: (g.turn ?? 0) + 1 } : {}),
     // 702.185a: exiled by its warp ability: castable once that turn has ended.
     ...(g.warped ? { kind: 'warped' as const, fromTurn: (g.turn ?? 0) + 1 } : {}),
-    ...(g.extra ? { extra: g.extra } : {}), ...(g.cost ? { cost: g.cost } : {}), ...(g.anyManaType ? { anyManaType: true } : {}), ...(g.limit !== undefined ? { limit: g.limit } : {}), ...(g.lifeForCost ? { lifeForCost: true } : {}),
+    ...(g.extra ? { extra: g.extra } : {}), ...(g.cost ? { cost: g.cost } : {}), ...(g.anyManaType ? { anyManaType: true } : {}), ...(g.limit !== undefined ? { limit: g.limit } : {}), ...(g.lifeForCost ? { lifeForCost: true } : {}), ...(g.when !== undefined ? { when: g.when } : {}),
   }));
   const own = ownWay(state, iid, at);
   if (own && !out.some((e) => e.seat === own.seat)) out.push(own);

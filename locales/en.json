@@ -1549,7 +1549,11 @@
       "engineOffConfirm": "Switch it off",
       "cancel": "Cancel",
       "countersExile": "Counters…",
-      "countersExileHint": "time (suspend), void"
+      "countersExileHint": "time (suspend), void",
+      "solved": "Solved",
+      "harnessed": "Harnessed",
+      "ringBearer": "Ring-bearer",
+      "ringTempted": "Times the Ring tempted them"
     },
     "handShown": {
       "theirs": "{{name}}'s hand, shown to you · {{n}}",
@@ -1674,7 +1678,8 @@
       "be_sacrificed": "Can't be sacrificed",
       "be_targeted": "Can't be the target of spells or abilities",
       "be_regenerated": "Can't be regenerated",
-      "assign_combat_damage": "Assigns no combat damage"
+      "assign_combat_damage": "Assigns no combat damage",
+      "be_attacked": "Can't be attacked"
     },
     "notes": {
       "chosenPlayers": "chosen players",
@@ -1692,10 +1697,16 @@
       "poweredUp": "Power-up used",
       "poweredUpHint": "its power-up ability was activated",
       "faceDownMine": "Your face-down card: tap to see which one",
+      "protector": "Protected by {{name}}",
+      "protectorHint": "a battle: everyone but its protector may attack it, and its protector blocks for it",
       "renowned": "Renowned",
       "renownedHint": "renown: it stays renowned until it leaves the battlefield",
       "monstrous": "Monstrous",
-      "monstrousHint": "monstrosity: it stays monstrous until it leaves the battlefield"
+      "monstrousHint": "monstrosity: it stays monstrous until it leaves the battlefield",
+      "solved": "Solved",
+      "solvedHint": "its “Solved” ability works from now on, until it leaves the battlefield",
+      "harnessed": "Harnessed",
+      "harnessedHint": "its ∞ ability works from now on, until it leaves the battlefield"
     },
     "number": {
       "minus": "Minus 1",
@@ -1730,6 +1741,7 @@
       "floatingActivate": "Use the floating mana and activate",
       "anywayActivate": "Activate anyway",
       "titleFaceDown": "Pay to cast {{name}} face down",
+      "snow": "{S} takes mana from a snow source: {{n}} of {{of}} picked",
       "floatingFirst": "Floating mana is used first",
       "sub": "Tap a group to use one of its sources",
       "floating": "Floating",
@@ -1880,6 +1892,11 @@
       "totalPower": "Total power: {{n}} ({{limit}})",
       "power": "power {{n}}",
       "sameName": "one with this name is picked already",
+      "modesAgain": "tap one again to choose it more than once",
+      "modeTimes_one": "chosen once",
+      "modeTimes_other": "chosen {{count}} times",
+      "modeLess": "One less",
+      "sameManaValue": "one with this mana value is picked already",
       "samePlayer": "one of this player's is picked already",
       "mustTarget": "Its target has to be chosen. It can't be taken back.",
       "mustTargetNone": "You may choose none. It can't be taken back.",
@@ -2267,6 +2284,8 @@
       "enterUntapped": "Pay {{cost}} to have {{card}} enter untapped?",
       "entersNumber": "{{card}} enters — choose a number",
       "entersOpponent": "{{card}} enters — choose an opponent",
+      "newProtector": "{{card}} has no protector — choose the opponent who protects it",
+      "entersProtector": "{{card}} enters — choose the opponent who protects it",
       "entersPlayer": "{{card}} enters — choose a player",
       "entersOne": "{{card}} enters — choose one",
       "entersColour": "{{card}} enters — choose a color",
@@ -2302,6 +2321,8 @@
       "roll": "Roll a d{{sides}}",
       "discardRandom": "Discard a card at random (1 of {{of}})",
       "opt": {
+        "pile": "Pile {{k}}: {{names}}",
+        "pileEmpty": "Pile {{k}}: nothing",
         "allAttack": "All attack {{whom}}",
         "splitUp": "Split them up",
         "allThere": "All {{n}} attack there",
@@ -2319,6 +2340,9 @@
         "dontPay": "Don't pay",
         "landLeft": "It is a land and you can't play a land now ({{why}}): leave it exiled",
         "fromHand": "A card from your hand",
+        "drawCard": "Draw a card",
+        "revealUntil": "Reveal until {{what}}",
+        "drawAll": "Draw all {{n}}",
         "fromTop": "The top card of your library",
         "regenerate": "Regenerate {{card}} (tapped, out of combat)",
         "umbra": "{{card}} is destroyed instead (umbra armor)"
@@ -2353,6 +2377,7 @@
         "a_card_type": "a card type",
         "a_card_name": "a card name",
         "a_basic_land_type": "a basic land type",
+        "from_library": "library",
         "from_graveyard": "graveyard",
         "from_hand": "hand",
         "mana": "mana",
@@ -2421,6 +2446,8 @@
       "modesRangeTrigger": "Choose {{n}} to {{max}} for {{card}}'s trigger",
       "divideTargets": "{{card}} — divide {{total}} {{what}} among its targets (at least 1 each)",
       "counters": "{{counter}} counters",
+      "targetPlayersN": "{{name}}, target which players? (choose {{n}})",
+      "targetOpponentsN": "{{name}}, target which opponents? (choose {{n}})",
       "targetPlayers": "{{name}}, target which players? (any number)",
       "targetOpponents": "{{name}}, target which opponents? (any number)",
       "whichPlayer": "{{card}}: which player?",
@@ -2457,6 +2484,8 @@
       "costExile": "Exile {{n}} for {{card}}",
       "costTap": "Tap {{n}} for {{card}}",
       "costReturn": "Return {{n}} to hand for {{card}}",
+      "behold": "Behold {{what}} for {{card}}: a permanent you control or a card in your hand",
+      "beholdExile": "Behold {{what}} and exile it for {{card}}: a permanent you control or a card in your hand",
       "costChoose": "Choose {{what}} you control for {{card}}",
       "sacrificeOneOrMore": "{{card}} — sacrifice one or more {{what}} as an additional cost?",
       "sacrificeAnyNumber": "{{card}} — sacrifice any number of {{what}} as an additional cost?",
@@ -2537,7 +2566,11 @@
       "choose_card_type": "Choose a card type",
       "choose_card_name": "Choose a card name",
       "choose_basic_land_type": "Choose a basic land type",
+      "secretNumber": "Choose a number in secret (everyone's numbers are revealed together)",
       "chooseNumber": "Choose a number",
+      "pilesSplit": "Separate these into two piles: which go in the first pile? The rest are the second (either may be empty)",
+      "pileChoose": "Choose a pile: {{do}}",
+      "topOrPay": "Which do you put on top of your library (the last one you pick ends on top)? You pay {{n}} life for each of the others",
       "preventSource": "Choose a source: the next damage it would deal this turn is prevented",
       "preventSourceYou": "Choose a source: the next damage it would deal to you this turn is prevented",
       "search": "Search your library for {{what}}{{goes}}",
@@ -2566,6 +2599,14 @@
       "digTake": "Look at the top {{x}}, take {{max}}{{kind}}",
       "digUpTo": "Look at the top {{x}}, take up to {{max}}{{kind}}",
       "kindOf": "({{what}})",
+      "searchPlayer": "Search {{whose}}'s {{zones}}: take up to {{n}} (only you see these cards)",
+      "searchPlayerNone": "Search {{whose}}'s {{zones}}: nothing there can be taken (only you see these cards)",
+      "lookFaceDown": "Look at the face-down card (only you see it)",
+      "miracleReveal": "{{card}} is the first card you drew this turn: reveal it to cast it for its miracle cost, {{cost}}?",
+      "deciding": "A choice",
+      "searchPlayerNamed": "Search {{whose}}'s {{zones}}: take up to {{n}} named {{name}} (only you see these cards)",
+      "drawInstead": "You would draw a card: draw it, or replace it?",
+      "drawInsteadOf": "You would draw a card ({{n}} still to draw): draw it, or replace it?",
       "lookHand": "Look at {{whose}}'s hand",
       "lookTopYours": "Look at the top card of your library",
       "lookTopOf": "Look at the top card of {{whose}}'s library",
@@ -2603,7 +2644,8 @@
       "upkeepPay": "Cumulative upkeep — pay {{cost}} for {{card}} ({{n}} age counters), or sacrifice it",
       "upkeepPay_one": "Cumulative upkeep — pay {{cost}} for {{card}} ({{n}} age counter), or sacrifice it",
       "damageTo": "{{x}} damage to {{to}}",
-      "countersTo": "{{x}} {{counter}} counter(s) on {{to}}"
+      "countersTo": "{{x}} {{counter}} counter(s) on {{to}}",
+      "ringBearer": "The Ring tempts you — which creature is your Ring-bearer?"
     },
     "creatureNow": {
       "creature": "creature {{pt}}",
@@ -2719,7 +2761,10 @@
         "prepared": " · prepared",
         "bestowed": " · bestowed",
         "renowned": " · renowned",
-        "and": "and"
+        "and": "and",
+        "solved": " · solved",
+        "harnessed": " · harnessed",
+        "ringBearer": " · Ring-bearer"
       },
       "cantPlayer": {
         "life_change": "Life total can't change",
@@ -2748,7 +2793,9 @@
         "be_targeted": "Can't be targeted",
         "be_regenerated": "Can't be regenerated",
         "be_countered": "Can't be countered",
-        "have_counters_put": "Can't have counters put"
+        "have_counters_put": "Can't have counters put",
+        "be_attacked": "Can't be attacked",
+        "be_turned_face_up": "Can't be turned face up"
       },
       "printed": "printed",
       "printedPt": "printed {{pt}}",
@@ -2764,7 +2811,18 @@
       "showEmblem": "Show the emblem",
       "nothingYet": "Nothing but life yet.",
       "nothing": "Nothing but life.",
-      "addCounter": "Add a counter"
+      "addCounter": "Add a counter",
+      "ringBearer": "Ring-bearer",
+      "ringTempted_one": "The Ring has tempted them once",
+      "ringTempted": "The Ring has tempted them {{n}} times",
+      "ringBearerIs": "Ring-bearer: {{name}}",
+      "ringNoBearer": "no Ring-bearer now",
+      "ringLevel": {
+        "1": "legendary, and creatures with more power can't block it",
+        "2": "when it attacks: draw, then discard",
+        "3": "each creature blocking it is sacrificed at end of combat",
+        "4": "its combat damage to a player: each opponent loses 3 life"
+      }
     },
     "whyNot": {
       "onlyBattlefield": "that ability works only on the battlefield",
@@ -2787,6 +2845,7 @@
       "sameTarget": "the same target can't be chosen twice",
       "chooseTargets": "choose {{n}} targets",
       "chooseTargetsTo": "choose {{n}} to {{m}} targets",
+      "snowShort": "{S} is paid only with mana from a snow source, and not enough of the mana paid is",
       "snow": "{S} is paid only with mana from a snow source, and you control none",
       "manaShort": "the mana you chose ({{have}}) doesn't pay {{cost}}: choose other sources, or don't pay",
       "isLand": "{{name}} is a land: play it, don't cast it",
@@ -2868,7 +2927,9 @@
       "otherChoice": "that ability belongs to {{name}}, which wasn't chosen for it",
       "tapAnother": "you need another untapped creature to tap",
       "sacrificeNames": "it needs {{n}} to sacrifice with different names",
-      "noReveal": "you have no {{what}} in hand to reveal"
+      "noReveal": "you have no {{what}} in hand to reveal",
+      "timesTurn": "activate only {{n}} times each turn",
+      "faceUpStopped": "It can't be turned face up ({{name}})"
     },
     "sheets": {
       "emblemSub": "Emblem · stays for the rest of the game",
@@ -3195,6 +3256,7 @@
       "anyMana": "with mana of any type",
       "limit": "only {{n}} of these cards",
       "limit_one": "only one of these cards",
+      "onlyIf": "only if {{cond}}",
       "forLife": "paying life equal to its mana value",
       "laterTurn": "from a later turn",
       "regenFrom": "a regeneration shield from {{name}}",
@@ -3346,7 +3408,16 @@
       "capAttackWhomOne": "No more than 1 creature can attack {{whom}} this combat",
       "capAttackOne": "No more than 1 creature can attack this combat",
       "capBlockOne": "{{name}} can't block with more than 1 creature this combat",
-      "capThemOne": "No more than 1 creature can attack them each combat"
+      "capThemOne": "No more than 1 creature can attack them each combat",
+      "cantAttackPhase": "{{name}} can't attack in this combat phase: only {{what}} can",
+      "cantBeAttacked": "{{name}} can't be attacked",
+      "capAll": "No more than {{n}} creatures can attack each combat",
+      "capAllOne": "No more than 1 creature can attack each combat",
+      "capBlocks": "Can't block with more than {{n}} creatures each combat",
+      "capBlocksOne": "Can't block with more than 1 creature each combat",
+      "onlyAttack": "Only {{what}} can attack in this combat phase",
+      "onlyAttackNext": "Only {{what}} can attack in the extra combat",
+      "mustAttackSeat": "Creatures must attack {{name}} each combat if able"
     },
     "sa": {
       "none": {
@@ -3357,6 +3428,7 @@
         "offering": "No offering",
         "mana": "Pay with mana",
         "none": "None",
+        "reveal": "Don't reveal it",
         "blocks": "No blocks",
         "sacrifice": "Sacrifice nothing",
         "land": "No land",
@@ -3431,6 +3503,10 @@
       "totalOver": "Over the total: take one out to confirm",
       "totalShort": "Not enough yet: pick more to confirm",
       "noCast": "{{name}} can't be cast now: {{why}}. If you choose to, it isn't cast.",
+      "drawnSoFar": "So far you drew: {{names}}",
+      "untappedNow": "Your turn has begun: your permanents are untapped by now.",
+      "nameTyped": "Any card: name “{{name}}”",
+      "typeName": "Type a card name",
       "result": "Result: {{n}}",
       "resultRange": "Result: {{min}} to {{max}}",
       "topIs": "Top card: {{name}}",

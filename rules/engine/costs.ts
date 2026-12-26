@@ -188,7 +188,8 @@ export function reduceBy(parts: CostParts, mana: string): number {
     if (!parts.colored[k]) delete parts.colored[k];
     generic += n - take;
   }
-  const g = Math.min(parts.generic, generic);
+  // ({S} is no generic mana: nothing takes it off, 107.4h.)
+  const g = Math.min(parts.generic - (parts.snow ?? 0), generic);
   parts.generic -= g;
   return costTotal(off) - (generic - g);
 }
@@ -396,7 +397,7 @@ export function payHelps(view: EngineView, behaviourOf: BehaviourOf, seat: SeatI
  * to pay are returned in `unused` (they aren't tapped).
  */
 export function applyPayHelp(help: PayHelp, chosen: string[], parts: CostParts, chars: CharsOf): { parts: CostParts; used: string[]; paid: string } {
-  const next: CostParts = { generic: parts.generic, colored: { ...parts.colored }, hybrid: parts.hybrid };
+  const next: CostParts = { ...parts, colored: { ...parts.colored } };
   const used: string[] = [];
   const paid: Record<string, number> = {};
   // Creatures with fewer colours first, so a two-coloured one is left for whichever pip remains.

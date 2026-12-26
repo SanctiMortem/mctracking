@@ -176,7 +176,9 @@ function count(spec: ObjectSpec, env: CondEnv, pick?: SeatId): number | null {
     if (!o) continue;
     if (controller !== undefined && o.controller !== controller) continue;
     // "another creature" doesn't count the source itself.
-    const m = fitsObject({ ...s, quantifier: s.quantifier === 'this' || s.quantifier === 'that' || s.quantifier === 'another' ? s.quantifier : 'a' }, o, {
+    const m = fitsObject({ ...s, quantifier: s.quantifier === 'this' || s.quantifier === 'that' || s.quantifier === 'another' || s.quantifier === 'enchanted' || s.quantifier === 'equipped' ? s.quantifier : 'a' }, o, {
+      // "If this is attached to a creature you control": attached to nothing, there is no enchanted creature (303.4).
+      attachedTo: env.sourceIid ? env.table.cards[env.sourceIid]?.attachedTo ?? null : undefined,
       controller: env.controller, sourceIid: env.sourceIid, thatIid: env.context?.iid, thatPlayer: env.context?.player,
       // "creatures with power greater than this creature's power": the number is worked out here.
       amount: (a) => (JSON.stringify(a) === JSON.stringify({ countOf: spec }) ? null : evalAmount(a, env, pick)),
@@ -258,6 +260,13 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
   if ('ref' in a) {
     const who = typeof a.of === 'string' ? seatsOf(a.of, env, pick) : a.of === undefined ? [env.controller] : null;
     const one = who && who.length === 1 ? who[0] : null;
+    // "The life your opponents lost this turn", "cards in all players' hands": of several players, the total.
+    // (Life lost or gained by one who has left the game since still happened this turn; their hand is gone, 800.4a.)
+    if (who && (who.length !== 1 || ((a.of === 'each_opponent' || a.of === 'each_player' || a.of === 'each_other_player') && a.ref !== 'cards_in_hand')) && (a.ref === 'life_lost_this_turn' || a.ref === 'life_gained_this_turn' || a.ref === 'cards_in_hand')) {
+      const seats = a.ref === 'cards_in_hand' ? who : env.table.players.map((p) => p.seat).filter((s) => a.of === 'each_player' || s !== env.controller);
+      const all = seats.map((s) => evalAmount({ ...a, of: 'you' }, { ...env, controller: s }));
+      return all.some((n) => n === null) ? null : all.reduce<number>((n, x) => n + x!, 0);
+    }
     switch (a.ref) {
       // The goldfish (solo table, seat -1) keeps its life beside the table.
       case 'life_total': return one === null ? null : one < 0 ? env.overlay?.goldfish?.life ?? null : env.table.players[one]?.life ?? null;
@@ -393,6 +402,8 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
     if (a.distinct === 'card_type') return new Set((objs as ObjInfo[]).flatMap((o) => o.typeLine.split(' — ')[0].split(' ').filter((t) => !['Legendary', 'Basic', 'Snow', 'World'].includes(t)))).size;
     return new Set((objs as ObjInfo[]).filter((o) => a.distinct !== 'power' || !o.noPt).map(key)).size;
   }
+  // (Its number is put in its place as the spell is cast: `fixAsCast`, rules/engine/live.ts.)
+  if ('asCast' in a) return null;
   if ('multiply' in a) { const v = evalAmount(a.multiply, env, pick); return v === null ? null : (a.round === 'up' ? Math.ceil : Math.floor)(v * a.by); }
   if ('sum' in a) { const vs = a.sum.map((x) => evalAmount(x, env, pick)); return vs.some((v) => v === null) ? null : (vs as number[]).reduce((x, y) => x + y, 0); }
   if ('thisTurn' in a) {
@@ -557,10 +568,13 @@ function evalOne(c: Exclude<Condition, string>, env: CondEnv, pick?: SeatId): bo
       if (env.overlay?.cityBlessing?.[String(env.controller)]) return true;
       if (env.table.players.flatMap((p) => p.zones.battlefield).filter((iid) => env.table.cards[iid]?.controller === env.controller).length >= 10) return true;
       return env.overlay ? false : null;
+    case 'ring_tempted': return env.overlay ? (env.overlay.ringTempted?.[String(env.controller)] ?? 0) >= c.atLeast : null; // 701.54c
     // 701.60: suspected is a designation the permanent remembers.
     case 'suspected': { const iid = env.context?.iid ?? env.sourceIid; return iid ? !!env.table.cards[iid]?.chosen?.suspected : null; }
     // 702.112b: renowned, until it leaves the battlefield (kept as `chosen.renowned`, which a zone change clears).
     case 'renowned': { const iid = env.context?.iid ?? env.sourceIid; return iid ? !!env.table.cards[iid]?.chosen?.renowned : null; }
+    // 720.3b, 701.64b: designations of the permanent the ability is on (never of what the trigger is about).
+    case 'solved': case 'harnessed': return env.sourceIid ? !!env.table.cards[env.sourceIid]?.chosen?.[c.kind] : null;
     // 701.37b: monstrous, until it leaves the battlefield.
     case 'monstrous': { const iid = env.context?.iid ?? env.sourceIid; return iid ? !!env.table.cards[iid]?.monstrous : null; }
     case 'foretold': { const ci = castInfo(env); return ci ? ci.alt === 'foretell' : notCast(env); }
@@ -600,6 +614,9 @@ function evalOne(c: Exclude<Condition, string>, env: CondEnv, pick?: SeatId): bo
     // How it was cast (601.2), when the table recorded it; otherwise the players say.
     case 'kicked': { const ci = castInfo(env); return ci ? (ci.kicked ?? 0) > 0 : null; }
     case 'cast_from_graveyard': { const ci = castInfo(env); return ci ? (ci.from ?? 'hand') === 'graveyard' : notCast(env); }
+    case 'cast_from_exile': { const ci = castInfo(env); return ci ? (ci.from ?? 'hand') === 'exile' : notCast(env); }
+    // (Only the resolution that discarded knows: rules/stack/resolve.ts.)
+    case 'discarded_this_way': return null;
     case 'cast_from_hand': { const ci = castInfo(env); return ci ? (ci.from ?? 'hand') === 'hand' : notCast(env); }
     case 'was_cast': return castInfo(env) ? true : notCast(env);
     // 702.148a: cast for its cleave cost.

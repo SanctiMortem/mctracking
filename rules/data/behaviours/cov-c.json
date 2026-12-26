@@ -1,0 +1,174 @@
+{
+ "batch": "cov-c",
+ "createdAt": "2026-12-25T12:00:00.000Z",
+ "by": "engine coverage (gate 1): cards the census found not clean, each reading checked against the card and the rules",
+ "records": {
+  "86c32a56-3272-4738-b0b3-a8aa49a17ce4": {
+   "name": "Invasion of Gobakhan // Lightshield Array",
+   "typeLine": "Battle — Siege // Enchantment",
+   "faces": [
+    {
+     "name": "Invasion of Gobakhan",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "target",
+         "who": "target_opponent"
+        },
+        {
+         "kind": "look_at",
+         "who": "you",
+         "what": "hand",
+         "of": "that_player"
+        },
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "exile",
+           "what": {
+            "quantifier": "chosen",
+            "noun": "card",
+            "notTypes": [
+             "land"
+            ],
+            "zone": "hand",
+            "controller": "that_player"
+           }
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "may_play",
+           "who": "that_player",
+           "what": {
+            "quantifier": "that"
+           },
+           "mode": "play",
+           "until": "permanent",
+           "costChange": "+{2}"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "defense": 3
+    },
+    {
+     "name": "Lightshield Array",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "end",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "attackedThisTurn": true
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "keywords": [
+          "hexproof",
+          "indestructible"
+         ],
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "The defense, the protector and the last-counter trigger are the rules of battles (310), added by rules/engine/battles.ts."
+  },
+  "7b03910a-2ca7-40cb-9c71-1c2cc856a287": {
+   "name": "Archpriest of Shadows",
+   "typeLine": "Creature — Human Warlock",
+   "faces": [
+    {
+     "name": "Archpriest of Shadows",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "backup",
+       "param": "1",
+       "rule": "702.165"
+      },
+      {
+       "kind": "keyword",
+       "name": "deathtouch",
+       "rule": "702.2"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "this"
+        },
+        "orBattle": true
+       },
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "target",
+          "noun": "card",
+          "types": [
+           "creature"
+          ],
+          "zone": "graveyard",
+          "controller": "you"
+         },
+         "to": "battlefield"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

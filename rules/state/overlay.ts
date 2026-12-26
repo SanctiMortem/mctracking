@@ -105,6 +105,10 @@ export interface RulesOverlay {
   extraCombats?: number;
   /** The cards that gave the additional combat phases still to come, oldest first. */
   extraCombatFrom?: string[];
+  /** What only can attack in each of `extraCombats` ("only land creatures can attack during that combat phase"), in the order they were made; null: no such rule. */
+  extraCombatOnly?: (CombatOnly | null)[];
+  /** … and in the combat phase going on now. */
+  combatOnly?: CombatOnly;
   /** Additional combat phases that come after a main phase and are followed by another main phase (Aggravated Assault). */
   extraCombatsAfterMain?: number;
   /** 500.8: the additional combat phases running now follow the second main phase itself, so no main phase comes after them. */
@@ -131,6 +135,8 @@ export interface RulesOverlay {
   orderChoice?: Record<string, { set: string; order: string[] }>;
   /** Players who have the city's blessing (ascend, 702.131c), for the rest of the game. */
   cityBlessing?: Record<string, true>;
+  /** How many times the Ring has tempted each player this game (701.54c). */
+  ringTempted?: Record<string, number>;
   seq: number;
 }
 
@@ -177,11 +183,13 @@ export type OverlayEvent =
   /** Life or poison for the goldfish (solo table). */
   | { type: 'goldfish'; life?: number; poison?: number }
   /** An additional combat phase after this one (500.8); `used` when it starts. */
-  | { type: 'extra_combat'; used?: boolean; /** The card that gave it, by name. */ source?: string; /** After a main phase, followed by another main phase. */ afterMain?: boolean; /** With `used`: it starts right after the second main phase (500.8), with no main phase after it. */ noMain?: boolean }
+  | { type: 'extra_combat'; used?: boolean; /** Only these can attack in it. */ only?: CombatOnly; /** The card that gave it, by name. */ source?: string; /** After a main phase, followed by another main phase. */ afterMain?: boolean; /** With `used`: it starts right after the second main phase (500.8), with no main phase after it. */ noMain?: boolean }
   /** An extra turn for `seat` after this one (500.7); `used` when it starts. */
   | { type: 'extra_turn'; seat: SeatId; used?: boolean; /** The card that gave it, by name. */ source?: string; /** With `used`: dropped, not taken (its player left the game). */ gone?: boolean; /** "During that turn, power-up abilities can't be activated." */ noPowerUp?: boolean }
   /** `seat` gets the city's blessing for the rest of the game (ascend, 702.131). */
   | { type: 'city_blessing'; seat: SeatId }
+  /** The Ring tempts `seat` (701.54), or by hand: `delta` times more or fewer. */
+  | { type: 'ring_tempted'; seat: SeatId; delta?: number }
   | { type: 'player_effect'; effect: Omit<PlayerEffect, 'seq'> }
   /** A one-shot effect on a player is used up ("the next spell you cast this turn costs less"): by its `seq`. */
   | { type: 'player_effect_remove'; seq: number }
@@ -221,6 +229,9 @@ export interface PendingThen {
 }
 
 /** An effect on a player that lasts a while (611.2): keywords they gain, a rule about them, extra land plays. */
+/** "Only land creatures can attack during that combat phase": what can, whose effect it is ("you"), and the card that said so. */
+export interface CombatOnly { what: import('../behaviour/types').ObjectSpec; by: SeatId; source?: string }
+
 export interface PlayerEffect {
   seat: SeatId;
   until: Duration;
@@ -262,6 +273,8 @@ export interface MayPlay {
   cost?: string;
   /** "You may spend mana as though it were mana of any type to cast it." */
   anyManaType?: boolean;
+  /** Only while this holds ("during any turn you attacked with a token"): see `mayPlayNow`. */
+  when?: import('../behaviour/types').Condition;
   /** How many of these cards may be played this way in all ("you may play one of them"). */
   limit?: number;
   /** The name of the card whose effect gave a limited permission (for "that one play was already used"). */
@@ -301,6 +314,8 @@ export interface Delayed {
   effects: Effect[];
   /** What "it" / "them" means: the objects the creating effect was about. */
   objects: string[];
+  /** "The exiled card": what the creating resolution exiled, when the trigger's event is about something else (607.2a). */
+  held?: string[];
   /**
    * The ones that were on the battlefield when it was made: once one leaves the battlefield it is a new
    * object wherever it goes (400.7), and "it" no longer means that card ("sacrifice it at the next end step"
@@ -386,7 +401,8 @@ type DistributiveOmit<T, K extends keyof never> = T extends unknown ? Omit<T, K>
 /** Who attacks whom, who blocks whom, and what has dealt damage (506-511). */
 export interface CombatState {
   attackingSeat: SeatId;
-  attackers: { iid: string; defender: SeatId; planeswalker?: string; blockedBy: string[]; blocked: boolean }[];
+  /** `lost`: the planeswalker or battle it attacks was removed from combat (506.4): it attacks nothing any more, even if that permanent is back (506.4c). */
+  attackers: { iid: string; defender: SeatId; planeswalker?: string; lost?: true; blockedBy: string[]; blocked: boolean }[];
   /** Blocker → the attackers it blocks. */
   blockers: Record<string, string[]>;
   /** Creatures that dealt damage in the first-strike step (510.4). */
@@ -486,6 +502,8 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
         ...(o.playerEffects ? { playerEffects: o.playerEffects.filter((x) => !ends(x, e)) } : {}),
         ...(o.extraCombats ? { extraCombats: 0 } : {}),
         ...(o.extraCombatFrom?.length ? { extraCombatFrom: [] } : {}),
+        ...(o.extraCombatOnly?.length ? { extraCombatOnly: [] } : {}),
+        ...(o.combatOnly ? { combatOnly: undefined } : {}),
         ...(o.extraCombatsAfterMain ? { extraCombatsAfterMain: 0 } : {}),
         ...(o.noMainAfterCombat ? { noMainAfterCombat: false } : {}),
       };
@@ -535,14 +553,19 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
       const gone = new Set(e.iids);
       return { ...o, seq, combat: {
         ...o.combat,
-        attackers: o.combat.attackers.filter((a) => !gone.has(a.iid)).map((a) => ({ ...a, blockedBy: a.blockedBy.filter((b) => !gone.has(b)) })),
+        attackers: o.combat.attackers.filter((a) => !gone.has(a.iid)).map((a) => ({ ...a, ...(a.planeswalker && gone.has(a.planeswalker) ? { lost: true as const } : {}), blockedBy: a.blockedBy.filter((b) => !gone.has(b)) })),
         blockers: Object.fromEntries(Object.entries(o.combat.blockers).filter(([b]) => !gone.has(b)).map(([b, at]) => [b, at.filter((x) => !gone.has(x))])),
       } };
     }
     case 'extra_combat': {
       const from = e.used ? (o.extraCombatFrom?.length ? { extraCombatFrom: o.extraCombatFrom.slice(1) } : {}) : e.source ? { extraCombatFrom: [...(o.extraCombatFrom ?? []), e.source] } : {};
-      if (e.afterMain) return { ...o, ...from, seq, extraCombatsAfterMain: Math.max(0, (o.extraCombatsAfterMain ?? 0) + (e.used ? -1 : 1)), ...(e.used && o.noMainAfterCombat ? { noMainAfterCombat: false } : {}) };
-      return { ...o, ...from, seq, extraCombats: Math.max(0, (o.extraCombats ?? 0) + (e.used ? -1 : 1)), ...(e.noMain ? { noMainAfterCombat: true } : {}) };
+      // 500.8: of several made after the same phase, the one made last comes first.
+      const rules = o.extraCombatOnly ?? [];
+      const only = e.afterMain ? (e.used && o.combatOnly ? { combatOnly: undefined } : {})
+        : e.used ? (rules.length || o.combatOnly ? { extraCombatOnly: rules.slice(0, -1), combatOnly: rules[rules.length - 1] ?? undefined } : {})
+          : e.only || rules.length ? { extraCombatOnly: [...Array.from({ length: o.extraCombats ?? 0 }, (_, k) => rules[k] ?? null), e.only ?? null] } : {};
+      if (e.afterMain) return { ...o, ...from, ...only, seq, extraCombatsAfterMain: Math.max(0, (o.extraCombatsAfterMain ?? 0) + (e.used ? -1 : 1)), ...(e.used && o.noMainAfterCombat ? { noMainAfterCombat: false } : {}) };
+      return { ...o, ...from, ...only, seq, extraCombats: Math.max(0, (o.extraCombats ?? 0) + (e.used ? -1 : 1)), ...(e.noMain ? { noMainAfterCombat: true } : {}) };
     }
     case 'extra_turn': {
       const from = !e.source && !o.extraTurnFrom ? {} : { extraTurnFrom: e.used ? (o.extraTurnFrom ?? []).slice(1) : [e.source ?? null, ...(o.extraTurns ?? []).map((_, k) => o.extraTurnFrom?.[k] ?? null)] };
@@ -556,9 +579,11 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
       return { ...o, ...from, seq, extraTurns: e.used ? (o.extraTurns ?? []).slice(1) : [e.seat, ...(o.extraTurns ?? [])] };
     }
     case 'main_phase':
-      return { ...o, seq, mainPhases: (o.mainPhases ?? 0) + 1 };
+      return { ...o, seq, mainPhases: (o.mainPhases ?? 0) + 1, ...(o.combatOnly ? { combatOnly: undefined } : {}) };
     case 'city_blessing':
       return { ...o, seq, cityBlessing: { ...(o.cityBlessing ?? {}), [String(e.seat)]: true } };
+    case 'ring_tempted':
+      return { ...o, seq, ringTempted: { ...(o.ringTempted ?? {}), [String(e.seat)]: Math.max(0, (o.ringTempted?.[String(e.seat)] ?? 0) + (e.delta ?? 1)) } };
     case 'turn_started':
       return { ...o, seq, ...(e.seat !== undefined && e.turn !== undefined ? { turnStarts: { ...(o.turnStarts ?? {}), [String(e.seat)]: e.turn } } : {}), pumps: o.pumps.filter((p) => !ends(p, e)), ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}), ...(o.playerEffects ? { playerEffects: o.playerEffects.filter((x) => !ends(x, e)) } : {}), ...(o.noPowerUpNext && e.turn !== undefined ? { noPowerUpNext: false, noPowerUpTurn: e.turn } : {}), ...(e.orderFrom !== undefined ? { orderFrom: e.orderFrom ?? undefined } : {}), ...(e.turn !== undefined && o.mainPhases ? { mainPhases: 0 } : {}) };
     case 'effect':
@@ -677,7 +702,7 @@ export function forgetObjects(o: RulesOverlay, iids: Set<string>, since = Infini
   const keep = <T,>(r: Record<string, T> | undefined) => (r ? Object.fromEntries(Object.entries(r).filter(([k]) => !iids.has(k))) : r);
   const combat = o.combat && {
     ...o.combat,
-    attackers: o.combat.attackers.filter((a) => !iids.has(a.iid)).map((a) => ({ ...a, blockedBy: a.blockedBy.filter((b) => !iids.has(b)) })),
+    attackers: o.combat.attackers.filter((a) => !iids.has(a.iid)).map((a) => ({ ...a, ...(a.planeswalker && iids.has(a.planeswalker) ? { lost: true as const } : {}), blockedBy: a.blockedBy.filter((b) => !iids.has(b)) })),
     blockers: Object.fromEntries(Object.entries(o.combat.blockers).filter(([b]) => !iids.has(b)).map(([b, at]) => [b, at.filter((x) => !iids.has(x))])),
   };
   return {
@@ -708,7 +733,7 @@ export function pruneOverlay(o: RulesOverlay, table: TableState): RulesOverlay {
   const combat = o.combat && {
     ...o.combat,
     // 506.4: a permanent that leaves the battlefield (or phases out) is removed from combat.
-    attackers: o.combat.attackers.filter((a) => inPlay.has(a.iid)).map((a) => ({ ...a, blockedBy: a.blockedBy.filter((b) => inPlay.has(b)) })),
+    attackers: o.combat.attackers.filter((a) => inPlay.has(a.iid)).map((a) => ({ ...a, ...(a.planeswalker && !inPlay.has(a.planeswalker) ? { lost: true as const } : {}), blockedBy: a.blockedBy.filter((b) => inPlay.has(b)) })),
     blockers: Object.fromEntries(Object.entries(o.combat.blockers).filter(([b]) => inPlay.has(b))),
     ...(o.combat.fought ? { gone: [...new Set([...o.combat.fought.flatMap((a) => [a.iid, ...a.blockedBy]), ...(o.combat.gone ?? [])])].filter((iid) => !here.has(iid)) } : {}),
   };
@@ -765,13 +790,14 @@ export function newObjects(o: RulesOverlay, iids: Set<string>, left: Set<string>
   const grants = (list: MayPlay[]) => list.map((m) => ((m.seq ?? 0) <= before.seq && m.iids.some((x) => iids.has(x)) ? { ...m, iids: m.iids.filter((x) => !iids.has(x)) } : m)).filter((m) => m.iids.length);
   const old = new Set((before.delayed ?? []).map((d) => d.id));
   const inExile = (d: Delayed) => d.effects.some((e) => ('from' in e && e.from === 'exile') || ('what' in e && (e.what as { zone?: string } | undefined)?.zone === 'exile'));
+  const kept = (d: Delayed): Delayed => (old.has(d.id) && d.held?.some((x) => left.has(x)) ? { ...d, held: d.held.filter((x) => !left.has(x)) } : d);
   const lost = (d: Delayed) => old.has(d.id) && d.objects.some((x) => left.has(x)) && inExile(d);
   return {
     ...o,
     ...(o.mayPlay ? { mayPlay: grants(o.mayPlay) } : {}),
     ...(o.mayPlaySpent ? { mayPlaySpent: grants(o.mayPlaySpent) } : {}),
     ...(o.exiledWith ? { exiledWith: Object.fromEntries(Object.entries(o.exiledWith).filter(([x, by]) => !(iids.has(x) && before.exiledWith?.[x] === by))) } : {}),
-    ...(o.delayed?.some(lost) ? { delayed: o.delayed.flatMap((d) => { if (!lost(d)) return [d]; const objects = d.objects.filter((x) => !left.has(x)); return objects.length ? [{ ...d, objects }] : []; }) } : {}),
+    ...(o.delayed?.some((d) => lost(d) || kept(d) !== d) ? { delayed: o.delayed.map(kept).flatMap((d) => { if (!lost(d)) return [d]; const objects = d.objects.filter((x) => !left.has(x)); return objects.length ? [{ ...d, objects }] : []; }) } : {}),
   };
 }
 

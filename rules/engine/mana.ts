@@ -9,12 +9,43 @@ import type { Amount, Effect } from '../behaviour/types';
 export const MANA_KEYS = ['W', 'U', 'B', 'R', 'G', 'C', 'any'] as const;
 export type ManaKey = (typeof MANA_KEYS)[number];
 export type ManaPool = Partial<Record<ManaKey, number>>;
+/**
+ * A pool as costs are paid from it: `snow` is how much of each of those came from a snow source (107.4h: {S} is paid only
+ * with such mana). Only passed around: what is kept (the snapshot, tied mana) holds the snow part beside the plain pool,
+ * so a pool can always be summed as it is.
+ */
+export type SnowPool = ManaPool & { snow?: ManaPool };
+/** A plain pool with the snow part kept beside it. */
+export const withSnow = (mana: ManaPool | undefined, snow: ManaPool | undefined): SnowPool | undefined => (mana && snow ? { ...mana, snow } : mana);
+/** The two apart again, to be kept. */
+export function splitSnow(p: SnowPool): { mana: ManaPool; snow?: ManaPool } {
+  const { snow, ...mana } = keptSnow(p);
+  return { mana, ...(snow ? { snow } : {}) };
+}
+/** A seat's floating mana, with which of it is snow. */
+export const poolOf = (snap: { pool?: Record<string, ManaPool>; snow?: Record<string, ManaPool> } | null | undefined, seat: number | string): SnowPool | undefined => withSnow(snap?.pool?.[String(seat)], snap?.snow?.[String(seat)]);
+
+/** The pool with no more snow mana than there is mana of each type: mana spent on other things is the one not from a snow source, where the payer may choose (601.2h). */
+function keptSnow(p: SnowPool): SnowPool {
+  if (!p.snow) return p;
+  const snow: ManaPool = {};
+  for (const k of MANA_KEYS) { const n = Math.min(p.snow[k] ?? 0, p[k] ?? 0); if (n > 0) snow[k] = n; }
+  const { snow: _s, ...rest } = p;
+  void _s;
+  return Object.keys(snow).length ? { ...rest, snow } : rest;
+}
+/** All of this mana marked as made by a snow source. */
+export const asSnow = (p: SnowPool): SnowPool => { const { snow: _s, ...mana } = p; void _s; return poolTotal(p) ? { ...mana, snow: mana } : p; };
+export const snowTotal = (p: SnowPool | undefined): number => MANA_KEYS.reduce((n, k) => n + Math.min(p?.snow?.[k] ?? 0, p?.[k] ?? 0), 0);
 
 export const poolTotal = (p: ManaPool | undefined) => MANA_KEYS.reduce((n, k) => n + (p?.[k] ?? 0), 0);
 
-export function addPool(p: ManaPool | undefined, add: ManaPool): ManaPool {
-  const out: ManaPool = { ...(p ?? {}) };
+export function addPool(p: ManaPool | undefined, add: ManaPool): ManaPool;
+export function addPool(p: SnowPool | undefined, add: SnowPool): SnowPool;
+export function addPool(p: SnowPool | undefined, add: SnowPool): SnowPool {
+  const out: SnowPool = { ...(p ?? {}) };
   for (const k of MANA_KEYS) if (add[k]) out[k] = (out[k] ?? 0) + add[k]!;
+  if (add.snow) out.snow = MANA_KEYS.reduce((s, k) => (add.snow![k] ? { ...s, [k]: (s[k] ?? 0) + add.snow![k]! } : s), out.snow ?? {});
   return out;
 }
 
@@ -82,10 +113,10 @@ export function manaOptions(effects: Effect[]): ManaKey[] {
 }
 
 /** Pay `amount` from the pool if it covers it (colourless first, then colours, then "any"); null when it doesn't. */
-export function spendPool(p: ManaPool | undefined, amount: number): ManaPool | null {
+export function spendPool(p: SnowPool | undefined, amount: number): SnowPool | null {
   if (amount <= 0) return p ?? {};
   if (poolTotal(p) < amount) return null;
-  const out: ManaPool = { ...(p ?? {}) };
+  const out: SnowPool = { ...(p ?? {}) };
   let left = amount;
   for (const k of ['C', 'W', 'U', 'B', 'R', 'G', 'any'] as ManaKey[]) {
     const take = Math.min(left, out[k] ?? 0);
@@ -93,7 +124,7 @@ export function spendPool(p: ManaPool | undefined, amount: number): ManaPool | n
     if (!out[k]) delete out[k];
     if (!left) break;
   }
-  return out;
+  return keptSnow(out);
 }
 
 /** "G2 · any 3" for the rules bar. */
@@ -127,6 +158,8 @@ export interface CostParts {
   colored: Partial<Record<'W' | 'U' | 'B' | 'R' | 'G' | 'C', number>>;
   /** Each hybrid symbol: the colours that can pay it (and/or 'generic2' for {2/G}, 'life' for Phyrexian). */
   hybrid: string[][];
+  /** How many of `generic` are {S}: paid only with mana from a snow source (107.4h). */
+  snow?: number;
 }
 
 /** "{2}{G}{G}" (X counted as `x`, extra generic such as commander tax added) → its parts. */
@@ -138,7 +171,7 @@ export function parseCost(cost: string, x = 0, extraGeneric = 0): CostParts {
     else if (s === 'X') out.generic += x;
     else if ((COLORS as readonly string[]).includes(s) || s === 'C') out.colored[s as 'W'] = (out.colored[s as 'W'] ?? 0) + 1;
     else if (s.includes('/')) out.hybrid.push(s.split('/').map((p) => (p === 'P' ? 'life' : p === '2' ? 'generic2' : p)));
-    else out.generic += 1;
+    else { out.generic += 1; if (s === 'S') out.snow = (out.snow ?? 0) + 1; }
   }
   return out;
 }
@@ -147,7 +180,8 @@ export function parseCost(cost: string, x = 0, extraGeneric = 0): CostParts {
 export function partsText(c: CostParts): string {
   const col = Object.entries(c.colored).flatMap(([k, n]) => Array.from({ length: n ?? 0 }, () => `{${k}}`)).join('');
   const hy = c.hybrid.map((h) => `{${h.map((p) => (p === 'life' ? 'P' : p === 'generic2' ? '2' : p)).join('/')}}`).join('');
-  return `${c.generic || (!col && !hy) ? `{${c.generic}}` : ''}${col}${hy}`;
+  const plain = c.generic - (c.snow ?? 0);
+  return `${plain || (!col && !hy && !c.snow) ? `{${plain}}` : ''}${'{S}'.repeat(c.snow ?? 0)}${col}${hy}`;
 }
 
 export const costTotal = (c: CostParts) => c.generic + Object.values(c.colored).reduce((n, v) => n + (v ?? 0), 0) + c.hybrid.length;
@@ -157,8 +191,18 @@ export const costTotal = (c: CostParts) => c.generic + Object.values(c.colored).
  * hybrid from either colour, generic from whatever is left (colourless first, "any" last).
  * Returns the pool left, or null when it doesn't cover the cost.
  */
-export function payFromPool(p: ManaPool | undefined, c: CostParts): ManaPool | null {
-  const pool: ManaPool = { ...(p ?? {}) };
+export function payFromPool(p: SnowPool | undefined, c: CostParts): SnowPool | null {
+  if (c.snow) {
+    // {S}: one mana of any type from a snow source (107.4h), of a type the rest of the cost can do without.
+    for (const k of ['C', 'W', 'U', 'B', 'R', 'G', 'any'] as ManaKey[]) {
+      const has = Math.min(p?.snow?.[k] ?? 0, p?.[k] ?? 0);
+      if (has <= 0) continue;
+      const left = payFromPool({ ...p, [k]: p![k]! - 1, snow: { ...p!.snow, [k]: has - 1 } }, { ...c, generic: c.generic - 1, snow: c.snow - 1 });
+      if (left) return left;
+    }
+    return null;
+  }
+  const pool: SnowPool = { ...(p ?? {}) };
   const take = (k: ManaKey, n = 1) => {
     if ((pool[k] ?? 0) < n) return false;
     pool[k] = (pool[k] ?? 0) - n;
@@ -178,7 +222,7 @@ export function payFromPool(p: ManaPool | undefined, c: CostParts): ManaPool | n
   const left = spendPool(pool, c.generic);
   if (!left) return null;
   for (const k of MANA_KEYS) if (!left[k]) delete left[k];
-  return left;
+  return keptSnow(left);
 }
 
 /** A permanent that can make mana now: its {T} mana ability and what it makes. */
@@ -192,6 +236,8 @@ export interface ManaSource {
   alike?: Partial<Record<ManaKey, ManaPool>>;
   /** The order to tap in (manaSources.ts, tapReluctance): lands, creatures and artifacts that stay, small creature-lands, ones used up (Treasures), the other creature-lands. */
   rank: number;
+  /** How much of what it makes is mana from a snow source: its own, not what another card's trigger adds (106.3, 107.4h). */
+  snow?: number;
 }
 
 /** One mana still to be made, and the colours it can be (a dual land: two; "any" in the pool: all five). */
@@ -235,6 +281,7 @@ export function unitsOf(s: ManaSource): ManaUnit[] {
 /** Do these units pay the cost, each as the colour the matching gives it? */
 function unitsPay(units: ManaUnit[], cost: CostParts): boolean {
   if (units.length < costTotal(cost)) return false;
+  if (cost.snow) cost = { ...cost, snow: undefined }; // (told apart in `sourcesCover`)
   const picked = matchUnits(units, cost);
   let have: ManaPool = {};
   units.forEach((u, i) => { have = addPool(have, { [picked[i] && u[0] !== 'any' ? picked[i]! : u[0]]: 1 } as ManaPool); });
@@ -268,7 +315,17 @@ export function pickAlike(units: ManaUnit[], alts: ManaPool[][], cost: CostParts
 }
 
 /** Do these sources, with the pool, cover the cost — each source making only colours it really can? */
-export function sourcesCover(pool: ManaPool | undefined, cost: CostParts, sources: ManaSource[]): boolean {
+export function sourcesCover(pool: SnowPool | undefined, cost: CostParts, sources: ManaSource[]): boolean {
+  if (cost.snow) {
+    // 107.4h: which snow mana pays {S}, each kind of it tried, so the others still pay the rest.
+    const units = [...MANA_KEYS.flatMap((k) => Array.from({ length: pool?.[k] ?? 0 }, (_, i) => ({ u: [k] as ManaUnit, snow: i < (pool?.snow?.[k] ?? 0) }))), ...sources.flatMap((s) => unitsOf(s).map((u, i) => ({ u, snow: i < (s.snow ?? 0) })))];
+    const go = (left: typeof units, snow: number): boolean => {
+      if (!snow) return unitsPay(left.map((x) => x.u), { ...cost, generic: cost.generic - cost.snow!, snow: undefined });
+      const tried = new Set<string>();
+      return left.some((x, i) => { const key = x.u.join(); if (!x.snow || tried.has(key)) return false; tried.add(key); return go(left.filter((_, j) => j !== i), snow - 1); });
+    };
+    return go(units, cost.snow);
+  }
   const units: ManaUnit[] = [];
   for (const k of MANA_KEYS) for (let i = 0; i < (pool?.[k] ?? 0); i++) units.push([k]);
   const fixed = units.length;
@@ -311,11 +368,11 @@ export function sparing<S extends ManaSource>(sources: S[], solve: (from: S[]) =
 }
 
 /** Pick the simplest set of sources that, with the pool, covers the cost (null when they can't). */
-export function suggestSources(pool: ManaPool | undefined, cost: CostParts, sources: ManaSource[]): ManaSource[] | null {
+export function suggestSources(pool: SnowPool | undefined, cost: CostParts, sources: ManaSource[]): ManaSource[] | null {
   return sparing(sources, (from) => simplest(pool, cost, from));
 }
 
-function simplest(pool: ManaPool | undefined, cost: CostParts, sources: ManaSource[]): ManaSource[] | null {
+function simplest(pool: SnowPool | undefined, cost: CostParts, sources: ManaSource[]): ManaSource[] | null {
   const ordered = [...sources].sort((a, b) => a.rank - b.rank || poolTotal(a.makes) - poolTotal(b.makes) || (a.makes.any ? 1 : 0) - (b.makes.any ? 1 : 0));
   const chosen: ManaSource[] = [];
   let have: ManaPool = { ...(pool ?? {}) };
@@ -341,6 +398,8 @@ function simplest(pool: ManaPool | undefined, cost: CostParts, sources: ManaSour
       have = addPool(have, { ...s.makes, any: 0, [k]: (s.makes[k] ?? 0) + (s.makes.any ?? 0) } as ManaPool);
     }
   }
+  // {S}: snow sources first, as many as it asks for.
+  for (const s of ordered) { if (snowTotal(pool) + chosen.reduce((n, x) => n + (x.snow ?? 0), 0) >= (cost.snow ?? 0)) break; if (s.snow && !chosen.includes(s)) chosen.push(s); }
   // Then generic (and hybrid), from whatever is cheapest to give up.
   for (const s of ordered) {
     if (sourcesCover(pool, cost, chosen)) break;
@@ -513,6 +572,8 @@ export function poolSymbols(p: ManaPool): string {
  */
 export interface TiedMana {
   mana: ManaPool;
+  /** How much of it came from a snow source (107.4h). */
+  snow?: ManaPool;
   /** The card that made it, for the words shown and for "of the chosen type". */
   source: string;
   sourceIid?: string;
@@ -542,19 +603,19 @@ export interface TiedMana {
  * `others`: the mana that pays what is left (the plain pool, sources still to be tapped), counted
  * but not spent here. Returns each lot's mana left, how much each paid, and the cost left.
  */
-export function payLots(lots: ManaPool[], cost: CostParts, others: ManaUnit[] = []): { left: ManaPool[]; used: number[]; rest: CostParts } {
-  const slots: { pip?: ManaKey[]; colored?: ManaKey; hybrid?: string[] }[] = [];
+export function payLots(lots: SnowPool[], cost: CostParts, others: ManaUnit[] = []): { left: SnowPool[]; used: number[]; rest: CostParts } {
+  const slots: { pip?: ManaKey[]; colored?: ManaKey; hybrid?: string[]; snow?: boolean }[] = [];
   for (const [k, n] of Object.entries(cost.colored) as [ManaKey, number][]) for (let i = 0; i < n; i++) slots.push({ pip: [k], colored: k });
   for (const h of cost.hybrid) slots.push({ pip: h.filter((x) => (MANA_KEYS as readonly string[]).includes(x)) as ManaKey[], hybrid: h });
-  for (let i = 0; i < cost.generic; i++) slots.push({});
-  const units: { can: ManaUnit; lot: number; key: ManaKey }[] = [];
-  lots.forEach((p, lot) => { for (const k of ['C', 'W', 'U', 'B', 'R', 'G', 'any'] as ManaKey[]) for (let i = 0; i < (p[k] ?? 0); i++) units.push({ can: [k], lot, key: k }); });
+  for (let i = 0; i < cost.generic; i++) slots.push(i < (cost.snow ?? 0) ? { snow: true } : {});
+  const units: { can: ManaUnit; lot: number; key: ManaKey; snow?: boolean }[] = [];
+  lots.forEach((p, lot) => { for (const k of ['C', 'W', 'U', 'B', 'R', 'G', 'any'] as ManaKey[]) for (let i = 0; i < (p[k] ?? 0); i++) units.push({ can: [k], lot, key: k, ...(i >= (p[k] ?? 0) - (p.snow?.[k] ?? 0) ? { snow: true } : {}) }); });
   for (const can of others) units.push({ can, lot: -1, key: can[0] });
   const fits = (can: ManaUnit, pip: ManaKey[] | undefined) => !pip || pip.some((k) => can.includes(k) || (k !== 'C' && can.includes('any')));
   const payer: number[] = slots.map(() => -1);
   const place = (u: number, seen: Set<number>): boolean => {
     for (let s = 0; s < slots.length; s++) {
-      if (seen.has(s) || !fits(units[u].can, slots[s].pip)) continue;
+      if (seen.has(s) || !fits(units[u].can, slots[s].pip) || (slots[s].snow && !units[u].snow)) continue;
       seen.add(s);
       if (payer[s] < 0 || place(payer[s], seen)) { payer[s] = u; return true; }
     }
@@ -566,13 +627,13 @@ export function payLots(lots: ManaPool[], cost: CostParts, others: ManaUnit[] = 
   const rest: CostParts = { generic: 0, colored: {}, hybrid: [] };
   slots.forEach((s, i) => {
     const u = payer[i] >= 0 ? units[payer[i]] : null;
-    if (u && u.lot >= 0) { left[u.lot][u.key] = (left[u.lot][u.key] ?? 0) - 1; used[u.lot]++; return; }
+    if (u && u.lot >= 0) { left[u.lot][u.key] = (left[u.lot][u.key] ?? 0) - 1; if (u.snow) left[u.lot].snow = { ...left[u.lot].snow, [u.key]: (left[u.lot].snow?.[u.key] ?? 1) - 1 }; used[u.lot]++; return; }
     if (s.colored) rest.colored[s.colored as 'W'] = (rest.colored[s.colored as 'W'] ?? 0) + 1;
     else if (s.hybrid) rest.hybrid.push(s.hybrid);
-    else rest.generic++;
+    else { rest.generic++; if (s.snow) rest.snow = (rest.snow ?? 0) + 1; }
   });
   for (const p of left) for (const k of MANA_KEYS) if (!p[k]) delete p[k];
-  return { left, used, rest };
+  return { left: left.map(keptSnow), used, rest };
 }
 
 /** A pool's mana as units, for `payLots` and the matchings above. */

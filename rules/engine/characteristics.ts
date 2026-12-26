@@ -23,7 +23,7 @@ import type { CardDef, CardInstance, SeatId, TableState } from '@/game/types';
 import type { Ability, Amount, ObjectSpec, StaticEffect } from '../behaviour/types';
 import { stationCreatureAt, turnMeta, type RulesOverlay } from '../state/overlay';
 import { evalAmount } from './conditions';
-import { defIdOf, fitsObject, objInfo, offTheBattlefield, type ObjInfo, rememberTable } from './objects';
+import { defIdOf, fitsObject, NON_CREATURE_SUBTYPES, objInfo, offTheBattlefield, type ObjInfo, rememberTable } from './objects';
 import type { BehaviourOf, EngineView } from './run';
 import { activeStatics, covers, staticStands, timestampOf, type ActiveStatic } from './statics';
 import { tick } from './budget';
@@ -285,6 +285,11 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     const w = work.get(iid)!;
     if (ex.notLegendary) w.supers = w.supers.filter((x) => x.toLowerCase() !== 'legendary');
     for (const t of ex.addTypes ?? []) if (!w.types.some((x) => x.toLowerCase() === t.toLowerCase())) w.types.push(cap(t));
+    // "Except it's a Zombie" (707.9b, 205.1a): instead of the original's creature types, whatever ability defined them (707.9d).
+    if (ex.setCreatureTypes) {
+      w.subtypes = [...w.subtypes.filter((t) => NON_CREATURE_SUBTYPES.has(t.toLowerCase())), ...ex.setCreatureTypes];
+      w.keywords.delete('changeling'); w.kw.delete('changeling');
+    }
     for (const t of ex.addSubtypes ?? []) if (!w.subtypes.includes(t)) w.subtypes.push(t);
     if (typeof ex.power === 'number') w.power = ex.power;
     if (typeof ex.toughness === 'number') w.toughness = ex.toughness;
@@ -444,6 +449,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     ...statics.filter((s) => s.effect.kind === 'add_types' || s.effect.kind === 'animate').map((s): Step4 => ({ ts: s.timestamp, s, blanks: s.effect.kind === 'animate' && basic(s.effect.setSubtypes), run: () => apply(s, ['add_types', 'animate'], (w) => {
       const e = s.effect;
       if (e.kind === 'add_types') {
+        for (const t of e.supertypes ?? []) if (!w.supers.some((x) => x.toLowerCase() === t.toLowerCase())) w.supers.push(cap(t));
         for (const t of e.types ?? []) if (!w.types.some((x) => x.toLowerCase() === t.toLowerCase())) w.types.push(cap(t));
         const subs = e.subtypes === 'every_basic_land_type' ? BASIC_TYPES : Array.isArray(e.subtypes) ? e.subtypes : [];
         // "Creatures you control are every creature type" (Maskwood Nexus): like changeling for every type check.

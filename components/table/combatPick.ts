@@ -6,6 +6,7 @@
  * Nothing here decides the rules. The choices are the engine's (attackChoices, blockChoices), the declaration goes to it
  * as the player made it, and a follow-up question that doesn't fit what was tapped is simply asked, in its sheet.
  */
+import { isBattle } from '@/rules/engine/battles';
 import type { SeatId, TableState } from '@/game';
 import { isLand } from '@/game/layout';
 import { groupOf, twinsAmong } from '@/game/tokenGroups';
@@ -75,7 +76,7 @@ export function readCombat(state: TableState, snap: RulesSnapshot, behaviourOf: 
           const key = o.planeswalker ? `p${o.defender}:${o.planeswalker}` : `p${o.defender}`;
           if (!targets.some((t) => t.key === key)) {
             const name = o.planeswalker ? cardName(state, o.planeswalker) : seat(o.defender);
-            targets.push({ key, defender: o.defender, ...(o.planeswalker ? { planeswalker: o.planeswalker } : {}), name, label: o.planeswalker ? `${name} (${seat(o.defender)}'s planeswalker)` : name });
+            targets.push({ key, defender: o.defender, ...(o.planeswalker ? { planeswalker: o.planeswalker } : {}), name, label: o.planeswalker ? `${name} (${seat(o.defender)}${isBattle(state.defs[state.cards[o.planeswalker]?.defId ?? '']?.typeLine) ? ' protects it' : "'s planeswalker"})` : name });
           }
           // 508.1h: what it costs to attack there, said before the attack is declared.
           for (const t of o.taxes) {

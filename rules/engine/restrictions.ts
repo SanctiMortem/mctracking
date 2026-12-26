@@ -11,8 +11,10 @@
 import { publicName } from '@/game/faceDown';
 import type { SeatId, TableEvent, ZoneId } from '@/game/types';
 import type { Ability, ObjectSpec, StaticEffect, Who } from '../behaviour/types';
+import type { MayPlay } from '../state/overlay';
 import type { StackItem } from '../stack/stack';
 import { cardPT, charsFor, printedKeywords } from './characteristics';
+import { evalCondition } from './conditions';
 import { defIdOf, fitsObject, objInfo, type ObjInfo } from './objects';
 import { playerUntargetable as playerProtected, type QualitySource } from './protection';
 import type { BehaviourOf, EngineView } from './run';
@@ -473,6 +475,18 @@ export function ownPlayFrom(view: EngineView, behaviourOf: BehaviourOf, seat: Se
 }
 
 /**
+ * The permissions to play a card from elsewhere that hold right now: one with a condition ("during any turn you attacked
+ * with a token") only while it does (601.3). A condition the engine can't tell is left to the player.
+ */
+export function mayPlayNow(view: EngineView, behaviourOf: BehaviourOf): MayPlay[] {
+  const all = view.overlay.mayPlay ?? [];
+  if (!all.some((m) => m.when !== undefined)) return all;
+  const memory = view.overlay.memory?.turn === view.table.turn ? view.overlay.memory : { turn: view.table.turn, events: [], fired: {}, seen: {} };
+  const infoOf = charsFor(view, behaviourOf);
+  return all.filter((m) => m.when === undefined || evalCondition(m.when, { table: view.table, overlay: view.overlay, controller: m.seat, sourceIid: null, memory, infoOf }) !== false);
+}
+
+/**
  * "You may play cards exiled with this" (a permanent's static ability, 607.2a): the permission it gives
  * `seat` for this card now, in the shape of an effect's "you may play that card" (the card may sit in
  * another player's exile). null when no such ability covers it.
@@ -592,6 +606,8 @@ export interface TableRules {
   cantSacrifice(iid: string): string | null;
   /** How this seat searches a library: only the top N cards (0: not at all), or null for the whole library. */
   search(seat: SeatId): { top: number; source: string } | null;
+  /** What says this permanent can't be turned face up, or null. */
+  cantTurnFaceUp?(iid: string): string | null;
   /** Why this seat can't win the game, or null. */
   cantWin(seat: SeatId): string | null;
   /** Why this player can't pay that much life (119.4, 119.8), or null. */
@@ -615,11 +631,18 @@ export interface TableRules {
   actionInstead?(seat: SeatId, name: string, except: string[]): { effects: import('../behaviour/types').Effect[]; sourceIid: string; source: string } | null;
 }
 
+/** What says this face-down permanent can't be turned face up (by its controller, 116.2b, or by an effect), or null. */
+export function cantTurnFaceUp(view: EngineView, behaviourOf: BehaviourOf, iid: string): string | null {
+  const s = permanentCant(view, behaviourOf, iid, ['be_turned_face_up']);
+  return s ? ruleSource(view, s) : null;
+}
+
 export function tableRules(view: EngineView, behaviourOf: BehaviourOf, stackItems: StackItem[] = []): TableRules {
   return {
     uncounterable: (id) => { const it = stackItems.find((x) => x.id === id); return it ? uncounterable(view, behaviourOf, it) : null; },
     cantSacrifice: (iid) => { const s = permanentCant(view, behaviourOf, iid, ['be_sacrificed']); return s ? ruleSource(view, s) : null; },
     search: (seat) => searchRule(view, behaviourOf, seat),
+    cantTurnFaceUp: (iid) => cantTurnFaceUp(view, behaviourOf, iid),
     cantWin: (seat) => { const s = playerCant(view, behaviourOf, seat, ['win']); return s ? ruleSource(view, s) : null; },
     cantPayLife: (seat, n) => cantPayLife(view, behaviourOf, seat, n),
     cantChangeLife: (seat, delta) => { const s = delta ? playerCant(view, behaviourOf, seat, ['life_change', delta > 0 ? 'gain_life' : 'lose_life']) : null; return s ? ruleSource(view, s) : null; },

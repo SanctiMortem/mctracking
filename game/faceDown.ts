@@ -92,3 +92,16 @@ export function viewerName(state: TableState, iid: string, fallback = 'a card'):
   const real = state.defs[c.defId];
   return real && real.id !== HIDDEN_DEF_ID ? `${fd} (${real.name})` : fd;
 }
+
+const CARD_TYPES = ['artifact', 'battle', 'creature', 'enchantment', 'land', 'planeswalker'];
+/**
+ * What an effect said this face-down permanent is (708.2a: "it's a Forest land", "they're 2/2 Cyberman artifact
+ * creatures"), as a type line; null for the plain 2/2 creature. These are its copiable values (708.2).
+ */
+export function faceDownTypeLine(effects: readonly { kind: string; iid: string; whileFaceDown?: true; setTypes?: string[] }[] | undefined, iid: string): string | null {
+  const set = effects?.filter((e) => e.kind === 'becomes' && e.iid === iid && !!e.whileFaceDown && !!e.setTypes?.length).at(-1)?.setTypes;
+  if (!set) return null;
+  const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
+  const types = set.filter((t) => CARD_TYPES.includes(t.toLowerCase())).map(cap), subs = set.filter((t) => !CARD_TYPES.includes(t.toLowerCase())).map(cap);
+  return `${types.join(' ')}${subs.length ? ` — ${subs.join(' ')}` : ''}`;
+}
