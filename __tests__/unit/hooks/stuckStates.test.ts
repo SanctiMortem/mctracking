@@ -15,6 +15,7 @@ import * as driver from '@/rules/ai/driver';
 import { waitingOn } from '@/rules/ai/driver';
 import { buildCatalog } from '@/rules/engine/catalog';
 import { snapshotOf } from '@/rules/engine/live';
+import { wayForward } from '@/rules/engine/wayForward';
 import { defaultAnswer } from '@/rules/engine/sandbox';
 
 const card = (name: string, typeLine: string, oracleText: string, manaCost: string, pt?: [string, string]): CardDef =>
@@ -146,3 +147,50 @@ it('the engine takes no move at all from the computer: it stops, says so, and "T
   expect([s.turn, s.activeSeat, snapshotOf(s)!.stack.priority]).toEqual([turn + 1, 0, 0]);
   expect(playUntil(result, () => result.current.solo.state.turn >= turn + 3)).toBe(true);
 });
+
+it('seeded games through undo, New game, the app closed and opened again, the engine off and on, sheets left open: there is always a way on', () => {
+  jest.spyOn(console, 'error').mockImplementation(() => {});
+  let turns = 0;
+  const did: Record<string, number> = {};
+  for (let seed = 1; seed <= 6; seed++) {
+    let x = seed * 7919;
+    const r = () => { x = (x * 1103515245 + 12345) % 2 ** 31; return x / 2 ** 31; };
+    jest.spyOn(Math, 'random').mockImplementation(r);
+    const open = (saved?: { state: unknown; log: unknown }) => renderHook(() => {
+      const solo = useGoldfish(deck('mine'), 'You', saved ? { deckId: 'walk', saved: saved as never } : undefined, { deck: deck('theirs'), name: 'Computer' });
+      useAiOpponent(solo, catalog, 1);
+      return { solo, ...useRulesEngine(solo, catalog) };
+    });
+    let h = open();
+    const now = () => h.result.current;
+    const trail: string[] = [];
+    const op = (name: string, f: () => void) => { did[name] = (did[name] ?? 0) + 1; trail.push(name); act(f); };
+    for (let i = 0; i < 120; i++) {
+      const dead = (why: string): never => { throw new Error(`seed ${seed}, step ${i}: ${why}. turn ${now().solo.state.turn} ${now().solo.state.step} waiting on ${waitingOn(now().solo.state)}\n${trail.slice(-8).join(', ')}`); };
+      const way = wayForward(now().solo.state, catalog.behaviourOf);
+      if (!way) return dead('nobody can act');
+      if (way.by === 'over') { op('new game', () => now().game.restart!()); continue; }
+      const d = r();
+      if (d < 0.08 && now().solo.canUndo) op('undo', () => now().solo.undo());
+      else if (d < 0.1) op('new game', () => now().game.restart!());
+      else if (d < 0.13) { const { state, log } = now().solo; h.unmount(); h = open({ state, log }); trail.push('reopened'); did.reopened = (did.reopened ?? 0) + 1; }
+      else if (d < 0.15 && now().rules) op('engine off', () => { now().rules!.act({ kind: 'stop' }); });
+      else if (d < 0.2 && now().rules) { const all = Object.keys(now().solo.state.cards); const iid = all[Math.floor(r() * all.length)]; op('picker', () => (r() < 0.5 ? now().rules!.pickTap(iid) : now().rules!.pickAbility(iid))); }
+      if (now().game.engineOn) op('engine on', () => now().game.engineOn!());
+      // The player closes what is drawn, and plays on; the computer's timers run.
+      const s = now().solo.state, seq = s.seq;
+      act(() => { now().rules?.pickTap(null); now().rules?.pickAbility(null); });
+      const snap = snapshotOf(s);
+      if (s.phase === 'mulligan' && !s.players[0].kept) op('keep', () => { now().game.dispatch({ type: 'keep', seat: 0 }); });
+      else if (snap?.pending?.seat === 0) op('answer', () => { now().rules!.act({ kind: 'answer', seat: 0, answer: defaultAnswer(snap.private['0'].question!) }); });
+      else if (snap && waitingOn(s) === 0) op('pass', () => { now().rules!.act(snap.stack.priority === 0 ? { kind: 'pass', seat: 0 } : { kind: 'advance', seat: 0, until: 'next_turn' }); });
+      for (let k = 0; k < 4 && now().solo.state.seq === seq; k++) tick(AI_WATCHDOG_MS / 2);
+      if (now().solo.state.seq === seq) dead('nothing moved');
+      if (now().rules?.promptBlocked) { tick(1000); if (now().rules?.promptBlocked) dead('questions held back'); }
+    }
+    turns += now().solo.state.turn;
+    h.unmount();
+  }
+  expect(turns).toBeGreaterThan(10);
+  for (const k of ['undo', 'new game', 'reopened', 'engine off', 'picker']) expect(did[k]).toBeGreaterThan(0);
+}, 120_000);
