@@ -28,7 +28,7 @@ import { charsFor, type Chars } from './characteristics';
 import { evalAmount, evalCondition } from './conditions';
 import { defIdOf, fitsObject, objInfo, type ObjInfo, groupWords } from './objects';
 import { drawInsteadOf, drawQuestion, insteadEvents, revealTo, type DrawInstead } from './drawInstead';
-import { shuffled, type Rng } from '@/game/actions';
+import { defaultRng, shuffled, type Rng } from '@/game/actions';
 import { tableIf, type BehaviourOf, type EngineView } from './run';
 import { stepOf as instructionOf } from '../stack/parts';
 import { liveReplacements, liveStatics, covers, type ActiveReplacement } from './statics';
@@ -668,7 +668,7 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
               const away = got.revealed.filter((x) => x !== got.hit);
               const o = under === 'bottom_any_order' && away.length > 1 ? ctx.choose({ kind: 'dig', seat: e.seat, cards: away, fit: [], min: 0, max: 0, to: 'none', rest: 'bottom_any_order', reveal: true, text: `${who}: order the rest for the bottom`, ask: askKey('orderBottom') }) : null;
               const said = o && typeof o === 'object' && 'away' in o ? o.away.filter((x) => away.includes(x)) : [];
-              const order = under === 'bottom_random' ? shuffled(away, ctx.rng) : [...said, ...away.filter((x) => !said.includes(x))];
+              const order = under === 'bottom_random' ? shuffled(away, ctx.rng ?? defaultRng) : [...said, ...away.filter((x) => !said.includes(x))];
               out.push(...insteadEvents(e.seat, got.revealed, got.hit, order, under === 'bottom_random' && away.length > 1, got.hit && destination(got.hit, 'hand', ctx, reps) === 'command' ? 'command' : 'hand'));
               if (!got.hit) ctx.notes.push(`${src}: ${who} revealed the whole library and found ${specWords(until).replace(/^an? /, 'no ')}`);
             }
