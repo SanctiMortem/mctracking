@@ -389,7 +389,7 @@ export type Continuous = {
    * `fromSpec`: only damage from sources that fit (as `by` sees them). `then`: what happens each time
    * damage is prevented this way (`sourceName` names the card for it).
    */
-  | { kind: 'prevent'; toSeat?: SeatId; toIid?: string; fromIid?: string; fromSpec?: import('../behaviour/types').ObjectSpec; amount?: number | 'all'; combatOnly?: boolean; noncombatOnly?: boolean; then?: Effect[]; sourceName?: string;
+  | { kind: 'prevent'; toSeat?: SeatId; toIid?: string; fromIid?: string; /** That permanent left the battlefield since: what it still deals as it last existed is prevented (609.7a), what enters with its id isn't it (400.7). */ fromLeft?: true; fromSpec?: import('../behaviour/types').ObjectSpec; amount?: number | 'all'; combatOnly?: boolean; noncombatOnly?: boolean; then?: Effect[]; sourceName?: string;
       /** "The next time …": used up by the first damage it prevents (the `effect_used` event removes it). */
       once?: boolean;
       /** "… deals that much damage to that source's controller": the card that deals it back, by name. */
@@ -651,7 +651,9 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
     case 'entered': {
       const entered = { ...(o.entered ?? {}) };
       e.iids.forEach((iid, k) => { entered[iid] = { turn: e.turn, seq: seq * 100 + k, at: seq }; });
-      return { ...o, seq, entered };
+      // 400.7: a prevention effect about the permanent that had this id before isn't about this one.
+      const other = (x: Continuous) => x.kind === 'prevent' && !!x.fromLeft && e.iids.includes(x.fromIid!);
+      return { ...o, seq, entered, ...(o.effects?.some(other) ? { effects: o.effects.filter((x) => !other(x)) } : {}) };
     }
     case 'combat':
       // 508.8: once something attacks, the combat has its later steps, whatever becomes of the attackers.
@@ -731,6 +733,12 @@ export function forgetObjects(o: RulesOverlay, iids: Set<string>, since = Infini
   };
 }
 
+/** These permanents left the battlefield: the prevention effects made before (`since`, an overlay seq) about what they would deal are about the old objects (400.7). */
+export function sourcesLeft(o: RulesOverlay, iids: Set<string>, since: number): RulesOverlay {
+  const of = (x: Continuous) => x.kind === 'prevent' && !!x.fromIid && !x.fromLeft && iids.has(x.fromIid) && x.seq <= since;
+  return o.effects?.some(of) ? { ...o, effects: o.effects.map((x) => (of(x) ? { ...x, fromLeft: true } as Continuous : x)) } : o;
+}
+
 /** Drop entries for objects no longer on the battlefield (they became new objects, 400.7). */
 export function pruneOverlay(o: RulesOverlay, table: TableState): RulesOverlay {
   const inPlay = new Set(table.players.flatMap((p) => p.zones.battlefield));
@@ -792,9 +800,10 @@ export function pruneOverlay(o: RulesOverlay, table: TableState): RulesOverlay {
  * was tied to the card where it was ends, wherever it is now: a permission to play it (whatever kind: airbend, plot,
  * warp, an impulse draw, one given by hand), "exiled with" this or that, "exile it until …" (610.3) and rebound. What
  * the same events gave the new object stays: `before` is the overlay as it was before them. `left`: those of them that were in exile
- * ("when it dies or is exiled, return it" is about the permanent: it goes on).
+ * ("when it dies or is exiled, return it" is about the permanent: it goes on). `buried`: those that were in a graveyard:
+ * a delayed trigger about the card there ("return it at the beginning of the next end step") lost it (603.7c).
  */
-export function newObjects(o: RulesOverlay, iids: Set<string>, left: Set<string>, before: RulesOverlay): RulesOverlay {
+export function newObjects(o: RulesOverlay, iids: Set<string>, left: Set<string>, before: RulesOverlay, buried: Set<string> = new Set()): RulesOverlay {
   if (!iids.size) return o;
   // (One the same events added to a permission that was there, `may_play_more`: it stays.)
   const had = (m: MayPlay, x: string) => iids.has(x) && (m.seq ?? 0) <= before.seq && (!m.with || !!before.mayPlay?.some((b) => b.seq === m.seq && b.iids.includes(x)));
@@ -802,13 +811,19 @@ export function newObjects(o: RulesOverlay, iids: Set<string>, left: Set<string>
   const old = new Set((before.delayed ?? []).map((d) => d.id));
   const inExile = (d: Delayed) => d.effects.some((e) => ('from' in e && e.from === 'exile') || ('what' in e && (e.what as { zone?: string } | undefined)?.zone === 'exile'));
   const kept = (d: Delayed): Delayed => (old.has(d.id) && d.held?.some((x) => left.has(x)) ? { ...d, held: d.held.filter((x) => !left.has(x)) } : d);
+  const dug = (d: Delayed, x: string) => old.has(d.id) && buried.has(x) && !d.tracked?.includes(x);
+  const withoutDug = (d: Delayed): Delayed[] => {
+    if (!d.objects.some((x) => dug(d, x))) return [d];
+    const objects = d.objects.filter((x) => !dug(d, x));
+    return !objects.length && isSpent(d, { source: !!d.sourceLeft, objects: true }) ? [] : [{ ...d, objects }];
+  };
   const lost = (d: Delayed) => old.has(d.id) && d.objects.some((x) => left.has(x)) && inExile(d);
   return {
     ...o,
     ...(o.mayPlay ? { mayPlay: grants(o.mayPlay) } : {}),
     ...(o.mayPlaySpent ? { mayPlaySpent: grants(o.mayPlaySpent) } : {}),
     ...(o.exiledWith ? { exiledWith: Object.fromEntries(Object.entries(o.exiledWith).filter(([x, by]) => !(iids.has(x) && before.exiledWith?.[x] === by))) } : {}),
-    ...(o.delayed?.some((d) => lost(d) || kept(d) !== d) ? { delayed: o.delayed.map(kept).flatMap((d) => { if (!lost(d)) return [d]; const objects = d.objects.filter((x) => !left.has(x)); return objects.length ? [{ ...d, objects }] : []; }) } : {}),
+    ...(o.delayed?.some((d) => lost(d) || kept(d) !== d || d.objects.some((x) => dug(d, x))) ? { delayed: o.delayed.map(kept).flatMap(withoutDug).flatMap((d) => { if (!lost(d)) return [d]; const objects = d.objects.filter((x) => !left.has(x)); return objects.length ? [{ ...d, objects }] : []; }) } : {}),
   };
 }
 
