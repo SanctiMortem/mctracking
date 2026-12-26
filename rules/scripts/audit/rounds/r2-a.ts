@@ -243,7 +243,7 @@ play({
     const dr = bf(s, 'Lab Dragon', 1);
     s.put('Hardened Scales', 0, {}, { pay: ['Forest'] }); s.settle(); s.put('Beast Whisperer', 0, {}, { pay: n(4, 'Forest') }); s.settle(); s.show('both resolved'); hand(s);
     const bw = bf(s, 'Beast Whisperer');
-    s.will(/choose 1 to 3/i, { modes: [0, 1, 2] });
+    s.will(/choose [01] to 3/i, { modes: [0, 1, 2] });
     s.will(/counter/i, [bw], 0, true); s.will(/life|player/i, ['p0'], 0, true); s.will(/fight/i, (q) => (q.max >= 2 ? [bw, dr] : q.among.includes(dr) && !q.among.includes(bw) ? [dr] : [bw]), 0, true);
     s.put('Inscription of Abundance', 0, { kicked: 1 }, { pay: n(5, 'Forest') }); s.show('Inscription on the stack'); hand(s); s.settle(); s.show('end'); lives(s); hand(s);
     if (bf(s, 'Beast Whisperer')) s.note(`damage marked on Beast Whisperer: ${hurt(s, bw)}`);
