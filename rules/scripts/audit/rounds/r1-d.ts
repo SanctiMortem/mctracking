@@ -354,7 +354,7 @@ play({
     s.note('CHANGED: the third trigger is still on the stack when the activation is tried: the engine leaves combat by itself as the last one resolves');
     s.note('trying to activate during combat'); s.note(`step ${s.t.step}`);
     const ix = s.behaviourOf(s.t.cards[hi].defId)!.faces[0].abilities.findIndex((a: any) => a.kind === 'activated');
-    s.will(/how many|value of X|choose X|X for/i, 5, 0, true); s.will(/sacrifice/i, ['Treasure'], 0, true); s.will(/target for Grim Hireling/i, [od], 0, true);
+    s.will(/how many|value of X|choose X|X for/i, 5, 0, true); s.will(/sacrifice/i, Array(5).fill('Treasure'), 0, true); s.will(/target for Grim Hireling/i, [od], 0, true);
     if (s.t.step !== 'main2') { s.use(hi, ix, 0, { x: 5, pay: ['Swamp'] }); s.show('after the combat attempt'); }
     one(s); s.show('after trigger 3');
     s.act({ kind: 'hold', seat: 0, on: false }, 'stops holding');

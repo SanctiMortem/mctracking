@@ -587,6 +587,18 @@ export function stateTriggers(view: EngineView, behaviourOf: BehaviourOf): Trigg
   }).triggered;
 }
 
+/**
+ * 603.4 with 603.12: "When you do, if …, [effect]" triggers only when the condition holds right after the action, on the
+ * table as it is then. (A condition the engine can't judge here stays with the ability: it is checked as it resolves.)
+ */
+export function reflexiveHolds(view: EngineView, behaviourOf: BehaviourOf, t: Triggered): boolean {
+  const a = t.behaviour.faces[t.face]?.abilities[t.index];
+  const only = a?.kind === 'triggered' && a.effects.length === 1 ? a.effects[0] : undefined;
+  if (only?.kind !== 'if' || only.else?.length) return true;
+  const { table, overlay } = view;
+  return evalCondition(only.condition, { table, overlay, controller: t.controller, sourceIid: t.sourceIid, context: withReturned(table, t.context), memory: memoryFor(overlay.memory, table.turn), infoOf: charsFor(view, behaviourOf) }) !== false;
+}
+
 export function detectAndRemember(
   view: EngineView, events: GameEvent[], lookBack: Listener[], lookForward: Listener[], spellOrBehaviour?: Listener | BehaviourOf, behaviourOf?: BehaviourOf,
   /** Delayed triggers this very batch created, by id: they don't see the batch's events older than this (603.7a). */ since?: Map<string, number>,

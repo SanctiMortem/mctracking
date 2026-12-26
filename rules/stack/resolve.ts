@@ -605,7 +605,7 @@ export interface ResolveContext {
   /** Characteristics on the board as this resolution's own table and overlay events so far leave it (608.2c: counters put, pumps given by an earlier instruction). */
   /** The cards drawn this turn that are still in the hand they were drawn into. */
   drawnThisTurn?: string[];
-  boardSoFar?: (tableEvents: TableEvent[], overlayEvents: OverlayEvent[]) => { table: TableState; overlay: RulesOverlay; charsOf: (iid: string) => ObjInfo | null };
+  boardSoFar?: (tableEvents: TableEvent[], overlayEvents: OverlayEvent[]) => { table: TableState; overlay: RulesOverlay; charsOf: (iid: string) => ObjInfo | null; /** Those table events, as the replacement effects make them. */ events?: TableEvent[] };
   /** Damage after prevention and doubling (rules/engine/replace.ts `modifyDamage`). */
   damageMod?: (source: ObjInfo, to: { seat: SeatId } | { iid: string }, amount: number, /** The table as this resolution's earlier instructions left it, when they moved something (608.2c, 614.4). */ now?: TableState) => number;
   /** "Can't" rules in force (can't be countered, can't be sacrificed, hexproof players, search limits): rules/engine/restrictions.ts. */
@@ -1546,7 +1546,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     // that part is applied (608.2c, 608.2h), so on the table as this resolution's own creations and moves leave it.
     // ("Enters with X counters", X a count: the board before that object entered; it doesn't count itself.)
     const done = enteringAt !== undefined ? out.tableEvents.slice(0, enteringAt) : out.tableEvents;
-    const now = ctx.tableSoFar && COUNTS_CARDS.test(JSON.stringify(a)) && done.some((ev) => MOVES_CARDS.has(ev.type)) ? ctx.boardSoFar?.(done, out.overlayEvents.slice(0, nowAt[1])) ?? ctx.tableSoFar(done) : null;
+    const onEach = 'counters' in a && typeof a.on === 'object' && a.on.quantifier === 'each';
+    const now = ctx.tableSoFar && ((COUNTS_CARDS.test(JSON.stringify(a)) && done.some((ev) => MOVES_CARDS.has(ev.type))) || (onEach && done.length)) ? ctx.boardSoFar?.(done, out.overlayEvents.slice(0, nowAt[1])) ?? ctx.tableSoFar(done) : null;
     const known = evalAmount(a, { table: handsOnly(now?.table ?? table, a), overlay: ctx.overlay, controller: me, sourceIid: item.source.iid, context, memory, ...(now ? { infoOf: now.charsOf } : ctx.charsOf ? { infoOf: charsNow } : {}), ...(item.cast ? { cast: item.cast } : {}) });
     // (Without that later table: the tokens this very item made so far are added to the count.)
     if (!now && known !== null && 'countOf' in a && madeSoFar.length) return known + madeFitting(a.countOf, me).length;
@@ -2184,6 +2185,21 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (!ok) manual(`that division doesn't give each at least 1 and add up to ${total}: the engine split it evenly (601.2d) — fix it by hand if needed`);
     return ok ? shares : preset;
   };
+  /**
+   * 113.7a, 608.2h: the ability's own source when it has left the battlefield, as it last was there: its colours, types and
+   * controller, not the card's in the graveyard (whose controller is its owner) nor nothing (a token is gone). Null: it is still there.
+   */
+  const sourceAsLast = (src: string): ObjInfo | null => {
+    if (item.kind === 'spell' || !(sourceReplaced || zoneNow(src) !== 'battlefield')) return null;
+    const known = context.srcLki ?? (context.iid === src || (context.iid === undefined && item.kind === 'activated') ? context.lki : undefined);
+    const left = ctx.memory?.turn === table.turn ? [...ctx.memory.events].reverse().find((ev) => ev.kind === 'leaves' && ev.obj.iid === src) : undefined;
+    // (An ability of a card in a graveyard is that card's, whatever it was on the battlefield earlier this turn.)
+    if (left?.kind === 'leaves' && (known || (item.kind === 'triggered' && left.obj.controller === me))) return { ...left.obj, ...(known?.keywords ? { keywords: known.keywords } : {}) };
+    // It left in an earlier turn (a delayed trigger): what the trigger kept of it.
+    if (!known) return null;
+    const card = objInfo(table, src);
+    return { ...(card ?? { name: item.source.name, typeLine: '' }), controller: me, ...(known.keywords ? { keywords: known.keywords } : {}), ...(context.srcLki?.colors ? { colors: context.srcLki.colors } : {}), ...(context.srcLki?.typeLine ? { typeLine: context.srcLki.typeLine } : {}) };
+  };
   /** Counts the damage effects of this resolution: one effect's damage is dealt at the same time (120.3f: one lifelink gain per source). */
   let damageBatch = 0;
   /** Damage to a player or object; from this item's source unless `from` names another object (fight). */
@@ -2193,9 +2209,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if ('stackId' in t) return;
     // `was`: the source as it last existed on the battlefield (608.2h), when it has left it.
     // 113.7a, 702.2 / 702.15b: this ability's own source left the battlefield: its keywords as it last was there.
-    const lastKw = !was && !from && src && item.kind !== 'spell' && (sourceReplaced || zoneNow(src) !== 'battlefield') ? context.srcLki?.keywords ?? (context.iid === src ? context.lki?.keywords : undefined) : undefined;
-    const srcKw = was ? was.keywords ?? [] : lastKw ?? kw(src);
-    const srcInfo = was || (src && objInfo(table, src, { keywords: srcKw })) || { controller: me, typeLine: '', name: from ? table.defs[table.cards[from]?.defId]?.name ?? '' : item.source.name };
+    const last = !was && !from && src ? sourceAsLast(src) : null;
+    const srcKw = was ? was.keywords ?? [] : last?.keywords ?? kw(src);
+    const srcInfo = was || (last && { ...last, keywords: srcKw }) || (src && objInfo(table, src, { keywords: srcKw })) || { controller: me, typeLine: '', name: from ? table.defs[table.cards[from]?.defId]?.name ?? '' : item.source.name };
     if (ctx.damageMod) n = ctx.damageMod(srcInfo, 'seat' in t ? { seat: t.seat } : { iid: t.iid }, n, boardBefore());
     if (n <= 0) return;
     // 120.4a / 120.10: how much of it is excess, from the state as it is dealt (damage and counters this resolution already dealt counted).
@@ -2203,7 +2219,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if ('iid' in t) {
       const card = table.cards[t.iid];
       const earlier = out.overlayEvents.filter((x) => x.type === 'damage' && x.iid === t.iid) as { amount: number; deathtouch?: boolean }[];
-      const counters = (kind: string) => (card?.counters?.[kind] ?? 0) + out.tableEvents.reduce((sum, x) => sum + (x.type === 'counter' && x.iid === t.iid && x.kind === kind ? x.delta : 0), 0);
+      const counters = (kind: string) => countersNow(t.iid, kind);
       excess = excessDamage(n, {
         typeLine: ctx.charsOf?.(t.iid)?.typeLine ?? typeLineOf(table, t.iid),
         toughness: ctx.charsOf?.(t.iid)?.toughness ?? (card ? currentPT(card, table.defs[defIdOf(card)], ctx.overlay)?.toughness : undefined),
@@ -2287,15 +2303,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       return fitsObject({ ...rest, quantifier: 'a' }, info, { controller, sourceIid: item.source.iid, thatPlayer: context.player }) === true;
     }).map((m) => m.iid);
   };
+  /** This item's table events so far, its counters as the replacement effects make them ("that many plus one", 608.2c, 614.16). */
+  const eventsNow = (): TableEvent[] => (out.tableEvents.some((ev) => (ev.type === 'counter' || ev.type === 'player_counter') && ev.delta > 0) ? ctx.boardSoFar?.(out.tableEvents, out.overlayEvents).events : undefined) ?? out.tableEvents;
   /** Counters on an object, counting the ones this item already put there. */
-  const countersNow = (iid: string, kind: string): number => {
-    // (As many as replacement effects made of them, 614.1a: "twice that many".)
-    const put = out.tableEvents.some((ev) => ev.type === 'counter' && ev.iid === iid && ev.delta > 0 && (kind === 'any' || ev.kind === kind));
-    const after = put && !moved[iid] ? ctx.boardSoFar?.(out.tableEvents, out.overlayEvents).table.cards[iid]?.counters : undefined;
-    return after ? (kind === 'any' ? Object.values(after).reduce((x, y) => x + Math.max(0, y), 0) : after[kind] ?? 0) : countersPut(iid, kind);
-  };
-  const countersPut = (iid: string, kind: string) => (kind === 'any' ? Object.values(table.cards[iid]?.counters ?? {}).reduce((x, y) => x + Math.max(0, y), 0) : table.cards[iid]?.counters[kind] ?? 0)
-    + out.tableEvents.reduce((k, ev) => k + (ev.type === 'counter' && ev.iid === iid && (kind === 'any' || ev.kind === kind) ? ev.delta : 0), 0);
+  const countersNow = (iid: string, kind: string) => (kind === 'any' ? Object.values(table.cards[iid]?.counters ?? {}).reduce((x, y) => x + Math.max(0, y), 0) : table.cards[iid]?.counters[kind] ?? 0)
+    + (out.tableEvents.some((ev) => ev.type === 'counter' && ev.iid === iid) ? eventsNow() : []).reduce((k, ev) => k + (ev.type === 'counter' && ev.iid === iid && (kind === 'any' || ev.kind === kind) ? ev.delta : 0), 0);
   const keywordEvent = (seat: SeatId, name: string, iid?: string) => {
     const info = iid && table.cards[iid] ? objInfo(table, iid) : null;
     // Manifested or cloaked (701.40, 701.58): what it is stays hidden (708.2), in the shared turn memory too.
@@ -2456,7 +2468,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
 
   /** Life a player has now, with what this resolution already did to it. */
   const lifeNow = (seat: SeatId) => (table.players[seat]?.life ?? 0) + out.tableEvents.reduce((k, ev) => k + (ev.type === 'life' && ev.seat === seat ? ev.delta : 0), 0);
-  const energyNow = (seat: SeatId) => (table.players[seat]?.counters?.energy ?? 0) + out.tableEvents.reduce((k, ev) => k + (ev.type === 'player_counter' && ev.seat === seat && ev.kind === 'energy' ? ev.delta : 0), 0);
+  const energyNow = (seat: SeatId) => (table.players[seat]?.counters?.energy ?? 0) + eventsNow().reduce((k, ev) => k + (ev.type === 'player_counter' && ev.seat === seat && ev.kind === 'energy' ? ev.delta : 0), 0);
   const tappedNow = (iid: string) => out.tableEvents.reduce((t, ev) => (ev.type === 'tap' && ev.iids.includes(iid) ? ev.tapped : t), !!table.cards[iid]?.tapped);
   /** The mana of a cost ("{2}{G}"; an X already known is its number), null when an amount of it can't be worked out. */
   const manaOf = (costs: Cost[]): string | null => {
@@ -2742,8 +2754,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (x.kind === 'tap' || x.kind === 'untap') {
       if (x.what.quantifier !== 'this' && x.what.quantifier !== 'that') return false;
       const it = objects(x.what, -1, chooser);
-      const isTapped = (iid: string) => out.tableEvents.reduce((was, ev) => (ev.type === 'tap' && ev.iids.includes(iid) ? ev.tapped : was), !!table.cards[iid]?.tapped);
-      return !!it && !it.some((iid) => zoneNow(iid) === 'battlefield' && isTapped(iid) === (x.kind === 'untap'));
+      return !!it && !it.some((iid) => zoneNow(iid) === 'battlefield' && tappedNow(iid) === (x.kind === 'untap'));
     }
     if (x.kind !== 'remove_counters' && x.kind !== 'exile' && x.kind !== 'bounce') return false;
     const spec = x.what as ObjectSpec | undefined;
@@ -3148,7 +3159,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             const max = k.quantifier === 'any_number' ? among.length : typeof k.count === 'number' ? k.count : 1;
             const limit = k.totalPower ? (typeof k.totalPower.value === 'number' ? k.totalPower.value : amount(k.totalPower.value)) : undefined;
             if (limit === null) return manual(`${seatName(seat)} chooses what to keep, then sacrifices the rest`);
-            const power = (iid: string) => statOf(ctx.charsOf?.(iid), 'power') ?? currentPT(table.cards[iid], table.defs[table.cards[iid].defId], ctx.overlay)?.power ?? 0;
+            const power = (iid: string) => statOf(charsNow(iid), 'power') ?? currentPT(table.cards[iid], table.defs[table.cards[iid].defId], ctx.overlay)?.power ?? 0;
             const total: ChoiceTotal | undefined = k.totalPower && limit !== undefined ? { stat: 'power', op: k.totalPower.op, value: limit, of: Object.fromEntries(among.map((x) => [x, power(x)])) } : undefined;
             const words = `${seatName(seat)}: ${srcName} — keep ${k.quantifier === 'any_number' ? 'any number of' : max === 1 ? 'one' : `up to ${max}`} ${specWords({ ...k, quantifier: 'a', controller: undefined, totalPower: undefined }, max !== 1 || k.quantifier === 'any_number')}${k.totalPower && limit !== undefined ? ` with total power ${k.totalPower.op === '<=' ? `${limit} or less` : `${k.totalPower.op} ${limit}`}` : ''}; the rest are sacrificed`;
             // "Chooses an artifact, a creature, …": one of each kind they have must be kept; with no more than that many, nothing to choose.
@@ -3453,7 +3464,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const iids = typeof e.of === 'string' ? null : objects(e.of, i);
         if (iids === null || !ctx.charsOf) return manual(`double ${e.what.replace(/_/g, ' and ')}`);
         for (const iid of iids) {
-          const ch = ctx.charsOf(iid);
+          const ch = charsNow(iid);
           if (ch?.power === undefined) continue;
           const p = ch.power, t = e.what === 'power_and_toughness' ? ch.toughness ?? 0 : 0;
           if (p || t) out.overlayEvents.push({ type: 'pump', iid, power: p, toughness: t, until: e.duration ?? 'end_of_turn', by: me, turn: table.turn, source: item.source.name });
@@ -3483,8 +3494,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         }
         if (!keywords.length && e.keywords.length && !e.abilities?.length) return;
         // 400.7a: "that spell gains haste": the trigger is about a spell still on the stack: the effect is kept for the permanent it becomes.
-        const onStack = !iids.length && e.what.quantifier === 'that' && context.iid ? ctx.stackItems?.find((x) => x.kind === 'spell' && x.source.iid === context.iid && (!context.stackId || x.id === context.stackId)) : undefined;
-        if (onStack && context.iid && zoneNow(context.iid) !== 'battlefield') { out.overlayEvents.push({ type: 'effect', effect: { kind: 'grant', iid: context.iid, keywords, ...(e.abilities?.length ? { abilities: e.abilities } : {}), until: e.duration, by: me, turn: table.turn, source: item.source.iid, spell: true } }); return; }
+        // (`castIid`: "whenever you cast a … spell, it gains …" names its spell so.)
+        const itsSpell = context.iid ?? context.castIid;
+        const onStack = !iids.length && e.what.quantifier === 'that' && itsSpell ? ctx.stackItems?.find((x) => x.kind === 'spell' && x.source.iid === itsSpell && (context.stackId ? x.id === context.stackId : !x.copy)) : undefined;
+        if (onStack && itsSpell && zoneNow(itsSpell) !== 'battlefield') { out.overlayEvents.push({ type: 'effect', effect: { kind: 'grant', iid: itsSpell, keywords, ...(e.abilities?.length ? { abilities: e.abilities } : {}), until: e.duration, by: me, turn: table.turn, source: item.source.iid, spell: true } }); return; }
         // Quoted abilities ("gains 'Whenever this attacks, …'") come with it for the same time (613.1f).
         for (const iid of iids) out.overlayEvents.push({ type: 'effect', effect: { kind: 'grant', iid, keywords, ...(e.abilities?.length ? { abilities: e.abilities } : {}), ...(e.remove ? { remove: e.remove } : {}), ...(e.removeAll ? { removeAll: true } : {}), ...(e.whileCounter ? { whileCounter: e.whileCounter } : {}), until: e.duration, by: me, turn: table.turn, source: item.source.iid } });
         return;

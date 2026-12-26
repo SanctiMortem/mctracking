@@ -340,19 +340,19 @@ function plusTokens(ev: Extract<TableEvent, { type: 'token_create' }>, rs: Token
 }
 
 /**
- * 608.2c, 608.2h: a resolution's events so far with the tokens and counters in them as the replacement effects in play would make
- * them (doublers, "plus an additional token", "instead"), for its later instructions that count ("+X/+0, where X is
- * the number of artifacts you control"). An order that is the player's to choose (616.1) is asked with `choose`:
+ * 608.2c, 608.2h: a resolution's events so far with the tokens and the counters in them as the replacement effects in
+ * play would make them (doublers, "plus an additional token", "that many plus one", "instead"), for its later
+ * instructions that count or measure ("+X/+0, where X is the number of artifacts you control", "life equal to its power"). An order that is the player's to choose (616.1) is asked with `choose`:
  * the caller gives the same answer when the events happen, so the count and the tokens agree.
  *
  * The resolution knows its tokens by the ids it expects (minted.ts), so those stay: what a replacement adds is
  * created after everything else, and what was done to a token is done to the ones added for it too.
  */
-export function tokensAsReplaced(events: TableEvent[], overlayEvents: OverlayEvent[], view: EngineView, behaviourOf: BehaviourOf, choose?: ReplaceCtx['choose']): { events: TableEvent[]; overlayEvents: OverlayEvent[] } {
+export function eventsAsReplaced(events: TableEvent[], overlayEvents: OverlayEvent[], view: EngineView, behaviourOf: BehaviourOf, choose?: ReplaceCtx['choose']): { events: TableEvent[]; overlayEvents: OverlayEvent[] } {
   const makes = (e: TableEvent) => e.type === 'token_create' || e.type === 'copy';
-  // (Counters too: "put a +1/+1 counter on it. It deals damage equal to its power" with a doubler in play, 614.1a.)
-  const counts = (e: TableEvent) => (e.type === 'counter' || e.type === 'player_counter' || e.type === 'poison') && e.delta > 0;
-  if (!events.some((e) => makes(e) || counts(e))) return { events, overlayEvents };
+  /** Counters being put on a permanent or a player (122.1, 614.16). */
+  const puts = (e: TableEvent): e is Extract<TableEvent, { type: 'counter' | 'poison' | 'player_counter' }> => (e.type === 'counter' && (e.delta > 0 || !!e.double)) || ((e.type === 'poison' || e.type === 'player_counter') && e.delta > 0);
+  if (!events.some((e) => makes(e) || puts(e))) return { events, overlayEvents };
   const ctx: ReplaceCtx = { view, behaviourOf, notes: [], ...(choose ? { choose } : {}) };
   // As `replaceEvents` does: each instruction meets the board the ones before it left (608.2c, 614.4). (The instruction
   // being carried out now has no number yet.)
@@ -367,7 +367,14 @@ export function tokensAsReplaced(events: TableEvent[], overlayEvents: OverlayEve
       if (moved) ctx.view = { ...view, table: tableIf(view.table, before, view.overlay, view.overlay.memory, behaviourOf) };
       moved = false;
     }
-    if (counts(e)) { const put = replaceEvents([e], ctx); before.push(...put); return put; }
+    if (puts(e)) {
+      // (Doubling: as many as are there by now, 701.10e.)
+      const { double, ...put } = e as Extract<TableEvent, { type: 'counter' }>;
+      const put2 = double ? { ...put, delta: before.reduce((n, x) => n + (x.type === 'counter' && x.iid === put.iid && x.kind === put.kind ? x.delta : 0), view.table.cards[put.iid]?.counters[put.kind] ?? 0) } : e;
+      const got = replaceEvents([put2], ctx);
+      before.push(...got);
+      return got;
+    }
     if (!makes(e)) { moved ||= changesBoard(e, view.table); before.push(e); return [e]; }
     const ids = each(e).map(() => `c${next++}`);
     const made = replaceEvents([e], ctx).flatMap(each);
@@ -380,7 +387,7 @@ export function tokensAsReplaced(events: TableEvent[], overlayEvents: OverlayEve
   if (!added.length) return { events: first, overlayEvents };
   const more = new Map<string, string[]>();
   for (const x of added) more.set(x.of, [...(more.get(x.of) ?? []), `c${next++}`]);
-  const too = events.filter((e) => !makes(e)).flatMap((e) => (('iid' in e && typeof e.iid === 'string' && more.has(e.iid)) ? eventsForMinted(e, more)
+  const too = first.filter((e) => !makes(e)).flatMap((e) => (('iid' in e && typeof e.iid === 'string' && more.has(e.iid)) ? eventsForMinted(e, more)
     : 'iids' in e && e.iids?.some((x) => more.has(x)) ? [{ ...e, iids: e.iids.flatMap((x) => more.get(x) ?? []) } as TableEvent] : []));
   const both = new Map([...more].map(([id, xs]) => [id, [id, ...xs]]));
   return { events: [...first, ...added.map((x) => x.e), ...too], overlayEvents: overlayEvents.flatMap((e) => eventsForMinted(e, both)) };
