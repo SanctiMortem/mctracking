@@ -2863,7 +2863,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     }
     if (x.kind !== 'remove_counters' && x.kind !== 'exile' && x.kind !== 'bounce' && x.kind !== 'return_from_graveyard' && x.kind !== 'move') return false;
     const spec = x.what as ObjectSpec | undefined;
-    if (!spec?.quantifier) return false;
+    // (A move that doesn't say from where takes the card from wherever it is.)
+    if (!spec?.quantifier || (x.kind === 'move' && !spec.zone && !x.from)) return false;
     const zone = spec.zone ?? (x.kind === 'return_from_graveyard' ? 'graveyard' : (x.kind === 'move' && x.from) || 'battlefield');
     // (A hand or a library is not everybody's to see: with nothing there that fits, it is asked all the same.)
     if (zone !== 'battlefield' && zone !== 'graveyard' && zone !== 'exile') return false;

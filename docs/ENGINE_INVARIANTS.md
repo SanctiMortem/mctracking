@@ -1,6 +1,6 @@
 # General checks of the rules engine (invariants)
 
-The four rounds of `docs/ENGINE_AUDIT.md` found the same few kinds of fault over and over, each time in another card. These checks look for the
+The rounds of `docs/ENGINE_AUDIT.md` found the same few kinds of fault over and over, each time in another card. These checks look for the
 kinds, not the cards: they know the rules, never a card, and run after every step of every game and scene we have.
 
 Code: `rules/scripts/invariants/`. Tests: `invariants.test.ts` (each check is silent on right play and speaks at a planted fault),
@@ -17,32 +17,36 @@ npx tsx rules/scripts/stability.ts                                              
 
 ## What went wrong before
 
-All 109 faults of rounds 1 to 4 by root cause (`rules/data/auditFaults.json`): 44 wrong results, 26 choices taken away, 39 misleading texts.
+All 130 faults of rounds 1 to 5 by root cause (`rules/data/auditFaults.json`): 48 wrong results, 35 choices taken away, 47 misleading texts.
+Round 5 was played after the checks were built.
 
-| Root cause | Faults | Wrong result | Choice taken | Text | Rounds 1 / 2 / 3 / 4 | Checked by |
+| Root cause | Faults | Wrong result | Choice taken | Text | Rounds 1 / 2 / 3 / 4 / 5 | Checked by |
 |---|---|---|---|---|---|---|
-| The log says something else than what changed | 19 | 0 | 0 | 19 | 5 / 3 / 1 / 10 | log truth; no replaced event logged |
-| Priority or a step of the turn goes wrong | 14 | 14 | 0 | 0 | 3 / 4 / 7 / 0 | the right player acts; the steps of combat follow |
-| An order that matters isn't asked | 12 | 0 | 12 | 0 | 5 / 5 / 1 / 1 | an order that matters is asked; the layout doesn't choose |
-| A note says it wrong | 9 | 0 | 0 | 9 | 2 / 3 / 3 / 1 | readable words (holes and nonsense only) |
-| A rule isn't applied at all | 8 | 5 | 3 | 0 | 4 / 1 / 1 / 2 | state-based actions; otherwise **not caught** |
-| "It", "that", "other" mean another object | 7 | 5 | 0 | 2 | 4 / 1 / 1 / 1 | nothing dangles, in part |
-| A question says it wrong | 7 | 0 | 0 | 7 | 3 / 0 / 3 / 1 | a question means what it says, readable words, in part |
-| A question comes before what it is about is shown | 7 | 0 | 7 | 0 | 5 / 0 / 2 / 0 | a question means what it says |
-| A choice isn't asked | 6 | 3 | 3 | 0 | 5 / 0 / 0 / 1 | the layout doesn't choose, in part |
-| A later part of a resolution reads the board before the earlier one | 5 | 5 | 0 | 0 | 2 / 1 / 2 / 0 | **not caught** |
-| Costs and mana | 5 | 3 | 1 | 1 | 1 / 2 / 1 / 1 | taken back is as it was, in part |
-| The printed card is read, not what the object is now | 4 | 4 | 0 | 0 | 1 / 0 / 0 / 3 | the five comparisons with a twin; the guard on reads |
-| Permissions and timing | 4 | 4 | 0 | 0 | 0 / 2 / 2 / 0 | **not caught** |
-| Last-known information | 2 | 1 | 0 | 1 | 1 / 0 / 1 / 0 | **not caught** |
+| The log says something else than what changed | 22 | 0 | 0 | 22 | 5 / 3 / 1 / 10 / 3 | log truth; no replaced event logged |
+| Priority or a step of the turn goes wrong | 14 | 14 | 0 | 0 | 3 / 4 / 7 / 0 / 0 | the right player acts; the steps of combat follow |
+| An order that matters isn't asked | 12 | 0 | 12 | 0 | 5 / 5 / 1 / 1 / 0 | an order that matters is asked; the layout doesn't choose |
+| A question says it wrong | 12 | 0 | 0 | 12 | 3 / 0 / 3 / 1 / 5 | a question means what it says, readable words: two alike or a hole; **not** a false word |
+| A rule isn't applied at all | 10 | 7 | 3 | 0 | 4 / 1 / 1 / 2 / 2 | state-based actions, subtypes go with their type; otherwise **not caught** |
+| "It", "that", "other" mean another object | 10 | 6 | 2 | 2 | 4 / 1 / 1 / 1 / 3 | back is another object; nothing dangles, in part |
+| A question comes before what it is about is shown | 10 | 0 | 10 | 0 | 5 / 0 / 2 / 0 / 3 | a question means what it says |
+| A note says it wrong | 9 | 0 | 0 | 9 | 2 / 3 / 3 / 1 / 0 | readable words (holes and nonsense only) |
+| A choice isn't asked, or an impossible one is | 9 | 3 | 6 | 0 | 5 / 0 / 0 / 1 / 3 | mana has a type, a choice that changes nothing, the layout doesn't choose, in part |
+| Costs and mana | 6 | 3 | 2 | 1 | 1 / 2 / 1 / 1 / 1 | taken back is as it was; a number nothing can pay; in part |
+| A later part of a resolution reads the board before the earlier one | 5 | 5 | 0 | 0 | 2 / 1 / 2 / 0 / 0 | **not caught** |
+| Permissions, legality and timing | 5 | 5 | 0 | 0 | 0 / 2 / 2 / 0 / 1 | **not caught** |
+| The printed card is read, not what the object is now | 4 | 4 | 0 | 0 | 1 / 0 / 0 / 3 / 0 | the five comparisons with a twin; the guard on reads |
+| Last-known information | 2 | 1 | 0 | 1 | 1 / 0 / 1 / 0 / 0 | **not caught** |
 
 ## The checks
 
 "Cheap" ones read the step that was made. "Comparing" ones change something that must not matter, play the same step again and ask for the same result.
 
+For rounds 1 to 4 the last column is by reasoning. For round 5 it is measured: the checks were run over its scenes on the engine the round played.
+
 | Check | What must hold | Rules | Audit faults it would have caught |
 |---|---|---|---|
-| **log truth** | Each line about an object or player matches what the event changed, with the real number | 701.26, 121.4, 122.1, 701.3b, 701.21a | R4-067, 102, 107, 148, 150, 160, 185, and their like |
+| **the engine goes on** | No step ends with the engine stuck | 608.2, 117.5 | none (a fault of this work's own, found by the test suite) |
+| **log truth** | Each line about an object or player matches what the event changed, with the real number | 701.26, 121.4, 122.1, 701.3b, 701.21a | R4-067, 102, 107, 148, 150, 160, 185, and their like; R5-023, 150; and a spell said to leave a hand, in 143 scenes of round 5 |
 | **no replaced event logged** | A replaced event isn't logged beside what happened instead | 614.6 | R3-073 |
 | **nothing happens unsaid** | What left the stack is in its history; nothing disappears from a public zone; nothing indestructible is destroyed | 405.1, 608.2n, 702.12b | none (my own) |
 | **one zone each** | One zone per object, its owner's; tokens only on the battlefield; what leaves loses tapped, counters, copy, control | 400.1, 400.3, 400.7, 111.7, 304.4, 704.5d | R2-190 in part |
@@ -53,6 +57,9 @@ All 109 faults of rounds 1 to 4 by root cause (`rules/data/auditFaults.json`): 4
 | **the right player acts** | Active player after a resolution or a new step; who acted, after acting; then round the table | 117.3a-d, 603.3d, 800.4j | R1-132, 141, 187, R2-060, 061, 158, 160, R3-012, 039, 103, 127, 170 |
 | **the steps of combat follow** | Attackers declared: the blockers and damage steps come | 506.1, 508.8 | R3-123, 195 |
 | **readable words** | No hole, id, code word, "minus nothing" or doubled word in anything a player reads | the owner's rule | none exactly |
+| **subtypes go with their type** | No land, artifact, enchantment, creature or planeswalker type without that card type | 205.1a, 205.3b, 205.3d | R5-112 |
+| **back is another object** | An ability about a permanent that left while it waited does nothing to what came back | 400.7, 603.7c | R5-174 |
+| **mana has a type** | What a resolution adds is of a type already chosen | 106.1b, 608.2d | R5-035 |
 | **a copy is what it copies** | The card under a copy may be any card | 707.2 | of the class of R4-166, 195 |
 | **only the face that is up counts** | The face that is down may be any face | 712.8a-e, 202.3b | the same |
 | **only the half that is there counts** | An adventurer's spell half and a Room's locked door may be anything | 715.4, 709.5 | R4-195 |
@@ -61,8 +68,85 @@ All 109 faults of rounds 1 to 4 by root cause (`rules/data/auditFaults.json`): 4
 | **hidden stays hidden** | No seat is sent what it may not know | 400.2, 701.20a, 708.5 | none (the stability gate's, now everywhere) |
 | **an order that matters is asked** | Triggers stacked without asking come out the same either way round | 603.3b | R1-003, 038, 075, 191, R2-140, 193, R3-176, R4-194 |
 | **the layout doesn't choose** | The battlefield laid out the other way round gives the same result | 608.2d, 616.1, 101.4 | R1-035, R4-204 in part |
-| **a question means what it says** | Every answer offered is accepted, limits can be met, no two choices read alike, what was drawn or milled is shown with it | 608.2c-d, 601.2c, 121.2 | R1-079, 130, 137, 158, R3-165, 198 |
+| **a question means what it says** | Every answer offered is accepted, limits can be met, no two choices read alike, a yes changes something, what was drawn, milled or revealed is shown with it | 608.2c-d, 601.2c, 121.2 | R1-079, 130, 137, 158, R3-165, 198; R5-057, 059, 079, 081, 212 |
 | **taken back is as it was** | Dropping a cast or activation half way puts everything back | 601.2, 602.2, 734.1 | R2-171 |
 
 Beside them, a guard on the source: `printedReads.ts` finds, with the types of the compiler, every place that reads a printed card (1,363 when it was
 written). Each has its reason in `printedReads.allow.json`; a new one fails the suite. Reasons that begin with "OPEN" are known to be wrong or rough.
+
+## What they found
+
+Violations at the first run and at the last, each corpus with every check:
+
+| Corpus | Steps | First run | Last run |
+|---|---|---|---|
+| Staged interactions of rounds 1 to 4 | 24,680 | 229 | 12, none an engine fault (below) |
+| Replay library, 329 games and scenes | 6,269 | 62 | 12: 9 from starts set by hand, 3 too strict and tightened since |
+| The stability gate's 300 games (cheap checks) | 69,731 | 234 | 0 |
+| Small decks (new games, cards meeting over and over) | 36,689 in the last 200 games | 77 in 300 games | 24, see below |
+
+By check, as each kind was first seen, over all of them:
+
+| Check | Seen | What became of it |
+|---|---|---|
+| log truth | about 270 | Lines about nothing: 0 counters (66), "-0 loyalty" and the like (73), counters of a player (7) or a permanent (8) in another number, attached or moved where it was (12), a draw or a mill of none (7). Repaired where they are logged. 86 "goaded" and 11 "chosen" lines were true: too strict |
+| hidden stays hidden | 56 | 7 real: a name or a choice in a line all seats read. 49 were made-up scenes whose cards are called like words |
+| state-based actions done, the right player acts | 5 | Priority given to a player who hadn't acted. Repaired |
+| a face-down card tells nothing | 19 | What was under a face-down card changed a trigger, a count or a line. Repaired |
+| the layout doesn't choose | 8 | The first permanent found was taken without asking. Asked now; one is left (two lands that pay the same) |
+| an order that matters is asked | 1 | Asked |
+| a question means what it says | about 12, then 15 with the later assertions | Offered answers refused, two choices alike, an impossible return offered, "you may" missing in the order of triggers. Repaired |
+| readable words | 6 | A word said twice. Repaired |
+| the other checks | 0 to 2 each | Kept: they are cheap and say what a later change must not break |
+
+Tests of the faults found: `invariantsFaults.test.ts`, `invariantsPrinted.test.ts`; of round 5's: `auditR5.test.ts`. Each fails on the engine before its repair.
+
+**Tightened because they were too strict**: a permanent goaded or a color chosen again (it lasts longer, so it is said); combat steps after a second
+declaration; a refusal in the question's own words ("choose at most …"); a face-down card an effect shows to everyone; a copy of the same card; the actor
+remembered through a chain of answers; what is written down only for cards that listen; who owns a permanent when a card asks just that; a copy that
+leaves the battlefield in the step; cards of a library put back in order and then shuffled; a "may" about a hand (asking nothing would tell the
+others there is nothing) or about "each".
+
+**What is still reported, and why it stands**: five library scenes and R1-201 start from a table no game reaches, or differ in bookkeeping only. A few
+costs can be begun and then not paid (conspire with one creature); the engine refuses and says why. Two old scripts answer "yes" to the new question
+about mana and get stuck on it: the script, not the engine.
+
+## Round 5: did it work?
+
+One fresh round, 220 interactions, seed 20261230, on the engine with everything the checks had found repaired. Judged as the four before it.
+
+| | Round 5 | 95% interval | Round 4 | Round 3 | Round 2 | Round 1 |
+|---|---|---|---|---|---|---|
+| **Wrong results** (wrong board or outcome, or a choice taken away) | **13 of 217 = 6.0%** | 3.5 to 10.0% | 8 = 3.7% | 16 = 7.6% | 15 = 6.9% | 31 = 14.2% |
+| of them a wrong board or outcome | 4 = 1.8% | 0.7 to 4.6% | 4 | 13 | 9 | 18 |
+| of them a choice taken away | 9 = 4.1% | 2.2 to 7.7% | 4 | 3 | 6 | 13 |
+| **Misleading text only** | **8 of 217 = 3.7%** | 1.9 to 7.1% | 13 = 6.0% | 9 = 4.3% | 7 = 3.2% | 10 = 4.6% |
+
+**Wrong results are not under 2%. The engine can't be called done on correctness, and gate 2 is not passed.**
+
+- A wrong board or outcome alone is 1.8%, but on four cases: the interval reaches well over 2%.
+- Against round 4 (8 wrong results, 3.7%) this is no improvement a sample this size can show. The total, 21 wrong, is the same.
+- The kinds the checks look for are nearly gone: no priority fault, no order unasked, no read of a printed card, two false lines. What is left is what they
+  couldn't see. **As they stood before the round they catch 2 of the 21 faults** (R5-079, 150). With what was added after it they catch 10
+  (R5-023, 035, 057, 059, 079, 081, 112, 150, 174, 212); that is hindsight, not a forecast.
+- The other 11 need someone who has read the card: a target that no longer fits its words (R5-017), a word that says something else (034, 037, 042, 169), "other"
+  that leaves out the source (069, 198), madness (058), an earlier answer not told (205), a kind asked too early (206), a win told as a loss (216).
+- All 21 are repaired. The rate after these repairs is unknown: no fresh sample was played on them.
+- Counted apart: the line "hand → graveyard" of a spell that had resolved stood in 81 of the 220 transcripts. It was there in every round and no auditor counted
+  it. Counting it, misleading text would be over a third. It says "stack → graveyard" now.
+
+## What is deliberately not checked
+
+- **Whether a card's record says what the card says.** The checks believe the record. That stays with the audit and the coverage work.
+- **Whether a rule was applied at all**, unless its absence leaves an impossible table. No check knows that a card should have done something more.
+- **Whether every legal choice was offered.** They try what is offered; what is missing they can't see, unless the layout decided it.
+- **Whether a sentence is true.** Only holes, code words, two alike, and lines that name a zone, a number or a change.
+- **Order inside one resolution** (a later part that reads the board too early) and last-known information.
+- **The AI's choices.** It sometimes begins a cost it can't pay; the engine refuses.
+- **The phone.** Nothing here ran on one: what a sheet looks like, or whether a tap reaches it, isn't covered.
+
+## What would bring it down
+
+More rounds of the same kind find about 20 new faults each time, spread over the records and the rarely used rules. The checks keep repaired kinds from
+coming back. The kind left over is "the engine never asked, or never knew", and only a comparison with the card itself finds that: reading every record of the 35
+decks against its card, clause by clause, for the choices it gives and the words of its questions, would reach most of the 11 above.
