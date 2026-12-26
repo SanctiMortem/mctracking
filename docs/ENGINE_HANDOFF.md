@@ -192,6 +192,7 @@ Labs switch **Play against the computer** (shown only with Virtual table + Rules
 
 - **Reveal N, may cast one free** (Sunbird's Invocation shape: `dig` followed by `cast_free` "one_of_those"): the reveal's own question (`dig`, `to: 'cast'`) offers the castable cards; the pick is cast from the library (`castFromLibrary`), the rest go where `rest` says; the `cast_free` that follows is marked done (`freeCastDone`) so the hand is never offered. Cascade and discover already had their own path. Test `liveRevealCastFree`.
 - **Piles in combat**: identical tokens (`game/tokenGroups.ts`, moved from components so the engine can use it) are split in one `divide` question with `split: true` (how many attack each player/planeswalker, how many block each attacker). The prompt shows a pile as one card; a tap opens the same "how many" stepper as Sacrifice some…. Tests `livePileCombat`, `pilePrompt`.
+- **A pile over several attackers, on the table** (Gabo, 2026-12-25; `combatPick.ts` `spreadPile` / `oneMore`, tests `blockSpreadPhone`): choosing blockers, a tap on a pile chooses it and it stays chosen; each attacker tapped is added (tapped again: let go). The first takes all, each next one takes a free creature or one from the attacker with the most. While a pile is chosen every attacker in the bar has − n + under it. A second tap on the pile ends it and keeps its blocks. How many attackers one creature may block is the engine's (`blocksAllowed`), so one that can block two takes two on the table too. The engine's `divide` / "blocks which attackers?" are answered from the taps; answered in the List, they open with the table's spread (`setDraftAmounts`).
 - **Narrow bottom bar** (< 430 pt portrait): `compact` turn buttons, an icon for the pass setting, the zones button without words. Test in `holdPassBar`.
 - **Combat summary**: top right during the game, scrolls, above the hand arc; at game over a centred card on top (`CombatPanel over`). Test in `damagePlanUi`.
 - **Land-mana triggers**: every one applies (already so in `manaFromTapping`); regression tests in `manaTriggers` (Resurgent + Wake + Heartbeat = 4; a landfall mana trigger + Resurgent = 3).
@@ -338,3 +339,11 @@ How much of the app's decks the engine runs, per card and per deck, and the shor
   record or the missing mechanic. By hand on purpose: `rules/data/census/by-hand.json`, plus its path in `coverageByHand.test.ts`.
 - **Faster**: `ORACLE_CARDS=<file>` with a file made by `rules/scripts/slim-cards.ts` cuts the start from ~11 s to under 1 s. Keep that file
   out of the repository (card text).
+- **New in the engine with this work** (records: `rules/COUNCIL.md` 18r and 18t): battles (`rules/engine/battles.ts`), the Ring (`ring.ts`),
+  Cases and harness, miracle, behold, piles, secret numbers, state triggers (603.8), {S} paid with tracked snow mana, a replacement chosen
+  for each draw, "attack each other", extra combats for some creatures only, face-down cards with set characteristics.
+- **Attacked through one field**: a battle is attacked through `planeswalker` in `CombatState`, its protector is the defending player.
+  `lost: true` there means the planeswalker or battle left combat (506.4): it is no longer attacked, even if it is back.
+- **Anything new that holds a seat** must be swapped for the phones that aren't seat 0: `chosen.*` in `swapSeats` (`game/view.ts`), the rules
+  memory in `swapOverlaySeats` (`rules/engine/live.ts`). The audit found two that weren't; tests in seat 0 never see it.
+- **Audits of this work**: every fault found, with its scene: `coverageAudit.test.ts`.

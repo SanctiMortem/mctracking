@@ -2397,9 +2397,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       const field = zonesOf(who[0]).battlefield.filter((iid) => (zoneNow(iid) ?? 'battlefield') === 'battlefield')
         .concat(Object.entries(moved).filter(([iid, z]) => z === 'battlefield' && table.cards[iid]?.owner === who[0] && !zonesOf(who[0]).battlefield.includes(iid)).map(([iid]) => iid));
       const theirs: ObjectSpec = { ...c.what, controller: 'you' };
-      const n = field.filter((iid) => fitsSpec(table, iid, theirs, who[0], zoneNow, { overlay: now?.overlay ?? ctx.overlay, charsOf: now?.charsOf ?? ctx.charsOf, sourceIid: item.source.iid })).length
+      // "If this is attached to a creature you control" (Springheart Nantuko): only what it is attached to; nothing when it is attached to nothing.
+      const host = theirs.quantifier === 'enchanted' || theirs.quantifier === 'equipped' ? (item.source.iid && table.cards[item.source.iid]?.attachedTo) || null : undefined;
+      const n = field.filter((iid) => (host === undefined || iid === host) && fitsSpec(table, iid, theirs, who[0], zoneNow, { overlay: now?.overlay ?? ctx.overlay, charsOf: now?.charsOf ?? ctx.charsOf, sourceIid: item.source.iid })).length
         // The tokens it just created too (608.2c).
-        + madeFitting(theirs, who[0]).length;
+        + (host === undefined ? madeFitting(theirs, who[0]).length : 0);
       if (c.atLeast !== undefined) return n >= c.atLeast;
       if (c.exactly !== undefined) return n === c.exactly;
       if (c.fewerThan !== undefined) return n < c.fewerThan;
@@ -4107,7 +4109,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         // counted with what this item chose a moment ago.
         const counted = e.count !== undefined && typeof e.count === 'object' && 'countOf' in e.count && (e.count.countOf.ofChosen || e.count.countOf.notOfChosen) ? objects({ ...e.count.countOf, quantifier: 'each' }, i)?.length ?? null : undefined;
         const want = counted !== undefined ? counted : e.count === undefined ? 1 : amount(e.count);
-        if (!who || !who.length || want === null) return manual('reveal cards until …');
+        // 800.4a: "that player" has left the game (this very damage): there is nothing to do, not something left to do.
+        if (who && !who.length) { lastAffected = []; return; }
+        if (!who || want === null) return manual('reveal cards until …');
         // "Each player exiles cards from the top of their library until …" (Etali): each in turn, in APNAP order (101.4);
         // the cards every one of them put away are "those cards" for what comes next.
         const allPut: string[] = [];
@@ -4202,8 +4206,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           const card = item.source.iid;
           if (!card || !table.cards[card] || zoneNow(card) !== 'exile') return;
           const o = objInfo(table, card);
-          const a = e.optional === false ? true : ask({ kind: 'may', seat, text: `${seatName(seat)}: cast ${o?.name || 'it'} from exile without paying its mana cost?${e.alt === 'suspend' && /\bCreature\b/.test(o?.typeLine ?? '') ? ' (it will have haste)' : ''}`, ask: askKey(e.alt === 'suspend' && /\bCreature\b/.test(o?.typeLine ?? '') ? 'castExileFreeHaste' : 'castExileFree', { card: o?.name || word('it') }), casts: { [card]: 'exile' } });
-          if (a === undefined) return manual(`${seatName(seat)} may cast ${o?.name || 'it'} from exile without paying its mana cost`);
+          // Cast transformed (712.11): it is the back face that is cast, and named.
+          const back = e.transformed ? table.defs[table.cards[card].defId]?.faces?.[1]?.name : undefined, called = back ?? o?.name;
+          const a = e.optional === false ? true : ask({ kind: 'may', seat, text: `${seatName(seat)}: cast ${called || 'it'} from exile without paying its mana cost?${e.alt === 'suspend' && /\bCreature\b/.test(o?.typeLine ?? '') ? ' (it will have haste)' : ''}`, ask: askKey(e.alt === 'suspend' && /\bCreature\b/.test(o?.typeLine ?? '') ? 'castExileFreeHaste' : 'castExileFree', { card: called || word('it') }), ...(e.transformed ? { castFace: 1 } : {}), casts: { [card]: 'exile' } });
+          if (a === undefined) return manual(`${seatName(seat)} may cast ${called || 'it'} from exile without paying its mana cost`);
           if (a) (out.casts ??= []).push({ seat, iid: card, info: { free: true, from: 'exile', ...(e.alt ? { alt: e.alt } : {}), ...(e.transformed ? { face: 1 } : {}) } });
           return;
         }

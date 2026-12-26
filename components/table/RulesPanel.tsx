@@ -34,7 +34,7 @@ import { BoardCard, otherSide } from './BoardCard';
 import { ptOf, type PtEngine } from './pt';
 import { CostPips, manaName, Pip, PoolPips, SourcePips } from './ManaPips';
 import { ManaText } from './ManaText';
-import { draftKeyOf, drafts } from './questionDraft';
+import { draftAmounts, draftKeyOf, drafts, setDraftAmounts } from './questionDraft';
 import type { PassTurn } from './usePassTurn';
 import { poolStays, tiedLabel, tiedOf } from './tiedMana';
 import { counterWords, twn } from './stateWords';
@@ -1728,7 +1728,7 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
       );
     }
     case 'divide':
-      return <DivideBody q={q} answer={answer} />;
+      return <DivideBody q={q} answer={answer} draftKey={draftKey} />;
     case 'dig': {
       const rest = q.cards.filter((c) => !picked.includes(c));
       const ordered = q.rest === 'bottom_any_order' && rest.length > 1;
@@ -1801,9 +1801,10 @@ export function OptionList({ options, asks, results, state, answer }: { options:
  * trampler), starting from the engine's division; Confirm once it adds up. A trampler's player row
  * says what each blocker needs first; the engine checks it again and asks again if it's short.
  */
-export function DivideBody({ q, answer }: { q: Extract<Question, { kind: 'divide' }>; answer: (a: Answer) => void }) {
+export function DivideBody({ q, answer, draftKey }: { q: Extract<Question, { kind: 'divide' }>; answer: (a: Answer) => void; draftKey?: string }) {
   const styles = useThemedStyles(createStyles);
-  const [amounts, setAmounts] = useState<number[]>(q.preset);
+  const [amounts, setAmounts] = useState<number[]>(() => { const kept = draftAmounts(draftKey); return kept?.length === q.parts.length ? kept : q.preset; });
+  useEffect(() => setDraftAmounts(draftKey, amounts), [draftKey, amounts]);
   const total = amounts.reduce((t, n) => t + n, 0);
   const left = q.total - total;
   const short = q.parts.some((p, i) => p.need !== undefined && amounts[i] < p.need);
@@ -1832,7 +1833,7 @@ export function DivideBody({ q, answer }: { q: Extract<Question, { kind: 'divide
       {past && short ? <Text style={[styles.hint, styles.danger]}>{tw('choice.trample')}</Text> : null}
       {q.plan?.length ? <Text style={styles.hint}>{tw('choice.also', { what: q.plan.join(' · ') })}</Text> : null}
       {missing ? <Text style={[styles.hint, styles.danger]}>{tw('divide.each1')}</Text> : null}
-      <Row primary label={tw(combat ? 'askq.opt.dealDamage' : q.split ? 'common.confirm' : 'divide.confirm')} disabled={left !== 0 || (past && short) || missing} onPress={() => answer(amounts)} />
+      <Row primary label={tw(combat ? 'askq.opt.dealDamage' : q.split ? 'common.confirm' : 'divide.confirm')} disabled={left !== 0 || (past && short) || missing} onPress={() => { setDraftAmounts(draftKey, null); answer(amounts); }} />
     </>
   );
 }

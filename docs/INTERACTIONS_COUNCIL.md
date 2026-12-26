@@ -95,15 +95,18 @@ Tests: `interactionsPlay1.test.ts` to `interactionsPlay4.test.ts`, `interactions
 ## Left open
 
 - **For the owner: a plain cost left short.** By 601.2h a spell whose cost isn't fully paid goes back. Only casts with a kicker or another chosen extra cost do that now. Without one it is still cast with "pay it by hand", because an earlier council chose that (PC-52, PC-63) and the phone asks before paying short. Refusing it too is a small change plus eight tests. I kept it.
-- **By hand, with a note:** miracle (Redress Fate: needs a private question as the card is drawn), Champions of the Perfect's behold, Worldsoul's Rage's lands (one number shared by two zones), Neyali's exiled card, Pavel Chekov's draw replacement (draws would have to resolve one at a time, 121.2).
+- ~~By hand, with a note: miracle, behold, Worldsoul's Rage, Neyali, Pavel Chekov.~~ Done by the coverage work the same day, with a test each (`coverageB.test.ts`); so are the other by-hand interactions of this council. What is still by hand in the app's decks: `docs/ENGINE_COVERAGE.md`.
 - **"Destroy A. Destroy B."** in one resolution counts as one event unless the record marks it. Inside one pass of "for each", different verbs aren't split.
-- A cascade that finds a card with no legal target still offers the cast, then refuses it with a note (601.2c); the same with Rashmi leaves the card on the library, by hand.
+- A cascade that finds a card with no legal target still offers the cast, then refuses it with a note (601.2c). ~~The same with Rashmi leaves the card on the library.~~ Rashmi puts it in the hand (`coverageC.test.ts`).
 - A doubler made as a token copy, then more tokens in the same resolution with no card moving: read from the board before.
 - "Counter target creature spell with power N or less" isn't checked on the stack. No card in the decks has it.
 - Creatures whose power the engine can't count (Tarmogoyf, Malignus, Lord of Extinction) get Goreclaw's "can't tell" note.
 - Two effects that both take control of one permanent entering together: no question about their order.
 - Arcane Denial asks yes or no, then one or two; the result is right. Vihaan asks at combat with no Treasure. Nalfeshnee's label repeats itself. Astonishing Spider-Man's question says "times discards happened" and counts cards.
 - For the "computer play" session: its casts are not strict (a payment that falls short still goes "by hand"); it keeps the order offered in the J-66 question; it names lands for a card it casts for life and may skip that cast without them.
+
+The other points of this list were looked at again by the coverage work and stay as they are: each is a rare case that no card in the app's
+decks gets wrong today, a wording, or (the plain cost left short) the owner's decision.
 
 ## What the table must show (for the see-and-use session)
 

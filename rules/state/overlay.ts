@@ -401,7 +401,8 @@ type DistributiveOmit<T, K extends keyof never> = T extends unknown ? Omit<T, K>
 /** Who attacks whom, who blocks whom, and what has dealt damage (506-511). */
 export interface CombatState {
   attackingSeat: SeatId;
-  attackers: { iid: string; defender: SeatId; planeswalker?: string; blockedBy: string[]; blocked: boolean }[];
+  /** `lost`: the planeswalker or battle it attacks was removed from combat (506.4): it attacks nothing any more, even if that permanent is back (506.4c). */
+  attackers: { iid: string; defender: SeatId; planeswalker?: string; lost?: true; blockedBy: string[]; blocked: boolean }[];
   /** Blocker → the attackers it blocks. */
   blockers: Record<string, string[]>;
   /** Creatures that dealt damage in the first-strike step (510.4). */
@@ -552,7 +553,7 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
       const gone = new Set(e.iids);
       return { ...o, seq, combat: {
         ...o.combat,
-        attackers: o.combat.attackers.filter((a) => !gone.has(a.iid)).map((a) => ({ ...a, blockedBy: a.blockedBy.filter((b) => !gone.has(b)) })),
+        attackers: o.combat.attackers.filter((a) => !gone.has(a.iid)).map((a) => ({ ...a, ...(a.planeswalker && gone.has(a.planeswalker) ? { lost: true as const } : {}), blockedBy: a.blockedBy.filter((b) => !gone.has(b)) })),
         blockers: Object.fromEntries(Object.entries(o.combat.blockers).filter(([b]) => !gone.has(b)).map(([b, at]) => [b, at.filter((x) => !gone.has(x))])),
       } };
     }
@@ -701,7 +702,7 @@ export function forgetObjects(o: RulesOverlay, iids: Set<string>, since = Infini
   const keep = <T,>(r: Record<string, T> | undefined) => (r ? Object.fromEntries(Object.entries(r).filter(([k]) => !iids.has(k))) : r);
   const combat = o.combat && {
     ...o.combat,
-    attackers: o.combat.attackers.filter((a) => !iids.has(a.iid)).map((a) => ({ ...a, blockedBy: a.blockedBy.filter((b) => !iids.has(b)) })),
+    attackers: o.combat.attackers.filter((a) => !iids.has(a.iid)).map((a) => ({ ...a, ...(a.planeswalker && iids.has(a.planeswalker) ? { lost: true as const } : {}), blockedBy: a.blockedBy.filter((b) => !iids.has(b)) })),
     blockers: Object.fromEntries(Object.entries(o.combat.blockers).filter(([b]) => !iids.has(b)).map(([b, at]) => [b, at.filter((x) => !iids.has(x))])),
   };
   return {
@@ -732,7 +733,7 @@ export function pruneOverlay(o: RulesOverlay, table: TableState): RulesOverlay {
   const combat = o.combat && {
     ...o.combat,
     // 506.4: a permanent that leaves the battlefield (or phases out) is removed from combat.
-    attackers: o.combat.attackers.filter((a) => inPlay.has(a.iid)).map((a) => ({ ...a, blockedBy: a.blockedBy.filter((b) => inPlay.has(b)) })),
+    attackers: o.combat.attackers.filter((a) => inPlay.has(a.iid)).map((a) => ({ ...a, ...(a.planeswalker && !inPlay.has(a.planeswalker) ? { lost: true as const } : {}), blockedBy: a.blockedBy.filter((b) => inPlay.has(b)) })),
     blockers: Object.fromEntries(Object.entries(o.combat.blockers).filter(([b]) => inPlay.has(b))),
     ...(o.combat.fought ? { gone: [...new Set([...o.combat.fought.flatMap((a) => [a.iid, ...a.blockedBy]), ...(o.combat.gone ?? [])])].filter((iid) => !here.has(iid)) } : {}),
   };

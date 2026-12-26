@@ -511,7 +511,7 @@ export function swapSeats(state: TableState, a: SeatId, b: SeatId): TableState {
     const lookers = c.lookers?.some((s) => s === a || s === b);
     const chosenSeat = (c.chosen?.player !== undefined && (Number(c.chosen.player) === a || Number(c.chosen.player) === b))
       // ("choose two players" as it entered; who is casting a card they don't own.)
-      || c.chosen?.players !== undefined || c.chosen?.castBy !== undefined;
+      || c.chosen?.players !== undefined || c.chosen?.castBy !== undefined || c.chosen?.protector !== undefined;
     cards[iid] =
       c.owner === a || c.owner === b || c.controller === a || c.controller === b || goaded || lookers || chosenSeat
         ? {
@@ -523,6 +523,8 @@ export function swapSeats(state: TableState, a: SeatId, b: SeatId): TableState {
               ...(c.chosen!.player !== undefined ? { player: String(map(Number(c.chosen!.player))) } : {}),
               ...(c.chosen!.players !== undefined ? { players: c.chosen!.players.split(',').map((s) => String(map(Number(s)))).join(',') } : {}),
               ...(c.chosen!.castBy !== undefined ? { castBy: String(map(Number(c.chosen!.castBy))) } : {}),
+              // The player who protects a battle (310.9).
+              ...(c.chosen!.protector !== undefined ? { protector: String(map(Number(c.chosen!.protector))) } : {}),
             } } : {}),
           }
         : c;

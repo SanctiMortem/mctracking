@@ -25,11 +25,11 @@ import { tw } from './words';
 
 export const CombatPickBar = memo(function CombatPickBar({ pick, state, ptFor, onRead }: { pick: CombatPick; state: TableState; ptFor?: (iid: string) => PtView | null; /** Read an attacker large. */ onRead?: (iid: string) => void }) {
   const styles = useThemedStyles(createStyles);
-  const { ask, pairs, pile } = pick;
+  const { ask, pairs, pile, spread } = pick;
   if (!ask || !pick.active) return null;
   const several = ask.kind === 'attack' && ask.targets.length > 1;
   const reasons = Object.entries(ask.forced).map(([, why]) => whyWords(plainWords(why)));
-  const hint = ask.kind === 'block' ? tw(pick.blocker ? 'pick.hintAttacker' : Math.max(...ask.among.map((id) => ask.options[id].length)) > 1 ? 'pick.hintBlock' : 'pick.hintBlockOne') : several ? tw('pick.hintSeveral') : tw('pick.hintAttack');
+  const hint = ask.kind === 'block' ? spread ? (spread.of > 1 ? tw('pick.hintPile', { n: spread.of }) : tw('pick.hintMany', { n: ask.room[spread.iid] })) : tw(pick.blocker ? 'pick.hintAttacker' : Math.max(...ask.among.map((id) => ask.options[id].length)) > 1 ? 'pick.hintBlock' : 'pick.hintBlockOne') : several ? tw('pick.hintSeveral') : tw('pick.hintAttack');
   // Blocks: who attacks you, as small cards here by the thumb; your own creatures keep the whole table.
   const combat = (state.rules as { overlay?: { combat?: { attackers: { iid: string; defender: number }[] } | null } } | undefined)?.overlay?.combat;
   const attackers = ask.kind === 'block' ? [...twinsAmong(state, (combat?.attackers ?? []).filter((a) => a.defender === 0 && state.cards[a.iid]).map((a) => a.iid)).values()] : [];
@@ -39,6 +39,7 @@ export const CombatPickBar = memo(function CombatPickBar({ pick, state, ptFor, o
         <View style={styles.words}>
           <Text style={styles.title} numberOfLines={1}>{ask.kind === 'attack' ? tw('ask.attack') : tw('ask.block')}</Text>
           <ManaText style={styles.hint} numberOfLines={2}>{hint}</ManaText>
+          {spread && spread.of > 1 ? <Text style={styles.free} numberOfLines={1} testID="pick-free">{spread.free ? tw('pick.freeOf', { k: spread.free, n: spread.of }) : tw('pick.allBusy', { n: spread.of })}</Text> : null}
         </View>
         <Pressable onPress={pick.openList} accessibilityRole="button" accessibilityLabel={tw('pick.listA11y')} testID="pick-list" style={({ pressed }) => [styles.list, pressed && styles.pressed]}>
           <Text style={styles.listText}>{tw('pick.list')}</Text>
@@ -51,7 +52,7 @@ export const CombatPickBar = memo(function CombatPickBar({ pick, state, ptFor, o
       {several ? (
         <View style={styles.chips}>
           {ask.targets.map((t) => {
-            const n = [...pairs.values()].filter((k) => k === t.key).length;
+            const n = [...pairs.values()].filter((k) => k.includes(t.key)).length;
             const on = pick.to === t.key;
             return (
               <Pressable key={t.key} onPress={() => pick.target(t.key)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${tw('pick.targetA11y', { name: t.name, n })}${t.tax ? `. ${t.tax}` : ''}`} testID={`pick-target-${t.key}`} style={({ pressed }) => [styles.chip, on && styles.chipOn, pressed && styles.pressed]}>
@@ -64,16 +65,29 @@ export const CombatPickBar = memo(function CombatPickBar({ pick, state, ptFor, o
       ) : null}
       {attackers.length ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.attackers}>
-          {attackers.map((g) => {
+          {attackers.flatMap((g) => (spread ? cellsOf(g, spread.at) : [{ key: g[0], ids: g, one: false }])).map(({ key, ids: g, one }) => {
             const id = g.find((x) => ask.targets.some((t) => t.key === x)) ?? g[0];
-            const can = pick.blocker ? g.some((x) => ask.options[pick.blocker!].includes(x)) : g.some((x) => ask.targets.some((t) => t.key === x));
-            const n = [...pairs.values()].filter((x) => g.includes(x)).length;
+            const legal = (x: string) => (spread ? spread.at.has(x) || spread.more.has(x) : pick.blocker ? ask.options[pick.blocker].includes(x) : ask.targets.some((t) => t.key === x));
+            const can = g.some(legal);
+            const n = [...pairs.values()].filter((at) => at.some((x) => g.includes(x))).length;
             const name = cardName(state, id);
+            const here = spread?.at.get(id) ?? 0;
+            // A pile is chosen: how many of it block this one, by its card. (The same width for all, so nothing moves under the thumb.)
+            const steps = spread && spread.of > 1 && ask.targets.some((t) => t.key === id);
             return (
-              <Pressable key={g[0]} onPress={() => { if (!pick.tap(id)) onRead?.(id); }} onLongPress={() => onRead?.(id)} accessibilityRole="button" accessibilityLabel={tw('pick.attackerA11y', { name, n })} testID={`pick-attacker-${g[0]}`} style={({ pressed }) => [styles.attacker, pressed && styles.pressed, !can && styles.off]}>
-                <BoardCard def={shownDef(state, state.cards[id])} card={state.cards[id]} width={ATTACKER_W} pt={ptFor?.(id)} selected={!!pick.blocker && can} />
-                <Text style={[styles.under, n > 0 && styles.underOn]} numberOfLines={1}>{n ? tw('pick.blockedBy', { n }) : g.length > 1 ? `×${g.length}` : name}</Text>
-              </Pressable>
+              <View key={key} style={[styles.attacker, steps && styles.attackerWide]}>
+                <Pressable onPress={() => { if (one) pick.drop(id); else if (!pick.tap(id)) onRead?.(id); }} onLongPress={() => onRead?.(id)} accessibilityRole="button" accessibilityState={{ selected: here > 0 }} accessibilityLabel={tw('pick.attackerA11y', { name, n })} testID={one ? `pick-one-${id}` : `pick-attacker-${key}`} style={({ pressed }) => [styles.attackerCard, pressed && styles.pressed, !can && styles.off]}>
+                  <BoardCard def={shownDef(state, state.cards[id])} card={state.cards[id]} width={ATTACKER_W} pt={ptFor?.(id)} selected={!!pick.blocker && can} />
+                  <Text style={[styles.under, n > 0 && styles.underOn]} numberOfLines={1}>{n ? tw('pick.blockedBy', { n }) : g.length > 1 ? `×${g.length}` : name}</Text>
+                </Pressable>
+                {steps ? (
+                  <View style={styles.steps} testID={`pick-steps-${id}`}>
+                    <Pressable onPress={() => pick.bump(id, -1)} disabled={!here} accessibilityRole="button" accessibilityLabel={tw('pick.fewer', { name })} testID={`pick-minus-${id}`} style={[styles.step, !here && styles.off]}><Text style={styles.stepText}>−</Text></Pressable>
+                    <Text style={styles.here} testID={`pick-count-${id}`}>{here}</Text>
+                    <Pressable onPress={() => pick.bump(id, 1)} disabled={!spread.more.has(id)} accessibilityRole="button" accessibilityLabel={tw('pick.moreOf', { name })} testID={`pick-plus-${id}`} style={[styles.step, !spread.more.has(id) && styles.off]}><Text style={styles.stepText}>+</Text></Pressable>
+                  </View>
+                ) : null}
+              </View>
             );
           })}
         </ScrollView>
@@ -104,9 +118,25 @@ export function PickButtons({ pick, compact, stacked }: { pick: CombatPick; comp
 
 const ATTACKER_W = 54;
 
+/**
+ * Identical attackers are one small card with a count. While a pile of yours is chosen, the ones it blocks step out of
+ * it, each with its own count; the rest stay first, so tapping there again goes on to the next.
+ */
+function cellsOf(g: string[], at: ReadonlyMap<string, number>): { key: string; ids: string[]; one: boolean }[] {
+  const on = g.filter((x) => at.has(x));
+  if (g.length < 2 || !on.length) return [{ key: g[0], ids: g, one: false }];
+  const rest = g.filter((x) => !at.has(x));
+  return [...(rest.length ? [{ key: g[0], ids: rest, one: false }] : []), ...on.map((x) => ({ key: `one-${x}`, ids: [x], one: true }))];
+}
+
 const createStyles = tableStyles((T) => ({
   attackers: { gap: 8 },
   attacker: { width: ATTACKER_W + 6, alignItems: 'center' as const },
+  attackerWide: { width: 44 * 2 + 28 },
+  attackerCard: { width: ATTACKER_W + 6, alignItems: 'center' as const },
+  steps: { flexDirection: 'row' as const, alignItems: 'center' as const, marginTop: 4 },
+  here: { width: 28, textAlign: 'center' as const, fontFamily: T.fontMedium, color: T.text, fontSize: 16 },
+  free: { fontFamily: T.fontMedium, color: T.accent, fontSize: 12 },
   under: { fontFamily: T.font, color: T.muted, fontSize: 11, marginTop: 2 },
   underOn: { fontFamily: T.fontMedium, color: T.accent },
   bar: { paddingHorizontal: 10, paddingVertical: 8, gap: 6, backgroundColor: T.panel, borderTopWidth: 1, borderTopColor: T.accent },

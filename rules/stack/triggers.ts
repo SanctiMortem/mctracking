@@ -64,7 +64,7 @@ export type GameEvent =
   /** A card was discarded to pay a cycling cost (702.29c): "when you cycle this", "whenever you cycle a card". */
   | { kind: 'cycled'; seat: SeatId; obj: ObjInfo; /** The X paid for it ("Cycling {X}{1}"). */ x?: number }
   // Combat (rules/engine/combat.ts).
-  | { kind: 'attacks'; obj: ObjInfo; defender: SeatId; planeswalker?: string; alone: boolean }
+  | { kind: 'attacks'; obj: ObjInfo; defender: SeatId; planeswalker?: string; /** `planeswalker` is a battle: attacked through the same field (508.5). */ battle?: true; alone: boolean }
   | { kind: 'attack_declared'; seat: SeatId; count: number; /** The attackers' powers added up, as they were declared. */ power?: number; defenders: SeatId[]; /** The creatures declared as attackers. */ attackers?: string[]; /** The players attacked themselves (not only a planeswalker of theirs). */ players?: SeatId[] }
   | { kind: 'blocks'; obj: ObjInfo; attacker: ObjInfo; /** false: not the first attacker this creature blocks in this declaration (509.3a). */ first?: boolean }
   | { kind: 'becomes_blocked'; obj: ObjInfo; by: ObjInfo[] }
@@ -421,11 +421,11 @@ export function matches(
       if (attackingWhom === 'opponent' && ev.defender === listener.controller) return false;
       if (attackingWhom === 'you' && ev.defender !== listener.controller) return false;
       // 508.3a: a creature attacking a planeswalker isn't attacking that player.
-      if ((attackingWhom === 'opponent' || attackingWhom === 'you') && ev.planeswalker && !te.orPlaneswalker) return false;
+      if ((attackingWhom === 'opponent' || attackingWhom === 'you') && ev.planeswalker && (!te.orPlaneswalker || ev.battle)) return false;
       if (te.how === 'alone') return ev.alone ? fits(what as ObjectSpec, ev.obj) : false;
       // "attacks a player" (not a planeswalker or battle).
       if (te.how && /^(a )?player$/i.test(te.how)) return ev.planeswalker ? false : fits(what as ObjectSpec, ev.obj);
-      if (te.how && /planeswalker/i.test(te.how)) return ev.planeswalker ? fits(what as ObjectSpec, ev.obj) : false;
+      if (te.how && /planeswalker/i.test(te.how)) return ev.planeswalker && !ev.battle ? fits(what as ObjectSpec, ev.obj) : false;
       if (te.how) return null;
       if (te.target === 'player' && ev.planeswalker) return false;
       return fits(what as ObjectSpec, ev.obj);

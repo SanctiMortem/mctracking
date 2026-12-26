@@ -912,7 +912,7 @@ class Live {
   /**
    * 704.5v-w, 310.11: a battle with no defense goes to its owner's graveyard once its own "last counter" trigger is done
    * (a Siege's trigger exiles it, so that is one whose trigger was countered); one whose protector left the game, and isn't
-   * being attacked, gets another: the next opponent in turn order (with one opponent left there is no choice to make).
+   * being attacked, gets another, which its controller chooses (704.5x-y). Clearing the protector by hand asks again.
    */
   private checkBattles() {
     const done: TableEvent[] = [];
@@ -920,7 +920,9 @@ class Live {
       const c = this.table.cards[iid], d = this.table.defs[c.copyOf ?? c.defId];
       const typeLine = d?.faces?.[c.faceIndex]?.typeLine ?? d?.typeLine;
       if (c.faceDown || !isBattle(typeLine)) continue;
-      if (c.counters.defense !== undefined && c.counters.defense <= 0) {
+      // (One with no defense counters at all counts too, unless the engine doesn't know its defense: then they are put by hand.)
+      const known = this.behaviourOf(c.copyOf ?? c.defId)?.faces[c.faceIndex]?.defense !== undefined;
+      if (c.counters.defense === undefined ? known : c.counters.defense <= 0) {
         if ([...this.stack.items, ...this.stack.pendingTriggers].some((i) => i.kind === 'triggered' && i.source.iid === iid)) continue;
         done.push({ type: 'move', seat: c.owner, iids: [iid], to: 'graveyard' });
         this.note(`${nameOfCard(this.table, iid)} has no defense left (704.5v)`);
@@ -928,10 +930,13 @@ class Live {
       }
       const among = protectorsFor(this.table, c.controller, typeLine ?? '');
       const now = c.chosen?.protector;
-      if ((now !== undefined && among.includes(Number(now))) || this.snap.overlay.combat?.attackers.some((a) => a.planeswalker === iid)) continue;
+      if ((now !== undefined && among.includes(Number(now))) || this.snap.overlay.combat?.attackers.some((a) => a.planeswalker === iid && !a.lost)) continue;
       if (!among.length) { if (now !== undefined) done.push({ type: 'move', seat: c.owner, iids: [iid], to: 'graveyard' }); continue; }
-      done.push({ type: 'choose', seat: c.controller, iid, key: 'protector', value: String(among[0]) });
-      if (this.table.players.length > 1) this.note(`${this.table.players[among[0]].name} now protects ${nameOfCard(this.table, iid)} (310.11)`);
+      const a = among.length > 1 ? this.choose({ kind: 'choose_objects', seat: c.controller, among: among.map((s) => `p${s}`), min: 1, max: 1, text: `${this.table.players[c.controller]?.name}: ${nameOfCard(this.table, iid)} has no protector — choose the opponent who protects it`, ask: askKey('newProtector', { card: nameOfCard(this.table, iid) }) }) : undefined;
+      const said = Array.isArray(a) && typeof a[0] === 'string' ? Number(a[0].slice(1)) : NaN;
+      const next = among.includes(said) ? said : among[0];
+      done.push({ type: 'choose', seat: c.controller, iid, key: 'protector', value: String(next) });
+      if (this.table.players.length > 1) this.note(`${this.table.players[next].name} now protects ${nameOfCard(this.table, iid)} (310.11)`);
     }
     if (done.length) this.settleWith(done, []);
   }
@@ -1227,7 +1232,9 @@ class Live {
     // triggers after that ability did, so it goes on the stack above it.
     if (this.hears('ability_triggers')) {
       const chars = charsFor(this.view, this.behaviourOf);
-      const own = new Set(triggered.filter((t) => t.event.kind === 'attacks' && !!t.sourceIid && (t.event.obj.iid === t.sourceIid || t.context.iids?.includes(t.sourceIid))).map((t) => `${t.sourceIid}|${t.face}|${t.index}|${t.context.iid ?? t.context.iids?.join()}`));
+      const own = new Set(triggered.filter((t) => !!t.sourceIid && (t.event.kind === 'attacks' ? t.event.obj.iid === t.sourceIid || t.context.iids?.includes(t.sourceIid)
+        // "Whenever this creature and at least three others attack": it attacking is part of what sets it off (603.2).
+        : t.event.kind === 'attack_declared' && !!t.event.attackers?.includes(t.sourceIid) && ((x) => x?.kind === 'triggered' && x.event.on === 'attack_declared' && !!x.event.withThis)(t.behaviour.faces[t.face]?.abilities[t.index]))).map((t) => `${t.sourceIid}|${t.face}|${t.index}|${t.context.iid ?? t.context.iids?.join()}`));
       this.fire(this.stack.items.flatMap((i): GameEvent[] => {
         if (before.has(i.id) || i.kind !== 'triggered' || !i.source.iid || !own.has(`${i.source.iid}|${i.ability?.face}|${i.ability?.index}|${i.context?.iid ?? i.context?.iids?.join()}`)) return [];
         const obj = chars(i.source.iid);
@@ -1343,7 +1350,7 @@ class Live {
       if (!among.length && everyone.length && (item.kind === 'spell' || item.kind === 'activated') && item.origin !== 'player') throw new Error(`${item.source.name}: no player it can target — ${ruleUntargetable(this.view, this.behaviourOf, everyone[0], item.controller) ?? 'it has protection, hexproof or shroud'} (601.2c)`);
       // "Choose any number of target opponents": none, one or several, always asked (601.2c).
       if (slot.max > 1) {
-        const a = among.length ? (this.choose({ kind: 'choose_objects', seat: item.controller, among: among.map((s) => `p${s}`), min: slot.min, max: Math.min(slot.max, among.length), none: 'No one', text: `${this.table.players[item.controller]?.name}: ${item.source.name}, target which ${opponentOnly ? 'opponents' : 'players'}? (any number)`, ask: askKey(opponentOnly ? 'targetOpponents' : 'targetPlayers', { name: item.source.name }) }) as string[]) : [];
+        const a = among.length ? (this.choose({ kind: 'choose_objects', seat: item.controller, among: among.map((s) => `p${s}`), min: slot.min, max: Math.min(slot.max, among.length), none: 'No one', text: `${this.table.players[item.controller]?.name}: ${item.source.name}, target which ${opponentOnly ? 'opponents' : 'players'}? (${slot.min === slot.max ? `exactly ${slot.min}` : 'any number'})`, ask: slot.min === slot.max ? askKey(opponentOnly ? 'targetOpponentsN' : 'targetPlayersN', { name: item.source.name, n: slot.min }) : askKey(opponentOnly ? 'targetOpponents' : 'targetPlayers', { name: item.source.name }) }) as string[]) : [];
         const seats = [...new Set(a.map((x) => Number(String(x).slice(1))).filter((n) => among.includes(n)))];
         many = seats.map((s) => ({ seat: s }));
         targets = { ...targets, [slot.slot]: many };
@@ -1747,7 +1754,7 @@ class Live {
 
   /** The cards a question would cast that can't be cast now (no legal target, "can't cast spells"), said to the asked player before they answer. */
   private withNoCast(q: Question): Question {
-    const no = Object.entries(q.casts ?? {}).flatMap(([iid, zone]) => { const why = this.uncastableNow(q.seat, iid, undefined, zone as ZoneId); return why ? [[iid, why]] : []; });
+    const no = Object.entries(q.casts ?? {}).flatMap(([iid, zone]) => { const why = this.uncastableNow(q.seat, iid, q.castFace, zone as ZoneId); return why ? [[iid, why]] : []; });
     return no.length ? { ...q, noCast: Object.fromEntries(no) } : q;
   }
 
@@ -4403,7 +4410,7 @@ class Live {
     const bottoms = (r.bottomRandom ?? []).map((b) => ({ ...b, iids: [...b.iids] }));
     const casts = (r.casts ?? []).filter((c) => {
       if (!this.table.cards[c.iid]) return false;
-      const why = this.uncastableNow(c.seat, c.iid);
+      const why = this.uncastableNow(c.seat, c.iid, c.info.face);
       if (!why) return true;
       // (A card still in the hand stays hidden: it isn't named to the table.)
       this.note(`${this.zoneOf(c.iid) === 'hand' ? `${this.table.players[c.seat]?.name}'s card` : nameOfCard(this.table, c.iid)} isn't cast: ${why}`);
@@ -4632,7 +4639,7 @@ class Live {
     const between = step === 'combat_damage' && needsSecondDamageStep(this.view);
     if (step === 'end_of_combat' || (step === 'combat_damage' && !between)) return false;
     const combat = this.snap.overlay.combat;
-    const inCombat = !!combat?.attackers.some((a) => a.defender === seat || (a.planeswalker !== undefined && attackedSeat(this.table, a.planeswalker) === seat));
+    const inCombat = !!combat?.attackers.some((a) => a.defender === seat || (a.planeswalker !== undefined && !a.lost && attackedSeat(this.table, a.planeswalker) === seat));
     if (this.flowOn() && passLevelOf(this.snap, seat) === 'computer') {
       // On its own turn: after blocks (a trick, a swap). On another's: attacked, before blocks and after them (or none), and the end step.
       const fight = step === 'declare_blockers' || between;
@@ -5949,7 +5956,12 @@ function swapOverlaySeats(o: RulesOverlay, sw: (s: SeatId) => SeatId): RulesOver
     // the city's blessing, extra turns, who hurt whom, and who an effect gives control to.
     ...(o.mayPlay ? { mayPlay: o.mayPlay.map((m) => ({ ...m, seat: sw(m.seat), ...(m.by !== undefined ? { by: sw(m.by) } : {}) })) } : {}),
     ...(o.mayPlaySpent ? { mayPlaySpent: o.mayPlaySpent.map((m) => ({ ...m, seat: sw(m.seat), ...(m.by !== undefined ? { by: sw(m.by) } : {}) })) } : {}),
-    ...(o.playerEffects ? { playerEffects: o.playerEffects.map((e) => ({ ...e, seat: sw(e.seat), ...(e.by !== undefined ? { by: sw(e.by) } : {}) })) } : {}),
+    ...(o.playerEffects ? { playerEffects: o.playerEffects.map((e) => ({ ...e, seat: sw(e.seat), ...(e.by !== undefined ? { by: sw(e.by) } : {}),
+      // "Must attack that player this turn if able" (508.1d): the player it names.
+      ...(e.rule?.kind === 'must' && typeof e.rule.whom === 'object' ? { rule: { ...e.rule, whom: { seat: sw(e.rule.whom.seat) } } } : {}) })) } : {}),
+    // Who made the rules of this combat, or of an extra one.
+    ...(o.combatOnly?.by !== undefined ? { combatOnly: { ...o.combatOnly, by: sw(o.combatOnly.by) } } : {}),
+    ...(o.extraCombatOnly ? { extraCombatOnly: o.extraCombatOnly.map((x) => (x?.by !== undefined ? { ...x, by: sw(x.by) } : x)) } : {}),
     ...(o.skips ? { skips: o.skips.map((s) => ({ ...s, seat: sw(s.seat) })) } : {}),
     ...(o.cityBlessing ? { cityBlessing: bySeat(o.cityBlessing) } : {}),
     ...(o.ringTempted ? { ringTempted: bySeat(o.ringTempted) } : {}),

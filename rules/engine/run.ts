@@ -872,6 +872,11 @@ export function settle(
         const front = chars(iid)?.typeLine.split(' — ')[0];
         return (moved.includes(iid) && !joined.has(iid)) || (front !== undefined && (!/\bcreature\b/i.test(front) || /\bbattle\b/i.test(front)));
       });
+      // … and so is an attacked planeswalker or battle whose controller, or whose protector, changed.
+      for (const a of overlay.combat.attackers) {
+        const at = a.planeswalker;
+        if (at && !a.lost && !leavers.includes(at) && (moved.includes(at) || (before.cards[at] && (before.cards[at].controller !== synced.cards[at]?.controller || before.cards[at].chosen?.protector !== synced.cards[at]?.chosen?.protector)))) leavers.push(at);
+      }
       if (leavers.length) overlay = applyOverlay(overlay, { type: 'leave_combat', iids: leavers });
     }
     for (const ev of replaced) if (ev.type === 'move' && ev.cast && ev.to === 'battlefield') for (const iid of ev.iids) overlay = applyOverlay(overlay, { type: 'cast_info', iid, info: ev.cast });
@@ -987,6 +992,11 @@ export function settle(
     // 506.4: an attacking or blocking creature that stops being a creature is removed from combat.
     const fighting = out.overlay.combat ? [...out.overlay.combat.attackers.map((a) => a.iid), ...Object.keys(out.overlay.combat.blockers)] : [];
     const noLonger = fighting.filter((iid) => { const c = chars(iid); return !!c && !/\bcreature\b/i.test(c.typeLine.split(' — ')[0]); });
+    // (So is an attacked planeswalker or battle that stops being one.)
+    for (const a of out.overlay.combat?.attackers ?? []) {
+      const c = a.planeswalker && !a.lost ? chars(a.planeswalker) : null;
+      if (c && !/\b(planeswalker|battle)\b/i.test(c.typeLine.split(' — ')[0]) && !noLonger.includes(a.planeswalker!)) out.overlay = applyOverlay(out.overlay, { type: 'leave_combat', iids: [a.planeswalker!] });
+    }
     if (noLonger.length) {
       out.overlay = applyOverlay(out.overlay, { type: 'leave_combat', iids: noLonger });
       for (const iid of noLonger) out.notes.push(`${publicName(out.table, iid)} is no longer a creature: removed from combat (506.4)`);

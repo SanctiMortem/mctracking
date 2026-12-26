@@ -413,13 +413,13 @@ describe('the Ring tempts you (701.54)', () => {
     expect(bearer(g)).toEqual([]);
   });
 
-  it('the computer chooses its own bearer: never one of two with the same name (704.5j)', () => {
+  it('the computer chooses its own bearer: one that can attack; a second one with its name is no trouble, only the bearer is legendary (701.54c, 704.5j)', () => {
     const g = begin(CARDS, { ...RECS, Lure: rec('Lure', spell({ ...RING, who: 'each_player' })) }, [['Lure'], []], [[], ['Raider', 'Raider', 'Wall']]);
     g.act({ kind: 'cast', seat: 0, iid: g.t.players[0].zones.hand[0], pay: { self: true } } as never);
     run(g, () => undefined, (x) => x.snap.pending?.seat === 1);
     const ai = new AiPlayer(1, g.behaviourOf);
     for (let i = 0; i < 4 && g.snap.pending?.seat === 1; i++) g.act(aiStep(g.t, 1, ai, g.behaviourOf)!.action!);
-    expect(bearer(g)).toEqual(['Wall']);
+    expect(bearer(g)).toEqual(['Raider']);
     expect(g.field('Raider', 1)).toHaveLength(2);
   });
 
@@ -476,6 +476,18 @@ describe("a creature's own attack triggers, heard and copied (603.2, 707.10)", (
       expect(life(g).reduce((a, b) => a + b, 0)).toBe(120 - 2 - 3 * (yes ? 2 : 1));
       if (yes) expect(life(g).slice(1).every((x) => x < 40)).toBe(true);
     }
+  });
+
+  it('the ability it copies is gone from the stack before then: it is copied as it last was there (608.2h, 707.10)', () => {
+    const g = begin(CARDS, RECS, [[], []], [[name, 'Archer'], []]);
+    with3(g);
+    const answer: Parameters<typeof run>[1] = (q, x) => (q.kind === 'may' ? true : /new target/.test(q.text) ? [] : /target/i.test(q.text) && q.kind === 'choose_objects' ? ['p1'] : fight(['Archer'])(q, x));
+    run(g, answer, (x) => !x.snap.pending && x.snap.stack.items.at(-1)?.source.name === name);
+    const own = g.snap.stack.items.find((x) => x.source.name === 'Archer')!;
+    g.act({ kind: 'fix', seat: 0, event: { type: 'fix_remove', seat: 0, id: own.id, reason: 'countered' } } as never);
+    expect(g.snap.stack.items.some((x) => x.id === own.id)).toBe(false);
+    run(g, answer, at('main2'));
+    expect(life(g)[1]).toBe(40 - 2 - 3);
   });
 
   it("an opponent's attacking creature is not yours, and its own token firebends", () => {

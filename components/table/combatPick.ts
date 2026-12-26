@@ -10,7 +10,8 @@ import { isBattle } from '@/rules/engine/battles';
 import type { SeatId, TableState } from '@/game';
 import { isLand } from '@/game/layout';
 import { groupOf, twinsAmong } from '@/game/tokenGroups';
-import { attackChoices, attackWhyNot, blockChoices, mustBlockAttacker } from '@/rules/engine/combat';
+import { charsFor } from '@/rules/engine/characteristics';
+import { attackChoices, attackWhyNot, blockChoices, blocksAllowed, mustBlockAttacker } from '@/rules/engine/combat';
 import type { RulesSnapshot } from '@/rules/engine/live';
 import type { BehaviourOf } from '@/rules/engine/run';
 import type { Answer, Question } from '@/rules/stack/resolve';
@@ -34,6 +35,8 @@ export interface CombatAsk {
   targets: PickTarget[];
   /** What each creature may attack / block. */
   options: Record<string, string[]>;
+  /** Creatures that may block more than one attacker, as the engine counts them (509.1b); the others block one. */
+  room: Record<string, number>;
   /** Picked already, with why (508.1d, 509.1c). */
   forced: Record<string, string>;
   /** The declaration before was refused: why. */
@@ -44,8 +47,8 @@ export interface CombatAsk {
   barred: Record<string, Record<string, string>>;
 }
 
-/** Who attacks or blocks what, in the order tapped. */
-export type Pairs = ReadonlyMap<string, string>;
+/** Who attacks or blocks what, in the order tapped. (More than one only for a creature that can block several.) */
+export type Pairs = ReadonlyMap<string, readonly string[]>;
 
 export const questionOf = (snap: RulesSnapshot): Question | undefined => (snap.pending?.seat === SEAT ? (snap.private[String(SEAT)]?.question as Question | undefined) : undefined);
 
@@ -60,6 +63,7 @@ export function readCombat(state: TableState, snap: RulesSnapshot, behaviourOf: 
   const targets: PickTarget[] = [];
   const options: Record<string, string[]> = {};
   const barred: Record<string, Record<string, string>> = {};
+  const room: Record<string, number> = {};
   const say = (why: string) => whyWords(plainWords(why));
   try {
     if (kind === 'attack') {
@@ -94,8 +98,11 @@ export function readCombat(state: TableState, snap: RulesSnapshot, behaviourOf: 
       }
       targets.sort((a, b) => Number(!!a.planeswalker) - Number(!!b.planeswalker));
     } else {
-      for (const [b, legal] of blockChoices(view, behaviourOf, SEAT)) {
+      const chars = charsFor(view, behaviourOf);
+      for (const [b, legal] of blockChoices(view, behaviourOf, SEAT, chars)) {
         if (!q.among.includes(b)) continue;
+        const n = Math.min(legal.length, blocksAllowed(view, behaviourOf, b, chars));
+        if (n > 1) room[b] = n;
         // (A requirement's attacker first, as the engine offers it.)
         const bound = mustBlockAttacker(view, behaviourOf, b);
         options[b] = bound && legal.includes(bound) ? [bound, ...legal.filter((x) => x !== bound)] : legal;
@@ -105,14 +112,17 @@ export function readCombat(state: TableState, snap: RulesSnapshot, behaviourOf: 
   } catch { return null; } // the engine's own sheet asks
   if (!targets.length || q.among.some((id) => !options[id]?.length)) return null;
   const refused = /^Not allowed: (.*?)\. [^.]*: (?:attack|block)\b/.exec(q.text);
-  return { kind, key: `${state.turn}|${kind}|${p.answers?.length ?? 0}|${q.text}`, among: q.among, targets, options, forced: q.forced ?? {}, problem: refused ? say(refused[1]) : null, left: Object.fromEntries(Object.entries(q.left ?? {}).map(([id, why]) => [id, say(why)])), barred };
+  return { kind, key: `${state.turn}|${kind}|${p.answers?.length ?? 0}|${q.text}`, among: q.among, targets, options, room, forced: q.forced ?? {}, problem: refused ? say(refused[1]) : null, left: Object.fromEntries(Object.entries(q.left ?? {}).map(([id, why]) => [id, say(why)])), barred };
 }
 
 /** What is picked as the question opens: what a rule requires; after a refusal, what the player had. */
 export function openingPairs(ask: CombatAsk, before?: Pairs | null): Pairs {
   const ids = ask.problem && before ? [...before.keys()].filter((id) => ask.among.includes(id)) : [];
-  const out = new Map(ids.map((id) => [id, ask.options[id].includes(before!.get(id)!) ? before!.get(id)! : ask.options[id][0]]));
-  for (const id of Object.keys(ask.forced)) if (!out.has(id) && ask.options[id]) out.set(id, ask.options[id][0]);
+  const out = new Map<string, readonly string[]>(ids.map((id) => {
+    const still = before!.get(id)!.filter((a) => ask.options[id].includes(a));
+    return [id, still.length ? still : [ask.options[id][0]]];
+  }));
+  for (const id of Object.keys(ask.forced)) if (!out.has(id) && ask.options[id]) out.set(id, [ask.options[id][0]]);
   return out;
 }
 
@@ -139,25 +149,94 @@ const without = (pairs: Pairs, ids: string[]) => new Map([...pairs].filter(([id]
 /** A tap on one of your creatures: it attacks `to`; tapped again it stays home; with another player chosen since, it goes there. */
 export function tapAttacker(state: TableState, ask: CombatAsk, pairs: Pairs, iid: string, to: string): Pairs {
   const pile = pileAmong(state, ask, iid);
-  const at = pile.map((x) => pairs.get(x)).find(Boolean);
+  const at = pile.map((x) => pairs.get(x)?.[0]).find(Boolean);
   const want = ask.options[iid].includes(to) ? to : ask.options[iid][0];
   if (at === want) return without(pairs, pile);
   const out = new Map(without(pairs, at ? pile.filter((x) => pairs.has(x)) : pile));
-  for (const x of at ? pile.filter((y) => pairs.has(y)) : pile) out.set(x, want);
+  for (const x of at ? pile.filter((y) => pairs.has(y)) : pile) out.set(x, [want]);
   return out;
 }
 
 /** Only `n` of a pile (its creatures keep what they were sent at). */
 export function setPile(state: TableState, ask: CombatAsk, pairs: Pairs, iid: string, n: number, to: string): Pairs {
   const pile = pileAmong(state, ask, iid);
-  const at = pile.map((x) => pairs.get(x)).find(Boolean) ?? (ask.options[iid].includes(to) ? to : ask.options[iid][0]);
+  const at = pile.map((x) => pairs.get(x)?.[0]).find(Boolean) ?? (ask.options[iid].includes(to) ? to : ask.options[iid][0]);
   const out = new Map(without(pairs, pile));
-  for (const x of pile.slice(0, Math.max(0, n))) out.set(x, at);
+  for (const x of pile.slice(0, Math.max(0, n))) out.set(x, [at]);
   return out;
 }
 
+// ─── A pile spread over several attackers (Gabo, 2026-12-25) ──────────────────
+
+/** How many of a pile block each attacker. */
+export type Counts = ReadonlyMap<string, number>;
+
+/** The attackers a pile may block: any that one of its creatures may (the pile can lie alike and differ in this). */
+export const pileOptions = (ask: CombatAsk, pile: string[]): string[] => [...new Set(pile.flatMap((x) => ask.options[x] ?? []))];
+
+export function countsOf(pairs: Pairs, pile: string[]): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const x of pile) for (const a of pairs.get(x) ?? []) out.set(a, (out.get(a) ?? 0) + 1);
+  return out;
+}
+
+/**
+ * Which creatures of the pile go where, for these counts; null when there aren't enough that can. Always the same for
+ * the same counts: attackers in the engine's order, each taking the first creatures still free, which is also how the
+ * engine deals out its own "how many block each attacker?" answer (rules/engine/live.ts askBlockers).
+ */
+export function spreadPile(ask: CombatAsk, pairs: Pairs, pile: string[], counts: Counts): Pairs | null {
+  const on = new Map(pile.map((x) => [x, [] as string[]]));
+  const free = (x: string) => on.get(x)!.length < (ask.room[x] ?? 1);
+  const fits = (x: string, a: string) => ask.options[x].includes(a) && !on.get(x)!.includes(a);
+  // Nobody free can: one that is busy hands its attacker to another (a flyer sent at a bird leaves the bear to the rest).
+  const place = (a: string, seen: Set<string>): boolean => {
+    const able = pile.filter((x) => !seen.has(x) && fits(x, a));
+    let best: string | undefined;
+    for (const x of able) if (free(x) && (!best || on.get(x)!.length < on.get(best)!.length)) best = x;
+    if (best) { on.get(best)!.push(a); return true; }
+    for (const x of able) {
+      if (seen.has(x)) continue;
+      seen.add(x);
+      for (const was of [...on.get(x)!]) {
+        if (!place(was, seen)) continue;
+        on.set(x, [...on.get(x)!.filter((y) => y !== was), a]);
+        return true;
+      }
+    }
+    return false;
+  };
+  for (const a of pileOptions(ask, pile)) for (let i = 0; i < (counts.get(a) ?? 0); i++) if (!place(a, new Set())) return null;
+  const out = new Map(without(pairs, pile));
+  for (const x of pile) if (on.get(x)!.length) out.set(x, on.get(x)!);
+  return out;
+}
+
+/**
+ * One more of the pile on `a`. The first attacker takes all that can (as one tap always did); after that one creature:
+ * a free one, else one taken from the attacker with the most, never its last. null: each is needed where it is.
+ */
+export function oneMore(ask: CombatAsk, pairs: Pairs, pile: string[], a: string): Pairs | null {
+  const counts = countsOf(pairs, pile);
+  if (!counts.size) return spreadPile(ask, pairs, pile, new Map([[a, pile.filter((x) => ask.options[x].includes(a)).length]]));
+  const more = new Map(counts).set(a, (counts.get(a) ?? 0) + 1);
+  const straight = spreadPile(ask, pairs, pile, more);
+  if (straight) return straight;
+  for (const [b, n] of [...counts].filter(([b, n]) => b !== a && n > 1).sort((x, y) => y[1] - x[1])) {
+    const moved = spreadPile(ask, pairs, pile, new Map(more).set(b, n - 1));
+    if (moved) return moved;
+  }
+  return null;
+}
+
+/** `n` fewer than now, or none, of the pile on `a`: they are free again. */
+export const withCount = (ask: CombatAsk, pairs: Pairs, pile: string[], a: string, n: number): Pairs => spreadPile(ask, pairs, pile, countsOf(pairs, pile).set(a, Math.max(0, n))) ?? pairs;
+
+/** The creatures in the order they are declared: twins together, as `followUp` expects the engine to go through them. */
+export const declared = (state: TableState, pairs: Pairs): string[] => [...twinsAmong(state, [...pairs.keys()]).values()].flat();
+
 /** What was declared, for the engine's follow-ups; `used`: creatures already answered for. */
-export interface Plan { kind: 'attack' | 'block'; pairs: Pairs; targets: PickTarget[]; options: Record<string, string[]>; used: Set<string> }
+export interface Plan { kind: 'attack' | 'block'; pairs: Pairs; targets: PickTarget[]; options: Record<string, string[]>; room: Record<string, number>; used: Set<string> }
 
 /**
  * The answer to a follow-up of the declaration, and the creatures it settles; null: not one, or it doesn't fit what
@@ -168,19 +247,25 @@ export function followUp(state: TableState, plan: Plan, q: Question | undefined)
   if (!q) return null;
   const { pairs } = plan;
   const groups = [...twinsAmong(state, [...pairs.keys()]).values()];
-  const target = (iid: string) => plan.targets.find((t) => t.key === pairs.get(iid));
+  const target = (iid: string) => plan.targets.find((t) => t.key === pairs.get(iid)?.[0]);
   const next = (words: string) => groups.flat().find((id) => !plan.used.has(id) && plan.options[id]?.length > 1 && q.text.includes(`: ${cardName(state, id)} ${words}`));
 
   if (q.kind === 'divide' && (plan.kind === 'attack' ? / attack — how many at each\?$/ : /block/).test(q.text)) {
-    const g = groups.find((x) => x.length === q.total && !x.some((id) => plan.used.has(id)) && q.text.includes(cardName(state, x[0])));
+    const g = groups.find((x) => x.length === q.total && !x.some((id) => plan.used.has(id) || (plan.kind === 'block' && (plan.options[id].length < 2 || plan.room[id]))) && q.text.includes(cardName(state, x[0])));
     if (!g) return null;
-    const counts = q.parts.map((part) => g.filter((id) => (plan.kind === 'block' ? pairs.get(id) === part.id : (target(id)?.planeswalker ?? `p${target(id)?.defender}`) === part.id.split('#')[0])).length);
+    const counts = q.parts.map((part) => g.filter((id) => (plan.kind === 'block' ? pairs.get(id)![0] === part.id : (target(id)?.planeswalker ?? `p${target(id)?.defender}`) === part.id.split('#')[0])).length);
     return counts.reduce((a, b) => a + b, 0) === q.total ? { answer: counts, uses: g } : null;
+  }
+  // One that can block several: "blocks which attackers? (up to 2)".
+  if (q.kind === 'choose_objects' && plan.kind === 'block') {
+    const id = next('blocks which attackers?');
+    const at = id ? pairs.get(id)! : [];
+    return id && at.every((a) => q.among.includes(a)) && at.length >= q.min && at.length <= q.max ? { answer: [...at], uses: [id] } : null;
   }
   if (q.kind !== 'choose_option') return null;
   if (plan.kind === 'attack') {
     if (/: attack whom\?$/.test(q.text)) {
-      const keys = [...new Set(pairs.values())];
+      const keys = [...new Set([...pairs.values()].flat())];
       const all = keys.length === 1 ? q.options.indexOf(`All attack ${plan.targets.find((t) => t.key === keys[0])?.label}`) : -1;
       const split = q.options.indexOf('Split them up');
       return all >= 0 ? { answer: all, uses: [...pairs.keys()] } : split >= 0 ? { answer: split, uses: [] } : null;
@@ -191,7 +276,7 @@ export function followUp(state: TableState, plan: Plan, q: Question | undefined)
   }
   const id = next('blocks which attacker?');
   if (!id) return null;
-  const k = plan.options[id].indexOf(pairs.get(id)!);
+  const k = plan.options[id].indexOf(pairs.get(id)![0]);
   // (The options are the legal attackers in the same order; the name is checked all the same.)
-  return k >= 0 && q.options.length === plan.options[id].length && q.options[k].startsWith(cardName(state, pairs.get(id)!)) ? { answer: k, uses: [id] } : null;
+  return k >= 0 && q.options.length === plan.options[id].length && q.options[k].startsWith(cardName(state, pairs.get(id)![0])) ? { answer: k, uses: [id] } : null;
 }
