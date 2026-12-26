@@ -511,7 +511,10 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
       for (const seat of who) for (let k = 0; k < times; k++) {
         if (!ringOf(h.table, seat) && !h.out.overlayEvents.some((ev) => ev.type === 'ring_tempted' && ev.seat === seat)) h.out.tableEvents.push({ type: 'token_create', seat, def: ringEmblem(), count: 1, emblem: true });
         h.out.overlayEvents.push({ type: 'ring_tempted', seat });
-        const mine = h.table.players.flatMap((p) => p.zones.battlefield).filter((iid) => h.zoneNow(iid) === 'battlefield' && h.table.cards[iid].controller === seat && h.fits(iid, { quantifier: 'a', types: ['creature'] }, seat));
+        // 608.2c: the creatures there now, one this same spell or ability just made or returned included.
+        const now = h.out.tableEvents.length ? h.ctx.boardSoFar?.(h.out.tableEvents, h.out.overlayEvents) : undefined;
+        const board = now?.table ?? h.table;
+        const mine = board.players.flatMap((p) => p.zones.battlefield).filter((iid) => (now ? now.charsOf(iid)?.controller === seat && /\bcreature\b/i.test(now.charsOf(iid)!.typeLine) : h.zoneNow(iid) === 'battlefield' && h.table.cards[iid].controller === seat && h.fits(iid, { quantifier: 'a', types: ['creature'] }, seat)));
         let pick: string | undefined = mine[0];
         if (mine.length > 1) {
           const a = h.ask({ kind: 'choose_objects', seat, among: mine, min: 1, max: 1, text: `${seatName(h, seat)}: the Ring tempts you — which creature is your Ring-bearer?`, ask: askKey('ringBearer') });
@@ -524,7 +527,7 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
             .filter((x): x is string => !!x && x !== pick && h.table.cards[x]?.controller === seat && h.zoneNow(x) === 'battlefield');
           for (const x of new Set(was)) events.push({ type: 'choose', seat, iid: x, key: 'ringBearer', value: null });
           events.push({ type: 'choose', seat, iid: pick, key: 'ringBearer', value: 'yes' });
-          h.say(`${nameOf(h, pick)} is ${seatName(h, seat)}'s Ring-bearer`);
+          h.say(`${board.cards[pick] ? publicName(board, pick) : nameOf(h, pick)} is ${seatName(h, seat)}'s Ring-bearer`);
         } else h.say(`the Ring tempts ${seatName(h, seat)}, who controls no creature`);
         h.keywordEvent(seat, RING_ACTION, pick);
       }

@@ -833,17 +833,18 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
       else ctx.notes.push(`${nameOf(table, iid)}: put its starting loyalty counters on it by hand (306.5b)`);
     }
     // 310.4b, 310.9a: a battle enters with its defense in counters, and its controller chooses who protects it.
-    if (isBattle(me.typeLine) && !c.faceDown) {
-      const start = ctx.behaviourOf(defIdOf(c))?.faces[c.faceIndex]?.defense;
+    const battleEntry = (iid: string, typeLine: string, defId: string, face: number) => {
+      const start = ctx.behaviourOf(defId)?.faces[face]?.defense;
       if (c.counters.defense === undefined) {
         if (start) out.push({ type: 'counter', seat: c.controller, iid, kind: 'defense', delta: start });
         else ctx.notes.push(`${nameOf(table, iid)}: put its defense counters on it by hand (310.4b)`);
       }
-      const among = protectorsFor(table, c.controller, me.typeLine);
+      const among = protectorsFor(table, c.controller, typeLine);
       const a = among.length > 1 ? ctx.choose?.({ kind: 'choose_objects', seat: c.controller, among: among.map((s) => `p${s}`), min: 1, max: 1, text: `${table.players[c.controller]?.name}: ${nameOf(table, iid)} enters — choose the opponent who protects it`, ask: askKey('entersProtector', { card: nameOf(table, iid) }) }) : [`p${among[0]}`];
       const pick = Array.isArray(a) && typeof a[0] === 'string' ? Number(a[0].slice(1)) : NaN;
       if (among.length) out.push({ type: 'choose', seat: c.controller, iid, key: 'protector', value: String(among.includes(pick) ? pick : among[0]) });
-    }
+    };
+    if (isBattle(me.typeLine) && !c.faceDown) battleEntry(iid, me.typeLine, defIdOf(c), c.faceIndex);
     // Keywords that change how a permanent enters (riot, 702.136a): rules/engine/keywordAbilities.ts.
     out.push(...keywordEntryEvents(iid, me, { ...ctx, entering: entered }));
     // 106.6: counters the mana spent on the spell says it enters with ("for each time it's been cast from the command zone").
@@ -986,6 +987,8 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
         if (/\bsaga\b/i.test(me.typeLine) && !/\bsaga\b/i.test(printedMe.typeLine)) out.push({ type: 'counter', seat: c.controller, iid, kind: 'lore', delta: 1 });
         const loyal = Number(table.defs[defIdOf(target)]?.loyalty);
         if (/\bplaneswalker\b/i.test(me.typeLine) && !/\bplaneswalker\b/i.test(printedMe.typeLine) && loyal > 0) out.push({ type: 'counter', seat: c.controller, iid, kind: 'loyalty', delta: loyal });
+        // 310.4b, 310.12a: so do a battle's defense counters and the choice of its protector.
+        if (isBattle(me.typeLine) && !isBattle(printedMe.typeLine)) battleEntry(iid, me.typeLine, defIdOf(target), target.faceIndex);
         // The copied object's own "except" values come along (707.3), then this effect's own.
         const inherited = overlay.copyExceptions?.[pick];
         const ex = mergeCopyExceptions(inherited, e.exceptions);

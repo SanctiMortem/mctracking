@@ -27,7 +27,7 @@ export function passTurnStop(state: TableState, snap: Snap): 'attacked' | 'targe
       : items.find((i) => i.id === t.stackId)?.controller === SEAT);
     return Object.values(top.targets).some((list) => list.some((t) => mine(t))) ? 'targeted' : null;
   }
-  const attacked = !!snap.overlay.combat?.attackers.some((a) => a.defender === SEAT || (a.planeswalker !== undefined && attackedSeat(state, a.planeswalker) === SEAT));
+  const attacked = !!snap.overlay.combat?.attackers.some((a) => a.defender === SEAT || (a.planeswalker !== undefined && !a.lost && attackedSeat(state, a.planeswalker) === SEAT));
   return attacked && (state.step === 'declare_attackers' || state.step === 'declare_blockers' || state.step === 'combat_damage') ? 'attacked' : null;
 }
 

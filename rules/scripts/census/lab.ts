@@ -446,7 +446,7 @@ export function runCard(card: CensusCard, route?: string[]): CardReport {
       if (zone !== 'hand') { lab.act({ kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: [hand], to: zone }] }); lab.drain(); }
       const iid = lab.me(zone);
       if (!iid) return;
-      if (zone === 'graveyard') for (const c of castings(lab, iid).slice(1).filter((x) => x.info.alt)) lab.branch(`${c.label} from the graveyard`, () => { lab.focus = spells[0] ?? ''; if (lab.cast(iid, 0, c.info)) lab.drain(); });
+      if (zone === 'graveyard') for (const c of castings(lab, iid).slice(1).filter((x) => x.info.alt || (x.info.half === 1 && b?.faces[1]?.abilities.some((a) => a.kind === 'keyword' && /^aftermath$/i.test(a.name))))) lab.branch(`${c.label} from the graveyard`, () => { lab.focus = (c.info.half === 1 ? spells[1] : spells[0]) ?? ''; if (lab.cast(iid, 0, c.info)) lab.drain(); });
       for (const x of abilities) if (x.a.kind === 'activated' && x.a.zone === zone) lab.branch(`activated from the ${zone}`, () => { lab.focus = x.key; if (lab.act({ kind: 'activate', seat: 0, iid, index: x.index, face: x.face, pay: { self: true }, x: 3 })) {
         lab.drain();
         // Mana, and special actions (foretell, plot, suspend, 116.2): done at once, never on the stack.

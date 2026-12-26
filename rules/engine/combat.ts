@@ -552,7 +552,7 @@ export function declareAttackers(view: EngineView, behaviourOf: BehaviourOf, dec
   if (decl.length) {
     const defenders = [...new Set(decl.map((a) => a.defender))];
     out.gameEvents.push({ kind: 'attack_declared', seat, count: decl.length, power: decl.reduce((n, a) => n + (ctx.chars(a.iid)?.power ?? 0), 0), defenders, attackers: decl.map((a) => a.iid), players: [...new Set(decl.filter((a) => !a.planeswalker).map((a) => a.defender))] });
-    for (const a of decl) out.gameEvents.push({ kind: 'attacks', obj: ctx.chars(a.iid)!, defender: a.defender, ...(a.planeswalker ? { planeswalker: a.planeswalker } : {}), alone: decl.length === 1 });
+    for (const a of decl) out.gameEvents.push({ kind: 'attacks', obj: ctx.chars(a.iid)!, defender: a.defender, ...(a.planeswalker ? { planeswalker: a.planeswalker, ...(isBattle(ctx.chars(a.planeswalker)?.typeLine) ? { battle: true as const } : {}) } : {}), alone: decl.length === 1 });
     for (const a of decl) if (a.exert) out.gameEvents.push({ kind: 'keyword_action', seat, name: 'exert', obj: ctx.chars(a.iid)! });
   }
   return out;
@@ -648,7 +648,7 @@ function blockProblem(ctx: Ctx, blocker: Chars, attacker: Chars, warn: string[])
 const defendingSeat = (_ctx: Ctx, a: CombatState['attackers'][number]) => a.defender;
 /** 506.4, 506.4c: the planeswalker an attacker was sent at is still being attacked: on the battlefield, still a planeswalker, still that player's. */
 function attackedPlaneswalker(ctx: Ctx, a: CombatState['attackers'][number]): string | null {
-  const pw = a.planeswalker ? ctx.chars(a.planeswalker) : null;
+  const pw = a.planeswalker && !a.lost ? ctx.chars(a.planeswalker) : null;
   return pw && /\b(planeswalker|battle)\b/i.test(pw.typeLine.split(' — ')[0]) && attackedSeat(ctx.view.table, a.planeswalker!, pw.typeLine) === a.defender ? pw.iid : null;
 }
 

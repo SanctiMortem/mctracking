@@ -31,6 +31,7 @@ import type { CardDef, SeatId, TableState } from '@/game/types';
 import { isPlaceholder } from '@/game/view';
 import { charsFor, summoningSick, type CharsOf } from '@/rules/engine/characteristics';
 import { attackChoices, attackersAllowed, blockChoices, blockersAllowed, blockRestriction, combatDamageOf, mustBlockAttacker } from '@/rules/engine/combat';
+import { isBattle } from '@/rules/engine/battles';
 import { altCosts, overloaded } from '@/rules/engine/altCosts';
 import { modalCostsOf, modeExtras, spellCost } from '@/rules/engine/costs';
 import { activationProblem, hasFlash, landsLeft, timingProblem } from '@/rules/engine/timing';
@@ -1048,11 +1049,11 @@ export class AiPlayer implements Opponent {
     if (!mine.length) return null;
     const able = this.ninjas(view).flatMap((n) => { const pay = this.payForAbility(view, n.iid, n.mana); return pay === null ? [] : [{ ...n, keep: pay === 'none' ? [] : pay.sources.map((x) => x.iid) }]; });
     if (!able.length) return null;
-    const was = { at: this.attackAt, split: this.attackSplit, why: this.lastWhy };
+    const was = { at: this.attackAt, split: this.attackSplit, siege: this.attackBattle, why: this.lastWhy };
     this.combatMaths(view);
     const go = this.attackers(view, { kind: 'choose_objects', seat: this.seat, among: mine, min: 0, max: mine.length, text: '' }, chars);
     const at = this.attackAt;
-    this.attackAt = was.at; this.attackSplit = was.split; this.lastWhy = was.why;
+    this.attackAt = was.at; this.attackSplit = was.split; this.attackBattle = was.siege; this.lastWhy = was.why;
     if (!go.length || at === null || at === undefined) return null;
     const walls = this.opponentsCreatures(view, chars).filter((b) => view.cards[b].controller === at && !view.cards[b].tapped);
     let through = go.filter((a) => !walls.some((b) => this.canBlock(chars, b, a)));
@@ -1168,7 +1169,7 @@ export class AiPlayer implements Opponent {
     const as = { ...now, typeLine: `Creature ${now.typeLine}`, power: p, toughness: t, keywords: [...now.keywords, ...(e.keywords ?? []).map((k) => k.toLowerCase())] };
     const board: CharsOf = (i) => (i === iid ? as : chars(i));
     const others = this.myCreatures(view, chars).filter((i) => i !== iid && this.attackReady(view, chars, i));
-    const was = { at: this.attackAt, split: this.attackSplit, why: this.lastWhy };
+    const was = { at: this.attackAt, split: this.attackSplit, siege: this.attackBattle, why: this.lastWhy };
     this.pretend = iid;
     try {
       const plan = (among: string[]) => this.attackers(view, { kind: 'choose_objects', seat: this.seat, among, min: 0, max: among.length, text: '' }, board);
@@ -1177,7 +1178,7 @@ export class AiPlayer implements Opponent {
       if (this.attackBest < 1000) return false;
       plan(others);
       return this.attackBest < 1000;
-    } finally { this.pretend = null; this.attackAt = was.at; this.attackSplit = was.split; this.lastWhy = was.why; }
+    } finally { this.pretend = null; this.attackAt = was.at; this.attackSplit = was.split; this.attackBattle = was.siege; this.lastWhy = was.why; }
   }
   /**
    * Its lands made creatures for good with counters (earthbent), with 2 power or more, that the attack it would make this
@@ -3184,11 +3185,11 @@ export class AiPlayer implements Opponent {
       fights: (board) => (combat?.attackers ?? []).filter((a) => view.cards[a.iid]?.controller === me && a.defender === at).map((a) => ({ a: this.fighter(view, board, a.iid, at), bs: a.blockedBy.filter((b) => chars(b) && view.cards[b]).map((b) => this.fighter(view, chars, b, me)), blocked: a.blocked })),
       foe: { life: view.players[at ?? 0]?.life ?? 40, poison: view.players[at ?? 0]?.poison },
       attack: (board) => {
-        const was = { at: this.attackAt, split: this.attackSplit, why: this.lastWhy, best: this.attackBest, stayed: this.stayed, weighing: this.weighing };
+        const was = { at: this.attackAt, split: this.attackSplit, siege: this.attackBattle, why: this.lastWhy, best: this.attackBest, stayed: this.stayed, weighing: this.weighing };
         this.weighing = true;
         const among = this.myCreatures(view, board).filter((i) => this.attackReady(view, board, i));
         try { this.attackers(view, { kind: 'choose_objects', seat: me, among, min: 0, max: among.length, text: '' }, board); return this.planWorth; }
-        finally { this.weighing = was.weighing; this.attackAt = was.at; this.attackSplit = was.split; this.lastWhy = was.why; this.attackBest = was.best; this.stayed = was.stayed; }
+        finally { this.weighing = was.weighing; this.attackAt = was.at; this.attackSplit = was.split; this.attackBattle = was.siege; this.lastWhy = was.why; this.attackBest = was.best; this.stayed = was.stayed; }
       },
     };
   }
@@ -3538,8 +3539,10 @@ export class AiPlayer implements Opponent {
           const at = (x: { id: string }) => { const m = /^p(\d+)#/.exec(x.id); return m ? Number(m[1]) : null; };
           const split = [...this.attackSplit].filter(([i]) => q.text.includes(` ${publicName(view, i)} attack`)).slice(0, q.total);
           for (const [i] of split) this.attackSplit.delete(i);
+          const siege = [...this.attackBattle].filter(([i]) => q.text.includes(` ${publicName(view, i)} attack`)).slice(0, q.total - split.length);
+          for (const [i] of siege) this.attackBattle.delete(i);
           const main = q.parts.findIndex((x) => at(x) === this.attackAt);
-          const out = q.parts.map((x) => split.filter(([, seat]) => seat === at(x)).length);
+          const out = q.parts.map((x) => split.filter(([, seat]) => seat === at(x)).length + siege.filter(([, b]) => b === x.id).length);
           out[Math.max(0, main)] += q.total - out.reduce((n, x) => n + x, 0);
           set('the attack as planned');
           return out;
@@ -3641,11 +3644,9 @@ export class AiPlayer implements Opponent {
             return [to.id];
           }
         }
-        // 701.54a: my Ring-bearer: one hard to block (creatures with more power can't) that isn't a second copy of a
-        // name I have (it becomes legendary: the legend rule would take one).
+        // 701.54a: my Ring-bearer: one hard to block (creatures with more power can't).
         if ((q as { ask?: { key?: string } }).ask?.key === 'ringBearer') {
-          const same = (i: string) => q.among.filter((x) => x !== i && view.cards[x] && view.defs[view.cards[x].defId]?.name === view.defs[view.cards[i]?.defId ?? '']?.name).length;
-          const worth = (i: string) => { const c = chars(i); return -same(i) * 10 - (c?.power ?? 0) * 0.5 + (c?.toughness ?? 0) * 0.2 + ((c?.power ?? 0) > 0 ? 2 : 0) + (c?.keywords?.some((k) => /^(flying|menace|trample|shadow|fear|skulk)$/i.test(k)) ? 1.5 : 0) + (view.cards[i]?.chosen?.ringBearer ? 0.5 : 0); };
+          const worth = (i: string) => { const c = chars(i); return -(c?.power ?? 0) * 0.5 + (c?.toughness ?? 0) * 0.2 + ((c?.power ?? 0) > 0 ? 2 : 0) + (c?.keywords?.some((k) => /^(flying|menace|trample|shadow|fear|skulk)$/i.test(k)) ? 1.5 : 0) + (view.cards[i]?.chosen?.ringBearer ? 0.5 : 0); };
           const best = [...q.among].sort((a, b) => worth(b) - worth(a))[0];
           set(`Ring-bearer: ${this.nameOf(view, best)}`);
           return [best];
@@ -3991,7 +3992,14 @@ export class AiPlayer implements Opponent {
       return (lost ? a <= b : a >= b) ? 0 : 1;
     }
     if (/attack whom|attacks whom/i.test(text)) {
-      if (this.attackSplit.size) {
+      // Those sent at a battle of mine (`siegePlan`).
+      const besieger = [...this.attackBattle].find(([i]) => q.text.includes(`: ${publicName(view, i)} attacks whom`));
+      if (besieger) {
+        this.attackBattle.delete(besieger[0]);
+        const k = q.options.findIndex((o) => o.startsWith(`${publicName(view, besieger[1])} (`));
+        if (k >= 0) { this.lastWhy = `${this.nameOf(view, besieger[0])}: attack ${this.nameOf(view, besieger[1])}`; return k; }
+      }
+      if (this.attackSplit.size || this.attackBattle.size) {
         const split = q.options.findIndex((o) => /Split/.test(o));
         if (split >= 0) { this.lastWhy = 'attack more than one player'; return split; }
         const who = [...this.attackSplit].find(([i]) => q.text.includes(`: ${publicName(view, i)} attacks whom`)) ?? null;
@@ -4631,13 +4639,13 @@ export class AiPlayer implements Opponent {
   /** The attack it would make with these, without making it. */
   private trial(view: TableState, chars: CharsOf, among: string[]): { go: string[]; best: number } {
     if (!among.length) return { go: [], best: 0 };
-    const was = { at: this.attackAt, split: this.attackSplit, why: this.lastWhy, best: this.attackBest, stayed: this.stayed, weighing: this.weighing };
+    const was = { at: this.attackAt, split: this.attackSplit, siege: this.attackBattle, why: this.lastWhy, best: this.attackBest, stayed: this.stayed, weighing: this.weighing };
     this.weighing = true;
     try {
       this.combatMaths(view);
       const go = this.attackers(view, { kind: 'choose_objects', seat: this.seat, among, min: 0, max: among.length, text: '' }, chars);
       return { go, best: this.attackBest };
-    } finally { this.attackAt = was.at; this.attackSplit = was.split; this.lastWhy = was.why; this.attackBest = was.best; this.stayed = was.stayed; this.weighing = was.weighing; }
+    } finally { this.attackAt = was.at; this.attackSplit = was.split; this.attackBattle = was.siege; this.lastWhy = was.why; this.attackBest = was.best; this.stayed = was.stayed; this.weighing = was.weighing; }
   }
   /**
    * Cast now, does this permanent make this turn's attack kill (haste, another combat, a boost for the attackers)?
@@ -4944,6 +4952,7 @@ export class AiPlayer implements Opponent {
     if (!plans.length) return [];
     const best = plans.sort((a, b) => (several ? b.rank - a.rank || Number(b.out.length > 0) - Number(a.out.length > 0) : 0) || b.score - a.score)[0];
     this.attackSplit = new Map();
+    this.attackBattle = new Map();
     // Two players dead at once, each from just as many attackers as it takes: better than one of them with damage to spare.
     if (several && best.score >= 1000 && plans.filter((p) => p.score >= 1000).length > 1) {
       this.bare = true;
@@ -4971,6 +4980,7 @@ export class AiPlayer implements Opponent {
       }
     }
     this.bare = false;
+    if (best.score < 1000 && !this.attackSplit.size) this.attackBattle = this.siegePlan(view, chars, out, Object.keys(q.forced ?? {}));
     this.attackAt = best.seat;
     this.attackBest = best.score;
     this.planWorth = best.worth;
@@ -4978,6 +4988,26 @@ export class AiPlayer implements Opponent {
     this.lastWhy = why;
     return out;
   }
+  /**
+   * A battle of mine (310.9b: its controller may attack it) that the attackers already going can defeat this turn: the
+   * fewest of them (its other side is a free spell). Never those that must attack somebody, nor through a cost to attack.
+   */
+  private siegePlan(view: TableState, chars: CharsOf, out: string[], bound: string[]): Map<string, string> {
+    const sieges = view.players.flatMap((p) => p.zones.battlefield).filter((i) => view.cards[i].controller === this.seat && isBattle(chars(i)?.typeLine) && (view.cards[i].counters.defense ?? 0) > 0);
+    if (!sieges.length || !out.length || this.attackTaxes(view, chars)) return new Map();
+    const can = attackChoices(this.memoFor(view).ev, this.behaviourOf, chars);
+    for (const b of sieges.sort((x, y) => (view.cards[x].counters.defense ?? 0) - (view.cards[y].counters.defense ?? 0))) {
+      const need = view.cards[b].counters.defense ?? 0;
+      const able = out.filter((i) => !bound.includes(i) && (chars(i)?.power ?? 0) > 0 && can.find((c) => c.iid === i)?.options.some((o) => o.planeswalker === b));
+      const alone = able.filter((i) => chars(i)!.power! >= need).sort((x, y) => chars(x)!.power! - chars(y)!.power!)[0];
+      const sent: string[] = alone ? [alone] : [];
+      if (!alone) for (const i of [...able].sort((x, y) => chars(y)!.power! - chars(x)!.power!)) { sent.push(i); if (sent.reduce((n, x) => n + chars(x)!.power!, 0) >= need) break; }
+      if (sent.length && sent.reduce((n, x) => n + chars(x)!.power!, 0) >= need) return new Map(sent.map((i) => [i, b]));
+    }
+    return new Map();
+  }
+  /** Attackers of this plan that go for a battle of mine: which one. */
+  private attackBattle = new Map<string, string>();
   /** Attackers of this plan that go for another player than `attackAt`. */
   private attackSplit = new Map<string, SeatId>();
   /** Already sent at somebody else while the rest is weighed: no blockers any more. */
@@ -5066,11 +5096,11 @@ export class AiPlayer implements Opponent {
     const as = { ...(chars(iid) ?? {}), typeLine: def.typeLine ?? 'Creature', power: Number(def.power) || 0, toughness: Number(def.toughness) || 0, keywords: [...kws, 'haste'], controller: this.seat } as NonNullable<ReturnType<CharsOf>>;
     const board: CharsOf = (i) => (i === iid ? as : chars(i));
     const among = [iid, ...this.myCreatures(view, chars).filter((i) => i !== iid && this.attackReady(view, chars, i))];
-    const was = { at: this.attackAt, split: this.attackSplit, best: this.attackBest, stayed: this.stayed, why: this.lastWhy, weighing: this.weighing };
+    const was = { at: this.attackAt, split: this.attackSplit, siege: this.attackBattle, best: this.attackBest, stayed: this.stayed, why: this.lastWhy, weighing: this.weighing };
     this.weighing = true;
     try {
       return this.attackers(view, { kind: 'choose_objects', seat: this.seat, among, min: 0, max: among.length, text: '' }, board).includes(iid) ? this.attackGain(view, board, iid) : null;
-    } finally { this.attackAt = was.at; this.attackSplit = was.split; this.attackBest = was.best; this.stayed = was.stayed; this.lastWhy = was.why; this.weighing = was.weighing; }
+    } finally { this.attackAt = was.at; this.attackSplit = was.split; this.attackBattle = was.siege; this.attackBest = was.best; this.stayed = was.stayed; this.lastWhy = was.why; this.weighing = was.weighing; }
   }
 
   /** Would this creature card have haste as it enters: its own, or from "creatures you control have haste"? */

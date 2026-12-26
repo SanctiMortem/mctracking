@@ -57,6 +57,8 @@ export interface AskData {
   optionResults?: [number, number][];
   /** Cards a yes casts, with where they are: the engine says beside it which of them couldn't be cast now, and why (`noCast`). */
   casts?: Record<string, string>;
+  /** They would be cast with this face up (712.11: "cast it transformed"). */
+  castFace?: number;
   noCast?: Record<string, string>;
 }
 

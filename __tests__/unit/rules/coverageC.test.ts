@@ -120,3 +120,25 @@ describe('counts over several opponents, and triggers that name a player', () =>
     expect(s.t.players[1].zones.battlefield).toEqual([]);
   });
 });
+
+describe('found by the full run of the census', () => {
+  it('Springheart Nantuko as a creature: attached to nothing, no copy is offered and an Insect is made (303.4)', () => {
+    const s = new Scene([{ battlefield: ['Springheart Nantuko', 'Lab Bear'], hand: ['Forest'], library: LIB }, { library: LIB }]);
+    s.start();
+    const asked: string[] = [];
+    s.act({ kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: [s.find('Forest', 0, 'hand')], to: 'battlefield' }] } as never);
+    s.drain('land', (q) => { asked.push(q.text); return eagerAnswer(q); });
+    expect(asked).toEqual([]);
+    expect(s.t.players[0].zones.battlefield.filter((i) => s.t.cards[i].isToken).map((i) => s.name(i))).toEqual(['Insect']);
+    expect(s.snap!.notes.filter((n) => /by hand|create 1 token/.test(n))).toEqual([]);
+  });
+  it('Black Widow kills that player: nothing is left for the players to do (800.4a)', () => {
+    const s = new Scene([{ battlefield: ['Black Widow, Super Spy'], library: LIB }, { library: LIB }, { library: LIB }]);
+    s.start();
+    s.act({ kind: 'manual', seat: 1, events: [{ type: 'life', seat: 1, delta: -39 }] } as never);
+    s.act({ kind: 'advance', seat: 0, until: 'declare_attackers', attackers: [{ iid: s.find('Black Widow, Super Spy', 0), defender: 1 }] } as never);
+    for (let i = 0; i < 6 && s.t.step !== 'main2'; i++) { s.act({ kind: 'advance', seat: 0, until: 'main2' } as never); s.drain('combat'); }
+    expect(s.t.players[1].lost).toBeTruthy();
+    expect(s.snap!.notes.filter((n) => /reveal cards until/.test(n))).toEqual([]);
+  });
+});
