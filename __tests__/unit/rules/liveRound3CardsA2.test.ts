@@ -400,7 +400,8 @@ describe('more lab refusals that hid real gaps', () => {
     const sage = g.field('Sage')[0];
     setup(g, { type: 'counter', seat: 0, iid: sage, kind: 'loyalty', delta: 4 }, { type: 'attach', seat: 0, iid: g.field('Gift')[0], to: sage });
     g.act({ kind: 'start' });
-    expect(chars(g, sage).typeLine).toBe('Legendary Creature — Sage');
+    // (205.1a: a planeswalker's own type goes with the card type.)
+    expect(chars(g, sage).typeLine).toBe('Legendary Creature');
     expect(chars(g, sage)).toMatchObject({ power: 4, toughness: 4 });
     // It stays on the battlefield (toughness 4, not "no toughness").
     expect(g.field('Sage')).toEqual([sage]);

@@ -500,7 +500,8 @@ export function applyTableEvents(
         if (toZone === 'graveyard' && isCreature(o)) happened.push({ kind: 'dies', obj: o });
       }
       // A spell finishing (its card waited in hand while on the stack) isn't a discard (701.9a, 608.2n).
-      if (toZone === 'graveyard' && from === 'hand' && !(e.type === 'move' && e.resolved)) happened.push({ kind: 'discards', seat: before.cards[iid].owner, obj: info(t, iid)! });
+      // (One a replacement effect sent elsewhere was discarded all the same: 701.9, 614.6.)
+      if ((toZone === 'graveyard' || (e.type === 'move' && e.discarded)) && from === 'hand' && !(e.type === 'move' && e.resolved)) happened.push({ kind: 'discards', seat: before.cards[iid].owner, obj: info(t, iid)! });
       if (toZone === 'graveyard' && from !== null) {
         happened.push({ kind: 'to_graveyard', obj: (gone ? info(before, iid) : info(t, iid))!, from });
         // 701.13: milled = put from the top of a library into the graveyard by a mill.
@@ -1156,7 +1157,8 @@ export function settle(
   // … and the table is told who won (104.2a), or that nobody did (104.4a: everyone lost at once).
   if (out.lost.length && out.table.players.length > 1) {
     const left = out.table.players.filter((p) => !p.lost);
-    if (left.length === 1) out.notes.push(`${left[0].name} wins the game (104.2a)`);
+    // (104.2b: "you win the game" says so itself.)
+    if (left.length === 1) out.notes.push(`${left[0].name} wins the game (${out.table.players.some((p) => p.lost === 'other_won') ? '104.2b' : '104.2a'})`);
     else if (!left.length) out.notes.push('The game is a draw: everyone lost at once (104.4a)');
   }
   return out;

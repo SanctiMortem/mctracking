@@ -1399,6 +1399,7 @@ export function QuestionPrompt({ state, rules, onTable, held, onBoard }: { state
     <>
       {q.drawn?.length ? <Text style={styles.hint}>{tw('st2.drawnSoFar', { names: q.drawn.join(', ') })}</Text> : null}
       {q.milled?.length ? <Text style={styles.hint}>{tw('st2.milledSoFar', { names: q.milled.join(', ') })}</Text> : null}
+      {q.revealed?.length ? <Text style={styles.hint}>{tw('st2.revealedSoFar', { names: q.revealed.join(', ') })}</Text> : null}
       {q.others?.length ? <Text style={styles.hint}>{tw('st2.othersSoFar', { list: q.others.map((o) => `${o.who}: ${o.chose ? o.chose.join(', ') || tw('st2.choseNone') : tw(o.yes ? 'common.yes' : 'common.no')}`).join('; ') })}</Text> : null}
       {q.untapped?.length ? <Text style={styles.hint}>{tw('st2.untappedNow')}</Text> : null}
     </>

@@ -2059,7 +2059,8 @@
       "commander_damage": "21 de daño de un comandante",
       "empty_library": "tenías que robar y tu biblioteca estaba vacía",
       "conceded": "te rendiste",
-      "card_effect": "lo dice una carta"
+      "card_effect": "lo dice una carta",
+      "other_won": "otro jugador ganó la partida"
     },
     "paused": {
       "text": "Las reglas están en pausa. Termina este paso a mano y vuelve a activarlas.",
@@ -2464,6 +2465,7 @@
       "manifestHandOf": "Manifest: elige una carta de tu mano ({{k}} de {{of}}) (entra boca abajo como criatura 2/2)",
       "blight": "Blight {{n}}: pon {{n}} contadores -1/-1 en una criatura que controlas",
       "blight_one": "Blight {{n}}: pon {{n}} contador -1/-1 en una criatura que controlas",
+      "discoverThen": "Discover {{x}} exilió {{others}} y al final {{card}}. ¿Lanzar {{card}} sin pagar su coste de maná? (Si no, va a tu mano.)",
       "discover": "Discover {{x}} encontró {{card}}. ¿Lanzarla sin pagar su coste de maná? (Si no, va a tu mano.)",
       "recruit": "Recruit: descarta una carta (si no es tierra, crea un Human Soldier 1/1)",
       "bolster": "Bolster {{x}}: ¿cuál de tus criaturas con menos resistencia?",
@@ -2623,6 +2625,9 @@
       "castOfAny": "¿Lanzar las que quieras ahora? (la primera que elijas se lanza primero)",
       "castOfOneFree": "¿Lanzar una de ellas ahora sin pagar?",
       "castOfAnyFree": "¿Lanzar las que quieras ahora sin pagar? (la primera que elijas se lanza primero)",
+      "manaColour": "Agrega {{count}} manás. ¿De qué color?",
+      "manaColour_one": "Agrega un maná. ¿De qué color?",
+      "manaSplitAll": "{{x}} manás en cualquier combinación de {{syms}}: ¿cuántos de cada uno?",
       "manaSplit": "{{x}} manás en cualquier combinación de {{syms}}: ¿cuántos {{sym}}?",
       "removeHowMany": "¿Cuántos contadores {{counter}} quitas de {{card}}? (tiene {{x}})",
       "counterFrom": "¿Qué contador quitas de {{card}}?",
@@ -2659,6 +2664,7 @@
       "goes_one_battlefield_tapped": " y ponla en el campo de batalla girada",
       "goes_many_battlefield_tapped": " y ponlas en el campo de batalla giradas",
       "goes_split_battlefield_tapped": " (la primera va al campo de batalla girada, el resto a tu mano)",
+      "goes_landUp": " (una carta de tierra va al campo de batalla girada; cualquier otra, a tu mano)",
       "goes_one_hand": " y ponla en tu mano",
       "goes_many_hand": " y ponlas en tu mano",
       "goes_split_hand": " (la primera va en tu mano, el resto a tu mano)",
@@ -3383,7 +3389,8 @@
         "commander_damage": "21 de daño de un comandante",
         "empty_library": "tenía que robar y su biblioteca estaba vacía",
         "conceded": "se rindió",
-        "card_effect": "lo dice una carta"
+        "card_effect": "lo dice una carta",
+        "other_won": "otro jugador ganó la partida"
       },
       "changed": "El motor cambió la declaración: {{what}}",
       "noPopulate": "{{name}}: {{who}} no tiene ninguna ficha de criatura que copiar, así que populate no hace nada",
@@ -3546,6 +3553,7 @@
       "noCast": "{{name}} no se puede lanzar ahora: {{why}}. Si lo eliges, no se lanza.",
       "noCastYet": "{{name}} todavía no se puede lanzar: {{why}}. Si sigue así cuando le toque, no se lanza.",
       "drawnSoFar": "Hasta ahora robaste: {{names}}",
+      "revealedSoFar": "Reveladas hasta ahora: {{names}}",
       "milledSoFar": "Molidas hasta ahora: {{names}}",
       "othersSoFar": "Ya respondieron: {{list}}",
       "choseNone": "ninguno",

@@ -130,7 +130,7 @@ describe('paying with something other than mana', () => {
     const q = g.question!;
     if (q.kind !== 'choose_objects') throw new Error('offering not asked');
     // Without the offering it can't be cast now.
-    expect(g.refusal({ kind: 'answer', seat: 1, answer: [] })).toMatch(/only be cast with its offering/);
+    expect(g.refusal({ kind: 'answer', seat: 1, answer: [] })).toMatch(/as its offering/);
     g.act({ kind: 'answer', seat: 1, answer: q.among });
     // {4}{R}{R}{R} less the Idol's {2}{R} is {2}{R}{R}: exactly the floating mana.
     expect(names(g, 'graveyard', 1)).toEqual(['Gold Idol']);

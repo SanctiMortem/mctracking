@@ -57,6 +57,18 @@ export type CharsOf = ((iid: string) => Chars | null) & { everyType?: Set<string
 
 const COLOR_CODE: Record<string, string> = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
 const BASIC_TYPES = ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest'];
+/** 205.3g-i: the subtypes of lands, artifacts and enchantments. */
+const LAND_TYPES = ['Cave', 'Desert', 'Forest', 'Gate', 'Island', 'Lair', 'Locus', 'Mine', 'Mountain', 'Plains', 'Planet', 'Power-Plant', 'Sphere', 'Swamp', 'Tower', 'Town', "Urza's", 'Urza’s'];
+const ARTIFACT_TYPES = new Set(['Attraction', 'Blood', 'Bobblehead', 'Book', 'Clue', 'Communicator', 'Contraption', 'Equipment', 'Food', 'Fortification', 'Gold', 'Heartwood', 'Incubator', 'Infinity', 'Junk', 'Lander', 'Map', 'Mutagen', 'Powerstone', 'Spacecraft', 'Stone', 'Treasure', 'Vehicle', 'Vibranium']);
+const ENCHANTMENT_TYPES = new Set(['Aura', 'Background', 'Cartouche', 'Case', 'Class', 'Curse', 'Plan', 'Role', 'Room', 'Rune', 'Saga', 'Shard', 'Shrine']);
+/** The card types a subtype belongs to (205.3b). One in none of the lists is a planeswalker's (205.3j has them all; no other permanent type here has any). */
+export const typesOfSubtype = (sub: string): string[] => (CREATURE_TYPE_SET.has(sub) ? ['creature', 'kindred', 'tribal'] : LAND_TYPES.includes(cap(sub)) ? ['land'] : ARTIFACT_TYPES.has(sub) ? ['artifact'] : ENCHANTMENT_TYPES.has(sub) ? ['enchantment'] : ['planeswalker']);
+/** 205.1a: a card type that is gone takes its subtypes with it, but for those that are also subtypes of a type the object has. */
+function loseSubtypes(w: { types: string[]; subtypes: string[]; allCreatureTypes?: boolean }, gone: string[]) {
+  const has = new Set(w.types.map((t) => t.toLowerCase())), lost = new Set(gone.map((t) => t.toLowerCase()));
+  w.subtypes = w.subtypes.filter((s) => { const of = typesOfSubtype(s); return !of.some((t) => lost.has(t)) || of.some((t) => has.has(t)); });
+  if (lost.has('creature') && !has.has('kindred') && !has.has('tribal')) w.allCreatureTypes = false;
+}
 
 /** Printed keywords of the face that's up. */
 export function printedKeywords(table: TableState, behaviourOf: BehaviourOf, iid: string, /** The part being cast, when it isn't the face that is up. */ face?: number): string[] {
@@ -452,7 +464,6 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
   const basic = (subs: string[] | undefined) => !!subs?.some((t) => BASIC_TYPES.includes(cap(t)));
   // 305.7, 205.1a: setting a basic land type replaces the LAND types only; on a land that is also a creature
   // (or an artifact, an enchantment) the subtypes of its other card types stay ("Land Creature — Mountain Dryad").
-  const LAND_TYPES = ['Cave', 'Desert', 'Forest', 'Gate', 'Island', 'Lair', 'Locus', 'Mine', 'Mountain', 'Plains', 'Planet', 'Power-Plant', 'Sphere', 'Swamp', 'Tower', 'Town', "Urza's", 'Urza’s'];
   const landOnly = (w: { types: string[]; subtypes: string[] }, set: string[]) => set.every((t) => BASIC_TYPES.includes(cap(t))) && w.types.some((t) => !/^land$/i.test(t));
   const setSubs = (w: { types: string[]; subtypes: string[] }, set: string[]) => [...set, ...(landOnly(w, set) ? w.subtypes.filter((t) => !LAND_TYPES.includes(cap(t)) && !set.includes(t)) : [])];
   type Step4 = Step & { s?: ActiveStatic; only?: string; /** 305.7: sets a basic land type, so what it covers loses its abilities here. */ blanks: boolean };
@@ -475,10 +486,16 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
         for (const t of subs) if (!w.subtypes.includes(t)) w.subtypes.push(t);
       } else if (e.kind === 'animate') {
         // "Enchanted permanent is a Forest land": these replace its card types and subtypes (205.1a); supertypes stay.
+        let dropSubs: string[] | undefined;
         if (e.setTypes) w.types = e.setTypes.map(cap);
         if (e.setSubtypes) { if (!landOnly(w, e.setSubtypes)) w.allCreatureTypes = false; w.subtypes = setSubs(w, e.setSubtypes); }
-        if (e.removeTypes) w.types = w.types.filter((t) => !e.removeTypes!.some((r) => r.toLowerCase() === t.toLowerCase()));
+        if (e.removeTypes) {
+          w.types = w.types.filter((t) => !e.removeTypes!.some((r) => r.toLowerCase() === t.toLowerCase()));
+          dropSubs = e.removeTypes;
+        }
         for (const t of e.addTypes ?? []) if (!w.types.some((x) => x.toLowerCase() === t.toLowerCase())) w.types.push(cap(t));
+        // 205.1a: a card type that goes takes its subtypes with it, unless they are also those of a type it has now.
+        if (dropSubs) loseSubtypes(w, dropSubs);
         for (const t of e.addSubtypes ?? []) if (!w.subtypes.includes(t)) w.subtypes.push(t);
         if (e.name) w.name = e.name;
       }

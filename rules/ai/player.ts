@@ -3468,6 +3468,13 @@ export class AiPlayer implements Opponent {
   }
 
   answer(view: TableState, q: Question, s: RulesSnapshot): Answer {
+    const a = this.answered(view, q, s);
+    // Fewer than it has to choose ("tap two other target creatures"): the first of the others make it up.
+    if (q.kind === 'choose_objects' && Array.isArray(a) && a.length < q.min && !q.total && !q.distinct && (a.length || !q.none)) return [...(a as string[]), ...q.among.filter((x) => !(a as string[]).includes(x))].slice(0, q.min);
+    return a;
+  }
+
+  private answered(view: TableState, q: Question, s: RulesSnapshot): Answer {
     const ask = 'text' in q ? instruction(view, this.seat, q.text) : '';
     const chars = this.charsOf(view);
     const me = view.players[this.seat];

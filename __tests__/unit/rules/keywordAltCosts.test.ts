@@ -137,11 +137,12 @@ describe('keywords that are other ways to cast', () => {
     expect(g.t.players[0].life).toBe(51);
   });
 
-  it('madness (702.35a): discarded, its owner may cast it for the madness cost; declined, it stays in the graveyard', () => {
+  it('madness (702.35a): discarded, its owner may cast it for the madness cost; declined, it goes to the graveyard', () => {
     /** Cast the discard spell and play on until the madness question. */
     const toMadness = () => {
       const t = new LiveTable(CARDS, [['Hot Temper', 'Rummage'], ['Forest']]).act({ kind: 'start' });
       t.act({ kind: 'cast', seat: 0, iid: t.hand('Rummage'), pay: { self: true } });
+      t.t = { ...t.t, rules: { ...t.snap, pool: { 0: { R: 1 } } } as never };
       for (let i = 0; i < 8 && t.question?.kind !== 'pay'; i++) {
         if (t.question?.kind === 'choose_objects') t.act({ kind: 'answer', seat: 0, answer: [t.hand('Hot Temper')] });
         else t.act({ kind: 'pass', seat: t.snap.stack.priority! });
@@ -150,8 +151,9 @@ describe('keywords that are other ways to cast', () => {
     };
     const g = toMadness();
     expect(g.question).toMatchObject({ kind: 'pay', seat: 0 });
-    expect(names(g, 'graveyard')).toContain('Hot Temper');
+    expect(names(g, 'exile')).toEqual(['Hot Temper']);
     g.act({ kind: 'answer', seat: 0, answer: true });
+    expect(g.snap.pool?.['0']?.R ?? 0).toBe(0);
     // It is a spell now: choose its target and let it resolve.
     if (g.question?.kind === 'choose_objects') g.act({ kind: 'answer', seat: 0, answer: ['p1'] });
     expect(g.stackNames()).toContain('Hot Temper');

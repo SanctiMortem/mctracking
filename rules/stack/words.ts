@@ -44,8 +44,19 @@ function quantity(s: ObjectSpec, body: string): string {
 /** "third" (from the top). */
 const ordinalWord = (n: number) => ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh'][n - 1] ?? `${n}th`;
 
+/** 115.4: "any target": a creature, planeswalker, battle or any player. */
+export const isAnyTarget = (s: ObjectSpec): boolean => s.orPlayer === 'any' && ['creature', 'planeswalker', 'battle'].every((t) => s.anyTypes?.includes(t)) && s.anyTypes!.length === 3 && /target/.test(s.quantifier);
+const OR_PLAYER: Record<string, string> = { any: 'player', opponent: 'opponent', you: 'you' };
+
 export function specWords(s: ObjectSpec | undefined, many = false): string {
   if (!s) return 'it';
+  if (isAnyTarget(s)) return `${quantity(s, 'target').trim()}${isMany(s) ? 's' : ''}`;
+  // "Target planeswalker or target opponent", "a permanent you control or you": the players it speaks of are said too.
+  if (s.orPlayer) {
+    const p = OR_PLAYER[s.orPlayer] ?? String(s.orPlayer).replace(/_/g, ' ');
+    const several = many || isMany(s);
+    return `${specWords({ ...s, orPlayer: undefined }, many)} or ${p === 'you' ? p : /target/.test(s.quantifier) ? `target ${several ? `${p}s` : p}` : several ? `${p}s` : `${/^o/.test(p) ? 'an' : 'a'} ${p}`}`;
+  }
   if (s.quantifier === 'this') return 'this';
   if (s.quantifier === 'that') return many ? 'those cards' : s.noun === 'permanent' ? 'that permanent' : 'it';
   if (s.quantifier === 'source_of_that') return 'that permanent';
@@ -154,6 +165,11 @@ export function amountWords(a: Amount | undefined): string {
   // "the mana spent to cast it" names what it is about ("mana spent to cast is 0" said nothing of whom).
   if ('ref' in a && a.ref === 'mana_spent_to_cast') return `the mana spent to cast ${typeof a.of === 'object' && a.of.quantifier === 'that' ? 'it' : 'this'}`;
   if ('ref' in a) return a.ref === 'cards_in_hand' ? `the number of cards in ${!a.of || a.of === 'you' ? 'your' : `${typeof a.of === 'string' ? whoWords(a.of) : specWords(a.of)}'s`} hand` : a.ref === 'life_total' ? `${!a.of || a.of === 'you' ? 'your' : `${typeof a.of === 'string' ? whoWords(a.of) : specWords(a.of)}'s`} life total` : REFS[a.ref] ?? a.ref.replace(/_/g, ' ');
+  // (Cards, not occasions: two discarded at once count as two.)
+  if ('thisTurn' in a && !a.total && ['discards', 'draws'].includes(String((a.thisTurn as { on?: string }).on))) {
+    const ev = a.thisTurn as { on: string; who?: string; what?: ObjectSpec };
+    if (!ev.what) return `the number of cards ${ev.who === undefined || ev.who === 'you' ? 'you' : ev.who === 'opponent' ? 'your opponents' : whoWords(ev.who as never)} ${ev.on === 'draws' ? 'drew' : 'discarded'} this turn`;
+  }
   if ('thisTurn' in a) return a.total === 'damage' ? 'the damage dealt this turn' : `the number of times ${pastEventWords(a.thisTurn as Record<string, unknown>)} this turn`;
   if ('asCast' in a) return `${amountWords(a.asCast)} as this was cast`;
   if ('multiply' in a) return a.by === 2 ? `twice ${amountWords(a.multiply)}` : a.by === 3 ? `three times ${amountWords(a.multiply)}` : a.by === 0.5 ? `half ${amountWords(a.multiply)}` : a.by === -1 ? `minus ${amountWords(a.multiply)}` : `${a.by} times ${amountWords(a.multiply)}`;
@@ -592,7 +608,7 @@ function say(raw: Effect, st: WordsState): string {
       case 'turn_face_down': return `turn ${what} face down`;
       case 'counter_spell': return `counter ${what}`;
       case 'copy_spell': return `${(e.who ?? 'you') === 'you' ? 'copy' : by(e.who, 'copy')} ${what}${e.times !== undefined && e.times !== 1 ? (plainAmount(e.times) ? ` ${String(e.times)} times` : ` X times${whereIs('X', e.times)}`) : ''}${e.newTargets ? ' (you may choose new targets for the copy)' : ''}`;
-      case 'change_targets': return e.to ? `change the target of ${what} to ${specWords(e.to)}` : `choose new targets for ${what}`;
+      case 'change_targets': return e.to ? `change the target of ${what} to ${specWords(e.to)}` : e.what.singleTarget ? `change the target of ${what} with a single target` : `choose new targets for ${what}`;
       case 'reselect_attack_target': return `choose which player or planeswalker ${what} ${isMany(e.what) ? 'attack' : 'attacks'}`;
       case 'target': return `choose ${e.anyNumber ? `any number of ${whoWords(e.who)}s` : e.upTo ? `up to ${e.upTo} ${whoWords(e.who)}s` : whoWords(e.who)}`;
       case 'cast_now': return `${by(e.who, 'cast')} ${what} now, paying its costs`;
@@ -649,7 +665,8 @@ function say(raw: Effect, st: WordsState): string {
         const card = e.what.quantifier === 'that' ? 'it' : cardWords(e.what, many);
         const count = e.what.quantifier === 'any_number' ? 'any number of ' : e.countAmount !== undefined ? 'up to X ' : n > 1 ? `${e.upTo ? 'up to ' : ''}${n} ` : '';
         const dest = e.to === 'battlefield' ? ` and put ${many ? 'them' : 'it'} onto the battlefield${e.tapped ? ' tapped' : ''}` : e.to === 'hand' ? '' : e.to === 'graveyard' ? ` and put ${many ? 'them' : 'it'} into ${possessive(e.who)} graveyard` : e.to === 'library_top' ? ` and put ${many ? 'them' : 'it'} on top` : '';
-        return `${by(e.who, 'search')} ${possessive(e.who)} library for ${count}${card}${dest}${e.countAmount !== undefined ? whereIs('X', e.countAmount) : ''}`;
+        const or = e.orTo ? ` and put it ${e.orTo.to === 'battlefield' ? `onto the battlefield${e.orTo.tapped ? ' tapped' : ''}` : `into ${possessive(e.who)} ${e.orTo.to}`} if it's ${cardWords({ ...e.orTo.what, quantifier: 'a', noun: 'card' })}, otherwise into ${possessive(e.who)} ${e.to}` : '';
+        return `${by(e.who, 'search')} ${possessive(e.who)} library for ${count}${card}${or || dest}${e.countAmount !== undefined ? whereIs('X', e.countAmount) : ''}`;
       }
       case 'shuffle': return e.what || e.zones?.length ? `${by(e.who, 'shuffle')} ${[...(e.what ? [what] : []), ...(e.zones?.length ? [`${possessive(e.who)} ${e.zones.join(' and ')}`] : [])].join(' and ')} into ${e.who === 'you' || e.zones?.length ? possessive(e.who) : "its owner's"} library` : by(e.who, 'shuffle');
       case 'return_from_graveyard': {
@@ -709,6 +726,11 @@ function say(raw: Effect, st: WordsState): string {
         const t = e.take;
         const n = t.all ? (t.what ? 'every' : 'all') : t.upTo === 'any' ? 'any number of' : t.exactly || !t.optional ? (t.upTo === 1 ? '' : String(t.upTo)) : `up to ${t.upTo === 1 ? 'one' : t.upTo}`;
         const many = t.upTo === 'any' || (typeof t.upTo === 'number' && t.upTo > 1);
+        // "Up to one of each kind": never two of a kind.
+        if (t.oneOfEach && t.what?.anyTypes && typeof t.upTo === 'number' && t.upTo > 1) {
+          const each = t.what.anyTypes.map((x) => `up to one ${asCard({ ...t.what!, anyTypes: undefined, types: [x] }).replace(/^an? /, '')}`);
+          return `${top}, then put ${each.join(' and ')} ${t.to === 'battlefield' ? `onto the battlefield${t.tapped ? ' tapped' : ''}` : t.to === 'library_top' ? 'back on top' : t.to === 'exile' ? 'into exile' : `into ${possessive(e.who)} ${t.to}`}`;
+        }
         const thing = t.what ? (many && !t.all ? cardWords(t.what, true) : asCard(t.what)) : many ? 'of them' : 'one of them';
         const picked = !n ? thing : `${n} ${t.what ? thing.replace(/^an? /, '') : 'of them'}`;
         const dest = t.to === 'battlefield' ? `onto the battlefield${t.tapped ? ' tapped' : ''}${t.faceDown ? ' face down' : ''}` : t.to === 'library_top' ? 'back on top' : t.to === 'exile' ? 'into exile' : `into ${possessive(e.who)} ${t.to}`;

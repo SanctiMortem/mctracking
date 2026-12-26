@@ -6,7 +6,7 @@ import { rulesStep } from '@/rules/engine/live';
 import { defaultAnswer } from '@/rules/engine/sandbox';
 import type { Answer, Question } from '@/rules/stack/resolve';
 import { apart, things } from './canon';
-import { byHand, type Check } from './types';
+import { byHand, nameIn, snap, type Check } from './types';
 
 /** A few different answers the question itself says may be given (never one that breaks a limit it states). */
 export function offered(q: Question): Answer[] {
@@ -35,6 +35,12 @@ export function offered(q: Question): Answer[] {
 const once = (xs: Answer[]) => xs.filter((x, i) => xs.findIndex((y) => JSON.stringify(y) === JSON.stringify(x)) === i);
 const table = (e: TableEvent) => e.type !== 'rules';
 
+/** An error inside the engine is shown as "got stuck": the game goes on by hand, and nothing else here would notice. */
+export const goesOn: Check = {
+  name: 'the engine goes on', asserts: 'no step ends with the engine stuck on something', rules: '608.2, 117.5',
+  run: (s, say) => { if (s.now?.stuck && !s.was?.stuck) say('stuck', JSON.stringify(s.now.stuck).slice(0, 200)); },
+};
+
 export const questionTruth: Check = {
   name: 'a question means what it says', deep: true, rules: '608.2c-d, 601.2c, 121.2',
   asserts: 'every choice offered is accepted, its limits can be met, two choices never read the same, and what was drawn, milled or found before it is shown with it',
@@ -50,12 +56,29 @@ export const questionTruth: Check = {
     }
     if (q.kind === 'choose_option' && !q.piles) { const two = q.options.find((o, i) => q.options.indexOf(o) !== i); if (two !== undefined) say('two choices that read the same', `${head}: "${two}" twice`); }
     if (q.kind === 'order_items') { const two = q.items.find((x, i) => q.items.findIndex((y) => y.label === x.label) !== i); if (two && new Set(q.items.map((x) => x.label)).size === 1) say('an order asked of things that read the same', `${head}: "${two.label}"`); }
+    // Two triggers to put in order that read the same but don't do the same: aimed at different things, or about different ones.
+    if (q.kind === 'order_items') {
+      const of = (id: string) => { const i = [...s.now!.stack.pendingTriggers, ...s.now!.stack.items].find((x) => x.id === id); return i && JSON.stringify([Object.values(i.targets), i.effects]); };
+      const two = q.items.find((x, i) => q.items.some((y, j) => j > i && y.label === x.label && of(x.id) !== of(y.id)));
+      if (two) say('different things that read the same', `${head}: "${two.label}"`);
+    }
+    // A number with no limit said: one far too big has to be refused, or lead to something that can still be done.
+    if (q.kind === 'number' && !q.secret && q.max === undefined) {
+      const r = rulesStep(s.after, { kind: 'answer', seat: p.seat, answer: 97 }, s.behaviourOf, rngOf(3)), then = r.error ? null : r.events.reduce(apply, s.after), of = then && snap(then)?.pending, next = of && snap(then!)!.private[String(of.seat)]?.question;
+      if (next?.kind === 'choose_objects' && next.min === 0 && next.among.length && next.total && rulesStep(then!, { kind: 'answer', seat: of!.seat, answer: next.among.slice(0, next.max) }, s.behaviourOf, rngOf(3)).error) say('a number nothing can pay', `${head} took 97, and then not even everything offered is enough`);
+    }
     const got = once(offered(q)).map((answer) => ({ answer, r: rulesStep(s.after, { kind: 'answer', seat: p.seat, answer }, s.behaviourOf, rngOf(3)) }));
     // (Refused with the question's own words, "at most one creature and one land card", or by an answer that says it cancels.)
     const fair = (g: (typeof got)[number]) => /choose at most/.test(g.r.error ?? '') || ('none' in q && /cancel/i.test(q.none ?? '') && Array.isArray(g.answer) && !g.answer.length);
     for (const g of got) if (g.r.error && !fair(g) && !/isn't covered by the mana paid/.test(g.r.error) && !(p.kind === 'replay' && 'targets' in p.action && p.action.targets)) { say(`an offered answer refused (${q.kind})`, `${head}: ${JSON.stringify(g.answer).slice(0, 80)} → ${g.r.error}`); return; }
     // What every answer has in common at its beginning had happened when the question came (608.2c): they have to know it.
     if (p.kind !== 'resolve' || got.length < 2) return;
+    // Yes or no, with nothing different after either: there was nothing to choose (608.2d).
+    // (What is in a hand is its player's to know, so they are asked with nothing there; "each" may be none.)
+    if (q.kind === 'may' && !/from (your|their) hand|\beach\b|change the target/.test(q.text) && got.every((g) => !g.r.error)) {
+      const ends = got.map((g) => g.r.events.reduce(apply, s.after)), left = ends.map((t) => { const n = snap(t); return n?.pending || n?.stuck ? null : JSON.stringify([things(t, s.behaviourOf), { ...n?.overlay, memory: null }, n?.stack.items.length, n?.stack.pendingTriggers.length]); });
+      if (left.every((x) => x !== null && x === left[0]) && got[0].r.events.length === got[1].r.events.length) say('a choice that changes nothing', head);
+    }
     const runs = got.map((g) => g.r.events.filter(table)), texts = runs.map((r) => r.map((e) => JSON.stringify(e)));
     if (new Set(texts.map((x) => x.join())).size < 2) return;
     let n = 0;
@@ -63,6 +86,9 @@ export const questionTruth: Check = {
     const before = runs[0].slice(0, n);
     const drew = before.filter((e) => e.type === 'draw' && e.seat === q.seat && s.after.players[q.seat].zones.library.length), milled = before.filter((e) => e.type === 'mill');
     if (drew.length && !q.drawn?.length) say('asked before what they drew is shown', head);
+    const seen = [...new Set(before.flatMap((e) => (e.type === 'reveal' ? e.iids : [])))], here = 'among' in q ? q.among : 'cards' in q ? q.cards : [];
+    const told = `${q.text} ${q.drawn?.join() ?? ''} ${q.milled?.join() ?? ''} ${q.revealed?.join() ?? ''}`, untold = seen.filter((x) => !here.includes(x) && !told.includes(nameIn(s.after, x).split(' // ')[0]));
+    if (untold.length) say('asked before what was revealed is shown', `${head}: ${untold.map((x) => nameIn(s.after, x)).join(', ')}`);
     if (milled.length && !q.milled?.length) say('asked before what was milled is shown', head);
   },
 };

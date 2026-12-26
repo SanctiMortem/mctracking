@@ -57,6 +57,10 @@ function lineOf(t: TableState, e: TableEvent, next: TableState, say: Report): vo
     case 'phase': { const no = e.iids.filter((x) => (zoneOf(t, x) === 'battlefield') !== e.out); if (no.length) say('phased as it was', `says phased ${e.out ? 'out' : 'in'} of ${no.map((x) => nameIn(t, x)).join(', ')}`); return; }
     case 'token_create': if (e.count < 1) say('no tokens', `a line for ${e.count} tokens`); return;
     case 'move': {
+      // The zone a line says a card leaves is the one it leaves (a spell's card waits in the zone it was cast from, 405.1).
+      const says = /: (\w+) → /.exec(describe(t, e))?.[1], spells = snap(t)?.overlay.spells ?? [];
+      const really = e.iids.map((x) => (e.resolved || spells.includes(x) ? 'stack' : zoneOf(t, x))).filter(Boolean);
+      if (says && really.length && !really.includes(says as never)) say(`said to leave the ${says}`, `"${describe(t, e)}", but it was in: ${really.join(', ')}`);
       if (!e.iids.length) say('nothing moved', `a line for a move of nothing to ${e.to}`);
       const stay = e.to === 'library' || e.positions ? [] : e.iids.filter((x) => zoneOf(t, x) === e.to && !!next.cards[x]);
       if (stay.length && !e.asSpell && !e.resolved && !e.cast) say(`moved where it was (${e.to})`, `says ${stay.map((x) => nameIn(t, x)).join(', ')} moved to ${e.to}, already there`);
@@ -72,7 +76,14 @@ export const logTruth: Check = {
   name: 'log truth',
   asserts: 'every line of the log about an object or a player matches the change that event made: nothing is announced that did not happen, and the number is the real one',
   rules: '701.26, 121.4, 122.1, 701.3b, 701.21a',
-  run: (s, say) => { if (!byHand(s.action)) s.events.forEach((e, k) => lineOf(s.tables[k], e, s.tables[k + 1], say)); },
+  run: (s, say) => { if (byHand(s.action)) return;
+    s.events.forEach((e, k) => {
+      lineOf(s.tables[k], e, s.tables[k + 1], say);
+      // A card put on top of a library and shuffled away by the next event was shuffled in: nobody ever saw it on top.
+      // (Cards of that library put back in some order, which a player may then shuffle, were there.)
+      const next = s.events.slice(k + 1).find((x) => x.type !== 'rules');
+      if (e.type === 'move' && e.to === 'library' && next?.type === 'shuffle' && e.iids.every((x) => zoneOf(s.tables[k], x) !== 'library') && !/^Shuffled/.test(describe(s.tables[k], e)) && e.iids.every((x) => s.after.cards[x]?.owner === next.seat)) say('said to be put there, and shuffled at once', `"${describe(s.tables[k], e)}", then that library is shuffled`);
+    }); },
 };
 
 /** A permanent that entered and was at once tapped and untapped again: the replaced event was logged beside the one that replaced it. */

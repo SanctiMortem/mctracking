@@ -60,6 +60,8 @@ export interface Memory {
   start?: TableState;
   /** This combat had attackers declared (508.8). */
   attacked?: boolean;
+  /** What each thing on the stack is about, and which of those permanents left the battlefield since it was put there (400.7). */
+  about?: Map<string, { on: Set<string>; left: Set<string> }>;
   steps: number;
 }
 export const freshMemory = (): Memory => ({ since: new Map(), actor: null, asked: new Set(), byHand: false, steps: 0 });

@@ -439,8 +439,10 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
       h.out.tableEvents.push({ type: 'reveal', seat: h.me, iids: exiled });
       h.moveEach(exiled, 'exile');
       if (hit) {
+        // The cards exiled on the way: everybody saw them before this is answered (701.57a), as with cascade.
+        const others = exiled.filter((x) => x !== hit).map((x) => nameOf(h, x)).join(', ');
         const a = h.ask({ kind: 'choose_objects', seat: h.me, among: [hit], min: 0, max: 1, none: 'Put it into your hand',
-          text: `${seatName(h, h.me)}: discover ${times} found ${nameOf(h, hit)}: cast it without paying its mana cost? (Otherwise it goes to your hand.)`, ask: askKey('discover', { x: times, card: nameOf(h, hit) }) });
+          text: `${seatName(h, h.me)}: discover ${times} exiled ${others ? `${others}, then ` : ''}${nameOf(h, hit)}: cast ${nameOf(h, hit)} without paying its mana cost? (Otherwise it goes to your hand.)`, ask: askKey(others ? 'discoverThen' : 'discover', { x: times, card: nameOf(h, hit), others }) });
         if (a === undefined) return h.manual(`discover ${times}: cast ${nameOf(h, hit)} without paying its mana cost, or put it into your hand; the other exiled cards go to the bottom in a random order`);
         if ((a as string[]).includes(hit)) (h.out.casts ??= []).push({ seat: h.me, iid: hit, info: { free: true, from: 'exile' }, otherwise: 'hand', mvMax: times });
         else h.moveEach([hit], 'hand');

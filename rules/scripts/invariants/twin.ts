@@ -46,12 +46,21 @@ function altered(t: TableState, ids: string[], alter: Alter, behaviourOf: Behavi
 }
 
 /** What everybody reads and what comes next, with the decoys' ids taken back. */
+/** The text of some JSON without the remembered events of these kinds. */
+function without(x: string, kinds: string[]): string {
+  for (const k of kinds) for (let at = x.indexOf(`{"kind":"${k}"`); at >= 0; at = x.indexOf(`{"kind":"${k}"`, at)) {
+    let depth = 0, end = at, inText = false;
+    do { const c = x[end++]; if (c === '"' && x[end - 2] !== '\\') inText = !inText; else if (!inText) depth += c === '{' ? 1 : c === '}' ? -1 : 0; } while (depth && end < x.length);
+    x = x.slice(0, x[at - 1] === ',' ? at - 1 : at) + x.slice(x[at - 1] === ',' || x[end] !== ',' ? end : end + 1);
+  }
+  return x;
+}
 function essence(t: TableState, p: Played, hideFrom?: Set<number>): { log: string; words: string; next: string } {
   // (The engine numbers what it does: which number doesn't matter, which came first does.)
   const plain = (x: string) => {
     const seqs = [...new Set([...x.matchAll(/"seq":(\d+)/g)].map((m) => Number(m[1])))].sort((a, b) => a - b), rank = new Map(seqs.map((n, i) => [n, i]));
-    // (That something was targeted is written down only where a card on the table could hear of it.)
-    return x.replace(/,?\{"kind":"targeted","obj":\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}[^{}]*\}/g, '').replace(/decoy:[^:"]+:/g, '').replace(/"seq":(\d+)/g, (_, n: string) => `"seq":${rank.get(Number(n))}`);
+    // (That something was targeted, or whose mana was spent, is written down only where a card on the table could hear of it.)
+    return without(x, ['targeted', 'mana_spent']).replace(/decoy:[^:"]+:/g, '').replace(/"seq":(\d+)/g, (_, n: string) => `"seq":${rank.get(Number(n))}`);
   };
   let u = t;
   const words: string[] = [];
@@ -86,7 +95,10 @@ function twin(name: string, asserts: string, rules: string, sort: string, whose:
       const want = essence(t, plain, know);
       const tryOut = (some: string[]): string | null => {
         const a = altered(t, some, alter, s.behaviourOf);
-        const got = essence(a.table, play(a.table, s, a.behaviourOf), know);
+        const other = play(a.table, s, a.behaviourOf);
+        // (It leaves there, where on this table a question about how it comes back is asked first: its own card counts by right.)
+        if (other.events.some((e) => e.type === 'move' && e.to !== 'battlefield' && e.iids.some((x) => some.includes(x)))) return null;
+        const got = essence(a.table, other, know);
         for (const k of ['log', 'words', 'next'] as const) { const x = clean(want[k], s, some), y = clean(got[k], s, some); if (x !== y) return `${k}: ${parting(x, y)}`; }
         return null;
       };
@@ -147,7 +159,8 @@ export const underFaceDown = twin('a face-down card tells nothing', 'with the na
 /** 109.5: "you" is who controls a permanent; whose card it is counts only where the rules say owner. */
 export const controllerCounts = twin('who controls it counts', 'with a borrowed permanent made its controller\'s own card, every step comes out the same', '109.5, 108.4', 'who owns a permanent counts',
   (c) => c.owner !== c.controller && !c.commander,
-  (c) => ({ card: { owner: c.controller } }),
+  // (An ability on the table that asks who owns a permanent, "creatures you control but don't own": then it counts by right.)
+  (c, t, behaviourOf) => (t.players.some((p) => p.zones.battlefield.some((x) => t.cards[x] && /"owner":/.test(JSON.stringify(behaviourOf(t.cards[x].copyOf ?? t.cards[x].defId) ?? null)))) ? null : { card: { owner: c.controller } }),
   (x) => x.replace(/"owner":\d/g, '"owner":-'));
 
 export const TWINS = [underCopy, otherFace, otherHalf, underFaceDown, controllerCounts];

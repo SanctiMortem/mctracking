@@ -776,6 +776,7 @@
   {"fn": "prepareSpellOf", "kind": "field", "expr": "f[1].name", "why": "About the card definition itself: its record, its layout or its printed values, handed over by the caller (which picks the copied card where one is copied)"}
 ],
 "rules/engine/replace.ts": [
+  {"fn": "replaceEvents.inHand", "kind": "owner", "expr": "t.cards[iid]?.owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
   {"fn": "tokenInfo", "kind": "field", "expr": "def.name", "why": "The card or face being copied or entering, picked just before"},
   {"fn": "tokenInfo", "kind": "field", "expr": "def.typeLine", "why": "The card or face being copied or entering, picked just before"},
   {"fn": "plusTokens.label", "kind": "field", "expr": "m.def.name", "why": "A token's definition as it is made: these are the values it is created with (111.3)"},

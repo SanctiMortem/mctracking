@@ -462,6 +462,12 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
    */
   const doubled = ({ double: _, ...put }: Extract<TableEvent, { type: 'counter' }>): TableEvent =>
     ({ ...put, delta: out.reduce((n, x) => n + (x.type === 'counter' && x.iid === put.iid && x.kind === put.kind ? x.delta : 0), table.cards[put.iid]?.counters[put.kind] ?? 0) });
+  /** Whether a card is in its owner's hand as this event would happen: what this batch did before counts (searched for or drawn, then discarded). */
+  const inHand = (iid: string): boolean => {
+    const touched = out.some((x) => (x.type === 'move' ? x.iids.includes(iid) : x.type === 'search_library' ? x.found.some((f) => f.iid === iid) : x.type === 'draw'));
+    const t = touched ? tableIf(table, out, now.overlay, now.overlay.memory, ctx.behaviourOf) : table;
+    return !!t.players[t.cards[iid]?.owner]?.zones.hand.includes(iid);
+  };
   for (const [at, event] of events.entries()) {
     nextInstruction(event);
     const e = event.type === 'counter' && event.double ? doubled(event) : event;
@@ -592,8 +598,11 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
         const after: TableEvent[] = [];
         const first: TableEvent[] = [];
         for (const iid of e.iids) {
-          const to = destination(iid, e.to === 'battlefield' && !e.faceDown && !e.cast?.faceDown ? entersInstead(iid, ctx, first) : e.to, ctx, reps, after, e.asked);
-          moved.push({ ...e, iids: [iid], to, ...(e.positions ? { positions: [e.positions[e.iids.indexOf(iid)]] } : {}), ...(to === 'library' ? {} : { where: undefined }) });
+          // 701.9: a discard whose card ends up somewhere else is still a discard ("whenever you discard a card").
+          const discarded = e.to === 'graveyard' && !e.resolved && !e.discarded && inHand(iid);
+          // 702.35a: madness: discarded, it is exiled instead (its owner's choice among several such effects, 616.1: only this one lets them cast it).
+          const to = discarded && hasMadness(iid, ctx) ? 'exile' : destination(iid, e.to === 'battlefield' && !e.faceDown && !e.cast?.faceDown ? entersInstead(iid, ctx, first) : e.to, ctx, reps, after, e.asked);
+          moved.push({ ...e, iids: [iid], to, ...(discarded && to !== 'graveyard' ? { discarded: true as const } : {}), ...(e.positions ? { positions: [e.positions[e.iids.indexOf(iid)]] } : {}), ...(to === 'library' ? {} : { where: undefined }) });
         }
         // Keep one event when nothing changed, so the log reads the same.
         out.push(...first);
@@ -765,6 +774,11 @@ function entersInstead(iid: string, ctx: ReplaceCtx, first: TableEvent[]): 'batt
 }
 
 /** Where a card that would move to `to` actually goes (graveyard "exile instead", the commander's choice). */
+const hasMadness = (iid: string, ctx: ReplaceCtx) => {
+  const c = ctx.view.table.cards[iid];
+  return !c.isToken && !!ctx.behaviourOf(defIdOf(c))?.faces[c.faceIndex]?.abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'madness');
+};
+
 function destination(iid: string, to: Extract<TableEvent, { type: 'move' }>['to'], ctx: ReplaceCtx, reps: ActiveReplacement[], after?: TableEvent[], asked = false): typeof to {
   const { table } = ctx.view;
   const card = table.cards[iid];

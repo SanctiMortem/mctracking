@@ -254,7 +254,7 @@ describe('S1-3: the strategy council\'s questions for the judges', () => {
   });
 
   describe('603.3b, 117.3b: Blasting Station\'s untap goes on the stack; the choice waits for its resolution', () => {
-    const station = (flow?: 'auto') => { const s = new Scene([{ battlefield: ['Blasting Station', 'Lab Elf'], hand: ['Lab Bear'], library: LIB }, { battlefield: ['Mountain'], hand: ['Lab Bolt'], library: LIB }], { extra: LANDS }); s.act({ kind: 'start', ...(flow ? { flow } : {}) } as never); return s; };
+    const station = (flow?: 'auto') => { const s = new Scene([{ battlefield: ['Blasting Station', 'Lab Elf'], hand: ['Lab Bear'], library: LIB }, { battlefield: ['Mountain'], hand: ['Lab Bolt'], library: LIB }], { extra: LANDS }); s.act({ kind: 'start', ...(flow ? { flow } : {}) } as never); /* (Tapped: untapping what isn't can't be chosen, 608.2d.) */ s.act({ kind: 'manual', seat: 0, events: [{ type: 'tap', seat: 0, iids: [s.find('Blasting Station')], tapped: true }] } as never); return s; };
     const top = (s: Scene) => stack(s)[stack(s).length - 1];
     /** Whoever gets priority with the untap trigger on the stack, before anything is asked. */
     const stops = (s: Scene) => {

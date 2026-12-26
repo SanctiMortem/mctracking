@@ -66,6 +66,8 @@ export interface AskData {
   drawn?: string[];
   /** The cards milled so far in what is being done (anyone's, public): the table doesn't show them in the graveyard yet. */
   milled?: string[];
+  /** The other cards revealed so far in what is being done, by name: everybody saw them, the table doesn't show them (701.20). */
+  revealed?: string[];
   /** What players asked the same thing before this one answered (101.4b): yes or no, or what they chose (public things only). */
   others?: { who: string; yes?: boolean; chose?: string[] }[];
   /** A new turn began in what is being done (502.3): these permanents of the player asked are untapped by now, though the table still shows them tapped. */

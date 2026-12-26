@@ -260,7 +260,7 @@ export interface CastInfo {
   emergeWith?: string;
 }
 
-export type LossReason = 'life' | 'poison' | 'commander_damage' | 'empty_library' | 'conceded' | 'card_effect';
+export type LossReason = 'life' | 'poison' | 'commander_damage' | 'empty_library' | 'conceded' | 'card_effect' | 'other_won';
 
 /** The rules engine's own state, as plain JSON (rules/engine/live.ts). */
 export type EngineSnapshot = { readonly [key: string]: unknown };
@@ -319,6 +319,8 @@ export type TableEvent =
       under?: number;
       /** Rules engine: the cards of a player who left the game leave with them (800.4a); the log says so, not where the table keeps them. */
       leftGame?: boolean;
+      /** Rules engine, to a library that is shuffled right after ("shuffle it into its owner's library"): no place in it to tell. */
+      shuffled?: boolean;
       /** Rules engine: put there in a random order (cascade's rest, 702.85a): the log names them in alphabetical order, never in the order they lie. */
       random?: boolean;
       /** Battlefield only, one per card. */
@@ -340,6 +342,8 @@ export type TableEvent =
       put?: boolean;
       /** This move is a spell being cast (601), with how it was cast. All of it optional. */
       cast?: CastInfo;
+      /** Rules engine: these cards were discarded (701.9), though a replacement effect puts them somewhere other than the graveyard (madness, 702.35a). */
+      discarded?: boolean;
       /** Rules engine: a spell leaving the stack (it resolved, fizzled or was countered); its cast was already reported. */
       resolved?: boolean;
       /** Rules engine: the cards keep their counters (Skullbriar: "counters remain on it as it moves…"); never to hand or library. */

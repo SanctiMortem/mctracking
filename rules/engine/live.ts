@@ -552,7 +552,7 @@ function answerProblem(q: Question, a: Answer, asked: Pending['kind']): string |
     case 'choose_option':
       if (q.names && Array.isArray(a)) return a.length === 1 && typeof a[0] === 'string' && !!a[0].trim() && a[0].length <= 150 ? null : 'Type the name of a card';
       return whole(a, 0, q.options.length - 1) ? null : 'That is not one of the options';
-    case 'number': return whole(a, 0, Number.MAX_SAFE_INTEGER) ? null : 'Choose a whole number, 0 or more (107.1)';
+    case 'number': return !whole(a, 0, Number.MAX_SAFE_INTEGER) ? 'Choose a whole number, 0 or more (107.1)' : q.max !== undefined && Number(a) > q.max ? `Choose a number no greater than ${q.max}` : null;
     case 'roll': return whole(a, 1, q.sides) ? null : `A roll of that die is 1 to ${q.sides} (706.2)`;
     case 'choose_modes': return badModes(q, a as unknown[]);
     case 'order_items': {
@@ -1291,8 +1291,10 @@ class Live {
         // (A ward's own words say it all.)
         const does = / — ward \(/.test(x.text) && !x.ability ? '' : withNumbers(x);
         const iid = x.context?.iid;
+        // (Targets already chosen tell two of the same ability apart: "exile target player's graveyard → Beto".)
+        const at = Object.values(x.targets).flat().map((t) => ('seat' in t ? this.table.players[t.seat]?.name ?? '' : 'stackId' in t ? this.stack.items.find((y) => y.id === t.stackId)?.source.name ?? '' : publicName(this.table, t.iid))).filter(Boolean);
         const about = iid && iid !== x.source.iid && this.table.cards[iid] ? publicName(this.table, iid) : '';
-        return `${x.text.replace(x.source.name, () => sourceName(this.table, x.source))}${does ? ` — ${does}` : ''}${about ? ` (${about})` : ''}`;
+        return `${x.text.replace(x.source.name, () => sourceName(this.table, x.source))}${does ? ` — ${x.optional && !/^you may /.test(does) ? 'you may ' : ''}${does}` : ''}${about ? ` (${about})` : ''}${at.length ? ` → ${at.join(', ')}` : ''}`;
       };
       // Identical triggers (they do the same, from the same kind of card, with the same targets; two instances of cascade
       // or prowess too): any order is the same, so don't ask. Two different abilities of one permanent have the same
@@ -2466,8 +2468,9 @@ class Live {
     if (cast.alt === 'suspend' && !duringResolution) throw new Error(`${def?.name ?? 'That card'}: suspend isn't a way to cast it (702.62a): suspend it from your hand, and it is cast when its last time counter is removed`);
     if (!duringResolution) delete cast.exileAfter;
     // 608.2g: "you may cast that card" as something resolves, with nothing said about its cost: it is paid like any cast.
-    // (For its miracle cost too, 702.94a: agreed to in the trigger's own question, charged here.)
-    const paidNow = duringResolution && !cast.free && (!cast.alt || cast.alt === 'miracle');
+    // (For its miracle or madness cost too, 702.94a, 702.35a: agreed to in the trigger's own question, charged here.)
+    const forKeyword = (cast.alt === 'miracle' || cast.alt === 'madness') && !!cast.altCost;
+    const paidNow = duringResolution && !cast.free && (!cast.alt || forKeyword);
     if (paidNow && !cast.alt && this.table.defs[card.defId]?.manaCost === '' && !this.table.defs[card.defId]?.manaValue) { this.note(`${nameOfCard(this.table, iid)} isn't cast: it has no mana cost, so its cost can't be paid (118.6)`); return false; }
     // 118.9a: only one alternative cost: "without paying its mana cost" can't be claimed together with another one
     // (retrace and prototype are not alternative costs).
@@ -2785,7 +2788,7 @@ class Live {
     const grantCost = (grant as { cost?: string } | undefined)?.cost;
     // "You may spend mana as though it were mana of any type to cast it": whichever part of the card is cast (709.3b).
     const ofAny = (cost: string) => (grant?.anyManaType && !cast.free ? anyTypeCost(cost) : cost);
-    const altPick = duringResolution && cast.alt === 'miracle' && cast.altCost ? { alt: 'miracle' as const, label: 'Miracle', mana: cast.altCost, costs: [] }
+    const altPick = duringResolution && forKeyword ? { alt: cast.alt as 'miracle' | 'madness', label: cast.alt === 'madness' ? 'Madness' : 'Miracle', mana: cast.altCost!, costs: [] }
       : cast.alt && ALT.includes(cast.alt) && !duringResolution ? altCosts(this.view, this.behaviourOf, seat, iid, { allowed: true }).find((a) => a.alt === cast.alt && (!cast.altCost || a.mana === cast.altCost))
       : halfCost ? { alt: 'other' as const, label: def.name, mana: ofAny(halfCost), costs: [] }
       // 712.11b: a back face is cast for its own mana cost.

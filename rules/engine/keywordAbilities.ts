@@ -255,10 +255,10 @@ export const KEYWORD_ABILITIES: Record<string, Expand> = {
       triggered({ on: 'step', step: 'end', whose: 'your' }, [action('impending', '702.176')], { condition: timed }),
     ];
   },
-  // 702.35a: madness. Discarded, its owner may cast it for its madness cost (else it stays in the graveyard).
+  // 702.35a: madness. Discarded, it is exiled instead (rules/engine/replace.ts); its owner may then cast it for its madness cost, else it goes to the graveyard.
   madness: (k) => {
     const cost = keywordCost(k);
-    return cost ? [triggered({ on: 'discards', who: 'you', what: THIS }, [action('madness', '702.35', k.param ?? '')], { zone: 'graveyard' })] : [];
+    return cost ? [triggered({ on: 'discards', who: 'you', what: THIS }, [action('madness', '702.35', k.param ?? '')], { zone: 'exile' })] : [];
   },
   // 702.94a: miracle. The reveal, as it is drawn, is the live table's question (rules/engine/live.ts `miracles`); this is
   // the triggered ability it sets off (603.11), from the hand.
@@ -778,13 +778,15 @@ const ACTIONS: Record<string, (e: KeywordEffect, i: number, h: KeywordHelpers) =
     h.moved[src] = 'graveyard';
   },
   // 702.35a: "its owner may cast it by paying [cost] rather than paying its mana cost. If that player
-  // doesn't, they put this card into their graveyard." (Here it waits in the graveyard rather than in exile.)
+  // doesn't, they put this card into their graveyard." One that left exile meanwhile is another card (400.7).
   madness(e, _i, h) {
     const src = h.item.source.iid;
-    if (!src || h.zoneNow(src) !== 'graveyard') return;
-    const a = h.ask({ kind: 'pay', seat: h.me, costs: e.param ?? '', text: `${seatName(h, h.me)}: madness — cast ${cardName(h, src)} for ${e.param}? (702.35a)`, ask: askKey('madness', { card: cardName(h, src), cost: e.param ?? '' }) });
-    if (a === undefined) return h.manual(`madness: you may cast ${cardName(h, src)} for ${e.param}`);
-    if (a === true) (h.out.casts ??= []).push({ seat: h.me, iid: src, info: { alt: 'madness', from: 'graveyard' } });
+    if (!src || h.zoneNow(src) !== 'exile') return;
+    const paid = h.castPayment(h.me, src, { mana: e.param ?? '{0}', label: 'Madness', alt: 'madness' });
+    if (paid === undefined) return h.manual(`madness: you may cast ${cardName(h, src)} for ${e.param}, else it goes to your graveyard`);
+    if (paid) { (h.out.casts ??= []).push({ seat: h.me, iid: src, info: { alt: 'madness', from: 'exile', altCost: e.param }, pay: paid }); return; }
+    h.out.tableEvents.push({ type: 'move', seat: h.me, iids: [src], to: 'graveyard' });
+    h.moved[src] = 'graveyard';
   },
   // 702.94a: "you may cast it by paying [cost] rather than its mana cost": now, as this resolves (608.2g), so its card
   // type doesn't matter. One that left the hand meanwhile is another card (400.7).

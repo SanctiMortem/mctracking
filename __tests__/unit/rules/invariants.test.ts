@@ -112,3 +112,49 @@ it('questions: more to choose than there is, and what was drawn before it, are s
   expect(says(s, 'a question means what it says', falsified(x, (r) => { const q = r.private['0'].question as { min: number; max: number; among: string[] }; q.min = q.max = q.among.length + 1; }))).toContain('fewer choices than must be chosen');
   expect(says(s, 'a question means what it says', falsified(x, (r) => { const q = r.private['0'].question as { among: string[] }; q.among = [...q.among, q.among[0]]; }))).toContain('the same thing offered twice');
 });
+
+test('an engine that gets stuck is noticed', () => {
+  const { s, steps } = fight(), x = steps[2];
+  expect(says(s, 'the engine goes on', x)).toEqual([]);
+  expect(says(s, 'the engine goes on', falsified(x, (r) => { (r as { stuck?: unknown }).stuck = { what: 'a test' }; }))).toEqual(['stuck']);
+});
+
+it('log truth: a spell said to leave a hand, and a card put on top and shuffled at once, are seen (405.1, 701.24a)', () => {
+  const { s, steps } = fight(), x = steps[2], bear = s.find('Lab Bear', 0, 'battlefield');
+  const said = (e: TableEvent[], y = x) => says(s, 'log truth', withEvents(y, e));
+  const onTop: TableEvent = { type: 'move', seat: 0, iids: [bear], to: 'library', where: 'top' }, shuffle = { type: 'shuffle', seat: 0, order: [bear, ...x.before.players[0].zones.library] } as TableEvent;
+  expect(said([onTop, shuffle])).toContain('said to be put there, and shuffled at once');
+  expect(said([{ ...onTop, shuffled: true } as TableEvent, shuffle])).toEqual([]);
+  // The line that says "stack →" of a permanent.
+  expect(said([{ type: 'move', seat: 0, iids: [bear], to: 'exile' }])).toEqual([]);
+  expect(said([{ type: 'move', seat: 0, iids: [bear], to: 'exile', resolved: true }])).toEqual([]);
+});
+
+it('objects: a subtype without its card type is seen (205.1a)', () => {
+  const { s, steps } = fight(), x = steps[2], bear = s.find('Lab Bear', 0, 'battlefield');
+  expect(says(s, 'subtypes go with their type', x)).toEqual([]);
+  expect(says(s, 'subtypes go with their type', falsified(x, (_, t) => { const id = t.cards[bear].defId; t.defs[id] = { ...t.defs[id], typeLine: 'Artifact — Shrine' }; }))).toContain('a subtype without its type');
+});
+
+it('objects: an ability that finds the permanent that left and came back is seen (400.7, 603.7c)', () => {
+  const { s, steps } = fight(), bear = s.find('Lab Bear', 0, 'battlefield'), x = steps.find((y) => y.action.kind === 'pass' && !(y.after.rules as unknown as RulesSnapshot).pending)!;
+  const item = { id: 's900', kind: 'triggered', controller: 0, source: { iid: null, oracleId: null, name: 'Later' }, ability: null, effects: [], targets: {}, text: 'Later', origin: 'engine', edited: false, context: { iid: bear } };
+  const at = (t: TableState, f: (r: RulesSnapshot) => void) => falsified({ ...x, after: t }, f).after;
+  const waits = at(x.before, (r) => { r.stack.items = [item] as never; }), gone = at(x.before, (r) => { r.stack.items = []; r.stack.history = [...r.stack.history, { item, how: 'resolved' }] as never; });
+  const run = (flicker: boolean) => {
+    const w = new Watch(s.behaviourOf, only('back is another object')), pass: RulesAction = { kind: 'pass', seat: 0 };
+    w.step(x.before, pass, [], waits);
+    w.step(waits, pass, flicker ? [{ type: 'move', seat: 0, iids: [bear], to: 'exile' }, { type: 'move', seat: 0, iids: [bear], to: 'battlefield' }] : [], waits);
+    return w.step(waits, pass, [{ type: 'move', seat: 0, iids: [bear], to: 'hand' }], gone).map((v) => v.sort);
+  };
+  expect(run(false)).toEqual([]);
+  expect(run(true)).toEqual(['the old object taken for the new one']);
+});
+
+it('mana whose color nobody chose is seen (106.1b)', () => {
+  const { s, steps } = fight(), x = steps[2];
+  const item = { id: 's900', kind: 'triggered', controller: 0, source: { iid: null, oracleId: null, name: 'Spring' }, effects: [{ kind: 'add_mana', produces: [], amount: 1, choice: 'any_color' }], targets: {}, text: 'Spring' };
+  const with_ = (pool: object) => falsified({ ...x, action: { kind: 'pass', seat: 0 } }, (r) => { r.stack.history = [...r.stack.history, { item, how: 'resolved' }] as never; r.pool = { 0: pool } as never; });
+  expect(says(s, 'mana has a type', with_({ G: 1 }))).toEqual([]);
+  expect(says(s, 'mana has a type', with_({ any: 1 }))).toEqual(['mana of no color']);
+});
