@@ -59,7 +59,8 @@ describe('other phones never learn a hidden card', () => {
     settle(g);
     const fd = g.t.players[0].zones.battlefield.find((i) => g.t.cards[i].faceDown)!;
     expect(fd).toBeDefined();
-    expect(g.leaksToOthers([0], ['Zzyx Wurm'])).toEqual({});
+    // (Nor its mana cost, in what the engine remembers of the turn: 708.2a.)
+    expect(g.leaksToOthers([0], ['Zzyx Wurm', '{4}{G}{G}', 'Wurm'])).toEqual({});
     // Its controller's phone does know it.
     expect(g.leaks(0, ['Zzyx Wurm'])).toEqual(['Zzyx Wurm']);
     // No "enters" trigger: a face-down permanent has no abilities (708.2).
