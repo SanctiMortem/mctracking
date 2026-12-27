@@ -334,7 +334,7 @@ describe('one board for the whole resolution', () => {
     expect(bad).toEqual([]);
   });
   it('the board from before is read only for ids and for what a library held', () => {
-    expect(inside('stack/resolve.ts').filter((l) => /\btable0\b/.test(l) && !/nextIid|const table0 = |const cameTo = |const aimedUnder = |let sim: |table0\.cards\[x\] \? null : made/.test(l))).toEqual([]);
+    expect(inside('stack/resolve.ts').filter((l) => /\btable0\b/.test(l) && !/nextIid|const table0 = |const cameTo = |const aimedUnder = |const fromLibrary = |let sim: |table0\.cards\[x\] \? null : made/.test(l))).toEqual([]);
   });
   it('every word of a filter is either judged or listed as not about one object, never both', () => {
     const src = lines('stack/resolve.ts').join('\n');
