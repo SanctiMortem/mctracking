@@ -491,7 +491,9 @@
   {"fn": "canRespond", "kind": "abilities", "expr": "bOf(iid)", "why": "Cards in the hand, command zone, graveyard and exile and on top of the library; permanents are asked with abilitiesNow"}
 ],
 "rules/engine/couldAnswer.ts": [
-  {"fn": "couldAnswer.castable", "kind": "def", "expr": "table.defs[card.defId]", "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"}
+  {"fn": "couldAnswer.castable", "kind": "def", "expr": "table.defs[card.defId]", "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"},
+  {"fn": "couldAnswer.castable.aftermath", "kind": "abilities", "expr": "b?.faces[k]?.abilities", "why": "The record comes from recordNow, a line above"},
+  {"fn": "couldAnswer.activatable", "kind": "abilities", "expr": "b?.faces[face]?.abilities", "why": "The record comes from recordNow, a line above"}
 ],
 "rules/engine/battles.ts": [
   {"fn": "attackedSeat", "kind": "field", "expr": "d?.faces?.[c.faceIndex]?.typeLine", "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"},
