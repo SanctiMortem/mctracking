@@ -11,7 +11,7 @@ import type { SeatId, TableEvent, TableState } from '@/game/types';
 import type { Question } from '../stack/resolve';
 import type { TableCatalog } from './catalog';
 import { rulesStep, snapshotOf, type RulesAction, type RulesSnapshot } from './live';
-import { ACT_FOR_WAIT_MS, actForAction, actForByHand, actForNote, actForRefusal, hostFrom } from './actFor';
+import { ACT_FOR_WAIT_MS, actForAction, actForByHand, actForNote, actForRefusal, goingOnWithout, hostFrom, withoutEndedAbsences } from './actFor';
 
 /** Every action a seat takes for itself (all of `RulesAction` but start and stop): a phone can't send one in another seat's name. */
 const SEAT_ACTIONS = new Set(['manual', 'cast', 'activate', 'pass', 'answer', 'advance', 'fix', 'play_land', 'cancel', 'put_ability', 'activate_many', 'resume', 'resolve_all', 'modify', 'turn_face_up', 'unlock', 'hold', 'pass_level', 'exile_top', 'let_play', 'by_hand']);
@@ -61,6 +61,8 @@ export function rulesPlug(catalog: TableCatalog, rng: Rng = defaultRng, presence
       let note: string | null = null;
       let forSeat: SeatId | null = null;
       let act: RulesAction = a;
+      // Whoever came back since the host passed for them: their hold stops the game again, from this very action.
+      let before = withoutEndedAbsences(state, (s) => presence?.awaySince(s));
       if (a.kind === 'act_for') {
         if ((a as { seat?: SeatId }).seat !== seat) return { events: [], error: 'That is not your seat' };
         const who = (a as { for?: unknown }).for;
@@ -72,9 +74,11 @@ export function rulesPlug(catalog: TableCatalog, rng: Rng = defaultRng, presence
         const snap0 = snapshotOf(state);
         const inner = actForAction(snap0, who);
         if ('error' in inner) return { events: [], error: inner.error };
-        note = actForNote(state, seat, who, inner.what, snap0?.pending?.text);
         forSeat = who;
         act = inner.action;
+        if (inner.what === 'pass') before = goingOnWithout(before, who, presence?.awaySince(who) ?? 0);
+        const held = snapshotOf(before);
+        note = actForNote(state, seat, who, inner.what, snap0?.pending?.text, [...(held?.holds ?? []), ...(held?.holdAll ?? [])].includes(who));
       }
       if (act.kind === 'fix' && (act.event as { seat?: SeatId }).seat !== seat) return { events: [], error: 'That is not your seat' };
       // By hand on anyone's public things (another player's permanent, their life…): checked here, one by one, against
@@ -91,7 +95,7 @@ export function rulesPlug(catalog: TableCatalog, rng: Rng = defaultRng, presence
       }
       // Moves by hand as the server checked them (its own shuffle order and dice).
       const action: RulesAction = act.kind === 'manual' ? { ...act, events: manual } : act;
-      const r = rulesStep(state, action, catalog.behaviourOf, rng);
+      const r = rulesStep(before, action, catalog.behaviourOf, rng);
       if (r.error) return { events: [], error: r.error };
       // Acting for an away seat: said in the engine's notes on the last snapshot, for every phone.
       if (note && forSeat !== null) {

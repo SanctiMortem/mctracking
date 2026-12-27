@@ -80,6 +80,6 @@ export async function getPlayerExtrasV2(userId: string, playerId: string): Promi
   if (!player) return { notFound: true };
   if (!(await userCanViewPlayer(userId, player))) return { forbidden: true };
 
-  const loaded = await loadStatsMatches({ kind: 'player', playerId });
+  const loaded = await loadStatsMatches({ kind: 'player', playerId }, { events: 'deaths' });
   return { data: shapePlayerExtras(loaded.matches, playerId) };
 }

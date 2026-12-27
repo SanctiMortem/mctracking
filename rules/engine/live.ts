@@ -181,6 +181,14 @@ export interface RulesSnapshot {
   holds?: number[];
   /** Seats holding every priority they get ("Hold: All"), until they pass or lower the hand. Public too. */
   holdAll?: number[];
+  /** The seat standing at the stop its "Hold: Next" gave it, until it does something there: if the host passes that stop for it while it is away, the hold is given back (rules/engine/server.ts). */
+  handStop?: number;
+  /**
+   * Seats the host passed for while they were away, each with when that absence began (the server's clock). Until they
+   * are back their raised hand stops nobody, but it stays theirs: the table server drops the entry the moment that
+   * absence is over (rules/engine/server.ts), and the hold counts again.
+   */
+  awayPass?: Record<string, number>;
   /**
    * The table's auto-pass (docs/AUTO_PASS_DESIGN.md §9, table games started with it): the engine passes
    * for a player on every cast, ability and trigger, and stops for them only on their own turn's main
@@ -5234,8 +5242,9 @@ class Live {
    * passes without a tap. The active player always stops in their main phases. Each pass is an
    * ordinary pass in turn order, so the log and undo see them. Stack items never resolve this way.
    */
-  /** The seat raised a hand: for its next priority, or for every one ("Hold: All"). */
+  /** The seat raised a hand: for its next priority, or for every one ("Hold: All"). Not while it is away and the host went on without it. */
   holding(seat: SeatId): boolean {
+    if (this.snap.awayPass?.[String(seat)] !== undefined) return false;
     return (this.snap.holds ?? []).includes(seat) || (this.snap.holdAll ?? []).includes(seat);
   }
 
@@ -6008,6 +6017,19 @@ function onlyWhatHappened(table: TableState, events: TableEvent[]): TableEvent[]
   return out;
 }
 
+/** An earlier snapshot with every seat's hold and pass setting as they are now: taking back one player's spell never undoes what another chose meanwhile. */
+function withPassSettings(before: RulesSnapshot, now: RulesSnapshot): RulesSnapshot {
+  const { holds: _h, holdAll: _a, passLevel: _p, awayPass: _w, ...rest } = before;
+  void _h; void _a; void _p; void _w;
+  return {
+    ...rest,
+    ...(now.holds ? { holds: now.holds } : {}),
+    ...(now.holdAll ? { holdAll: now.holdAll } : {}),
+    ...(now.passLevel ? { passLevel: now.passLevel } : {}),
+    ...(now.awayPass ? { awayPass: now.awayPass } : {}),
+  };
+}
+
 function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: BehaviourOf, rng: Rng = defaultRng): RulesStepResult {
   if (action.kind === 'stop') return { events: [{ type: 'rules', seat: table.activeSeat, state: null }] };
   const current = snapshotOf(table);
@@ -6043,7 +6065,7 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
     // the stack, what was paid comes back, and the game is as it was before it was announced.
     if (current && p?.kind === 'targets' && p.back && p.seat === action.seat) {
       const words = `${current.stack.items.find((i) => i.id === p.back!.id)?.source.name ?? 'The spell'}: no target chosen, so it is taken back; what was paid for it is returned (601.2, 734.1)`;
-      const snap: RulesSnapshot = { ...p.back.state, private: {}, notes: [...(current.notes ?? []), words].slice(-MAX_NOTES), recent: [words] };
+      const snap: RulesSnapshot = { ...withPassSettings(p.back.state, current), private: {}, notes: [...(current.notes ?? []), words].slice(-MAX_NOTES), recent: [words] };
       return { events: [...p.back.undo, { type: 'rules', seat: action.seat, state: snap as unknown as NonNullable<TableState['rules']> }] };
     }
     // 603.3d, 601.2c: the targets of a triggered ability (or of a spell whose costs can't be put back) have to be chosen:
@@ -6224,9 +6246,10 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
       live.syncTopRevealed();
       // A raised hand is used up once that player has priority with nothing being asked (their stop).
       const at = live.stack.priority;
-      if (at !== null && action.kind !== 'hold' && action.kind !== 'pass_level' && !live.snap.pending && (live.snap.holds ?? []).includes(at)) {
+      if (live.snap.handStop !== undefined && (live.snap.handStop !== at || ('seat' in action && action.seat === at))) delete live.snap.handStop;
+      if (at !== null && action.kind !== 'hold' && action.kind !== 'pass_level' && !live.snap.pending && (live.snap.holds ?? []).includes(at) && live.holding(at)) {
         const rest = (live.snap.holds ?? []).filter((x) => x !== at);
-        live.snap = { ...live.snap, ...(rest.length ? { holds: rest } : {}) };
+        live.snap = { ...live.snap, handStop: at, ...(rest.length ? { holds: rest } : {}) };
         if (!rest.length) delete live.snap.holds;
       }
       // "Resolve one" is used up at that player's stop with something still on the stack, and ends with the stack.
@@ -6649,6 +6672,8 @@ export function swapSnapshotSeats(snap: RulesSnapshot, a: SeatId, b: SeatId): Ru
     // as seat 0 (before, a guest's phone showed the host's pass setting and raised hand as its own).
     ...(snap.holds ? { holds: snap.holds.map(sw) } : {}),
     ...(snap.holdAll ? { holdAll: snap.holdAll.map(sw) } : {}),
+    ...(snap.handStop !== undefined ? { handStop: sw(snap.handStop) } : {}),
+    ...(snap.awayPass ? { awayPass: Object.fromEntries(Object.entries(snap.awayPass).map(([k, v]) => [String(sw(Number(k))), v])) } : {}),
     ...(snap.stopAfter ? { stopAfter: snap.stopAfter.map(sw) } : {}),
     ...(snap.justActed !== undefined ? { justActed: sw(snap.justActed) } : {}),
     ...(snap.passLevel ? { passLevel: Object.fromEntries(Object.entries(snap.passLevel).map(([k, v]) => [String(sw(Number(k))), v])) } : {}),

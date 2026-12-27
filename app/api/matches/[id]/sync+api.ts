@@ -20,9 +20,13 @@ export async function GET(req: Request) {
 
   // "Killed by" (Labs): only devices with the switch on ask for the killer
   // selections, so every other poll is exactly what it was before.
-  const includeKillers = new URL(req.url).searchParams.get('killers') === '1';
+  const { searchParams } = new URL(req.url);
+  const includeKillers = searchParams.get('killers') === '1';
+  // The version the phone already has: while nothing changed it gets
+  // `{ unchanged: true }` instead of the state. Older bundles never send it.
+  const since = searchParams.get('since');
 
-  const result = await getMatchSyncState(userId, id, { includeKillers });
+  const result = await getMatchSyncState(userId, id, { includeKillers, since });
 
   if ('notFound' in result) {
     return Response.json({ error: 'NOT_FOUND', message: 'Match not found' }, { status: 404 });

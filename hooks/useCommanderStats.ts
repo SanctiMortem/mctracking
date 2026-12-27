@@ -6,12 +6,13 @@
  *
  * HIST-009 (EPIC-04)
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { useAuth } from '@clerk/clerk-expo';
 import i18n from 'i18next';
 
 import { apiFetch } from '@/services/api';
+import { remembered, STATS_MAX_AGE_MS } from '@/services/apiMemory';
 import { errorText } from '@/services/errorText';
 import type { CommanderStats } from '@/services/stats';
 
@@ -27,7 +28,11 @@ type ApiResponse = {
 };
 
 export function useCommanderStats(commanderId: string): UseCommanderStatsReturn {
-  const { getToken } = useAuth();
+  const { getToken, userId } = useAuth();
+  // Clerk's getToken is a new function on every render: in the deps it would
+  // ask again after every answer, for as long as the page is open.
+  const getTokenRef = useRef(getToken);
+  getTokenRef.current = getToken;
   const [data, setData] = useState<CommanderStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -37,13 +42,11 @@ export function useCommanderStats(commanderId: string): UseCommanderStatsReturn 
 
     async function load() {
       try {
-        const token = await getToken();
-        const res = await apiFetch<ApiResponse>(
-          `/api/stats/commanders/${commanderId}`,
-          'GET',
-          undefined,
-          token ?? undefined,
-        );
+        const path = `/api/stats/commanders/${commanderId}`;
+        const res = await remembered(userId, path, { maxAgeMs: STATS_MAX_AGE_MS }, async () => {
+          const token = await getTokenRef.current();
+          return apiFetch<ApiResponse>(path, 'GET', undefined, token ?? undefined);
+        });
 
         if (cancelled) return;
         setData(res.data);
@@ -57,7 +60,7 @@ export function useCommanderStats(commanderId: string): UseCommanderStatsReturn 
 
     load();
     return () => { cancelled = true; };
-  }, [commanderId, getToken]);
+  }, [commanderId, userId]);
 
   return { data, loading, error };
 }

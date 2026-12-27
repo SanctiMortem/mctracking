@@ -12,6 +12,7 @@ import { useAuth } from '@clerk/clerk-expo';
 import i18n from 'i18next';
 
 import { apiFetch } from '@/services/api';
+import { remembered, STATS_MAX_AGE_MS } from '@/services/apiMemory';
 import { errorText } from '@/services/errorText';
 import type { DeckWithCommanders as DeckApiResponse } from '@/services/decks';
 import type { DeckStats, DeckWithCommanders } from '@/services/stats';
@@ -29,7 +30,7 @@ type ApiResponse = {
 };
 
 export function useDeckStats(deckId: string): UseDeckStatsReturn {
-  const { getToken } = useAuth();
+  const { getToken, userId } = useAuth();
   const getTokenRef = useRef(getToken);
   getTokenRef.current = getToken;
   const [data, setData] = useState<DeckStats | null>(null);
@@ -41,13 +42,11 @@ export function useDeckStats(deckId: string): UseDeckStatsReturn {
 
     async function load() {
       try {
-        const token = await getTokenRef.current();
-        const res = await apiFetch<ApiResponse>(
-          `/api/stats/decks/${deckId}`,
-          'GET',
-          undefined,
-          token ?? undefined,
-        );
+        const path = `/api/stats/decks/${deckId}`;
+        const res = await remembered(userId, path, { maxAgeMs: STATS_MAX_AGE_MS }, async () => {
+          const token = await getTokenRef.current();
+          return apiFetch<ApiResponse>(path, 'GET', undefined, token ?? undefined);
+        });
 
         if (cancelled) return;
         setData(res.data);
@@ -61,7 +60,7 @@ export function useDeckStats(deckId: string): UseDeckStatsReturn {
 
     load();
     return () => { cancelled = true; };
-  }, [deckId]);
+  }, [deckId, userId]);
 
   const setArchived = useCallback(async (archived: boolean) => {
     const token = await getTokenRef.current();

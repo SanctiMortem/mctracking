@@ -13,20 +13,24 @@ import type { UserSettings } from '@/db/index';
  * Uses onConflictDoNothing() for idempotence — safe to call multiple times.
  */
 export async function getOrCreateSettings(userId: string): Promise<UserSettings> {
-  // Upsert: insert with defaults; skip if userId already exists (UNIQUE index)
+  const read = async () => {
+    const [row] = await db
+      .select()
+      .from(userSettings)
+      .where(eq(userSettings.userId, userId))
+      .limit(1);
+    return row;
+  };
+  // Nearly every call finds the row, so look before writing.
+  const existing = await read();
+  if (existing) return existing;
+
+  // Insert with defaults; skip if another request just did (UNIQUE index)
   await db
     .insert(userSettings)
     .values({ userId })
     .onConflictDoNothing();
-
-  const [row] = await db
-    .select()
-    .from(userSettings)
-    .where(eq(userSettings.userId, userId))
-    .limit(1);
-
-  // row is guaranteed to exist after the upsert above
-  return row!;
+  return (await read())!;
 }
 
 // ─────────────────────────────────────────────

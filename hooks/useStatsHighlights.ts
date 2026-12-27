@@ -14,6 +14,7 @@ import { useAuth } from '@clerk/clerk-expo';
 import i18n from 'i18next';
 
 import { apiFetch } from '@/services/api';
+import { remembered, STATS_MAX_AGE_MS } from '@/services/apiMemory';
 import { errorText } from '@/services/errorText';
 import type { PodHighlights } from '@/services/stats';
 
@@ -25,7 +26,7 @@ type ApiResponse = {
 };
 
 export function useStatsHighlights(scopeGroupId: string | null) {
-  const { getToken } = useAuth();
+  const { getToken, userId } = useAuth();
   const getTokenRef = useRef(getToken);
   getTokenRef.current = getToken;
 
@@ -33,18 +34,16 @@ export function useStatsHighlights(scopeGroupId: string | null) {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
-  const refresh = useCallback(async () => {
+  const load = useCallback(async (fresh: boolean) => {
     setLoading(true);
     setError(null);
     try {
-      const token = await getTokenRef.current();
       const qs = scopeGroupId ? `?group_id=${encodeURIComponent(scopeGroupId)}` : '';
-      const res = await apiFetch<ApiResponse>(
-        `/api/stats/pod-highlights${qs}`,
-        'GET',
-        undefined,
-        token ?? undefined,
-      );
+      const path = `/api/stats/pod-highlights${qs}`;
+      const res = await remembered(userId, path, { maxAgeMs: STATS_MAX_AGE_MS, fresh }, async () => {
+        const token = await getTokenRef.current();
+        return apiFetch<ApiResponse>(path, 'GET', undefined, token ?? undefined);
+      });
       setData(res.data);
     } catch (e) {
       setError(errorText(e, i18n.t));
@@ -52,9 +51,11 @@ export function useStatsHighlights(scopeGroupId: string | null) {
     } finally {
       setLoading(false);
     }
-  }, [scopeGroupId]);
+  }, [scopeGroupId, userId]);
 
-  useEffect(() => { refresh(); }, [refresh]);
+  useEffect(() => { void load(false); }, [load]);
+
+  const refresh = useCallback(() => load(true), [load]);
 
   return { data, loading, error, refresh };
 }

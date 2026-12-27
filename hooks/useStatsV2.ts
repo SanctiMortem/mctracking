@@ -11,6 +11,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '@clerk/clerk-expo';
 
 import { apiFetch } from '@/services/api';
+import { remembered, STATS_MAX_AGE_MS } from '@/services/apiMemory';
 import { isNewStatsEnabled } from '@/services/labs/aiKeys';
 import type { DeckColorsV2, MatchupV2, PlayerExtrasV2, RankingsV2 } from '@/services/stats2/contract';
 
@@ -45,7 +46,7 @@ export interface StatsV2State<T> {
  */
 export function useStatsV2<T>(path: string | null): StatsV2State<T> {
   // Clerk's getToken identity is unstable: hold it in a ref, never in deps.
-  const { getToken } = useAuth();
+  const { getToken, userId } = useAuth();
   const getTokenRef = useRef(getToken);
   getTokenRef.current = getToken;
 
@@ -56,7 +57,10 @@ export function useStatsV2<T>(path: string | null): StatsV2State<T> {
   });
 
   const [attempt, setAttempt] = useState(0);
+  /** "Try again" asks the server; walking back to a screen may reuse a recent answer. */
+  const fresh = useRef(false);
   const retry = useCallback(() => {
+    fresh.current = true;
     setState({ path: null, data: null, failed: false });
     setAttempt((n) => n + 1);
   }, []);
@@ -66,8 +70,12 @@ export function useStatsV2<T>(path: string | null): StatsV2State<T> {
     let cancelled = false;
     (async () => {
       try {
-        const token = await getTokenRef.current();
-        const res = await apiFetch<{ success: true; data: T }>(path, 'GET', undefined, token ?? undefined);
+        const options = { maxAgeMs: STATS_MAX_AGE_MS, fresh: fresh.current };
+        fresh.current = false;
+        const res = await remembered(userId, path, options, async () => {
+          const token = await getTokenRef.current();
+          return apiFetch<{ success: true; data: T }>(path, 'GET', undefined, token ?? undefined);
+        });
         if (cancelled) return;
         if (res?.data && typeof res.data === 'object') setState({ path, data: res.data, failed: false });
         else setState({ path, data: null, failed: true });
@@ -78,7 +86,7 @@ export function useStatsV2<T>(path: string | null): StatsV2State<T> {
     return () => {
       cancelled = true;
     };
-  }, [path, attempt]);
+  }, [path, attempt, userId]);
 
   if (!path) return { data: null, loading: false, failed: false, retry };
   if (state.path !== path) return { data: null, loading: true, failed: false, retry };

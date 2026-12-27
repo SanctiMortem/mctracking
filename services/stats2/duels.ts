@@ -63,7 +63,7 @@ export function buildDuels(match: MatchInput, mode: DuelMode = 'winner_only'): D
   const base = {
     matchId: match.id,
     podSize: parts.length,
-    groupId: match.groupId,
+    groupId: match.groupId ?? null,
     playedAt: playedAt(match),
   };
   const duels: Duel[] = [];

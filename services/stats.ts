@@ -144,6 +144,31 @@ function calcWinRate(wins: number, total: number): number | null {
   return Math.round((wins / total) * 1000) / 10;
 }
 
+/**
+ * Plays and wins per commander pair, one row for each deck line-up instead of
+ * one per participation. Rows keep the order in which each pair first appears,
+ * which is what settles equal counts in the lists built from them.
+ */
+async function commanderPlays(filter: SQL | undefined) {
+  const { rows } = await db.execute<{ c1: string; c2: string | null; plays: string; wins: string; decks: string }>(sql`
+    select c1, c2, count(*) as plays, count(*) filter (where result = 'win') as wins, count(distinct deck_id) as decks
+    from (
+      select participations.result, participations.deck_id, decks.commander_id as c1, decks.commander_id_2 as c2, row_number() over () as n
+      from participations
+      inner join matches on participations.match_id = matches.id
+      inner join decks on participations.deck_id = decks.id
+      where ${filter}
+    ) x
+    group by c1, c2 order by min(n)`);
+  return rows.map((r) => ({
+    commanderId1: r.c1,
+    commanderId2: r.c2,
+    plays: Number(r.plays),
+    wins: Number(r.wins),
+    decks: Number(r.decks),
+  }));
+}
+
 // ─── Wins by win condition (STAT-001) ─────────────────────────────────────────
 
 export type WinConditionCount = {
@@ -214,62 +239,41 @@ const GAME_LENGTH_BANDS: { key: string; maxSeconds: number }[] = [
  * deck's). Completed matches only; draws count as matches, not wins.
  */
 async function getCareerBreakdown(filter: SQL | undefined): Promise<CareerBreakdown> {
-  const own = await db
-    .select({
-      participationId: participations.id,
-      matchId: participations.matchId,
-      result: participations.result,
-      createdAt: matches.createdAt,
-      endedAt: matches.endedAt,
-    })
-    .from(participations)
-    .innerJoin(matches, eq(participations.matchId, matches.id))
-    .where(and(countedMatch, filter));
-
-  const empty: CareerBreakdown = {
-    by_pod_size: [],
-    by_game_length: [],
-    by_turn_order: [],
-    fastest_win_seconds: null,
-    longest_game_seconds: null,
-  };
-  if (own.length === 0) return empty;
-
-  const matchIds = [...new Set(own.map((r) => r.matchId))];
-
-  const [sizeRows, turnRows] = await Promise.all([
-    db
-      .select({ matchId: participations.matchId, players: count(participations.id) })
-      .from(participations)
-      .where(inArray(participations.matchId, matchIds))
-      .groupBy(participations.matchId),
-    db
-      .select({ matchId: matchEvents.matchId, participationId: matchEvents.participationId })
-      .from(matchEvents)
-      .where(and(
-        inArray(matchEvents.matchId, matchIds),
-        eq(matchEvents.eventType, 'turn_passed'),
-        eq(matchEvents.isUndone, false),
-      ))
-      .orderBy(matchEvents.matchId, matchEvents.createdAt),
-  ]);
-
-  const podSize = new Map(sizeRows.map((r) => [r.matchId, Number(r.players)]));
-
-  // Turn order per match. A turn_passed event belongs to the player whose
-  // turn is STARTING, and the tracker writes one for the very first turn too
-  // (with no duration), so the order in which participations first appear is
-  // the turn order: first seen went first.
-  const seenOrder = new Map<string, string[]>();
-  for (const r of turnRows) {
-    const list = seenOrder.get(r.matchId) ?? [];
-    if (!list.includes(r.participationId)) list.push(r.participationId);
-    seenOrder.set(r.matchId, list);
-  }
-  const turnPosition = (matchId: string, participationId: string): number | null => {
-    const idx = seenOrder.get(matchId)?.indexOf(participationId) ?? -1;
-    return idx < 0 ? null : idx + 1;
-  };
+  // One short row per participation, with its pod size and turn position worked
+  // out in the database: sending every turn of every match here to find who
+  // went first was the bulk of what a player page read.
+  //
+  // Turn order: a turn_passed event belongs to the player whose turn is
+  // STARTING, and the tracker writes one for the very first turn too (with no
+  // duration), so the order in which participations first appear is the turn
+  // order: first seen went first.
+  const { rows: own } = await db.execute<{
+    won: boolean;
+    created: string;
+    ended: string | null;
+    size: string;
+    pos: string | null;
+  }>(sql`
+    with own as (
+      select participations.id, participations.match_id, participations.result, matches.created_at, matches.ended_at
+      from participations inner join matches on participations.match_id = matches.id
+      where ${and(countedMatch, filter)}
+    ), sizes as (
+      select match_id, count(*) as size from participations where match_id in (select match_id from own) group by match_id
+    ), turns as (
+      select participation_id, row_number() over (partition by match_id order by min(n)) as pos
+      from (
+        select match_id, participation_id, row_number() over (partition by match_id order by created_at, id) as n
+        from match_events
+        where match_id in (select match_id from own) and event_type = 'turn_passed' and not is_undone
+      ) t
+      group by match_id, participation_id
+    )
+    select coalesce(own.result = 'win', false) as won,
+      floor(extract(epoch from own.created_at) * 1000)::bigint as created,
+      floor(extract(epoch from own.ended_at) * 1000)::bigint as ended,
+      sizes.size, turns.pos
+    from own left join sizes on sizes.match_id = own.match_id left join turns on turns.participation_id = own.id`);
 
   const tally = () => new Map<string, { matches: number; wins: number }>();
   const bump = (m: Map<string, { matches: number; wins: number }>, key: string, won: boolean) => {
@@ -286,16 +290,12 @@ async function getCareerBreakdown(filter: SQL | undefined): Promise<CareerBreakd
   let longestGame: number | null = null;
 
   for (const r of own) {
-    const won = r.result === 'win';
+    const { won } = r;
+    if (r.size) bump(bySize, String(r.size), won);
+    if (r.pos) bump(byTurn, String(r.pos), won);
 
-    const size = podSize.get(r.matchId);
-    if (size) bump(bySize, String(size), won);
-
-    const pos = turnPosition(r.matchId, r.participationId);
-    if (pos) bump(byTurn, String(pos), won);
-
-    if (r.endedAt) {
-      const seconds = Math.round((r.endedAt.getTime() - r.createdAt.getTime()) / 1000);
+    if (r.ended) {
+      const seconds = Math.round((Number(r.ended) - Number(r.created)) / 1000);
       if (seconds >= MIN_PLAUSIBLE_GAME_SECONDS && seconds <= MAX_PLAUSIBLE_GAME_SECONDS) {
         const band = GAME_LENGTH_BANDS.find((b) => seconds < b.maxSeconds)!;
         bump(byLength, band.key, won);
@@ -398,7 +398,7 @@ export async function getPlayerStats(
   if (!(await userCanViewPlayer(userId, player))) return { forbidden: true };
 
   // 2. Run all aggregation queries in parallel
-  const [statsRows, deckStatRows, partRows, turnEventRows, winsByCondition, career] = await Promise.all([
+  const [statsRows, deckStatRows, partRows, turnTimes, winsByCondition, career] = await Promise.all([
     // Overall stats — total completed matches, wins, losses, draws
     db
       .select({
@@ -431,44 +431,24 @@ export async function getPlayerStats(
       .orderBy(desc(count(participations.id))),
 
     // Commander data — includes commander_id_2 for partner decks (BR-STATS-05)
-    db
-      .select({
-        result: participations.result,
-        commanderId1: decks.commanderId,
-        commanderId2: decks.commanderId2,
-      })
-      .from(participations)
-      .innerJoin(matches, eq(participations.matchId, matches.id))
-      .innerJoin(decks, eq(participations.deckId, decks.id))
-      .where(
-        and(eq(participations.playerId, playerId), countedMatch),
-      ),
+    commanderPlays(and(eq(participations.playerId, playerId), countedMatch)),
 
-    // turn_passed event stream for every completed match this player has
-    // been in. We need the OUTGOING player to attribute duration, which is
-    // the participationId on the PREVIOUS turn_passed event in the same
-    // match — pairing happens in JS below.
-    db
-      .select({
-        matchId: matchEvents.matchId,
-        participationId: matchEvents.participationId,
-        turnDurationSeconds: matchEvents.turnDurationSeconds,
-      })
-      .from(matchEvents)
-      .innerJoin(matches, eq(matches.id, matchEvents.matchId))
-      .where(and(
-        eq(matchEvents.eventType, 'turn_passed'),
-        eq(matchEvents.isUndone, false),
-        countedMatch,
-        // Limit to matches this player participated in. Subquery would be
-        // more efficient on huge histories, but the player's participation
-        // IDs would have to be resolved first — for the current scale
-        // (hundreds of matches per pod, not millions) the JS filter is fine.
-        sql`${matchEvents.matchId} IN (
-          SELECT match_id FROM participations WHERE player_id = ${playerId}
-        )`,
-      ))
-      .orderBy(matchEvents.matchId, matchEvents.createdAt),
+    // This player's turn times. The duration on a turn_passed event belongs to
+    // the OUTGOING player: the participation on the PREVIOUS turn_passed event
+    // of the same match.
+    db.execute<{ total: string | null; turns: string; longest: number | null }>(sql`
+      select sum(t.seconds) as total, count(*) as turns, max(t.seconds) as longest
+      from (
+        select e.turn_duration_seconds as seconds,
+          lag(e.participation_id) over (partition by e.match_id order by e.created_at, e.id) as outgoing
+        from match_events e
+        where e.event_type = 'turn_passed' and not e.is_undone and e.match_id in (
+          select participations.match_id from participations inner join matches on participations.match_id = matches.id
+          where ${and(eq(participations.playerId, playerId), countedMatch)}
+        )
+      ) t
+      join participations p on p.id = t.outgoing and p.player_id = ${playerId}
+      where t.seconds is not null`),
 
     getWinsByCondition(eq(participations.playerId, playerId)),
     getCareerBreakdown(eq(participations.playerId, playerId)),
@@ -481,43 +461,13 @@ export async function getPlayerStats(
   const losses = Number(statsRow?.losses ?? 0);
   const draws = Number(statsRow?.draws ?? 0);
 
-  // ── Per-player turn-time aggregation ──────────────────────────────────────
-  // First pull this player's participation IDs so we can attribute durations
-  // (duration on a turn_passed event belongs to the participation on the
-  // PREVIOUS turn_passed event in that match).
-  const partIdRows = await db
-    .select({ id: participations.id })
-    .from(participations)
-    .where(eq(participations.playerId, playerId));
-  const playerParticipationIds = new Set(partIdRows.map((r) => r.id));
-
-  let turnDurationTotal = 0;
-  let turnDurationCount = 0;
-  let longestTurnSeconds = 0;
-  let prevEvent: { matchId: string; participationId: string } | null = null;
-  for (const e of turnEventRows) {
-    // Reset pairing window when we cross into a new match.
-    if (!prevEvent || prevEvent.matchId !== e.matchId) {
-      prevEvent = { matchId: e.matchId, participationId: e.participationId };
-      continue;
-    }
-    if (
-      typeof e.turnDurationSeconds === 'number' &&
-      playerParticipationIds.has(prevEvent.participationId)
-    ) {
-      turnDurationTotal += e.turnDurationSeconds;
-      turnDurationCount += 1;
-      if (e.turnDurationSeconds > longestTurnSeconds) {
-        longestTurnSeconds = e.turnDurationSeconds;
-      }
-    }
-    prevEvent = { matchId: e.matchId, participationId: e.participationId };
-  }
-
+  // ── Turn times ────────────────────────────────────────────────────────────
+  const timed = turnTimes.rows[0];
+  const turnDurationCount = Number(timed?.turns ?? 0);
   const avgTurnTimeSeconds = turnDurationCount > 0
-    ? Math.round(turnDurationTotal / turnDurationCount)
+    ? Math.round(Number(timed.total) / turnDurationCount)
     : null;
-  const longestTurnOrNull = turnDurationCount > 0 ? longestTurnSeconds : null;
+  const longestTurnOrNull = turnDurationCount > 0 ? Number(timed.longest) : null;
 
   // 4. Resolve full Deck + Commander objects for top 5 decks
   let favoriteDecksList: FavoriteDeck[] = [];
@@ -610,8 +560,8 @@ export async function getPlayerStats(
     const cmdIds = [row.commanderId1, row.commanderId2].filter(Boolean) as string[];
     for (const cId of cmdIds) {
       const entry = cmdMap.get(cId) ?? { matches: 0, wins: 0 };
-      entry.matches++;
-      if (row.result === 'win') entry.wins++;
+      entry.matches += row.plays;
+      entry.wins += row.wins;
       cmdMap.set(cId, entry);
     }
   }
@@ -1390,98 +1340,46 @@ export async function getMatchupStats(
     }
   }
 
-  // 2. Fetch match IDs where entity A participated in completed matches.
-  //    In pod scope, restrict to matches owned by that pod.
+  // 2. Head-to-head, one result per completed match both sat in (in pod scope,
+  //    only that pod's). With several seats for one side (a commander mirror),
+  //    the first seat speaks for it.
   const matchScopeFilter = scopeGroupId
     ? and(countedMatch, eq(matches.groupId, scopeGroupId))
     : countedMatch;
-  let matchIdsForA: string[];
+  const holds = (id: string) =>
+    entityType === 'player'
+      ? sql`p.player_id = ${id}`
+      : entityType === 'deck'
+        ? sql`p.deck_id = ${id}`
+        : sql`(d.commander_id = ${id} or d.commander_id_2 is not distinct from ${id})`;
 
-  if (entityType === 'player') {
-    const rows = await db
-      .select({ matchId: participations.matchId })
-      .from(participations)
-      .innerJoin(matches, eq(participations.matchId, matches.id))
-      .where(and(eq(participations.playerId, entityAId), matchScopeFilter));
-    matchIdsForA = rows.map((r) => r.matchId);
-  } else if (entityType === 'deck') {
-    const rows = await db
-      .select({ matchId: participations.matchId })
-      .from(participations)
-      .innerJoin(matches, eq(participations.matchId, matches.id))
-      .where(and(eq(participations.deckId, entityAId), matchScopeFilter));
-    matchIdsForA = rows.map((r) => r.matchId);
-  } else {
-    const rows = await db
-      .select({ matchId: participations.matchId })
-      .from(participations)
-      .innerJoin(matches, eq(participations.matchId, matches.id))
-      .innerJoin(decks, eq(participations.deckId, decks.id))
-      .where(and(
-        or(eq(decks.commanderId, entityAId), eq(decks.commanderId2, entityAId)),
-        matchScopeFilter,
-      ));
-    // Deduplicate — a match with 2 decks using the same commander would appear twice
-    matchIdsForA = [...new Set(rows.map((r) => r.matchId))];
-  }
-
-  if (matchIdsForA.length === 0) {
-    return { data: { entity_a_wins: 0, entity_b_wins: 0, draws: 0, total_matches: 0 } };
-  }
-
-  // 3. Fetch all participations for those matches (with deck info for commander lookups)
-  const allRows = await db
-    .select({
-      matchId: participations.matchId,
-      playerId: participations.playerId,
-      deckId: participations.deckId,
-      commanderId: decks.commanderId,
-      commanderId2: decks.commanderId2,
-      result: participations.result,
-    })
-    .from(participations)
-    .innerJoin(decks, eq(participations.deckId, decks.id))
-    .where(inArray(participations.matchId, matchIdsForA));
-
-  type PartRow = typeof allRows[number];
-
-  function isAEntity(row: PartRow): boolean {
-    if (entityType === 'player') return row.playerId === entityAId;
-    if (entityType === 'deck') return row.deckId === entityAId;
-    return row.commanderId === entityAId || row.commanderId2 === entityAId;
-  }
-
-  function isBEntity(row: PartRow): boolean {
-    if (entityType === 'player') return row.playerId === entityBId;
-    if (entityType === 'deck') return row.deckId === entityBId;
-    return row.commanderId === entityBId || row.commanderId2 === entityBId;
-  }
-
-  // 4. Group by matchId and compute head-to-head
-  const matchGroups = new Map<string, PartRow[]>();
-  for (const row of allRows) {
-    const g = matchGroups.get(row.matchId) ?? [];
-    g.push(row);
-    matchGroups.set(row.matchId, g);
-  }
+  const { rows: results } = await db.execute<{ a: string | null; b: string | null; n: string }>(sql`
+    select a, b, count(*) as n
+    from (
+      select
+        (array_agg(p.result order by p.created_at, p.id) filter (where ${holds(entityAId)}))[1] as a,
+        (array_agg(p.result order by p.created_at, p.id) filter (where ${holds(entityBId)}))[1] as b
+      from participations p
+      inner join decks d on d.id = p.deck_id
+      inner join matches on matches.id = p.match_id
+      where ${matchScopeFilter}
+      group by p.match_id
+      having bool_or(${holds(entityAId)}) and bool_or(${holds(entityBId)})
+        -- scope=1v1: only 2-player matches (BR-STATS-06)
+        ${scope === '1v1' ? sql`and count(*) = 2` : sql``}
+    ) m
+    group by a, b`);
 
   let entityAWins = 0;
   let entityBWins = 0;
   let draws = 0;
   let totalMatches = 0;
-
-  for (const [, parts] of matchGroups) {
-    const aRow = parts.find(isAEntity);
-    const bRow = parts.find(isBEntity);
-    // Skip matches where B didn't participate
-    if (!aRow || !bRow) continue;
-    // scope=1v1: only 2-player matches (BR-STATS-06)
-    if (scope === '1v1' && parts.length !== 2) continue;
-
-    totalMatches++;
-    if (aRow.result === 'win') entityAWins++;
-    else if (bRow.result === 'win') entityBWins++;
-    else if (aRow.result === 'draw') draws++;
+  for (const r of results) {
+    const n = Number(r.n);
+    totalMatches += n;
+    if (r.a === 'win') entityAWins += n;
+    else if (r.b === 'win') entityBWins += n;
+    else if (r.a === 'draw') draws += n;
   }
 
   return {
@@ -1605,17 +1503,8 @@ export async function getGlobalStats(
       .where(matchScope)
       .groupBy(participations.deckId),
 
-    // Commander participation rows for JS aggregation (both primary + partner)
-    db
-      .select({
-        result: participations.result,
-        commanderId1: decks.commanderId,
-        commanderId2: decks.commanderId2,
-      })
-      .from(participations)
-      .innerJoin(matches, eq(participations.matchId, matches.id))
-      .innerJoin(decks, eq(participations.deckId, decks.id))
-      .where(matchScope),
+    // Plays per commander pair, for JS aggregation (both primary + partner)
+    commanderPlays(matchScope),
 
     // Per-player per-deck play counts (used to find top player's most-used deck)
     db
@@ -1670,8 +1559,8 @@ export async function getGlobalStats(
     const cmdIds = [row.commanderId1, row.commanderId2].filter(Boolean) as string[];
     for (const cId of cmdIds) {
       const entry = cmdStatsMap.get(cId) ?? { wins: 0, total: 0 };
-      entry.total++;
-      if (row.result === 'win') entry.wins++;
+      entry.total += row.plays;
+      entry.wins += row.wins;
       cmdStatsMap.set(cId, entry);
     }
   }
@@ -1732,43 +1621,35 @@ export async function getGlobalStats(
 
   const top5DeckIds = top5DeckEntries.map((e) => e.deckId);
 
-  const [deckCmdObjects, recentResultRows] = await Promise.all([
-    deckCommanderIds.length > 0
-      ? db.select().from(commanders).where(inArray(commanders.id, deckCommanderIds))
+  // The top commanders are already here; most top decks are theirs.
+  const loadedCommanders = new Map(topCmdObjects.map((c) => [c.id, c]));
+  const moreCommanderIds = [...new Set(deckCommanderIds)].filter((id) => !loadedCommanders.has(id));
+
+  const [moreCommanders, streakRows] = await Promise.all([
+    moreCommanderIds.length > 0
+      ? db.select().from(commanders).where(inArray(commanders.id, moreCommanderIds))
       : Promise.resolve([] as Commander[]),
 
-    // Recent results per top deck — drives the undefeated-streak counter.
-    // Ordered most recent first; we walk per deck and stop at the first non-win.
+    // Current undefeated streak per top deck: its wins since the last result
+    // that was not one, newest match first.
     top5DeckIds.length > 0
-      ? db
-          .select({
-            deckId: participations.deckId,
-            result: participations.result,
-          })
-          .from(participations)
-          .innerJoin(matches, eq(participations.matchId, matches.id))
-          .where(and(matchScope, inArray(participations.deckId, top5DeckIds)))
-          .orderBy(desc(matches.endedAt), desc(matches.createdAt))
-      : Promise.resolve([] as { deckId: string; result: string }[]),
+      ? db.execute<{ deck_id: string; streak: string }>(sql`
+          select deck_id, count(*) filter (where broken = 0) as streak
+          from (
+            select participations.deck_id,
+              count(*) filter (where participations.result is distinct from 'win') over (
+                partition by participations.deck_id
+                order by matches.ended_at desc, matches.created_at desc, participations.id
+                rows unbounded preceding
+              ) as broken
+            from participations inner join matches on participations.match_id = matches.id
+            where ${and(matchScope, inArray(participations.deckId, top5DeckIds))}
+          ) r
+          group by deck_id`).then((r) => r.rows)
+      : Promise.resolve([] as { deck_id: string; streak: string }[]),
   ]);
-
-  // Bucket rows by deck (rows arrive sorted most-recent first), then count
-  // leading wins per deck to get the current undefeated streak.
-  const recentByDeck = new Map<string, (string | null)[]>();
-  for (const row of recentResultRows) {
-    const arr = recentByDeck.get(row.deckId) ?? [];
-    arr.push(row.result);
-    recentByDeck.set(row.deckId, arr);
-  }
-  const streakMap = new Map<string, number>();
-  for (const [deckId, results] of recentByDeck) {
-    let streak = 0;
-    for (const r of results) {
-      if (r === 'win') streak++;
-      else break;
-    }
-    streakMap.set(deckId, streak);
-  }
+  const deckCmdObjects = [...topCmdObjects, ...moreCommanders];
+  const streakMap = new Map(streakRows.map((r) => [r.deck_id, Number(r.streak)]));
 
   // ── Assemble response ────────────────────────────────────────────────────────
 
@@ -1895,7 +1776,7 @@ export async function getAccountHomeStats(
   );
 
   // 2. Aggregations in parallel.
-  const [overallRows, deckRows, winningParticipations] = await Promise.all([
+  const [overallRows, deckRows, winRows] = await Promise.all([
     db
       .select({
         total: count(participations.id),
@@ -1917,15 +1798,25 @@ export async function getAccountHomeStats(
       .orderBy(desc(count(participations.id)))
       .limit(1),
 
-    // Participations the account player won, with their match IDs (for wincon + turn aggregation).
-    db
-      .select({
-        participationId: participations.id,
-        matchId: participations.matchId,
-      })
-      .from(participations)
-      .innerJoin(matches, eq(participations.matchId, matches.id))
-      .where(and(completedFilter, eq(participations.result, 'win'))),
+    // Won matches: the win condition used most, and the average number of the
+    // winner's own turns (non-undone turn_passed events tagged to the WINNING
+    // participation; counting everyone's would inflate it by the player count).
+    // Wins with no recorded turn stay out of the average. A draw (BR-MATCH-08)
+    // has no winner_participation_id and never joins.
+    db.execute<{ wincon: string | null; turns: string | null; timed_wins: string }>(sql`
+      with won as (
+        select participations.id, participations.match_id
+        from participations inner join matches on participations.match_id = matches.id
+        where ${and(completedFilter, eq(participations.result, 'win'))}
+      ), wincons as (
+        select r.win_condition, row_number() over () as n
+        from match_results r inner join won on won.id = r.winner_participation_id and won.match_id = r.match_id
+      ), turns as (
+        select count(*) as n from match_events e inner join won on won.id = e.participation_id and won.match_id = e.match_id
+        where e.event_type = 'turn_passed' and not e.is_undone group by e.match_id
+      )
+      select (select win_condition from wincons group by win_condition order by count(*) desc, min(n) limit 1) as wincon,
+        (select sum(n) from turns) as turns, (select count(*) from turns) as timed_wins`),
   ]);
 
   const overall = overallRows[0];
@@ -1955,59 +1846,10 @@ export async function getAccountHomeStats(
   }
 
   // 4. Most common wincon + average win turn from won matches.
-  let mostCommonWincon: string | null = null;
-  let avgWinTurn: number | null = null;
-
-  if (winningParticipations.length > 0) {
-    const winningMatchIds = winningParticipations.map((r) => r.matchId);
-    const winningParticipationIds = winningParticipations.map((r) => r.participationId);
-
-    const [resultRows, turnRows] = await Promise.all([
-      // Restrict to matches won by this participation; draws (BR-MATCH-08) have a null winner_participation_id and are excluded.
-      db
-        .select({ winCondition: matchResults.winCondition })
-        .from(matchResults)
-        .where(and(
-          inArray(matchResults.matchId, winningMatchIds),
-          inArray(matchResults.winnerParticipationId, winningParticipationIds),
-        )),
-
-      // Avg turn: count non-undone turn_passed events tagged to the *winning*
-      // participation in each match (otherwise we'd sum every player's turns
-      // and inflate the average by the player count).
-      db
-        .select({
-          matchId: matchEvents.matchId,
-          turns: count(matchEvents.id),
-        })
-        .from(matchEvents)
-        .where(and(
-          inArray(matchEvents.matchId, winningMatchIds),
-          inArray(matchEvents.participationId, winningParticipationIds),
-          eq(matchEvents.eventType, 'turn_passed'),
-          eq(matchEvents.isUndone, false),
-        ))
-        .groupBy(matchEvents.matchId),
-    ]);
-
-    if (resultRows.length > 0) {
-      const wcMap = new Map<string, number>();
-      for (const r of resultRows) {
-        wcMap.set(r.winCondition, (wcMap.get(r.winCondition) ?? 0) + 1);
-      }
-      let topWc: string | null = null;
-      let topCount = 0;
-      for (const [wc, c] of wcMap) {
-        if (c > topCount) { topWc = wc; topCount = c; }
-      }
-      mostCommonWincon = topWc;
-    }
-
-    if (turnRows.length > 0) {
-      const total = turnRows.reduce((acc, r) => acc + Number(r.turns ?? 0), 0);
-      avgWinTurn = Math.round((total / turnRows.length) * 10) / 10;
-    }
-  }
+  const won = winRows.rows[0];
+  const mostCommonWincon = won?.wincon ?? null;
+  const timedWins = Number(won?.timed_wins ?? 0);
+  const avgWinTurn = timedWins > 0 ? Math.round((Number(won.turns) / timedWins) * 10) / 10 : null;
 
   return {
     data: {
@@ -2070,24 +1912,18 @@ export async function getGlobalAggregates(): Promise<{ data: GlobalAggregates }>
       .where(matchScope),
 
     // Wincons from completed matches (draws have is_draw=true; exclude them).
-    db
-      .select({ winCondition: matchResults.winCondition })
-      .from(matchResults)
-      .innerJoin(matches, eq(matchResults.matchId, matches.id))
-      .where(and(matchScope, eq(matchResults.isDraw, false))),
+    db.execute<{ value: string; count: string }>(sql`
+      select win_condition as value, count(*) as count
+      from (
+        select match_results.win_condition, row_number() over () as n
+        from match_results inner join matches on match_results.match_id = matches.id
+        where ${and(matchScope, eq(matchResults.isDraw, false))}
+      ) x
+      group by win_condition order by count(*) desc, min(n) limit 1`),
 
-    // Every (deck → commander ids) pair touched by a participation, for commander
-    // plays + color identity aggregation.
-    db
-      .select({
-        deckId: participations.deckId,
-        commanderId1: decks.commanderId,
-        commanderId2: decks.commanderId2,
-      })
-      .from(participations)
-      .innerJoin(matches, eq(participations.matchId, matches.id))
-      .innerJoin(decks, eq(participations.deckId, decks.id))
-      .where(matchScope),
+    // Plays and distinct decks per commander pair, for commander plays + color
+    // identity aggregation.
+    commanderPlays(matchScope),
 
     // Commander damage events tagged to a source commander (sum of non-undone deltas).
     db
@@ -2105,33 +1941,29 @@ export async function getGlobalAggregates(): Promise<{ data: GlobalAggregates }>
       ))
       .groupBy(matchEvents.commanderIdSource),
 
-    // Winning participations with their match + deck (for fastest-commander avg turns).
-    db
-      .select({
-        participationId: participations.id,
-        matchId: participations.matchId,
-        commanderId1: decks.commanderId,
-        commanderId2: decks.commanderId2,
-      })
-      .from(participations)
-      .innerJoin(matches, eq(participations.matchId, matches.id))
-      .innerJoin(decks, eq(participations.deckId, decks.id))
-      .where(and(matchScope, eq(participations.result, 'win'))),
+    // Per commander pair: the winner's own turns across its won matches (for
+    // fastest-commander avg turns). Wins with no recorded turns are skipped.
+    db.execute<{ c1: string; c2: string | null; turns: string; wins: string }>(sql`
+      select c1, c2, sum(turns) as turns, count(*) as wins
+      from (
+        select decks.commander_id as c1, decks.commander_id_2 as c2, t.turns, row_number() over () as n
+        from participations
+        inner join matches on participations.match_id = matches.id
+        inner join decks on participations.deck_id = decks.id
+        inner join (
+          select match_id, participation_id, count(*) as turns from match_events
+          where event_type = 'turn_passed' and not is_undone group by match_id, participation_id
+        ) t on t.participation_id = participations.id and t.match_id = participations.match_id
+        where ${and(matchScope, eq(participations.result, 'win'))}
+      ) x
+      group by c1, c2 order by min(n)`),
   ]);
 
   const totalMatchCount = Number(totalMatchRows[0]?.total ?? 0);
 
   // ── Top wincon ───────────────────────────────────────────────────────────
-  let topWincon: { value: string; count: number } | null = null;
-  if (winconRows.length > 0) {
-    const wcMap = new Map<string, number>();
-    for (const r of winconRows) {
-      wcMap.set(r.winCondition, (wcMap.get(r.winCondition) ?? 0) + 1);
-    }
-    for (const [value, c] of wcMap) {
-      if (!topWincon || c > topWincon.count) topWincon = { value, count: c };
-    }
-  }
+  const wincon = winconRows.rows[0];
+  const topWincon = wincon ? { value: wincon.value, count: Number(wincon.count) } : null;
 
   // ── Top commander (plays across all participations) ──────────────────────
   const cmdPlayMap = new Map<string, number>();
@@ -2143,15 +1975,17 @@ export async function getGlobalAggregates(): Promise<{ data: GlobalAggregates }>
     ),
   );
   const touchedCmdObjects = touchedCmdIds.length > 0
-    ? await db.select().from(commanders).where(inArray(commanders.id, touchedCmdIds))
+    ? await db
+        .select({ id: commanders.id, colorIdentity: commanders.colorIdentity })
+        .from(commanders)
+        .where(inArray(commanders.id, touchedCmdIds))
     : [];
   const cmdColorMap = new Map(touchedCmdObjects.map((c) => [c.id, c.colorIdentity]));
-  const cmdObjectMap = new Map(touchedCmdObjects.map((c) => [c.id, c]));
 
   for (const r of deckCommanderRows) {
     for (const cid of [r.commanderId1, r.commanderId2]) {
       if (!cid) continue;
-      cmdPlayMap.set(cid, (cmdPlayMap.get(cid) ?? 0) + 1);
+      cmdPlayMap.set(cid, (cmdPlayMap.get(cid) ?? 0) + r.plays);
     }
   }
 
@@ -2161,15 +1995,8 @@ export async function getGlobalAggregates(): Promise<{ data: GlobalAggregates }>
   // A commander whose identity is BG contributes 1 to "BG"; a separate
   // commander whose identity is BGR contributes 1 to "BGR" — BG is NOT
   // bumped by the BGR deck, they're independent buckets.
-  const seenDecks = new Map<string, [string, string | null]>();
-  for (const r of deckCommanderRows) {
-    if (!seenDecks.has(r.deckId)) {
-      seenDecks.set(r.deckId, [r.commanderId1, r.commanderId2]);
-    }
-  }
-
   const colorTally = new Map<string, number>();
-  for (const [, [c1, c2]] of seenDecks) {
+  for (const { commanderId1: c1, commanderId2: c2, decks: deckCount } of deckCommanderRows) {
     const set = new Set<string>();
     for (const cid of [c1, c2]) {
       if (!cid) continue;
@@ -2179,7 +2006,7 @@ export async function getGlobalAggregates(): Promise<{ data: GlobalAggregates }>
       (a, b) => (WUBRG_ORDER[a] ?? 99) - (WUBRG_ORDER[b] ?? 99),
     );
     const key = sorted.length > 0 ? sorted.join('') : 'C';
-    colorTally.set(key, (colorTally.get(key) ?? 0) + 1);
+    colorTally.set(key, (colorTally.get(key) ?? 0) + deckCount);
   }
 
   let topCommanderEntry: { commanderId: string; count: number } | null = null;
@@ -2203,68 +2030,37 @@ export async function getGlobalAggregates(): Promise<{ data: GlobalAggregates }>
 
   // ── Fastest commander (by avg winning-turn count) ───────────────────────
   let fastestEntry: { commanderId: string; avgTurns: number; wins: number } | null = null;
-  if (winningRows.length > 0) {
-    const winningPIds = winningRows.map((r) => r.participationId);
-    const winningMatchIds = Array.from(new Set(winningRows.map((r) => r.matchId)));
-
-    const turnRows = winningPIds.length > 0
-      ? await db
-          .select({
-            matchId: matchEvents.matchId,
-            turns: count(matchEvents.id),
-          })
-          .from(matchEvents)
-          .where(and(
-            inArray(matchEvents.matchId, winningMatchIds),
-            inArray(matchEvents.participationId, winningPIds),
-            eq(matchEvents.eventType, 'turn_passed'),
-            eq(matchEvents.isUndone, false),
-          ))
-          .groupBy(matchEvents.matchId)
-      : [];
-
-    const turnsByMatch = new Map<string, number>();
-    for (const r of turnRows) {
-      turnsByMatch.set(r.matchId, Number(r.turns ?? 0));
+  // Partners counted separately.
+  const perCmd = new Map<string, { total: number; wins: number }>();
+  for (const r of winningRows.rows) {
+    for (const cid of [r.c1, r.c2]) {
+      if (!cid) continue;
+      const cur = perCmd.get(cid) ?? { total: 0, wins: 0 };
+      cur.total += Number(r.turns);
+      cur.wins += Number(r.wins);
+      perCmd.set(cid, cur);
     }
-
-    // Group winning matches by primary commander (partners counted separately).
-    const perCmd = new Map<string, { total: number; wins: number }>();
-    for (const r of winningRows) {
-      const t = turnsByMatch.get(r.matchId);
-      if (t == null || t <= 0) continue; // skip wins with no recorded turns
-      for (const cid of [r.commanderId1, r.commanderId2]) {
-        if (!cid) continue;
-        const cur = perCmd.get(cid) ?? { total: 0, wins: 0 };
-        cur.total += t;
-        cur.wins += 1;
-        perCmd.set(cid, cur);
-      }
-    }
-
-    for (const [commanderId, { total, wins }] of perCmd) {
-      if (wins < 2) continue; // noise filter
-      const avg = total / wins;
-      if (!fastestEntry || avg < fastestEntry.avgTurns) {
-        fastestEntry = { commanderId, avgTurns: avg, wins };
-      }
+  }
+  for (const [commanderId, { total, wins }] of perCmd) {
+    if (wins < 2) continue; // noise filter
+    const avg = total / wins;
+    if (!fastestEntry || avg < fastestEntry.avgTurns) {
+      fastestEntry = { commanderId, avgTurns: avg, wins };
     }
   }
 
-  // ── Resolve missing commander objects (damage/fastest may reference cmds
-  //    outside the plays set if they were tagged mid-match but deck changed)
-  const missingCmdIds = [
-    topDamageEntry?.commanderId,
-    fastestEntry?.commanderId,
-  ].filter((id): id is string => !!id && !cmdObjectMap.has(id));
-
-  if (missingCmdIds.length > 0) {
-    const extra = await db
-      .select()
-      .from(commanders)
-      .where(inArray(commanders.id, missingCmdIds));
-    for (const c of extra) cmdObjectMap.set(c.id, c);
-  }
+  // ── The full commander objects, only for the ones shown ─────────────────
+  const shownCmdIds = [
+    ...new Set(
+      [topCommanderEntry?.commanderId, topDamageEntry?.commanderId, fastestEntry?.commanderId].filter(
+        (id): id is string => !!id,
+      ),
+    ),
+  ];
+  const shownCmds = shownCmdIds.length
+    ? await db.select().from(commanders).where(inArray(commanders.id, shownCmdIds))
+    : [];
+  const cmdObjectMap = new Map(shownCmds.map((c) => [c.id, c]));
 
   // ── Top color identity ──────────────────────────────────────────────────
   let topColor: { colors: string[]; count: number } | null = null;
@@ -2382,6 +2178,25 @@ export type GetPodHighlightsResult = { data: PodHighlights };
 
 const TOP_WINNER_MIN_MATCHES = 3;
 
+/** The scope's non-undone events in log order, as a CTE named `ev`: the rotation of play each falls in, and its effect on life. */
+function lifeEvents(scope: SQL | undefined): SQL {
+  return sql`ev as (
+    select e.match_id, e.participation_id, e.seconds,
+      e.n, 1 + sum(e.is_turn) over (partition by e.match_id order by e.n rows unbounded preceding) as rotation,
+      case e.event_type when 'life_change' then e.delta when 'commander_damage' then -e.delta end as life,
+      case e.event_type when 'life_change' then -e.delta end as life_loss,
+      case e.event_type when 'commander_damage' then e.delta end as commander_hit
+    from (
+      select match_events.match_id, match_events.participation_id, match_events.event_type, match_events.delta,
+        case when match_events.event_type = 'turn_passed' then match_events.turn_duration_seconds end as seconds,
+        case when match_events.event_type = 'turn_passed' then 1 else 0 end as is_turn,
+        row_number() over (partition by match_events.match_id order by match_events.created_at, match_events.id) as n
+      from match_events inner join matches on matches.id = match_events.match_id
+      where ${and(scope, eq(matchEvents.isUndone, false))}
+    ) e
+  )`;
+}
+
 /**
  * Compute Stats-screen highlights for either a pod or the caller's personal
  * scope. Returns nulls for any highlight that doesn't have enough data yet
@@ -2409,11 +2224,11 @@ export async function getPodHighlights(
     totalTimeRows,
     winconRows,
     biggestHitRows,
-    lossOrderRows,
+    lossStreakRows,
     healLostRows,
     longestMatchRows,
-    rawEventRows,
-    playerCountPerMatchRows,
+    swingRows,
+    turnRows,
   ] = await Promise.all([
     // Total completed matches in the pod — drives the leading "Total Pod Matches" slide.
     db
@@ -2499,17 +2314,27 @@ export async function getPodHighlights(
       .orderBy(desc(matchEvents.delta))
       .limit(1),
 
-    // All participations in pod-completed matches, ordered for streak computation.
-    db
-      .select({
-        playerId: participations.playerId,
-        result: participations.result,
-        createdAt: matches.createdAt,
-      })
-      .from(participations)
-      .innerJoin(matches, eq(participations.matchId, matches.id))
-      .where(matchScope)
-      .orderBy(matches.createdAt),
+    // Each player's CURRENT loss streak: losses since their last result that
+    // was not a loss. A win or draw resets it. Highest first; between equals,
+    // whoever shows up first in the pod's history.
+    db.execute<{ player_id: string; streak: string }>(sql`
+      select player_id, count(*) filter (where broken = 0) as streak
+      from (
+        select player_id, first_seen, count(*) filter (where result is distinct from 'lose') over (
+          partition by player_id order by n desc rows unbounded preceding
+        ) as broken
+        from (
+          select *, min(n) over (partition by player_id) as first_seen
+          from (
+            select participations.player_id, participations.result,
+              row_number() over (order by matches.created_at) as n
+            from participations inner join matches on participations.match_id = matches.id
+            where ${matchScope}
+          ) a
+        ) b
+      ) c
+      group by player_id, first_seen
+      order by streak desc, first_seen limit 1`),
 
     // Per-player sum of healing (positive life_change deltas) and total pod
     // life lost (sum of negative life_change deltas, always returned as a
@@ -2563,46 +2388,44 @@ export async function getPodHighlights(
       ) - ${matches.createdAt}) desc`)
       .limit(1),
 
-    // Raw event stream — used for both the largest single-turn life swing
-    // and the average violent-turn computation. Ordered by match → time so
-    // a single pass can bracket events by turn_passed events on each
-    // participation.
-    db
-      .select({
-        matchId: matchEvents.matchId,
-        participationId: matchEvents.participationId,
-        eventType: matchEvents.eventType,
-        delta: matchEvents.delta,
-        turnDurationSeconds: matchEvents.turnDurationSeconds,
-        createdAt: matchEvents.createdAt,
-      })
-      .from(matchEvents)
-      .innerJoin(matches, eq(matches.id, matchEvents.matchId))
-      .where(and(matchScope, eq(matchEvents.isUndone, false)))
-      .orderBy(matchEvents.matchId, matchEvents.createdAt),
+    // Largest life swing of one player within one rotation of play.
+    //
+    // A "rotation" is one player's active turn, demarcated by the match-wide
+    // turn_passed sequence (events before any turn_passed are in rotation 1).
+    // Bucketing by the receiver's OWN turn count is wrong: it lumps damage
+    // taken on another player's turn into the receiver's previous turn window
+    // whenever the receiver doesn't live to start their next turn.
+    // Example: Faisan heals +3 +3 on his turn, Gabo's turn starts, Gabo hits
+    // him for -34 and he dies: the swing is -34, not -28.
+    //
+    // Both life_change AND commander_damage contribute (cmd_damage delta is
+    // stored positive but subtracts from life, so it is negated). The swing is
+    // the running total at its furthest from zero, first one reached on ties.
+    db.execute<{ match_id: string; participation_id: string; swing: string; rotation: string; players: string }>(sql`
+      with ${lifeEvents(matchScope)}
+      select x.match_id, x.participation_id, x.swing, x.rotation,
+        (select count(*) from participations p where p.match_id = x.match_id) as players
+      from (
+        select match_id, participation_id, rotation, n,
+          sum(life) over (partition by match_id, participation_id, rotation order by n rows unbounded preceding) as swing
+        from ev where life is not null
+      ) x
+      order by abs(x.swing) desc, x.match_id, x.n limit 1`),
 
-    // Per-match participation count. Used to convert the global rotation
-    // counter (every turn_passed event increments it) into a "round" the
-    // players think in (= active player's turn number, since players take
-    // turns in clockwise order so round ≈ ceil(rotation / playerCount)).
-    db
-      .select({
-        matchId: participations.matchId,
-        players: count(participations.id),
-      })
-      .from(participations)
-      .innerJoin(matches, eq(matches.id, participations.matchId))
-      .where(matchScope)
-      .groupBy(participations.matchId),
+    // Two pod-wide averages over the same events:
+    //  - the first "violent" rotation of each match (life_change <= -8 OR
+    //    commander_damage >= 5), as a round: players think in rounds
+    //    (everyone's turn N), so rotation / players, rounded up;
+    //  - the length of a turn. The duration on a turn_passed event belongs to
+    //    the OUTGOING player; for the pod-wide average that doesn't matter.
+    db.execute<{ violent_rounds: string | null; violent_matches: string; seconds: string | null; timed_turns: string }>(sql`
+      with ${lifeEvents(matchScope)}, violent as (
+        select greatest(1, ceil(min(ev.rotation)::numeric / greatest(1, (select count(*) from participations p where p.match_id = ev.match_id)))) as round
+        from ev where life_loss >= 8 or commander_hit >= 5 group by ev.match_id
+      )
+      select (select sum(round) from violent) as violent_rounds, (select count(*) from violent) as violent_matches,
+        sum(ev.seconds) as seconds, count(ev.seconds) as timed_turns from ev`),
   ]);
-
-  const playerCountByMatch = new Map<string, number>(
-    playerCountPerMatchRows.map((r) => [r.matchId, Number(r.players ?? 1)]),
-  );
-  const rotationToRound = (matchId: string, rotation: number): number => {
-    const n = playerCountByMatch.get(matchId) ?? 1;
-    return Math.max(1, Math.ceil(rotation / n));
-  };
 
   // ── Most active + top winner ───────────────────────────────────────────────
   let mostActiveRow: { playerId: string; total: number } | null = null;
@@ -2672,25 +2495,12 @@ export async function getPodHighlights(
     hitDealerPid = dealer?.participationId ?? null;
   }
 
-  // ── Current loss streak (per-player ACTIVE run as of most recent match) ──
-  // Walk the chronologically-ordered participations, increment on every loss
-  // and RESET to zero on any win/draw. At the end of the walk the run map
-  // holds each player's CURRENT (not historic) streak. We pick the highest.
-  const runsByPlayer = new Map<string, number>();
-  for (const r of lossOrderRows) {
-    if (r.result === 'lose') {
-      runsByPlayer.set(r.playerId, (runsByPlayer.get(r.playerId) ?? 0) + 1);
-    } else {
-      runsByPlayer.set(r.playerId, 0);
-    }
-  }
-  let lossStreakRow: { playerId: string; streak: number } | null = null;
-  for (const [playerId, streak] of runsByPlayer) {
-    if (streak < 2) continue; // skip ties / single losses to avoid noise
-    if (!lossStreakRow || streak > lossStreakRow.streak) {
-      lossStreakRow = { playerId, streak };
-    }
-  }
+  // ── Current loss streak ───────────────────────────────────────────────────
+  // Skip ties / single losses to avoid noise.
+  const topStreak = lossStreakRows.rows[0];
+  const lossStreakRow = topStreak && Number(topStreak.streak) >= 2
+    ? { playerId: topStreak.player_id, streak: Number(topStreak.streak) }
+    : null;
 
   // ── Healed + life-lost aggregation ────────────────────────────────────────
   // healLostRows already groups per player. healed is the positive sum,
@@ -2709,109 +2519,27 @@ export async function getPodHighlights(
   // ── Longest match ─────────────────────────────────────────────────────────
   const longestMatchSeconds = Number(longestMatchRows[0]?.seconds ?? 0);
 
-  // ── Single-pass scan over raw events for swing + violent-turn ─────────────
-  // For each receiver participation we track the cumulative life delta
-  // *per rotation of play* — where a "rotation" is one player's active
-  // turn, demarcated by the global turn_passed sequence. Bucketing by
-  // the receiver's OWN turn count is wrong: it lumps damage taken on
-  // another player's turn into the receiver's previous turn window
-  // whenever the receiver doesn't live to start their next turn.
-  // Example: Faisan heals +3 +3 on his turn, Gabo's turn starts, Gabo
-  // hits him for -34 and he dies. Under the old rule everything went
-  // into Faisan:9 = -28; under the new rule the heals stay in
-  // Faisan:9 = +6 and the -34 lands in Faisan:10 = -34, giving the
-  // correct swing of -34.
-  //
-  // Both life_change AND commander_damage contribute (cmd_damage delta
-  // is stored positive but subtracts from life via the participation
-  // snapshot, so we negate it).
-  //
-  // The earliest rotation in each match where any "violent" event
-  // happens (life_change <= -8 OR commander_damage >= 5) feeds the
-  // average-violent-turn average.
-  // `turn` here is the GLOBAL ROTATION at the time of the swing; we
-  // convert to a player-round at return time using playerCountByMatch.
-  let largestSwingRow: { matchId: string; participationId: string; swing: number; turn: number } | null = null;
-  const firstViolentTurnByMatch = new Map<string, number>();
-  const turnDeltas = new Map<string, number>(); // `${pid}:${rotation}` → cumulative life delta
-  let globalRotation = 1;
-  let lastMatchId: string | null = null;
-
-  // Avg turn time across all completed turns in scope. Duration on a
-  // turn_passed event belongs to the OUTGOING player — we don't need
-  // to know who that is for the pod-wide average; we just sum durations
-  // and divide by the count of timed turns.
-  let turnDurationTotal = 0;
-  let turnDurationCount = 0;
-
-  for (const e of rawEventRows) {
-    // Reset per-match state when matchId rolls over. The new match
-    // starts at rotation 1 (events before any turn_passed bucket into 1).
-    if (e.matchId !== lastMatchId) {
-      turnDeltas.clear();
-      globalRotation = 1;
-      lastMatchId = e.matchId;
-    }
-
-    if (e.eventType === 'turn_passed') {
-      // A turn just ended → the next rotation begins for the player
-      // taking the new turn. Increment regardless of whose turn it is.
-      globalRotation += 1;
-      if (typeof e.turnDurationSeconds === 'number') {
-        turnDurationTotal += e.turnDurationSeconds;
-        turnDurationCount += 1;
+  // ── Life swing, first violent turn, average turn time ────────────────────
+  const swing = swingRows.rows[0];
+  const largestSwingRow = swing
+    ? {
+        participationId: swing.participation_id,
+        swing: Number(swing.swing),
+        // The round (active player's turn N), not the match-wide rotation.
+        turn: Math.max(1, Math.ceil(Number(swing.rotation) / Math.max(1, Number(swing.players)))),
       }
-      continue;
-    }
+    : null;
 
-    const rotation = globalRotation;
-    const key = `${e.participationId}:${rotation}`;
-
-    if (e.eventType === 'life_change') {
-      const next = (turnDeltas.get(key) ?? 0) + e.delta;
-      turnDeltas.set(key, next);
-      if (
-        !largestSwingRow ||
-        Math.abs(next) > Math.abs(largestSwingRow.swing)
-      ) {
-        largestSwingRow = { matchId: e.matchId, participationId: e.participationId, swing: next, turn: rotation };
-      }
-      if (e.delta <= -8 && !firstViolentTurnByMatch.has(e.matchId)) {
-        firstViolentTurnByMatch.set(e.matchId, rotation);
-      }
-    } else if (e.eventType === 'commander_damage') {
-      const next = (turnDeltas.get(key) ?? 0) - e.delta;
-      turnDeltas.set(key, next);
-      if (
-        !largestSwingRow ||
-        Math.abs(next) > Math.abs(largestSwingRow.swing)
-      ) {
-        largestSwingRow = { matchId: e.matchId, participationId: e.participationId, swing: next, turn: rotation };
-      }
-      if (e.delta >= 5 && !firstViolentTurnByMatch.has(e.matchId)) {
-        firstViolentTurnByMatch.set(e.matchId, rotation);
-      }
-    }
-  }
-
-  // Convert each match's "first violent rotation" to a round before
-  // averaging — players think in rounds (everyone's turn N), not in
-  // global rotation counts which scale with pod size.
-  let avgViolentTurn: number | null = null;
-  if (firstViolentTurnByMatch.size > 0) {
-    const rounds: number[] = [];
-    for (const [matchId, rotation] of firstViolentTurnByMatch) {
-      rounds.push(rotationToRound(matchId, rotation));
-    }
-    const sum = rounds.reduce((a, b) => a + b, 0);
-    avgViolentTurn = Math.round(sum / rounds.length);
-  }
-
-  // Pod-wide average turn time, in seconds. Null when no timed turns have
-  // been recorded yet (pre-feature matches, or matches with no completed
-  // turn_passed events).
-  const avgTurnTimeSeconds: number | null = turnDurationCount > 0
-    ? Math.round(turnDurationTotal / turnDurationCount)
+  const averages = turnRows.rows[0];
+  const violentMatches = Number(averages?.violent_matches ?? 0);
+  const avgViolentTurn: number | null = violentMatches > 0
+    ? Math.round(Number(averages.violent_rounds) / violentMatches)
+    : null;
+  // Null when no timed turns have been recorded yet (pre-feature matches, or
+  // matches with no completed turn_passed events).
+  const timedTurns = Number(averages?.timed_turns ?? 0);
+  const avgTurnTimeSeconds: number | null = timedTurns > 0
+    ? Math.round(Number(averages.seconds) / timedTurns)
     : null;
 
   // ── Resolve player + deck + commander objects in one pass each ────────────
@@ -2917,10 +2645,7 @@ export async function getPodHighlights(
             const part = hitPartMap.get(largestSwingRow.participationId);
             const player = part ? playerMap.get(part.playerId) : null;
             if (!player) return null;
-            // turn here is reported as the round (active player's turn N),
-            // not the global rotation — matches player intuition.
-            const round = rotationToRound(largestSwingRow.matchId, largestSwingRow.turn);
-            return { player, swing: largestSwingRow.swing, turn: round };
+            return { player, swing: largestSwingRow.swing, turn: largestSwingRow.turn };
           })()
         : null,
       longest_match_seconds: Math.round(longestMatchSeconds),

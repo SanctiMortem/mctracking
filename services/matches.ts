@@ -7,7 +7,7 @@
  * MATCH-002, MATCH-003, MATCH-004 (EPIC-02)
  * HIST-001 (EPIC-04) — listMatches
  */
-import { and, asc, count, desc, eq, gte, inArray, isNull, lte, ne, or } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, inArray, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import { db } from '@/services/db';
@@ -32,7 +32,7 @@ import { matchEventsCore, withNoKiller } from '@/db/matchEventsCore';
 import type { Commander, Deck, Match, MatchEvent, MatchResult, Participation, Player } from '@/db/index';
 import type { MatchLayout } from '@/db/schema';
 import { loadDeathKillers } from '@/services/deathKillers';
-import { loadGroupIds, loadNewestUndoGroup } from '@/services/matchEventGroups';
+import { loadGroupIds } from '@/services/matchEventGroups';
 import type { DeathKillerEntry } from '@/services/killedBy';
 import { dateToBound } from '@/services/matchHistory';
 
@@ -73,8 +73,8 @@ async function isSeatedAt(userId: string, matchId: string): Promise<boolean> {
  * player who took part in it. Broader than `canManageMatch` on purpose —
  * a participant who doesn't own the match can still watch it.
  *
- * Single source of truth for match visibility; `getMatchById` and
- * `getMatchSyncState` both defer to it so the two can't drift apart.
+ * The rule for match visibility. `getMatchSyncState` repeats it inside its one
+ * statement: change both together.
  */
 export async function canViewMatch(userId: string, match: Match, matchId: string): Promise<boolean> {
   if (match.createdBy === userId) return true;
@@ -582,8 +582,8 @@ export type MatchSyncState = {
    * Only present when the caller asked for it (`?killers=1`), so devices
    * without the Labs switch cost and risk nothing extra per poll.
    *   array      the selections
-   *   null       the killer columns are not in this database yet
-   *   left out   not asked for, or reading them failed this time
+   *   null       the killer columns are not in this database yet (older servers)
+   *   left out   not asked for
    */
   deathKillers?: DeathKillerEntry[] | null;
   /**
@@ -592,118 +592,122 @@ export type MatchSyncState = {
    * yet" apart from "the server says this was undone elsewhere".
    */
   syncedAt: string;
+  /**
+   * Fingerprint of everything above except `syncedAt`. A client that sends it
+   * back (`?since=`) gets `MatchSyncUnchanged` while nothing has changed.
+   * Absent on an older server.
+   */
+  version?: string;
 };
 
+/** The answer to `?since=<version>` when the state is still that version. */
+export type MatchSyncUnchanged = { unchanged: true; version: string; syncedAt: string };
+
 export type GetMatchSyncStateResult =
-  | { data: MatchSyncState }
+  | { data: MatchSyncState | MatchSyncUnchanged }
   | { notFound: true };
 
+const isoTime = (column: string) => sql.raw(`to_char(${column}, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`);
+
+/**
+ * One statement, because it runs every few seconds per device: Neon bills the
+ * bytes of each answer, and one row costs a fraction of six result sets with
+ * their column descriptions. The database builds the state, takes its
+ * fingerprint, and sends the state only when it differs from `since`, so a
+ * change can never be missed: the comparison is over the state itself.
+ *
+ * Who may see it: the same rule as `canViewMatch` (creator, pod member, or
+ * the account player who took part). Keep the two in step.
+ */
 export async function getMatchSyncState(
   userId: string,
   matchId: string,
-  options: { includeKillers?: boolean } = {},
+  options: { includeKillers?: boolean; since?: string | null } = {},
 ): Promise<GetMatchSyncStateResult> {
-  const [match] = await db
-    .select()
-    .from(matches)
-    .where(eq(matches.id, matchId))
-    .limit(1);
-
-  if (!match) return { notFound: true };
-  if (!(await canViewMatch(userId, match, matchId))) return { notFound: true };
-
-  // Filter by event type in SQL. A long game accumulates hundreds of
-  // life_change rows but only one turn_passed per turn, so this keeps the
-  // per-poll read small. neon-http has no transactions; these are independent
-  // reads, so a Promise.all is safe (same pattern as getMatchById).
-  // The killer read is last and cannot reject (it catches its own errors), so
-  // it can neither fail this Promise.all nor change the four reads before it.
-  const [participationRows, turnRows, deathRows, undoableRows, killers, undoTarget] = await Promise.all([
-    db
-      .select({
-        id: participations.id,
-        lifeTotal: participations.lifeTotal,
-        poisonCounters: participations.poisonCounters,
-        commanderDamage: participations.commanderDamage,
-      })
-      .from(participations)
-      .where(eq(participations.matchId, matchId)),
-    db
-      .select({
-        participationId: matchEvents.participationId,
-        turnDurationSeconds: matchEvents.turnDurationSeconds,
-        createdAt: matchEvents.createdAt,
-      })
-      .from(matchEvents)
-      .where(
-        and(
-          eq(matchEvents.matchId, matchId),
-          eq(matchEvents.eventType, 'turn_passed'),
-          eq(matchEvents.isUndone, false),
-        ),
+  const { rows } = await db.execute<{ version: string; state: MatchSyncState | string | null }>(sql`
+    with m as (
+      select id, status from matches
+      where id = ${matchId} and (
+        created_by = ${userId}
+        or exists (select 1 from group_members g where g.group_id = matches.group_id and g.user_id = ${userId})
+        or exists (
+          select 1 from participations p join players pl on pl.id = p.player_id
+          where p.match_id = matches.id and pl.account_user_id = ${userId} and pl.deleted_at is null
+        )
       )
-      .orderBy(asc(matchEvents.createdAt)),
-    // Deaths, and comebacks (a life change of 0, see services/comeback.ts).
-    db
-      .select({ participationId: matchEvents.participationId, eventType: matchEvents.eventType })
-      .from(matchEvents)
-      .where(
-        and(
-          eq(matchEvents.matchId, matchId),
-          or(
-            eq(matchEvents.eventType, 'player_died'),
-            and(eq(matchEvents.eventType, 'life_change'), eq(matchEvents.delta, 0)),
-          ),
-          eq(matchEvents.isUndone, false),
-        ),
-      ),
-    db
-      .select({ count: count() })
-      .from(matchEvents)
-      .where(and(eq(matchEvents.matchId, matchId), eq(matchEvents.isUndone, false))),
-    options.includeKillers ? loadDeathKillers(matchId) : null,
-    // Best-effort like the killers: a failure here must not fail the poll.
-    loadNewestUndoGroup(matchId).catch(() => null),
-  ]);
+    ), e as materialized (
+      select match_events.* from match_events join m on m.id = match_events.match_id where not is_undone
+    ), turns as (
+      -- The duration on a turn_passed event belongs to the OUTGOING player:
+      -- the participation on the previous one. The first turn has none.
+      select participation_id, turn_duration_seconds, created_at,
+        lag(participation_id) over (order by created_at, id) as outgoing,
+        row_number() over (order by created_at desc, id desc) as back
+      from e where event_type = 'turn_passed'
+    ), head as (
+      select id, debounce_group_id from e order by created_at desc, id desc limit 1
+    ), state as (
+      select jsonb_build_object(
+        'status', m.status,
+        'participations', (
+          select coalesce(jsonb_agg(jsonb_build_object(
+            'id', p.id, 'lifeTotal', p.life_total, 'poisonCounters', p.poison_counters, 'commanderDamage', p.commander_damage
+          ) order by p.created_at, p.id), '[]') from participations p where p.match_id = m.id),
+        'turnCounts', (
+          select coalesce(jsonb_object_agg(participation_id, n), '{}')
+          from (select participation_id, count(*) as n from turns group by participation_id) t),
+        'elapsed', (
+          select coalesce(jsonb_object_agg(outgoing, seconds), '{}')
+          from (
+            select outgoing, sum(turn_duration_seconds) as seconds from turns
+            where outgoing is not null and turn_duration_seconds is not null group by outgoing
+          ) t),
+        'lastActorId', (select participation_id from turns where back = 1),
+        'lastTurnPassedAt', (select ${isoTime('created_at')} from turns where back = 1),
+        'deadParticipationIds', (
+          select coalesce(jsonb_agg(participation_id order by at, participation_id), '[]')
+          from (select participation_id, min(created_at) as at from e where event_type = 'player_died' group by participation_id) d),
+        -- A comeback is a life change of 0, see services/comeback.ts.
+        'cameBackParticipationIds', (
+          select coalesce(jsonb_agg(participation_id order by at, participation_id), '[]')
+          from (select participation_id, min(created_at) as at from e where event_type = 'life_change' and delta = 0 group by participation_id) d),
+        'undoableEventCount', (select count(*) from e),
+        -- The newest event and the rest of its flush (services/undoGroups.ts).
+        'undoTarget', (
+          select coalesce(jsonb_agg(jsonb_build_object(
+            'id', e.id, 'matchId', e.match_id, 'participationId', e.participation_id, 'eventType', e.event_type,
+            'delta', e.delta, 'commanderIdSource', e.commander_id_source, 'isUndone', e.is_undone,
+            'turnDurationSeconds', e.turn_duration_seconds, 'createdAt', ${isoTime('e.created_at')},
+            'debounceGroupId', e.debounce_group_id,
+            'killerParticipationId', null, 'killerCommanderId', null, 'deathCause', null
+          ) order by date_trunc('milliseconds', e.created_at), e.id), '[]')
+          from e join head on e.id = head.id or e.debounce_group_id = head.debounce_group_id)
+      ) ${
+        options.includeKillers
+          ? sql`|| jsonb_build_object('deathKillers', (
+          -- Each dead player's LATEST death, oldest first (latestDeathPerParticipation).
+          select coalesce(jsonb_agg(jsonb_build_object(
+            'participationId', participation_id, 'deathCause', death_cause,
+            'killerParticipationId', killer_participation_id, 'killerCommanderId', killer_commander_id
+          ) order by created_at, id), '[]')
+          from (
+            select distinct on (participation_id) * from e where event_type = 'player_died'
+            order by participation_id, created_at desc, id desc
+          ) d))`
+          : sql``
+      } as body from m
+    )
+    select md5(body::text) as version,
+      case when md5(body::text) = ${options.since ?? ''} then null else body end as state
+    from state`);
 
-  // Same pairing rule as the match detail screen: the duration recorded on a
-  // turn_passed event belongs to the OUTGOING player — the participation on
-  // the previous turn_passed. The first turn has no prior actor.
-  const turnCounts: Record<string, number> = {};
-  const elapsed: Record<string, number> = {};
-  let prevTurnPassedBy: string | null = null;
+  const row = rows[0];
+  if (!row) return { notFound: true };
 
-  for (const row of turnRows) {
-    turnCounts[row.participationId] = (turnCounts[row.participationId] ?? 0) + 1;
-    if (prevTurnPassedBy && typeof row.turnDurationSeconds === 'number') {
-      elapsed[prevTurnPassedBy] = (elapsed[prevTurnPassedBy] ?? 0) + row.turnDurationSeconds;
-    }
-    prevTurnPassedBy = row.participationId;
-  }
-
-  const idsOf = (rows: { participationId: string }[]) => Array.from(new Set(rows.map((r) => r.participationId)));
-  const lastTurn = turnRows.length > 0 ? turnRows[turnRows.length - 1] : null;
-
-  return {
-    data: {
-      status: match.status,
-      participations: participationRows,
-      turnCounts,
-      elapsed,
-      lastActorId: lastTurn?.participationId ?? null,
-      lastTurnPassedAt: lastTurn ? new Date(lastTurn.createdAt).toISOString() : null,
-      deadParticipationIds: idsOf(deathRows.filter((r) => r.eventType !== 'life_change')),
-      cameBackParticipationIds: idsOf(deathRows.filter((r) => r.eventType === 'life_change')),
-      undoableEventCount: undoableRows[0]?.count ?? 0,
-      ...(undoTarget ? { undoTarget } : {}),
-      ...(killers?.status === 'ok'
-        ? { deathKillers: killers.entries }
-        : killers?.status === 'unavailable'
-          ? { deathKillers: null }
-          : {}),
-      syncedAt: new Date().toISOString(),
-    },
-  };
+  const syncedAt = new Date().toISOString();
+  if (row.state === null) return { data: { unchanged: true, version: row.version, syncedAt } };
+  const state = typeof row.state === 'string' ? (JSON.parse(row.state) as MatchSyncState) : row.state;
+  return { data: { ...state, syncedAt, version: row.version } };
 }
 
 /**
@@ -913,53 +917,23 @@ export async function listMatches(
   // Pod scope: show all pod matches (the route has checked membership)
   // Personal scope: show matches where the user's account player participated
   //   OR matches the user created (covers guest-player-only matches)
-  let personalMatchIds: string[] | null = null;
-  if (!groupId) {
-    // Find the user's account player
-    const [accountPlayer] = await db
-      .select({ id: players.id })
-      .from(players)
-      .where(and(eq(players.accountUserId, userId), isNull(players.deletedAt)))
-      .limit(1);
-
-    if (accountPlayer) {
-      // Matches where the account player participated
-      const participatedRows = await db
-        .select({ matchId: participations.matchId })
-        .from(participations)
-        .where(eq(participations.playerId, accountPlayer.id))
-        .groupBy(participations.matchId);
-      const participatedIds = participatedRows.map((r) => r.matchId);
-
-      // Also include matches the user created (guest-player matches)
-      const createdRows = await db
-        .select({ id: matches.id })
-        .from(matches)
-        .where(eq(matches.createdBy, userId));
-      const createdIds = createdRows.map((r) => r.id);
-
-      personalMatchIds = [...new Set([...participatedIds, ...createdIds])];
-    } else {
-      // No account player — fall back to created-by only
-      const createdRows = await db
-        .select({ id: matches.id })
-        .from(matches)
-        .where(eq(matches.createdBy, userId));
-      personalMatchIds = createdRows.map((r) => r.id);
-    }
-
-    if (personalMatchIds.length === 0) {
-      return { data: { matches: [], total: 0, limit, offset, has_more: false } };
-    }
-  }
-
   const matchConditions = [
     ne(matches.status, 'in_progress'),
     // Virtual table games are a Labs test: kept out of history until the feature is done.
     ne(matches.mode, 'table'),
     groupId
       ? eq(matches.groupId, groupId)
-      : inArray(matches.id, personalMatchIds!),
+      : or(
+          eq(matches.createdBy, userId),
+          inArray(
+            matches.id,
+            db
+              .select({ matchId: participations.matchId })
+              .from(participations)
+              .innerJoin(players, eq(participations.playerId, players.id))
+              .where(and(eq(players.accountUserId, userId), isNull(players.deletedAt))),
+          ),
+        ),
     result === 'abandoned' ? eq(matches.status, 'abandoned') : undefined,
     dateFrom ? gte(matches.endedAt, new Date(dateFrom)) : undefined,
     dateTo ? lte(matches.endedAt, dateToBound(dateTo)) : undefined,
@@ -1042,10 +1016,8 @@ export async function listMatches(
   const matchIds = matchRows.map((m) => m.id);
 
   // ── Step 5: Load participations for the paginated match IDs ──
-  // Reuses same join pattern as getMatchById (partners via left join on commander2)
-  const c1 = alias(commanders, 'commander1');
-  const c2 = alias(commanders, 'commander2');
-
+  // The commanders come on their own: a page repeats the same few decks, and
+  // their art addresses are the longest thing on a row.
   const partRows = await db
     .select({
       id: participations.id,
@@ -1059,23 +1031,34 @@ export async function listMatches(
       createdAt: participations.createdAt,
       playerName: players.name,
       deckName: decks.name,
-      c1Id: c1.id,
-      c1Name: c1.name,
-      c1ColorIdentity: c1.colorIdentity,
-      c1ArtCrop: c1.artCrop,
-      c1IsPartner: c1.isPartner,
-      c2Id: c2.id,
-      c2Name: c2.name,
-      c2ColorIdentity: c2.colorIdentity,
-      c2ArtCrop: c2.artCrop,
-      c2IsPartner: c2.isPartner,
+      commanderId: decks.commanderId,
+      commanderId2: decks.commanderId2,
     })
     .from(participations)
     .innerJoin(players, eq(participations.playerId, players.id))
     .innerJoin(decks, eq(participations.deckId, decks.id))
-    .innerJoin(c1, eq(decks.commanderId, c1.id))
-    .leftJoin(c2, eq(decks.commanderId2, c2.id))
     .where(inArray(participations.matchId, matchIds));
+
+  const pageCommanderIds = [
+    ...new Set(partRows.flatMap((r) => [r.commanderId, r.commanderId2]).filter((id): id is string => !!id)),
+  ];
+  const [commanderRows, resultRows] = await Promise.all([
+    pageCommanderIds.length > 0
+      ? db
+          .select({
+            id: commanders.id,
+            name: commanders.name,
+            colorIdentity: commanders.colorIdentity,
+            artCrop: commanders.artCrop,
+            isPartner: commanders.isPartner,
+          })
+          .from(commanders)
+          .where(inArray(commanders.id, pageCommanderIds))
+      : [],
+    // ── Step 6: match results for all returned IDs ──
+    db.select().from(matchResults).where(inArray(matchResults.matchId, matchIds)),
+  ]);
+  const commanderById = new Map(commanderRows.map((c) => [c.id, c]));
 
   const partsByMatchId = new Map<string, ParticipationDetail[]>();
   for (const row of partRows) {
@@ -1091,32 +1074,13 @@ export async function listMatches(
       createdAt: row.createdAt,
       player: { id: row.playerId, name: row.playerName },
       deck: { id: row.deckId, name: row.deckName },
-      commander: {
-        id: row.c1Id,
-        name: row.c1Name,
-        colorIdentity: row.c1ColorIdentity,
-        artCrop: row.c1ArtCrop,
-        isPartner: row.c1IsPartner,
-      },
-      commander2: row.c2Id !== null
-        ? {
-            id: row.c2Id,
-            name: row.c2Name!,
-            colorIdentity: row.c2ColorIdentity!,
-            artCrop: row.c2ArtCrop,
-            isPartner: row.c2IsPartner!,
-          }
-        : null,
+      commander: commanderById.get(row.commanderId)!,
+      commander2: (row.commanderId2 && commanderById.get(row.commanderId2)) || null,
     };
     if (!partsByMatchId.has(row.matchId)) partsByMatchId.set(row.matchId, []);
     partsByMatchId.get(row.matchId)!.push(detail);
   }
 
-  // ── Step 6: Load match results for all returned IDs ──
-  const resultRows = await db
-    .select()
-    .from(matchResults)
-    .where(inArray(matchResults.matchId, matchIds));
   const resultsByMatchId = new Map(resultRows.map((r) => [r.matchId, r]));
 
   // ── Step 7: Assemble response ──
