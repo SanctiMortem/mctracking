@@ -207,26 +207,36 @@ First judge and blind second reader agree on 202 of the 208 items read twice: th
 - **1:** right. **2:** wrong, text (unsure).
 - **My view:** wrong, text. What you get for not paying is half of what the choice turns on.
 
+**RULED (lead, 27 Dec 2026):** wrong, text: what you get if you don't pay is what the choice turns on.
+
 ### D-24 (R8c-067): Blasting Station, an old note printed again under a new question
 - **What happens:** the note "nothing there fits, so there is nothing to choose" is written once, when the untap trigger resolves with the Station already untapped; then it is true. While the Station is being activated the transcript prints it twice more, beside a target question with five choices.
 - **Checked:** the engine's whole list of notes holds it once at that point. A question leaves the last action's notes (`recent`) standing, and the staging kit prints them again. The table's two note banners (`notesToDo`, `notesChanged`) don't show this line at all; I haven't looked at the table on a phone.
 - **1:** right (unsure). **2:** wrong, text (unsure).
 - **My view:** right, with a repair all the same: a question should not carry the notes of the action before it.
 
+**RULED (lead, 27 Dec 2026):** right: the engine wrote the note once; the repeat is the transcript's. The repair is kept.
+
 ### D-25 (R8c-182): Etali offers three cards that can't be cast this turn
 - **What happens:** a lock stops all casting. Etali's trigger asks "cast any of them now without paying?" with three cards, takes all three, and only the notes after it say that none can be cast. The board is right.
 - **1:** right (unsure). **2:** wrong, text (unsure).
 - **My view:** wrong, text (608.2d: an option that can't be done isn't offered). Nothing on the board changes.
+
+**RULED (lead, 27 Dec 2026):** wrong, text: an option that can't be taken is offered as if it could, and the reason comes only afterwards.
 
 ### D-26 (R8a-202): backing out of the block question after a refused "no block"
 - **What happens:** a creature must block; "no block" is refused with its reason, rightly. When Opp then withdraws from the question, a note says the engine got stuck and the table should go on by hand, though the block can still be declared and is taken.
 - **1:** by hand (unsure). **2:** right, silent about the note.
 - **My view:** wrong, text: the note says something false. Neither reader called it that, so it is yours to say.
 
+**RULED (lead, 27 Dec 2026):** wrong, text: a note that says the engine is stuck when it isn't is a false statement, whether or not a reader marked it.
+
 ### D-27 (R8a-004, R8a-216): a side try let through unpaid with a note
 - **What happens:** the main line is right in both. In a try with no mana the engine lets the spell be cast and tells the player to pay by hand.
 - **1:** by hand (unsure). **2:** right.
 - **My view:** by hand, as the brief defines it. It leaves both rates' numerators alone.
+
+**RULED (lead, 27 Dec 2026):** by hand, both: a play let through with a note.
 
 ## Thirty undisputed scenes, picked at random (seed 20261226)
 
