@@ -10,6 +10,7 @@ they found, failing before its repair), `printedReads.test.ts` (no new read of a
 ```bash
 npx tsx rules/scripts/invariants/corpus.ts library --deep --shards 2             # the replay library
 npx tsx rules/scripts/invariants/corpus.ts stages --deep --every 6 --shards 2    # every staged interaction of the audit
+npx tsx rules/scripts/invariants/corpus.ts seams                                     # the staged seam scenes; `matrix`: the matrix
 npx tsx rules/scripts/invariants/corpus.ts focus --count 100 --seed 9001 --deep --every 4 --shards 2   # new games of small decks
 npx tsx rules/scripts/invariants/step.ts f-9126:64 2                             # look at one step (and the 2 before it)
 npx tsx rules/scripts/stability.ts                                               # the gate: runs them in its games too
@@ -121,6 +122,13 @@ others there is nothing) or about "each".
 **After round 6** (`docs/ENGINE_AUDIT.md`): the staged scenes of round 6 are in the corpus (59,112 steps). What they add is set up by hand: libraries cut short, a 0/0 and a planeswalker without counters put
 on the table. One check was too strict: an owner asked about the command zone early, with another question in between, counts as asked. The small-deck games found three faults, now repaired: mana spent that had
 kept a damaged creature indestructible, an attachment offered with nothing to attach, drawn cards not named after a forced discard.
+
+**After the seams work** (`docs/ENGINE_SEAMS.md`): the checks also run over the staged seam scenes (`corpus.ts seams`, 9,462 steps) and the matrix (`corpus.ts matrix`, 38,722 steps), and
+four checks of words were added. What they found, repaired: two triggers about different players that read the same, a control effect left on a card exiled with its player, a computer
+that tapped for mana what the same cost taps. Too strict, mended: the copy of a prepared creature's spell in exile (723.3a), the record a waiting trigger carries, priority after a spell cast as something
+else resolves (117.3b), a permanent that enters and dies in one step. Still said and standing: scenes put on the table by hand (an Aura on nothing, a 0/0, a planeswalker without counters, two legends)
+until the first thing happens; "stays in exile" said by an event that moves nothing (S-RZ-23); a list of names in alphabetical order, where the check's decoy sorts elsewhere (f-24068); the card a
+player had just cast in the open as they left the game (f-24011).
 
 **What is still reported, and why it stands**: five library scenes and R1-201 start from a table no game reaches, or differ in bookkeeping only. A few
 things can be begun and then not done (conspire with one creature, a mode whose cost can't be paid, "does an effect let you cast it?" answered no): the engine
