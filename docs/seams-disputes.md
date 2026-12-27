@@ -139,7 +139,7 @@ First judge and blind second reader agree on 196 of the 205 items read twice. Th
 
 ### D-15 (R7a-181): the reason given when a delayed exile does nothing
 - **Setup:** You: Whip of Erebos returned Tilonalli's Summoner, which made three Elementals with X = 3; You have the city's blessing.
-- **What happens:** the Elementals stay at the end step, rightly. Resolving the delayed ability, the engine notes: "Tilonalli's Summoner (delayed): what it was about isn't there any more, so nothing happens". Only one delayed ability resolved in that step (the Whip's found nothing of its own to do earlier), so the note is about the three tokens.
+- **What happens:** the Elementals stay at the end step, rightly. Resolving the delayed ability, the engine notes: "Tilonalli's Summoner (delayed): what it was about isn't there any more, so nothing happens". Only one delayed ability was on the stack in that end step, the one under the Summoner's name; the transcript doesn't say what became of the Whip's.
 - **1:** wrong, text (unsure): false reason, the tokens are there (603.7c, 702.131c). **2:** right.
 - **Repair if wrong:** say the condition that failed; name the ability by what made it.
 - **My view:** wrong, text: the tokens it speaks of are on the battlefield.
