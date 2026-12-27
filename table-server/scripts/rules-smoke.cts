@@ -15,9 +15,9 @@ const CARDS = [card('Opt', 'Instant', 'Scry 1.\nDraw a card.'), card('Shock', 'I
 const deck = (s: number) => ({ deckId: `d${s}`, name: `D${s}`, commanders: [], library: CARDS.map((def) => ({ def, quantity: 20 })) });
 const { applyPatch } = require('../../game/view');
 class Phone {
-  ws!: WebSocket; view: any = null; seat = -1; n = 0; waiters: any[] = []; lines: string[] = [];
+  ws!: WebSocket; view: any = null; seat = -1; n = 0; table = ''; waiters: any[] = []; lines: string[] = [];
   constructor(public user: string) {}
-  connect(id: string) { return new Promise<Msg>((res) => { this.ws = new WebSocket(`${BASE.replace('http', 'ws')}/t/${id}`); this.ws.onmessage = (e) => { const m = JSON.parse(String(e.data)); if (m.t === 'welcome') { this.view = m.view; this.seat = m.seat; } if (m.t === 'update' && this.view) this.view = applyPatch(this.view, m.patch); if (m.t === 'update') this.lines.push(...(m.lines ?? []).map((l: any) => l.text)); for (const w of [...this.waiters]) if (w.p(m)) { this.waiters.splice(this.waiters.indexOf(w), 1); w.r(m); } }; this.ws.onopen = () => { this.ws.send(JSON.stringify({ t: 'hello', token: `dev:${this.user}`, lastSeq: 0, device: this.user })); this.wait((m: Msg) => m.t === 'welcome').then(res); }; }); }
+  connect(id: string) { this.table = id; return new Promise<Msg>((res) => { this.ws = new WebSocket(`${BASE.replace('http', 'ws')}/t/${id}`); this.ws.onmessage = (e) => { const m = JSON.parse(String(e.data)); if (m.t === 'welcome') { this.view = m.view; this.seat = m.seat; } if (m.t === 'update' && this.view) this.view = applyPatch(this.view, m.patch); if (m.t === 'update') this.lines.push(...(m.lines ?? []).map((l: any) => l.text)); for (const w of [...this.waiters]) if (w.p(m)) { this.waiters.splice(this.waiters.indexOf(w), 1); w.r(m); } }; this.ws.onopen = () => { this.ws.send(JSON.stringify({ t: 'hello', token: `dev:${this.user}`, lastSeq: 0, device: this.user })); this.wait((m: Msg) => m.t === 'welcome').then(res); }; }); }
   wait(p: (m: Msg) => boolean) { return new Promise<Msg>((r, j) => { const t = setTimeout(() => j(new Error('timeout')), 5000); this.waiters.push({ p, r: (m: Msg) => { clearTimeout(t); r(m); } }); }); }
   act(action: unknown) { const id = `${this.user}-${++this.n}`; const w = this.wait((m) => (m.t === 'update' || m.t === 'reject') && m.ack === id); this.ws.send(JSON.stringify({ t: 'act', id, action })); return w; }
 }
@@ -451,6 +451,7 @@ async function seated(decks: any[], user: string): Promise<[Phone, Phone]> {
     check(own.t === 'reject', `[away] Ana's phone can't act for the host (${own.reason})`);
     const here = await g.act({ kind: 'rules', action: { kind: 'act_for', seat: 0, for: 1 } });
     check(here.t === 'reject' && /at the table/.test(here.reason), `[away] nobody acts for Ana while she is here (${here.reason})`);
+    await n.act({ kind: 'rules', action: { kind: 'hold', seat: 1, mode: 'all' } });
     const seen = g.wait((m) => m.t === 'presence' && Array.isArray(m.away) && m.away.includes(1));
     n.ws.close();
     check(!!(await seen.catch(() => null)), "[away] the host's phone hears that Ana is away");
@@ -464,6 +465,15 @@ async function seated(decks: any[], user: string): Promise<[Phone, Phone]> {
     await new Promise((res) => setTimeout(res, 150));
     check(r.t === 'update' && g.view.players[1].life === 38, `[away] the host passed for Ana: Shock resolved (${g.view.players[1].life})`);
     check((g.view.rules?.notes ?? []).some((x: string) => /passed priority for P1, who is away/.test(x)), '[away] the notes say who passed for whom');
+    // Her hold is hers for the whole game (2026-12-26): set aside while she is away, hers again when she sits down.
+    check(JSON.stringify(g.view.rules?.holdAll) === '[1]' && g.view.rules?.awayPass?.['1'] !== undefined, `[away] the host's pass left Ana's Hold: All (${JSON.stringify([g.view.rules?.holdAll, g.view.rules?.awayPass])})`);
+    const back = new Phone(n.user);
+    await back.connect(g.table);
+    check(JSON.stringify(back.view.rules?.holdAll) === '[1]', "[away] back at the table, her phone shows Hold: All");
+    await g.act({ kind: 'rules', action: { kind: 'pass', seat: 0 } });
+    await new Promise((res) => setTimeout(res, 150));
+    check(back.view.rules?.stack?.priority === 1 && !back.view.rules?.awayPass, `[away] and the next priority stops for her (${JSON.stringify([back.view.step, back.view.rules?.stack?.priority, back.view.rules?.awayPass])})`);
+    back.ws.close();
     g.ws.close();
   }
 

@@ -9,7 +9,7 @@
  * written one after the other; if the table server cannot be set up, the
  * match is marked abandoned so it doesn't linger as "in progress".
  */
-import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 
 import { decks, matches, participations, players, tableEvents, tableSeats } from '@/db/schema';
 import { db } from '@/services/db';
@@ -177,20 +177,20 @@ async function currentTurns(ids: string[]): Promise<Map<string, NonNullable<Open
       matchId: tableEvents.matchId,
       turn: tableEvents.turn,
       type: tableEvents.type,
-      public: tableEvents.public,
+      // Only the two facts used: a whole event can be 2 KB of card data.
+      seat: sql<unknown>`${tableEvents.public}->'event'->'seat'`,
+      text: sql<unknown>`${tableEvents.public}->'text'`,
     })
     .from(tableEvents)
     .where(and(inArray(tableEvents.matchId, ids), isNull(tableEvents.undoneAt), inArray(tableEvents.type, TURN_EVENT_TYPES)))
     .orderBy(tableEvents.matchId, desc(tableEvents.seq));
   const out = new Map<string, NonNullable<OpenTable['turn']>>();
   for (const r of rows) {
-    const pub = (r.public ?? {}) as { text?: unknown; event?: { seat?: unknown } };
-    const seat = pub.event?.seat;
-    if (typeof seat !== 'number') continue;
+    if (typeof r.seat !== 'number') continue;
     out.set(r.matchId, {
-      seat,
+      seat: r.seat,
       number: r.turn,
-      step: r.type === 'step' && typeof pub.text === 'string' ? pub.text : null,
+      step: r.type === 'step' && typeof r.text === 'string' ? r.text : null,
     });
   }
   return out;

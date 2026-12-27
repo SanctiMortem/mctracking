@@ -17,6 +17,7 @@ import { useAuth } from '@clerk/clerk-expo';
 import { useFocusEffect } from 'expo-router';
 
 import { apiFetch } from '@/services/api';
+import { HOME_MAX_AGE_MS, remembered } from '@/services/apiMemory';
 import { splitRunning, turnNumber, type RunningMatch } from '@/services/homeLogic';
 import { isVirtualTableEnabled } from '@/services/labs/aiKeys';
 import type { MatchSummary, MatchSyncState, ParticipationDetail } from '@/services/matches';
@@ -72,7 +73,7 @@ export type UseHomeReturn = Omit<HomeData, 'context' | 'settled'> & { loading: b
 
 /** `ready` is false while the remembered pod is still being read. */
 export function useHome(context: 'personal' | string, ready: boolean): UseHomeReturn {
-  const { getToken } = useAuth();
+  const { getToken, userId } = useAuth();
   const getTokenRef = useRef(getToken);
   getTokenRef.current = getToken;
 
@@ -82,7 +83,10 @@ export function useHome(context: 'personal' | string, ready: boolean): UseHomeRe
   // Names, decks and art of a running match do not change: fetched once, then only /sync.
   const seats = useRef<{ matchId: string; players: ParticipationDetail[] } | null>(null);
 
-  const load = useCallback(async () => {
+  /** The matches that were running at the last load: one that is gone has just ended. */
+  const wasRunning = useRef<string[]>([]);
+
+  const load = useCallback(async (fresh = false) => {
     const id = ++loadId.current;
     const patch = (part: Partial<HomeData>) => {
       if (loadId.current === id) setData((d) => ({ ...d, ...part }));
@@ -93,9 +97,15 @@ export function useHome(context: 'personal' | string, ready: boolean): UseHomeRe
       const token = await getTokenRef.current();
       return (await apiFetch<Ok<T>>(path, 'GET', undefined, token ?? undefined)).data;
     };
+    // Home loads on every visit. What only a finished match changes may be a
+    // minute old; what is running now is always asked.
+    const getRecent = <T,>(path: string, askAnyway = fresh): Promise<T> =>
+      remembered(userId, path, { maxAgeMs: HOME_MAX_AGE_MS, fresh: askAnyway }, () => get<T>(path));
+    const loadAccount = (askAnyway = fresh) =>
+      getRecent<AccountHomeStats>('/api/stats/account-home', askAnyway).then((account) => patch({ account }), () => {});
 
     // Extras: they never hold back or break the rest.
-    get<AccountHomeStats>('/api/stats/account-home').then((account) => patch({ account }), () => {});
+    void loadAccount();
     isVirtualTableEnabled().then(async (tableOn) => {
       if (!tableOn) return patch({ tableOn, tables: [], tablesFailed: false });
       patch({ tableOn });
@@ -106,9 +116,10 @@ export function useHome(context: 'personal' | string, ready: boolean): UseHomeRe
     });
 
     const pod = context === 'personal' ? '' : `&group_id=${encodeURIComponent(context)}`;
+    const recentPath = `/api/matches?limit=${RECENT_LIMIT}${pod}`;
     const [session, history] = await Promise.allSettled([
       get<SessionData>('/api/auth/session'),
-      get<{ matches: MatchSummary[]; total: number }>(`/api/matches?limit=${RECENT_LIMIT}${pod}`),
+      getRecent<{ matches: MatchSummary[]; total: number }>(recentPath),
     ]);
     const failed = session.status === 'rejected' || history.status === 'rejected';
     const running =
@@ -121,6 +132,18 @@ export function useHome(context: 'personal' | string, ready: boolean): UseHomeRe
       ...(running ? { running } : {}),
       ...(history.status === 'fulfilled' ? { recent: history.value.matches, total: history.value.total } : {}),
     });
+
+    // Another phone ended a match since the last visit: what was remembered is
+    // from before that.
+    const ended = running && wasRunning.current.some((was) => !running.some((m) => m.id === was));
+    if (running) wasRunning.current = running.map((m) => m.id);
+    if (ended && !fresh && userId) {
+      void loadAccount(true);
+      getRecent<{ matches: MatchSummary[]; total: number }>(recentPath, true).then(
+        ({ matches, total }) => patch({ recent: matches, total }),
+        () => {},
+      );
+    }
 
     const main = running && splitRunning(running, context, Date.now()).main;
     if (!main || loadId.current !== id) return;
@@ -143,7 +166,7 @@ export function useHome(context: 'personal' | string, ready: boolean): UseHomeRe
     } catch {
       patch({ failed: true });
     }
-  }, [context]);
+  }, [context, userId]);
 
   useFocusEffect(
     useCallback(() => {
@@ -158,12 +181,15 @@ export function useHome(context: 'personal' | string, ready: boolean): UseHomeRe
 
   useEffect(() => () => { loadId.current++; }, []);
 
+  /** Pull to refresh: everything is asked again. */
+  const refresh = useCallback(() => load(true), [load]);
+
   const { context: shown, settled, ...rest } = data;
   const current = shown === context;
   return {
     ...rest,
     recent: current ? rest.recent : null,
     loading: !ready || !current || !settled,
-    refresh: load,
+    refresh,
   };
 }

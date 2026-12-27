@@ -8,6 +8,7 @@
  * BR-STATS-05: each partner commander's stats are independent.
  */
 import { getAuth } from '@/services/auth';
+import { briefly } from '@/services/briefly';
 import { getRouteParam } from '@/services/route-params';
 
 import { getCommanderStats } from '@/services/stats';
@@ -20,7 +21,7 @@ export async function GET(req: Request) {
   if (!id) return Response.json({ error: 'BAD_REQUEST', message: 'Missing id' }, { status: 400 });
 
   try {
-    const result = await getCommanderStats(userId, id);
+    const result = await briefly(`commanders ${userId} ${id}`, () => getCommanderStats(userId, id));
 
     if ('notFound' in result) {
       return Response.json({ error: 'NOT_FOUND', message: 'Commander not found' }, { status: 404 });
