@@ -128,6 +128,17 @@ describe('a turn as one picture', () => {
     expect(turnChanges(table(), table({ seq: 9, turn: 5 }))).toBeNull();
     expect(momentWords(sum, { before: table(), after: table({ seq: 9 }) })).toEqual({ name: "Ana's turn:", rest: 'you lost Bear · Wolf leaves the table · 1 new on the table' });
   });
+  it('my own turn is not told back to me: only what was done to me in it; life alone needs no words', () => {
+    // I hit Beto and his Wolf died, a card of his arrived: I did that, and saw it.
+    expect(turnChanges(table({ active: 0 }), table({ seq: 9, active: 1, life: [40, 40, 34], gone: ['wolf'], added: ['new'] }))).toBeNull();
+    // In my turn somebody drained me and my Bear died: that is told.
+    const hurt = turnChanges(table({ active: 0 }), table({ seq: 9, active: 1, life: [38, 40, 40], gone: ['bear'], buried: ['bear'] }))!;
+    expect(momentWords(hurt, { before: table({ active: 0 }), after: table({ seq: 9 }) })).toEqual({ name: 'Your turn:', rest: 'you lost Bear' });
+    // Only life moved in Ana's turn: the numbers stand by each life, and there is no "Ana's turn:" with nothing after it.
+    const life = turnChanges(table(), table({ seq: 9, life: [38, 40, 42] }))!;
+    expect(life.life).toEqual([{ seat: 0, n: -2 }, { seat: 2, n: 2 }]);
+    expect(momentWords(life, { before: table(), after: table({ seq: 9, life: [38, 40, 42] }) })).toEqual({ name: '', rest: '' });
+  });
   it('less what was acted out already; a player who went out is said in two words, not card by card', () => {
     expect(turnChanges(table(), table({ seq: 9, life: [38, 40, 40], gone: ['bear'], buried: ['bear'] }), { life: new Map([[0, -2]]), gone: new Set(['bear']) })).toBeNull();
     expect(turnChanges(table(), table({ seq: 9, gone: ['wolf'], out: [2] }))).toMatchObject({ out: [2], dies: [], leaves: [] });

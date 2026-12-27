@@ -6,7 +6,7 @@ let mockPod: unknown[] = [];
 let mockPodState: { loading: boolean; error: string | null } = { loading: false, error: null };
 let mockChoice: string | null = null;
 jest.mock('@clerk/clerk-expo', () => ({ useAuth: () => ({ getToken: async () => null, userId: 'me' }) }));
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }), useLocalSearchParams: () => ({ group_id: 'g1' }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }), useLocalSearchParams: () => ({ group_id: 'g1' }), useFocusEffect: (cb: () => void) => require('react').useEffect(cb, [cb]) }));
 jest.mock('@/hooks/useDecks', () => ({ useDecks: () => ({ decks: mockOwn, loading: false, error: mockOwnError }) }));
 jest.mock('@/hooks/useGroups', () => { const groups = [{ group: { id: 'g1', name: 'Pod' } }]; return { useGroups: () => ({ groups }) }; });
 jest.mock('@/hooks/usePodMembers', () => {

@@ -103,5 +103,7 @@ export function turnChanges(start: TableState, end: TableState, shown: { life?: 
     }),
     out: end.players.filter((p) => p.lost && !start.players[p.seat].lost).map((p) => p.seat),
   };
+  // My own turn: I did it, and saw it. Only what was done to me in it is worth a picture (Gabo, 2026-12-27: "Your turn:" with nothing under it is pointless).
+  if (start.activeSeat === SEAT && !m.out!.length && !m.life.some((l) => l.seat === SEAT && l.n < 0) && !lost.some((i) => start.cards[i]?.controller === SEAT)) return null;
   return m.life.length || lost.length || m.arrives!.length || m.out!.length ? m : null;
 }

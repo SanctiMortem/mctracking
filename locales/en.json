@@ -3798,11 +3798,53 @@
       "topIs": "Top card: {{name}}",
       "abilitiesOf": "abilities of {{what}}"
     },
+    "openList": {
+      "shuffling": "Shuffling up",
+      "playing": "Playing",
+      "keepYours": "Keep your hand",
+      "waiting": "Waiting for {{names}}",
+      "kept": "{{n}} of {{of}} hands kept",
+      "notStarted": "Not started yet",
+      "and": "{{a}} and {{b}}",
+      "andBeforeI": "{{a}} and {{b}}"
+    },
     "pickDeck": {
       "noneYours": "None of your decks has a card list yet. To add one: Decks tab, edit the deck, paste its list.",
       "noneTheirs": "{{name}} has no deck with a card list yet. They can add one in their Decks tab.",
       "goToDecks": "Go to Decks",
       "thisNoList": "To play this deck on the virtual table, it needs a card list: Decks tab, edit the deck, paste its list."
+    },
+    "report": {
+      "title": "This was wrong",
+      "private": "Only you see this. The game goes on.",
+      "menu": "This was wrong",
+      "which": "What was wrong",
+      "why": "Why",
+      "earlier": "Something earlier",
+      "reason": {
+        "shouldnt": "This shouldn't have happened",
+        "notAsked": "I wasn't asked",
+        "wrongPlayer": "The wrong player chose",
+        "text": "The text is wrong",
+        "other": "Something else"
+      },
+      "note": "Add a note (optional)",
+      "save": "Save report",
+      "saveHint": "stays on this phone",
+      "saved": "Noted. Saved on this phone.",
+      "notSaved": "This phone couldn't save the report.",
+      "listLink": "Your reports · {{n}}",
+      "listTitle": "Your reports",
+      "listHint": "Nothing leaves this phone until you share.",
+      "none": "No reports yet.",
+      "onPhone": "On this phone",
+      "shared": "Shared",
+      "share": "Share",
+      "shareAgain": "Share again",
+      "shareNew": "Share the {{n}} new ones",
+      "shareNewHint": "as one small file",
+      "shareFailed": "The report couldn't be shared.",
+      "flagLine": "Hold to say this was wrong"
     }
   },
   "aiKeys": {

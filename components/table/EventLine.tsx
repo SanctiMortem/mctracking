@@ -122,7 +122,7 @@ export function useLine(event: TableEvent | null): { event: TableEvent | null; /
   return now ? { event: now, going: false } : { event: last.current, going: true };
 }
 
-export const EventLine = memo(function EventLine({ state, rules, passing, plays, recap, onHeight, onPlayDone, onStack, onLog, onCard, onCombat }: {
+export const EventLine = memo(function EventLine({ state, rules, passing, plays, recap, onHeight, onPlayDone, onStack, onLog, onCard, onCombat, onFlag }: {
   state: TableState;
   /** The rules engine's controls; without it the line only tells what the others play. */
   rules?: RulesControls;
@@ -140,6 +140,8 @@ export const EventLine = memo(function EventLine({ state, rules, passing, plays,
   onLog: (from?: number) => void;
   /** Read a card large. */
   onCard: (iid: string) => void;
+  /** A long press on the line: "this was wrong" (ReportSheet.tsx). */
+  onFlag?: () => void;
   /** Open the combat's rows (`earlier`: an earlier turn's, which starts closed on every screen). */
   onCombat: (earlier: boolean) => void;
 }) {
@@ -192,15 +194,15 @@ export const EventLine = memo(function EventLine({ state, rules, passing, plays,
   if (!shown) return null;
   return (
     <Foot style={[styles.over, move]} pointerEvents={up ? 'box-none' : 'none'} onLayout={(e) => setBox(Math.round(e.nativeEvent.layout.height))}>
-      <Line event={shown} going={going || !up} state={state} rules={rules} width={width} recap={recap} onStack={onStack} onLog={onLog} onCard={onCard} onCombat={onCombat} />
+      <Line event={shown} going={going || !up} state={state} rules={rules} width={width} recap={recap} onStack={onStack} onLog={onLog} onCard={onCard} onCombat={onCombat} onFlag={onFlag} />
     </Foot>
   );
 });
 
 /** The line itself: a card, a title, a detail and one button. */
-function Line({ event, going, state, rules, width, recap, onStack, onLog, onCard, onCombat }: {
+function Line({ event, going, state, rules, width, recap, onStack, onLog, onCard, onCombat, onFlag }: {
   event: TableEvent; going: boolean; state: TableState; rules?: RulesControls; width: number; recap?: Recap | null;
-  onStack: () => void; onLog: (from?: number) => void; onCard: (iid: string) => void; onCombat: (earlier: boolean) => void;
+  onStack: () => void; onLog: (from?: number) => void; onCard: (iid: string) => void; onCombat: (earlier: boolean) => void; onFlag?: () => void;
 }) {
   const styles = useThemedStyles(createStyles);
   const n = rules?.snap.stack.items.length ?? 0;
@@ -248,9 +250,12 @@ function Line({ event, going, state, rules, width, recap, onStack, onLog, onCard
         </View>
       ) : <Pressable
         onPress={tap}
-        disabled={!tap}
+        onLongPress={onFlag}
+        delayLongPress={450}
+        disabled={!tap && !onFlag}
         accessibilityRole={tap ? 'button' : 'text'}
         accessibilityLabel={label}
+        accessibilityHint={onFlag ? tw('report.flagLine') : undefined}
         testID={event.kind === 'ask' ? 'call-answer' : event.kind === 'stack' ? 'event-stack-item' : `event-${event.kind}`}
         style={({ pressed }) => [styles.main, pressed && styles.pressed]}
       >

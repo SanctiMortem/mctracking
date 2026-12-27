@@ -67,7 +67,8 @@ it('an attack on you is said; a turn with nothing in it says so', async () => {
   await i18n.changeLanguage('es');
   expect(phone.words).toEqual(['Lo que hizo Ana', 'Te atacó · tu vida 40 → 35']);
   await i18n.changeLanguage('en');
-  expect(table().phone.turn(1).turn(0).words).toEqual(['What Ana did', 'Played nothing']);
+  // A turn in which nothing was played and nothing happened to me has no recap at all.
+  expect(table().phone.turn(1).turn(0).words).toBeNull();
 });
 
 it('several players: each one by name, since your last turn; your next turn starts it afresh', () => {
@@ -79,7 +80,10 @@ it('several players: each one by name, since your last turn; your next turn star
   const before = phone.words;
   expect(phone.enters(0, 'Bear').words).toEqual(before);
   phone.turn(1).turn(2).turn(3).turn(0);
-  expect(phone.words![1]).toBe(`${ana}, ${beto}, ${caro}: played nothing`);
+  expect(phone.words).toBeNull();
+  // One of them did something: the others are still named as having played nothing.
+  phone.turn(1).enters(1, 'Forest').turn(2).turn(3).turn(0);
+  expect(phone.words![1]).toBe(`${ana}: Forest · ${beto}, ${caro}: played nothing`);
 });
 
 it('a turn this phone did not see from its start has no recap: half of one reads like all of it', () => {

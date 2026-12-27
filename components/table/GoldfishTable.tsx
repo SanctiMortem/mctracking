@@ -33,6 +33,8 @@ import type { GamePlan } from '@/rules/ai/plan';
 import { opponentOf, useGoldfish, type LogLine, type SoloOpponent, type SoloPersist } from '@/hooks/useGoldfish';
 import { useAiOpponent } from '@/hooks/useAiOpponent';
 import { gameStateText } from './gameStateText';
+import { ReportNote, ReportSheet } from './ReportSheet';
+import { REPORT_ENABLED } from './faultReport';
 import { SoloLogEntry } from './SoloLogEntry';
 import { useRulesEngine, type RulesControls } from '@/hooks/useRulesEngine';
 import type { TableCatalog } from '@/rules/engine/catalog';
@@ -180,6 +182,8 @@ type SheetState =
   | { kind: 'tokens' }
   | { kind: 'dice' }
   | { kind: 'log'; /** Only from this turn on. */ from?: number }
+  /** "This was wrong" (ReportSheet.tsx): about this line of the log (else the newest), or the list of reports. */
+  | { kind: 'report'; line?: LogLine | null; list?: boolean }
   | { kind: 'shuffle-prompt' }
   | { kind: 'concede' } | { kind: 'new-game' }
   | { kind: 'stack' }
@@ -610,6 +614,12 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const closeOver = useCallback(() => { setClosedOver(overKey); setCombatOpen(false); setCombatReread(''); }, [overKey]);
   const openStack = useCallback(() => setSheet({ kind: 'stack' }), []);
   const openLog = useCallback((from?: number) => setSheet({ kind: 'log', from }), []);
+  // "This was wrong": what this seat sees, read as it is; the game is not touched (faultReport.ts).
+  const flag = useCallback((line?: LogLine | null) => setSheet({ kind: 'report', line: line ?? null }), []);
+  const flagNow = useCallback(() => setSheet({ kind: 'report' }), []);
+  const [noted, setNoted] = useState<{ ok: boolean; n: number } | null>(null);
+  const tableId = visit?.id, serverSeat = seats?.mySeat;
+  const moment = useMemo(() => ({ view: state, log: game.log, soloLog: game.soloLog, table: tableId !== undefined ? { id: tableId, seat: serverSeat ?? 0 } : null }), [state, game.log, game.soloLog, tableId, serverSeat]);
   /** The last combat's rows (this turn's, or the last one against you) stay readable from the log. */
   const combatFromLog = () => {
     const t = rules && combatTable(state, rules.catalog.behaviourOf, SEAT);
@@ -1015,6 +1025,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
           {/* (Out of the game it lies over the middle of the table: not while the board is showing something there.) */}
           {rules && !(me.lost && boardShow.now) ? <CombatPanel open={combatOpen} reread={combatReread === turnKey} onFold={foldCombat} state={state} behaviourOf={rules.catalog.behaviourOf} onOpen={(iid) => rules.showPeek({ iid })} over={overKey !== '' && closedOver !== overKey} onCloseOver={closeOver} /> : null}
           {turnBox ? <TurnSignal box={turnBox} say={signal.say} due={signal.due} onSaid={signal.said} /> : null}
+          {noted && !board.list ? <ReportNote key={noted.n} ok={noted.ok} box={places.board(SEAT)} onList={() => setSheet({ kind: 'report', list: true })} onDone={() => setNoted(null)} /> : null}
           {recapOffer ? (
             <Pressable onPress={recapOffer} hitSlop={8} accessibilityRole="button" accessibilityLabel={tw('show.recapLabel')} testID="recap-button" style={({ pressed }) => [styles.recapBtn, pressed && styles.pressed]}>
               <Text style={styles.recapText} maxFontSizeMultiplier={1.3}>↺ {tw('show.recap')}</Text>
@@ -1047,7 +1058,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         </View>
         {/* The one line of what is happening, over the table's foot while it has something to say; choosing attackers or blocks, that bar says it. */}
         {onBoard || mulligan ? null : (
-          <EventLine onHeight={setLineH} recap={recap} state={state} rules={rules ?? undefined} passing={passTurn.passing} plays={plays} onPlayDone={dropPlay} onStack={openStack} onLog={openLog} onCard={readEvent} onCombat={openCombat} />
+          <EventLine onHeight={setLineH} recap={recap} state={state} rules={rules ?? undefined} passing={passTurn.passing} plays={plays} onPlayDone={dropPlay} onStack={openStack} onLog={openLog} onCard={readEvent} onCombat={openCombat} onFlag={REPORT_ENABLED ? flagNow : undefined} />
         )}
         </View>
         <CombatPickBar pick={pick} state={state} ptFor={ptFor} onRead={focusCard} />
@@ -1162,7 +1173,8 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
       <TokenArtSheet state={state} defId={sheet.kind === 'token-art' ? sheet.defId : null} dispatch={dispatch} find={findTokenArt} onPlain={tokenArt.keepPlain} onClose={close} />
       <DiceSheet visible={sheet.kind === 'dice'} last={game.lastRoll !== undefined ? game.lastRoll : lastRoll} onRoll={roll} onClose={close} />
       <RevealSheet reveal={reveals.reveal} visible={reveals.open && sheet.kind === 'none'} onClose={() => reveals.setOpen(false)} onDismiss={reveals.dismiss} />
-      <LogSheet visible={sheet.kind === 'log'} from={sheet.kind === 'log' ? sheet.from : undefined} onAll={openLog} onCombat={sheet.kind === 'log' && rules ? combatFromLog() : undefined} log={game.log} onClose={close} revealLine={revealLine} onRevealLine={() => { close(); setTimeout(() => reveals.setOpen(true), REVEAL_REOPEN_MS); }} copyState={rules && game.restart ? () => gameStateText(state, game.log, state.players.length > 1 ? 1 : null) : undefined} />
+      <ReportSheet visible={sheet.kind === 'report'} moment={moment} line={sheet.kind === 'report' ? sheet.line : null} list={sheet.kind === 'report' && sheet.list} onClose={close} onSaved={(ok) => setNoted((was) => ({ ok, n: (was?.n ?? 0) + 1 }))} />
+      <LogSheet onFlag={REPORT_ENABLED ? flag : undefined} visible={sheet.kind === 'log'} from={sheet.kind === 'log' ? sheet.from : undefined} onAll={openLog} onCombat={sheet.kind === 'log' && rules ? combatFromLog() : undefined} log={game.log} onClose={close} revealLine={revealLine} onRevealLine={() => { close(); setTimeout(() => reveals.setOpen(true), REVEAL_REOPEN_MS); }} copyState={rules && game.restart ? () => gameStateText(state, game.log, state.players.length > 1 ? 1 : null) : undefined} />
 
       <Sheet visible={sheet.kind === 'library'} title={tw('zone.library')} subtitle={tw(libSize === 1 ? 'sheets.cards_one' : 'sheets.cards', { n: libSize })} onClose={close}>
         {/* Your top card, when you may see it (revealed, or "look at the top card any time"): read it large. */}
@@ -1238,6 +1250,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         <SheetAction label={tw('menu.dice')} onPress={() => setSheet({ kind: 'dice' })} />
         <SheetAction label={tw('menu.log')} onPress={() => setSheet({ kind: 'log' })} />
         <SoloLogEntry log={game.soloLog} />
+        {REPORT_ENABLED ? <SheetAction label={tw('report.menu')} onPress={flagNow} /> : null}
         <SheetAction label={tw('menu.discardRandom')} disabled={me.zones.hand.length === 0 || mulligan} onPress={() => { dispatch(discardRandomEvent(state, SEAT)); close(); }} />
         {game.restart ? (
           <SheetAction label={tw('menu.newGame')} hint={tw('menu.newGameHint')} danger onPress={() => { if (gameOver) { game.restart?.(); setBottomPicks([]); close(); } else setSheet({ kind: 'new-game' }); }} />
