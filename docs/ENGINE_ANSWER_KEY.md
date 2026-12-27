@@ -23,6 +23,12 @@ were wrong in their round too, and the judges didn't see it: no later change bro
 **What the number is not.** It is not the engine's error rate. These interactions were looked at, and what was wrong in them was repaired; only a fresh random round
 measures the rate. The key tells whether what was right stays right, and what was repaired stays repaired.
 
+## The staged scenes and the matrix
+
+`score.ts` also plays the two suites of `docs/ENGINE_SEAMS.md`, whose expected results were written from the rules before the engine played them, and counts them apart: **343 seam scenes, 320 hold (1,466 facts), 23 not covered;
+3,018 cells of the matrix, all hold.** "Not covered": the record of a card in the scene has no words for part of what the card says, and the engine tells the players so (`rules/scripts/seams/uncovered.ts`, each with what is missing; a scene
+that starts to come out right has to leave that list). `--key-only` leaves both out.
+
 ## Open faults
 
 None. The ten facts (six causes) that stood here when the key was made are repaired: the copy of a prepared spell in exile, the colour of any-colour mana (from a spell or trigger, from a mana ability, from an Aura on a land that makes its own), floating mana, a search with the library alone, and the legend rule's question about a permanent the table doesn't show yet. R2-213.1 looked for the word "colour" in the question; it now also takes "which mana", the words the engine asks it with.

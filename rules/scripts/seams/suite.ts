@@ -12,6 +12,7 @@ import path from 'node:path';
 import { oracleCards } from '../judge-sim/decks';
 import { STOCK } from '../judge-sim/scene';
 import { Seam, type SeamScene } from './kit';
+import { UNCOVERED } from './uncovered';
 
 const dir = path.join(__dirname, 'scenes');
 export interface Outcome { id: string; seam: string; bad: { ask: string; be: unknown; got: unknown; rule: string }[]; trouble: string[]; /** Answers nobody asked for, refusals (often meant): only worth a look when something is off. */ aside: string[]; text: string }
@@ -54,6 +55,12 @@ function main() {
     console.log(`${list.length} scenes, ${list.reduce((k, d) => k + d.facts.length, 0)} facts, ${wrong} things to mend`);
     return;
   }
+  // (For the answer key, rules/scripts/answer-key/score.ts: one line of numbers.)
+  if (args.includes('--count')) {
+    const l = list.map(playScene), bad = l.filter((r) => r.bad.length || r.trouble.length), facts = list.filter((d) => !(d.id in UNCOVERED)).reduce((k, d) => k + d.facts.length, 0);
+    console.log(JSON.stringify({ items: list.length, facts, uncovered: bad.filter((r) => r.id in UNCOVERED).length, fail: bad.filter((r) => !(r.id in UNCOVERED)).map((r) => r.id) }));
+    return;
+  }
   if (opt('blind')) {
     let pick = list;
     if (opt('ids')) { const w = new Set(fs.readFileSync(opt('ids')!, 'utf8').split(/\s+/)); pick = list.filter((d) => w.has(d.id)); }
@@ -79,6 +86,7 @@ function main() {
     for (const b of r.bad) console.log(`    ${b.ask} [${b.rule}]: expected ${JSON.stringify(b.be)}, got ${JSON.stringify(b.got)}`);
     for (const t of [...new Set([...r.trouble, ...r.aside])]) console.log(`    · ${t}`);
   }
-  console.log(`${ok} of ${list.length} as expected`);
+  const out0 = list.filter((d) => d.id in UNCOVERED).length;
+  console.log(`${ok} of ${list.length} as expected${out0 ? `, ${out0} on the list of what records can't say (uncovered.ts)` : ''}`);
 }
 if (require.main === module) main();
