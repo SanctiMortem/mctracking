@@ -80,7 +80,7 @@ export function livesNow(m: Moment, before: TableState, { mode, seen }: { mode: 
   if (m.by === SEAT || m.items.some((id) => seen.has(id))) return true;
   const mine = (iid: string) => before.cards[iid]?.controller === SEAT;
   // A fight you were in: you were asked about it (attacked, blocks), or it is your own.
-  if (m.kind === 'combat') return m.life.some((l) => l.seat === SEAT) || m.sources.some((s) => mine(s.iid)) || m.dies.some(mine);
+  if (m.kind === 'combat') return m.life.some((l) => l.seat === SEAT) || m.sources.some((s) => mine(s.iid)) || m.dies.some(mine) || !!m.strikes?.some((x) => mine(x.from) || mine(x.to));
   return false;
 }
 

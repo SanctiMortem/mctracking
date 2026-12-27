@@ -48,3 +48,28 @@ export function arrow(from: { x: number; y: number }, to: { x: number; y: number
     length: Math.ceil(d * 1.12),
   };
 }
+
+/**
+ * The way from the edge of one box to the edge of another (or to a point), one gentle curve: what a spark flies along and
+ * the hairline it leaves (BoardShow.tsx). `flip`: bow the other way (the second
+ * of two that answer each other). `line`: the curve; `length`: a little more than its true length; `tip`: where it ends
+ * and the way it is going there (`angle`, radians).
+ */
+export function quill(from: { x: number; y: number; width: number; height: number }, to: { x: number; y: number; width?: number; height?: number }, flip = false): { line: string; length: number; tip: { x: number; y: number; angle: number }; start: { x: number; y: number }; /** The curve at 13 even steps, start to tip: where something travelling along it is. */ points: { x: number; y: number }[] } {
+  const a = { x: from.x + from.width / 2, y: from.y + from.height / 2 };
+  const b = { x: to.x + (to.width ?? 0) / 2, y: to.y + (to.height ?? 0) / 2 };
+  const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
+  // Off the edge of each box, a few points clear of it: the stroke does not lie on a card's picture.
+  const off = (w: number, h: number) => Math.min(w / 2 / Math.max(Math.abs(ux), 0.001), h / 2 / Math.max(Math.abs(uy), 0.001)) + 3;
+  const s0 = Math.min(off(from.width, from.height), d * 0.35), s1 = to.width === undefined || to.height === undefined ? 0 : Math.min(off(to.width, to.height), d * 0.35);
+  const p = { x: a.x + ux * s0, y: a.y + uy * s0 }, q = { x: b.x - ux * s1, y: b.y - uy * s1 };
+  const len = Math.hypot(q.x - p.x, q.y - p.y) || 1;
+  const bend = Math.min(26, len * 0.13) * (dx >= 0 ? -1 : 1) * (flip ? -1 : 1);
+  const c = { x: (p.x + q.x) / 2 - uy * bend, y: (p.y + q.y) / 2 + ux * bend };
+  const n = (v: number) => Math.round(v * 10) / 10;
+  const on = (t: number) => ({ x: n((1 - t) * (1 - t) * p.x + 2 * (1 - t) * t * c.x + t * t * q.x), y: n((1 - t) * (1 - t) * p.y + 2 * (1 - t) * t * c.y + t * t * q.y) });
+  return {
+    line: `M${n(p.x)} ${n(p.y)}Q${n(c.x)} ${n(c.y)} ${n(q.x)} ${n(q.y)}`, length: Math.ceil(len * 1.08), tip: { x: n(q.x), y: n(q.y), angle: Math.atan2(q.y - c.y, q.x - c.x) },
+    start: { x: n(p.x), y: n(p.y) }, points: Array.from({ length: 13 }, (_, k) => on(k / 12)),
+  };
+}

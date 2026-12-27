@@ -1004,7 +1004,14 @@
       "none": "No printed token with this name.",
       "other": "different size or colour",
       "plain": "Plain card",
-      "plainHint": "no picture"
+      "plainHint": "no picture",
+      "subtitleKept": "This deck remembers your choice",
+      "inUse": "In use",
+      "use": "Use this art",
+      "useHint": "touch one to choose",
+      "default": "Default art",
+      "offer": "{{name}} token",
+      "offerLink": "choose its art"
     },
     "firstRoll": {
       "other": "{{name}} goes first.",
@@ -1634,6 +1641,17 @@
         "exiledMine": "You: exiled from your library",
         "milled": "{{who}} milled",
         "milledMine": "You milled"
+      },
+      "to": {
+        "battlefield": "onto the battlefield",
+        "stack": "being cast",
+        "hand": "to the hand",
+        "command": "to the command zone",
+        "exile": "to exile",
+        "graveyard": "to the graveyard",
+        "top": "on top of the library",
+        "bottom": "to the bottom of the library",
+        "shuffled": "shuffled into the library"
       }
     },
     "linked": {
@@ -3266,7 +3284,7 @@
       "onStack": "{{n}} on the stack",
       "yourPriority": "your priority",
       "cmdr": "{{n}} cmdr dmg",
-      "floating": "Floating mana {{mana}}",
+      "floating": "Floating mana: {{mana}}",
       "stack": "Stack · {{n}}"
     },
     "stackSheet": {
@@ -3421,6 +3439,24 @@
       "sick": "{{name}}: summoning sick, can't attack or tap yet"
     },
     "pips": {
+      "one": {
+        "W": "{{n}} white mana",
+        "U": "{{n}} blue mana",
+        "B": "{{n}} black mana",
+        "R": "{{n}} red mana",
+        "G": "{{n}} green mana",
+        "C": "{{n}} colourless mana",
+        "any": "{{n}} mana of any colour"
+      },
+      "many": {
+        "W": "{{n}} white mana",
+        "U": "{{n}} blue mana",
+        "B": "{{n}} black mana",
+        "R": "{{n}} red mana",
+        "G": "{{n}} green mana",
+        "C": "{{n}} colourless mana",
+        "any": "{{n}} mana of any colour"
+      },
       "any": "any colour",
       "generic": "generic",
       "nGeneric": "{{n}} generic",
@@ -4785,5 +4821,28 @@
     "restart": "Restart",
     "restarting": "Restarting…",
     "later": "Later"
+  },
+  "cardArt": {
+    "row": "Art",
+    "rowDefault": "Default",
+    "rowChosen": "Chosen by you",
+    "loading": "Looking for its printings…",
+    "error": "Couldn't load the printings. Try again later.",
+    "failed": "Couldn't save. Try again.",
+    "none": "No other printing with a picture.",
+    "count_one": "{{count}} printing",
+    "count_other": "{{count}} printings",
+    "inUse": "In use",
+    "use": "Use this art",
+    "useHint": "touch one to choose",
+    "default": "Default art",
+    "allDecks": "Also in my other decks",
+    "kind": {
+      "borderless": "Borderless",
+      "showcase": "Showcase",
+      "extended": "Extended art",
+      "retro": "Retro frame",
+      "full": "Full art"
+    }
   }
 }

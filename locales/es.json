@@ -1004,7 +1004,14 @@
       "none": "No hay fichas impresas con este nombre.",
       "other": "otro tamaño o color",
       "plain": "Carta simple",
-      "plainHint": "sin imagen"
+      "plainHint": "sin imagen",
+      "subtitleKept": "Este mazo recuerda tu elección",
+      "inUse": "En uso",
+      "use": "Usar este arte",
+      "useHint": "toca uno para elegir",
+      "default": "Arte por defecto",
+      "offer": "Ficha de {{name}}",
+      "offerLink": "elige su arte"
     },
     "firstRoll": {
       "other": "Empieza {{name}}.",
@@ -1634,6 +1641,17 @@
         "exiledMine": "Tú: exiliadas de tu biblioteca",
         "milled": "{{who}} molió",
         "milledMine": "Tú moliste"
+      },
+      "to": {
+        "battlefield": "al campo de batalla",
+        "stack": "se lanza",
+        "hand": "a la mano",
+        "command": "a la zona de mando",
+        "exile": "al exilio",
+        "graveyard": "al cementerio",
+        "top": "arriba de la biblioteca",
+        "bottom": "al fondo de la biblioteca",
+        "shuffled": "barajada en la biblioteca"
       }
     },
     "linked": {
@@ -3266,7 +3284,7 @@
       "onStack": "{{n}} en la pila",
       "yourPriority": "tu prioridad",
       "cmdr": "{{n}} daño cmdte.",
-      "floating": "Maná flotante {{mana}}",
+      "floating": "Maná flotante: {{mana}}",
       "stack": "Pila · {{n}}"
     },
     "stackSheet": {
@@ -3421,6 +3439,24 @@
       "sick": "{{name}}: recién llegada, aún no puede atacar ni girarse"
     },
     "pips": {
+      "one": {
+        "W": "{{n}} maná blanco",
+        "U": "{{n}} maná azul",
+        "B": "{{n}} maná negro",
+        "R": "{{n}} maná rojo",
+        "G": "{{n}} maná verde",
+        "C": "{{n}} maná incoloro",
+        "any": "{{n}} maná de cualquier color"
+      },
+      "many": {
+        "W": "{{n}} manás blancos",
+        "U": "{{n}} manás azules",
+        "B": "{{n}} manás negros",
+        "R": "{{n}} manás rojos",
+        "G": "{{n}} manás verdes",
+        "C": "{{n}} manás incoloros",
+        "any": "{{n}} manás de cualquier color"
+      },
       "any": "cualquier color",
       "generic": "genérico",
       "nGeneric": "{{n}} genérico",
@@ -4776,5 +4812,28 @@
     "restart": "Reiniciar",
     "restarting": "Reiniciando…",
     "later": "Más tarde"
+  },
+  "cardArt": {
+    "row": "Arte",
+    "rowDefault": "Por defecto",
+    "rowChosen": "Elegido por ti",
+    "loading": "Buscando sus ediciones…",
+    "error": "No se pudieron cargar las ediciones. Inténtalo más tarde.",
+    "failed": "No se pudo guardar. Inténtalo otra vez.",
+    "none": "No hay otra edición con imagen.",
+    "count_one": "{{count}} edición",
+    "count_other": "{{count}} ediciones",
+    "inUse": "En uso",
+    "use": "Usar este arte",
+    "useHint": "toca una para elegir",
+    "default": "Arte por defecto",
+    "allDecks": "También en mis otros mazos",
+    "kind": {
+      "borderless": "Sin borde",
+      "showcase": "Showcase",
+      "extended": "Arte extendido",
+      "retro": "Marco retro",
+      "full": "Arte completo"
+    }
   }
 }

@@ -4,7 +4,7 @@ Every interaction judged in the audit rounds (`docs/ENGINE_AUDIT.md`), with what
 every change. How it works and how to add to it: `rules/scripts/answer-key/README.md`. The number: `npx tsx rules/scripts/answer-key/score.ts`
 (one to two minutes). The gate: `__tests__/unit/rules/answerKey*.test.ts`.
 
-**State (2026-12-27): rounds 1 to 9 are in, and 50 staged scenes (rounds 10 and 11, below). The judged rounds: 2,860 items, 15,434 facts: 15,409 hold, 25 are manual, none is a known fault: no item of the
+**State (2026-12-27): rounds 1 to 9 are in, and 51 staged scenes (rounds 10 and 11, below). The judged rounds: 2,860 items, 15,434 facts: 15,409 hold, 25 are manual, none is a known fault: no item of the
 nine rounds is wrong today. Ten were when the key of the first six was made (0.8% of them).**
 
 | Round | Items | Facts | Hold | Known faults | Manual | Items wrong today | The same key on the engine the round measured | Judged wrong then |
@@ -20,8 +20,9 @@ nine rounds is wrong today. Ten were when the key of the first six was made (0.8
 | 9 (only the two newest decks) | 220 | 1,182 | 1,181 | 0 | 1 | 0 | 8 (3.6%) | 4 |
 | **All** | **2,860** | **15,434** | **15,409** | **0** | **25** | **0** | **251 (8.8%)** | **218** |
 
-Round 11 is not a judged round and isn't in the table: 2 staged scenes, 8 facts, all hold (cards exiled from every player's library at once, and whose each one is said
-to be). The checks were written by whoever made the repair, not by somebody who hadn't seen the result.
+Round 11 is not a judged round and isn't in the table: 3 staged scenes, 13 facts, all hold (cards exiled from every player's library at once, and whose each one is said
+to be; cards revealed until enough are found, shown before the order of their triggers is asked). The checks of the first two were written by whoever
+made the repair; those of R11-003 by somebody who hadn't seen the result (two put right afterwards: the stage fills the library up, and `offers` doesn't read a list of triggers).
 
 **Round 10** is not a sample: 48 scenes staged for the decks of Seven of Nine and Daredevil, Fearless Fighter: R10-001 to 018 (their commanders' abilities and main combos) and R10-019 to 048
 (where several of their cards meet: damage doubled and redirected in a four-player game, life under 1, triggers while paying, copies, upkeeps). 146 facts, all hold, none manual. Its checks were written by

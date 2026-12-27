@@ -29,6 +29,7 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import { formatDeckCount, mainDeckCount } from '@/components/decks/deckCount';
+import { CardArtPicker } from '@/components/decks/CardArtPicker';
 import { DeckVersionHistory } from '@/components/decks/DeckVersionHistory';
 import { useDecklist } from '@/hooks/useDecklist';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
@@ -40,6 +41,8 @@ import { imageSource } from '@/components/ui/imageSource';
 interface DecklistSectionProps {
   deckId: string;
   moxfieldUrl: string | null | undefined;
+  /** The viewer owns the deck: they may choose the art of its cards. */
+  canEdit?: boolean;
 }
 
 /** Display order for card-type groups; shown as decklist.type.*. */
@@ -58,10 +61,11 @@ function typeGroup(card: DecklistCard): string {
   return 'Other';
 }
 
-export function DecklistSection({ deckId, moxfieldUrl }: DecklistSectionProps) {
+export function DecklistSection({ deckId, moxfieldUrl, canEdit = false }: DecklistSectionProps) {
   const { t, i18n } = useTranslation();
   const styles = useThemedStyles(createStyles);
-  const { data, loading } = useDecklist(deckId);
+  const { data, loading, refresh } = useDecklist(deckId);
+  const [artOpen, setArtOpen] = useState(false);
 
   const [expanded, setExpanded] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -249,17 +253,50 @@ export function DecklistSection({ deckId, moxfieldUrl }: DecklistSectionProps) {
                 <Text style={styles.modalOracle}>{selected.card.oracle_text}</Text>
               ) : null}
             </ScrollView>
+            {/* The deck's owner chooses which printing the deck shows (not a two-faced card: a picture per face). */}
+            {canEdit && selected?.card && !selected.card.name.includes(' // ') ? (
+              <TouchableOpacity style={styles.artRow} onPress={() => setArtOpen(true)} accessibilityRole="button" testID="card-art-row">
+                <Text style={styles.artLabel}>{t('cardArt.row')}</Text>
+                <Text style={styles.artHint}>{selected.card.art_scryfall_id ? t('cardArt.rowChosen') : t('cardArt.rowDefault')} ›</Text>
+              </TouchableOpacity>
+            ) : null}
             <TouchableOpacity style={styles.btnGhost} onPress={() => setSelected(null)}>
               <Text style={styles.btnGhostText}>{t('common.close')}</Text>
             </TouchableOpacity>
           </Pressable>
         </Pressable>
       </Modal>
+      {selected?.card ? (
+        <CardArtPicker
+          deckId={deckId}
+          rawName={selected.raw_name}
+          name={selected.card.name}
+          visible={artOpen}
+          onClose={() => setArtOpen(false)}
+          onChosen={(art) => {
+            // Shown at once where a picture was chosen; the list is read again either way (the default picture is the server's to say).
+            if (art.imageUrl) setSelected((c) => (c?.card ? { ...c, card: { ...c.card, image_url: art.imageUrl, art_scryfall_id: art.scryfallId } } : c));
+            else setSelected(null);
+            refresh();
+          }}
+        />
+      ) : null}
     </View>
   );
 }
 
 const createStyles = (t: AppTheme) => ({
+  artRow: {
+    minHeight: 44,
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
+    borderTopWidth: 1,
+    borderTopColor: t.colors.border.default,
+    paddingTop: spacing[1],
+  },
+  artLabel: { color: t.colors.text.primary, fontSize: t.typography.size['body-sm'], fontWeight: t.typography.weight.semibold },
+  artHint: { color: t.colors.text.muted, fontSize: t.typography.size['body-sm'] },
   section: { gap: spacing[3] },
   title: {
     color: t.colors.text.muted,

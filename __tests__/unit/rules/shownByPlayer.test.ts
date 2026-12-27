@@ -62,7 +62,8 @@ const FOUR = [['Gabo Song', ...LANDS], ['Forest', 'Ana Song', ...LANDS], ['Cara 
 describe('each player\'s top cards, four players', () => {
   it('"until a nonland card": the question names the lands by player, and each phone reads the cards from its own side', () => {
     const s = scene('Lab Riot', FOUR);
-    resolve(s);
+    // (Everyone is shown them with the question, not after its answer.)
+    const was = resolve(s), at = s.t;
     const q = s.question!;
     expect(q.kind === 'choose_objects' && q.among.map((x) => [s.name(x), s.t.cards[x].owner])).toEqual([['Gabo Song', 0], ['Ana Song', 1], ['Cara Song', 2], ['Dani Song', 3]]);
     expect(q.shownBy).toEqual([{ seat: 1, how: 'exiled', names: ['Forest'] }, { seat: 3, how: 'exiled', names: ['Forest', 'Forest'] }]);
@@ -71,11 +72,11 @@ describe('each player\'s top cards, four players', () => {
     expect(snapshotOf(phone(s.t, 1))!.private).toEqual({});
     // Chosen by id: the opponent's card is cast.
     const ana = (q as { among: string[] }).among[1];
-    const was = answer(s, [ana]);
+    answer(s, [ana]);
     expect(s.snap!.stack.items.map((i) => i.source.iid)).toEqual([ana]);
-    expect(seen(was, s.t, 0)).toEqual([['You', 'exiled', ['Gabo Song']], ['Ana', 'exiled', ['Forest', 'Ana Song']], ['Cara', 'exiled', ['Cara Song']], ['Dani', 'exiled', ['Forest', 'Forest', 'Dani Song']]]);
+    expect(seen(was, at, 0)).toEqual([['You', 'exiled', ['Gabo Song']], ['Ana', 'exiled', ['Forest', 'Ana Song']], ['Cara', 'exiled', ['Cara Song']], ['Dani', 'exiled', ['Forest', 'Forest', 'Dani Song']]]);
     // Cara's phone: hers first, then in turn order from her (Dani, Gabo, Ana), whatever seat numbers her phone gives them.
-    expect(seen(was, s.t, 2)).toEqual([['You', 'exiled', ['Cara Song']], ['Dani', 'exiled', ['Forest', 'Forest', 'Dani Song']], ['Gabo', 'exiled', ['Gabo Song']], ['Ana', 'exiled', ['Forest', 'Ana Song']]]);
+    expect(seen(was, at, 2)).toEqual([['You', 'exiled', ['Cara Song']], ['Dani', 'exiled', ['Forest', 'Forest', 'Dani Song']], ['Gabo', 'exiled', ['Gabo Song']], ['Ana', 'exiled', ['Forest', 'Ana Song']]]);
     // Kept for older apps.
     expect(s.snap!.revealed).toMatchObject({ seat: 3 });
     expect(s.snap!.revealed!.iids).toHaveLength(7);
@@ -83,22 +84,21 @@ describe('each player\'s top cards, four players', () => {
 
   it('"exile the top card of each player\'s library": the land nobody can cast is said with its owner; every phone gets the groups', () => {
     const s = scene('Lab Surge', FOUR);
-    resolve(s);
+    const was = resolve(s), at = s.t;
     expect(s.question).toMatchObject({ kind: 'choose_objects', shownBy: [{ seat: 1, how: 'exiled', names: ['Forest'] }, { seat: 3, how: 'exiled', names: ['Forest'] }] });
-    const was = answer(s, []);
+    answer(s, []);
     expect(s.snap!.revealed).toBeUndefined();
-    expect(seen(was, s.t, 1)).toEqual([['You', 'exiled', ['Forest']], ['Cara', 'exiled', ['Cara Song']], ['Dani', 'exiled', ['Forest']], ['Gabo', 'exiled', ['Gabo Song']]]);
+    expect(seen(was, at, 1)).toEqual([['You', 'exiled', ['Forest']], ['Cara', 'exiled', ['Cara Song']], ['Dani', 'exiled', ['Forest']], ['Gabo', 'exiled', ['Gabo Song']]]);
   });
 
   it('an opponent controls it and this phone\'s cards come last: they are still only its own ("you revealed" was said of all of them)', () => {
     // (Ana draws the first Forest for her turn.)
     const s = scene('Lab Riot', [FOUR[0], ['Forest', ...FOUR[1]], FOUR[2], FOUR[3]], { by: 1 });
     expect(s.t.players[1].zones.library.slice(0, 2).map((x) => s.name(x))).toEqual(['Forest', 'Ana Song']);
-    resolve(s);
+    const was = resolve(s);
     expect(s.snap!.pending!.seat).toBe(1);
     // The question on Ana's phone, seats swapped with the rest.
     expect(snapshotOf(phone(s.t, 1))!.private['0'].question!.shownBy).toEqual(expect.arrayContaining([{ seat: 0, how: 'exiled', names: ['Forest'] }, { seat: 3, how: 'exiled', names: ['Forest', 'Forest'] }]));
-    const was = answer(s, []);
     expect(seen(was, s.t, 0)?.[0]).toEqual(['You', 'exiled', ['Gabo Song']]);
     expect(seen(was, s.t, 0)?.map((g) => g[0])).toEqual(['You', 'Ana', 'Cara', 'Dani']);
   });
@@ -114,12 +114,10 @@ it('each player reveals, two players; each player mills, three players', () => {
 
 it('a player with an empty library has no group; one who left the game has none, and their name is still known to an earlier reveal', () => {
   const s = scene('Lab Surge', [FOUR[0], [], FOUR[2], FOUR[3]]);
-  resolve(s);
-  const was = answer(s, []);
+  const was = resolve(s);
   expect(seen(was, s.t, 0)?.map((g) => g[0])).toEqual(['You', 'Cara', 'Dani']);
   const left = scene('Lab Surge', FOUR, { before: { type: 'player_lost', seat: 2, reason: 'conceded' } as TableEvent });
-  resolve(left);
-  const w = answer(left, []);
+  const w = resolve(left);
   expect(seen(w, left.t, 3)?.map((g) => g[0])).toEqual(['You', 'Gabo', 'Ana']);
   // (Out of the turn order after the cards were shown: last, never lost.)
   const t = phone(left.t, 3);

@@ -47,7 +47,8 @@ import { boughtWith } from '../stack/costGives';
 import { lastsNamed, lastsTheir } from '../stack/durations';
 import { overlayLines, toldToAll, type SaidWith } from './overlayWords';
 import { toldOnce } from './toldOnce';
-import { askKey, kindOf, colourAsk, doing, publicAsk, thingsOf, word, type Ask, type AskData, type ShownHow } from '../stack/ask';
+import { askKey, kindOf, colourAsk, doing, publicAsk, thingsOf, word, type Ask, type AskData } from '../stack/ask';
+import { sameShown, shownGroups, type ShownGroup } from './shown';
 import { unknownNote, unknownNoteAt } from './unknown';
 import { evalAmount, withKnownAmounts } from './conditions';
 import { cardPT, charsFor, summoningSick } from './characteristics';
@@ -257,8 +258,10 @@ export interface RulesSnapshot {
    * The cards the last step showed everyone, by whose they are: each reveal, and what was exiled face up or milled from the
    * libraries of more than one player ("exile the top card of each player's library"). `revealed` is one list with one seat
    * (the last one's) and stays as it was for older apps. `by`: who revealed them (a card is revealed from its owner's hand or library).
+   * `to` of a group: where each card went. It is there while a question holds the step back too (the order of the triggers of
+   * what entered, a choice in the middle of a resolution), with the same `n` once the step is done. `doer`: whose spell or ability did it.
    */
-  shownBy?: { n: number; groups: { seat: SeatId; by: SeatId; how: ShownHow; iids: string[] }[] };
+  shownBy?: { n: number; groups: ShownGroup[]; doer?: SeatId };
   /** The engine got stuck on a step (rules/engine/budget.ts): it proposes nothing until resumed; moves by hand go through. */
   stuck?: { what: string; action: string; /** What it was working on (`jamOf`), and whether that already stuck it once before "Try again". */ on?: string; again?: boolean };
   /** What the engine was stuck on before the last "Try again" (`stuck.on`): stuck on it once more, the next one leaves it to the players. */
@@ -750,6 +753,10 @@ class Live {
     const mine = drawn.filter((x) => x.seat === q.seat).map((x) => x.name);
     return this.choose({ ...q, ...(mine.length && !q.drawn ? { drawn: mine } : {}), ...(milled.length && !q.milled ? { milled: milled.map((x) => x.name), shownBy: [...milledBy(milled), ...(q.shownBy ?? [])] } : {}) } as Question);
   };
+  /** The table events of what is being worked out now: a question that interrupts it finds in them what was shown so far. */
+  underWay: TableEvent[] = [];
+  /** Whose spell or ability showed cards in this step. */
+  shower?: SeatId;
   readonly choose = (q: Question): Answer => {
     if (this.replay.length) {
       const a = this.replay.shift()!;
@@ -889,7 +896,9 @@ class Live {
     const overlayBefore = this.snap.overlay;
     if (this.snap.sbaUnchecked) this.unchecked = [...new Set([...this.unchecked, ...this.snap.sbaUnchecked])];
     if (!this.holdSba && this.snap.sbaHeld) { const { sbaHeld: _h, sbaUnchecked: _u, ...snap } = this.snap; void _h; void _u; this.snap = snap; }
+    this.underWay = tableEvents;
     const s = settle(this.view, tableEvents, overlayEvents, this.behaviourOf, { extraEvents, rng: this.rng, choose: orders.size ? this.tokenOrder(orders) : this.choose, ...(copies ? { copies } : {}), ...(by ? { by } : {}), ...((this as { byHand?: boolean }).byHand ? { byHand: true } : {}), ...(this.midResolution ? { midResolution: true } : {}), ...(this.holdSba ? { noSba: true } : {}), ...(this.unchecked.length ? { unchecked: this.unchecked } : {}) });
+    this.underWay = [];
     this.table = s.table;
     for (const e of s.happened) {
       if (e.kind === 'draws' && e.iid && this.table.cards[e.iid]) this.unshown.drawn.push({ seat: e.seat, name: nameOfCard(this.table, e.iid) });
@@ -1478,7 +1487,7 @@ class Live {
       const whose = (x: StackItem) => { const c = x.context?.iid ? this.table.cards[x.context.iid] : undefined, l = x.context?.lki, said = JSON.stringify(x.effects); return `${said.includes('"its_controller"') ? l?.controller ?? c?.controller : ''}/${said.includes('"its_owner"') ? l?.owner ?? c?.owner : ''}`; };
       const itsCard = (x: StackItem) => `${whose(x)}|${itsPlayer(x)}|${x.context?.iid && x.context.iid !== x.source.iid && /"that"/.test(JSON.stringify(x.effects)) ? publicName(this.table, x.context.iid) : ''}|${withNumbers(x)}`;
       if (new Set(mine.map((x) => `${x.text}|${itsCard(x)}|${JSON.stringify([x.effects, x.condition, x.optional, x.targets])}`)).size > 1) {
-        const a = this.choose1({ kind: 'order_items', seat, items: mine.map((x) => ({ id: x.id, label: label(x), effects: x.effects })), text: `${this.table.players[seat]?.name}: order your triggers — the first you pick goes on the stack first; the last one goes on top and resolves first`, ask: askKey('orderTriggers') }) as string[];
+        const a = this.choose1({ kind: 'order_items', seat, items: mine.map((x) => ({ id: x.id, label: label(x), effects: x.effects, ...(this.pictured(x) ? { iid: x.source.iid! } : {}) })), text: `${this.table.players[seat]?.name}: order your triggers — the first you pick goes on the stack first; the last one goes on top and resolves first`, ask: askKey('orderTriggers') }) as string[];
         if (a.length === ids.length && ids.every((id) => a.includes(id))) ids = a;
       }
       this.stack = applyStack(this.stack, { type: 'order_triggers', seat, ids });
@@ -2156,6 +2165,12 @@ class Live {
     const under = item.within && among.includes(item.within) ? this.itemOf(item.within) : undefined;
     this.snap.pending = { kind: 'targets', seat: item.controller, itemId, slot: slot.slot, text, ask };
     this.snap.private[String(item.controller)] = { question: { kind: 'choose_objects', seat: item.controller, among, min: slot.min, max: slot.max, ...(under ? { calls: { [under.id]: under.source.name } } : {}), ...this.groupLimits(slot.spec, among, item), ...(group ? { plain: group } : {}), text, ask } };
+  }
+
+  /** Whether a question may show the card this trigger is from (never one lying face down off the battlefield). */
+  private pictured(x: StackItem): boolean {
+    const c = x.source.iid ? this.table.cards[x.source.iid] : undefined;
+    return !!c && (!c.faceDown || this.zoneOf(c.iid) === 'battlefield');
   }
 
   private ask(p: Pending, q: Question) {
@@ -4759,6 +4774,7 @@ class Live {
     let r = resolveItem(this.table, item, this.resolveCtx(answers, shields));
     for (let guard = 0; r.outcome === 'needs_answer' && guard < 20; guard++) {
       const q = r.question!;
+      this.underWay = r.soFar ?? [];
       const settled = this.paidAnswer(q.seat, q.kind === 'pay' ? q.mana : undefined, this.choose(q));
       this.heldTriggers.push(...settled.held);
       answers.push(settled.answer);
@@ -4837,7 +4853,9 @@ class Live {
     this.rolled = [];
     const r = resolveItem(this.table, top, { ...ctx(), ...(begun ? { begun } : {}), ...(again === 'ask_again' ? { reask: true } : {}) });
     watch.resolving?.(top, r.outcome, r.manual);
+    if ([...(r.soFar ?? []), ...r.tableEvents].some((e) => e.type === 'reveal' || (e.type === 'move' && e.to === 'exile'))) this.shower = top.controller;
     if (r.outcome === 'needs_answer') {
+      this.underWay = r.soFar ?? [];
       const q = this.withNoCast(r.question!);
       // (Whether the engine's own count covers it stays with the asked player: it could tell the others about a hand.)
       const { cover: _c, ...pay } = q.kind === 'pay' && q.mana ? q.mana : ({} as ManaAsk);
@@ -6260,6 +6278,8 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
   const lead: TableEvent[] = [];
   let rolled: Extract<TableEvent, { type: 'starting_player' }> | undefined;
   const onStackBefore = new Set(prior.stack.items.map((i) => i.id));
+  /** What the step did to the table so far (a question that stops it finds it here). */
+  const done: TableEvent[] = [];
   try {
     const { events } = withBudget(() => recording(() => {
       switch (action.kind) {
@@ -6389,7 +6409,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
         else { const { stopAfter: _s, ...snap } = live.snap; void _s; live.snap = snap; }
       }
       live.keepHeld();
-    }));
+    }, done));
     // A note already said recently isn't said again (a static's "check whether it affects …" every step).
     const said = new Set((prior.notes ?? []).slice(-30));
     const warning = (n: string) => /check whether|^This may be a loop: |— check it|can't tell whether|the order best for|the engine doesn't (know (this card|part of this card)|run (this ability|these abilities) yet|track day and night)|when that mana is spent/.test(n);
@@ -6414,9 +6434,10 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
     const shown = events.flatMap((e) => (e.type === 'reveal' ? [e] : []));
     if (shown.length) snap.revealed = { n: (prior.revealed?.n ?? 0) + 1, seat: shown[shown.length - 1].seat, iids: [...new Set(shown.flatMap((e) => e.iids))] };
     else delete snap.revealed;
-    const groups = shownGroups(events, table, live.table, live.milledIids);
-    if (groups.length) snap.shownBy = { n: (prior.shownBy?.n ?? 0) + 1, groups };
-    else delete snap.shownBy;
+    const groups = shownGroups([...events, ...(snap.pending ? live.underWay : [])], table, live.table, live.milledIids);
+    if (groups.length) snap.shownBy = shownNow(asked ?? prior, groups, live.shower);
+    // (The same question still waits after something else was done: so do the cards it was asked with.)
+    else if (!(snap.pending && prior.pending && prior.shownBy && action.kind !== 'answer')) delete snap.shownBy;
     // 601.2c / 602.2b: while the spell or ability this action announced still has a target to choose, it can be
     // taken back (cancel): the state before it and the way back are kept with the question. Only when everything
     // the action did to the table can be put back (lands tapped, life paid); otherwise cancel stays a by-hand step.
@@ -6441,7 +6462,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
     if (err instanceof AskNeeded) {
       // Nothing of the action happens yet: ask, and replay it with the answer (Pending 'replay').
       const again = live.table.turn === table.turn ? [] : controlledBy(table, err.question.seat).filter((x) => table.cards[x].tapped && live.table.cards[x] && !live.table.cards[x].tapped);
-      const q: Question = again.length ? { ...err.question, untapped: again } : err.question;
+      let q: Question = again.length ? { ...err.question, untapped: again } : err.question;
       const base = asked ?? prior;
       // What everyone reads ("waiting: …") never names a card still in a hand or library (the asked seat's own question does).
       const acting = action.kind === 'cast' || action.kind === 'play_land' || action.kind === 'activate' ? action.iid : undefined;
@@ -6450,10 +6471,16 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
       // (Nor what the action before it said: its notes belong to that one, and nothing was done since.)
       const { revealed: _shown, shownBy: _by, recent: _said, ...kept } = base;
       void _shown; void _by; void _said;
+      // 701.20a: what was revealed on the way here has been seen by everyone, though the table changes only once this is
+      // answered: said with the question. (Not in what its player can still take back: a card revealed for a cost.)
+      const goes = GOES_ON.includes(action.kind) && !(prior.pending?.kind === 'targets' && prior.pending.back);
+      const shown = goes ? shownGroups([...done, ...live.underWay], table, live.table, live.milledIids) : [];
+      const told = shown.length && !q.shownBy?.some((g) => g.how !== 'milled') ? shownNames(live.table, shown) : [];
+      if (told.length) q = { ...q, shownBy: [...(q.shownBy ?? []).filter((g) => !told.some((x) => x.seat === g.seat && x.how === g.how)), ...told] };
       const below = prior.pending ? prior.private[String(prior.pending.seat)]?.question : undefined;
       const asks: RulesSnapshot['private'] = { [String(q.seat)]: { question: q } };
       if (prior.pending && below) asks[String(prior.pending.seat)] = { ...asks[String(prior.pending.seat)], under: below };
-      const snap: RulesSnapshot = { ...kept, pending, private: asks };
+      const snap: RulesSnapshot = { ...kept, pending, private: asks, ...(shown.length ? { shownBy: shownNow(asked ?? prior, shown, live.shower) } : {}) };
       return { events: [{ type: 'rules', seat: q.seat, state: snap as unknown as NonNullable<TableState['rules']> }] };
     }
     if (err instanceof EngineStuck) return stuckStep(table, prior, action, err.what, topItem(live.stack)?.id);
@@ -6642,29 +6669,19 @@ function milledBy(milled: { seat: SeatId; name: string }[]): NonNullable<Questio
   return [...new Set(milled.map((x) => x.seat))].map((seat) => ({ seat, how: 'milled' as const, names: milled.filter((x) => x.seat === seat).map((x) => x.name) }));
 }
 
-/** The cards a step showed everyone, by their owner (RulesSnapshot `shownBy`). A card exiled face down is nobody's to read (406.3). */
-function shownGroups(events: TableEvent[], before: TableState, after: TableState, milled: string[]): NonNullable<RulesSnapshot['shownBy']>['groups'] {
-  const groups: NonNullable<RulesSnapshot['shownBy']>['groups'] = [];
-  const put = new Set<string>();
-  const add = (iid: string, how: ShownHow, by?: SeatId) => {
-    const seat = after.cards[iid]?.owner ?? before.cards[iid]?.owner;
-    if (seat === undefined || put.has(iid)) return;
-    put.add(iid);
-    const g = groups.find((x) => x.seat === seat && x.how === how && x.by === (by ?? seat));
-    if (g) g.iids.push(iid); else groups.push({ seat, by: by ?? seat, how, iids: [iid] });
-  };
-  const several = (iids: Iterable<string>) => new Set([...iids].map((x) => before.cards[x]?.owner)).size > 1;
-  const reveals = events.flatMap((e) => (e.type === 'reveal' ? [e] : []));
-  const moves = events.some((e) => e.type === 'move' && e.to === 'exile');
-  if (!reveals.length && !moves && !milled.length) return groups;
-  const libraries = new Set(moves ? before.players.flatMap((p) => p.zones.library) : []);
-  const exiled = new Set(events.flatMap((e) => (e.type === 'move' && e.to === 'exile' && !e.faceDown ? e.iids : [])).filter((x) => libraries.has(x) && !after.cards[x]?.faceDown));
-  // ("Exile cards from the top of your library until …": all of them exiled, the reveal is only how everyone reads them.)
-  for (const e of reveals) for (const iid of e.iids) add(iid, e.iids.every((x) => exiled.has(x)) ? 'exiled' : 'revealed', e.seat);
-  if (several(exiled)) for (const iid of exiled) add(iid, 'exiled');
-  if (several(milled)) for (const iid of milled) add(iid, 'milled');
-  return groups;
+/** What a player does that can't be taken back once a question comes up in it: the game was only going on. */
+const GOES_ON: RulesAction['kind'][] = ['pass', 'advance', 'answer', 'start', 'resume', 'resolve_all'];
+
+/** `shownBy` of this step: under the same number as with the question that held it back, when it is the same cards. */
+function shownNow(prior: RulesSnapshot, groups: ShownGroup[], shower?: SeatId): NonNullable<RulesSnapshot['shownBy']> {
+  const was = prior.pending ? prior.shownBy : undefined, same = sameShown(was?.groups, groups);
+  const doer = shower ?? (same ? was?.doer : undefined);
+  return { n: same ? was!.n : (prior.shownBy?.n ?? 0) + 1, groups, ...(doer !== undefined ? { doer } : {}) };
 }
+
+/** The same by name, for the question. */
+const shownNames = (table: TableState, groups: ShownGroup[]): NonNullable<Question['shownBy']> =>
+  groups.map((g) => ({ seat: g.seat, how: g.how, names: g.iids.map((x) => nameOfCard(table, x)) }));
 
 function stuckStep(table: TableState, prior: RulesSnapshot, action: RulesAction, what: string, /** The item on top of the stack as it gave up. */ top?: string): RulesStepResult {
   const { pending: _p, revealed: _r, shownBy: _s, ...rest } = prior;
@@ -6840,7 +6857,7 @@ export function swapSnapshotSeats(snap: RulesSnapshot, a: SeatId, b: SeatId): Ru
     ...(snap.snow ? { snow: Object.fromEntries(Object.entries(snap.snow).map(([k, v]) => [String(sw(Number(k))), v])) } : {}),
     ...(snap.tied ? { tied: Object.fromEntries(Object.entries(snap.tied).map(([k, v]) => [String(sw(Number(k))), v])) } : {}),
     ...(snap.revealed ? { revealed: { ...snap.revealed, seat: sw(snap.revealed.seat) } } : {}),
-    ...(snap.shownBy ? { shownBy: { ...snap.shownBy, groups: snap.shownBy.groups.map((g) => ({ ...g, seat: sw(g.seat), by: sw(g.by) })) } } : {}),
+    ...(snap.shownBy ? { shownBy: { ...snap.shownBy, groups: snap.shownBy.groups.map((g) => ({ ...g, seat: sw(g.seat), by: sw(g.by) })), ...(snap.shownBy.doer !== undefined ? { doer: sw(snap.shownBy.doer) } : {}) } } : {}),
     ...(snap.firstRoll ? { firstRoll: { seat: sw(snap.firstRoll.seat), rounds: snap.firstRoll.rounds.map((r) => r.map(([s, n]): [SeatId, number] => [sw(s), n])) } } : {}),
     ...(snap.topRevealed ? { topRevealed: snap.topRevealed.map(sw) } : {}),
     ...(snap.lookTop ? { lookTop: snap.lookTop.map(sw) } : {}),

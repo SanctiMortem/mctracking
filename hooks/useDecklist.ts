@@ -5,7 +5,7 @@
  *
  * DECK-005, DECK-006 (EPIC-07)
  */
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useAuth } from '@clerk/clerk-expo';
 
@@ -17,6 +17,8 @@ type ListResponse = { success: true; data: Decklist };
 export type UseDecklistReturn = {
   data: Decklist | null;
   loading: boolean;
+  /** Read the list again (after the art of a card was changed). */
+  refresh: () => void;
 };
 
 export function useDecklist(deckId: string): UseDecklistReturn {
@@ -27,6 +29,8 @@ export function useDecklist(deckId: string): UseDecklistReturn {
 
   const [data, setData] = useState<Decklist | null>(null);
   const [loading, setLoading] = useState(true);
+  const [again, setAgain] = useState(0);
+  const refresh = useCallback(() => setAgain((n) => n + 1), []);
 
   useEffect(() => {
     let cancelled = false;
@@ -49,7 +53,7 @@ export function useDecklist(deckId: string): UseDecklistReturn {
       }
     })();
     return () => { cancelled = true; };
-  }, [deckId]);
+  }, [deckId, again]);
 
-  return { data, loading };
+  return { data, loading, refresh };
 }

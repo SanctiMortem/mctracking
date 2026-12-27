@@ -25,18 +25,24 @@ export function nameShown(known: TableState, before: TableState, event: TableEve
   if (event.type === 'flip' && !event.faceDown) name(event.iid, true);
 }
 
+/**
+ * A card that moved from a hidden zone into a public one (a land played, a spell cast) is named: everyone sees it now (`after`: the
+ * viewer's table). Its id is hidden only while it's in the hand or library. Not cards put into a library together, though they were
+ * just revealed and can be named: one by one they would be told in the order they lie (401.4).
+ */
+export function namedNow(seen: TableEvent, event: TableEvent, after: TableState): TableEvent {
+  if (seen.type !== 'move' || event.type !== 'move' || (event.to === 'library' && event.iids.length > 1)) return seen;
+  const was = seen.iids;
+  const ids = was.map((x, k) => (x === '?' && !was.includes(event.iids[k]) && after.cards[event.iids[k]] && !after.cards[event.iids[k]].faceDown ? event.iids[k] : x));
+  return ids.some((x, k) => x !== was[k]) ? { ...seen, iids: ids } : seen;
+}
+
 export function logTextFor(before: TableState, next: TableState, event: TableEvent, viewer: Viewer): string {
   const vb = last?.state === before && last.viewer === viewer ? last.view : viewFor(before, viewer);
   const va = viewFor(next, viewer);
   last = { state: next, viewer, view: va };
   const known = bothViews(vb, va);
   nameShown(known, before, event);
-  let seen = redact(event, viewer, before);
-  // A card moved from a hidden zone into a public one (a land played, a spell cast) is named: everyone sees it now.
-  if (seen.type === 'move' && event.type === 'move') {
-    const was = seen.iids;
-    const ids = was.map((x, k) => (x === '?' && !was.includes(event.iids[k]) && va.cards[event.iids[k]] && !va.cards[event.iids[k]].faceDown ? event.iids[k] : x));
-    if (ids.some((x, k) => x !== was[k])) seen = { ...seen, iids: ids };
-  }
+  const seen = namedNow(redact(event, viewer, before), event, va);
   return describe(known, seen, event.type === 'move' ? locate(before, event.iids[0]) : null);
 }

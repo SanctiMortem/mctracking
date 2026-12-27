@@ -14,7 +14,7 @@
 import { diceEvent, mulliganEvent, shuffled, shuffleEvent, type Rng } from './actions';
 import { apply, createTable, locate, OPENING_HAND, replay, TableError, seatAfter } from './core';
 import { describe } from './describe';
-import { nameShown } from './logText';
+import { namedNow, nameShown } from './logText';
 import type { SeatId, TableDeck, TableEvent, TableState } from './types';
 import { validate } from './validate';
 import { bothViews, diffView, redact, viewFor, type Viewer, type ViewPatch } from './view';
@@ -315,14 +315,7 @@ export class TableEngine {
         views.set(v, va);
         const known = bothViews(vb, va);
         nameShown(known, state, event);
-        // A card that moved from a hidden zone into a public one (a land played, a spell cast) is named:
-        // everyone sees it now. Its id is hidden only while it's in the hand or library.
-        let seen = redact(event, v, state, this.peekFor(v));
-        if (seen.type === 'move' && event.type === 'move') {
-          const was = seen.iids;
-          const ids = was.map((x, k) => (x === '?' && !was.includes(event.iids[k]) && va.cards[event.iids[k]] && !va.cards[event.iids[k]].faceDown ? event.iids[k] : x));
-          if (ids.some((x, k) => x !== was[k])) seen = { ...seen, iids: ids };
-        }
+        const seen = namedNow(redact(event, v, state, this.peekFor(v)), event, va);
         text[String(v ?? 'spectator')] = describe(known, seen, event.type === 'move' ? locate(state, event.iids[0]) : null) + ofWhom(state, event, actor);
       }
       entries.push({

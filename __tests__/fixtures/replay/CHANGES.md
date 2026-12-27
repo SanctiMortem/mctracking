@@ -3114,3 +3114,14 @@ Read one by one (27 December): where "the table came out different" it is the wo
 
 - four-6016 (Ozai v Kolodin v Scion of the Ur-Dragon v Beorn the Fierce): 1 difference; the recorded actions still stand
   - turn 20, main1, line 226 (answer, seat 3): the table came out different; back on course at line 234
+
+## 2026-12-27: the question of the order of triggers carries the card each trigger is from, and what was revealed says where each card went (701.20a): more fields for the phone, nothing on the table, on the stack or in an answer is different
+
+- four-6022 (Kaalia of the Vast v Fynn v Skullbriar v Captain Kirk): 1 difference; the recorded actions still stand
+  - turn 25, main1, line 255 (answer, seat 3): something out of sight came out different: rules.shownBy.groups.0.to; back on course at line 255
+- judgesTriggers-2 (judgesTriggers: keywords-04: two different ward creatures targeted by one spell make a ward trigger each): 1 difference; the recorded actions still stand
+  - turn 3, main1, line 5 (answer, seat 0): something out of sight came out different: rules.private.1.question.items.0.iid, rules.private.1.question.items.1.iid; back on course at line 5
+- two-5012 (Kitt Kanto v Kaalia of the Vast): 1 difference; the recorded actions still stand
+  - turn 14, beginning_of_combat, line 130 (answer, seat 1): something out of sight came out different: rules.private.1.question.items.0.iid, rules.private.1.question.items.1.iid, rules.private.1.question.items.2.iid, rules.private.1.question.items.3.iid, rules.private.1.question.items.4.iid, rules.private.1.question.items.5.iid; back on course at line 130
+- two-5036 (Henzie "Toolbox" Torre v Ingris Stingerquill): 1 difference; the recorded actions still stand
+  - turn 13, beginning_of_combat, line 92 (answer, seat 1): something out of sight came out different: rules.private.1.question.items.0.iid, rules.private.1.question.items.1.iid; back on course at line 92
