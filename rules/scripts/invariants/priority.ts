@@ -1,7 +1,8 @@
 /** Who acts: priority goes to the active player, or to who acted last, and round the table from there. */
 import type { SeatId } from '@/game/types';
 import { snapshotOf } from '@/rules/engine/live';
-import { byHand, type Check, type Memory, type Step } from './types';
+import { stateTriggers } from '@/rules/engine/run';
+import { atRest, byHand, type Check, type Memory, type Step } from './types';
 
 const ACTS = ['cast', 'activate', 'activate_many', 'play_land', 'turn_face_up', 'unlock', 'put_ability'];
 /** The seat whose own action this step is (or goes on with): the answer to a question asked in the middle of it counts. */
@@ -31,11 +32,18 @@ export function rememberActor(s: Step, m: Memory): void {
 
 export const priority: Check = {
   name: 'the right player acts',
-  asserts: 'after something resolves, or a step begins, the active player has priority; whoever cast or activated something has it afterwards; from there it goes round the table, each player passing once',
-  rules: '117.3a-d, 603.3d, 800.4j',
+  asserts: 'after something resolves, or a step begins, the active player has priority; whoever cast or activated something has it afterwards; from there it goes round the table, each player passing once; nothing that triggered still waits then',
+  rules: '117.3a-d, 117.5, 603.3b, 603.3d, 603.8, 800.4j',
   run: (s, say, m) => {
     const n = s.now;
     if (!n || n.pending || n.stuck || !s.action || m.byHand || s.after.phase !== 'playing') return;
+    // 117.5, 603.3b: what triggered is on the stack by the time anyone has priority, the state triggers (603.8) with it.
+    if (n.waiting) say('triggers still waiting', [...n.waiting.triggered.map((t) => t.behaviour.name), ...n.waiting.items.map((i) => i.source.name)].join(', '));
+    if (atRest(s)) {
+      const on = new Set(n.stack.items.map((i) => `${i.source.iid}|${i.kind === 'triggered' ? i.ability?.index : ''}`));
+      // (One that needs a target, or a mode, may have had none.)
+      for (const t of stateTriggers({ table: s.after, overlay: n.overlay }, s.behaviourOf)) if (!on.has(`${t.sourceIid}|${t.index}`) && !/target|modes/.test(JSON.stringify(t.behaviour.faces[t.face]?.abilities[t.index]))) say('a state trigger missed', t.behaviour.name);
+    }
     const st = n.stack, holder = st.priority;
     if (holder === null || !st.seats.length) return;
     const from = m.actor !== null && st.seats.includes(m.actor) ? m.actor : s.after.activeSeat;

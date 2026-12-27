@@ -55,7 +55,7 @@ import { abilitiesNow, recordNow } from './abilitiesNow';
 import { grantedListeners, grantedSpellKeywords, keywordCost, withAllGranted } from './keywordAbilities';
 import { finalChapter, isChapterOf } from './sagas';
 import { liveStatics, choiceAllows, covers, levelOf } from './statics';
-import { applyTableEvents, detectAndRemember, enchantsPlayer, happenedIf, isSaga, keywordsOf, recording, reflexiveHolds, settle, stateTriggers, tableIf, type BehaviourOf } from './run';
+import { applyTableEvents, detectAndRemember, enchantsPlayer, happenedIf, isSaga, keywordsOf, recording, reflexiveHolds, settle, stateTriggers, tableIf, timesOnBoard, type BehaviourOf } from './run';
 import { defaultAnswer } from './sandbox';
 import { shuffleEvents } from './search';
 import { canAdvance, hasPriority, startNextStep } from './turn';
@@ -207,8 +207,8 @@ export interface RulesSnapshot {
   /** Commanders those costs put into a graveyard or exile (sacrificed, discarded, milled): 704.6d is checked with the rest. */
   sbaUnchecked?: string[];
   /**
-   * What triggered while that spell or ability was being announced, kept while its targets are still being asked: it goes
-   * on the stack once nobody has a choice of the announcement left to make (603.3). `items`: triggers that are no card's
+   * What triggered while a spell or ability was being announced, or a batch of triggers was choosing its targets, kept
+   * while those are still being asked: it goes on the stack once nobody has a choice left to make (603.3, `putWaiting`). `items`: triggers that are no card's
    * record (storm, replicate, conspire, ward). The engine's own: no seat's view carries it (game/view.ts).
    */
   waiting?: { triggered: Triggered[]; items: NewItem[] };
@@ -768,8 +768,8 @@ class Live {
   /** (603.3b, 704.3: what triggered while the cost was paid and what those state-based actions set off go on the stack together, in the order their controller chooses.) */
   settleHeldSba() {
     if (this.snap.pending) return;
-    if (!this.snap.sbaHeld) { this.releaseHeldTriggers(); return; }
-    this.settleWith([], [], [], undefined, undefined, () => (this.paying ? [] : this.takeHeld()));
+    if (!this.snap.sbaHeld) { this.putWaiting(); return; }
+    this.settleWith([], []);
   }
 
   /** Which cards were drawn this turn: in the hand since (400.7: one that left and came back is another card). */
@@ -818,7 +818,7 @@ class Live {
    * they trigger on the same entering as the permanent's own abilities, so they go on the stack with them, in the order
    * their controller picks (603.3b).
    */
-  private paidEntry(top: StackItem, src: string | null | undefined, resolved: boolean): Triggered[] {
+  private paidEntry(top: StackItem, src: string | null | undefined, resolved: boolean, happened: GameEvent[]): Triggered[] {
     const out: Triggered[] = [];
     // 702.174b: a permanent whose gift was promised: "When this permanent enters, if its gift cost was paid, [the gift]".
     if (top.kind === 'spell' && typeof top.cast?.gift === 'number' && src && this.zoneOf(src) === 'battlefield' && resolved) {
@@ -840,10 +840,16 @@ class Live {
       const name = `${top.source.name} (squad)`;
       out.push({ sourceIid: src, controller: top.controller, behaviour: { oracleId: `squad:${src}`, name, source: 'reader', version: 1, schema: 1, faces: [{ name, abilities: [{ kind: 'triggered', event: { on: 'enters', what: { quantifier: 'this' } }, effects: [{ kind: 'create_token', who: 'you', amount: top.cast.squad, token: { name: 'copy', types: [], copyOf: { quantifier: 'this' } } }] }] }] } as unknown as CardBehaviour, face: 0, index: 0, event: { kind: 'keyword_action', seat: top.controller, name: 'squad' }, copy: 0, context: { player: top.controller, iid: src }, caveats: [] });
     }
-    return out;
+    // 603.2d: abilities of the permanent like the ones its record has: more times, or not at all, where something says so of its entering.
+    const entering = out.length ? happened.find((e) => e.kind === 'enters' && e.obj.iid === src) : undefined;
+    if (!entering) return out;
+    const { times, stopped } = timesOnBoard(this.view, this.behaviourOf, entering, src!, top.controller);
+    if (stopped) this.note(stopped);
+    return out.flatMap((t) => Array.from({ length: times }, (_, copy) => ({ ...t, copy, context: { ...t.context } })));
   }
 
-  private settleWith(tableEvents: TableEvent[], overlayEvents: Parameters<typeof settle>[2], extraEvents: GameEvent[] = [], copies?: Resolution['copies'], by?: string | null, alsoTriggered: Triggered[] | (() => Triggered[]) = []) {
+  private settleWith(tableEvents: TableEvent[], overlayEvents: Parameters<typeof settle>[2], extraEvents: GameEvent[] = [], copies?: Resolution['copies'], by?: string | null, alsoTriggered: Triggered[] | ((happened: GameEvent[]) => Triggered[]) = []) {
+    this.gather(() => {
     const before = this.table;
     this.ledger.settled(tableEvents);
     const orders = new Map(this.tokenOrders);
@@ -900,29 +906,45 @@ class Live {
     }
     // 400.7: an object that changed zones is no longer the object a spell or ability on the stack targeted (608.2b).
     const moved = s.happened.flatMap((e) => ((e.kind === 'leaves' || e.kind === 'left_graveyard') && e.obj.iid ? [e.obj.iid] : []));
-    if (moved.length && (this.stack.items.length || this.stack.pendingTriggers.length)) this.stack = applyStack(this.stack, { type: 'targets_left', iids: moved, fromYard: s.happened.flatMap((e) => (e.kind === 'left_graveyard' && e.obj.iid ? [e.obj.iid] : [])) });
-    // (What is held is about those objects just the same.)
-    if (moved.length && this.heldTriggers.length) {
-      const fromYard = s.happened.flatMap((e) => (e.kind === 'left_graveyard' && e.obj.iid ? [e.obj.iid] : []));
-      this.heldTriggers = this.heldTriggers.map((t) => ({ ...t, context: contextLeft(t.context, t.sourceIid, moved, fromYard) ?? t.context }));
+    const fromYard = moved.length ? s.happened.flatMap((e) => (e.kind === 'left_graveyard' && e.obj.iid ? [e.obj.iid] : [])) : [];
+    if (moved.length && (this.stack.items.length || this.stack.pendingTriggers.length)) this.stack = applyStack(this.stack, { type: 'targets_left', iids: moved, fromYard });
+    // (What triggered before this and still waits to go on the stack is about the same objects.)
+    if (moved.length) {
+      this.heldTriggers = this.heldTriggers.map((t) => { const context = contextLeft(t.context, t.sourceIid, moved, fromYard); return context && context !== t.context ? { ...t, context } : t; });
+      this.alsoTriggered = this.alsoTriggered.map((i) => { const context = contextLeft(i.context, i.source.iid, moved, fromYard); return context !== i.context ? { ...i, context } : i; });
     }
     // A card the engine doesn't know (fully) entered: say so, once (never for a face-down one).
     for (const e of s.happened) if (e.kind === 'enters' && e.obj.iid) this.sayIfUnknown(e.obj.iid);
-    this.pushTriggers([...s.triggered, ...revealed, ...(typeof alsoTriggered === 'function' ? alsoTriggered() : alsoTriggered).filter((t) => t.event.kind !== 'keyword_action' || t.event.name !== 'reflexive' || reflexiveHolds(this.view, this.behaviourOf, t))]
+    this.pushTriggers([...s.triggered, ...revealed, ...(typeof alsoTriggered === 'function' ? alsoTriggered(s.happened) : alsoTriggered).filter((t) => t.event.kind !== 'keyword_action' || t.event.name !== 'reflexive' || reflexiveHolds(this.view, this.behaviourOf, t))]
       // (What this same step set off too: its source, or what it is about, may be gone by now, 704.3.)
       .map((t) => markFound(t, s.happened, leaving, (iid) => this.zoneOf(iid) === 'battlefield')));
-    // (Not while a cost is being paid, 704.3: they wait with the other state-based actions.)
-    if (!this.midResolution && !this.holdSba) { this.sacrificeFinishedSagas(); this.checkBattles(); }
-    if (!this.midResolution && !this.holdSba) this.pushStateTriggers();
+    this.checkState();
     this.runPendingThen();
+    });
   }
 
-  /** 603.8: a state trigger, once: not again while the same ability of the same permanent waits or is on the stack. Whether there were any. */
-  private pushStateTriggers(): boolean {
-    const waits = new Set([...this.stack.items, ...this.stack.pendingTriggers].flatMap((i) => (i.kind === 'triggered' && i.source.iid && i.ability ? [`${i.source.iid}|${i.ability.face}|${i.ability.index}`] : [])));
-    const now = stateTriggers(this.view, this.behaviourOf).filter((t) => !waits.has(`${t.sourceIid}|${t.face}|${t.index}`) && !this.heldTriggers.some((h) => h.event.kind === 'state' && h.sourceIid === t.sourceIid && h.face === t.face && h.index === t.index));
+  /**
+   * The rest of what 117.5 looks at before anyone gets priority: a finished Saga, a battle with no defense or protector
+   * (704.5), and the state triggers (603.8). What they set off waits with the other triggers, so it is one batch with
+   * them. Returns whether a state trigger went off.
+   */
+  private checkState(): boolean {
+    if (this.midResolution || this.holdSba) return false; // (704.3: nor while a cost is being paid)
+    this.sacrificeFinishedSagas();
+    this.checkBattles();
+    // 603.8: a state trigger, once: not again while the same ability of the same permanent waits or is on the stack.
+    const waits = new Set([
+      ...[...this.stack.items, ...this.stack.pendingTriggers].flatMap((i) => (i.kind === 'triggered' && i.source.iid && i.ability ? [`${i.source.iid}|${i.ability.face}|${i.ability.index}`] : [])),
+      ...this.heldTriggers.flatMap((t) => (t.event.kind === 'state' ? [`${t.sourceIid}|${t.face}|${t.index}`] : [])),
+    ]);
+    const now = stateTriggers(this.view, this.behaviourOf).filter((t) => !waits.has(`${t.sourceIid}|${t.face}|${t.index}`));
     if (now.length) this.pushTriggers(now);
     return now.length > 0;
+  }
+
+  /** Does a triggered ability of this permanent wait to go on the stack, or is it on it (704.5s, 704.5v)? */
+  private triggerOf(iid: string): boolean {
+    return [...this.stack.items, ...this.stack.pendingTriggers].some((i) => i.kind === 'triggered' && i.source.iid === iid) || this.heldTriggers.some((t) => t.sourceIid === iid);
   }
 
   /** 400.7: what a spell was given ends when it leaves the stack without becoming a permanent (countered): its card is a new object. */
@@ -1022,7 +1044,7 @@ class Live {
       // (One with no defense counters at all counts too, unless the engine doesn't know its defense: then they are put by hand.)
       const known = this.behaviourOf(c.copyOf ?? c.defId)?.faces[c.faceIndex]?.defense !== undefined;
       if (c.counters.defense === undefined ? known : c.counters.defense <= 0) {
-        if ([...this.stack.items, ...this.stack.pendingTriggers].some((i) => i.kind === 'triggered' && i.source.iid === iid) || this.heldTriggers.some((t) => t.sourceIid === iid)) continue;
+        if (this.triggerOf(iid)) continue;
         done.push({ type: 'move', seat: c.owner, iids: [iid], to: 'graveyard' });
         this.note(`${nameOfCard(this.table, iid)} has no defense left (704.5v)`);
         continue;
@@ -1144,7 +1166,7 @@ class Live {
     if (!targets.length || !item) return;
     // 603.3b: ward triggers at the same time as whatever else hears it: one batch, each player ordering their own.
     this.alsoTriggered.push(...this.ward(item, targets.flatMap((t) => ('iid' in t ? [t.iid] : []))));
-    if (!this.hears('becomes_target')) { this.pushTriggers([]); return; }
+    if (!this.hears('becomes_target')) { this.putWaiting(); return; }
     const chars = charsFor(this.view, this.behaviourOf);
     const by = item.kind === 'spell' ? 'spell' as const : 'ability' as const;
     const events: GameEvent[] = [];
@@ -1153,10 +1175,8 @@ class Live {
       else if ('iid' in t && this.zoneOf(t.iid) === 'battlefield') { const obj = chars(t.iid); if (obj) events.push({ kind: 'targeted', obj, by, bySeat: item.controller, stackId: item.id }); }
     }
     this.fire(events);
-    this.pushTriggers([]);
+    this.putWaiting();
   }
-  /** Triggers that are no card's record (ward), to go on the stack with the next batch. */
-  private alsoTriggered: NewItem[] = [];
 
   /** Remember that something limited to once a turn was used (an ability, a "play one land from your graveyard"). */
   private markUsed(key: string) {
@@ -1250,7 +1270,48 @@ class Live {
     this.note(`${this.table.players[seat]?.name} ${mode === 'cast' ? 'cast' : 'played'} ${name} from ${where}: the engine doesn't see what allows it — check that a card does (done by hand)`);
   }
 
+  /** Triggers that are no card's record (ward, storm), waiting with `heldTriggers`. */
+  private alsoTriggered: NewItem[] = [];
+  /** Something made of several pieces is being done (`gather`): what they trigger is one batch. */
+  private gathering = 0;
+
+  /**
+   * 603.3b, 117.5: whatever triggers while `f` runs goes on the stack together once it is done: the active player's first,
+   * each player ordering all of theirs. Every action with more than one piece (a cast with its costs and targets, a
+   * resolution, a step) runs in one; inside another it only adds to that one's batch.
+   */
+  private gather<T>(f: () => T): T {
+    this.gathering++;
+    let out: T;
+    try { out = f(); } finally { this.gathering--; }
+    this.putWaiting();
+    return out;
+  }
+
+  /** What just triggered waits until a player would receive priority (603.3). The only way in: `putWaiting` is the only way to the stack. */
   private pushTriggers(triggered: Triggered[]) {
+    this.heldTriggers.push(...triggered);
+    this.putWaiting();
+  }
+
+  /**
+   * Put what waits on the stack, unless nobody is about to receive priority: something is still being done, a cost being
+   * paid, state-based actions held for a spell being announced (704.3), targets still being chosen (601.2c, 603.3d), or a
+   * resolution waiting for an answer (608.2).
+   */
+  putWaiting() {
+    if (this.gathering || this.paying || this.holdSba || this.snap.sbaHeld || this.snap.pending?.kind === 'targets' || this.snap.pending?.kind === 'resolve') return;
+    if (!this.heldTriggers.length && !this.alsoTriggered.length) return;
+    // (800.4a: not those of a player who left meanwhile.)
+    const here = (seat: SeatId) => !this.table.players[seat]?.lost;
+    const removed = this.putOnStack(this.heldTriggers.splice(0).filter((t) => here(t.controller)), this.alsoTriggered.splice(0).filter((i) => here(i.controller)));
+    // 704.3: one that never got there (no mode, no target) may have been all a finished Saga waited for.
+    if (removed && !this.snap.pending) this.gather(() => this.checkState());
+  }
+
+  /** One batch of triggers on the stack (603.3b-d). Returns whether some were removed instead. Called by `putWaiting` only. */
+  private putOnStack(triggered: Triggered[], others: NewItem[]): boolean {
+    const found = triggered.length;
     // 603.3c: a modal trigger none of whose modes can be chosen is removed: it never goes on the stack.
     triggered = triggered.filter((t) => {
       const ab = t.behaviour.faces[t.face]?.abilities[t.index];
@@ -1261,9 +1322,7 @@ class Live {
       this.note(`${t.behaviour.name}: ${this.noModesWhy(unavailable)}, so the trigger is removed and does nothing (700.2b, 603.3c)`);
       return false;
     });
-    if (!triggered.length && !this.alsoTriggered.length) return;
-    // (What is no card's record waits where it is, in `alsoTriggered`: for the next batch that goes on the stack, or `keepHeld`.)
-    if (this.paying || (!this.midResolution && (this.holdSba || this.snap.sbaHeld))) { this.heldTriggers.push(...triggered); return; }
+    if (!triggered.length && !others.length) return found > 0;
     // 104.4b: the engine doesn't judge loops; when the same one or two triggers have resolved LOOP_SEEN times running with
     // no spell or other ability between and trigger again, the table is told what the rule says (a note, never a result).
     // Not when the stack was only being emptied: something that resolved was already waiting under the first of them.
@@ -1289,7 +1348,7 @@ class Live {
       if (free < modal.min) {
         // 700.2b, 603.3c: no mode chosen (simultaneous triggers of one Galadriel past the third): removed, below.
         this.note(`${t.behaviour.name}: ${this.noModesWhy(unavailable)}, so the trigger is removed and does nothing (700.2b, 603.3c)`);
-        noMode.add(t);
+        unable.add(t);
         return [];
       }
       const a = this.choose1({ kind: 'choose_modes', seat: t.controller, options, min: modal.min, max: modal.max, text: `${this.table.players[t.controller]?.name}: choose ${modal.min === modal.max ? modal.min : `${modal.min} to ${modal.max}`} for ${t.behaviour.name}'s trigger`, ask: askKey(modal.min === modal.max ? 'modesTrigger' : 'modesRangeTrigger', { n: modal.min, max: modal.max, card: t.behaviour.name }), ...(Object.keys(unavailable).length ? { unavailable } : {}), ...(modal.repeat ? { repeat: true as const } : {}) }) as string[];
@@ -1298,7 +1357,8 @@ class Live {
       this.rememberModes(t.behaviour, t.face, t.index, t.sourceIid, picked, options);
       return picked;
     };
-    const noMode = new Set<Triggered>();
+    /** Those that can't go on the stack: no mode or no player to choose (603.3c-d). */
+    const unable = new Set<Triggered>();
     // Object targets are left unset here: they're asked once the trigger is on the stack (603.3d).
     // "Target player" may be you; "target opponent" may not (115.1).
     const anyPlayer = (t: Triggered, slot: TargetSlot) => {
@@ -1316,9 +1376,16 @@ class Live {
       const iid = t.context?.iid;
       return { does: { en: triggerDoes(effects, (e) => e, (t.context?.iids?.length ?? 0) > 1), effects, ...((t.context?.iids?.length ?? 0) > 1 ? { it: '@each' } : {}) }, ...(iid && this.table.cards[iid] ? { about: publicName(this.table, iid) } : {}), n: like.indexOf(t) + 1, of: like.length };
     };
-    const built = triggerItems(triggered, (t, slot) => (slot.kind === 'player' ? this.choosePlayer(t.controller, `${t.behaviour.name}: ${slot.max > 1 ? `which ${anyPlayer(t, slot) ? 'players' : 'opponents'} (${slot.min === slot.max ? '' : 'up to '}${slot.max})?` : anyPlayer(t, slot) ? 'which player?' : 'which opponent?'}`, anyPlayer(t, slot), t.sourceIid, slot.min, slot.max, askKey(`which${anyPlayer(t, slot) ? 'Player' : 'Opponent'}${slot.max > 1 ? (slot.min === slot.max ? 'sN' : 's') : ''}`, { card: t.behaviour.name, max: slot.max }), () => trigOf(t)) : undefined), modesOf);
-    const items = [...built.filter((_, k) => !noMode.has(triggered[k])), ...this.alsoTriggered.splice(0)];
-    if (!items.length) return;
+    const players = (t: Triggered, slot: TargetSlot) => this.choosePlayer(t.controller, `${t.behaviour.name}: ${slot.max > 1 ? `which ${anyPlayer(t, slot) ? 'players' : 'opponents'} (${slot.min === slot.max ? '' : 'up to '}${slot.max})?` : anyPlayer(t, slot) ? 'which player?' : 'which opponent?'}`, anyPlayer(t, slot), t.sourceIid, slot.min, slot.max, askKey(`which${anyPlayer(t, slot) ? 'Player' : 'Opponent'}${slot.max > 1 ? (slot.min === slot.max ? 'sN' : 's') : ''}`, { card: t.behaviour.name, max: slot.max }), () => trigOf(t));
+    const built = triggerItems(triggered, (t, slot) => {
+      if (slot.kind !== 'player') return undefined;
+      const chosen = players(t, slot);
+      // 603.3d: a required player target with nobody to choose (hexproof, 702.11c): the trigger is removed, like one with no object to target.
+      if (!chosen.length && slot.min > 0 && !unable.has(t)) { unable.add(t); this.note(`${t.behaviour.name}: no legal target, so the trigger is removed (603.3d)`); }
+      return chosen;
+    }, modesOf);
+    const items = [...built.filter((_, k) => !unable.has(triggered[k])), ...others];
+    if (!items.length) return true;
     this.stack = applyStack(this.stack, { type: 'trigger', items });
     // 603.3b: in APNAP order, each player puts their own simultaneous triggers on the stack in the order they choose.
     for (const seat of [...this.stack.mustOrder]) {
@@ -1330,6 +1397,8 @@ class Live {
         const env = { table: this.table, overlay: this.snap.overlay, controller: x.controller, sourceIid: x.source.iid, ...(x.context ? { context: x.context } : {}), memory: this.snap.overlay.memory, infoOf: charsFor(this.view, this.behaviourOf) };
         return triggerDoes(x.effects, (e) => withKnownAmounts(e, { ...env, before: x.effects.slice(0, Math.max(0, x.effects.indexOf(e))) }), (x.context?.iids?.length ?? 0) > 1);
       };
+      // ("That player" is part of what it does too: two players dealt damage at once are two different triggers.)
+      const itsPlayer = (x: StackItem) => (x.context?.player !== undefined && /"(that_player|defending_player)"/.test(JSON.stringify([x.effects, x.condition ?? null])) ? this.table.players[x.context.player]?.name ?? 'the goldfish' : '');
       const label = (x: StackItem) => {
         // (A ward's own words say it all.)
         const does = / — ward \(/.test(x.text) && !x.ability ? '' : withNumbers(x);
@@ -1337,14 +1406,14 @@ class Live {
         // (Targets already chosen tell two of the same ability apart: "exile target player's graveyard → Beto".)
         const at = Object.values(x.targets).flat().map((t) => ('seat' in t ? this.table.players[t.seat]?.name ?? '' : 'stackId' in t ? this.stack.items.find((y) => y.id === t.stackId)?.source.name ?? '' : publicName(this.table, t.iid))).filter(Boolean);
         const about = iid && iid !== x.source.iid && this.table.cards[iid] ? publicName(this.table, iid) : '';
-        return `${x.text.replace(x.source.name, () => sourceName(this.table, x.source))}${does ? ` — ${x.optional && !/^you may /.test(does) ? 'you may ' : ''}${does}` : ''}${about ? ` (${about})` : ''}${at.length ? ` → ${at.join(', ')}` : ''}`;
+        return `${x.text.replace(x.source.name, () => sourceName(this.table, x.source))}${does ? ` — ${x.optional && !/^you may /.test(does) ? 'you may ' : ''}${does}` : ''}${about ? ` (${about})` : itsPlayer(x) ? ` (${itsPlayer(x)})` : ''}${at.length ? ` → ${at.join(', ')}` : ''}`;
       };
       // Identical triggers (they do the same, from the same kind of card, with the same targets; two instances of cascade
       // or prowess too): any order is the same, so don't ask. Two different abilities of one permanent have the same
       // words ("X (trigger)") and are not identical (603.3b).
       // One ability that triggered for several cards and does something with or by each ("put that card onto the battlefield",
       // "it deals 1 damage"), or with different numbers: those are not the same, so which goes first is a choice too.
-      const itsCard = (x: StackItem) => `${x.context?.iid && x.context.iid !== x.source.iid && /"that"/.test(JSON.stringify(x.effects)) ? publicName(this.table, x.context.iid) : ''}|${withNumbers(x)}`;
+      const itsCard = (x: StackItem) => `${itsPlayer(x)}|${x.context?.iid && x.context.iid !== x.source.iid && /"that"/.test(JSON.stringify(x.effects)) ? publicName(this.table, x.context.iid) : ''}|${withNumbers(x)}`;
       if (new Set(mine.map((x) => `${x.text}|${itsCard(x)}|${JSON.stringify([x.effects, x.condition, x.optional, x.targets])}`)).size > 1) {
         const a = this.choose1({ kind: 'order_items', seat, items: mine.map((x) => ({ id: x.id, label: label(x), effects: x.effects })), text: `${this.table.players[seat]?.name}: order your triggers — the first you pick goes on the stack first; the last one goes on top and resolves first`, ask: askKey('orderTriggers') }) as string[];
         if (a.length === ids.length && ids.every((id) => a.includes(id))) ids = a;
@@ -1366,6 +1435,7 @@ class Live {
     }
     // A new trigger with an object target nobody picked yet ("up to one" included): ask its controller.
     this.askNextTargets();
+    return triggered.length < found || unable.size > 0;
   }
 
   /**
@@ -1378,7 +1448,9 @@ class Live {
     this.askNextTargets();
   }
 
-  askNextTargets() {
+  /** (What becoming a target sets off waits until every one of them has its targets: nobody gets priority in between, 603.3b.) */
+  askNextTargets() { this.gather(() => this.askTargetsInTurn()); }
+  private askTargetsInTurn() {
     // Bottom up (603.3b with 603.3d): a batch of triggers goes on the stack in APNAP order, each player's in the
     // order they chose, and each one's targets are chosen as it goes there: the active player chooses first.
     for (const was of [...this.stack.items]) {
@@ -1504,7 +1576,8 @@ class Live {
    * you or an opponent, the goldfish at a solo table; "target opponent"), asked when there's a
    * choice; then the first object target nobody picked yet (asked with the board).
    */
-  chooseTargets(itemId: string) {
+  chooseTargets(itemId: string) { this.gather(() => this.chooseTargetsNow(itemId)); }
+  private chooseTargetsNow(itemId: string) {
     const item = this.stack.items.find((i) => i.id === itemId);
     if (!item) return;
     const targets = this.playerTargets(item);
@@ -1610,7 +1683,12 @@ class Live {
       if (!c || c.controller === item.controller || !this.table.players.some((p) => p.zones.battlefield.includes(iid))) continue;
       const name = nameOfCard(this.table, iid);
       const who = this.table.players[item.controller]?.name;
-      for (const w of wardsOf(this.table, this.behaviourOf, iid, chars(iid)?.keywords ?? [])) {
+      const obj = chars(iid), wards = wardsOf(this.table, this.behaviourOf, iid, obj?.keywords ?? []);
+      if (!obj || !wards.length) continue;
+      // 603.2d: ward is a triggered ability of its permanent: "triggers an additional time" covers it.
+      const { times, stopped } = timesOnBoard(this.view, this.behaviourOf, { kind: 'targeted', obj, by: item.kind === 'spell' ? 'spell' : 'ability', bySeat: item.controller, stackId: item.id }, iid, c.controller);
+      if (stopped) this.note(stopped);
+      for (const w of wards.flatMap((x) => Array.from({ length: times }, () => x))) {
         // A cost the engine can't take itself ("ward {X}, where X is …"): the player says whether it was paid.
         const costs: Cost[] = w.costs ?? [{ kind: 'unparsed', text: w.words }];
         out.push({
@@ -2294,15 +2372,6 @@ class Live {
     return this.table.players.some((p) => p.zones.battlefield.some((iid) => { const c = this.table.cards[iid]; const b = c && !c.faceDown ? this.behaviourOf(c.copyOf ?? c.defId) : null; return !!b?.faces.some((f) => f.abilities.some((a) => a.kind === 'static' && a.effect.kind === 'top_revealed')); }));
   }
 
-  /** The held triggers, to go on the stack now (800.4a: not those of a player who has left meanwhile). */
-  private takeHeld(): Triggered[] {
-    return this.heldTriggers.splice(0).filter((t) => !this.table.players[t.controller]?.lost);
-  }
-  /** What is held goes on the stack, unless a spell or ability is still being announced (`sbaHeld`): then all of it goes on waiting. */
-  releaseHeldTriggers() {
-    if (this.paying || this.snap.sbaHeld || !(this.heldTriggers.length || this.alsoTriggered.length)) return;
-    this.pushTriggers(this.takeHeld());
-  }
   /** The step ends with something still held (a target of the spell being cast is asked for): the snapshot keeps it for the next one. */
   keepHeld() {
     if (!this.heldTriggers.length && !this.alsoTriggered.length) return;
@@ -2630,7 +2699,7 @@ class Live {
   // ── Actions ──
 
   /** Cast a spell (601.2). False: an effect was to cast it as it resolves and it isn't cast. */
-  cast(...how: Parameters<Live['castSpell']>): false | void { return this.withLedger(how[6], () => this.castSpell(...how)); }
+  cast(...how: Parameters<Live['castSpell']>): false | void { return this.gather(() => this.withLedger(how[6], () => this.castSpell(...how))); }
   private castSpell(seat: SeatId, iid: string, targets: Record<string, Target[]> = {}, info: CastInfo = {}, modes?: number[], duringResolution = false, pay?: Payment, /** Cast by an effect that limits the spell's mana value (cascade, discover): the most it may be. */ mvMax?: number, /** … or that lets only some halves or faces of it be cast. */ parts?: (0 | 1)[]): false | void {
     const card = this.table.cards[iid];
     if (!card) throw new Error('That card is not at the table');
@@ -3367,7 +3436,7 @@ class Live {
     // (So does "when that mana is spent to cast …", and storm, replicate and conspire, kept in `alsoTriggered`.)
     this.paying++;
     try { this.manaSpentTriggers(seat, iid, cast, castEvent(asCast.keywords), spellId); } finally { this.paying--; }
-    this.pushTriggers([...(this.paying ? [] : this.heldTriggers.splice(0)), ...d.triggered]);
+    this.pushTriggers(d.triggered);
     // A spell with a target slot left empty: ask now (601.2c).
     const top = this.stack.items.find((i) => i.id === spellId);
     if (top) this.targeted(top.id, Object.values(top.targets).flat());
@@ -3623,7 +3692,7 @@ class Live {
    * its morph / megamorph / disguise cost (702.37e, 702.168d), or a manifested or cloaked creature card's
    * mana cost (701.40b, 701.58c). Megamorph puts a +1/+1 counter on it. "When this is turned face up" triggers.
    */
-  turnFaceUp(seat: SeatId, iid: string, pay?: Payment) { this.withLedger(pay, () => this.turnUp(seat, iid, pay)); }
+  turnFaceUp(seat: SeatId, iid: string, pay?: Payment) { this.gather(() => this.withLedger(pay, () => this.turnUp(seat, iid, pay))); }
   private turnUp(seat: SeatId, iid: string, pay?: Payment) {
     const card = this.table.cards[iid];
     if (!card || !card.faceDown || this.zoneOf(iid) !== 'battlefield') throw new Error("That isn't a face-down permanent");
@@ -3656,6 +3725,7 @@ class Live {
    * the door's abilities start working, and "when you unlock this door" triggers (709.5h).
    */
   unlock(seat: SeatId, iid: string, doorAsked?: number, pay?: Payment) {
+    this.gather(() => {
     const card = this.table.cards[iid];
     const def = card ? this.table.defs[card.copyOf ?? card.defId] : undefined;
     const halves = halvesOf(def);
@@ -3684,6 +3754,7 @@ class Live {
     const fully = locked.length === 1;
     this.settleWith([{ type: 'choose', seat, iid, key: `door${door}`, value: '1' }], [], [{ kind: 'unlocked', obj, door, ...(fully ? { fully: true } : {}) }]);
     this.note(`${who} unlocked ${halves[door].name} (${cost}${changedBy.length ? `: ${[...new Set(changedBy)].join(', ')}` : ''})`);
+    });
   }
 
   /** A card shown from a hand, with its power and toughness there: printed, or worked out ("equal to the number of …", 604.3). */
@@ -4070,7 +4141,7 @@ class Live {
   }
 
   /** Activate an ability (602.2). A mana ability tapped to pay for something else (`auto`, the last argument) is part of that payment. */
-  activate(...how: Parameters<Live['activateNow']>): void { if (how[9]) this.activateNow(...how); else this.withLedger(how[6], () => this.activateNow(...how)); }
+  activate(...how: Parameters<Live['activateNow']>): void { this.gather(() => { if (how[9]) this.activateNow(...how); else this.withLedger(how[6], () => this.activateNow(...how)); }); }
   private activateNow(seat: SeatId, iid: string, index: number, faceAsked?: number, targets: Record<string, Target[]> = {}, byHand = false, pay?: Payment, xGiven?: number, color?: ManaKey, /** Tapped to pay a cost with no colour named: settled as the cost is paid. */ auto = false) {
     const card = this.table.cards[iid];
     if (!card) throw new Error('That card is not at the table');
@@ -4380,9 +4451,11 @@ class Live {
       }
       // "Whenever this becomes the target of a spell or ability" (the item's controller chose them, 601.2c).
       const fresh = newTargets(ids.map((x) => this.targetOf(x)), item.targets);
-      this.targeted(item.id, fresh);
-      // Any other slot (of this item or another new one) still to choose?
-      this.askNextTargets();
+      this.gather(() => {
+        this.targeted(item.id, fresh);
+        // Any other slot (of this item or another new one) still to choose?
+        this.askNextTargets();
+      });
       return;
     }
     // (A withdrawn question, 800.4: what was being done goes on with the answers so far.)
@@ -4581,12 +4654,15 @@ class Live {
   private readonly resolveRng: Rng = () => { const n = this.rolled.length < this.rolls.length ? this.rolls[this.rolled.length] : this.rng(); this.rolled.push(n); return n; };
 
   resolveTop(answers: Answer[], held: Triggered[] = [], itemId?: string, again?: 'go_on' | 'ask_again') {
+    // 608.2, 603.3b: everything the resolution did is over before anyone gets priority: what its pieces triggered is one batch.
+    // (Whether it is over, with nothing cast by it: then the step may carry on by itself.)
+    const over = this.gather((): boolean => {
     // The item that was asking goes on, whatever was put above it since (608.2).
     const top = itemId === undefined ? topItem(this.stack) : this.stack.items.find((i) => i.id === itemId);
     if (!top) {
       // (Taken off the stack by hand while it was asking: there is nothing left to resolve.)
       if (itemId !== undefined) { this.note('What was being resolved is no longer on the stack: nothing more happens'); this.settleWith([], [], [], undefined, null, held); }
-      return;
+      return false;
     }
     worked(this.table.players.reduce((n, p) => n + p.zones.battlefield.length, 0));
     const begun = answers.length > 0 || !!again;
@@ -4631,7 +4707,7 @@ class Live {
       const { cover: _c, ...pay } = q.kind === 'pay' && q.mana ? q.mana : ({} as ManaAsk);
       void _c;
       this.ask({ kind: 'resolve', seat: q.seat, itemId: top.id, answers, ...(this.rolled.length ? { rolls: this.rolled } : {}), text: q.text, ...(q.ask ? { ask: q.ask } : {}), ...(giftHeld.length ? { held: giftHeld } : {}), ...(pay.cost !== undefined ? { pay } : {}), ...(this.unchecked.length ? { unchecked: this.unchecked } : {}) }, q);
-      return;
+      return false;
     }
     this.note(...(r.notes ?? []));
     this.note(...r.manual.map(asInstruction));
@@ -4752,7 +4828,7 @@ class Live {
         faces: [{ name, abilities: [{ kind: 'triggered', event: { on: 'unparsed', text: 'when you do' }, effects: x.effects }] }] } as unknown as CardBehaviour;
       return { sourceIid: top.source.iid ?? '', controller: top.controller, behaviour, face: 0, index: 0, event: { kind: 'keyword_action', seat: top.controller, name: 'reflexive' }, copy: 0, context: x.context, caveats: [] };
     });
-    this.settleWith(tableEvents, [...r.overlayEvents, ...shields.overlayOut], gameEvents, r.copies, (top.kind !== 'spell' && !top.context?.srcLki) || (top.kind === 'spell' && this.isPermanentCardSafe(src)) ? src : null, () => [...reflexive, ...this.paidEntry(top, src, r.outcome === 'resolved')]);
+    this.settleWith(tableEvents, [...r.overlayEvents, ...shields.overlayOut], gameEvents, r.copies, (top.kind !== 'spell' && !top.context?.srcLki) || (top.kind === 'spell' && this.isPermanentCardSafe(src)) ? src : null, (happened) => [...reflexive, ...this.paidEntry(top, src, r.outcome === 'resolved', happened)]);
     ninja?.attack();
     // 702.185a–b: exiled by its own warp ability (the delayed trigger made as it resolved): its owner may cast it
     // for as long as it stays exiled, once this turn has ended. (Exiled any other way, it has no such permission.)
@@ -4946,10 +5022,6 @@ class Live {
     }
     // 603.3: the gift's triggers go on the stack now that the spell is done.
     if (giftHeld.length) this.pushTriggers(giftHeld);
-    // 725.2d-f: the combat phase was ended: nobody gets priority, the game goes straight to the next phase.
-    if ((this.snap.overlay.combatEnded || this.snap.overlay.turnEnded) && !casts.length) this.autoPass();
-    // Combat damage and end of combat: once their triggers are done, the step carries on by itself.
-    if ((this.table.step === 'combat_damage' || this.table.step === 'end_of_combat') && !this.stack.items.length && !this.snap.pending && !casts.length) this.autoPass();
     // 608.2g, 603.3b: a spell cast while this resolved went on the stack then; the triggers of this resolution are
     // put on the stack afterwards, so they are above it (they resolve first).
     this.duringAt = under;
@@ -4994,6 +5066,13 @@ class Live {
         }
       }
     } finally { this.duringAt = null; }
+    return !casts.length;
+    });
+    this.settleHeldSba();
+    if (!over || this.snap.pending) return;
+    // 725.2d-f: the combat phase was ended: nobody gets priority, the game goes straight to the next phase.
+    // Combat damage and end of combat: once their triggers are done, the step carries on by itself.
+    if (this.snap.overlay.combatEnded || this.snap.overlay.turnEnded || ((this.table.step === 'combat_damage' || this.table.step === 'end_of_combat') && !this.stack.items.length)) this.autoPass();
   }
 
   nextStep(answers: Answer[], combat: { attackers?: AttackDecl[]; blockers?: BlockDecl[]; assign?: Record<string, Assignment> } = {}, combatAnswers: Answer[] = []) {
@@ -5121,13 +5200,17 @@ class Live {
     // priority: the upkeep normally, the draw step or main phase when the upkeep (and draw) are skipped.
     const triggered = this.snap.held?.length ? [...this.snap.held, ...r.triggered] : r.triggered;
     if (this.snap.held?.length) this.snap = { ...this.snap, held: [] };
-    this.pushTriggers([...triggered, ...this.miracles(r.happened)]);
-    // Prevention effects that do something for the damage they prevented in this step (615.5).
-    this.runPendingThen();
-    // 704.5x: a battle whose protector left while it was attacked gets its new one as combat ends.
-    this.checkBattles();
-    // 603.8: a state can come about as a step begins too (an "until end of turn" effect ends, damage is dealt).
-    const state = this.pushStateTriggers();
+    let state = false;
+    this.gather(() => {
+      this.pushTriggers([...triggered, ...this.miracles(r.happened)]);
+      // Prevention effects that do something for the damage they prevented in this step (615.5).
+      this.runPendingThen();
+      // 117.5: what a turn-based action (damage, a draw, the cleanup) made so is seen before anyone gets priority: a battle whose
+      // protector left while it was attacked gets its new one as combat ends (704.5x), and the state triggers (603.8).
+      state = this.checkState();
+    });
+    // (A cost to attack paid above held them.)
+    this.settleHeldSba();
     if (r.advance.step === 'cleanup' && (triggered.length || r.sba.length || state)) this.snap = { ...this.snap, cleanupAgain: true };
     // 514.3: a cleanup step where nothing happened ends the turn without anyone getting priority.
     else if (r.advance.step === 'cleanup' && !this.snap.pending && !this.stack.items.length && !this.stack.pendingTriggers.length) this.nextStep([]);
@@ -5931,7 +6014,8 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
       const after = r.events.reduce(apply, table);
       const snap = snapshotOf(after);
       // 603.3d: what is on the stack with a target still to choose (the engine stopped at that question) asks for it now, never resolves without.
-      if (!snap || snap.pending || !snap.stack.items.some((i) => targetSlots(i.effects).some((s) => s.kind !== 'player' && i.targets[s.slot] === undefined))) return r;
+      // (And what triggered and still waited to go there does now, 603.3b.)
+      if (!snap || snap.pending || (!snap.waiting && !snap.stack.items.some((i) => targetSlots(i.effects).some((s) => s.kind !== 'player' && i.targets[s.slot] === undefined)))) return r;
       const more = runStep(after, { kind: 'cancel', seat }, behaviourOf, [], snap, rng);
       return more.error ? r : { events: [...r.events, ...more.events] };
     }
@@ -6118,7 +6202,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
         case 'by_hand': if (prior.pending) { live.snap.pending = prior.pending; live.snap.private = { ...prior.private }; } byHand(live, action.seat, action.events, action.edit); live.reaskCombat(); break;
       }
       live.settleHeldSba();
-      live.releaseHeldTriggers();
+      live.putWaiting();
       live.flushFlex();
       // 117.3c: a player who just cast or activated something keeps priority; the table's auto-pass waits for them.
       const CASTING = ['cast', 'activate', 'activate_many', 'put_ability'];
@@ -6381,10 +6465,12 @@ function undoOf(events: TableEvent[], before: TableState): TableEvent[] | null {
 
 function stuckStep(table: TableState, prior: RulesSnapshot, action: RulesAction, what: string, /** The item on top of the stack as it gave up. */ top?: string): RulesStepResult {
   const { pending: _p, revealed: _r, ...rest } = prior;
-  void _p; void _r;
+  void _r;
   const words = stuckWords(what);
   const on = jamOf(table, prior, action, top);
-  const snap: RulesSnapshot = { ...rest, private: {}, stuck: { what, action: action.kind, ...(on ? { on } : {}), ...(on && on === prior.jammed ? { again: true } : {}) }, notes: [...(prior.notes ?? []), words].slice(-MAX_NOTES), recent: [words] };
+  // 603.3: what a payment, or a gift, inside the resolution given up on had set off did trigger: it goes on the stack once the engine goes on.
+  const held = _p?.kind === 'resolve' ? _p.held ?? [] : [];
+  const snap: RulesSnapshot = { ...rest, private: {}, ...(held.length ? { waiting: { triggered: [...(prior.waiting?.triggered ?? []), ...held], items: prior.waiting?.items ?? [] } } : {}), stuck: { what, action: action.kind, ...(on ? { on } : {}), ...(on && on === prior.jammed ? { again: true } : {}) }, notes: [...(prior.notes ?? []), words].slice(-MAX_NOTES), recent: [words] };
   return { events: [{ type: 'rules', seat: 'seat' in action ? action.seat : table.activeSeat, state: snap as unknown as NonNullable<TableState['rules']> }] };
 }
 

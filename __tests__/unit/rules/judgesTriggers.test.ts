@@ -340,6 +340,10 @@ it('keywords-04: two different ward creatures targeted by one spell make a ward 
   s.start();
   s.cast(T);
   for (const n of [W, V]) s.act({ kind: 'answer', seat: 0, answer: [s.find(n, 1, 'battlefield')] as never });
+  // (Both triggered before anyone gets priority: their controller orders them, 603.3b.)
+  const q = s.snap!.private['1']?.question;
+  expect(q?.kind).toBe('order_items');
+  s.act({ kind: 'answer', seat: 1, answer: (q as { items: { id: string }[] }).items.map((i) => i.id) as never });
   expect(s.errors).toEqual([]);
   expect(s.snap!.stack.items.filter((i) => /ward/.test(i.text)).length).toBe(2);
 });
