@@ -17,7 +17,11 @@ const ME = 0;
 export interface Moment {
   id: string;
   /** 'away': all that changed while this player was away (awayRecap.ts). */
-  kind: 'triggered' | 'spell' | 'activated' | 'combat' | 'deaths' | 'life' | 'away';
+  kind: 'triggered' | 'spell' | 'activated' | 'combat' | 'deaths' | 'life' | 'away' | 'turn';
+  /** The stack items it is the result of (their ids). */
+  items: string[];
+  /** 'turn' only: whose turn is summed up (showRule.ts turnChanges). */
+  turnOf?: number;
   /** The cards that did it (none: nobody can say). `gone`: not on the battlefield any more, its trigger still counted. */
   sources: { iid: string; gone: boolean }[];
   /** Its name for this seat, and who controls it. */
@@ -39,7 +43,7 @@ export interface Moment {
   out?: number[];
 }
 
-type Group = Moment & { items: StackItem[] };
+type Group = Omit<Moment, 'items'> & { items: StackItem[] };
 
 const LIFE = ['gain_life', 'lose_life', 'exchange_life', 'set_life', 'pay_life'];
 /** Effects that can kill a creature nobody targeted. */
@@ -207,7 +211,7 @@ export function momentsBetween(before: TableState, after: TableState, { long = f
     .filter((g) => g.life.some((l) => l.n) || g.dies.length || g.leaves.length || (g.kind !== 'spell' && (g.aims.length || g.aimsAt.length))
       // A trigger with nothing to point at is still told, unless it is yours on your own turn: you did it.
       || (g.kind === 'triggered' && !(g.by === ME && after.activeSeat === ME)));
-  return out.map(({ items: _items, ...m }) => { void _items; return { ...m, life: m.life.filter((l) => l.n) }; });
+  return out.map(({ items, ...m }) => ({ ...m, items: items.map((i) => i.id), life: m.life.filter((l) => l.n) }));
 }
 
 /** Nothing to point at: "it triggered". The first to go when the show falls behind. */
@@ -222,4 +226,4 @@ export function enqueue<T extends { moment: Moment }>(queue: T[], fresh: T[]): T
   return [first, ...wait.slice(-MAX_WAITING)];
 }
 /** How long it stays, in ms. */
-export const staysFor = (m: Moment) => (m.kind === 'away' ? 4200 : plain(m) ? 1500 : m.life.length + m.dies.length > 3 ? 2600 : 2200);
+export const staysFor = (m: Moment) => (m.kind === 'away' || m.kind === 'turn' ? 4200 : plain(m) ? 1500 : m.life.length + m.dies.length > 3 ? 2600 : 2200);

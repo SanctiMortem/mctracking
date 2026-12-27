@@ -2,19 +2,30 @@ import * as SecureStore from 'expo-secure-store';
 
 const BOARD_SHOW = 'labs_board_show';
 
-/** Virtual table, "Show what happens": the board acts out triggers, deaths and life as they happen. Off until switched on at the table (its "•••" menu). */
-export async function getBoardShow(): Promise<boolean> {
+export type BoardShowMode = 'off' | 'stops' | 'all';
+const NEXT: Record<BoardShowMode, BoardShowMode> = { stops: 'all', all: 'off', off: 'stops' };
+/** The setting after this one, as the table's menu goes round them. */
+export const nextBoardShow = (m: BoardShowMode): BoardShowMode => NEXT[m];
+
+/**
+ * Virtual table, what the board acts out (components/table/showRule.ts; the table's "•••" menu):
+ * 'stops' (as it comes, since 2026-12-26): what the game stops you for, before it happens, and one recap as a turn ends;
+ * 'all': every trigger and hit as it happens (the first version; a phone that had switched it on keeps seeing things, as 'stops');
+ * 'off': nothing.
+ */
+export async function getBoardShow(): Promise<BoardShowMode> {
   try {
-    return (await SecureStore.getItemAsync(BOARD_SHOW)) === 'on';
+    const v = await SecureStore.getItemAsync(BOARD_SHOW);
+    return v === 'off' || v === 'all' ? v : 'stops';
   } catch {
-    return false;
+    return 'stops';
   }
 }
 
-export async function setBoardShow(on: boolean): Promise<void> {
+export async function setBoardShow(mode: BoardShowMode): Promise<void> {
   try {
-    if (on) await SecureStore.setItemAsync(BOARD_SHOW, 'on');
-    else await SecureStore.deleteItemAsync(BOARD_SHOW);
+    if (mode === 'stops') await SecureStore.deleteItemAsync(BOARD_SHOW);
+    else await SecureStore.setItemAsync(BOARD_SHOW, mode);
   } catch { /* It stays for this table; the phone just doesn't remember it. */ }
 }
 
