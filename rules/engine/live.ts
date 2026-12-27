@@ -4801,7 +4801,7 @@ class Live {
       // (Whether the engine's own count covers it stays with the asked player: it could tell the others about a hand.)
       const { cover: _c, ...pay } = q.kind === 'pay' && q.mana ? q.mana : ({} as ManaAsk);
       void _c;
-      this.ask({ kind: 'resolve', seat: q.seat, itemId: top.id, answers, ...(this.rolled.length ? { rolls: this.rolled } : {}), text: q.text, ...(q.ask ? { ask: q.ask } : {}), ...(giftHeld.length ? { held: giftHeld } : {}), ...(pay.cost !== undefined ? { pay } : {}), ...(this.unchecked.length ? { unchecked: this.unchecked } : {}) }, q);
+      this.ask({ kind: 'resolve', seat: q.seat, itemId: top.id, answers, ...(this.rolled.length ? { rolls: this.rolled } : {}), text: q.quiet?.text ?? q.text, ...(q.quiet ? { ask: q.quiet.ask } : q.ask ? { ask: q.ask } : {}), ...(giftHeld.length ? { held: giftHeld } : {}), ...(pay.cost !== undefined ? { pay } : {}), ...(this.unchecked.length ? { unchecked: this.unchecked } : {}) }, q);
       return false;
     }
     this.note(...(r.notes ?? []));
@@ -6490,7 +6490,7 @@ function unknownTold(table: TableState, seat: SeatId, q: Question | undefined, a
  * (unless it already says so, or is only telling them what the engine did or what to check).
  */
 export function asInstruction(note: string): string {
-  if (/by hand|check|the engine |if you want|decides|\?$|more than one target|limits on|a different cost|it stays on the stack$|can't win the game \(|stays where it is \(400\.4a\)$|nothing is exchanged: |isn't cast: |searches only the top \d+ cards|can't search libraries|looked at the top (card|\d+ cards); nothing there could be put| and found (no|only \d+) | leaves the stack and returns to /i.test(note)) return note;
+  if (/by hand|check|the engine |if you want|decides|\?$|more than one target|limits on|a different cost|it stays on the stack$|can't win the game \(|stays where it is \(400\.4a\)$|nothing is exchanged: |isn't cast: |searches only the top \d+ cards|can't search libraries|looked at the top (card|\d+ cards) and put nothing | and found (no|only \d+) | leaves the stack and returns to /i.test(note)) return note;
   return `${note} — do it by hand`;
 }
 

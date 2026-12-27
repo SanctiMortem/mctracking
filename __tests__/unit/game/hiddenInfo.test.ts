@@ -220,4 +220,18 @@ describe('other phones never learn a hidden card', () => {
     expect(g.t.players[0].zones.battlefield).not.toContain(fd);
     expect(g.t.players[0].zones.graveyard.map((i) => g.t.defs[g.t.cards[i].defId].name)).toContain('Zzyx Wurm');
   });
+
+  it('looking at the top cards for a kind: the others read the numbers printed, never how many could be taken (401.2)', () => {
+    const told = (library: string[]) => {
+      const g = new SpiedTable({ ...CARDS, Sift: ['Sorcery', '{G}', null, 'Look at the top three cards of your library. You may put a creature card from among them into your hand. Put the rest on the bottom of your library in any order.'] }, [{ hand: ['Sift'], battlefield: lands, library }, {}, {}]).reset();
+      cast(g, 0, 'Sift');
+      settle(g);
+      expect(g.question?.kind).toBe('dig');
+      const p = (snapOf(g, 1) as unknown as { pending: { text: string; ask: unknown } }).pending;
+      return JSON.stringify([p.text, p.ask]);
+    };
+    const none = told(['Forest', 'Forest', 'Forest']);
+    expect(none).toBe(told(['Zzyx Wurm', 'Zzyx Wurm', 'Forest']));
+    expect(none).toMatch(/creature card/);
+  });
 });
