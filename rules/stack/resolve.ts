@@ -1449,7 +1449,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   const bare = (q: Question) => q.text.replace(`${seatName(q.seat)}: `, '').replace(/ If you do: .*$/s, '');
   /** In plain sight: an answer that names it gives nothing away. */
   const open = (x: string) => /^p-?\d+$/.test(x) || Object.values(table.players).some((p) => (['battlefield', 'graveyard', 'exile', 'command'] as const).some((z) => p.zones[z].includes(x))) && !table.cards[x]?.faceDown;
-  const calledNow = (x: string) => (/^p-?\d+$/.test(x) ? seatName(Number(x.slice(1)) as SeatId) : objInfo(table, x)?.name ?? '');
+  const calledNow = (x: string) => (/^p-?\d+$/.test(x) ? seatName(Number(x.slice(1)) as SeatId) : called(x, ''));
   /** What a player chose, for the ones who choose after them (choices.ts). */
   const tell = (q: Question, a: Answer) => { const said = saidOf(q, a, open, calledNow); if (said) told.push({ by: effectNow, pass: passNo, seat: q.seat, kind: q.kind, ...(q.ask ? { key: q.ask.key } : {}), words: bare(q), ...said }); };
   /** The same when there was only one possible choice, so it wasn't asked: the next player knows it all the same. */
@@ -2452,7 +2452,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       const mine = iids.filter((x) => table.cards[x]?.owner === seat && !table.cards[x].isToken);
       if (mine.length < 2 || new Set(mine.map((x) => table.cards[x].defId)).size < 2) continue;
       if (mine.some((x) => !['battlefield', 'graveyard', 'exile', 'hand'].includes(zoneNow(x) ?? '') || table.cards[x].faceDown || unseen.has(x))) continue;
-      const o = ask({ kind: 'order_items', seat, items: mine.map((x) => ({ id: x, label: objInfo(table, x)?.name || 'a card' })), ...(top ? { top: true as const } : {}), text: top ? `${seatName(seat)}: ${srcName} — put them back on top in which order? (the first ends on top)` : `${seatName(seat)}: ${srcName} — put them on the bottom in which order? (the last ends on the very bottom)`, ask: askKey(top ? 'orderTop' : 'orderOnBottom', { card: srcName }) });
+      const o = ask({ kind: 'order_items', seat, items: mine.map((x) => ({ id: x, label: called(x, 'a card') })), ...(top ? { top: true as const } : {}), text: top ? `${seatName(seat)}: ${srcName} — put them back on top in which order? (the first ends on top)` : `${seatName(seat)}: ${srcName} — put them on the bottom in which order? (the last ends on the very bottom)`, ask: askKey(top ? 'orderTop' : 'orderOnBottom', { card: srcName }) });
       if (!Array.isArray(o)) { manual(`${seatName(seat)} may put those cards ${top ? 'on top' : 'on the bottom'} of their library in any order (401.4)`); continue; }
       const said = (o as string[]).filter((x) => mine.includes(x));
       const order = [...said, ...mine.filter((x) => !said.includes(x))];
