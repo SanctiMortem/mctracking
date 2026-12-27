@@ -3269,7 +3269,7 @@
       "onStack": "{{n}} en la pila",
       "yourPriority": "tu prioridad",
       "cmdr": "{{n}} daño cmdte.",
-      "floating": "Maná flotante {{mana}}",
+      "floating": "Maná flotante: {{mana}}",
       "stack": "Pila · {{n}}"
     },
     "stackSheet": {
@@ -3424,6 +3424,24 @@
       "sick": "{{name}}: recién llegada, aún no puede atacar ni girarse"
     },
     "pips": {
+      "one": {
+        "W": "{{n}} maná blanco",
+        "U": "{{n}} maná azul",
+        "B": "{{n}} maná negro",
+        "R": "{{n}} maná rojo",
+        "G": "{{n}} maná verde",
+        "C": "{{n}} maná incoloro",
+        "any": "{{n}} maná de cualquier color"
+      },
+      "many": {
+        "W": "{{n}} manás blancos",
+        "U": "{{n}} manás azules",
+        "B": "{{n}} manás negros",
+        "R": "{{n}} manás rojos",
+        "G": "{{n}} manás verdes",
+        "C": "{{n}} manás incoloros",
+        "any": "{{n}} manás de cualquier color"
+      },
       "any": "cualquier color",
       "generic": "genérico",
       "nGeneric": "{{n}} genérico",

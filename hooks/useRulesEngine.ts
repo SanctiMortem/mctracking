@@ -22,6 +22,7 @@ import { activationProblem, activationTotal, timingProblem, type TimedAction } f
 import { creatureNow } from '@/components/table/creatureNow';
 import { givenAbilities } from '@/components/table/givenAbilities';
 import { groupOf } from '@/components/table/tokenGroups';
+import { manaAmountText } from '@/components/table/manaAmount';
 import { tiedLabel, tiedOf } from '@/components/table/tiedMana';
 import { tw } from '@/components/table/words';
 import { altCosts, emergeChoices, paidWithLife, type AltCost } from '@/rules/engine/altCosts';
@@ -178,11 +179,10 @@ export interface FloatSource {
   disabled?: string;
 }
 
-/** "{G}×5", "{C}{C}"-style words for what a source makes ("✶" for any colour). */
+/** "{C}{C}", "{G}×5" (manaAmount.ts): words for what a source makes ("✶" for any colour). */
 export function makesWords(p: ManaPool | null | undefined): string {
   if (!p) return 'by hand';
-  const parts = (['W', 'U', 'B', 'R', 'G', 'C', 'any'] as ManaKey[]).filter((k) => p[k]).map((k) => `${k === 'any' ? '✶' : `{${k}}`}${p[k]! > 1 ? `×${p[k]}` : ''}`);
-  return parts.join(' ') || 'nothing now';
+  return manaAmountText(p) || 'nothing now';
 }
 
 /** How the pay sheet paid: the sources tapped (with the colour chosen for a dual), or "I paid it myself". */
