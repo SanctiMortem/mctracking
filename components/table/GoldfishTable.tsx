@@ -87,7 +87,7 @@ import { ManaText } from './ManaText';
 import { Outside, useOutside, useOutsideTaps } from './outside';
 import { useTouchNet } from './useTouchNet';
 import { SHEET_SETTLE_MS } from '@/hooks/useRulesEngine';
-import { getAwayRecap, getBoardShow, setAwayRecap, setBoardShow } from '@/services/labs/boardShow';
+import { type BoardShowMode, getAwayRecap, getBoardShow, nextBoardShow, setAwayRecap, setBoardShow } from '@/services/labs/boardShow';
 import { extraEngineActions, FOCUS_EXTRA, fromElsewhereFirst, mainEngineAction } from './focusActions';
 import { AbilityPicker, CardPeek, ManaButton, CountPrompt, ManaSheet, ModifySheet, PaySheet, pickOnTable, QuestionPrompt, tableChoices, StackSheet, TapPicker, TurnButton, TurnButtons } from './RulesPanel';
 import { PlayerDetailSheet, PlayersRow, type TableSeats } from './PlayersRow';
@@ -106,6 +106,9 @@ import { type Axis, autoShare, clampLine, momentOf, settleSize } from './splitLa
 import { useShownOpponent, useSplitLine } from './useSplitLine';
 import { glanceSpots, OpponentGlance } from './OpponentGlance';
 import { TurnLabel } from './TurnLabel';
+import { TurnSignal } from './TurnSignal';
+import { myTurn, useTurnSignal } from './useTurnSignal';
+import { stopOf } from './showRule';
 import { arrangeField, type Band, dropPosition, type Field, type FieldView } from './fieldLayout';
 import { battlefieldBox, type Box, cardsBox, CARD_H, CARD_W, fanCardWidth, handArc, layoutTable, liftScale, type MatRect, neededHeight, type TableLayout } from './tableLayout';
 import { DragProvider, DraggableCard, type Drop, type DropZone, useDrag } from './DragLayer';
@@ -517,14 +520,15 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   // Labs "Combat damage display": calm (default) floats each hit's damage over what was hit.
   const combatLook = useCombatLookSetting();
   const allHits = useDamageHits(state, !!rules && combatLook === 'calm');
-  // "Show what happens" (BoardShow.tsx, the "•••" menu): the board acts out triggers, deaths and life.
-  const [showOn, setShowOn] = useState(false);
-  useEffect(() => { let live = true; void getBoardShow().then((v) => live && setShowOn(v)); return () => { live = false; }; }, []);
+  // What the board acts out (showRule.ts, the "•••" menu): what stops you and a recap a turn, everything, or nothing.
+  const [showMode, setShowMode] = useState<BoardShowMode>('off');
+  useEffect(() => { let live = true; void getBoardShow().then((v) => live && setShowMode(v)); return () => { live = false; }; }, []);
+  const showOn = showMode !== 'off';
   // "Recap when I come back" (useAwayRecap.ts), a table game's.
   const [recapOn, setRecapOn] = useState(true);
   useEffect(() => { let live = true; void getAwayRecap().then((v) => live && setRecapOn(v)); return () => { live = false; }; }, []);
   // (The show says a player's damage itself: not twice.)
-  const hits = useMemo(() => (showOn ? new Map([...allHits].filter(([k]) => !k.startsWith('seat:'))) : allHits), [allHits, showOn]);
+  const hits = useMemo(() => (showMode === 'all' ? new Map([...allHits].filter(([k]) => !k.startsWith('seat:'))) : showOn ? new Map([...allHits].filter(([k]) => k !== 'seat:0')) : allHits), [allHits, showMode, showOn]);
   const lookup = useCallback(
     (iid: string) => {
       const card = state.cards[iid];
@@ -779,6 +783,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
       onWatch={watch}
       onDetails={(seat) => setSheet({ kind: 'player', seat })}
       onLife={() => setSheet({ kind: 'life' })}
+      beat={signal.beat}
       // Top right in portrait (Gabo); in the landscape column beside your life.
       undo={{ can: game.canUndo, onPress: () => { passTurn.off(); game.undo(); }, what: undoWhat }}
       column={column}
@@ -887,7 +892,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
           const head = f.spots.has(iid) ? iid : [...tokenGroups(state, seat).values()].find((g) => g.includes(iid))?.find((x) => f.spots.has(x));
           if (!head) continue;
           const cam = cameraOf(seat);
-          return onPane(f.spots.get(head)!, { width: CARD_W, height: CARD_H }, { box: seat === SEAT ? mine : theirs ?? mine, tx: cam.tx.value, ty: cam.ty.value, scale: cam.scale.value });
+          return onPane(f.spots.get(head)!, { width: CARD_W, height: CARD_H }, { box: seat === SEAT ? mine : theirs ?? mine, tx: cam.tx?.value ?? 0, ty: cam.ty?.value ?? 0, scale: cam.scale?.value ?? 1 }); // (a camera that is not up yet: as drawn)
         }
         return by(glance()?.cards.get(iid));
       },
@@ -896,15 +901,18 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   // Never over something open, or while the game waits for this player's answer. (Out of the game and watching: still on.)
   const busy = mulligan || onBoard || !!openKey || !!askedKey || handOpen || !!focus || board.list || !!attachFrom || state.players.filter((p) => !p.lost).length < 2 || !tableH;
   const { catching, back } = useVisit(state, places, visit, seats?.mySeat ?? 0);
-  const boardShow = useBoardShow(state, places, { on: showOn && !!rules, hold: busy || catching });
+  const boardShow = useBoardShow(state, places, { on: showOn && !!rules, mode: rules ? showMode : 'off', hold: busy || catching, quiet: catching, stop: rules ? stopOf(state, passTurn.passing) : null });
   const { offer: recapOffer } = useAwayRecap(state, places, back, { on: recapOn, hold: busy, show: boardShow, clearFeed: clearPlays });
+  const signal = useTurnSignal(state, { catching, back, showing: !!boardShow.now, busy });
+  /** Your side of the table, while it is your turn. */
+  const turnBox = myTurn(state) !== null && !board.list ? places.board(SEAT) : null;
 
   return (
     <Outside.Provider value={outside.taps}>
     <CombatLook.Provider value={combatLook}>
     <DamageHits.Provider value={hits}>
     <DragProvider lookup={lookup} onDrop={onDrop}>
-      <View key={`board-${net.viewKey}`} style={[styles.screen, wide && styles.screenWide]} onTouchStart={(e) => { boardShow.stop(); net.onTouchStart(); outside.onTouchStart(e); }} onTouchEnd={outside.onTouchEnd} onTouchCancel={outside.onTouchCancel} testID="board">
+      <View key={`board-${net.viewKey}`} style={[styles.screen, wide && styles.screenWide]} onTouchStart={(e) => { boardShow.touch(); net.onTouchStart(); outside.onTouchStart(e); }} onTouchEnd={(e) => { boardShow.rest(); outside.onTouchEnd(e); }} onTouchCancel={(e) => { boardShow.rest(); outside.onTouchCancel(e); }} testID="board">
         {wide ? (
           <View style={[styles.leftRail, { width: LEFT_RAIL_W + insets.left, paddingLeft: insets.left, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 8 }]} testID="left-rail">
             {piles(true)}
@@ -1006,6 +1014,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
           ) : null}
           {/* (Out of the game it lies over the middle of the table: not while the board is showing something there.) */}
           {rules && !(me.lost && boardShow.now) ? <CombatPanel open={combatOpen} reread={combatReread === turnKey} onFold={foldCombat} state={state} behaviourOf={rules.catalog.behaviourOf} onOpen={(iid) => rules.showPeek({ iid })} over={overKey !== '' && closedOver !== overKey} onCloseOver={closeOver} /> : null}
+          {turnBox ? <TurnSignal box={turnBox} say={signal.say} due={signal.due} onSaid={signal.said} /> : null}
           {recapOffer ? (
             <Pressable onPress={recapOffer} hitSlop={8} accessibilityRole="button" accessibilityLabel={tw('show.recapLabel')} testID="recap-button" style={({ pressed }) => [styles.recapBtn, pressed && styles.pressed]}>
               <Text style={styles.recapText} maxFontSizeMultiplier={1.3}>↺ {tw('show.recap')}</Text>
@@ -1224,7 +1233,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         {rules ? <SheetAction label={tw('menu.modify')} hint={tw('menu.modifyHint')} disabled={mulligan} onPress={() => setSheet({ kind: 'modify' })} /> : null}
         {rules ? <SheetAction label={tw('bar.stackMenu')} hint={tw('bar.stackMenuHint')} onPress={() => setSheet({ kind: 'stack' })} /> : null}
         <SheetAction label={tw(board.list ? 'list.showTable' : 'list.show')} hint={tw(board.list ? 'list.showTableHint' : 'list.showHint')} onPress={() => { board.setList(!board.list); close(); }} />
-        {rules && state.players.length > 1 ? <SheetAction label={tw(showOn ? 'show.menuOn' : 'show.menuOff')} hint={tw(showOn ? 'show.menuOnHint' : 'show.menuOffHint')} onPress={() => { const next = !showOn; setShowOn(next); void setBoardShow(next); close(); }} /> : null}
+        {rules && state.players.length > 1 ? <SheetAction label={tw(`show.mode${showMode === 'stops' ? 'Stops' : showMode === 'all' ? 'All' : 'Off'}`)} hint={tw(`show.mode${showMode === 'stops' ? 'Stops' : showMode === 'all' ? 'All' : 'Off'}Hint`)} onPress={() => { const next = nextBoardShow(showMode); setShowMode(next); void setBoardShow(next); }} /> : null}
         {visit ? <SheetAction label={tw(recapOn ? 'show.backOn' : 'show.backOff')} hint={tw(recapOn ? 'show.backOnHint' : 'show.backOffHint')} onPress={() => { const next = !recapOn; setRecapOn(next); void setAwayRecap(next); close(); }} /> : null}
         <SheetAction label={tw('menu.dice')} onPress={() => setSheet({ kind: 'dice' })} />
         <SheetAction label={tw('menu.log')} onPress={() => setSheet({ kind: 'log' })} />

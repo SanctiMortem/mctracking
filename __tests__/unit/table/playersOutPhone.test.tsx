@@ -42,6 +42,8 @@ it('says who is out and why, then that you won, with the way to end it', async (
   const names = base.players.map((p) => p.name);
   const h = render(board(out(base, { 1: 'poison' })));
   expect(screen.getByText(`${names[1]} is out: ten poison counters`)).toBeTruthy();
+  // Your turn: the line round your side (TurnSignal.tsx), until the game is over.
+  expect(screen.getByTestId('turn-mine')).toBeTruthy();
   expect(screen.getAllByText(/^\d+ cards · 4 poison$/).length).toBeGreaterThan(0);
   await i18n.changeLanguage('es');
   h.rerender(board(out({ ...base, seq: base.seq + 1 }, { 1: 'poison' })));
@@ -49,6 +51,7 @@ it('says who is out and why, then that you won, with the way to end it', async (
   expect(screen.queryByText(/queda fuera|is out/)).toBeNull();
   h.rerender(board(out({ ...base, seq: base.seq + 2 }, { 1: 'poison', 2: 'life' })));
   expect(screen.getByText(/^¡Ganaste!/)).toBeTruthy();
+  expect(screen.queryByTestId('turn-mine')).toBeNull();
   fireEvent.press(screen.getByText('Terminar la partida…'));
   expect(onEnd).toHaveBeenCalled();
 });

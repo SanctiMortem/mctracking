@@ -1,0 +1,257 @@
+/**
+ * What the board shows under each pass setting (showRule.ts; Gabo, 2026-12-26): what the game stops you for, before it
+ * happens and as it happens; everything that goes by without you, once, as the turn ends.
+ */
+import { act, renderHook } from '@testing-library/react-native';
+
+import { aimOf, aimWords, momentWords, type Places, sceneOf, useBoardShow } from '@/components/table/BoardShow';
+import type { Moment } from '@/components/table/moments';
+import { livesNow, type ShowMode, type Stop, stopOf, turnChanges, willDo } from '@/components/table/showRule';
+import type { TableState } from '@/game';
+import { HIDDEN_DEF_ID } from '@/game/view';
+import i18n from '@/constants/i18n';
+import type { StackItem } from '@/rules/stack/stack';
+
+const mockBetween = jest.fn();
+jest.mock('@/components/table/moments', () => ({ ...jest.requireActual('@/components/table/moments'), momentsBetween: (...a: unknown[]) => mockBetween(...a) }));
+beforeEach(() => mockBetween.mockReset().mockReturnValue([]));
+afterEach(async () => { await i18n.changeLanguage('en'); });
+
+const item = (over: Partial<StackItem> = {}): StackItem => ({ id: 's1', kind: 'spell', controller: 1, source: { iid: 'bolt', oracleId: null, name: 'Bolt' }, ability: null, effects: [{ kind: 'damage', to: 'any_target', amount: 3 }] as never, targets: {}, text: 'Bolt', origin: 'engine', edited: false, ...over });
+type Rules = { items?: StackItem[]; priority?: number | null; pending?: unknown; holds?: number[]; holdAll?: number[]; holdCould?: number[]; handStop?: number; passLevel?: Record<string, string> };
+/** Three players; seat 0 has a Bear ('bear'), Ana (1) an Elf ('elf'). */
+const table = ({ seq = 1, turn = 4, active = 1, life = [40, 40, 40], gone = [] as string[], buried = [] as string[], added = [] as string[], out = [] as number[], rules = {} as Rules } = {}) => {
+  const { items = [], priority = null, ...rest } = rules;
+  const field = [['bear', 'rock'], ['elf'], ['wolf', ...added]].map((f) => f.filter((i) => !gone.includes(i)));
+  return {
+    seq, turn, activeSeat: active, phase: 'playing', step: 'main1',
+    cards: Object.fromEntries([['bear', 0], ['rock', 0], ['elf', 1], ['wolf', 2], ['bolt', 1], ['new', 2]].map(([iid, controller]) => [iid, { iid, defId: iid, controller, owner: controller }])),
+    defs: Object.fromEntries(['bear', 'rock', 'elf', 'wolf', 'bolt', 'new'].map((i) => [i, { id: i, name: i[0].toUpperCase() + i.slice(1), typeLine: i === 'rock' ? 'Artifact' : i === 'bolt' ? 'Instant' : 'Creature — Beast' }])),
+    players: ['Me', 'Ana', 'Beto'].map((name, seat) => ({ seat, name, life: life[seat], lost: out.includes(seat) ? 'life' : null, zones: { battlefield: field[seat], graveyard: seat === 0 ? buried : [], hand: [], library: [], exile: [], command: [] } })),
+    rules: { v: 1, stack: { items, priority, history: [], seq: 0 }, overlay: {}, private: {}, ...rest },
+  } as unknown as TableState;
+};
+const aimedAt = (t: unknown) => item({ targets: { t0: [t] } as never });
+
+describe('what the game stopped you for, and why', () => {
+  const stop = (rules: Rules, passing = false) => stopOf(table({ rules: { priority: 0, ...rules } }), passing);
+  it('aimed at you, at something of yours, at your spell: that is why, whatever else is set', () => {
+    expect(stop({ items: [aimedAt({ seat: 0 })], holdAll: [0] })).toMatchObject({ why: 'you' });
+    expect(stop({ items: [aimedAt({ iid: 'bear' })] })).toMatchObject({ why: 'card', iid: 'bear' });
+    expect(stop({ items: [item({ id: 'mine', controller: 0 }), aimedAt({ stackId: 'mine' })] })).toMatchObject({ why: 'spell' });
+  });
+  it('else the setting that made it stop: you could answer, your next priority, every priority', () => {
+    const other = aimedAt({ iid: 'wolf' });
+    expect(stop({ items: [other], holdCould: [0], holdAll: [0] })?.why).toBe('could');
+    expect(stop({ items: [other], passLevel: { 0: 'respond' } })?.why).toBe('could');
+    expect(stop({ items: [other], handStop: 0, holdAll: [0] })?.why).toBe('next');
+    expect(stop({ items: [other], holdAll: [0] })?.why).toBe('all');
+    expect(stop({ items: [other] })?.why).toBe('priority');
+  });
+  it('nothing: no stop, your own item on top, a question, "Pass this turn" passing it, an empty stack, out of the game', () => {
+    expect(stop({ items: [aimedAt({ seat: 0 })], priority: 1 })).toBeNull();
+    expect(stop({ items: [item({ controller: 0 })] })).toBeNull();
+    expect(stop({ items: [aimedAt({ seat: 0 })], pending: { seat: 0, kind: 'choice', text: '' } })).toBeNull();
+    expect(stop({ items: [aimedAt({ iid: 'wolf' })] }, true)).toBeNull();
+    expect(stop({ holdAll: [0] })).toBeNull();
+    expect(stopOf(table({ out: [0], rules: { priority: 0, items: [aimedAt({ seat: 0 })] } }))).toBeNull();
+  });
+});
+
+describe('what it is about to do, in a word', () => {
+  const will = (effects: unknown[], targets: unknown[] = [{ iid: 'bear' }]) => willDo(item({ effects: effects as never, targets: targets.length ? { t0: targets } as never : {} }));
+  it('names the effect, with its number when it is printed; harm, help or neither', () => {
+    expect(will([{ kind: 'damage', to: 'any_target', amount: 3 }])).toMatchObject({ word: 'damage', n: 3, tone: 'bad' });
+    expect(will([{ kind: 'exile', what: {} }, { kind: 'search_library' }])).toMatchObject({ word: 'exile', tone: 'bad' });
+    expect(will([{ kind: 'pump', what: {}, power: 3, toughness: 3 }])).toMatchObject({ word: 'pump', tone: 'good' });
+    expect(will([{ kind: 'damage', to: {}, amount: { ref: 'x' } }])).toEqual({ word: 'damage', tone: 'bad', each: undefined });
+    expect(will([{ kind: 'keyword_action', name: 'earthbend' }])).toMatchObject({ word: 'kw:earthbend', tone: 'aim' });
+  });
+  it('an effect it has no word for: "Targets" when it has one, nothing when it has none; no target says who is in it', () => {
+    expect(will([{ kind: 'rule' }])).toEqual({ word: 'targets', tone: 'aim' });
+    expect(will([{ kind: 'rule' }], [])).toBeNull();
+    expect(will([{ kind: 'damage', to: { quantifier: 'each', types: ['creature'] }, amount: 13 }], [])).toMatchObject({ n: 13, each: 'creature' });
+    expect(will([{ kind: 'lose_life', who: 'each_opponent', amount: 2 }], [])).toMatchObject({ word: 'lose_life', n: 2, each: 'opponent' });
+  });
+  it('the words on the board, in both languages; a face-down target is not named', async () => {
+    const s = table({ rules: { priority: 0, items: [aimedAt({ iid: 'bear' })] } });
+    // One sentence (the parts between stars are set bold), and why the game stopped.
+    expect(aimWords(stopOf(s)!, s)).toEqual({ text: "Ana's *Bolt* will deal 3 damage to your *Bear*", will: '3 damage', tone: 'bad', why: 'Stopped for you: it targets your card' });
+    const wide = table({ rules: { priority: 0, holdCould: [0], items: [item({ effects: [{ kind: 'damage', to: { quantifier: 'each', types: ['creature'] }, amount: 13 }] as never })] } });
+    expect(aimWords(stopOf(wide)!, wide)).toMatchObject({ text: "Ana's *Bolt* will deal 13 damage to each creature", why: 'Stopped for you: you could answer' });
+    // An effect with no words of its own: the item and what it does in a word, never a made-up sentence.
+    const odd = table({ rules: { priority: 0, holdAll: [0], items: [item({ effects: [{ kind: 'draw', who: 'you', amount: 2 }] as never })] } });
+    expect(aimWords(stopOf(odd)!, odd)).toMatchObject({ text: "Ana's *Bolt* · Draw 2", why: 'Stopped for you: you hold every priority' });
+    const down = table({ rules: { priority: 0, holdAll: [0], items: [aimedAt({ iid: 'wolf' })] } });
+    const hidden = { ...down, cards: { ...down.cards, wolf: { ...down.cards.wolf, faceDown: true, defId: HIDDEN_DEF_ID } } } as TableState; // as this seat's view has it
+    expect(aimWords(stopOf(hidden)!, hidden).text).not.toMatch(/Wolf/);
+    await i18n.changeLanguage('es');
+    expect(aimWords(stopOf(s)!, s)).toMatchObject({ text: '*Bolt* de Ana hará 3 de daño a tu *Bear*', will: '3 de daño', why: 'Se detuvo para ti: hace objetivo a tu carta' });
+  });
+  it('the picture: the item and each thing it is aimed at, left in the light', () => {
+    const s = table({ rules: { priority: 0, items: [item({ source: { iid: 'elf', oracleId: null, name: 'Elf' }, kind: 'activated', targets: { t0: [{ iid: 'bear' }, { seat: 2 }] } as never })] } });
+    const shown = aimOf(stopOf(s)!, s);
+    expect(shown.moment).toMatchObject({ kind: 'activated', by: 1, sources: [{ iid: 'elf', gone: false }], aims: ['bear'], aimsAt: [2], items: ['s1'] });
+    const places: Places = { strip: 300, board: () => ({ x: 0, y: 0, width: 360, height: 300 }), card: (iid) => (iid === 'bear' ? { x: 200, y: 400, width: 50, height: 70 } : { x: 50, y: 100, width: 50, height: 70 }) };
+    const scene = sceneOf(shown, places, new Map(), { root: { x: 0, y: 0, width: 360, height: 640 }, table: { x: 0, y: 60, width: 360, height: 460 }, boxes: new Map([[2, { x: 200, y: 10, width: 70, height: 40 }]]), bottom: 60 });
+    expect(scene.looks.map((l) => [l.iid, l.as])).toEqual([['bear', 'hit'], ['elf', 'did']]);
+    // What it is aimed at stands a touch larger than it lies on the table.
+    expect(scene.looks[0].box.width).toBeCloseTo(50 * 1.16);
+  });
+});
+
+const M = (over: Partial<Moment> = {}): Moment => ({ id: 'm', kind: 'triggered', sources: [{ iid: 'elf', gone: false }], items: [], name: 'Elf', by: 1, times: 1, life: [], hits: [], dies: [], leaves: [], aims: [], aimsAt: [], ...over });
+
+describe('acted out now, or left for the turn\'s recap', () => {
+  const now = (m: Moment, mode: ShowMode = 'stops', seen: string[] = []) => livesNow(m, table(), { mode, seen: new Set(seen) });
+  it('what you were stopped for, what is yours, a fight you are in', () => {
+    expect(now(M({ items: ['s1'] }), 'stops', ['s1'])).toBe(true);
+    expect(now(M({ by: 0 }))).toBe(true);
+    expect(now(M({ kind: 'combat', by: 1, life: [{ seat: 0, n: -3 }] }))).toBe(true);
+    expect(now(M({ kind: 'combat', by: 2, sources: [{ iid: 'wolf', gone: false }], dies: ['bear'] }))).toBe(true);
+  });
+  it('not what went by: someone else\'s trigger, even one that hurt you; a fight between two others', () => {
+    expect(now(M({ life: [{ seat: 0, n: -2 }] }))).toBe(false);
+    expect(now(M({ items: ['s2'] }), 'stops', ['s1'])).toBe(false);
+    expect(now(M({ kind: 'combat', by: 1, life: [{ seat: 2, n: -3 }] }))).toBe(false);
+  });
+  it('"everything, one by one" acts out all of it; off, none', () => {
+    expect(now(M(), 'all')).toBe(true);
+    expect(now(M({ by: 0 }), 'off')).toBe(false);
+  });
+});
+
+describe('a turn as one picture', () => {
+  it('each life, what died and what left on every board, what is new on the others\'; a land or nothing at all is no news', () => {
+    const sum = turnChanges(table(), table({ seq: 9, turn: 5, life: [38, 40, 43], gone: ['bear', 'wolf'], buried: ['bear'], added: ['new'] }))!;
+    expect(sum).toMatchObject({ kind: 'turn', turnOf: 1, life: [{ seat: 0, n: -2 }, { seat: 2, n: 3 }], dies: ['bear'], leaves: ['wolf'], arrives: ['new'], out: [] });
+    expect(turnChanges(table(), table({ seq: 9, turn: 5 }))).toBeNull();
+    expect(momentWords(sum, { before: table(), after: table({ seq: 9 }) })).toEqual({ name: "Ana's turn:", rest: 'you lost Bear · Wolf leaves the table · 1 new on the table' });
+  });
+  it('less what was acted out already; a player who went out is said in two words, not card by card', () => {
+    expect(turnChanges(table(), table({ seq: 9, life: [38, 40, 40], gone: ['bear'], buried: ['bear'] }), { life: new Map([[0, -2]]), gone: new Set(['bear']) })).toBeNull();
+    expect(turnChanges(table(), table({ seq: 9, gone: ['wolf'], out: [2] }))).toMatchObject({ out: [2], dies: [], leaves: [] });
+  });
+});
+
+describe('on the board, under each pass setting', () => {
+  const places: Places = { strip: 300, board: () => ({ x: 0, y: 0, width: 360, height: 300 }), card: () => ({ x: 100, y: 200, width: 50, height: 70 }) };
+  type P = { s: TableState; mode?: ShowMode; hold?: boolean; quiet?: boolean; passing?: boolean };
+  const mount = (first: P) => {
+    const h = renderHook(({ s, mode = 'stops', hold = false, quiet = false, passing = false }: P) => useBoardShow(s, places, { on: mode !== 'off', mode, hold, quiet, stop: stopOf(s, passing) }), { initialProps: first });
+    return { now: () => h.result.current, go: (p: P) => h.rerender(p) };
+  };
+  const bolt = (over: Rules = {}) => ({ priority: 0, items: [aimedAt({ iid: 'bear' })], ...over });
+  const played = (h: ReturnType<typeof mount>) => { const ids: string[] = []; while (h.now().now) { const id = h.now().now!.moment.id; ids.push(id.includes(':') ? id.split(':')[1] : id); act(() => h.now().done(id)); } return ids; };
+
+  it('hold every priority: each thing is shown before it happens, then its result; nothing is left for a recap', () => {
+    const h = mount({ s: table({ rules: { holdAll: [0] } }) });
+    h.go({ s: table({ seq: 2, rules: { holdAll: [0], priority: 0, items: [aimedAt({ iid: 'wolf' })] } }) });
+    expect(h.now().aim).toMatchObject({ aim: { why: 'all' } });
+    mockBetween.mockReturnValue([M({ id: 'r1', items: ['s1'], dies: ['wolf'] })]);
+    h.go({ s: table({ seq: 3, gone: ['wolf'], rules: { holdAll: [0] } }) });
+    expect(h.now().aim).toBeNull();
+    expect(played(h)).toEqual(['r1']);
+    mockBetween.mockReturnValue([]);
+    h.go({ s: table({ seq: 4, turn: 5, active: 2, gone: ['wolf'] }) });
+    expect(h.now().now).toBeNull();
+  });
+
+  it('until something targets me: only the one that stopped the game is acted out; the rest is one recap as the turn ends', () => {
+    const h = mount({ s: table() });
+    // A trigger of Ana's goes by: two life from everyone. Not acted out.
+    mockBetween.mockReturnValue([M({ id: 'drain', items: ['s0'], life: [{ seat: 0, n: -2 }, { seat: 2, n: -2 }] })]);
+    h.go({ s: table({ seq: 2, life: [38, 40, 38] }) });
+    expect(h.now().now).toBeNull();
+    // Then one aimed at my Bear: the game stops, and that one is shown, with why.
+    mockBetween.mockReturnValue([]);
+    h.go({ s: table({ seq: 3, life: [38, 40, 38], rules: bolt() }) });
+    expect(h.now().aim).toMatchObject({ aim: { why: 'card', iid: 'bear' }, moment: { aims: ['bear'] } });
+    // It resolves: its result is played.
+    mockBetween.mockReturnValue([M({ id: 'hit', items: ['s1'], dies: ['bear'] })]);
+    h.go({ s: table({ seq: 4, life: [38, 40, 38], gone: ['bear'], buried: ['bear'] }) });
+    expect(played(h)).toEqual(['hit']);
+    // The turn ends: one picture of what went by, without the Bear, which was shown.
+    mockBetween.mockReturnValue([]);
+    h.go({ s: table({ seq: 5, turn: 5, active: 2, life: [38, 40, 38], gone: ['bear'], buried: ['bear'] }) });
+    expect(h.now().now).toMatchObject({ moment: { kind: 'turn', turnOf: 1, life: [{ seat: 0, n: -2 }, { seat: 2, n: -2 }], dies: [] } });
+    expect(played(h)).toEqual(['turn']);
+    // Once: the next turn starts clean.
+    h.go({ s: table({ seq: 6, turn: 6, active: 0, life: [38, 40, 38], gone: ['bear'], buried: ['bear'] }) });
+    expect(h.now().now).toBeNull();
+  });
+
+  it('pass this turn, or out of the game and watching: nothing one by one, the whole turn as one recap', () => {
+    for (const out of [[], [0]]) {
+      const h = mount({ s: table({ out, rules: { priority: 0, items: [aimedAt({ iid: 'wolf' })] } }), passing: true });
+      expect(h.now().aim).toBeNull();
+      mockBetween.mockReturnValue([M({ id: 'r', items: ['s1'], dies: ['wolf'] })]);
+      h.go({ s: table({ seq: 2, out, gone: ['wolf'] }), passing: true });
+      expect(h.now().now).toBeNull();
+      mockBetween.mockReturnValue([]);
+      h.go({ s: table({ seq: 3, turn: 5, active: 2, out, gone: ['wolf'], life: [40, 40, 35] }) });
+      expect(h.now().now).toMatchObject({ moment: { kind: 'turn', leaves: ['wolf'], life: [{ seat: 2, n: -5 }] } });
+      mockBetween.mockReset().mockReturnValue([]);
+    }
+  });
+
+  it('"everything, one by one" (the watcher\'s other choice): each as it happens, no recap', () => {
+    const h = mount({ s: table({ out: [0] }), mode: 'all' });
+    mockBetween.mockReturnValue([M({ id: 'r', dies: ['wolf'] })]);
+    h.go({ s: table({ seq: 2, out: [0], gone: ['wolf'] }), mode: 'all' });
+    expect(played(h)).toEqual(['r']);
+    mockBetween.mockReturnValue([]);
+    h.go({ s: table({ seq: 3, turn: 5, out: [0], gone: ['wolf'] }), mode: 'all' });
+    expect(h.now().now).toBeNull();
+  });
+
+  it('never over a question: the recap waits for it, and is dropped if the turn moved on; an undo forgets the turn', () => {
+    const h = mount({ s: table() });
+    mockBetween.mockReturnValue([M({ id: 'drain', life: [{ seat: 0, n: -2 }] })]);
+    h.go({ s: table({ seq: 2, life: [38, 40, 40] }) });
+    mockBetween.mockReturnValue([]);
+    const next = table({ seq: 3, turn: 5, life: [38, 40, 40] });
+    h.go({ s: next, hold: true });
+    expect(h.now().now).toBeNull();
+    h.go({ s: next });
+    expect(played(h)).toEqual(['turn']);
+    mockBetween.mockReturnValue([M({ id: 'drain', life: [{ seat: 0, n: -2 }] })]);
+    h.go({ s: table({ seq: 4, turn: 5, life: [36, 40, 40] }) });
+    mockBetween.mockReturnValue([]);
+    h.go({ s: table({ seq: 3, turn: 5, life: [38, 40, 40] }) }); // undone
+    h.go({ s: table({ seq: 4, turn: 6, life: [38, 40, 40] }) });
+    expect(h.now().now).toBeNull();
+  });
+
+  it('back from away: catching up is no news here (the away recap tells it); a touch hides the stop until the board rests', () => {
+    jest.useFakeTimers();
+    const h = mount({ s: table(), quiet: true });
+    mockBetween.mockReturnValue([M({ id: 'drain', life: [{ seat: 0, n: -2 }] })]);
+    h.go({ s: table({ seq: 2, turn: 5, life: [38, 40, 40] }), quiet: true });
+    h.go({ s: table({ seq: 3, turn: 6, life: [38, 40, 40] }) });
+    expect(h.now().now).toBeNull();
+    mockBetween.mockReturnValue([]);
+    h.go({ s: table({ seq: 4, turn: 6, rules: bolt() }) });
+    expect(h.now().aim).not.toBeNull();
+    act(() => h.now().touch());
+    expect(h.now().aim).toBeNull();
+    act(() => { h.now().rest(); jest.advanceTimersByTime(1000); });
+    expect(h.now()).toMatchObject({ aim: { aim: { why: 'card' } }, aimKey: 1 });
+    jest.useRealTimers();
+  });
+});
+
+it('a fight says who hit whom for how much', () => {
+  const s = { before: table(), after: table({ seq: 2 }) };
+  expect(momentWords(M({ kind: 'combat', name: '', by: 2, life: [{ seat: 0, n: -12 }] }), s)).toEqual({ name: 'Beto', rest: 'hits you for 12' });
+  expect(momentWords(M({ kind: 'combat', name: 'Wolf', by: 2, life: [{ seat: 1, n: -3 }] }), s)).toEqual({ name: 'Wolf (Beto)', rest: 'hits Ana for 3' });
+  expect(momentWords(M({ kind: 'combat', name: '', by: 0, life: [{ seat: 1, n: -3 }], dies: ['elf'] }), s)).toEqual({ name: 'You', rest: 'hit Ana for 3 · Elf dies' });
+});
+
+it('a turn summed up: what died where its board still stands is a ghost in its place; on a board drawn elsewhere now it is counted', () => {
+  const places: Places = { strip: 300, board: (seat) => (seat === 2 ? { x: 250, y: 40, width: 100, height: 140 } : { x: 0, y: seat ? 0 : 300, width: 360, height: 300 }), card: () => null };
+  const sum = turnChanges(table(), table({ seq: 9, turn: 5, gone: ['bear', 'wolf'], buried: ['bear', 'wolf'] }))!;
+  const scene = sceneOf({ moment: sum, before: table(), after: table({ seq: 9, turn: 5 }) }, places, new Map([['bear', { x: 100, y: 400, width: 50, height: 70 }]]), { root: { x: 0, y: 0, width: 360, height: 640 }, table: { x: 0, y: 0, width: 360, height: 600 }, boxes: new Map(), bottom: 60 });
+  expect(scene.looks.map((l) => [l.iid, l.as])).toEqual([['bear', 'dead']]);
+  expect(scene.tallies).toEqual([{ key: 'w2', seat: 2, n: 1, x: 300, y: 84 }]);
+});

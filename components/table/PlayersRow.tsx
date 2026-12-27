@@ -24,6 +24,7 @@ import { commanderDamageLines, CommanderDamageSteppers } from './CommanderDamage
 import { OpponentStrip } from './OpponentStrip';
 import { SectionLabel, Sheet, SheetAction, tableStyles, useTableColors } from './Sheet';
 import { turnMarks } from './turnMarks';
+import { Breath } from './TurnSignal';
 import type { BehaviourOf } from '@/rules/engine/run';
 import { playerBadges } from './playerStatus';
 import { chipBadges, shortChip } from './playerInfo';
@@ -57,6 +58,8 @@ interface Props {
   onWatch: (seat: number) => void;
   onDetails: (seat: number) => void;
   onLife: () => void;
+  /** Goes up as the game begins to wait for you in someone else's turn: one violet breath behind your life total (TurnSignal.tsx). */
+  beat?: number;
   /** Undo here (the rules engine's step line holds it when the engine is on). */
   undo?: { can: boolean; onPress: () => void; /** What it takes back ("Bolt"), when known. */ what?: string | null };
   /** Landscape: the narrow right column, one player to a line, no top inset (the column has its own). */
@@ -66,7 +69,7 @@ interface Props {
 /** Board index → server seat (the board swaps 0 and mySeat). */
 const toServer = (i: number, mySeat: number) => (i === 0 ? mySeat : i === mySeat ? 0 : i);
 
-export const PlayersRow = memo(function PlayersRow({ state, deckName, behaviourOf, seats, watching, onWatch, onDetails, onLife, undo, column }: Props) {
+export const PlayersRow = memo(function PlayersRow({ state, deckName, behaviourOf, seats, watching, onWatch, onDetails, onLife, beat = 0, undo, column }: Props) {
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
@@ -118,6 +121,8 @@ export const PlayersRow = memo(function PlayersRow({ state, deckName, behaviourO
           })}
         </Chips>
       )}
+      <View style={[styles.lifeAt, column && styles.lifeWrap]}>
+      <Breath n={beat} on={others.length > 0 && !me.lost && marks.acting === SEAT && marks.turn !== SEAT} />
       <Pressable ref={boxRef(SEAT)} onPress={onLife} accessibilityRole="button" accessibilityLabel={tw('players.life', { life: me.life, poison: me.poison })} style={({ pressed }) => [styles.lifeChip, column && styles.lifeColumn, marks.acting === SEAT && others.length > 0 && styles.chipActing, pressed && styles.pressed]}>
         <Feather name="heart" size={14} color={T.accent} />
         <Text style={styles.lifeValue}>{me.life}</Text>
@@ -131,6 +136,7 @@ export const PlayersRow = memo(function PlayersRow({ state, deckName, behaviourO
         {cmdr.length && others.length === 0 ? <Text style={styles.cmdrDamage} numberOfLines={1}>{cmdr[0]}</Text> : null}
         {cmdr.length && others.length > 0 ? <Feather name="shield" size={13} color={T.danger} /> : null}
       </Pressable>
+      </View>
       {undo ? (
         <Pressable onPress={undo.onPress} disabled={!undo.can} accessibilityRole="button" accessibilityLabel={undo.can && undo.what ? tw('undo.of', { what: undo.what }) : tw('bar.undo')} style={({ pressed }) => [styles.iconBtn, undo.can && !!undo.what && !column && styles.undoNamed, pressed && styles.pressed, !undo.can && styles.disabled]}>
           <Feather name="rotate-ccw" size={20} color={T.text} />
@@ -218,6 +224,8 @@ const createStyles = tableStyles((T) => ({
   grid: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, alignItems: 'center' as const, gap: 6 },
   // The column: a player to a line, then your life with Undo beside it.
   chipFull: { flexGrow: 1, flexBasis: '100%' as const, minWidth: 0 },
+  lifeAt: { position: 'relative' as const },
+  lifeWrap: { flex: 1, minWidth: 0, flexDirection: 'row' as const },
   lifeColumn: { flex: 1, minWidth: 0, paddingHorizontal: 6, justifyContent: 'center' as const },
   titleBlock: { flex: 1, minWidth: 0, paddingLeft: 6 },
   titleColumn: { flexBasis: '100%' as const, paddingLeft: 2 },

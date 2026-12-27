@@ -4,6 +4,7 @@
  * Modals and sit above all of it, with the card peek (CardPeek) rendered last so it comes up over them.
  *
  *   battlefield (the camera's world) · the split table's line and the small boards beside the large one
+ *   the light of your turn (TurnSignal.tsx) lies over the boards, under the hand
  *   rails and the turn label · a reveal's notice and the closed hand · the open hand
  *   the event line, over the table's foot (the hand and the card's details go up with it)
  *   the combat notice · small pop-ups (zones, pass setting) · the game-over combat card
@@ -16,6 +17,7 @@ export const Z = {
   splitLine: 20,
   rail: 22,
   turnLabel: 22,
+  turnSay: 24,
   feed: 25,
   handStrip: 25,
   handFan: 30,

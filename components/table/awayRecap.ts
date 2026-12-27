@@ -24,7 +24,7 @@ export function changedSince(before: TableState, after: TableState): Moment | nu
   const lost = after.players[SEAT].lost && !before.players[SEAT].lost ? [] : before.players[SEAT].zones.battlefield.filter((i) => !on.has(i));
   const buried = new Set(after.players[SEAT].zones.graveyard);
   const m: Moment = {
-    id: `${after.seq}:away`, kind: 'away', sources: [], name: '', by: null, times: 1, hits: [], aims: [], aimsAt: [],
+    id: `${after.seq}:away`, kind: 'away', sources: [], items: [], name: '', by: null, times: 1, hits: [], aims: [], aimsAt: [],
     life: after.players.map((p) => ({ seat: p.seat, n: p.life - before.players[p.seat].life })).filter((l) => l.n),
     dies: lost.filter((i) => buried.has(i)), leaves: lost.filter((i) => !buried.has(i)),
     // (Lands come every turn; a card of yours that only came back is yours to know.)
