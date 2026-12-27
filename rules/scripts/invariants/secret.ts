@@ -12,6 +12,7 @@ import { logTextFor } from '@/game/logText';
 import { redact, viewFor, type Viewer } from '@/game/view';
 import type { CardDef, TableEvent, TableState } from '@/game/types';
 import { rngOf } from '@/rules/ai/types';
+import { charsFor } from '@/rules/engine/characteristics';
 import { rulesStep, snapshotOf, type RulesAction } from '@/rules/engine/live';
 import type { BehaviourOf } from '@/rules/engine/run';
 import { defaultAnswer } from '@/rules/engine/sandbox';
@@ -82,7 +83,7 @@ function noIds(p: Played, v: Viewer, x: { log: string; events: string; view: str
 /** Whom the game waits for, and what for; the same for a stop at a priority. */
 const waitsFor = (p: Played) => {
   const r = p.tables[p.tables.length - 1].rules as { pending?: { seat: number; ask?: { key?: string }; text?: string; kind?: string }; stack?: { priority: number | null } } | undefined;
-  return r?.pending ? { asked: r.pending.seat, what: `${r.pending.ask?.key ?? r.pending.kind}: ${(r.pending.text ?? '').slice(0, 160)}` } : { asked: null, what: `priority ${r?.stack?.priority ?? 'nobody'}` };
+  return r?.pending ? { asked: r.pending.seat, key: r.pending.ask?.key ?? r.pending.kind, what: `${r.pending.ask?.key ?? r.pending.kind}: ${(r.pending.text ?? '').slice(0, 160)}` } : { asked: null, key: undefined, what: `priority ${r?.stack?.priority ?? 'nobody'}` };
 };
 /** The step with what is being done played to its end: a question in the middle comes before the table shows what was revealed, discarded or exiled for it. */
 function playedOut(p: Played, b: BehaviourOf): Played {
@@ -96,12 +97,17 @@ function playedOut(p: Played, b: BehaviourOf): Played {
   }
   return { before: p.before, events, tables };
 }
+/** The questions the owner decided about (docs/ENGINE_SECRETS.md, "Known and left"): skipped with nothing to choose, until each player can set it. Any other question skipped is a new leak. */
+export const KNOWN_SKIPS = /^asked or not: (revealToEnter|revealTappedAnyway|do|thenAlso|castOneFree|openingExile|withHow|dig\w*)$/;
 function compare(one: Played, two: Played, v: Viewer, sort: string, say: Report, how: string, /** The cards in question, and what plays them: shown to `v` before this is over, they were no secret. */ of?: { ids: Set<string>; b: BehaviourOf; b2?: BehaviourOf }): boolean {
   const x = noIds(one, v, sent(one, v)), y = noIds(two, v, sent(two, v)), who = called(one.before, v), a = waitsFor(one), b = waitsFor(two);
   // (Asked with these cards, not asked with those: the wait tells something, whatever the words are.)
   if (x.log === y.log && x.events === y.events && x.view === y.view) return true;
   if (of && a.asked === b.asked && a.asked !== null && (shownTo(playedOut(one, of.b), v, of.ids) || shownTo(playedOut(two, of.b2 ?? of.b), v, of.ids))) return true;
   if (a.asked !== b.asked && (x.view !== y.view || x.log !== y.log)) { say(`asked or not: ${a.asked !== null ? a.what.split(':')[0] : b.what.split(':')[0]}`, `${who} sees ${a.what} | ${how}: ${b.what}`); return false; }
+  // (Both wait for the same player, one in the middle of what the other has already resolved without a question: the same thing.)
+  const left = (p: Played) => (p.tables[p.tables.length - 1].rules as { stack?: { items?: unknown[] } } | undefined)?.stack?.items?.length ?? 0;
+  if (a.asked !== null && a.asked === b.asked && a.key !== b.key && left(one) !== left(two) && x.log !== y.log) { const [q, o] = left(one) > left(two) ? [a, b] : [b, a]; say(`asked or not: ${q.what.split(':')[0]}`, `${who} sees ${a.what} | ${how}: ${b.what} (${o === a ? 'the first' : 'the second'} went on)`); return false; }
   if (a.asked === null && a.what !== b.what && (x.view !== y.view || x.log !== y.log)) { say(`${sort}: a stop`, `${who} sees ${a.what} (${one.tables[one.tables.length - 1].step}), ${how} ${b.what} (${two.tables[two.tables.length - 1].step})`); return false; }
   if (x.log !== y.log) say(`${sort}: in the log`, `${who} reads "${x.log.slice(0, 300)}", ${how} "${y.log.slice(0, 300)}"`);
   else if (x.events !== y.events) say(`${sort}: in the events`, `${who} is sent ${x.events.slice(0, 300)}, ${how} ${y.events.slice(0, 300)}`);
@@ -255,9 +261,12 @@ export const maskedValues: Check = {
       if (!now.length) continue;
       const was = new Set(told(s.before).map((x) => `${x.iid} ${x.what}`)), fresh = now.filter((x) => !was.has(`${x.iid} ${x.what}`));
       if (!fresh.length) continue;
+      // (The kind it is to everybody by an effect they all saw, "it becomes a Forest land": worked out from the face-down object, 708.2a, and not what the card says.)
+      const chars = snapshotOf(t) ? charsFor({ table: t, overlay: snapshotOf(t)!.overlay }, s.behaviourOf) : null;
+      const itsOwn = (x: { iid: string; what: string }) => { const now = chars?.(x.iid)?.typeLine, d = t.defs[t.cards[x.iid].defId]; return !(now && now !== d?.typeLine && x.what.endsWith(`typeLine ${JSON.stringify(now)}`)); };
       const step: Played = { before: s.before, events: s.events, tables: [s.before] };
       for (const e of s.events) step.tables.push(apply(step.tables[step.tables.length - 1], e));
-      const bad = fresh.filter((x) => !shownTo(step, v, new Set([x.iid])));
+      const bad = fresh.filter((x) => itsOwn(x) && !shownTo(step, v, new Set([x.iid])));
       if (bad.length) { say('a value of a hidden card', `${called(t, v)} is sent of ${nameIn(t, bad[0].iid)}: ${bad.slice(0, 5).map((x) => x.what).join(', ')}`); return; }
     }
   },

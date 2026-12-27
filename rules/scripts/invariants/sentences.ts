@@ -101,7 +101,7 @@ export const faceDownNamed: Check = {
       // (Turned down in this step: it was read before.)
       if (!name || open.has(name) || (s.before.cards[x] && !s.before.cards[x].faceDown)) continue;
       // (As the source of an ability it was face up, whatever became of it since: only for a card everybody saw the face of. Shown to everyone on purpose: 701.40g, 701.20a, and the commander that left and is asked about before the table shows it, 708.9.)
-      const asSource = (l: string) => (seen.has(x) ? [`${name}:`, `: ${name} —`, `${name} (ability)`, `${name} (trigger)`].reduce((w, y) => w.split(y).join(''), l) : l);
+      const asSource = (l: string) => (seen.has(x) ? [`${name}:`, `: ${name} —`, `${name} (ability)`, `${name} (trigger)`].reduce((w, y) => w.split(y).join(''), l.replace(/: ([^:]*?) \([^()]*\) —/g, (m, n: string) => (n === name ? ': —' : m))) : l);
       const told = shared.find((l) => asSource(l).includes(name) && !/\((?:701\.40g|903\.9a)\)/.test(l) && !(seen.has(x) && / \(revealed, 701\.20a\)$/.test(l)));
       if (told) say('the card under it named', `"${told}" names ${name}, which is ${faceDownName(t, x)}`);
     }

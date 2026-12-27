@@ -74,7 +74,7 @@ export function playGame(decks: TableDeck[], names: string[], behaviourOf: Behav
     return ai;
   });
   const leaks = o.leaks ? new LeakCheck(t) : null;
-  let window = 0, windowKey = '';
+  let window = 0, windowKey = '', low = Infinity, high = 0;
   /** `apply`, each step's tables kept while every seat's view of them is checked. */
   const put = (events: TableEvent[], action: RulesAction | null) => {
     const before = t;
@@ -114,9 +114,15 @@ export function playGame(decks: TableDeck[], names: string[], behaviourOf: Behav
       o.trace?.(`${out.steps} T${t.turn} ${t.step ?? '-'} seat ${seat}: ${step.action?.kind ?? 'events'} — ${step.why}${step.text ? ` [${step.text}]` : ''} | ${field.length} permanents | ${Math.round(deciding)}+${Math.round(ms - deciding)} ms`);
       put(step.events, step.action);
       const key = `${t.turn}|${t.step}|${t.phase}`;
-      window = key === windowKey ? window + 1 : 0;
+      // (A pile that runs down isn't a game going in circles: a stack smaller than it ever was in this step counts as leaving. Five lands for a
+      // creature that doubles with each make several hundred triggers, and every one of them resolves.)
+      const deep = snapshotOf(t)?.stack.items.length ?? 0;
+      if (key !== windowKey || deep < low) high = 0;
+      if (key !== windowKey) low = Infinity;
+      window = key === windowKey && deep >= low ? window + 1 : 0;
+      low = Math.min(low, deep); high = Math.max(high, deep);
       windowKey = key;
-      if (window > 1500) { out.end = 'stall'; problem('window', `1500 moves without leaving ${t.step}: ${step.why}`); break; }
+      if (window > 1500 + 3 * high) { out.end = 'stall'; problem('window', `${window} moves without leaving ${t.step}: ${step.why}`); break; }
     }
   } catch (e) {
     out.end = 'exception';

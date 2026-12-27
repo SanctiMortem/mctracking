@@ -117,6 +117,10 @@ npx tsx rules/scripts/invariants/corpus.ts seams --deep --every 1 --show 60 --on
 
 The same with `library` in place of `seams`. Read every line it prints; it doesn't fail by itself. Two kinds of line are known: "asked or not" (on the owner's list in ENGINE_SECRETS.md), and "chance" where what the random numbers changed is a card everybody sees (four-6022: cards revealed until a land after a shuffle, which then enters). Anything else is a leak until shown otherwise.
 
+**What the 300 games count and don't fail on:** a question of the kinds on that list that was skipped ("asked or not"). The report gives the number, and `--game` names each. Any other question skipped fails. The exception goes when each player can choose between always being asked and skipping (decided 27 December).
+
+**Going in circles:** a game fails after 1,500 moves in one step, plus three for each thing on the stack at its highest, counted from the moment the stack was last smaller than ever in that step. A pile that runs down is not a circle: five lands with a creature that doubles for each make over a thousand triggers, and all of them resolve.
+
 ## Speed
 
 **The phone.** Its engine (Hermes) has no just-in-time compiler. With node's switched off (`--jitless`) these boards take

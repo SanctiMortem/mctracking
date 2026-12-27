@@ -45,6 +45,8 @@ A fourth check needs no second play: nothing that belongs to a card (name, cost,
 
 **A question that isn't asked** tells that nothing could be picked: nine kinds, from lands that reveal a card as they enter to "Hold when I could answer". The list, with what each costs to close, is with the owner. The check names each as "asked or not".
 
+**Decided (27 December):** each player chooses: always be asked (the default, since hiding a hand is the rule here and it costs a tap every few games), or skip what they can't do. It is built after this branch. Miracle, opening hands and "Hold when I could answer" stay as they are.
+
 ## The id of a card
 
 What other seats are sent of a card they can't see, zone by zone (`visibility` in `game/view.ts`):
