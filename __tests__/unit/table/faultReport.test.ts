@@ -21,7 +21,7 @@ const THEIRS = deck('theirs', 'Swamp', 'Secret Rat');
 function dealt() {
   let state = createTable([{ name: 'Me', deck: MINE }, { name: 'Computer', deck: THEIRS }]);
   const events = startEvents(state);
-  for (const e of events) { const r = apply(state, e); if (r.ok) state = r.state; }
+  for (const e of events) state = apply(state, e);
   return { state, events };
 }
 
@@ -37,7 +37,7 @@ let files: Map<string, string>;
 beforeEach(() => { const m = memory(); files = m.files; setReportStore(m.store); setLogStore(m.store); });
 afterAll(() => { setReportStore(undefined); setLogStore(undefined); });
 
-const LOG = [{ seq: 3, turn: 1, actor: 0 as const, text: 'You play Forest' }, { seq: 4, turn: 1, actor: 1 as const, text: 'Computer casts Secret Rat' }];
+const LOG = [{ seq: 3, turn: 1, text: 'You play Forest' }, { seq: 4, turn: 1, text: 'Computer casts Secret Rat' }];
 const ABOUT = { kind: 'line' as const, text: 'Computer casts Secret Rat', seq: 4, turn: 1 };
 
 it('holds what this seat saw and nothing of another hand or any library', () => {
@@ -51,6 +51,7 @@ it('holds what this seat saw and nothing of another hand or any library', () => 
   // My own hand is mine to report; the other hand's cards and every library's are not in it, by name or by id.
   const hidden = [...state.players[1].zones.hand, ...state.players[1].zones.library, ...state.players[0].zones.library];
   expect(hidden.length).toBeGreaterThan(100);
+  expect(state.players[0].zones.hand.length).toBeGreaterThan(0);
   for (const iid of hidden) expect(r.view!.cards[iid]).toBeUndefined();
   expect(Object.keys(r.view!.defs).sort()).toEqual([...new Set(state.players[0].zones.hand.map((iid) => state.cards[iid].defId))].sort());
   expect(text).not.toContain('Swamp');

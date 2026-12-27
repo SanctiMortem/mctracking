@@ -229,6 +229,22 @@ export function parcelOf(id: string, platform: string, soloLog?: SoloRecorder | 
   }
 }
 
+/** Several reports as one thing to share: one a line. (Each without its game's log: that goes with a report shared alone.) */
+export function parcelOfAll(ids: string[], platform: string): Parcel | null {
+  try {
+    const s = theStore();
+    if (!s) return null;
+    const texts = ids.map((id) => s.read(id)).filter((t): t is string => !!t);
+    if (!texts.length) return null;
+    const whole = texts.join('\n');
+    if (platform !== 'ios') return { text: whole.length <= MAX_SHARED_TEXT ? whole : texts.map((t) => shortText(JSON.parse(t) as FaultReport)).join('\n\n') };
+    s.write(BUNDLE, whole);
+    return { uri: s.uri(BUNDLE), text: whole };
+  } catch {
+    return null;
+  }
+}
+
 /** The share sheet was opened with it. */
 export function markShared(id: string, now = new Date()) {
   try {

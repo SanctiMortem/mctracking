@@ -3799,6 +3799,38 @@
       "noneTheirs": "{{name}} no tiene ningún mazo con lista de cartas todavía. Puede añadirla en su pestaña Mazos.",
       "goToDecks": "Ir a Mazos",
       "thisNoList": "Para jugar este mazo en la mesa virtual le falta la lista de cartas: pestaña Mazos, edita el mazo y pega su lista."
+    },
+    "report": {
+      "title": "Esto estuvo mal",
+      "private": "Solo tú lo ves. La partida sigue.",
+      "menu": "Esto estuvo mal",
+      "which": "Qué estuvo mal",
+      "why": "Por qué",
+      "earlier": "Algo de antes",
+      "reason": {
+        "shouldnt": "Esto no debió pasar",
+        "notAsked": "No me preguntó",
+        "wrongPlayer": "Eligió el jugador equivocado",
+        "text": "El texto está mal",
+        "other": "Otra cosa"
+      },
+      "note": "Añade una nota (opcional)",
+      "save": "Guardar reporte",
+      "saveHint": "se queda en este teléfono",
+      "saved": "Anotado. Guardado en este teléfono.",
+      "notSaved": "Este teléfono no pudo guardar el reporte.",
+      "listLink": "Tus reportes · {{n}}",
+      "listTitle": "Tus reportes",
+      "listHint": "Nada sale de este teléfono hasta que lo compartas.",
+      "none": "Aún no hay reportes.",
+      "onPhone": "En este teléfono",
+      "shared": "Compartido",
+      "share": "Compartir",
+      "shareAgain": "Compartir otra vez",
+      "shareNew": "Compartir los {{n}} nuevos",
+      "shareNewHint": "en un solo archivo",
+      "shareFailed": "No se pudo compartir el reporte.",
+      "flagLine": "Mantén pulsado para decir que esto estuvo mal"
     }
   },
   "aiKeys": {

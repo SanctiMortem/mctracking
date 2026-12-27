@@ -787,9 +787,11 @@ export function DiceSheet({ visible, last, onRoll, onClose }: { visible: boolean
 
 // ─── Log ──────────────────────────────────────────────────────────────────────
 
-export function LogSheet({ visible, log, from, onAll, onCombat, onClose, copyState, revealLine, onRevealLine }: { visible: boolean; log: LogLine[]; /** Only the lines from this turn on, until `onAll`. */ from?: number; onAll?: () => void; /** The last combat's rows, while there are some. */ onCombat?: () => void; onClose: () => void; /** The game's exact position as text ("Copy game state"). */ copyState?: () => string;
+export function LogSheet({ visible, log, from, onAll, onCombat, onClose, copyState, revealLine, onRevealLine, onFlag }: { visible: boolean; log: LogLine[]; /** Only the lines from this turn on, until `onAll`. */ from?: number; onAll?: () => void; /** The last combat's rows, while there are some. */ onCombat?: () => void; onClose: () => void; /** The game's exact position as text ("Copy game state"). */ copyState?: () => string;
   /** The line of the reveal that is still current (reveals.tsx): a tap shows its cards again. */
-  revealLine?: (line: LogLine) => boolean; onRevealLine?: () => void }) {
+  revealLine?: (line: LogLine) => boolean; onRevealLine?: () => void;
+  /** A long press on a line: "this was wrong" about it (ReportSheet.tsx). */
+  onFlag?: (line: LogLine) => void }) {
   const styles = useThemedStyles(createStyles);
   const lines = useMemo(() => log.filter((l) => from === undefined || l.turn >= from).reverse(), [log, from]);
   const [copied, setCopied] = useState<string | null>(null);
@@ -814,9 +816,14 @@ export function LogSheet({ visible, log, from, onAll, onCombat, onClose, copySta
         keyExtractor={(l, i) => `${l.seq}-${i}`}
         style={styles.grid}
         renderItem={({ item }) => (onRevealLine && revealLine?.(item) ? (
-          <Pressable onPress={onRevealLine} accessibilityRole="button" accessibilityLabel={`${item.text}. ${tw('reveal.open')}`} style={styles.logRow} testID="log-reveal">
+          <Pressable onPress={onRevealLine} onLongPress={onFlag ? () => onFlag(item) : undefined} delayLongPress={450} accessibilityRole="button" accessibilityLabel={`${item.text}. ${tw('reveal.open')}`} style={styles.logRow} testID="log-reveal">
             <Text style={styles.logTurn}>{item.turn > 0 ? `T${item.turn}` : '—'}</Text>
             <ManaText style={[styles.logText, styles.logLink]}>{item.text}</ManaText>
+          </Pressable>
+        ) : onFlag ? (
+          <Pressable onLongPress={() => onFlag(item)} delayLongPress={450} accessibilityLabel={item.text} accessibilityHint={tw('report.flagLine')} style={({ pressed }) => [styles.logRow, pressed && styles.logHeld]} testID="log-line">
+            <Text style={styles.logTurn}>{item.turn > 0 ? `T${item.turn}` : '—'}</Text>
+            <ManaText style={styles.logText}>{item.text}</ManaText>
           </Pressable>
         ) : (
           <View style={styles.logRow}>
@@ -869,4 +876,5 @@ const createStyles = tableStyles((T) => ({
   logTurn: { fontFamily: T.font, color: T.muted, fontSize: 13, width: 30 },
   logText: { fontFamily: T.font, color: T.text, fontSize: 14, flex: 1 },
   logLink: { color: T.accent, textDecorationLine: 'underline' as const },
+  logHeld: { backgroundColor: T.raised },
 }));
