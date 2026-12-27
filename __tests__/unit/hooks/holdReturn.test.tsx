@@ -119,6 +119,12 @@ it.each([[ALL, 'Hold all'], [NEXT, 'Hold 1']])('%s: off to another table and bac
   await wait();
   expect(a.snap.stack.items).toHaveLength(1);
   expect(screen.getByLabelText('Pass').props.accessibilityState.disabled).toBe(false);
+  // His own Pass: Hold all is still on, on the server and on the button; Hold 1 was for that stop.
+  fireEvent.press(screen.getByLabelText('Pass'));
+  await wait();
+  expect(a.snap.stack.items).toHaveLength(0);
+  expect(a.snap.holdAll).toEqual(label === ALL ? [1] : undefined);
+  expect(setting()).toBe(label === ALL ? 'Hold all' : 'Until targeted');
 });
 
 it('the background and a dropped line keep it too', async () => {

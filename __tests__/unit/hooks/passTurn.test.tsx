@@ -103,17 +103,91 @@ it('a long pile of her triggers that pauses between two ("more on the stack"): i
   expect(g.t.players[1].life).toBe(45);
 });
 
-it('Hold every priority comes down with the tap; the button sits where End turn is and says it is passing', () => {
+/** Plays Ana's turn on (she attacks with nothing) while the phone does its passing. */
+function finishTurn(g: LiveTable, p: ReturnType<typeof phone>) {
+  for (let i = 0; i < 40 && g.t.activeSeat === 1; i++) { const q = g.snap.pending; if (q) g.act({ kind: 'answer', seat: q.seat, answer: [] }); else if (g.snap.stack.priority === 1) g.act({ kind: 'pass', seat: 1 }); p.sync(); }
+}
+
+it('Hold every priority stays on under it: every held stop of this turn goes by, and from the next turn it holds again by itself', () => {
+  const g = anasTurn();
+  g.act({ kind: 'hold', seat: 0, mode: 'all' });
+  const p = phone(g);
+  p.tap();
+  expect(g.snap.holdAll).toEqual([0]);
+  g.act({ kind: 'cast', seat: 1, iid: g.hand('Heal', 1) } as never);
+  g.act({ kind: 'pass', seat: 1 });
+  expect(g.snap.stack.priority).toBe(0); // held, and the phone passes it
+  p.sync();
+  expect(g.snap.stack.items).toHaveLength(0);
+  finishTurn(g, p);
+  expect(g.t.activeSeat).toBe(0);
+  expect(p.now()).toMatchObject({ offered: false, on: false, passing: false });
+  expect(p.sent).not.toContain('hold');
+  expect(g.snap.holdAll).toEqual([0]);
+  // His own turn: a held stop in his upkeep, which the table would pass without the hold.
+  expect([g.t.step, g.snap.stack.priority]).toEqual(['upkeep', 0]);
+});
+
+it('Hold every priority under it: what targets him still waits for him', () => {
+  const g = anasTurn();
+  g.act({ kind: 'hold', seat: 0, mode: 'all' });
+  const p = phone(g);
+  p.tap();
+  g.act({ kind: 'cast', seat: 1, iid: g.hand('Zap', 1) } as never);
+  if (g.snap.pending) g.act({ kind: 'answer', seat: 1, answer: [g.field('Oak')[0]] } as never);
+  g.act({ kind: 'pass', seat: 1 });
+  const before = p.sent.length;
+  p.sync();
+  expect(p.sent).toHaveLength(before);
+  expect([g.snap.stack.priority, p.now().on, p.now().passing]).toEqual([0, true, false]);
+});
+
+it('attacked under Hold every priority: he is waited for before and after blocks, not once more after the damage', () => {
+  const g = anasTurn();
+  g.act({ kind: 'hold', seat: 0, mode: 'all' });
+  const p = phone(g);
+  p.tap();
+  for (let i = 0; i < 10 && !g.snap.pending; i++) { if (g.snap.stack.priority === 1) g.act({ kind: 'pass', seat: 1 }); p.sync(); }
+  g.act({ kind: 'answer', seat: 1, answer: g.field('Ash', 1) });
+  const waited: string[] = [];
+  for (let i = 0; i < 40 && g.t.activeSeat === 1; i++) {
+    const q = g.question;
+    if (g.snap.pending) g.act({ kind: 'answer', seat: g.snap.pending.seat, answer: (q?.kind === 'choose_option' ? 0 : []) as never });
+    else if (g.snap.stack.priority === 1) g.act({ kind: 'pass', seat: 1 });
+    else { p.sync(); if (g.t.activeSeat === 1 && !g.snap.pending && g.snap.stack.priority === 0) { waited.push(g.t.step!); g.act({ kind: 'pass', seat: 0 }); } }
+  }
+  expect(waited).toEqual(['declare_attackers', 'declare_blockers']);
+  expect(g.t.players[0].life).toBe(38);
+  expect(g.snap.holdAll).toEqual([0]);
+});
+
+it('Hold next comes down with the tap, as before', () => {
+  const g = anasTurn();
+  g.act({ kind: 'hold', seat: 0, mode: 'next' });
+  const p = phone(g);
+  p.tap();
+  expect(g.snap.holds).toBeUndefined();
+  expect(p.now().on).toBe(true);
+});
+
+it('the button sits where End turn is and says it is passing; the pass setting says Hold all is on, paused for this turn', () => {
   const g = anasTurn();
   g.act({ kind: 'hold', seat: 0, mode: 'all' });
   const p = phone(g);
   const v = render(<TurnButtons state={g.t} rules={p.build()} passTurn={p.now()} />);
   expect(screen.getByText('Pass this turn')).toBeTruthy();
   expect(screen.queryByText('End turn')).toBeNull();
+  expect(screen.getByTestId('pass-setting-name').props.children).toBe('Hold all');
   p.tap();
-  expect(g.snap.holdAll ?? []).not.toContain(0);
   v.rerender(<TurnButtons state={g.t} rules={p.build()} passTurn={p.now()} />);
   expect(screen.getByText('Passing')).toBeTruthy();
+  expect(screen.getByTestId('pass-setting-name').props.children).toBe('Hold all (paused)');
+  fireEvent.press(screen.getByTestId('pass-setting'));
+  expect(screen.getByLabelText('Hold every priority').props.accessibilityState.selected).toBe(true);
+  expect(screen.getByText(/paused while this turn passes/)).toBeTruthy();
+  fireEvent.press(screen.getByTestId('pass-pop-close'));
   act(() => { fireEvent.press(screen.getByText('Passing')); });
   expect(p.now().on).toBe(false);
+  v.rerender(<TurnButtons state={g.t} rules={p.build()} passTurn={p.now()} />);
+  expect(screen.getByTestId('pass-setting-name').props.children).toBe('Hold all');
 });

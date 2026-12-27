@@ -206,3 +206,13 @@ it('stuck twice on a step of the computer\'s turn with nothing on the stack: you
   expect(result.current.rules!.recent.join(' ')).toMatch(/turn begins/);
   expect(playUntil(result, () => result.current.solo.state.turn >= st.turn + 3)).toBe(true);
 });
+
+it('Hold every priority never lapses against the computer: passing goes on through its turns and yours, without the watchdog', () => {
+  const { result } = setup();
+  begin(result);
+  tick(100);
+  act(() => { result.current.rules!.act({ kind: 'hold', seat: 0, mode: 'all' }); });
+  expect(playUntil(result, () => result.current.solo.state.turn >= 7, 600)).toBe(true);
+  expect(snapshotOf(result.current.solo.state)!.holdAll).toEqual([0]);
+  expect(result.current.solo.log.some((l) => /was stuck/.test(l.text))).toBe(false);
+});

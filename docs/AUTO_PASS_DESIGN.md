@@ -295,19 +295,27 @@ the current one marked:
   `useRulesEngine` when the game has no setting yet (saved games too);
 - *Hold next priority* (`hold` with `mode: 'next'`): stops at the player's very next priority, then
   is used up;
-- *Hold every priority* (`hold` with `mode: 'all'`): stops at every priority until they tap Pass.
+- *Hold every priority* (`hold` with `mode: 'all'`): stops at every priority, until the player picks another
+  setting themself (2026-12-26). No pass and no shortcut lowers it.
 Picking a level from a hold lowers the hand first. A raised hand is public as before (the step line
 says "Holding every priority" / "Hand raised: …").
 
-**Pass** passes and goes back to the default: under *Hold every priority* the tap ends All but
-leaves one *Next* stop, so the player still gets the very next priority (this is what lets the
-Scion combo run under All: Pass after the second activation resolves the first, and the player is
-asked again before the second resolves). The engine still accepts `pass` with `keep: true` (pass and
-keep All); no button sends it.
+**Pass** passes that one priority and nothing else. Under *Hold every priority* the hold is still on at the
+next one, every time, for the rest of the game (Gabo, 2026-12-26; before, the tap ended All and left one *Next*
+stop). So the Scion combo runs under All: Pass after the second activation resolves the first, and the player
+is asked again before the second resolves; "All N" (§9.1) isn't offered then, as each pass resolves one item.
+`pass` with `keep: true` means the same as a plain pass now. The phone sends it under All, because a table server
+from before that date lowers the hand at a plain pass.
+
+**Shortcuts rest it, never lower it.** During *Pass this turn* (§9.0) and the player's own *End turn*
+(`snap.endingTurn`, in `holding`), *Hold every priority* doesn't stop the player; what targets or attacks them still
+does. It counts again by itself when the shortcut is over: the next turn, a second tap on *Passing*, or an End turn
+another player shortened. `snap.holdAll` never changes, and the pass button reads *Hold all (paused)* meanwhile.
+A *Hold next* is as before: Pass this turn lowers it, End turn stops at it.
 
 **Away** (2026-12-26). The hold and the pass level belong to the seat, on the table server, for the whole game:
 leaving the table, the background or a dropped line change nothing, and the table still waits at a held stop.
-When the host passes for an away seat (`act_for`) that is not the player's own Pass: *Hold every priority* stays,
+When the host passes for an away seat (`act_for`) *Hold every priority* stays,
 and a *Hold next* whose stop they never saw is given back (`snap.handStop`). From then until they are back their
 hold stops nobody, so the host doesn't pass at every priority (`snap.awayPass`: the seat and when that absence
 began); what targets or attacks them still stops the table. The server drops the entry as soon as that absence is
@@ -330,7 +338,8 @@ Not built from §2–7: response windows with timers, Wait, "Too fast?", shortcu
 
 On an opponent's turn the small button (End turn's place) is *Pass this turn*: one tap and the phone
 passes every priority until that turn ends, whatever the pass setting is; the setting itself is not
-changed. It waits, still on, when the player is attacked, when the top of the stack targets them or
+changed, *Hold every priority* included (2026-12-26: the phone passes its stops during that turn, and it holds
+again from the next one). It waits, still on, when the player is attacked, when the top of the stack targets them or
 something of theirs, and right after they act; questions (blocks, choices) are always asked. A second
 tap or Undo switches it off, the next turn too. It is the phone that passes, each a real `pass`, so at
 a table game it works only while the app is open. Code: `components/table/usePassTurn.ts`; test

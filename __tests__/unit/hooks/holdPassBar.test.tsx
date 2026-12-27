@@ -58,14 +58,29 @@ it('the face follows the setting; from a hold, the level rows lower the hand (an
   expect(screen.getByText('Pass all')).toBeTruthy();
 });
 
-it('the big button is the one tap: it passes with no flag, and the engine then ends Hold: All', () => {
+it('the big button passes this priority only: Hold all is still on, and still what the button says', () => {
   const g = table().act({ kind: 'hold', seat: 0, mode: 'all' });
-  const act = jest.fn();
-  render(<Bars g={g} c={controls(g, act)} />);
-  fireEvent.press(screen.getByLabelText('Next step'));
-  expect(act).toHaveBeenCalledWith({ kind: 'pass', seat: 0 });
-  g.act({ kind: 'pass', seat: 0 });
-  expect(g.snap.holdAll ?? []).not.toContain(0);
+  const act = jest.fn((a) => { g.act(a); return true; });
+  const v = render(<Bars g={g} c={controls(g, act)} />);
+  for (const step of ['beginning_of_combat', 'declare_attackers']) {
+    fireEvent.press(screen.getByLabelText('Next step'));
+    expect([g.t.step, g.snap.stack.priority]).toEqual([step, 0]); // held at a step the table would pass
+    v.rerender(<Bars g={g} c={controls(g, act)} />);
+    expect(screen.getByTestId('pass-setting-name').props.children).toBe('Hold all');
+  }
+  // (`keep`: a table server from before 2026-12-26 would lower the hand at a plain pass.)
+  expect(act).toHaveBeenLastCalledWith({ kind: 'pass', seat: 0, keep: true });
+});
+
+it('under Hold all there is no "All": each pass resolves one, and the hold stops him before the next', () => {
+  const g = new LiveTable(CARDS, [['Heal', 'Heal'], []]).act({ kind: 'start', flow: 'auto' });
+  for (const iid of g.t.players[0].zones.hand.filter((i) => g.t.defs[g.t.cards[i].defId].name === 'Heal')) g.act({ kind: 'cast', seat: 0, iid, pay: { self: true } });
+  const v = render(<Bars g={g} c={controls(g)} />);
+  expect(screen.getByText('All 2')).toBeTruthy();
+  g.act({ kind: 'hold', seat: 0, mode: 'all' });
+  v.rerender(<Bars g={g} c={controls(g)} />);
+  expect(screen.queryByText('All 2')).toBeNull();
+  expect(screen.getByLabelText('End turn').props.accessibilityState.disabled).toBe(true);
 });
 
 it('solo: no pass setting (nothing auto-passes for you there)', () => {

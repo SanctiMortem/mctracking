@@ -1363,14 +1363,16 @@
       "next": "Retener la próxima prioridad (una vez, luego vuelve a tu ajuste)",
       "nextHint": "Para por ti una vez, aunque el juego pasaría",
       "all": "Retener cada prioridad",
-      "allHint": "Para en cada prioridad hasta que toques Pasar",
+      "allHint": "Para en cada prioridad, también después de pasar, hasta que elijas otro ajuste aquí",
+      "allPausedHint": "Activado, pero en pausa mientras pasa este turno. Después vuelve a parar por ti",
       "a11y": "Ajuste de pase: {{mode}}. Toca para cambiar",
       "face": {
         "respond": "Avísame",
         "casts": "Pasar todo",
         "targeted": "Si me apuntan",
         "next": "Parar 1 vez",
-        "all": "Parar siempre"
+        "all": "Parar siempre",
+        "allPaused": "Siempre (en pausa)"
       }
     },
     "mayPlay": {

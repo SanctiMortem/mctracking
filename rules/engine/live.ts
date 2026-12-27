@@ -172,7 +172,7 @@ export interface RulesSnapshot {
    * real stop, even where auto-pass would pass for them. Public, like saying "hold on" at a paper table.
    */
   holds?: number[];
-  /** Seats holding every priority they get ("Hold: All"), until they pass or lower the hand. Public too. */
+  /** Seats holding every priority they get ("Hold: All"), until they choose otherwise themselves: no pass and no shortcut lowers it. Public too. */
   holdAll?: number[];
   /** The seat standing at the stop its "Hold: Next" gave it, until it does something there: if the host passes that stop for it while it is away, the hold is given back (rules/engine/server.ts). */
   handStop?: number;
@@ -279,7 +279,8 @@ export type RulesAction =
   /** `x`: X for an ability with {X} in its cost (set on the pay sheet; asked when absent). */
   | { kind: 'activate'; seat: SeatId; iid: string; index: number; face?: number; targets?: Record<string, Target[]>; pay?: Payment; x?: number; /** A mana ability: the colour it makes ("any colour", {B} or {G}, Nykthos's chosen colour). */ color?: ManaKey }
   /**
-   * `keep`: pass this once and keep holding every priority ("Pass once" under Hold: All); a plain pass ends Hold: All.
+   * A pass is for this one priority: "Hold: All" stays on. `keep` used to ask for that and changes nothing now; phones
+   * still send it, for a table server from before 2026-12-26, where a plain pass ended Hold: All.
    * `one`: "Resolve one": pass, and stop for me again at my next priority while the stack isn't empty, so only the top
    * item resolves (117.4) before I can act again (the phone's big button when two or more items are on the stack).
    */
@@ -4926,10 +4927,15 @@ class Live {
    * passes without a tap. The active player always stops in their main phases. Each pass is an
    * ordinary pass in turn order, so the log and undo see them. Stack items never resolve this way.
    */
-  /** The seat raised a hand: for its next priority, or for every one ("Hold: All"). Not while it is away and the host went on without it. */
+  /**
+   * The seat raised a hand: for its next priority, or for every one ("Hold: All"). Not while it is away and the host
+   * went on without it; and its own End turn goes past its Hold: All, which counts again when that shortcut is over.
+   */
   holding(seat: SeatId): boolean {
     if (this.snap.awayPass?.[String(seat)] !== undefined) return false;
-    return (this.snap.holds ?? []).includes(seat) || (this.snap.holdAll ?? []).includes(seat);
+    if ((this.snap.holds ?? []).includes(seat)) return true;
+    const ending = seat === this.table.activeSeat && this.snap.endingTurn === this.table.turn;
+    return !ending && (this.snap.holdAll ?? []).includes(seat);
   }
 
   /** The table's auto-pass is on (a table game started with it; never solo). */
@@ -5053,16 +5059,6 @@ class Live {
     this.snap = { ...rest, ...(next.length ? { holds: next } : {}), ...(all.length ? { holdAll: all } : {}) };
     const who = this.table.players[seat].name;
     this.note(!on ? `${who} lowers their hand` : mode === 'all' ? `${who} holds every priority` : `${who} asks to hold their next priority`);
-  }
-
-  /**
-   * A player tapped Pass: back to the table's default, so Hold: All ends. Their very next priority still
-   * stops (it becomes Hold: Next, shown on the button), so they see what the pass did: Scion of the
-   * Ur-Dragon's two activations, pass, and the stop comes with the second one still on the stack.
-   */
-  passedByHand(seat: SeatId) {
-    if (!(this.snap.holdAll ?? []).includes(seat)) return;
-    this.hold(seat, true, 'next');
   }
 
   /** "Resolve one": stop for this seat at its next priority while the stack still holds something. */
@@ -5870,7 +5866,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
           if (prior.pending?.kind === 'resolve') live.manaWhileAsked(go); else go();
           break;
         }
-        case 'pass': if (!action.keep) live.passedByHand(action.seat); if (action.one) live.stopAgain(action.seat); live.pass(action.seat); live.skipIdle(); break;
+        case 'pass': if (action.one) live.stopAgain(action.seat); live.pass(action.seat); live.skipIdle(); break;
         // (A question being asked stays asked: its choices are kept for the asked player's phone.)
         case 'hold': live.hold(action.seat, action.on ?? true, action.mode ?? 'next'); if (prior.pending) live.snap.private = { ...prior.private }; live.reaskCombat(); break;
         case 'pass_level': live.setPassLevel(action.seat, action.level); if (prior.pending) live.snap.private = { ...prior.private }; break;
