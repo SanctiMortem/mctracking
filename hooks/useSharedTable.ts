@@ -97,6 +97,10 @@ export interface SharedTable extends BoardGame {
   /** When each away seat left (server numbering), the server's stamp moved to this phone's clock; and the server's wait. */
   awayAt: Record<string, number>;
   awayWaitMs?: number;
+  /** This phone is open and what it shows is the table now; false while it sleeps, or the line is down, until the server has answered again. */
+  here: boolean;
+  /** Since when it is not (null: it is). */
+  leftAt: number | null;
   ready: boolean;
   /** Push for this seat (build 1.1.0+): sent now and again after every reconnect. */
   setPush: (reg: PushRegistration | null) => void;
@@ -124,6 +128,11 @@ export function useSharedTable(url: string | null): SharedTable {
   const [lastRoll, setLastRoll] = useState<string | null>(null);
   // Bumped whenever confirmed/pending change, to recompute the board.
   const [version, setVersion] = useState(0);
+
+  // (Stamped as it happens: a phone may freeze the app before anything is drawn again.)
+  const [leftAt, setLeftAt] = useState<number | null>(null);
+  const leave = useCallback(() => { const at = Date.now(); setLeftAt((v) => v ?? at); }, []);
+  const asleep = useRef(false);
 
   const wsRef = useRef<WebSocket | null>(null);
   const confirmed = useRef<TableState | null>(null);
@@ -196,6 +205,7 @@ export function useSharedTable(url: string | null): SharedTable {
           setLog(msg.log);
           setCanUndo(msg.canUndo);
           setStatus('live');
+          if (!asleep.current) setLeftAt(null);
           setMessage(null);
           giveUp((p) => p.sends >= MAX_SENDS, tw('live.noAnswer'));
           // What was in flight when the line dropped: the server does each once.
@@ -234,6 +244,10 @@ export function useSharedTable(url: string | null): SharedTable {
           setAway(Array.isArray(msg.away) ? msg.away : []);
           setAwayAt(awayOnPhoneClock(msg, Date.now()));
           setAwayWaitMs(typeof msg.waitMs === 'number' && msg.waitMs > 0 ? msg.waitMs : undefined);
+          break;
+        // (Asked as the app came back: everything the table sent meanwhile is here.)
+        case 'pong':
+          if (!asleep.current) setLeftAt(null);
           break;
         case 'replaced':
           stopped.current = true;
@@ -302,12 +316,13 @@ export function useSharedTable(url: string | null): SharedTable {
       }
       if (stopped.current) return;
       setStatus('reconnecting');
+      leave();
       const delay = RETRY_MS[Math.min(attempt.current, RETRY_MS.length - 1)];
       attempt.current += 1;
       if (retryTimer.current) clearTimeout(retryTimer.current);
       retryTimer.current = setTimeout(connect, delay);
     };
-  }, [url, onMessage]);
+  }, [url, onMessage, leave]);
 
   /** Leaves a line that is dead (its own close may take minutes to come) and opens another. */
   const drop = useRef(() => {});
@@ -325,6 +340,8 @@ export function useSharedTable(url: string | null): SharedTable {
     const sub = AppState.addEventListener('change', (s) => {
       // The table server sends "your turn" only while the app is not open.
       if (s === 'active' || s === 'background') sendRaw({ t: 'app', state: s });
+      if (s === 'background') { asleep.current = true; leave(); }
+      if (s === 'active') asleep.current = false;
       if (s !== 'active' || stopped.current) return;
       if (!wsRef.current) {
         if (retryTimer.current) clearTimeout(retryTimer.current);
@@ -354,7 +371,7 @@ export function useSharedTable(url: string | null): SharedTable {
       wsRef.current?.close(1000);
       wsRef.current = null;
     };
-  }, [connect, ping, sendRaw]);
+  }, [connect, ping, sendRaw, leave]);
 
   // ── What the board shows ──────────────────────────────────────────────────
   const serverState = useMemo(() => {
@@ -477,6 +494,8 @@ export function useSharedTable(url: string | null): SharedTable {
     away,
     awayAt,
     awayWaitMs,
+    here: leftAt === null,
+    leftAt,
     setPush,
   };
 }
