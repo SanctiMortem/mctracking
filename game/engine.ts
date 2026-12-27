@@ -126,6 +126,17 @@ const LOG_LINES_ON_WELCOME = 2000;
 
 // ─── Engine ───────────────────────────────────────────────────────────────────
 
+/**
+ * " (Ana)": whose card was revealed, or went from a library to exile or a graveyard, when it isn't the player the line is
+ * attributed to (whoever's action it was): "exile the top card of each player's library" is one player's action, on everyone's cards.
+ */
+function ofWhom(state: TableState, event: TableEvent, actor: SeatId | 'server'): string {
+  const first = event.type === 'reveal' || (event.type === 'move' && (event.to === 'exile' || event.to === 'graveyard') && !event.leftGame) ? event.iids[0] : undefined;
+  const at = first === undefined ? null : locate(state, first);
+  if (!at || state.players.length < 2 || at.seat === actor || (event.type === 'move' && at.zone !== 'library')) return '';
+  return ` (${state.players[at.seat].name})`;
+}
+
 export class TableEngine {
   readonly initial: TableState;
   readonly seats: SeatInfo[];
@@ -321,7 +332,7 @@ export class TableEngine {
           const ids = was.map((x, k) => (x === '?' && va.cards[event.iids[k]] && !va.cards[event.iids[k]].faceDown ? event.iids[k] : x));
           if (ids.some((x, k) => x !== was[k])) seen = { ...seen, iids: ids };
         }
-        text[String(v ?? 'spectator')] = describe(known, seen, event.type === 'move' ? locate(state, event.iids[0]) : null);
+        text[String(v ?? 'spectator')] = describe(known, seen, event.type === 'move' ? locate(state, event.iids[0]) : null) + ofWhom(state, event, actor);
       }
       entries.push({
         seq: this.logSeq + entries.length + 1,

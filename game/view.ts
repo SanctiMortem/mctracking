@@ -187,7 +187,9 @@ export function viewFor(state: TableState, viewer: Viewer, peek?: Peek): TableSt
   }
   // A card the rules engine just revealed (701.20, "reveal a Forest card from your hand") is public
   // for that moment: sent by id so every phone can name and show it (its hand still shows a placeholder).
-  const shown = (state.rules as { revealed?: { iids?: string[] } } | undefined)?.revealed?.iids ?? [];
+  // So is one exiled face up or milled in that moment, wherever it went after (`shownBy`: the same cards by owner).
+  const told = state.rules as { revealed?: { iids?: string[] }; shownBy?: { groups?: { iids: string[] }[] } } | undefined;
+  const shown = [...(told?.revealed?.iids ?? []), ...(told?.shownBy?.groups ?? []).flatMap((g) => g.iids)];
   for (const iid of shown) {
     const card = state.cards[iid];
     if (!card || cards[iid] || card.faceDown) continue;

@@ -645,6 +645,9 @@
   {"fn": "keywordAction", "kind": "owner", "expr": "h.table.cards[card].owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""}
 ],
 "rules/engine/live.ts": [
+  {"fn": "shownGroups.add", "kind": "owner", "expr": "after.cards[iid]?.owner", "why": "whose card it is: the owner never changes (108.3), wherever the card is"},
+  {"fn": "shownGroups.add", "kind": "owner", "expr": "before.cards[iid]?.owner", "why": "whose card it is: the owner never changes (108.3), wherever the card is"},
+  {"fn": "shownGroups.several", "kind": "owner", "expr": "before.cards[x]?.owner", "why": "whose card it is: the owner never changes (108.3), wherever the card is"},
   {"fn": "Live.miracles", "kind": "front", "expr": "this.behaviourOf(card.copyOf ?? card.defId)?.faces[0]", "why": "A card in a hand, or a spell's record with one face: its front (712.8a)"},
   {"fn": "Live.settleWith", "kind": "field", "expr": "before.defs[before.cards[e.obj.iid].defId]?.name", "why": "What a face-down card turned out to be: the card itself (708.8)"},
   {"fn": "Live.settleWith", "kind": "def", "expr": "before.defs[before.cards[e.obj.iid].defId]", "why": "What a face-down card turned out to be: the card itself (708.8)"},
@@ -944,6 +947,7 @@
   {"fn": "checkCommanderStateBasedActions", "kind": "def", "expr": "state.defs[card.defId]", "why": "Values used when the engine gives none (hand-played tables), a commander's own name (903.3), or words"}
 ],
 "rules/stack/resolve.ts": [
+  {"fn": "resolveItem.known.showAs", "kind": "owner", "expr": "table.cards[x]?.owner", "why": "whose card it is: the owner never changes (108.3), wherever the card is"},
   {"fn": "typeLineOf", "kind": "field", "expr": "d.faces?.[c.faceIndex]?.typeLine", "why": "The reader itself: the front or whole card when castPart gives no other part"},
   {"fn": "typeLineOf", "kind": "field", "expr": "d.faces", "why": "The reader itself: the front or whole card when castPart gives no other part"},
   {"fn": "fitsSpec", "kind": "owner", "expr": "card.owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},

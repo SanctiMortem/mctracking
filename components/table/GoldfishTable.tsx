@@ -51,7 +51,7 @@ import { BoardShow, type Places, useBoardShow } from './BoardShow';
 import { onPane } from './showSpots';
 import { useAwayRecap, useVisit, type Visit } from './useAwayRecap';
 import { useTurnRecap } from './turnRecap';
-import { RevealSheet, useReveals } from './reveals';
+import { RevealSheet, showsReveal, useReveals } from './reveals';
 import { PlayerBadges, PlayerBadgeSheet } from './PlayerBadges';
 import { PlayerTurnRow } from './PlayerTurnRow';
 import { isEmblem, permanentStatus } from './playerStatus';
@@ -615,7 +615,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const readEvent = useCallback((iid: string) => (showPeek ? showPeek({ iid }) : setFocus(iid)), [showPeek]);
   // Cards another player revealed: one entry by the feed until dismissed, a sheet with all of them.
   const reveals = useReveals(state, state.players.length > 1);
-  const revealLine = useCallback((l: LogLine) => !!reveals.reveal && l.seq > reveals.reveal.seqFrom && l.seq <= reveals.reveal.seqTo && /\breveal/i.test(l.text), [reveals.reveal]);
+  const revealLine = useCallback((l: LogLine) => showsReveal(reveals.reveal, l), [reveals.reveal]);
   const gameRef = useRef(game);
   gameRef.current = game;
   const toggleTap = useCallback((iid: string) => {

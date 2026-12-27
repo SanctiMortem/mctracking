@@ -1,0 +1,26 @@
+[
+ {
+  "id": "R7-001",
+  "status": "ok",
+  "setup": "4 seats, your turn 8. You: Etali, Primal Storm. Tops of the libraries: You Sol Ring; Opp Forest; Cara Lab Bear; Dani Swamp.",
+  "play": ["Etali attacks.", "Its trigger resolves; you cast only Cara's Lab Bear."],
+  "expect": [
+   { "what": "One card is exiled from each of the four libraries, each to its owner's exile", "rule": "406.2, 400.3" },
+   { "what": "You alone are asked, and only the cards that can be cast are offered: Sol Ring and Lab Bear, no land", "rule": "608.2g, 305.9" },
+   { "what": "The lands nobody can cast are told to you with their owners: Forest is Opp's, Swamp is Dani's", "rule": "406.3, 608.2c" },
+   { "what": "Lab Bear enters under your control; the others stay exiled", "rule": "601.2a, 608.3a" }
+  ]
+ },
+ {
+  "id": "R7-002",
+  "status": "ok",
+  "setup": "4 seats, your turn 8. You: 7 Mountains, Etali, Primal Conqueror in hand. Tops of the libraries: You Sol Ring; Opp Forest, Lightning Bolt; Cara Lab Bear; Dani Swamp, Island, Llanowar Elves.",
+  "play": ["You cast Etali; it resolves.", "Its trigger resolves; you cast only Dani's Llanowar Elves."],
+  "expect": [
+   { "what": "Each player's cards are exiled up to and with their first nonland card: 1, 2, 1 and 3", "rule": "406.2, 608.2c" },
+   { "what": "You are asked once, and offered the four nonland cards", "rule": "608.2g" },
+   { "what": "The lands are told to you with their owners: Forest is Opp's, Swamp and Island are Dani's", "rule": "406.3, 608.2c" },
+   { "what": "Llanowar Elves enters under your control; Dani's lands stay exiled", "rule": "601.2a, 608.3a" }
+  ]
+ }
+]

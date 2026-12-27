@@ -114,6 +114,7 @@ export class Stage extends Scene {
     const line = `  ? ${this.t.players[p.seat].name} is asked (${q.kind}): ${q.text}${this.choices(q)}`;
     if (line !== this.asked) this.say_(line);
     if (line !== this.asked && q.revealed?.length) this.say_(`    (their phone also says: revealed so far: ${q.revealed.join(', ')})`);
+    if (line !== this.asked && q.shownBy?.length) this.say_(`    (their phone says it by player: ${q.shownBy.map((g) => `${this.t.players[g.seat]?.name} ${g.how}: ${g.names.join(', ')}`).join('; ')})`);
     if (line !== this.asked && q.milled?.length) this.say_(`    (their phone also says: milled so far: ${q.milled.join(', ')})`);
     if (line !== this.asked && q.others?.length) this.say_(`    (their phone also says: already answered: ${q.others.map((o) => `${o.who}: ${o.chose ? o.chose.join(', ') || 'none' : o.yes ? 'yes' : 'no'}`).join('; ')})`);
     if (line !== this.asked && q.drawn?.length) this.say_(`    (their phone also says: drawn or found so far: ${q.drawn.join(', ')})`);
