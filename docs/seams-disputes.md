@@ -139,10 +139,10 @@ First judge and blind second reader agree on 196 of the 205 items read twice. Th
 
 ### D-15 (R7a-181): the reason given when a delayed exile does nothing
 - **Setup:** You: Whip of Erebos returned Tilonalli's Summoner, which made three Elementals with X = 3; You have the city's blessing.
-- **What happens:** the Elementals stay at the end step, rightly. Resolving the delayed ability, the engine notes: "Tilonalli's Summoner (delayed): what it was about isn't there any more, so nothing happens". It is not certain which of the two delayed abilities (the Whip's exile or the Summoner's) that note is of: the transcript doesn't say, and the Whip's would make it true.
+- **What happens:** the Elementals stay at the end step, rightly. Resolving the delayed ability, the engine notes: "Tilonalli's Summoner (delayed): what it was about isn't there any more, so nothing happens". Only one delayed ability resolved in that step (the Whip's found nothing of its own to do earlier), so the note is about the three tokens.
 - **1:** wrong, text (unsure): false reason, the tokens are there (603.7c, 702.131c). **2:** right.
 - **Repair if wrong:** say the condition that failed; name the ability by what made it.
-- **My view:** wrong, text. A player can't tell which ability it is about, and it stands under the Summoner's name.
+- **My view:** wrong, text: the tokens it speaks of are on the battlefield.
 
 ### D-16 (R7a-203): Cataclysmic Gearhulk, a single choice made without saying so
 - **Setup:** Cara: Interface Ace (artifact creature), Lab Dragon. The Ace is kept as the artifact without asking (the only one). Then: "keep a creature; the rest are sacrificed [Interface Ace, Lab Dragon]".
