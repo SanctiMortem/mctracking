@@ -10,6 +10,7 @@ import { TableEngine, type ServerMessage } from '@/game/engine';
 import { ACT_FOR_WAIT_MS } from '@/rules/engine/actFor';
 import { buildCatalog } from '@/rules/engine/catalog';
 import { snapshotOf, swapSnapshotSeats, type RulesAction } from '@/rules/engine/live';
+import { defaultAnswer } from '@/rules/engine/sandbox';
 import { rulesPlug } from '@/rules/engine/server';
 
 const GAIN: CardDef = { id: 'Gain', name: 'Gain', typeLine: 'Instant', oracleText: 'You gain 5 life.', imageNormal: null, imageSmall: null, faces: null, colors: [], power: null, toughness: null };
@@ -169,5 +170,71 @@ describe('the hold choice survives leaving the table', () => {
     expect(t.snap.stack.items).toHaveLength(0);
     expect(t.snap.holdAll).toEqual([1]);
     expect(t.snap.passLevel).toEqual({ '1': 'casts' });
+  });
+
+  /** One plain move by whoever the table waits for: the plain answer (a discard to hand size), or a pass. */
+  const goOn = (t: ReturnType<typeof table>) => {
+    const seat = t.snap.pending?.seat ?? t.snap.stack.priority!;
+    t.act(seat, t.snap.pending ? { kind: 'answer', seat, answer: defaultAnswer(t.snap.private[String(seat)].question!) } : { kind: 'pass', seat });
+  };
+  /** Everybody passes on until Gabo has priority in an end step (or `max` turns went by). */
+  const toEnd = (t: ReturnType<typeof table>, max = 1) => {
+    const until = t.engine.state.turn + max;
+    const st = () => t.engine.state;
+    for (let i = 0; i < 60 && st().turn < until; i++) {
+      if (st().step === 'end' && !t.snap.pending && t.snap.stack.priority === 1) return true;
+      goOn(t);
+    }
+    return false;
+  };
+
+  it('Hold before the turn ends, once: a stop he never saw, passed by the host, is given back; nobody waits for it while he is away', () => {
+    const t = table();
+    t.act(1, { kind: 'hold_end', seat: 1, when: 'once' });
+    t.leave(); t.restart();
+    expect(toEnd(t)).toBe(true); // the table still waits for him there
+    t.passFor();
+    expect(t.engine.state.turn).toBe(2);
+    expect(t.snap.holdEnd).toEqual({ '1': 'once' });
+    expect(t.snap.notes.join('\n')).toMatch(/their hold is kept/);
+    t.restart(); t.back();
+    expect(t.phone().holdEnd).toEqual({ '0': 'once' });
+    // Back, it stops him at the next end step, and is used up with it.
+    expect(toEnd(t)).toBe(true);
+    t.act(1, { kind: 'pass', seat: 1 });
+    if (t.snap.pending) goOn(t); // (the cleanup's discard is asked before the step moves on)
+    expect(t.snap.holdEnd).toBeUndefined();
+    expect(t.snap.endStop).toBeUndefined();
+  });
+
+  it('…always: kept through his absence, his own passes and a spell taken back', () => {
+    const t = table();
+    t.act(1, { kind: 'hold_end', seat: 1, when: 'always' });
+    t.leave(); toEnd(t); t.passFor(); t.back();
+    expect(toEnd(t)).toBe(true);
+    t.act(1, { kind: 'pass', seat: 1 });
+    expect(t.snap.holdEnd).toEqual({ '1': 'always' });
+    while (!t.engine.state.players[0].zones.hand.some((i) => t.engine.state.cards[i].defId === 'Aim') || t.engine.state.activeSeat !== 0 || t.engine.state.step !== 'main1') {
+      if (t.engine.state.activeSeat === 0 && t.engine.state.step === 'main1') t.act(0, { kind: 'manual', seat: 0, events: [{ type: 'draw', seat: 0, count: 1 }] });
+      else goOn(t);
+    }
+    const aim = t.engine.state.players[0].zones.hand.find((i) => t.engine.state.cards[i].defId === 'Aim')!;
+    t.act(0, { kind: 'cast', seat: 0, iid: aim, pay: { self: true } });
+    t.act(1, { kind: 'hold_end', seat: 1, when: 'once' });
+    t.act(0, { kind: 'cancel', seat: 0 });
+    expect(t.snap.holdEnd).toEqual({ '1': 'once' });
+  });
+
+  it("an app from before the end-of-turn hold: its plain Pass, its setting and its lowering the hand leave it alone; another seat can't set it", () => {
+    const t = table();
+    t.act(1, { kind: 'hold_end', seat: 1, when: 'always' });
+    t.act(1, { kind: 'hold', seat: 1, mode: 'all' });
+    t.cast();
+    t.act(1, { kind: 'pass', seat: 1 });
+    expect([t.snap.holdAll, t.snap.holdEnd]).toEqual([[1], { '1': 'always' }]);
+    t.act(1, { kind: 'hold', seat: 1, on: false }); // no mode: everything it knows of
+    t.act(1, { kind: 'pass_level', seat: 1, level: 'targeted' });
+    expect([t.snap.holdAll, t.snap.holdEnd]).toEqual([undefined, { '1': 'always' }]);
+    expect(() => t.act(0, { kind: 'hold_end', seat: 1, when: 'off' })).toThrow(/not your seat/);
   });
 });

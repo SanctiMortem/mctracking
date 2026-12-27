@@ -195,7 +195,7 @@ describe('the table screen: one bar at the bottom', () => {
     expect(screen.getByLabelText(/^Cara, 40 life, \d+ cards in hand\. Show their board$/)).toBeTruthy();
     expect(screen.queryByLabelText("Look at Ana's board")).toBeNull();
     // The call sits under the table and above the step line.
-    expect(screen.getByText('Ana casts it · answer or pass')).toBeTruthy();
+    expect(screen.getByText('Ana casts it · in your beginning of combat: respond or pass')).toBeTruthy();
     // One line, under the table (never over it) and above the buttons.
     expect(at('table-wrap')).toBeLessThan(at('event-line'));
     expect(at('event-line')).toBeLessThan(at('bottom-bar'));

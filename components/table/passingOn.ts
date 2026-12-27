@@ -1,0 +1,50 @@
+/**
+ * What a player lets go by when they pass (the owner, 2026-12-27: "the user needs info in what is passing on"): whose
+ * step it is, in the names the table uses for the steps, and what comes next when that is sure. Seat 0 is this phone.
+ */
+import { seatAfter, type TableState } from '@/game';
+import { needsSecondDamageStep } from '@/rules/engine/combat';
+import { snapshotOf } from '@/rules/engine/live';
+import { phasesAfter } from '@/rules/engine/turn';
+
+import { tw } from './words';
+
+const SEAT = 0;
+
+/** "Ana's end step" / "your end step", to go inside a sentence. Null: no step to name. */
+export function stepOf(state: TableState): string | null {
+  if (!state.step || state.phase !== 'playing') return null;
+  return state.activeSeat === SEAT ? tw(`passingOn.your.${state.step}`) : tw(`passingOn.their.${state.step}`, { name: state.players[state.activeSeat]?.name ?? tw('status.aPlayer') });
+}
+
+export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/**
+ * "then your turn": what this phone's pass brings. Only when the pass surely ends the step (nothing on the stack, all the
+ * others have passed, 117.4) and what follows is certain: anything that could change it (an extra or skipped turn, a
+ * combat cut short) and it is left out.
+ */
+export function thenWhat(state: TableState): string | null {
+  const snap = snapshotOf(state);
+  if (!snap || snap.pending || snap.stack.items.length || snap.stack.priority !== SEAT || !snap.stack.seats.every((s) => s === SEAT || snap.stack.passed.includes(s))) return null;
+  const { overlay } = snap;
+  if (overlay.combatEnded || overlay.turnEnded) return null;
+  if (state.step === 'end') {
+    if (overlay.extraTurns?.length || overlay.skips?.some((x) => x.what === 'turn')) return null;
+    const next = seatAfter(state, state.activeSeat);
+    return next === SEAT ? tw('passingOn.then.yourTurn') : tw('passingOn.then.theirTurn', { name: state.players[next]?.name ?? '' });
+  }
+  if (state.step === 'main2') return phasesAfter('main2', overlay, [])() === 'end' ? tw('passingOn.then.end') : null;
+  if (!overlay.combat?.attackers.length) return null;
+  if (state.step === 'declare_attackers') return tw('passingOn.then.blocks');
+  if (state.step === 'declare_blockers' || (state.step === 'combat_damage' && needsSecondDamageStep({ table: state, overlay }))) return tw('passingOn.then.damage');
+  return null;
+}
+
+/** "Ana's end step: respond or pass, then your turn"; `within`: after what is answered, "in Ana's end step: respond or pass". */
+export function passWords(state: TableState, within = false): string {
+  const step = stepOf(state);
+  if (!step) return tw('event.answerOrPass');
+  const then = thenWhat(state);
+  return `${within ? tw('passingOn.in', { step }) : capital(step)}: ${tw('passingOn.ask')}${then ? `, ${then}` : ''}`;
+}

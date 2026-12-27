@@ -195,6 +195,14 @@ export interface RulesSnapshot {
    * the hand, so a stop tells the table they may have an answer: that is the player's own choice to make.
    */
   holdCould?: number[];
+  /**
+   * "Hold before the turn ends", per seat, on top of whatever else is picked: a stop in the end step of every player's
+   * turn at that seat's priority with an empty stack (so after the end step's triggers), 'once' for the next end step or
+   * 'always' until turned off. Public like the other holds.
+   */
+  holdEnd?: Record<string, 'once' | 'always'>;
+  /** Seats whose 'once' has stopped them in the end step going on now: it goes on for the rest of this step, and is over with it. */
+  endStop?: number[];
   /** The seat standing at the stop its "Hold: Next" gave it, until it does something there: if the host passes that stop for it while it is away, the hold is given back (rules/engine/server.ts). */
   handStop?: number;
   /**
@@ -211,7 +219,7 @@ export interface RulesSnapshot {
   flow?: 'auto';
   /**
    * Per seat, the pass level picked: 'targeted' (the default, also when absent: stop when something targets me
-   * or mine), 'casts' (pass every cast and trigger, even one aimed at me) or 'respond' (also stop whenever an
+   * or mine), 'casts' (pass everything, even a spell, a trigger or an attack aimed at me; questions are still asked) or 'respond' (also stop whenever an
    * opponent's spell or ability is on the stack and I could do something at instant speed — reads the hand, so
    * the app offers it only in a game against the computer, where nobody can learn the hand from the wait).
    */
@@ -314,9 +322,14 @@ export type RulesAction =
    * item resolves (117.4) before I can act again (the phone's big button when two or more items are on the stack).
    */
   | { kind: 'pass'; seat: SeatId; keep?: boolean; one?: boolean }
-  /** "Hold": raise a hand for the next priority (`mode` 'next', the default), every one ('all') or every one where they could do something ('could'); `on: false` lowers it. */
+  /**
+   * "Hold": raise a hand for the next priority (`mode` 'next', the default; on top of a standing hold), every one ('all')
+   * or every one where they could do something ('could'). `on: false` lowers that one, or every one without a `mode`.
+   */
   | { kind: 'hold'; seat: SeatId; on?: boolean; mode?: 'next' | 'all' | 'could' }
-  /** The seat's pass level, kept for the game: 'casts' (pass all casts and triggers) or 'targeted' (also stop when targeted). */
+  /** "Hold before the turn ends" (`holdEnd`): for the next end step, for every one, or not. Its own kind: a table server that doesn't know it refuses it and changes nothing. */
+  | { kind: 'hold_end'; seat: SeatId; when: 'once' | 'always' | 'off' }
+  /** The seat's pass level, kept for the game: 'casts' (pass everything) or 'targeted' (also stop when targeted). */
   | { kind: 'pass_level'; seat: SeatId; level: PassLevel }
   | { kind: 'answer'; seat: SeatId; answer: Answer }
   /** Pass until `until` starts (or the next turn's first main phase), stopping when anything needs a player. */
@@ -5257,6 +5270,7 @@ class Live {
     this.note(...r.advance.warnings, ...r.advance.manual, ...r.notes, ...r.pendingSba.map((p) => `${p.rule}: ${p.reason}`));
     const beforeStep = this.table;
     this.table = r.table;
+    if (beforeStep.step === 'end') this.endStepOver();
     this.pruneAdventures();
     this.keepDrawn(beforeStep, r.happened);
     this.sayUnsure(r.unsure);
@@ -5368,7 +5382,26 @@ class Live {
     if ((this.snap.holds ?? []).includes(seat)) return true;
     const ending = seat === this.table.activeSeat && this.snap.endingTurn === this.table.turn;
     if (ending) return false;
+    if (this.endHold(seat)) return true;
     return (this.snap.holdAll ?? []).includes(seat) || ((this.snap.holdCould ?? []).includes(seat) && this.couldAnswer(seat));
+  }
+
+  /**
+   * "Hold before the turn ends" stops this seat now: the end step, nothing on the stack (its triggers have resolved).
+   * It is the last moment they are sure of: if someone acts after their pass, they get priority, and this stop, again
+   * before the step can end (117.4, 500.2). Their own End turn goes past it, as they said the turn is over.
+   */
+  endHold(seat: SeatId): boolean {
+    return !!this.snap.holdEnd?.[String(seat)] && this.table.step === 'end' && !this.stack.items.length
+      && this.snap.awayPass?.[String(seat)] === undefined && !(seat === this.table.activeSeat && this.snap.endingTurn === this.table.turn);
+  }
+
+  /** The end step is over: a "once" that stopped its player in it is used up. */
+  endStepOver() {
+    if (!this.snap.endStop) return;
+    const { endStop, holdEnd, ...rest } = this.snap;
+    const left = Object.entries(holdEnd ?? {}).filter(([k, when]) => when === 'always' || !endStop.includes(Number(k)));
+    this.snap = { ...rest, ...(left.length ? { holdEnd: Object.fromEntries(left) } : {}) };
   }
 
   /** Could this seat do anything with its priority now but pass (rules/engine/couldAnswer.ts)? */
@@ -5377,10 +5410,16 @@ class Live {
     return couldAnswer(this.view, this.behaviourOf, seat, this.snap, (iid, what) => new Live(this.table, this.snap, this.behaviourOf).cantDo(seat, iid, what));
   }
 
-  /** The pass level as it counts now: "Hold when I could answer" takes the place of "Stop when I could respond", which doesn't count mana. */
+  /**
+   * The pass level as it counts now. One standing choice at a time: under "Hold when I could answer" or "Hold every
+   * priority" an earlier "Pass everything" doesn't count (what targets them stops, also while the hold is paused), and
+   * "Hold when I could answer" takes the place of "Stop when I could respond", which doesn't count mana.
+   */
   private levelOf(seat: SeatId): PassLevel {
     const level = passLevelOf(this.snap, seat);
-    return level === 'respond' && (this.snap.holdCould ?? []).includes(seat) ? 'targeted' : level;
+    const could = (this.snap.holdCould ?? []).includes(seat);
+    if (level === 'casts' && (could || (this.snap.holdAll ?? []).includes(seat))) return 'targeted';
+    return level === 'respond' && could ? 'targeted' : level;
   }
 
   /** The table's auto-pass is on (a table game started with it; never solo). */
@@ -5431,10 +5470,11 @@ class Live {
         return (step === 'end' || ((step === 'declare_attackers' || fight) && inCombat)) && canAct(this.view, this.behaviourOf, seat);
       }
       const hand = (this.table.players[seat]?.zones.hand.length ?? 0) > 0;
-      // After blocks both sides of the combat stop while they hold any card, whatever it is ("pass all" skips it).
+      // After blocks both sides of the combat stop while they hold any card, whatever it is ("pass everything" skips it).
       const tricks = level !== 'casts';
       if (mine) return open || this.ninjutsuWindow(seat, step, between) || (fight && tricks && hand);
-      return (step === 'declare_attackers' || between || (fight && tricks)) && inCombat && (open || hand);
+      // "Pass everything, even aimed at me": attacks on them too. The blockers are a question, asked all the same.
+      return tricks && (step === 'declare_attackers' || fight) && inCombat && (open || hand);
     }
     if (seat !== this.table.activeSeat) {
       const window = step === 'beginning_of_combat' || step === 'end' || ((step === 'declare_attackers' || step === 'declare_blockers' || between) && inCombat);
@@ -5494,20 +5534,37 @@ class Live {
     return false;
   }
 
-  /** Raise a hand for the next priority, every one ("All") or every one with something to do ("could"), one of them at a time; or lower it. */
-  hold(seat: SeatId, on: boolean, mode: 'next' | 'all' | 'could' = 'next') {
+  /**
+   * Raise a hand: for every priority ("All") or every one with something to do ("could"), one of the two at a time; or for
+   * the next one only, on top of either. Or lower the one named, or all of them.
+   */
+  hold(seat: SeatId, on: boolean, mode?: 'next' | 'all' | 'could') {
     if (!this.table.players[seat] || this.table.players[seat].lost) throw new Error('No such player');
-    const next = (this.snap.holds ?? []).filter((x) => x !== seat);
-    const all = (this.snap.holdAll ?? []).filter((x) => x !== seat);
-    if (on && mode === 'next') next.push(seat);
-    if (on && mode === 'all') all.push(seat);
-    const could = (this.snap.holdCould ?? []).filter((x) => x !== seat);
-    if (on && mode === 'could') could.push(seat);
-    const { holds: _h, holdAll: _a, holdCould: _c, ...rest } = this.snap;
-    void _h; void _a; void _c;
+    const { holds, holdAll, holdCould, ...rest } = this.snap;
+    const standing = mode === 'all' || mode === 'could';
+    type Mode = 'next' | 'all' | 'could';
+    /** Raising one takes the place of its own kind (the two standing ones are one kind); lowering, the one named or all. */
+    const leaves = (m: Mode) => (on ? standing === (m !== 'next') : mode === undefined || mode === m);
+    const list = (was: number[] | undefined, m: Mode) => [...(was ?? []).filter((x) => x !== seat || !leaves(m)), ...(on && (mode ?? 'next') === m ? [seat] : [])];
+    const next = list(holds, 'next'), all = list(holdAll, 'all'), could = list(holdCould, 'could');
     this.snap = { ...rest, ...(next.length ? { holds: next } : {}), ...(all.length ? { holdAll: all } : {}), ...(could.length ? { holdCould: could } : {}) };
     const who = this.table.players[seat].name;
-    this.note(!on ? `${who} lowers their hand` : mode === 'all' ? `${who} holds every priority` : mode === 'could' ? `${who} holds when they could answer` : `${who} asks to hold their next priority`);
+    if (on) this.note(mode === 'all' ? `${who} holds every priority` : mode === 'could' ? `${who} holds when they could answer` : `${who} asks to hold their next priority`);
+    else if (![...next, ...all, ...could].includes(seat)) this.note(`${who} lowers their hand`);
+  }
+
+  /** "Hold before the turn ends": once, always or off. Picked at the very stop it gives, "once" is for the next end step. */
+  setHoldEnd(seat: SeatId, when: 'once' | 'always' | 'off') {
+    if (!['once', 'always', 'off'].includes(when)) throw new Error('No such hold');
+    if (!this.table.players[seat] || this.table.players[seat].lost) throw new Error('No such player');
+    const { holdEnd, endStop, ...rest } = this.snap;
+    const left = { ...holdEnd };
+    delete left[String(seat)];
+    if (when !== 'off') left[String(seat)] = when;
+    const seen = (endStop ?? []).filter((x) => x !== seat);
+    this.snap = { ...rest, ...(Object.keys(left).length ? { holdEnd: left } : {}), ...(seen.length ? { endStop: seen } : {}) };
+    const who = this.table.players[seat].name;
+    this.note(when === 'off' ? `${who} no longer holds before the turn ends` : `${who} holds before ${when === 'once' ? 'the turn ends' : 'each turn ends'}`);
   }
 
   /** "Resolve one": stop for this seat at its next priority while the stack still holds something. */
@@ -6152,15 +6209,20 @@ function onlyWhatHappened(table: TableState, events: TableEvent[]): TableEvent[]
   return toldOnce(out);
 }
 
+/** A player's own setting, not a move: it can be changed at any time and nothing goes on because of it. */
+const isSetting = (a: RulesAction) => a.kind === 'hold' || a.kind === 'hold_end' || a.kind === 'pass_level';
+
 /** An earlier snapshot with every seat's hold and pass setting as they are now: taking back one player's spell never undoes what another chose meanwhile. */
 function withPassSettings(before: RulesSnapshot, now: RulesSnapshot): RulesSnapshot {
-  const { holds: _h, holdAll: _a, holdCould: _c, passLevel: _p, awayPass: _w, ...rest } = before;
-  void _h; void _a; void _c; void _p; void _w;
+  const { holds: _h, holdAll: _a, holdCould: _c, holdEnd: _e, endStop: _s, passLevel: _p, awayPass: _w, ...rest } = before;
+  void _h; void _a; void _c; void _e; void _s; void _p; void _w;
   return {
     ...rest,
     ...(now.holds ? { holds: now.holds } : {}),
     ...(now.holdAll ? { holdAll: now.holdAll } : {}),
     ...(now.holdCould ? { holdCould: now.holdCould } : {}),
+    ...(now.holdEnd ? { holdEnd: now.holdEnd } : {}),
+    ...(now.endStop ? { endStop: now.endStop } : {}),
     ...(now.passLevel ? { passLevel: now.passLevel } : {}),
     ...(now.awayPass ? { awayPass: now.awayPass } : {}),
   };
@@ -6262,7 +6324,7 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
   if (action.kind === 'answer' && isPaidFact(action.answer)) return { events: [], error: 'That is not an answer' };
   // While a player is being asked mid-action, only answers, hand moves, stack fixes and stop go through.
   // (A hand may be raised while attackers, blockers or combat damage are being asked: it is for the priority that follows, 510.3.)
-  if ((current?.pending?.kind === 'replay' || current?.pending?.kind === 'combat') && !['manual', 'by_hand', 'fix', 'start', 'answer'].includes(action.kind) && !((action.kind === 'hold' || action.kind === 'pass_level') && current.pending.kind === 'combat')) return { events: [], error: 'Answer the question first' };
+  if ((current?.pending?.kind === 'replay' || current?.pending?.kind === 'combat') && !['manual', 'by_hand', 'fix', 'start', 'answer'].includes(action.kind) && !(isSetting(action) && current.pending.kind === 'combat')) return { events: [], error: 'Answer the question first' };
   return runStep(table, action, behaviourOf, [], current, rng);
 }
 
@@ -6341,8 +6403,9 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
         }
         case 'pass': if (action.one) live.stopAgain(action.seat); live.pass(action.seat); live.skipIdle(); break;
         // (A question being asked stays asked: its choices are kept for the asked player's phone.)
-        case 'hold': live.hold(action.seat, action.on ?? true, action.mode ?? 'next'); if (prior.pending) live.snap.private = { ...prior.private }; live.reaskCombat(); break;
+        case 'hold': live.hold(action.seat, action.on ?? true, action.mode); if (prior.pending) live.snap.private = { ...prior.private }; live.reaskCombat(); break;
         case 'pass_level': live.setPassLevel(action.seat, action.level); if (prior.pending) live.snap.private = { ...prior.private }; break;
+        case 'hold_end': live.setHoldEnd(action.seat, action.when); if (prior.pending) live.snap.private = { ...prior.private }; break;
         case 'resolve_all': {
           // At a table every player gets priority for each item (117.3d): solo only.
           if (live.table.players.length > 1) throw new Error('Resolve all is for a solo table: everyone gets priority for each item');
@@ -6392,12 +6455,17 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
       if ('seat' in action && action.seat !== live.table.activeSeat && (live.snap.justActed === action.seat || action.kind === 'fix')) live.endTurnShortened();
       // The table's auto-pass (docs/AUTO_PASS_DESIGN.md §9): after anything a player does, pass for everyone
       // who has no stop, in turn order, each a real pass (logged, undoable).
-      if (live.flowOn() && !['start', 'stop', 'fix', 'hold', 'pass_level', 'cancel'].includes(action.kind)) live.skipIdle();
+      if (live.flowOn() && !isSetting(action) && !['start', 'stop', 'fix', 'cancel'].includes(action.kind)) live.skipIdle();
       live.syncTopRevealed();
       // A raised hand is used up once that player has priority with nothing being asked (their stop).
       const at = live.stack.priority;
       if (live.snap.handStop !== undefined && (live.snap.handStop !== at || ('seat' in action && action.seat === at))) delete live.snap.handStop;
-      if (at !== null && action.kind !== 'hold' && action.kind !== 'pass_level' && !live.snap.pending && (live.snap.holds ?? []).includes(at) && live.holding(at)) {
+      // "Hold before the turn ends", once: this is its end step. It is over when the step is.
+      if (at !== null && !isSetting(action) && !live.snap.pending && live.snap.holdEnd?.[String(at)] === 'once' && live.endHold(at) && !live.snap.endStop?.includes(at)) {
+        live.snap = { ...live.snap, endStop: [...(live.snap.endStop ?? []), at] };
+      }
+      if (live.table.step !== 'end') live.endStepOver();
+      if (at !== null && !isSetting(action) && !live.snap.pending && (live.snap.holds ?? []).includes(at) && live.holding(at)) {
         const rest = (live.snap.holds ?? []).filter((x) => x !== at);
         live.snap = { ...live.snap, handStop: at, ...(rest.length ? { holds: rest } : {}) };
         if (!rest.length) delete live.snap.holds;
@@ -6867,6 +6935,8 @@ export function swapSnapshotSeats(snap: RulesSnapshot, a: SeatId, b: SeatId): Ru
     ...(snap.holds ? { holds: snap.holds.map(sw) } : {}),
     ...(snap.holdAll ? { holdAll: snap.holdAll.map(sw) } : {}),
     ...(snap.holdCould ? { holdCould: snap.holdCould.map(sw) } : {}),
+    ...(snap.holdEnd ? { holdEnd: Object.fromEntries(Object.entries(snap.holdEnd).map(([k, v]) => [String(sw(Number(k))), v])) } : {}),
+    ...(snap.endStop ? { endStop: snap.endStop.map(sw) } : {}),
     ...(snap.handStop !== undefined ? { handStop: sw(snap.handStop) } : {}),
     ...(snap.awayPass ? { awayPass: Object.fromEntries(Object.entries(snap.awayPass).map(([k, v]) => [String(sw(Number(k))), v])) } : {}),
     ...(snap.stopAfter ? { stopAfter: snap.stopAfter.map(sw) } : {}),
@@ -6964,7 +7034,7 @@ export function swapActionSeats(action: RulesAction, a: SeatId, b: SeatId): Rule
     case 'manual': return { ...action, seat: sw(action.seat), events: action.events.map(ev) };
     case 'cast': return { ...action, seat: sw(action.seat), ...(action.targets ? { targets: swapTargets(action.targets, a, b) } : {}) };
     case 'activate': return { ...action, seat: sw(action.seat), ...(action.targets ? { targets: swapTargets(action.targets, a, b) } : {}) };
-    case 'pass': case 'hold': case 'pass_level': return { ...action, seat: sw(action.seat) };
+    case 'pass': case 'hold': case 'hold_end': case 'pass_level': return { ...action, seat: sw(action.seat) };
     case 'answer': return { ...action, seat: sw(action.seat), answer: swapPlayerIds(action.answer, a, b) as Answer };
     case 'advance': return { ...action, seat: sw(action.seat), ...(action.attackers ? { attackers: action.attackers.map((x) => ({ ...x, defender: sw(x.defender) })) } : {}) };
     case 'fix': {

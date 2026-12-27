@@ -110,13 +110,15 @@ export function withoutEndedAbsences(state: TableState, awaySince: (seat: SeatId
 /**
  * The table as the host passes for an away seat: from here until they are back, their raised hand doesn't stop the
  * game (the host would have to pass for them at every priority). The hold itself stays, and a "Hold: Next" whose stop
- * they never saw is given back.
+ * they never saw is given back, as is a "Hold before the turn ends: once".
  */
 export function goingOnWithout(state: TableState, seat: SeatId, since: number): TableState {
   const snap = snapshotOf(state);
   if (!snap) return state;
   const unseen = snap.handStop === seat && !(snap.holds ?? []).includes(seat);
-  return withSnap(state, { ...snap, ...(unseen ? { holds: [...(snap.holds ?? []), seat] } : {}), awayPass: { ...snap.awayPass, [String(seat)]: since } });
+  const { endStop, ...kept } = snap;
+  const ended = (endStop ?? []).filter((x) => x !== seat);
+  return withSnap(state, { ...kept, ...(ended.length ? { endStop: ended } : {}), ...(unseen ? { holds: [...(snap.holds ?? []), seat] } : {}), awayPass: { ...snap.awayPass, [String(seat)]: since } });
 }
 
 const withSnap = (state: TableState, snap: RulesSnapshot): TableState => ({ ...state, rules: snap as unknown as TableState['rules'] });

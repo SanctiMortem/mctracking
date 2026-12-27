@@ -1,6 +1,6 @@
 /**
  * Table games: the phone that must act gets the line just above its buttons in violet ("Ana casts it ·
- * answer or pass") and the big button passes; the others read "Waiting for Ana…" in the
+ * in your beginning of combat: respond or pass") and the big button passes; the others read "Waiting for Ana…" in the
  * step line. A question whose sheet was closed shows in the same bar. Solo shows neither.
  */
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
@@ -29,7 +29,7 @@ describe('waiting indicators at a table', () => {
     const pass = jest.fn();
     render(<><Line state={g.t} rules={controls(g, pass)} /><TurnButtons state={g.t} rules={controls(g, pass)} /></>);
     expect(screen.getAllByText('Heal').length).toBeGreaterThan(0);
-    expect(screen.getByText('Ana casts it · answer or pass')).toBeTruthy();
+    expect(screen.getByText('Ana casts it · in your beginning of combat: respond or pass')).toBeTruthy();
     // No Respond button: playing a card is the response. Pass is the big button.
     expect(screen.queryByText('Respond')).toBeNull();
     fireEvent.press(screen.getByLabelText('Pass'));
@@ -41,7 +41,7 @@ describe('waiting indicators at a table', () => {
     const g = new LiveTable(CARDS, [[], ['Heal']]).act({ kind: 'start' }).act({ kind: 'pass', seat: 0 });
     render(<><RulesBar state={g.t} rules={controls(g)} onStack={() => {}} /><Line state={g.t} rules={controls(g)} /></>);
     expect(screen.getByText(/Waiting for Ana to pass/)).toBeTruthy();
-    expect(screen.queryByText(/answer or pass/)).toBeNull();
+    expect(screen.queryByText(/respond or pass/)).toBeNull();
     expect(isCalled(g.t, g.snap)).toBe(false);
   });
 
@@ -68,7 +68,7 @@ describe('waiting indicators at a table', () => {
     expect(g.snap.stack.priority).toBe(0);
     expect(isCalled(g.t, g.snap)).toBe(false);
     render(<><Line state={g.t} rules={controls(g)} /><TurnButtons state={g.t} rules={controls(g)} /></>);
-    expect(screen.queryByText(/answer or pass/)).toBeNull();
+    expect(screen.queryByText(/respond or pass/)).toBeNull();
     expect(screen.getByLabelText('Resolve')).toBeTruthy();
   });
 
@@ -76,6 +76,6 @@ describe('waiting indicators at a table', () => {
     const g = new LiveTable(CARDS, [['Heal']]).act({ kind: 'start' });
     render(<><RulesBar state={g.t} rules={controls(g)} onStack={() => {}} /><Line state={g.t} rules={controls(g)} /></>);
     expect(screen.queryByText(/Waiting for/)).toBeNull();
-    expect(screen.queryByText(/answer or pass/)).toBeNull();
+    expect(screen.queryByText(/respond or pass/)).toBeNull();
   });
 });

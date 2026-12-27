@@ -14,7 +14,7 @@ import { rulesStep, snapshotOf, type RulesAction, type RulesSnapshot } from './l
 import { ACT_FOR_WAIT_MS, actForAction, actForByHand, actForNote, actForRefusal, goingOnWithout, hostFrom, withoutEndedAbsences } from './actFor';
 
 /** Every action a seat takes for itself (all of `RulesAction` but start and stop): a phone can't send one in another seat's name. */
-const SEAT_ACTIONS = new Set(['manual', 'cast', 'activate', 'pass', 'answer', 'advance', 'fix', 'play_land', 'cancel', 'put_ability', 'activate_many', 'resume', 'resolve_all', 'modify', 'turn_face_up', 'unlock', 'hold', 'pass_level', 'exile_top', 'let_play', 'by_hand']);
+const SEAT_ACTIONS = new Set(['manual', 'cast', 'activate', 'pass', 'answer', 'advance', 'fix', 'play_land', 'cancel', 'put_ability', 'activate_many', 'resume', 'resolve_all', 'modify', 'turn_face_up', 'unlock', 'hold', 'hold_end', 'pass_level', 'exile_top', 'let_play', 'by_hand']);
 const HOST_ACTIONS = new Set(['start', 'stop', 'act_for']);
 
 /** What the table knows about who is away (the Durable Object's presence), for `act_for`. */
@@ -78,7 +78,7 @@ export function rulesPlug(catalog: TableCatalog, rng: Rng = defaultRng, presence
         act = inner.action;
         if (inner.what === 'pass') before = goingOnWithout(before, who, presence?.awaySince(who) ?? 0);
         const held = snapshotOf(before);
-        note = actForNote(state, seat, who, inner.what, snap0?.pending?.text, [...(held?.holds ?? []), ...(held?.holdAll ?? []), ...(held?.holdCould ?? [])].includes(who));
+        note = actForNote(state, seat, who, inner.what, snap0?.pending?.text, [...(held?.holds ?? []), ...(held?.holdAll ?? []), ...(held?.holdCould ?? []), ...Object.keys(held?.holdEnd ?? {}).map(Number)].includes(who));
       }
       if (act.kind === 'fix' && (act.event as { seat?: SeatId }).seat !== seat) return { events: [], error: 'That is not your seat' };
       // By hand on anyone's public things (another player's permanent, their life…): checked here, one by one, against
