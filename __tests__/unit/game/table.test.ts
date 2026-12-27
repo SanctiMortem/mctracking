@@ -462,3 +462,20 @@ describe('hidden information (property)', () => {
     expect(messagesChecked).toBeGreaterThan(GAMES * STEPS);
   });
 });
+
+describe('cards put into a library together (401.4)', () => {
+  it('the other seats read which, never in what order: log line, event and table', () => {
+    const say = (turned: boolean) => {
+      const e = keepAll(newEngine(2)), hand = e.state.players[0].zones.hand;
+      const one = hand[0], two = hand.find((x) => e.state.defs[e.state.cards[x].defId].name !== e.state.defs[e.state.cards[one].defId].name)!;
+      e.handle(0, { kind: 'events', events: [{ type: 'move', seat: 0, iids: [one, two], to: 'graveyard' }] });
+      e.handle(0, { kind: 'events', events: [{ type: 'move', seat: 0, iids: turned ? [two, one] : [one, two], to: 'library', where: 'top' }] });
+      const l = e.log.at(-1)!;
+      return { others: { text: [l.text['1'], l.text.spectator], sent: [redact(l.event, 1, e.state), l.public].map((x) => JSON.stringify(x)), view: JSON.stringify(viewFor(e.state, 1)) }, pile: e.state.players[0].zones.library.slice(0, 2).map((x) => e.state.defs[e.state.cards[x].defId].name) };
+    };
+    const a = say(false), b = say(true);
+    expect(a.pile).toEqual([...b.pile].reverse());
+    expect(a.others.text[0]).toMatch(/^Put .+, .+ on the top of the library/);
+    expect(a.others).toEqual(b.others);
+  });
+});

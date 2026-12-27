@@ -2488,14 +2488,22 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   };
   const moveEach = (iids: string[], to: ZoneId, where?: 'top' | 'bottom', flags: { destroy?: boolean; destroyBy?: SeatId; noRegen?: boolean; sacrifice?: boolean; faceDown?: boolean } = {}) => {
     // One move per card, as its owner's action, so each lands in its owner's zone.
-    const went: string[] = [];
+    const went: string[] = [], together = new Map<SeatId, { from: unknown; iids: string[] }>();
     for (const iid of iids) {
       if (to === 'battlefield' && !flags.faceDown && staysOut(iid)) continue;
       // 701.8a, 701.21a: only what is on the battlefield is destroyed or sacrificed; an earlier part of this moved it.
       if ((flags.destroy || flags.sacrifice) && moved[iid] && zoneNow(iid) !== 'battlefield') continue;
       // 406.3: exiled face down straight from a library by an effect that lets nobody look: not even its owner sees it.
       const unseen = to === 'exile' && !!flags.faceDown && zoneNow(iid) === 'library' && !item.effects.some((x) => /^(look|dig|scry|surveil|search|reveal)/.test(x.kind));
-      out.tableEvents.push({ type: 'move', seat: table.cards[iid].owner, iids: [iid], to, ...(where ? { where } : {}), ...(to === 'battlefield' ? { put: true } : {}), ...flags, ...(unseen ? { unseen: true } : {}) });
+      // 401.4: what goes to a library together goes in one move: line by line, everybody could read in which order its owner put the cards.
+      // (Per owner, and per zone they come from: hand and graveyard shuffled in are told apart.)
+      const owner = table.cards[iid].owner, from = zoneNow(iid), last = to === 'library' ? together.get(owner) : undefined;
+      if (last && last.from === from) { if (where === 'bottom') last.iids.push(iid); else last.iids.unshift(iid); }
+      else {
+        const goes = [iid];
+        out.tableEvents.push({ type: 'move', seat: owner, iids: goes, to, ...(where ? { where } : {}), ...(to === 'battlefield' ? { put: true } : {}), ...flags, ...(unseen ? { unseen: true } : {}) });
+        together.set(owner, { from, iids: goes });
+      }
       // A token that leaves the battlefield stops existing (111.7); it can't come back.
       moved[iid] = table.cards[iid].isToken && to !== 'battlefield' ? 'gone' : to;
       went.push(iid);

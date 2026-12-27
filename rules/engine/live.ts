@@ -5137,7 +5137,7 @@ class Live {
         if (c.otherwise === 'hand') this.settleWith([{ type: 'move', seat: this.table.cards[c.iid].owner, iids: [c.iid], to: 'hand' }], []);
         if (c.otherwise === 'bottom_random') {
           const iids = shuffled([...(bottoms.find((x) => x.seat === c.seat)?.iids ?? []), c.iid].filter((x) => this.zoneOf(x) === 'exile' || this.zoneOf(x) === 'library'), this.rng);
-          this.settleWith([{ type: 'move', seat: c.seat, iids, to: 'library', where: 'bottom' }], []);
+          this.settleWith([{ type: 'move', seat: c.seat, iids, to: 'library', where: 'bottom', ...(iids.length > 1 ? { random: true as const } : {}) }], []);
         }
       }
     } finally { this.duringAt = null; this.within = undefined; }
