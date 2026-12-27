@@ -7,7 +7,7 @@
  *
  * HIST-003 (EPIC-04)
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 
 import { useAuth } from '@clerk/clerk-expo';
 
@@ -101,6 +101,10 @@ function formatEventReadOnly(
 
 export function useMatchDetail(matchId: string): UseMatchDetailReturn {
   const { getToken } = useAuth();
+  // Clerk's getToken is a new function on every render: in an effect's deps it
+  // would ask the server again after every answer.
+  const getTokenRef = useRef(getToken);
+  getTokenRef.current = getToken;
   const [data, setData] = useState<MatchDetailData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -110,7 +114,7 @@ export function useMatchDetail(matchId: string): UseMatchDetailReturn {
 
     async function load() {
       try {
-        const token = await getToken();
+        const token = await getTokenRef.current();
         const res = await apiFetch<ApiResponse>(
           `/api/matches/${matchId}`,
           'GET',
@@ -195,7 +199,7 @@ export function useMatchDetail(matchId: string): UseMatchDetailReturn {
 
     load();
     return () => { cancelled = true; };
-  }, [matchId, getToken]);
+  }, [matchId]);
 
   return { data, loading, error };
 }

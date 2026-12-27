@@ -6,7 +6,7 @@
  *
  * HIST-005 (EPIC-04)
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 
 import { useAuth } from '@clerk/clerk-expo';
 
@@ -26,6 +26,10 @@ type ApiResponse = {
 
 export function usePlayerStats(playerId: string): UsePlayerStatsReturn {
   const { getToken } = useAuth();
+  // Clerk's getToken is a new function on every render: in an effect's deps it
+  // would ask the server again after every answer.
+  const getTokenRef = useRef(getToken);
+  getTokenRef.current = getToken;
   const [data, setData] = useState<PlayerStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -35,7 +39,7 @@ export function usePlayerStats(playerId: string): UsePlayerStatsReturn {
 
     async function load() {
       try {
-        const token = await getToken();
+        const token = await getTokenRef.current();
         const res = await apiFetch<ApiResponse>(
           `/api/stats/players/${playerId}`,
           'GET',
@@ -55,7 +59,7 @@ export function usePlayerStats(playerId: string): UsePlayerStatsReturn {
 
     load();
     return () => { cancelled = true; };
-  }, [playerId, getToken]);
+  }, [playerId]);
 
   return { data, loading, error };
 }

@@ -6,7 +6,7 @@
  *
  * HIST-009 (EPIC-04)
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 
 import { useAuth } from '@clerk/clerk-expo';
 
@@ -26,6 +26,10 @@ type ApiResponse = {
 
 export function useCommanderStats(commanderId: string): UseCommanderStatsReturn {
   const { getToken } = useAuth();
+  // Clerk's getToken is a new function on every render: in an effect's deps it
+  // would ask the server again after every answer.
+  const getTokenRef = useRef(getToken);
+  getTokenRef.current = getToken;
   const [data, setData] = useState<CommanderStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -35,7 +39,7 @@ export function useCommanderStats(commanderId: string): UseCommanderStatsReturn 
 
     async function load() {
       try {
-        const token = await getToken();
+        const token = await getTokenRef.current();
         const res = await apiFetch<ApiResponse>(
           `/api/stats/commanders/${commanderId}`,
           'GET',
@@ -55,7 +59,7 @@ export function useCommanderStats(commanderId: string): UseCommanderStatsReturn 
 
     load();
     return () => { cancelled = true; };
-  }, [commanderId, getToken]);
+  }, [commanderId]);
 
   return { data, loading, error };
 }

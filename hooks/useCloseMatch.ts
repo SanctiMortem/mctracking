@@ -8,7 +8,7 @@
  *
  * MATCH-006 (EPIC-02)
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 
 import { useAuth } from '@clerk/clerk-expo';
 
@@ -38,6 +38,10 @@ export type UseCloseMatchReturn = {
 
 export function useCloseMatch(matchId: string): UseCloseMatchReturn {
   const { getToken } = useAuth();
+  // Clerk's getToken is a new function on every render: in an effect's deps it
+  // would ask the server again after every answer.
+  const getTokenRef = useRef(getToken);
+  getTokenRef.current = getToken;
 
   const [participations, setParticipations] = useState<ParticipationDetail[]>([]);
   const [loadingMatch, setLoadingMatch] = useState(true);
@@ -62,7 +66,7 @@ export function useCloseMatch(matchId: string): UseCloseMatchReturn {
     let cancelled = false;
     async function load() {
       try {
-        const token = await getToken();
+        const token = await getTokenRef.current();
         const res = await apiFetch<{
           success: true;
           data: {
@@ -80,7 +84,7 @@ export function useCloseMatch(matchId: string): UseCloseMatchReturn {
     }
     load();
     return () => { cancelled = true; };
-  }, [matchId, getToken]);
+  }, [matchId]);
 
   const isValid = useMemo(() => {
     if (mode === 'win') return selectedWinnerId !== null && selectedWinCondition !== null;
@@ -92,7 +96,7 @@ export function useCloseMatch(matchId: string): UseCloseMatchReturn {
     setIsSubmitting(true);
     setError(null);
     try {
-      const token = await getToken();
+      const token = await getTokenRef.current();
       const body =
         mode === 'win'
           ? {
@@ -109,14 +113,14 @@ export function useCloseMatch(matchId: string): UseCloseMatchReturn {
     } finally {
       setIsSubmitting(false);
     }
-  }, [isValid, isSubmitting, mode, selectedWinnerId, selectedWinCondition, matchId, getToken]);
+  }, [isValid, isSubmitting, mode, selectedWinnerId, selectedWinCondition, matchId]);
 
   const submitEdit = useCallback(async (): Promise<boolean> => {
     if (!isValid || isSubmitting) return false;
     setIsSubmitting(true);
     setError(null);
     try {
-      const token = await getToken();
+      const token = await getTokenRef.current();
       const body =
         mode === 'win'
           ? {
@@ -138,7 +142,7 @@ export function useCloseMatch(matchId: string): UseCloseMatchReturn {
     } finally {
       setIsSubmitting(false);
     }
-  }, [isValid, isSubmitting, mode, selectedWinnerId, selectedWinCondition, matchId, getToken]);
+  }, [isValid, isSubmitting, mode, selectedWinnerId, selectedWinCondition, matchId]);
 
   return {
     participations,
