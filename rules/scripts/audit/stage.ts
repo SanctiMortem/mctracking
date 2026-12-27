@@ -90,7 +90,7 @@ export class Stage extends Scene {
   /** Put the table in a state by hand, before the interaction (counters, life, attached Equipment, tapped, poison). */
   override setup(e: TableEvent) { stageWatch.on?.(this); this.t = apply(this.t, e); this.say_(`# setup ${e.type}`); return this; }
 
-  label(id: string) { const m = id.match(/^p(\d)$/); return m ? this.t.players[Number(m[1])].name : this.t.cards[id] ? this.name(id) : this.snap?.stack.items.find((i) => i.id === id)?.source.name ?? id; }
+  label(id: string) { const m = id.match(/^p(\d)$/); return m ? this.t.players[Number(m[1])].name : this.t.cards[id] ? this.name(id) : this.snap?.stack.items.find((i) => i.id === id)?.source.name ?? this.question?.calls?.[id] ?? id; }
   private choices(q: Question): string {
     const names = (ids: string[]) => ids.map((x) => { const c = this.t.cards[x]; return `${this.label(x)}${c && q.kind === 'choose_objects' ? `(${this.t.players[c.controller]?.name})` : ''}`; }).join(', ');
     switch (q.kind) {

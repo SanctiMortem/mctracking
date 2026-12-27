@@ -2134,16 +2134,29 @@ class Live {
       const k = Number(this.choose({ kind: 'choose_option', seat, options: labels ?? options.map(poolSymbols), text: labels ? `${who}: ${name}, choose a colour` : `${who}: ${name} — add which mana?`, ask: askKey(labels ? 'colourFor' : 'whichMana', { card: name }) }));
       return options[Number.isInteger(k) && k >= 0 && k < options.length ? k : 0];
     }
-    // Many mana in any combination of a few colours: asked colour by colour (the last one takes the rest).
-    if (!('split' in y)) return {};
-    let left = y.split.n;
-    let out: ManaPool = {};
-    y.split.among.forEach((k, i) => {
-      const n = i === y.split.among.length - 1 ? left : Math.max(0, Math.min(left, Number(this.choose({ kind: 'number', max: left, seat, text: `${who}: ${name} — how many of the ${left} mana are {${k}}?`, ask: askKey('manaHowMany', { card: name, x: left, sym: `{${k}}` }) })) || 0));
-      if (n) out = addPool(out, { [k]: n } as ManaPool);
-      left -= n;
-    });
-    return out;
+    // Many mana in any combination of colours: one question that splits them (106.1b).
+    return 'split' in y ? this.splitMana(seat, name, y.split.n, y.split.among) : {};
+  }
+
+  /** "How much of each?" for `n` mana of these colours: an even split to begin with, any of them may get none. */
+  private splitMana(seat: SeatId, name: string, n: number, among: ManaKey[]): ManaPool {
+    const syms = among.map((k) => `{${k}}`), preset = among.map((_, k) => Math.floor(n / among.length) + (k < n % among.length ? 1 : 0));
+    const a = this.choose({ kind: 'divide', seat, total: n, split: true, parts: syms.map((sym) => ({ id: sym, label: sym })), preset,
+      text: `${this.table.players[seat]?.name}: ${name} — ${n} mana in any combination of ${syms.join(' and/or ')}: how much of each?`, ask: askKey('manaSplitAll', { x: n, syms: { all: syms, or: true } }, { src: name }) }) as number[] | undefined;
+    const got = Array.isArray(a) && a.length === among.length ? a : preset;
+    return Object.fromEntries(among.map((k, i) => [k, got[i]] as const).filter(([, x]) => x > 0)) as ManaPool;
+  }
+
+  /** Several like permanents tapped at once for a mana of any colour each (a pile of Treasures): their colours are one question, not one each (106.1b, 605.3b). */
+  activateMany(seat: SeatId, iids: string[], index: number, face?: number) {
+    const colours: ManaKey[] = [];
+    if (iids.length > 1) {
+      const b = this.table.cards[iids[0]] ? withAllGranted(this.view, this.behaviourOf, iids[0], recordNow(this.view, this.behaviourOf, iids[0])) : null;
+      const a = b?.faces[face ?? this.table.cards[iids[0]].faceIndex]?.abilities[index];
+      const y = a?.kind === 'activated' ? manaYields(this.view, this.behaviourOf, seat, iids[0], a.effects) : null;
+      if (y?.length === 1 && settledYield(y[0].made)?.any === 1) for (const [k, n] of Object.entries(this.splitMana(seat, b!.name, iids.length, ['W', 'U', 'B', 'R', 'G']))) for (let x = 0; x < (n as number); x++) colours.push(k as ManaKey);
+    }
+    iids.forEach((iid, k) => { this.activate(seat, iid, index, face, {}, false, undefined, undefined, colours[k]); this.settleHeldSba(); });
   }
 
   private static oneOf(c: { among: ManaKey[]; n: number; made?: ManaYield }): ManaYield { return c.made ?? (c.n === 1 ? { oneOf: c.among.map((k) => ({ [k]: 1 }) as ManaPool) } : { split: { n: c.n, among: c.among } }); }
@@ -4299,14 +4312,15 @@ class Live {
       const onSpent: TiedMana['onSpent'] | undefined = watch && watch.kind === 'delayed' ? { what: (watch.event as { what?: ObjectSpec }).what, effects: watch.effects }
         : watchTrigger && watchTrigger.kind === 'triggered' && watchTrigger.event.on === 'mana_spent' ? { what: watchTrigger.event.what, effects: watchTrigger.effects } : undefined;
       const entry = yields ? { seat, iid, name: b.name, view, taps: a.costs.some((c) => c.kind === 'tap'), typeLine: selfInfo?.typeLine ?? '', face, index, ...(onSpent ? { onSpent } : {}), ...(auto ? { quiet: true } : {}), parts: yields.map((y) => ({ effect: y.effect, made: y.made, pool: undefined as ManaPool | undefined })), picked: undefined as ManaPool[] | undefined } : null;
-      if (entry) for (const part of entry.parts) { const now = settledYield(part.made, color); part.pool = now ?? (auto ? undefined : this.pickYield(seat, b.name, part.made, color)); }
+      if (entry) for (const part of entry.parts) { const now = settledYield(part.made, color); part.pool = (now && (auto || !now.any) ? now : null) ?? (auto ? undefined : this.pickYield(seat, b.name, part.made, color, true)); }
       // (Asked before anything is paid, like the land's own choices.)
       if (entry?.taps && entry.parts.every((x) => x.pool)) {
         const open = manaFromTapping(view, this.behaviourOf, seat, iid, entry.parts.reduce((p, x) => addPool(p, x.pool ?? {}), {} as ManaPool)).choose;
         if (open.length && (!auto || color)) {
           // (A colour named with the source is its own choice, when it has one; else that of what the trigger adds.)
-          const own = entry.parts.some((x) => !('fixed' in x.made));
-          entry.picked = open.map((c) => (color && c.among.includes(color) && (!c.made || !own) ? settledYield(Live.oneOf(c), color) ?? undefined : auto ? undefined : this.pickYield(c.seat, c.name, Live.oneOf(c), undefined, true))) as ManaPool[];
+          // (So is one it makes anyway: naming the green of a Forest says nothing of what an Aura on it adds.)
+          const own = entry.parts.some((x) => !('fixed' in x.made)), said = color && !(!own && entry.parts.some((x) => x.pool?.[color])) ? color : undefined;
+          entry.picked = open.map((c) => (said && c.among.includes(said) && (!c.made || !own) ? settledYield(Live.oneOf(c), said) ?? undefined : auto ? undefined : this.pickYield(c.seat, c.name, Live.oneOf(c), undefined, true))) as ManaPool[];
         }
       }
       this.settleWith(costs.map((e) => (e.type === 'tap' ? { ...e, forMana: true } : e)), []);
@@ -4990,7 +5004,7 @@ class Live {
       const y = manaYields(this.view, this.behaviourOf, m.seat, top.source.iid ?? '', [e]);
       if (!y) { this.note(`${top.source.name}: add the mana by hand`); continue; }
       let made: ManaPool = {};
-      for (const part of y) made = addPool(made, this.pickYield(m.seat, top.source.name, part.made, undefined));
+      for (const part of y) made = addPool(made, this.pickYield(m.seat, top.source.name, part.made, undefined, true));
       if (!poolTotal(made)) continue;
       if (Live.tiedTo(e)) this.addTied(m.seat, made, e, top.source.iid ?? undefined, top.source.name);
       else { this.addMana(m.seat, this.fromSnow(top.source.iid, made)); this.note(`${top.source.name}: ${addsWords(this.table.players[m.seat]?.name, made)} (floating${this.keepsAll(m.seat, made) ? '' : ` until the end of the ${this.table.step === 'main1' || this.table.step === 'main2' ? 'phase' : 'step'}`})`); }
@@ -6189,7 +6203,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
         case 'play_land': live.playLand(action.seat, action.iid, action.face); break;
         case 'cancel': live.reask(); live.reaskTargets(); break; // (a question on top of a resolution's was dropped: that one is asked again)
         case 'activate_many': {
-          const go = () => { for (const iid of action.iids) { live.activate(action.seat, iid, action.index, action.face); live.settleHeldSba(); } };
+          const go = () => live.activateMany(action.seat, action.iids, action.index, action.face);
           if (prior.pending?.kind === 'resolve') live.manaWhileAsked(go); else go();
           break;
         }

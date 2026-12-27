@@ -4,20 +4,20 @@ Every interaction judged in the audit rounds (`docs/ENGINE_AUDIT.md`), with what
 every change. How it works and how to add to it: `rules/scripts/answer-key/README.md`. The number: `npx tsx rules/scripts/answer-key/score.ts`
 (one to two minutes). The gate: `__tests__/unit/rules/answerKey*.test.ts`.
 
-**State (2026-12-26): all six rounds are in. 1,320 items, 7,152 facts: 7,134 hold, 10 are known faults, 8 are manual. 10 items are wrong today (0.8%):
-4 in what happens, 5 in a choice, 1 in a text.**
+**State (2026-12-26): all six rounds are in. 1,320 items, 7,152 facts: 7,144 hold, 8 are manual, none is a known fault: no item of the
+six rounds is wrong today. Ten were when the key was made (0.8%).**
 
 | Round | Items | Facts | Hold | Known faults | Manual | Items wrong today | The same key on the engine the round measured | Judged wrong then |
 |---|---|---|---|---|---|---|---|---|
-| 1 | 220 | 1,164 | 1,162 | 1 | 1 | 1 (0.5%) | 45 (20.5%) | 41 |
-| 2 | 220 | 1,158 | 1,155 | 1 | 2 | 1 (0.5%) | 28 (12.7%) | 22 |
-| 3 | 220 | 1,194 | 1,192 | 1 | 1 | 1 (0.5%) | 33 (15.0%) | 25 |
-| 4 | 220 | 1,192 | 1,187 | 3 | 2 | 3 (1.4%) | 28 (12.7%) | 21 |
-| 5 | 220 | 1,206 | 1,204 | 1 | 1 | 1 (0.5%) | 22 (10.0%) | 21 |
-| 6 | 220 | 1,238 | 1,234 | 3 | 1 | 3 (1.4%) | 16 (7.3%) | 14 |
-| **All** | **1,320** | **7,152** | **7,134** | **10** | **8** | **10 (0.8%)** | **172 (13.0%)** | **144** |
+| 1 | 220 | 1,164 | 1,163 | 0 | 1 | 0 | 45 (20.5%) | 41 |
+| 2 | 220 | 1,158 | 1,156 | 0 | 2 | 0 | 28 (12.7%) | 22 |
+| 3 | 220 | 1,194 | 1,193 | 0 | 1 | 0 | 33 (15.0%) | 25 |
+| 4 | 220 | 1,192 | 1,190 | 0 | 2 | 0 | 28 (12.7%) | 21 |
+| 5 | 220 | 1,206 | 1,205 | 0 | 1 | 0 | 22 (10.0%) | 21 |
+| 6 | 220 | 1,238 | 1,237 | 0 | 1 | 0 | 16 (7.3%) | 14 |
+| **All** | **1,320** | **7,152** | **7,144** | **0** | **8** | **0** | **172 (13.0%)** | **144** |
 
-Of the 1,176 items once judged right, **7 are wrong today**: R2-213, R3-072, R4-092, R4-137, R4-213, R6-092 and R6-202. All seven
+Of the 1,176 items once judged right, **7 were wrong when the key was made, none is now**: R2-213, R3-072, R4-092, R4-137, R4-213, R6-092 and R6-202. All seven
 were wrong in their round too, and the judges didn't see it: no later change broke them. (One had been broken: R3-007, below.) R1-087, R5-035 and R6-198 were judged wrong for something else, since repaired.
 
 **What the number is not.** It is not the engine's error rate. These interactions were looked at, and what was wrong in them was repaired; only a fresh random round
@@ -25,18 +25,10 @@ measures the rate. The key tells whether what was right stays right, and what wa
 
 ## Open faults
 
-10 facts, six causes. Each was confirmed by somebody who hadn't seen the first opinion. "Then": what the fact did on the engine its round measured.
-
-| Fact | Kind | Rule | What the rules require | What the engine does | Then |
-|---|---|---|---|---|---|
-| R2-213.1 | choice | 106.1b, 605.4a, 608.2d | The colour of "one mana of any color" from a triggered mana ability is chosen as the ability resolves | It floats as "any" and gets its colour as it is spent; nobody is asked | wrong |
-| R4-137.6 | choice | 106.1b, 605.3b, 608.2d | The same for an activated mana ability that makes two mana in any combination of colours | The same: two "any" float | wrong |
-| R4-213.5 | text | 704.5j | The legend rule's question names both permanents | The one made in the same resolution is offered without a name (on the phone's table it doesn't exist yet) | wrong |
+None. The ten facts (six causes) that stood here when the key was made are repaired: the copy of a prepared spell in exile, the colour of any-colour mana (from a spell or trigger, from a mana ability, from an Aura on a land that makes its own), floating mana, a search with the library alone, and the legend rule's question about a permanent the table doesn't show yet. R2-213.1 looked for the word "colour" in the question; it now also takes "which mana", the words the engine asks it with.
 
 **Repaired since the key found it:** R3-007.1 to .4 (702.78a): both creatures were tapped for conspire and its trigger was lost when the spell's target was asked for during the cast, so there was no copy. It held on the engines of
 rounds 3 to 6; a later change had broken it, and no test saw it. Repaired in `0ca291b9`.
-
-(The colour is asked where a spell or an ability that isn't a mana ability makes the mana.)
 
 ## General facts, that need no judge
 

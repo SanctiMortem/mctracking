@@ -1456,7 +1456,7 @@ const resultWords = (r?: [number, number]): string => (!r ? '' : r[0] === r[1] ?
 function plainOptions(state: TableState, q: Question | undefined): PlainOption[] {
   if (!q) return [];
   const player = (id: string) => /^p-?\d+$/.test(id);
-  const name = (id: string) => (player(id) ? (Number(id.slice(1)) === SEAT ? tw('mayPlay.you') : state.players[Number(id.slice(1))]?.name ?? id) : nameOf(state, id));
+  const name = (id: string) => (player(id) ? (Number(id.slice(1)) === SEAT ? tw('mayPlay.you') : state.players[Number(id.slice(1))]?.name ?? id) : q.calls?.[id] ?? nameOf(state, id));
   switch (q.kind) {
     case 'may': return [{ label: tw('common.yes'), answer: true }, { label: tw('common.no'), answer: false }];
     // A-15: kicker, ward, "pay or …": the same two answers as the sheet.
@@ -1595,9 +1595,9 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
       if (/^p\d+$/.test(id)) return Number(id.slice(1)) === SEAT ? tw('mayPlay.you') : state.players[Number(id.slice(1))]?.name ?? id;
       const it = stack.find((x) => x.id === id);
       if (it) return tw(it.kind === 'spell' ? 'choice.spellOnStack' : 'choice.abilityOnStack', { name: it.source.name });
-      return nameOf(state, id);
+      return q.calls?.[id] ?? nameOf(state, id);
     };
-  }, [state]);
+  }, [state, q]);
 
   switch (q.kind) {
     case 'may':

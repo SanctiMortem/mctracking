@@ -2534,7 +2534,6 @@
       "aimAbout": "por {{card}}",
       "aimGroup": "({{group}})",
       "ninjutsu": "Ninjutsu de {{card}}: ¿qué atacante sin bloquear regresa a tu mano? {{card}} atacará a quien atacaba esa criatura",
-      "manaHowMany": "{{card}}: ¿cuántos de los {{x}} manás son {{sym}}?",
       "phyrexian": "{{card}}: ¿pagar 2 vidas por {{sym}} en vez de {{plain}}?",
       "phyrexianOf": "{{card}}: ¿pagar 2 vidas por {{sym}} ({{k}} de {{of}}) en vez de {{plain}}?",
       "tiedMana": "{{source}} generó {{mana}} con un uso limitado ({{use}}). ¿Sirve para pagar {{card}}?",

@@ -1326,6 +1326,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   const tell = (q: Question, a: Answer) => { const said = saidOf(q, a, open, calledNow); if (said) told.push({ by: effectNow, pass, seat: q.seat, kind: q.kind, ...(q.ask ? { key: q.ask.key } : {}), words: bare(q), ...said }); };
   /** The same when there was only one possible choice, so it wasn't asked: the next player knows it all the same. */
   const tellForced = (seat: SeatId, ids: string[]) => { if (ids.length && ids.every(open)) told.push({ by: effectNow, pass, seat, kind: 'choose_objects', chose: ids.map(calledNow).filter(Boolean) }); };
+  /** The tokens this resolution made so far: see `madeFitting`. */
+  const madeSoFar: { iid: string; seat: SeatId; def: CardDef; tapped: boolean }[] = [];
   /**
    * 608.2c: the table shows a resolution only once it is done, so the question itself tells the player what they would know
    * at that moment: the cards they drew or found and the ones milled so far, and what players asked the same before them chose.
@@ -1340,8 +1342,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     const inQuestion = 'among' in q ? new Set(q.among) : null;
     const revealed = names(new Set(out.tableEvents.flatMap((ev) => (ev.type === 'reveal' ? ev.iids : [])).filter((x) => !inQuestion?.has(x))))
       .filter((n) => !drawn.includes(n) && !milled.includes(n) && !q.text.includes(n));
+    // (A token made a moment ago isn't on the table the phones show: the question brings its name.)
+    const calls = Object.fromEntries(madeSoFar.filter((m) => inQuestion?.has(m.iid)).map((m) => [m.iid, m.def.name]));
     const others = othersSaid(told, q, { by: effectNow, pass, words: bare(q) }, seatName);
-    return { ...q, ...(drawn.length ? { drawn } : {}), ...(milled.length ? { milled } : {}), ...(revealed.length ? { revealed } : {}), ...(q.others?.length || others.length ? { others: q.others?.length ? q.others : others } : {}) };
+    return { ...q, ...(Object.keys(calls).length ? { calls } : {}), ...(drawn.length ? { drawn } : {}), ...(milled.length ? { milled } : {}), ...(revealed.length ? { revealed } : {}), ...(q.others?.length || others.length ? { others: q.others?.length ? q.others : others } : {}) };
   };
   /** Every question says which card asks ("Ana: discard a card" → "Ana: Lab Looter — discard a card"). */
   const named = (q: Question): Question => {
@@ -2568,7 +2572,6 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
    * artifacts you control" counts them (608.2h). Each is judged as it was created: its own types, colours,
    * size and keywords (what other permanents would add to it isn't known here).
    */
-  const madeSoFar: { iid: string; seat: SeatId; def: CardDef; tapped: boolean }[] = [];
   const madeFitting = (spec: ObjectSpec, controller: SeatId): string[] => {
     if (!madeSoFar.length || (spec.zone ?? 'battlefield') !== 'battlefield' || spec.quantifier === 'this' || spec.quantifier === 'that') return [];
     if (spec.is?.some((x) => x === 'attacking' || x === 'blocking')) return [];

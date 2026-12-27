@@ -1175,6 +1175,8 @@ export function settle(
     const rest: SbaProposal[] = [];
     // 101.4: when several players choose at once, the active player chooses first, then the others in turn order.
     const turnOrder = (p: SbaProposal) => { const s = p.kind === 'legend_rule' ? p.controller : p.kind === 'commander_to_command_zone' ? p.owner : null; const n = out.table.players.length; return s === null ? -1 : (s - out.table.activeSeat + n) % n; };
+    // (One made just now isn't on the table the phones show: the question brings its name.)
+    const unseen = (iids: string[]) => { const fresh = iids.filter((x) => !view.table.cards[x]); return fresh.length ? { calls: Object.fromEntries(fresh.map((x) => [x, publicName(out.table, x)])) } : {}; };
     // 101.4b: a player asked after another one knows what that one chose.
     const said: { kind: string; seat: SeatId; yes?: boolean; chose?: string[] }[] = [];
     const before = (kind: string, seat: SeatId) => { const o = said.filter((x) => x.kind === kind && x.seat !== seat); return o.length ? { others: o.map(({ seat: s, yes, chose }) => ({ who: out.table.players[s]?.name ?? '', ...(chose ? { chose } : { yes }) })) } : {}; };
@@ -1183,7 +1185,7 @@ export function settle(
       if (p.kind === 'player_loses' && playerCant({ table: out.table, overlay: out.overlay }, behaviourOf, p.seat, ['lose'])) continue;
       if (p.kind === 'legend_rule' && options.choose) {
         const who = out.table.players[p.controller]?.name;
-        const a = options.choose({ kind: 'choose_objects', seat: p.controller, among: p.iids, min: 1, max: 1, text: `${who}: the legend rule (704.5j). Keep which ${p.name}? The others go to the graveyard`, ask: askKey('legend', { card: p.name }), ...before(p.kind, p.controller) }) as string[];
+        const a = options.choose({ kind: 'choose_objects', seat: p.controller, among: p.iids, min: 1, max: 1, text: `${who}: the legend rule (704.5j). Keep which ${p.name}? The others go to the graveyard`, ask: askKey('legend', { card: p.name }), ...unseen(p.iids), ...before(p.kind, p.controller) }) as string[];
         const keep = (a ?? []).find((x) => p.iids.includes(x)) ?? p.iids[p.iids.length - 1];
         said.push({ kind: p.kind, seat: p.controller, chose: [p.name] });
         decided.push({ type: 'move', seat: p.controller, iids: p.iids.filter((x) => x !== keep), to: 'graveyard' });

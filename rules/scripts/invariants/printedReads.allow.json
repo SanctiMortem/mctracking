@@ -857,7 +857,8 @@
   {"fn": "Live.activateNow", "kind": "abilities", "expr": "this.behaviourOf(card.copyOf ?? card.defId)", "n": 2, "why": "Handed to withAllGranted or withGrantedAbilities, which add what a permanent was given and take what it lost; off the battlefield it is the card's own record"},
   {"fn": "Live.activateNow", "kind": "abilities", "expr": "b?.faces[face]?.abilities", "why": "Handed to withAllGranted or withGrantedAbilities, which add what a permanent was given and take what it lost; off the battlefield it is the card's own record"},
   {"fn": "Live.activateNow", "kind": "abilities", "expr": "b.faces[face].abilities", "why": "Handed to withAllGranted or withGrantedAbilities, which add what a permanent was given and take what it lost; off the battlefield it is the card's own record"},
-  {"fn": "Live.ninjutsu", "kind": "abilities", "expr": "b.faces[face].abilities", "why": "The record `activate` hands on: what the card in the hand or command zone says"}
+  {"fn": "Live.ninjutsu", "kind": "abilities", "expr": "b.faces[face].abilities", "why": "The record `activate` hands on: what the card in the hand or command zone says"},
+  {"fn": "Live.activateMany", "kind": "abilities", "expr": "b?.faces[face ?? this.table.cards[iids[0]].faceIndex]?.abilities", "why": "The ability asked for, by its place in the record as recordNow and what grants it abilities give it"}
 ],
 "rules/engine/manaSources.ts": [
   {"fn": "tapReluctance", "kind": "field", "expr": "view.table.defs[c?.defId]?.typeLine", "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"},
@@ -1152,7 +1153,8 @@
   {"fn": "resolveItem.castPayment", "kind": "field", "expr": "table.defs[defIdOf(table.cards[iid])]?.faces", "why": "The card before it is cast (a copy ends as it changes zones, 400.7): which of its faces may be cast (712.8b), and its name in words"},
   {"fn": "resolveItem.oneEffect", "kind": "field", "expr": "madeSoFar.find((m) => m.iid === context.iid)?.def.name", "why": "A token this resolution just made, not on the table yet: its own definition is all there is of it"},
   {"fn": "stackItemFrom", "kind": "abilities", "expr": "input.behaviour.faces[face]?.abilities", "why": "A trigger or stack item already made: the record it carries is the one its permanent had as it triggered or was activated (113.7a), given abilities included"},
-  {"fn": "triggerItems", "kind": "abilities", "expr": "t.behaviour.faces[t.face].abilities", "why": "A trigger or stack item already made: the record it carries is the one its permanent had as it triggered or was activated (113.7a), given abilities included"}
+  {"fn": "triggerItems", "kind": "abilities", "expr": "t.behaviour.faces[t.face].abilities", "why": "A trigger or stack item already made: the record it carries is the one its permanent had as it triggered or was activated (113.7a), given abilities included"},
+  {"fn": "resolveItem.known", "kind": "field", "expr": "m.def.name", "why": "A token made in this very resolution, not on the table yet: it has only the name it was made with"}
 ],
 "rules/stack/triggers.ts": [
   {"fn": "listenersOf", "kind": "owner", "expr": "c.owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},

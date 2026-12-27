@@ -2534,7 +2534,6 @@
       "aimAbout": "for {{card}}",
       "aimGroup": "({{group}})",
       "ninjutsu": "Ninjutsu for {{card}} — return which unblocked attacker to your hand? {{card}} will attack what that creature attacked",
-      "manaHowMany": "{{card}} — how many of the {{x}} mana are {{sym}}?",
       "phyrexian": "{{card}} — pay 2 life for {{sym}} instead of {{plain}}?",
       "phyrexianOf": "{{card}} — pay 2 life for {{sym}} ({{k}} of {{of}}) instead of {{plain}}?",
       "tiedMana": "{{source}} made {{mana}} that can be spent only {{use}}. Does paying for {{card}} count?",

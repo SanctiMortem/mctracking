@@ -64,6 +64,8 @@ export interface AskData {
   noCast?: Record<string, string>;
   /** The cards this player has drawn or found so far in what is being done, by name: the table doesn't show them yet (121.2). */
   drawn?: string[];
+  /** The names of the permanents offered that the table doesn't show yet (a token made in what is being done), by id: all public. */
+  calls?: Record<string, string>;
   /** The cards milled so far in what is being done (anyone's, public): the table doesn't show them in the graveyard yet. */
   milled?: string[];
   /** The other cards revealed so far in what is being done, by name: everybody saw them, the table doesn't show them (701.20). */
