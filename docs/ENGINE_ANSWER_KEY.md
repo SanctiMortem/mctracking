@@ -53,6 +53,14 @@ measures the rate. The key tells whether what was right stays right, and what wa
 3,061 cells of the matrix, all hold.** "Not covered": the record of a card in the scene has no words for part of what the card says, and the engine tells the players so (`rules/scripts/seams/uncovered.ts`, each with what is missing; a scene
 that starts to come out right has to leave that list). `--key-only` leaves both out.
 
+**Changed by the session that repaired the engine, not by a fresh reader (27 December).** The first two hung on the luck of a shuffle, and the shuffle now comes at the moment the rules give (608.2c, 608.2n), so other cards lay on top. No expected result of a rule was changed; whoever reviews the key should read these three first.
+
+| Item | What was changed |
+|---|---|
+| R5-035 | The scene: its library is laid out by hand before Nissa's second resolution, Lab Dragon above Llanowar Elves, so that there is something to reveal first. The facts are as they were. |
+| R7c-143, fact 3 | The check on the line about the bottom of the library names the cards that must be in it and allows others. |
+| R8a-158 | Nothing in the key: the engine again says the line "Put … on the top of the library". |
+
 ## Open faults
 
 None from the judged rounds, round 9 included. The ten facts (six causes) that stood here when the key was made are repaired: the copy of a prepared spell in exile, the colour of any-colour mana (from a spell or trigger, from a mana ability, from an Aura on a land that makes its own), floating mana, a search with the library alone, and the legend rule's question about a permanent the table doesn't show yet. R2-213.1 looked for the word "colour" in the question; it now also takes "which mana", the words the engine asks it with.

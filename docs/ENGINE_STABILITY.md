@@ -101,6 +101,22 @@ What it found, all fixed:
 | `aiWatchdog` failed now and then | The test's fault: dealt at random, about one hand in six was a mulligan, which is another right answer. Now dealt from seeds, with both cases tested |
 | `allWillBeOne` and `soloResume` failed on a busy computer | They measured the clock. Now they count the engine's work and processor time; what they prove is the same |
 
+## Hidden information: the every-secret check
+
+Every step is played twice with only one secret changed, and what the other seats are sent must be the same ([ENGINE_SECRETS.md](ENGINE_SECRETS.md)). It is a gate for good, in three places:
+
+| Where | What runs |
+|---|---|
+| The 300 games | the checks marked `always`: an answer about hidden cards, what is said beside a hidden card, the order of a library |
+| The normal tests | `secrets.test.ts`: a leak planted for each check must be found |
+| By hand, after a change to `rules/` or `game/`, before it ships | all five checks, with other hidden cards and other random numbers too, on the scenes and the replay library |
+
+```
+npx tsx rules/scripts/invariants/corpus.ts seams --deep --every 1 --show 60 --only "a private choice stays private,what lies hidden,chance nobody sees,nothing is said beside,the order of a library"
+```
+
+The same with `library` in place of `seams`. Read every line it prints; it doesn't fail by itself. Two kinds of line are known: "asked or not" (on the owner's list in ENGINE_SECRETS.md), and "chance" where what the random numbers changed is a card everybody sees (four-6022: cards revealed until a land after a shuffle, which then enters). Anything else is a leak until shown otherwise.
+
 ## Speed
 
 **The phone.** Its engine (Hermes) has no just-in-time compiler. With node's switched off (`--jitless`) these boards take

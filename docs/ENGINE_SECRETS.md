@@ -64,3 +64,5 @@ What other seats are sent of a card they can't see, zone by zone (`visibility` i
 | **An alias in what each seat is sent** (recommended) | `viewFor` and `redact` in `game/view.ts`; the place where the table server takes a player's action, to turn the alias back; the log's ids; a secret per table that is never sent, to make aliases from | the true state, undo, saved games and the engine stay as they are; helps open tables too | every path to and from a phone has to go through it, and a miss is a card that can't be tapped |
 
 The every-secret check leaves ids out: with another card in the same place the id is the same in both plays. A test on ids has to go with the repair.
+
+**Decided (27 December): the alias.** It is built on its own branch (`claude/card-alias`) and ships after this one.
