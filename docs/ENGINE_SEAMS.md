@@ -15,11 +15,14 @@ The register is made by `npx tsx rules/scripts/seams/register.ts`. Items where o
 | costs | Paths that cast, activate or pay beside the main one and miss a step of it | 25 | 11 | 13 | 1 | 167 | 16 | Mostly. One payment ledger (`rules/engine/payment.ts`) and one ending of every cast (`becameCast`). Face-down and prepared casts are still functions of their own. |
 | structure | A rule of the turn, of the state-based checks or of a leaving player missing or at the wrong moment | 15 | 12 | 3 | 0 | 104 | 13 | In part. Destruction, shield counters, phases, Sagas and players’ attachments have one place each, with three tests on the source and a 704.5p check. A missing rule can’t be closed by construction. |
 | choices | A player's choice made by the engine or never asked | 27 | 3 | 24 | 0 | 919 lines | 22 | In part. The kinds of choice found are asked in one place each; a choice nobody has thought of can’t be guarded. |
+| facts asked | A fact of the game asked of a player because the engine couldn't work it out | 2 (round 7) | 0 | 2 | 0 | 199 conditions, 1,592 plays | 0 | Yes. A general fact of the answer key: no question asks what is so. |
 | words | A question or log line that says something other than what happens | 50 | 0 | 0 | 50 | 188 questions, 517 notes, 45 kinds of log line | 20 | In part: four general checks on every question and log line. |
 | **all** | | 203 | 84 | 65 | 54 | | 163 | |
 
 "Places looked at": every line in `rules/engine`, `rules/stack`, `rules/state` and `rules/sba` with the shape of that mistake. The verdict on each place
 (safe, fixed, guarded, open) is in `docs/seams/<class>.md`; line numbers there are those of the sweep.
+
+Past faults are those before round 7; what round 7 found is under "Round 7, by cause".
 
 ## Faults found by the sweeps, all by one general repair each
 
@@ -227,6 +230,28 @@ Kind: *board* = the result was wrong, *choice* = a choice was taken away or not 
 | words-18 | text | 701.20a, 701.58a | The question which of the looked-at cards to take doesn't say they enter face down, or that the one taken may then be cast free. | say faceDown, tapped and the dependents of the taken cards in the text |
 | words-19 | text | 701.23a, 701.20a | The words of a library search never say that the card found is revealed. | use e.reveal in the case |
 | words-20 | text | 601.2c | The question which player a spell or activated ability targets doesn't say what happens to that player, unless it belongs to a mode. | give players the same tail as targetsFor gives objects |
+
+### Round 7, by cause (tests in `round7Faults.test.ts`; the interactions are in the answer key, round 7)
+
+The first judged round after the sweeps. Three of the classes marked "closed by construction" let one wrong result through each (triggers two), so the word means less than it said: the known way into the
+mistake was closed, not every way.
+
+| Class | Item | The rule that is right now | Why the closing hadn't held |
+|---|---|---|---|
+| triggers | R7c-103 | What enters is judged as it enters: "it **is** a 0/0" counts, "it **becomes** a creature" done by a later instruction doesn't (603.6a, 611.2e) | A resolution's events were read against the table as it stood at its end. Now each entry is read with the overlay without what later instructions did. The two are told apart by the shape of the effect (a new type with no size says what it is), not by the printed verb |
+| triggers | R7c-056 | Something that enters under your control because of the effect that put it there gets its counters from you (110.2a, 122.6a) | The control effect was laid on after the entry had been read. One table of "enters under" is now used for the entry, its counters and its replacements |
+| printed | R7a-050 | A copy of a card with one face shows that face, whichever side of its own card was up (707.2, 712.8) | The lint watches readers of printed text; this was a face number carried over by the copy |
+| resolution | R7b-048 | "For each nontoken creature destroyed this way" counts those that fit, as each last was; the same for sacrificed and exiled this way (608.2h) | The tally kept a number, not the objects. It keeps the objects now |
+| resolution | R10-043.5 | What is resolving is still on the stack for a spell cast meanwhile, so it may be its target (608.2g, 608.2n) | The item was taken off before those spells were cast. They remember what they were cast within, until their targets are chosen |
+| **facts asked** (new) | R7c-162, R7c-206 | The engine never asks a player for a fact of the game | See below |
+| words | 15 items | See `docs/seams-disputes.md`, D-15 to D-22, and the audit | One cause was asked about in 36 items: the note of an earthbent land left out exile (701.66a) |
+
+**A new class: a fact asked of a player.** When a condition couldn't be worked out the engine asked "is it true that …?" of its controller, and the computer player always said no. Two causes were found and repaired: "that much" after an
+instruction that moved nothing is 0, not unknown; and how a permanent was cast is kept with what it was when it left (`AsItLeft.cast`). Then every condition of the records was put as a trigger's "if" and as an instruction's "if" on made-up creatures,
+in four events, with the creature still there and gone (199 conditions, 1,592 plays): what is still asked is a condition about something the event doesn't have ("that much" where nothing was counted), which no card in the records pairs, how a permanent was cast that the engine never saw enter (put on the table by hand, or before the game was followed), and
+last turn's events when that turn wasn't followed. Over
+the 2,032 judged and staged interactions no such question comes up any more. **Closed:** the general fact "every question is a choice" fails the answer key as soon as one does. One more stays on purpose: how much mana
+was spent on a spell its player paid for outside the app, which only they can know; it is asked as a number.
 
 ## The matrix: every part on every base
 

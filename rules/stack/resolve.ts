@@ -1515,7 +1515,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     const own = q.kind === 'choose_objects' && e.kind !== 'choose' && / — choose /.test(q.text) && 'what' in e && !!e.what && typeof e.what === 'object' && CHOSEN_NOW.has((e.what as ObjectSpec).quantifier) ? [{ ...e, what: { quantifier: 'that' } } as Effect] : [];
     // ("Each player chooses … they own. Return the others": to the one asked, "you own".)
     const toThem = (x: Effect): Effect => ('who' in e && e.who === 'that_player' && 'what' in x && !!x.what && typeof x.what === 'object' && (x.what as ObjectSpec).owner === 'that_player' ? { ...x, what: { ...(x.what as ObjectSpec), owner: 'you' } } as Effect : x);
-    const later = [...own, ...follows(frames, givesOf(e, q)).map(toThem)];
+    const later = [...own, ...follows(frames, givesOf(e, q)).map(toThem)]
+      // (701.59a: the question of X says already what is exiled for it.)
+      .filter((x) => !(e.kind === 'choose' && e.choice === 'number' && x.kind === 'exile' && x.what.zone === 'graveyard' && collectsEvidence(item.effects)));
     if (!later.length) return q;
     const env = { last: e.kind, that: chosenOne(e), ...('max' in q && typeof q.max === 'number' && q.max > 1 ? { several: true } : {}), ...(q.seat === me ? {} : { actor: 'who' in e && e.who ? e.who : 'that_player' as Who, you: seatName(me) }) };
     // ("If you do, when you do, …": once.)
@@ -3812,10 +3814,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             if (limit === null) return manual(`${seatName(seat)} chooses what to keep, then sacrifices the rest`);
             const power = (iid: string) => statOf(charsNow(iid), 'power') ?? currentPT(table.cards[iid], table.defs[defIdOf(table.cards[iid])], ctx.overlay)?.power ?? 0;
             const total: ChoiceTotal | undefined = k.totalPower && limit !== undefined ? { stat: 'power', op: k.totalPower.op, value: limit, of: Object.fromEntries(among.map((x) => [x, power(x)])) } : undefined;
+            const alreadyKept = (q: Ask): Ask => (kept.size ? askKey('alreadyKept', { ask: { said: [q], sep: '' }, names: [...kept].map((x) => publicName(table, x)).join(', ') }) : q);
             const words = `${seatName(seat)}: ${srcName} — keep ${k.quantifier === 'any_number' ? 'any number of' : max === 1 ? 'one' : `up to ${max}`} ${specWords({ ...k, quantifier: 'a', controller: undefined, totalPower: undefined }, max !== 1 || k.quantifier === 'any_number')}${k.totalPower && limit !== undefined ? ` with total power ${k.totalPower.op === '<=' ? `${limit} or less` : `${k.totalPower.op} ${limit}`}` : ''}; the rest are sacrificed${kept.size ? ` (already kept: ${[...kept].map((x) => publicName(table, x)).join(', ')})` : ''}`;
             // "Chooses an artifact, a creature, …": one of each kind they have must be kept; with no more than that many, nothing to choose.
             const must = k.quantifier === 'a' ? Math.min(max, among.length) : 0;
-            const a = must && among.length <= max ? among : ask({ kind: 'choose_objects', seat, among, min: must, max, keep: true, ...(before.length ? { others: [...before] } : {}), ...(total ? { total } : {}), text: must && max === 1 ? words.replace(' keep one ', ' keep ') : words, ask: askKey(limit !== undefined ? 'keepPower' : 'keep', { what: { en: (k.quantifier === 'any_number' ? 'any number of ' : max === 1 ? must ? '' : 'one ' : `up to ${max} `) + specWords({ ...k, quantifier: 'a', controller: undefined, totalPower: undefined }, max !== 1 || k.quantifier === 'any_number'), spec: { ...k, quantifier: k.quantifier === 'any_number' ? 'any_number' : must && max === 1 ? 'a' : 'up_to', controller: undefined, totalPower: undefined, count: max } }, ...(limit !== undefined ? { x: limit } : {}) }, { src: srcName }) });
+            const a = must && among.length <= max ? among : ask({ kind: 'choose_objects', seat, among, min: must, max, keep: true, ...(before.length ? { others: [...before] } : {}), ...(total ? { total } : {}), text: must && max === 1 ? words.replace(' keep one ', ' keep ') : words, ask: alreadyKept(askKey(limit !== undefined ? 'keepPower' : 'keep', { what: { en: (k.quantifier === 'any_number' ? 'any number of ' : max === 1 ? must ? '' : 'one ' : `up to ${max} `) + specWords({ ...k, quantifier: 'a', controller: undefined, totalPower: undefined }, max !== 1 || k.quantifier === 'any_number'), spec: { ...k, quantifier: k.quantifier === 'any_number' ? 'any_number' : must && max === 1 ? 'a' : 'up_to', controller: undefined, totalPower: undefined, count: max } }, ...(limit !== undefined ? { x: limit } : {}) }, { src: srcName })) });
             if (a === undefined) return manual(`${seatName(seat)} chooses what to keep, then sacrifices the rest`);
             let picked = [...new Set((a as string[]).filter((x) => among.includes(x)))].slice(0, max);
             for (const x of among) if (picked.length < must && !picked.includes(x)) picked.push(x);
@@ -5994,7 +5997,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             : `${seatName(seat)}: ${srcName} — choose a number`;
           // (701.59b: no more than its cards add up to: a cost that can't be paid can't be chosen.)
           const most = collectsEvidence(item.effects) ? zonesOf(seat).graveyard.filter((x) => zoneNow(x) === 'graveyard').reduce((n, x) => n + (objInfo(table, x)?.manaValue ?? 0), 0) : undefined;
-          const a = ask({ kind: 'number', seat, text, ...(most !== undefined ? { max: most } : {}), ...(collectsEvidence(item.effects) ? {} : { ask: askKey('chooseNumber', undefined, { src: srcName }) }) });
+          const a = ask({ kind: 'number', seat, text, ...(most !== undefined ? { max: most } : {}), ask: most !== undefined ? askKey('collectEvidenceX', { n: most }, { src: srcName }) : askKey('chooseNumber', undefined, { src: srcName }) });
           if (typeof a !== 'number') return manual('choose a number');
           tally.number_chosen = a;
           return;

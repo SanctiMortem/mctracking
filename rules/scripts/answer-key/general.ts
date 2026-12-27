@@ -70,7 +70,9 @@ export function noteWrong(s: PlayedStep, note: string): string[] | null {
   }
   if ((m = /^(.+?): (?:fizzled|countered)/.exec(note)) || (m = /^(.+?): no target chosen, so it is taken back/.exec(note))) {
     read = true;
-    const n = (x: typeof sn) => x.stack.items.filter((i) => i.source.name === m![1]).length;
+    // (A spell's own "when you cast this" trigger has its name and is not what was countered.)
+    const spells = /^.+?: countered/.test(note) && !/'s ability: countered/.test(note);
+    const n = (x: typeof sn) => x.stack.items.filter((i) => i.source.name === m![1] && (!spells || i.kind === 'spell')).length;
     if (n(sn) && n(sn) >= (was ? n(was) : 0) && !had((e) => e.type === 'move' && !!e.cast)) out.push(`${m[1]} is still on the stack`);
   }
   if ((m = /^(.+?)(?:: its last chapter is done, so it's sacrificed)/.exec(note))) { read = true; if (!had((e) => e.type === 'move' && !!e.sacrifice && e.iids.some((x) => is(x, m![1])))) out.push(`${m[1]} was not sacrificed`); }
@@ -92,17 +94,20 @@ export function generalOf(tr: Trace): GeneralResult {
   let notes = 0, notesRead = 0;
   for (const a of tr.asked) for (const w of askedWrong(a.t, a.seat, a.q)) bad.asked.push(`"${a.q.text.slice(0, 90)}": ${w}`);
   // (A script may put the table at another player's turn or step: who has priority there is no word of the engine's.)
-  const last = new Map<Stage, TableState>(), moved = new Set<Stage>();
+  const last = new Map<Stage, TableState>(), acted = new Map<TableState, Memory['actor']>(), moved = new Set<Stage>();
   for (const s of tr.steps) {
     const was = last.get(s.stage);
     if (was && was !== s.before && (was.activeSeat !== s.before.activeSeat || was.step !== s.before.step || was.turn !== s.before.turn)) moved.add(s.stage);
     last.set(s.stage, s.after);
     const memory = memories.get(s.stage) ?? freshMemory(), tables = [s.before];
     memories.set(s.stage, memory);
+    // (A try that was taken back: the table is an earlier one again, and who had acted then with it.)
+    if (was !== s.before && acted.has(s.before)) memory.actor = acted.get(s.before)!;
     for (const e of s.events) tables.push(apply(tables[tables.length - 1], e));
     const step = stepOf({ before: s.before, action: s.action, events: s.events, after: s.after, behaviourOf: s.stage.behaviourOf, tables });
     if (byHand(s.action)) memory.byHand = true;
     rememberActor(step, memory);
+    acted.set(s.after, memory.actor);
     for (const [c, k] of WATCHED) if (!(c === priority && moved.has(s.stage))) c.run(step, (_, what) => bad[k].push(`${s.words}: ${what}`), memory);
     memory.steps++;
     // (A play that stopped at a question before anything was done still has the words of the play before.)

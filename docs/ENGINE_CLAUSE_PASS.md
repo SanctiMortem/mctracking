@@ -197,6 +197,6 @@ was my own mistake about the rules (the last row). Found:
 | Misleading text | The coin-flip question showed `{{src}}` on the phone, in both languages | repaired |
 | Misleading text | A player asked to pay read "If not: Ana: you may draw a card" (Mystic Remora); now "Ana may draw a card" | repaired |
 | Text, Spanish only | Two targets were still described in English: damage that can't be prevented, and a card cast from a graveyard and then exiled | repaired |
-| A choice taken away | What is resolving can't be targeted by a spell cast during that resolution (R10-043.5) | open: it changes no result, and the repair is deep in the resolution |
+| A choice taken away | What is resolving can't be targeted by a spell cast during that resolution (R10-043.5) | repaired 27 December 2026 (what a spell was cast within, `StackItem.within`) |
 
 Tests: `__tests__/unit/hooks/askRound10.test.ts` and the answer key. Sorrow's Path still trades the blockers by hand.

@@ -21,7 +21,7 @@ Round 11 is not a judged round and isn't in the table: 2 staged scenes, 8 facts,
 to be). The checks were written by whoever made the repair, not by somebody who hadn't seen the result.
 
 **Round 10** is not a sample: 48 scenes staged for the decks of Seven of Nine and Daredevil, Fearless Fighter: R10-001 to 018 (their commanders' abilities and main combos) and R10-019 to 048
-(where several of their cards meet: damage doubled and redirected in a four-player game, life under 1, triggers while paying, copies, upkeeps). 146 facts, 145 hold, 1 is a known fault, none manual. Its checks were written by
+(where several of their cards meet: damage doubled and redirected in a four-player game, life under 1, triggers while paying, copies, upkeeps). 146 facts, all hold, none manual. Its checks were written by
 somebody who saw no result, who also found one expectation wrong (R10-043). It never enters a rate. The number leaves 7 to 9 free for the audits.
 
 Of the 1,176 items once judged right, **7 were wrong when the key was made, none is now**: R2-213, R3-072, R4-092, R4-137, R4-213, R6-092 and R6-202. All seven
@@ -40,11 +40,7 @@ that starts to come out right has to leave that list). `--key-only` leaves both 
 
 None from the judged rounds. The ten facts (six causes) that stood here when the key was made are repaired: the copy of a prepared spell in exile, the colour of any-colour mana (from a spell or trigger, from a mana ability, from an Aura on a land that makes its own), floating mana, a search with the library alone, and the legend rule's question about a permanent the table doesn't show yet. R2-213.1 looked for the word "colour" in the question; it now also takes "which mana", the words the engine asks it with.
 
-One is open, from the staged scenes of round 10 (no rate counts it):
-
-| Fact | Kind | Rule | What the rules require | What the engine does | Then |
-|---|---|---|---|---|---|
-| R10-043.5 | choice | 608.2g, 608.2n, 601.2c | What is resolving is still on the stack, so a spell cast during that resolution may target it (here: the mode that counters an ability, with the trigger that cast it) | The spell is cast once what resolved has left the stack, so the mode has no target and can't be picked. Picking it would do nothing: its target is gone when it resolves | not measured |
+None is open from the staged scenes either: R10-043.5 (what is resolving may be the target of a spell cast meanwhile, 608.2n) was repaired with round 7's faults.
 
 **Repaired since the key found it:** R3-007.1 to .4 (702.78a): both creatures were tapped for conspire and its trigger was lost when the spell's target was asked for during the cast, so there was no copy. It held on the engines of
 rounds 3 to 6; a later change had broken it, and no test saw it. Repaired in `0ca291b9`.
@@ -53,7 +49,7 @@ rounds 3 to 6; a later change had broken it, and no test saw it. Repaired in `0c
 
 Three for every item, 4,104 in all with round 10, held against every play and every line of it (`rules/scripts/answer-key/general.ts`). They are counted apart and never enter the rate.
 
-1. **Every question goes to a player of the game who may answer it**: the seat the engine waits on, still in the game, with enough to choose from, nothing offered twice; and whoever acts had priority.
+1. **Every question goes to a player of the game who may answer it**: the seat the engine waits on, still in the game, about a choice and never a fact (from round 7 on), with enough to choose from, nothing offered twice; and whoever acts had priority.
 2. **No log line tells of something that did not change** (an untapped permanent "untapped", a draw of 0, a card leaving a zone it wasn't in), none is unreadable, and nothing changes without a line.
 3. **No note says what the table doesn't bear out** (a type or an ability "gained" that isn't there, a counter that didn't come off).
 

@@ -8,7 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { expectedOf, sampleOf, verdictsOf, type Expected } from './key';
-import { playItem, textOf, type Trace } from './trace';
+import { fileOf, playItem, textOf, type Trace } from './trace';
 
 const args = process.argv.slice(2), opt = (k: string) => { const i = args.indexOf(`--${k}`); return i < 0 ? undefined : args[i + 1]; };
 
@@ -34,6 +34,7 @@ if (require.main === module) {
   const mine = dir ? all.filter((_, i) => i * parts >= part * all.length && i * parts < (part + 1) * all.length) : all.filter((e) => args.includes(e.id));
   if (dir) fs.mkdirSync(dir, { recursive: true });
   for (const e of mine) {
+    if (dir && !fileOf(e.id)) { console.error(`${e.id}: no line of play`); continue; }
     const tr = playItem(e.id), s = sample.get(e.id), head = wanted(e, s?.kind, s?.cards), v = said.get(e.id);
     const verdict = `ROUND ${round} SAID ${v?.said.map((x) => `${x.verdict}${x.fault ? ` (${x.fault})` : ''}${x.why ? `: ${x.why}` : ''}${x.words ? ` [remark: ${x.words}]` : ''}`).join(' || ')}`;
     const full = `${head}\n${verdict}\n${textOf(tr)}`, short = `${head}\nTIMELINE\n${blind(tr)}`;

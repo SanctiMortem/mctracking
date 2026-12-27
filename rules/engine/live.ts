@@ -6502,7 +6502,7 @@ export function mayPlayWords(table: TableState, r: Pick<Resolution, 'overlayEven
   const facedown = new Set(r.tableEvents.flatMap((e) => (e.type === 'move' && (e as { faceDown?: boolean }).faceDown ? e.iids : [])));
   // The real duration of the permission (Dragonhawk: "until your next end step"); only one that never ends reads "for as long as it stays exiled".
   // ("Their" next turn only while no other player is named beside it: "until the end of Ana's next turn (Beto's cards)".)
-  const until = (u: string, zone: string | undefined, whose: string | null) => (((u === 'rest_of_game' && zone === 'exile') || u === 'permanent' ? ' for as long as it stays exiled' : whose ? lastsNamed(u, whose, source) : lastsTheir(u, source)).trim());
+  const until = (u: string, zone: string | undefined, whose: string | null) => (((u === 'rest_of_game' && zone === 'exile') || u === 'permanent' ? ' for as long as it stays exiled' : whose && !/^(?:end_of_turn|this_turn)$/.test(u) ? lastsNamed(u, whose, source) : lastsTheir(u, source)).trim());
   return r.overlayEvents.flatMap((e) => {
     if (e.type !== 'may_play' || e.grant.byHand) return [];
     const g = e.grant;
