@@ -24,7 +24,7 @@ import type { SeatId, Step, TableState } from '@/game';
 import { makesWords, type FloatSource, type RulesControls } from '@/hooks/useRulesEngine';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { Answer, Question } from '@/rules/stack/resolve';
-import { addPool, asSnow, costTotal, MANA_KEYS, payFromPool, poolOf, poolText, poolTotal, snowTotal, sourcesCover, type ManaKey, type ManaPool, type ManaSource, type SnowPool, USED_UP_RANK } from '@/rules/engine/mana';
+import { addPool, asSnow, costTotal, MANA_KEYS, payFromPool, poolOf, poolTotal, snowTotal, sourcesCover, type ManaKey, type ManaPool, type ManaSource, type SnowPool, USED_UP_RANK } from '@/rules/engine/mana';
 import { canAct } from '@/rules/engine/autopass';
 import { passLevelOf } from '@/rules/engine/live';
 import { manaStrings } from '@/rules/engine/manaBoost';
@@ -35,6 +35,7 @@ import { BoardCard, otherSide } from './BoardCard';
 import { ptOf, type PtEngine } from './pt';
 import { CostPips, manaName, Pip, PoolPips, SourcePips } from './ManaPips';
 import { likeHand } from './handOrder';
+import { manaAmountWords } from './manaAmount';
 import { ManaText } from './ManaText';
 import { draftAmounts, draftKeyOf, drafts, setDraftAmounts } from './questionDraft';
 import { passAction, type PassTurn } from './usePassTurn';
@@ -101,7 +102,7 @@ export function RulesBar({ state, rules, onStack, undo, stacked, onlyUndo }: { s
   // Solo: the goldfish the engine attacks (life, poison, the most commander damage it took from one commander).
   const fish = snap.overlay.goldfish;
   // Floating mana (106.4): a helper; it empties every step.
-  const mana = poolText(snap.pool?.[String(SEAT)]);
+  const mana = manaAmountWords(snap.pool?.[String(SEAT)]);
   const stays = poolStays(state, snap, rules.catalog?.behaviourOf, SEAT);
   // …and the mana kept apart from it (106.6): only for some things, or staying longer; its own pips with a few words.
   const tied = tiedOf(snap, SEAT);
@@ -124,7 +125,7 @@ export function RulesBar({ state, rules, onStack, undo, stacked, onlyUndo }: { s
       </Text>
       {mana || tied.length ? (
         // The floating mana itself opens the Mana sheet.
-        <Pressable style={styles.barPool} onPress={() => rules.openManaSheet(true)} accessibilityRole="button" accessibilityLabel={[mana ? tw('rulesBar.floating', { mana }) : '', stays && stays.kept !== 'none' ? stays.text : '', ...tied.map((t) => `${tw('mana.keptApart')}: ${poolText(t.mana)}, ${tiedLabel(t)}`)].filter(Boolean).join('; ')} hitSlop={6}>
+        <Pressable style={styles.barPool} onPress={() => rules.openManaSheet(true)} accessibilityRole="button" accessibilityLabel={[mana ? tw('rulesBar.floating', { mana }) : '', stays && stays.kept !== 'none' ? stays.text : '', ...tied.map((t) => `${tw('mana.keptApart')}: ${manaAmountWords(t.mana)}, ${tiedLabel(t)}`)].filter(Boolean).join('; ')} hitSlop={6}>
           <PoolPips pool={snap.pool?.[String(SEAT)]} size={14} />
           {stays && stays.kept !== 'none' ? <Text style={styles.tiedText}>{tw(stays.kept === 'all' ? 'st2.keptShort' : 'st2.keptPart')}</Text> : null}
           {tied.map((t, i) => <TiedPips key={i} mana={t.mana} label={tiedLabel(t)} size={14} />)}
@@ -328,10 +329,10 @@ export function ManaButton({ rules, state, tall }: { rules: RulesControls; /** F
   const styles = useThemedStyles(createStyles);
   const { snap } = rules;
   const pool = poolOf(snap, SEAT);
-  const mana = poolText(pool);
+  const mana = manaAmountWords(pool);
   const tied = tiedOf(snap, SEAT);
   const stays = state ? poolStays(state, snap, rules.catalog?.behaviourOf, SEAT) : null;
-  const a11y = [mana ? tw('rulesBar.floating', { mana }) : tw('card.mana'), stays && stays.kept !== 'none' ? stays.text : '', ...tied.map((t) => `${tw('mana.keptApart')}: ${poolText(t.mana)}, ${tiedLabel(t)}`)].filter(Boolean).join('; ');
+  const a11y = [mana ? tw('rulesBar.floating', { mana }) : tw('card.mana'), stays && stays.kept !== 'none' ? stays.text : '', ...tied.map((t) => `${tw('mana.keptApart')}: ${manaAmountWords(t.mana)}, ${tiedLabel(t)}`)].filter(Boolean).join('; ');
   return (
     <Pressable onPress={() => rules.openManaSheet(true)} accessibilityRole="button" accessibilityLabel={a11y} testID="mana-button"
       style={({ pressed }) => [styles.manaBtn, tall && styles.manaBtnTall, pressed && styles.pressed]}>
@@ -372,9 +373,9 @@ function BarButton({ label, onPress, primary, disabled, a11y, active }: { label:
 export function TiedPips({ mana, label, size = 16, dim }: { mana: ManaPool; label: string; size?: number; dim?: boolean }) {
   const styles = useThemedStyles(createStyles);
   return (
-    <View style={[styles.tied, dim && styles.disabled]} accessibilityLabel={`${poolText(mana)}: ${label}`} testID="tied-mana">
-      <PoolPips pool={mana} size={size} />
-      <Text style={styles.tiedText} numberOfLines={2}>{label}</Text>
+    <View style={[styles.tied, dim && styles.disabled]} accessibilityLabel={`${manaAmountWords(mana)}: ${label}`} testID="tied-mana">
+      <PoolPips pool={mana} size={size} countStyle={styles.tiedText} />
+      <Text style={[styles.tiedText, { minWidth: 72 }]} numberOfLines={2}>{label}</Text>
     </View>
   );
 }
@@ -654,6 +655,16 @@ function TappedNote({ state, engine }: { state: TableState; engine?: PtEngine })
   ) : null;
 }
 
+/**
+ * The words of a source's row: they take the width that is left, and when that is less than `base` points (more with
+ * larger system text) the row wraps, so the mana or the buttons beside them get a line of their own instead of
+ * squeezing the words to a letter a line.
+ */
+function useRowWords(base: number) {
+  const { fontScale } = useWindowDimensions();
+  return { flexGrow: 1, flexShrink: 1, flexBasis: base * Math.min(Math.max(fontScale || 1, 1), 2) };
+}
+
 /** The mana a set of picked sources makes, with chosen colours in place of "any". */
 export function pickedPool(sources: ManaSource[], picked: string[], colors: Record<string, ManaKey>): SnowPool {
   let pool: SnowPool = {};
@@ -676,6 +687,7 @@ function SourceGroups({ state, engine, sources, picked, need, setPicked, setColo
   /** The group whose colour is being asked. */ choosing: string | null; setChoosing: (key: string | null) => void;
 }) {
   const styles = useThemedStyles(createStyles);
+  const words = useRowWords(80);
   const use = (g: PayGroup, color?: ManaKey) => {
     const next = g.sources.find((s) => !picked.includes(s.iid));
     if (!next) return;
@@ -702,22 +714,26 @@ function SourceGroups({ state, engine, sources, picked, need, setPicked, setColo
             {groupHeading(g, all[at - 1]) ? <Text style={styles.manaSection}>{groupHeading(g, all[at - 1])}</Text> : null}
             <Pressable onPress={() => use(g)} disabled={!left} accessibilityRole="button" accessibilityLabel={`${tw('pay.groupA11y', { names: g.names.join(', '), left, total: g.sources.length })}${g.alive ? `, ${creatureWords(g.alive)}` : ''}${g.strings ? `, ${g.strings}` : ''}${used ? `, ${tw('pay.usedA11y', { n: used })}` : ''}`}
               style={({ pressed }) => [styles.payGroup, used > 0 && styles.rowSelected, pressed && styles.pressed, !left && !used && styles.disabled]}>
-              <SourcePips makes={g.makes} options={g.options} size={24} />
+              <SourcePips makes={g.makes} options={g.options} size={24} countStyle={styles.manaLabel} />
               <Text style={styles.payCount}>{`× ${g.sources.length}`}</Text>
-              <View style={{ flex: 1 }}>
+              <View style={words}>
                 <Text style={[styles.payNames, used > 0 && styles.payNamesOn]} numberOfLines={1}>{g.names.join(', ')}</Text>
                 {g.alive ? <Text style={[styles.hint, used > 0 && styles.hintOn]} numberOfLines={2}>{creatureWords(g.alive)}</Text> : null}
                 {g.strings ? <Text style={[styles.hint, used > 0 && styles.hintOn]} numberOfLines={3}>{g.strings}</Text> : null}
               </View>
-              {many > 1 ? (
-                <Pressable onPress={() => useMany(g, many)} hitSlop={8} accessibilityRole="button" accessibilityLabel={tw('st2.useManyA11y', { n: many, name: g.names[0] })} style={styles.payUsed}>
-                  <Text style={styles.payUsedText}>{tw('st2.useMany', { n: many })}</Text>
-                </Pressable>
-              ) : null}
-              {used ? (
-                <Pressable onPress={() => drop(g)} hitSlop={8} accessibilityRole="button" accessibilityLabel={tw('pay.lessA11y', { name: g.names[0] })} style={styles.payUsed}>
-                  <Text style={styles.payUsedText}>{tw('pay.used', { n: used })}</Text>
-                </Pressable>
+              {many > 1 || used ? (
+                <View style={styles.payButtons}>
+                  {many > 1 ? (
+                    <Pressable onPress={() => useMany(g, many)} hitSlop={8} accessibilityRole="button" accessibilityLabel={tw('st2.useManyA11y', { n: many, name: g.names[0] })} style={styles.payUsed}>
+                      <Text style={styles.payUsedText}>{tw('st2.useMany', { n: many })}</Text>
+                    </Pressable>
+                  ) : null}
+                  {used ? (
+                    <Pressable onPress={() => drop(g)} hitSlop={8} accessibilityRole="button" accessibilityLabel={tw('pay.lessA11y', { name: g.names[0] })} style={styles.payUsed}>
+                      <Text style={styles.payUsedText}>{tw('pay.used', { n: used })}</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
               ) : null}
             </Pressable>
             {choosing === g.key ? (
@@ -819,7 +835,7 @@ function ResolvePay({ state, rules, q, answer, skip }: { state: TableState; rule
       {floating ? (
         <View style={styles.payLine}>
           <Text style={styles.hint}>{tw('resolvePay.floating')}</Text>
-          <PoolPips pool={pool} size={18} />
+          <PoolPips pool={pool} size={18} countStyle={styles.hint} />
         </View>
       ) : null}
       {(ask.tied ?? []).map((t, i) => (
@@ -833,7 +849,7 @@ function ResolvePay({ state, rules, q, answer, skip }: { state: TableState; rule
       {poolTotal(paying) ? (
         <View style={styles.payLine}>
           <Text style={styles.hint}>{tw(covers ? 'resolvePay.paying' : 'resolvePay.short')}</Text>
-          <PoolPips pool={paying} size={18} />
+          <PoolPips pool={paying} size={18} countStyle={styles.hint} />
         </View>
       ) : null}
       {/* Always on screen, as on the pay sheet: the list of sources scrolls above it (side by side on a phone on its side, to leave it room). */}
@@ -964,7 +980,7 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
       {floating ? (
         <View style={styles.payLine}>
           <Text style={styles.hint}>{tw('pay.floating')}</Text>
-          <PoolPips pool={floatingPool} size={18} />
+          <PoolPips pool={floatingPool} size={18} countStyle={styles.hint} />
         </View>
       ) : null}
       {/* Mana kept apart (106.6): what pays first, what the engine will ask about, what can't pay for this. */}
@@ -978,7 +994,7 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
       <SourceGroups state={state} engine={engineOf(rules)} sources={ask.sources} picked={picked} need={ask.total - paid} setPicked={setPicked} setColors={setColors} choosing={choosing} setChoosing={setChoosing} />
       <View style={styles.payLine}>
         <Text style={styles.hint}>{covers ? tw('pay.paying') : short ? tw('pay.short', { n: paid, total: ask.total }) : tw('pay.wrongColours')}</Text>
-        <PoolPips pool={paying} size={18} />
+        <PoolPips pool={paying} size={18} countStyle={styles.hint} />
       </View>
       {snow ? <ManaText style={styles.hint}>{snow}</ManaText> : null}
       <PanelFooter>
@@ -1013,6 +1029,7 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
  */
 export function ManaSheet({ state, rules }: { state: TableState; rules: RulesControls }) {
   const styles = useThemedStyles(createStyles);
+  const words = useRowWords(150);
   const open = rules.manaSheet;
   const [choosing, setChoosing] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<{ key: string; color?: ManaKey } | null>(null);
@@ -1033,10 +1050,10 @@ export function ManaSheet({ state, rules }: { state: TableState; rules: RulesCon
   const sections = ['Lands', 'Creatures', 'Artifacts', 'Other'] as const;
   return (
     <Panel visible title={only ? `${tw('manaSheet.title')} · ${nameOf(state, only)}` : tw('manaSheet.title')} subtitle={tw(stays?.kept === 'all' ? 'st2.hintKept' : 'manaSheet.hint')} onClose={close}>
-      <View style={styles.payLine} accessibilityLabel={`${tw('pay.floating')}: ${poolText(pool) || tw('manaSheet.none')}${stays ? `, ${stays.text}` : ''}`}>
+      <View style={styles.payLine} accessibilityLabel={`${tw('pay.floating')}: ${manaAmountWords(pool) || tw('manaSheet.none')}${stays ? `, ${stays.text}` : ''}`}>
         <Text style={styles.hint}>{tw('pay.floating')}</Text>
-        {poolTotal(pool) ? <PoolPips pool={pool} size={18} /> : <Text style={styles.hint}>{tw('manaSheet.none')}</Text>}
-        {stays ? <ManaText style={[styles.hint, { flex: 1 }]}>{stays.text}</ManaText> : null}
+        {poolTotal(pool) ? <PoolPips pool={pool} size={18} countStyle={styles.hint} /> : <Text style={styles.hint}>{tw('manaSheet.none')}</Text>}
+        {stays ? <ManaText style={[styles.hint, words]}>{stays.text}</ManaText> : null}
       </View>
       {tiedOf(rules.snap, SEAT).map((t, i) => (
         <View key={`tied-${i}`} style={styles.payLine}>
@@ -1055,16 +1072,19 @@ export function ManaSheet({ state, rules }: { state: TableState; rules: RulesCon
               const alive = src.alive ? creatureNow(state, src.iids[0], engineOf(rules)) : null;
               const made = makesWords(src.makes);
               const amount = made === 'by hand' ? tw('paySheet.byHand') : made === 'nothing now' ? tw('paySheet.nothingNow') : made;
-              const label = `${src.name}${src.iids.length > 1 ? ` ×${src.iids.length}` : ''} · ${src.options?.length && src.makes ? tw(src.perColor ? 'manaSheet.upTo' : 'manaSheet.ofOne', { n: poolTotal(src.makes) }) : amount}`;
+              const title = `${src.name}${src.iids.length > 1 ? ` ×${src.iids.length}` : ''}`;
+              // Several mana are drawn once, by the pips beside the name (said in words to a screen reader).
+              const several = !src.options?.length && poolTotal(src.makes ?? undefined) > 1;
+              const label = `${title} · ${src.options?.length && src.makes ? tw(src.perColor ? 'manaSheet.upTo' : 'manaSheet.ofOne', { n: poolTotal(src.makes) }) : several ? manaAmountWords(src.makes!) : amount}`;
               return (
                 <View key={src.key}>
                   {src.alive && !list[at - 1]?.alive ? <Text style={styles.hint}>{tw(at ? 'creatureNow.also' : 'creatureNow.creatures')}</Text> : null}
                   <Pressable onPress={() => use(src)} disabled={!!src.disabled || !src.makes} accessibilityRole="button"
                     accessibilityLabel={`${label}${alive ? `, ${creatureWords(alive)}` : ''}${src.disabled ? `: ${noWords(src.disabled)}` : ''}`}
                     style={({ pressed }) => [styles.payGroup, pressed && styles.pressed, (src.disabled || !src.makes) && styles.disabled]}>
-                    {src.makes ? <SourcePips makes={src.options?.length ? { any: 1 } : src.makes} options={src.options} size={24} /> : null}
-                    <View style={{ flex: 1 }}>
-                      <ManaText style={styles.manaLabel} numberOfLines={2} accessibilityLabel={undefined}>{label}</ManaText>
+                    {src.makes ? <SourcePips makes={src.options?.length ? { any: 1 } : src.makes} options={src.options} size={24} countStyle={styles.manaLabel} /> : null}
+                    <View style={words}>
+                      <ManaText style={styles.manaLabel} numberOfLines={2} accessibilityLabel={undefined}>{several ? title : label}</ManaText>
                       {alive ? <Text style={styles.hint}>{creatureWords(alive)}</Text> : null}
                       <ManaText style={styles.hint}>
                         {src.disabled ? noWords(src.disabled) : `${src.cost ? `${tw('manaSheet.pays', { cost: src.cost })} · ` : ''}${src.sacrifice ? `${tw('manaSheet.sacrificed')} · ` : ''}${src.label}`}
@@ -2027,10 +2047,11 @@ const createStyles = (t: AppTheme) => ({
   footerNarrow: { flex: 1 },
   payHead: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, flexWrap: 'wrap' as const },
   payLine: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, flexWrap: 'wrap' as const },
-  payGroup: { minHeight: 48, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.subtle },
+  payGroup: { minHeight: 48, flexDirection: 'row' as const, flexWrap: 'wrap' as const, alignItems: 'center' as const, alignContent: 'center' as const, gap: 8, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.subtle },
   payCount: { color: t.colors.text.primary, fontSize: 15, fontWeight: '700' as const },
   tappedNote: { opacity: 0.55 },
   payNames: { color: t.colors.text.secondary, fontSize: 12 },
+  payButtons: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 8, marginLeft: 'auto' as const },
   payUsed: { minHeight: 36, minWidth: 76, alignItems: 'center' as const, justifyContent: 'center' as const, paddingHorizontal: 8, borderRadius: 12, borderWidth: 1, borderColor: t.colors.accent.primary, backgroundColor: t.colors.background.surface },
   payNamesOn: { color: t.colors.text.primary },
   hintOn: { color: t.colors.text.primary },

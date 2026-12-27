@@ -6,6 +6,7 @@
  */
 import type { Ask, AskParam, EffectsParam } from '@/rules/stack/ask';
 import { conditionEs, costsEs, effectsEs, specEs } from './askSpanish';
+import { groupSymbols } from './manaAmount';
 import { whyWords } from './refusalWords';
 import { spanish, tw, twHas } from './words';
 
@@ -180,6 +181,8 @@ export function askOf(text: string): Ask | null {
 
 /** An answer's words in the app's language: from its data, else recognised, else as the engine wrote it. */
 export function optionWords(label: string, ask?: Ask | null): string {
+  // "Add which mana?": the answer is an amount of mana.
+  if (/^(\{[WUBRGC]\})+$/.test(label)) return groupSymbols(label);
   const known = ask ?? read(label, OPTIONS);
   const words = known && renderAsk(known);
   if (!words) return changeWords(label);

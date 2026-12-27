@@ -53,14 +53,14 @@ it('floats {G}×5 from Elvish Archdruid on the Mana sheet, then casts a spell fr
   expect(screen.getByText('Creatures')).toBeTruthy();
   expect(screen.getByLabelText('Forest · {G}')).toBeTruthy();
   expect(screen.getByLabelText('Elvish Mystic ×4 · {G}')).toBeTruthy();
-  fireEvent.press(screen.getByLabelText('Elvish Archdruid · {G}×5'));
+  fireEvent.press(screen.getByLabelText('Elvish Archdruid · 5 green mana'));
   t.redraw();
   expect(t.pool()).toEqual({ G: 5 });
   expect(t.g().state.cards[druid].tapped).toBe(true);
   expect(t.r().snap.stack.items).toHaveLength(0);
   // The Archdruid is tapped now: it's off the sheet; the pool shows on the sheet and the bar.
   expect(screen.queryByLabelText(/Elvish Archdruid · /)).toBeNull();
-  expect(screen.getAllByLabelText('Floating mana G5').length).toBeGreaterThan(0);
+  expect(screen.getAllByLabelText('Floating mana: 5 green mana').length).toBeGreaterThan(0);
   fireEvent.press(screen.getByText('Done'));
   t.redraw();
   expect(t.r().manaSheet).toBeNull();
@@ -73,7 +73,7 @@ it('floats {G}×5 from Elvish Archdruid on the Mana sheet, then casts a spell fr
   expect(t.pool()).toEqual({ G: 2 });
   // The floating pool on the bar opens the sheet too.
   t.redraw();
-  fireEvent.press(screen.getByLabelText('Floating mana G2'));
+  fireEvent.press(screen.getByLabelText('Floating mana: 2 green mana'));
   expect(t.r().manaSheet).toBe(true);
 });
 
@@ -107,13 +107,13 @@ it("the card's own menu: 'Mana' opens the sheet on that card, same behaviour; gr
   expect(actions.filter((a) => a.label === 'Mana')).toHaveLength(1);
   const mana = actions.find((a) => a.label === 'Mana')!;
   expect(mana.disabled).toBeUndefined();
-  expect(mana.hint).toBe('into your floating mana · {G}×3');
+  expect(mana.hint).toBe('into your floating mana · {G}{G}{G}');
   act(() => mana.onPress());
   expect(t.r().manaSheet).toBe(druid);
   t.redraw();
   expect(screen.getByText('Mana · Elvish Archdruid')).toBeTruthy();
   expect(screen.queryByLabelText(/^Elvish Mystic ·/)).toBeNull();
-  fireEvent.press(screen.getByLabelText('Elvish Archdruid · {G}×3'));
+  fireEvent.press(screen.getByLabelText('Elvish Archdruid · 3 green mana'));
   expect(t.pool()).toEqual({ G: 3 });
   // Tapped now: no Mana row in its menu.
   expect(t.r().cardActions(druid).some((a) => a.label === 'Mana')).toBe(false);
@@ -136,7 +136,7 @@ describe("'equal to its power' mana: the power now (counters, anthems: what the 
     // The Mana sheet.
     fireEvent.press(screen.getByLabelText('Mana'));
     t.redraw();
-    expect(screen.getByLabelText('Marwyn, the Nurturer · {G}×15')).toBeTruthy();
+    expect(screen.getByLabelText('Marwyn, the Nurturer · 15 green mana')).toBeTruthy();
     fireEvent.press(screen.getByText('Done'));
     // Its card menu: the hint says 15; the sheet on Marwyn alone; tap it.
     const mana = t.r().cardActions(marwyn).find((a) => a.label === 'Mana')!;
@@ -144,7 +144,7 @@ describe("'equal to its power' mana: the power now (counters, anthems: what the 
     act(() => mana.onPress());
     t.redraw();
     expect(screen.getByText('Mana · Marwyn, the Nurturer')).toBeTruthy();
-    fireEvent.press(screen.getByLabelText('Marwyn, the Nurturer · {G}×15'));
+    fireEvent.press(screen.getByLabelText('Marwyn, the Nurturer · 15 green mana'));
     expect(t.pool()).toEqual({ G: 15 });
     expect(t.r().snap.stack.items).toHaveLength(0);
   });

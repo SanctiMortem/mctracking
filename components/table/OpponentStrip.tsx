@@ -7,6 +7,7 @@
  * server's seat `mySeat` sits at index 0's old place (see `swapSeats`).
  */
 import { memo, useState } from 'react';
+import { manaAmountWords } from './manaAmount';
 import { ManaText } from './ManaText';
 import { BoardCard } from './BoardCard';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -22,7 +23,7 @@ import { snapshotOf } from '@/rules/engine/live';
 import type { BehaviourOf } from '@/rules/engine/run';
 import { turnMarks } from './turnMarks';
 import { combatLines } from './combatMarks';
-import { poolText, poolTotal } from '@/rules/engine/mana';
+import { poolTotal } from '@/rules/engine/mana';
 import { PoolPips } from './ManaPips';
 import { tiedLabel, tiedOf } from './tiedMana';
 import { tw } from './words';
@@ -145,8 +146,8 @@ export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connec
               </View>
             ) : null}
             <PlayerBadges state={state} seat={p.seat} behaviourOf={behaviourOf} onCard={onRead} compact />
-            {floating ? <View style={styles.pool} accessible accessibilityLabel={`${p.name}: ${tw('opp.floating', { n: floating })}: ${poolText(pool)}`} testID={`floating-${p.seat}`}><PoolPips pool={pool} size={16} /></View> : null}
-            {tiedCount ? <Text style={styles.floating} numberOfLines={2} accessibilityLabel={`${p.name}: ${tied.map((t) => `${poolText(t.mana)}, ${tiedLabel(t)}`).join('; ')}`}>{`◇ ${tw('mana.keptApartCount', { n: tiedCount })} · ${tiedLabel(tied[0])}${tied.length > 1 ? ' …' : ''}`}</Text> : null}
+            {floating ? <View style={styles.pool} accessible accessibilityLabel={`${p.name}: ${tw('opp.floating', { n: floating })}: ${manaAmountWords(pool)}`} testID={`floating-${p.seat}`}><PoolPips pool={pool} size={16} /></View> : null}
+            {tiedCount ? <Text style={styles.floating} numberOfLines={2} accessibilityLabel={`${p.name}: ${tied.map((t) => `${manaAmountWords(t.mana)}, ${tiedLabel(t)}`).join('; ')}`}>{`◇ ${tw('mana.keptApartCount', { n: tiedCount })} · ${tiedLabel(tied[0])}${tied.length > 1 ? ' …' : ''}`}</Text> : null}
             {fight.attacking ? <Text style={styles.fight} numberOfLines={2}>{`⚔ ${fight.attacking}`}</Text> : null}
             {fight.blocking ? <Text style={styles.fight} numberOfLines={2}>{`🛡 ${fight.blocking}`}</Text> : null}
             {cmdr.map((line) => <Text key={line} style={styles.cmdr} numberOfLines={1}>{line}</Text>)}
