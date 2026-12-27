@@ -25,16 +25,18 @@ const DRAWN = {
   damnation: ['#15101f', '#6a4fa3', '<circle cx="20" cy="22" r="9" fill="none" stroke="#d9c8ff" stroke-width="2.5"/><path d="M20 5v8M20 31v8M3 22h8M29 22h8M8 10l6 6M32 10l-6 6M8 34l6-6M32 34l-6-6" stroke="#d9c8ff" stroke-width="2"/>', ''],
   bolt: ['#3a1510', '#d2572f', '<path d="M23 5 10 25h9l-3 15 14-21h-9z" fill="#ffd27a"/>', ''],
   court: ['#3a1510', '#b5562a', '<path d="M8 30V14l6 6 6-12 6 12 6-6v16z" fill="#ffd27a"/>', ''],
+  vindicate: ['#2a2418', '#a08a52', '<path d="M20 3l3.500 5v19h-7V8zM10 27h20v3.500H10zM18 30.500h4V38h-4z" fill="#fff3cf" transform="rotate(35 20 21)"/>', ''],
+  exsang: ['#2a0c14', '#8f1f35', '<path d="M11 8c4 6 6 9 6 12a6 6 0 0 1-12 0c0-3 2-6 6-12zM28 16c5 7 7 11 7 14a7 7 0 0 1-14 0c0-3 2-7 7-14z" fill="#ff9aa6"/>', ''],
   giant: ['#17301d', '#4d8a55', '<path d="M8 38 20 10l12 28z" fill="#bfe6b8"/>', '6/6'],
 };
 export function card(name, w, cls = '') {
   const c = C[name];
   if (!c) {
     const [a, b, g, pt] = DRAWN[name];
-    return `<i class="cd dr ${cls}" style="width:${w}px;height:${Math.round(w * 1.4)}px;background:linear-gradient(160deg,${b},${a})"><svg viewBox="0 0 40 56">${g}<path d="M4 42h32M4 47h24" stroke="#fff" stroke-opacity=".35" stroke-width="2"/></svg>${pt && w > 24 ? `<b>${pt}</b>` : ''}</i>`;
+    return `<i data-k="${name}" class="cd dr ${cls}" style="width:${w}px;height:${Math.round(w * 1.4)}px;background:linear-gradient(160deg,${b},${a})"><svg viewBox="0 0 40 56">${g}<path d="M4 42h32M4 47h24" stroke="#fff" stroke-opacity=".35" stroke-width="2"/></svg>${pt && w > 24 ? `<b>${pt}</b>` : ''}</i>`;
   }
   const k = w / c.w, [sw, sh] = SHEET[c.sheet];
-  return `<i class="cd ${cls}" style="width:${w}px;height:${(c.h * k).toFixed(1)}px;background-image:var(--${c.sheet});background-size:${(sw * k).toFixed(1)}px ${(sh * k).toFixed(1)}px;background-position:${(-c.x * k).toFixed(1)}px ${(-c.y * k).toFixed(1)}px"></i>`;
+  return `<i data-k="${name}" class="cd ${cls}" style="width:${w}px;height:${(c.h * k).toFixed(1)}px;background-image:var(--${c.sheet});background-size:${(sw * k).toFixed(1)}px ${(sh * k).toFixed(1)}px;background-position:${(-c.x * k).toFixed(1)}px ${(-c.y * k).toFixed(1)}px"></i>`;
 }
 export const row = (names, w, gap) => `<div class="rw" style="gap:${gap}px">${names.map((n) => (Array.isArray(n) ? card(n[0], w, n[1]) : card(n, w))).join('')}</div>`;
 const I = {
@@ -56,8 +58,8 @@ export const line = (l, lang) => `<div class="ln ${l.tone ?? ''}"${l.on ? ` data
  */
 export function phone(o) {
   const t = W[o.lang], big = o.w === 375, h = big ? 812 : 568;
-  const chip = (id, name) => `<div class="ch ${o.who === id ? 'on' : ''} ${o.acting === id ? 'ac' : ''}" data-c="${id}"><div><b>${name}</b><strong>${o.life[id]}</strong></div><div><s>${o.hands?.[id] ?? 6}${o.who === id || o.acting === id ? ' c…' : ` ${t.cards}`}</s>${o.acting === id ? `<u class="v">${t.act}</u>` : o.who === id ? `<u>${t.turn}</u>` : ''}</div>${o.chips?.[id] ?? ''}</div>`;
-  const small = (s) => `<div class="sm">${s.tag ?? ''}<div class="sh"><b>${s.name}</b><span>${I.shield} ${s.shield}</span></div><div class="sc">${s.cards.map((c) => (Array.isArray(c) ? card(c[0], big ? 27 : 23, `tn ${c[1]}`) : card(c, big ? 27 : 23, 'tn'))).join('')}</div><span class="la">${s.lands ?? '9/9'} ${t.lands}</span></div>`;
+  const chip = (id, name) => `<div class="ch ${o.who === id ? 'on' : ''} ${o.acting === id ? 'ac' : ''}" data-c="${id}"${o.whoF?.[id] ? ` data-fx="on:${o.whoF[id]}"` : ''}><div><b>${name}</b><strong>${o.life[id]}</strong></div><div><s>${o.hands?.[id] ?? 6}${o.whoF?.[id] ? `<span class="cA"> ${t.cards}</span><span class="cB"> c…</span>` : o.who === id || o.acting === id ? ' c…' : ` ${t.cards}`}</s>${o.acting === id ? `<u class="v">${t.act}</u>` : o.who === id ? `<u>${t.turn}</u>` : o.whoF?.[id] ? `<u class="swp" data-on="${o.whoF[id]}">${t.turn}</u>` : ''}</div>${o.chips?.[id] ?? ''}</div>`;
+  const small = (s) => `<div class="sm" data-s="${s.name.toLowerCase()}">${s.tag ?? ''}<div class="sh"><b>${s.name}</b><span>${I.shield} ${s.shield}</span></div><div class="sc">${s.cards.map((c) => (Array.isArray(c) ? card(c[0], big ? 27 : 23, `tn ${c[1]}`) : card(c, big ? 27 : 23, 'tn'))).join('')}</div><span class="la">${s.lands ?? '9/9'} ${t.lands}</span></div>`;
   const bar = o.bar === 'answer'
     ? `<span class="bt sq lib"><q></q><sup>70</sup></span><span class="bt sq">•••</span><span class="bt go vio">${t.answer}</span>`
     : o.bar === 'mine'
@@ -67,7 +69,7 @@ export function phone(o) {
   return `<div class="ph w${o.w} ${o.cls ?? ''}" style="width:${o.w}px;height:${h}px">
 <div class="hd">${chip('ana', 'Ana')}${chip('beto', 'Beto')}${chip('caro', 'Caro')}<div class="me ${o.meAct ? 'v' : ''}">${I.heart}<strong>${o.life.you}</strong>${o.chips?.you ?? ''}</div><div class="un">${I.undo}<span>${t.undo}</span></div></div>
 <div class="tb"${o.lineOn ? ` data-up="${o.lineOn}"` : ''}>
-<div class="nm">${o.name} <em>›</em></div>${o.tab ?? ''}<div class="tl ${o.yours ? 'y' : ''}">${o.label}</div>
+<div class="nm">${o.name} <em>›</em></div>${o.tab ?? ''}<div class="tl ${o.yours ? 'y' : ''}"${o.yF ? ` data-fx="y:${o.yF}"` : ''}>${o.label}</div>
 <div class="lg">${o.large.map((r) => row(r, cw, big ? 10 : 5)).join('')}</div>
 <div class="sd">${o.small.map(small).join('')}</div>
 <div class="sp"><i></i></div>

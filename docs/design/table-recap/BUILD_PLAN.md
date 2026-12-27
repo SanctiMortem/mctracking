@@ -1,83 +1,76 @@
-# Build plan: A, the drop card
+# Build plan: D, the board acts it out
 
-Not built. This is what one session would do if the owner picks A on the board (`board.html`). What exists today is in `FINDINGS.md`. The board online (private): https://claude.ai/artifact/9nqRUyFaDaQzxcYYUD9E6F. Rebuild it with `node docs/design/table-recap/src/board.mjs`.
-
-## Recommendation
-
-Build A: one small card that drops in at the top of the board, says what a trigger did and to whom, and goes by itself. The same card, taller, is the recap when you come back. Take one thing from C: the card that triggered glows, if it is already on the screen.
-
-**Would not build:** a second log or a panel that stays, a replay of everything missed, arrows across the table, sounds, speed settings.
-
-The bottom line (`EventLine.tsx`, `eventWords.ts`) keeps its look, words and order.
+Not built. The owner liked C and asked for a recreation on the board, with arrows and highlights (2026-12-26). D is that, drawn on `board.html` (online, private: https://claude.ai/artifact/9nqRUyFaDaQzxcYYUD9E6F). What exists today is in `FINDINGS.md`. The plan for A is in `BUILD_PLAN_A.md`; its nine rules on hidden cards, causes, grouping, undo and giving way hold here too, except the last: here the source card may grow.
 
 ## What the owner gets
 
-- Two switches in the ••• menu: **Show what happens** (off at first) and **Recap when I come back** (on at first).
-- **Live card:** triggers, deaths, life and combat results only. Casts and arrivals stay with the bottom line.
-- **Recap:** a row per player (life then and now, what was lost, what is new) and what waits for you. Short absences get up to three lines instead.
-- **A question or an attack is waiting for you:** the recap doesn't open. A small "Recap" button stands beside the turn label.
+- **Watching:** the table dims, the card that did it lifts with a gold ring, arrows go to who or what it hit, the number lands at the tip. Red hurts, green gains. A card that already died shows dashed, with ×N.
+- **Back after a short time:** the last few moments, played once.
+- **Back after a long time:** the board as you left it in a gold frame, up to six moments, then now, with each player's total change.
+- **A question or an attack is waiting:** nothing plays. A "Recap" button starts it.
+- One tap anywhere jumps to now. Two switches in •••: **Show what happens** (off at first), **Recap when I come back** (on at first).
+- The bottom line keeps its look, words and order.
 
-## Files
+## One idea underneath: the moment
+
+A pure function turns one step of the game into moments:
+
+`{ turn, source: { card, controller, gone }, times, hits: [{ player or card, change }], arrives, dies, attack }`
+
+Live, recap and replay all draw the same moment. Same source, controller and ability while the stack is busy is one moment with ×N.
+
+## Session 1: moments and the live show
 
 | File | Work |
 |---|---|
-| `components/table/happenings.ts` (new, pure) | Two views and their rules data in, groups out: source card, controller, ×N, result per player |
-| `components/table/awayRecap.ts` (new, pure) | Bookmark and view now in, recap rows out; also decides between nothing, short, long and button only |
-| `components/table/tableBookmark.ts` (new) | Saves and reads the bookmark, one per table and seat, on the phone |
-| `components/table/DropCard.tsx` (new) | The card, its queue, and the recap form |
-| `components/table/GoldfishTable.tsx` | Mounts it, holds the switches, clears it on undo |
-| `hooks/useSharedTable.ts` | Says "you are back" on `welcome`, and "undone" when an update says so or the number goes down |
-| `components/table/PlayFeed.tsx` | On return, empty the queue (see "One thing about the bottom line") |
-| `BoardCard.tsx`, `OpponentGlance.tsx` | The glow on a card already drawn |
-| `layers.ts` | A layer for the card, under sheets and questions |
-| `locales/en.json`, `locales/es.json` | Words, both languages |
+| `components/table/moments.ts` (new, pure) | Two views and their rules data in, moments out |
+| `components/table/momentPlay.ts` (new, pure) | Queue, order, timing, dropping when it falls behind |
+| `components/table/BoardShow.tsx` (new) | Dimming, arrows (`react-native-svg`, already in the app), numbers, the strip in the middle |
+| `components/table/cardSpots.ts` (new) | Where a card or player box is on the screen now, after pan and zoom |
+| `BoardCard.tsx`, `OpponentGlance.tsx`, `OpponentStrip.tsx` | Report their spot; lifted, hit and dashed looks |
+| `GoldfishTable.tsx`, `layers.ts`, `locales/*.json` | Mount, switch, layer, words in both languages |
 
-## Data
+**Hardest part:** `cardSpots.ts`. The board pans and zooms and small boards draw small. If a card isn't on the screen, the arrow uses its owner's box. The camera never moves by itself.
 
-**Live card: nothing to add to events.** Triggers come from `rules.stack.history` (new ids since the last view). Deaths and life come from comparing the two views and from `rules.overlay.memory.events`.
+## Session 2: coming back after a short time
 
-**Bookmark:** log number, turn, time, last stack id, each player's life, poison and commander damage, battlefield (id, shown name, controller), and your own hand (ids and names, on your phone only). Save it when the app goes to the background, when the screen closes and at each turn change.
+- `tableBookmark.ts`: saves this seat's last view on the phone (already cut to what the seat may see), with log number, turn and time. Saved when the app goes to the background, the screen closes, and at each turn change.
+- `awayRecap.ts`: decides between nothing (under 8 s), play, and button only.
+- With no moments from the server, a longer absence shows only "now" with each box's total change. That is honest and already useful.
+- Empty the bottom line's queue on return (`playsBetween` can show up to six old plays as new).
 
-**Optional, later, its own piece:** the server answers the `lastSeq` the phone already sends with the public events since then. Touches `game/engine.ts` and `table-server/src/table.ts`, and needs a worker deploy. Only then can a long recap say *why* ("Damnation killed 9"). Until then it gives the net change alone.
+## Session 3: the long replay (server change)
 
-## Rules the card must keep
+The server's stored events can't do this alone: the rules engine's own event is sent and stored without its content, so causes are missing. The server has to write moments down as they happen.
 
-1. **Hidden cards.** Names only from what the seat was sent (`viewerName`, `shownDef`). A face-down card is "a face-down card".
-2. **Never guess a cause.** `life` events carry none. Name one only when the fixed amounts add up to the real change; otherwise show the change alone. "Damnation killed 9" only when it was the one spell resolving in that update.
-3. **Group** by controller, source card and ability. Keep a group open until the stack is empty or the turn changes. Sixteen triggers are one card with ×16.
-4. **Undo** clears the card and its queue at once.
-5. **Give way** to questions, attacks on you, reveal notices and open sheets.
-6. If the bottom line is showing "Since your last turn", offer the button and don't open the recap.
-7. Don't say "your turn was passed for you": the phone can't know. Say "N turns passed".
-8. If your own hand changed while away, say "Left your hand: X" with no reason. Only you see it.
-9. The glow never moves the camera.
+- `moments.ts` also runs in `table-server/`, on the spectator's view, so no hidden card can be in it. Keep the last 200 per table.
+- `hello` already carries `lastSeq`; `welcome` answers with the moments since then. Undone ones are left out.
+- The phone plays them on the bookmarked board.
+- **Which six:** board wipes, your own losses, players knocked out, attacks on you, then the biggest life changes; played in the order they happened.
+- Needs a worker deploy. No database migration. Old phones ignore the extra field. Works only for what happens after the deploy.
 
-## Timing and size
+## Rules of its own
 
-- In: 220 ms (slide 16 pt and fade). Out: 160 ms. Stays 2.6 s, or 1.6 s when another waits. At most three wait; older ones are dropped.
-- Reduced motion: fade only, 120 ms.
-- Away under 8 s: nothing. Under 90 s and at most one turn change: the short form. Longer: the full recap, until a tap or 12 s.
-- Width 249 at 375, 212 at 320 (recap 304). With two players: centred, at most 320. Text never under 12.
+1. Never hold the game back. Pass, Answer and the bottom line work all the time; the show never delays a message.
+2. If you get priority, a question or an attack, the show ends at once.
+3. If more than three moments wait, skip to the newest and add up the rest in the boxes.
+4. During a replay the board is the past: gold frame on, taps only skip, nothing can be played from it.
+5. If something new happens during a replay, finish the moment and jump to now.
+6. Red and green always come with − and +, for people who can't tell them apart.
+7. Reduced motion: arrows appear drawn, cards don't move.
 
-## One thing about the bottom line
-
-On return after an absence, `playsBetween` compares the old view with the new one and can queue up to six old plays, which the bottom line then shows as if they were new. Emptying that queue on return changes what feeds the line, not the line. Read in the code; not seen on a phone.
+**Timing:** source lifts 280 ms, arrow 380 ms, number 300 ms, each moment 2.0 to 2.6 s; a replay at most 15 s.
 
 ## Tests
 
-- **Grouping** on the recorded games `four-6011`, `6016`, `6018`: no crash, no land, tap or step, and results that add up to the real life change.
-- Sixteen Scute Swarm triggers in one step make one group.
-- Hidden cards: each seat's cards and recap never contain a name that seat wasn't sent.
-- Undo empties the queue; question, attack on you and reveal hold the card back.
-- Absence: 5 s, 30 s, 20 min, same turn, bookmark missing, bookmark from a table that was undone past it.
-- Every word in both languages; longest Spanish card at 320.
+- Moments from the recorded games `four-6011`, `6016`, `6018`: life changes add up to the real totals, sixteen Scute Swarm triggers are one moment, a wipe is one moment with its deaths.
+- No moment names a card the seat (or the spectator) wasn't sent.
+- Undo, priority, question and attack stop the show.
+- Choosing six out of many; order kept; undone moments left out.
+- Arrow ends: card on screen, off screen, small phone where the last box is cut off, two players.
+- Old phone with new server and the other way round.
+- On a real phone with a full four-player board: is it smooth? Not known yet.
 
 ## Order
 
-1. `happenings.ts` and its tests.
-2. `DropCard.tsx` with the switch, undo and giving way.
-3. Bookmark, `awayRecap.ts` and its tests.
-4. Glow, Spanish, small phone, reduced motion.
-5. Two phones for real, before the switch is offered to anybody.
-
-If the session runs short, stop after 3: the glow is the piece that can wait. JS only, so it ships as an OTA. No migration and no worker deploy.
+1 is worth shipping alone. 2 needs 1. 3 needs both.
