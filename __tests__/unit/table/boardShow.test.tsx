@@ -29,8 +29,8 @@ const mount = (p: Partial<P> = {}) => renderHook(({ s, on, hold }: P) => useBoar
 
 beforeEach(() => { mockBetween.mockReset().mockReturnValue([]); mockStore.clear(); });
 
-it('shows what stops you unless told otherwise, and remembers it; a phone that had it on keeps seeing things', async () => {
-  expect(await getBoardShow()).toBe('stops');
+it('shows nothing until switched on, and remembers the setting; a phone that had it on keeps seeing things', async () => {
+  expect(await getBoardShow()).toBe('off');
   for (const m of ['all', 'off', 'stops'] as const) { await setBoardShow(m); expect(await getBoardShow()).toBe(m); }
   mockStore.set('labs_board_show', 'on');
   expect(await getBoardShow()).toBe('stops');
