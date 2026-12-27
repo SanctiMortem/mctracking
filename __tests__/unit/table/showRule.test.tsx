@@ -267,7 +267,7 @@ it('a turn summed up: what died where its board still stands is a ghost in its p
   expect(scene.tallies).toEqual([{ key: 'w2', seat: 2, n: 1, x: 300, y: 84 }]);
 });
 
-describe('damage is drawn as pen strokes (the owner\'s pick of 2026-12-27 pending: the quill)', () => {
+describe('damage is drawn as a spark and its trace (the owner\'s pick, 2026-12-27)', () => {
   const places: Places = {
     strip: 300, board: (seat) => ({ x: 0, y: seat ? 0 : 300, width: 360, height: 300 }),
     card: (iid) => (iid === 'bear' ? { x: 200, y: 400, width: 50, height: 70 } : iid === 'wolf' ? { x: 60, y: 100, width: 50, height: 70 } : iid === 'elf' ? { x: 250, y: 100, width: 50, height: 70 } : null),
@@ -282,6 +282,10 @@ describe('damage is drawn as pen strokes (the owner\'s pick of 2026-12-27 pendin
     // Each starts and ends off the cards' edges, not at their middles.
     expect(a.path.tip.y).toBeGreaterThan(100 + 70);
     expect(b.path.tip.y).toBeLessThan(400 + 60);
+    // The spark flies the curve from its start to its tip.
+    expect(a.path.points).toHaveLength(13);
+    expect(a.path.points[0]).toEqual(a.path.start);
+    expect(a.path.points[12]).toEqual({ x: a.path.tip.x, y: a.path.tip.y });
     // A fight between two creatures in which nobody died is still a moment, and yours to see when one of them is yours.
     expect(plain(M({ kind: 'combat', strikes: [{ from: 'bear', to: 'wolf', n: 1 }] }))).toBe(false);
     expect(livesNow(M({ kind: 'combat', by: 2, sources: [], strikes: [{ from: 'wolf', to: 'bear', n: 1 }] }), table(), { mode: 'stops', seen: new Set() })).toBe(true);

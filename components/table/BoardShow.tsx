@@ -30,7 +30,6 @@ import { enqueue, type Moment, momentsBetween, plain, staysFor } from './moments
 import { livesNow, type ShowMode, type Stop, turnChanges, willDo } from './showRule';
 import { tableStyles, useTableColors } from './Sheet';
 import { arrow, measured, playerBox, quill } from './showSpots';
-import { lampLight } from './TurnSignal';
 import type { Box } from './tableLayout';
 import { tw, twHas } from './words';
 
@@ -236,7 +235,7 @@ export function aimWords(stop: Stop, state: TableState): { text: string; why: st
 interface Look { key: string; iid: string; box: Box; as: 'did' | 'hit' | 'dead' | 'left' | 'ghost'; times?: number; from: 'before' | 'after' }
 interface Line { key: string; path: ReturnType<typeof arrow>; tone: 'bad' | 'good' | 'aim' | 'wait' }
 interface Num { key: string; n: number; x: number; y: number }
-/** A pen stroke for damage: from what dealt it to what took it (showSpots.ts `quill`). `lethal`: the creature it hit died of it. `n`: the number by its point (a creature's; a player's stands by their life). `order`: which one it is, for a small delay each. */
+/** Damage as a spark and its trace (the owner's pick, 2026-12-27): from what dealt it to what took it (showSpots.ts `quill`). `lethal`: the creature it hit died of it. `n`: the number by its point (a creature's; a player's stands by their life). `order`: which one it is, for a small delay each. */
 interface Stroke { key: string; path: ReturnType<typeof quill>; lethal: boolean; good?: boolean; n?: number; order: number }
 /** At most this many strokes at once: more is a tangle, and the numbers say the rest. */
 const MAX_STROKES = 6;
@@ -365,7 +364,7 @@ export function sceneOf(s: Shown, places: Places, gone: Map<string, Box>, at: { 
     const together = hitters.length > 2 ? [{ x: hitters.reduce((v, b) => v + mid(b).x, 0) / hitters.length - 1, y: Math.min(...hitters.map((b) => b.y)), width: 2, height: 2 }] : hitters;
     const by = m.kind === 'combat' && n < 0 ? together : m.kind === 'life' || m.kind === 'away' || m.kind === 'turn' ? [] : [start];
     by.forEach((a, i) => add(`l${seat}:${i}`, a, l.tip, n < 0 ? 'bad' : 'good'));
-    // Damage and life from a card: a pen stroke from it to that player (not for a whole turn summed up, nor for a stop: nothing has happened yet).
+    // Damage and life from a card: a spark from it to that player (not for a whole turn summed up, nor for a stop: nothing has happened yet).
     if (!s.aim) by.forEach((b, i) => { if (b && strokes.length < MAX_STROKES) strokes.push({ key: `q${seat}:${i}`, path: quill(b, l.tip), lethal: false, good: n > 0, order: strokes.length }); });
   }
   for (const seat of m.aimsAt) { const l = landing(seat); if (!l) continue; add(`p${seat}`, start, l.tip, toward); if (s.aim) chips.push({ key: `c${seat}`, x: l.num.x, y: l.num.y }); }
@@ -381,6 +380,10 @@ export function sceneOf(s: Shown, places: Places, gone: Map<string, Box>, at: { 
 }
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+/** The spark's own colour: the gold of the turn, a little paler. */
+const rgbOf = (hex: string) => { const h = hex.replace('#', ''); const f = h.length === 3 ? h.split('').map((c) => c + c).join('') : h; return [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16) || 0); };
+export const sparkGold = (gold: string, text: string) => { const a = rgbOf(gold), b = rgbOf(text); return `rgb(${a.map((v, i) => Math.round(v * 0.62 + b[i] * 0.38)).join(',')})`; };
 
 export function BoardShow({ show, places, tableRef, bottom }: {
   show: ReturnType<typeof useBoardShow>;
@@ -425,12 +428,12 @@ function Act({ show, places, gone, tableRef, bottom, onDone }: { show: Shown; pl
         if (!r || !t) { if (aim && tries > 0) look(tries - 1); else doneRef.current(); return; }
         const sc = sceneOf(show, placesRef.current, gone, { root: r, table: t, boxes: new Map(seats.map((s, i) => [s, boxes[i]])), bottom });
         setScene(sc);
-        // (Several strokes come one after another: a little longer for each.)
-        const drawMs = DRAW_MS + Math.min(4, sc.strokes.length) * 110;
+        // (A spark takes about half a second to fly; several leave one after another.)
+        const drawMs = sc.strokes.length ? 900 + Math.min(4, sc.strokes.length) * 130 : DRAW_MS;
         Animated.timing(enter, { toValue: 1, duration: calm ? 120 : 240, easing: calm ? Easing.linear : Easing.out(Easing.back(1.6)), useNativeDriver: true }).start();
         // (Not on the native driver: a line's dash is not a style.)
         Animated.timing(draw, { toValue: 1, duration: calm ? 1 : drawMs, delay: calm ? 0 : 140, easing: sc.strokes.length ? Easing.linear : Easing.out(Easing.quad), useNativeDriver: false }).start();
-        Animated.timing(land, { toValue: 1, duration: calm ? 120 : 260, delay: calm ? 0 : 140 + drawMs * 0.8, easing: calm ? Easing.linear : Easing.out(Easing.back(2)), useNativeDriver: true }).start();
+        Animated.timing(land, { toValue: 1, duration: calm ? 120 : 260, delay: calm ? 0 : 140 + drawMs * (sc.strokes.length ? 0.5 : 0.8), easing: calm ? Easing.linear : Easing.out(Easing.back(2)), useNativeDriver: true }).start();
         // (What is about to happen stays for as long as the game waits.)
         if (!aim) wait(staysFor(m), () => {
           Animated.timing(enter, { toValue: 0, duration: 160, useNativeDriver: true }).start();
@@ -477,23 +480,35 @@ function Act({ show, places, gone, tableRef, bottom, onDone }: { show: Shown; pl
             <Animated.View style={[styles.over, { opacity }]} pointerEvents="none">
             <Svg width="100%" height="100%" style={styles.over} pointerEvents="none" testID="show-strokes">
               {scene.strokes.map((q) => {
-                const L = q.path.length, ink = q.good ? T.online : lampLight(T.turn, T.text), end = q.good ? T.online : T.danger;
-                // One after another, a little apart; the point lands as the line ends.
-                const from = Math.min(0.5, q.order * 0.12), to = Math.min(1, from + 0.55);
-                const dash = calm ? 0 : draw.interpolate({ inputRange: [0, from, to, 1], outputRange: [L, L, 0, 0] });
-                const there = calm ? 1 : draw.interpolate({ inputRange: [0, to - 0.08, to, 1], outputRange: [0, 0, 1, 1] });
-                const soft = calm ? 0.8 : draw.interpolate({ inputRange: [0, to - 0.08, to, 1], outputRange: [0, 0, 0.8, 0.8] });
-                const red = q.lethal ? 0.5 : 0.16, c = Math.cos(q.path.tip.angle), sn = Math.sin(q.path.tip.angle);
+                const L = q.path.length, ink = q.good ? T.online : sparkGold(T.turn, T.text), end = q.good ? T.online : T.danger;
+                // One after another, a little apart; each lands as its own flight ends.
+                const from = Math.min(0.5, q.order * 0.12), to = Math.min(1, from + 0.5), P = q.path.points, last = P.length - 1;
+                const steps = P.map((_, k) => from + ((to - from) * k) / last);
+                const dash = calm ? 0 : draw.interpolate({ inputRange: [0, from, to, 1].map((v, k) => v + k * 1e-4), outputRange: [L, L, 0, 0] });
+                const there = calm ? 1 : draw.interpolate({ inputRange: [0, to - 0.06, to, 1], outputRange: [0, 0, 1, 1] });
+                // The spark: where it is on the curve, and seen only while it flies.
+                const cx = calm ? q.path.tip.x : draw.interpolate({ inputRange: steps, outputRange: P.map((v) => v.x), extrapolate: 'clamp' });
+                const cy = calm ? q.path.tip.y : draw.interpolate({ inputRange: steps, outputRange: P.map((v) => v.y), extrapolate: 'clamp' });
+                const flying = calm ? 0 : draw.interpolate({ inputRange: [from, from + 0.03, to - 0.02, to + 0.06].map((v, k) => v + k * 1e-4), outputRange: [0, 1, 1, 0], extrapolate: 'clamp' });
+                // Where it lands a fine ring opens once: it goes when the hit is survived, and stays, thin and red, when it kills.
+                const ring = calm ? (q.lethal ? 7 : 0) : draw.interpolate({ inputRange: [0, to - 0.02, Math.min(1, to + 0.2), 1].map((v, k) => v + k * 1e-4), outputRange: [0, 2, q.lethal ? 7 : 10, q.lethal ? 7 : 10] });
+                const ringOn = calm ? (q.lethal ? 1 : 0) : draw.interpolate({ inputRange: [0, to - 0.02, to, Math.min(1, to + 0.2), 1].map((v, k) => v + k * 1e-4), outputRange: [0, 0, 1, q.lethal ? 1 : 0, q.lethal ? 1 : 0] });
+                const { x, y, angle } = q.path.tip, c = Math.cos(angle), sn = Math.sin(angle);
                 return (
                   <G key={q.key} testID={`show-${q.key}`}>
-                    {/* The hairline, drawn in one stroke… */}
-                    <AnimatedPath d={q.path.line} stroke={ink} strokeWidth={0.8} strokeOpacity={0.8} fill="none" strokeLinecap="round" strokeDasharray={[L, L]} strokeDashoffset={dash} />
-                    {/* …the ink a little fuller in its middle, as from a nib… */}
-                    <AnimatedPath d={q.path.line} stroke={ink} strokeWidth={1.3} strokeOpacity={soft} fill="none" strokeLinecap="round" strokeDasharray={[L * 0.46, L * 2]} strokeDashoffset={-L * 0.2} />
-                    <AnimatedPath d={q.path.line} stroke={ink} strokeWidth={1.8} strokeOpacity={soft} fill="none" strokeLinecap="round" strokeDasharray={[L * 0.2, L * 2]} strokeDashoffset={-L * 0.3} />
-                    {/* …and its point in red: the last of it, or its whole second half when the creature dies of it, with a small cross-stroke. */}
-                    <AnimatedPath d={q.path.line} stroke={end} strokeWidth={q.lethal ? 1.2 : 0.9} strokeOpacity={there} fill="none" strokeLinecap="round" strokeDasharray={[L * red, L * 2]} strokeDashoffset={-(L / 1.08) * (1 - red)} />
-                    {q.lethal ? <AnimatedPath d={`M${q.path.tip.x - c * 3 + sn * 3.5} ${q.path.tip.y - sn * 3 - c * 3.5}L${q.path.tip.x - c * 3 - sn * 3.5} ${q.path.tip.y - sn * 3 + c * 3.5}`} stroke={end} strokeWidth={1.1} strokeOpacity={there} strokeLinecap="round" /> : null}
+                    {/* A soft dark line under it, so the hairline reads over any card. */}
+                    <AnimatedPath d={q.path.line} stroke={T.bg} strokeWidth={3} strokeOpacity={0.4} fill="none" strokeLinecap="round" strokeDasharray={[L, L]} strokeDashoffset={dash} />
+                    {/* The trace: faint where it began, clear where it ends… */}
+                    <AnimatedPath d={q.path.line} stroke={ink} strokeWidth={1} strokeOpacity={0.4} fill="none" strokeLinecap="round" strokeDasharray={[L, L]} strokeDashoffset={dash} />
+                    <AnimatedPath d={q.path.line} stroke={ink} strokeWidth={1} strokeOpacity={there} fill="none" strokeLinecap="round" strokeDasharray={[L * 0.5, L * 2]} strokeDashoffset={-(L / 1.08) * 0.5} />
+                    <Circle cx={q.path.start.x} cy={q.path.start.y} r={1.2} fill={ink} fillOpacity={0.7} />
+                    {/* …in a minute chevron: the still picture says which way. */}
+                    <AnimatedPath d={`M${x - c * 5 + sn * 3} ${y - sn * 5 - c * 3}L${x} ${y}L${x - c * 5 - sn * 3} ${y - sn * 5 + c * 3}`} stroke={ink} strokeWidth={1} strokeOpacity={there} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                    <AnimatedCircle cx={x} cy={y} r={ring} stroke={end} strokeWidth={0.9} strokeOpacity={ringOn} fill={q.lethal ? T.bg : 'none'} fillOpacity={q.lethal ? Animated.multiply(ringOn, 0.6) : 0} />
+                    {q.lethal ? <AnimatedPath d={`M${x} ${y - 4.2}V${y + 4.4}M${x - 2.6} ${y - 1.4}H${x + 2.6}`} stroke={end} strokeWidth={1} strokeOpacity={there} strokeLinecap="round" fill="none" /> : null}
+                    {/* The spark itself, and its glow. */}
+                    <AnimatedCircle cx={cx} cy={cy} r={4.5} fill={ink} fillOpacity={Animated.multiply(flying, 0.22)} />
+                    <AnimatedCircle cx={cx} cy={cy} r={1.5} fill={T.text} fillOpacity={flying} />
                   </G>
                 );
               })}
@@ -501,8 +516,8 @@ function Act({ show, places, gone, tableRef, bottom, onDone }: { show: Shown; pl
             </Animated.View>
           ) : null}
           {scene.strokes.filter((q) => q.n).map((q) => (
-            <Animated.View key={`n${q.key}`} style={[styles.numAt, { left: q.path.tip.x - Math.cos(q.path.tip.angle) * 12 + Math.sin(q.path.tip.angle) * 9 - 40, top: q.path.tip.y - Math.sin(q.path.tip.angle) * 12 - Math.cos(q.path.tip.angle) * 9 - 10, opacity: landed }]} testID={`show-n${q.key}`}>
-              <Text style={[styles.strokeNum, { color: q.lethal ? T.danger : T.text }]} maxFontSizeMultiplier={1.2}>{q.n}</Text>
+            <Animated.View key={`n${q.key}`} style={[styles.numAt, { left: q.path.tip.x + Math.sin(q.path.tip.angle) * 15 - Math.cos(q.path.tip.angle) * 4 - 40, top: q.path.tip.y - Math.cos(q.path.tip.angle) * 15 - Math.sin(q.path.tip.angle) * 4 - 8, opacity: landed }]} testID={`show-n${q.key}`}>
+              <Text style={[styles.strokeNum, { color: T.danger, opacity: q.lethal ? 1 : 0.8 }]} maxFontSizeMultiplier={1.2}>{q.n}</Text>
             </Animated.View>
           ))}
           {scene.nums.map((n) => (
