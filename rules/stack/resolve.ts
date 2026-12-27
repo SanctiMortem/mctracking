@@ -1556,7 +1556,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (!ctx.answers) return undefined;
     const q = inPickOrder(given);
     if (asked < ctx.answers.length) { const a = ctx.answers[asked++]; tell(q, a); return a; }
-    throw new NeedsAnswer(following(known(named(q))));
+    const said = following(known(named(q)));
+    // What the others read of a choice about cards they can't see: dressed the same way, from words that don't depend on those cards.
+    if (q.quiet) { const { quiet, ...plain } = q, told = following(known(named({ ...plain, text: quiet.text, ask: quiet.ask } as Question))); throw new NeedsAnswer({ ...said, quiet: { text: told.text, ...(told.ask ? { ask: told.ask } : {}) } } as Question); }
+    throw new NeedsAnswer(said);
   };
 
   /**
@@ -4896,13 +4899,23 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         // Nothing to take and the rest go where their order doesn't matter (the hand, a graveyard, exile): no question
         // with nothing to choose (Risen Reef with a nonland on top); what happened is said, without naming the cards.
         const plain = e.take && max === 0 && (e.rest === 'hand' || e.rest === 'graveyard' || e.rest === 'exile');
-        if (plain) out.manual.push(`${item.source.name}: ${seatName(seat)} looked at the top ${cards.length === 1 ? 'card' : `${cards.length} cards`}; nothing there could be put ${e.take!.to === 'battlefield' ? 'onto the battlefield' : `into ${String(e.take!.to).replace(/_/g, ' ')}`}, so ${cards.length === 1 ? 'it goes' : 'they go'} to ${e.rest === 'hand' ? 'their hand' : e.rest === 'graveyard' ? 'the graveyard' : 'exile'}`);
         const digSpec = (what: ObjectSpec) => { const w = { ...what, quantifier: 'a' as const, zone: undefined }; const v = w.stat && typeof w.stat.value !== 'number' ? amount_(w.stat.value) : null; const spec = v !== null && w.stat ? { ...w, stat: { ...w.stat, value: v } } : knownAmounts(w); return { en: specWords(spec), spec }; };
         // How what is taken arrives, when that isn't plainly face up and untapped.
-        const how = e.take && max > 0 && e.take.to === 'battlefield' ? (e.take.faceDown ? (e.take.as === 'cloak' ? 'digCloak' : 'digFaceDown') : e.take.tapped ? 'digTapped' : '') : '';
+        const how = e.take && e.take.to === 'battlefield' ? (e.take.faceDown ? (e.take.as === 'cloak' ? 'digCloak' : 'digFaceDown') : e.take.tapped ? 'digTapped' : '') : '';
         const HOW: Record<string, string> = { digCloak: 'put onto the battlefield face down as a 2/2 creature with ward {2}', digFaceDown: 'put onto the battlefield face down as a 2/2 creature', digTapped: 'put onto the battlefield tapped' };
-        const a = seenAll || plain ? { top: [], away: cards } : ask({ kind: 'dig', seat, cards, fit: onlyLook ? [] : pool, min, max, to: e.take?.to ?? 'none', rest: e.rest, reveal: !!e.reveal, text: `${seatName(seat)}: ${onlyLook ? `${srcName} — look at the top ${cards.length} card${cards.length === 1 ? '' : 's'} of your library (nothing is taken now; they stay in this order)` : `look at the top ${cards.length}${e.take ? (max === 0 ? ' (none of them can be taken)' : `, take ${min === max ? max : `up to ${max}`}`) : ''}${e.take?.what && max > 0 ? ` (${digSpec(e.take.what).en})` : ''}`}${e.take?.oneOfEach && e.take.what?.anyTypes ? ` (at most one ${e.take.what.anyTypes.join(' and one ')})` : ''}${how ? `, ${HOW[how]}` : ''}`, ask: onlyLook ? askKey('lookTop', { n: cards.length }, { src: srcName }) : e.take?.oneOfEach ? undefined
-          : ((q: Ask) => (how ? askKey('withHow', { ask: { said: [q], sep: '' }, how: word(how) }) : q))(askKey(!e.take ? 'digLook' : max === 0 ? 'digNone' : min === max ? 'digTake' : 'digUpTo', { x: cards.length, max, kind: { said: e.take?.what && max > 0 ? [askKey('kindOf', { what: digSpec(e.take.what) })] : [] } })) });
+        // 401.2: the words for a number to take. The others read them with the numbers printed, not those the cards allow: "none of
+        // them can be taken" would tell what they are.
+        const digWords = (least: number, most: number, of: number): { text: string; ask: Ask | undefined } => ({
+          text: `${seatName(seat)}: ${onlyLook ? `${srcName} — look at the top ${of} card${of === 1 ? '' : 's'} of your library (nothing is taken now; they stay in this order)` : `look at the top ${of}${e.take ? (most === 0 ? ' (none of them can be taken)' : `, take ${least === most ? most : `up to ${most}`}`) : ''}${e.take?.what && most > 0 ? ` (${digSpec(e.take.what).en})` : ''}`}${e.take?.oneOfEach && e.take.what?.anyTypes ? ` (at most one ${e.take.what.anyTypes.join(' and one ')})` : ''}${most > 0 && how ? `, ${HOW[how]}` : ''}`,
+          ask: onlyLook ? askKey('lookTop', { n: of }, { src: srcName }) : e.take?.oneOfEach ? undefined
+            : ((q: Ask) => (most > 0 && how ? askKey('withHow', { ask: { said: [q], sep: '' }, how: word(how) }) : q))(askKey(!e.take ? 'digLook' : most === 0 ? 'digNone' : least === most ? 'digTake' : 'digUpTo', { x: of, max: most, kind: { said: e.take?.what && most > 0 ? [askKey('kindOf', { what: digSpec(e.take.what) })] : [] } })),
+        });
+        const most = !e.take ? 0 : e.take.upTo === 'any' ? cards.length : Math.min(e.take.upTo, cards.length);
+        const least = !e.take ? 0 : e.take.all || e.take.exactly ? most : e.take.optional || e.take.upTo === 'any' ? 0 : Math.min(1, most);
+        const a = seenAll || plain ? { top: [], away: cards } : ask({ kind: 'dig', seat, cards, fit: onlyLook ? [] : pool, min, max, to: e.take?.to ?? 'none', rest: e.rest, reveal: !!e.reveal, ...digWords(min, max, cards.length), ...(e.take && !e.reveal ? { quiet: digWords(least, most, cards.length) } : {}) } as Question);
+        // Nothing taken, and the rest went to the hand, the graveyard or exile: the same words whether nothing could be or nothing was.
+        const tookNone = !!e.take && (!e.reveal || plain) && (e.rest === 'hand' || e.rest === 'graveyard' || e.rest === 'exile') && !!a && typeof a === 'object' && 'top' in a && !(a as { top: string[] }).top.length;
+        if (tookNone) out.manual.push(`${item.source.name}: ${seatName(seat)} looked at the top ${cards.length === 1 ? 'card' : `${cards.length} cards`} and put nothing ${e.take!.to === 'battlefield' ? 'onto the battlefield' : `into ${String(e.take!.to).replace(/_/g, ' ')}`}: ${cards.length === 1 ? 'it goes' : 'they go'} to ${e.rest === 'hand' ? 'their hand' : e.rest === 'graveyard' ? 'the graveyard' : 'exile'}`);
         if (a !== undefined) for (const x of cards) lookedAt.add(x);
         if (onlyLook && a !== undefined) { library[seat] = [...cards, ...library[seat].filter((x) => !cards.includes(x))]; return; }
         if (a === undefined) return manual(`look at the top ${n}: ${e.take ? `take up to ${e.take.upTo} to ${e.take.to}, ` : ''}the rest ${e.rest.replace(/_/g, ' ')}`);
