@@ -228,6 +228,29 @@ Kind: *board* = the result was wrong, *choice* = a choice was taken away or not 
 | words-19 | text | 701.23a, 701.20a | The words of a library search never say that the card found is revealed. | use e.reveal in the case |
 | words-20 | text | 601.2c | The question which player a spell or activated ability targets doesn't say what happens to that player, unless it belongs to a mode. | give players the same tail as targetsFor gives objects |
 
+## The matrix: every part on every base
+
+`rules/scripts/matrix/` puts each kind of effect next to each kind of thing that can change under it, and checks each cell with rules that need no judge. 3,324 cells, 306 of them mean nothing (no such object).
+
+| Run | Cells played | Hold | Fail |
+|---|---|---|---|
+| First run, before the class repairs | 989 | 866 | 123 |
+| First run with every cell | 3,018 | 2,911 | 107 |
+| Now | 3,018 | 3,018 | 0 |
+
+It is part of the answer key: `npx tsx rules/scripts/answer-key/score.ts` prints it beside the staged scenes, and `npx tsx rules/scripts/matrix/run.ts` plays it alone.
+
+## Words, as checks
+
+Four checks in `rules/scripts/invariants/sentences.ts` run after every step, in the replay library, the seeded games, the staged scenes and the matrix:
+
+1. A question about one part says what depends on the answer.
+2. What a resolution leaves behind has a line, with how long it lasts.
+3. A face-down object is named by what it is, never by the card under it.
+4. A line only for something that changed.
+
+What they can't see is a sentence that is well formed and false. Of the 218 sites the sweep of words read, 20 are open (`docs/seams/words.md`): gift, exert, choosing X with no word of the effect, and what amass, the Ring, connive and venture did. The "do it by hand" instructions were not read one by one.
+
 ## Staged scenes
 
 Reading single cards stopped paying (`docs/ENGINE_CLAUSE_PASS.md`): what the audit still found was mostly where two or three parts of the engine meet. These scenes
