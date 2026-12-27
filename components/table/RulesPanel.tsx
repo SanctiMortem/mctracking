@@ -95,8 +95,9 @@ export function RulesBar({ state, rules, onStack, undo, stacked, onlyUndo }: { s
   // At a table: whose tap the game is waiting for (passing priority, 117.3d).
   const waitingFor = snap.stack.priority === null ? tw('rulesBar.empty') : tw('rulesBar.waitPass', { name: state.players[snap.stack.priority]?.name ?? tw('status.aPlayer') });
   // "Hold my next priority" (a raised hand): mine, and the other players' (public, like "hold on" in paper).
-  const holds = [...(snap.holds ?? []), ...(snap.holdAll ?? []), ...(snap.holdCould ?? [])];
-  const holdingMine = holds.includes(SEAT);
+  const holds = [...(snap.holds ?? []), ...(snap.holdAll ?? []), ...(snap.holdCould ?? []), ...Object.keys(snap.holdEnd ?? {}).map(Number)];
+  const nextMine = nextHeld(snap);
+  const endMine = snap.holdEnd?.[String(SEAT)];
   const holdAllMine = (snap.holdAll ?? []).includes(SEAT);
   const othersHolding = [...new Set(holds.filter((x) => x !== SEAT))].map((x) => state.players[x]?.name).filter(Boolean) as string[];
   // Solo: the goldfish the engine attacks (life, poison, the most commander damage it took from one commander).
@@ -119,7 +120,9 @@ export function RulesBar({ state, rules, onStack, undo, stacked, onlyUndo }: { s
           : snap.pending ? tw('rulesBar.waitAnswer', { name: state.players[snap.pending.seat]?.name ?? tw('status.aPlayer') })
           : items ? `${tw('rulesBar.onStack', { n: items })} · ${myPriority ? tw('rulesBar.yourPriority') : waitingFor}`
           : myPriority ? tw('label.yourPriority') : waitingFor}
-        {holdAllMine ? ` · ${tw('hold.youAll')}` : (snap.holdCould ?? []).includes(SEAT) ? ` · ${tw('hold.youCould')}` : holdingMine && !myPriority ? ` · ${tw('hold.you')}` : ''}
+        {holdAllMine ? ` · ${tw('hold.youAll')}` : (snap.holdCould ?? []).includes(SEAT) ? ` · ${tw('hold.youCould')}` : ''}
+        {nextMine && !myPriority ? ` · ${tw('hold.you')}` : ''}
+        {endMine ? ` · ${tw(endMine === 'once' ? 'hold.youEndOnce' : 'hold.youEnd')}` : ''}
         {othersHolding.length ? ` · ${tw('hold.others', { names: othersHolding.join(', ') })}` : ''}
         {fish ? ` · ${tw('players.goldfish', { life: fish.life })}${fish.poison ? ` (${tw('players.poison', { n: fish.poison })})` : ''}${fishCmdr ? ` · ${tw('rulesBar.cmdr', { n: fishCmdr })}` : ''}` : ''}
       </Text>
@@ -214,7 +217,7 @@ export function TurnButtons({ state, rules, small = true, compact, stacked, sett
         <TurnButton big compact={compact} stacked={stacked} primary={!plain} called={called} label={notMyTurn ? tw('bar.pass') : tw('bar.nextStep')} sub={notMyTurn ? undefined : nextStepSub(state.step)} onPress={pass} disabled={blocked || over} />
       );
   // With a lifted card's buttons in the bar there is no room for the setting too (UX-06: "N…").
-  const setting = table && !plain && withSetting ? <PassSetting rules={rules} compact={compact} stacked={stacked} resting={!!passTurn?.on || (state.activeSeat === SEAT && snap.endingTurn === state.turn)} /> : null;
+  const setting = table && !plain && withSetting ? <PassSetting rules={rules} compact={compact} stacked={stacked} resting={!!passTurn?.on || (state.activeSeat === SEAT && snap.endingTurn === state.turn)} ending={state.activeSeat === SEAT && snap.endingTurn === state.turn} /> : null;
   const confirm = (
       <Panel visible={confirmEnd} title={tw('endTurn.title')} subtitle={tw('endTurn.sub', { step: state.step ? stepName(state.step) : '' })} onClose={() => setConfirmEnd(false)}>
         <Row primary label={tw('endTurn.yes')} onPress={() => { setConfirmEnd(false); rules.act({ kind: 'advance', seat: SEAT, until: 'next_turn' }); }} />
@@ -246,14 +249,16 @@ export function resolveOneByOne(state: TableState, snap: RulesControls['snap']):
   return state.players.length > 1 && snap.flow === 'auto' && snap.stack.items.length > 1 && snap.stack.priority === SEAT && !snap.pending;
 }
 
-type PassMode = 'respond' | 'casts' | 'targeted' | 'next' | 'could' | 'all';
+/** The standing choices, one at a time. "Hold next priority" (`nextHeld`) and "Hold before the turn ends" go on top of any of them. */
+type PassMode = 'respond' | 'casts' | 'targeted' | 'could' | 'all';
 /** The modes that are a raised hand, not a pass level. */
-const isHold = (m: PassMode): m is 'next' | 'could' | 'all' => m === 'next' || m === 'could' || m === 'all';
+const isHold = (m: PassMode): m is 'could' | 'all' => m === 'could' || m === 'all';
+/** "Hold next priority (once)" is waiting for its stop. */
+const nextHeld = (snap: RulesControls['snap']): boolean => !!snap.holds?.includes(SEAT);
 
-/** This seat's pass setting as one word: a raised hand first, else the pass level. */
+/** This seat's standing choice as one word: a standing hold first, else the pass level. */
 export function passMode(snap: RulesControls['snap'], seat: SeatId = SEAT): PassMode {
   if ((snap.holdAll ?? []).includes(seat)) return 'all';
-  if ((snap.holds ?? []).includes(seat)) return 'next';
   if ((snap.holdCould ?? []).includes(seat)) return 'could';
   const level = passLevelOf(snap, seat);
   return level === 'computer' ? 'respond' : level; // (the computer's own level is never a person's)
@@ -264,28 +269,34 @@ export function passMode(snap: RulesControls['snap'], seat: SeatId = SEAT): Pass
  * above it with the current one marked. "Until something targets me" needs the table's auto-pass.
  */
 /** The pass setting as an icon, for a narrow bar (its name stays in the accessibility label and the pop-up). */
-const PASS_ICON: Record<PassMode, React.ComponentProps<typeof Feather>['name']> = { respond: 'zap', casts: 'fast-forward', targeted: 'crosshair', next: 'pause', could: 'help-circle', all: 'pause-circle' };
+const PASS_ICON: Record<PassMode | 'next', React.ComponentProps<typeof Feather>['name']> = { respond: 'zap', casts: 'fast-forward', targeted: 'crosshair', next: 'pause', could: 'help-circle', all: 'pause-circle' };
 
-function PassSetting({ rules, compact, stacked, resting }: { /** "Pass this turn" or End turn is running: Hold every priority (or when I could answer) is on, and counts again after this turn. */ resting?: boolean; rules: RulesControls; compact?: boolean; stacked?: boolean }) {
+function PassSetting({ rules, compact, stacked, resting, ending }: { /** Their own End turn is running: it goes past "Hold before the turn ends" too. */ ending?: boolean; /** "Pass this turn" or End turn is running: Hold every priority (or when I could answer) is on, and counts again after this turn. */ resting?: boolean; rules: RulesControls; compact?: boolean; stacked?: boolean }) {
   const styles = useThemedStyles(createStyles);
   const { theme } = useTheme();
   const [open, setOpen] = useState(false);
   const { snap } = rules;
   const mode = passMode(snap);
-  const paused = !!resting && (mode === 'all' || mode === 'could');
+  const next = nextHeld(snap);
+  const end = snap.holdEnd?.[String(SEAT)];
+  const paused = !!resting && isHold(mode);
   const flow = snap.flow === 'auto';
   const level = passLevelOf(snap, SEAT);
   const choose = (m: PassMode) => {
     setOpen(false);
     if (m === mode) return;
     if (isHold(m)) { rules.act({ kind: 'hold', seat: SEAT, mode: m }); return; }
-    // A level: any raised hand comes down, then the level is set.
-    if (isHold(mode)) rules.act({ kind: 'hold', seat: SEAT, on: false });
+    // A level: the standing hold comes down (a Hold next stays), then the level is set.
+    if (isHold(mode)) rules.act({ kind: 'hold', seat: SEAT, on: false, mode });
     if (m !== level) rules.act({ kind: 'pass_level', seat: SEAT, level: m });
   };
   // "Stop when I could respond" reads the hand: only against the computer (rules.local), where nobody learns it from the wait.
   // (Hold when I could answer picks among the stops the table's auto-pass would skip: without it there is nothing to add.)
-  const options: PassMode[] = !flow ? ['casts', 'next', 'all'] : [...(rules.local || level === 'respond' ? ['respond' as const] : []), 'targeted', 'casts', 'next', 'could', 'all'];
+  const options: (PassMode | 'next')[] = !flow ? ['casts', 'next', 'all'] : ['targeted', 'casts', 'next', 'could', 'all', ...(rules.local || level === 'respond' ? ['respond' as const] : [])];
+  const chooseNext = () => { setOpen(false); rules.act({ kind: 'hold', seat: SEAT, mode: 'next', ...(next ? { on: false } : {}) }); };
+  /** What is on, in words: the one stop first, the standing choice, the end of the turn. */
+  const said = [next ? tw('pass.next') : '', tw(`pass.${mode}`), paused ? tw('pass.allPausedHint') : '', end ? tw(end === 'once' ? 'pass.endOnceA11y' : 'pass.endAlwaysA11y') : ''].filter(Boolean).join('. ');
+  const face = next ? 'next' : mode;
   const insets = useSafeAreaInsets();
   const { height: winH } = useWindowDimensions();
   return (
@@ -301,26 +312,49 @@ function PassSetting({ rules, compact, stacked, resting }: { /** "Pass this turn
           </View>
           {/* Taller than a small phone in Spanish: the options scroll under the title. */}
           <ScrollView style={styles.scroller} contentContainerStyle={styles.passPopList}>
-          {options.map((m) => (
-            <Pressable key={m} onPress={() => choose(m)} accessibilityRole="button" accessibilityState={{ selected: m === mode }} accessibilityLabel={tw(`pass.${m}`)}
-              style={({ pressed }) => [styles.passRow, m === mode && styles.passRowOn, pressed && styles.pressed]}>
-              <Feather name={m === mode ? 'check' : 'circle'} size={14} color={m === mode ? theme.colors.accent.primary : theme.colors.text.muted} />
-              <View style={{ flex: 1 }}>
-                <Text style={styles.passRowText}>{tw(`pass.${m}`)}</Text>
-                <Text style={styles.hint}>{tw(paused && m === mode ? 'pass.allPausedHint' : `pass.${m}Hint`)}</Text>
-              </View>
-            </Pressable>
+          {options.map((m) => m === 'next'
+            ? <PassRow key={m} box on={next} label={tw('pass.next')} hint={tw('pass.nextHint')} onPress={chooseNext} />
+            : <PassRow key={m} on={m === mode} label={tw(`pass.${m}`)} hint={tw(paused && m === mode ? 'pass.allPausedHint' : m === 'casts' && m === mode ? 'pass.castsWarn' : `pass.${m}Hint`)} warn={m === 'casts' && m === mode} onPress={() => choose(m)} />)}
+          {/* Apart from the list above, whatever is picked there. It stays open: the check shows what was set. */}
+          <View style={styles.passRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.passRowText}>{tw('pass.end')}</Text>
+              <Text style={styles.hint}>{tw(end && ending ? 'pass.endPausedHint' : 'pass.endHint')}</Text>
+            </View>
+          </View>
+          {(['once', 'always'] as const).map((when) => (
+            <PassRow key={when} box on={end === when} label={tw(when === 'once' ? 'pass.endOnce' : 'pass.endAlways')} hint={tw(when === 'once' ? 'pass.endOnceHint' : 'pass.endAlwaysHint')} a11y={tw(when === 'once' ? 'pass.endOnceA11y' : 'pass.endAlwaysA11y')}
+              onPress={() => rules.act({ kind: 'hold_end', seat: SEAT, when: end === when ? 'off' : when })} />
           ))}
           </ScrollView>
         </View>
       </Modal>
-      <Pressable onPress={() => setOpen((o) => !o)} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={tw('pass.a11y', { mode: paused ? `${tw(`pass.${mode}`)}. ${tw('pass.allPausedHint')}` : tw(`pass.${mode}`) })} testID="pass-setting"
-        style={({ pressed }) => [styles.passSeg, compact && styles.passSegCompact, stacked && styles.passSegStacked, isHold(mode) && styles.passSegHold, open && styles.passSegOpen, pressed && styles.pressed]}>
+      <Pressable onPress={() => setOpen((o) => !o)} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={tw('pass.a11y', { mode: said })} testID="pass-setting"
+        style={({ pressed }) => [styles.passSeg, compact && styles.passSegCompact, stacked && styles.passSegStacked, (next || isHold(mode)) && styles.passSegHold, open && styles.passSegOpen, pressed && styles.pressed]}>
         {/* The setting's name is always on the button (Gabo: only an arrow showed); compact: its icon above it. */}
-        {compact ? <Feather name={PASS_ICON[mode]} size={13} color={theme.colors.text.primary} testID="pass-setting-icon" /> : <Feather name="chevron-up" size={14} color={theme.colors.text.primary} />}
-        <Text style={[styles.passSegText, compact && styles.passSegTextCompact]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75} testID="pass-setting-name">{tw(paused ? `pass.face.${mode}Paused` : `pass.face.${mode}`)}</Text>
+        <View style={styles.passSegIcons}>
+          {compact ? <Feather name={PASS_ICON[face]} size={13} color={theme.colors.text.primary} testID="pass-setting-icon" /> : <Feather name="chevron-up" size={14} color={theme.colors.text.primary} />}
+          {end ? <Feather name="sunset" size={12} color={theme.colors.priority} /> : null}
+        </View>
+        <Text style={[styles.passSegText, compact && styles.passSegTextCompact]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75} testID="pass-setting-name">{tw(paused && !next ? `pass.face.${mode}Paused` : `pass.face.${face}`)}</Text>
       </Pressable>
     </View>
+  );
+}
+
+/** One line of the pass settings: a round mark for one of the list, a box for what goes on top of it. */
+function PassRow({ on, box, label, hint, warn, a11y, onPress }: { on: boolean; box?: boolean; label: string; hint: string; warn?: boolean; a11y?: string; onPress: () => void }) {
+  const styles = useThemedStyles(createStyles);
+  const { theme } = useTheme();
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={a11y ?? label}
+      style={({ pressed }) => [styles.passRow, on && styles.passRowOn, pressed && styles.pressed]}>
+      <Feather name={on ? (box ? 'check-square' : 'check') : box ? 'square' : 'circle'} size={14} color={on ? theme.colors.accent.primary : theme.colors.text.muted} />
+      <View style={{ flex: 1 }}>
+        <Text style={styles.passRowText}>{label}</Text>
+        <Text style={[styles.hint, warn && { color: theme.colors.status.warning }]}>{hint}</Text>
+      </View>
+    </Pressable>
   );
 }
 
@@ -1964,6 +1998,7 @@ const createStyles = (t: AppTheme) => ({
   turn: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, flexShrink: 0 },
   turnBtn: { minWidth: 54, maxWidth: 76, height: 52, paddingHorizontal: 6, borderRadius: 12, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.strong },
   passSeg: { width: 58, paddingHorizontal: 3, height: 52, borderRadius: 12, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 2, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.strong },
+  passSegIcons: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 2 },
   passSegCompact: { width: 50, paddingHorizontal: 1 },
   passSegTextCompact: { fontSize: 11 },
   passSegStacked: { width: '100%' as const },

@@ -32,8 +32,8 @@ function nextStepWord(step: Step, overlay?: RulesOverlay): string {
   return after ? tw('label.next', { step: stepName(after) }) : tw('label.nextTurn');
 }
 
-/** Every seat with a hand raised, for one priority, for all of them, or where they could answer (public). */
-const raisedHands = (snap: ReturnType<typeof snapshotOf>) => [...new Set([...(snap?.holds ?? []), ...(snap?.holdAll ?? []), ...(snap?.holdCould ?? [])])];
+/** Every seat with a hand raised, for one priority, for all of them, where they could answer, or before the turn ends (public). */
+const raisedHands = (snap: ReturnType<typeof snapshotOf>) => [...new Set([...(snap?.holds ?? []), ...(snap?.holdAll ?? []), ...(snap?.holdCould ?? []), ...Object.keys(snap?.holdEnd ?? {}).map(Number)])];
 
 /** The words of the two pills (null: none), for a table game seen from seat 0. */
 export function turnLabelWords(state: TableState): { turn: string | null; acting: string | null; step: string | null } {

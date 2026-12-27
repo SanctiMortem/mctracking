@@ -17,7 +17,7 @@ const controls = (g: LiveTable, act = jest.fn()) => ({ snap: g.snap, act, catalo
 const table = () => new LiveTable(CARDS, [['Heal'], []]).act({ kind: 'start', flow: 'auto' });
 const Bars = ({ g, c }: { g: LiveTable; c: RulesControls }) => <><RulesBar state={g.t} rules={c} onStack={() => {}} /><TurnButtons state={g.t} rules={c} /></>;
 
-it('the segment names the setting (Until targeted, the default); a tap pops the four settings with it marked; picking one sends it and closes', () => {
+it('the segment names the setting (Until targeted, the default); a tap pops the settings with it marked; picking one sends it and closes', () => {
   const g = table();
   const act = jest.fn();
   render(<Bars g={g} c={controls(g, act)} />);
@@ -25,7 +25,7 @@ it('the segment names the setting (Until targeted, the default); a tap pops the 
   expect(screen.queryByTestId('pass-pop')).toBeNull();
   fireEvent.press(screen.getByTestId('pass-setting'));
   expect(screen.getByTestId('pass-pop')).toBeTruthy();
-  const rows = ['Pass until something targets me (default)', 'Pass all casts and triggers, even aimed at me', 'Hold next priority (once, then back to your setting)', 'Hold every priority'];
+  const rows = ['Pass until something targets me', 'Pass everything, even aimed at me', 'Hold next priority (once)', 'Hold every priority'];
   for (const r of rows) expect(screen.getByLabelText(r)).toBeTruthy();
   expect(screen.getByLabelText(rows[0]).props.accessibilityState?.selected).toBe(true);
   expect(screen.getByLabelText(rows[3]).props.accessibilityState?.selected).toBe(false);
@@ -46,8 +46,8 @@ it('the face follows the setting; from a hold, the level rows lower the hand (an
   expect(screen.getByText('Hold all')).toBeTruthy();
   expect(screen.getByText(/Holding every priority/)).toBeTruthy();
   fireEvent.press(screen.getByTestId('pass-setting'));
-  fireEvent.press(screen.getByLabelText('Pass all casts and triggers, even aimed at me'));
-  expect(act.mock.calls).toEqual([[{ kind: 'hold', seat: 0, on: false }], [{ kind: 'pass_level', seat: 0, level: 'casts' }]]);
+  fireEvent.press(screen.getByLabelText('Pass everything, even aimed at me'));
+  expect(act.mock.calls).toEqual([[{ kind: 'hold', seat: 0, on: false, mode: 'all' }], [{ kind: 'pass_level', seat: 0, level: 'casts' }]]);
   v.unmount();
   const n = table().act({ kind: 'hold', seat: 0, mode: 'next' });
   const v2 = render(<Bars g={n} c={controls(n)} />);
@@ -89,7 +89,7 @@ it('Hold when I could answer: picked in the same control, shown for as long as i
   expect(screen.getByText(/Holding when you could answer/)).toBeTruthy();
   fireEvent.press(screen.getByTestId('pass-setting'));
   expect(screen.getByText(/may guess from the pause/)).toBeTruthy();
-  fireEvent.press(screen.getByLabelText('Pass until something targets me (default)'));
+  fireEvent.press(screen.getByLabelText('Pass until something targets me'));
   expect(g.snap.holdCould).toBeUndefined();
 });
 
@@ -137,4 +137,56 @@ it('a narrow phone (Gabo, playing the computer): the bar goes compact — the pa
   expect(screen.getByText('to combat')).toBeTruthy();
   fireEvent.press(screen.getByTestId('pass-setting'));
   expect(screen.getByTestId('pass-pop')).toBeTruthy();
+});
+
+it("the owner's list, in his order, then the end of the turn; against the computer its own setting after them", () => {
+  const g = table();
+  const v = render(<Bars g={g} c={controls(g)} />);
+  const five = ['Pass until something targets me', 'Pass everything, even aimed at me', 'Hold next priority (once)', 'Hold when I could answer', 'Hold every priority'];
+  const ends = ['Hold before the turn ends: once', 'Hold before the turn ends: always'];
+  const rows = () => screen.getAllByRole('button').map((b) => b.props.accessibilityLabel as string).filter((l) => /^(Pass until|Pass everything|Hold |Stop when)/.test(l));
+  fireEvent.press(screen.getByTestId('pass-setting'));
+  expect(rows()).toEqual([...five, ...ends]);
+  v.unmount();
+  render(<Bars g={g} c={{ ...controls(g), local: true } as RulesControls} />);
+  fireEvent.press(screen.getByTestId('pass-setting'));
+  expect(rows()).toEqual([...five, 'Stop when I could respond (default against the computer)', ...ends]);
+});
+
+it('what is on is what it shows: the choice, a Hold next on top of it, and the end of the turn, each set and taken back by itself', () => {
+  const g = table().act({ kind: 'pass_level', seat: 0, level: 'casts' });
+  const act = jest.fn((a) => { g.act(a); return true; });
+  const v = render(<Bars g={g} c={controls(g, act)} />);
+  const again = () => v.rerender(<Bars g={g} c={controls(g, act)} />);
+  const open = () => { if (!screen.queryByTestId('pass-pop')) fireEvent.press(screen.getByTestId('pass-setting')); };
+  const tap = (l: string) => { open(); fireEvent.press(screen.getByLabelText(l)); again(); };
+  const on = () => { open(); return screen.getAllByRole('button').filter((b) => b.props.accessibilityState?.selected).map((b) => b.props.accessibilityLabel); };
+  const ALL = 'Pass everything, even aimed at me', NEXT = 'Hold next priority (once)', ONCE = 'Hold before the turn ends: once', ALWAYS = 'Hold before the turn ends: always';
+  expect(on()).toEqual([ALL]);
+  expect(screen.getByText(/You give up your responses/)).toBeTruthy();
+  tap(NEXT);
+  expect(screen.getByTestId('pass-setting-name').props.children).toBe('Hold 1');
+  tap(ONCE);
+  expect(screen.getByTestId('pass-pop')).toBeTruthy(); // stays open: the check is what it answers with
+  expect(on()).toEqual([ALL, NEXT, ONCE]);
+  expect(screen.getByTestId('pass-setting').props.accessibilityLabel).toMatch(/Hold next priority.*Pass everything.*turn ends: once/);
+  expect(screen.getByText(/Holding before the turn ends, once/)).toBeTruthy();
+  tap(ALWAYS);
+  expect(g.snap.holdEnd).toEqual({ 0: 'always' });
+  // Another choice from the list: the Hold next and the end of the turn stay.
+  tap('Hold every priority');
+  expect(on()).toEqual([NEXT, 'Hold every priority', ALWAYS]);
+  tap('Pass until something targets me');
+  expect(on()).toEqual(['Pass until something targets me', NEXT, ALWAYS]);
+  tap(NEXT);
+  tap(ALWAYS);
+  expect(on()).toEqual(['Pass until something targets me']);
+  expect([g.snap.holds, g.snap.holdEnd]).toEqual([undefined, undefined]);
+});
+
+it("another player's hold before the turn ends is a raised hand like any other", () => {
+  const g = table().act({ kind: 'hold_end', seat: 1, when: 'always' });
+  render(<Bars g={g} c={controls(g)} />);
+  expect(screen.getByText(/Hand raised: /)).toBeTruthy();
+  expect(screen.queryByText(/before each turn ends/)).toBeNull();
 });

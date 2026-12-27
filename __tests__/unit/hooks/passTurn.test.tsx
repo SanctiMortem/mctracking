@@ -208,3 +208,27 @@ it('the button sits where End turn is and says it is passing; the pass setting s
   v.rerender(<TurnButtons state={g.t} rules={p.build()} passTurn={p.now()} />);
   expect(screen.getByTestId('pass-setting-name').props.children).toBe('Hold all');
 });
+
+it('Hold before the turn ends still stops him under it, once everything else went by; Hold every priority under both', () => {
+  const g = anasTurn();
+  g.act({ kind: 'hold', seat: 0, mode: 'all' }).act({ kind: 'hold_end', seat: 0, when: 'once' });
+  const p = phone(g);
+  p.tap();
+  for (let i = 0; i < 20 && g.t.step !== 'end'; i++) { const q = g.snap.pending; if (q) g.act({ kind: 'answer', seat: q.seat, answer: [] }); else if (g.snap.stack.priority === 1) g.act({ kind: 'pass', seat: 1 }); p.sync(); }
+  if (g.snap.stack.priority === 1) g.act({ kind: 'pass', seat: 1 });
+  p.sync();
+  expect([g.t.step, g.t.activeSeat, g.snap.stack.priority]).toEqual(['end', 1, 0]);
+  expect(passTurnStop(g.t, g.snap)).toBe('end');
+  expect(p.now()).toMatchObject({ on: true, passing: false });
+  g.act({ kind: 'pass', seat: 0 });
+  expect(g.t.activeSeat).toBe(0);
+  expect([g.snap.holdEnd, g.snap.holdAll]).toEqual([undefined, [0]]);
+});
+
+it('Hold next over Hold every priority: only the first comes down with the tap', () => {
+  const g = anasTurn();
+  g.act({ kind: 'hold', seat: 0, mode: 'all' }).act({ kind: 'hold', seat: 0, mode: 'next' });
+  const p = phone(g);
+  p.tap();
+  expect([g.snap.holds, g.snap.holdAll]).toEqual([undefined, [0]]);
+});

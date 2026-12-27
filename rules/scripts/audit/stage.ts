@@ -64,9 +64,9 @@ export class Stage extends Scene {
     try {
       const rng = (this as unknown as { rng?: () => number }).rng ?? fixedRolls(20, 1, 1, 1);
       // The scenes were written when a plain Pass turned "Hold: All" into one last "Hold: Next" (until 2026-12-26); now it
-      // stays on. They go on as written: the player picks Hold next, then passes.
-      const turned = a.kind === 'pass' && !a.keep && this.snap?.holdAll?.includes(a.seat) ? rulesStep(this.t, { kind: 'hold', seat: a.seat, mode: 'next' }, this.behaviourOf, rng) : null;
-      const events = turned && !turned.error ? turned.events : [];
+      // stays on. They go on as written: the player picks Hold next, lowers Hold: All, then passes.
+      const turned = a.kind === 'pass' && !a.keep && this.snap?.holdAll?.includes(a.seat) ? ([{ mode: 'next' }, { on: false, mode: 'all' }] as const).reduce<TableEvent[]>((done, how) => [...done, ...rulesStep(done.reduce(apply, this.t), { kind: 'hold', seat: a.seat, ...how }, this.behaviourOf, rng).events], []) : [];
+      const events = turned;
       r = rulesStep(events.reduce(apply, this.t), a, this.behaviourOf, rng);
       if (events.length && !r.error) r = { ...r, events: [...events, ...r.events] };
     } catch (err) { this.crashed = `${label}: ${(err as Error).message}`; this.say_(`! CRASH ${this.crashed}`); return false; }

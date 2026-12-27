@@ -55,12 +55,11 @@ describe('their own Pass', () => {
     expect([...g.snap.holdAll!].sort()).toEqual([0, 1, 2]);
   });
 
-  it('only their own choice ends it: lowering it, or Hold next in its place', () => {
+  it('only their own choice ends it: Hold next goes on top of it, lowering it ends both', () => {
     const g = start([[], []]);
     g.act({ kind: 'hold', seat: 1, mode: 'all' });
     g.act({ kind: 'hold', seat: 1, mode: 'next' });
-    expect([g.snap.holdAll, g.snap.holds]).toEqual([undefined, [1]]);
-    g.act({ kind: 'hold', seat: 1, mode: 'all' });
+    expect([g.snap.holdAll, g.snap.holds]).toEqual([[1], [1]]);
     g.act({ kind: 'hold', seat: 1, on: false });
     expect([g.snap.holdAll, g.snap.holds]).toEqual([undefined, undefined]);
   });

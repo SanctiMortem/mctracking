@@ -1238,7 +1238,9 @@
       "you": "You'll get a stop at your next priority",
       "others": "Hand raised: {{names}}",
       "youAll": "Holding every priority",
-      "youCould": "Holding when you could answer"
+      "youCould": "Holding when you could answer",
+      "youEndOnce": "Holding before the turn ends, once",
+      "youEnd": "Holding before each turn ends"
     },
     "bar": {
       "passTurn": "Pass this turn",
@@ -1365,14 +1367,14 @@
     },
     "pass": {
       "title": "When the game passes for you",
-      "casts": "Pass all casts and triggers, even aimed at me",
-      "castsHint": "Stops only on your turn, when you're attacked and when you must answer",
+      "casts": "Pass everything, even aimed at me",
+      "castsHint": "Stops only on your turn and when the game asks you something, like blocks",
       "respond": "Stop when I could respond (default against the computer)",
       "respondHint": "Stops for an opponent's spell or ability whenever you hold or have something you could use at instant speed (free and alternative costs count); also when targeted",
-      "targeted": "Pass until something targets me (default)",
-      "targetedHint": "Also stops when a spell or ability targets you or your things",
-      "next": "Hold next priority (once, then back to your setting)",
-      "nextHint": "Stops for you once, even if the game would pass",
+      "targeted": "Pass until something targets me",
+      "targetedHint": "The default at a table. Also stops when a spell or ability targets you or your things, and when you're attacked",
+      "next": "Hold next priority (once)",
+      "nextHint": "Stops for you once, then back to the setting you picked",
       "could": "Hold when I could answer",
       "couldHint": "Stops at any priority, in every step, where you have a spell or ability you could use, with the mana for it. The others may guess from the pause that you have an answer",
       "all": "Hold every priority",
@@ -1388,7 +1390,17 @@
         "allPaused": "Hold all (paused)",
         "could": "If I can answer",
         "couldPaused": "If I can (paused)"
-      }
+      },
+      "castsWarn": "You give up your responses: spells, triggers and attacks aimed at you go by without a stop. Blocks and choices are still asked",
+      "end": "Hold before the turn ends",
+      "endHint": "Stops for you in the end step of every player's turn, yours too, whatever is picked above",
+      "endPausedHint": "On, but you ended this turn, so it goes by. It stops for you again after it",
+      "endOnce": "Once",
+      "endOnceHint": "At the next end step, then it turns off",
+      "endAlways": "Always",
+      "endAlwaysHint": "Every turn, until you turn it off",
+      "endOnceA11y": "Hold before the turn ends: once",
+      "endAlwaysA11y": "Hold before the turn ends: always"
     },
     "mayPlay": {
       "one_cast": "You may cast {{name}}",

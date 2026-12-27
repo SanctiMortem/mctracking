@@ -280,24 +280,24 @@ don't shorten it (judges' council 2026-12-24, turn-08).
 **One control.** There is no separate Hold button. The big Pass button is the one tap; a small
 chevron segment beside it shows the current setting (*Auto*, *Target*, *Hold 1*, *Hold all*). A tap
 on the segment pops the settings up above it, the same way the zones button pops the piles, with
-the current one marked:
+the current one marked (**the list as it is now, and what goes on top of what: §9.3**):
 - *Pass until something targets me* (the default since 2026-12-12, also when `pass_level` is absent;
   `pass_level` `targeted`: stop when the top of the stack targets the player, a permanent of theirs or a
   spell of theirs, and isn't theirs). Only offered when the table runs the auto-pass. It became the
   default after Gabo got no chance to answer a bounce spell aimed at his commander while holding a free
   Deflecting Swat (§2.2 had "Something targets me: Always" from the start; phase 1 had made it opt-in);
-- *Pass all casts and triggers, even aimed at me* (`pass_level` `casts`, now stored explicitly);
+- *Pass everything, even aimed at me* (`pass_level` `casts`, stored explicitly; since 2026-12-27 attacks on them too, §9.3);
 - *Stop when I could respond* (`pass_level` `respond`): also stop whenever an opponent's spell or ability
   is on the stack and the player could do something at instant speed (the full `canAct`, which reads the
   hand; any instant or flash card counts, free and alternative costs included; mana is not checked, so
   it errs toward stopping). It leaks the hand through the wait, so the app offers it only in a game
   against the computer (`RulesControls.local`), where it is the default, set for seat 0 by
   `useRulesEngine` when the game has no setting yet (saved games too);
-- *Hold next priority* (`hold` with `mode: 'next'`): stops at the player's very next priority, then
-  is used up;
+- *Hold next priority (once)* (`hold` with `mode: 'next'`): stops at the player's very next priority, then
+  is used up; since 2026-12-27 it goes on top of the standing choice instead of taking its place;
 - *Hold every priority* (`hold` with `mode: 'all'`): stops at every priority, until the player picks another
   setting themself (2026-12-26). No pass and no shortcut lowers it.
-Picking a level from a hold lowers the hand first. A raised hand is public as before (the step line
+Picking a level from a standing hold lowers that hold first. A raised hand is public as before (the step line
 says "Holding every priority" / "Hand raised: …").
 
 **Pass** passes that one priority and nothing else. Under *Hold every priority* the hold is still on at the
@@ -359,7 +359,7 @@ it stops.
 - **No second legality check.** `rules/engine/couldAnswer.ts` asks what greys the phone's own buttons: `timingProblem`,
   then the mana (`spellCost` / `activationTotal` against `coverOf`), then `cantDo` (other costs, a legal target).
 - It is kept like *Hold every priority*: their own Pass, *Pass this turn*, *End turn* and being away work the same
-  way. One hold at a time: picking another takes its place.
+  way. One standing hold at a time: picking *Hold every priority* takes its place (*Hold next* goes on top, §9.3).
 - What targets or attacks them still stops as without it. While it is on, *Stop when I could respond* counts as *Pass
   until something targets me*, or it would stop for spells the player has no mana for.
 - **What it gives away.** It reads the hand, so a pause can tell the other players that this one may have an answer,
@@ -367,6 +367,64 @@ it stops.
   public like the others.
 - Needs the table server that knows it: an older one takes `mode: 'could'` for lowering the hand, and the control, which
   shows the server's value, goes back to the pass level.
+
+### 9.3 The owner's list (2026-12-27)
+
+The control offers exactly this, in this order. 1, 2, 4 and 5 are **standing choices**, one at a time; 3 goes on top of
+whichever is picked; the end of the turn is apart from all of them.
+
+| | In the control | State | Stops for the player |
+|---|---|---|---|
+| 1 | Pass until something targets me (default) | `passLevel` `targeted` or absent | the list below |
+| 2 | Pass everything, even aimed at me | `passLevel` `casts` | their own turn and questions only |
+| 3 | Hold next priority (once) | `holds` | the very next priority, then back to 1, 2, 4 or 5 |
+| 4 | Hold when I could answer | `holdCould` | §9.2 |
+| 5 | Hold every priority | `holdAll` | every priority |
+| – | Hold before the turn ends: once / always | `holdEnd` (`endStop`) | every player's end step, below |
+
+*Stop when I could respond* (`respond`) isn't on his list: it stays where it was, against the computer only (its default
+there), as a last row. The computer's own level (`computer`) is never shown.
+
+**What 1 stops for.** A spell or ability on top of the stack aimed at them, a permanent of theirs or a spell of theirs.
+Attacked (or a planeswalker or battle of theirs), with a card in hand or something usable on the table: before blocks,
+after blocks, between first-strike and regular damage. Their own main phases with an empty stack; their own other steps
+where something of theirs in public could be used; after blocks on their own attack with a card in hand (ninjutsu decks
+too); upkeep or draw while they have mana that would be lost. Right after they cast, activate or take a special action;
+the next item after *Resolve* (§9.1). Every question.
+
+**What 2 gives up.** Everything another player does goes by, attacks included (until 2026-12-27 being attacked still
+stopped them before blocks and between the damage steps). Questions are not priority and are never skipped: **declaring
+blockers is still asked**, never answered "no blocks" for them, and so are targets, payments and choices. Their own turn
+is as in 1, less the stop after blocks. While it is picked its row says so in the warning colour.
+
+**One at a time, really.** An earlier 2 doesn't count under 4 or 5 (`levelOf`): what targets them stops, also while the
+hold is paused. The stored `passLevel` isn't touched.
+
+**Hold next on top.** `hold` with `mode: 'next'` leaves `holdAll` / `holdCould` on; `on: false` with a `mode` lowers that
+one, without a `mode` all three, as older apps send it. A second tap on the row takes it back.
+
+**Hold before the turn ends** (`hold_end`, `when` `once` / `always` / `off`).
+- *Where:* the end step, at that player's priority with an empty stack (`endHold`, in `holding`). So the "at the beginning
+  of the end step" triggers have been put on the stack and resolved. If somebody acts after the player passed, they get
+  priority again before the step can end (117.4, 500.2) and the stop comes again, so it is always the last moment.
+  Not the cleanup step: nobody normally gets priority there (514.3).
+- *Once* lasts for that whole end step (they may cast, resolve, and cast again) and is off when the step is over
+  (`endStop` marks who was stopped). Picked at the very stop it gives, it is for the next end step.
+- *On top of* 1 to 5. *Pass this turn* stops there too, still on: this hold was picked for just that moment. Only their
+  own *End turn* goes past it (they said the turn is over); a *once* then waits for the next player's end step. Another
+  player's *End turn* stops for them.
+- *Away:* as the other holds. The table waits there; once the host passes for them it stops nobody until they are back,
+  and a *once* whose stop the host passed is given back.
+- *Public,* a raised hand like the others: the app shows the other players only that. It says nothing of the hand: it stops whatever they hold.
+
+**Shortcuts.** *Pass this turn* and *End turn* keep their button beside Pass, outside the list: they rest 4 and 5 for the turn (*paused*) and never change what is picked.
+
+**Versions.** `hold_end` is its own action because an older table server takes an unknown `hold` mode for lowering the
+hand; it refuses an unknown action and nothing is lost. So: table server first, then the app. An older app on the new
+server keeps its holds and doesn't show or touch `holdEnd`; if it picks *Hold next* over *Hold every priority*, the
+latter now stays on.
+
+Tests: `priorityOptions`, `serverHoldAway`, `holdReturn`, `holdPassBar`, `passTurn`.
 
 ### 9.1 Resolve one at a time (2026-12-22)
 

@@ -1238,7 +1238,9 @@
       "you": "Tendrás una parada en tu próxima prioridad",
       "others": "Mano levantada: {{names}}",
       "youAll": "Reteniendo cada prioridad",
-      "youCould": "Reteniendo cuando puedas responder"
+      "youCould": "Reteniendo cuando puedas responder",
+      "youEndOnce": "Reteniendo antes de que acabe el turno, una vez",
+      "youEnd": "Reteniendo antes de que acabe cada turno"
     },
     "bar": {
       "passTurn": "Pasar turno",
@@ -1365,14 +1367,14 @@
     },
     "pass": {
       "title": "Cuándo el juego pasa por ti",
-      "casts": "Pasar todos los hechizos y disparos, aunque me apunten",
-      "castsHint": "Para solo en tu turno, cuando te atacan y cuando debes responder",
+      "casts": "Pasar todo, aunque me apunte",
+      "castsHint": "Para solo en tu turno y cuando el juego te pregunta algo, como los bloqueos",
       "respond": "Parar cuando pueda responder (por defecto contra la computadora)",
       "respondHint": "Para ante un hechizo o habilidad del rival cuando tienes algo que podrías usar a velocidad de instantáneo (cuentan los costos gratis y alternativos); también si te apuntan",
-      "targeted": "Pasar hasta que algo me haga objetivo (por defecto)",
-      "targetedHint": "También para cuando un hechizo o habilidad te hace objetivo a ti o a tus cosas",
-      "next": "Retener la próxima prioridad (una vez, luego vuelve a tu ajuste)",
-      "nextHint": "Para por ti una vez, aunque el juego pasaría",
+      "targeted": "Pasar hasta que algo me haga objetivo",
+      "targetedHint": "Lo normal en una mesa. También para cuando un hechizo o habilidad te hace objetivo a ti o a tus cosas, y cuando te atacan",
+      "next": "Retener la próxima prioridad (una vez)",
+      "nextHint": "Para por ti una vez y luego vuelve al ajuste que elegiste",
       "could": "Retener cuando podría responder",
       "couldHint": "Para en cualquier prioridad, en cada paso, donde tengas un hechizo o habilidad que podrías usar, con el maná para pagarlo. Por la pausa, los demás pueden adivinar que tienes una respuesta",
       "all": "Retener cada prioridad",
@@ -1388,7 +1390,17 @@
         "allPaused": "Siempre (en pausa)",
         "could": "Si puedo responder",
         "couldPaused": "Si puedo (en pausa)"
-      }
+      },
+      "castsWarn": "Renuncias a responder: hechizos, disparos y ataques contra ti pasan sin parar. Los bloqueos y las elecciones sí se te preguntan",
+      "end": "Retener antes de que acabe el turno",
+      "endHint": "Para por ti en el paso final del turno de cada jugador, también el tuyo, sea cual sea el ajuste de arriba",
+      "endPausedHint": "Activado, pero terminaste este turno, así que pasa. Después vuelve a parar por ti",
+      "endOnce": "Una vez",
+      "endOnceHint": "En el próximo paso final, y luego se apaga",
+      "endAlways": "Siempre",
+      "endAlwaysHint": "Cada turno, hasta que lo apagues",
+      "endOnceA11y": "Retener antes de que acabe el turno: una vez",
+      "endAlwaysA11y": "Retener antes de que acabe el turno: siempre"
     },
     "mayPlay": {
       "one_cast": "Puedes lanzar {{name}}",
