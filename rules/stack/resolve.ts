@@ -1379,6 +1379,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   const milledNow: string[] = [];
   /** What this resolution destroyed. */
   let destroyedNow: string[] = [];
+  /** All that `exiled_this_way` counts, tokens too. */
+  const exiledSo: string[] = [];
   /** The cards this resolution itself drew. */
   const drawnNow = new Set<string>();
   /** Where this resolution put cards so far (the table shows it only once it is done). Here because the first question may come before anything is done. */
@@ -1816,7 +1818,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       }
       if (a.ref === 'cards_discarded_this_way' && typeof a.of === 'object' && JSON.stringify(item.effects).includes('"kind":"discard"')) return 0;
       // "For each nontoken creature destroyed this way": of what this resolution destroyed (sacrificed, exiled), those that fit, each as it last was (608.2h).
-      const undone = typeof a.of === 'object' ? { destroyed_this_way: destroyedNow, sacrificed_this_way: sacrificedNow, exiled_this_way: exiledNow }[a.ref as string] : undefined;
+      const undone = typeof a.of === 'object' ? { destroyed_this_way: destroyedNow, sacrificed_this_way: sacrificedNow, exiled_this_way: exiledSo }[a.ref as string] : undefined;
       if (undone && typeof a.of === 'object') {
         const n = ((tally[a.ref as keyof Tally] as number | undefined) ?? 0) - (pass?.from[a.ref as keyof typeof TALLIED] ?? 0), spec = a.of;
         if (n > undone.length) return null; // (Some went to pay the cost: which, nobody noted.)
@@ -3899,7 +3901,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           return;
         }
         tally.did = iids.length > 0;
-        if (e.kind === 'exile') { tally.exiled_this_way = (tally.exiled_this_way ?? 0) + iids.length; moveEach(iids, 'exile', undefined, e.faceDown ? { faceDown: true } : {}); }
+        if (e.kind === 'exile') { tally.exiled_this_way = (tally.exiled_this_way ?? 0) + iids.length; exiledSo.push(...iids); moveEach(iids, 'exile', undefined, e.faceDown ? { faceDown: true } : {}); }
         else if (e.to === 'hand') moveEach(iids, 'hand');
         else moveEach(arranged(iids, e.to === 'library_top'), 'library', e.to === 'library_top' ? 'top' : 'bottom');
         return;

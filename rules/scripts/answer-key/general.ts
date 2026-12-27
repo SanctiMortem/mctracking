@@ -16,7 +16,7 @@ import type { Stage } from '../audit/stage';
 import type { PlayedStep, Trace } from './trace';
 
 export const GENERAL = {
-  asked: 'every question goes to a player of the game who may answer it, offers what can be chosen, and priority goes to the right player',
+  asked: 'every question goes to a player of the game who may answer it, is about a choice and not a fact, offers what can be chosen, and priority goes to the right player',
   log: 'no log line tells of something that did not change, or another number than the table shows, and no line, note, question or option has a hole in it',
   notes: 'no note says something of the table that the table does not show when the play is over',
 } as const;
@@ -28,6 +28,8 @@ const WATCHED: [Check, General][] = [[priority, 'asked'], [logTruth, 'log'], [no
 export function askedWrong(t: TableState, seat: SeatId, q: Question): string[] {
   const out: string[] = [], who = t.players[seat];
   if (!who) return [`seat ${seat} is asked, and there is none`];
+  // (What is so is the engine's to know: only mana paid outside the app can't be, and that is asked as a number.)
+  if (q.ask?.key === 'isItTrue' || q.ask?.key === 'whatX') out.push('a player is asked for a fact of the game');
   if (who.lost) out.push(`${who.name} is asked, who has left the game (104.3, 800.4a)`);
   if (q.seat !== seat) out.push(`the question of ${t.players[q.seat]?.name} waits on ${who.name}`);
   const named = /^([^:]{1,30}): /.exec(q.text)?.[1], other = named !== undefined && named !== who.name ? t.players.find((p) => p.name === named) : undefined;

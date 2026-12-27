@@ -1452,7 +1452,7 @@ class Live {
         const does = said && said !== withNumbers(x, true) ? `${said} (the number as it is now: it is worked out as this resolves)` : said;
         const iid = x.context?.iid;
         // (Targets already chosen tell two of the same ability apart: "exile target player's graveyard → Beto".)
-        const at = Object.values(x.targets).flat().map((t) => ('seat' in t ? this.table.players[t.seat]?.name ?? '' : 'stackId' in t ? this.stack.items.find((y) => y.id === t.stackId)?.source.name ?? '' : publicName(this.table, t.iid))).filter(Boolean);
+        const at = Object.values(x.targets).flat().map((t) => ('seat' in t ? this.table.players[t.seat]?.name ?? '' : 'stackId' in t ? this.itemOf(t.stackId)?.source.name ?? '' : publicName(this.table, t.iid))).filter(Boolean);
         const about = iid && iid !== x.source.iid && this.table.cards[iid] ? publicName(this.table, iid) : '';
         return `${x.text.replace(x.source.name, () => sourceName(this.table, x.source))}${does ? ` — ${x.optional && !/^you may /.test(does) ? 'you may ' : ''}${does}` : ''}${about || itsPlayer(x) ? ` (${[about, itsPlayer(x)].filter(Boolean).join(', ')})` : ''}${at.length ? ` → ${at.join(', ')}` : ''}`;
       };
@@ -1682,12 +1682,20 @@ class Live {
     return taken?.size ? this.candidatesOf(item, slot).filter((x) => !taken.has(x)) : this.candidatesOf(item, slot);
   }
 
+  /** The spell or ability resolving while the ones it casts are cast (608.2g). */
+  private within: string | undefined;
+  /** An item by its id, on the stack or gone from it. */
+  private itemOf(id: string | undefined): StackItem | undefined { return id ? this.stack.items.find((i) => i.id === id) ?? this.stack.history.find((h) => h.item.id === id)?.item : undefined; }
   /** Candidates for a slot of an item, on the stack or not yet (a mode being weighed). */
   private candidatesOf(item: StackItem, slot: TargetSlot): string[] {
     const live = liveSeats(this.table);
-    const onStack = this.stack.items.map((i) => i.id);
+    // 608.2n: what is resolving leaves the stack as the last part of its resolution, so a spell cast meanwhile can target it
+    // (it will be gone by the time that spell resolves, 608.2b). Only as its targets are first chosen.
+    const under = !(slot.slot in item.targets) ? this.itemOf(item.within ?? this.within) : undefined;
+    const items = under && !this.stack.items.some((i) => i.id === under.id) ? [...this.stack.items, under] : this.stack.items;
+    const onStack = items.map((i) => i.id);
     if (slot.kind === 'object' && slot.spec && ['spell', 'spell_or_ability', 'ability'].includes(slot.spec.noun ?? '')) {
-      return this.stack.items.filter((it) => it.id !== item.id && stackItemFits(this.table, it, slot.spec!, item.controller, charsFor(this.view, this.behaviourOf)) && targetLegal(this.table, item, slot, { stackId: it.id }, live, onStack)).map((it) => it.id);
+      return items.filter((it) => it.id !== item.id && stackItemFits(this.table, it, slot.spec!, item.controller, charsFor(this.view, this.behaviourOf)) && targetLegal(this.table, item, slot, { stackId: it.id }, live, onStack)).map((it) => it.id);
     }
     const zone = slot.spec?.zone ?? 'battlefield';
     const pool = this.table.players.flatMap((p) => p.zones[zone as 'battlefield'] ?? []);
@@ -1709,7 +1717,7 @@ class Live {
       const kept = objects.filter((x) => types.get(x)!.some((t) => (t === '*' ? every >= slot.min || [...types.values()].flat().some((u) => u !== '*' && having(u) >= slot.min) : having(t) >= slot.min)));
       objects.splice(0, objects.length, ...kept);
     }
-    if (alts.length) objects.push(...this.stack.items.filter((it) => it.id !== item.id && alts.some((a) => stackItemFits(this.table, it, a, item.controller, chars)) && targetLegal(this.table, item, slot, { stackId: it.id }, live, onStack)).map((it) => it.id));
+    if (alts.length) objects.push(...items.filter((it) => it.id !== item.id && alts.some((a) => stackItemFits(this.table, it, a, item.controller, chars)) && targetLegal(this.table, item, slot, { stackId: it.id }, live, onStack)).map((it) => it.id));
     if (slot.kind === 'object' && slot.spec?.orPlayer) {
       const seats = [...live, ...(this.table.players.length === 1 ? [GOLDFISH] : [])].filter((s) => orPlayerCovers(slot.spec!.orPlayer, s, item.controller) && (s === GOLDFISH || targetLegal(this.table, item, slot, { seat: s }, live, onStack, { overlay: this.snap.overlay, charsOf: chars, playerShield, rules })));
       return [...seats.map((s) => `p${s}`), ...objects];
@@ -2112,8 +2120,10 @@ class Live {
     const aim = this.targetsFor(item, slot);
     const text = `${this.table.players[item.controller]?.name}: choose a target for ${sourceName(this.table, item.source)}${aim.text}`;
     const ask = askKey('target', { card: sourceName(this.table, item.source), for: { said: aim.ask } });
+    // (What was resolving as this was cast has left the stack by now: it is named with the question.)
+    const under = item.within && among.includes(item.within) ? this.itemOf(item.within) : undefined;
     this.snap.pending = { kind: 'targets', seat: item.controller, itemId, slot: slot.slot, text, ask };
-    this.snap.private[String(item.controller)] = { question: { kind: 'choose_objects', seat: item.controller, among, min: slot.min, max: slot.max, ...this.groupLimits(slot.spec, among, item), ...(group ? { plain: group } : {}), text, ask } };
+    this.snap.private[String(item.controller)] = { question: { kind: 'choose_objects', seat: item.controller, among, min: slot.min, max: slot.max, ...(under ? { calls: { [under.id]: under.source.name } } : {}), ...this.groupLimits(slot.spec, among, item), ...(group ? { plain: group } : {}), text, ask } };
   }
 
   private ask(p: Pending, q: Question) {
@@ -3437,6 +3447,7 @@ class Live {
     this.usePermission(iid, grant);
     if (lifeCost) { this.settleCosts(lifePaid); this.note(`${def.name}: ${who} paid ${lifeCost} life rather than its mana cost`); }
     this.saysCast(seat, item.source.name, item.cast ?? cast, zone);
+    if (duringResolution && this.within) item = { ...item, within: this.within };
     this.stack = applyStack(this.stack, { type: 'push', seat, item, ...(duringResolution ? { during: true, ...(this.duringAt !== null ? { at: this.duringAt++ } : {}) } : {}) });
     // 601.2c: every required target has a legal choice, judged before the costs are paid (601.2h comes later).
     { const put = this.stack.items.find((i) => i.source.iid === iid && i.kind === 'spell'); if (put && !duringResolution) this.requireTargets(put.id, chosenFirst); }
@@ -5075,7 +5086,9 @@ class Live {
       return false;
     };
     // (608.2g: a spell may target one cast before it by the same effect: a later one is judged when its turn comes.)
-    const casts = (r.casts ?? []).filter((c, k) => (k > 0 && !c.otherwise) || canCast(c));
+    this.within = top.id;
+    let casts: NonNullable<typeof r.casts>;
+    try { casts = (r.casts ?? []).filter((c, k) => (k > 0 && !c.otherwise) || canCast(c)); } finally { this.within = undefined; }
     // 702.85a: cascade's rest go to the bottom in a random order (recorded in the move, so a replay is the same).
     for (const b of bottoms) {
       const iids = shuffled(b.iids.filter((x) => this.zoneOf(x) === 'exile' || this.zoneOf(x) === 'library'), this.rng);
@@ -5086,6 +5099,7 @@ class Live {
     // 608.2g, 603.3b: a spell cast while this resolved went on the stack then; the triggers of this resolution are
     // put on the stack afterwards, so they are above it (they resolve first).
     this.duringAt = under;
+    this.within = top.id;
     try {
       for (const [k, c] of casts.entries()) {
         if (k > 0 && !c.otherwise && !canCast(c)) continue;
@@ -5126,7 +5140,7 @@ class Live {
           this.settleWith([{ type: 'move', seat: c.seat, iids, to: 'library', where: 'bottom' }], []);
         }
       }
-    } finally { this.duringAt = null; }
+    } finally { this.duringAt = null; this.within = undefined; }
     return !casts.length;
     });
     this.settleHeldSba();
