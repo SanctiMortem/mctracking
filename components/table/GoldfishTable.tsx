@@ -33,7 +33,7 @@ import type { GamePlan } from '@/rules/ai/plan';
 import { opponentOf, useGoldfish, type LogLine, type SoloOpponent, type SoloPersist } from '@/hooks/useGoldfish';
 import { useAiOpponent } from '@/hooks/useAiOpponent';
 import { gameStateText } from './gameStateText';
-import { ReportNote, ReportSheet } from './ReportSheet';
+import { QuietOffer, ReportNote, ReportSheet } from './ReportSheet';
 import { REPORT_ENABLED } from './faultReport';
 import { SoloLogEntry } from './SoloLogEntry';
 import { useRulesEngine, type RulesControls } from '@/hooks/useRulesEngine';
@@ -120,6 +120,7 @@ import { SectionLabel, SheetAction, Sheet, tableStyles, useTableColors } from '.
 import { firstRollWords } from './firstRoll';
 import { CardByHandSheet, PlayerByHandSheet, StackByHandSheet } from './ByHandSheet';
 import { useTokenArt, type FindTokenArt } from './tokenArt';
+import { deckKey } from './tokenArtMemory';
 import {
   CardMenu,
   CountersSheet,
@@ -305,7 +306,8 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const askingCommander = !!commander.ask;
   const commanderHeld = useSheetSettle(sheet.kind !== 'none', askingCommander ? 'commander' : null);
   // Tokens made without a picture (by the rules engine, or by hand) get their printed token's.
-  const tokenArt = useTokenArt(state, dispatch, findTokenArt);
+  const tokenDeck = useMemo(() => deckKey(deck), [deck]);
+  const tokenArt = useTokenArt(state, dispatch, findTokenArt, SEAT, tokenDeck);
   // Cards revealed: one entry by the feed until dismissed, a sheet with all of them. (Your question waits while that sheet is open.)
   const reveals = useReveals(state, state.players.length > 1 || !!rules, rules?.snap.pending?.seat === SEAT);
   // A-14: a question opening while a board sheet closes waits for the close to settle (components/table/sheetSettle.ts).
@@ -1026,6 +1028,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
           {/* (Out of the game it lies over the middle of the table: not while the board is showing something there.) */}
           {rules && !(me.lost && boardShow.now) ? <CombatPanel open={combatOpen} reread={combatReread === turnKey} onFold={foldCombat} state={state} behaviourOf={rules.catalog.behaviourOf} onOpen={(iid) => rules.showPeek({ iid })} over={overKey !== '' && closedOver !== overKey} onCloseOver={closeOver} /> : null}
           {turnBox ? <TurnSignal box={turnBox} say={signal.say} due={signal.due} onSaid={signal.said} /> : null}
+          {tokenArt.offer && !noted && !board.list && sheet.kind === 'none' ? <QuietOffer key={tokenArt.offer.defId} text={tw('tokenArt.offer', { name: tokenArt.offer.name })} link={tw('tokenArt.offerLink')} box={places.board(SEAT)} onOpen={() => { const id = tokenArt.offer!.defId; tokenArt.clearOffer(); setSheet({ kind: 'token-art', defId: id }); }} onDone={tokenArt.clearOffer} /> : null}
           {noted && !board.list ? <ReportNote key={noted.n} ok={noted.ok} box={places.board(SEAT)} onList={() => setSheet({ kind: 'report', list: true })} onDone={() => setNoted(null)} /> : null}
           {recapOffer ? (
             <Pressable onPress={recapOffer} hitSlop={8} accessibilityRole="button" accessibilityLabel={tw('show.recapLabel')} testID="recap-button" style={({ pressed }) => [styles.recapBtn, pressed && styles.pressed]}>
@@ -1171,7 +1174,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
       <NumberPrompt prompt={sheet.kind === 'number' ? sheet : null} onClose={close} />
       <CountersSheet state={state} iid={sheet.kind === 'counters' ? sheet.iid : null} dispatch={dispatch} onClose={close} />
       <TokenSheet visible={sheet.kind === 'tokens'} onClose={close} dispatch={dispatch} searchTokens={searchTokens} />
-      <TokenArtSheet state={state} defId={sheet.kind === 'token-art' ? sheet.defId : null} dispatch={dispatch} find={findTokenArt} onPlain={tokenArt.keepPlain} onClose={close} />
+      <TokenArtSheet state={state} defId={sheet.kind === 'token-art' ? sheet.defId : null} dispatch={dispatch} find={findTokenArt} onPlain={tokenArt.keepPlain} onKeep={tokenArt.keep} onClose={close} />
       <DiceSheet visible={sheet.kind === 'dice'} last={game.lastRoll !== undefined ? game.lastRoll : lastRoll} onRoll={roll} onClose={close} />
       <RevealSheet reveal={reveals.reveal} visible={reveals.open && sheet.kind === 'none'} onClose={() => reveals.setOpen(false)} onDismiss={reveals.dismiss} />
       <ReportSheet visible={sheet.kind === 'report'} moment={moment} line={sheet.kind === 'report' ? sheet.line : null} list={sheet.kind === 'report' && sheet.list} onClose={close} onSaved={(ok) => setNoted((was) => ({ ok, n: (was?.n ?? 0) + 1 }))} />
