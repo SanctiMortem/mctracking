@@ -1634,6 +1634,17 @@
         "exiledMine": "You: exiled from your library",
         "milled": "{{who}} milled",
         "milledMine": "You milled"
+      },
+      "to": {
+        "battlefield": "onto the battlefield",
+        "stack": "being cast",
+        "hand": "to the hand",
+        "command": "to the command zone",
+        "exile": "to exile",
+        "graveyard": "to the graveyard",
+        "top": "on top of the library",
+        "bottom": "to the bottom of the library",
+        "shuffled": "shuffled into the library"
       }
     },
     "linked": {
