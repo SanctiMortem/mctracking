@@ -2054,7 +2054,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     }
     // "Exile it with a hit counter on it" (Mari, the Killing Quill): the counter goes on the card this item just exiled.
     if (spec.quantifier === 'that' && !spec.zone && effectKind === 'add_counters') {
-      const put = (context.iids?.length ? context.iids : context.iid ? [context.iid] : []).filter((x) => moved[x] === 'exile');
+      const put = (context.iids?.length ? context.iids : context.iid ? [context.iid] : legalTargets()).filter((x) => moved[x] === 'exile');
       if (put.length) return put;
     }
     if (spec.quantifier === 'that' && context.iids?.length && (zone === 'battlefield' || context.iids.some((x) => inZone(x)))) return context.iids.filter((x) => inZone(x));
@@ -3149,7 +3149,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
    */
   function aboutOwn(e: Effect): () => void {
     const own = ownThat;
-    if (own === null || (context.iid === undefined && !context.iids?.length)) return () => {};
+    if (own === null || (context.iid === undefined && !context.iids?.length && eachPlayerNow === undefined)) return () => {};
     const specs = thatSpecs(e);
     if (!specs.length || specs.some((x) => x.noun === 'spell')) return () => {};
     if (Array.isArray(own)) {
@@ -3619,7 +3619,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           // "a token that's a copy of …" (707.2): the token is that card, from wherever it is now (it may have died).
           const q = e.token.copyOf.quantifier;
           const attached = item.source.iid ? table.cards[item.source.iid]?.attachedTo ?? null : null;
-          const from = q === 'this' ? [item.source.iid] : q === 'that' ? [context.iid ?? firstTargetIid()]
+          const from = q === 'this' ? [item.source.iid] : q === 'that' ? [context.iid ?? firstTargetIid() ?? (Array.isArray(lastAffected) && lastAffected.length === 1 ? lastAffected[0] : null) /* the card this item just exiled (608.2c) */]
             : q === 'equipped' || q === 'enchanted' ? [attached]
             : TARGETED_OBJECT.has(q) ? (legal[`t${i}`] ?? []).map((t) => ('iid' in t ? t.iid : null)) : [null];
           const src = from.filter((x): x is string => !!x && !!table.cards[x]);
@@ -3754,6 +3754,12 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         return;
       }
       case 'grant': {
+        // 702.62a: "exile it with two time counters on it; it gains suspend": the exiled card remembers it (its triggers: engine/keywordAbilities.ts).
+        if (e.keywords.includes('suspend')) {
+          const cards = (objects({ ...e.what, zone: 'exile' }, i) ?? []).filter((x) => table.cards[x] && !table.cards[x].isToken);
+          for (const x of cards) out.tableEvents.push({ type: 'choose', seat: table.cards[x].owner, iid: x, key: 'suspend', value: '1' });
+          if (cards.length) return;
+        }
         const iids = objects(e.what, i);
         if (iids === null || e.keywordCost) return manual(`gains ${e.keywords.join(', ') || 'an ability'} ${e.duration.replace(/_/g, ' ')}`);
         // "It gains …" that found nothing while this item's own target is still there: said, never dropped silently.
@@ -4323,9 +4329,15 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         // And what each one chose inside the loop ("each player may … Then each player who did …") is kept for a later loop.
         const mayInside = e.effects.some((x) => x.kind === 'may');
         const loopSlot = slots.find((sl) => sl.effectIndex === i && sl.slot === `t${i}` && sl.spec?.differentControllers);
+        // 608.2c: "that creature" in one player's part is that player's own: nothing of it is there for the next player's.
+        const allLegal = legal[`t${i}`], before = { affected: lastAffected, iid: context.iid, iids: context.iids, nothing: thatIsNothing }, theirs = shared ? perPlayerTarget(e) : null;
         for (const seat of who) {
           context.player = seat;
           ownThat = null;
+          lastAffected = before.affected;
+          thatIsNothing = before.nothing;
+          for (const k of ['iid', 'iids'] as const) if (before[k] === undefined) delete context[k]; else (context as Record<string, unknown>)[k] = before[k];
+          if (theirs && allLegal) legal[`t${i}`] = allLegal.filter((t) => 'iid' in t && (theirs.owner === 'that_player' ? table.cards[t.iid]?.owner : table.cards[t.iid]?.controller) === seat);
           if (shared) eachPlayerNow = seat;
           if (didBy[seat] !== undefined) tally.did = didBy[seat];
           else if (mayInside) tally.did = undefined;
@@ -4333,6 +4345,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           run(e.effects, false);
           if (mayInside && tally.did !== undefined) didBy[seat] = tally.did;
         }
+        if (theirs && allLegal) legal[`t${i}`] = allLegal;
         loopTargets = null;
         eachPlayerNow = undefined;
         loopAt = loopBefore;
