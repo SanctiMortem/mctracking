@@ -4808,5 +4808,28 @@
     "restart": "Reiniciar",
     "restarting": "Reiniciando…",
     "later": "Más tarde"
+  },
+  "cardArt": {
+    "row": "Arte",
+    "rowDefault": "Por defecto",
+    "rowChosen": "Elegido por ti",
+    "loading": "Buscando sus ediciones…",
+    "error": "No se pudieron cargar las ediciones. Inténtalo más tarde.",
+    "failed": "No se pudo guardar. Inténtalo otra vez.",
+    "none": "No hay otra edición con imagen.",
+    "count_one": "{{count}} edición",
+    "count_other": "{{count}} ediciones",
+    "inUse": "En uso",
+    "use": "Usar este arte",
+    "useHint": "toca una para elegir",
+    "default": "Arte por defecto",
+    "allDecks": "También en mis otros mazos",
+    "kind": {
+      "borderless": "Sin borde",
+      "showcase": "Showcase",
+      "extended": "Arte extendido",
+      "retro": "Marco retro",
+      "full": "Arte completo"
+    }
   }
 }

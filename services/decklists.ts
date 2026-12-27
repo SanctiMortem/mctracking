@@ -13,7 +13,7 @@
  *
  * DECK-003, DECK-004, DECK-007 (EPIC-07)
  */
-import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import { countedMatch } from '@/services/statsScope';
 
 import {
@@ -52,7 +52,10 @@ export type DecklistCard = {
     oracle_text: string | null;
     colors: string[];
     color_identity: string[];
+    /** The picture to show: the printing the deck's owner chose for this card, else the card's own. */
     image_url: string | null;
+    /** The Scryfall id of the chosen printing; null/absent: the card's own picture. */
+    art_scryfall_id?: string | null;
     /** Mana value (Scryfall cmc); null on rows cached before it was stored. */
     cmc?: number | null;
   } | null;
@@ -115,7 +118,7 @@ async function buildDecklist(
     version
       ? db
           .select({
-            line: { rawName: deckCards.rawName, quantity: deckCards.quantity },
+            line: { rawName: deckCards.rawName, quantity: deckCards.quantity, artScryfallId: deckCards.artScryfallId, artImageUrl: deckCards.artImageUrl },
             // Not every column: faces and the other rules fields are read by tableDeck.ts when needed.
             card: {
               id: cards.id,
@@ -157,7 +160,8 @@ async function buildDecklist(
           oracle_text: card.oracleText,
           colors: card.colors,
           color_identity: card.colorIdentity,
-          image_url: card.imageUrl,
+          image_url: line.artImageUrl ?? card.imageUrl,
+          art_scryfall_id: line.artImageUrl ? line.artScryfallId : null,
           cmc: card.cmc,
         }
       : null,
@@ -361,6 +365,8 @@ export async function getDeckCommanderCards(userId: string, deckId: string): Pro
             colors: card.colors,
             color_identity: card.colorIdentity,
             image_url: card.imageUrl,
+            // (A commander the list leaves out has no line to hold a chosen printing.)
+            art_scryfall_id: null,
             // The table's rules engine asks for it ("mana value 2 or less"), as for any card of the list.
             cmc: (card as { cmc?: number | null }).cmc ?? null,
           }
@@ -450,7 +456,14 @@ async function saveVersion(
     .values({ deckId, versionNumber, createdBy: userId })
     .returning();
   try {
-    const values = list.map((l) => ({ ...l, deckId, deckVersionId: version.id }));
+    // The art chosen for a card stays with it from one version of the list to the next.
+    const kept = new Map<string, { artScryfallId: string | null; artImageUrl: string | null }>();
+    const [before] = await db.select({ id: deckVersions.id }).from(deckVersions).where(and(eq(deckVersions.deckId, deckId), eq(deckVersions.versionNumber, versionNumber - 1))).limit(1);
+    if (before && list.length) {
+      const old = await db.select({ rawName: deckCards.rawName, artScryfallId: deckCards.artScryfallId, artImageUrl: deckCards.artImageUrl }).from(deckCards).where(and(eq(deckCards.deckVersionId, before.id), isNotNull(deckCards.artImageUrl)));
+      for (const o of old) kept.set(o.rawName, { artScryfallId: o.artScryfallId, artImageUrl: o.artImageUrl });
+    }
+    const values = list.map((l) => ({ ...l, ...(kept.get(l.rawName) ?? {}), deckId, deckVersionId: version.id }));
     for (let i = 0; i < values.length; i += INSERT_CHUNK) {
       await db.insert(deckCards).values(values.slice(i, i + INSERT_CHUNK)).onConflictDoNothing();
     }
@@ -637,3 +650,45 @@ export async function getDeckVersionHistory(
     },
   };
 }
+
+// ─── Art ───────────────────────────────────────────────────────────────────────
+
+/** Pictures come from Scryfall's own image host and nowhere else. */
+const ART_HOST = 'https://cards.scryfall.io/';
+
+/**
+ * The printing this deck shows for one of its cards (owner only); `art` null: back to the card's own picture.
+ * `allDecks`: the same for that card in every deck this user owns. Only the picture changes: the card is the same card.
+ */
+export async function setDeckCardArt(
+  userId: string,
+  deckId: string,
+  rawName: string,
+  art: { scryfallId: string; imageUrl: string } | null,
+  allDecks = false,
+): Promise<{ ok: true; changed: number } | { notFound: true } | { forbidden: true } | { invalid: true }> {
+  const deck = await getDeckRow(deckId);
+  if (!deck) return { notFound: true };
+  if (deck.createdBy !== userId) return { forbidden: true };
+  if (art && (!art.imageUrl.startsWith(ART_HOST) || !/^[0-9a-f-]{36}$/i.test(art.scryfallId))) return { invalid: true };
+  const current = await getCurrentVersion(deckId);
+  if (!current) return { notFound: true };
+  const [line] = await db.select({ id: deckCards.id, cardId: deckCards.cardId }).from(deckCards).where(and(eq(deckCards.deckVersionId, current.id), eq(deckCards.rawName, rawName))).limit(1);
+  if (!line) return { notFound: true };
+  const set = { artScryfallId: art?.scryfallId ?? null, artImageUrl: art?.imageUrl ?? null };
+  await db.update(deckCards).set(set).where(eq(deckCards.id, line.id));
+  let changed = 1;
+  if (allDecks && line.cardId) {
+    // The same card in the current list of each of this user's other decks.
+    const mine = await db.select({ id: decks.id }).from(decks).where(eq(decks.createdBy, userId));
+    for (const d of mine) {
+      if (d.id === deckId) continue;
+      const v = await getCurrentVersion(d.id);
+      if (!v) continue;
+      const rows = await db.update(deckCards).set(set).where(and(eq(deckCards.deckVersionId, v.id), eq(deckCards.cardId, line.cardId))).returning({ id: deckCards.id });
+      changed += rows.length;
+    }
+  }
+  return { ok: true, changed };
+}
+

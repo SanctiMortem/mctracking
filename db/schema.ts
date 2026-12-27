@@ -259,6 +259,10 @@ export const deckCards = pgTable(
     // The name as the user pasted it (after parsing)
     rawName: text('raw_name').notNull(),
     quantity: integer('quantity').notNull().default(1),
+    // The printing the deck's owner chose to show for this card (migration 0023): its Scryfall id and picture.
+    // Null: the card's own picture (cards.image_url). The card itself (card_id) never changes with it.
+    artScryfallId: text('art_scryfall_id'),
+    artImageUrl: text('art_image_url'),
     createdAt: timestamp('created_at').defaultNow().notNull(),
   },
   (table) => [
