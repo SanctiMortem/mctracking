@@ -197,7 +197,7 @@ export interface CastInfo {
   /** Times kicked: 1 for kicker, more for multikicker (702.33). */
   kicked?: number;
   /** An alternative or additional cost it was cast with. */
-  alt?: 'flashback' | 'overload' | 'evoke' | 'dash' | 'buyback' | 'escape' | 'madness' | 'foretell' | 'miracle' | 'emerge' | 'spectacle' | 'surge' | 'blitz' | 'plot' | 'disturb' | 'retrace' | 'aftermath' | 'warp' | 'impending' | 'cleave' | 'other' | 'bestow' | 'prototype' | 'sneak' | /** 702.133a: cast from the graveyard by discarding a card (exiled as it leaves the stack). */ 'jump-start' | /** 702.62a: cast from exile as its last time counter was removed. */ 'suspend';
+  alt?: 'flashback' | 'overload' | 'evoke' | 'dash' | 'buyback' | 'escape' | 'madness' | 'foretell' | 'miracle' | 'emerge' | 'spectacle' | 'surge' | 'blitz' | 'plot' | 'disturb' | 'retrace' | 'aftermath' | 'warp' | 'impending' | 'cleave' | 'other' | 'bestow' | 'prototype' | 'sneak' | /** 702.133a: cast from the graveyard by discarding a card (exiled as it leaves the stack). */ 'jump-start' | /** 702.62a: cast from exile as its last time counter was removed. */ 'suspend' | /** 702.196a: an instant or sorcery cast from the graveyard, returning a creature its player controls to hand (exiled as it leaves the stack). */ 'beam me up';
   /** Without paying its mana cost (118.9). */
   free?: boolean;
   /** Mana spent to cast it, and its colours if the player entered them (W U B R G C). */

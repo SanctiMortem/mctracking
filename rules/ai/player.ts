@@ -49,7 +49,7 @@ import { plainModes, targetSlots, type Answer, type ManaAsk, type Question } fro
 import { afterTiedMana, autoPayment, onlySacrifice, strictSources, tapReluctance, usableSource } from '@/rules/engine/manaSources';
 import type { Considered, Opponent, Rng, StayedHome, Weights } from './types';
 import { NORMAL } from './weights';
-import { isModalDfc } from '@/rules/engine/halves';
+import { defManaValue, isModalDfc } from '@/rules/engine/halves';
 import { activeStatics, levelOf } from '@/rules/engine/statics';
 import { faceUpCost } from '@/rules/engine/faceDown';
 import { pickWithinTotal } from '@/rules/engine/sandbox';
@@ -73,7 +73,7 @@ import { COUNTERS_THAT_ACT, faceDamage, fitting, flat, massReturn, readsCounter,
 const MOST_YES = 60;
 const ALL_OF = /^(each|all|another_each)$/;
 /** Alternative costs that cast a card from its owner's graveyard. */
-const FROM_YARD = new Set(['flashback', 'escape', 'retrace', 'disturb', 'jump-start']);
+const FROM_YARD = new Set(['flashback', 'escape', 'retrace', 'disturb', 'jump-start', 'beam me up']);
 
 const HARMFUL = new Set(['destroy', 'exile', 'damage', 'bounce', 'counter_spell', 'tap', 'gain_control', 'sacrifice', 'remove_counters', 'lose_life', 'discard', 'mill', 'phase_out']);
 
@@ -324,7 +324,7 @@ export class AiPlayer implements Opponent {
     score += step.score;
     // "Cast X before Y": this card waits while an X that comes first is still in hand, and can be cast now or next turn.
     const me = view.players[this.seat];
-    const first = (n: string) => [...me.zones.hand, ...me.zones.command].some((h) => normName(this.cardName(view, h)) === normName(n) && (view.defs[view.cards[h].defId]?.manaValue ?? 0) <= sight.mana + 1);
+    const first = (n: string) => [...me.zones.hand, ...me.zones.command].some((h) => normName(this.cardName(view, h)) === normName(n) && (defManaValue(view.defs[view.cards[h].defId]) ?? 0) <= sight.mana + 1);
     const waitsFor = this.plan.rules.filter((r) => r.kind === 'cast_before' && r.other && normName(r.other) === normName(name));
     if (waitsFor.some((r) => first(r.card) && !this.haveOut(view, r.card))) score -= 8;
     // …and the card that comes first gets a push.
@@ -333,7 +333,7 @@ export class AiPlayer implements Opponent {
     if (pc?.role === 'payoff' && !step.score && this.plan.cards.some((c) => c.role === 'engine' && c.priority >= 8 && !this.haveOut(view, c.name) && first(c.name))) score -= 3;
     if (view.cards[iid]?.commander) {
       // ("Early" and a high priority say the same thing: counted once, and less with mana for bigger things.)
-      const mv = view.defs[view.cards[iid].defId]?.manaValue ?? 0;
+      const mv = defManaValue(view.defs[view.cards[iid].defId]) ?? 0;
       const when = commanderTiming(this.plan, sight, this.commanderTax(view, iid), mv);
       const own = (pc ? pc.priority - 5 : 0);
       score += when > 0 && own > 0 ? Math.max(when, own) - own : when;
@@ -344,7 +344,7 @@ export class AiPlayer implements Opponent {
   /** The extra mana the commander costs from the command zone by now (903.8). */
   private commanderTax(view: TableState, iid: string): number {
     if (!view.players[this.seat].zones.command.includes(iid)) return 0;
-    try { return Math.max(0, costTotal(spellCost(this.ev(view), this.behaviourOf, this.seat, iid, 0, null)?.parts ?? parseCost('')) - (view.defs[view.cards[iid].defId]?.manaValue ?? 0)); } catch { return 0; }
+    try { return Math.max(0, costTotal(spellCost(this.ev(view), this.behaviourOf, this.seat, iid, 0, null)?.parts ?? parseCost('')) - (defManaValue(view.defs[view.cards[iid].defId]) ?? 0)); } catch { return 0; }
   }
   /** Ward (702.21a) it can't pay with this much mana left (or this little life, or this small a hand): the spell would be countered. */
   private warded(view: TableState, chars: CharsOf, iid: string, spare: number): boolean {
@@ -397,7 +397,7 @@ export class AiPlayer implements Opponent {
     const round = (v: number) => Math.round(v * 10) / 10;
     const mine = this.notes.get(p.key);
     const out: Considered[] = [{ what: mine ? words(mine) : p.what, ...(mine?.value !== undefined ? { value: round(mine.value) } : {}), why: p.why, chosen: true }];
-    const mv = (iid: string | null) => (iid ? view.defs[view.cards[iid]?.defId]?.manaValue ?? 0 : 0);
+    const mv = (iid: string | null) => (iid ? defManaValue(view.defs[view.cards[iid]?.defId]) ?? 0 : 0);
     const rank = (n: { value?: number; why?: string }) => (n.value !== undefined ? 0 : n.why === "can't pay" ? 2 : 1);
     const others = [...this.notes].filter(([k]) => k !== p.key).map(([, n]) => n).sort((a, b) => rank(a) - rank(b) || (b.value ?? 0) - (a.value ?? 0) || mv(b.iid) - mv(a.iid));
     const said = new Set(out.map((x) => x.what));
@@ -524,7 +524,7 @@ export class AiPlayer implements Opponent {
     const known = (m.lands ??= new Map()).get(seat);
     if (known !== undefined) return known;
     const n = view.players.flatMap((p) => p.zones.battlefield).filter((i) => view.cards[i]?.controller === seat && landCard(view, i)).length;
-    const short = seat === this.seat && view.players[seat].zones.hand.some((i) => view.cards[i] && !landCard(view, i) && (view.defs[view.cards[i].defId]?.manaValue ?? 0) > n);
+    const short = seat === this.seat && view.players[seat].zones.hand.some((i) => view.cards[i] && !landCard(view, i) && (defManaValue(view.defs[view.cards[i].defId]) ?? 0) > n);
     const worth = (n <= 4 ? 7 : n <= 6 ? 5.5 : n <= 8 ? 4 : 2.5) + (short ? 1 : 0);
     m.lands.set(seat, worth);
     return worth;
@@ -536,7 +536,7 @@ export class AiPlayer implements Opponent {
     if (!c) return 0;
     const ch = chars(iid);
     const def = view.defs[c.defId];
-    let v = def?.manaValue ?? 0;
+    let v = defManaValue(def) ?? 0;
     if (/\bCreature\b/.test(ch?.typeLine ?? frontType(def?.typeLine))) v += (ch?.power ?? 0) + (ch?.toughness ?? 0);
     if (landCard(view, iid)) {
       const body = 2 + (ch?.power ?? 0) + (ch?.toughness ?? 0);
@@ -1103,7 +1103,7 @@ export class AiPlayer implements Opponent {
     if (c.isToken) return gain - 0.7 * (this.P(chars, back) + this.T(chars, back));
     const enters = (this.bOf(view, back)?.faces[c.faceIndex]?.abilities ?? []).filter((a) => a.kind === 'triggered' && a.event.on === 'enters' && (a.event as { what?: ObjectSpec }).what?.quantifier === 'this');
     const again = enters.reduce((n, a) => n + (a.kind === 'triggered' ? Math.max(0, Math.min(3, worthOf(a.effects, this.wctx(view, back)))) : 0), 0);
-    return gain - 0.5 * (view.defs[c.defId]?.manaValue ?? 0) + again;
+    return gain - 0.5 * (defManaValue(view.defs[c.defId]) ?? 0) + again;
   }
 
   /** What "deals combat damage to a player" triggers bring when these creatures connect (`ninja`: in hand now, entering this turn, as a copy of `from`). */
@@ -1175,7 +1175,7 @@ export class AiPlayer implements Opponent {
     this.ninjaWaits = nj.iid;
     let beside: RulesAction | null;
     try { beside = this.findCast(view, s, chars); } finally { this.ninjaWaits = null; }
-    const mv = (a: RulesAction | null) => (a?.kind === 'cast' ? (view.defs[view.cards[a.iid].defId]?.manaValue ?? 0) + (view.cards[a.iid].commander ? 4 : 0) : 0);
+    const mv = (a: RulesAction | null) => (a?.kind === 'cast' ? (defManaValue(view.defs[view.cards[a.iid].defId]) ?? 0) + (view.cards[a.iid].commander ? 4 : 0) : 0);
     if (any.kind === 'cast' && any.iid !== nj.iid && mv(any) - mv(beside) > nj.cost + nj.gain) { this.lastWhy = why; return any; }
     if (any.kind === 'cast' && any.iid !== nj.iid && !(beside?.kind === 'cast' && beside.iid === any.iid)) this.notes.set(`cast:${any.iid}`, { verb: 'cast', iid: any.iid, why: 'waits for main 2: mana kept for ninjutsu' });
     return beside;
@@ -1775,11 +1775,11 @@ export class AiPlayer implements Opponent {
     const more = st?.stat === 'mana_value' && Array.isArray(st.value?.sum) ? st.value!.sum!.find((v): v is number => typeof v === 'number') : undefined;
     if (!sac || !dig || more === undefined) return null;
     const kind = (dig.take!.what?.types ?? []).map((t) => new RegExp(`\\b${t}\\b`, 'i'));
-    const best = (max: number) => Math.max(0, ...this.looked.cards.filter((d) => (d.manaValue ?? 0) <= max && kind.every((k) => k.test(frontType(d.typeLine)))).map((d) => this.cardWorth(d)));
+    const best = (max: number) => Math.max(0, ...this.looked.cards.filter((d) => (defManaValue(d) ?? 0) <= max && kind.every((k) => k.test(frontType(d.typeLine)))).map((d) => this.cardWorth(d)));
     let out: { give: string; gain: number } | null = null;
     for (const i of fitting({ ...sac.what, quantifier: 'a' } as ObjectSpec, this.uctx(view, item!.source.iid)).filter((x) => view.cards[x]?.controller === this.seat)) {
       const d = view.defs[view.cards[i].copyOf ?? view.cards[i].defId];
-      const gain = best((view.cards[i].isToken && !view.cards[i].copyOf ? 0 : d?.manaValue ?? 0) + more) - this.value(view, chars, i) + (this.combatTriggers(view, chars, i).onDeath ?? 0);
+      const gain = best((view.cards[i].isToken && !view.cards[i].copyOf ? 0 : defManaValue(d) ?? 0) + more) - this.value(view, chars, i) + (this.combatTriggers(view, chars, i).onDeath ?? 0);
       if (!out || gain > out.gain) out = { give: i, gain };
     }
     return out;
@@ -1960,7 +1960,7 @@ export class AiPlayer implements Opponent {
       if (fromPlan.not && permanent && !anyway) { held = true; no(fromPlan.not); continue; }
       // (The board has the last word over a "keep it": lethal, a wipe or removal it badly needs, a huge X.)
       let urgent = !inLife && (x ?? 0) >= 8;
-      let score = (def.manaValue ?? 0) * w.manaValue + (c.commander ? w.commander - 0.75 * this.commanderTax(view, iid) : 0) + fromPlan.score + (expiring.has(iid) ? 6 : 0);
+      let score = (defManaValue(def) ?? 0) * w.manaValue + (c.commander ? w.commander - 0.75 * this.commanderTax(view, iid) : 0) + fromPlan.score + (expiring.has(iid) ? 6 : 0);
       let why = fromPlan.why ? `the plan: ${fromPlan.why}` : permanent ? 'develop the board' : 'spell';
       if (expiring.has(iid)) why = `${why}, from exile before the permission ends`;
       if (/\bCreature\b/.test(frontType(def.typeLine))) score += (Number(def.power) || 0) * w.body + (Number(def.toughness) || 0) * w.body;
@@ -1978,7 +1978,7 @@ export class AiPlayer implements Opponent {
         // Their "-2/-2 to your creatures" kills it as it arrives: only what it does on the way counts.
         if (this.diesOnArrival(view, iid)) {
           if (!this.entersEffects(view, iid).length) { no('it would die as it arrives'); continue; }
-          score -= (Number(def.power) || 0) * w.body + (Number(def.toughness) || 0) * w.body + 0.5 * (def.manaValue ?? 0) * w.manaValue + 0.5 * this.engine(view, iid);
+          score -= (Number(def.power) || 0) * w.body + (Number(def.toughness) || 0) * w.body + 0.5 * (defManaValue(def) ?? 0) * w.manaValue + 0.5 * this.engine(view, iid);
           why = `${why}, for what it does as it enters`;
         }
         // (What it takes away as it enters may be the blocker the attack needs gone.)
@@ -2093,7 +2093,7 @@ export class AiPlayer implements Opponent {
           const swap = flat(enters).find((e) => e.kind === 'exchange_control' && e.a.quantifier === 'this');
           if (swap?.kind === 'exchange_control') {
             const got = Math.max(0, ...fitting(swap.b, this.uctx(view, iid)).filter((i) => view.cards[i]?.controller !== this.seat).map((i) => this.prey(view, chars, i)));
-            if (got && got < (def.manaValue ?? 0) + (Number(def.power) || 0) + (Number(def.toughness) || 0) + 3) { no('the exchange would give up as much as it takes'); continue; }
+            if (got && got < (defManaValue(def) ?? 0) + (Number(def.power) || 0) + (Number(def.toughness) || 0) + 3) { no('the exchange would give up as much as it takes'); continue; }
           }
           // "When this enters, destroy / damage / −X/−X each …" is weighed like a board wipe: never when it costs me more than them.
           const now = x === undefined ? enters : withX(enters, x);
@@ -2111,7 +2111,7 @@ export class AiPlayer implements Opponent {
       if (!permanent && flat(effects).some((e) => e.kind === 'draw' && (e.who ?? 'you') === 'you') && !acting.some((e) => polarity(e) === 'harm')) {
         const free = flat(effects).find((e) => e.kind === 'cast_free' && e.what?.zone === 'hand');
         const cap = free?.kind === 'cast_free' && typeof free.what.stat?.value === 'number' && free.what.stat.stat === 'mana_value' ? free.what.stat.value : free ? 99 : -1;
-        const given = Math.max(0, ...me.zones.hand.filter((i) => i !== iid && view.cards[i] && !landCard(view, i) && (view.defs[view.cards[i].defId]?.manaValue ?? 99) <= cap).map((i) => this.roughly(view, i, landCount)));
+        const given = Math.max(0, ...me.zones.hand.filter((i) => i !== iid && view.cards[i] && !landCard(view, i) && (defManaValue(view.defs[view.cards[i].defId]) ?? 99) <= cap).map((i) => this.roughly(view, i, landCount)));
         score = Math.max(score, 0.7 * worthOf(effects.filter((e) => !JSON.stringify(e).includes('"cast_free"')), this.wctx(view, iid)) + given + fromPlan.score);
       }
       if (landCount < w.rampUntil && (this.findsLand(effects) || kinds.includes('add_mana') || (this.bOf(view, iid)?.faces[0]?.abilities ?? []).some((a) => a.kind === 'activated' && a.isManaAbility && !a.costs.some((y) => y.kind === 'sacrifice' && y.what.quantifier !== 'this')))) { score += w.ramp; why = `${why}, mana first`; }
@@ -2226,7 +2226,7 @@ export class AiPlayer implements Opponent {
     // What is left for ward once the spell is paid (the card in hand; an ability's cost isn't known here).
     const def = view.defs[view.cards[iid]?.defId];
     const spent = !!view.cards[iid] && !view.players.some((p) => p.zones.battlefield.includes(iid));
-    const spare = this.available(view) - (spent ? def?.manaValue ?? 0 : 0);
+    const spare = this.available(view) - (spent ? defManaValue(def) ?? 0 : 0);
     for (const sl of slots) {
       const e = effects[sl.effectIndex];
       const cx = this.uctx(view, iid);
@@ -2268,10 +2268,10 @@ export class AiPlayer implements Opponent {
     if (landCard(view, iid)) return held ? (out + held < 5 ? 1 : 0) : out < 4 ? 20 : out < 6 ? 8 : 0;
     const def = view.defs[view.cards[iid]?.defId];
     if (!def) return 1; // not shown to it
-    const wait = (def.manaValue ?? 0) - (out + 2);
+    const wait = (defManaValue(def) ?? 0) - (out + 2);
     const plan = this.plan ? findWorth(this.plan, def.name, this.sight(view), 'hand') : 0;
     // What it can cast by then, dearer cards first; one it must wait for loses worth each turn.
-    return 6 + Math.min(def.manaValue ?? 0, 6) + plan - Math.max(0, wait) * 4;
+    return 6 + Math.min(defManaValue(def) ?? 0, 6) + plan - Math.max(0, wait) * 4;
   }
   /** Is the top card of its library one it can see, and is glad to draw? */
   private goodOnTop(view: TableState): boolean {
@@ -2623,7 +2623,7 @@ export class AiPlayer implements Opponent {
   /** The pay sheet's X: the largest X the untapped sources and the pool pay, colours included. */
   private bestX(view: TableState, iid: string): number {
     const def = view.defs[view.cards[iid]?.defId];
-    let x = Math.max(0, this.available(view) - (def?.manaValue ?? 0));
+    let x = Math.max(0, this.available(view) - (defManaValue(def) ?? 0));
     while (x > 0 && this.payFor(view, iid, x) === null) x--;
     return x;
   }
@@ -2731,7 +2731,7 @@ export class AiPlayer implements Opponent {
         if (/\{X\}/.test(mana)) {
           x = this.mostX(view, iid, mana);
           // "A card exiled with it with mana value X": the biggest of them it can pay for.
-          if (a.effects.some((e) => e.kind === 'becomes' && e.copyOf?.zone === 'exile')) x = (exiledWith(this.uctx(view, iid)) ?? []).map((i) => view.defs[view.cards[i]?.defId]?.manaValue ?? 0).filter((n) => n <= x!).sort((p, q) => q - p)[0] ?? x;
+          if (a.effects.some((e) => e.kind === 'becomes' && e.copyOf?.zone === 'exile')) x = (exiledWith(this.uctx(view, iid)) ?? []).map((i) => defManaValue(view.defs[view.cards[i]?.defId]) ?? 0).filter((n) => n <= x!).sort((p, q) => q - p)[0] ?? x;
           const why = this.idle(view, withX(a.effects, x), iid, a.costs);
           if (why) { this.note(key, 'activate', iid, `would do nothing good: ${why}`); continue; }
         }
@@ -2880,7 +2880,7 @@ export class AiPlayer implements Opponent {
       return c && iid !== source && c.controller === this.seat && !c.faceDown && !c.commander && this.isCreature(chars, iid);
     });
     if (!mine.length) return null;
-    const mv = (iid: string) => view.defs[view.cards[iid].copyOf ?? view.cards[iid].defId]?.manaValue ?? 0;
+    const mv = (iid: string) => defManaValue(view.defs[view.cards[iid].copyOf ?? view.cards[iid].defId]) ?? 0;
     return [...mine].sort((x, y) => mv(x) - mv(y) || this.value(view, chars, x) - this.value(view, chars, y))[0];
   }
 
@@ -3027,7 +3027,7 @@ export class AiPlayer implements Opponent {
     const me = view.players[this.seat], soon = this.spareLands(view);
     const lands = me.zones.battlefield.filter((i) => landCard(view, i)).length, held = me.zones.hand.filter((i) => landCard(view, i)).length;
     return me.zones.hand.filter((i) => view.cards[i] && (what?.types ?? []).every((t) => new RegExp(`\\b${t}\\b`, 'i').test(frontType(view.defs[view.cards[i].defId]?.typeLine)))).map((iid) => {
-      const mv = view.defs[view.cards[iid].defId]?.manaValue ?? 0;
+      const mv = defManaValue(view.defs[view.cards[iid].defId]) ?? 0;
       // (A cheap card does little late; one it can't cast for turns is no loss now either.)
       return { iid, keep: landCard(view, iid) ? (lands + held <= 5 ? 6 : lands >= 7 ? 0.5 : 2) : mv <= soon ? 1 + mv : Math.max(2, 1 + soon - (mv - soon)) };
     }).sort((a, b) => a.keep - b.keep)[0] ?? null;
@@ -3194,7 +3194,7 @@ export class AiPlayer implements Opponent {
   /** What a card in hand (or the commander) is worth on the table, on the scale of `value`. */
   private castWorth(view: TableState, iid: string): number {
     const c = view.cards[iid], d = view.defs[c?.defId];
-    return (d?.manaValue ?? 0) + (/\bCreature\b/.test(frontType(d?.typeLine)) ? 0.5 * ((Number(d?.power) || 0) + (Number(d?.toughness) || 0)) : 1) + (c?.commander ? 4 : 0);
+    return (defManaValue(d) ?? 0) + (/\bCreature\b/.test(frontType(d?.typeLine)) ? 0.5 * ((Number(d?.power) || 0) + (Number(d?.toughness) || 0)) : 1) + (c?.commander ? 4 : 0);
   }
 
   /** The best card these extra sources would let it cast, less the one it can cast without them. */
@@ -3484,7 +3484,7 @@ export class AiPlayer implements Opponent {
     }
     if (q.buys && !q.buys.pay && ['draw', 'token'].includes(q.buys.say?.do ?? '') && view.activeSeat === this.seat && !['main2', 'end', 'cleanup'].includes(view.step ?? '')) {
       const left = strictSources(ev, this.behaviourOf, this.seat).length - got.length;
-      const wants = me.zones.hand.map((iid) => view.defs[view.cards[iid]?.defId]).filter((d) => d && !isLandLine(d.typeLine)).map((d) => d!.manaValue ?? 0);
+      const wants = me.zones.hand.map((iid) => view.defs[view.cards[iid]?.defId]).filter((d) => d && !isLandLine(d.typeLine)).map((d) => defManaValue(d) ?? 0);
       const could = Math.max(0, ...wants.filter((v) => v <= left + got!.length));
       if (could > left) return no('the mana is for a card in its hand');
     }
@@ -3509,6 +3509,8 @@ export class AiPlayer implements Opponent {
     const set = (w: string) => { this.lastWhy = w; };
     switch (q.kind) {
       case 'may': {
+        // "Is it true that …?", "can be activated only if …": a condition the engine can't tell, not an offer. It can't tell either, and unknown is never yes.
+        if (q.ask?.key === 'isItTrue' || q.ask?.key === 'activateIf') { set("no (I can't tell)"); return false; }
         // "You may [pay …]. If you do, …" where what follows would do nothing now: no.
         const about = this.askedAbout(s, 'may');
         const idle = about && about.controller === this.seat && about.effects.length ? this.idle(view, about.effects, about.source) : null;
@@ -3732,7 +3734,7 @@ export class AiPlayer implements Opponent {
             return landly.get(id)!;
           }
           const d = view.defs[view.cards[i]?.defId];
-          const mv = d?.manaValue ?? 0, body = ((Number(d?.power) || 0) + (Number(d?.toughness) || 0)) * 0.25;
+          const mv = defManaValue(d) ?? 0, body = ((Number(d?.power) || 0) + (Number(d?.toughness) || 0)) * 0.25;
           const planned = this.plan ? findWorth(this.plan, d?.name ?? '', sight!, toCast ? 'hand' : 'battlefield') : 0;
           // (The missing half of a loop of endless mana, before any body.)
           const ends = this.completesLoop(view, i) ? 60 : 0;
@@ -3751,7 +3753,7 @@ export class AiPlayer implements Opponent {
           if (other) { ranked.splice(ranked.indexOf(other), 1); ranked.splice(1, 0, other); }
         }
         const wins = q.to === 'battlefield' && !q.total && q.max === 2 ? this.pairThatWins(view, all) : null;
-        const pick = wins ?? (q.total ? pickWithinTotal(ranked, q.total, q.max, (i) => val(i) + (view.defs[view.cards[i]?.defId]?.manaValue ?? 0)) : ranked.slice(0, Math.max(q.max, q.min ?? 0)));
+        const pick = wins ?? (q.total ? pickWithinTotal(ranked, q.total, q.max, (i) => val(i) + (defManaValue(view.defs[view.cards[i]?.defId]) ?? 0)) : ranked.slice(0, Math.max(q.max, q.min ?? 0)));
         set(`find ${pick.map((t) => this.nameOf(view, t)).join(', ') || 'nothing'}`);
         return pick;
       }
@@ -3942,7 +3944,7 @@ export class AiPlayer implements Opponent {
           // "With total mana value 3 or less": the best that fit under it together.
           const cap = q.text.match(/their (mana values|powers) must add up to at most (\d+)/);
           let room = Number(cap?.[2] ?? 0);
-          const size = (i: string) => (cap?.[1] === 'powers' ? this.P(chars, i) : view.defs[view.cards[i]?.defId]?.manaValue ?? 0);
+          const size = (i: string) => (cap?.[1] === 'powers' ? this.P(chars, i) : defManaValue(view.defs[view.cards[i]?.defId]) ?? 0);
           const under = cap ? picks.filter((i) => size(i) <= room && ((room -= size(i)), true)).slice(0, q.max) : null;
           const pick = harmful && !theirs.length && q.min === 0 ? [] : under ?? picks.slice(0, n);
           set(`target ${pick.map((p) => `${this.nameOf(view, p)}${ctl(p) === this.seat ? ' (mine)' : ''}`).join(', ') || 'none'} — ${harmful ? 'removal' : 'help'}`);
@@ -3950,7 +3952,7 @@ export class AiPlayer implements Opponent {
         }
         // Hideaway (702.75a) keeps the card for a free play later: the best one, never a land.
         if (/\bhideaway\b/i.test(ask)) {
-          const free = (i: string) => (landCard(view, i) ? -1 : view.defs[view.cards[i]?.defId]?.manaValue ?? 0);
+          const free = (i: string) => (landCard(view, i) ? -1 : defManaValue(view.defs[view.cards[i]?.defId]) ?? 0);
           const pick = [...q.among].sort((a, b) => free(b) - free(a)).slice(0, Math.max(1, q.min));
           set(`hide ${pick.map((p) => this.nameOf(view, p)).join(', ')}`);
           return pick;
@@ -4006,7 +4008,7 @@ export class AiPlayer implements Opponent {
         const keepWorth = (i: string) => {
           const d = view.defs[view.cards[i]?.defId];
           if (landCard(view, i)) return lands + landsInHand <= 5 ? 20 : lands >= 7 ? 0 : 4;
-          const mv = d?.manaValue ?? 0;
+          const mv = defManaValue(d) ?? 0;
           return (mv <= lands + 1 ? 6 + mv : 2 - (mv - lands) * 0.1) + (this.plan ? keepLean(this.plan, d?.name ?? '', this.sight(view)) : 0);
         };
         // (Given up on the battlefield: one the plan would rather see dead goes first, a card found or taken is one it wants.)
@@ -4329,7 +4331,7 @@ export class AiPlayer implements Opponent {
     const w = this.weights;
     const body = /\bCreature\b/.test(frontType(def?.typeLine)) ? ((Number(def?.power) || 0) + (Number(def?.toughness) || 0)) * w.body : 0;
     const mana = landCount < w.rampUntil && (this.manaOf(view, iid).next > 0 || this.findsLand(this.spellEffects(view, iid))) ? w.ramp : 0;
-    return (def?.manaValue ?? 0) * w.manaValue + (view.cards[iid]?.commander ? w.commander : 0) + body + mana + 0.5 * this.engine(view, iid) + this.comboBonus(view, iid);
+    return (defManaValue(def) ?? 0) * w.manaValue + (view.cards[iid]?.commander ? w.commander : 0) + body + mana + 0.5 * this.engine(view, iid) + this.comboBonus(view, iid);
   }
 
   /** A card as the planner sees it: its cost and worth, the mana it makes or saves, what it gets from what follows it. */
@@ -4921,7 +4923,7 @@ export class AiPlayer implements Opponent {
     if (abilities.some((a) => a.kind === 'activated' && a.effects.some((e) => e.kind === 'prevent_damage' && e.amount === 'all' && !e.from && !e.to) && a.costs.every((x) => x.kind === 'sacrifice' && x.what.quantifier === 'this'))) return true;
     const has = (k: RegExp) => abilities.some((a) => a.kind === 'keyword' && k.test(a.name));
     const body = /\bCreature\b/.test(frontType(def?.typeLine)) && !abilities.some((a) => a.kind === 'static' && a.effect.kind === 'cant' && a.effect.action === 'block' && a.effect.what?.quantifier === 'this');
-    const f = body ? [{ id: iid, p: Number(def?.power) || 0, t: Math.max(1, Number(def?.toughness) || 0), value: def?.manaValue ?? 0, first: has(/^first strike$/i), deathtouch: has(/^deathtouch$/i), indestructible: has(/^indestructible$/i), lifelink: has(/^lifelink$/i), air: has(/^(flying|reach)$/i) } as Fighter] : [];
+    const f = body ? [{ id: iid, p: Number(def?.power) || 0, t: Math.max(1, Number(def?.toughness) || 0), value: defManaValue(def) ?? 0, first: has(/^first strike$/i), deathtouch: has(/^deathtouch$/i), indestructible: has(/^indestructible$/i), lifelink: has(/^lifelink$/i), air: has(/^(flying|reach)$/i) } as Fighter] : [];
     // "Creatures can't attack you (unless …)": their attack with it on the table.
     if (abilities.some((a) => a.kind === 'static' && a.effect.kind === 'cant' && /^attack/.test(a.effect.action) && a.effect.what?.quantifier !== 'this')) {
       const memo = this.memo;
@@ -4974,7 +4976,7 @@ export class AiPlayer implements Opponent {
     const kills = this.shrinks(view, iid);
     const dead = kills ? this.opponentsCreatures(view, chars).filter((i) => this.T(chars, i) <= kills).reduce((n, i) => n + this.value(view, chars, i), 0) : 0;
     const saves = this.inDanger(view, chars) && this.stops(view, chars, iid, []) ? 20 : 0;
-    return saves + dead + 0.6 * (def?.manaValue ?? 0) + (Number(def?.power) || 0) + 0.7 * (Number(def?.toughness) || 0) + this.engine(view, iid) + enters
+    return saves + dead + 0.6 * (defManaValue(def) ?? 0) + (Number(def?.power) || 0) + 0.7 * (Number(def?.toughness) || 0) + this.engine(view, iid) + enters
       + (has(/^(flying|trample|menace)$/i) ? 2 : 0) + (has(/^haste$/i) && view.activeSeat === this.seat && view.step !== 'main2' ? 3 : 0) + (has(/^indestructible$/i) ? 3 : 0) + (has(/^double strike$/i) ? 3 : 0) + (has(/^infect$/i) ? 4 : 0);
   }
 
@@ -5213,7 +5215,7 @@ export class AiPlayer implements Opponent {
    * its own: the best in hand that fits, or for one revealed from its library the average of its creature cards it knows.
    */
   private attackGain(view: TableState, chars: CharsOf, a: string): number {
-    const body = (i: string) => { const d = view.defs[view.cards[i].defId]; return (d?.manaValue ?? 0) + (Number(d?.power) || 0) + (Number(d?.toughness) || 0); };
+    const body = (i: string) => { const d = view.defs[view.cards[i].defId]; return (defManaValue(d) ?? 0) + (Number(d?.power) || 0) + (Number(d?.toughness) || 0); };
     const isBeast = (i: string) => /\bCreature\b/.test(frontType(view.defs[view.cards[i]?.defId]?.typeLine));
     const me = view.players[this.seat];
     const entering = (e: Effect): number | null => {
@@ -5224,7 +5226,7 @@ export class AiPlayer implements Opponent {
       if (e.kind !== 'move' || e.from !== 'hand' || e.to !== 'battlefield') return null;
       const line = (i: string) => (view.defs[view.cards[i]?.defId]?.typeLine ?? '').split(' // ')[0].toLowerCase().split(/[^a-z'-]+/);
       const any = (want: string[] | undefined, i: string) => !want?.length || want.some((t) => line(i).includes(t.toLowerCase()));
-      return Math.max(0, ...me.zones.hand.filter((i) => view.cards[i] && any(e.what.types, i) && any(e.what.subtypes, i)).map((i) => (isBeast(i) ? 0.7 * body(i) : view.defs[view.cards[i].defId]?.manaValue ?? 0)));
+      return Math.max(0, ...me.zones.hand.filter((i) => view.cards[i] && any(e.what.types, i) && any(e.what.subtypes, i)).map((i) => (isBeast(i) ? 0.7 * body(i) : defManaValue(view.defs[view.cards[i].defId]) ?? 0)));
     };
     let n = 0;
     for (const src of new Set([...me.zones.battlefield, a])) {
@@ -5435,7 +5437,7 @@ export class AiPlayer implements Opponent {
     let n = 1;
     const covers = (of: unknown, seat: SeatId, controller: SeatId): boolean => {
       if (of === undefined) return true;
-      const who = typeof of === 'string' ? of : (of as ObjectSpec).quantifier === 'this' ? null : (of as { orPlayer?: string }).orPlayer ?? (of as ObjectSpec).controller ?? 'any';
+      const who = typeof of === 'string' ? of : (of as ObjectSpec).quantifier === 'this' ? null : (of as { orPlayer?: string }).orPlayer ?? ((of as ObjectSpec).controller as string | undefined) ?? 'any';
       return who !== null && (/^(any|each|player|any_target)/.test(who) || (/^you/.test(who) ? seat === controller : /opponent/.test(who) ? seat !== controller : false));
     };
     for (const src of view.players.flatMap((p) => p.zones.battlefield)) {
@@ -5661,7 +5663,7 @@ export class AiPlayer implements Opponent {
     return flat(effects).reduce((n, e) => {
       if ((e.kind === 'reveal_until' || e.kind === 'dig') && (e.kind === 'dig' ? e.take?.to : e.to) === 'battlefield') return n + 9 + ((e as { attacking?: unknown }).attacking ? 3 : 0);
       if (e.kind === 'move' && e.to === 'battlefield' && (e.from === 'hand' || e.what.zone === 'hand')) {
-        const best = Math.max(0, ...view.players[this.seat].zones.hand.filter((i) => view.cards[i] && (!e.what.types?.length || e.what.types.some((t) => new RegExp(`\\b${t}\\b`, 'i').test(frontType(view.defs[view.cards[i].defId]?.typeLine))))).map((i) => { const d = view.defs[view.cards[i].defId]; return (d?.manaValue ?? 0) + (Number(d?.power) || 0); }));
+        const best = Math.max(0, ...view.players[this.seat].zones.hand.filter((i) => view.cards[i] && (!e.what.types?.length || e.what.types.some((t) => new RegExp(`\\b${t}\\b`, 'i').test(frontType(view.defs[view.cards[i].defId]?.typeLine))))).map((i) => { const d = view.defs[view.cards[i].defId]; return (defManaValue(d) ?? 0) + (Number(d?.power) || 0); }));
         return n + Math.min(12, best);
       }
       if (e.kind === 'return_from_graveyard' && e.to === 'battlefield' && (e.what.quantifier === 'that' || e.what.quantifier === 'this')) return n + (e.faceDown ? 4 : 0.8 * this.value(view, this.charsOf(view), about));

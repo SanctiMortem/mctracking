@@ -103,6 +103,8 @@ export function printedReads(folders: string[] = FOLDERS): PrintedRead[] {
         if (ownDefId(n.argumentExpression) && isDefOrRecord(n)) hit(n, 'def');
         else if (ts.isNumericLiteral(n.argumentExpression) && n.argumentExpression.text === '0' && ts.isPropertyAccessExpression(n.expression) && n.expression.name.text === 'faces' && [...homes(n.expression.name)].some((h) => h === 'CardDef' || h === 'CardBehaviour')) hit(n, 'front');
       } else if (ts.isCallExpression(n) && n.arguments.length >= 1 && ownDefId(n.arguments[0]) && isDefOrRecord(n)) hit(n, 'def');
+      // The printed mana value has one reader (rules/engine/halves.ts); asking it is a read like any other.
+      if (ts.isCallExpression(n) && n.expression.getText() === 'defManaValue') hit(n, 'field');
       if (ts.isPropertyAccessExpression(n)) {
         const h = FIELDS.has(n.name.text) || n.name.text === 'owner' ? homes(n.name) : null;
         const write = ts.isBinaryExpression(n.parent) && n.parent.left === n && n.parent.operatorToken.kind === ts.SyntaxKind.EqualsToken;

@@ -14,7 +14,7 @@
  */
 import type { SeatId, TableState } from '@/game';
 import type { StaticEffect } from '@/rules/behaviour/types';
-import { modesUsedThisTurn, type Continuous, type MayPlay, type PlayerEffect, type RulesOverlay } from '@/rules/state/overlay';
+import { modesEver, modesUsedThisTurn, type Continuous, type MayPlay, type PlayerEffect, type RulesOverlay } from '@/rules/state/overlay';
 
 import { evalAmount } from '@/rules/engine/conditions';
 import { roomOf } from '@/rules/engine/designations';
@@ -109,6 +109,7 @@ function standingRules(state: TableState, seat: SeatId, behaviourOf: BehaviourOf
       const e = s.effect;
       const src = ruleSource(view, s);
       if (e.kind === 'grant_player' && whoCoversSeat(e.who, seat, s.controller)) say('kw', '🛡', e.keywords.map(title).join(', '), src, s.sourceIid);
+      else if (e.kind === 'damage_life_floor' && whoCoversSeat(e.who, seat, s.controller)) say('floor', '🛡', tw('sp.lifeFloor', { n: e.floor }), src, s.sourceIid);
       else if (e.kind === 'skip' && whoCoversSeat(e.who, seat, s.controller)) say('skip', '⏭', tw('sp.skipsAlways', { what: twHas(`st.skip.${e.step}`) ? tw(`st.skip.${e.step}`) : e.step }), src, s.sourceIid);
       else if (e.kind === 'cant' && e.action === 'attack_you' && s.controller === seat) {
         const when = duringWords(state, e.during, s.controller);
@@ -304,6 +305,8 @@ export function permanentStatus(state: TableState, iid: string, viewer: SeatId =
   }
   // "Choose one that hasn't been chosen this turn" (Galadriel): the modes this permanent already used this turn.
   if (onField) for (const u of modesUsedThisTurn(o, state.turn, iid)) if (u.words.length) out.push({ name: tw('status.modesUsed', { modes: u.words.map((w) => w.replace(/\.$/, '')).join(' · ') }), source: tw('status.modesUsedHint'), until: untilWords('end_of_turn') });
+  // "Choose one that hasn't been chosen": gone for as long as it stays the same permanent.
+  if (onField) for (const u of Object.values(modesEver(o, iid))) if (u.words.length) out.push({ name: tw('status.modesEver', { modes: u.words.map((w) => w.replace(/\.$/, '')).join(' · ') }), source: tw('status.modesEverHint') });
   doors?.forEach((h, door) => {
     const open = card.chosen?.[`door${door}`] === '1';
     out.push(open ? { name: tw('status.unlocked', { name: h.name }), source: tw('status.unlockedHint') } : { name: tw('status.locked', { name: h.name }), source: h.manaCost ? tw('status.lockedHint', { cost: h.manaCost }) : tw('status.lockedHintFree') });

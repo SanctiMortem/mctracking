@@ -137,6 +137,8 @@ Blind second opinions so far: 166 scenes (every scene that was triaged and a ran
 
 First judge and blind second reader agree on 196 of the 205 items read twice. These are the rest, and those where a reader was unsure of the rule. 1 = first judge, 2 = second reader.
 
+Rule fixed with these: leaving out what the choice turns on is misleading text; leaving out an incidental rider is a remark.
+
 ### D-15 (R7a-181): the reason given when a delayed exile does nothing
 - **Setup:** You: Whip of Erebos returned Tilonalli's Summoner, which made three Elementals with X = 3; You have the city's blessing.
 - **What happens:** the Elementals stay at the end step, rightly. Resolving the delayed ability, the engine notes: "Tilonalli's Summoner (delayed): what it was about isn't there any more, so nothing happens". Only one delayed ability was on the stack in that end step, the one under the Summoner's name; the transcript doesn't say what became of the Whip's.
@@ -144,26 +146,36 @@ First judge and blind second reader agree on 196 of the 205 items read twice. Th
 - **Repair if wrong:** say the condition that failed; name the ability by what made it.
 - **My view:** wrong, text: the tokens it speaks of are on the battlefield.
 
+**RULED (lead, 27 Dec 2026):** wrong, text: it says of three tokens that are there that they aren't.
+
 ### D-16 (R7a-203): Cataclysmic Gearhulk, a single choice made without saying so
 - **Setup:** Cara: Interface Ace (artifact creature), Lab Dragon. The Ace is kept as the artifact without asking (the only one). Then: "keep a creature; the rest are sacrificed [Interface Ace, Lab Dragon]".
 - **1:** wrong, text (unsure): Cara isn't told the Ace is already safe, and reads that it dies if the Dragon is kept (608.2d). **2:** right.
 - **Repair if wrong:** the question says what is already kept.
 - **My view:** wrong, text: the choice hangs on it.
 
+**RULED (lead, 27 Dec 2026):** wrong, text: the question must say what is already kept.
+
 ### D-17 (R7b-006): "until the end of their next turn (Opp's cards)"
 - **Setup:** Bloodsoaked Insight on Opp. Note: "You may play Island, Esper Sentinel, Lab Relic until the end of their next turn (Opp's cards)". It lasts until the end of Your next turn (611.2a).
 - **1:** wrong, text (unsure). **2:** by hand (unsure), for the underpaid Birds; nothing said of the note.
 - **My view:** wrong, text: "their" reads as Opp's turn.
+
+**RULED (lead, 27 Dec 2026):** wrong, text.
 
 ### D-18 (R7c-077): Roaming Throne's creature type question
 - "It matters for: this becomes chosen type in addition to other types." The doubled triggers of other creatures of that type are not named.
 - **1:** right. **2:** wrong, text (unsure).
 - **My view:** wrong, text: the line sets out to say what the choice matters for and leaves out the main thing.
 
+**RULED (lead, 27 Dec 2026):** wrong, text.
+
 ### D-19 (R7c-192): Wheel of Misfortune's secret number
 - The question says who is dealt damage, not that everyone who didn't choose the lowest number discards and draws seven.
 - **1:** right (unsure of something else). **2:** wrong, text.
 - **My view:** wrong, text, for the same reason as D-18.
+
+**RULED (lead, 27 Dec 2026):** wrong, text.
 
 ### D-20 (R7c-206, R7c-162): the engine asks a player for a fact it should know
 - **R7c-206:** Omarthis cast with X = 0. "Satoru, the Infiltrator: is it true that the mana spent to cast it is 0? (603.4)", answered yes by the script. Outcome right. **1:** by hand (unsure). **2:** wrong, text (unsure): it names only Satoru, for whom mana was spent.
@@ -171,14 +183,20 @@ First judge and blind second reader agree on 196 of the 205 items read twice. Th
 - **Question:** both text, or a wrong result, since a player who answers in good faith the wrong way gets a wrong result?
 - **My view:** text, because the outcome was right with the true answer; the cause goes in the register as its own class either way.
 
+**RULED (lead, 27 Dec 2026):** wrong, text, both. The cause (a player asked for a fact the engine could not work out) is a class of its own; where the one asked was the computer, the same cause gave a wrong result in a live game that night. The repair is that the engine works the fact out and asks nobody.
+
 ### D-21 (R7b-073): "when you do" and a doubled token
 - **Setup:** Ajani's ability makes a token and "when you do" deals damage; Elspeth doubles the token. The engine puts the damage on the stack twice: Opp 28, not 34.
 - **1:** wrong, result. **2:** wrong, result (unsure). Both: 603.12, one action, one trigger.
 - **My view:** wrong, result.
 
+**RULED (lead, 27 Dec 2026):** first ruled a wrong result, on 603.12 alone. **Reversed the same night:** the card's official ruling (7 June 2024) and 603.12a say the ability triggers once for each token of that kind made. Expectation wrong, engine right. It is the same card as round 6's R6-190, whose repair and answer-key fact stand. The readers of round 7 had not been given the rulings; see "Checked against the official rulings" in docs/ENGINE_AUDIT.md.
+
 ### D-22: the earthbend note, the same line in 39 scenes
 - "when this leaves the battlefield, put it onto the battlefield tapped". By 701.66a only when it dies or is exiled. All who remarked on it call it wrong, text. In four scenes the first judge let it pass: R7b-180, R7b-184, R7b-188 (there the second reader calls it wrong), R7b-200.
 - **My view:** the same false line counts the same everywhere, so those four are wrong, text, too.
+
+**RULED (lead, 27 Dec 2026):** the false line counts everywhere it stands: R7b-180, 184, 188 and 200 are text too. The rate is given as counted, and with that line counted once.
 
 ## Thirty undisputed scenes, picked at random (seed 20261226)
 

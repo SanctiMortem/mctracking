@@ -18,6 +18,10 @@ describe('one source of characteristics', () => {
   it('no entry whose read is gone', () => {
     expect(stale.length ? `These entries of rules/scripts/invariants/printedReads.allow.json no longer match any read (moved to another function, changed or removed): delete or correct them:\n${stale.join('\n')}` : '').toBe('');
   });
+  it('a card\'s printed mana value is read in one place: some card data lacks the number, and that place works it out from the cost', () => {
+    const raw = printedReads().filter((r) => r.kind === 'field' && /\.manaValue$/.test(r.expr)).map((r) => `${r.file} ${r.fn}`);
+    expect([...new Set(raw)]).toEqual(['rules/engine/halves.ts defManaValue']);
+  });
   it('every entry says why', () => {
     expect(Object.values(allow).flat().filter((a) => !a.why.trim())).toEqual([]);
   });

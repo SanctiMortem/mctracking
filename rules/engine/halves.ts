@@ -86,6 +86,22 @@ export function halfManaValue(cost: string | null): number {
   return n;
 }
 
+/**
+ * A card's printed mana value (202.3): the number its card data gives, else worked out from its mana cost (a saved game, or a
+ * card row, that lacks the number). A double-faced card's is its front's (202.3b), an adventurer card's its permanent half's,
+ * a split card's or a Room's both halves' together (202.3d). Undefined when neither is known: that is never 0 by default.
+ * The one place that reads `CardDef.manaValue` (guard: __tests__/unit/rules/printedReads.test.ts).
+ */
+export function defManaValue(def: CardDef | undefined | null): number | undefined {
+  if (!def) return undefined;
+  if (typeof def.manaValue === 'number') return def.manaValue;
+  const { manaCost, typeLine } = cardFront(def);
+  // 202.3a: a land, and a token made by hand or by an effect, has no mana cost, whether or not its data says so.
+  if (manaCost === null) return def.id.startsWith('token:') || /\bLand\b/.test(typeLine.split(' — ')[0]) ? 0 : undefined;
+  const layout = layoutOf(def);
+  return halfManaValue(layout === 'split' || layout === 'room' ? manaCost : ownManaCost({ manaCost }));
+}
+
 /** The colours of a mana cost (202.2): "{1}{R}{W/U}" → W, U, R (in WUBRG order). */
 export function costColors(cost: string | null | undefined): string[] {
   const seen = new Set<string>();
@@ -114,7 +130,7 @@ export function spellPart(def: CardDef | undefined, how: CastAs): SpellPart | un
     if (!f) return undefined;
     // (202.3b: a back face without a mana cost of its own, cast as a spell, has its front's mana value.)
     const own = how.back && (isModalDfc(def) || !!f.manaCost);
-    return { name: f.name, typeLine: f.typeLine ?? '', manaCost: how.back ? f.manaCost : def.manaCost, manaValue: own ? halfManaValue(f.manaCost ?? null) : def.manaValue ?? 0, colors: f.colors ?? (f.manaCost ? costColors(f.manaCost) : def.colors ?? []), text: f.oracleText ?? '', face: 1 };
+    return { name: f.name, typeLine: f.typeLine ?? '', manaCost: how.back ? f.manaCost : def.manaCost, manaValue: own ? halfManaValue(f.manaCost ?? null) : defManaValue(def) ?? 0, colors: f.colors ?? (f.manaCost ? costColors(f.manaCost) : def.colors ?? []), text: f.oracleText ?? '', face: 1 };
   }
   if (how.half === 0 || how.half === 1) {
     const h = halvesOf(def)?.[how.half];
@@ -123,7 +139,7 @@ export function spellPart(def: CardDef | undefined, how: CastAs): SpellPart | un
   if (how.alt !== 'bestow' && how.alt !== 'prototype') return undefined;
   const front = def.faces?.[0];
   const card = { name: front?.name ?? ownName(def), typeLine: front?.typeLine ?? ownTypeLine(def), text: front?.oracleText ?? def.oracleText ?? '', face: 0 };
-  if (how.alt === 'bestow') return { ...card, typeLine: bestowedLine(card.typeLine), manaCost: ownManaCost(def), manaValue: def.manaValue ?? 0, colors: def.colors ?? [] };
+  if (how.alt === 'bestow') return { ...card, typeLine: bestowedLine(card.typeLine), manaCost: ownManaCost(def), manaValue: defManaValue(def) ?? 0, colors: def.colors ?? [] };
   const m = card.text.match(/^prototype ((?:\{[^}]+\})+)\s*[—-]\s*(\d+)\/(\d+)/im);
   return m ? { ...card, manaCost: m[1], manaValue: halfManaValue(m[1]), colors: costColors(m[1]), size: { power: Number(m[2]), toughness: Number(m[3]) } } : undefined;
 }
@@ -184,18 +200,18 @@ export function castForms(def: CardDef | undefined | null): CastForm[] {
       const h = halves[k];
       if (landLine(h.typeLine)) return [];
       // (An adventurer card cast as its permanent is the card itself, with its own mana value.)
-      return [{ k, name: h.name, manaCost: h.manaCost, manaValue: layout === 'adventure' && k === 0 ? def.manaValue ?? halfManaValue(h.manaCost) : halfManaValue(h.manaCost), part: spellPart(def, { half: k }) }];
+      return [{ k, name: h.name, manaCost: h.manaCost, manaValue: layout === 'adventure' && k === 0 ? defManaValue(def) ?? halfManaValue(h.manaCost) : halfManaValue(h.manaCost), part: spellPart(def, { half: k }) }];
     });
   }
   if (isModalDfc(def)) {
     const f = def.faces![0], back = spellPart(def, { back: true });
     return [
-      ...(landLine(f.typeLine) ? [] : [{ k: 0 as const, name: f.name, manaCost: f.manaCost ?? def.manaCost, manaValue: f.manaCost ? halfManaValue(f.manaCost) : def.manaValue ?? undefined }]),
+      ...(landLine(f.typeLine) ? [] : [{ k: 0 as const, name: f.name, manaCost: f.manaCost ?? def.manaCost, manaValue: f.manaCost ? halfManaValue(f.manaCost) : defManaValue(def) }]),
       ...(!back || landLine(back.typeLine) ? [] : [{ k: 1 as const, name: back.name, manaCost: back.manaCost, manaValue: back.manaValue, part: back }]),
     ];
   }
   if (landLine(def.faces?.[0]?.typeLine ?? def.typeLine)) return [];
-  return [{ k: 0, name: def.faces?.[0]?.name ?? def.name, manaCost: def.faces?.[0]?.manaCost ?? def.manaCost, manaValue: def.manaValue ?? undefined }];
+  return [{ k: 0, name: def.faces?.[0]?.name ?? def.name, manaCost: def.faces?.[0]?.manaCost ?? def.manaCost, manaValue: defManaValue(def) }];
 }
 
 /** How the cast names that form: a half or a back face; nothing for the card as printed. */

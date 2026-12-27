@@ -63,7 +63,9 @@ export const layout: Check = {
   run: (s, say) => {
     if (!s.was || !s.action || byHand(s.action) || s.action.kind === 'start') return;
     // (An answer names triggers by the number they got: laid out otherwise, that number is another one's.)
-    if (s.action.kind === 'answer' && s.was.pending && s.was.private[String(s.was.pending.seat)]?.question?.kind === 'order_items') return;
+    // (And the modes of one trigger after those of another were answered in the same step: the answers are given again in the order asked, so laid out otherwise they'd be the other trigger's.)
+    const p = s.action.kind === 'answer' ? s.was.pending : undefined, q = p && s.was.private[String(p.seat)]?.question;
+    if (q?.kind === 'order_items' || (p?.kind === 'replay' && p.answers.length && q?.kind === 'choose_modes' && /^modes(Range)?Trigger$/.test(q.ask?.key ?? ''))) return;
     const t = s.before, turned: TableState = { ...t, players: t.players.map((p) => ({ ...p, zones: { ...p.zones, battlefield: [...p.zones.battlefield].reverse() } })) };
     const a = play(t, s, s.behaviourOf), b = play(turned, s, s.behaviourOf);
     if ((a.error ?? null) !== (b.error ?? null)) { say('refused or not by the layout', `${a.error ?? 'accepted'} | against | ${b.error ?? 'accepted'}`); return; }

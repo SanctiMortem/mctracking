@@ -39,7 +39,7 @@ export function reads(x: unknown, gives: ReadonlySet<Gives>): boolean {
     if (k === 'ref' && typeof v === 'string') return (gives.has('object') && (v === 'that_much' || /_this_way$/.test(v))) || (gives.has('number') && /number_chosen$/.test(v));
     if (k === 'kind' && (v === 'did' || v === 'did_not')) return gives.has('did') || gives.has('object');
     if (k === 'kind' && (v === 'that_is' || v === 'discarded_this_way')) return gives.has('object');
-    if ((k === 'exiledWith' || k === 'justMoved') && v) return gives.has('object');
+    if ((k === 'exiledWith' || k === 'justMoved' || k === 'notChosenThisWay') && v) return gives.has('object');
     if ((k === 'ofChosen' || k === 'notOfChosen' || k === 'chosenName') && v) return gives.has('value');
     return reads(v, gives);
   });

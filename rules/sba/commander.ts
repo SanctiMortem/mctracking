@@ -41,7 +41,7 @@ import { currentPT, type RulesOverlay } from '../state/overlay';
 import type { CardDef, CardInstance, SeatId, TableEvent, TableState } from '@/game/types';
 import { permanentQualities, qualityHit, qualityWords } from '../engine/protection';
 import { faceDownName, publicName } from '@/game/faceDown';
-import { ownTypeLine } from '../engine/halves';
+import { defManaValue, ownTypeLine } from '../engine/halves';
 import { CAME_OFF } from '../engine/onPlayer';
 
 /** Commander identity across zone changes: the owner's seat plus the card definition. */
@@ -285,7 +285,7 @@ export function checkCommanderStateBasedActions(state: TableState, options: SbaO
         const host = state.cards[card.attachedTo];
         const kws = options.keywordsOf(card.attachedTo);
         const hit = host && kws.some((k) => k.startsWith('protection from'))
-          ? qualityHit(permanentQualities({ table: state, overlay: options.overlay }, kws, card.attachedTo, 'protection'), { colors: card.faceDown ? [] : def.colors ?? [], manaValue: card.faceDown ? 0 : def.manaValue ?? undefined, ...(options.qualityOf?.(iid) ?? {}), typeLine, controller: card.controller }, host.controller)
+          ? qualityHit(permanentQualities({ table: state, overlay: options.overlay }, kws, card.attachedTo, 'protection'), { colors: card.faceDown ? [] : def.colors ?? [], manaValue: card.faceDown ? 0 : defManaValue(def), ...(options.qualityOf?.(iid) ?? {}), typeLine, controller: card.controller }, host.controller)
           : null;
         if (hit) {
           const hostName = publicName(state, card.attachedTo, 'that permanent');

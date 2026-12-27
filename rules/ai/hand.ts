@@ -4,6 +4,7 @@
  * its cards are too dear for a long time. mulligan.ts keeps or ships by it, and puts on the bottom the cards the hand
  * misses least. Pure.
  */
+import { defManaValue } from '@/rules/engine/halves';
 import type { CardDef } from '@/game/types';
 import type { Ability, CardBehaviour, Effect } from '@/rules/behaviour/types';
 import { parseCost, type ManaKey } from '@/rules/engine/mana';
@@ -101,7 +102,7 @@ export function handCard(def: CardDef, b: CardBehaviour | null, own: ManaKey[], 
   const total = (p: typeof parts) => p.generic + Object.values(p.colored).reduce((x, y) => x + (y ?? 0), 0);
   // (A Ninja comes in for its ninjutsu a turn after something else attacks.)
   const early = ways.map((w) => ({ mv: total(w) + 1, pips: w.colored })).sort((x, y) => x.mv - y.mv)[0];
-  const mv = def.manaValue ?? total(parts);
+  const mv = defManaValue(def) ?? total(parts);
   const permanent = /\b(Creature|Artifact|Enchantment|Planeswalker|Battle)\b/.test(front);
   // (A token or card for somebody else, the price of a counterspell, isn't one of its own.)
   const forMe = (kind: string) => cast.some((e) => e.kind === kind && /^(you|each_player|undefined)$/.test(String((e as { who?: unknown }).who)));

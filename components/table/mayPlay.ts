@@ -175,7 +175,7 @@ export function graveyardCastables(state: TableState, seat: SeatId, behaviourOf:
     if (!card) return false;
     const b = behaviourOf(card.copyOf ?? card.defId);
     if (b?.faces[0]?.abilities.some((a) => a.kind === 'activated' && a.zone === 'graveyard')) return true;
-    if (altCosts(view, behaviourOf, seat, iid).some((a) => ['flashback', 'escape', 'retrace', 'disturb', 'jump-start'].includes(a.alt))) return true;
+    if (altCosts(view, behaviourOf, seat, iid).some((a) => ['flashback', 'escape', 'retrace', 'disturb', 'jump-start', 'beam me up'].includes(a.alt))) return true;
     // (A modal double-faced card may be a land on one face and a spell on the other.)
     return !!playFrom(view, behaviourOf, seat, iid, 'land') || !!playFrom(view, behaviourOf, seat, iid, 'cast');
   });

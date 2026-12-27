@@ -1068,6 +1068,8 @@
       "saddledHint": "its saddle ability resolved",
       "modesUsed": "Chosen this turn: {{modes}}",
       "modesUsedHint": "these modes can't be chosen again this turn",
+      "modesEver": "Already chosen: {{modes}}",
+      "modesEverHint": "each of these can be chosen only once while this permanent stays",
       "exerted": "Exerted",
       "exertedHint": "it won't untap in its controller's next untap step",
       "exiledWith": "Exiled with {{name}}",
@@ -1620,7 +1622,19 @@
       "open": "Show the cards",
       "dismiss": "Dismiss the revealed cards",
       "sub": "public cards · tap one to read it",
-      "done": "Done"
+      "done": "Done",
+      "severalRevealed": "{{n}} cards revealed, {{p}} players",
+      "severalExiled": "{{n}} cards exiled from libraries, {{p}} players",
+      "severalMilled": "{{n}} cards milled, {{p}} players",
+      "severalShown": "{{n}} cards shown, {{p}} players",
+      "group": {
+        "revealed": "{{who}} revealed",
+        "revealedMine": "You revealed",
+        "exiled": "{{who}}: exiled from their library",
+        "exiledMine": "You: exiled from your library",
+        "milled": "{{who}} milled",
+        "milledMine": "You milled"
+      }
     },
     "linked": {
       "faceDownCard": "a face-down card",
@@ -2226,6 +2240,8 @@
       "copyHint": "the exact position, to send if the game misbehaves"
     },
     "where": {
+      "card": "Your card",
+      "cardOf": "{{name}}'s card",
       "stack": "On the stack",
       "battlefield": "Your battlefield",
       "battlefieldOf": "{{name}}'s battlefield",
@@ -2405,6 +2421,7 @@
       "blocksMany": "{{card}} blocks which attackers? (up to {{max}})",
       "attackCost": "Pay {{cost}} for {{card}} to attack {{whom}}? ({{source}})",
       "roll": "Roll a d{{sides}}",
+      "flipCoin": "Flip a coin",
       "discardRandom": "Discard a card at random (1 of {{of}})",
       "opt": {
         "searchLibrary": "Only the library",
@@ -3071,6 +3088,10 @@
       "short": "that doesn't cover {{cost}}",
       "noMode": "no mode has a legal target",
       "modesUsed": "every mode was already chosen this turn",
+      "modesEver": "every mode was already chosen",
+      "modeEver": "it was chosen before",
+      "modeUsed": "it was chosen this turn",
+      "modesEverLeft": "the modes not chosen before have no legal target",
       "modesLeft": "the modes left were chosen this turn or have no legal target",
       "otherChoice": "that ability belongs to {{name}}, which wasn't chosen for it",
       "tapAnother": "you need another untapped creature to tap",
@@ -3482,6 +3503,7 @@
       "cantAttackThem": "Can't be attacked by some creatures",
       "skipsAlways": "Always skips the {{what}}",
       "during": "during {{name}}'s turns",
+      "lifeFloor": "Damage can't take life below {{n}}",
       "duringYours": "during your turns",
       "duringOthers": "during other players' turns than {{name}}'s",
       "duringCombat": "during combat",
@@ -3662,6 +3684,7 @@
       "noCast": "{{name}} can't be cast now: {{why}}. If you choose to, it isn't cast.",
       "noCastYet": "{{name}} can't be cast yet: {{why}}. If that is still so when its turn comes, it isn't cast.",
       "drawnSoFar": "So far you drew: {{names}}",
+      "shownSoFar": "{{group}}: {{names}}",
       "revealedSoFar": "Revealed so far: {{names}}",
       "milledSoFar": "Milled so far: {{names}}",
       "othersSoFar": "Already answered: {{list}}",

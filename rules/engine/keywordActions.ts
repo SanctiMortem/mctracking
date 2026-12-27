@@ -85,15 +85,8 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
     case 'exile_until_cast':
     case 'cascade': {
       const mvOf = (iid: string | null | undefined): number | null => {
-        const c = iid ? h.table.cards[iid] : undefined;
-        const d = c ? h.table.defs[defIdOf(c)] : undefined;
-        if (!d) return null;
-        const own = objInfo(h.table, iid!)?.manaValue;
-        if (typeof own === 'number') return own;
-        if (typeof d.manaValue === 'number') return d.manaValue;
-        // 202.3: from the mana cost (X is 0 off the stack; {2/W} counts 2); a card with no cost is 0.
-        const cost = d.faces?.[0] && 'manaCost' in d.faces[0] ? (d.faces[0] as { manaCost?: string }).manaCost ?? d.manaCost : d.manaCost;
-        return [...(cost ?? '').matchAll(/\{([^}]+)\}/g)].reduce((t, [, sym]) => t + (/^\d+$/.test(sym) ? Number(sym) : sym === 'X' ? 0 : /^2\//.test(sym) ? 2 : 1), 0);
+        // 202.3: null when neither its mana value nor its mana cost is known.
+        return (iid ? objInfo(h.table, iid)?.manaValue : undefined) ?? null;
       };
       const src = h.item.source.iid;
       // 702.85a: "this spell's mana value": of the half or face cast, X and all (202.3e, 709.3b), as it last was if it has left the stack.
@@ -185,6 +178,15 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
     }
 
     // 701.16: create a Clue token. "Investigate twice" is two investigations.
+    // 701.53a: an Incubator token that enters with that many +1/+1 counters on it.
+    case 'incubate': {
+      if (!who) return h.manual('incubate (who?)');
+      for (const seat of who) {
+        for (const iid of h.mintTokens(seat, predefinedTokenDef('Incubator')!, 1)) if (times > 0) h.out.tableEvents.push({ type: 'counter', seat, iid, kind: '+1/+1', delta: times });
+        h.keywordEvent(seat, 'incubate');
+      }
+      return;
+    }
     case 'investigate': {
       if (!who) return h.manual('investigate (who?)');
       for (const seat of who) {

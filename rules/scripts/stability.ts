@@ -10,6 +10,7 @@
  *   npx tsx rules/scripts/stability.ts --game 4-7012        # one game (seats-seed), step by step
  *
  * Flags: --two N, --four N, --seed N (7001: the first two-seat game; the four-seat ones start 1000 later), --turns2 40,
+ * --has "A,B" (only the games with one of these decks in it, against all the others: a new deck's games),
  * --turns4 30, --shards 2 (processes at a time), --out file.json, --once (no second playing),
  * --deep 40 (the general checks that compare tables: one step in so many),
  * --no-census (without the coverage guard, which only the whole gate runs).
@@ -46,9 +47,13 @@ const TURNS: Record<number, number> = { 2: Number(opt('turns2', '40')), 4: Numbe
 const DEEP = Number(opt('deep', '40'));
 const only = opt('decks', '').split(',').map((s) => s.trim()).filter(Boolean);
 
-const listed = appDecks().filter((d) => !only.length || only.some((n) => d.name.toLowerCase() === n.toLowerCase() || d.commanders.some((c) => c.toLowerCase().includes(n.toLowerCase()))));
+type Listed = ReturnType<typeof appDecks>[number];
+const named = (d: Listed, names: string[]) => names.some((n) => d.name.toLowerCase() === n.toLowerCase() || d.commanders.some((c) => c.toLowerCase().includes(n.toLowerCase())));
+const listed = appDecks().filter((d) => !only.length || named(d, only));
 if (!listed.length) throw new Error('No such deck');
-const games = theGames(listed.length, TWO, FOUR, SEED);
+/** `--has "A,B"`: of the run's games, the ones one of these decks is in (new decks against all the others). */
+const has = opt('has', '').split(',').map((s) => s.trim()).filter(Boolean);
+const games = theGames(listed.length, TWO, FOUR, SEED).filter((g) => !has.length || g.decks.some((i) => named(listed[i], has)));
 
 function play(g: Game, leaks: boolean, trace?: (l: string) => void): GameResult {
   const decks = g.decks.map((i) => tableDeckOf(listed[i]));
@@ -137,7 +142,7 @@ async function main(): Promise<void> {
   if (opt('out', '')) fs.writeFileSync(opt('out', ''), JSON.stringify({ games: first.map(({ times: _t, chain: _c, ...r }) => r), different, times }));
   // Every deck card that resolved still does (the normal suite looks at one in ten).
   let lost = false;
-  if (!quick && !args.some((a) => ['--no-census', '--decks', '--two', '--four'].includes(a))) {
+  if (!quick && !args.some((a) => ['--no-census', '--decks', '--has', '--two', '--four'].includes(a))) {
     const at = Date.now();
     const r = spawnSync(path.join(process.cwd(), 'node_modules/.bin/jest'), ['engineCensus', '--maxWorkers=2', '--testTimeout=600000'], { env: { ...process.env, CENSUS: 'all' }, encoding: 'utf8', maxBuffer: 1 << 28 });
     lost = r.status !== 0;

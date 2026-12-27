@@ -31,7 +31,7 @@ import { liveStatics } from './statics';
 import { isPrepared, prepareSpellOf } from './prepared';
 
 const FROM_HAND = new Set(['cycling', 'channel', 'ninjutsu', 'commander ninjutsu', 'sneak', 'forecast', 'transfigure', 'bloodrush', 'plainscycling', 'islandcycling', 'swampcycling', 'mountaincycling', 'forestcycling', 'landcycling', 'basic landcycling', 'typecycling', 'wizardcycling', 'slivercycling']);
-const FROM_GRAVEYARD = new Set(['flashback', 'jump-start', 'retrace', 'aftermath', 'scavenge', 'embalm', 'eternalize', 'encore', 'unearth', 'escape', 'disturb']);
+const FROM_GRAVEYARD = new Set(['flashback', 'jump-start', 'retrace', 'aftermath', 'scavenge', 'embalm', 'eternalize', 'encore', 'unearth', 'escape', 'disturb', 'beam me up']);
 
 /** An ability the engine couldn't read that looks like "cost: effect" (it might be activatable). */
 const unreadActivated = (a: Ability) => a.kind === 'unparsed' && /^[^"“]*?:\s/.test(a.text) && !/^(When|Whenever|At)\b/.test(a.text);

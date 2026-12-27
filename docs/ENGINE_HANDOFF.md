@@ -446,3 +446,14 @@ measured. What the repairs added:
 - **`reflexive.each`** in a record: one "when you do" trigger for each token made that it describes (603.12a).
 - **Questions that go on:** a target question tells all that happens to the target (`targetsFor`); a choice made in a resolution, when what follows depends on it, gets "Then: …" (`ask` key `thenAlso`, `dependsOnChoice` in `resolve.ts`).
 - **`faceNo` and `faceDownCount`** on the table: a face-down card's number is its own while it stays face down. They travel in the view patch, so the table server must run the same code.
+
+## Two new decks (2026-12-26)
+
+Seven of Nine and Daredevil, Fearless Fighter brought to the standard of the 35: `docs/ENGINE_CLAUSE_PASS.md`, last section.
+
+- **Playing one deck only in the stability gate:** `--has "A,B"` keeps the games with one of these decks in them; `--decks "A,B"` plays them against each other.
+- **`flip_coins`** is a die roll of two sides kept on the table's seed; the census lab limits endless flips.
+- **The dilemma event** (700.17) is written when modes are chosen for such a card, so "whenever you face a dilemma" can trigger on it.
+- **`ownersOrder`** in `resolve.ts` is the one place that asks an owner for an order on or under a library.
+- **`srcLki.host`**: what an attached source was attached to when it left.
+- **By hand:** Sorrow's Path (it makes two blockers trade what they block, outside any declaration of blockers).

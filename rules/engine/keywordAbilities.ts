@@ -29,7 +29,7 @@ import type { BehaviourOf, EngineView } from './run';
 import { customTokenDef } from '@/game/actions';
 import { publicName } from '@/game/faceDown';
 import { askKey, kindOf, word } from '../stack/ask';
-import { castPart, partInfo, type SpellPart } from './halves';
+import { castPart, defManaValue, partInfo, type SpellPart } from './halves';
 import { oncePerMoment } from './viewCache';
 
 export type KeywordAbility = Extract<Ability, { kind: 'keyword' }>;
@@ -242,6 +242,11 @@ export const KEYWORD_ABILITIES: Record<string, Expand> = {
   // this permanent. Then you may pay [cost] for each age counter on it. If you don't, sacrifice it."
   // (The age counter doesn't depend on the cost: a cost that isn't a payment, "add {R}", triggers all the same.)
   'cumulative upkeep': (k) => [triggered({ on: 'step', step: 'upkeep', whose: 'your' }, [action('cumulative upkeep', '702.24', k.param ?? (k.cost ?? []).map((c) => (c.kind === 'unparsed' ? c.text : c.kind === 'mana' ? c.mana : c.kind.replace(/_/g, ' '))).join(', '))])],
+  // 702.30a: "At the beginning of your upkeep, if this permanent came under your control since the beginning of your last upkeep, sacrifice it unless you pay [cost]."
+  echo: (k) => {
+    const cost = keywordCost(k);
+    return cost ? [triggered({ on: 'step', step: 'upkeep', whose: 'your' }, [{ kind: 'unless_pays', who: 'you', costs: cost, effects: [{ kind: 'sacrifice', who: 'you', what: THIS }] } as Effect], { condition: { kind: 'new_since_last_upkeep' } })] : [];
+  },
   // 702.151a: "[Cost]: Attach this permanent to another target creature you control. Activate only as a
   // sorcery" and "[Cost]: Unattach this permanent. Activate only if this permanent is attached to a creature
   // and only as a sorcery." 702.151b: while attached that way it isn't a creature.
@@ -600,7 +605,7 @@ export function grantedSpellKeywords(
   const card0 = objInfo(view.table, iid);
   const base = card0 && spell.part ? { ...card0, ...partInfo(spell.part) } : card0;
   const xs = (base?.manaCost ?? '').match(/\{X\}/g)?.length ?? 0;
-  const me = base ? { ...base, controller: seat, manaValue: (base.manaValue ?? def.manaValue ?? 0) + x * xs, ...(spell.info ?? {}) } : null;
+  const me = base ? { ...base, controller: seat, manaValue: (base.manaValue ?? defManaValue(def) ?? 0) + x * xs, ...(spell.info ?? {}) } : null;
   const given: string[] = [];
   if (me) for (const s of liveStatics(view, behaviourOf)) {
     if (s.effect.kind !== 'grant_all' || s.effect.what.noun !== 'spell' || !s.certain) continue;
@@ -644,7 +649,7 @@ export function withGrantedKeywords(view: EngineView, behaviourOf: BehaviourOf, 
   if (!has.some(expandable)) return b;
   // 708.2: a face-down permanent has no keyword of its card's: every one it has was given to it, on a card that says nothing.
   const def = c.faceDown ? undefined : view.table.defs[defIdOf(c)];
-  const face: KeywordFace = c.faceDown ? { name: publicName(view.table, iid), typeLine: 'Creature', manaCost: null, manaValue: 0 } : { name: def?.name ?? '', typeLine: def?.faces?.[c.faceIndex]?.typeLine ?? def?.typeLine ?? '', manaCost: def?.manaCost ?? null, manaValue: def?.manaValue ?? null };
+  const face: KeywordFace = c.faceDown ? { name: publicName(view.table, iid), typeLine: 'Creature', manaCost: null, manaValue: 0 } : { name: def?.name ?? '', typeLine: def?.faces?.[c.faceIndex]?.typeLine ?? def?.typeLine ?? '', manaCost: def?.manaCost ?? null, manaValue: defManaValue(def) ?? null };
   // A token's keywords are part of its definition, which nobody spelled out: all of them count as given.
   const printedFull = (c.faceDown ? [] : behaviourOf(defIdOf(c))?.faces[c.faceIndex]?.abilities ?? []).flatMap((a) => (a.kind === 'keyword' && a.param ? [`${a.name} ${a.param}`.toLowerCase()] : []));
   // (But a token's keywords with a number are spelled out already by rules/engine/tokens.ts: "crew 1", "afflict 1".)

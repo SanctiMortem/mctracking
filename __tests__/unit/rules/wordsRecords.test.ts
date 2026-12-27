@@ -41,7 +41,8 @@ it('every duration has its words, and the sentence of every effect that lasts ho
     const d = (e as { duration?: string; until?: unknown }).duration ?? (typeof (e as { until?: unknown }).until === 'string' ? (e as { until: string }).until : undefined);
     if (!d || d === 'permanent' || !(d in DURATION_WORDS)) continue;
     const words = effectsWords([e]);
-    if (![lastsWords(d).trim(), playWords(d).trim(), 'now'].some((w) => w && words.includes(w))) missing.push(`${c.def.name} (${e.kind}, ${d}): ${words}`);
+    // ("It doesn't untap during its controller's next untap step" says its duration by itself.)
+    if (![lastsWords(d).trim(), playWords(d).trim(), ...(d === 'until_controllers_next_untap' ? ["during its controller's next untap step"] : []), 'now'].some((w) => w && words.includes(w))) missing.push(`${c.def.name} (${e.kind}, ${d}): ${words}`);
   }
   expect(missing).toEqual([]);
 });

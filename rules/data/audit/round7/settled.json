@@ -57,11 +57,9 @@
  },
  {
   "id": "R7b-073",
-  "verdict": "wrong",
-  "kind": "result",
-  "fault": "\"when you do\" triggered once per token of a doubled creation",
-  "rule": "603.12",
-  "why": "D-21, ruled by the lead; the card's official ruling (7 June 2024) and 603.12a say once for each token: sent back to the lead."
+  "verdict": "right",
+  "rule": "603.12a",
+  "why": "D-21: the expectation was wrong. The reflexive ability triggers once for each token of that kind made; the card's official ruling (7 June 2024) and 603.12a say so. The lead ruled it a wrong result first and reversed on the ruling."
  },
  {
   "id": "R7a-091",

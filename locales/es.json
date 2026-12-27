@@ -1068,6 +1068,8 @@
       "saddledHint": "su habilidad de ensillar se resolvió",
       "modesUsed": "Elegidos este turno: {{modes}}",
       "modesUsedHint": "estos modos no se pueden volver a elegir este turno",
+      "modesEver": "Ya elegidos: {{modes}}",
+      "modesEverHint": "cada uno se puede elegir una sola vez mientras este permanente siga en juego",
       "exerted": "Agotada",
       "exertedHint": "no se enderezará en el próximo paso de enderezar de su controlador",
       "exiledWith": "Exiliada con {{name}}",
@@ -1620,7 +1622,19 @@
       "open": "Ver las cartas",
       "dismiss": "Quitar las cartas reveladas",
       "sub": "cartas públicas · toca una para leerla",
-      "done": "Listo"
+      "done": "Listo",
+      "severalRevealed": "{{n}} cartas reveladas, {{p}} jugadores",
+      "severalExiled": "{{n}} cartas exiliadas de las bibliotecas, {{p}} jugadores",
+      "severalMilled": "{{n}} cartas molidas, {{p}} jugadores",
+      "severalShown": "{{n}} cartas mostradas, {{p}} jugadores",
+      "group": {
+        "revealed": "{{who}} reveló",
+        "revealedMine": "Tú revelaste",
+        "exiled": "{{who}}: exiliadas de su biblioteca",
+        "exiledMine": "Tú: exiliadas de tu biblioteca",
+        "milled": "{{who}} molió",
+        "milledMine": "Tú moliste"
+      }
     },
     "linked": {
       "faceDownCard": "una carta boca abajo",
@@ -2226,6 +2240,8 @@
       "copyHint": "la posición exacta, para mandarla si algo falla"
     },
     "where": {
+      "card": "Tu carta",
+      "cardOf": "Carta de {{name}}",
       "stack": "En la pila",
       "battlefield": "Tu campo",
       "battlefieldOf": "Campo de {{name}}",
@@ -2405,6 +2421,7 @@
       "blocksMany": "¿A qué atacantes bloquea {{card}}? (hasta {{max}})",
       "attackCost": "¿Pagar {{cost}} para que {{card}} ataque a {{whom}}? ({{source}})",
       "roll": "Tira un d{{sides}}",
+      "flipCoin": "Lanza una moneda",
       "discardRandom": "Descarta una carta al azar (1 de {{of}})",
       "opt": {
         "searchLibrary": "Solo la biblioteca",
@@ -3071,6 +3088,10 @@
       "short": "eso no alcanza para pagar {{cost}}",
       "noMode": "ningún modo tiene un objetivo legal",
       "modesUsed": "ya se eligieron todos los modos este turno",
+      "modesEver": "ya se eligieron todos los modos",
+      "modeEver": "ya se eligió antes",
+      "modeUsed": "ya se eligió este turno",
+      "modesEverLeft": "los modos que no se han elegido no tienen un objetivo legal",
       "modesLeft": "los modos que quedan ya se eligieron este turno o no tienen objetivo legal",
       "otherChoice": "esa habilidad es de {{name}}, que no se eligió",
       "tapAnother": "necesitas otra criatura enderezada que girar",
@@ -3482,6 +3503,7 @@
       "cantAttackThem": "Algunas criaturas no pueden atacarle",
       "skipsAlways": "Siempre se salta: {{what}}",
       "during": "en los turnos de {{name}}",
+      "lifeFloor": "El daño no puede bajar la vida de {{n}}",
       "duringYours": "en tus turnos",
       "duringOthers": "en los turnos que no son de {{name}}",
       "duringCombat": "durante el combate",
@@ -3662,6 +3684,7 @@
       "noCast": "{{name}} no se puede lanzar ahora: {{why}}. Si lo eliges, no se lanza.",
       "noCastYet": "{{name}} todavía no se puede lanzar: {{why}}. Si sigue así cuando le toque, no se lanza.",
       "drawnSoFar": "Hasta ahora robaste: {{names}}",
+      "shownSoFar": "{{group}}: {{names}}",
       "revealedSoFar": "Reveladas hasta ahora: {{names}}",
       "milledSoFar": "Molidas hasta ahora: {{names}}",
       "othersSoFar": "Ya respondieron: {{list}}",

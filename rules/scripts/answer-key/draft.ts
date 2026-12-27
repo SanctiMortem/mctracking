@@ -18,7 +18,7 @@ const opt = (k: string) => { const i = args.indexOf(`--${k}`); return i < 0 ? un
 const drafts = args[0] === 'patch' ? [] : files.flatMap((f) => JSON.parse(fs.readFileSync(f, 'utf8')) as Draft[]);
 
 if (args[0] === 'lint') {
-  const all = new Map([1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap((r) => (drafts.some((d) => d.id.startsWith(`R${r}-`)) ? expectedOf(r) : [])).map((e) => [e.id, e]));
+  const all = new Map([...new Set(drafts.map((d) => Number(d.id.match(/^R(\d+)-/)![1])))].flatMap((r) => expectedOf(r)).map((e) => [e.id, e]));
   let bad = 0;
   const say = (l: string) => { bad++; console.log(l); };
   for (const d of drafts) {

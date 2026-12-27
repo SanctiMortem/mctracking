@@ -6,7 +6,7 @@
  * Returns null when the description uses something the engine can't check
  * yet; callers treat null as "ask the players", never as yes or no.
  */
-import { bestowedLine, cardFront, costColors, halfManaValue, isModalDfc, ownName, ownTypeLine, roomNow } from './halves';
+import { bestowedLine, cardFront, costColors, defManaValue, halfManaValue, isModalDfc, ownName, ownTypeLine, roomNow } from './halves';
 import type { CardInstance, SeatId, TableState } from '@/game/types';
 
 /** The definition a card's characteristics come from: what it copies (layer 1, 707.2), else itself. */
@@ -60,6 +60,8 @@ export interface ObjInfo {
   castFrom?: string;
   /** Its mana cost has {X} in it. */
   hasXInCost?: boolean;
+  /** For a spell: how much mana was spent to cast it, when the engine saw it paid. */
+  manaSpent?: number;
   /** It was exiled with these cards' abilities (the sources that exiled it), when the caller tracks that. */
   exiledWith?: string[];
   /** Its printed mana cost ("{1}{G}"; '' for none, as a land), when known. */
@@ -90,6 +92,12 @@ export interface ObjInfo {
  */
 export const lastSize = (o: Pick<ObjInfo, 'power' | 'toughness' | 'noPt'>): { power?: number; toughness?: number; noPt?: true } => (o.noPt ? { power: 0, toughness: 0, noPt: true }
   : { ...(o.power !== undefined ? { power: o.power } : {}), ...(o.toughness !== undefined ? { toughness: o.toughness } : {}) });
+
+/** A number about "its controller": the same with that player in place of the words. */
+const ofItsController = <T,>(a: T, seat: SeatId | undefined): T => {
+  const text = JSON.stringify(a);
+  return seat !== undefined && text?.includes('"its_controller"') ? JSON.parse(text.replaceAll('"controller":"its_controller"', `"controller":{"seat":${seat}}`)) as T : a;
+};
 
 /** A number of an object, for an amount: 0 for the power of a permanent that has none (208.3, 107.2); undefined when the engine doesn't know it. */
 export const statOf = (o: ObjInfo | null | undefined, stat: 'power' | 'toughness' | 'mana_value'): number | undefined =>
@@ -296,9 +304,10 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
   }
   if (spec.supertypes && !spec.supertypes.every((t) => types.includes(t))) return false;
   if (spec.notSupertypes && spec.notSupertypes.some((t) => types.includes(t))) return false;
-  const whose = (w: string | undefined, seat: SeatId | undefined): boolean | null => {
+  const whose = (w: ObjectSpec['controller'], seat: SeatId | undefined): boolean | null => {
     if (w === undefined || w === 'any') return true;
     if (seat === undefined) return dunno('who controls it');
+    if (typeof w === 'object') return seat === w.seat;
     if (w === 'you') return seat === p.controller;
     if (w === 'opponent' || w === 'any_opponent') return seat !== p.controller;
     if (w === 'that_player') return p.thatPlayer === undefined ? dunno('which player "that player" is') : seat === p.thatPlayer;
@@ -349,7 +358,8 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
     // 208.3: a permanent that isn't a creature has no power or toughness: it fits no "with power 4 or greater", nor "2 or less".
     if (obj.noPt && st.stat !== 'mana_value') return false;
     // A number, or one worked out from the table ("power less than this creature's power", "mana value X or less").
-    const v = typeof st.value === 'number' ? st.value : p.amount ? p.amount(st.value) : null;
+    // ("The number of cards in its controller's graveyard": of whoever controls the object being judged.)
+    const v = typeof st.value === 'number' ? st.value : p.amount ? p.amount(ofItsController(st.value, obj.controller)) : null;
     // (208.1, 613.4: "total power and toughness": the two current values of that one creature, added.)
     const got = st.stat === 'power_and_toughness' ? (obj.power === undefined || obj.toughness === undefined ? undefined : obj.power + obj.toughness) : st.stat === 'power' ? obj.power : st.stat === 'toughness' ? obj.toughness : obj.manaValue;
     if (v === null || got === undefined) return dunno(v === null ? `the number its ${st.stat.replace(/_/g, ' ')} is compared with` : `its ${st.stat.replace(/_/g, ' ')}`);
@@ -383,7 +393,7 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
   }
   if (spec.hasXInCost && obj.hasXInCost !== true) return obj.hasXInCost === undefined ? dunno('its mana cost') : false;
   if (spec.exiledWith) {
-    if (!obj.exiledWith) return dunno('which card exiled it');
+    if (!obj.exiledWith) return obj.castFrom !== undefined && obj.castFrom !== 'exile' ? false : dunno('which card exiled it');
     if (!p.sourceIid || !obj.exiledWith.includes(p.sourceIid)) return false;
   }
   if (spec.sharesCreatureTypeWith) {
@@ -520,6 +530,7 @@ export function objInfo(
   const backCost = back ? back.manaCost : undefined;
   const backColors = back ? back.colors ?? (backCost ? costColors(backCost) : /\bLand\b/.test((back.typeLine ?? '').split(' — ')[0]) ? [] : null) : null;
   const backValue = !back ? null : isModalDfc(d) ? (backCost !== undefined || /\bLand\b/.test((back.typeLine ?? '').split(' — ')[0]) ? halfManaValue(backCost ?? null) : null) : c.copyOf ? 0 : null;
+  const value = defManaValue(d);
   // 709.5: a Room on the battlefield is only its unlocked doors.
   const room = !c.faceDown && !face && d.name.includes(' // ') && table.players.some((p) => p.zones.battlefield.includes(iid)) ? roomNow(d, c.chosen) : null;
   return {
@@ -529,9 +540,8 @@ export function objInfo(
     typeLine: c.faceDown ? 'Creature' : face?.typeLine ?? ownTypeLine(d),
     ...(c.goadedBy?.length ? { goaded: true } : {}), ...(c.chosen?.suspected ? { suspected: true } : {}), ...(c.chosen?.ringBearer ? { ringBearer: true } : {}), ...(c.chosen?.renowned ? { renowned: true } : {}), ...(c.monstrous ? { monstrous: true } : {}),
     isToken: c.isToken, tapped: c.tapped, commander: c.commander === true, faceDown: c.faceDown === true, counters: c.counters, colors: c.faceDown ? [] : room ? room.colors : backColors ?? d.colors ?? [],
-    // 202.3a: an object with no mana cost has mana value 0 (a land whose card data gives no number).
-    // 202.3: card data with a cost but no number (a commander taken from outside the decklist): worked out from the cost, never left unknown.
-    ...(c.faceDown ? { manaValue: 0 } : room ? { manaValue: room.manaValue } : backValue !== null ? { manaValue: backValue } : typeof d.manaValue === 'number' ? { manaValue: d.manaValue } : !d.manaCost && !(face as { manaCost?: string | null } | undefined)?.manaCost ? { manaValue: 0 } : { manaValue: halfManaValue(cardFront(d).manaCost ?? null) }),
+    // 202.3: the number the card data gives, else worked out from its mana cost; left out when neither is known (never 0 by default).
+    ...(c.faceDown ? { manaValue: 0 } : room ? { manaValue: room.manaValue } : backValue !== null ? { manaValue: backValue } : value !== undefined ? { manaValue: value } : {}),
     ...(c.faceDown ? {} : room ? { hasXInCost: false, manaCost: room.manaCost } : back ? { hasXInCost: false, manaCost: (isModalDfc(d) ? backCost : null) ?? '' } : { hasXInCost: /\{X\}/.test(cardFront(d).manaCost ?? ''), manaCost: cardFront(d).manaCost ?? '' }),
     ...(c.isToken && c.chosen?.createdWith ? { createdWith: c.chosen.makerLeft ?? c.chosen.createdWith } : {}),
     // "cards exiled with this": the engine notes the exiling permanent on the card while it stays in exile.

@@ -154,3 +154,49 @@ On the code as committed, with develop (counters that can't be put) merged in:
 | 25 general checks, 100 small-deck games | 18,848 steps, 0 reports |
 | 25 general checks, replay library and the audit's scenes | only reports explained in `docs/ENGINE_INVARIANTS.md` (tables set up by hand) |
 | Ledger | 1,763 of 1,763 cards, none to compare again |
+
+## The two decks added on 26 December 2026
+
+Seven of Nine (102 cards) and Daredevil, Fearless Fighter (105 cards): 125 cards the 35 decks didn't have, 479 clauses. All are in the local card file. The export with the two decks is
+`rules/data/generated/app-decks.dec26.json`; point the scripts at it with `APP_DECKS=<that file>`. The older decks have no new card: the 24 "new" ones counted there are commanders, which the
+export's list of cards leaves out. Records: `rules/data/behaviours/dec26-001.json`; Sorrow's Path, which has a part by hand, in `rules/data/partial/dec26.json`.
+
+As two independent readers found them, after a first set of records and repairs by the author of those records:
+
+| Class | Clauses | Cards |
+|---|---|---|
+| Matches | 464 | |
+| Wrong result | 5 | Dissection Tools (attached itself to the wrong creature), Insatiable Avarice (drew before the card was on top), Ojer Pakpatiq (a modal double-faced card copying it came back as its other face), Phantasmal Image (the copy's own sacrifice trigger), Umezawa's Jitte with its bonus on the stack when it left |
+| A choice taken away | 1 | Aetherspouts (the owner orders what goes on or under the library) |
+| Misleading text only | 6 | Consuming Tide, Cursed Recording, Dreamshackle Geist, Stock Up, T-45 Power Armor (twice) |
+| By hand on purpose | 3 | Sorrow's Path |
+
+All 12 are repaired. Ledger today: 1,888 cards, 6,877 clauses, 6,872 match, 5 by hand (Gisela's meld, Mindslaver, and the three of Sorrow's Path).
+
+Repairs that are general, not for one card:
+- what a manifesting or cloaking trigger calls "that creature" is the face-down one (701.40a);
+- a modal double-faced card can't enter transformed (712.11a);
+- several cards put on or under a library together: their owner picks the order (401.4), also for a "return to the library" of targets;
+- an ability of an Equipment that has left the battlefield still knows what it was attached to (608.2h);
+- a copy with an added triggered ability hears its own events (707.9a).
+
+Small mechanics added: coin flips, the "face a dilemma" event, the graveyard cast that returns a creature as a cost, echo, incubate, rebound given to a spell, life that damage can't take below 1, damage that can't be prevented,
+modes chosen only once, and a few triggers and amounts. Tests: `clausePass2.test.ts` (scenes in `rules/scripts/clauses/scenes/part-i.ts`) and round 10 of the answer key.
+
+Judged by reading only, never staged: Midnight Clock given several counters at once; a copy effect whose original was countered first; Ian the Reckless leaving before his trigger resolves; that no opponent can win
+while Platinum Angel is out. Professor Onyx's seven rounds of discards are logged together at the end.
+
+### Their combinations, staged
+
+30 scenes where several of the new cards meet (`rules/scripts/audit/rounds/r10-b.ts`, R10-019 to 048 of the answer key), every expectation written before the first play. 98 facts as first written: 95 held, two failed for one real fault (the first row below) and one
+was my own mistake about the rules (the last row). Found:
+
+| Kind | What | State |
+|---|---|---|
+| Wrong result | A permanent that enters as a copy of a face-down creature lost what its own text adds to the copy (Phantasmal Image was no Illusion and wasn't sacrificed when targeted). The same change covers an "until end of turn" on such a copy (not staged) (`rules/engine/replace.ts`, 707.2, 708.2) | repaired |
+| Misleading text | The coin-flip question showed `{{src}}` on the phone, in both languages | repaired |
+| Misleading text | A player asked to pay read "If not: Ana: you may draw a card" (Mystic Remora); now "Ana may draw a card" | repaired |
+| Text, Spanish only | Two targets were still described in English: damage that can't be prevented, and a card cast from a graveyard and then exiled | repaired |
+| A choice taken away | What is resolving can't be targeted by a spell cast during that resolution (R10-043.5) | open: it changes no result, and the repair is deep in the resolution |
+
+Tests: `__tests__/unit/hooks/askRound10.test.ts` and the answer key. Sorrow's Path still trades the blockers by hand.

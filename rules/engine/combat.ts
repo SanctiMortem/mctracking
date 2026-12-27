@@ -33,6 +33,7 @@ import type { Amount } from '../behaviour/types';
 import { modifyDamage, numberedShields, type ReplaceCtx } from './replace';
 import { shieldEvents } from './shields';
 import { shieldCounters } from './shieldCounters';
+import { damageLifeFloor, lifeOffWithFloor } from './restrictions';
 import { askKey, type Ask } from '../stack/ask';
 import { specWords } from '../stack/words';
 import { excessDamage, lifelinkGain } from './excess';
@@ -1317,7 +1318,12 @@ export function dealDamage(
   const infect = has(source, 'infect'), wither = has(source, 'wither');
   if ('seat' in to) {
     if (infect) out.tableEvents.push({ type: 'poison', seat: to.seat, delta: amount, by: source.controller }); // 702.90b
-    else out.tableEvents.push({ type: 'life', seat: to.seat, delta: -amount });
+    else {
+      // "Damage that would reduce your life total to less than 1 reduces it to 1 instead": of the total the damage dealt with it left.
+      const floor = ctx?.replace ? damageLifeFloor(view, ctx.replace.behaviourOf, to.seat) : null;
+      const off = floor === null ? amount : lifeOffWithFloor((table.players[to.seat]?.life ?? 0) + out.tableEvents.reduce((n, x) => n + (x.type === 'life' && x.seat === to.seat ? x.delta : 0), 0), amount, floor);
+      if (off) out.tableEvents.push({ type: 'life', seat: to.seat, delta: -off });
+    }
     // 702.164c: combat damage to a player from a creature with toxic also gives that many poison counters.
     const toxic = combat ? toxicValue(table, source) : 0;
     if (toxic) out.tableEvents.push({ type: 'poison', seat: to.seat, delta: toxic, by: source.controller });

@@ -74,6 +74,8 @@ export class Seam extends Stage {
   /** The next question to this seat where choosing nothing is allowed: nothing. */
   none(seat: SeatId) { return this.wait({ seat, words: 'nothing', fits: (q) => ('min' in q && !q.min && q.kind !== 'choose_modes') || q.kind === 'search' || q.kind === 'order_library', say: (q) => (q.kind === 'dig' || q.kind === 'order_library' ? { top: [], away: q.cards } : []) }); }
   /** The next yes/no (or "pay?") to this seat. */
+  /** The die or coin of this player comes up so (a coin: 1 heads, 2 tails). */
+  rolls(seat: SeatId, n: number) { return this.wait({ seat, words: `rolls ${n}`, fits: (q) => q.kind === 'roll', say: n }); }
   yes(seat: SeatId) { return this.wait({ seat, words: 'yes', fits: (q) => q.kind === 'may' || q.kind === 'pay', say: true }); }
   no(seat: SeatId) { return this.wait({ seat, words: 'no', fits: (q) => q.kind === 'may' || q.kind === 'pay', say: false }); }
   number(seat: SeatId, n: number) { return this.wait({ seat, words: String(n), fits: (q) => q.kind === 'number', say: n }); }
