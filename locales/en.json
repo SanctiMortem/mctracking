@@ -987,6 +987,7 @@
       "life": "life {{from}} → {{to}}",
       "lifeNow": "life {{n}}",
       "tapHint": "Tap a row to see the card",
+      "close": "Close the combat and see the board",
       "fold": "Fold the combat display",
       "chip": "{{n}} to {{name}} · {{from}} → {{to}}",
       "willTake": "will take {{n}}",
