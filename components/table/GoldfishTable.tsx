@@ -597,6 +597,13 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const turnKey = `${state.turn}|${state.activeSeat}`;
   const openCombat = useCallback((earlier: boolean) => (earlier ? setCombatReread(turnKey) : setCombatOpen(true)), [turnKey]);
   const foldCombat = useCallback((earlier: boolean) => (earlier ? setCombatReread('') : setCombatOpen(false)), []);
+  // The big card of the combat that ended it, for you ('out') or for everyone ('end'). Closed, it stays closed: the board can be
+  // seen, the combats after it are the event line's (tapped, they open as ever). The end of the game shows its own once more.
+  const ended = state.players.length > 1 && state.players.filter((p) => !p.lost).length < 2;
+  const overKey = ended ? 'end' : state.players[SEAT].lost ? 'out' : '';
+  const [closedOver, setClosedOver] = useState('');
+  useEffect(() => { if (!overKey) setClosedOver(''); }, [overKey]);
+  const closeOver = useCallback(() => { setClosedOver(overKey); setCombatOpen(false); setCombatReread(''); }, [overKey]);
   const openStack = useCallback(() => setSheet({ kind: 'stack' }), []);
   const openLog = useCallback((from?: number) => setSheet({ kind: 'log', from }), []);
   /** The last combat's rows (this turn's, or the last one against you) stay readable from the log. */
@@ -998,7 +1005,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
             />
           ) : null}
           {/* (Out of the game it lies over the middle of the table: not while the board is showing something there.) */}
-          {rules && !(me.lost && boardShow.now) ? <CombatPanel open={combatOpen} reread={combatReread === turnKey} onFold={foldCombat} state={state} behaviourOf={rules.catalog.behaviourOf} onOpen={(iid) => rules.showPeek({ iid })} over={!!me.lost || (state.players.length > 1 && state.players.every((p) => p.seat === SEAT || p.lost))} /> : null}
+          {rules && !(me.lost && boardShow.now) ? <CombatPanel open={combatOpen} reread={combatReread === turnKey} onFold={foldCombat} state={state} behaviourOf={rules.catalog.behaviourOf} onOpen={(iid) => rules.showPeek({ iid })} over={overKey !== '' && closedOver !== overKey} onCloseOver={closeOver} /> : null}
           {recapOffer ? (
             <Pressable onPress={recapOffer} hitSlop={8} accessibilityRole="button" accessibilityLabel={tw('show.recapLabel')} testID="recap-button" style={({ pressed }) => [styles.recapBtn, pressed && styles.pressed]}>
               <Text style={styles.recapText} maxFontSizeMultiplier={1.3}>↺ {tw('show.recap')}</Text>
