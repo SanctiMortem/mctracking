@@ -305,6 +305,15 @@ Scion combo run under All: Pass after the second activation resolves the first, 
 asked again before the second resolves). The engine still accepts `pass` with `keep: true` (pass and
 keep All); no button sends it.
 
+**Away** (2026-12-26). The hold and the pass level belong to the seat, on the table server, for the whole game:
+leaving the table, the background or a dropped line change nothing, and the table still waits at a held stop.
+When the host passes for an away seat (`act_for`) that is not the player's own Pass: *Hold every priority* stays,
+and a *Hold next* whose stop they never saw is given back (`snap.handStop`). From then until they are back their
+hold stops nobody, so the host doesn't pass at every priority (`snap.awayPass`: the seat and when that absence
+began); what targets or attacks them still stops the table. The server drops the entry as soon as that absence is
+over (`withoutEndedAbsences` in `rules/engine/actFor.ts`), so the hold counts from the first action after they
+return. Taking back a spell (`cancel`) keeps every seat's current hold and level. Test `serverHoldAway`, `holdReturn`.
+
 **Privacy.** With an empty stack, the table decides stops from public facts only: the stack, raised
 hands, pass levels, hand *size*, and `canAct(…, { publicOnly: true })`, which reads the battlefield,
 graveyard and command zone but never the hand. So how long the table waits never tells what a hand
