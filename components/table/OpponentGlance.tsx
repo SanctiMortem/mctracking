@@ -114,7 +114,7 @@ export const OpponentGlance = memo(function OpponentGlance({ state, seats, width
         const words = [tw('split.glance', { name: p.name, up: g.untapped, creatures: g.creatures, landsUp: g.landsUp, lands: g.lands }), acting === seat ? tw('label.toAct', { name: p.name }) : '', g.attacked ? tw('split.attacked') : '', pick ? tw('split.toPick', { n: pick }) : ''].filter(Boolean).join('. ');
         return (
           <Pressable key={seat} onPress={() => onShow(seat)} accessibilityRole="button" accessibilityLabel={words} accessibilityHint={tw('split.showLarge')} testID={`glance-${seat}`}
-            style={({ pressed }) => [styles.board, { height: each }, each < 22 && styles.boardThin, turn === seat && styles.active, acting === seat && styles.acting, g.attacked && styles.attacked, pick > 0 && styles.pick, p.lost && styles.lost, pressed && styles.pressed]}>
+            style={({ pressed }) => [styles.board, { height: each }, each < 22 && styles.boardThin, acting === seat && styles.acting, turn === seat && styles.active, g.attacked && styles.attacked, pick > 0 && styles.pick, p.lost && styles.lost, pressed && styles.pressed]}>
             <View style={styles.head}>
               <Text style={styles.name} numberOfLines={1} maxFontSizeMultiplier={1.2}>{p.name}</Text>
               {pick ? null : <Feather name="shield" size={10} color={styles.up.color} />}
