@@ -63,6 +63,7 @@ The two decks added on 26 December 2026 (Seven of Nine; Daredevil, Fearless Figh
 | | Games | Steps | Result |
 |---|---|---|---|
 | Against each other | 20 | 4,132 | 19 won, 1 at the limit of 40 turns; 0 of every fault, passed. (The first run gave one alarm of the check "the layout doesn't choose", the check's own: two modal triggers waited at once and its answers went to the other one. The check is corrected.) |
+| Against each other, after their combinations were staged and repaired (seeds from 9101) | 20 | 2,768 | 20 won; 0 of every fault, passed |
 | In the pod: Daredevil in 33, Seven of Nine in 25, against 34 of the other decks | 57 (43 with two seats, 14 with four) | 13,082 | 47 won, 10 at the turn limit; 0 of every fault, passed |
 The figures below are the first pass's. **Passed on 25 December 2026, with gate 1's engine coverage merged in.** 19 minutes for the games, 5 more for the cards.
 

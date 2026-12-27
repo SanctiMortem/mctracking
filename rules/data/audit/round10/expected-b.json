@@ -581,7 +581,7 @@
   ],
   "expect": [
    {
-    "what": "Epiphany is cast without paying, with any number of its modes that have a target; the two modes that counter have none and can't be chosen",
+    "what": "Epiphany is cast without paying, with any number of its modes that have a target; the mode that counters a spell has none and can't be chosen",
     "rule": "608.2g, 700.2a, 700.2d"
    },
    {
@@ -599,6 +599,10 @@
    {
     "what": "Both instants are exiled, none goes to the graveyard",
     "rule": "614.1a"
+   },
+   {
+    "what": "The mode that counters an ability can be chosen: Torrential Gearhulk's trigger is still on the stack while it resolves (corrected after play: first written as having no target)",
+    "rule": "608.2g, 608.2n, 601.2c"
    }
   ]
  },

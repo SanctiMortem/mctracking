@@ -185,3 +185,18 @@ modes chosen only once, and a few triggers and amounts. Tests: `clausePass2.test
 
 Judged by reading only, never staged: Midnight Clock given several counters at once; a copy effect whose original was countered first; Ian the Reckless leaving before his trigger resolves; that no opponent can win
 while Platinum Angel is out. Professor Onyx's seven rounds of discards are logged together at the end.
+
+### Their combinations, staged
+
+30 scenes where several of the new cards meet (`rules/scripts/audit/rounds/r10-b.ts`, R10-019 to 048 of the answer key), every expectation written before the first play. 98 facts as first written: 95 held, two failed for one real fault (the first row below) and one
+was my own mistake about the rules (the last row). Found:
+
+| Kind | What | State |
+|---|---|---|
+| Wrong result | A permanent that enters as a copy of a face-down creature lost what its own text adds to the copy (Phantasmal Image was no Illusion and wasn't sacrificed when targeted). The same change covers an "until end of turn" on such a copy (not staged) (`rules/engine/replace.ts`, 707.2, 708.2) | repaired |
+| Misleading text | The coin-flip question showed `{{src}}` on the phone, in both languages | repaired |
+| Misleading text | A player asked to pay read "If not: Ana: you may draw a card" (Mystic Remora); now "Ana may draw a card" | repaired |
+| Text, Spanish only | Two targets were still described in English: damage that can't be prevented, and a card cast from a graveyard and then exiled | repaired |
+| A choice taken away | What is resolving can't be targeted by a spell cast during that resolution (R10-043.5) | open: it changes no result, and the repair is deep in the resolution |
+
+Tests: `__tests__/unit/hooks/askRound10.test.ts` and the answer key. Sorrow's Path still trades the blockers by hand.
