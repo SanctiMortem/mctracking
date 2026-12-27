@@ -10,7 +10,7 @@ import type { CardDef, SeatId, TableEvent, TableState, ZoneId } from '@/game/typ
 import { fixedRolls } from '@/game/actions';
 import { altCosts } from '../../engine/altCosts';
 import { optionalCosts, optionalExtras, spellCost, spellPart, type OptionalCost } from '../../engine/costs';
-import { rulesStep, type RulesAction } from '../../engine/live';
+import { anyTypeCost, rulesStep, type RulesAction } from '../../engine/live';
 import { parseCost } from '../../engine/mana';
 import { autoPayment } from '../../engine/manaSources';
 import { withGrantedAbilities } from '../../engine/statics';
@@ -189,7 +189,10 @@ export class Stage extends Scene {
     const counts: Partial<Record<OptionalCost['key'], number>> = info.kicked ? { kicker: info.kicked, multikicker: info.kicked } : {};
     const extras = optionalExtras(optionalCosts(view, this.behaviourOf, iid), counts);
     const part = info.face || info.half !== undefined ? spellPart(def, { back: !!info.face, half: info.half }) : undefined;
-    return spellCost(view, this.behaviourOf, seat, iid, info.x ?? 0, info.free ? { mana: '{0}', label: 'free' } : alt ? { mana: alt.mana, label: alt.alt, alt: alt.alt } : null, extras, { ...(info.faceDown ? { faceDown: true } : {}), ...(part ? { spell: part } : {}) });
+    // "You may spend mana as though it were mana of any type to cast it" (609.4b), as the engine asks for it.
+    const any = view.overlay.mayPlay?.find((g) => g.seat === seat && g.iids.includes(iid) && g.anyManaType), own = part?.manaCost ?? def.manaCost;
+    const ofAny = any && own ? { mana: anyTypeCost(own, any.anyManaType === 'color'), label: 'mana of any type' } : null;
+    return spellCost(view, this.behaviourOf, seat, iid, info.x ?? 0, info.free ? { mana: '{0}', label: 'free' } : alt ? { mana: alt.mana, label: alt.alt, alt: alt.alt } : ofAny, extras, { ...(info.faceDown ? { faceDown: true } : {}), ...(part ? { spell: part } : {}) });
   }
   /**
    * Cast a card by name (from the hand, else wherever it is) and pay for it with real sources, as the pay sheet proposes.
