@@ -49,7 +49,7 @@ export default scenes([
     seats: [{ battlefield: ['Descent into Avernus'] }, { hand: ['Lab Break'] }],
     play: (s) => {
       s.counters('Descent into Avernus', 'descent', 2);
-      s.go('upkeep'); s.go('main1'); s.go('upkeep'); s.mark('upkeep'); s.casts('Lab Break', 1, { at: 'Descent into Avernus' }); s.all_();
+      s.upTo('upkeep', 0); s.mark('upkeep'); s.casts('Lab Break', 1, { at: 'Descent into Avernus' }); s.all_();
     },
     facts: [
       q('How many descent counters does Descent into Avernus have before the trigger resolves?', 2, '608.2c', (s) => s.counter('Descent into Avernus', 'descent'), 'upkeep'),
@@ -104,7 +104,7 @@ export default scenes([
     seats: [{ battlefield: ['Cursed Recording', D], hand: ['Char'] }, { battlefield: ['Lab Ox'], hand: ['Lab Bounce'] }, {}],
     play: (s) => {
       s.activate('Cursed Recording', 0, 0); s.all_();
-      s.casts('Char', 0, { at: 'Lab Ox' }); s.choose(0, 'Opp'); s.resolve(2); s.mark('copied');
+      s.order(0, 'copy it', 'time counter'); s.casts('Char', 0, { at: 'Lab Ox' }); s.choose(0, 'Opp'); s.resolve(2); s.mark('copied');
       s.casts('Lab Bounce', 1, { at: 'Lab Ox' }); s.choose(0, 'Cara'); s.all_();
     },
     facts: [
@@ -184,7 +184,7 @@ export default scenes([
     play: (s) => {
       s.casts('Orcish Cannonade', 2, { at: 'Opp', pay: n(3, 'Mountain') }); s.all_();
       s.activate('Cursed Recording', 0, 0); s.all_();
-      s.casts('Mana Geyser', 0, { pay: 'lands' }); s.resolve(3); s.mark('copy gone');
+      s.order(0, 'copy it', 'time counter'); s.casts('Mana Geyser', 0, { pay: 'lands' }); s.resolve(3); s.mark('copy gone');
       s.casts('Char', 1, { at: 'You', pay: n(4, 'Mountain') }); s.all_(); s.mark('mana');
       note(s).a = s.tries(() => s.casts('Rolling Earthquake', 0, { x: 10, pay: 'lands' }));
       note(s).b = s.tries(() => s.casts('Rolling Earthquake', 0, { x: 9, pay: 'lands' })); s.all_();

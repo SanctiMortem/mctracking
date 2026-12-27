@@ -17,7 +17,7 @@ const MODES = ['choose_modes', 'choose_option'] as any;
 const SEVEN = 'Seven of Nine', SKULKER = 'Chasm Skulker', TALRAND = 'Talrand, Sky Summoner', VISION = 'Vision, Synthezoid Avenger', KOBAYASHI = 'Kobayashi Maru Scenario';
 const GARAK = 'Elim Garak, Simple Tailor', SLIP = 'Slip Out the Back', GUARD = 'You See a Guard Approach', JITTE = "Umezawa's Jitte", RETREAT = 'Retreat to Coralhelm', SUMMONINGS = 'Metallurgic Summonings';
 /** To the next upkeep of You, `last` being the seat whose turn comes just before. */
-const myUpkeep = (s: Seam, last: number) => { s.turnOf(last as never); s.go('upkeep'); };
+const myUpkeep = (s: Seam, _last: number) => { s.upTo('upkeep', 0); };
 
 export default scenes([
   {
@@ -401,8 +401,8 @@ export default scenes([
     seats: [{ battlefield: [VISION, JITTE, SEVEN, 'Island', 'Swamp'], hand: ['Theorix Charm'] }, { battlefield: ['Lab Ox'], hand: ['Sky Diamond'] }, { hand: ['Lab Zap', 'Lab Bolt'] }],
     play: (s) => {
       s.attached(JITTE, VISION); s.turnOf(1); s.casts('Sky Diamond', 1); s.all_(); s.mark('diamond');
-      s.modes(0, 1); s.casts('Theorix Charm', 0, { at: 'Lab Ox', pay: 'lands' }); s.choose(0, '+1/+1 counter'); s.all_(); s.mark('charm');
-      s.casts('Lab Zap', 2, { at: VISION }); s.choose(0, 'phases out'); s.all_(); s.mark('zap');
+      s.modes(0, 1); s.choose(0, '+1/+1 counter'); s.casts('Theorix Charm', 0, { at: 'Lab Ox', pay: 'lands' }); s.all_(); s.mark('charm');
+      s.choose(0, 'phases out'); s.casts('Lab Zap', 2, { at: VISION }); s.all_(); s.mark('zap');
       s.casts('Lab Bolt', 2, { at: 'Opp' }); s.all_(); s.mark('bolt'); s.turnOf(0);
     },
     facts: [

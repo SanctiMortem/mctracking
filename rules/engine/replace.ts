@@ -81,7 +81,7 @@ export interface ReplaceCtx {
   unpreventable?: boolean;
   /** What the engine assumed or left to the players. */
   notes: string[];
-  /** Only looking ahead (608.2c): a commander goes to the hand or library it is sent to; its owner is asked once it really happens (903.9b). */
+  /** Only looking ahead (608.2c) with nobody to ask: a commander goes to the hand or library it is sent to; its owner is asked once it really happens (903.9b). */
   commandersGo?: boolean;
   /** Cards each seat drew in the events worked out before these ones ("can't draw more than one card each turn"). */
   drawnHere?: Map<SeatId, number>;
@@ -487,7 +487,7 @@ export function eventsAsReplaced(events: TableEvent[], overlayEvents: OverlayEve
     events = kept.events;
     if (kept.overlayEvents.length) overlayEvents = [...overlayEvents, ...kept.overlayEvents];
   }
-  const ctx: ReplaceCtx = { view, behaviourOf, notes: [], commandersGo: true, drawnHere: new Map(), ...(choose ? { choose } : {}) };
+  const ctx: ReplaceCtx = { view, behaviourOf, notes: [], commandersGo: !choose, drawnHere: new Map(), ...(choose ? { choose } : {}) };
   // As `replaceEvents` does: each instruction meets the board the ones before it left (608.2c, 614.4). (The instruction
   // being carried out now has no number yet.)
   const before: TableEvent[] = [];

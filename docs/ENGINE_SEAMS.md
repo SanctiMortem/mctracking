@@ -274,6 +274,23 @@ Twelve faults, 5 of them wrong results. Each repair is a rule for every card; wh
 
 The class "facts asked" was called closed. The check that closes it only sees what a scene plays: it found R8a-220 the moment a round drew it, not before.
 
+### The two newest decks, by cause (tests in `newDeckFaults.test.ts`; the scenes are files 11 to 18)
+
+194 scenes for the 125 cards only the Seven of Nine and Daredevil decks have (1,088 facts, every one written before play with the official rulings; a second judge, who saw only the questions, gave the same answer to 1,087). First play: 162 of 194 as expected. Of the other 32, 27 were the script's way of paying or answering (one of them, S-ND2-24, hid a fault that showed once it was mended), two were an expectation of ours with a sum wrong (see below), one is a card left by hand (S-ND8-21), and two were faults: the first three rows here. Two fresh judges then read all 194 transcripts for what the checks can't see and found the other three.
+
+| Class | Scene | The rule that is right now | The same mistake elsewhere |
+|---|---|---|---|
+| triggers | S-ND4-14 | "Choose up to one" answered with none, or with no mode that can be chosen: the trigger is removed, not left on the stack doing nothing (603.3c) | Every trigger with "up to one" mode, in one place |
+| resolution | S-ND5-01 | A commander its owner keeps in the command zone isn't counted in the hand by what the same spell does next (903.9b, 608.2c). It cost two cards here | The open note "a bounced commander" from the sweeps: closed. Its owner is asked when the count needs the answer, once |
+| costs | S-ND2-24 | What a source does as it makes mana (1 damage at 1 life) is looked at once the spell or ability is announced (601.2g, 704.3). The cast was refused with a wrong reason | Every payment that taps sources, in one place |
+| triggers | S-ND3-06, S-ND4-05 | A trigger's targets are chosen as it goes on the stack: only what is below it can be one (603.3b, 603.3d) | Every target that is a spell or ability |
+| words | S-ND7-01, 02, 03 | A number that an earlier part of the same ability changes isn't shown as today's number ("deal 0 damage" that was 1) | Every question for a player as target |
+| triggers | S-ND8-20 | Triggers that hit "its controller" of different players aren't the same trigger: their order is asked (603.3b) | Also "its owner" |
+
+Expectations corrected after play, both by hand arithmetic and both agreeing with the printed costs: S-ND1-23 (0 to 1 untapped lands; the second judge had said 1 before play, and the correction missed the file) and S-ND5-16 (1 to 2; both judges had it wrong: {B} + {2} + {B}{B} is five of seven lands). Three helpers of the scene kit were wrong and are repaired: a commander the setup puts on the battlefield no longer counts as cast, "to the next turn" never goes one turn too far, and "could it be cast?" is a no when nothing on the table pays.
+
+The 300 games, played with all 37 decks, found two plays of the computer the engine refused (two targets that must share a creature type; a cost with two ways, neither payable). Both are repaired in the computer. What they reported as hidden information was public (a list of land or creature types, a card revealed on purpose, the name of an ability's source); the checkers know that now.
+
 ## The matrix: every part on every base
 
 `rules/scripts/matrix/` puts each kind of effect next to each kind of thing that can change under it, and checks each cell with rules that need no judge. 3,368 cells, 307 of them mean nothing (no such object).
@@ -318,6 +335,9 @@ Past faults: audit rounds 4 to 6 (`docs/ENGINE_AUDIT.md`), the clause pass, the 
 | 07 | Triggers that look back × leaving together, blinking, phasing, state-based actions and costs; Sagas; "when you do" | R6-075, 190, 192, 198, R5-174, 059, R4-194, R3-012, 176, five clauses on when a trigger looks | 40 |
 | 08 | Damage: split × prevented × redirected × replaced × lifelink, deathtouch, trample; combat × what changes in the middle of it | R1-058, R2-190, R3-123, 141, R6-137, damage dealt at once triggering several times, one blocker in the whole combat | 38 |
 | 09 | The stack: targets that change or go, copied, countered and redirected spells, X, modes, ward, resolution order | R5-017, 037, 069, R4-021, 082, 166, 192, R1-104, X unknown when targets were checked | 36 |
+
+| 11 to 15 | The 70 cards only the Seven of Nine deck has, each with the cards it meets in that deck and the cause classes above | | 120 |
+| 16 to 18 | The 55 cards only the Daredevil deck has, the same way | | 74 |
 
 ### Known faults looked at directly
 

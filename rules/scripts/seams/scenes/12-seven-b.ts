@@ -398,7 +398,7 @@ export default scenes([
     seats: [{ battlefield: ['Geist of Saint Thalia', 'Talisman of Dominance', 'Underground River'], hand: ['Sol Ring', 'Mind Stone', WARN] }, { battlefield: ['Lab Ox'] }],
     play: (s) => {
       s.casts('Sol Ring', 0, { pay: 'lands' }); s.all_(); s.mark('ring'); s.casts('Mind Stone', 0, { pay: ['Underground River'] }); s.all_(); s.mark('stone');
-      s.modes(0, 0); s.casts(WARN, 0, { at: 'Geist of Saint Thalia', pay: ['Talisman of Dominance'] }); s.mark('warned'); s.all_();
+      s.modes(0, 0); s.casts(WARN, 0, { at: 'Geist of Saint Thalia', pay: ['Talisman of Dominance:B'] }); s.mark('warned'); s.all_();
     },
     facts: [
       q('After Sol Ring has resolved: are Talisman of Dominance and Underground River tapped (in that order)?', [false, false], '118.7', (s) => [s.tapped('Talisman of Dominance'), s.tapped('Underground River')], 'ring'),
@@ -413,7 +413,7 @@ export default scenes([
     setup: 'You (1 life): Professor Onyx (loyalty 5) and Underground River on the battlefield, Professor\'s Warning in hand. Opp (40 life): Lab Bear (2/2). Cara (40 life): nothing.',
     steps: ["You cast Professor's Warning, choosing the +1/+1 counter, on Opp's Lab Bear, paying with black mana from Underground River", 'Everything that can still happen happens'],
     seats: [{ battlefield: ['Professor Onyx', 'Underground River'], hand: [WARN] }, { battlefield: ['Lab Bear'] }, {}],
-    play: (s) => { s.setup({ type: 'life', seat: 0, delta: -39 }); s.modes(0, 0); s.casts(WARN, 0, { at: 'Lab Bear', pay: ['Underground River'] }); s.all_(); },
+    play: (s) => { s.setup({ type: 'life', seat: 0, delta: -39 }); s.modes(0, 0); s.casts(WARN, 0, { at: 'Lab Bear', pay: ['Underground River:B'] }); s.all_(); },
     facts: [
       q('Has You lost the game?', true, '704.5a', (s) => s.lost(0)),
       q('The life of Opp and Cara at the end', [40, 40], '117.5', (s) => [s.life(1), s.life(2)]),

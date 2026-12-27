@@ -792,8 +792,9 @@ class Live {
    */
   private holdSba = false;
   private settleCosts(tableEvents: TableEvent[], extraEvents: GameEvent[] = []) {
+    const held = this.holdSba;
     this.holdSba = true;
-    try { this.settleWith(tapsFirst(tableEvents), [], extraEvents); } finally { this.holdSba = false; }
+    try { this.settleWith(tapsFirst(tableEvents), [], extraEvents); } finally { this.holdSba = held; }
     this.snap = { ...this.snap, sbaHeld: true, ...(this.unchecked.length && !this.midResolution ? { sbaUnchecked: [...this.unchecked] } : {}) };
   }
   /** (603.3b, 704.3: what triggered while the cost was paid and what those state-based actions set off go on the stack together, in the order their controller chooses.) */
@@ -1388,7 +1389,8 @@ class Live {
       // 700.2a: a mode with no legal target can't be chosen (shown greyed, with why).
       const unavailable = this.unavailableModes(t.behaviour, t.face, t.index, t.sourceIid, t.controller, modal.modes.length, undefined, t.context);
       const free = roomFor(modal, unavailable);
-      if (free < modal.min) {
+      // 603.3c: "choose up to one" with no mode that can be chosen: nobody is asked, and it is removed.
+      if (free < modal.min || !free) {
         // 700.2b, 603.3c: no mode chosen (simultaneous triggers of one Galadriel past the third): removed, below.
         this.note(`${t.behaviour.name}: ${this.noModesWhy(unavailable)}, so the trigger is removed and does nothing (700.2b, 603.3c)`);
         unable.add(t);
@@ -1399,6 +1401,8 @@ class Live {
       // 700.2b: each of several simultaneous triggers of one permanent chooses in turn; the next sees these as used.
       this.rememberModes(t.behaviour, t.face, t.index, t.sourceIid, picked, options);
       if (picked.length) dilemmas.push(faceDilemma(t.controller));
+      // 603.3c: "choose up to one" answered with none: the ability is removed from the stack, so nobody can respond to it.
+      else { this.note(`${t.behaviour.name}: no mode was chosen, so the trigger is removed (603.3c)`); unable.add(t); }
       return picked;
     };
     /** Those that can't go on the stack: no mode or no player to choose (603.3c-d). */
@@ -1469,7 +1473,9 @@ class Live {
       // words ("X (trigger)") and are not identical (603.3b).
       // One ability that triggered for several cards and does something with or by each ("put that card onto the battlefield",
       // "it deals 1 damage"), or with different numbers: those are not the same, so which goes first is a choice too.
-      const itsCard = (x: StackItem) => `${itsPlayer(x)}|${x.context?.iid && x.context.iid !== x.source.iid && /"that"/.test(JSON.stringify(x.effects)) ? publicName(this.table, x.context.iid) : ''}|${withNumbers(x)}`;
+      // ("That creature's controller" is a player too: three creatures of three players are three different triggers.)
+      const whose = (x: StackItem) => { const c = x.context?.iid ? this.table.cards[x.context.iid] : undefined, l = x.context?.lki, said = JSON.stringify(x.effects); return `${said.includes('"its_controller"') ? l?.controller ?? c?.controller : ''}/${said.includes('"its_owner"') ? l?.owner ?? c?.owner : ''}`; };
+      const itsCard = (x: StackItem) => `${whose(x)}|${itsPlayer(x)}|${x.context?.iid && x.context.iid !== x.source.iid && /"that"/.test(JSON.stringify(x.effects)) ? publicName(this.table, x.context.iid) : ''}|${withNumbers(x)}`;
       if (new Set(mine.map((x) => `${x.text}|${itsCard(x)}|${JSON.stringify([x.effects, x.condition, x.optional, x.targets])}`)).size > 1) {
         const a = this.choose1({ kind: 'order_items', seat, items: mine.map((x) => ({ id: x.id, label: label(x), effects: x.effects })), text: `${this.table.players[seat]?.name}: order your triggers — the first you pick goes on the stack first; the last one goes on top and resolves first`, ask: askKey('orderTriggers') }) as string[];
         if (a.length === ids.length && ids.every((id) => a.includes(id))) ids = a;
@@ -1596,7 +1602,8 @@ class Live {
       // "Those opponents" after "choose any number of target opponents": the same players, named again.
       const eff = item.effects[slot.effectIndex] as (Effect & { ofMode?: number }) | undefined, mode = eff?.ofMode;
       // (What becomes of that player: a target chosen blind is no choice. One mode's own effect, else all from here on.)
-      const parts = (mode !== undefined ? [eff!] : item.effects.slice(slot.effectIndex)).map((e) => withKnownAmounts(e, this.itemEnv(item)));
+      // (A number an earlier part of it changes isn't known yet, 608.2c: "put a fuse counter on this, then it deals damage equal to those on it".)
+      const parts = (mode !== undefined ? [eff!] : item.effects.slice(slot.effectIndex)).map((e) => withKnownAmounts(e, { ...this.itemEnv(item), before: item.effects.slice(0, item.effects.indexOf(e)) }));
       const does = effectsWords(parts), what = does ? ` — ${does}` : '';
       const aimed = does ? [askKey('aimIs', { what: doing(parts, {}, undefined, does) })] : [];
       if (many && manyOf === mode) { targets = { ...targets, [slot.slot]: many }; continue; }
@@ -1700,7 +1707,9 @@ class Live {
     // 608.2n: what is resolving leaves the stack as the last part of its resolution, so a spell cast meanwhile can target it
     // (it will be gone by the time that spell resolves, 608.2b). Only as its targets are first chosen.
     const under = !(slot.slot in item.targets) ? this.itemOf(item.within ?? this.within) : undefined;
-    const items = under && !this.stack.items.some((i) => i.id === under.id) ? [...this.stack.items, under] : this.stack.items;
+    // 601.2c, 603.3b, 603.3d: its targets are first chosen as it is put on the stack, one item after another: what is above it isn't there yet.
+    const at = slot.slot in item.targets ? -1 : this.stack.items.findIndex((i) => i.id === item.id), there = at < 0 ? this.stack.items : this.stack.items.slice(0, at + 1);
+    const items = under && !there.some((i) => i.id === under.id) ? [...there, under] : there;
     const onStack = items.map((i) => i.id);
     if (slot.kind === 'object' && slot.spec && ['spell', 'spell_or_ability', 'ability'].includes(slot.spec.noun ?? '')) {
       return items.filter((it) => it.id !== item.id && stackItemFits(this.table, it, slot.spec!, item.controller, charsFor(this.view, this.behaviourOf)) && targetLegal(this.table, item, slot, { stackId: it.id }, live, onStack)).map((it) => it.id);
@@ -2436,8 +2445,13 @@ class Live {
     if (!pay?.sources?.length) return;
     this.nameSources(pay);
     const before = poolOf(this.snap, seat);
+    // 601.2g, 704.3: what a source does as it makes its mana (1 damage from a painland at 1 life) is looked at once the
+    // spell or ability is announced, never in the middle: the player who dies of it has cast it.
+    const held = this.holdSba;
     this.paying++;
-    try { for (const s of pay.sources) this.activate(seat, s.iid, s.index, undefined, {}, false, undefined, undefined, s.color, true); } finally { this.paying--; }
+    if (!this.midResolution) this.holdSba = true;
+    try { for (const s of pay.sources) this.activate(seat, s.iid, s.index, undefined, {}, false, undefined, undefined, s.color, true); } finally { this.paying--; this.holdSba = held; }
+    if (!this.midResolution) this.snap = { ...this.snap, sbaHeld: true, ...(this.unchecked.length ? { sbaUnchecked: [...this.unchecked] } : {}) };
     this.tappedFor = { seat, before };
   }
   /** What was floating before the sources named for the payment coming next were tapped (see `payFloating`). */

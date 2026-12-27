@@ -12,13 +12,18 @@ import type { SeatId, TableEvent, TableState } from '@/game/types';
 import { logTextFor } from '@/game/logText';
 import { redact, viewFor } from '@/game/view';
 import type { RulesSnapshot } from '@/rules/engine/live';
+import { CREATURE_TYPES } from '@/rules/data/creatureTypes';
 import { diff, diffPaths } from '@/components/table/soloLogFormat';
 import { leakedNames } from '../judge-sim/referee';
 
+/** "Choose a creature type": the list of every type, which is no card. */
+const TYPE_WORDS = new Set(CREATURE_TYPES);
 const SECRET = 'secret-def';
 const CARD_ID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
-/** "It becomes a Forest land": rules words, no card. */
-const LAND_WORDS = /\ban? (?:Plains|Island|Swamp|Mountain|Forest) lands?\b/g;
+/** "It becomes a Forest land", "a land token that is a Plains, Island, Swamp, Mountain and Forest": rules words, no card. */
+const LAND_WORDS = /\ban? (?:Plains|Island|Swamp|Mountain|Forest)(?: lands?\b|(?:,? (?:and )?(?:Plains|Island|Swamp|Mountain|Forest)\b)+)/g;
+/** "Reveal target face-down permanent": the note is how everyone is shown the card, which stays face down. */
+const SHOWN_FACE_DOWN = /shows everyone the face-down permanent: it is (.+?) \(revealed, 701\.20a\)/g;
 /** Steps a card named in a question has to be shown to everyone. */
 const WAIT = 12;
 const HIDDEN_ZONES = ['hand', 'library'] as const;
@@ -44,7 +49,7 @@ function pathsOf(x: unknown, id: string, path = 'rules'): string[] {
 
 /** The words of a question (not its data: "Swamp" as a land type to look for is no card). */
 function wordsIn(x: unknown, key = '', own?: Set<string>): string[] {
-  if (typeof x === 'string') return /^(text|label|title|name|why|hint|options)$/.test(key) && !(key === 'options' && own?.has(x)) ? [x] : [];
+  if (typeof x === 'string') return /^(text|label|title|name|why|hint|options)$/.test(key) && !(key === 'options' && (own?.has(x) || TYPE_WORDS.has(x))) ? [x] : [];
   if (!x || typeof x !== 'object') return [];
   return Object.entries(x).flatMap(([k, v]) => wordsIn(v, Array.isArray(x) ? key : k, own));
 }
@@ -102,6 +107,7 @@ export class LeakCheck {
       mid = next;
     }
 
+    for (const x of snap(view)?.recent ?? []) for (const m of x.matchAll(SHOWN_FACE_DOWN)) known.add(m[1]);
     const hidden = hiddenFrom(after, view);
     // Swap.
     const cards = { ...after.cards };

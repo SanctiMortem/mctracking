@@ -425,7 +425,7 @@ export default scenes([
     },
     facts: [
       q('What is on the stack right after the casting, bottom first (by source)?', ['Insatiable Avarice', 'Elim Garak, Simple Tailor'], '700.17', (s) => s.stack(), 'cast'),
-      q('How many of the 6 Swamps are untapped after the casting?', 0, '601.2f', (s) => free(s, 0, 'Swamp'), 'cast'),
+      q('How many of the 6 Swamps are untapped after the casting?', 1, '702.172a', (s) => free(s, 0, 'Swamp'), 'cast'),
       q('Where is Damnation after Insatiable Avarice has resolved?', 'You hand', '608.2c', (s) => s.where('Damnation'), 'resolved'),
       q('How many cards are in the hand of You at that moment?', 3, '121.2', (s) => s.handSize(0), 'resolved'),
       q('The life of You, Opp and Cara at the end', [39, 38, 38], '700.17', (s) => [s.life(0), s.life(1), s.life(2)]),

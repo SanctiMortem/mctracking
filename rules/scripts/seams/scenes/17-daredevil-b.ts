@@ -146,7 +146,7 @@ export default scenes([
     },
     facts: [
       q('Had You been offered Lab Ox as a target when the enters ability was put on the stack?', false, '603.12', (s) => s.askedOf(0, { offers: ['Lab Ox'] }).length > 0, 'entered'),
-      q('What is on the stack once the enters ability has resolved, bottom first (by source)?', [DD, EL], '603.3b', (s) => s.stack(), 'damaged'),
+      q('What is on the stack once the enters ability has resolved, bottom first (by source)?', [DD, EL], '603.3b', (s) => s.stack().map((x) => x.replace(' (when you do)', '')), 'damaged'),
       q('Where is Lab Ox at that moment?', 'Opp battlefield', '603.12', (s) => s.where('Lab Ox'), 'damaged'),
       q('Where is Lab Ox at the end?', 'Opp graveyard', '704.5g', (s) => s.where('Lab Ox')),
       q('The life of You and of Cara at the end', [38, 38], '120.3a', (s) => [s.life(0), s.life(2)]),
@@ -262,7 +262,7 @@ export default scenes([
     seats: [{ battlefield: ['Zo-Zu the Punisher', 'Troop of Ponies', ...n(4, 'Mountain')], hand: ['Cemetery Gatekeeper'], library: ['Swamp', 'Forest'] }, { graveyard: ['Island'] }],
     play: (s) => {
       s.casts('Cemetery Gatekeeper', 0, { pay: 'lands' }); s.choose(0, 'Island'); s.all_(); s.mark('exiled');
-      s.choose(0, 'Swamp', 'Forest'); s.choose(0, 'Forest'); s.activate('Troop of Ponies', 0, 0, { pay: 'lands' }); s.all_(); s.mark('ponies');
+      s.choose(0, 'Forest', 'Swamp'); s.activate('Troop of Ponies', 0, 0, { pay: 'lands' }); s.all_(); s.mark('ponies');
       s.land('Swamp', 0); s.all_();
     },
     facts: [
@@ -333,7 +333,7 @@ export default scenes([
     seats: [{ battlefield: [DD, 'Spear Spewer', ...n(4, 'Mountain')], hand: ['Volcano Hellion'] }, { battlefield: ['Lab Dragon'] }],
     play: (s) => {
       s.number(0, 36); s.casts('Volcano Hellion', 0, { pay: 'lands' }); s.choose(0, 'Lab Dragon'); s.choose(0, 'Opp'); s.all_(); s.mark('entered');
-      s.go('upkeep'); s.go('main1'); s.go('upkeep'); s.mark('upkeep');
+      s.upTo('upkeep', 0); s.mark('upkeep');
       s.activate('Spear Spewer', 0, 0); s.choose(0, 'Opp'); s.yes(0); s.all_();
     },
     facts: [

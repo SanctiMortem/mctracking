@@ -223,7 +223,7 @@ export default scenes([
     steps: ["You cast Char at Opp; You activate Roiling Vortex's {R} ability; You activate Soul Conduit targeting You and Opp; each resolves before the next", "On You's next turn, first main phase, You activate Soul Conduit targeting You and Opp", "On You's turn after that, first main phase, You activate Roiling Vortex's {R} ability, then Soul Conduit targeting You and Cara"],
     seats: [{ battlefield: ['Soul Conduit', 'Roiling Vortex'], hand: ['Char'] }, {}, {}],
     play: (s) => {
-      s.casts('Char', 0, { at: 'Opp' }); s.all_(); s.activate('Roiling Vortex'); s.all_();
+      s.no(0); s.casts('Char', 0, { at: 'Opp' }); s.all_(); s.activate('Roiling Vortex'); s.all_();
       s.choose(0, 'You', 'Opp'); s.activate('Soul Conduit'); s.all_(); s.mark('one');
       s.turnOf(0); s.mark('upkeeps'); s.choose(0, 'You', 'Opp'); s.activate('Soul Conduit'); s.all_(); s.mark('two');
       s.turnOf(0); s.activate('Roiling Vortex'); s.all_(); s.choose(0, 'You', 'Cara'); s.activate('Soul Conduit'); s.all_();

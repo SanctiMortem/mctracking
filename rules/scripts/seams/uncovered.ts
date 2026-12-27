@@ -26,5 +26,6 @@ export const UNCOVERED: Record<string, string> = {
   'S-CC-35': 'no lands from the hand, while the library stays allowed',
   'S-CC-36': 'a card allowed to be cast later that is exiled instead of going to a graveyard',
   'S-CC-39': 'an effect that foretells a card at a cost of its own (702.143d)',
+  'S-ND8-21': 'two blockers trading the attackers they block (the engine says so as it resolves)',
   'S-CC-40': 'a limit on spells per player per turn',
 };

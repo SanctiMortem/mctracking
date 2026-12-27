@@ -380,6 +380,8 @@ have run in a play that somebody **judged** (`rules/scripts/audit/reach.ts`: all
 | All 37 decks | 1,888 | 3,025 | 2,396, 79.2% | 629, on 414 cards |
 | Cards of the 35 older decks | 1,763 | 2,779 | 2,266, 81.5% | 513, on 357 cards |
 | The 125 cards only the two newest decks have | 125 | 246 | 130, **52.8%** | 116, on 57 cards |
+| After the sweep of the new decks: all 37 decks | 1,888 | 3,025 | 2,509, 82.9% | 516, on 361 cards |
+| After the sweep: the 125 new cards | 125 | 246 | 241, **98.0%** | 5, on 5 cards |
 
 The last line is most likely why the new decks came out worse. From round 9 on the sampler draws from this list (`rules/data/audit/unplayed.json`), which lasts for some 30 rounds of 16. It counts instructions of spells, triggers and activated abilities; static
 abilities, replacement effects and mana abilities aren't in it, nor conditions seen only one way.

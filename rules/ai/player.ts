@@ -3496,6 +3496,8 @@ export class AiPlayer implements Opponent {
     const a = this.answered(view, q, s);
     // Fewer than it has to choose ("tap two other target creatures"): the first of the others make it up.
     if (q.kind === 'choose_objects' && Array.isArray(a) && a.length < q.min && !q.total && !q.distinct && (a.length || !q.none)) return [...(a as string[]), ...q.among.filter((x) => !(a as string[]).includes(x))].slice(0, q.min);
+    // Several that have to go together in a way it can't weigh ("two target creatures that share a creature type"): the choice the engine knows is legal.
+    if (q.kind === 'choose_objects' && q.plain && !q.total && !q.distinct && Array.isArray(a) && a.length > 1) return [...q.plain];
     return a;
   }
 

@@ -33,7 +33,7 @@ export default scenes([
     setup: "You: commander Seven of Nine on the battlefield, U.S.S. Reliant and Archenemy's Charm in hand; graveyard: Chasm Skulker, Professor Onyx, Stock Up. Opp: nothing.",
     steps: ['Your main phase. You cast U.S.S. Reliant; it resolves, and its enters trigger targets Chasm Skulker', "In response you cast Archenemy's Charm, choosing 'return one or two cards', targets Chasm Skulker and Professor Onyx", 'Everything resolves'],
     seats: [{ command: [SEVEN], hand: [RELIANT, CHARM], graveyard: ['Chasm Skulker', 'Professor Onyx', 'Stock Up'] }, {}],
-    play: (s) => { s.bring(SEVEN); s.choose(0, 'Chasm Skulker'); s.casts(RELIANT, 0); s.resolve(); s.replies(); s.modes(0, 1); s.choose(0, 'Chasm Skulker', 'Professor Onyx'); s.casts(CHARM, 0); s.mark('answered'); s.all_(); },
+    play: (s) => { s.bring(SEVEN); s.casts(RELIANT, 0); s.resolve(); s.replies(); s.modes(0, 1); s.choose(0, 'Chasm Skulker', 'Professor Onyx'); s.casts(CHARM, 0); s.mark('answered'); s.all_(); },
     facts: [
       q('What is on the stack once the Charm has been cast, bottom first (by source)?', [RELIANT, CHARM, SEVEN], '603.3b', (s) => s.stack(), 'answered'),
       q('Where is Chasm Skulker at the end?', 'You hand', '608.2b', (s) => s.where('Chasm Skulker')),
@@ -311,9 +311,9 @@ export default scenes([
     steps: ["Your main phase. You try to cast Professor's Warning with mana from Gloomlake Verge", 'You play Undercity Sewers; its trigger resolves, and the card you surveil goes into the graveyard', "You try again to cast Professor's Warning with mana from Gloomlake Verge: '+1/+1 counter', target Seven of Nine; if it works everything resolves"],
     seats: [{ command: [SEVEN], battlefield: ['Gloomlake Verge'], hand: [WARNING, 'Undercity Sewers'], library: ['Mind Stone', 'Sol Ring'] }, {}],
     play: (s) => {
-      s.bring(SEVEN); s.modes(0, 0); note(s).a = s.tries(() => s.casts(WARNING, 0, { at: SEVEN, pay: ['Gloomlake Verge'] }));
+      s.bring(SEVEN); s.modes(0, 0); note(s).a = s.tries(() => s.casts(WARNING, 0, { at: SEVEN, pay: ['Gloomlake Verge:B'] }));
       s.land('Undercity Sewers', 0); s.none(0); s.all_(); s.mark('Sewers');
-      s.modes(0, 0); note(s).b = s.tries(() => s.casts(WARNING, 0, { at: SEVEN, pay: ['Gloomlake Verge'] })); s.all_();
+      s.modes(0, 0); note(s).b = s.tries(() => s.casts(WARNING, 0, { at: SEVEN, pay: ['Gloomlake Verge:B'] })); s.all_();
     },
     facts: [
       q("Could you cast Professor's Warning the first time?", false, '602.5', (s) => note(s).a),

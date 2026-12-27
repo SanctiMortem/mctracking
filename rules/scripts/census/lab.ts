@@ -267,7 +267,13 @@ export class Lab {
   }
   /** Answer and pass until the stack is empty and nothing is asked. */
   drain(limit = 150) {
+    const yes = this.yes;
+    try { this.drained(limit); } finally { this.yes = yes; }
+  }
+  private drained(limit: number) {
     for (let i = 0; i < limit; i++) {
+      // ("If the player pays, they may copy this spell": who always says yes never comes to an end of it.)
+      if (i === limit / 2) this.yes = false;
       const s = this.snap;
       if (!s || s.stuck || this.crashes.has(this.focus)) return;
       if (s.pending) { if (!this.reply()) return; continue; }

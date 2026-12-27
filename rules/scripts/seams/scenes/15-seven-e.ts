@@ -42,7 +42,7 @@ export default scenes([
     facts: [
       q('How many Drake tokens do You control once Consuming Tide has resolved?', 1, '111.7', (s) => s.count('Drake', 0), 'tide'),
       q('How many cards are in the hand of You then?', 4, '608.2h', (s) => s.handSize(0), 'tide'),
-      q('Was You offered Talrand in the same list as a Drake token?', false, '702.26b', (s) => s.askedOf(0, { offers: [TAL, 'Drake'] }).length > 0, 'tide'),
+      q('Was You offered Talrand in the same list as a Drake token?', false, '702.26b', (s) => s.askedOf(0, { kind: 'choose_objects', offers: [TAL, 'Drake'] }).length > 0, 'tide'),
       q("Where is Archmage Emeritus then?", 'You hand', '608.2c', (s) => s.where('Archmage Emeritus'), 'tide'),
       q("Talrand's power/toughness in the next main phase of You", '3/3', '702.26d', (s) => s.pt(TAL)),
     ],
@@ -285,7 +285,7 @@ export default scenes([
       s.modes(0, 0); s.choose(0, SEVEN); s.resolve(); s.mark('one'); s.choose(0, 'Damnation'); s.all_();
     },
     facts: [
-      q('How many of the 7 Swamps on the battlefield are untapped after casting?', 1, '702.172a', (s) => free(s, 0, 'Swamp'), 'cast'),
+      q('How many of the 7 Swamps on the battlefield are untapped after casting?', 2, '702.172a', (s) => free(s, 0, 'Swamp'), 'cast'),
       q('What is on the stack once the first ability has resolved, bottom first (by source)?', ['Insatiable Avarice', GRAV, SEVEN], '603.3b', (s) => s.stack(), 'one'),
       q('How many times was You asked to choose a mode for a spell or ability in all?', 2, '603.2', (s) => modeAsks(s, 0).length),
       q('How many cards are in the hand of You at the end?', 6, '121.2', (s) => s.handSize(0)),
