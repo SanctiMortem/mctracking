@@ -44,8 +44,8 @@ import { evalCondition } from './conditions';
 import type { ReplaceCtx, UsedShield } from './replace';
 import { conditionWords, effectsWords, effectWords, specWords, whoWords } from '../stack/words';
 import { boughtWith } from '../stack/costGives';
-import { lastsTheir } from '../stack/durations';
-import { overlayLines, type SaidWith } from './overlayWords';
+import { lastsNamed, lastsTheir } from '../stack/durations';
+import { overlayLines, toldToAll, type SaidWith } from './overlayWords';
 import { toldOnce } from './toldOnce';
 import { askKey, kindOf, colourAsk, doing, publicAsk, thingsOf, word, type Ask, type AskData, type ShownHow } from '../stack/ask';
 import { unknownNote, unknownNoteAt } from './unknown';
@@ -1439,15 +1439,17 @@ class Live {
       let ids = mine.map((x) => x.id);
       // Each names its source and says what it does (with the numbers known now), and what set it off when that
       // isn't its own source ("Terror of the Peaks (trigger) — deal 7 damage to any target (Kogla)").
-      const withNumbers = (x: StackItem): string => {
-        const env = { table: this.table, overlay: this.snap.overlay, controller: x.controller, sourceIid: x.source.iid, ...(x.context ? { context: x.context } : {}), memory: this.snap.overlay.memory, infoOf: charsFor(this.view, this.behaviourOf) };
+      const withNumbers = (x: StackItem, settled = false): string => {
+        const env = { settled, table: this.table, overlay: this.snap.overlay, controller: x.controller, sourceIid: x.source.iid, ...(x.context ? { context: x.context } : {}), memory: this.snap.overlay.memory, infoOf: charsFor(this.view, this.behaviourOf) };
         return triggerDoes(x.effects, (e) => withKnownAmounts(e, { ...env, before: x.effects.slice(0, Math.max(0, x.effects.indexOf(e))) }), (x.context?.iids?.length ?? 0) > 1, thatOne(this.table, x.context, x.source.iid, charsFor(this.view, this.behaviourOf)));
       };
       // ("That player" is part of what it does too: two players dealt damage at once are two different triggers.)
       const itsPlayer = (x: StackItem) => (x.context?.player !== undefined && /"(that_player|defending_player)"/.test(JSON.stringify([x.effects, x.condition ?? null])) ? this.table.players[x.context.player]?.name ?? 'the goldfish' : '');
       const label = (x: StackItem) => {
         // (A ward's own words say it all.)
-        const does = / — ward \(/.test(x.text) && !x.ability ? '' : withNumbers(x);
+        const said = / — ward \(/.test(x.text) && !x.ability ? '' : withNumbers(x);
+        // (608.2h: a number read off the table is worked out as it resolves, and the order chosen here can change it.)
+        const does = said && said !== withNumbers(x, true) ? `${said} (the number as it is now: it is worked out as this resolves)` : said;
         const iid = x.context?.iid;
         // (Targets already chosen tell two of the same ability apart: "exile target player's graveyard → Beto".)
         const at = Object.values(x.targets).flat().map((t) => ('seat' in t ? this.table.players[t.seat]?.name ?? '' : 'stackId' in t ? this.stack.items.find((y) => y.id === t.stackId)?.source.name ?? '' : publicName(this.table, t.iid))).filter(Boolean);
@@ -2046,6 +2048,8 @@ class Live {
     const lead = eff?.kind === 'if' && typeof eff.condition === 'object' && eff.condition.kind === 'did' && slot.effectIndex > 0 ? [item.effects[slot.effectIndex - 1]] : [];
     const all = eff ? [...lead, withKnownAmounts(eff, { ...env, noThat: true }), ...also] : [];
     const that = thatOne(this.table, item.context, item.source.iid, charsFor(this.view, this.behaviourOf));
+    // (608.2h: an amount read off the table is worked out as it resolves: the number shown is today's, and said to be.)
+    const later = !part && !!eff && eff.kind !== 'choose' && item.kind !== 'spell' && effectsWords(all, { that }) !== effectsWords([...lead, withKnownAmounts(eff, { ...env, noThat: true, settled: true }), ...also], { that });
     const does = part || !eff ? '' : eff.kind === 'choose' ? effectsWords(item.effects.slice(slot.effectIndex + 1), { that }) : effectsWords(all, { that });
     const about = item.kind === 'triggered' && item.context?.iid && item.context.iid !== item.source.iid ? (this.table.cards[item.context.iid] ? publicName(this.table, item.context.iid) : item.context.lki?.name ?? '') : '';
     // ("Deal 4 damage to target creature" already says what the target is: said once.)
@@ -2055,10 +2059,11 @@ class Live {
     const asSpec = slot.kind === 'object' && spec ? { en: what, spec: withKnownAmounts(spec, this.itemEnv(item)) } : narrow ? narrow === 'target player or planeswalker' ? word('playerOrPlaneswalker') : { cost: narrow } : word('anyTarget');
     const asDone = part && eff ? doing([eff], {}, undefined, effectWords(eff)) : eff?.kind === 'choose' ? doing(item.effects.slice(slot.effectIndex + 1)) : eff ? doing(all, {}, undefined, does) : null;
     return {
-      text: `${head}${why ? ` (${why})` : ''}${group ? ` (${group})` : ''}${strive ? ` (each target after the first costs ${strive} more)` : ''}`,
+      text: `${head}${why ? ` (${why})` : ''}${group ? ` (${group})` : ''}${strive ? ` (each target after the first costs ${strive} more)` : ''}${later ? ' (the number as it is now: it is worked out as this resolves)' : ''}`,
       ask: [
         ...(!head ? [] : [askKey('aimIs', { what: (part || inDoes) && asDone ? asDone : asSpec }), ...(nth ? [askKey('aimNth', { k: nth.n, of: nth.of })] : [])]),
         ...(!why ? [] : [askKey('aimWhy', { why: { said: [...(!inDoes && does && asDone ? [askKey('do', { do: asDone })] : []), ...(about ? [askKey('aimAbout', { card: about })] : [])], sep: '; ' } })]),
+        ...(!later ? [] : [askKey('aimLater')]),
         ...(!group ? [] : [askKey('aimGroup', { group })]),
         ...(!strive ? [] : [askKey('aimGroup', { group: { said: [askKey('striveEach', { cost: strive })], sep: '' } })]),
       ],
@@ -3787,7 +3792,7 @@ class Live {
     if (this.snap.pending) throw new Error('Answer the question first');
     if (this.stack.priority !== seat) throw new Error('Wait until you have priority (116.2b)');
     const ways = faceUpCost(this.table, this.behaviourOf, iid, this.snap.overlay.castOf?.[iid]?.faceDown);
-    if (!ways) throw new Error(`${publicName(this.table, iid)} can't be turned face up: it has no morph or disguise and isn't a creature card (701.40b)`);
+    if (!ways) throw new Error(`${publicName(this.table, iid)} can't be turned face up: it has no morph or disguise, and it isn't a creature card that was manifested or cloaked (702.37e, 701.40b)`);
     const stopped = cantTurnFaceUp(this.view, this.behaviourOf, iid);
     if (stopped) throw new Error(`It can't be turned face up (${stopped})`);
     const was = publicName(this.table, iid);
@@ -4797,8 +4802,11 @@ class Live {
     // 603.7: a delayed trigger about cards that aren't where it looks for them any more: said, so nobody waits for it.
     if (r.outcome === 'resolved' && top.kind === 'triggered' && top.context?.iids?.length && didNothing(r)) {
       const [iid, more] = top.context.iids;
+      // (They are there, and it is an "if" that doesn't hold: "exile them unless you have the city's blessing".)
+      const there = top.context.iids.filter((x) => x !== top.context!.returned && !top.context!.left?.includes(x) && this.zoneOf(x) && this.zoneOf(x) !== 'phased');
+      const first = top.effects[0], only = there.length && first?.kind === 'if' && !first.else?.length ? conditionWords(first.condition) : null;
       const why = more ? "what it was about isn't there any more" : `${this.table.cards[iid] ? publicName(this.table, iid) : 'it'} ${this.table.players.some((p) => p.zones.phased?.includes(iid)) ? 'is phased out' : "isn't there any more"}`;
-      this.note(`${top.source.name}: ${why}, so nothing happens`);
+      this.note(`${top.source.name}: ${only ? `it does something only if ${toldToAll(only, this.table.players[top.controller]?.name ?? 'its controller')}, and that isn't so: nothing happens` : `${there.length ? 'there is nothing for it to do' : why}, so nothing happens`}`);
     }
     if (top.kind === 'manual' && !top.effects.length) this.note(`${top.text} — do it by hand`);
     if (r.outcome === 'fizzled') this.note(`${top.text}: fizzled, no legal targets (608.2b)`);
@@ -6479,7 +6487,8 @@ export function asInstruction(note: string): string {
 export function mayPlayWords(table: TableState, r: Pick<Resolution, 'overlayEvents' | 'tableEvents'>, source: string): string[] {
   const facedown = new Set(r.tableEvents.flatMap((e) => (e.type === 'move' && (e as { faceDown?: boolean }).faceDown ? e.iids : [])));
   // The real duration of the permission (Dragonhawk: "until your next end step"); only one that never ends reads "for as long as it stays exiled".
-  const until = (u: string, zone?: string) => (((u === 'rest_of_game' && zone === 'exile') || u === 'permanent' ? ' for as long as it stays exiled' : lastsTheir(u, source)).trim());
+  // ("Their" next turn only while no other player is named beside it: "until the end of Ana's next turn (Beto's cards)".)
+  const until = (u: string, zone: string | undefined, whose: string | null) => (((u === 'rest_of_game' && zone === 'exile') || u === 'permanent' ? ' for as long as it stays exiled' : whose ? lastsNamed(u, whose, source) : lastsTheir(u, source)).trim());
   return r.overlayEvents.flatMap((e) => {
     if (e.type !== 'may_play' || e.grant.byHand) return [];
     const g = e.grant;
@@ -6492,9 +6501,9 @@ export function mayPlayWords(table: TableState, r: Pick<Resolution, 'overlayEven
     const owners = [...new Set(g.iids.map((x) => table.cards[x]?.owner))];
     const whose = (o: number | undefined) => (o === g.seat ? 'their own' : `${table.players[o ?? -1]?.name ?? 'another player'}'s`);
     const from = owners.every((o) => o === undefined || o === g.seat) ? '' : owners.length === 1 ? ` (${whose(owners[0])} card${g.iids.length > 1 ? 's' : ''})` : ` (${owners.map(whose).join(' and ')} cards)`;
-    if (g.with) return [`${source}: ${who} may ${g.mode === 'play' ? 'play' : 'cast'} ${g.limit === 1 ? 'one' : 'any'} of the cards exiled with it ${until(String(g.until), g.zone)} (${cards} now; one it exiles later counts too)`];
+    if (g.with) return [`${source}: ${who} may ${g.mode === 'play' ? 'play' : 'cast'} ${g.limit === 1 ? 'one' : 'any'} of the cards exiled with it ${until(String(g.until), g.zone, null)} (${cards} now; one it exiles later counts too)`];
     const one = g.limit !== undefined && g.iids.length > 1 ? `one of ${cards}` : cards;
-    return [`${source}: ${who} may ${g.mode === 'play' ? 'play' : 'cast'} ${one} ${until(String(g.until), g.zone)}${from}${g.free ? ' without paying its mana cost' : ''}${g.lifeForCost ? ', paying life equal to its mana value instead of its mana cost' : ''}${g.cost ? ` for ${g.cost} instead of its mana cost` : ''}${g.extra ? `, for ${g.extra} more` : ''}${g.anyManaType ? `, with mana of any ${g.anyManaType === 'color' ? 'color' : 'type'}` : ''}${g.when !== undefined ? `, only if ${conditionWords(g.when)}` : ''}`];
+    return [`${source}: ${who} may ${g.mode === 'play' ? 'play' : 'cast'} ${one} ${until(String(g.until), g.zone, from ? who : null)}${from}${g.free ? ' without paying its mana cost' : ''}${g.lifeForCost ? ', paying life equal to its mana value instead of its mana cost' : ''}${g.cost ? ` for ${g.cost} instead of its mana cost` : ''}${g.extra ? `, for ${g.extra} more` : ''}${g.anyManaType ? `, with mana of any ${g.anyManaType === 'color' ? 'color' : 'type'}` : ''}${g.when !== undefined ? `, only if ${conditionWords(g.when)}` : ''}`];
   });
 }
 

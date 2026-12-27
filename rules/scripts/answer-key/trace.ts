@@ -44,7 +44,7 @@ function load(file: string): string[] {
   try { require(path.join(ROUNDS, file)); } finally { console.log = print; delete stageWatch.collect; }
   return got;
 }
-const fileOf = (id: string) => { const r = filesOf(Number(id.match(/^R(\d+)-/)?.[1])); return r.find((f) => new RegExp(`['"]${id}['"]\\s*(\\(|:)`).test(fs.readFileSync(path.join(ROUNDS, f), 'utf8'))); };
+const fileOf = (id: string) => { const r = filesOf(Number(id.match(/^R(\d+)[a-z]?-/)?.[1])); return r.find((f) => new RegExp(`['"]${id}['"]\\s*(\\(|:)`).test(fs.readFileSync(path.join(ROUNDS, f), 'utf8'))); };
 
 export const snap = (l: { t: TableState | null }): RulesSnapshot | null => (l.t ? snapshotOf(l.t) : null);
 export const nameIn = (t: TableState, iid: string) => t.defs[t.cards[iid]?.defId ?? '']?.name ?? iid;

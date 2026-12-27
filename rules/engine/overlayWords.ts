@@ -44,11 +44,28 @@ export function overlayLines(events: readonly OverlayEvent[], w: SaidWith): stri
   const pumps = new Map<string, string[]>();
   for (const ev of events) if (ev.type === 'pump') { const k = `${signed(ev.power)}/${signed(ev.toughness)}${lasts(ev, w)}`; pumps.set(k, [...(pumps.get(k) ?? []), w.name(ev.iid)]); }
   const out = [...pumps].map(([k, on]) => `${counted(on)} ${on.length > 1 ? 'get' : 'gets'} ${k}`);
-  for (const ev of events) { const line = overlayWords(ev, w); if (line && !out.includes(line)) out.push(line); }
-  return out;
+  // (An effect repeated says how many there are: "play X additional lands", "two additional combat phases", 500.7, 500.8.)
+  const lands = new Map<string, number>(), times = new Map<string, number>();
+  const landKey = (e: PlayerEffect) => `${e.seat}|${e.until}|${e.by}`;
+  for (const ev of events) if (ev.type === 'player_effect' && ev.effect.extraLands) lands.set(landKey(ev.effect as PlayerEffect), (lands.get(landKey(ev.effect as PlayerEffect)) ?? 0) + ev.effect.extraLands);
+  for (const ev of events) {
+    const line = overlayWords(ev.type === 'player_effect' && ev.effect.extraLands ? { ...ev, effect: { ...ev.effect, extraLands: lands.get(landKey(ev.effect as PlayerEffect))! } } : ev, w);
+    if (!line) continue;
+    if (ev.type === 'extra_combat' || ev.type === 'extra_turn' || ev.type === 'skip') times.set(line, (times.get(line) ?? 0) + 1);
+    if (!out.includes(line)) out.push(line);
+  }
+  return out.map((l) => ((times.get(l) ?? 1) > 1 ? severalOf(l, times.get(l)!) : l));
 }
 
 const lasts = (e: { until: string; by?: number }, w: SaidWith) => lastsNamed(e.until, w.player(e.by ?? w.controller), w.source);
+
+/** "There is an additional combat phase", "Ana takes an extra turn after this one", "Ana skips their next turn", said once for `n` of them. */
+function severalOf(line: string, n: number): string {
+  const k = ['', '', 'two', 'three', 'four', 'five'][n] ?? String(n);
+  return line.replace(/^there is an additional combat phase( followed by an additional main phase)?/, (_, main?: string) => `there are ${k} additional combat phases${main ? ', each followed by an additional main phase' : ''}`)
+    .replace(/ takes an extra turn after this one/, ` takes ${k} extra turns after this one`)
+    .replace(/ skips their next (.+)$/, (_, what: string) => ` skips their next ${k} ${what}s`);
+}
 
 /** One of them in words; null when it is said elsewhere or is only what the engine remembers. */
 export function overlayWords(ev: OverlayEvent, w: SaidWith): string | null {

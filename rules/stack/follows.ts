@@ -31,7 +31,7 @@ const PICKED = new Set(['a', 'another', 'chosen', 'up_to', 'any_number', 'one_or
 
 /** Whether something in an effect, a condition or an ability speaks of what the answer gave. */
 export function reads(x: unknown, gives: ReadonlySet<Gives>): boolean {
-  if (typeof x === 'string') return (gives.has('object') && DOER.test(x)) || (gives.has('value') && (/^chosen_(type|color|name|creature_type|card_type)$/.test(x) || /\bthe chosen (type|colou?r|name|card)\b/i.test(x))) || (gives.has('player') && /^(chosen|that|other_chosen)_players?$/.test(x));
+  if (typeof x === 'string') return (gives.has('object') && DOER.test(x)) || (gives.has('number') && /^(chose_highest_number|not_lowest_number)$/.test(x)) || (gives.has('value') && (/^chosen_(type|color|name|creature_type|card_type)$/.test(x) || /\bthe chosen (type|colou?r|name|card)\b/i.test(x))) || (gives.has('player') && /^(chosen|that|other_chosen)_players?$/.test(x));
   if (!x || typeof x !== 'object') return false;
   if (Array.isArray(x)) return x.some((y) => reads(y, gives));
   return Object.entries(x).some(([k, v]) => {

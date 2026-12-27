@@ -242,6 +242,19 @@ function overlaysByStep(evs: OverlayEvent[], all: RulesOverlay, make: (evs: Over
   };
 }
 
+/**
+ * 611.2e, 608.2c: what a permanent is as instruction `n` puts it onto the battlefield: without what the later instructions of the same
+ * resolution make of it ("that land becomes a 0/0 creature", "it gains haste"), but with what it "is" ("It's an enchantment", "It's a
+ * Phyrexian in addition to its other types"), which applies as it enters. (A record says both with `becomes`; one that sets a size is the
+ * printed "becomes".)
+ */
+function asItEnters(o: RulesOverlay, evs: OverlayEvent[], n: number | undefined): RulesOverlay {
+  if (n === undefined || !o.effects?.length) return o;
+  const plain = (e: object) => JSON.stringify(Object.entries(e).filter(([k, v]) => k !== 'seq' && k !== 'sourceSeq' && v !== undefined).sort(([a], [b]) => (a < b ? -1 : 1)));
+  const later = new Set(evs.flatMap((e) => (e.type === 'effect' && (stepOf(e) ?? n) > n && !(e.effect.kind === 'becomes' && e.effect.power === undefined && e.effect.toughness === undefined) ? [plain(e.effect)] : [])));
+  return later.size ? { ...o, effects: o.effects.filter((e) => !later.has(plain(e))) } : o;
+}
+
 /** Take the last "tapped, then untapped" of a permanent that entered untapped out of what was recorded. */
 function neverTapped(iid: string): void {
   if (!recorder) return;
@@ -386,13 +399,15 @@ export function applyTableEvents(
   table: TableState, events: TableEvent[], overlay?: RulesOverlay, memory?: TurnMemory, behaviourOf?: BehaviourOf,
   /** 704.8: the events are one check's state-based actions: what leaves is described as it was before any of them. */
   oneEvent = false,
+  /** The overlay as what one instruction puts onto the battlefield finds it (`asItEnters`). */
+  entering?: (step: number | undefined) => RulesOverlay | undefined,
 ): { table: TableState; happened: GameEvent[] } {
   const happened: GameEvent[] = [];
-  const info = (t: TableState, iid: string): ObjInfo | null => {
+  const info = (t: TableState, iid: string, o = overlay): ObjInfo | null => {
     const c = t.cards[iid];
     if (!c) return null;
-    if (behaviourOf && overlay && t.players.some((p) => p.zones.battlefield.includes(iid))) return charsFor({ table: t, overlay }, behaviourOf)(iid);
-    return objInfo(t, iid, { pt: currentPT(c, t.defs[defIdOf(c)], overlay) });
+    if (behaviourOf && o && t.players.some((p) => p.zones.battlefield.includes(iid))) return charsFor({ table: t, overlay: o }, behaviourOf)(iid);
+    return objInfo(t, iid, { pt: currentPT(c, t.defs[defIdOf(c)], o) });
   };
   const priorDraws = (seat: SeatId) => [...(memory?.turn === table.turn ? memory.events : []), ...happened].filter((e) => e.kind === 'draws' && e.seat === seat).length;
   const drewThisDrawStep = (seat: SeatId) => {
@@ -473,7 +488,7 @@ export function applyTableEvents(
         // the turn that comes with the move is part of it.
         const next = events.slice(i + 1).findIndex((x) => x.type === 'move');
         const turned = events.slice(i + 1, next < 0 ? undefined : i + 1 + next).find((x) => x.type === 'transform' && x.iid === iid);
-        const o = info(turned ? apply(t, turned) : t, iid)!; // (only looked at here: its own event still comes)
+        const o = info(turned ? apply(t, turned) : t, iid, entering?.(stepOf(e)) ?? overlay)!; // (only looked at here: its own event still comes)
         happened.push({ kind: 'enters', obj: o, from });
         if (e.type === 'move' && e.played) happened.push({ kind: 'land_played', seat: o.controller, obj: from === 'exile' ? { ...o, exiledWith: exilersOf(before, overlay, iid) } : o, ...(from ? { from } : {}) });
         if (from === null && e.type === 'token_create' && !e.notCreated) happened.push({ kind: 'token_created', seat: e.seat, obj: o });
@@ -859,7 +874,8 @@ export function settle(
         if (e.delta > 0) fishLife.push({ kind: 'player_counter_placed', seat: GOLDFISH, counter: 'poison', amount: e.delta, by: out.table.activeSeat });
       }
     }
-    const first = applyTableEvents(out.table, replaced, overlay, overlay.memory, behaviourOf, oneEvent);
+    const known = overlay;
+    const first = applyTableEvents(out.table, replaced, overlay, overlay.memory, behaviourOf, oneEvent, (n) => asItEnters(known, overlayDone, n));
     // How things entered (tapped, with counters): part of the same event (614.1c).
     const entered = first.happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid ? [e.obj.iid] : []));
     const castOf = Object.fromEntries(replaced.flatMap((ev) => (ev.type === 'move' && ev.cast && ev.to === 'battlefield' ? ev.iids.map((iid) => [iid, ev.cast!]) : [])));
@@ -876,9 +892,14 @@ export function settle(
     }
     // 107.3m: a permanent that came back from a graveyard, exile or a library wasn't cast: its X is 0. A token neither.
     const notCast = first.happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid && !castOf[e.obj.iid] && (e.from === 'graveyard' || e.from === 'exile' || e.from === 'library' || (e.from === null && e.obj.isToken)) ? [e.obj.iid] : []));
-    const entry = entered.length ? [...entryEvents(entered, { ...rctx, view: { table: first.table, overlay }, castOf, notCast, attachTo, extraLoyalty: replaced.flatMap((ev) => (ev.type === 'counter' && ev.kind === 'loyalty' && ev.delta > 0 && entered.includes(ev.iid) ? [ev.iid] : [])) })] : [];
+    // 110.2a, 614.12: put onto the battlefield under a player's control, it enters under that control: that player makes the choices,
+    // and puts the counters on it ("whenever you put one or more +1/+1 counters on a creature"). The table says so once it has entered.
+    const under = entered.reduce((t, iid) => { const c = overlay.effects?.findLast((e) => e.kind === 'control' && e.entered && e.iid === iid) as { controller: SeatId } | undefined; return c && t.cards[iid] && t.cards[iid].controller !== c.controller ? { ...t, cards: { ...t.cards, [iid]: { ...t.cards[iid], controller: c.controller } } } : t; }, first.table);
+    const cameAt = new Map(first.happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid ? [[e.obj.iid, stepOf(e)] as const] : [])));
+    const steps = [...cameAt.values()], asEntering = asItEnters(overlay, overlayDone, steps.some((n) => n === undefined) || !steps.length ? undefined : Math.max(...(steps as number[])));
+    const entry = entered.length ? [...entryEvents(entered, { ...rctx, view: { table: under, overlay: asEntering }, castOf, notCast, attachTo, extraLoyalty: replaced.flatMap((ev) => (ev.type === 'counter' && ev.kind === 'loyalty' && ev.delta > 0 && entered.includes(ev.iid) ? [ev.iid] : [])) })] : [];
     // 715.3a: as a Saga enters, its controller puts a lore counter on it.
-    for (const iid of entered) if (worksAsSaga({ table: first.table, overlay }, behaviourOf, iid)) entry.push({ type: 'counter', seat: first.table.cards[iid].controller, iid, kind: 'lore', delta: 1 });
+    for (const iid of entered) if (worksAsSaga({ table: first.table, overlay }, behaviourOf, iid)) entry.push({ type: 'counter', seat: under.cards[iid].controller, iid, kind: 'lore', delta: 1 });
     for (const e of overlayOut) overlay = applyOverlay(overlay, e);
     const applied = overlayOut.length;
     // A delayed trigger about tokens this resolution made ("sacrifice it at the next end step").
@@ -905,7 +926,7 @@ export function settle(
       if (to && !first.table.cards[iid].chosen?.makerLeft) marks.push({ type: 'choose', seat: first.table.cards[iid].controller, iid, key: 'makerLeft', value: to });
     }
     const second = entry.length || marks.length
-      ? applyTableEvents(first.table, [...marks, ...(entry.length ? replaceEvents(entry, { ...rctx, view: { table: first.table, overlay }, entering: entered }) : [])], overlay, overlay.memory, behaviourOf)
+      ? applyTableEvents(first.table, [...marks, ...(entry.length ? replaceEvents(entry, { ...rctx, view: { table: under, overlay: asItEnters(overlay, overlayDone, steps.some((n) => n === undefined) || !steps.length ? undefined : Math.max(...(steps as number[]))) }, entering: entered }) : [])], overlay, overlay.memory, behaviourOf)
       : { table: first.table, happened: [] };
     // (What replaced the counters and life of entering has more to do.)
     for (const e of overlayOut.slice(applied)) overlay = applyOverlay(overlay, e);
@@ -1079,10 +1100,12 @@ export function settle(
     // counters it came with, or as the copy it entered as ("whenever a creature with defender enters").
     const shaped = new Set(entry.flatMap((x) => (x.type === 'choose' || x.type === 'counter' || x.type === 'become_copy' ? [x.iid] : [])));
     if (shaped.size) {
-      const now = charsFor({ table: synced, overlay }, behaviourOf);
+      const now = new Map<number | undefined, ReturnType<typeof charsFor>>();
       happened.forEach((e, k) => {
         if (e.kind !== 'enters' || !e.obj.iid || !shaped.has(e.obj.iid) || synced.cards[e.obj.iid]?.faceDown) return;
-        const o = now(e.obj.iid);
+        const n = cameAt.get(e.obj.iid);
+        if (!now.has(n)) now.set(n, charsFor({ table: synced, overlay: asItEnters(overlay, overlayDone, n) }, behaviourOf));
+        const o = now.get(n)!(e.obj.iid);
         if (o) happened[k] = { ...e, obj: { ...e.obj, ...o } };
       });
     }

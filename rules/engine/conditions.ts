@@ -14,7 +14,7 @@ import type { Amount, Condition, Effect, ObjectSpec, Who } from '../behaviour/ty
 import { currentPT, type RulesOverlay } from '../state/overlay';
 import type { TriggerContext } from '../stack/stack';
 import { castsThisTurn, keptOfLastTurn, matches, type GameEvent, type TurnMemory } from '../stack/triggers';
-import { chosenOf, differentObjects, eventsOfObject, hostOf, onceKey, seqOf, sourceWas, whatLeft, type LastKnown } from '../state/lastKnown';
+import { howCast, chosenOf, differentObjects, eventsOfObject, hostOf, onceKey, seqOf, sourceWas, whatLeft, type LastKnown } from '../state/lastKnown';
 import { compare, creatureTypes, defIdOf, fitsObject, hasType, objInfo, singly, statOf, type ObjInfo } from './objects';
 
 export interface CondEnv {
@@ -56,7 +56,7 @@ export function devotion(env: CondEnv, seat: SeatId, colors: string[]): number {
 
 /** How the object a condition is about was cast: the spell itself, or the permanent it became. undefined = not known. */
 function castInfo(env: CondEnv): CastInfo | undefined {
-  return env.cast ?? (env.sourceIid ? env.overlay?.castOf?.[env.sourceIid] : undefined);
+  return env.cast ?? (env.sourceIid ? howCast(env.overlay, env.table, env.sourceIid, thisWas(env)) ?? undefined : undefined);
 }
 
 function info(env: CondEnv, iid: string): ObjInfo | null {
@@ -333,10 +333,12 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
         // "… if no mana was spent to cast it", of the spell that set this off: what the engine saw paid for it.
         if (typeof a.of === 'object' && a.of.quantifier === 'that' && !env.context?.iid && env.context?.spell) return env.context.spell.manaSpent ?? null;
         const of = typeof a.of === 'object' && a.of.quantifier === 'that' ? env.context?.iid : env.sourceIid;
-        const ci = of === env.sourceIid ? castInfo(env) : of ? env.overlay?.castOf?.[of] : undefined;
+        const known = of ? howCast(env.overlay, env.table, of, of === env.sourceIid ? thisWas(env) : whatLeft(env.table, env.context, of)) : null;
+        const ci = of === env.sourceIid ? castInfo(env) : known;
         // A permanent that wasn't cast (put onto the battlefield) had no mana spent to cast it.
         // (Its own ability too: one put onto the battlefield or returned from a graveyard wasn't cast at all, so 0, not unknown.)
-        if (!ci) return of && env.table.players.some((p) => p.zones.battlefield.includes(of)) ? 0 : null;
+        // (Of one that left, as it was: 608.2h.)
+        if (!ci) return known === null ? null : 0;
         return ci.manaSpent ?? (ci.free ? 0 : null);
       }
       // "The chosen number": what this permanent remembers from as it entered (614.12).
@@ -572,8 +574,8 @@ function evalOne(c: Exclude<Condition, string>, env: CondEnv, pick?: SeatId): bo
       }
       const about = env.context?.iid && env.context.iid !== env.sourceIid ? env.context.iid : undefined;
       const fromMemory = about ? [...turnEvents(env)].reverse().find((e) => e.kind === 'cast' && e.iid === about) : undefined;
-      const ci = about ? (fromMemory && fromMemory.kind === 'cast' ? fromMemory.info : env.overlay?.castOf?.[about]) : castInfo(env);
-      if (!ci) return about ? null : notCast(env);
+      const ci = about ? (fromMemory && fromMemory.kind === 'cast' ? fromMemory.info : howCast(env.overlay, env.table, about, whatLeft(env.table, env.context, about))) : castInfo(env);
+      if (!ci) return about ? (ci === null ? null : false) : notCast(env);
       if (ci.free || ci.manaSpent === 0) return false;
       if (!ci.manaFrom) return null;
       const each = ci.manaFrom.map((typeLine) => fitsObject({ ...c.what, quantifier: 'a', controller: undefined, noun: undefined }, { controller: env.controller, typeLine }, { controller: env.controller }));
@@ -726,6 +728,8 @@ function notCast(env: CondEnv): false | null {
   if (!iid || env.cast) return null;
   const card = env.table.cards[iid];
   if (card?.isToken) return false;
+  const was = thisWas(env);
+  if (was?.was?.entered && !was.faceDown) return was.was.cast ? null : false;
   return env.overlay?.entered?.[iid] && env.table.players.some((p) => p.zones.battlefield.includes(iid)) ? false : null;
 }
 
@@ -739,7 +743,7 @@ const X_IN = new Set(['amount', 'count', 'countAmount', 'times', 'multiply', 'va
  * replaced by its number ("mana value less than its mana value" → "less than 5", "deal damage equal to its
  * power" → "deal 7 damage"). Amounts it can't work out stay as they are.
  */
-export function withKnownAmounts<T>(x: T, env: CondEnv & { /** "That" is something not chosen yet (the target being asked for): an amount about it isn't known (608.2h). */ noThat?: boolean; /** What this effect or ability does before this part: what those parts can change isn't known yet (608.2c). */ before?: readonly Effect[] }): T {
+export function withKnownAmounts<T>(x: T, env: CondEnv & { /** "That" is something not chosen yet (the target being asked for): an amount about it isn't known (608.2h). */ noThat?: boolean; /** Only the numbers that can't change before it resolves: about something that has left (608.2h), the X paid, "that much". */ settled?: boolean; /** What this effect or ability does before this part: what those parts can change isn't known yet (608.2c). */ before?: readonly Effect[] }): T {
   const isAmount = (o: Record<string, unknown>) => 'countOf' in o || ('counters' in o && 'on' in o) || ('stat' in o && 'of' in o) || 'aggregate' in o || 'devotion' in o || 'countPlayers' in o;
   // The X paid or chosen for this spell or ability (107.3), when it is known.
   const paidX = env.cast?.x;
@@ -752,12 +756,14 @@ export function withKnownAmounts<T>(x: T, env: CondEnv & { /** "That" is somethi
     if (isAmount(o)) {
       // "Create a Food token, then earthbend X, where X is twice the number of Foods you control": not today's number.
       if (env.before?.some((e) => !KEEPS_COUNTS.has(e.kind)) && ('countOf' in o || 'aggregate' in o || 'devotion' in o || 'counters' in o)) return v;
+      if (env.settled && !(env.context?.lki && !('countOf' in o) && !('aggregate' in o) && !('devotion' in o) && JSON.stringify(o).includes('"quantifier":"that"'))) return v;
       if (env.noThat && JSON.stringify(o).includes('"quantifier":"that"')) return v;
       try { const n = evalAmount(o as never, env); if (typeof n === 'number') return n; } catch { /* words only */ }
       return v;
     }
     const out: Record<string, unknown> = {};
-    for (const [k, y] of Object.entries(o)) out[k] = y === 'X' && paidX !== undefined && X_IN.has(k) ? paidX : walk(y, depth + 1);
+    // (What a token or a creature gains is an ability of its own: its numbers are its own to count, whenever it is asked.)
+    for (const [k, y] of Object.entries(o)) out[k] = k === 'abilities' ? y : y === 'X' && paidX !== undefined && X_IN.has(k) ? paidX : walk(y, depth + 1);
     // "Twice the number of Vehicles you control", "that plus one", once the number inside is known: the number itself.
     if (typeof out.multiply === 'number' && typeof out.by === 'number') return out.round === 'down' ? Math.floor(out.multiply * out.by) : out.round === 'up' ? Math.ceil(out.multiply * out.by) : out.multiply * out.by;
     if (Array.isArray(out.sum) && out.sum.length && out.sum.every((y) => typeof y === 'number')) return (out.sum as number[]).reduce((m, y) => m + y, 0);

@@ -56,7 +56,7 @@ import { excessDamage, lifelinkGain } from '../engine/excess';
 import { shieldCounters, type ShieldCounters } from '../engine/shieldCounters';
 import { permanentUntargetable, sourceOf, type QualitySource } from '../engine/protection';
 import { mergeCopyExceptions } from '../engine/copyExceptions';
-import { asItLeft, chosenOf, hostOf, lastKnown, objectKey, onceKey, seqOf, sourceWas, whatLeft, type LastKnown } from '../state/lastKnown';
+import { asItLeft, howCast, chosenOf, hostOf, lastKnown, objectKey, onceKey, seqOf, sourceWas, whatLeft, type LastKnown } from '../state/lastKnown';
 
 // ─── Target slots ─────────────────────────────────────────────────────────────
 
@@ -1605,7 +1605,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   // 603.4: an intervening "if" is checked again; if it's false now, the ability does nothing. When the
   // engine can't tell, its controller says (never taken as true).
   if (item.condition !== undefined) {
-    const condEnv = (overlay: typeof ctx.overlay) => ({ table, overlay, controller: me, sourceIid: item.source.iid, context: withReturned(table, item.context), memory: ctx.memory, ...(ctx.charsOf ? { infoOf: ctx.charsOf } : {}), ...(item.cast ?? item.context?.cast ? { cast: item.cast ?? item.context?.cast } : {}) });
+    const condEnv = (overlay: typeof ctx.overlay, about = item.context) => ({ table, overlay, controller: me, sourceIid: item.source.iid, context: withReturned(table, about), memory: ctx.memory, ...(ctx.charsOf ? { infoOf: ctx.charsOf } : {}), ...(item.cast ?? item.context?.cast ? { cast: item.cast ?? item.context?.cast } : {}) });
     let ok = evalCondition(item.condition, condEnv(ctx.overlay));
     // Checked as it begins to resolve: what was paid or tapped since doesn't undo it.
     if (ok === false && ctx.begun) ok = true;
@@ -1613,14 +1613,15 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     // paid on the pay sheet; only after "I paid it myself" it doesn't, and then the question names that permanent and
     // asks the number (remembered on it), never a yes/no about words.
     const spentOf = item.context?.iid;
-    const spentCi = spentOf ? ctx.overlay?.castOf?.[spentOf] : undefined;
+    const spentCi = spentOf ? howCast(ctx.overlay, table, spentOf, whatLeft(table, item.context, spentOf)) : undefined;
     if (ok === null && spentOf && spentCi && spentCi.manaSpent === undefined && !spentCi.free && JSON.stringify(item.condition).includes('"mana_spent_to_cast"')) {
       try {
         const n = ask({ kind: 'number', seat: me, text: `${seatName(me)}: ${srcName} — how much mana was spent to cast ${publicName(table, spentOf, 'it')}? (you paid it yourself)`, ask: askKey('manaSpentOn', { other: table.cards[spentOf] ? publicName(table, spentOf) : word('it') }, { src: srcName }) });
         if (typeof n === 'number') {
           const info = { ...spentCi, manaSpent: Math.max(0, Math.floor(n)) };
           out.overlayEvents.push({ type: 'cast_info', iid: spentOf, info });
-          ok = evalCondition(item.condition, condEnv({ ...ctx.overlay!, castOf: { ...ctx.overlay!.castOf, [spentOf]: info } }));
+          const gone = item.context?.lki;
+          ok = evalCondition(item.condition, condEnv({ ...ctx.overlay!, castOf: { ...ctx.overlay!.castOf, [spentOf]: info } }, gone?.was ? { ...item.context, lki: { ...gone, was: { ...gone.was, cast: info } } } : item.context));
         }
       } catch (err) {
         if (err instanceof NeedsAnswer) return { outcome: 'needs_answer', tableEvents: [], overlayEvents: [], stackEvents: [], manual: [], question: err.question };
@@ -1723,6 +1724,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           if (table.cards[sourceIid]?.isToken || (came?.kind === 'enters' && (came.from === 'graveyard' || came.from === 'exile' || came.from === 'library'))) xValue = 0;
         }
       }
+      // (Its source has left: as it was cast, or 0 if it never was, 107.3m, 608.2h.)
+      if (xValue === undefined && srcWas?.was?.entered && !srcWas.faceDown && item.kind === 'triggered' && item.context?.iid === item.source.iid) xValue = srcWas.was.cast ? srcWas.was.cast.x : 0;
       // 107.3e: "when you cycle this card, … X …": the X paid for the cycling ability that triggered it.
       if (xValue === undefined && item.context?.x !== undefined) xValue = item.context.x;
       if (xValue === undefined) {
@@ -1812,6 +1815,14 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         return tally.discarded.slice(pass?.discarded ?? 0).filter((x) => { const o = objInfo(table, x); return !!o && fitsObject({ ...spec, quantifier: 'a', zone: undefined, noun: undefined, controller: undefined, owner: undefined }, o, { controller: me, sourceIid: item.source.iid }) === true; }).length;
       }
       if (a.ref === 'cards_discarded_this_way' && typeof a.of === 'object' && JSON.stringify(item.effects).includes('"kind":"discard"')) return 0;
+      // "For each nontoken creature destroyed this way": of what this resolution destroyed (sacrificed, exiled), those that fit, each as it last was (608.2h).
+      const undone = typeof a.of === 'object' ? { destroyed_this_way: destroyedNow, sacrificed_this_way: sacrificedNow, exiled_this_way: exiledNow }[a.ref as string] : undefined;
+      if (undone && typeof a.of === 'object') {
+        const n = ((tally[a.ref as keyof Tally] as number | undefined) ?? 0) - (pass?.from[a.ref as keyof typeof TALLIED] ?? 0), spec = a.of;
+        if (n > undone.length) return null; // (Some went to pay the cost: which, nobody noted.)
+        const each = (n ? undone.slice(-n) : []).map((x) => { const o = leftHere[x]?.info ?? charsNow(x) ?? objInfo(table, x); return o ? fitsObject({ ...spec, quantifier: 'a', zone: undefined, noun: undefined }, o, { controller: me, sourceIid: item.source.iid }) : null; });
+        return each.includes(null) ? null : each.filter(Boolean).length;
+      }
       // On a trigger whose own effects don't discard / sacrifice / destroy, "this way" is what its event counted.
       const doesIt: Record<string, string> = { cards_discarded_this_way: '"kind":"discard"', sacrificed_this_way: '"kind":"sacrifice"', destroyed_this_way: '"kind":"destroy"' };
       const fromEvent = item.kind === 'triggered' && item.context?.amount !== undefined && doesIt[a.ref] !== undefined && !JSON.stringify(item.effects).includes(doesIt[a.ref]);
@@ -2142,6 +2153,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     const left = item.kind !== 'spell' ? context.srcLeft : undefined;
     const lost = !!left && Array.isArray(objs) && objs.length > 0 && objs === byContext && objs[0] === item.source.iid && zoneNow(objs[0]) === 'battlefield';
     if (lost) objs = [];
+    // 111.8: a token that left the battlefield can't come back: what returns later is the others, and with none of them nothing does.
+    if (objs !== '@created' && effects[0]?.kind === 'move' && effects[0].to === 'battlefield' && effects[0].what.quantifier === 'that' && objs.some((x) => table.cards[x]?.isToken && zoneNow(x) !== 'battlefield')) {
+      objs = objs.filter((x) => !table.cards[x]?.isToken || zoneNow(x) === 'battlefield');
+      if (!objs.length) { say(`${item.source.name}: a token that left the battlefield doesn't come back (111.8)`); return; }
+    }
     if (left && isSpent({ event, effects }, { source: true, objects: lost })) return;
     // 608.2h: "that spell's mana value" said later is the spell's as it last was on the stack (the face cast, its X), not its card's.
     const spells = objs === spellCards ? targetedStackItems().filter((x) => x.kind === 'spell') : [];
@@ -2346,7 +2362,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       // 608.2h: the source left while this waited: the permanent it was attached to as it last was there.
       const host = src && (srcWas || here) ? hostNow(nowBoard()?.table ?? table) : null;
       // (It was on one that left since: there is no such creature any more, 400.7. An Equipment attached to nothing has no equipped creature either.)
-      if (!host && (srcWas?.was?.host || (spec.quantifier === 'equipped' && (here || srcWas)))) return [];
+      if (!host && (srcWas?.was?.host || srcWas?.was || (spec.quantifier === 'equipped' && (here || srcWas)))) return [];
       // (Attached to nothing the engine knows of: left to the players rather than silently skipped.)
       if (!host) return null;
       return inZone(host) && fits(host, { ...spec, quantifier: 'a' }, me) ? [host] : [];
@@ -3794,7 +3810,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             if (limit === null) return manual(`${seatName(seat)} chooses what to keep, then sacrifices the rest`);
             const power = (iid: string) => statOf(charsNow(iid), 'power') ?? currentPT(table.cards[iid], table.defs[defIdOf(table.cards[iid])], ctx.overlay)?.power ?? 0;
             const total: ChoiceTotal | undefined = k.totalPower && limit !== undefined ? { stat: 'power', op: k.totalPower.op, value: limit, of: Object.fromEntries(among.map((x) => [x, power(x)])) } : undefined;
-            const words = `${seatName(seat)}: ${srcName} — keep ${k.quantifier === 'any_number' ? 'any number of' : max === 1 ? 'one' : `up to ${max}`} ${specWords({ ...k, quantifier: 'a', controller: undefined, totalPower: undefined }, max !== 1 || k.quantifier === 'any_number')}${k.totalPower && limit !== undefined ? ` with total power ${k.totalPower.op === '<=' ? `${limit} or less` : `${k.totalPower.op} ${limit}`}` : ''}; the rest are sacrificed`;
+            const words = `${seatName(seat)}: ${srcName} — keep ${k.quantifier === 'any_number' ? 'any number of' : max === 1 ? 'one' : `up to ${max}`} ${specWords({ ...k, quantifier: 'a', controller: undefined, totalPower: undefined }, max !== 1 || k.quantifier === 'any_number')}${k.totalPower && limit !== undefined ? ` with total power ${k.totalPower.op === '<=' ? `${limit} or less` : `${k.totalPower.op} ${limit}`}` : ''}; the rest are sacrificed${kept.size ? ` (already kept: ${[...kept].map((x) => publicName(table, x)).join(', ')})` : ''}`;
             // "Chooses an artifact, a creature, …": one of each kind they have must be kept; with no more than that many, nothing to choose.
             const must = k.quantifier === 'a' ? Math.min(max, among.length) : 0;
             const a = must && among.length <= max ? among : ask({ kind: 'choose_objects', seat, among, min: must, max, keep: true, ...(before.length ? { others: [...before] } : {}), ...(total ? { total } : {}), text: must && max === 1 ? words.replace(' keep one ', ' keep ') : words, ask: askKey(limit !== undefined ? 'keepPower' : 'keep', { what: { en: (k.quantifier === 'any_number' ? 'any number of ' : max === 1 ? must ? '' : 'one ' : `up to ${max} `) + specWords({ ...k, quantifier: 'a', controller: undefined, totalPower: undefined }, max !== 1 || k.quantifier === 'any_number'), spec: { ...k, quantifier: k.quantifier === 'any_number' ? 'any_number' : must && max === 1 ? 'a' : 'up_to', controller: undefined, totalPower: undefined, count: max } }, ...(limit !== undefined ? { x: limit } : {}) }, { src: srcName }) });
@@ -5658,6 +5674,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           return;
         }
         // 122.5: remove from one, put the same number on the other (it's putting counters: doublers apply).
+        // "If one or more counters are moved this way, … that much": the number moved is this ability's "that much", 0 with nothing to move or nowhere to.
+        context.amount = 0;
         const fromIds = objects(e.from, i);
         // (Two targets: the second is its own slot, still legal or nothing moves, 608.2b.)
         const twoTargets = TARGETED_OBJECT.has(e.from.quantifier) && TARGETED_OBJECT.has(e.to.quantifier);
@@ -5665,8 +5683,6 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         if (fromIds === null || toIds === null) return manual(`move ${e.counter} counters`);
         let to = toIds[0];
         if (!to) return;
-        // "If one or more counters are moved this way, … that much": the number moved is this ability's "that much".
-        context.amount = 0;
         // "Any number of counters onto other creatures" (a receiver chosen as it resolves): asked again while counters are left.
         const several = e.amount === 'any_number' && e.to.quantifier === 'chosen';
         for (let round = 0; to && round < 50; round++) {

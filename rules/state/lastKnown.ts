@@ -6,7 +6,7 @@
  * all: it is taken as the object leaves (`asItLeft`, on the event of its leaving), kept by the abilities that speak of
  * it (`lki`, `lkis`, `srcLki` of their context: rules/stack/markLeft.ts) and read through `whatLeft` and `sourceWas`.
  */
-import type { TableState } from '@/game/types';
+import type { CastInfo, TableState } from '@/game/types';
 import type { CopyExceptions } from '../behaviour/types';
 import { attachmentLines, lastSize, type ObjInfo } from '../engine/objects';
 import type { TriggerContext } from '../stack/stack';
@@ -19,6 +19,8 @@ export interface AsItLeft {
   entered?: { seq: number; turn: number };
   /** Its choices and the designations kept with them ("choose a color", "suspected"). */
   chosen?: Record<string, string>;
+  /** How it was cast (what was spent, its X, kicked: 601.2h, 107.3m); absent for one that wasn't cast. Never for a face-down permanent. */
+  cast?: CastInfo;
   /** What it was attached to, and which time that was on the battlefield. */
   host?: { iid: string; seq?: number };
   /** Type lines of what was attached to it (603.10a: "whenever an equipped creature dies"). */
@@ -53,6 +55,7 @@ export function asItLeft(table: TableState, overlay: RulesOverlay | undefined, i
   const was: AsItLeft = {
     ...(at ? { entered: { seq: at.seq, turn: at.turn } } : {}),
     ...(c.chosen && Object.keys(c.chosen).length ? { chosen: c.chosen } : {}),
+    ...(!c.faceDown && overlay?.castOf?.[iid] ? { cast: overlay.castOf[iid] } : {}),
     ...(c.attachedTo ? { host: { iid: c.attachedTo, ...(hostAt !== undefined ? { seq: hostAt } : {}) } } : {}),
     ...(wearing.length ? { wearing } : {}),
     ...(!c.faceDown ? { copy: { defId: c.copyOf ?? c.defId, ...(c.faceIndex ? { faceIndex: c.faceIndex } : {}), ...(exceptions ? { exceptions } : {}) } } : {}),
@@ -76,6 +79,12 @@ export function sourceWas(table: TableState, context: TriggerContext | undefined
   // (An activated ability whose cost took its own source names no other object: that is what it knows.)
   const own = context.iid === undefined && !context.iids && !context.spell && !context.costChosen && !onBattlefield(table, sourceIid) ? context.lki : undefined;
   return context.srcLki ?? whatLeft(table, context, sourceIid) ?? own;
+}
+
+/** How the permanent with that id was cast: the old object's word once it left (400.7, 608.2h). Undefined: it wasn't cast; null: the engine can't tell. */
+export function howCast(overlay: RulesOverlay | undefined, table: TableState, iid: string, was: LastKnown | undefined): CastInfo | undefined | null {
+  if (was) return was.was && !was.faceDown ? was.was.cast : null;
+  return overlay?.castOf?.[iid] ?? (onBattlefield(table, iid) ? undefined : null);
 }
 
 /** What was chosen for an ability's source, and the designations it had: the old object's once it left (607.2d, 608.2h). */
