@@ -144,6 +144,8 @@ export function recapOf(state: TableState, notes: TurnNote[]): Recap | null {
     const idle = notes.filter((n) => !of(n, 'cast', 'other', 'land').length).map(who);
     if (idle.length) bits.push(`${[...new Set(idle)].join(', ')}: ${tw('recap.nothing')}`);
   }
+  // Nobody did anything and nothing happened to me: no recap at all, not "played nothing" (Gabo, 2026-12-27).
+  if (!notes.some((n) => n.did.length) && !bits.slice(0, 4).some(Boolean)) return null;
   const words = bits.filter(Boolean).join(' · ') || tw('recap.nothing');
   return {
     from: notes[0].turn,

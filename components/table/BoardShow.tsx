@@ -192,7 +192,9 @@ export function momentWords(m: Moment, s: { before: TableState; after: TableStat
       m.arrives?.length ? tw('show.new', { n: m.arrives.length }) : '',
     ];
     const name = m.kind === 'away' ? tw('show.away') : m.turnOf === 0 ? tw('show.turnYours') : tw('show.turnOf', { name: s.after.players[m.turnOf ?? -1]?.name ?? '' });
-    return { name, rest: bits.filter(Boolean).join(' · ') };
+    // Nothing to say in words (only life moved, and the numbers by each life say that): no "Ana's turn:" standing alone.
+    const rest = bits.filter(Boolean).join(' · ');
+    return rest ? { name, rest } : { name: '', rest: '' };
   }
   if (m.kind === 'deaths') return { name: '', rest: dead };
   if (m.kind === 'combat') {
@@ -464,13 +466,13 @@ function Act({ show, places, gone, tableRef, bottom, onDone }: { show: Shown; pl
             </Animated.View>
           ))}
           <Animated.View style={[styles.stripAt, { left: scene.strip.left, width: scene.strip.width, top: scene.strip.y - (aim ? 26 : 17), opacity, transform: [{ translateY: calm ? 0 : enter.interpolate({ inputRange: [0, 1], outputRange: [4, 0] }) }] }]}>
-            <View style={styles.shade}><Glow color={T.bg} deep /></View>
+            {said || (told && (told.name || told.rest)) ? <View style={styles.shade}><Glow color={T.bg} deep /></View> : null}
             {said ? (
               <Text style={styles.say} numberOfLines={3} maxFontSizeMultiplier={1.3} accessibilityLiveRegion="polite" testID="show-aim">
                 {said.text.split('*').map((part, i) => (i % 2 ? <Text key={i} style={styles.sayName}>{part}</Text> : part))}
                 <Text style={styles.why}>{`\n${said.why}`}</Text>
               </Text>
-            ) : told ? (
+            ) : told && (told.name || told.rest) ? (
               <Text style={styles.say} numberOfLines={3} maxFontSizeMultiplier={1.3} accessibilityLiveRegion="polite" testID="show-words"><Text style={styles.sayName}>{told.name}</Text>{told.name && told.rest ? ' ' : ''}{told.rest}</Text>
             ) : null}
           </Animated.View>
