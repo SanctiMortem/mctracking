@@ -1,0 +1,143 @@
+[
+ {
+  "id": "R9-002",
+  "verdict": "right",
+  "rule": "702.37c, 702.37e, 601.2f, 120.4c",
+  "why": "Morph paid with 3, Act with 5 because four creatures count (the face-down one too). Turning up used no stack and left the paid cost alone. The Bolt left You at 1 through the Thief's replacement; the Act then killed all four creatures and touched no player."
+ },
+ {
+  "id": "R9-007",
+  "verdict": "right",
+  "rule": "702.92a, 120.4c, 702.6a, 704.5f, 702.15b",
+  "why": "5 and 3 mana spent, 2 left. The Germ lived as a 4/4, the Dragon's 5 took You from 3 to 1, equip moved the Batterskull and the Germ died. The Thief hit untapped as a 4/5 with lifelink: Opp 36, You 5."
+ },
+ {
+  "id": "R9-012",
+  "verdict": "right",
+  "rule": "603.2, 605.3b, 601.2f",
+  "why": "Char: Opp 36, You 38. Stick triggered once and exiled the Bolt, which costs its {R}. The Gym's 1 came off with the mana and did not trigger Stick again. Opp 33, You 37, Mountain still on top. The unpaid try was let through only with a note that says the mana is owed.",
+  "words": "The note about the exiled card says 'their next turn' of You: clumsy, could be read as somebody else's turn."
+ },
+ {
+  "id": "R9-017",
+  "verdict": "right",
+  "rule": "607.2a, 603.3, 601.2f, 202.3",
+  "why": "The artifact spell did not trigger the Gatekeeper, Opp's instant did: 2 to Opp before the Bolt killed it. The hammer's 4 killed the Ox. Only the 2 damage to an opponent lowered the Incinerator's cost, to 4 mana; no late trigger. The official ruling that the reduction counts noncombat damage dealt to opponents fits."
+ },
+ {
+  "id": "R9-022",
+  "verdict": "right",
+  "rule": "702.37c, 603.4, 120.4c, 119.3",
+  "why": "Mana was spent on the morph spell, none on the Orb, so the Vortex triggered only for the Orb and resolved first. With the Thief face up the 5 damage left You at 1; one Mountain sacrificed gave 2 life: 3, with four Mountains."
+ },
+ {
+  "id": "R9-027",
+  "verdict": "right",
+  "rule": "614.12, 603.3c, 601.2f, 702.9b",
+  "why": "Full price for the creature spell; the Academy came in untapped and offered both modes; the Ox gained flying. The noncreature spell cost one mana. The Bear's block was refused for the right reason and Opp went to 37."
+ },
+ {
+  "id": "R9-032",
+  "verdict": "right",
+  "rule": "700.2b, 603.3c, 603.2",
+  "why": "Two modes gave one dilemma. The first Seven trigger drew the second card of the turn, Graviton triggered, its mode was a second dilemma whose draw resolved first, then the Ox was tapped. Connections last: Treasure, 1 life, card, 2 life. 37 life and 4 cards. The rulings on several modes being one dilemma, and on the order of resolution, are followed."
+ },
+ {
+  "id": "R9-037",
+  "verdict": "right",
+  "rule": "608.2h, 603.3b, 603.2, 508.1a",
+  "why": "Three cards and 3 life; three counters' triggers and one Graviton trigger, ordered by You, with mode and target asked. The Dragon was tapped before attacks and its attack refused. The eight counters were paid and an 8/8 Kraken made."
+ },
+ {
+  "id": "R9-042",
+  "verdict": "right",
+  "rule": "106.4, 701.40a, 701.40b, 302.6",
+  "why": "Six red mana from 3+2+1 tapped lands, five spent, one left. You chose between the two cards, the other went to the graveyard, the Equipment was attached to a 4/4. Turned up for {R} it was a 2/4 with the Equipment still on; the tap ability was refused this turn. Opponents' phones did not show the hidden card.",
+  "words": "The refusal repeats the card's name."
+ },
+ {
+  "id": "R9-047",
+  "verdict": "right",
+  "rule": "603.2, 603.3, 603.3d, 704.5g",
+  "why": "Each Bolt triggered the Eidolon for its caster, before the Bolt resolved. Damage to You and to the Ox did not trigger the Incinerator, the 2 to Opp did, and the Bear was its only target. Eidolon died last; 38 each."
+ },
+ {
+  "id": "R9-052",
+  "verdict": "right",
+  "rule": "607.2a, 603.3, 603.2b, 608.2c",
+  "why": "2 damage to You, card exiled and castable for its cost, transform before the enchantment resolved (as the ruling says). No trigger in the others' upkeeps; in yours two counters, two Treasures each and 2 damage each: 36, 38, 38."
+ },
+ {
+  "id": "R9-057",
+  "verdict": "right",
+  "rule": "603.4, 614.12a, 603.3c, 202.3",
+  "why": "Own spell on own turn did not trigger Vision. The number was asked on entering, the land came in untapped and put the only creature card on top. Opp's Bolt triggered both; You chose mode and order. Vision was a 4/4 with 3 damage; the Caretaker was drawn before the Bolt resolved.",
+  "words": "In the ordering question Vision's entry carries '(Opp)', which does not explain itself."
+ },
+ {
+  "id": "R9-062",
+  "verdict": "right",
+  "rule": "601.2f, 603.2, 701.27a, 704.5g",
+  "why": "Only the 3 damage to Opp cut the cost, so 3 mana. The Visionary turned over before the creature resolved. Flame Rift triggered the Incinerator once, for the 4 to Opp, and the Ox, the only legal target, died. Opp 33, You 34."
+ },
+ {
+  "id": "R9-067",
+  "verdict": "right",
+  "unsure": true,
+  "rule": "702.172a, 700.2h, 603.3b, 608.2c",
+  "why": "Five Swamps for both modes, mana value 1. One dilemma: three opponents at 38, You 42; one magecraft draw. Damnation was put on top after the shuffle and was the first of three cards; 3 life lost: 39, four cards. The rulings on one dilemma and on printed order are followed.",
+  "words": "The search is shown as 'up to 1', though a search for just any card must find one (701.23d); no failure to find was tried. The cost line shows only {B} until the modes are chosen."
+ },
+ {
+  "id": "R9-072",
+  "verdict": "by_hand",
+  "fault": "the exchange of the two blockers is left to the players",
+  "rule": "608.2c, 506.4, 509.1h",
+  "why": "The trigger resolved first and doubled: You 36, 4 on the Hellion, the Ox dead. The exchange of blockers was left to the players by a note that describes it correctly, and nobody did it in this scene, so the Dragon still fought the Hellion. By the rules (and the ruling on a blocker with nothing left to block) the Bear should have ended up blocking the Hellion and the Dragon nothing.",
+  "words": "The two targets are never asked for, and the note comes only on resolution, so opponents cannot see what is aimed at when they respond."
+ },
+ {
+  "id": "R9-077",
+  "verdict": "right",
+  "rule": "608.2h, 614.1a, 120.4b",
+  "why": "Three lands sacrificed, Opp at 46 with 5 lands. Lands counted on resolution (the ruling says so too): 5 each, doubled to 10. Opp 36, You 30, no needless question."
+ },
+ {
+  "id": "R9-082",
+  "verdict": "right",
+  "rule": "603.3, 707.2, 707.9a, 608.2b",
+  "why": "A 5/5 token before the three draws; the creature spell made none. The Image came in as a 5/5 Construct Illusion with the added ability, was sacrificed when targeted, and the Bolt had no target. The token stayed. The ruling on copying a token is followed.",
+  "words": "The log calls the sacrificed copy only 'Construct', the same name as the token that stays."
+ },
+ {
+  "id": "R9-087",
+  "verdict": "right",
+  "rule": "702.6c, 614.1a, 603.2, 903.10a",
+  "why": "Only Daredevil was offered for the equip. Its own damage was doubled each time: 6 to both creatures and to Opp, 6 to You for the exiled card's mana value 3, 12 to Opp from the other trigger, 6 in combat. You 34, Opp 16, 6 commander damage. The ruling that the creature is the source of the Ignition's damage decides the first part."
+ },
+ {
+  "id": "R9-092",
+  "verdict": "right",
+  "rule": "605.3b, 614.1a, 702.30a, 118.3",
+  "why": "The Gym's damage doubled at once (38). The number was asked on resolution; 3 became 6 for You (32) and 6 for the Dragon, which died. Echo was {32}, taken from the life total on resolution as the ruling says; it went unpaid and the Hellion was sacrificed.",
+  "words": "You were not asked whether to pay the echo, contrary to that line of the expectation. With four mana sources and nothing else, paying {32} was impossible, so no real choice was lost; the note states the cost."
+ },
+ {
+  "id": "R9-097",
+  "verdict": "right",
+  "rule": "202.3, 707.10, 607.2a, 603.2",
+  "why": "Eidolon saw mana value 2: 38. The copy resolved first without another tap: 36 and the Bolt, then 34 and the Mountain. Playing the land turned the Visionary over and did not trigger the Eidolon; the Bolt did not turn it back. 2 more damage: 32, and the Eidolon died."
+ },
+ {
+  "id": "R9-102",
+  "verdict": "right",
+  "rule": "702.184a, 302.6, 613.7a, 603.2",
+  "why": "Garak returned with a finality counter and could be tapped for station. 5, 8, then 11 counters, a creature only at the last. The attack was refused on the first turn and allowed on the next. The later 1/1 effect won over the older one, flying stayed, 1 damage brought Graviton back with its counter. The station rulings are followed."
+ },
+ {
+  "id": "R9-107",
+  "verdict": "right",
+  "rule": "702.15f, 613.1f, 702.19b, 702.7b, 510.4",
+  "why": "6/2 with first strike, trample and lifelink; the Angel lost indestructible until end of turn. 4 to it and 2 to Opp as You divided it, 6 life once. The Angel died in the first damage step without dealing damage. You 46, Opp 38."
+ }
+]

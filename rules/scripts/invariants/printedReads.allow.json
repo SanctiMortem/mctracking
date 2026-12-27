@@ -712,6 +712,7 @@
   {"fn": "Live.checkBattles", "kind": "field", "expr": "d?.typeLine", "why": "Copy and face already picked on that line, or a card outside the battlefield"},
   {"fn": "Live.checkBattles", "kind": "owner", "expr": "c.owner", "n": 2, "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
   {"fn": "Live.permissionFor", "kind": "front", "expr": "this.behaviourOf(card.copyOf ?? card.defId)?.faces[0]", "why": "A card in a hand, or a spell's record with one face: its front (712.8a)"},
+  {"fn": "Live.putOnStack.whose", "kind": "owner", "expr": "c?.owner", "why": "Whose card it is (108.3): two triggers with \"its owner\" about cards of two players are not the same (603.3b)"},
   {"fn": "Live.putOnStack.modesOf", "kind": "field", "expr": "def?.faces?.[t.face]?.oracleText", "why": "Copy and face already picked on that line, or a card outside the battlefield"},
   {"fn": "Live.putOnStack.modesOf", "kind": "field", "expr": "def?.faces", "why": "Copy and face already picked on that line, or a card outside the battlefield"},
   {"fn": "Live.putOnStack.modesOf", "kind": "field", "expr": "def?.oracleText", "why": "Copy and face already picked on that line, or a card outside the battlefield"},

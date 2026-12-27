@@ -8,7 +8,10 @@ import { snapshotOf } from '../../../rules/engine/live';
 import { Watch } from '../../../rules/scripts/invariants';
 import { faceDownNamed } from '../../../rules/scripts/invariants/sentences';
 import { LeakCheck } from '../../../rules/scripts/stability/leaks';
-import { Stage } from '../../../rules/scripts/audit/stage';
+import { Stage, stageWatch } from '../../../rules/scripts/audit/stage';
+import { orderSecret } from '../../../rules/scripts/invariants/twin';
+import { apply } from '../../../game/core';
+import { logTextFor } from '../../../game/logText';
 
 jest.setTimeout(120000);
 let quiet: jest.SpyInstance;

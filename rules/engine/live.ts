@@ -1156,6 +1156,7 @@ class Live {
       const common = named.length ? named[0].filter((t) => named.every((s) => s.includes(t))) : ['*'];
       if (!common.length || sets.some((s) => !s.length)) return 'they must share a creature type';
     }
+    if (spec.sameController && new Set(cards.map((x) => this.table.cards[x].controller)).size > 1) return 'they must have the same controller';
     // "For each opponent, up to one target permanent that player controls": no two with the same controller.
     if (spec.differentControllers && new Set(cards.map((x) => this.table.cards[x].controller)).size !== cards.length) return 'choose at most one for each player';
     const { total: limits, distinct } = this.groupLimits(spec, cards, item);
@@ -1734,6 +1735,11 @@ class Live {
       const kept = objects.filter((x) => types.get(x)!.some((t) => (t === '*' ? every >= slot.min || [...types.values()].flat().some((u) => u !== '*' && having(u) >= slot.min) : having(t) >= slot.min)));
       objects.splice(0, objects.length, ...kept);
     }
+    // "Two target creatures controlled by the same opponent": one whose controller has too few others is never a legal choice.
+    if (slot.spec?.sameController && slot.min > 1) {
+      const of = (x: string) => this.table.cards[x].controller;
+      objects.splice(0, objects.length, ...objects.filter((x) => objects.filter((y) => of(y) === of(x)).length >= slot.min));
+    }
     if (alts.length) objects.push(...items.filter((it) => it.id !== item.id && alts.some((a) => stackItemFits(this.table, it, a, item.controller, chars)) && targetLegal(this.table, item, slot, { stackId: it.id }, live, onStack)).map((it) => it.id));
     if (slot.kind === 'object' && slot.spec?.orPlayer) {
       const seats = [...live, ...(this.table.players.length === 1 ? [GOLDFISH] : [])].filter((s) => orPlayerCovers(slot.spec!.orPlayer, s, item.controller) && (s === GOLDFISH || targetLegal(this.table, item, slot, { seat: s }, live, onStack, { overlay: this.snap.overlay, charsOf: chars, playerShield, rules })));
@@ -1974,7 +1980,7 @@ class Live {
     for (const asked of targetSlots(item.effects)) {
       const slot = asked.kind === 'player' || out[asked.slot]?.length ? asked : this.sized(weighed, asked);
       // (Players, and limits on the whole choice, are asked the usual way once it is on the stack.)
-      if (slot.kind === 'player' || out[slot.slot]?.length || slot.spec?.totalManaValue || slot.spec?.shareCreatureType || slot.spec?.differentControllers || slot.spec?.differentManaValues) {
+      if (slot.kind === 'player' || out[slot.slot]?.length || slot.spec?.totalManaValue || slot.spec?.shareCreatureType || slot.spec?.differentControllers || slot.spec?.sameController || slot.spec?.differentManaValues) {
         if (all && slot.kind !== 'player' && !out[slot.slot]?.length) this.note(`${item.source.name}: its targets are chosen after its cost here — if what it targets changes the cost, settle the difference by hand (601.2f)`);
         continue;
       }
@@ -2888,7 +2894,7 @@ class Live {
     if (sole) throw new Error(`${nameOfCard(this.table, iid)}: cast this way it costs ${sole.life ? 'life equal to its mana value' : sole.free ? 'nothing' : sole.cost}; it can't be cast face down for {3} instead (118.9a)`);
     // 601.3, 702.37c: face down too it is cast from a graveyard or exile only when something lets a spell like that be cast from there.
     if (info.faceDown && (zone === 'graveyard' || zone === 'exile') && !duringResolution && !grant) this.permissionFor(seat, iid, zone, 'cast', undefined, FACE_DOWN_PART);
-    if (info.faceDown === 'morph' || info.faceDown === 'megamorph' || info.faceDown === 'disguise') { this.castFaceDown(seat, iid, info.faceDown, zone, pay, grant); return; }
+    if (info.faceDown === 'morph' || info.faceDown === 'megamorph' || info.faceDown === 'disguise') { this.castFaceDown(seat, iid, info.faceDown, zone, pay, grant, exilers); return; }
     const cast: CastInfo = { ...info, from: zone, ...(zone === 'command' ? { commanderTax: commanderTax(this.table, seat, card.defId) } : {}) };
     // "You may cast this card from your graveyard …. If you do, …": cast through its own permission (the engine's word, never the phone's).
     delete cast.ownPermission;
@@ -3696,7 +3702,7 @@ class Live {
    * subtypes or mana cost, for {3}. The card is turned face down first, so nobody else reads it
    * (on the stack it's "Face-down creature N"); it enters face down; nothing of the real card triggers.
    */
-  private castFaceDown(seat: SeatId, iid: string, how: 'morph' | 'megamorph' | 'disguise', zone: ZoneId, pay?: Payment, grant?: MayPlay) {
+  private castFaceDown(seat: SeatId, iid: string, how: 'morph' | 'megamorph' | 'disguise', zone: ZoneId, pay?: Payment, grant?: MayPlay, exilers?: string[]) {
     const card = this.table.cards[iid];
     // 702.37c, 702.168a: from any zone it could be cast from (the command zone, with the tax on top of {3}: 903.8).
     if (!faceUpCost(this.table, this.behaviourOf, iid)) throw new Error(`${this.table.defs[card.defId]?.name}: it has no morph or disguise`);
@@ -3720,7 +3726,7 @@ class Live {
     if (card.owner !== seat) this.settleWith([{ type: 'choose', seat, iid, key: 'castBy', value: String(seat) }], []);
     this.manaRiders(seat, iid, gives, name, FACE_DOWN_PART);
     // 708.2a: a creature spell with no name, no colour and no mana cost: nothing of the real card is heard.
-    this.becameCast(seat, iid, { b: null, face: 0, part: FACE_DOWN_PART, cast, castName: '', said: name, castType: 'Creature', castColors: [], castValue: 0, castCost: null, matter: false, aims: [] });
+    this.becameCast(seat, iid, { b: null, face: 0, part: FACE_DOWN_PART, cast, castName: '', said: name, castType: 'Creature', castColors: [], castValue: 0, castCost: null, matter: false, aims: [], ...(exilers ? { exilers } : {}) });
   }
 
   /** 601.2h: pay the mana of a spell cast face down or as a prepared copy, and what that mana gives it (106.6). Returns what it sets off. */
@@ -4727,6 +4733,7 @@ class Live {
       millCount: (seat: SeatId, n: number, now?: { table: TableState; overlay?: RulesOverlay }) => millCount(seat, n, { view: now ? { table: now.table, overlay: now.overlay ?? this.view.overlay } : this.view, behaviourOf: this.behaviourOf, choose: this.choose, notes: this.snap.notes, ...shields }),
       onStack: this.stack.items.map((i) => i.id), stackItems: this.stack.items, goneItems: () => this.stack.history.map((h) => h.item), overlay: this.snap.overlay, answers, mana: this.manaCoverNow, castCost: this.castCostNow, drawInstead: (seat: SeatId) => drawInstead(this.view, this.behaviourOf, seat), shuffle: (cards: string[]) => shuffled(cards, this.resolveRng), memory: this.snap.overlay.memory, rules: this.rules,
       asTransforms: (iid: string) => this.asTransformsOf(iid),
+      exiledOffStack: (it: StackItem) => this.exiledOffStack(it),
       cantCast: (seat: SeatId, iid: string) => this.uncastableNow(seat, iid, undefined, 'exile'),
       castBarred: (seat: SeatId, iid: string, zone: ZoneId) => this.castBarred(seat, iid, zone),
       drawnThisTurn: this.snap.drawn?.turn === this.table.turn ? this.snap.drawn.iids : [],
@@ -4958,6 +4965,14 @@ class Live {
     // 702.49a: a ninjutsu ability resolving puts its card onto the battlefield tapped (attacking, after the move below).
     const ninja = top.kind === 'activated' && top.ninjutsu && r.outcome === 'resolved' ? this.ninjutsuEnters(top) : null;
     if (ninja) tableEvents = [...tableEvents, ...ninja.events];
+    // What was countered is said (its card went to the graveyard as the instruction was carried out: rules/stack/resolve.ts).
+    for (const e of r.stackEvents) {
+      // (A spell exiled from the stack was put into exile by the effect itself.)
+      if (e.type !== 'counter' || e.exiled) continue;
+      const gone = this.stack.history.find((h) => h.item.id === e.id)?.item;
+      // (Said for whatever was countered: a counterspell under another one, a copy, an ability.)
+      if (gone) this.note(top.kind === 'triggered' && / — ward \(/.test(top.text) ? `${gone.source.name}: countered by ward (${top.source.name})` : `${gone.source.name}${gone.kind === 'spell' ? (gone.copy ? ' (a copy)' : '') : "'s ability"}: countered by ${e.with ?? top.source.name}`);
+    }
     const onFieldBefore = new Set(this.table.players.flatMap((p) => p.zones.battlefield));
     // 603.12: "When you do, …": a reflexive trigger triggered during this resolution; it goes on the stack with the
     // other triggers the resolution made, in the order their controller chooses (603.3b), its targets chosen as it does.
@@ -5073,19 +5088,6 @@ class Live {
       if (!rt.fresh.length || !this.stack.items.some((i) => i.id === rt.id)) continue;
       this.targeted(rt.id, rt.fresh);
     }
-    // Countered spells (by this resolution) go to the graveyard.
-    for (const e of r.stackEvents) {
-      // (A spell exiled from the stack was put into exile by the effect itself.)
-      if (e.type !== 'counter' || e.exiled) continue;
-      const gone = this.stack.history.find((h) => h.item.id === e.id)?.item;
-      // (Said for whatever was countered: a counterspell under another one, a copy, an ability.)
-      if (gone) this.note(top.kind === 'triggered' && / — ward \(/.test(top.text) ? `${gone.source.name}: countered by ward (${top.source.name})` : `${gone.source.name}${gone.kind === 'spell' ? (gone.copy ? ' (a copy)' : '') : "'s ability"}: countered by ${e.with ?? top.source.name}`);
-      // (A countered copy just stops existing: the card it copies stays where it is.)
-      const iid = gone?.kind === 'spell' && !gone.copy ? gone.source.iid : null;
-      // 702.34a: a countered flashback spell is exiled, not put into the graveyard.
-      const to = this.exiledOffStack(gone) ? 'exile' : 'graveyard';
-      if (iid && this.zoneOf(iid) && this.zoneOf(iid) !== to) this.settleWith([{ type: 'move', seat: this.table.cards[iid].owner, iids: [iid], to, resolved: true }], []);
-    }
     if (r.shuffles?.length) this.settleWith(shuffleEvents(this.table, r.shuffles, this.rng), []);
     // 106.3: mana a resolving spell or ability adds (Dark Ritual) goes into that player's floating mana.
     for (const m of r.mana ?? []) {
@@ -5169,7 +5171,7 @@ class Live {
         if (c.otherwise === 'hand') this.settleWith([{ type: 'move', seat: this.table.cards[c.iid].owner, iids: [c.iid], to: 'hand' }], []);
         if (c.otherwise === 'bottom_random') {
           const iids = shuffled([...(bottoms.find((x) => x.seat === c.seat)?.iids ?? []), c.iid].filter((x) => this.zoneOf(x) === 'exile' || this.zoneOf(x) === 'library'), this.rng);
-          this.settleWith([{ type: 'move', seat: c.seat, iids, to: 'library', where: 'bottom' }], []);
+          this.settleWith([{ type: 'move', seat: c.seat, iids, to: 'library', where: 'bottom', ...(iids.length > 1 ? { random: true as const } : {}) }], []);
         }
       }
     } finally { this.duringAt = null; this.within = undefined; }

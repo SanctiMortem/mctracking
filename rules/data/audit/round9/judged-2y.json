@@ -1,0 +1,147 @@
+[
+ {
+  "id": "R9-112",
+  "verdict": "right",
+  "rule": "707.2, 603.3, 608.2b",
+  "why": "The copy is a legendary Human Villain Illusion 3/3 beside your own. Brainstorm's first card is Opp's second of the turn: one trigger, on the stack after the spell, mode and target chosen by Opp. The Academy comes in untapped, targeting the copy sets off its sacrifice first, and the flying ability is left without a target.",
+  "words": "The log says 'Graviton, Fundamental Force was sacrificed' while your own Graviton stays; naming the card (Phantasmal Image) or its controller would be clearer."
+ },
+ {
+  "id": "R9-117",
+  "verdict": "right",
+  "rule": "115.7a, 702.6a, 704.5f",
+  "why": "Opp picks the new target only on resolution, from your other two creatures. Per the ruling the change is compulsory and only to a legal target. The Batterbone moves to the Bear, the Germ dies, and 5+3 damage with 3 life gained gives 32 and 43."
+ },
+ {
+  "id": "R9-122",
+  "verdict": "right",
+  "rule": "601.2f, 700.2b, 510.4, 702.184a",
+  "why": "Only generic mana is reduced; the Vision resolves before each spell and the used mode is switched off the second time. 2+2 damage leaves the Dragon alive, the indestructible Vision survives 5, Geist brings Opp to 39, and the untapped Vision gives 2 charge counters."
+ },
+ {
+  "id": "R9-127",
+  "verdict": "right",
+  "rule": "608.2g, 603.3, 614.1a, 702.88a",
+  "why": "Mode and target of the Scorn are chosen while the Gearhulk's ability resolves; Garak's trigger resolves first (38 and 42). The Dragon leaves combat, the Scorn is exiled, no rebound since it came from the graveyard, and nothing is offered in the next upkeep. The block kills the Ox."
+ },
+ {
+  "id": "R9-132",
+  "verdict": "right",
+  "rule": "601.2f, 603.2, 603.3, 702.9b",
+  "why": "Two mana suffice; one trigger for the turn's second card, put on the stack after discarding and untapping. Both blocks without flying are refused; 3 to Opp and 1 to Cara."
+ },
+ {
+  "id": "R9-137",
+  "verdict": "right",
+  "rule": "707.2, 611.2a, 603.2b, 509.1a",
+  "why": "The Dragon is tapped and refused as a blocker; damage 3, 1 and 1. The Hallcreeper becomes a tapped 3/1 flying Spirit with no enters trigger, as its ruling says, and the copy lasts: on the next turn there are two combat triggers, each with its own mode and target.",
+  "words": "The two mode questions at the later combat read exactly alike; they don't say which of the two permanents each is for."
+ },
+ {
+  "id": "R9-142",
+  "verdict": "right",
+  "rule": "603.3, 613.4b, 700.2b",
+  "why": "The Vision's draw is the second card, so Graviton triggers and resolves while Perfected Theory waits. Then a 4/5 and a flying 3/3 hit for 7. The Remora triggers the Vision with the drawing mode switched off."
+ },
+ {
+  "id": "R9-147",
+  "verdict": "right",
+  "rule": "602.2b, 122.1b, 607.2a, 702.15b, 702.7b",
+  "why": "The Brawler is exiled as a cost and the counters make a 6/5 with all four keywords. The Bolt triggers the Gatekeeper first (38 and 42), 3 damage doesn't kill it, and in the first-strike step 5 and 1 damage kill the Dragon and bring Opp to 37 and You to 48."
+ },
+ {
+  "id": "R9-152",
+  "verdict": "right",
+  "rule": "118.8, 603.3, 701.27c, 115.7a",
+  "why": "Visionary deals 2, the exiled instant may be cast in response, 5 life is paid at once (33). The transformation resolves before the spell, as the ruling says, and the permanent remains the same target. The new target is chosen on resolution among the other legal ones; Opp takes 3.",
+  "words": "The question about the additional cost offers paying {2} without marking that the one Mountain can't cover it."
+ },
+ {
+  "id": "R9-157",
+  "verdict": "right",
+  "rule": "707.10, 707.10b, 701.62a, 708.5",
+  "why": "The copy resolves first and manifests from the top two cards; the original then takes the next two and the Equipment moves over. Final board 2/2 and 4/4 with deathtouch and lifelink; the opponents' phones hold only a face-down card."
+ },
+ {
+  "id": "R9-162",
+  "verdict": "right",
+  "rule": "603.3, 702.26, 608.2c, 502.1",
+  "why": "The twelfth counter triggers in Opp's upkeep and can be responded to with the Clock's own mana. Two cards in hand and four in the graveyard go in (56), seven are drawn (49), the tapped Clock is exiled, and the Bear returns in your untap step as a 3/3 with its counter."
+ },
+ {
+  "id": "R9-167",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The log shows the opponent in which order the two cards were put on top of the library",
+  "rule": "401.4",
+  "why": "Opp makes every choice, is offered the command zone for Stick, and the board, life total and next draw are right. But the owner of the library must not reveal the order of cards put there together (401.4, and Aetherspouts' first ruling says the same). The log, written as You see it, names Lab Dragon put on top and then Lab Ox put on top, following the real order Opp chose, so You learn what Opp draws next. Only which cards went to the top should be visible.",
+  "words": "No false statement in the line; the fault is that it gives away hidden information. The question itself (choose those for the top, the rest go to the bottom) is wordy but complete.",
+  "unsure": true
+ },
+ {
+  "id": "R9-172",
+  "verdict": "right",
+  "rule": "603.3c, 702.12b, 608.2d",
+  "why": "The Vision triggers on Cara's turn with all three modes and resolves first. Cara is asked for {2} only as the Charm resolves and pays; Damnation then destroys the three others and leaves the indestructible Vision.",
+  "words": "The Charm's target question is turned around: 'the target's controller pays {2}, or counter target noncreature spell'."
+ },
+ {
+  "id": "R9-177",
+  "verdict": "right",
+  "rule": "702.15b, 120.3f, 603.2, 903.10a",
+  "why": "A 7/7 with the four keywords. Attack trigger: 1 to You and 1 back; the other ability still triggers (39 and 41). The Bolt from exile gives no life, and 7 combat damage gives 29 and 48 with 7 commander damage."
+ },
+ {
+  "id": "R9-182",
+  "verdict": "right",
+  "rule": "704.5f, 702.15b, 608.2b, 702.92a",
+  "why": "The Germ dies when the Equipment moves; the 4/6 Spewer deals 1 to each of three players and You gain 3 (42, 39, 39). Batterskull returns to hand before Abrade, which has no target left; cast again it makes a new 4/4 Germ."
+ },
+ {
+  "id": "R9-187",
+  "verdict": "right",
+  "rule": "607.2a, 603.3, 704.3, 903.9a, 113.7a",
+  "why": "The Gatekeeper's 2 damage to You sets off Daredevil (38 and 38). The Earthquake deals 3 to all, both creatures die, the command zone is offered before the second trigger reaches the stack, and it still deals 3: 35 and 32."
+ },
+ {
+  "id": "R9-192",
+  "verdict": "right",
+  "rule": "601.2c, 608.2c, 608.2h, 122.1, 110.2",
+  "why": "Target and discards are chosen before the draw. One counter, 1 damage, Opp gets the Bombs still tapped. Geyser gives 4+3 mana, all spent on the Angel. The Bombs untap for Opp, the second counter makes 2 damage to Cara, who then controls them.",
+  "words": "The discard is asked before the target (the rules have it the other way round; no effect here). The target question doesn't mention that a counter is added before the damage is counted. The transcript's board keeps listing the Bombs under their owner You although the controller is Opp, then Cara."
+ },
+ {
+  "id": "R9-197",
+  "verdict": "right",
+  "rule": "608.2h, 120.7, 704.5a, 800.4a",
+  "why": "Nine mana for nine tapped enemy lands. The Angel deals 4 to every other creature and both opponents, not to You. Three creatures die, the Dragon survives with 4 damage, Opp loses at 0 and leaves with everything owned; the Angel protects only You."
+ },
+ {
+  "id": "R9-202",
+  "verdict": "right",
+  "rule": "614.1a, 614.5, 603.3d, 903.10a",
+  "why": "The Hammer's own 4 isn't doubled. Daredevil's 2 becomes 4 to You (36), the other trigger's 4 becomes 8 to the opponent freely chosen (32), and combat gives 6 to Cara (34) with 6 commander damage. Stick is cast from exile for its normal cost.",
+  "words": "The question about the opponent says 'deal 4 damage'; that is the ability's amount, but with the doubling 8 arrive."
+ },
+ {
+  "id": "R9-207",
+  "verdict": "right",
+  "rule": "613.1f, 603.3d, 603.4, 702.15b",
+  "why": "With hexproof the Stalker isn't offered as a target; after Shadowspear's ability it is. The choice whether to deal the damage comes on resolution: 3 to You and 3 to the Stalker with 6 life gained gives 43, and combat gives 37 and 46.",
+  "words": "The question says one damage 'then' the other; the card has both dealt at the same time. No difference here. The log likewise shows the life gain before the loss."
+ },
+ {
+  "id": "R9-212",
+  "verdict": "right",
+  "rule": "707.9b, 704.5j, 712.11a, 614.12, 608.2b",
+  "why": "The legend rule asks which one stays; the original returns tapped as the Temple with three counters, which is the Academy's second other land. The Bolt sets off the sacrifice, the copy's dying ability triggers but, as the ruling and 712.11a say, the card stays in the graveyard, and the Bolt has no target.",
+  "words": "The log says 'Ojer Pakpatiq, Deepest Epoch // Temple of Cyclical Time was sacrificed' for the copy, while the real card with exactly that label stays on the battlefield as the Temple. It is the copy's name, but it should say Phantasmal Image; the graveyard and the board are right."
+ },
+ {
+  "id": "R9-217",
+  "verdict": "right",
+  "rule": "608.2c, 603.4, 608.2g, 109.5, 400.3",
+  "why": "The three modes happen, the Caretaker survives and triggers once at Opp's end step with either opponent as target. Cara exiles down to Char, You cast it free during the resolution, 4 to Cara and 2 to You (36 and 38), and it goes to Cara's graveyard. No trigger in Cara's end step, since no mode was chosen that turn.",
+  "words": "The log lists Damnation's countering after the bounce and the draw, not in the printed order; no effect here. Char's target question leaves out the 2 damage to its caster."
+ }
+]

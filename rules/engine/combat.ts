@@ -727,6 +727,16 @@ function blockCapacity(ctx: Ctx, blocker: string, warn: string[]): number {
   return n;
 }
 
+/** Why `blocker` couldn't block all of these attackers, costs to block aside (509.1b), or null; with none of them there is nothing in the way. */
+export function blockAllRestriction(view: EngineView, behaviourOf: BehaviourOf, blocker: string, attackers: string[], chars?: CharsOf): string | null {
+  const combat = view.overlay.combat;
+  if (!combat || !attackers.length) return null;
+  const ctx = ctxOf(view, behaviourOf, chars);
+  for (const at of attackers) { const why = pairProblem(ctx, combat, blocker, at, []); if (why) return why; }
+  const cap = blockCapacity(ctx, blocker, []);
+  return attackers.length > cap ? `${ctx.name(blocker)} can block only ${cap} creature${cap > 1 ? 's' : ''}` : null;
+}
+
 /** How many attackers `blocker` may block (509.1b). */
 export function blocksAllowed(view: EngineView, behaviourOf: BehaviourOf, blocker: string, chars?: CharsOf): number {
   return blockCapacity(ctxOf(view, behaviourOf, chars), blocker, []);

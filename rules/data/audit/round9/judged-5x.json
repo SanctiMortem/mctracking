@@ -1,0 +1,147 @@
+[
+ {
+  "id": "R9-005",
+  "verdict": "right",
+  "rule": "603.2, 202.3, 700.2b, 608.2c",
+  "why": "No Shark for the creature spell and no Vision trigger for own spells on own turn. Five mana paid, Shark 1/1 from mana value 1 (the ruling on spree says extra costs don't count), there before the sorcery resolved. Bolt on your turn triggered Vision, mode asked of You as it went on the stack; 4/4; Shark died. Search, then three draws including Sol Ring, 37 life, 3 cards.",
+  "words": "The search prompt reads 'up to 1'; a search for simply 'a card' must find one (701.23d), so finding nothing should not be on offer. Not tried here, and the wording may be the script's rendering.",
+  "unsure": true
+ },
+ {
+  "id": "R9-010",
+  "verdict": "by_hand",
+  "fault": "an unpayable cast was let through with a note to pay by hand",
+  "rule": "118.3, 601.2f, 120.9, 603.3d",
+  "why": "The first cast, with four Mountains against a six-mana cost, was accepted with a note that the mana doesn't cover it and is to be paid by hand; the pay sheet itself found no payment. Everything after is correct: cost down by 2 only, exactly four mana, one trigger for 2 on a creature of Opp's, Bear dies, Ox untouched, 34 and 36."
+ },
+ {
+  "id": "R9-015",
+  "verdict": "right",
+  "rule": "702.88a, 702.24a, 603.3b, 202.3",
+  "why": "One Incubator with one counter for each of the three casts; rebound given only to the hand-cast Brainstorm, exiled then finally in the graveyard. Opp without mana was not asked and You drew; Cara was asked and paid. Both upkeep triggers ordered by You, one age counter, {1} paid. Three cards in hand before the draw step.",
+  "words": "The note says 'You may cast it ... their next upkeep': mixed persons."
+ },
+ {
+  "id": "R9-020",
+  "verdict": "by_hand",
+  "fault": "an unpayable cast was let through with a note to pay by hand",
+  "rule": "118.3, 601.2f, 702.15b, 603.3d",
+  "why": "The early cast with five Mountains for a cost of six was let through with a note to pay by hand; the cost shown was right, since combat damage doesn't count (ruling on what combat damage is). The rest is correct: vigilance, 35/45, then 39/46, cost reduced by 1, next turn 34/47, only Opp's Elf was a legal target and it died, no extra life."
+ },
+ {
+  "id": "R9-025",
+  "verdict": "right",
+  "rule": "202.3, 702.88a, 122.1d, 502.3",
+  "why": "Both spells reduced by one, six Islands suffice. Constructs are 3/3 from mana value, made before the spell resolved, none for the enchantment itself. The stun counter came off instead of the untap; in the upkeep mode and target were asked again, the tapped Dragon got another counter, a card was drawn, and the spell ended in the graveyard.",
+  "words": "'their next upkeep' in a note addressed to You."
+ },
+ {
+  "id": "R9-030",
+  "verdict": "right",
+  "rule": "502.3, 608.2d, 613.4c, 702.15b, 603.2",
+  "why": "Daredevil stayed tapped, payment and counter kind asked on resolution, 1 energy left, 6/6 lifelink untapped. Soil: 5 and 6. One trigger for the 5 dealt to You, with the only opponent as target; Daredevil's lifelink brings You to 40, Opp 29."
+ },
+ {
+  "id": "R9-035",
+  "verdict": "right",
+  "rule": "614.1d, 603.3c, 302.6, 509.1b, 701.26b",
+  "why": "Tapped entry, mode and target asked; Dragon tapped then untapped in its own untap step. Animating caused no landfall (ruling: a permanent becoming something isn't a land entering). Attack legal, block refused, 37. Still a creature in main phase two, a legal target, untapped and tapped for black."
+ },
+ {
+  "id": "R9-040",
+  "verdict": "right",
+  "rule": "614.12a, 608.2g, 202.3, 614.1a, 603.10a",
+  "why": "Choice made as Investigators entered. Drown was cast during the trigger's resolution, free, mode and target chosen then, destroy mode rightly closed because no creature qualified. Grasp (2) against two cards was countered, Drown exiled. Gearhulk died, Cara 38, one 2/2 black Horror enchantment token."
+ },
+ {
+  "id": "R9-045",
+  "verdict": "right",
+  "rule": "603.2b, 605.3a, 603.2c, 603.3, 508.1a",
+  "why": "Eleventh counter in Opp's upkeep, own mana paid for the twelfth (ruling allows it), last ability triggered once. Five cards shuffled in, seven drawn, Clock exiled, 18 left. Graviton triggered once and went on the stack after the whole ability; mode and target asked. Tapped Dragon couldn't attack."
+ },
+ {
+  "id": "R9-050",
+  "verdict": "right",
+  "rule": "704.3, 113.7a, 602.2b, 614.12, 603.3c",
+  "why": "Bear died with the trigger waiting, Jitte unattached still got two counters. Mode and target chosen on activation, damaged Ox died. The land came in untapped with two tapped Swamps in play, mode asked, Bear went to the top of the library; the last counter gave 2 life: 42."
+ },
+ {
+  "id": "R9-055",
+  "verdict": "right",
+  "rule": "202.3, 701.62a, 708.2a, 601.2c, 702.15b",
+  "why": "No trigger for a mana value 5 spell or for the manifest. Only You were asked; the face-down card was 4/4 with both abilities and hidden from Opp's phone. Equip target before the sacrifice, Fireslinger open in the graveyard. Eidolon's 2 to You and 2 gained, Cara 37; Opp 38, You 42.",
+  "words": "'Face-down creature 1 was sacrificed' could name the revealed card (708.9); it is visible in the graveyard."
+ },
+ {
+  "id": "R9-060",
+  "verdict": "right",
+  "rule": "502.3, 118.9, 115.7d, 109.5, 122.1b",
+  "why": "Daredevil stayed tapped; the free cast was offered because of the commander. New target asked on resolution, only the Dragon being another legal one. Dragon destroyed, Opp as controller lost 2. The Armor's trigger then took the last energy, untapped Daredevil and gave trample, 6/6."
+ },
+ {
+  "id": "R9-065",
+  "verdict": "right",
+  "rule": "700.2, 608.2c, 603.3, 117.1b, 614.12",
+  "why": "Four modes with their targets chosen on casting; Grasp countered, Dragon to hand, token Bear, one card. Seas' counter arrived afterwards; eight removed on Opp's turn for an 8/8 blue Kraken. One counter from the draw step. Sanctuary untapped with six Islands, spell put on top, and no counter because that is no draw (ruling).",
+  "words": "The log lists the bounce, token and draw before the countering, although the countering is the first mode."
+ },
+ {
+  "id": "R9-070",
+  "verdict": "right",
+  "rule": "614.12a, 202.3e, 603.2, 109.5",
+  "why": "Number asked as Uhura entered, 11 refused. Exsanguinate with X 1 counted as 3: no draw; 39, 39, 42. Hell to Pay with X 1 counted as 2 and triggered (ruling: X counts). Own Counterspell caused nothing; the draw came although the spell was countered (ruling), no damage and no Treasure.",
+  "words": "'whenever an opponent cast a spell' is a grammar slip."
+ },
+ {
+  "id": "R9-075",
+  "verdict": "right",
+  "rule": "707.5, 707.9b, 614.1d, 603.3b, 608.2b",
+  "why": "Copying was optional, no target; 3/2 Elf Pilot Illusion with landfall. District tapped, mana refused. Only your copy triggered for your land. Opp's trigger targeting the copy put the sacrifice trigger above it; the card lies in the graveyard under its own name and Opp's ability had no target left.",
+  "words": "The copy question doesn't mention the added type and sacrifice clause; both triggers show under the same name on the stack."
+ },
+ {
+  "id": "R9-080",
+  "verdict": "right",
+  "rule": "702.6c, 614.1a, 120.4b, 603.2",
+  "why": "Unattached hammer dealt 4, Ox died. Equip offered only Daredevil, the attempt on the Bear was undone and the mana returned. Ankh dealt 2 to You; Daredevil's trigger asked which opponent and its 2 was doubled to 4: Cara 36. Opp's land cost Opp 2 and triggered nothing.",
+  "words": "The trigger question says 2 damage; that it will be doubled could be added."
+ },
+ {
+  "id": "R9-085",
+  "verdict": "right",
+  "rule": "702.88a, 712.11a, 502.3, 202.3, 603.7a",
+  "why": "Uhura drew before Brainstorm resolved, which was then exiled. Grasp: You 38, Ojer back under Opp's control as the tapped land with three time counters, untapped next Opp untap step with the counters intact. Rebound still worked, free cast still mana value 1, another card, Brainstorm in the graveyard."
+ },
+ {
+  "id": "R9-090",
+  "verdict": "right",
+  "rule": "707.9b, 704.5j, 603.2, 608.2b, 712.11a",
+  "why": "Legendary 4/3 flying God Illusion beside Opp's Ojer. Only your copy triggered. Bolt's targeting caused the sacrifice, the copied dies trigger resolved and left the card in the graveyard since it isn't double-faced (ruling agrees), Bolt did nothing. Free cast in the next upkeep, then graveyard.",
+  "words": "The sacrifice trigger and the dies trigger carry the same label on the stack."
+ },
+ {
+  "id": "R9-095",
+  "verdict": "right",
+  "rule": "117.3c, 613.4c, 704.5f, 611.2c, 514.2",
+  "why": "Opp 37, two counters spent with the spell still on the stack. Ox 2/2, Dragon 1/1, Bear dead at toughness below zero. The later Ghast stayed 1/1. After cleanup Ox 3/3 and Dragon 5/5."
+ },
+ {
+  "id": "R9-100",
+  "verdict": "right",
+  "rule": "603.2c, 603.3, 702.9b, 510.2, 514.2",
+  "why": "One Graviton trigger, on the stack after the discards, mode and target asked. Ox's block refused for flying, Dragon's accepted. 5/5 against 4/4: Dragon died, Graviton survived with 4 damage, two new counters, Opp at 40. After cleanup 3/3, no damage, no flying, alive."
+ },
+ {
+  "id": "R9-105",
+  "verdict": "right",
+  "rule": "704.5f, 702.15b, 611.3b, 608.2h",
+  "why": "Germ died when the Equipment moved, Zo-Zu 6/6 with both abilities. Own land: 2 lost and 2 gained. Batterskull went to hand first, Zo-Zu 2/2 without lifelink when its trigger resolved: Opp 38, You still 40."
+ },
+ {
+  "id": "R9-110",
+  "verdict": "right",
+  "rule": "707.9b, 702.196a, 702.196b, 614.1a, 712.8b, 614.1d",
+  "why": "Mimic entered as a 3/3 Ox Shapeshifter Rogue. Beam me up asked for the creature to return and did not offer Scotty (ruling and rule), the copy went to hand as the double-faced card, Study was exiled. Ghast from the graveyard was refused. The card was played as its land face, tapped, using the one land play.",
+  "words": "The log calls the returned copy 'Lab Ox' while the real Lab Ox is also in play; naming the Mimic would be clearer."
+ }
+]

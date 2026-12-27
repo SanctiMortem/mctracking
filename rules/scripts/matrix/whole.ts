@@ -87,7 +87,7 @@ export const RELIC = card('Relic', 'Creature — Relic', { power: '2', toughness
 /** Kinds of effect of the schema without a row of their own, and why. */
 export const EFFECTS_NOT_HERE: Record<string, string> = {
   must_attack_each_other: 'one card: the census plays it', join_attack: 'one card: the census plays it', sacrifice_rest: 'three cards: the census plays them; who chooses is the row "may"',
-  trade_for_card: 'one card: the census plays it', reselect_attack_target: 'no card has it', search_player: 'one card: the census plays it',
+  trade_for_card: 'one card: the census plays it', reselect_attack_target: 'no card has it', trade_blocks: 'one card, in combat: __tests__/unit/rules/newDeckFaults.test.ts', search_player: 'one card: the census plays it',
   look_at: 'changes nothing: who sees what is tested in visibility tests', reveal: 'changes nothing: who sees what is tested in visibility tests',
   extra_combat: 'needs a combat: scenes S-DM', remove_from_combat: 'needs a combat: scenes S-DM', end_combat: 'needs a combat: scenes S-DM',
   cast_now: 'the row cast_free, with its costs paid: the census plays its two cards', target: 'only names a target for what follows, which has its own row', for_each: 'around the rows "may" for each player',

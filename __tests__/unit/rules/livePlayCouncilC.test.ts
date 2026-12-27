@@ -103,7 +103,7 @@ describe('PC-12: a player who loses: their cards leave the game, nothing is put 
     expect(g.t.players[1].lost).toBeTruthy();
     expect(g.t.players[1].zones.graveyard).toEqual([]);
     expect(g.t.players[1].zones.exile).toEqual([]);
-    expect(seen(g, 0).join('\n')).toMatch(/Tin Idol, Ogre left the game/);
+    expect(seen(g, 0).join('\n')).toMatch(/Ogre, Tin Idol left the game/);
     expect(seen(g, 0).join('\n')).not.toMatch(/bottom of the library/);
   });
 

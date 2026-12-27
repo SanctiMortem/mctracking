@@ -103,3 +103,64 @@ describe('what a source does as it makes mana for a spell is looked at once the 
     expect([s.lost(0), s.life(0), s.life(1)]).toEqual([false, 1, 39]);
   });
 });
+
+describe('round 9: the two newest decks measured', () => {
+  const noCounter = (noun: string, more: Any = {}) => [{ kind: 'static', effect: { kind: 'cant', what: { quantifier: 'each', noun, ...more }, action: 'be_countered' } }];
+  const lifeUp = [{ kind: 'activated', costs: [{ kind: 'tap' }], effects: [gain(3)] }];
+  const stop = spell({ kind: 'counter_spell', what: { quantifier: 'target', noun: 'ability' } });
+  it.each<[string, Any[], number]>([['abilities', noCounter('ability'), 43], ['abilities you control, its own player\'s', noCounter('ability', { controller: 'opponent' }), 40], ['spells only', noCounter('spell'), 40]])('"%s can\'t be countered" (101.2)', (_n, punk, life) => {
+    const s = table([['Try Punk', 'Creature — Spider', punk], ['Try Clinic', 'Artifact', lifeUp], ['Try Stop', 'Instant', stop]], [{ battlefield: ['Try Punk', 'Try Clinic'] }, { hand: ['Try Stop'] }]);
+    s.activate('Try Clinic', 0, 0); s.casts('Try Stop', 1, { at: 'Try Clinic' }); s.all_();
+    expect(s.life(0)).toBe(life);
+  });
+});
+
+describe('two blockers trade the creatures they block (509.1b, 506.4, 602.2b)', () => {
+  const path: Any = ['Try Path', 'Land', [{ kind: 'activated', costs: [{ kind: 'tap' }], effects: [{ kind: 'trade_blocks', what: { quantifier: 'target', count: 2, types: ['creature'], is: ['blocking'], controller: 'opponent', sameController: true } }] }]];
+  const hears: Any = ['Try Guard', 'Creature — Wall', [{ kind: 'triggered', event: { on: 'blocks', what: { quantifier: 'this' } }, effects: [gain(1)] }]];
+  const ward: Any = ['Try Warden', 'Creature — Wall', [{ kind: 'keyword', name: 'ward', rule: '702.21', cost: [{ kind: 'pay_life', amount: 2 }] }]];
+  const at = (mine: string[], theirs: string[], blocks: [string, string][], third: string[] = []) => {
+    const s = table([path, hears, ward], [{ battlefield: ['Try Path', ...mine] }, { battlefield: theirs }, { battlefield: third }]);
+    s.attacks(mine, 1); s.blocks(blocks); return s;
+  };
+  const held = (s: Any, name: string, seat = 1) => ((s.snap ?? s.live?.snap ?? s).overlay?.combat?.blockers?.[s.find(name, seat, 'battlefield')!] ?? []).map((x: string) => s.t.defs[s.t.cards[x].defId].name);
+  it('each blocks what the other blocked; the attackers stay blocked, and a creature that blocks anew is heard', () => {
+    const s = at(['Lab Bear', 'Lab Elf'], ['Try Guard', 'Lab Dragon'], [['Try Guard', 'Lab Bear'], ['Lab Dragon', 'Lab Elf']]);
+    const life = 41;
+    s.choose(0, 'Try Guard', 'Lab Dragon'); s.activate('Try Path', 0, 0); s.all_();
+    expect([held(s, 'Try Guard'), held(s, 'Lab Dragon'), s.life(1) - life]).toEqual([['Lab Elf'], ['Lab Bear'], 1]);
+    expect(lines(s)).toMatch(/Lab Dragon now blocks Lab Bear/);
+    s.damage(); expect([s.where('Lab Bear'), s.life(1)]).toEqual(['You graveyard', life + 1]);
+  });
+  it('nothing changes when one of them couldn\'t block the other\'s attacker (702.9b)', () => {
+    const s = at(['Lab Dragon', 'Lab Elf'], ['Lab Bear', 'Lab Dragon'], [['Lab Bear', 'Lab Elf'], ['Lab Dragon', 'Lab Dragon']]);
+    s.choose(0, 'Lab Bear', 'Lab Dragon'); s.activate('Try Path', 0, 0); s.all_();
+    expect([held(s, 'Lab Bear'), held(s, 'Lab Dragon')]).toEqual([['Lab Elf'], ['Lab Dragon']]);
+    expect(lines(s)).toMatch(/nothing changes.*flying/);
+  });
+  it('a lone blocker is no legal choice for two targets (601.2c)', () => {
+    const s = at(['Lab Bear', 'Lab Elf'], ['Lab Dragon'], [['Lab Dragon', 'Lab Bear']]);
+    s.activate('Try Path', 0, 0); s.all_();
+    expect(s.t.cards[s.find('Try Path', 0)].tapped).toBe(false);
+  });
+  it('the targets are chosen as it is activated, so ward is heard (702.21a)', () => {
+    const s = at(['Lab Bear', 'Lab Elf'], ['Try Warden', 'Lab Dragon'], [['Try Warden', 'Lab Bear'], ['Lab Dragon', 'Lab Elf']]);
+    s.choose(0, 'Try Warden', 'Lab Dragon'); s.no(0); s.activate('Try Path', 0, 0); s.all_();
+    expect([held(s, 'Try Warden'), held(s, 'Lab Dragon')]).toEqual([['Lab Bear'], ['Lab Elf']]);
+    expect(s.asks.filter((a: Any) => /ward|pay/i.test(a.text ?? '')).length).toBeGreaterThan(0);
+  });
+});
+
+describe('a countered spell is in its owner\'s graveyard for the instructions after the one that countered it (701.6a, 608.2c)', () => {
+  const inYards = { countOf: { quantifier: 'each', noun: 'card', zone: 'graveyard', controller: 'opponent' } };
+  const stop = spell({ kind: 'counter_spell', what: { quantifier: 'target', noun: 'spell' } }, gain(inYards), { kind: 'draw', who: 'you', amount: 1 });
+  const play = (at: string, from: Any, more: Any = {}) => {
+    const s = table([['Try Stop', 'Instant', stop], ['Try Bolt', 'Instant', spell({ kind: 'gain_life', who: 'you', amount: 1 })]], [{ hand: ['Try Stop'] }, from]);
+    s.casts(at, 1, more); s.casts('Try Stop', 0, { at }); s.all_(); return s;
+  };
+  it('it is counted there, and the log says so in order', () => {
+    const s = play('Try Bolt', { hand: ['Try Bolt'] });
+    expect([s.life(0), s.life(1), s.where('Try Bolt')]).toEqual([41, 40, 'Opp graveyard']);
+    expect(lines(s)).toMatch(/Try Bolt: stack → graveyard[\s\S]*Life \+1[\s\S]*Drew a card[\s\S]*Try Stop: stack → graveyard/);
+  });
+});

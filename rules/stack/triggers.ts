@@ -842,6 +842,8 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
         // 607.2d, 707.2: a permanent that became a copy of a "choose as it enters" card made no choice: "of the chosen type" is nothing.
         const ofChosen = m === null && l.copyChose ? (a.event as { what?: ObjectSpec }).what?.ofChosen : undefined;
         if (ofChosen && !l.copyChose!.includes(ofChosen)) return;
+        // ("Mana value equal to the chosen number" likewise: with no number there is no such spell.)
+        if (m === null && l.copyChose && !l.copyChose.includes('number') && /"ref":"number_chosen"/.test(JSON.stringify(a.event))) return;
         if (m === null) { out.unsure.push(`${l.behaviour!.name}: can't tell whether "${a.event.on.replace(/_/g, ' ')}" happened`); return; }
         if (!m) return;
         // 400.7: with which time it has been on the battlefield: one that left and came back is a new object, whose

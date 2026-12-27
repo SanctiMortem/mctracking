@@ -26,7 +26,7 @@ misleading text (its answer key found it). Without these corrections both rounds
 
 **What the gate doesn't cover:**
 - **Phones.** Everything ran on the engine itself. Nobody looked at a screen, and no two phones played.
-- **The two newest decks** (Seven of Nine; Daredevil, Fearless Fighter). In round 8 the interactions with a card only they have gave 2 wrong results of 42. They get a sweep and a measurement of their own, reported apart; until that is done, 0.8% is not their rate.
+- **The two newest decks** (Seven of Nine; Daredevil, Fearless Fighter). They have a rate of their own, from round 9 and only with their cards: **3 wrong results of 216, 1.4%** (0.5 to 4.0%), one of them a leak of hidden information (R9-167). One round of 220 can't show that it is under 2%: the interval goes past it. It isn't folded into the gate.
 - **Very large boards.** With 250 or more permanents a step takes longer than the speed budget (`docs/ENGINE_STABILITY.md`), and no interaction of the samples had such a board.
 - **Long games and more than three cards at once.** Only the general checks look at those, in the 300 played games.
 
@@ -65,7 +65,7 @@ From round 5 on the rate is read in two parts, and the 2% is asked of the first:
 | 4 | 8 of 217, 3.7% | 13, 6.0% |
 | 5 | **13 of 217, 6.0%** (3.5 to 10.0%) | **8, 3.7%** (1.9 to 7.1%) |
 | 6 | **7 of 213, 3.3%** (1.6 to 6.6%): 5 a wrong board or outcome, 2 a choice taken away | **7, 3.3%** (1.6 to 6.6%) |
-| 7 | **4 of 641, 0.6%** (0.2 to 1.6%) | **55 of 641, 8.6%** (6.7 to 11.0%); one single line of it counted once: 19 of 641, 3.0% |
+| 7 | **5 of 641, 0.8%** (0.3 to 1.8%) | **55 of 641, 8.6%** (6.7 to 11.0%); one single line of it counted once: 19 of 641, 3.0% |
 | 8 | **5 of 647, 0.8%** (0.3 to 1.8%): 4 a wrong board or outcome, 1 a choice taken away | **7 of 647, 1.1%** (0.5 to 2.2%) |
 
 
@@ -385,6 +385,41 @@ have run in a play that somebody **judged** (`rules/scripts/audit/reach.ts`: all
 
 The last line is most likely why the new decks came out worse. From round 9 on the sampler draws from this list (`rules/data/audit/unplayed.json`), which lasts for some 30 rounds of 16. It counts instructions of spells, triggers and activated abilities; static
 abilities, replacement effects and mana abilities aren't in it, nor conditions seen only one way.
+
+## Round 9: the two newest decks alone
+
+220 interactions, each with at least one of the 125 cards only the decks of Seven of Nine and Daredevil, Fearless Fighter have (106 of the 125 came up), seed 20270115, one run on the engine of `5cf68429`, after their sweep.
+Same method as rounds 7 and 8: expectations written before play with the official rulings, two judges per batch, five blind second readers on 110 of the items (everything not plainly right, everything its author doubted, and a
+random rest). They agreed on every item but one (R9-138). This rate stands alone and is not part of gate 2.
+
+| Played | Judged | By hand | Wrong results | Misleading text |
+|---|---|---|---|---|
+| 220 | 216 | 4 | **3, 1.4%** (0.5 to 4.0%) | **1, 0.5%** (0.1 to 2.6%) |
+
+**One of the three is a hidden-information fault, the worst kind there is, and stands in its own line: R9-167.** Without it, 2 of 216 (0.9%, 0.3 to 3.3%). Both readers had called it text, unsure; the lead ruled it a wrong result.
+R9-138 is counted the stricter way (`docs/seams-disputes.md`, D-29).
+
+| Id | Kind | Rule | Fault | Repair, by class |
+|---|---|---|---|---|
+| **R9-167** | **hidden information** | 401.4 | Cards put on top or on the bottom of a library together were logged one by one, by name, in the order chosen: everyone could read which card lies uppermost | One move per owner, and every other seat gets the names in alphabetical order; see below |
+| R9-113 | result | 101.2, 701.6a | An ability was countered under "spells and abilities can't be countered": the check knew spells only | The one question "can this be countered" answers for abilities too, whoever's they are; ward and the computer ask the same question |
+| R9-138 | choice | 602.2b, 702.21a | The trade of two blockers was left to the players without its targets being asked for, so ward never triggered | The engine asks for the two targets and trades the blockers (509.1b, 506.4); R9-072 too |
+| R9-116 | text | 607.2d, 707.6 | A copy that never chose a number: "can't tell whether it triggered, put it on the stack by hand", though it can't trigger | A choice a copy never made makes its trigger silent, for numbers as for types |
+| R9-028 | by hand | 607.2a, 702.37c | A card exiled with a permanent and cast face down: "can't tell whether it was played" | A face-down cast knows what exiled its card, as any cast does |
+
+Left by hand by the owner's design: R9-010 and R9-020 (a spell cast without its whole cost, with a note).
+
+**The order of a library (R9-167) was a real leak, live since before this branch** (confirmed by a failing test on `develop` at 6e419883; repaired by itself on `claude/library-order-leak`, then merged here). Two leaks, in fact:
+1. Every instruction that puts several cards everyone knows into a library "in any order" wrote one line and one event per card, in the order chosen.
+2. While the next player was asked, that player's phone was sent the answers already given, the order of the player before included. No screen showed it, but it was in what the server sent. A phone now gets only how many answers there were.
+
+Also closed: the cards of a cascade that couldn't be cast went to the bottom "in a random order" that their owner was sent.
+It is not the shape of the six reports below, and no general check could see it: every name in the line was public, only the **order** of the names was secret. The new check `orderSecret` (`rules/scripts/invariants/twin.ts`) plays each such answer a second time with the
+order turned round; the log, the events and the table sent to every other seat and to a spectator must not differ. It runs in the games, the replay library, the scenes and the matrix. `libraryOrder.test.ts` goes through eleven ways cards enter a library together (looks, reveals, scry, from the hand, from the battlefield, in a random
+order); with the per-seat view as it was, six of its 15 tests fail.
+
+**Found afterwards by the answer key, by neither pair of judges:** in R9-186 and R9-217 a countered spell went to the graveyard only after everything else the counterspell did (608.2c). The end of both scenes is right, so they are not counted as faults
+of the round; repaired, with a test in which the count did come out wrong.
 
 ## The nine reports of the 300 games on 37 decks, one by one
 

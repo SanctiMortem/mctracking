@@ -1,0 +1,18 @@
+[
+ {
+  "id": "R9-138",
+  "verdict": "wrong",
+  "kind": "choice",
+  "fault": "the ability is activated without its two targets being asked for, so ward never triggers",
+  "rule": "602.2b, 702.21a",
+  "why": "The first judge says wrong, the second by hand and unsure. Counted the stricter way: the note the engine gives covers only the trade of the blockers, not the targets nor ward. The lead may rule otherwise (docs/seams-disputes.md, D-29)."
+ },
+ {
+  "id": "R9-167",
+  "verdict": "wrong",
+  "kind": "result",
+  "fault": "Hidden information: the log gives every player the order in which cards were put into a library",
+  "rule": "401.4",
+  "why": "Both readers had it as text, unsure. Ruled by the lead: a wrong result of the worst kind, reported in a line of its own as well."
+ }
+]

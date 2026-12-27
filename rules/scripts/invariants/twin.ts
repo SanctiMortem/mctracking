@@ -12,7 +12,9 @@ import { halvesOf, layoutOf, isModalDfc } from '@/rules/engine/halves';
 import { rulesStep } from '@/rules/engine/live';
 import type { BehaviourOf } from '@/rules/engine/run';
 import type { CardDef, CardInstance, TableEvent, TableState } from '@/game/types';
-import { viewFor } from '@/game/view';
+import { logTextFor } from '@/game/logText';
+import { redact, viewFor } from '@/game/view';
+import { diff, diffPaths } from '@/components/table/soloLogFormat';
 import { LeakCheck } from '../stability/leaks';
 import { byHand, nameIn, type Check, type Step } from './types';
 
@@ -183,3 +185,37 @@ export const secrets: Check = {
   },
 };
 TWINS.push(secrets);
+
+/** 401.4: how cards were arranged on their way into a library is told to nobody: with the other order chosen, everybody else is sent the same, to the letter. */
+export const orderSecret: Check = {
+  name: 'the order of a library stays secret', rules: '401.4, 400.2', deep: true, whole: true,
+  asserts: 'cards arranged for the top or the bottom of a library the other way round leave the log, the events and the view of every other player exactly as they were',
+  run: (s, say) => {
+    const a = s.action, q = a?.kind === 'answer' ? s.was?.private[String(a.seat)]?.question : undefined;
+    if (!q || a?.kind !== 'answer' || !['order_items', 'order_library', 'dig', 'choose_objects'].includes(q.kind)) return;
+    const turned = Array.isArray(a.answer) ? [...a.answer].reverse() : a.answer && typeof a.answer === 'object' ? Object.fromEntries(Object.entries(a.answer).map(([k, v]) => [k, Array.isArray(v) ? [...v].reverse() : v])) : null;
+    if (!turned || JSON.stringify(turned) === JSON.stringify(a.answer)) return;
+    const one = play(s.before, s, s.behaviourOf), two = play(s.before, { ...s, action: { ...a, answer: turned as typeof a.answer } }, s.behaviourOf);
+    if (one.error || two.error) return;
+    // (Two cards at least of those named in the answer went into a library, or will once the players asked after this one have answered.)
+    const into = one.events.flatMap((e) => (e.type === 'move' && e.to === 'library' ? e.iids : [])), chosen = JSON.stringify(a.answer);
+    const waits = one.after?.rules?.pending && q.kind === 'order_items' && /^order(Top|OnBottom|Bottom)$/.test(String((q.ask as { key?: string } | undefined)?.key));
+    if (!waits && into.filter((x) => chosen.includes(`"${x}"`)).length < 2) return;
+    // (Something turned over from a library in the same step is public: when the order chosen decides what that is, the two plays differ rightly.)
+    const shown = (l: TableEvent[]) => JSON.stringify(l.filter((e) => ['reveal', 'mill', 'top_revealed'].includes(e.type) || (e.type === 'move' && e.to !== 'library' && e.iids.some((x) => s.before.players.some((p) => p.zones.library.includes(x))))));
+    if (shown(one.events) !== shown(two.events)) return;
+    // (Every other seat, and whoever only watches.)
+    for (const p of [...s.before.players, { seat: null, name: 'A spectator' }]) if (p.seat !== a.seat) {
+      const [x, y] = [one, two].map((r) => sentTo(s.before, r.events, p.seat));
+      if (x.log !== y.log) say('in the log', `${p.name} reads "${x.log}", with the other order "${y.log}"`);
+      else if (x.events !== y.events) say('in the events', `${p.name} is sent ${x.events.slice(0, 200)}`);
+      else if (x.view !== y.view) say('in the view', `${p.name}: ${diffPaths(diff(JSON.parse(x.view), JSON.parse(y.view))!).slice(0, 6).join(', ')}`);
+    }
+  },
+};
+function sentTo(t: TableState, events: TableEvent[], seat: number | null): { log: string; events: string; view: string } {
+  const log: string[] = [], sent: TableEvent[] = [];
+  for (const e of events) { const n = apply(t, e); if (e.type !== 'rules') { log.push(logTextFor(t, n, e, seat)); sent.push(redact(e, seat, t)); } t = n; }
+  return { log: log.join(' / '), events: JSON.stringify(sent), view: JSON.stringify(viewFor(t, seat)) };
+}
+TWINS.push(orderSecret);

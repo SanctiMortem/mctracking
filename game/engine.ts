@@ -317,7 +317,7 @@ export class TableEngine {
         let seen = redact(event, v, state, this.peekFor(v));
         if (seen.type === 'move' && event.type === 'move') {
           const was = seen.iids;
-          const ids = was.map((x, k) => (x === '?' && va.cards[event.iids[k]] && !va.cards[event.iids[k]].faceDown ? event.iids[k] : x));
+          const ids = was.map((x, k) => (x === '?' && !was.includes(event.iids[k]) && va.cards[event.iids[k]] && !va.cards[event.iids[k]].faceDown ? event.iids[k] : x));
           if (ids.some((x, k) => x !== was[k])) seen = { ...seen, iids: ids };
         }
         text[String(v ?? 'spectator')] = describe(known, seen, event.type === 'move' ? locate(state, event.iids[0]) : null) + ofWhom(state, event, actor);

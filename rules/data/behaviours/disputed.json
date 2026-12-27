@@ -1236,12 +1236,6 @@
    "name": "Rule of Law",
    "batch": "seams-001",
    "missing": "a limit on how many spells a player casts each turn"
-  },
-  {
-   "oracleId": "5419eae0-3c12-4748-9cf8-d927752e527e",
-   "name": "Sorrow's Path",
-   "batch": "dec26-001",
-   "missing": "two blockers trade the attackers they block, outside any declaration of blockers"
   }
  ]
 }

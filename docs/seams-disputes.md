@@ -243,6 +243,12 @@ First judge and blind second reader agree on 202 of the 208 items read twice: th
 
 Found by the answer key after the judging; both readers had it as "by hand". Not put to the lead as a dispute: counted as misleading text by the ruling on D-20, and reported to the lead with the final count.
 
+### D-29 (R9-138): Sorrow's Path activated without its targets
+- **What happens:** the engine lets the ability be activated and leaves the trade of the blockers to the players with a note, as its record says. It never asks for the two targets, so the ward of one of them never triggers, and the note says nothing about targets or ward.
+- **1:** wrong, a choice (a missed trigger). **2:** by hand, unsure ("if that is held to be outside what the note hands over, this is a missed trigger").
+- **My view:** wrong, a choice: the note covers only what it names. Counted so, which is the stricter of the two: 3 of 216 (1.4%, with R9-167); by hand it would be 2 of 215 (0.9%).
+- Repaired either way: the engine now asks for the targets and trades the blockers itself.
+
 ## Thirty undisputed scenes, picked at random (seed 20261226)
 
 The engine agrees with all of these expectations. They are here so that the judging itself can be checked.

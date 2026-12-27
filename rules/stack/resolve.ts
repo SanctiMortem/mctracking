@@ -707,6 +707,8 @@ export interface ResolveContext {
   millCount?: (seat: SeatId, n: number, now?: { table: TableState; overlay?: RulesOverlay }) => number | null;
   /** "Can't" rules in force (can't be countered, can't be sacrificed, hexproof players, search limits): rules/engine/restrictions.ts. */
   rules?: import('../engine/restrictions').TableRules;
+  /** A spell leaving the stack for the graveyard is exiled instead (702.34a, 712.8a): rules/engine/live.ts. */
+  exiledOffStack?: (item: StackItem) => boolean;
   /** "As this transforms into …, you get an emblem": what the face a permanent is about to turn to says happens as it does. */
   asTransforms?: (iid: string) => Effect[];
   /** Can this player pay this mana cost now (rules/engine/manaSources.ts)? Without it, mana is the player's word. */
@@ -940,7 +942,7 @@ const FITS_KEYS = new Set([
   'notSharesCreatureTypeWith', 'saddledThis',
 ]);
 /** Parts that aren't about one object: how many, where, the "or a player" part, limits on the whole choice (asked with the choice). */
-const NOT_PER_OBJECT = new Set(['zone', 'zones', 'milledThisWay', 'notChosenThisWay', 'drawnThisTurn', 'count', 'min', 'orPlayer', 'notThat', 'shareCreatureType', 'totalManaValue', 'singleTarget', 'abilityKind', 'targets', 'countAmount', 'differentNames', 'differentManaValues', 'totalPower', 'differentControllers', 'notPutThereThisWay', 'oneOfEach']);
+const NOT_PER_OBJECT = new Set(['zone', 'zones', 'milledThisWay', 'notChosenThisWay', 'drawnThisTurn', 'count', 'min', 'orPlayer', 'notThat', 'sameController', 'shareCreatureType', 'totalManaValue', 'singleTarget', 'abilityKind', 'targets', 'countAmount', 'differentNames', 'differentManaValues', 'totalPower', 'differentControllers', 'notPutThereThisWay', 'oneOfEach']);
 
 /**
  * Is a chosen target still legal (608.2b)? An object must still be in the
@@ -2496,14 +2498,22 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   };
   const moveEach = (iids: string[], to: ZoneId, where?: 'top' | 'bottom', flags: { destroy?: boolean; destroyBy?: SeatId; noRegen?: boolean; sacrifice?: boolean; faceDown?: boolean } = {}) => {
     // One move per card, as its owner's action, so each lands in its owner's zone.
-    const went: string[] = [];
+    const went: string[] = [], together = new Map<SeatId, { from: unknown; iids: string[] }>();
     for (const iid of iids) {
       if (to === 'battlefield' && !flags.faceDown && staysOut(iid)) continue;
       // 701.8a, 701.21a: only what is on the battlefield is destroyed or sacrificed; an earlier part of this moved it.
       if ((flags.destroy || flags.sacrifice) && moved[iid] && zoneNow(iid) !== 'battlefield') continue;
       // 406.3: exiled face down straight from a library by an effect that lets nobody look: not even its owner sees it.
       const unseen = to === 'exile' && !!flags.faceDown && zoneNow(iid) === 'library' && !item.effects.some((x) => /^(look|dig|scry|surveil|search|reveal)/.test(x.kind));
-      out.tableEvents.push({ type: 'move', seat: table.cards[iid].owner, iids: [iid], to, ...(where ? { where } : {}), ...(to === 'battlefield' ? { put: true } : {}), ...flags, ...(unseen ? { unseen: true } : {}) });
+      // 401.4: what goes to a library together goes in one move: line by line, everybody could read in which order its owner put the cards.
+      // (Per owner, and per zone they come from: hand and graveyard shuffled in are told apart.)
+      const owner = table.cards[iid].owner, from = zoneNow(iid), last = to === 'library' ? together.get(owner) : undefined;
+      if (last && last.from === from) { if (where === 'bottom') last.iids.push(iid); else last.iids.unshift(iid); }
+      else {
+        const goes = [iid];
+        out.tableEvents.push({ type: 'move', seat: owner, iids: goes, to, ...(where ? { where } : {}), ...(to === 'battlefield' ? { put: true } : {}), ...flags, ...(unseen ? { unseen: true } : {}) });
+        together.set(owner, { from, iids: goes });
+      }
       // A token that leaves the battlefield stops existing (111.7); it can't come back.
       moved[iid] = table.cards[iid].isToken && to !== 'battlefield' ? 'gone' : to;
       went.push(iid);
@@ -3124,7 +3134,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       }
     }
   };
-  const say = (line: string) => (out.notes ??= []).push(line);
+  const say = (line: string): void => { (out.notes ??= []).push(line); };
   /**
    * What of these can be sacrificed for this item (101.2: "can't be sacrificed", "opponents can't cause you to sacrifice", also when
    * the player would choose to). When that is what leaves fewer than are needed, it is said, with what stops it: the choice isn't
@@ -4152,6 +4162,13 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           // A countered ability (701.5): its source, for "that permanent" after it.
           const gone = ctx.stackItems?.find((x) => x.id === t.stackId);
           if (gone && gone.kind !== 'spell' && gone.source.iid && zoneNow(gone.source.iid) === 'battlefield') counteredSources = [...counteredSources, gone.source.iid];
+          // 701.6a, 608.2c: the countered spell's card goes to its owner's graveyard now, before the instructions after this one (a
+          // card drawn, a creature returned from that graveyard). A copy just ceases to exist (707.10a).
+          const card = gone?.kind === 'spell' && !gone.copy ? gone.source.iid : null, to: ZoneId = gone && ctx.exiledOffStack?.(gone) ? 'exile' : 'graveyard';
+          if (card && table.cards[card] && zoneNow(card) !== to && zoneNow(card) !== 'battlefield') {
+            out.tableEvents.push({ type: 'move', seat: table.cards[card].owner, iids: [card], to, resolved: true });
+            moved[card] = to;
+          }
         }
         return;
       }
@@ -5865,6 +5882,25 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         if (!src) return;
         out.tableEvents.push({ type: 'choose', seat: me, iid: src, key: 'level', value: String(e.to) });
         (out.gameEvents ??= []).push({ kind: 'level', obj: objInfo(table, src)!, level: e.to });
+        return;
+      }
+      case 'trade_blocks': {
+        // 509.1b, 506.4: each leaves combat and then blocks what the other was blocking, if each could block all of that now.
+        // The attackers never stop being blocked; a creature that was out of combat for that moment does start to block (509.3a).
+        const combat = combatNow ?? ctx.overlay?.combat, two = objects(e.what, i);
+        if (two === null) return manual(effectWords(e));
+        if (!combat || two.length < 2 || two.some((x) => !combat.blockers[x])) return say(`${srcName}: the two creatures aren't both blocking any more, so nothing changes`);
+        const [a, b] = two, held = (x: string) => combat.blockers[x].filter((at) => combat.attackers.some((y) => y.iid === at));
+        const why = ctx.rules?.cantBlockAll?.(a, held(b)) ?? ctx.rules?.cantBlockAll?.(b, held(a)) ?? null;
+        if (why) return say(`${srcName}: nothing changes. ${why}`);
+        const now = { [a]: held(b), [b]: held(a) }, { [a]: _a, [b]: _b, ...rest } = combat.blockers;
+        const blockers = { ...rest, ...Object.fromEntries(Object.entries(now).filter(([, l]) => l.length)) };
+        combatNow = { ...combat, blockers, attackers: combat.attackers.map((at) => ({ ...at, blockedBy: [...at.blockedBy.filter((x) => x !== a && x !== b), ...[a, b].filter((x) => now[x].includes(at.iid))] })) };
+        out.overlayEvents.push({ type: 'combat', combat: combatNow });
+        for (const x of [a, b]) {
+          now[x].forEach((at, k) => { const obj = charsNow(x), attacker = charsNow(at); if (obj && attacker) (out.gameEvents ??= []).push({ kind: 'blocks', obj, attacker, ...(k ? { first: false } : {}) }); });
+          (out.notes ??= []).push(now[x].length ? `${called(x)} now blocks ${now[x].map((at) => called(at)).join(', ')}` : `${called(x)} no longer blocks anything`);
+        }
         return;
       }
       case 'remove_from_combat': {

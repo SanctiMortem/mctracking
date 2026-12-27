@@ -1,0 +1,147 @@
+[
+ {
+  "id": "R9-111",
+  "verdict": "right",
+  "rule": "702.15f, 608.2c, 707.10, 603.7",
+  "why": "14+7=21 with lifelink counted once; the seventh time counter clears all seven and costs 20, leaving 1; Bolt and its copy take Opp 33 to 27; the Ox returns at this turn's end step as a bare 3/3 and both Equipment stay. The Orb ruling on the delayed trigger agrees."
+ },
+ {
+  "id": "R9-116",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "note tells the player to put the trigger of a copied Uhura with no chosen number on the stack by hand",
+  "rule": "607.2d, 607.5a",
+  "why": "The board ends as required (37 life, no draw, legend choice given, no number asked for the copy). But the copied Uhura never had a number chosen, so nothing can trigger when Claws of Gix is cast. The note says the engine can't tell whether a cast happened and tells the player to add the trigger by hand if it did. A cast did happen, so a player who obeys draws a card the rules don't allow.",
+  "words": "Not by_hand, because there is no part left to do: the instruction itself is wrong. No such note came for Lightning Bolt. The legend-rule question labels the copy Silent Hallcreeper, which does help tell the two apart."
+ },
+ {
+  "id": "R9-121",
+  "verdict": "right",
+  "rule": "603.3, 702.21a, 510.4, 702.111b, 802.2",
+  "why": "Visionary transforms before Sire resolves, as its ruling says; ward is offered to Opp and declined; first strike kills the Dragon before it hits (38+7=45); a lone blocker is refused for menace; the last attack gives Opp 33, Cara 36, You 52, with only the Berserker tapped.",
+  "words": "With the Berserker untapped by set-up the refusal names flying, not its own inability to block; true, but the lesser reason."
+ },
+ {
+  "id": "R9-126",
+  "verdict": "right",
+  "rule": "603.2, 119.7, 704.5g, 704.5h, 118.5",
+  "why": "1 at upkeep to Opp only; lifelink gives nothing after the ability; both creatures die; the free Claws costs Opp 5 (34) before it resolves, as the Vortex ruling has it, and it still enters."
+ },
+ {
+  "id": "R9-131",
+  "verdict": "right",
+  "rule": "701.53a, 712.15, 614.1d, 302.6, 702.9b",
+  "why": "Incubate 2 resolves before Mind Stone; the transformed token is 2/2 and may attack; the land causes no Seedshark trigger, enters untapped and gives the mode choice; the Ox's block is refused; Opp and Cara at 38.",
+  "words": "The target list still calls the transformed creature Incubator, while the log calls it Phyrexian Token."
+ },
+ {
+  "id": "R9-136",
+  "verdict": "right",
+  "rule": "101.2, 603.2, 903.10a, 704.5a, 104.2a",
+  "why": "You go 2, 0, -3 and stay in under the Angel (its ruling); Opp goes 38, 36, 33, 30 with only 3 as commander damage; Char is playable from exile; when the Angel dies You lose and Opp wins."
+ },
+ {
+  "id": "R9-141",
+  "verdict": "right",
+  "rule": "101.2, 704.5f, 702.15b, 702.12b",
+  "why": "3-5=-2 without losing (Angel's ruling); the Germ dies when the Equipment moves; the Angel attacks untapped as a 5/5 lifelinker for 35 and 3; the sweeper kills only the Dragon."
+ },
+ {
+  "id": "R9-146",
+  "verdict": "right",
+  "rule": "603.4, 603.3b, 702.4b, 510.1c, 704.5g",
+  "why": "Only the Negate cast off-turn triggers the two, each with its mode choice; both resolve first; The Vision deals 2 in each step and the other 4, so the Dragon dies; Opp divides freely and 5 kills The Vision."
+ },
+ {
+  "id": "R9-151",
+  "verdict": "right",
+  "rule": "121.2, 603.3, 700.2b, 405.5, 508.1a",
+  "why": "One trigger, for the second draw, put on the stack once the two cards are back; mode and target given to You; Acrobatics counters Kill and taps two; then the Dragon is tapped, and its attack is refused; one card in hand.",
+  "words": "The log prints the tapping before the counter, the reverse of the card's order; nothing depends on it here."
+ },
+ {
+  "id": "R9-156",
+  "verdict": "right",
+  "rule": "118.9, 115.7d, 608.2c, 603.2",
+  "why": "Free cast with a commander; new target chosen on resolution; Char's caster remains the one who takes 2 (38); Repercussion deals 4 more to the Dragon's controller (34); You stay at 40."
+ },
+ {
+  "id": "R9-161",
+  "verdict": "right",
+  "rule": "702.172a, 700.2g, 707.10c, 701.6a",
+  "why": "Three mana paid for one spree mode; the copy keeps its mode and is only offered the other blue spell, in line with the Return the Favor rulings; the copy, then the original, counter the two Counterspells; Char leaves 36 and 38.",
+  "words": "Two spells with the same name are listed only as Counterspell, so a player must infer which one is meant."
+ },
+ {
+  "id": "R9-166",
+  "verdict": "right",
+  "rule": "603.6a, 603.2, 608.2h",
+  "why": "Ankh hits each land's controller (its ruling covers lands put in by an effect); Stick exiles Price once and not again; on resolution Opp has two nonbasics and You one: 33 and 36.",
+  "words": "'until the end of their next turn' in a note addressed to You reads oddly."
+ },
+ {
+  "id": "R9-171",
+  "verdict": "right",
+  "rule": "700.2b, 701.6a, 701.6b, 601.2c, 202.3",
+  "why": "T'Pol's trigger counters the draw ability; the sacrificed Stone makes three cards in Opp's graveyard, so the three-mana creature spell is a legal target and is countered; graveyard four."
+ },
+ {
+  "id": "R9-176",
+  "verdict": "right",
+  "rule": "603.6a, 702.20b, 704.5f, 608.2b",
+  "why": "Ankh 2 to You (38), Germ hit 36 and 42, Batterskull back in hand in response, Germ gone, Malfunction has no legal target, Opp's own land costs Opp 2 (34)."
+ },
+ {
+  "id": "R9-181",
+  "verdict": "right",
+  "rule": "700.2, 603.3, 700.2b, 704.5d, 704.5n",
+  "why": "Two modal spells give two draws, each before the spell, and Opp's mode choice gives You none (Seven's rulings); Opp gets the Treasure; the Germ ceases to exist in hand (Perplexing Test's ruling); Treasure, Batterskull, Ox and Seven stay."
+ },
+ {
+  "id": "R9-186",
+  "verdict": "right",
+  "rule": "700.2d, 608.2c, 614.1d, 608.2d, 504.1",
+  "why": "Three of five modes with only their targets; the spell is countered, the Ox is back in hand and a card is drawn; the Sanctuary enters untapped, asks, and the spell is drawn next turn.",
+  "words": "The log lists the counter after the bounce and the draw, the reverse of the order in the card's ruling; the outcome is the same here."
+ },
+ {
+  "id": "R9-191",
+  "verdict": "right",
+  "rule": "608.2c, 101.4, 101.2, 704.5a, 800.4a",
+  "why": "Three separate secret choices, none leaking an earlier answer; 100 to You only; You and Opp discard and draw seven, Cara keeps three; when the Angel dies You lose and Your cards leave while the other two play on.",
+  "words": "The question does not say the number must be 0 or greater."
+ },
+ {
+  "id": "R9-196",
+  "verdict": "right",
+  "rule": "608.2c, 605.3b, 701.12c, 603.2",
+  "why": "Bombs: three cards, 1 damage, control to Opp; the Tomb's 2 while paying triggers Stick, which resolves first; exchange 13 with 40; on Opp's turn 2 to You from a source Opp still controlled, so no Stick trigger, and control returns.",
+  "words": "The choice of two players carries a 'No one' label although exactly two are required. 'You now controls' is clumsy."
+ },
+ {
+  "id": "R9-201",
+  "verdict": "right",
+  "rule": "101.4, 608.2f, 903.9b, 608.2h",
+  "why": "Choices in turn order with the earlier one shown (as the Tide ruling says), Cara's being forced; Seven's owner is asked about the command zone; hands 2, 3, 3 counted once give two draws, hand 4.",
+  "words": "The question leaves out the drawing that follows, and says 'that player controls' to the player himself or herself."
+ },
+ {
+  "id": "R9-206",
+  "verdict": "right",
+  "rule": "903.4, 603.2e, 405.5, 302.6, 608.2c",
+  "why": "The Signet yields only red; City's trigger goes above the spell and resolves first (its ruling), 39; Artillery is refused on the turn it enters; next turn 38 and 36."
+ },
+ {
+  "id": "R9-211",
+  "verdict": "right",
+  "rule": "603.3, 603.2, 608.2b",
+  "why": "City's damage to You (39) triggers Daredevil, with the opponent chosen by You (Opp 39); with the Bear gone the Artillery ability does nothing, not even the 3 to You, as its ruling says; Bolt puts Dani at 37."
+ },
+ {
+  "id": "R9-216",
+  "verdict": "right",
+  "rule": "118.9, 603.3b, 700.2b, 702.88a",
+  "why": "Free cast; choosing The Vision's mode triggers Seven, so two draws; the spell is exiled through rebound, offered again next upkeep, two more draws make four; cast from exile it gets no rebound and goes to the graveyard, as the Ojer ruling says.",
+  "words": "'their next upkeep' in a note about You."
+ }
+]

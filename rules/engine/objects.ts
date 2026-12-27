@@ -203,7 +203,7 @@ const HANDLED = new Set([
   // How many, not which: the caller counts ("one or two targets", "up to X").
   'min', 'countAmount',
   // About the whole choice, not one object: the caller checks the group (rules/engine/live.ts asks with these words).
-  'shareCreatureType', 'totalManaValue', 'differentNames', 'differentManaValues', 'totalPower', 'oneOfEach',
+  'shareCreatureType', 'totalManaValue', 'differentNames', 'differentManaValues', 'totalPower', 'oneOfEach', 'sameController',
   // "a spell that targets …": judged when the caller knows the spell's targets.
   'targets',
 ]);
@@ -220,6 +220,7 @@ export function groupWords(spec: ObjectSpec | undefined): string {
   if (spec.differentManaValues) out.push('they must all have different mana values');
   if (spec.totalPower) out.push(`their powers must add up to ${spec.totalPower.op === '<=' ? 'at most' : spec.totalPower.op === '>=' ? 'at least' : spec.totalPower.op} ${typeof spec.totalPower.value === 'number' ? spec.totalPower.value : 'the amount the card says'}`);
   if (spec.differentControllers && (spec.zone || !['any_number_target', 'up_to_target'].includes(spec.quantifier))) out.push('at most one for each player');
+  if (spec.sameController) out.push('they must have the same controller');
   if (spec.totalManaValue) out.push(`their mana values must add up to ${spec.totalManaValue.op === '<=' ? 'at most' : spec.totalManaValue.op === '>=' ? 'at least' : spec.totalManaValue.op} ${typeof spec.totalManaValue.value === 'number' ? spec.totalManaValue.value : 'the amount the card says'}`);
   return out.join('; ');
 }

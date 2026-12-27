@@ -6,11 +6,11 @@
  */
 import { locate } from './core';
 import { describe } from './describe';
-import type { SeatId, TableEvent, TableState } from './types';
-import { bothViews, redact, viewFor } from './view';
+import type { TableEvent, TableState } from './types';
+import { bothViews, redact, viewFor, type Viewer } from './view';
 
 /** The view after the last line written: the next event of the same step starts from it (one kept, not one per table). */
-let last: { state: TableState; viewer: SeatId; view: TableState } | null = null;
+let last: { state: TableState; viewer: Viewer; view: TableState } | null = null;
 
 /** What an event shows everyone is named to everyone, whatever each could see before: put into what is `known` for its line. */
 export function nameShown(known: TableState, before: TableState, event: TableEvent): void {
@@ -25,7 +25,7 @@ export function nameShown(known: TableState, before: TableState, event: TableEve
   if (event.type === 'flip' && !event.faceDown) name(event.iid, true);
 }
 
-export function logTextFor(before: TableState, next: TableState, event: TableEvent, viewer: SeatId): string {
+export function logTextFor(before: TableState, next: TableState, event: TableEvent, viewer: Viewer): string {
   const vb = last?.state === before && last.viewer === viewer ? last.view : viewFor(before, viewer);
   const va = viewFor(next, viewer);
   last = { state: next, viewer, view: va };
@@ -35,7 +35,7 @@ export function logTextFor(before: TableState, next: TableState, event: TableEve
   // A card moved from a hidden zone into a public one (a land played, a spell cast) is named: everyone sees it now.
   if (seen.type === 'move' && event.type === 'move') {
     const was = seen.iids;
-    const ids = was.map((x, k) => (x === '?' && va.cards[event.iids[k]] && !va.cards[event.iids[k]].faceDown ? event.iids[k] : x));
+    const ids = was.map((x, k) => (x === '?' && !was.includes(event.iids[k]) && va.cards[event.iids[k]] && !va.cards[event.iids[k]].faceDown ? event.iids[k] : x));
     if (ids.some((x, k) => x !== was[k])) seen = { ...seen, iids: ids };
   }
   return describe(known, seen, event.type === 'move' ? locate(before, event.iids[0]) : null);

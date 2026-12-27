@@ -456,4 +456,4 @@ Seven of Nine and Daredevil, Fearless Fighter brought to the standard of the 35:
 - **The dilemma event** (700.17) is written when modes are chosen for such a card, so "whenever you face a dilemma" can trigger on it.
 - **`ownersOrder`** in `resolve.ts` is the one place that asks an owner for an order on or under a library.
 - **`srcLki.host`**: what an attached source was attached to when it left.
-- **By hand:** Sorrow's Path (it makes two blockers trade what they block, outside any declaration of blockers).
+- **By hand:** nothing any more (Sorrow's Path's trade of two blockers is done by the engine since round 9).

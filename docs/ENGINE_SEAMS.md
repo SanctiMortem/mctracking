@@ -287,6 +287,17 @@ The class "facts asked" was called closed. The check that closes it only sees wh
 | words | S-ND7-01, 02, 03 | A number that an earlier part of the same ability changes isn't shown as today's number ("deal 0 damage" that was 1) | Every question for a player as target |
 | triggers | S-ND8-20 | Triggers that hit "its controller" of different players aren't the same trigger: their order is asked (603.3b) | Also "its owner" |
 
+Round 9 measured these cards (`docs/ENGINE_AUDIT.md`) and gave five more:
+
+| Class | Item | The rule that is right now | The same mistake elsewhere |
+|---|---|---|---|
+| words (hidden information) | R9-167 | The order of cards put into a library together is told to nobody but who chose it (401.4) | Every instruction that moves several cards to a library: one event per owner, sorted for the other seats. Closed by construction for any future one, and by the check `orderSecret` |
+| structure | R9-113 | An ability can be uncounterable as a spell can (101.2) | One function answers it for "counter", ward and the computer |
+| structure | R9-138, R9-072 | Two blockers trade the creatures they block, with real targets (602.2b, 509.1b, 506.4) | Looked through the 19 instructions still left to the players: each that names a target asks for it |
+| lastknown | R9-116 | A copy that made no choice as it entered has no chosen number (607.2d, 707.6) | What is "of the chosen …" (a type, a colour) had it; a chosen number now too |
+| structure | R9-028 | A card cast face down is still the card a permanent exiled (607.2a) | Face-down casts pass on what every cast does |
+| resolution | R9-186, R9-217 (found by the answer key, not by the judges) | A countered spell's card is in its owner's graveyard before the next instruction is carried out (701.6a, 608.2c) | The counter instruction moves the card itself; it used to go there after the whole resolution, so an instruction that counted that graveyard missed it. The same for a spell exiled or returned from the stack: once moved it counts where it went, not as "on the stack" (`soFar.ts`) |
+
 Expectations corrected after play, both by hand arithmetic and both agreeing with the printed costs: S-ND1-23 (0 to 1 untapped lands; the second judge had said 1 before play, and the correction missed the file) and S-ND5-16 (1 to 2; both judges had it wrong: {B} + {2} + {B}{B} is five of seven lands). Three helpers of the scene kit were wrong and are repaired: a commander the setup puts on the battlefield no longer counts as cast, "to the next turn" never goes one turn too far, and "could it be cast?" is a no when nothing on the table pays.
 
 The 300 games, played with all 37 decks, found two plays of the computer the engine refused (two targets that must share a creature type; a cost with two ways, neither payable). Both are repaired in the computer. Their six reports of hidden information and three of a general check are gone through one by one in `docs/ENGINE_AUDIT.md`: none is a leak.

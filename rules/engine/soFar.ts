@@ -62,6 +62,9 @@ function work(before: EngineView, behaviourOf: BehaviourOf, tableEvents: TableEv
   // 303.4g: an Aura with nothing to enchant doesn't enter, nor does what was to be done to it.
   const events = mine.some((e) => cardsIn(e).length) ? withoutFollowUps(tableEvents, aurasStayPut(mine, { table: table0, overlay }, behaviourOf, []), table0) : mine;
   const { table: table1, happened } = events.length ? boardIf(table0, events, overlay, overlay.memory, behaviourOf) : { table: view.table, happened: [] };
+  // 601.2a, 701.6a: a spell this ability countered, exiled or returned isn't on the stack any more: its card counts where it went.
+  const gone = new Set(events.flatMap((e) => (e.type === 'move' ? e.iids : [])));
+  if (overlay.spells?.some((x) => gone.has(x))) overlay = { ...overlay, spells: overlay.spells.filter((x) => !gone.has(x)) };
   // (What just entered did so this turn: "each creature that entered this turn", and it is summoning sick.)
   const arrived = happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid ? [e.obj.iid] : []));
   overlay = copiesExcept(table1, happened, of.copies, overlay);
