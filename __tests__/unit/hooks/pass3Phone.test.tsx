@@ -57,7 +57,7 @@ describe('mana kept apart from the pool', () => {
     // The bar: its own framed pips, read out with its restriction.
     const bar = render(<RulesBar state={t.g().state} rules={t.r()} onStack={() => {}} />);
     expect(screen.getByTestId('tied-mana')).toBeTruthy();
-    expect(screen.getByLabelText(/Kept apart: G, only for creature spells/)).toBeTruthy();
+    expect(screen.getByLabelText(/Kept apart: 1 green mana, only for creature spells/)).toBeTruthy();
     bar.unmount();
     // The Mana sheet lists it under the floating mana, with the card that made it.
     act(() => t.r().openManaSheet(true));

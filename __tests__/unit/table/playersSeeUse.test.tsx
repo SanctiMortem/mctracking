@@ -195,7 +195,7 @@ it('P6: an opponent’s unspent mana is shown by colour', () => {
   render(<OpponentStrip state={t} mySeat={0} connected={[0, 1]} />);
   const l = screen.getByTestId('floating-1').props.accessibilityLabel as string;
   expect(l).toContain('Ana: ');
-  expect(l).toMatch(/G.*G.*R|2.*G|R.*G/);
+  expect(l).toMatch(/1 red mana, 2 green mana/);
 });
 
 it('P1: the log says who drew, died and was discarded, once', () => {

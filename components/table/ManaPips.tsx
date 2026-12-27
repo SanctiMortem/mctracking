@@ -4,12 +4,12 @@
  * pay sheet for the cost, the sources (grouped by what they make) and the floating pool.
  */
 import { memo } from 'react';
-import { Text, View } from 'react-native';
+import { type StyleProp, Text, type TextStyle, View } from 'react-native';
 
 import type { ManaKey, ManaPool } from '@/rules/engine/mana';
-import { MANA_KEYS } from '@/rules/engine/mana';
 
 import { MANA_FONT } from './cardIcons';
+import { manaRuns, manaRunWords } from './manaAmount';
 import { MANA_GLYPHS } from './manaGlyphs';
 import { useTableColors } from './Sheet';
 import { tw } from './words';
@@ -54,19 +54,28 @@ export function CostPips({ cost, size = 22 }: { cost: string; size?: number }) {
   );
 }
 
-/** A pool of mana as pips, one per mana ("any" as stars), in WUBRG-C order. */
-export function PoolPips({ pool, size = 20 }: { pool: ManaPool | undefined; size?: number }) {
-  const list = MANA_KEYS.flatMap((k) => Array.from({ length: pool?.[k] ?? 0 }, () => k));
-  if (!list.length) return null;
+/**
+ * An amount of mana as pips, in WUBRG-C order ("any" as stars): one per mana up to 4 of a symbol, then one and "×12"
+ * (manaAmount.ts). `countStyle`: the text style of the row it is in. It wraps rather than push what is beside it away.
+ */
+export function PoolPips({ pool, size = 20, countStyle }: { pool: ManaPool | undefined; size?: number; countStyle?: StyleProp<TextStyle> }) {
+  const T = useTableColors();
+  const runs = manaRuns(pool);
+  if (!runs.length) return null;
   return (
-    <View style={{ flexDirection: 'row', gap: 3, flexWrap: 'wrap' }}>
-      {list.map((k, i) => <Pip key={`${k}${i}`} k={k} size={size} />)}
+    <View style={{ flexDirection: 'row', gap: 3, flexWrap: 'wrap', flexShrink: 1, alignItems: 'center' }} testID="mana-amount">
+      {runs.flatMap((r) => (r.grouped ? [
+        <View key={r.k} accessible accessibilityLabel={manaRunWords(r)} style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+          <Pip k={r.k} size={size} />
+          <Text style={[{ color: T.text, fontSize: Math.max(11, size * 0.6), fontWeight: '600' }, countStyle]} numberOfLines={1} maxFontSizeMultiplier={1.6}>{`×${r.n}`}</Text>
+        </View>,
+      ] : Array.from({ length: r.n }, (_, i) => <Pip key={`${r.k}${i}`} k={r.k} size={size} />)))}
     </View>
   );
 }
 
 /** What one source makes, as pips: its fixed mana, or its options ("B/G", five colours = ✶). */
-export function SourcePips({ makes, options, size = 22 }: { makes: ManaPool; options?: ManaKey[]; size?: number }) {
+export function SourcePips({ makes, options, size = 22, countStyle }: { makes: ManaPool; options?: ManaKey[]; size?: number; countStyle?: StyleProp<TextStyle> }) {
   const T = useTableColors();
   if (options?.length) {
     if (options.length >= 5) return <Pip k="any" size={size} />;
@@ -81,5 +90,5 @@ export function SourcePips({ makes, options, size = 22 }: { makes: ManaPool; opt
       </View>
     );
   }
-  return <PoolPips pool={makes} size={size} />;
+  return <PoolPips pool={makes} size={size} countStyle={countStyle} />;
 }

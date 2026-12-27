@@ -3262,7 +3262,7 @@
       "onStack": "{{n}} on the stack",
       "yourPriority": "your priority",
       "cmdr": "{{n}} cmdr dmg",
-      "floating": "Floating mana {{mana}}",
+      "floating": "Floating mana: {{mana}}",
       "stack": "Stack · {{n}}"
     },
     "stackSheet": {
@@ -3417,6 +3417,24 @@
       "sick": "{{name}}: summoning sick, can't attack or tap yet"
     },
     "pips": {
+      "one": {
+        "W": "{{n}} white mana",
+        "U": "{{n}} blue mana",
+        "B": "{{n}} black mana",
+        "R": "{{n}} red mana",
+        "G": "{{n}} green mana",
+        "C": "{{n}} colourless mana",
+        "any": "{{n}} mana of any colour"
+      },
+      "many": {
+        "W": "{{n}} white mana",
+        "U": "{{n}} blue mana",
+        "B": "{{n}} black mana",
+        "R": "{{n}} red mana",
+        "G": "{{n}} green mana",
+        "C": "{{n}} colourless mana",
+        "any": "{{n}} mana of any colour"
+      },
       "any": "any colour",
       "generic": "generic",
       "nGeneric": "{{n}} generic",
