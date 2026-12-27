@@ -710,12 +710,14 @@ export function TokenSheet({ visible, onClose, dispatch, searchTokens }: TokenSh
  * "Change art…" on a token: the printed tokens with its name, the ones that fit (the card that made it links
  * to them, or same size and colours) first. The pick shows on every token of this kind at the table.
  */
-export function TokenArtSheet({ state, defId, dispatch, find, onPlain, onClose }: {
+export function TokenArtSheet({ state, defId, dispatch, find, onPlain, onKeep, onClose }: {
   state: TableState;
   defId: string | null;
   dispatch: Dispatch;
   find: FindTokenArt | undefined;
   onPlain: (defId: string) => void;
+  /** The choice, to remember with this deck (tokenArtMemory.ts); null: back to what the app finds by itself. */
+  onKeep?: (defId: string, art: { imageNormal: string | null; imageSmall: string | null } | null) => void;
   onClose: () => void;
 }) {
   const styles = useThemedStyles(createStyles);
@@ -723,11 +725,14 @@ export function TokenArtSheet({ state, defId, dispatch, find, onPlain, onClose }
   const def = defId ? state.defs[defId] : undefined;
   const [result, setResult] = useState<TokenArtResult | null>(null);
   const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle');
+  /** What is lit, to compare before choosing: a printed token's id, or 'plain'. */
+  const [lit, setLit] = useState<string | null>(null);
   const key = def ? JSON.stringify(tokenArtQuery(def)) : '';
   useEffect(() => {
     if (!def || !find) return;
     let cancelled = false;
     setResult(null);
+    setLit(null);
     setStatus('loading');
     cachedTokenArt(find, { ...tokenArtQuery(def), choices: true })
       .then((r) => { if (!cancelled) { setResult(r); setStatus('idle'); } })
@@ -737,33 +742,53 @@ export function TokenArtSheet({ state, defId, dispatch, find, onPlain, onClose }
   }, [key, find]);
   if (!def || !defId) return <Sheet visible={false} onClose={onClose}>{null}</Sheet>;
   const q = tokenArtQuery(def);
-  const tileWidth = Math.min(110, (Math.min(width, 640) - 32 - 3 * 8) / 4);
-  const pick = (print: { imageNormal: string | null; imageSmall: string | null } | null) => {
+  // Three across: big enough to judge the art.
+  const tileWidth = Math.min(150, (Math.min(width, 640) - 32 - 2 * 12) / 3);
+  const choices = result?.choices ?? [];
+  const chosen = lit === 'plain' ? null : choices.find((t) => t.scryfallId === lit) ?? null;
+  const use = (print: { imageNormal: string | null; imageSmall: string | null } | null, remember: boolean) => {
     if (!print) onPlain(defId);
     dispatch(tokenArtEvent(SEAT, defId, print));
+    onKeep?.(defId, remember ? { imageNormal: print?.imageNormal ?? null, imageSmall: print?.imageSmall ?? null } : null);
     onClose();
   };
   return (
-    <Sheet visible title={tw('tokenArt.title')} subtitle={tw('tokenArt.subtitle', { name: def.name })} onClose={onClose}>
+    <Sheet visible title={def.name} subtitle={tw(onKeep ? 'tokenArt.subtitleKept' : 'tokenArt.subtitle', { name: def.name })} onClose={onClose}>
       {status === 'loading' ? <Text style={styles.empty}>{tw('tokenArt.searching')}</Text> : null}
       {status === 'error' ? <Text style={styles.empty}>{tw('tokenArt.error')}</Text> : null}
-      {status === 'idle' && result && !result.choices.length ? <Text style={styles.empty}>{tw('tokenArt.none')}</Text> : null}
-      <View style={styles.tokenGrid}>
-        {(result?.choices ?? []).map((t) => {
+      {status === 'idle' && result && !choices.length ? <Text style={styles.empty}>{tw('tokenArt.none')}</Text> : null}
+      <View style={styles.tokenGrid} accessibilityRole="radiogroup">
+        {choices.map((t) => {
           const fits = tokenFits(q, t, true);
           const current = t.imageNormal === def.imageNormal;
+          const on = lit === t.scryfallId;
           return (
-            <Pressable key={t.scryfallId} onPress={() => pick(t)} style={{ width: tileWidth, opacity: current ? 0.5 : 1 }} accessibilityRole="button" accessibilityLabel={`${t.name} ${t.power ?? ''}/${t.toughness ?? ''}`}>
+            <Pressable key={t.scryfallId} onPress={() => setLit(t.scryfallId)} style={{ width: tileWidth, opacity: lit && !on ? 0.55 : 1 }} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${t.name} ${t.power ?? ''}/${t.toughness ?? ''}`} testID="token-art-tile">
               <BoardCard def={tokenDef(t)} width={tileWidth} />
+              <View style={[styles.tokenRule, current && styles.tokenRuleOn]} />
               <Text style={styles.tokenLabel} numberOfLines={2}>
                 {t.power ? `${t.power}/${t.toughness}` : t.name}
                 {fits ? '' : ` · ${tw('tokenArt.other')}`}
               </Text>
+              {current ? <Text style={styles.tokenInUse}>{tw('tokenArt.inUse')}</Text> : null}
             </Pressable>
           );
         })}
+        {choices.length ? (
+          <Pressable onPress={() => setLit('plain')} style={{ width: tileWidth, opacity: lit && lit !== 'plain' ? 0.55 : 1 }} accessibilityRole="radio" accessibilityState={{ checked: lit === 'plain' }} accessibilityLabel={tw('tokenArt.plain')} testID="token-art-plain">
+            <View style={[styles.tokenPlain, { width: tileWidth, height: tileWidth * 1.4 }]}><Text style={styles.tokenPlainName}>{def.name}</Text>{def.power ? <Text style={styles.tokenPlainName}>{`${def.power}/${def.toughness}`}</Text> : null}</View>
+            <View style={[styles.tokenRule, !def.imageNormal && styles.tokenRuleOn]} />
+            <Text style={styles.tokenLabel}>{tw('tokenArt.plain')}</Text>
+            <Text style={!def.imageNormal ? styles.tokenInUse : styles.tokenQuiet}>{!def.imageNormal ? tw('tokenArt.inUse') : tw('tokenArt.plainHint')}</Text>
+          </Pressable>
+        ) : null}
       </View>
-      {def.imageNormal ? <SheetAction label={tw('tokenArt.plain')} hint={tw('tokenArt.plainHint')} onPress={() => pick(null)} /> : null}
+      {choices.length ? <SheetAction primary disabled={!lit} label={tw('tokenArt.use')} hint={lit ? (chosen ? (chosen.power ? `${chosen.power}/${chosen.toughness}` : chosen.name) : tw('tokenArt.plain')) : tw('tokenArt.useHint')} onPress={() => use(lit === 'plain' ? null : chosen, true)} /> : null}
+      {onKeep && result?.best && result.best.imageNormal !== def.imageNormal ? (
+        <Pressable onPress={() => use(result.best, false)} accessibilityRole="button" style={({ pressed }) => [styles.tokenDefault, pressed && { opacity: 0.6 }]} testID="token-art-default">
+          <Text style={styles.tokenQuiet}>{tw('tokenArt.default')}</Text>
+        </Pressable>
+      ) : null}
     </Sheet>
   );
 }
@@ -869,7 +894,15 @@ const createStyles = tableStyles((T) => ({
   counterName: { fontFamily: T.font, color: T.text, fontSize: 15, flex: 1 },
   counterValue: { fontFamily: T.fontMedium, color: T.text, fontSize: 18, minWidth: 28, textAlign: 'center' },
   customRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-  tokenGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tokenGrid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 14 },
+  // (The one in use: a fine gold line under it, not a box.)
+  tokenRule: { height: 1, marginTop: 5, backgroundColor: 'transparent' },
+  tokenRuleOn: { backgroundColor: T.accent },
+  tokenInUse: { fontFamily: T.font, color: T.accent, fontSize: 11 },
+  tokenQuiet: { fontFamily: T.font, color: T.muted, fontSize: 12 },
+  tokenPlain: { borderRadius: 6, backgroundColor: T.raised, alignItems: 'center', justifyContent: 'center', gap: 4 },
+  tokenPlainName: { fontFamily: T.fontTitle, color: T.text, fontSize: 13, textAlign: 'center' },
+  tokenDefault: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   tokenLabel: { fontFamily: T.font, color: T.text, fontSize: 12, marginTop: 4 },
   diceResult: { fontFamily: T.fontNumber, color: T.accent, fontSize: 28, textAlign: 'center', paddingVertical: 8 },
   logRow: { flexDirection: 'row', gap: 10, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: T.line },

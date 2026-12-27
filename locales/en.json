@@ -1004,7 +1004,14 @@
       "none": "No printed token with this name.",
       "other": "different size or colour",
       "plain": "Plain card",
-      "plainHint": "no picture"
+      "plainHint": "no picture",
+      "subtitleKept": "This deck remembers your choice",
+      "inUse": "In use",
+      "use": "Use this art",
+      "useHint": "touch one to choose",
+      "default": "Default art",
+      "offer": "{{name}} token",
+      "offerLink": "choose its art"
     },
     "firstRoll": {
       "other": "{{name}} goes first.",

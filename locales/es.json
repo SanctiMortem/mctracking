@@ -1004,7 +1004,14 @@
       "none": "No hay fichas impresas con este nombre.",
       "other": "otro tamaño o color",
       "plain": "Carta simple",
-      "plainHint": "sin imagen"
+      "plainHint": "sin imagen",
+      "subtitleKept": "Este mazo recuerda tu elección",
+      "inUse": "En uso",
+      "use": "Usar este arte",
+      "useHint": "toca uno para elegir",
+      "default": "Arte por defecto",
+      "offer": "Ficha de {{name}}",
+      "offerLink": "elige su arte"
     },
     "firstRoll": {
       "other": "Empieza {{name}}.",

@@ -6,10 +6,12 @@
  * (GET /api/table/token-art, services/tokenArt.ts) and sends `token_art`, which sets the picture on the def
  * for every phone. No picture found, or offline: the plain card stays, as before.
  */
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { CardDef, TableEvent, TableState } from '@/game/types';
 import { tokenArtQuery, type TokenArtQuery, type TokenArtResult } from '@/services/tokenArt';
+
+import { loadTokenArt, saveTokenArt, type KeptArt, type TokenArtMemory } from './tokenArtMemory';
 
 export type FindTokenArt = (q: TokenArtQuery) => Promise<TokenArtResult>;
 
@@ -57,29 +59,70 @@ export function tokenArtEvent(seat: number, defId: string, print: { imageNormal:
  * Looks up and sets the picture of each token kind this phone's seat (0) controls that has none. Each def is
  * tried once per def object: a "Plain card" choice (images set to null) makes a new def object, so it's
  * remembered by id too and never overridden.
+ *
+ * `deck`: where this player's choices are remembered on this phone (tokenArtMemory.ts `deckKey`). A kind chosen before
+ * comes with that art at once, with no lookup; a kind that got a picture by itself is offered once (`offer`), so the
+ * player can choose another.
  */
-export function useTokenArt(state: TableState | null | undefined, dispatch: (e: TableEvent) => boolean, find: FindTokenArt | undefined, seat = 0) {
+export function useTokenArt(state: TableState | null | undefined, dispatch: (e: TableEvent) => boolean, find: FindTokenArt | undefined, seat = 0, deck?: string) {
   const tried = useRef(new WeakSet<CardDef>());
   const chosenPlain = useRef(new Set<string>());
   const latest = useRef(state);
   latest.current = state;
+  const memory = useRef<TokenArtMemory | null>(null);
+  const [ready, setReady] = useState(!deck);
+  const [offer, setOffer] = useState<{ defId: string; name: string } | null>(null);
   useEffect(() => {
-    if (!state || !find || state.phase !== 'playing') return;
+    if (!deck) { memory.current = null; setReady(true); return; }
+    let gone = false;
+    setReady(false);
+    void loadTokenArt(deck).then((m) => { if (!gone) { memory.current = m; setReady(true); } });
+    return () => { gone = true; };
+  }, [deck]);
+  useEffect(() => {
+    if (!state || !find || !ready || state.phase !== 'playing') return;
     for (const def of tokensWithoutArt(state, seat)) {
       if (tried.current.has(def) || chosenPlain.current.has(def.id)) continue;
       tried.current.add(def);
+      const kept = memory.current?.art[def.id];
+      if (kept) {
+        // Chosen before with this deck: that art, or plain on purpose.
+        if (kept.imageNormal) dispatch(tokenArtEvent(seat, def.id, kept));
+        else chosenPlain.current.add(def.id);
+        continue;
+      }
       cachedTokenArt(find, tokenArtQuery(def))
         .then((r) => {
           const now = latest.current;
           // Still there, still without a picture (another phone may have set one meanwhile).
           if (!r.best || !now || !tokensWithoutArt(now, seat).some((d) => d.id === def.id)) return;
           dispatch(tokenArtEvent(seat, def.id, r.best));
+          // The first time with this deck, and there is something to choose from: say so once.
+          const m = memory.current;
+          if (deck && m && !m.offered.includes(def.id) && r.choices.length > 1) {
+            m.offered.push(def.id);
+            saveTokenArt(deck, m);
+            setOffer({ defId: def.id, name: def.name });
+          }
         })
         .catch(() => { tried.current.delete(def); });
     }
-  }, [state, find, dispatch, seat]);
+  }, [state, find, dispatch, seat, ready, deck]);
+  /** The player chose this art for the kind (null: back to what the app finds by itself): remembered with the deck. */
+  const keep = useCallback((defId: string, art: KeptArt | null) => {
+    const m = memory.current;
+    if (!deck || !m) return;
+    if (art) m.art[defId] = { imageNormal: art.imageNormal, imageSmall: art.imageSmall };
+    else delete m.art[defId];
+    if (!m.offered.includes(defId)) m.offered.push(defId);
+    saveTokenArt(deck, m);
+  }, [deck]);
   return {
     /** "Plain card" was picked for this kind: don't put a picture back on it. */
     keepPlain: (defId: string) => chosenPlain.current.add(defId),
+    keep,
+    /** A token kind that just got a picture by itself, the first time with this deck: its art can be chosen. */
+    offer,
+    clearOffer: useCallback(() => setOffer(null), []),
   };
 }
