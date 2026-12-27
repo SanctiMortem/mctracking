@@ -188,7 +188,7 @@ export function optionWords(label: string, ask?: Ask | null): string {
 const CHANGES: [RegExp, string][] = [
   [/\(prevent all\)/g, 'prevAll'], [/\(prevent the next (\d+)\)/g, 'prevNext'], [/\(prevent (\d+)\)/g, 'prevN'],
   [/\(prevent half, rounded up\)/g, 'halfUp'], [/\(prevent half, rounded down\)/g, 'halfDown'], [/\(at least (\d+)\)/g, 'atLeast'],
-  [/\(prevent it this once\)/g, 'once'], [/\(([^()]+) instead\)/g, 'instead'], [/\) then /g, 'then'], [/^a prevention effect$/g, 'anEffect'],
+  [/\(prevent it this once\)/g, 'once'], [/\(dredge (\d+)\)/g, 'dredge'], [/\(([^()]+) instead\)/g, 'instead'], [/\) then /g, 'then'], [/^a prevention effect$/g, 'anEffect'],
   [/\(adventure\)$/g, 'adventure'], [/^Both \(fused\)/g, 'both'],
 ];
 const changeWords = (label: string): string => (spanish() ? CHANGES.reduce((s, [re, key]) => s.replace(re, (_, n) => tw(`sa.order.${key}`, { n: typeof n === 'string' ? n : '' })), label) : label);

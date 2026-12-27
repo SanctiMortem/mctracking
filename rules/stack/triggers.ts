@@ -643,7 +643,7 @@ function additionalTimes(ev: GameEvent, listener: Listener, all: Listener[], dou
   for (const p of all) {
     if (p.zone !== 'battlefield' || p.controller !== listener.controller || !p.behaviour) continue;
     for (const f of p.face !== undefined ? [p.behaviour.faces[p.face]].filter(Boolean) : p.behaviour.faces) for (const a of f.abilities) {
-      if (a.kind !== 'replacement' || a.effect.kind !== 'multiply' || a.effect.what !== 'triggers' || !works(a, p)) continue;
+      if (a.kind !== 'replacement' || a.effect.kind !== 'multiply' || a.effect.what !== 'triggers' || a.condition !== undefined || !works(a, p)) continue;
       const e = a.effect;
       if (e.cause && ![ev, ...same].some((x) => matches(e.cause!, x, { iid: p.iid, controller: p.controller }))) continue;
       // 603.2d: only abilities of the permanents the effect names ("a legendary creature you control") trigger again.

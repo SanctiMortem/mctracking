@@ -36,6 +36,7 @@ import { countersBarred, legendRuleOff, permanentCant, playerCant, ruleSource } 
 import { tick } from './budget';
 import { askKey, word } from '../stack/ask';
 import { ageOf, carryMarks, fillMarks, sameMarks, stepOf } from '../stack/parts';
+import { wouldReplace } from './replaceTable';
 import { ascended, grantedListeners } from './keywordAbilities';
 import { enchantSpec } from './catalog';
 import { fitsObject } from './objects';
@@ -857,6 +858,7 @@ export function settle(
     // 715.3a: as a Saga enters, its controller puts a lore counter on it.
     for (const iid of entered) if (isSaga(first.table, iid)) entry.push({ type: 'counter', seat: first.table.cards[iid].controller, iid, kind: 'lore', delta: 1 });
     for (const e of overlayOut) overlay = applyOverlay(overlay, e);
+    const applied = overlayOut.length;
     // A delayed trigger about tokens this resolution made ("sacrifice it at the next end step").
     for (const dl of overlay.delayed ?? []) {
       if (!dl.bindCreated) continue;
@@ -879,6 +881,9 @@ export function settle(
     const second = entry.length || marks.length
       ? applyTableEvents(first.table, [...marks, ...(entry.length ? replaceEvents(entry, { ...rctx, view: { table: first.table, overlay }, entering: entered }) : [])], overlay, overlay.memory, behaviourOf)
       : { table: first.table, happened: [] };
+    // (What replaced the counters and life of entering has more to do.)
+    for (const e of overlayOut.slice(applied)) overlay = applyOverlay(overlay, e);
+    out.notes.push(...wouldReplace([...first.happened, ...second.happened], { table: before, overlay }, behaviourOf));
     // 614.1d, 614.6: told to enter tapped, and something has it enter untapped: it never was tapped, so neither is said.
     for (const e of entry) if (e.type === 'tap' && !e.tapped) for (const iid of e.iids) neverTapped(iid);
     isFirstBatch = false;

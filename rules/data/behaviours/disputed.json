@@ -236,12 +236,6 @@
    "missing": "protection from colours outside commander's identity"
   },
   {
-   "oracleId": "aa286dd5-aa19-446d-9003-684d81eb57ca",
-   "name": "Laboratory Maniac",
-   "batch": "top-022",
-   "missing": "replacement that applies only under a condition (empty library)"
-  },
-  {
    "oracleId": "b01e698b-608a-4fc7-8073-b01d044743ec",
    "name": "Thespian's Stage",
    "batch": "top-022",
@@ -1236,12 +1230,6 @@
    "name": "Yasharn, Implacable Earth",
    "batch": "seams-001",
    "missing": "costs that can't be paid (life, sacrificing nonland permanents)"
-  },
-  {
-   "oracleId": "e55104e2-4900-48de-b288-d3e6abd5e09e",
-   "name": "Sigarda, Host of Herons",
-   "batch": "seams-001",
-   "missing": "can't be made to sacrifice by opponents' spells and abilities"
   },
   {
    "oracleId": "3715e8b8-31df-499b-8a91-1bcd1199d6eb",

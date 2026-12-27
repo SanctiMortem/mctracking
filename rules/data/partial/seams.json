@@ -69,23 +69,6 @@
     }
    ]
   },
-  "aa286dd5-aa19-446d-9003-684d81eb57ca": {
-   "name": "Laboratory Maniac",
-   "faces": [
-    {
-     "name": "Laboratory Maniac",
-     "abilities": [
-      {
-       "kind": "replacement",
-       "effect": {
-        "kind": "unparsed",
-        "text": "drawing from an empty library: you win instead"
-       }
-      }
-     ]
-    }
-   ]
-  },
   "009240f3-b7f8-4cbe-a3e9-974da66fb62c": {
    "name": "Soul-Scar Mage",
    "faces": [
@@ -548,33 +531,6 @@
        "effect": {
         "kind": "unparsed",
         "text": "no player can pay life or sacrifice nonland permanents to cast spells or activate abilities"
-       }
-      }
-     ]
-    }
-   ]
-  },
-  "e55104e2-4900-48de-b288-d3e6abd5e09e": {
-   "name": "Sigarda, Host of Herons",
-   "faces": [
-    {
-     "name": "Sigarda, Host of Herons",
-     "abilities": [
-      {
-       "kind": "keyword",
-       "name": "flying",
-       "rule": "702.9"
-      },
-      {
-       "kind": "keyword",
-       "name": "hexproof",
-       "rule": "702.11"
-      },
-      {
-       "kind": "static",
-       "effect": {
-        "kind": "unparsed",
-        "text": "opponents' spells and abilities can't make you sacrifice permanents"
        }
       }
      ]

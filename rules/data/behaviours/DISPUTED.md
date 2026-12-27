@@ -6,7 +6,7 @@ Written by `rules/scripts/council.ts accept`; the data is `disputed.json`. Do no
 
 The two writers read the card differently and the rulings did not settle it. Pick A or B (or neither).
 
-## Blocked on vocabulary (222)
+## Blocked on vocabulary (209)
 
 The schema cannot describe these yet. Each line names what is missing; cards that share a gap are fixed together by extending `rules/behaviour/types.ts`.
 
@@ -155,7 +155,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Chatterfang, Squirrel General** — replacement adding extra tokens of another kind
 - **Urabrask // The Great Work** — replacement effect lasting a turn (exile instead of graveyard)
 - **Walk-In Closet // Forgotten Cellar** — replacement effect lasting a turn (to graveyard: exile instead)
-- **Laboratory Maniac** — replacement that applies only under a condition (empty library)
 - **Jace, Wielder of Mysteries** — replacement with a condition (draw from empty library)
 - **Mantle of the Ancients** — returned attached to a permanent
 - **Gift of Immortality** — returned attached to a permanent
@@ -216,7 +215,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Curse of Vengeance** — enchanted player in a cast trigger; the event of a player losing the game
 - **Capital Punishment** — voting, and counts of the votes (701.38)
 - **Yasharn, Implacable Earth** — costs that can't be paid (life, sacrificing nonland permanents)
-- **Sigarda, Host of Herons** — can't be made to sacrifice by opponents' spells and abilities
 - **Experimental Frenzy** — can't play lands from one zone only (the hand)
 - **Dire Fleet Daredevil** — a card allowed to be cast later is exiled instead of going to a graveyard
 - **Ethereal Valkyrie** — an effect that makes a card foretold, with its own foretell cost

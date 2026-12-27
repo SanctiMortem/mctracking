@@ -358,7 +358,7 @@ export type TableEvent =
        */
       faceDown?: boolean;
     }
-  | { type: 'mill'; seat: SeatId; count: number }
+  | { type: 'mill'; seat: SeatId; count: number; /** The count is what replacement effects already made of it (614.1a): not changed again. */ asked?: true }
   | {
       type: 'tap'; seat: SeatId; iids: string[]; tapped: boolean;
       /** Rules engine: tapped to pay mana (a mana ability, 605), so "whenever … is tapped for mana" triggers. */

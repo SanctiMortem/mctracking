@@ -1706,6 +1706,83 @@
      ]
     }
    ]
+  },
+  "aa286dd5-aa19-446d-9003-684d81eb57ca": {
+   "name": "Laboratory Maniac",
+   "typeLine": "Creature — Human Wizard",
+   "faces": [
+    {
+     "name": "Laboratory Maniac",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "instead",
+        "event": {
+         "on": "draws",
+         "who": "you"
+        },
+        "effects": [
+         {
+          "kind": "win_game",
+          "who": "you"
+         }
+        ]
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "countOf": {
+          "quantifier": "each",
+          "noun": "card",
+          "zone": "library",
+          "controller": "you"
+         }
+        },
+        "op": "==",
+        "right": 0
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "e55104e2-4900-48de-b288-d3e6abd5e09e": {
+   "name": "Sigarda, Host of Herons",
+   "typeLine": "Legendary Creature — Angel",
+   "faces": [
+    {
+     "name": "Sigarda, Host of Herons",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "hexproof",
+       "rule": "702.11"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "each",
+         "noun": "permanent",
+         "controller": "you"
+        },
+        "action": "be_sacrificed",
+        "by": {
+         "quantifier": "each",
+         "controller": "opponent"
+        }
+       }
+      }
+     ]
+    }
+   ]
   }
  }
 }

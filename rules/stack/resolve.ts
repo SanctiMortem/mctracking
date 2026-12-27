@@ -682,6 +682,8 @@ export interface ResolveContext {
    */
   /** What this player may do instead of each card they would draw (614.11). */
   drawInstead?: (seat: SeatId) => DrawInstead | null;
+  /** How many cards this seat mills when told to mill `n` ("twice that many instead"); null: something else happens instead. */
+  millCount?: (seat: SeatId, n: number) => number | null;
   castCost?: (seat: SeatId, iid: string, exclude: string[], alt?: CastFor, face?: 1) => { why: string } | { cost: string | null; cover: 'covered' | 'unsure' | 'no'; life: number };
   /** This resolution began earlier and goes on (an answer came in, or mana was made for it): what is checked only as it begins (608.2b, 603.4) isn't checked again. */
   begun?: boolean;
@@ -2160,7 +2162,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       return (createdOk || effectKind === 'becomes') && zone === 'battlefield' && madeSoFar.length ? [...there, ...madeFitting(spec, me).filter((x) => !there.includes(x))] : there;
     }
     if (['a', 'chosen', 'another', 'up_to', 'one_or_more', 'any_number'].includes(spec.quantifier)) {
-      const among = pool.filter((iid) => fits(iid, { ...spec, zone }, chooser) && !(spec.quantifier === 'another' && iid === item.source.iid) && !(verb === 'sacrifice' && ctx.rules?.cantSacrifice(iid)));
+      const among = pool.filter((iid) => fits(iid, { ...spec, zone }, chooser) && !(spec.quantifier === 'another' && iid === item.source.iid) && !(verb === 'sacrifice' && ctx.rules?.cantSacrifice(iid, me)));
       // "up to X, where X is …": the number worked out now.
       // ("Sacrifice X lands": a count of X is the spell's X, 107.3.)
       const computed = spec.countAmount !== undefined ? amount(spec.countAmount) : spec.count === 'X' ? amount('X') : undefined;
@@ -2686,7 +2688,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (n === null) return null;
     if (self) {
       const iids = objects(spec, -1, seat) ?? [];
-      return { among: iids.filter((x) => (c.kind !== 'sacrifice' || (table.cards[x].controller === seat && !ctx.rules?.cantSacrifice(x))) && (c.kind !== 'discard' || zoneNow(x) === 'hand')), n: Math.max(1, iids.length) };
+      return { among: iids.filter((x) => (c.kind !== 'sacrifice' || (table.cards[x].controller === seat && !ctx.rules?.cantSacrifice(x, me))) && (c.kind !== 'discard' || zoneNow(x) === 'hand')), n: Math.max(1, iids.length) };
     }
     // (601.2a: a spell's own card waits where it was cast from; 608.2c: the cards this item just drew are there to discard.)
     if (c.kind === 'discard' || c.kind === 'reveal' || (c.kind === 'exile' && spec?.zone && spec.zone !== 'battlefield')) {
@@ -2699,7 +2701,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       && !(spec!.quantifier === 'another' && x === item.source.iid)
       && fits(x, { ...spec!, quantifier: 'a', controller: 'you', ...(spec!.is ? { is: spec!.is.filter((y) => y !== 'untapped' && y !== 'tapped') } : {}) }, seat)
       && !(spec!.is?.includes('untapped') && tappedNow(x)) && !(spec!.is?.includes('tapped') && !tappedNow(x)));
-    if (c.kind === 'sacrifice') return { among: field.filter((x) => !ctx.rules?.cantSacrifice(x)), n };
+    if (c.kind === 'sacrifice') return { among: field.filter((x) => !ctx.rules?.cantSacrifice(x, me)), n };
     if (c.kind === 'tap_other') return { among: field.filter((x) => !tappedNow(x)), n };
     if (c.kind === 'untap_other') return { among: field.filter((x) => tappedNow(x)), n };
     return { among: field, n };
@@ -2974,7 +2976,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       // (Discarding a whole hand can always be done, a hand of no cards included: only a counted discard needs a card.)
       const able = first.kind === 'discard'
         ? first.amount === 'hand' || cardsIn(doer[0], 'hand').length > 0
-        : first.kind !== 'sacrifice' || ['this', 'that', 'each', 'another_each'].includes(first.what.quantifier) || table.players.flatMap((p) => p.zones.battlefield).some((x) => zoneNow(x) === 'battlefield' && (controlNow[x] ?? table.cards[x].controller) === doer[0] && !(first.what.quantifier === 'another' && x === item.source.iid) && !ctx.rules?.cantSacrifice(x) && fits(x, { ...first.what, quantifier: 'a', controller: 'you' }, doer[0]));
+        : first.kind !== 'sacrifice' || ['this', 'that', 'each', 'another_each'].includes(first.what.quantifier) || table.players.flatMap((p) => p.zones.battlefield).some((x) => zoneNow(x) === 'battlefield' && (controlNow[x] ?? table.cards[x].controller) === doer[0] && !(first.what.quantifier === 'another' && x === item.source.iid) && !ctx.rules?.cantSacrifice(x, me) && fits(x, { ...first.what, quantifier: 'a', controller: 'you' }, doer[0]));
       if (!able) return true;
     }
     return nothingFor(first, seat);
@@ -3233,12 +3235,14 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             tally.cards_drawn_this_way += drew; tally.drawnBy[seat] = (tally.drawnBy[seat] ?? 0) + drew; didBy[seat] = drew > 0;
             continue;
           }
-          out.tableEvents.push({ type: e.kind, seat, count: n });
+          // 614.1a, 701.17c: "twice that many instead": the cards milled this way are all of them.
+          const count = (e.kind === 'mill' ? ctx.millCount?.(seat, n) : null) ?? n;
+          out.tableEvents.push({ type: e.kind, seat, count, ...(count !== n ? { asked: true as const } : {}) });
           // Later effects of this item see the drawn / milled cards where they went (Growth Spiral).
-          for (const iid of library[seat].slice(0, n)) { moved[iid] = e.kind === 'draw' ? 'hand' : 'graveyard'; if (e.kind === 'draw') drawnNow.add(iid); }
-          if (e.kind === 'mill') milled.push(...library[seat].slice(0, n).filter((x) => !table.cards[x]?.isToken));
-          library[seat] = library[seat].slice(n);
-          if (e.kind === 'draw') { tally.cards_drawn_this_way += n; tally.drawnBy[seat] = (tally.drawnBy[seat] ?? 0) + n; didBy[seat] = n > 0; }
+          for (const iid of library[seat].slice(0, count)) { moved[iid] = e.kind === 'draw' ? 'hand' : 'graveyard'; if (e.kind === 'draw') drawnNow.add(iid); }
+          if (e.kind === 'mill') milled.push(...library[seat].slice(0, count).filter((x) => !table.cards[x]?.isToken));
+          library[seat] = library[seat].slice(count);
+          if (e.kind === 'draw') { tally.cards_drawn_this_way += count; tally.drawnBy[seat] = (tally.drawnBy[seat] ?? 0) + count; didBy[seat] = count > 0; }
         }
         // "… from among the cards milled this way": those cards are what this item acted on (608.2c).
         if (milled.length) lastAffected = milled;
@@ -3398,7 +3402,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             : objects(spec, i, seat, 'sacrifice');
           if (iids === null) { manual(`${seatName(seat)} sacrifices ${describeSpec(e.what)}`); continue; }
           // Its controller as this item's own effects left it ("exchange control …, then sacrifice that creature").
-          const mine = iids.filter((iid) => (controlNow[iid] ?? table.cards[iid].controller) === seat && !ctx.rules?.cantSacrifice(iid));
+          const mine = iids.filter((iid) => (controlNow[iid] ?? table.cards[iid].controller) === seat && !ctx.rules?.cantSacrifice(iid, me));
           // 701.21a: "sacrifice it" by a player who no longer controls it (a blitzed creature someone took): nothing happens.
           if (keep) for (const iid of iids) if (!mine.includes(iid) && zoneNow(iid) === 'battlefield' && (controlNow[iid] ?? table.cards[iid].controller) !== seat) out.manual.push(`${publicName(table, iid)}: ${seatName(seat)} doesn't control it, so the engine doesn't sacrifice it (701.21a)`);
           // Marked as sacrificed (701.21), for "whenever you sacrifice …".
@@ -3441,7 +3445,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             if (total && picked.length) checkTotal(picked, total);
             picked.forEach((x) => kept.add(x));
           }
-          const lose = mine.filter((iid) => !kept.has(iid) && !ctx.rules?.cantSacrifice(iid));
+          const lose = mine.filter((iid) => !kept.has(iid) && !ctx.rules?.cantSacrifice(iid, me));
           gone.push(...lose);
           if (mine.length) before.push({ who: seatName(seat), chose: [...kept].map((x) => publicName(table, x)) });
           didBy[seat] = lose.length > 0;
@@ -5639,7 +5643,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const a = at(`t${i}`), b = at(`u${i}`);
         tally.did = false;
         if (!a || !b) return;
-        if (!ctx.rules?.cantSacrifice(a)) { moveEach([a], 'graveyard', undefined, { sacrifice: true }); tally.sacrificed_this_way = (tally.sacrificed_this_way ?? 0) + 1; }
+        if (!ctx.rules?.cantSacrifice(a, me)) { moveEach([a], 'graveyard', undefined, { sacrifice: true }); tally.sacrificed_this_way = (tally.sacrificed_this_way ?? 0) + 1; }
         toBattlefield([b], {}, i);
         tally.did = true;
         lastAffected = [b];
