@@ -1367,7 +1367,7 @@
       "next": "Hold next priority (once, then back to your setting)",
       "nextHint": "Stops for you once, even if the game would pass",
       "could": "Hold when I could answer",
-      "couldHint": "Stops at any priority, in every step, where you have a spell or ability you could use, with the mana for it. The others may guess from the pause that you have an answer",
+      "couldHint": "Stops at any priority, in every step, where you have a spell or ability you could use, with the mana for it. The others can read it: a pause means you have an answer, no pause means you don't. To give nothing away, use “Hold every priority”",
       "all": "Hold every priority",
       "allHint": "Stops at every priority, also after you pass, until you pick another setting here",
       "allPausedHint": "On, but paused while this turn passes. It stops for you again after it",

@@ -22,7 +22,9 @@ const args = process.argv.slice(2), opt = (k: string) => { const i = args.indexO
 export interface Unplayed { name: string; key: string; what: string; instructions: string[] }
 
 const done = new Set<string>();
-const hook: typeof watch.effect = (item, e) => { done.add(`${item.source.name} ${JSON.stringify(e)}`); };
+// (What a delayed or a "when you do" trigger does runs under "Card (when you do)"; "you may … unless they pay" runs with the "may" moved inside.)
+const same = (e: { kind: string }) => JSON.stringify(e.kind === 'unless_pays' ? { ...e, effects: undefined } : e);
+const hook: typeof watch.effect = (item, e) => { done.add(`${item.source.name} ${same(e)}`); done.add(`${item.source.name.replace(/ \([^()]*\)$/, '')} ${same(e)}`); };
 const play = (f: () => void) => { watch.effect = hook; f(); };
 for (const r of rounds()) for (const i of readKey(r)) play(() => playItem(i.id));
 for (const d of seamScenes()) play(() => playScene(d));
@@ -38,7 +40,7 @@ for (const n of names) {
   cards++;
   const known = [n, ...n.split(' // '), ...b.faces.map((f) => f.name)];
   b.faces.forEach((f, k) => f.abilities.forEach((a, j) => {
-    const l = instructions(a), missed = l.filter((e) => !known.some((w) => done.has(`${w} ${JSON.stringify(e)}`)));
+    const l = instructions(a), missed = l.filter((e) => !known.some((w) => done.has(`${w} ${same(e)}`)));
     all += l.length; played += l.length - missed.length;
     if (missed.length) left.push({ name: n, key: `${k}.${j}`, what: a.kind === 'triggered' ? `triggered: ${a.event.on}` : a.kind, instructions: missed.map((e) => e.kind) });
   }));

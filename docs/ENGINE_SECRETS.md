@@ -47,4 +47,20 @@ A fourth check needs no second play: nothing that belongs to a card (name, cost,
 
 ## The id of a card
 
-A card's id stands for its place in the table, and everybody sees it. Ids are dealt in a random order at the start, a card that goes into a library gets a new one, and what the check compares leaves ids out, for the same card has the same id in both plays by its nature.
+What other seats are sent of a card they can't see, zone by zone (`visibility` in `game/view.ts`):
+
+| Zone | Its id is sent | |
+|---|---|---|
+| Hand, library | no: a placeholder with its place | also for a face-down spell on the stack, whose card waits in the hand |
+| Face down on the battlefield, face down in exile | **yes** | it has to be pointed at |
+
+- **Dealt at the start:** in a random order since 27 December, for tables made from then on. A table that was open before keeps its old ids until it ends. A table is given up after 14 days without a move, so one that is played has no limit. The ids of an open table can't be dealt again safely: the saved state, the undo steps, the event log and every phone name cards by them.
+- **From a public zone into a hand or a library:** the card gets a new id (400.7, `remint` in `game/core.ts`).
+- **From a hand or a library to face down: the id stays, and that is a leak that is open.** The new id is the next number in a row everybody can count: a creature returned to its owner's hand becomes c33, and the card played face down next turn is c33. The same for a card another player saw while it was looked at or revealed. Rare (a face-down card is needed), and only somebody who reads the data sees it. Two ways to close it:
+
+| | What it touches | For | Against |
+|---|---|---|---|
+| A new id as a card goes face down out of a hidden zone | `game/core.ts`; every place in the engine that goes on naming that card in the same resolution (manifest, cloak, morph, hideaway, foretell, "exiled with"); a flag for new tables, since old event logs would come out with other ids | one id for everybody | wide, and tables already open keep the leak |
+| **An alias in what each seat is sent** (recommended) | `viewFor` and `redact` in `game/view.ts`; the place where the table server takes a player's action, to turn the alias back; the log's ids; a secret per table that is never sent, to make aliases from | the true state, undo, saved games and the engine stay as they are; helps open tables too | every path to and from a phone has to go through it, and a miss is a card that can't be tapped |
+
+The every-secret check leaves ids out: with another card in the same place the id is the same in both plays. A test on ids has to go with the repair.

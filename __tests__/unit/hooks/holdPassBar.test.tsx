@@ -88,7 +88,7 @@ it('Hold when I could answer: picked in the same control, shown for as long as i
   expect(screen.getByTestId('pass-setting-name').props.children).toBe('If I can answer');
   expect(screen.getByText(/Holding when you could answer/)).toBeTruthy();
   fireEvent.press(screen.getByTestId('pass-setting'));
-  expect(screen.getByText(/may guess from the pause/)).toBeTruthy();
+  expect(screen.getByText(/no pause means you don/)).toBeTruthy();
   fireEvent.press(screen.getByLabelText('Pass until something targets me (default)'));
   expect(g.snap.holdCould).toBeUndefined();
 });

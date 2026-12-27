@@ -1586,7 +1586,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   const readsLibrary = (e: Effect): boolean => READS_LIBRARY.has(e.kind)
     || ((e.kind === 'reveal' || e.kind === 'look_at') && (e.what === 'top_of_library' || (typeof e.what === 'object' && e.what.zone === 'library')))
     || ((e.kind === 'move' || e.kind === 'exile' || e.kind === 'cast_free') && ((e as { from?: string }).from === 'library' || (e as { what?: ObjectSpec }).what?.zone === 'library'));
-  const shuffleNow = () => {
+  const shuffleNow = (last = false) => {
     if (!ctx.shuffle || !ctx.answers) return;
     for (const seat of new Set((out.shuffles ?? []).map((x) => x.seat))) {
       // 903.9b: whether a commander goes there at all is settled before that library is shuffled.
@@ -1637,6 +1637,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       const tops = (out.shuffles ?? []).flatMap((x) => (x.seat === seat ? x.thenTop ?? [] : [])).filter((x) => library[seat].includes(x));
       if (tops.length) order = [...tops, ...order.filter((x) => !tops.includes(x))];
       out.tableEvents.push({ type: 'shuffle', seat, order: [...order] });
+      // (Told as it is done. In the middle of a resolution the card keeps its place in the order instead: moved, it would be a new object to what comes next, 400.7.)
+      if (last && tops.length) out.tableEvents.push({ type: 'move', seat, iids: tops, to: 'library', where: 'top' });
       library[seat] = [...order];
       out.shuffles = (out.shuffles ?? []).filter((x) => x.seat !== seat);
     }
@@ -6339,7 +6341,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (!optionalDeclined) run(item.effects, true);
     // 608.2n: all of it is done before the spell itself is put into the graveyard.
     if (ctx.overlay?.delayed?.some((dl) => dl.atOnce)) { catchUp(); backAtOnce(); }
-    if (out.shuffles?.length) shuffleNow();
+    if (out.shuffles?.length) shuffleNow(true);
     // 607.2a: what a permanent's ability exiled stays linked to that permanent while both stay where they are.
     const src = item.source.iid;
     const held = exiledNow.filter((x) => zoneNow(x) === 'exile');

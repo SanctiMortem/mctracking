@@ -1367,7 +1367,7 @@
       "next": "Retener la próxima prioridad (una vez, luego vuelve a tu ajuste)",
       "nextHint": "Para por ti una vez, aunque el juego pasaría",
       "could": "Retener cuando podría responder",
-      "couldHint": "Para en cualquier prioridad, en cada paso, donde tengas un hechizo o habilidad que podrías usar, con el maná para pagarlo. Por la pausa, los demás pueden adivinar que tienes una respuesta",
+      "couldHint": "Para en cualquier prioridad, en cada paso, donde tengas un hechizo o habilidad que podrías usar, con el maná para pagarlo. Los demás pueden leerlo: si hay pausa, tienes una respuesta; si no la hay, no la tienes. Para no dar pistas, usa “Retener cada prioridad”",
       "all": "Retener cada prioridad",
       "allHint": "Para en cada prioridad, también después de pasar, hasta que elijas otro ajuste aquí",
       "allPausedHint": "Activado, pero en pausa mientras pasa este turno. Después vuelve a parar por ti",

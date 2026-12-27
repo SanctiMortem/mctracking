@@ -295,6 +295,24 @@ They come down to three mistakes, and each runs across several classes. That is 
 | Which cards are spells on the stack is one question, `onStackCards`, without those that left it in this resolution (601.2a) | Six places had their own answer, and three forgot the ones that had left | wrong result |
 | A spell that ends with a shuffle goes to the graveyard after it (608.2n) | The log put the spell first | text |
 
+### The 23 scenes a record can't say, and the words it would need
+
+Each is named in `rules/scripts/seams/uncovered.ts`. The engine says "do it by hand" when such a card comes into play: not a wrong result, but not played either. Nine additions to the record language would cover them all; the first three cover twelve.
+
+| What the record language needs | Scenes |
+|---|---|
+| **Another recipient for damage**: "that damage is dealt to … instead", to an object or a player, for a turn or while a permanent stays, the excess too (614.9, 120.4a), and damage replaced by counters | S-RZ-33, S-RZ-34, S-DM-12, S-DM-13, S-DM-23 |
+| **Three events**: "you lose control of it", "a player loses the game", "enchanted player loses the game" (603.7a, 603.10d) | S-DM-15, S-CZ-29, S-PL-14, S-PL-15, S-PL-19 |
+| **Replacements that look at the cause**: a discard by what caused it, one instruction to draw two or more | S-RZ-24, S-RZ-28 |
+| **Prohibitions with a scope**: costs nobody may pay, a number of spells each turn, no lands from the hand only | S-CC-13, S-CC-40, S-CC-35 |
+| **Under another player's control as it enters**, for a turn (616.1b); "as this enters" doing something to other permanents (614.1c) | S-RZ-21, S-CP-36 |
+| **Switching power and toughness**, layer 7d (613.4d) | S-LY-02 |
+| **"Shares a card type with"** in a description | S-PL-28 |
+| **What happens to a card cast by permission** (exiled instead of a graveyard); foretelling by an effect at its own cost (702.143d) | S-CC-36, S-CC-39 |
+| **Voting (701.38) and controlling a player while they search (724.5)**: a procedure each | S-PL-32, S-CC-24 |
+
+S-ND8-21 came off the list: the engine trades the two blockers itself since R9-138.
+
 ### The two newest decks, by cause (tests in `newDeckFaults.test.ts`; the scenes are files 11 to 18)
 
 194 scenes for the 125 cards only the Seven of Nine and Daredevil decks have (1,088 facts, every one written before play with the official rulings; a second judge, who saw only the questions, gave the same answer to 1,087). First play: 162 of 194 as expected. Of the other 32, 27 were the script's way of paying or answering (one of them, S-ND2-24, hid a fault that showed once it was mended), two were an expectation of ours with a sum wrong (see below), one is a card left by hand (S-ND8-21), and two were faults: the first three rows here. Two fresh judges then read all 194 transcripts for what the checks can't see and found the other three.
