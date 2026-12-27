@@ -1,0 +1,1857 @@
+[
+ {
+  "id": "R8a-004",
+  "status": "ok",
+  "setup": "Two players, 40 life each, your turn, precombat main phase, stack empty, no land played yet. You: 4 Forest and 4 Mountain, all untapped; hand: Goblin Anarchomancer, Sol Ring. Your commander Toph, Hardheaded Teacher is in the command zone and has been cast from there exactly once before. Your graveyard holds only a Lab Bear (no instant or sorcery). Opp: no permanents that matter.",
+  "play": [
+   "You cast Goblin Anarchomancer from hand, tapping 1 Mountain and 1 Forest. It resolves.",
+   "You cast Toph from the command zone (second cast from there), tapping 3 Mountain and 2 Forest. She resolves.",
+   "Toph's enter ability: no legal target in your graveyard.",
+   "You cast Sol Ring, tapping the last untapped Forest. Toph's cast ability targets that same tapped Forest. Let everything resolve."
+  ],
+  "expect": [
+   {
+    "what": "Goblin Anarchomancer itself costs the full {R}{G}: it is not on the battlefield yet, and there is no generic part to reduce anyway.",
+    "rule": "113.6, 118.7a"
+   },
+   {
+    "what": "Toph's total cost is {3}{R}{G} (five mana): 2 generic + 2 commander tax - 1. Being both red and green reduces it once, not twice; the tax is added before the reduction.",
+    "rule": "601.2f, 903.8, 118.7a"
+   },
+   {
+    "what": "Toph's enter ability needs an instant or sorcery card in your graveyard as target; there is none, so it leaves the stack and you are never asked to discard.",
+    "rule": "603.3d"
+   },
+   {
+    "what": "Sol Ring is colourless, so it costs the full {1}; it cannot be cast for nothing.",
+    "rule": "105.2c, 601.2f"
+   },
+   {
+    "what": "Casting Toph did not trigger her own cast ability; casting Sol Ring did, once. That ability resolves before Sol Ring: the Forest is a 1/1 land creature with haste, one +1/+1 counter, still tapped.",
+    "rule": "113.6, 603.3, 701.66a"
+   }
+  ]
+ },
+ {
+  "id": "R8a-008",
+  "status": "ok",
+  "setup": "Two players, 40 life each, your turn, precombat main phase, stack empty, no land played yet. You: exactly 2 untapped Mountain; hand: Lightning Axe, Fiery Temper. Opp: Lab Dragon (5/5), no other creature.",
+  "play": [
+   "You cast Lightning Axe on Lab Dragon. For the additional cost you choose to discard; you discard Fiery Temper and tap one Mountain.",
+   "Fiery Temper's madness ability goes on the stack above the Axe. It resolves; you cast Fiery Temper for its madness cost with the second Mountain, target Opp.",
+   "Both players pass until the stack is empty."
+  ],
+  "expect": [
+   {
+    "what": "Total mana for Lightning Axe is {R}; the discard replaces the {5} part. With two lands the {5} way is not payable, so the discard is the only way to cast it.",
+    "rule": "118.8, 601.2b, 601.2f, 601.2h"
+   },
+   {
+    "what": "The discarded Fiery Temper goes to exile, not to the graveyard, and the additional cost still counts as paid.",
+    "rule": "702.35a"
+   },
+   {
+    "what": "You are asked whether to cast Fiery Temper; its cost is {R} instead of {1}{R}{R}.",
+    "rule": "702.35a, 702.35b, 118.9"
+   },
+   {
+    "what": "Fiery Temper resolves before Lightning Axe: Opp goes to 37 while Lab Dragon is still on the battlefield with no damage.",
+    "rule": "405.5, 608.2g"
+   },
+   {
+    "what": "Then Lightning Axe deals 5 damage to Lab Dragon and it dies. At the end both your cards are in your graveyard and both Mountains are tapped.",
+    "rule": "120.3e, 704.5g, 608.2n"
+   }
+  ]
+ },
+ {
+  "id": "R8a-012",
+  "status": "ok",
+  "setup": "Two players, 40 life each, your turn, precombat main phase, stack empty, no land played yet. You: Heliod, the Radiant Dawn (front face up, there since your last turn), 3 Plains and 1 Forest untapped; hand: Bala Ged Recovery; graveyard: Lab Shrine. Opp: 6 Islands, no creatures; hand: 2 Lab Rite.",
+  "play": [
+   "Your main phase: you activate Heliod's transform ability, tapping the 3 Plains and paying 2 life for the Phyrexian symbol. It resolves. You do nothing else; end your turn.",
+   "Opp's turn: Opp draws for the turn, then casts Lab Rite (resolves, one card), then the second Lab Rite (resolves, one card).",
+   "Opp passes priority with an empty stack in the main phase. You cast Bala Ged Recovery (front face) on Lab Shrine, tapping only the Forest. It resolves."
+  ],
+  "expect": [
+   {
+    "what": "The transform costs {3} plus 2 life: you are at 38. It can only be activated at sorcery speed.",
+    "rule": "107.4f, 602.5d"
+   },
+   {
+    "what": "Heliod is now the 4/6 back face, the same object; nothing returns from the graveyard from transforming, since it did not enter.",
+    "rule": "701.27a, 701.27c"
+   },
+   {
+    "what": "During Opp's turn the sorcery can be cast although it is not your main phase.",
+    "rule": "601.3, 601.3b"
+   },
+   {
+    "what": "Opp has drawn three cards this turn (draw step and two Lab Rites), so the reduction is 3; the cost {2}{G} becomes exactly {G}, not free: the coloured part is untouched.",
+    "rule": "118.7a, 601.2f"
+   },
+   {
+    "what": "Lab Shrine is in your hand, Bala Ged Recovery in your graveyard; as a spell its mana value was still 3.",
+    "rule": "608.2n, 202.3"
+   }
+  ]
+ },
+ {
+  "id": "R8a-016",
+  "status": "ok",
+  "setup": "Two players, 40 life each, your turn, precombat main phase, stack empty, no land played yet. You: Inti, Seneschal of the Sun, 3 untapped Mountain; hand: Cathartic Reunion, Fiery Temper, Lab Ox (nothing else). Library from the top: Mountain, Lab Bear, Lab Elf, Lab Relic, then others. Opp: no creatures.",
+  "play": [
+   "You cast Cathartic Reunion, tapping 2 Mountain and discarding Fiery Temper and Lab Ox.",
+   "Two abilities have triggered. You put Inti's discard ability on the stack first and Fiery Temper's madness ability above it.",
+   "The madness ability resolves: you cast Fiery Temper with the last Mountain, target Opp. It resolves.",
+   "Inti's ability resolves. Then Cathartic Reunion resolves.",
+   "You play the exiled Mountain as your land for the turn."
+  ],
+  "expect": [
+   {
+    "what": "Inti's discard ability triggers exactly once for the two cards discarded together, although one of them went to exile through madness.",
+    "rule": "603.2c, 702.35a"
+   },
+   {
+    "what": "You choose the order of the two triggers; both are above Cathartic Reunion.",
+    "rule": "603.3b"
+   },
+   {
+    "what": "Fiery Temper costs {R} and brings Opp to 37 before you have drawn any card.",
+    "rule": "702.35a, 702.35b"
+   },
+   {
+    "what": "Inti's ability exiles the first Mountain; Cathartic Reunion then draws Lab Bear, Lab Elf and Lab Relic (not the Mountain). Your hand is exactly these three.",
+    "rule": "608.2c, 121.1"
+   },
+   {
+    "what": "The exiled Mountain may be played this turn; it uses up your one land play. Lab Ox and, after resolving, Fiery Temper and Cathartic Reunion are in your graveyard.",
+    "rule": "305.2, 116.2a, 608.2n"
+   }
+  ]
+ },
+ {
+  "id": "R8a-020",
+  "status": "ok",
+  "setup": "Two players, 40 life each, your turn, precombat main phase, stack empty, no land played yet. You: Lab Elf and Lab Ox (both able to attack), 2 Forest and 2 Mountain untapped; hand: Michelangelo, Improviser, Forest A, Forest B. Opp: Lab Bear untapped.",
+  "play": [
+   "You attack Opp with Lab Elf and Lab Ox. Opp blocks Lab Ox with Lab Bear; Lab Elf is unblocked.",
+   "Declare blockers step: you cast Michelangelo for the sneak cost with all four lands, returning Lab Elf to hand. It resolves.",
+   "Combat damage. Michelangelo's ability: you put Lab Elf and Forest A from hand onto the battlefield.",
+   "Postcombat main phase: you play Forest B."
+  ],
+  "expect": [
+   {
+    "what": "The mana paid is {2}{G}{G}, but the only two green sources are the two Forests: this is payable (2 Mountain for the generic part). The blocked Lab Ox cannot be the creature returned; only Lab Elf can.",
+    "rule": "702.190a, 118.9, 601.2h"
+   },
+   {
+    "what": "Michelangelo enters tapped and attacking Opp and counts as unblocked; no attack trigger or new block is possible.",
+    "rule": "702.190b, 508.4d, 508.4"
+   },
+   {
+    "what": "Combat damage: Michelangelo deals 4 to Opp (36). Lab Ox and Lab Bear fight as blocked: Bear dies, Ox survives with 2 damage.",
+    "rule": "510.1b, 510.1c, 704.5g"
+   },
+   {
+    "what": "You are asked for a creature card and/or a land card; both may be chosen. Lab Elf and Forest A enter untapped, Lab Elf not attacking.",
+    "rule": "608.2d, 110.5b"
+   },
+   {
+    "what": "Forest A was put, not played: Forest B can still be played this turn.",
+    "rule": "305.4, 305.2a"
+   }
+  ]
+ },
+ {
+  "id": "R8a-024",
+  "status": "ok",
+  "setup": "Four players (You, Opp, Cara, Dani in turn order), 40 life each. Your turn, precombat main phase. You: Yedora, Grave Gardener, 4 untapped Forest; hand: Ainok Survivalist. Opp: a Swamp-based mana supply, hand: Lab Kill. Cara: Lab Relic. Dani: Lab Shrine.",
+  "play": [
+   "You cast Ainok Survivalist face down with its megamorph ability, tapping 3 Forest. It resolves.",
+   "Opp casts Lab Kill on the face-down creature. It resolves.",
+   "Yedora's ability resolves; you choose to return the card.",
+   "With an empty stack and priority you turn the face-down permanent face up for its megamorph cost, tapping the fourth Forest and the face-down permanent itself for {G} each.",
+   "Its turned-face-up ability targets Cara's Lab Relic; it resolves."
+  ],
+  "expect": [
+   {
+    "what": "The face-down spell costs {3} generic and is a 2/2 without name, colour or creature type.",
+    "rule": "702.37b, 702.37c, 708.4"
+   },
+   {
+    "what": "When it dies it is revealed as Ainok Survivalist; Yedora triggers (nontoken, another creature) and asks you whether to return it. It comes back under your control face down, untapped, as a Forest land that is no creature.",
+    "rule": "708.9, 603.10a, 708.2, 708.3"
+   },
+   {
+    "what": "The face-down Forest can be tapped for {G} at once: it is not a creature, so having just arrived does not matter.",
+    "rule": "302.6, 605.3a"
+   },
+   {
+    "what": "Turning it up costs {1}{G}, uses no stack and cannot be answered; the source tapped for mana may be the very permanent being turned up.",
+    "rule": "702.37e, 116.2b"
+   },
+   {
+    "what": "Face up it is a creature again with one +1/+1 counter: 3/2, still tapped, no longer a Forest.",
+    "rule": "702.37b, 708.8, 614.1e"
+   },
+   {
+    "what": "The ability may target Cara's Lab Relic or Dani's Lab Shrine (any opponent's); Lab Relic is destroyed.",
+    "rule": "603.3d, 701.8a"
+   }
+  ]
+ },
+ {
+  "id": "R8a-028",
+  "status": "ok",
+  "setup": "Two players, 40 life each. Opp's turn, precombat main phase. You: Lab Dragon A and Lab Dragon B (5/5 each), one untapped Forest, untapped Mosswort Bridge with Rishkar's Expertise exiled face down by its hideaway; hand empty. Library from the top: Bolt Bend, then four Forest, then others. Opp: Lab Bear; hand: Lab Kill.",
+  "play": [
+   "Opp casts Lab Kill on Lab Dragon A.",
+   "In response you activate Mosswort Bridge's last ability ({G} from the Forest, tap the Bridge).",
+   "It resolves: you play Rishkar's Expertise for free. Rishkar's Expertise resolves: you draw, then cast Bolt Bend from hand for free, target: the spell Lab Kill.",
+   "Bolt Bend resolves: you change the target to Lab Bear. Lab Kill resolves."
+  ],
+  "expect": [
+   {
+    "what": "Total power is 5+5 = 10, so the Bridge lets you cast the sorcery during Opp's turn, with Opp's spell on the stack. The only mana you pay in the whole sequence is {G}.",
+    "rule": "608.2g, 118.9"
+   },
+   {
+    "what": "Rishkar's Expertise draws 5 cards (greatest single power, not the total of 10).",
+    "rule": "608.2h"
+   },
+   {
+    "what": "Bolt Bend, drawn by this very spell, may be cast while the Expertise is still resolving: its mana value is 4 although it costs nothing here.",
+    "rule": "608.2g, 202.3"
+   },
+   {
+    "what": "Rishkar's Expertise is in your graveyard before Bolt Bend resolves; the new target is chosen only when Bolt Bend resolves, and must be a legal other target.",
+    "rule": "608.2n, 115.7a"
+   },
+   {
+    "what": "Lab Bear is destroyed; both Lab Dragons survive. You end with 4 Forest in hand.",
+    "rule": "608.2b, 701.8a"
+   }
+  ]
+ },
+ {
+  "id": "R8a-032",
+  "status": "ok",
+  "setup": "Two players, 40 life each, your turn, precombat main phase, stack empty, no land played yet. You: Beast Whisperer, Elvish Warmaster and Llanowar Elves (all there since last turn, untapped), 1 untapped Forest; hand: Elvish Mystic, Fyndhorn Elves, Vitalize. Opp: nothing that matters.",
+  "play": [
+   "You tap Llanowar Elves for {G} and cast Elvish Mystic. Let everything resolve.",
+   "You tap the Forest for {G} and cast Vitalize. It resolves.",
+   "You tap Llanowar Elves again for {G} and cast Fyndhorn Elves. Let everything resolve."
+  ],
+  "expect": [
+   {
+    "what": "Beast Whisperer draws a card for Elvish Mystic before Mystic resolves, and again for Fyndhorn Elves; none for Vitalize. Two cards in total.",
+    "rule": "601.2i, 603.3"
+   },
+   {
+    "what": "Elvish Warmaster triggers when Elvish Mystic enters and creates one 1/1 green Elf Warrior token.",
+    "rule": "603.6a, 111.3"
+   },
+   {
+    "what": "Neither the token entering nor Fyndhorn Elves later in the turn triggers Elvish Warmaster again: exactly one token this turn.",
+    "rule": "603.2, 603.2c"
+   },
+   {
+    "what": "Vitalize untaps Llanowar Elves, so it makes mana a second time this turn.",
+    "rule": "605.3a, 605.3b"
+   },
+   {
+    "what": "Elvish Mystic, though untapped, cannot be tapped for mana this turn (no haste, arrived this turn).",
+    "rule": "302.6"
+   }
+  ]
+ },
+ {
+  "id": "R8a-036",
+  "status": "ok",
+  "setup": "Four players (You, Opp, Cara, Dani in turn order), 40 life each except Dani, who is at 2. Your turn, precombat main phase. You: Terror of the Peaks, 5 untapped Mountain; hand: Karlach, Fury of Avernus. Opp, Cara and Dani each: enough untapped lands and one Lab Kill in hand; no creatures.",
+  "play": [
+   "You cast Karlach with the five lands; it resolves and enters. Terror of the Peaks triggers, target Opp.",
+   "With the trigger on the stack Opp casts Lab Kill on Karlach; it resolves.",
+   "Dani tries to cast Lab Kill on Terror of the Peaks.",
+   "Cara casts Lab Kill on Terror of the Peaks; it resolves. Then the trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "One trigger, controlled by you, with one target of any kind; it is put on the stack when Karlach enters.",
+    "rule": "603.6a, 603.3d"
+   },
+   {
+    "what": "Opp pays no life for Lab Kill on Karlach (only spells aimed at Terror of the Peaks cost more): Opp still at 40.",
+    "rule": "601.2f"
+   },
+   {
+    "what": "Dani's cast is refused: with 2 life the additional 3 life cannot be paid; Dani stays at 2 and keeps the card.",
+    "rule": "119.4, 601.2h, 118.8"
+   },
+   {
+    "what": "Cara's Lab Kill costs an additional 3 life: Cara is at 37, and Terror of the Peaks dies.",
+    "rule": "118.8, 119.4"
+   },
+   {
+    "what": "The trigger still resolves with both creatures gone: 5 damage (Karlach's last power) to Opp, who is at 35.",
+    "rule": "113.7a, 608.2h"
+   }
+  ]
+ },
+ {
+  "id": "R8a-040",
+  "status": "ok",
+  "setup": "Two players, 40 life each. Opp's turn, precombat main phase. You: Dragonback Assault, Averna, the Chaos Bloom (4/2), 5 untapped Island; hand: Forceful Denial. Library from the top: Forest, Goldspan Dragon, Island, Temur Ascendancy, then others. Opp: hand Lab Wrath, enough lands, no creatures.",
+  "play": [
+   "Opp casts Lab Wrath.",
+   "You cast Forceful Denial for {3}{U}{U}, target Lab Wrath. Cascade goes on the stack above it and resolves.",
+   "During the cascade you put the exiled Island onto the battlefield with Averna, then you cast Temur Ascendancy for free.",
+   "Let the rest of the stack resolve."
+  ],
+  "expect": [
+   {
+    "what": "Cascade exiles Forest, Goldspan Dragon, Island and Temur Ascendancy: Goldspan Dragon (mana value 5) is not less than 5, so it does not stop the search.",
+    "rule": "702.85a, 202.3"
+   },
+   {
+    "what": "After the last card is exiled and before you decide about casting, you are asked for one land among the exiled cards (Forest or Island); the Island enters tapped.",
+    "rule": "702.85b"
+   },
+   {
+    "what": "Landfall of Dragonback Assault triggers during the cascade and is put on the stack after it, above Temur Ascendancy: the 4/4 flying red Dragon token arrives first.",
+    "rule": "603.3, 608.2g"
+   },
+   {
+    "what": "Temur Ascendancy is not on the battlefield when the Dragon enters, so you are not offered a card for it.",
+    "rule": "603.6a, 603.2"
+   },
+   {
+    "what": "Forest and Goldspan Dragon go to the bottom of your library. Lab Wrath is countered, Averna and the Dragon survive.",
+    "rule": "702.85a, 701.6a"
+   }
+  ]
+ },
+ {
+  "id": "R8a-044",
+  "status": "ok",
+  "setup": "Two players, 40 life each, your turn, precombat main phase, stack empty, no land played yet. You: Meren of Clan Nel Toth and Llanowar Elves (both able to attack), 5 untapped Swamp; hand: Archpriest of Shadows; graveyard: Terror of the Peaks. You have no experience counters. Opp: Lab Ox untapped, nothing else.",
+  "play": [
+   "You cast Archpriest of Shadows; backup targets Meren and resolves.",
+   "You attack Opp with Meren and Llanowar Elves. Opp blocks Llanowar Elves with Lab Ox.",
+   "Combat damage. You put the granted return ability on the stack first (target Terror of the Peaks) and Meren's experience ability above it; both resolve.",
+   "Your end step: Meren's ability targets Llanowar Elves in your graveyard. It resolves; Terror of the Peaks triggers, target Opp."
+  ],
+  "expect": [
+   {
+    "what": "Meren gets one +1/+1 counter (4/5) and until end of turn deathtouch and the combat damage return ability, not backup itself. Archpriest gets no counter and stays 4/4.",
+    "rule": "702.165a, 702.165d"
+   },
+   {
+    "what": "Meren's 4 combat damage brings Opp to 36 and triggers the granted ability; its target is chosen after Llanowar Elves is already in the graveyard, so either card may be picked.",
+    "rule": "510.3a, 603.3d"
+   },
+   {
+    "what": "Llanowar Elves dying gives you exactly one experience counter.",
+    "rule": "603.10a, 122.1"
+   },
+   {
+    "what": "Terror of the Peaks returns to the battlefield, not attacking.",
+    "rule": "508.4, 110.5b"
+   },
+   {
+    "what": "At the end step Llanowar Elves has mana value 1, not more than your one counter: it returns to the battlefield; you may not choose your hand instead.",
+    "rule": "608.2h, 608.2c, 202.3"
+   },
+   {
+    "what": "Terror of the Peaks then deals 1 damage to Opp: Opp ends at 35.",
+    "rule": "603.6a, 608.2h"
+   }
+  ]
+ },
+ {
+  "id": "R8a-048",
+  "status": "ok",
+  "setup": "Two players, 40 life each, your turn, precombat main phase, stack empty, no land played yet. You: Kaalia of the Vast, Lab Ox and Lab Bear (all able to attack); hand: Aurelia, the Law Above. Opp: three Lab Bears that came in on Opp's last turn, all untapped.",
+  "play": [
+   "You attack Opp with Kaalia, Lab Ox and Lab Bear. Kaalia triggers; you put Aurelia onto the battlefield tapped and attacking Opp.",
+   "Opp does not block. Combat damage. End your turn with nothing else.",
+   "Opp's turn: Opp attacks you with all three Lab Bears. You do not block. Let everything resolve."
+  ],
+  "expect": [
+   {
+    "what": "You are asked whether to put an Angel, Demon or Dragon creature card in; Aurelia costs no mana.",
+    "rule": "608.2d"
+   },
+   {
+    "what": "Aurelia does not trigger on your turn: three creatures attacked, but she was not on the battlefield when they were declared; you draw nothing from her.",
+    "rule": "508.2a, 603.2, 508.4"
+   },
+   {
+    "what": "Combat damage is 2+3+2+4 = 11: Opp is at 29.",
+    "rule": "510.1b, 510.2"
+   },
+   {
+    "what": "Aurelia entered tapped despite vigilance and stays tapped during Opp's turn, like your other attackers: no blocker is available.",
+    "rule": "702.20b, 509.1a, 502.3"
+   },
+   {
+    "what": "On Opp's turn Aurelia triggers once for Opp's attack with three creatures and you (not Opp) draw one card; the ability for five attackers does not trigger. You are at 34.",
+    "rule": "508.3c, 603.2"
+   }
+  ]
+ },
+ {
+  "id": "R8a-052",
+  "status": "ok",
+  "setup": "Three players (You, Opp, Cara in turn order), 40 life each. Your turn begins (untap step). You: Balance of Terror with one lore counter, Temple of Plenty, Sam Kirk, Xenoanthropologist, enough lands; library top: Lab Relic (after your draw for the turn), then others. Opp: Spectral Sailor in hand, Islands. Cara: Riptide Turtle in hand, Islands.",
+  "play": [
+   "Your precombat main phase: Balance of Terror gets its second lore counter; chapter II targets Temple of Plenty and resolves.",
+   "Opp casts Spectral Sailor during your main phase. Let everything resolve.",
+   "Your end step: Temple of Plenty returns. Its scry: you put the card on the bottom.",
+   "Opp's and Cara's turns pass without any action.",
+   "Your next turn, precombat main phase: third lore counter; chapter III targets Sam Kirk and resolves.",
+   "Cara casts Riptide Turtle during your main phase. Let everything resolve. Then your end step."
+  ],
+  "expect": [
+   {
+    "what": "The lore counter comes at the start of the main phase without using the stack; only the chapter ability can be answered. Chapter II may take no target.",
+    "rule": "715.3c, 715.2b, 115.6"
+   },
+   {
+    "what": "Sam Kirk triggers for Opp's creature spell on your turn; you have one Clue before Spectral Sailor resolves.",
+    "rule": "603.2, 603.3, 701.16a"
+   },
+   {
+    "what": "Temple of Plenty is back at the beginning of the end step of the same turn, tapped, and triggers scry 1 for you (the looked-at card may stay or go to the bottom).",
+    "rule": "603.7, 614.1d, 603.6a, 701.22a"
+   },
+   {
+    "what": "After chapter III has left the stack Balance of Terror is sacrificed, before Cara can cast anything with an empty stack.",
+    "rule": "715.4, 704.5s"
+   },
+   {
+    "what": "Cara's Riptide Turtle gives no Clue, because Sam Kirk is in exile: you have exactly one Clue in total.",
+    "rule": "113.6, 603.2"
+   },
+   {
+    "what": "Sam Kirk still returns under your control at the beginning of that end step, although Balance of Terror is already in the graveyard.",
+    "rule": "603.7a, 603.7c, 113.7a"
+   }
+  ]
+ },
+ {
+  "id": "R8a-056",
+  "status": "ok",
+  "setup": "Two players, 40 life each, your turn, precombat main phase, stack empty, no land played yet. You: your commander Skullbriar, the Walking Grave (1/1, no counters) and Lab Bear (both able to attack), Branching Evolution, 1 Swamp and 1 Forest untapped; hand: Vraska Joins Up. Opp: Lab Dragon untapped; hand: Lab Kill with lands for it.",
+  "play": [
+   "You cast Vraska Joins Up; it resolves and its enter ability resolves.",
+   "You attack Opp with Skullbriar and Lab Bear. Lab Dragon blocks Lab Bear.",
+   "Combat damage; let all triggers resolve.",
+   "Postcombat main phase: Opp casts Lab Kill on Skullbriar. You put Skullbriar into the command zone."
+  ],
+  "expect": [
+   {
+    "what": "Skullbriar and Lab Bear get one deathtouch counter each, not two: Branching Evolution doubles only +1/+1 counters.",
+    "rule": "614.1a, 122.1b"
+   },
+   {
+    "what": "Lab Bear (deathtouch from the counter) deals 2 to Lab Dragon and both die.",
+    "rule": "702.2b, 704.5h, 704.5g"
+   },
+   {
+    "what": "Skullbriar deals 1 to Opp (39). You draw exactly one card: only the legendary creature that hit a player counts.",
+    "rule": "510.1b, 603.2"
+   },
+   {
+    "what": "Skullbriar's own trigger puts one +1/+1 counter, doubled to two: 3/3.",
+    "rule": "614.1a, 122.6, 613.4c"
+   },
+   {
+    "what": "Destroyed, Skullbriar goes to the graveyard; you are asked about the command zone. In the command zone it still has both +1/+1 counters and the deathtouch counter (3/3); they are not doubled again.",
+    "rule": "903.9a, 122.2, 122.1a"
+   }
+  ]
+ },
+ {
+  "id": "R8a-060",
+  "status": "ok",
+  "setup": "Two players, 40 life each. Your upkeep begins. You: Tombstone Stairwell (cast last turn, no age counters), Sephiroth, Fabled SOLDIER (front face), 2 untapped Swamp; graveyard: Lab Ox, Lab Bear. Opp: no creatures; graveyard: Lab Elf, Lab Dragon.",
+  "play": [
+   "Two upkeep triggers of Tombstone Stairwell: you put the token ability on the stack first and cumulative upkeep above it.",
+   "Cumulative upkeep resolves; you pay {1}{B} with both Swamps. Then the token ability resolves.",
+   "You do not attack and do nothing else. Your end step: Tombstone Stairwell's ability resolves.",
+   "Every Sephiroth trigger targets Opp; let them all resolve."
+  ],
+  "expect": [
+   {
+    "what": "The upkeep costs one {1}{B} for one age counter; you are asked and keep the enchantment.",
+    "rule": "702.24a"
+   },
+   {
+    "what": "Each player gets as many Tombspawn as creature cards in the own graveyard: you control two, Opp controls two (Opp's are Opp's).",
+    "rule": "111.2, 608.2f"
+   },
+   {
+    "what": "At the end step all four tokens are destroyed together, also Opp's; Sephiroth triggers four times.",
+    "rule": "603.2c, 700.4"
+   },
+   {
+    "what": "Four times Opp loses 1 and you gain 1: Opp 36, you 44.",
+    "rule": "119.3"
+   },
+   {
+    "what": "During the fourth resolution Sephiroth transforms into the 5/5 flying Sephiroth, One-Winged Angel, and you get the emblem at that moment.",
+    "rule": "701.27a, 701.27i, 608.2c"
+   },
+   {
+    "what": "The emblem does not see the four deaths that happened before it existed: no fifth life loss.",
+    "rule": "603.2, 603.10"
+   }
+  ]
+ },
+ {
+  "id": "R8a-064",
+  "status": "ok",
+  "setup": "Two players, 40 life each, your turn, precombat main phase, stack empty, no land played yet. You: Ancient Copper Dragon and Goldspan Dragon (both able to attack), 4 untapped Mountain; hand: Spiteful Banditry, Emperor of Bones. Opp: Lab Bear and Lab Elf, nothing else.",
+  "play": [
+   "You cast Spiteful Banditry with X = 2, tapping four Mountain. It resolves; its enter ability resolves; let triggers resolve.",
+   "You attack Opp with both Dragons; Goldspan Dragon's trigger resolves.",
+   "Combat damage. Ancient Copper Dragon's trigger: the d20 shows 7.",
+   "Postcombat main phase: you tap and sacrifice one Treasure, choosing black, and cast Emperor of Bones with that mana."
+  ],
+  "expect": [
+   {
+    "what": "Banditry costs {2}{R}{R} and deals 2 to every creature, yours too: Goldspan (4/4) and Ancient Copper Dragon (6/5) survive with 2 damage; Lab Bear and Lab Elf die at once.",
+    "rule": "107.3a, 120.3e, 704.5g"
+   },
+   {
+    "what": "Two creatures dying together give one Treasure, not two.",
+    "rule": "603.2c"
+   },
+   {
+    "what": "Goldspan Dragon's attack gives another Treasure.",
+    "rule": "508.3a"
+   },
+   {
+    "what": "Combat damage 6+4: Opp is at 30; the die then creates exactly 7 Treasures, so you have 9.",
+    "rule": "510.2, 706.2"
+   },
+   {
+    "what": "One Treasure gives two mana of one colour ({B}{B}) and pays all of {1}{B}; 8 Treasures remain. The two mana cannot be of two different colours.",
+    "rule": "613.1f, 111.10a, 605.3b"
+   }
+  ]
+ },
+ {
+  "id": "R8a-068",
+  "status": "ok",
+  "setup": "Two players, 40 life each. Opp's turn, precombat main phase. You: Watcher of the Spheres (2/2), 4 untapped Island; hand: Glen Elendra Guardian. Opp: Lab Wrath in hand with lands for it.",
+  "play": [
+   "Opp casts Lab Wrath.",
+   "In response you cast Glen Elendra Guardian, tapping 2 Island. It resolves; Watcher's trigger resolves.",
+   "You activate the Guardian's ability with the other 2 Island, removing its -1/-1 counter, target Lab Wrath. It resolves."
+  ],
+  "expect": [
+   {
+    "what": "The Guardian has flash and flying: it costs {1}{U}, one less.",
+    "rule": "118.7a, 601.2f"
+   },
+   {
+    "what": "It enters as a 2/3 with one -1/-1 counter.",
+    "rule": "614.1c, 122.1a"
+   },
+   {
+    "what": "Watcher of the Spheres becomes 3/3 until end of turn; the Guardian itself gets nothing.",
+    "rule": "603.6a, 613.4c"
+   },
+   {
+    "what": "The ability costs the full {1}{U} (it is no spell) and may be used at once, since it has no tap symbol; the counter leaves as a cost, so the Guardian is 3/4 already in response.",
+    "rule": "602.2b, 302.6, 601.2h"
+   },
+   {
+    "what": "Lab Wrath is countered, both your creatures survive, and Opp (its controller) draws a card, not you.",
+    "rule": "701.6a, 608.2c"
+   }
+  ]
+ },
+ {
+  "id": "R8a-072",
+  "status": "ok",
+  "setup": "Two players, 40 life each, your turn, precombat main phase, stack empty, no land played yet. You: The Earth Crystal (untapped), Lab Bear, 7 untapped Forest; hand: Mossborn Hydra, Forest. Opp: nothing that matters.",
+  "play": [
+   "You cast Mossborn Hydra, tapping 2 Forest. It resolves.",
+   "You play the Forest; landfall resolves.",
+   "You activate The Earth Crystal ({4}{G}{G} from six Forest, tap it), targets Mossborn Hydra and Lab Bear, one counter each. It resolves."
+  ],
+  "expect": [
+   {
+    "what": "The Hydra costs {1}{G}.",
+    "rule": "118.7a, 601.2f"
+   },
+   {
+    "what": "It enters with two +1/+1 counters (one doubled) as a 2/2 and does not die.",
+    "rule": "614.12, 122.6, 614.16"
+   },
+   {
+    "what": "Landfall: doubling means putting two more, which The Earth Crystal makes four: six counters, 6/6 (not 4).",
+    "rule": "701.10e, 614.1a, 122.6"
+   },
+   {
+    "what": "The division one and one is announced on activation; each target may not get zero.",
+    "rule": "601.2d, 602.2b"
+   },
+   {
+    "what": "Each single counter becomes two: the Hydra ends 8/8, Lab Bear 4/4.",
+    "rule": "614.1a, 616.1"
+   }
+  ]
+ },
+ {
+  "id": "R8a-076",
+  "status": "ok",
+  "setup": "Two players, 40 life each, your turn, precombat main phase, stack empty, no land played yet. You: Asceticism, Goreclaw, Terror of Qal Sisma (4/3) and Lab Ox (both able to attack), 2 untapped Forest. Opp: Lab Dragon untapped; hand: Lab Kill with lands for it.",
+  "play": [
+   "You attack Opp with Goreclaw and Lab Ox; Goreclaw's trigger resolves.",
+   "Opp tries to cast Lab Kill on Goreclaw.",
+   "Opp blocks Goreclaw with Lab Dragon; Lab Ox is unblocked.",
+   "Declare blockers step: you activate Asceticism ({1}{G}) on Goreclaw; it resolves.",
+   "Combat damage: Goreclaw assigns all 5 to Lab Dragon."
+  ],
+  "expect": [
+   {
+    "what": "Goreclaw becomes 5/4 with trample; Lab Ox (power 3 when the trigger resolves) gets nothing.",
+    "rule": "608.2h, 611.2c"
+   },
+   {
+    "what": "Lab Kill on Goreclaw is refused: hexproof.",
+    "rule": "702.11b, 601.2c"
+   },
+   {
+    "what": "You may target your own hexproof Goreclaw with Asceticism; regeneration only sets up a shield, Goreclaw stays in combat for now.",
+    "rule": "702.11b, 701.19a, 701.19c"
+   },
+   {
+    "what": "Lab Dragon is dealt 5 and dies; 0 tramples over. Lab Ox deals 3: Opp is at 37.",
+    "rule": "702.19b, 704.5g, 510.1b"
+   },
+   {
+    "what": "Goreclaw has lethal damage (5 on toughness 4) but regenerates: it stays on the battlefield tapped, without damage, removed from combat; the shield is used up.",
+    "rule": "701.19a, 704.5g, 614.6"
+   }
+  ]
+ },
+ {
+  "id": "R8a-080",
+  "status": "ok",
+  "setup": "Four players (You, Opp, Cara, Dani in turn order), 40 life each. Your turn, precombat main phase. You: Bramblewood Paragon, Leyline of Abundance, Llanowar Elves (untapped, there since last turn), 9 untapped Forest; hand: Elvish Warmaster, Elvish Mystic.",
+  "play": [
+   "You tap Llanowar Elves for mana and cast Elvish Warmaster with that mana only. It resolves.",
+   "You cast Elvish Mystic with one Forest. It resolves; Elvish Warmaster's trigger resolves.",
+   "You activate Leyline of Abundance ({6}{G}{G}) with the other eight Forest. It resolves."
+  ],
+  "expect": [
+   {
+    "what": "Llanowar Elves gives {G}{G} (one of it from Leyline, without using the stack), enough for the whole {1}{G}.",
+    "rule": "605.1b, 605.4a, 106.12a"
+   },
+   {
+    "what": "Elvish Warmaster is a Warrior and enters with one +1/+1 counter: 3/3 with trample.",
+    "rule": "614.12, 614.1c, 613.1f"
+   },
+   {
+    "what": "Elvish Mystic (no Warrior) enters as a plain 1/1; the Elf Warrior token enters with a counter: 2/2 with trample.",
+    "rule": "614.12, 111.3"
+   },
+   {
+    "what": "Leyline's ability puts exactly one counter on each creature; the Paragon adds none, since nobody is entering: Paragon 3/3, Llanowar Elves 2/2, Warmaster 4/4, Mystic 2/2, token 3/3.",
+    "rule": "122.6, 614.12, 613.4c"
+   },
+   {
+    "what": "Now all five have trample, including the Paragon itself.",
+    "rule": "604.1, 613.1f"
+   }
+  ]
+ },
+ {
+  "id": "R8a-084",
+  "status": "ok",
+  "setup": "Two players, 40 life each, your turn, precombat main phase, stack empty, no land played yet. You: Valgavoth's Lair (green chosen earlier), Temple of Plenty, 2 Island, all untapped; hand: Estrid's Invocation, Forest. Opp: nothing that matters.",
+  "play": [
+   "You cast Estrid's Invocation, tapping both Islands and Valgavoth's Lair. As it enters you have it copy Valgavoth's Lair and choose white.",
+   "You play the Forest. End your turn; Opp's turn passes without action.",
+   "Your next upkeep: the Invocation's ability triggers; you exile it and it returns; again you copy Valgavoth's Lair, now choosing blue."
+  ],
+  "expect": [
+   {
+    "what": "You are asked whether to copy an enchantment; Valgavoth's Lair may be chosen (an enchantment and a land), Temple of Plenty may not (a land only).",
+    "rule": "614.12a, 707.2"
+   },
+   {
+    "what": "The copy applies first, then its own effects: it enters tapped and asks for a colour. The colour is a new choice (white), not the original's green.",
+    "rule": "616.1c, 614.12, 707.2"
+   },
+   {
+    "what": "It is a hexproof enchantment land with mana ability for white; becoming a land this way was no land play, so the Forest can still be played.",
+    "rule": "305.4, 305.2a"
+   },
+   {
+    "what": "The copy has the added upkeep ability; the original Lair does not.",
+    "rule": "707.9a"
+   },
+   {
+    "what": "After the upkeep return it is a new object: tapped again (the untap step is over) and set to blue. You could also have had it copy nothing.",
+    "rule": "400.7, 614.1d, 614.12a"
+   }
+  ]
+ },
+ {
+  "id": "R8a-088",
+  "status": "ok",
+  "setup": "Two players, 40 life each, your turn, precombat main phase, stack empty, no land played yet. You: Bloodletter of Aclazotz and Lord of the Void (both able to attack); hand: Bojuka Bog. Opp: no creatures; graveyard: Lab Dragon; library top seven: Lab Rite, Lab Ox, Forest, Lab Elf, Lab Relic, Lab Bolt, Forest.",
+  "play": [
+   "You play Bojuka Bog; its ability targets Opp.",
+   "You attack Opp with both creatures. Combat damage.",
+   "Lord of the Void's trigger resolves: you choose Lab Ox."
+  ],
+  "expect": [
+   {
+    "what": "Bojuka Bog enters tapped and exiles Lab Dragon.",
+    "rule": "614.1d, 603.6a"
+   },
+   {
+    "what": "Combat damage is 2+7 = 9, and the life lost is doubled: Opp goes from 40 to 22.",
+    "rule": "120.3a, 120.4c, 614.1a"
+   },
+   {
+    "what": "Lord of the Void's trigger exiles all seven cards, then you must put one creature card from among them in: Lab Ox or Lab Elf, your choice; doing nothing is not allowed.",
+    "rule": "608.2c, 608.2d"
+   },
+   {
+    "what": "Lab Dragon, though in exile, may not be chosen: it is not among those seven.",
+    "rule": "607.2a, 608.2c"
+   },
+   {
+    "what": "Lab Ox is under your control, untapped and not attacking; the other six cards stay in exile.",
+    "rule": "110.2, 110.5b"
+   }
+  ]
+ },
+ {
+  "id": "R8a-092",
+  "status": "ok",
+  "setup": "Two players, 40 life each, your turn, precombat main phase, stack empty, no land played yet. You: Dauthi Voidwalker and Lab Elf (both able to attack), 1 Island, 2 Swamp, 2 Mountain untapped; hand: Sakashima's Student, Bloodsoaked Insight. Opp: no creatures; library top three: Llanowar Elves, Forest, Lab Dragon.",
+  "play": [
+   "You attack Opp with Dauthi Voidwalker and Lab Elf; no blocks.",
+   "Declare blockers step: you use ninjutsu of Sakashima's Student (Island + Swamp), returning Lab Elf. It resolves; the Student copies Dauthi Voidwalker.",
+   "Combat damage.",
+   "Postcombat main phase: you cast Bloodsoaked Insight (front face) with Swamp + Mountain, target Opp. It resolves.",
+   "You play the exiled Forest and cast the exiled Llanowar Elves with the last Mountain."
+  ],
+  "expect": [
+   {
+    "what": "The Student enters tapped and attacking Opp as a 3/2 Dauthi Voidwalker with shadow that is Dauthi, Rogue and Ninja.",
+    "rule": "702.49a, 702.49c, 707.9b, 616.1c"
+   },
+   {
+    "what": "Combat damage 3+3: Opp is at 34. Lab Elf is in your hand and dealt nothing.",
+    "rule": "510.1b, 508.4d"
+   },
+   {
+    "what": "Bloodsoaked Insight costs two hybrid mana ({B/R}{B/R}): Opp lost 6 life, but only the 5 generic can be reduced.",
+    "rule": "118.7a, 601.2f"
+   },
+   {
+    "what": "The three cards are exiled without void counters, so neither Voidwalker can offer them for free. Bloodsoaked Insight goes to your graveyard: the Voidwalkers look only at opponents' graveyards.",
+    "rule": "614.1a, 122.1"
+   },
+   {
+    "what": "Forest is playable as your one land; Llanowar Elves is a cast for {G} payable with red mana and comes in under your control. Lab Dragon stays exiled and may be cast until the end of your next turn.",
+    "rule": "305.2, 609.4b, 608.3a, 611.2a"
+   }
+  ]
+ },
+ {
+  "id": "R8a-096",
+  "status": "ok",
+  "setup": "Two players, 40 life each, your turn, precombat main phase, stack empty, no land played yet. You: your commander Arcades, the Strategist (3/5, able to attack), Lab Ox (3/3), 3 Island and 1 Plains untapped; hand: Plagon, Lord of the Beach. Opp: no creatures; hand: Lab Bolt, Swords to Plowshares, with lands for both.",
+  "play": [
+   "You cast Plagon with the 3 Island; it resolves, its ability triggers.",
+   "In response Opp casts Lab Bolt on Lab Ox. Both resolve.",
+   "You activate Plagon's ability with the Plains, target Arcades; it resolves.",
+   "You attack Opp with Arcades alone. Combat damage.",
+   "Postcombat main phase: Opp casts Swords to Plowshares on Arcades. You put Arcades into the command zone."
+  ],
+  "expect": [
+   {
+    "what": "Plagon's ability draws exactly 2 cards: Arcades (3/5) and Plagon itself (0/3). Lab Ox with 1 damage is still 3/3 and does not count.",
+    "rule": "608.2h, 120.6"
+   },
+   {
+    "what": "The hybrid {W/U} is paid with white; Plagon, just arrived, can use the ability since it has no tap symbol.",
+    "rule": "107.4e, 302.6"
+   },
+   {
+    "what": "Arcades, without defender, deals 5 combat damage: Opp is at 35, with 5 commander damage from Arcades.",
+    "rule": "510.1a, 613.11, 903.10a"
+   },
+   {
+    "what": "Arcades' power is still 3 all along: Swords to Plowshares gives you 3 life (43), not 5.",
+    "rule": "608.2h, 613.11"
+   },
+   {
+    "what": "You are asked about the command zone for the exiled commander.",
+    "rule": "903.9a"
+   }
+  ]
+ },
+ {
+  "id": "R8a-100",
+  "status": "ok",
+  "setup": "Two players, 40 life each, your turn, precombat main phase, stack empty, no land played yet. You: Emperor of Bones and Enduring Courage (both able to attack), 2 untapped Swamp; no counters. Opp: no creatures; graveyard: Lab Dragon.",
+  "play": [
+   "You move to combat. Beginning of combat: Emperor of Bones' ability targets Lab Dragon and exiles it.",
+   "Still in the beginning of combat step you activate adapt 2 ({1}{B}). It resolves, then the trigger of Emperor of Bones resolves, then the one of Enduring Courage.",
+   "You attack Opp with Lab Dragon, Emperor of Bones and Enduring Courage. Combat damage.",
+   "Your end step: the delayed ability resolves."
+  ],
+  "expect": [
+   {
+    "what": "Adapt puts two +1/+1 counters: Emperor of Bones is 4/4; the two counters cause one trigger.",
+    "rule": "701.46a, 603.2c"
+   },
+   {
+    "what": "Lab Dragon, Opp's card, enters under your control with a finality counter and haste.",
+    "rule": "110.2, 122.1h, 611.2a"
+   },
+   {
+    "what": "Enduring Courage triggers for it: 7/5 until end of turn.",
+    "rule": "603.6a, 613.4c"
+   },
+   {
+    "what": "The Dragon can attack this turn. Combat damage 7+4+3 = 14: Opp is at 26.",
+    "rule": "702.10b, 510.2"
+   },
+   {
+    "what": "At the beginning of the end step you sacrifice Lab Dragon; because of the finality counter it goes to exile, not to Opp's graveyard, and does not count as having died.",
+    "rule": "603.7b, 122.1h, 614.6, 700.4"
+   }
+  ]
+ },
+ {
+  "id": "R8a-104",
+  "status": "ok",
+  "setup": "Two players, 40 life each, your turn, precombat main phase, stack empty, no land played yet. You: Herd Heirloom, 4 Forest untapped; hand: Evercoat Ursine. Library from the top: Garruk's Uprising, Forest, Forest, Lab Dragon, Forest, Forest, then only Forests. Opp: Lab Elf untapped.",
+  "play": [
+   "You cast Evercoat Ursine with 4 Forest and one mana from Herd Heirloom. It resolves.",
+   "First hideaway: you exile Garruk's Uprising. Second hideaway: you exile Lab Dragon. End your turn; Opp's turn passes without action.",
+   "Your next turn: you draw for the turn. Main phase: you tap Herd Heirloom for its second ability, target Evercoat Ursine; it resolves.",
+   "You attack Opp with Evercoat Ursine; Lab Elf blocks. You assign 1 to Lab Elf and 5 to Opp.",
+   "Two triggers: you let Evercoat Ursine's own ability resolve first and play Garruk's Uprising with it; then the Heirloom draw. Let everything resolve."
+  ],
+  "expect": [
+   {
+    "what": "The Heirloom's mana may be spent here because Evercoat Ursine is a creature spell; total {4}{G}.",
+    "rule": "106.6, 601.2h"
+   },
+   {
+    "what": "Two separate hideaway triggers, each looking at three cards and exiling one face down; the second looks at the next three.",
+    "rule": "702.75a, 603.2"
+   },
+   {
+    "what": "Trample twice is the same as once: 5 damage reach Opp (35), Lab Elf dies.",
+    "rule": "702.19b, 702.19g"
+   },
+   {
+    "what": "Only one of the two exiled cards may be played: Garruk's Uprising is cast for free in the combat damage step, although it is an enchantment. Lab Dragon stays exiled face down.",
+    "rule": "608.2g, 118.9"
+   },
+   {
+    "what": "Garruk's Uprising enters while you control a creature with power 6: you draw 1; the granted ability draws 1. Two cards on that attack.",
+    "rule": "603.4, 603.6a, 510.3a"
+   }
+  ]
+ },
+ {
+  "id": "R8a-108",
+  "status": "ok",
+  "setup": "Two players, 40 life each, your turn, precombat main phase, stack empty, no land played yet. You: Stridehangar Automaton (1/4), your commander Aerid Konstrari in the command zone (never cast), 9 untapped lands: 5 Forest, 4 Mountain. Opp: hand Lab Kill with lands for it.",
+  "play": [
+   "You cast Aerid Konstrari with 2 Mountain and 2 Forest. It resolves; its enter ability resolves.",
+   "You activate Aerid's {6} ability with the other five lands and the new Heartwood token. It resolves.",
+   "Opp casts Lab Kill on Stridehangar Automaton. It resolves."
+  ],
+  "expect": [
+   {
+    "what": "Aerid's enter ability creates one Heartwood token and one 1/1 colourless flying Thopter; the Thopter is 2/2 through the Automaton.",
+    "rule": "614.1a, 111.3, 613.4c"
+   },
+   {
+    "what": "The extra Thopter, itself an artifact token, does not produce another Thopter.",
+    "rule": "614.5"
+   },
+   {
+    "what": "The Heartwood token can be tapped for mana the turn it arrives: it is no creature.",
+    "rule": "302.6, 111.10x"
+   },
+   {
+    "what": "The {6} ability again gives Heartwood + Thopter, and only then counts: Automaton, 2 Heartwood, 2 Thopter = 5 artifacts. Aerid is 10/4 until end of turn.",
+    "rule": "608.2c, 608.2h"
+   },
+   {
+    "what": "After the Automaton dies both Thopters are 1/1 and stay; Aerid stays 10/4, the number is not counted again.",
+    "rule": "611.2d, 604.2, 613.4c"
+   }
+  ]
+ },
+ {
+  "id": "R8a-112",
+  "status": "ok",
+  "setup": "Two players, 40 life each, your turn, precombat main phase, stack empty, no land played yet. You: Hearthhull, the Worldseed with 5 charge counters (untapped, cast this turn and already stationed to 5 this turn by other means), Nissa, Resurgent Animist (3/3, untapped), 1 Forest and 1 Swamp untapped; hand empty. Library from the top: Mountain, Swamp, Lab Bear, Llanowar Elves, then others. Opp: nothing that matters.",
+  "play": [
+   "You station Hearthhull by tapping Nissa. It resolves.",
+   "You activate Hearthhull's {1}, tap, sacrifice-a-land ability: you tap the Forest for the {1} and sacrifice that Forest. Let everything resolve.",
+   "You play the Mountain; Nissa's trigger resolves (you choose green).",
+   "You play the Swamp; Nissa's trigger resolves (you choose green)."
+  ],
+  "expect": [
+   {
+    "what": "Stationing adds 3 counters: 8. Hearthhull is now an artifact creature 6/7 with flying, vigilance and haste; before, with 5, it was no creature.",
+    "rule": "702.184a, 722.2b, 613.1d"
+   },
+   {
+    "what": "Although a creature that arrived this turn, it can pay the tap cost because of its own haste.",
+    "rule": "302.6, 702.10c"
+   },
+   {
+    "what": "The sacrifice triggers its 8+ ability, which resolves before the draw: Opp is at 38, then you draw Mountain and Swamp.",
+    "rule": "603.3, 601.2h, 602.2b"
+   },
+   {
+    "what": "You may play two lands this turn, both succeed; a third is refused.",
+    "rule": "305.2, 305.2b"
+   },
+   {
+    "what": "Nissa (tapped) triggers for each: the first time one mana only; the second time one mana, then Lab Bear and Llanowar Elves are revealed, Llanowar Elves goes to your hand and Lab Bear to the bottom.",
+    "rule": "603.2, 608.2c, 701.20a"
+   }
+  ]
+ },
+ {
+  "id": "R8a-116",
+  "status": "ok",
+  "setup": "Two players, 40 life each, your turn, precombat main phase, stack empty, no land played yet. You: your commander Raph & Mikey, Troublemakers (7/7, able to attack), 3 untapped Forest; hand: Garruk's Uprising. Library from the top: Lab Relic, Forest, Goreclaw, Terror of Qal Sisma, Mountain, then others. Opp: Lab Bear untapped.",
+  "play": [
+   "You cast Garruk's Uprising; it resolves and its enter ability resolves (you draw Lab Relic).",
+   "You attack Opp with Raph & Mikey. Their ability resolves: Forest and Goreclaw are revealed; Goreclaw enters tapped and attacking Opp. Let the draw trigger resolve.",
+   "Opp blocks Goreclaw with Lab Bear. You assign 2 to Lab Bear and 2 to Opp. Combat damage."
+  ],
+  "expect": [
+   {
+    "what": "Garruk's Uprising draws one card on entering, because you control a creature with power 7.",
+    "rule": "603.4, 603.6a"
+   },
+   {
+    "what": "Goreclaw is put in without being cast and triggers Garruk's Uprising (power 4): you draw the Mountain; the Forest went to the bottom before that.",
+    "rule": "603.6a, 608.2c, 603.3"
+   },
+   {
+    "what": "Goreclaw's own attack ability does not trigger, so it stays 4/3; it was never declared as an attacker.",
+    "rule": "508.4, 508.3a"
+   },
+   {
+    "what": "Goreclaw has trample from Garruk's Uprising at once: 2 to Lab Bear, 2 to Opp. With Raph & Mikey's 7 Opp is at 31.",
+    "rule": "613.1f, 702.19b, 510.2"
+   },
+   {
+    "what": "Lab Bear dies; Goreclaw survives with 2 damage on toughness 3. Raph & Mikey have dealt 7 commander damage.",
+    "rule": "704.5g, 903.10a"
+   }
+  ]
+ },
+ {
+  "id": "R8a-120",
+  "status": "ok",
+  "setup": "Two players, 40 life each, your turn, precombat main phase, stack empty, no land played yet. You: Olivia, Opulent Outlaw and Lab Ox (both able to attack), 5 untapped Mountain; hand: Great Train Heist. Opp: no creatures.",
+  "play": [
+   "You attack Opp with Olivia and Lab Ox; no blocks.",
+   "Declare blockers step: you cast Great Train Heist with the first and the third mode, target Opp. It resolves.",
+   "Combat damage; let all triggers resolve.",
+   "Before the second combat phase, in the end of combat step, you try to activate Olivia's {3} ability.",
+   "Second combat phase: you attack Opp again with Olivia and Lab Ox; no blocks. Combat damage; let all triggers resolve."
+  ],
+  "expect": [
+   {
+    "what": "Great Train Heist costs {R} + {2}{R} + {R} = five mana for these two modes.",
+    "rule": "702.172a, 700.2h, 601.2f"
+   },
+   {
+    "what": "Olivia and Lab Ox untap but stay attacking, and still deal their damage in the first combat: Opp 34, you 43.",
+    "rule": "506.4b, 510.2, 702.15b"
+   },
+   {
+    "what": "First combat damage gives three Treasures: two tapped (one per creature, from the Heist) and one untapped (Olivia's ability, once for the outlaws; Lab Ox is no outlaw).",
+    "rule": "603.2c, 603.7b"
+   },
+   {
+    "what": "There is no main phase between the two combats, so Olivia's sorcery-speed ability is refused there.",
+    "rule": "500.8, 602.5d"
+   },
+   {
+    "what": "The second combat repeats everything, the Heist's trigger lasting all turn: Opp 28, you 46, six Treasures, four of them created tapped.",
+    "rule": "603.7b, 500.8, 510.2"
+   }
+  ]
+ },
+ {
+  "id": "R8a-124",
+  "status": "ok",
+  "setup": "Two players, 40 life each, your turn, precombat main phase, stack empty, no land played yet. You: Kodama of the West Tree, Nissa, Vital Force (loyalty 5, not activated this turn), 2 Mountain and 2 Forest (one is Forest A), all untapped; your commander Toph, Greatest Earthbender in the command zone, never cast; library contains at least two basic Forest. Opp: Lab Ox untapped.",
+  "play": [
+   "You cast Toph with all four lands. Her enter ability targets Forest A and resolves.",
+   "You activate Nissa's +1 on Forest A. It resolves.",
+   "You attack Opp with Forest A alone. Lab Ox blocks it.",
+   "First combat damage step: you assign 3 to Lab Ox and 6 to Opp. Kodama's trigger resolves: you fetch a Forest.",
+   "Second combat damage step: you assign all damage to Opp. Kodama's trigger resolves: you fetch a Forest."
+  ],
+  "expect": [
+   {
+    "what": "Four mana were spent on Toph, so earthbend 4: Forest A is a 4/4 land creature with haste, still tapped.",
+    "rule": "701.66a, 400.7d"
+   },
+   {
+    "what": "Nissa goes to 6, untaps Forest A and sets its base size to 5/5 later than the earthbend's 0/0: with four counters it is 9/9.",
+    "rule": "613.4b, 613.7b, 613.4c, 606.4"
+   },
+   {
+    "what": "Forest A has double strike (Toph) and, being modified by its counters, trample (Kodama).",
+    "rule": "613.1f, 702.4b"
+   },
+   {
+    "what": "First step: Lab Ox dies and 6 reach Opp (34). Second step: no blocker left, all 9 go to Opp (25).",
+    "rule": "702.19b, 702.19d, 510.4"
+   },
+   {
+    "what": "Kodama triggers in both damage steps; the first basic land is on the battlefield before the second damage. You have two more lands, both tapped.",
+    "rule": "510.3a, 603.2c, 701.23a"
+   }
+  ]
+ },
+ {
+  "id": "R8a-128",
+  "status": "ok",
+  "setup": "Two players, 40 life each, your turn, precombat main phase, stack empty, no land played yet. You: your commander Tannuk, Steadfast Second, Passionate Archaeologist, 7 untapped Mountain; hand: Drakuseth, Maw of Flames. Opp: Lab Ox and Lab Bear, both tapped.",
+  "play": [
+   "You cast Drakuseth from hand for its warp cost, tapping 3 Mountain. It resolves.",
+   "You attack Opp with Drakuseth alone. Its trigger: 4 damage to Opp, 3 to Lab Ox, 3 to Lab Bear. Combat damage.",
+   "Your end step: Drakuseth is exiled. Opp's turn passes without action.",
+   "Your next turn, main phase: you try to cast Drakuseth from exile for the warp cost, then you cast it for its mana cost with 7 Mountain. Let everything resolve.",
+   "You attack Opp with Drakuseth alone; its trigger: 4 damage to Opp, no other target. No blocks. Combat damage."
+  ],
+  "expect": [
+   {
+    "what": "The first cast costs {2}{R} and comes from hand, so Passionate Archaeologist's granted ability does not trigger.",
+    "rule": "702.185a, 603.2"
+   },
+   {
+    "what": "Drakuseth has haste from Tannuk and attacks at once: Lab Ox and Lab Bear die, Opp goes to 36 and then to 29.",
+    "rule": "702.10b, 120.3e, 704.5g, 510.1b"
+   },
+   {
+    "what": "At the beginning of the end step it is exiled and may be cast only on a later turn.",
+    "rule": "702.185a, 603.7"
+   },
+   {
+    "what": "From exile the warp cost is refused (it works only from hand); Drakuseth costs {4}{R}{R}{R}.",
+    "rule": "702.185a"
+   },
+   {
+    "what": "Casting it from exile triggers Tannuk: 7 damage (the mana value) to Opp before Drakuseth resolves, Opp 22. The source is Tannuk; it is no combat damage, so no commander damage.",
+    "rule": "603.3, 202.3, 903.10a"
+   },
+   {
+    "what": "Second attack: 4 and 7, Opp ends at 11.",
+    "rule": "601.2c, 510.2"
+   }
+  ]
+ },
+ {
+  "id": "R8a-132",
+  "status": "ok",
+  "setup": "Four players (You, Opp, Cara, Dani in turn order), 40 life each. Your turn, precombat main phase. You: Toski, Bearer of Secrets, Skyhunter Skirmisher, Lab Bear, all able to attack. Cara: Lab Ox untapped. Opp and Dani: no creatures.",
+  "play": [
+   "You try to declare an attack with only Skyhunter Skirmisher and Lab Bear.",
+   "You declare: Skyhunter Skirmisher attacks Opp, Toski attacks Cara, Lab Bear attacks Dani. Lab Ox blocks Toski.",
+   "First combat damage step, then second combat damage step; let all triggers resolve."
+  ],
+  "expect": [
+   {
+    "what": "The attack without Toski is illegal and must be declared again; which player Toski attacks is your choice.",
+    "rule": "508.1d, 508.1b"
+   },
+   {
+    "what": "First damage step: only Skyhunter Skirmisher deals damage (Opp 39); you draw one card before the second step.",
+    "rule": "510.4, 702.4b, 510.3a"
+   },
+   {
+    "what": "Second damage step: the Skirmisher again (Opp 38) and Lab Bear (Dani 38) each trigger Toski: two more cards, three in total.",
+    "rule": "603.2c, 510.4"
+   },
+   {
+    "what": "Toski takes 3 damage from Lab Ox and is not destroyed; it gives no card for damage to a creature. Cara stays at 40.",
+    "rule": "702.12b, 510.1c, 704.5g"
+   }
+  ]
+ },
+ {
+  "id": "R8a-136",
+  "status": "ok",
+  "setup": "Two players, 40 life each, your turn, precombat main phase, stack empty, no land played yet. You: Scythecat Cub (2/2, able to attack), 2 untapped Forest; hand: Fabled Passage, Crop Rotation. Library: at least a Forest and a Mountain. Opp: Lab Elf untapped.",
+  "play": [
+   "You play Fabled Passage. The landfall trigger targets Scythecat Cub and resolves.",
+   "You tap and sacrifice Fabled Passage and fetch the Forest. The landfall trigger targets Scythecat Cub and resolves.",
+   "You tap an untapped Forest for {G} and cast Crop Rotation, sacrificing the fetched Forest. It resolves: you fetch the Mountain. The landfall trigger targets Scythecat Cub and resolves.",
+   "You attack Opp with Scythecat Cub. Lab Elf blocks; you assign 1 to Lab Elf and the rest to Opp."
+  ],
+  "expect": [
+   {
+    "what": "First resolution: one +1/+1 counter, 3/3.",
+    "rule": "122.1a, 608.2c"
+   },
+   {
+    "what": "The fetched Forest enters tapped and stays tapped: you control three lands, not four.",
+    "rule": "608.2c, 701.23a"
+   },
+   {
+    "what": "Second resolution: the counters are doubled instead of one added; from one to two, 4/4 (not three counters).",
+    "rule": "701.10e, 608.2c"
+   },
+   {
+    "what": "Third resolution: again just one counter, 5/5. The doubling happens only at exactly the second resolution.",
+    "rule": "608.2c, 122.1a"
+   },
+   {
+    "what": "The Mountain put in by Crop Rotation enters untapped. Trample: 4 damage reach Opp, who is at 36; Lab Elf dies.",
+    "rule": "110.5b, 702.19b, 704.5g"
+   }
+  ]
+ },
+ {
+  "id": "R8a-140",
+  "status": "ok",
+  "setup": "Four players (You, Opp, Cara, Dani in turn order), 40 life each. Your turn, precombat main phase. You: your commander Captain Howler, Sea Scourge (5/4), Lab Ox, Lab Bear, all able to attack, Connecting the Dots (nothing exiled yet), 2 untapped Mountain; hand: Lab Relic, Lab Shrine. Library from the top: Lab Bolt, Island, Lab Elf, Lab Dragon, then others. No opponent has creatures.",
+  "play": [
+   "You attack: Captain Howler attacks Dani, Lab Ox attacks Cara, Lab Bear attacks Opp. Let the triggers resolve.",
+   "Declare blockers step (no blocks): you activate Connecting the Dots ({1}{R}, discard your hand, sacrifice it). Captain Howler's trigger targets Captain Howler.",
+   "Let everything resolve. Combat damage; let everything resolve."
+  ],
+  "expect": [
+   {
+    "what": "Connecting the Dots triggers three times, once per attacking creature, whoever is attacked: three cards exiled face down.",
+    "rule": "508.3a, 603.2c"
+   },
+   {
+    "what": "You may not look at the three exiled cards.",
+    "rule": "406.3"
+   },
+   {
+    "what": "Discarding two cards as the cost triggers Captain Howler once; the ability is above that of Connecting the Dots and gives +4/+0: Howler is 9/4.",
+    "rule": "601.2h, 602.2b, 603.2c, 603.3"
+   },
+   {
+    "what": "Although Connecting the Dots was sacrificed as a cost, Lab Bolt, Island and Lab Elf go to your hand; the discarded cards stay in the graveyard.",
+    "rule": "113.7a, 607.2a, 608.2h"
+   },
+   {
+    "what": "Combat damage: Dani 31, Cara 37, Opp 38. Captain Howler's hit draws you Lab Dragon: hand of exactly four cards.",
+    "rule": "510.2, 603.7b"
+   }
+  ]
+ },
+ {
+  "id": "R8a-144",
+  "status": "ok",
+  "setup": "Four players (You, Opp, Cara, Dani in turn order), 40 life each. Opp's turn, precombat main phase. You: your commander Errant and Giada untapped, 1 Plains and 2 Island untapped; library from the top: Aang, Swift Savior, Island, then others; hand empty. Opp: Lab Dragon and Lab Ox, both able to attack, 2 untapped Mountain. Cara and Dani: no creatures.",
+  "play": [
+   "Opp attacks: Lab Dragon attacks you, Lab Ox attacks Cara.",
+   "Declare attackers step: you cast Aang, Swift Savior from the top of your library with your three lands. It resolves; the enter ability targets Lab Dragon and resolves.",
+   "You do not block. Combat damage.",
+   "Opp's postcombat main phase: Opp casts Lab Dragon from exile with the 2 Mountain."
+  ],
+  "expect": [
+   {
+    "what": "Aang may be cast from the library during Opp's combat (flash), for the normal {1}{W}{U}.",
+    "rule": "601.3, 118.9b, 601.2f"
+   },
+   {
+    "what": "While Aang is being cast you do not yet see the new top card; afterwards you may look at the Island, but you cannot play it from there.",
+    "rule": "401.5, 116.2a"
+   },
+   {
+    "what": "Lab Dragon is exiled and out of combat: you stay at 40. Cara takes 3 and is at 37.",
+    "rule": "701.65a, 506.4, 510.1b"
+   },
+   {
+    "what": "Opp, the owner, and nobody else may cast Lab Dragon from exile, for {2} instead of its mana cost.",
+    "rule": "701.65a, 118.9"
+   },
+   {
+    "what": "It returns to the battlefield as a new object, untapped and not attacking.",
+    "rule": "400.7, 110.5b"
+   }
+  ]
+ },
+ {
+  "id": "R8a-148",
+  "status": "ok",
+  "setup": "Two players, 40 life each, your turn, precombat main phase, stack empty, no land played yet. You: Dwynen, Gilt-Leaf Daen, Poison-Tip Archer and Lab Elf, all able to attack. Opp: Lab Dragon and Lab Ox, both untapped.",
+  "play": [
+   "You attack Opp with all three. Dwynen's trigger resolves.",
+   "Opp blocks Poison-Tip Archer with Lab Dragon and Lab Elf with Lab Ox. Dwynen is unblocked.",
+   "Combat damage; let everything resolve."
+  ],
+  "expect": [
+   {
+    "what": "Dwynen's trigger gives 3 life (she counts herself, Archer and Lab Elf): you are at 43.",
+    "rule": "608.2h, 508.3a"
+   },
+   {
+    "what": "Dwynen stays 3/4; Poison-Tip Archer is 3/4 and Lab Elf 2/2.",
+    "rule": "613.4c, 604.1"
+   },
+   {
+    "what": "Lab Dragon dies to 3 deathtouch damage, Archer dies to 5 damage, Lab Elf dies to 3; Lab Ox survives with 2 damage.",
+    "rule": "704.5g, 704.5h, 510.2"
+   },
+   {
+    "what": "The three deaths are simultaneous: Poison-Tip Archer, though dying itself, triggers twice (Lab Dragon and Lab Elf), not for itself.",
+    "rule": "603.10a, 603.2c, 704.3"
+   },
+   {
+    "what": "Opp takes 3 from Dwynen and loses 2: Opp is at 35.",
+    "rule": "510.1b, 119.3"
+   }
+  ]
+ },
+ {
+  "id": "R8a-152",
+  "status": "ok",
+  "setup": "Two players, 40 life each, your turn, precombat main phase, stack empty, no land played yet. You: Lab Bear (tapped), 7 untapped Forest; hand: Hunter's Talent, Biosynthic Burst, Tyvar's Stand. Opp: Lab Dragon; hand: Lab Exile with lands for it.",
+  "play": [
+   "You cast Hunter's Talent with 2 Forest; it resolves. Its enter ability targets Lab Bear and Lab Dragon.",
+   "With the ability on the stack you cast Biosynthic Burst with 2 Forest on Lab Bear; it resolves.",
+   "You pass; Opp casts Lab Exile on Lab Bear.",
+   "In response you cast Tyvar's Stand with X = 2 (3 Forest) on Lab Bear. Let the whole stack resolve."
+  ],
+  "expect": [
+   {
+    "what": "After Biosynthic Burst Lab Bear is untapped, 3/3 with one +1/+1 counter, with reach, trample and indestructible; indestructible does not protect it from Lab Exile.",
+    "rule": "613.4c, 702.12b, 701.13a"
+   },
+   {
+    "what": "Lab Exile on Lab Bear is legal when cast; Tyvar's Stand costs {2}{G} and makes the Bear 5/5 with hexproof.",
+    "rule": "107.3a, 702.11b"
+   },
+   {
+    "what": "Lab Exile does not resolve: its only target has become illegal. It goes to Opp's graveyard.",
+    "rule": "608.2b"
+   },
+   {
+    "what": "The ability of Hunter's Talent uses the Bear's power on resolution: 5 damage to Lab Dragon, which dies. The Bear takes no damage back.",
+    "rule": "608.2h, 704.5g"
+   },
+   {
+    "what": "Hunter's Talent stays on the battlefield at level 1.",
+    "rule": "717.2d, 717.3"
+   }
+  ]
+ },
+ {
+  "id": "R8a-156",
+  "status": "ok",
+  "setup": "Four players (You, Opp, Cara, Dani in turn order), 40 life each. Your turn, precombat main phase. You: Temur Ascendancy, 8 untapped lands (Plains, Island, Swamp, Mountain, 4 Forest); your commander Scion of the Ur-Dragon in the command zone, never cast; hand: Savai Triome. Library from the top: Lab Relic, Lab Shrine, then others. Opp: Lab Kill in hand with lands for it.",
+  "play": [
+   "You cast Scion of the Ur-Dragon with Plains, Island, Swamp, Mountain and one Forest. It resolves; Temur Ascendancy triggers.",
+   "With the trigger on the stack you cycle Savai Triome with the last three Forest.",
+   "Opp responds with Lab Kill on Scion of the Ur-Dragon. It resolves; you put Scion into the command zone.",
+   "The cycling ability resolves. The trigger resolves; you choose to draw."
+  ],
+  "expect": [
+   {
+    "what": "Scion (power 4) triggers Temur Ascendancy on entering.",
+    "rule": "603.6a, 603.2"
+   },
+   {
+    "what": "Cycling costs {3} and the discard; it is an ability, not a land play, and may be used with something on the stack. Savai Triome is in the graveyard at once.",
+    "rule": "702.29a, 602.2b"
+   },
+   {
+    "what": "Lab Kill resolves first, then cycling: you draw Lab Relic.",
+    "rule": "405.5, 702.29a"
+   },
+   {
+    "what": "The trigger still resolves although Scion is gone; you are asked whether to draw and draw Lab Shrine.",
+    "rule": "113.7a, 608.2d"
+   },
+   {
+    "what": "You are asked about the command zone when Scion dies; there it would cost {2} more next time.",
+    "rule": "903.9a, 903.8"
+   },
+   {
+    "what": "You end with exactly Lab Relic and Lab Shrine in hand and no land played.",
+    "rule": "305.2a"
+   }
+  ]
+ },
+ {
+  "id": "R8a-160",
+  "status": "ok",
+  "setup": "Two players, 40 life each, your turn, precombat main phase, stack empty, no land played yet. You: Liquimetal Torque (untapped), 2 untapped Forest; hand: Origin of Metalbending. Opp: Lab Dragon, an untapped Forest; hand: Nature's Claim.",
+  "play": [
+   "You try to activate the Torque's second ability on Opp's Forest; then you activate it on Lab Dragon.",
+   "In response Opp casts Nature's Claim on Liquimetal Torque. It resolves. Then the Torque's ability resolves.",
+   "You cast Origin of Metalbending with 2 Forest, first mode, target Lab Dragon. It resolves."
+  ],
+  "expect": [
+   {
+    "what": "A land is no legal target for the Torque.",
+    "rule": "601.2c, 602.2b"
+   },
+   {
+    "what": "Nature's Claim destroys the Torque; you, its controller, gain 4 life: 44.",
+    "rule": "608.2c, 119.3"
+   },
+   {
+    "what": "The Torque's ability resolves anyway: Lab Dragon is an artifact as well as a creature until end of turn, still 5/5 flying.",
+    "rule": "113.7a, 613.1d, 611.2a"
+   },
+   {
+    "what": "The mode is chosen on casting; Lab Dragon is a legal target for the artifact mode only because of the Torque. Without it that mode could not be aimed at the Dragon.",
+    "rule": "700.2a, 601.2c"
+   },
+   {
+    "what": "Lab Dragon is destroyed.",
+    "rule": "701.8a"
+   }
+  ]
+ },
+ {
+  "id": "R8a-164",
+  "status": "ok",
+  "setup": "Two players, 40 life each, your turn, precombat main phase, stack empty, no land played yet. You: your commander Toph, Hardheaded Teacher, Akki Ember-Keeper, Sylvan Safekeeper, Forest A, Forest B, a Mountain, all untapped; hand: Sol Ring, Crop Rotation. Library contains Darksteel Citadel. Opp: Lab Kill in hand with lands for it.",
+  "play": [
+   "You tap the Mountain and cast Sol Ring. Toph's trigger targets Forest A. Let everything resolve.",
+   "You tap Forest A for {G} and cast Crop Rotation, sacrificing Forest A.",
+   "You put the three triggers on the stack in this order: Akki Ember-Keeper first, then Toph (target Forest B), then the return of Forest A on top. They resolve, then Crop Rotation resolves: you fetch Darksteel Citadel.",
+   "Opp casts Lab Kill on Akki Ember-Keeper. In response you sacrifice Forest B to Sylvan Safekeeper, target Akki Ember-Keeper. Let everything resolve."
+  ],
+  "expect": [
+   {
+    "what": "Forest A, a land creature with one +1/+1 counter, dies as a cost: it counts as a nontoken modified creature, so Akki Ember-Keeper makes a 1/1 Spirit.",
+    "rule": "700.9, 603.10a, 701.66a"
+   },
+   {
+    "what": "Forest A returns tapped under your control as a plain land without counter, and is not lost as the price of Crop Rotation.",
+    "rule": "603.7c, 701.66a, 400.7"
+   },
+   {
+    "what": "Toph triggers for Crop Rotation too: Forest B becomes a 1/1 land creature with haste. All three triggers resolve before Crop Rotation.",
+    "rule": "603.3b, 601.2i"
+   },
+   {
+    "what": "Darksteel Citadel enters untapped and is no creature.",
+    "rule": "110.5b, 701.23a"
+   },
+   {
+    "what": "Forest B dies as Safekeeper's cost: a second Spirit, and Forest B comes back tapped.",
+    "rule": "603.10a, 603.7c, 602.2b"
+   },
+   {
+    "what": "Akki Ember-Keeper has shroud: Lab Kill does not resolve. You end with Mountain, Forest A, Forest B, Darksteel Citadel, Sol Ring and two Spirits.",
+    "rule": "702.18a, 608.2b"
+   }
+  ]
+ },
+ {
+  "id": "R8a-168",
+  "status": "ok",
+  "setup": "Three players (You, Opp, Cara in turn order), 40 life each. Opp's turn, precombat main phase. You: Rampant Rejuvenator (two +1/+1 counters). Library after the shuffle that this line causes must be, from the top: Commercial District, Lab Bear, then the rest (Rampant Rejuvenator among the rest). Opp: Chaos Warp in hand, 3 untapped Mountain. Cara: nothing that matters.",
+  "play": [
+   "Opp casts Chaos Warp on Rampant Rejuvenator. Nobody responds; it resolves.",
+   "Commercial District's surveil: you put Lab Bear into your graveyard."
+  ],
+  "expect": [
+   {
+    "what": "Rampant Rejuvenator goes into your library without dying: its ability does not trigger, you fetch no basic lands.",
+    "rule": "700.4, 603.6c, 603.2"
+   },
+   {
+    "what": "You, its owner, shuffle and reveal the top card, not Opp.",
+    "rule": "701.24a, 701.20a, 608.2c"
+   },
+   {
+    "what": "Commercial District enters under your control during Opp's turn; it is put, not played.",
+    "rule": "305.4, 110.2"
+   },
+   {
+    "what": "It enters tapped.",
+    "rule": "614.1d"
+   },
+   {
+    "what": "Its surveil 1 triggers and is yours: you look at Lab Bear and choose graveyard or top; it goes to your graveyard after Chaos Warp has finished resolving.",
+    "rule": "603.6a, 701.25a, 603.3"
+   }
+  ]
+ },
+ {
+  "id": "R8a-172",
+  "status": "ok",
+  "setup": "Two players, 40 life each, your turn, precombat main phase, stack empty, no land played yet. You: your commander Skullbriar, the Walking Grave with two +1/+1 counters (3/3, able to attack), 4 untapped Forest; hand: Momentous Fall. Opp: no creatures.",
+  "play": [
+   "You attack Opp with Skullbriar; no block. Combat damage: Skullbriar triggers.",
+   "With the trigger on the stack you cast Momentous Fall, sacrificing Skullbriar. You put Skullbriar into the command zone.",
+   "Momentous Fall resolves, then the trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "Skullbriar deals 3: Opp is at 37 with 3 commander damage.",
+    "rule": "510.1b, 903.10a"
+   },
+   {
+    "what": "Momentous Fall uses the size Skullbriar had on the battlefield before the trigger: you draw 3 cards and gain 3 life (43).",
+    "rule": "608.2h, 601.2h"
+   },
+   {
+    "what": "Nobody can stop the sacrifice by killing Skullbriar: it is a cost.",
+    "rule": "601.2h, 118.8"
+   },
+   {
+    "what": "You are asked whether to move Skullbriar to the command zone; there it keeps both +1/+1 counters (3/3).",
+    "rule": "903.9a, 122.1a"
+   },
+   {
+    "what": "The trigger then does nothing: Skullbriar is a new object, it does not get a third counter in the command zone.",
+    "rule": "400.7, 608.2h"
+   }
+  ]
+ },
+ {
+  "id": "R8a-176",
+  "status": "ok",
+  "setup": "Two players, 40 life each, your turn, precombat main phase, stack empty, no land played yet. You: Cid, Freeflier Pilot (untapped, there since last turn), Depala, Pilot Exemplar (able to attack), your commander Kolodin, Triumph Caster on the battlefield, 7 untapped lands (4 Plains, 3 Mountain); graveyard: Nautiloid Ship; hand empty. Library from the top: Smuggler's Copter, Lab Bear, then others. Opp: no creatures; graveyard: Lab Dragon, Lab Rite.",
+  "play": [
+   "You activate Cid ({2}, tap), target Nautiloid Ship. It resolves.",
+   "You cast Nautiloid Ship with 3 lands. It resolves; its enter ability targets Opp; Kolodin's trigger resolves too.",
+   "You attack Opp with Nautiloid Ship and Depala. Depala's trigger: you pay {X} with X = 2 using the last two lands.",
+   "No blocks. Combat damage. Nautiloid Ship's trigger: you put Lab Dragon onto the battlefield."
+  ],
+  "expect": [
+   {
+    "what": "Nautiloid Ship returns to hand and costs {3} (one less thanks to Cid, who may be tapped).",
+    "rule": "118.7a, 604.1"
+   },
+   {
+    "what": "Opp's whole graveyard is exiled, both cards.",
+    "rule": "608.2c, 701.13a"
+   },
+   {
+    "what": "Kolodin makes the Ship an artifact creature until end of turn and gives haste: it attacks without crewing, as a 6/6 flyer with Depala's bonus.",
+    "rule": "301.7b, 613.4c, 702.10b"
+   },
+   {
+    "what": "Depala becomes tapped by attacking; you are asked for X on resolution. Of two revealed cards Smuggler's Copter goes to hand, Lab Bear to the bottom.",
+    "rule": "603.2e, 608.2g, 107.3f"
+   },
+   {
+    "what": "Combat damage 6+3: Opp is at 31.",
+    "rule": "510.2"
+   },
+   {
+    "what": "Lab Dragon, Opp's card, comes in under your control, untapped, not attacking; Lab Rite could not be chosen.",
+    "rule": "607.2a, 110.2a, 110.5b"
+   }
+  ]
+ },
+ {
+  "id": "R8a-180",
+  "status": "ok",
+  "setup": "Two players, 40 life each, your turn, precombat main phase, stack empty, no land played yet. You: Drakuseth, Maw of Flames (able to attack); library contains a basic Plains. Opp: Lab Ox and Lab Elf, both tapped; hand: Path to Exile, one untapped Plains.",
+  "play": [
+   "You attack Opp with Drakuseth. The trigger: 4 damage to Opp, 3 to Lab Ox, 3 to Lab Elf.",
+   "In response Opp casts Path to Exile on Drakuseth. It resolves; you search for the Plains.",
+   "The trigger resolves. Finish combat."
+  ],
+  "expect": [
+   {
+    "what": "Path to Exile resolves first: Drakuseth is exiled (it does not die).",
+    "rule": "405.5, 701.13a, 700.4"
+   },
+   {
+    "what": "You, not Opp, are asked whether to search; the Plains enters tapped under your control, and you shuffle.",
+    "rule": "608.2d, 701.23a"
+   },
+   {
+    "what": "The trigger is independent of Drakuseth and still deals 4 and 3 and 3, using its last information.",
+    "rule": "113.7a, 608.2h"
+   },
+   {
+    "what": "Opp is at 36; Lab Ox and Lab Elf die.",
+    "rule": "120.3a, 704.5g"
+   },
+   {
+    "what": "The three targets had to be different; nothing deals combat damage, since Drakuseth left combat.",
+    "rule": "601.2c, 506.4"
+   }
+  ]
+ },
+ {
+  "id": "R8a-184",
+  "status": "ok",
+  "setup": "Two players, 40 life each, your turn, precombat main phase, stack empty, no land played yet. You: Toph, Hardheaded Teacher, Darksteel Citadel (untapped), 1 untapped Forest; hand: Sazh's Chocobo. Opp: hand Lab Kill and Lab Exile, with lands for both.",
+  "play": [
+   "You cast Sazh's Chocobo with the Forest. Toph's trigger targets Darksteel Citadel. Let both resolve.",
+   "Opp casts Lab Kill on Darksteel Citadel. It resolves.",
+   "Opp casts Lab Exile on Darksteel Citadel. It resolves. Let all triggers resolve."
+  ],
+  "expect": [
+   {
+    "what": "Toph's trigger resolves before Sazh's Chocobo: Darksteel Citadel is a 0/0 artifact land creature with haste, indestructible, one +1/+1 counter, 1/1.",
+    "rule": "603.3, 701.66a, 613.4b"
+   },
+   {
+    "what": "Lab Kill has a legal target but does not destroy it.",
+    "rule": "702.12b"
+   },
+   {
+    "what": "Lab Exile exiles it; the return triggers for exile as well as for dying, and it comes back tapped under your control.",
+    "rule": "701.66a, 603.7"
+   },
+   {
+    "what": "It returns as a new object: an artifact land, no creature, no counter, still indestructible.",
+    "rule": "400.7, 122.2"
+   },
+   {
+    "what": "Landfall: Sazh's Chocobo gets its first counter now (1/2); the Citadel becoming a creature earlier did not count.",
+    "rule": "603.6a, 603.2e"
+   }
+  ]
+ },
+ {
+  "id": "R8a-188",
+  "status": "ok",
+  "setup": "Four players (You, Opp, Cara, Dani in turn order), 40 life each. Your turn, precombat main phase. You: Eladamri, Korvecdal (there since last turn), Ayula, Queen Among Bears and Lab Elf (both arrived this turn), all untapped, 4 untapped Forest; hand: Bala Ged Recovery; graveyard: Goreclaw, Terror of Qal Sisma. Library top: Forest. Cara: Lab Elf. Opp and Dani: Lab Ox each.",
+  "play": [
+   "You cast Bala Ged Recovery (front face) with 3 Forest on Goreclaw. It resolves.",
+   "You activate Eladamri: {G} from the last Forest, tap Eladamri, tap Ayula and Lab Elf. On resolution you reveal Goreclaw from hand and put it onto the battlefield.",
+   "Ayula's trigger: you choose the fight mode, Goreclaw and Cara's Lab Elf. It resolves."
+  ],
+  "expect": [
+   {
+    "what": "Goreclaw returns to your hand; Bala Ged Recovery goes to the graveyard and cannot be put in as a land from there.",
+    "rule": "608.2n, 712.8c"
+   },
+   {
+    "what": "Ayula and your Lab Elf may be tapped for Eladamri's cost although they arrived this turn: the cost is not their own tap symbol.",
+    "rule": "302.6, 602.5a"
+   },
+   {
+    "what": "On resolution you are asked: a card from hand or the top card of your library. The Forest on top would not come onto the battlefield, being no creature card.",
+    "rule": "608.2d, 701.20a"
+   },
+   {
+    "what": "Goreclaw enters without being cast and triggers Ayula once; mode and both targets are chosen as the trigger goes on the stack.",
+    "rule": "603.3c, 603.3d, 700.2b"
+   },
+   {
+    "what": "The creature to fight must be one you do not control, of any opponent.",
+    "rule": "601.2c"
+   },
+   {
+    "what": "Fight: Cara's Lab Elf takes 4 and dies; Goreclaw takes 1 and stays 4/3 without counters.",
+    "rule": "701.14a, 704.5g"
+   }
+  ]
+ },
+ {
+  "id": "R8a-192",
+  "status": "ok",
+  "setup": "Four players (You, Opp, Cara, Dani in turn order), 40 life each. Opp's upkeep begins. You: Tombstone Stairwell (one age counter); graveyard: Lab Ox. Opp: graveyard: Lab Bear, Lab Elf. Cara: no creature card in the graveyard, one untapped Forest, hand: Nature's Claim. Dani: graveyard: three creature cards (Lab Dragon, Lab Bear, Lab Elf). No creatures on the battlefield.",
+  "play": [
+   "Tombstone Stairwell's upkeep ability resolves.",
+   "Opp's combat: Opp attacks you with both of Opp's Tombspawn. You do not block. Combat damage.",
+   "Opp's postcombat main phase: Cara casts Nature's Claim on Tombstone Stairwell. Let everything resolve.",
+   "Opp's end step, then Cara's upkeep."
+  ],
+  "expect": [
+   {
+    "what": "The token ability triggers in Opp's upkeep too, controlled by you; cumulative upkeep does not (only in yours), so no second age counter.",
+    "rule": "603.2b, 702.24a"
+   },
+   {
+    "what": "You get 1, Opp 2, Cara 0 and Dani 3 Tombspawn, all at once, each player controlling the own ones.",
+    "rule": "608.2f, 111.2"
+   },
+   {
+    "what": "Opp's Tombspawn have haste and attack at once: you go to 36.",
+    "rule": "702.10b, 510.2"
+   },
+   {
+    "what": "Nature's Claim: you, the controller of Tombstone Stairwell, gain 4 life and are at 40.",
+    "rule": "608.2c, 119.3"
+   },
+   {
+    "what": "Tombstone Stairwell leaving triggers: all six tokens are destroyed, also those of Opp and Dani.",
+    "rule": "603.6c, 603.10a, 607.2c"
+   },
+   {
+    "what": "At the end step and in Cara's upkeep nothing more happens: the enchantment is gone.",
+    "rule": "113.6, 603.2b"
+   }
+  ]
+ },
+ {
+  "id": "R8a-196",
+  "status": "ok",
+  "setup": "Three players (You, Opp, Cara in turn order), 40 life each. Your turn, precombat main phase. You: Vorinclex, Monstrous Raider, 1 untapped Forest; hand: Jungle Hollow, Snakeskin Veil. Opp: hand 1 Lab Kill and 1 Lab Bolt, lands for both. Cara: Lab Ox, one untapped Forest; hand: Snakeskin Veil. (Each player's Snakeskin Veil is the own copy.)",
+  "play": [
+   "You play Jungle Hollow; its ability resolves.",
+   "Opp casts Lab Kill on Vorinclex. In response you cast Snakeskin Veil on Vorinclex with the Forest. Let both resolve.",
+   "Cara casts Snakeskin Veil on Cara's Lab Ox. It resolves.",
+   "Opp tries to cast Lab Bolt on Lab Ox."
+  ],
+  "expect": [
+   {
+    "what": "Jungle Hollow enters tapped, so only the Forest can pay for the Veil; you gain exactly 1 life (41). Vorinclex doubles counters, not life.",
+    "rule": "614.1d, 603.6a, 119.3"
+   },
+   {
+    "what": "Your Veil puts two +1/+1 counters: Vorinclex is 8/8 with hexproof.",
+    "rule": "614.1a, 122.6, 613.4c"
+   },
+   {
+    "what": "Lab Kill does not resolve: its target is illegal.",
+    "rule": "608.2b, 702.11b"
+   },
+   {
+    "what": "Cara's Veil puts no counter: Cara is your opponent, half of one rounded down is zero. It still resolves and Lab Ox stays 3/3.",
+    "rule": "614.1a, 614.6, 107.1a"
+   },
+   {
+    "what": "Lab Ox does get hexproof, so Opp's Lab Bolt on it is refused.",
+    "rule": "702.11b, 601.2c"
+   }
+  ]
+ },
+ {
+  "id": "R8a-200",
+  "status": "ok",
+  "setup": "Four players (You, Opp, Cara, Dani in turn order), 40 life each. Your turn, precombat main phase. You: Cool but Rude (level 1), Lab Bear (able to attack), 5 untapped Mountain; hand: Brass's Tunnel-Grinder, Mountain A, Lab Elf, Lightning Axe. Library from the top: Mountain B, Lab Relic, Lab Shrine, Lab Ox, Lab Rite, then others. No opponent has creatures.",
+  "play": [
+   "You activate level 2 of Cool but Rude with 2 Mountain. It resolves.",
+   "You cast Brass's Tunnel-Grinder with 3 Mountain. It resolves; for its enter ability you discard Mountain A, Lab Elf and Lightning Axe. Let everything resolve.",
+   "You attack Dani with Lab Bear. Cool but Rude's attack ability: you discard Mountain B and draw. Let everything resolve. Combat damage.",
+   "Your end step."
+  ],
+  "expect": [
+   {
+    "what": "You choose how many cards to discard on resolution (zero allowed); three discarded, then four drawn: Mountain B, Lab Relic, Lab Shrine, Lab Ox.",
+    "rule": "608.2d, 608.2c"
+   },
+   {
+    "what": "Cool but Rude triggers once per card: three triggers of 2 damage to each opponent, resolving after the four draws. Opp, Cara and Dani are at 34.",
+    "rule": "603.2c, 603.3, 717.2a"
+   },
+   {
+    "what": "The attack discard triggers it again: all at 32; you drew Lab Rite.",
+    "rule": "603.2, 120.3a"
+   },
+   {
+    "what": "Lab Bear deals 2 to Dani: Dani 30, Opp and Cara 32.",
+    "rule": "510.1b"
+   },
+   {
+    "what": "At the end step Brass's Tunnel-Grinder gets exactly one bore counter, however many permanent cards you discarded, and does not transform.",
+    "rule": "603.4, 608.2c"
+   },
+   {
+    "what": "Your hand is Lab Relic, Lab Shrine, Lab Ox and Lab Rite.",
+    "rule": "121.1"
+   }
+  ]
+ },
+ {
+  "id": "R8a-204",
+  "status": "ok",
+  "setup": "Three players (You, Opp, Cara in turn order), 40 life each. Opp's turn, precombat main phase. You: Vision, Synthezoid Avenger (3/3, untapped), your commander is not on the battlefield; hand: Lab Bolt with lands for it. Opp: hand: Lab Rite. Cara: hand: Lab Kill with lands for it.",
+  "play": [
+   "Opp casts Lab Rite; it resolves.",
+   "You cast Lab Bolt, target Opp. Vision's trigger: you choose the +1/+1 counter. Let both resolve.",
+   "Cara casts Lab Kill on Vision. Vision's trigger: you choose phasing out. Let everything resolve.",
+   "Opp's turn ends. Cara's turn passes without action. Your turn begins (untap step)."
+  ],
+  "expect": [
+   {
+    "what": "Opp's own spell in Opp's own turn does not trigger Vision.",
+    "rule": "603.4"
+   },
+   {
+    "what": "Your own spell does, since it is not your turn: Vision is 4/4 before Lab Bolt deals 1 to Opp (39).",
+    "rule": "603.4, 603.3, 603.3c"
+   },
+   {
+    "what": "You, not Cara, choose the mode for Cara's spell, as the trigger goes on the stack.",
+    "rule": "603.3c, 700.2b"
+   },
+   {
+    "what": "Vision phases out before Lab Kill resolves; its target is illegal, it does not resolve. Vision has not left the battlefield.",
+    "rule": "702.26b, 702.26d, 608.2b"
+   },
+   {
+    "what": "Vision stays phased out through Cara's turn and phases in at the start of your untap step, with the +1/+1 counter: 4/4.",
+    "rule": "702.26a, 702.26d, 502.1"
+   }
+  ]
+ },
+ {
+  "id": "R8a-208",
+  "status": "ok",
+  "setup": "Two players, 40 life each, your turn, precombat main phase, stack empty, no land played yet. You: Determined Iteration, Karlach, Fury of Avernus, Goldspan Dragon and one 5/5 red Dragon Spirit creature token with flying (token A, made by Goro-Goro and Satoru last turn), all untapped. Opp: no creatures.",
+  "play": [
+   "Beginning of combat: Determined Iteration resolves; you populate token A: token B.",
+   "You attack Opp with Goldspan Dragon and token B only. Let Goldspan's and Karlach's triggers resolve. Combat damage.",
+   "Additional combat phase, beginning of combat: Determined Iteration resolves again; you populate token A: token C.",
+   "You attack Opp with Goldspan Dragon, token B and token C. Let the triggers resolve. Combat damage.",
+   "Your end step: let everything resolve."
+  ],
+  "expect": [
+   {
+    "what": "Token B is a 5/5 flying Dragon Spirit with haste and can attack at once; you choose which creature token to copy on resolution.",
+    "rule": "701.36a, 707.2, 702.10b"
+   },
+   {
+    "what": "Karlach, not attacking herself, triggers: Goldspan and token B untap, get first strike, and one more combat phase follows. In the second combat she does not trigger again.",
+    "rule": "508.3d, 603.4, 500.8"
+   },
+   {
+    "what": "Determined Iteration triggers in the second beginning of combat as well: token C.",
+    "rule": "603.2b, 500.8"
+   },
+   {
+    "what": "First combat 4+5: Opp 31. Second combat 4+5+5: Opp 17. Goldspan's two attacks give two Treasures.",
+    "rule": "510.2, 508.3a"
+   },
+   {
+    "what": "At the beginning of the end step both delayed abilities resolve: you sacrifice token B and token C. Token A, Goldspan Dragon and Karlach stay.",
+    "rule": "603.7b, 603.7c, 701.21a"
+   }
+  ]
+ },
+ {
+  "id": "R8a-212",
+  "status": "ok",
+  "setup": "Two players, 40 life each. Opp's turn, precombat main phase. You: no creatures, enough Islands and Swamps; hand: Drown in the Loch, Lab Kill. Opp: Shambling Ghast, 2 untapped Swamp; graveyard: one card (a Forest); hand: Dauthi Voidwalker.",
+  "play": [
+   "Opp casts Dauthi Voidwalker with 2 Swamp.",
+   "You try to cast Drown in the Loch, first mode, on Dauthi Voidwalker.",
+   "You cast Lab Kill on Shambling Ghast; it resolves. The Ghast's trigger resolves.",
+   "You cast Drown in the Loch with {U}{B}, first mode, target Dauthi Voidwalker. It resolves."
+  ],
+  "expect": [
+   {
+    "what": "The first try is refused: mana value 2 against one card in Opp's graveyard.",
+    "rule": "601.2c, 202.3, 700.2a"
+   },
+   {
+    "what": "Shambling Ghast dies into Opp's graveyard: two cards. Your Lab Kill goes to your own graveyard and does not count.",
+    "rule": "400.3, 608.2n"
+   },
+   {
+    "what": "Opp must choose the Treasure mode: you control no creature to target.",
+    "rule": "603.3c, 700.2b"
+   },
+   {
+    "what": "Now the target is legal (2 against 2), checked again on resolution: Dauthi Voidwalker is countered.",
+    "rule": "608.2b, 701.6a"
+   },
+   {
+    "what": "Dauthi Voidwalker goes to Opp's graveyard, which holds three cards; it never entered. Opp has one Treasure.",
+    "rule": "701.6a, 111.10a"
+   }
+  ]
+ },
+ {
+  "id": "R8a-216",
+  "status": "ok",
+  "setup": "Two players, 40 life each, your turn, precombat main phase, stack empty, no land played yet. You: Lab Bear and Lab Ox (both able to attack), 4 untapped Mountain; hand: Ragavan, Nimble Pilferer; graveyard: Phoenix Chick. Opp: no creatures; library top: Lightning Bolt.",
+  "play": [
+   "You cast Ragavan for the dash cost with 2 Mountain. It resolves.",
+   "You attack Opp with Ragavan, Lab Bear and Lab Ox. Phoenix Chick's trigger resolves: you pay {R}{R} with the last 2 Mountain.",
+   "No blocks. Combat damage; Ragavan's trigger resolves.",
+   "Postcombat main phase: you sacrifice the Treasure for {R} and cast Lightning Bolt from exile on Opp. It resolves.",
+   "Your end step: let everything resolve."
+  ],
+  "expect": [
+   {
+    "what": "Ragavan costs {1}{R} and has haste, so it is one of the three attackers; Phoenix Chick triggers from the graveyard.",
+    "rule": "702.109a, 113.6k, 508.3c"
+   },
+   {
+    "what": "The payment of {R}{R} is asked on resolution, not when the ability triggers; without it the card stays in the graveyard.",
+    "rule": "608.2d, 608.2g"
+   },
+   {
+    "what": "Phoenix Chick enters tapped and attacking with a +1/+1 counter, 2/2; it was not declared, so no attack trigger sees it.",
+    "rule": "508.4, 614.1c, 122.1a"
+   },
+   {
+    "what": "Combat damage 2+2+3+2 = 9: Opp is at 31. You get a Treasure and Lightning Bolt is exiled from Opp's library.",
+    "rule": "510.2, 603.2"
+   },
+   {
+    "what": "Lightning Bolt must be paid ({R}); Opp goes to 28 and the card goes to Opp's graveyard.",
+    "rule": "601.2f, 400.3, 608.2n"
+   },
+   {
+    "what": "At the beginning of the end step Ragavan returns to your hand; Phoenix Chick stays on the battlefield.",
+    "rule": "702.109a, 603.7"
+   }
+  ]
+ },
+ {
+  "id": "R8a-220",
+  "status": "ok",
+  "setup": "Two players, 40 life each. Opp's turn, precombat main phase. You: Roiling Vortex, untapped Sol Ring; hand: Null Elemental Blast. Opp: 2 Mountain and 2 Forest untapped; hand: Bloodbraid Elf; library from the top: Forest, Temur Ascendancy, then others.",
+  "play": [
+   "Opp casts Bloodbraid Elf with the four lands. Cascade resolves: Opp casts Temur Ascendancy for free.",
+   "Roiling Vortex's trigger resolves.",
+   "You tap Sol Ring and cast Null Elemental Blast, first mode, target the spell Temur Ascendancy. It resolves.",
+   "Let the rest of the stack resolve."
+  ],
+  "expect": [
+   {
+    "what": "Roiling Vortex does not trigger for Bloodbraid Elf, which was paid with four mana.",
+    "rule": "603.4, 601.2h"
+   },
+   {
+    "what": "Cascade exiles the Forest and Temur Ascendancy (mana value 3, less than 4); Opp may cast it for nothing, the Forest goes to the bottom.",
+    "rule": "702.85a, 202.3"
+   },
+   {
+    "what": "Roiling Vortex triggers for Temur Ascendancy: 5 damage to Opp (35), resolving before the spell, whatever happens to it later.",
+    "rule": "603.4, 603.3, 120.3a"
+   },
+   {
+    "what": "Null Elemental Blast needs colourless mana, which Sol Ring gives; it costs mana, so Roiling Vortex does not hit you.",
+    "rule": "107.4c, 603.4"
+   },
+   {
+    "what": "Temur Ascendancy (green, blue and red) is a legal multicoloured target and is countered; it goes to Opp's graveyard.",
+    "rule": "105.2b, 701.6a"
+   },
+   {
+    "what": "Bloodbraid Elf still resolves as a 3/2 with haste.",
+    "rule": "405.5, 608.3a"
+   }
+  ]
+ }
+]
