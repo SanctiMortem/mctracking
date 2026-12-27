@@ -495,6 +495,15 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
     return [...(free.length ? [{ type: 'tap' as const, seat, iids: free, tapped: false }] : []), ...stunned.map((iid): TableEvent => ({ type: 'counter', seat, iid, kind: 'stun', delta: -1 }))];
   };
 
+  /** The table with what this batch did so far, for a counter on something that only just came: on from the last time it was asked for. */
+  const grown = new Map<EngineView['overlay'], { table: TableState; upTo: number }>();
+  const tableSoFar = (overlay: EngineView['overlay']): TableState => {
+    const had = grown.get(overlay) ?? { table, upTo: 0 };
+    const t = out.length > had.upTo ? tableIf(had.table, out.slice(had.upTo), overlay, overlay.memory, ctx.behaviourOf) : had.table;
+    grown.set(overlay, { table: t, upTo: out.length });
+    return t;
+  };
+
   /** 614.17: counters a rule kept from being put, by that rule: said once at the end, whatever the number of permanents. */
   const notPut = new Map<string, { names: Set<string>; kinds: Set<string>; by: string }>();
   const barCounters = (e: Extract<TableEvent, { type: 'counter' }>): boolean => {
@@ -505,7 +514,7 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
       if (went?.type === 'move' && went.to !== 'battlefield') return null;
       const copied = out.some((x) => x.type === 'become_copy' && x.iid === e.iid);
       if (!went && !copied && chars(e.iid)) return chars(e.iid);
-      then = tableIf(table, out, now.overlay, now.overlay.memory, ctx.behaviourOf);
+      then = tableSoFar(now.overlay);
       return charsFor({ ...ctx.view, overlay: now.overlay, table: then }, ctx.behaviourOf)(e.iid);
     };
     const rule = countersBarred(now, ctx.behaviourOf, e.iid, e.kind, { as, ...(ctx.entering ? { entering: ctx.entering } : {}) });
@@ -602,7 +611,7 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
         if (e.kind === 'hone') ctx.notes.push(`${nameOf(table, e.iid)} got a hone counter: the creature it is attached to gets +1/+0 for each one — the engine doesn't count it, keep it in mind (122.1j)`);
         // 122.6a, 614.12: counters it enters with, in the same event that puts it there: judged as it will be on the battlefield, those counters on it.
         const entering = !chars(e.iid) && out.some((x) => x.type === 'token_create' || x.type === 'copy' || (x.type === 'move' && x.to === 'battlefield' && x.iids.includes(e.iid)));
-        const target = entering ? charsFor({ ...ctx.view, table: tableIf(table, [...out, e], ctx.view.overlay, ctx.view.overlay.memory, ctx.behaviourOf) }, ctx.behaviourOf)(e.iid) : chars(e.iid);
+        const target = entering ? charsFor({ ...ctx.view, table: tableIf(tableSoFar(ctx.view.overlay), [e], ctx.view.overlay, ctx.view.overlay.memory, ctx.behaviourOf) }, ctx.behaviourOf)(e.iid) : chars(e.iid);
         const steps = multiplies(reps, 'counters')
           .filter((r) => !r.effect.counter || r.effect.counter === e.kind)
           // "If an effect would put counters": not the ones put as a cost (a loyalty ability's +N, 606.4).
