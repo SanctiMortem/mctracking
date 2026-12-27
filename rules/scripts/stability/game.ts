@@ -53,6 +53,9 @@ function stopwatch(): () => number {
   return () => { const c = process.cpuUsage(cpu); return Math.min(performance.now() - wall, (c.user + c.system) / 1000); };
 }
 
+/** Permanents on the battlefield at which a game is over for the gate. */
+export const TOO_BIG = 1000;
+
 export function playGame(decks: TableDeck[], names: string[], behaviourOf: BehaviourOf, o: GameOptions): GameResult {
   const wasMs = BUDGET.ms;
   BUDGET.ms = 3_600_000;
@@ -100,6 +103,8 @@ export function playGame(decks: TableDeck[], names: string[], behaviourOf: Behav
       if (s?.stuck) { out.end = 'engine_stuck'; problem('engine_stuck', s.stuck.what); break; }
       const seat = waitingOn(t);
       if (seat === null) { out.end = 'stall'; problem('stall', `nobody to move in ${t.step ?? t.phase}`); break; }
+      // (A board nobody would play on, and each move on it takes a second: the game counts as played to its limit.)
+      if (t.players.reduce((n, p) => n + p.zones.battlefield.length, 0) > TOO_BIG) { out.end = 'turn_limit'; out.maxPermanents = TOO_BIG; break; }
       const threw = faults.count;
       deciding = 0;
       const w = stopwatch();

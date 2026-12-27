@@ -119,7 +119,7 @@ The same with `library` in place of `seams`. Read every line it prints; it doesn
 
 **What the 300 games count and don't fail on:** a question of the kinds on that list that was skipped ("asked or not"). The report gives the number, and `--game` names each. Any other question skipped fails. The exception goes when each player can choose between always being asked and skipping (decided 27 December).
 
-**Going in circles:** a game fails after 1,500 moves in one step, plus three for each thing on the stack at its highest, counted from the moment the stack was last smaller than ever in that step. A pile that runs down is not a circle: five lands with a creature that doubles for each make over a thousand triggers, and all of them resolve.
+**Going in circles:** a game fails after 1,500 moves in one step, plus three for each thing on the stack at its highest, counted from the moment the stack was last smaller than ever in that step. A pile that runs down is not a circle: five lands with a creature that doubles for each make over a thousand triggers, and all of them resolve. A game with more than 1,000 permanents counts as played to its limit, like one at the turn limit.
 
 ## Speed
 
