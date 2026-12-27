@@ -2393,7 +2393,7 @@
       "blocksMany": "{{card}} blocks which attackers? (up to {{max}})",
       "attackCost": "Pay {{cost}} for {{card}} to attack {{whom}}? ({{source}})",
       "roll": "Roll a d{{sides}}",
-      "flipCoin": "{{src}}: flip a coin",
+      "flipCoin": "Flip a coin",
       "discardRandom": "Discard a card at random (1 of {{of}})",
       "opt": {
         "entersUntapped": "It enters untapped",

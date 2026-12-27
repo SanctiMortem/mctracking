@@ -2931,6 +2931,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     const w = word(effectWords(knownAmounts(x))).replace(/\b(draw|mill|discard) 1 card\b/, '$1 a card');
     const own = `${String(who).replace(/_/g, ' ')}: `;
     if (who !== 'you' && w.startsWith(own)) return w.slice(own.length);
+    // ("Ana may draw a card", not "Ana: you may draw a card": the player who reads it is not the one who may.)
+    if (payer !== me && 'who' in x && x.who === 'you' && /^you may /.test(w) && !/\byour?\b/.test(w.slice(3))) return `${seatName(me)}${w.slice(3)}`;
     return payer !== me && !/^[a-z ]+: /.test(w) && 'who' in x && x.who === 'you' ? `${seatName(me)}: ${w}` : w;
   }).join(', then ');
 

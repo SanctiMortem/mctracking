@@ -2393,7 +2393,7 @@
       "blocksMany": "¿A qué atacantes bloquea {{card}}? (hasta {{max}})",
       "attackCost": "¿Pagar {{cost}} para que {{card}} ataque a {{whom}}? ({{source}})",
       "roll": "Tira un d{{sides}}",
-      "flipCoin": "{{src}}: lanza una moneda",
+      "flipCoin": "Lanza una moneda",
       "discardRandom": "Descarta una carta al azar (1 de {{of}})",
       "opt": {
         "entersUntapped": "Entra enderezada",
