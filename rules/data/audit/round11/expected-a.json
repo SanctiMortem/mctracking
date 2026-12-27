@@ -1,6 +1,6 @@
 [
  {
-  "id": "R7-001",
+  "id": "R11-001",
   "status": "ok",
   "setup": "4 seats, your turn 8. You: Etali, Primal Storm. Tops of the libraries: You Sol Ring; Opp Forest; Cara Lab Bear; Dani Swamp.",
   "play": ["Etali attacks.", "Its trigger resolves; you cast only Cara's Lab Bear."],
@@ -12,7 +12,7 @@
   ]
  },
  {
-  "id": "R7-002",
+  "id": "R11-002",
   "status": "ok",
   "setup": "4 seats, your turn 8. You: 7 Mountains, Etali, Primal Conqueror in hand. Tops of the libraries: You Sol Ring; Opp Forest, Lightning Bolt; Cara Lab Bear; Dani Swamp, Island, Llanowar Elves.",
   "play": ["You cast Etali; it resolves.", "Its trigger resolves; you cast only Dani's Llanowar Elves."],
