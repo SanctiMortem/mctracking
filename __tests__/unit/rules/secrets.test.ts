@@ -24,7 +24,7 @@ const CREATURES = ['Lab Bear', 'Lab Elf', 'Lab Dragon', 'Grizzly Bears'];
 const nameOf = (t: TableState, x: string) => t.defs[t.cards[x]?.defId]?.name;
 /** Seat 0 casts the card; every question is answered with the first that fits. What the check says on the way. */
 function found(check: Check, card: string, lands: string[], more: object = {}): string[] {
-  const s = new Stage('t', [{ hand: [card, 'Lab Bear', 'Lab Elf'], battlefield: lands, library: [...CREATURES, 'Forest', 'Island', 'Swamp'], ...more }, { hand: ['Lab Elf'], library: CREATURES }, { library: CREATURES }], 0, 'main1', LAB);
+  const s = new Stage('t', [{ hand: [card, 'Lab Bear', 'Lab Elf'], battlefield: lands, library: [...CREATURES, 'Forest', 'Island', 'Swamp'], ...more }, { hand: ['Lab Elf'], library: CREATURES }, { library: CREATURES }], { extra: LAB });
   s.will(/./, (q) => (q.kind === 'may' ? true : q.kind === 'number' ? 1 : 'among' in q ? q.among.slice(0, Math.max(1, ('min' in q ? q.min : 1) ?? 1)) : q.kind === 'dig' ? { top: q.fit.slice(0, 1), away: q.cards.filter((x) => x !== q.fit[0]) } : q.kind === 'order_library' ? { top: q.cards.slice(0, 1), away: q.cards.slice(1) } : false) as never, 0, true);
   const w = new Watch(s.behaviourOf, [check]), out: string[] = [];
   stageWatch.step = (_s, before, action, events, after) => { out.push(...w.step(before, action, events, after).map((v) => v.what)); };
