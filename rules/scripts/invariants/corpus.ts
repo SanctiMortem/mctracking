@@ -27,6 +27,7 @@ import { stageWatch } from '../audit/stage';
 import { playGame } from '../stability/game';
 import { theGames } from '../stability/games';
 import { load, playScene } from '../seams/suite';
+import { allCells } from '../matrix/cells';
 
 const args = process.argv.slice(2), mode = args[0];
 const opt = (k: string, d: string) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
@@ -83,15 +84,17 @@ function focus(): void {
 }
 
 /** The audit's staged interactions: each round's scripts, as they were played (what they print is dropped). */
-async function stages(seams = false): Promise<void> {
+async function stages(seams: 'scenes' | 'matrix' | null = null): Promise<void> {
   const dir = path.join(process.cwd(), 'rules/scripts/audit/rounds'), named = args.slice(1).filter((a) => /^r\d/.test(a));
   const watches = new WeakMap<object, Watch>(), print = console.log;
   stageWatch.step = (s, before, a, events, after) => {
     let w = watches.get(s);
-    if (!w) watches.set(s, w = new Watch(s.behaviourOf, checks, every));
+    // (The matrix puts its cards there by hand, in the middle too: where they are isn't counted.)
+    if (!w) watches.set(s, w = new Watch(s.behaviourOf, seams === 'matrix' ? checks.filter((c) => c.name !== 'one zone each') : checks, every));
     tally.add(`${s.id}:${s.steps}`, unhurried(() => w!.step(before, a, events, after)));
   };
   console.log = () => {};
+  if (seams === 'matrix') { try { allCells().forEach((c, i) => { if (mine(i)) c.play(); }); } finally { console.log = print; stageWatch.step = undefined; } return; }
   if (seams) { try { load().forEach((d, i) => { if (mine(i)) playScene(d); }); } finally { console.log = print; stageWatch.step = undefined; } return; }
   try { for (const f of fs.readdirSync(dir).filter((x) => /^r\d.*\.ts$/.test(x) && (!named.length || named.some((n) => x.startsWith(n)))).sort().filter((_, i) => mine(i))) { await import(path.join(dir, f)); console.error(f); } } finally { console.log = print; }
 }
@@ -111,8 +114,9 @@ async function main(): Promise<void> {
   else if (mode === 'games') games();
   else if (mode === 'focus') focus();
   else if (mode === 'stages') await stages();
-  else if (mode === 'seams') await stages(true);
-  else throw new Error('library, games, focus, stages or seams');
+  else if (mode === 'seams') await stages('scenes');
+  else if (mode === 'matrix') await stages('matrix');
+  else throw new Error('library, games, focus, stages, seams or matrix');
   if (!args.includes('--quiet')) tally.print();
   console.log(`${Math.round((Date.now() - from) / 1000)} s`);
   if (opt('out', '')) fs.writeFileSync(path.resolve(opt('out', '')), JSON.stringify({ steps: tally.steps, all: tally.all }, null, 1));

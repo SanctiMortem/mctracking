@@ -6,7 +6,7 @@ import { atRest, byHand, type Check, type Memory, type Step } from './types';
 
 const ACTS = ['cast', 'activate', 'activate_many', 'play_land', 'turn_face_up', 'unlock', 'put_ability'];
 /** The seat whose own action this step is (or goes on with): the answer to a question asked in the middle of it counts. */
-function actorOf(s: Step): SeatId | null | undefined {
+function actorOf(s: Step, m: Memory): SeatId | null | undefined {
   const a = s.action!;
   if (ACTS.includes(a.kind) && 'seat' in a) return a.seat;
   if (a.kind !== 'answer') return a.kind === 'hold' || a.kind === 'pass_level' ? undefined : null;
@@ -14,7 +14,8 @@ function actorOf(s: Step): SeatId | null | undefined {
   // (An answer that led to another question: whoever acted before all of them.)
   if (p?.kind === 'replay' && p.action.kind === 'answer') return undefined;
   if (p?.kind === 'replay') return ACTS.includes(p.action.kind) && 'seat' in p.action ? p.action.seat : null;
-  if (p?.kind === 'targets') { const i = s.was!.stack.items.find((x) => x.id === p.itemId); return i && i.kind !== 'triggered' ? i.controller : undefined; }
+  // (A spell cast as something else resolved is nobody's own action: the active player has priority after it, 117.3b.)
+  if (p?.kind === 'targets') { const i = s.was!.stack.items.find((x) => x.id === p.itemId); return i && i.kind !== 'triggered' && !(i.kind === 'spell' && m.actor === null) ? i.controller : undefined; }
   return null;
 }
 /** Something was passed or resolved in this step: whoever acted before has had their priority. */
@@ -24,7 +25,7 @@ export function rememberActor(s: Step, m: Memory): void {
   if (!s.action || !s.now) return;
   // (Raising a hand stops the table for that player: the shortcut's own rule, not a pass out of turn.)
   if (s.action.kind === 'hold' && s.now.stack.priority === s.action.seat) { m.actor = s.action.seat; return; }
-  const a = byHand(s.action) ? undefined : actorOf(s);
+  const a = byHand(s.action) ? undefined : actorOf(s, m);
   if (a === undefined) { if (wentOn(s)) m.actor = null; return; }
   m.actor = a;
   if (a !== null && wentOn(s) && s.now.stack.passed.length === 0 && s.now.stack.priority !== a) m.actor = null;
