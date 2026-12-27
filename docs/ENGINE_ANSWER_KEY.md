@@ -17,8 +17,8 @@ nine rounds is wrong today. Ten were when the key of the first six was made (0.8
 | 6 | 220 | 1,238 | 1,237 | 0 | 1 | 0 | 16 (7.3%) | 14 |
 | 7 | 660 | 3,604 | 3,593 | 0 | 11 | 0 | 59 (8.9%) | 59 |
 | 8 | 660 | 3,496 | 3,491 | 0 | 5 | 0 | 12 (1.8%) | 11 |
-| 9 (only the two newest decks) | 220 | 1,182 | 1,181 | 0 | 1 | 0 | 8 (3.6%) | 6 |
-| **All** | **2,860** | **15,434** | **15,409** | **0** | **25** | **0** | **251 (8.8%)** | **220** |
+| 9 (only the two newest decks) | 220 | 1,182 | 1,181 | 0 | 1 | 0 | 8 (3.6%) | 4 |
+| **All** | **2,860** | **15,434** | **15,409** | **0** | **25** | **0** | **251 (8.8%)** | **218** |
 
 Round 11 is not a judged round and isn't in the table: 2 staged scenes, 8 facts, all hold (cards exiled from every player's library at once, and whose each one is said
 to be). The checks were written by whoever made the repair, not by somebody who hadn't seen the result.
