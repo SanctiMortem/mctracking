@@ -39,7 +39,7 @@ for faults the judges found. Twelve items fail there, eleven of them the judges'
 of the mode (700.2a); it now looks there, and still fails on the measured engine.
 A check of round 3 was narrowed the same way: R3-214.0 says that you are never asked whether to draw, and looked for "draw" in any question; it looks at yes-or-no questions now, since the question which opponent a trigger hits says what it does to them.
 
-**Round 9** (220 interactions, all with a card of the two newest decks, 1,182 facts) was written blind by two people; 14 checks that said a fact badly or couldn't read it were put right by a third, who had repaired nothing, and three are marked as the app's own way
+**Round 9** (220 interactions, all with a card of the two newest decks, 1,182 facts) was written blind by two people; 11 checks that said a fact badly or couldn't read it were put right by a third, who had repaired nothing, and three more are marked as the app's own way
 of paying by hand. A fact was added for each of the six repaired faults (four of the judges', two of what had been left by hand). Eight items fail on the engine the round measured (5cf68429): the judges' four, two left to the players then (R9-028, 072), and **two the judges had called
 right: R9-186 and R9-217**, a countered spell put into the graveyard too late (608.2c). All hold now.
 
