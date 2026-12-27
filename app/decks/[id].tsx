@@ -232,7 +232,7 @@ export default function DeckDetailScreen() {
           </View>
         ) : null}
 
-        <DecklistSection deckId={deck.id} moxfieldUrl={deck.moxfieldUrl} />
+        <DecklistSection deckId={deck.id} moxfieldUrl={deck.moxfieldUrl} canEdit={deck.createdBy === userId} />
 
         {/* Labs: virtual table, solo play (docs/VIRTUAL_TABLE_PLAN.md Phase 1). */}
         <PlaySoloButton deckId={deck.id} playable={hasPlayableList(deck)} />

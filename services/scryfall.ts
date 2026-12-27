@@ -297,6 +297,15 @@ interface ScryfallCard {
   card_faces?: ScryfallCardFace[];
   /** Cards and tokens this one is linked to (a card's tokens: component "token"). */
   all_parts?: { id: string; component: string; name: string }[];
+  set?: string;
+  set_name?: string;
+  released_at?: string;
+  border_color?: string;
+  frame?: string;
+  frame_effects?: string[];
+  full_art?: boolean;
+  digital?: boolean;
+  lang?: string;
 }
 
 // ─────────────────────────────────────────────
@@ -511,3 +520,54 @@ export async function findTokenArt(q: TokenArtQuery, opts: { choices?: boolean }
   lruSet(tokenArtCache, key, result);
   return result;
 }
+
+// ─────────────────────────────────────────────
+// Printings of one card (choosing a deck card's art)
+// ─────────────────────────────────────────────
+
+/** One printing of a card, for the art picker. `kind`: what sets its frame apart, when something does. */
+export interface CardPrinting {
+  scryfallId: string;
+  set: string;
+  setName: string;
+  year: number | null;
+  kind: 'borderless' | 'showcase' | 'extended' | 'retro' | 'full' | null;
+  imageNormal: string;
+}
+
+export const MAX_PRINTINGS = 90;
+const printingsCache = new Map<string, CardPrinting[]>();
+
+/**
+ * Every paper printing of the card with exactly this name that has one picture, newest first. Asked only when a
+ * picker is opened, and kept in memory. Two-faced cards (a picture per face) are left out: [] for them.
+ */
+export async function cardPrintings(name: string): Promise<CardPrinting[]> {
+  const term = name.trim().replace(/["\\]/g, '');
+  if (!term) return [];
+  const key = term.toLowerCase();
+  const hit = printingsCache.get(key);
+  if (hit) return hit;
+  const res = await scryfallFetch(`/cards/search?q=${encodeURIComponent(`!"${term}" game:paper`)}&unique=prints&order=released&dir=desc`);
+  if (res.status === 404) return [];
+  if (!res.ok) throw new Error(`Scryfall /cards/search failed: HTTP ${res.status}`);
+  const data = (await res.json()) as { data?: ScryfallCard[] };
+  const out: CardPrinting[] = [];
+  for (const c of data.data ?? []) {
+    const image = c.image_uris?.normal;
+    if (!image || c.digital || (c.lang && c.lang !== 'en')) continue;
+    const effects = c.frame_effects ?? [];
+    out.push({
+      scryfallId: c.id,
+      set: (c.set ?? '').toUpperCase(),
+      setName: c.set_name ?? '',
+      year: c.released_at ? Number(c.released_at.slice(0, 4)) || null : null,
+      kind: c.border_color === 'borderless' ? 'borderless' : effects.includes('showcase') ? 'showcase' : effects.includes('extendedart') ? 'extended' : c.frame === '1993' || c.frame === '1997' ? 'retro' : c.full_art ? 'full' : null,
+      imageNormal: image,
+    });
+    if (out.length >= MAX_PRINTINGS) break;
+  }
+  lruSet(printingsCache, key, out);
+  return out;
+}
+

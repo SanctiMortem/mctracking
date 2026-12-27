@@ -74,3 +74,19 @@ M2 recorder (branch `claude/recorder-m2-cf8573`, rides build 1.1.0). Four new ta
 **If the SQL is not applied yet:** nothing breaks and nothing 500s. Every query on the two tables catches Postgres `42P01` (undefined_table) and treats it as "feature off" (`services/recording/playsStore.ts`): the recap reads with no "What happened" list, saving a draft skips the plays, and the correction actions answer `409 CORRECTIONS_UNAVAILABLE`. No existing select names the new tables.
 
 **When copying it to `drizzle/`** name it `0022_narration_corrections.sql`.
+
+## 0023_deck_card_art.sql
+
+Adds `deck_cards.art_scryfall_id` and `deck_cards.art_image_url` (both nullable text): the printing a deck's owner chose to show for a card. Nothing is backfilled, dropped or rewritten, and the file is safe to run twice. Approved by the owner on 2026-12-27.
+
+**Order to release in**
+
+1. Apply this SQL to the production database. The code that is live today does not know the columns and is not affected by them.
+2. Deploy the server (merge to `develop`).
+3. Publish the app update (OTA).
+
+**If the order is wrong**
+
+- *Server deployed before the SQL:* **breaks.** The columns are in the Drizzle `deck_cards` table, so reading a deck's list, importing one and reports (`services/reports.ts` selects every column) answer 500 until the SQL is applied. Apply the SQL first.
+- *App update before the server:* nothing breaks. The "Art" row asks the server for printings and shows "couldn't load" until the server knows the route.
+
