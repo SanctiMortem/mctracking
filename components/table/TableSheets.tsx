@@ -743,7 +743,7 @@ export function TokenArtSheet({ state, defId, dispatch, find, onPlain, onKeep, o
   if (!def || !defId) return <Sheet visible={false} onClose={onClose}>{null}</Sheet>;
   const q = tokenArtQuery(def);
   // Three across: big enough to judge the art.
-  const tileWidth = Math.min(150, (Math.min(width, 640) - 32 - 2 * 12) / 3);
+  const tileWidth = Math.min(150, Math.floor((Math.min(width, 640) - 32 - 2 * 12 - 4) / 3));
   const choices = result?.choices ?? [];
   const chosen = lit === 'plain' ? null : choices.find((t) => t.scryfallId === lit) ?? null;
   const use = (print: { imageNormal: string | null; imageSmall: string | null } | null, remember: boolean) => {
