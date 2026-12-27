@@ -36,6 +36,7 @@ engine the round measured (cf0387f0) and hold now.
 **Round 8** (660 interactions, 3,496 facts) was written on the measured engine (64085d92) before the round's count was called final. 82 checks that said a fact badly were put right by somebody who had repaired nothing, and 9 facts were added
 for faults the judges found. Twelve items fail there, eleven of them the judges' and R8a-220, which the key found. One check was put right **after** the repair, by the one who repaired: R8a-212.0 looked for the refusal at the cast, and the engine refuses at the choice
 of the mode (700.2a); it now looks there, and still fails on the measured engine.
+A check of round 3 was narrowed the same way: R3-214.0 says that you are never asked whether to draw, and looked for "draw" in any question; it looks at yes-or-no questions now, since the question which opponent a trigger hits says what it does to them.
 
 **What the number is not.** It is not the engine's error rate. These interactions were looked at, and what was wrong in them was repaired; only a fresh random round
 measures the rate. The key tells whether what was right stays right, and what was repaired stays repaired.

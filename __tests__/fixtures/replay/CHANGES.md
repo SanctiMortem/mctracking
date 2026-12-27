@@ -2912,3 +2912,19 @@ Read one by one (27 December): where "the table came out different" it is the wo
 - two-5050 (Yarus v Tyvar the Bellicose): 2 differences; the recorded actions still stand
   - turn 8, main1, line 58 (play_land, seat 1): the table came out different; back on course at line 64
   - turn 15, main2, line 194 (pass, seat 1): something out of sight came out different: rules.stack.history.31.item.context.lki.was.cast, rules.stack.history.32.item.context.lki.was.cast, rules.stack.history.36.item.context.lki.was.cast, rules.stack.history.37.item.context.lki.was.cast, rules.stack.history.38.item.context.lki.was.cast, rules.overlay.memory.events.47.obj.was.cast; back on course at line 194
+
+## 2026-12-27: a question says only its own words: the notes of the action before it (that mana was added) are not said again with it; what looked like news to the players was old
+
+- judgesTriggers-2 (judgesTriggers: keywords-04: two different ward creatures targeted by one spell make a ward trigger each): 1 difference; the recorded actions still stand
+  - turn 3, main1, line 5 (answer, seat 0): something out of sight came out different: rules.recent (gone); back on course at line 5
+- two-5017 (Kambal v Skullbriar): 1 difference; the recorded actions still stand
+  - turn 20, main1, line 269 (answer, seat 0): something out of sight came out different: rules.recent (gone); back on course at line 269
+- two-5036 (Henzie "Toolbox" Torre v Ingris Stingerquill): 1 difference; the recorded actions still stand
+  - turn 13, beginning_of_combat, line 92 (answer, seat 1): something out of sight came out different: rules.recent (gone); back on course at line 92
+
+## 2026-12-27: 118.9: a spell cast for nothing (cascade, "without paying its mana cost") had no mana spent on it, and the engine knows that now; before it was unknown and could be asked of the player
+
+- four-6016 (Ozai v Kolodin v Scion of the Ur-Dragon v Beorn the Fierce): 1 difference; the recorded actions still stand
+  - turn 18, main1, line 172 (pass, seat 3): something out of sight came out different: rules.stack.history.19.item.context.spell.manaSpent; back on course at line 172
+- liveZonesCascade-1 (liveZonesCascade: cascade at a table with several seats a chain: the card cast by cascade has cascade and cascades again, each with its own limit; cast triggers see each cast): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 25 (pass, seat 1): something out of sight came out different: rules.stack.history.1.item.context.spell.manaSpent, rules.stack.history.2.item.context.spell.manaSpent, rules.stack.history.5.item.context.spell.manaSpent; back on course at line 25

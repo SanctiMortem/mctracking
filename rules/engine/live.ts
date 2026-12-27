@@ -1425,8 +1425,11 @@ class Live {
       const known = effects.map((e, k) => withKnownAmounts(e, { ...env, before: effects.slice(0, k) }));
       return { does: { en: triggerDoes(known, (e) => e, (t.context?.iids?.length ?? 0) > 1, thatOne(this.table, t.context, t.sourceIid, charsFor(this.view, this.behaviourOf))), effects: known, ...((t.context?.iids?.length ?? 0) > 1 ? { it: '@each' } : {}) }, ...(iid && this.table.cards[iid] ? { about: publicName(this.table, iid) } : {}), n: like.indexOf(t) + 1, of: like.length };
     };
-    // (Whoever chooses reads what it does to the one chosen, in the question itself.)
-    const saidFor = (t: Triggered) => { const does = trigOf(t)?.does.en; return does ? ` (${does})` : ''; };
+    // (What it does stands under the question, `trig`; the question itself says it where a number has been worked out that the card leaves open.)
+    const saidFor = (t: Triggered) => {
+      const ab = t.behaviour.faces[t.face]?.abilities[t.index], does = trigOf(t)?.does;
+      return does?.en && ab?.kind === 'triggered' && JSON.stringify(does.effects) !== JSON.stringify(ab.effects) ? ` (${does.en})` : '';
+    };
     const players = (t: Triggered, slot: TargetSlot) => this.choosePlayer(t.controller, `${t.behaviour.name}: ${slot.max > 1 ? `which ${anyPlayer(t, slot) ? 'players' : 'opponents'} (${slot.min === slot.max ? '' : 'up to '}${slot.max})?` : anyPlayer(t, slot) ? 'which player?' : 'which opponent?'}${saidFor(t)}`, anyPlayer(t, slot), t.sourceIid, slot.min, slot.max, askKey(`which${anyPlayer(t, slot) ? 'Player' : 'Opponent'}${slot.max > 1 ? (slot.min === slot.max ? 'sN' : 's') : ''}`, { card: t.behaviour.name, max: slot.max }), () => trigOf(t));
     const built = triggerItems(triggered, (t, slot) => {
       if (slot.kind !== 'player') return undefined;
