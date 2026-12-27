@@ -355,7 +355,7 @@ play({
   'R7b-093'() {
     const s = new S('R7b-093', [{ command: ['Captain Kirk, Boldly Going'], battlefield: [...n(5, 'Island'), 'Forest'], hand: ['Colossal Clone Master'], library: ['Mountain', 'Plains', 'Swamp'] }, {}], { turn: 8 });
     const ki = cmd(s), cm = inz(s, 'Colossal Clone Master', 'hand'); cast(s, cm, 0, [...n(5, 'Island'), 'Forest']); res(s, 'Clone Master resolved', [[/copy/i, ki, 0, true]]); ch(s, cm); ch(s, ki); zones(s, 'graveyard'); lib(s, 0, 4); res(s, 'its trigger resolved', [[/where/i, /Only the library/, 0], [/search/i, 'Plains', 0]]); zone(s, 'hand'); lib(s, 0, 4);
-    s.land('Plains'); ch(s, cm); goto_(s, 10, 'main1'); att(s, [ki, cm]); ch(s, ki); ch(s, cm); s.show('attack triggers'); each(s, 'trigger resolved', [], () => zone(s, 'hand')); blk(s); dmg(s); people(s);
+    s.land('Plains'); ch(s, cm); goto_(s, 10, 'main1'); att(s, [ki, cm]); ch(s, ki); ch(s, cm); s.show('attack triggers'); W(s, [[/search your library/i, 'Forest', 0, true]], () => each(s, 'trigger resolved', [], () => zone(s, 'hand'))); blk(s); dmg(s); people(s);
   },
   'R7b-097'() {
     const s = new S('R7b-097', [{ command: ['Hearthhull, the Worldseed'], battlefield: ['Summon: Titan', 'Soul of Windgrace', ...n(5, 'Forest')] }, { battlefield: ['Lab Ox'], graveyard: ['Mountain'] }], { turn: 7 });
