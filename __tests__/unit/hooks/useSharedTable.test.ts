@@ -13,6 +13,7 @@ jest.mock('@clerk/clerk-expo', () => ({
 }));
 
 import { act, renderHook } from '@testing-library/react-native';
+import { AppState } from 'react-native';
 
 import { isPlaceholder, swapSeats, type CardDef, type TableDeck } from '@/game';
 import { TableEngine, type ClientAction } from '@/game/engine';
@@ -232,6 +233,29 @@ describe('useSharedTable', () => {
     expect(result.current.state.players[0].zones.graveyard).toEqual([iid]);
     expect(server.engine.state.players[1].zones.graveyard).toEqual([iid]);
     expect(result.current.state).toEqual(swapSeats(server.engine.view(1), 1, 0));
+  });
+
+  it('knows when what it shows is the table now: not while the app sleeps or the line is down, until the server has answered', async () => {
+    const heard: ((s: string) => void)[] = [];
+    const real = AppState.addEventListener;
+    AppState.addEventListener = ((_: string, f: (s: string) => void) => { heard.push(f); return { remove: () => {} }; }) as never;
+    const { result, unmount } = renderHook(() => useSharedTable('wss://x'));
+    await settle();
+    expect(result.current.here).toBe(true);
+    await act(async () => heard.forEach((f) => f('background')));
+    expect(result.current.here).toBe(false);
+    await act(async () => heard.forEach((f) => f('active')));
+    expect(result.current.here).toBe(false);
+    await settle();
+    expect(result.current.here).toBe(true);
+    await act(async () => server.sockets[0].serverClose());
+    await tick();
+    expect(result.current.here).toBe(false);
+    await tick(600);
+    await settle();
+    expect(result.current.here).toBe(true);
+    unmount();
+    AppState.addEventListener = real;
   });
 
   it('a second device takes the seat; the first one stops', async () => {
