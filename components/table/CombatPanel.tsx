@@ -47,11 +47,12 @@ export function combatPanelLines(state: TableState, behaviourOf: BehaviourOf, vi
   return { title: combat ? `Combat · ${done.attackingSeat === viewer ? 'you attack' : `${attacker} attacks`}` : 'Last combat', plan, dealt };
 }
 
-export const CombatPanel = memo(function CombatPanel({ state, behaviourOf, over, onOpen, open = true, reread = false, onFold }: {
+export const CombatPanel = memo(function CombatPanel({ state, behaviourOf, over, onOpen, open = true, reread = false, onFold, onCloseOver }: {
   state: TableState;
   behaviourOf: BehaviourOf;
-  /** The game is over: the last combat as a card on top of the table, centred and scrollable. */
+  /** This player is out, or the game is over: the combat as a card on top of the table, centred and scrollable, until it is closed. */
   over?: boolean;
+  onCloseOver?: () => void;
   /** A row was tapped: show that card's details. */
   onOpen?: (iid: string) => void;
   /** Closed, the line above the buttons says it in short and opens it (EventLine.tsx; UX-02: open, it covers most of a phone's table). */
@@ -74,7 +75,7 @@ export const CombatPanel = memo(function CombatPanel({ state, behaviourOf, over,
       <View style={[styles.card, calm && styles.cardCalm, over && styles.cardOver]}>
         <View style={styles.head}>
           <Text style={[styles.title, calm && styles.titleCalm]}>{`⚔ ${table.title}`}</Text>
-          {over ? null : <Pressable onPress={() => onFold?.(!!table.earlier)} hitSlop={10} accessibilityRole="button" accessibilityLabel={tw('combat.fold')}><Text style={styles.fold}>–</Text></Pressable>}
+          {over ? <Pressable onPress={onCloseOver} hitSlop={12} accessibilityRole="button" accessibilityLabel={tw('combat.close')} testID="combat-close" style={({ pressed }) => [styles.close, pressed && styles.rowPressed]}><Text style={styles.closeText}>✕</Text></Pressable> : <Pressable onPress={() => onFold?.(!!table.earlier)} hitSlop={10} accessibilityRole="button" accessibilityLabel={tw('combat.fold')}><Text style={styles.fold}>–</Text></Pressable>}
         </View>
         <Text style={styles.section}>{table.planned ? tw('combat.before') : tw('combat.dealt')}</Text>
         <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollBody} showsVerticalScrollIndicator>
@@ -152,6 +153,8 @@ const createStyles = tableStyles((T) => ({
   hint: { fontFamily: T.font, color: T.muted, fontSize: 10, marginTop: 4 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   title: { flex: 1, fontFamily: T.fontMedium, color: T.danger, fontSize: 13 },
+  close: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: T.line, backgroundColor: T.raised },
+  closeText: { fontFamily: T.fontMedium, color: T.text, fontSize: 15 },
   fold: { color: T.muted, fontSize: 18 },
   section: { fontFamily: T.fontMedium, color: T.muted, fontSize: 11, marginTop: 4 },
   line: { fontFamily: T.font, color: T.text, fontSize: 13 },

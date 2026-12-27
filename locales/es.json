@@ -987,6 +987,7 @@
       "life": "vida {{from}} → {{to}}",
       "lifeNow": "vida {{n}}",
       "tapHint": "Toca una fila para ver la carta",
+      "close": "Cerrar el combate y ver la mesa",
       "fold": "Plegar el combate",
       "chip": "{{n}} a {{name}} · {{from}} → {{to}}",
       "willTake": "recibirá {{n}}",
