@@ -26,7 +26,7 @@ misleading text (its answer key found it). Without these corrections both rounds
 
 **What the gate doesn't cover:**
 - **Phones.** Everything ran on the engine itself. Nobody looked at a screen, and no two phones played.
-- **The two newest decks** (Seven of Nine; Daredevil, Fearless Fighter). They have a rate of their own, from round 9 and only with their cards: **3 wrong results of 216, 1.4%** (0.5 to 4.0%), one of them a leak of hidden information (R9-167). One round of 220 can't show that it is under 2%: the interval goes past it. It isn't folded into the gate. With two late moves to the graveyard that only the answer key saw, it would be 2.3% (1.0 to 5.3%): open, D-30.
+- **The two newest decks** (Seven of Nine; Daredevil, Fearless Fighter). They have a rate of their own, from round 9 and only with their cards: **3 wrong results of 216, 1.4%** (0.5 to 4.0%), one of them a leak of hidden information (R9-167). One round of 220 can't show that it is under 2%: the interval goes past it. It isn't folded into the gate. The other reading of D-30 would make it 5 of 216, 2.3%.
 - **Very large boards.** With 250 or more permanents a step takes longer than the speed budget (`docs/ENGINE_STABILITY.md`), and no interaction of the samples had such a board.
 - **Long games and more than three cards at once.** Only the general checks look at those, in the 300 played games.
 
@@ -394,9 +394,15 @@ random rest). They agreed on every item but one (R9-138). This rate stands alone
 
 | Played | Judged | By hand | Wrong results | Misleading text |
 |---|---|---|---|---|
-| 220 | 216 | 4 | **3, 1.4%** (0.5 to 4.0%) | **1, 0.5%** (0.1 to 2.6%) |
+| 220 | 216 | 4 | **3, 1.4%** (0.5 to 4.0%) | **3, 1.4%** (0.5 to 4.0%) |
 
-**One of the three is a hidden-information fault, the worst kind there is, and stands in its own line: R9-167.** Without it, 2 of 216 (0.9%, 0.3 to 3.3%). Both readers had called it text, unsure; the lead ruled it a wrong result.
+**Hidden information, the worst kind of fault: 1 (R9-167). It is one of the 3 wrong results.** Both readers had called it text, unsure; the lead ruled it a wrong result.
+
+**What this number is.** The first measurement of the two new decks alone. On 216 items its upper bound is 4.0%, so it does not show them under 2%. It is not part of gate 2, which stands on rounds 7 and 8.
+
+**Two of the three misleading texts were found by the answer key, not by the judges: R9-186 and R9-217.** The log put a countered spell into the graveyard after the rest of the counterspell's instructions, an order that didn't happen (608.2c); every board and every choice in both scenes came out right.
+Ruled by the lead (D-30): misleading text, as in D-10b. The same cause would have given a wrong result in a scene that counts that graveyard. It is repaired, with such a scene as its test. With the other reading the rate of wrong results would be 5 of 216, 2.3% (1.0 to 5.3%).
+
 R9-138 is counted the stricter way (`docs/seams-disputes.md`, D-29).
 
 | Id | Kind | Rule | Fault | Repair, by class |
@@ -405,6 +411,7 @@ R9-138 is counted the stricter way (`docs/seams-disputes.md`, D-29).
 | R9-113 | result | 101.2, 701.6a | An ability was countered under "spells and abilities can't be countered": the check knew spells only | The one question "can this be countered" answers for abilities too, whoever's they are; ward and the computer ask the same question |
 | R9-138 | choice | 602.2b, 702.21a | The trade of two blockers was left to the players without its targets being asked for, so ward never triggered | The engine asks for the two targets and trades the blockers (509.1b, 506.4); R9-072 too |
 | R9-116 | text | 607.2d, 707.6 | A copy that never chose a number: "can't tell whether it triggered, put it on the stack by hand", though it can't trigger | A choice a copy never made makes its trigger silent, for numbers as for types |
+| R9-186, R9-217 | text | 608.2c, 701.6a | A countered spell went to the graveyard after the rest of the counterspell's instructions | The counter instruction moves the card itself, so what follows sees it there |
 | R9-028 | by hand | 607.2a, 702.37c | A card exiled with a permanent and cast face down: "can't tell whether it was played" | A face-down cast knows what exiled its card, as any cast does |
 
 Left by hand by the owner's design: R9-010 and R9-020 (a spell cast without its whole cost, with a note).
@@ -417,9 +424,6 @@ Also closed: the cards of a cascade that couldn't be cast went to the bottom "in
 It is not the shape of the six reports below, and no general check could see it: every name in the line was public, only the **order** of the names was secret. The new check `orderSecret` (`rules/scripts/invariants/twin.ts`) plays each such answer a second time with the
 order turned round; the log, the events and the table sent to every other seat and to a spectator must not differ. It runs in the games, the replay library, the scenes and the matrix. `libraryOrder.test.ts` goes through eleven ways cards enter a library together (looks, reveals, scry, from the hand, from the battlefield, in a random
 order); with the per-seat view as it was, six of its 15 tests fail.
-
-**Found afterwards by the answer key, by neither pair of judges:** in R9-186 and R9-217 a countered spell went to the graveyard only after everything else the counterspell did (608.2c). The end of both scenes is right, so as judged they are not faults
-of the round. Counted as wrong results they would make it 5 of 216, 2.3% (1.0 to 5.3%): the lead decides (D-30). Repaired, with a test in which a count did come out wrong.
 
 ## The nine reports of the 300 games on 37 decks, one by one
 

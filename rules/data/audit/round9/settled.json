@@ -14,5 +14,21 @@
   "fault": "Hidden information: the log gives every player the order in which cards were put into a library",
   "rule": "401.4",
   "why": "Both readers had it as text, unsure. Ruled by the lead: a wrong result of the worst kind, reported in a line of its own as well."
+ },
+ {
+  "id": "R9-186",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The log puts the countered Mind Stone into the graveyard after the return and the draw, an order that didn't happen",
+  "rule": "608.2c",
+  "why": "Found by the answer key, not by the judges. Ruled by the lead (D-30): every board and choice came out right, so misleading text, as in D-10b."
+ },
+ {
+  "id": "R9-217",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The log puts the countered Damnation into the graveyard after the return and the draw, an order that didn't happen",
+  "rule": "608.2c",
+  "why": "Found by the answer key, not by the judges. Ruled by the lead (D-30): every board and choice came out right, so misleading text, as in D-10b."
  }
 ]

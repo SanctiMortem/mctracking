@@ -17,8 +17,8 @@ nine rounds is wrong today. Ten were when the key of the first six was made (0.8
 | 6 | 220 | 1,238 | 1,237 | 0 | 1 | 0 | 16 (7.3%) | 14 |
 | 7 | 660 | 3,604 | 3,593 | 0 | 11 | 0 | 59 (8.9%) | 59 |
 | 8 | 660 | 3,496 | 3,491 | 0 | 5 | 0 | 12 (1.8%) | 11 |
-| 9 (only the two newest decks) | 220 | 1,182 | 1,181 | 0 | 1 | 0 | 8 (3.6%) | 4 |
-| **All** | **2,860** | **15,434** | **15,409** | **0** | **25** | **0** | **251 (8.8%)** | **218** |
+| 9 (only the two newest decks) | 220 | 1,182 | 1,181 | 0 | 1 | 0 | 8 (3.6%) | 6 |
+| **All** | **2,860** | **15,434** | **15,409** | **0** | **25** | **0** | **251 (8.8%)** | **220** |
 
 Round 11 is not a judged round and isn't in the table: 2 staged scenes, 8 facts, all hold (cards exiled from every player's library at once, and whose each one is said
 to be). The checks were written by whoever made the repair, not by somebody who hadn't seen the result.
@@ -41,7 +41,7 @@ A check of round 3 was narrowed the same way: R3-214.0 says that you are never a
 
 **Round 9** (220 interactions, all with a card of the two newest decks, 1,182 facts) was written blind by two people; 11 checks that said a fact badly or couldn't read it were put right by a third, who had repaired nothing, and three more are marked as the app's own way
 of paying by hand. A fact was added for each of the six repaired faults (four of the judges', two of what had been left by hand). Eight items fail on the engine the round measured (5cf68429): the judges' four, two left to the players then (R9-028, 072), and **two the judges had called
-right: R9-186 and R9-217**, a countered spell put into the graveyard too late (608.2c). All hold now.
+right: R9-186 and R9-217**, a countered spell put into the graveyard too late (608.2c), counted as misleading text since (D-30). All hold now.
 
 **What the number is not.** It is not the engine's error rate. These interactions were looked at, and what was wrong in them was repaired; only a fresh random round
 measures the rate. The key tells whether what was right stays right, and what was repaired stays repaired.

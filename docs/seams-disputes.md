@@ -252,7 +252,7 @@ Found by the answer key after the judging; both readers had it as "by hand". Not
 ### D-30 (R9-186, R9-217): a countered spell reaches the graveyard late, and the end is right
 - **What happened:** the countered spell went to the graveyard after the rest of the counterspell's instructions, not before them (608.2c, 701.6a). In both scenes every board and every choice comes out right; only the order in the log was wrong. In other scenes the result would have been wrong (a count of that graveyard).
 - **All the judges:** right. **The answer key, written blind:** fails.
-- **For the lead:** as judged, neither counts: 3 wrong results of 216, 1.4% (0.5 to 4.0%). Counted as wrong results: 5 of 216, 2.3% (1.0 to 5.3%). Counted as text: 3 of 216, 1.4%, as well as the 1.4% wrong results. In rounds 7 and 8 what the key found was counted. I repaired it, so I don't rule on it.
+- **Ruled by the lead (27 December): misleading text, both; not wrong results.** A wrong result is a wrong board, a wrong outcome or a choice taken away in the scene as played; a log that puts things in an order that didn't happen is misleading text (D-10b). What the answer key finds is counted as what it is. Wrong results 3 of 216, 1.4%; misleading text 3 of 216, 1.4%. With the other reading: 5 of 216, 2.3%.
 - Repaired either way.
 
 ## Thirty undisputed scenes, picked at random (seed 20261226)
