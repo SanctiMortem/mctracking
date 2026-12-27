@@ -48,7 +48,7 @@ const BY_HAND = /by hand|the engine (doesn't|can't|didn't|couldn't)|can't tell|c
 const TOLD = /picked at random$|the engine shows everyone|looked at the top (card|\d+ cards); nothing|leaves the stack and returns to/i;
 const leftToYou = (n: string) => !TOLD.test(n) && BY_HAND.test(asInstruction(n));
 /** … but these only answer for how the lab paid ("paid their own way"), or for the made-up cards. */
-const NOT_THE_CARD = /paid (it|for it|their|another) |the way they|may be a loop|the number its text limits the copy by|can't tell whether "cast" happened/i;
+const NOT_THE_CARD = /paid (it|for it|their|another) |the way they|may be a loop|the number its text limits the copy by|can't tell whether "cast" happened|the engine can't tell if (?:the mana spent to cast|mana from an? .* was spent to cast)/i;
 
 const RANK: AbilityClass[] = ['crash', 'unread', 'unseen', 'refused', 'by_hand', 'full'];
 export const worst = (cs: AbilityClass[]): AbilityClass => RANK.find((r) => cs.includes(r)) ?? 'full';

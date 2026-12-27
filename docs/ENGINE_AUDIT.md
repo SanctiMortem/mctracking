@@ -282,6 +282,9 @@ The wrong results:
 | R7c-056 | choice | 122.6a | "Whenever you put counters on a creature" doesn't see a creature entering with them: the draw is never offered |
 | R7c-103 | result | 603.6a | "Whenever a creature enters" sees lands that became creatures only after they had entered |
 
+**One more, found afterwards by the answer key.** R7b-175 was judged wrong for the earthbend line; its key also shows that the target of an ability left to the players to carry out ("you control target player …") was never asked for
+(115.1c, 602.2b), a choice taken away that both judges passed over. Counted, the wrong results are **5 of 641, 0.8%** (0.3 to 1.8%). The table above stays as it was judged.
+
 The misleading text besides the earthbend line: "an additional land" where it is several (R7a-058, 197, R7b-031, 101); "an additional combat phase" where it is two (R7b-218, R7c-055); what a question leaves out though the choice
 turns on it (R7a-203, R7c-077, 192); a false reason or owner (R7a-181, R7b-006, 016, 174); a note asking for work by hand where there is none, or naming what doesn't come back (R7c-049, 062); a number shown before it is set (R7c-146);
 and the two questions of the next paragraph (R7c-162, 206).

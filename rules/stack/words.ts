@@ -532,7 +532,12 @@ function whenWords(ev: Record<string, unknown>, repeats: boolean): string {
     case 'becomes_tapped': return `${when} ${ev.what ? what : 'this'} becomes tapped`;
     case 'becomes_blocked': return `${when} ${ev.what ? what : 'this'} becomes blocked`;
     case 'dies': return `${when} ${what} dies`;
-    case 'leaves': return `${when} ${what} leaves the battlefield`;
+    // (Only by the ways it names: "when it dies or is put into exile", earthbend, 701.66a. Back in a hand it does nothing.)
+    case 'leaves': {
+      const to = Array.isArray(ev.to) ? (ev.to as string[]) : ev.to ? [String(ev.to)] : [];
+      const ways = to.map((z) => (({ graveyard: 'dies', exile: 'is put into exile', hand: "is returned to its owner's hand", library: "is put into its owner's library" }) as Record<string, string>)[z] ?? `is put into the ${z} zone`);
+      return `${when} ${what} ${ways.length ? ways.join(' or ') : 'leaves the battlefield'}${ev.withoutDying ? ' without dying' : ''}`;
+    }
     case 'enters': return `${when} ${what} enters`;
     case 'mana_spent': return `${when} that mana is spent on ${what}`;
     case 'tapped_for_mana': return `${when} ${what} is tapped for mana`;

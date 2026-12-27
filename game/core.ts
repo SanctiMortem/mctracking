@@ -692,7 +692,9 @@ export function apply(state: TableState, event: TableEvent): TableState {
         if (ownFace !== undefined) { card.faceIndex = ownFace; delete card.ownFace; }
       } else {
         card.copyOf = event.of;
-        const face = event.face === 1 && (state.defs[event.of]?.faces?.length ?? 0) > 1 ? 1 : event.face === 0 || ownFace !== undefined ? 0 : undefined;
+        // (What has one face only is that face, whichever side of its own card is up: no reader finds a second one.)
+        const two = (state.defs[event.of]?.faces?.length ?? 0) > 1;
+        const face = event.face === 1 && two ? 1 : event.face === 0 || ownFace !== undefined || !two ? 0 : undefined;
         if (face !== undefined && face !== card.faceIndex) { card.ownFace = ownFace ?? card.faceIndex; card.faceIndex = face; }
       }
       break;

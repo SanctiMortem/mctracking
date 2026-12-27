@@ -180,6 +180,14 @@ for (const [into, want, mark] of [[items, WANT, ''], [spare, SPARE, 's']] as con
   if (!x) continue;
   into.push({ id: `R${round}${part}-${mark}${String(into.length + 1).padStart(3, '0')}`, ...x }); i++;
 }
+// From round 8 on: the instructions no census game reaches run out (each is asked for once), and what is missing goes to the other kinds in turn.
+if (round >= 8 && !only) for (const [into, want, mark] of [[items, WANT, ''], [spare, SPARE, 's']] as const) {
+  const kinds = (Object.keys(WANT) as Kind[]).filter((k) => k !== 'not_reached'), whole = Object.values(want).reduce((a, b) => a + b, 0);
+  for (let k = 0, tries = 0; into.length < whole && tries < 5000; tries++) {
+    const x = draw(kinds[k % kinds.length]);
+    if (x) { into.push({ id: `R${round}${part}-${mark}${String(into.length + 1).padStart(3, '0')}`, ...x }); k++; }
+  }
+}
 const dir = path.join(AUDIT_DIR, `round${round}`);
 fs.mkdirSync(dir, { recursive: true });
 fs.writeFileSync(path.join(dir, `sample${part}.json`), `{"round":${round},"seed":${seed},"command":${JSON.stringify(`npx tsx rules/scripts/audit/sample.ts ${args.join(' ')}`)},"items":[\n${items.map((x) => JSON.stringify(x)).join(',\n')}\n],"spare":[\n${spare.map((x) => JSON.stringify(x)).join(',\n')}\n]}\n`);

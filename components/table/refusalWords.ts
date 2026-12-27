@@ -20,7 +20,7 @@ const SHAPES: [RegExp, string, string[]][] = [
   [/^(.+) has split second: no spells or abilities until it resolves$/, 'split', ['name']],
   [/^(.+) has already used a loyalty ability this turn$/, 'loyaltyUsed', ['name']],
   [/^(.+) has already used (\d+) loyalty abilities this turn$/, 'loyaltyUsedN', ['name', 'n']],
-  [/^It can't be turned face up \(no morph or disguise; not a creature card\)$/, 'noFaceUp', []],
+  [/^.+ can't be turned face up: it has no morph or disguise, and it isn't a creature card that was manifested or cloaked$/, 'noFaceUp', []],
   [/^It can't be turned face up \((.+)\)$/, 'faceUpStopped', ['name']],
   [/^Only the top card of your library can be played from there, when a card lets you$/, 'topOnly', []],
   [/^(.+) lets you do that only once each turn$/, 'onceByCard', ['name']],

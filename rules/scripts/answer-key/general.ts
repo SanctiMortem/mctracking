@@ -16,7 +16,7 @@ import type { Stage } from '../audit/stage';
 import type { PlayedStep, Trace } from './trace';
 
 export const GENERAL = {
-  asked: 'every question goes to a player of the game who may answer it, offers what can be chosen, and priority goes to the right player',
+  asked: 'every question goes to a player of the game who may answer it, is about a choice and not a fact, offers what can be chosen, and priority goes to the right player',
   log: 'no log line tells of something that did not change, or another number than the table shows, and no line, note, question or option has a hole in it',
   notes: 'no note says something of the table that the table does not show when the play is over',
 } as const;
@@ -28,6 +28,8 @@ const WATCHED: [Check, General][] = [[priority, 'asked'], [logTruth, 'log'], [no
 export function askedWrong(t: TableState, seat: SeatId, q: Question): string[] {
   const out: string[] = [], who = t.players[seat];
   if (!who) return [`seat ${seat} is asked, and there is none`];
+  // (What is so is the engine's to know: only mana paid outside the app can't be, and that is asked as a number.)
+  if (q.ask?.key === 'isItTrue' || q.ask?.key === 'whatX') out.push('a player is asked for a fact of the game');
   if (who.lost) out.push(`${who.name} is asked, who has left the game (104.3, 800.4a)`);
   if (q.seat !== seat) out.push(`the question of ${t.players[q.seat]?.name} waits on ${who.name}`);
   const named = /^([^:]{1,30}): /.exec(q.text)?.[1], other = named !== undefined && named !== who.name ? t.players.find((p) => p.name === named) : undefined;
@@ -68,7 +70,9 @@ export function noteWrong(s: PlayedStep, note: string): string[] | null {
   }
   if ((m = /^(.+?): (?:fizzled|countered)/.exec(note)) || (m = /^(.+?): no target chosen, so it is taken back/.exec(note))) {
     read = true;
-    const n = (x: typeof sn) => x.stack.items.filter((i) => i.source.name === m![1]).length;
+    // (A spell's own "when you cast this" trigger has its name and is not what was countered.)
+    const spells = /^.+?: countered/.test(note) && !/'s ability: countered/.test(note);
+    const n = (x: typeof sn) => x.stack.items.filter((i) => i.source.name === m![1] && (!spells || i.kind === 'spell')).length;
     if (n(sn) && n(sn) >= (was ? n(was) : 0) && !had((e) => e.type === 'move' && !!e.cast)) out.push(`${m[1]} is still on the stack`);
   }
   if ((m = /^(.+?)(?:: its last chapter is done, so it's sacrificed)/.exec(note))) { read = true; if (!had((e) => e.type === 'move' && !!e.sacrifice && e.iids.some((x) => is(x, m![1])))) out.push(`${m[1]} was not sacrificed`); }
@@ -90,17 +94,21 @@ export function generalOf(tr: Trace): GeneralResult {
   let notes = 0, notesRead = 0;
   for (const a of tr.asked) for (const w of askedWrong(a.t, a.seat, a.q)) bad.asked.push(`"${a.q.text.slice(0, 90)}": ${w}`);
   // (A script may put the table at another player's turn or step: who has priority there is no word of the engine's.)
-  const last = new Map<Stage, TableState>(), moved = new Set<Stage>();
+  const last = new Map<Stage, TableState>(), acted = new Map<TableState, Memory['actor']>(), moved = new Set<Stage>();
   for (const s of tr.steps) {
     const was = last.get(s.stage);
     if (was && was !== s.before && (was.activeSeat !== s.before.activeSeat || was.step !== s.before.step || was.turn !== s.before.turn)) moved.add(s.stage);
     last.set(s.stage, s.after);
     const memory = memories.get(s.stage) ?? freshMemory(), tables = [s.before];
     memories.set(s.stage, memory);
+    // (A try that was taken back: the table is an earlier one again, and who had acted then with it.)
+    // (One put right by hand after that is a table of its own: whoever holds priority there acts next.)
+    if (was && was !== s.before) { const st = snapshotOf(s.before)?.stack; memory.actor = acted.has(s.before) ? acted.get(s.before)! : st && !st.passed.length ? st.priority : memory.actor; }
     for (const e of s.events) tables.push(apply(tables[tables.length - 1], e));
     const step = stepOf({ before: s.before, action: s.action, events: s.events, after: s.after, behaviourOf: s.stage.behaviourOf, tables });
     if (byHand(s.action)) memory.byHand = true;
     rememberActor(step, memory);
+    acted.set(s.after, memory.actor);
     for (const [c, k] of WATCHED) if (!(c === priority && moved.has(s.stage))) c.run(step, (_, what) => bad[k].push(`${s.words}: ${what}`), memory);
     memory.steps++;
     // (A play that stopped at a question before anything was done still has the words of the play before.)

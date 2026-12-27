@@ -3,12 +3,13 @@
  * What the runner scripts of an audit round share (rounds/r7-*.ts): set up, cast, answer, walk through a turn, print what the auditor has to see.
  */
 import { Stage, play } from './stage';
-export { Stage, play, STOCK };
 import { STOCK } from '../judge-sim/scene';
 import { viewFor } from '@/game/view';
 import { altCosts } from '../../engine/altCosts';
 import { mayPlayNow, playFrom } from '../../engine/restrictions';
 import { predefinedTokenDef } from '../../engine/tokens';
+
+export { Stage, play, STOCK };
 
 export const n = (k: number, c: string) => Array(k).fill(c) as string[];
 export const who = (s, k) => s.t.players[k]?.name ?? '-';

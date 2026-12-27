@@ -62,6 +62,8 @@ export interface StackItem {
   context?: TriggerContext;
   /** Intervening "if" of a trigger, checked again on resolution (603.4). */
   condition?: Condition;
+  /** Cast while this spell or ability was resolving, which was then still on the stack (608.2g, 608.2n): its targets may name it. */
+  within?: string;
   /** What the engine couldn't check about it, for the stack list. */
   caveats?: string[];
   /** "You may …" trigger: its controller chooses on resolution (603.5). */
