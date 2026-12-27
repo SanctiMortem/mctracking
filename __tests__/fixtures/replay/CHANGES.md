@@ -3040,3 +3040,72 @@ Read one by one (27 December): where "the table came out different" it is the wo
   - turn 11, main1, line 86 (answer, seat 1): the table came out different; back on course at line 94
 - two-5038 (Marisi v Galadriel): 1 difference; the recorded actions still stand
   - turn 13, upkeep, line 172 (pass, seat 1): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c50.seq, rules.overlay.entered.c50.at; back on course at line 172
+
+## 2026-12-27: 608.2n: a spell that ends with a shuffle shuffles before it goes to the graveyard (the same random numbers are used at another moment, so the library's order and what is drawn later differ); 401.2: the others read of a look at the top cards only the numbers printed; 610.3b: what is exiled until this leaves comes back at once
+
+- four-6011 (Raph & Mikey v Toph v Vihaan v Yedora): 6 differences; the computer plays on from line 34
+  - turn 5, main1, line 33 (answer, seat 0): the table came out different; back on course at line 36
+  - turn 6, main1, line 41 (answer, seat 1): the table came out different; back on course at line 45
+  - turn 9, main1, line 68 (answer, seat 1): the table came out different; back on course at line 71
+- four-6015 (Tannuk v Captain Kirk v Ozai v Kolodin): 1 difference; the recorded actions still stand
+  - turn 23, main1, line 203 (answer, seat 1): the table came out different; back on course at line 206
+- four-6016 (Ozai v Kolodin v Scion of the Ur-Dragon v Beorn the Fierce): 3 differences; the computer plays on from line 141
+  - turn 9, main1, line 56 (answer, seat 0): the table came out different; back on course at line 62
+  - turn 10, main1, line 67 (answer, seat 1): the table came out different; back on course at line 72
+  - turn 20, main1, line 234 (answer, seat 3): the table came out different; back on course at line 246
+- four-6018 (Hearthhull v Errant and Giada v Toph v Arcades): 5 differences; the computer plays on from line 86
+  - turn 9, main1, line 51 (answer, seat 2): the table came out different; back on course at line 53
+  - turn 17, main1, line 131 (answer, seat 2): the table came out different; back on course at line 137
+  - turn 21, main1, line 193 (answer, seat 2): the table came out different; back on course at line 245
+- four-6022 (Kaalia of the Vast v Fynn v Skullbriar v Captain Kirk): 4 differences; the computer plays on from line 101
+  - turn 8, main1, line 58 (answer, seat 3): the table came out different; back on course at line 61
+  - turn 10, main1, line 72 (answer, seat 1): the table came out different; back on course at line 82
+  - turn 12, main1, line 109 (answer, seat 3): the table came out different; back on course at line 113
+- four-6023 (Galadriel v Tannuk v Captain Howler v Kolodin): 3 differences; the computer plays on from line 63
+  - turn 5, main1, line 36 (answer, seat 0): the table came out different; back on course at line 42
+  - turn 21, main2, line 179 (answer, seat 0): the table came out different; back on course at line 181
+  - turn 24, combat_damage, line 226 (answer, seat 0): the table came out different; back on course at line 229
+- judgesCasting-8 (judgesCasting: casting-03: gift is offered for a spell cast as an effect resolves): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 6 (answer, seat 0): the table came out different; back on course at line 9
+- liveEvents3-6 (liveEvents3: bargain (702.166) and gift (702.174) a permanent with gift: "when this enters, if its gift cost was paid" gives the tapped Fish): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 3 (cast, seat 0): the table came out different; back on course at line 8
+- liveEvents3-8 (liveEvents3: bargain (702.166) and gift (702.174) gift a card: the chosen opponent draws first; the spell knows the gift was promised): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 3 (cast, seat 0): the table came out different; back on course at line 10
+- two-5002 (Errant and Giada v Arcades): 4 differences; the computer plays on from line 51
+  - turn 4, main1, line 27 (answer, seat 0): the table came out different; back on course at line 29
+  - turn 7, main1, line 46 (answer, seat 1): the table came out different; back on course at line 53
+  - turn 12, main1, line 80 (answer, seat 0): the table came out different; back on course at line 86
+- two-5012 (Kitt Kanto v Kaalia of the Vast): 3 differences; the computer plays on from line 89
+  - turn 7, main1, line 48 (answer, seat 0): the table came out different; back on course at line 58
+  - turn 11, main1, line 93 (answer, seat 1): the table came out different; back on course at line 103
+  - turn 12, declare_attackers, line 114 (answer, seat 1): the table came out different; back on course at line 122
+- two-5017 (Kambal v Skullbriar): 1 difference; the recorded actions still stand
+  - turn 17, main1, line 212 (answer, seat 1): the table came out different; back on course at line 228
+- two-5019 (Fynn v Tannuk): 1 difference; the recorded actions still stand
+  - turn 10, end, line 79 (answer, seat 0): the table came out different; back on course at line 80
+- two-5020 (Galadriel v Atla Palani): 4 differences; the computer plays on from line 45
+  - turn 4, main1, line 23 (answer, seat 1): the table came out different; back on course at line 25
+  - turn 5, main1, line 29 (answer, seat 0): the table came out different; back on course at line 31
+  - turn 6, main1, line 35 (answer, seat 1): the table came out different; back on course at line 37
+- two-5021 (Skullbriar v Captain Kirk): 3 differences; the computer plays on from line 55
+  - turn 6, main1, line 42 (answer, seat 1): the table came out different; back on course at line 45
+  - turn 8, main1, line 60 (answer, seat 1): the table came out different; back on course at line 64
+  - turn 10, declare_attackers, line 80 (answer, seat 1): the table came out different; back on course at line 90
+- two-5026 (Captain Howler v Esika): 1 difference; the computer plays on from line 62
+  - turn 6, main1, line 45 (answer, seat 1): the table came out different; back on course at line 47
+- two-5031 (Scion of the Ur-Dragon v Hearthhull): 5 differences; the computer plays on from line 51
+  - turn 5, main1, line 37 (answer, seat 1): the table came out different; back on course at line 44
+  - turn 8, main1, line 68 (answer, seat 0): the table came out different; back on course at line 71
+  - turn 10, main1, line 90 (answer, seat 0): the table came out different; back on course at line 94
+- two-5037 (Errant and Giada v Fynn): 3 differences; the computer plays on from line 35
+  - turn 3, main1, line 19 (answer, seat 1): the table came out different; back on course at line 23
+  - turn 4, main1, line 27 (answer, seat 0): the table came out different; back on course at line 29
+  - turn 8, main1, line 52 (answer, seat 0): the table came out different; back on course at line 58
+- two-5038 (Marisi v Galadriel): 3 differences; the computer plays on from line 74
+  - turn 7, main1, line 51 (answer, seat 1): the table came out different; back on course at line 60
+  - turn 9, main2, line 98 (answer, seat 1): the table came out different; back on course at line 101
+  - turn 11, main2, line 141 (answer, seat 1): the table came out different; back on course at line 144
+- two-5042 (Raph & Mikey v Atla Palani): 4 differences; the computer plays on from line 46
+  - turn 4, main1, line 22 (answer, seat 1): the table came out different; back on course at line 25
+  - turn 6, main1, line 35 (answer, seat 1): the table came out different; back on course at line 39
+  - turn 12, main1, line 82 (answer, seat 1): the table came out different; back on course at line 84
