@@ -3023,3 +3023,20 @@ Read one by one (27 December): where "the table came out different" it is the wo
   - turn 4, main1, line 22 (pass, seat 0): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c71.seq, rules.overlay.entered.c71.at; back on course at line 22
   - turn 5, main1, line 26 (pass, seat 1): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c130.seq, rules.overlay.entered.c130.at; back on course at line 26
   - turn 6, main1, line 40 (pass, seat 1): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c6.seq, rules.overlay.entered.c6.at, rules.overlay.entered.c66.seq, rules.overlay.entered.c66.at; back on course at line 40
+
+## 2026-12-27: 401.4: cards put into a library together go in one move per owner, their order told to nobody else; 701.6a, 608.2c: a countered spell's card goes to the graveyard as it is countered, before the rest of the instructions
+
+- four-6023 (Galadriel v Tannuk v Captain Howler v Kolodin): 1 difference; the recorded actions still stand
+  - turn 23, main1, line 199 (pass, seat 1): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c403.seq, rules.overlay.entered.c403.at, rules.notes; back on course at line 199
+- judgesPay-27 (judgesPay: pay-03 (open-03): ward and "counter it unless its controller pays" pay-03-b: a face-down disguise creature, ward given by another permanent, ward on its controller's turn): 1 difference; the recorded actions still stand
+  - turn 3, main2, line 25 (answer, seat 0): something out of sight came out different: rules.overlay.seq; back on course at line 25
+- two-5002 (Errant and Giada v Arcades): 1 difference; the recorded actions still stand
+  - turn 15, main1, line 126 (answer, seat 1): the table came out different; back on course at line 132
+- two-5031 (Scion of the Ur-Dragon v Hearthhull): 1 difference; the recorded actions still stand
+  - turn 8, main1, line 65 (pass, seat 0): something out of sight came out different: rules.overlay.seq; back on course at line 65
+- two-5037 (Errant and Giada v Fynn): 4 differences; the recorded actions still stand
+  - turn 7, main1, line 42 (answer, seat 1): the table came out different; back on course at line 49
+  - turn 9, main1, line 62 (answer, seat 1): the table came out different; back on course at line 75
+  - turn 11, main1, line 86 (answer, seat 1): the table came out different; back on course at line 94
+- two-5038 (Marisi v Galadriel): 1 difference; the recorded actions still stand
+  - turn 13, upkeep, line 172 (pass, seat 1): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c50.seq, rules.overlay.entered.c50.at; back on course at line 172
