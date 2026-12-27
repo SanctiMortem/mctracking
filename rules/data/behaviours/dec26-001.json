@@ -1,0 +1,4065 @@
+{
+ "batch": "dec26-001",
+ "createdAt": "2026-12-26T22:00:00.000Z",
+ "by": "clause pass over the two decks added on 26 December 2026",
+ "records": {
+  "4ccc1ac5-db90-4fc9-9795-7afaf7466c3e": {
+   "name": "Acidic Soil",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Acidic Soil",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "for_each",
+         "of": "each_player",
+         "effects": [
+          {
+           "kind": "damage",
+           "to": "that_player",
+           "amount": {
+            "countOf": {
+             "quantifier": "each",
+             "types": [
+              "land"
+             ],
+             "controller": "that_player"
+            }
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "e9da499c-fa43-4e94-8395-5c030ff39502": {
+   "name": "Price of Progress",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Price of Progress",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "for_each",
+         "of": "each_player",
+         "effects": [
+          {
+           "kind": "damage",
+           "to": "that_player",
+           "amount": {
+            "multiply": {
+             "countOf": {
+              "quantifier": "each",
+              "types": [
+               "land"
+              ],
+              "notSupertypes": [
+               "basic"
+              ],
+              "controller": "that_player"
+             }
+            },
+            "by": 2
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "b68e965a-96f4-447a-99be-35dbd27846e9": {
+   "name": "Heartless Hidetsugu",
+   "typeLine": "Legendary Creature — Ogre Shaman",
+   "faces": [
+    {
+     "name": "Heartless Hidetsugu",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "for_each",
+         "of": "each_player",
+         "effects": [
+          {
+           "kind": "damage",
+           "to": "that_player",
+           "amount": {
+            "multiply": {
+             "ref": "life_total",
+             "of": "that_player"
+            },
+            "by": 0.5,
+            "round": "down"
+           }
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ]
+  },
+  "48369aec-a991-4bef-8554-01c84302b063": {
+   "name": "Aetherspouts",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Aetherspouts",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "for_each",
+         "of": "each_player",
+         "effects": [
+          {
+           "kind": "choose",
+           "who": "that_player",
+           "choice": "object",
+           "what": {
+            "quantifier": "any_number",
+            "types": [
+             "creature"
+            ],
+            "is": [
+             "attacking"
+            ],
+            "owner": "that_player"
+           }
+          },
+          {
+           "kind": "bounce",
+           "what": {
+            "quantifier": "chosen_this_way",
+            "types": [
+             "creature"
+            ],
+            "is": [
+             "attacking"
+            ],
+            "owner": "that_player"
+           },
+           "to": "library_top"
+          },
+          {
+           "kind": "bounce",
+           "what": {
+            "quantifier": "each",
+            "types": [
+             "creature"
+            ],
+            "is": [
+             "attacking"
+            ],
+            "owner": "that_player",
+            "notChosenThisWay": true
+           },
+           "to": "library_bottom"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "0466f23c-d07c-4015-82d5-eab4b226f1ff": {
+   "name": "Amazing Acrobatics",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Amazing Acrobatics",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 2,
+         "modes": [
+          [
+           {
+            "kind": "counter_spell",
+            "what": {
+             "quantifier": "target",
+             "noun": "spell"
+            }
+           }
+          ],
+          [
+           {
+            "kind": "tap",
+            "what": {
+             "quantifier": "target",
+             "count": 2,
+             "min": 1,
+             "types": [
+              "creature"
+             ]
+            }
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "edcb0248-e7c9-4df9-8dba-982048654fd2": {
+   "name": "Archenemy's Charm",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Archenemy's Charm",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "modes": [
+          [
+           {
+            "kind": "exile",
+            "what": {
+             "quantifier": "target",
+             "anyTypes": [
+              "creature",
+              "planeswalker"
+             ]
+            }
+           }
+          ],
+          [
+           {
+            "kind": "return_from_graveyard",
+            "what": {
+             "quantifier": "target",
+             "count": 2,
+             "min": 1,
+             "noun": "card",
+             "anyTypes": [
+              "creature",
+              "planeswalker"
+             ],
+             "zone": "graveyard",
+             "controller": "you"
+            },
+            "to": "hand"
+           }
+          ],
+          [
+           {
+            "kind": "add_counters",
+            "what": {
+             "quantifier": "target",
+             "controller": "you",
+             "types": [
+              "creature"
+             ]
+            },
+            "counter": "+1/+1",
+            "amount": 2
+           },
+           {
+            "kind": "grant",
+            "what": {
+             "quantifier": "that"
+            },
+            "keywords": [
+             "lifelink"
+            ],
+            "duration": "end_of_turn"
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "eeb9377b-72c1-4214-9a66-0f55577c17d1": {
+   "name": "Barbarian Ring",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Barbarian Ring",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{R}"
+         ]
+        },
+        {
+         "kind": "damage",
+         "to": "you",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{R}"
+        },
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "any_target",
+         "amount": 2
+        }
+       ],
+       "isManaAbility": false,
+       "restriction": {
+        "kind": "compare",
+        "left": {
+         "countOf": {
+          "quantifier": "each",
+          "noun": "card",
+          "zone": "graveyard",
+          "controller": "you"
+         }
+        },
+        "op": ">=",
+        "right": 7
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "5cc5be7a-cbe6-4853-bb95-0390e25b4f2b": {
+   "name": "Butcher's Cleaver",
+   "typeLine": "Artifact — Equipment",
+   "faces": [
+    {
+     "name": "Butcher's Cleaver",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        },
+        "power": 3,
+        "toughness": 0,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ],
+         "subtypes": [
+          "Human"
+         ]
+        },
+        "keywords": [
+         "lifelink"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "keyword",
+       "name": "equip",
+       "param": "{3}",
+       "rule": "702.6"
+      }
+     ]
+    }
+   ]
+  },
+  "fa450433-85b0-4f95-bd4e-f141ba036bee": {
+   "name": "Cemetery Gatekeeper",
+   "typeLine": "Creature — Vampire",
+   "faces": [
+    {
+     "name": "Cemetery Gatekeeper",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "first strike",
+       "rule": "702.7"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "a",
+          "zone": "graveyard",
+          "noun": "card"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "land_played",
+          "who": "any"
+         },
+         {
+          "on": "cast",
+          "what": {
+           "quantifier": "a",
+           "noun": "spell"
+          },
+          "who": "any"
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "that_player",
+         "amount": 2
+        }
+       ],
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "sharedCardTypes": {
+          "with": {
+           "quantifier": "each",
+           "noun": "card",
+           "zone": "exile",
+           "exiledWith": "this"
+          }
+         }
+        },
+        "op": ">=",
+        "right": 1
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "e57d90ad-2f54-46ca-8237-aa383353a0de": {
+   "name": "Char",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Char",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "any_target",
+         "amount": 4
+        },
+        {
+         "kind": "damage",
+         "to": "you",
+         "amount": 2
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "0e5a5cee-d068-42cf-bf58-8e1360720be0": {
+   "name": "Fireslinger",
+   "typeLine": "Creature — Human Wizard",
+   "faces": [
+    {
+     "name": "Fireslinger",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "any_target",
+         "amount": 1
+        },
+        {
+         "kind": "damage",
+         "to": "you",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ]
+  },
+  "06db7444-0225-48c8-ab04-d69ff06e97b6": {
+   "name": "Goblin Artillery",
+   "typeLine": "Creature — Goblin Warrior",
+   "faces": [
+    {
+     "name": "Goblin Artillery",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "any_target",
+         "amount": 2
+        },
+        {
+         "kind": "damage",
+         "to": "you",
+         "amount": 3
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ]
+  },
+  "c000811e-bde7-4840-a3bb-9714d5c977eb": {
+   "name": "Orcish Artillery",
+   "typeLine": "Creature — Orc Warrior",
+   "faces": [
+    {
+     "name": "Orcish Artillery",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "any_target",
+         "amount": 2
+        },
+        {
+         "kind": "damage",
+         "to": "you",
+         "amount": 3
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ]
+  },
+  "9ebf3eeb-1a1b-4b88-a760-887c2188d287": {
+   "name": "Orcish Cannoneers",
+   "typeLine": "Creature — Orc Warrior",
+   "faces": [
+    {
+     "name": "Orcish Cannoneers",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "any_target",
+         "amount": 2
+        },
+        {
+         "kind": "damage",
+         "to": "you",
+         "amount": 3
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ]
+  },
+  "af224f6f-cedd-498f-a08e-7be0db5a11b7": {
+   "name": "Orcish Cannonade",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Orcish Cannonade",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "any_target",
+         "amount": 2
+        },
+        {
+         "kind": "damage",
+         "to": "you",
+         "amount": 3
+        },
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "9665f940-c0a4-4d3e-b889-8049cf549a4f": {
+   "name": "Spicy Oatmeal Pizza",
+   "typeLine": "Artifact — Food",
+   "faces": [
+    {
+     "name": "Spicy Oatmeal Pizza",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "any_target",
+         "amount": 4
+        },
+        {
+         "kind": "damage",
+         "to": "you",
+         "amount": 3
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}"
+        },
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": 3
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ]
+  },
+  "837c5d0e-0a33-4f9d-ae25-68a687bdf640": {
+   "name": "Chrome Host Seedshark",
+   "typeLine": "Creature — Phyrexian Shark",
+   "faces": [
+    {
+     "name": "Chrome Host Seedshark",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell",
+         "notTypes": [
+          "creature"
+         ]
+        },
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "incubate",
+         "who": "you",
+         "amount": {
+          "stat": "mana_value",
+          "of": {
+           "quantifier": "that",
+           "noun": "spell"
+          }
+         },
+         "rule": "701.53"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "24cd8f54-c1d4-4040-93bf-a7b9b719ac30": {
+   "name": "Consuming Tide",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Consuming Tide",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "for_each",
+         "of": "each_player",
+         "effects": [
+          {
+           "kind": "choose",
+           "who": "that_player",
+           "choice": "object",
+           "what": {
+            "quantifier": "chosen",
+            "noun": "permanent",
+            "notTypes": [
+             "land"
+            ],
+            "controller": "that_player"
+           }
+          }
+         ]
+        },
+        {
+         "kind": "bounce",
+         "what": {
+          "quantifier": "each",
+          "noun": "permanent",
+          "notTypes": [
+           "land"
+          ],
+          "notChosenThisWay": true
+         },
+         "to": "hand"
+        },
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": {
+          "countPlayers": "opponents",
+          "where": {
+           "kind": "compare",
+           "left": {
+            "ref": "cards_in_hand",
+            "of": "that_player"
+           },
+           "op": ">",
+           "right": {
+            "ref": "cards_in_hand"
+           }
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "250cb58b-2924-4dff-92fe-ac0ebbbeb218": {
+   "name": "Creeping Tar Pit",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Creeping Tar Pit",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{U}",
+          "{B}"
+         ],
+         "choice": "one_of"
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}{U}{B}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "this"
+         },
+         "power": 3,
+         "toughness": 2,
+         "addTypes": [
+          "creature",
+          "Elemental"
+         ],
+         "colors": [
+          "blue",
+          "black"
+         ],
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "cant",
+          "what": {
+           "quantifier": "this"
+          },
+          "action": "be_blocked"
+         },
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ]
+  },
+  "9adc3750-0ddb-4f2c-a0e7-131e59d4cba5": {
+   "name": "Cursed Recording",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Cursed Recording",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell",
+         "anyTypes": [
+          "instant",
+          "sorcery"
+         ]
+        },
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "time",
+         "amount": 1
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "compare",
+          "left": {
+           "counters": "time",
+           "on": {
+            "quantifier": "this"
+           }
+          },
+          "op": ">=",
+          "right": 7
+         },
+         "then": [
+          {
+           "kind": "remove_counters",
+           "what": {
+            "quantifier": "this"
+           },
+           "counter": "time",
+           "amount": {
+            "counters": "time",
+            "on": {
+             "quantifier": "this"
+            }
+           }
+          },
+          {
+           "kind": "damage",
+           "to": "you",
+           "amount": 20
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "cast",
+          "what": {
+           "quantifier": "a",
+           "noun": "spell",
+           "anyTypes": [
+            "instant",
+            "sorcery"
+           ]
+          },
+          "who": "you"
+         },
+         "effects": [
+          {
+           "kind": "copy_spell",
+           "what": {
+            "quantifier": "that",
+            "noun": "spell"
+           },
+           "newTargets": true
+          }
+         ],
+         "expires": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ]
+  },
+  "9436a736-9139-4d8a-9eb0-9dbf706da51c": {
+   "name": "Daredevil, Fearless Fighter",
+   "typeLine": "Legendary Creature — Human Hero",
+   "faces": [
+    {
+     "name": "Daredevil, Fearless Fighter",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_damage",
+        "what": {
+         "quantifier": "a",
+         "controller": "you"
+        },
+        "to": "you"
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "target_opponent",
+         "amount": {
+          "ref": "that_much"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "impulse",
+         "who": "you",
+         "from": "you",
+         "amount": 1,
+         "mode": "play",
+         "until": "end_of_turn"
+        },
+        {
+         "kind": "damage",
+         "to": "you",
+         "amount": {
+          "stat": "mana_value",
+          "of": {
+           "quantifier": "that",
+           "noun": "card",
+           "zone": "exile"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "e7bd3882-a0f2-4706-80e7-1d3ec455801f": {
+   "name": "Stick, Fearless Mentor",
+   "typeLine": "Legendary Creature — Human Monk Hero",
+   "faces": [
+    {
+     "name": "Stick, Fearless Mentor",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "first strike",
+       "rule": "702.7"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_damage",
+        "what": {
+         "quantifier": "a",
+         "controller": "you"
+        },
+        "to": "you"
+       },
+       "effects": [
+        {
+         "kind": "impulse",
+         "who": "you",
+         "from": "you",
+         "amount": 1,
+         "mode": "play",
+         "until": "end_of_next_turn"
+        }
+       ],
+       "oncePerTurn": true
+      }
+     ]
+    }
+   ]
+  },
+  "50de5faa-d22e-4909-a1ff-3810cfcfcb1a": {
+   "name": "Dissection Tools",
+   "typeLine": "Artifact — Equipment",
+   "faces": [
+    {
+     "name": "Dissection Tools",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "manifest dread",
+         "who": "you",
+         "rule": "701.62"
+        },
+        {
+         "kind": "attach",
+         "what": {
+          "quantifier": "this"
+         },
+         "to": {
+          "quantifier": "that"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        },
+        "power": 2,
+        "toughness": 2,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [
+         "deathtouch",
+         "lifelink"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "keyword",
+       "name": "equip",
+       "cost": [
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ],
+       "rule": "702.6"
+      }
+     ]
+    }
+   ]
+  },
+  "aa40d270-63d7-4022-ade9-67c1ab65ef70": {
+   "name": "Dreamshackle Geist",
+   "typeLine": "Creature — Spirit",
+   "faces": [
+    {
+     "name": "Dreamshackle Geist",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "combat",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 0,
+         "max": 1,
+         "modes": [
+          [
+           {
+            "kind": "tap",
+            "what": {
+             "quantifier": "target",
+             "types": [
+              "creature"
+             ]
+            }
+           }
+          ],
+          [
+           {
+            "kind": "rule",
+            "rule": {
+             "kind": "cant",
+             "what": {
+              "quantifier": "target",
+              "types": [
+               "creature"
+              ]
+             },
+             "action": "untap"
+            },
+            "duration": "until_controllers_next_untap"
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "0f264e5b-264e-4e97-9a8d-8ae1d6a286ce": {
+   "name": "Drown in the Loch",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Drown in the Loch",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "modes": [
+          [
+           {
+            "kind": "counter_spell",
+            "what": {
+             "quantifier": "target",
+             "noun": "spell",
+             "stat": {
+              "stat": "mana_value",
+              "op": "<=",
+              "value": {
+               "countOf": {
+                "quantifier": "each",
+                "noun": "card",
+                "zone": "graveyard",
+                "controller": "its_controller"
+               }
+              }
+             }
+            }
+           }
+          ],
+          [
+           {
+            "kind": "destroy",
+            "what": {
+             "quantifier": "target",
+             "types": [
+              "creature"
+             ],
+             "stat": {
+              "stat": "mana_value",
+              "op": "<=",
+              "value": {
+               "countOf": {
+                "quantifier": "each",
+                "noun": "card",
+                "zone": "graveyard",
+                "controller": "its_controller"
+               }
+              }
+             }
+            }
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "75f2545d-cd31-4404-953f-1110f646228b": {
+   "name": "Elektra, Femme Fatale",
+   "typeLine": "Legendary Creature — Human Assassin Hero",
+   "faces": [
+    {
+     "name": "Elektra, Femme Fatale",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "damage",
+           "to": "you",
+           "amount": 2
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "reflexive",
+           "effects": [
+            {
+             "kind": "damage",
+             "to": {
+              "quantifier": "target",
+              "types": [
+               "creature"
+              ]
+             },
+             "amount": 4
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "c83465bd-f95f-4c57-b9ce-925a85b45276": {
+   "name": "Elim Garak, Simple Tailor",
+   "typeLine": "Legendary Creature — Cardassian Rogue",
+   "faces": [
+    {
+     "name": "Elim Garak, Simple Tailor",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "menace",
+       "rule": "702.111"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "keyword_action",
+        "name": "face a dilemma",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "lose_life",
+         "who": "each_opponent",
+         "amount": 2
+        },
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": 2
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "0b786547-67ed-49fa-9981-35c4c2175f62": {
+   "name": "Ember Island Production",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Ember Island Production",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "modes": [
+          [
+           {
+            "kind": "create_token",
+            "who": "you",
+            "amount": 1,
+            "token": {
+             "name": "copy",
+             "types": [],
+             "copyOf": {
+              "quantifier": "target",
+              "types": [
+               "creature"
+              ],
+              "controller": "you"
+             },
+             "exceptions": {
+              "notLegendary": true,
+              "power": 4,
+              "toughness": 4,
+              "addSubtypes": [
+               "Hero"
+              ]
+             }
+            }
+           }
+          ],
+          [
+           {
+            "kind": "create_token",
+            "who": "you",
+            "amount": 1,
+            "token": {
+             "name": "copy",
+             "types": [],
+             "copyOf": {
+              "quantifier": "target",
+              "types": [
+               "creature"
+              ],
+              "controller": "opponent"
+             },
+             "exceptions": {
+              "notLegendary": true,
+              "power": 2,
+              "toughness": 2,
+              "addSubtypes": [
+               "Coward"
+              ]
+             }
+            }
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "860add4f-8fe4-4441-b394-f3a48d610b90": {
+   "name": "Fortune Thief",
+   "typeLine": "Creature — Human Rogue",
+   "faces": [
+    {
+     "name": "Fortune Thief",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "damage_life_floor",
+        "who": "you",
+        "floor": 1
+       }
+      },
+      {
+       "kind": "keyword",
+       "name": "morph",
+       "param": "{R}{R}",
+       "rule": "702.37"
+      }
+     ]
+    }
+   ]
+  },
+  "68715465-6cf9-4006-87e9-31f227fe9ed3": {
+   "name": "Furnace of Rath",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Furnace of Rath",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "multiply",
+        "what": "damage",
+        "factor": 2
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "eab391d2-ccdd-401c-8f10-69aac4619213": {
+   "name": "Graviton, Fundamental Force",
+   "typeLine": "Legendary Creature — Human Villain",
+   "faces": [
+    {
+     "name": "Graviton, Fundamental Force",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "draws",
+        "who": "you",
+        "nth": 2
+       },
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "modes": [
+          [
+           {
+            "kind": "grant",
+            "what": {
+             "quantifier": "target",
+             "types": [
+              "creature"
+             ]
+            },
+            "keywords": [
+             "flying"
+            ],
+            "duration": "end_of_turn"
+           }
+          ],
+          [
+           {
+            "kind": "tap",
+            "what": {
+             "quantifier": "target",
+             "types": [
+              "creature"
+             ]
+            }
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "0727ce6a-aae2-4ddc-9e6c-b18011c5bd37": {
+   "name": "Ian the Reckless",
+   "typeLine": "Legendary Creature — Human Warrior",
+   "faces": [
+    {
+     "name": "Ian the Reckless",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "any_target",
+         "amount": {
+          "stat": "power",
+          "of": {
+           "quantifier": "this"
+          }
+         }
+        },
+        {
+         "kind": "damage",
+         "to": "you",
+         "amount": {
+          "stat": "power",
+          "of": {
+           "quantifier": "this"
+          }
+         }
+        }
+       ],
+       "condition": {
+        "kind": "that_is",
+        "what": {
+         "quantifier": "this",
+         "is": [
+          "modified"
+         ]
+        }
+       },
+       "optional": true
+      }
+     ]
+    }
+   ]
+  },
+  "2b7ac3e8-0a7d-4b8a-a6a6-4cacc9b4f9de": {
+   "name": "Kobayashi Maru Scenario",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Kobayashi Maru Scenario",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "modes": [
+          [
+           {
+            "kind": "bounce",
+            "what": {
+             "quantifier": "up_to_target",
+             "count": 1,
+             "types": [
+              "creature"
+             ],
+             "controller": "opponent",
+             "stat": {
+              "stat": "mana_value",
+              "op": "<=",
+              "value": 3
+             }
+            },
+            "to": "hand"
+           }
+          ],
+          [
+           {
+            "kind": "draw",
+            "who": "you",
+            "amount": 2
+           }
+          ],
+          [
+           {
+            "kind": "create_token",
+            "who": "you",
+            "amount": 2,
+            "token": {
+             "name": "Officer",
+             "power": "1",
+             "toughness": "1",
+             "colors": [
+              "red"
+             ],
+             "types": [
+              "creature",
+              "Officer"
+             ]
+            }
+           }
+          ],
+          [
+           {
+            "kind": "lose_game",
+            "who": "you"
+           }
+          ]
+         ],
+         "notChosenBefore": true
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "a2f5a5fd-14dc-48e8-bdb0-984a83288023": {
+   "name": "Mana Clash",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Mana Clash",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "flip_coins",
+         "players": [
+          "you",
+          "target_opponent"
+         ],
+         "tails": [
+          {
+           "kind": "damage",
+           "to": "that_player",
+           "amount": 1
+          }
+         ],
+         "untilAllHeads": true
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "c68faebc-b2cd-461b-b93e-e1fcd4816810": {
+   "name": "Midnight Clock",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Midnight Clock",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{U}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}{U}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "hour",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "each"
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "hour",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "counter_placed",
+        "counter": "hour",
+        "what": {
+         "quantifier": "this"
+        },
+        "nth": 12
+       },
+       "effects": [
+        {
+         "kind": "shuffle",
+         "who": "you",
+         "zones": [
+          "hand",
+          "graveyard"
+         ]
+        },
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 7
+        },
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "d89f34e4-8628-4faf-89e6-c9c16023ae8b": {
+   "name": "Nyota Uhura, Communications",
+   "typeLine": "Legendary Creature — Human Officer",
+   "faces": [
+    {
+     "name": "Nyota Uhura, Communications",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "as_enters_choose",
+        "choice": "number",
+        "max": 10
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell",
+         "stat": {
+          "stat": "mana_value",
+          "op": "==",
+          "value": {
+           "ref": "number_chosen"
+          }
+         }
+        },
+        "who": "opponent"
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "34ef174e-1b3d-43d5-9f72-3d35befbdd7f": {
+   "name": "Ojer Pakpatiq, Deepest Epoch // Temple of Cyclical Time",
+   "typeLine": "Legendary Creature — God // Land",
+   "faces": [
+    {
+     "name": "Ojer Pakpatiq, Deepest Epoch",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell",
+         "types": [
+          "instant"
+         ],
+         "castFrom": [
+          "hand"
+         ]
+        },
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that",
+          "noun": "spell"
+         },
+         "keywords": [
+          "rebound"
+         ],
+         "duration": "permanent"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "this"
+         },
+         "from": "graveyard",
+         "to": "battlefield",
+         "tapped": true,
+         "transformed": true,
+         "underControlOf": "its_owner",
+         "withCounters": {
+          "counter": "time",
+          "amount": 3
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Temple of Cyclical Time",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{U}"
+         ]
+        },
+        {
+         "kind": "remove_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "time",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}{U}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "transform",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery",
+       "restriction": {
+        "kind": "compare",
+        "left": {
+         "counters": "time",
+         "on": {
+          "quantifier": "this"
+         }
+        },
+        "op": "==",
+        "right": 0
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "d824a319-fa74-42e4-9cbe-dba1576d6bad": {
+   "name": "Perfected Theory",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Perfected Theory",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "modes": [
+          [
+           {
+            "kind": "rule",
+            "rule": {
+             "kind": "set_pt",
+             "what": {
+              "quantifier": "target",
+              "types": [
+               "creature"
+              ]
+             },
+             "power": 1,
+             "toughness": 1,
+             "layer": "7b"
+            },
+            "duration": "end_of_turn"
+           }
+          ],
+          [
+           {
+            "kind": "rule",
+            "rule": {
+             "kind": "set_pt",
+             "what": {
+              "quantifier": "target",
+              "types": [
+               "creature"
+              ]
+             },
+             "power": 4,
+             "toughness": 5,
+             "layer": "7b"
+            },
+            "duration": "end_of_turn"
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "cc9088c4-6f6b-4a1a-90f1-794eb1e938c6": {
+   "name": "Phenomenon Investigators",
+   "typeLine": "Creature — Human Detective",
+   "faces": [
+    {
+     "name": "Phenomenon Investigators",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "as_enters_choose",
+        "choice": "option",
+        "options": [
+         "Believe",
+         "Doubt"
+        ]
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "controller": "you",
+         "is": [
+          "nontoken"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Horror",
+          "power": "2",
+          "toughness": "2",
+          "colors": [
+           "black"
+          ],
+          "types": [
+           "enchantment",
+           "creature",
+           "Horror"
+          ]
+         }
+        }
+       ],
+       "chosen": "Believe"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "end",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "bounce",
+           "what": {
+            "quantifier": "a",
+            "noun": "permanent",
+            "notTypes": [
+             "land"
+            ],
+            "owner": "you"
+           },
+           "to": "hand"
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": 1
+          }
+         ]
+        }
+       ],
+       "chosen": "Doubt"
+      }
+     ]
+    }
+   ]
+  },
+  "9df2e909-ed13-456a-9636-7398732009a9": {
+   "name": "Professor Onyx",
+   "typeLine": "Legendary Planeswalker — Liliana",
+   "faces": [
+    {
+     "name": "Professor Onyx",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell",
+         "anyTypes": [
+          "instant",
+          "sorcery"
+         ]
+        },
+        "who": "you",
+        "orCopy": true
+       },
+       "effects": [
+        {
+         "kind": "lose_life",
+         "who": "each_opponent",
+         "amount": 2
+        },
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": 2
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": 1
+        }
+       ],
+       "effects": [
+        {
+         "kind": "lose_life",
+         "who": "you",
+         "amount": 1
+        },
+        {
+         "kind": "dig",
+         "who": "you",
+         "amount": 3,
+         "take": {
+          "upTo": 1,
+          "to": "hand",
+          "exactly": true
+         },
+         "rest": "graveyard"
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": -3
+        }
+       ],
+       "effects": [
+        {
+         "kind": "for_each",
+         "of": "each_opponent",
+         "effects": [
+          {
+           "kind": "sacrifice",
+           "who": "that_player",
+           "what": {
+            "quantifier": "a",
+            "types": [
+             "creature"
+            ],
+            "stat": {
+             "stat": "power",
+             "op": "==",
+             "value": {
+              "aggregate": "greatest",
+              "stat": "power",
+              "among": {
+               "quantifier": "each",
+               "types": [
+                "creature"
+               ],
+               "controller": "that_player"
+              }
+             }
+            }
+           }
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": -8
+        }
+       ],
+       "effects": [
+        {
+         "kind": "repeat",
+         "times": 7,
+         "effects": [
+          {
+           "kind": "for_each",
+           "of": "each_opponent",
+           "effects": [
+            {
+             "kind": "may",
+             "who": "that_player",
+             "effects": [
+              {
+               "kind": "discard",
+               "who": "that_player",
+               "amount": 1
+              }
+             ],
+             "ifNot": [
+              {
+               "kind": "lose_life",
+               "who": "that_player",
+               "amount": 3
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    }
+   ]
+  },
+  "b0695221-a61a-41e4-8195-3eeaaab2d969": {
+   "name": "Pumpkin Bombs",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Pumpkin Bombs",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "discard",
+         "amount": 2
+        }
+       ],
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 3
+        },
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "fuse",
+         "amount": 1
+        },
+        {
+         "kind": "damage",
+         "to": "target_opponent",
+         "amount": {
+          "counters": "fuse",
+          "on": {
+           "quantifier": "this"
+          }
+         }
+        },
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "control",
+          "what": {
+           "quantifier": "this"
+          },
+          "who": "target_opponent",
+          "layer": "2"
+         },
+         "duration": "permanent"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ]
+  },
+  "9ac57a10-3402-4656-9079-f713884cde35": {
+   "name": "Pyrohemia",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Pyrohemia",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "end",
+        "whose": "each"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "countOf": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ]
+         }
+        },
+        "op": "==",
+        "right": 0
+       },
+       "effects": [
+        {
+         "kind": "sacrifice",
+         "who": "you",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{R}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "damage",
+         "to": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ]
+         },
+         "amount": 1
+        },
+        {
+         "kind": "damage",
+         "to": "each_player",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ]
+  },
+  "b410f294-cbb6-4016-981f-808fd9b7bbae": {
+   "name": "Resurrection Orb",
+   "typeLine": "Artifact — Equipment",
+   "faces": [
+    {
+     "name": "Resurrection Orb",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [
+         "lifelink"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "step",
+          "step": "end",
+          "whose": "next"
+         },
+         "effects": [
+          {
+           "kind": "move",
+           "what": {
+            "quantifier": "that"
+           },
+           "from": "graveyard",
+           "to": "battlefield",
+           "underControlOf": "its_owner"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "equip",
+       "param": "{4}",
+       "rule": "702.6"
+      }
+     ]
+    }
+   ]
+  },
+  "46b96552-830e-4732-9560-9872aeec858b": {
+   "name": "Rolling Earthquake",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Rolling Earthquake",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "damage",
+         "to": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "lacksKeyword": "horsemanship"
+         },
+         "amount": "X"
+        },
+        {
+         "kind": "damage",
+         "to": "each_player",
+         "amount": "X"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "f6069a4f-744e-43e8-9f8b-7c13b8b0187f": {
+   "name": "Repercussion",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Repercussion",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dealt_damage",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "its_controller",
+         "amount": {
+          "ref": "that_much"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "57ea9f63-8267-4303-a3dd-9ded220294dc": {
+   "name": "Rise of the Deathbringer",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Rise of the Deathbringer",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "modes": [
+          [
+           {
+            "kind": "draw",
+            "who": "you",
+            "amount": {
+             "aggregate": "greatest",
+             "stat": "power",
+             "among": {
+              "quantifier": "each",
+              "types": [
+               "creature"
+              ],
+              "controller": "you"
+             }
+            }
+           },
+           {
+            "kind": "lose_life",
+            "who": "you",
+            "amount": {
+             "ref": "cards_drawn_this_way"
+            }
+           }
+          ],
+          [
+           {
+            "kind": "pump",
+            "what": {
+             "quantifier": "each",
+             "types": [
+              "creature"
+             ]
+            },
+            "power": -3,
+            "toughness": -3,
+            "duration": "end_of_turn"
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "34f83b7a-45a7-40a8-abcb-31d7aae4cea1": {
+   "name": "Roiling Vortex",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Roiling Vortex",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "each"
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "that_player",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell"
+        },
+        "who": "any"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "ref": "mana_spent_to_cast",
+         "of": {
+          "quantifier": "that",
+          "noun": "spell"
+         }
+        },
+        "op": "==",
+        "right": 0
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "that_player",
+         "amount": 5
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{R}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "cant",
+          "who": "each_opponent",
+          "action": "gain_life"
+         },
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ]
+  },
+  "8e5057ae-165c-4fe4-b712-a638b7eea038": {
+   "name": "Scotty, Miracle Worker",
+   "typeLine": "Legendary Creature — Human Artificer",
+   "faces": [
+    {
+     "name": "Scotty, Miracle Worker",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "noun": "card",
+         "zone": "graveyard",
+         "controller": "you"
+        },
+        "keywords": [
+         "beam me up"
+        ],
+        "keywordCost": "its_mana_cost",
+        "keywordExtraCosts": [
+         {
+          "kind": "return_to_hand",
+          "what": {
+           "quantifier": "a",
+           "types": [
+            "creature"
+           ],
+           "controller": "you",
+           "notNamed": [
+            "Scotty, Miracle Worker"
+           ]
+          }
+         }
+        ],
+        "layer": "6"
+       },
+       "condition": {
+        "kind": "your_main_phase"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "3c037865-d38c-48da-aee9-308975e12638": {
+   "name": "Seven of Nine",
+   "typeLine": "Legendary Artifact Creature — Human Scientist",
+   "faces": [
+    {
+     "name": "Seven of Nine",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "keyword_action",
+        "name": "face a dilemma",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "6aea681e-88d2-48df-a717-3ce0bc95205b": {
+   "name": "Silent Hallcreeper",
+   "typeLine": "Enchantment Creature — Horror",
+   "faces": [
+    {
+     "name": "Silent Hallcreeper",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "this"
+        },
+        "action": "be_blocked"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "modes": [
+          [
+           {
+            "kind": "add_counters",
+            "what": {
+             "quantifier": "this"
+            },
+            "counter": "+1/+1",
+            "amount": 2
+           }
+          ],
+          [
+           {
+            "kind": "draw",
+            "who": "you",
+            "amount": 1
+           }
+          ],
+          [
+           {
+            "kind": "becomes",
+            "what": {
+             "quantifier": "this"
+            },
+            "copyOf": {
+             "quantifier": "another_target",
+             "types": [
+              "creature"
+             ],
+             "controller": "you"
+            },
+            "duration": "permanent"
+           }
+          ]
+         ],
+         "notChosenBefore": true
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "b48befc5-a9f2-4a64-a16d-c883b034ea9c": {
+   "name": "Soul Conduit",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Soul Conduit",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{6}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "exchange_life",
+         "who": "target_player",
+         "with": "target_player"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ]
+  },
+  "03bf7a90-78c1-4e83-8553-e22d85e49876": {
+   "name": "Spider-Punk",
+   "typeLine": "Legendary Creature — Spider Human Hero",
+   "faces": [
+    {
+     "name": "Spider-Punk",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "riot",
+       "rule": "702.136"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "another_each",
+         "subtypes": [
+          "Spider"
+         ],
+         "controller": "you"
+        },
+        "keywords": [
+         "riot"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell"
+        },
+        "action": "be_countered"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "each",
+         "noun": "ability"
+        },
+        "action": "be_countered"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "action": "have_damage_prevented"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "e6973668-4ea7-4920-82a5-73abfc1c9fd5": {
+   "name": "Subcommander T'Pol",
+   "typeLine": "Legendary Creature — Vulcan Scientist",
+   "faces": [
+    {
+     "name": "Subcommander T'Pol",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flash",
+       "rule": "702.8"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "modes": [
+          [
+           {
+            "kind": "counter_spell",
+            "what": {
+             "quantifier": "target",
+             "noun": "ability"
+            }
+           }
+          ],
+          [
+           {
+            "kind": "tap",
+            "what": {
+             "quantifier": "up_to_target",
+             "count": 1,
+             "anyTypes": [
+              "artifact",
+              "creature"
+             ]
+            }
+           },
+           {
+            "kind": "add_counters",
+            "what": {
+             "quantifier": "that"
+            },
+            "counter": "stun",
+            "amount": 1
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "370aced9-d8bc-4abe-b648-4c62b5aee5ba": {
+   "name": "T-45 Power Armor",
+   "typeLine": "Artifact — Equipment",
+   "faces": [
+    {
+     "name": "T-45 Power Armor",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": "you",
+         "counter": "energy",
+         "amount": 2
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        },
+        "power": 3,
+        "toughness": 3,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        },
+        "action": "untap"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "pay",
+           "who": "you",
+           "costs": [
+            {
+             "kind": "keyword",
+             "name": "energy",
+             "param": "{E}"
+            }
+           ]
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "untap",
+           "what": {
+            "quantifier": "equipped",
+            "types": [
+             "creature"
+            ]
+           }
+          },
+          {
+           "kind": "choose_one",
+           "who": "you",
+           "options": [
+            [
+             {
+              "kind": "add_counters",
+              "what": {
+               "quantifier": "equipped",
+               "types": [
+                "creature"
+               ]
+              },
+              "counter": "menace",
+              "amount": 1
+             }
+            ],
+            [
+             {
+              "kind": "add_counters",
+              "what": {
+               "quantifier": "equipped",
+               "types": [
+                "creature"
+               ]
+              },
+              "counter": "trample",
+              "amount": 1
+             }
+            ],
+            [
+             {
+              "kind": "add_counters",
+              "what": {
+               "quantifier": "equipped",
+               "types": [
+                "creature"
+               ]
+              },
+              "counter": "lifelink",
+              "amount": 1
+             }
+            ]
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "equip",
+       "param": "{3}",
+       "rule": "702.6"
+      }
+     ]
+    }
+   ]
+  },
+  "f77ea393-4142-4c06-8bb3-589ca74a7338": {
+   "name": "The Caretaker",
+   "typeLine": "Legendary Creature — Elemental",
+   "faces": [
+    {
+     "name": "The Caretaker",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "vigilance",
+       "rule": "702.20"
+      },
+      {
+       "kind": "keyword",
+       "name": "ward",
+       "param": "{2}",
+       "rule": "702.21"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "end",
+        "whose": "each"
+       },
+       "effects": [
+        {
+         "kind": "reveal_until",
+         "who": "target_opponent",
+         "until": {
+          "quantifier": "a",
+          "noun": "card",
+          "notTypes": [
+           "land"
+          ]
+         },
+         "to": "exile",
+         "rest": "exile"
+        },
+        {
+         "kind": "cast_free",
+         "who": "you",
+         "optional": true,
+         "mode": "cast",
+         "what": {
+          "quantifier": "a",
+          "noun": "card",
+          "notTypes": [
+           "land"
+          ],
+          "zone": "exile",
+          "exiledWith": "this"
+         }
+        }
+       ],
+       "condition": {
+        "kind": "this_turn",
+        "event": {
+         "on": "keyword_action",
+         "name": "face a dilemma",
+         "who": "you"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "32aee76a-e738-4898-985a-801d1cce15ea": {
+   "name": "The Vision",
+   "typeLine": "Legendary Artifact Creature — Robot Hero",
+   "faces": [
+    {
+     "name": "The Vision",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "vigilance",
+       "rule": "702.20"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell",
+         "notTypes": [
+          "creature"
+         ]
+        },
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "modes": [
+          [
+           {
+            "kind": "grant",
+            "what": {
+             "quantifier": "this"
+            },
+            "keywords": [
+             "double strike"
+            ],
+            "duration": "end_of_turn"
+           }
+          ],
+          [
+           {
+            "kind": "grant",
+            "what": {
+             "quantifier": "this"
+            },
+            "keywords": [
+             "indestructible"
+            ],
+            "duration": "end_of_turn"
+           }
+          ],
+          [
+           {
+            "kind": "draw",
+            "who": "you",
+            "amount": 1
+           }
+          ]
+         ],
+         "notChosenThisTurn": true
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "a6395447-677d-4c39-8eda-2d57e527c94e": {
+   "name": "Torrential Gearhulk",
+   "typeLine": "Artifact Creature — Construct",
+   "faces": [
+    {
+     "name": "Torrential Gearhulk",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flash",
+       "rule": "702.8"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "cast_free",
+         "who": "you",
+         "optional": true,
+         "mode": "cast",
+         "what": {
+          "quantifier": "target",
+          "noun": "card",
+          "types": [
+           "instant"
+          ],
+          "zone": "graveyard",
+          "controller": "you"
+         },
+         "exileAfter": true
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "bb52b3c3-09f0-4506-b7c0-250ab0b91866": {
+   "name": "Troop of Ponies",
+   "typeLine": "Creature — Horse",
+   "faces": [
+    {
+     "name": "Troop of Ponies",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}"
+        },
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "count": 2,
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "supertypes": [
+           "basic"
+          ],
+          "types": [
+           "land"
+          ]
+         },
+         "shuffle": true,
+         "upTo": true,
+         "to": "battlefield",
+         "tapped": true,
+         "reveal": true,
+         "restTo": "hand"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ]
+  },
+  "edaa05ba-8b15-4156-b725-1e0c418a9ae5": {
+   "name": "U.S.S. Reliant, From Hell's Heart",
+   "typeLine": "Legendary Artifact — Spacecraft",
+   "faces": [
+    {
+     "name": "U.S.S. Reliant, From Hell's Heart",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "enters",
+          "what": {
+           "quantifier": "this"
+          }
+         },
+         {
+          "on": "deals_combat_damage_to_player",
+          "what": {
+           "quantifier": "this"
+          }
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "target",
+          "noun": "card",
+          "types": [
+           "creature"
+          ],
+          "zone": "graveyard",
+          "controller": "you",
+          "stat": {
+           "stat": "mana_value",
+           "op": "<=",
+           "value": 4
+          }
+         },
+         "from": "graveyard",
+         "to": "battlefield",
+         "withCounters": {
+          "counter": "finality",
+          "amount": 1
+         }
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "station",
+       "rule": "702.184"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "this"
+        },
+        "keywords": [
+         "flying"
+        ],
+        "layer": "6"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "counters": "charge",
+         "on": {
+          "quantifier": "this"
+         }
+        },
+        "op": ">=",
+        "right": 10
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "1da10d5c-36a8-473f-a5d4-782ad61d8057": {
+   "name": "Umezawa's Jitte",
+   "typeLine": "Legendary Artifact — Equipment",
+   "faces": [
+    {
+     "name": "Umezawa's Jitte",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_damage",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        },
+        "combat": true
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "charge",
+         "amount": 2
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "remove_counters",
+         "counter": "charge",
+         "amount": 1,
+         "from": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "modes": [
+          [
+           {
+            "kind": "pump",
+            "what": {
+             "quantifier": "equipped",
+             "types": [
+              "creature"
+             ]
+            },
+            "power": 2,
+            "toughness": 2,
+            "duration": "end_of_turn"
+           }
+          ],
+          [
+           {
+            "kind": "pump",
+            "what": {
+             "quantifier": "target",
+             "types": [
+              "creature"
+             ]
+            },
+            "power": -1,
+            "toughness": -1,
+            "duration": "end_of_turn"
+           }
+          ],
+          [
+           {
+            "kind": "gain_life",
+            "who": "you",
+            "amount": 2
+           }
+          ]
+         ]
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "keyword",
+       "name": "equip",
+       "param": "{2}",
+       "rule": "702.6"
+      }
+     ]
+    }
+   ]
+  },
+  "2f4360f6-9ac7-499f-b0a5-769550ea15ba": {
+   "name": "Vision, Synthezoid Avenger",
+   "typeLine": "Legendary Artifact Creature — Robot Hero",
+   "faces": [
+    {
+     "name": "Vision, Synthezoid Avenger",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell"
+        },
+        "who": "any"
+       },
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "modes": [
+          [
+           {
+            "kind": "add_counters",
+            "what": {
+             "quantifier": "this"
+            },
+            "counter": "+1/+1",
+            "amount": 1
+           }
+          ],
+          [
+           {
+            "kind": "phase_out",
+            "what": {
+             "quantifier": "this"
+            }
+           }
+          ]
+         ]
+        }
+       ],
+       "condition": {
+        "kind": "not",
+        "of": {
+         "kind": "turn",
+         "whose": "that_player"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "12a88c08-11e3-4f51-a17c-ca06452bac6f": {
+   "name": "Volcano Hellion",
+   "typeLine": "Creature — Hellion",
+   "faces": [
+    {
+     "name": "Volcano Hellion",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "echo",
+       "cost": [
+        {
+         "kind": "mana_amount",
+         "amount": {
+          "ref": "life_total"
+         }
+        }
+       ],
+       "rule": "702.30"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "choose",
+         "who": "you",
+         "choice": "number"
+        },
+        {
+         "kind": "damage",
+         "to": "you",
+         "amount": {
+          "ref": "number_chosen"
+         },
+         "unpreventable": true
+        },
+        {
+         "kind": "damage",
+         "to": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         },
+         "amount": {
+          "ref": "number_chosen"
+         },
+         "unpreventable": true
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "8ffe9e3f-fd9f-4d8b-9467-4cd301e3c8b4": {
+   "name": "Voltaic Visionary // Volt-Charged Berserker",
+   "typeLine": "Creature — Human Wizard // Creature — Human Berserker",
+   "faces": [
+    {
+     "name": "Voltaic Visionary",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "you",
+         "amount": 2
+        },
+        {
+         "kind": "impulse",
+         "who": "you",
+         "from": "you",
+         "amount": 1,
+         "mode": "play",
+         "until": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "land_played",
+          "who": "you",
+          "what": {
+           "quantifier": "a",
+           "noun": "card",
+           "exiledWith": "this"
+          }
+         },
+         {
+          "on": "cast",
+          "who": "you",
+          "what": {
+           "quantifier": "a",
+           "noun": "spell",
+           "exiledWith": "this"
+          }
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "transform",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Volt-Charged Berserker",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "this"
+        },
+        "action": "block"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "7d5149c6-0e7e-438c-a554-5235c85e2426": {
+   "name": "Metallurgic Summonings",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Metallurgic Summonings",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell",
+         "anyTypes": [
+          "instant",
+          "sorcery"
+         ]
+        },
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Construct",
+          "power": "X",
+          "toughness": "X",
+          "colors": [
+           "colorless"
+          ],
+          "types": [
+           "artifact",
+           "creature",
+           "Construct"
+          ],
+          "sizeAmount": {
+           "stat": "mana_value",
+           "of": {
+            "quantifier": "that",
+            "noun": "spell"
+           }
+          }
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{3}{U}{U}"
+        },
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "each",
+          "zone": "graveyard",
+          "controller": "you",
+          "noun": "card",
+          "anyTypes": [
+           "instant",
+           "sorcery"
+          ]
+         },
+         "to": "hand"
+        }
+       ],
+       "isManaAbility": false,
+       "restriction": {
+        "kind": "controls",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "artifact"
+         ]
+        },
+        "atLeast": 6
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "7069d241-4e66-40bf-afd1-551a4a5457f0": {
+   "name": "Hidden Lair",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Hidden Lair",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{U}",
+          "{B}"
+         ],
+         "choice": "one_of"
+        }
+       ],
+       "isManaAbility": true,
+       "restriction": {
+        "kind": "or",
+        "of": [
+         {
+          "kind": "that_is",
+          "what": {
+           "quantifier": "this",
+           "enteredThisTurn": true
+          }
+         },
+         {
+          "kind": "controls",
+          "who": "you",
+          "what": {
+           "quantifier": "a",
+           "types": [
+            "land"
+           ],
+           "supertypes": [
+            "basic"
+           ]
+          },
+          "atLeast": 1
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "c2cdefeb-3176-4faf-be54-a62d31f777a5": {
+   "name": "Murky Sewer",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Murky Sewer",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unless": {
+         "kind": "compare",
+         "left": {
+          "countPlayers": "players",
+          "where": {
+           "kind": "compare",
+           "left": {
+            "ref": "life_total",
+            "of": "that_player"
+           },
+           "op": "<=",
+           "right": 13
+          }
+         },
+         "op": ">=",
+         "right": 1
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{U}",
+          "{B}"
+         ],
+         "choice": "one_of"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

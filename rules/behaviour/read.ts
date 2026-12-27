@@ -317,6 +317,11 @@ const actor = (p: string): ObjectSpec | null => (/^it$/i.test(p) ? itSpec() : /^
  */
 const KEYWORD_ACTION_READERS: Reader[] = [
   (s) => {
+    const m = s.match(/^incubate (\w+)$/i);
+    const n = m && readNumber(m[1]);
+    return n === null || !m ? null : { kind: 'keyword_action', name: 'incubate', who: 'you', amount: n, rule: '701.53' };
+  },
+  (s) => {
     const m = s.match(/^(investigate|proliferate|populate)(?: (twice|once|that many times|\w+ times))?$/i);
     const n = m && timesWord(m[2]);
     if (!m || n === null) return null;
@@ -1534,6 +1539,8 @@ function readTrigger(head: string): TriggerEvent | null {
     const name = m[2].replace(/s?( into the dungeon| the monarch| the initiative)?$/, '').replace(/^become$/, 'monarch').replace(/^take$/, 'initiative').replace(/^venture$/, 'venture');
     return { on: 'keyword_action', name, who: m[1] === 'you' ? 'you' : m[1] === 'a player' ? 'any' : 'opponent' };
   }
+  // 700.17.
+  if (h === 'Whenever you face a dilemma') return { on: 'keyword_action', name: 'face a dilemma', who: 'you' };
   if ((m = h.match(/^(?:When|Whenever) (.+?) (explores|connives|becomes monstrous|adapts)$/))) {
     const o = /^this$/i.test(m[1]) ? { quantifier: 'this' as const } : readObject(m[1]);
     const name = { explores: 'explore', connives: 'connive', 'becomes monstrous': 'monstrosity', adapts: 'adapt' }[m[2]]!;

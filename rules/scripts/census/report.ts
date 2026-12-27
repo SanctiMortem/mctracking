@@ -51,7 +51,8 @@ export function writeReport(readAt: string, decks: DeckIds[], reports: CardRepor
     ...(missed.length ? [`${missed.length} abilities that count as full have an instruction no scenario reached (an "otherwise" nobody took, a mode never picked). They are in \`rules/data/census/coverage.json\` under \`notReached\`.`, ''] : []),
     '## Per deck', '', 'By commander. A card in several decks counts in each.', '',
     line('Commander', 'Cards', ...(before ? ['Full before'] : []), 'Full now', 'Not full'), line('---', '---', ...(before ? ['---'] : []), '---', '---'),
-    ...rows.map((r, i) => ({ r, b: before?.decks[i] })).sort((a, b) => a.r.full / a.r.cards - b.r.full / b.r.cards || a.r.commanders.join().localeCompare(b.r.commanders.join()))
+    // (By commander, two decks of one commander in their order: a new deck moves the others along.)
+    ...rows.map((r, i) => { const who = r.commanders.join(), nth = rows.slice(0, i).filter((x) => x.commanders.join() === who).length; return { r, b: before?.decks.filter((x) => x.commanders.join() === who)[nth] }; }).sort((a, b) => a.r.full / a.r.cards - b.r.full / b.r.cards || a.r.commanders.join().localeCompare(b.r.commanders.join()))
       .map(({ r, b }) => line(r.commanders.join(' + '), r.cards, ...(before ? [b ? pct(b.full, b.cards) : '–'] : []), pct(r.full, r.cards), r.not.join(', ') || '–')), '',
     '## By hand on purpose', '',
     ...(hand.length ? ['Each of these has a test of the by-hand path: the note is shown, the player can do the step, and the game goes on.', '',

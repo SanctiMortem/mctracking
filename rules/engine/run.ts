@@ -359,7 +359,7 @@ function enchantPlayers(out: Settled, behaviourOf: BehaviourOf, choose?: (q: Que
 }
 
 /** "creature you control" from an Aura's enchant ability, in words. */
-function describeEnchant(spec: { types?: string[]; noun?: string; controller?: string }): string {
+function describeEnchant(spec: { types?: string[]; noun?: string; controller?: unknown }): string {
   const what = spec.types?.length ? spec.types.join(' ') : spec.noun ?? 'permanent';
   return `${/^[aeiou]/.test(what) ? 'an' : 'a'} ${what}${spec.controller === 'you' ? ' its controller controls' : spec.controller === 'opponent' ? " its controller's opponent controls" : ''}`;
 }
@@ -412,6 +412,12 @@ export function recording<T>(fn: () => T): { result: T; events: TableEvent[] } {
     recorder = outer;
     outer?.push(...mine);
   }
+}
+
+/** "A card exiled with this" (607.2a): the permanents a card still in exile was exiled with, for what triggers on its being played from there; undefined for a card anywhere else. */
+export function exilersOf(table: TableState, overlay: RulesOverlay | undefined, iid: string): string[] | undefined {
+  if (!table.players.some((p) => p.zones.exile.includes(iid))) return undefined;
+  return [...new Set([overlay?.exiledWith?.[iid], table.cards[iid]?.chosen?.exiledWith].filter((x): x is string => !!x))];
 }
 
 export function applyTableEvents(
@@ -489,7 +495,7 @@ export function applyTableEvents(
         const turned = events.slice(i + 1, next < 0 ? undefined : i + 1 + next).find((x) => x.type === 'transform' && x.iid === iid);
         const o = info(turned ? apply(t, turned) : t, iid)!; // (only looked at here: its own event still comes)
         happened.push({ kind: 'enters', obj: o, from });
-        if (e.type === 'move' && e.played) happened.push({ kind: 'land_played', seat: o.controller, obj: o });
+        if (e.type === 'move' && e.played) happened.push({ kind: 'land_played', seat: o.controller, obj: from === 'exile' ? { ...o, exiledWith: exilersOf(before, overlay, iid) } : o, ...(from ? { from } : {}) });
         if (from === null && e.type === 'token_create' && !e.notCreated) happened.push({ kind: 'token_created', seat: e.seat, obj: o });
       }
       if (from === 'battlefield') {
@@ -575,9 +581,9 @@ function aboutThat(te: Delayed['event']): boolean {
   return !!what && (what.quantifier === 'that' || what.quantifier === 'one_of_those');
 }
 
-/** When a repeating delayed trigger stops (603.7c): its duration, "this turn" when none was written down. */
+/** When a delayed trigger that repeats, or lasts only so long, stops (603.7c): its duration, "this turn" when none was written down. */
 function delayedEnds(dl: Delayed, at: OverlayEvent, table: TableState): boolean {
-  if (!dl.repeats) return false;
+  if (!dl.repeats && !dl.until) return false;
   const until = dl.until ?? 'end_of_turn';
   switch (at.type) {
     case 'cleanup':
@@ -693,7 +699,7 @@ export function detectAndRemember(
       // "It" stays the objects the effect named; "that much" / "that player" come from the event.
       const from = ev.kind === 'step' ? {} : contextOf(ev);
       fired.push({ sourceIid: dl.source ?? '', controller: dl.controller, behaviour, face: 0, index: 0, event: ev, copy: 0,
-        context: { player: dl.repeats && from.player !== undefined ? from.player : dl.controller, ...(from.amount !== undefined ? { amount: from.amount } : {}), ...(dl.objects.length ? { iid: dl.objects[0], iids: dl.objects } : {}), ...(dl.held ? { exiledWith: dl.held } : {}), ...(dl.player !== undefined ? { aboutPlayer: dl.player } : {}), ...(dl.sourceLeft ? { srcLki: dl.sourceLeft.lki, srcLeft: dl.sourceLeft } : {}) }, caveats: [] });
+        context: { player: dl.repeats && from.player !== undefined ? from.player : dl.controller, ...(from.amount !== undefined ? { amount: from.amount } : {}), ...(dl.objects.length ? { iid: dl.objects[0], iids: dl.objects } : {}), ...(ev.kind === 'cast' ? { ...(from.castIid ? { castIid: from.castIid } : {}), ...(from.stackId ? { stackId: from.stackId } : {}) } : {}), ...(dl.held ? { exiledWith: dl.held } : {}), ...(dl.player !== undefined ? { aboutPlayer: dl.player } : {}), ...(dl.sourceLeft ? { srcLki: dl.sourceLeft.lki, srcLeft: dl.sourceLeft } : {}) }, caveats: [] });
     }
     if (!dl.repeats) next = applyOverlay(next, { type: 'delayed_remove', id: dl.id });
   }

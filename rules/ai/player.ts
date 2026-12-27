@@ -72,7 +72,7 @@ import { COUNTERS_THAT_ACT, faceDamage, fitting, flat, massReturn, readsCounter,
 const MOST_YES = 60;
 const ALL_OF = /^(each|all|another_each)$/;
 /** Alternative costs that cast a card from its owner's graveyard. */
-const FROM_YARD = new Set(['flashback', 'escape', 'retrace', 'disturb', 'jump-start']);
+const FROM_YARD = new Set(['flashback', 'escape', 'retrace', 'disturb', 'jump-start', 'beam me up']);
 
 const HARMFUL = new Set(['destroy', 'exile', 'damage', 'bounce', 'counter_spell', 'tap', 'gain_control', 'sacrifice', 'remove_counters', 'lose_life', 'discard', 'mill', 'phase_out']);
 
@@ -5411,7 +5411,7 @@ export class AiPlayer implements Opponent {
     let n = 1;
     const covers = (of: unknown, seat: SeatId, controller: SeatId): boolean => {
       if (of === undefined) return true;
-      const who = typeof of === 'string' ? of : (of as ObjectSpec).quantifier === 'this' ? null : (of as { orPlayer?: string }).orPlayer ?? (of as ObjectSpec).controller ?? 'any';
+      const who = typeof of === 'string' ? of : (of as ObjectSpec).quantifier === 'this' ? null : (of as { orPlayer?: string }).orPlayer ?? ((of as ObjectSpec).controller as string | undefined) ?? 'any';
       return who !== null && (/^(any|each|player|any_target)/.test(who) || (/^you/.test(who) ? seat === controller : /opponent/.test(who) ? seat !== controller : false));
     };
     for (const src of view.players.flatMap((p) => p.zones.battlefield)) {

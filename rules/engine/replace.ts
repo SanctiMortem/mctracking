@@ -61,6 +61,8 @@ export interface ReplaceCtx {
   overlayOut?: OverlayEvent[];
   /** Ask a player (order of replacement effects, the commander's zone, "pay 2 life?"). */
   choose?: (q: Question) => Answer;
+  /** 615.12: this damage can't be prevented. */
+  unpreventable?: boolean;
   /** What the engine assumed or left to the players. */
   notes: string[];
   /** The step's random source (cards put on the bottom in a random order). */
@@ -1075,7 +1077,7 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
         const who = table.players[c.controller]?.name;
         const what = e.choice.replace(/_/g, ' ');
         if (e.choice === 'number') {
-          const a = ctx.choose?.({ kind: 'number', seat: c.controller, text: `${who}: ${nameOf(table, iid)} enters — choose a number`, ask: askKey('entersNumber', { card: nameOf(table, iid) }) });
+          const a = ctx.choose?.({ kind: 'number', seat: c.controller, text: `${who}: ${nameOf(table, iid)} enters — choose a number${e.max !== undefined ? ` (0 to ${e.max})` : ''}`, ...(e.max !== undefined ? { max: e.max } : {}), ask: askKey('entersNumber', { card: nameOf(table, iid) }) });
           if (typeof a !== 'number') ctx.notes.push(`${nameOf(table, iid)}: as it enters, choose a number`);
           else out.push({ type: 'choose', seat: c.controller, iid, key: 'number', value: String(a) });
         } else if (e.choice === 'player' || e.choice === 'opponent') {
@@ -1127,25 +1129,26 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
         const target = table.cards[pick];
         // 707.2 / 708.2: a copy of a face-down permanent is what that is while face down: a 2/2 creature with
         // no name, subtypes, abilities or mana cost. The hidden card is never copied (nobody learns what it is).
-        if (target.faceDown) ctx.notes.push(`${nameOf(table, iid)} entered as a copy of a face-down creature: a 2/2 creature with no name or abilities (707.2, 708.2)`);
+        if (target.faceDown) ctx.notes.push(`${nameOf(table, iid)} entered as a copy of a face-down creature: a 2/2 creature with no name${Object.keys(e.exceptions ?? {}).length ? ', and no abilities but the ones its own text adds' : ' or abilities'} (707.2, 708.2)`);
         const set = target.faceDown ? faceDownTypeLine(ctx.view.overlay.effects, pick) : null;
         if (set) ctx.notes.push(`${nameOf(table, iid)}: by hand, it is ${set} too: the face-down permanent it copies is that (707.2, 708.2a)`);
         // 707.8: of a double-faced permanent, the face that is up.
         const becomes: TableEvent = { type: 'become_copy', seat: c.controller, iid, of: target.faceDown ? FACE_DOWN_COPY_DEF.id : defIdOf(target), ...(!target.faceDown && table.defs[defIdOf(target)]?.faces?.length ? { face: target.faceIndex } : {}) };
         out.push(becomes);
         copied = { defId: target.faceDown ? FACE_DOWN_COPY_DEF.id : defIdOf(target), face: target.faceDown ? 0 : target.faceIndex };
-        if (target.faceDown) continue;
-        // 614.12, 707.5 (the copy effect first, 616.1c): it enters as that object, so the copied card's own "enters tapped",
-        // "enters with counters" and "as this enters, choose" apply to it, and a Saga's or planeswalker's first counters.
-        me = charsFor({ table: apply(table, becomes), overlay }, ctx.behaviourOf)(iid) ?? me;
-        todo.splice(todo.indexOf(r) + 1, 0, ...(ctx.behaviourOf(defIdOf(target))?.faces[target.faceIndex]?.abilities ?? []).flatMap((a) => (a.kind === 'replacement' && a.effect.kind !== 'enters_as_copy' ? [{ ...r, effect: a.effect }] : [])));
-        if (/\bsaga\b/i.test(me.typeLine) && !/\bsaga\b/i.test(printedMe.typeLine)) out.push({ type: 'counter', seat: c.controller, iid, kind: 'lore', delta: 1 });
-        const model = table.defs[defIdOf(target)], loyal = Number(target.faceIndex ? model?.faces?.[target.faceIndex]?.loyalty : model?.loyalty);
-        if (/\bplaneswalker\b/i.test(me.typeLine) && !/\bplaneswalker\b/i.test(printedMe.typeLine) && loyal > 0) out.push({ type: 'counter', seat: c.controller, iid, kind: 'loyalty', delta: loyal });
-        // 310.4b, 310.12a: so do a battle's defense counters and the choice of its protector.
-        if (isBattle(me.typeLine) && !isBattle(printedMe.typeLine)) battleEntry(iid, me.typeLine, defIdOf(target), target.faceIndex);
-        // The copied object's own "except" values come along (707.3), then this effect's own.
-        const inherited = overlay.copyExceptions?.[pick];
+        if (!target.faceDown) {
+          // 614.12, 707.5 (the copy effect first, 616.1c): it enters as that object, so the copied card's own "enters tapped",
+          // "enters with counters" and "as this enters, choose" apply to it, and a Saga's or planeswalker's first counters.
+          me = charsFor({ table: apply(table, becomes), overlay }, ctx.behaviourOf)(iid) ?? me;
+          todo.splice(todo.indexOf(r) + 1, 0, ...(ctx.behaviourOf(defIdOf(target))?.faces[target.faceIndex]?.abilities ?? []).flatMap((a) => (a.kind === 'replacement' && a.effect.kind !== 'enters_as_copy' ? [{ ...r, effect: a.effect }] : [])));
+          if (/\bsaga\b/i.test(me.typeLine) && !/\bsaga\b/i.test(printedMe.typeLine)) out.push({ type: 'counter', seat: c.controller, iid, kind: 'lore', delta: 1 });
+          const model = table.defs[defIdOf(target)], loyal = Number(target.faceIndex ? model?.faces?.[target.faceIndex]?.loyalty : model?.loyalty);
+          if (/\bplaneswalker\b/i.test(me.typeLine) && !/\bplaneswalker\b/i.test(printedMe.typeLine) && loyal > 0) out.push({ type: 'counter', seat: c.controller, iid, kind: 'loyalty', delta: loyal });
+          // 310.4b, 310.12a: so do a battle's defense counters and the choice of its protector.
+          if (isBattle(me.typeLine) && !isBattle(printedMe.typeLine)) battleEntry(iid, me.typeLine, defIdOf(target), target.faceIndex);
+        }
+        // The copied object's own "except" values come along (707.3; a face-down one shows none, 708.2), then this effect's own.
+        const inherited = target.faceDown ? undefined : overlay.copyExceptions?.[pick];
         const ex = mergeCopyExceptions(inherited, e.exceptions);
         if (Object.keys(ex).length) ctx.overlayOut?.push({ type: 'copy_exceptions', iid, exceptions: ex });
         if (e.except && !e.exceptions) ctx.notes.push(`${nameOf(table, iid)}: copy "except ${e.except}" — apply that by hand`);
@@ -1334,7 +1337,7 @@ export function modifyDamage(source: Chars | ObjInfo, to: DamageTarget, amount: 
     steps.push({ label: `${pe.source ?? 'an effect'} (×${pe.damageFactor})`, apply: (n) => (n <= 0 ? n : n * pe.damageFactor!) });
   }
   // "Combat damage that would be dealt by creatures you control can't be prevented" (Questing Beast, 615.12).
-  const unpreventable = liveStatics(ctx.view, ctx.behaviourOf).some((s) => s.effect.kind === 'cant' && ((combat && s.effect.action === 'have_combat_damage_prevented')
+  const unpreventable = !!ctx.unpreventable || liveStatics(ctx.view, ctx.behaviourOf).some((s) => s.effect.kind === 'cant' && ((combat && s.effect.action === 'have_combat_damage_prevented')
     // "Damage can't be prevented this turn" (615.12): combat or not, from any source (or the sources it names).
     || s.effect.action === 'have_damage_prevented')
     && (!s.effect.what || covers(s.effect.what, source as ObjInfo, s) === true));

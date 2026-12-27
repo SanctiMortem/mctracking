@@ -177,6 +177,15 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
     }
 
     // 701.16: create a Clue token. "Investigate twice" is two investigations.
+    // 701.53a: an Incubator token that enters with that many +1/+1 counters on it.
+    case 'incubate': {
+      if (!who) return h.manual('incubate (who?)');
+      for (const seat of who) {
+        for (const iid of h.mintTokens(seat, predefinedTokenDef('Incubator')!, 1)) if (times > 0) h.out.tableEvents.push({ type: 'counter', seat, iid, kind: '+1/+1', delta: times });
+        h.keywordEvent(seat, 'incubate');
+      }
+      return;
+    }
     case 'investigate': {
       if (!who) return h.manual('investigate (who?)');
       for (const seat of who) {

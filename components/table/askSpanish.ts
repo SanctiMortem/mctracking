@@ -34,7 +34,7 @@ const ZONE_YOURS: Record<string, string> = { hand: 'mano', graveyard: 'cementeri
 const PERMANENT_TYPES = ['artifact', 'battle', 'creature', 'enchantment', 'land', 'planeswalker'];
 /** What the words below know how to say. Anything else a description asks for is not left out silently. */
 const SAID = new Set(['quantifier', 'count', 'min', 'types', 'anyTypes', 'noun', 'notTypes', 'subtypes', 'notSubtypes', 'supertypes', 'notSupertypes', 'colors', 'controller', 'owner', 'zone', 'zones', 'stat', 'stats', 'is',
-  'hasCounter', 'hasKeyword', 'lacksKeyword', 'ofChosen', 'named', 'anyOf', 'notThis', 'notHost', 'notThat', 'enteredThisTurn', 'drawnThisTurn', 'countAmount']);
+  'hasCounter', 'hasKeyword', 'lacksKeyword', 'ofChosen', 'named', 'anyOf', 'notThis', 'notHost', 'notThat', 'enteredThisTurn', 'drawnThisTurn', 'countAmount', 'notChosenThisWay']);
 
 const compare = (op: string, v: string) => ({ '<': `menor que ${v}`, '<=': `${v} o menos`, '>': `mayor que ${v}`, '>=': `${v} o más`, '==': v, '!=': `distinto de ${v}` } as Record<string, string>)[op] ?? no();
 
@@ -49,11 +49,11 @@ const isThem = (who: unknown, them: string | undefined) => (who ?? 'you') === (t
 const reads = (who: unknown, env: Env) => isThem(who, env.reader);
 /** "que controla …", "de la mano de …": of someone who isn't the one reading. */
 const WHOSE: Record<string, string> = { that_player: 'ese jugador', target_player: 'el jugador objetivo', opponent: 'un oponente', any_opponent: 'un oponente', defending_player: 'el jugador defensor' };
-const whose = (who: string, env: Env) => (who === 'you' ? env.you ?? no() : who === 'opponent' && !reads('you', env) ? no() : WHOSE[who] ?? no());
+const whose = (who: NonNullable<ObjectSpec['controller']>, env: Env) => (typeof who !== 'string' ? no() : who === 'you' ? env.you ?? no() : who === 'opponent' && !reads('you', env) ? no() : WHOSE[who] ?? no());
 /** Where it is or who has it: " de tu mano", " que controla un oponente". */
 function place(s: ObjectSpec, zoned: string | null, env: Env): string {
   const holder = s.controller && s.controller !== 'any' ? s.controller : s.owner && s.owner !== 'any' ? s.owner : undefined;
-  const yours = !!holder && reads(holder, env);
+  const yours = typeof holder === 'string' && reads(holder, env);
   if (zoned === 'library') return '';
   if (zoned === 'exile') return ` del exilio${!s.owner || s.owner === 'any' ? '' : reads(s.owner, env) ? ' de tu propiedad' : ` propiedad de ${whose(s.owner, env)}`}`;
   if (zoned) return !ZONE_YOURS[zoned] ? no() : yours ? ` de tu ${ZONE_YOURS[zoned]}` : !holder ? (zoned === 'hand' ? '' : ' de un cementerio') : `${zoned === 'hand' ? ' de la mano' : ' del cementerio'} de ${whose(holder, env)}`;
@@ -148,7 +148,7 @@ function spec(s: ObjectSpec | undefined, env: Env = {}, plain = false): string {
   const withs = [...(s.stat ? [s.stat] : []), ...(s.stats ?? [])].map((x) => `${STAT[x.stat] ?? no()} ${compare(x.op, amount(x.value, env))}`)
     .concat(s.hasKeyword ? [s.hasKeyword] : [], s.hasCounter ? [s.hasCounter === 'any' ? 'un contador' : `un contador ${s.hasCounter}`] : []);
   const rest = `${nots.length ? ` que no ${be} ${nots.join(' ni ')}` : ''}${where}${withs.length ? ` con ${list(withs, false)}` : ''}${s.lacksKeyword ? ` sin ${s.lacksKeyword}` : ''}${s.notHost ? ' que no sea el permanente al que está anexado esto' : ''}${s.ofChosen ? ` ${s.ofChosen === 'color' ? 'del color elegido' : s.ofChosen === 'name' ? 'con el nombre elegido' : 'del tipo elegido'}` : ''}${s.named?.length ? ` con el nombre ${list(s.named)}` : ''}${s.enteredThisTurn ? ` que ${several ? 'entraron' : 'entró'} este turno` : ''}`;
-  const drawn = s.drawnThisTurn ? ` ${several ? 'robadas' : 'robada'} este turno` : '';
+  const drawn = `${s.drawnThisTurn ? ` ${several ? 'robadas' : 'robada'} este turno` : ''}${s.notChosenThisWay ? ` no ${agree('elegido', fem, several)} de esta manera` : ''}`;
   const target = /target/.test(s.quantifier);
   // Several kinds with an article each ("un artefacto o una criatura"); the rest of the description is about all of them.
   const core = (article: ((f: boolean) => string) | null) => {
@@ -261,14 +261,14 @@ function rule(r: StaticEffect, env: Env): string {
 /** What each of the effects said below may have written on it. Anything more that a card asks for has no words here, so the effect has none. */
 const FIELDS: Record<string, string> = {
   draw: 'who amount', mill: 'who amount', discard: 'who amount random', scry: 'who amount', surveil: 'who amount', gain_life: 'who amount', lose_life: 'who amount',
-  join_attack: 'what whom', damage: 'to targets upTo amount source divided', destroy: 'what noRegenerate random', exile: 'what until faceDown', sacrifice: 'who what', bounce: 'what to', tap: 'what', untap: 'what', transform: 'what', phase_out: 'what', regenerate: 'what',
+  join_attack: 'what whom', damage: 'to targets upTo amount source divided unpreventable', destroy: 'what noRegenerate random', exile: 'what until faceDown', sacrifice: 'who what', bounce: 'what to', tap: 'what', untap: 'what', transform: 'what', phase_out: 'what', regenerate: 'what',
   turn_face_up: 'what', turn_face_down: 'what', counter_spell: 'what', copy_spell: 'who what newTargets times exceptions', fight: 'a b', attach: 'what to player', gain_control: 'what duration', pump: 'what power toughness duration',
   grant: 'what keywords abilities remove removeAll duration', add_counters: 'what counter amount distribute newEvent', remove_counters: 'what counter amount', create_token: 'who amount token newEvent',
   move: 'what from to nthFromTop tapped underControlOf optional faceDown transformed attacking', return_from_graveyard: 'what to tapped underControlOf faceDown transformed', search_library: 'who what to tapped reveal optional upTo countAmount shuffle orTo',
   shuffle: 'who what zones', choose: 'who choice what', target: 'who anyNumber upTo', extra_land: 'who amount duration', add_mana: 'produces amount who choice', reveal_until: 'who until to tapped optional rest count attacking',
   keyword_action: 'name param amount who what rule newEvent', may: 'who effects ifDo ifNot oncePerTurn', if: 'condition then else', reflexive: 'effects each', delayed: 'event effects repeatsUntil', rule: 'rule duration next',
   choose_one: 'who options', trade_for_card: 'a b', piles: 'by what who chosen rest', choose_modes: 'min max modes repeat',
-  reveal: 'who what', change_targets: 'what to', cast_free: 'who what mode optional alt', becomes: 'what power toughness addTypes setTypes addSubtypes colors keywords duration',
+  reveal: 'who what', change_targets: 'what to', cast_free: 'who what mode optional alt exileAfter', becomes: 'what power toughness addTypes setTypes addSubtypes colors keywords duration',
 };
 
 function effect(e: Effect, env: Env): string {
@@ -287,15 +287,16 @@ function effect(e: Effect, env: Env): string {
     case 'damage': {
       if (e.source && e.source.quantifier !== 'this') no();
       const that = typeof e.amount === 'object' && 'ref' in e.amount && e.amount.ref === 'that_much';
+      const sure = e.unpreventable ? ' (no se puede prevenir)' : '';
       const x = that ? 'esa cantidad' : amount(e.amount, env), letter = unknown(x);
       const [n, is] = that || typeof e.amount !== 'object' ? [x, ''] : [letter, `, donde ${letter} es ${x}`];
       if (e.divided || e.targets !== undefined) {
         if (!e.divided || e.to !== 'any_target' && typeof e.to === 'string') no();
-        return `hacer ${n} de daño repartido como elijas entre ${typeof e.to === 'string' ? `${e.targets === undefined ? 'cualquier cantidad de' : e.divided && typeof e.targets === 'number' && e.targets > 1 && e.targets <= 5 ? ['uno', 'dos', 'tres', 'cuatro', 'cinco'].slice(0, e.targets).join(', ').replace(/, (\w+)$/, ' o $1') : `${e.upTo ? 'hasta ' : ''}${e.targets}`} objetivos` : spec(e.to as ObjectSpec, env)}${is}`;
+        return `hacer ${n} de daño repartido como elijas entre ${typeof e.to === 'string' ? `${e.targets === undefined ? 'cualquier cantidad de' : e.divided && typeof e.targets === 'number' && e.targets > 1 && e.targets <= 5 ? ['uno', 'dos', 'tres', 'cuatro', 'cinco'].slice(0, e.targets).join(', ').replace(/, (\w+)$/, ' o $1') : `${e.upTo ? 'hasta ' : ''}${e.targets}`} objetivos` : spec(e.to as ObjectSpec, env)}${is}${sure}`;
       }
-      if (typeof e.to === 'string' && reads(e.to, env)) return `hacerte ${n} de daño${is}`;
+      if (typeof e.to === 'string' && reads(e.to, env)) return `hacerte ${n} de daño${is}${sure}`;
       const to = e.to === 'any_target' ? 'cualquier objetivo' : e.to === 'target_player_or_planeswalker' ? 'el jugador o planeswalker objetivo' : typeof e.to === 'string' ? player(e.to, env) : spec(e.to, env);
-      return `hacer ${n} de daño a ${to}${is}`;
+      return `hacer ${n} de daño a ${to}${is}${sure}`;
     }
     case 'destroy': return e.random ? no() : `destruir ${spec(e.what, env)}`;
     case 'exile': return `exiliar ${spec(e.what, { ...env, card: true })}${e.faceDown ? ' boca abajo' : ''}${e.until === 'source_leaves' ? ' hasta que este permanente deje el campo de batalla' : e.until === 'next_end_step' ? ' hasta el próximo paso final' : typeof e.until === 'object' ? ` hasta que ${spec(e.until.leaves, env)} deje el campo de batalla` : e.until ? no() : ''}`;
@@ -399,7 +400,7 @@ function effect(e: Effect, env: Env): string {
     case 'rule': return e.next ? no() : `${rule(e.rule, env)}${lasts(e.duration)}`;
     case 'reveal': return typeof e.what === 'string' ? no() : `${act(e.who, env, 'mostrar', 'muestra')} ${e.what.quantifier === 'that' ? env.it ?? 'esa carta' : spec(e.what, env)}`;
     case 'change_targets': return e.to ? no() : e.what.singleTarget ? `cambiar el objetivo de ${spec({ ...e.what, singleTarget: undefined }, env)} con un solo objetivo` : `elegir nuevos objetivos para ${spec(e.what, env)}`;
-    case 'cast_free': return e.alt || !mine(e.who, env) ? no() : `${e.optional ? 'puedes ' : ''}${e.mode === 'play' ? 'jugar' : 'lanzar'} ${e.what.quantifier === 'that' ? env.it ?? 'esa carta' : spec(e.what, env)} sin pagar su coste de maná`;
+    case 'cast_free': return e.alt || !mine(e.who, env) ? no() : `${e.optional ? 'puedes ' : ''}${e.mode === 'play' ? 'jugar' : 'lanzar'} ${e.what.quantifier === 'that' ? env.it ?? 'esa carta' : spec(e.what, env)} sin pagar su coste de maná${e.exileAfter ? ' (se exilia en vez de ir a un cementerio)' : ''}`;
     case 'becomes': {
       const all = [...(e.setTypes ?? e.addTypes ?? []), ...(e.addSubtypes ?? [])];
       if (e.setTypes && e.addTypes || !all.length && e.power === undefined || (e.power === undefined) !== (e.toughness === undefined)) no();

@@ -45,7 +45,7 @@ export type GameEvent =
   | { kind: 'sacrificed'; seat: SeatId; obj: ObjInfo }
   /** Destroyed by an effect of `seat`'s spell or ability (701.8). */
   | { kind: 'destroyed'; seat: SeatId; obj: ObjInfo }
-  | { kind: 'land_played'; seat: SeatId; obj: ObjInfo }
+  | { kind: 'land_played'; seat: SeatId; obj: ObjInfo; /** Where it was played from. */ from?: ZoneId }
   /**
    * Counters were put on a permanent by one event (122.6): one per permanent, `amount` all it got,
    * `counts` by kind when it got several kinds at once.
@@ -248,6 +248,7 @@ export function spellInfo(ev: Extract<GameEvent, { kind: 'cast' }>): ObjInfo {
   return {
     ...ev.obj, iid: undefined,
     ...(i ? { castFrom: i.from ?? 'hand' } : {}),
+    ...(i?.manaSpent !== undefined ? { manaSpent: i.manaSpent } : {}),
     // No mana spent at all (free, or a cost of nothing): mana from nothing.
     ...(i?.manaFrom ? { manaFrom: i.manaFrom, ...(i.manaFromUnsure ? { manaFromUnsure: true } : {}) } : i && (i.free || i.manaSpent === 0) ? { manaFrom: [] } : {}),
   };
@@ -378,6 +379,9 @@ export function matches(
       return fits(te.what, ev.obj);
     case 'land_played': {
       if (ev.kind !== 'land_played') return false;
+      if (te.from && ev.from && te.from !== ev.from) return false;
+      if (te.what?.exiledWith && ev.from !== undefined && ev.from !== 'exile') return false;
+      if (te.what && fits(te.what, ev.obj) !== true) return fits(te.what, ev.obj);
       return whoMatches(te.who, ev.seat, listener);
     }
     case 'becomes_tapped':
@@ -395,6 +399,12 @@ export function matches(
       }
       if (ev.kind !== 'counter_placed' || ev.amount <= 0) return false;
       if (te.counter && te.counter !== ev.counter && !ev.counts?.[te.counter]) return false;
+      // "When the twelfth hour counter is put on this": there were fewer before these, and there are that many now.
+      if (te.nth !== undefined) {
+        const kind = te.counter ?? ev.counter, now = ev.obj.counters?.[kind];
+        if (now === undefined) return null;
+        if (now < te.nth || now - (ev.counts?.[kind] ?? ev.amount) >= te.nth) return false;
+      }
       if (te.by && whoMatches(te.by, ev.by, listener) !== true) return whoMatches(te.by, ev.by, listener);
       if (typeof te.what === 'string') return false; // "on a player": a permanent isn't one
       return fits(te.what, ev.obj);
@@ -476,6 +486,7 @@ export function matches(
       const to = te.to ?? 'any';
       if (to === 'player' && ev.toSeat === undefined) return false;
       if (to === 'opponent' && (ev.toSeat === undefined || ev.toSeat === listener.controller)) return false;
+      if (to === 'you' && ev.toSeat !== listener.controller) return false;
       if (to === 'creature' && !(ev.toObj && /creature/i.test(ev.toObj.typeLine))) return false;
       return fits(te.what, ev.source);
     }

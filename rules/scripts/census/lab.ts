@@ -236,12 +236,14 @@ export class Lab {
       case 'search': return this.yes ? q.among.slice(0, q.max) : q.among.slice(0, q.min ?? 0);
       case 'number': return Math.min(2, q.max ?? 2);
       case 'dig': return { top: q.fit.slice(0, Math.max(q.min, this.yes ? Math.min(1, q.max) : 0)), away: q.cards };
-      case 'roll': return this.yes ? q.sides : 1;
+      // ("Flip again until …": the coin that keeps it going comes up a few times, not for ever.)
+      case 'roll': return this.yes && !(q.sides === 2 && ++this.flips > 12) ? q.sides : 1;
       case 'choose_modes': { if (q.repeat) return plainModes(q, Math.max(q.min, q.max)); const ok = q.options.map((_, i) => String(i)).filter((i) => !q.unavailable?.[i]); return (this.yes ? ok : [...ok].reverse()).slice(0, this.yes ? Math.max(q.min, q.max) : Math.max(q.min, 1)).sort(); }
       case 'order_items': return q.items.map((i) => i.id);
       case 'divide': return q.preset;
     }
   }
+  private flips = 0;
   private worth(iid: string, own: string) { return (this.prefer.includes(iid) || this.targeted.includes(iid) ? 4 : 0) + (this.t.cards[iid]?.defId === own ? 2 : 0) + (/Console/.test(this.name(iid)) ? 1 : 0); }
   /** Other answers to try when the first is refused ("total power 1, crew needs 3"; "one mode only"). */
   private others(q: Question): Answer[] {
@@ -641,6 +643,7 @@ function provoke(lab: Lab, ready: TableState, unseen: () => { key: string; a: Ex
       for (const p of ['token', 'treasure', 'food', 'clue', 'reanimate']) from(`a ${p} arrives`, wants(...MOVES), () => { lab.press(p, seat); lab.press(p, seat); lab.walk(() => lab.t.step === 'end'); }, ['token_created', 'enters']);
       for (const p of ['gain', 'lose', 'drain', 'draw', 'draw2', 'discard', 'discardAll', 'mill', 'scry', 'surveil', 'proliferate', 'explore', 'search', 'counters', 'hitPlayers', 'treasure'])
         from(`${p}`, true, () => { stocked(); lab.press(p, seat, [mine('Lab Cousin', seat)]); lab.press(p, seat, [mine('Lab Cousin', seat)]); }, CAUSED[p] ?? ['keyword_action']);
+      from('a dilemma', wants('keyword_action'), () => { const x = lab.fetch('Lab Fork', seat); if (x && lab.cast(x, seat)) lab.drain(); }, ['keyword_action']);
       for (const p of ['destroy', 'sacrifice', 'exile', 'bounce', 'damageBig', 'damage', 'tap', 'untap', 'grow', 'steal', 'flicker'])
         for (const aim of ['this', 'its host', 'Lab Cousin', 'Lab Kin', 'Lab Bear', 'Lab Golem', 'Lab Relic', 'Lab Rune', 'Lab Field', 'Forest', 'token']) for (const owner of aim === 'this' || aim === 'its host' ? [0] : seated)
           from(`${p} ${aim}`, wants(...GOES, ...COMBAT, 'untaps', 'discards', 'enters', 'tapped_for_mana', 'counter_placed', 'keyword_action') && !(p === 'sacrifice' && seat !== owner), () => {

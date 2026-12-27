@@ -228,6 +228,11 @@ export const KEYWORD_ABILITIES: Record<string, Expand> = {
   // this permanent. Then you may pay [cost] for each age counter on it. If you don't, sacrifice it."
   // (The age counter doesn't depend on the cost: a cost that isn't a payment, "add {R}", triggers all the same.)
   'cumulative upkeep': (k) => [triggered({ on: 'step', step: 'upkeep', whose: 'your' }, [action('cumulative upkeep', '702.24', k.param ?? (k.cost ?? []).map((c) => (c.kind === 'unparsed' ? c.text : c.kind === 'mana' ? c.mana : c.kind.replace(/_/g, ' '))).join(', '))])],
+  // 702.30a: "At the beginning of your upkeep, if this permanent came under your control since the beginning of your last upkeep, sacrifice it unless you pay [cost]."
+  echo: (k) => {
+    const cost = keywordCost(k);
+    return cost ? [triggered({ on: 'step', step: 'upkeep', whose: 'your' }, [{ kind: 'unless_pays', who: 'you', costs: cost, effects: [{ kind: 'sacrifice', who: 'you', what: THIS }] } as Effect], { condition: { kind: 'new_since_last_upkeep' } })] : [];
+  },
   // 702.151a: "[Cost]: Attach this permanent to another target creature you control. Activate only as a
   // sorcery" and "[Cost]: Unattach this permanent. Activate only if this permanent is attached to a creature
   // and only as a sorcery." 702.151b: while attached that way it isn't a creature.

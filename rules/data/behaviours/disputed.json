@@ -284,12 +284,6 @@
    "missing": "turn-number-of-the-game condition"
   },
   {
-   "oracleId": "c68faebc-b2cd-461b-b93e-e1fcd4816810",
-   "name": "Midnight Clock",
-   "batch": "top-022",
-   "missing": "trigger when the Nth counter is put on"
-  },
-  {
    "oracleId": "437b2dab-15e0-4b9a-a204-58622d37a3b3",
    "name": "Fact or Fiction",
    "batch": "top-023",
@@ -698,22 +692,10 @@
    "missing": "trigger: creature deals damage to you"
   },
   {
-   "oracleId": "6aea681e-88d2-48df-a717-3ce0bc95205b",
-   "name": "Silent Hallcreeper",
-   "batch": "top-029",
-   "missing": "mode chosen only once ever"
-  },
-  {
    "oracleId": "9c2b262b-53c0-41a1-8f1a-0c336453d4bf",
    "name": "Comet Storm",
    "batch": "top-029",
    "missing": "computed number of targets"
-  },
-  {
-   "oracleId": "0f264e5b-264e-4e97-9a8d-8ae1d6a286ce",
-   "name": "Drown in the Loch",
-   "batch": "top-030",
-   "missing": "count of cards in target's controller's graveyard"
   },
   {
    "oracleId": "c01aeaa5-1d3b-4493-9575-30175dcd780d",
@@ -1158,6 +1140,12 @@
    "name": "Witness Protection",
    "batch": "night2-009",
    "missing": "static animate that sets the name"
+  },
+  {
+   "oracleId": "5419eae0-3c12-4748-9cf8-d927752e527e",
+   "name": "Sorrow's Path",
+   "batch": "dec26-001",
+   "missing": "two blockers trade the attackers they block, outside any declaration of blockers"
   }
  ]
 }

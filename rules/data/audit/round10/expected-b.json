@@ -1,0 +1,747 @@
+[
+ {
+  "id": "R10-019",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats (You, Opp, Cara) unless said; plenty of untapped lands. 4 seats (Dani too). You: Furnace of Rath, Repercussion, Pyrohemia. Opp: Lab Dragon (5/5). Cara: Lab Elf (1/1).",
+  "play": [
+   "Activate Pyrohemia once and resolve everything.",
+   "Activate it twice in a row holding priority, then resolve everything."
+  ],
+  "expect": [
+   {
+    "what": "After the first: every player was dealt 2 (1 doubled); Repercussion saw 2 dealt to each creature and dealt 4 (2 doubled) to its controller. You 38, Opp 34, Cara 34, Dani 38; the Elf died, the Dragon lives with 2 damage",
+    "rule": "614.1a, 120.4b, 603.10a"
+   },
+   {
+    "what": "After all three: Dragon took 6 and died; Opp paid 4 for each of the three times. You 34, Opp 22, Cara 30, Dani 34",
+    "rule": "120.4b, 603.2c, 704.5g"
+   },
+   {
+    "what": "Nobody is asked anything about the doubling: there is one replacement effect only",
+    "rule": "616.1"
+   }
+  ]
+ },
+ {
+  "id": "R10-020",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats (You, Opp, Cara) unless said; plenty of untapped lands. 4 seats. You (39 life): Furnace of Rath, Heartless Hidetsugu. Opp 21 life, Cara 7, Dani 40.",
+  "play": [
+   "Tap Hidetsugu and resolve."
+  ],
+  "expect": [
+   {
+    "what": "Half is rounded down for each player and then doubled: You 39-38=1, Opp 21-20=1, Cara 7-6=1",
+    "rule": "107.1a, 614.1a"
+   },
+   {
+    "what": "Dani, at an even 40, is dealt 40 and loses the game; the other three play on",
+    "rule": "704.5a, 104.3b"
+   }
+  ]
+ },
+ {
+  "id": "R10-021",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats (You, Opp, Cara) unless said; plenty of untapped lands. You: Furnace of Rath, Torbran, Thane of Red Fell (2/4; your red sources deal 2 more to opponents and their permanents), Pyrohemia. Opp: Lab Dragon (5/5).",
+  "play": [
+   "Activate Pyrohemia once.",
+   "Opp applies the doubling first for themself and for the Dragon.",
+   "Cara applies the +2 first for themself."
+  ],
+  "expect": [
+   {
+    "what": "Two replacement effects touch each opponent: Opp chooses for Opp, Cara for Cara, and the Dragon's controller (Opp) for the Dragon; you, who control all the cards, choose none of these",
+    "rule": "616.1"
+   },
+   {
+    "what": "Doubled first, then 2 more: Opp is dealt 4 (36) and the Dragon 4, which it survives",
+    "rule": "616.1f"
+   },
+   {
+    "what": "2 more first, then doubled: Cara is dealt 6 (34)",
+    "rule": "616.1f"
+   },
+   {
+    "what": "You and Torbran are dealt 2: only Furnace applies. You 38, Torbran lives",
+    "rule": "616.1"
+   }
+  ]
+ },
+ {
+  "id": "R10-022",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats (You, Opp, Cara) unless said; plenty of untapped lands. You: Daredevil, Furnace of Rath, Repercussion, Pyrohemia.",
+  "play": [
+   "Activate Pyrohemia once; every trigger of Daredevil targets Opp. Resolve everything."
+  ],
+  "expect": [
+   {
+    "what": "Pyrohemia deals 2 to each player and to Daredevil; Repercussion deals 4 to you for Daredevil's 2: you end at 34",
+    "rule": "614.1a, 120.4b"
+   },
+   {
+    "what": "Daredevil triggers for each of the two damages to you: 2 doubled is 4 and 4 doubled is 8, so Opp ends at 40-2-4-8=26",
+    "rule": "603.2, 614.1a"
+   },
+   {
+    "what": "Cara is dealt only Pyrohemia's 2 (38), and Daredevil lives with 2 damage",
+    "rule": "120.3a"
+   }
+  ]
+ },
+ {
+  "id": "R10-023",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats (You, Opp, Cara) unless said; plenty of untapped lands. You (2 life): Platinum Angel (4/4), Pyrohemia.",
+  "play": [
+   "Activate Pyrohemia three times, resolving each.",
+   "Activate it a fourth time."
+  ],
+  "expect": [
+   {
+    "what": "After three: you are at -1 and still in the game, with the Angel out",
+    "rule": "101.2, 704.5a"
+   },
+   {
+    "what": "The fourth deals the Angel its fourth damage: it is destroyed, and at the next check of state-based actions you, at -2, lose the game",
+    "rule": "704.3, 704.5a, 704.5g"
+   },
+   {
+    "what": "Opp and Cara play on at 36; nothing of yours is left on the battlefield",
+    "rule": "800.4a"
+   }
+  ]
+ },
+ {
+  "id": "R10-024",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats (You, Opp, Cara) unless said; plenty of untapped lands. You (40): Platinum Angel, Heartless Hidetsugu, Furnace of Rath. Opp 39 and Cara 39. Opp has Lab Kill (instant: destroy target creature).",
+  "play": [
+   "Tap Hidetsugu and resolve.",
+   "Opp casts Lab Kill on Platinum Angel."
+  ],
+  "expect": [
+   {
+    "what": "You are at 0 and don't lose; Opp and Cara are at 1",
+    "rule": "101.2, 107.1a"
+   },
+   {
+    "what": "As soon as the Angel has died you lose; Opp and Cara play on at 1",
+    "rule": "704.3, 704.5a"
+   }
+  ]
+ },
+ {
+  "id": "R10-025",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats (You, Opp, Cara) unless said; plenty of untapped lands. You (40): Fortune Thief face up (0/1), Heartless Hidetsugu (4/3), Furnace of Rath, Pyrohemia. Opp 39, Cara 39.",
+  "play": [
+   "Tap Hidetsugu and resolve.",
+   "Opp and Cara are set to 20 life by hand.",
+   "Activate Pyrohemia once.",
+   "Activate it again."
+  ],
+  "expect": [
+   {
+    "what": "Hidetsugu would take you to 0: you are at 1 instead, Opp and Cara at 1",
+    "rule": "614.1a, 120.3a"
+   },
+   {
+    "what": "The first Pyrohemia deals 2: Fortune Thief dies of the same damage and still held for it, so you are at 1",
+    "rule": "120.4b, 704.3"
+   },
+   {
+    "what": "The second finds no Thief: you are at -1 and lose; Opp and Cara are at 16",
+    "rule": "704.5a"
+   }
+  ]
+ },
+ {
+  "id": "R10-026",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats (You, Opp, Cara) unless said; plenty of untapped lands. You: Manabarbs, Ankh of Mishra, Zo-Zu the Punisher, Eidolon of the Great Revel. Opp has a land and Lab Rite ({1}{B}, draw a card) in hand; Cara has Lab Bolt ({R}, 1 damage). It is Opp's turn.",
+  "play": [
+   "Opp plays the land; resolve.",
+   "Opp casts Lab Rite tapping two lands, keeps the triggers waiting and passes.",
+   "Cara answers with Lab Bolt on Opp, tapping one land.",
+   "Resolve everything."
+  ],
+  "expect": [
+   {
+    "what": "The land costs Opp 2 for Ankh and 2 for Zo-Zu: 36",
+    "rule": "603.6a"
+   },
+   {
+    "what": "The lands tapped while casting trigger Manabarbs twice, but those triggers wait until the spell is cast: then they and Eidolon's go on the stack above Lab Rite, 3 in all, and Opp is still at 36",
+    "rule": "601.2g, 601.2i, 603.3b, 605.3b"
+   },
+   {
+    "what": "Cara's Bolt gives two more triggers above it: Manabarbs once and Eidolon",
+    "rule": "603.3b"
+   },
+   {
+    "what": "In the end: Cara 40-1-2=37, Opp 36-1 (Bolt)-1-1-2=31, you 40; Lab Rite resolved and drew a card",
+    "rule": "608.2c"
+   }
+  ]
+ },
+ {
+  "id": "R10-027",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats (You, Opp, Cara) unless said; plenty of untapped lands. You: Manabarbs, Eidolon of the Great Revel. Opp is at 4 life with Lab Rite in hand, on their turn.",
+  "play": [
+   "Opp casts Lab Rite tapping two lands. Resolve everything."
+  ],
+  "expect": [
+   {
+    "what": "The three triggers deal 1, 1 and 2: Opp is at 0 and loses before Lab Rite resolves, so it never does",
+    "rule": "603.3b, 704.5a"
+   },
+   {
+    "what": "You and Cara play on at 40, with nothing of Opp's left on the stack",
+    "rule": "800.4a"
+   }
+  ]
+ },
+ {
+  "id": "R10-028",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats (You, Opp, Cara) unless said; plenty of untapped lands. You: Furnace of Rath, Eidolon of the Great Revel, one nonbasic land (Lab Tower) and basics; Price of Progress in hand. Opp: two Lab Towers and a Forest. Cara: only basics.",
+  "play": [
+   "Cast Price of Progress tapping basics. Resolve everything."
+  ],
+  "expect": [
+   {
+    "what": "Eidolon deals you 2, doubled: 36, before Price of Progress resolves",
+    "rule": "614.1a, 603.3b"
+   },
+   {
+    "what": "Price of Progress deals twice each player's nonbasic lands, doubled: you 2x1x2=4 (32), Opp 2x2x2=8 (32)",
+    "rule": "614.1a"
+   },
+   {
+    "what": "Cara has no nonbasic land and is dealt nothing: 40",
+    "rule": "120.8"
+   }
+  ]
+ },
+ {
+  "id": "R10-029",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats (You, Opp, Cara) unless said; plenty of untapped lands. You: Daredevil; Mana Clash in hand.",
+  "play": [
+   "Cast Mana Clash on Opp.",
+   "Flips (you / Opp): tails-tails, tails-heads, heads-tails, heads-heads.",
+   "Resolve everything, Daredevil at Opp."
+  ],
+  "expect": [
+   {
+    "what": "It goes on until both are heads on the same flip: four rounds, no more",
+    "rule": "705.2, 608.2c"
+   },
+   {
+    "what": "Each is dealt 1 for each of their two tails",
+    "rule": "120.3a"
+   },
+   {
+    "what": "Daredevil triggers for each time you were dealt damage: twice, 1 each. You 38, Opp 40-2-2=36",
+    "rule": "603.2c"
+   }
+  ]
+ },
+ {
+  "id": "R10-030",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats (You, Opp, Cara) unless said; plenty of untapped lands. You (-5 life): Platinum Angel, Soul Conduit.",
+  "play": [
+   "Activate Soul Conduit on you and Opp."
+  ],
+  "expect": [
+   {
+    "what": "The totals are exchanged, the negative one too: you go to 40",
+    "rule": "701.12c, 107.1b"
+   },
+   {
+    "what": "Opp goes to -5 and loses at once: the Angel protects only you",
+    "rule": "704.5a"
+   }
+  ]
+ },
+ {
+  "id": "R10-031",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats (You, Opp, Cara) unless said; plenty of untapped lands. You (40): Fortune Thief face up, Soul Conduit. Opp (-3 life): Platinum Angel.",
+  "play": [
+   "Activate Soul Conduit on you and Opp."
+  ],
+  "expect": [
+   {
+    "what": "You lose life by an exchange, not by damage, so Fortune Thief doesn't hold you at 1: you go to -3 and lose",
+    "rule": "701.12c, 120.3a, 704.5a"
+   },
+   {
+    "what": "Opp is at 40 and plays on",
+    "rule": "701.12c"
+   }
+  ]
+ },
+ {
+  "id": "R10-032",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats (You, Opp, Cara) unless said; plenty of untapped lands. You: Daredevil, Furnace of Rath; Volcano Hellion in hand. Opp: Lab Dragon (5/5).",
+  "play": [
+   "Cast Volcano Hellion; its trigger targets Lab Dragon.",
+   "As it resolves, choose 3.",
+   "Daredevil at Opp.",
+   "Go to your next upkeep."
+  ],
+  "expect": [
+   {
+    "what": "The target is chosen as the trigger goes on the stack, the amount only as it resolves, by you",
+    "rule": "603.3d, 608.2d"
+   },
+   {
+    "what": "3 doubled is dealt to each: you are at 34 and the Dragon, with 6, dies",
+    "rule": "614.1a, 704.5g"
+   },
+   {
+    "what": "Daredevil deals the 6 dealt to you, doubled: Opp at 28",
+    "rule": "603.2, 614.1a"
+   },
+   {
+    "what": "In your next upkeep the echo costs your life total then, {34}: you can't pay it and Volcano Hellion is sacrificed",
+    "rule": "702.30a"
+   }
+  ]
+ },
+ {
+  "id": "R10-033",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats (You, Opp, Cara) unless said; plenty of untapped lands. You: Sorrow's Path, Daredevil (3/3), two Lab Ogres (4/4). Opp: Lab Fence (0/4), Lab Bear (2/2).",
+  "play": [
+   "Attack Opp with both Ogres; Fence blocks one, Bear the other.",
+   "Tap Sorrow's Path for its ability on the two blockers. Resolve everything; Daredevil at Opp."
+  ],
+  "expect": [
+   {
+    "what": "Becoming tapped, it deals 2 to you and 2 to each creature you control: you 38, and your three creatures live",
+    "rule": "603.2, 120.3e"
+   },
+   {
+    "what": "Daredevil deals 2 to Opp: 38",
+    "rule": "603.2"
+   },
+   {
+    "what": "The trade of the blocks is by hand on purpose: the table says so to the players, and changes no block by itself",
+    "rule": "app"
+   }
+  ]
+ },
+ {
+  "id": "R10-034",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats (You, Opp, Cara) unless said; plenty of untapped lands. You: lands; Batterskull in hand.",
+  "play": [
+   "Cast Batterskull; its living weapon trigger resolves.",
+   "In your next turn attack Opp with the Germ, unblocked.",
+   "After combat pay {3} to return Batterskull to your hand."
+  ],
+  "expect": [
+   {
+    "what": "A 0/0 black Phyrexian Germ token is made with Batterskull attached to it: a 4/4 that never dies in between",
+    "rule": "702.92a, 704.3"
+   },
+   {
+    "what": "It hits for 4 with lifelink and stays untapped with vigilance: you 44, Opp 36",
+    "rule": "702.15b, 702.20b"
+   },
+   {
+    "what": "Batterskull goes to your hand; the Germ is 0/0 again and dies",
+    "rule": "704.5f, 111.7"
+   }
+  ]
+ },
+ {
+  "id": "R10-035",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats (You, Opp, Cara) unless said; plenty of untapped lands. You: Wurmcoil Engine (6/6) with Basilisk Collar and Loxodon Warhammer attached; Lab Kill in hand. Opp: Lab Bear (2/2).",
+  "play": [
+   "Attack Opp with Wurmcoil Engine, blocked by Lab Bear: 1 damage to the Bear, 8 to Opp.",
+   "After combat, cast Lab Kill on Wurmcoil Engine."
+  ],
+  "expect": [
+   {
+    "what": "It is a 9/6 with trample, deathtouch and lifelink: 1 is lethal for the Bear, so 8 may go to Opp (32)",
+    "rule": "702.2c, 702.19b"
+   },
+   {
+    "what": "Three times lifelink is lifelink once: you gain 9, not more (49)",
+    "rule": "702.15f"
+   },
+   {
+    "what": "It dies and leaves two 3/3 Phyrexian Wurm artifact tokens, one with deathtouch and one with lifelink",
+    "rule": "603.10a"
+   },
+   {
+    "what": "Both Equipment stay on the battlefield attached to nothing",
+    "rule": "704.5n"
+   }
+  ]
+ },
+ {
+  "id": "R10-036",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats (You, Opp, Cara) unless said; plenty of untapped lands. You: Furnace of Rath, Wurmcoil Engine (6/6). Opp: Lab Dragon (5/5, flying).",
+  "play": [
+   "Attack Opp with Wurmcoil Engine, blocked by Lab Dragon."
+  ],
+  "expect": [
+   {
+    "what": "Wurmcoil deals 12 (6 doubled) to the Dragon and lifelink gains what was dealt: you 52",
+    "rule": "702.15b, 614.1a"
+   },
+   {
+    "what": "The Dragon's 5 is doubled too: 10 kills the Wurmcoil in the same combat damage; the Dragon dies too",
+    "rule": "510.2, 704.5g"
+   },
+   {
+    "what": "Two 3/3 Wurm tokens are left; Opp stays at 40",
+    "rule": "603.10a"
+   }
+  ]
+ },
+ {
+  "id": "R10-037",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats (You, Opp, Cara) unless said; plenty of untapped lands. You: Talrand, Sky Summoner; Phantasmal Image and Lab Rite in hand. Opp: Lab Bolt.",
+  "play": [
+   "Cast Phantasmal Image as a copy of Talrand; keep the copy for the legend rule.",
+   "Cast Lab Rite; resolve.",
+   "Opp casts Lab Bolt on the copy."
+  ],
+  "expect": [
+   {
+    "what": "The copy is legendary too: you choose which Talrand stays and the other goes to the graveyard",
+    "rule": "704.5j, 707.2"
+   },
+   {
+    "what": "The copy has Talrand's ability: Lab Rite makes one 2/2 Drake",
+    "rule": "707.2"
+   },
+   {
+    "what": "It is an Illusion that is sacrificed when it becomes a target: that trigger resolves first and Lab Bolt, without a target, does nothing. Phantasmal Image is in your graveyard",
+    "rule": "707.9a, 603.3b, 608.2b"
+   }
+  ]
+ },
+ {
+  "id": "R10-038",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats (You, Opp, Cara) unless said; plenty of untapped lands. You: Metallurgic Summonings; Lab Rite and Glasspool Mimic in hand. Opp: Lab Kill.",
+  "play": [
+   "Cast Lab Rite: a Construct token.",
+   "Cast Glasspool Mimic as a copy of the Construct.",
+   "Opp casts Lab Kill on the copy."
+  ],
+  "expect": [
+   {
+    "what": "Lab Rite's mana value is 2: a 2/2 colorless Construct artifact creature token",
+    "rule": "111.3"
+   },
+   {
+    "what": "The copy is a 2/2 too, with the token's own numbers, and a Shapeshifter Rogue besides",
+    "rule": "111.3, 707.2"
+   },
+   {
+    "what": "It is a card and no token: destroyed, Glasspool Mimic is in your graveyard. (It isn't sacrificed for being a target: the spell destroys it)",
+    "rule": "707.2, 111.7"
+   }
+  ]
+ },
+ {
+  "id": "R10-039",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats (You, Opp, Cara) unless said; plenty of untapped lands. You: Fortune Thief and Phantasmal Image in hand. Opp: Lab Bolt.",
+  "play": [
+   "Cast Fortune Thief face down for {3}.",
+   "Cast Phantasmal Image as a copy of the face-down creature.",
+   "Try to turn the copy face up for {R}{R}; then turn Fortune Thief face up.",
+   "Opp casts Lab Bolt on the copy."
+  ],
+  "expect": [
+   {
+    "what": "The copy is a face-up 2/2 without a name, and an Illusion",
+    "rule": "707.2, 708.2a"
+   },
+   {
+    "what": "It can't be turned face up; Fortune Thief can, and is then 0/1 while the copy stays 2/2",
+    "rule": "707.2, 702.37e"
+   },
+   {
+    "what": "Targeted, the copy is sacrificed by its own trigger",
+    "rule": "707.9a"
+   }
+  ]
+ },
+ {
+  "id": "R10-040",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats (You, Opp, Cara) unless said; plenty of untapped lands. Opp's commander is Daredevil, Fearless Fighter, on the battlefield. You: Phantasmal Image in hand. Opp: Lab Kill.",
+  "play": [
+   "Cast Phantasmal Image as a copy of Opp's commander.",
+   "In your next turn attack Opp with it, unblocked (top of your library: Forest).",
+   "Opp casts Lab Kill on it."
+  ],
+  "expect": [
+   {
+    "what": "Two Daredevils under different players: nobody has to put one into the graveyard",
+    "rule": "704.5j"
+   },
+   {
+    "what": "The copy attacks with Daredevil's ability for you: the top card of your library is exiled. It hits for 3: Opp 37, and no commander damage is counted, for the copy isn't a commander",
+    "rule": "903.3, 903.10a"
+   },
+   {
+    "what": "It goes to your graveyard, and nobody is asked about the command zone",
+    "rule": "903.9a"
+   },
+   {
+    "what": "Opp's own commander is still there",
+    "rule": "903.3"
+   }
+  ]
+ },
+ {
+  "id": "R10-041",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats (You, Opp, Cara) unless said; plenty of untapped lands. Your commander is Seven of Nine, on the battlefield. Hand: Glasspool Mimic, Resistance Is Futile. Opp: Lab Bear.",
+  "play": [
+   "Cast Glasspool Mimic as a copy of Seven of Nine; keep the copy for the legend rule.",
+   "Put the commander into the command zone when asked.",
+   "Cast Resistance Is Futile, first mode, on Lab Bear."
+  ],
+  "expect": [
+   {
+    "what": "You choose which Seven of Nine stays; the commander goes to the graveyard and you are asked whether it goes to the command zone",
+    "rule": "704.5j, 903.9a"
+   },
+   {
+    "what": "The commander is in your command zone, the copy on the battlefield",
+    "rule": "903.9a, 707.2"
+   },
+   {
+    "what": "The copy sees your dilemma: you draw one card, before the spell destroys Lab Bear",
+    "rule": "700.17, 707.2"
+   }
+  ]
+ },
+ {
+  "id": "R10-042",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats (You, Opp, Cara) unless said; plenty of untapped lands. You: Mystic Remora (no counters). Opp: Lab Rite and Lab Bear in hand; Cara: Lab Rite.",
+  "play": [
+   "Opp's turn: Opp casts Lab Rite and pays {4}; then casts Lab Bear.",
+   "Cara's turn: Cara casts Lab Rite and doesn't pay; you draw.",
+   "Your upkeep: pay {1}.",
+   "Your second upkeep: pay {2}.",
+   "Your third upkeep: don't pay."
+  ],
+  "expect": [
+   {
+    "what": "Opp is asked for {4} and pays: you draw nothing",
+    "rule": "118.12"
+   },
+   {
+    "what": "Lab Bear is a creature spell: no trigger",
+    "rule": "603.2"
+   },
+   {
+    "what": "Cara doesn't pay: you may draw a card, and do",
+    "rule": "118.12"
+   },
+   {
+    "what": "An age counter comes before each payment: {1} with the first and {2} with the second, paid by you, Remora stays",
+    "rule": "702.24a"
+   },
+   {
+    "what": "In the third upkeep it has three counters; not paid, it is sacrificed",
+    "rule": "702.24a"
+   }
+  ]
+ },
+ {
+  "id": "R10-043",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats (You, Opp, Cara) unless said; plenty of untapped lands. You: Seven of Nine; Torrential Gearhulk in hand; Sublime Epiphany and Lab Bolt in the graveyard. Opp: Lab Dragon.",
+  "play": [
+   "Cast Torrential Gearhulk; its trigger targets Sublime Epiphany, and you cast it free.",
+   "Modes: return Lab Dragon, copy Torrential Gearhulk, you draw.",
+   "The token's trigger targets Lab Bolt; cast it free on Opp."
+  ],
+  "expect": [
+   {
+    "what": "Epiphany is cast without paying, with any number of its modes that have a target; the mode that counters a spell has none and can't be chosen",
+    "rule": "608.2g, 700.2a, 700.2d"
+   },
+   {
+    "what": "Choosing its modes is a dilemma: Seven of Nine draws you one card",
+    "rule": "700.17"
+   },
+   {
+    "what": "Lab Dragon is in Opp's hand, you drew one more card, and you have a token that is a 5/6 copy of Torrential Gearhulk",
+    "rule": "608.2c, 707.2"
+   },
+   {
+    "what": "The token enters, so its own trigger casts Lab Bolt: Opp at 39",
+    "rule": "603.6a, 707.2"
+   },
+   {
+    "what": "Both instants are exiled, none goes to the graveyard",
+    "rule": "614.1a"
+   },
+   {
+    "what": "The mode that counters an ability can be chosen: Torrential Gearhulk's trigger is still on the stack while it resolves (corrected after play: first written as having no target)",
+    "rule": "608.2g, 608.2n, 601.2c"
+   }
+  ]
+ },
+ {
+  "id": "R10-044",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats (You, Opp, Cara) unless said; plenty of untapped lands. You: Lab Dragon; Sublime Epiphany in hand. Opp, on their turn: Talrand, Sky Summoner; Lab Rite in hand.",
+  "play": [
+   "Opp casts Lab Rite: Talrand triggers.",
+   "With both on the stack you cast Sublime Epiphany with all five modes: counter Lab Rite, counter Talrand's trigger, return Talrand, copy Lab Dragon, you draw."
+  ],
+  "expect": [
+   {
+    "what": "All five modes can be chosen together, each with its own target",
+    "rule": "700.2d, 601.2c"
+   },
+   {
+    "what": "Lab Rite is countered and goes to Opp's graveyard without drawing; Talrand's trigger is countered: no Drake",
+    "rule": "701.6a"
+   },
+   {
+    "what": "Talrand is in Opp's hand; you have two Lab Dragons, one a token; you drew a card",
+    "rule": "608.2c, 707.2"
+   }
+  ]
+ },
+ {
+  "id": "R10-045",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats (You, Opp, Cara) unless said; plenty of untapped lands. You: Hullbreaker Horror, Metallurgic Summonings, Talrand, Sky Summoner; Lab Rite in hand. Opp: Lab Dragon.",
+  "play": [
+   "Cast Lab Rite.",
+   "Hullbreaker Horror: second mode, on Lab Dragon.",
+   "Put the triggers on the stack so that they resolve: Horror, then Summonings, then Talrand."
+  ],
+  "expect": [
+   {
+    "what": "One spell triggers all three, and you, who control them, are asked for their order",
+    "rule": "603.3b"
+   },
+   {
+    "what": "Horror's mode is chosen as it goes on the stack; the first one can't be chosen, for the only spell is yours",
+    "rule": "603.3c, 700.2a"
+   },
+   {
+    "what": "They resolve in the order you gave, all before Lab Rite: first Lab Dragon returns to Opp's hand, then a 2/2 Construct, then a 2/2 Drake",
+    "rule": "405.5"
+   },
+   {
+    "what": "Lab Rite resolves last and draws a card",
+    "rule": "608.2n"
+   }
+  ]
+ },
+ {
+  "id": "R10-046",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats (You, Opp, Cara) unless said; plenty of untapped lands. You: Ojer Pakpatiq; Lab Bolt and Lab Kill in hand.",
+  "play": [
+   "Cast Lab Bolt from your hand on Opp.",
+   "Cast Lab Kill from your hand on Ojer Pakpatiq.",
+   "Your next upkeep: cast both from exile (Lab Kill has no creature to target).",
+   "Tap the Temple for {U} in each of three turns of yours; try to transform it before the third.",
+   "In the turn after, pay {2}{U} and tap it to transform it."
+  ],
+  "expect": [
+   {
+    "what": "Lab Bolt gains rebound: it resolves (Opp 39) and is exiled instead of going to the graveyard",
+    "rule": "702.88a"
+   },
+   {
+    "what": "Ojer dies and comes back tapped as the land Temple of Cyclical Time with three time counters",
+    "rule": "603.10a, 712.8"
+   },
+   {
+    "what": "In your next upkeep you may cast Lab Bolt from exile without paying, though Ojer is a land now: Opp 38, and then it goes to the graveyard, for it wasn't cast from your hand",
+    "rule": "702.88a, 603.7"
+   },
+   {
+    "what": "With counters on it the Temple can't be transformed; each tap for {U} takes one off",
+    "rule": "602.5, 701.27a"
+   },
+   {
+    "what": "With none left it transforms back to Ojer Pakpatiq, 4/3 with flying, tapped",
+    "rule": "701.27a"
+   }
+  ]
+ },
+ {
+  "id": "R10-047",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats (You, Opp, Cara) unless said; plenty of untapped lands. You: Lab Bear (2/2) with Umezawa's Jitte attached, two charge counters on it. Opp: Lab Bear (2/2).",
+  "play": [
+   "Attack Opp with your Bear; Opp's Bear blocks.",
+   "Before damage: remove a counter, -1/-1 on Opp's Bear; remove a counter, +2/+2.",
+   "Combat damage.",
+   "After combat remove a counter: gain 2 life."
+  ],
+  "expect": [
+   {
+    "what": "Before damage your Bear is 4/4, Opp's is 1/1, and no counter is left",
+    "rule": "608.2c, 118.3"
+   },
+   {
+    "what": "Opp's Bear dies; yours takes 1 and lives",
+    "rule": "704.5g"
+   },
+   {
+    "what": "Dealing combat damage to a creature counts too: two new charge counters, once",
+    "rule": "603.2"
+   },
+   {
+    "what": "One counter spent for 2 life: you 42, one counter left",
+    "rule": "608.2c"
+   }
+  ]
+ },
+ {
+  "id": "R10-048",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats (You, Opp, Cara) unless said; plenty of untapped lands. You: Lab Bear (2/2) with Umezawa's Jitte attached, two charge counters on it. Opp: Lab Bear (2/2).",
+  "play": [
+   "Attack Opp with your Bear; Opp's Bear blocks.",
+   "Before damage: remove both counters, -1/-1 on Opp's Bear twice.",
+   "Go on with the combat."
+  ],
+  "expect": [
+   {
+    "what": "Opp's Bear is 0/0 and dies before combat damage",
+    "rule": "704.5f"
+   },
+   {
+    "what": "Your Bear stays blocked: it deals no damage and Opp stays at 40",
+    "rule": "509.1h, 510.1c"
+   },
+   {
+    "what": "No combat damage was dealt, so Jitte gets no counters",
+    "rule": "603.2"
+   }
+  ]
+ }
+]
