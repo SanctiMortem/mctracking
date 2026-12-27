@@ -59,6 +59,31 @@ export function glanceFit(width: number, height: number, tile: number): { perLin
 }
 const TILE_RATIO = 1.1;
 
+/** Which of a small board's pictures are drawn, and how many are only counted. */
+function drawnOf(g: ReturnType<typeof glanceOf>, fit: { perLine: number; lines: number }) {
+  const room = fit.perLine * fit.lines;
+  return g.cards.length > room ? g.cards.slice(0, Math.max(0, room - 1)) : g.cards;
+}
+const eachOf = (height: number, n: number) => Math.max(16, (height - GAP * (n - 1)) / Math.max(1, n));
+
+/** Where the small boards and their pictures are, from the column's top left corner: what the live show (BoardShow.tsx) points at. */
+export function glanceSpots(state: TableState, seats: number[], size: { width: number; height: number; tile: number }, look: Parameters<typeof glanceOf>[2] = {}) {
+  const each = eachOf(size.height, seats.length), fit = glanceFit(size.width, each, size.tile), tileH = Math.round(size.tile * TILE_RATIO);
+  const cards = new Map<string, { x: number; y: number; width: number; height: number }>();
+  const boards = new Map<number, { x: number; y: number; width: number; height: number }>();
+  seats.forEach((seat, k) => {
+    const y = k * (each + GAP);
+    boards.set(seat, { x: 0, y, width: size.width, height: each });
+    if (fit.lines < 1) return;
+    const groups = tokenGroups(state, seat);
+    drawnOf(glanceOf(state, seat, look), fit).forEach((c, i) => {
+      const at = { x: PAD + (i % fit.perLine) * (size.tile + 3), y: y + 4 + NAME_H + Math.floor(i / fit.perLine) * (tileH + 3), width: size.tile, height: tileH };
+      for (const iid of [c.iid, ...(groups.get(c.iid) ?? [])]) cards.set(iid, at);
+    });
+  });
+  return { cards, boards };
+}
+
 export const OpponentGlance = memo(function OpponentGlance({ state, seats, width, height, top, tile, ptFor, isCreature, choices, onShow }: {
   state: TableState;
   seats: number[];
@@ -75,7 +100,7 @@ export const OpponentGlance = memo(function OpponentGlance({ state, seats, width
   onShow: (seat: number) => void;
 }) {
   const styles = useThemedStyles(createStyles);
-  const each = Math.max(16, (height - GAP * (seats.length - 1)) / Math.max(1, seats.length));
+  const each = eachOf(height, seats.length);
   const fit = glanceFit(width, each, tile);
   const { turn, acting } = turnMarks(state);
   return (
@@ -83,8 +108,7 @@ export const OpponentGlance = memo(function OpponentGlance({ state, seats, width
       {seats.map((seat) => {
         const p = state.players[seat];
         const g = glanceOf(state, seat, { ptFor, isCreature });
-        const room = fit.perLine * fit.lines;
-        const drawn = g.cards.length > room ? g.cards.slice(0, Math.max(0, room - 1)) : g.cards;
+        const drawn = drawnOf(g, fit);
         const more = g.cards.slice(drawn.length).reduce((n, c) => n + c.count, 0);
         const pick = choices ? p.zones.battlefield.filter((id) => choices.has(id)).length : 0;
         const words = [tw('split.glance', { name: p.name, up: g.untapped, creatures: g.creatures, landsUp: g.landsUp, lands: g.lands }), acting === seat ? tw('label.toAct', { name: p.name }) : '', g.attacked ? tw('split.attacked') : '', pick ? tw('split.toPick', { n: pick }) : ''].filter(Boolean).join('. ');

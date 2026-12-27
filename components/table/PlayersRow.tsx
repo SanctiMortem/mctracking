@@ -29,6 +29,7 @@ import { playerBadges } from './playerStatus';
 import { chipBadges, shortChip } from './playerInfo';
 import { PlayerTurnRow } from './PlayerTurnRow';
 import { tw } from './words';
+import { boxRef } from './showSpots';
 import { snapshotOf } from '@/rules/engine/live';
 
 const SEAT = 0;
@@ -94,7 +95,7 @@ export const PlayersRow = memo(function PlayersRow({ state, deckName, behaviourO
             const hand = p.zones.hand.length;
             const label = `${tw('players.label', { name: p.name, life: p.life, hand })}${active ? tw('players.theirTurn') : ''}${acting ? tw('players.toActLabel') : ''}${tw('players.showBoard')}`;
             return (
-              <Pressable key={p.seat} testID={`player-${p.seat}`} onPress={() => (watching === p.seat ? onDetails(p.seat) : onWatch(p.seat))} accessibilityRole="button" accessibilityLabel={label} accessibilityHint={tw('players.again')}
+              <Pressable key={p.seat} ref={boxRef(p.seat)} testID={`player-${p.seat}`} onPress={() => (watching === p.seat ? onDetails(p.seat) : onWatch(p.seat))} accessibilityRole="button" accessibilityLabel={label} accessibilityHint={tw('players.again')}
                 style={({ pressed }) => [styles.chip, column && styles.chipFull, watching === p.seat && styles.chipWatched, active && styles.chipTurn, acting && styles.chipActing, p.lost && styles.lost, pressed && styles.pressed]}>
                 <View style={styles.line}>
                   {online === null ? null : <View style={[styles.dot, online ? styles.online : styles.offline]} />}
@@ -117,7 +118,7 @@ export const PlayersRow = memo(function PlayersRow({ state, deckName, behaviourO
           })}
         </Chips>
       )}
-      <Pressable onPress={onLife} accessibilityRole="button" accessibilityLabel={tw('players.life', { life: me.life, poison: me.poison })} style={({ pressed }) => [styles.lifeChip, column && styles.lifeColumn, marks.acting === SEAT && others.length > 0 && styles.chipActing, pressed && styles.pressed]}>
+      <Pressable ref={boxRef(SEAT)} onPress={onLife} accessibilityRole="button" accessibilityLabel={tw('players.life', { life: me.life, poison: me.poison })} style={({ pressed }) => [styles.lifeChip, column && styles.lifeColumn, marks.acting === SEAT && others.length > 0 && styles.chipActing, pressed && styles.pressed]}>
         <Feather name="heart" size={14} color={T.accent} />
         <Text style={styles.lifeValue}>{me.life}</Text>
         {calm && hits.get(`seat:${SEAT}`) ? <HitFloat key={hits.get(`seat:${SEAT}`)!.key} n={hits.get(`seat:${SEAT}`)!.n} /> : null}

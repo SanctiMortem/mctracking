@@ -47,6 +47,8 @@ import { iconLines, keywordIcons, typeChips, type KeywordIcon, type TypeChip } f
 import { Foot, type Lift, useFoot, useLift } from './foot';
 import { EventLine } from './EventLine';
 import { RevealNotice, usePlayFeed } from './PlayFeed';
+import { BoardShow, type Places, useBoardShow } from './BoardShow';
+import { onPane } from './showSpots';
 import { useTurnRecap } from './turnRecap';
 import { RevealSheet, useReveals } from './reveals';
 import { PlayerBadges, PlayerBadgeSheet } from './PlayerBadges';
@@ -83,6 +85,7 @@ import { ManaText } from './ManaText';
 import { Outside, useOutside, useOutsideTaps } from './outside';
 import { useTouchNet } from './useTouchNet';
 import { SHEET_SETTLE_MS } from '@/hooks/useRulesEngine';
+import { getBoardShow, setBoardShow } from '@/services/labs/boardShow';
 import { extraEngineActions, FOCUS_EXTRA, fromElsewhereFirst, mainEngineAction } from './focusActions';
 import { AbilityPicker, CardPeek, ManaButton, CountPrompt, ManaSheet, ModifySheet, PaySheet, pickOnTable, QuestionPrompt, tableChoices, StackSheet, TapPicker, TurnButton, TurnButtons } from './RulesPanel';
 import { PlayerDetailSheet, PlayersRow, type TableSeats } from './PlayersRow';
@@ -99,7 +102,7 @@ import { type Camera, TableViewport, useCamera } from './TableCamera';
 import { SplitPanes } from './SplitPanes';
 import { type Axis, autoShare, clampLine, momentOf, settleSize } from './splitLayout';
 import { useShownOpponent, useSplitLine } from './useSplitLine';
-import { OpponentGlance } from './OpponentGlance';
+import { glanceSpots, OpponentGlance } from './OpponentGlance';
 import { TurnLabel } from './TurnLabel';
 import { arrangeField, type Band, dropPosition, type Field, type FieldView } from './fieldLayout';
 import { battlefieldBox, type Box, cardsBox, CARD_H, CARD_W, fanCardWidth, handArc, layoutTable, liftScale, type MatRect, neededHeight, type TableLayout } from './tableLayout';
@@ -509,7 +512,12 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
 
   // Labs "Combat damage display": calm (default) floats each hit's damage over what was hit.
   const combatLook = useCombatLookSetting();
-  const hits = useDamageHits(state, !!rules && combatLook === 'calm');
+  const allHits = useDamageHits(state, !!rules && combatLook === 'calm');
+  // "Show what happens" (BoardShow.tsx, the "•••" menu): the board acts out triggers, deaths and life.
+  const [showOn, setShowOn] = useState(false);
+  useEffect(() => { let live = true; void getBoardShow().then((v) => live && setShowOn(v)); return () => { live = false; }; }, []);
+  // (The show says a player's damage itself: not twice.)
+  const hits = useMemo(() => (showOn ? new Map([...allHits].filter(([k]) => !k.startsWith('seat:'))) : allHits), [allHits, showOn]);
   const lookup = useCallback(
     (iid: string) => {
       const card = state.cards[iid];
@@ -846,12 +854,40 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
     />
   );
 
+  // The live show: where each card and board is now, for what it points at.
+  const tableRef = useRef<View>(null);
+  const splitAt = splitRef.current;
+  const places: Places = (() => {
+    const h = tableH || span;
+    const theirs: Box | null = split ? (across ? { x: handW - theirSpan, y: 0, width: theirSpan, height: h } : { x: 0, y: 0, width: handW, height: splitAt }) : null;
+    const mine: Box = !split ? { x: 0, y: 0, width: handW, height: h } : across ? { x: 0, y: 0, width: handW - theirSpan, height: h } : { x: 0, y: splitAt, width: handW, height: h - splitAt };
+    const column = small && split ? { x: handW - 6 - small.width, y: TABLE_TOP_INSET } : null;
+    let little: ReturnType<typeof glanceSpots> | null = null;
+    const glance = () => (little ??= column ? glanceSpots(state, others, { width: small!.width, height: (across ? packedH.current : theirSpan) - TABLE_TOP_INSET - (across ? 8 : LINE_INSET), tile: small!.tile }, { ptFor, isCreature: rules ? (iid) => !!creatureFor(iid) : undefined }) : null);
+    const by = (b: Box | undefined): Box | null => (b && column ? { ...b, x: b.x + column.x, y: b.y + column.y } : null);
+    return {
+      strip: split && !across ? splitAt : 58,
+      board: (seat) => (seat === SEAT ? mine : seat === theirSeat && theirs ? { ...theirs, width: theirs.width - sideW } : by(glance()?.boards.get(seat))),
+      card: (iid) => {
+        for (const [seat, f] of fields) {
+          const head = f.spots.has(iid) ? iid : [...tokenGroups(state, seat).values()].find((g) => g.includes(iid))?.find((x) => f.spots.has(x));
+          if (!head) continue;
+          const cam = cameraOf(seat);
+          return onPane(f.spots.get(head)!, { width: CARD_W, height: CARD_H }, { box: seat === SEAT ? mine : theirs ?? mine, tx: cam.tx.value, ty: cam.ty.value, scale: cam.scale.value });
+        }
+        return by(glance()?.cards.get(iid));
+      },
+    };
+  })();
+  // Never over something open, or while the game waits for this player's answer. (Out of the game and watching: still on.)
+  const boardShow = useBoardShow(state, places, { on: showOn && !!rules, hold: mulligan || onBoard || !!openKey || !!askedKey || handOpen || !!focus || board.list || !!attachFrom || state.players.filter((p) => !p.lost).length < 2 || !tableH });
+
   return (
     <Outside.Provider value={outside.taps}>
     <CombatLook.Provider value={combatLook}>
     <DamageHits.Provider value={hits}>
     <DragProvider lookup={lookup} onDrop={onDrop}>
-      <View key={`board-${net.viewKey}`} style={[styles.screen, wide && styles.screenWide]} onTouchStart={(e) => { net.onTouchStart(); outside.onTouchStart(e); }} onTouchEnd={outside.onTouchEnd} onTouchCancel={outside.onTouchCancel} testID="board">
+      <View key={`board-${net.viewKey}`} style={[styles.screen, wide && styles.screenWide]} onTouchStart={(e) => { boardShow.stop(); net.onTouchStart(); outside.onTouchStart(e); }} onTouchEnd={outside.onTouchEnd} onTouchCancel={outside.onTouchCancel} testID="board">
         {wide ? (
           <View style={[styles.leftRail, { width: LEFT_RAIL_W + insets.left, paddingLeft: insets.left, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 8 }]} testID="left-rail">
             {piles(true)}
@@ -907,7 +943,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
           </Pressable>
         ) : null}
         <View style={styles.tableBox}>
-        <View style={styles.tableWrap} testID="table-wrap" onTouchStart={() => outside.taps.mark('table')} onLayout={(e) => setTableH(e.nativeEvent.layout.height)}>
+        <View ref={tableRef} collapsable={false} style={styles.tableWrap} testID="table-wrap" onTouchStart={() => outside.taps.mark('table')} onLayout={(e) => setTableH(e.nativeEvent.layout.height)}>
           {board.list ? (
             <BoardList state={state} dying={dying} focused={focus} choices={questionChoices} picks={pick.active ? pick.marks : undefined} watching={watching} ptFor={ptFor} kwFor={rules ? kwFor : undefined} typesFor={rules ? typesFor : undefined} creatureFor={rules ? creatureFor : undefined} sick={sick}
               onTap={rules ? onFieldTap : onBattlefieldTap} onLand={rules ? onLandTap : undefined} onRead={focusCard} onZone={(seat, zone) => setSheet({ kind: 'zone', zone, seat })} onTable={() => board.setList(false)} under={(handOpen ? 0 : wide ? 72 : 92) + lineH} covered={focus ? panelH : 0} />
@@ -1031,6 +1067,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
             <View style={styles.rightTurn} testID="bottom-bar">{turnArea}</View>
           </View>
         ) : null}
+        <BoardShow show={boardShow} places={places} tableRef={tableRef} bottom={lineH} />
       </View>
 
       {/* ── Sheets ── */}
@@ -1164,6 +1201,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         {rules ? <SheetAction label={tw('menu.modify')} hint={tw('menu.modifyHint')} disabled={mulligan} onPress={() => setSheet({ kind: 'modify' })} /> : null}
         {rules ? <SheetAction label={tw('bar.stackMenu')} hint={tw('bar.stackMenuHint')} onPress={() => setSheet({ kind: 'stack' })} /> : null}
         <SheetAction label={tw(board.list ? 'list.showTable' : 'list.show')} hint={tw(board.list ? 'list.showTableHint' : 'list.showHint')} onPress={() => { board.setList(!board.list); close(); }} />
+        {rules && state.players.length > 1 ? <SheetAction label={tw(showOn ? 'show.menuOn' : 'show.menuOff')} hint={tw(showOn ? 'show.menuOnHint' : 'show.menuOffHint')} onPress={() => { const next = !showOn; setShowOn(next); void setBoardShow(next); close(); }} /> : null}
         <SheetAction label={tw('menu.dice')} onPress={() => setSheet({ kind: 'dice' })} />
         <SheetAction label={tw('menu.log')} onPress={() => setSheet({ kind: 'log' })} />
         <SoloLogEntry log={game.soloLog} />

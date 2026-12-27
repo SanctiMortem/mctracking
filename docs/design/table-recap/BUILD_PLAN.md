@@ -1,6 +1,6 @@
 # Build plan: D, the board acts it out
 
-Not built. The owner liked C and asked for a recreation on the board, with arrows and highlights (2026-12-26). D is that, drawn on `board.html` (online, private: https://claude.ai/artifact/9nqRUyFaDaQzxcYYUD9E6F). What exists today is in `FINDINGS.md`. The plan for A is in `BUILD_PLAN_A.md`; its nine rules on hidden cards, causes, grouping, undo and giving way hold here too, except the last: here the source card may grow.
+**Session 1 (the live show) is built, 2026-12-26; sessions 2 and 3 are not.** What came out different is under "Session 1 as built". The owner liked C and asked for a recreation on the board, with arrows and highlights (2026-12-26). D is that, drawn on `board.html` (online, private: https://claude.ai/artifact/9nqRUyFaDaQzxcYYUD9E6F). What exists today is in `FINDINGS.md`. The plan for A is in `BUILD_PLAN_A.md`; its nine rules on hidden cards, causes, grouping, undo and giving way hold here too, except the last: here the source card may grow.
 
 ## What the owner gets
 
@@ -31,6 +31,17 @@ Live, recap and replay all draw the same moment. Same source, controller and abi
 | `GoldfishTable.tsx`, `layers.ts`, `locales/*.json` | Mount, switch, layer, words in both languages |
 
 **Hardest part:** `cardSpots.ts`. The board pans and zooms and small boards draw small. If a card isn't on the screen, the arrow uses its owner's box. The camera never moves by itself.
+
+### Session 1 as built
+
+- `components/table/moments.ts` (what happened, and the queue), `showSpots.ts` (player boxes, panned cards, arrow shapes), `BoardShow.tsx` (the hook and the drawing), `services/labs/boardShow.ts` (the switch, off at first, in the ••• menu, only with the rules engine on). `OpponentGlance.tsx` exports `glanceSpots`, where it draws each card.
+- The real cards don't change: the show draws larger copies over them, in one layer that lets every touch through. A touch ends it.
+- Having priority alone does not end it (in a four-player game that is nearly always). A question, an open sheet, the hand or a card in focus does. What it missed is not played later.
+- Behind by more than three: bare triggers go first, then the oldest. Nothing is added up; the life totals are always right anyway.
+- Life that no card explains (mostly life paid as a cost) shows nothing, instead of blaming a card.
+- Your own bare triggers on your own turn are left out.
+- The words sit on the line between the boards, or at the nearest height where they cover none of the cards.
+- Looked at in a browser with a recorded four-player game (390x800, 360x640, 800x390 sideways, Spanish). Not yet on a phone: smoothness with a full board is not known.
 
 ## Session 2: coming back after a short time
 
