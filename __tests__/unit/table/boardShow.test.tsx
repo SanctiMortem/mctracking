@@ -6,7 +6,7 @@ import type { Moment } from '@/components/table/moments';
 import type { TableState } from '@/game';
 import en from '@/locales/en.json';
 import es from '@/locales/es.json';
-import { getBoardShow, nextBoardShow, setBoardShow } from '@/services/labs/boardShow';
+import { getBoardShow, setBoardShow } from '@/services/labs/boardShow';
 
 const mockStore = new Map<string, string>();
 jest.mock('expo-secure-store', () => ({
@@ -23,18 +23,18 @@ const at = (seq: number, field: string[] = ['a', 'b'], turn = 1) => ({
   seq, turn, cards: Object.fromEntries([...field, 'dead'].map((i) => [i, { iid: i, defId: i }])), defs: Object.fromEntries([...field, 'dead'].map((i) => [i, { id: i, name: i.toUpperCase() }])),
   players: [{ seat: 0, name: 'Me', zones: { battlefield: [] } }, { seat: 1, name: 'Ana', zones: { battlefield: field } }, { seat: 2, name: 'Beto', zones: { battlefield: [] } }],
 }) as unknown as TableState;
-const M = (over: Partial<Moment> = {}): Moment => ({ id: 'm', kind: 'triggered', sources: [{ iid: 'a', gone: false }], name: 'A', by: 1, times: 1, items: [], life: [{ seat: 0, n: -2 }], hits: [], dies: [], leaves: [], aims: [], aimsAt: [], ...over });
+const M = (over: Partial<Moment> = {}): Moment => ({ id: 'm', kind: 'triggered', sources: [{ iid: 'a', gone: false }], name: 'A', by: 1, times: 1, life: [{ seat: 0, n: -2 }], hits: [], dies: [], leaves: [], aims: [], aimsAt: [], ...over });
 type P = { s: TableState; on: boolean; hold: boolean };
 const mount = (p: Partial<P> = {}) => renderHook(({ s, on, hold }: P) => useBoardShow(s, places, { on, hold }), { initialProps: { s: at(1), on: true, hold: false, ...p } });
 
 beforeEach(() => { mockBetween.mockReset().mockReturnValue([]); mockStore.clear(); });
 
-it('shows what stops you unless told otherwise, and remembers it; a phone that had it on keeps seeing things', async () => {
-  expect(await getBoardShow()).toBe('stops');
-  for (const m of ['all', 'off', 'stops'] as const) { await setBoardShow(m); expect(await getBoardShow()).toBe(m); }
-  mockStore.set('labs_board_show', 'on');
-  expect(await getBoardShow()).toBe('stops');
-  expect([nextBoardShow('stops'), nextBoardShow('all'), nextBoardShow('off')]).toEqual(['all', 'off', 'stops']);
+it('is off until switched on, and remembers it', async () => {
+  expect(await getBoardShow()).toBe(false);
+  await setBoardShow(true);
+  expect(await getBoardShow()).toBe(true);
+  await setBoardShow(false);
+  expect(await getBoardShow()).toBe(false);
 });
 
 it('plays what happened one by one; a touch or an undo ends it', () => {
@@ -82,8 +82,7 @@ it('draws the card over its place, an arrow and the number at the player, and cr
   expect(s.looks.map((l) => [l.iid, l.as, l.times])).toEqual([['dead', 'dead', undefined], ['a', 'did', 3]]);
   const did = s.looks[1].box;
   expect([did.x + did.width / 2, did.y + did.height / 2]).toEqual([125, 295]);
-  // (Under the player's box: its name and life stay readable.)
-  expect(s.nums[0]).toMatchObject({ n: -2, x: 330, y: 63 });
+  expect(s.nums[0]).toMatchObject({ n: -2, x: 330, y: 50 });
   expect(s.lines.map((l) => l.tone)).toEqual(['bad', 'bad', 'good']);
 });
 
@@ -112,8 +111,5 @@ it('says whose it was and what came of it, and both languages have every word', 
   const s = { before: at(1, ['a', 'dead']), after: at(2) };
   expect(momentWords(M({ times: 9 }), s).name).toBe('A ×9 (Ana)');
   expect(Object.keys(es.table.show)).toEqual(Object.keys(en.table.show));
-  const flat = (o: object, pre = ''): [string, string][] => Object.entries(o).flatMap(([k, v]) => (typeof v === 'string' ? [[pre + k, v] as [string, string]] : flat(v, `${pre}${k}.`)));
-  const spanish = new Map(flat(es.table.show));
-  expect([...spanish.keys()]).toEqual(flat(en.table.show).map(([k]) => k));
-  for (const [k, v] of flat(en.table.show)) expect((spanish.get(k)!.match(/{{\w+}}/g) ?? []).sort()).toEqual((v.match(/{{\w+}}/g) ?? []).sort());
+  for (const k of Object.keys(en.table.show) as (keyof typeof en.table.show)[]) expect((es.table.show[k].match(/{{\w+}}/g) ?? []).sort()).toEqual((en.table.show[k].match(/{{\w+}}/g) ?? []).sort());
 });

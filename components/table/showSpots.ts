@@ -39,11 +39,11 @@ export function arrow(from: { x: number; y: number }, to: { x: number; y: number
   const bend = Math.min(34, d * 0.16) * (dx >= 0 ? -1 : 1);
   const c = { x: (from.x + to.x) / 2 - (dy / d) * bend, y: (from.y + to.y) / 2 + (dx / d) * bend };
   const a = Math.atan2(to.y - c.y, to.x - c.x), cos = Math.cos(a), sin = Math.sin(a);
-  const b = { x: to.x - cos * 9, y: to.y - sin * 9 };
+  const b = { x: to.x - cos * 11, y: to.y - sin * 11 };
   const n = (v: number) => Math.round(v * 10) / 10;
   return {
     line: `M${n(from.x)} ${n(from.y)}Q${n(c.x)} ${n(c.y)} ${n(b.x)} ${n(b.y)}`,
-    head: `M${n(to.x)} ${n(to.y)}L${n(b.x - sin * 5 - cos * 2)} ${n(b.y + cos * 5 - sin * 2)}L${n(b.x + sin * 5 - cos * 2)} ${n(b.y - cos * 5 - sin * 2)}Z`,
+    head: `M${n(to.x)} ${n(to.y)}L${n(b.x - sin * 8 - cos * 4)} ${n(b.y + cos * 8 - sin * 4)}L${n(b.x + sin * 8 - cos * 4)} ${n(b.y - cos * 8 - sin * 4)}Z`,
     // (A little more than the bent line really is, so the dash always covers it.)
     length: Math.ceil(d * 1.12),
   };
