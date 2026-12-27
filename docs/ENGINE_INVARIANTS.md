@@ -54,7 +54,7 @@ For rounds 1 to 4 the last column is by reasoning. For round 5 it is measured: t
 | **state-based actions done** | Nobody has priority while a state-based action is due | 704.3, 704.5, 704.6c | none (my own) |
 | **what lasts ends** | Effects and damage are gone when their time is over | 514.2, 511.3, 611.2b, 120.6 | none (my own) |
 | **nothing dangles** | What is remembered of an object goes with it; attackers and blockers are creatures on the battlefield | 400.7, 506.4, 611.2c | R2-190 |
-| **the right player acts** | Active player after a resolution or a new step; who acted, after acting; then round the table | 117.3a-d, 603.3d, 800.4j | R1-132, 141, 187, R2-060, 061, 158, 160, R3-012, 039, 103, 127, 170 |
+| **the right player acts** | Active player after a resolution or a new step; who acted, after acting; then round the table; no trigger still waits to go on the stack, no state trigger was missed | 117.3a-d, 117.5, 603.3b, 603.3d, 603.8, 800.4j | R1-132, 141, 187, R2-060, 061, 158, 160, R3-012, 039, 103, 127, 170 |
 | **the steps of combat follow** | Attackers declared: the blockers and damage steps come | 506.1, 508.8 | R3-123, 195 |
 | **readable words** | No hole, id, code word, "minus nothing" or doubled word in anything a player reads | the owner's rule | none exactly |
 | **subtypes go with their type** | No land, artifact, enchantment, creature or planeswalker type without that card type | 205.1a, 205.3b, 205.3d | R5-112 |

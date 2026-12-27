@@ -10,6 +10,7 @@ import type { Cost, Effect, ObjectSpec } from '../behaviour/types';
 import { evalCondition } from './conditions';
 import { keywordCost } from './keywordAbilities';
 import type { BehaviourOf, EngineView } from './run';
+import { controlledBy } from './payment';
 import { exiledWithGrant, freeCast, grantedAltCosts, mayPlayNow, playFrom, tableRules } from './restrictions';
 import { liveStatics } from './statics';
 import { publicName } from '@/game/faceDown';
@@ -31,6 +32,8 @@ export interface AltCost {
   costs: Cost[];
   /** The card's own printed alternative cost (not a keyword's, not another permanent's permission). */
   own?: boolean;
+  /** "Once each turn, you may …": the turn-memory key its use is written under (restrictions.ts `freeCast`). */
+  onceKey?: string;
   /** 702.119a-b: emerge: the kind of permanent sacrificed ("creature"; "artifact" for "emerge from artifact"). */
   emergeFrom?: string;
 }
@@ -66,9 +69,9 @@ export function emergeOf(param: string | undefined): { from: string; mana: strin
 export function emergeChoices(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, from = 'creature'): { iid: string; manaValue: number }[] {
   const chars = charsFor(view, behaviourOf);
   const rules = tableRules(view, behaviourOf);
-  return (view.table.players[seat]?.zones.battlefield ?? []).flatMap((iid) => {
+  return controlledBy(view.table, seat).flatMap((iid) => {
     const o = chars(iid) ?? objInfo(view.table, iid);
-    if (!o || o.controller !== seat || !hasType(o.typeLine, from) || rules.cantSacrifice(iid)) return [];
+    if (!o || !hasType(o.typeLine, from) || rules.cantSacrifice(iid)) return [];
     return [{ iid, manaValue: o.manaValue ?? 0 }];
   });
 }
@@ -90,6 +93,10 @@ export function bestowFromGraveyard(behaviourOf: BehaviourOf, defId: string): bo
 
 /** 702.34a, 702.127c, 702.146: cast this way, the card is exiled if it would leave the stack (resolving as a non-permanent, or countered). */
 export const exiledAfter = (cast: CastInfo | undefined): boolean => cast?.alt === 'flashback' || cast?.alt === 'aftermath' || cast?.alt === 'jump-start' || !!cast?.exileAfter;
+
+/** 702.34a, 702.127a, 702.133a: cast this way it is exiled "instead of putting it anywhere else any time it would leave the stack": a hand or a library too, not only the graveyard `exileAfter` speaks of. */
+export const exiledAnywhere = (cast: CastInfo | undefined): boolean => cast?.alt === 'flashback' || cast?.alt === 'aftermath' || cast?.alt === 'jump-start';
+export const offStackRule = (cast: CastInfo | undefined): string => (cast?.alt === 'aftermath' ? 'aftermath, 702.127a' : cast?.alt === 'jump-start' ? 'jump-start, 702.133a' : 'flashback, 702.34a');
 
 /** The number of time counters an impending permanent enters with (702.176a), from its keyword. */
 export function impendingCounters(behaviourOf: BehaviourOf, defId: string): number {
@@ -128,18 +135,27 @@ function castableThere(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId,
     || (!!zones?.exile.includes(iid) && !!(table.rules as { adventures?: string[] } | null | undefined)?.adventures?.includes(iid));
 }
 
-/** "Pay life equal to its mana value rather than pay its mana cost" (118.9): the permission this card would be cast with says so. */
-export function paidWithLife(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string): boolean {
-  const grant = mayPlayNow(view, behaviourOf).find((m) => m.seat === seat && m.iids.includes(iid)) ?? exiledWithGrant(view, behaviourOf, seat, iid);
-  return !!grant?.lifeForCost;
+/**
+ * 118.9a: what lets `seat` cast this card from where it is says itself what is paid instead of its mana cost ("without
+ * paying its mana cost", a plotted card 702.170d; "by paying {2} rather than its mana cost"; "pay life equal to its mana
+ * value"): that is the alternative cost, and there is no room for another. null when some permission leaves the cost
+ * open, or the card needs none (a hand, the command zone).
+ */
+export function onlyAlternative(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string): { free?: true; life?: true; cost?: string } | null {
+  if (!view.table.players.some((p) => p.zones.exile.includes(iid) || p.zones.graveyard.includes(iid) || p.zones.library[0] === iid)) return null;
+  const standing = exiledWithGrant(view, behaviourOf, seat, iid);
+  const grants: { free?: boolean; lifeForCost?: boolean; cost?: string }[] = [...mayPlayNow(view, behaviourOf).filter((m) => m.seat === seat && m.iids.includes(iid)), ...(standing ? [standing] : [])];
+  // (The cast goes by the first of them, live.ts `grantFor`: one that says life charges life.)
+  if (grants[0]?.lifeForCost) return { life: true };
+  if (!grants.length || grants.some((m) => !m.free && !m.lifeForCost && !m.cost)) return null;
+  const other = playFrom(view, behaviourOf, seat, iid, 'cast');
+  if (other && !other.used) return null;
+  const g = grants[0];
+  return g.free ? { free: true } : { cost: g.cost };
 }
 
-/** Every permission to cast it from exile is one to cast it without paying its mana cost (a plotted card, 702.170d). */
-function castOnlyFree(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string): boolean {
-  if (!view.table.players.some((p) => p.zones.exile.includes(iid))) return false;
-  const grants = mayPlayNow(view, behaviourOf).filter((m) => m.seat === seat && m.iids.includes(iid));
-  return grants.length > 0 && grants.every((m) => m.free) && !exiledWithGrant(view, behaviourOf, seat, iid);
-}
+/** Is "pay life equal to its mana value rather than pay its mana cost" what this card is cast for (the pay sheet asks for no mana)? */
+export const paidWithLife = (view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string): boolean => !!onlyAlternative(view, behaviourOf, seat, iid)?.life;
 
 /**
  * The alternative costs `seat` could cast this card with right now. `allowed`: something lets it be cast from where it
@@ -148,12 +164,12 @@ function castOnlyFree(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, 
 export function altCosts(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, o: { allowed?: boolean } = {}): AltCost[] {
   const all = everyAltCost(view, behaviourOf, seat, iid);
   if (!all.length) return all;
-  // 118.9a: a cost in life that isn't a choice leaves no room for another alternative cost.
-  if (paidWithLife(view, behaviourOf, seat, iid)) return all.filter((a) => NOT_ALTERNATIVE.has(a.alt));
-  // 118.9a, 702.170d: a permission to cast it without paying its mana cost, and nothing else that lets it be cast from
-  // there: that already is the alternative cost.
-  if (castOnlyFree(view, behaviourOf, seat, iid)) return all.filter((a) => NOT_ALTERNATIVE.has(a.alt) || FROM_AWAY.has(a.alt));
-  return o.allowed || castableThere(view, behaviourOf, seat, iid) ? all : all.filter((a) => FROM_AWAY.has(a.alt));
+  // (Ways that work from there by themselves need no permission; bestow only when the card says so.)
+  const own = all.filter((a) => (a.alt === 'bestow' ? !!view.table.players[seat]?.zones.graveyard.includes(iid) && bestowFromGraveyard(behaviourOf, view.table.cards[iid].copyOf ?? view.table.cards[iid].defId) : FROM_AWAY.has(a.alt)));
+  const sole = onlyAlternative(view, behaviourOf, seat, iid);
+  // (Prototyped, it is cast for what the permission says too: prototype is no alternative cost, 702.160a.)
+  if (sole) return all.filter((a) => NOT_ALTERNATIVE.has(a.alt) || own.includes(a)).map((a) => (a.alt === 'prototype' && !sole.life ? { ...a, mana: sole.free ? '{0}' : sole.cost! } : a));
+  return o.allowed || castableThere(view, behaviourOf, seat, iid) ? all : own;
 }
 
 function everyAltCost(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string): AltCost[] {
@@ -169,9 +185,8 @@ function everyAltCost(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, 
       const mana = a.param && MANA.test(a.param.trim()) ? a.param.trim() : null;
       const inYard = !!view.table.players[seat]?.zones.graveyard.includes(iid);
       const inHand = !!view.table.players[seat]?.zones.hand.includes(iid);
-      const inCommand = !!view.table.players[seat]?.zones.command.includes(iid);
       // 702.152a: blitz, for this cost instead of the mana cost: haste, "when it dies, draw a card", sacrificed at the next end step.
-      if (k === 'blitz' && (inHand || inCommand)) {
+      if (k === 'blitz') {
         const costs = mana ? [{ kind: 'mana' as const, mana }] : keywordCost(a);
         if (costs) {
           const rest = costs.filter((c) => c.kind !== 'mana');
@@ -180,12 +195,12 @@ function everyAltCost(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, 
         }
       }
       // 702.137a: spectacle, for this cost if an opponent lost life this turn.
-      if (k === 'spectacle' && mana && (inHand || inCommand) && lostLifeThisTurn(view, seat)) out.push({ alt: 'spectacle', label: `Spectacle ${mana}`, mana, costs: [] });
+      if (k === 'spectacle' && mana && lostLifeThisTurn(view, seat)) out.push({ alt: 'spectacle', label: `Spectacle ${mana}`, mana, costs: [] });
       // 702.117a: surge, for this cost if you cast another spell this turn.
-      if (k === 'surge' && mana && (inHand || inCommand) && castThisTurn(view, seat)) out.push({ alt: 'surge', label: `Surge ${mana}`, mana, costs: [] });
+      if (k === 'surge' && mana && castThisTurn(view, seat)) out.push({ alt: 'surge', label: `Surge ${mana}`, mana, costs: [] });
       // 702.119a: emerge, for this cost and by sacrificing a creature, whose mana value comes off the total (generic
       // mana only). Offered only with something to sacrifice; which one is chosen on the pay sheet (702.119c).
-      const em = k === 'emerge' && (inHand || inCommand) ? emergeOf(a.param) : null;
+      const em = k === 'emerge' ? emergeOf(a.param) : null;
       if (em && emergeChoices(view, behaviourOf, seat, em.from).length) out.push({ alt: 'emerge', label: `Emerge ${em.mana} (sacrifice a ${em.from}: its mana value comes off)`, mana: em.mana, costs: [], emergeFrom: em.from });
       // 702.133a: jump-start, cast from the graveyard for its mana cost by also discarding a card; exiled as it leaves the stack.
       if (k === 'jump-start' && inYard) out.push({ alt: 'jump-start', label: 'Jump-start (discard a card)', ofManaCost: true, mana: ownCost || '{0}', costs: [{ kind: 'discard', amount: 1, what: { quantifier: 'a', noun: 'card' } }] });
@@ -215,8 +230,8 @@ function everyAltCost(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, 
       // 702.143a: foretold (exiled face down from the hand on an earlier turn): cast from exile for the foretell cost.
       if (k === 'foretell' && mana && card.faceDown && card.chosen?.foretoldTurn !== String(view.table.turn) && card.owner === seat && !!view.table.players[seat]?.zones.exile.includes(iid)) out.push({ alt: 'foretell', label: `Foretell ${mana} (on a later turn than it was foretold)`, mana, costs: [] });
       // 702.103a: bestow: cast as an Aura with enchant creature for this cost (mana, or the record's worded cost),
-      // from the hand or command zone — from the graveyard only when the card itself says so.
-      if (k === 'bestow' && (inHand || !!view.table.players[seat]?.zones.command.includes(iid) || (inYard && bestowFromGraveyard(behaviourOf, card.copyOf ?? card.defId)))) {
+      // from any zone it could be cast from (`altCosts` keeps to those).
+      if (k === 'bestow') {
         const costs = mana ? [{ kind: 'mana' as const, mana }] : keywordCost(a);
         if (costs) {
           const rest = costs.filter((c) => c.kind !== 'mana');
@@ -225,7 +240,7 @@ function everyAltCost(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, 
         }
       }
       // 702.74a: evoke: cast for this cost (mana, or the record's worded cost); it is sacrificed when it enters.
-      if (k === 'evoke' && !inYard) {
+      if (k === 'evoke') {
         const costs = mana ? [{ kind: 'mana' as const, mana }] : keywordCost(a);
         if (costs) {
           const rest = costs.filter((c) => c.kind !== 'mana');
@@ -234,7 +249,7 @@ function everyAltCost(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, 
         }
       }
       // 702.160a: prototyped: its other mana cost, colour and size, on the stack and on the battlefield.
-      const proto = k === 'prototype' && !inYard ? prototypeOf(behaviourOf, card.copyOf ?? card.defId) : null;
+      const proto = k === 'prototype' ? prototypeOf(behaviourOf, card.copyOf ?? card.defId) : null;
       if (proto) out.push({ alt: 'prototype', label: `Prototype ${proto.mana} (a ${proto.power}/${proto.toughness})`, mana: proto.mana, costs: [] });
       // 702.190a: sneak: in your declare blockers step, for this cost and returning an unblocked creature you control to its owner's hand.
       if (k === 'sneak' && mana && inHand && view.table.step === 'declare_blockers' && view.table.activeSeat === seat && !!view.overlay.combat?.attackers.some((x) => !x.blocked && view.table.cards[x.iid]?.controller === seat)) out.push({ alt: 'sneak', label: `Sneak ${mana} (return an unblocked attacker to its owner's hand; it enters tapped and attacking)`, mana, costs: [] });
@@ -289,8 +304,8 @@ function everyAltCost(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, 
     }
   }
   // 702.152a with 601.3e: "each creature spell you cast with mana value 4 or greater has blitz; the blitz cost is equal to
-  // its mana cost": the card in the hand (or command zone) is judged as the spell it would be.
-  if (ownCost && (view.table.players[seat]?.zones.hand.includes(iid) || view.table.players[seat]?.zones.command.includes(iid))) {
+  // its mana cost": the card is judged as the spell it would be, wherever it is cast from.
+  if (ownCost && !view.table.players.some((p) => p.zones.battlefield.includes(iid))) {
     const me = objInfo(view.table, iid);
     for (const s of me ? liveStatics(view, behaviourOf) : []) {
       const e = s.effect;
@@ -302,7 +317,7 @@ function everyAltCost(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, 
     }
   }
   // 118.9: "you may pay {W}{U}{B}{R}{G} rather than pay the mana cost for spells you cast" (a permanent gives its controller's spells the cost).
-  if (!view.table.players[seat]?.zones.battlefield.includes(iid)) for (const g of grantedAltCosts(view, behaviourOf, seat, iid)) {
+  if (!view.table.players.some((p) => p.zones.battlefield.includes(iid))) for (const g of grantedAltCosts(view, behaviourOf, seat, iid)) {
     if (g.costs === 'free') continue;
     const mana = g.costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('') || '{0}';
     const rest = g.costs.filter((c) => c.kind !== 'mana');
@@ -310,7 +325,7 @@ function everyAltCost(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, 
   }
   // "You may cast spells from your hand without paying their mana costs" (a permanent's standing permission).
   const free = freeCast(view, behaviourOf, seat, iid);
-  if (free) out.push({ alt: 'other', label: `Without paying its mana cost (${free.source}${free.oncePerTurn ? ', once each turn' : ''})`, mana: '{0}', costs: [] });
+  if (free) out.push({ alt: 'other', label: `Without paying its mana cost (${free.source}${free.oncePerTurn ? ', once each turn' : ''})`, mana: '{0}', costs: [], ...(free.oncePerTurn ? { onceKey: free.key } : {}) });
   return out;
 }
 
@@ -345,13 +360,13 @@ export function altCostWhyNot(view: EngineView, behaviourOf: BehaviourOf, seat: 
     if (e?.condition !== undefined) return `${e.costs === 'free' ? 'free' : 'that cost'} only while ${conditionWords(e.condition)}`;
     return null;
   }
+  const sole = onlyAlternative(view, behaviourOf, seat, iid);
+  if (sole) return `what lets you cast it from there already says what it costs (${sole.free ? 'nothing' : sole.life ? 'life equal to its mana value' : sole.cost}), and only one alternative cost can be applied (118.9a)`;
   const kw = abilities.find((a) => a.kind === 'keyword' && a.name.toLowerCase() === alt);
   if (!kw) return `it has no ${alt}`;
   const fromYard = ['flashback', 'escape', 'retrace', 'disturb', 'jump-start'];
   if (fromYard.includes(alt) && !zones?.graveyard.includes(iid)) return `${alt} works only from your graveyard`;
   if ((alt === 'warp' || alt === 'sneak') && !zones?.hand.includes(iid)) return `${alt} works only from your hand`;
-  if (alt === 'blitz' && !zones?.hand.includes(iid) && !zones?.command.includes(iid)) return 'blitz works only from your hand or the command zone';
-  if (alt === 'emerge' && !zones?.hand.includes(iid) && !zones?.command.includes(iid)) return 'emerge works only from your hand';
   if (alt === 'emerge') return `emerge needs a ${emergeOf(kw.kind === 'keyword' ? kw.param : undefined)?.from ?? 'creature'} of yours to sacrifice`;
   if (alt === 'spectacle') return 'spectacle only after an opponent lost life this turn';
   if (alt === 'surge') return 'surge only after you cast another spell this turn';

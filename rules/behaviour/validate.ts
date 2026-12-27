@@ -104,7 +104,7 @@ const AMOUNT_BY_KEY: Record<string, Fields> = {
 };
 
 /** Tagged unions: discriminant field → kind → fields (besides the discriminant). */
-const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
+export const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
   Condition: {
     tag: 'kind',
     kinds: {
@@ -368,7 +368,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
         oncePerTurn: 'boolean?', zone: 'Zone?', costChange: 'CostChange?', level: 'number?', chosen: 'string?', door: 'number?', keyword: 'string?',
       },
       static: { effect: 'StaticEffect', condition: 'Condition?', zone: 'Zone?', level: 'number?', chosen: 'string?', door: 'number?' },
-      replacement: { effect: 'ReplacementEffect', level: 'number?', chosen: 'string?', door: 'number?' },
+      replacement: { effect: 'ReplacementEffect', condition: 'Condition?', level: 'number?', chosen: 'string?', door: 'number?' },
       spell: { effects: 'Effect[]', additionalCosts: 'Cost[]?', condition: 'Condition?' },
       unparsed: { text: 'string' },
     },

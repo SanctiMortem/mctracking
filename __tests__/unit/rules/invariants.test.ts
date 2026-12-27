@@ -70,6 +70,7 @@ it('priority: after a resolution it is the active player\'s (117.3b)', () => {
   const { s, steps } = fight(), x = steps.find((y) => y.action.kind === 'pass' && (y.before.rules as unknown as RulesSnapshot).stack.items.length === 1 && !(y.after.rules as unknown as RulesSnapshot).stack.items.length)!;
   expect(says(s, 'the right player acts', x)).toEqual([]);
   expect(says(s, 'the right player acts', falsified(x, (r) => { r.stack.priority = 1; }))).toContain('priority to the wrong player');
+  expect(says(s, 'the right player acts', falsified(x, (r) => { (r as { waiting?: unknown }).waiting = { triggered: [], items: [] }; }))).toEqual(['triggers still waiting']);
 });
 
 it('combat: declare blockers doesn\'t go missing once attackers were declared (508.8)', () => {

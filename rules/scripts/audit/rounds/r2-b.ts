@@ -358,7 +358,7 @@ play({
     const s = new Stage('R2-055', [{ battlefield: ["Mirri's Guile", ...n(5, 'Forest'), 'Mountain', 'Mountain'], library: ['Explore', 'Etali, Primal Conqueror', 'Forest'] }, { library: ['Forest', 'Forest', 'Wood Elves'] }]);
     s.note('(script) the table starts in your main phase: it goes a full turn round to reach your upkeep; Opp draws an extra Forest placed on top for that');
     s.note('CHANGED: the upkeep is reached by passing the turn');
-    adv(s, 'next_turn'); s.settle(); s.will(/cards of your library\?/i, true, 0); s.will(/Mirri's Guile — look at the top 3$/, { top: [], away: ['Etali, Primal Conqueror', 'Forest', 'Explore'] }, 0);
+    adv(s, 'next_turn'); s.settle(); s.will(/look at the top 3 cards of your library/i, true, 0); s.will(/Mirri's Guile — look at the top 3/, { top: [], away: ['Etali, Primal Conqueror', 'Forest', 'Explore'] }, 0);
     s.will(/put them back/i, (q) => ['Etali', 'Forest', 'Explore'].map((x) => q.items.find((i) => i.label.startsWith(x)).id), 0);
     adv(s, 'upkeep'); s.show('your upkeep'); s.resolveTop(); s.show('Guile resolved'); s.note(`your library top: ${s.t.players[0].zones.library.slice(0, 4).map((i) => s.name(i)).join(', ')}; Opp's: ${s.t.players[1].zones.library.slice(0, 3).map((i) => s.name(i)).join(', ')}`); hand(s);
     if (!(s.t.step === 'main1' && s.t.activeSeat === 0)) adv(s, 'main1'); s.show('main phase'); hand(s);

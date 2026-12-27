@@ -434,7 +434,7 @@ export default scenes([
     setup: 'You: Lab Bear, Switcheroo as the only card in hand. Opp: Lab Dragon. Cara: Lab Bounce in hand.',
     steps: ['You cast Switcheroo on Lab Bear and Lab Dragon', 'In response Cara casts Lab Bounce on Lab Bear', 'Everything resolves'],
     seats: [{ battlefield: ['Lab Bear'], hand: ['Switcheroo'] }, { battlefield: ['Lab Dragon'] }, { hand: ['Lab Bounce'] }],
-    play: (s) => { s.choose(0, 'Lab Bear', 'Lab Dragon'); s.casts('Switcheroo', 0); s.casts('Lab Bounce', 2, { at: 'Lab Bear' }); s.mark('both on the stack'); s.all_(); },
+    play: (s) => { s.casts('Switcheroo', 0, { at: ['Lab Bear', 'Lab Dragon'] }); s.casts('Lab Bounce', 2, { at: 'Lab Bear' }); s.mark('both on the stack'); s.all_(); },
     facts: [
       { ask: 'How many spells are on the stack before anything resolves?', be: 2, rule: '405.2', at: 'both on the stack', see: (s) => s.stack().length },
       { ask: 'Who controls Lab Dragon at the end?', be: 'Opp', rule: '701.12a', see: (s) => s.controller('Lab Dragon') },
@@ -447,7 +447,7 @@ export default scenes([
     setup: 'You: Act of Treason and Switcheroo in hand. Opp: Lab Ox. Cara: Lab Bear. Dani: Lab Kill in hand.',
     steps: ["You cast Act of Treason on Opp's Lab Ox; it resolves", "You cast Switcheroo on Lab Ox and Cara's Lab Bear; it resolves", "The game goes to Opp's first main phase", 'Dani casts Lab Kill on Lab Ox; it resolves'],
     seats: [{ hand: ['Act of Treason', 'Switcheroo'] }, { battlefield: ['Lab Ox'] }, { battlefield: ['Lab Bear'] }, { hand: ['Lab Kill'] }],
-    play: (s) => { s.casts('Act of Treason', 0, { at: 'Lab Ox' }); s.all_(); s.choose(0, 'Lab Ox', 'Lab Bear'); s.casts('Switcheroo', 0); s.all_(); s.mark('after Switcheroo'); s.turnOf(1, 'main1'); s.mark('Opp main'); s.casts('Lab Kill', 3, { at: 'Lab Ox' }); s.all_(); },
+    play: (s) => { s.casts('Act of Treason', 0, { at: 'Lab Ox' }); s.all_(); s.casts('Switcheroo', 0, { at: ['Lab Ox', 'Lab Bear'] }); s.all_(); s.mark('after Switcheroo'); s.turnOf(1, 'main1'); s.mark('Opp main'); s.casts('Lab Kill', 3, { at: 'Lab Ox' }); s.all_(); },
     facts: [
       { ask: 'After Switcheroo, who controls Lab Ox and Lab Bear?', be: ['Cara', 'You'], rule: '701.12b', at: 'after Switcheroo', see: (s) => [s.controller('Lab Ox'), s.controller('Lab Bear')] },
       { ask: "In Opp's main phase, who controls Lab Ox?", be: 'Cara', rule: '613.7b, 611.2a', at: 'Opp main', see: (s) => s.controller('Lab Ox') },

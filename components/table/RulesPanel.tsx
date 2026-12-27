@@ -1456,7 +1456,7 @@ const resultWords = (r?: [number, number]): string => (!r ? '' : r[0] === r[1] ?
 function plainOptions(state: TableState, q: Question | undefined): PlainOption[] {
   if (!q) return [];
   const player = (id: string) => /^p-?\d+$/.test(id);
-  const name = (id: string) => (player(id) ? (Number(id.slice(1)) === SEAT ? tw('mayPlay.you') : state.players[Number(id.slice(1))]?.name ?? id) : nameOf(state, id));
+  const name = (id: string) => (player(id) ? (Number(id.slice(1)) === SEAT ? tw('mayPlay.you') : state.players[Number(id.slice(1))]?.name ?? id) : q.calls?.[id] ?? nameOf(state, id));
   switch (q.kind) {
     case 'may': return [{ label: tw('common.yes'), answer: true }, { label: tw('common.no'), answer: false }];
     // A-15: kicker, ward, "pay or …": the same two answers as the sheet.
@@ -1515,7 +1515,7 @@ function PlainAnswers({ mustAnswer, mustTarget, state, q, text, about, answer, c
         <ScrollView contentContainerStyle={styles.body}>
           {about}
           {q ? <NoCast q={q} state={state} /> : null}
-          {q?.kind === 'number' ? <PlainNumber answer={answer} max={q.max} /> : null}
+          {q?.kind === 'number' ? <PlainNumber answer={answer} max={q.max} min={q.min} /> : null}
           {plainOptions(state, q).map((o, i) => (o.iid
             ? <PlainCardRow key={i} state={state} o={o as PlainOption & { iid: string }} onPress={() => answer(o.answer)} onSee={() => onSee(o.iid!)} engine={engine} />
             : <Row key={i} label={o.label} onPress={() => answer(o.answer)} />))}
@@ -1529,13 +1529,13 @@ function PlainAnswers({ mustAnswer, mustTarget, state, q, text, about, answer, c
 }
 
 /** A number on the table (A-15): − n + and OK, no keyboard needed. */
-function PlainNumber({ answer, max = Infinity }: { answer: (a: Answer) => void; max?: number }) {
+function PlainNumber({ answer, max = Infinity, min = 0 }: { answer: (a: Answer) => void; max?: number; min?: number }) {
   const styles = useThemedStyles(createStyles);
-  const [n, setN] = useState(0);
+  const [n, setN] = useState(min);
   return (
     <>
       <View style={styles.stepper} testID="plain-number">
-        <Pressable onPress={() => setN((v) => Math.max(0, v - 1))} disabled={n <= 0} hitSlop={6} accessibilityRole="button" accessibilityLabel={tw('number.minus')} style={[styles.stepBtn, n <= 0 && styles.disabled]}><Text style={styles.btnText}>−</Text></Pressable>
+        <Pressable onPress={() => setN((v) => Math.max(min, v - 1))} disabled={n <= min} hitSlop={6} accessibilityRole="button" accessibilityLabel={tw('number.minus')} style={[styles.stepBtn, n <= min && styles.disabled]}><Text style={styles.btnText}>−</Text></Pressable>
         <Text style={styles.stepperValue} accessibilityLabel={tw('number.value', { n })}>{n}</Text>
         <Pressable onPress={() => setN((v) => Math.min(max, v + 1))} disabled={n >= max} hitSlop={6} accessibilityRole="button" accessibilityLabel={tw('number.plus')} style={[styles.stepBtn, n >= max && styles.disabled]}><Text style={styles.btnText}>+</Text></Pressable>
       </View>
@@ -1595,9 +1595,9 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
       if (/^p\d+$/.test(id)) return Number(id.slice(1)) === SEAT ? tw('mayPlay.you') : state.players[Number(id.slice(1))]?.name ?? id;
       const it = stack.find((x) => x.id === id);
       if (it) return tw(it.kind === 'spell' ? 'choice.spellOnStack' : 'choice.abilityOnStack', { name: it.source.name });
-      return nameOf(state, id);
+      return q.calls?.[id] ?? nameOf(state, id);
     };
-  }, [state]);
+  }, [state, q]);
 
   switch (q.kind) {
     case 'may':

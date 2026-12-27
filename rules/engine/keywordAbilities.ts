@@ -23,13 +23,14 @@ import type { OverlayEvent } from '../state/overlay';
 import { liveStatics, choiceAllows, covers, withGrantedAbilities } from './statics';
 import type { Listener } from '../stack/triggers';
 import { charsFor, computeChars, printedKeywords } from './characteristics';
-import { defIdOf, fitsObject, objInfo, type ObjInfo } from './objects';
+import { defIdOf, fitsObject, objInfo, rememberTable, type ObjInfo } from './objects';
 import { countersBarred, ruleSource } from './restrictions';
 import type { BehaviourOf, EngineView } from './run';
 import { customTokenDef } from '@/game/actions';
 import { publicName } from '@/game/faceDown';
 import { askKey, kindOf, word } from '../stack/ask';
 import { castPart, partInfo, type SpellPart } from './halves';
+import { oncePerMoment } from './viewCache';
 
 export type KeywordAbility = Extract<Ability, { kind: 'keyword' }>;
 
@@ -71,6 +72,19 @@ const triggered = (event: Extract<Ability, { kind: 'triggered' }>['event'], effe
 const action = (name: string, rule: string, param?: string): Effect => ({ kind: 'keyword_action', name, rule, ...(param !== undefined ? { param } : {}) });
 const DISCARD_THIS: Cost = { kind: 'discard', amount: 1, what: THIS };
 const greater = (stat: 'power' | 'toughness'): Condition => ({ kind: 'compare', left: { stat, of: THAT }, op: '>', right: { stat, of: THIS } });
+
+/**
+ * 702.62a: a suspended card's two triggers, from exile: "at the beginning of your upkeep, remove a time counter from it" and
+ * "when the last one is removed, you may cast it without paying its mana cost". The same for a card that has suspend and
+ * for one an effect gave it (`chosen.suspend`, which leaving exile clears).
+ */
+const whileSuspended = (): Ability[] => {
+  const inExile: ObjectSpec = { quantifier: 'this', zone: 'exile' };
+  return [
+    triggered({ on: 'step', step: 'upkeep', whose: 'your' }, [{ kind: 'remove_counters', what: inExile, counter: 'time', amount: 1 }], { zone: 'exile', condition: { kind: 'compare', left: { counters: 'time', on: THIS }, op: '>=', right: 1 } }),
+    triggered({ on: 'last_counter_removed', counter: 'time', what: THIS }, [{ kind: 'cast_free', who: 'you', what: inExile, optional: true, alt: 'suspend' }], { zone: 'exile' }),
+  ];
+};
 
 const BASIC_LAND_TYPES = new Set(['plains', 'island', 'swamp', 'mountain', 'forest']);
 
@@ -275,14 +289,11 @@ export const KEYWORD_ABILITIES: Record<string, Expand> = {
   // from it"; "when the last time counter is removed from this card, if it's exiled, you may play it without paying
   // its mana cost" (a creature cast this way has haste while you control it).
   suspend: (k) => {
-    const m = (k.param ?? '').trim().replace(/\.$/, '').match(/^(\d+)\s*[—–-]\s*((?:\{[^}]+\})+)$/);
+    const m = (k.param ?? '').trim().replace(/\.? X can't be 0\.?$/i, '').replace(/\.$/, '').match(/^(\d+|X)\s*[—–-]\s*((?:\{[^}]+\})+)$/);
     if (!m) return [];
-    const inExile: ObjectSpec = { quantifier: 'this', zone: 'exile' };
-    const suspended: Condition = { kind: 'compare', left: { counters: 'time', on: THIS }, op: '>=', right: 1 };
     return [
-      activated('suspend', [{ kind: 'mana', mana: m[2] }], [{ kind: 'add_counters', what: THIS, counter: 'time', amount: Number(m[1]) }], { zone: 'hand' }),
-      triggered({ on: 'step', step: 'upkeep', whose: 'your' }, [{ kind: 'remove_counters', what: inExile, counter: 'time', amount: 1 }], { zone: 'exile', condition: suspended }),
-      triggered({ on: 'last_counter_removed', counter: 'time', what: THIS }, [{ kind: 'cast_free', who: 'you', what: inExile, optional: true, alt: 'suspend' }], { zone: 'exile' }),
+      activated('suspend', [{ kind: 'mana', mana: m[2] }], [{ kind: 'add_counters', what: THIS, counter: 'time', amount: m[1] === 'X' ? 'X' : Number(m[1]) }], { zone: 'hand' }),
+      ...whileSuspended(),
     ];
   },
   // 702.170a: "Plot [cost]": from the hand, any time you have priority in your main phase with an empty stack, a special
@@ -602,7 +613,9 @@ export function grantedSpellKeywords(
     .map((): Ability => ({ kind: 'triggered', event: { on: 'cast', what: THIS, who: 'you' }, zone: 'stack', effects: [action('cascade', '702.85')] }));
   given.push(...once);
   if (!extra.length) return { behaviour: b, keywords: [...new Set([...printed, ...given])] };
-  const from: CardBehaviour = b ?? ({ oracleId: card.defId, name: def.name, faces: [{ name: def.name, abilities: [] }], source: 'reader', version: 1, schema: 1 } as CardBehaviour);
+  // (A spell cast face down has no name and shows nothing of its card, 708.4.)
+  const name = card.faceDown ? publicName(view.table, iid) : def.name;
+  const from: CardBehaviour = b ?? ({ oracleId: card.faceDown ? `facedown:${iid}` : card.defId, name, faces: [{ name, abilities: [] }], source: 'reader', version: 1, schema: 1 } as CardBehaviour);
   return { behaviour: { ...from, faces: from.faces.map((f, k) => (k === face ? { ...f, abilities: [...f.abilities, ...extra] } : f)) } as CardBehaviour, keywords: [...new Set([...printed, ...given])] };
 }
 
@@ -626,15 +639,16 @@ const grantedCache = new WeakMap<CardBehaviour, Map<string, CardBehaviour>>();
  */
 export function withGrantedKeywords(view: EngineView, behaviourOf: BehaviourOf, iid: string, b: CardBehaviour | null): CardBehaviour | null {
   const c = view.table.cards[iid];
-  if (!c || c.faceDown) return b;
+  if (!c) return b;
   const has = charsFor(view, behaviourOf)(iid)?.keywords ?? [];
   if (!has.some(expandable)) return b;
-  const def = view.table.defs[defIdOf(c)];
-  const face: KeywordFace = { name: def?.name ?? '', typeLine: def?.faces?.[c.faceIndex]?.typeLine ?? def?.typeLine ?? '', manaCost: def?.manaCost ?? null, manaValue: def?.manaValue ?? null };
+  // 708.2: a face-down permanent has no keyword of its card's: every one it has was given to it, on a card that says nothing.
+  const def = c.faceDown ? undefined : view.table.defs[defIdOf(c)];
+  const face: KeywordFace = c.faceDown ? { name: publicName(view.table, iid), typeLine: 'Creature', manaCost: null, manaValue: 0 } : { name: def?.name ?? '', typeLine: def?.faces?.[c.faceIndex]?.typeLine ?? def?.typeLine ?? '', manaCost: def?.manaCost ?? null, manaValue: def?.manaValue ?? null };
   // A token's keywords are part of its definition, which nobody spelled out: all of them count as given.
-  const printedFull = (behaviourOf(defIdOf(c))?.faces[c.faceIndex]?.abilities ?? []).flatMap((a) => (a.kind === 'keyword' && a.param ? [`${a.name} ${a.param}`.toLowerCase()] : []));
+  const printedFull = (c.faceDown ? [] : behaviourOf(defIdOf(c))?.faces[c.faceIndex]?.abilities ?? []).flatMap((a) => (a.kind === 'keyword' && a.param ? [`${a.name} ${a.param}`.toLowerCase()] : []));
   // (But a token's keywords with a number are spelled out already by rules/engine/tokens.ts: "crew 1", "afflict 1".)
-  const extra = grantedKeywordAbilities(has, c.defId.startsWith('token:') ? printedKeywords(view.table, behaviourOf, iid).filter((k) => /^[a-z]+ \d+$/.test(k)) : printedKeywords(view.table, behaviourOf, iid), face, printedFull);
+  const extra = grantedKeywordAbilities(has, c.faceDown ? [] : c.defId.startsWith('token:') ? printedKeywords(view.table, behaviourOf, iid).filter((k) => /^[a-z]+ \d+$/.test(k)) : printedKeywords(view.table, behaviourOf, iid), face, printedFull);
   if (!extra.length) return b;
   const base: CardBehaviour = b ?? ({ oracleId: c.defId, name: face.name || 'a permanent', faces: [{ name: face.name, abilities: [] }], source: 'reader', version: 1, schema: 1 } as CardBehaviour);
   const key = `${c.faceIndex}|${has.filter(expandable).sort().join('|')}`;
@@ -658,14 +672,17 @@ export function withAllGranted(view: EngineView, behaviourOf: BehaviourOf, iid: 
   return view.table.players.some((p) => p.zones.battlefield.includes(iid)) ? withGrantedKeywords(view, behaviourOf, iid, quoted) : quoted;
 }
 
-/** The trigger detector's listeners, each permanent with the abilities of the keywords it was given. */
-export function grantedListeners(view: EngineView, behaviourOf: BehaviourOf, listeners: Listener[]): Listener[] {
-  const chars = charsFor(view, behaviourOf);
+/**
+ * Which permanents have other abilities now than their own face lists (613.1f): given ones, or none any more. Worked
+ * out once per moment, for the trigger detector and for `abilitiesNow` (rules/engine/abilitiesNow.ts).
+ */
+export const giftsNow = oncePerMoment((view, behaviourOf) => {
+  const { of: chars, plain } = computeChars(view, behaviourOf);
   // Quoted abilities other cards give it (613.1f): "creatures you control have 'Whenever this attacks, …'".
   const quoted = new Set<string>();
   for (const e of view.overlay.effects ?? []) if ((e.kind === 'grant' || e.kind === 'becomes') && e.abilities?.length) quoted.add(e.iid);
   // 707.9a: … and the ones a copy effect gave it ("except it has 'At the beginning of your upkeep, …'").
-  for (const [iid, ex] of Object.entries(view.overlay.copyExceptions ?? {})) if (!view.table.cards[iid]?.faceDown && ex.abilities?.some((a) => a.kind === 'triggered' || a.kind === 'activated')) quoted.add(iid);
+  for (const [iid, ex] of Object.entries(view.overlay.copyExceptions ?? {})) if (!view.table.cards[iid]?.faceDown && ex.abilities?.some((a) => a.kind !== 'keyword' && a.kind !== 'static')) quoted.add(iid);
   const granting = liveStatics(view, behaviourOf).filter((s) => (s.effect.kind === 'grant_all' || s.effect.kind === 'animate') && !!s.effect.abilities?.length);
   if (granting.length) {
     for (const p of view.table.players) for (const iid of p.zones.battlefield) {
@@ -673,14 +690,20 @@ export function grantedListeners(view: EngineView, behaviourOf: BehaviourOf, lis
       if (o && granting.some((s) => (s.effect.kind === 'grant_all' || s.effect.kind === 'animate') && covers(s.effect.what, o, s) === true)) quoted.add(iid);
     }
   }
-  // A permanent that lost all abilities (layer 6) listens with none of its own (rules/engine/statics.ts blanks them).
-  const { plain } = computeChars(view, behaviourOf);
-  const lostAll = (iid: string) => !!plain(iid)?.noAbilities;
+  // A permanent that lost all abilities (layer 6) has none of its own (rules/engine/statics.ts blanks them).
+  const lost = (iid: string) => !!plain(iid)?.noAbilities;
   const expands = (iid: string) => { for (const k of plain(iid)?.keywords ?? []) if (expandable(k)) return true; return false; };
-  const given = (iid: string) => quoted.has(iid) || lostAll(iid) || expands(iid);
+  return { quoted: (iid: string) => quoted.has(iid) || lost(iid), expands, changed: (iid: string) => quoted.has(iid) || lost(iid) || expands(iid), land: (iid: string) => /\bland\b/i.test(chars(iid)?.typeLine ?? '') };
+}, (view) => rememberTable(view.table));
+
+/** The trigger detector's listeners, each permanent with the abilities of the keywords it was given. */
+export function grantedListeners(view: EngineView, behaviourOf: BehaviourOf, listeners: Listener[]): Listener[] {
+  const gifts = giftsNow(view, behaviourOf);
+  const given = gifts.changed;
   const both = (iid: string, b: CardBehaviour | null) => {
-    const withQuoted = quoted.has(iid) || lostAll(iid) ? withGrantedAbilities(view, behaviourOf, iid, b) : b;
-    return expands(iid) ? withGrantedKeywords(view, behaviourOf, iid, withQuoted) : withQuoted;
+    // (708.2: never its card's own abilities while it is face down: `withGrantedAbilities` blanks them.)
+    const withQuoted = gifts.quoted(iid) || view.table.cards[iid]?.faceDown ? withGrantedAbilities(view, behaviourOf, iid, b) : b;
+    return gifts.expands(iid) ? withGrantedKeywords(view, behaviourOf, iid, withQuoted) : withQuoted;
   };
   const out = listeners.map((l) => {
     if (l.zone !== 'battlefield') return l;
@@ -700,6 +723,16 @@ export function grantedListeners(view: EngineView, behaviourOf: BehaviourOf, lis
     const c = view.table.cards[iid];
     const b = c ? both(iid, behaviourOf(defIdOf(c))) : null;
     if (c && b) out.push({ iid, controller: c.controller, zone: 'battlefield', behaviour: b, attachedTo: c.attachedTo });
+  }
+  // 702.62a: a card in exile an effect gave suspend.
+  for (const p of view.table.players) for (const iid of p.zones.exile) {
+    const c = view.table.cards[iid];
+    if (!c?.chosen?.suspend) continue;
+    const b = behaviourOf(defIdOf(c)), name = publicName(view.table, iid);
+    const base: CardBehaviour = b ?? ({ oracleId: c.defId, name, faces: [{ name, abilities: [] }], source: 'reader', version: 1, schema: 1 } as unknown as CardBehaviour);
+    const k = out.findIndex((l) => l.iid === iid);
+    const l: Listener = { iid, controller: c.owner, zone: 'exile', face: 0, behaviour: { ...base, faces: base.faces.map((f, n) => (n ? f : { ...f, abilities: [...f.abilities, ...whileSuspended()] })) } };
+    if (k < 0) out.push(l); else out[k] = l;
   }
   return out;
 }

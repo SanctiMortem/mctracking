@@ -558,6 +558,20 @@ export function settleYields(ys: ManaYield[], have: ManaPool | undefined, cost: 
   return out;
 }
 
+/**
+ * The results of a yield its player may choose between when the sources tapped make more than the cost asks: every one
+ * that still pays its coloured symbols with the rest, each leaving other mana over. Empty when nothing of it is left over.
+ */
+export function leftoverWays(y: ManaYield, floating: ManaUnit[], others: ManaUnit[], cost: CostParts): ManaPool[] {
+  const ways = 'oneOf' in y ? y.oneOf : 'split' in y ? splitOptions(y.split.n, y.split.among) ?? [] : [];
+  // (Of what the sources themselves make: mana that was already there is spent first by its own rules.)
+  const needs = cost.generic + Object.values(cost.colored).reduce((n, k) => n + (k ?? 0), 0) + cost.hybrid.length;
+  if (ways.length < 2 || Math.min(...ways.map(poolTotal)) < 2 || poolTotal(ways[0]) + others.length <= needs) return [];
+  const met = (p: ManaPool) => matchUnits([...floating, ...others, ...poolUnits(p)], cost).filter(Boolean).length;
+  const best = Math.max(...ways.map(met));
+  return ways.filter((p) => met(p) === best);
+}
+
 /** "{U}{R}" for a question's options. */
 export function poolSymbols(p: ManaPool): string {
   return MANA_KEYS.flatMap((k) => Array.from({ length: p[k] ?? 0 }, () => (k === 'any' ? '{any}' : `{${k}}`))).join('') || 'nothing';

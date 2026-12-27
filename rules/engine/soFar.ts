@@ -9,6 +9,7 @@ import { uncounted } from './budget';
 import { applyOverlay, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 import type { Answer, Question } from '../stack/resolve';
 import { memoryFor, type GameEvent, type TurnMemory } from '../stack/triggers';
+import { recordNow } from './abilitiesNow';
 import { charsFor } from './characteristics';
 import { aurasStayPut, drawInstead, eventsAsReplaced, lifeReplaced } from './replace';
 import { tableRules, type TableRules } from './restrictions';
@@ -65,7 +66,7 @@ function work(before: EngineView, behaviourOf: BehaviourOf, tableEvents: TableEv
   overlay = copiesExcept(table1, happened, of.copies, overlay);
   if (arrived.length) overlay = applyOverlay(overlay, { type: 'entered', iids: arrived, turn: table1.turn });
   // 607.2a: "cards exiled with this", "tokens created with this": the ones this very ability just exiled or made are among them.
-  const marks = of.by && table1.cards[of.by] ? madeWith(table1, of.by, happened, events, tableEvents, behaviourOf) : [];
+  const marks = of.by && table1.cards[of.by] ? madeWith(table1, of.by, happened, events, tableEvents, recordNow({ table: table1, overlay }, behaviourOf, of.by)) : [];
   const table = marks.length ? tableIf(table1, marks, overlay, overlay.memory, behaviourOf) : table1;
   const past = overlay.memory;
   const memory = past ? memoryFor(past, view.table.turn) : undefined;

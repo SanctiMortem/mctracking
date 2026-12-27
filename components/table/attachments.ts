@@ -20,12 +20,22 @@ export function onSomeBattlefield(state: TableState, iid: string): boolean {
   return state.players.some((p) => p.zones.battlefield.includes(iid) || !!p.zones.phased?.includes(iid));
 }
 
-/** The cards attached to each of `hosts`, from every player's battlefield, in table order. */
+/**
+ * The permanent an attachment is drawn with: the one at the end of the chain (an Aura on an Equipment that is itself on a
+ * creature, 303.4, 301.5: all of them lie behind the creature). Itself when it is attached to nothing.
+ */
+export function rootHost(state: TableState, iid: string): string {
+  let at = iid;
+  for (let k = 0; k < 20; k++) { const up = state.cards[at]?.attachedTo; if (!up || !state.cards[up]) break; at = up; }
+  return at;
+}
+
+/** The cards drawn with each of `hosts` (attached to it, or to something that is), from every player's battlefield, in table order. */
 export function attachmentsByHost(state: TableState, hosts: Iterable<string>): Map<string, string[]> {
   const want = new Set(hosts);
   const m = new Map<string, string[]>();
   for (const id of everyPermanent(state)) {
-    const host = state.cards[id]?.attachedTo;
+    const host = state.cards[id]?.attachedTo && rootHost(state, id);
     if (host && want.has(host)) m.set(host, [...(m.get(host) ?? []), id]);
   }
   return m;
@@ -52,7 +62,7 @@ export function attachmentLines(state: TableState, iid: string, viewer: SeatId):
   const card = state.cards[iid];
   if (!card) return [];
   const out: string[] = [];
-  for (const a of attachmentsByHost(state, [iid]).get(iid) ?? []) out.push(tw('attach.attached', { name: nameOf(state, a), whose: whose(state, state.cards[a].controller, viewer) }));
+  for (const a of everyPermanent(state).filter((x) => state.cards[x]?.attachedTo === iid)) out.push(tw('attach.attached', { name: nameOf(state, a), whose: whose(state, state.cards[a].controller, viewer) }));
   if (card.attachedTo && state.cards[card.attachedTo]) out.push(tw('attach.on', { name: nameOf(state, card.attachedTo), whose: whose(state, state.cards[card.attachedTo].controller, viewer) }));
   return out;
 }

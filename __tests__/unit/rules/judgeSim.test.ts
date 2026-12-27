@@ -537,7 +537,7 @@ describe('judge sim findings', () => {
     const g = new JudgeTable(cards, [{ hand: ['Fatal Push'], battlefield: ['Swamp'] }, { battlefield: ['Angel'] }]);
     g.manual(0, [{ type: 'token_create', seat: 0, def: predefinedTokenDef('Treasure')!, count: 1 }]);
     const treasure = g.t.players[0].zones.battlefield.find((i) => g.t.cards[i].isToken)!;
-    g.act(0, { kind: 'activate', seat: 0, iid: treasure, index: 0 });
+    g.act(0, { kind: 'activate', seat: 0, iid: treasure, index: 0, color: 'G' });
     g.act(0, { kind: 'cast', seat: 0, iid: g.hand(0, 'Fatal Push'), pay: { sources: [{ iid: g.field(0, 'Swamp'), index: 0 }] } });
     g.answer([g.field(1, 'Angel')]).passAll();
     expect(g.field(1, 'Angel')).toBeUndefined();

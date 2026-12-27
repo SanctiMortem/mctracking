@@ -31,7 +31,7 @@ export interface SeamScene {
 interface Asked { seat: SeatId; kind: Question['kind']; text: string; offers: string[]; min?: number; max?: number; said?: string; n: number }
 interface Ready { seat?: SeatId; fits: (q: Question, s: Seam) => boolean; say: Say; words: string; used?: boolean; always?: boolean }
 
-const LAB: CardDef[] = [
+export const LAB: CardDef[] = [
   { ...STOCK['Lab Bolt'], id: 'Lab Bolt 3', name: 'Lab Zap', oracleText: 'Lab Zap deals 3 damage to any target.' },
   { ...STOCK['Lab Rite'], id: 'Lab Kill', name: 'Lab Kill', typeLine: 'Instant', oracleText: 'Destroy target creature.' },
   { ...STOCK['Lab Rite'], id: 'Lab Exile', name: 'Lab Exile', typeLine: 'Instant', oracleText: 'Exile target creature.' },
@@ -140,7 +140,7 @@ export class Seam extends Stage {
   /** Resolve everything. */
   all_() { this.settle(); return this; }
   /** On to a step of this turn (or 'next_turn'), resolving what comes. */
-  go(until: Parameters<Stage['to']>[0]) { this.settle(); this.hands(false); this.to(until); this.hands(); return this; }
+  go(until: Parameters<Stage['to']>[0]) { this.settle(); this.hands(false); if (until !== 'next_turn') this.hand(this.t.activeSeat); this.to(until); this.hands(); return this; }
   /** On to a step of a later turn, that turn's active player being `seat`. */
   turnOf(seat: SeatId, step: Parameters<Stage['to']>[0] = 'main1') { this.settle(); this.hands(false); for (let i = 0; i < 8; i++) { this.to('next_turn'); if (this.t.activeSeat === seat) break; } if (this.t.step !== step) this.to(step); this.hands(); return this; }
   /** Declare attackers (blockers aren't declared yet: everybody can still act). A defender per attacker: a seat or a planeswalker's name. */

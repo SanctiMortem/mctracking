@@ -227,7 +227,7 @@ play({
     s.use(ty, 1, 0, { pay: ['Swamp', 'Swamp'] }); s.show('Sanctum ability'); s.settle(); s.show('resolved'); chars(s, sk);
     s.will(/target/i, asked(s, () => [oz]), 0);
     s.use(oz, 1, 0, { pay: ['Swamp', 'Forest'] }); s.settle(); s.show('Ozolith ability resolved'); chars(s, oz);
-    s.will(/apply|replacement|first/i, first(s, /Corpsejack/), 0);
+    /* The app remembers an order chosen once (council decision B06): the by-hand sheet has it asked again. */ for (const key of Object.keys(s.snap?.overlay.orderChoice ?? {})) s.act({ kind: 'by_hand', seat: 0, edit: { what: 'forget_order', key } }, `by hand: forget the order ${key}`); s.will(/apply|replacement|first/i, first(s, /Corpsejack/), 0);
     s.attack([sk]); walk(s, 'combat_damage'); s.show('at damage'); s.settle(); walk(s, 'main2'); s.show('after combat'); lives(s); chars(s, sk); chars(s, oz);
   },
   'R4-096': () => {

@@ -113,7 +113,7 @@ export interface TriggerContext {
    * The object as it last was on the battlefield (608.2h, last known information): "draw cards equal
    * to the sacrificed creature's power" reads this once the creature is gone.
    */
-  lki?: { power?: number; toughness?: number; /** It had none (208.3): 0 as a number, and no "with power …". */ noPt?: true; manaValue?: number; /** Its keywords as it left (deathtouch, lifelink of a "when this dies, it deals damage", 702.2, 702.15b). */ keywords?: string[]; /** The counters it had ("if it had one or more +1/+1 counters on it"). */ counters?: Record<string, number>; /** Whether it was attacking / blocking as it left (603.10a: "if it was attacking"). */ attacking?: boolean; blocking?: boolean; /** It was a token (a token that left the battlefield is gone from the table, 704.5d / 111.7: "if it's not a token" asks what it was). */ isToken?: boolean; /** What it was, for "if it was a Hamster" (608.2h). */ typeLine?: string; colors?: string[] };
+  lki?: import('../state/lastKnown').LastKnown;
   /**
    * The object that left (`lki`) is back on the battlefield, by its card id: it returned before this resolves (or as it
    * left), as a new object (400.7). What this ability asks about it is still answered by `lki` (608.2h).
@@ -129,7 +129,7 @@ export interface TriggerContext {
    * 113.7a: the ability's own source as it last was on the battlefield, once it left while the ability was on the stack.
    * Set, the source is gone for good: a permanent back on the battlefield with its id is a new object (400.7).
    */
-  srcLki?: { power?: number; toughness?: number; noPt?: true; counters?: Record<string, number>; keywords?: string[]; /** Its colours and types, for the damage it still deals. */ colors?: string[]; typeLine?: string; /** How it was cast ("if you cast it", its X): what enters with its id later was cast its own way or not at all (400.7d). */ cast?: CastInfo };
+  srcLki?: import('../state/lastKnown').LastKnown & { /** How it was cast ("if you cast it", its X): what enters with its id later was cast its own way or not at all (400.7d). */ cast?: CastInfo };
   /** When that was (400.7): "this" isn't the card that came back, and what the old object did ends there. */
   srcLeft?: import('../state/delayed').SourceLeft;
   /** Objects it is about that left the graveyard since it triggered: the card is a new object now, and "it" no longer finds it (603.6, 400.7). */
@@ -243,6 +243,19 @@ export function emptyStack(activeSeat: SeatId, seats: SeatId[]): StackState {
   };
 }
 
+/**
+ * What a triggered ability on the stack, or waiting to go there, remembers once these objects changed zones
+ * (`fromYard`: those that left a graveyard). The same context when none of it is about them.
+ */
+export function contextLeft(was: TriggerContext | undefined, source: string | null, iids: string[], fromYard: string[] = []): TriggerContext | undefined {
+  let context = was;
+  // 400.7, 603.7c: a permanent the ability is about left the battlefield while it waited: one that comes back is another object.
+  const left = [context?.iid, ...(context?.iids ?? [])].filter((x): x is string => !!x && iids.includes(x) && !fromYard.includes(x) && !context?.left?.includes(x));
+  if (left.length) context = { ...context, left: [...(context?.left ?? []), ...new Set(left)] };
+  const gone = [source, context?.iid, ...(context?.iids ?? [])].filter((x): x is string => !!x && fromYard.includes(x) && !context?.gone?.includes(x));
+  return gone.length ? { ...context, gone: [...(context?.gone ?? []), ...new Set(gone)] } : context;
+}
+
 /** Seats in APNAP order: the active player, then the others in turn order (101.4). */
 export function apnap(s: Pick<StackState, 'activeSeat' | 'seats'>): SeatId[] {
   let i = s.seats.indexOf(s.activeSeat);
@@ -330,7 +343,7 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
       if (!event.during && s.priority !== event.seat) throw new StackError('Only the player with priority can cast or activate');
       if (event.during && event.at !== undefined && event.at >= 0 && event.at < s.items.length) s.items.splice(event.at, 0, mint(s, event.item));
       else s.items.push(mint(s, event.item));
-      s.priority = event.during ? s.activeSeat : event.seat; // 117.3c; 117.3b after a resolution
+      s.priority = event.during ? activePriority(s) : event.seat; // 117.3c; 117.3b after a resolution
       if (!event.during) s.actor = event.seat;
       s.passed = [];
       break;
@@ -507,12 +520,8 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
         ? { ...it, targets: Object.fromEntries(Object.entries(it.targets).map(([k, ts]) => [k, ts.map((t) => ('iid' in t && event.iids.includes(t.iid) ? { ...t, gone: true as const } : t))])) } : it);
       const about = (it: StackItem): StackItem => {
         if (it.kind !== 'triggered') return it;
-        // 400.7, 603.7c: a permanent the ability is about left the battlefield while it waited: one that comes back is another object.
-        const left = [it.context?.iid, ...(it.context?.iids ?? [])].filter((x): x is string => !!x && event.iids.includes(x) && !event.fromYard?.includes(x) && !it.context?.left?.includes(x));
-        if (left.length) it = { ...it, context: { ...it.context, left: [...(it.context?.left ?? []), ...new Set(left)] } };
-        if (!event.fromYard?.length) return it;
-        const gone = [it.source.iid, it.context?.iid, ...(it.context?.iids ?? [])].filter((x): x is string => !!x && event.fromYard!.includes(x) && !it.context?.gone?.includes(x));
-        return gone.length ? { ...it, context: { ...(it.context ?? {}), gone: [...(it.context?.gone ?? []), ...new Set(gone)] } } : it;
+        const context = contextLeft(it.context, it.source.iid, event.iids, event.fromYard);
+        return context === it.context ? it : { ...it, context };
       };
       s.items = s.items.map(mark).map(about);
       s.pendingTriggers = s.pendingTriggers.map(mark).map(about);

@@ -98,7 +98,9 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
       const src = h.item.source.iid;
       // 702.85a: "this spell's mana value": of the half or face cast, X and all (202.3e, 709.3b), as it last was if it has left the stack.
       const castValue = (iid: string) => {
-        const spell = h.ctx.stackItems?.find((x) => x.kind === 'spell' && !x.copy && x.source.iid === iid);
+        const mine = h.ctx.stackItems?.filter((x) => x.kind === 'spell' && x.source.iid === iid) ?? [];
+        // (The copy cast of a prepared permanent's spell, 723.3c, is its own spell: never the permanent's mana value.)
+        const spell = mine.find((x) => !x.copy) ?? mine[0];
         return (spell && spellAsCast(h.table, spell)?.manaValue) ?? h.item.context?.lki?.manaValue;
       };
       const mv = name === 'exile_until_cast' ? (e.amount !== undefined ? h.amount(e.amount) : null) : src ? castValue(src) ?? objInfo(h.table, src)?.manaValue ?? mvOf(src) : null;
@@ -136,7 +138,10 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
         if (extra.tapped) h.out.tableEvents.push({ type: 'tap', seat: h.me, iids: [land], tapped: true });
       }
       let cast = false;
-      if (hit) {
+      // 101.2, 601.2c: a card that can't be cast isn't offered, only said (one a land just put there could be the target of still is).
+      const no = hit && !put.length ? h.ctx.cantCast?.(h.me, hit) : null;
+      if (hit && no) h.say(`${label}: ${nameOf(h, hit)} can't be cast (${no})`);
+      else if (hit) {
         const others = exiled.filter((x) => x !== hit && !put.includes(x)).map((x) => nameOf(h, x));
         const a = h.ask({ kind: 'choose_objects', seat: h.me, among: [hit], min: 0, max: 1, none: "Don't cast it",
           text: `${seatName(h, h.me)}: ${label} (mana value less than ${mv}) exiled ${exiled.length} card${exiled.length > 1 ? 's' : ''}${others.length ? ` (${others.join(', ')}, then ${nameOf(h, hit)})` : ''}: cast ${nameOf(h, hit)} without paying its mana cost? The rest go to the bottom of your library in a random order.`, ask: askKey(others.length ? 'cascadeThen' : 'cascade', { source: label, mv, n: exiled.length, card: nameOf(h, hit), ...(others.length ? { others: others.join(', ') } : {}) }), casts: { [hit]: 'exile' } });
@@ -206,7 +211,8 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
         if (!tokens.length) return h.say(`${h.item.source.name}: ${seatName(h, h.me)} has no creature token to copy, so populate does nothing (701.36b)`);
         let pick = tokens[0];
         if (tokens.length > 1) {
-          const a = h.ask({ kind: 'choose_objects', seat: h.me, among: tokens, min: 1, max: 1, text: `${seatName(h, h.me)}: populate — choose a creature token to copy`, ask: askKey('populate') });
+          const text = `${seatName(h, h.me)}: populate — choose a creature token to copy`, ask = askKey('populate');
+          const a = h.ask({ kind: 'choose_objects', seat: h.me, among: tokens, min: 1, max: 1, text, ask });
           if (a === undefined) return h.manual('populate: choose a creature token you control and copy it');
           pick = (a as string[]).find((x) => tokens.includes(x)) ?? tokens[0];
         }
@@ -415,7 +421,7 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
           const a = h.ask({ kind: 'choose_objects', seat, among: mine, min: 1, max: 1, text: `${seatName(h, seat)}: blight ${times} — put ${times} -1/-1 counter${times === 1 ? '' : 's'} on a creature you control`, ask: askKey('blight', { n: times }) });
           if (a === undefined) { h.manual(`${seatName(h, seat)} blights ${times}: -1/-1 counters on a creature they control`); continue; }
           pick = (a as string[]).find((x) => mine.includes(x)) ?? mine[0];
-        }
+        } else h.tellForced(seat, mine);
         if (times > 0) h.out.tableEvents.push({ type: 'counter', seat, iid: pick, kind: '-1/-1', delta: times });
         h.keywordEvent(seat, 'blight', pick);
       }
@@ -440,7 +446,9 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
       if (!exiled.length) return;
       h.out.tableEvents.push({ type: 'reveal', seat: h.me, iids: exiled });
       h.moveEach(exiled, 'exile');
-      if (hit) {
+      const no = hit ? h.ctx.cantCast?.(h.me, hit) : null;
+      if (hit && no) { h.say(`Discover: ${nameOf(h, hit)} can't be cast (${no}): it goes to its owner's hand`); h.moveEach([hit], 'hand'); }
+      else if (hit) {
         // The cards exiled on the way: everybody saw them before this is answered (701.57a), as with cascade.
         const others = exiled.filter((x) => x !== hit).map((x) => nameOf(h, x)).join(', ');
         const a = h.ask({ kind: 'choose_objects', seat: h.me, among: [hit], min: 0, max: 1, none: 'Put it into your hand',

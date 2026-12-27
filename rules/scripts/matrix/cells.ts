@@ -1,7 +1,8 @@
 /** The cells of the matrix: how each row is played on an object in each state, and what must come out. */
 import type { SeatId } from '@/game/types';
-import { Bench, HELP, Model, STATES, card, differ, instant, read, type Made, type State, type Table } from './board';
-import { SOURCE_ROWS, fours, type SourceRow } from './sources';
+import { Bench, HELP, behind, Model, STATES, card, differ, instant, read, type Made, type State, type Table } from './board';
+import { SOURCE_ROWS, fours, marks, type SourceRow } from './sources';
+import { DEEDS, RELIC, SPELL_DEEDS, SPELL_STATES, YARD_DEEDS, YARD_STATES, type Deed } from './whole';
 import { CUB, GEAR, OBJECT_ROWS, PLAYER_ROWS, type EffectRow, type PlayerRow } from './effects';
 
 export interface Cell { id: string; group: string; row: string; state: string; /** Why it makes no sense. */ na?: string; off: string[]; text: string }
@@ -13,15 +14,19 @@ const subject = (abilities: unknown[] = []): Made => card('Subject', 'Creature â
 const STRUCK: State[] = ['came back', 'phased out', 'its player left'];
 const TARGET = { quantifier: 'target', noun: 'permanent', types: ['Creature'], notSubtypes: ['Cub'] };
 
-export function cell(group: string, row: string, state: string, play: () => { off: string[]; na?: string }): Cell {
+/** A cell that has not been played yet. */
+export interface Todo { id: string; group: string; row: string; state: string; play: () => Cell }
+export function cell(group: string, row: string, state: string, play: () => { off: string[]; na?: string }): Todo {
   const id = `${group}/${row}/${state}`;
+  return { id, group, row, state, play: () => {
   try { const { got, text } = quiet(play); return { id, group, row, state, off: got.off, ...(got.na ? { na: got.na } : {}), text }; } catch (e) { return { id, group, row, state, off: [`threw: ${(e as Error).message}`], text: String((e as Error).stack) }; }
+  } };
 }
 const label = (r: { kind: string; as?: string }) => `${r.kind}${r.as ? ` (${r.as})` : ''}`;
 const seatsWith = (mine: string[] | undefined, me: SeatId, hand?: string[]) => [0, 1, 2].map((s) => ({ ...(mine && s === me ? { battlefield: mine } : {}), ...(hand ? { hand } : {}) }));
 
 /** The object of Opp is the target of your spell. */
-function onTarget(r: EffectRow, state: State): Cell {
+function onTarget(r: EffectRow, state: State): Todo {
   return cell('effect on a target', label(r), state, () => {
     const why = r.skip?.[state] ?? r.skip?.['*'] ?? r.skip?.['*target'];
     if (why) return { off: [], na: why };
@@ -38,7 +43,7 @@ function onTarget(r: EffectRow, state: State): Cell {
   });
 }
 /** The object of Opp does it to itself, with an ability. */
-function onItself(r: EffectRow, state: State): Cell {
+function onItself(r: EffectRow, state: State): Todo {
   return cell('effect on its own source', label(r), state, () => {
     const why = r.self === false ? 'said of a target' : r.skip?.[state] ?? r.skip?.['*'];
     if (why) return { off: [], na: why };
@@ -66,7 +71,7 @@ function told(b: Bench, seats: number[]): string[] {
   return JSON.stringify(order) === JSON.stringify(want) ? [] : [`asked in the order ${order.join()} and not ${want.join()} (101.4)`];
 }
 /** Your spell, for players. */
-function onPlayers(r: PlayerRow, who: string, state: 'three players' | 'four players' | 'one of them left' | 'cast from a graveyard' | "cast from an opponent's graveyard" | 'copied'): Cell {
+function onPlayers(r: PlayerRow, who: string, state: 'three players' | 'four players' | 'one of them left' | 'cast from a graveyard' | "cast from an opponent's graveyard" | 'copied'): Todo {
   return cell('effect on players', `${label(r)}: ${who}`, state, () => {
     const four = state === 'four players' ? 4 : 3;
     const act = instant('Act', ...r.effects(who)), b = new Bench(`${label(r)} ${who} / ${state}`, subject(), state === 'four players' ? 'four players' : 'plain', 1, Array.from({ length: four }, () => (r.hand ? { hand: r.hand } : {})), [act, TWICE, LICENSE, LEND]);
@@ -97,7 +102,7 @@ const LICENSE = card('License', 'Enchantment', {}, ['graveyard'].map((zone) => (
 /** Lets its controller cast from anybody's graveyard this turn (an ability resolving, 601.3b). */
 const LEND = instant('Lend', { kind: 'may_play', who: 'you', what: { quantifier: 'target', noun: 'card', zone: 'graveyard' }, mode: 'cast', until: 'end_of_turn' });
 /** An ability of a permanent of Opp in each state, for its controller's opponents. */
-function fromSource(r: PlayerRow, state: State): Cell {
+function fromSource(r: PlayerRow, state: State): Todo {
   return cell('effect of a source', `${label(r)}: each_opponent`, state, () => {
     if (r.kind === 'lose_game') return { off: [], na: 'the game ends' };
     const four = state === 'four players' ? 4 : 3, me = 1;
@@ -120,7 +125,7 @@ function fromSource(r: PlayerRow, state: State): Cell {
 void HELP;
 const DORMANT: State[] = ['face down', 'no abilities', 'phased out', 'its player left'];
 /** A permanent of Opp with this ability, in each state, and the event it is about. */
-function onSource(r: SourceRow, state: State): Cell {
+function onSource(r: SourceRow, state: State): Todo {
   return cell(r.group, label(r), state, () => {
     const but = r.but?.[state];
     if (typeof but === 'object') return { off: [], na: but.na };
@@ -135,8 +140,9 @@ function onSource(r: SourceRow, state: State): Cell {
     if (state === 'phased out' || state === 'its player left') b.strike(state);
     b.settle();
     const dormant = DORMANT.includes(state);
+    const was = r.see === marks ? marks(b) : '';
     let got: unknown;
-    try { r.does?.(b); b.settle(); b.replies(); got = r.see(b); } catch (e) { got = `threw: ${(e as Error).message}`; }
+    try { r.does?.(b); b.settle(); b.replies(); got = r.see(b); if (was) got = String(got).split('/').map((n, i) => Number(n) - Number(was.split('/')[i])).join('/'); } catch (e) { got = `threw: ${(e as Error).message}`; }
     let want: unknown = but ?? (dormant ? r.off : r.on);
     if (state === 'four players' && typeof want === 'string' && /^\d+\/\d+\/\d+$/.test(want)) want = fours(want);
     // (What can't even be tried, its source not being there: nothing came of it.)
@@ -144,13 +150,128 @@ function onSource(r: SourceRow, state: State): Cell {
     return { off: [...(got === want ? [] : [`should be ${JSON.stringify(want)}, is ${JSON.stringify(got)}`]), ...wrong(b).filter((x) => !(dormant && x.startsWith('# SCRIPT')))] };
   });
 }
-export function effectCells(): (() => Cell)[] {
-  const out: (() => Cell)[] = [];
-  for (const r of OBJECT_ROWS) for (const s of STATES) { out.push(() => onTarget(r, s), () => onItself(r, s)); }
+/**
+ * The object an event was about, remembered: an ability of You that triggers on the object of Opp in each state and does something
+ * with "it" (its power, its controller, itself). What it was as it left counts (608.2h, 603.10a), not its card.
+ */
+const ABOUT: { kind: string; effects: object[]; want: (m: Model, x: Table['field'][string], me: number, gone: boolean) => void }[] = [
+  { kind: 'its power', effects: [{ kind: 'gain_life', who: 'you', amount: { stat: 'power', of: { quantifier: 'that' } } }], want: (m, x, me) => m.gain(me as SeatId, Number(x.pt.split('/')[0])) },
+  { kind: 'its toughness', effects: [{ kind: 'gain_life', who: 'you', amount: { stat: 'toughness', of: { quantifier: 'that' } } }], want: (m, x, me) => m.gain(me as SeatId, Number(x.pt.split('/')[1])) },
+  { kind: 'its mana value', effects: [{ kind: 'gain_life', who: 'you', amount: { stat: 'mana_value', of: { quantifier: 'that' } } }], want: (m, x, me) => m.gain(me as SeatId, x.faceDown ? 0 : x.name === 'Subject' && x.card.includes(' // ') ? 1 : 3) },
+  { kind: 'counters on it', effects: [{ kind: 'gain_life', who: 'you', amount: { counters: '+1/+1', on: { quantifier: 'that' } } }], want: (m, x, me) => m.gain(me as SeatId, x.counters['+1/+1'] ?? 0) },
+  { kind: 'its controller', effects: [{ kind: 'lose_life', who: 'its_controller', amount: 5 }], want: (m, x) => m.gain(x.seat, -5) },
+  { kind: 'its owner', effects: [{ kind: 'lose_life', who: 'its_owner', amount: 5 }], want: (m, x) => m.gain(x.owner, -5) },
+  { kind: 'if it is green', effects: [{ kind: 'if', condition: { kind: 'that_is', what: { quantifier: 'a', colors: ['green'] } }, then: [{ kind: 'gain_life', who: 'you', amount: 9 }] }], want: (m, x, me) => { if (x.colors.includes('G')) m.gain(me as SeatId, 9); } },
+  { kind: 'a token copy of it', effects: [{ kind: 'create_token', who: 'you', amount: 1, token: { name: 'copy', types: [], copyOf: { quantifier: 'that' } } }], want: (m, x, me) => m.fresh(x.name, x.faceDown ? '2/2' : '3/3', me as SeatId) },
+];
+const LEAVING: { kind: string; on: object; do: object[]; to: 'graveyard' | 'exile' | 'hand' | null }[] = [
+  { kind: 'died', on: { on: 'dies', what: { quantifier: 'a', types: ['Creature'], subtypes: undefined } }, do: [{ kind: 'destroy', what: { quantifier: 'target', noun: 'permanent' } }], to: 'graveyard' },
+  { kind: 'left', on: { on: 'leaves', what: { quantifier: 'a', types: ['Creature'] } }, do: [{ kind: 'bounce', what: { quantifier: 'target', noun: 'permanent' }, to: 'hand' }], to: 'hand' },
+  { kind: 'became tapped', on: { on: 'becomes_tapped', what: { quantifier: 'a', types: ['Creature'] } }, do: [{ kind: 'tap', what: { quantifier: 'target', noun: 'permanent' } }], to: null },
+];
+/** `then`: what happens to it while the ability waits. */
+function about(a: (typeof ABOUT)[number], l: (typeof LEAVING)[number], state: State, then: 'nothing' | 'it dies' | 'it is blinked' = 'nothing'): Todo {
+  return cell('the object of an event', `${l.kind}: ${a.kind}${then === 'nothing' ? '' : `, but ${then}`}`, state, () => {
+    if (STRUCK.includes(state) && state !== 'came back') return { off: [], na: 'the event can\'t be about it' };
+    const ear = card('Ear', 'Enchantment', { manaCost: '{1}', manaValue: 1 }, [{ kind: 'triggered', event: l.on, effects: a.effects }]);
+    const b = new Bench(`${l.kind} ${a.kind} / ${state} / ${then}`, subject(), state, 1, [{ battlefield: ['Ear'] }], [CUB, GEAR, ear]);
+    b.extra = [CUB, GEAR, ear];
+    // (The blink is a leaving itself, 603.6c: what it set off is done before the event looked at.)
+    if (state === 'came back') { b.strike(state); b.settle(); b.replies(); }
+    b.setup({ type: 'counter', seat: 1, iid: b.it, kind: '+1/+1', delta: 2 });
+    b.replies();
+    // (What it is right before the event; a token copy of it has no counters, 707.2.)
+    const was = read(b).field[b.it];
+    b.does(2, l.do, b.it);
+    if (then === 'it dies') b.does(2, [{ kind: 'destroy', what: { quantifier: 'target', noun: 'permanent' } }], b.it);
+    if (then === 'it is blinked') b.quick('Blink', 2);
+    const before = clean(read(b)), want = Model.of(before);
+    a.want(want, was, 0, !!l.to);
+    b.settle(); b.replies();
+    return { off: [...differ(want.t, clean(read(b, want.t))), ...wrong(b)] };
+  });
+}
+/** An ability of a permanent of Opp in each state does something to the game (or to a player, a library, a spell). */
+function deed(r: Deed, state: State): Todo {
+  return cell('what a source does', label(r), state, () => {
+    const but = r.but?.[state] as { na?: string } | undefined;
+    if (but && typeof but === 'object') return { off: [], na: but.na! };
+    const cards = [CUB, GEAR, ...(r.cards ?? [])];
+    const b = new Bench(`${label(r)} / ${state}`, subject([{ kind: 'activated', costs: [], effects: r.effects, isManaAbility: false }]), state, 1, [0, 1, 2].map((s) => ({ ...(r.more?.[s] ?? {}) })), cards);
+    b.extra = [...cards];
+    r.first?.(b);
+    b.prio(1);
+    const took = b.act({ kind: 'activate', seat: 1, iid: b.it, index: 1, pay: { self: true }, ...(state === 'other face' ? { face: 1 } : {}) }, 'activates it');
+    b.replies();
+    if (state === 'no abilities' || state === 'face down') return { off: took ? ['an ability it doesn\'t have could be activated'] : [] }; if (!took) return { off: ['the ability was refused'] };
+    b.strike(state);
+    r.hands?.(b);
+    if (took) b.resolve();
+    b.replies();
+    const got = r.see(b), none = !took || state === 'its player left', want = but ?? (none ? r.off : r.on);
+    return { off: [...(got === want ? [] : [`should be ${JSON.stringify(want)}, is ${JSON.stringify(got)}`]), ...wrong(b).filter((x) => !(none && x.startsWith('# SCRIPT')))] };
+  });
+}
+/** Your spell does something to a spell of Opp that would gain its controller 1 life. */
+function onSpell(r: (typeof SPELL_DEEDS)[number], state: (typeof SPELL_STATES)[number]): Todo {
+  return cell('effect on a spell', r.kind, state, () => {
+    const song = instant('Song', { kind: 'gain_life', who: 'you', amount: 1 }), act = instant('Act', ...r.effects({ quantifier: 'target', noun: 'spell' })), cards = [song, act, TWICE, LEND];
+    const b = new Bench(`${r.kind} a spell / ${state}`, subject(), 'plain', 1, [{}], cards);
+    b.extra = cards;
+    const theirs = state === "somebody else's card", grave = theirs || state === 'cast from a graveyard', owner = (theirs ? 2 : 1) as SeatId;
+    const id = b.give('Song', 1, grave ? 'graveyard' : 'hand', owner);
+    if (grave) { b.give('Lend', 1); b.prio(1); b.choose(1, 'Song'); b.put('Lend', 1, {}, { pay: 'self' }); b.resolve(); b.sweep('Lend'); }
+    b.prio(1);
+    if (!b.put(id, 1, {}, { pay: 'self' })) return { off: ['the spell was refused'] };
+    if (state === 'a copy') { b.quick('Twice', 1, 'Song'); }
+    b.give('Act', 0); b.prio(0);
+    const copy = b.snap!.stack.items.at(-1)!;
+    b.choose(0, state === 'a copy' ? copy.id : 'Song');
+    if (!b.put('Act', 0, {}, { pay: 'self' })) return { off: ['Act was refused'] };
+    if (state === 'gone before') { b.does(2, [{ kind: 'counter_spell', what: { quantifier: 'target', noun: 'spell' } }], id); }
+    if (state === 'its player left') { b.act({ kind: 'by_hand', seat: 0, events: [{ type: 'player_lost', seat: 1, reason: 'conceded' as never }] }, 'loses the game'); b.replies(); }
+    b.settle(); b.replies();
+    const gone = state === 'gone before', left = state === 'its player left', made = r.kind === 'copy_spell';
+    const life = `${b.life(0)}/${left ? 40 : b.life(1)}`;
+    const want = gone || left ? '40/40' : made ? (state === 'a copy' ? '41/42' : '41/41') : state === 'a copy' ? '40/41' : '40/40';
+    const seatOf = ['You', 'Opp', 'Cara'][owner];
+    // (A copy is gone, 707.10a; its card, when it isn't the one dealt with, resolves into its owner's graveyard, 608.2n.)
+    const at = left ? 'nowhere' : `${seatOf} ${gone || made || state === 'a copy' ? 'graveyard' : r.to}`, where = String(b.where('Song') ?? 'nowhere');
+    return { off: [...(life === want ? [] : [`life should be ${want}, is ${life}`]), ...(left || where === at ? [] : [`its card should be in ${at}, is in ${where}`]), ...wrong(b)] };
+  });
+}
+/** Your spell does something to a card in a graveyard. */
+function inYard(r: (typeof YARD_DEEDS)[number], state: (typeof YARD_STATES)[number]): Todo {
+  return cell('effect on a card in a graveyard', label(r), state, () => {
+    const two = state === 'two faces', relic = two ? behind(RELIC) : RELIC;
+    const act = instant('Act', ...r.effects({ quantifier: 'target', noun: 'card', zone: 'graveyard' })), cards = [relic, act];
+    const b = new Bench(`${label(r)} / ${state}`, subject(), state === 'four players' ? 'four players' : 'plain', 1, [{}], cards);
+    b.extra = cards;
+    const owner = (state === 'your own' || two ? 0 : 1) as SeatId, name = b.name(b.give(relic.def.name, owner, 'graveyard'));
+    const id = b.t.players[owner].zones.graveyard.at(-1)!;
+    b.give('Act', 0); b.prio(0); b.choose(0, id).choose(0, name).yes(0);
+    if (!b.put('Act', 0, {}, { pay: 'self' })) return { off: ['Act was refused'] };
+    if (state === 'left and came back') b.does(2, [{ kind: 'exile', what: { quantifier: 'target', noun: 'card', zone: 'graveyard' } }, { kind: 'move', what: { quantifier: 'that' }, from: 'exile', to: 'graveyard' }], id);
+    if (state === 'its owner left') { b.act({ kind: 'by_hand', seat: 0, events: [{ type: 'player_lost', seat: 1, reason: 'conceded' as never }] }, 'loses the game'); b.replies(); }
+    b.yes(0); b.settle(); b.replies();
+    const seats = ['You', 'Opp', 'Cara', 'Dani'], at = r.at === 'battlefield' ? 'You battlefield' : `${seats[owner]} ${r.at}`;
+    const want = state === 'left and came back' ? `${seats[owner]} graveyard` : at, got = b.perms(name).some((i) => b.t.cards[i].controller === 0) ? 'You battlefield' : String(b.where(name) ?? 'nowhere');
+    if (state === 'its owner left') return { off: wrong(b) };
+    const now = got === 'You battlefield' ? b.pt(name) : null, size = two ? '1/1' : '2/5';
+    return { off: [...(got === want ? [] : [`should be in ${want}, is in ${got}`]), ...(now && now !== size ? [`should be ${size}, is ${now}`] : []), ...wrong(b)] };
+  });
+}
+export function allCells(): Todo[] {
+  const out: Todo[] = [];
+  for (const r of OBJECT_ROWS) for (const s of STATES) { out.push(onTarget(r, s), onItself(r, s)); }
   for (const r of PLAYER_ROWS) {
-    for (const who of ['target_opponent', 'each_opponent', 'each_player']) for (const st of ['three players', 'four players', 'one of them left', 'cast from a graveyard', "cast from an opponent's graveyard", 'copied'] as const) out.push(() => onPlayers(r, who, st));
-    for (const s of STATES) out.push(() => fromSource(r, s));
+    for (const who of ['target_opponent', 'each_opponent', 'each_player']) for (const st of ['three players', 'four players', 'one of them left', 'cast from a graveyard', "cast from an opponent's graveyard", 'copied'] as const) out.push(onPlayers(r, who, st));
+    for (const s of STATES) out.push(fromSource(r, s));
   }
-  for (const r of SOURCE_ROWS) for (const s of STATES) out.push(() => onSource(r, s));
+  for (const a of ABOUT) for (const l of LEAVING) for (const s of STATES) { out.push(about(a, l, s)); if (!l.to) out.push(about(a, l, s, 'it dies'), about(a, l, s, 'it is blinked')); }
+  for (const r of DEEDS) for (const s of STATES) out.push(deed(r, s));
+  for (const r of SPELL_DEEDS) for (const s of SPELL_STATES) out.push(onSpell(r, s));
+  for (const r of YARD_DEEDS) for (const s of YARD_STATES) out.push(inYard(r, s));
+  for (const r of SOURCE_ROWS) for (const s of STATES) out.push(onSource(r, s));
   return out;
 }

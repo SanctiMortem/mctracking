@@ -16,8 +16,8 @@ describe('paying mana', () => {
   it('a 4-drop with 2 floating and lands: tap two Forests, the pool pays {2}{G}{G}', () => {
     const g = new LiveTable(CARDS, [['Treasure Pair', 'Big Beast', 'Forest', 'Forest', 'Forest']]).put(0, 'Forest', 'Forest', 'Forest').act({ kind: 'start' });
     g.act({ kind: 'cast', seat: 0, iid: g.hand('Treasure Pair') }).act({ kind: 'pass', seat: 0 });
-    g.act({ kind: 'activate_many', seat: 0, iids: g.field('Treasure'), index: 0 });
-    expect(g.snap.pool?.['0']).toEqual({ any: 2 });
+    g.act({ kind: 'activate_many', seat: 0, iids: g.field('Treasure'), index: 0 }).act({ kind: 'answer', seat: 0, answer: [0, 0, 1, 0, 1] });
+    expect(g.snap.pool?.['0']).toEqual({ B: 1, G: 1 });
     const [f1, f2, f3] = g.field('Forest');
     g.act({ kind: 'cast', seat: 0, iid: g.hand('Big Beast'), pay: { sources: [{ iid: f1, index: 0 }, { iid: f2, index: 0 }] } });
     expect(g.stackNames()).toEqual(['Big Beast']);

@@ -28,7 +28,7 @@ import { altCosts, emergeChoices, paidWithLife, type AltCost } from '@/rules/eng
 import { withGrantedAbilities } from '@/rules/engine/statics';
 import { keywordLabel, withAllGranted } from '@/rules/engine/keywordAbilities';
 import { doorLocked, halvesOf, isModalDfc, isOmen, layoutOf, ownTypeLine } from '@/rules/engine/halves';
-import { isPrepared, prepareSpellOf } from '@/rules/engine/prepared';
+import { isPrepared, preparedHost, prepareSpellOf } from '@/rules/engine/prepared';
 import { costTotal, manaFromEffects, manaOptions, parseCost, payFromPool, poolOf, payLots, poolText, poolTotal, poolUnits, suggestSources, unitsOf, withSnow, type CostParts, type ManaKey, type ManaSource } from '@/rules/engine/mana';
 import { costChoiceOf, modalCostsOf, modeExtras, optionalCosts, optionalExtras, optionalInfo, spellCost, spellPart, unlockCost, type CostChoice, type ExtraCost, type ModalCosts, type OptionalCost, type TargetTax } from '@/rules/engine/costs';
 
@@ -856,6 +856,16 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     // A permission that holds only some turns, and not now: shown greyed, with what it waits for.
     const waits = !grant && card && !s.stuck ? (s.overlay.mayPlay ?? []).find((m) => m.seat === SEAT && m.when !== undefined && m.iids.includes(iid)) : undefined;
     if (waits) { const why = onlyIfText(waits.when!); return [{ label: tw(waits.mode === 'play' ? 'mayPlay.playIt' : 'mayPlay.castIt'), hint: why, disabled: why, onPress: () => {} }]; }
+    // 723.3c: the copy of a prepared permanent's prepare spell, on the permanent and on the copy in exile alike.
+    const castPrepared = (host: string): CardAction[] => {
+      const h = g.state.cards[host];
+      const spell = h && h.controller === SEAT && !h.faceDown && isPrepared(h) ? prepareSpellOf(g.state.defs[h.copyOf ?? h.defId]) : null;
+      if (!spell) return [];
+      const off = timingProblem({ table: g.state, overlay: s.overlay }, { stack: s.stack, pending: s.pending, cleanupAgain: s.cleanupAgain }, catalog.behaviourOf, SEAT, host, { kind: 'cast', typeLine: spell.typeLine, half: 1 }) ?? undefined;
+      return [{ label: `Cast ${spell.name}`, hint: off ?? `${spell.manaCost} · its prepare spell (it stops being prepared)`, disabled: off, onPress: () => { castOrActivate({ kind: 'cast', iid: host, alt: { alt: 'other', label: spell.name, mana: spell.manaCost || '{0}', costs: [] } }); } }];
+    };
+    const host = preparedHost(card);
+    if (host) return s.stuck ? [] : castPrepared(host);
     if (!card || (card.controller !== SEAT && !grant) || s.stuck) return [];
     // An emblem (114) isn't a card: it can't be cast, played or activated.
     if (/^Emblem\b/.test(g.state.defs[card.defId]?.typeLine ?? '')) return [];
@@ -1004,12 +1014,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       });
     }
     // A Room's locked doors (709.5e): unlock one by paying its mana cost, as a sorcery; no stack.
-    // 723.3c: a prepared permanent: its controller may cast a copy of its prepare spell.
-    const prep = zone === 'battlefield' && !card.faceDown && isPrepared(card) ? prepareSpellOf(g.state.defs[card.copyOf ?? card.defId]) : null;
-    if (prep && !onStack) {
-      const d = whenOf({ kind: 'cast', typeLine: prep.typeLine, half: 1 });
-      out.push({ label: `Cast ${prep.name}`, hint: d ?? `${prep.manaCost} · its prepare spell (it stops being prepared)`, disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid, alt: { alt: 'other', label: prep.name, mana: prep.manaCost || '{0}', costs: [] } }); } });
-    }
+    if (zone === 'battlefield' && !onStack) out.push(...castPrepared(iid));
     if (zone === 'battlefield' && !card.faceDown && layoutOf(def) === 'room') {
       const halves = halvesOf(def)!;
       const main = g.state.step === undefined || g.state.step === 'main1' || g.state.step === 'main2';
