@@ -1269,6 +1269,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
    * Without `ctx.boardSoFar` (a bare call) they stay as the resolution found them.
    */
   const table0 = table;
+  const chars0 = ctx.charsOf;
+  /** 608.2b: whose a target was as this began to resolve: that says which player's target it is, whoever got it since. */
+  const aimedUnder = (iid: string): SeatId | undefined => chars0?.(iid)?.controller ?? table0.cards[iid]?.controller;
   let done: { table: number; overlay: number; game: number } = { table: 0, overlay: 0, game: 0 };
   /** An event the board already holds was changed: it has to be worked out again. */
   let stale = false;
@@ -2136,14 +2139,14 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       // Inside "for each opponent, … up to one target … that player controls": that player's one, of the targets chosen for the loop.
       if (i < 0 && loopTargets) {
         const { slot, seat } = loopTargets;
-        return (legal[slot] ?? []).flatMap((t) => ('iid' in t && table.cards[t.iid] && zoneNow(t.iid) !== 'gone' && controllerNow(t.iid) === seat ? [t.iid] : []));
+        return (legal[slot] ?? []).flatMap((t) => ('iid' in t && table.cards[t.iid] && zoneNow(t.iid) !== 'gone' && aimedUnder(t.iid) === seat ? [t.iid] : []));
       }
       // A target inside "for each …" / "you may …": chosen per part, which the stack doesn't hold yet.
       if (i < 0) return null;
       const picked = (legal[`t${i}`] ?? []).flatMap((t) => ('iid' in t && table.cards[t.iid] && zoneNow(t.iid) !== 'gone' ? [t.iid] : []));
       // Inside "for each opponent, … target … that player controls": this player's own (one each, unless it says more).
       if (eachPlayerNow === undefined) return picked;
-      return picked.filter((x) => (spec.owner === 'that_player' ? table.cards[x].owner : controllerNow(x)) === eachPlayerNow).slice(0, typeof spec.count === 'number' ? spec.count : 1);
+      return picked.filter((x) => (spec.owner === 'that_player' ? table.cards[x].owner : aimedUnder(x)) === eachPlayerNow).slice(0, typeof spec.count === 'number' ? spec.count : 1);
     }
     // "Exile this" on an instant or sorcery: the spell's own card, wherever it waits while on the stack.
     if (spec.quantifier === 'this' && item.kind === 'spell' && !spec.zone && item.source.iid && table.cards[item.source.iid] && zoneNow(item.source.iid) !== 'battlefield' && zoneNow(item.source.iid) !== 'gone') return [item.source.iid];

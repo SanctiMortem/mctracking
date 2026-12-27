@@ -288,6 +288,31 @@ describe('sites of the same shape the sweep had not played', () => {
     const s = cast(rite([steal, { kind: 'rule', rule: { kind: 'cant', what: that, action: 'untap' }, duration: 'until_controllers_next_untap' }], { seats: [{}, { battlefield: ['Lab Ox'] }] }), 'Lab Ox');
     expect(s.snap.overlay.effects.filter((e: Any) => e.kind === 'rule').map((e: Any) => e.by)).toEqual([0]);
   });
+  it('each player\'s own target is still that player\'s after a control change (608.2b)', () => {
+    const s = rite([steal, { kind: 'for_each', of: 'each_opponent', effects: [destroy({ quantifier: 'target', types: ['creature'], controller: 'that_player' })] }], { seats: [{}, { battlefield: ['Lab Ox'] }, { battlefield: ['Lab Bear'] }] });
+    s.prio(0); s.choose(0, 'Lab Ox'); s.choose(0, 'Lab Ox', 'Lab Bear');
+    cast(s);
+    expect([names(s, 1, 'graveyard'), names(s, 2, 'graveyard')]).toEqual([['Lab Ox'], ['Lab Bear']]);
+  });
+  it('a token enters attacking: a planeswalker that is yours by now is not offered (508.4)', () => {
+    const horn = made('Try Horn', 'Artifact', [{ kind: 'activated', costs: [{ kind: 'mana', mana: '{1}' }], effects: [{ kind: 'gain_control', what: { quantifier: 'target', types: ['planeswalker'] }, duration: 'permanent' }, { kind: 'create_token', who: 'you', amount: 1, token: { ...goblins().token, tapped: true, attacking: true } }] }]);
+    const s = rite(null, { made: [...horn.made, card('Try Walker', 'Legendary Planeswalker — Try', { loyalty: '3' })], behaviours: horn.behaviours, seats: [{ battlefield: ['Lab Ox', 'Try Horn'] }, { battlefield: ['Try Walker'] }] });
+    const w = s.one('Try Walker');
+    s.t = { ...s.t, cards: { ...s.t.cards, [w]: { ...s.t.cards[w], counters: { loyalty: 3 } } } };
+    s.attacks(['Lab Ox'], 1); s.activate('Try Horn', 0, 0, { at: 'Try Walker' }); s.all_();
+    expect([s.t.cards[w].controller, s.asks.filter((a: Any) => /attacking/.test(a.text)).map((a: Any) => a.offers)]).toEqual([0, [expect.not.arrayContaining(['Try Walker'])]]);
+  });
+  it('explore: whoever controls them by now says the order', () => {
+    const s = cast(rite([steal, { kind: 'keyword_action', name: 'explore', what: E('each', { controller: 'you' }) }], { seats: [{ battlefield: ['Lab Bear'] }, { battlefield: ['Lab Ox'] }] }), 'Lab Ox');
+    expect(s.asks.filter((a: Any) => a.kind === 'order_items').map((a: Any) => [a.seat, a.offers.length])).toEqual([[0, 2]]);
+  });
+  it('"keep creatures with total power 3 or less" adds up the power they have by now', () => {
+    const s = rite([counters(E(), 1), { kind: 'sacrifice_rest', who: 'you', among: E('each'), keep: [{ quantifier: 'any_number', types: ['creature'], totalPower: { op: '<=', value: 3 } }] }], { seats: [{ battlefield: ['Lab Ox', 'Lab Bear'] }] });
+    const powers: number[][] = [], act = s.act.bind(s);
+    s.act = (...a: Any[]) => { const ok = act(...a); if (s.question?.total) powers.push((Object.values(s.question.total.of) as number[]).sort()); return ok; };
+    cast(s);
+    expect(powers[0]).toEqual([3, 4]);
+  });
   it('a question says the number as it is by then', () => {
     const s = cast(rite([{ kind: 'lose_life', who: 'you', amount: 10 }, { kind: 'may', who: 'you', effects: [gain({ ref: 'life_total', of: 'you' })] }]));
     expect([s.asks[0]?.text, s.life(0)]).toEqual([expect.not.stringContaining('40'), 60]);
@@ -309,7 +334,7 @@ describe('one board for the whole resolution', () => {
     expect(bad).toEqual([]);
   });
   it('the board from before is read only for ids and for what a library held', () => {
-    expect(inside('stack/resolve.ts').filter((l) => /\btable0\b/.test(l) && !/nextIid|const table0 = |const cameTo = |let sim: |table0\.cards\[x\] \? null : made/.test(l))).toEqual([]);
+    expect(inside('stack/resolve.ts').filter((l) => /\btable0\b/.test(l) && !/nextIid|const table0 = |const cameTo = |const aimedUnder = |let sim: |table0\.cards\[x\] \? null : made/.test(l))).toEqual([]);
   });
   it('every word of a filter is either judged or listed as not about one object, never both', () => {
     const src = lines('stack/resolve.ts').join('\n');
