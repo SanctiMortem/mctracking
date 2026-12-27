@@ -51,6 +51,7 @@ import { askKey, colourAsk, costsParam, doing, type Ask, type AskData, type Effe
 import { BUDGET, EngineStuck, tick } from '../engine/budget';
 import { canPayRest as canPayParts, energyOf, isEnergy } from '../engine/payable';
 import { follows, givesOf, type Frame } from './follows';
+import { asksAnyway, skipped } from '../engine/asks';
 import { exiledAnywhere, offStackRule } from '../engine/altCosts';
 import { AGE, mark, PART, startsEvent, STEP, unmark, verbOf, verbsIn } from './parts';
 import { excessDamage, lifelinkGain } from '../engine/excess';
@@ -2455,7 +2456,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       const n = spec.countAmount !== undefined ? amount(spec.countAmount) : spec.count === 'X' ? amount('X') : spec.quantifier === 'any_number' ? among.length : spec.count ?? 1;
       if (n === null) return null;
       const min = optional || spec.quantifier === 'up_to' || spec.quantifier === 'any_number' ? 0 : Math.min(n, among.length);
-      if (n <= 0 || !among.length) return [];
+      // (Nothing in the graveyard fits: whether something in the hand does is not for the others to know.)
+      if (!among.length && !(spec.zones.includes('hand') && asksNone(spec, chooser))) return [];
+      if (n <= 0 && spec.quantifier !== 'any_number') return [];
       const wanted = specWords({ ...spec, countAmount: undefined, count: n });
       const a = ask({ kind: 'choose_objects', seat: chooser, among, min, max: Math.min(n, among.length), text: `${seatName(chooser)}: ${srcName} — ${verbWith(verb, wanted, n > 1)}`.replace(/ {2,}/g, ' '), ask: verbAsk(verb, effectNow, { ...spec, countAmount: undefined, count: n }, wanted, 'do', srcName) });
       return a === undefined ? null : (a as string[]).filter((x) => among.includes(x)).slice(0, n);
@@ -2476,13 +2479,17 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       // ("Sacrifice X lands": a count of X is the spell's X, 107.3.)
       const computed = spec.countAmount !== undefined ? amount(spec.countAmount) : spec.count === 'X' ? amount('X') : undefined;
       if (computed === null) return null;
-      const n = computed !== undefined ? Math.max(0, computed) : spec.quantifier === 'any_number' ? among.length : typeof spec.count === 'number' ? spec.count : 1;
+      /** Nothing in that hand fits, and it is asked all the same: the others can't tell. */
+      const none = zone === 'hand' && !among.length && asksNone(spec, chooser);
+      const n = computed !== undefined ? Math.max(0, computed) : spec.quantifier === 'any_number' ? Math.max(among.length, none ? 1 : 0) : typeof spec.count === 'number' ? spec.count : 1;
       if (n === 0) return [];
-      const min = optional || spec.quantifier === 'up_to' || spec.quantifier === 'any_number' ? 0 : Math.min(n, among.length);
+      /** They may choose none. (The words say so from the card, not from what the hand holds.) */
+      const free = optional || spec.quantifier === 'up_to' || spec.quantifier === 'any_number';
+      const min = free ? 0 : Math.min(n, among.length);
       // Nothing to choose: everything (701.21a: sacrifice what you can). Hidden zones always ask.
       // (The top card of a library is no choice either, and asking would show it: 406.3, 401.2.)
       if (among.length <= n && min === among.length && ((zone !== 'hand' && zone !== 'library') || (zone === 'library' && spec.position === 'top'))) { tellForced(chooser, among); return among; }
-      if (!among.length) return [];
+      if (!among.length && !none) return [];
       // "… with total mana value X or more" (collect evidence, 701.59a): a limit on the whole choice, shown as it is made.
       const tmvLimit = spec.totalManaValue ? amount(spec.totalManaValue.value) : undefined;
       if (tmvLimit === null) return null;
@@ -2492,8 +2499,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       const limitNow = spec.stat && typeof spec.stat.value !== 'number' ? amount(spec.stat.value) : null;
       const plainSpec: ObjectSpec = { ...spec, quantifier: 'a', count: undefined, countAmount: undefined, controller: (zone !== 'battlefield' || verb !== 'sacrifice') && chooser === me ? spec.controller : undefined, totalManaValue: undefined, ...(limitNow !== null ? { stat: { ...spec.stat!, value: limitNow } } : {}) };
       const one = n === 1 && spec.quantifier !== 'any_number';
-      const wanted = spec.oneOfEach && spec.anyTypes ? spec.anyTypes.map((t) => specWords({ ...plainSpec, anyTypes: undefined, oneOfEach: undefined, types: [t] })).map((w, k, all) => (k < all.length - 1 ? w.replace(/ from your hand$/, '') : w)).join(' and/or ') : `${one ? (min === 0 ? `up to one ${specWords(plainSpec).replace(/^an? /, '').replace(/^another /, 'other ')}` : specWords(plainSpec)) : `${spec.quantifier === 'any_number' ? 'any number of' : `${min === 0 ? 'up to ' : ''}${n}`} ${specWords(plainSpec, true)}`}${total ? ` with ${totalWords(total)}` : ''}`;
-      const a = ask({ kind: 'choose_objects', seat: chooser, among, min, max: n, ...(total ? { total } : {}), text: `${seatName(chooser)}: ${srcName} — ${verbWith(verb, wanted, n > 1)}`.replace(/ {2,}/g, ' '), ask: spec.oneOfEach || total ? undefined : verbAsk(verb, effectNow, { ...plainSpec, quantifier: spec.quantifier === 'any_number' ? 'any_number' : min === 0 ? 'up_to' : 'a', ...(n > 1 ? { count: n } : {}) }, verbWith(verb, wanted, n > 1).replace(/ {2,}/g, ' '), 'do', srcName) });
+      const loose = zone === 'hand' ? free : min === 0;
+      // ("Any number of" is the same words for one that fits as for five.)
+      const several = n > 1 || spec.quantifier === 'any_number';
+      const wanted = spec.oneOfEach && spec.anyTypes ? spec.anyTypes.map((t) => specWords({ ...plainSpec, anyTypes: undefined, oneOfEach: undefined, types: [t] })).map((w, k, all) => (k < all.length - 1 ? w.replace(/ from your hand$/, '') : w)).join(' and/or ') : `${one ? (loose ? `up to one ${specWords(plainSpec).replace(/^an? /, '').replace(/^another /, 'other ')}` : specWords(plainSpec)) : `${spec.quantifier === 'any_number' ? 'any number of' : `${loose ? 'up to ' : ''}${n}`} ${specWords(plainSpec, true)}`}${total ? ` with ${totalWords(total)}` : ''}`;
+      const a = ask({ kind: 'choose_objects', seat: chooser, among, min, max: n, ...(total ? { total } : {}), text: `${seatName(chooser)}: ${srcName} — ${verbWith(verb, wanted, several)}`.replace(/ {2,}/g, ' '), ask: spec.oneOfEach || total ? undefined : verbAsk(verb, effectNow, { ...plainSpec, quantifier: spec.quantifier === 'any_number' ? 'any_number' : loose ? 'up_to' : 'a', ...(several && spec.quantifier !== 'any_number' ? { count: n } : {}) }, verbWith(verb, wanted, several).replace(/ {2,}/g, ' '), 'do', srcName) });
       if (a === undefined) return null;
       const picked = (a as string[]).filter((x) => among.includes(x)).slice(0, n);
       // (Choosing none is always allowed: then it isn't done, 701.59a.)
@@ -3474,7 +3484,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (!spec?.quantifier || (x.kind === 'move' && !spec.zone && !x.from)) return false;
     const zone = spec.zone ?? (x.kind === 'return_from_graveyard' ? 'graveyard' : (x.kind === 'move' && x.from) || 'battlefield');
     // (How many cards a hand holds is everybody's to see, 402.3: from an empty one nothing can be chosen.)
-    if (zone === 'hand' && (spec.quantifier === 'a' || spec.quantifier === 'chosen')) return !table.players.some((p) => cardsIn(p.seat, 'hand').some((c) => fits(c, { quantifier: 'a', zone: 'hand', controller: spec.controller }, chooser) !== false));
+    // (A player who skips what they can't do isn't asked when no card in it fits, rules/engine/asks.ts.)
+    if (zone === 'hand' && (spec.quantifier === 'a' || spec.quantifier === 'chosen')) {
+      const whose = handsOf(spec, chooser);
+      return !whose.length || (skipped(table, [chooser, ...whose]) && !whose.some((s) => cardsIn(s, 'hand').some((c) => fits(c, { ...spec, quantifier: 'a', zone }, chooser) !== false)));
+    }
     // (A hand or a library is not everybody's to see: with nothing there that fits, it is asked all the same.)
     if (zone !== 'battlefield' && zone !== 'graveyard' && zone !== 'exile') return false;
     // (Every counter it asks for: "remove two counters" isn't done with one. "All" and "any number" need one.)
@@ -3489,6 +3503,13 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     const n = typeof spec.count === 'number' ? spec.count : 1;
     const there = zone === 'battlefield' ? table.players.flatMap((p) => p.zones.battlefield).filter((c) => zoneNow(c) === 'battlefield') : table.players.flatMap((p) => cardsIn(p.seat, zone));
     return there.filter((c) => !((spec.quantifier === 'another' || spec.notThis) && c === item.source.iid) && fits(c, { ...spec, quantifier: 'a', zone }, chooser) !== false && able(c)).length < n;
+  };
+  /** Whose hands it chooses from, those with a card in them. */
+  const handsOf = (spec: ObjectSpec, chooser: SeatId): SeatId[] => table.players.filter((p) => cardsIn(p.seat, 'hand').some((c) => fits(c, { quantifier: 'a', zone: 'hand', controller: spec.controller }, chooser) !== false)).map((p) => p.seat);
+  /** A choice from a hand that nothing there fits: asked all the same (rules/engine/asks.ts), unless everybody sees why not: no cards there. */
+  const asksNone = (spec: ObjectSpec, chooser: SeatId): boolean => {
+    const whose = handsOf(spec, chooser);
+    return whose.length > 0 && asksAnyway(table, [chooser, ...whose]);
   };
   // The goldfish (a solo table's dummy opponent) only takes damage and loses life: it has no hand, library or permanents.
   let effectKind = '';
@@ -4673,7 +4694,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const first = e.effects[0];
         // (Nor one of several things, when none of them can be done: "you may sacrifice an artifact or discard a card".)
         if (first && cantDo(e.effects, who[0], i)) {
-          if ('what' in first && typeof first.what === 'object' && first.what?.zone === 'hand' && impossible(first, who[0], i)) say(`${item.source.name}: that hand is empty, so there is nothing to choose`);
+          if ('what' in first && typeof first.what === 'object' && first.what?.zone === 'hand' && !handsOf(first.what, who[0]).length && impossible(first, who[0], i)) say(`${item.source.name}: that hand is empty, so there is nothing to choose`);
           tally.did = false; ifNot(e, i); return;
         }
         // "Put it on the bottom?": "it" named when it is one card everyone may see (revealed by this item, or in a public
@@ -4965,7 +4986,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const seenAll = !e.take && e.rest !== 'top_any_order' && cards.length > 0 && cards.every((x) => lookedAt.has(x));
         // Nothing to take and the rest go where their order doesn't matter (the hand, a graveyard, exile): no question
         // with nothing to choose (Risen Reef with a nonland on top); what happened is said, without naming the cards.
-        const plain = e.take && max === 0 && (e.rest === 'hand' || e.rest === 'graveyard' || e.rest === 'exile');
+        // (The others see whether it was asked: skipped only where the cards are shown to everybody, or by a player who chose so.)
+        const plain = e.take && max === 0 && (!!e.reveal || !asksAnyway(table, [seat])) && (e.rest === 'hand' || e.rest === 'graveyard' || e.rest === 'exile');
         const digSpec = (what: ObjectSpec) => { const w = { ...what, quantifier: 'a' as const, zone: undefined }; const v = w.stat && typeof w.stat.value !== 'number' ? amount_(w.stat.value) : null; const spec = v !== null && w.stat ? { ...w, stat: { ...w.stat, value: v } } : knownAmounts(w); return { en: specWords(spec), spec }; };
         // How what is taken arrives, when that isn't plainly face up and untapped.
         const how = e.take && e.take.to === 'battlefield' ? (e.take.faceDown ? (e.take.as === 'cloak' ? 'digCloak' : 'digFaceDown') : e.take.tapped ? 'digTapped' : '') : '';
@@ -5311,7 +5333,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           asParts[iid] = castAs(table, iid, (t) => !!fitsSpec(t, iid, { ...e.what, zone, stat: undefined, quantifier: 'a', noun: undefined }, seat, zoneNow), st && limit !== null ? (v) => compareNums(v, st.op, limit) : undefined);
           return asParts[iid].length > 0;
         }), zone as ZoneId);
-        if (!pool.length) return;
+        // (Nothing in the hand can be cast: asked all the same, unless the hand holds no other card.)
+        if (!pool.length && !(zone === 'hand' && !aimed && asksNone({ quantifier: 'a', zone: 'hand', controller: 'you' }, seat))) return;
         const a = ask({ kind: 'choose_objects', seat, among: pool, min: 0, max: 1, text: `${seatName(seat)}: cast one of these without paying its mana cost?`, ask: askKey('castOneFree'), casts: Object.fromEntries(pool.map((x) => [x, zone])) });
         if (a === undefined) return manual(`cast ${describeSpec(e.what)} without paying its mana cost`);
         for (const iid of (a as string[]).filter((x) => pool.includes(x)).slice(0, 1)) (out.casts ??= []).push({ seat, iid, info: { free: true, from: zone }, ...(st && limit !== null ? mostOf(st.op, limit) : {}), ...partsLeft(table, iid, asParts[iid]) });
@@ -5996,7 +6019,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           if (zone !== 'hand' && zone !== 'library') { manual('reveal it'); continue; }
           const pool = zone === 'hand' ? cardsIn(seat, 'hand') : library[seat].slice(0, top ? 1 : library[seat].length);
           const fit = pool.filter((x) => fitsSpec(table, x, { ...spec, anyOf: place ? undefined : spec.anyOf, zone, quantifier: 'a', controller: undefined, owner: undefined, noun: undefined, position: undefined }, seat, zoneNow, { chosen: chosenNow }));
-          if (!fit.length) { tally.did = false; thatIsNothing = true; continue; }
+          if (!fit.length && !(zone === 'hand' && pool.length && asksAnyway(table, [seat]))) { tally.did = false; thatIsNothing = true; continue; }
           const n = typeof spec.count === 'number' ? spec.count : 1;
           const a = fit.length <= n && zone === 'library' ? fit : ask({ kind: 'choose_objects', seat, among: fit, min: place ? Math.min(n, fit.length) : 0, max: n, reveal: true, text: `${seatName(seat)}: ${srcName} — reveal ${n === 1 ? 'a card' : `up to ${n} cards`}`, ask: askKey(n === 1 ? 'revealOne' : 'revealUpTo', { x: n }, { src: srcName }) });
           if (a === undefined) { manual('reveal a card'); continue; }

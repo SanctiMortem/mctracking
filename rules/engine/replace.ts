@@ -25,6 +25,7 @@ import type { Amount, CardBehaviour, Condition, Effect, ObjectSpec, ReplacementE
 import type { Continuous, OverlayEvent } from '../state/overlay';
 import { applyOverlay } from '../state/overlay';
 import { choiceOptions, optionSaid, type Answer, type Question } from '../stack/resolve';
+import { asksAnyway } from './asks';
 import { charsFor, type Chars } from './characteristics';
 import { evalAmount, evalCondition } from './conditions';
 import { cardFront } from './halves';
@@ -1504,13 +1505,13 @@ export function revealWords(spec: ObjectSpec, article = false): string {
  * those can be picked), and none is allowed. The picked card stays in hand; the caller makes the
  * 'reveal' event, which every phone sees for that moment. 'none': nothing fits; 'unasked': no one to ask.
  */
-export function revealFromHand(table: TableState, seat: SeatId, self: string, spec: ObjectSpec, why: string, none: string, about: { key: string; card: string }, ctx: Pick<ReplaceCtx, 'choose'>): string[] | 'none' | 'unasked' {
+export function revealFromHand(table: TableState, seat: SeatId, self: string, spec: ObjectSpec, why: string, none: string, about: { key: string; card: string }, ctx: Pick<ReplaceCtx, 'choose'>, /** A cost: what can't be paid isn't begun (118.3), so there is nothing to ask. */ cost = false): string[] | 'none' | 'unasked' {
   const among = (table.players[seat]?.zones.hand ?? []).filter((x) => {
     if (x === self) return false;
     const o = objInfo(table, x);
     return !!o && fitsObject({ ...spec, quantifier: 'a', count: undefined, zone: undefined, controller: undefined, owner: undefined, noun: spec.noun === 'card' ? undefined : spec.noun }, o, { controller: seat, sourceIid: self }) === true;
   });
-  if (!among.length) return 'none';
+  if (!among.length && !(!cost && (table.players[seat]?.zones.hand ?? []).some((x) => x !== self) && asksAnyway(table, [seat]))) return 'none';
   const a = ctx.choose?.({ kind: 'choose_objects', seat, among, min: 0, max: 1, none, reveal: true, text: `${table.players[seat]?.name}: reveal ${revealWords(spec, true)} from your hand ${why}?`, ask: askKey(about.key, { what: { en: revealWords(spec, true), spec: { ...spec, quantifier: 'a', zone: undefined, controller: undefined, owner: undefined, count: undefined } }, card: about.card }) });
   if (a === undefined) return 'unasked';
   return (a as string[]).filter((x) => among.includes(x)).slice(0, 1);

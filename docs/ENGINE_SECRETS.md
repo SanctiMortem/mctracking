@@ -30,7 +30,7 @@ A fourth check needs no second play: nothing that belongs to a card (name, cost,
 | What "look at the top N" found | `dig` | what lies hidden | **leak repaired**: the others read "none of them can be taken", or how many could be; a note said "nothing there could be put onto the battlefield" (401.2) |
 | What was drawn | the event `draw`, the memory's `draws`, `drawn` | what lies hidden | **leak repaired**: an emptied list went away as the drawn card was played |
 | Which card was chosen from a hand | `choose_objects`, `dig` | a private choice stays private | holds; discarded, played or revealed it is shown |
-| A hand's cards and their order | the view | what lies hidden | holds, but for "asked or not", below |
+| A hand's cards and their order | the view | what lies hidden | holds; a question nothing can answer is asked all the same, below |
 | What a face-down permanent is | the view, the memory of the turn | nothing is said beside a hidden card; a face-down permanent keeps its secret (`underFaceDown`) | **leak repaired**: a manifested or cloaked card's mana cost was in the memory of the turn (708.2) |
 | What a face-down spell or a card face down in exile is | the view | what lies hidden | holds |
 | The id of a card | the view | a test, `table.test.ts` | **leak repaired**: ids were dealt in the order of the deck list. A card put into a library gets a new id (400.7) |
@@ -41,11 +41,25 @@ A fourth check needs no second play: nothing that belongs to a card (name, cost,
 | Cards put on the bottom in a mulligan | table events | `hiddenInfo` tests | how many is public (103.5), which is not sent |
 | Triggers waiting, the engine's own replay state | `waiting`, `rolls`, `held`, `pay` | the view leaves them out | holds |
 
-## Known and left, for the owner
+## A question nobody can answer
 
-**A question that isn't asked** tells that nothing could be picked: nine kinds, from lands that reveal a card as they enter to "Hold when I could answer". The list, with what each costs to close, is with the owner. The check names each as "asked or not".
+**A question that isn't asked** used to tell that nothing in the hand fitted. Each player chooses what happens, in the pass sheet (27 December, the owner's decision):
 
-**Decided (27 December):** each player chooses: always be asked (the default, since hiding a hand is the rule here and it costs a tap every few games), or skip what they can't do. It is built after this branch. Miracle, opening hands and "Hold when I could answer" stay as they are.
+| Setting | What it does | What the others learn |
+|---|---|---|
+| **Always ask me** (how every game begins) | With nothing that fits the question comes all the same, in the same words, and "none" is the only answer | Nothing |
+| **Skip what I can't do** | No question, nor the "you may" before it | That there was nothing that fits |
+
+Why asking is the default: hiding a hand is the rule here, and it costs a tap every few games.
+
+- **Where:** `rules/engine/asks.ts` decides, for every such place: a card from a hand onto the battlefield, into exile or shown; a land that looks at the hand as it enters; a free cast from the hand; the top card looked at; a choice from another player's hand.
+- **Still not asked:** with no card in the hand at all (everybody sees that, 402.3), alone at a table, and a cost, which its player begins and can't begin without the card (118.3).
+- **Another player's hand:** skipped only when the one who chooses *and* the one whose hand it is both skip. A setting gives away nothing of anybody else's.
+- **Chosen during a question,** it counts from the next one (`skipAsksNext`): the answers of what is being done are counted by its questions.
+- **The computer** always is asked, and waits the same short time whatever it holds.
+- **An older app** has no such setting, is asked, and shows the question with only its "none" button. An older table server refuses the setting and changes nothing: the server goes first.
+
+**Left as they are, by the owner's choice:** a miracle (asked in neutral words), a card that may begin the game on the battlefield, and "Hold when I could answer", whose hint says what it tells.
 
 ## The id of a card
 

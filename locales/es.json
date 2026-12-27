@@ -1400,7 +1400,12 @@
       "endAlways": "Siempre",
       "endAlwaysHint": "Cada turno, hasta que lo apagues",
       "endOnceA11y": "Retener antes de que acabe el turno: una vez",
-      "endAlwaysA11y": "Retener antes de que acabe el turno: siempre"
+      "endAlwaysA11y": "Retener antes de que acabe el turno: siempre",
+      "asks": "Cuando nada en mi mano sirve",
+      "asksAlways": "Preguntarme siempre",
+      "asksAlwaysHint": "Un toque más de vez en cuando, y nadie sabe qué tienes",
+      "asksSkip": "Saltar lo que no puedo hacer",
+      "asksSkipHint": "Más rápido, pero los demás notan que no tienes nada que sirva"
     },
     "mayPlay": {
       "one_cast": "Puedes lanzar {{name}}",
@@ -2000,6 +2005,7 @@
       "table": "Mesa ⌄",
       "n": "Elige {{n}}",
       "range": "Elige de {{min}} a {{max}}",
+      "nothingFits": "No tienes nada que sirva. Los demás no lo ven",
       "atLeast": "Elige al menos {{n}}",
       "any": "Elige las que quieras",
       "upTo": "Elige hasta {{n}}",
