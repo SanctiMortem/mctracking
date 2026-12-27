@@ -530,7 +530,8 @@ export function objInfo(
     ...(c.goadedBy?.length ? { goaded: true } : {}), ...(c.chosen?.suspected ? { suspected: true } : {}), ...(c.chosen?.ringBearer ? { ringBearer: true } : {}), ...(c.chosen?.renowned ? { renowned: true } : {}), ...(c.monstrous ? { monstrous: true } : {}),
     isToken: c.isToken, tapped: c.tapped, commander: c.commander === true, faceDown: c.faceDown === true, counters: c.counters, colors: c.faceDown ? [] : room ? room.colors : backColors ?? d.colors ?? [],
     // 202.3a: an object with no mana cost has mana value 0 (a land whose card data gives no number).
-    ...(c.faceDown ? { manaValue: 0 } : room ? { manaValue: room.manaValue } : backValue !== null ? { manaValue: backValue } : typeof d.manaValue === 'number' ? { manaValue: d.manaValue } : !d.manaCost && !(face as { manaCost?: string | null } | undefined)?.manaCost ? { manaValue: 0 } : {}),
+    // 202.3: card data with a cost but no number (a commander taken from outside the decklist): worked out from the cost, never left unknown.
+    ...(c.faceDown ? { manaValue: 0 } : room ? { manaValue: room.manaValue } : backValue !== null ? { manaValue: backValue } : typeof d.manaValue === 'number' ? { manaValue: d.manaValue } : !d.manaCost && !(face as { manaCost?: string | null } | undefined)?.manaCost ? { manaValue: 0 } : { manaValue: halfManaValue(cardFront(d).manaCost ?? null) }),
     ...(c.faceDown ? {} : room ? { hasXInCost: false, manaCost: room.manaCost } : back ? { hasXInCost: false, manaCost: (isModalDfc(d) ? backCost : null) ?? '' } : { hasXInCost: /\{X\}/.test(cardFront(d).manaCost ?? ''), manaCost: cardFront(d).manaCost ?? '' }),
     ...(c.isToken && c.chosen?.createdWith ? { createdWith: c.chosen.makerLeft ?? c.chosen.createdWith } : {}),
     // "cards exiled with this": the engine notes the exiling permanent on the card while it stays in exile.
