@@ -10,7 +10,7 @@ import KEYWORDS from '../data/keywords.json';
 import { compileMatch, type MatchIndex } from '../match/compile';
 import { withBattleRules } from './battles';
 import { expandFace } from './keywordAbilities';
-import { layoutOf } from './halves';
+import { defManaValue, layoutOf } from './halves';
 import { keywordMatcher } from '../oracle/analyze';
 import type { BehaviourOf } from './run';
 import { tokenBehaviour } from './tokens';
@@ -108,7 +108,7 @@ export function withKeywordAbilities(b: CardBehaviour, def?: CardDef): CardBehav
   // Every other keyword that stands for abilities (cycling, exalted, undying, crew…): appended after the rest.
   const expanded = withCascade.map((f, i) => {
     const front = i === 0 || !def?.faces?.[i];
-    const face = { name: f.name, typeLine: def?.faces?.[i]?.typeLine ?? def?.typeLine ?? '', manaCost: front ? def?.manaCost ?? null : null, manaValue: front ? def?.manaValue ?? null : null };
+    const face = { name: f.name, typeLine: def?.faces?.[i]?.typeLine ?? def?.typeLine ?? '', manaCost: front ? def?.manaCost ?? null : null, manaValue: front ? defManaValue(def) ?? null : null };
     const abilities = expandFace(f.abilities, face);
     if (abilities !== f.abilities) changed = true;
     return abilities === f.abilities ? f : { ...f, abilities };

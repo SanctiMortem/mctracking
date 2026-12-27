@@ -123,10 +123,12 @@ export async function getTableDeck(userId: string, deckId: string): Promise<Tabl
 
   const listed = list.cards.filter((c) => c.is_commander && c.card);
   let commanderCards: NonNullable<DecklistCard['card']>[] = listed.map((c) => c.card!);
-  if (commanderCards.length === 0) {
+  // (All of them: of two partners the list may name one only.)
+  if (commanderCards.length < Math.max(1, list.commander_count)) {
     const cmd = await getDeckCommanderCards(userId, deckId);
     if ('data' in cmd) {
-      commanderCards = cmd.data.commanders.map((c) => c.card).filter((c): c is NonNullable<typeof c> => !!c);
+      const have = new Set(commanderCards.map((c) => c.id));
+      commanderCards = [...commanderCards, ...cmd.data.commanders.map((c) => c.card).filter((c): c is NonNullable<typeof c> => !!c && !have.has(c.id))];
     }
   }
   for (const c of commanderCards) if (c.name.includes(' // ')) multiFaced.push(c);

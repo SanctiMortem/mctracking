@@ -6,7 +6,7 @@
  * Returns null when the description uses something the engine can't check
  * yet; callers treat null as "ask the players", never as yes or no.
  */
-import { bestowedLine, cardFront, costColors, halfManaValue, isModalDfc, ownName, ownTypeLine, roomNow } from './halves';
+import { bestowedLine, cardFront, costColors, defManaValue, halfManaValue, isModalDfc, ownName, ownTypeLine, roomNow } from './halves';
 import type { CardInstance, SeatId, TableState } from '@/game/types';
 
 /** The definition a card's characteristics come from: what it copies (layer 1, 707.2), else itself. */
@@ -514,6 +514,7 @@ export function objInfo(
   const backCost = back ? back.manaCost : undefined;
   const backColors = back ? back.colors ?? (backCost ? costColors(backCost) : /\bLand\b/.test((back.typeLine ?? '').split(' — ')[0]) ? [] : null) : null;
   const backValue = !back ? null : isModalDfc(d) ? (backCost !== undefined || /\bLand\b/.test((back.typeLine ?? '').split(' — ')[0]) ? halfManaValue(backCost ?? null) : null) : c.copyOf ? 0 : null;
+  const value = defManaValue(d);
   // 709.5: a Room on the battlefield is only its unlocked doors.
   const room = !c.faceDown && !face && d.name.includes(' // ') && table.players.some((p) => p.zones.battlefield.includes(iid)) ? roomNow(d, c.chosen) : null;
   return {
@@ -523,9 +524,8 @@ export function objInfo(
     typeLine: c.faceDown ? 'Creature' : face?.typeLine ?? ownTypeLine(d),
     ...(c.goadedBy?.length ? { goaded: true } : {}), ...(c.chosen?.suspected ? { suspected: true } : {}), ...(c.chosen?.ringBearer ? { ringBearer: true } : {}), ...(c.chosen?.renowned ? { renowned: true } : {}), ...(c.monstrous ? { monstrous: true } : {}),
     isToken: c.isToken, tapped: c.tapped, commander: c.commander === true, faceDown: c.faceDown === true, counters: c.counters, colors: c.faceDown ? [] : room ? room.colors : backColors ?? d.colors ?? [],
-    // 202.3a: an object with no mana cost has mana value 0 (a land whose card data gives no number).
-    // 202.3: card data with a cost but no number (a commander taken from outside the decklist): worked out from the cost, never left unknown.
-    ...(c.faceDown ? { manaValue: 0 } : room ? { manaValue: room.manaValue } : backValue !== null ? { manaValue: backValue } : typeof d.manaValue === 'number' ? { manaValue: d.manaValue } : !d.manaCost && !(face as { manaCost?: string | null } | undefined)?.manaCost ? { manaValue: 0 } : { manaValue: halfManaValue(cardFront(d).manaCost ?? null) }),
+    // 202.3: the number the card data gives, else worked out from its mana cost; left out when neither is known (never 0 by default).
+    ...(c.faceDown ? { manaValue: 0 } : room ? { manaValue: room.manaValue } : backValue !== null ? { manaValue: backValue } : value !== undefined ? { manaValue: value } : {}),
     ...(c.faceDown ? {} : room ? { hasXInCost: false, manaCost: room.manaCost } : back ? { hasXInCost: false, manaCost: (isModalDfc(d) ? backCost : null) ?? '' } : { hasXInCost: /\{X\}/.test(cardFront(d).manaCost ?? ''), manaCost: cardFront(d).manaCost ?? '' }),
     ...(c.isToken && c.chosen?.createdWith ? { createdWith: c.chosen.createdWith } : {}),
     // "cards exiled with this": the engine notes the exiling permanent on the card while it stays in exile.

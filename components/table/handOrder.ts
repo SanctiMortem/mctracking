@@ -4,7 +4,7 @@
  * nothing is sent, and the backs the other players see stay in the game's order (a count, nothing more).
  */
 import type { CardDef, SeatId, TableState } from '@/game';
-import { cardFront, halfManaValue } from '@/rules/engine/halves';
+import { cardFront, defManaValue } from '@/rules/engine/halves';
 import { useRef } from 'react';
 import { useDraggedCard } from './dragged';
 
@@ -18,7 +18,7 @@ function keyOf(def: CardDef | undefined, faceDown: boolean): Key {
   if (!def || faceDown) return { group: 2, mv: 0, name: '' };
   const front = cardFront(def);
   if (/\bLand\b/.test(front.typeLine.split(' — ')[0])) return { group: 0, mv: 0, name: front.name };
-  const mv = def.manaValue ?? (front.manaCost == null ? Infinity : halfManaValue(front.manaCost));
+  const mv = defManaValue(def) ?? Infinity;
   return { group: 1, mv, name: front.name };
 }
 

@@ -45,7 +45,7 @@ import { cardPT, charsFor, summoningSick } from './characteristics';
 import { activateVerdict, cantPayLife, activatesAsThoughHaste, attackProblems, cantTurnFaceUp, castVerdict, exiledWithGrant, playerCant, playFrom, playerUntargetable as ruleUntargetable, tableRules, uncounterable, ownPlayFrom, playFromKey, countersBarred, mayPlayNow } from './restrictions';
 import { drawInstead, lifeReplaced, modifyDamage, revealFromHand, revealWords, eventsAsReplaced } from './replace';
 import { enchantSpec } from './catalog';
-import { FACE_DOWN_PART, cardFront, castForms, castPart, formInfo, landForms, costColors, doorLocked, halfManaValue, halvesOf, isModalDfc, isOmen, layoutOf, ownManaCost, partInfo, type SpellPart } from './halves';
+import { FACE_DOWN_PART, cardFront, castForms, castPart, formInfo, landForms, costColors, defManaValue, doorLocked, halfManaValue, halvesOf, isModalDfc, isOmen, layoutOf, ownManaCost, partInfo, type SpellPart } from './halves';
 import { ALT_KINDS, NOT_ALTERNATIVE, altCosts, altCostWhyNot, emergeChoices, exiledAfter, impendingCounters, overloaded, prototypeOf } from './altCosts';
 import { isPrepared, prepareSpellOf } from './prepared';
 import { BESTOW_TARGET, bestowFromGraveyard } from './altCosts';
@@ -2593,7 +2593,7 @@ class Live {
     // (For its miracle or madness cost too, 702.94a, 702.35a: agreed to in the trigger's own question, charged here.)
     const forKeyword = (cast.alt === 'miracle' || cast.alt === 'madness') && !!cast.altCost;
     const paidNow = duringResolution && !cast.free && (!cast.alt || forKeyword);
-    if (paidNow && !cast.alt && this.table.defs[card.defId]?.manaCost === '' && !this.table.defs[card.defId]?.manaValue) { this.note(`${nameOfCard(this.table, iid)} isn't cast: it has no mana cost, so its cost can't be paid (118.6)`); return false; }
+    if (paidNow && !cast.alt && this.table.defs[card.defId]?.manaCost === '' && !defManaValue(this.table.defs[card.defId])) { this.note(`${nameOfCard(this.table, iid)} isn't cast: it has no mana cost, so its cost can't be paid (118.6)`); return false; }
     // 118.9a: only one alternative cost: "without paying its mana cost" can't be claimed together with another one
     // (retrace and prototype are not alternative costs).
     if (info.free && info.alt && !duringResolution && (ALT_KINDS as readonly string[]).includes(info.alt) && info.alt !== 'retrace' && info.alt !== 'prototype' && info.alt !== 'jump-start') throw new Error(`${def?.name ?? 'That spell'}: only one alternative cost can be applied to a spell (118.9a): cast it with ${info.alt === 'other' ? 'its other cost' : info.alt} or without paying its mana cost, not both`);
@@ -2631,7 +2631,7 @@ class Live {
       // 608.2g: a spell an effect casts as it resolves ignores timing (cascade into a sorcery half), but the player still picks the half.
       const problem = (k: number) => (duringResolution ? null : timingProblem(this.view, state, this.behaviourOf, seat, iid, { kind: 'cast', typeLine: halves![k].typeLine, half: k }));
       // 702.85a / 701.57a: the spell as cast must itself be within the mana value the effect allows.
-      const within = (k: number) => !(parts && !parts.includes(k as 0 | 1)) && (mvMax === undefined || (isAdventure && k === 0 ? def.manaValue ?? halfManaValue(halves![0].manaCost) : halfManaValue(halves![k].manaCost)) <= mvMax);
+      const within = (k: number) => !(parts && !parts.includes(k as 0 | 1)) && (mvMax === undefined || (isAdventure && k === 0 ? defManaValue(def) ?? halfManaValue(halves![0].manaCost) : halfManaValue(halves![k].manaCost)) <= mvMax);
       // An adventurer card exiled "on an adventure" is cast from there as the permanent only.
       const away = isAdventure && zone === 'exile' && (this.snap.adventures ?? []).includes(iid);
       // 305.9, 716.3: an adventurer card whose permanent part is a land is played as a land, never cast; only its Adventure is a spell.
@@ -2682,10 +2682,10 @@ class Live {
     const castCost = part ? part.manaCost ?? null : ownManaCost(def);
     // 118.6, 118.6a: a card known to have no mana cost (an empty one, not {0}) can't be cast by paying it: only for an
     // alternative cost or "without paying its mana cost". (A cost the table doesn't know, null, is left to the player.)
-    if (!duringResolution && !cast.free && !cast.alt && !(grant as { cost?: string } | undefined)?.cost && !info.faceDown && !backDef && !half && def.manaCost === '' && !def.manaValue && !/\bLand\b/.test((def.typeLine ?? '').split(' — ')[0])) throw new Error(`${def.name}: it has no mana cost, so it can't be cast by paying one — only for an alternative cost or when an effect lets you cast it without paying its mana cost (118.6)`);
-    const castValue = part ? part.manaValue : def.manaValue;
+    if (!duringResolution && !cast.free && !cast.alt && !(grant as { cost?: string } | undefined)?.cost && !info.faceDown && !backDef && !half && def.manaCost === '' && !defManaValue(def) && !/\bLand\b/.test((def.typeLine ?? '').split(' — ')[0])) throw new Error(`${def.name}: it has no mana cost, so it can't be cast by paying one — only for an alternative cost or when an effect lets you cast it without paying its mana cost (118.6)`);
+    const castValue = part ? part.manaValue : defManaValue(def);
     // (202.3, 709.3b, 712.6e: the mana value of the half or face being cast.)
-    const lifeCost = byLife ? castValue ?? def.manaValue ?? 0 : null;
+    const lifeCost = byLife ? castValue ?? defManaValue(def) ?? 0 : null;
     // 119.4: life can be paid only by a player whose life total is at least the payment.
     if (lifeCost && (this.table.players[seat]?.life ?? 0) < lifeCost) throw new Error(`${def?.name}: you need ${lifeCost} life to pay for it (119.4)`);
     if (lifeCost && cantPayLife(this.view, this.behaviourOf, seat, lifeCost)) throw new Error(`${def?.name}: you can't pay ${lifeCost} life — ${cantPayLife(this.view, this.behaviourOf, seat, lifeCost)}`);
@@ -5909,6 +5909,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
         case 'answer':
           live.snap.pending = prior.pending;
           live.answer(action.seat, action.answer);
+          live.note(...unknownTold(live.table, action.seat, prior.private?.[String(action.seat)]?.question, action.answer));
           live.skipIdle();
           break;
         case 'advance': live.advance(action.seat, action.until, { attackers: action.attackers, blockers: action.blockers }); break;
@@ -6109,6 +6110,16 @@ function eventKinds(b: CardBehaviour): string[] {
   const kinds = [...out];
   kindsCache.set(b, kinds);
   return kinds;
+}
+
+/**
+ * A condition the engine couldn't tell ("is it true that …?") was settled by a player's word: every player is told what
+ * it was and what was said, so a wrong one can be put right. (The computer always says no: rules/ai/player.ts.)
+ */
+function unknownTold(table: TableState, seat: SeatId, q: Question | undefined, answer: Answer): string[] {
+  if (q?.kind !== 'may' || q.ask?.key !== 'isItTrue' || typeof answer !== 'boolean') return [];
+  const cond = q.ask.p?.cond, words = cond && typeof cond === 'object' && 'en' in cond ? String(cond.en) : 'its condition holds';
+  return [`${q.ask.src ?? 'A card'}: the engine can't tell if ${words}. ${table.players[seat]?.name ?? 'Its controller'} said ${answer ? 'yes' : 'no, so it was taken as not so'}; if that is wrong, put it right by hand`];
 }
 
 /**

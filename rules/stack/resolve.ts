@@ -23,7 +23,7 @@ import { attackedSeat, isBattle } from '../engine/battles';
 import { watch } from './watch';
 import { announcedShares } from './division';
 import { CREATURE_TYPES } from '../data/creatureTypes';
-import { FACE_DOWN_PART, cardFront, castForms, castPart, halvesOf, isModalDfc, landForms, namesOf, ownManaCost, ownName, ownTypeLine, partInfo } from '../engine/halves';
+import { FACE_DOWN_PART, cardFront, castForms, castPart, defManaValue, halvesOf, isModalDfc, landForms, namesOf, ownManaCost, ownName, ownTypeLine, partInfo } from '../engine/halves';
 import { hexproofFrom } from '../engine/keywordAbilities';
 import { customTokenDef } from '@/game/actions';
 import { apply as applyEvent } from '@/game/core';
@@ -965,7 +965,7 @@ export function spellAsCast(table: TableState, it: StackItem): ObjInfo | null {
   const part = castPart(def, it.cast);
   // (Its card waits where it was cast from, face up or not: the front, or both halves of a fused one, when no part says otherwise.)
   const front = def.faces?.[0], cost = part ? part.manaCost ?? '' : it.cast?.half === 'fuse' ? def.manaCost ?? '' : ownManaCost(def) ?? '';
-  const value = part ? part.manaValue : def.manaValue ?? undefined;
+  const value = part ? part.manaValue : defManaValue(def);
   const xs = (it.cast?.x ?? 0) * (cost.match(/\{X\}/g)?.length ?? 0);
   return {
     controller: it.controller, owner: card.owner, name: part?.name ?? front?.name ?? ownName(def), typeLine: part?.typeLine ?? front?.typeLine ?? ownTypeLine(def),
@@ -1421,7 +1421,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (ok === null) {
       try {
         const a = ask({ kind: 'may', seat: me, text: `${seatName(me)}: ${srcName} — is it true that ${conditionWords(item.condition)}? (603.4)`, ask: askKey('isItTrue', { cond: { en: conditionWords(item.condition), cond: item.condition } }, { src: srcName }) });
-        if (a === undefined) out.manual.push(`${item.source.name}: only if ${conditionWords(item.condition)} — check it`);
+        if (a === undefined) { out.manual.push(`${item.source.name}: only if ${conditionWords(item.condition)} — the engine can't tell, so nothing was done: if it is so, do it by hand`); return out; }
         else ok = a === true;
       } catch (err) {
         if (err instanceof NeedsAnswer) return { outcome: 'needs_answer', tableEvents: [], overlayEvents: [], stackEvents: [], manual: [], question: err.question };
@@ -4271,7 +4271,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             objs = them.filter((x) => {
               if (mine.includes(x)) return true; // (a token made a moment ago: not on the table yet)
               const o = (zoneNow(x) === 'battlefield' ? ctx.charsOf?.(x) : null) ?? objInfo(table, x);
-              return !!o && (Object.keys(filter).length === 0 || fitsObject({ ...filter, quantifier: 'a', noun: undefined, controller: undefined } as ObjectSpec, o, { controller: me, sourceIid: item.source.iid, chosen: chosenNow }) !== false);
+              if (!o || Object.keys(filter).length === 0) return !!o;
+              const fit = fitsObject({ ...filter, quantifier: 'a', noun: undefined, controller: undefined } as ObjectSpec, o, { controller: me, sourceIid: item.source.iid, chosen: chosenNow });
+              if (fit === null) manual(`the engine can't tell whether ${publicName(table, x)} is ${specWords({ ...filter, quantifier: 'a' } as ObjectSpec)}, so nothing was done for it: if it is, do it by hand`);
+              return fit === true;
             });
           } else objs = objects(keepQ ? e.of : { ...e.of, quantifier: 'each' }, i);
           // 608.2c: the tokens this resolution made before this part are among them ("for each token you control that entered this turn").
