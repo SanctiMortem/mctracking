@@ -3794,6 +3794,16 @@
       "topIs": "Top card: {{name}}",
       "abilitiesOf": "abilities of {{what}}"
     },
+    "openList": {
+      "shuffling": "Shuffling up",
+      "playing": "Playing",
+      "keepYours": "Keep your hand",
+      "waiting": "Waiting for {{names}}",
+      "kept": "{{n}} of {{of}} hands kept",
+      "notStarted": "Not started yet",
+      "and": "{{a}} and {{b}}",
+      "andBeforeI": "{{a}} and {{b}}"
+    },
     "pickDeck": {
       "noneYours": "None of your decks has a card list yet. To add one: Decks tab, edit the deck, paste its list.",
       "noneTheirs": "{{name}} has no deck with a card list yet. They can add one in their Decks tab.",

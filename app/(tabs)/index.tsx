@@ -23,8 +23,9 @@ import { useGroups } from '@/hooks/useGroups';
 import { useHome } from '@/hooks/useHome';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
-import { currentNight, elapsed, playAgainMatch, splitRunning, tableTurns, type RunningMatch } from '@/services/homeLogic';
+import { currentNight, elapsed, openingWords, playAgainMatch, splitRunning, splitTables, type RunningMatch } from '@/services/homeLogic';
 import { groupIntoNights, nightScore } from '@/services/playNight';
+import type { OpenTable } from '@/services/tables';
 import type { AppTheme } from '@/styles/themes/types';
 import { spacing } from '@/styles/tokens';
 
@@ -91,7 +92,8 @@ export default function HomeScreen() {
 
   // Running matches are unknown when their load failed: then no card claims there are none.
   const showsNewMatchCard = !loading && !main && !again && running !== null;
-  const turns = tableOn ? tableTurns(tables) : [];
+  const { shuffling, playing } = splitTables(tableOn ? tables : []);
+  const namesOf = (table: OpenTable) => table.seats.map((s) => s.name).join(', ');
   const numbers =
     account?.player && account.total_matches > 0
       ? t('home.numbersLine', { wins: account.wins, matches: account.total_matches, pct: Math.round(account.win_rate_pct ?? 0) })
@@ -198,20 +200,45 @@ export default function HomeScreen() {
           </View>
         ) : null}
 
-        {tableOn && (turns.length > 0 || tablesFailed) ? (
+        {/* Labs "Virtual table" only. */}
+        {shuffling.length > 0 ? (
           <View style={styles.section}>
-            <SectionHead title={t('home.virtualTables')} />
-            {turns.map(({ table, name, mine, turn }) => (
+            <SectionHead title={t('table.openList.shuffling')} />
+            {shuffling.map((o) => {
+              const { line, count } = openingWords(o, (key, vars) => t(`table.openList.${key}`, vars ?? {}));
+              return (
+                <CompactRow
+                  key={o.table.matchId}
+                  highlight={o.mine}
+                  title={line}
+                  sub={[count, namesOf(o.table)].filter(Boolean).join(' · ')}
+                  onPress={() => openTable(o.table.matchId, o.table.url)}
+                />
+              );
+            })}
+          </View>
+        ) : null}
+
+        {playing.length > 0 ? (
+          <View style={styles.section}>
+            <SectionHead title={t('table.openList.playing')} />
+            {playing.map(({ table, mine, turn }) => (
               <CompactRow
                 key={table.matchId}
                 live
                 highlight={mine}
-                title={mine ? t('home.yourTurn') : t('home.theirTurn', { name })}
-                sub={`${t('home.turnTitle', { n: turn })} · ${table.seats.map((s) => s.name).join(', ')}`}
+                title={!turn ? namesOf(table) : mine ? t('home.yourTurn') : t('home.theirTurn', { name: turn.name })}
+                sub={turn ? `${t('home.turnTitle', { n: turn.number })} · ${namesOf(table)}` : null}
                 onPress={() => openTable(table.matchId, table.url)}
               />
             ))}
-            {tablesFailed ? <Text style={styles.note}>{t('home.tablesError')}</Text> : null}
+          </View>
+        ) : null}
+
+        {tableOn && tablesFailed ? (
+          <View style={styles.section}>
+            <SectionHead title={t('home.virtualTables')} />
+            <Text style={styles.note}>{t('home.tablesError')}</Text>
           </View>
         ) : null}
 

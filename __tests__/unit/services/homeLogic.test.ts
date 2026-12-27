@@ -1,8 +1,12 @@
 import {
-  currentNight, elapsed, playAgainMatch, splitRunning, tableTurns, turnNumber, type RunningMatch,
+  currentNight, elapsed, playAgainMatch, splitRunning, splitTables, openingWords, turnNumber, type RunningMatch,
 } from '@/services/homeLogic';
 import { groupIntoNights } from '@/services/playNight';
 import { parseSelectedPod } from '@/services/selectedPod';
+import type { OpenTable } from '@/services/tables';
+
+import en from '../../../locales/en.json';
+import es from '../../../locales/es.json';
 
 const NOW = Date.parse('2026-12-25T22:00:00Z');
 const ago = (h: number) => new Date(NOW - h * 3600_000).toISOString();
@@ -47,16 +51,43 @@ describe('currentNight', () => {
   });
 });
 
-it('tableTurns: only tables where it is somebody’s turn, yours first', () => {
-  const seat = (n: number, isMe: boolean) => ({ seat: n, name: `P${n}`, deckName: 'd', isMe });
-  const table = (matchId: string, turn: { seat: number; number: number; step: null } | null) =>
-    ({ matchId, createdAt: ago(1), url: null, seats: [seat(0, true), seat(1, false)], turn });
-  const turns = tableTurns([
-    table('theirs', { seat: 1, number: 2, step: null }),
-    table('unstarted', null),
-    table('mine', { seat: 0, number: 4, step: null }),
-  ]);
-  expect(turns.map((x) => [x.table.matchId, x.name, x.mine, x.turn])).toEqual([['mine', 'P0', true, 4], ['theirs', 'P1', false, 2]]);
+describe('open table games', () => {
+  const seats = ['Gabo', 'Ana', 'Inés', 'Beto'].map((name, seat) => ({ seat, name, deckName: 'd', isMe: seat === 0 }));
+  const table = (matchId: string, more: Partial<OpenTable>): OpenTable =>
+    ({ matchId, createdAt: ago(1), url: null, seats, turn: null, ...more });
+
+  it('splits tables at their opening hands from the ones being played, what waits for you first', () => {
+    const { shuffling, playing } = splitTables([
+      table('theirs', { turn: { seat: 1, number: 2, step: null } }), // an older server: no `started`
+      table('noTurnYet', { started: true, opening: null }),
+      table('mine', { turn: { seat: 0, number: 4, step: null }, started: true }),
+      table('oldServer', {}),
+      table('waitsForAna', { started: false, opening: { kept: [0, 2, 3], waiting: [1] } }),
+      table('waitsForMe', { started: false, opening: { kept: [1], waiting: [0, 2, 3] } }),
+    ]);
+    expect(playing.map((x) => [x.table.matchId, x.mine, x.turn?.name])).toEqual([
+      ['mine', true, 'Gabo'], ['theirs', false, 'Ana'], ['noTurnYet', false, undefined],
+    ]);
+    expect(shuffling.map((x) => [x.table.matchId, x.mine, x.kept, x.of])).toEqual([
+      ['waitsForMe', true, 1, 4], ['oldServer', false, 0, 0], ['waitsForAna', false, 3, 4],
+    ]);
+  });
+
+  it('says what a table waits for, in both languages', () => {
+    const say = (words: Record<string, string>) => (key: string, vars: Record<string, string | number> = {}) =>
+      words[key].replace(/{{(\w+)}}/g, (_, n: string) => String(vars[n]));
+    const line = (waiting: number[], words: Record<string, string>) => {
+      const kept = [0, 1, 2, 3].filter((s) => !waiting.includes(s));
+      return openingWords(splitTables([table('t', { started: false, opening: { kept, waiting } })]).shuffling[0], say(words));
+    };
+    expect(line([0, 1], en.table.openList)).toEqual({ line: 'Keep your hand', count: '2 of 4 hands kept' });
+    expect(line([1], en.table.openList).line).toBe('Waiting for Ana');
+    expect(line([1, 2, 3], en.table.openList).line).toBe('Waiting for Ana, Inés and Beto');
+    expect(line([0], es.table.openList)).toEqual({ line: 'Confirma tu mano', count: '3 de 4 manos listas' });
+    expect(line([1, 3], es.table.openList).line).toBe('Esperando a Ana y Beto');
+    expect(line([1, 2], es.table.openList).line).toBe('Esperando a Ana e Inés');
+    expect(line([], en.table.openList)).toEqual({ line: 'Not started yet', count: null });
+  });
 });
 
 it('turnNumber and elapsed', () => {
