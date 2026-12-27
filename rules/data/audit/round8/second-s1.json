@@ -1,0 +1,169 @@
+[
+ {
+  "id": "R8b-192",
+  "verdict": "right",
+  "rule": "616.1",
+  "why": "Doubling and tripling both apply to the one token (6), life loss once. Two creatures sacrificed gives two drain triggers with separately chosen targets plus the God's own return, tapped as the land. With the tripler gone the next upkeep makes 2. Life 39, 37, 39, 38 and 7 tokens agree with my count.",
+  "words": "The second drain trigger's prompt doesn't name the creature that died (the Faerie), the first one does."
+ },
+ {
+  "id": "R8a-162",
+  "verdict": "right",
+  "rule": "603.10 / 608.2h",
+  "why": "The copy trigger is already on the stack, so killing the creature and moving the card to the library doesn't stop it: the token is made from last known information. It has haste and attacks; no mana was available for the optional payment, so it is declined. 6+5 damage: 29.",
+  "words": "The optional payment is skipped without a question because it can't be paid; the note says so only as 'didn't pay'."
+ },
+ {
+  "id": "R8a-083",
+  "verdict": "right",
+  "rule": "614.1a / 603.3b",
+  "why": "Every +1/+1 counter placement gets one extra: 2 on each creature, later 2 on the Prince. The used mode is switched off for the second trigger. The mana trigger uses the stack, 3 green float, 2 are spent, 1 remains. Life 43."
+ },
+ {
+  "id": "R8b-216",
+  "verdict": "right",
+  "rule": "603.3 / 508.4",
+  "why": "The creature put onto the battlefield isn't attacking and wasn't declared, so only being targeted makes a Treasure, before the removal spell resolves. The Treasure gives two blue and pays the counterspell exactly. Only the first Dragon deals damage: 33. The ruling about the trigger resolving first is followed."
+ },
+ {
+  "id": "R8b-181",
+  "verdict": "right",
+  "rule": "603.3c / 508.8",
+  "why": "The owner of each attacker picks top or bottom; the token ceases to exist. Choosing the mode of the death trigger is facing a dilemma, so that trigger goes above and resolves first (its ruling): 38/38/42, then the Treasure. The other mode is rightly off with no opposing creature.",
+  "words": "After all attackers were gone the engine ran through the declare blockers step without giving priority there; the step still exists since attackers were declared. Nothing hung on it here."
+ },
+ {
+  "id": "R8c-204",
+  "verdict": "right",
+  "rule": "603.2 / 601.2f",
+  "why": "The enchantment's own trigger happens once, the legendary commander's twice, the nonlegendary Dragon's once. The removal spell costs 3 life more. With its source dead the damage trigger still deals the Ox's power, 3. The second reveal brings the Bear with no more damage. 40/37/37.",
+  "words": "The additional 3 life is announced only after the target is chosen; a warning at the target question would help."
+ },
+ {
+  "id": "R8c-187",
+  "verdict": "by_hand",
+  "rule": "614.11 / 701.40b",
+  "why": "The replaced draw takes the Island and puts the two others on the bottom. The exile spell manifests the next card; turning it up costs its mana cost and triggers no enters ability. The last spell needs black mana the scene didn't provide: it was let through with a note to pay by hand, and then drew one card normally.",
+  "words": "Two Forests were tapped for the unpayable spell and one green is left floating afterwards."
+ },
+ {
+  "id": "R8a-195",
+  "verdict": "right",
+  "rule": "608.2c / 603.4",
+  "why": "The first death returns the card as a noncreature enchantment; sacrificed again it stays in the graveyard because it wasn't a creature. Each opponent chooses in turn order knowing earlier answers, then all happens together (ruling), twice. Opp loses 6, Cara and Dani 3 each.",
+  "words": "The closing notes say Cara and Dani didn't sacrifice or discard for the spell; that holds only for the second round and reads as contradicting the log lines above. The question doesn't say which round it is.",
+  "unsure": true
+ },
+ {
+  "id": "R8b-041",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The question for the number of cards to discard leaves out the draw that depends on it",
+  "rule": "608.2c",
+  "why": "The board is correct: 3 discarded, 4 drawn, one trigger for +6, 11 damage, one card, one bore counter. But the question that asks how many cards to discard only says that number will be discarded. It says nothing of the draw of that many plus one, which is the whole reason to choose a high number; choosing all cards, the player is never shown it.",
+  "words": "The question also gives no range for the number.",
+  "unsure": true
+ },
+ {
+  "id": "R8a-088",
+  "verdict": "right",
+  "rule": "119.3 / 614.1a",
+  "why": "The land's trigger exiles the graveyard. Damage of 2 and 7 makes the opponent lose 4 and 14: 22. The other Demon's trigger exiles seven cards; one creature card of the two must be taken, and it enters under your control, untapped, not attacking.",
+  "words": "'You now controls'. The board list shows the Ox in its owner's row although You controls it."
+ },
+ {
+  "id": "R8b-180",
+  "verdict": "right",
+  "rule": "603.10a / 613",
+  "why": "Before: 4/3, 3/3, 3/3, as each lord boosts only the others. All die together; the Elves that died at the same time are legal targets in your graveyard, the source itself and the opponent's card aren't offered. The chosen card returns to hand."
+ },
+ {
+  "id": "R8c-164",
+  "verdict": "right",
+  "rule": "602.2b / 115.1",
+  "why": "Only the attacking creature is a legal target. The ability isn't a spell, so the counterspell has no target and is refused. The Bear is 3/4 with deathtouch, survives 3 damage and kills the Ox; the boost ends at cleanup."
+ },
+ {
+  "id": "R8a-053",
+  "verdict": "right",
+  "rule": "701.12b / 603.10a",
+  "why": "After the exchange You control the Glimmer, so You get 4 energy, decline and sacrifice it, and its trigger is yours. It returns under its owner's control as an enchantment only. On Opp's turn the Drake deals 3 and Opp, controlling the enchantment, draws. 37.",
+  "words": "The board list keeps the Drake in its owner's row although Opp controls it."
+ },
+ {
+  "id": "R8c-173",
+  "verdict": "right",
+  "rule": "702.85a / 702.75a",
+  "why": "Total power 10 lets the hidden card be cast free; cascade resolves first, finds the mana value 3 enchantment, which resolves before the creature. The creature has power 3, so no draw, but has haste. The bounce land may return any land including itself, and the Bridge goes to hand.",
+  "words": "The question about the exiled card doesn't name it."
+ },
+ {
+  "id": "R8b-101",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "On paying for Allure of Power a note states that the soldier adds {R} once more, though no mana was added",
+  "rule": "106.4a",
+  "why": "The outcome is correct: counter then copy, two red lasting through combat, one spent with the Swamp, adventure, cast from exile only in a main phase, equip, hexproof. But when the instant is paid for, a third note says the Soldier's ability adds {R} again. Nothing was added then: it is the one leftover mana. A player reading it would count one mana too many.",
+  "words": "The trigger is called 'soldier' in lower case."
+ },
+ {
+  "id": "R8c-053",
+  "verdict": "right",
+  "rule": "305.2 / 603.3b",
+  "why": "The sacrificed land draws a card; the landfall and surveil triggers are ordered by the player; the surveiled land draws again. Two land plays with the extra one, two green floating, and the third land is refused."
+ },
+ {
+  "id": "R8b-167",
+  "verdict": "right",
+  "rule": "701.62a / 610.3",
+  "why": "The spell is countered and its controller picks what to manifest. The exile lasts until the chosen enchantment leaves; the exiled card is revealed. Channel costs the full four with no legendary creature. The bounce returns the Ox face up at once under its owner, and the removal spell has no legal target left.",
+  "words": "Both target questions of the planeswalker's ability have identical wording; only the list shows which target is meant."
+ },
+ {
+  "id": "R8b-094",
+  "verdict": "right",
+  "rule": "702.134a / 608.2h",
+  "why": "Three colours make the Elder 3/3, less than 4, so mentor works; the first counter this turn draws a card. It taps for three colours of mana, exactly the spell's cost. One creature with a counter: one card and indestructible. The Elder survives 5 damage, Opp goes to 36."
+ },
+ {
+  "id": "R8a-104",
+  "verdict": "right",
+  "rule": "702.75a / 702.19b",
+  "why": "Two separate hideaways of three. With trample 1 goes to the blocker and 5 to the player; both damage triggers are ordered by the player. The chosen hidden card is cast during the resolution, its enters trigger sees power 6 and draws, then the granted trigger draws. Three cards in hand, 35."
+ },
+ {
+  "id": "R8a-172",
+  "verdict": "right",
+  "rule": "903.9a / 400.7",
+  "why": "Sacrificed as a cost at 3/3: three cards and 3 life. The commander goes to the command zone and keeps its two counters, as its ability says for all zones but hand and library. The damage trigger no longer finds it, being a new object, so no third counter.",
+  "words": "The trigger resolves without any line saying that nothing happened. No line names the creature before the automatic sacrifice."
+ },
+ {
+  "id": "R8c-123",
+  "verdict": "right",
+  "rule": "701.12g",
+  "why": "A ground creature can't block the flyer: refused. The exchange gives life 13 and toughness 4 (ruling), lasting. The Tree takes 3 and lives, the Barrier takes 5 and lives, the Bear brings life to 11.",
+  "words": "The note only says that the Tree 'changes', not that its toughness is now 4."
+ },
+ {
+  "id": "R8c-141",
+  "verdict": "right",
+  "rule": "603.12 / 701.15b",
+  "why": "Tapping a creature with summoning sickness for an effect is fine. The tap trigger and the reflexive one go on the stack together, ordered by the player; targets are creatures of the active player. The goaded commander must attack, 5/5 trample: 3 to the blocker, 2 to Opp, counted as commander damage.",
+  "words": "The question says 'that player' without naming who it is."
+ },
+ {
+  "id": "R8a-081",
+  "verdict": "right",
+  "rule": "701.15b / 500.8",
+  "why": "All combat damage to You is prevented this turn. Untapped attackers stay in combat (ruling). In the added combat both must attack, and with only one opponent that is You. Each deals 1 to its controller: 38. The blocked Ox dies, the blocker survives with 3 damage.",
+  "words": "The note leaves out the planeswalkers in the prevention; none was there."
+ },
+ {
+  "id": "R8c-200",
+  "verdict": "right",
+  "rule": "708.2 / 118.3",
+  "why": "The trigger resolves before the mill; the card returns as a face-down Forest that taps for green and isn't a creature, so it can't be sacrificed to the Altar. Each sacrifice mills 5 by last known power. The commander's death can go to the command zone and doesn't trigger its own ability.",
+  "words": "With one creature left the engine sacrifices it without naming it at the target question; in the try the player loses the commander without being told first."
+ }
+]

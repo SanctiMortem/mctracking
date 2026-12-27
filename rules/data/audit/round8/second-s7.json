@@ -1,0 +1,148 @@
+[
+ {
+  "id": "R8a-028",
+  "verdict": "right",
+  "rule": "115.7",
+  "why": "Two 5-power creatures meet the Bridge's threshold; five cards drawn, the drawn redirect spell (value 4) is castable for free; per its ruling the new target is picked on resolution, and the current one is not offered. The kill then hits the Bear."
+ },
+ {
+  "id": "R8a-018",
+  "verdict": "right",
+  "rule": "701.15b",
+  "why": "Both halves paid with three lands and resolve left then right. The goaded Ox may not block, and the lone Bear can't satisfy menace, so 3 damage. On Opp's turn staying home or sending only the Bear is refused; with one opponent the Ox must attack You."
+ },
+ {
+  "id": "R8c-070",
+  "verdict": "right",
+  "rule": "608.2h",
+  "why": "Creature damage is doubled to 12, so twelve cards are revealed and one creature and one land enter. The sacrificed God returns tapped as a land before the instant resolves; the instant is no creature source, so its 6 (last known power, per the ruling) isn't doubled. 40-12-6=22.",
+  "words": "The dig question says 'look at' where the cards are revealed."
+ },
+ {
+  "id": "R8c-026",
+  "verdict": "right",
+  "rule": "708.2a",
+  "why": "The face-down enchantment is a 2/2 creature, so total power is exactly 10 and the Bridge's condition is met. The sorcery is cast free during resolution and 13 damage kills all six creatures; the face-down card shows its face in the graveyard."
+ },
+ {
+  "id": "R8c-079",
+  "verdict": "right",
+  "rule": "614.1a",
+  "why": "Three changelings are Elves, so X is 3, doubled to 6 on each of the four creatures; the commander and the three tokens are four Wolves, so four cards. Fresh tokens can't tap for mana. 11 trample/commander damage leaves 29."
+ },
+ {
+  "id": "R8c-216",
+  "verdict": "right",
+  "rule": "702.122",
+  "why": "The last counter goes as cost, so a card, a Treasure and a Pilot result. The Pilot counts as 3 for crewing, plus 1 is 4. Both Angels enter attacking the only opponent; 5 first-strike and then 8 leaves 27.",
+  "words": "The crew question shows the Pilot as an ordinary creature and does not say it counts for 2 more."
+ },
+ {
+  "id": "R8a-160",
+  "verdict": "right",
+  "rule": "113.7a",
+  "why": "Lands are not offered as targets. The ability is independent of its destroyed source and still turns the Dragon into an artifact; the Claim gives its target's controller, You, 4 life. The artifact removal is then legal and destroys the Dragon.",
+  "words": "The Torque note is printed a second time when the next spell is cast."
+ },
+ {
+  "id": "R8c-122",
+  "verdict": "right",
+  "rule": "601.2h",
+  "why": "Six lands and two in the graveyard make 8/8; 5 is lethal to the blocker and 3 tramples over. From the graveyard two Forests give the mana and the same two are returned as cost, then the card comes back to hand, leaving four Forests. The ruling that only battlefield lands can be returned is kept."
+ },
+ {
+  "id": "R8b-011",
+  "verdict": "right",
+  "rule": "305.2",
+  "why": "Cast free by its normal way, not dashed, so no haste and no return at end step. A turn later it connects: Treasure and the top card exiled, castable this turn. Paid with Forest and Treasure it draws, goes to its owner's graveyard and adds a land play (one left after the first)."
+ },
+ {
+  "id": "R8b-092",
+  "verdict": "right",
+  "rule": "614.1a",
+  "why": "Order and mode chosen by You as the triggers go on the stack. The Forest enters tapped and makes a Bear; three counters are doubled to six on the Elder; the second Forest enters untapped and makes another Bear."
+ },
+ {
+  "id": "R8b-061",
+  "verdict": "right",
+  "rule": "603.4",
+  "why": "The 1/1 is not greater than the 1/2, so no evolve. The dead Elves card shares its own name in the graveyard, so no draw, as the ruling says. The 2/1 has greater power: one counter and one card. The Sage then gives a single green.",
+  "words": "When the draw trigger fails its second check nothing is logged; a line saying why would help."
+ },
+ {
+  "id": "R8c-012",
+  "verdict": "right",
+  "rule": "115.7d",
+  "why": "Controlling a commander makes the redirect free. Its caster decides for each half separately and only legal new targets are offered; the spell then destroys Your Relic and Cara's Shrine and leaves Opp's."
+ },
+ {
+  "id": "R8c-009",
+  "verdict": "right",
+  "rule": "305.2b",
+  "why": "The exiled card may be played, but the land play is spent, so the land face is refused while the creature face can be cast for six. Sacrificing the 3-power Ox gives 3 life and 3 cards. Nothing remains exiled with the enchantment, so its end-step ability does not trigger."
+ },
+ {
+  "id": "R8a-019",
+  "verdict": "by_hand",
+  "rule": "601.3",
+  "why": "The tokens can't tap on the turn they arrive and can later; the changeling is an Elf in every zone, so it is castable from the library top. Lab Bear is not an Elf and may not be cast from there: the engine lets it through, but with a note that it sees no permission and that the players must check.",
+  "words": "The note could say that Realmwalker's chosen type is Elf and this card is not one."
+ },
+ {
+  "id": "R8c-168",
+  "verdict": "right",
+  "rule": "608.2h",
+  "why": "The Food's mana supplies the red. The Arsenal is destroyed in response and, as its ruling says, the token is still made from its last copiable values. You get the Beast. The token is Your only artifact, so the Bear hits for 3."
+ },
+ {
+  "id": "R8c-166",
+  "verdict": "right",
+  "rule": "701.3",
+  "why": "The Stone is gone before the trigger resolves, so only the Greaves change controller, staying on the Ox. Opp can't activate them any more; You can, targeting only Your own creature, and they move to the Tyrant.",
+  "words": "The log reads 'You now controls'; the board list keeps the Greaves on Opp's row though You control them."
+ },
+ {
+  "id": "R8b-205",
+  "verdict": "right",
+  "rule": "603.12",
+  "why": "The land sacrifices itself, a reflexive ability goes on the stack and then searches; only the permitted basics are offered. Forest enters tapped, 1 life gained. The land play was used, so the Swamp is refused."
+ },
+ {
+  "id": "R8c-148",
+  "verdict": "right",
+  "rule": "715.3d",
+  "why": "A lone blocker is refused by menace, two are taken. The sacrificed Skeleton deals nothing and only the unblocked Bear hits for 2. The adventure exiles itself and only the artifact side can be cast from there. The equip costs mana and 2 life; hexproof keeps Gut out of Opp's targets."
+ },
+ {
+  "id": "R8c-076",
+  "verdict": "right",
+  "rule": "701.19a",
+  "why": "Three creatures give +3/+3. The first kill uses Vorinclex's shield and takes it out of combat, so only 8 reaches Opp. The Bear's 5 is just lethal to the Dragon, so there is nothing to divide; the Bear regenerates. The second kill finds no shield left."
+ },
+ {
+  "id": "R8c-022",
+  "verdict": "right",
+  "rule": "701.15b",
+  "why": "The Monument takes one off, each discard deals 2 to every opponent, and two attacked opponents reduce the sorcery to three mana. Totals 34, 33, 36 are correct. The goaded Ox may not attack You while others can be attacked and may not stay home; attacking Cara is taken."
+ },
+ {
+  "id": "R8c-004",
+  "verdict": "right",
+  "rule": "702.26",
+  "why": "Four lands pay the kicked cost and a player is targeted. The free counterspell stops the counter, Your creatures phase out and the wrath kills only the Ox. They phase in at Your untap step before untapping, with no enters trigger, as the rulings say."
+ },
+ {
+  "id": "R8b-217",
+  "verdict": "right",
+  "rule": "702.120a",
+  "why": "Etali enters attacking and each player exiles down to a nonland card. Per its ruling the free modal spell still costs one escalate payment, taken from the Forest. Simulacrum resolves first, then Relic is destroyed and Etali protected. 13 damage leaves 27 and Etali returns to hand at the end step.",
+  "words": "The mode question does not mention that each extra mode costs {G}; 'You taps' is bad grammar."
+ },
+ {
+  "id": "R8a-008",
+  "verdict": "right",
+  "rule": "702.35a",
+  "why": "Paying five more is refused with only two Mountains. The discarded card goes to exile and its ability resolves above the Axe; it is cast for one red at Opp for 3. The Axe then deals a lethal 5 to the Dragon.",
+  "words": "The madness question does not say that declining puts the card into the graveyard."
+ }
+]

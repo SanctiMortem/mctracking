@@ -1,0 +1,185 @@
+[
+ {
+  "id": "R8a-001",
+  "verdict": "right",
+  "rule": "305.2b, 305.4, 119.5",
+  "why": "Free cast by sacrificing the Elves; the fetched Forest gives landfall but no draw; three draws, three mills, library 3, third land refused, life 40 to 20. All numbers agree."
+ },
+ {
+  "id": "R8a-005",
+  "verdict": "right",
+  "rule": "702.34a, 608.2n",
+  "why": "Three mana paid, Bolt lands first (37) and is shuffled in; libraries 8 and 19, hands 7 and 7, Echo in exile and both later tries stopped. The rulings on the card still resolving and being exiled afterwards are met."
+ },
+ {
+  "id": "R8a-009",
+  "verdict": "right",
+  "rule": "903.9a, 903.8, 122.2",
+  "why": "Free Rollick with a commander in play; Skullbriar goes to exile first and the owner is asked; one card from Myth Unbound; third cast costs 2+4-2 = 4; three counters kept through every zone as its rulings say."
+ },
+ {
+  "id": "R8a-013",
+  "verdict": "right",
+  "rule": "702.109a, 603.2, 118.12",
+  "why": "Dash paid, 2 damage, Treasure and Bolt exiled, Bolt paid with Treasure. Only Ragavan's death (own graveyard) triggers Nether Traitor; {B} asked on resolution; nothing comes back to hand, as the dash ruling says.",
+  "words": "The permission note for Bolt is shown a second time while casting it."
+ },
+ {
+  "id": "R8a-017",
+  "verdict": "right",
+  "rule": "702.185a, 118.9, 707.2",
+  "why": "Warp for three mana gives the normal 4/4; two tokens stay while only the card is exiled; same-turn cast refused; next turn cast for {0} and two more tokens, five in all. The locked half does nothing in upkeep.",
+  "words": "The refusal in the end step names only the timing, not that warp waits for a later turn."
+ },
+ {
+  "id": "R8a-021",
+  "verdict": "by_hand",
+  "fault": "casting from the library top with nothing allowing it is let through with a note to check",
+  "rule": "601.3, 611.3b, 702.51a",
+  "why": "Mystic from the library, the convoke payment, the destruction and the commander question are all correct. With the Augur dead nothing allows the last cast; the engine lists no permission and hides the card, but takes the cast (marked paid by hand) and tells the players in a note to check that a card allows it.",
+  "words": "The same case from exile gets a question before it goes on; from the library only a note afterwards."
+ },
+ {
+  "id": "R8a-025",
+  "verdict": "right",
+  "rule": "702.78a, 603.3c, 707.2",
+  "why": "Conspire paid with two creatures, copy keeps its target, each creature remembers its own modes and used ones are greyed. Final 3/3, 3/3, 1/1, Galadriel 4/4, one tapped Treasure, one card.",
+  "words": "Two mode questions in a row both say only 'Gala Greeters'; just the greyed mode tells the original from the token."
+ },
+ {
+  "id": "R8a-029",
+  "verdict": "right",
+  "rule": "509.1b, 702.19b, 702.2c, 603.10",
+  "why": "Beast is 5/5 with trample, Bear cannot block, 1 to the Dragon and 4 to Opp (36), both creatures die, the trigger still deals 4 to Elspeth (5 to 1)."
+ },
+ {
+  "id": "R8a-033",
+  "verdict": "right",
+  "rule": "701.14a, 702.12b, 514.2",
+  "why": "Archpriest back to hand and Kogla indestructible before the fight; Ash dies, Opp decides and finds three lands with the Forest type, tapped; Kogla at 7 damage survives, and through cleanup.",
+  "words": "The fight leaves no line about the damage dealt."
+ },
+ {
+  "id": "R8a-037",
+  "verdict": "right",
+  "rule": "702.86a, 508.4, 603.7c",
+  "why": "Opp chooses the two permanents; only the nontoken Ox returns under your control; Galactus enters tapped and attacking and exiles the Relic; 6+11+12 = 29, Opp at 11; Galactus returns to hand at end step.",
+  "words": "'You now controls Lab Ox' is bad grammar."
+ },
+ {
+  "id": "R8a-041",
+  "verdict": "right",
+  "rule": "702.85a, 701.6a, 608.2h",
+  "why": "First cascade finds the Mystic, second passes the Frostfang (5 is not less than 5) and finds the Visionary, which draws Lab Ox; Counterspell is countered; Surge deals 1, 2, 3, Opp at 34.",
+  "words": "Surge's target question: 'it deals X, where X is its power' leaves 'it' to the brackets."
+ },
+ {
+  "id": "R8a-045",
+  "verdict": "right",
+  "rule": "702.34a, 702.122a, 302.6",
+  "why": "One card for the Copter; flashback for seven puts the Colossus straight in without another draw and is exiled; Sram alone (2) refused, with the Copter 5 is enough; the Colossus may not attack this turn, as the rulings say.",
+  "words": "The old note about the Copter is shown again when crewing."
+ },
+ {
+  "id": "R8a-049",
+  "verdict": "right",
+  "rule": "614.1a, 608.2h, 700.4",
+  "why": "Two Soldiers, loyalty 6; the exiled Dragon does not count and gives 5 life; three deaths counted on resolution, the one in response included; doubled to six Treasures."
+ },
+ {
+  "id": "R8a-053",
+  "verdict": "right",
+  "rule": "701.12a, 118.12a, 603.10a",
+  "why": "Exchange made, 4 energy given and the payment of 4 asked in the same resolution; Curiosity sacrificed, its former controller's trigger returns it to its owner as a mere enchantment; Stormdrake hits for 3 and Opp draws.",
+  "words": "The log puts the sacrifice before the change of control and never says You got Enduring Curiosity."
+ },
+ {
+  "id": "R8a-057",
+  "verdict": "right",
+  "rule": "708.2a, 603.6a, 602.2b",
+  "why": "Clue for the Forest and another for the Elf returning as a face-down Forest, which gives {G} at once; the counter trigger resolves above the Clue's ability; one card drawn, one Clue left, Tracker 4/3."
+ },
+ {
+  "id": "R8a-061",
+  "verdict": "right",
+  "rule": "603.2, 707.2, 704.5j",
+  "why": "Second draw triggers Graviton and the Ox is tapped; the draw mode is greyed later; the Hallcreeper becomes a tapped 3/3 Graviton, the player picks which stays, and the kept copy triggers on the second draw of that turn."
+ },
+ {
+  "id": "R8a-065",
+  "verdict": "right",
+  "rule": "616.1e, 603.6a, 608.2h, 702.75a",
+  "why": "Order of the two replacements asked, Bridge enters untapped; Bird 1 misses the Bridge but sees the Forest (3/2); one Lander, Opp at 38; fetched Forest untapped; power 2+3+3+2 = 10 so the Dragon is cast free.",
+  "words": "The Lander's search question still says the land enters tapped; the note afterwards sets it right."
+ },
+ {
+  "id": "R8a-069",
+  "verdict": "right",
+  "rule": "701.66a, 603.10a, 701.40e, 702.62a",
+  "why": "Omarthis enters with 3 and is not triggered by the earlier counter; Forest A returns tapped and plain; Forest B gives the fourth counter; four manifests, library 16; Gargadon cast free as a 9/7 with haste, and Forest B ends 2/2.",
+  "words": "'under You's control' in the earthbend note is bad grammar."
+ },
+ {
+  "id": "R8a-073",
+  "verdict": "right",
+  "rule": "614.1d, 702.19b, 701.10g",
+  "why": "Thicket enters tapped so the first try is refused and pays next turn; the Dragon enters attacking; 3 and 4 assigned, then doubled: 8 and 10 to Opp (22), the Ox dies and deals only 3. Commander damage is 8."
+ },
+ {
+  "id": "R8a-077",
+  "verdict": "right",
+  "rule": "118.12, 701.19a, 500.8, 508.1a",
+  "why": "Payment asked on resolution, both attackers untap; regeneration taps Skithiryx and takes it out of combat; Opp takes 5 twice (30) with no poison; second combat comes directly and the tapped dragon may not attack."
+ },
+ {
+  "id": "R8a-081",
+  "verdict": "right",
+  "rule": "508.3a, 615.1, 701.15b, 500.8",
+  "why": "No trigger in the first combat, the 8 damage is prevented; second combat forces both attackers; each deals 1 to Opp (38); the Dragon deals nothing to You, the Ox trades 3 with the Ancestor and dies.",
+  "words": "The note leaves out that planeswalkers are protected too; the first combat has no line saying damage was prevented."
+ },
+ {
+  "id": "R8a-085",
+  "verdict": "right",
+  "rule": "614.12a, 702.3b, 510.1a, 400.7",
+  "why": "Choice asked as it enters, defender body draws a card, attacks next turn for 12 (28); after the bounce the choice is asked anew and the 3/3 flyer draws nothing; colourless throughout."
+ },
+ {
+  "id": "R8a-089",
+  "verdict": "right",
+  "rule": "603.4, 702.160a, 707.2, 613.4c",
+  "why": "Red chosen, Tannuk 4/5; sixth Mountain triggers Valakut and kills the Ox, with the yes/no on resolution as its ruling says; prototype and both tokens are red 3/2; 4+3+3+3 = 13, Opp at 27."
+ },
+ {
+  "id": "R8a-093",
+  "verdict": "right",
+  "rule": "614.1a, 614.12, 608.2b, 302.6",
+  "why": "Hydra enters with only its two counters; the Veil gives two and hexproof, so Kill has no legal target; the Hydra's ability is refused this turn; Cara takes 3 and Skullbriar ends with four counters, 5/5.",
+  "words": "The Hydra asks for a target first and only then refuses for summoning sickness; the old Kill note is shown again."
+ },
+ {
+  "id": "R8a-097",
+  "verdict": "right",
+  "rule": "613.4b, 613.4c, 514.3a, 704.5n",
+  "why": "Animated 2/2, 3/1 with the Clamp and still 3/1 after the second activation; 1 from Ingris plus 3 in combat, Opp at 36; at cleanup the Clamp comes off, no card is drawn and a second cleanup follows."
+ },
+ {
+  "id": "R8a-101",
+  "verdict": "right",
+  "rule": "700.5, 613.1d, 702.20b, 118.9",
+  "why": "One card in hand gives haste and vigilance, 5 damage (35); only the legendary creature fits; Ephara refused in combat, cast free in the second main phase, not a creature with devotion 3 and without Esika's gifts; Djeru still taps for {G}.",
+  "words": "The dig question says 'take' and 'cast one of them' rather than that the chosen card is exiled."
+ },
+ {
+  "id": "R8a-105",
+  "verdict": "right",
+  "rule": "608.2d, 611.2c, 702.2b, 603.10a",
+  "why": "Type asked on resolution; Bear and Ox die, Kogla 4/3, Elf untouched; the later Curiosity stays 4/3; the deathtouch Elf and Kogla kill each other; one trigger, 39 and 41."
+ },
+ {
+  "id": "R8a-109",
+  "verdict": "right",
+  "rule": "707.10f, 608.3f, 707.9b, 603.4",
+  "why": "The copy resolves first into a nonlegendary 4/2 token; killing it does not stop the draw, as the Uprising ruling says; the real Averna enters legendary with trample; two cards drawn."
+ }
+]

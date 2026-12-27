@@ -1,0 +1,162 @@
+[
+ {
+  "id": "R8b-069",
+  "verdict": "right",
+  "words": "The note leaves out that planeswalkers are protected too; none are here.",
+  "rule": "701.15b",
+  "why": "Both tries outside an opponent's combat are refused. The two attackers are untapped and goaded but stay in combat, both combats' damage to You is prevented, the goaded pair must attack You again as the only opponent while the Elf is free, and after the extra combat comes main phase 2 with no extra main phase, as the ruling says."
+ },
+ {
+  "id": "R8b-046",
+  "verdict": "right",
+  "rule": "603.3b",
+  "why": "Sacrificing the only land pays the additional cost, the found land enters tapped by its own text, both of its triggers are ordered by You, the surveil resolves first and each landfall gives its own free choice of token."
+ },
+ {
+  "id": "R8a-024",
+  "verdict": "right",
+  "rule": "708.8",
+  "why": "The returned card is a face-down Forest that taps for mana; per the rulings it can be turned up for its megamorph cost, partly with its own mana, becoming a tapped 3/2 with its counter and its normal types. The turned-up trigger targets and destroys the relic."
+ },
+ {
+  "id": "R8b-032",
+  "verdict": "right",
+  "rule": "702.19b",
+  "why": "Three landfalls take the counters 1, 2, 4, 8 and give three draws; the fetched land was not a land play, so two plays are used and the Island is refused. 8 trample damage splits 2 and 6, leaving Cara at 34."
+ },
+ {
+  "id": "R8b-105",
+  "verdict": "right",
+  "rule": "608.2b",
+  "why": "Hexproof makes the kill spell's only target illegal so it does not resolve; the enters trigger then puts one counter, doubled to two, and gives haste. A 3/3 trampler assigns 1 and 2: Opp at 38, You at 42."
+ },
+ {
+  "id": "R8b-074",
+  "verdict": "right",
+  "words": "After the exile the script's block step runs on to the next upkeep; it reads as the script's silent passing, not a skipped step.",
+  "rule": "603.2",
+  "why": "The land enters tapped so it gives no mana; the mana value 1 spell triggers the draw, which resolves first; the land creature is exiled and its controller may fetch a tapped basic. The land had been controlled since before the turn, so it could attack."
+ },
+ {
+  "id": "R8b-211",
+  "verdict": "right",
+  "words": "'until their next end step' should say your.",
+  "rule": "603.12",
+  "why": "First discard triggers both the exile ability and the reflexive counter, ordered by You with the target chosen as it goes on the stack, as the ruling says. The second discard makes three cards this turn, so three draws, and one exile trigger for the batch. No delirium at the attack (two card types). Bolt 3 to Cara, 2+5+2 to Opp."
+ },
+ {
+  "id": "R8b-159",
+  "verdict": "right",
+  "rule": "707.10f",
+  "why": "The copy resolves into a token that isn't created; the original is countered to the graveyard; only the token sees the land, so one Beast. The token can't attack this turn."
+ },
+ {
+  "id": "R8a-134",
+  "verdict": "right",
+  "words": "Diversion Unit's target question words the unless-payment oddly; Malcolm's new counter isn't visible while the discard is asked, though the text of the question tells the condition.",
+  "rule": "608.2g",
+  "why": "Crew, loot, 5 combat damage, fourth counter, draw and discard, then the discarded enchantment is cast during the resolution. Opp has no mana left for the {3}, so the counterspell is countered and the enchantment enters; it doesn't see its own cast."
+ },
+ {
+  "id": "R8a-015",
+  "verdict": "right",
+  "words": "The refusal of a second copy doesn't say that the creature is no longer prepared.",
+  "rule": "723.3c",
+  "why": "Casting the exiled copy unprepares the creature and triggers prowess; each player is asked in turn order, only those who agree discard and draw. Flashback exiles the second spell, only the opponent who discarded takes 5, and the 4/5 attacker brings Opp to 31."
+ },
+ {
+  "id": "R8c-020",
+  "verdict": "right",
+  "words": "The note says 'target player' instead of naming Opp.",
+  "rule": "500.8",
+  "why": "The alternative cost was paid, so the only opponent draws and the Dragon is exiled. The two spree modes cost {R}+{2}{R}+{R}; creatures untap, one more combat follows directly, and each creature's damage in both combats makes a tapped Treasure: four, Opp at 30."
+ },
+ {
+  "id": "R8c-137",
+  "verdict": "right",
+  "words": "Opp's second option doesn't say that the creature is of You's choice; the attacking player's controlling effect implies it, but it matters to Opp and should be said. 'You gains control' is bad grammar.",
+  "unsure": true,
+  "rule": "701.55a",
+  "why": "5 damage to a 3-toughness creature is excess, so one Treasure. The defending player picks the option, You pick the creature, it is tapped and attacking; 8 damage. Lita untaps only the crewed Vehicle, the Galleon not being a creature and the Dragon not an artifact; control ends in cleanup."
+ },
+ {
+  "id": "R8c-182",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "offers to cast three cards that can't be cast this turn, without saying so",
+  "unsure": true,
+  "words": "The notes after the answer do give the right reason.",
+  "rule": "608.2d",
+  "why": "The board ends right: gift first, Bolt back in hand, everyone locked out of casting, five cards left in exile. But the trigger's question asks You to cast any of the three cards now and accepts all three, although the lock already makes every one of them illegal to choose; You learn it only from the notes afterwards."
+ },
+ {
+  "id": "R8b-025",
+  "verdict": "by_hand",
+  "rule": "702.152a",
+  "why": "The blitz play is right: reduced by one for the one commander cast, haste, 3 life added for the opponent's targeting spell, 5 damage, sacrifice in the end step and a card. The try to cast the Dragon normally with four mana for a cost of five was let through with a note to pay the rest by hand."
+ },
+ {
+  "id": "R8b-104",
+  "verdict": "right",
+  "words": "The damage confirmation is a question with a single answer.",
+  "rule": "605.1b",
+  "why": "Two lands give four mana with the enchantment, enough for the animation. 3/3 plus 1 is 4/4; the attack trigger pumps only the other creature to 4/4. The Ox dies, Opp takes 4, and everything wears off at cleanup."
+ },
+ {
+  "id": "R8a-012",
+  "verdict": "right",
+  "rule": "601.2f",
+  "why": "2 life pays the Phyrexian symbol; the turned God lets the sorcery be cast on Opp's turn. Three cards drawn by Opp reduce only the generic {2}, as the ruling says, so one Forest is enough and the Shrine returns."
+ },
+ {
+  "id": "R8c-092",
+  "verdict": "by_hand",
+  "words": "The may-question doesn't name the only creature that can be sacrificed.",
+  "rule": "608.2h",
+  "why": "The counter is doubled to two, so the sacrificed creature last had power 8: 8 life and 8 cards. The Bear had already left and the source can't be chosen, so only one creature was available. Opp's bounce spell was paid with one of its two mana and let through with a pay-by-hand note."
+ },
+ {
+  "id": "R8b-114",
+  "verdict": "right",
+  "words": "'copy of which permanent' should say creature.",
+  "rule": "702.49c",
+  "why": "The Elf returns as a cost, the Ninja enters tapped, attacking and unblocked as a 5/5 flying Dragon Ninja without the equipment's haste and shroud, per the ruling. The shrouded Dragon isn't offered as a target; the copy is, and dies."
+ },
+ {
+  "id": "R8b-026",
+  "verdict": "right",
+  "rule": "601.3",
+  "why": "A land was milled, so one Treasure, doubled to two. The creature card may be cast from Opp's graveyard but only at sorcery timing. The Ox has greater power and can't block. Per the ruling the new creature doesn't see the Treasures spent on it."
+ },
+ {
+  "id": "R8b-076",
+  "verdict": "right",
+  "words": "The note names Enduring Vitality once for two permanents of that name.",
+  "rule": "707.9a",
+  "why": "Both Vitalities, not the Angels, become indestructible and survive the wrath. In the upkeep the copy's added ability exiles and returns it, and it enters as a new copy of the Shrine with the upkeep ability again."
+ },
+ {
+  "id": "R8a-121",
+  "verdict": "right",
+  "rule": "702.19b",
+  "why": "Two Elves give two counters to each creature, one Wolf one card. Seven quest counters give +5/+5, the instant +3/+3 to the non-Humans: 15, 11, 11. 3 to the Ox and 34 to Opp leaves 6."
+ },
+ {
+  "id": "R8c-067",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "false note 'nothing there fits, so there is nothing to choose' while activating Blasting Station",
+  "unsure": true,
+  "words": "May be the earlier trigger's note shown again. For the untap triggers on an untapped Station the same line doesn't say why no question comes; skipping it changes nothing.",
+  "rule": "602.2b",
+  "why": "Board, triggers, the land's return and damage are all right. But as You activate the Station, the engine twice says that nothing fits and there is nothing to choose, right before asking for a target among five and a sacrifice among three. That line is false at that point."
+ },
+ {
+  "id": "R8a-127",
+  "verdict": "wrong",
+  "kind": "result",
+  "fault": "Wood Elves' enters ability triggers after it entered face down and was turned face up; an extra Forest",
+  "rule": "708.3, 708.8",
+  "why": "The dead face-down creature returns face down and is then turned up. It entered with no abilities, and turning face up is not entering, so its enters ability must not trigger. The engine put that trigger on the stack and You searched out a Forest for free. The Shrieker ruling says the same of turning up."
+ }
+]

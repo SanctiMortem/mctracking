@@ -1,0 +1,178 @@
+[
+ {
+  "id": "R8c-116",
+  "verdict": "right",
+  "rule": "611.2c, 115.1, 701.19a, 702.19b",
+  "why": "The bonus was fixed on the two Elves there at resolution (ruling on the late Elf agrees), the later Mystic stayed 1/1, Ezuri was not offered to and was refused by the regeneration ability, the regenerated Elf was tapped and out of combat at 4/4, and the attack ended with 3 trample damage: Cara 37."
+ },
+ {
+  "id": "R8c-120",
+  "verdict": "right",
+  "rule": "603.2d, 604.3, 305.2, 702.17b",
+  "why": "Lumra's own trigger came once, the three lands came back tapped, the surveil land triggered twice with one card shown each time, the Mountain was played untapped from the graveyard as the land for the turn, and Lumra counted ten lands for the block that killed the Dragon."
+ },
+ {
+  "id": "R8c-124",
+  "verdict": "right",
+  "rule": "611.3a, 613.4c, 603.2c",
+  "why": "Three card types gave no bonus, the fourth gave it at once before damage; both attackers had deathtouch and each connecting one gave its own Fynn trigger with the right player named. 37 life and two poison for Opp and Cara."
+ },
+ {
+  "id": "R8c-128",
+  "verdict": "right",
+  "rule": "603.2c, 509.1b, 509.1h",
+  "why": "Two tokens gave two counters, the power 2 blocker was refused even against the Bear, the power 3 one allowed, and the later growth left the block alone as the ruling says. Opp 36, the Bear dead, the Ox with 2 damage."
+ },
+ {
+  "id": "R8c-132",
+  "verdict": "right",
+  "rule": "603.6a, 603.12, 601.2f, 602.2b",
+  "why": "The artifact creature entered as a land and set off the landfall ability, the fourth counter gave the reflexive trigger its own target, and the ability cost 5 for five different names, counting the Mechan itself because the cost is fixed before payment (ruling). 35 and 43 life, three cards drawn."
+ },
+ {
+  "id": "R8c-136",
+  "verdict": "right",
+  "rule": "302.6, 509.1b, 120.3c, 704.5i",
+  "why": "The Mystic could tap at once thanks to haste for everybody, the power 2 creature was refused as a blocker, 4 damage to the player and then 4 noncombat damage to the only planeswalker, and Opp's new Elf could attack. All totals fit.",
+  "words": "The trigger's only legal target was taken without asking; harmless."
+ },
+ {
+  "id": "R8c-140",
+  "verdict": "right",
+  "rule": "603.2d, 702.189a, 614.1a, 702.12b",
+  "why": "Eight red mana came through two triggers on the stack, flying and indestructible came with the second one before blocks, the mana lasted into the second main phase and into the next turn, and six left after the spell still saved Ozai from the kill spell."
+ },
+ {
+  "id": "R8c-144",
+  "verdict": "right",
+  "rule": "604.3, 508.1d, 702.9b, 608.2h",
+  "why": "Arex went from two names to four, the three lands came in tapped, attacking with nothing was not accepted, the ground creature could not block, and ten lands gave ten counters after 9 damage.",
+  "words": "After Arex resolved on Dani's turn the transcript shows priority with You, not with the active player (117.3b); it looks like a leftover of how the scene was put at Dani's turn, as the later turns have it right, and it changed nothing."
+ },
+ {
+  "id": "R8c-148",
+  "verdict": "right",
+  "rule": "508.4, 702.111b, 601.2h, 716.3d, 702.11b",
+  "why": "The Skeleton came in attacking, one blocker was refused and two taken, it was paid as a cost so nothing was dealt by or to it, the card went to exile and only its Equipment side could be cast from there, and Gut was not among the legal targets afterwards.",
+  "words": "The Equipment on the battlefield is still shown under the names of both halves. The 2 life of the equip are logged before the target is asked."
+ },
+ {
+  "id": "R8c-152",
+  "verdict": "right",
+  "rule": "101.2, 701.6a, 115.1",
+  "why": "The uncounterable spell could be targeted but stayed on the stack (ruling), it then countered the removal, and the end step trigger gave its counters; with only a trigger on the stack it was refused for want of a target."
+ },
+ {
+  "id": "R8c-156",
+  "verdict": "right",
+  "rule": "601.2g, 603.3b, 608.2b, 110.5b",
+  "why": "The land gave mana and was sacrificed for the same spell, each of your sacrifices cost each opponent 2 above the item it paid for, the found lands were untapped and usable, and the destroy ability found no target left.",
+  "words": "The note about an extra land does not say it is of no use on somebody else's turn (ruling)."
+ },
+ {
+  "id": "R8c-160",
+  "verdict": "right",
+  "rule": "602.2b, 608.2h, 608.2b",
+  "why": "The sacrifice was paid at once, five drawn for the last power, three discarded by choice, the exile spell had no target, and the draw spell looked only on resolution and found power 2. Four cards in hand."
+ },
+ {
+  "id": "R8c-164",
+  "verdict": "right",
+  "rule": "115.1, 602.2b, 702.2b, 514.2",
+  "why": "Only the attacking Bear was offered, the card was discarded as a cost, the counterspell had no spell to aim at, the Bear won the fight as a 3/4 with deathtouch, and damage and bonus ended together.",
+  "words": "The refusal of a wrong target repeats the whole question instead of saying why."
+ },
+ {
+  "id": "R8c-168",
+  "verdict": "right",
+  "rule": "605.3a, 113.7a, 707.2, 702.6a",
+  "why": "The Goose's mana was made while paying, the Equipment's controller got the Beast, the copy still came from the last known version as the ruling says, and with one artifact left the Bear hit for 3."
+ },
+ {
+  "id": "R8c-172",
+  "verdict": "right",
+  "rule": "107.3a, 602.2b, 608.2b, 603.3b",
+  "why": "X of 0 was refused, the animated land could be sacrificed as a cost, the first creature card went to hand and the rest under the library, the kill spell had no target, and only the Clue gave a counter, before the draw.",
+  "words": "After the only attacker had gone the declare blockers step passed without priority; 508.8 skips it only if nothing was ever declared. No consequence here."
+ },
+ {
+  "id": "R8c-176",
+  "verdict": "right",
+  "rule": "610.3, 610.3c, 611.2a, 702.21a",
+  "why": "The copy kept the ward from the Aura, the Aura itself had none, and when it was destroyed the exiled Dragon came back to its owner and the Bear was itself again; the Beast went to the Aura's controller and the Aura ended on top of the library.",
+  "words": "The note says 'Lab Dragon is a copy' where it means the enchanted Bear, and the board and the target list keep calling the copy Lab Bear."
+ },
+ {
+  "id": "R8c-180",
+  "verdict": "right",
+  "rule": "608.2b, 610.3, 701.67a, 118.12",
+  "why": "Your own creature was exiled in time so the removal had no target, the draw and put back happened in one go, the Bear paid one of the waterbend cost, the Iceberg was sacrificed only on resolution (ruling), and the creature came back untouched. Both cards went to the bottom.",
+  "words": "The scry is asked while the board still shows the Iceberg in play and the creature in exile, and the return is logged after the scry; by 610.3 it comes back before. The result is the same."
+ },
+ {
+  "id": "R8c-184",
+  "verdict": "right",
+  "rule": "608.2d, 601.2f, 702.93a, 603.6a",
+  "why": "The graveyard trigger took no target and had only one card to take, the Wolf cost one generic less for the shared type, three separate enter triggers each asked target and yes or no, undying worked once and not with the counter on.",
+  "words": "With a single card in the graveyards it is taken without asking. The target question does not say that destroying is optional; the later one does."
+ },
+ {
+  "id": "R8c-188",
+  "verdict": "right",
+  "rule": "508.4, 101.2, 702.26b, 701.15b, 702.16e",
+  "why": "The token came in attacking, the opponent's spell was refused in combat, 7 damage, everything including the token phased out, the end step trigger could not reach it and did not come again, the goaded Ox had to attack and its damage was prevented (ruling).",
+  "words": "Grammar: 'You's life total', 'You has', 'if You doesn't have'."
+ },
+ {
+  "id": "R8c-192",
+  "verdict": "right",
+  "rule": "603.2d, 701.66a, 603.7c, 400.7",
+  "why": "Annie's own trigger came once, landfall and attack triggers twice each with separate targets, the land became 4/4 and came back once as a plain tapped land with two more landfall triggers. The return triggers were rightly not doubled again, as 603.2d leaves delayed triggers out.",
+  "words": "The note 'there is nothing for it to do' could say that the land has already come back."
+ },
+ {
+  "id": "R8c-196",
+  "verdict": "right",
+  "rule": "603.2c, 606.3, 608.2h, 603.7b",
+  "why": "Two cards discarded together gave one trigger of each kind, the flier became 7/4, the second loyalty ability was refused, Cara took 7 and you drew one card."
+ },
+ {
+  "id": "R8c-200",
+  "verdict": "right",
+  "rule": "603.3b, 608.2h, 708.2, 903.9a",
+  "why": "The return trigger resolved above the mill, five cards for the last power, the card came back as a nameless untapped Forest that gave green mana and could not be sacrificed as a creature, and Yedora went to the command zone without triggering for herself.",
+  "words": "With one creature left the sacrifice is taken without asking and the question about the target player does not say that Yedora is what will be sacrificed; there was no other legal choice."
+ },
+ {
+  "id": "R8c-204",
+  "verdict": "right",
+  "rule": "603.2d, 601.2f, 608.2h, 603.6a",
+  "why": "One Egg gave two triggers, Terror's single trigger resolved before the second, the kill spell cost Cara 3 life, the damage still came from the dead Dragon's trigger with the Ox's power, and the second creature did no damage.",
+  "words": "When Cara picks a target nothing says that Terror costs 3 life more; it is only told in a note after the payment. It is printed on the visible card."
+ },
+ {
+  "id": "R8c-208",
+  "verdict": "right",
+  "rule": "614.1c, 601.2g, 122.1d, 502.3",
+  "why": "It entered tapped with its counters, the land paid mana and was then sacrificed, the trigger made a tapped Beast and only took a stun counter off, and in the next untap step the Beast untapped while the big one went to four counters."
+ },
+ {
+  "id": "R8c-212",
+  "verdict": "right",
+  "rule": "700.5, 603.4, 113.7a, 702.12b",
+  "why": "Ephara triggered in the next upkeep although no creature, could be exiled in response at a cost of 3 life, the trigger still drew its card as the condition concerns last turn, and nothing came in the following upkeep."
+ },
+ {
+  "id": "R8c-216",
+  "verdict": "right",
+  "rule": "702.122a, 508.4, 510.4, 608.2c",
+  "why": "The last counter was a cost, so the draw brought both tokens; Pilot and Elf crewed for 4 on the turn the Pilot came, two untapped Angels joined the attack, and first strike damage came apart from the rest: 27.",
+  "words": "The crew question does not show that the Pilot counts as 3, so the two creatures on offer look like only 2 power."
+ },
+ {
+  "id": "R8c-220",
+  "verdict": "right",
+  "rule": "603.2d, 603.3d, 113.7a, 903.9a",
+  "why": "Annie's trigger came once, Toph's end step trigger twice with two target choices, exiling Toph gave 3 life and the question about the command zone, and both triggers still made 2/2 lands without her."
+ }
+]

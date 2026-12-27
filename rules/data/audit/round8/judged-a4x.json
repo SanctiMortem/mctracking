@@ -1,0 +1,184 @@
+[
+ {
+  "id": "R8a-004",
+  "verdict": "by_hand",
+  "rule": "601.2h, 601.2f, 903.8",
+  "why": "Main line all correct: 2, then 5 mana for the commander (two generic + tax 2, one reduction), colourless artifact at full price, enter ability dropped for lack of a target, cast trigger once and resolved first, the tapped land a 1/1 with haste. In the side try the artifact was let through with no mana spent, with a note to pay it by hand: the payment check is left to the players.",
+  "words": "The by-hand part is only in the script's side try; the paid play is fully done by the engine.",
+  "unsure": true
+ },
+ {
+  "id": "R8a-008",
+  "verdict": "right",
+  "rule": "702.35a, 118.8, 601.2h",
+  "why": "The five-mana way was refused with two lands; the discard went to exile and counted as the cost; the exiled spell was offered for one red, resolved first (Opp 37 with the creature unhurt), then 5 damage killed the 5/5. The madness rulings (resolves before the spell the discard paid for; one chance only) agree."
+ },
+ {
+  "id": "R8a-012",
+  "verdict": "right",
+  "rule": "601.3b, 118.7a, 107.4f",
+  "why": "Life 38 after paying life for the Phyrexian symbol; other face 4/6 without an enter trigger; reduction followed the opponent's draws (1, 2, then capped by the two generic) so one green stayed; cast in the opponent's turn; card returned to hand."
+ },
+ {
+  "id": "R8a-016",
+  "verdict": "right",
+  "rule": "603.2c, 603.3b, 702.35a",
+  "why": "One discard trigger for two cards, order asked, madness spell for one red first (37), top land exiled before the three draws, exiled land played as the turn's land and a second land refused. The ruling that cards played this way follow normal timing agrees.",
+  "words": "'until their next end step' about You reads oddly."
+ },
+ {
+  "id": "R8a-020",
+  "verdict": "right",
+  "rule": "702.190b, 510.1b, 305.4",
+  "why": "Unblocked attacker returned as cost, the creature came in tapped, attacking the same player and unblocked: 4 to Opp (36); blocked pair traded 3 and 2. Creature and land both offered and put in untapped, the elf not attacking; land play still available, as the ruling on putting lands says."
+ },
+ {
+  "id": "R8a-024",
+  "verdict": "right",
+  "rule": "708.9, 702.37e, 708.8",
+  "why": "Face-down 2/2 for three; revealed on death; optional return as a face-down Forest that taps at once; turned up with one generic and one green, itself one of the sources, without the stack; 3/2 tapped creature with one counter; trigger offered both opponents' permanents. The ruling that the morph cost may be paid for such a land agrees."
+ },
+ {
+  "id": "R8a-028",
+  "verdict": "right",
+  "rule": "608.2g, 115.7a, 608.2n",
+  "why": "Ten total power met; only one green paid; five cards drawn (greatest single power); the drawn instant offered while the sorcery resolves, as its ruling allows; sorcery in graveyard before the instant resolves; new target chosen on resolution without the current one; the opponent's 2/2 died, four lands in hand.",
+  "words": "The log puts the sorcery in the graveyard before the free cast, the reverse of the real order. With two creatures of one name, 'in place of Lab Dragon?' doesn't say which one the list still offers."
+ },
+ {
+  "id": "R8a-032",
+  "verdict": "right",
+  "rule": "603.2, 603.3, 302.6",
+  "why": "Two draws for the two creature spells, each before its spell; none for the instant; one token only; untapped creature made mana a second time; the new one refused as summoning sick. The once-a-turn ruling agrees."
+ },
+ {
+  "id": "R8a-036",
+  "verdict": "right",
+  "rule": "119.4, 601.2f, 608.2h, 113.7a",
+  "why": "Trigger targeted Opp; kill on the other creature cost no life; the player at 2 was refused and kept the card; the third paid 3 (37); trigger resolved with both creatures gone for last known power 5 (35), as the ruling says.",
+  "words": "The extra 3 life is told only after the target is chosen and the spell is cast; a warning beside the target would help."
+ },
+ {
+  "id": "R8a-040",
+  "verdict": "right",
+  "rule": "702.85a, 702.85b, 603.3",
+  "why": "The mana value 5 card did not stop the cascade; one land choice before the cast choice, put in tapped; landfall trigger above the free spell; token arrived before the enchantment, so no draw offered; the rest to the bottom; the sweeper countered. The rulings on the land choice agree."
+ },
+ {
+  "id": "R8a-044",
+  "verdict": "right",
+  "rule": "702.165a, 603.3d, 608.2h",
+  "why": "Counter plus the two printed abilities went to the other creature; 4 damage (36); both graveyard cards offered as targets after combat; one experience counter; the 5-drop came back not attacking; mana value 1 within one counter so it went to the battlefield without a choice; 1 more damage (35).",
+  "words": "The granted ability is described without 'or battle'."
+ },
+ {
+  "id": "R8a-048",
+  "verdict": "right",
+  "rule": "508.4, 508.2a, 502.3, 509.1a",
+  "why": "Optional put, tapped and attacking; the newcomer did not trigger for the attack declared before it came; 11 damage (29); still tapped in Opp's turn and refused as a blocker; one draw for You on Opp's three attackers; You at 34. The ruling on creatures never declared as attackers agrees."
+ },
+ {
+  "id": "R8a-052",
+  "verdict": "right",
+  "rule": "715.4, 603.7, 603.2",
+  "why": "Lore counter at main phase, up to one target; one Clue before the opponent's creature; land back tapped at the end step with scry; saga sacrificed once chapter III had left the stack; no Clue while the creature was in exile; it came back at the end step though the saga was gone."
+ },
+ {
+  "id": "R8a-056",
+  "verdict": "right",
+  "rule": "614.1a, 702.2b, 903.9a, 122.2",
+  "why": "One deathtouch counter each (only +1/+1 are doubled); bear and dragon traded; one draw; own trigger gave two counters (3/3); after death the command zone was offered and all three counters stayed without doubling, as its ruling says."
+ },
+ {
+  "id": "R8a-060",
+  "verdict": "right",
+  "rule": "702.24a, 603.2c, 608.2c, 603.10",
+  "why": "Order asked, one age counter paid; two tokens for each player; all four destroyed at once, four triggers, 36 and 44; transformed on the fourth resolution with the emblem, which did not see the earlier deaths. The ruling on simultaneous deaths agrees.",
+  "words": "'(You)' at the end of the token trigger's text in the order question is confusing; four lines 'was made by' are noise."
+ },
+ {
+  "id": "R8a-064",
+  "verdict": "right",
+  "rule": "107.3a, 603.2c, 706.2, 605.3b",
+  "why": "X=2 killed the two small creatures and marked the dragons; one Treasure for both deaths; one for the attack; 10 damage (30); d20 of 7 gave seven, nine in all; one Treasure gave two black and paid the spell, eight left."
+ },
+ {
+  "id": "R8a-068",
+  "verdict": "right",
+  "rule": "118.7a, 601.2h, 701.6a",
+  "why": "Cost reduced to two; entered 2/3 with its counter; the other flyer 3/3; ability at full price with the counter removed as a cost (3/4 in response); sweeper countered, its controller drew."
+ },
+ {
+  "id": "R8a-072",
+  "verdict": "right",
+  "rule": "701.10e, 614.16, 601.2d",
+  "why": "One less generic; entered with two counters; doubling put two, made four: six; one and one divided on activation, each doubled: 8/8 and 4/4. The ruling on doubling by putting counters agrees.",
+  "words": "The division note says 1 and 1 while 2 and 2 arrive; correct, but could say they are doubled."
+ },
+ {
+  "id": "R8a-076",
+  "verdict": "right",
+  "rule": "702.11b, 701.19a, 702.19b",
+  "why": "Only the power 4 creature got the bonus; hexproof creature was not offered to the opponent; own one could be targeted; 5 to the blocker, 3 to Opp (37); regeneration left it tapped, undamaged and out of combat."
+ },
+ {
+  "id": "R8a-080",
+  "verdict": "right",
+  "rule": "605.4a, 614.12, 122.6",
+  "why": "Two green at once from one creature, enough for the two-drop; Warriors entered with a counter, the Druid without; one counter each from the big ability; sizes 3/3, 2/2, 4/4, 2/2, 3/3 and trample for all five, as the source's text says."
+ },
+ {
+  "id": "R8a-084",
+  "verdict": "right",
+  "rule": "707.9a, 616.1c, 400.7",
+  "why": "Only the enchantment land was offered; copy came in tapped with a new colour choice; land drop still free; only the copy had the upkeep ability; after the return a new copy, tapped, new colour. The rulings on 'as it enters' abilities and the new object agree.",
+  "words": "'copy of which permanent?' could say enchantment."
+ },
+ {
+  "id": "R8a-088",
+  "verdict": "right",
+  "rule": "614.1a, 120.3a, 608.2c",
+  "why": "Graveyard exiled; life loss doubled per source, 4 and 14 (22); seven exiled, one of the two creature cards obligatory as the ruling says, the earlier exiled dragon not offered; untapped under You, six cards left in exile.",
+  "words": "'You now controls'."
+ },
+ {
+  "id": "R8a-092",
+  "verdict": "right",
+  "rule": "702.49c, 707.9b, 118.7a, 609.4b",
+  "why": "Copy with the extra type, tapped and attacking; 6 damage (34); only the five generic were reduced; cards exiled without void counters; land played and the elf cast with red mana under You's control; the third card stays playable to the end of the next turn.",
+  "words": "The cost of the exiled elf is shown as {1} instead of {G} payable with any type. The side try with the sacrifice ability stops before it resolves, so it shows nothing about which cards it would offer."
+ },
+ {
+  "id": "R8a-096",
+  "verdict": "right",
+  "rule": "608.2h, 510.1a, 903.9a, 903.10a",
+  "why": "Two draws (damage doesn't lower toughness); hybrid paid with white; 5 combat damage by toughness, 5 commander damage (35); real power 3 gave 3 life (43), as the rulings on both cards say; command zone offered from exile."
+ },
+ {
+  "id": "R8a-100",
+  "verdict": "right",
+  "rule": "122.1h, 603.7, 701.46a",
+  "why": "Two counters, one trigger; the opponent's dragon came under You with haste and a finality counter, 7/5; 14 damage (26); the end step sacrifice went to exile, as the finality ruling says.",
+  "words": "'You now controls'."
+ },
+ {
+  "id": "R8a-104",
+  "verdict": "right",
+  "rule": "702.75a, 702.19b, 608.2g",
+  "why": "Restricted mana used for a creature spell; two separate looks at three; damage divided 1 and 5 (35); order asked; one hidden card chosen and cast in the damage step, the other stays face down; two draws in all.",
+  "words": "Two questions in a row for one choice: first which card, then whether to play it."
+ },
+ {
+  "id": "R8a-108",
+  "verdict": "right",
+  "rule": "614.5, 614.1a, 608.2h",
+  "why": "Token plus one Thopter each time, none for the Thopter itself; the mana token used at once; five artifacts counted after the tokens came: 10/4; after the Automaton died Thopters 1/1, bonus unchanged."
+ },
+ {
+  "id": "R8a-112",
+  "verdict": "right",
+  "rule": "702.184a, 305.2, 603.2",
+  "why": "Three counters made it a 6/7 creature with haste; land sacrificed as a cost, trigger first (38), then two draws; two land plays, a third refused; second resolution gave mana and the Elf to hand, the other card to the bottom. The landfall ruling agrees.",
+  "words": "The scene's artifact isn't marked as arrived this turn, so haste overriding summoning sickness isn't really shown."
+ }
+]
