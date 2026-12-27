@@ -1,0 +1,172 @@
+[
+ {
+  "id": "R8b-114",
+  "verdict": "right",
+  "rule": "702.49c, 614.12a",
+  "why": "The shrouded Dragon could be chosen because the copy is not a target. The Student came in as a tapped, attacking 5/5 flying Dragon Ninja without the granted haste or shroud; Cara 35. The original was not offered to Kill, the copy was and died as the Student card."
+ },
+ {
+  "id": "R8b-118",
+  "verdict": "right",
+  "rule": "701.66a, 613.1d",
+  "why": "The Relic is a land through Toph, so it could be earthbent: three counters for three cards in hand, Island added. Both land creatures attacked untapped for 5. After Kill it came back tapped, only an artifact land, and the end-step trigger made it 2/2 with haste."
+ },
+ {
+  "id": "R8b-122",
+  "verdict": "right",
+  "rule": "603.2c, 608.2h",
+  "why": "1 + 3 discards make four damage triggers. The hand discard drew four because all of this turn's discards count, and its three triggers waited until after the draw. 8 plus 4 combat: Opp 28, four cards in hand."
+ },
+ {
+  "id": "R8b-126",
+  "verdict": "right",
+  "rule": "302.6, 603.2",
+  "why": "Dragon was put in attacking and stayed in combat when untapped: 14. Aurelia gave no third combat. Dragon was refused as an attacker in the second combat, which dealt 12: Opp 14. Two delayed triggers returned both cards in the order You chose."
+ },
+ {
+  "id": "R8b-130",
+  "verdict": "right",
+  "rule": "702.16f, 903.9a",
+  "why": "Both modes stayed after Galadriel left (the ruling on Akroma's Will agrees). Ox was refused for flying, the red Dragon for protection. Two damage steps of 6 with lifelink: Opp 28, You 52, attackers untapped."
+ },
+ {
+  "id": "R8b-134",
+  "verdict": "right",
+  "rule": "704.5g, 601.2h",
+  "why": "Hydra blocked as a 6/6 with reach and took 5. The land went as a cost, so with five lands it was destroyed before Crop Rotation resolved. The new Forest came in untapped, six lands."
+ },
+ {
+  "id": "R8b-138",
+  "verdict": "right",
+  "rule": "700.5, 614.1a",
+  "why": "Green devotion is one, so Nylea could not attack but her ability worked. Trample 3 and 3 with combat damage unchanged: 37. Bolt was raised to Axonil's current power of 6: 31."
+ },
+ {
+  "id": "R8b-142",
+  "verdict": "right",
+  "rule": "603.2, 608.2h",
+  "why": "Both casts from exile drew a card, Kill from hand did not. Queller took the spell; its leaving gave Opp the free cast during resolution. Your second draw triggered T'Challa once: three cards. Manglehorn ended under Opp with no artifact to target."
+ },
+ {
+  "id": "R8b-146",
+  "verdict": "right",
+  "rule": "708.2, 708.8",
+  "why": "The nameless 2/2 with ward and haste had no deathtouch, so Ox lived. Yarus returned it face down and turned it up, which triggered the Ooze itself. The token got two counters for the two other creatures. No card was drawn."
+ },
+ {
+  "id": "R8b-150",
+  "verdict": "right",
+  "rule": "614.1a, 608.2h",
+  "why": "The tokens were counted on resolution, after Cat B was gone. Each copy was doubled: three Clues and three Cats. The new Cats are plain 2/1 and Cat A keeps its counter."
+ },
+ {
+  "id": "R8b-154",
+  "verdict": "right",
+  "rule": "603.3b, 602.5b",
+  "why": "Idol was refused before a token had been made and worked later with the Treasure gone (its ruling agrees). Paying with the Treasure triggered Lannery and Smaug above Abrade in the order You chose. You 39, Ox dead, Opp 32."
+ },
+ {
+  "id": "R8b-158",
+  "verdict": "right",
+  "rule": "118.9, 903.9a",
+  "why": "Wall drew twice. Maneuver was offered free because of the commander and still resolved after Arcades was exiled and moved to the command zone. Wall survived Wrath and Ox died."
+ },
+ {
+  "id": "R8b-162",
+  "verdict": "right",
+  "rule": "702.83a, 611.2c",
+  "why": "Hierarch paid during combat. Kill lost its legal target and did nothing. Exalted still applied: 6 damage, Opp 34. The Frog came later, had no protection, and died to the second Kill, which could only take the Frog."
+ },
+ {
+  "id": "R8b-166",
+  "verdict": "right",
+  "rule": "701.66a, 603.3b",
+  "why": "The Forest creature gave two green, enough with the two Plains. Only the Orb and the Frog were offered in the search. The return trigger resolved before the life gain, the Forest was a plain tapped land, and the second sacrifice left it in the graveyard: 44."
+ },
+ {
+  "id": "R8b-170",
+  "verdict": "right",
+  "rule": "702.189a, 707.10",
+  "why": "Ascension's trigger sat above firebending; fourth counter, copy made, two red mana that lasted to the damage step. A lone Ox was refused by menace. One Treasure, Opp 36, Abrade cast from exile killed Ox; four counters at the end.",
+  "words": "The copy question comes while the board still shows three quest counters and does not say the fourth is being added. The source is written 'soldier' in lower case."
+ },
+ {
+  "id": "R8b-174",
+  "verdict": "right",
+  "rule": "601.2f, 607.2a",
+  "why": "One less for the shared creature type, Lab Elf exiled as the cost. Champions leaving by exile returned the Elf. The fetched Forest came in tapped. With the instant exiled, Abrade cost one red. Opp 37."
+ },
+ {
+  "id": "R8b-178",
+  "verdict": "right",
+  "rule": "603.12, 603.2c",
+  "why": "One nonland discard allowed at most one target; Howler triggered once for two cards: 9/4. Both triggers waited for the end of the resolution, in Your order. Dragon was tapped with a stun counter and could not block; 9 damage, one card drawn; the counter came off instead of the untap.",
+  "words": "The tap trigger is labelled '(Island)' and '(for Island)', though the nonland Lab Rite is the discard that makes it happen. The number of targets offered was correct.",
+  "unsure": true
+ },
+ {
+  "id": "R8b-182",
+  "verdict": "right",
+  "rule": "702.164c, 701.34a",
+  "why": "X = 2 cost three mana; Grafter became 7/7 and Kill did nothing. 3 to Ox and 4 to Opp: 36, one poison from toxic, then proliferate to three with the choice asked. At the end step You drew first and then was asked about the land, which entered untapped."
+ },
+ {
+  "id": "R8b-186",
+  "verdict": "right",
+  "rule": "603.2, 707.2",
+  "why": "Token 3/2 under Darien and one draw. The copy at level 2 is again a base 2/1 and drew nothing. The Cat's death let You flip Ajani into a new planeswalker with three loyalty; +2 worked the same turn: five loyalty and a 4/3 Cat."
+ },
+ {
+  "id": "R8b-190",
+  "verdict": "right",
+  "rule": "610.3, 701.67a",
+  "why": "Sacrificing the flying Unit triggered Savior; only Captain (value 1) was legal and it came back before Opp was asked for {3}. Savior in exile was not dying, so nothing came back after Wrath. The Relic paid one mana. Iceberg was sacrificed, You scried and Savior returned.",
+  "words": "The log has Savior returning after the scry; by 610.3 it returns directly after the sacrifice. Nothing here depends on it."
+ },
+ {
+  "id": "R8b-194",
+  "verdict": "right",
+  "rule": "616.1, 616.1f",
+  "why": "Your order was asked for the first counter and gave four; the same order gave eight after Cara's spell. Three moved to Hydra became six, two moved to Bear became six: 8/8, 8/8 and Ancient 3/6. The later events used the remembered order, openly announced in a note, and it was the order the play wanted.",
+  "words": "The order is asked only once and then kept for the game; the rules let the player choose anew each time. The note says it is remembered but not how to change it.",
+  "unsure": true
+ },
+ {
+  "id": "R8b-198",
+  "verdict": "right",
+  "rule": "608.2h, 704.5g",
+  "why": "The damage used the Dragon's power on resolution: 8 to every other creature, including Your own Yarus, and to each opponent. Dragon and You took none. Cara handled Hulk's search. Next turn the Dragon was 5/5 and kept the trample counter."
+ },
+ {
+  "id": "R8b-202",
+  "verdict": "right",
+  "rule": "702.85a, 605.1a",
+  "why": "The targeted mana ability used the stack. Torrent had two cascades; Leveler was too big and was passed over; both free creatures resolved first and had no cascade. X = 3 (its ruling counts all three spells): Ox dead, Dragon has 3 damage.",
+  "words": "'the next spell You casts' is bad grammar."
+ },
+ {
+  "id": "R8b-206",
+  "verdict": "right",
+  "rule": "603.12, 614.1a",
+  "why": "No target was asked until You had said yes and taken the doubled 4. Then the second trigger chose Dragon, both players got priority, and the doubled 8 killed it.",
+  "words": "The yes/no question names 2 damage; Furnace makes it 4."
+ },
+ {
+  "id": "R8b-210",
+  "verdict": "right",
+  "rule": "700.2a, 509.1a",
+  "why": "The tap mode was marked off and refused for want of a target; the untap mode readied Raft-Steerer in the second main phase. It blocked Lannery, both died, You took nothing, and Opp kept the Treasure."
+ },
+ {
+  "id": "R8b-214",
+  "verdict": "right",
+  "rule": "603.3b, 615.6",
+  "why": "Yedora's trigger resolved above the Frog's ability. The face-down Forest caused landfall and one Clue and only makes green. The prevention covered all combat damage. The Clue's sacrifice put the counter on Tracker before the draw."
+ },
+ {
+  "id": "R8b-218",
+  "verdict": "right",
+  "rule": "601.2f, 603.4",
+  "why": "Rites cost one less for the shared enchantment type. Hulk was taken and the rest went to the bottom in the order given. Four creatures were left on resolution, so it transformed. Next turn it made four green, and with three Forests that paid Hulk's full cost."
+ }
+]

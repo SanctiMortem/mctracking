@@ -1,0 +1,181 @@
+[
+ {
+  "id": "R8a-002",
+  "verdict": "by_hand",
+  "fault": "A noncreature spell cast from the library without permission is let through with a note to check it by hand",
+  "rule": "601.3, 601.2f, 605.3b, 401.5",
+  "why": "Henge costs six (greatest power 3 off the generic part), gives GG and 2 life at once, the Mite is cast from the library for one mana under coven and gets its counter and card, only You sees the top card. The one gap: casting the sorcery off the library is not permitted, and the engine lists nothing that permits it, but lets it through with a note telling the players to check for a permission themselves.",
+  "words": "A flat refusal, or the question asked in R8a-026 for the graveyard, would serve better than a note after the cast."
+ },
+ {
+  "id": "R8a-006",
+  "verdict": "right",
+  "rule": "702.48a, 118.9, 702.4b, 611.2c",
+  "why": "Hellkite is cast in combat with the Cleaver sacrificed and six lands, which is the right remainder. Maneuver is free with the commander in play and saves the Dragon. The attacking Dragon gains double strike from Hellkite: 7 and 7, Opp at 26, one roll per damage step, 12 + 3 tokens. Hellkite was still a spell when Maneuver resolved, so the second removal destroys it.",
+  "words": "The cost line for Hellkite shows the full cost; the reduced one is never stated."
+ },
+ {
+  "id": "R8a-010",
+  "verdict": "right",
+  "rule": "702.168b, 702.168d, 603.2d, 608.2h",
+  "why": "Three generic off the disguise cost makes it free; a 2/2 with ward and no name, hidden from the others. Turned up for five lands without the stack, it triggers twice through Projektor as its ruling says, and each trigger reads the power on resolution: +4, then +8, a 16/16."
+ },
+ {
+  "id": "R8a-014",
+  "verdict": "right",
+  "rule": "601.2f, 603.6a, 118.9, 608.2h",
+  "why": "Total toughness 5+3+1 = 9 leaves two mana for The Pride, mana value stays 11. The free counterspell stops the counterspell. Each defender entering gives one Bird and one card, the Chaplain counting only itself the first time (as its ruling has it): two Birds, two cards."
+ },
+ {
+  "id": "R8a-018",
+  "verdict": "right",
+  "rule": "702.102c, 701.15b, 509.1b, 702.111b",
+  "why": "One fused spell, two targets, three lands tapped, one goad trigger resolving first, both permanents destroyed. The goaded Ox may not block and the Bear alone can't block menace; Opp's empty attack and a Bear-only attack are both refused with the reason, the Ox alone is accepted. 37 each.",
+  "words": "The cost line for the fused spell reads {1}{R}, the left half only; it should read {1}{R}{W}. All three lands were tapped, so the result is right, but the transcript doesn't show whether the engine itself would ask for the white mana.",
+  "unsure": true
+ },
+ {
+  "id": "R8a-022",
+  "verdict": "right",
+  "rule": "603.2, 601.3, 302.1, 510.1b",
+  "why": "Four damage to you from the exiled card's mana value, then a separate trigger for four to the only opponent. The creature spell is refused in combat and castable for its full cost in the second main phase. Three combat damage, and only that counts as commander damage."
+ },
+ {
+  "id": "R8a-026",
+  "verdict": "right",
+  "rule": "305.2, 709.5e, 601.3, 118.9, 614.6",
+  "why": "Land from the graveyard, door opened as a special action, its trigger on the stack. Before it resolves the graveyard cast is refused; afterwards the cheap alternative cost is open, Opp draws first, the Dragon is exiled and the spell is exiled instead of going to the graveyard.",
+  "words": "The refusal comes after asking whether some card allows the cast; honest, and the answer no ends it. 'You's graveyard' reads oddly."
+ },
+ {
+  "id": "R8a-030",
+  "verdict": "right",
+  "rule": "702.176a, 106.4, 614.6, 611.3a, 702.12b, 702.6a",
+  "why": "Overlord enters as a noncreature with five time counters and triggers. The Irencrag changes for Ozai and loses its abilities, so Electro sets nothing off. The two floating mana turn red as the phase ends, with firebending's four that is six: flying and indestructible, the removal does nothing, 7 damage. Three spent on Electro ends that; the rest pays the equip for a 10/10. One time counter goes at the end step.",
+  "words": "Prompts and logs keep saying The Irencrag though its name is now Everflame. The note says 'equipped permanent' where the card says creature."
+ },
+ {
+  "id": "R8a-034",
+  "verdict": "right",
+  "rule": "603.2c, 118.12a, 603.4",
+  "why": "Tithe triggers per card and the drawing player is asked to pay on resolution, being told what happens otherwise. One unpaid makes one Treasure. The end-step draw comes on Opp's turn, once, since a token was made that turn, and not on Cara's; your own draw sets nothing off."
+ },
+ {
+  "id": "R8a-038",
+  "verdict": "right",
+  "rule": "608.2c, 712.11a, 602.5b, 701.27a, 508.1a",
+  "why": "The Bridge reveals to the first creature card and puts it in front face up, the rest on the bottom. Killed, it returns tapped as the land. Next turn the Ox is the tenth permanent: refused with nine, allowed with ten. The same permanent turns back, still tapped, and may not attack."
+ },
+ {
+  "id": "R8a-042",
+  "verdict": "right",
+  "rule": "608.2c, 603.2c, 614.1a, 702.147a, 603.4, 603.7b",
+  "why": "Two oil counters, then a 2/1 with haste. One Ingris trigger per attacker, each 1 raised by Hawkeye's power to 3: 34; combat damage is not raised: 30. The Zombie goes at end of combat, the Horror at the end step, and Jadar, controlling no decayed creature, makes a new Zombie."
+ },
+ {
+  "id": "R8a-046",
+  "verdict": "right",
+  "rule": "603.3c, 700.2b, 106.4, 603.3d, 608.2d",
+  "why": "The mode is chosen as the trigger goes on the stack; GGG stays through the phase and pays for the Witness. The used mode is greyed out the second time. The Witness's only possible target is set at once and the return asked on resolution. Counters on all three creatures, one card drawn."
+ },
+ {
+  "id": "R8a-050",
+  "verdict": "right",
+  "rule": "608.2g, 702.83b, 506.4b, 500.8, 118.3",
+  "why": "Payment is asked on resolution and takes the Hierarch's mana. The Charger untaps and stays an attacker, exalted works from a tapped creature: 6. The new combat phase follows directly, exalted adds again for a 7/7: Opp at 27. With no untapped mana source left the second payment is impossible, so no question is owed."
+ },
+ {
+  "id": "R8a-054",
+  "verdict": "right",
+  "rule": "700.2b, 603.3, 202.3, 608.2d, 602.5b, 113.7a",
+  "why": "All three modes chosen as the trigger goes on the stack, 34 life. The Construct is a 4/4 because mana value ignores the alternative cost. You pick Cara on resolution, as the ruling says, then the Dragon is exiled. The last ability is refused with five artifacts, allowed with six, and returns only the two instant and sorcery cards."
+ },
+ {
+  "id": "R8a-058",
+  "verdict": "right",
+  "rule": "509.1b, 702.7b, 702.2b, 603.2c, 502.3, 508.1c",
+  "why": "Two blockers refused with Mirri named as the reason. First strike with deathtouch kills the Dragon first; the other two deal 2 each and draw a card each. Mirri stays tapped on Opp's turn, so two attackers are refused and one is let through: 37."
+ },
+ {
+  "id": "R8a-062",
+  "verdict": "right",
+  "rule": "601.2i, 118.3, 602.2b, 702.29a",
+  "why": "The cast trigger draws before the spell does, each draw adds a counter. Seven counters are refused, eight pay for the Kraken and leave none. Cycling is no spell, so the Wizard is silent; its draw adds one counter. Three cards drawn."
+ },
+ {
+  "id": "R8a-066",
+  "verdict": "right",
+  "rule": "603.2d, 603.12, 611.3c, 603.6a, 701.66a",
+  "why": "The enchantment's own trigger is not doubled. The third quest counter does nothing more; Sol Ring enters as a land and gives the fourth, and only then a second ability targets Toph, the only creature. Toph's end-step ability triggers twice with a separate target each, as the ruling on the extra trigger says; both become 2/2 with haste and Sol Ring keeps its mana ability."
+ },
+ {
+  "id": "R8a-070",
+  "verdict": "right",
+  "rule": "614.1c, 702.122a, 702.10b, 603.2c, 608.2h, 701.22a",
+  "why": "The Vehicle enters with its counters, is crewed by the Ox and has haste from Alibou. One trigger for the whole attack; three tapped artifacts make 3 damage and a scry of three with the cards shown. Opp 33, Cara 36.",
+  "words": "The target question mentions the damage but not the scry, a rider."
+ },
+ {
+  "id": "R8a-074",
+  "verdict": "right",
+  "rule": "614.1c, 122.1b, 602.2b, 113.7a, 614.1a",
+  "why": "The counter comes with the cast from hand and is spent as a cost, so the removal works. The ability resolves anyway from a source you controlled, and each 7 is doubled to 14: Opp 26, both creatures die. The Bolt deals 6: 20."
+ },
+ {
+  "id": "R8a-078",
+  "verdict": "right",
+  "rule": "603.3b, 608.2h, 614.1a, 707.2, 603.6a",
+  "why": "Order of the two triggers is asked. Six lands on resolution, so copies, doubled to two; two Plants. Next turn the three Swarms on the battlefield trigger, copies made meanwhile don't: nine Swarms."
+ },
+ {
+  "id": "R8a-082",
+  "verdict": "right",
+  "rule": "702.75a, 614.1c, 603.10a, 608.2h, 608.2c",
+  "why": "Bridge enters tapped, you alone choose and see the hidden card. The Rejuvenator is a 2/2 on entering and, by its ruling, its last power of 2 gives up to two basics, untapped. Its trigger resolves above the Bridge's ability, which then finds total power 8 and gives nothing; the card stays hidden.",
+  "words": "The Bridge's ability resolves without a word; a line that total power was 8 of 10 would help."
+ },
+ {
+  "id": "R8a-086",
+  "verdict": "right",
+  "rule": "111.10w, 120.3e, 702.6a, 106.6, 701.10g, 903.10a",
+  "why": "The token enters tapped, untaps in your untap step and its mana may pay for an ability. The entering trigger deals plain 4 and kills the Ox. Only Aerid is offered for the equip, the Elf is not. 5 power deals 10, all commander damage."
+ },
+ {
+  "id": "R8a-090",
+  "verdict": "right",
+  "rule": "603.3, 614.12a, 707.2, 702.176a, 305.6, 611.3a",
+  "why": "The first enchantment spell draws a card before it resolves. What to copy is asked as it enters. As the ruling says, the copy has no time counters and is a 6/5 creature; its trigger makes one tapped land of all five types, not basic. Tuvasa 3/3. Only the original loses a time counter at the end step.",
+  "words": "The runner lists no abilities for the Everywhere token; the play never taps it for mana, so that is not tested."
+ },
+ {
+  "id": "R8a-094",
+  "verdict": "right",
+  "rule": "702.168d, 613.1f, 613.4c, 702.20b, 510.4, 611.2c",
+  "why": "Bayek is turned up without the stack and is a 4/5 with trample once equipped. The Treasure is 3/3 plus 2/2, with double strike as a historic creature and vigilance and haste as an Assassin. Nothing taps, 9 in each step: 22. Four Treasures per step from Bayek alone, and the new ones are not creatures."
+ },
+ {
+  "id": "R8a-098",
+  "verdict": "right",
+  "rule": "603.3b, 120.10, 514.2, 702.10b, 903.9a",
+  "why": "You order the two entering triggers. One damage already marked makes the excess 3, and that triggers once for one Treasure. The Vehicle is a hasty 5/5 this turn: Cara 35. On Opp's turn it is no creature and survives the sweep; you are asked about the command zone."
+ },
+ {
+  "id": "R8a-102",
+  "verdict": "right",
+  "rule": "115.1, 702.15b, 903.9a, 903.8, 400.7, 122.2",
+  "why": "Only the commander is offered for the Clinic. 3 damage and 3 life at once, then the third counter. The card's own words override the loss of counters between zones, and its ruling confirms they show in the command zone. Tax of two; it returns as a new 4/4 with haste and no lifelink, the 3 commander damage still recorded."
+ },
+ {
+  "id": "R8a-106",
+  "verdict": "right",
+  "rule": "701.40a, 702.10b, 708.9, 708.8, 603.2, 701.14a",
+  "why": "The manifested card is a nameless 2/2 without ward, hasty through Yarus. It dies, comes back face down and is turned up free as a 3/3 out of combat. That triggers the Shaman, target chosen then and the fight asked on resolution: the Bear dies, Shrieker has 2 damage, the Ox lives with 2.",
+  "words": "The log says a face-down creature died without naming it; the graveyard shows the card."
+ },
+ {
+  "id": "R8a-110",
+  "verdict": "right",
+  "rule": "608.2h, 510.1a, 603.7b, 511.1, 502.3",
+  "why": "Three creatures with more toughness than power, three cards. The chosen Wall assigns 7 with its power still 0 and kills the Bear; the other deals nothing. The Wall of Junk returns to hand at end of combat, and the Ox stays tapped in Opp's next untap step while the land untaps."
+ }
+]

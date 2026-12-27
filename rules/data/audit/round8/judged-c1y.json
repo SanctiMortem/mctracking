@@ -1,0 +1,178 @@
+[
+ {
+  "id": "R8c-113",
+  "verdict": "right",
+  "rule": "707.9d, 604.3, 508.1d, 510.1a",
+  "why": "The clone enters 4/4 from four land names, never smaller; all three attack declarations that leave a Planet Killer home are refused. When Mutavault dies it is 3/3 at once, 9+3 bring Opp to 28, and five Opp lands give 14/14 and 8/8."
+ },
+ {
+  "id": "R8c-117",
+  "verdict": "right",
+  "rule": "614.12, 119.4, 613.4c, 702.189a, 500.5",
+  "why": "Palace enters untapped and works at once; 3 life is paid on casting; Dragon 2/2 keeps firebending, Bear dies, Tyrant is 3/2. Four red mana, two pay Abrade, the other two last through all combat steps and are gone in main phase two. Opp 38.",
+  "words": "The firebending note appears a second time when Abrade is cast; no mana was added again."
+ },
+ {
+  "id": "R8c-121",
+  "verdict": "right",
+  "rule": "613.4b, 613.4c, 702.19b, 700.9, 707.2",
+  "why": "Village 4/4 with the counter over the set size; 2 and 2 as divided, Scute Swarm 1: Opp 37. Only the modified creature triggers Kodama; the found Forest enters tapped without using the land play, is the sixth land, and a copy of Scute Swarm is made (the ruling: the token is a full copy)."
+ },
+ {
+  "id": "R8c-125",
+  "verdict": "right",
+  "rule": "603.2, 510.2, 706.2, 601.3, 108.3",
+  "why": "Each Treasure sacrifice triggers Lannery, also the two paid for the spell and above it on the stack: 3/2, then 5/2. 5 to Opp, 6 to Cara, 1+7 Treasures, the exiled card is cast for its cost, controlled by You and owned by Opp; six Treasures left."
+ },
+ {
+  "id": "R8c-129",
+  "verdict": "right",
+  "rule": "603.2, 702.16e, 702.19b, 509.1b",
+  "why": "Opp makes the Centaurs so the Bats stay silent. The Centaur may block; 3 to it counts as lethal though prevented, 4 trample over, plus 2 from the Bats: Opp 34. Horror survives with 3 damage.",
+  "words": "The opponent is asked for before the log says that the Horror entered."
+ },
+ {
+  "id": "R8c-133",
+  "verdict": "right",
+  "rule": "601.2f, 602.2b, 603.3b, 702.90b",
+  "why": "Channel costs one less, discard is a cost so Howler's trigger is above it and resolves first: Agent 3/1. Spirits have haste and attack; the block on the Agent is refused; 3 poison and no life loss; the draw follows; Cara 38. Land play remains.",
+  "words": "'gets +X/+0 where X is twice the number of cards discarded this way' could just give the number."
+ },
+ {
+  "id": "R8c-137",
+  "verdict": "right",
+  "rule": "120.10, 701.55a, 508.4, 514.2",
+  "why": "5 on a 3-toughness creature is excess, one Treasure. Opp picks between both options, then You pick the creature; it is tapped, attacking, without attack trigger. Opp 32. Lita untaps only the Shuttle, the Dragon goes back in cleanup (untapped later in Opp's own untap step), the Shuttle stops being a creature.",
+  "words": "Opp's second option reads 'You gains control of a creature you control this turn': it doesn't say that the other player picks the creature. The natural reading is that the one who gains it picks, so counted as a remark.",
+  "unsure": true
+ },
+ {
+  "id": "R8c-141",
+  "verdict": "right",
+  "rule": "302.6, 603.12, 603.3b, 701.15b, 702.19b",
+  "why": "Birds may be tapped though new; Emmara triggers on becoming tapped; the boost is a second trigger with its target chosen after the tapping and ordered by You. 5/5 trample, goaded, declining to attack is refused, attacking the only opponent is fine. Ox dies, Opp 38, 2 commander damage.",
+  "words": "'target creature that player controls' never names the player in the first questions; 'If you do: when you do' is doubled."
+ },
+ {
+  "id": "R8c-145",
+  "verdict": "right",
+  "rule": "704.5a, 101.2, 704.3, 800.4a",
+  "why": "At -1 You stay in while the Angel is yours (its ruling says so); the trigger resolves and takes both artifacts, only then You lose. Your cards leave the game from Opp's side, and the game continues with Opp and Cara in order."
+ },
+ {
+  "id": "R8c-149",
+  "verdict": "right",
+  "rule": "614.1a, 701.10e, 608.2c, 704.5g",
+  "why": "1+1 counters, then doubling puts two more which become three: five, Bear 7/7 before Abrade resolves; it survives with 3 damage. The rulings on doubling and on Hardened Scales give the same count."
+ },
+ {
+  "id": "R8c-153",
+  "verdict": "right",
+  "rule": "603.3b, 702.11b, 608.2b, 608.2h, 903.10a",
+  "why": "Three triggers in the chosen order; Heroic Intervention makes Lab Kill's only target illegal; two Dragons counted on resolution: Opp 38; the draw is optional and asked; 6+4 leave Opp at 28 with 4 commander damage. Tyrant's own damage trigger is waiting, correctly."
+ },
+ {
+  "id": "R8c-157",
+  "verdict": "right",
+  "rule": "700.2a, 405.5, 701.8a, 113.7a, 608.2h",
+  "why": "Artifact mode and target chosen on casting, the counter resolves first (4/4), Abrade destroys it anyway; the trigger uses the last power 4, as the ruling says: four Gnomes, not attacking. You stay at 40.",
+  "words": "After the last attacker is gone the script's passes run on to your next upkeep in one line; nothing in it changes the board wrongly."
+ },
+ {
+  "id": "R8c-161",
+  "verdict": "right",
+  "rule": "601.2c, 611.2a, 608.2b, 205.1b",
+  "why": "The Dragon isn't offered and is refused in the artifact mode before the Coating's ability; afterwards it is an artifact creature, 5/5 red Dragon. Losing the Coating doesn't end the effect, so your Abrade destroys the Dragon.",
+  "words": "The Coating's note is shown a second time as Abrade is cast."
+ },
+ {
+  "id": "R8c-165",
+  "verdict": "right",
+  "rule": "702.49a, 702.49c, 608.2c, 400.7, 701.9b",
+  "why": "Strix is in hand as the cost, Lab Kill has no target and is refused; the Hacker enters tapped, attacking and unblocked: Opp 38. No discard the first turn. Recast Strix draws. Next turn 2+1: 35, draw, then a discard of your choice with the drawn card shown.",
+  "words": "'if it isn't a permanent that entered this turn' is a clumsy way to say that."
+ },
+ {
+  "id": "R8c-169",
+  "verdict": "right",
+  "rule": "601.2f, 405.5, 608.2h, 611.2c, 702.19b",
+  "why": "Full price for the instant; the Human gets nothing; Goreclaw's trigger looks at power on resolution (its ruling), so Bear is included: 8/7 and 6/6 with trample. 8+5: Opp 27, Elf dies."
+ },
+ {
+  "id": "R8c-173",
+  "verdict": "right",
+  "rule": "608.2g, 702.85a, 202.3, 611.3a, 400.7",
+  "why": "Power 10 lets the card be cast free; being cast it cascades, passes the Forest, offers the Ascendancy, which resolves first. Forest to the bottom. Sorcerer 3/6 with haste, no draw at power 3. Turf enters tapped and any of the three lands may be returned.",
+  "words": "The Bridge's question doesn't name the hidden card; its controller may look at it."
+ },
+ {
+  "id": "R8c-177",
+  "verdict": "right",
+  "rule": "603.2, 707.2, 903.3, 610.3, 702.21a",
+  "why": "First enchantment draws, second doesn't. Tuvasa becomes a 5/5 flyer without her own text and with ward; commander damage 5, Opp 35. The Claim aims at the Aura, no ward; its controller gains 4. The Dragon returns at once and Tuvasa is 2/2.",
+  "words": "The note says 'Lab Dragon comes back ...; Lab Dragon is a copy ...': the second one is Tuvasa under her copied name."
+ },
+ {
+  "id": "R8c-181",
+  "verdict": "right",
+  "rule": "603.3b, 610.3, 605.1b, 605.4a, 119.3",
+  "why": "Both enters triggers are ordered by You; the Dragon is exiled. The enchanted Forest gives green plus the colour asked for, at once, paying the whole second spell. Champion 3/5, two cards. The Dragon is back immediately under Opp, You at 44."
+ },
+ {
+  "id": "R8c-185",
+  "verdict": "right",
+  "rule": "603.2, 601.2c, 701.66a, 608.2b",
+  "why": "Toph doesn't see her own casting; discard is optional, Reap returns. Up to two targets offered with two black permanents. Earthbend resolves first: tapped 1/1 Forest with haste, one counter. Per Reap's ruling the count isn't made again: both cards come back.",
+  "words": "Reap's target question has its words in a wrong order; Toph's discard question doesn't name Reap as the target."
+ },
+ {
+  "id": "R8c-189",
+  "verdict": "right",
+  "rule": "602.2b, 701.64b, 603.2, 614.1a",
+  "why": "Bear is exiled as a cost; the Stone stays harnessed after untapping and triggers in your upkeep, returning Hawkeye, the only creature card there. Ingris' trigger 1+2=3, combat damage unraised 1: Opp 36, 1 commander damage.",
+  "words": "'Chose 1 for The Soul Stone' in the log tells the players nothing."
+ },
+ {
+  "id": "R8c-193",
+  "verdict": "right",
+  "rule": "509.1b, 701.15b, 508.1d, 611.2c, 101.2",
+  "why": "Both blocks by goaded Oxen are refused, Dani 35 with 5 commander damage. Opp may neither stay home nor send the Bear at You; the later Ox isn't goaded and is only too new to attack. Lab Bolt is refused in combat. Cara 38. The hand payment is the script's."
+ },
+ {
+  "id": "R8c-197",
+  "verdict": "right",
+  "rule": "608.2d, 603.10a, 101.4, 700.2b, 603.3d",
+  "why": "The Woe-Eater may be sacrificed to itself and still triggers (its ruling). Opp then Cara choose their discards, You draw and go to 42. Junji's mode and target are chosen as it goes on the stack, from all graveyards, without Junji. Woe-Eater returns, You 40."
+ },
+ {
+  "id": "R8c-201",
+  "verdict": "right",
+  "rule": "614.1a, 118.9, 119.4, 400.3",
+  "why": "The Bats are exiled instead of dying, your Abrade goes to your graveyard, the Bats are cast for exactly 4 life with no lands. Killed under your control they go to Opp's graveyard, while Cara's spell is exiled with Valgavoth. Casting that one wasn't tried.",
+  "words": "The engine's data before casting name only the mana cost {3}{B} and no permission, and 'without paying its mana cost' is only completed by the note about 4 life; the life price should be visible beforehand."
+ },
+ {
+  "id": "R8c-205",
+  "verdict": "right",
+  "rule": "305.4, 202.3, 603.7, 707.10, 707.10c",
+  "why": "One Mountain tapped onto the battlefield, the other played. Abrade costs You 2, and Daredevil gives 2 to Opp. One copy with the same mode and a new creature target resolves first; one time counter only, as the ruling says a copy isn't cast. 3 combat damage: Opp 35."
+ },
+ {
+  "id": "R8c-209",
+  "verdict": "right",
+  "rule": "613.4b, 613.4c, 603.10a, 611.2c, 903.9a",
+  "why": "Base 3/3 for all, the Bear 4/4 with its counter. The Bear dies as an Egg, Elf enters as a plain 1/1. Atla sees her own death as an Egg; moving to the command zone is asked, and the trigger still finds the Ox, 3/3. Passed cards go to the bottom."
+ },
+ {
+  "id": "R8c-213",
+  "verdict": "right",
+  "rule": "723.3a, 723.3c, 603.2, 702.108a, 101.4",
+  "why": "Chaser enters prepared, casting the copy for its cost unprepares it and triggers prowess: 4/5. Cara 38; Rielle draws two after the Command is done and not for the second discard. Each player is asked in turn order with earlier answers shown; You and Opp draw seven, Cara keeps five. Rielle 2/3."
+ },
+ {
+  "id": "R8c-217",
+  "verdict": "right",
+  "rule": "702.2c, 702.19b, 702.90b, 702.90c, 608.2b, 702.12b",
+  "why": "3/7 and 4/4 with trample, infect and, attacking, deathtouch. Hexproof stops Lab Kill. 1 to the Dragon is lethal, 3 go through: six poison, life stays 40. Dragon dies, Ox survives indestructible with 5 damage; two separate draws."
+ }
+]

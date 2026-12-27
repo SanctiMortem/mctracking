@@ -86,6 +86,8 @@ describe('in whole games', () => {
   let seen: Seen[];
   beforeAll(() => { seen = questions([3, 12], 9); }, 240000);
   const bare = (s: string) => s.replace(/^(Ana|Beto): /, '');
+  /** From the words alone, as a phone reads a question sent without its data; what must attack is said in front of the question itself. */
+  const fromText = (s: string) => { const m = s.match(/^(.+\. )(?:Ana|Beto): (attack .+)$/); return m ? m[1].replace(/ \(\d+\.\d+\w*\)/g, '') + askWords(m[2]) : askWords(s); };
   const plain = (s: string) => s.replace(/\s+/g, ' ').toLowerCase();
 
   it('nearly every question comes with its data, and in English that is the engine\'s own sentence', () => {
@@ -95,7 +97,7 @@ describe('in whole games', () => {
       if (!q.ask) continue;
       expect(renderAsk(q.ask)).not.toBeNull();
       // (What must attack comes before the name of who is asked; a trigger's own player is said twice in the sentence.)
-      expect(plain(askWords(bare(q.text), undefined, q.ask))).toBe(plain(askWords(bare(q.text))).replace(/^(ana|beto) — /, ''));
+      expect(plain(askWords(bare(q.text), undefined, q.ask))).toBe(plain(fromText(bare(q.text))).replace(/^(ana|beto) — /, ''));
     }
   });
 

@@ -1,0 +1,177 @@
+[
+ {
+  "id": "R8a-115",
+  "verdict": "right",
+  "rule": "717.2a, 614.16, 702.21a",
+  "why": "Level 3 refused at level 1, then both levels bought for 1 and 4 mana. Two counters on Lab Bear (4/4), so ward: Opp asked, declined, spell countered. Lab Ox had no counter, no ward, and died."
+ },
+ {
+  "id": "R8a-119",
+  "verdict": "right",
+  "rule": "614.16, 122.2, 903.8",
+  "why": "Hydra kept one counter, Skullbriar got 2 then 2 more. Cara 37 with 3 commander damage. The four counters stayed through graveyard and command zone (offered to its owner), tax 2 paid, back as a 5/5 with nothing added, as the ruling on kept counters says."
+ },
+ {
+  "id": "R8a-123",
+  "verdict": "right",
+  "rule": "603.3b, 608.2g, 701.23a",
+  "why": "Order asked of You; Strip Mine back untapped as fourth name; Archaeomancer (4) cast free and resolved above Kirk's trigger, Swan Song returned; Kirk's search place was chosen and a Forest taken; Opp 40-3-3-6=28.",
+  "words": "While Archaeomancer is a spell on the stack the board listing also shows it in exile."
+ },
+ {
+  "id": "R8a-127",
+  "verdict": "wrong",
+  "kind": "result",
+  "fault": "Permanent returned face down by Yarus and turned face up triggers its enters ability",
+  "rule": "708.3, 708.8",
+  "why": "Wood Elves came back face down and was then turned up; its enter ability must not trigger. The engine put that trigger on the stack and You got an extra Forest from the library onto the battlefield. A ruling given for Shrieker says the same: turning face up causes no enter triggers. Everything before that was right."
+ },
+ {
+  "id": "R8a-131",
+  "verdict": "right",
+  "rule": "614.1a, 120.3a, 120.3f",
+  "why": "Losses doubled in You's turn (4, 6, then 2), lifelink gave only the 2 of damage (42), and in Opp's turn the second Bolt cost 1: Opp 27."
+ },
+ {
+  "id": "R8a-135",
+  "verdict": "right",
+  "rule": "903.8, 701.66a, 702.19d, 510.4",
+  "why": "Six mana spent, tax included, so six counters. Forest had trample, double strike and haste; 1/5 division, then all 6 over the removed blocker: Opp 29. Kodama triggered in both steps, two tapped basics."
+ },
+ {
+  "id": "R8a-139",
+  "verdict": "right",
+  "rule": "603.3, 702.86a, 502.3",
+  "why": "Vorinclex's trigger used the stack above Swords; Vorinclex exiled, You 47. Opp chose the four sacrifices before blocks. Opp 28. The tapped Plains missed one untap step, with Vorinclex gone (as its ruling says), and untapped the next time."
+ },
+ {
+  "id": "R8a-143",
+  "verdict": "right",
+  "rule": "500.8, 510.4, 702.19d",
+  "why": "Two Atarka triggers and the Charger's, order asked. Payment untapped both, which kept attacking. Opp 34, 23, then directly a new beginning of combat, no mana so no third combat, 12, 1. Lab Dragon dealt no damage.",
+  "words": "When You can't pay, only a note that You didn't pay appears; no question."
+ },
+ {
+  "id": "R8a-147",
+  "verdict": "right",
+  "rule": "601.2h, 704.5g, 608.2b",
+  "why": "The same Forest was tapped for the {1} and sacrificed. The Hydra, 5/5 with 5 damage, died before either ability resolved. You 41, Strip Mine's ability had no target, five Forests left."
+ },
+ {
+  "id": "R8a-151",
+  "verdict": "right",
+  "rule": "602.2b, 603.3, 305.2, 605.3b",
+  "why": "Brushrazer's trigger resolved above the Leap: Mountain exiled, then Lab Ox to hand. Mountain played from exile, {R}{R}{R} floating without the stack, Forest exiled by the second trigger and refused because the land drop was used."
+ },
+ {
+  "id": "R8a-155",
+  "verdict": "right",
+  "rule": "701.6a, 505.1, 603.7, 202.3",
+  "why": "Swan Song countered, no Bird. Ascendancy resolved. The delayed trigger came in this turn's postcombat main phase, as the ruling says, for one {C}, which was gone in the end step."
+ },
+ {
+  "id": "R8a-159",
+  "verdict": "right",
+  "rule": "702.11b, 608.2b, 702.12b, 514.2",
+  "why": "The cast trigger's target gained hexproof, so it did nothing. Ulamog resolved. Lab Bear with 3 damage lived by indestructible and was clean and alive next turn. Lives 40/40."
+ },
+ {
+  "id": "R8a-163",
+  "verdict": "right",
+  "rule": "903.8, 702.11b, 508.4, 903.9b",
+  "why": "Kaalia went to hand and cost 4 without tax. With the Boots Opp had no legal target. The Charger entered tapped and attacking without its own trigger (ruling on Kaalia agrees). Opp 33, 2 of it commander damage, two casts still on record.",
+  "words": "The optional replacement back into the command zone wasn't offered on the way from the command zone to the hand; declining it is the only sensible use, so nothing is lost here."
+ },
+ {
+  "id": "R8a-167",
+  "verdict": "right",
+  "rule": "601.2h, 405.5, 608.2b",
+  "why": "The threatened Forest paid for and was sacrificed to Crop Rotation. Strip Mine entered untapped and was usable at once; it destroyed Opp's Forest first and Opp's ability had no target. One Forest each."
+ },
+ {
+  "id": "R8a-171",
+  "verdict": "right",
+  "rule": "603.2, 700.2a, 701.6a, 202.3",
+  "why": "{C} paid the Blast; the other mode was off for lack of a multicolored permanent. Eidolon's trigger for the Blast took 2 from You first, Watcher was countered, Opp still lost 2. Aurelia (5) made no trigger. 38/38."
+ },
+ {
+  "id": "R8a-175",
+  "verdict": "right",
+  "rule": "608.2c, 603.2, 106.4, 400.3",
+  "why": "Nissa entered under You with Phyrexian added. The first landfall gave mana only; the second mana and Wood Elves to hand, the two others to the bottom. {G}{G} stayed. Nissa died to Opp's graveyard.",
+  "words": "The board listing keeps Nissa in Opp's row although You controls it; the log and card data say You."
+ },
+ {
+  "id": "R8a-179",
+  "verdict": "right",
+  "rule": "603.2, 701.23b, 113.7a, 608.2h",
+  "why": "Both attack triggers once each. All five attackers exiled, search offered to You for up to five, three found, tapped. Both triggers resolved without Aurelia: Opp 37, You 43 and one card. No combat damage.",
+  "words": "The first search question says X without the number (the next one says five). No pass of priority is shown in declare blockers once the attackers are gone."
+ },
+ {
+  "id": "R8a-183",
+  "verdict": "right",
+  "rule": "602.2b, 603.10a, 202.3",
+  "why": "Commando sacrificed as cost, no Savior trigger. Savior saw its own death and only the card with mana value 2 could be the target (ruling: lesser than the dead creature's). It returned, was used again at once, and Lab Relic went."
+ },
+ {
+  "id": "R8a-187",
+  "verdict": "right",
+  "rule": "700.2b, 603.7, 400.7, 603.3d",
+  "why": "Mode asked, the only legal target was taken. Archaeomancer came back at the end step though the Prince was dead, as a 1/2 without the counter, and returned Dismissal; Lab Bear was no target."
+ },
+ {
+  "id": "R8a-191",
+  "verdict": "right",
+  "rule": "702.26a, 702.26d, 702.33g, 502.1",
+  "why": "Order and mode asked. Kicked for 4 with a player as target. Both creatures phased out with counters, Wrath took the other three only, they stayed out until You's untap step and came back without any trigger."
+ },
+ {
+  "id": "R8a-195",
+  "verdict": "right",
+  "rule": "603.4, 608.2e, 118.12a",
+  "why": "Courage died as a creature and returned as a mere enchantment; sacrificed again it stayed in the graveyard. First round Opp -3 while Cara and Dani paid; second round all -3: 34, 37, 37. Answers in turn order with earlier answers shown, as the ruling requires; players with nothing to give weren't asked.",
+  "words": "The closing notes say Cara and Dani didn't sacrifice or discard, without saying this is the second round only; the question doesn't name the round."
+ },
+ {
+  "id": "R8a-199",
+  "verdict": "right",
+  "rule": "702.6c, 614.1a, 120.2a",
+  "why": "Only Daredevil was offered for the worthy equip. Daredevil dealt 3 doubled to 6 to every other creature and both opponents (34 each); all four others died. No damage to You, no trigger, no commander damage."
+ },
+ {
+  "id": "R8a-203",
+  "verdict": "right",
+  "rule": "601.2f, 601.2c, 608.2h",
+  "why": "Three opponents targeted for seven mana, You not offered. Creatures counted on resolution after Lab Elf died: five white 1/1 tokens. Mana value 3.",
+  "words": "With all lands tapped first, the engine asks which mana to 'keep floating' before the targets are chosen, showing only the base cost; that mana is then spent on the strive cost, and a careless pick could leave too little white. In the side try it tapped a seventh land by itself, with a note.",
+  "unsure": true
+ },
+ {
+  "id": "R8a-207",
+  "verdict": "right",
+  "rule": "702.122a, 603.3, 107.3f, 514.2",
+  "why": "Depala alone crewed and triggered above the crew ability. Payment and X asked on resolution; Copter and Magda to hand, Lab Relic to the bottom. Zeppelin 6/6, Opp 31. At the end step Zeppelin untapped, Depala didn't.",
+  "words": "The ability is labelled 'zeppelin' in lower case; the dig question says look at and take 2, where the cards are revealed and taken by force."
+ },
+ {
+  "id": "R8a-211",
+  "verdict": "right",
+  "rule": "603.4, 508.1d, 702.10b",
+  "why": "Trigger from the graveyard, payment only on resolution. Phoenix entered untapped with haste; attacking with nobody was refused with the reason, Phoenix alone accepted. Opp 38. The Dragon's death changed nothing."
+ },
+ {
+  "id": "R8a-215",
+  "verdict": "right",
+  "rule": "606.4, 606.3, 608.2d, 301.7b",
+  "why": "Loyalty 4 then 6 on activation. Choice between sacrifice, discard or neither given; Plains discarded, one card drawn. The second loyalty ability was refused. Copter became a 3/3 with haste, its draw was declined, Cara 37."
+ },
+ {
+  "id": "R8a-219",
+  "verdict": "right",
+  "rule": "704.5j, 603.12, 111.7",
+  "why": "You chose which Balrog to keep. The card's death trigger offered the exile and only then the follow-up took its target: Lab Dragon gone. Token dealt 8: Opp 32. The sacrificed token triggered but no longer existed, so nothing could be exiled and Lab Bear stayed.",
+  "words": "The words of the legend-rule question give both choices the same name without saying which is the card and which the token (only the script's line does). The follow-up's target question allows 0-99 though its text says up to one per opponent.",
+  "unsure": true
+ }
+]

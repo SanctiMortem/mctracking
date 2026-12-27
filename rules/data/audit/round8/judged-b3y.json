@@ -1,0 +1,174 @@
+[
+ {
+  "id": "R8b-115",
+  "verdict": "right",
+  "rule": "601.2f, 603.6a, 608.2h",
+  "why": "The discount left three red to pay; the token came from the nontoken Dragon only and set off a second damage trigger. Both damage triggers counted three Dragons as they resolved (the ruling on counting at resolution): 40 to 34. The pump reached the three Dragons and not the Shaman, and the attack for 7 left Opp at 27."
+ },
+ {
+  "id": "R8b-119",
+  "verdict": "right",
+  "rule": "608.2g, 115.10a, 702.11b",
+  "why": "Both cards were offered to You with the order made clear, cast free during combat and resolved from the top. The draw and the extra land play are there, Opp's card went to Opp's graveyard. The hexproof creature was chosen without targeting, being the only nonland permanent, so nothing needed asking. Six damage: 34.",
+  "words": "The Defiler's log says only that the creature died, not that it was the one chosen for Opp."
+ },
+ {
+  "id": "R8b-123",
+  "verdict": "right",
+  "rule": "122.2, 122.6, 702.21a, 903.8",
+  "why": "Each counter was doubled when put on: 2, then 4. Three combat and commander damage. Ward was put to Opp and paid, the owner was asked about the command zone, tax was 2. It came back with four counters, not eight: Skullbriar's own ruling says counters that stay are not placed again."
+ },
+ {
+  "id": "R8b-127",
+  "verdict": "right",
+  "rule": "608.2h, 603.2, 903.10a",
+  "why": "The new token was counted, so X was 2 and the attacker 7/4. Opp lost 8. One trigger, for the commander only, dealt 7 to each other opponent and was not recorded as commander damage, as the ruling on Kediss requires."
+ },
+ {
+  "id": "R8b-131",
+  "verdict": "right",
+  "rule": "508.4c, 509.3g, 510.1a, 510.4",
+  "why": "The Demon hit for 6 beside Kaalia's 2. In the later turn the second Demon entered attacking and its unblocked trigger happened though it was never declared (its ruling). Opp lost 31, the first strike step dealt nothing, then 2 from Kaalia put Opp at -1 and out of the game."
+ },
+ {
+  "id": "R8b-135",
+  "verdict": "right",
+  "rule": "608.2b, 702.164c, 603.2c, 701.34a",
+  "why": "Lab Kill lost its target to hexproof. Toxic gave one poison at the damage itself, Fynn's trigger two more, and one proliferate, with a choice, made four. The end step trigger drew first and then offered the land, which came in untapped and used no land play."
+ },
+ {
+  "id": "R8b-139",
+  "verdict": "right",
+  "rule": "509.1a, 510.4, 614.1a, 611.2a",
+  "why": "The block question went to You for Opp's creature, with not blocking allowed. First strikers dealt 6 and gained You 3; the doubling was in force before the regular step, 4 and 6 more: 24. It still doubled Cara's attack in Cara's turn: 18.",
+  "words": "'You chooses' and 'You's next turn' read badly."
+ },
+ {
+  "id": "R8b-143",
+  "verdict": "right",
+  "rule": "701.40a, 708.2, 708.8, 514.2",
+  "why": "The cast trigger resolved first, You chose both cards and drew two. Face down they were 5/4, the counter made 6/5, no prowess. The blocker died, the indestructible one lived. Turned up without the stack for its mana cost it was a 3/3 with no enters trigger, and it outlived cleanup. The land could not be turned up.",
+  "words": "'Played a face-down card' is said of a manifested card, which isn't played."
+ },
+ {
+  "id": "R8b-147",
+  "verdict": "right",
+  "rule": "608.2h, 601.2f, 608.2b, 702.19b",
+  "why": "Only the two creatures with power 4 or more grew and gained trample. The instant cost its full two mana, Lab Kill lost its target. All 5 trample damage was needed for the blocker, so nothing had to be divided. Opp at 31, the blocker dead, Goreclaw alive with 5 damage."
+ },
+ {
+  "id": "R8b-151",
+  "verdict": "right",
+  "rule": "603.12, 602.2b, 113.7a, 509.1b",
+  "why": "No target on activation, draw before discard with the drawn card among the choices, then a separate ability whose target was chosen as it went on the stack (Evie's ruling). The graveyard ability exiled its card as a cost and drew two first. The block was refused: 37."
+ },
+ {
+  "id": "R8b-155",
+  "verdict": "right",
+  "rule": "712.8b, 712.6e, 903.8, 903.9a",
+  "why": "The back face was cast for its own five colours and was a legal enchantment target. The Bird went to the spell's controller, the commander's owner was asked. The front face then cost two more, could not be targeted by the counterspell, and nothing triggered in the next upkeep."
+ },
+ {
+  "id": "R8b-159",
+  "verdict": "right",
+  "rule": "707.10, 608.3f, 302.6",
+  "why": "The copy resolved first and became a token without being called created, as the ruling says. The counterspell took only the card. The land gave one Beast from the token's ability, and the token was refused as an attacker that turn."
+ },
+ {
+  "id": "R8b-163",
+  "verdict": "right",
+  "rule": "712.11a, 302.6, 707.9a, 603.7",
+  "why": "The Saga left and came back as a new object with its back face up and no counters; its tap ability was refused that turn. The hasty copy's enters trigger fetched a tapped basic, it attacked for 2, was sacrificed at the end step and gave the draw. The original stayed.",
+  "words": "The note about the later sacrifice doesn't say that the token is meant, while two permanents have that name."
+ },
+ {
+  "id": "R8b-167",
+  "verdict": "right",
+  "rule": "701.62a, 606.4, 610.3, 610.3c, 608.2b",
+  "why": "The dragon spell was countered and Opp chose which card to manifest. Both of Calix's targets were chosen before three loyalty were paid. Otawara cost all four mana. The bounce brought the exiled card back at once, face up, under its owner, and Lab Kill lost its target.",
+  "words": "Calix's two target questions have the same wording: neither says which of the two targets is being chosen."
+ },
+ {
+  "id": "R8b-171",
+  "verdict": "right",
+  "rule": "712.6e, 614.12a, 608.2c, 601.2c",
+  "why": "The land face was played for 3 life and came in untapped. The counterspell could target the spell but did nothing to it, as the ruling says, and the note tells why. The Tracker died. Opp's copy was refused, the only other permanents being lands."
+ },
+ {
+  "id": "R8b-175",
+  "verdict": "right",
+  "rule": "602.2b, 603.3c, 707.9b, 603.7",
+  "why": "The only artifact was sacrificed as a cost, so its draw came first. The nonlegendary hasty copy did not meet the legend rule, its enters trigger offered both modes and took back the artifact card. The token was sacrificed at the end step, the original stayed.",
+  "words": "The note about the later sacrifice doesn't tell the token from the original of the same name."
+ },
+ {
+  "id": "R8b-179",
+  "verdict": "right",
+  "rule": "601.2f, 614.12a, 603.2d, 608.2h",
+  "why": "The Throne came back, cost two less, and its type was chosen as it entered. Goreclaw's trigger happened twice and each one gave both creatures +1/+1: 6/5 and 6/6. The Throne could not attack. Opp at 34."
+ },
+ {
+  "id": "R8b-183",
+  "verdict": "right",
+  "rule": "707.2, 302.6, 118.9, 113.7a",
+  "why": "Four card types allowed the activation and only permanent cards were offered. The copy could attack. The cheaper cost was used, You (the only opponent of its caster) drew, and the land card was exiled as itself. The trigger still resolved and brought the only land card in a graveyard, tapped. No damage.",
+  "words": "'Soul of Windgrace is a copy until end of turn' is unclear, and '(other)' doesn't say that the cheaper cost was paid."
+ },
+ {
+  "id": "R8b-187",
+  "verdict": "right",
+  "rule": "603.2c, 701.46a, 122.1h, 611.2a",
+  "why": "One trigger for the two counters. The legendary creature entered with finality and haste and set off the artifact's trigger, which was asked. Equip was refused in combat and worked in the main phase: 7/7. Six damage: 34. The sacrifice ended in exile, and the artifact was still an Equipment in the next turn.",
+  "words": "The question and note say 'equipped permanent' for the equipped creature, and the board keeps calling the artifact by its old name."
+ },
+ {
+  "id": "R8b-191",
+  "verdict": "right",
+  "rule": "702.49a, 702.49c, 510.4, 603.4",
+  "why": "Both attackers were untapped and got first strike; the Ninja that came later did not. 5 then 1: 34. The reveal took 7 from each opponent. In the added combat Yuriko was refused with the reason, Karlach did not trigger again, and Cara ended at 28. No third combat came."
+ },
+ {
+  "id": "R8b-195",
+  "verdict": "right",
+  "rule": "305.2, 603.2d, 603.3d, 701.66a",
+  "why": "Two land plays after the draw. The enchantment's own trigger happened once and killed the dragon. The legendary creature's end step trigger happened twice, with a target asked for each. Both lands became hasty 2/2 creatures and still made mana."
+ },
+ {
+  "id": "R8b-199",
+  "verdict": "right",
+  "rule": "611.3a, 704.5f, 704.5g, 611.3b",
+  "why": "All opponents' creatures shrank and Yours grew. The two with no toughness left died together and Opp was asked about the draw. Three damage killed the shrunken dragon. When the Praetor died the sizes went back and the dead stayed dead."
+ },
+ {
+  "id": "R8b-203",
+  "verdict": "right",
+  "rule": "608.2g, 202.3, 508.5, 707.5",
+  "why": "Five different land names allowed the free cast of mana value 5, with no draw. In the attack the land was put in tapped, again with no draw. The shrinking trigger could target only the attacked player's creature. The copy came untapped and not attacking. Both opponents at 37."
+ },
+ {
+  "id": "R8b-207",
+  "verdict": "right",
+  "rule": "700.2a, 603.3c, 701.6a",
+  "why": "The mode came first, then the target. The Horror's trigger got its own mode and target and resolved first, returning the dragon. The artifact spell was countered into its owner's graveyard, one card was drawn, and no enters trigger followed."
+ },
+ {
+  "id": "R8b-211",
+  "verdict": "right",
+  "rule": "603.4, 603.12, 603.2c, 608.2i",
+  "why": "Only two card types at the attack, so no extra combat. The counter ability was a separate one with its own target (Inti's ruling). Three cards were drawn for three discards of the turn, and the double discard triggered once. Bolt was paid and put Cara at 37; combat put Opp at 31.",
+  "words": "'until their next end step' is told to the player You about themself."
+ },
+ {
+  "id": "R8b-215",
+  "verdict": "right",
+  "rule": "702.11b, 611.3a, 702.2c, 702.19b",
+  "why": "The counter and haste were given. The untapped Tracker was not among the targets for Lab Kill, and the cancelled spell was taken back cleanly. Tapped, both attackers swapped hexproof for deathtouch, so 1 damage was enough for the blocker and 3 went on: with 6 more, 31. Tracker and blocker both died.",
+  "words": "The dividing question doesn't say that 1 is lethal because of deathtouch; the suggested 1/3 shows it."
+ },
+ {
+  "id": "R8b-219",
+  "verdict": "right",
+  "rule": "701.40a, 508.3c, 708.8, 701.14a",
+  "why": "The colourless creature spell manifested the top card before it resolved. Total attacking power 6 gave the trigger, You chose which face-down creature to turn up, and it stayed attacking as a 3/3. That triggered the fight, asked on resolution: the bear died, the ox kept 2 damage. Opp at 33."
+ }
+]

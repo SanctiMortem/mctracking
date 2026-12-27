@@ -26,7 +26,7 @@ import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { Answer, Question } from '@/rules/stack/resolve';
 import { addPool, asSnow, costTotal, MANA_KEYS, payFromPool, poolOf, poolTotal, snowTotal, sourcesCover, type ManaKey, type ManaPool, type ManaSource, type SnowPool, USED_UP_RANK } from '@/rules/engine/mana';
 import { canAct } from '@/rules/engine/autopass';
-import { passLevelOf } from '@/rules/engine/live';
+import { passLevelOf, refusedDeclaration } from '@/rules/engine/live';
 import { manaStrings } from '@/rules/engine/manaBoost';
 import { withGrantedAbilities } from '@/rules/engine/statics';
 import { defaultAnswer } from '@/rules/engine/sandbox';
@@ -794,6 +794,10 @@ type PayQuestion = Extract<Question, { kind: 'pay' }>;
 
 /** "Pay {G} to draw a card?": a payment asked for while something resolves, and what it buys (or what happens without it), in the app's language. */
 export function payTitle(q: PayQuestion): string {
+  const no = q.buys?.ifNot;
+  return no ? `${payFor(q)} ${tw('resolvePay.ifNot', { words: (no.data && doingWords(no.data)) || no.words })}` : payFor(q);
+}
+function payFor(q: PayQuestion): string {
   const cost = askedCost(q);
   const b = q.buys;
   if (!b) return tw('resolvePay.plain', { cost });
@@ -1446,7 +1450,7 @@ export function QuestionPrompt({ state, rules, onTable, held, onBoard }: { state
   const mustOrder = movedOn || (q?.kind === 'order_items' && !q.top && !q.first && !q.newest && !(pending.kind === 'replay' && pending.action.kind === 'manual'));
   // 603.3d: a trigger's target has to be chosen: nothing to take back.
   const mustTarget = pending.kind === 'targets' && !pending.back;
-  if (visible && lost) return <PlainAnswers mustAnswer={mustTarget || (mustOrder && pending.kind === 'replay')} mustTarget={mustTarget} state={state} q={q} text={questionTitle(q, pending.text, me, pending.ask)} about={about} answer={answer} cancel={cancel} replay={pending.kind === 'replay'} onSee={(iid) => rules.showPeek({ iid })} onAside={() => rules.showPrompt(false)} engine={{ overlay: rules.snap.overlay, behaviourOf: rules.catalog.behaviourOf }} />;
+  if (visible && lost) return <PlainAnswers mustAnswer={mustTarget || (mustOrder && pending.kind === 'replay')} mustTarget={mustTarget} state={state} q={q} text={questionTitle(q, pending.text, me, pending.ask)} about={about} answer={answer} cancel={cancel} replay={pending.kind === 'replay'} refused={refusedDeclaration(pending)} onSee={(iid) => rules.showPeek({ iid })} onAside={() => rules.showPrompt(false)} engine={{ overlay: rules.snap.overlay, behaviourOf: rules.catalog.behaviourOf }} />;
   // Waiting on this phone with nothing to ask (no question reached it): never a dead end, it can be dropped.
   if (!q) {
     return (
@@ -1501,6 +1505,7 @@ export function QuestionPrompt({ state, rules, onTable, held, onBoard }: { state
           {/* A spell still being cast: leaving its targets takes it back (601.2), with its mana. A trigger's target has to be chosen. */}
           {mustTarget
             ? <Text style={styles.hint} testID="must-target">{mustTargetWords(q)}</Text>
+            : refusedDeclaration(pending) ? <Row guard label={tw('ask.declareAgain')} hint={tw('ask.declareAgainHint')} onPress={cancel} />
             : <Row guard label={tw(takenBack ? 'ask.cancelTargets' : 'ask.byHand')} hint={tw(takenBack ? 'ask.cancelTargetsHint' : 'ask.byHandHint')} onPress={cancel} />}
         </>
       )}
@@ -1568,7 +1573,7 @@ function PlainCardRow({ state, o, onPress, onSee, engine }: { state: TableState;
 
 /** Why a trigger's target question has no way out (603.3d). */
 const mustTargetWords = (q: Question) => tw(q.kind === 'choose_objects' && !q.min ? 'ask.mustTargetNone' : 'ask.mustTarget');
-function PlainAnswers({ mustAnswer, mustTarget, state, q, text, about, answer, cancel, replay, onSee, onAside, engine }: { /** It can't be cancelled: "Choose for me" instead. */ mustAnswer?: boolean; /** …as the target of a triggered ability (603.3d): that is said. */ mustTarget?: boolean; state: TableState; q: Question | undefined; text: string; about: React.ReactNode; answer: (a: Answer) => void; cancel: () => void; replay: boolean; onSee: (iid: string) => void; /** Set it aside to look at the table; Answer brings it back. */ onAside: () => void; engine?: PtEngine }) {
+function PlainAnswers({ mustAnswer, mustTarget, state, q, text, about, answer, cancel, replay, refused, onSee, onAside, engine }: { /** It can't be cancelled: "Choose for me" instead. */ mustAnswer?: boolean; /** …as the target of a triggered ability (603.3d): that is said. */ mustTarget?: boolean; state: TableState; q: Question | undefined; text: string; about: React.ReactNode; answer: (a: Answer) => void; cancel: () => void; replay: boolean; /** The last declaration wasn't allowed: giving it up asks it again. */ refused?: boolean; onSee: (iid: string) => void; /** Set it aside to look at the table; Answer brings it back. */ onAside: () => void; engine?: PtEngine }) {
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   return (
@@ -1591,7 +1596,7 @@ function PlainAnswers({ mustAnswer, mustTarget, state, q, text, about, answer, c
             : <Row key={i} label={o.label} onPress={() => answer(o.answer)} />))}
           {q && (!replay || mustAnswer) ? <Row label={tw('ask.auto')} onPress={() => answer(defaultAnswer(q))} /> : null}
           {mustTarget && q ? <Text style={styles.hint} testID="must-target">{mustTargetWords(q)}</Text> : null}
-          {mustAnswer ? null : <Row label={replay ? tw('common.cancel') : tw('ask.byHand')} hint={replay ? undefined : tw('ask.byHandHint')} onPress={cancel} />}
+          {mustAnswer ? null : <Row label={replay ? tw('common.cancel') : refused ? tw('ask.declareAgain') : tw('ask.byHand')} hint={replay ? undefined : tw(refused ? 'ask.declareAgainHint' : 'ask.byHandHint')} onPress={cancel} />}
         </ScrollView>
       </View>
     </View>

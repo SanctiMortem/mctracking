@@ -1,0 +1,189 @@
+[
+ {
+  "id": "R8b-003",
+  "verdict": "right",
+  "rule": "702.37a, 702.37c, 708.9, 603.10a, 608.2c",
+  "why": "Face-down cast for {3} from three Mountains, haste from Yarus, 2 damage and one card. The death trigger looks back at the face-down permanent, brings the card back face down and turns it up in the same resolution without payment, so no counter; it is a 3/3 with deathtouch and haste. The Raptor's own trigger needs it in the graveyard at the turn-up (its ruling), so nothing is rightly asked."
+ },
+ {
+  "id": "R8b-007",
+  "verdict": "right",
+  "rule": "702.37e, 105.2c, 116.2b, 702.19b",
+  "why": "The Archway's bounce is an untargeted choice that includes itself; two colourless and one green pay the {3}. A land in hand is colourless, so revealing it is refused; Explore is accepted, stays in hand and costs no mana. The trigger gives trample, 2 and 1 are assigned, both creatures die and Opp is at 39."
+ },
+ {
+  "id": "R8b-011",
+  "verdict": "right",
+  "rule": "608.2g, 118.9a, 702.109a, 601.3, 305.2",
+  "why": "Power is exactly 10, so Ragavan is cast free during the resolution and dash is not on offer; no haste, no return at the end step. On the hit: 38, a Treasure, Explore exiled; it is then cast at full cost with Forest and Treasure, draws, goes to its owner's graveyard and leaves one further land play after the Mountain.",
+  "words": "The yes/no question about the hideaway card doesn't name the card, though its controller may look at it."
+ },
+ {
+  "id": "R8b-015",
+  "verdict": "right",
+  "rule": "106.4, 702.138b, 608.2e, 603.12",
+  "why": "The red mana lasts from the upkeep to the end step and pays part of the escape cost. The escaped Kroxa stays. Opp chooses the discard, Cara has only one card; Opp and Dani lose 3. By Electro's rulings the mana stays until the step ends after Electro leaves, X is chosen on resolution and the target only for the reflexive ability: Opp at 35.",
+  "words": "The question for X doesn't show how much mana is available; the trigger wording with 'if it isn't true that' is heavy."
+ },
+ {
+  "id": "R8b-019",
+  "verdict": "right",
+  "rule": "107.4f, 118.7a, 601.3, 508.1c",
+  "why": "Three Plains and 2 life transform Heliod. After three draws the Magus's generic part is gone but {W}{W} remains, as the card's ruling says; it is cast in Opp's beginning of combat with mana value 4. The attack with the Ox is refused, the Dragon alone hits for 5: 33.",
+  "words": "The cost line shows a reduction of 2 (what could be used), not the three cards drawn."
+ },
+ {
+  "id": "R8b-023",
+  "verdict": "right",
+  "rule": "603.3d, 601.2f, 603.3, 120.3a",
+  "why": "2 to you, 2 to the chosen opponent; the exiled card is cast at its normal cost and the Visionary transforms before it resolves (its ruling). Bolt kills the 4/3, Repercussion deals 3 to its controller, and as a source you control it triggers Daredevil again: 35, 38, 37, 40.",
+  "words": "The target question for Daredevil comes before the log shows the damage and the exiled card, and says 'that much damage' without the number."
+ },
+ {
+  "id": "R8b-027",
+  "verdict": "right",
+  "rule": "614.1a, 702.51a, 111.1, 712.11a, 602.5b",
+  "why": "Two tokens become six; seven creatures convoke the whole {4}{W}{W}{W}, new ones included (ruling). Only the nontoken creatures die. The God returns tapped as the land; its mana ability is refused as tapped and its transform ability for lack of an attack with three creatures."
+ },
+ {
+  "id": "R8b-031",
+  "verdict": "right",
+  "rule": "614.1d, 701.22a, 603.6c, 607.2a, 608.2b",
+  "why": "Temple tapped, scry keeps the card, it is drawn. Decay destroys the enchantment with the exile trigger waiting; the leave trigger resolves first and finds nothing, then the first one exiles the Dragon for good, exactly as the card's ruling says. The only legal target was filled in by the engine.",
+  "words": "No line says that the leave trigger returned nothing."
+ },
+ {
+  "id": "R8b-035",
+  "verdict": "right",
+  "rule": "107.3m, 302.6, 603.4",
+  "why": "X = 2 is used by the enters trigger: two changeling tokens, no draw for tokens. Their mana ability is refused on the first turn and pays {2} on the next. The Elf draws a card; the Tracker's trigger does nothing because the card is in the graveyard on resolution (ruling).",
+  "words": "The second Guardian Project trigger resolves without any line saying why no card is drawn."
+ },
+ {
+  "id": "R8b-039",
+  "verdict": "right",
+  "rule": "608.2d, 603.2c, 602.2b, 603.3",
+  "why": "The sacrifice is optional, untargeted and one land only (ruling); both basics enter tapped and trigger landfall once each. The Clue is a cost, so the counter trigger resolves before the draw: Tracker 4/3, one card, one Clue left, six lands."
+ },
+ {
+  "id": "R8b-043",
+  "verdict": "right",
+  "rule": "508.4, 508.3a, 608.2h, 611.2c",
+  "why": "The revealed Ibex enters tapped and attacking without triggering: 10 damage. On the second attack the order is chosen; the Dragon enters first, then X = 7 is worked out and given to all three: 14 + 10 + 12 = 36, Opp loses.",
+  "words": "'You wins the game' is bad grammar."
+ },
+ {
+  "id": "R8b-047",
+  "verdict": "right",
+  "rule": "603.12, 601.2c, 202.3, 110.2, 706.2",
+  "why": "7 to each attacked player, the order of triggers is given, and targets are chosen only after the roll. Total 14 is refused, 11 accepted. Both creatures come under your control untapped and out of combat, their triggers are yours, and five Faerie Dragons follow from the roll of 5.",
+  "words": "The Demon's search is shown as 'up to 1', yet a search for just any card must find one (701.23d). 'You now controls' is bad grammar."
+ },
+ {
+  "id": "R8b-051",
+  "verdict": "right",
+  "rule": "202.3, 608.2d, 122.5, 702.11b, 702.111b",
+  "why": "Total mana value 3 is legal and each counter is placed by choice on resolution. The Bogbonder asks how many counters to move, as its rulings require. Skullbriar with deathtouch, hexproof and menace attacks at once, isn't a possible target for the removal and can't be blocked by one creature; Opp 39, Skullbriar 2/2 with four counters."
+ },
+ {
+  "id": "R8b-055",
+  "verdict": "right",
+  "rule": "508.4, 508.3a, 702.86a, 603.7",
+  "why": "You choose Cara for Ulamog (ruling); neither its cast trigger nor its annihilator happens. Opp picks the two sacrifices; only the nontoken one comes to you, untapped and not attacking. 17 to Opp, 10 to Cara; Ulamog returns to hand at the end step.",
+  "words": "'You now controls' is bad grammar."
+ },
+ {
+  "id": "R8b-059",
+  "verdict": "right",
+  "rule": "702.131b, 613.4c, 702.10b, 514.2",
+  "why": "The Dreadnought is the tenth permanent and the blessing comes at once, before Kolodin's trigger resolves. Then it is a 9/13 with haste and hits for 9. It stops being a creature at cleanup, the blessing stays, and Opp's upkeep gives a second Gnome, 3/3.",
+  "words": "'You has the city's blessing' is bad grammar."
+ },
+ {
+  "id": "R8b-063",
+  "verdict": "right",
+  "rule": "608.2c, 603.3, 702.184a, 722.2b, 302.6",
+  "why": "The target is destroyed, then 4 damage to each creature; the Battleship is no creature yet and takes none, the Dragon survives with 4. Solemn's draw is optional. The Dragon's power gives five counters: 10/10 with flying and trample, and the attack is refused for want of haste.",
+  "words": "No line reports the 4 damage on the surviving Dragon."
+ },
+ {
+  "id": "R8b-067",
+  "verdict": "right",
+  "rule": "603.2, 118.12, 608.2g, 118.3, 305.1",
+  "why": "Your own draw triggers nothing. Opp is asked on resolution and pays {2}; for the second draw no untapped source is left, so you get a Treasure. The new Plains is refused while the trigger is on the stack and can be played afterwards.",
+  "words": "Opp's land play is logged as a plain move to the battlefield, not as 'Played'."
+ },
+ {
+  "id": "R8b-071",
+  "verdict": "right",
+  "rule": "614.6, 701.6a, 701.60a, 602.2b, 601.3",
+  "why": "The countered spell goes to your graveyard, Swan Song to exile with a void counter, the Bird to you. Suspecting the Bird is optional and frees the Scapegoat. The Voidwalker is sacrificed as a cost; Swan Song is then cast free at instant speed, counters the Bolt, gives Dani a Bird and goes to Opp's graveyard.",
+  "words": "'Unsuspect this' is a clumsy way to say the Scapegoat stops being suspected."
+ },
+ {
+  "id": "R8b-075",
+  "verdict": "right",
+  "rule": "120.4b, 120.4c, 614.1a",
+  "why": "Damage is doubled first (4 and 6), then the loss of life on your turn (8 and 12): 20. In Opp's upkeep only the damage is doubled: 6, so 14. The two effects act on different steps, so no order is asked; the Bloodletter's ruling agrees.",
+  "words": "The log shows only the life lost, not that the damage dealt was 4 and 6."
+ },
+ {
+  "id": "R8b-079",
+  "verdict": "right",
+  "rule": "614.1a, 608.2h, 701.22a",
+  "why": "X is the Ox's power, 3, doubled to six counters; at combat one becomes two: 11/11. Only the permanent with counters has ward {1}. On resolution of the end-step trigger you control the greatest power and draw two.",
+  "words": "The sole legal target of the Talent's trigger is filled in without a question."
+ },
+ {
+  "id": "R8b-083",
+  "verdict": "right",
+  "rule": "614.12a, 603.2d, 603.12, 508.3a",
+  "why": "The mode is chosen as the Siege enters. The attack trigger happens twice, the combat-damage trigger once, and its reflexive ability once. Total 9 is allowed; both creatures come under your control and Etali does not trigger. Opp 31.",
+  "words": "The Mardu/Jeskai question gives only the names, not what each does."
+ },
+ {
+  "id": "R8b-087",
+  "verdict": "right",
+  "rule": "701.66a, 614.1a, 603.7, 602.2b, 608.2h",
+  "why": "Solid Ground counts for its own trigger: four counters, a 4/4 land with haste. Sacrificed as a cost, it comes back tapped as a plain Forest before the Dais ability resolves. The charge counter isn't increased, and the draw uses the Dais's last existence (ruling): one card."
+ },
+ {
+  "id": "R8b-091",
+  "verdict": "right",
+  "rule": "605.3b, 614.1a, 602.5b, 608.2h",
+  "why": "1 damage before the enchantment, 2 after it; the threshold ability is refused with six cards and legal with seven. Bolt 6, then the sacrificed Ring as source deals 4: You 37, Opp 30."
+ },
+ {
+  "id": "R8b-095",
+  "verdict": "right",
+  "rule": "603.12, 603.2e, 613.4a, 613.4c, 701.15b, 508.4",
+  "why": "The two creatures are chosen on resolution and the target afterwards. Tapping Emmara makes a Soldier. Adeline is 7/6 with trample and goaded, may attack Opp, and is 8/6 with the Human; 8 + 1 = 9, Opp 31, Adeline untapped. The rulings on both cards agree.",
+  "words": "The question for the two creatures to tap goes on with 'then they gain trample, then goad them', which can be read as meaning the tapped ones; the questions before and after say it properly."
+ },
+ {
+  "id": "R8b-099",
+  "verdict": "right",
+  "rule": "702.85a, 601.2c, 707.10, 608.3f",
+  "why": "Treasure mana gives cascade; it stops at the first cheaper nonland card, which is cast free with the creature spell as target. The card in hand's own trigger isn't active from the stack, the copy isn't cast and has no second cascade. A token and the card, both without haste or the sacrifice clause, remain after the end step.",
+  "words": "No line reports the copy being made when Double Major resolves."
+ },
+ {
+  "id": "R8b-103",
+  "verdict": "right",
+  "rule": "608.2h, 603.10a, 611.2d, 702.2b, 704.5h",
+  "why": "2 life for two attacking Elves. After Dwynen's death X counts three Elves over the whole battlefield, on resolution (ruling): the Elf is 4/4 with deathtouch and trades with the Dragon. Two Venom triggers: 44 and 38."
+ },
+ {
+  "id": "R8b-107",
+  "verdict": "right",
+  "rule": "715.3c, 603.2c, 702.184a, 722.2b, 702.20b, 305.2",
+  "why": "The lore counter comes without the stack, three lands enter tapped and trigger three times. 7 + 3 = 10 charge counters make a 6/7 with vigilance; it hits for 6 and can still tap. The land is a cost, so 2 life from each opponent before the two cards; one additional land play is noted.",
+  "words": "The cost question says only 'sacrifice 1', not that it is a land."
+ },
+ {
+  "id": "R8b-111",
+  "verdict": "right",
+  "rule": "603.2c, 107.3a, 602.2b, 704.5f",
+  "why": "One Treasure from the attack and two for each player damaged: five. X = 5 is fixed on activation and all are sacrificed as the cost; five triggers make Lannery Storm 7/2 before the ability resolves (her ruling: any sacrifice counts). The Dragon dies from toughness 0."
+ }
+]

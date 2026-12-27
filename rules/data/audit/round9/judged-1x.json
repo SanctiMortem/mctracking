@@ -1,0 +1,146 @@
+[
+ {
+  "id": "R9-001",
+  "verdict": "right",
+  "rule": "118.7a, 601.2f, 603.2",
+  "why": "The two-mana legend was paid in full, the artifact one less, the blue-only counterspell unreduced and the opponent's rock in full. Bolt was countered, the creature is undamaged and the Clock had one counter after the opponent's upkeep, as its ruling on every upkeep says."
+ },
+ {
+  "id": "R9-006",
+  "verdict": "right",
+  "rule": "605.3b, 603.3, 700.16, 616.1",
+  "why": "The land's damage came at once (39) and the exile trigger resolved before the hammer. Ox took 4 and died, only the worthy creature was offered for the cheap equip, Bolt from exile dealt an undoubled 3 and combat a doubled 4: 40-3-4=33.",
+  "words": "The note on the exiled card says 'until the end of their next turn' for You; it reads as if another player's turn were meant."
+ },
+ {
+  "id": "R9-011",
+  "verdict": "right",
+  "rule": "702.24a, 603.2, 608.2g",
+  "why": "The creature spell caused no trigger. Unpaid tax gave one optional draw, paid tax none, with the rock usable for the payment. First upkeep one counter and one mana paid; second needed two with one Island, so it was sacrificed; the ruling allows no partial payment.",
+  "words": "The second upkeep passes without a question because it cannot be paid; the note writes the cost as '{1} and {1}'."
+ },
+ {
+  "id": "R9-016",
+  "verdict": "right",
+  "rule": "903.8, 603.3, 603.2",
+  "why": "Tax of two gave five mana, leaving three for the instant. Goblin ping 39/39, trigger to 38, instant 34 and 37, second trigger for 2 to 32. No commander damage recorded."
+ },
+ {
+  "id": "R9-021",
+  "verdict": "right",
+  "rule": "601.2f, 608.2g, 118.7a, 701.6a",
+  "why": "The artifact creature got no discount. The free instant was cast during the trigger's resolution with both modes, countered the artifact below it, tapped the Ox and went to exile. The last counterspell cost one blue and worked.",
+  "words": "The question about the free cast does not mention that the card is exiled afterwards."
+ },
+ {
+  "id": "R9-026",
+  "verdict": "right",
+  "rule": "702.172a, 603.3, 707.10, 707.10c, 115.7a",
+  "why": "Both modes cost four mana. Each cast cost its caster 2, and the red legend answered with 2 before the spree spell resolved. The copy caused no cast trigger, new targets were asked for on resolution as the rulings say, and the end is 38 to 30.",
+  "words": "The printed cost shows only {R}{R} although four lands are tapped; the extra costs stand in the mode question."
+ },
+ {
+  "id": "R9-031",
+  "verdict": "right",
+  "rule": "202.3, 113.7a, 608.2b, 616.1",
+  "why": "The four-mana enchantment caused no trigger. Each trigger dealt 2 doubled to 4, the later Bolt killed the creature, the earlier trigger still resolved from its departed source, and the first Bolt had no legal target: 40 to 32."
+ },
+ {
+  "id": "R9-036",
+  "verdict": "right",
+  "rule": "113.7a, 701.62a, 701.40b, 708.8",
+  "why": "Germ is 1/1 with both keywords. With the equipment destroyed the trigger still let You look at two cards and pick, as its ruling says, and nothing was attached. The face-down card was a plain 2/2, was turned up for its mana cost without the stack, and its enters ability did not trigger.",
+  "words": "The manifest question still says the equipment will then be attached although it is already in the graveyard."
+ },
+ {
+  "id": "R9-041",
+  "verdict": "right",
+  "rule": "702.15b, 603.7, 603.12",
+  "why": "The artifact's 4 and 3 damage gave no life. The equipped creature died, returned at that turn's end step without the equipment, the self-damage was asked about, and the target for the 4 damage was chosen only afterwards. 35 life, Ox dead."
+ },
+ {
+  "id": "R9-046",
+  "verdict": "right",
+  "rule": "202.3b, 603.6a, 603.3, 605.3b, 602.5b",
+  "why": "The god returned as a tapped land with three counters and mana value 4. That land entering caused landfall, as the ruling says for any land entering; the mode was asked and the dragon tapped. Mana later took one counter off, and the transform ability was refused with two left.",
+  "words": "The landfall mode question comes ahead of the log lines that show the land entering."
+ },
+ {
+  "id": "R9-051",
+  "verdict": "right",
+  "rule": "707.2, 603.3, 603.10a, 608.2b",
+  "why": "The copy entered as a 1/1 black Zombie Illusion with both abilities. Being targeted made it be sacrificed, the copied dies ability triggered with its mode chosen by You, the elf died, Bolt did nothing, and the original stayed.",
+  "words": "The stack calls the target Phantasmal Image while the log names the same permanent Shambling Ghast."
+ },
+ {
+  "id": "R9-056",
+  "verdict": "right",
+  "rule": "603.7b, 603.3b, 603.12, 707.10",
+  "why": "The creature spell neither added a counter nor used up the waiting copy. You ordered the two triggers; the seventh counter cleared all and dealt 20 (38 to 18). The uncast copy hit Cara for 3 without a counter and the original finished the dragon at 7 damage.",
+  "words": "The note on the waiting copy leaves out that it only lasts this turn and reads 'You casts'; the ordering text for the counters is long-winded."
+ },
+ {
+  "id": "R9-061",
+  "verdict": "right",
+  "rule": "605.3b, 603.3, 608.2c, 113.7a",
+  "why": "The Clock's own mana paid for its ability, as a ruling allows: eleven counters. In the opponent's upkeep the response made twelve, the refill resolved first, five cards were shuffled in and seven drawn (hand 7, library 48), the Clock was exiled, and the older trigger did nothing.",
+  "words": "The older upkeep trigger resolves without any line saying it did nothing."
+ },
+ {
+  "id": "R9-066",
+  "verdict": "right",
+  "rule": "702.15b, 712.15, 603.3, 608.2h",
+  "why": "Self-damage and lifelink cancelled out. The transformation resolved before the sorcery, which used the new power 5 as its ruling requires: both creatures dead, both opponents at 35, and lifelink on four times 5 gave 20, so 60."
+ },
+ {
+  "id": "R9-071",
+  "verdict": "right",
+  "rule": "614.1c, 700.2b, 122.1d, 502.3",
+  "why": "The rock entered tapped and mana was refused. The counter mode was off for lack of a target. The tapped rock was a legal target and got the stun counter, which came off in the opponent's next untap step; the rock untapped the time after."
+ },
+ {
+  "id": "R9-076",
+  "verdict": "right",
+  "rule": "202.3, 700.16, 616.1, 702.6c",
+  "why": "The hammer caused no trigger and its 4 was doubled to 8. Only the worthy legend was offered for the equip. The ping dealt 4 to You, the legend's 4 was doubled twice to 16 on Dani, and Bolt dealt 6 to Cara. No commander damage counted.",
+  "words": "The question names 4 damage, the amount before the two doublings."
+ },
+ {
+  "id": "R9-081",
+  "verdict": "right",
+  "rule": "702.19b, 510.4, 702.15b, 702.7b",
+  "why": "The instant dealt 8 and 4. An assignment of 2, 2 and 3 was refused, since lethal is counted before doubling, which also fits the enchantment's trample ruling. 3, 3 and 1 became 6, 6 and 2; lifelink gave 14 for 50, Opp 38, and the attacker took nothing."
+ },
+ {
+  "id": "R9-086",
+  "verdict": "right",
+  "rule": "712.9, 614.1c, 603.2, 712.15, 700.16",
+  "why": "The exiled card was played with its land face and used the land drop, as its ruling on playing either face allows. 3 life was asked for and paid: 35. The land play transformed the Visionary, the hammer killed the Ox, only the legend could be equipped, and 3 doubled to 6 left Opp at 34."
+ },
+ {
+  "id": "R9-091",
+  "verdict": "right",
+  "rule": "502.3, 122.1b, 702.19b, 616.1",
+  "why": "The creature stayed tapped in the untap step while the land untapped. One energy was asked for and paid, it untapped, and You chose the counter. 6 power was split 3 and 3 and then doubled: Ox dead, Opp 34, attacker alive with 3 damage."
+ },
+ {
+  "id": "R9-096",
+  "verdict": "right",
+  "rule": "613.4c, 704.5f, 704.5g, 120.6",
+  "why": "Moving the equipment killed the Germ. The bear, 3/3, survived 2 damage while Opp took 3 and drew. Destroying the equipment made it 2/2 with 2 damage and it died at once. 40 and 37."
+ },
+ {
+  "id": "R9-101",
+  "verdict": "right",
+  "rule": "603.3b, 712.15, 702.15b, 707.10",
+  "why": "Lifelink made up for the self-damage. You ordered all three triggers with their texts shown. The transformed creature kept the collar, the copy killed the Ox, the original dealt 3, Bolt gained no life, and the uncast copy left one counter.",
+  "words": "The note on the waiting copy leaves out 'this turn' and reads 'You casts'."
+ },
+ {
+  "id": "R9-106",
+  "verdict": "right",
+  "rule": "509.1b, 700.2b, 707.2, 707.4, 603.10a",
+  "why": "The block was refused on both attacks. The used mode was marked off the second time. The copy kept its two counters as a 3/3 black Zombie into later turns, died to Bolt, and the copied ability let You make a Treasure; the true card is in the graveyard and the original lives.",
+  "words": "After the change the board and target list still say Silent Hallcreeper while the log says Shambling Ghast."
+ }
+]

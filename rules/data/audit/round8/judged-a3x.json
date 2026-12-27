@@ -1,0 +1,183 @@
+[
+ {
+  "id": "R8a-003",
+  "verdict": "right",
+  "rule": "702.148a, 702.19b, 510.2",
+  "why": "Cleave cost {1}{B}{B}{G} paid, any card findable and a find compulsory (as the ruling says), nothing shown to Opp. Counter gives 2/2 trample; 1 to the Elf, 1 to Opp (39); second counter makes 3/3.",
+  "words": "The search says 'up to 1' though one card must be taken; the offer itself is 1-1."
+ },
+ {
+  "id": "R8a-007",
+  "verdict": "right",
+  "rule": "702.51a, 603.4, 614.1d",
+  "why": "Temple tapped, scry kept Lab Relic, that card drawn by the sacrifice; 39/41 after the death trigger, front face stays. Convoke took the fresh Sephiroth and the Bear for the generic part, lands for the rest. No draw at end step without a token."
+ },
+ {
+  "id": "R8a-011",
+  "verdict": "wrong",
+  "kind": "choice",
+  "fault": "Target for Daredevil's trigger asked without telling the exiled card or the amount of damage (4)",
+  "rule": "603.3d, 603.2, 120.3",
+  "why": "All life totals are right (47/36/37/37). But on the attack trigger You must choose which opponent takes 'that much damage' before anything says which card was exiled or how much damage it was: the question names no amount and no card, and the exile and life lines come only after the answer. By the rules the target is chosen after that damage has been dealt, with the card and the amount public; with several opponents the amount can decide the choice.",
+  "words": "The first such question also gives no number, but there the 3 was already known from Valakut.",
+  "unsure": true
+ },
+ {
+  "id": "R8a-015",
+  "verdict": "right",
+  "rule": "723.3c, 702.34a, 101.4, 704.5e",
+  "why": "Copy cast for {2}{U}, creature unprepared, second cast refused, copy gone afterwards. Each player asked in turn order; You 7 cards, Opp 5 cards and 35, Snort exiled. Two prowess bonuses: 4 damage, Opp 31.",
+  "words": "The refusal of the second cast lists zones to cast from instead of saying the creature is no longer prepared."
+ },
+ {
+  "id": "R8a-019",
+  "verdict": "by_hand",
+  "rule": "302.6, 702.73a, 601.3",
+  "why": "Four tokens for X=4, summoning sickness refused, Mirror Entity castable from the library as an Elf by changeling (ruling on changeling in all zones), a token paid the white mana. The illegal cast of Lab Bear from the library was let through, but with a note that the engine sees nothing allowing it and that the players must check.",
+  "words": "The engine knows Realmwalker only allows Elves here; it could refuse, or say so in the note."
+ },
+ {
+  "id": "R8a-023",
+  "verdict": "right",
+  "rule": "603.2, 704.5g, 603.4, 305.2",
+  "why": "First activation: 39/39, Stick dies and still triggers, the exiled Mountain is played as the land. Later activations exile nothing; 37/37, Ox dead. End step without creatures: Pyrohemia sacrificed.",
+  "words": "'until the end of their next turn' for You is a little unclear."
+ },
+ {
+  "id": "R8a-027",
+  "verdict": "right",
+  "rule": "601.2f, 712.8b, 118.9, 306.5b",
+  "why": "Cost 6, Jodah exiled Forest, Relic, Valki, two put on the bottom. The ruling on modal double-faced cards allows Tibalt; cast from exile, so no new trigger. Emblem, loyalty 5 then 7, Jodah 7/7, Triad 9/9, both top cards exiled face up and playable."
+ },
+ {
+  "id": "R8a-031",
+  "verdict": "right",
+  "rule": "701.70a, 603.2, 400.7",
+  "why": "Tapped land and surveil; recruit resolved above the Bolt, Bear drawn, discarded, Soldier made. Blink returned a new Queen and grew Soulherder to 2/2; the second Bolt was Opp's second noncreature spell, so no trigger. You 38, Forest in hand."
+ },
+ {
+  "id": "R8a-035",
+  "verdict": "right",
+  "rule": "500.8, 119.3, 609.3",
+  "why": "Forest discarded and 3 lost, 6 combat: 31. Only creatures untapped; extra combat and main phase came. With no hand Opp loses 3 again (ruling agrees), then 6: 22."
+ },
+ {
+  "id": "R8a-039",
+  "verdict": "right",
+  "rule": "113.7a, 702.86a, 608.2h",
+  "why": "Kozilek exiled, You 52 by last known power, annihilator still resolved with Opp choosing among all five permanents, one untapped Plains left, no shuffle, no combat damage.",
+  "words": "The declare blockers step ran by without anyone receiving priority, although an attacker had been declared (508.8); nothing here depended on it."
+ },
+ {
+  "id": "R8a-043",
+  "verdict": "right",
+  "rule": "614.1a, 608.2h",
+  "why": "Power 3 doubled by Vorinclex: six counters, Ox 9/9. End step trigger went on the stack regardless of who was strongest (ruling) and compared on resolution after Kozilek's exile: two cards. No shuffle."
+ },
+ {
+  "id": "R8a-047",
+  "verdict": "right",
+  "rule": "701.66a, 614.1a, 603.7",
+  "why": "Four counters on the Forest, X=1 raised to two each: 3/5 and 6/6. Opp 34. After dying the Forest returned tapped as a plain land without counters."
+ },
+ {
+  "id": "R8a-051",
+  "verdict": "right",
+  "rule": "603.12, 701.15b, 702.19b",
+  "why": "Sixth land gives a copy, no Insect. Fresh tokens tapped for the effect, target chosen only afterwards by a second trigger. Goad blocks the empty attack; trample 1/2: Elf dead, Opp 38; the token stays 1/1."
+ },
+ {
+  "id": "R8a-055",
+  "verdict": "right",
+  "rule": "723.3c, 111.10x, 602.2b, 603.6c, 903.8",
+  "why": "Copy cast once and gone, both Heartwoods usable at once, token tapped for mana and then sacrificed, one card drawn. Death trigger survived the move to the command zone; tokens B tapped and C untapped, next cost 6."
+ },
+ {
+  "id": "R8a-059",
+  "verdict": "right",
+  "rule": "608.2h, 702.73a, 510.2",
+  "why": "Elf dead before the trigger resolved, so X=1; both creatures one counter, two Wolves, two cards. Voja untapped, 6 damage recorded as commander damage, Opp 34."
+ },
+ {
+  "id": "R8a-063",
+  "verdict": "right",
+  "rule": "601.2i, 603.2, 701.6a",
+  "why": "No draw for Whisperer itself, one for the countered Crawler (as the ruling says), none for Skullclamp or Opp's Bear."
+ },
+ {
+  "id": "R8a-067",
+  "verdict": "right",
+  "rule": "700.5, 603.2c, 611.2c",
+  "why": "Devotion five keeps Purphoros a creature. 2 to each opponent, three Wildfire triggers (one for each opponent, as ruled), Cadet 5/2 with haste; again on the attack, 8/2. 29/37/37."
+ },
+ {
+  "id": "R8a-071",
+  "verdict": "right",
+  "rule": "717.2a, 701.34a, 614.1a",
+  "why": "Level 3 reached for {3}{G}, Strip Mine returned, the Class not offered for proliferate. Poison 3 to 5, Bear 1 to 3 counters, then 5 by the doubled combat trigger: 7/7."
+ },
+ {
+  "id": "R8a-075",
+  "verdict": "right",
+  "rule": "603.2d, 614.1d, 702.129a, 302.6",
+  "why": "Land played from the graveyard, two separate surveils, tapped once. Eternalize exiled the card as cost, 4/4 black token with mana value 0, both mana abilities refused this turn; next turn its own power allows four green."
+ },
+ {
+  "id": "R8a-079",
+  "verdict": "right",
+  "rule": "701.34a, 602.2b, 605.1a",
+  "why": "Poison 2 then 3, Cankerbloom 5/4 and gone as a cost before the second proliferate. Sphere tapped, so refused this turn; on the next turn it gave three green mana, the colour the play asked for.",
+  "words": "No question about the colour of the three mana shows in the transcript. The result is the wanted colour, but whether it came with the activation or was assumed by the engine can't be seen here; if assumed, that would be a missing choice.",
+  "unsure": true
+ },
+ {
+  "id": "R8a-083",
+  "verdict": "right",
+  "rule": "603.3c, 700.2b, 614.1a",
+  "why": "Two counters each: 5/5 and 3/3. Forest untapped. The used mode was greyed for the second creature. Floating {G}{G}{G} paid Ozolith, one left; Prince 4/4, You 43."
+ },
+ {
+  "id": "R8a-087",
+  "verdict": "right",
+  "rule": "702.168a, 603.2d, 708.8, 608.2h",
+  "why": "Face-down cast for nothing, 2/2 ward {2}; turned up without the stack, two triggers. No ward on the Kill; both triggers resolved without the Ooze: tokens with one and two counters."
+ },
+ {
+  "id": "R8a-091",
+  "verdict": "right",
+  "rule": "603.2d, 700.4, 608.2c",
+  "why": "Annie's own trigger once, one Egg, Atla's death trigger twice. First Bear, then Ox entered, each remainder to the bottom, Relic left on top."
+ },
+ {
+  "id": "R8a-095",
+  "verdict": "right",
+  "rule": "702.10c, 702.83b, 702.4b",
+  "why": "Hierarch tapped at once by haste, no draw for it, a draw offered for Atarka. Exalted and double strike both resolved: 7 twice, Cara 26, the others 40."
+ },
+ {
+  "id": "R8a-099",
+  "verdict": "right",
+  "rule": "118.7a, 601.2f, 514.2",
+  "why": "Costs {1}{W}, {W}{U} and {1}{W}. Two bonuses, 4 damage, Opp 36. Two damage left the 4/4 alive; at cleanup damage and bonuses went together, 2/2 undamaged."
+ },
+ {
+  "id": "R8a-103",
+  "verdict": "right",
+  "rule": "702.190b, 702.4b, 603.2c",
+  "why": "Raphael entered tapped and attacking Cara; Heist cost four mana and three lands were refused. 7 in each step: Cara 26, 8 commander damage. Four tapped Treasures, two Dragon Spirits, no extra combat.",
+  "words": "The sneak note about Raphael appears a second time when the Heist is cast."
+ },
+ {
+  "id": "R8a-107",
+  "verdict": "right",
+  "rule": "603.12, 701.66a, 702.4b, 613.4c",
+  "why": "Claws came as an artifact land: fourth counter, follow-up trigger, Metalbender 4/4 trample, land drop still free. Earthbend 4 on Claws, 4 double strike plus 4: Opp 28. End step: six counters, 6/6.",
+  "words": "The enter trigger's question says X is the mana spent without giving the number 4."
+ },
+ {
+  "id": "R8a-111",
+  "verdict": "right",
+  "rule": "107.3a, 611.2c, 701.66a, 510.2",
+  "why": "12 mana, Kyoshi found and included in +10/+10 and haste (ruling), Bear 12/12, Skullclamp makes 17/15. Forest 8/8 untapped without the bonus. 37 damage: Opp 3."
+ }
+]

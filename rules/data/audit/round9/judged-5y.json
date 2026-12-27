@@ -1,0 +1,139 @@
+[
+ {
+  "id": "R9-115",
+  "verdict": "right",
+  "rule": "702.172a, 707.10c, 115.7a",
+  "why": "Four mana paid for two modes, both on the same spell. The copy (yours, on top) is moved to Lab Bear, which dies; the original must move and goes to Lab Dragon, 3/3 until cleanup and 5/5 afterwards. Both choices came to You during resolution, copy first; the rulings on changing a target only on resolution and on keeping the mode are met."
+ },
+ {
+  "id": "R9-120",
+  "verdict": "right",
+  "rule": "702.15b, 603.2, 903.10a, 611.2a",
+  "why": "Only the commander is offered to the Clinic. 5 to You with lifelink leaves 40; both triggers go up in the order You chose; Opp 35, You 45; then first strike 2 and regular 3 make Opp 30, You 48, with 3 commander damage. On the next turn Batterskull is refused and Fireslinger is cast for its normal cost.",
+  "words": "The note for Stick's exile says You may play Fireslinger until the end of 'their' next turn; it should say 'your'. The question before it had it right."
+ },
+ {
+  "id": "R9-125",
+  "verdict": "right",
+  "rule": "603.2, 510.1a, 608.2h",
+  "why": "The tapped Spewer stays a blocker. 1 to each player without a Repercussion trigger, then three triggers for 3, 2 and 3, each hitting the right controller even after the creature died: You 34, Opp 36; both Oxen survive."
+ },
+ {
+  "id": "R9-130",
+  "verdict": "right",
+  "rule": "502.3, 700.2b, 509.1a",
+  "why": "None or one mode is offered, any creature is a legal target. Cara's Dragon misses exactly one untap step while the Island untaps; Opp's tapped Dragon can't block and untaps normally on Opp's next turn. Dani 37, Opp 37."
+ },
+ {
+  "id": "R9-135",
+  "verdict": "right",
+  "rule": "601.2f, 509.1b, 118.3, 701.6a",
+  "why": "Full price for the land's ability, one less for the Directive. Both blocks refused for the correct reasons. Opp has two untapped lands against a payment of three, so Bolt is countered without a question. 1 + 3 damage: Opp 36."
+ },
+ {
+  "id": "R9-140",
+  "verdict": "right",
+  "rule": "120.2b, 603.2, 702.19d",
+  "why": "20 and 16 from each player's own life total; one Incinerator trigger for 16 on the only legal target, which dies. The still-blocked trampler assigns all 6 to Opp: 11, You 20. The ruling that noncombat damage may be dealt during combat is met."
+ },
+ {
+  "id": "R9-145",
+  "verdict": "right",
+  "rule": "101.2, 702.15b, 702.19b, 603.7a, 400.7",
+  "why": "At -1 the Angel keeps You in the game, as its ruling says; lifelink brings You to 5. The division 5/1/0 is offered and carried out, Dragon and Incinerator die, the Ox survives with 1 damage. The card comes back at this turn's end step as a new untapped 6/6 without lifelink, and the Orb is unattached."
+ },
+ {
+  "id": "R9-150",
+  "verdict": "right",
+  "rule": "608.2h, 700.2a",
+  "why": "The mode was fixed at casting. Grasp kills the Dragon first (Opp 38), and the greatest power counted on resolution is the Bear's 2: draw 2, lose 2, nothing shrinks."
+ },
+ {
+  "id": "R9-155",
+  "verdict": "right",
+  "rule": "614.12, 605.3a, 118.3, 702.9b",
+  "why": "The land enters untapped and triggers with a mode choice, and gives mana while its trigger waits. Opp can't pay two with one untapped land: Bolt is countered. The Bear gains flying, the Ox can't block it, Cara 38."
+ },
+ {
+  "id": "R9-160",
+  "verdict": "right",
+  "rule": "122.1d, 603.3c, 113.7a, 502.3",
+  "why": "The Bear is tapped with one stun counter and the draw is the second this turn; Graviton's trigger goes on the stack after the spell with mode and target chosen by You, and works after its source dies. The counter replaces the Bear's first untap; it untaps in Opp's next one, and the Ox in Cara's first."
+ },
+ {
+  "id": "R9-165",
+  "verdict": "right",
+  "rule": "702.11b, 608.2b, 514.2",
+  "why": "Hide is offered only for your creature and resolves first; Grasp has no legal target, so there is no life loss. The Ox isn't offered to Opp's Bolt, You are: 37. Hexproof is gone after cleanup."
+ },
+ {
+  "id": "R9-170",
+  "verdict": "right",
+  "rule": "118.9, 115.7d, 120.3a",
+  "why": "The free cast is refused because the commander is in the command zone; the normal cost is taken. On resolution You move Bolt to Opp: 37. Then the untargeted land trigger hits the land's controller: 35. Zo-Zu undamaged, You 40."
+ },
+ {
+  "id": "R9-175",
+  "verdict": "right",
+  "rule": "115.3, 608.2h, 603.3, 608.2b",
+  "why": "The four-mana card isn't offered, the Strix is. One Strix is accepted for two modes; it returns to hand and the copy is still made, as the ruling on the third and fourth modes states. The draw comes during the spell, the token's trigger after it. Grasp has lost its target: Opp 40. You hold four cards."
+ },
+ {
+  "id": "R9-180",
+  "verdict": "right",
+  "rule": "111.2, 111.7, 702.20b, 702.15b",
+  "why": "You own the token: your library is shuffled and your top card revealed (as the token ruling says). The token vanishes, the library falls only from 20 to 19 and the Mountain enters untapped without using a land play. Batterskull stays unattached, then makes the Bear a 6/6 attacking untapped: Opp 34, You 46.",
+  "words": "The target question for Chaos Warp names only the shuffle and not the reveal that follows."
+ },
+ {
+  "id": "R9-185",
+  "verdict": "right",
+  "rule": "702.26b, 506.4, 502.1, 608.2d",
+  "why": "The Dragon gets its counter, phases out and leaves combat. You, the owner, decide for the two others (chosen go on top, the rest to the bottom, which covers every split). The Dragon phases in, untaps as a 6/6 and attacks: Opp 34; the Bear is drawn.",
+  "words": "One combined question instead of one per creature; it says 'return' and 'its owner's' for several cards. After the attackers were gone the declare blockers step passed without anyone receiving priority; nothing in the scene depended on it."
+ },
+ {
+  "id": "R9-190",
+  "verdict": "right",
+  "rule": "603.2, 608.2c, 120.3a",
+  "why": "The creature spell adds no counter. Bolt sets off both triggers in the order You chose: You 38, Cara 38; then the seventh counter, all removed, 20 to You (18) and 20 passed on to Opp (20); Bolt last: Cara 35. Daredevil's target is asked each time with the amount stated. Counterspell was the only card in any graveyard, so no question was needed for the exile."
+ },
+ {
+  "id": "R9-195",
+  "verdict": "right",
+  "rule": "101.4, 608.2h, 400.7, 603.3",
+  "why": "Choices in turn order, Opp seeing your choice; Cara has only one possible choice and Dani none. Uhura and the Bear return, and only then are hands compared: 2 against 2, 5 and 3, so You draw 2. Uhura asks for a new number; Grasp (mana value 2) draws You a card before she dies. Opp 38.",
+  "words": "The question put to You says 'that player controls' where it means You, and leaves out the card draw that follows the return."
+ },
+ {
+  "id": "R9-200",
+  "verdict": "right",
+  "rule": "106.4, 120.8, 701.10g, 305.2",
+  "why": "Nine red mana from opponents' tapped lands; the hammer's own trigger deals an undoubled 4 and kills the Ox; four mana remain and are lost after the phase. A land with mana value 0 causes no damage. Combat damage doubled to 6, also as commander damage: Dani 34. The exiled Mountain uses the land play."
+ },
+ {
+  "id": "R9-205",
+  "verdict": "right",
+  "rule": "702.29a, 601.2c, 202.3, 614.1d",
+  "why": "The land enters untapped, surveil shows the card and it stays. Seas is discarded as a cost, no Shark for cycling it, and Counterspell has no legal target, in line with the ruling that cycling isn't a spell. Sky Diamond is drawn and cast: a 2/2 flying Shark arrives first, then the Diamond tapped."
+ },
+ {
+  "id": "R9-210",
+  "verdict": "right",
+  "rule": "903.8, 603.2, 701.27c",
+  "why": "Commander costs five with tax. 2 damage to You, Bolt exiled, 2 passed to Opp. Bolt is paid for normally, the transform resolves before it as the ruling says, giving a tapped 4/3; Opp ends at 35, You at 38."
+ },
+ {
+  "id": "R9-215",
+  "verdict": "right",
+  "rule": "702.172a, 707.10c, 122.1b, 608.2b",
+  "why": "The card is exiled as a cost and the ability goes on. Three mana for one mode; the copy goes to the Elf without any cost and makes it a 5/5 with the four keyword counters. The Bear dies (Opp 38) and the original ability has no target. The Elf attacks untapped: Opp 33, You 45."
+ },
+ {
+  "id": "R9-220",
+  "verdict": "right",
+  "rule": "614.1d, 603.4, 702.26b, 608.2b, 502.1",
+  "why": "The Diamond is tapped on both turns and usable after your untap step. The Ghast can choose only the Treasure. Vision ignores Opp's spells on Opp's turn and triggers for Brainstorm; it phases out before Grasp, which has no target, so Opp stays at 40. Two cards of your choice go back. Vision phases in on your untap step.",
+  "words": "No question for the Treasure's colour is shown; the mana came out blue as the play asked, so the colour presumably went in with the activation."
+ }
+]

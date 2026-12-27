@@ -9,6 +9,9 @@
  * partners from the same deck, by weight: partners that make happen what the first card waits for (or the other way round)
  * weigh more than ones with a loose tie. No set of cards of an earlier round comes back (rules/data/audit/round*). The
  * `spare` list replaces, in order, the ones whose cards an auditor finds have nothing to do with each other.
+ *
+ * `--with names.json`: only sets with at least one of these cards (a deck's own rate, apart from the gate's).
+ * "not_reached" (from round 9 on): instructions no judged play has carried out, from reach.ts; before, the census's list, which is used up.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -129,7 +132,7 @@ const keyOf = (cards: readonly string[]) => [...cards].sort().join(' + ');
 
 /** Every set of cards an earlier round drew, spares included; and every instruction asked for by name. */
 const used = new Set<string>(), reached = new Set<string>();
-for (const d of fs.existsSync(AUDIT_DIR) ? fs.readdirSync(AUDIT_DIR).sort() : []) for (const f of fs.readdirSync(path.join(AUDIT_DIR, d)).filter((x) => /^sample.*\.json$/.test(x))) {
+for (const d of fs.existsSync(AUDIT_DIR) ? fs.readdirSync(AUDIT_DIR).filter((x) => /^round/.test(x)).sort() : []) for (const f of fs.readdirSync(path.join(AUDIT_DIR, d)).filter((x) => /^sample.*\.json$/.test(x))) {
   if (d === `round${round}` && f === `sample${part}.json`) continue;
   const s = JSON.parse(fs.readFileSync(path.join(AUDIT_DIR, d, f), 'utf8')) as { items: SampleItem[]; spare: SampleItem[] };
   for (const x of [...s.items, ...s.spare]) { used.add(keyOf(x.cards)); if (x.reach) reached.add(`${x.cards[0]} ${x.reach.key}`); }
@@ -139,13 +142,15 @@ const staged = round >= 7 ? seamScenes().map((d) => new Set(d.seats.flatMap((x) 
 const inScene = (cards: readonly string[]) => cards.length > 1 && staged.some((x) => cards.every((c) => x.has(c)));
 
 const by = oracleCards(), traits = new Map<string, Traits>();
-const decks = appDecks().map((d) => {
+const withCards = opt('with') ? new Set(JSON.parse(fs.readFileSync(opt('with')!, 'utf8')) as string[]) : null;
+// (A deck without any of them would never fill a place, and the draw prefers the decks drawn least.)
+const decks = appDecks().filter((d) => !withCards || [...d.commanders, ...d.cards].some((n) => withCards.has(by.get(n)!.name))).map((d) => {
   const names = [...new Set([...d.commanders, ...d.cards].map((n) => by.get(n)!.name))].sort();
   for (const n of names) if (!traits.has(n)) { const def = defOf(by.get(n)!); traits.set(n, traitsOf(n, def.typeLine ?? '', behaviourFor(def, RECORDS as unknown as CouncilRecords))); }
   return { name: `${d.commanders.join(' + ')}${d.name ? ` (${d.name})` : ''}`, commanders: new Set(d.commanders.map((n) => by.get(n)!.name)), names, times: 0 };
 }).sort((a, b) => a.name.localeCompare(b.name));
 interface Hard { name: string; key: string; what: string; notReached: string[] }
-const hard: Hard[] = (JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'data', 'census', 'coverage.json'), 'utf8')) as { name: string; abilities: { key: string; what: string; notReached?: string[] }[] }[])
+const hard: Hard[] = round >= 9 ? (JSON.parse(fs.readFileSync(path.join(AUDIT_DIR, 'unplayed.json'), 'utf8')) as { name: string; key: string; what: string; instructions: string[] }[]).map((x) => ({ name: x.name, key: x.key, what: x.what, notReached: x.instructions })) : (JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'data', 'census', 'coverage.json'), 'utf8')) as { name: string; abilities: { key: string; what: string; notReached?: string[] }[] }[])
   .flatMap((c) => c.abilities.filter((a) => a.notReached?.length).map((a) => ({ name: c.name, key: a.key, what: a.what, notReached: a.notReached! })));
 
 function draw(kind: Kind): Omit<SampleItem, 'id'> | null {
@@ -167,7 +172,7 @@ function draw(kind: Kind): Omit<SampleItem, 'id'> | null {
     cards.push(next);
   }
   const names = cards.map((c) => c.name);
-  if (used.has(keyOf(names)) || inScene(names)) return null;
+  if (used.has(keyOf(names)) || inScene(names) || (withCards && !names.some((n) => withCards.has(n)))) return null;
   used.add(keyOf(names)); if (reach) reached.add(`${names[0]} ${reach.key}`);
   deck.times++;
   const many = kind === 'multiplayer' || rnd() < 0.3;
@@ -175,7 +180,7 @@ function draw(kind: Kind): Omit<SampleItem, 'id'> | null {
 }
 
 const items: SampleItem[] = [], spare: SampleItem[] = [];
-for (const [into, want, mark] of [[items, WANT, ''], [spare, SPARE, 's']] as const) for (const kind of only ?? (Object.keys(WANT) as Kind[])) for (let i = 0, tries = 0; i < (count && into === items ? count : want[kind]) && tries < 500; tries++) {
+for (const [into, want, mark] of [[items, WANT, ''], [spare, SPARE, 's']] as const) for (const kind of only ?? (Object.keys(WANT) as Kind[])) for (let i = 0, tries = 0; i < (count && into === items ? count : want[kind]) && tries < (withCards ? 20000 : 500); tries++) {
   const x = draw(kind);
   if (!x) continue;
   into.push({ id: `R${round}${part}-${mark}${String(into.length + 1).padStart(3, '0')}`, ...x }); i++;
@@ -183,7 +188,7 @@ for (const [into, want, mark] of [[items, WANT, ''], [spare, SPARE, 's']] as con
 // From round 8 on: the instructions no census game reaches run out (each is asked for once), and what is missing goes to the other kinds in turn.
 if (round >= 8 && !only) for (const [into, want, mark] of [[items, WANT, ''], [spare, SPARE, 's']] as const) {
   const kinds = (Object.keys(WANT) as Kind[]).filter((k) => k !== 'not_reached'), whole = Object.values(want).reduce((a, b) => a + b, 0);
-  for (let k = 0, tries = 0; into.length < whole && tries < 5000; tries++) {
+  for (let k = 0, tries = 0; into.length < whole && tries < (withCards ? 100000 : 5000); tries++) {
     const x = draw(kinds[k % kinds.length]);
     if (x) { into.push({ id: `R${round}${part}-${mark}${String(into.length + 1).padStart(3, '0')}`, ...x }); k++; }
   }

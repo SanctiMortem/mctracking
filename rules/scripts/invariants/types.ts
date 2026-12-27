@@ -39,6 +39,8 @@ export interface Check {
   deep?: boolean;
   /** It remembers what came before: it can't leave steps out. */
   whole?: boolean;
+  /** The stability gate's games run it too, in every step it is about (they leave the other `whole` checks to games.ts and the library). */
+  always?: boolean;
   run: (s: Step, say: Report, memory: Memory) => void;
 }
 
@@ -56,6 +58,8 @@ export interface Memory {
   byHand: boolean;
   /** What each seat has been shown (rules/scripts/stability/leaks.ts). */
   leaks?: unknown;
+  /** Cards whose face everybody has seen since they last left a hand or library. */
+  faces?: Set<string>;
   /** The table before the spell or ability now being announced. */
   start?: TableState;
   /** This combat had attackers declared (508.8). */

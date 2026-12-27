@@ -4,8 +4,8 @@ Every interaction judged in the audit rounds (`docs/ENGINE_AUDIT.md`), with what
 every change. How it works and how to add to it: `rules/scripts/answer-key/README.md`. The number: `npx tsx rules/scripts/answer-key/score.ts`
 (one to two minutes). The gate: `__tests__/unit/rules/answerKey*.test.ts`.
 
-**State (2026-12-27): rounds 1 to 7 are in, and 51 staged scenes (rounds 10 and 11, below). The judged rounds: 1,980 items, 10,756 facts: 10,737 hold, 19 are manual, none is a known fault: no item of the
-seven rounds is wrong today. Ten were when the key of the first six was made (0.8% of them).**
+**State (2026-12-27): rounds 1 to 9 are in, and 51 staged scenes (rounds 10 and 11, below). The judged rounds: 2,860 items, 15,434 facts: 15,409 hold, 25 are manual, none is a known fault: no item of the
+nine rounds is wrong today. Ten were when the key of the first six was made (0.8% of them).**
 
 | Round | Items | Facts | Hold | Known faults | Manual | Items wrong today | The same key on the engine the round measured | Judged wrong then |
 |---|---|---|---|---|---|---|---|---|
@@ -16,7 +16,9 @@ seven rounds is wrong today. Ten were when the key of the first six was made (0.
 | 5 | 220 | 1,206 | 1,205 | 0 | 1 | 0 | 22 (10.0%) | 21 |
 | 6 | 220 | 1,238 | 1,237 | 0 | 1 | 0 | 16 (7.3%) | 14 |
 | 7 | 660 | 3,604 | 3,593 | 0 | 11 | 0 | 59 (8.9%) | 59 |
-| **All** | **1,980** | **10,756** | **10,737** | **0** | **19** | **0** | **231 (11.7%)** | **203** |
+| 8 | 660 | 3,496 | 3,491 | 0 | 5 | 0 | 12 (1.8%) | 11 |
+| 9 (only the two newest decks) | 220 | 1,182 | 1,181 | 0 | 1 | 0 | 8 (3.6%) | 4 |
+| **All** | **2,860** | **15,434** | **15,409** | **0** | **25** | **0** | **251 (8.8%)** | **218** |
 
 Round 11 is not a judged round and isn't in the table: 3 staged scenes, 13 facts, all hold (cards exiled from every player's library at once, and whose each one is said
 to be; cards revealed until enough are found, shown before the order of their triggers is asked). The checks of the first two were written by whoever
@@ -33,18 +35,35 @@ were wrong in their round too, and the judges didn't see it: no later change bro
 said it badly, 3 expectations that the official rulings contradict, 1 a fault nobody had seen: R7b-175, the missing target of an ability left to the players). A fact was added for each of the 59 faults the judges found; all 59 fail on the
 engine the round measured (cf0387f0) and hold now.
 
+**Round 8** (660 interactions, 3,496 facts) was written on the measured engine (64085d92) before the round's count was called final. 82 checks that said a fact badly were put right by somebody who had repaired nothing, and 9 facts were added
+for faults the judges found. Twelve items fail there, eleven of them the judges' and R8a-220, which the key found. One check was put right **after** the repair, by the one who repaired: R8a-212.0 looked for the refusal at the cast, and the engine refuses at the choice
+of the mode (700.2a); it now looks there, and still fails on the measured engine.
+A check of round 3 was narrowed the same way: R3-214.0 says that you are never asked whether to draw, and looked for "draw" in any question; it looks at yes-or-no questions now, since the question which opponent a trigger hits says what it does to them.
+
+**Round 9** (220 interactions, all with a card of the two newest decks, 1,182 facts) was written blind by two people; 11 checks that said a fact badly or couldn't read it were put right by a third, who had repaired nothing, and three more are marked as the app's own way
+of paying by hand. A fact was added for each of the six repaired faults (four of the judges', two of what had been left by hand). Eight items fail on the engine the round measured (5cf68429): the judges' four, two left to the players then (R9-028, 072), and **two the judges had called
+right: R9-186 and R9-217**, a countered spell put into the graveyard too late (608.2c), counted as misleading text since (D-30). All hold now.
+
 **What the number is not.** It is not the engine's error rate. These interactions were looked at, and what was wrong in them was repaired; only a fresh random round
 measures the rate. The key tells whether what was right stays right, and what was repaired stays repaired.
 
 ## The staged scenes and the matrix
 
-`score.ts` also plays the two suites of `docs/ENGINE_SEAMS.md`, whose expected results were written from the rules before the engine played them, and counts them apart: **343 seam scenes, 320 hold (1,466 facts), 23 not covered;
-3,039 cells of the matrix, all hold.** "Not covered": the record of a card in the scene has no words for part of what the card says, and the engine tells the players so (`rules/scripts/seams/uncovered.ts`, each with what is missing; a scene
+`score.ts` also plays the two suites of `docs/ENGINE_SEAMS.md`, whose expected results were written from the rules before the engine played them, and counts them apart: **537 seam scenes, 514 hold, 23 not covered;
+3,061 cells of the matrix, all hold.** "Not covered": the record of a card in the scene has no words for part of what the card says, and the engine tells the players so (`rules/scripts/seams/uncovered.ts`, each with what is missing; a scene
 that starts to come out right has to leave that list). `--key-only` leaves both out.
+
+**Changed by the session that repaired the engine, not by a fresh reader (27 December).** The first two hung on the luck of a shuffle, and the shuffle now comes at the moment the rules give (608.2c, 608.2n), so other cards lay on top. No expected result of a rule was changed; whoever reviews the key should read these three first.
+
+| Item | What was changed |
+|---|---|
+| R5-035 | The scene: its library is laid out by hand before Nissa's second resolution, Lab Dragon above Llanowar Elves, so that there is something to reveal first. The facts are as they were. |
+| R7c-143, fact 3 | The check on the line about the bottom of the library names the cards that must be in it and allows others. |
+| R8a-158 | Nothing in the key: the engine again says the line "Put … on the top of the library". |
 
 ## Open faults
 
-None from the judged rounds, round 7 included. The ten facts (six causes) that stood here when the key was made are repaired: the copy of a prepared spell in exile, the colour of any-colour mana (from a spell or trigger, from a mana ability, from an Aura on a land that makes its own), floating mana, a search with the library alone, and the legend rule's question about a permanent the table doesn't show yet. R2-213.1 looked for the word "colour" in the question; it now also takes "which mana", the words the engine asks it with.
+None from the judged rounds, round 9 included. The ten facts (six causes) that stood here when the key was made are repaired: the copy of a prepared spell in exile, the colour of any-colour mana (from a spell or trigger, from a mana ability, from an Aura on a land that makes its own), floating mana, a search with the library alone, and the legend rule's question about a permanent the table doesn't show yet. R2-213.1 looked for the word "colour" in the question; it now also takes "which mana", the words the engine asks it with.
 
 None is open from the staged scenes either: R10-043.5 (what is resolving may be the target of a spell cast meanwhile, 608.2n) was repaired with round 7's faults.
 

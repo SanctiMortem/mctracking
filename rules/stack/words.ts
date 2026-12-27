@@ -63,6 +63,8 @@ export function specWords(given: ObjectSpec | undefined, many = false): string {
   }
   // "For each opponent, up to one target nonland permanent that player controls" (one choice with one limit): said as it is chosen.
   if (s.differentControllers && !s.zone && (s.quantifier === 'any_number_target' || s.quantifier === 'up_to_target')) return `${specWords({ ...s, differentControllers: undefined, controller: undefined, quantifier: 'up_to_target', count: 1 })} of each ${s.controller === 'opponent' ? 'opponent' : 'player'}`;
+  // "Two target creatures controlled by the same opponent": whose they are is said once.
+  if (s.sameController) return `${specWords({ ...s, sameController: undefined, controller: undefined }, many)} controlled by the same ${s.controller === 'opponent' ? 'opponent' : 'player'}`;
   if (s.quantifier === 'this') return 'this';
   if (s.quantifier === 'that' && s.exiledWith) return many ? 'the exiled cards' : 'the exiled card';
   if (s.quantifier === 'that' && s.paid === 'chosen') return `the ${s.types?.join(' ') || (s.noun ?? 'permanent')} chosen or revealed for the cost`;
@@ -926,6 +928,7 @@ function say(raw: Effect, st: WordsState): string {
       }
       case 'attach': return `attach ${what} to ${e.player ? whoWords(e.player) : specWords(e.to) === what ? 'the one chosen before' : specWords(e.to)}`;
       case 'fight': return `${specWords(e.a)} fights ${specWords(e.b)}`;
+      case 'trade_blocks': return `${what} trade the creatures they block, if each could block all of the other's`;
       case 'remove_from_combat': return `remove ${what} from combat`;
       case 'extra_turn': return `${by(e.who, 'take')} an extra turn${e.noPowerUp ? ' (power-up abilities can\'t be activated in it)' : ''}`;
       case 'extra_combat': return `there is an additional combat phase${e.thenMainPhase ? ' and main phase' : ''} after this one${e.untap ? ` (untap ${specWords(e.untap)})` : ''}${e.only ? `; only ${specWords({ ...e.only, quantifier: 'each' }, true)} can attack in it` : ''}`;

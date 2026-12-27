@@ -1,0 +1,180 @@
+[
+ {
+  "id": "R8c-001",
+  "verdict": "right",
+  "rule": "608.2c, 303.1, 601.3, 717.2a",
+  "why": "One Treasure for one milled land; combat cast refused for timing, second-main cast at full cost, then the single permission is spent and the Bolt is refused. Level 2 copies the only token, the copy alone draws one card, Opp 38."
+ },
+ {
+  "id": "R8c-005",
+  "verdict": "by_hand",
+  "fault": "A spell the commander doesn't allow is cast from the library; the engine only notes that the players must check it.",
+  "rule": "601.3",
+  "why": "Dour Port-Mage has neither flash nor flying, so nothing allows the cast; the engine takes it but a true note leaves the check to the players. Everything else is right: the turn draw makes the Trawler 4/5, hexproof leaves the kill spell without a legal target, the attack draw makes it 5/5, Opp 35 and You 45.",
+  "words": "The one look at the top card, just after the script moved the commander into play, shows You nothing, though the card and its ruling let You look at any time. With the same permission from a permanent there from the start (R8c-013) the card is shown. No later look in this item settles whether this is the script's move or an engine fault; if it is the engine's, the verdict is wrong/choice.",
+  "unsure": true
+ },
+ {
+  "id": "R8c-009",
+  "verdict": "right",
+  "rule": "305.2b, 712.8b, 608.2h, 603.4",
+  "why": "Land face refused because the land play was used; creature face paid in full from exile. The optional sacrifice was offered, three life and three cards from the Ox's last power, nothing left in exile so no end-step trigger.",
+  "words": "The yes/no question doesn't name the only creature that can be sacrificed."
+ },
+ {
+  "id": "R8c-013",
+  "verdict": "right",
+  "rule": "601.3, 700.2b, 603.3b, 305.2a",
+  "why": "Three different powers at casting time, the mode is chosen as the trigger goes on the stack, losing coven later doesn't matter. Elder's land enters tapped without using the land play, the next Forest is then played from the library untapped. The ruling that Elder's ability resolves before the spell is followed."
+ },
+ {
+  "id": "R8c-017",
+  "verdict": "right",
+  "rule": "614.1d, 106.4, 601.2f, 903.8",
+  "why": "Lotus Field is tapped and unusable, five lands offered for the sacrifice, floating green survives within the phase, Yedora costs four with no tax and keeps mana value 5."
+ },
+ {
+  "id": "R8c-021",
+  "verdict": "right",
+  "rule": "702.172a, 603.2c, 608.2c, 118.9, 903.9a",
+  "why": "Five mana for both modes, one dilemma trigger that draws before the spell, tutor before the draw, life 37. The free cast is legal with the commander present and, per the ruling, only checked while casting; command zone choice given to the owner; Dragon exiled."
+ },
+ {
+  "id": "R8c-025",
+  "verdict": "right",
+  "rule": "614.12, 616.1, 608.2c, 701.14a",
+  "why": "Hydra gets 4 (its own effect excludes itself); You choose the order and 2 becomes 6; life gain counts 10 afterwards; the fight kills the Dragon and leaves 5 damage on the 10/10.",
+  "words": "The chosen order is remembered for the rest of the game without asking again; not tested here, but a player might want the other order later."
+ },
+ {
+  "id": "R8c-029",
+  "verdict": "right",
+  "rule": "603.3b, 702.10b, 903.10a, 406.3, 607.2a",
+  "why": "Four triggers with an order question, Opp 35 and the others 38, only 1 commander damage, exiled cards hidden from both phones, both linked cards return after the enchantment was sacrificed as a cost."
+ },
+ {
+  "id": "R8c-033",
+  "verdict": "right",
+  "rule": "508.4, 702.49a, 702.49c, 510.1a",
+  "why": "The Chick returns attacking for the paid cost without new attack triggers, is offered as an unblocked attacker and returned as a cost; Infiltrator attacks Opp unblocked. 3+1+2 gives 34, one card, the Bear dies."
+ },
+ {
+  "id": "R8c-037",
+  "verdict": "right",
+  "rule": "702.160a, 707.2, 500.8, 106.4",
+  "why": "Prototype values copied to the tokens, 16 attacking power triggers the extra combat only once, Roku triggers in both combats and the unused mana is gone in the main phase. 22 then 16 damage: Opp 2."
+ },
+ {
+  "id": "R8c-041",
+  "verdict": "right",
+  "rule": "702.83a, 701.59a, 603.12, 120.6",
+  "why": "Opp 33 with exalted; X and the cards are both asked, overpaying is allowed, the reflexive trigger carries X=4 and not 5. Ox dies, Dragon keeps 4 damage, nobody else is hit.",
+  "words": "The questions say 'that player' without naming Opp."
+ },
+ {
+  "id": "R8c-045",
+  "verdict": "right",
+  "rule": "701.40a, 701.40b, 613.4c, 121.2",
+  "why": "Three cards manifested while Kozilek is still a spell and You draw three; own face-down creatures 5/4, Opp's 2/2. The Bolt is refused, the Cobra turns up for its cost without the stack and loses the bonus."
+ },
+ {
+  "id": "R8c-049",
+  "verdict": "right",
+  "rule": "603.6a, 603.3b, 603.2, 302.6",
+  "why": "Order asked, two drains leave 42 and 38 each, the Vampire draws only once in the turn, and the tap ability is refused for summoning sickness."
+ },
+ {
+  "id": "R8c-053",
+  "verdict": "right",
+  "rule": "608.2d, 603.3b, 701.25a, 305.2",
+  "why": "Upkeep sacrifice offered and it draws; order of the two land triggers asked; milled-by-surveil land draws again; second land allowed and third refused, two green floating and the right hand."
+ },
+ {
+  "id": "R8c-057",
+  "verdict": "right",
+  "rule": "702.49a, 603.10a, 702.49c, 603.2c",
+  "why": "The cost triggers the Port-Mage before the ninja arrives; optional target asked; Opp 38. In the mass return the Port-Mage sees the Specialist leave with it, as the ruling on leaving together says: one card."
+ },
+ {
+  "id": "R8c-061",
+  "verdict": "right",
+  "rule": "608.2h, 603.4, 701.27a, 605.1a",
+  "why": "Six lands give a copy, four creatures transform the enchantment without landfall, both Swarms copy next turn, and six creatures give six green without the stack."
+ },
+ {
+  "id": "R8c-065",
+  "verdict": "right",
+  "rule": "603.2, 702.28b, 510.4, 109.5",
+  "why": "Both attackers get the bonus, shadow and flying stop the blocks, double strike deals 3 twice. On Opp's turn only the Ox attacking Cara is pumped: Cara 29, You 35."
+ },
+ {
+  "id": "R8c-069",
+  "verdict": "right",
+  "rule": "614.12, 614.5, 602.2b, 608.2h",
+  "why": "Enters as 3/3, one Treasure becomes one of each, the discard is chosen after seeing the drawn card, the Clue pays, and power 4 at resolution gives four Gnomes."
+ },
+ {
+  "id": "R8c-073",
+  "verdict": "right",
+  "rule": "601.2d, 704.5g, 614.1a",
+  "why": "Twelve damage divided while casting, both creatures die, no life lost from that, then 2 combat damage costs Opp 4: 36.",
+  "words": "'You divides' is ungrammatical."
+ },
+ {
+  "id": "R8c-077",
+  "verdict": "right",
+  "rule": "614.1d, 712.8b, 903.8, 712.10",
+  "why": "Both permanents enter tapped and are refused as mana; next turn the Lotus alone pays the back face from the command zone without tax, which enters with that face up and does nothing this turn."
+ },
+ {
+  "id": "R8c-081",
+  "verdict": "right",
+  "rule": "614.1a, 603.2c, 702.134a",
+  "why": "Two counters and one draw for Danny; the Dragon is the only legal mentor target and gets two, with its own first-time draw. 6+7: Opp 27."
+ },
+ {
+  "id": "R8c-085",
+  "verdict": "right",
+  "rule": "611.3a, 712.11, 610.3",
+  "why": "Ten Forests pay all colours, only the God is offered and it enters front face up; Opp's whole hand is shown with the two creatures to choose from; the Dragon returns to hand as Valki dies and the Forests have only their own ability again.",
+  "words": "The question speaks of choosing from the hand 'of that player'; Opp's name appears only beside the cards."
+ },
+ {
+  "id": "R8c-089",
+  "verdict": "right",
+  "rule": "608.2h, 614.1a, 113.7a",
+  "why": "X is counted once, so both get two; with the source dead its last power 3 is used, as the ruling says, doubled to six. Opp 36, then 26."
+ },
+ {
+  "id": "R8c-093",
+  "verdict": "right",
+  "rule": "611.2a, 301.5d, 702.11b, 608.2h",
+  "why": "Control of both artifacts passes for good, Boots stay on the Dragon whose hexproof still stops You; after equipping your own creature the Dragon can be exiled and Opp gains 5: 39.",
+  "words": "The board print keeps the taken artifacts in Opp's row though their controller is You; 'You now controls' is ungrammatical."
+ },
+ {
+  "id": "R8c-097",
+  "verdict": "right",
+  "rule": "601.2f, 101.2, 702.136a, 611.2c",
+  "why": "Kodama at full price, Elder for three green, the counterspell resolves without countering, riot asked for each, and the attack trigger pumps all three. 5+6: Opp 29. Neither attacker is modified, so Kodama's search rightly doesn't trigger."
+ },
+ {
+  "id": "R8c-101",
+  "verdict": "right",
+  "rule": "614.1a, 702.21a, 122.5, 608.2b, 702.19b",
+  "why": "Every placing is doubled, moved counters included, giving 8/8 with two hexproof counters; Opp is asked for ward and pays; the kill spell has no legal target; 1 to the blocker and 7 to Opp: 33."
+ },
+ {
+  "id": "R8c-105",
+  "verdict": "right",
+  "rule": "603.3b, 611.3a, 702.20b, 702.9b",
+  "why": "One card and one token per spell before it resolves, with the order asked; token sizes follow the Spirit count; flying and vigilance arrive exactly with the seventh enchantment; block refused, Opp 38."
+ },
+ {
+  "id": "R8c-109",
+  "verdict": "right",
+  "rule": "702.72a, 611.2c, 702.12b, 702.2b",
+  "why": "The exile-or-sacrifice choice is offered; only the later Wolf and the Dragon die, as the ruling on the protected set says; the Elf stays exiled; the first Wolf and the Ox kill each other next turn.",
+  "words": "The payment by hand for Opp's Ox is the script's: the setup gives no white mana."
+ }
+]

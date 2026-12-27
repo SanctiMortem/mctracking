@@ -198,6 +198,63 @@ Rule fixed with these: leaving out what the choice turns on is misleading text; 
 
 **RULED (lead, 27 Dec 2026):** the false line counts everywhere it stands: R7b-180, 184, 188 and 200 are text too. The rate is given as counted, and with that line counted once.
 
+## Batch 4: round 8 (engine 64085d92)
+
+First judge and blind second reader agree on 202 of the 208 items read twice: the 4 wrong boards or outcomes (R8a-127, R8a-212, R8b-109, R8c-024), the one choice asked without what it turns on (R8a-011, both unsure), 3 text faults (R8b-101; R8a-200 and R8b-041, both unsure, which the rule fixed in batch 3 settles as text faults), 12 by hand, 182 right. All 128 items of the random fifth of the "right" were confirmed. These are the six they disagree on. None of them can move the rate of wrong results by more than a rounding: it is 5 of 645 to 648.
+
+### D-23 (R8b-009): Springheart Nantuko, the payment question names only one of its two outcomes
+- **What happens:** "pay {1}{G} to create a token that's a copy of enchanted creature?" It doesn't say that without paying an Insect token is made. The board is right.
+- **1:** right. **2:** wrong, text (unsure).
+- **My view:** wrong, text. What you get for not paying is half of what the choice turns on.
+
+**RULED (lead, 27 Dec 2026):** wrong, text: what you get if you don't pay is what the choice turns on.
+
+### D-24 (R8c-067): Blasting Station, an old note printed again under a new question
+- **What happens:** the note "nothing there fits, so there is nothing to choose" is written once, when the untap trigger resolves with the Station already untapped; then it is true. While the Station is being activated the transcript prints it twice more, beside a target question with five choices.
+- **Checked:** the engine's whole list of notes holds it once at that point. A question leaves the last action's notes (`recent`) standing, and the staging kit prints them again. The table's two note banners (`notesToDo`, `notesChanged`) don't show this line at all; I haven't looked at the table on a phone.
+- **1:** right (unsure). **2:** wrong, text (unsure).
+- **My view:** right, with a repair all the same: a question should not carry the notes of the action before it.
+
+**RULED (lead, 27 Dec 2026):** right: the engine wrote the note once; the repeat is the transcript's. The repair is kept.
+
+### D-25 (R8c-182): Etali offers three cards that can't be cast this turn
+- **What happens:** a lock stops all casting. Etali's trigger asks "cast any of them now without paying?" with three cards, takes all three, and only the notes after it say that none can be cast. The board is right.
+- **1:** right (unsure). **2:** wrong, text (unsure).
+- **My view:** wrong, text (608.2d: an option that can't be done isn't offered). Nothing on the board changes.
+
+**RULED (lead, 27 Dec 2026):** wrong, text: an option that can't be taken is offered as if it could, and the reason comes only afterwards.
+
+### D-26 (R8a-202): backing out of the block question after a refused "no block"
+- **What happens:** a creature must block; "no block" is refused with its reason, rightly. When Opp then withdraws from the question, a note says the engine got stuck and the table should go on by hand, though the block can still be declared and is taken.
+- **1:** by hand (unsure). **2:** right, silent about the note.
+- **My view:** wrong, text: the note says something false. Neither reader called it that, so it is yours to say.
+
+**RULED (lead, 27 Dec 2026):** wrong, text: a note that says the engine is stuck when it isn't is a false statement, whether or not a reader marked it.
+
+### D-27 (R8a-004, R8a-216): a side try let through unpaid with a note
+- **What happens:** the main line is right in both. In a try with no mana the engine lets the spell be cast and tells the player to pay by hand.
+- **1:** by hand (unsure). **2:** right.
+- **My view:** by hand, as the brief defines it. It leaves both rates' numerators alone.
+
+**RULED (lead, 27 Dec 2026):** by hand, both: a play let through with a note.
+
+
+### D-28 (R8a-220): asked whether no mana was spent on a spell cascade cast
+
+Found by the answer key after the judging; both readers had it as "by hand". Not put to the lead as a dispute: counted as misleading text by the ruling on D-20, and reported to the lead with the final count.
+
+### D-29 (R9-138): Sorrow's Path activated without its targets
+- **What happens:** the engine lets the ability be activated and leaves the trade of the blockers to the players with a note, as its record says. It never asks for the two targets, so the ward of one of them never triggers, and the note says nothing about targets or ward.
+- **1:** wrong, a choice (a missed trigger). **2:** by hand, unsure ("if that is held to be outside what the note hands over, this is a missed trigger").
+- **My view:** wrong, a choice: the note covers only what it names. Counted so, which is the stricter of the two: 3 of 216 (1.4%, with R9-167); by hand it would be 2 of 215 (0.9%).
+- Repaired either way: the engine now asks for the targets and trades the blockers itself.
+
+### D-30 (R9-186, R9-217): a countered spell reaches the graveyard late, and the end is right
+- **What happened:** the countered spell went to the graveyard after the rest of the counterspell's instructions, not before them (608.2c, 701.6a). In both scenes every board and every choice comes out right; only the order in the log was wrong. In other scenes the result would have been wrong (a count of that graveyard).
+- **All the judges:** right. **The answer key, written blind:** fails.
+- **Ruled by the lead (27 December): misleading text, both; not wrong results.** A wrong result is a wrong board, a wrong outcome or a choice taken away in the scene as played; a log that puts things in an order that didn't happen is misleading text (D-10b). What the answer key finds is counted as what it is. Wrong results 3 of 216, 1.4%; misleading text 3 of 216, 1.4%. With the other reading: 5 of 216, 2.3%.
+- Repaired either way.
+
 ## Thirty undisputed scenes, picked at random (seed 20261226)
 
 The engine agrees with all of these expectations. They are here so that the judging itself can be checked.

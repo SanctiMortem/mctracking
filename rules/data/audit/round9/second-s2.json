@@ -1,0 +1,147 @@
+[
+ {
+  "id": "R9-086",
+  "verdict": "right",
+  "rule": "712.8, 701.27a, 616",
+  "why": "You take 2 and pay 3 (40, 38, 35); the exiled card may be played as its land face (ruling on modal double-faced cards) and playing it, not only casting it, turns the Visionary over. The hammer kills the Ox, the worthy equip offers only Elektra, and her 3 is doubled: Opp 34."
+ },
+ {
+  "id": "R9-187",
+  "verdict": "right",
+  "rule": "603.2, 603.10a, 608.2h, 903.9a",
+  "why": "The cast sorcery matches the exiled card's type: 2 to You and 2 passed on to Opp. The X=3 spell hits both players and both creatures at once, so Daredevil still sees the damage as it dies and deals 3 from last known information after going to the command zone. You 35, Opp 32."
+ },
+ {
+  "id": "R9-112",
+  "verdict": "right",
+  "rule": "707.2, 603.2, 121.2, 608.2b",
+  "why": "The copy keeps the extra Illusion type and the sacrifice trigger; only the first of the three cards drawn is the second of the turn, so one trigger, put on the stack after the spell is finished. With two other lands the Academy is untapped and triggers; targeting the copy puts its sacrifice on top, and the flying ability then has no target. Your one draw triggers nothing.",
+  "words": "The log says 'Graviton, Fundamental Force was sacrificed' while You control the real one: true by name, but the questions call the same card Phantasmal Image, so it should be named the same way."
+ },
+ {
+  "id": "R9-050",
+  "verdict": "right",
+  "rule": "510.2, 603.2, 704.5g, 700.2a",
+  "why": "Bear and Ox deal damage together, so the Bear dies and Jitte still gets its two counters. The damaged Ox (2 marked) dies as a 2/2. Third land enters untapped, its trigger has a single legal card, and the shrink mode is rightly off with no creature left. You 42."
+ },
+ {
+  "id": "R9-144",
+  "verdict": "right",
+  "rule": "702.184a, 301.5, 603.3b, 509.1b",
+  "why": "With 8 counters it is no creature and can't be chosen; the Bear's power brings it to 10, a 4/3 flier that may attack since it was there all along (ruling). The Elf can't block it, You order the two triggers, the Ghast comes back with its finality counter, Jitte gets two and spends one on the Elf. Opp 36.",
+  "words": "The ordering question describes Jitte's trigger as 'put 2 charge counters on this (U.S.S. Reliant, From Hell's Heart)': the bracket names the creature that dealt damage but reads as if the counters went on Reliant, which itself uses charge counters. The item's label and the later log make it clear, but it should be reworded.",
+  "unsure": true
+ },
+ {
+  "id": "R9-115",
+  "verdict": "right",
+  "rule": "707.10c, 115.7a, 700.2",
+  "why": "Four mana for the spell and its two modes. The copy is Yours with an optional new target, while the original must move to another legal creature. The copy resolves first and kills the Bear; the Dragon is 3/3 until the turn ends, then 5/5; Daredevil is untouched.",
+  "words": "The cast line shows only {R}{R} although four mana were rightly spent."
+ },
+ {
+  "id": "R9-078",
+  "verdict": "right",
+  "rule": "614.12, 603.2, 608.2d",
+  "why": "The choice is made on entering and only the chosen half works. The end step trigger has no target, so the retargeting mode is rightly off. With Mind Stone destroyed the only nonland permanent to return is the creature itself, and the card is drawn. The new object is asked again and, with Believe, nothing triggers at the end step.",
+  "words": "The entering question gives only the two names, not what each does; the return question doesn't name the only card it can take."
+ },
+ {
+  "id": "R9-051",
+  "verdict": "right",
+  "rule": "707.2, 603.2, 700.2b, 608.2b",
+  "why": "The copy has both the dies trigger and the sacrifice trigger. It is sacrificed before the Bolt, its dies trigger is Yours to choose, the only opposing creature shrinks and dies, and the Bolt has no legal target. The real Ghast stays."
+ },
+ {
+  "id": "R9-177",
+  "verdict": "right",
+  "rule": "702.15b, 122.1b, 603.2, 903.10a",
+  "why": "Four +1/+1 and the four keyword counters make a 7/7 that doesn't tap to attack. Each point Daredevil deals, to You or to Opp, gains You life: 40 to 39 to 40, then Opp 39 and You 41. Bolt makes Opp 36, combat 29 and You 48; only the combat damage counts as commander damage."
+ },
+ {
+  "id": "R9-140",
+  "verdict": "right",
+  "rule": "702.19d, 120.3, 603.2",
+  "why": "Half of 40 is 20, half of 33 rounded down is 16: You 20, Opp 17. The trigger deals 16 to Opp's only creature. The attacker is still blocked, but with trample and no blocker left all 6 go to Opp: 11."
+ },
+ {
+  "id": "R9-201",
+  "verdict": "right",
+  "rule": "608.2e, 903.9b, 608.2h",
+  "why": "Choices in turn order, the forced one for Cara needs no question. Everything else goes back, the commander to the command zone. The spell itself is still on the stack, so You hold 2 cards against 3 and 3: two cards drawn.",
+  "words": "The question to You says 'a nonland permanent that player controls' where it should say 'you control'."
+ },
+ {
+  "id": "R9-072",
+  "verdict": "by_hand",
+  "rule": "608.2c, 701, 603.2, 616.1",
+  "why": "The land's own trigger resolves first and is doubled: 4 to You, the Ox dies, the Hellion has 4 marked. By the ruling, with the Ox gone the swap still works: the Bear should now block the Hellion and the Dragon nothing. The engine says at resolution that the players make this swap by hand; the script didn't, so the later damage follows the unswapped blocks, with correct doubling.",
+  "words": "The two targets are neither shown nor recorded on the stack (only two were possible), and the note could say what happens when one blocked creature has left."
+ },
+ {
+  "id": "R9-046",
+  "verdict": "right",
+  "rule": "712, 603.2, 122.1, 602.5b",
+  "why": "It returns tapped on its land side with three counters; a land has entered, so the landfall trigger is Yours, with one legal target for the tap mode. The Dragon untaps in Cara's turn. The land untaps, gives one blue mana and loses one counter; its transform ability is rightly refused with two left."
+ },
+ {
+  "id": "R9-142",
+  "verdict": "right",
+  "rule": "700.2, 121.2, 613.4b, 603.2",
+  "why": "The Vision's trigger draws the second card of the turn, so Graviton triggers above the instant. Then base 4/5; both attackers fly, 4+3 leaves Opp at 33. For the second noncreature spell the mode already used is off; the indestructible mode resolves before the enchantment."
+ },
+ {
+  "id": "R9-091",
+  "verdict": "right",
+  "rule": "502.3, 702.19b, 616, 122.1b",
+  "why": "Elektra stays tapped in the untap step, one energy untaps her and gives trample. She has 6 power; 3 to the Ox is lethal, as doubling is not looked at when assigning. Doubled, 6 go to Opp: 34; she survives 3 damage with toughness 5."
+ },
+ {
+  "id": "R9-023",
+  "verdict": "right",
+  "rule": "118.9, 603.2, 903.9a, 701.21",
+  "why": "The free cost is available while You control the commander and isn't undone by its later death. The trigger drains 2 (42 and 38), then the Dragon is exiled. The -3 leaves Opp only the Ox as greatest power, so no question is needed; loyalty 2."
+ },
+ {
+  "id": "R9-016",
+  "verdict": "right",
+  "rule": "903.8, 603.2, 608.2",
+  "why": "Two tax: 5 lands for the commander and 3 for Char. The Spewer resolves first: 39 each, then 1 more to Opp. Char: Opp 34, You 37, then 2 more to Opp. You 37, Opp 32."
+ },
+ {
+  "id": "R9-195",
+  "verdict": "right",
+  "rule": "608.2e, 608.2h, 202.3, 603.2",
+  "why": "You hold 2 cards after the return (the spell is on the stack), Opp also 2, Cara 5, Dani 3: two cards drawn. The recast creature asks for a new number; Opp's spell has mana value 2, so You draw first, then she dies and Opp loses 2: 38.",
+  "words": "The question to You says 'that player controls' instead of 'you control'; 'whenever an opponent cast' is bad grammar; the target question for Infernal Grasp leaves out the 2 life."
+ },
+ {
+  "id": "R9-071",
+  "verdict": "right",
+  "rule": "122.1d, 115.5, 603.3d, 502.3",
+  "why": "The artifact enters tapped and can't be used. The counter mode has nothing to target but itself, so it is off. The tapped artifact is still a legal target and gets the stun counter; Opp's next untap step only removes it, the one after untaps the artifact."
+ },
+ {
+  "id": "R9-180",
+  "verdict": "right",
+  "rule": "111.8, 701.24, 301.5c, 702.6a",
+  "why": "You own the token, so You shuffle and reveal (ruling); it ceases to exist and the revealed land enters untapped under Your control, library 19. The Equipment stays, unattached. Five of six lands equip the Bear: 6/6, attacks without tapping, Opp 34, You 46.",
+  "words": "The target question leaves out that the owner then reveals a card and may get a permanent."
+ },
+ {
+  "id": "R9-167",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The log shows the opponent the secret order of the cards put on top of the library",
+  "rule": "401.4",
+  "why": "Choices, order, the commander's move and the later draw are all right. But the common log lists the two cards going on top one after the other by name, in exactly the order they end up, so You learn that the Ox is the uppermost card. The rule, and the ruling on arranging the cards, say the owner doesn't reveal that order.",
+  "words": "Once the attackers were gone the declare blockers step passed without anybody getting priority, though creatures had been declared as attackers (508.8).",
+  "unsure": true
+ },
+ {
+  "id": "R9-014",
+  "verdict": "right",
+  "rule": "601.2f, 122.1h, 704.5f, 603.2",
+  "why": "The Spacecraft card is a noncreature spell, so it costs 3, and the instant 4. Only the Ghast is cheap enough to return. All creatures shrink: Geist and Ox die, the Dragon is 2/2, the Spacecraft isn't a creature. The Ghast is exiled through its finality counter, so it doesn't die and makes no trigger."
+ }
+]

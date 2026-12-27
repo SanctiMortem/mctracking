@@ -34,6 +34,7 @@ import { DECISION_MS, ENGINE_MS } from './stability/budgets';
 import { theGames, type Game } from './stability/games';
 import { playGame, type GameResult, type StepTime } from './stability/game';
 import { CHECKS, Watch } from './invariants';
+import { KNOWN_SKIPS } from './invariants/secret';
 
 const args = process.argv.slice(2);
 const opt = (k: string, d: string) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
@@ -55,17 +56,17 @@ if (!listed.length) throw new Error('No such deck');
 const has = opt('has', '').split(',').map((s) => s.trim()).filter(Boolean);
 const games = theGames(listed.length, TWO, FOUR, SEED).filter((g) => !has.length || g.decks.some((i) => named(listed[i], has)));
 
-function play(g: Game, leaks: boolean, trace?: (l: string) => void): GameResult {
+function play(g: Game, leaks: boolean, trace?: (l: string) => void): GameResult & { skips: string[] } {
   const decks = g.decks.map((i) => tableDeckOf(listed[i]));
   const catalog = buildCatalog(decks.map((s, seat) => ({ seat, defs: [...s.deck.commanders, ...s.deck.library.map((l) => l.def)] })), RECORDS as unknown as CouncilRecords);
   // What must hold after every step, whatever the cards (docs/ENGINE_INVARIANTS.md); the comparisons with a twin table one step in DEEP.
-  const watch = leaks ? new Watch(catalog.behaviourOf, CHECKS.filter((c) => !c.whole), DEEP) : null, broken: GameResult['problems'] = [];
+  const watch = leaks ? new Watch(catalog.behaviourOf, CHECKS.filter((c) => !c.whole || c.always), DEEP) : null, broken: GameResult['problems'] = [], skips: string[] = [];
   const r = playGame(decks.map((d) => d.deck), decks.map((d) => d.deck.name), catalog.behaviourOf, { seed: g.seed, maxTurns: TURNS[g.seats], leaks, trace,
-    onStep: watch ? (before, events, after, at, action) => { for (const v of watch.step(before, action, events, after)) if (broken.length < 50) broken.push({ kind: 'invariant', at, turn: after.turn, what: `${v.check} · ${v.sort}: ${v.what}` }); } : undefined });
-  return { ...r, problems: [...r.problems, ...broken] };
+    onStep: watch ? (before, events, after, at, action) => { for (const v of watch.step(before, action, events, after)) if (KNOWN_SKIPS.test(v.sort.replace(/^.*(?=asked or not: )/, ''))) skips.push(`${at}: ${v.sort}`); else if (broken.length < 50) broken.push({ kind: 'invariant', at, turn: after.turn, what: `${v.check} · ${v.sort}: ${v.what}` }); } : undefined });
+  return { ...r, problems: [...r.problems, ...broken], skips };
 }
 
-type Row = GameResult & { key: string; pass: number };
+type Row = GameResult & { skips: string[]; key: string; pass: number };
 
 async function worker(): Promise<void> {
   const [shard, of] = opt('worker', '0/1').split('/').map(Number);
@@ -85,6 +86,7 @@ async function main(): Promise<void> {
     if (!g) throw new Error('No such game in this run (same --two, --four, --seed as the run it is from)');
     const r = play(g, true, console.log);
     console.log(`${r.decks.join(' v ')}: ${r.end}, turn ${r.turns}, ${r.steps} steps`);
+    for (const x of r.skips) console.log(`  known: ${x}`);
     for (const p of r.problems) console.log(`  ${p.kind} at step ${p.at}, turn ${p.turn}: ${p.what}`);
     return;
   }
@@ -132,6 +134,7 @@ async function main(): Promise<void> {
   console.log(`\nSTABILITY: ${first.length} games${again.size ? ', each played twice' : ''}, ${Math.round((Date.now() - from) / 1000)} s; ${new Set(first.flatMap((r) => r.decks)).size} decks; ${first.reduce((n, r) => n + r.turns, 0)} turns, ${times.length} steps of the computer`);
   for (const seats of [2, 4]) if (first.some((r) => r.key.startsWith(`${seats}-`))) console.log(`  ${seats} seats: ${ended(seats, 'win')} won, ${ended(seats, 'turn_limit')} at the turn limit (${TURNS[seats]}), ${first.filter((r) => r.key.startsWith(`${seats}-`)).length - ended(seats, 'win') - ended(seats, 'turn_limit')} ended by a fault`);
   console.log(`  ${kinds.map((k) => `${k.replace('_', ' ')} ${count(k)}`).join(', ')}, different when played again ${again.size ? different.length : 'not looked at'}`);
+  console.log(`  questions skipped with nothing to choose, which the others can tell (known, the owner's list in docs/ENGINE_SECRETS.md): ${first.reduce((n, x) => n + x.skips.length, 0)}`);
   for (const d of different) console.log(`    ${d}`);
   console.log(`  largest board ${Math.max(...first.map((r) => r.maxPermanents))} permanents`);
   for (const [name, k, limit] of [['decision', 'decide', DECISION_MS], ['engine step', 'engine', ENGINE_MS]] as const) {

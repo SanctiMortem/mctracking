@@ -155,7 +155,7 @@ it('casting-03: gift is offered for a spell cast as an effect resolves', () => {
   cast(g, 'Deal');
   const asked: string[] = [];
   settle(g, (q) => { asked.push(q.text ?? ''); return q.kind === 'choose_objects' ? q.among.slice(0, 1) : true; });
-  expect(asked.join('\n')).toMatch(/promise which opponent the gift/);
+  expect(asked.join('\n')).toMatch(/promise which opponent the gift\? .*If you do, that player draws 1 card/);
 });
 
 it('casting-03: squad is offered there too, and paid', () => {

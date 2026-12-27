@@ -4060,6 +4060,70 @@
      ]
     }
    ]
+  },
+  "5419eae0-3c12-4748-9cf8-d927752e527e": {
+   "name": "Sorrow's Path",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Sorrow's Path",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "trade_blocks",
+         "what": {
+          "quantifier": "target",
+          "count": 2,
+          "types": [
+           "creature"
+          ],
+          "is": [
+           "blocking"
+          ],
+          "controller": "opponent",
+          "sameController": true
+         }
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "becomes_tapped",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "you",
+         "amount": 2
+        },
+        {
+         "kind": "damage",
+         "to": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "amount": 2
+        }
+       ]
+      }
+     ]
+    }
+   ]
   }
  }
 }

@@ -1,0 +1,34 @@
+[
+ {
+  "id": "R9-138",
+  "verdict": "wrong",
+  "kind": "choice",
+  "fault": "the ability is activated without its two targets being asked for, so ward never triggers",
+  "rule": "602.2b, 702.21a",
+  "why": "The first judge says wrong, the second by hand and unsure. Counted the stricter way: the note the engine gives covers only the trade of the blockers, not the targets nor ward. The lead may rule otherwise (docs/seams-disputes.md, D-29)."
+ },
+ {
+  "id": "R9-167",
+  "verdict": "wrong",
+  "kind": "result",
+  "fault": "Hidden information: the log gives every player the order in which cards were put into a library",
+  "rule": "401.4",
+  "why": "Both readers had it as text, unsure. Ruled by the lead: a wrong result of the worst kind, reported in a line of its own as well."
+ },
+ {
+  "id": "R9-186",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The log puts the countered Mind Stone into the graveyard after the return and the draw, an order that didn't happen",
+  "rule": "608.2c",
+  "why": "Found by the answer key, not by the judges. Ruled by the lead (D-30): every board and choice came out right, so misleading text, as in D-10b."
+ },
+ {
+  "id": "R9-217",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The log puts the countered Damnation into the graveyard after the return and the draw, an order that didn't happen",
+  "rule": "608.2c",
+  "why": "Found by the answer key, not by the judges. Ruled by the lead (D-30): every board and choice came out right, so misleading text, as in D-10b."
+ }
+]

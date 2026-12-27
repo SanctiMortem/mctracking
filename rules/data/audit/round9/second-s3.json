@@ -1,0 +1,148 @@
+[
+ {
+  "id": "R9-007",
+  "verdict": "right",
+  "rule": "120.4c, 708.7, 702.6a, 704.5f",
+  "why": "Turned up in time, the Thief stops 5 damage at 1 life (3 to 1), as its rulings say. Moving the Equipment leaves a 0/0 Germ, which dies. The Thief then hits as a 4/5 with lifelink: Opp 36, You 5."
+ },
+ {
+  "id": "R9-020",
+  "verdict": "by_hand",
+  "rule": "601.2f, 601.2h, 120.3f",
+  "why": "Combat damage gives no discount, so the first try costs six mana against five lands; the engine worked that out, found no payment and let the cast through only with a note to pay by hand. The rest is right: 1 noncombat damage to Cara makes it cost 5, lifelink counts both points (45 to 46, later 47), and the later trigger may only hit Opp's one creature, which dies. The combat/noncombat ruling settles the cost.",
+  "words": "The life gain is logged before the loss, though both come from one damage event."
+ },
+ {
+  "id": "R9-108",
+  "verdict": "right",
+  "rule": "700.2, 707.2, 613.4c, 510.1",
+  "why": "The used mode is closed the second time. The copy mode has one legal target, the other creature You control. The copy keeps its counters (7/7 flying), loses evasion and its trigger, can be blocked by a flyer, kills it and survives with 5 damage.",
+  "words": "The damage question reads 'Lab Dragon deals 7 to Lab Dragon, Lab Dragon deals 5 to Lab Dragon': the two can't be told apart by owner."
+ },
+ {
+  "id": "R9-141",
+  "verdict": "right",
+  "rule": "104.3b, 101.2, 702.12b",
+  "why": "At -2 life You stay in the game because of the Angel, as its ruling says. Equip moves, the Germ dies, the Angel hits for 5 with lifelink (You 3, Opp 35), and the sweeper kills only the Dragon."
+ },
+ {
+  "id": "R9-013",
+  "verdict": "right",
+  "rule": "120.4c, 116.2b",
+  "why": "Turned up in response, the Thief limits the first spell to 2 life lost (3 to 1) and the second to none at 1 life; the caster takes 2 and 3 (35) and draws a card. The Thief's rulings confirm this isn't prevention.",
+  "words": "No line mentions the 2 damage dealt to You that cost no life."
+ },
+ {
+  "id": "R9-093",
+  "verdict": "right",
+  "rule": "120.3f, 603.2, 611.2a",
+  "why": "The exiled card's value 2 is dealt to You and gained back by lifelink; the other trigger deals 2 to Opp and gains 2 (42/38). The land's lifelink outlasts the destroyed Equipment, so combat is 3 damage with 3 gained: 45/35."
+ },
+ {
+  "id": "R9-207",
+  "verdict": "right",
+  "rule": "702.11b, 611.2c, 120.3f",
+  "why": "The hexproof creature is offered as a target only after the Equipment's other ability. 3 damage to it and 3 to You with lifelink on both: 40+6-3=43, and it dies. Combat gives 46/37.",
+  "words": "The may-question says 'then' for damage dealt all at once, and uses X where the target question gave the number."
+ },
+ {
+  "id": "R9-113",
+  "verdict": "wrong",
+  "kind": "result",
+  "fault": "Clinic's ability is countered although Spider-Punk says abilities can't be countered; the lifelink and 3 life are missing",
+  "rule": "101.2, 701.6a",
+  "why": "Spider-Punk is on the battlefield and forbids countering spells and abilities; its ruling says such an ability may be targeted but isn't countered. The Clinic's ability had to resolve, Daredevil had to gain lifelink, and combat had to leave You at 43 and Opp at 35. The engine countered it and left You at 40."
+ },
+ {
+  "id": "R9-048",
+  "verdict": "right",
+  "rule": "603.2, 120.6, 701.23",
+  "why": "Each land entering costs its controller 2. The Incinerator triggers only for the damage to Opp and You choose the target; two times 2 damage kill the 3/3. The search puts one land in tapped and one in hand. Your own land costs You 2 and triggers nothing more: 38/36."
+ },
+ {
+  "id": "R9-104",
+  "verdict": "right",
+  "rule": "903.3, 601.2c, 120.3f, 514.2",
+  "why": "Only the commander can be targeted by the land's ability; the taken-back try returns the costs. 5 to You is gained back, 5 to Opp gains 5 (45/35). Combat: 3 unblocked and 6 to the blocker, 9 gained: 54/32. The lifelink is gone next turn."
+ },
+ {
+  "id": "R9-210",
+  "verdict": "right",
+  "rule": "903.8, 603.2, 701.27",
+  "why": "One earlier cast makes the commander cost five. The Visionary's 2 damage to You triggers 2 to Opp. Casting the exiled card triggers the transformation, which resolves before the spell, as the ruling says. End: 38/35."
+ },
+ {
+  "id": "R9-032",
+  "verdict": "right",
+  "rule": "700.2b, 603.2, 603.3b",
+  "why": "One dilemma for the two-mode choice, one draw; that is the second card, so Graviton triggers, and choosing its mode is another dilemma that draws again above it. The third and fourth draws don't trigger Graviton. End: Ox tapped, a Treasure, 37 life, four cards in hand, as Seven's rulings lead to."
+ },
+ {
+  "id": "R9-202",
+  "verdict": "right",
+  "rule": "701.10g, 702.6, 510.1",
+  "why": "The entering 4 damage isn't doubled as nothing is equipped. The 2 from the exiled card becomes 4 to You; the trigger's 4 becomes 8 to the opponent You chose among both; combat is 6 to Cara, all commander damage. The exiled card is castable for two mana in the second main phase. End: 36/32/34.",
+  "words": "The target question says 4 damage; with the doubling 8 is dealt. The number shown is that of the ability before the doubling."
+ },
+ {
+  "id": "R9-005",
+  "verdict": "right",
+  "rule": "702.172a, 202.3, 603.2, 608.2c",
+  "why": "Five mana covers both spree costs, while the mana value stays 1 (ruling), so the Shark is 1/1. Vision doesn't trigger for the spell You cast on your own turn but does for Opp's, and You get the mode choice. The Shark dies to the Bolt. The searched card goes on top and is drawn with two others, then 3 life lost: 37.",
+  "words": "The search question says 'up to 1' though a search for any card must find one; the log puts the shuffle after the card placed on top, although it was on top in the end."
+ },
+ {
+  "id": "R9-116",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "Note tells the players to put the copy's trigger on the stack by hand if a spell was cast, though without a chosen number it never does anything",
+  "rule": "607.5a, 707.6, 607.2d",
+  "why": "The copying and the legend rule choice are right, and no card is drawn, which is correct: the copy never had a number chosen, so its trigger can't do anything for any spell. But on the first spell the engine says it can't tell whether a cast happened and that, if it did, the trigger is to be put on the stack by hand. A cast plainly did happen, so a player who follows the note draws a card wrongly. For the second spell nothing is said at all.",
+  "words": "The table result without the note is correct; the fault is only the note."
+ },
+ {
+  "id": "R9-064",
+  "verdict": "right",
+  "rule": "603.4, 608.2g, 400.7, 700.2",
+  "why": "A mode chosen this turn makes the end step trigger go. Opp's library is exiled down to the first nonland card, You are offered the free cast during the resolution and choose its target: Opp 36, You 38. The card goes to its owner's graveyard, the lands stay exiled. No trigger on Opp's turn without a mode choice."
+ },
+ {
+  "id": "R9-085",
+  "verdict": "right",
+  "rule": "603.3b, 702.88a, 603.7",
+  "why": "Uhura triggers for value 1 both times, also for the cast from exile, and resolves above Ojer's trigger. Rebound exiles the spell and offers it free at the next upkeep even with Ojer gone; it then goes to the graveyard as the ruling says. Ojer comes back as a tapped land with three time counters and untaps on Opp's next turn. Counts and life (38/40) agree."
+ },
+ {
+  "id": "R9-066",
+  "verdict": "right",
+  "rule": "608.2h, 120.3f, 701.27",
+  "why": "The 2 damage to You is gained back. The transformation resolves first, so the power on resolution is 4+1=5 (ruling). 5 to each other creature and each opponent kills both creatures; lifelink counts 20: 60/35/35.",
+  "words": "The target question says creatures first, 'then' opponents; it's one event."
+ },
+ {
+  "id": "R9-181",
+  "verdict": "right",
+  "rule": "700.2, 603.2, 111.7",
+  "why": "Each mode You choose draws one card; Opp's own choice doesn't. The value-3-or-less target list is right, with the token at 0. The second spell returns only the creature token, which ceases to exist; the Treasure and the nontoken creature stay and the Equipment stays unattached."
+ },
+ {
+  "id": "R9-135",
+  "verdict": "right",
+  "rule": "702.9b, 509.1b, 601.2f, 118.12a, 118.3",
+  "why": "Both blocks are illegal and refused with the reason. The spell costs one less, leaving two Islands enough. Opp has only two untapped Mountains and can't pay three, so nothing need be asked and the Bolt is countered. Combat: 1+3, Opp 36.",
+  "words": "The target question puts the payment first and reads awkwardly: 'the target's controller pays {3}, or counter target spell'."
+ },
+ {
+  "id": "R9-087",
+  "verdict": "right",
+  "rule": "701.10g, 120.3, 510.1",
+  "why": "Daredevil is the source of the sorcery's damage (ruling), so it's doubled to 6: both other creatures die, Opp 34. The exiled card's 3 becomes 6 to You; the trigger's 6 becomes 12 to Opp; combat 6. End: 34/16, with only the combat damage as commander damage."
+ },
+ {
+  "id": "R9-056",
+  "verdict": "right",
+  "rule": "603.7b, 603.12, 603.3b, 707.10c",
+  "why": "Elektra's 2 to You leads to 4 on the Dragon. The Bolt triggers both abilities and You order them; the seventh counter removes all and deals 20 (38 to 18). The copy, not cast (ruling), adds no counter and takes the new target Cara (37). The original finishes the Dragon with 4+3.",
+  "words": "The note about the next spell leaves out that it's only for this turn; the ordering label says 'copy it' without naming the spell."
+ }
+]

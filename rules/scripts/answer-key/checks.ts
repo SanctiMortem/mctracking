@@ -15,6 +15,7 @@ export interface Props {
   /** "3/3" */ pt?: string; power?: Num; toughness?: Num; mv?: Num; damage?: Num;
   /** Only the kinds named are looked at; 0 for none. */ counters?: Record<string, Num>;
   tapped?: boolean; token?: boolean; faceDown?: boolean; commander?: boolean; attacking?: boolean | SeatId; blocking?: boolean;
+  /** Which attackers it blocks, all of them, by name ([]: none); or `as`: the very ones a card of that name was blocking at that moment (two attackers of one name). */ blocks?: string[] | { as: string; at: At };
   /** Words of the type line. */ types?: string[]; notTypes?: string[];
   kw?: string[]; notKw?: string[];
   /** Exactly these: "WG", "" for colorless. */ colors?: string;
@@ -53,7 +54,7 @@ const FIELDS: Record<string, string[]> = {
   stacked: ['stacked', 'n', 'from', 'to'], order: ['order', 'from', 'to'], mana: ['mana', 'at', 'total', 'is'], any: ['any'],
   turn: ['turn', 'step', 'active', 'priority', 'at'],
 };
-const PROPS = ['pt', 'power', 'toughness', 'mv', 'damage', 'counters', 'tapped', 'token', 'faceDown', 'commander', 'attacking', 'blocking', 'types', 'notTypes', 'kw', 'notKw', 'colors', 'controller', 'owner', 'name', 'on', 'copyOf', 'noAbilities', 'enteredThisTurn', 'chosen'];
+const PROPS = ['pt', 'power', 'toughness', 'mv', 'damage', 'counters', 'tapped', 'token', 'faceDown', 'commander', 'attacking', 'blocking', 'blocks', 'types', 'notTypes', 'kw', 'notKw', 'colors', 'controller', 'owner', 'name', 'on', 'copyOf', 'noAbilities', 'enteredThisTurn', 'chosen'];
 const kindOf = (c: object) => { const k = KEYS.find((x) => x in c); return k === 'step' || k === 'active' || k === 'priority' ? 'turn' : k; };
 
 /** What is wrong with the way a check is written (nothing about whether it holds). */
@@ -107,7 +108,14 @@ const lineAt = (tr: Trace, at?: At): Line & { t: TableState; stage: NonNullable<
 };
 const span = (tr: Trace, c: Span): [number, number] => [c.from === undefined ? 0 : momentOf(tr, c.from), momentOf(tr, c.to)];
 
-function propsOff(l: Line & { t: TableState; stage: NonNullable<Line['stage']> }, iid: string, zone: string, p: Props): string[] {
+/** 202.3e: on the stack X is the number chosen for it. */
+const xOnStack = (l: Line, iid: string, cost: string | null | undefined): number => {
+  const x = snap(l)?.stack.items.find((i) => i.kind === 'spell' && !i.copy && i.source.iid === iid)?.cast?.x ?? 0;
+  return x * (cost?.match(/\{X\}/g)?.length ?? 0);
+};
+const blockedBy = (l: Line, iid: string): string[] => [...(snap(l)?.overlay.combat?.blockers?.[iid] ?? [])].sort();
+
+function propsOff(tr: Trace, l: Line & { t: TableState; stage: NonNullable<Line['stage']> }, iid: string, zone: string, p: Props): string[] {
   const c = l.t.cards[iid], ch = zone === 'battlefield' ? charsAt(l.t, l.stage, iid) : null, d = l.t.defs[c.copyOf ?? c.defId], face = d?.faces?.[c.faceIndex ?? 0];
   const o = snap(l)?.overlay, off: string[] = [];
   const typeLine = ch?.typeLine ?? (c.faceDown ? '' : face?.typeLine ?? d?.typeLine ?? ''), colors = ch?.colors ?? d?.colors ?? [];
@@ -118,12 +126,20 @@ function propsOff(l: Line & { t: TableState; stage: NonNullable<Line['stage']> }
       case 'pt': say(k, `${power}/${toughness}` === w, `${power}/${toughness}`); break;
       case 'power': say(k, num(w as Num, power), power); break;
       case 'toughness': say(k, num(w as Num, toughness), toughness); break;
-      case 'mv': { const mv = ch?.manaValue ?? d?.manaValue; say(k, num(w as Num, mv), mv); break; }
+      case 'mv': { const mv = ch?.manaValue ?? (d && zone === 'stack' ? (d.manaValue ?? 0) + xOnStack(l, iid, face?.manaCost ?? d.manaCost) : d?.manaValue); say(k, num(w as Num, mv), mv); break; }
       case 'damage': { const dmg = o?.damage?.[iid] ?? 0; say(k, num(w as Num, dmg), dmg); break; }
       case 'counters': for (const [kind, n] of Object.entries(w as Record<string, Num>)) say(`${kind} counters`, num(n, c.counters[kind] ?? 0), c.counters[kind] ?? 0); break;
       case 'tapped': case 'token': case 'faceDown': case 'commander': { const got = !!(k === 'token' ? c.isToken : (c as unknown as Record<string, unknown>)[k]); say(k, got === w, got); break; }
       case 'attacking': say(k, typeof w === 'number' ? !!ch?.attacking && ch.attackingSeat === w : !!ch?.attacking === w, ch?.attacking ? `attacking seat ${ch.attackingSeat}` : false); break;
       case 'blocking': say(k, !!ch?.blocking === w, !!ch?.blocking); break;
+      case 'blocks': {
+        const got = blockedBy(l, iid), names = got.map((x) => nameIn(l.t, x));
+        if (Array.isArray(w)) { const left = [...names]; say(k, w.length === names.length && (w as string[]).every((x) => { const i = left.findIndex((n) => sameName(x, n)); if (i >= 0) left.splice(i, 1); return i >= 0; }), names); break; }
+        const { as, at } = w as { as: string; at: At }, then = lineAt(tr, at), those = Object.keys(snap(then)?.overlay.combat?.blockers ?? {}).filter((x) => sameName(as, nameIn(then.t, x)));
+        if (those.length !== 1) { off.push(`${those.length} blockers called ${as} at "${at}"`); break; }
+        const was = blockedBy(then, those[0]);
+        say(k, was.length > 0 && was.join() === got.join(), `${names.join(', ') || 'nothing'} (${got.join(', ')}), where ${as} blocked ${was.join(', ') || 'nothing'}`); break;
+      }
       case 'types': case 'notTypes': for (const x of w as string[]) { const has = re(`(^|[^\\w'-])${x.replace(/[^\w ]/g, '.')}($|[^\\w-])`).test(typeLine) || (!!ch?.allCreatureTypes && !/^(artifact|enchantment|land|creature|planeswalker|battle|instant|sorcery|legendary|basic|snow|kindred|token|equipment|aura|saga|vehicle)$/i.test(x)); if (has !== (k === 'types')) off.push(`type line is "${typeLine}"${ch?.allCreatureTypes ? ' (every creature type)' : ''}`); } break;
       case 'kw': case 'notKw': for (const x of w as string[]) { const has = (ch?.keywords ?? []).some((y) => y.toLowerCase() === x.toLowerCase() || y.toLowerCase().startsWith(`${x.toLowerCase()} `)); if (has !== (k === 'kw')) off.push(`keywords are ${(ch?.keywords ?? []).join(', ') || 'none'}`); } break;
       case 'colors': { const got = [...colors].sort().join(''); say(k, got === [...(w as string)].sort().join(''), got || 'colorless'); break; }
@@ -167,7 +183,7 @@ export function off(tr: Trace, c: Check): string | null {
         return z === 'library' && k.where ? (k.where === 'top' ? ids.slice(0, 1) : ids.slice(-1)) : ids;
       });
       const named = all.filter((x) => sameName(k.card, nameIn(l.t, x)) || (z === 'battlefield' && sameName(k.card, charsAt(l.t, l.stage, x)?.name ?? '')) || (!!l.t.cards[x].copyOf && sameName(k.card, l.t.defs[l.t.cards[x].copyOf!]?.name ?? '')));
-      const offs = named.map((x) => (k.is ? propsOff(l, x, z, k.is) : [])), good = offs.filter((o) => !o.length).length;
+      const offs = named.map((x) => (k.is ? propsOff(tr, l, x, z, k.is) : [])), good = offs.filter((o) => !o.length).length;
       if (k.all ? named.length > 0 && good === named.length && (k.n === undefined || num(k.n, good)) : enough(k.n, good)) return null;
       const elsewhere = named.length ? '' : ` (${Object.values(l.t.cards).filter((x) => sameName(k.card, nameIn(l.t, x.iid))).map((x) => { const p = l.t.players.find((q) => Object.values(q.zones).some((ids) => ids.includes(x.iid))); return `${Object.entries(p?.zones ?? {}).find(([, ids]) => ids.includes(x.iid))?.[0] ?? 'nowhere'}, owner ${p?.seat ?? '?'}, controller ${x.controller}`; }).slice(0, 5).join(', ') || 'no such card in the game'})`;
       return `${good} of ${named.length} ${k.card} in ${z}${k.of === undefined ? '' : ` of seat ${k.of}`} fit${elsewhere}${offs.some((o) => o.length) ? `: ${list([...new Set(offs.filter((o) => o.length).map((o) => o.join(', ')))])}` : ''}`;

@@ -1,0 +1,152 @@
+[
+ {
+  "id": "R8b-023",
+  "verdict": "right",
+  "rule": "603.2, 603.3b",
+  "why": "The Visionary's 2 and Repercussion's 3 both come from sources You control, so Daredevil triggers each time and mirrors 2 to Opp and 3 to Cara. The permanent transforms before the enchantment resolves (its ruling says so), and Bolt kills the 4/3 while still triggering Repercussion. Totals 35/38/37/40 agree."
+ },
+ {
+  "id": "R8b-175",
+  "verdict": "right",
+  "rule": "707.2, 603.7",
+  "why": "The token is a nonlegendary copy with haste, so both doctors stay; its own enters trigger returns the golem that was sacrificed as a cost. Only the token is sacrificed at the end step; the optional draw was asked."
+ },
+ {
+  "id": "R8b-010",
+  "verdict": "right",
+  "rule": "614.1a, 118.9",
+  "why": "The first Kill is replaced by exile because Opp controlled the creature. Casting it costs 6 life instead of mana (its ruling), 49 to 43. Later it dies under You's control, so the replacement doesn't cover it and it reaches Opp's graveyard, while Opp's own Kill is exiled.",
+  "words": "The cast log says 'without paying its mana cost'; only the following note mentions the 6 life."
+ },
+ {
+  "id": "R8c-144",
+  "verdict": "right",
+  "rule": "604.3, 508.1d, 122.1",
+  "why": "Four different land names make Arex 4/4; ten lands at resolution give ten counters, so 19/19. Not attacking was refused, and the ground creature could not block a flyer.",
+  "words": "During Dani's main phase priority is shown as going to You after a resolution (117.3b gives it to the active player); it comes with the turn the script put in place and changed nothing here."
+ },
+ {
+  "id": "R8b-082",
+  "verdict": "right",
+  "rule": "614.1c, 614.16, 603.10a",
+  "why": "Hydra adds one each time counters go on another creature: Reyhan enters with 4, the Bear gets 4+1 and later 1+1, so 7 counters and 9/9. Hydra pays with one of its own and is 2/2.",
+  "words": "The yes/no question says 4 counters; 5 are placed because of Hydra."
+ },
+ {
+  "id": "R8b-140",
+  "verdict": "right",
+  "rule": "715.3, 715.4, 611.2c, 702.2b",
+  "why": "The third counter triggers the last chapter and the Saga goes once it has left the stack. Only creatures there at resolution get deathtouch, so the later Elves don't. Birds deal 0, so the Dragon lives; the Elf and the Ox trade.",
+  "words": "The damage preview leaves out that the Birds deal 0."
+ },
+ {
+  "id": "R8b-186",
+  "verdict": "right",
+  "rule": "603.2, 707.2, 306.5b, 606.3",
+  "why": "One draw for the first token and none for the second, since that trigger is once a turn. The copy is a plain 2/1 plus the King's bonus. After the first Cat dies Ajani returns transformed with 3 loyalty, goes to 5, and the remaining Cat becomes 4/3.",
+  "words": "The level 2 target was filled in unasked; it was the only token."
+ },
+ {
+  "id": "R8c-005",
+  "verdict": "by_hand",
+  "unsure": true,
+  "rule": "601.3, 702.11, 608.2b",
+  "why": "The six-drop flyer from the top, the draws (+1 each), the hexproof answer making Kill fizzle and the 5 lifelink damage (45/35) are all correct. The cast of the Port-Mage, which has neither flash nor flying, should not be possible; the engine took it but with a note telling the players to check that some card allows it.",
+  "words": "The script prints that You sees nothing of the top card although Errant and Giada lets You look at it; the transcript doesn't show whether a way to look exists."
+ },
+ {
+  "id": "R8c-083",
+  "verdict": "right",
+  "rule": "614.5, 707.2, 514.2",
+  "why": "Each Tyrant's 3 is doubled twice, 12 apiece, so Opp is at 16. The copy has haste and lacks the mana ability, as the rulings state, and is the artifact again after cleanup."
+ },
+ {
+  "id": "R8c-124",
+  "verdict": "right",
+  "rule": "702.2, 603.2, 122.1",
+  "why": "The dead Bear is the fourth card type, so the Dryad hits for 3. Dryad and the attacking Ox both have deathtouch, so Opp and Cara each lose 3 and get two poison."
+ },
+ {
+  "id": "R8b-081",
+  "verdict": "right",
+  "rule": "614.11, 702.29",
+  "why": "Each draw could be replaced and the kind chosen anew, as the ruling says. Land finds the Forest third; nonland then passes Island and Mountain and finds the Ox. The rest go to the bottom and the one land drop is used."
+ },
+ {
+  "id": "R8b-125",
+  "verdict": "right",
+  "rule": "302.6, 611.2c, 603.2c",
+  "why": "The new Dragon can't attack until haste is given. 8 combat damage, one Dragon Spirit because a creature that entered this turn connected, then 5 more from its power: Opp at 27."
+ },
+ {
+  "id": "R8a-216",
+  "verdict": "right",
+  "rule": "702.109a, 508.4, 603.7",
+  "why": "Dash gives haste and the return at end step. Three attackers trigger the Chick, which comes in attacking as 2/2, so 9 damage. Treasure pays for the exiled Bolt, which ends in its owner's graveyard; Opp at 28.",
+  "words": "The script's extra try of casting Bolt unpaid was let through with a note to pay by hand; the real play was paid in full."
+ },
+ {
+  "id": "R8a-157",
+  "verdict": "right",
+  "rule": "603.2c, 603.7, 601.2h",
+  "why": "Two lands discarded at once make one Plant (ruling). The animated Forest pays {G} and is then sacrificed, triggering both the Sower and its own return; it comes back tapped as a plain land, a new Plant is made and Mountain C returns to hand."
+ },
+ {
+  "id": "R8a-171",
+  "verdict": "right",
+  "rule": "202.3, 700.2a, 601.2f",
+  "why": "Eidolon hits each caster of a cheap spell: 38 each. The Blast's second mode was rightly unavailable as nothing multicolored was on the battlefield. Watcher was countered, so Aurelia costs the full five, and her value of 5 doesn't trigger Eidolon."
+ },
+ {
+  "id": "R8a-151",
+  "verdict": "right",
+  "rule": "305.2b, 605.1a, 603.2",
+  "why": "The exiled Mountain is playable because a nontoken was sacrificed this turn. The Brushrazer ability is a mana ability, giving three red in all, and the land sacrificed for it exiles the Forest. That second land is refused since the land drop is used.",
+  "words": "The log for playing the exiled land only shows a move from exile."
+ },
+ {
+  "id": "R8c-046",
+  "verdict": "right",
+  "rule": "122.1, 701.34a, 602.5",
+  "why": "The Ox gains deathtouch and Fynn gives two poison; proliferate offers only Opp and makes three. The Sphere enters tapped, so it can be used only next turn, when the three-poison condition holds and it gives three green.",
+  "words": "No colour question shows in the transcript; the mana was the green asked for."
+ },
+ {
+  "id": "R8c-029",
+  "verdict": "right",
+  "rule": "603.2, 903.10a, 406.3",
+  "why": "Two attackers give two pings to every opponent and two hidden cards. Combat adds 3 to Opp: 35/38/38, with only the combat point counted as commander damage. The hand is discarded as a cost and both hidden cards come to hand, nobody having seen them."
+ },
+ {
+  "id": "R8a-004",
+  "verdict": "right",
+  "rule": "601.2f, 903.8, 603.3d",
+  "why": "Tax adds 2 and the Goblin takes 1 off a red-green spell once, so Toph costs 5; colourless Sol Ring gets nothing off. The enter ability has no target and is removed. Casting Sol Ring earthbends the tapped Forest into a 1/1 with haste.",
+  "words": "The script's extra unpaid try was let through with a note to pay by hand."
+ },
+ {
+  "id": "R8b-087",
+  "verdict": "right",
+  "rule": "614.1a, 603.7, 603.10",
+  "why": "Solid Ground already applies to its own trigger: 3+1 counters. The sacrificed Forest returns tapped as a plain land, the Dais gets one charge, and by its ruling the count is taken from its last moment on the battlefield, so one card."
+ },
+ {
+  "id": "R8c-104",
+  "verdict": "right",
+  "rule": "702.85a, 603.2, 611.2c",
+  "why": "Losing Imoti after the cast doesn't stop the cascade (ruling). Under 6 it stops at Violent Outburst; under 3 it passes Cultivate and stops at Up the Beanstalk. That enters and draws the Mountain, then the Bear gets +1/+0, and Greenwarden arrives last without the bonus."
+ },
+ {
+  "id": "R8b-083",
+  "verdict": "right",
+  "rule": "603.2d, 603.12, 601.2c",
+  "why": "The Siege doubles only the attack trigger, so two Treasures; the Dragon's trigger comes from damage and happens once. With a 9, targets of value 6 and 3 are exactly allowed, chosen after the roll, and both enter under You's control.",
+  "words": "The board listing puts Etali in Opp's row though its controller is You."
+ },
+ {
+  "id": "R8c-184",
+  "verdict": "right",
+  "rule": "601.2f, 702.93a, 603.3b",
+  "why": "The exiled creature card makes the Wolf cost one less, so two Mountains suffice. Each entering creature gives Aura Shards a target and a yes/no. The Wolf comes back once with a counter and, having that counter, stays dead the second time."
+ }
+]

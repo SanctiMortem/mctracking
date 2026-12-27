@@ -7,7 +7,7 @@
  * yet; callers treat null as "ask the players", never as yes or no.
  */
 import { bestowedLine, cardFront, costColors, defManaValue, halfManaValue, isModalDfc, ownName, ownTypeLine, roomNow } from './halves';
-import type { CardInstance, SeatId, TableState } from '@/game/types';
+import type { CardInstance, SeatId, TableEvent, TableState } from '@/game/types';
 
 /** The definition a card's characteristics come from: what it copies (layer 1, 707.2), else itself. */
 /** '' for a card this phone can't see (a placeholder id in another player's hand or library): no behaviour. */
@@ -85,6 +85,12 @@ export interface ObjInfo {
   /** On the events of its leaving the battlefield: what only the battlefield knew of it (608.2h, rules/state/lastKnown.ts). */
   was?: import('../state/lastKnown').AsItLeft;
 }
+
+/**
+ * The cards a table event puts onto the battlefield: moved there, or found there by a search (tokens have no id yet).
+ * Ask this, never `type === 'move'` alone: a searched-for card enters like any other (603.6a, 614.12).
+ */
+export const cardsIn = (e: TableEvent): string[] => (e.type === 'move' && e.to === 'battlefield' ? e.iids : e.type === 'search_library' ? e.found.flatMap((f) => (f.to === 'battlefield' ? [f.iid] : [])) : []);
 
 /**
  * Power and toughness to remember an object by once it is gone (608.2h). One that had none counts as 0 where a number
@@ -197,7 +203,7 @@ const HANDLED = new Set([
   // How many, not which: the caller counts ("one or two targets", "up to X").
   'min', 'countAmount',
   // About the whole choice, not one object: the caller checks the group (rules/engine/live.ts asks with these words).
-  'shareCreatureType', 'totalManaValue', 'differentNames', 'differentManaValues', 'totalPower', 'oneOfEach',
+  'shareCreatureType', 'totalManaValue', 'differentNames', 'differentManaValues', 'totalPower', 'oneOfEach', 'sameController',
   // "a spell that targets …": judged when the caller knows the spell's targets.
   'targets',
 ]);
@@ -214,6 +220,7 @@ export function groupWords(spec: ObjectSpec | undefined): string {
   if (spec.differentManaValues) out.push('they must all have different mana values');
   if (spec.totalPower) out.push(`their powers must add up to ${spec.totalPower.op === '<=' ? 'at most' : spec.totalPower.op === '>=' ? 'at least' : spec.totalPower.op} ${typeof spec.totalPower.value === 'number' ? spec.totalPower.value : 'the amount the card says'}`);
   if (spec.differentControllers && (spec.zone || !['any_number_target', 'up_to_target'].includes(spec.quantifier))) out.push('at most one for each player');
+  if (spec.sameController) out.push('they must have the same controller');
   if (spec.totalManaValue) out.push(`their mana values must add up to ${spec.totalManaValue.op === '<=' ? 'at most' : spec.totalManaValue.op === '>=' ? 'at least' : spec.totalManaValue.op} ${typeof spec.totalManaValue.value === 'number' ? spec.totalManaValue.value : 'the amount the card says'}`);
   return out.join('; ');
 }

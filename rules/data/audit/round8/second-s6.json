@@ -1,0 +1,154 @@
+[
+ {
+  "id": "R8b-194",
+  "verdict": "right",
+  "rule": "616.1, 122.5",
+  "why": "Each cast adds (1+1)x2 = 4 to Ancient: 4, then 8. At upkeep Hydra does not help itself, so 3 moved become 6 there; 2 moved to the Bear become (2+1)x2 = 6; Ancient keeps 3. All matches, including the ruling that the player picks the order of the counter effects.",
+  "words": "The order is asked once and then remembered for the game with a note; by the rules it is a fresh choice for every event. Here the player wanted the same order each time.",
+  "unsure": true
+ },
+ {
+  "id": "R8a-125",
+  "verdict": "right",
+  "rule": "603.2, 603.7",
+  "why": "Two discards give two 2-damage triggers (40 to 36) and two +2/+0 with a draw trigger each; Howler hits for 9 (27) and both draw triggers resolve. Library 10 to 6, hand 3.",
+  "words": "Howler's trigger is given its only legal target without a question."
+ },
+ {
+  "id": "R8c-211",
+  "verdict": "right",
+  "rule": "107.4f, 702.12b, 614.1",
+  "why": "Payment is two Plains plus 2 life and the two other permanents; the counter is there before the removal spell resolves. The target is legal but survives, so per the ruling its controller still gets the token, doubled to two."
+ },
+ {
+  "id": "R8b-106",
+  "verdict": "right",
+  "rule": "603.6a, 702.19b",
+  "why": "Uprising draws with the 6-power Hulk; 3 tramples over; the dying Hulk finds the 6-mana Hydra, which enters as a 3/3 with three lands and so does not trigger Uprising (ruling: power as it enters). Growing to 4/4 afterwards draws nothing.",
+  "words": "The search question marks its limit only in the text; fine here with a single creature card."
+ },
+ {
+  "id": "R8a-220",
+  "verdict": "by_hand",
+  "rule": "702.85a, 603.4",
+  "why": "Cascade, the free cast, 5 damage to the caster, no Vortex trigger for the two paid spells, the counterspell and the Elf resolving are all correct. But whether mana was spent on the free spell was put to the players, with a note to correct it by hand if wrong.",
+  "words": "The engine itself had just cast the spell without its mana cost, so the question about mana spent is needless."
+ },
+ {
+  "id": "R8c-032",
+  "verdict": "right",
+  "rule": "602.5b, 603.12, 701.15",
+  "why": "Idol is refused before a token exists and works after; tapping two creatures gives two quest triggers and one reflexive trigger, the attack gives the fourth counter. The Bear hits for 4 and in the opponent's untap step only the creatures untap. Goad lasts to your next turn."
+ },
+ {
+  "id": "R8c-072",
+  "verdict": "right",
+  "rule": "603.2d, 702.15b",
+  "why": "McCoy puts one counter on both creatures and both gain lifelink. The land played from the graveyard triggers twice (42). Greenwarden deals 6 with lifelink: 48 and 34.",
+  "words": "The log shows the land moving from graveyard to battlefield but does not call it the land play."
+ },
+ {
+  "id": "R8a-176",
+  "verdict": "right",
+  "rule": "601.2f, 702.10, 603.2",
+  "why": "Ship costs 3; its trigger exiles the graveyard; Kolodin makes it a hasty creature, 6/6 with Depala. X=2 finds the Copter and bottoms the Bear. 6+3 damage leaves 31 and the Dragon comes under your control.",
+  "words": "The board summary lists the Dragon under its owner although you control it; the card data and log say so correctly. The Depala question says 'look at' where the cards are revealed, and the Ship's question does not name the Dragon."
+ },
+ {
+  "id": "R8b-191",
+  "verdict": "right",
+  "rule": "702.49a, 702.49c, 510.4",
+  "why": "Yuriko enters tapped and attacking the same player, without first strike. Karlach deals 5 in the first step, Yuriko 1 in the second, and her trigger drains both opponents for 7: 27 and 33. In the added combat she is tapped and new, so refused; Karlach hits for 5 (28) and does not trigger again."
+ },
+ {
+  "id": "R8b-138",
+  "verdict": "right",
+  "rule": "700.5, 614.1, 702.19b",
+  "why": "Devotion is 1, so Nylea is not a creature and cannot attack, yet still gives trample and her pump. Axonil at 6/6 puts 3 on the blocker and 3 on the player; the Bolt, red and noncombat, is raised to 6: 31."
+ },
+ {
+  "id": "R8b-177",
+  "verdict": "right",
+  "rule": "509.1c, 106.4, 603.2",
+  "why": "Three damage gives three red mana by a trigger on the stack that lasts through the phases. Declining the block is not allowed with an able blocker. No damage comes back from the 0-power blocker, and the kept mana pays for the Phoenix."
+ },
+ {
+  "id": "R8b-163",
+  "verdict": "right",
+  "rule": "715.2, 302.6, 603.7",
+  "why": "The Saga returns as a new object and cannot use its tap ability that turn. Next turn the hasty copy fetches a tapped basic, deals 2, is sacrificed at the end step and its death trigger draws."
+ },
+ {
+  "id": "R8c-185",
+  "verdict": "right",
+  "rule": "601.2c, 603.3",
+  "why": "The number of targets is fixed on casting with two black permanents, so per the ruling the sacrifice in response changes nothing: both cards return. Toph does not see her own casting, sees Reap, and makes the Forest a 1/1 land creature with haste.",
+  "words": "Reap's question says 'target player' where the card says opponent; the player offered was the opponent. The single legal choices were taken without a question."
+ },
+ {
+  "id": "R8b-153",
+  "verdict": "right",
+  "rule": "701.14, 603.7",
+  "why": "Brainstorm leaves the two cards in the chosen order. The fight kills the Ox and marks 3 on the Dragon; each fighter dying that turn draws a card, first Shrine, then Relic.",
+  "words": "The fight question does not repeat the names of the two targets."
+ },
+ {
+  "id": "R8b-197",
+  "verdict": "right",
+  "rule": "305.2, 603.3b",
+  "why": "Two land plays, the second from the graveyard, each with both landfall triggers in the chosen order. A third land is refused. At the end step the two cards still exiled go to the graveyard and each opponent takes 2."
+ },
+ {
+  "id": "R8a-089",
+  "verdict": "right",
+  "rule": "719.3, 707.2, 603.4",
+  "why": "With five other Mountains the trigger works and kills the Ox. The prototype spell is a red 2/2 for five mana, and per the ruling its two copies are too; the Banner makes them 3/2. Attack for 4+3+3+3 leaves 27."
+ },
+ {
+  "id": "R8b-040",
+  "verdict": "right",
+  "rule": "509.1b, 302.6",
+  "why": "Champion becomes 2/2, so the 1-power Elf cannot block any of your creatures while the 2-power Bear can. The Birds cannot tap for mana yet. Two damage goes through and the Bear dies."
+ },
+ {
+  "id": "R8b-095",
+  "verdict": "right",
+  "rule": "603.12, 604.3, 508.4",
+  "why": "Tapping Emmara makes a Soldier (Adeline 5), the pump makes her 7/6 with trample, the attacking Human makes her 8/6. Damage 8+1 leaves 31."
+ },
+ {
+  "id": "R8c-218",
+  "verdict": "right",
+  "rule": "608.2d, 602.2b, 702.12b",
+  "why": "The only land in any graveyard comes in tapped under your control without using the land play. The ability is paid with black from the Birds, two Forests and the land card; the ruling lets an already tapped Soul use it. Soul survives with 5 damage, the Dragon dies.",
+  "words": "The board summary lists the taken land under its owner; the card data are right. The question does not name the land."
+ },
+ {
+  "id": "R8a-214",
+  "verdict": "right",
+  "rule": "702.90b, 603.2, 702.29a",
+  "why": "Discarding as the cycling cost triggers Howler above the draw. Nexus gives 3 poison and no life loss, Looter 1 damage. Both draw triggers follow in the chosen order, the Looter discards with a small graveyard, and that discard triggers Howler again: Looter 3/1."
+ },
+ {
+  "id": "R8b-005",
+  "verdict": "by_hand",
+  "rule": "702.51a, 601.2h, 608.2h",
+  "why": "The play itself is correct: three creatures convoke for the coloured part, three tokens come first, X counts seven creatures, Craterhoof hits for 12 (28), and per the ruling X is set on resolution. In the side try with X=2 a payment missing green was let through with a note to pay by hand.",
+  "words": "Only the script's side try, which was taken back, needed the hand payment; the written line of play was fully played by the engine.",
+  "unsure": true
+ },
+ {
+  "id": "R8c-008",
+  "verdict": "right",
+  "rule": "700.2d, 614.1, 702.21a",
+  "why": "Two counters become four, then life is counted from the 6-power Bear (46), then the fight kills the Dragon and the Bear survives with 5 damage; the ruling requires that written order. Ward counters the removal spell as its caster has no mana.",
+  "words": "The ward trigger is resolved with no question because nothing can be paid; the note says 'didn't pay' rather than 'couldn't'."
+ },
+ {
+  "id": "R8a-107",
+  "verdict": "right",
+  "rule": "305, 603.12, 702.4b",
+  "why": "Claws enters as a land and gives the fourth quest counter, so Metalbender grows to 4/4 with trample. Four mana spent gives Claws four counters, haste and double strike: 4, then 4+4, leaving 28. At the end step it becomes 6/6.",
+  "words": "The follow-up trigger's only legal target is chosen without a question."
+ }
+]

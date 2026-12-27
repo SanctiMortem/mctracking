@@ -208,6 +208,8 @@ export interface ObjectSpec {
   manaSpentFrom?: ObjectSpec;
   /** The objects chosen must each have a different controller ("for each opponent, up to one target permanent that player controls"). */
   differentControllers?: boolean;
+  /** The objects chosen must all have the same controller ("two target creatures controlled by the same opponent": a limit on the whole choice). */
+  sameController?: boolean;
   /** "Except those that share a creature type with a creature that convoked this spell": it shares none with them. */
   notSharesCreatureTypeWith?: 'convoked';
   /** "That weren't put there this way": not a card this same resolution moved into that zone (Bringer of the Last Gift). */
@@ -487,6 +489,8 @@ export type Effect =
   | { kind: 'end_turn' }
   /** 508.7-style: "reselect which player or permanent target attacking creature is attacking". */
   | { kind: 'reselect_attack_target'; what: ObjectSpec; optional?: boolean }
+  /** Two blocking creatures leave combat, and each then blocks what the other was blocking, if each could block all of it (509.1b, 506.4). */
+  | { kind: 'trade_blocks'; what: ObjectSpec }
   /**
    * 701.23: `who` searches those zones of `of` (graveyard, hand, library) for cards that fit; the owner shuffles after, when the library is one of them.
    * Whoever searches sees all of them, nobody else does. `chosenName`: with the card name chosen earlier in this ability (201.4). `all`: the ones in a
