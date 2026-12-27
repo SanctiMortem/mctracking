@@ -1,0 +1,104 @@
+[
+ {
+  "id": "R7a-181",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "says of three tokens that are there that they aren't",
+  "rule": "603.7c, 702.131c",
+  "why": "D-15, ruled by the lead."
+ },
+ {
+  "id": "R7a-203",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "the question doesn't say what is already kept",
+  "rule": "608.2d",
+  "why": "D-16, ruled by the lead."
+ },
+ {
+  "id": "R7b-006",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "names the wrong player's turn as the end of a permission",
+  "rule": "611.2a",
+  "why": "D-17, ruled by the lead."
+ },
+ {
+  "id": "R7c-077",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "the type question leaves out the doubled triggers, what the choice is for",
+  "rule": "603.2d",
+  "why": "D-18, ruled by the lead."
+ },
+ {
+  "id": "R7c-192",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "the number question leaves out the discard and draw",
+  "rule": "608.2d",
+  "why": "D-19, ruled by the lead."
+ },
+ {
+  "id": "R7c-206",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "asks the player whether mana was spent, naming the wrong card",
+  "rule": "603.4",
+  "why": "D-20, ruled by the lead."
+ },
+ {
+  "id": "R7c-162",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "asks the player whether an unnamed number is at least 1",
+  "rule": "608.2h",
+  "why": "D-20, ruled by the lead."
+ },
+ {
+  "id": "R7b-073",
+  "verdict": "wrong",
+  "kind": "result",
+  "fault": "\"when you do\" triggered once per token of a doubled creation",
+  "rule": "603.12",
+  "why": "D-21, ruled by the lead; the card's official ruling (7 June 2024) and 603.12a say once for each token: sent back to the lead."
+ },
+ {
+  "id": "R7a-091",
+  "verdict": "right",
+  "rule": "118.7c",
+  "why": "The expectation was wrong; the engine's price is right, and the unpaid try was let through with a true note."
+ },
+ {
+  "id": "R7b-180",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "the earthbend note says the land returns when it leaves the battlefield; only when it dies or is exiled (701.66a)",
+  "rule": "701.66a",
+  "why": "D-22, ruled by the lead: the same line counts the same everywhere."
+ },
+ {
+  "id": "R7b-184",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "the earthbend note says the land returns when it leaves the battlefield; only when it dies or is exiled (701.66a)",
+  "rule": "701.66a",
+  "why": "D-22, ruled by the lead: the same line counts the same everywhere."
+ },
+ {
+  "id": "R7b-188",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "the earthbend note says the land returns when it leaves the battlefield; only when it dies or is exiled (701.66a)",
+  "rule": "701.66a",
+  "why": "D-22, ruled by the lead: the same line counts the same everywhere."
+ },
+ {
+  "id": "R7b-200",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "the earthbend note says the land returns when it leaves the battlefield; only when it dies or is exiled (701.66a)",
+  "rule": "701.66a",
+  "why": "D-22, ruled by the lead: the same line counts the same everywhere."
+ }
+]
