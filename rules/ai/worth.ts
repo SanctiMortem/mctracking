@@ -5,6 +5,7 @@
  * Used to choose modes, the best of several abilities, X of a sweeper, and to weigh sweepers (rules/ai/player.ts).
  * It is only a ranking: what it can't judge counts a little (1), so nothing is ruled out for being unknown.
  */
+import { defManaValue } from '@/rules/engine/halves';
 import type { Amount, Effect, ObjectSpec, Who } from '@/rules/behaviour/types';
 import { evalAmount, evalCondition } from '@/rules/engine/conditions';
 import { fitsObject } from '@/rules/engine/objects';
@@ -140,7 +141,7 @@ export function massReturn(effects: Effect[], cx: UsefulCtx): number | null {
       const d = cx.view.defs[cx.view.cards[i]?.defId];
       const line = (d?.typeLine ?? '').split(' // ')[0].toLowerCase();
       if (!d || (spec.types ?? []).some((t) => !line.includes(String(t).toLowerCase()))) continue;
-      const worth = (d.manaValue ?? 0) + (Number(d.power) || 0) + (Number(d.toughness) || 0);
+      const worth = (defManaValue(d) ?? 0) + (Number(d.power) || 0) + (Number(d.toughness) || 0);
       n += p.seat === cx.seat || back?.underControlOf === 'you' ? worth : -worth;
     }
   }

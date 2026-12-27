@@ -12,6 +12,7 @@
  *     anyway used first; before blocks: a creature with flash as an ambush blocker;
  *   - `atEndStep`: removal still in hand, with mana that would be wasted.
  */
+import { defManaValue } from '@/rules/engine/halves';
 import type { SeatId, TableState } from '@/game/types';
 import type { Ability, CardBehaviour, Cost, Effect, ObjectSpec, Who } from '@/rules/behaviour/types';
 import { summoningSick, type CharsOf } from '@/rules/engine/characteristics';
@@ -172,7 +173,7 @@ export function permanentWorth(b: Board, item: StackItem): number {
   const abilities = b.behaviourOf(card.copyOf ?? card.defId)?.faces[0]?.abilities ?? [];
   const pt = /\bCreature\b/.test(front(def.typeLine)) ? (Number(def.power) || 0) + (Number(def.toughness) || 0) : 0;
   // A body can still be blocked or removed later; what makes mana is never worth a counterspell.
-  let v = pt ? 0.55 * ((def.manaValue ?? 0) + pt) : 0.5 * (def.manaValue ?? 0);
+  let v = pt ? 0.55 * ((defManaValue(def) ?? 0) + pt) : 0.5 * (defManaValue(def) ?? 0);
   if (card.commander) v += 3;
   const cx = b.cx(item.controller, null);
   let more = 0;
@@ -465,7 +466,7 @@ export function answersOf(b: Board): Option[] {
       if (pay !== null) { how = { alt: a, pay, extra: (life ? lifeLoss(me.life, life) : 0) + 3 * a.costs.filter((x) => x.kind !== 'pay_life').length }; break; }
     }
     if (!how || !b.timely(iid)) continue;
-    const mana = how.pay === 'none' ? 0 : def.manaValue ?? 0;
+    const mana = how.pay === 'none' ? 0 : defManaValue(def) ?? 0;
     // A card is worth about 3; a full hand spends it more easily.
     push({ iid, kind: 'cast', index: -1, face: 0, ...(how.alt ? { alt: how.alt } : {}), pay: how.pay, price: (me.zones.hand.length >= 6 ? 2 : 3) + how.extra + costWorth(b, ab.additionalCosts ?? [], iid), costs: ab.additionalCosts ?? [], mana }, ab.effects);
   }
@@ -481,7 +482,7 @@ export function answersOf(b: Board): Option[] {
     if (!does.length || !hasFlash(b.ev, b.behaviourOf, b.seat, iid) || !b.timely(iid)) continue;
     const pay = b.payFor(iid);
     if (pay === null) continue;
-    for (const effects of does) out.push({ iid, kind: 'cast', index: -1, face: 0, pay, price: 1, costs: [], mana: pay === 'none' ? 0 : def.manaValue ?? 0, effects, good: new Set([...goodFor(effects)].filter((g) => g === 'counter' || g === 'remove')), enters: true });
+    for (const effects of does) out.push({ iid, kind: 'cast', index: -1, face: 0, pay, price: 1, costs: [], mana: pay === 'none' ? 0 : defManaValue(def) ?? 0, effects, good: new Set([...goodFor(effects)].filter((g) => g === 'counter' || g === 'remove')), enters: true });
   }
   for (const iid of field(b)) {
     if (!mineIs(b, iid) || b.view.cards[iid].faceDown) continue;
@@ -530,7 +531,7 @@ export function leftover(b: Board, iid: string): number {
   const own = b.now(iid)?.faces[c.faceIndex ?? 0]?.abilities ?? [];
   const lasting = !c.faceDown && own.some((a) => a.kind === 'static' || a.kind === 'activated' || (a.kind === 'triggered' && !((a.event.on === 'enters' || a.event.on === 'dies') && a.event.what.quantifier === 'this')));
   const body = creature(b, iid) ? (ch?.power ?? 0) + (ch?.toughness ?? 0) : 0;
-  const v = body + (lasting ? 0.5 * (b.view.defs[c.defId]?.manaValue ?? 0) : 0) + (c.commander ? 6 : 0);
+  const v = body + (lasting ? 0.5 * (defManaValue(b.view.defs[c.defId]) ?? 0) : 0) + (c.commander ? 6 : 0);
   return c.isToken ? v * 0.6 : v;
 }
 
@@ -801,7 +802,7 @@ function inResponseToHelp(b: Board, item: StackItem, options: Option[]): Play[] 
   }));
   if (!on.size) return [];
   const def = item.source.iid ? b.view.defs[b.view.cards[item.source.iid]?.defId] : undefined;
-  const card = item.kind === 'spell' ? 2 + 0.5 * (def?.manaValue ?? 1) : 0;
+  const card = item.kind === 'spell' ? 2 + 0.5 * (defManaValue(def) ?? 1) : 0;
   // A shield on the way: it can't be aimed at any more afterwards.
   const shield = /"(hexproof|shroud|protection[^"]*)"/i.test(JSON.stringify([item.effects, item.source.iid ? b.now(item.source.iid)?.faces[0]?.abilities : null]));
   return removals(b, options, (i) => b.prey(i) + card, on).map((p) => ({ ...p, gain: p.gain - (shield || card ? 0.5 : 3), why: `${p.why} in response to ${item.source.name}` }));
@@ -949,7 +950,7 @@ export function ambush(b: Board): Play | null {
     const pay = b.payFor(i);
     if (pay === null || !b.timely(i)) return [];
     const d = b.view.defs[b.view.cards[i].defId];
-    const f: Fighter = { id: i, p: Number(d.power) || 0, t: Number(d.toughness) || 0, value: (d.manaValue ?? 0) + (Number(d.power) || 0) + (Number(d.toughness) || 0), deathtouch: has(b, i, /^deathtouch$/i), first: has(b, i, /^first strike$/i), double: has(b, i, /^double strike$/i), lifelink: has(b, i, /^lifelink$/i), indestructible: has(b, i, /^indestructible$/i) };
+    const f: Fighter = { id: i, p: Number(d.power) || 0, t: Number(d.toughness) || 0, value: (defManaValue(d) ?? 0) + (Number(d.power) || 0) + (Number(d.toughness) || 0), deathtouch: has(b, i, /^deathtouch$/i), first: has(b, i, /^first strike$/i), double: has(b, i, /^double strike$/i), lifelink: has(b, i, /^lifelink$/i), indestructible: has(b, i, /^indestructible$/i) };
     const gain = without - run([f]).score;
     return [{ action: { kind: 'cast', seat: b.seat, iid: i, ...(pay !== 'none' ? { pay } : {}) }, gain, why: `${nameOf(b, i)} with flash, to block`, marks: [] }];
   });

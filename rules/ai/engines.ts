@@ -6,6 +6,7 @@
  *
  * The scale is the player's `value` (mana value plus power and toughness; a card about 3), as in worth.ts.
  */
+import { defManaValue } from '@/rules/engine/halves';
 import type { Ability, Cost, Effect, ObjectSpec } from '@/rules/behaviour/types';
 import { evalCondition } from '@/rules/engine/conditions';
 import { amountNow, condEnv, type UsefulCtx } from './useful';
@@ -116,7 +117,7 @@ export function sacCost(costs: readonly Cost[]): Extract<Cost, { kind: 'sacrific
 /** "… equal to the sacrificed creature's power": the number for this one. */
 export function forVictim(cx: UsefulCtx, effects: Effect[], iid: string): Effect[] {
   const ch = cx.chars(iid);
-  const stats: Record<string, number> = { power: Math.max(0, ch?.power ?? 0), toughness: Math.max(0, ch?.toughness ?? 0), mana_value: cx.view.defs[cx.view.cards[iid]?.defId]?.manaValue ?? 0 };
+  const stats: Record<string, number> = { power: Math.max(0, ch?.power ?? 0), toughness: Math.max(0, ch?.toughness ?? 0), mana_value: defManaValue(cx.view.defs[cx.view.cards[iid]?.defId]) ?? 0 };
   const walk = (v: unknown): unknown => {
     if (!v || typeof v !== 'object') return v;
     if (Array.isArray(v)) return v.map(walk);
@@ -179,7 +180,7 @@ export function recast(cx: UsefulCtx, iid: string, abilities: Ability[]): number
     const players = cx.ev.table.players.map((p) => ({ ...p, zones: { ...p.zones, battlefield: p.zones.battlefield.filter((i) => i !== iid) } }));
     try { if (!evalCondition(from.condition, condEnv({ ...cx, sourceIid: iid, ev: { ...cx.ev, table: { ...cx.ev.table, players } } }))) return null; } catch { return null; }
   }
-  return cx.view.defs[cx.view.cards[iid].defId]?.manaValue ?? 0;
+  return defManaValue(cx.view.defs[cx.view.cards[iid].defId]) ?? 0;
 }
 
 /**

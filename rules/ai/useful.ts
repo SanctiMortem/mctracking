@@ -16,6 +16,7 @@
  * "that creature", a hidden library) counts as useful: it never blocks what it doesn't understand.
  * A sequence of effects is useless only when every one of them does nothing.
  */
+import { defManaValue } from '@/rules/engine/halves';
 import type { SeatId, TableState } from '@/game/types';
 import type { Amount, Condition, Cost, Effect, ObjectSpec, Who } from '@/rules/behaviour/types';
 import type { CharsOf } from '@/rules/engine/characteristics';
@@ -216,7 +217,7 @@ function nothingOf(e: Effect, cx: UsefulCtx): string | null {
     }
     // The card worth more than what is given up (mine), or less than what they lose (theirs), by mana value.
     case 'trade_for_card': {
-      const mv = (i: string) => cx.view.defs[cx.view.cards[i]?.defId]?.manaValue ?? 0;
+      const mv = (i: string) => defManaValue(cx.view.defs[cx.view.cards[i]?.defId]) ?? 0;
       const fields = cx.view.players.flatMap((p) => p.zones.battlefield).filter((i) => { const o = cx.chars(i); return !!o && fitsObject({ ...e.a, quantifier: 'a' }, o, { controller: cx.seat, sourceIid: cx.sourceIid }) !== false; });
       const yards = inYards(e.b, cx);
       const good = fields.some((x) => { const seat = cx.view.cards[x]?.controller; return yards.some((y) => cx.view.cards[y]?.owner === seat && (seat === cx.seat ? mv(y) > mv(x) : mv(x) > mv(y))); });
@@ -341,7 +342,7 @@ function nothingOf(e: Effect, cx: UsefulCtx): string | null {
       if (isSpec(e.copyOf) && e.copyOf.zone === 'exile' && e.copyOf.exiledWith === 'this') {
         const size = e.copyOf.stat?.stat === 'mana_value' && e.copyOf.stat.op === '==' && typeof e.copyOf.stat.value === 'number' ? e.copyOf.stat.value : null;
         const held = exiledWith(cx);
-        if (held && !held.some((i) => isPlaceholder(i) || size === null || (cx.view.defs[cx.view.cards[i]?.defId]?.manaValue ?? size) === size)) return 'no such card is exiled with it';
+        if (held && !held.some((i) => isPlaceholder(i) || size === null || (defManaValue(cx.view.defs[cx.view.cards[i]?.defId]) ?? size) === size)) return 'no such card is exiled with it';
       }
       return none(e.what, 'nothing fits (becomes)');
     }

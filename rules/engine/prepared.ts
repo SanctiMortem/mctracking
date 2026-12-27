@@ -10,6 +10,7 @@
  * designation (`chosen.prepared`), and casting from it puts a copy of the prepare spell on the stack.
  */
 import type { CardDef, CardInstance } from '@/game/types';
+import { halfManaValue } from './halves';
 
 export interface PrepareSpell { name: string; typeLine: string; manaCost: string; manaValue: number }
 
@@ -22,9 +23,7 @@ export function prepareSpellOf(def: Pick<CardDef, 'faces' | 'oracleText'> | unde
   // (A modal double-faced card with a spell on its back never speaks of being prepared.)
   if (!/\bprepared\b/i.test([def?.oracleText ?? '', f[0].oracleText ?? ''].join('\n'))) return null;
   const manaCost = (f[1] as { manaCost?: string | null }).manaCost ?? '';
-  let manaValue = 0;
-  for (const m of manaCost.matchAll(/\{([^}]+)\}/g)) manaValue += /^\d+$/.test(m[1]) ? Number(m[1]) : m[1] === 'X' ? 0 : 1;
-  return { name: f[1].name, typeLine: f[1].typeLine ?? '', manaCost, manaValue };
+  return { name: f[1].name, typeLine: f[1].typeLine ?? '', manaCost, manaValue: halfManaValue(manaCost) };
 }
 
 /** 723.3a: does this permanent have the prepared designation? */
