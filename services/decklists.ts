@@ -361,6 +361,8 @@ export async function getDeckCommanderCards(userId: string, deckId: string): Pro
             colors: card.colors,
             color_identity: card.colorIdentity,
             image_url: card.imageUrl,
+            // The table's rules engine asks for it ("mana value 2 or less"), as for any card of the list.
+            cmc: (card as { cmc?: number | null }).cmc ?? null,
           }
         : null,
     });
