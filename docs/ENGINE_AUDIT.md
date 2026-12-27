@@ -26,7 +26,7 @@ misleading text (its answer key found it). Without these corrections both rounds
 
 **What the gate doesn't cover:**
 - **Phones.** Everything ran on the engine itself. Nobody looked at a screen, and no two phones played.
-- **The two newest decks** (Seven of Nine; Daredevil, Fearless Fighter). They have a rate of their own, from round 9 and only with their cards: **3 wrong results of 216, 1.4%** (0.5 to 4.0%), one of them a leak of hidden information (R9-167). One round of 220 can't show that it is under 2%: the interval goes past it. It isn't folded into the gate.
+- **The two newest decks** (Seven of Nine; Daredevil, Fearless Fighter). They have a rate of their own, from round 9 and only with their cards: **3 wrong results of 216, 1.4%** (0.5 to 4.0%), one of them a leak of hidden information (R9-167). One round of 220 can't show that it is under 2%: the interval goes past it. It isn't folded into the gate. With two late moves to the graveyard that only the answer key saw, it would be 2.3% (1.0 to 5.3%): open, D-30.
 - **Very large boards.** With 250 or more permanents a step takes longer than the speed budget (`docs/ENGINE_STABILITY.md`), and no interaction of the samples had such a board.
 - **Long games and more than three cards at once.** Only the general checks look at those, in the 300 played games.
 
@@ -418,8 +418,8 @@ It is not the shape of the six reports below, and no general check could see it:
 order turned round; the log, the events and the table sent to every other seat and to a spectator must not differ. It runs in the games, the replay library, the scenes and the matrix. `libraryOrder.test.ts` goes through eleven ways cards enter a library together (looks, reveals, scry, from the hand, from the battlefield, in a random
 order); with the per-seat view as it was, six of its 15 tests fail.
 
-**Found afterwards by the answer key, by neither pair of judges:** in R9-186 and R9-217 a countered spell went to the graveyard only after everything else the counterspell did (608.2c). The end of both scenes is right, so they are not counted as faults
-of the round; repaired, with a test in which the count did come out wrong.
+**Found afterwards by the answer key, by neither pair of judges:** in R9-186 and R9-217 a countered spell went to the graveyard only after everything else the counterspell did (608.2c). The end of both scenes is right, so as judged they are not faults
+of the round. Counted as wrong results they would make it 5 of 216, 2.3% (1.0 to 5.3%): the lead decides (D-30). Repaired, with a test in which a count did come out wrong.
 
 ## The nine reports of the 300 games on 37 decks, one by one
 
