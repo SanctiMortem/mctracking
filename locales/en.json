@@ -3878,6 +3878,45 @@
       "shareNewHint": "as one small file",
       "shareFailed": "The report couldn't be shared.",
       "flagLine": "Hold to say this was wrong"
+    },
+    "passingOn": {
+      "their": {
+        "untap": "{{name}}'s untap step",
+        "upkeep": "{{name}}'s upkeep",
+        "draw": "{{name}}'s draw step",
+        "main1": "{{name}}'s main 1",
+        "beginning_of_combat": "{{name}}'s beginning of combat",
+        "declare_attackers": "{{name}}'s attackers step",
+        "declare_blockers": "{{name}}'s blockers step",
+        "combat_damage": "{{name}}'s combat damage",
+        "end_of_combat": "{{name}}'s end of combat",
+        "main2": "{{name}}'s main 2",
+        "end": "{{name}}'s end step",
+        "cleanup": "{{name}}'s cleanup"
+      },
+      "your": {
+        "untap": "your untap step",
+        "upkeep": "your upkeep",
+        "draw": "your draw step",
+        "main1": "your main 1",
+        "beginning_of_combat": "your beginning of combat",
+        "declare_attackers": "your attackers step",
+        "declare_blockers": "your blockers step",
+        "combat_damage": "your combat damage",
+        "end_of_combat": "your end of combat",
+        "main2": "your main 2",
+        "end": "your end step",
+        "cleanup": "your cleanup"
+      },
+      "in": "in {{step}}",
+      "ask": "respond or pass",
+      "then": {
+        "yourTurn": "then your turn",
+        "theirTurn": "then {{name}}'s turn",
+        "end": "then the end step",
+        "blocks": "then blockers",
+        "damage": "then combat damage"
+      }
     }
   },
   "aiKeys": {

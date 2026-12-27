@@ -3878,6 +3878,45 @@
       "shareNewHint": "en un solo archivo",
       "shareFailed": "No se pudo compartir el reporte.",
       "flagLine": "Mantén pulsado para decir que esto estuvo mal"
+    },
+    "passingOn": {
+      "their": {
+        "untap": "el paso de enderezar de {{name}}",
+        "upkeep": "el mantenimiento de {{name}}",
+        "draw": "el paso de robar de {{name}}",
+        "main1": "la principal 1 de {{name}}",
+        "beginning_of_combat": "el inicio de combate de {{name}}",
+        "declare_attackers": "el paso de atacantes de {{name}}",
+        "declare_blockers": "el paso de bloqueadores de {{name}}",
+        "combat_damage": "el daño de combate de {{name}}",
+        "end_of_combat": "el fin de combate de {{name}}",
+        "main2": "la principal 2 de {{name}}",
+        "end": "el paso final de {{name}}",
+        "cleanup": "la limpieza de {{name}}"
+      },
+      "your": {
+        "untap": "tu paso de enderezar",
+        "upkeep": "tu mantenimiento",
+        "draw": "tu paso de robar",
+        "main1": "tu principal 1",
+        "beginning_of_combat": "tu inicio de combate",
+        "declare_attackers": "tu paso de atacantes",
+        "declare_blockers": "tu paso de bloqueadores",
+        "combat_damage": "tu daño de combate",
+        "end_of_combat": "tu fin de combate",
+        "main2": "tu principal 2",
+        "end": "tu paso final",
+        "cleanup": "tu limpieza"
+      },
+      "in": "en {{step}}",
+      "ask": "responde o pasa",
+      "then": {
+        "yourTurn": "luego tu turno",
+        "theirTurn": "luego el turno de {{name}}",
+        "end": "luego el paso final",
+        "blocks": "luego los bloqueadores",
+        "damage": "luego el daño de combate"
+      }
     }
   },
   "aiKeys": {

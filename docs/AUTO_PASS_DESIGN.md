@@ -426,6 +426,14 @@ latter now stays on.
 
 Tests: `priorityOptions`, `serverHoldAway`, `holdReturn`, `holdPassBar`, `passTurn`.
 
+### 9.4 What you are passing on (2026-12-27)
+
+The line above the buttons says whose step a pass lets go by, at every stop outside the player's own main phases:
+"Ana's end step" / "Respond or pass, then your turn"; with something on the stack, that first, then "in Ana's end step:
+respond or pass"; attacked, the attack first. "then …" only when it is sure (`thenWhat`): everybody else has passed on an
+empty stack, and no extra or skipped turn, extra phase or cut-short combat changes it. Words: `components/table/passingOn.ts`,
+`table.passingOn`. A face-down spell is never named, also against the computer, whose real cards this phone holds. Test `passingOn`.
+
 ### 9.1 Resolve one at a time (2026-12-22)
 
 Gabo: Scion of the Ur-Dragon, "stack two activated abilities and then resolve them while holding priority on

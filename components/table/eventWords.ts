@@ -4,18 +4,17 @@
  *
  *   a question for this phone · the top of the stack · a spell that was stopped · an attack on you ·
  *   what just resolved · what the others did, as your turn begins · what another player just played · a combat ·
- *   your priority in somebody's turn · what somebody else is choosing
+ *   your priority with nothing on the stack (whose step you would let go by, passingOn.ts) · what somebody else is choosing
  *
  * With none of these there is no line, and the table has the whole screen. `hold`: it stays while it is so (it waits
  * for you, or it is going on); the rest is news, which EventLine shows for a moment and lets go.
  *
  * Violet: the table waits for you. Red: you are attacked. Grey: nothing is asked of you.
  *
- * Only what this phone may know: names go through viewerName / seesFace, so a face-down card is "Face-down creature 1"
+ * Only what this phone may know: names go through seenName / seesFace, so a face-down card is "Face-down creature 1"
  * to everyone but its owner, and a card that went where nobody sees it is not named at all.
  */
 import type { SeatId, TableState } from '@/game';
-import { viewerName } from '@/game/faceDown';
 import type { RulesControls } from '@/hooks/useRulesEngine';
 import type { Effect, Who } from '@/rules/behaviour/types';
 import type { Question } from '@/rules/stack/resolve';
@@ -25,7 +24,8 @@ import { plainWords } from './askWords';
 import { attackOnMe } from './attackOnMe';
 import { attackTarget, cardName, combatOf } from './combatMarks';
 import { combatTable } from './combatTable';
-import { seesFace } from './linked';
+import { seenName, seesFace } from './linked';
+import { capital, passWords, stepOf, thenWhat } from './passingOn';
 import type { Play } from './PlayFeed';
 import { isCalled, questionTitle } from './RulesPanel';
 import { itemDefId, stackInfo, stackInfoLine, stackTargetName } from './stackInfo';
@@ -62,16 +62,16 @@ export interface Gone { text: string; outcome: string; iid: string | null; stopp
 const join = (...bits: (string | null | undefined | false)[]) => bits.filter(Boolean).join(' · ');
 const nameOf = (state: TableState, seat: SeatId) => state.players[seat]?.name ?? '';
 
-/** The item's name for this phone: a face-down spell or source is never its real name to the others. */
+/** The item's name for this phone: a face-down spell or source is never its real name to the others (solo, this phone holds the computer's real card). */
 export function itemName(state: TableState, item: StackItem): string {
   const iid = item.source.iid;
-  return iid && state.cards[iid]?.faceDown ? viewerName(state, iid) : item.source.name;
+  return iid && state.cards[iid]?.faceDown ? seenName(state, iid, SEAT) : item.source.name;
 }
 
 /** "→ you, Bear": what it is aimed at, in this phone's language. */
 function aimWords(state: TableState, item: StackItem): string {
   const names = Object.values(item.targets).flat().map((t) => {
-    if ('iid' in t && t.iid) return viewerName(state, t.iid);
+    if ('iid' in t && t.iid) return seenName(state, t.iid, SEAT);
     if ('seat' in t && t.seat !== undefined) return t.seat === SEAT ? tw('combat.you') : nameOf(state, t.seat);
     if ('stackId' in t && t.stackId) return stackTargetName(state, state.rules as never, t.stackId, SEAT);
     return '';
@@ -156,7 +156,7 @@ function stackEvent(state: TableState, rules: RulesControls, item: StackItem, ca
   // What happens next: somebody chooses something (what, in words), it resolves, you answer, or the table waits for someone.
   const choosing = choosingWords(state);
   const next = choosing ? choosing : snap.pending?.kind === 'resolve' && snap.pending.itemId === item.id ? tw('stackTop.resolving')
-    : called ? tw('event.answerOrPass')
+    : called ? passWords(state, true)
     : acting !== null && acting !== SEAT && acting !== item.controller ? tw('event.waitingFor', { name: nameOf(state, acting) })
     : tw('stackTop.waiting');
   let info: ReturnType<typeof stackInfo> | null = null;
@@ -166,13 +166,13 @@ function stackEvent(state: TableState, rules: RulesControls, item: StackItem, ca
   const base = { kind: 'stack' as const, hold: true, ...(mine && !choosing && (acting === null || acting === SEAT) && !snap.pending && snap.stack.items.length === 1 ? { soon: true } : {}), tone: called ? 'act' as const : 'calm' as const, title: itemName(state, item), iid: item.source.iid && state.cards[item.source.iid] ? item.source.iid : null };
   if (item.kind === 'spell') {
     const cast = mine ? tw('event.youCast') : tw('event.theyCast', { name: who });
-    return { ...base, detail: join(aim ? `${cast} ${aim}` : cast, choosing, how, !choosing && next) };
+    return { ...base, detail: join(aim ? `${cast} ${aim}` : cast, choosing, called && !choosing && next, how, !called && !choosing && next) };
   }
   const cause = causeWords(state, rules, item);
   const life = lifeWords(state, item);
-  if (life) return { ...base, detail: join(cause ? tw('event.so', { cause, what: life }) : life, choosing, how) };
+  if (life) return { ...base, detail: join(cause ? tw('event.so', { cause, what: life }) : life, choosing, called && !choosing && next, how) };
   const words = abilityWords(state, rules, item, info?.words ?? null);
-  return { ...base, detail: join([mine ? '' : who, aim].filter(Boolean).join(' '), choosing ?? words, how, !choosing && !words && next) };
+  return { ...base, detail: join([mine ? '' : who, aim].filter(Boolean).join(' '), called && !choosing && next, choosing ?? words, how, !called && !choosing && !words && next) };
 }
 
 /** The combat going on or just over, when it isn't one against you: grey. */
@@ -230,20 +230,26 @@ export function tableEvent(state: TableState, rules: RulesControls | undefined, 
   }
   const goneEvent: TableEvent | null = gone && !(gone.mine && !gone.stopped) ? { kind: 'gone', hold: true, tone: 'calm', title: gone.text, detail: gone.outcome, iid: gone.iid && state.cards[gone.iid] ? gone.iid : null } : null;
   if (goneEvent && gone!.stopped) return goneEvent;
+  // What you would let go by: said for every stop, on your own turn too (not in your main phases, where you just play).
+  const own = !!rules && !passing && others && state.activeSeat === SEAT && !rules.snap.pending && rules.snap.stack.priority === SEAT && !!state.step && state.step !== 'main1' && state.step !== 'main2';
+  const stop = called || own ? passWords(state) : '';
   const attack = rules ? attackEvent(state, rules) : null;
-  if (attack) return attack;
+  if (attack) return !stop ? attack : { ...attack, detail: join(attack.detail, stop), ...(attack.names ? { names: { ...attack.names, after: `${attack.names.after} · ${stop}` } } : {}) };
   if (goneEvent) return goneEvent;
   // (No card beside it: one picture would read as the one thing they did.)
-  if (recap && state.activeSeat === SEAT) return { kind: 'recap', key: `recap:${recap.key}`, tone: 'calm', title: recap.title, detail: recap.detail, iid: null };
+  if (recap && state.activeSeat === SEAT && !own) return { kind: 'recap', key: `recap:${recap.key}`, tone: 'calm', title: recap.title, detail: recap.detail, iid: null };
   const theirs = others && state.activeSeat !== SEAT;
   const turn = theirs ? tw('bar.theirTurn', { name: nameOf(state, state.activeSeat) }) : '';
   const tone: EventTone = called ? 'act' : 'calm';
   const choosing = choosingWords(state);
-  const ask = called ? tw('event.answerOrPass') : choosing ?? '';
-  if (play) return { kind: 'play', hold: true, tone, title: play.caption, detail: choosing ?? join(turn, ask), iid: play.iid && state.cards[play.iid] ? play.iid : null };
+  const ask = stop || (choosing ?? '');
+  if (play) return { kind: 'play', hold: true, tone, title: play.caption, detail: choosing ?? (stop || join(turn, ask)), iid: play.iid && state.cards[play.iid] ? play.iid : null };
   const combat = rules ? combatEvent(state, rules) : null;
-  if (combat) return { ...combat, tone, hold: combat.hold || called || !!choosing, detail: choosing ? join(choosing, combat.detail) : join(combat.detail, ask) };
-  if (called) return { kind: 'turn', hold: true, tone, title: tw('bar.yourPriority'), detail: turn, iid: null };
+  if (combat) return { ...combat, tone, hold: combat.hold || !!stop || !!choosing, detail: choosing ? join(choosing, combat.detail) : join(combat.detail, ask) };
+  if (stop) {
+    const step = stepOf(state), then = thenWhat(state);
+    return { kind: 'turn', hold: true, tone, title: step ? capital(step) : tw('bar.yourPriority'), detail: step ? `${capital(tw('passingOn.ask'))}${then ? `, ${then}` : ''}` : turn, iid: null };
+  }
   if (!choosing || !others) return null;
   return { kind: 'turn', hold: true, tone, title: turn || tw('label.yourTurn'), detail: choosing, iid: null };
 }
