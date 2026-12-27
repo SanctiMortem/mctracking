@@ -68,6 +68,19 @@ const zoneOf = (s: TableState, iid: string): ZoneId | null => {
   return null;
 };
 
+// ─── Ids ─────────────────────────────────────────────────────────
+
+describe('the id of a card', () => {
+  it('says nothing about which card of the deck list it is (708.2, 406.3)', () => {
+    const list = (seed: number) => { const s = newEngine(2, seed).state; return Object.values(s.cards).filter((c) => c.owner === 0 && !c.commander).sort((a, b) => Number(a.iid.slice(1)) - Number(b.iid.slice(1))).map((c) => c.defId); };
+    const [a, b] = [list(7), list(8)], printed = deck(0).library.map((c) => c.def.id);
+    expect([...a].sort()).toEqual([...printed].sort());
+    expect([...b].sort()).toEqual([...printed].sort());
+    expect(a).not.toEqual(printed);
+    expect(a).not.toEqual(b);
+  });
+});
+
 // ─── viewFor ──────────────────────────────────────────────────────────────────
 
 describe('viewFor', () => {

@@ -11,7 +11,7 @@
  *  - builds every outgoing message from `viewFor` / `diffView` / `redact`, so
  *    nothing else can put a hidden card into a message.
  */
-import { diceEvent, mulliganEvent, shuffleEvent, type Rng } from './actions';
+import { diceEvent, mulliganEvent, shuffled, shuffleEvent, type Rng } from './actions';
 import { apply, createTable, locate, OPENING_HAND, replay, TableError, seatAfter } from './core';
 import { describe } from './describe';
 import { nameShown } from './logText';
@@ -163,7 +163,10 @@ export class TableEngine {
     rng: Rng,
     rules?: RulesPlug,
   ): TableEngine {
-    const initial = createTable(seats.map((s) => ({ name: s.name, deck: s.deck })));
+    // Every card gets its id in an order nobody knows: dealt in the order of the deck list, the id of a card lying face down
+    // would say which one it is to whoever has the list (708.2, 406.3).
+    const dealt = (deck: TableDeck): TableDeck => ({ ...deck, library: shuffled(deck.library.flatMap(({ def, quantity }) => Array.from({ length: quantity }, () => ({ def, quantity: 1 }))), rng) });
+    const initial = createTable(seats.map((s) => ({ name: s.name, deck: dealt(s.deck) })));
     initial.hiddenIds = true;
     const info: SeatInfo[] = seats.map(({ deck, ...s }, seat) => ({
       ...s,
