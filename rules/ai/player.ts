@@ -88,7 +88,7 @@ const asOneSource = (mine: ManaSource[]): ManaSource => {
 };
 /**
  * What a question asks the player to do, in the engine's own words only: without the player's name in front, the
- * names of cards ("Exile the Weak — choose …" is not an exile), what follows from a yes or a no, or the notes in brackets.
+ * names of cards ("Exile the Weak — choose …" is not an exile), what follows from a yes, a no or the choice ("… Then: exile it"), or the notes in brackets.
  */
 export function instruction(view: TableState, seat: SeatId, text: string): string {
   const who = view.players[seat]?.name ?? '';
@@ -96,7 +96,7 @@ export function instruction(view: TableState, seat: SeatId, text: string): strin
   const names = new Set<string>();
   for (const d of Object.values(view.defs)) for (const n of [d.name, ...d.name.split(' // ')]) if (n && t.includes(n)) names.add(n);
   for (const n of [...names].sort((a, b) => b.length - a.length)) t = t.split(n).join('◆');
-  return t.replace(/\bIf you (?:do|don't|don’t)\b[\s\S]*$/, '').replace(/\([^()]*\)/g, '').trim();
+  return t.replace(/(?:\bIf you (?:do|don't|don’t)\b|\bThen: |\bIt matters for: )[\s\S]*$/, '').replace(/\([^()]*\)/g, '').trim();
 }
 /** Is this card a land, by the face that is up (the front one anywhere but on the battlefield)? */
 export function landCard(view: TableState, iid: string): boolean {
@@ -4014,7 +4014,7 @@ export class AiPlayer implements Opponent {
           return (/sacrifice/i.test(ask) ? this.landKeep(view, this.seat) + 3 * Math.max(0, mana - 1) : mana) + 2 * alone + 0.1 * makes(i).size - (view.cards[i].tapped ? 0.5 : 0) + (this.isCreature(chars, i) ? val(i) * 0.3 : 0);
         };
         // Put onto the battlefield from the hand: what does most on this board, not the biggest.
-        const arrives = !losing && q.among.every((i) => me.zones.hand.includes(i)) && /onto the battlefield/i.test(q.text);
+        const arrives = !losing && q.among.every((i) => me.zones.hand.includes(i)) && /onto the battlefield/i.test(ask);
         const worth = discarding ? keepWorth : arrives ? (i: string) => (landCard(view, i) ? 0 : this.arrival(view, i)) : plain;
         const sorted = [...q.among].sort((a, b) => (losing ? worth(a) - worth(b) : worth(b) - worth(a)));
         // Cards whose mana values must add up to at least a number (a cost paid from the graveyard): the biggest first, as few as do.

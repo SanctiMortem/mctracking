@@ -220,7 +220,7 @@ const player = (who: unknown, env: Env) => (reads(who, env) ? no() : (who ?? 'yo
 const act = (who: unknown, env: Env, inf: string, third: string) => (mine(who, env) ? inf : `${player(who, env)} ${third}`);
 const your = (who: unknown, env: Env) => (reads(who, env) ? 'tu' : 'su');
 
-const LASTS: Record<string, string> = { permanent: '', end_of_turn: ' este turno', this_combat: ' este combate', until_your_next_turn: ' hasta tu próximo turno', until_end_of_your_next_turn: ' hasta el final de tu próximo turno', until_your_next_end_step: ' hasta tu próximo paso final', while_source_on_battlefield: ' mientras este permanente siga en el campo de batalla', while_you_control_source: ' mientras controles este permanente', permanent: '', rest_of_game: '' };
+const LASTS: Record<string, string> = { end_of_turn: ' este turno', this_combat: ' este combate', until_your_next_turn: ' hasta tu próximo turno', until_end_of_your_next_turn: ' hasta el final de tu próximo turno', until_your_next_end_step: ' hasta tu próximo paso final', while_source_on_battlefield: ' mientras este permanente siga en el campo de batalla', while_you_control_source: ' mientras controles este permanente', permanent: '', rest_of_game: '' };
 const lasts = (d: string | undefined) => (d === undefined ? '' : LASTS[d] ?? no());
 const arrives = (e: { tapped?: boolean; faceDown?: boolean; transformed?: boolean }, fem = true, many = false) => `${e.tapped ? ` ${agree('girado', fem, many)}` : ''}${e.faceDown ? ' boca abajo' : ''}${e.transformed ? ` ${agree('transformado', fem, many)}` : ''}`;
 const under = (who: string | undefined) => (!who || who === 'you' ? '' : who === 'its_owner' || who === 'owner_of_target' ? ' bajo el control de su propietario' : no());

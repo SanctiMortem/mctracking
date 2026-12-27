@@ -61,7 +61,8 @@ export const lastingIsSaid: Check = {
   run: (s, say) => {
     if (!s.was || !s.now || byHand(s.action)) return;
     const recent = s.now.recent ?? [];
-    for (const n of recent) if (/\buntil (?:the end of )?your\b/.test(n.replace(/“[^”]*”|"[^"]*"/g, ''))) say('"your" to the whole table', `"${n}"`);
+    // (A part the engine can't do is quoted as the card has it.)
+    for (const n of recent) if (!/ do it by hand$/.test(n) && /\buntil (?:the end of )?your\b/.test(n.replace(/“[^”]*”|"[^"]*"/g, ''))) say('"your" to the whole table', `"${n}"`);
     // (Only as many lines are kept as the phone shows.)
     if (recent.length >= 12) return;
     const before = new Set(lasting(s, s.was, s.before).map((x) => x.key));
@@ -92,7 +93,8 @@ export const faceDownNamed: Check = {
       const name = t.defs[t.cards[x].defId]?.name;
       // (Turned down in this step: it was read before.)
       if (!name || open.has(name) || (s.before.cards[x] && !s.before.cards[x].faceDown)) continue;
-      const told = shared.find((l) => l.includes(name));
+      // (As the source of an ability it was face up, whatever became of it since. Shown to everyone on purpose: 701.40g, and the commander that left and is asked about before the table shows it, 708.9.)
+      const told = shared.find((l) => l.replace(`${name}:`, '').replace(`: ${name} —`, '').includes(name) && !/\((?:701\.40g|903\.9a)\)/.test(l));
       if (told) say('the card under it named', `"${told}" names ${name}, which is ${faceDownName(t, x)}`);
     }
   },
@@ -109,7 +111,8 @@ function unchanged(t: TableState, e: TableEvent, next: TableState, say: Report):
   const line = describe(t, e);
   // (A scry that keeps the cards says so; a spell's card may wait in the zone it goes to, 405.1.)
   if (!line || (e.type === 'move' && (e.kept || e.resolved)) || !sameTable(t, next)) return;
-  if (e.type === 'move' && /stays? in exile$/.test(line)) return;
+  // (Looked at and put back in the order they had: said, though nothing is new.)
+  if (e.type === 'move' && (/stays? in exile$/.test(line) || (e.to === 'library' && e.iids.length > 1))) return;
   say(`${e.type} that changed nothing`, `"${line}"${'iid' in e ? ` (${nameIn(t, e.iid)})` : ''}`);
 }
 

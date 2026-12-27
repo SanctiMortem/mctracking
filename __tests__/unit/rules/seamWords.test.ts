@@ -270,11 +270,10 @@ describe('what is found, taken and shown', () => {
     s.choose(0, 'Lab Ox'); s.activate('Sneak Attack'); s.all_();
     s.counters('Liliana of the Veil', 'loyalty', 7); s.activate('Liliana of the Veil', 2, 0, { at: 'Opp' }); s.all_();
     expect(said.length).toBeGreaterThan(3);
-    for (const q of said) expect(q).not.toMatch(/\b(then|the|choose|sacrifice|creature|put|pile)\b/i);
+    for (const q of said) expect(q.replace(/Liliana of the Veil/g, '')).not.toMatch(/\b(then|the|choose|sacrifice|creature|put|pile)\b/i);
     expect(said.join('\n')).toMatch(/Luego:/);
     // What follows can't be said in Spanish yet: the question itself still is.
-    const ask = { key: 'thenAlso', p: { ask: { said: [{ key: 'colour' }], sep: '' }, do: { en: 'do X', effects: [{ kind: 'unparsed', text: 'do X' }] } } };
-    expect(renderAsk({ ...ask, p: { ...ask.p, ask: { said: [{ key: 'thenAlso', p: { ask: 'Elige', do: 'x' } }], sep: '' } } } as never)).toMatch(/Luego: do X/);
+    expect(renderAsk({ key: 'thenAlso', p: { ask: 'Elige un color', do: { en: 'do X', effects: [{ kind: 'unparsed', text: 'do X' }] } } } as never)).toBe('Elige un color. Luego: do X.');
   });
 });
 
@@ -305,6 +304,11 @@ describe('whose number it is: "it" only when nothing else can be it', () => {
   it('spoken of before in the same sentence: this card, or one that was chosen', () => {
     expect(says([put({ quantifier: 'this' }, 1), { kind: 'draw', who: 'you', amount: power }], false)).toMatch(/that creature's power$/);
     expect(says([{ kind: 'tap', what: target }, { kind: 'draw', who: 'you', amount: power }], true)).toMatch(/its power$/);
+  });
+  it('one sent away before by the same effect: named by its kind', () => {
+    const mv = { stat: 'mana_value', of: that };
+    expect(says([{ kind: 'exile', what: { quantifier: 'target', noun: 'permanent' } }, put(target, mv)], true)).toMatch(/that permanent's mana value$/);
+    expect(says([{ kind: 'sacrifice', who: 'you', what: { quantifier: 'a', types: ['creature'] } }, put(target, counters)], false)).toMatch(/counters the creature that left had$/);
   });
   it('a trigger on entering with a different target: the question names the one that entered', () => {
     const name = 'Lab Echo';
@@ -342,5 +346,13 @@ describe('the leftovers of the scenes', () => {
     expect(s.where('Fiery Temper')).toBe('Opp exile');
     expect(log(s).join('\n')).not.toMatch(/exile → exile/);
     expect(log(s).join('\n')).toMatch(/Fiery Temper stays in exile/);
+  });
+});
+
+describe('the computer player answers the instruction, not what follows from it', () => {
+  it('"… Then: …" is no part of what it is asked to do', () => {
+    const { instruction } = jest.requireActual<typeof import('../../../rules/ai/player')>('../../../rules/ai/player');
+    const s = table([{}, {}, {}]);
+    expect(instruction(s.t, 0, 'You: Lab Ox — choose a creature you control. Then: exile it.')).not.toMatch(/exile/i);
   });
 });

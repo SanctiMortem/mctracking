@@ -29,8 +29,10 @@ export function thatOne(table: TableState, context: { iid?: string } | undefined
 }
 
 const SENDS_AWAY = new Set(['sacrifice', 'destroy', 'exile', 'bounce', 'move', 'discard']);
+/** The one kind of object a description asks for ("target creature", "a card"). */
+const nounOf = (s: unknown): string | undefined => { const x = s as ObjectSpec | undefined; return x?.noun === 'permanent' || x?.noun === 'card' ? x.noun : x?.types?.length === 1 ? x.types[0] : undefined; };
 /** "That" object after an instruction that chose it: gone, when the instruction sent it away. */
-export const chosenOne = (e: Effect): ThatOne => ({ left: SENDS_AWAY.has(e.kind) && !(e.kind === 'move' && e.to === 'battlefield'), noun: 'creature' });
+export const chosenOne = (e: Effect): ThatOne => ({ left: SENDS_AWAY.has(e.kind) && !(e.kind === 'move' && e.to === 'battlefield'), noun: e.kind === 'create_token' ? 'token' : nounOf('what' in e ? e.what : undefined) ?? ('what' in e && typeof e.what === 'object' ? 'permanent' : 'card') });
 
 const isThat = (s: unknown): boolean => !!s && typeof s === 'object' && (s as ObjectSpec).quantifier === 'that';
 /** Another object than "that" one, which "it" would be read as. ("Any target" may be a creature.) */
@@ -57,7 +59,7 @@ export function namesThat(e: Effect, one: ThatOne = UNTOLD): Effect {
     const at = 'stat' in o && 'of' in o ? 'of' : 'counters' in o && 'on' in o ? 'on' : null;
     if (at && isThat(o[at]) && !(o[at] as ObjectSpec).paid && !['spell', 'card'].includes(String((o[at] as ObjectSpec).noun))) {
       // (Only creatures have a power; the mana value may be any permanent's.)
-      const noun = o.stat === 'power' || o.stat === 'toughness' ? 'creature' : one.noun;
+      const noun = o.stat === 'power' || o.stat === 'toughness' ? 'creature' : nounOf(o[at]) ?? one.noun;
       const named: Named = { whose: `that ${noun}'s`, has: one.left ? `the ${noun} that left had` : `that ${noun} has` };
       return { ...o, [at]: { ...(o[at] as object), named } };
     }
