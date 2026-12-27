@@ -969,6 +969,9 @@ export function settle(
       if (synced === from) break;
       chars = charsFor({ table: synced, overlay }, behaviourOf);
     }
+    // (What was exiled just now takes what the engine knew of it along: 400.7, whatever comes back is a new object.)
+    const outNow = table.players.flatMap((p) => p.zones.battlefield).filter((iid) => !synced.players.some((p) => p.zones.battlefield.includes(iid)));
+    if (outNow.length) overlay = pruneOverlay(forgetObjects(overlay, new Set(outNow), overlay.seq), synced);
     // 506.4: an attacker or blocker whose controller changed, or that stopped being a creature (or became a battle), is removed from combat.
     // (508.4: one an effect took and then made an attacker, all in this batch, joined under its new controller: it stays.)
     if (overlay.combat) {
