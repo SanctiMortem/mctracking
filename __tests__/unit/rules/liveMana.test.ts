@@ -19,10 +19,15 @@ describe('the floating mana pool', () => {
     const treasures = g.field('Treasure');
     expect(treasures).toHaveLength(5);
     g.act({ kind: 'activate_many', seat: 0, iids: treasures, index: 0 });
+    // 106.1b: their colours are one question for the pile, not one each.
+    expect(g.question).toMatchObject({ kind: 'divide', total: 5, parts: [{ label: '{W}' }, { label: '{U}' }, { label: '{B}' }, { label: '{R}' }, { label: '{G}' }] });
+    g.act({ kind: 'answer', seat: 0, answer: [0, 0, 0, 3, 2] });
     expect(g.field('Treasure')).toHaveLength(0);
-    expect(g.snap.pool?.['0']).toEqual({ any: 5 });
+    expect(g.snap.pool?.['0']).toEqual({ R: 3, G: 2 });
     g.act({ kind: 'cast', seat: 0, iid: g.hand('Big Thing') });
-    expect(g.snap.pool?.['0']).toEqual({ any: 1 });
+    expect(g.question).toMatchObject({ kind: 'choose_option' }); // which one stays
+    g.act({ kind: 'answer', seat: 0, answer: 0 });
+    expect(Object.values(g.snap.pool?.['0'] ?? {}).reduce((x, y) => x + y, 0)).toBe(1);
     g.act({ kind: 'pass', seat: 0 }); // resolves
     g.act({ kind: 'pass', seat: 0 }); // → beginning of combat
     expect(g.snap.pool?.['0'] ?? {}).toEqual({});

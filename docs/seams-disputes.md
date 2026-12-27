@@ -102,6 +102,34 @@ Blind second opinions so far: 166 scenes (every scene that was triaged and a ran
 - **Asked of you:** may the scene count as written, or should it be counted out of the seam scenes' first-run figures?
 - **RULED (lead, 26 Dec 2026):** Counts, flagged "step corrected"; the refused activation is one more fact of the scene.
 
+## Batch 2
+
+### D-12: "do this only once each turn" on a permanent that left and came back
+- **Setup:** You: a permanent with "Whenever …, you may …. Do this only once each turn."
+- **Steps:** The ability triggers and You do it. The permanent is blinked. The ability triggers again in the same turn.
+- **Question:** May You do it again?
+- **Engine:** no (test zones-06 in `judgesZones.test.ts`). **The sweep of the "last known information" class expected:** yes. No blind second opinion yet.
+- **Readings:** A (yes): the returned permanent is a new object with a new ability that has done nothing yet (400.7). B (no): 603.2h limits the player's action by "the ability's controller already took that action this turn", and the limit follows the player.
+- **Repair:** A: the count is kept by object (id and when it entered), as for "triggers only once each turn"; zones-06 changes. B: none.
+- **My view:** A, not firmly: 603.2h speaks of "this ability", and by 400.7 the returned permanent's is another one.
+
+### D-13: "if that spell would be put into a graveyard, exile it instead" and a spell returned to its owner's hand
+- **Setup:** You cast a card from your graveyard with a permission that says "If that spell would be put into your graveyard, exile it instead."
+- **Steps:** Opp returns the spell to its owner's hand while it is on the stack.
+- **Question:** Where is the card?
+- **Engine (since the costs repair):** your hand. **The sweep expected:** exile. No blind second opinion yet.
+- **Readings:** A (hand): the replacement names only the graveyard (614.1a); flashback, aftermath and jump-start are different, as they say "anywhere else" (702.34a, 702.127a, 702.133a). B (exile).
+- **Repair:** A: none. B: these permissions join the "anywhere else" list.
+- **My view:** A.
+
+### D-14: a "can't be made to sacrifice" permanent and an opponent's optional sacrifice
+- **Setup:** You: Sigarda, Host of Herons. Opp's ability on You: "unless you sacrifice a permanent" or "you may sacrifice a permanent".
+- **Question:** May You choose to sacrifice?
+- **Engine:** no: the option isn't offered. No second opinion yet; the repair's author was unsure of the rule.
+- **Readings:** A (no): the opponent's ability would cause the sacrifice, and "can't" beats "may" (101.2). B (yes): only being made to is stopped.
+- **Repair:** A: none. B: the option is offered where the player chooses.
+- **My view:** A: the words are "can't cause you to sacrifice", with nothing about choosing.
+
 ## Thirty undisputed scenes, picked at random (seed 20261226)
 
 The engine agrees with all of these expectations. They are here so that the judging itself can be checked.

@@ -181,20 +181,24 @@ play({
     adv(s, 'main2'); s.settle(); s.show('after damage'); lives(s); adv(s, 'end'); s.show('end step'); s.settle(); s.show('end'); zone(s, 'graveyard'); zone(s, 'battlefield');
   },
   'R3-119': () => {
-    const s = new Stage('R3-119', [{ battlefield: ['Klauth, Unrivaled Ancient', 'Moltensteel Dragon'], hand: ['Ancient Copper Dragon'] }, {}]);
+    const board = (title: string, quiet = false) => {
+    const s = new Stage(title, [{ battlefield: ['Klauth, Unrivaled Ancient', 'Moltensteel Dragon'], hand: ['Ancient Copper Dragon'] }, {}]);
     const kl = bf(s, 'Klauth, Unrivaled Ancient'), md = bf(s, 'Moltensteel Dragon');
     order(s); s.abilities(md);
     s.will(/colou?r|mana|combination/i, (q) => { s.note(`mana question: ${q.kind} ${q.text} ${JSON.stringify(q.options ?? q.parts?.map((x) => x.label) ?? '')}`); if (q.kind === 'choose_option') return q.options.findIndex((o) => /\{R\}|red/i.test(o)); if (q.kind === 'divide') return q.parts.map((x) => (/\{R\}|red/i.test(x.label) ? q.total : 0)); return true; }, 0, true);
-    let pays = 0;
-    s.will(/pay 2 life/i, true, 0); s.will(/pay 2 life/i, true, 0); s.will(/pay 2 life/i, false, 0); s.will(/pay 2 life/i, true, 0);
-    s.act({ kind: 'advance', seat: 0, until: 'declare_attackers', attackers: [{ iid: kl, defender: 1 }, { iid: md, defender: 1 }] }, 'attacks with Klauth and Moltensteel Dragon'); s.replies(); s.show('Klauth trigger');
+    s.will(/pay 2 life/i, true, 0); s.will(/pay 2 life/i, true, 0); const show = (t: string) => { if (!quiet) s.show(t); };
+    s.act({ kind: 'advance', seat: 0, until: 'declare_attackers', attackers: [{ iid: kl, defender: 1 }, { iid: md, defender: 1 }] }, 'attacks with Klauth and Moltensteel Dragon'); s.replies(); show('Klauth trigger');
     const ix = abil(s, md, /pump|power/);
-    s.use(md, ix, 0, { pay: [], hold: false }); s.use(md, ix, 0, { pay: [] }); s.show('two activations on the stack'); lives(s);
-    s.resolveTop(); s.resolveTop(); s.show('both pumps resolved'); chars(s, md);
-    s.resolveTop(); s.show('Klauth trigger resolved'); s.note(`step ${s.t.step}`);
-    s.note('third activation: first answer the life question with no (use the mana)');
-    const ok = s.use(md, ix, 0, { pay: [] }); s.show(`after third try (accepted=${ok})`); lives(s);
-    if (s.snap.stack.items.length === 0) { s.note('try again, paying life'); s.use(md, ix, 0, { pay: [] }); }
+    s.use(md, ix, 0, { pay: [], hold: false }); s.use(md, ix, 0, { pay: [] }); show('two activations on the stack'); lives(s);
+    s.resolveTop(); s.resolveTop(); show('both pumps resolved'); chars(s, md);
+    s.resolveTop(); show('Klauth trigger resolved'); s.note(`step ${s.t.step}`);
+    return { s, md, ix };
+    };
+    { const { s, md, ix } = board('R3-119 (probe: the third activation with Klauth’s mana, on its own stage)', true);
+      s.note('third activation: answer the life question with no (use the mana)'); s.will(/pay 2 life/i, false, 0);
+      const ok = s.use(md, ix, 0, { pay: [] }); s.show(`after third try (accepted=${ok})`); lives(s); }
+    const { s, md, ix } = board('R3-119');
+    s.will(/pay 2 life/i, true, 0); s.use(md, ix, 0, { pay: [] }); s.show('third activation, life paid'); lives(s);
     s.resolveTop(); s.show('third pump'); chars(s, md);
     deals(s); adv(s, 'main2'); s.settle(); s.show('main 2'); lives(s);
     const cd = s.findAny('Ancient Copper Dragon', 0); s.put(cd, 0, {}, { pay: [] }); s.settle(); s.show('Ancient Copper Dragon cast'); s.note(`zone ${s.zoneOf(cd)}`);

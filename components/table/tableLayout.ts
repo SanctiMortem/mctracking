@@ -6,6 +6,7 @@
  */
 import type { TableState } from '@/game';
 
+import { rootHost } from './attachments';
 import { CARD_RATIO } from './BoardCard';
 import { arrangeField, type Field, type FieldView, frame, PEEK, PHONE_VIEW } from './fieldLayout';
 import { CARD_H, CARD_W, MAT_H, MAT_W } from './tableSizes';
@@ -119,7 +120,7 @@ export function handArc(n: number, cardW: number, cardH: number): { slots: ArcSl
  */
 export function cardsBox(state: TableState, mats: MatRect[], iids: string[], view: FieldView = PHONE_VIEW, fields?: Map<number, Field>): Box | null {
   let x0 = Infinity; let y0 = Infinity; let x1 = -Infinity; let y1 = -Infinity;
-  const ids = new Set(iids.map((id) => state.cards[id]?.attachedTo ?? id));
+  const ids = new Set(iids.map((id) => rootHost(state, id)));
   for (const m of mats) {
     const field = fields?.get(m.seat) ?? arrangeField(state, m, view);
     for (const [id, s] of field.spots) {

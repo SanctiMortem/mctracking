@@ -21,7 +21,7 @@ import { keywordEntryEvents } from './keywordAbilities';
 import { FACE_DOWN_COPY_DEF, faceDownTypeLine, publicName } from '@/game/faceDown';
 import { apply } from '@/game/core';
 import type { CardDef, CastInfo, SeatId, TableEvent, TableState } from '@/game/types';
-import type { Amount, CardBehaviour, Effect, ObjectSpec, ReplacementEffect, TokenSpec, Who } from '../behaviour/types';
+import type { Amount, CardBehaviour, Condition, Effect, ObjectSpec, ReplacementEffect, TokenSpec, Who } from '../behaviour/types';
 import type { Continuous, OverlayEvent } from '../state/overlay';
 import { choiceOptions, optionSaid, type Answer, type Question } from '../stack/resolve';
 import { charsFor, type Chars } from './characteristics';
@@ -32,12 +32,14 @@ import { drawInsteadOf, drawQuestion, insteadEvents, revealTo, type DrawInstead 
 import { defaultRng, shuffled, type Rng } from '@/game/actions';
 import { tableIf, type BehaviourOf, type EngineView } from './run';
 import { stepOf as instructionOf } from '../stack/parts';
-import { liveReplacements, liveStatics, covers, switchedOn, type ActiveReplacement } from './statics';
+import { discardToEnter, plainToken } from './replaceTable';
+import { liveReplacements, liveStatics, standingReplacements, covers, switchedOn, type ActiveReplacement } from './statics';
 import { enchantSpec } from './catalog';
 import { tick } from './budget';
 import { mattersFor } from '../stack/matters';
 import { specWords } from '../stack/words';
-import { askKey, eventOf, colourAsk, word } from '../stack/ask';
+import { askKey, eventOf, colourAsk, word, type Ask } from '../stack/ask';
+import type { ShieldCounters } from './shieldCounters';
 import { permanentQualities, playerQualities, qualityHit, qualityWords, sourceOf } from './protection';
 import { predefinedTokenDef, tokenTypeLine } from './tokens';
 import { eventsForMinted } from './minted';
@@ -49,8 +51,19 @@ import { cantPayLife, countersBarred, drawCap, playerCountersBarred, permanentCa
 export function drawInstead(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId): DrawInstead | null {
   const mine = liveReplacements(view, behaviourOf).filter((r) => r.effect.kind === 'instead' && 'on' in r.effect.event && r.effect.event.on === 'draws' && whoCovers((r.effect.event as { who?: string }).who, seat, r.controller));
   const r = mine.length === 1 ? mine[0] : null;
-  if (r?.effect.kind !== 'instead' || r.controller !== seat || (r.effect.event as { exceptFirstInDrawStep?: boolean }).exceptFirstInDrawStep || drawCap(view, behaviourOf, seat)) return null;
+  if (r?.effect.kind !== 'instead' || r.controller !== seat || (r.effect.event as { exceptFirstInDrawStep?: boolean }).exceptFirstInDrawStep || drawCap(view, behaviourOf, seat) || dredgers(view.table, behaviourOf, seat).length) return null;
   return drawInsteadOf(nameOf(view.table, r.sourceIid), r.effect.effects, !!r.effect.optional);
+}
+
+/** 702.52a: the cards with dredge in this player's graveyard, with at least that many cards in the library to mill (702.52b). */
+function dredgers(table: TableState, behaviourOf: BehaviourOf, seat: SeatId): { iid: string; n: number }[] {
+  const zones = table.players[seat]?.zones;
+  return (zones?.graveyard ?? []).flatMap((iid) => {
+    const c = table.cards[iid];
+    const k = c && behaviourOf(defIdOf(c))?.faces[0]?.abilities.find((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'dredge');
+    const n = k?.kind === 'keyword' ? Number(k.param) : 0;
+    return n > 0 && zones!.library.length >= n ? [{ iid, n }] : [];
+  });
 }
 
 export interface ReplaceCtx {
@@ -85,6 +98,8 @@ export interface ReplaceCtx {
    * choice would deal damage to you, prevent it"): the caller ends each (`effect_used`) and deals what it reflects.
    */
   used?: UsedShield[];
+  /** The shield counters (122.1c) on a permanent as this damage would be dealt; without it they do nothing here. */
+  shieldCounters?: (iid: string) => ShieldCounters;
   /**
    * 615.7: what each numbered shield may prevent of the damage worked out now, by `seq`, when the shielded player
    * split the shield between sources dealing damage at the same time (combat damage).
@@ -106,6 +121,11 @@ export interface UsedShield {
 }
 
 const nameOf = (t: TableState, iid: string) => publicName(t, iid);
+/** 616.1: the words for effects a player chooses between: the card each comes from, and whose it is when two of them share a name. */
+const sourceLabels = (t: TableState, rs: { sourceIid: string; controller: SeatId }[]) => rs.map((r) => {
+  const name = nameOf(t, r.sourceIid), alike = rs.filter((x) => nameOf(t, x.sourceIid) === name);
+  return `${name}${alike.length > 1 ? ` (${t.players[r.controller]?.name})` : ''}`;
+});
 
 /** Seats a replacement's `who` covers, from its controller's point of view. */
 function whoCovers(who: string | undefined, seat: SeatId, controller: SeatId): boolean {
@@ -205,6 +225,96 @@ function ordered(n: number, steps: Step[], seat: SeatId, what: string, prefer: '
   return v;
 }
 
+/**
+ * The rest of a replacement effect, for what the events here can't say (614.6): done right after the event it changed,
+ * outside the stack, by the effect's controller (as what follows a prevention, 615.5). Nobody to do it: said.
+ */
+function afterwards(ctx: ReplaceCtx, r: ActiveReplacement, effects: Effect[], about: { amount: number; iid?: string; seat?: SeatId }, what = 'what it replaces did not happen') {
+  if (!effects.length) return;
+  const sourceName = nameOf(ctx.view.table, r.sourceIid);
+  if (ctx.overlayOut) ctx.overlayOut.push({ type: 'then_add', then: { effects, instead: true, controller: r.controller, source: r.sourceIid || null, sourceName, ...about } });
+  else ctx.notes.push(`${sourceName}: ${what}; do the rest of that effect by hand (${effects.map((y) => y.kind.replace(/_/g, ' ')).join(', ')})`);
+}
+
+type Counted = 'gains_life' | 'loses_life' | 'mills';
+const AS_EFFECT: Record<Counted, Effect['kind']> = { gains_life: 'gain_life', loses_life: 'lose_life', mills: 'mill' };
+/**
+ * A player gaining life, losing life or milling, as the replacement effects in play change it (614.1a): "that much plus
+ * 1", "twice that many", "loses that much life instead", or something else altogether (null: it doesn't happen). Each
+ * applies once (614.5), what still applies is looked at again after each (616.1f), and the order is that player's to
+ * choose whenever it matters (616.1).
+ */
+export function replaceNumber(on: Counted, seat: SeatId, n: number, reps: ActiveReplacement[], ctx: ReplaceCtx, view = ctx.view): { on: Counted; n: number } | null {
+  const { table, overlay } = view;
+  const who = table.players[seat]?.name ?? 'that player';
+  let left = reps;
+  /** `step`: more or less of the same; `to`: another of these events; neither: something else. */
+  interface One { r: ActiveReplacement; label: string; step?: Step; to?: { on: Counted; of: (n: number) => number | null } }
+  const read = (r: ActiveReplacement): One[] => {
+    const e = r.effect, label = nameOf(table, r.sourceIid);
+    if (e.kind === 'multiply') {
+      if (e.what !== (on === 'gains_life' ? 'life_gain' : on === 'loses_life' ? 'life_loss' : null) || !whoCovers(e.who ?? 'you', seat, r.controller)) return [];
+      if (e.during && (e.during === 'your_turn') !== (table.activeSeat === r.controller)) return [];
+      const step = stepOf(r as TokenChange, table);
+      return [{ r, label: step.label, step }];
+    }
+    if (e.kind !== 'instead' || !('on' in e.event) || e.event.on !== on || !whoCovers(e.event.who, seat, r.controller)) return [];
+    const x = e.effects.length === 1 ? e.effects[0] : null;
+    const same = x && (Object.keys(AS_EFFECT) as Counted[]).find((k) => AS_EFFECT[k] === x.kind);
+    const theirs = x && 'who' in x && (x.who === 'that_player' || (x.who === 'you' && r.controller === seat));
+    const of = (k: number) => (x && 'amount' in x ? evalAmount(x.amount as Amount, { table, overlay, controller: r.controller, sourceIid: r.sourceIid, context: { amount: k, player: seat }, infoOf: charsFor(view, ctx.behaviourOf) }) : null);
+    if (!same || !theirs || of(1) === null) return [{ r, label }];
+    return [{ r, label, ...(same === on && !e.optional ? { step: { label, id: r.sourceIid, apply: (k: number) => (k > 0 ? of(k) ?? k : k) } } : { to: { on: same, of } }) }];
+  };
+  for (;;) {
+    tick('replacement effects');
+    const all = n > 0 ? left.flatMap(read) : [];
+    if (!all.length) return { on, n };
+    const what = on === 'mills' ? `milling ${n} card${n === 1 ? '' : 's'}` : `${n} life`;
+    if (all.every((x) => x.step)) {
+      const got = ordered(n, all.map((x) => x.step!), seat, what, on === 'gains_life' ? 'max' : 'min', ctx, on === 'mills' ? 'mill' : undefined);
+      if (on === 'mills' && got !== n) ctx.notes.push(`${all.map((x) => x.label).join(', ')}: ${who} mills ${got} instead of ${n} (614.1a)`);
+      return { on, n: got };
+    }
+    // (The ones that change what happens first: the plain answer for the player it happens to.)
+    const options = [...all.filter((x) => !x.step), ...all.filter((x) => x.step)];
+    let pick = options[0];
+    if (options.length > 1) {
+      const a = ctx.choose?.({ kind: 'choose_option', seat, options: options.map((x) => x.label), text: `${who}: ${what} — several effects change it; which applies first? (616.1)`, ask: askKey('severalReplace', { what: eventOf(what) }) });
+      if (typeof a === 'number' && options[a]) pick = options[a];
+      else ctx.notes.push(`${options.map((x) => x.label).join(', ')}: each would change ${who}'s ${what}; ${pick.label} was applied first — ${who} chooses (616.1)`);
+    }
+    left = left.filter((r) => r !== pick.r);
+    const e = pick.r.effect;
+    if (e.kind === 'instead' && e.optional) {
+      const a = ctx.choose?.({ kind: 'may', seat: pick.r.controller, text: `${table.players[pick.r.controller]?.name}: ${who}, ${what} — ${pick.label}: replace that? (614.1a)`, ask: askKey('numberMay', { player: who, what: eventOf(what), source: pick.label }) });
+      if (a === undefined) ctx.notes.push(`${pick.label}: ${table.players[pick.r.controller]?.name} may replace ${who}'s ${what}; do it by hand`);
+      if (a !== true) continue;
+    }
+    if (pick.step) n = pick.step.apply(n);
+    else if (pick.to) {
+      const k = Math.max(0, pick.to.of(n) ?? n);
+      ctx.notes.push(`${pick.label}: ${who} ${{ gains_life: 'gains', loses_life: 'loses', mills: 'mills' }[pick.to.on]} ${k}${pick.to.on === 'mills' ? '' : ' life'} instead (${what}; 614.1a)`);
+      n = k;
+      on = pick.to.on;
+    } else {
+      ctx.notes.push(`${pick.label}: replaces ${who}'s ${what} (614.6)`);
+      if (e.kind === 'instead') afterwards(ctx, pick.r, e.effects, { amount: n, seat });
+      return null;
+    }
+  }
+}
+
+/** How many cards this player mills when told to mill `n` (701.17c: "the cards milled this way" are all of them), or null when something else happens instead. */
+export function millCount(seat: SeatId, n: number, ctx: ReplaceCtx): number | null {
+  const reps = liveReplacements(ctx.view, ctx.behaviourOf).filter((r) => r.effect.kind === 'instead' && 'on' in r.effect.event && r.effect.event.on === 'mills');
+  if (!reps.length || n <= 0) return n;
+  // (Something else than milling some number: left to the event itself, which asks and does it.)
+  if (reps.some((r) => r.effect.kind === 'instead' && (r.effect.optional || r.effect.effects.length !== 1 || r.effect.effects[0].kind !== 'mill'))) return null;
+  const got = replaceNumber('mills', seat, n, reps, ctx);
+  return got?.on === 'mills' ? got.n : null;
+}
+
 const multiplies = (rs: ActiveReplacement[], what: string) =>
   rs.filter((r): r is ActiveReplacement & { effect: Extract<ReplacementEffect, { kind: 'multiply' }> } => r.effect.kind === 'multiply' && r.effect.what === what);
 
@@ -223,7 +333,7 @@ const COLOR_LETTER: Record<string, string> = { white: 'W', blue: 'U', black: 'B'
  * counters or attacking: the creation says more than what the token is).
  */
 function tokenDefOf(t: TokenSpec): CardDef | null {
-  if (t.copyOf || t.sizeAmount !== undefined || t.counters?.length || t.attacking || t.power === 'X' || t.toughness === 'X') return null;
+  if (!plainToken(t)) return null;
   const pre = !t.power && predefinedTokenDef(t.name);
   return pre || customTokenDef({
     name: t.name, power: t.power ?? null, toughness: t.toughness ?? null,
@@ -405,7 +515,7 @@ export function eventsAsReplaced(events: TableEvent[], overlayEvents: OverlayEve
 /** Whether something in play changes life gained or lost ("twice that much instead"): only then a resolution has to work out what its own life changes came to. */
 export function lifeReplaced(view: EngineView, behaviourOf: BehaviourOf): boolean {
   const reps = liveReplacements(view, behaviourOf);
-  return multiplies(reps, 'life_gain').length > 0 || multiplies(reps, 'life_loss').length > 0;
+  return reps.some((r) => (r.effect.kind === 'multiply' ? r.effect.what === 'life_gain' || r.effect.what === 'life_loss' : r.effect.kind === 'instead' && 'on' in r.effect.event && (r.effect.event.on === 'gains_life' || r.effect.event.on === 'loses_life')));
 }
 
 /** Could this event change which permanents are on the battlefield, or who controls them? */
@@ -435,7 +545,8 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
     chars = charsFor(now, ctx.behaviourOf);
   }
   const nextInstruction = (e: TableEvent) => {
-    const n = instructionOf(e);
+    // (608.2n: the spell's own card goes to the graveyard as the last step, after every instruction.)
+    const n = e.type === 'move' && e.resolved && !e.cast && e.to !== 'battlefield' ? Infinity : instructionOf(e);
     if (n === undefined || n === step) return;
     step = n;
     const over = overlayFor(n), moved = out.slice(seen).some((x) => changesBoard(x, now.table));
@@ -558,16 +669,15 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
         // "Can't have -1/-1 counters put on it", "counters can't be put on creatures": they aren't put (614.17), whatever
         // would put them: an effect, proliferate, damage from infect or wither, entering with them.
         if (barCounters(e)) break;
-        // 122.1c, 122.1j: counters with a rule of their own that the engine doesn't run: said, never silent.
-        if (e.kind === 'shield') ctx.notes.push(`${nameOf(table, e.iid)} got a shield counter: the engine doesn't apply it — if an effect would destroy it or damage would be dealt to it, remove one shield counter instead, by hand (122.1c)`);
+        // 122.1j: a counter with a rule of its own that the engine doesn't run: said, never silent.
         if (e.kind === 'hone') ctx.notes.push(`${nameOf(table, e.iid)} got a hone counter: the creature it is attached to gets +1/+0 for each one — the engine doesn't count it, keep it in mind (122.1j)`);
         // 122.6a, 614.12: counters it enters with, in the same event that puts it there: judged as it will be on the battlefield, those counters on it.
         const entering = !chars(e.iid) && out.some((x) => x.type === 'token_create' || x.type === 'copy' || (x.type === 'move' && x.to === 'battlefield' && x.iids.includes(e.iid)));
         const target = entering ? charsFor({ ...ctx.view, table: tableIf(table, [...out, e], ctx.view.overlay, ctx.view.overlay.memory, ctx.behaviourOf) }, ctx.behaviourOf)(e.iid) : chars(e.iid);
         const steps = multiplies(reps, 'counters')
           .filter((r) => !r.effect.counter || r.effect.counter === e.kind)
-          // "If an effect would put counters": not the ones put as a cost (a loyalty ability's +N, 606.4).
-          .filter((r) => !(e.cost && r.effect.effectOnly))
+          // "If an effect would put counters": not the ones put as a cost (a loyalty ability's +N, 606.4) or by a turn-based action (a Saga's, 715.3c, 703.4f).
+          .filter((r) => !((e.cost || e.turnBased) && r.effect.effectOnly))
           .filter((r) => {
             if (!target) return false;
             // "… on you" (counters a player gets: poison, energy) is not about permanents.
@@ -605,13 +715,9 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
         break;
       }
       case 'life': {
-        const what = e.delta > 0 ? 'life_gain' : 'life_loss';
-        const steps = multiplies(reps, what)
-          .filter((r) => whoCovers(r.effect.who ?? 'you', e.seat, r.controller))
-          .filter((r) => !r.effect.during || (r.effect.during === 'your_turn' ? table.activeSeat === r.controller : table.activeSeat !== r.controller))
-          .map((r) => stepOf(r, now.table));
-        const n = ordered(Math.abs(e.delta), steps, e.seat, `${Math.abs(e.delta)} life`, e.delta > 0 ? 'max' : 'min', ctx);
-        out.push({ ...e, delta: e.delta > 0 ? n : -n });
+        if (!e.delta) { out.push(e); break; }
+        const got = replaceNumber(e.delta > 0 ? 'gains_life' : 'loses_life', e.seat, Math.abs(e.delta), reps, ctx, now);
+        if (got) out.push({ ...e, delta: got.on === 'gains_life' ? got.n : -got.n });
         break;
       }
       case 'move': {
@@ -634,7 +740,7 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
           // 702.35a: madness: discarded, it is exiled instead. When another effect would exile it too, the discarding player would choose (616.1). That choice
           // is skipped here, and may be skipped anywhere, only because one order gives the chooser everything the other does: with madness first
           // casting is still a "may", and a card not cast then meets the other effect on its way to the graveyard. A likely answer is not enough.
-          const to = discarded && hasMadness(iid, ctx) ? 'exile' : destination(iid, e.to === 'battlefield' && !e.faceDown && !e.cast?.faceDown ? entersInstead(iid, ctx, first) : e.to, ctx, reps, after, e.asked);
+          const to = discarded && hasMadness(iid, ctx) ? 'exile' : destination(iid, e.to === 'battlefield' && !e.faceDown && !e.cast?.faceDown ? entersInstead(iid, ctx, first) : e.to, ctx, reps, after, e.asked, !!e.resolved);
           moved.push({ ...e, iids: [iid], to, ...(discarded && to !== 'graveyard' ? { discarded: true as const } : {}), ...(e.positions ? { positions: [e.positions[e.iids.indexOf(iid)]] } : {}), ...(to === 'library' ? {} : { where: undefined }), ...(to === 'library' && e.to !== 'library' ? { shuffled: true as const } : {}) });
         }
         // Keep one event when nothing changed, so the log reads the same.
@@ -645,28 +751,39 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
         break;
       }
       case 'mill': {
-        // "If an opponent would mill one or more cards, they mill that many plus four instead" (614.1a): each once (614.5).
-        let count = e.count;
-        for (const r of reps) {
-          const x = r.effect;
-          if (count <= 0 || x.kind !== 'instead' || !('on' in x.event) || x.event.on !== 'mills' || !whoCovers((x.event as { who?: string }).who, e.seat, r.controller)) continue;
-          const m = x.effects.length === 1 && x.effects[0].kind === 'mill' && ['that_player', 'you'].includes(String(x.effects[0].who)) ? x.effects[0] : null;
-          const terms = m ? (typeof m.amount === 'number' ? [m.amount] : (m.amount as { sum?: unknown[] }).sum ?? [m.amount]) : [];
-          const n = terms.reduce<number | null>((t, a) => (t === null ? null : typeof a === 'number' ? t + a : (a as { ref?: string })?.ref === 'that_much' ? t + count : null), 0);
-          if (!m || n === null || (m.who === 'you' && r.controller !== e.seat)) { ctx.notes.push(`${nameOf(table, r.sourceIid)}: replaces ${table.players[e.seat]?.name}'s milling of ${count} — do it by hand`); continue; }
-          ctx.notes.push(`${nameOf(table, r.sourceIid)}: ${table.players[e.seat]?.name} mills ${n} instead of ${count} (614.1a)`);
-          count = n;
-        }
+        // "They mill that many plus four / twice that many instead" (614.1a): each once (614.5), in the order that player picks (616.1).
+        const got = e.asked || e.count <= 0 ? { on: 'mills' as const, n: e.count } : replaceNumber('mills', e.seat, e.count, reps, ctx, now);
+        if (!got) break;
+        if (got.on !== 'mills') { out.push({ type: 'life', seat: e.seat, delta: got.on === 'gains_life' ? got.n : -got.n }); break; }
+        const count = got.n;
         const lib = (table.players[e.seat]?.zones.library ?? []).slice(0, Math.max(0, count));
-        const dest = lib.map((iid) => destination(iid, 'graveyard', ctx, reps));
+        const after: TableEvent[] = [];
+        const dest = lib.map((iid) => destination(iid, 'graveyard', ctx, reps, after));
         if (dest.every((d) => d === 'graveyard')) { out.push(count === e.count ? e : { ...e, count }); break; }
         lib.forEach((iid, k) => out.push({ type: 'move', seat: e.seat, iids: [iid], to: dest[k] }));
+        out.push(...after);
         break;
       }
       case 'draw': {
+        const nameSeat = (seat: SeatId) => table.players[seat]?.name ?? 'A player';
+        /** "Can't draw more than one card each turn" (101.2): how many more `seat` can draw. */
+        const room = (seat: SeatId): number => {
+          if (!drawCap(now, ctx.behaviourOf, seat)) return Infinity;
+          const mem = ctx.view.overlay.memory?.turn === table.turn ? ctx.view.overlay.memory : undefined;
+          return Math.max(0, 1 - (mem?.events ?? []).filter((m) => m.kind === 'draws' && m.seat === seat).length - (drawnHere.get(seat) ?? 0));
+        };
+        /** The rest of a draw a rule doesn't allow doesn't happen. */
+        const capped = (seat: SeatId, n: number): number => {
+          const allowed = Math.min(n, room(seat));
+          if (allowed < n) ctx.notes.push(`${nameSeat(seat)} can't draw more than one card this turn (${ruleSource(now, drawCap(now, ctx.behaviourOf, seat)!)})`);
+          return allowed;
+        };
         // 903.9b: a draw puts the top card of the library into the hand (121.1), so a commander lying there may go to the
         // command zone instead; that draw is replaced (no other card is drawn for it). Only its owner is asked.
-        const pushDraw = (d: Extract<TableEvent, { type: 'draw' }>) => {
+        const pushDraw = (d0: Extract<TableEvent, { type: 'draw' }>) => {
+          const d = { ...d0, count: capped(d0.seat, d0.count) };
+          if (d.count <= 0) return;
+          drawnHere.set(d.seat, (drawnHere.get(d.seat) ?? 0) + d.count);
           const top = (table.players[d.seat]?.zones.library ?? []).slice(0, Math.max(0, d.count));
           if (!top.some((iid) => table.cards[iid]?.commander && table.cards[iid].owner === d.seat)) { out.push(d); return; }
           let run = 0;
@@ -679,86 +796,134 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
           if (run) parts.push({ ...d, count: run });
           out.push(...parts);
         };
-        // "Can't draw more than one card each turn" (101.2: the rest of the draw doesn't happen).
-        const cap = e.count > 0 ? drawCap(now, ctx.behaviourOf, e.seat) : null;
-        if (cap) {
-          const mem = ctx.view.overlay.memory?.turn === table.turn ? ctx.view.overlay.memory : undefined;
-          const before = (mem?.events ?? []).filter((m) => m.kind === 'draws' && m.seat === e.seat).length + (drawnHere.get(e.seat) ?? 0);
-          const allowed = Math.max(0, Math.min(e.count, 1 - before));
-          drawnHere.set(e.seat, (drawnHere.get(e.seat) ?? 0) + allowed);
-          if (allowed < e.count) ctx.notes.push(`${table.players[e.seat]?.name} can't draw more than one card this turn (${ruleSource(now, cap)})`);
-          if (allowed > 0) pushDraw({ ...e, count: allowed });
-          break;
-        }
-        // "If you would draw a card (except the first one in your draw step), draw two instead."; "if an opponent
-        // would draw a card, instead you draw a card"; ones the engine leaves by hand. Each applies once (614.5).
         type DrawRep = ActiveReplacement & { effect: Extract<ReplacementEffect, { kind: 'instead' }> };
-        let rest = reps.filter((x): x is DrawRep => x.effect.kind === 'instead' && 'on' in x.effect.event && x.effect.event.on === 'draws' && whoCovers(x.effect.event.who, e.seat, x.controller));
-        if (!rest.length) { pushDraw(e); break; }
+        const onDraws = (x: ActiveReplacement): x is DrawRep => x.effect.kind === 'instead' && 'on' in x.effect.event && x.effect.event.on === 'draws';
+        const exceptFirst = (r: DrawRep) => !!(r.effect.event as { exceptFirstInDrawStep?: boolean }).exceptFirstInDrawStep;
+        /** The effects that replace this seat's draws, without the ones already applied to them (614.5). */
+        const replacing = (all: readonly ActiveReplacement[], seat: SeatId, done: DrawRep[]): DrawRep[] => all.filter((x): x is DrawRep => onDraws(x) && whoCovers((x.effect.event as { who?: string }).who, seat, x.controller) && !done.some((d) => d.sourceIid === x.sourceIid && d.effect === x.effect));
         const drewInDrawStep = (ctx.view.overlay.memory?.events ?? []).some((m) => m.kind === 'draws' && m.seat === e.seat && m.firstInDrawStep);
         const firstHere = table.step === 'draw' && e.seat === table.activeSeat && !drewInDrawStep;
         /** "Draw N instead": how many, and who draws them (the effect's "you" is its controller). */
-        const plain = (r: DrawRep) => { const d = r.effect.effects.length === 1 ? r.effect.effects[0] : null; return d && d.kind === 'draw' && typeof d.amount === 'number' ? { n: d.amount, to: d.who === 'you' ? r.controller : e.seat } : null; };
-        const who = table.players[e.seat]?.name;
-        let count = e.count;
-        while (rest.length && count > 0) {
+        const plain = (r: DrawRep, seat: SeatId) => { const d = r.effect.effects.length === 1 ? r.effect.effects[0] : null; return d && d.kind === 'draw' && typeof d.amount === 'number' && (d.who === 'you' || d.who === 'that_player') && !r.effect.optional ? { n: d.amount, to: d.who === 'you' ? r.controller : seat } : null; };
+        const looks = (r: DrawRep) => drawInsteadOf(nameOf(table, r.sourceIid), r.effect.effects, !!r.effect.optional);
+        const boardNow = () => tableIf(table, out, ctx.view.overlay, ctx.view.overlay.memory, ctx.behaviourOf);
+        /** One draw replaced by "reveal until you reveal a [kind] …": the card it found, if any. */
+        const reveal = (src: string, seat: SeatId, { until, rest: under }: DrawInstead['ways'][number]): string | undefined => {
+          const got = revealTo(table, seat, boardNow().players[seat]?.zones.library ?? [], until);
+          if (got.unsure) { ctx.notes.push(`${src}: a revealed card can't be judged; that draw was replaced — reveal and put the cards by hand`); return undefined; }
+          const away = got.revealed.filter((x) => x !== got.hit);
+          const o = under === 'bottom_any_order' && away.length > 1 ? ctx.choose?.({ kind: 'dig', seat, cards: away, fit: [], min: 0, max: 0, to: 'none', rest: 'bottom_any_order', reveal: true, text: `${nameSeat(seat)}: order the rest for the bottom`, ask: askKey('orderBottom') }) : null;
+          const said = o && typeof o === 'object' && 'away' in o ? o.away.filter((x) => away.includes(x)) : [];
+          const order = under === 'bottom_random' ? shuffled(away, ctx.rng ?? defaultRng) : [...said, ...away.filter((x) => !said.includes(x))];
+          out.push(...insteadEvents(seat, got.revealed, got.hit, order, under === 'bottom_random' && away.length > 1, got.hit && destination(got.hit, 'hand', ctx, reps) === 'command' ? 'command' : 'hand'));
+          if (!got.hit) ctx.notes.push(`${src}: ${nameSeat(seat)} revealed the whole library and found ${specWords(until).replace(/^an? /, 'no ')}`);
+          return got.hit;
+        };
+        /**
+         * 121.2: one draw by itself, with everything that may replace it as the draws before it left the table (614.11a):
+         * an effect with a condition ("while your library has no cards in it"), dredge (702.52a), "draw two instead" (each
+         * of the two is then a draw of its own, 616.1g), and what does something else.
+         */
+        const one = (seat: SeatId, done: DrawRep[], first: boolean, left: number): void => {
           tick('replacement effects');
-          let pick = rest[0];
-          // 616.1: when the order matters (not only "draw N instead" for the same player), the player drawing chooses.
-          if (rest.length > 1 && rest.some((r) => plain(r)?.to !== e.seat)) {
-            const options = rest.map((r) => nameOf(table, r.sourceIid));
-            const a = ctx.choose?.({ kind: 'choose_option', seat: e.seat, options, text: `${who}: you would draw ${count} card${count === 1 ? '' : 's'} — several effects replace that; which applies first? (616.1)`, ask: askKey('drawOrder', { n: count }) });
-            if (typeof a === 'number' && rest[a]) pick = rest[a];
-            else ctx.notes.push(`${options.join(', ')}: each replaces ${who}'s draw; ${options[0]} was applied first — ${who} chooses (616.1)`);
+          const board = boardNow(), here = { ...ctx.view, overlay: now.overlay, table: board };
+          if (room(seat) <= 0) { capped(seat, 1); return; }
+          const rs = replacing(liveReplacements(here, ctx.behaviourOf), seat, done).filter((r) => !(first && exceptFirst(r)));
+          const yard = e.asked ? [] : dredgers(board, ctx.behaviourOf, seat);
+          const ways: { label: string; must: boolean; go: () => void }[] = [
+            ...rs.map((r, k) => ({ label: sourceLabels(table, rs)[k], must: !r.effect.optional, go: () => {
+              const p = plain(r, seat), l = looks(r);
+              if (p) { for (let k = 0; k < p.n; k++) one(p.to, [...done, r], false, p.n - k); return; }
+              if (l) {
+                const { q, means } = drawQuestion({ ...l, optional: false }, seat, nameSeat(seat), 1), a = l.ways.length > 1 ? ctx.choose?.(q) : 0;
+                reveal(l.source, seat, l.ways[(typeof a === 'number' ? means[a] : 0) as number] ?? l.ways[0]);
+                return;
+              }
+              afterwards(ctx, r, r.effect.effects, { amount: 1, seat });
+            } })),
+            ...yard.map((d) => ({ label: `${nameOf(table, d.iid)} (dredge ${d.n})`, must: false, go: () => {
+              out.push(...replaceEvents([{ type: 'mill', seat, count: d.n }], { ...ctx, view: here }), { type: 'move', seat, iids: [d.iid], to: destination(d.iid, 'hand', ctx, reps) });
+              ctx.notes.push(`${nameSeat(seat)} dredged ${nameOf(table, d.iid)}: ${d.n} cards milled instead of a draw (702.52a)`);
+            } })),
+          ];
+          const draw = () => pushDraw({ ...e, seat, count: 1 });
+          if (!ways.length) return draw();
+          const must = ways.some((w) => w.must);
+          if (ways.length === 1 && must) return ways[0].go();
+          const more = left > 1 ? ` (${left} still to draw)` : '';
+          if (ways.length === 1) {
+            const a = ctx.choose?.({ kind: 'may', seat, text: `${nameSeat(seat)}: you would draw a card${more} — ${ways[0].label} instead?`, ask: askKey(left > 1 ? 'drawOrThisOf' : 'drawOrThis', { what: ways[0].label, n: left }) });
+            if (a === undefined) ctx.notes.push(`${ways[0].label}: ${nameSeat(seat)} could have used it instead of drawing — do that by hand`);
+            return a === true ? ways[0].go() : draw();
           }
-          rest = rest.filter((r) => r !== pick);
-          const exempt = (pick.effect.event as { exceptFirstInDrawStep?: boolean }).exceptFirstInDrawStep && firstHere ? 1 : 0;
-          const draws = plain(pick);
-          const src = nameOf(table, pick.sourceIid);
-          if (draws && draws.to === e.seat) count = exempt + (count - exempt) * draws.n;
-          else if (draws) {
-            // Another player draws instead (614.6): the one who would have drawn doesn't, even from an empty library (614.11).
-            if ((count - exempt) * draws.n > 0) out.push({ type: 'draw', seat: draws.to, count: (count - exempt) * draws.n });
-            count = exempt;
-          } else if (count > exempt && drawInsteadOf(src, pick.effect.effects, !!pick.effect.optional) && ctx.choose) {
-            // 121.2, 614.11a: one draw at a time, each replaced (or not) before the next.
-            const d = drawInsteadOf(src, pick.effect.effects, !!pick.effect.optional)!;
-            if (e.asked) continue;
-            const others = rest.length > 0;
-            let kept = 0;
-            /** What was drawn or found so far, by name: said with each question (the hand on the table doesn't show it yet). */
-            const so: string[] = [];
-            const next = () => { const x = (tableIf(table, out, ctx.view.overlay, ctx.view.overlay.memory, ctx.behaviourOf).players[e.seat]?.zones.library ?? [])[kept]; if (x) so.push(nameOf(table, x)); };
-            if (exempt) { next(); if (others) kept = exempt; else pushDraw({ ...e, count: exempt }); }
-            for (let left = count - exempt; left > 0; left--) {
-              tick('replacement effects');
-              const { q, means } = drawQuestion(d, e.seat, who ?? 'A player', left);
-              const a = ctx.choose(so.length ? { ...q, drawn: [...so] } : q), way = typeof a === 'number' ? means[a] : undefined;
-              const plainly = way === undefined || way === 'draw' ? 1 : way === 'all' ? left : 0;
-              // (With another replacement effect still to apply, the draws kept go on to it together.)
-              if (plainly === 1) next();
-              if (plainly) { if (others) kept += plainly; else pushDraw({ ...e, count: plainly }); if (way === 'all') break; continue; }
-              const library = tableIf(table, out, ctx.view.overlay, ctx.view.overlay.memory, ctx.behaviourOf).players[e.seat]?.zones.library ?? [];
-              const { until, rest: under } = d.ways[way as number], got = revealTo(table, e.seat, library, until);
-              if (got.unsure) { ctx.notes.push(`${src}: a revealed card can't be judged; that draw was replaced — reveal and put the cards by hand`); continue; }
-              const away = got.revealed.filter((x) => x !== got.hit);
-              const o = under === 'bottom_any_order' && away.length > 1 ? ctx.choose({ kind: 'dig', seat: e.seat, cards: away, fit: [], min: 0, max: 0, to: 'none', rest: 'bottom_any_order', reveal: true, text: `${who}: order the rest for the bottom`, ask: askKey('orderBottom') }) : null;
-              const said = o && typeof o === 'object' && 'away' in o ? o.away.filter((x) => away.includes(x)) : [];
-              const order = under === 'bottom_random' ? shuffled(away, ctx.rng ?? defaultRng) : [...said, ...away.filter((x) => !said.includes(x))];
-              out.push(...insteadEvents(e.seat, got.revealed, got.hit, order, under === 'bottom_random' && away.length > 1, got.hit && destination(got.hit, 'hand', ctx, reps) === 'command' ? 'command' : 'hand'));
-              if (got.hit) so.push(nameOf(table, got.hit));
-              if (!got.hit) ctx.notes.push(`${src}: ${who} revealed the whole library and found ${specWords(until).replace(/^an? /, 'no ')}`);
+          // 616.1: the player who would draw chooses; with nothing that must apply, "draw it" is one of the choices.
+          const options = [...(must ? [] : ['Draw a card']), ...ways.map((w) => w.label)];
+          const a = ctx.choose?.({ kind: 'choose_option', seat, options, ...(must ? {} : { optionAsks: [askKey('opt.drawCard'), ...ways.map(() => null)] }), text: `${nameSeat(seat)}: you would draw a card${more} — several effects replace that; which applies first? (616.1)`, ask: askKey('drawOrder', { n: 1 }) });
+          const k = (typeof a === 'number' && options[a] !== undefined ? a : 0) - (must ? 0 : 1);
+          if (a === undefined) ctx.notes.push(`${ways.map((w) => w.label).join(', ')}: each may replace ${nameSeat(seat)}'s draw; ${k < 0 ? 'the card was drawn' : `${ways[k].label} was applied first`} — ${nameSeat(seat)} chooses (616.1)`);
+          return k < 0 ? draw() : ways[k].go();
+        };
+        /** `count` draws of `seat`; `applied`: the effects these draws already come from. */
+        const draws = (seat: SeatId, count: number, applied: DrawRep[]): void => {
+          count = capped(seat, count);
+          if (count <= 0) return;
+          let rest = replacing(reps, seat, applied);
+          const first = firstHere && seat === e.seat && !applied.length;
+          // Draw by draw, when what may replace one depends on the ones before it, or does something else than draw.
+          if ((ctx.choose || !rest.length) && (rest.some((r) => !plain(r, seat) && !looks(r)) || dredgers(table, ctx.behaviourOf, seat).length || replacing(standingReplacements(now, ctx.behaviourOf).filter((r) => r.holds !== undefined), seat, applied).length)) {
+            for (let k = 0; k < count; k++) one(seat, applied, first && k === 0, count - k);
+            return;
+          }
+          if (!rest.length) { pushDraw({ ...e, seat, count }); return; }
+          const done = [...applied];
+          // "If you would draw a card (except the first one in your draw step), draw two instead."; "if an opponent
+          // would draw a card, instead you draw a card". Each applies once (614.5).
+          while (rest.length && count > 0) {
+            tick('replacement effects');
+            let pick = rest[0];
+            // 616.1: when the order matters (not only "draw N instead" for the same player), the player drawing chooses.
+            if (rest.length > 1 && rest.some((r) => plain(r, seat)?.to !== seat)) {
+              const options = sourceLabels(table, rest);
+              const a = ctx.choose?.({ kind: 'choose_option', seat, options, text: `${nameSeat(seat)}: you would draw ${count} card${count === 1 ? '' : 's'} — several effects replace that; which applies first? (616.1)`, ask: askKey('drawOrder', { n: count }) });
+              if (typeof a === 'number' && rest[a]) pick = rest[a];
+              else ctx.notes.push(`${options.join(', ')}: each replaces ${nameSeat(seat)}'s draw; ${options[0]} was applied first — ${nameSeat(seat)} chooses (616.1)`);
             }
-            count = kept;
-          } else if (count > exempt) {
-            // One the engine can't do itself: the draw doesn't happen when it's replaced (614.6, 614.11); the rest is by hand.
-            const many = count - exempt;
-            const a = pick.effect.optional ? ctx.choose?.({ kind: 'may', seat: e.seat, text: `${who}: ${src} — replace drawing ${many} card${many === 1 ? '' : 's'} with its effect? (you then do it by hand)`, ask: askKey('drawReplaceMay', { source: src, n: many }) }) : true;
-            if (a === undefined || pick.effect.effects.some((x) => x.kind === 'draw')) ctx.notes.push(`${src}: replace the draw by hand`);
-            else if (a === true) { ctx.notes.push(`${src}: ${many} draw${many === 1 ? ' was' : 's were'} replaced, no card drawn — do what it says instead by hand${many === 1 ? '' : ', once for each'}`); count = exempt; }
+            rest = rest.filter((r) => r !== pick);
+            done.push(pick);
+            const exempt = exceptFirst(pick) && first ? 1 : 0;
+            const p = plain(pick, seat), d = looks(pick), src = nameOf(table, pick.sourceIid);
+            if (p && p.to === seat) count = exempt + (count - exempt) * p.n;
+            else if (p) {
+              // Another player draws instead (614.6): the one who would have drawn doesn't, even from an empty library (614.11).
+              // What replaces that player's draws, and hasn't applied yet, still may (616.1f).
+              if ((count - exempt) * p.n > 0) draws(p.to, (count - exempt) * p.n, done);
+              count = exempt;
+            } else if (count > exempt && d && ctx.choose) {
+              // 121.2, 614.11a: one draw at a time, each replaced (or not) before the next.
+              if (e.asked) continue;
+              const others = rest.length > 0;
+              let kept = 0;
+              /** What was drawn or found so far, by name: said with each question (the hand on the table doesn't show it yet). */
+              const so: string[] = [];
+              const next = () => { const x = (boardNow().players[seat]?.zones.library ?? [])[kept]; if (x) so.push(nameOf(table, x)); };
+              if (exempt) { next(); if (others) kept = exempt; else pushDraw({ ...e, seat, count: exempt }); }
+              for (let left = count - exempt; left > 0; left--) {
+                tick('replacement effects');
+                const { q, means } = drawQuestion(d, seat, nameSeat(seat), left);
+                const a = ctx.choose(so.length ? { ...q, drawn: [...so] } : q), way = typeof a === 'number' ? means[a] : undefined;
+                const plainly = way === undefined || way === 'draw' ? 1 : way === 'all' ? left : 0;
+                // (With another replacement effect still to apply, the draws kept go on to it together.)
+                if (plainly === 1) next();
+                if (plainly) { if (others) kept += plainly; else pushDraw({ ...e, seat, count: plainly }); if (way === 'all') break; continue; }
+                const hit = reveal(src, seat, d.ways[way as number]);
+                if (hit) so.push(nameOf(table, hit));
+              }
+              count = kept;
+            } else if (count > exempt) ctx.notes.push(`${src}: replace the draw by hand`);
           }
-        }
-        if (count > 0) pushDraw({ ...e, count });
+          if (count > 0) pushDraw({ ...e, seat, count });
+        };
+        draws(e.seat, e.count, []);
         break;
       }
       default:
@@ -781,14 +946,12 @@ function entersInstead(iid: string, ctx: ReplaceCtx, first: TableEvent[]): 'batt
   if (!card || table.players.some((p) => p.zones.battlefield.includes(iid))) return 'battlefield';
   const abilities = ctx.behaviourOf(defIdOf(card))?.faces[card.faceIndex]?.abilities ?? [];
   for (const a of abilities) {
-    if (a.kind !== 'replacement' || a.effect.kind !== 'instead' || !('on' in a.effect.event) || a.effect.event.on !== 'enters' || a.effect.event.what?.quantifier !== 'this') continue;
+    if (a.kind !== 'replacement' || a.condition !== undefined || a.effect.kind !== 'instead' || !('on' in a.effect.event) || a.effect.event.on !== 'enters' || a.effect.event.what?.quantifier !== 'this') continue;
     const name = nameOf(table, iid);
     const seat = card.chosen?.castBy !== undefined ? Number(card.chosen.castBy) : card.controller;
     const who = table.players[seat]?.name;
-    const may = a.effect.effects.length === 1 && a.effect.effects[0].kind === 'may' ? a.effect.effects[0] : null;
-    const pay = may?.effects.length === 1 && may.effects[0].kind === 'pay' && may.effects[0].costs.length === 1 ? may.effects[0].costs[0] : null;
-    const goes = (xs: Effect[] | undefined) => (xs?.length === 1 && xs[0].kind === 'move' && (xs[0].what as ObjectSpec).quantifier === 'this' ? xs[0].to : null);
-    if (!may || !pay || pay.kind !== 'discard' || pay.amount !== 1 || goes(may.ifDo) !== 'battlefield' || goes(may.ifNot) !== 'graveyard') {
+    const pay = discardToEnter(a.effect);
+    if (!pay) {
       ctx.notes.push(`${name}: what it says happens instead of entering the battlefield is not done by the engine — do it by hand (614.1a)`);
       return 'battlefield';
     }
@@ -813,20 +976,23 @@ const hasMadness = (iid: string, ctx: ReplaceCtx) => {
   return !c.isToken && !!ctx.behaviourOf(defIdOf(c))?.faces[c.faceIndex]?.abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'madness');
 };
 
-function destination(iid: string, to: Extract<TableEvent, { type: 'move' }>['to'], ctx: ReplaceCtx, reps: ActiveReplacement[], after?: TableEvent[], asked = false): typeof to {
+function destination(iid: string, to: Extract<TableEvent, { type: 'move' }>['to'], ctx: ReplaceCtx, reps: ActiveReplacement[], after?: TableEvent[], asked = false, /** A spell leaving the stack (the table kept its card where it was cast from). */ offStack = false, /** "You may exile it instead": the ones that player said no to. */ declined: ActiveReplacement[] = []): typeof to {
   const { table } = ctx.view;
   const card = table.cards[iid];
   if (!card) return to;
   // 903.9b: a commander that would go to a hand or library may go to the command zone instead.
-  // (Leaving the command zone for the hand — Command Beacon — the choice would change nothing: not asked.)
-  if (!asked && card.commander && (to === 'hand' || to === 'library') && !table.players[card.owner]?.zones.command.includes(iid)) {
+  // (Leaving the command zone for the hand — Command Beacon — the choice would change nothing: not asked. A spell cast
+  // from there is on the stack, not in it: asked.)
+  if (!asked && card.commander && (to === 'hand' || to === 'library') && (offStack || !table.players[card.owner]?.zones.command.includes(iid))) {
     const a = ctx.choose?.({ kind: 'may', seat: card.owner, text: `${table.players[card.owner]?.name}: put ${nameOf(table, iid)} in the command zone instead? (903.9b)`, ask: askKey('commandInstead', { card: nameOf(table, iid) }) });
     if (a === undefined) ctx.notes.push(`${nameOf(table, iid)}: its owner may put it in the command zone instead (903.9b); assumed yes`);
     if (a !== false) return 'command';
   }
   const fromBattlefield = table.players.some((p) => p.zones.battlefield.includes(iid));
+  const effects = fromBattlefield ? (ctx.view.overlay.effects ?? []).filter((x) => 'iid' in x && x.iid === iid) : [];
   // "If it would leave the battlefield, exile it instead of putting it anywhere else" (unearth, 702.84a; 614.1a).
-  if (fromBattlefield && to !== 'exile' && to !== 'battlefield' && ctx.view.overlay.effects?.some((x) => x.kind === 'exile_if_leaves' && x.iid === iid)) {
+  const leaves = to !== 'exile' && to !== 'battlefield' ? effects.find((x) => x.kind === 'exile_if_leaves') : undefined;
+  if (leaves && to !== 'graveyard') {
     ctx.notes.push(`${nameOf(table, iid)} would leave the battlefield: it's exiled instead`);
     return 'exile';
   }
@@ -835,28 +1001,38 @@ function destination(iid: string, to: Extract<TableEvent, { type: 'move' }>['to'
   const d = table.defs[defIdOf(card)];
   // (A spell cast by a player who doesn't own the card is controlled by its caster until it leaves the stack.)
   const obj: ObjInfo = chars ?? { iid, name: cardFront(d).name, controller: card.chosen?.castBy !== undefined ? Number(card.chosen.castBy) : card.owner, owner: card.owner, typeLine: cardFront(d).typeLine, isToken: card.isToken };
+  /**
+   * Everything that would replace this move (616.1): an effect a spell put on it, a finality counter, the "… instead" of a
+   * permanent or of the card itself. One is applied, the others then have nothing to replace (616.1f). `rest`: what an
+   * "exile it instead" does besides; none for one the engine leaves by hand. `library`: shuffled into its owner's library instead.
+   */
+  const exiles: { name: string; ask?: Ask; r?: ActiveReplacement; rest?: Effect[]; library?: true; note?: string }[] = [];
+  const from = (x: { source?: string | null; sourceName?: string }) => x.sourceName ?? (x.source && table.cards[x.source] ? nameOf(table, x.source) : null);
+  const put = (x: (typeof effects)[number] | undefined, note?: string) => {
+    if (!x) return;
+    const by = from(x as { source?: string | null; sourceName?: string });
+    exiles.push({ name: by ?? 'Exile it instead', ...(by ? {} : { ask: askKey('opt.exileInstead') }), rest: [], ...(note ? { note } : {}) });
+  };
+  put(leaves, `${nameOf(table, iid)} would leave the battlefield: it's exiled instead`);
   // "If it would die this turn, exile it instead" (614.6): a one-shot replacement a resolved spell put on this object (700.4: dies).
-  if (fromBattlefield && /\b(creature|planeswalker)\b/i.test(obj.typeLine) && (ctx.view.overlay.effects ?? []).some((x) => x.kind === 'exile_if_dies' && x.iid === iid)) {
-    ctx.notes.push(`${nameOf(table, iid)} would die: it's exiled instead`);
-    return 'exile';
-  }
-  // "If it would die this turn, exile it instead" (614.1a): an effect a spell or ability put on this creature.
-  if (fromBattlefield && /\bcreature\b/i.test(obj.typeLine.split(' — ')[0]) && ctx.view.overlay.effects?.some((x) => x.kind === 'exile_instead' && x.iid === iid)) return 'exile';
+  if (/\b(creature|planeswalker)\b/i.test(obj.typeLine)) put(effects.find((x) => x.kind === 'exile_if_dies'), `${nameOf(table, iid)} would die: it's exiled instead`);
+  // The same (614.1a), put on a creature by an effect that says it of that creature alone.
+  if (/\bcreature\b/i.test(obj.typeLine.split(' — ')[0])) put(effects.find((x) => x.kind === 'exile_instead'));
   // 122.1h: a finality counter: exiled instead of going to a graveyard from the battlefield.
-  if (fromBattlefield && (card.counters.finality ?? 0) > 0) {
-    ctx.notes.push(`${nameOf(table, iid)} has a finality counter: it's exiled instead (122.1h)`);
-    return 'exile';
-  }
-  /** "… instead" effects that apply to this card: one is applied, the others then have nothing to replace (616.1e-f). `rest`: what an "exile it instead" does besides; none for one the engine leaves by hand. `library`: shuffled into its owner's library instead. */
-  const exiles: { r: ActiveReplacement; rest?: Effect[]; library?: true }[] = [];
+  if (fromBattlefield && (card.counters.finality ?? 0) > 0) exiles.push({ name: 'Finality counter (exile it)', ask: askKey('opt.finality'), rest: [], note: `${nameOf(table, iid)} has a finality counter: it's exiled instead (122.1h)` });
   // "If this would be put into a graveyard from anywhere": from a hand, a library or the stack too, where only the card's own
   // text says so (113.6). On the battlefield it is among `reps`, unless it has lost its abilities or is face down.
+  const holds = (when: Condition | undefined): boolean => {
+    const ok = when === undefined || evalCondition(when, { table, overlay: ctx.view.overlay, controller: obj.controller, sourceIid: iid, memory: ctx.view.overlay.memory, infoOf: charsFor(ctx.view, ctx.behaviourOf) });
+    if (ok === null) ctx.notes.push(`${nameOf(table, iid)}: it may go somewhere else instead; the engine can't tell whether its condition holds — do it by hand (614.1a)`);
+    return ok === true;
+  };
   const own: ActiveReplacement[] = fromBattlefield || card.isToken ? [] : (ctx.behaviourOf(defIdOf(card))?.faces[card.faceIndex]?.abilities ?? [])
-    .flatMap((a) => (a.kind === 'replacement' && a.effect.kind === 'instead' && 'on' in a.effect.event && a.effect.event.on === 'put_into_graveyard' && (a.effect.event as { what: ObjectSpec }).what.quantifier === 'this'
+    .flatMap((a) => (a.kind === 'replacement' && a.effect.kind === 'instead' && 'on' in a.effect.event && a.effect.event.on === 'put_into_graveyard' && (a.effect.event as { what: ObjectSpec }).what.quantifier === 'this' && holds(a.condition)
       ? [{ sourceIid: iid, controller: obj.controller, effect: a.effect, timestamp: 0 }] : []));
   for (const r of [...reps, ...own]) {
     const x = r.effect;
-    if (x.kind !== 'instead' || !('on' in x.event)) continue;
+    if (x.kind !== 'instead' || !('on' in x.event) || declined.some((d) => d.sourceIid === r.sourceIid && d.effect === x)) continue;
     const ev = x.event;
     let applies = false;
     if (ev.on === 'put_into_graveyard') {
@@ -873,52 +1049,67 @@ function destination(iid: string, to: Extract<TableEvent, { type: 'move' }>['to'
     const first = x.effects[0];
     // ("If THIS would be put into a graveyard from anywhere, exile it instead": the card speaks of itself.)
     if (first?.kind === 'exile' && (first.what.quantifier === 'that' || (first.what.quantifier === 'this' && r.sourceIid === iid))) {
-      exiles.push({ r, rest: x.effects.slice(1) });
+      exiles.push({ name: nameOf(table, r.sourceIid), r, rest: x.effects.slice(1) });
       continue;
     }
     // "… reveal it and shuffle it into its owner's library instead" (Darksteel Colossus): it never gets to the graveyard, so it never died (614.6, 700.4).
     const [main, ...others] = x.effects.filter((y) => y.kind !== 'reveal');
     if (main?.kind === 'shuffle' && !others.length && !main.zones && main.what && (main.what.quantifier === 'that' || (main.what.quantifier === 'this' && r.sourceIid === iid))) {
-      exiles.push({ r, rest: [], library: true });
+      exiles.push({ name: nameOf(table, r.sourceIid), r, rest: [], library: true });
       continue;
     }
-    exiles.push({ r });
+    exiles.push({ name: nameOf(table, r.sourceIid), r });
   }
   if (!exiles.length) return to;
   // What each would do beyond the exile: with a counter, "exiled with" its source (who may play it later).
   const srcKeeps = (r: ActiveReplacement) => !!table.cards[r.sourceIid] && !card.isToken && JSON.stringify(ctx.behaviourOf(defIdOf(table.cards[r.sourceIid]))?.faces ?? '').includes('"exiledWith"');
-  const outcome = (x: (typeof exiles)[number]) => (x.library ? 'library' : !x.rest || x.rest.length || srcKeeps(x.r) ? x.r.sourceIid : '');
+  const outcome = (x: (typeof exiles)[number]) => (!x.r ? '' : x.library ? 'library' : !x.rest || x.rest.length || srcKeeps(x.r) ? x.r.sourceIid : '');
   // When they'd do different things, the card's controller (its owner when it has none) chooses which one applies
   // (616.1, 616.1e); the plain choice is the first the engine can do itself.
   let pick = exiles.find((x) => x.rest) ?? exiles[0];
   if (new Set(exiles.map(outcome)).size > 1) {
     // (Two of the same card: whose each one is tells them apart; two of one player's do the same.)
-    const same = (x: (typeof exiles)[number], y: (typeof exiles)[number]) => nameOf(table, x.r.sourceIid) === nameOf(table, y.r.sourceIid);
-    const each = exiles.filter((x, i) => exiles.findIndex((y) => same(x, y) && x.r.controller === y.r.controller) === i);
-    const options = each.map((x) => `${nameOf(table, x.r.sourceIid)}${each.some((y) => y !== x && same(x, y)) ? ` (${table.players[x.r.controller]?.name})` : ''}`);
-    const a = options.length < 2 ? 0 : ctx.choose?.({ kind: 'choose_option', seat: obj.controller, options, text: `${table.players[obj.controller]?.name}: ${nameOf(table, iid)} would go to the graveyard — several effects replace that; which one applies? (616.1)`, ask: askKey('graveyardOrder', { card: nameOf(table, iid) }) });
+    const same = (x: (typeof exiles)[number], y: (typeof exiles)[number]) => x.name === y.name;
+    const each = exiles.filter((x, i) => exiles.findIndex((y) => same(x, y) && x.r?.controller === y.r?.controller) === i);
+    const options = each.map((x) => `${x.name}${x.r && each.some((y) => y !== x && same(x, y)) ? ` (${table.players[x.r.controller]?.name})` : ''}`);
+    const a = options.length < 2 ? 0 : ctx.choose?.({ kind: 'choose_option', seat: obj.controller, options, ...(each.some((x) => x.ask) ? { optionAsks: each.map((x) => x.ask ?? null) } : {}), text: `${table.players[obj.controller]?.name}: ${nameOf(table, iid)} would go to the graveyard — several effects replace that; which one applies? (616.1)`, ask: askKey('graveyardOrder', { card: nameOf(table, iid) }) });
     if (typeof a === 'number' && each[a]) pick = each[a];
-    else ctx.notes.push(`${options.join(', ')}: each would replace ${nameOf(table, iid)} going to the graveyard; ${nameOf(table, pick.r.sourceIid)} was applied — its ${chars ? 'controller' : 'owner'} chooses (616.1)`);
+    else ctx.notes.push(`${options.join(', ')}: each would replace ${nameOf(table, iid)} going to the graveyard; ${pick.name} was applied — its ${chars ? 'controller' : 'owner'} chooses (616.1)`);
+  }
+  if (!pick.r) { if (pick.note) ctx.notes.push(pick.note); return 'exile'; }
+  const { r: chosen } = pick;
+  if (chosen.effect.kind === 'instead' && chosen.effect.optional && pick.rest) {
+    const src = nameOf(table, chosen.sourceIid);
+    const a = ctx.choose?.({ kind: 'may', seat: chosen.controller, text: `${table.players[chosen.controller]?.name}: ${nameOf(table, iid)} would go to the graveyard — ${src}: replace that? (614.1a)`, ask: askKey('graveyardMay', { card: nameOf(table, iid), source: src }) });
+    if (a === undefined) ctx.notes.push(`${src}: ${table.players[chosen.controller]?.name} may replace ${nameOf(table, iid)} going to the graveyard; do it by hand`);
+    if (a !== true) return destination(iid, to, ctx, reps, after, asked, offStack, [...declined, chosen]);
   }
   if (!pick.rest) {
-    ctx.notes.push(`${nameOf(table, pick.r.sourceIid)}: replaces ${nameOf(table, iid)} going to the graveyard; do it by hand`);
+    ctx.notes.push(`${nameOf(table, chosen.sourceIid)}: replaces ${nameOf(table, iid)} going to the graveyard; do it by hand`);
     return to;
   }
   if (pick.library) {
     ctx.notes.push(`${nameOf(table, iid)} is revealed and shuffled into its owner's library instead of going to the graveyard (614.6)`);
-    // (The library is shuffled even when the owner puts a commander in the command zone.)
-    ctx.shuffles?.push(card.owner);
-    return destination(iid, 'library', ctx, reps, after);
+    // (Then what is still there to replace is looked at again, 616.1f: "if it would leave the battlefield, exile it instead".
+    // The library is shuffled even when the owner puts a commander in the command zone.)
+    const at = destination(iid, 'library', ctx, reps, after);
+    if (at !== 'exile') ctx.shuffles?.push(card.owner);
+    return at;
   }
   // "Exile it instead … with a void counter on it" (Dauthi Voidwalker, 614.1a): the counter comes with it.
+  const later: Effect[] = [];
   for (const y of pick.rest) {
     if (y.kind === 'add_counters' && (y.what as { quantifier?: string }).quantifier === 'that' && typeof y.amount === 'number') after?.push({ type: 'counter', seat: card.owner, iid, kind: y.counter, delta: y.amount });
     // "… exile it instead and you gain 2 life" (614.1a, 614.6): the life is part of the replaced event, for the effect's controller.
-    else if ((y.kind === 'gain_life' || y.kind === 'lose_life') && y.who === 'you' && typeof y.amount === 'number' && after) after.push(...replaceEvents([{ type: 'life', seat: pick.r.controller, delta: y.kind === 'gain_life' ? y.amount : -y.amount }], ctx));
-    else ctx.notes.push(`${nameOf(table, pick.r.sourceIid)}: ${nameOf(table, iid)} was exiled instead; the rest of that effect (${y.kind.replace(/_/g, ' ')}) is not done — do it by hand`);
+    else if ((y.kind === 'gain_life' || y.kind === 'lose_life') && y.who === 'you' && typeof y.amount === 'number' && after) after.push(...replaceEvents([{ type: 'life', seat: chosen.controller, delta: y.kind === 'gain_life' ? y.amount : -y.amount }], ctx));
+    // "… and create a 2/2 black Zombie creature token" (614.6): in the same event, for the effect's controller.
+    else if (y.kind === 'create_token' && y.who === 'you' && typeof y.amount === 'number' && tokenDefOf(y.token) && after) after.push(...replaceEvents([{ type: 'token_create', seat: chosen.controller, def: tokenDefOf(y.token)!, count: y.amount, ...(y.token.tapped ? { tapped: true } : {}) }], ctx));
+    else later.push(y);
   }
+  // Every other instruction of it: done right after, by the effect's controller ("that card" is the exiled one).
+  afterwards(ctx, chosen, later, { amount: 1, iid }, `${nameOf(table, iid)} was exiled instead`);
   // 607.2a: "cards exiled with this", when its text speaks of them: the card remembers what exiled it.
-  if (srcKeeps(pick.r)) after?.push({ type: 'choose', seat: card.owner, iid, key: 'exiledWith', value: pick.r.sourceIid });
+  if (srcKeeps(chosen)) after?.push({ type: 'choose', seat: card.owner, iid, key: 'exiledWith', value: chosen.sourceIid });
   return 'exile';
 }
 
@@ -1357,7 +1548,8 @@ export function modifyDamage(source: Chars | ObjInfo, to: DamageTarget, amount: 
     if (e.half) { const part = e.half === 'up' ? Math.ceil : Math.floor; steps.push({ label: `${nameOf(table, r.sourceIid)} (prevent half, rounded ${e.half})`, apply: (n) => (n <= 0 ? n : n - part(n / 2)) }); continue; }
     // "… for each 1 damage prevented this way": applied last, so what it prevents is known (see below).
     // "Prevent 1 of that damage" (615.1): that much comes off each such damage; it isn't used up.
-    if (typeof e.amount === 'number' && !e.then?.length) { const k = e.amount; steps.push({ label: `${nameOf(table, r.sourceIid)} (prevent ${k})`, apply: (n) => Math.max(0, n - k) }); continue; }
+    if (typeof e.amount === 'number' && e.then?.length) { steps.push(shield({ all: false, left: e.amount, then: e.then, controller: r.controller, source: r.sourceIid, sourceName: nameOf(table, r.sourceIid) })); continue; }
+    if (typeof e.amount === 'number') { const k = e.amount; steps.push({ label: `${nameOf(table, r.sourceIid)} (prevent ${k})`, apply: (n) => Math.max(0, n - k) }); continue; }
     if (e.then?.length) { steps.push(shield({ all: true, then: e.then, controller: r.controller, source: r.sourceIid, sourceName: nameOf(table, r.sourceIid) })); continue; }
     steps.push({ label: `${nameOf(table, r.sourceIid)} (prevent all)`, apply: () => 0 });
   }
@@ -1390,6 +1582,16 @@ export function modifyDamage(source: Chars | ObjInfo, to: DamageTarget, amount: 
     if (all && !x.then?.length) { steps.push({ label: 'a prevention effect', apply: () => 0 }); continue; }
     const cap = ctx.shieldCap?.[x.seq];
     steps.push(shield({ all, seq: x.seq, ...(all ? {} : { left: Math.max(0, Math.min((x.amount as number) - (ctx.shieldUsed?.[x.seq] ?? 0), cap ?? Infinity)) }), ...(x.then?.length ? { then: x.then } : {}), controller: x.by ?? affected, source: x.source ?? null, sourceName: x.sourceName ?? (x.source ? nameOf(table, x.source) : 'A prevention effect') }));
+  }
+  // 122.1c: a shield counter prevents all of it and comes off; when the damage can't be prevented it comes off all the same (615.12).
+  const counters = 'iid' in to && victim ? ctx.shieldCounters?.(to.iid) : undefined;
+  if (counters && 'iid' in to && (counters.spent || counters.left > 0)) {
+    const { iid } = to, by = (source as ObjInfo).name || 'that source';
+    if (unpreventable) { if (!counters.spent) { counters.spend(affected); ctx.notes.push(`${nameOf(table, iid)}: a shield counter was removed, but the damage from ${by} can't be prevented (122.1c, 615.12)`); } }
+    else steps.push({ label: 'a shield counter (prevent all, remove it)', apply: () => 0, ...(counters.spent ? {} : { gain: -1 }), used: (prevented) => {
+      if (!counters.spent) counters.spend(affected);
+      ctx.notes.push(`${nameOf(table, iid)}: ${prevented} damage from ${by} is prevented by a shield counter${counters.spent ? '' : ', which was removed'} (122.1c)`);
+    } });
   }
   return ordered(amount, steps, affected, `${amount} damage to ${'seat' in to ? table.players[to.seat]?.name : nameOf(table, to.iid)}`, 'min', ctx);
 }

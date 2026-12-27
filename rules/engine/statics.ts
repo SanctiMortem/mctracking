@@ -49,6 +49,8 @@ export interface ActiveReplacement {
   controller: SeatId;
   effect: ReplacementEffect;
   timestamp: number;
+  /** Its condition ("while your library has no cards in it") doesn't hold (false) or can't be judged (null): in `standingReplacements` only. */
+  holds?: false | null;
 }
 
 export function timestampOf(overlay: RulesOverlay, iid: string): number {
@@ -320,14 +322,20 @@ export function anyStatic(view: EngineView, behaviourOf: BehaviourOf, kind: Stat
 
 /** Replacement effects that count right now: of the abilities each permanent has (613.1f), and those spells and abilities made. */
 export function liveReplacements(view: EngineView, behaviourOf: BehaviourOf): ActiveReplacement[] {
-  return [...replacementsNow(view, behaviourOf)];
+  return replacementsNow(view, behaviourOf).filter((r) => r.holds === undefined);
 }
+/** The same with those whose condition doesn't hold now, or can't be judged (`holds`). */
+export const standingReplacements = (view: EngineView, behaviourOf: BehaviourOf): readonly ActiveReplacement[] => replacementsNow(view, behaviourOf);
 const replacementsNow = oncePerMoment((view, behaviourOf) => {
   const out: ActiveReplacement[] = [];
   const { table, overlay } = view;
   for (const iid of table.players.filter((p) => !p.lost).flatMap((p) => p.zones.battlefield)) {
     const c = table.cards[iid];
-    for (const { ability: a } of c ? abilitiesNow(view, behaviourOf, iid) : []) if (a.kind === 'replacement') out.push({ sourceIid: iid, controller: c.controller, effect: a.effect, timestamp: timestampOf(overlay, iid) });
+    for (const { ability: a } of c ? abilitiesNow(view, behaviourOf, iid) : []) if (a.kind === 'replacement') {
+      // "If … while [condition]", "as long as …" (614.1): asked as the table stands.
+      const ok = a.condition === undefined || evalCondition(a.condition, { table, overlay, controller: c.controller, sourceIid: iid, get memory() { return overlay.memory; }, infoOf: charsFor(view, behaviourOf) });
+      out.push({ sourceIid: iid, controller: c.controller, effect: a.effect, timestamp: timestampOf(overlay, iid), ...(ok === true ? {} : { holds: ok }) });
+    }
   }
   // 614.1c: "lands you control enter tapped this turn": a replacement effect a resolved spell or ability made, with no source permanent.
   for (const e of overlay.playerEffects ?? []) if (e.entersTapped) out.push({ sourceIid: '', controller: e.seat, effect: { kind: 'enters_tapped', what: e.entersTapped }, timestamp: effectTimestamp(e.seq) });

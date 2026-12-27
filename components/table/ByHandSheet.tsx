@@ -119,7 +119,7 @@ const CHOICE_KEYS: { key: string; label: string }[] = [
   { key: 'basic_land_type', label: 'byHand.mark.landType' },
 ];
 /** What the engine keeps on a card for itself (links, doors, preparation): not a mark to set or clear here. */
-const ENGINE_KEYS = /^(door\d|exiledWith|createdWith|castBy|prepared|exertedBy|level|suspected|saddled|exerted|renowned|solved|harnessed|ringBearer)$/;
+const ENGINE_KEYS = /^(door\d|exiledWith|createdWith|makerLeft|castBy|prepared|preparedBy|exertedBy|level|suspected|saddled|exerted|renowned|solved|harnessed|ringBearer)$/;
 const COLOURS: [string, string][] = [['W', 'white'], ['U', 'blue'], ['B', 'black'], ['R', 'red'], ['G', 'green']];
 const FIELD_COUNTERS = ['+1/+1', '-1/-1', 'shield', 'stun'];
 const EXILE_COUNTERS = ['time'];

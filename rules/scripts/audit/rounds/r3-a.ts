@@ -429,6 +429,6 @@ play({
     const board = () => { const p = new Stage('R3-028 (probe: Lab Dragon sent at You on turn 4, same line replayed on its own stage)', [{ battlefield: [...n(8, 'Mountain'), 'Lab Bear', 'Lab Elf'], hand: ['Fast Forward', 'Collective Defiance'] }, { battlefield: ['Lab Bear', 'Lab Dragon'] }, { battlefield: ['Salt Road Ambushers'], hand: ['Swords to Plowshares', 'Forest'] }]);
       noblock(p, 1); noblock(p, 2); noblock(p, 0); p.attack([['Lab Bear', 1], ['Lab Elf', 2]]); adv(p, 'main2'); p.put('Fast Forward', 0, {}, { pay: n(3, 'Mountain') }); p.settle(); line(p); return p; };
     { const p = board(); const d = bf(p, 'Lab Dragon', 1); p.will(/with which creatures/i, () => [d], 1); p.attack([[d, 0]]); p.show('after sending the Dragon at You'); lives(p); }
-    { const p = board(); p.note('side observation: takes the attack question back instead of answering it'); p.act({ kind: 'advance', seat: 1, until: 'declare_attackers', attackers: [] }, 'attacks with nothing'); p.act({ kind: 'cancel', seat: 1 }, 'takes the question back'); p.act({ kind: 'advance', seat: 1, until: 'main2' }, 'tries to go on to main 2'); p.show('after'); }
+    // (A second probe took the attack question back instead of answering it. No phone offers that: the question comes from going on, RulesPanel's `movedOn`. The engine then pauses for play by hand, as it says it does.)
   },
 });

@@ -276,12 +276,14 @@ describe('refusals the card lab reported, checked on a board where the card can 
     // More than it has is refused; three is fine.
     expect(g.refusal({ kind: 'answer', seat: 0, answer: 4 })).toMatch(/it hasn't 4 storage counters/);
     g.act({ kind: 'answer', seat: 0, answer: 3 });
+    expect(g.question).toMatchObject({ kind: 'divide', total: 3 });
+    g.act({ kind: 'answer', seat: 0, answer: [0, 0, 0, 3, 0] });
     expect(notes(g)).not.toMatch(/add the mana by hand/);
     expect(g.t.cards[vault].counters.storage ?? 0).toBe(0);
-    expect(g.snap.tied?.['0']).toMatchObject([{ mana: { any: 3 }, only: 'Dragon spells' }]);
+    expect(g.snap.tied?.['0']).toMatchObject([{ mana: { R: 3 }, only: 'Dragon spells' }]);
     // It pays for a Dragon, not for a Bear.
     g.act({ kind: 'cast', seat: 0, iid: g.hand('Bear') });
-    expect(g.snap.tied?.['0']).toMatchObject([{ mana: { any: 3 } }]);
+    expect(g.snap.tied?.['0']).toMatchObject([{ mana: { R: 3 } }]);
     settle(g);
     g.act({ kind: 'cast', seat: 0, iid: g.hand('Wyrm') });
     expect(g.snap.tied?.['0'] ?? []).toEqual([]);

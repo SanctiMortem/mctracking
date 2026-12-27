@@ -20,6 +20,7 @@ import { landForms, partInfo, type SpellPart } from './halves';
 import { defIdOf, fitsObject, objInfo, type ObjInfo } from './objects';
 import { playerUntargetable as playerProtected, type QualitySource } from './protection';
 import type { BehaviourOf, EngineView } from './run';
+import { eventsOfObject, onceKey } from '../state/lastKnown';
 import { anyStatic, covers, liveReplacements, liveStatics, type ActiveStatic } from './statics';
 
 type Cant = Extract<StaticEffect, { kind: 'cant' }>;
@@ -96,7 +97,7 @@ const zoneOfCard = (view: EngineView, iid: string): ZoneId | null => {
  * ("noncreature spells", "green spells you control", "spells cast from anywhere but a hand")?
  * null: the description uses something the engine can't check.
  */
-function spellFits(view: EngineView, what: ObjectSpec | undefined, iid: string, caster: SeatId, s: ActiveStatic, from: ZoneId | null, byWho: boolean, part?: SpellPart): boolean | null {
+function spellFits(view: EngineView, what: ObjectSpec | undefined, iid: string, caster: SeatId, s: ActiveStatic, from: ZoneId | null, byWho: boolean, part?: SpellPart, x?: number): boolean | null {
   if (!what) return true;
   if (what.quantifier === 'this') return iid === s.sourceIid;
   const card = objInfo(view.table, iid);
@@ -109,7 +110,14 @@ function spellFits(view: EngineView, what: ObjectSpec | undefined, iid: string, 
   // With `who`, the rule already says whose spells; otherwise "spells you control" is the caster.
   const spec: ObjectSpec = { ...what, quantifier: 'a', noun: undefined, zone: undefined, count: undefined, castFrom: undefined, notCastFrom: undefined, ...(byWho ? { controller: undefined } : {}) };
   for (const k of Object.keys(spec) as (keyof ObjectSpec)[]) if (spec[k] === undefined) delete spec[k];
-  return fitsObject(spec, { ...o, controller: caster }, { controller: s.controller, sourceIid: s.sourceIid });
+  const fits = (manaValue: number | undefined) => fitsObject(spec, { ...o, manaValue, controller: caster }, { controller: s.controller, sourceIid: s.sourceIid });
+  // 202.3e: on the stack each {X} counts as the X chosen. Before it is chosen the spell may be begun when some X keeps it
+  // clear of the rule (601.3a); it is asked again once X is known.
+  const xs = (o.manaCost?.match(/\{X\}/g) ?? []).length;
+  if (!xs || o.manaValue === undefined || !(spec.manaValueParity || [spec.stat, ...(spec.stats ?? [])].some((q) => q?.stat === 'mana_value'))) return fits(o.manaValue);
+  if (x !== undefined) return fits(o.manaValue + xs * x);
+  const ways = Array.from({ length: 21 }, (_, k) => fits(o.manaValue! + xs * k));
+  return ways.includes(false) ? false : ways.includes(null) ? null : true;
 }
 
 /** "noncreature spells", "green spells", "spells from anywhere but your hand": a rule's spells in words. */
@@ -141,7 +149,7 @@ export interface Verdict {
  * can't cast spells this turn", "can't cast noncreature spells", "can't cast spells from anywhere
  * other than their hands")? 101.2: a "can't" beats every permission.
  */
-export function castVerdict(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, from?: ZoneId | null, /** What is cast of the card, when it isn't the card as printed (rules/engine/halves.ts). */ part?: SpellPart): Verdict {
+export function castVerdict(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, from?: ZoneId | null, /** What is cast of the card, when it isn't the card as printed (rules/engine/halves.ts). */ part?: SpellPart, /** The X chosen for it; none chosen yet: it may be begun when some X would be allowed (601.3a). */ x?: number): Verdict {
   const zone = from ?? zoneOfCard(view, iid);
   let check: string | undefined;
   // 205.4e: a legendary instant or sorcery can be cast only by a player who controls a legendary creature or planeswalker.
@@ -155,7 +163,7 @@ export function castVerdict(view: EngineView, behaviourOf: BehaviourOf, seat: Se
   for (const s of cants(view, behaviourOf, ['cast_spells'])) {
     const e = s.effect;
     if (e.who ? !whoCoversSeat(e.who, seat, s.controller) : false) continue;
-    const fit = spellFits(view, e.what, iid, seat, s, zone, !!e.who, part);
+    const fit = spellFits(view, e.what, iid, seat, s, zone, !!e.who, part, x);
     if (fit === false) continue;
     const words = `${spellWords(e.what)}${whenWords(view, s)}`;
     if (fit === null) { check ??= `${ruleSource(view, s)} may stop this: check whether it's one of the ${words} it forbids`; continue; }
@@ -235,8 +243,8 @@ export function uncounterable(view: EngineView, behaviourOf: BehaviourOf, item: 
 }
 
 /** The rule that stops something happening to this permanent ("can't be sacrificed", "can't be regenerated"), or null. */
-export function permanentCant(view: EngineView, behaviourOf: BehaviourOf, iid: string, actions: CantAction[]): ActiveStatic | null {
-  const rules = cants(view, behaviourOf, actions);
+export function permanentCant(view: EngineView, behaviourOf: BehaviourOf, iid: string, actions: CantAction[], /** Whose spell or ability would do it, when a rule is about only some players' (`by`). */ whose?: SeatId): ActiveStatic | null {
+  const rules = cants(view, behaviourOf, actions).filter((s) => !(s.effect.action === 'be_sacrificed' && s.effect.by) || (whose !== undefined && whose !== s.controller));
   if (!rules.length) return null;
   const me = charsFor(view, behaviourOf)(iid);
   if (!me) return null;
@@ -416,7 +424,7 @@ export function attackProblems(view: EngineView, behaviourOf: BehaviourOf, attac
       const who = view.table.players[a.defender]?.name ?? 'that player';
       if (s.effect.action === 'attack_owner' && view.table.cards[a.iid]?.owner === a.defender) out.push(`${name} can't attack its owner (${ruleSource(view, s)})`);
       if (s.effect.action === 'attack_same_player_again' && !a.planeswalker
-        && (mem?.events ?? []).some((ev) => ev.kind === 'attacks' && ev.obj.iid === a.iid && ev.defender === a.defender && !ev.planeswalker)) out.push(`${name} can't attack ${who} again this turn (${ruleSource(view, s)})`);
+        && eventsOfObject(mem?.events ?? [], a.iid).some((ev) => ev.kind === 'attacks' && ev.obj.iid === a.iid && ev.defender === a.defender && !ev.planeswalker)) out.push(`${name} can't attack ${who} again this turn (${ruleSource(view, s)})`);
     }
   }
   return out;
@@ -448,8 +456,6 @@ export const mayPlayFrom = (view: EngineView, behaviourOf: BehaviourOf, seat: Se
   return !!by && !by.used;
 };
 
-/** The turn-memory key of a permanent's "once each turn, you may play …". */
-export const playFromKey = (sourceIid: string): string => `playfrom:${sourceIid}`;
 
 /**
  * The permission that lets `seat` play this land / cast this card from where it is ("you may play
@@ -482,7 +488,7 @@ export function playFrom(view: EngineView, behaviourOf: BehaviourOf, seat: SeatI
     if (!playFromFits(e.what, o, s)) continue;
     const found: PlayFrom = { source: ruleSource(view, s), sourceIid: s.sourceIid, zone, effect: e };
     // (Another permission may still be there.)
-    if (e.oncePerTurn && memory?.turn === table.turn && memory.fired[playFromKey(s.sourceIid)]) { used ??= { ...found, used: true }; continue; }
+    if (e.oncePerTurn && memory?.turn === table.turn && memory.fired[onceKey('playfrom', view.overlay, s.sourceIid)]) { used ??= { ...found, used: true }; continue; }
     return found;
   }
   return used;
@@ -562,18 +568,24 @@ function playFromFits(what: ObjectSpec, o: ObjInfo, s: ActiveStatic): boolean {
 /**
  * "You may cast spells from your hand without paying their mana costs", "you may cast Dragon spells
  * without paying …": the card that lets `seat` cast this one for free now, or null. (118.9: an
- * alternative cost, chosen as it's cast; "once each turn" is the players' to keep.)
+ * alternative cost, chosen as it's cast. One that is once each turn and was used isn't there any more: `key`, written as it
+ * is used, live.ts.)
  */
-export function freeCast(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string): { source: string; oncePerTurn: boolean } | null {
+export function freeCast(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string): { source: string; oncePerTurn: boolean; key: string } | null {
   const zone = zoneOfCard(view, iid);
+  const memory = view.overlay.memory;
+  let once: { source: string; oncePerTurn: boolean; key: string } | null = null;
   for (const s of liveStatics(view, behaviourOf)) {
     const e = s.effect;
     if (e.kind !== 'free_cast' || !s.certain || !whoCoversSeat(e.who, seat, s.controller)) continue;
     if (e.what.zone && e.what.zone !== zone) continue;
     if (spellFits(view, e.what, iid, seat, s, zone, true) !== true) continue;
-    return { source: ruleSource(view, s), oncePerTurn: !!e.oncePerTurn };
+    const found = { source: ruleSource(view, s), oncePerTurn: !!e.oncePerTurn, key: `freecast:${s.sourceIid}` };
+    // (One without the limit first: the other stays for another spell.)
+    if (!e.oncePerTurn) return found;
+    if (!(memory?.turn === view.table.turn && memory.fired[found.key])) once ??= found;
   }
-  return null;
+  return once;
 }
 
 /** 118.9: "you may pay … rather than pay the mana cost for spells you cast": the alternative costs permanents give this spell of `seat`'s. */
@@ -594,10 +606,10 @@ export function grantedAltCosts(view: EngineView, behaviourOf: BehaviourOf, seat
  * 118.9: "The next creature spell you cast this turn can be cast without paying its mana cost": the
  * one-shot permissions (by `seq`) this spell is "the next" one for. Casting it uses them up, free or paid.
  */
-export function nextFreeCasts(view: EngineView, seat: SeatId, iid: string): number[] {
+export function nextFreeCasts(view: EngineView, seat: SeatId, iid: string, /** What is cast of the card, when it isn't the card as printed. */ part?: SpellPart): number[] {
   const zone = zoneOfCard(view, iid);
   return (view.overlay.playerEffects ?? []).filter((pe) => !!pe.next && pe.seat === seat && pe.rule?.kind === 'free_cast'
-    && spellFits(view, pe.rule.what, iid, seat, { sourceIid: '', controller: seat } as ActiveStatic, zone, true) === true).map((pe) => pe.seq);
+    && spellFits(view, pe.rule.what, iid, seat, { sourceIid: '', controller: seat } as ActiveStatic, zone, true, part) === true).map((pe) => pe.seq);
 }
 
 /** "You may look at the top card of your library any time": the card that lets `seat` do so, or null. */
@@ -639,7 +651,8 @@ export interface TableRules {
   /** Why the spell with this stack id can't be countered, or null. */
   uncounterable(stackId: string): string | null;
   /** Why this permanent can't be sacrificed, or null. */
-  cantSacrifice(iid: string): string | null;
+  /** `by`: who controls the spell or ability telling its controller to ("spells and abilities your opponents control can't cause you to sacrifice"); without it, a cost. */
+  cantSacrifice(iid: string, by?: SeatId): string | null;
   /** How this seat searches a library: only the top N cards (0: not at all), or null for the whole library. */
   search(seat: SeatId): { top: number; source: string } | null;
   /** What says this permanent can't be turned face up, or null. */
@@ -678,7 +691,7 @@ export function cantTurnFaceUp(view: EngineView, behaviourOf: BehaviourOf, iid: 
 export function tableRules(view: EngineView, behaviourOf: BehaviourOf, stackItems: StackItem[] = []): TableRules {
   return {
     uncounterable: (id) => { const it = stackItems.find((x) => x.id === id); return it ? uncounterable(view, behaviourOf, it) : null; },
-    cantSacrifice: (iid) => { const s = permanentCant(view, behaviourOf, iid, ['be_sacrificed']); return s ? ruleSource(view, s) : null; },
+    cantSacrifice: (iid, by) => { const s = permanentCant(view, behaviourOf, iid, ['be_sacrificed'], by); return s ? ruleSource(view, s) : null; },
     search: (seat) => searchRule(view, behaviourOf, seat),
     cantTurnFaceUp: (iid) => cantTurnFaceUp(view, behaviourOf, iid),
     cantWin: (seat) => { const s = playerCant(view, behaviourOf, seat, ['win']); return s ? ruleSource(view, s) : null; },

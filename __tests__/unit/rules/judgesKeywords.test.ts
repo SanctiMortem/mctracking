@@ -78,7 +78,7 @@ describe('keywords-02: a keyword the engine reads either runs or is named in the
   // [keyword, rule, type line, text]. (Mutate, 702.140: judgesLayers.test.ts, layers-08.)
   const CASES: [string, string, string, string][] = [
     ['extort', '702.101', C, 'Extort'], ['bloodthirst', '702.54', C, 'Bloodthirst 2'], ['vanishing', '702.63', C, 'Vanishing 3'],
-    ['unleash', '702.98', C, 'Unleash'], ['dredge', '702.52', C, 'Dredge 3'], ['cipher', '702.99', 'Sorcery', 'Draw a card.\nCipher'],
+    ['unleash', '702.98', C, 'Unleash'], ['cipher', '702.99', 'Sorcery', 'Draw a card.\nCipher'],
     ['reinforce', '702.77', C, 'Reinforce 1—{1}{W}'], ['recover', '702.59', 'Instant', 'Draw a card.\nRecover {2}{B}'],
     ['aura swap', '702.65', 'Enchantment — Aura', 'Enchant creature\nEnchanted creature gets +1/+1.\nAura swap {2}{U}'],
     ['demonstrate', '702.144', 'Sorcery', 'Demonstrate\nDraw a card.'], ['encore', '702.141', C, 'Encore {5}{R}'],
@@ -98,7 +98,7 @@ describe('keywords-02: a keyword the engine reads either runs or is named in the
     expect(note).toContain(kw);
     expect(note).toContain(rule);
   });
-  it.each([['living weapon', 'Artifact — Equipment', 'Living weapon\nEquip {2}'], ['undaunted', 'Instant', 'Undaunted\nDraw a card.']])('keywords-02: %s runs, so nothing is said about it', (kw, typeLine, text) => {
+  it.each([['living weapon', 'Artifact — Equipment', 'Living weapon\nEquip {2}'], ['undaunted', 'Instant', 'Undaunted\nDraw a card.'], ['dredge', 'Creature — Imp', 'Dredge 3']])('keywords-02: %s runs, so nothing is said about it', (kw, typeLine, text) => {
     const d = def(typeLine, text);
     const b = behaviourFor(d, {} as never)!;
     expect(b.faces[0].abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === kw)).toBe(true);

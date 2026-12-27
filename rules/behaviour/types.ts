@@ -678,7 +678,7 @@ export type StaticEffect =
         /** "Damage can't be prevented" (615.12): all damage, or with `what` the damage those sources would deal; prevention effects and protection don't reduce it. */
         | 'have_damage_prevented';
       during?: 'your_turn' | 'opponents_turns' | 'combat';
-      /** "can't be blocked by …": the creatures that can't do the blocking. */
+      /** "can't be blocked by …": the creatures that can't do the blocking. With `be_sacrificed`: only spells and abilities opponents control can't cause it (`{ quantifier: 'each', controller: 'opponent' }`); costs and one's own still can. */
       by?: ObjectSpec;
       /** "can't block …": the creatures that can't be blocked by `what`. */
       whom?: ObjectSpec;
@@ -863,7 +863,7 @@ export type Ability =
       door?: number;
     }
   | { kind: 'static'; effect: StaticEffect; /** "As long as …". */ condition?: Condition; /** Where it works from, when not the battlefield. */ zone?: Zone; level?: number; chosen?: string; door?: number }
-  | { kind: 'replacement'; effect: ReplacementEffect; level?: number; chosen?: string; door?: number }
+  | { kind: 'replacement'; effect: ReplacementEffect; /** It replaces only while this holds ("while your library has no cards in it"), judged as the event would happen. */ condition?: Condition; level?: number; chosen?: string; door?: number }
   | { kind: 'spell'; effects: Effect[]; additionalCosts?: Cost[]; condition?: Condition }
   | { kind: 'unparsed'; text: string };
 

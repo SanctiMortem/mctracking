@@ -38,7 +38,7 @@ play({
   'R2-057': () => {
     const s = new Stage('R2-057', [{ battlefield: ['Horizon Explorer', 'Lab Bear', 'Mountain'], hand: ['Pinnacle Monk // Mystic Peak', 'Elvish Mystic'] }, {}]);
     s.will(/pay 3 life/i, false);
-    s.will(/apply|order|first|which/i, (q: any) => { if (q.kind === 'order_items') { const x = [...q.items].sort((a, b) => Number(/Horizon|untapped/i.test(a.label)) - Number(/Horizon|untapped/i.test(b.label))); return x.map((i) => i.id); } if (q.options) { const k = q.options.findIndex((o: string) => /Peak|pay|tapped/i.test(o) && !/Horizon|untapped/i.test(o)); return Math.max(0, k); } return true; });
+    s.will(/apply|order|first|which/i, (q: any) => { if (q.kind === 'order_items') { const x = [...q.items].sort((a, b) => Number(/Horizon|untapped/i.test(a.label)) - Number(/Horizon|untapped/i.test(b.label))); return x.map((i) => i.id); } if (q.options) { return Math.max(0, q.options.findIndex((o: string) => /enters untapped/i.test(o))); } return true; });
     s.will(/search/i, 'Forest');
     s.land('Pinnacle Monk // Mystic Peak', 0, 1); s.settle(); s.show('Mystic Peak played'); lives(s);
     const ex = bf(s, 'Horizon Explorer'), bear = bf(s, 'Lab Bear');
@@ -113,7 +113,7 @@ play({
     const s = new Stage('R2-061', [{ battlefield: ['Setessan Champion', ...n(3, 'Island')], hand: ['Fear of Impostors'] }, { battlefield: n(4, 'Forest'), hand: ['Toski, Bearer of Secrets'], library: ['Forest', 'Evolution Sage', 'Forest'] }]);
     s.to('next_turn'); s.note('CHANGED: an extra Forest on top of Opp\'s library is what Opp draws for the turn, so the manifest looks at Evolution Sage and a Forest as written'); s.show("Opp's turn");
     const champ = bf(s, 'Setessan Champion');
-    order(s, /counter target|counter/i, /Champion|draw|\+1\/\+1/i);
+    order(s, /counter target/i, /Champion|draw|\+1\/\+1/i);
     const toski = s.find('Toski, Bearer of Secrets', 1, 'hand');
     s.put('Toski, Bearer of Secrets', 1, {}, { pay: n(4, 'Forest') }); s.show('Toski on the stack');
     s.pass(); s.will(/target/i, (q: any) => { s.note(`Fear target choices: ${q.among?.join(', ')}`); return q.among ? [q.among.find((i: string) => s.label(i) === 'Toski, Bearer of Secrets') ?? q.among[0]] : true; });
@@ -153,7 +153,7 @@ play({
     s.act({ kind: 'activate', seat: 0, iid: f2, index: 0, pay: { sources: [] } }, 'taps Forest 2 for mana'); s.replies(); s.show('both Forests tapped');
     s.will(/put a land card/i, true);
     s.will(/put a land card|which land/i, 'Treetop Village');
-    s.will(/enters tapped|apply|order|first/i, (q: any) => { if (q.kind === 'order_items') return [...q.items].sort((a, b) => Number(/Spelunking|untapped/i.test(a.label)) - Number(/Spelunking|untapped/i.test(b.label))).map((i) => i.id); if (q.options) { const k = q.options.findIndex((o: string) => /Treetop|tapped/i.test(o) && !/Spelunking|untapped/i.test(o)); return Math.max(0, k); } return true; });
+    s.will(/enters tapped|apply|order|first/i, (q: any) => { if (q.kind === 'order_items') return [...q.items].sort((a, b) => Number(/Spelunking|untapped/i.test(a.label)) - Number(/Spelunking|untapped/i.test(b.label))).map((i) => i.id); if (q.options) { return Math.max(0, q.options.findIndex((o: string) => /enters untapped/i.test(o))); } return true; });
     s.will(/target/i, 'p1');
     s.put('Spelunking', 0, {}, { pay: [] }); s.show('Spelunking cast'); s.settle(); s.show('Spelunking and its trigger resolved'); hand(s); lives(s);
     const tv = s.t.players[0].zones.battlefield.find((i) => s.name(i) === 'Treetop Village');

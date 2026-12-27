@@ -64,6 +64,8 @@ export interface AskData {
   noCast?: Record<string, string>;
   /** The cards this player has drawn or found so far in what is being done, by name: the table doesn't show them yet (121.2). */
   drawn?: string[];
+  /** The names of the permanents offered that the table doesn't show yet (a token made in what is being done), by id: all public. */
+  calls?: Record<string, string>;
   /** The cards milled so far in what is being done (anyone's, public): the table doesn't show them in the graveyard yet. */
   milled?: string[];
   /** The other cards revealed so far in what is being done, by name: everybody saw them, the table doesn't show them (701.20). */
@@ -83,6 +85,8 @@ export const colourAsk = (colour: string): Ask => askKey('opt.colour', { colour:
 export const thingsOf = (what: string): AskParam => { const m = /^(.+) counters$/.exec(what); return m ? { said: [askKey('counters', { counter: m[1] })], sep: '' } : word(what); };
 /** What is about to happen to something: "2 damage to Bear", "3 +1/+1 counter(s) on Bear". */
 export const eventOf = (what: string): AskParam => {
+  const m = /^milling (\d+) cards?$/.exec(what), l = /^(\d+) life$/.exec(what);
+  if (m || l) return { said: [m ? askKey('millCards', { n: Number(m[1]) }) : askKey('lifeOf', { x: Number(l![1]) })], sep: '' };
   const d = /^(\d+) damage to (.+)$/.exec(what), c = /^(\d+) (.+) counter\(s\) on (.+)$/.exec(what);
   return d ? { said: [askKey('damageTo', { x: Number(d[1]), to: d[2] })], sep: '' } : c ? { said: [askKey('countersTo', { x: Number(c[1]), counter: c[2], to: c[3] })], sep: '' } : what;
 };

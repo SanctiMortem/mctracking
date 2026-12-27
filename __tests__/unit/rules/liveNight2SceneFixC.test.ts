@@ -263,9 +263,12 @@ describe('a cast abandoned while its target is chosen is taken back (601.2, 730.
     const g = setup();
     zap(g);
     expect(g.snap.pending?.kind).toBe('targets');
-    expect(g.stackNames()).toEqual(['Zap', 'Watcher']);
+    // (Its cast trigger waits: the spell isn't cast until its target is chosen, 601.2i.)
+    expect(g.stackNames()).toEqual(['Zap']);
+    expect(g.snap.waiting?.triggered.map((t) => t.behaviour.name)).toEqual(['Watcher']);
     expect(g.t.cards[forest(g)].tapped).toBe(true);
     g.act({ kind: 'cancel', seat: 0 });
+    expect(g.snap.waiting).toBeUndefined();
     expect(g.snap.stuck).toBeUndefined();
     expect(g.snap.pending).toBeUndefined();
     expect(g.stackNames()).toEqual([]);

@@ -57,7 +57,7 @@ export function overlayWords(ev: OverlayEvent, w: SaidWith): string | null {
     case 'player_effect': return playerLine(ev.effect as PlayerEffect, w);
     case 'delayed_add': return delayedLine(w.delayed?.(ev.delayed.id) ?? ev.delayed, w);
     case 'extra_turn': return ev.used ? null : `${w.player(ev.seat)} takes an extra turn after this one${ev.noPowerUp ? ' (power-up abilities can\'t be activated in it)' : ''}`;
-    case 'extra_combat': return ev.used ? null : `there is an additional combat phase${ev.afterMain ? ' followed by an additional main phase' : ''}${ev.only ? ` in which only ${toldToAll(specWords({ ...ev.only.what, quantifier: 'each' }, true), w.player(ev.only.by))} can attack` : ''}`;
+    case 'extra_combat': return ev.used ? null : `there is an additional combat phase${ev.thenMain ? ' followed by an additional main phase' : ''}${ev.only ? ` in which only ${toldToAll(specWords({ ...ev.only.what, quantifier: 'each' }, true), w.player(ev.only.by))} can attack` : ''}`;
     case 'skip': return ev.used ? null : `${w.player(ev.seat)} skips their next ${{ untap: 'untap step', upkeep: 'upkeep step', draw: 'draw step', combat: 'combat phase', main: 'main phase', turn: 'turn' }[ev.what]}`;
     case 'city_blessing': return `${w.player(ev.seat)} has the city's blessing for the rest of the game`;
     case 'copy_exceptions': { const x = exceptionWords(ev.exceptions ?? undefined); return x ? `${w.name(ev.iid)} is that copy, except it ${x}` : null; }

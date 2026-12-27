@@ -3599,7 +3599,7 @@ export class AiPlayer implements Opponent {
           set(`${k} times`);
           return k;
         }
-        const x = Math.min(/\bX\b/.test(ask) ? this.pendingX : 1, q.max ?? Infinity);
+        const x = Math.max(q.min ?? 0, Math.min(/\bX\b/.test(ask) ? this.pendingX : 1, q.max ?? Infinity));
         set(`number ${x}`);
         return x;
       }
@@ -4199,6 +4199,14 @@ export class AiPlayer implements Opponent {
         const best = q.options.map((o, i) => ({ i, n: dead.reduce((k, d) => k + (has(d, o) ? 1 + this.value(view, chars, d) : 0), 0) })).sort((a, b) => b.n - a.n)[0];
         if (best && best.n > 0) { this.lastWhy = `creature type ${q.options[best.i]} (what comes back)`; return best.i; }
       }
+    }
+    // Mana left floating (118.3a): the usual order keeps what pays for the most. Mana to add: the colour most of the cards in hand are.
+    if (/ — keep which mana floating\?$/.test(text)) { this.lastWhy = `keeps ${q.options[0]}`; return 0; }
+    if (/ — add which mana\?$/.test(text)) {
+      const mine = view.players[this.seat].zones.hand.flatMap((i) => view.defs[view.cards[i]?.defId]?.colors ?? []);
+      const k = q.options.map((o, i) => ({ i, n: mine.filter((c) => o.includes(`{${c}}`)).length })).sort((a, b) => b.n - a.n)[0]?.i ?? 0;
+      this.lastWhy = `adds ${q.options[k]} (most of the cards in hand)`;
+      return k;
     }
     const COLOURS: Record<string, string> = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
     if (q.options.length >= 2 && q.options.every((o) => COLOURS[o.toLowerCase()])) {

@@ -73,6 +73,19 @@ const action = (name: string, rule: string, param?: string): Effect => ({ kind: 
 const DISCARD_THIS: Cost = { kind: 'discard', amount: 1, what: THIS };
 const greater = (stat: 'power' | 'toughness'): Condition => ({ kind: 'compare', left: { stat, of: THAT }, op: '>', right: { stat, of: THIS } });
 
+/**
+ * 702.62a: a suspended card's two triggers, from exile: "at the beginning of your upkeep, remove a time counter from it" and
+ * "when the last one is removed, you may cast it without paying its mana cost". The same for a card that has suspend and
+ * for one an effect gave it (`chosen.suspend`, which leaving exile clears).
+ */
+const whileSuspended = (): Ability[] => {
+  const inExile: ObjectSpec = { quantifier: 'this', zone: 'exile' };
+  return [
+    triggered({ on: 'step', step: 'upkeep', whose: 'your' }, [{ kind: 'remove_counters', what: inExile, counter: 'time', amount: 1 }], { zone: 'exile', condition: { kind: 'compare', left: { counters: 'time', on: THIS }, op: '>=', right: 1 } }),
+    triggered({ on: 'last_counter_removed', counter: 'time', what: THIS }, [{ kind: 'cast_free', who: 'you', what: inExile, optional: true, alt: 'suspend' }], { zone: 'exile' }),
+  ];
+};
+
 const BASIC_LAND_TYPES = new Set(['plains', 'island', 'swamp', 'mountain', 'forest']);
 
 /** 702.29e: what "[type]cycling" searches for ("basic landcycling", "forestcycling", "wizardcycling"). */
@@ -276,14 +289,11 @@ export const KEYWORD_ABILITIES: Record<string, Expand> = {
   // from it"; "when the last time counter is removed from this card, if it's exiled, you may play it without paying
   // its mana cost" (a creature cast this way has haste while you control it).
   suspend: (k) => {
-    const m = (k.param ?? '').trim().replace(/\.$/, '').match(/^(\d+)\s*[—–-]\s*((?:\{[^}]+\})+)$/);
+    const m = (k.param ?? '').trim().replace(/\.? X can't be 0\.?$/i, '').replace(/\.$/, '').match(/^(\d+|X)\s*[—–-]\s*((?:\{[^}]+\})+)$/);
     if (!m) return [];
-    const inExile: ObjectSpec = { quantifier: 'this', zone: 'exile' };
-    const suspended: Condition = { kind: 'compare', left: { counters: 'time', on: THIS }, op: '>=', right: 1 };
     return [
-      activated('suspend', [{ kind: 'mana', mana: m[2] }], [{ kind: 'add_counters', what: THIS, counter: 'time', amount: Number(m[1]) }], { zone: 'hand' }),
-      triggered({ on: 'step', step: 'upkeep', whose: 'your' }, [{ kind: 'remove_counters', what: inExile, counter: 'time', amount: 1 }], { zone: 'exile', condition: suspended }),
-      triggered({ on: 'last_counter_removed', counter: 'time', what: THIS }, [{ kind: 'cast_free', who: 'you', what: inExile, optional: true, alt: 'suspend' }], { zone: 'exile' }),
+      activated('suspend', [{ kind: 'mana', mana: m[2] }], [{ kind: 'add_counters', what: THIS, counter: 'time', amount: m[1] === 'X' ? 'X' : Number(m[1]) }], { zone: 'hand' }),
+      ...whileSuspended(),
     ];
   },
   // 702.170a: "Plot [cost]": from the hand, any time you have priority in your main phase with an empty stack, a special
@@ -603,7 +613,9 @@ export function grantedSpellKeywords(
     .map((): Ability => ({ kind: 'triggered', event: { on: 'cast', what: THIS, who: 'you' }, zone: 'stack', effects: [action('cascade', '702.85')] }));
   given.push(...once);
   if (!extra.length) return { behaviour: b, keywords: [...new Set([...printed, ...given])] };
-  const from: CardBehaviour = b ?? ({ oracleId: card.defId, name: def.name, faces: [{ name: def.name, abilities: [] }], source: 'reader', version: 1, schema: 1 } as CardBehaviour);
+  // (A spell cast face down has no name and shows nothing of its card, 708.4.)
+  const name = card.faceDown ? publicName(view.table, iid) : def.name;
+  const from: CardBehaviour = b ?? ({ oracleId: card.faceDown ? `facedown:${iid}` : card.defId, name, faces: [{ name, abilities: [] }], source: 'reader', version: 1, schema: 1 } as CardBehaviour);
   return { behaviour: { ...from, faces: from.faces.map((f, k) => (k === face ? { ...f, abilities: [...f.abilities, ...extra] } : f)) } as CardBehaviour, keywords: [...new Set([...printed, ...given])] };
 }
 
@@ -711,6 +723,16 @@ export function grantedListeners(view: EngineView, behaviourOf: BehaviourOf, lis
     const c = view.table.cards[iid];
     const b = c ? both(iid, behaviourOf(defIdOf(c))) : null;
     if (c && b) out.push({ iid, controller: c.controller, zone: 'battlefield', behaviour: b, attachedTo: c.attachedTo });
+  }
+  // 702.62a: a card in exile an effect gave suspend.
+  for (const p of view.table.players) for (const iid of p.zones.exile) {
+    const c = view.table.cards[iid];
+    if (!c?.chosen?.suspend) continue;
+    const b = behaviourOf(defIdOf(c)), name = publicName(view.table, iid);
+    const base: CardBehaviour = b ?? ({ oracleId: c.defId, name, faces: [{ name, abilities: [] }], source: 'reader', version: 1, schema: 1 } as unknown as CardBehaviour);
+    const k = out.findIndex((l) => l.iid === iid);
+    const l: Listener = { iid, controller: c.owner, zone: 'exile', face: 0, behaviour: { ...base, faces: base.faces.map((f, n) => (n ? f : { ...f, abilities: [...f.abilities, ...whileSuspended()] })) } };
+    if (k < 0) out.push(l); else out[k] = l;
   }
   return out;
 }

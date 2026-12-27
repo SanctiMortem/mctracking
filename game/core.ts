@@ -8,6 +8,7 @@
  * wrong zone, not a reordering of the library). It never checks Magic rules.
  */
 import { FACE_DOWN_COPY_DEF } from './faceDown';
+import { isPrepared, prepareCopyDef, preparedHost } from './prepared';
 import { hiddenUnder } from './linkedLook';
 import { autoPlace } from './layout';
 import { STEPS } from './types';
@@ -267,6 +268,27 @@ function seatOfField(state: TableState, iid: string): SeatId | null {
   return p ? p.seat : null;
 }
 
+/**
+ * 723.3c: the copy of a prepared permanent's prepare spell: in its controller's exile while the permanent is prepared and
+ * on the battlefield (made again as it phases in prepared), nowhere otherwise.
+ */
+function keepPreparedCopy(d: Draft, host: string): void {
+  const card = d.next.cards[host];
+  const there = Object.values(d.next.cards).find((x) => x.chosen?.preparedBy === host);
+  const def = card && isPrepared(card) && d.next.players.some((p) => p.zones.battlefield.includes(host)) ? prepareCopyDef(d.next.defs[card.copyOf ?? card.defId]) : null;
+  if (!def === !there) return;
+  if (there) {
+    const loc = locate(d.next, there.iid);
+    if (loc) { const list = d.zone(loc.seat, loc.zone); list.splice(list.indexOf(there.iid), 1); }
+    d.deleteCard(there.iid);
+    return;
+  }
+  d.addDef(def!);
+  const iid = mint(d.next);
+  d.addCard({ ...newInstance(iid, def!.id, card.controller, true), chosen: { preparedBy: host } });
+  d.zone(card.controller, 'exile').push(iid);
+}
+
 /** Move one card. A token leaving the battlefield stops existing. Library moves are collected in `libraryBatch`. */
 function moveOne(
   d: Draft,
@@ -291,6 +313,9 @@ function moveOne(
   const leavingBattlefield = (from === 'battlefield' || (from as string) === 'phased') && to !== 'battlefield';
   // 406.3: a hideaway permanent leaving: whoever controlled it keeps looking at the card hidden under it.
   if (leavingBattlefield) rememberLooker(d, iid, card.controller);
+  if (leavingBattlefield && isPrepared(card)) keepPreparedCopy(d, iid);
+  // 704.5e: the copy itself is nowhere but in exile.
+  if (preparedHost(card)) { d.deleteCard(iid); return; }
 
   if (from === 'battlefield' || (from as string) === 'phased') {
     // Anything attached to this card falls off but stays in play.
@@ -544,6 +569,7 @@ export function apply(state: TableState, event: TableEvent): TableState {
           d.zone(owner.seat, 'phased' as ZoneId).push(iid);
         // (Back on its owner's battlefield list, where a permanent sits whoever controls it: a control effect may have ended meanwhile, 702.26f.)
         } else d.zone(state.cards[iid].owner, 'battlefield').push(iid);
+        if (isPrepared(state.cards[iid])) keepPreparedCopy(d, iid);
       }
       break;
     }
@@ -554,6 +580,7 @@ export function apply(state: TableState, event: TableEvent): TableState {
       const chosen = { ...(card.chosen ?? {}) };
       if (event.value === null) delete chosen[event.key]; else chosen[event.key] = event.value;
       if (Object.keys(chosen).length) card.chosen = chosen; else delete card.chosen;
+      if (event.key === 'prepared') keepPreparedCopy(d, event.iid);
       break;
     }
 
@@ -606,6 +633,8 @@ export function apply(state: TableState, event: TableEvent): TableState {
       const repeats = ((event.step === 'cleanup' || event.step === 'combat_damage') && s.step === event.step)
         // 500.8: an additional combat phase starts again after the end of combat, or after a main phase.
         || (event.step === 'beginning_of_combat' && (s.step === 'end_of_combat' || s.step === 'main2'))
+        // 500.8, 614.10: an additional main phase right after a main phase, the combat phase before it being skipped.
+        || (event.step === 'main2' && s.step === 'main2')
         // 725.2d: a combat phase an effect ended goes straight to the next one when there is one.
         || (event.step === 'beginning_of_combat' && to < from && from <= STEPS.indexOf('end_of_combat'));
       if (to < 0 || (to <= from && !repeats)) {
@@ -697,8 +726,17 @@ export function apply(state: TableState, event: TableEvent): TableState {
       }
       if (event.to === event.iid) throw new TableError('A card cannot attach to itself');
       requireOnBattlefield(state, event.to);
-      // No chains: attach to the host's host if the target is itself attached.
       const target = state.cards[event.to];
+      if (state.step !== undefined) {
+        // Rules engine on: exactly where it was told (303.4b, 301.5), what the host is itself attached to doesn't
+        // matter, and what is attached to this card stays on it; the state-based check takes off what may not stay.
+        for (let up: CardInstance | undefined = target; up; up = up.attachedTo ? state.cards[up.attachedTo] : undefined) {
+          if (up.iid === event.iid) throw new TableError('A card cannot attach to its own attachment');
+        }
+        card.attachedTo = target.iid;
+        break;
+      }
+      // By hand, no chains: attach to the host's host if the target is itself attached.
       const hostId = target.attachedTo ?? target.iid;
       if (hostId === event.iid) throw new TableError('A card cannot attach to its own attachment');
       card.attachedTo = hostId;
@@ -729,6 +767,7 @@ export function apply(state: TableState, event: TableEvent): TableState {
         }
         token.pos = event.positions?.[i] ?? autoPlace(s, event.seat, event.def.id, { token: true });
         if (event.tapped) token.tapped = true;
+        if (event.faceIndex && event.def.faces?.[event.faceIndex]) token.faceIndex = event.faceIndex;
         d.addCard(token);
         d.zone(event.seat, 'battlefield').push(iid);
       }

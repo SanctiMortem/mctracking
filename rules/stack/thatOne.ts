@@ -7,6 +7,7 @@
 import type { TableState } from '../../game/types';
 import type { Amount, Effect, ObjectSpec } from '../behaviour/types';
 import { objInfo, type ObjInfo } from '../engine/objects';
+import type { TriggerContext } from './stack';
 
 /** What "that" object is while the words are said: `left` when it isn't on the battlefield any more; `target`: no other object than the one the effect is about, so "its" is right. */
 export interface ThatOne { left: boolean; noun: string; target?: boolean }
@@ -20,11 +21,11 @@ const UNTOLD: ThatOne = { left: true, noun: 'creature' };
  * What an ability triggered for, as the table is now (`chars`: what a permanent is now). A spell, and an ability that
  * triggered for its own source, have no such object: "that" is the one their effect takes ("target creature … its power").
  */
-export function thatOne(table: TableState, context: { iid?: string } | undefined, source: string | null | undefined, chars?: (iid: string) => ObjInfo | null): ThatOne {
+export function thatOne(table: TableState, context: Pick<TriggerContext, 'iid' | 'lki'> | undefined, source: string | null | undefined, chars?: (iid: string) => ObjInfo | null): ThatOne {
   const iid = context?.iid;
   if (!iid || iid === source) return { left: false, noun: 'creature', target: true };
   const left = !table.players.some((p) => p.zones.battlefield.includes(iid));
-  const line = ((left ? null : chars?.(iid)) ?? objInfo(table, iid))?.typeLine;
+  const line = ((left ? context?.lki : chars?.(iid)) ?? objInfo(table, iid))?.typeLine;
   return { left, noun: !line || /\bCreature\b/.test(line) ? 'creature' : 'permanent' };
 }
 

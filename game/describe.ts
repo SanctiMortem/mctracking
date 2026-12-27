@@ -292,7 +292,7 @@ export function describe(before: TableState, event: TableEvent, was?: { zone: Zo
 const STATED_MARKS: Record<string, string> = {
   suspected: 'is suspected', renowned: 'becomes renowned', ringBearer: 'is the Ring-bearer', prepared: 'becomes prepared', saddled: 'is saddled', exerted: 'is exerted',
 };
-const SILENT_MARKS = new Set(['castBy', 'exertedBy', 'foretoldTurn', 'bestowed']);
+const SILENT_MARKS = new Set(['castBy', 'exertedBy', 'foretoldTurn', 'bestowed', 'unattached', 'makerLeft']);
 
 /** What the engine noted on a card: a choice made for it, or the card it was exiled with / made by (never an id). */
 function chosenWords(state: TableState, key: string, iid: string, value: string): string {

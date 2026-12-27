@@ -113,7 +113,7 @@ export interface TriggerContext {
    * The object as it last was on the battlefield (608.2h, last known information): "draw cards equal
    * to the sacrificed creature's power" reads this once the creature is gone.
    */
-  lki?: { /** A token's name: the table holds it no more (111.7). */ name?: string; power?: number; toughness?: number; /** It had none (208.3): 0 as a number, and no "with power …". */ noPt?: true; manaValue?: number; /** Its keywords as it left (deathtouch, lifelink of a "when this dies, it deals damage", 702.2, 702.15b). */ keywords?: string[]; /** The counters it had ("if it had one or more +1/+1 counters on it"). */ counters?: Record<string, number>; /** Whether it was attacking / blocking as it left (603.10a: "if it was attacking"). */ attacking?: boolean; blocking?: boolean; /** It was a token (a token that left the battlefield is gone from the table, 704.5d / 111.7: "if it's not a token" asks what it was). */ isToken?: boolean; /** What it was, for "if it was a Hamster" (608.2h). */ typeLine?: string; colors?: string[] };
+  lki?: import('../state/lastKnown').LastKnown;
   /**
    * The object that left (`lki`) is back on the battlefield, by its card id: it returned before this resolves (or as it
    * left), as a new object (400.7). What this ability asks about it is still answered by `lki` (608.2h).
@@ -129,7 +129,7 @@ export interface TriggerContext {
    * 113.7a: the ability's own source as it last was on the battlefield, once it left while the ability was on the stack.
    * Set, the source is gone for good: a permanent back on the battlefield with its id is a new object (400.7).
    */
-  srcLki?: { power?: number; toughness?: number; noPt?: true; counters?: Record<string, number>; keywords?: string[]; /** Its colours and types, for the damage it still deals. */ colors?: string[]; typeLine?: string; /** How it was cast ("if you cast it", its X): what enters with its id later was cast its own way or not at all (400.7d). */ cast?: CastInfo };
+  srcLki?: import('../state/lastKnown').LastKnown & { /** How it was cast ("if you cast it", its X): what enters with its id later was cast its own way or not at all (400.7d). */ cast?: CastInfo };
   /** When that was (400.7): "this" isn't the card that came back, and what the old object did ends there. */
   srcLeft?: import('../state/delayed').SourceLeft;
   /** Objects it is about that left the graveyard since it triggered: the card is a new object now, and "it" no longer finds it (603.6, 400.7). */
@@ -343,7 +343,7 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
       if (!event.during && s.priority !== event.seat) throw new StackError('Only the player with priority can cast or activate');
       if (event.during && event.at !== undefined && event.at >= 0 && event.at < s.items.length) s.items.splice(event.at, 0, mint(s, event.item));
       else s.items.push(mint(s, event.item));
-      s.priority = event.during ? s.activeSeat : event.seat; // 117.3c; 117.3b after a resolution
+      s.priority = event.during ? activePriority(s) : event.seat; // 117.3c; 117.3b after a resolution
       if (!event.during) s.actor = event.seat;
       s.passed = [];
       break;

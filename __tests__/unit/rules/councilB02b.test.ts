@@ -303,14 +303,14 @@ describe('122.1c / 122.1i: counters with a rule of their own that the engine doe
     Fallout: spell('Fallout', [{ kind: 'add_counters', what: 'target_player', counter: 'rad', amount: 2 } as Effect]),
   };
 
-  it('a shield counter put by an effect: a by-hand note', () => {
+  it('a shield counter put by an effect: nothing to do by hand (the engine applies it)', () => {
     const g = table(CARDS, [['Ward', 'Bear'], []], records, false);
     g.put(0, 'Bear');
     g.act({ kind: 'start' });
     cast(g, 'Ward', 0, [g.field('Bear')[0]]);
     settle(g);
     expect(counters(g, 'Bear').shield).toBe(1);
-    expect(notes(g)).toMatch(/Bear got a shield counter.*by hand \(122\.1c\)/);
+    expect(notes(g)).not.toMatch(/shield counter.*by hand/);
   });
 
   it('rad counters given by an effect: a by-hand note', () => {
