@@ -38,7 +38,7 @@ import { combatChooser } from './combatChoice';
 import { evalCondition } from './conditions';
 import type { ReplaceCtx, UsedShield } from './replace';
 import { capWords, conditionWords, effectsWords, effectWords, grantAbout, ruleAbout, specWords, whoWords } from '../stack/words';
-import { askKey, kindOf, colourAsk, doing, publicAsk, thingsOf, word, type Ask, type AskData } from '../stack/ask';
+import { askKey, kindOf, colourAsk, doing, publicAsk, thingsOf, word, type Ask, type AskData, type ShownHow } from '../stack/ask';
 import { unknownNote, unknownNoteAt } from './unknown';
 import { evalAmount, withKnownAmounts } from './conditions';
 import { cardPT, charsFor, summoningSick } from './characteristics';
@@ -240,6 +240,12 @@ export interface RulesSnapshot {
    * every phone sees them for that moment only (game/view.ts), until the next engine step.
    */
   revealed?: { n: number; seat: SeatId; iids: string[] };
+  /**
+   * The cards the last step showed everyone, by whose they are: each reveal, and what was exiled face up or milled from the
+   * libraries of more than one player ("exile the top card of each player's library"). `revealed` is one list with one seat
+   * (the last one's) and stays as it was for older apps. `by`: who revealed them (a card is revealed from its owner's hand or library).
+   */
+  shownBy?: { n: number; groups: { seat: SeatId; by: SeatId; how: ShownHow; iids: string[] }[] };
   /** The engine got stuck on a step (rules/engine/budget.ts): it proposes nothing until resumed; moves by hand go through. */
   stuck?: { what: string; action: string; /** What it was working on (`jamOf`), and whether that already stuck it once before "Try again". */ on?: string; again?: boolean };
   /** What the engine was stuck on before the last "Try again" (`stuck.on`): stuck on it once more, the next one leaves it to the players. */
@@ -722,11 +728,13 @@ class Live {
    * 603.3d, 608.2c: what this action drew and milled before a question asked in it (a trigger's target, its mode, the order
    * of triggers): the table shows it only once the action is done, so the question says it. Drawn cards to their owner only.
    */
-  private readonly unshown: { drawn: { seat: SeatId; name: string }[]; milled: string[] } = { drawn: [], milled: [] };
+  private readonly unshown: { drawn: { seat: SeatId; name: string }[]; milled: { seat: SeatId; iid: string | null; name: string }[] } = { drawn: [], milled: [] };
+  /** The cards this action milled so far. */
+  get milledIids(): string[] { return this.unshown.milled.flatMap((x) => (x.iid ? [x.iid] : [])); }
   private readonly choose1 = (q: Question): Answer => {
     const { drawn, milled } = this.unshown;
     const mine = drawn.filter((x) => x.seat === q.seat).map((x) => x.name);
-    return this.choose({ ...q, ...(mine.length && !q.drawn ? { drawn: mine } : {}), ...(milled.length && !q.milled ? { milled: [...milled] } : {}) } as Question);
+    return this.choose({ ...q, ...(mine.length && !q.drawn ? { drawn: mine } : {}), ...(milled.length && !q.milled ? { milled: milled.map((x) => x.name), shownBy: [...milledBy(milled), ...(q.shownBy ?? [])] } : {}) } as Question);
   };
   readonly choose = (q: Question): Answer => {
     if (this.replay.length) {
@@ -863,7 +871,7 @@ class Live {
     this.table = s.table;
     for (const e of s.happened) {
       if (e.kind === 'draws' && e.iid && this.table.cards[e.iid]) this.unshown.drawn.push({ seat: e.seat, name: nameOfCard(this.table, e.iid) });
-      if (e.kind === 'milled' && e.obj.name) this.unshown.milled.push(e.obj.name);
+      if (e.kind === 'milled' && e.obj.name) this.unshown.milled.push({ seat: e.seat, iid: e.obj.iid ?? null, name: e.obj.name });
     }
     if (this.midResolution || this.holdSba) this.unchecked = [...new Set([...this.unchecked, ...commandersAway(this.table).filter((x) => !commandersAway(before).includes(x))])];
     else this.unchecked = [];
@@ -5985,6 +5993,9 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
     const shown = events.flatMap((e) => (e.type === 'reveal' ? [e] : []));
     if (shown.length) snap.revealed = { n: (prior.revealed?.n ?? 0) + 1, seat: shown[shown.length - 1].seat, iids: [...new Set(shown.flatMap((e) => e.iids))] };
     else delete snap.revealed;
+    const groups = shownGroups(events, table, live.table, live.milledIids);
+    if (groups.length) snap.shownBy = { n: (prior.shownBy?.n ?? 0) + 1, groups };
+    else delete snap.shownBy;
     // 601.2c / 602.2b: while the spell or ability this action announced still has a target to choose, it can be
     // taken back (cancel): the state before it and the way back are kept with the question. Only when everything
     // the action did to the table can be put back (lands tapped, life paid); otherwise cancel stays a by-hand step.
@@ -5996,8 +6007,8 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
       const undo = carried || made ? undoOf(events, table) : null;
       if (undo && carried) snap.pending = { ...snap.pending, back: { ...carried, undo: [...undo, ...carried.undo] } };
       else if (undo && made) {
-        const { pending: _p, private: _q, notes: _n, recent: _r, revealed: _v, ...before } = prior;
-        void _p; void _q; void _n; void _r; void _v;
+        const { pending: _p, private: _q, notes: _n, recent: _r, revealed: _v, shownBy: _s, ...before } = prior;
+        void _s; void _p; void _q; void _n; void _r; void _v;
         snap.pending = { ...snap.pending, back: { id: made.id, state: { ...before, private: {} } as RulesSnapshot, undo } };
       }
     }
@@ -6015,8 +6026,8 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
       const acting = action.kind === 'cast' || action.kind === 'play_land' || action.kind === 'activate' ? action.iid : undefined;
       const said = q.quiet ? q.quiet.ask : publicAsk(q.ask, (x) => publicWords(table, base, x, acting));
       const pending: Pending = { kind: 'replay', seat: q.seat, text: q.quiet ? q.quiet.text : publicWords(table, base, q.text, acting), ...(said ? { ask: said } : {}), action: action.kind === 'start' && rolled ? { ...action, roll: rolled } : action, answers, ...(used.length ? { rolls: used } : {}), ...(prior.pending ? { under: prior.pending } : {}) };
-      const { revealed: _shown, ...kept } = base;
-      void _shown;
+      const { revealed: _shown, shownBy: _by, ...kept } = base;
+      void _shown; void _by;
       const below = prior.pending ? prior.private[String(prior.pending.seat)]?.question : undefined;
       const asks: RulesSnapshot['private'] = { [String(q.seat)]: { question: q } };
       if (prior.pending && below) asks[String(prior.pending.seat)] = { ...asks[String(prior.pending.seat)], under: below };
@@ -6212,9 +6223,38 @@ function undoOf(events: TableEvent[], before: TableState): TableEvent[] | null {
   return out;
 }
 
+/** What was milled, by whose cards they are. */
+function milledBy(milled: { seat: SeatId; name: string }[]): NonNullable<Question['shownBy']> {
+  return [...new Set(milled.map((x) => x.seat))].map((seat) => ({ seat, how: 'milled' as const, names: milled.filter((x) => x.seat === seat).map((x) => x.name) }));
+}
+
+/** The cards a step showed everyone, by their owner (RulesSnapshot `shownBy`). A card exiled face down is nobody's to read (406.3). */
+function shownGroups(events: TableEvent[], before: TableState, after: TableState, milled: string[]): NonNullable<RulesSnapshot['shownBy']>['groups'] {
+  const groups: NonNullable<RulesSnapshot['shownBy']>['groups'] = [];
+  const put = new Set<string>();
+  const add = (iid: string, how: ShownHow, by?: SeatId) => {
+    const seat = after.cards[iid]?.owner ?? before.cards[iid]?.owner;
+    if (seat === undefined || put.has(iid)) return;
+    put.add(iid);
+    const g = groups.find((x) => x.seat === seat && x.how === how && x.by === (by ?? seat));
+    if (g) g.iids.push(iid); else groups.push({ seat, by: by ?? seat, how, iids: [iid] });
+  };
+  const several = (iids: Iterable<string>) => new Set([...iids].map((x) => before.cards[x]?.owner)).size > 1;
+  const reveals = events.flatMap((e) => (e.type === 'reveal' ? [e] : []));
+  const moves = events.some((e) => e.type === 'move' && e.to === 'exile');
+  if (!reveals.length && !moves && !milled.length) return groups;
+  const libraries = new Set(moves ? before.players.flatMap((p) => p.zones.library) : []);
+  const exiled = new Set(events.flatMap((e) => (e.type === 'move' && e.to === 'exile' && !e.faceDown ? e.iids : [])).filter((x) => libraries.has(x) && !after.cards[x]?.faceDown));
+  // ("Exile cards from the top of your library until …": all of them exiled, the reveal is only how everyone reads them.)
+  for (const e of reveals) for (const iid of e.iids) add(iid, e.iids.every((x) => exiled.has(x)) ? 'exiled' : 'revealed', e.seat);
+  if (several(exiled)) for (const iid of exiled) add(iid, 'exiled');
+  if (several(milled)) for (const iid of milled) add(iid, 'milled');
+  return groups;
+}
+
 function stuckStep(table: TableState, prior: RulesSnapshot, action: RulesAction, what: string, /** The item on top of the stack as it gave up. */ top?: string): RulesStepResult {
-  const { pending: _p, revealed: _r, ...rest } = prior;
-  void _p; void _r;
+  const { pending: _p, revealed: _r, shownBy: _s, ...rest } = prior;
+  void _p; void _r; void _s;
   const words = stuckWords(what);
   const on = jamOf(table, prior, action, top);
   const snap: RulesSnapshot = { ...rest, private: {}, stuck: { what, action: action.kind, ...(on ? { on } : {}), ...(on && on === prior.jammed ? { again: true } : {}) }, notes: [...(prior.notes ?? []), words].slice(-MAX_NOTES), recent: [words] };
@@ -6359,7 +6399,7 @@ export function swapSnapshotSeats(snap: RulesSnapshot, a: SeatId, b: SeatId): Ru
   const item = <T extends { controller: SeatId; targets: Record<string, Target[]> }>(i: T): T => ({ ...i, controller: sw(i.controller), targets: swapTargets(i.targets, a, b) });
   const stack = snap.stack;
   const one = (x: Question): Question => {
-    const qq = { ...x, seat: sw(x.seat) } as Question;
+    const qq = { ...x, seat: sw(x.seat), ...(x.shownBy ? { shownBy: x.shownBy.map((g) => ({ ...g, seat: sw(g.seat) })) } : {}) } as Question;
     return qq.kind === 'choose_objects' ? { ...qq, among: swapPlayerIds(qq.among, a, b) as string[] } : qq;
   };
   const pending = (p: Pending): Pending => ({
@@ -6384,6 +6424,7 @@ export function swapSnapshotSeats(snap: RulesSnapshot, a: SeatId, b: SeatId): Ru
     ...(snap.snow ? { snow: Object.fromEntries(Object.entries(snap.snow).map(([k, v]) => [String(sw(Number(k))), v])) } : {}),
     ...(snap.tied ? { tied: Object.fromEntries(Object.entries(snap.tied).map(([k, v]) => [String(sw(Number(k))), v])) } : {}),
     ...(snap.revealed ? { revealed: { ...snap.revealed, seat: sw(snap.revealed.seat) } } : {}),
+    ...(snap.shownBy ? { shownBy: { ...snap.shownBy, groups: snap.shownBy.groups.map((g) => ({ ...g, seat: sw(g.seat), by: sw(g.by) })) } } : {}),
     ...(snap.firstRoll ? { firstRoll: { seat: sw(snap.firstRoll.seat), rounds: snap.firstRoll.rounds.map((r) => r.map(([s, n]): [SeatId, number] => [sw(s), n])) } } : {}),
     ...(snap.topRevealed ? { topRevealed: snap.topRevealed.map(sw) } : {}),
     ...(snap.lookTop ? { lookTop: snap.lookTop.map(sw) } : {}),

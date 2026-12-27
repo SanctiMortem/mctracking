@@ -1,0 +1,21 @@
+// @ts-nocheck
+// a transcript script, run with tsx
+/** Round 7, seam scenes: cards revealed or exiled from the libraries of several players at once (whose each one is). */
+import { Stage, play } from '../stage';
+
+const n = (k: number, c: string) => Array(k).fill(c) as string[];
+const LIBS = [['Sol Ring'], ['Forest', 'Lightning Bolt'], ['Lab Bear'], ['Swamp', 'Island', 'Llanowar Elves']];
+const res = (s, title) => { s.resolveTop(); s.show(title); };
+
+play({
+  'R7-001'() {
+    const s = new Stage('R7-001', [{ battlefield: ['Etali, Primal Storm'], library: LIBS[0] }, ...LIBS.slice(1).map((library) => ({ library }))], { turn: 8 });
+    s.will(/cast any of them/i, ['Lab Bear'], 0); s.will(/block/i, { raw: [] }, undefined, true);
+    s.attack(['Etali, Primal Storm']); s.show('attack trigger'); res(s, 'trigger resolved'); res(s, 'spell resolved');
+  },
+  'R7-002'() {
+    const s = new Stage('R7-002', [{ battlefield: n(7, 'Mountain'), hand: ['Etali, Primal Conqueror'], library: LIBS[0] }, ...LIBS.slice(1).map((library) => ({ library }))], { turn: 8 });
+    s.will(/cast any of them/i, ['Llanowar Elves'], 0);
+    s.put(s.findAny('Etali, Primal Conqueror', 0), 0, {}, { pay: n(7, 'Mountain') }); res(s, 'Etali resolved'); res(s, 'trigger resolved'); res(s, 'spell resolved');
+  },
+});

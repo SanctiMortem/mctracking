@@ -1619,7 +1619,19 @@
       "open": "Show the cards",
       "dismiss": "Dismiss the revealed cards",
       "sub": "public cards · tap one to read it",
-      "done": "Done"
+      "done": "Done",
+      "severalRevealed": "{{n}} cards revealed, {{p}} players",
+      "severalExiled": "{{n}} cards exiled from libraries, {{p}} players",
+      "severalMilled": "{{n}} cards milled, {{p}} players",
+      "severalShown": "{{n}} cards shown, {{p}} players",
+      "group": {
+        "revealed": "{{who}} revealed",
+        "revealedMine": "You revealed",
+        "exiled": "{{who}}: exiled from their library",
+        "exiledMine": "You: exiled from your library",
+        "milled": "{{who}} milled",
+        "milledMine": "You milled"
+      }
     },
     "linked": {
       "faceDownCard": "a face-down card",
@@ -2225,6 +2237,8 @@
       "copyHint": "the exact position, to send if the game misbehaves"
     },
     "where": {
+      "card": "Your card",
+      "cardOf": "{{name}}'s card",
       "stack": "On the stack",
       "battlefield": "Your battlefield",
       "battlefieldOf": "{{name}}'s battlefield",
@@ -3621,6 +3635,7 @@
       "noCast": "{{name}} can't be cast now: {{why}}. If you choose to, it isn't cast.",
       "noCastYet": "{{name}} can't be cast yet: {{why}}. If that is still so when its turn comes, it isn't cast.",
       "drawnSoFar": "So far you drew: {{names}}",
+      "shownSoFar": "{{group}}: {{names}}",
       "revealedSoFar": "Revealed so far: {{names}}",
       "milledSoFar": "Milled so far: {{names}}",
       "othersSoFar": "Already answered: {{list}}",

@@ -42,7 +42,7 @@ import { drawQuestion, insteadEvents, revealTo, type DrawInstead } from '../engi
 import { keywordAction } from '../engine/keywordActions';
 import type { TurnMemory } from './triggers';
 import { amountWords, conditionWords, cardWords, effectsWords, effectWords, optionWords, specWords } from './words';
-import { askKey, colourAsk, costsParam, doing, type Ask, type AskData, type EffectsParam, thingsOf, verbAsk, word } from './ask';
+import { askKey, colourAsk, costsParam, doing, type Ask, type AskData, type EffectsParam, type ShownHow, thingsOf, verbAsk, word } from './ask';
 import { tick } from '../engine/budget';
 import { canPayRest as canPayParts, energyOf, isEnergy } from '../engine/payable';
 import { AGE, mark, PART, startsEvent, STEP, unmark, verbOf, verbsIn } from './parts';
@@ -1314,13 +1314,30 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     const inQuestion = 'among' in q ? new Set(q.among) : null;
     const revealed = names(new Set(out.tableEvents.flatMap((ev) => (ev.type === 'reveal' ? ev.iids : [])).filter((x) => !inQuestion?.has(x))))
       .filter((n) => !drawn.includes(n) && !milled.includes(n) && !q.text.includes(n));
+    // The same, by whose card it is ("each player exiles the top card of their library"), with what went from a library into
+    // exile face up: a card that stays there and can't be chosen is in no list otherwise.
+    const shownBy: NonNullable<AskData['shownBy']> = [];
+    const put = new Set<string>();
+    const showAs = (how: ShownHow, xs: Iterable<string>, keep: (n: string) => boolean = () => true) => {
+      for (const x of xs) {
+        const seat = table.cards[x]?.owner, n = objInfo(table, x)?.name;
+        if (seat === undefined || !n || put.has(x) || !keep(n)) continue;
+        put.add(x);
+        const g = shownBy.find((s) => s.seat === seat && s.how === how);
+        if (g) g.names.push(n); else shownBy.push({ seat, how, names: [n] });
+      }
+    };
+    const fromLibrary = new Set(table.players.flatMap((p) => p.zones.library));
+    showAs('milled', [...milledNow, ...cameTo('graveyard').filter((x) => !drawnNow.has(x) && !tally.discarded.includes(x))]);
+    showAs('exiled', out.tableEvents.flatMap((ev) => (ev.type === 'move' && ev.to === 'exile' && !ev.faceDown ? ev.iids : [])).filter((x) => fromLibrary.has(x) && moved[x] === 'exile' && !inQuestion?.has(x)));
+    showAs('revealed', out.tableEvents.flatMap((ev) => (ev.type === 'reveal' ? ev.iids : [])).filter((x) => !inQuestion?.has(x)), (n) => revealed.includes(n));
     const others = answered.flatMap(({ q: was, a }): NonNullable<AskData['others']> => {
       if (was.seat === q.seat || was.kind !== q.kind || bare(was) !== bare(q)) return [];
       if (typeof a === 'boolean' && was.kind === 'may') return [{ who: seatName(was.seat), yes: a }];
       if (was.kind === 'choose_objects' && Array.isArray(a) && was.among.every(open)) return [{ who: seatName(was.seat), chose: a.map((x) => (/^p\d+$/.test(String(x)) ? seatName(Number(String(x).slice(1)) as SeatId) : objInfo(table, String(x))?.name ?? '')).filter(Boolean) }];
       return [];
     });
-    return { ...q, ...(drawn.length ? { drawn } : {}), ...(milled.length ? { milled } : {}), ...(revealed.length ? { revealed } : {}), ...(q.others?.length || others.length ? { others: q.others?.length ? q.others : others } : {}) };
+    return { ...q, ...(drawn.length ? { drawn } : {}), ...(milled.length ? { milled } : {}), ...(revealed.length ? { revealed } : {}), ...(shownBy.length ? { shownBy } : {}), ...(q.others?.length || others.length ? { others: q.others?.length ? q.others : others } : {}) };
   };
   /** Every question says which card asks ("Ana: discard a card" → "Ana: Lab Looter — discard a card"). */
   const named = (q: Question): Question => {

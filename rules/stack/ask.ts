@@ -3,6 +3,7 @@
  * of, so a phone can write it in the player's language. The sentence stays the truth: the computer player, the logs and
  * older phones read that. The data never says more than the sentence does (see `publicAsk` for what others may read).
  */
+import type { SeatId } from '@/game/types';
 import type { Amount, Condition, Cost, Effect, ObjectSpec, Who } from '../behaviour/types';
 import { effectsData, effectsWords, type WordsEnv } from './words';
 
@@ -68,11 +69,16 @@ export interface AskData {
   milled?: string[];
   /** The other cards revealed so far in what is being done, by name: everybody saw them, the table doesn't show them (701.20). */
   revealed?: string[];
+  /** `milled` and `revealed` again, and the cards exiled face up from libraries, by the player whose cards they are (`milled` and `revealed` stay for older apps). */
+  shownBy?: { seat: SeatId; how: ShownHow; names: string[] }[];
   /** What players asked the same thing before this one answered (101.4b): yes or no, or what they chose (public things only). */
   others?: { who: string; yes?: boolean; chose?: string[] }[];
   /** A new turn began in what is being done (502.3): these permanents of the player asked are untapped by now, though the table still shows them tapped. */
   untapped?: string[];
 }
+
+/** How everybody came to see a card: shown from a hand or library, or put from a library into exile or a graveyard. */
+export type ShownHow = 'revealed' | 'exiled' | 'milled';
 
 export const askKey = (key: string, p?: Record<string, AskParam>, more?: Omit<Ask, 'key' | 'p'>): Ask => ({ key, ...(p ? { p } : {}), ...(more ?? {}) });
 export const word = (w: string): AskParam => ({ w });

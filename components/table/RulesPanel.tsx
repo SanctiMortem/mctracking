@@ -9,6 +9,7 @@
  *
  * Plain lists in the app theme, no animation.
  */
+import { groupWords, inTurnOrder } from './reveals';
 import { twinsAmong } from '@/game/tokenGroups';
 import { askedCard, contextLine, promptContext } from './promptContext';
 import { Feather } from '@expo/vector-icons';
@@ -1252,6 +1253,9 @@ function CardChoices({ ids, state, picked, onToggle, label, hintOf, disabledOf, 
   const defOf = (id: string) => { const c = state.cards[id]; return c ? shownDef(state, c) : undefined; };
   const cards = ids.filter((id) => !!defOf(id));
   const others = ids.filter((id) => !defOf(id));
+  // Cards the table still has in a hidden zone (exiled from libraries as this is asked): no place to say, but whose each is, unless all are yours.
+  const mixed = cards.some((id) => state.cards[id].owner !== SEAT);
+  const ownerOf = (id: string) => (!mixed || whereOf(state, id) ? '' : state.cards[id].owner === SEAT ? tw('where.card') : tw('where.cardOf', { name: state.players[state.cards[id].owner]?.name ?? tw('feed.someone') }));
   // A face-down permanent someone else controls keeps its back; everything else offered to you is yours to read.
   const mayRead = (id: string) => { const c = state.cards[id]; return !(c?.faceDown && c.controller !== SEAT && state.players.some((pl) => pl.zones.battlefield.includes(id))); };
   const press = (id: string) => {
@@ -1282,7 +1286,7 @@ function CardChoices({ ids, state, picked, onToggle, label, hintOf, disabledOf, 
           {cards.map((id) => {
             const on = picked.includes(id);
             return (
-              <Pressable key={id} onPress={() => press(id)} accessibilityRole="button" accessibilityState={{ selected: on, disabled: !!disabledOf?.(id) }} accessibilityLabel={[label(id), now(id)].filter(Boolean).join(', ')}
+              <Pressable key={id} onPress={() => press(id)} accessibilityRole="button" accessibilityState={{ selected: on, disabled: !!disabledOf?.(id) }} accessibilityLabel={[label(id), ownerOf(id), now(id)].filter(Boolean).join(', ')}
                 style={[styles.choice, on && styles.choiceOn, focus === id && !on && styles.choiceLook, disabledOf?.(id) && styles.disabled]}>
                 <View style={state.cards[id].tapped && onField(id) ? styles.choiceTapped : undefined}>
                   <BoardCard def={defOf(id)} card={state.cards[id]} width={96} peek={mayRead(id)} pt={ptNow(id)} />
@@ -1290,7 +1294,7 @@ function CardChoices({ ids, state, picked, onToggle, label, hintOf, disabledOf, 
                 <Text style={styles.choiceName} numberOfLines={2}>{label(id)}</Text>
                 {now(id) ? <Text style={styles.choiceNow} numberOfLines={3} testID={`choice-now-${id}`}>{now(id)}</Text> : null}
                 {/* Whose it is and where (Gabo: the target was on the computer's board, off-screen). */}
-                <Text style={styles.hint} numberOfLines={1} testID={`choice-where-${id}`}>{whereOf(state, id)}</Text>
+                <Text style={styles.hint} numberOfLines={2} testID={`choice-where-${id}`}>{whereOf(state, id) || ownerOf(id)}</Text>
                 {hintOf?.(id) ? <Text style={styles.hint} numberOfLines={1}>{hintOf(id)}</Text> : null}
               </Pressable>
             );
@@ -1406,8 +1410,10 @@ export function QuestionPrompt({ state, rules, onTable, held, onBoard }: { state
   const told = q ? (
     <>
       {q.drawn?.length ? <Text style={styles.hint}>{tw('st2.drawnSoFar', { names: q.drawn.join(', ') })}</Text> : null}
-      {q.milled?.length ? <Text style={styles.hint}>{tw('st2.milledSoFar', { names: q.milled.join(', ') })}</Text> : null}
-      {q.revealed?.length ? <Text style={styles.hint}>{tw('st2.revealedSoFar', { names: q.revealed.join(', ') })}</Text> : null}
+      {/* By whose cards they are; an older table server sends only the two lists of names. */}
+      {q.shownBy?.length ? inTurnOrder(state, q.shownBy).map((g) => <Text key={`${g.seat}${g.how}`} style={styles.hint} testID={`told-${g.how}-${g.seat}`}>{tw('st2.shownSoFar', { group: groupWords(g.how, g.seat, state.players[g.seat]?.name ?? tw('feed.someone')), names: g.names.join(', ') })}</Text>) : null}
+      {!q.shownBy?.length && q.milled?.length ? <Text style={styles.hint}>{tw('st2.milledSoFar', { names: q.milled.join(', ') })}</Text> : null}
+      {!q.shownBy?.length && q.revealed?.length ? <Text style={styles.hint}>{tw('st2.revealedSoFar', { names: q.revealed.join(', ') })}</Text> : null}
       {q.others?.length ? <Text style={styles.hint}>{tw('st2.othersSoFar', { list: q.others.map((o) => `${o.who}: ${o.chose ? o.chose.join(', ') || tw('st2.choseNone') : tw(o.yes ? 'common.yes' : 'common.no')}`).join('; ') })}</Text> : null}
       {q.untapped?.length ? <Text style={styles.hint}>{tw('st2.untappedNow')}</Text> : null}
     </>

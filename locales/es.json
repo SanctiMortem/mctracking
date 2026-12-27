@@ -1619,7 +1619,19 @@
       "open": "Ver las cartas",
       "dismiss": "Quitar las cartas reveladas",
       "sub": "cartas públicas · toca una para leerla",
-      "done": "Listo"
+      "done": "Listo",
+      "severalRevealed": "{{n}} cartas reveladas, {{p}} jugadores",
+      "severalExiled": "{{n}} cartas exiliadas de las bibliotecas, {{p}} jugadores",
+      "severalMilled": "{{n}} cartas molidas, {{p}} jugadores",
+      "severalShown": "{{n}} cartas mostradas, {{p}} jugadores",
+      "group": {
+        "revealed": "{{who}} reveló",
+        "revealedMine": "Tú revelaste",
+        "exiled": "{{who}}: exiliadas de su biblioteca",
+        "exiledMine": "Tú: exiliadas de tu biblioteca",
+        "milled": "{{who}} molió",
+        "milledMine": "Tú moliste"
+      }
     },
     "linked": {
       "faceDownCard": "una carta boca abajo",
@@ -2225,6 +2237,8 @@
       "copyHint": "la posición exacta, para mandarla si algo falla"
     },
     "where": {
+      "card": "Tu carta",
+      "cardOf": "Carta de {{name}}",
       "stack": "En la pila",
       "battlefield": "Tu campo",
       "battlefieldOf": "Campo de {{name}}",
@@ -3621,6 +3635,7 @@
       "noCast": "{{name}} no se puede lanzar ahora: {{why}}. Si lo eliges, no se lanza.",
       "noCastYet": "{{name}} todavía no se puede lanzar: {{why}}. Si sigue así cuando le toque, no se lanza.",
       "drawnSoFar": "Hasta ahora robaste: {{names}}",
+      "shownSoFar": "{{group}}: {{names}}",
       "revealedSoFar": "Reveladas hasta ahora: {{names}}",
       "milledSoFar": "Molidas hasta ahora: {{names}}",
       "othersSoFar": "Ya respondieron: {{list}}",
