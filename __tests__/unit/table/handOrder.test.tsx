@@ -135,7 +135,7 @@ describe('on the phone', () => {
     const t = { ...table([FIVE, FOREST, ONE]), phase: 'playing' as const };
     const [five, forest, one] = t.players[0].zones.hand;
     const game = { state: t, dispatch: jest.fn(() => true), undo: nop, canUndo: false, log: [], reset: nop } as never;
-    render(<TableBoard game={game} deck={{ deckId: 'd', name: 'd', commanders: [], library: [] }} onExit={nop} searchTokens={async () => []} />);
+    render(<TableBoard game={game} deck={{ name: 'd', commanders: [] }} onExit={nop} searchTokens={async () => []} />);
     expect(shown()).toEqual([forest, one, five]);
     expect((game as { dispatch: jest.Mock }).dispatch).not.toHaveBeenCalled();
   });
