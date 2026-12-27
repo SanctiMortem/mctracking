@@ -29,7 +29,8 @@ import { Z } from './layers';
 import { enqueue, type Moment, momentsBetween, plain, staysFor } from './moments';
 import { livesNow, type ShowMode, type Stop, turnChanges, willDo } from './showRule';
 import { tableStyles, useTableColors } from './Sheet';
-import { arrow, measured, playerBox } from './showSpots';
+import { arrow, measured, playerBox, quill } from './showSpots';
+import { lampLight } from './TurnSignal';
 import type { Box } from './tableLayout';
 import { tw, twHas } from './words';
 
@@ -235,11 +236,15 @@ export function aimWords(stop: Stop, state: TableState): { text: string; why: st
 interface Look { key: string; iid: string; box: Box; as: 'did' | 'hit' | 'dead' | 'left' | 'ghost'; times?: number; from: 'before' | 'after' }
 interface Line { key: string; path: ReturnType<typeof arrow>; tone: 'bad' | 'good' | 'aim' | 'wait' }
 interface Num { key: string; n: number; x: number; y: number }
+/** A pen stroke for damage: from what dealt it to what took it (showSpots.ts `quill`). `lethal`: the creature it hit died of it. `n`: the number by its point (a creature's; a player's stands by their life). `order`: which one it is, for a small delay each. */
+interface Stroke { key: string; path: ReturnType<typeof quill>; lethal: boolean; good?: boolean; n?: number; order: number }
+/** At most this many strokes at once: more is a tangle, and the numbers say the rest. */
+const MAX_STROKES = 6;
 /** A word at an arrow's end: what it will do there. */
 interface Chip { key: string; x: number; y: number }
 /** How many of a player's cards went, where their board is drawn now (it was drawn elsewhere when they stood: no ghosts). */
 interface Tally { key: string; seat: number; n: number; x: number; y: number }
-interface Scene { dim: Box; looks: Look[]; lines: Line[]; nums: Num[]; chips: Chip[]; tallies: Tally[]; strip: { y: number; left: number; width: number } }
+interface Scene { dim: Box; looks: Look[]; lines: Line[]; strokes: Stroke[]; nums: Num[]; chips: Chip[]; tallies: Tally[]; strip: { y: number; left: number; width: number } }
 
 const mid = (b: Box) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
 /** A card drawn larger over its own place, big enough to know it by. */
@@ -340,6 +345,16 @@ export function sceneOf(s: Shown, places: Places, gone: Map<string, Box>, at: { 
     const place = out(places.card(iid));
     if (place) looks.unshift({ key: `n${iid}`, iid, box: lifted(place, 1.1), as: 'hit', from: 'after' });
   }
+  const strokes: Stroke[] = [];
+  // Creature to creature, each way: where each stands now, or stood. The second of a pair that answer each other bows the other way.
+  const spot = (iid: string) => from.get(iid) ?? looks.find((k) => k.iid === iid)?.box ?? out(places.card(iid)) ?? out(gone.get(iid) ?? null);
+  const pairs = new Set<string>();
+  if (!s.aim) for (const x of m.strikes ?? []) {
+    const a = spot(x.from), b = spot(x.to);
+    if (!a || !b || strokes.length >= MAX_STROKES || pairs.has(`${x.from}>${x.to}`)) continue;
+    pairs.add(`${x.from}>${x.to}`);
+    strokes.push({ key: `k${x.from}>${x.to}`, path: quill(a, b, pairs.has(`${x.to}>${x.from}`)), lethal: m.dies.includes(x.to), n: x.n, order: strokes.length });
+  }
   const nums: Num[] = [];
   for (const { seat, n } of m.life) {
     const l = landing(seat);
@@ -350,6 +365,8 @@ export function sceneOf(s: Shown, places: Places, gone: Map<string, Box>, at: { 
     const together = hitters.length > 2 ? [{ x: hitters.reduce((v, b) => v + mid(b).x, 0) / hitters.length - 1, y: Math.min(...hitters.map((b) => b.y)), width: 2, height: 2 }] : hitters;
     const by = m.kind === 'combat' && n < 0 ? together : m.kind === 'life' || m.kind === 'away' || m.kind === 'turn' ? [] : [start];
     by.forEach((a, i) => add(`l${seat}:${i}`, a, l.tip, n < 0 ? 'bad' : 'good'));
+    // Damage and life from a card: a pen stroke from it to that player (not for a whole turn summed up, nor for a stop: nothing has happened yet).
+    if (!s.aim) by.forEach((b, i) => { if (b && strokes.length < MAX_STROKES) strokes.push({ key: `q${seat}:${i}`, path: quill(b, l.tip), lethal: false, good: n > 0, order: strokes.length }); });
   }
   for (const seat of m.aimsAt) { const l = landing(seat); if (!l) continue; add(`p${seat}`, start, l.tip, toward); if (s.aim) chips.push({ key: `c${seat}`, x: l.num.x, y: l.num.y }); }
   const tallies: Tally[] = [...went].flatMap(([seat, n]) => { const r = out(places.board(seat)); return r ? [{ key: `w${seat}`, seat, n, x: r.x + r.width / 2, y: r.y + Math.min(r.height / 2, 44) }] : []; });
@@ -360,7 +377,7 @@ export function sceneOf(s: Shown, places: Places, gone: Map<string, Box>, at: { 
   // (…and near that line: far from it they would lie among your own cards or in the hand.)
   const cost = (h: number) => covered(h) + Math.abs(h - line) * 20;
   const y = heights.reduce((best, h) => (cost(h) < cost(best) ? h : best), heights[0] ?? line);
-  return { dim: { x: ox, y: oy, width: at.table.width, height: at.table.height }, looks, lines, nums, chips, tallies, strip: { y, left: ox + 8, width: at.table.width - 16 } };
+  return { dim: { x: ox, y: oy, width: at.table.width, height: at.table.height }, looks, lines, strokes, nums, chips, tallies, strip: { y, left: ox + 8, width: at.table.width - 16 } };
 }
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -406,17 +423,19 @@ function Act({ show, places, gone, tableRef, bottom, onDone }: { show: Shown; pl
       void Promise.all([measured(root.current), measured(tableRef.current), ...seats.map(playerBox)]).then(([r, t, ...boxes]) => {
         if (!live) return;
         if (!r || !t) { if (aim && tries > 0) look(tries - 1); else doneRef.current(); return; }
-        setScene(sceneOf(show, placesRef.current, gone, { root: r, table: t, boxes: new Map(seats.map((s, i) => [s, boxes[i]])), bottom }));
+        const sc = sceneOf(show, placesRef.current, gone, { root: r, table: t, boxes: new Map(seats.map((s, i) => [s, boxes[i]])), bottom });
+        setScene(sc);
+        // (Several strokes come one after another: a little longer for each.)
+        const drawMs = DRAW_MS + Math.min(4, sc.strokes.length) * 110;
         Animated.timing(enter, { toValue: 1, duration: calm ? 120 : 240, easing: calm ? Easing.linear : Easing.out(Easing.back(1.6)), useNativeDriver: true }).start();
         // (Not on the native driver: a line's dash is not a style.)
-        Animated.timing(draw, { toValue: 1, duration: calm ? 1 : DRAW_MS, delay: calm ? 0 : 140, easing: Easing.out(Easing.quad), useNativeDriver: false }).start();
-        Animated.timing(land, { toValue: 1, duration: calm ? 120 : 260, delay: calm ? 0 : 140 + DRAW_MS * 0.8, easing: calm ? Easing.linear : Easing.out(Easing.back(2)), useNativeDriver: true }).start();
+        Animated.timing(draw, { toValue: 1, duration: calm ? 1 : drawMs, delay: calm ? 0 : 140, easing: sc.strokes.length ? Easing.linear : Easing.out(Easing.quad), useNativeDriver: false }).start();
+        Animated.timing(land, { toValue: 1, duration: calm ? 120 : 260, delay: calm ? 0 : 140 + drawMs * 0.8, easing: calm ? Easing.linear : Easing.out(Easing.back(2)), useNativeDriver: true }).start();
         // (What is about to happen stays for as long as the game waits.)
         if (!aim) wait(staysFor(m), () => {
           Animated.timing(enter, { toValue: 0, duration: 160, useNativeDriver: true }).start();
           Animated.timing(land, { toValue: 0, duration: 120, useNativeDriver: true }).start();
-          draw.setValue(0);
-          wait(170, () => doneRef.current());
+          wait(170, () => { draw.setValue(0); doneRef.current(); });
         });
       });
     });
@@ -454,6 +473,38 @@ function Act({ show, places, gone, tableRef, bottom, onDone }: { show: Shown; pl
               </Animated.View>
             );
           })}
+          {scene.strokes.length ? (
+            <Animated.View style={[styles.over, { opacity }]} pointerEvents="none">
+            <Svg width="100%" height="100%" style={styles.over} pointerEvents="none" testID="show-strokes">
+              {scene.strokes.map((q) => {
+                const L = q.path.length, ink = q.good ? T.online : lampLight(T.turn, T.text), end = q.good ? T.online : T.danger;
+                // One after another, a little apart; the point lands as the line ends.
+                const from = Math.min(0.5, q.order * 0.12), to = Math.min(1, from + 0.55);
+                const dash = calm ? 0 : draw.interpolate({ inputRange: [0, from, to, 1], outputRange: [L, L, 0, 0] });
+                const there = calm ? 1 : draw.interpolate({ inputRange: [0, to - 0.08, to, 1], outputRange: [0, 0, 1, 1] });
+                const soft = calm ? 0.8 : draw.interpolate({ inputRange: [0, to - 0.08, to, 1], outputRange: [0, 0, 0.8, 0.8] });
+                const red = q.lethal ? 0.5 : 0.16, c = Math.cos(q.path.tip.angle), sn = Math.sin(q.path.tip.angle);
+                return (
+                  <G key={q.key} testID={`show-${q.key}`}>
+                    {/* The hairline, drawn in one stroke… */}
+                    <AnimatedPath d={q.path.line} stroke={ink} strokeWidth={0.8} strokeOpacity={0.8} fill="none" strokeLinecap="round" strokeDasharray={[L, L]} strokeDashoffset={dash} />
+                    {/* …the ink a little fuller in its middle, as from a nib… */}
+                    <AnimatedPath d={q.path.line} stroke={ink} strokeWidth={1.3} strokeOpacity={soft} fill="none" strokeLinecap="round" strokeDasharray={[L * 0.46, L * 2]} strokeDashoffset={-L * 0.2} />
+                    <AnimatedPath d={q.path.line} stroke={ink} strokeWidth={1.8} strokeOpacity={soft} fill="none" strokeLinecap="round" strokeDasharray={[L * 0.2, L * 2]} strokeDashoffset={-L * 0.3} />
+                    {/* …and its point in red: the last of it, or its whole second half when the creature dies of it, with a small cross-stroke. */}
+                    <AnimatedPath d={q.path.line} stroke={end} strokeWidth={q.lethal ? 1.2 : 0.9} strokeOpacity={there} fill="none" strokeLinecap="round" strokeDasharray={[L * red, L * 2]} strokeDashoffset={-(L / 1.08) * (1 - red)} />
+                    {q.lethal ? <AnimatedPath d={`M${q.path.tip.x - c * 3 + sn * 3.5} ${q.path.tip.y - sn * 3 - c * 3.5}L${q.path.tip.x - c * 3 - sn * 3.5} ${q.path.tip.y - sn * 3 + c * 3.5}`} stroke={end} strokeWidth={1.1} strokeOpacity={there} strokeLinecap="round" /> : null}
+                  </G>
+                );
+              })}
+            </Svg>
+            </Animated.View>
+          ) : null}
+          {scene.strokes.filter((q) => q.n).map((q) => (
+            <Animated.View key={`n${q.key}`} style={[styles.numAt, { left: q.path.tip.x - Math.cos(q.path.tip.angle) * 12 + Math.sin(q.path.tip.angle) * 9 - 40, top: q.path.tip.y - Math.sin(q.path.tip.angle) * 12 - Math.cos(q.path.tip.angle) * 9 - 10, opacity: landed }]} testID={`show-n${q.key}`}>
+              <Text style={[styles.strokeNum, { color: q.lethal ? T.danger : T.text }]} maxFontSizeMultiplier={1.2}>{q.n}</Text>
+            </Animated.View>
+          ))}
           {scene.nums.map((n) => (
             <Animated.View key={n.key} style={[styles.numAt, { left: n.x - 40, top: n.y - 12, opacity: landed, transform: [{ translateY: calm ? 0 : land.interpolate({ inputRange: [0, 1], outputRange: [-3, 0] }) }] }]} testID={`show-${n.key}`}>
               <Text style={[styles.num, { color: n.n < 0 ? T.danger : T.online }]} maxFontSizeMultiplier={1.2}>{n.n < 0 ? `−${-n.n}` : `+${n.n}`}</Text>
@@ -528,7 +579,9 @@ const createStyles = tableStyles((T) => ({
   faded: { opacity: 0.45 },
   pale: { opacity: 0.85 },
   times: { position: 'absolute' as const, alignSelf: 'center' as const, bottom: -9, fontFamily: T.fontMedium, fontSize: 12, lineHeight: 16, color: T.text, backgroundColor: T.panel, borderWidth: 1, borderColor: T.line, borderRadius: 9, paddingHorizontal: 6, overflow: 'hidden' as const },
+  over: { position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0 },
   numAt: { position: 'absolute' as const, width: 80, alignItems: 'center' as const },
+  strokeNum: { fontFamily: T.fontNumber, fontSize: 12, lineHeight: 16, textAlign: 'center' as const, textShadowColor: T.bg, textShadowRadius: 4, textShadowOffset: { width: 0, height: 0 } },
   // A life change: a small serif number by the player's box, no pill.
   num: { fontFamily: T.fontNumber, fontSize: 15, lineHeight: 20, textAlign: 'center' as const, textShadowColor: T.bg, textShadowRadius: 5, textShadowOffset: { width: 0, height: 0 } },
   stripAt: { position: 'absolute' as const, alignItems: 'center' as const },
