@@ -22,7 +22,7 @@ The register is made by `npx tsx rules/scripts/seams/register.ts`. Items where o
 "Places looked at": every line in `rules/engine`, `rules/stack`, `rules/state` and `rules/sba` with the shape of that mistake. The verdict on each place
 (safe, fixed, guarded, open) is in `docs/seams/<class>.md`; line numbers there are those of the sweep.
 
-Past faults are those before round 7; what round 7 found is under "Round 7, by cause".
+Past faults are those before round 7; what rounds 7 and 8 found is under "Round 7, by cause" and "Round 8, by cause". "Yes" in the last column means the known way into the mistake is closed: both rounds found others.
 
 ## Faults found by the sweeps, all by one general repair each
 
@@ -254,15 +254,36 @@ last turn's events when that turn wasn't followed. Over
 the 2,032 judged and staged interactions no such question comes up any more. **Closed:** the general fact "every question is a choice" fails the answer key as soon as one does. One more stays on purpose: how much mana
 was spent on a spell its player paid for outside the app, which only they can know; it is asked as a number.
 
+### Round 8, by cause (tests in `round8Faults.test.ts`; the interactions are in the answer key, round 8)
+
+Twelve faults, 5 of them wrong results. Each repair is a rule for every card; what else was found with the same mistake is in the last column.
+
+| Class | Item | The rule that is right now | The same mistake elsewhere |
+|---|---|---|---|
+| triggers | R8a-127 | What enters face down has no text as it enters; turned face up later in the same resolution, its own "when this enters" has not triggered (708.3, 708.8) | None: other permanents still see it enter |
+| printed | R8c-024 | A land has the mana ability of every basic land type it has now, also when the words that made a token named them (305.6) | Tokens only: they have no record of their own |
+| costs | R8a-212 | A spell on the stack is held against every part of a target's words by the matcher permanents go through, and a number read off the table is worked out for it (601.2c, 608.2b) | Subtypes, supertypes and the other parts of a spell target's words were passed over in silence; no card in the records has one |
+| replacement (resolution) | R8b-109 | A card a search puts onto the battlefield enters like one that is moved there (603.6a, 614.12) | Seven places asked only for a move. Two more faults with it: an Aura found with nothing to enchant entered (303.4g), and later instructions didn't see the card on the board. **Closed:** one reader, `cardsIn`, and a test on the source |
+| choices | R8a-011 | Whoever chooses the player a trigger hits reads what it does to them, with the numbers that are settled (603.3d) | Every trigger that targets a player, and the X paid for a "when you do" (107.3e) |
+| choices | R8c-182 | A card a rule keeps a player from casting isn't offered, and the reason is said (101.2). One without a target stays: a spell cast before it may bring one (608.2g). A card others can't see stays too, with the reason in its player's own question | Four questions about casting for free |
+| facts asked | R8a-220 | A spell cast for nothing had 0 mana spent on it: known, not asked (118.9) | One place; the same question about a permanent was right already |
+| words | R8a-200, R8b-041 | A question for a number says what is done with it, and what follows from that ("discard X cards, then draw as many plus one") | Every question for a number |
+| words | R8b-009 | A payment's question says what it buys and what comes of not paying, on the phone too (EN, ES) | Every "you may pay. If you do …. If you don't …" |
+| words | R8b-101 (and D-24, R8c-067) | A question carries none of the notes of the action before it | Every question asked in the middle of an action |
+| words | R8a-202 | A declaration that was refused, given up, is asked again as it was; doing it by hand is said to be a choice, never "stuck" | Attackers, blockers and damage; every question left to be done by hand |
+
+The class "facts asked" was called closed. The check that closes it only sees what a scene plays: it found R8a-220 the moment a round drew it, not before.
+
 ## The matrix: every part on every base
 
-`rules/scripts/matrix/` puts each kind of effect next to each kind of thing that can change under it, and checks each cell with rules that need no judge. 3,324 cells, 306 of them mean nothing (no such object).
+`rules/scripts/matrix/` puts each kind of effect next to each kind of thing that can change under it, and checks each cell with rules that need no judge. 3,368 cells, 307 of them mean nothing (no such object).
 
 | Run | Cells played | Hold | Fail |
 |---|---|---|---|
 | First run, before the class repairs | 989 | 866 | 123 |
 | First run with every cell | 3,018 | 2,911 | 107 |
-| Now (with the two rows for what `develop` added: coins flipped, a life floor) | 3,039 | 3,039 | 0 |
+| After round 7 (with the two rows for what `develop` added: coins flipped, a life floor) | 3,039 | 3,039 | 0 |
+| Now (with two rows for a card brought by a search) | 3,061 | 3,061 | 0 |
 
 It is part of the answer key: `npx tsx rules/scripts/answer-key/score.ts` prints it beside the staged scenes, and `npx tsx rules/scripts/matrix/run.ts` plays it alone.
 

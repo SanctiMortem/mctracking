@@ -307,7 +307,7 @@ Not covered: the two decks added since, the repairs of mana value and of conditi
 ## Round 8
 
 660 interactions on three new seeds, by the method of round 7, with one thing added: whoever wrote an expectation, a verdict or a second reading had the official rulings of every card. Expectations were written and fingerprinted before
-anything was played, the engine stood still from then on (64085d92), and nothing was played twice for a better number. 91 scenes in which the script gave an answer by default were looked through by somebody who touched only scripts;
+anything was played, the engine stood still from then on (64085d92), and nothing was played twice for a better number. 75 scenes in which the script gave an answer by default were looked through by somebody who touched only scripts;
 nothing had to be changed.
 
 | | Played | Judged | By hand | Wrong results | Misleading text |
@@ -318,7 +318,7 @@ nothing had to be changed.
 | c (20270112) | 220 | 216 | 4 | 1, 0.5% (0.1 to 2.6%) | 1, 0.5% (0.1 to 2.6%) |
 
 208 items were read a second time without the first verdict: all that weren't right, all somebody was unsure of, those with a remark near a fault, and a random fifth of the right ones. 202 agreed, among them all 128 of the random fifth.
-The other six went to the lead (`docs/seams-disputes.md`, D-23 to D-27; `settled.json`).
+The other six went to the lead (`docs/seams-disputes.md`, D-23 to D-27; `settled.json`). All twelve faults are repaired since (`docs/ENGINE_SEAMS.md`, "Round 8, by cause").
 
 | Id | Kind | Rule | Fault |
 |---|---|---|---|

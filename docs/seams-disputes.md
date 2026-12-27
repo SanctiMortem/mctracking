@@ -238,6 +238,11 @@ First judge and blind second reader agree on 202 of the 208 items read twice: th
 
 **RULED (lead, 27 Dec 2026):** by hand, both: a play let through with a note.
 
+
+### D-28 (R8a-220): asked whether no mana was spent on a spell cascade cast
+
+Found by the answer key after the judging; both readers had it as "by hand". Not put to the lead as a dispute: counted as misleading text by the ruling on D-20, and reported to the lead with the final count.
+
 ## Thirty undisputed scenes, picked at random (seed 20261226)
 
 The engine agrees with all of these expectations. They are here so that the judging itself can be checked.
