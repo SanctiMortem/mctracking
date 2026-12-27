@@ -1,0 +1,170 @@
+[
+ {
+  "id": "R7a-065",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The earthbend note says the land comes back whenever it leaves the battlefield; it only comes back when it dies or is exiled",
+  "rule": "701.66a, 702.4, 702.19",
+  "why": "Board and numbers are right: four mana spent gives four counters, the fourth quest counter leads to a fifth +1/+1 counter and trample, first-strike damage is 2/3 and the regular step puts all 5 on Opp (37, then 32). The only fault is the earthbend note: a bounced or tucked land would not come back, yet the note promises it does.",
+  "words": "'if 4 is at least 4' in the follow-up question reads oddly."
+ },
+ {
+  "id": "R7a-058",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The note says 'an additional land' where three additional lands are allowed",
+  "rule": "305.2, 107.3",
+  "why": "Three lands sacrificed, three cards, three triggers, and four land drops in all with the fifth refused: all correct. But the note on resolution tells the player they get one additional land, while the spell with X = 3 gives three. Someone relying on it would stop after two lands."
+ },
+ {
+  "id": "R7b-085",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The earthbend note says the land comes back whenever it leaves the battlefield; it only comes back when it dies or is exiled",
+  "rule": "701.66a, 614.1, 604.3",
+  "why": "Replacement makes the earthbend four counters; the Hydra follows the land count 10, 11, 10, 11; the exiled Forest returns tapped as a plain land. The only fault is the earthbend note: a bounced or tucked land would not come back, yet the note promises it does.",
+  "words": "The target question says earthbend 3 and does not mention that four counters will come."
+ },
+ {
+  "id": "R7c-090",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The earthbend note says the land comes back whenever it leaves the battlefield; it only comes back when it dies or is exiled",
+  "rule": "701.66a, 603.3, 400.7",
+  "why": "Three counters with Scales; the return trigger sits above the life ability; the returned Orb is a new object that is not earthbent, so the last sacrifice leaves it in the graveyard; life 42, 44, 46. All correct. The only fault is the earthbend note: a bounced or tucked land would not come back, yet the note promises it does."
+ },
+ {
+  "id": "R7a-111",
+  "verdict": "right",
+  "rule": "702.18, 510.4, 608.2c",
+  "why": "Milled mana values are 2 + 0 + 5 = 7, Opp to 33. Shroud keeps the Gearhulk out of the target list, haste lets it attack, first strike kills the Ox with no damage back. Once the Greaves have moved, the Gearhulk can be targeted and is exiled; its controller gets the search choice.",
+  "words": "'You draws', 'You mills' are clumsy."
+ },
+ {
+  "id": "R7b-213",
+  "verdict": "right",
+  "rule": "701.57a, 603.4",
+  "why": "Discarding permanent cards counts as descending, so the third bore counter comes, all are removed and it transforms. Mana from the land went into a permanent spell of mana value 2: discover 2 skips Island and the six-drop and finds the Wall, cast free. The free cast used no such mana, so no second trigger. The stack order is right."
+ },
+ {
+  "id": "R7b-144",
+  "verdict": "right",
+  "rule": "107.4f, 702.90, 702.19b, 704.5c",
+  "why": "The free cast is offered for both nonland cards, the Phyrexian symbol is paid with life, and damage splits 3/8 and 5/6. Infect gives six poison and -1/-1 counters on the Dragon; Etali's trigger adds eight, for 14, and Opp loses. Life 38 and 32 are correct.",
+  "words": "'You wins the game' is clumsy."
+ },
+ {
+  "id": "R7b-198",
+  "verdict": "right",
+  "rule": "701.15b, 701.70a, 603.12",
+  "why": "The recruit comes first and makes a Soldier, so all four of your creatures are goaded. Attacking the goading player and staying home are both rightly refused, since Cara can be attacked. Cara takes 4. Ajani returns transformed with three loyalty; with no other red permanent the 0 ability only makes a Cat."
+ },
+ {
+  "id": "R7c-038",
+  "verdict": "right",
+  "rule": "603.2, 603.3b",
+  "why": "Two Dogs for Opp give two tapped copies through one trigger; those entering together give one drain. Three separate life losses give three triggers of one: 44. The death trigger takes 3 from each, three triggers of three: 53. Kambal's copying does not repeat.",
+  "words": "Which opponent is asked before the log says the creature entered."
+ },
+ {
+  "id": "R7b-006",
+  "verdict": "by_hand",
+  "rule": "118.3, 609.4b",
+  "why": "Cost reduction, Treasures making two mana, the land drop and any-type mana for the Sentinel all work. The Birds come from the other permission, which gives no freedom of mana type, so red cannot pay for them; the engine says so, but still puts the spell on the stack with a note to pay by hand.",
+  "words": "'You may play ... until the end of their next turn (Opp's cards)' can be read as Opp's next turn; it is yours. The transcript shows no colour question for the Treasures; I took the red as chosen with the activation.",
+  "unsure": true
+ },
+ {
+  "id": "R7c-111",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The earthbend note says the land comes back whenever it leaves the battlefield; it only comes back when it dies or is exiled",
+  "rule": "701.66a, 702.12b, 704.5f",
+  "why": "The Lesson makes the earthbent land 2/2, the Bear becomes 4/2 indestructible and survives the kill spell, the Elf goes to toughness 0 with the Equipment and two cards are drawn. All correct. The only fault is the earthbend note: a bounced or tucked land would not come back, yet the note promises it does.",
+  "words": "The target question says earthbend 1 and omits the additional counter for the Lesson."
+ },
+ {
+  "id": "R7a-021",
+  "verdict": "by_hand",
+  "rule": "601.3, 702.8",
+  "why": "Two cards drawn make each spell two generic cheaper, and the flyer may be cast from the library top. Pike has neither flash nor flying, and permission to cast as though it had flash does not give it flash, so that cast is illegal. The engine let it through with a note that it sees no permission and the players must check. The rest is right.",
+  "words": "A spell cast from the library is shown under exile while it is on the stack."
+ },
+ {
+  "id": "R7a-178",
+  "verdict": "right",
+  "rule": "603.6, 610.3, 702.37e",
+  "why": "The additional mana's colour is asked. The face-down creature is turned up with its counter while the exile trigger waits. The leaves trigger resolves first with nothing to return, then the Dragon is exiled for good. The Ox stays exiled under the Aura.",
+  "words": "The first Journey trigger resolves with no line saying nothing was returned, and nothing says the Dragon will not come back. The option list names the face-down creature, which I took as the script's labelling."
+ },
+ {
+  "id": "R7a-204",
+  "verdict": "right",
+  "rule": "701.34, 614.1, 701.14, 702.2b",
+  "why": "At level 3 each proliferated counter is doubled: Fynn 1 to 3, Opp 4 to 6, Cara 1 to 3. Dani, without counters, is not offered. The fight comes after: deathtouch kills the Dragon, and 5 damage does not kill a 4/6 Fynn.",
+  "words": "Both target questions carry the same text; the board does not show the Class level."
+ },
+ {
+  "id": "R7a-105",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The earthbend note says the land comes back whenever it leaves the battlefield; it only comes back when it dies or is exiled",
+  "rule": "701.66a, 305.2, 702.19b",
+  "why": "Quest counters 4 and 5 each give a counter and trample, so 4/4; the second land is allowed by Exploration and the third refused; 2 to the Bear and 2 to Opp gives 38. All correct. The only fault is the earthbend note: a bounced or tucked land would not come back, yet the note promises it does. It appears when the land is earthbent before the play."
+ },
+ {
+  "id": "R7c-069",
+  "verdict": "right",
+  "rule": "702.29c, 122.1b, 903.10a",
+  "why": "The cycling trigger goes above the draw and resolves first. Scales does not affect the trample counter. Damage 1 and 2, commander damage 2, then the +1/+1 counter becomes two, so 5/5."
+ },
+ {
+  "id": "R7b-018",
+  "verdict": "right",
+  "rule": "118.3, 118.9, 702.12b",
+  "why": "The free cast is available with the commander in play and is the first noncreature spell this turn. The Sentinel has power 2 and only one land is available, so payment is impossible and Opp draws. Both your creatures survive the Wrath; the Sentinel dies.",
+  "words": "The note could say you could not pay {2}, rather than that you did not."
+ },
+ {
+  "id": "R7a-177",
+  "verdict": "right",
+  "rule": "601.2c, 608.2b",
+  "why": "After the Whip is gone two black permanents remain, so up to two cards; three are refused. The number is fixed on casting, so sacrificing Black Widow in response changes nothing, and both cards return.",
+  "words": "The question does not say the number is fixed as the spell is cast."
+ },
+ {
+  "id": "R7c-049",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "A note tells the players to double the counters by hand when the trigger must do nothing",
+  "rule": "400.7, 608.2h, 903.9a",
+  "why": "Counters go 3, 6, 7 and stay on the card in the command zone; the recast costs four and gives an 8/8. But once Skullbriar and the Aura are gone the doubling trigger has no enchanted creature to affect and does nothing. The note instead orders the players to double the counters by hand; obeying it would wrongly give 14."
+ },
+ {
+  "id": "R7a-080",
+  "verdict": "right",
+  "rule": "603.2d, 305.2, 113.7a, 701.22",
+  "why": "Playing the land from the graveyard uses the land drop, and its trigger doubles: 42. The Temple is refused that turn. Next turn both scry triggers are already on the stack, so killing the Greenwarden does not remove one. Plains goes to the bottom and Island stays on top."
+ },
+ {
+  "id": "R7b-138",
+  "verdict": "right",
+  "rule": "702.111b, 608.2h, 510.2",
+  "why": "A lone blocker is refused by menace. The Elf count is taken on resolution, over the whole battlefield: Lathril, Timberwatch and Cara's Elf make 3, so 5/6. Five damage and five tokens.",
+  "words": "The target question states +4/+4 as if fixed; it should say the count is taken on resolution (it became +3/+3)."
+ },
+ {
+  "id": "R7c-139",
+  "verdict": "right",
+  "rule": "716.3d, 702.6, 602.2b",
+  "why": "The Adventure draws two and exiles the card; from there only the artifact can be cast. Equip takes two mana and 2 life. The block is refused. One trigger makes two Treasures, and X = 2 kills the Bear. Life 38 and 37 are correct."
+ },
+ {
+  "id": "R7b-212",
+  "verdict": "right",
+  "rule": "715.3, 702.189a, 603.12, 110.2a",
+  "why": "Chapter III returns the card transformed and summoning sick. Firebending mana lasts to the damage step and pays three of X = 4. Targets are chosen after payment, with a cap of 4, and the 7-drop is refused. Both Elves end under your control, and the Archdruid makes the other 2/2.",
+  "words": "The returned creatures are listed on Opp's side and the log says control changes after they enter; they should enter under your control. Their recorded controller is You, so I did not count it as a wrong board.",
+  "unsure": true
+ }
+]

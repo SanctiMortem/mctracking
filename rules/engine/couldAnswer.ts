@@ -8,6 +8,7 @@
  * included), then `cantDo` (its other costs, a legal target). Where the engine can't tell, the answer is yes.
  */
 import type { SeatId } from '@/game/types';
+import { recordNow } from './abilitiesNow';
 import { altCosts } from './altCosts';
 import { charsFor } from './characteristics';
 import { applyPayHelp, payHelps, spellCost, type ExtraCost } from './costs';
@@ -20,7 +21,6 @@ import { coverOf } from './manaSources';
 import { isPrepared, prepareSpellOf } from './prepared';
 import { cantPayLife, cantTurnFaceUp, exiledWithGrant, mayPlayNow, playFrom } from './restrictions';
 import type { BehaviourOf, EngineView } from './run';
-import { withAllGranted } from './keywordAbilities';
 import { activationTotal, timingProblem, type TimedAction } from './timing';
 
 /** Special actions a card's record lists beside its abilities (116.2): they put nothing on the stack and answer nothing. */
@@ -60,7 +60,7 @@ export function couldAnswer(view: EngineView, behaviourOf: BehaviourOf, seat: Se
     const card = table.cards[iid];
     const def = card && table.defs[card.defId];
     if (!def) return false;
-    const b = behaviourOf(card.copyOf ?? card.defId);
+    const b = recordNow(view, behaviourOf, iid);
     const layout = layoutOf(def);
     const aftermath = (k: number) => layout === 'split' && !!b?.faces[k]?.abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'aftermath');
     const forms = castForms(def).map((f) => ({ ...f, what: { kind: 'cast', ...(f.part ? { typeLine: f.part.typeLine, half: f.k } : isModalDfc(def) ? { typeLine: cardFront(def).typeLine } : {}) } as TimedAction }));
@@ -95,8 +95,7 @@ export function couldAnswer(view: EngineView, behaviourOf: BehaviourOf, seat: Se
   const activatable = (iid: string, zone: 'battlefield' | 'hand' | 'command' | 'graveyard' | 'exile'): boolean => {
     const card = table.cards[iid];
     if (!card || (card.faceDown && zone !== 'exile')) return false;
-    const own = behaviourOf(card.copyOf ?? card.defId);
-    const b = zone === 'battlefield' ? withAllGranted(view, behaviourOf, iid, own) : own;
+    const b = recordNow(view, behaviourOf, iid);
     const face = b?.faces[card.faceIndex] ? card.faceIndex : 0;
     return (b?.faces[face]?.abilities ?? []).some((a, index) => {
       if (a.kind !== 'activated' || a.isManaAbility || (a.zone ?? 'battlefield') !== zone || (a.keyword && NOT_ANSWERS.has(a.keyword))) return false;

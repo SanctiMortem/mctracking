@@ -9,6 +9,7 @@ import { altCosts } from '@/rules/engine/altCosts';
 import type { Condition } from '@/rules/behaviour/types';
 import { conditionWords } from '@/rules/stack/words';
 import { exiledWithGrant, playFrom } from '@/rules/engine/restrictions';
+import { preparedHost } from '@/rules/engine/prepared';
 import type { BehaviourOf } from '@/rules/engine/run';
 import type { MayPlay } from '@/rules/state/overlay';
 import { conditionEs } from './askSpanish';
@@ -33,7 +34,7 @@ export interface Elsewhere {
    * cast for its foretell cost from the turn after: `fromTurn`), or on an adventure (its owner may cast the
    * permanent from exile).
    */
-  kind?: 'foretold' | 'adventure' | 'plotted' | 'warped';
+  kind?: 'foretold' | 'adventure' | 'plotted' | 'warped' | 'prepared';
   fromTurn?: number;
   /** What the permission asks for or allows besides (see `MayPlay`): "{2}" more, any mana, one of these cards, life instead of mana. */
   extra?: string;
@@ -56,6 +57,9 @@ export const termsText = (g: Terms): string => [
 /** "Foretold" / "On an adventure": the card's own permission to be cast from its owner's exile (public). */
 function ownWay(state: TableState, iid: string, at: { zone: ZoneId; holder: SeatId }): Elsewhere | null {
   const card = state.cards[iid];
+  // 723.3c: the copy of a prepared permanent's prepare spell: whoever controls that permanent casts it.
+  const host = preparedHost(card);
+  if (host && at.zone === 'exile' && state.cards[host]) return { iid, ...at, seat: state.cards[host].controller, mode: 'cast', until: 'permanent', kind: 'prepared', source: host };
   if (!card || at.zone !== 'exile' || at.holder !== card.owner) return null;
   const turn = Number(card.chosen?.foretoldTurn);
   if (card.faceDown && card.chosen?.foretoldTurn !== undefined && Number.isFinite(turn)) {
@@ -133,6 +137,7 @@ export function playableElsewhere(state: TableState, seat: SeatId, behaviourOf?:
 /** "this turn", "until the end of your next turn", "while Keeper stays" … (for the player who may play it). */
 export function untilText(state: TableState, e: Pick<Elsewhere, 'until' | 'source' | 'seat' | 'kind' | 'fromTurn'>, viewer?: SeatId): string {
   if (e.kind === 'adventure') return tw('mayPlay.onAdventure');
+  if (e.kind === 'prepared') return tw('mayPlay.prepared', { name: state.defs[state.cards[e.source!]?.defId]?.name.split(' // ')[0] ?? tw('status.aCard') });
   if (e.kind === 'foretold') return (e.fromTurn ?? 0) > state.turn ? tw('mayPlay.foretoldLater') : tw('mayPlay.foretold');
   if (e.kind === 'plotted') return (e.fromTurn ?? 0) > state.turn ? tw('mayPlay.plottedLater') : tw('mayPlay.plotted');
   if (e.kind === 'warped' && (e.fromTurn ?? 0) > state.turn) return tw('sc.laterTurn');

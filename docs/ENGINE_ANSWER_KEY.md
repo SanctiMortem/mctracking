@@ -4,18 +4,18 @@ Every interaction judged in the audit rounds (`docs/ENGINE_AUDIT.md`), with what
 every change. How it works and how to add to it: `rules/scripts/answer-key/README.md`. The number: `npx tsx rules/scripts/answer-key/score.ts`
 (one to two minutes). The gate: `__tests__/unit/rules/answerKey*.test.ts`.
 
-**State (2026-12-26): all six rounds are in, and 48 staged scenes of the two newest decks. 1,368 items, 7,298 facts: 7,279 hold, 11 are known faults, 8 are manual. 11 items are wrong today (0.8%):
-4 in what happens, 6 in a choice, 1 in a text.**
+**State (2026-12-27): rounds 1 to 6 are in, and 50 staged scenes (rounds 10 and 11, below). The judged rounds: 1,320 items, 7,152 facts: 7,144 hold, 8 are manual, none is a known fault: no item of the
+six rounds is wrong today. Ten were when the key was made (0.8%).**
 
 | Round | Items | Facts | Hold | Known faults | Manual | Items wrong today | The same key on the engine the round measured | Judged wrong then |
 |---|---|---|---|---|---|---|---|---|
-| 1 | 220 | 1,164 | 1,162 | 1 | 1 | 1 (0.5%) | 45 (20.5%) | 41 |
-| 2 | 220 | 1,158 | 1,155 | 1 | 2 | 1 (0.5%) | 28 (12.7%) | 22 |
-| 3 | 220 | 1,194 | 1,192 | 1 | 1 | 1 (0.5%) | 33 (15.0%) | 25 |
-| 4 | 220 | 1,192 | 1,187 | 3 | 2 | 3 (1.4%) | 28 (12.7%) | 21 |
-| 5 | 220 | 1,206 | 1,204 | 1 | 1 | 1 (0.5%) | 22 (10.0%) | 21 |
-| 6 | 220 | 1,238 | 1,234 | 3 | 1 | 3 (1.4%) | 16 (7.3%) | 14 |
-| **All** | **1,320** | **7,152** | **7,134** | **10** | **8** | **10 (0.8%)** | **172 (13.0%)** | **144** |
+| 1 | 220 | 1,164 | 1,163 | 0 | 1 | 0 | 45 (20.5%) | 41 |
+| 2 | 220 | 1,158 | 1,156 | 0 | 2 | 0 | 28 (12.7%) | 22 |
+| 3 | 220 | 1,194 | 1,193 | 0 | 1 | 0 | 33 (15.0%) | 25 |
+| 4 | 220 | 1,192 | 1,190 | 0 | 2 | 0 | 28 (12.7%) | 21 |
+| 5 | 220 | 1,206 | 1,205 | 0 | 1 | 0 | 22 (10.0%) | 21 |
+| 6 | 220 | 1,238 | 1,237 | 0 | 1 | 0 | 16 (7.3%) | 14 |
+| **All** | **1,320** | **7,152** | **7,144** | **0** | **8** | **0** | **172 (13.0%)** | **144** |
 
 Round 11 is not a judged round and isn't in the table: 2 staged scenes, 8 facts, all hold (cards exiled from every player's library at once, and whose each one is said
 to be). The checks were written by whoever made the repair, not by somebody who hadn't seen the result.
@@ -24,30 +24,30 @@ to be). The checks were written by whoever made the repair, not by somebody who 
 (where several of their cards meet: damage doubled and redirected in a four-player game, life under 1, triggers while paying, copies, upkeeps). 146 facts, 145 hold, 1 is a known fault, none manual. Its checks were written by
 somebody who saw no result, who also found one expectation wrong (R10-043). It never enters a rate. The number leaves 7 to 9 free for the audits.
 
-Of the 1,176 items once judged right, **7 are wrong today**: R2-213, R3-072, R4-092, R4-137, R4-213, R6-092 and R6-202. All seven
+Of the 1,176 items once judged right, **7 were wrong when the key was made, none is now**: R2-213, R3-072, R4-092, R4-137, R4-213, R6-092 and R6-202. All seven
 were wrong in their round too, and the judges didn't see it: no later change broke them. (One had been broken: R3-007, below.) R1-087, R5-035 and R6-198 were judged wrong for something else, since repaired.
 
 **What the number is not.** It is not the engine's error rate. These interactions were looked at, and what was wrong in them was repaired; only a fresh random round
 measures the rate. The key tells whether what was right stays right, and what was repaired stays repaired.
 
+## The staged scenes and the matrix
+
+`score.ts` also plays the two suites of `docs/ENGINE_SEAMS.md`, whose expected results were written from the rules before the engine played them, and counts them apart: **343 seam scenes, 320 hold (1,466 facts), 23 not covered;
+3,039 cells of the matrix, all hold.** "Not covered": the record of a card in the scene has no words for part of what the card says, and the engine tells the players so (`rules/scripts/seams/uncovered.ts`, each with what is missing; a scene
+that starts to come out right has to leave that list). `--key-only` leaves both out.
+
 ## Open faults
 
-11 facts, seven causes. Each was confirmed by somebody who hadn't seen the first opinion. "Then": what the fact did on the engine its round measured.
+None from the judged rounds. The ten facts (six causes) that stood here when the key was made are repaired: the copy of a prepared spell in exile, the colour of any-colour mana (from a spell or trigger, from a mana ability, from an Aura on a land that makes its own), floating mana, a search with the library alone, and the legend rule's question about a permanent the table doesn't show yet. R2-213.1 looked for the word "colour" in the question; it now also takes "which mana", the words the engine asks it with.
+
+One is open, from the staged scenes of round 10 (no rate counts it):
 
 | Fact | Kind | Rule | What the rules require | What the engine does | Then |
 |---|---|---|---|---|---|
-| R1-087.0, R3-072.0, R4-092.0, R6-092.0 | result | 723.3a, 723.3c | A prepared creature's copy is in exile | The permanent is marked as prepared and the copy can be cast, but no card is in exile | wrong |
-| R2-213.1, R6-202.0 | choice | 106.1b, 605.4a, 608.2d | The colour of "one mana of any color" from a triggered mana ability is chosen as the ability resolves | It floats as "any" and gets its colour as it is spent; nobody is asked | wrong |
-| R4-137.6 | choice | 106.1b, 605.3b, 608.2d | The same for an activated mana ability that makes two mana in any combination of colours | The same: two "any" float | wrong |
-| R5-035.4 | choice | 601.2g-h, 118.3a, 106.4 | A player who taps two Forests for a {1}{G} spell while {W} floats may pay with {G}{G} and keep the {W} | Generic mana is taken from the pool in a fixed order, W U B R G (`spendPool`, `rules/engine/mana.ts`); the {W} is spent, a {G} is left, nobody is asked. {W}{W} later in the phase is one short | wrong |
-| R6-198.0 | choice | 701.23a, 608.2d | A search of "library and/or graveyard" may be of the library alone | Offers both, or the graveyard alone. The result is the same as choosing both and taking the card from the library, so nothing is lost but the option | wrong |
-| R4-213.5 | text | 704.5j | The legend rule's question names both permanents | The one made in the same resolution is offered without a name (on the phone's table it doesn't exist yet) | wrong |
 | R10-043.5 | choice | 608.2g, 608.2n, 601.2c | What is resolving is still on the stack, so a spell cast during that resolution may target it (here: the mode that counters an ability, with the trigger that cast it) | The spell is cast once what resolved has left the stack, so the mode has no target and can't be picked. Picking it would do nothing: its target is gone when it resolves | not measured |
 
 **Repaired since the key found it:** R3-007.1 to .4 (702.78a): both creatures were tapped for conspire and its trigger was lost when the spell's target was asked for during the cast, so there was no copy. It held on the engines of
 rounds 3 to 6; a later change had broken it, and no test saw it. Repaired in `0ca291b9`.
-
-(The colour is asked where a spell or an ability that isn't a mana ability makes the mana.)
 
 ## General facts, that need no judge
 

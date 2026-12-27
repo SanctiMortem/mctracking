@@ -198,7 +198,7 @@ export function playerBadges(state: TableState, seat: SeatId, behaviourOf?: Beha
   }
   const turns = (o.extraTurns ?? []).filter((s) => s === seat).length;
   if (turns) out.push({ key: 'turns', chip: `↻ ${turns}`, line: twn('st.extraTurns', turns) + givenBy((o.extraTurns ?? []).map((s, k) => (s === seat ? o.extraTurnFrom?.[k] : null))) });
-  const combats = state.activeSeat === seat ? (o.extraCombats ?? 0) + (o.extraCombatsAfterMain ?? 0) : 0;
+  const combats = state.activeSeat === seat ? o.extraCombats ?? 0 : 0;
   if (combats) out.push({ key: 'combats', chip: `⚔ +${combats}`, line: twn('st.extraCombats', combats) + givenBy(o.extraCombatFrom ?? []) });
   // "Only land creatures can attack during that combat phase": now, or in the one to come.
   if (state.activeSeat === seat) for (const [k, r] of [...(o.combatOnly ? [['sp.onlyAttack', o.combatOnly] as const] : []), ...(o.extraCombatOnly ?? []).flatMap((x) => (x ? [['sp.onlyAttackNext', x] as const] : []))].entries()) {
@@ -223,7 +223,7 @@ export function preventWords(state: TableState, e: Extract<Continuous, { kind: '
 }
 
 /** Keys of `CardInstance.chosen` that are the engine's own notes, each shown its own way (not "chosen …"). */
-const NOTE_KEYS = new Set(['level', 'suspected', 'saddled', 'exerted', 'exertedBy', 'exiledWith', 'createdWith', 'option', 'player', 'opponent', 'players', 'bestowed', 'foretoldTurn', 'castBy', 'prepared', 'renowned', 'protector', 'solved', 'harnessed', 'ringBearer']);
+const NOTE_KEYS = new Set(['suspend', 'level', 'suspected', 'saddled', 'exerted', 'exertedBy', 'exiledWith', 'createdWith', 'makerLeft', 'option', 'player', 'opponent', 'players', 'bestowed', 'foretoldTurn', 'castBy', 'prepared', 'preparedBy', 'renowned', 'protector', 'solved', 'harnessed', 'ringBearer', 'unattached']);
 /** Engine notes written with a number in the key: a Room's doors (709.5), power-up and exhaust abilities used (702.177a). */
 const NOTE_PATTERNS = [/^door\d$/, /^powerup:\d+:\d+$/, /^exhaust:\d+:\d+$/];
 /** The player's own choices "as it enters" / "choose a …" (607.2d), shown as "chosen …". */
@@ -238,6 +238,7 @@ export function chosenSubtitle(state: TableState, card: { chosen?: Record<string
     if (k === 'players') return tw('st.sub.chose', { v: v.split(',').map(player).join(` ${tw('st.sub.and')} `) });
     if (k === 'prepared') return v === '1' ? tw('st.sub.prepared') : '';
     if (k === 'bestowed') return v === '1' ? tw('st.sub.bestowed') : '';
+    if (k === 'unattached') return '';
     if (k === 'renowned' || k === 'solved' || k === 'harnessed' || k === 'ringBearer') return v ? tw(`st.sub.${k}`) : '';
     // (A colour or a card type in the app's language, in small letters inside the sentence; the rest are names.)
     if (k === 'color' || k === 'card_type') return tw('st.sub.chose', { v: choiceValue(k, v).toLowerCase() });
@@ -270,6 +271,7 @@ export function permanentStatus(state: TableState, iid: string, viewer: SeatId =
   const doors = onField && !card.faceDown && layoutOf(def) === 'room' ? halvesOf(def) : null;
   for (const [k, v] of Object.entries(card.chosen ?? {})) {
     if (/^door\d$/.test(k)) { if (!doors) out.push({ name: tw('status.unlocked', { name: `${tw('status.door')} ${Number(k.slice(4)) + 1}` }), source: tw('status.unlockedHint') }); continue; }
+    if (k === 'makerLeft') continue; // (the engine's own: which object made this token)
     if (k === 'level') out.push({ name: tw('st.level', { n: v }), source: tw('st.levelHint') });
     else if (k === 'ringBearer') { if (v) out.push({ name: tw('st.ringBearer'), source: tw('st.ringLevel.1') }); }
     else if (k === 'suspected') out.push({ name: tw('st.suspected'), source: tw('st.suspectedHint') });

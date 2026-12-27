@@ -2,6 +2,7 @@
  * The second audit of the coverage batch (gate 1): nine faults an independent reader found in replaced draws, miracle,
  * battles, card names and the computer's play, each with the scene that showed it.
  */
+import { askedFirst } from '../../../rules/stack/ask';
 import { Scene, eagerAnswer } from '../../../rules/scripts/judge-sim/scene';
 import { AiPlayer } from '../../../rules/ai/player';
 import * as driver from '../../../rules/ai/driver';
@@ -108,7 +109,7 @@ describe('choosing a card name (201.4, 400.2)', () => {
     const s = start();
     s.cast('Lab Name');
     let q0: Question | undefined;
-    s.drain('n', (q) => { if (q.ask?.key === 'choose_card_name') q0 = q; return q.kind === 'choose_option' ? option(q, 'Lab Elf') : eagerAnswer(q); });
+    s.drain('n', (q) => { if (askedFirst(q.ask)?.key === 'choose_card_name') q0 = q; return q.kind === 'choose_option' ? option(q, 'Lab Elf') : eagerAnswer(q); });
     const options = (q0 as { options: string[] }).options;
     expect(options).toEqual(expect.arrayContaining(['Lab Bear', 'Lab Relic', 'Forest']));
     for (const hidden of ['Lab Dragon', 'Lab Bolt']) expect(options).not.toContain(hidden);
@@ -122,7 +123,7 @@ describe('choosing a card name (201.4, 400.2)', () => {
       const q = s.question;
       if (!q) { s.act({ kind: 'pass', seat: s.snap!.stack.priority! }); continue; }
       asks.push(q.text);
-      if (q.ask?.key === 'choose_card_name') {
+      if (askedFirst(q.ask)?.key === 'choose_card_name') {
         const had = s.errors.length;
         expect(s.act({ kind: 'answer', seat: 0, answer: [' '] })).toBe(false);
         s.errors.length = had;

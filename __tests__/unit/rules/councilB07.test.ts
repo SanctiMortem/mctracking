@@ -184,7 +184,7 @@ describe('B07-01: a "when you do" ability is about what the action was done to, 
   };
   /** Sacrifice the named creature, aim at seat 1. */
   const sacrificing = (g: LiveTable, name: string) => (q: Q): unknown => {
-    if (q.kind === 'choose_objects' && /target/i.test(q.text)) return ['p1'];
+    if (q.kind === 'choose_objects' && !/ — sacrifice /.test(q.text)) return ['p1'];
     return pick(g, name)(q);
   };
 

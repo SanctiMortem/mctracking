@@ -41,7 +41,8 @@ export function renderAsk(ask: Ask, half = HALF.has(ask.key)): string | null {
   // (The parts a question may go without: what more there is to it, whom it is aimed at, what it is for, where a card found goes.)
   const vars: Record<string, string> = { more: '', aimed: '', for: '', goes: '', kind: '' };
   for (const [k, v] of Object.entries(ask.p ?? {})) {
-    const s = valueWords(v, half);
+    // (What follows from the answer may stay in the engine's words too: better than the whole question in English.)
+    const s = valueWords(v, half || (k === 'do' && /^then(Also|After)$/.test(ask.key)));
     if (s === null) return null;
     // ("¿Puedes poner …?" would ask something else.)
     vars[k] = k === 'do' ? s.replace(/^puedes /, '') : s;
@@ -81,6 +82,7 @@ const SHAPES: [RegExp, string, string[]][] = [
   [/^bargain (.+)\? Sacrifice an artifact, enchantment or token$/, 'bargain', ['card']],
   [/^(.+?) — promise which opponent the gift\?$/, 'gift', ['card']],
   [/^(.+?) — add which mana\?$/, 'whichMana', ['card']],
+  [/^(.+?) — keep which mana floating\?$/, 'keepMana', ['card']],
   [/^(.+), choose a colour$/, 'colourFor', ['card']],
   [/^(.+?) — pay which\?$/, 'payWhich', ['card']],
   [/^untap (\d+) for (.+)$/, 'untapFor', ['n', 'card']],
@@ -188,7 +190,7 @@ export function optionWords(label: string, ask?: Ask | null): string {
 const CHANGES: [RegExp, string][] = [
   [/\(prevent all\)/g, 'prevAll'], [/\(prevent the next (\d+)\)/g, 'prevNext'], [/\(prevent (\d+)\)/g, 'prevN'],
   [/\(prevent half, rounded up\)/g, 'halfUp'], [/\(prevent half, rounded down\)/g, 'halfDown'], [/\(at least (\d+)\)/g, 'atLeast'],
-  [/\(prevent it this once\)/g, 'once'], [/\(([^()]+) instead\)/g, 'instead'], [/\) then /g, 'then'], [/^a prevention effect$/g, 'anEffect'],
+  [/\(prevent it this once\)/g, 'once'], [/\(dredge (\d+)\)/g, 'dredge'], [/\(([^()]+) instead\)/g, 'instead'], [/\) then /g, 'then'], [/^a prevention effect$/g, 'anEffect'],
   [/\(adventure\)$/g, 'adventure'], [/^Both \(fused\)/g, 'both'],
 ];
 const changeWords = (label: string): string => (spanish() ? CHANGES.reduce((s, [re, key]) => s.replace(re, (_, n) => tw(`sa.order.${key}`, { n: typeof n === 'string' ? n : '' })), label) : label);

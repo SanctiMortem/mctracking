@@ -1,11 +1,12 @@
 /**
  * The one number: every audited interaction played on the engine as it is, held against the answer key.
  *
- *   npx tsx rules/scripts/answer-key/score.ts [--round 6] [--only R6-001,R6-002] [--list] [--known] [--idle] [--out file.json] [--shards 3] [--patch p.json,q.json]
+ *   npx tsx rules/scripts/answer-key/score.ts [--round 6] [--only R6-001,R6-002] [--list] [--known] [--idle] [--out file.json] [--shards 3] [--key-only] [--patch p.json,q.json]
  *
  * --list: what fails, with what is there instead, and the known faults that hold now. --known: the open faults too. --idle: the facts whose
  * checks would hold on a table where nothing had happened (they are only worth something as "doesn't happen").
  * --patch: with these patches (draft.ts) laid over the key, without writing it.
+ * With the whole key, the staged scenes and the matrix of docs/ENGINE_SEAMS.md are played too (--key-only: not). Their lines are counted apart.
  * The general facts (general.ts: three of every item, that need no judge) are counted apart, never in the rate.
  * Rate: items with a fact that doesn't hold, out of the items with a fact that is checked.
  */
@@ -69,6 +70,21 @@ function print(o: Out): number {
   return all.n('fail') + all.n('fixed') + Object.keys(o.broken).length + wrong.length;
 }
 
+/** A suite of its own with its expected results, played in one process: what it counts. */
+const suite = (script: string): Promise<{ items?: number; facts?: number; uncovered?: number; passing?: number; notApplicable?: number; total?: number; fail: string[] }> => new Promise((over, bad) => {
+  const p = spawn(path.join(process.cwd(), 'node_modules/.bin/tsx'), [path.join(__dirname, script), '--count'], { stdio: ['ignore', 'pipe', 'inherit'] });
+  let said = '';
+  p.stdout.on('data', (d: Buffer) => { said += d.toString(); });
+  p.on('exit', (c) => { try { if (c) throw new Error(`ended with ${c}`); over(JSON.parse(said.trim().split('\n').at(-1)!) as Awaited<ReturnType<typeof suite>>); } catch (e) { bad(new Error(`${script}: ${(e as Error).message}`)); } });
+});
+/** The staged scenes and the matrix (docs/ENGINE_SEAMS.md): how many of their items fail. */
+async function staged(): Promise<number> {
+  const [seams, matrix] = await Promise.all([suite('../seams/suite.ts'), suite('../matrix/run.ts')]);
+  console.log(`seam scenes: ${seams.items} scenes: ${seams.items! - seams.uncovered! - seams.fail.length} hold (${seams.facts} facts), ${seams.uncovered} not covered (a record can't say the card yet), ${seams.fail.length} FAIL${seams.fail.length ? `: ${seams.fail.join(' ')}` : ''}`);
+  console.log(`matrix: ${matrix.total! - matrix.notApplicable!} cells: ${matrix.passing} hold, ${matrix.fail.length} FAIL${matrix.fail.length ? `: ${matrix.fail.slice(0, 12).join(' | ')}` : ''}`);
+  return seams.fail.length + matrix.fail.length;
+}
+
 async function main(): Promise<void> {
   const mine = opt('shard');
   if (mine) { const [k, of] = mine.split('/').map(Number); fs.writeFileSync(opt('out')!, JSON.stringify(part(k, of))); return; }
@@ -81,7 +97,8 @@ async function main(): Promise<void> {
     const parts = Array.from({ length: n }, (_, k) => JSON.parse(fs.readFileSync(path.join(tmp, `${k}.json`), 'utf8')) as Out);
     const o: Out = { results: parts.flatMap((p) => p.results), broken: Object.assign({}, ...parts.map((p) => p.broken)) as Out['broken'], idle: parts.flatMap((p) => p.idle), general: Object.assign({}, ...parts.map((p) => p.general)) as Out['general'] };
     if (opt('out')) fs.writeFileSync(opt('out')!, JSON.stringify(o));
-    process.exitCode = print(o) ? 1 : 0;
+    const off = print(o) + (only || opt('round') || opt('patch') || args.includes('--key-only') ? 0 : await staged());
+    process.exitCode = off ? 1 : 0;
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 }
 void main();

@@ -19,6 +19,7 @@ import type { Rng } from '@/game/actions';
 import { publicName } from '@/game/faceDown';
 import { STEPS, type SeatId, type Step, type TableEvent, type TableState } from '@/game/types';
 import { endingCopies, type OverlayEvent, type RulesOverlay } from '../state/overlay';
+import { phasesToCome } from '../state/phases';
 import type { Answer, Question } from '../stack/resolve';
 import type { GameEvent } from '../stack/triggers';
 import type { CharsOf } from './characteristics';
@@ -79,16 +80,26 @@ export function nextLiveSeat(table: TableState, after: SeatId): SeatId {
 }
 
 /**
- * 500.8: where the turn goes after a combat phase, or after the second main phase, with the additional combat
- * phases still to come. "After this main phase, there is an additional combat phase" (Full Throttle) made in the
- * second main phase: the combats come right after it and then the end step, with no main phase in between or after;
- * "… followed by an additional main phase" (Aggravated Assault) brings its own.
+ * 500.8: where the turn goes after its first main phase, a combat phase or its second main phase: each call gives the
+ * phase that comes next (again, when that one is skipped), the additional ones still to come before the turn's own.
+ * `used` gets what the overlay has to know of it.
  */
-export function afterPhase(phase: 'combat' | 'main2', o?: RulesOverlay): { step: Step; uses?: OverlayEvent } {
-  if ((o?.extraCombats ?? 0) > 0) return { step: 'beginning_of_combat', uses: { type: 'extra_combat', used: true, ...(phase === 'main2' ? { noMain: true } : {}) } };
-  if (phase === 'combat' && !o?.noMainAfterCombat) return { step: 'main2' };
-  if ((o?.extraCombatsAfterMain ?? 0) > 0) return { step: 'beginning_of_combat', uses: { type: 'extra_combat', used: true, afterMain: true } };
-  return { step: 'end' };
+export function phasesAfter(now: 'main1' | 'combat' | 'main2', o: RulesOverlay | undefined, used: OverlayEvent[]): () => Step {
+  const own = { main1: 'beginning_of_combat', combat: 'main2', main2: 'end' } as const;
+  const list = phasesToCome(o);
+  let resume: 'beginning_of_combat' | 'main2' | 'end' = o?.afterExtras ?? own[now], extra = o?.afterExtras !== undefined, k = 0;
+  return () => {
+    if (k < list.length) {
+      used.push({ type: 'extra_combat', used: true, resume });
+      extra = true;
+      return list[k++].phase === 'combat' ? 'beginning_of_combat' : 'main2';
+    }
+    if (extra) used.push({ type: 'extra_combat', over: true });
+    extra = false;
+    const step = resume;
+    resume = step === 'beginning_of_combat' ? own.combat : own.main2;
+    return step;
+  };
 }
 
 export interface Advance {
@@ -137,6 +148,9 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
   const warnings: string[] = [];
   const view = combat?.view;
 
+  const phaseNow = now === 'main1' || now === 'main2' ? now : now && /combat|declare/.test(now) ? 'combat' as const : null;
+  const nextPhase = phaseNow && phasesAfter(phaseNow, view?.overlay, overlayEvents);
+
   // 511.3, 500.5a: creatures are removed from combat, and "until end of combat" ends, as the end of combat step
   // ENDS: during the step they are still attacking and blocking.
   if (now === 'end_of_combat') overlayEvents.push({ type: 'end_combat' });
@@ -149,21 +163,25 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
     // 500.7: an extra turn comes before the next player's (the most recently created first); a turn of a player
     // who left is never taken (800.4): its entries are dropped with the one taken. After the extra turns the order
     // carries on from the player whose turn (not an extra one) came last, kept in the overlay (`orderFrom`).
-    const queue = view?.overlay.extraTurns ?? [];
-    const at = queue.findIndex((x) => table.players[x] && !table.players[x].lost);
-    const extra = at < 0 ? undefined : queue[at];
-    const base = view?.overlay.orderFrom ?? table.activeSeat;
-    let isExtra = extra !== undefined;
-    seat = extra !== undefined ? extra : nextLiveSeat(table, base);
-    for (let k = 0; k < (at < 0 ? queue.length : at + 1); k++) overlayEvents.push({ type: 'extra_turn', seat: queue[k], used: true, ...(k !== at ? { gone: true } : {}) });
     // 614.10: a player told to skip their next turn doesn't take it; one such effect is used for each turn skipped (614.10a).
     const turnSkips = (view?.overlay.skips ?? []).filter((x) => x.what === 'turn').map((x) => x.seat);
-    for (let k = 0; k < 12 && turnSkips.includes(seat); k++) {
-      turnSkips.splice(turnSkips.indexOf(seat), 1);
-      overlayEvents.push({ type: 'skip', seat, what: 'turn', used: true });
-      manual.push(`${table.players[seat]?.name} skips this turn (614.10)`);
-      seat = nextLiveSeat(table, isExtra ? base : seat);
-      isExtra = false;
+    const skipsTurn = (who: SeatId): boolean => {
+      if (!turnSkips.includes(who)) return false;
+      turnSkips.splice(turnSkips.indexOf(who), 1);
+      overlayEvents.push({ type: 'skip', seat: who, what: 'turn', used: true });
+      manual.push(`${table.players[who]?.name} skips this turn (614.10)`);
+      return true;
+    };
+    const base = view?.overlay.orderFrom ?? table.activeSeat;
+    let isExtra = false;
+    for (const who of view?.overlay.extraTurns ?? []) {
+      isExtra = !!table.players[who] && !table.players[who].lost && !skipsTurn(who);
+      overlayEvents.push({ type: 'extra_turn', seat: who, used: true, ...(isExtra ? {} : { gone: true }) });
+      if (isExtra) { seat = who; break; }
+    }
+    if (!isExtra) {
+      seat = nextLiveSeat(table, base);
+      for (let k = 0; k < 12 && skipsTurn(seat); k++) seat = nextLiveSeat(table, seat);
     }
     newTurn = true;
     step = 'untap';
@@ -188,24 +206,19 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
     // 725.2d-e: an effect ended the combat phase: straight to the next phase (another combat phase when one
     // was added, else the postcombat main phase); the end of combat step is skipped, so nothing triggers "at end of combat".
     overlayEvents.push({ type: 'end_combat', skip: 'done' });
-    const next = afterPhase('combat', view.overlay);
-    step = next.step;
-    if (next.uses) overlayEvents.push(next.uses);
+    step = nextPhase!();
   } else if (now === 'declare_attackers' && !view?.overlay.combat?.attackers.length && !view?.overlay.combat?.joined) step = 'end_of_combat'; // 508.8 (attackers that died since don't end it)
   else if (now === 'combat_damage' && view && needsSecondDamageStep(view)) step = 'combat_damage'; // 510.4
   else if (now === 'combat_damage') step = 'end_of_combat';
-  // 500.8: additional combat phases, straight after this one or after the second main phase.
-  else if (now === 'end_of_combat' || now === 'main2') {
-    const next = afterPhase(now === 'main2' ? 'main2' : 'combat', view?.overlay);
-    step = next.step;
-    if (next.uses) overlayEvents.push(next.uses);
-  }
+  // 500.8: additional phases, straight after this one.
+  else if (now === 'end_of_combat' || now === 'main1' || now === 'main2') step = nextPhase!();
   else step = STEPS[STEPS.indexOf(now) + 1];
   // 614.10: a step or phase a player was told to skip (Blinding Angel's "skips their next combat phase")
   // or always skips (a static "skip your draw step") doesn't happen: go straight on to what follows.
   const skips = (what: 'untap' | 'upkeep' | 'draw' | 'combat' | 'main') => {
-    const once = (view?.overlay.skips ?? []).some((x) => x.seat === seat && x.what === what);
-    if (once) { overlayEvents.push({ type: 'skip', seat, what, used: true }); return true; }
+    // (Each such effect once, 614.10a: with two additional combat phases, one "skips their next combat phase" skips one.)
+    const waiting = (view?.overlay.skips ?? []).filter((x) => x.seat === seat && x.what === what).length;
+    if (waiting > overlayEvents.filter((e) => e.type === 'skip' && e.seat === seat && e.what === what).length) { overlayEvents.push({ type: 'skip', seat, what, used: true }); return true; }
     return !!view && !!combat?.behaviourOf && liveStatics(view, combat.behaviourOf).some((s) => s.effect.kind === 'skip' && s.effect.step === what && skipCovers(s.effect.who, s.controller, seat));
   };
   if (!newTurn) {
@@ -213,13 +226,7 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
     const skipped = (what: 'upkeep' | 'draw' | 'combat', words: string) => { if (!skips(what)) return false; manual.push(`${table.players[seat]?.name} skips this ${words} (614.10)`); return true; };
     if (step === 'upkeep' && skipped('upkeep', 'upkeep step')) step = 'draw';
     if (step === 'draw' && skipped('draw', 'draw step')) step = 'main1';
-    if (step === 'beginning_of_combat' && now !== 'end_of_combat' && skipped('combat', 'combat phase')) {
-      // (One made in the second main phase has no main phase after it: on to the next such combat, or the end step.)
-      const afterMain2 = overlayEvents.some((e) => e.type === 'extra_combat' && e.noMain);
-      if (!afterMain2) step = 'main2';
-      else if ((view?.overlay.extraCombats ?? 0) > 1 && (view?.overlay.skips ?? []).some((x) => x.seat === seat && x.what === 'combat')) overlayEvents.push({ type: 'extra_combat', used: true, noMain: true });
-      else step = 'end';
-    }
+    while (nextPhase && step === 'beginning_of_combat' && skipped('combat', 'combat phase')) step = nextPhase();
   }
   if (!newTurn) tableEvents.push({ type: 'step', seat, step });
 

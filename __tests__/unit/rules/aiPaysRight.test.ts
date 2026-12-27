@@ -137,3 +137,24 @@ describe('"once each turn, you may cast a creature from the top of your library"
     expect(g.field('Bear')).toHaveLength(n);
   });
 });
+
+describe('"pay {W} and tap four untapped creatures with flying" instead of the mana cost (118.10, 601.2h)', () => {
+  const HOST = { kind: 'static', zone: 'stack', effect: { kind: 'alt_cost', costs: [{ kind: 'mana', mana: '{W}' }, { kind: 'tap_other', what: { quantifier: 'a', count: 4, types: ['creature'], hasKeyword: 'flying', is: ['untapped'], controller: 'you' } }] } };
+  const cards: Record<string, CardSpec> = { ...BASE, Seraph: ['Creature — Angel', 'Flying', ['7', '7'], 7, '{5}{W}{W}'], Dove: ['Creature — Bird', 'Flying', ['1', '1'], 1, '{W}'], Bright: ['Creature — Bird', 'Flying', ['1', '1'], 1, '{W}'] };
+  const kw = { kind: 'keyword', name: 'flying' };
+  const records = {
+    Seraph: rec('Seraph', [kw, HOST] as never), Dove: rec('Dove', [kw] as never),
+    Bright: rec('Bright', [kw, { kind: 'activated', isManaAbility: true, costs: [{ kind: 'tap' }], effects: [{ kind: 'add_mana', produces: ['{W}'] }] }] as never),
+  };
+  const run = (doves: number) => {
+    const field = ['Bright', ...Array(doves).fill('Dove')];
+    const g = new LiveTable(cards, [['Seraph', ...field], ['Bear']], records).put(0, ...field);
+    g.act({ kind: 'start' });
+    plays(g);
+    return g.field('Seraph').length;
+  };
+  it('the creature tapped for the {W} is not one of the four', () => {
+    expect(run(3)).toBe(0);
+    expect(run(4)).toBe(1);
+  });
+});

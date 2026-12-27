@@ -55,6 +55,8 @@ battles, the Ring, Cases, miracle, piles, secret numbers and snow mana have no s
 engine that stops, an exception, a table that waits on nobody, an action of the computer the engine refuses, a hidden card
 in what another seat is sent, or two runs that differ. `--quick` for a small one, `--game 4-8012` for one game step by step.
 
+**The 300 games on the engine of audit round 7 (cf0387f0), 27 December 2026: 69,212 steps, 0 of every fault, all deck cards still resolve.**
+
 **Passed again on 26 December 2026, with the general checks (`docs/ENGINE_INVARIANTS.md`) in it: 300 games, 69,427 steps, 0 of every fault, all deck cards.**
 
 One deck can be played alone: `--has "A,B"` keeps the run's games with one of these decks in them, `--decks "A,B"` plays them against each other. `APP_DECKS=<file>` reads another export.

@@ -19,9 +19,14 @@ const CARDS: Record<string, CardSpec> = {
   Healer: ['Creature — Human Cleric', '', ['1', '1'], 1, '{W}'],
   Bard: ['Creature — Human Bard', '', ['1', '1'], 1, '{U}'],
   Bear: ['Creature — Bear', '', ['2', '2'], 2, '{1}{G}'],
+  Imp: ['Creature — Imp', '', ['1', '1'], 1, '{R}'],
+  Hound: ['Creature — Dog', '', ['1', '1'], 1, '{R}'],
   Seer: ['Creature — Human Ninja', '', ['1', '1'], 1, '{B}'],
 };
 const RECORDS = {
+  // "Whenever a creature you control deals noncombat damage to an opponent, that player discards a card." / "When Hound enters, it deals 1 damage to each opponent."
+  Imp: record('Imp', [{ kind: 'triggered', event: { on: 'deals_damage', what: { quantifier: 'a', types: ['creature'], controller: 'you' }, to: 'opponent', combat: false }, effects: [{ kind: 'discard', who: 'that_player', amount: 1 }] }]),
+  Hound: record('Hound', [{ kind: 'triggered', event: { on: 'enters', what: { quantifier: 'this' } }, effects: [{ kind: 'damage', to: 'each_opponent', amount: 1 }] }]),
   // "Whenever another creature you control enters, you gain 1 life."
   Healer: record('Healer', [{ kind: 'triggered', event: ANOTHER_ENTERS, effects: [{ kind: 'gain_life', who: 'you', amount: 1 }] }]),
   // "Whenever another creature you control enters, draw a card."
@@ -92,5 +97,14 @@ describe('trigger order labels (603.3b)', () => {
     // Bear's mana value is 2: the life lost is the revealed card's, not a number known now.
     expect(seer).not.toMatch(/\b2 life/);
     expect(seer).toMatch(/\(Bear\)$/);
+  });
+
+  it('one creature that hits two players at once: each trigger says which player, and which creature', () => {
+    const g = new LiveTable(CARDS, [['Imp', 'Hound'], ['Forest'], ['Forest']], RECORDS).put(0, 'Imp').act({ kind: 'start' });
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Hound'), pay: { self: true } });
+    for (let i = 0; i < 10 && g.question?.kind !== 'order_items' && g.snap.stack.items.length; i++) g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 });
+    const q = g.question;
+    const names = [1, 2].map((k) => g.t.players[k].name);
+    expect(q?.kind === 'order_items' && q.items.map((x) => x.label.replace(/^.*\((.*)\)$/, '$1')).sort()).toEqual(names.map((n) => `Hound, ${n}`).sort());
   });
 });

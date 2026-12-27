@@ -1,0 +1,176 @@
+[
+ {
+  "id": "R7b-116",
+  "verdict": "right",
+  "rule": "702.21a, 704.5g, 120.6",
+  "why": "Ward went on the stack, Opp was asked for {1} and the unpaid spell was countered. Sizes 3/5 and 3/3 were right in combat. Losing the enchantment dropped the bear to 2/2 with 2 damage, so it died at once; Esika fell back to 1/4 without ward."
+ },
+ {
+  "id": "R7b-120",
+  "verdict": "right",
+  "rule": "603.10a, 603.3b, 707.2, 702.19b",
+  "why": "Own entering gave 3 life and a card, trample split 3/3, both leave triggers were offered for ordering. 7 damage killed bear and dragon, the later token is an artifact copy without the granted parts and triggered itself: 46 life, two cards."
+ },
+ {
+  "id": "R7b-124",
+  "verdict": "right",
+  "rule": "601.2f, 118.7a, 702.20b",
+  "why": "Card picked on resolution from all graveyards, wolf stayed untapped and survived with 3 damage. Two shared types took the thopter to 0; the elf shares one type but has no generic part, so the Forest was needed."
+ },
+ {
+  "id": "R7b-128",
+  "verdict": "right",
+  "rule": "613.1f, 603.7, 510.1a",
+  "why": "Blue came from a Forest through the granted ability, the attack was refused for both correct reasons. The delayed return was set up on the block, survived the wall's death and bounced the attacker at end of combat; no life lost."
+ },
+ {
+  "id": "R7b-132",
+  "verdict": "right",
+  "rule": "702.21a, 614.6, 118.9, 608.2n",
+  "why": "Opp had two eligible permanents, so the three-permanent ward could not be paid and the countered spell was exiled, as was the dying dragon. 49 and 32 after combat. Recast for 1 life and no mana (48), Opp to 35, and the spell then went to its owner's graveyard since You controlled it.",
+  "words": "The script's cost lookup shows {W} and lists no permission for the exiled card, although the cast itself worked for 1 life; if the phone shows the same lookup, the player would not learn of the option."
+ },
+ {
+  "id": "R7b-136",
+  "verdict": "right",
+  "rule": "122.1b, 702.29c, 702.19b, 903.10a",
+  "why": "All five kinds of counters landed, the bear could not block the flyer, the cycling trigger resolved above the draw. 5 + 1 damage gives 34 with 5 commander damage, lifelink gives 45, own trigger makes it 6/6 and untapped."
+ },
+ {
+  "id": "R7b-140",
+  "verdict": "right",
+  "rule": "508.3a, 702.4b, 611.2c, 305.2a",
+  "why": "The animated token attacked, exiled the Swamp and hit twice (37, then 32 with Ragavan). One Ragavan trigger, the new Treasure stayed a noncreature. Swamp played as the land drop, Elves cast from exile with the new Treasure."
+ },
+ {
+  "id": "R7b-144",
+  "verdict": "right",
+  "rule": "118.9, 107.4f, 702.90b, 704.5c",
+  "why": "Each player exiled down to a nonland card, the free cast was offered for both. The Phyrexian symbol was asked (38). Six poison and five -1/-1 counters from infect, 8 life loss from Etali (32), then 8 more poison: 14 and Opp lost.",
+  "words": "The loss line says '10 poison counters' while Opp has 14: it names the threshold, not the count. 'You wins the game' is bad grammar."
+ },
+ {
+  "id": "R7b-148",
+  "verdict": "right",
+  "rule": "702.83b, 400.7, 302.6, 113.7a",
+  "why": "One exalted trigger, Hierarch's mana helped pay for the flash creature, the blink was optional and targeted. The new Hierarch was untapped but refused its tap ability, the old trigger still made the Ox 4/4, only Cara lost 4."
+ },
+ {
+  "id": "R7b-152",
+  "verdict": "right",
+  "rule": "603.3, 608.2b, 601.2f, 302.6",
+  "why": "Sacrifice paid as a cost, its trigger resolved first (41/39), then the draw. The removal spell lost its target. Ayara was recast for exactly three black mana, drained again (42/38), and her tap ability was refused although a black creature was there to sacrifice."
+ },
+ {
+  "id": "R7b-156",
+  "verdict": "right",
+  "rule": "508.3b, 111.10c, 500.7, 104.3e",
+  "why": "One Gold per combat for the Curse's controller, spent by sacrifice for red. The extra turn was a full one of You, no loss at the first end step, 35 then 30, and the delayed trigger used the stack in the extra turn's end step before You lost.",
+  "words": "'You takes an extra turn ... You loses the game' is bad grammar."
+ },
+ {
+  "id": "R7b-160",
+  "verdict": "right",
+  "rule": "702.138a, 118.9d, 601.2h, 603.3",
+  "why": "Escape was available with the sacrifice trigger waiting; {R}, three exiled cards and the asked-for discard were all paid. The dragon died, the instant went to the graveyard, then the enchantment was sacrificed. All zones match.",
+  "words": "The three cards to exile were taken without asking. Exactly three others were there at that point; only by discarding first (601.2h allows any order) could there have been a choice, with no bearing on this play."
+ },
+ {
+  "id": "R7b-164",
+  "verdict": "right",
+  "rule": "702.11b, 702.12b, 611.2c, 514.2",
+  "why": "The Ox was exiled before protection arrived; dragon, relic and both lands then had both abilities. The sweeper killed only Opp's bear, the bounce spell was refused for lack of a legal target, and the abilities were gone after cleanup.",
+  "words": "The log does not say why the dragon survived the sweeper."
+ },
+ {
+  "id": "R7b-168",
+  "verdict": "right",
+  "rule": "506.4b, 702.12b, 603.2e, 118.12",
+  "why": "Both blocks refused. The untapped 2/4 Fynn still dealt damage, removal resolved without destroying. 35 life, 2 commander damage, one trigger for two poison. The Key untapped only in the next untap step, its trigger waited for upkeep and the payment was asked.",
+  "words": "The log does not say why the removal spell had no effect."
+ },
+ {
+  "id": "R7b-172",
+  "verdict": "right",
+  "rule": "603.6a, 608.2c, 305.4, 113.7a",
+  "why": "The spell drew first and the drawn land was offered; it entered untapped beyond the land drop and triggered again. The trigger survived the death of its source: four tokens."
+ },
+ {
+  "id": "R7b-176",
+  "verdict": "right",
+  "rule": "118.9, 601.2f, 608.2c, 305.1",
+  "why": "Alternative cost paid, Opp drew, then the exile. Channel cost three mana with one legendary creature. The only creature card in the graveyard after milling was returned (no real choice), and the land was then played from the graveyard untapped.",
+  "words": "The milled cards are not named in the log."
+ },
+ {
+  "id": "R7b-180",
+  "verdict": "right",
+  "rule": "613.1d, 701.66a, 603.3b, 400.7",
+  "why": "The artifact creature was offered as a land target, became 4/4 with haste and Island. Both death triggers were ordered by You, it came back tapped as a fresh 2/2 that is still a land, and the search trigger happened again. Saga still has two counters."
+ },
+ {
+  "id": "R7b-184",
+  "verdict": "right",
+  "rule": "704.5f, 603.3b, 701.66a, 603.10a",
+  "why": "The land became 1/1, equipping made its toughness 0 and it died. All three triggers were offered for ordering: two cards, one Plant, then the land back tapped, no creature, no counters. Equipment stayed, unattached."
+ },
+ {
+  "id": "R7b-188",
+  "verdict": "right",
+  "rule": "702.11b, 702.19b, 608.2h, 701.66a",
+  "why": "The animated land had hexproof and trample and was not offered to the exile spell. 38 after trample. Exiling Avatar Kyoshi gave 5 life (45) and took the abilities off the lands; the exiled land returned tapped as a plain land."
+ },
+ {
+  "id": "R7b-192",
+  "verdict": "right",
+  "rule": "603.12, 508.5, 120.3a, 614.1a",
+  "why": "The token was optional, the opponent was picked for the follow-up trigger, only Cara got a tapped Treasure. 2 damage became 4 life lost for the attacked player, then 4 each in combat: Cara 32, Opp 36, You 40.",
+  "words": "Loss lines show the doubled number without saying what doubled it."
+ },
+ {
+  "id": "R7b-196",
+  "verdict": "right",
+  "rule": "603.3b, 603.3d, 608.2d, 701.21a",
+  "why": "Three triggers ordered by You, separate targets, Cara chose the sacrifice and discarded the last card. Totals 46 / 34 / 37 and two cards drawn are correct."
+ },
+ {
+  "id": "R7b-200",
+  "verdict": "right",
+  "rule": "603.3, 609.3, 701.40a, 708.2a, 701.34a",
+  "why": "Both cast triggers resolved before the spell. You chose two cards one at a time, Cara's only card went face down under Cara's control, three cards drawn. Colorless bonus reached the two face-down creatures and the land creature only; proliferate made it 5/4.",
+  "words": "'Played a face-down card' is loose wording for a manifested card."
+ },
+ {
+  "id": "R7b-204",
+  "verdict": "right",
+  "rule": "702.96b, 603.2c, 118.12, 603.3a",
+  "why": "Overload destroyed the three opposing artifacts and left Your own. One trigger per creature with a payment question each (38, two cards). On Opp's turn the attacker's controller was the one asked and drew: Opp 36, Cara 35."
+ },
+ {
+  "id": "R7b-208",
+  "verdict": "right",
+  "rule": "603.12, 107.3m, 107.1a, 603.2",
+  "why": "The search was its own trigger and could be responded to. X = 3 gave three counters and one card. The search found a tapped Island and 1 life, then Opp's creature triggered afterwards for the fourth counter and a second card."
+ },
+ {
+  "id": "R7b-212",
+  "verdict": "right",
+  "rule": "712.6d, 302.6, 702.189a, 603.12, 202.3",
+  "why": "Returned with the back face up and could not attack that turn. Menace stopped the lone blocker, firebending mana lasted and paid three of X = 4. Targets were chosen after paying with the limit of 4 shown; the 7-drop was refused. Both creatures are under Your control, owned by Opp, each 2/2.",
+  "words": "The board print lists the two creatures in Opp's row although their controller is You (card state and log say so); if the phone draws them there without a mark, it is confusing.",
+  "unsure": true
+ },
+ {
+  "id": "R7b-216",
+  "verdict": "right",
+  "rule": "702.183a, 601.2f, 608.2b, 702.12b",
+  "why": "The dear tier was refused with its full cost named, the middle one cost two Plains. 43 life, the removal spell had no legal target left, and the sweeper killed only the bear. One Plains untapped."
+ },
+ {
+  "id": "R7b-220",
+  "verdict": "right",
+  "rule": "603.4, 608.2c, 202.3, 603.10a",
+  "why": "Seven cards were shown before the sacrifice question, the limit of 2 refused the 3-drop. The new creature did not see the death, six cards went to the bottom with the eighth now on top, and nothing triggered in Opp's end step.",
+  "words": "The log names three of the cards put on the bottom; that should be visible only to You."
+ }
+]

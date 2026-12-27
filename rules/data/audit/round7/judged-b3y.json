@@ -1,0 +1,189 @@
+[
+ {
+  "id": "R7b-115",
+  "verdict": "right",
+  "rule": "702.3b, 510.1a, 613.4c, 704.5g",
+  "why": "Both defenders attack, the Aura is cast after blocks off three Forests, the Wall hits for 16 (Opp 24), the Shield-Bearers and the Ox trade, and the Wall drops to 14 toughness."
+ },
+ {
+  "id": "R7b-119",
+  "verdict": "right",
+  "rule": "708.2, 603.3b, 708.8, 302.6",
+  "why": "Both face-down creatures attack with haste, one card is drawn, the dead Birds come back face down and are turned up, untapped and out of combat, and can tap for mana at once. The trigger order was asked."
+ },
+ {
+  "id": "R7b-123",
+  "verdict": "right",
+  "rule": "614.16, 601.2h, 603.10a, 701.27c",
+  "why": "Four Humans, 44 life, then three deaths on your side plus the Bear: totals 43/34 before blocks and 44/33 at the end. The fourth resolution transforms him with the 2 damage kept, and the emblem arrives.",
+  "words": "The order question lists identical-looking triggers. The emblem carries the front face's name."
+ },
+ {
+  "id": "R7b-127",
+  "verdict": "right",
+  "rule": "702.152a, 702.165a, 601.2f, 603.7",
+  "why": "Four mana paid for blitz, Henzie gets the counter, deathtouch and the damage trigger, which returns the Dragon. Opp is at 36 with 4 commander damage. Archpriest is sacrificed at the end step and a card drawn."
+ },
+ {
+  "id": "R7b-131",
+  "verdict": "by_hand",
+  "rule": "601.2h, 702.185a",
+  "why": "Warp, both destroy triggers, the tapped Powerstones, the damage and the exile are right; warp and unearth from exile are refused. The cast from exile for eight with only three Mountains was let through, with a note that nothing was paid and it is to be paid by hand.",
+  "words": "The target question doesn't mention that the permanent's controller gets a Powerstone."
+ },
+ {
+  "id": "R7b-135",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "note says the earthbent land returns whenever it leaves the battlefield; the rule returns it only when it dies or is exiled",
+  "rule": "701.66a",
+  "why": "Every board state is right: two then three experience counters, a tapped 2/2 indestructible Bridge, Opp at 38, the Bridge back tapped after exile. But the note promises a return for any way of leaving, which would be false for a bounce, for example.",
+  "words": "Nothing in this play hangs on that note. 'under You's control' is clumsy.",
+  "unsure": true
+ },
+ {
+  "id": "R7b-139",
+  "verdict": "right",
+  "rule": "723.3c, 101.4, 702.90b, 702.90c",
+  "why": "The copy is cast for three mana, prowess triggers, each player is asked in turn order with earlier answers shown. Opp ends at 37 with one poison, the Dragon has a -1/-1 counter, and the Nexus dies as a land card.",
+  "words": "'You casts' in the note."
+ },
+ {
+  "id": "R7b-143",
+  "verdict": "right",
+  "rule": "601.2c, 101.2, 509.1h, 510.1c",
+  "why": "Goreclaw isn't offered, the counterspell resolves without effect and a note says so, Elas dies before damage, and the blocked Tracker deals and takes none."
+ },
+ {
+  "id": "R7b-147",
+  "verdict": "right",
+  "rule": "700.5, 508.1a, 702.15b, 608.2d",
+  "why": "The attack with both gods is refused, lifelink gives 43/37 and one Heliod trigger, the counter lies on noncreature Mogis, and Opp is asked in their upkeep and goes to 35.",
+  "words": "The Mogis question runs two sentences together at the end ('... to that player costs sacrifice a creature')."
+ },
+ {
+  "id": "R7b-151",
+  "verdict": "right",
+  "rule": "608.2h, 614.16",
+  "why": "Two Elves are left when the spell counts, doubled to four tokens, with no further counting."
+ },
+ {
+  "id": "R7b-155",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "note says the earthbent land returns whenever it leaves the battlefield; the rule returns it only when it dies or is exiled",
+  "rule": "701.66a",
+  "why": "The play itself is right: the Forest is untapped and attacks, the Survivalist turns up as a 3/2 trampler, the Relic goes before damage, the damage split is asked, Opp is at 36. But the earthbend note states a return for any way of leaving the battlefield, which is false.",
+  "words": "Nothing in this play hangs on that note.",
+  "unsure": true
+ },
+ {
+  "id": "R7b-159",
+  "verdict": "right",
+  "rule": "605.1a, 701.6a, 608.2g, 702.75a",
+  "why": "The ability is countered, the land keeps its abilities and the card stays exiled face down. In turn 2 the condition is met, the Lord is cast free in combat and enters not attacking. Opp goes to 34, then 28.",
+  "words": "The play question doesn't name the exiled card, though you may look at it."
+ },
+ {
+  "id": "R7b-163",
+  "verdict": "right",
+  "rule": "603.3b, 707.10, 702.189a, 115.7a, 118.8",
+  "why": "Ascension's trigger rightly goes on top without a question, as it triggers on another ability triggering. Fourth counter, copy, two red mana, 5 life paid, the Bolt redirected to Opp (37), the left-over mana still there after blocks, two cards drawn, no combat damage.",
+  "words": "The copy question comes before the counter is shown and doesn't say it will be the fourth. The trigger's source is written 'soldier' in lower case."
+ },
+ {
+  "id": "R7b-167",
+  "verdict": "right",
+  "rule": "603.2, 405.5, 704.5g",
+  "why": "Opp is asked for each trigger as it resolves. The creature survives the first 3 damage as a 1/4, is a 2/5 with 3 marked, and dies to the second 3."
+ },
+ {
+  "id": "R7b-171",
+  "verdict": "right",
+  "rule": "702.85a, 603.3b, 611.2c, 701.6a",
+  "why": "The trigger order was asked, Outburst was cast off Rashmi and cascaded into the Bolt (Opp 37), Denial's cascade passed Tatyova and found the Sage, only Rashmi got the bonus, and Gnawbone was countered last."
+ },
+ {
+  "id": "R7b-175",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "note says the earthbent land returns whenever it leaves the battlefield; the rule returns it only when it dies or is exiled",
+  "rule": "701.66a, 724.1",
+  "why": "The control of Opp's turn is left to the players by a note, and the rest of the board is right (Toph 2/3 then 0/3, Opp at 42, the Plains back tapped). But the earthbend note states a return for any way of leaving the battlefield, which is false.",
+  "words": "Apart from that note this would be by_hand: Mindslaver's note says to do the control by hand. In this three-player game nobody was asked which player is the target, and the note doesn't name one; Opp's hand isn't shown to You.",
+  "unsure": true
+ },
+ {
+  "id": "R7b-179",
+  "verdict": "right",
+  "rule": "603.3b, 603.6a, 608.2d, 613.4c",
+  "why": "The trigger order was asked, Rebirth came back and was cast, battlefield or hand was asked, life is 43, two cards came from Arcades, and the toughnesses are 6 and 3.",
+  "words": "The Cosmic Rebirth target question is long and repeats itself."
+ },
+ {
+  "id": "R7b-183",
+  "verdict": "right",
+  "rule": "700.2d, 701.34a, 601.2c",
+  "why": "Four modes with one repeated, only the return targets, Opp goes to 5 poison with Cara not offered, the Citizen isn't a possible target for Pendelhaven, and Cara is at 38.",
+  "words": "The second proliferate is asked before the first one shows."
+ },
+ {
+  "id": "R7b-187",
+  "verdict": "right",
+  "rule": "702.129a, 302.6, 605.3b, 608.2d, 500.5",
+  "why": "The card is exiled as a cost, the token is a black 4/4 with mana value 0, its mana abilities are refused in turn 1 and work in turn 2, the exile of the Bear is asked on resolution, and the spare mana is gone after the main phase.",
+  "words": "The question whether to exile a creature card names neither that card nor the target."
+ },
+ {
+  "id": "R7b-191",
+  "verdict": "right",
+  "rule": "610.3, 707.2, 712.8, 701.8a",
+  "why": "Both hands are revealed, the Triad is exiled, Valki becomes a noncreature copy that lasts into Cara's turn, is destroyed with Opp's Relic, lies in the graveyard as Valki, and the Triad is back in Opp's hand without the stack.",
+  "words": "The log says the noncreature copy 'died', while other noncreature permanents get 'battlefield → graveyard'."
+ },
+ {
+  "id": "R7b-195",
+  "verdict": "right",
+  "rule": "614.1, 608.2c, 903.10a",
+  "why": "One Heartwood and one Thopter, four artifacts counted afterwards, 9 damage to Opp as commander damage, and 9 noncombat damage to each of the other two."
+ },
+ {
+  "id": "R7b-199",
+  "verdict": "right",
+  "rule": "603.2, 701.34a, 614.1c, 508.5, 702.111b",
+  "why": "The counters go 2, 3, 4, then three are moved by choice (1/4 and 6/5). The Hive entered tapped, attacks as a 3/3, only the defending player's card is targeted, a lone blocker is refused, and Cara is at 37."
+ },
+ {
+  "id": "R7b-203",
+  "verdict": "right",
+  "rule": "601.2f, 119.4, 113.7a, 614.1",
+  "why": "Opp pays 3 life undoubled (37), the trigger outlives its source, and 3 is doubled to 6 for Cara (34).",
+  "words": "The target question doesn't say that choosing Terror costs 3 life; the note comes only after it is paid."
+ },
+ {
+  "id": "R7b-207",
+  "verdict": "right",
+  "rule": "603.12, 603.7c, 702.10b",
+  "why": "The Dragon is put in with haste and hits for 5, goes to the bottom at the end step, and only then a separate trigger draws the Rite. In turn 2 the dead Bear stays in the graveyard and nothing is drawn.",
+  "words": "'when You dos' in the note. In turn 2 the delayed trigger isn't shown on the stack at all, which changes nothing."
+ },
+ {
+  "id": "R7b-211",
+  "verdict": "right",
+  "rule": "608.2c, 608.2h, 302.6",
+  "why": "The life total is checked on resolution at exactly 5, five tokens come instead of two, and an attack with one is refused."
+ },
+ {
+  "id": "R7b-215",
+  "verdict": "right",
+  "rule": "606.3, 606.4, 603.7c, 510.2",
+  "why": "Loyalty stays at 4, both hasty tokens attack different players, the second activation is refused, Opp is at 39, and the surviving token is sacrificed at the end step."
+ },
+ {
+  "id": "R7b-219",
+  "verdict": "right",
+  "rule": "702.121a, 601.2h, 608.2h, 603.7c",
+  "why": "Both Clues become hasty 3/3s, three melee triggers give 14 damage (26), the sacrificed Clue's power 4 is dealt (22), the Tracker trigger resolves first, the other Clue is sacrificed at the end step and the Tracker is 5/4.",
+  "words": "The two Clues can't be told apart in the questions."
+ }
+]

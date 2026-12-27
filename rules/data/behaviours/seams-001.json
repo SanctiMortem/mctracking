@@ -1,0 +1,1788 @@
+{
+ "batch": "seams-001",
+ "createdAt": "2026-12-26T12:00:00.000Z",
+ "by": "seam scenes: cards the reader could not read, one writer, each checked against the card and the Comprehensive Rules",
+ "records": {
+  "e1cfd1cb-44a5-429f-a5c1-e6d29bad1c71": {
+   "name": "Kalitas, Traitor of Ghet",
+   "typeLine": "Legendary Creature — Vampire Warrior",
+   "faces": [
+    {
+     "name": "Kalitas, Traitor of Ghet",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "lifelink",
+       "rule": "702.15"
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "instead",
+        "event": {
+         "on": "dies",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ],
+          "is": [
+           "nontoken"
+          ],
+          "controller": "opponent"
+         }
+        },
+        "effects": [
+         {
+          "kind": "exile",
+          "what": {
+           "quantifier": "that"
+          }
+         },
+         {
+          "kind": "create_token",
+          "who": "you",
+          "amount": 1,
+          "token": {
+           "name": "Zombie",
+           "power": "2",
+           "toughness": "2",
+           "colors": [
+            "black"
+           ],
+           "types": [
+            "creature",
+            "Zombie"
+           ]
+          }
+         }
+        ]
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}{B}"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "another",
+          "noun": "permanent",
+          "subtypes": [
+           "Vampire",
+           "Zombie"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "+1/+1",
+         "amount": 2
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ]
+  },
+  "e005bc76-4985-4ec6-b9f6-cf6d0d9f5df4": {
+   "name": "Stinkweed Imp",
+   "typeLine": "Creature — Imp",
+   "faces": [
+    {
+     "name": "Stinkweed Imp",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_damage",
+        "what": {
+         "quantifier": "this"
+        },
+        "to": "creature",
+        "combat": true
+       },
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "that",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "dredge",
+       "param": "5",
+       "rule": "702.52"
+      }
+     ]
+    }
+   ]
+  },
+  "692a6833-3014-42f6-b1ad-333bb3292c65": {
+   "name": "Thought Reflection",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Thought Reflection",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "instead",
+        "event": {
+         "on": "draws",
+         "who": "you"
+        },
+        "effects": [
+         {
+          "kind": "draw",
+          "who": "you",
+          "amount": 2
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "ac8fba34-512c-4f24-999a-ab72f1ce4acb": {
+   "name": "Life from the Loam",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Life from the Loam",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "up_to_target",
+          "count": 3,
+          "types": [
+           "land"
+          ],
+          "noun": "card",
+          "zone": "graveyard",
+          "controller": "you"
+         },
+         "to": "hand"
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "dredge",
+       "param": "3",
+       "rule": "702.52"
+      }
+     ]
+    }
+   ]
+  },
+  "b86d3142-568a-4eea-b1ae-5fcfc1453533": {
+   "name": "Boon Reflection",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Boon Reflection",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "multiply",
+        "what": "life_gain",
+        "factor": 2,
+        "who": "you"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "51b114cd-c174-4d74-a854-07c68b41fc9d": {
+   "name": "Tainted Remedy",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Tainted Remedy",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "instead",
+        "event": {
+         "on": "gains_life",
+         "who": "opponent"
+        },
+        "effects": [
+         {
+          "kind": "lose_life",
+          "who": "that_player",
+          "amount": {
+           "ref": "that_much"
+          }
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "274b999f-f193-48fd-9a4a-0fdaf535e6c3": {
+   "name": "Bruvac the Grandiloquent",
+   "typeLine": "Legendary Creature — Human Advisor",
+   "faces": [
+    {
+     "name": "Bruvac the Grandiloquent",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "instead",
+        "event": {
+         "on": "mills",
+         "who": "opponent"
+        },
+        "effects": [
+         {
+          "kind": "mill",
+          "who": "that_player",
+          "amount": {
+           "multiply": {
+            "ref": "that_much"
+           },
+           "by": 2
+          }
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "dcaaddee-00b1-495c-9161-40c91c900aac": {
+   "name": "Hallowed Burial",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Hallowed Burial",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "bounce",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ]
+         },
+         "to": "library_bottom"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "325032d5-c452-4454-8976-82f86fee5ab8": {
+   "name": "Agent of the Iron Throne",
+   "typeLine": "Legendary Enchantment — Background",
+   "faces": [
+    {
+     "name": "Agent of the Iron Throne",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "is": [
+          "commander"
+         ],
+         "owner": "you"
+        },
+        "keywords": [],
+        "abilities": [
+         {
+          "kind": "triggered",
+          "event": {
+           "on": "put_into_graveyard",
+           "what": {
+            "quantifier": "a",
+            "anyTypes": [
+             "artifact",
+             "creature"
+            ],
+            "controller": "you"
+           },
+           "from": "battlefield"
+          },
+          "effects": [
+           {
+            "kind": "lose_life",
+            "who": "each_opponent",
+            "amount": 1
+           }
+          ]
+         }
+        ],
+        "layer": "6"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "5881aac2-4f31-45cb-bdb5-64a29ec23316": {
+   "name": "Sower of Temptation",
+   "typeLine": "Creature — Faerie Wizard",
+   "faces": [
+    {
+     "name": "Sower of Temptation",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "gain_control",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         },
+         "duration": "while_source_on_battlefield"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "68227969-39cf-42cf-b3b8-cf8a04647d7e": {
+   "name": "Switcheroo",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Switcheroo",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "exchange_control",
+         "a": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         },
+         "b": {
+          "quantifier": "another_target",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "f5d32e5f-066b-42cf-8dd1-072a96275313": {
+   "name": "Harmless Offering",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Harmless Offering",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "control",
+          "what": {
+           "quantifier": "target",
+           "noun": "permanent",
+           "controller": "you"
+          },
+          "who": "target_opponent",
+          "layer": "2"
+         },
+         "duration": "permanent"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "ccc168ef-b93b-4bff-89a3-80984d3625de": {
+   "name": "Fractured Loyalty",
+   "typeLine": "Enchantment — Aura",
+   "faces": [
+    {
+     "name": "Fractured Loyalty",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "enchant",
+       "param": "creature",
+       "rule": "702.5"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "becomes_target",
+        "what": {
+         "quantifier": "enchanted",
+         "types": [
+          "creature"
+         ]
+        },
+        "by": "spell_or_ability"
+       },
+       "effects": [
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "control",
+          "what": {
+           "quantifier": "that",
+           "types": [
+            "creature"
+           ]
+          },
+          "who": "that_player",
+          "layer": "2"
+         },
+         "duration": "permanent"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "94fac5fe-97d5-4c12-a80c-8efff9d853ae": {
+   "name": "Blood Moon",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Blood Moon",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "animate",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "land"
+         ],
+         "notSupertypes": [
+          "basic"
+         ]
+        },
+        "setSubtypes": [
+         "Mountain"
+        ],
+        "layer": "4"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "0bc2875b-3a5a-4885-86b9-16ab7330ac10": {
+   "name": "Student of Warfare",
+   "typeLine": "Creature — Human Knight",
+   "faces": [
+    {
+     "name": "Student of Warfare",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{W}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "level",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery",
+       "keyword": "level up"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "set_pt",
+        "what": {
+         "quantifier": "this"
+        },
+        "power": 3,
+        "toughness": 3,
+        "layer": "7b"
+       },
+       "condition": {
+        "kind": "and",
+        "of": [
+         {
+          "kind": "compare",
+          "left": {
+           "counters": "level",
+           "on": {
+            "quantifier": "this"
+           }
+          },
+          "op": ">=",
+          "right": 2
+         },
+         {
+          "kind": "compare",
+          "left": {
+           "counters": "level",
+           "on": {
+            "quantifier": "this"
+           }
+          },
+          "op": "<=",
+          "right": 6
+         }
+        ]
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "this"
+        },
+        "keywords": [
+         "first strike"
+        ],
+        "layer": "6"
+       },
+       "condition": {
+        "kind": "and",
+        "of": [
+         {
+          "kind": "compare",
+          "left": {
+           "counters": "level",
+           "on": {
+            "quantifier": "this"
+           }
+          },
+          "op": ">=",
+          "right": 2
+         },
+         {
+          "kind": "compare",
+          "left": {
+           "counters": "level",
+           "on": {
+            "quantifier": "this"
+           }
+          },
+          "op": "<=",
+          "right": 6
+         }
+        ]
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "set_pt",
+        "what": {
+         "quantifier": "this"
+        },
+        "power": 4,
+        "toughness": 4,
+        "layer": "7b"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "counters": "level",
+         "on": {
+          "quantifier": "this"
+         }
+        },
+        "op": ">=",
+        "right": 7
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "this"
+        },
+        "keywords": [
+         "double strike"
+        ],
+        "layer": "6"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "counters": "level",
+         "on": {
+          "quantifier": "this"
+         }
+        },
+        "op": ">=",
+        "right": 7
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Level up is written out as the activated ability it stands for (702.87a), as boast and equip are elsewhere; each level band is the pair of static abilities 711.2a-b says it means."
+  },
+  "5c80d39e-f3af-4d24-bca0-19f0bd0f5082": {
+   "name": "Heat Shimmer",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Heat Shimmer",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "copy",
+          "types": [],
+          "copyOf": {
+           "quantifier": "target",
+           "types": [
+            "creature"
+           ]
+          },
+          "exceptions": {
+           "keywords": [
+            "haste"
+           ],
+           "abilities": [
+            {
+             "kind": "triggered",
+             "event": {
+              "on": "step",
+              "step": "end",
+              "whose": "each"
+             },
+             "effects": [
+              {
+               "kind": "exile",
+               "what": {
+                "quantifier": "this"
+               }
+              }
+             ]
+            }
+           ]
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "255d752a-8251-4e4c-99d6-4a1648de1474": {
+   "name": "Ratchet Bomb",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Ratchet Bomb",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "charge",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "each",
+          "noun": "permanent",
+          "notTypes": [
+           "land"
+          ],
+          "stat": {
+           "stat": "mana_value",
+           "op": "==",
+           "value": {
+            "counters": "charge",
+            "on": {
+             "quantifier": "this"
+            }
+           }
+          }
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ]
+  },
+  "11e02134-7b1a-46a4-a89e-7539dd1efada": {
+   "name": "Disdainful Stroke",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Disdainful Stroke",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "counter_spell",
+         "what": {
+          "quantifier": "target",
+          "noun": "spell",
+          "stat": {
+           "stat": "mana_value",
+           "op": ">=",
+           "value": 4
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "026b7221-0caf-4c8b-8c1b-e7de836797b7": {
+   "name": "Mirrorweave",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Mirrorweave",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "notThat": true
+         },
+         "copyOf": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "notSupertypes": [
+           "legendary"
+          ]
+         },
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "9f2d2fda-f098-4375-8fe9-63f929e3928c": {
+   "name": "God-Pharaoh's Gift",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "God-Pharaoh's Gift",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "combat",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "exile",
+           "what": {
+            "quantifier": "a",
+            "noun": "card",
+            "types": [
+             "creature"
+            ],
+            "zone": "graveyard",
+            "controller": "you"
+           }
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "create_token",
+           "who": "you",
+           "amount": 1,
+           "token": {
+            "name": "copy",
+            "types": [],
+            "copyOf": {
+             "quantifier": "that",
+             "noun": "card"
+            },
+            "exceptions": {
+             "power": 4,
+             "toughness": 4,
+             "colors": [
+              "black"
+             ],
+             "setCreatureTypes": [
+              "Zombie"
+             ]
+            }
+           }
+          },
+          {
+           "kind": "grant",
+           "what": {
+            "quantifier": "that"
+           },
+           "keywords": [
+            "haste"
+           ],
+           "duration": "end_of_turn"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "6e638587-30b3-4c4b-b463-fb415ea048f7": {
+   "name": "Mayor of Avabruck // Howlpack Alpha",
+   "typeLine": "Creature — Human Advisor Werewolf // Creature — Werewolf",
+   "faces": [
+    {
+     "name": "Mayor of Avabruck",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "another_each",
+         "types": [
+          "creature"
+         ],
+         "subtypes": [
+          "Human"
+         ],
+         "controller": "you"
+        },
+        "power": 1,
+        "toughness": 1,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "each"
+       },
+       "condition": {
+        "kind": "not",
+        "of": {
+         "kind": "last_turn",
+         "event": {
+          "on": "cast",
+          "who": "any",
+          "what": {
+           "quantifier": "a",
+           "noun": "spell"
+          }
+         }
+        }
+       },
+       "effects": [
+        {
+         "kind": "transform",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Howlpack Alpha",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "another_each",
+         "types": [
+          "creature"
+         ],
+         "subtypes": [
+          "Werewolf",
+          "Wolf"
+         ],
+         "controller": "you"
+        },
+        "power": 1,
+        "toughness": 1,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "end",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Wolf",
+          "power": "2",
+          "toughness": "2",
+          "colors": [
+           "green"
+          ],
+          "types": [
+           "creature",
+           "Wolf"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "each"
+       },
+       "condition": {
+        "kind": "last_turn",
+        "event": {
+         "on": "cast",
+         "who": "any",
+         "what": {
+          "quantifier": "a",
+          "noun": "spell"
+         },
+         "nth": 2
+        }
+       },
+       "effects": [
+        {
+         "kind": "transform",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "64a9a6b4-26b5-4d23-be86-85c54e9c4727": {
+   "name": "Liliana, the Last Hope",
+   "typeLine": "Legendary Planeswalker — Liliana",
+   "faces": [
+    {
+     "name": "Liliana, the Last Hope",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": 1
+        }
+       ],
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "up_to_target",
+          "count": 1,
+          "types": [
+           "creature"
+          ]
+         },
+         "power": -2,
+         "toughness": -1,
+         "duration": "until_your_next_turn"
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": -2
+        }
+       ],
+       "effects": [
+        {
+         "kind": "mill",
+         "who": "you",
+         "amount": 2
+        },
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "return_from_graveyard",
+           "what": {
+            "quantifier": "a",
+            "types": [
+             "creature"
+            ],
+            "noun": "card",
+            "zone": "graveyard",
+            "controller": "you"
+           },
+           "to": "hand"
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": -7
+        }
+       ],
+       "effects": [
+        {
+         "kind": "emblem",
+         "who": "you",
+         "abilities": [
+          {
+           "kind": "triggered",
+           "event": {
+            "on": "step",
+            "step": "end",
+            "whose": "your"
+           },
+           "effects": [
+            {
+             "kind": "create_token",
+             "who": "you",
+             "amount": {
+              "sum": [
+               2,
+               {
+                "countOf": {
+                 "quantifier": "each",
+                 "noun": "permanent",
+                 "subtypes": [
+                  "Zombie"
+                 ],
+                 "controller": "you"
+                }
+               }
+              ]
+             },
+             "token": {
+              "name": "Zombie",
+              "power": "2",
+              "toughness": "2",
+              "colors": [
+               "black"
+              ],
+              "types": [
+               "creature",
+               "Zombie"
+              ]
+             }
+            }
+           ]
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    }
+   ]
+  },
+  "c1bc819a-f291-4b55-94f7-269f160ce76b": {
+   "name": "Luminate Primordial",
+   "typeLine": "Creature — Avatar",
+   "faces": [
+    {
+     "name": "Luminate Primordial",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "vigilance",
+       "rule": "702.20"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "for_each",
+         "of": "each_opponent",
+         "effects": [
+          {
+           "kind": "exile",
+           "what": {
+            "quantifier": "up_to_target",
+            "count": 1,
+            "types": [
+             "creature"
+            ],
+            "controller": "that_player"
+           }
+          },
+          {
+           "kind": "gain_life",
+           "who": "that_player",
+           "amount": {
+            "stat": "power",
+            "of": {
+             "quantifier": "that"
+            }
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "09c96077-3804-4f12-a613-5bebc5e0413f": {
+   "name": "Sphere of Resistance",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Sphere of Resistance",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell"
+        },
+        "delta": "+{1}",
+        "who": "any"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "9b7f1d05-707c-4ed3-9f0e-8ced1232c2ee": {
+   "name": "Thalia, Guardian of Thraben",
+   "typeLine": "Legendary Creature — Human Soldier",
+   "faces": [
+    {
+     "name": "Thalia, Guardian of Thraben",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "first strike",
+       "rule": "702.7"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell",
+         "notTypes": [
+          "creature"
+         ]
+        },
+        "delta": "+{1}",
+        "who": "any"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "ac2086fe-98ee-4280-9c7c-c5c2d6548a8b": {
+   "name": "Burst Lightning",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Burst Lightning",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "kicker",
+       "param": "{4}",
+       "rule": "702.33"
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "kicked"
+         },
+         "then": [
+          {
+           "kind": "damage",
+           "to": "any_target",
+           "amount": 4
+          }
+         ],
+         "else": [
+          {
+           "kind": "damage",
+           "to": "any_target",
+           "amount": 2
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "bcd2f70c-36c2-44b2-9d4b-1000e9bb62b6": {
+   "name": "Platinum Emperion",
+   "typeLine": "Artifact Creature — Golem",
+   "faces": [
+    {
+     "name": "Platinum Emperion",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "who": "you",
+        "action": "life_change"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "ee81f37b-2a81-46d7-8d2f-9091123846c4": {
+   "name": "Crackling Doom",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Crackling Doom",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "each_opponent",
+         "amount": 2
+        },
+        {
+         "kind": "sacrifice",
+         "who": "each_opponent",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ],
+          "stat": {
+           "stat": "power",
+           "op": "==",
+           "value": {
+            "aggregate": "greatest",
+            "stat": "power",
+            "among": {
+             "quantifier": "each",
+             "types": [
+              "creature"
+             ],
+             "controller": "that_player"
+            }
+           }
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "5794b58e-f3b6-4637-b288-283b3a72a718": {
+   "name": "Mindlock Orb",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Mindlock Orb",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "who": "each_player",
+        "action": "search_libraries"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "0e7b9caf-8285-4386-98bc-9a809827f447": {
+   "name": "Exhaustion",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Exhaustion",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "target",
+         "who": "target_opponent"
+        },
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "cant",
+          "what": {
+           "quantifier": "each",
+           "anyTypes": [
+            "creature",
+            "land"
+           ],
+           "controller": "that_player"
+          },
+          "action": "untap"
+         },
+         "duration": "until_controllers_next_untap"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "fef9425d-82d5-470b-9cbc-8c03a001099e": {
+   "name": "Suspend",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Suspend",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         }
+        },
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "that"
+         },
+         "counter": "time",
+         "amount": 2
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "that_is",
+          "what": {
+           "quantifier": "that",
+           "noun": "card",
+           "lacksKeyword": "suspend"
+          }
+         },
+         "then": [
+          {
+           "kind": "grant",
+           "what": {
+            "quantifier": "that"
+           },
+           "keywords": [
+            "suspend"
+           ],
+           "duration": "permanent"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "577eb51d-7979-4f97-a8b1-e31242720611": {
+   "name": "Thrull Parasite",
+   "typeLine": "Creature — Thrull",
+   "faces": [
+    {
+     "name": "Thrull Parasite",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "extort",
+       "rule": "702.101"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "pay_life",
+         "amount": 2
+        }
+       ],
+       "effects": [
+        {
+         "kind": "remove_counters",
+         "what": {
+          "quantifier": "target",
+          "noun": "permanent",
+          "notTypes": [
+           "land"
+          ]
+         },
+         "counter": "any",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ]
+  },
+  "b3b00911-ece7-4484-bc36-f211ce72b6cc": {
+   "name": "Stifle",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Stifle",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "counter_spell",
+         "what": {
+          "quantifier": "target",
+          "noun": "ability"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "2c306e87-e3c8-4066-9be5-570e2f2d6bad": {
+   "name": "Moonmist",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Moonmist",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "transform",
+         "what": {
+          "quantifier": "each",
+          "noun": "permanent",
+          "subtypes": [
+           "Human"
+          ]
+         }
+        },
+        {
+         "kind": "prevent_damage",
+         "from": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "notSubtypes": [
+           "Werewolf",
+           "Wolf"
+          ]
+         },
+         "amount": "all",
+         "combatOnly": true,
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "f4e32fc1-1b8d-441e-8e76-71f19f98e925": {
+   "name": "Leyline of the Void",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Leyline of the Void",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "opening_hand",
+        "optional": true
+       }
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "instead",
+        "event": {
+         "on": "put_into_graveyard",
+         "what": {
+          "quantifier": "a",
+          "noun": "card",
+          "owner": "opponent"
+         },
+         "from": "anywhere"
+        },
+        "effects": [
+         {
+          "kind": "exile",
+          "what": {
+           "quantifier": "that"
+          }
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "aa286dd5-aa19-446d-9003-684d81eb57ca": {
+   "name": "Laboratory Maniac",
+   "typeLine": "Creature — Human Wizard",
+   "faces": [
+    {
+     "name": "Laboratory Maniac",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "instead",
+        "event": {
+         "on": "draws",
+         "who": "you"
+        },
+        "effects": [
+         {
+          "kind": "win_game",
+          "who": "you"
+         }
+        ]
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "countOf": {
+          "quantifier": "each",
+          "noun": "card",
+          "zone": "library",
+          "controller": "you"
+         }
+        },
+        "op": "==",
+        "right": 0
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "e55104e2-4900-48de-b288-d3e6abd5e09e": {
+   "name": "Sigarda, Host of Herons",
+   "typeLine": "Legendary Creature — Angel",
+   "faces": [
+    {
+     "name": "Sigarda, Host of Herons",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "hexproof",
+       "rule": "702.11"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "each",
+         "noun": "permanent",
+         "controller": "you"
+        },
+        "action": "be_sacrificed",
+        "by": {
+         "quantifier": "each",
+         "controller": "opponent"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

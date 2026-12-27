@@ -55,6 +55,8 @@ function without(x: string, kinds: string[]): string {
   }
   return x;
 }
+/** (A trigger waiting for the targets of its spell keeps its card's whole record beside it, the other face too: what it does is said in the trigger itself.) */
+const noRecord = (k: string, v: unknown) => (k === 'behaviour' && v && typeof v === 'object' && 'faces' in v ? undefined : v);
 function essence(t: TableState, p: Played, hideFrom?: Set<number>): { log: string; words: string; next: string } {
   // (The engine numbers what it does: which number doesn't matter, which came first does.)
   const plain = (x: string) => {
@@ -67,7 +69,7 @@ function essence(t: TableState, p: Played, hideFrom?: Set<number>): { log: strin
   for (const e of p.events) { if (e.type !== 'rules') words.push(describe(u, e)); u = apply(u, e); }
   // (What each other player is sent of it: who controls or owns the card may look at it, 708.5.)
   if (hideFrom) return { log: '', words: words.join('\n'), next: plain(t.players.map((_, k) => (hideFrom.has(k) ? '' : JSON.stringify(viewFor(p.after, k).rules ?? null))).join('\n')) };
-  return { log: plain(JSON.stringify(p.events.filter((e) => e.type !== 'rules'))), words: words.join('\n'), next: plain(JSON.stringify([p.error ?? null, p.events.filter((e) => e.type === 'rules')])) };
+  return { log: plain(JSON.stringify(p.events.filter((e) => e.type !== 'rules'))), words: words.join('\n'), next: plain(JSON.stringify([p.error ?? null, p.events.filter((e) => e.type === 'rules')], noRecord)) };
 }
 
 /** Where two texts part, with a little before and after. */

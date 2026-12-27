@@ -42,6 +42,7 @@ import type { CardDef, CardInstance, SeatId, TableEvent, TableState } from '@/ga
 import { permanentQualities, qualityHit, qualityWords } from '../engine/protection';
 import { faceDownName, publicName } from '@/game/faceDown';
 import { defManaValue, ownTypeLine } from '../engine/halves';
+import { CAME_OFF } from '../engine/onPlayer';
 
 /** Commander identity across zone changes: the owner's seat plus the card definition. */
 export type CommanderKey = `${number}:${string}`;
@@ -84,6 +85,8 @@ export interface SbaOptions {
    * the Aura can enchant; 301.5c: the equipped permanent isn't a creature), or null while it's legal.
    */
   attachmentIllegal?: (iid: string, host: string) => string | null;
+  /** The same for an Aura on a player (303.4), who isn't a permanent: why it can't stay on them, and what becomes of it. */
+  offPlayer?: (iid: string, seat: SeatId) => { why: string; to: 'graveyard' | 'unattach'; rule: string } | null;
   /** "The legend rule doesn't apply to …": permanents 704.5j leaves alone. */
   legendRuleOff?: (iid: string) => boolean;
 }
@@ -228,6 +231,10 @@ export function checkCommanderStateBasedActions(state: TableState, options: SbaO
       const def = card && state.defs[card.copyOf ?? card.defId];
       if (!card || !def) continue;
       const face = visible(state, card, def);
+      // What it is now, after layers: every check below asks that, not the printed line (a planeswalker that is a land, an Aura that isn't one).
+      const typeLine = options.typeLineOf?.(iid) ?? face.typeLine;
+      // (702.103f: one that is bestowed comes off and is a creature again; it doesn't go to the graveyard.)
+      const isAura = /\bAura\b/.test(typeLine.split(' — ')[1] ?? '') && !card.chosen?.bestowed;
 
       // 704.5q happens even to face-down permanents.
       const plus = card.counters['+1/+1'] ?? 0;
@@ -255,7 +262,7 @@ export function checkCommanderStateBasedActions(state: TableState, options: SbaO
       // 704.5m: an Aura attached to nothing (or to something no longer on the battlefield).
       // (An Aura attached to a player, 303.4: remembered as its chosen player; it stays while that player is in the game.)
       const onPlayer = !card.attachedTo && card.chosen?.player !== undefined && !!state.players[Number(card.chosen.player)] && !state.players[Number(card.chosen.player)].lost;
-      if (options.auras && !onPlayer && /\bAura\b/.test(face.typeLine.split(' — ')[1] ?? '') && (!card.attachedTo || !onField.has(card.attachedTo))) {
+      if (options.auras && !onPlayer && isAura && (!card.attachedTo || !onField.has(card.attachedTo))) {
         out.push({
           kind: 'to_graveyard', iid, owner: card.owner, cause: 'unattached_aura', rule: '704.5m',
           reason: `${face.name} isn't attached to anything`,
@@ -264,18 +271,26 @@ export function checkCommanderStateBasedActions(state: TableState, options: SbaO
         });
       }
 
+      // The same for one on a player: protection the player has (702.16c), what it enchants (303.4c), an Aura no longer (704.5p).
+      const off = options.auras && onPlayer ? options.offPlayer?.(iid, Number(card.chosen!.player)) : null;
+      if (off) {
+        const reason = `${face.name} can't stay attached: ${off.why}`;
+        if (off.to === 'graveyard') out.push({ kind: 'to_graveyard', iid, owner: card.owner, cause: 'unattached_aura', rule: off.rule, reason, events: [{ type: 'move', seat: card.owner, iids: [iid], to: 'graveyard' }], optional: false });
+        else out.push({ kind: 'unattach', iid, rule: off.rule, reason, events: [{ type: 'choose', seat: card.controller, iid, key: 'player', value: null }, { type: 'choose', seat: card.controller, iid, key: CAME_OFF, value: '1' }], optional: false });
+      }
+
       // 702.16c-d, 704.5m-n: an Aura, Equipment or Fortification attached to a permanent that has protection
       // from one of its qualities: the Aura goes to the graveyard, the others become unattached and stay.
       if (options.auras && card.attachedTo && onField.has(card.attachedTo) && options.keywordsOf) {
         const host = state.cards[card.attachedTo];
         const kws = options.keywordsOf(card.attachedTo);
         const hit = host && kws.some((k) => k.startsWith('protection from'))
-          ? qualityHit(permanentQualities({ table: state, overlay: options.overlay }, kws, card.attachedTo, 'protection'), { colors: card.faceDown ? [] : def.colors ?? [], manaValue: card.faceDown ? 0 : defManaValue(def), ...(options.qualityOf?.(iid) ?? {}), typeLine: options.typeLineOf?.(iid) ?? face.typeLine, controller: card.controller }, host.controller)
+          ? qualityHit(permanentQualities({ table: state, overlay: options.overlay }, kws, card.attachedTo, 'protection'), { colors: card.faceDown ? [] : def.colors ?? [], manaValue: card.faceDown ? 0 : defManaValue(def), ...(options.qualityOf?.(iid) ?? {}), typeLine, controller: card.controller }, host.controller)
           : null;
         if (hit) {
           const hostName = publicName(state, card.attachedTo, 'that permanent');
           const reason = `${hostName} has protection from ${qualityWords(hit)}: ${face.name} can't be attached to it`;
-          if (/\bAura\b/.test(face.typeLine.split(' — ')[1] ?? '')) {
+          if (isAura) {
             out.push({ kind: 'to_graveyard', iid, owner: card.owner, cause: 'unattached_aura', rule: '704.5m', reason, events: [{ type: 'move', seat: card.owner, iids: [iid], to: 'graveyard' }], optional: false });
           } else {
             out.push({ kind: 'unattach', iid, rule: '704.5n', reason, events: [{ type: 'attach', seat: card.controller, iid, to: null }], optional: false });
@@ -289,14 +304,14 @@ export function checkCommanderStateBasedActions(state: TableState, options: SbaO
         const why = options.attachmentIllegal(iid, card.attachedTo);
         if (why) {
           const reason = `${face.name} can't stay attached: ${why}`;
-          if (/\bAura\b/.test(face.typeLine.split(' — ')[1] ?? '')) out.push({ kind: 'to_graveyard', iid, owner: card.owner, cause: 'unattached_aura', rule: '704.5m', reason, events: [{ type: 'move', seat: card.owner, iids: [iid], to: 'graveyard' }], optional: false });
+          if (isAura) out.push({ kind: 'to_graveyard', iid, owner: card.owner, cause: 'unattached_aura', rule: '704.5m', reason, events: [{ type: 'move', seat: card.owner, iids: [iid], to: 'graveyard' }], optional: false });
           else out.push({ kind: 'unattach', iid, rule: '704.5n', reason, events: [{ type: 'attach', seat: card.controller, iid, to: null }], optional: false });
         }
       }
 
       // 704.5f-h look at what it is NOW: a land or artifact that became a creature (a crewed Vehicle, an
       // animated Treasure) dies of lethal damage; a creature card that isn't a creature at the moment doesn't.
-      if (isType(options.typeLineOf?.(iid) ?? face.typeLine, 'Creature')) {
+      if (isType(typeLine, 'Creature')) {
         const t = options.toughnessOf ? options.toughnessOf(iid) : options.overlay && !card.faceDown ? (currentPT(card, def, options.overlay)?.toughness ?? null) : knownToughness(card, def);
         const dmg = options.overlay?.damage[iid] ?? 0;
         const indestructible = (options.keywordsOf?.(iid) ?? []).includes('indestructible');
@@ -321,7 +336,7 @@ export function checkCommanderStateBasedActions(state: TableState, options: SbaO
       const zeroLoyalty = state.step !== undefined
         ? card.counters.loyalty !== undefined && card.counters.loyalty <= 0
         : (card.counters.loyalty ?? 0) <= 0 && loyaltyBefore > 0;
-      if (isType(face.typeLine, 'Planeswalker') && zeroLoyalty) {
+      if (isType(typeLine, 'Planeswalker') && zeroLoyalty) {
         out.push({
           kind: 'to_graveyard', iid, owner: card.owner, cause: 'zero_loyalty', rule: '704.5i',
           reason: `${face.name} has 0 loyalty`,
@@ -329,12 +344,12 @@ export function checkCommanderStateBasedActions(state: TableState, options: SbaO
           optional: false,
         });
       }
-      if (isType(options.typeLineOf?.(iid) ?? face.typeLine, 'World')) worlds.push(iid);
-      if (options.auras && card.attachedTo && /\bRole\b/.test((options.typeLineOf?.(iid) ?? face.typeLine).split(' — ')[1] ?? '')) {
+      if (isType(typeLine, 'World')) worlds.push(iid);
+      if (options.auras && card.attachedTo && /\bRole\b/.test(typeLine.split(' — ')[1] ?? '')) {
         const k = `${card.attachedTo}\u0000${card.controller}`;
         roles.set(k, [...(roles.get(k) ?? []), iid]);
       }
-      if (isType(options.typeLineOf?.(iid) ?? face.typeLine, 'Legendary') && !options.legendRuleOff?.(iid)) {
+      if (isType(typeLine, 'Legendary') && !options.legendRuleOff?.(iid)) {
         const k = `${card.controller}\u0000${(card.faceDown ? null : options.nameOf?.(iid)) ?? face.name}`;
         legends.set(k, [...(legends.get(k) ?? []), iid]);
       }

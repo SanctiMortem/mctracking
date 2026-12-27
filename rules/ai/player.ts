@@ -23,6 +23,7 @@
  *   - mana is paid so that the least of it is wasted, through Signets and filter lands when needed (pay.ts).
  * Every question gets a legal answer; the driver falls back to the engine's plain answer if not.
  */
+import { askedFirst } from '../stack/ask';
 import { apply } from '@/game/core';
 import { publicName } from '@/game/faceDown';
 import type { Ability, CardBehaviour, Effect } from '@/rules/behaviour/types';
@@ -87,7 +88,7 @@ const asOneSource = (mine: ManaSource[]): ManaSource => {
 };
 /**
  * What a question asks the player to do, in the engine's own words only: without the player's name in front, the
- * names of cards ("Exile the Weak — choose …" is not an exile), what follows from a yes or a no, or the notes in brackets.
+ * names of cards ("Exile the Weak — choose …" is not an exile), what follows from a yes, a no or the choice ("… Then: exile it"), or the notes in brackets.
  */
 export function instruction(view: TableState, seat: SeatId, text: string): string {
   const who = view.players[seat]?.name ?? '';
@@ -95,7 +96,7 @@ export function instruction(view: TableState, seat: SeatId, text: string): strin
   const names = new Set<string>();
   for (const d of Object.values(view.defs)) for (const n of [d.name, ...d.name.split(' // ')]) if (n && t.includes(n)) names.add(n);
   for (const n of [...names].sort((a, b) => b.length - a.length)) t = t.split(n).join('◆');
-  return t.replace(/\bIf you (?:do|don't|don’t)\b[\s\S]*$/, '').replace(/\([^()]*\)/g, '').trim();
+  return t.replace(/(?:\bIf you (?:do|don't|don’t)\b|\bThen: |\bIt matters for: )[\s\S]*$/, '').replace(/\([^()]*\)/g, '').trim();
 }
 /** Is this card a land, by the face that is up (the front one anywhere but on the battlefield)? */
 export function landCard(view: TableState, iid: string): boolean {
@@ -748,8 +749,23 @@ export class AiPlayer implements Opponent {
     const sc = tax ? spellCost(this.ev(view), this.behaviourOf, this.seat, iid, x, alt ?? null, [{ mana: tax, label: 'if it targets that' }, ...modes]) : now;
     if (!sc || !costTotal(sc.parts)) return 'none';
     if (payFromPool(poolOf(s, this.seat), sc.parts)) return 'none';
-    const sources = this.pick(view, sc.parts, [{ kind: 'spell', iid }]);
+    const sources = this.leavingTaps(view, iid, alt, () => this.pick(view, sc.parts, [{ kind: 'spell', iid }]));
     return sources ? { sources } : null;
+  }
+
+  /** 118.10: "pay {W} and tap four untapped creatures": what is tapped for the mana can't be one of the four. A payment that leaves enough of them, or none. */
+  private leavingTaps<T extends { iid: string }[] | null>(view: TableState, iid: string, alt: { label: string; alt?: string } | undefined, pay: () => T): T | null {
+    const got = pay();
+    const taps = !got || alt?.alt !== 'other' ? [] : (this.altsOf(view, iid).find((a) => a.alt === 'other' && a.label === alt.label)?.costs as Cost[] | undefined ?? []).flatMap((x) => (x.kind === 'tap_other' ? [x] : []));
+    for (const x of taps) {
+      const n = typeof x.what.count === 'number' ? x.what.count : 1;
+      const them = fitting({ ...x.what, controller: 'you', is: undefined } as ObjectSpec, this.uctx(view, iid)).filter((i) => !view.cards[i].tapped);
+      if (them.filter((i) => !got!.some((g) => g.iid === i)).length >= n) continue;
+      const was = this.keepBack;
+      this.keepBack = new Set([...was, ...them]);
+      try { return pay(); } finally { this.keepBack = was; }
+    }
+    return got;
   }
 
   /** Whether there is mana for the spell with these chosen on top (squad, escalate): asked while it is being cast, nothing of it paid yet. */
@@ -2341,7 +2357,7 @@ export class AiPlayer implements Opponent {
     const full = this.payFor(view, iid) === null ? null : this.costOf(view, { iid, score: 0, why: '' }, false);
     return ways.find((a) => {
       const mana = a.mana === '{0}' ? '' : a.mana;
-      if (costProblem(a.costs as Cost[], this.uctx(view, iid)) || this.payForAbility(view, iid, mana) === null) return false;
+      if (costProblem(a.costs as Cost[], this.uctx(view, iid)) || this.payFor(view, iid, 0, { mana: a.mana, label: a.label, alt: a.alt }) === null) return false;
       let price = 0;
       for (const x of a.costs as Cost[]) {
         if (x.kind === 'pay_life') {
@@ -3503,7 +3519,7 @@ export class AiPlayer implements Opponent {
         if (about && about.controller === this.seat && view.activeSeat !== this.seat && about.effects.some((e) => e.kind === 'tap' && e.what.controller === 'you' && e.what.quantifier !== 'this')) { set('no (my creatures may have to block)'); return false; }
         // "(You then do it by hand)": nobody does it for the computer, and what it would replace is lost.
         // (A search offered to it after something was done to its own permanent: finding a card hits nothing.)
-        const does = q.ask?.key === 'may' ? q.ask.p?.do : undefined;
+        const may = askedFirst(q.ask), does = may?.key === 'may' ? may.p?.do : undefined;
         const finds = !!does && typeof does === 'object' && 'effects' in does && does.effects[0]?.kind === 'search_library';
         const own = finds ? null : this.aimedAtOwn(view, s);
         if (own) { set(`no (it would hit my own ${own})`); return false; }
@@ -3600,7 +3616,7 @@ export class AiPlayer implements Opponent {
           set(`${k} times`);
           return k;
         }
-        const x = Math.min(/\bX\b/.test(ask) ? this.pendingX : 1, q.max ?? Infinity);
+        const x = Math.max(q.min ?? 0, Math.min(/\bX\b/.test(ask) ? this.pendingX : 1, q.max ?? Infinity));
         set(`number ${x}`);
         return x;
       }
@@ -3743,7 +3759,7 @@ export class AiPlayer implements Opponent {
       }
       case 'choose_option':
         // "Draw, or reveal until a land / a nonland card" (614.11): the kind it is short of; the card is as good as drawn.
-        if (/^drawInstead/.test(q.ask?.key ?? '')) {
+        if (/^drawInstead/.test(askedFirst(q.ask)?.key ?? '')) {
           const drew = (q.drawn ?? []).filter((n) => Object.values(view.cards).some((c) => c.owner === this.seat && view.defs[c.defId]?.name === n && landCard(view, c.iid))).length;
           const lands = drew + [...me.zones.hand, ...me.zones.battlefield].filter((i) => landCard(view, i)).length;
           const want = lands < 6 && !drew && !me.zones.hand.some((i) => landCard(view, i));
@@ -3755,8 +3771,8 @@ export class AiPlayer implements Opponent {
       case 'choose_objects': {
         if (!q.among.length) { set('nothing to choose'); return []; }
         // A card just drawn with miracle (702.94a): shown only when it can pay for it now.
-        if (q.ask?.key === 'miracleReveal') {
-          const cost = String(q.ask.p?.cost ?? '');
+        if (askedFirst(q.ask)?.key === 'miracleReveal') {
+          const cost = String(askedFirst(q.ask)?.p?.cost ?? '');
           // (Its turn just began: what untapped is ready, though the table asked on shows it tapped.)
           const now = q.untapped?.length ? { ...view, cards: { ...view.cards, ...Object.fromEntries(q.untapped.flatMap((i) => (view.cards[i] ? [[i, { ...view.cards[i], tapped: false }]] : []))) } } : view;
           const can = (() => { try { return this.payForAbility(now, '', cost.replace(/\{X\}/gi, '')) !== null; } catch { return false; } })();
@@ -3775,7 +3791,7 @@ export class AiPlayer implements Opponent {
           }
         }
         // 701.54a: my Ring-bearer: one hard to block (creatures with more power can't).
-        if ((q as { ask?: { key?: string } }).ask?.key === 'ringBearer') {
+        if (askedFirst(q.ask)?.key === 'ringBearer') {
           const worth = (i: string) => { const c = chars(i); return -(c?.power ?? 0) * 0.5 + (c?.toughness ?? 0) * 0.2 + ((c?.power ?? 0) > 0 ? 2 : 0) + (c?.keywords?.some((k) => /^(flying|menace|trample|shadow|fear|skulk)$/i.test(k)) ? 1.5 : 0) + (view.cards[i]?.chosen?.ringBearer ? 0.5 : 0); };
           const best = [...q.among].sort((a, b) => worth(b) - worth(a))[0];
           set(`Ring-bearer: ${this.nameOf(view, best)}`);
@@ -4015,7 +4031,7 @@ export class AiPlayer implements Opponent {
           return (/sacrifice/i.test(ask) ? this.landKeep(view, this.seat) + 3 * Math.max(0, mana - 1) : mana) + 2 * alone + 0.1 * makes(i).size - (view.cards[i].tapped ? 0.5 : 0) + (this.isCreature(chars, i) ? val(i) * 0.3 : 0);
         };
         // Put onto the battlefield from the hand: what does most on this board, not the biggest.
-        const arrives = !losing && q.among.every((i) => me.zones.hand.includes(i)) && /onto the battlefield/i.test(q.text);
+        const arrives = !losing && q.among.every((i) => me.zones.hand.includes(i)) && /onto the battlefield/i.test(ask);
         const worth = discarding ? keepWorth : arrives ? (i: string) => (landCard(view, i) ? 0 : this.arrival(view, i)) : plain;
         const sorted = [...q.among].sort((a, b) => (losing ? worth(a) - worth(b) : worth(b) - worth(a)));
         // Cards whose mana values must add up to at least a number (a cost paid from the graveyard): the biggest first, as few as do.
@@ -4200,6 +4216,14 @@ export class AiPlayer implements Opponent {
         const best = q.options.map((o, i) => ({ i, n: dead.reduce((k, d) => k + (has(d, o) ? 1 + this.value(view, chars, d) : 0), 0) })).sort((a, b) => b.n - a.n)[0];
         if (best && best.n > 0) { this.lastWhy = `creature type ${q.options[best.i]} (what comes back)`; return best.i; }
       }
+    }
+    // Mana left floating (118.3a): the usual order keeps what pays for the most. Mana to add: the colour most of the cards in hand are.
+    if (/ — keep which mana floating\?$/.test(text)) { this.lastWhy = `keeps ${q.options[0]}`; return 0; }
+    if (/ — add which mana\?$/.test(text)) {
+      const mine = view.players[this.seat].zones.hand.flatMap((i) => view.defs[view.cards[i]?.defId]?.colors ?? []);
+      const k = q.options.map((o, i) => ({ i, n: mine.filter((c) => o.includes(`{${c}}`)).length })).sort((a, b) => b.n - a.n)[0]?.i ?? 0;
+      this.lastWhy = `adds ${q.options[k]} (most of the cards in hand)`;
+      return k;
     }
     const COLOURS: Record<string, string> = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
     if (q.options.length >= 2 && q.options.every((o) => COLOURS[o.toLowerCase()])) {

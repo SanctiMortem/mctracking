@@ -190,7 +190,7 @@ export function off(tr: Trace, c: Check): string | null {
         const q = x.q as unknown as Record<string, unknown>, why: string[] = [];
         if (k.text && !re(k.text).test(x.q.text)) return 'other';
         if (k.kind && x.q.kind !== k.kind) why.push(`it is a ${x.q.kind}`);
-        const raw = (q.among ?? q.cards ?? []) as string[], names = raw.map((i) => (/^p\d$/.test(i) ? x.t.players[Number(i[1])].name : x.t.cards[i] ? nameIn(x.t, i) : snap(x)?.stack.items.find((s) => s.id === i)?.source.name ?? i));
+        const raw = (q.among ?? q.cards ?? []) as string[], names = raw.map((i) => (/^p\d$/.test(i) ? x.t.players[Number(i[1])].name : x.t.cards[i] ? nameIn(x.t, i) : snap(x)?.stack.items.find((s) => s.id === i)?.source.name ?? x.q.calls?.[i] ?? i));
         if (Array.isArray(q.items)) names.push(...(q.items as { label: string }[]).map((i) => i.label)); if (Array.isArray(q.parts)) names.push(...(q.parts as { label: string }[]).map((i) => i.label));
         const opts = (q.options as string[] | undefined) ?? [], off_ = (q.unavailable as Record<number, unknown> | undefined) ?? {}, open = opts.filter((_, i) => !off_[i]);
         const now = raw.map((i) => (x.t.cards[i] ? charsAt(x.t, x.stage, i)?.name ?? '' : ''));

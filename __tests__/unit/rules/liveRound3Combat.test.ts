@@ -249,7 +249,7 @@ describe('a departed player\'s permanents that belong to others (800.4a)', () =>
     cast(g, 'Thief');
     settle(g, (q) => (q.kind === 'choose_objects' ? [wolf] : true));
     g.act({ kind: 'advance', seat: 0, until: 'declare_attackers', attackers: [{ iid: st, defender: 2 }] });
-    until(g, (x) => x.t.step === 'main2', (q) => (/cast (one|any) of them/.test(q.text) ? (q as { among: string[] }).among : q.kind === 'choose_option' ? 0 : []));
+    until(g, (x) => x.t.step === 'main2', (q) => (/cast (one of them|any of them|\w+) now/.test(q.text) ? (q as { among: string[] }).among : q.kind === 'choose_option' ? 0 : []));
     const bear = Object.keys(g.t.cards).find((i) => g.t.cards[i].defId === 'Bear')!;
     expect(g.t.players.flatMap((p) => p.zones.battlefield)).toContain(bear);
     expect(g.t.cards[bear]).toMatchObject({ owner: 1, controller: 0 });

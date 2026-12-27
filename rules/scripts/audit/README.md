@@ -7,9 +7,12 @@ Record of the rounds: `docs/ENGINE_AUDIT.md`. Data of each round: `rules/data/au
 | 1 Sample | the lead: `sample.ts --round N --seed S` | decks, records, earlier samples | `sample.json` |
 | 2 Expected | an auditor per batch | sample, card text and rulings, the Comprehensive Rules. **Never** the engine, its records, tests, docs, or an earlier audit | `expected-<batch>.json` |
 | 3 Run | a runner per batch (never the auditor of that batch) | expected, `stage.ts` | `rules/scripts/audit/rounds/r<N>-<batch>.ts`, the transcript (outside the repo) |
-| 4 Judge | the auditor of the batch | transcript against its own expectation | `judged-<batch>.json` |
-| 5 Second opinion | another auditor | every "wrong" and a random fifth of the "right", from the rules | `second-<batch>.json` |
+| 4 Judge | the auditor of the batch | transcript against its own expectation, card text **and the official rulings of every card in the item** | `judged-<batch>.json` |
+| 5 Second opinion | another auditor | every "wrong" and a random fifth of the "right", from the rules, card text **and the same rulings** | `second-<batch>.json` |
 | 6 Settle, fix | the lead, fixers (never auditors) | all | `score.ts --round N`, fixes, tests |
+
+**The rulings go to everybody.** The local rulings table (`rules.db`, `rulings`) holds the official rulings of each card. Whoever writes an expectation, judges, or gives a second opinion gets, with each item, the rulings of
+every card named in it. In round 7 the briefs left them out, and an expectation, a judge and a second opinion all called a right play wrong (R7b-073). Where a ruling and the current rules disagree, the rules win.
 
 No card or rules text (Wizards') goes into any of these files: own words and rule numbers.
 

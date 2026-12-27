@@ -318,7 +318,7 @@ function effect(e: Effect, env: Env): string {
     case 'copy_spell': return e.times !== undefined && e.times !== 1 || e.exceptions ? no() : `${act(e.who ?? env.actor, env, 'copiar', 'copia')} ${e.what.quantifier === 'this' ? 'este hechizo' : e.what.quantifier === 'that' && !e.what.noun ? env.it ?? 'ese hechizo' : e.what.quantifier === 'that' && e.what.noun === 'ability' ? (env.it ? `la habilidad disparada de ${env.it}` : 'esa habilidad') : spec(e.what, env)}${e.newTargets ? ' (con nuevos objetivos si quieres)' : ''}`;
     case 'trade_for_card': return `el controlador de ${spec(e.a, env)} lo sacrifica y regresa ${spec({ ...e.b, owner: undefined }, env)} al campo de batalla`;
     case 'fight': return `hacer que ${spec(e.a, env)} pelee con ${spec(e.b, env)}`;
-    case 'attach': return e.player ? no() : `anexar ${spec(e.what, env)} a ${spec(e.to, env)}`;
+    case 'attach': return e.player ? no() : `anexar ${spec(e.what, env)} ${spec(e.to, env) === spec(e.what, env) ? 'a lo elegido antes' : `a ${spec(e.to, env)}`}`;
     case 'gain_control': return `ganar el control de ${spec(e.what, env)}${lasts(e.duration)}`;
     case 'pump': return `dar ${size(e.power, e.toughness)} a ${spec(e.what, env)}${lasts(e.duration)}`;
     case 'grant': return e.removeAll || e.abilities?.length || e.remove?.length || !e.keywords.length ? no() : `${e.what.quantifier === 'that' && e.what.notThis ? 'si es otra criatura, ' : ''}dar ${list(e.keywords, false)} a ${spec(e.what, env)}${lasts(e.duration)}`;
@@ -358,7 +358,8 @@ function effect(e: Effect, env: Env): string {
       if (e.orTo && !landUp) no();
       const to = landUp ? `ponerla en el campo de batalla${e.orTo!.tapped ? ' girada' : ''} si es una carta de tierra, o en tu mano si no lo es` : e.to === 'battlefield' ? `${them} en el campo de batalla${arrives(e, true, many)}` : e.to === 'hand' ? '' : e.to === 'graveyard' ? `${them} en ${your(e.who, env)} cementerio` : e.to === 'library_top' ? `${them} arriba` : no();
       if (!mine(e.who, env) || !reads(e.who, env)) no();
-      return `${e.optional ? 'puedes ' : ''}buscar en tu biblioteca ${what}${to ? ` y ${to}` : ''}`;
+      const shows = e.reveal ? (many ? 'mostrarlas' : 'mostrarla') : '', goes = to || (shows && e.to === 'hand' ? `${them} en tu mano` : '');
+      return `${e.optional ? 'puedes ' : ''}buscar en tu biblioteca ${what}${shows ? (goes ? `, ${shows}` : ` y ${shows}`) : ''}${goes ? ` y ${goes}` : ''}`;
     }
     case 'shuffle': return e.what || e.zones?.length ? no() : `${act(e.who, env, 'barajar', 'baraja')} ${your(e.who, env)} biblioteca`;
     case 'choose': return e.what ? `${act(e.who, env, 'elegir', 'elige')} ${spec(e.what, env)}` : no();
@@ -394,7 +395,7 @@ function effect(e: Effect, env: Env): string {
     case 'delayed': {
       const ev = e.event as unknown as Record<string, unknown>;
       if (e.repeatsUntil || ev.on !== 'step') no();
-      const when = ev.step === 'end_combat' ? 'al final del combate' : ev.step === 'end' ? (ev.whose === 'your_next' ? 'al comienzo de tu próximo paso final' : ev.whose ? no() : 'al comienzo del próximo paso final') : ev.step === 'upkeep' && ev.whose === 'your_next' ? 'al comienzo de tu próximo mantenimiento' : no();
+      const when = ev.step === 'end_combat' ? 'al final del combate' : ev.step === 'end' ? (ev.whose === 'your_next' ? 'al comienzo de tu próximo paso final' : ev.whose && ev.whose !== 'next' ? no() : 'al comienzo del próximo paso final') : ev.step === 'upkeep' && ev.whose === 'your_next' ? 'al comienzo de tu próximo mantenimiento' : no();
       return `${when}, ${effects(e.effects, { ...env, it: undefined })}`;
     }
     case 'rule': return e.next ? no() : `${rule(e.rule, env)}${lasts(e.duration)}`;

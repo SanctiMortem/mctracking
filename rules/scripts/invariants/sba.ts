@@ -30,6 +30,8 @@ export const sba: Check = {
       const n = Math.min(c.counters['+1/+1'] ?? 0, c.counters['-1/-1'] ?? 0);
       if (n > 0) say('+1/+1 beside -1/-1 counters', `${nameIn(t, iid)}: ${n} of each (704.5q)`);
       if (/\baura\b/.test(subs) && !c.attachedTo && !c.chosen?.player && !/\bcreature\b/.test(types)) say('an Aura on nothing', `${nameIn(t, iid)} (704.5m)`);
+      // 704.5p: what is neither of the three is attached to nothing.
+      if (c.attachedTo && !/\b(aura|equipment|fortification)\b/.test(subs) && !c.faceDown) say('attached without being an attachment', `${nameIn(t, iid)} on ${nameIn(t, c.attachedTo)}: ${x.typeLine} (704.5p)`);
       if (c.attachedTo && /\bequipment\b/.test(subs)) { const h = all.of(c.attachedTo); if (h && !/\bcreature\b/i.test(h.typeLine.split(' — ')[0])) say('Equipment on a noncreature', `${nameIn(t, iid)} on ${nameIn(t, c.attachedTo)}: ${h.typeLine} (704.5n)`); }
       if (/\blegendary\b/.test(types) && x.name && !rules.legendOff(iid)) { const k = `${x.controller}|${x.name}`; legends.set(k, [...(legends.get(k) ?? []), iid]); }
       if (x.controller !== c.controller) say('controlled by one, shown as another\'s', `${nameIn(t, iid)}: seat ${x.controller} by the layers, seat ${c.controller} on the table (613.1b)`);

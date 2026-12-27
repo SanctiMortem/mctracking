@@ -180,7 +180,7 @@ describe('zones-03 (400.7, 113.7a, 610.3b): the source of an ability on the stac
     expect(where(g, 'Ogre')!.zone).toBe('exile');
   });
   it('zones-03: a "when this dies, return it to hand" trigger does not take the permanent undying brought back', () => {
-    const homer = rec('Homer', [kw('undying'), { kind: 'triggered', event: { on: 'dies', what: { quantifier: 'this' } }, effects: [{ kind: 'bounce', what: { quantifier: 'this' } }] } as Ability]);
+    const homer = rec('Homer', [kw('undying'), { kind: 'triggered', event: { on: 'dies', what: { quantifier: 'this' } }, effects: [{ kind: 'bounce', what: { quantifier: 'this' }, to: 'hand' }] } as Ability]);
     const g = table(CARDS, [['Homer', 'Zap'], ['Bear']], { Homer: homer });
     g.put(0, 'Homer');
     g.act({ kind: 'start' });
@@ -288,18 +288,20 @@ describe('zones-06 (400.7): once-a-turn triggers of a new object', () => {
     cast(g, 'Wrath'); settle(g);
     expect(hand(g)).toBe(h - 2 + 1);
   });
-  it('zones-06: "do this only once each turn" is about the player: a flicker does not reset it (603.2h)', () => {
+  it('zones-06: "do this only once each turn" is the limit of that object\'s ability: the one that came back has its own (400.7, ruling D-12)', () => {
     const may = rec('Sorter', [{ kind: 'triggered', event: { on: 'dies', what: { quantifier: 'another', types: ['creature'] } }, effects: [{ kind: 'may', who: 'you', effects: [{ kind: 'draw', who: 'you', amount: 1 }], oncePerTurn: true }] } as never]);
-    const g = table(CARDS, [['Sorter', 'Flick', 'Zap', 'Zap'], ['Elf', 'Elf']], { Sorter: may });
-    g.put(0, 'Sorter').put(1, 'Elf', 'Elf');
+    const g = table(CARDS, [['Sorter', 'Flick', 'Zap', 'Zap', 'Zap'], ['Elf', 'Elf', 'Elf']], { Sorter: may });
+    g.put(0, 'Sorter').put(1, 'Elf', 'Elf', 'Elf');
     g.act({ kind: 'start' });
-    const [e1, e2] = g.field('Elf', 1);
+    const [e1, e2, e3] = g.field('Elf', 1);
     const h0 = hand(g);
     cast(g, 'Zap', 0, [e1]); settle(g);
     expect(hand(g)).toBe(h0 - 1 + 1);
     cast(g, 'Flick', 0, [g.field('Sorter')[0]]); settle(g);
     cast(g, 'Zap', 0, [e2]); settle(g);
-    expect(hand(g)).toBe(h0 - 3 + 1);
+    expect(hand(g)).toBe(h0 - 3 + 2);
+    cast(g, 'Zap', 0, [e3]); settle(g); // … and only once
+    expect(hand(g)).toBe(h0 - 4 + 2);
   });
 });
 

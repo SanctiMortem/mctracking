@@ -25,13 +25,14 @@ import { defIdOf, enchantedPlayerOf, fitsObject, lastSize, objInfo, type ObjInfo
 import type { TriggerContext } from './stack';
 import { partOf, stepOf } from './parts';
 import { tick } from '../engine/budget';
+import { lastKnown, onceKey } from '../state/lastKnown';
 
 export type GameEvent =
   | { kind: 'enters'; obj: ObjInfo; from: ZoneId | null }
   | { kind: 'dies'; obj: ObjInfo }
   /** Left the battlefield for any zone (null: a token that stopped existing on its way). */
   | { kind: 'leaves'; obj: ObjInfo; to: ZoneId | null }
-  | { kind: 'to_graveyard'; obj: ObjInfo; from: ZoneId }
+  | { kind: 'to_graveyard'; obj: ObjInfo; from: ZoneId | 'stack'; /** From the battlefield: the permanent it was there (`obj` is the card it became). */ last?: ObjInfo }
   /** A step or phase began (the "at the beginning of …" triggers, 503.1, 504.2, 507.1, 513.1). */
   | { kind: 'step'; step: Step; activeSeat: SeatId; /** A main phase: which one of the turn it is (505.1b). */ mainNth?: number }
   | { kind: 'cast'; seat: SeatId; iid?: string; obj: ObjInfo; /** Type lines of spells this seat cast earlier this turn. */ priorCasts: string[]; /** How it was cast, when the table recorded it. */ info?: CastInfo }
@@ -76,7 +77,7 @@ export type GameEvent =
   /** A player's venture marker moved into a dungeon room (309.4c): the room's ability triggers. */
   | { kind: 'room'; seat: SeatId; dungeon: string; room: string }
   /** A card left a graveyard for another zone (null: it stopped existing). */
-  | { kind: 'left_graveyard'; obj: ObjInfo; to: ZoneId | null }
+  | { kind: 'left_graveyard'; obj: ObjInfo; to: ZoneId | 'stack' | null }
   /** A card was milled (701.13): put from the top of `seat`'s library into their graveyard. */
   | { kind: 'milled'; seat: SeatId; obj: ObjInfo }
   /** A spell or ability chose this permanent or player as a target (601.2c, 603.3d). */
@@ -90,7 +91,7 @@ export type GameEvent =
   /** One player was attacked (508.1): derived from `attack_declared`, one per defending player. */
   | { kind: 'player_attacked'; seat: SeatId; by: SeatId }
   /** A card was put into the command zone from anywhere (903.9a: from a graveyard or exile; 903.9b: instead of going elsewhere). */
-  | { kind: 'to_command'; obj: ObjInfo; from: ZoneId | null }
+  | { kind: 'to_command'; obj: ObjInfo; from: ZoneId | null; last?: ObjInfo }
   /** A player searched a library (701.19): their own unless `of` says otherwise. */
   | { kind: 'searched'; seat: SeatId; of?: SeatId }
   /** Blockers were declared and this attacker has none (509.1h: it is an unblocked creature). */
@@ -300,7 +301,8 @@ export function matches(
       if (from === 'not_battlefield' ? ev.from === 'battlefield' : from !== 'anywhere' && from !== ev.from) return false;
       // 111.6: a token isn't a card: "whenever a creature card is put into a graveyard" doesn't see one.
       if (te.what.noun === 'card' && ev.obj.isToken) return false;
-      return fits({ ...te.what, noun: te.what.noun === 'card' ? undefined : te.what.noun }, ev.obj);
+      // 603.10a: "an artifact you control is put into a graveyard from the battlefield": what it was there, not the card it became.
+      return fits({ ...te.what, noun: te.what.noun === 'card' ? undefined : te.what.noun }, from === 'battlefield' && te.what.noun !== 'card' ? ev.last ?? ev.obj : ev.obj);
     }
     case 'step': {
       if (ev.kind !== 'step' || STEP_OF[te.step] !== ev.step) return false;
@@ -602,7 +604,7 @@ export function contextOf(ev: GameEvent): TriggerContext {
     case 'player_counter_placed': return { player: ev.seat, amount: ev.amount };
     case 'discards': return { player: ev.seat, iid: ev.obj.iid };
     case 'cycled': return { player: ev.seat, iid: ev.obj.iid, ...(ev.x !== undefined ? { x: ev.x } : {}) }; // 107.3e
-    case 'destroyed': case 'sacrificed': return { player: ev.seat, iid: ev.obj.iid, ...(ev.obj.power !== undefined || ev.obj.noPt ? { lki: { ...lastSize(ev.obj), ...(ev.obj.manaValue !== undefined ? { manaValue: ev.obj.manaValue } : {}), ...(ev.obj.isToken ? { isToken: true } : {}) } } : {}) };
+    case 'destroyed': case 'sacrificed': return { player: ev.seat, iid: ev.obj.iid, lki: lastKnown(ev.obj) };
     case 'land_played': return { player: ev.seat, iid: ev.obj.iid };
     case 'keyword_action': return { player: ev.seat, iid: ev.obj?.iid };
     case 'room': return { player: ev.seat };
@@ -619,8 +621,8 @@ export function contextOf(ev: GameEvent): TriggerContext {
     default: return {
       player: ev.obj.controller, iid: ev.obj.iid,
       // It left the battlefield: what it was as it last existed there (603.10a, 608.2h).
-      ...((ev.kind === 'dies' || ev.kind === 'leaves' || ev.kind === 'to_graveyard' || ev.kind === 'to_command') && (ev.obj.power !== undefined || ev.obj.noPt || ev.obj.manaValue !== undefined)
-        ? { lki: { ...lastSize(ev.obj), ...(ev.obj.manaValue !== undefined ? { manaValue: ev.obj.manaValue } : {}), ...(ev.obj.counters && Object.keys(ev.obj.counters).length ? { counters: ev.obj.counters } : {}), ...(ev.obj.attacking !== undefined ? { attacking: ev.obj.attacking } : {}), ...(ev.obj.blocking !== undefined ? { blocking: ev.obj.blocking } : {}), ...(ev.obj.keywords?.length ? { keywords: ev.obj.keywords } : {}), ...(ev.obj.isToken ? { isToken: true } : {}) } } : {}),
+      ...(ev.kind === 'dies' || ev.kind === 'leaves' ? { lki: lastKnown(ev.obj) }
+        : ev.kind === 'to_graveyard' || ev.kind === 'to_command' ? (ev.last ? { lki: lastKnown(ev.last) } : { lki: { ...lastSize(ev.obj), ...(ev.obj.manaValue !== undefined ? { manaValue: ev.obj.manaValue } : {}) } }) : {}),
     };
   }
 }
@@ -639,24 +641,80 @@ function fromAnywhere(te: TriggerEvent, ev: GameEvent): boolean {
   return (te.from ?? 'anywhere') === 'anywhere' && !(te.what.quantifier === 'this' && 'obj' in ev && !!ev.obj?.isToken);
 }
 
-/** Extra copies from "triggers an additional time" effects the listener's controller has. */
-function additionalTimes(ev: GameEvent, listener: Listener, all: Listener[], doubles?: DetectOptions['doubles'], /** The same happening under its other names: a creature that died also left the battlefield (rulings on "a creature dying causes …"). */ same: GameEvent[] = []): number {
+/** Do this listener's abilities of this level, or behind this door, work now (716.2a, 709.5)? Asked by every loop over a listener's abilities. */
+const works = (a: Ability, l: Listener): boolean => {
+  const t = a as { level?: number; door?: number };
+  return !(t.level !== undefined && t.level > (l.level ?? 1)) && !(t.door !== undefined && l.zone === 'battlefield' && l.doors?.[`door${t.door}`] !== '1');
+};
+
+/** The "triggers an additional time" effects the listener's controller has that cover this event, each with its extra times (603.2d). */
+function additionalTimes(ev: GameEvent, listener: Listener, all: Listener[], doubles?: DetectOptions['doubles'], /** The same happening under its other names: a creature that died also left the battlefield (rulings on "a creature dying causes …"). */ same: GameEvent[] = []): Map<string, number> {
   // 603.2d, 110.1: they all say "a triggered ability of a permanent (or creature) you control": one of a card in a
   // graveyard or hand, or of an emblem, isn't.
-  if (listener.zone !== 'battlefield') return 0;
-  let extra = 0;
+  const extra = new Map<string, number>();
+  if (listener.zone !== 'battlefield') return extra;
   for (const p of all) {
     if (p.zone !== 'battlefield' || p.controller !== listener.controller || !p.behaviour) continue;
-    for (const f of p.face !== undefined ? [p.behaviour.faces[p.face]].filter(Boolean) : p.behaviour.faces) for (const a of f.abilities) {
-      if (a.kind !== 'replacement' || a.effect.kind !== 'multiply' || a.effect.what !== 'triggers') continue;
+    for (const [k, f] of (p.face !== undefined ? [p.behaviour.faces[p.face]].filter(Boolean) : p.behaviour.faces).entries()) for (const [n, a] of f.abilities.entries()) {
+      if (a.kind !== 'replacement' || a.effect.kind !== 'multiply' || a.effect.what !== 'triggers' || a.condition !== undefined || !works(a, p)) continue;
       const e = a.effect;
       if (e.cause && ![ev, ...same].some((x) => matches(e.cause!, x, { iid: p.iid, controller: p.controller }))) continue;
       // 603.2d: only abilities of the permanents the effect names ("a legendary creature you control") trigger again.
       if (e.filter && typeof e.filter === 'object' && doubles && doubles(e.filter, listener, p, ev) === false) continue;
-      extra += e.plus ?? ((e.factor ?? 2) - 1);
+      extra.set(`${p.iid}:${k}:${n}`, e.plus ?? ((e.factor ?? 2) - 1));
     }
   }
   return extra;
+}
+const totalOf = (m: Map<string, number>) => [...m.values()].reduce((n, x) => n + x, 0);
+
+/** The static abilities on the battlefield that stop triggers, with the permanent each is of. */
+type Quiet = { by: Listener; effect: Extract<StaticEffect, { kind: 'no_triggers' }> };
+function quietOf(all: Listener[], condition?: DetectOptions['condition']): Quiet[] {
+  const out: Quiet[] = [], looked = new Set<string>();
+  for (const p of all) {
+    if (p.zone !== 'battlefield' || !p.behaviour || looked.has(p.iid)) continue;
+    looked.add(p.iid);
+    for (const f of p.face !== undefined ? [p.behaviour.faces[p.face]].filter(Boolean) : p.behaviour.faces) for (const a of f.abilities) if (a.kind === 'static' && a.effect.kind === 'no_triggers' && (a.zone ?? 'battlefield') === 'battlefield' && works(a, p) && (a.condition === undefined || condition?.(a.condition, p, {}) === true)) out.push({ by: p, effect: a.effect });
+  }
+  return out;
+}
+/** Does this static ability keep the event from triggering abilities of that player's permanents? */
+const silences = (q: Quiet, ev: GameEvent, seat: SeatId) => matches(q.effect.cause, ev, { iid: q.by.iid, controller: q.by.controller }) === true && (q.effect.whose === 'any' || (q.effect.whose === 'you') === (seat === q.by.controller));
+
+/**
+ * How many times a triggered ability no record carries (ward, evoke, offspring, squad, a permanent's gift) triggers for
+ * this event: it is an ability of its permanent like any other, so what makes those trigger again (603.2d), or stops
+ * them, covers it too. `stopper`: what keeps it from triggering at all.
+ */
+export function timesTriggered(ev: GameEvent, listener: Listener, all: Listener[], opts: Pick<DetectOptions, 'doubles' | 'condition'> = {}): { times: number; stopper?: Listener } {
+  const stopper = quietOf(all, opts.condition).find((q) => silences(q, ev, listener.controller))?.by;
+  return stopper ? { times: 0, stopper } : { times: 1 + totalOf(additionalTimes(ev, listener, all, opts.doubles)) };
+}
+
+/**
+ * 603.2c: the batch of simultaneous events a trigger event counts this one in, or null when each event sets it off by
+ * itself. `sum`: "that much" is all the batch's damage added up; else it is how many objects there were.
+ */
+export function batchIn(te: TriggerEvent, ev: GameEvent): { key: string; sum: boolean } | null {
+  const what = 'what' in te && te.what && typeof te.what === 'object' ? (te.what as ObjectSpec) : null;
+  const oneOrMore = what?.quantifier === 'one_or_more' || (te.on === 'dealt_damage' && !!te.oncePerBatch);
+  // Two instructions of one resolution are two events (603.2c): the parts the resolution marked.
+  const part = partOf(ev), of = part !== undefined ? `#${part}` : '';
+  if (ev.kind === 'damage') {
+    // "Whenever this deals damage": all it deals at the same time, to whatever, is one event of its.
+    if (te.on === 'deals_damage' && (te.to ?? 'any') === 'any') return { key: `by${ev.source.iid}${of}`, sum: true };
+    // "Whenever this is dealt damage": damage several sources deal it at the same time is one event (603.2c, 120.3): one trigger, all of it.
+    if (te.on === 'dealt_damage' && !oneOrMore) return { key: `hurt${ev.toSeat ?? ev.toObj?.iid}${of}`, sum: true };
+  }
+  if (!oneOrMore) return null;
+  // "One or more creatures deal combat damage to a player": once per player dealt damage.
+  if (te.on === 'deals_combat_damage_to_player' && ev.kind === 'damage') return { key: `${te.oncePerBatch ? `by${ev.source.controller}` : ev.toSeat ?? ev.toObj?.iid}${of}`, sum: false };
+  // "One or more … attack a player" (once for each player attacked): one batch per defending player.
+  if (te.on === 'attacks' && te.perPlayerAttacked && ev.kind === 'attacks') return { key: `${ev.defender}${of}`, sum: false };
+  // "Whenever an opponent discards one or more cards": each player's is an event of its own.
+  if ('who' in te && te.who && te.who !== 'you' && 'seat' in ev) return { key: `p${ev.seat}${of}`, sum: false };
+  return { key: of, sum: false };
 }
 
 export interface DetectOptions {
@@ -664,7 +722,7 @@ export interface DetectOptions {
   /** Which time a listener has been on the battlefield (400.7): part of what "only once each turn" is remembered by. */
   entered?: (listener: Listener) => number;
   /** Evaluate an intervening "if" for a listener (603.4); null = can't tell. */
-  condition?: (c: Condition, listener: Listener, context: TriggerContext) => boolean | null;
+  condition?: (c: Condition, listener: Listener, context: TriggerContext, ev?: GameEvent) => boolean | null;
   /** The spell just cast, when its own "when you cast this" abilities should listen (zone 'stack'). */
   spell?: Listener;
   /** Works out a number a listener's filter compares with (603.2: "a creature with power greater than this one's"). */
@@ -684,15 +742,10 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
   const memory = opts.memory;
   const batchFired = new Map<string, Triggered>(); // "one or more": once per batch
   const batchOf = new Map<Triggered, string>(); // the batch each trigger belongs to
+  const again = new Map<string, Map<string, number>>(); // what makes each batch's trigger trigger again (603.2d)
   const firedNow = new Set<string>();
   // Static abilities that stop triggers (see below), found once for the batch.
-  const quiet: { by: Listener; effect: Extract<StaticEffect, { kind: 'no_triggers' }> }[] = [];
-  const looked = new Set<string>();
-  for (const p of [...lookForward, ...lookBack]) {
-    if (p.zone !== 'battlefield' || !p.behaviour || looked.has(p.iid)) continue;
-    looked.add(p.iid);
-    for (const f of p.face !== undefined ? [p.behaviour.faces[p.face]].filter(Boolean) : p.behaviour.faces) for (const a of f.abilities) if (a.kind === 'static' && a.effect.kind === 'no_triggers' && (a.zone ?? 'battlefield') === 'battlefield') quiet.push({ by: p, effect: a.effect });
-  }
+  const quiet = quietOf([...lookForward, ...lookBack], opts.condition);
   const seats = [...new Set([...lookForward, ...lookBack].map((l) => l.controller))];
 
   // Which instruction of the resolution each permanent first left the battlefield in, and last entered it in.
@@ -743,8 +796,7 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
     // Machines): the controllers whose permanents this event triggers nothing of.
     const silenced = new Map<SeatId, Listener>();
     for (const q of quiet) {
-      if (!matches(q.effect.cause, ev, { iid: q.by.iid, controller: q.by.controller })) continue;
-      for (const seat of seats) if ((q.effect.whose === 'any' || (q.effect.whose === 'you') === (seat === q.by.controller)) && !silenced.has(seat)) silenced.set(seat, q.by);
+      for (const seat of seats) if (!silenced.has(seat) && silences(q, ev, seat)) silenced.set(seat, q.by);
     }
     for (const [at, l] of listeners.entries()) {
       if (!l.behaviour) continue;
@@ -752,7 +804,7 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
       if (stopper) {
         // Said, so the player sees why nothing happened: each of this permanent's abilities that would have triggered.
         l.behaviour.faces.forEach((f, face) => f.abilities.forEach((a: Ability) => {
-          if (a.kind !== 'triggered' || (l.face !== undefined && face !== l.face) || (a.zone ?? 'battlefield') !== 'battlefield') return;
+          if (a.kind !== 'triggered' || (l.face !== undefined && face !== l.face) || (a.zone ?? 'battlefield') !== 'battlefield' || !works(a, l)) return;
           if (elsewhere(a, at)) return;
           if (matches(a.event, ev, l, memory, opts.amount ? (x) => opts.amount!(x, l) : undefined) !== true) return;
           const why = ev.kind === 'enters' ? `${ev.obj.name || 'a permanent'} entering` : ev.kind === 'dies' ? `${ev.obj.name || 'a creature'} dying` : 'that event';
@@ -772,8 +824,7 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
         if (elsewhere(a, at)) return;
         // 603.10a: an ability that works from the graveyard looks back too: its card was there before the event, not put there by it.
         if (back && l.zone === 'graveyard' && !fromAnywhere(a.event, ev) && 'obj' in ev && ev.obj?.iid !== l.iid && buried.has(`${l.iid}:${step ?? ''}`)) return;
-        if (a.level !== undefined && a.level > (l.level ?? 1)) return; // 716.2a
-        if (a.door !== undefined && l.zone === 'battlefield' && l.doors?.[`door${a.door}`] !== '1') return; // 709.5: a locked door
+        if (!works(a, l)) return;
         const m = matches(a.event, ev, l, memory, opts.amount ? (x) => opts.amount!(x, l) : undefined);
         if (m && a.event.on === 'state') {
           const so = opts.condition ? opts.condition(a.event.condition, l, {}) : null;
@@ -790,32 +841,28 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
         const key = `${l.iid}:${opts.entered?.(l) ?? l.entered ?? 0}:${face}:${index}`;
         // "Becomes blocked by a creature": that creature is the blocker (509.3d).
         const blockedBy = ev.kind === 'blocks' && (a.event.on === 'any_of' ? a.event.events : [a.event]).some((x) => x.on === 'becomes_blocked' && !!x.by);
+        // "Whenever one or more … enter or attack": the half of it that happened says how it is counted.
+        const te = (a.event.on === 'any_of' ? a.event.events.find((x) => matches(x, ev, l, memory, opts.amount ? (y) => opts.amount!(y, l) : undefined) === true) : undefined) ?? a.event;
         const context = blockedBy ? { player: ev.obj.controller, iid: ev.obj.iid } : contextOf(ev);
+        // 122.6: "whenever one or more +1/+1 counters are put on …, that many": those of the kind it names, not every kind put on at once.
+        if (te.on === 'counter_placed' && te.counter && ev.kind === 'counter_placed' && ev.counts) context.amount = ev.counts[te.counter] ?? 0;
         const caveats: string[] = [];
 
-        const what = 'what' in a.event && a.event.what && typeof a.event.what === 'object' ? (a.event.what as ObjectSpec) : null;
-        // "One or more creatures deal combat damage to a player": once per player dealt damage (603.2c).
-        // "One or more … attack a player" (once for each player attacked): one batch per defending player.
-        // Two instructions of one resolution are two events (603.2c): the parts the resolution marked.
-        const part = partOf(ev);
-        // "Whenever this is dealt damage": damage several sources deal it at the same time is one event (603.2c, 120.3): one trigger, all of it.
-        const hurt = a.event.on === 'dealt_damage' && !a.event.oncePerBatch && what?.quantifier !== 'one_or_more' && ev.kind === 'damage';
-        // (And "whenever this deals damage": all it deals at the same time, to whatever, is one event of its.)
-        const deals = a.event.on === 'deals_damage' && (a.event.to ?? 'any') === 'any' && ev.kind === 'damage';
-        const batchKey = (deals && ev.kind === 'damage' ? `${key}:by${ev.source.iid}` : hurt && ev.kind === 'damage' ? `${key}:hurt${ev.toSeat ?? ev.toObj?.iid}` : a.event.on === 'dealt_damage' && a.event.oncePerBatch ? key : a.event.on === 'deals_combat_damage_to_player' && ev.kind === 'damage' ? (a.event.oncePerBatch ? `${key}:by${ev.source.controller}` : `${key}:${ev.toSeat ?? ev.toObj?.iid}`)
-          : a.event.on === 'attacks' && a.event.perPlayerAttacked && ev.kind === 'attacks' ? `${key}:${ev.defender}` : key) + (part !== undefined ? `#${part}` : '');
-        const oneOrMore = what?.quantifier === 'one_or_more' || (a.event.on === 'dealt_damage' && !!a.event.oncePerBatch);
+        const what = 'what' in te && te.what && typeof te.what === 'object' ? (te.what as ObjectSpec) : null;
+        const batch = batchIn(te, ev);
+        const batchKey = batch ? `${key}:${batch.key}` : '';
+        const oneOrMore = !!batch && !batch.sum, adds = !!batch?.sum;
         // A later event of a "one or more" batch that already triggered is part of that same trigger (603.2c):
         // it is counted below, not a second "time" this turn.
-        const joins = (oneOrMore || hurt || deals) && batchFired.has(batchKey);
+        const joins = !!batch && batchFired.has(batchKey);
         // "for the first time each turn": only the first matching event this turn counts.
         const seenBefore = (memory?.seen[key] ?? 0) + (out.seen[key] ?? 0);
         out.seen[key] = (out.seen[key] ?? 0) + 1;
         if (a.firstTimeEachTurn) {
           if (!memory) caveats.push('only the first time each turn');
           else if (seenBefore > 0 && !joins) return;
-          // (It happened this turn before this was there: it isn't the first time any more. Its own doings are a new object's, 400.7.)
-          else if (!joins && what?.quantifier !== 'this' && memory.turn !== undefined && memory.events.some((was) => matches(a.event, was, { iid: l.iid, controller: l.controller }) === true)) return;
+          // (It happened this turn before this had the ability, or was there at all: it isn't the first time any more, 603.2c.)
+          else if (!joins && memory.turn !== undefined && soFar(memory, te, l, all).some((was) => matches(a.event, was, { iid: l.iid, controller: l.controller }) === true)) return;
         }
         // "This ability triggers only once each turn."
         if (a.oncePerTurn) {
@@ -824,36 +871,42 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
         }
         // "You may …. Do this only once each turn" as the whole ability: once it was done this turn, the ability
         // has nothing left to do and doesn't trigger again (ruling on Riveteers Ascendancy).
-        if (a.effects.length === 1 && a.effects[0].kind === 'may' && a.effects[0].oncePerTurn && memory?.turn !== undefined && (memory.seen[`may:${l.iid}:${face}:${index}`] ?? 0) > 0) return;
+        if (a.effects.length === 1 && a.effects[0].kind === 'may' && a.effects[0].oncePerTurn && memory?.turn !== undefined && (memory.seen[onceKey('may', undefined, l.iid, `${face}:${index}`, opts.entered?.(l) ?? l.entered)] ?? 0) > 0) return;
         // Intervening "if" (603.4): checked when it would trigger.
         if (a.condition !== undefined) {
-          const ok = opts.condition ? opts.condition(a.condition, l, context) : null;
+          const ok = opts.condition ? opts.condition(a.condition, l, context, ev) : null;
           if (ok === false) return;
           if (ok === null) caveats.push(`only if: ${conditionWords(a.condition)} (603.4)`);
         }
         // (An optional "you may" is asked as the ability resolves, 603.5: not a caveat.)
 
-        if (hurt || deals) {
-          const prev = batchFired.get(batchKey);
-          if (prev) { prev.context.amount = (prev.context.amount ?? 0) + (context.amount ?? 0); return; }
-        }
-        if (oneOrMore) {
-          const prev = batchFired.get(batchKey);
-          // "One or more …": one trigger for the batch; "them" is every object in it (603.2c).
-          if (prev) {
+        const more = additionalTimes(ev, l, back ? past : lookForward, opts.doubles, ev.kind === 'leaves' || (ev.kind === 'to_graveyard' && ev.from === 'battlefield') ? all.filter((x) => x.kind === 'dies' && x.obj.iid === ev.obj.iid && stepOf(x) === step) : []);
+        const prev = batch ? batchFired.get(batchKey) : undefined;
+        if (prev) {
+          if (adds) prev.context.amount = (prev.context.amount ?? 0) + (context.amount ?? 0);
+          else {
+            // "One or more …": one trigger for the batch; "them" is every object in it (603.2c).
             prev.context.amount = (prev.context.amount ?? 1) + 1;
             if (context.iid) { prev.context.iids = [...(prev.context.iids ?? []), context.iid]; if (context.lki) prev.context.lkis = { ...(prev.context.lkis ?? {}), [context.iid]: context.lki }; }
             delete prev.context.iid;
-            return;
           }
+          // 603.2d: the whole batch causes the trigger: what covers any object of it makes it trigger again, once, whichever came first.
+          const had = again.get(batchKey)!;
+          for (const [by, n] of more) {
+            if (had.has(by)) continue;
+            had.set(by, n);
+            for (let k = 0; k < n; k++) { const t: Triggered = { ...prev, copy: totalOf(had) - n + k + 1 }; batchOf.set(t, batchKey); out.triggered.push(t); }
+          }
+          return;
         }
-        const times = 1 + additionalTimes(ev, l, back ? past : lookForward, opts.doubles, ev.kind === 'leaves' || (ev.kind === 'to_graveyard' && ev.from === 'battlefield') ? all.filter((x) => x.kind === 'dies' && x.obj.iid === ev.obj.iid && stepOf(x) === step) : []);
+        const times = 1 + totalOf(more);
+        if (batch) again.set(batchKey, more);
         firedNow.add(key);
         out.fired.push(key);
         for (let copy = 0; copy < times; copy++) {
           tick('triggered abilities');
           const t: Triggered = { sourceIid: l.iid, controller: l.controller, behaviour: l.behaviour!, face, index, event: ev, copy, context: { ...context, ...(oneOrMore ? { amount: 1, ...(context.iid ? { iids: [context.iid], ...(context.lki ? { lkis: { [context.iid]: context.lki } } : {}) } : {}) } : {}) }, caveats };
-          if (oneOrMore || hurt || deals) { if (copy === 0) batchFired.set(batchKey, t); batchOf.set(t, batchKey); }
+          if (batch) { if (copy === 0) batchFired.set(batchKey, t); batchOf.set(t, batchKey); }
           out.triggered.push(t);
         }
       }));
@@ -869,8 +922,16 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
 }
 
 /**
+ * What is kept of the turn before this one ("last turn"), by the event a condition asks about; a condition about any
+ * other event can't be judged a turn later (rules/engine/conditions.ts says so instead of "it didn't happen").
+ */
+const KEPT_OF_LAST_TURN: Partial<Record<TriggerEvent['on'], GameEvent['kind']>> = { enters: 'enters', landfall: 'enters', cast: 'cast', dies: 'dies', gains_life: 'life', loses_life: 'life', attack_declared: 'attack_declared' };
+const KEPT_KINDS = new Set<GameEvent['kind']>(Object.values(KEPT_OF_LAST_TURN));
+export const keptOfLastTurn = (e: TriggerEvent): boolean => (e.on === 'any_of' ? e.events.every(keptOfLastTurn) : e.on in KEPT_OF_LAST_TURN);
+
+/**
  * The memory of turn `turn`: the one given when it is that turn's, else a fresh one that keeps the
- * turn that just ended as "last turn" (only what entered the battlefield: that is all cards ask about).
+ * turn that just ended as "last turn" (only what conditions can ask about it: `KEPT_OF_LAST_TURN`).
  */
 export function memoryFor(memory: TurnMemory | undefined, turn: number): TurnMemory {
   if (!memory) return emptyMemory(turn);
@@ -880,10 +941,22 @@ export function memoryFor(memory: TurnMemory | undefined, turn: number): TurnMem
   const active = step?.kind === 'step' ? step.activeSeat : step?.kind === 'attack_declared' ? step.seat : undefined;
   const attackedLast = active === undefined ? memory.attackedLast
     : { ...(memory.attackedLast ?? {}), [String(active)]: [...new Set(memory.events.flatMap((e) => (e.kind === 'attack_declared' && e.seat === active ? e.players ?? e.defenders : [])))] };
-  return { ...emptyMemory(turn), last: { turn: memory.turn, events: memory.events.filter((e) => e.kind === 'enters') }, ...(attackedLast ? { attackedLast } : {}) };
+  return { ...emptyMemory(turn), last: { turn: memory.turn, events: memory.events.filter((e) => KEPT_KINDS.has(e.kind)) }, ...(attackedLast ? { attackedLast } : {}) };
 }
 
 /** Add a detection's results and the batch's events to the turn memory. */
+/**
+ * This turn's events before now that "for the first time each turn" counts. What happened to the permanent itself counts
+ * only since it entered: one that left and came back is a new object (400.7).
+ */
+function soFar(memory: TurnMemory, te: TriggerEvent, l: Listener, now: GameEvent[]): GameEvent[] {
+  const what = 'what' in te && te.what && typeof te.what === 'object' ? (te.what as ObjectSpec) : null;
+  if (what?.quantifier !== 'this') return memory.events;
+  const came = (e: GameEvent) => e.kind === 'enters' && e.obj.iid === l.iid;
+  // (What it entered with was put on it as it entered, 122.6a: it is part of that same moment.)
+  return now.some(came) ? [] : memory.events.slice(memory.events.reduce((at, e, k) => (came(e) ? k + 1 : at), 0));
+}
+
 export function remember(memory: TurnMemory, events: GameEvent[], d: Pick<Detection, 'fired' | 'seen'>, turn: number): TurnMemory {
   const m = memoryFor(memory, turn);
   const seen = { ...m.seen };

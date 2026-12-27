@@ -1,0 +1,171 @@
+[
+ {
+  "id": "R7b-091",
+  "verdict": "right",
+  "rule": "615.6, 609.7a",
+  "why": "The Gate stops the 5 to the attacking Ox while the Dragon takes 3. On Opp's turn the Dragon's 5 is prevented and Palm deals 5 to Opp; the Bear's 2 gets through. 38 / 35 / 40."
+ },
+ {
+  "id": "R7b-192",
+  "verdict": "right",
+  "rule": "603.12, 614.1",
+  "why": "The Treasure is made, the follow-up targets Cara, who gets a tapped one. Two artifacts make 2 damage, doubled to a loss of 4; each attacker's 2 is doubled too. Opp 36, Cara 32."
+ },
+ {
+  "id": "R7c-206",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The question about mana spent does not name Omarthis and reads as if about Satoru.",
+  "rule": "603.4",
+  "why": "Board and draws are right: no trigger for the paid Satoru, one for the reanimated Mystic, one for the X=0 Omarthis. But for Omarthis the engine asks the player whether the mana spent on 'it' was 0 and names only Satoru, which was paid with two mana. Read as written the answer is no, and the draw is lost.",
+  "words": "'You now controls'. The game knows what was paid and need not ask.",
+  "unsure": true
+ },
+ {
+  "id": "R7b-157",
+  "verdict": "by_hand",
+  "rule": "305.2, 702.29a, 601.2h",
+  "why": "The Triome enters tapped and the second land is refused. Cycling with only two mana is let through with a note to pay by hand. Next turn cycling with three lands draws Lab Bear, and a counterspell for spells cannot target the ability."
+ },
+ {
+  "id": "R7a-159",
+  "verdict": "by_hand",
+  "rule": "702.51a, 601.2h",
+  "why": "Three Saprolings for mana value 3; X=3 is paid exactly by three lands and three creatures; three lifelink Soldiers make it 43 to 37. The extra try with X=4 is one mana short and passes with a note to pay by hand."
+ },
+ {
+  "id": "R7b-175",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The earthbend note says the land comes back when it 'leaves the battlefield'; it only comes back when it dies or is exiled.",
+  "rule": "701.66a, 724.1",
+  "why": "Controlling Opp's turn is left to the players by a note, and no target was asked for. The rest of the board is right: Plains 2/2, exiled for 2 life, back tapped as a plain land, Toph at 0/3 again. The note on earthbend however promises a return for any way of leaving, which is false for a bounce.",
+  "words": "Without that sentence this would be by_hand. The Mindslaver note does not say which player was targeted.",
+  "unsure": true
+ },
+ {
+  "id": "R7c-187",
+  "verdict": "by_hand",
+  "rule": "601.2f, 601.2h",
+  "why": "Vito is exiled without dying, the Bear's death triggers Sephiroth twice through Teysa: 42 to 38. Opp may cast Vito from exile for 5 in total. The try with four Swamps is let through with a note to pay by hand."
+ },
+ {
+  "id": "R7c-162",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The question does not say that it is about the number of counters moved.",
+  "rule": "608.2b, 608.2h",
+  "why": "Outcome right: Panther is a land through Torque and Toph, the Elves are gone, so the counter stays and there is no life or card. But the player is asked whether 'that much is at least 1', with no word on what is counted or that nothing was moved; a yes would claim a reward that is not due.",
+  "words": "'is it true that that much is at least 1?' has no referent; the engine knows the number itself.",
+  "unsure": true
+ },
+ {
+  "id": "R7b-016",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The trigger's text calls the token a base 1/1; its size counts Spirits.",
+  "rule": "208.2a, 603.3b",
+  "why": "Costs, draws, life 41, both Clerics at 2/2 and the counter on Mystic are right. But the question for the order of triggers describes the coming token as having base power and toughness 1/1, while its size is the number of Spirits you control."
+ },
+ {
+  "id": "R7c-133",
+  "verdict": "by_hand",
+  "rule": "106.4, 702.9b, 601.2h",
+  "why": "Seven unspent mana gives Ozai flying, so the Ox cannot block; the black mana turns red between steps; 7 damage, 33. Activating the Stone with only red mana is let through with a note to pay by hand. With the fourth Swamp it is paid properly, harnessed, and returns the Dragon at upkeep. The last red mana rightly stays while Ozai is there.",
+  "words": "'Chose 1 for The Soul Stone' and 'exile 1 for The Soul Stone' say little."
+ },
+ {
+  "id": "R7a-150",
+  "verdict": "right",
+  "rule": "702.18a, 508.4, 702.4b",
+  "why": "Kaalia survives 1 damage, gets haste and shroud, and Lab Kill has no target. The Hellkite enters attacking and gives double strike: 7 in each damage step, Opp at 26, commander damage 4."
+ },
+ {
+  "id": "R7c-008",
+  "verdict": "right",
+  "rule": "500.8, 702.34a",
+  "why": "The first casting adds a combat and a main phase before the normal combat, the flashback adds another pair from that main phase: three combats in all. The Ox is untapped only for the second. Opp 35, Cara 37, card exiled.",
+  "words": "Every later main phase is called main2."
+ },
+ {
+  "id": "R7a-169",
+  "verdict": "right",
+  "rule": "702.11b, 608.2b, 122.1b",
+  "why": "Three counters for the exiled Coat, moved to Skullbriar with a hexproof counter; Lab Kill loses its target. Fangs makes it 5/5 with lifelink: 45 to 35, then a fifth counter for 6/6."
+ },
+ {
+  "id": "R7b-123",
+  "verdict": "right",
+  "rule": "614.1, 603.3b, 107.4f, 712",
+  "why": "Four Humans give 4 life. The sacrifices give one, then two triggers each for Sephiroth and Elas; Mondrak costs 4 life. The Bear's death is the fourth resolution: 44 to 33, Sephiroth turns over and you get the emblem."
+ },
+ {
+  "id": "R7a-018",
+  "verdict": "right",
+  "rule": "702.143a, 106.4",
+  "why": "Same-turn cast refused; next turn the foretell cost works. 5+5+6 red mana pays five activations with one left; Roku is 21/6, damage 24, Opp at 16. The mana lasts to end of combat and is gone in the main phase.",
+  "words": "'then firebend' at the end of the order lines means nothing to a player."
+ },
+ {
+  "id": "R7c-146",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The questions state a fixed 3 damage where the amount is the power on resolution.",
+  "rule": "608.2h",
+  "why": "The board is right: split second and hexproof hold, the pump resolves first, Ibex is 8/8 and kills the Baloths, Opp at 22. But both the order question and the target question say that the trigger deals 3 damage. The amount is Ibex's power on resolution, 8 here, and the choice of order hangs on exactly that.",
+  "words": "'damage equal to its power (3 now)' would do; same for the +5/+5."
+ },
+ {
+  "id": "R7c-177",
+  "verdict": "right",
+  "rule": "702.176a, 701.17a",
+  "why": "Paid with impending, it enters with five time counters and is no creature: it still mills four and returns the only fitting card, cannot attack, loses a counter at your end step and outlives the Wrath."
+ },
+ {
+  "id": "R7b-052",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The earthbend note says the land comes back when it 'leaves the battlefield'; it only comes back when it dies or is exiled.",
+  "rule": "701.66a, 603.7",
+  "why": "The play is right: the animated land dies, both triggers go above the draw ability in the chosen order, Eternal Witness is found, the land returns tapped as a new object and Mountain is drawn. Only the note on earthbend is false for a land that is bounced.",
+  "words": "'under You's control'; 'this' reads as Toph.",
+  "unsure": true
+ },
+ {
+  "id": "R7b-095",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The earthbend note says the land comes back when it 'leaves the battlefield'; it only comes back when it dies or is exiled.",
+  "rule": "701.66a, 702.11b",
+  "why": "The play is right: the Forest is an untapped 8/8 with haste, Opp at 32, Kyoshi cannot be targeted on your turn but can on Opp's, the Forest returns tapped, and you gain 6. Only the note on earthbend is false for a land that is bounced.",
+  "words": "'under You's control'; 'this' reads as Kyoshi.",
+  "unsure": true
+ },
+ {
+  "id": "R7c-208",
+  "verdict": "right",
+  "rule": "603.12, 305.2",
+  "why": "The land is sacrificed, the follow-up trigger finds the only fitting basic, tapped, and 1 life is gained. The search did not use a land play, but the Storefront did, so Plains is refused.",
+  "words": "The search question does not mention the 1 life; the log puts the life before the shuffle."
+ },
+ {
+  "id": "R7c-010",
+  "verdict": "right",
+  "rule": "702.152a, 702.75a, 702.165a",
+  "why": "Both blitz costs are 4. Two separate hideaways; backup gives a counter, deathtouch and the return trigger to the Ursine. 11 damage, 29; Bear and Ox come back, Archdruid is cast free, both blitzed creatures are sacrificed and each draws a card."
+ },
+ {
+  "id": "R7c-011",
+  "verdict": "right",
+  "rule": "118.9a, 202.3, 601.2c",
+  "why": "Five cards for mana value 5; the Wanderer does not fit. Rift is cast free with one target, no overload offered, and returns the Ring, since indestructible does not matter. The rest goes to the bottom and Karlach resolves.",
+  "words": "The dig question says the same thing twice."
+ },
+ {
+  "id": "R7c-026",
+  "verdict": "by_hand",
+  "rule": "118.9, 608.2b, 601.2h",
+  "why": "The free cost is refused on your own turn; the full cost with two Forests is let through with a note to pay by hand. On Opp's turn the exile pays, the Relic becomes an illegal target, only the Shrine is destroyed, Opp at 42.",
+  "words": "The only green card was exiled without asking, which is fine here."
+ }
+]

@@ -70,6 +70,7 @@ it('priority: after a resolution it is the active player\'s (117.3b)', () => {
   const { s, steps } = fight(), x = steps.find((y) => y.action.kind === 'pass' && (y.before.rules as unknown as RulesSnapshot).stack.items.length === 1 && !(y.after.rules as unknown as RulesSnapshot).stack.items.length)!;
   expect(says(s, 'the right player acts', x)).toEqual([]);
   expect(says(s, 'the right player acts', falsified(x, (r) => { r.stack.priority = 1; }))).toContain('priority to the wrong player');
+  expect(says(s, 'the right player acts', falsified(x, (r) => { (r as { waiting?: unknown }).waiting = { triggered: [], items: [] }; }))).toEqual(['triggers still waiting']);
 });
 
 it('combat: declare blockers doesn\'t go missing once attackers were declared (508.8)', () => {
@@ -157,4 +158,54 @@ it('mana whose color nobody chose is seen (106.1b)', () => {
   const with_ = (pool: object) => falsified({ ...x, action: { kind: 'pass', seat: 0 } }, (r) => { r.stack.history = [...r.stack.history, { item, how: 'resolved' }] as never; r.pool = { 0: pool } as never; });
   expect(says(s, 'mana has a type', with_({ G: 1 }))).toEqual([]);
   expect(says(s, 'mana has a type', with_({ any: 1 }))).toEqual(['mana of no color']);
+});
+
+describe('what a player is told', () => {
+  it('a question that keeps quiet about what its answer decides is seen (608.2c)', () => {
+    const { s, steps } = fight(), x = steps.find((y) => y.action.kind === 'pass')!;
+    const effects = [{ kind: 'choose', who: 'you', choice: 'number' }, { kind: 'draw', who: 'you', amount: { ref: 'number_chosen' } }];
+    const item = { id: 's900', kind: 'spell', controller: 0, source: { iid: null, oracleId: null, name: 'Later' }, ability: null, effects, targets: {}, text: 'Later', origin: 'engine', edited: false };
+    const with_ = (text: string) => falsified(x, (r) => {
+      r.stack.items = [item] as never;
+      r.pending = { kind: 'resolve', seat: 0, itemId: 's900', answers: [], text } as never;
+      r.private = { 0: { question: { kind: 'number', seat: 0, min: 0, max: 3, text } } } as never;
+    });
+    expect(says(s, 'the question says what follows', with_('Ann: Later — choose a number. Then: draw X cards'))).toEqual([]);
+    expect(says(s, 'the question says what follows', with_('Ann: Later — choose a number'))).toEqual(['number (choose)']);
+  });
+
+  it('an effect for a time that no line tells of, or not for how long, is seen (611.2a)', () => {
+    const { s, steps } = fight(), x = steps.find((y) => y.action.kind === 'pass')!, bear = s.find('Lab Bear', 0, 'battlefield');
+    const who = x.after.players[0].name;
+    const with_ = (recent: string[]) => falsified(x, (r) => {
+      r.overlay.effects = [...(r.overlay.effects ?? []), { kind: 'grant', iid: bear, keywords: ['flying'], until: 'until_your_next_turn', by: 0, turn: x.after.turn, seq: 9000 }] as never;
+      r.recent = recent;
+    });
+    expect(says(s, 'what lasts is said', with_([`Later: Lab Bear gains flying until ${who}'s next turn`]))).toEqual([]);
+    expect(says(s, 'what lasts is said', with_([]))).toEqual(['e: no line']);
+    expect(says(s, 'what lasts is said', with_(['Later: Lab Bear gains flying']))).toEqual(['for how long']);
+    expect(says(s, 'what lasts is said', with_(['Later: Lab Bear gains flying until your next turn']))).toContain('"your" to the whole table');
+  });
+
+  it('a face-down permanent under another name in a question, or its card named to everyone, is seen (708.5)', () => {
+    const { s, steps } = fight(), x = steps.find((y) => y.action.kind === 'pass')!, bear = s.find('Lab Bear', 0, 'battlefield');
+    const down = { ...x, before: { ...x.before, cards: { ...x.before.cards, [bear]: { ...x.before.cards[bear], faceDown: true, faceDownNo: 1 } } } };
+    const with_ = (label: string, recent: string[]) => falsified({ ...down, events: [], after: down.before }, (r) => {
+      r.pending = { kind: 'resolve', seat: 0, itemId: 's900', answers: [], text: 'divide' } as never;
+      r.private = { 0: { question: { kind: 'divide', seat: 0, total: 2, parts: [{ id: bear, label }], preset: [2], text: 'divide' } } } as never;
+      r.recent = recent;
+    });
+    const { publicName } = jest.requireActual<typeof import('../../../game/faceDown')>('../../../game/faceDown');
+    const name = publicName(down.before, bear);
+    expect(name).toMatch(/^Face-down/);
+    expect(says(s, 'a face-down object is named by what it is', with_(name, []))).toEqual([]);
+    expect(says(s, 'a face-down object is named by what it is', with_('it', []))).toEqual(['a part of a question']);
+    expect(says(s, 'a face-down object is named by what it is', with_(name, ['Later: Lab Bear gains flying']))).toEqual(['the card under it named']);
+  });
+
+  it('a line of the log for what changed nothing is seen', () => {
+    const { s, steps } = fight(), x = steps[2], bear = s.find('Lab Bear', 0, 'battlefield');
+    expect(says(s, 'a line only for a change', x)).toEqual([]);
+    expect(says(s, 'a line only for a change', withEvents(x, [{ type: 'control', iid: bear, controller: 0 } as TableEvent]))).toEqual(['control that changed nothing']);
+  });
 });

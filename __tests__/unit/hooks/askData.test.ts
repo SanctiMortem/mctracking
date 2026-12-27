@@ -19,7 +19,7 @@ const SAID: [string, string][] = [
   ['kickModes', 'You: kick Inscription? (kicked, it may have more of its modes)'], ['kickTimes', 'You: how many times is Everflowing Chalice kicked?'],
   ['whatX', 'You: what was X for Hooded Hydra?'], ['manaSpent', 'You: how much mana did you spend to cast Bolt?'],
   ['bargain', 'You: bargain Beseech? Sacrifice an artifact, enchantment or token (702.166a)'], ['gift', 'You: Kitnap — promise which opponent the gift? (702.174a)'],
-  ['whichMana', 'You: Command Tower — add which mana?'], ['colourFor', 'You: Birds of Paradise, choose a colour'], ['payWhich', 'You: Den — pay which?'],
+  ['whichMana', 'You: Command Tower — add which mana?'], ['keepMana', 'You: Rampant Growth — keep which mana floating?'], ['colourFor', 'You: Birds of Paradise, choose a colour'], ['payWhich', 'You: Den — pay which?'],
   ['untapFor', 'You: untap 2 for Seedborn'], ['counterFor', 'You: remove which counter for Den?'], ['unlockDoor', 'You: unlock which door of Rooms?'],
   ['castWhich', 'You: cast which half of Fire // Ice? (709.3)'], ['faceUpCost', 'You: turn Den Protector face up — pay which cost?'], ['payFor', 'You: Mana Leak — pay {3}?'],
   ['madness', 'You: madness — cast Fiery Temper for {R}? (702.35a)'], ['modesTrigger', "You: choose 1 for Ephara's trigger"], ['modes', 'You: choose 2 for Cryptic Command'],

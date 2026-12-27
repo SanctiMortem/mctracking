@@ -14,6 +14,7 @@
 import { diceEvent, mulliganEvent, shuffleEvent, type Rng } from './actions';
 import { apply, createTable, locate, OPENING_HAND, replay, TableError, seatAfter } from './core';
 import { describe } from './describe';
+import { nameShown } from './logText';
 import type { SeatId, TableDeck, TableEvent, TableState } from './types';
 import { validate } from './validate';
 import { bothViews, diffView, redact, viewFor, type Viewer, type ViewPatch } from './view';
@@ -310,20 +311,7 @@ export class TableEngine {
         const va = viewFor(next, v, this.peekFor(v));
         views.set(v, va);
         const known = bothViews(vb, va);
-        // A revealed card is named to everyone (701.20), though it stays in a hand or library.
-        if (event.type === 'reveal') {
-          for (const iid of event.iids) {
-            const c = state.cards[iid];
-            if (c && !c.faceDown) { known.cards = { ...known.cards, [iid]: c }; if (state.defs[c.defId]) known.defs = { ...known.defs, [c.defId]: state.defs[c.defId] }; }
-          }
-        }
-        // A search that says to reveal what it found (701.20): everyone reads the name, though it goes to a hand.
-        if (event.type === 'search_library' && event.reveal) {
-          for (const { iid } of event.found) {
-            const c = state.cards[iid];
-            if (c && !c.faceDown) { known.cards = { ...known.cards, [iid]: c }; if (state.defs[c.defId]) known.defs = { ...known.defs, [c.defId]: state.defs[c.defId] }; }
-          }
-        }
+        nameShown(known, state, event);
         // A card that moved from a hidden zone into a public one (a land played, a spell cast) is named:
         // everyone sees it now. Its id is hidden only while it's in the hand or library.
         let seen = redact(event, v, state, this.peekFor(v));

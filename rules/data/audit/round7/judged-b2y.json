@@ -1,0 +1,177 @@
+[
+ {
+  "id": "R7b-114",
+  "verdict": "right",
+  "rule": "707.2, 603.2c, 603.7c",
+  "why": "Artifact copy with haste attacks at once; 5+5 leaves Opp at 30; one trigger because the token came this turn; only the copy is sacrificed at the end step."
+ },
+ {
+  "id": "R7b-118",
+  "verdict": "right",
+  "rule": "603.5, 613.1f, 702.6a, 704.5n",
+  "why": "No trigger for the nonlegendary; the change is offered, the mana ability is gone, equip for 3 gives 5/5, both creatures die, optional draw offered, the change is still there next turn.",
+  "words": "Log, stack and board go on calling it by its old name after it was renamed; the question says the bonus goes to an equipped permanent instead of creature."
+ },
+ {
+  "id": "R7b-122",
+  "verdict": "right",
+  "rule": "509.1b, 702.12b, 608.2h, 120.3c",
+  "why": "Small blocker refused on the Beast and allowed on Tyvar; untapped attacker pays the cost and stays in combat; X is 4; 8 to Opp (32), Bear dies, 8 to the planeswalker puts it in the graveyard."
+ },
+ {
+  "id": "R7b-126",
+  "verdict": "right",
+  "rule": "608.2c, 608.2h, 603.2c, 903.10a",
+  "why": "Token first, then X=2, so 7/4 and it stays so; Lannery's trigger on top; Cara 33 with 7 commander damage, Opp 35; one Treasure per damaged player; exiled land played."
+ },
+ {
+  "id": "R7b-130",
+  "verdict": "right",
+  "rule": "604.3, 702.19b, 701.14a, 603.7a",
+  "why": "3/3 then 5/5 with five land names; lands tapped; 2 and 3 assigned, Opp 37; 2+3 damage kills Arex in the fight; two draws, none for the Bear."
+ },
+ {
+  "id": "R7b-134",
+  "verdict": "right",
+  "rule": "509.1b, 603.6a, 704.5a",
+  "why": "Targeted Dragon cannot block, card drawn, land enters tapped and deals 1, block refused, 5 damage takes Opp from 5 to 0."
+ },
+ {
+  "id": "R7b-138",
+  "verdict": "right",
+  "rule": "702.111b, 608.2h, 611.2d",
+  "why": "Lone blocker refused; X counted on resolution is 3 with Cara's Elf included; Lathril 5/6, Opp 35, five tokens and no further growth.",
+  "words": "The target question gives the count of that moment (+4/+4) as if it were fixed; it turned out +3/+3. It should say that X is counted on resolution.",
+  "unsure": true
+ },
+ {
+  "id": "R7b-142",
+  "verdict": "right",
+  "rule": "120.8, 611.3a, 702.19b, 603.2",
+  "why": "No counter for zero damage; keywords come with the counter; 1+2 in the second attack, Opp 35; both get a counter: Bear 4/4, Birds 2/3."
+ },
+ {
+  "id": "R7b-146",
+  "verdict": "right",
+  "rule": "106.4, 500.5, 611.3a, 107.1a, 122.1d",
+  "why": "Unspent mana gives flying and indestructible, black becomes red and all six stay; Opp 33, Cara 38 then 19; Ozai survives, the Slasher returns tapped with two stun counters and loses one instead of untapping."
+ },
+ {
+  "id": "R7b-150",
+  "verdict": "by_hand",
+  "rule": "603.7, 107.4a, 305.4",
+  "why": "Counter, delayed trigger only in your next main phase, two colourless, Island put in untapped without using the land drop, Wellspring paid with that mana: all right. The cast that colourless mana can't pay for was not refused but let through with a note to pay by hand."
+ },
+ {
+  "id": "R7b-154",
+  "verdict": "right",
+  "rule": "707.10, 702.85a, 608.3f",
+  "why": "One cascade only; copy resolves first as a token; passes the land and the three-drop, Abrade cast free with mode and target chosen, Ox dies; two Agents at the end, one a token."
+ },
+ {
+  "id": "R7b-158",
+  "verdict": "right",
+  "rule": "701.40d, 113.7a, 608.2b",
+  "why": "2/2 without ward and hidden from Opp; both turn-up costs offered; Leap finds the Ox; the trigger still gives the Bear counter and trample; Lab Kill has no target left; trample ends, counter stays.",
+  "words": "The note about turning face up appears a second time when the Leap is activated."
+ },
+ {
+  "id": "R7b-162",
+  "verdict": "right",
+  "rule": "614.1a, 701.10e",
+  "why": "Two counters with Ozolith; Ozolith gone before the doubling, so exactly +2 on Bill (6/6) and +1 on the Ox (5/5); the Bear gets none."
+ },
+ {
+  "id": "R7b-166",
+  "verdict": "right",
+  "rule": "608.2c, 608.2d, 610.3b, 113.7a",
+  "why": "Three drawn first, then one enchantment is enough; Light destroyed with its trigger on the stack; the trigger resolves without exiling Zacama.",
+  "words": "The discard question is clumsy ('If not: discard 2 cards costs discard...'); nothing is logged to say why the exile trigger did nothing."
+ },
+ {
+  "id": "R7b-170",
+  "verdict": "right",
+  "rule": "700.2a, 608.2d, 701.21a",
+  "why": "Mode on casting; Abrade kills the Elf first; each opponent had just one nontoken creature left, so no choice was needed; the token and your Bear stay."
+ },
+ {
+  "id": "R7b-174",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The refusal to turn the returned Lab Dragon face up says it isn't a creature card; it is one",
+  "rule": "708.7, 701.40b",
+  "why": "Triggers, choices, command zone, Forests, two green mana, tax of 2 and the refusals to attack and turn up are all right. But the refusal to turn up gives a false reason: the card underneath is a creature card. The real reason is that it was not manifested and nothing gives it a turn-up cost.",
+  "words": "The resulting refusal itself is correct.",
+  "unsure": true
+ },
+ {
+  "id": "R7b-178",
+  "verdict": "right",
+  "rule": "115.6, 301.7, 701.62a, 607.2a",
+  "why": "Up to one target offered with toughness 5 allowed; the uncrewed Vehicle is no target for Lab Kill; Opp looks and picks, the Bear comes face down 2/2, the Island goes to the graveyard, the Dragon stays exiled."
+ },
+ {
+  "id": "R7b-182",
+  "verdict": "by_hand",
+  "rule": "601.2f, 118.7, 614.4, 400.7",
+  "why": "Exile, permission for the owner, price of 6, a single Soldier, later cast and a clean 4/4 are right. The try with five mana was not refused but let through with a note to pay the rest by hand."
+ },
+ {
+  "id": "R7b-186",
+  "verdict": "right",
+  "rule": "107.3m, 704.5f, 603.10a, 608.2h",
+  "why": "-2/-2 for all; three deaths, three triggers: You 42, Opp 39; Swords gives 2, Opp 41; no trigger for the exile."
+ },
+ {
+  "id": "R7b-190",
+  "verdict": "right",
+  "rule": "608.2d, 113.7a, 509.1b, 510.2",
+  "why": "Mirri's controller is asked to search; the limit of one blocker holds without her; Opp 38, Ox dies; no attack limit on Opp's turn, 9 damage, You 31."
+ },
+ {
+  "id": "R7b-194",
+  "verdict": "right",
+  "rule": "702.73a, 603.10a, 405.5, 608.2h",
+  "why": "Bear counts as an Egg, Atla's trigger resolves first and brings the Dragon at 5/5; then draw and third counter; the sacrificed Amulet still counts 3: each opponent 37."
+ },
+ {
+  "id": "R7b-198",
+  "verdict": "right",
+  "rule": "701.15b, 405.5, 712.11a, 603.12, 606.3",
+  "why": "Recruit resolves first and its token is goaded; attacking Opp or staying home refused; Cara 36; Ajani returns with 3 loyalty and not goaded; one Cat, no damage without a red permanent."
+ },
+ {
+  "id": "R7b-202",
+  "verdict": "right",
+  "rule": "603.2c, 502.3, 701.15b, 611.2c, 302.6",
+  "why": "Two triggers make four counters, Opp 35; your creatures untap in Opp's untap step; the Ox must attack and not you; later creatures are free; Cara 37, Reinforcements dies, you stay at 40."
+ },
+ {
+  "id": "R7b-206",
+  "verdict": "right",
+  "rule": "608.2d, 701.20b, 701.20e",
+  "why": "Look, optional reveal, one Wolf, the Elf stays on top and is drawn; next time only a look at the Bear without an offer, and nothing shown to Opp.",
+  "words": "The first question packs the whole ability into one long sentence, and then the look and the reveal are asked again."
+ },
+ {
+  "id": "R7b-210",
+  "verdict": "right",
+  "rule": "702.62a, 702.62b, 405.5, 603.4",
+  "why": "Suspended without the stack with ten counters; activation works only from exile; Atla's trigger first brings Zacama, no untap as it was not cast; 9 counters, then 8.",
+  "words": "The suspend note mixes 'You' with 'their' and 'they'."
+ },
+ {
+  "id": "R7b-214",
+  "verdict": "right",
+  "rule": "614.1a, 603.2c, 609.4b, 608.2d",
+  "why": "Two triggers of 1+2 each, Opp 34; combat damage unchanged, 31; exile stops at the Sentinel; counter declined, so it is cast with black mana; the Island is refused."
+ },
+ {
+  "id": "R7b-218",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The resolution note says there is 'an additional combat phase'; there are two.",
+  "rule": "608.2c, 500.8",
+  "why": "The play itself is correct: three combats in a row, only creatures that attacked untap, damage 5, 3 and 5, Opp at 27, attackers left tapped. But when the spell resolves the note announces one additional combat phase, while the spell makes two and the engine runs two. A player planning attacks from that line would count one combat too few."
+ }
+]

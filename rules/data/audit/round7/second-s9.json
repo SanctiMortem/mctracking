@@ -1,0 +1,149 @@
+[
+ {
+  "id": "R7a-015",
+  "verdict": "by_hand",
+  "rule": "601.3",
+  "why": "Both Elves are castable from the library, the card is drawn before Llanowar Elves resolves, and nothing is drawn for Realmwalker. Hooded Hydra is no Elf, so nothing permits the last cast; the engine let it through but its note says it sees no permission and leaves the check to the players."
+ },
+ {
+  "id": "R7c-105",
+  "verdict": "right",
+  "rule": "603.10a, 716.3d",
+  "why": "-2/-2 kills both Bears: +1 for You and -1 for each opponent. The sacrificed Ox costs each opponent 1 more: 41/38/38. Two cards drawn, the card is exiled by its adventure and can be played as the turn's land, tapped."
+ },
+ {
+  "id": "R7a-180",
+  "verdict": "right",
+  "rule": "702.49c, 118.9a",
+  "why": "Nashi enters tapped, attacking Opp and unblocked, deals 3 and exiles three cards. Overload would be a second alternative cost, so it is refused; the normal cast costs 2 life. After that one card the permission is used up and the other two are refused."
+ },
+ {
+  "id": "R7a-083",
+  "verdict": "right",
+  "rule": "702.122a, 603.3",
+  "why": "The Ace crews with toughness 4 and untaps from its own trigger, above the crew ability. Both Vehicles have haste, so 5+4+0 = 9: Cara at 31. The Ace's once-a-turn trigger rightly stays silent on the attack.",
+  "words": "Activating crew prints Kolodin's note about Bankbuster a second time though nothing happened then. The crew question doesn't say the Ace counts with its toughness."
+ },
+ {
+  "id": "R7a-108",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The earthbend note says the land comes back whenever it leaves the battlefield; it only comes back when it dies or is exiled.",
+  "rule": "701.66a",
+  "why": "The play itself is correct: Forest A dies to the Clamp, two cards, tapped return, two landfall exiles, the additional land drop enters tapped, Sol Ring goes to the graveyard for 1 damage (Opp 39). But the note about the return names the wrong condition: a bounced or tucked land would not come back, and the line says it would.",
+  "words": "'lands You controls' is bad grammar."
+ },
+ {
+  "id": "R7a-161",
+  "verdict": "by_hand",
+  "rule": "702.102c, 608.2b, 701.15b",
+  "why": "The full play is correct: both targets become illegal, Lab Kill is barred in combat, Cara takes 5, Lab Bear stays goaded and has to attack Opp, not You. The only thing left to the players is the probe where the fused spell was accepted with two of its three mana and a note to pay the rest by hand.",
+  "words": "The underpaid cast was the runner's own probe, not a step of the play; with three lands everything was handled."
+ },
+ {
+  "id": "R7a-130",
+  "verdict": "right",
+  "rule": "702.185a, 614.1a",
+  "why": "Warp for two mana, one Spirit doubled to two but one creation event so one counter, exile at the end step, cast later for five and no second exile. Spirits deal 2 (Opp 38); the block kills the Ox and gains 4 (You 44)."
+ },
+ {
+  "id": "R7b-220",
+  "verdict": "right",
+  "rule": "608.2c, 603.4",
+  "why": "The seven cards are seen before the sacrifice is chosen; the Elf's value 1 gives a limit of 2, so Witness is refused and Cutthroat enters. It came after the sacrifice, so no drain. Six cards go to the bottom, and Opp's end step triggers nothing.",
+  "words": "The question repeats 'look at the top 7' in both branches, which reads as if one looked again. The log names some of the cards put on the bottom; only You should see those names."
+ },
+ {
+  "id": "R7c-075",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The earthbend note says the land comes back whenever it leaves the battlefield; it only comes back when it dies or is exiled.",
+  "rule": "701.66a, 701.14a",
+  "why": "Three counters plus one make a 4/4; the fight kills it and leaves 4 damage on the Dragon; the Forest returns tapped, without counters and as a mere land. All correct. But the note about the return names the wrong condition: a bounced or tucked land would not come back, and the line says it would."
+ },
+ {
+  "id": "R7b-035",
+  "verdict": "right",
+  "rule": "603.2, 113.7a",
+  "why": "One trigger per creature dealing damage, for 7, 5 and 2. They exist independently of Gnawbone, so killing it changes nothing: 14 Treasures, Opp 28, Cara 38."
+ },
+ {
+  "id": "R7c-131",
+  "verdict": "right",
+  "rule": "702.111b, 702.19b, 615.1",
+  "why": "The resolved Charm is the eighth card, so the Triad becomes a creature and has haste. Single blocks fail against menace. 3 and 2 with nothing for the player is a legal split; the Skyray dies, the Dragon keeps 3, damage to the Triad is prevented, Cara takes 2.",
+  "words": "The divide question says lethal to each blocker first; that only binds when damage is given to the player. Nothing in the log says the damage to the Triad was prevented."
+ },
+ {
+  "id": "R7a-024",
+  "verdict": "right",
+  "rule": "506.4b, 500.8, 700.2",
+  "why": "Untapped attackers stay in combat and deal 6; two tapped Treasures. In the added combat Vihaan triggers again, the tapped Treasures can't attack, damage to Cara makes no Treasure, and the Ox's death costs each opponent 1: 33 and 36. No mode is refused.",
+  "words": "The cast log doesn't say which modes were chosen; the note says 'target player' where it could name Opp."
+ },
+ {
+  "id": "R7a-020",
+  "verdict": "right",
+  "rule": "601.2f, 118.9d, 608.2h",
+  "why": "The free cast still carries the additional 3 life for targeting Terror (Opp 37). The trigger is independent of its source and deals Grenzo's 2: Opp 35.",
+  "words": "The target question doesn't mention that choosing Terror costs 3 life; it is only said after payment."
+ },
+ {
+  "id": "R7c-001",
+  "verdict": "by_hand",
+  "rule": "601.2f, 701.10e",
+  "why": "Four targets cost eight mana; six were available, and the engine accepted it with a correct note of what is missing, to be paid by hand. The three-target cast is right: 3 more doubled is 6 (nine in all), 1 more doubled is 2 (three in all), the Ox gets none."
+ },
+ {
+  "id": "R7a-125",
+  "verdict": "by_hand",
+  "rule": "106.4, 601.2h",
+  "why": "Draws four, 9 damage (Opp 31), the red mana lasts through combat and is gone in the second main phase. Lab Bear was then accepted without any mana, with a note to pay by hand. On Opp's turn Roku triggers for You as well, and the 7/4 Oracle and the Dragon kill each other."
+ },
+ {
+  "id": "R7b-075",
+  "verdict": "by_hand",
+  "rule": "723.3c, 601.2h",
+  "why": "Each cast unprepares the creature, the blink brings it back prepared with a new copy, and two basics arrive tapped. The third cast is legal in timing but unpaid; it was let through with a note to pay by hand."
+ },
+ {
+  "id": "R7c-018",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The earthbend note says the land comes back whenever it leaves the battlefield; it only comes back when it dies or is exiled.",
+  "rule": "701.66a, 603.10a",
+  "why": "Cast triggers survive the counterspell, the Mountain enters untapped, Forest A returns tapped, the Ozolith takes four counters and gives them to Toph, who hits once for 7 (Opp 33). All correct. But the note about the return names the wrong condition: a bounced or tucked land would not come back, and the line says it would."
+ },
+ {
+  "id": "R7c-013",
+  "verdict": "right",
+  "rule": "708.8, 603.7",
+  "why": "The Alarmist has haste, the face-down card costs three and stays hidden, being turned up by an effect triggers it, Sol Ring is destroyed, and Vigilante is sacrificed at the end step."
+ },
+ {
+  "id": "R7c-159",
+  "verdict": "right",
+  "rule": "702.62a, 608.2b, 508.8",
+  "why": "Sacrificing is a cost, so Kozilek's trigger lands above the ability; the graveyard with Kozilek is shuffled in, Lab Exile has no target, annihilator still takes four permanents of Opp's choice. The last counter allows the free cast; Gargadon has haste but isn't attacking."
+ },
+ {
+  "id": "R7b-122",
+  "verdict": "right",
+  "rule": "509.1b, 506.4b, 608.2h",
+  "why": "The Bear can't block the Beast. A tapped attacker still deals damage. Tyvar survives the kill spell; X is 4 on resolution, giving 8/8 and 7/7. Opp takes 8 (32), the Bear dies, and the Beast's 8 finish the planeswalker.",
+  "words": "Nothing in the log says Lab Kill did nothing because of indestructible."
+ },
+ {
+  "id": "R7a-104",
+  "verdict": "right",
+  "rule": "702.16c, 704.5m, 702.4b, 701.15d",
+  "why": "Three attack triggers: Treasure, 1 damage to You as the goaded attacker's controller, goad on the Ox. Protection from red drops the Impetus, so 3 power twice with lifelink: You 45, Opp 34. Marisi triggers in both damage steps, the repeat changing nothing.",
+  "words": "The life-loss line for the Ancestor's 1 damage doesn't name a source."
+ },
+ {
+  "id": "R7c-199",
+  "verdict": "right",
+  "rule": "702.175a, 608.2h",
+  "why": "Offspring was paid, so the token comes even though the original died in response, copied from how it last was, as a 1/1. Its own landfall trigger deals 1 to the chosen Cara: 39."
+ }
+]

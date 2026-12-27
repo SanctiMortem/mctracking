@@ -56,7 +56,7 @@ import { PlayerBadges, PlayerBadgeSheet } from './PlayerBadges';
 import { PlayerTurnRow } from './PlayerTurnRow';
 import { isEmblem, permanentStatus } from './playerStatus';
 import { hostName, lookUnder, seesFace } from './linked';
-import { attachmentLines, attachmentsByHost } from './attachments';
+import { attachmentLines, attachmentsByHost, rootHost } from './attachments';
 import { ComingUpSheet } from './ComingUp';
 import { layeredLines, sourcedText } from './layered';
 import { unknownNoteAt } from '@/rules/engine/unknown';
@@ -725,7 +725,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const panelH = panelBox && panelBox + lineH;
   const lifted0 = useRef(false);
   useEffect(() => {
-    const host = focus ? state.cards[focus]?.attachedTo ?? focus : null;
+    const host = focus ? rootHost(state, focus) : null;
     const seat = host ? [...fields].find(([, f]) => f.spots.has(host))?.[0] : undefined;
     if (seat !== undefined && panelH) {
       const at = fields.get(seat)!.spots.get(host!)!;

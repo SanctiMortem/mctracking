@@ -10,6 +10,7 @@ they found, failing before its repair), `printedReads.test.ts` (no new read of a
 ```bash
 npx tsx rules/scripts/invariants/corpus.ts library --deep --shards 2             # the replay library
 npx tsx rules/scripts/invariants/corpus.ts stages --deep --every 6 --shards 2    # every staged interaction of the audit
+npx tsx rules/scripts/invariants/corpus.ts seams                                     # the staged seam scenes; `matrix`: the matrix
 npx tsx rules/scripts/invariants/corpus.ts focus --count 100 --seed 9001 --deep --every 4 --shards 2   # new games of small decks
 npx tsx rules/scripts/invariants/step.ts f-9126:64 2                             # look at one step (and the 2 before it)
 npx tsx rules/scripts/stability.ts                                               # the gate: runs them in its games too
@@ -54,7 +55,7 @@ For rounds 1 to 4 the last column is by reasoning. For round 5 it is measured: t
 | **state-based actions done** | Nobody has priority while a state-based action is due | 704.3, 704.5, 704.6c | none (my own) |
 | **what lasts ends** | Effects and damage are gone when their time is over | 514.2, 511.3, 611.2b, 120.6 | none (my own) |
 | **nothing dangles** | What is remembered of an object goes with it; attackers and blockers are creatures on the battlefield | 400.7, 506.4, 611.2c | R2-190 |
-| **the right player acts** | Active player after a resolution or a new step; who acted, after acting; then round the table | 117.3a-d, 603.3d, 800.4j | R1-132, 141, 187, R2-060, 061, 158, 160, R3-012, 039, 103, 127, 170 |
+| **the right player acts** | Active player after a resolution or a new step; who acted, after acting; then round the table; no trigger still waits to go on the stack, no state trigger was missed | 117.3a-d, 117.5, 603.3b, 603.3d, 603.8, 800.4j | R1-132, 141, 187, R2-060, 061, 158, 160, R3-012, 039, 103, 127, 170 |
 | **the steps of combat follow** | Attackers declared: the blockers and damage steps come | 506.1, 508.8 | R3-123, 195 |
 | **readable words** | No hole, id, code word, "minus nothing" or doubled word in anything a player reads | the owner's rule | none exactly |
 | **subtypes go with their type** | No land, artifact, enchantment, creature or planeswalker type without that card type | 205.1a, 205.3b, 205.3d | R5-112 |
@@ -70,6 +71,10 @@ For rounds 1 to 4 the last column is by reasoning. For round 5 it is measured: t
 | **the layout doesn't choose** | The battlefield laid out the other way round gives the same result | 608.2d, 616.1, 101.4 | R1-035, R4-204 in part |
 | **a question means what it says** | Every answer offered is accepted, limits can be met, no two choices read alike, a yes changes something, what was drawn, milled or revealed is shown with it | 608.2c-d, 601.2c, 121.2 | R1-079, 130, 137, 158, R3-165, 198; R5-057, 059, 079, 081, 212 |
 | **taken back is as it was** | Dropping a cast or activation half way puts everything back | 601.2, 602.2, 734.1 | R2-171 |
+| **the question says what follows** | A question whose answer later instructions speak of ("it", "that many", "if you do") says what they do | 608.2c-d | none (the sweep of words) |
+| **what lasts is said** | What a resolution leaves behind has a line, with its object, player or source, and "your next turn" is said as somebody's | 611.2a, 603.7a | none (the sweep of words) |
+| **a face-down object is named by what it is** | "Face-down creature 2" in the parts of a question; the card under it in no shared line | 708.2, 708.5 | none (the sweep of words) |
+| **a line only for a change** | An event with a line in the log changed the table, unless it only shows something | the log is read as what happened | none (the sweep of words) |
 
 Beside them, a guard on the source: `printedReads.ts` finds, with the types of the compiler, every place that reads a printed card (1,363 when it was
 written). Each has its reason in `printedReads.allow.json`; a new one fails the suite. Reasons that begin with "OPEN" are known to be wrong or rough.
@@ -117,6 +122,13 @@ others there is nothing) or about "each".
 **After round 6** (`docs/ENGINE_AUDIT.md`): the staged scenes of round 6 are in the corpus (59,112 steps). What they add is set up by hand: libraries cut short, a 0/0 and a planeswalker without counters put
 on the table. One check was too strict: an owner asked about the command zone early, with another question in between, counts as asked. The small-deck games found three faults, now repaired: mana spent that had
 kept a damaged creature indestructible, an attachment offered with nothing to attach, drawn cards not named after a forced discard.
+
+**After the seams work** (`docs/ENGINE_SEAMS.md`): the checks also run over the staged seam scenes (`corpus.ts seams`, 9,462 steps) and the matrix (`corpus.ts matrix`, 38,722 steps), and
+four checks of words were added. What they found, repaired: two triggers about different players that read the same, a control effect left on a card exiled with its player, a computer
+that tapped for mana what the same cost taps. Too strict, mended: the copy of a prepared creature's spell in exile (723.3a), the record a waiting trigger carries, priority after a spell cast as something
+else resolves (117.3b), a permanent that enters and dies in one step. Still said and standing: scenes put on the table by hand (an Aura on nothing, a 0/0, a planeswalker without counters, two legends)
+until the first thing happens; "stays in exile" said by an event that moves nothing (S-RZ-23); a list of names in alphabetical order, where the check's decoy sorts elsewhere (f-24068); the card a
+player had just cast in the open as they left the game (f-24011).
 
 **What is still reported, and why it stands**: five library scenes and R1-201 start from a table no game reaches, or differ in bookkeeping only. A few
 things can be begun and then not done (conspire with one creature, a mode whose cost can't be paid, "does an effect let you cast it?" answered no): the engine

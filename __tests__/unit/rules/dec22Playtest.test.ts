@@ -387,7 +387,7 @@ describe('what the player is shown: questions say what is chosen, with the numbe
     const g = new LiveTable(CARDS, [['Spell', 'Bear'], ['Elf']], { Spell: s }).put(0, 'Bear').put(1, 'Elf').act({ kind: 'start' });
     ask(g);
     settle(g);
-    expect(notes(g)).toMatch(/Spell: Bear, Elf and Egg token ×2 get −1\/−1 until end of turn/);
+    expect(notes(g)).toMatch(/Spell: Bear, Egg token ×2 and Elf get −1\/−1 until end of turn/);
     expect(notes(g)).not.toMatch(/a card gets/);
   });
 

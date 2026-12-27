@@ -304,7 +304,7 @@ describe('614.11 / 616.1f: draw replacements', () => {
     expect(g.t.players[1].zones.hand).toHaveLength(4);
   });
 
-  it('a replacement the engine leaves by hand: the draw doesn\'t happen (no loss with an empty library) and the table is told', () => {
+  it('something else instead of each draw is done, once for each (121.2, 614.6): no card, and no loss with an empty library', () => {
     const g = table(CARDS, [['Solace', 'Study'], []], records);
     g.put(0, 'Solace');
     setup(g, { type: 'move', seat: 0, iids: [...g.t.players[0].zones.library], to: 'exile' });
@@ -312,17 +312,17 @@ describe('614.11 / 616.1f: draw replacements', () => {
     cast(g, 'Study'); settle(g);
     expect(g.t.players[0].lost).toBeFalsy();
     expect(g.t.players[0].zones.hand).toHaveLength(0);
-    expect(notes(g)).toMatch(/Solace: 2 draws were replaced, no card drawn/);
+    expect(g.t.players[0].life).toBe(42);
   });
 
-  it('an optional one is asked: no keeps the draw, yes replaces it', () => {
+  it('an optional one is asked for each draw (121.2): no keeps the draw, yes replaces it', () => {
     const run = (yes: boolean) => {
       const g = table(CARDS, [['Scout', 'Study'], []], records);
       g.put(0, 'Scout');
       g.act({ kind: 'start' });
       const asked: string[] = [];
       cast(g, 'Study'); settle(g, (q) => { asked.push(q.text); return q.kind === 'may' ? yes : picking(g)(q); });
-      expect(asked.filter((t) => /Scout — replace drawing 2 cards/.test(t))).toHaveLength(1);
+      expect(asked.filter((t) => /you would draw a card.* — Scout instead/.test(t))).toHaveLength(2);
       return g.t.players[0].zones.hand.length;
     };
     expect(run(false)).toBe(2);

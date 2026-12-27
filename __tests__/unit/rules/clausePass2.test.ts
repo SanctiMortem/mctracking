@@ -8,7 +8,7 @@ type Seen = { /** Must be there. */ has?: RegExp[]; /** Must not. */ not?: RegEx
 const SCENES: Record<string, [string, Seen]> = {
   dil_seven: ['a modal spell you cast is a dilemma you face (700.17)', { has: [/Seven of Nine \(trigger\) — draw 1 card/, /# life: You 43, Opp 38/] }],
   dil_opp: ["an opponent's dilemma isn't yours", { has: [/# Opp hand: \n|# Opp hand: $/m], not: [/Seven of Nine \(trigger\)/] }],
-  dil_caretaker: ['the end step after a dilemma: the nonland card found is cast, the rest stays exiled', { has: [/cast Lab Bear without paying its mana cost\?/, /Cast Lab Bear/, /# Opp exile: Forest, Forest/] }],
+  dil_caretaker: ['the end step after a dilemma: the nonland card found is cast, the rest stays exiled', { has: [/cast Lab Bear without paying its mana cost\?/, /You cast Lab Bear/, /# Opp exile: Forest, Forest/] }],
   dil_caretaker0: ['no dilemma this turn: no trigger (603.4)', { not: [/Revealed/, /The Caretaker \(trigger\)/] }],
   koba: ['a mode not chosen before, until only losing is left', { has: [/Transport — [^|]*\(off: already chosen\)/, /You lost the game/] }],
   hall: ['a mode not chosen before; it becomes a copy for good', { has: [/\(off: already chosen\)/, /became a copy of Lab Dragon/] }],
@@ -57,7 +57,7 @@ const SCENES: Record<string, [string, Seen]> = {
   jitteGone: ['the creature it was last attached to gets the bonus (608.2h)', { has: [/Lab Bear \[4\/4\]/], not: [/by hand/] }],
   jitteFree: ['attached to nothing, nothing happens', { has: [/−1 charge/, /Lab Bear \[2\/2\]/], not: [/by hand/] }],
   t45Free: ['attached to nothing, no kind of counter is asked', { has: [/pay 1 \{E\}/], not: [/by hand/, /T-45 Power Armor — choose one/] }],
-  punk: ["spells can't be countered", { has: [/Lab Bear can't be countered/, /Cast Lab Bear/] }],
+  punk: ["spells can't be countered", { has: [/Lab Bear can't be countered/, /You cast Lab Bear/] }],
   nyota: ['the number chosen, 0 to 10', { has: [/choose a number \(0 to 10\)/, /Chose 2/], times: [[/Drew a card \(You\)/g, 1]] }],
   vortex: ['paid for: nothing; free: 5 damage; no life gained', { has: [/Opp's life total can't go up/, /log: Life −5 \(Opp\)/], not: [/is it true/], times: [[/Life −5/g, 1]] }],
   boromir: ['paid for: nothing; free: countered', { has: [/# life: You 40, Opp 45/], not: [/is it true/] }],

@@ -12,7 +12,7 @@ import type { Step, TableState } from '@/game';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { snapshotOf } from '@/rules/engine/live';
-import { afterPhase } from '@/rules/engine/turn';
+import { phasesAfter } from '@/rules/engine/turn';
 import type { RulesOverlay } from '@/rules/state/overlay';
 
 import { askWords } from './askWords';
@@ -28,7 +28,7 @@ const SEAT = 0;
 /** "next: Attackers": the step after this one (untap and cleanup are never stopped in); after End, the turn ends. */
 function nextStepWord(step: Step, overlay?: RulesOverlay): string {
   // (Additional combat phases still to come: the turn goes back into combat, 500.8.)
-  const after = step === 'end_of_combat' || step === 'main2' ? afterPhase(step === 'main2' ? 'main2' : 'combat', overlay).step : stepAfter(step);
+  const after = step === 'end_of_combat' || step === 'main2' ? phasesAfter(step === 'main2' ? 'main2' : 'combat', overlay, [])() : stepAfter(step);
   return after ? tw('label.next', { step: stepName(after) }) : tw('label.nextTurn');
 }
 

@@ -36,6 +36,8 @@ export interface ObjInfo {
   keywords?: string[];
   /** Colour codes: W U B R G. */
   colors?: string[];
+  /** The type lines, as they are now, of what is attached to it (Auras, Equipment); absent when nothing is, or nobody worked it out. */
+  attachedLines?: string[];
   /** It is every creature type (Maskwood Nexus), like changeling (702.73a). */
   allCreatureTypes?: boolean;
   manaValue?: number;
@@ -64,7 +66,7 @@ export interface ObjInfo {
   exiledWith?: string[];
   /** Its printed mana cost ("{1}{G}"; '' for none, as a land), when known. */
   manaCost?: string;
-  /** For a token: the permanent whose ability created it, when the engine noted it. */
+  /** For a token: the permanent whose ability created it, when the engine noted it (once that left: which object it was, `objectKey` in rules/state/lastKnown.ts). */
   createdWith?: string;
   /** The permanents this creature saddled this turn (702.171c). */
   saddled?: string[];
@@ -80,6 +82,8 @@ export interface ObjInfo {
   /** Renowned (702.112b) / monstrous (701.37b): designations it keeps until it leaves the battlefield. */
   renowned?: boolean;
   monstrous?: boolean;
+  /** On the events of its leaving the battlefield: what only the battlefield knew of it (608.2h, rules/state/lastKnown.ts). */
+  was?: import('../state/lastKnown').AsItLeft;
 }
 
 /**
@@ -209,7 +213,7 @@ export function groupWords(spec: ObjectSpec | undefined): string {
   if (spec.differentNames) out.push('they must all have different names');
   if (spec.differentManaValues) out.push('they must all have different mana values');
   if (spec.totalPower) out.push(`their powers must add up to ${spec.totalPower.op === '<=' ? 'at most' : spec.totalPower.op === '>=' ? 'at least' : spec.totalPower.op} ${typeof spec.totalPower.value === 'number' ? spec.totalPower.value : 'the amount the card says'}`);
-  if (spec.differentControllers) out.push('at most one for each player');
+  if (spec.differentControllers && (spec.zone || !['any_number_target', 'up_to_target'].includes(spec.quantifier))) out.push('at most one for each player');
   if (spec.totalManaValue) out.push(`their mana values must add up to ${spec.totalManaValue.op === '<=' ? 'at most' : spec.totalManaValue.op === '>=' ? 'at least' : spec.totalManaValue.op} ${typeof spec.totalManaValue.value === 'number' ? spec.totalManaValue.value : 'the amount the card says'}`);
   return out.join('; ');
 }
@@ -285,7 +289,7 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
   for (const [want, kind] of [[true, spec.ofChosen], [false, spec.notOfChosen]] as const) {
     if (!kind) continue;
     const chosen = chosenFor(p)?.[kind];
-    if (chosen === undefined) return null; // nothing chosen (yet): the players judge
+    if (chosen === undefined) return dunno(`the chosen ${kind.replace(/_/g, ' ')}`); // nothing chosen (yet): the players judge
     const CODES: Record<string, string> = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
     // Several values when each player chose one ("a type chosen this way"): any of them.
     const values = chosen.split('|');
@@ -343,7 +347,7 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
     if (i === 'goaded' || i === 'suspected' || i === 'renowned' || i === 'monstrous') { if (!obj[i]) return false; continue; }
     // "enchanted" / "equipped": an Aura / Equipment is attached to it (301.5, 303.4).
     if (i === 'enchanted' || i === 'equipped') {
-      const on = attachedTo(obj.iid);
+      const on = obj.was ? obj.was.wearing ?? [] : obj.attachedLines ?? attachedTo(obj.iid); // (603.10a: as it left)
       if (on === null) return dunno(`whether it is ${i}`);
       if (!on.some((t) => hasType(t, i === 'enchanted' ? 'aura' : 'equipment'))) return false;
       continue;
@@ -445,7 +449,7 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
     if (!spec.manaCostIn.includes(obj.manaCost)) return false;
   }
   if (spec.attachedWith) {
-    const on = attachedTo(obj.iid);
+    const on = obj.was ? obj.was.wearing ?? [] : obj.attachedLines ?? attachedTo(obj.iid);
     if (on === null) return dunno('what is attached to it');
     const each = on.map((typeLine) => fitsObject({ ...spec.attachedWith!, quantifier: 'a', controller: undefined, noun: undefined }, { controller: obj.controller, typeLine }, { controller: p.controller }));
     if (!each.some((x) => x === true)) return each.some((x) => x === null) ? dunno('what is attached to it') : false;
@@ -490,7 +494,9 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
 /** Type lines of the permanents attached to `iid` on the table the engine holds (Auras, Equipment); null when it can't see. */
 function attachedTo(iid: string | undefined): string[] | null {
   const t = choiceTable;
-  if (!t || !iid || !t.cards[iid]) return null;
+  return t && iid && t.cards[iid] ? attachmentLines(t, iid) : null;
+}
+export function attachmentLines(t: TableState, iid: string): string[] {
   const out: string[] = [];
   for (const p of t.players) for (const x of p.zones.battlefield) {
     const c = t.cards[x];
@@ -537,7 +543,7 @@ export function objInfo(
     // 202.3: the number the card data gives, else worked out from its mana cost; left out when neither is known (never 0 by default).
     ...(c.faceDown ? { manaValue: 0 } : room ? { manaValue: room.manaValue } : backValue !== null ? { manaValue: backValue } : value !== undefined ? { manaValue: value } : {}),
     ...(c.faceDown ? {} : room ? { hasXInCost: false, manaCost: room.manaCost } : back ? { hasXInCost: false, manaCost: (isModalDfc(d) ? backCost : null) ?? '' } : { hasXInCost: /\{X\}/.test(cardFront(d).manaCost ?? ''), manaCost: cardFront(d).manaCost ?? '' }),
-    ...(c.isToken && c.chosen?.createdWith ? { createdWith: c.chosen.createdWith } : {}),
+    ...(c.isToken && c.chosen?.createdWith ? { createdWith: c.chosen.makerLeft ?? c.chosen.createdWith } : {}),
     // "cards exiled with this": the engine notes the exiling permanent on the card while it stays in exile.
     ...(c.chosen?.exiledWith ? { exiledWith: [c.chosen.exiledWith] } : {}),
     ...(extra.pt ? { power: extra.pt.power, toughness: extra.pt.toughness } : {}),

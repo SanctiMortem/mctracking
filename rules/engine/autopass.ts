@@ -19,6 +19,7 @@ import { loyaltyAnyTime } from './timing';
 import type { SeatId } from '@/game/types';
 import type { Ability, CardBehaviour } from '../behaviour/types';
 import { hasFlash } from './timing';
+import { abilitiesNow } from './abilitiesNow';
 import { altCosts } from './altCosts';
 import { charsFor, summoningSick } from './characteristics';
 import { activatesAsThoughHaste, cantTurnFaceUp, exiledWithGrant, mayPlayFrom, mayPlayNow } from './restrictions';
@@ -27,6 +28,7 @@ import { costTotal, parseCost, poolTotal, type ManaPool } from './mana';
 import type { BehaviourOf, EngineView } from './run';
 import { spellCost } from './costs';
 import { liveStatics } from './statics';
+import { isPrepared, prepareSpellOf } from './prepared';
 
 const FROM_HAND = new Set(['cycling', 'channel', 'ninjutsu', 'commander ninjutsu', 'sneak', 'forecast', 'transfigure', 'bloodrush', 'plainscycling', 'islandcycling', 'swampcycling', 'mountaincycling', 'forestcycling', 'landcycling', 'basic landcycling', 'typecycling', 'wizardcycling', 'slivercycling']);
 const FROM_GRAVEYARD = new Set(['flashback', 'jump-start', 'retrace', 'aftermath', 'scavenge', 'embalm', 'eternalize', 'encore', 'unearth', 'escape', 'disturb', 'beam me up']);
@@ -37,6 +39,10 @@ const unreadActivated = (a: Ability) => a.kind === 'unparsed' && /^[^"“]*?:\s/
 function abilitiesOf(b: CardBehaviour | null, face: number): Ability[] {
   return b?.faces[face]?.abilities ?? b?.faces[0]?.abilities ?? [];
 }
+
+/** A way to cast this graveyard card that something gave it (702.138a escape, 702.34a flashback, 702.81a retrace …), or a permission to. */
+const castFromYard = (view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string): boolean =>
+  altCosts(view, behaviourOf, seat, iid).some((a) => FROM_GRAVEYARD.has(a.alt)) || mayPlayNow(view, behaviourOf).some((m) => m.seat === seat && m.iids.includes(iid));
 
 /**
  * `publicOnly`: only what every player can see (the table, graveyards, command zones): the hand is not
@@ -63,8 +69,7 @@ export function canAct(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId,
     // Commanders in the command zone count only for instant speed (above).
   }
   for (const iid of me.zones.graveyard) {
-    // (Retrace a permanent or an emblem gives to instant cards there, 702.81a.)
-    if (/\bInstant\b/.test(front(iid)) && altCosts(view, behaviourOf, seat, iid).some((a) => a.alt === 'retrace')) return true;
+    if (/\bInstant\b/.test(front(iid)) && castFromYard(view, behaviourOf, seat, iid)) return true;
     const abilities = abilitiesOf(bOf(iid), 0);
     if (abilities.some((a) => (a.kind === 'keyword' && FROM_GRAVEYARD.has(a.name.toLowerCase())) || (a.kind === 'activated' && a.zone === 'graveyard' && a.timing !== 'sorcery'))) return true;
   }
@@ -85,10 +90,11 @@ export function canAct(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId,
     for (const iid of p.zones.battlefield) {
       const c = table.cards[iid];
       if (!c || c.controller !== seat) continue;
+      // 723.3c: prepared, with an instant to cast.
+      if (isPrepared(c) && !c.faceDown && /^Instant\b/.test(prepareSpellOf(table.defs[c.copyOf ?? c.defId])?.typeLine ?? '')) return true;
       // 116.2b, 702.37e: a face-down permanent with a way to be turned face up.
       if (c.faceDown && faceUpCost(table, behaviourOf, iid, view.overlay.castOf?.[iid]?.faceDown) && !cantTurnFaceUp(view, behaviourOf, iid)) return true;
-      if (c.faceDown) continue; // 708.2: it has no abilities while face down
-      for (const a of abilitiesOf(bOf(iid), c.faceIndex)) {
+      for (const { ability: a } of abilitiesNow(view, behaviourOf, iid)) {
         if (unreadActivated(a)) return true;
         if (a.kind !== 'activated' || a.isManaAbility || a.timing === 'sorcery') continue;
         if ((a.zone ?? 'battlefield') !== 'battlefield') continue;
@@ -121,7 +127,7 @@ export function canRespond(view: EngineView, behaviourOf: BehaviourOf, seat: Sea
   const me = table.players[seat];
   if (!me || me.lost) return false;
   const bOf = (iid: string) => { const c = table.cards[iid]; return c ? behaviourOf(c.copyOf ?? c.defId) : null; };
-  const mine = table.players.flatMap((p) => p.zones.battlefield).filter((i) => table.cards[i]?.controller === seat && !table.cards[i].faceDown);
+  const mine = table.players.flatMap((p) => p.zones.battlefield).filter((i) => table.cards[i]?.controller === seat);
   let charsMemo: ReturnType<typeof charsFor> | null = null;
   const chars = () => (charsMemo ??= charsFor(view, behaviourOf));
   let bound: number | null = null;
@@ -132,7 +138,7 @@ export function canRespond(view: EngineView, behaviourOf: BehaviourOf, seat: Sea
       const c = table.cards[i];
       if (c.tapped) continue;
       let most = 0;
-      for (const a of abilitiesOf(bOf(i), c.faceIndex)) if (a.kind === 'activated' && a.isManaAbility) for (const e of a.effects) if (e.kind === 'add_mana') most = Math.max(most, typeof e.amount === 'number' ? e.amount : e.amount !== undefined ? 9 : e.choice ? 1 : Math.max(1, e.produces.reduce((n, p) => n + (p.match(/\{/g)?.length ?? 0), 0)));
+      for (const { ability: a } of abilitiesNow(view, behaviourOf, i)) if (a.kind === 'activated' && a.isManaAbility) for (const e of a.effects) if (e.kind === 'add_mana') most = Math.max(most, typeof e.amount === 'number' ? e.amount : e.amount !== undefined ? 9 : e.choice ? 1 : Math.max(1, e.produces.reduce((n, p) => n + (p.match(/\{/g)?.length ?? 0), 0)));
       // (A land whose mana is given by something else, "lands you control have …".)
       bound += most || (/\bLand\b/.test(chars()(i)?.typeLine ?? '') ? 1 : 0);
     }
@@ -150,13 +156,13 @@ export function canRespond(view: EngineView, behaviourOf: BehaviourOf, seat: Sea
     return abilitiesOf(bOf(iid), 0).some((a) => (a.kind === 'static' && a.zone === 'stack') || (a.kind === 'keyword' && CHEAPER.has(a.name.toLowerCase())));
   };
   for (const iid of [...me.zones.hand, ...me.zones.command]) if (table.cards[iid] && quick(iid) && payable(iid)) return true;
-  for (const iid of me.zones.graveyard) if (/\bInstant\b/.test(front(iid)) && (abilitiesOf(bOf(iid), 0).some((a) => a.kind === 'keyword' && FROM_GRAVEYARD.has(a.name.toLowerCase())) || altCosts(view, behaviourOf, seat, iid).some((a) => a.alt === 'retrace'))) return true;
+  for (const iid of me.zones.graveyard) if (/\bInstant\b/.test(front(iid)) && (abilitiesOf(bOf(iid), 0).some((a) => a.kind === 'keyword' && FROM_GRAVEYARD.has(a.name.toLowerCase())) || castFromYard(view, behaviourOf, seat, iid))) return true;
   for (const p of table.players) for (const iid of p.zones.exile) if (table.cards[iid] && (mayPlayNow(view, behaviourOf).some((m) => m.seat === seat && m.iids.includes(iid)) || !!exiledWithGrant(view, behaviourOf, seat, iid)) && quick(iid)) return true;
   const top = me.zones.library[0];
   if (top && table.cards[top] && mayPlayFrom(view, behaviourOf, seat, top, 'cast') && quick(top)) return true;
   for (const iid of mine) {
     const c = table.cards[iid];
-    for (const a of abilitiesOf(bOf(iid), c.faceIndex)) {
+    for (const { ability: a } of abilitiesNow(view, behaviourOf, iid)) {
       if (a.kind !== 'activated' || a.timing === 'sorcery' || (a.zone ?? 'battlefield') !== 'battlefield') continue;
       const taps = a.costs.some((x) => x.kind === 'tap');
       if (taps && c.tapped) continue;
