@@ -2450,6 +2450,7 @@
       "manaSpent": "How much mana did you spend to cast {{card}}?",
       "bargain": "Bargain {{card}}? Sacrifice an artifact, enchantment or token",
       "gift": "{{card}} — promise which opponent the gift?",
+      "giftOf": "{{card}} — promise which opponent the gift? If you do, {{do}}",
       "whichMana": "{{card}} — add which mana?",
       "keepMana": "{{card}} — keep which mana floating?",
       "colourFor": "{{card}}, choose a colour",

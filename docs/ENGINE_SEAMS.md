@@ -274,6 +274,27 @@ Twelve faults, 5 of them wrong results. Each repair is a rule for every card; wh
 
 The class "facts asked" was called closed. The check that closes it only sees what a scene plays: it found R8a-220 the moment a round drew it, not before.
 
+### What got past: the residue of rounds 7 to 9, by class (27 December)
+
+Every wrong result of the three rounds (13), and what the answer key found that no judge did (7: R7b-175, which is one of the 13, R9-186, R9-217, R10-043.5, R8a-220, R8c-182, R9-072), laid beside the sweep that should have caught it.
+They come down to three mistakes, and each runs across several classes. That is why sweeping class by class went past them.
+
+| The mistake | Items | Why the sweep missed it | What stops it now |
+|---|---|---|---|
+| **One resolution read as a whole, at its end.** Each instruction is done before the next is looked at (608.2c) | triggers R7c-103, R7c-056, R8a-127 · resolution R7b-048, R8b-109, R9-186, R9-217, R10-043.5 | The sweeps looked at each instruction by itself, and by itself each was right. The mistake is between two of them | Swept again for everything handed over until after the resolution (casts, mana, triggers, shuffles, returns, spells leaving the stack). **Four more of it found and repaired**, below. The replay library, the matrix and the order check of the answer key play them |
+| **The same question answered in several places.** One place knows less than the others | costs R8a-212 · structure R9-113 · printed R7a-050, R8c-024 · replacement R8b-109 · structure R9-028 · lastknown R9-116 | A sweep that repairs the places it finds leaves the next one to be written wrong | One function per question: can it be countered, does this spell fit, what a search puts onto the battlefield, which cards are spells on the stack. Where one exists, a test on the source refuses a second |
+| **A choice left out, or asked without what it turns on.** | choices R7b-175, R8a-011, R8c-182 · structure R9-138, R9-072 · facts asked R8a-220 | Slots and words were read from the instructions the engine carries out; those left to the players had none | Every question of 537 scenes, 3,061 matrix plays and the three rounds listed by its words: **no question inside a resolution leaves out what follows from it** (`watch.unsaid`, none in all of them). Outside a resolution one kind did, the promise of a gift: it says now what they get (702.174) |
+| Hidden information | R9-167 | No check compared what two seats are sent | `docs/ENGINE_SECRETS.md`: every private decision, by construction |
+
+**Found by the second sweep** (tests in `orderWithin.test.ts`):
+
+| The rule that is right now | What it did | |
+|---|---|---|
+| "Until this leaves the battlefield" ends at once: the card is back before the next instruction (610.3b) | "Destroy target enchantment. You gain 1 life for each creature you control" didn't count the creature that came back | wrong result |
+| A spell returned to the hand it was cast from is a card in that hand for the next instruction (608.2c) | It was still counted as on the stack: no card moves on the table then | wrong result |
+| Which cards are spells on the stack is one question, `onStackCards`, without those that left it in this resolution (601.2a) | Six places had their own answer, and three forgot the ones that had left | wrong result |
+| A spell that ends with a shuffle goes to the graveyard after it (608.2n) | The log put the spell first | text |
+
 ### The two newest decks, by cause (tests in `newDeckFaults.test.ts`; the scenes are files 11 to 18)
 
 194 scenes for the 125 cards only the Seven of Nine and Daredevil decks have (1,088 facts, every one written before play with the official rulings; a second judge, who saw only the questions, gave the same answer to 1,087). First play: 162 of 194 as expected. Of the other 32, 27 were the script's way of paying or answering (one of them, S-ND2-24, hid a fault that showed once it was mended), two were an expectation of ours with a sum wrong (see below), one is a card left by hand (S-ND8-21), and two were faults: the first three rows here. Two fresh judges then read all 194 transcripts for what the checks can't see and found the other three.

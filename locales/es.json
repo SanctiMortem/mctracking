@@ -2450,6 +2450,7 @@
       "manaSpent": "¿Cuánto maná gastaste para lanzar {{card}}?",
       "bargain": "¿Pagar bargain en {{card}}? Sacrifica un artefacto, un encantamiento o una ficha",
       "gift": "{{card}}: ¿a qué oponente le prometes el regalo (gift)?",
+      "giftOf": "{{card}}: ¿a qué oponente le prometes el regalo (gift)? Si lo haces, {{do}}",
       "whichMana": "{{card}}: ¿qué maná agregas?",
       "keepMana": "{{card}}: ¿qué maná conservas sin gastar?",
       "colourFor": "{{card}}: elige un color",

@@ -3102,7 +3102,9 @@ class Live {
     // 702.174a: gift — "you may choose an opponent" as it's cast (the gift is promised); said on the spell either way.
     if (hasKeyword('gift') && cast.gift === undefined) {
       const opps = opponentsOf(this.table, seat).filter((x) => x !== GOLDFISH);
-      const a = opps.length ? (this.choose({ kind: 'choose_objects', seat, among: opps.map((x) => `p${x}`), min: 0, max: 1, none: 'No gift', text: `${who}: ${def.name} — promise which opponent the gift? (702.174a)`, ask: askKey('gift', { card: def.name }) }) as string[]) : [];
+      // (What the promise costs them is what the choice turns on: 702.174d-i.)
+      const giftIs = this.giftEffects(iid), giftSays = giftIs ? effectsWords(giftIs) : '';
+      const a = opps.length ? (this.choose({ kind: 'choose_objects', seat, among: opps.map((x) => `p${x}`), min: 0, max: 1, none: 'No gift', text: `${who}: ${def.name} — promise which opponent the gift? (702.174a)${giftSays ? ` If you do, ${giftSays}` : ''}`, ask: giftSays ? askKey('giftOf', { card: def.name, do: doing(giftIs!, {}, undefined, giftSays) }) : askKey('gift', { card: def.name }) }) as string[]) : [];
       const n = a.length ? Number((a[0] ?? '').slice(1)) : NaN;
       cast.gift = opps.includes(n) ? n : null;
     }
@@ -4840,7 +4842,7 @@ class Live {
       // (Whether the engine's own count covers it stays with the asked player: it could tell the others about a hand.)
       const { cover: _c, ...pay } = q.kind === 'pay' && q.mana ? q.mana : ({} as ManaAsk);
       void _c;
-      this.ask({ kind: 'resolve', seat: q.seat, itemId: top.id, answers, ...(this.rolled.length ? { rolls: this.rolled } : {}), text: q.text, ...(q.ask ? { ask: q.ask } : {}), ...(giftHeld.length ? { held: giftHeld } : {}), ...(pay.cost !== undefined ? { pay } : {}), ...(this.unchecked.length ? { unchecked: this.unchecked } : {}) }, q);
+      this.ask({ kind: 'resolve', seat: q.seat, itemId: top.id, answers, ...(this.rolled.length ? { rolls: this.rolled } : {}), text: q.quiet?.text ?? q.text, ...(q.quiet ? { ask: q.quiet.ask } : q.ask ? { ask: q.ask } : {}), ...(giftHeld.length ? { held: giftHeld } : {}), ...(pay.cost !== undefined ? { pay } : {}), ...(this.unchecked.length ? { unchecked: this.unchecked } : {}) }, q);
       return false;
     }
     this.note(...(r.notes ?? []));
@@ -6536,7 +6538,7 @@ function unknownTold(table: TableState, seat: SeatId, q: Question | undefined, a
  * (unless it already says so, or is only telling them what the engine did or what to check).
  */
 export function asInstruction(note: string): string {
-  if (/by hand|check|the engine |if you want|decides|\?$|more than one target|limits on|a different cost|it stays on the stack$|can't win the game \(|stays where it is \(400\.4a\)$|nothing is exchanged: |isn't cast: |searches only the top \d+ cards|can't search libraries|looked at the top (card|\d+ cards); nothing there could be put| and found (no|only \d+) | leaves the stack and returns to /i.test(note)) return note;
+  if (/by hand|check|the engine |if you want|decides|\?$|more than one target|limits on|a different cost|it stays on the stack$|can't win the game \(|stays where it is \(400\.4a\)$|nothing is exchanged: |isn't cast: |searches only the top \d+ cards|can't search libraries|looked at the top (card|\d+ cards) and put nothing | and found (no|only \d+) | leaves the stack and returns to /i.test(note)) return note;
   return `${note} — do it by hand`;
 }
 

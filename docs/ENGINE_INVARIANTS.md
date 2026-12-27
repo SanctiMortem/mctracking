@@ -68,6 +68,10 @@ For rounds 1 to 4 the last column is by reasoning. For round 5 it is measured: t
 | **who controls it counts** | A borrowed permanent may be anybody's card | 109.5, 108.4 | R4-192 in part |
 | **hidden stays hidden** | No seat is sent what it may not know | 400.2, 701.20a, 708.5 | none (the stability gate's, now everywhere) |
 | **the order of a library stays secret** | Cards arranged for the top or the bottom of a library the other way round: every other seat, and a spectator, is sent the same log, events and table, to the letter | 401.4, 400.2 | R9-167 (built for it; the check above looks at names, and here only their order was secret). Tests with the fault planted: `libraryOrder.test.ts` |
+| **a private choice stays private** | Another card chosen among those a player can't see, or another secret number: that player is sent the same, unless the card itself is shown | 400.2, 701.20a, 701.23e | see `docs/ENGINE_SECRETS.md` |
+| **what lies hidden changes nothing for the others** | A library in another order or of other cards, another hand, another card face down: the step comes out the same for everybody else | 400.2, 401.2, 402.3 | see `docs/ENGINE_SECRETS.md` |
+| **chance nobody sees is told to nobody** | Other random numbers for a shuffle or a random bottom: everybody who sees nothing of it is sent the same | 701.24a | see `docs/ENGINE_SECRETS.md` |
+| **nothing is said beside a hidden card** | No name, cost, colour, value or kind stands beside the id of a card the viewer can't see | 708.2, 406.3 | see `docs/ENGINE_SECRETS.md` |
 | **an order that matters is asked** | Triggers stacked without asking come out the same either way round | 603.3b | R1-003, 038, 075, 191, R2-140, 193, R3-176, R4-194 |
 | **the layout doesn't choose** | The battlefield laid out the other way round gives the same result | 608.2d, 616.1, 101.4 | R1-035, R4-204 in part |
 | **a question means what it says** | Every answer offered is accepted, limits can be met, no two choices read alike, a yes changes something, what was drawn, milled or revealed is shown with it | 608.2c-d, 601.2c, 121.2 | R1-079, 130, 137, 158, R3-165, 198; R5-057, 059, 079, 081, 212 |

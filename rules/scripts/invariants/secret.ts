@@ -150,6 +150,9 @@ export const choiceSecret: Check = {
       if (!hid.size && !secret) continue;
       for (const o of others(q, a.answer, (x) => hid.has(x))) {
         one ??= play(t, a, s.behaviourOf);
+        // (A number chosen in secret is no secret once everybody has chosen: they are revealed together, and what follows is seen.)
+        const still = snapshotOf(one.tables[one.tables.length - 1]);
+        if (secret && !(still?.pending && (still.private[String(still.pending.seat)]?.question as { secret?: boolean } | undefined)?.secret)) continue;
         const two = play(t, { ...a, answer: o.answer }, s.behaviourOf), changed = new Set(o.changed);
         if (one.error || two.error || shownTo(one, v, changed) || shownTo(two, v, changed)) continue;
         if (!compare(one, two, v, `${q.kind} ${(q.ask as { key?: string } | undefined)?.key ?? ''}`.trim(), say, `with ${o.changed.map((x) => nameIn(t, x)).join(' and ') || 'the other number'} the other way`, { ids: changed, b: s.behaviourOf })) return;
@@ -185,7 +188,9 @@ export const placeSecret: Check = {
       const order = (list: string[], turn: string[]) => { const at = new Set(turn), to = [...turn].reverse(); let k = 0; return list.map((x) => (at.has(x) ? to[k++] : x)); };
       if (lib.length > 1) {
         tries.push(['the library in another order', withZone(t, p.seat, { library: order(p.zones.library, lib) }), lib]);
-        tries.push(['a library of other cards', { ...t, defs: { ...t.defs, [id]: { ...BLANK, id } }, cards: { ...t.cards, ...Object.fromEntries(lib.map((x) => [x, { ...t.cards[x], defId: id }])) } }, lib]);
+        // (An answer that is a place in a list: creature types are listed with those of the player's own deck first, so the same place is another word.)
+        const byPlace = a.kind === 'answer' && [a.answer, ...((s.was?.pending as { answers?: unknown[] } | null)?.answers ?? [])].some((x) => typeof x === 'number');
+        if (!byPlace) tries.push(['a library of other cards', { ...t, defs: { ...t.defs, [id]: { ...BLANK, id } }, cards: { ...t.cards, ...Object.fromEntries(lib.map((x) => [x, { ...t.cards[x], defId: id }])) } }, lib]);
       }
       if (hand.length && lib.length >= hand.length) {
         const from = lib.slice(-hand.length), put = new Map([...hand.map((x, k): [string, string] => [x, from[k]]), ...hand.map((x, k): [string, string] => [from[k], x])]);
@@ -217,7 +222,8 @@ export const chanceSecret: Check = {
     if (one.error || two.error) return;
     const lies = (p: Played) => JSON.stringify(p.events.filter((e) => e.type !== 'rules').map((e) => ('order' in e ? { ...e, order: [] } : e.type === 'move' && e.random ? { ...e, iids: [...e.iids].sort() } : e)));
     if (JSON.stringify(one.events) === JSON.stringify(two.events) || lies(one) !== lies(two)) return;
-    const own = (p: Played, v: Viewer) => (v === null ? '' : JSON.stringify([p.tables[p.tables.length - 1].players[v].zones.hand, viewFor(p.tables[p.tables.length - 1], v).players[v].zones.library]));
+    // (A library played with its top card revealed, 401.5: another shuffle turns another card up, and that is seen.)
+    const own = (p: Played, v: Viewer) => { const now = p.tables[p.tables.length - 1], view = viewFor(now, v); return JSON.stringify([v === null ? [] : now.players[v].zones.hand, now.players.map((q) => q.zones.library.map((x, k) => (view.cards[x] ? `${k} ${x}` : '')).filter(Boolean))]); };
     for (const v of viewers(t)) if (own(one, v) === own(two, v) && !compare(one, two, v, 'chance', say, 'with other random numbers')) return;
   },
 };
@@ -237,7 +243,7 @@ export const maskedValues: Check = {
         const walk = (x: unknown) => {
           if (!x || typeof x !== 'object') return;
           const o = x as Record<string, unknown>, iid = o.iid;
-          if (typeof iid === 'string' && t.cards[iid]?.faceDown && !sees(t, viewNow, iid)) for (const k of TELLS) if (!blank(k, o[k]) && o[k] !== 'Face-down spell') found.push({ iid, what: `${String(o.kind ?? '')} ${k} ${JSON.stringify(o[k])}` });
+          if (typeof iid === 'string' && t.cards[iid]?.faceDown && !sees(t, viewNow, iid)) for (const k of TELLS) if (!blank(k, o[k]) && !/^Face-down (spell|creature|card)\b/.test(String(o[k]))) found.push({ iid, what: `${String(o.kind ?? '')} ${k} ${JSON.stringify(o[k])}` });
           for (const y of Object.values(o)) walk(y);
         };
         const viewNow = viewFor(t, v);
