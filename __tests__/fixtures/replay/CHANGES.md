@@ -2928,3 +2928,98 @@ Read one by one (27 December): where "the table came out different" it is the wo
   - turn 18, main1, line 172 (pass, seat 3): something out of sight came out different: rules.stack.history.19.item.context.spell.manaSpent; back on course at line 172
 - liveZonesCascade-1 (liveZonesCascade: cascade at a table with several seats a chain: the card cast by cascade has cascade and cascades again, each with its own limit; cast triggers see each cast): 1 difference; the recorded actions still stand
   - turn 1, main1, line 25 (pass, seat 1): something out of sight came out different: rules.stack.history.1.item.context.spell.manaSpent, rules.stack.history.2.item.context.spell.manaSpent, rules.stack.history.5.item.context.spell.manaSpent; back on course at line 25
+
+## 2026-12-27: 601.2g, 704.3: what a source does as it makes mana is looked at once the spell or ability is announced, so there is one look fewer while the cost is paid: the numbers that tell older from newer run lower by that one, in the same order; no table, stack or question comes out different
+
+- four-6011 (Raph & Mikey v Toph v Vihaan v Yedora): 20 differences; the recorded actions still stand
+  - turn 3, main1, line 18 (pass, seat 1): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c186.seq, rules.overlay.entered.c186.at; back on course at line 18
+  - turn 5, main1, line 29 (pass, seat 3): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c321.seq, rules.overlay.entered.c321.at; back on course at line 29
+  - turn 6, main1, line 36 (pass, seat 0): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c16.seq, rules.overlay.entered.c16.at; back on course at line 36
+- four-6015 (Tannuk v Captain Kirk v Ozai v Kolodin): 17 differences; the recorded actions still stand
+  - turn 4, main1, line 21 (pass, seat 1): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c144.seq, rules.overlay.entered.c144.at; back on course at line 21
+  - turn 6, main1, line 30 (pass, seat 3): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c374.seq, rules.overlay.entered.c374.at, rules.overlay.stamps.c374.counters.charge; back on course at line 30
+  - turn 7, main1, line 37 (pass, seat 3): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c100.seq, rules.overlay.entered.c100.at; back on course at line 37
+- four-6016 (Ozai v Kolodin v Scion of the Ur-Dragon v Beorn the Fierce): 18 differences; the recorded actions still stand
+  - turn 5, main1, line 27 (pass, seat 3): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c382.seq, rules.overlay.entered.c382.at; back on course at line 27
+  - turn 7, main1, line 38 (pass, seat 3): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c101.seq, rules.overlay.entered.c101.at; back on course at line 38
+  - turn 8, main1, line 45 (pass, seat 3): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c223.seq, rules.overlay.entered.c223.at; back on course at line 45
+- four-6018 (Hearthhull v Errant and Giada v Toph v Arcades): 15 differences; the recorded actions still stand
+  - turn 7, main1, line 33 (pass, seat 3): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c375.seq, rules.overlay.entered.c375.at, rules.overlay.entered.c319.seq, rules.overlay.entered.c319.at; back on course at line 33
+  - turn 8, main1, line 39 (pass, seat 0): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c14.seq, rules.overlay.entered.c14.at; back on course at line 39
+  - turn 9, main1, line 46 (pass, seat 1): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c131.seq, rules.overlay.entered.c131.at; back on course at line 46
+- four-6022 (Kaalia of the Vast v Fynn v Skullbriar v Captain Kirk): 21 differences; the recorded actions still stand
+  - turn 3, main1, line 19 (pass, seat 1): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c160.seq, rules.overlay.entered.c160.at; back on course at line 19
+  - turn 6, main1, line 34 (answer, seat 0): something out of sight came out different: rules.overlay.seq; back on course at line 34
+  - turn 7, main1, line 46 (pass, seat 0): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c101.seq, rules.overlay.entered.c101.at; back on course at line 46
+- four-6023 (Galadriel v Tannuk v Captain Howler v Kolodin): 19 differences; the recorded actions still stand
+  - turn 6, main1, line 42 (pass, seat 1): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c64.seq, rules.overlay.entered.c64.at; back on course at line 42
+  - turn 8, main1, line 54 (pass, seat 1): something out of sight came out different: rules.overlay.seq, rules.overlay.memory.last.events.5.obj.was.entered.seq; back on course at line 54
+  - turn 9, main1, line 59 (pass, seat 3): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c331.seq, rules.overlay.entered.c331.at; back on course at line 59
+- judgesZones-9 (judgesZones: zones-03 (400.7, 113.7a, 610.3b): the source of an ability on the stack came back as a new object zones-03: a "when this dies, return it to hand" trigger does not take the permanent undying brought back): 1 difference; the recorded actions still stand
+  - turn 4, main1, line 26 (pass, seat 0): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c11.seq, rules.overlay.entered.c11.at; back on course at line 26
+- liveRound3CardsB-9 (liveRound3CardsB: "the next face-down creature spell you cast this turn costs {3} less"; face-up triggers twice a face-up spell does not use it): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 6 (cast, seat 0): something out of sight came out different: rules.overlay.seq; back on course at line 6
+- liveNight2Rooms-3 (liveNight2Rooms: fully unlocking a Room (709.5i) entering with one door unlocked is not fully unlocking; unlocking the second door is, once): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 8 (pass, seat 1): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c1.seq, rules.overlay.entered.c1.at; back on course at line 8
+- liveNight2Rooms-6 (liveNight2Rooms: unlock costs that cost less (709.5e) an opponent's doesn't help): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 6 (unlock, seat 0): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c1.seq, rules.overlay.entered.c1.at; back on course at line 6
+- two-5002 (Errant and Giada v Arcades): 12 differences; the recorded actions still stand
+  - turn 4, main1, line 22 (pass, seat 1): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c192.seq, rules.overlay.entered.c192.at; back on course at line 22
+  - turn 6, main1, line 37 (pass, seat 0): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c114.seq, rules.overlay.entered.c114.at; back on course at line 37
+  - turn 7, main1, line 42 (pass, seat 0): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c1.seq, rules.overlay.entered.c1.at; back on course at line 42
+- two-5004 (Toph v Goro-Goro and Satoru): 11 differences; the recorded actions still stand
+  - turn 2, main1, line 12 (pass, seat 0): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c64.seq, rules.overlay.entered.c64.at; back on course at line 12
+  - turn 5, main1, line 28 (pass, seat 0): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c120.seq, rules.overlay.entered.c120.at; back on course at line 28
+  - turn 6, main1, line 34 (pass, seat 0): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c28.seq, rules.overlay.entered.c28.at; back on course at line 34
+- two-5012 (Kitt Kanto v Kaalia of the Vast): 12 differences; the recorded actions still stand
+  - turn 2, main1, line 14 (pass, seat 0): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c10.seq, rules.overlay.entered.c10.at; back on course at line 14
+  - turn 4, main1, line 24 (pass, seat 0): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c43.seq, rules.overlay.entered.c43.at; back on course at line 24
+  - turn 5, main1, line 33 (pass, seat 0): something out of sight came out different: rules.overlay.seq; back on course at line 33
+- two-5017 (Kambal v Skullbriar): 17 differences; the recorded actions still stand
+  - turn 3, main1, line 15 (pass, seat 0): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c15.seq, rules.overlay.entered.c15.at; back on course at line 15
+  - turn 4, main1, line 21 (pass, seat 1): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c101.seq, rules.overlay.entered.c101.at; back on course at line 21
+  - turn 5, main1, line 30 (pass, seat 0): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c7.seq, rules.overlay.entered.c7.at, rules.overlay.entered.c201.seq, rules.overlay.entered.c201.at; back on course at line 30
+- two-5018 (Ingris Stingerquill v Skullbriar): 13 differences; the recorded actions still stand
+  - turn 4, main1, line 21 (pass, seat 1): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c101.seq, rules.overlay.entered.c101.at; back on course at line 21
+  - turn 5, main1, line 28 (pass, seat 0): something out of sight came out different: rules.overlay.seq; back on course at line 28
+  - turn 6, main1, line 33 (pass, seat 1): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c108.seq, rules.overlay.entered.c108.at; back on course at line 33
+- two-5019 (Fynn v Tannuk): 10 differences; the recorded actions still stand
+  - turn 2, main1, line 13 (pass, seat 0): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c78.seq, rules.overlay.entered.c78.at, rules.overlay.entered.c55.seq, rules.overlay.entered.c55.at; back on course at line 13
+  - turn 4, main1, line 22 (pass, seat 0): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c1.seq, rules.overlay.entered.c1.at; back on course at line 22
+  - turn 5, main1, line 31 (pass, seat 0): something out of sight came out different: rules.overlay.seq; back on course at line 31
+- two-5020 (Galadriel v Atla Palani): 15 differences; the recorded actions still stand
+  - turn 5, main1, line 25 (pass, seat 1): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c153.seq, rules.overlay.entered.c153.at; back on course at line 25
+  - turn 7, main1, line 37 (pass, seat 1): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c129.seq, rules.overlay.entered.c129.at; back on course at line 37
+  - turn 8, main1, line 44 (pass, seat 1): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c60.seq, rules.overlay.entered.c60.at; back on course at line 44
+- two-5021 (Skullbriar v Captain Kirk): 8 differences; the recorded actions still stand
+  - turn 4, main1, line 20 (pass, seat 0): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c1.seq, rules.overlay.entered.c1.at; back on course at line 20
+  - turn 5, main1, line 30 (pass, seat 1): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c105.seq, rules.overlay.entered.c105.at; back on course at line 30
+  - turn 6, main1, line 39 (pass, seat 0): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c2.seq, rules.overlay.entered.c2.at, rules.overlay.stamps.c1.counters.lifelink; back on course at line 39
+- two-5026 (Captain Howler v Esika): 9 differences; the recorded actions still stand
+  - turn 4, main1, line 24 (pass, seat 0): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c26.seq, rules.overlay.entered.c26.at; back on course at line 24
+  - turn 6, main1, line 41 (pass, seat 1): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c19.seq, rules.overlay.entered.c19.at; back on course at line 41
+  - turn 7, main1, line 47 (pass, seat 1): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c141.seq, rules.overlay.entered.c141.at; back on course at line 47
+- two-5031 (Scion of the Ur-Dragon v Hearthhull): 13 differences; the recorded actions still stand
+  - turn 4, main1, line 22 (pass, seat 0): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c133.seq, rules.overlay.entered.c133.at; back on course at line 22
+  - turn 5, main1, line 32 (pass, seat 1): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c6.seq, rules.overlay.entered.c6.at, rules.overlay.entered.c57.seq, rules.overlay.entered.c57.at; back on course at line 32
+  - turn 6, main1, line 44 (pass, seat 0): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c182.seq, rules.overlay.entered.c182.at; back on course at line 44
+- two-5036 (Henzie "Toolbox" Torre v Ingris Stingerquill): 8 differences; the recorded actions still stand
+  - turn 4, main1, line 21 (pass, seat 1): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c164.seq, rules.overlay.entered.c164.at; back on course at line 21
+  - turn 5, main1, line 28 (pass, seat 1): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c35.seq, rules.overlay.entered.c35.at; back on course at line 28
+  - turn 6, main1, line 32 (pass, seat 1): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c101.seq, rules.overlay.entered.c101.at; back on course at line 32
+- two-5037 (Errant and Giada v Fynn): 9 differences; the recorded actions still stand
+  - turn 4, main1, line 23 (pass, seat 1): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c101.seq, rules.overlay.entered.c101.at; back on course at line 23
+  - turn 6, main1, line 34 (pass, seat 1): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c182.seq, rules.overlay.entered.c182.at; back on course at line 34
+  - turn 7, draw, line 39 (pass, seat 0): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c22.seq, rules.overlay.entered.c22.at; back on course at line 39
+- two-5038 (Marisi v Galadriel): 11 differences; the recorded actions still stand
+  - turn 2, main1, line 15 (pass, seat 1): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c186.seq, rules.overlay.entered.c186.at; back on course at line 15
+  - turn 5, main1, line 27 (pass, seat 1): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c178.seq, rules.overlay.entered.c178.at; back on course at line 27
+  - turn 6, main1, line 34 (pass, seat 1): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c193.seq, rules.overlay.entered.c193.at, rules.overlay.playerEffects.0.seq, rules.overlay.stamps.c193.counters.burden; back on course at line 34
+- two-5042 (Raph & Mikey v Atla Palani): 10 differences; the recorded actions still stand
+  - turn 5, main1, line 25 (pass, seat 0): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c116.seq, rules.overlay.entered.c116.at; back on course at line 25
+  - turn 6, main1, line 30 (pass, seat 0): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c72.seq, rules.overlay.entered.c72.at; back on course at line 30
+  - turn 7, main1, line 39 (pass, seat 1): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c101.seq, rules.overlay.entered.c101.at; back on course at line 39
+- two-5050 (Yarus v Tyvar the Bellicose): 12 differences; the recorded actions still stand
+  - turn 4, main1, line 22 (pass, seat 0): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c71.seq, rules.overlay.entered.c71.at; back on course at line 22
+  - turn 5, main1, line 26 (pass, seat 1): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c130.seq, rules.overlay.entered.c130.at; back on course at line 26
+  - turn 6, main1, line 40 (pass, seat 1): something out of sight came out different: rules.overlay.seq, rules.overlay.entered.c6.seq, rules.overlay.entered.c6.at, rules.overlay.entered.c66.seq, rules.overlay.entered.c66.at; back on course at line 40

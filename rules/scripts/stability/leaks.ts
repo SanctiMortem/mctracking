@@ -16,14 +16,27 @@ import { CREATURE_TYPES } from '@/rules/data/creatureTypes';
 import { diff, diffPaths } from '@/components/table/soloLogFormat';
 import { leakedNames } from '../judge-sim/referee';
 
-/** "Choose a creature type": the list of every type, which is no card. */
-const TYPE_WORDS = new Set(CREATURE_TYPES);
 const SECRET = 'secret-def';
 const CARD_ID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
-/** "It becomes a Forest land", "a land token that is a Plains, Island, Swamp, Mountain and Forest": rules words, no card. */
-const LAND_WORDS = /\ban? (?:Plains|Island|Swamp|Mountain|Forest)(?: lands?\b|(?:,? (?:and )?(?:Plains|Island|Swamp|Mountain|Forest)\b)+)/g;
-/** "Reveal target face-down permanent": the note is how everyone is shown the card, which stays face down. */
-const SHOWN_FACE_DOWN = /shows everyone the face-down permanent: it is (.+?) \(revealed, 701\.20a\)/g;
+/** Rules words, no card: "it becomes a Forest land", and the types of a land token. Only where the words say it is a land that has these types: "a Swamp and Island" by itself may be two cards of a hand. */
+const LAND = '(?:Plains|Island|Swamp|Mountain|Forest)';
+const LAND_WORDS = new RegExp(`\\ban? ${LAND} lands?\\b|\\bland tokens? that (?:is|are) (?:an? )?${LAND}(?:(?:, and |, | and )${LAND})*\\b`, 'g');
+/** "Choose a creature type" offers every type there is ("Vulcan" is a card too). Anything less than the whole list may be somebody's cards. */
+const everyType = (list: readonly unknown[]) => { const there = new Set(list); return list.length === CREATURE_TYPES.length && CREATURE_TYPES.every((x) => there.has(x)); };
+
+/**
+ * The face-down permanents an effect showed everyone in this step while they stay face down (701.20a, "reveal target face-down permanent").
+ * Not taken from the engine's word for it: a spell or ability with that instruction was on the stack and had the permanent as its target,
+ * and the line everyone reads names what it really is.
+ */
+export function shownFaceDown(before: TableState, after: TableState): string[] {
+  const down = before.players.flatMap((p) => p.zones.battlefield).filter((x) => before.cards[x]?.faceDown), lines = snap(after)?.recent ?? [];
+  if (!down.length || !lines.length) return [];
+  const aimed = new Set((snap(before)?.stack.items ?? []).filter((i) => reveals(i.effects)).flatMap((i) => Object.values(i.targets).flat()).flatMap((x) => ('iid' in x ? [x.iid] : [])));
+  return down.filter((x) => aimed.has(x) && lines.some((l) => l.endsWith(`the engine shows everyone the face-down permanent: it is ${before.defs[before.cards[x].defId]?.name} (revealed, 701.20a)`)));
+}
+const reveals = (x: unknown): boolean => !!x && typeof x === 'object' && (((x as { kind?: string }).kind === 'reveal' && typeof (x as { what?: unknown }).what === 'object') || Object.values(x).some(reveals));
+
 /** Steps a card named in a question has to be shown to everyone. */
 const WAIT = 12;
 const HIDDEN_ZONES = ['hand', 'library'] as const;
@@ -49,9 +62,9 @@ function pathsOf(x: unknown, id: string, path = 'rules'): string[] {
 
 /** The words of a question (not its data: "Swamp" as a land type to look for is no card). */
 function wordsIn(x: unknown, key = '', own?: Set<string>): string[] {
-  if (typeof x === 'string') return /^(text|label|title|name|why|hint|options)$/.test(key) && !(key === 'options' && (own?.has(x) || TYPE_WORDS.has(x))) ? [x] : [];
+  if (typeof x === 'string') return /^(text|label|title|name|why|hint|options)$/.test(key) && !(key === 'options' && own?.has(x)) ? [x] : [];
   if (!x || typeof x !== 'object') return [];
-  return Object.entries(x).flatMap(([k, v]) => wordsIn(v, Array.isArray(x) ? key : k, own));
+  return Object.entries(x).flatMap(([k, v]) => k === 'options' && Array.isArray(v) && everyType(v) ? [] : wordsIn(v, Array.isArray(x) ? key : k, own));
 }
 
 export class LeakCheck {
@@ -107,7 +120,7 @@ export class LeakCheck {
       mid = next;
     }
 
-    for (const x of snap(view)?.recent ?? []) for (const m of x.matchAll(SHOWN_FACE_DOWN)) known.add(m[1]);
+    for (const x of shownFaceDown(before, after)) known.add(before.defs[before.cards[x].defId].name);
     const hidden = hiddenFrom(after, view);
     // Swap.
     const cards = { ...after.cards };

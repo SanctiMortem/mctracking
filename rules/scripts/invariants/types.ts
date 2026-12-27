@@ -56,6 +56,8 @@ export interface Memory {
   byHand: boolean;
   /** What each seat has been shown (rules/scripts/stability/leaks.ts). */
   leaks?: unknown;
+  /** Cards whose face everybody has seen since they last left a hand or library. */
+  faces?: Set<string>;
   /** The table before the spell or ability now being announced. */
   start?: TableState;
   /** This combat had attackers declared (508.8). */

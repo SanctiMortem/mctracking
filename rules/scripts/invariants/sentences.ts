@@ -7,6 +7,7 @@ import type { RulesSnapshot } from '@/rules/engine/live';
 import { lastsNamed } from '@/rules/stack/durations';
 import { follows, givesOf } from '@/rules/stack/follows';
 import type { Question } from '@/rules/stack/resolve';
+import { shownFaceDown } from '../stability/leaks';
 import { byHand, nameIn, type Check, type Report, type Step } from './types';
 
 const CHOSEN = new Set(['a', 'another', 'chosen', 'any_number', 'one_or_more']);
@@ -81,7 +82,13 @@ export const faceDownNamed: Check = {
   name: 'a face-down object is named by what it is',
   asserts: 'in a question the parts to choose among that are face-down permanents carry the name the table gives them, each its own, and no line for everyone has the name of the card under one',
   rules: '708.2, 708.5',
-  run: (s, say) => {
+  // (Every step: it remembers which cards everybody has seen the face of.)
+  run: (s, say, m) => {
+    const seen = (m.faces ??= new Set());
+    for (const x of s.tables) for (const p of x.players) for (const z of ['battlefield', 'graveyard', 'exile', 'command'] as const) for (const iid of p.zones[z]) if (!x.cards[iid]?.faceDown) seen.add(iid);
+    // (In a hand or library it is a secret again, 400.2.)
+    for (const p of s.after.players) for (const z of ['hand', 'library'] as const) for (const iid of p.zones[z]) seen.delete(iid);
+    for (const x of shownFaceDown(s.before, s.after)) seen.add(x);
     const t = s.after, down = t.players.flatMap((p) => p.zones.battlefield).filter((x) => t.cards[x]?.faceDown);
     if (!down.length || !s.now) return;
     const q = s.now.pending ? s.now.private[String(s.now.pending.seat)]?.question : undefined;
@@ -93,8 +100,9 @@ export const faceDownNamed: Check = {
       const name = t.defs[t.cards[x].defId]?.name;
       // (Turned down in this step: it was read before.)
       if (!name || open.has(name) || (s.before.cards[x] && !s.before.cards[x].faceDown)) continue;
-      // (As the source of an ability it was face up, whatever became of it since. Shown to everyone on purpose: 701.40g, and the commander that left and is asked about before the table shows it, 708.9.)
-      const told = shared.find((l) => l.replace(`${name}:`, '').replace(new RegExp(`${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\((?:ability|trigger)\\)`, 'g'), '').replace(`: ${name} —`, '').includes(name) && !/\((?:701\.40g|903\.9a)\)/.test(l));
+      // (As the source of an ability it was face up, whatever became of it since: only for a card everybody saw the face of. Shown to everyone on purpose: 701.40g, 701.20a, and the commander that left and is asked about before the table shows it, 708.9.)
+      const asSource = (l: string) => (seen.has(x) ? [`${name}:`, `: ${name} —`, `${name} (ability)`, `${name} (trigger)`].reduce((w, y) => w.split(y).join(''), l) : l);
+      const told = shared.find((l) => asSource(l).includes(name) && !/\((?:701\.40g|903\.9a)\)/.test(l) && !(seen.has(x) && / \(revealed, 701\.20a\)$/.test(l)));
       if (told) say('the card under it named', `"${told}" names ${name}, which is ${faceDownName(t, x)}`);
     }
   },

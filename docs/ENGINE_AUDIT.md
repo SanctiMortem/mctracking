@@ -386,6 +386,35 @@ have run in a play that somebody **judged** (`rules/scripts/audit/reach.ts`: all
 The last line is most likely why the new decks came out worse. From round 9 on the sampler draws from this list (`rules/data/audit/unplayed.json`), which lasts for some 30 rounds of 16. It counts instructions of spells, triggers and activated abilities; static
 abilities, replacement effects and mana abilities aren't in it, nor conditions seen only one way.
 
+## The nine reports of the 300 games on 37 decks, one by one
+
+Six reports of hidden information (`leak`) and three of a general check (`invariant`), from four games on `bbd22236`. Each game was played again on that commit with the
+checker as it was, and what each seat was sent was written down with where the card lay. **None of the six is a leak.**
+
+| # | Game, step | Seat, and what it was sent | Where the card was | Why the seat may read it | What was wrong in the checker |
+|---|---|---|---|---|---|
+| 1 | 2-7072, read at 87, reported at 98 | Seat 1, in its own question about the order of its triggers: Overlord of the Hauntwoods makes a land token "that is a Plains, **Island**, Swamp, Mountain and Forest" | Two Islands in seat 1's own library | The word is a land type in the card's own effect (205.3i). It says nothing of a library | It knew "a Forest land" as rules words, not a list of types |
+| 2 | 2-7126, read at 223, reported at 234 | Seat 0, the same question about the same card | Two Islands in seat 0's own library | As 1 | As 1 |
+| 3 | 2-7090, read at 107, reported at 118 | Seat 1 (and seat 0): "Hauntwoods Shrieker: the engine shows everyone the face-down permanent: it is **Chandra's Ignition**" | Face down on seat 0's battlefield | Seat 0 activated Hauntwoods Shrieker at step 105 with that permanent as the target; its instruction is to reveal it, and a revealed card is shown to all players (701.20a). It stays face down | It counted only what the table shows, not a reveal that leaves the card face down |
+| 4 | 2-7090, read at 131, reported at 142 | The same line, second activation (step 129) | The same card | As 3, and seat 1 had been shown it 24 steps earlier | As 3 |
+| 5 | 4-8063, read at 292, reported at 303 | Seat 1, in its own question "choose a creature type" for Three Tree City: **Vulcan** is one of the options | One Vulcan in seat 0's library | The options are every creature type there is (205.3m), whatever is in the decks. Vulcan is also the name of a card | It took each option for a card name |
+| 6 | 4-8063, read at 664, reported at 675 | Seat 1, the same question for Realmwalker | The same card | As 5 | As 5 |
+| 7, 8 | 2-7090, steps 107 and 131 (general check "a face-down object is named by what it is") | The line of 3 and 4 | | As 3 | The same reveal, seen by the second checker |
+| 9 | 4-8063, step 574 (the same general check) | Everyone: "**Cankerbloom** (ability): fizzled, no legal targets" | Face down on seat 2's battlefield | Everybody saw it: cast and on the battlefield face up from step 510, sacrificed for this ability at 551, in the graveyard, and put back face down by Yedora at 555. The ability keeps its source's name (113.7a) | It allowed "Name:" and "Name — …" for a source, not "Name (ability)" |
+
+**Why 35 decks passed and 37 did not.** Not a new card or mechanic: every card above is in the 35 older decks. With two more decks the gate pairs the decks differently, so these are 300 other games, and three situations came up
+that the old games didn't have. The checker had these gaps all along. In the 35-deck games no seat happened to read such a line while the card of that name was still unseen.
+
+**The first correction was too loose, and is replaced.** In `5cf68429` I had let these lines through by their wording. Each of the three would have hidden a real leak of the same shape, and so would two exceptions that were there before:
+`secrets` skipped every line saying "the engine shows everyone the face-down permanent", and `faceDownNamed` skipped a name in front of a colon. Now:
+- land types are rules words only behind "a land token that is …" ("a Swamp and Island" by itself is reported);
+- creature types only when the options are the **whole** list, nothing missing and nothing added;
+- a face-down permanent counts as shown only if a spell or ability with a reveal instruction was on the stack with **that** permanent as its target, and the line names what it really is;
+- a face-down card may be named as the source of an ability only if everybody saw its face since it last left a hand or library.
+
+`__tests__/unit/rules/leakShapes.test.ts` plants a true leak of each shape next to the public line: 10 tests, all pass; the version of `5cf68429` fails 7 of them. Still trusted by its wording alone: the line of a manifested instant or sorcery card that is
+revealed as it would turn face up (701.40g).
+
 ## Where it is stuck, and why
 
 - **Every round finds new causes.** The 21 faults of round 4 have 14 causes, the 25 of round 3 have 18, and none is a repair of an earlier round that failed.

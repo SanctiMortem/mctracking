@@ -289,7 +289,7 @@ The class "facts asked" was called closed. The check that closes it only sees wh
 
 Expectations corrected after play, both by hand arithmetic and both agreeing with the printed costs: S-ND1-23 (0 to 1 untapped lands; the second judge had said 1 before play, and the correction missed the file) and S-ND5-16 (1 to 2; both judges had it wrong: {B} + {2} + {B}{B} is five of seven lands). Three helpers of the scene kit were wrong and are repaired: a commander the setup puts on the battlefield no longer counts as cast, "to the next turn" never goes one turn too far, and "could it be cast?" is a no when nothing on the table pays.
 
-The 300 games, played with all 37 decks, found two plays of the computer the engine refused (two targets that must share a creature type; a cost with two ways, neither payable). Both are repaired in the computer. What they reported as hidden information was public (a list of land or creature types, a card revealed on purpose, the name of an ability's source); the checkers know that now.
+The 300 games, played with all 37 decks, found two plays of the computer the engine refused (two targets that must share a creature type; a cost with two ways, neither payable). Both are repaired in the computer. Their six reports of hidden information and three of a general check are gone through one by one in `docs/ENGINE_AUDIT.md`: none is a leak.
 
 ## The matrix: every part on every base
 
