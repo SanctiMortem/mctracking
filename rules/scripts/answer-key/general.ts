@@ -102,7 +102,8 @@ export function generalOf(tr: Trace): GeneralResult {
     const memory = memories.get(s.stage) ?? freshMemory(), tables = [s.before];
     memories.set(s.stage, memory);
     // (A try that was taken back: the table is an earlier one again, and who had acted then with it.)
-    if (was !== s.before && acted.has(s.before)) memory.actor = acted.get(s.before)!;
+    // (One put right by hand after that is a table of its own: whoever holds priority there acts next.)
+    if (was && was !== s.before) { const st = snapshotOf(s.before)?.stack; memory.actor = acted.has(s.before) ? acted.get(s.before)! : st && !st.passed.length ? st.priority : memory.actor; }
     for (const e of s.events) tables.push(apply(tables[tables.length - 1], e));
     const step = stepOf({ before: s.before, action: s.action, events: s.events, after: s.after, behaviourOf: s.stage.behaviourOf, tables });
     if (byHand(s.action)) memory.byHand = true;

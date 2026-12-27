@@ -59,7 +59,7 @@ function print(o: Out): number {
   const design = items.flatMap((i) => i.facts).filter((f) => f.by_design).length;
   if (design) console.log(`  held as the app does it on purpose, not by the letter of the rule: ${design} facts`);
   if (all.unmarked) console.log(`  not looked into yet: ${pct(all.unmarked, all.checked.length)}`);
-  if (chosen.length > 1) for (const r of chosen) line(`  round ${r}`, items.filter((i) => i.id.startsWith(`R${r}-`)));
+  if (chosen.length > 1) for (const r of chosen) line(`  round ${r}`, items.filter((i) => i.id.match(/^R(\d+)/)![1] === String(r)));
   const gen = Object.entries(o.general), kinds = Object.keys(GENERAL) as General[], sum = (f: (g: GeneralResult) => number) => gen.reduce((n, [, g]) => n + f(g), 0);
   const wrong = gen.flatMap(([id, g]) => kinds.filter((k) => g.bad[k].length).map((k) => ({ id, k, what: g.bad[k] })));
   console.log(`general facts, that need no judge: ${gen.length * kinds.length}: ${gen.length * kinds.length - wrong.length} hold, ${wrong.length} FAIL (${sum((g) => g.steps)} steps, ${sum((g) => g.questions)} questions, ${sum((g) => g.notesRead)} of ${sum((g) => g.notes)} notes could be read against the table)`);

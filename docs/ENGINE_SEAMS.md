@@ -244,6 +244,7 @@ mistake was closed, not every way.
 | resolution | R7b-048 | "For each nontoken creature destroyed this way" counts those that fit, as each last was; the same for sacrificed and exiled this way (608.2h) | The tally kept a number, not the objects. It keeps the objects now |
 | resolution | R10-043.5 | What is resolving is still on the stack for a spell cast meanwhile, so it may be its target (608.2g, 608.2n) | The item was taken off before those spells were cast. They remember what they were cast within, until their targets are chosen |
 | **facts asked** (new) | R7c-162, R7c-206 | The engine never asks a player for a fact of the game | See below |
+| choices | R7b-175 (found by the key) | An instruction left to the players still has its target chosen as it goes on the stack, and the note names the one chosen (115.1, 601.2c, 602.2b) | Slots were read from instructions the engine carries out only. They are read from the words of the others too: three cards of the 2,034 records, now none without its question |
 | words | 15 items | See `docs/seams-disputes.md`, D-15 to D-22, and the audit | One cause was asked about in 36 items: the note of an earthbent land left out exile (701.66a) |
 
 **A new class: a fact asked of a player.** When a condition couldn't be worked out the engine asked "is it true that …?" of its controller, and the computer player always said no. Two causes were found and repaired: "that much" after an

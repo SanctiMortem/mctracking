@@ -142,7 +142,21 @@ const REST_GOES: Record<string, string> = { graveyard: 'goes to the graveyard', 
 /** Quantifiers whose objects are chosen as the effect happens, by a question. */
 const CHOSEN_NOW = new Set(['a', 'another', 'chosen', 'up_to', 'any_number', 'one_or_more']);
 
+/**
+ * What an instruction left to the players targets, by its words: the target is chosen as the spell or ability goes on
+ * the stack whoever carries the instruction out (115.1, 601.2c, 602.2b). An adjective this doesn't know leaves the
+ * choice wider than the words, which stand in the question.
+ */
+const LEFT_OBJECT = /\btarget (?:[\w'-]+ ){0,3}?(creature|artifact|enchantment|land|planeswalker|permanent)\b/i;
+function leftTarget(text: string): ObjectSpec | null {
+  const m = LEFT_OBJECT.exec(text);
+  if (!m || /\btarget (?:player|opponent)/i.test(text)) return null;
+  const type = m[1].toLowerCase();
+  return { quantifier: 'target', count: 1, ...(type === 'permanent' ? { noun: 'permanent' } : { types: [type] }) } as ObjectSpec;
+}
+
 function objectOf(e: Effect): ObjectSpec | null {
+  if (e.kind === 'unparsed') return leftTarget(e.text);
   if (e.kind === 'keyword_action' && e.name.toLowerCase() === 'earthbend' && !e.what) return EARTHBEND_TARGET;
   // "Create a token that's a copy of target creature" (Kiki-Jiki): the target is the copied object.
   if (e.kind === 'create_token' && e.token.copyOf) return e.token.copyOf;
@@ -183,6 +197,7 @@ function objectOf(e: Effect): ObjectSpec | null {
 }
 
 function whoOf(e: Effect): WhoLike | null {
+  if (e.kind === 'unparsed') { const m = /\btarget (player|opponent)\b(?!['’]s?\b| controls)/i.exec(e.text); return m ? `target_${m[1].toLowerCase()}` as WhoLike : null; }
   if (e.kind === 'damage' && typeof e.to === 'string') return e.to;
   // "Look at target opponent's hand": the target is whose cards they are.
   if (e.kind === 'search_player' && (e.of === 'target_player' || e.of === 'target_opponent')) return e.of;
@@ -6188,7 +6203,12 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       }
       default:
         if (e.kind === 'unparsed' && NAMES_OBJECT.test(e.text)) thatUnread = true;
-        return manual(e.kind === 'unparsed' ? e.text : `${e.kind.replace(/_/g, ' ')} — do it by hand`);
+        if (e.kind === 'unparsed') {
+          // (The one chosen, by name: whoever does it by hand needs no memory of the question.)
+          const chosen = [...item.targets[`p${i}`] ?? [], ...item.targets[`t${i}`] ?? []].map((t) => ('seat' in t ? seatName(t.seat) : 'iid' in t ? called(t.iid) : '')).filter(Boolean);
+          return manual(chosen.length ? e.text.replace(/\btarget (?:player|opponent|(?:[\w'-]+ ){0,3}?(?:creature|artifact|enchantment|land|planeswalker|permanent))\b/i, chosen.join(', ')) : e.text);
+        }
+        return manual(`${e.kind.replace(/_/g, ' ')} — do it by hand`);
     }
   }
 

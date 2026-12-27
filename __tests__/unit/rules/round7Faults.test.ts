@@ -103,3 +103,22 @@ describe('words', () => {
     expect(lines(s)).toMatch(/choose a target for Try Sting.*2 damage/); expect(lines(s)).not.toMatch(/as it is now/);
   });
 });
+
+describe('an instruction left to the players still has its target chosen as it goes on the stack (115.1, 601.2c, 602.2b)', () => {
+  const left = (text: string) => spell({ kind: 'unparsed', text });
+  it('a player: asked for, and named in what is to be done by hand', () => {
+    const s = table([['Try Reins', 'Sorcery', left('you control target player during their next turn')]], [{ hand: ['Try Reins'] }]);
+    s.choose(0, 'p2'); s.casts('Try Reins'); s.resolve(1);
+    expect(lines(s)).toMatch(/Try Reins, target which player/);
+    expect(lines(s)).toMatch(/you control Cara during their next turn/);
+  });
+  it('a creature: with none there, it can\'t be cast', () => {
+    const s = table([['Try Twist', 'Instant', left("switch target creature's power and toughness until end of turn")]], [{ hand: ['Try Twist'] }]);
+    expect(s.tries(() => s.casts('Try Twist'))).toBe(false);
+  });
+  it('words without a target ask nothing', () => {
+    const s = table([['Try Song', 'Sorcery', left('sing a song')]], [{ hand: ['Try Song'] }]);
+    s.casts('Try Song'); s.resolve(1);
+    expect(lines(s)).toMatch(/sing a song/); expect(lines(s)).not.toMatch(/choose a target/);
+  });
+});

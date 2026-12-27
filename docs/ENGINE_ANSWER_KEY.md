@@ -4,8 +4,8 @@ Every interaction judged in the audit rounds (`docs/ENGINE_AUDIT.md`), with what
 every change. How it works and how to add to it: `rules/scripts/answer-key/README.md`. The number: `npx tsx rules/scripts/answer-key/score.ts`
 (one to two minutes). The gate: `__tests__/unit/rules/answerKey*.test.ts`.
 
-**State (2026-12-27): rounds 1 to 6 are in, and 50 staged scenes (rounds 10 and 11, below). The judged rounds: 1,320 items, 7,152 facts: 7,144 hold, 8 are manual, none is a known fault: no item of the
-six rounds is wrong today. Ten were when the key was made (0.8%).**
+**State (2026-12-27): rounds 1 to 7 are in, and 50 staged scenes (rounds 10 and 11, below). The judged rounds: 1,980 items, 10,756 facts: 10,737 hold, 19 are manual, none is a known fault: no item of the
+seven rounds is wrong today. Ten were when the key of the first six was made (0.8% of them).**
 
 | Round | Items | Facts | Hold | Known faults | Manual | Items wrong today | The same key on the engine the round measured | Judged wrong then |
 |---|---|---|---|---|---|---|---|---|
@@ -15,7 +15,8 @@ six rounds is wrong today. Ten were when the key was made (0.8%).**
 | 4 | 220 | 1,192 | 1,190 | 0 | 2 | 0 | 28 (12.7%) | 21 |
 | 5 | 220 | 1,206 | 1,205 | 0 | 1 | 0 | 22 (10.0%) | 21 |
 | 6 | 220 | 1,238 | 1,237 | 0 | 1 | 0 | 16 (7.3%) | 14 |
-| **All** | **1,320** | **7,152** | **7,144** | **0** | **8** | **0** | **172 (13.0%)** | **144** |
+| 7 | 660 | 3,604 | 3,593 | 0 | 11 | 0 | 59 (8.9%) | 59 |
+| **All** | **1,980** | **10,756** | **10,737** | **0** | **19** | **0** | **231 (11.7%)** | **203** |
 
 Round 11 is not a judged round and isn't in the table: 2 staged scenes, 8 facts, all hold (cards exiled from every player's library at once, and whose each one is said
 to be). The checks were written by whoever made the repair, not by somebody who hadn't seen the result.
@@ -26,6 +27,10 @@ somebody who saw no result, who also found one expectation wrong (R10-043). It n
 
 Of the 1,176 items once judged right, **7 were wrong when the key was made, none is now**: R2-213, R3-072, R4-092, R4-137, R4-213, R6-092 and R6-202. All seven
 were wrong in their round too, and the judges didn't see it: no later change broke them. (One had been broken: R3-007, below.) R1-087, R5-035 and R6-198 were judged wrong for something else, since repaired.
+
+**Round 7** (660 interactions, 3,604 facts) came in on 27 December, made the same way: the checks by people who saw no result, 119 of the 3,545 first facts then put right by somebody who had repaired nothing (115 were checks that
+said it badly, 3 expectations that the official rulings contradict, 1 a fault nobody had seen: R7b-175, the missing target of an ability left to the players). A fact was added for each of the 59 faults the judges found; all 59 fail on the
+engine the round measured (cf0387f0) and hold now.
 
 **What the number is not.** It is not the engine's error rate. These interactions were looked at, and what was wrong in them was repaired; only a fresh random round
 measures the rate. The key tells whether what was right stays right, and what was repaired stays repaired.
@@ -38,7 +43,7 @@ that starts to come out right has to leave that list). `--key-only` leaves both 
 
 ## Open faults
 
-None from the judged rounds. The ten facts (six causes) that stood here when the key was made are repaired: the copy of a prepared spell in exile, the colour of any-colour mana (from a spell or trigger, from a mana ability, from an Aura on a land that makes its own), floating mana, a search with the library alone, and the legend rule's question about a permanent the table doesn't show yet. R2-213.1 looked for the word "colour" in the question; it now also takes "which mana", the words the engine asks it with.
+None from the judged rounds, round 7 included. The ten facts (six causes) that stood here when the key was made are repaired: the copy of a prepared spell in exile, the colour of any-colour mana (from a spell or trigger, from a mana ability, from an Aura on a land that makes its own), floating mana, a search with the library alone, and the legend rule's question about a permanent the table doesn't show yet. R2-213.1 looked for the word "colour" in the question; it now also takes "which mana", the words the engine asks it with.
 
 None is open from the staged scenes either: R10-043.5 (what is resolving may be the target of a spell cast meanwhile, 608.2n) was repaired with round 7's faults.
 
