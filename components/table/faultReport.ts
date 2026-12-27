@@ -19,8 +19,8 @@ import type { LogLine } from '@/hooks/useGoldfish';
 import type { SoloRecorder } from './soloLog';
 import { bare } from './soloLogFormat';
 
-/** "This was wrong" is built but waits for the owner's pick of its design: off until then (the code and tests stay). */
-export const REPORT_ENABLED = false;
+/** "This was wrong" (the owner picked R1, the menu row, on 2026-12-27): one switch for its three ways in. */
+export const REPORT_ENABLED = true;
 export const REPORT_KIND = 'sliver-fault-report';
 export const REPORT_VERSION = 1;
 export const KEEP_REPORTS = 30;
