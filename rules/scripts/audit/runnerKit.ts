@@ -10,16 +10,11 @@ import { altCosts } from '../../engine/altCosts';
 import { mayPlayNow, playFrom } from '../../engine/restrictions';
 import { predefinedTokenDef } from '../../engine/tokens';
 
-/** Extra stock: a 6/6 Lab Dragon and a Lab Bolt for 3 (the stage's own are 5/5 and 1 damage: round 7 uses those). */
-export const LABS = [
-  { ...STOCK['Lab Dragon'], id: 'Lab Dragon 6/6', power: '6', toughness: '6' },
-  { ...STOCK['Lab Bolt'], id: 'Lab Bolt 3', oracleText: 'Lab Bolt deals 3 damage to any target.' },
-];
 export const n = (k: number, c: string) => Array(k).fill(c) as string[];
 export const who = (s, k) => s.t.players[k]?.name ?? '-';
 export const obj = (s, ...ids) => (q) => { if (!q.among) { s.note(`(answering a ${q.kind} question with the plain yes / first option)`); return q.kind === 'may' ? true : 0; } const used = new Set(); return ids.map((w) => { const g = q.among.find((i) => !used.has(i) && (i === w || s.label(i) === w)); used.add(g); if (!g) s.note(`runner: "${s.label(w)}" was not offered here`); return g; }).filter(Boolean); };
-export const S = (id, seats, turn = 8) => {
-  const s = new Stage(id, seats, { turn, extra: LABS });
+export const S = (id, seats, turn = 8, extra = []) => {
+  const s = new Stage(id, seats, { turn, extra });
   // A pass keeps the raised hand (Hold: All) of whoever has one, and You keep one all along, so nothing runs on by itself.
   const plain = s.act.bind(s); s.act = (a, l) => plain(a.kind === 'pass' ? { ...a, keep: true } : a, l);
   s.act({ kind: 'hold', seat: 0, mode: 'all' }, 'raises a hand (hold all), for the whole scene');
