@@ -26,7 +26,9 @@ export const zones: Check = {
       if (off && c.owner !== p.seat) say(`in another player's ${z}`, `${nameIn(t, iid)}, owned by ${t.players[c.owner]?.name}, in ${p.name}'s ${z}`);
       const d = t.defs[c.copyOf ?? c.defId], emblem = z === 'command' && c.isToken;
       if (!d) say('no definition', nameIn(t, iid));
-      if (off && c.isToken && !emblem) say(`a token in a ${z}`, `${nameIn(t, iid)} (111.7)`);
+      // (723.3a: the copy of a prepared creature's spell stays in exile while that creature is prepared.)
+      const prepared = z === 'exile' && !!c.chosen?.preparedBy && t.cards[c.chosen.preparedBy]?.chosen?.prepared === '1';
+      if (off && c.isToken && !emblem && !prepared) say(`a token in a ${z}`, `${nameIn(t, iid)} (111.7)`);
       if (off && c.tapped) say(`tapped in a ${z}`, nameIn(t, iid));
       if (off && c.attachedTo) say(`attached in a ${z}`, nameIn(t, iid));
       if (off && c.copyOf) say(`a copy in a ${z}`, nameIn(t, iid));

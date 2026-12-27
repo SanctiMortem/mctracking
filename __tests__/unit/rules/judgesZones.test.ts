@@ -180,7 +180,7 @@ describe('zones-03 (400.7, 113.7a, 610.3b): the source of an ability on the stac
     expect(where(g, 'Ogre')!.zone).toBe('exile');
   });
   it('zones-03: a "when this dies, return it to hand" trigger does not take the permanent undying brought back', () => {
-    const homer = rec('Homer', [kw('undying'), { kind: 'triggered', event: { on: 'dies', what: { quantifier: 'this' } }, effects: [{ kind: 'bounce', what: { quantifier: 'this' } }] } as Ability]);
+    const homer = rec('Homer', [kw('undying'), { kind: 'triggered', event: { on: 'dies', what: { quantifier: 'this' } }, effects: [{ kind: 'bounce', what: { quantifier: 'this' }, to: 'hand' }] } as Ability]);
     const g = table(CARDS, [['Homer', 'Zap'], ['Bear']], { Homer: homer });
     g.put(0, 'Homer');
     g.act({ kind: 'start' });

@@ -1834,3 +1834,8 @@ Records taken in: Miren, the Moaning Well, Scourge of the Throne, Bringer of the
   - turn 3, main1, line 19 (cast, seat 0): the table came out different; back on course at line 22
   - turn 4, main1, line 23 (cast, seat 1): the table came out different; back on course at line 26
   - turn 5, main1, line 28 (cast, seat 0): the table came out different; back on course at line 40
+
+## 2026-12-27: The scene's own made-up record said no destination for its "return it" (the question read "to the undefined of its owner's library"): it says the hand
+
+- judgesZones-9 (judgesZones: zones-03 (400.7, 113.7a, 610.3b): the source of an ability on the stack came back as a new object zones-03: a "when this dies, return it to hand" trigger does not take the permanent undying brought back): 1 difference; the recorded actions still stand
+  - turn 2, main1, line 15 (pass, seat 0): something out of sight came out different: rules.stack.history.2.item.effects.0.to; back on course at line 15

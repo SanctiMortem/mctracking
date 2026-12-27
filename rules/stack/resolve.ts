@@ -47,7 +47,7 @@ import type { TurnMemory } from './triggers';
 import { lastsWords } from './durations';
 import { amountWords, conditionWords, cardWords, effectsWords, effectWords, optionWords, specWords } from './words';
 import { askKey, colourAsk, costsParam, doing, type Ask, type AskData, type EffectsParam, thingsOf, verbAsk, word } from './ask';
-import { tick } from '../engine/budget';
+import { BUDGET, EngineStuck, tick } from '../engine/budget';
 import { canPayRest as canPayParts, energyOf, isEnergy } from '../engine/payable';
 import { follows, givesOf, type Frame } from './follows';
 import { exiledAnywhere, offStackRule } from '../engine/altCosts';
@@ -5312,6 +5312,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       case 'repeat': {
         const n = amount(e.times);
         if (n === null) return manual('repeat …');
+        // (More passes than a step may ever do: given up now, not after seconds of a screen that doesn't answer.)
+        if (n > BUDGET.rounds && e.effects.length) throw new EngineStuck(`resolving ${item.text || 'an ability'}`);
         // One at a time: each pass is an event of its own (603.2c).
         for (let k = 0; k < n; k++) { if (k) { newEvent(); nextStep(); passNo++; } run(e.effects, false); }
         return;

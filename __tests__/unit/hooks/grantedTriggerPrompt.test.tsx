@@ -36,20 +36,20 @@ function tapUntapTap() {
   const m = g.field('Matron')[0];
   g.act({ kind: 'activate', seat: 0, iid: g.field('Forest')[0], index: 0 });
   // Her mana ability (605): no stack, no priority; X = the greatest power among her controller's creatures.
-  g.act({ kind: 'activate', seat: 0, iid: m, index: 1 });
+  g.act({ kind: 'activate', seat: 0, iid: m, index: 1 }).act({ kind: 'answer', seat: 0, answer: [0, 0, 0, 0, 2] }); // (how much of each colour, 106.1b)
   expect(g.snap.stack.items).toHaveLength(0);
-  expect(g.snap.pool?.['0']).toEqual({ any: 2 });
+  expect(g.snap.pool?.['0']).toEqual({ G: 2 });
   g.act({ kind: 'cast', seat: 0, iid: g.hand('Reflex'), targets: { t0: [{ iid: m }] } });
   for (let i = 0; i < 4 && g.snap.stack.items.length; i++) g.act({ kind: 'pass', seat: g.snap.stack.priority! });
   expect(g.t.cards[m].tapped).toBe(false);
   // The second time, after the untap: the mana comes at once; the granted trigger goes on the stack and asks.
-  g.act({ kind: 'activate', seat: 0, iid: m, index: 1 });
+  g.act({ kind: 'activate', seat: 0, iid: m, index: 1 }).act({ kind: 'answer', seat: 0, answer: [0, 0, 0, 0, 2] }); // (how much of each colour, 106.1b)
   return { g, m };
 }
 
 it('the second tap for mana: mana at once, the granted trigger asks for its up-to-one target, and works', () => {
   const { g } = tapUntapTap();
-  expect(g.snap.pool?.['0']).toEqual({ any: 2 }); // 1 left + 2 new − the {G} of her cost
+  expect(g.snap.pool?.['0']).toEqual({ G: 2 }); // 1 left + 2 new − the {G} of her cost
   expect(g.snap.pending?.kind).toBe('targets');
   expect(g.question).toMatchObject({ kind: 'choose_objects', min: 0, max: 1 });
   g.act({ kind: 'answer', seat: 0, answer: [g.field('Bear', 1)[0]] });

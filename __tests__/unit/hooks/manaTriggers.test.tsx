@@ -71,8 +71,15 @@ async function game(extra: CardDef[]) {
     const ab = r().tapAbilities(iid).find((x) => x.mana)!;
     act(() => { r().act({ kind: 'activate', seat: 0, iid, index: ab.index, face: ab.face }); });
   };
+  /** An "any colour" source asks which as it makes the mana (106.1b). */
+  const colour = (sym: string) => {
+    const q = r().snap.private['0']?.question as { kind: string; options: string[] };
+    expect(q.kind).toBe('choose_option');
+    expect(q.options).toContain(sym);
+    act(() => { r().act({ kind: 'answer', seat: 0, answer: q.options.indexOf(sym) }); });
+  };
   const pool = () => r().snap.pool?.['0'] ?? {};
-  return { g, r, take, onto, tapForMana, pool, catalog, deck };
+  return { g, r, take, onto, tapForMana, colour, pool, catalog, deck };
 }
 
 describe("Mirari's Wake and friends: triggered mana abilities (605.1b)", () => {
@@ -108,7 +115,8 @@ describe("Mirari's Wake and friends: triggered mana abilities (605.1b)", () => {
     act(() => { wake.g().dispatch({ type: 'token_create', seat: 0, def: predefinedTokenDef('Treasure')!, count: 1 }); });
     const treasure = wake.g().state.players[0].zones.battlefield.find((i) => wake.g().state.cards[i].isToken)!;
     wake.tapForMana(treasure);
-    expect(wake.pool()).toEqual({ any: 1 });
+    wake.colour('{R}');
+    expect(wake.pool()).toEqual({ R: 1 });
 
     const nyx = await game([NYXBLOOM]);
     const [, forest] = nyx.onto('Nyxbloom Ancient', 'Forest');
@@ -117,7 +125,8 @@ describe("Mirari's Wake and friends: triggered mana abilities (605.1b)", () => {
     act(() => { nyx.g().dispatch({ type: 'token_create', seat: 0, def: predefinedTokenDef('Treasure')!, count: 1 }); });
     const t2 = nyx.g().state.players[0].zones.battlefield.find((i) => nyx.g().state.cards[i].isToken)!;
     nyx.tapForMana(t2);
-    expect(nyx.pool()).toEqual({ G: 3, any: 3 });
+    nyx.colour('{U}');
+    expect(nyx.pool()).toEqual({ G: 3, U: 3 });
   });
 
   it('Zendikar Resurgent and Heartbeat of Spring add one; Mana Reflection doubles; with the Wake too, both apply', async () => {

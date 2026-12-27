@@ -257,7 +257,7 @@ it('10. a card castable from the graveyard by another card says from where and b
   expect(hintWords(cast.hint)).toMatch(/cementerio.*Grave Reader/);
 });
 
-it('11. cascade into a card with no legal target: said before the yes; with a target, nothing is said', async () => {
+it('11. cascade into a card with no legal target: it is not offered, and a line says why; with a target, it is', () => {
   const CARDS = { ...BASE, Rush: ['Enchantment', 'Cascade', undefined, 4, '{4}'] as CardSpec, Shock: ['Instant', 'Shock deals 2 damage to target creature.', undefined, 1, '{R}'] as CardSpec };
   const run = (withBear: boolean) => {
     const g = new LiveTable(CARDS, [['Rush', 'Shock', ...(withBear ? ['Bear'] : [])], []]);
@@ -265,21 +265,16 @@ it('11. cascade into a card with no legal target: said before the yes; with a ta
     g.act({ kind: 'start' });
     const shock = onTop(g, 'Shock');
     g.act({ kind: 'cast', seat: 0, iid: g.hand('Rush'), pay: { self: true } });
-    settle(g);
-    expect((q(g) as unknown as { among: string[] }).among).toEqual([shock]);
-    return { g, shock };
+    const lines: string[] = [];
+    for (let i = 0; i < 4 && !g.snap.pending && lines.every((l) => !l.includes("can't")); i++) { g.act({ kind: 'pass', seat: g.snap.stack.priority! }); lines.push(...g.snap.recent ?? []); }
+    return { g, shock, lines };
   };
-  const { g, shock } = run(false);
-  expect(Object.keys(q(g).noCast ?? {})).toEqual([shock]);
-  // (Nothing of it in what every player reads.)
-  expect(JSON.stringify(g.snap.pending)).not.toContain('noCast');
-  const v = render(<QuestionPrompt state={g.t} rules={controls(g)} />);
-  expect(screen.getByText("Shock can't be cast now: no legal target. If you choose to, it isn't cast.")).toBeTruthy();
-  v.unmount();
-  await i18n.changeLanguage('es');
-  render(<QuestionPrompt state={g.t} rules={controls(g)} />);
-  expect(screen.getByText(/^Shock no se puede lanzar ahora: .*objetivo.*Si lo eliges, no se lanza\.$/)).toBeTruthy();
-  expect(q(run(true).g).noCast).toBeUndefined();
+  const none = run(false);
+  expect(none.g.snap.pending ?? null).toBeNull();
+  expect(none.lines.join(' ')).toMatch(/Shock can't be cast \(no legal target/);
+  const { g, shock } = run(true);
+  expect((q(g) as unknown as { among: string[] }).among).toEqual([shock]);
+  expect(q(g).noCast).toBeUndefined();
 });
 
 it('12. a trigger the engine can not carry out: when it happens, a line names the card', async () => {

@@ -93,11 +93,12 @@ describe('counted mana abilities (605: no stack, counted as activated)', () => {
     const nyk = t.r().floatSources().find((s) => s.name === 'Nykthos, Shrine to Nyx' && s.cost)!;
     expect(nyk.perColor).toMatchObject({ G: 2, B: 0 });
     act(() => { t.r().floatMana(nyk); });
-    // Asked which colour (no colour given): Green.
-    const q = t.r().snap.private['0']?.question as { kind: string; options: string[] };
-    expect(q.kind).toBe('choose_option');
-    act(() => { t.r().act({ kind: 'answer', seat: 0, answer: q.options.indexOf('Green') }); });
-    // {B}{B}{B} + {G}{G} floating, {2} paid (generic takes the colours in WUBRG order), + {G}{G}.
+    // {B}{B}{B} + {G}{G} floating and {2} to pay: which mana stays is asked first (601.2h), then the colour (none was given): Green.
+    const asked = () => t.r().snap.private['0']?.question as { kind: string; options: string[] };
+    const answer = (o: string) => { expect(asked().options).toContain(o); act(() => { t.r().act({ kind: 'answer', seat: 0, answer: asked().options.indexOf(o) }); }); };
+    expect(t.r().snap.pending?.text).toMatch(/keep which mana floating/);
+    answer('{B}{G}{G}');
+    answer('Green');
     expect(t.pool()).toEqual({ B: 1, G: 4 });
     expect(t.r().snap.stack.items).toHaveLength(0);
   });
