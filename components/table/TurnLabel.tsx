@@ -32,12 +32,15 @@ function nextStepWord(step: Step, overlay?: RulesOverlay): string {
   return after ? tw('label.next', { step: stepName(after) }) : tw('label.nextTurn');
 }
 
+/** Every seat with a hand raised, for one priority, for all of them, or where they could answer (public). */
+const raisedHands = (snap: ReturnType<typeof snapshotOf>) => [...new Set([...(snap?.holds ?? []), ...(snap?.holdAll ?? []), ...(snap?.holdCould ?? [])])];
+
 /** The words of the two pills (null: none), for a table game seen from seat 0. */
 export function turnLabelWords(state: TableState): { turn: string | null; acting: string | null; step: string | null } {
   const snap = snapshotOf(state);
   const name = (seat: number) => state.players[seat]?.name ?? '';
   // The turn and step, with the rules engine on (it knows the step); raised hands ("hold my next priority") after it.
-  const hands = (snap?.holds ?? []).filter((s) => s !== SEAT).map(name).filter(Boolean);
+  const hands = raisedHands(snap).filter((s) => s !== SEAT).map(name).filter(Boolean);
   // …and where Next step goes from here (only when it would move: an empty stack, nothing asked).
   const next = snap && state.step && !snap.stack.items.length && !snap.pending ? nextStepWord(state.step, snap.overlay) : '';
   const step = snap && state.step && state.phase === 'playing'
@@ -70,7 +73,7 @@ const extraTurn = (state: TableState) => snapshotOf(state)?.overlay.orderFrom !=
  */
 function drawnWords(state: TableState, words: ReturnType<typeof turnLabelWords>): { line: string | null; mine: boolean; acting: string | null; hands: string | null } {
   const snap = snapshotOf(state);
-  const hands = (snap?.holds ?? []).filter((s) => s !== SEAT).map((s) => state.players[s]?.name).filter(Boolean).join(', ');
+  const hands = raisedHands(snap).filter((s) => s !== SEAT).map((s) => state.players[s]?.name).filter(Boolean).join(', ');
   const solo = state.players.length < 2;
   const mine = !solo && turnMarks(state).turn === SEAT;
   const step = words.step && state.step ? stepName(state.step) : null;

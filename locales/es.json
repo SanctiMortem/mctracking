@@ -1227,7 +1227,8 @@
       "labelOn": "Guardando tu próxima prioridad. Toca para bajar la mano",
       "you": "Tendrás una parada en tu próxima prioridad",
       "others": "Mano levantada: {{names}}",
-      "youAll": "Reteniendo cada prioridad"
+      "youAll": "Reteniendo cada prioridad",
+      "youCould": "Reteniendo cuando puedas responder"
     },
     "bar": {
       "passTurn": "Pasar turno",
@@ -1362,15 +1363,21 @@
       "targetedHint": "También para cuando un hechizo o habilidad te hace objetivo a ti o a tus cosas",
       "next": "Retener la próxima prioridad (una vez, luego vuelve a tu ajuste)",
       "nextHint": "Para por ti una vez, aunque el juego pasaría",
+      "could": "Retener cuando podría responder",
+      "couldHint": "Para en cualquier prioridad, en cada paso, donde tengas un hechizo o habilidad que podrías usar, con el maná para pagarlo. Por la pausa, los demás pueden adivinar que tienes una respuesta",
       "all": "Retener cada prioridad",
-      "allHint": "Para en cada prioridad hasta que toques Pasar",
+      "allHint": "Para en cada prioridad, también después de pasar, hasta que elijas otro ajuste aquí",
+      "allPausedHint": "Activado, pero en pausa mientras pasa este turno. Después vuelve a parar por ti",
       "a11y": "Ajuste de pase: {{mode}}. Toca para cambiar",
       "face": {
         "respond": "Avísame",
         "casts": "Pasar todo",
         "targeted": "Si me apuntan",
         "next": "Parar 1 vez",
-        "all": "Parar siempre"
+        "all": "Parar siempre",
+        "allPaused": "Siempre (en pausa)",
+        "could": "Si puedo responder",
+        "couldPaused": "Si puedo (en pausa)"
       }
     },
     "mayPlay": {

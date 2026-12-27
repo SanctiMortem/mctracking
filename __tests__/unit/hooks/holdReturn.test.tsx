@@ -79,6 +79,7 @@ const wait = (ms = 50) => act(async () => { await jest.advanceTimersByTimeAsync(
 const setting = () => screen.getByTestId('pass-setting-name').props.children;
 const pick = async (label: string) => { fireEvent.press(screen.getByTestId('pass-setting')); fireEvent.press(screen.getByLabelText(label)); await wait(); };
 const ALL = 'Hold every priority';
+const COULD = 'Hold when I could answer';
 const NEXT = 'Hold next priority (once, then back to your setting)';
 /** What the app's screens hear when the phone goes to the background or comes back. */
 let appTo: (s: 'active' | 'background') => void;
@@ -94,7 +95,7 @@ beforeEach(() => {
 });
 afterEach(() => { jest.restoreAllMocks(); jest.useRealTimers(); });
 
-it.each([[ALL, 'Hold all'], [NEXT, 'Hold 1']])('%s: off to another table and back, the host having passed for him: the button still says it, and it works', async (label, face) => {
+it.each([[ALL, 'Hold all'], [COULD, 'If I can answer'], [NEXT, 'Hold 1']])('%s: off to another table and back, the host having passed for him: the button still says it, and it works', async (label, face) => {
   const v = render(<Seat url="a" />);
   await wait();
   await pick(label);
@@ -119,6 +120,13 @@ it.each([[ALL, 'Hold all'], [NEXT, 'Hold 1']])('%s: off to another table and bac
   await wait();
   expect(a.snap.stack.items).toHaveLength(1);
   expect(screen.getByLabelText('Pass').props.accessibilityState.disabled).toBe(false);
+  // His own Pass: Hold all is still on, on the server and on the button; Hold 1 was for that stop.
+  fireEvent.press(screen.getByLabelText('Pass'));
+  await wait();
+  expect(a.snap.stack.items).toHaveLength(0);
+  expect(a.snap.holdAll).toEqual(label === ALL ? [1] : undefined);
+  expect(a.snap.holdCould).toEqual(label === COULD ? [1] : undefined);
+  expect(setting()).toBe(label === NEXT ? 'Until targeted' : face);
 });
 
 it('the background and a dropped line keep it too', async () => {

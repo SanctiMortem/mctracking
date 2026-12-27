@@ -71,7 +71,7 @@ describe('table auto-pass on the server', () => {
     expect(rules(e).stack.items).toHaveLength(1);
     act(e, 1, { kind: 'pass', seat: 1 });
     expect(e.state.players[1].life).toBe(36);
-    expect(rules(e).holdAll ?? []).not.toContain(1);
+    expect(rules(e).holdAll).toEqual([1]); // her Pass was for that priority only
   });
 
   it('Ana on the play: she keeps priority in her own main phase, so Gabo cannot cast yet; once she moves on he is passed for', () => {
