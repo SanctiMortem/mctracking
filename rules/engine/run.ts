@@ -25,7 +25,7 @@ import { evalAmount, evalCondition } from './conditions';
 import { inChosenOrder, orderMatters } from './entryOrder';
 import { handOverDesignations, inherentTriggers } from './designations';
 import { aurasStayPut, entryEvents, replaceEvents } from './replace';
-import { eventsForMinted, mintedMap, withMinted } from './minted';
+import { asResolutionKnows, eventsForMinted, mintedMap, withMinted } from './minted';
 import { BESTOW_TARGET } from './altCosts';
 import type { Answer, Question } from '../stack/resolve';
 import { withReturned } from '../stack/stack';
@@ -286,7 +286,7 @@ function applyRecorded(t: TableState, e: TableEvent): TableState {
  * on the cards it exiled — only when `by`'s own text speaks of "tokens created with this" / "cards
  * exiled with this" (so other cards cost nothing).
  */
-function madeWith(table: TableState, by: string, happened: GameEvent[], events: TableEvent[], /** What the effect said, before replacement effects. */ told: TableEvent[], /** What `by` says, abilities it was given included (613.1f). */ b: CardBehaviour | null): TableEvent[] {
+export function madeWith(table: TableState, by: string, happened: GameEvent[], events: TableEvent[], /** What the effect said, before replacement effects. */ told: TableEvent[], /** What `by` says, abilities it was given included (613.1f). */ b: CardBehaviour | null): TableEvent[] {
   const c = table.cards[by];
   if (!c || !b) return [];
   const text = wantsMarks(b);
@@ -533,6 +533,22 @@ export function tableIf(table: TableState, events: TableEvent[], overlay?: Rules
   try { return applyTableEvents(table, events, overlay, memory, behaviourOf).table; } finally { recorder = outer; rememberTable(table); }
 }
 
+/** Token copies (707.2): the copy's "except …" values, for the tokens of that card just made. */
+export function copiesExcept(table: TableState, happened: GameEvent[], copies: { defId: string; seat: SeatId; exceptions: CopyExceptions }[] | undefined, overlay: RulesOverlay): RulesOverlay {
+  for (const m of copies ?? []) {
+    const made = happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid && e.obj.isToken && table.cards[e.obj.iid]?.defId === m.defId && table.cards[e.obj.iid]?.controller === m.seat ? [e.obj.iid] : []));
+    if (Object.keys(m.exceptions).length) for (const iid of made) overlay = applyOverlay(overlay, { type: 'copy_exceptions', iid, exceptions: m.exceptions });
+  }
+  return overlay;
+}
+
+/** Both at once: the table a list of table events would leave and what they would amount to (608.2c, 608.2h). */
+export function boardIf(table: TableState, events: TableEvent[], overlay?: RulesOverlay, memory?: TurnMemory, behaviourOf?: BehaviourOf): { table: TableState; happened: GameEvent[] } {
+  const outer = recorder;
+  recorder = null;
+  try { return applyTableEvents(table, events, overlay, memory, behaviourOf); } finally { recorder = outer; rememberTable(table); }
+}
+
 export interface Detected {
   overlay: RulesOverlay;
   triggered: Triggered[];
@@ -757,7 +773,7 @@ export function settle(
     for (const e of saved.overlayEvents) overlay = applyOverlay(overlay, e);
     // 614: replacement effects rewrite the events before they happen.
     const overlayOut: OverlayEvent[] = [];
-    const rctx = { view: { table: out.table, overlay }, behaviourOf, choose: options.choose, notes: out.notes, overlayOut, shuffles: [] as SeatId[], ...(options.rng ? { rng: options.rng } : {}),
+    const rctx = { view: { table: asResolutionKnows(out.table, events), overlay }, behaviourOf, choose: options.choose, notes: out.notes, overlayOut, shuffles: [] as SeatId[], ...(options.rng ? { rng: options.rng } : {}),
       ...(overlayEv.some((e) => stepOf(e) !== undefined && e.type === 'effect') ? { overlayAt: overlaysByStep(overlayEv, overlay, withOverlayEvents) } : {}) };
     // The goldfish (solo table) isn't a seat: its life and poison live beside the table.
     const origins: number[] = [];
@@ -777,7 +793,8 @@ export function settle(
       overlay = withOverlayEvents(granted);
       for (const e of saved.overlayEvents) overlay = applyOverlay(overlay, e);
     }
-    const minted = mintedMap(events, fish, origins, out.table.nextIid, toFish);
+    const minted = mintedMap(events, fish, origins, out.table.nextIid, toFish, out.table.hiddenIds && fish.some((e) => e.type === 'move' && (e.to === 'hand' || e.to === 'library'))
+      ? (k) => tableIf(out.table, fish.slice(0, k).filter((e) => !toFish(e) && (e.type === 'move' || e.type === 'token_create' || e.type === 'copy')), out.overlay, out.overlay.memory, behaviourOf).nextIid : undefined);
     if (minted) {
       fish = fish.flatMap((e) => eventsForMinted(e, minted));
       extra = extra.map((e) => withMinted(e, minted));
@@ -865,10 +882,7 @@ export function settle(
       overlay = applyOverlay(overlay, { type: 'delayed_bind', id: dl.id, iids: made });
     }
     // Token copies (707.2): the copy's "except …" values, for tokens of that card this batch made.
-    for (const m of options.copies ?? []) {
-      const made = first.happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid && e.obj.isToken && first.table.cards[e.obj.iid]?.defId === m.defId && first.table.cards[e.obj.iid]?.controller === m.seat ? [e.obj.iid] : []));
-      if (Object.keys(m.exceptions).length) for (const iid of made) overlay = applyOverlay(overlay, { type: 'copy_exceptions', iid, exceptions: m.exceptions });
-    }
+    overlay = copiesExcept(first.table, first.happened, options.copies, overlay);
     // "Tokens created with this" / "cards exiled with this": noted on the token or card (it forgets when it moves on).
     const by = isFirstBatch && options.by && out.table.cards[options.by] ? options.by : null;
     const marks = by ? madeWith(first.table, by, first.happened, replaced, events, recordNow({ table: before, overlay: out.overlay }, behaviourOf, by)) : [];

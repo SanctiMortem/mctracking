@@ -14,6 +14,7 @@ import { anyTypeCost, rulesStep, type RulesAction } from '../../engine/live';
 import { parseCost } from '../../engine/mana';
 import { autoPayment } from '../../engine/manaSources';
 import { withGrantedAbilities } from '../../engine/statics';
+import { ownWords } from '../../stack/ask';
 import type { Answer, Question } from '../../stack/resolve';
 import { Scene, eagerAnswer, type Placement } from '../judge-sim/scene';
 
@@ -165,10 +166,12 @@ export class Stage extends Scene {
     const p = this.snap?.pending, q = this.question;
     if (!p || !q) { this.say_('# SCRIPT: nothing is asked'); return false; }
     this.asked = '';
-    const rule = say === undefined ? this.rules.find((r) => (r.always || !r.used) && (r.seat === undefined || r.seat === p.seat) && (typeof r.when === 'string' ? q.text.includes(r.when) : r.when.test(q.text))) : undefined;
+    // A script's answer is about the question's own words, not about what it is told happens afterwards ("Then: …").
+    const own = { ...q, text: ownWords(q.text) } as Question;
+    const rule = say === undefined ? this.rules.find((r) => (r.always || !r.used) && (r.seat === undefined || r.seat === p.seat) && (typeof r.when === 'string' ? own.text.includes(r.when) : r.when.test(own.text))) : undefined;
     if (rule) rule.used = (rule.used ?? 0) + 1;
     const from = say !== undefined ? say : rule?.say;
-    const a = from !== undefined ? this.toAnswer(q, from) : eagerAnswer(q);
+    const a = from !== undefined ? this.toAnswer(own, from) : eagerAnswer(q);
     const shown = Array.isArray(a) ? a.map((x) => (q.kind === 'order_items' ? q.items.find((i) => i.id === String(x))?.label : q.kind === 'choose_modes' ? q.options[Number(x)] : this.label(String(x)))).join(', ') || 'none' : q.kind === 'choose_option' && typeof a === 'number' ? q.options[a] : typeof a === 'object' ? JSON.stringify(a, (_, v) => (typeof v === 'string' && this.t.cards[v] ? this.name(v) : v)) : String(a);
     return this.act({ kind: 'answer', seat: p.seat, answer: a }, `answers${from === undefined ? ' (default)' : ''}: ${shown}`);
   }

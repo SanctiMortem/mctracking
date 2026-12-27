@@ -33,9 +33,12 @@ const isLandCard = (h: KeywordHelpers, iid: string) => {
 /** Has this subtype now (after layers when the caller gave them; the resolver's own matcher ignores subtypes). */
 const hasSubtype = (h: KeywordHelpers, iid: string, sub: string) => {
   const c = h.table.cards[iid];
-  const tl = h.ctx.charsOf?.(iid)?.typeLine ?? (c && objInfo(h.table, iid)?.typeLine) ?? '';
+  const tl = h.charsNow(iid)?.typeLine ?? (c && objInfo(h.table, iid)?.typeLine) ?? '';
   return (tl.split(' — ')[1] ?? '').split(' ').some((x) => x.toLowerCase() === sub.toLowerCase());
 };
+/** The creatures a player controls now, with what this resolution did before (608.2c). */
+const creaturesOf = (h: KeywordHelpers, seat: SeatId) => h.table.players.flatMap((p) => p.zones.battlefield).filter((iid) =>
+  h.zoneNow(iid) === 'battlefield' && !h.isTwin(iid) && h.controllerNow(iid) === seat && h.fits(iid, { quantifier: 'a', types: ['creature'] }, seat));
 const nameOf = (h: KeywordHelpers, iid: string) => publicName(h.table, iid, 'that card');
 const seatName = (h: KeywordHelpers, seat: SeatId) => h.table.players[seat]?.name ?? 'A player';
 
@@ -48,9 +51,9 @@ const armiesMade = new WeakMap<object, { seat: SeatId; iid: string; type: string
  */
 function inChosenOrder(h: KeywordHelpers, iids: string[], verb: string): string[] {
   const n = h.table.players.length;
-  const seats = [...new Set(iids.map((x) => h.table.cards[x]?.controller ?? h.me))].sort((a, b) => ((a - h.table.activeSeat + n) % n) - ((b - h.table.activeSeat + n) % n));
+  const seats = [...new Set(iids.map((x) => (h.table.cards[x] ? h.controllerNow(x) : h.me)))].sort((a, b) => ((a - h.table.activeSeat + n) % n) - ((b - h.table.activeSeat + n) % n));
   return seats.flatMap((seat) => {
-    const mine = iids.filter((x) => (h.table.cards[x]?.controller ?? h.me) === seat);
+    const mine = iids.filter((x) => (h.table.cards[x] ? h.controllerNow(x) : h.me) === seat);
     if (mine.length < 2) return mine;
     const a = h.ask({ kind: 'order_items', first: true, seat, items: mine.map((x) => ({ id: x, label: nameOf(h, x) })), text: `${seatName(h, seat)}: ${verb} — in which order? (the first goes first)`, ask: askKey('orderCards', { verb }) });
     const order = Array.isArray(a) ? (a as string[]).filter((x) => mine.includes(x)) : [];
@@ -201,22 +204,17 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
     // 701.36: create a token that's a copy of a creature token you control.
     case 'populate': {
       for (let k = 0; k < times; k++) {
+        if (k) h.catchUp(); // (608.2c: the one just made can be copied too.)
         // (Every battlefield list: a token you took control of sits in its owner's.)
-        const tokens = h.table.players.flatMap((p) => p.zones.battlefield).filter((iid) =>
-          h.zoneNow(iid) === 'battlefield' && h.table.cards[iid].isToken && h.table.cards[iid].controller === h.me
-          && h.fits(iid, { quantifier: 'a', types: ['creature'] }, h.me));
-        // 608.2c: a token this same resolution made a moment ago is one of them (it isn't on the table yet, so it is offered by name).
-        const made = h.madeNow({ quantifier: 'a', types: ['creature'], controller: 'you' }, h.me).filter((m) => !tokens.includes(m.iid));
-        const known = made.filter((m, at) => made.findIndex((x) => x.name === m.name) === at);
-        tokens.push(...known.map((m) => m.iid));
+        const tokens = creaturesOf(h, h.me).filter((iid) => h.table.cards[iid].isToken);
         // 701.36b: nothing to copy, nothing happens; said, or it looks as if the card didn't work.
         if (!tokens.length) return h.say(`${h.item.source.name}: ${seatName(h, h.me)} has no creature token to copy, so populate does nothing (701.36b)`);
         let pick = tokens[0];
         if (tokens.length > 1) {
           const text = `${seatName(h, h.me)}: populate — choose a creature token to copy`, ask = askKey('populate');
-          const a = h.ask(known.length ? { kind: 'choose_option', seat: h.me, options: tokens.map((x) => known.find((m) => m.iid === x)?.name ?? nameOf(h, x)), text, ask } : { kind: 'choose_objects', seat: h.me, among: tokens, min: 1, max: 1, text, ask });
+          const a = h.ask({ kind: 'choose_objects', seat: h.me, among: tokens, min: 1, max: 1, text, ask });
           if (a === undefined) return h.manual('populate: choose a creature token you control and copy it');
-          pick = (Array.isArray(a) ? (a as string[]).find((x) => tokens.includes(x)) : tokens[Number(a)]) ?? tokens[0];
+          pick = (a as string[]).find((x) => tokens.includes(x)) ?? tokens[0];
         }
         h.copyToken(h.me, pick);
         h.keywordEvent(h.me, 'populate');
@@ -268,11 +266,10 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
       if (!who) return h.manual(`amass ${e.param ?? ''} ${times}`);
       const type = singularType(e.param ?? 'Zombies');
       for (const seat of who) {
-        const armies = h.table.players.flatMap((p) => p.zones.battlefield).filter((iid) =>
-          h.zoneNow(iid) === 'battlefield' && h.table.cards[iid].controller === seat && h.fits(iid, { quantifier: 'a', types: ['creature'] }, seat) && hasSubtype(h, iid, 'Army'));
+        const armies = creaturesOf(h, seat).filter((iid) => hasSubtype(h, iid, 'Army'));
         // 701.47a: the Army an earlier amass of this same resolution made is there for the next one.
         const made = armiesMade.get(h.out) ?? [];
-        armies.push(...made.filter((x) => x.seat === seat).map((x) => x.iid));
+        armies.push(...made.filter((x) => x.seat === seat && !h.table.cards[x.iid]).map((x) => x.iid));
         let army: string;
         if (!armies.length) { army = h.mintTokens(seat, armyTokenDef(type), 1)[0]; armiesMade.set(h.out, [...made, { seat, iid: army, type }]); }
         else if (armies.length === 1) army = armies[0];
@@ -417,7 +414,7 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
     case 'blight': {
       if (!who) return h.manual(`blight ${times} (who?)`);
       for (const seat of who) {
-        const mine = h.table.players.flatMap((p) => p.zones.battlefield).filter((iid) => h.zoneNow(iid) === 'battlefield' && h.table.cards[iid].controller === seat && h.fits(iid, { quantifier: 'a', types: ['creature'] }, seat));
+        const mine = creaturesOf(h, seat);
         if (!mine.length) continue;
         let pick = mine[0];
         if (mine.length > 1) {
@@ -457,6 +454,7 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
         const a = h.ask({ kind: 'choose_objects', seat: h.me, among: [hit], min: 0, max: 1, none: 'Put it into your hand',
           text: `${seatName(h, h.me)}: discover ${times} exiled ${others ? `${others}, then ` : ''}${nameOf(h, hit)}: cast ${nameOf(h, hit)} without paying its mana cost? (Otherwise it goes to your hand.)`, ask: askKey(others ? 'discoverThen' : 'discover', { x: times, card: nameOf(h, hit), others }) });
         if (a === undefined) return h.manual(`discover ${times}: cast ${nameOf(h, hit)} without paying its mana cost, or put it into your hand; the other exiled cards go to the bottom in a random order`);
+        h.itIs([hit]);
         if ((a as string[]).includes(hit)) (h.out.casts ??= []).push({ seat: h.me, iid: hit, info: { free: true, from: 'exile' }, otherwise: 'hand', mvMax: times });
         else h.moveEach([hit], 'hand');
       }
@@ -470,10 +468,7 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
       if (!who) return h.manual('recruit (who?)');
       for (const seat of who) {
         for (let k = 0; k < times; k++) {
-          const drawn = h.library[seat].slice(0, 1);
-          h.out.tableEvents.push({ type: 'draw', seat, count: 1 });
-          for (const x of drawn) h.moved[x] = 'hand';
-          h.library[seat] = h.library[seat].slice(1);
+          h.draw(seat, 1);
           const hand = h.cardsIn(seat, 'hand');
           if (!hand.length) continue;
           let gone = hand[0];
@@ -494,9 +489,9 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
     case 'bolster': {
       if (!who) return h.manual(`bolster ${times} (who?)`);
       for (const seat of who) {
-        const mine = h.table.players.flatMap((p) => p.zones.battlefield).filter((iid) => h.zoneNow(iid) === 'battlefield' && h.table.cards[iid].controller === seat && h.fits(iid, { quantifier: 'a', types: ['creature'] }, seat));
+        const mine = creaturesOf(h, seat);
         if (!mine.length) continue;
-        const tough = (iid: string) => h.ctx.charsOf?.(iid)?.toughness ?? 0;
+        const tough = (iid: string) => h.charsNow(iid)?.toughness ?? 0;
         const least = Math.min(...mine.map(tough));
         const lowest = mine.filter((x) => tough(x) === least);
         let pick = lowest[0];
@@ -535,9 +530,8 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
         if (!ringOf(h.table, seat) && !h.out.overlayEvents.some((ev) => ev.type === 'ring_tempted' && ev.seat === seat)) h.out.tableEvents.push({ type: 'token_create', seat, def: ringEmblem(), count: 1, emblem: true });
         h.out.overlayEvents.push({ type: 'ring_tempted', seat });
         // 608.2c: the creatures there now, one this same spell or ability just made or returned included.
-        const now = h.out.tableEvents.length ? h.ctx.boardSoFar?.(h.out.tableEvents, h.out.overlayEvents) : undefined;
-        const board = now?.table ?? h.table;
-        const mine = board.players.flatMap((p) => p.zones.battlefield).filter((iid) => (now ? now.charsOf(iid)?.controller === seat && /\bcreature\b/i.test(now.charsOf(iid)!.typeLine) : h.zoneNow(iid) === 'battlefield' && h.table.cards[iid].controller === seat && h.fits(iid, { quantifier: 'a', types: ['creature'] }, seat)));
+        if (k || seat !== who[0]) h.catchUp();
+        const mine = creaturesOf(h, seat);
         let pick: string | undefined = mine[0];
         if (mine.length > 1) {
           const a = h.ask({ kind: 'choose_objects', seat, among: mine, min: 1, max: 1, text: `${seatName(h, seat)}: the Ring tempts you — which creature is your Ring-bearer?`, ask: askKey('ringBearer') });
@@ -547,10 +541,10 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
         if (pick) {
           const events = h.out.tableEvents;
           const was = [bearerOf(h.table, seat), ...events.flatMap((ev) => (ev.type === 'choose' && ev.key === 'ringBearer' && ev.value ? [ev.iid] : []))]
-            .filter((x): x is string => !!x && x !== pick && h.table.cards[x]?.controller === seat && h.zoneNow(x) === 'battlefield');
+            .filter((x): x is string => !!x && x !== pick && !!h.table.cards[x] && h.controllerNow(x) === seat && h.zoneNow(x) === 'battlefield');
           for (const x of new Set(was)) events.push({ type: 'choose', seat, iid: x, key: 'ringBearer', value: null });
           events.push({ type: 'choose', seat, iid: pick, key: 'ringBearer', value: 'yes' });
-          h.say(`${board.cards[pick] ? publicName(board, pick) : nameOf(h, pick)} is ${seatName(h, seat)}'s Ring-bearer`);
+          h.say(`${nameOf(h, pick)} is ${seatName(h, seat)}'s Ring-bearer`);
         } else h.say(`the Ring tempts ${seatName(h, seat)}, who controls no creature`);
         h.keywordEvent(seat, RING_ACTION, pick);
       }
@@ -645,20 +639,22 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
 }
 
 function proliferate(h: KeywordHelpers) {
+  const now = h.nowBoard();
+  const board = now?.table ?? h.table;
   const kinds = (iid: string): string[] => {
-    const all = new Set<string>(Object.keys(h.table.cards[iid].counters));
+    const all = new Set<string>(Object.keys(board.cards[iid]?.counters ?? {}));
     for (const ev of h.out.tableEvents) if (ev.type === 'counter' && ev.iid === iid) all.add(ev.kind);
     return [...all].filter((k) => h.countersNow(iid, k) > 0);
   };
-  const permanents = h.table.players.flatMap((p) => p.zones.battlefield).filter((iid) => h.zoneNow(iid) === 'battlefield' && kinds(iid).length);
+  const permanents = board.players.flatMap((p) => p.zones.battlefield).filter((iid) => (now ? !h.isTwin(iid) : h.zoneNow(iid) === 'battlefield') && kinds(iid).length);
   // 701.34a: players with counters too: poison, and the kinds the table keeps by name (energy, experience, rad…).
   const playerKinds = (seat: number): string[] => {
-    const p = h.table.players[seat];
-    const now = (kind: string) => (kind === 'poison' ? p.poison : p.counters?.[kind] ?? 0)
-      + h.out.tableEvents.reduce((k, ev) => k + (ev.seat === seat && ((kind === 'poison' && ev.type === 'poison') || (ev.type === 'player_counter' && ev.kind === kind)) ? (ev as { delta: number }).delta : 0), 0);
+    const p = board.players[seat];
+    const has = (kind: string) => (kind === 'poison' ? p.poison : p.counters?.[kind] ?? 0)
+      + (now ? 0 : h.sinceTable().reduce((k, ev) => k + (ev.seat === seat && ((kind === 'poison' && ev.type === 'poison') || (ev.type === 'player_counter' && ev.kind === kind)) ? (ev as { delta: number }).delta : 0), 0));
     const all = new Set<string>(['poison', ...Object.keys(p.counters ?? {})]);
     for (const ev of h.out.tableEvents) if (ev.type === 'player_counter' && ev.seat === seat) all.add(ev.kind);
-    return [...all].filter((k) => now(k) > 0);
+    return [...all].filter((k) => has(k) > 0);
   };
   const poisoned = h.table.players.filter((p) => !p.lost && playerKinds(p.seat).length).map((p) => `p${p.seat}`);
   const among = [...permanents, ...poisoned];
@@ -678,11 +674,8 @@ function proliferate(h: KeywordHelpers) {
 }
 
 function connive(h: KeywordHelpers, iid: string, n: number) {
-  const seat = h.table.cards[iid]?.controller ?? h.me;
-  const drawn = h.library[seat].slice(0, n);
-  h.out.tableEvents.push({ type: 'draw', seat, count: n });
-  for (const x of drawn) h.moved[x] = 'hand';
-  h.library[seat] = h.library[seat].slice(n);
+  const seat = h.table.cards[iid] ? h.controllerNow(iid) : h.me;
+  h.draw(seat, n);
   const hand = h.cardsIn(seat, 'hand');
   let gone: string[];
   if (hand.length <= n) gone = hand;
@@ -702,7 +695,7 @@ function connive(h: KeywordHelpers, iid: string, n: number) {
 }
 
 function explore(h: KeywordHelpers, iid: string) {
-  const seat = h.table.cards[iid]?.controller ?? h.me;
+  const seat = h.table.cards[iid] ? h.controllerNow(iid) : h.me;
   const top = h.library[seat][0];
   const onField = () => h.zoneNow(iid) === 'battlefield';
   if (top) h.out.tableEvents.push({ type: 'reveal', seat, iids: [top] });

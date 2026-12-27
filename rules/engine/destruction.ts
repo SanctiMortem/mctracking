@@ -7,6 +7,7 @@ import { publicName } from '@/game/faceDown';
 import type { TableEvent } from '@/game/types';
 import { askKey, type Ask } from '../stack/ask';
 import type { Answer, Question } from '../stack/resolve';
+import { carryMarks } from '../stack/parts';
 import type { OverlayEvent } from '../state/overlay';
 import { permanentCant } from './restrictions';
 import { armorsOf, type BehaviourOf, type EngineView } from './run';
@@ -73,7 +74,8 @@ export function replaceDestruction(events: TableEvent[], view: EngineView, notes
     }
     if (rest.length === e.iids.length) out.push(e);
     else if (rest.length) out.push({ ...e, iids: rest, ...(e.positions ? { positions: rest.map((iid) => e.positions![e.iids.indexOf(iid)] ?? null) } : {}) });
-    for (const use of instead) use();
+    // (Each is one event with the destruction it replaces: rules/stack/parts.ts.)
+    for (const use of instead) { const from = out.length; use(); carryMarks(e, out.slice(from)); }
   };
   for (const e of events) {
     // (`destroyBy`: whose spell or ability does it; the state-based actions that destroy have none.)

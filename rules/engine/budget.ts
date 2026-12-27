@@ -80,6 +80,13 @@ export function budgetOver(share: number, /** The share of the time, when it isn
   return true;
 }
 
+/** Look ahead without counting (the board in the middle of a resolution): the loop that asks for it counts, and says what it is doing. */
+export function uncounted<T>(fn: () => T): T {
+  const was = active;
+  active = null;
+  try { return fn(); } finally { active = was; }
+}
+
 /** One round of an engine loop: throws `EngineStuck` when the step has done too much. */
 export function tick(what: string): void {
   const b = active;
