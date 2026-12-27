@@ -2,23 +2,23 @@
 
 > Written by `rules/scripts/engine-census.ts --write`. Don't edit it by hand: change the engine, a record or `rules/data/census/by-hand.json`, and run it again.
 
-**1885 of 1888 distinct cards resolve fully (99.8%).** Decks read on 2026-12-27: 37.
+**1886 of 1888 distinct cards resolve fully (99.9%).** Decks read on 2026-12-27: 37.
 
-Target: under 2% of the distinct cards left by hand. **Met: 3 cards, 0.2%.**
+Target: under 2% of the distinct cards left by hand. **Met: 2 cards, 0.1%.**
 
 ## Totals
 
 |  | Before (develop 8560ddc2, 25 Dec 2026) | Now |
 | --- | --- | --- |
-| Resolves fully | 1723 | 1885 |
+| Resolves fully | 1723 | 1886 |
 | Has a by-hand step | 36 | 2 |
-| An ability never resolved | 0 | 1 |
+| An ability never resolved | 0 | 0 |
 | A trigger never seen going off | 0 | 0 |
 | Words not read | 4 | 0 |
 | Crash | 0 | 0 |
-| **Resolving fully** | **97.7%** | **99.8%** |
+| **Resolving fully** | **97.7%** | **99.9%** |
 
-Abilities: 4203, of them 4200 full.
+Abilities: 4203, of them 4201 full.
 
 A card counts by its worst ability. What each class means:
 
@@ -36,7 +36,6 @@ By commander. A card in several decks counts in each.
 
 | Commander | Cards | Full before | Full now | Not full |
 | --- | --- | --- | --- | --- |
-| Daredevil, Fearless Fighter | 77 | – | 98.7% | Sorrow's Path |
 | Kaalia of the Vast | 82 | 98.8% | 98.8% | Gisela, the Broken Blade |
 | Toph, the First Metalbender | 95 | 96.8% | 98.9% | Mindslaver |
 | Aerid Konstrari | 90 | 95.6% | 100.0% | – |
@@ -46,6 +45,7 @@ By commander. A card in several decks counts in each.
 | Beorn the Fierce | 79 | 100.0% | 100.0% | – |
 | Captain Howler, Sea Scourge | 87 | 100.0% | 100.0% | – |
 | Captain Kirk, Boldly Going | 95 | 98.9% | 100.0% | – |
+| Daredevil, Fearless Fighter | 77 | – | 100.0% | – |
 | Errant and Giada | 93 | 98.9% | 100.0% | – |
 | Esika, God of the Tree // The Prismatic Bridge | 83 | 100.0% | 100.0% | – |
 | Fynn, the Fangbearer | 82 | 97.6% | 100.0% | – |
@@ -89,9 +89,6 @@ Each of these has a test of the by-hand path: the note is shown, the player can 
 | --- | --- | --- | --- |
 | Gisela, the Broken Blade | Has a by-hand step | 1 | triggered: step: Gisela, the Broken Blade: meld Brisela, Voice of Nightmares (701.42) — do it by hand |
 | Mindslaver | Has a by-hand step | 1 | activated: you control target player during their next turn; Mindslaver: the engine doesn't know part of this card yet — do it by hand: "you control target player during their next turn" |
-| Sorrow's Path | An ability never resolved | 1 | activated: Sorrow's Path: no legal target for it (601.2c) |
-
-**Not on the by-hand list yet:** Sorrow's Path.
 
 ## Running it again
 

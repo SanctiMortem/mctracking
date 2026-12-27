@@ -1636,9 +1636,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       // "Then shuffle and put that card on top": it is on top for what comes next ("draw three cards").
       const tops = (out.shuffles ?? []).flatMap((x) => (x.seat === seat ? x.thenTop ?? [] : [])).filter((x) => library[seat].includes(x));
       if (tops.length) order = [...tops, ...order.filter((x) => !tops.includes(x))];
-      out.tableEvents.push({ type: 'shuffle', seat, order: [...order] });
-      // (Told as it is done. In the middle of a resolution the card keeps its place in the order instead: moved, it would be a new object to what comes next, 400.7.)
-      if (last && tops.length) out.tableEvents.push({ type: 'move', seat, iids: tops, to: 'library', where: 'top' });
+      // (Told as it is done, card by card: shuffled in, then put on top. In the middle of a resolution it keeps its place in the
+      // order instead: moved, it would be a new object to what comes next, 400.7.)
+      const apart = last && tops.length > 0 && tops.length < order.length;
+      out.tableEvents.push({ type: 'shuffle', seat, order: apart ? [...order.slice(tops.length), ...tops] : [...order] });
+      if (apart) out.tableEvents.push({ type: 'move', seat, iids: tops, to: 'library', where: 'top' });
       library[seat] = [...order];
       out.shuffles = (out.shuffles ?? []).filter((x) => x.seat !== seat);
     }

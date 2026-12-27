@@ -3109,3 +3109,8 @@ Read one by one (27 December): where "the table came out different" it is the wo
   - turn 4, main1, line 22 (answer, seat 1): the table came out different; back on course at line 25
   - turn 6, main1, line 35 (answer, seat 1): the table came out different; back on course at line 39
   - turn 12, main1, line 82 (answer, seat 1): the table came out different; back on course at line 84
+
+## 2026-12-27: 701.23a, 701.24: a card searched for and put on top of the library is said again as it is put there, after the shuffle (the library is the same)
+
+- four-6016 (Ozai v Kolodin v Scion of the Ur-Dragon v Beorn the Fierce): 1 difference; the recorded actions still stand
+  - turn 20, main1, line 226 (answer, seat 3): the table came out different; back on course at line 234

@@ -3613,8 +3613,12 @@ export class AiPlayer implements Opponent {
         const paid = /how many times/i.test(q.text) && this.lastTry.startsWith('cast:') ? this.lastTry.slice(5) : null;
         const cost = paid ? optionalCosts(this.ev(view), this.behaviourOf, paid).find((o) => o.max > 1 && o.mana && !o.other.length) : undefined;
         if (paid && cost) {
+          // (601.2g: with its sources named already, the rest comes from what the engine taps by itself, never what hurts or is given up.)
+          const act = s.pending?.kind === 'replay' && s.pending.action.kind === 'cast' ? s.pending.action : null;
+          const named = (act?.pay as { sources?: { iid: string }[] } | undefined)?.sources?.map((x) => x.iid);
+          const more = (n: number) => !named?.length || !!autoPayment(this.ev(view), this.behaviourOf, this.seat, parseCost(cost.mana.repeat(n)), {}, { exclude: named, payFor: { kind: 'spell', iid: paid } });
           let k = 0;
-          while (k < 10 && this.affords(view, paid, this.pendingX ?? 0, [{ mana: cost.mana.repeat(k + 1), label: cost.key }])) k++;
+          while (k < 10 && this.affords(view, paid, this.pendingX ?? 0, [{ mana: cost.mana.repeat(k + 1), label: cost.key }]) && more(k + 1)) k++;
           set(`${k} times`);
           return k;
         }

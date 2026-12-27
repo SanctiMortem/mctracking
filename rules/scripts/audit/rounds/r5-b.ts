@@ -182,6 +182,9 @@ play({
     s.will(/search/i, (q: any) => { got = q.among.find((i: string) => s.name(i) === 'Forest'); s.note(`search: "${q.text}" offers ${q.among.map((i: string) => s.name(i)).join(', ')}`); return [got]; }, 0);
     s.will(/colou?r|mana/i, word(s, /white|\{W\}|^W$/i), 0);
     s.put('Rampant Growth', 0, {}, { pay: ['Forest', 'Forest'] }); floating(s); s.resolveTop(); s.show('Rampant Growth resolved, trigger'); chars(s, got);
+    // (The library was just shuffled: Lab Dragon goes on top of it, so that there is something to reveal before the Elf whatever the shuffle did.)
+    { const [p, ...rest] = s.t.players, lib = p.zones.library, first = lib.filter((i) => ['Lab Dragon', 'Llanowar Elves'].includes(s.name(i))).sort((x, y) => s.name(x).localeCompare(s.name(y)));
+      s.t = { ...s.t, players: [{ ...p, zones: { ...p.zones, library: [...first, ...lib.filter((i) => !first.includes(i))] } }, ...rest] }; }
     s.note(`library top to bottom before Nissa's second resolution: ${s.t.players[0].zones.library.map((i) => s.name(i)).join(', ')}`);
     s.settle(); s.show('Nissa second time resolved'); floating(s); hands(s); s.note(`library top to bottom: ${s.t.players[0].zones.library.map((i) => s.name(i)).join(', ')}`);
     who(s);
