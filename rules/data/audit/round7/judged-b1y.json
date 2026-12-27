@@ -1,0 +1,187 @@
+[
+ {
+  "id": "R7b-113",
+  "verdict": "right",
+  "rule": "613.1d, 708.2, 302.6",
+  "why": "All Forests became 1/1 Saprolings, the Basin did not. Only the untapped Forest could pay for the Basin. The Bolt killed one, it came back face down as a 1/1 Forest that taps for green next turn; the replayed Forest was refused for summoning sickness."
+ },
+ {
+  "id": "R7b-117",
+  "verdict": "right",
+  "rule": "614.1a, 120.4b, 704.5",
+  "why": "Mode chosen on casting, prowess first (2/3). Opposing 6/6 died and Elspeth lost all 6 loyalty, so 6 was dealt there; the own 6/6 kept 5 damage and lived; Tomik died; no life lost.",
+  "words": "The log never says how much damage each creature took or that Tomik raised it."
+ },
+ {
+  "id": "R7b-121",
+  "verdict": "right",
+  "rule": "603.3b, 608.2g, 701.59, 603.12",
+  "why": "6+6 damage, 28. Triggers ordered by You, one of two hidden cards chosen, Harmonize cast free and drew 3. Evidence was capped at 7 (8 refused), both cards exiled, a second trigger with priority killed both creatures.",
+  "words": "The 'got stuck, continue by hand' note comes from the script cancelling after the refused 8, not from the play itself."
+ },
+ {
+  "id": "R7b-125",
+  "verdict": "right",
+  "rule": "715.4, 603.4, 611.3a",
+  "why": "Second chapter killed the Dragon and the Saga stayed and attacked for 9 (31). Vitality and the Ox traded, Vitality came back as a noncreature enchantment; the Bear made mana through it and it had no mana ability itself.",
+  "words": "The note 'Enduring Vitality becomes an enchantment' could say it is no longer a creature."
+ },
+ {
+  "id": "R7b-129",
+  "verdict": "right",
+  "rule": "608.2b, 903.9b, 903.8",
+  "why": "Veil first, Kill had no legal target. 2 damage, second counter. Bounce legal on the next turn, owner asked, both counters kept in the command zone, recast for 4 in all as a 3/3 haste, 3 more damage (35), third counter.",
+  "words": "The command zone question could mention that the counters are lost in hand and kept in the command zone."
+ },
+ {
+  "id": "R7b-133",
+  "verdict": "right",
+  "rule": "608.2g, 702.85a, 202.3",
+  "why": "Three castable cards offered, the land not. Harmonize then Hydra cast in the chosen order, cascade only for the 6-drop, Prophet found and cast, two others to the bottom. 1+3 cards drawn, Hydra 9/9, Harmonize in its owner's graveyard, Opp at 34."
+ },
+ {
+  "id": "R7b-137",
+  "verdict": "right",
+  "rule": "702.122a, 603.3b, 613.4c",
+  "why": "Crew 6 paid exactly, Skysovereign returned, both enter triggers ordered by You, the only opposing creature targeted and killed, Skysovereign 8/7 and not attacking, 6 damage (34), both Vehicles noncreatures next turn.",
+  "words": "The target of Skysovereign is set without a question because only one was legal."
+ },
+ {
+  "id": "R7b-141",
+  "verdict": "right",
+  "rule": "118.9, 603.2c, 608.2k",
+  "why": "Full cost paid, so no warp exile. Sentinel was findable. Damage 2+2 and 3. Two triggers, one per damaged player, each putting counters only on its own attackers, two cards drawn.",
+  "words": "The order question says 'each of them' for one trigger without naming the creatures or the player hit."
+ },
+ {
+  "id": "R7b-145",
+  "verdict": "right",
+  "rule": "603.2c, 118.12a, 702.81a",
+  "why": "Upkeep land chosen on resolution. One draw for each time lands went to the graveyard (sacrifice, mill of two at once, retrace discard), none for the land leaving it; 4 cards drawn with the draw step. Soul cast with 4 mana plus a land card, Mountain entered tapped, 6 lands.",
+  "words": "The Forest was discarded without a question since it was the only land card in hand. 'its owner's hand' in the Six question is odd."
+ },
+ {
+  "id": "R7b-149",
+  "verdict": "right",
+  "rule": "702.185a, 603.4, 702.16",
+  "why": "Warp cost offered and paid, haste, the Ring cast free so its protection trigger happened. 6 damage (34), one counter and one card, Etali exiled at end step. Bolt could not target You, 5 damage prevented, 1 life lost in the upkeep (39).",
+  "words": "'You gains protection until You's next turn' is bad grammar."
+ },
+ {
+  "id": "R7b-153",
+  "verdict": "right",
+  "rule": "107.4f, 602.2b, 122.1b",
+  "why": "Each Phyrexian symbol asked separately; 2 life paid, both lands tapped, both Relics sacrificed as cost. The counter arrived before the Wrath, so Mondrak lived and the Ox died.",
+  "words": "The two sacrifices were not asked: there was no other legal pair."
+ },
+ {
+  "id": "R7b-157",
+  "verdict": "by_hand",
+  "fault": "cycling activated with 2 of 3 mana, with a pay-by-hand note",
+  "rule": "118.3, 602.2b, 702.29a",
+  "why": "With only two mana the cycling cost can't be paid, yet the engine let it through and noted that the floating mana falls short and must be settled by hand. The rest was right: tapped Triome, second land refused, three lands paid next turn, Lab No refused, one card drawn."
+ },
+ {
+  "id": "R7b-161",
+  "verdict": "right",
+  "rule": "702.143a, 608.2i, 603.10a",
+  "why": "Foretold for 2 without the stack and face down; same-turn cast refused; cast for 5 in Opp's turn. Aerid's trigger resolved first after going to the command zone. X stayed 5: five cards and 10 life (50).",
+  "words": "The refused try showed the full cost instead of the foretell cost."
+ },
+ {
+  "id": "R7b-165",
+  "verdict": "right",
+  "rule": "605.1a, 107.3a, 708.2, 506.4",
+  "why": "The Lair was no target for the Elf at first. 5 mana made, X=0 refused, X=4 paid. Kill had no Lair to target until it was a 4/4. After it died it came back face down as an untapped Forest out of combat, taps for green and is a legal Elf target; Opp at 40.",
+  "words": "From declaring no blocks the run went straight into the next upkeep; this looks like the script passing on, since no attacker was left."
+ },
+ {
+  "id": "R7b-169",
+  "verdict": "right",
+  "rule": "608.2c, 611.2c, 202.3",
+  "why": "X=2 cost four. Two Citizens were made first and became indestructible with Ajani and the Cat. The Mutation made 3 Saprolings, which were not covered and died with the Ox. No Cat died, so no Ajani trigger.",
+  "words": "The Crescendo note lists 'Citizen' once for two tokens."
+ },
+ {
+  "id": "R7b-173",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "earthbend note says the land returns when it leaves the battlefield, instead of when it dies or is exiled",
+  "rule": "701.66a, 603.7c, 614.12",
+  "why": "The play itself came out right: untapped land not counted as the land play, 2 then 3 experience, 2/2 haste land, return untapped thanks to Spelunking, Opp at 38. But the note on the earthbend says the land comes back whenever it leaves the battlefield; the rule gives that only for dying or being exiled, so a player would wrongly expect it back after a bounce.",
+  "unsure": true
+ },
+ {
+  "id": "R7b-177",
+  "verdict": "right",
+  "rule": "702.18a, 704.5m, 405.5",
+  "why": "Only Eladamri was a legal target; 5/5 reach. Her death dropped the Aura and the shroud. Bog's player chosen by Opp, the Crown returned to hand in response for 3, the two remaining cards exiled, Cara's graveyard untouched."
+ },
+ {
+  "id": "R7b-181",
+  "verdict": "right",
+  "rule": "702.96, 903.9b, 509.1h, 510.1c",
+  "why": "Overload for 7 without targets returned only Your nonland permanents; Arcades' owner was asked. The Ox stayed blocked and dealt nothing. Nothing happened to the Wall at end of combat; recast for 2 without a card drawn.",
+  "words": "The Wall's own trigger resolves without any line once the Wall is gone."
+ },
+ {
+  "id": "R7b-185",
+  "verdict": "right",
+  "rule": "608.2h, 508.4, 614.1a",
+  "why": "Opp gained 5 (45). Drakuseth put in tapped and attacking, without its attack trigger. 2+4+14 = 20 damage, Opp at 25, 2 commander damage.",
+  "words": "The log shows 14 without saying that Neriv doubled it."
+ },
+ {
+  "id": "R7b-189",
+  "verdict": "right",
+  "rule": "101.2, 608.2c, 603.7c",
+  "why": "Forest entered untapped, exactly 8 mana. Lab No did not counter. Four cards drawn for toughness 4, then any of the creature cards offered including those just drawn. Wall survived 3, the Ox went to hand at end of combat, 40 life."
+ },
+ {
+  "id": "R7b-193",
+  "verdict": "right",
+  "rule": "118.8, 701.68a, 302.6, 701.34a",
+  "why": "Elf for the cost chosen from hand and battlefield. One trigger, each opponent's only creature got a counter, You none. The new Elf could be tapped for the ability. Proliferate: Ox 1/1, Bear died.",
+  "words": "The cost question lists two Lab Elves without saying which is in hand and which on the battlefield. Each opponent's creature was set without a question because each had only one."
+ },
+ {
+  "id": "R7b-197",
+  "verdict": "right",
+  "rule": "701.15b, 508.1d, 508.3a, 601.3",
+  "why": "7 commander damage (33), both creatures goaded. No attack, partial attack and attacking You all refused. Gahiji triggered for both attackers on Cara, whose Kill was refused in combat; 5+4 damage, Cara at 31."
+ },
+ {
+  "id": "R7b-201",
+  "verdict": "right",
+  "rule": "702.48, 702.4b, 614.1a",
+  "why": "Artifact chosen, 5 generic off, four lands paid, cast in combat. Hellkite not attacking. Both attackers got double strike before damage: 4 life lost in each step per player, both at 32.",
+  "words": "The announced cost reads {7}{R}{R}; the reduced total is never stated."
+ },
+ {
+  "id": "R7b-205",
+  "verdict": "right",
+  "rule": "701.40a, 508.3a, 708.8",
+  "why": "Colourless creature spell manifested the Herald first; it had haste and attacked; 6 power triggered the Mastery. Turned up free, still attacking, no land fetched. 4+3 damage (33), no card from Yarus as no face-down creature hit.",
+  "words": "The manifest line only says that a face-down card went to the battlefield."
+ },
+ {
+  "id": "R7b-209",
+  "verdict": "right",
+  "rule": "715.4, 101.2, 608.2h",
+  "why": "Spinner back with the chosen counter (3/4), Saga sacrificed after its chapter. Lab No did not counter Journey, the Ox was exiled. X=2, the Forest was a 2/2 trample haste land and brought Opp to 38.",
+  "words": "The chapter's target was set without a question because only one was legal."
+ },
+ {
+  "id": "R7b-213",
+  "verdict": "right",
+  "rule": "608.2e, 603.4, 106.6, 701.57a",
+  "why": "Both asked in turn order, 5 damage only to Opp (35). Third counter, all removed, transformed. Tecutlan mana on Inti gave discover 2 before Inti; Wall offered free or to hand, the two others to the bottom; no second trigger."
+ },
+ {
+  "id": "R7b-217",
+  "verdict": "right",
+  "rule": "613.1d, 605.4a, 700.5, 118.12a",
+  "why": "Vigilance with one card in hand. Mountain lost its type and taps for colourless, doubled by Ultima, paying the Wall. Mogis exiled, refused in combat, cast free in main phase 2, not a creature at devotion 4. 9 damage (31), then Opp declined and lost 2 (29).",
+  "words": "The Djeru and Hazoret text says 'cast one of them' where only the exiled card is meant. The Mogis question to Opp says 'that player' instead of 'you'. The bottom-of-library line names cards only You looked at; fine if only You see it."
+ }
+]

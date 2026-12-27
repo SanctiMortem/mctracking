@@ -1,0 +1,192 @@
+[
+ {
+  "id": "R7b-001",
+  "verdict": "right",
+  "rule": "118.9, 601.3, 603.6a",
+  "why": "Free counterspell offered and resolved, the Wall cost its 2 mana from the library, the draw changed the top card, and the second library cast was refused with the true reason."
+ },
+ {
+  "id": "R7b-005",
+  "verdict": "by_hand",
+  "rule": "603.2c, 611.2a, 601.3",
+  "why": "One exile for the double discard, a second for the later one, full price possible for the exiled artifact. The expired cast in Opp's upkeep was not refused: the engine said it sees no permission, asked, and let it through with a note leaving the check to the players. The unpaid try was likewise let through with a note.",
+  "words": "The question about a missing permission has 'yes' as its default answer."
+ },
+ {
+  "id": "R7b-009",
+  "verdict": "by_hand",
+  "rule": "601.3, 603.2, 118.12a",
+  "why": "Without coven the cast from the library was let through with a note that a card must allow it, so the check is left to the players. Everything else is right: coven on with powers 1, 2, 3, land from the top, one trigger per opponent's first noncreature spell, payment asked of the right player, the 1/1 died."
+ },
+ {
+  "id": "R7b-013",
+  "verdict": "right",
+  "rule": "702.152a, 607.2a, 603.7c",
+  "why": "Both blitz costs one less, mana from the trigger spent, two hideaways, draws for powers 6 and 5 only, 11 lands, Opp at 31, one hidden card cast for free, two sacrifices with a draw each: 4 cards drawn."
+ },
+ {
+  "id": "R7b-017",
+  "verdict": "right",
+  "rule": "601.2h, 115.7d, 608.2b, 603.6c",
+  "why": "The only possible Elf was exiled while casting, the counterspell was turned to the redirecting spell and had no legal target, the later creature spell drew above itself, and the exiled Elf came back to hand.",
+  "words": "After the redirect the stack shows an internal code as the target. The forced Elf is only told by the log."
+ },
+ {
+  "id": "R7b-021",
+  "verdict": "right",
+  "rule": "601.2f, 603.3, 702.122a, 613.4c",
+  "why": "Both vehicles cost 4, the ox died, the tap trigger resolved over the crew ability, X was asked, vehicle to hand and land to the bottom, Opp at 36, sizes 7/6 and 7/7.",
+  "words": "The dig question says look at and take 1; the card reveals and takes all that fit."
+ },
+ {
+  "id": "R7b-025",
+  "verdict": "right",
+  "rule": "614.16, 307.1, 509.1b, 601.2f",
+  "why": "Two Treasures, sorcery refused in combat, the bigger blocker refused, Opp at 38, cost 4 with five creatures and paid exactly, all five died, the sorcery went to the graveyard."
+ },
+ {
+  "id": "R7b-029",
+  "verdict": "right",
+  "rule": "608.2h, 113.7a, 701.23a, 510.1c",
+  "why": "The dead attacker's trigger still shrank the dragon to 2/5 and made an untapped, nonattacking 3/3 copy. Where to search was asked, the graveyard alone gave no shuffle, and both creatures survived combat."
+ },
+ {
+  "id": "R7b-033",
+  "verdict": "right",
+  "rule": "702.8, 508.7, 510.1b",
+  "why": "The artifact was cast from the library in the declare attackers step, its controller chose the attacker, only the player was offered as another thing to attack, damage 5 and 3 left 32 life and 5 loyalty.",
+  "words": "No log line or note tells the table that the dragon now attacks the player."
+ },
+ {
+  "id": "R7b-037",
+  "verdict": "right",
+  "rule": "603.3b, 603.3c, 700.2b, 106.4",
+  "why": "Modes were asked as the triggers went on the stack with used ones off, the fourth trigger was removed with a note, the counters came before the life gain both times (42, then 44), three cards drawn in the main phase, and the green mana paid for the later spells.",
+  "words": "The ordering question says gain 1 life, the amount as of now; in the chosen order it is 2."
+ },
+ {
+  "id": "R7b-041",
+  "verdict": "right",
+  "rule": "608.2h, 608.2n, 510.2",
+  "why": "Seven cards counted with the target still there, so the dragon went to the battlefield; one Dragon left on resolution gave 1 damage, haste let it attack, Opp at 32 and 7 Treasures.",
+  "words": "'If 7 is at least 7' is clumsy. The damage trigger is announced as 2, the amount of that moment, and dealt 1."
+ },
+ {
+  "id": "R7b-045",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "Note about the animated land promises its return whenever it leaves the battlefield",
+  "rule": "701.66a, 611.3a, 702.168d",
+  "why": "The note says the land comes back whenever it leaves the battlefield; by rule only dying or being exiled brings it back, so a player reading it would wrongly expect it back after a bounce. The play itself was right: 8/8, two counters on the land only, it died and returned tapped and plain, Opp at 28, Cara at 40.",
+  "unsure": true
+ },
+ {
+  "id": "R7b-049",
+  "verdict": "right",
+  "rule": "122.1b, 702.11b, 702.19b, 608.2h",
+  "why": "Trample counter and Bear type gave 5/5, two Bears drew nothing, the kill spell lost its target, damage was divided 3 and 2, and the modified creature's own trigger fetched a land."
+ },
+ {
+  "id": "R7b-053",
+  "verdict": "right",
+  "rule": "702.26b, 502.1, 702.184a",
+  "why": "Both permanents phased out before the kill spell resolved, three cards drawn, the board wipe missed them, they phased in before untapping without triggers, and 3 charge counters did not make a creature."
+ },
+ {
+  "id": "R7b-057",
+  "verdict": "right",
+  "rule": "702.164c, 603.2, 608.2b",
+  "why": "The ability did not trigger the druid, Opp's own spell did, the protection spell had no target, damage was 3, and 1 + 1 + 2 + 2 poison makes 6."
+ },
+ {
+  "id": "R7b-061",
+  "verdict": "right",
+  "rule": "603.3b, 707.10, 702.189a, 603.7c",
+  "why": "Station gave 3 counters and the token, the enchantment triggered once above the others, reached 4 counters and offered the copy, two red mana lasted through combat only, life 36, 36, 38, and the token was sacrificed.",
+  "words": "The Soldier's trigger is written in lower case and its text ends with a stray 'then firebend'."
+ },
+ {
+  "id": "R7b-065",
+  "verdict": "right",
+  "rule": "702.21a, 603.7c, 903.9a",
+  "why": "The land entered untapped, one discard gave +2, no ward for the own trigger, Opp was asked for mana and life together, and the bear still drew a card after its helper had died. Opp at 34."
+ },
+ {
+  "id": "R7b-069",
+  "verdict": "right",
+  "rule": "614.16, 702.21a, 118.3",
+  "why": "Counters doubled twice to 4, ward countered the kill spell as Opp had no mana, the dragon died, the 6/6 bear survived and Opp stayed at 40.",
+  "words": "The two notes about the unpaid ward appear again when the next ability is activated."
+ },
+ {
+  "id": "R7b-073",
+  "verdict": "wrong",
+  "kind": "result",
+  "fault": "The 'when you do' damage triggered once per token created: 12 damage, not 6",
+  "rule": "603.12, 603.12a, 614.16",
+  "why": "Doubling makes one creation of two tokens, so the damage part should trigger once for 6. The engine put two damage triggers on the stack and Opp fell to 28 in place of 34."
+ },
+ {
+  "id": "R7b-077",
+  "verdict": "right",
+  "rule": "702.73a, 614.12a, 601.2f, 613.4c",
+  "why": "The garden entered tapped, ten Forests paid all colours, the changeling was found as a God, the type was asked before it entered, only one green came off the dragon's cost, sizes 5/5, 6/6, 8/8.",
+  "words": "Any number of God cards is shown as 'up to 1' because just one is there."
+ },
+ {
+  "id": "R7b-081",
+  "verdict": "right",
+  "rule": "702.168b, 603.2d, 701.40b, 708.8",
+  "why": "Face-down cast for nothing, manifest first, two triggers for each turning up, 3 damage each time from the creature turned up, no enters trigger, Opp at 28.",
+  "words": "The manifest is logged only as a face-down card reaching the battlefield."
+ },
+ {
+  "id": "R7b-085",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "Note about the animated land promises its return whenever it leaves the battlefield",
+  "rule": "701.66a, 614.16, 611.3a",
+  "why": "The note says the land comes back whenever it leaves the battlefield; by rule only dying or being exiled brings it back, so a player reading it would wrongly expect it back after a bounce. The play itself was right: 4 counters, Hydra 10/10, 11/11, 10/10 and 11/11 again, the exiled land returned tapped and plain.",
+  "unsure": true
+ },
+ {
+  "id": "R7b-089",
+  "verdict": "right",
+  "rule": "707.5, 616.1, 603.5",
+  "why": "Copying was asked as it entered, the copy drew and put the Temple in, the controller chose which of the tapped and untapped effects comes last, scry worked, and only the copy asked in the upkeep."
+ },
+ {
+  "id": "R7b-093",
+  "verdict": "right",
+  "rule": "707.9b, 707.9d, 604.3, 903.10a",
+  "why": "The nonlegendary copy stayed, its size followed the land names (2/2, then 3/3), it fetched on entering and attacking, Opp at 34 with 3 commander damage from the real one.",
+  "words": "The summoning sickness line names the copy as Captain Kirk beside the label Colossal Clone Master."
+ },
+ {
+  "id": "R7b-097",
+  "verdict": "right",
+  "rule": "715.3c, 715.4, 611.2c, 702.19b",
+  "why": "The counter came as the main phase began, the other creature became 10/9 with trample, the Saga went before combat, Opp's Mountain came tapped under your control without changing X, and the split 3 and 7 left Opp at 33.",
+  "words": "The taken Mountain is still listed in Opp's row though the log says you control it; 'You now controls' is bad grammar."
+ },
+ {
+  "id": "R7b-101",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "Note says 'an additional land' where X = 2 gives two",
+  "rule": "305.2, 107.3a, 701.66a",
+  "why": "With X = 2 two additional lands are allowed, but the note says one additional land. The engine did allow three in all and refused the fourth, so the note contradicts the play. The earthbend notes also promise the return for any way of leaving, which is too much. The board was right: 9 lands, A in the graveyard."
+ },
+ {
+  "id": "R7b-105",
+  "verdict": "right",
+  "rule": "502.4, 903.8, 122.2, 603.3",
+  "why": "The untap trigger waited for the upkeep, 3 counters stayed through graveyard and command zone, the recast cost 4, and the 4/4 with haste brought Opp to 35."
+ },
+ {
+  "id": "R7b-109",
+  "verdict": "right",
+  "rule": "702.152a, 118.7a, 608.2d",
+  "why": "The cost was 6, Opp chose the sacrifice and the discard while there was a choice, the attack triggered it again, Opp at 28 and you at 46, and the sacrifice at the end step gave the third card."
+ }
+]

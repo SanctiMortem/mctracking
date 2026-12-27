@@ -480,6 +480,6 @@ play({
   'R7b-218'() {
     const s = new S('R7b-218', [{ battlefield: ['Lab Ox', 'Lab Bear', 'Lab Elf', ...n(6, 'Mountain')], hand: ['Full Throttle'] }, {}], { turn: 8 });
     const ox = bf(s, 'Lab Ox'), be = bf(s, 'Lab Bear'), el = bf(s, 'Lab Elf'), three = () => [ox, be, el].forEach((i) => ch(s, i)), again = () => { next(s, 'end_of_combat'); three(); around(s); who(s); if (s.t.step !== 'beginning_of_combat') next(s, 'beginning_of_combat'); s.show('beginning of combat'); three(); res(s, 'trigger at the beginning of combat resolved'); three(); }; tapd(s, el); cast(s, 'Full Throttle', 0, n(6, 'Mountain')); res(s, 'Throttle resolved'); s.note(`extra phases noted: ${JSON.stringify(s.snap?.overlay.extraPhases ?? null)}`);
-    next(s, 'beginning_of_combat'); s.show('beginning of combat'); if (s.snap.stack.items.length) res(s, 'trigger at the beginning of combat resolved'); three(); att(s, [ox, be]); blk(s); dmg(s); again(); att(s, [ox]); blk(s); dmg(s); again(); att(s, [ox, be]); blk(s); dmg(s); three(); next(s, 'main2'); three(); goto_(s, 8, 'end'); three(); lives(s);
+    next(s, 'beginning_of_combat'); s.show('beginning of combat'); if (s.snap.stack.items.length) res(s, 'trigger at the beginning of combat resolved'); three(); att(s, [ox, be]); blk(s); dmg(s); again(); att(s, [ox]); blk(s); dmg(s); again(); att(s, [ox, be]); blk(s); dmg(s); three(); next(s, 'main2'); three(); goto_(s, 8, 'end'); three(); lives(s); goto_(s, 9, 'upkeep'); s.show('after the turn');
   },
 });

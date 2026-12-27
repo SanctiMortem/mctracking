@@ -177,7 +177,7 @@ play({
     costs(s, inz(s, 'Commander Spock', 'hand')); cast(s, 'Commander Spock', 0, [...n(2, 'Forest'), ...n(2, 'Plains'), 'Island']); lands(s); res(s, 'Spock resolved'); lib(s);
     res(s, 'Spock trigger resolved', [[/cast|Explore/i, true, 0, true]]); zone(s, 'hand'); lib(s); float(s); res(s, 'Explore resolved'); zone(s, 'hand'); lib(s);
     s.land('Island'); lands(s); goto_(s, 10, 'main1'); zone(s, 'hand'); lib(s);
-    att(s, ['Commander Spock']); res(s, 'attack trigger resolved', [[/cast|Wake/i, true, 0, true]]); zone(s, 'hand'); lib(s); s.show('board'); blk(s); dmg(s);
+    att(s, ['Commander Spock']); res(s, 'attack trigger resolved', [[/cast|Wake/i, true, 0, true]]); zone(s, 'hand'); lib(s); s.show('board'); blk(s); dmg(s); next(s, 'main2'); s.show('combat finished');
   },
   'R7a-005'() {
     const s = new S('R7a-005', [{ battlefield: n(7, 'Forest'), hand: ['Cemetery Prowler', 'Champions of the Perfect', 'Lab Elf', 'Ankle Biter'], library: ['Forest'] }, { battlefield: n(2, 'Swamp'), graveyard: ['Proteus Machine'], hand: ['Lab Kill'] }], { turn: 8 });

@@ -1,0 +1,177 @@
+[
+ {
+  "id": "R7a-116",
+  "verdict": "right",
+  "rule": "603.12, 701.15b, 509.1b",
+  "why": "Three hasty Rats for four mana; the tapped Plant and commander pay for the bonus, the target is asked only afterwards, the goaded Rat is held to attacking, 4 damage goes through and the third Rat is refused as a blocker on the opponent's turn: 36 and 38.",
+  "words": "The question about tapping says 'that player' without naming whose turn it is; the second wording uses 'they/them' for one creature."
+ },
+ {
+  "id": "R7a-120",
+  "verdict": "right",
+  "rule": "603.2c, 702.15b, 601.2f, 603.4",
+  "why": "Each attacker is the source of its own point (38, 41), combat brings 32 and 45, both per-creature triggers get their own mode, the draw trigger comes once (44), the reduction is 2 from noncombat damage only, and nothing triggers at the end step.",
+  "words": "The two mode questions don't say which creature each belongs to, and the note says mana of any type where the card gives any colour."
+ },
+ {
+  "id": "R7a-124",
+  "verdict": "right",
+  "rule": "702.11b, 603.2c, 704.5h",
+  "why": "The enter trigger offers only the other creatures, the equipped newcomer can attack, the removal spell doesn't offer the hexproof creature, 3 damage gets in with two poison triggers for four counters, and the blocker and the blocked creature kill each other."
+ },
+ {
+  "id": "R7a-128",
+  "verdict": "right",
+  "rule": "122.6, 702.134a, 702.20b, 701.6a",
+  "why": "Entering with a counter gives a draw, mentor gives the second, the attacking creature taps for three colours and pays for the counter ability, the removal is countered and its controller draws, and the tapped attacker still deals 4: 32 life."
+ },
+ {
+  "id": "R7a-132",
+  "verdict": "right",
+  "rule": "702.7b, 500.8, 508.1c, 613.1d",
+  "why": "First strike then regular damage gives 31; the nontoken artifacts count as lands and untap, the token doesn't trigger landfall; in the extra combat only the artifact that is a land may attack, and it brings the opponent to 27 with no second trigger.",
+  "words": "'Go to main 2' is ignored several times without a message while the trigger is on the stack."
+ },
+ {
+  "id": "R7a-136",
+  "verdict": "right",
+  "rule": "611.2a, 603.3d, 508.4",
+  "why": "The power drop makes the attacker survive with 2 damage, the token arrives untapped and not attacking, power is back to 5 next turn so 5 life is gained, both later triggers go away without a target, and 6 damage leaves 39.",
+  "words": "Trying to add the token to an attack already declared gives no refusal, only the block question; the attack stays unchanged. One note covers both removed triggers."
+ },
+ {
+  "id": "R7a-140",
+  "verdict": "right",
+  "rule": "702.12b, 508.4, 510.1b, 704.5g",
+  "why": "The flashed-in Equipment attaches by its trigger and the kill spell does nothing; the Angel enters tapped and attacking; 14 damage leaves 26, the blocked commander survives, and the dragon's trigger kills both opposing creatures only.",
+  "words": "Nothing in the log says why the kill spell had no effect."
+ },
+ {
+  "id": "R7a-144",
+  "verdict": "right",
+  "rule": "702.81a, 702.85a, 608.2n",
+  "why": "The two attackers trade, the graveyard cast costs four mana and a land, the recursion trigger resolves first, cascade skips the equal-cost creature and stops at the ramp spell, which resolves first; hand and graveyard end as required."
+ },
+ {
+  "id": "R7a-148",
+  "verdict": "right",
+  "rule": "508.4, 509.3c, 500.8, 302.6",
+  "why": "The attacked player is asked for the creature put in; its block untaps both attackers and adds a combat; it can't be declared there, the other can and hits the third player; both opponents are at 34 and the creature returns to hand at the end step."
+ },
+ {
+  "id": "R7a-152",
+  "verdict": "right",
+  "rule": "614.1a, 608.2c",
+  "why": "Two Plants while the doubler is there; it is destroyed before the replacement token is made, so one Beast, and the trigger already on the stack makes only one Citizen."
+ },
+ {
+  "id": "R7a-156",
+  "verdict": "right",
+  "rule": "118.9, 115.7d, 608.2h",
+  "why": "The free cast is offered, the new target list holds only my two lands, the Forest is destroyed, the search is offered to me and the Mountain comes in untapped.",
+  "words": "The log doesn't record the change of target; only the stack line shows it."
+ },
+ {
+  "id": "R7a-160",
+  "verdict": "right",
+  "rule": "614.1a, 602.2b, 903.10a",
+  "why": "With the Hydra still there one counter becomes two; after its death the sorcery gives exactly five; 8 commander damage leaves 32 and the trigger makes the attacker 9/9."
+ },
+ {
+  "id": "R7a-164",
+  "verdict": "right",
+  "rule": "702.85a, 601.2i, 701.6a",
+  "why": "Both cascades find the right card and ask before casting on the opponent's turn, the second goes on top, the stack resolves in the right order, the ramp spell is countered and the lands go to the bottom."
+ },
+ {
+  "id": "R7a-168",
+  "verdict": "right",
+  "rule": "702.85b, 603.3, 608.2b",
+  "why": "One of the two exiled lands is offered before the cast question; it enters tapped, its scry resolves first, the free counterspell stops the removal, and the original spell then has no target and does nothing.",
+  "words": "The cast question says 3 cards were exiled but names two; the vanished target is shown as an internal id (s1)."
+ },
+ {
+  "id": "R7a-172",
+  "verdict": "right",
+  "rule": "107.3m, 118.7, 702.11b, 608.2b",
+  "why": "X of 2 gives two tokens; the token's ability costs nothing but still sacrifices; the damage trigger lies above it; the kill spell fails on hexproof while my own ability resolves; the Lander costs one; 36 life, tapped Forest, one token left."
+ },
+ {
+  "id": "R7a-176",
+  "verdict": "right",
+  "rule": "700.2a, 302.6, 603.2c, 704.5h",
+  "why": "The creature card returns to hand and is recast but may not attack; its static ability gives the attackers deathtouch; both attack triggers resolve, the blocked creature trades, 6 damage leaves 34 and exactly one card is drawn.",
+  "words": "The transcript shows no mode question for the charm; only the chosen mode's target question appears."
+ },
+ {
+  "id": "R7a-180",
+  "verdict": "right",
+  "rule": "702.49c, 118.9a, 119.4, 601.3",
+  "why": "The unblocked attacker returns as a cost and the ninja attacks for 3; one card per library is exiled; the bounce spell costs 2 life, overload is refused, and after it neither of the other two cards can be cast.",
+  "words": "The log says 'without paying its mana cost'; the 2 life appear in the separate note."
+ },
+ {
+  "id": "R7a-184",
+  "verdict": "right",
+  "rule": "601.3, 302.6, 701.68a, 701.19a",
+  "why": "The creature is cast from the library and tapped for another's cost the same turn; the revealed creature goes straight onto the battlefield and shrinks the opponent's only creature; regeneration excludes its own source and saves the target."
+ },
+ {
+  "id": "R7a-188",
+  "verdict": "right",
+  "rule": "602.5d, 107.4f, 601.2f, 606.3",
+  "why": "The enchantment returns, the transform is refused with the trigger waiting and later costs 2 life, one drawn card saves one mana, the planeswalker acts once in the opponent's combat, exiles the tapped attacker and I end at 40.",
+  "words": "Entered with 3 loyalty, which matches the card file; I recall 4 on the printed card.",
+  "unsure": true
+ },
+ {
+  "id": "R7a-192",
+  "verdict": "right",
+  "rule": "702.10b, 302.1, 610.3, 707.2",
+  "why": "Haste and vigilance with an empty hand, 35 life; the free cast is refused in combat and allowed after it; I choose one creature card per revealed hand; X of 2 copies the only fitting card, and on death both cards return at once.",
+  "words": "X of 1 resolves with no line saying that nothing fits; the kill spell's question still lists the copy under its original name."
+ },
+ {
+  "id": "R7a-196",
+  "verdict": "right",
+  "rule": "603.3b, 118.12a, 118.3",
+  "why": "One draw triggers both enchantments, in the right turn order; the payer pays for mine and gets the bill settled, then lacks mana for the second, which makes the only Treasure."
+ },
+ {
+  "id": "R7a-200",
+  "verdict": "right",
+  "rule": "101.4, 608.2c, 701.34a, 302.6",
+  "why": "The first opponent chooses, the second has just one creature; the counter comes before the damage so 5 kills the 4/4; three Elves including the new one pay for proliferate, which offers only what has counters."
+ },
+ {
+  "id": "R7a-204",
+  "verdict": "right",
+  "rule": "614.1a, 701.34a, 701.14d",
+  "why": "Level 3 costs four mana; fight targets come at casting and proliferate choices at resolution; doubled counters give 6 and 3 poison and a 4/6, which survives the 5 damage and kills the Dragon without adding poison."
+ },
+ {
+  "id": "R7a-208",
+  "verdict": "right",
+  "rule": "702.176a, 603.3b, 101.4, 608.2c",
+  "why": "The impending enchantment mills and returns the giant, which is sacrificed first; the discard still happens and only those who discarded no nonland card lose 3; the sweep kills the Ox alone, and one time counter goes at the end step.",
+  "words": "The giant's trigger text is a double negative ('if it isn't true that...'); the return question doesn't name the card, only the list of milled cards."
+ },
+ {
+  "id": "R7a-212",
+  "verdict": "right",
+  "rule": "608.2d, 118.7a, 602.2b, 603.6a",
+  "why": "The token kind is asked, the second ability is refused while the artifact is tapped, later it costs the full three and the three differently named tokens; the hammer enters unattached and its trigger kills the Ox."
+ },
+ {
+  "id": "R7a-216",
+  "verdict": "right",
+  "rule": "603.3, 608.2c, 603.6",
+  "why": "Both casts trigger before the spells resolve; the land may go to the bottom, the Wurm enters without a choice, dies to the sweep, leaves three tokens and is shuffled away; the order of its triggers is mine."
+ },
+ {
+  "id": "R7a-220",
+  "verdict": "right",
+  "rule": "603.3, 702.10b, 508.3a, 603.7",
+  "why": "Only the Vehicles return and act as hasty creatures without crew; 4 to each opponent and 3 to the Ox, then the attack trigger on the Elf and 6 to each leave 30 and 30; both are sacrificed at the end step."
+ }
+]

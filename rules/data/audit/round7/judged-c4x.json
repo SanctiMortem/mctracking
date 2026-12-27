@@ -1,0 +1,196 @@
+[
+ {
+  "id": "R7c-004",
+  "verdict": "right",
+  "rule": "603.7b, 603.3b, 702.34a",
+  "why": "Costs 2+4+2 tap all eight lands; one token before Journey resolves; two draws for it and two for Journey, 4 in all; ordering and target were asked; Bear and the flashed-back spell are in exile.",
+  "words": "The Rite triggers are labelled '(delayed)', which players may not understand."
+ },
+ {
+  "id": "R7c-008",
+  "verdict": "right",
+  "rule": "500.8, 505.1a, 508.1a",
+  "why": "Three combats and four main phases in the right order, the Ox is untapped by the second casting only and refused while tapped in the third. 40-3-2=35, 40-3=37."
+ },
+ {
+  "id": "R7c-012",
+  "verdict": "right",
+  "rule": "614.1a, 603.3, 107.4f",
+  "why": "Cara's two Dogs are not doubled, the Treasures are; the death trigger sits above the ability it paid for; 1+4 life paid gives 35; the sacrifice offer leaves Mondrak out.",
+  "words": "'+1 indestructible on Mondrak' reads oddly; say an indestructible counter."
+ },
+ {
+  "id": "R7c-016",
+  "verdict": "right",
+  "rule": "709.5e, 118.9, 702.10b",
+  "why": "3 mana for the red half, the full 6 for the door as a special action, nothing in Opp's upkeep, free cast from exile, then 1 + 4 damage leaves Opp at 35.",
+  "words": "The log says 'cast (other, without paying...)'; the word 'other' tells nothing. The Room's trigger carries both halves' names."
+ },
+ {
+  "id": "R7c-020",
+  "verdict": "right",
+  "rule": "702.96b, 601.2f, 120.3e",
+  "why": "Overload asks for no target and takes the hexproof Mechan too; own Relic stays; five creatures left make the Act cost 4; all five die, no life changes."
+ },
+ {
+  "id": "R7c-024",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "Earthbend note says the land comes back whenever it leaves the battlefield; the return happens only if it dies or is exiled",
+  "rule": "701.66a",
+  "why": "Board, numbers and choices all check out. But the earthbend note promises the land's return on any departure, so a player would wrongly expect it back after a bounce or a shuffle into the library. Rest: 3/2 and trampling Den Protector, Bear refused and Ox accepted as blocker, 3+1 damage leaves Opp at 36.",
+  "words": "The refusal 'Lab Bear can't block Den Protector (Den Protector)' does not give the reason (less power). 'under You's control' is bad grammar.",
+  "unsure": true
+ },
+ {
+  "id": "R7c-028",
+  "verdict": "right",
+  "rule": "614.15, 702.34a, 608.2h",
+  "why": "One draw for casting Copter, none for the Titan; the search puts it straight onto the battlefield because of the graveyard cast; two Vehicles entered, so two Pilots; the spell is exiled."
+ },
+ {
+  "id": "R7c-032",
+  "verdict": "right",
+  "rule": "603.3b, 608.2h, 702.19b",
+  "why": "All three triggers with an order question; one Elf gives one counter each, three Wolves give three cards; 6+4+1=11 leaves 29; only Wargling taps; only one card could be exiled, so no question was needed."
+ },
+ {
+  "id": "R7c-036",
+  "verdict": "right",
+  "rule": "702.134a, 603.10a, 510.2",
+  "why": "Only the two Bears offered to mentor; the one with a counter draws a card on dying, the other doesn't; Opp takes 4.",
+  "words": "Both Bears carry the same name in the damage summary, so it isn't clear which one deals what."
+ },
+ {
+  "id": "R7c-040",
+  "verdict": "right",
+  "rule": "603.2c, 903.10a, 305.2",
+  "why": "7 damage with 5 as commander damage, one Treasure for two creatures, nobody else for Kediss to hit; the exiled land uses the land play and the second land is refused.",
+  "words": "Kediss's trigger resolves without any line saying it had no other opponent to damage."
+ },
+ {
+  "id": "R7c-044",
+  "verdict": "right",
+  "rule": "603.10a, 707.2, 603.4",
+  "why": "Order and optional fight target asked; 7 against 5 in the fight; the card's death gives an artifact token that triggers itself, the token's death gives nothing; 46 life, 2 cards."
+ },
+ {
+  "id": "R7c-048",
+  "verdict": "right",
+  "rule": "603.4, 113.7a, 608.2h",
+  "why": "Titan's trigger works without its source; the token triggers nothing; Fanatic draws one and Titan's own Project trigger fails on resolution because Titan is in the graveyard.",
+  "words": "The Project trigger that fails its condition resolves in silence; a line saying why no card was drawn would help."
+ },
+ {
+  "id": "R7c-052",
+  "verdict": "right",
+  "rule": "500.8, 509.3c, 506.4, 613.4c",
+  "why": "2 mana for Anzrag, both attackers untapped but still in combat, 5+6 then 6+10 brings Opp to 29 and 13; second combat follows with no main phase between and no third one comes.",
+  "words": "The note on the additional combat phase doesn't say when it comes."
+ },
+ {
+  "id": "R7c-056",
+  "verdict": "wrong",
+  "kind": "result",
+  "fault": "Terrasymbiosis did not trigger for the +1/+1 counter Mossborn Hydra entered with, so the draw was never offered",
+  "rule": "122.6, 122.6a",
+  "why": "Hydra enters under You's control with a counter, and since nothing says otherwise You are the one who put it there. That must trigger Terrasymbiosis and offer a card; the stack stayed empty and You were never asked. The end-step trigger did work, so the final 6 cards match only because the script would have declined.",
+  "words": "'You now controls' is bad grammar and suggests it entered under Opp first. The earthbend note also says the Ring returns whenever it leaves the battlefield, though only dying or exile counts (701.66a)."
+ },
+ {
+  "id": "R7c-060",
+  "verdict": "right",
+  "rule": "603.6a, 701.10e, 305.4",
+  "why": "Reef triggers for itself and for the second Hydra, the player sees the card and may decline, the land play is still free; counters end at 4 and 2.",
+  "words": "'take up to 1 ... rest hand' could say plainly that a card not put onto the battlefield goes to hand."
+ },
+ {
+  "id": "R7c-064",
+  "verdict": "right",
+  "rule": "608.2c, 608.2g, 302.6",
+  "why": "3 damage, Bird made before the counter, fourth chorus counter counted before the offer, free cast from the graveyard in the damage step, and the mana ability is refused for summoning sickness."
+ },
+ {
+  "id": "R7c-068",
+  "verdict": "right",
+  "rule": "608.2h, 113.7a, 603.2",
+  "why": "The trigger counts one Dragon at resolution, so 1 damage; Treasures only for the attack and the Bolt, the second before the Bolt resolves; four red mana from two Treasures pays for Raphael.",
+  "words": "The target question states 2 damage as a fixed number, but the count is made again at resolution and was 1 here."
+ },
+ {
+  "id": "R7c-072",
+  "verdict": "right",
+  "rule": "614.1c, 603.3b, 701.25a, 702.19b",
+  "why": "Hydra enters as 1/1, the land tapped, the two triggers are ordered by You, 2/2 survives the Bolt, surveil is a real choice, then 4/4 and 3+1 damage: Opp at 39."
+ },
+ {
+  "id": "R7c-076",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "Earthbend note says the land comes back whenever it leaves the battlefield; the return happens only if it dies or is exiled",
+  "rule": "701.66a",
+  "why": "Board, numbers and choices all check out. But the earthbend note promises the land's return on any departure, so a player would wrongly expect it back after a bounce or a shuffle into the library. Rest: 4 and 2 counters, then +5 and +3 from doubling, 7 damage leaves 33, the dead Forest returns tapped and plain and Bill ends at 7 counters.",
+  "words": "'under You's control' is bad grammar.",
+  "unsure": true
+ },
+ {
+  "id": "R7c-080",
+  "verdict": "right",
+  "rule": "702.11c, 615.1, 511.2, 601.2f",
+  "why": "You are not offered as a target and the spell is taken back; Wall takes 3 combat damage and goes home at end of combat; three creatures make the Act cost 6; Hover Barrier keeps no damage while Barricade and Ox die.",
+  "words": "Wall of Junk's note ends in '(Lab Ox)', which could look as if the Ox were to be returned. No line says that damage to Hover Barrier was prevented."
+ },
+ {
+  "id": "R7c-084",
+  "verdict": "right",
+  "rule": "700.2b, 608.2h, 701.23a",
+  "why": "Modes without a legal target are switched off; the creature died with power 3, so up to three basics enter untapped; 12 lands, 3 untapped."
+ },
+ {
+  "id": "R7c-088",
+  "verdict": "by_hand",
+  "fault": "Mirrormade let through one mana short, with a note",
+  "rule": "601.2h, 614.12a, 707.5",
+  "why": "The first-turn cast with only two mana went through, with a note that the rest must be paid by hand. The rest is right: the copy choice offers only Relic and Journey or none, the copy's trigger exiles the Dragon, the Bear stays exiled.",
+  "words": "The log says 'exiled with Journey to Nowhere' for both Journeys, so the two can't be told apart."
+ },
+ {
+  "id": "R7c-092",
+  "verdict": "right",
+  "rule": "614.1a, 702.21a, 717.2b, 702.2b",
+  "why": "Counters come doubled (2, then 4), the levels aren't doubled, the Bear deals 4 one way, ward counters the Kill since Opp has no mana left, and Bear survives the Dragon with 5 damage.",
+  "words": "Opp wasn't asked about ward because nothing was left to pay with; 'didn't pay' could say 'couldn't pay'."
+ },
+ {
+  "id": "R7c-096",
+  "verdict": "right",
+  "rule": "601.2h, 704.5f, 611.2c",
+  "why": "4 life and 3 mana paid on casting; toughness 0 kills in spite of indestructible; creatures that came later are untouched; two Dogs; the 1/1 Dragon brings Opp to 39."
+ },
+ {
+  "id": "R7c-100",
+  "verdict": "right",
+  "rule": "608.2c, 702.184a, 302.6",
+  "why": "Land put down by choice and no card drawn; 9+4+3=16 counters; the new creature may be tapped for station; 4/6 flier attacks, Cara at 36, 4 cards.",
+  "words": "The question about the land doesn't say that declining means drawing the card."
+ },
+ {
+  "id": "R7c-104",
+  "verdict": "right",
+  "rule": "702.152a, 602.5b, 607.2a, 118.9a",
+  "why": "The four-mana ability is refused, then allowed; blitz costs 4 after Henzie's reduction; both hidden cards are offered and one is cast free; Ursine is sacrificed at the end step and draws a card."
+ },
+ {
+  "id": "R7c-108",
+  "verdict": "right",
+  "rule": "611.2c, 708.2, 708.8, 509.1b",
+  "why": "The face-down creature counts as non-Human and keeps the bonus once turned up: 6/5; the mana from the Elf is used in casting; the Dragon is refused as a blocker; 6+6 leaves 28.",
+  "words": "The refusal 'can't block Den Protector (Den Protector)' does not say that power is the reason."
+ },
+ {
+  "id": "R7c-112",
+  "verdict": "right",
+  "rule": "608.2n, 702.19b, 708.2, 400.7, 302.6",
+  "why": "One copy in the graveyard makes X 2; 3+1 damage leaves Opp at 39; the return is asked, and the card comes back as an untapped face-down Forest that gives green at once."
+ }
+]

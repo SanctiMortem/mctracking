@@ -1,0 +1,186 @@
+[
+ {
+  "id": "R7a-003",
+  "verdict": "right",
+  "rule": "113.7a, 113.6k, 702.62a, 608.2g",
+  "why": "Cast trigger outlived the countered spell, the graveyard trigger shuffled all four cards away, the last time counter gave the free cast at once with haste. Nine Mountains kept, 9 damage, Opp at 31.",
+  "words": "A spell on the stack is still listed in the zone it was cast from (hand, exile) in the printed boards."
+ },
+ {
+  "id": "R7a-007",
+  "verdict": "right",
+  "rule": "702.48a, 702.48c, 510.4",
+  "why": "Cast at instant speed only with the sacrifice; two generic off leaves 7 mana, paid by the seven lands. 7 damage in each step (26), 12 then 3 tokens.",
+  "words": "The cost shown before the artifact is picked is still the full nine mana."
+ },
+ {
+  "id": "R7a-011",
+  "verdict": "right",
+  "rule": "601.2f, 113.7a, 608.2h",
+  "why": "Three life added to the removal spell (37), the trigger survived its source leaving and dealt 5 (32), then the draw. The search was offered to the exiled creature's controller."
+ },
+ {
+  "id": "R7a-015",
+  "verdict": "by_hand",
+  "rule": "601.3, 118.9",
+  "why": "Type asked while entering, both Elves cast from the library for full cost, the draw came before the Elf resolved. The Snake Hydra, not of the chosen type, was not refused: the cast went through with a note telling the players to check what allows it.",
+  "fault": "Casting a card of the wrong type from the top of the library is let through with a note instead of refused"
+ },
+ {
+  "id": "R7a-019",
+  "verdict": "right",
+  "rule": "601.2f, 702.85a, 202.3",
+  "why": "Two creatures of power 4 or more take 2 off; mana value stays 5, so cascade passed the other five-drop and stopped at the four-drop. Free cast resolved first without drawing; the two other cards went to the bottom; the Shrine was destroyed."
+ },
+ {
+  "id": "R7a-023",
+  "verdict": "right",
+  "rule": "616.1, 702.62a, 305.4",
+  "why": "Cave entered untapped, 44 life; the dual land's controller was asked about the two entering effects; suspend cost one red with 10 counters, 8 after two sacrifices; the land play was still available."
+ },
+ {
+  "id": "R7a-027",
+  "verdict": "right",
+  "rule": "608.2g, 608.2n, 702.34a",
+  "why": "Six different land names allow mana value 6. Hands of 7, libraries 55 and 50 both times; the sorcery went to the graveyard, then to exile after flashback; no extra draw from the trigger.",
+  "words": "The free-cast question doesn't show the name count the permission rests on, nor that a card left on top is drawn instead."
+ },
+ {
+  "id": "R7a-031",
+  "verdict": "right",
+  "rule": "702.19b, 607.2a, 603.3c, 110.5b",
+  "why": "4 trample damage (36), one hidden card chosen and cast free, the mode chosen as the trigger went on the stack, Sol Ring gone before the creature resolved, 2 more from the token (34), tapped token refused for mana.",
+  "words": "The question whether to play the exiled card doesn't name it."
+ },
+ {
+  "id": "R7a-035",
+  "verdict": "right",
+  "rule": "603.10a, 603.3d, 400.7",
+  "why": "All three creatures died together, two death triggers with limits 6 and 4, the God came back tapped with its front face, its own trigger then found nothing, the Wizard came back tapped.",
+  "words": "Nothing says why the last trigger did nothing; one target question reads 'mana value less than its mana value'."
+ },
+ {
+  "id": "R7a-039",
+  "verdict": "right",
+  "rule": "502.4, 702.11b, 702.2b, 509.1b",
+  "why": "Untap trigger waited for upkeep and was paid; discard was a cost; block on the Ox refused; the Elf was not among the legal targets; deathtouch from being tapped killed the Dragon; 3 damage, Opp at 37."
+ },
+ {
+  "id": "R7a-043",
+  "verdict": "right",
+  "rule": "603.2c, 611.2c, 603.7",
+  "why": "Counter first, then a 2/1 token; haste given to those present only; 1 and 2 damage in one event made one Dragon Spirit without haste; only the Horror was sacrificed at the end step."
+ },
+ {
+  "id": "R7a-047",
+  "verdict": "right",
+  "rule": "603.3b, 305.2, 305.4",
+  "why": "Order asked and both triggers happened for all three lands, the fetched one tapped and not counted as a play; third play refused. Three tokens, two Islands in hand."
+ },
+ {
+  "id": "R7a-051",
+  "verdict": "right",
+  "rule": "702.86a, 603.2, 110.2a, 702.4b",
+  "why": "The defender picked the two permanents; only the nontoken one came back, controlled by You and not attacking; 3 from the Dragon (37), then 11 twice (15), no second annihilator.",
+  "words": "'You now controls'; the printed board still lists the Ox on Opp's side though its controller is You."
+ },
+ {
+  "id": "R7a-055",
+  "verdict": "right",
+  "rule": "700.12, 609.4b, 613.1d, 305.1",
+  "why": "One outlaw, then two because the borrowed Dragon is a Mercenary. Black mana paid for the red spell; 6 damage (34), four Treasures to You; Island refused, Sol Ring cast with one Treasure.",
+  "words": "The refusal 'Play a land from your hand' doesn't say that the permission covers only casting spells."
+ },
+ {
+  "id": "R7a-059",
+  "verdict": "right",
+  "rule": "603.2c, 614.1, 611.3a, 712.11a",
+  "why": "2 and 4 combat damage (34), one Treasure, 4 from the first activation (30), 1 from the second since the God had already left (29); it returned as a tapped land before that.",
+  "words": "Target question speaks of 1 damage while 4 will be dealt."
+ },
+ {
+  "id": "R7a-063",
+  "verdict": "right",
+  "rule": "608.2h, 113.7a, 603.2",
+  "why": "Two green mana without the stack; the enter trigger survived its source, was checked on resolution and drew one; two Bears counted at resolution, none for Opp's Ox; Opp at 38.",
+  "words": "No colour question is printed for the any-colours mana ability; I take it the script sent green along, as it does for modes of modal spells.",
+  "unsure": true
+ },
+ {
+  "id": "R7a-067",
+  "verdict": "right",
+  "rule": "702.111b, 702.93a, 603.5",
+  "why": "Single blocks refused for both attackers; 3 damage (37); Wolf died and came back 2/2 with a counter, out of combat; both enter triggers destroyed their target after a yes.",
+  "words": "The type line still reads only Wolf, the every-type effect isn't visible there."
+ },
+ {
+  "id": "R7a-071",
+  "verdict": "right",
+  "rule": "708.2, 116.2b, 708.8, 603.10a",
+  "why": "Face-down target shown to Opp without its name; turned up for five mana without the stack, five counters at once; destroyed all the same, Beast to its controller, five Snakes after."
+ },
+ {
+  "id": "R7a-075",
+  "verdict": "right",
+  "rule": "118.3, 700.5, 702.111b, 615.1",
+  "why": "Lotus tapped on its first turn; next turn four of its five mana paid the God, which stayed a noncreature; lone block refused; damage to the Ox prevented, Elf dead, Dragon with 2, Opp at 38.",
+  "words": "No log line says that 6 damage to the Ox was prevented."
+ },
+ {
+  "id": "R7a-079",
+  "verdict": "right",
+  "rule": "603.2h, 707.10f, 601.3b",
+  "why": "Both spells cast in the opponent's end step for normal cost; copy offered once, a 1/1 Angel Spirit token of mana value 5; both searches happened; the second flyer did not trigger the ability."
+ },
+ {
+  "id": "R7a-083",
+  "verdict": "right",
+  "rule": "702.122a, 603.2, 702.10b",
+  "why": "Three counters on entering, animated by the trigger, toughness 4 accepted for crewing, one untap only, so tapped after attacking. 5 + 4 + 0, Cara at 31.",
+  "words": "The crew question asks for total power and lists the 0/4 without saying its toughness counts."
+ },
+ {
+  "id": "R7a-087",
+  "verdict": "right",
+  "rule": "616.1, 616.1f, 614.5",
+  "why": "The damaged player was asked for the order: 2, then 4 (36). The creature took 2 with no question, as only one effect covers it, and died; Cara stays at 40."
+ },
+ {
+  "id": "R7a-091",
+  "verdict": "expected_wrong",
+  "rule": "118.7c, 601.2f",
+  "why": "The reduction holds just one red, and each of these spells needs two, so one red remains: four mana for the first and five for the second, as the engine says, not three and four. Three lands fall one short and a note says so. Boosts, doubled damage (30 and 28) and the lasting mana are right; one green is left.",
+  "words": "Which colour stays floating from the three red and three green was not asked; it had no consequence here."
+ },
+ {
+  "id": "R7a-095",
+  "verdict": "right",
+  "rule": "603.2c, 702.21a, 603.7c, 611.2c",
+  "why": "One trigger for two cards (+4), one for the cost discard resolving first (+2); ward asked of Opp (38), 5 life gained (45), commander to the command zone; 8 unblockable damage (30) and two draws."
+ },
+ {
+  "id": "R7a-099",
+  "verdict": "right",
+  "rule": "702.152a, 702.10c, 702.83a, 702.19b",
+  "why": "Three mana for blitz, haste let her tap at once, artifact got two counters and fetched a tapped Mountain; 4/4 trampler split 2 and 2 (38); sacrificed at the end step with a draw, the Golem stayed."
+ },
+ {
+  "id": "R7a-103",
+  "verdict": "right",
+  "rule": "614.1, 611.2c, 702.15b, 702.2b",
+  "why": "Six Soldiers without the keywords given earlier; 6 to Opp (34), 6 and 2 life gained (48); Bear and Dragon killed each other; the God attacked untapped."
+ },
+ {
+  "id": "R7a-107",
+  "verdict": "right",
+  "rule": "605.3b, 603.3, 613.4c, 614.12a",
+  "why": "Three mana, one trigger above the artifact giving three counters; type asked while entering; the artifact's mana gave no counters; final sizes 6/5, 5/5, 3/3, 2/2, 2/2."
+ },
+ {
+  "id": "R7a-111",
+  "verdict": "right",
+  "rule": "202.3e, 702.18a, 702.7b, 611.3a",
+  "why": "Opponent declined, 2 + 0 + 5 = 7 (33); shroud kept it off the target list; first strike killed the blocker first; after the Equipment moved the exile spell worked and the search was offered to You.",
+  "words": "Grammar: 'You draws', 'You mills'."
+ }
+]

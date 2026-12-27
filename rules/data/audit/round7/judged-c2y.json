@@ -1,0 +1,189 @@
+[
+ {
+  "id": "R7c-114",
+  "verdict": "right",
+  "rule": "702.16b, 702.16f, 400.7",
+  "why": "Sizes 4/4 then 5/5, the white blocker refused, 5 damage dealt, the colourless source could target the Elder, and it came back as a fresh untapped 2/2 out of combat with the Sword loose."
+ },
+ {
+  "id": "R7c-118",
+  "verdict": "right",
+  "rule": "716.3d, 702.11b, 509.1b",
+  "why": "Costs, two cards drawn, exile on resolution, only the artifact castable from there, 2 life for equipping, hexproof and unblockable enforced; Opp ends at 38 with 1 commander damage."
+ },
+ {
+  "id": "R7c-122",
+  "verdict": "right",
+  "rule": "702.109a, 603.2c",
+  "why": "Dash, one Treasure from each trigger, Opp at 36, both exiled cards playable this turn, Treasure as a cost gave no mana, and Ragavan went back to hand at the end step."
+ },
+ {
+  "id": "R7c-126",
+  "verdict": "right",
+  "rule": "707.2, 702.19b, 903.10a",
+  "why": "The copy lacked the old ability, had the attack trigger, dealt 5+1 and then 6; Opp at 33 with 7 commander damage, and the copy ended in cleanup.",
+  "words": "The note reads as if Atarka were the copy, because the Scion is already called by its new name; the log line beside it is correct."
+ },
+ {
+  "id": "R7c-130",
+  "verdict": "right",
+  "rule": "603.2c, 702.2b, 605.1b",
+  "why": "Only the two attacking Elves got deathtouch; Opp 34, the right three creatures died; two mana made, the counter trigger went on the stack above the spell and gave two counters."
+ },
+ {
+  "id": "R7c-134",
+  "verdict": "right",
+  "rule": "603.12, 601.2c, 508.1c",
+  "why": "Targets asked after the die with the limit of 9 shown, 11 refused and 8 accepted; both came under You; attack with company refused; life became 1 and no combat damage followed.",
+  "words": "'You now controls' is bad grammar."
+ },
+ {
+  "id": "R7c-138",
+  "verdict": "right",
+  "rule": "601.2f, 611.2c, 500.8",
+  "why": "Cost of 9, bonuses only for creatures present on each resolution, two death triggers, 11 then 13 damage: Opp at 16, one extra combat only, and the new tokens could not attack.",
+  "words": "The reduced cost is shown as a plain 9, without the green part."
+ },
+ {
+  "id": "R7c-142",
+  "verdict": "right",
+  "rule": "608.2h, 903.9a, 603.10a",
+  "why": "The new token was counted (8/4), a blocked attacker without trample dealt nothing to Opp, both creatures died, the owner was asked about the command zone and the death trigger still made the third Heartwood."
+ },
+ {
+  "id": "R7c-146",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The trigger is offered as '3 damage' in the ordering and target questions although the amount is set on resolution and became 8",
+  "rule": "608.2h",
+  "why": "The board is right (8 damage killed Baloths, Opp 22). But the ordering and target questions name a fixed 3 damage, while the amount is the power on resolution; the order You are asked to choose decides whether it is 3 or 8, and the question hides that.",
+  "words": "Name the amount as this creature's power, as the spell's own target question does.",
+  "unsure": true
+ },
+ {
+  "id": "R7c-150",
+  "verdict": "right",
+  "rule": "608.2h, 113.7a, 701.6a",
+  "why": "The counter war went the right way; one trigger with its target chosen on the stack; with Scourge dead one Dragon was counted on resolution, Opp 39; Thrakkus could not attack.",
+  "words": "The target question says 2 damage as if fixed; it is the count at that moment and turned out to be 1.",
+  "unsure": true
+ },
+ {
+  "id": "R7c-154",
+  "verdict": "right",
+  "rule": "712.8b, 118.12, 615.1",
+  "why": "The back face was cast for its own cost; targeting the player and the Bear each triggered; Opp was asked and paid once, 1 damage was prevented; without mana Path was countered."
+ },
+ {
+  "id": "R7c-158",
+  "verdict": "right",
+  "rule": "608.2b, 608.2h, 514.2",
+  "why": "Mode chosen on casting, 2 life gained, the spell with its only target illegal did nothing and made no Beast, 6 cards drawn, and the protection ended in cleanup."
+ },
+ {
+  "id": "R7c-162",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "An unintelligible yes/no question about the number of counters moved, which the game itself knows",
+  "rule": "608.2b, 608.2h",
+  "why": "Types, targets and counters are right and nothing moved. But then You are asked whether 'that much is at least 1', without saying what is counted. The game knows that no counter moved, and a yes would have been taken as grounds for the life and the card.",
+  "words": "The game should answer this itself, or say that no counters were moved.",
+  "unsure": true
+ },
+ {
+  "id": "R7c-166",
+  "verdict": "right",
+  "rule": "603.2e, 702.21a, 614.1a",
+  "why": "No ward when the Bolt was aimed; two counters, 3/5, untapped; the Bolt resolved without killing; Path then triggered ward, could not be paid for and was countered."
+ },
+ {
+  "id": "R7c-170",
+  "verdict": "right",
+  "rule": "118.9, 903.9a, 903.8",
+  "why": "Three counters given, free cast allowed, removed before damage; the owner was asked, the counters stayed in exile and command zone, the recast cost 4 and it returned with them.",
+  "words": "'(other, without paying its mana cost)' in the log is clumsy."
+ },
+ {
+  "id": "R7c-174",
+  "verdict": "right",
+  "rule": "122.8, 702.12b, 122.5",
+  "why": "The card was exiled as a cost, exile beat indestructible, the counter went to The Ozolith and saved it while the Beast was still made; You were asked before the move and Lab Bear survived."
+ },
+ {
+  "id": "R7c-178",
+  "verdict": "right",
+  "rule": "603.7a, 603.7b, 702.121a",
+  "why": "Both died, the Titan returned 6/6 at the end step, Sol Ring was not sacrificed until the following end step, melee gave 7/7 and 4/4, Opp at 29, McCoy back in hand.",
+  "words": "'Whenever one of them dies' and '(delayed) (delayed)' are clumsy."
+ },
+ {
+  "id": "R7c-182",
+  "verdict": "right",
+  "rule": "702.184a, 608.2h, 302.6",
+  "why": "Six counters, tap ability usable at once as a noncreature, Opp chose its own card and You were asked; station while tapped gave 9; 3 damage and only Your creature card returned.",
+  "words": "Opp's question says 'a graveyard' but offers only Opp's own, which is right."
+ },
+ {
+  "id": "R7c-186",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The earthbend note promises the land's return whenever it leaves the battlefield instead of only on death or exile",
+  "rule": "701.66a",
+  "why": "All results are right: X, costs, Spirit, tapped return, a 4/4 black Zombie copy and an untapped Forest. But the earthbend note says the land comes back whenever it leaves the battlefield; the rule returns it only if it dies or is exiled, so not from a bounce.",
+  "words": "Say 'dies or is exiled'.",
+  "unsure": true
+ },
+ {
+  "id": "R7c-190",
+  "verdict": "right",
+  "rule": "701.64a, 702.186b, 700.5, 603.2c",
+  "why": "One token exiled as a cost, the other sacrificed at the end step, harness lasted, Purphoros returned as a noncreature and triggered twice: Opp 36.",
+  "words": "The Chandra note is repeated when the Stone is activated, and 'Chose 1 for The Soul Stone' says nothing useful. The only legal target was picked without a question."
+ },
+ {
+  "id": "R7c-194",
+  "verdict": "right",
+  "rule": "113.7a, 508.4, 903.9a",
+  "why": "The trigger resolved without Kaalia, You were asked whether and what to put in, the Demon came tapped attacking Opp, the found card stayed secret, Opp 34 and no commander damage."
+ },
+ {
+  "id": "R7c-198",
+  "verdict": "right",
+  "rule": "702.105a, 608.2g, 500.8",
+  "why": "Dethrone and the untap trigger worked on the tie; both spells cast free under You, the land not; Opp 36, 30, 18 and Cara 32; one extra combat, no second dethrone, and Overlord could not attack."
+ },
+ {
+  "id": "R7c-202",
+  "verdict": "right",
+  "rule": "508.1d, 702.2c, 702.19b, 603.2c",
+  "why": "The noncombat damage drew nothing, leaving Toski home was refused, one attack trigger, the 1/1 split was allowed with deathtouch, two poison despite Fynn's death, and two cards drawn."
+ },
+ {
+  "id": "R7c-206",
+  "verdict": "by_hand",
+  "rule": "603.4",
+  "why": "Every result is right: 39 life, a card for the Mystic and one for Omarthis, nothing manifested. For Omarthis, though, the check whether no mana was spent was left to You as a yes/no question on resolution instead of being made by the game.",
+  "words": "The question says 'it' without naming Omarthis. Omarthis's trigger resolves with 0 and leaves no log line.",
+  "unsure": true
+ },
+ {
+  "id": "R7c-210",
+  "verdict": "right",
+  "rule": "702.75a, 608.2i, 601.2i",
+  "why": "Four cards looked at and one hidden; damage right on three players; the three attackers counted though one died; free cast from exile, Vega drew first, and Sol Ring made two mana at once.",
+  "words": "The question to play the card could name it for You."
+ },
+ {
+  "id": "R7c-214",
+  "verdict": "right",
+  "rule": "700.5, 701.20a, 601.2f",
+  "why": "The ability worked on a noncreature Nylea; choice given for Sol Ring and none for the creature card; Anzrag cost 3 in all; Sisay went from 3/3 to 4/4 and Nylea stayed a noncreature.",
+  "words": "The 'Revealed Sol Ring' line comes only after the question has been answered."
+ },
+ {
+  "id": "R7c-218",
+  "verdict": "right",
+  "rule": "701.27c, 702.79a, 500.8, 702.4b",
+  "why": "Paid and transformed, one untap trigger for two blockers, the three deaths and a 7/3 return; the new Anzrag was refused as an attacker; Cara 34, Opp 35, You 45."
+ }
+]

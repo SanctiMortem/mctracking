@@ -317,7 +317,7 @@ play({
   },
   'R7c-047'() {
     const s = new S('R7c-047', [{ command: ['Kaalia of the Vast'], battlefield: ['Aurelia, the Law Above'], hand: ['Master of Cruelties'] }, {}, {}], { turn: 9 });
-    const ka = cmd(s), au = bf(s, 'Aurelia, the Law Above'), mc = inz(s, 'Master of Cruelties', 'hand'); att(s, [[ka, 1], [au, 2]]); s.show('attack trigger'); cards(s); res(s, 'Kaalia trigger resolved', [[/hand|put|battlefield/i, these(s, mc), 0, true]]); ch(s, mc); combat(s); s.show('stack now'); cards(s); blk(s); s.show('declare blockers'); res(s, 'Master trigger resolved'); lives(s); dmg(s); people(s); s.note(`players out of the game: ${s.t.players.filter((p) => p.lost).map((p) => `${p.name} (${JSON.stringify(p.lost)})`).join(', ') || 'none'}`); ch(s, au); ch(s, ka); ch(s, mc); cards(s);
+    const ka = cmd(s), au = bf(s, 'Aurelia, the Law Above'), mc = inz(s, 'Master of Cruelties', 'hand'); att(s, [[ka, 1], [au, 2]]); s.show('attack trigger'); cards(s); res(s, 'Kaalia trigger resolved', [[/hand|put|battlefield/i, these(s, mc), 0, true]]); ch(s, mc); combat(s); s.show('stack now'); cards(s); blk(s); s.show('declare blockers'); res(s, 'Master trigger resolved'); lives(s); dmg(s); dmg(s); people(s); s.note(`players out of the game: ${s.t.players.filter((p) => p.lost).map((p) => `${p.name} (${JSON.stringify(p.lost)})`).join(', ') || 'none'}`); ch(s, au); ch(s, ka); ch(s, mc); cards(s);
   },
   'R7c-051'() {
     const s = new S('R7c-051', [{ battlefield: ['Ilharg, the Raze-Boar', 'Forest', 'Plains'], hand: ['It That Betrays', 'Sundering Growth'] }, { battlefield: ["Ashnod's Altar", 'Lab Bear', 'Lab Ox', ...n(3, 'Mountain')] }], { turn: 8 });

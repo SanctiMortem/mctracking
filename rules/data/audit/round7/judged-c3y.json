@@ -1,0 +1,180 @@
+[
+ {
+  "id": "R7c-115",
+  "verdict": "right",
+  "rule": "702.16f, 603.6a, 400.7",
+  "why": "The green blocker is refused, 5+2 takes Opp to 33, Thranduil comes back untapped and out of combat together with the Island, sees it enter, and the new Elf is 2/2."
+ },
+ {
+  "id": "R7c-119",
+  "verdict": "right",
+  "rule": "500.8, 510.4, 603.12",
+  "why": "Both attackers are untapped and get first strike; Dragon dies before it hits back, 3 tramples over (32). One extra combat follows without a new Karlach trigger (19). Exiling the Balrog is asked first and only then is the Ox targeted by a separate trigger.",
+  "words": "The target question allows up to 99 where one per opponent is the real limit; harmless with one opponent."
+ },
+ {
+  "id": "R7c-123",
+  "verdict": "right",
+  "rule": "603.2c, 107.3a, 702.61a",
+  "why": "One trigger per damaged player gives four Treasures; two are sacrificed for X=2 and the Bear dies. Voidwalker, partly paid with Treasure mana, cannot be answered; one Treasure is left."
+ },
+ {
+  "id": "R7c-127",
+  "verdict": "right",
+  "rule": "702.15e, 603.2c, 508.4",
+  "why": "Four new untapped Soldiers outside combat; Opp's spell is refused on your turn; four separate life gains (46) and four Vito triggers for 3+1+1+1 bring Opp from 37 to 31. The Ox dies, Myrel survives with 3 damage.",
+  "words": "The note names the Soldiers once although all seven gain lifelink."
+ },
+ {
+  "id": "R7c-131",
+  "verdict": "right",
+  "rule": "702.111b, 702.19b, 615.6",
+  "why": "The eighth graveyard card makes the Triad a creature that can attack; single blocks are refused; 3+2 kills only Skyray, nothing tramples over, Cara goes to 38 and the attackers take no damage.",
+  "words": "No log line says that the damage to the Triad was prevented."
+ },
+ {
+  "id": "R7c-135",
+  "verdict": "right",
+  "rule": "603.2c, 701.27c, 119.9",
+  "why": "One death from the sacrifice plus three in combat make four resolutions, each with a Sanguine Bond trigger: 44 to 32. Sephiroth turns over on the fourth, keeps 2 damage and the attack, and the emblem does not look back."
+ },
+ {
+  "id": "R7c-139",
+  "verdict": "right",
+  "rule": "716.3d, 601.2h, 509.1b",
+  "why": "The Elf is sacrificed while casting, two cards are drawn, only the Equipment can be cast from exile. Equip costs 2 life (38), the block is refused, Opp is at 37 and both Treasures pay for killing the Bear."
+ },
+ {
+  "id": "R7c-143",
+  "verdict": "right",
+  "rule": "702.85a, 614.1d, 702.19b",
+  "why": "1 tramples over (39), the Lander's land enters untapped and pays, Treasure mana gives cascade below 4, Warmaster resolves first, and only the power-4 creature draws a card. One Treasure is left.",
+  "words": "The search question says the land goes in tapped; a note afterwards explains why it does not."
+ },
+ {
+  "id": "R7c-147",
+  "verdict": "right",
+  "rule": "702.29c, 702.11b, 603.7b",
+  "why": "The discard for cycling causes two triggers above the draw, in an order you choose. Stalker becomes 3/1, is not offered to Opp's spell and can't be blocked; 1+3 damage takes Opp to 36 and you draw two cards.",
+  "words": "The refusal for two blockers repeats the same sentence."
+ },
+ {
+  "id": "R7c-151",
+  "verdict": "right",
+  "rule": "608.2b, 707.2, 613.4c",
+  "why": "The Ox goes 5/3, 7/5, 8/5, 11/5 as pump, token and second equip arrive; the kill spell loses its target and does nothing; the token enters unattached. Opp is at 29."
+ },
+ {
+  "id": "R7c-155",
+  "verdict": "right",
+  "rule": "603.2c, 603.12, 508.1d",
+  "why": "Three landfall triggers, Arex counts five land names, both creatures have haste and leaving Planet Killer home is refused. 14 damage, six counters, and in the end step each creature goes to the bottom with its own draw trigger.",
+  "words": "The note reads 'when You dos'. 'Return it to the bottom of its owner's library' is an odd way to say put it there."
+ },
+ {
+  "id": "R7c-159",
+  "verdict": "right",
+  "rule": "608.2b, 113.7a, 702.62a",
+  "why": "Kozilek is sacrificed in response, the exile spell has no target, the graveyard is shuffled away, annihilator still takes four permanents of Opp's choice. The last counter gives the free cast; Gargadon has haste but is not attacking and nobody takes combat damage.",
+  "words": "After the only attacker was gone the table ran through declare blockers without a stop for priority, though attackers had been declared, so that step still exists (508.8). Nothing here depended on it.",
+  "unsure": true
+ },
+ {
+  "id": "R7c-163",
+  "verdict": "right",
+  "rule": "608.2d, 611.2a, 502.3",
+  "why": "You are asked battlefield or hand, gain 3, and the Wall blocks at once. 43-2 = 41. The Ox stays tapped through Opp's next untap step although the Wall is dead, and untaps in the one after."
+ },
+ {
+  "id": "R7c-167",
+  "verdict": "right",
+  "rule": "702.85c, 608.2c, 702.10b",
+  "why": "The first cascade spell resolves fully before the second trigger. The land is sacrificed on resolution, two tapped lands arrive because the Wanderer is still a spell, Tannuk misses them, and 7+2 with haste takes Opp to 31."
+ },
+ {
+  "id": "R7c-171",
+  "verdict": "right",
+  "rule": "702.111b, 113.7a, 603.2c",
+  "why": "A lone blocker is refused; Lathril deals 4 (36). Her trigger makes four tokens although she is dead; Warmaster adds exactly one. Tokens are plain 1/1, Warmaster stays 4/4 with deathtouch."
+ },
+ {
+  "id": "R7c-175",
+  "verdict": "right",
+  "rule": "603.3, 701.62a, 608.2h",
+  "why": "The leave trigger resolves above Oswald's ability; Opp looks and chooses, the Forest is a face-down 2/2 and the Bear is in the graveyard. The search is limited to mana value 4, the Ring gives no cast trigger, and with three artifacts the Dragon is tapped and exiled.",
+  "words": "Dispatch's target list prints the face-down card as Forest; I read that as the script's label, since the transcript says your phone holds only 'Face-down card'."
+ },
+ {
+  "id": "R7c-179",
+  "verdict": "right",
+  "rule": "716.3d, 603.2, 611.3c",
+  "why": "Blue mana pays the hybrid costs, four cards are milled and the two lands taken, only the creature can be cast from exile. Life gains of 3, 2 and 2 (tokens enter as 2/2) give 47, the last in Opp's upkeep.",
+  "words": "'Untapped everything' at the start of Opp's turn means only Opp's permanents."
+ },
+ {
+  "id": "R7c-183",
+  "verdict": "right",
+  "rule": "715.3c, 603.12, 702.189a",
+  "why": "Everything dies, Courage returns as a noncreature enchantment, Vito is exiled from the graveyard. Sozin returns turned over, 7/5 with haste, and takes Opp to 33. X=2 is paid from the lasting red mana, the target is chosen afterwards, Warmaster is yours as 4/2 with haste, and the last red mana is gone after combat.",
+  "words": "Only names of cards in this game are offered for the card name. The X question does not say how much mana is available. 'You now controls'. The board print lists Warmaster in Opp's row, although its record says you control it."
+ },
+ {
+  "id": "R7c-187",
+  "verdict": "by_hand",
+  "fault": "an underpaid cast is let through with a note",
+  "rule": "601.2f, 601.2h, 603.2d",
+  "why": "The exile causes no death trigger; the Bear's death triggers Sephiroth twice (42 to 38). Vito costs 5 from exile and is cast with five Swamps. The attempt with only four Swamps was not refused: the engine put the spell on the stack with a note that the payment falls short and must be settled by hand."
+ },
+ {
+  "id": "R7c-191",
+  "verdict": "right",
+  "rule": "101.3, 101.4, 500.8",
+  "why": "Opp chooses the Bear, Dani loses the only creature, Cara's token is safe. First trigger: Opp and Cara lose 3, Dani does not; second: all three do. Two hits for 6 and one added combat plus main phase end at 28, 28, 37."
+ },
+ {
+  "id": "R7c-195",
+  "verdict": "right",
+  "rule": "101.4, 603.4, 701.27c",
+  "why": "Opp chooses first, Cara next with Opp's answer shown; tokens go to the right players. The fourth creature is your own Citizen, the enchantment turns into an untapped land and gives four green mana at once. No trigger in Opp's upkeep.",
+  "words": "The options read 'You creates ..., then you create ...': the first You is the player's name, the second the one asked. The card's words money, friends, secrets are missing. The mana added has no log line."
+ },
+ {
+  "id": "R7c-199",
+  "verdict": "right",
+  "rule": "702.175a, 608.2h, 603.3d",
+  "why": "The trigger still makes one 1/1 copy after the creature died; the token makes no further token. Its landfall trigger asks for one opponent and Cara goes to 39.",
+  "words": "Three Swamps are tapped, but the printed cost stays {B} even with offspring, and no engine line mentions the extra {2}; that it was really charged can only be inferred.",
+  "unsure": true
+ },
+ {
+  "id": "R7c-203",
+  "verdict": "right",
+  "rule": "603.3b, 118.12a, 712.11a",
+  "why": "You order the two triggers and pick Cara; only Cara is asked and pays 3 (37). The card stays in the graveyard and then returns tapped as the land under your control, with Athreos not being a creature all along."
+ },
+ {
+  "id": "R7c-207",
+  "verdict": "right",
+  "rule": "603.12, 508.4, 122.1d",
+  "why": "One nonland discard allows one target; the Dragon gets tapped and a stun counter. Skyray grows once by two. Two nonlegendary copies enter attacking without triggering, 15 damage gives 25, both are exiled in the end step, and the Dragon loses the counter instead of untapping."
+ },
+ {
+  "id": "R7c-211",
+  "verdict": "right",
+  "rule": "702.34a, 700.2c, 118.3",
+  "why": "Flashback is paid with three mana and draws you a card. The countered spell goes to exile, the Ox stays tapped and no extra combat follows. The discard cost triggers one damage to each opponent: 39 and 36."
+ },
+ {
+  "id": "R7c-215",
+  "verdict": "right",
+  "rule": "702.51a, 302.6, 603.2c",
+  "why": "Belladonna pays white and the fresh Pilgrim green by convoke, while the Pilgrim's own ability is refused. Three triggers give one life, one card, and one counter each: 3/3, 2/2 and three 2/2 with lifelink."
+ },
+ {
+  "id": "R7c-219",
+  "verdict": "right",
+  "rule": "608.2g, 707.10c, 118.3",
+  "why": "The Ox's controller is asked before it dies, then you, and each may choose the copy's target. 37 each at the end; Opp has no mana left, so the chain stops; only the card itself is in your graveyard.",
+  "words": "After paying, a second question asks again whether to copy. Opp is not asked at the last copy, only noted as not having paid."
+ }
+]

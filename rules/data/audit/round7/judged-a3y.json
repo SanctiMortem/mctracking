@@ -1,0 +1,183 @@
+[
+ {
+  "id": "R7a-115",
+  "verdict": "right",
+  "rule": "702.12b, 611.2c, 704.5g, 514.2",
+  "why": "Bear is 2/12 with 3 damage; the free cast is offered with the commander out; only the two creatures become indestructible, so the Aura is destroyed; Bear stays as an indestructible 2/2 with 3 damage and is healthy next turn. You at 44."
+ },
+ {
+  "id": "R7a-119",
+  "verdict": "right",
+  "rule": "712.9, 603.6a, 605.1b, 704.5g",
+  "why": "Land face enters tapped and only pings; the fetched Mountain pings and gives R through the stack; that R pays for the Bolt in the same step. Opp 38, Koth and the Dragon both die.",
+  "words": "The land play is logged under the full double name, spell face first."
+ },
+ {
+  "id": "R7a-123",
+  "verdict": "right",
+  "rule": "508.4, 603.6a, 702.19b, 603.7",
+  "why": "Archon arrives tapped and attacking with one trigger of its own plus the Uprising's; Opp picks the sacrifice; 40-3-10=27, You 43 with two cards drawn; Archon returns to hand at the end step."
+ },
+ {
+  "id": "R7a-127",
+  "verdict": "right",
+  "rule": "603.2d, 603.6c, 509.1h",
+  "why": "One counter per exile, blocked attacker deals nothing, the Simulacrum's entry triggers twice and fetches two tapped basics, Selvala's trigger is stopped and that is announced. Soulherder ends 3/3."
+ },
+ {
+  "id": "R7a-131",
+  "verdict": "right",
+  "rule": "614.1c, 509.1a, 702.19b, 611.2c",
+  "why": "Eight counters (5+3); the Wall blocks both and lives; the Titan stays 8/8 after the sacrifice; every creature gets trample; 5 to the Dragon, 3 to Opp: 37."
+ },
+ {
+  "id": "R7a-135",
+  "verdict": "right",
+  "rule": "603.3b, 101.4, 707.2, 603.4",
+  "why": "Opp's dies trigger is above Yours and resolves first; the artifact token gives Opp 3 life and a card; Forest and the Tyrant card come under Your control, giving You 3 and a card; the token dies without replacement. Both at 43.",
+  "words": "'You now controls' is bad grammar. The board print still lists the two stolen permanents in Opp's row, though the detail lines give the right controller."
+ },
+ {
+  "id": "R7a-139",
+  "verdict": "by_hand",
+  "rule": "601.2h, 118.3",
+  "why": "Blighted land, doubled colourless mana, damage, the life from Swords and the lasting blight are all right. Swan Song with only C available was let through, with a note that the mana does not cover U and must be paid by hand.",
+  "words": "The unpayable cast could simply be refused."
+ },
+ {
+  "id": "R7a-143",
+  "verdict": "right",
+  "rule": "608.2b, 702.136a, 106.4, 101.2",
+  "why": "Ventmaw cannot be countered, attacks with haste, and its mana lasts through the turn; Grasp has no legal target so Opp loses no life; You 42, Opp 36; the five mana left pay for Terror, which enters 6/5.",
+  "words": "The target questions for Tamiyo's Safekeeping and Infernal Grasp leave out the life part of each spell."
+ },
+ {
+  "id": "R7a-147",
+  "verdict": "right",
+  "rule": "122.1b, 903.9a, 903.8, 400.7",
+  "why": "Deathtouch counters on both creatures, Clinic offers only the commander, both damage triggers resolve, counters go along through exile and the command zone, recast costs 4 and it is back as a 2/2 with deathtouch and no lifelink."
+ },
+ {
+  "id": "R7a-151",
+  "verdict": "right",
+  "rule": "702.21a, 118.12, 118.3, 701.6a",
+  "why": "Ward is put to Opp as one payment of mana and life; Path is still there to answer; with one Plains Opp cannot pay the Charm's 2, so Path is countered. Opp 38 then 33.",
+  "words": "Opp is never told before the counter that the second payment was out of reach; the note only says it was not paid."
+ },
+ {
+  "id": "R7a-155",
+  "verdict": "right",
+  "rule": "608.2d, 608.2h, 702.73a, 613.4c",
+  "why": "Type chosen on resolution, X is 2 without Beast Whisperer, the changeling counts, the reveal stops at the Piper, both enter, and the Elves deal 5: Opp 35.",
+  "words": "Realmwalker's type is asked before the revealed cards are shown in the log."
+ },
+ {
+  "id": "R7a-159",
+  "verdict": "by_hand",
+  "rule": "601.2h, 702.51a",
+  "why": "The X=3 line is right throughout: three Saprolings, convoke for generic and G, three lifelink Soldiers, 37 and 43. The attempt with X=4, one mana short, was let through with a note to pay by hand.",
+  "words": "The unpayable X could simply be refused, or the largest affordable X shown."
+ },
+ {
+  "id": "R7a-163",
+  "verdict": "right",
+  "rule": "601.2c, 301.7a, 111.7, 608.2i",
+  "why": "The token is no creature and is not offered to Path in the main phase; after the trigger it is a 3/2 with haste and can be exiled; You fetch the Mountain; one Pilot is made for the Vehicle that entered.",
+  "words": "The noncreature Vehicle and the Pilot's crewing bonus are not visible in the printed state."
+ },
+ {
+  "id": "R7a-167",
+  "verdict": "right",
+  "rule": "107.3a, 601.2c, 613.4b, 704.5g",
+  "why": "X=0 refused, the Lair is not offered to Path before its ability resolves, the Dragon becomes 3/3 and dies to the 4/4 Lair, the unblocked Vinestalk deals 5: 35."
+ },
+ {
+  "id": "R7a-171",
+  "verdict": "right",
+  "rule": "601.2c, 701.6a, 603.4, 508.4",
+  "why": "Swan Song has no target in a creature spell; Deluge is countered with the 3 life gone and Cara gets the Bird; seven cards in the graveyard let Kiora trigger; the token arrives untapped and not attacking. Opp 37."
+ },
+ {
+  "id": "R7a-175",
+  "verdict": "right",
+  "rule": "305.2b, 603.6a, 608.2c, 400.7",
+  "why": "Three landfall exiles, Lore cast from exile for its cost, the second land play refused, two Mountains to the graveyard at the end step for 2 damage, two Mountains left in the library.",
+  "words": "The last refusal gives the timing as reason; the permission itself is also gone according to the state listing."
+ },
+ {
+  "id": "R7a-179",
+  "verdict": "right",
+  "rule": "603.2, 405.5, 113.7a, 702.86a",
+  "why": "No cast trigger from the Piper; Grasp kills Kozilek and costs Opp 2; the graveyard is shuffled in first, then Opp picks four permanents and keeps two Swamps and the Bear.",
+  "words": "The two Kozilek triggers have the same label on the stack."
+ },
+ {
+  "id": "R7a-183",
+  "verdict": "right",
+  "rule": "603.10a, 702.172a, 702.12b, 608.2h",
+  "why": "Terror enters with haste, hits for 5, one card drawn; the 1-mana mode costs 2 in all and protects only the Champion; the leaves trigger deals 5 to every creature and only the Champion survives.",
+  "words": "The shown cost of Smuggler's Surprise is just G although two lands are tapped; the chosen mode is not in the log."
+ },
+ {
+  "id": "R7a-187",
+  "verdict": "right",
+  "rule": "702.26b, 702.26e, 702.16b, 502.1",
+  "why": "Opp pays 8; Your permanents phase out and escape the shrinking; the spell exiles itself; You are not offered to the Bolt; everything returns before the untap and both player effects are over.",
+  "words": "'You's life total' and 'You gains' read badly."
+ },
+ {
+  "id": "R7a-191",
+  "verdict": "right",
+  "rule": "603.3c, 601.2f, 701.15b, 508.1d",
+  "why": "Mode chosen for the trigger, 33 and 38 after combat, Fast Forward costs 3, both creatures goaded; no attack and an attack on You are both rejected; Cara goes to 35."
+ },
+ {
+  "id": "R7a-195",
+  "verdict": "right",
+  "rule": "508.5, 608.2h, 702.19b, 514.2",
+  "why": "Only Sol Ring was legal and it was taken as target; +7/+7 and trample for all three; 5 to the Dragon and 9 over: Opp 31, Cara 30; Kogla survives.",
+  "words": "The only legal target is taken without a question, so the other player's artifact was never up for choice."
+ },
+ {
+  "id": "R7a-199",
+  "verdict": "right",
+  "rule": "120.10, 603.2, 608.2h, 301.7a",
+  "why": "5 on 3 toughness and 4 on 2 toughness each give one Treasure; the first pays for the Mech; the Mech counts itself; one Treasure is left and neither Vehicle is a creature.",
+  "words": "The damage amounts are not logged."
+ },
+ {
+  "id": "R7a-203",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "Cara's creature question hides that Interface Ace is already kept as the artifact and says the rest are sacrificed",
+  "rule": "101.4, 608.2d, 300.2",
+  "why": "The outcome, order of players and both Wellspring draws are right. But Cara's only artifact was kept automatically and Cara was not told; Cara is then asked to keep one of the Ace and the Dragon with the rest sacrificed. That says the Ace dies if the Dragon is picked, which is false, and could make Cara give up the Dragon for nothing.",
+  "unsure": "A player who knows the card would still pick the Dragon; if that is held to be only unclear wording, this is right."
+ },
+ {
+  "id": "R7a-207",
+  "verdict": "right",
+  "rule": "603.2, 708.2a, 702.37e, 113.6m",
+  "why": "Hydra turns up with five counters, the Raptor in the graveyard triggers, You choose whether and which way it returns, it is a blank 2/2, turns up at once without the stack as a 4/4 with deathtouch, and nothing more triggers."
+ },
+ {
+  "id": "R7a-211",
+  "verdict": "right",
+  "rule": "603.12, 701.15b, 702.51a, 508.1d",
+  "why": "You decide the tapping in both combats; the follow-up trigger takes Opp's Ox; it is 5/5, trampling, goaded and cannot stay home or attack You; only untapped Kitt is offered for convoke; Cara at 35.",
+  "words": "The script ran on into Cara's turn before the last picture; the result was already logged."
+ },
+ {
+  "id": "R7a-215",
+  "verdict": "right",
+  "rule": "107.4f, 602.2b, 202.3, 608.2c",
+  "why": "2 life for the Phyrexian mana, experience before the Pod resolves, only mana value 2 creatures offered, and the Elves come back untapped with one counter."
+ },
+ {
+  "id": "R7a-219",
+  "verdict": "right",
+  "rule": "601.2h, 608.2c, 603.3, 305.2a",
+  "why": "The first sacrifice is a cost and its trigger resolves first: Bear 4/4; Harrow's lands untapped; three tapped lands from the Restoration; Bear 6/6; the graveyard Forest is the land play, a second is refused; 10 lands.",
+  "words": "The land played from the graveyard is logged as a move, not as a play."
+ }
+]

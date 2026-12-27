@@ -1,0 +1,195 @@
+[
+ {
+  "id": "R7b-002",
+  "verdict": "right",
+  "rule": "601.2f, 608.2g, 603.2c, 110.2",
+  "why": "Seven lands for Etali, three nonland cards offered, two cast free in the chosen order; both sacrificed permanents came back untapped under You and out of combat; 11 unblocked, Opp at 29."
+ },
+ {
+  "id": "R7b-006",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The Insight's note says the cards may be played 'until the end of their next turn (Opp's cards)', which reads as Opp's next turn; it is the end of your next turn",
+  "rule": "611.2a, 609.4b, 601.2h",
+  "why": "Play and numbers are right (two Treasures, 34, the Insight for two mana, land and Sentinel playable with red). But the note on the three exiled cards gives the permission a wrong end: in a sentence that names only Opp as the other player it says 'their next turn', while it lasts until the end of your own next turn. Birds with red mana went through only with a note to pay by hand.",
+  "words": "Without that note this would be by_hand: the wrongly coloured payment for Birds is allowed with a note, not refused. No colour question appeared for the Treasure; presumably the script gave red with the activation.",
+  "unsure": true
+ },
+ {
+  "id": "R7b-010",
+  "verdict": "right",
+  "rule": "702.176a, 603.6a, 601.2c, 508.3a",
+  "why": "Three mana, four counters, one off at each own end step only; removal refused while it is no creature; no draw when it turned into a 5/3; attack draws two, discards one, Opp at 35."
+ },
+ {
+  "id": "R7b-014",
+  "verdict": "right",
+  "rule": "702.109a, 715.3c, 611.2a, 601.3",
+  "why": "All payments right (2, 4, then 2 with the chapter's red mana, then 3); Ragavan back in hand at both end steps; Opp at 38; the exiled card is refused two turns later.",
+  "words": "The chapter I note says 'until the end of their next turn' to the player it is about; unclear whose turn is meant, should be 'your next turn'.",
+  "unsure": true
+ },
+ {
+  "id": "R7b-018",
+  "verdict": "right",
+  "rule": "118.9, 608.2h, 118.3, 702.12b",
+  "why": "Free cast, Plains untouched; the tax was 2 from the Sentinel's power and could not be paid, so Opp drew; then indestructible, then only the Sentinel died.",
+  "words": "You are not asked, only told that you did not pay; the note does not say that you could not."
+ },
+ {
+  "id": "R7b-022",
+  "verdict": "right",
+  "rule": "702.168d, 603.3, 702.19b, 601.2f",
+  "why": "Turned up for seven mana without the stack, counters by a trigger; 4+3+4 leaves Opp at 29; the Act costs 2 with seven creatures and kills all of them."
+ },
+ {
+  "id": "R7b-026",
+  "verdict": "right",
+  "rule": "702.10b, 302.1, 118.9, 602.2b, 613.4b",
+  "why": "Haste and vigilance with one card in hand, 35; one of six exiled; casting refused in combat, free in the second main phase; the four cards add up to exactly 30; all own creatures 9/9, a later one too."
+ },
+ {
+  "id": "R7b-030",
+  "verdict": "right",
+  "rule": "508.4, 608.2h, 614.1a, 903.10a",
+  "why": "Smaug came in attacking Opp, three tapped Treasures; doubled damage 4+10 to Opp (26) and 6 to Cara (34); 4 commander damage; the tapped Treasure is refused.",
+  "words": "The log for Smaug says 'enters tapped' but not that it is attacking, or whom."
+ },
+ {
+  "id": "R7b-034",
+  "verdict": "right",
+  "rule": "508.3a, 603.3b, 608.2g, 500.8, 302.6",
+  "why": "Order of triggers asked, two cards for two attackers, Ureni and Smaug in and not attacking, seven mana paid, both attackers untapped, extra combat; newcomers refused as attackers; 15 twice, Opp at 10."
+ },
+ {
+  "id": "R7b-038",
+  "verdict": "right",
+  "rule": "700.5, 509.1b, 120.9, 613.1d",
+  "why": "Devotion 3, then 5 with the Trawler, so Thassa becomes a creature; block refused; six damage, six cards, one creature and one land at most; Opp at 34; land drop still free.",
+  "words": "The question says 'look at' while the cards are revealed; the log has it right."
+ },
+ {
+  "id": "R7b-042",
+  "verdict": "right",
+  "rule": "603.3b, 605.1b, 608.2c, 701.24a",
+  "why": "District tapped, order asked, one mana per resolution, the found Forest triggers again, only the second resolution reveals and takes the Elf; three cards left, unspent mana gone in the next phase."
+ },
+ {
+  "id": "R7b-046",
+  "verdict": "right",
+  "rule": "701.15b, 508.1d, 603.2c, 510.2",
+  "why": "Attack without the goaded Keeper refused; one Treasure for You; 8 to Opp (32), 3 to Cara (37); one draw for each damaged player, two cards."
+ },
+ {
+  "id": "R7b-050",
+  "verdict": "right",
+  "rule": "608.2d, 608.2b, 701.23d, 608.2n",
+  "why": "White chosen on resolution, Swords had no legal target, no life gained; the tutored card stayed hidden from Opp; the Bog enters tapped and exiles all three cards, Swords included.",
+  "words": "The search shows 'up to 1', although a search for any card must find one; nobody tried to take none. The mode question splits colourless and colour, harmless.",
+  "unsure": true
+ },
+ {
+  "id": "R7b-054",
+  "verdict": "right",
+  "rule": "603.6c, 603.3, 608.2b, 608.2h",
+  "why": "Bounced in response, the draw came above Vendetta, Vendetta did nothing and cost no life; the second one killed Face-Breaker, Cara lost 3 (37), no draw for a death."
+ },
+ {
+  "id": "R7b-058",
+  "verdict": "right",
+  "rule": "205.1b, 608.2d, 702.10b, 702.15b",
+  "why": "Three counters, both Vehicles creatures without crew, haste, spear attached to the only Dwarf, one Treasure, 4+3+3 leaves Opp at 30 and You at 43; both are plain Vehicles next turn.",
+  "words": "The Equipment question says 'attach it to the one chosen before' without naming Magda; the only Dwarf was picked silently."
+ },
+ {
+  "id": "R7b-062",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The earthbend note says it returns 'when this leaves the battlefield'; only dying or exile brings it back",
+  "rule": "701.66a",
+  "why": "Play and numbers are right (one Sentinel draw, 3 cards, the artifact a legal land target, two triggers, back tapped without counters, six cards in hand). But the earthbend note promises a return whenever it leaves the battlefield; it only comes back after dying or being exiled, so bouncing it would not bring it back.",
+  "words": "'under You's control'; 'this' next to Toph's name reads as Toph."
+ },
+ {
+  "id": "R7b-066",
+  "verdict": "right",
+  "rule": "704.5m, 603.3a, 405.5, 608.2h",
+  "why": "Bog tapped and refused as payment; Ox died, Rancor followed and its trigger resolved first, back in Opp's hand; then the three cards left were exiled and Cara's stayed."
+ },
+ {
+  "id": "R7b-070",
+  "verdict": "right",
+  "rule": "614.12, 702.11c, 601.2f, 615.6",
+  "why": "Seven counters from 4+3; You was not offered as a target and was refused; six creatures make the Act cost 3; prevention saved Titan and Ox, the Barricade and the Bears died.",
+  "words": "No line says that the damage to Titan and Ox was prevented, nor by what."
+ },
+ {
+  "id": "R7b-074",
+  "verdict": "right",
+  "rule": "614.1d, 614.16, 702.111b, 514.2",
+  "why": "Hive tapped, Hydra 4/4, one counter becomes two, Hive 5/5; single block refused, Opp at 35, Ox exiled; afterwards a land with two counters, 5/5 when animated again.",
+  "words": "The animation note appears a second time when the Hydra is activated."
+ },
+ {
+  "id": "R7b-078",
+  "verdict": "right",
+  "rule": "614.12a, 601.3, 702.72a, 702.73a, 611.3a",
+  "why": "Type chosen before entering, card cast from the top for 4, own Elves or sacrifice offered; counters on all but Arwen; deathtouch gone with the Packmaster; Realmwalker back with a new choice and one counter.",
+  "words": "List of 367 creature types, with the useful ones on top."
+ },
+ {
+  "id": "R7b-082",
+  "verdict": "right",
+  "rule": "702.2c, 702.19b, 717.2a, 614.1a, 903.9a",
+  "why": "1 damage killed the Dragon; level 2 without doubling; 1 to the Ox, 1 to Opp (39), both creatures died; the trigger still gave Opp four poison, Cara none; the owner was asked about the command zone.",
+  "words": "The command zone question comes before any line that says Fynn died.",
+  "unsure": true
+ },
+ {
+  "id": "R7b-086",
+  "verdict": "right",
+  "rule": "702.122a, 302.6, 603.2, 509.1a",
+  "why": "Ace crews alone by toughness and untaps only on your turn; draw refused with summoning sickness, counters stay; 4 to Opp (36); crewed while tapped it is refused as a blocker, You at 38.",
+  "words": "The crew question speaks of total power although Ace counts its toughness."
+ },
+ {
+  "id": "R7b-090",
+  "verdict": "right",
+  "rule": "603.2c, 614.12, 616.1, 510.2",
+  "why": "2 to Dani (38), one Lander for each attacked player, no Surge trigger for them; Island untapped; the order of the two effects was asked and the Temple came in untapped; 38 and 37.",
+  "words": "The note about the Island appears once more while the Temple is being played."
+ },
+ {
+  "id": "R7b-094",
+  "verdict": "right",
+  "rule": "508.4, 702.75a, 702.4b, 608.2g, 903.10a",
+  "why": "Ursine in tapped and attacking, two separate looks with face-down exile hidden from Opp; 13 in each step (27, 14); one card played free in each, the Dragon not attacking; 14 commander damage, no loss.",
+  "words": "The second time the question says 'the exiled card' without naming it."
+ },
+ {
+  "id": "R7b-098",
+  "verdict": "right",
+  "rule": "702.176a, 611.2c, 702.4b, 510.4",
+  "why": "Overlord refused as attacker; Ox hit twice (34); at the end step a 5/5 without double strike; next turn 4 from the trigger, then 5, then 13: Opp at 12."
+ },
+ {
+  "id": "R7b-102",
+  "verdict": "right",
+  "rule": "502.4, 603.4, 702.11b, 608.2b, 702.19b",
+  "why": "Untap trigger in the upkeep: two counters, 42, one card; Uprising triggered with power 5; the Veil made the bounce fail; the draw still came; 2 to the Bear, 4 to Cara (36)."
+ },
+ {
+  "id": "R7b-106",
+  "verdict": "right",
+  "rule": "118.9, 702.12b, 511.2, 702.146a, 614.1a",
+  "why": "One white and four fliers tapped, the new one included; Dorothea survived 5 damage and was sacrificed at end of combat; cast from the graveyard as an Aura for 3; the Wrath left your Dragons and the Aura was exiled.",
+  "words": "With exactly four fliers nothing is asked about tapping; the log ends in 'and 1 more'."
+ },
+ {
+  "id": "R7b-110",
+  "verdict": "right",
+  "rule": "508.1c, 701.27a, 506.4a, 702.12b",
+  "why": "Rhonas refused before; Dragon exiled, Venat turned over still tapped, her trigger worked the same turn: 6/6 and one card; the attack stood after she was exiled; the Ox died, no damage to Opp.",
+  "words": "The refusal 'Rhonas can't attack (Rhonas)' does not say what is missing: another creature with power 4 or more. It was also tried in the main phase."
+ }
+]

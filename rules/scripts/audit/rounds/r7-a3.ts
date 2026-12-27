@@ -271,7 +271,7 @@ play({
     alts(s, ov_); cl(s, ov_, 0, { alt: 'blitz' }); s.put(ov_, 0, { alt: 'blitz' }, { pay: n(3, 'Forest') }); s.show('Oviya cast'); lands(s); R(s, 'Oviya resolved'); chars(s, ov_);
     s.will(/put|hand/i, (q) => (q.kind === 'may' ? true : [so]), 0); s.use(ov_, act(s, ov_), 0, { pay: ['Forest'] }); s.show('Oviya activated'); s.will(/search|basic/i, (q) => (q.kind === 'may' ? true : obj(s, 'Mountain')(q)), 0, true); R(s, 'ability resolved'); drop(s, /put/); chars(s, so); stack(s); R(s, "Solemn's trigger resolved"); chars(s, bf(s, 'Mountain'));
     atk(s, [he]); s.show('attack'); stack(s); RR(s, 'exalted'); chars(s, he); split(s, 0, { 'Lab Bear': 2, Opp: 2 }); s.block([[be, he]]); if (s.t.step === 'declare_blockers') hit(s); zones(s, 'graveyard'); lives(s); s.settle();
-    walk(s, 8, 'end'); s.show('end step'); stack(s); hand(s); RR(s, 'end step'); hand(s); zone(s, 'graveyard'); chars(s, so);
+    walk(s, 8, 'end'); s.show('end step'); stack(s); hand(s); RR(s, 'end step'); hand(s); zone(s, 'graveyard'); chars(s, so); walk(s, 9, 'upkeep'); s.show('after the end step');
   },
   'R7a-103'() {
     const s = S('R7a-103', [{ battlefield: ['Ojer Taq, Deepest Foundation', 'Lab Bear', 'Vault of the Archangel', ...n(4, 'Plains'), ...n(2, 'Swamp')], hand: ['Raise the Alarm'] }, { battlefield: ['Lab Dragon'] }]);
@@ -307,7 +307,7 @@ play({
     const s = S('R7a-123', [{ battlefield: ['Ilharg, the Raze-Boar', "Garruk's Uprising"], hand: ['Archon of Cruelty'], library: ['Forest', 'Mountain'] }, { battlefield: ['Lab Bear', 'Lab Elf'], hand: ['Lab Relic'] }]);
     const il = bf(s, 'Ilharg, the Raze-Boar'), ar = s.findAny('Archon of Cruelty', 0), be = bf(s, 'Lab Bear', 1), el = bf(s, 'Lab Elf', 1); atk(s, [il]); s.show('attack'); stack(s); s.will(/put|hand|Ilharg/i, (q) => (q.kind === 'may' ? true : [ar]), 0); T(s, 0, 'p1'); R(s, "Ilharg's trigger resolved"); chars(s, ar); stack(s); s.note(`attack on record: ${s.snap.overlay.combat.attackers.map((a) => `${s.name(a.iid)} at ${who(s, a.defender)}`).join(', ')}`);
     s.will(/sacrifice/i, [el], 1); RR(s, 'trigger resolved', () => { lives(s); hand(s); hand(s, 1); }); zones(s, 'graveyard'); split(s, 0, { 'Lab Bear': 2, Opp: 4 }); s.block([[be, il]]); s.show('blocked'); if (s.t.step === 'declare_blockers') hit(s); lives(s);
-    walk(s, 8, 'end'); s.show('end step'); stack(s); RR(s, 'resolved'); hand(s); chars(s, il); zoneLine(s, ar);
+    walk(s, 8, 'end'); s.show('end step'); stack(s); RR(s, 'resolved'); hand(s); chars(s, il); zoneLine(s, ar); walk(s, 9, 'upkeep'); s.show('after the end step');
   },
   'R7a-127'() {
     const s = S('R7a-127', [{ battlefield: ['Elesh Norn, Mother of Machines', 'Soulherder', 'Solemn Simulacrum', 'Plains'], hand: ['Path to Exile'], library: ['Lab Relic', 'Island', 'Swamp'] }, { battlefield: ['Lab Bear'] }, { battlefield: ['Selvala, Heart of the Wilds'] }, {}]);

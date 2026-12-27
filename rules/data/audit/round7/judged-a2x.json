@@ -1,0 +1,192 @@
+[
+ {
+  "id": "R7a-002",
+  "verdict": "right",
+  "rule": "608.2g, 120.4a, 106.4",
+  "why": "The exiled card is cast and paid for during the loyalty ability, so no 2 damage; 5 against toughness 3 leaves 2 excess, the two red mana survive combat and pay for the Mechan with all lands tapped.",
+  "words": "Targets are asked after the payment. The note reads \"You doesn't lose\"."
+ },
+ {
+  "id": "R7a-006",
+  "verdict": "right",
+  "rule": "603.2, 608.2d, 603.12, 608.2h",
+  "why": "Six mana with the colourless one, both cast triggers ordered by You and resolved before the creature, sacrifice chosen on resolution, target for the follow-up afterwards, 3 damage, no cards, loyalty 1."
+ },
+ {
+  "id": "R7a-010",
+  "verdict": "right",
+  "rule": "702.48a, 702.48c, 510.4, 614.6, 118.9",
+  "why": "Offering takes 2 off, seven Mountains pay the rest in the declare blockers step; 9 lifelink damage in the first step, Ventmaw exiled, nothing in the second step, then cast for 6 life (49 to 43)."
+ },
+ {
+  "id": "R7a-014",
+  "verdict": "right",
+  "rule": "118.7a, 603.3, 603.12, 305.2",
+  "why": "Two lands suffice, one card from the first discard, Rielle silent on the second discard, both cards exiled by Inti, 3 trample damage (37), the exiled Island is the land drop and a second land is refused.",
+  "words": "The follow-up's only legal target is filled in without a question. \"until their next end step\" is said to You about You."
+ },
+ {
+  "id": "R7a-018",
+  "verdict": "right",
+  "rule": "702.143a, 702.189a, 500.5, 106.4",
+  "why": "Same-turn cast refused, three mana a turn later, three triggers for 16 red, five pumps to 21/6, 24 damage (16), the last red mana there in end of combat and gone in the second main phase.",
+  "words": "\"then firebend\" at the end of the trigger line says nothing to a player."
+ },
+ {
+  "id": "R7a-022",
+  "verdict": "right",
+  "rule": "608.2h, 603.7, 611.2a, 110.2a",
+  "why": "Two cards exiled, Portal paid in full, Opp picks the three sacrifices, only one card still exiled so 2 damage (33), Mechan no longer castable, Ox returns under You as Ox Phyrexian.",
+  "words": "\"You now controls Lab Ox\"; \"at the beginning of You's next end step\"."
+ },
+ {
+  "id": "R7a-026",
+  "verdict": "right",
+  "rule": "702.143a, 608.2d, 603.6a, 701.34a",
+  "why": "Seven mana from Marwyn and four Swamps, type chosen on resolution, all three Elves back together, three separate Marwyn triggers, Sage sees the Forest; 2+1+3 = 6 counters, 7/7 and tapped."
+ },
+ {
+  "id": "R7a-030",
+  "verdict": "right",
+  "rule": "608.2g, 305.4, 616.1, 101.2",
+  "why": "Spelunking paid for during the resolution, the Cave gives 4 life without using the land drop, order of the two entering effects is asked and the Hollow stays untapped, 45 life, further spells refused."
+ },
+ {
+  "id": "R7a-034",
+  "verdict": "right",
+  "rule": "603.3c, 700.2b, 101.2, 611.2a",
+  "why": "Mode chosen as the trigger goes on the stack, order asked, Treasure tapped, used mode greyed out the second time, the named card refused on Opp's next turn while another spell works, and allowed a turn cycle later."
+ },
+ {
+  "id": "R7a-038",
+  "verdict": "right",
+  "rule": "601.2f, 701.6a, 701.62a, 715.4, 603.3d",
+  "why": "Five mana and 3 life for the countered spell, Opp picks the card to manifest and only Opp sees it, both creatures die in combat, chapter III returns a 4/3 whose trigger has no target, Saga sacrificed.",
+  "words": "The log puts the manifesting before the countering. The question about the counter does not name the card that gets it."
+ },
+ {
+  "id": "R7a-042",
+  "verdict": "right",
+  "rule": "702.37e, 610.3, 400.7, 302.6",
+  "why": "Turned up for two mana without the stack and with a counter, Grasp destroyed, Witness back at once with a new trigger that returns the Elder, both attack for 5 (35).",
+  "words": "Only legal targets are filled in without a question."
+ },
+ {
+  "id": "R7a-046",
+  "verdict": "right",
+  "rule": "603.12, 701.15b, 702.19b, 903.9a, 514.2",
+  "why": "Two story counters, tokens tapped without a sickness problem, Ox 5/5 trample and goaded, staying home refused, 3 to Kitt and 2 to You (38), command zone asked, one card drawn, Ox back to 3/3 undamaged.",
+  "words": "\"target creature that player controls\" does not say which player is meant; the second wording switches to \"they/them\"."
+ },
+ {
+  "id": "R7a-050",
+  "verdict": "wrong",
+  "kind": "result",
+  "fault": "The copy of Lab Ox has no power and toughness instead of 3/3",
+  "rule": "707.2, 208.1, 613.1a",
+  "why": "The rest is right: discard and reflexive return, transformed Saga, ward asked and paid, the Saga card back in hand, Ox back and Dragon still exiled. But after becoming a copy the creature has the name, types and colour of Lab Ox and no power or toughness: the board shows only ward and the data hold no values, where it must be 3/3.",
+  "words": "The copy is still listed as The Restoration of Eiganjo // Architect of Restoration in Opp's target question. Unsure only because the invented test card may be what lacks values to copy.",
+  "unsure": true
+ },
+ {
+  "id": "R7a-054",
+  "verdict": "right",
+  "rule": "701.34a, 601.2c, 509.1b",
+  "why": "Lab Ox left out of the proliferating, Sage 5/4 and loyalty 4, the new land usable at once, Bear not offered and refused as partner, both blocks refused, 6 damage (34).",
+  "words": "After a refused target and a cancel the log says no target was chosen."
+ },
+ {
+  "id": "R7a-058",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "Note announces one additional land instead of three",
+  "rule": "305.2, 608.2c",
+  "why": "The play itself is right: three lands sacrificed, three cards, three Spawn, four tapped lands played, a fifth refused, Caravan paid with Spawn. But the note tells the player they may play one additional land, while with X = 3 it is three; a player who trusts it stops after two lands.",
+  "words": "\"lands You controls enter tapped\"."
+ },
+ {
+  "id": "R7a-062",
+  "verdict": "right",
+  "rule": "702.85a, 113.6k, 603.2, 702.10b",
+  "why": "Phoenix is already in the graveyard, normal cost from exile, three triggers ordered by You, cascade offers the Elder and bottoms the Mountain, two Wolves, Phoenix back once, 3 hasty damage (37), Wolf refused as attacker.",
+  "words": "The note about playing Bloodbraid Elf appears a second time while it is being cast."
+ },
+ {
+  "id": "R7a-066",
+  "verdict": "right",
+  "rule": "608.2h, 301.7b, 702.111b, 302.6",
+  "why": "4 damage kills the Ox, the Mech is a 5/5 artifact creature with haste, three Dwarves, attaching asked for each, single menace block and both illegal attackers refused, 35 and 38.",
+  "words": "The three attach questions are identical and do not say that a yes would move the Boots off the first Dwarf."
+ },
+ {
+  "id": "R7a-070",
+  "verdict": "right",
+  "rule": "614.12a, 118.7c, 603.2c, 608.2h",
+  "why": "Type chosen as Morophon enters, two 7/7 tokens, 15 damage (25) and 15 Treasures, Scourge costs four after losing one red, six Dragons for 6 damage (19), 11 Treasures left."
+ },
+ {
+  "id": "R7a-074",
+  "verdict": "right",
+  "rule": "614.1a, 601.2h, 603.3, 701.23a",
+  "why": "Lander plus one Food, three Foods as a cost, three triggers resolve above the draw (34), a fourth above the search (32), the basic land enters tapped."
+ },
+ {
+  "id": "R7a-078",
+  "verdict": "right",
+  "rule": "106.6, 101.2, 614.1a",
+  "why": "Demon chosen as the land enters, its mana pays for the Vampire Demon, Lab No resolves without countering it, 5 damage costs 10 life (30), and on Opp's turn the Bolt costs only 1 (29).",
+  "words": "Opp's target question for Lab No does not repeat that the spell can't be countered; an earlier note does."
+ },
+ {
+  "id": "R7a-082",
+  "verdict": "right",
+  "rule": "614.12, 702.19b, 611.2c, 502.3",
+  "why": "Nine counters from 7 and 2, the Wall survives, trample for every creature after blocks, 2 to the Bear and 7 to Opp (33), the Ox stays tapped although the Wall is gone and the Forest untaps.",
+  "words": "The trample note lists each name once, so it does not show that both Bears and both Dragons are meant."
+ },
+ {
+  "id": "R7a-086",
+  "verdict": "right",
+  "rule": "614.12, 616.1, 614.5, 302.6",
+  "why": "41 life, Hydra with three counters, tap ability refused the turn it enters and allowed later, one counter becomes three in either order, Constrictor 5/6 hits for 5 (35).",
+  "words": "The target is asked before the summoning sickness refusal."
+ },
+ {
+  "id": "R7a-090",
+  "verdict": "right",
+  "rule": "614.1a, 120.7, 601.2f, 704.5g",
+  "why": "Combat damage doubled to 8 (32), five creatures reduce the cost to four mana, 13 undoubled to each creature: the 14/14 survives with 13 damage and the other four die.",
+  "words": "No log line tells that the Titan took 13."
+ },
+ {
+  "id": "R7a-094",
+  "verdict": "right",
+  "rule": "613.7b, 702.19b, 702.15b, 514.2",
+  "why": "1/1 and then 3/3 by the later effect, Vinestalk not offered as its own target, lands without Yuna's keywords, 1+5+3 damage (31), 3 life (43), both plain tapped lands next turn."
+ },
+ {
+  "id": "R7a-098",
+  "verdict": "right",
+  "rule": "119.4, 704.5f, 611.2c, 601.3",
+  "why": "Life paid at casting (38), Gravecrawler and Bear die, the recast Gravecrawler is 2/1, the round with Soultrader costs 1 life (37) and one Treasure, Soultrader 3/3 again next turn."
+ },
+ {
+  "id": "R7a-102",
+  "verdict": "right",
+  "rule": "603.4, 702.49a, 702.49c, 603.2c",
+  "why": "Thopter with haste, the Apprentice returned as a cost, the Infiltrator enters tapped, attacking and unblocked, 3 damage (37), one card and one Dragon Spirit."
+ },
+ {
+  "id": "R7a-106",
+  "verdict": "right",
+  "rule": "608.2d, 105.2, 608.2h, 702.12b",
+  "why": "Two counters on Dromoka and one on Scourge, no win, 3 damage for three Dragons (37), 13 in combat (24) with 7 life gained (47), and the Wrath kills only the Ox.",
+  "words": "No line says which colour each upkeep counter was for."
+ },
+ {
+  "id": "R7a-110",
+  "verdict": "right",
+  "rule": "603.3d, 613.1d, 702.26f, 702.26b, 502.1",
+  "why": "Zero for yourself allowed, the Dragon only a Treasure with the mana ability, again 5/5 flying once the Larcenist phases out, Wrath kills it and the Guardian, both phase in before untapping without a trigger and attack."
+ }
+]
