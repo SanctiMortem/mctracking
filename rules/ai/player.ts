@@ -749,8 +749,23 @@ export class AiPlayer implements Opponent {
     const sc = tax ? spellCost(this.ev(view), this.behaviourOf, this.seat, iid, x, alt ?? null, [{ mana: tax, label: 'if it targets that' }, ...modes]) : now;
     if (!sc || !costTotal(sc.parts)) return 'none';
     if (payFromPool(poolOf(s, this.seat), sc.parts)) return 'none';
-    const sources = this.pick(view, sc.parts, [{ kind: 'spell', iid }]);
+    const sources = this.leavingTaps(view, iid, alt, () => this.pick(view, sc.parts, [{ kind: 'spell', iid }]));
     return sources ? { sources } : null;
+  }
+
+  /** 118.10: "pay {W} and tap four untapped creatures": what is tapped for the mana can't be one of the four. A payment that leaves enough of them, or none. */
+  private leavingTaps<T extends { iid: string }[] | null>(view: TableState, iid: string, alt: { label: string; alt?: string } | undefined, pay: () => T): T | null {
+    const got = pay();
+    const taps = !got || alt?.alt !== 'other' ? [] : (this.altsOf(view, iid).find((a) => a.alt === 'other' && a.label === alt.label)?.costs as Cost[] | undefined ?? []).flatMap((x) => (x.kind === 'tap_other' ? [x] : []));
+    for (const x of taps) {
+      const n = typeof x.what.count === 'number' ? x.what.count : 1;
+      const them = fitting({ ...x.what, controller: 'you', is: undefined } as ObjectSpec, this.uctx(view, iid)).filter((i) => !view.cards[i].tapped);
+      if (them.filter((i) => !got!.some((g) => g.iid === i)).length >= n) continue;
+      const was = this.keepBack;
+      this.keepBack = new Set([...was, ...them]);
+      try { return pay(); } finally { this.keepBack = was; }
+    }
+    return got;
   }
 
   /** Whether there is mana for the spell with these chosen on top (squad, escalate): asked while it is being cast, nothing of it paid yet. */
@@ -2342,7 +2357,7 @@ export class AiPlayer implements Opponent {
     const full = this.payFor(view, iid) === null ? null : this.costOf(view, { iid, score: 0, why: '' }, false);
     return ways.find((a) => {
       const mana = a.mana === '{0}' ? '' : a.mana;
-      if (costProblem(a.costs as Cost[], this.uctx(view, iid)) || this.payForAbility(view, iid, mana) === null) return false;
+      if (costProblem(a.costs as Cost[], this.uctx(view, iid)) || this.payFor(view, iid, 0, { mana: a.mana, label: a.label, alt: a.alt }) === null) return false;
       let price = 0;
       for (const x of a.costs as Cost[]) {
         if (x.kind === 'pay_life') {
