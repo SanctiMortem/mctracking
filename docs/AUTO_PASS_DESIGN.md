@@ -322,7 +322,7 @@ began); what targets or attacks them still stops the table. The server drops the
 over (`withoutEndedAbsences` in `rules/engine/actFor.ts`), so the hold counts from the first action after they
 return. Taking back a spell (`cancel`) keeps every seat's current hold and level. Test `serverHoldAway`, `holdReturn`.
 
-**Privacy.** With an empty stack, the table decides stops from public facts only: the stack, raised
+**Privacy.** Unless a player chose *Hold when I could answer* (§9.2), with an empty stack the table decides stops from public facts only: the stack, raised
 hands, pass levels, hand *size*, and `canAct(…, { publicOnly: true })`, which reads the battlefield,
 graveyard and command zone but never the hand. So how long the table waits never tells what a hand
 holds. Older games still use the full `canAct`, which reads the hand.
@@ -344,6 +344,29 @@ something of theirs, and right after they act; questions (blocks, choices) are a
 tap or Undo switches it off, the next turn too. It is the phone that passes, each a real `pass`, so at
 a table game it works only while the app is open. Code: `components/table/usePassTurn.ts`; test
 `__tests__/unit/hooks/passTurn.test.tsx`.
+
+### 9.2 Hold when I could answer (2026-12-26)
+
+Gabo: "there should be an option to Hold priority if I could answer". *Stop when I could respond* (above) is not it:
+it exists only against the computer, looks only at an opponent's item on the stack, and counts no mana. So the
+control has a third hold, between *Hold next* and *Hold every priority* (`hold` with `mode: 'could'`, kept in
+`snap.holdCould`): the table stops for the player at any priority, in any step, where they could do something other
+than pass: a spell they could cast now from any zone they may cast from, an ability they could activate, a face-down
+permanent they could turn up. Their mana is counted: floating, and what they could still make. Mana abilities alone,
+foretell, suspend and plot don't count. Where the engine can't tell (a source it can't count, a cost it can't read)
+it stops.
+
+- **No second legality check.** `rules/engine/couldAnswer.ts` asks what greys the phone's own buttons: `timingProblem`,
+  then the mana (`spellCost` / `activationTotal` against `coverOf`), then `cantDo` (other costs, a legal target).
+- It is kept like *Hold every priority*: their own Pass, *Pass this turn*, *End turn* and being away work the same
+  way. One hold at a time: picking another takes its place.
+- What targets or attacks them still stops as without it. While it is on, *Stop when I could respond* counts as *Pass
+  until something targets me*, or it would stop for spells the player has no mana for.
+- **What it gives away.** It reads the hand, so a pause can tell the other players that this one may have an answer,
+  and no pause that they don't (§5.1). The choice is the player's, and the hint in the control says so. The hold is
+  public like the others.
+- Needs the table server that knows it: an older one takes `mode: 'could'` for lowering the hand, and the control, which
+  shows the server's value, goes back to the pass level.
 
 ### 9.1 Resolve one at a time (2026-12-22)
 

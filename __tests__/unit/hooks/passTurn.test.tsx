@@ -161,6 +161,23 @@ it('attacked under Hold every priority: he is waited for before and after blocks
   expect(g.snap.holdAll).toEqual([0]);
 });
 
+it('Hold when I could answer under it: the same, on and paused, and it stops him again next turn', () => {
+  const g = anasTurn();
+  g.act({ kind: 'hold', seat: 0, mode: 'could' });
+  const p = phone(g);
+  p.tap();
+  g.act({ kind: 'cast', seat: 1, iid: g.hand('Heal', 1) } as never);
+  g.act({ kind: 'pass', seat: 1 });
+  expect(g.snap.stack.priority).toBe(0); // he holds an instant that costs nothing
+  render(<TurnButtons state={g.t} rules={p.build()} passTurn={p.now()} />);
+  expect(screen.getByTestId('pass-setting-name').props.children).toBe('If I can (paused)');
+  p.sync();
+  expect(g.snap.stack.items).toHaveLength(0);
+  finishTurn(g, p);
+  expect(g.snap.holdCould).toEqual([0]);
+  expect([g.t.step, g.snap.stack.priority]).toEqual(['upkeep', 0]);
+});
+
 it('Hold next comes down with the tap, as before', () => {
   const g = anasTurn();
   g.act({ kind: 'hold', seat: 0, mode: 'next' });

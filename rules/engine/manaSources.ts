@@ -284,7 +284,11 @@ export function autoPayment(view: EngineView, behaviourOf: BehaviourOf, seat: Se
 
 /** Can this seat pay this mana cost now (118.3)? See the file's head for the three answers. {X} counts as 0 (107.3f). */
 export function manaCover(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, cost: string, have: ManaHave, o: { exclude?: readonly string[]; payFor?: PayFor; life?: number } = {}): 'covered' | 'unsure' | 'no' {
-  const parts = parseCost(cost);
+  return coverOf(view, behaviourOf, seat, parseCost(cost), have, o);
+}
+
+/** The same for a cost already worked out (after what changes it, 601.2f). */
+export function coverOf(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, parts: CostParts, have: ManaHave, o: { exclude?: readonly string[]; payFor?: PayFor; life?: number } = {}): 'covered' | 'unsure' | 'no' {
   if (autoPayment(view, behaviourOf, seat, parts, have, o)) return 'covered';
   if (afterTiedMana(view, behaviourOf, seat, have.tied ?? [], parts, o.payFor).ask) return 'unsure';
   return otherManaPossible(view, behaviourOf, seat, strictSources(view, behaviourOf, seat, o), have.pool, o.payFor) ? 'unsure' : 'no';

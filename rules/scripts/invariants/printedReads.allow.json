@@ -466,6 +466,9 @@
   {"fn": "canRespond.payable", "kind": "def", "expr": "table.defs[table.cards[iid]?.defId]", "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"},
   {"fn": "canRespond.payable", "kind": "field", "expr": "def?.manaCost", "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"}
 ],
+"rules/engine/couldAnswer.ts": [
+  {"fn": "couldAnswer.castable", "kind": "def", "expr": "table.defs[card.defId]", "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"}
+],
 "rules/engine/battles.ts": [
   {"fn": "attackedSeat", "kind": "field", "expr": "d?.faces?.[c.faceIndex]?.typeLine", "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"},
   {"fn": "attackedSeat", "kind": "field", "expr": "d?.faces", "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"},
