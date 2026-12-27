@@ -422,7 +422,7 @@ Left by hand by the owner's design: R9-010 and R9-020 (a spell cast without its 
 
 Also closed: the cards of a cascade that couldn't be cast went to the bottom "in a random order" that their owner was sent.
 It is not the shape of the six reports below, and no general check could see it: every name in the line was public, only the **order** of the names was secret. The new check `orderSecret` (`rules/scripts/invariants/twin.ts`) plays each such answer a second time with the
-order turned round; the log, the events and the table sent to every other seat and to a spectator must not differ. It runs in the games, the replay library, the scenes and the matrix. `libraryOrder.test.ts` goes through eleven ways cards enter a library together (looks, reveals, scry, from the hand, from the battlefield, in a random
+order turned round; the log, the events and the table sent to every other seat and to a spectator must not differ. It is part of the general checks (`rules/scripts/invariants/corpus.ts`: replay library, scenes, matrix, rounds, games) and, from this branch on, of the 300 games of the stability gate, which at first left it out. `libraryOrder.test.ts` goes through eleven ways cards enter a library together (looks, reveals, scry, from the hand, from the battlefield, in a random
 order); with the per-seat view as it was, six of its 15 tests fail.
 
 ## The nine reports of the 300 games on 37 decks, one by one

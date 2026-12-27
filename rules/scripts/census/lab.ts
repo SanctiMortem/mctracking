@@ -513,6 +513,8 @@ export function runCard(card: CensusCard, route?: string[]): CardReport {
         ['activated after a busy turn', () => { stocked(); busy(); }],
         ['activated after attacking', () => { stocked(); lab.walk(() => lab.t.step === 'main2', { attackers: (a) => a.filter((x) => x !== at()).slice(0, 4) }); }],
         ['activated in combat', () => { stocked(); lab.walk(() => lab.t.step === 'declare_blockers' && lab.snap?.stack.priority === 0 && !lab.snap.pending, { attackers: (a) => a }); }],
+        // (Two of theirs block, one each: what looks at two blocking creatures.)
+        ['activated as two block', () => { lab.walk(() => lab.t.step === 'declare_blockers' && lab.snap?.stack.priority === 0 && !lab.snap.pending, { attackers: (x) => x, blockers: (x) => x.slice(0, 2) }); }],
         ['activated while behind', () => { stocked(); lab.setup({ type: 'counter', seat: 1, iid: lab.find('Lab Kin', 1)!, kind: 'charge', delta: 1 }); const mine = lab.t.players[0].zones.battlefield.filter((x) => x !== at() && /^(Plains|Island|Swamp|Mountain|Forest)$/.test(lab.name(x))).slice(0, 6); lab.setup({ type: 'move', seat: 0, iids: mine, to: 'graveyard' }); lab.setup({ type: 'life', seat: 0, delta: -30 }); }],
         ['activated as it arrived', () => { lab.t = quiet; }],
         ['activated after a massacre', () => { lab.press('crowd'); for (const x of lab.t.players[0].zones.battlefield.filter((y) => lab.t.cards[y].isToken).slice(0, 6)) lab.press('destroy', 0, [x]); lab.setup({ type: 'move', seat: 0, iids: lab.t.players[0].zones.library.slice(8), to: 'graveyard' }); }],

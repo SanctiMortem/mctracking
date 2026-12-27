@@ -59,7 +59,7 @@ function play(g: Game, leaks: boolean, trace?: (l: string) => void): GameResult 
   const decks = g.decks.map((i) => tableDeckOf(listed[i]));
   const catalog = buildCatalog(decks.map((s, seat) => ({ seat, defs: [...s.deck.commanders, ...s.deck.library.map((l) => l.def)] })), RECORDS as unknown as CouncilRecords);
   // What must hold after every step, whatever the cards (docs/ENGINE_INVARIANTS.md); the comparisons with a twin table one step in DEEP.
-  const watch = leaks ? new Watch(catalog.behaviourOf, CHECKS.filter((c) => !c.whole), DEEP) : null, broken: GameResult['problems'] = [];
+  const watch = leaks ? new Watch(catalog.behaviourOf, CHECKS.filter((c) => !c.whole || c.always), DEEP) : null, broken: GameResult['problems'] = [];
   const r = playGame(decks.map((d) => d.deck), decks.map((d) => d.deck.name), catalog.behaviourOf, { seed: g.seed, maxTurns: TURNS[g.seats], leaks, trace,
     onStep: watch ? (before, events, after, at, action) => { for (const v of watch.step(before, action, events, after)) if (broken.length < 50) broken.push({ kind: 'invariant', at, turn: after.turn, what: `${v.check} · ${v.sort}: ${v.what}` }); } : undefined });
   return { ...r, problems: [...r.problems, ...broken] };

@@ -188,7 +188,7 @@ TWINS.push(secrets);
 
 /** 401.4: how cards were arranged on their way into a library is told to nobody: with the other order chosen, everybody else is sent the same, to the letter. */
 export const orderSecret: Check = {
-  name: 'the order of a library stays secret', rules: '401.4, 400.2', deep: true, whole: true,
+  name: 'the order of a library stays secret', rules: '401.4, 400.2', deep: true, whole: true, always: true,
   asserts: 'cards arranged for the top or the bottom of a library the other way round leave the log, the events and the view of every other player exactly as they were',
   run: (s, say) => {
     const a = s.action, q = a?.kind === 'answer' ? s.was?.private[String(a.seat)]?.question : undefined;
