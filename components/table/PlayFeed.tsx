@@ -58,7 +58,7 @@ export function playsBetween(before: TableState, after: TableState, opts: { skip
 }
 
 /** The plays queue: new ones join, each leaves after its time. */
-export function usePlayFeed(state: TableState, on: boolean, skipStack = false): [Play[], (id: string) => void] {
+export function usePlayFeed(state: TableState, on: boolean, skipStack = false): [Play[], (id: string) => void, () => void] {
   const [shown, setShown] = useState<Play[]>([]);
   const prev = useRef(state);
   useEffect(() => {
@@ -71,7 +71,8 @@ export function usePlayFeed(state: TableState, on: boolean, skipStack = false): 
     if (fresh.length) setShown((s) => [...s, ...fresh].slice(-MAX_WAITING));
   }, [state, on, skipStack]);
   const drop = useCallback((id: string) => setShown((s) => s.filter((p) => p.id !== id)), []);
-  return [shown, drop];
+  const clear = useCallback(() => setShown((s) => (s.length ? [] : s)), []);
+  return [shown, drop, clear];
 }
 
 /** Cards another player revealed: one entry over the table, kept until dismissed (reveals.tsx). */

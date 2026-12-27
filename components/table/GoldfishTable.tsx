@@ -49,6 +49,7 @@ import { EventLine } from './EventLine';
 import { RevealNotice, usePlayFeed } from './PlayFeed';
 import { BoardShow, type Places, useBoardShow } from './BoardShow';
 import { onPane } from './showSpots';
+import { useAwayRecap, useVisit, type Visit } from './useAwayRecap';
 import { useTurnRecap } from './turnRecap';
 import { RevealSheet, useReveals } from './reveals';
 import { PlayerBadges, PlayerBadgeSheet } from './PlayerBadges';
@@ -85,7 +86,7 @@ import { ManaText } from './ManaText';
 import { Outside, useOutside, useOutsideTaps } from './outside';
 import { useTouchNet } from './useTouchNet';
 import { SHEET_SETTLE_MS } from '@/hooks/useRulesEngine';
-import { getBoardShow, setBoardShow } from '@/services/labs/boardShow';
+import { getAwayRecap, getBoardShow, setAwayRecap, setBoardShow } from '@/services/labs/boardShow';
 import { extraEngineActions, FOCUS_EXTRA, fromElsewhereFirst, mainEngineAction } from './focusActions';
 import { AbilityPicker, CardPeek, ManaButton, CountPrompt, ManaSheet, ModifySheet, PaySheet, pickOnTable, QuestionPrompt, tableChoices, StackSheet, TapPicker, TurnButton, TurnButtons } from './RulesPanel';
 import { PlayerDetailSheet, PlayersRow, type TableSeats } from './PlayersRow';
@@ -267,10 +268,12 @@ interface BoardProps {
   rules?: RulesControls | null;
   /** A table game: this phone's seat at the server and who is connected (the dots in the players row). */
   seats?: TableSeats;
+  /** A table game: which one, and whether this phone is there now (the recap when its player comes back). */
+  visit?: Visit;
 }
 
 /** The board for seat 0. A table game shows the phone's own seat as seat 0. */
-export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, header, onEnd, rules, seats }: BoardProps) {
+export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, header, onEnd, rules, seats, visit }: BoardProps) {
   const styles = useThemedStyles(createStyles);
   const { state } = game;
   const [sheet, setSheet] = useState<SheetState>({ kind: 'none' });
@@ -516,6 +519,9 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   // "Show what happens" (BoardShow.tsx, the "•••" menu): the board acts out triggers, deaths and life.
   const [showOn, setShowOn] = useState(false);
   useEffect(() => { let live = true; void getBoardShow().then((v) => live && setShowOn(v)); return () => { live = false; }; }, []);
+  // "Recap when I come back" (useAwayRecap.ts), a table game's.
+  const [recapOn, setRecapOn] = useState(true);
+  useEffect(() => { let live = true; void getAwayRecap().then((v) => live && setRecapOn(v)); return () => { live = false; }; }, []);
   // (The show says a player's damage itself: not twice.)
   const hits = useMemo(() => (showOn ? new Map([...allHits].filter(([k]) => !k.startsWith('seat:'))) : allHits), [allHits, showOn]);
   const lookup = useCallback(
@@ -578,7 +584,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const notKnown = rules ? (iid: string) => !!unknownNoteAt(state, iid, rules.catalog.behaviourOf) : undefined;
   const detailLines = (iid: string, panel = false) => [...iconLines(state, iid, ptEngine), ...dutyChips(state, iid, ptEngine, SEAT).map((s) => `${s.name} · ${s.source}`), ...permanentStatus(state, iid, SEAT, { links: !panel }).map((s) => [s.name, s.source, s.until].filter(Boolean).join(' · ')), ...attachmentLines(state, iid, SEAT)];
   // Table games: what the other players just did, for the line above the buttons.
-  const [plays, dropPlay] = usePlayFeed(state, state.players.length > 1, !!rules);
+  const [plays, dropPlay, clearPlays] = usePlayFeed(state, state.players.length > 1, !!rules);
   const recap = useTurnRecap(state);
   // The event line comes up over the foot of the table: the hand, the round buttons and a card's details go up with it.
   const [lineH, setLineH] = useState(0);
@@ -880,7 +886,10 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
     };
   })();
   // Never over something open, or while the game waits for this player's answer. (Out of the game and watching: still on.)
-  const boardShow = useBoardShow(state, places, { on: showOn && !!rules, hold: mulligan || onBoard || !!openKey || !!askedKey || handOpen || !!focus || board.list || !!attachFrom || state.players.filter((p) => !p.lost).length < 2 || !tableH });
+  const busy = mulligan || onBoard || !!openKey || !!askedKey || handOpen || !!focus || board.list || !!attachFrom || state.players.filter((p) => !p.lost).length < 2 || !tableH;
+  const { catching, back } = useVisit(state, places, visit, seats?.mySeat ?? 0);
+  const boardShow = useBoardShow(state, places, { on: showOn && !!rules, hold: busy || catching });
+  const { offer: recapOffer } = useAwayRecap(state, places, back, { on: recapOn, hold: busy, show: boardShow, clearFeed: clearPlays });
 
   return (
     <Outside.Provider value={outside.taps}>
@@ -987,7 +996,13 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
               notKnown={notKnown}
             />
           ) : null}
-          {rules ? <CombatPanel open={combatOpen} reread={combatReread === turnKey} onFold={foldCombat} state={state} behaviourOf={rules.catalog.behaviourOf} onOpen={(iid) => rules.showPeek({ iid })} over={!!me.lost || (state.players.length > 1 && state.players.every((p) => p.seat === SEAT || p.lost))} /> : null}
+          {/* (Out of the game it lies over the middle of the table: not while the board is showing something there.) */}
+          {rules && !(me.lost && boardShow.now) ? <CombatPanel open={combatOpen} reread={combatReread === turnKey} onFold={foldCombat} state={state} behaviourOf={rules.catalog.behaviourOf} onOpen={(iid) => rules.showPeek({ iid })} over={!!me.lost || (state.players.length > 1 && state.players.every((p) => p.seat === SEAT || p.lost))} /> : null}
+          {recapOffer ? (
+            <Pressable onPress={recapOffer} hitSlop={8} accessibilityRole="button" accessibilityLabel={tw('show.recapLabel')} testID="recap-button" style={({ pressed }) => [styles.recapBtn, pressed && styles.pressed]}>
+              <Text style={styles.recapText} maxFontSizeMultiplier={1.3}>↺ {tw('show.recap')}</Text>
+            </Pressable>
+          ) : null}
           <RevealNotice right={8 + sideW} reveal={reveals.notice} onReveal={() => reveals.setOpen(true)} onDismissReveal={reveals.dismiss} />
           {/* The closed hand: a small arc in the table's bottom-left corner, beside the commander. */}
           {handOpen ? null : handStrip}
@@ -1202,6 +1217,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         {rules ? <SheetAction label={tw('bar.stackMenu')} hint={tw('bar.stackMenuHint')} onPress={() => setSheet({ kind: 'stack' })} /> : null}
         <SheetAction label={tw(board.list ? 'list.showTable' : 'list.show')} hint={tw(board.list ? 'list.showTableHint' : 'list.showHint')} onPress={() => { board.setList(!board.list); close(); }} />
         {rules && state.players.length > 1 ? <SheetAction label={tw(showOn ? 'show.menuOn' : 'show.menuOff')} hint={tw(showOn ? 'show.menuOnHint' : 'show.menuOffHint')} onPress={() => { const next = !showOn; setShowOn(next); void setBoardShow(next); close(); }} /> : null}
+        {visit ? <SheetAction label={tw(recapOn ? 'show.backOn' : 'show.backOff')} hint={tw(recapOn ? 'show.backOnHint' : 'show.backOffHint')} onPress={() => { const next = !recapOn; setRecapOn(next); void setAwayRecap(next); close(); }} /> : null}
         <SheetAction label={tw('menu.dice')} onPress={() => setSheet({ kind: 'dice' })} />
         <SheetAction label={tw('menu.log')} onPress={() => setSheet({ kind: 'log' })} />
         <SoloLogEntry log={game.soloLog} />
@@ -2157,6 +2173,8 @@ const createStyles = tableStyles((T) => ({
   tableWrap: { flex: 1 },
   tableArea: { flex: 1, backgroundColor: T.mat },
   theirs: { flex: 1 },
+  recapBtn: { position: 'absolute' as const, left: 8, top: 40, zIndex: Z.feed, minHeight: 32, justifyContent: 'center' as const, paddingHorizontal: 12, borderRadius: 16, backgroundColor: T.raised, borderWidth: 1, borderColor: T.accent },
+  recapText: { fontFamily: T.fontMedium, color: T.text, fontSize: 13 },
   theirName: { position: 'absolute', left: 6, top: 6, flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 30, maxWidth: '44%', paddingHorizontal: 6, borderRadius: 8, zIndex: Z.rail },
   theirNameText: { fontFamily: T.fontMedium, color: T.text, fontSize: 13, flexShrink: 1 },
   theirNameActs: { color: T.priority },

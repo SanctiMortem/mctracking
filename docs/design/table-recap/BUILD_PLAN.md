@@ -1,6 +1,6 @@
 # Build plan: D, the board acts it out
 
-**Session 1 (the live show) is built, 2026-12-26; sessions 2 and 3 are not.** What came out different is under "Session 1 as built". The owner liked C and asked for a recreation on the board, with arrows and highlights (2026-12-26). D is that, drawn on `board.html` (online, private: https://claude.ai/artifact/9nqRUyFaDaQzxcYYUD9E6F). What exists today is in `FINDINGS.md`. The plan for A is in `BUILD_PLAN_A.md`; its nine rules on hidden cards, causes, grouping, undo and giving way hold here too, except the last: here the source card may grow.
+**Sessions 1 (the live show) and 2 (the recap on return) are built, 2026-12-26; session 3 is not.** What came out different is under "as built" in each. The owner liked C and asked for a recreation on the board, with arrows and highlights (2026-12-26). D is that, drawn on `board.html` (online, private: https://claude.ai/artifact/9nqRUyFaDaQzxcYYUD9E6F). What exists today is in `FINDINGS.md`. The plan for A is in `BUILD_PLAN_A.md`; its nine rules on hidden cards, causes, grouping, undo and giving way hold here too, except the last: here the source card may grow.
 
 ## What the owner gets
 
@@ -49,6 +49,17 @@ Live, recap and replay all draw the same moment. Same source, controller and abi
 - `awayRecap.ts`: decides between nothing (under 8 s), play, and button only.
 - With no moments from the server, a longer absence shows only "now" with each box's total change. That is honest and already useful.
 - Empty the bottom line's queue on return (`playsBetween` can show up to six old plays as new).
+
+### Session 2 as built
+
+- `awayRecap.ts` (what to tell, pure), `tableBookmark.ts` (the table as it was left: one file per table game on the phone, the last six, only for that seat), `useAwayRecap.ts` (leaving, coming back, the button). `useSharedTable` says `here` / `leftAt`: false from the moment the app goes to the background or the line drops, until the server has answered again.
+- Only at table games. Under 8 s away: nothing. It waits until the table has stood still for 0.7 s (2.5 s at most), then plays up to four moments, the ones that matter most to this player, in order, and then one picture of everything that changed: each life total, what you lost, new cards ringed in gold, who is out. That last picture is left out when the moments already add up to it.
+- `momentsBetween(…, { long: true })`: over minutes much is not written down, so "nothing else could have done it" is not used. A number or a death gets a cause only when an event says so or it adds up exactly. More than a turn away: only the last picture.
+- The bookmark is not saved at every turn change: leaving the app, the line dropping and closing the screen cover it.
+- With something to answer or open, or when a touch cuts it short, a "Recap" button stays for 90 s.
+- New live moments during a recap are not queued; it ends with the table as it is.
+- The line under the board drops its old plays after a real absence. Its look and words are the same.
+- Out of the game, the summary of the last combat steps aside while the board shows something.
 
 ## Session 3: the long replay (server change)
 

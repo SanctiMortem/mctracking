@@ -30,12 +30,12 @@ export interface SoloStore {
 
 const fileName = (key: string) => `${key.replace(/[^A-Za-z0-9_-]/g, '_')}.json`;
 
-function fileStore(): SoloStore | null {
+export function fileStore(folder = 'solo-games'): SoloStore | null {
   try {
     // Loaded lazily, so a build or test without the module just doesn't save.
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { Directory, File, Paths } = require('expo-file-system') as typeof import('expo-file-system');
-    const dir = new Directory(Paths.document, 'solo-games');
+    const dir = new Directory(Paths.document, folder);
     const file = (key: string) => new File(dir, fileName(key));
     return {
       async read(key) {

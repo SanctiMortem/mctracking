@@ -16,7 +16,8 @@ const ME = 0;
 
 export interface Moment {
   id: string;
-  kind: 'triggered' | 'spell' | 'activated' | 'combat' | 'deaths' | 'life';
+  /** 'away': all that changed while this player was away (awayRecap.ts). */
+  kind: 'triggered' | 'spell' | 'activated' | 'combat' | 'deaths' | 'life' | 'away';
   /** The cards that did it (none: nobody can say). `gone`: not on the battlefield any more, its trigger still counted. */
   sources: { iid: string; gone: boolean }[];
   /** Its name for this seat, and who controls it. */
@@ -33,6 +34,9 @@ export interface Moment {
   /** What it was aimed at and is still there. */
   aims: string[];
   aimsAt: number[];
+  /** 'away' only: new on the other players' boards, and who is out of the game. */
+  arrives?: string[];
+  out?: number[];
 }
 
 type Group = Moment & { items: StackItem[] };
@@ -72,12 +76,25 @@ function printed(g: Group, seats: number[]): Map<number, number> | null {
   return out;
 }
 
-export function momentsBetween(before: TableState, after: TableState): Moment[] {
+/** Effects that take a permanent off the battlefield without killing it. */
+const REMOVES = ['exile', 'bounce', 'return_to_hand', 'destroy', 'sacrifice', 'sacrifice_rest', 'shuffle'];
+/** As many resolved things as the engine keeps (rules/engine/live.ts MAX_HISTORY). */
+const KEPT = 40;
+
+/**
+ * `long`: the two states are minutes apart (a player came back), not one step. Then much of what happened between them
+ * is not written down, so "nothing else could have done it" proves nothing: only what is said outright, or adds up
+ * exactly, gets a cause.
+ */
+export function momentsBetween(before: TableState, after: TableState, { long = false }: { long?: boolean } = {}): Moment[] {
   // Undone, another game, or away for more than a turn: nothing here to act out.
   if (before === after || after.seq <= before.seq || after.phase !== 'playing' || before.phase !== 'playing') return [];
   if (after.turn < before.turn || after.turn - before.turn > 1 || after.players.length < 2 || before.players.length !== after.players.length) return [];
   const now = snapshotOf(after), was = snapshotOf(before);
   if (!now || !was) return [];
+
+  // (More resolved than the engine keeps: what is left can't be counted.)
+  if (long && now.stack.history.length >= KEPT && !now.stack.history.some((h) => was.stack.history.some((w) => w.item.id === h.item.id))) return [];
 
   const on = field(after), had = field(before);
   const events = eventsSince(before, after);
@@ -148,7 +165,8 @@ export function momentsBetween(before: TableState, after: TableState): Moment[] 
     const able = groups.filter((g) => g.items.some((i) => does(i, LIFE)));
     const said = able.map((g) => printed(g, seats));
     const sum = (s: number) => said.reduce((n, m) => n + (m?.get(s) ?? 0), 0);
-    if (able.length === 1) for (const s of rest()) hit(able[0], s, left.get(s)!);
+    if (long) { if (said.every(Boolean)) for (const s of rest()) if (sum(s) === left.get(s)) able.forEach((g, k) => hit(g, s, said[k]!.get(s) ?? 0)); }
+    else if (able.length === 1) for (const s of rest()) hit(able[0], s, left.get(s)!);
     else if (able.length > 1 && said.every(Boolean) && seats.every((s) => sum(s) === (left.get(s) ?? 0))) able.forEach((g, k) => said[k]!.forEach((n, s) => hit(g, s, n)));
     else if (able.length > 1) {
       // Several at once and no telling who did how much: together, once, with every card that had a part.
@@ -167,15 +185,25 @@ export function momentsBetween(before: TableState, after: TableState): Moment[] 
       if ('seat' in x) { if (!g.life.some((l) => l.seat === x.seat) && !g.aimsAt.includes(x.seat)) g.aimsAt.push(x.seat); continue; }
       if (!('iid' in x) || g.sources.some((s) => s.iid === x.iid)) continue;
       if (on.has(x.iid)) { if (!g.aims.includes(x.iid)) g.aims.push(x.iid); }
+      else if (long && !g.items.some((i) => does(i, died.has(x.iid) ? KILLS : REMOVES))) continue;
       else if (had.has(x.iid) && !groups.some((o) => o.dies.includes(x.iid) || o.leaves.includes(x.iid))) (died.has(x.iid) ? g.dies : g.leaves).push(x.iid);
     }
   }
   const alone = [...died].filter((d) => !groups.some((g) => g.dies.includes(d)));
   const sweepers = groups.filter((g) => g.items.some((i) => does(i, KILLS)));
+  // (Over a long time: only what was destroyed, by the one thing that destroys without a target.)
+  const wiped = (d: string) => sweepers.length === 1 && !Object.values(sweepers[0].items[0].targets ?? {}).flat().length && does(sweepers[0].items[0], ['destroy'])
+    && events.some((e) => e.kind === 'destroyed' && e.obj.iid === d && e.seat === sweepers[0].by);
   const nobody = blank(`${after.seq}:deaths`, 'deaths', '', null);
-  for (const d of alone) (burnt.get(d) ?? (fought.has(d) ? combat : sweepers.length === 1 && !fought.size ? sweepers[0] : nobody)).dies.push(d);
+  for (const d of alone) (burnt.get(d) ?? (fought.has(d) ? combat : (long ? wiped(d) : sweepers.length === 1 && !fought.size) ? sweepers[0] : nobody)).dies.push(d);
 
-  const out = [...(combat.life.length || combat.dies.length ? [combat] : []), ...(nobody.dies.length ? [nobody] : []), ...groups, ...others]
+  const fight = combat.life.length || combat.dies.length ? [combat] : [];
+  const dead = nobody.dies.length ? [nobody] : [];
+  // Over a long time the attack goes after what was cast before it (a spell of an earlier turn has no cast written down).
+  const struck = events.findIndex((e) => e.kind === 'damage' && e.combat);
+  const castAt = (g: Group) => events.findIndex((e) => e.kind === 'cast' && !!e.iid && e.iid === g.items[0]?.source.iid);
+  const first = long && fight.length ? groups.reduce((n, g, k) => (g.kind === 'spell' && castAt(g) < struck ? k + 1 : n), 0) : 0;
+  const out = (long ? [...groups.slice(0, first), ...fight, ...groups.slice(first), ...others, ...dead] : [...fight, ...dead, ...groups, ...others])
     .filter((g) => g.life.some((l) => l.n) || g.dies.length || g.leaves.length || (g.kind !== 'spell' && (g.aims.length || g.aimsAt.length))
       // A trigger with nothing to point at is still told, unless it is yours on your own turn: you did it.
       || (g.kind === 'triggered' && !(g.by === ME && after.activeSeat === ME)));
@@ -194,4 +222,4 @@ export function enqueue<T extends { moment: Moment }>(queue: T[], fresh: T[]): T
   return [first, ...wait.slice(-MAX_WAITING)];
 }
 /** How long it stays, in ms. */
-export const staysFor = (m: Moment) => (plain(m) ? 1500 : m.life.length + m.dies.length > 3 ? 2600 : 2200);
+export const staysFor = (m: Moment) => (m.kind === 'away' ? 4200 : plain(m) ? 1500 : m.life.length + m.dies.length > 3 ? 2600 : 2200);

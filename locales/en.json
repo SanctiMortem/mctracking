@@ -2101,7 +2101,18 @@
       "menuOff": "Show what happens",
       "menuOffHint": "arrows and highlights on the board as triggers and hits happen",
       "menuOn": "Stop showing what happens",
-      "menuOnHint": "no more arrows and highlights; the line at the bottom stays"
+      "menuOnHint": "no more arrows and highlights; the line at the bottom stays",
+      "away": "While you were away:",
+      "out": "{{name}} is out",
+      "youOut": "you are out",
+      "youLost": "you lost {{names}}",
+      "new": "{{n}} new on the table",
+      "recap": "Recap",
+      "recapLabel": "Show what happened while you were away",
+      "backOff": "Recap when I come back",
+      "backOffHint": "the last hits and what changed, played once",
+      "backOn": "No recap when I come back",
+      "backOnHint": "the table just as it is now"
     },
     "menu": {
       "untapAll": "Untap all",

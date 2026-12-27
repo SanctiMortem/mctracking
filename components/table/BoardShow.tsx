@@ -31,7 +31,12 @@ export interface Places {
   strip: number;
 }
 
-interface Shown { moment: Moment; before: TableState; after: TableState }
+export interface Shown {
+  moment: Moment; before: TableState; after: TableState;
+  /** The recap for a player who came back (useAwayRecap.ts): where the cards stood, and what to do once it was seen to the end. */
+  gone?: Map<string, Box>;
+  end?: () => void;
+}
 
 /** The board follows its cards as they come and go (TableCamera FLY_MS): the arrows wait for it. */
 const SETTLE_MS = 300;
@@ -61,12 +66,15 @@ export function useBoardShow(state: TableState, places: Places, { on, hold }: { 
     }
     if (hold) return;
     const fresh = momentsBetween(was.state, state).map((moment) => ({ moment, before: was.state, after: state }));
-    if (fresh.length) setQueue((q) => enqueue(q, fresh));
+    // (A recap is seen to its end: it finishes with the table as it is.)
+    if (fresh.length) setQueue((q) => (q[0]?.gone ? q : enqueue(q, fresh)));
   });
   useEffect(() => { if (hold || !on) stop(); }, [hold, on, stop]);
   const now = queue[0] ?? null;
   const done = useCallback((id: string) => setQueue((q) => (q[0]?.moment.id === id ? q.slice(1) : q)), []);
-  return { now, more: queue.length > 1, done, stop, gone: gone.current };
+  /** Plays these now, whatever was on. */
+  const play = useCallback((items: Shown[]) => setQueue(items), []);
+  return { now, more: queue.length > 1, done, stop, play, gone: now?.gone ?? gone.current };
 }
 
 /** The strip's words: whose, and what came of it (the numbers are on the board). */
@@ -76,6 +84,15 @@ export function momentWords(m: Moment, s: { before: TableState; after: TableStat
   const dead = m.dies.length === 1 ? tw('show.dies', { name: card(m.dies[0]) }) : m.dies.length ? tw('show.die', { n: m.dies.length }) : '';
   const left = m.leaves.length === 1 ? tw('show.leaves', { name: card(m.leaves[0]) }) : m.leaves.length ? tw('show.leave', { n: m.leaves.length }) : '';
   const what = [dead, left].filter(Boolean).join(', ');
+  if (m.kind === 'away') {
+    const mine = [...m.dies, ...m.leaves].map(card), names = mine.slice(0, 2).join(', ');
+    const bits = [
+      ...(m.out ?? []).map((p) => (p === 0 ? tw('show.youOut') : tw('show.out', { name: s.after.players[p]?.name ?? '' }))),
+      mine.length ? tw('show.youLost', { names: mine.length > 2 ? tw('event.andMore', { names, n: mine.length - 2 }) : names }) : '',
+      m.arrives?.length ? tw('show.new', { n: m.arrives.length }) : '',
+    ];
+    return { name: tw('show.away'), rest: bits.filter(Boolean).join(' · ') };
+  }
   if (m.kind === 'deaths') return { name: '', rest: dead };
   if (m.kind === 'combat') {
     const hit = m.hits[0]?.seat;
@@ -128,11 +145,17 @@ export function sceneOf(s: Shown, places: Places, gone: Map<string, Box>, at: { 
     return inside({ x, y: r.y + r.height / 2 - h / 2, width: CAST_W, height: h });
   };
   /** Where a card it did something to stands. The small boards draw only creatures: the rest are shown in the middle of theirs. */
+  const beside = new Map<number, number>();
   const stands = (iid: string, place: Box | null | undefined, t: TableState): Box | null => {
     if (place) return out(place);
     const seat = t.players.find((p) => p.zones.battlefield.includes(iid))?.seat;
     const r = seat === undefined ? null : out(places.board(seat));
-    return r && inside({ x: r.x + r.width / 2 - 21, y: r.y + r.height / 2 - 21 * CARD_RATIO, width: 42, height: 42 * CARD_RATIO });
+    if (!r || seat === undefined) return null;
+    // Side by side from the middle out, then the next row.
+    const k = beside.get(seat) ?? 0, cols = Math.max(1, Math.floor((r.width - 8) / 46)), c = k % cols;
+    beside.set(seat, k + 1);
+    const x = (c % 2 ? 1 : -1) * Math.ceil(c / 2) * 46;
+    return inside({ x: r.x + r.width / 2 - 21 + x, y: r.y + r.height / 2 - 21 * CARD_RATIO + Math.floor(k / cols) * 24, width: 42, height: 42 * CARD_RATIO });
   };
   const looks: Look[] = [];
   const from = new Map<string, Box>();
@@ -163,12 +186,16 @@ export function sceneOf(s: Shown, places: Places, gone: Map<string, Box>, at: { 
     looks.unshift({ key: `a${iid}`, iid, box, as: 'hit', from: 'after' });
     add(`a${iid}`, start, mid(box), 'aim');
   }
+  for (const iid of (m.arrives ?? []).slice(0, 12)) {
+    const place = out(places.card(iid));
+    if (place) looks.unshift({ key: `n${iid}`, iid, box: lifted(place, 1.1), as: 'hit', from: 'after' });
+  }
   const nums: Num[] = [];
   for (const { seat, n } of m.life) {
     const l = landing(seat);
     if (!l) continue;
     nums.push({ key: `n${seat}`, n, ...l.num });
-    const by = m.kind === 'combat' && n < 0 ? m.hits.filter((h) => h.seat === seat).map((h) => from.get(h.iid)).filter(Boolean) : m.kind === 'life' ? [] : [start];
+    const by = m.kind === 'combat' && n < 0 ? m.hits.filter((h) => h.seat === seat).map((h) => from.get(h.iid)).filter(Boolean) : m.kind === 'life' || m.kind === 'away' ? [] : [start];
     [...new Set(by)].forEach((a, i) => add(`l${seat}:${i}`, a, l.tip, n < 0 ? 'bad' : 'good'));
   }
   for (const seat of m.aimsAt) { const l = landing(seat); if (l) add(`p${seat}`, start, l.tip, 'aim'); }
@@ -191,7 +218,7 @@ export function BoardShow({ show, places, tableRef, bottom }: {
 }) {
   const { now, done, gone } = show;
   if (!now) return null;
-  return <Act key={now.moment.id} show={now} places={places} gone={gone} tableRef={tableRef} bottom={bottom} onDone={() => done(now.moment.id)} />;
+  return <Act key={now.moment.id} show={now} places={places} gone={gone} tableRef={tableRef} bottom={bottom} onDone={() => { now.end?.(); done(now.moment.id); }} />;
 }
 
 function Act({ show, places, gone, tableRef, bottom, onDone }: { show: Shown; places: Places; gone: Map<string, Box>; tableRef: RefObject<View | null>; bottom: number; onDone: () => void }) {
