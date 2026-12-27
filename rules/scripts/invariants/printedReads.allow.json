@@ -698,6 +698,8 @@
   {"fn": "keywordAction", "kind": "owner", "expr": "h.table.cards[card].owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""}
 ],
 "rules/engine/live.ts": [
+  {"fn": "Live.putOnStack.saidFor", "kind": "abilities", "expr": "t.behaviour.faces[t.face]?.abilities", "why": "The triggered ability itself, by the record and place its trigger was made with (603.10a)"},
+  {"fn": "Live.castBarred", "kind": "def", "expr": "this.table.defs[this.table.cards[iid]?.defId]", "why": "A card that isn't on the battlefield, asked in every way it can be cast: its halves and faces are printed (709.4, 712.8a)"},
   {"fn": "shownGroups.add", "kind": "owner", "expr": "after.cards[iid]?.owner", "why": "whose card it is: the owner never changes (108.3), wherever the card is"},
   {"fn": "shownGroups.add", "kind": "owner", "expr": "before.cards[iid]?.owner", "why": "whose card it is: the owner never changes (108.3), wherever the card is"},
   {"fn": "shownGroups.several", "kind": "owner", "expr": "before.cards[x]?.owner", "why": "whose card it is: the owner never changes (108.3), wherever the card is"},
@@ -1020,6 +1022,7 @@
   {"fn": "putAll", "kind": "def", "expr": "g.table.defs[g.table.cards[i].defId]", "why": "A check with a known answer: it finds the plain cards of its own set-up by their printed names"}
 ],
 "rules/engine/statics.ts": [
+  {"fn": "withGrantedAbilities", "kind": "abilities", "expr": "b?.faces[c.faceIndex]?.abilities", "why": "Whether the record of the face that is up already has the mana ability of a printed basic land type (305.6); copy and face are picked before"},
   {"fn": "listStatics", "kind": "owner", "expr": "c.owner", "n": 2, "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
   {"fn": "withGrantedAbilities", "kind": "field", "expr": "view.table.defs[defIdOf(c)]?.faces?.[c.faceIndex]?.typeLine", "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"},
   {"fn": "withGrantedAbilities", "kind": "field", "expr": "view.table.defs[defIdOf(c)]?.faces", "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"},
@@ -1075,6 +1078,7 @@
   {"fn": "checkCommanderStateBasedActions", "kind": "def", "expr": "state.defs[card.defId]", "why": "Values used when the engine gives none (hand-played tables), a commander's own name (903.3), or words"}
 ],
 "rules/stack/resolve.ts": [
+  {"fn": "resolveItem.offered", "kind": "owner", "expr": "table.cards[x].owner", "why": "Whose card it is: \"its owner may cast it\" (108.3)"},
   {"fn": "resolveItem.known.showAs", "kind": "owner", "expr": "table.cards[x]?.owner", "why": "whose card it is: the owner never changes (108.3), wherever the card is"},
   {"fn": "typeLineOf", "kind": "field", "expr": "d.faces?.[c.faceIndex]?.typeLine", "why": "The reader itself: the front or whole card when castPart gives no other part"},
   {"fn": "typeLineOf", "kind": "field", "expr": "d.faces", "why": "The reader itself: the front or whole card when castPart gives no other part"},

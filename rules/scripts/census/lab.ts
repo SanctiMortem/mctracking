@@ -63,7 +63,7 @@ function whatOf(a: Ability): string {
 }
 
 /** Every instruction an ability holds, nested ones too. */
-function instructions(a: Ability): Effect[] {
+export function instructions(a: Ability): Effect[] {
   const out: Effect[] = [];
   const walk = (v: unknown, inEffects: boolean): void => {
     if (Array.isArray(v)) return v.forEach((x) => walk(x, inEffects));

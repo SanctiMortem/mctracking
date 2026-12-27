@@ -9,6 +9,27 @@ Rate: wrong ÷ (right + wrong). "Wrong" includes a right board with a question o
 counted apart.
 
 
+## Gate 2, in plain words
+
+**Passed on 27 December 2026, on rounds 7 and 8**: two fresh random samples in a row in which fewer than 2 in 100 interactions came out with a wrong result (a wrong board, or a choice taken from a player).
+
+| Round | Engine | Judged | Wrong results | 95% interval | Misleading text only |
+|---|---|---|---|---|---|
+| 7 | cf0387f0 | 641 | 5, **0.8%** | 0.3 to 1.8% | 55, 8.6% (6.7 to 11.0%) |
+| 8 | 64085d92 | 647 | 5, **0.8%** | 0.3 to 1.8% | 7, 1.1% (0.5 to 2.2%) |
+| both | | 1,288 | 10, **0.8%** | 0.4 to 1.4% | 62, 4.8% (3.8 to 6.1%) |
+
+19 interactions of round 7 and 13 of round 8 were left by the engine to the players, with a note, and are in neither count.
+
+**The judging was corrected three times after a round had been scored:** R7b-073 was counted as a wrong result and is right (the card's own ruling); R7b-175 was counted as misleading text and is a wrong result too (its answer key found it); R8a-220 was counted as by hand and is
+misleading text (its answer key found it). Without these corrections both rounds would be under 2% wrong results as well.
+
+**What the gate doesn't cover:**
+- **Phones.** Everything ran on the engine itself. Nobody looked at a screen, and no two phones played.
+- **The two newest decks** (Seven of Nine; Daredevil, Fearless Fighter). In round 8 the interactions with a card only they have gave 2 wrong results of 42. They get a sweep and a measurement of their own, reported apart; until that is done, 0.8% is not their rate.
+- **Very large boards.** With 250 or more permanents a step takes longer than the speed budget (`docs/ENGINE_STABILITY.md`), and no interaction of the samples had such a board.
+- **Long games and more than three cards at once.** Only the general checks look at those, in the 300 played games.
+
 Settling rules, fixed in rounds 1 and 2 and applied to every round alike:
 - a choice the rules give a player that was never asked is wrong, even when the likely answer was taken;
 - a public line (log or note) that states something false is wrong; a clumsy or unclear one is a remark (`words` in the judged files);
@@ -337,7 +358,7 @@ The other six went to the lead (`docs/seams-disputes.md`, D-23 to D-27; `settled
 **The answer key was written before the count was called final** (3,496 facts, by people who saw no result). On the measured engine 12 items fail and no others: the eleven already counted and R8a-220. Both readers had put that one down as
 "by hand"; by the ruling on R7c-206 (D-20) such a question is misleading text, so it is counted. No wrong result was added.
 
-**Twice the judging was corrected after scoring**, both times of round 7: R7b-073 was first ruled a wrong result and is right by the card's own ruling (D-21), and R7b-175 got a wrong result more from its answer key. R8a-220 is the same kind of correction, of a text.
+**Three corrections after scoring**, two of them of round 7: R7b-073 was first ruled a wrong result and is right by the card's own ruling (D-21), and R7b-175 got a wrong result more from its answer key. The third is R8a-220, above.
 
 **What the two rounds don't cover.**
 - **The two newest decks.** Round 7 drew from 35 decks; round 8 from 37 (the export of 26 December). 42 of its 660 items use a card that only the two new decks have (54 of 125 such cards). Of those 42, **2 gave a wrong result, 4.8%** (1.3 to 15.8%),
@@ -345,6 +366,23 @@ The other six went to the lead (`docs/seams-disputes.md`, D-23 to D-27; `settled
 - **Abilities no game had reached before**: only 24 of the 660. The list the sampler draws them from is used up for the 37 decks; the places went to other kinds.
 - **A phone.** Everything ran on the engine itself; what the table shows was read as the engine's words, not on a screen.
 - Interactions of more than three cards, and long games: the 300 played games look at those with the general checks only.
+
+### What the used-up list means, and the new one
+
+16 places of a sample went to an ability with an instruction that no scenario of the census had reached (an "otherwise" nobody took, a mode never picked). That list had 206 abilities; the rounds drew 192 of them, and round 8 was the first that couldn't
+fill its places (24 of 48). So a later round of the old kind would find less of one sort of fault, the part of a card that has never run at all, and its rate would come out a little better for that alone.
+
+The old list asked too little: an instruction counted as reached when the census played its card **alone**, and nobody judged what came out. It is rebuilt from the 37 decks as they are now with a stricter question: which instructions
+have run in a play that somebody **judged** (`rules/scripts/audit/reach.ts`: all items of the answer key and all seam scenes, watched by the engine's own hook)?
+
+| | Cards | Instructions | Have run in a judged play | Never |
+|---|---|---|---|---|
+| All 37 decks | 1,888 | 3,025 | 2,396, 79.2% | 629, on 414 cards |
+| Cards of the 35 older decks | 1,763 | 2,779 | 2,266, 81.5% | 513, on 357 cards |
+| The 125 cards only the two newest decks have | 125 | 246 | 130, **52.8%** | 116, on 57 cards |
+
+The last line is most likely why the new decks came out worse. From round 9 on the sampler draws from this list (`rules/data/audit/unplayed.json`), which lasts for some 30 rounds of 16. It counts instructions of spells, triggers and activated abilities; static
+abilities, replacement effects and mana abilities aren't in it, nor conditions seen only one way.
 
 ## Where it is stuck, and why
 
