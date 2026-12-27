@@ -2353,7 +2353,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       return (createdOk || effectKind === 'becomes') && zone === 'battlefield' && madeSoFar.length ? [...there, ...madeFitting(spec, me).filter((x) => !there.includes(x))] : there;
     }
     if (['a', 'chosen', 'another', 'up_to', 'one_or_more', 'any_number'].includes(spec.quantifier)) {
-      const among = pool.filter((iid) => fits(iid, { ...spec, zone }, chooser) && !(spec.quantifier === 'another' && iid === item.source.iid) && !(verb === 'sacrifice' && ctx.rules?.cantSacrifice(iid, me)));
+      const fitting = pool.filter((iid) => fits(iid, { ...spec, zone }, chooser) && !(spec.quantifier === 'another' && iid === item.source.iid)), among = verb === 'sacrifice' ? canGive(fitting, chooser) : fitting;
       // "up to X, where X is …": the number worked out now.
       // ("Sacrifice X lands": a count of X is the spell's X, 107.3.)
       const computed = spec.countAmount !== undefined ? amount(spec.countAmount) : spec.count === 'X' ? amount('X') : undefined;
@@ -2928,7 +2928,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (n === null) return null;
     if (self) {
       const iids = objects(spec, -1, seat) ?? [];
-      return { among: iids.filter((x) => (c.kind !== 'sacrifice' || (controllerNow(x) === seat && !ctx.rules?.cantSacrifice(x, me))) && (c.kind !== 'discard' || zoneNow(x) === 'hand')), n: Math.max(1, iids.length) };
+      return { among: c.kind === 'sacrifice' ? canGive(iids.filter((x) => controllerNow(x) === seat), seat, Math.max(1, iids.length)) : iids.filter((x) => c.kind !== 'discard' || zoneNow(x) === 'hand'), n: Math.max(1, iids.length) };
     }
     // (601.2a: a spell's own card waits where it was cast from; 608.2c: the cards this item just drew are there to discard.)
     if (c.kind === 'discard' || c.kind === 'reveal' || (c.kind === 'exile' && spec?.zone && spec.zone !== 'battlefield')) {
@@ -2941,7 +2941,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       && !(spec!.quantifier === 'another' && x === item.source.iid)
       && fits(x, { ...spec!, quantifier: 'a', controller: 'you', ...(spec!.is ? { is: spec!.is.filter((y) => y !== 'untapped' && y !== 'tapped') } : {}) }, seat)
       && !(spec!.is?.includes('untapped') && tappedNow(x)) && !(spec!.is?.includes('tapped') && !tappedNow(x)));
-    if (c.kind === 'sacrifice') return { among: field.filter((x) => !ctx.rules?.cantSacrifice(x, me)), n };
+    if (c.kind === 'sacrifice') return { among: canGive(field, seat, n), n };
     if (c.kind === 'tap_other') return { among: field.filter((x) => !tappedNow(x)), n };
     if (c.kind === 'untap_other') return { among: field.filter((x) => tappedNow(x)), n };
     return { among: field, n };
@@ -3029,6 +3029,19 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     }
   };
   const say = (line: string) => (out.notes ??= []).push(line);
+  /**
+   * What of these can be sacrificed for this item (101.2: "can't be sacrificed", "opponents can't cause you to sacrifice", also when
+   * the player would choose to). When that is what leaves fewer than are needed, it is said, with what stops it: the choice isn't
+   * offered, and a choice that is missing without a word looks like a fault.
+   */
+  const canGive = (iids: string[], seat: SeatId, needed = 1): string[] => {
+    const by = new Set<string>(), left = iids.filter((x) => { const no = ctx.rules?.cantSacrifice(x, me); if (no) by.add(no); return !no; });
+    if (left.length < needed && left.length < iids.length) {
+      const line = `${item.source.name}: ${seatName(seat)} can't sacrifice ${left.length ? 'enough' : iids.length === 1 ? publicName(table, iids[0]) : 'anything'} for it (${[...by].join(', ')})`;
+      if (!out.notes?.includes(line)) say(line);
+    }
+    return left;
+  };
   /** The words for everyone once a payment is settled: the same line whether the player declined or couldn't pay. */
   const sayPaid = (seat: SeatId, costs: Cost[], r: PaidFact) => {
     const words = costSentence(costs, amount).replace(/\{X\}/g, r.paid ? `{${r.x ?? 'X'}}` : '{X}');
@@ -3243,7 +3256,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       // (Discarding a whole hand can always be done, a hand of no cards included: only a counted discard needs a card.)
       const able = first.kind === 'discard'
         ? first.amount === 'hand' || cardsIn(doer[0], 'hand').length >= (amountIfKnown(first.amount) ?? 1)
-        : first.kind !== 'sacrifice' || ['this', 'that', 'each', 'another_each'].includes(first.what.quantifier) || table.players.flatMap((p) => p.zones.battlefield).filter((x) => zoneNow(x) === 'battlefield' && controllerNow(x) === doer[0] && !(first.what.quantifier === 'another' && x === item.source.iid) && !ctx.rules?.cantSacrifice(x, me) && fits(x, { ...first.what, quantifier: 'a', controller: 'you' }, doer[0])).length >= count;
+        : first.kind !== 'sacrifice' || ['this', 'that', 'each', 'another_each'].includes(first.what.quantifier) || canGive(table.players.flatMap((p) => p.zones.battlefield).filter((x) => zoneNow(x) === 'battlefield' && controllerNow(x) === doer[0] && !(first.what.quantifier === 'another' && x === item.source.iid) && fits(x, { ...first.what, quantifier: 'a', controller: 'you' }, doer[0])), doer[0], count).length >= count;
       if (!able) return true;
     }
     return nothingFor(first, seat);
@@ -3685,7 +3698,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             : objects(spec, i, seat, 'sacrifice');
           if (iids === null) { manual(`${seatName(seat)} sacrifices ${describeSpec(e.what)}`); continue; }
           // Its controller as this item's own effects left it ("exchange control …, then sacrifice that creature").
-          const mine = iids.filter((iid) => controllerNow(iid) === seat && !ctx.rules?.cantSacrifice(iid, me));
+          const mine = canGive(iids.filter((iid) => controllerNow(iid) === seat), seat);
           // 701.21a: "sacrifice it" by a player who no longer controls it (a blitzed creature someone took): nothing happens.
           if (keep) for (const iid of iids) if (!mine.includes(iid) && zoneNow(iid) === 'battlefield' && controllerNow(iid) !== seat) out.manual.push(`${publicName(table, iid)}: ${seatName(seat)} doesn't control it, so the engine doesn't sacrifice it (701.21a)`);
           // Marked as sacrificed (701.21), for "whenever you sacrifice …".
@@ -4460,7 +4473,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const who = players(e.who, i);
         if (!who || who.length !== 1) return manual(`${e.who.replace(/_/g, ' ')} may …`);
         // "Do this only once each turn": remembered for the turn, per ability of this object.
-        const once = e.oncePerTurn ? onceKey('may', ctx.overlay, item.source.iid ?? item.source.name, item.ability ? `${item.ability.face}:${item.ability.index}` : 'x') : null;
+        const once = e.oncePerTurn ? onceKey('may', ctx.overlay, item.source.iid ?? item.source.name, item.ability ? `${item.ability.face}:${item.ability.index}` : 'x', seqOf(wasOf(item.source.iid))) : null;
         if (once && ctx.memory?.turn === table.turn && (ctx.memory.seen[once] ?? 0) > 0) { tally.did = false; return; }
         if (once && !ctx.memory && !ctx.overlay) return manual('may (once each turn: check whether it was used)');
         // "You may cast it without paying its mana cost. If you don't, …": casting is the one thing decided, asked once, by the

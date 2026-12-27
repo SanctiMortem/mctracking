@@ -210,6 +210,20 @@ it('"opponents can\'t make you sacrifice": not their effects, but yes one\'s own
   const own = table(seats(['Sigarda, Host of Herons', 'Lab Ox'], ['Lab Bear']), [], { made }); own.choose(0, 'Lab Ox'); cast(own, 'Lab Toll');
   expect([own.where('Lab Ox'), own.where('Lab Bear')]).toEqual(['You graveyard', 'Opp graveyard']);
 });
+it('an opponent\'s "you may sacrifice" or "unless you sacrifice" isn\'t offered, and it is said which permanent stops it (ruling D-14)', () => {
+  const made = [card('Lab Offer', 'Sorcery', ''), card('Lab Ransom', 'Sorcery', '')], sacrifice = { what: { quantifier: 'a', types: ['creature'], controller: 'you' } };
+  const says: Record<string, object[]> = {
+    'Lab Offer': [{ kind: 'may', who: 'target_opponent', effects: [{ kind: 'sacrifice', who: 'that_player', what: { quantifier: 'a', types: ['creature'] } }] }],
+    'Lab Ransom': [{ kind: 'unless_pays', who: 'target_opponent', costs: [{ kind: 'sacrifice', ...sacrifice }], effects: [{ kind: 'lose_life', who: 'that_player', amount: 3 }] }],
+  };
+  for (const [name, life] of [['Lab Offer', 40], ['Lab Ransom', 37]] as const) for (const guard of [true, false]) {
+    const s = table([{ hand: [name] }, { battlefield: guard ? ['Sigarda, Host of Herons', 'Lab Bear'] : ['Lab Bear'] }], [], { made });
+    s.behaviours[s.t.cards[s.findAny(name, 0)].defId] = { name, oracleId: name, source: 'reader', version: 1, schema: 1, faces: [{ name, abilities: [{ kind: 'spell', effects: says[name] }] }] } as unknown as CardBehaviour;
+    s.choose(0, 'Opp'); if (!guard) s.yes(1); cast(s, name);
+    expect([name, guard, s.where('Lab Bear'), s.life(1)]).toEqual([name, guard, guard ? 'Opp battlefield' : 'Opp graveyard', guard ? life : 40]);
+    expect(/can't sacrifice anything for it \(Sigarda, Host of Herons\)/.test(notes(s))).toBe(guard);
+  }
+});
 
 describe('memory that looks back', () => {
   it('of the turn before: what a condition can ask is kept; any other kind can\'t be told, never "it didn\'t happen"', () => {

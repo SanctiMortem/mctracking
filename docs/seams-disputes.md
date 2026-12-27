@@ -112,6 +112,7 @@ Blind second opinions so far: 166 scenes (every scene that was triaged and a ran
 - **Readings:** A (yes): the returned permanent is a new object with a new ability that has done nothing yet (400.7). B (no): 603.2h limits the player's action by "the ability's controller already took that action this turn", and the limit follows the player.
 - **Repair:** A: the count is kept by object (id and when it entered), as for "triggers only once each turn"; zones-06 changes. B: none.
 - **My view:** A, not firmly: 603.2h speaks of "this ability", and by 400.7 the returned permanent's is another one.
+- **RULED (lead, 26 Dec 2026):** A. A new object with no memory of the old one (400.7); the limit is that ability's, of that object. Two triggers of the same object in one turn still allow it once. Done: `onceKey`, zones-06.
 
 ### D-13: "if that spell would be put into a graveyard, exile it instead" and a spell returned to its owner's hand
 - **Setup:** You cast a card from your graveyard with a permission that says "If that spell would be put into your graveyard, exile it instead."
@@ -121,6 +122,7 @@ Blind second opinions so far: 166 scenes (every scene that was triaged and a ran
 - **Readings:** A (hand): the replacement names only the graveyard (614.1a); flashback, aftermath and jump-start are different, as they say "anywhere else" (702.34a, 702.127a, 702.133a). B (exile).
 - **Repair:** A: none. B: these permissions join the "anywhere else" list.
 - **My view:** A.
+- **RULED (lead, 26 Dec 2026):** A. Only the graveyard is replaced: the card is in its owner's hand. No repair; the sweep's expectation was wrong.
 
 ### D-14: a "can't be made to sacrifice" permanent and an opponent's optional sacrifice
 - **Setup:** You: Sigarda, Host of Herons. Opp's ability on You: "unless you sacrifice a permanent" or "you may sacrifice a permanent".
@@ -129,6 +131,7 @@ Blind second opinions so far: 166 scenes (every scene that was triaged and a ran
 - **Readings:** A (no): the opponent's ability would cause the sacrifice, and "can't" beats "may" (101.2). B (yes): only being made to is stopped.
 - **Repair:** A: none. B: the option is offered where the player chooses.
 - **My view:** A: the words are "can't cause you to sacrifice", with nothing about choosing.
+- **RULED (lead, 26 Dec 2026):** A. The option isn't offered, and the screen says which permanent stops it. The player's own costs and effects still let them sacrifice. Done: `canGive` in resolve.ts, seamReplace.test.ts.
 
 ## Thirty undisputed scenes, picked at random (seed 20261226)
 
