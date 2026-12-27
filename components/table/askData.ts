@@ -41,7 +41,8 @@ export function renderAsk(ask: Ask, half = HALF.has(ask.key)): string | null {
   // (The parts a question may go without: what more there is to it, whom it is aimed at, what it is for, where a card found goes.)
   const vars: Record<string, string> = { more: '', aimed: '', for: '', goes: '', kind: '' };
   for (const [k, v] of Object.entries(ask.p ?? {})) {
-    const s = valueWords(v, half);
+    // (What follows from the answer may stay in the engine's words too: better than the whole question in English.)
+    const s = valueWords(v, half || (k === 'do' && /^then(Also|After)$/.test(ask.key)));
     if (s === null) return null;
     // ("¿Puedes poner …?" would ask something else.)
     vars[k] = k === 'do' ? s.replace(/^puedes /, '') : s;

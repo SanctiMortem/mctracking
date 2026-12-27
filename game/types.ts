@@ -323,6 +323,12 @@ export type TableEvent =
       under?: number;
       /** Rules engine: the cards of a player who left the game leave with them (800.4a); the log says so, not where the table keeps them. */
       leftGame?: boolean;
+      /** Rules engine: the cards enter the battlefield tapped (the event after this one taps them): said in this line. */
+      entersTapped?: true;
+      /** Rules engine: a scry or surveil (701.22, 701.25) that keeps these on top, of the `of` cards looked at. */
+      kept?: { by: 'scry' | 'surveil'; of: number };
+      /** Rules engine: a card that already moved in the same step (a countered commander going on to the command zone): it left the stack before. */
+      again?: true;
       /** Rules engine, to a library that is shuffled right after ("shuffle it into its owner's library"): no place in it to tell. */
       shuffled?: boolean;
       /** Rules engine: put there in a random order (cascade's rest, 702.85a): the log names them in alphabetical order, never in the order they lie. */
@@ -363,6 +369,10 @@ export type TableEvent =
       type: 'tap'; seat: SeatId; iids: string[]; tapped: boolean;
       /** Rules engine: tapped to pay mana (a mana ability, 605), so "whenever … is tapped for mana" triggers. */
       forMana?: boolean;
+      /** Rules engine: the permanent enters tapped (614.1d, 110.5b); nothing tapped it. */
+      enters?: true;
+      /** With `enters`: the line of its entering says so already. */
+      told?: true;
     }
   | { type: 'untap_all'; seat: SeatId }
   | { type: 'flip'; seat: SeatId; iid: string; faceDown: boolean }
@@ -464,7 +474,7 @@ export type TableEvent =
    * another player's things or turn ("By hand, on Ana's Grizzly Bears: destroyed"); `seat` did it. Changes
    * nothing. Written by the engine, never sent by a phone. Names public things only.
    */
-  | { type: 'hand_note'; seat: SeatId; text: string }
+  | { type: 'hand_note'; seat: SeatId; text: string; /** Rules engine: a spell becoming cast (601.2i), or its cast taken back: said as it happens, before anything answers it. */ cast?: true }
   /** A correction by hand of how many times a commander was cast from the command zone (903.8: its tax is 2 × this). */
   | { type: 'commander_casts'; seat: SeatId; defId: string; delta: number }
   // Multiplayer log entries (Phase 2): nothing changes on the board, but the

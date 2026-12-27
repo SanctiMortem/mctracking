@@ -113,7 +113,7 @@ describe('PC-47: "a creature that saddled it this turn" (702.171c)', () => {
   it('only the creature that saddled it is offered; both are exiled and come back untapped', () => {
     const { g, asked, bear } = ride(true);
     const q = asked.find((x) => /that saddled it/.test(x.text));
-    expect(q).toMatchObject({ kind: 'choose_objects', min: 0, max: 1, among: [bear], text: 'Gabo: Pony — exile up to one creature that saddled it this turn. Then: put each card exiled with this onto the battlefield under its owner\'s control' });
+    expect(q).toMatchObject({ kind: 'choose_objects', min: 0, max: 1, among: [bear], text: 'Gabo: Pony — exile up to one creature that saddled it this turn. Then: put each card exiled with this onto the battlefield under its owner\'s control.' });
     expect(names(g, 'battlefield').sort()).toEqual(['Bear', 'Elf', 'Pony']);
     expect(names(g, 'exile')).toEqual([]);
     expect(g.t.cards[g.field('Pony')[0]].tapped).toBe(false);

@@ -432,7 +432,8 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
     if (was && (was.counters || was.was)) return count(was.counters ?? {});
     // Counters are on the card itself: read them there (the layers aren't needed, and may be what is asking).
     const cs = iid ? env.table.cards[iid]?.counters : undefined;
-    return cs ? count(cs) : null;
+    // (A token that left has ceased to be, 111.7: nothing noted on it as it left is no counters.)
+    return cs ? count(cs) : iid && iid === env.context?.iid && env.context.lki ? 0 : null;
   }
   if ('distinct' in a) {
     const objs = a.among.zone && a.among.zone !== 'battlefield' ? offBattlefield(a.among, env, pick) : each(a.among);

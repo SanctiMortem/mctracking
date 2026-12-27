@@ -135,7 +135,7 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
         if (!land) continue;
         put.push(land);
         h.moveEach([land], 'battlefield');
-        if (extra.tapped) h.out.tableEvents.push({ type: 'tap', seat: h.me, iids: [land], tapped: true });
+        if (extra.tapped) h.out.tableEvents.push({ type: 'tap', seat: h.me, iids: [land], tapped: true, enters: true });
       }
       let cast = false;
       // 101.2, 601.2c: a card that can't be cast isn't offered, only said (one a land just put there could be the target of still is).
@@ -706,7 +706,7 @@ function explore(h: KeywordHelpers, iid: string) {
     // Nothing revealed (empty library) counts as "not a land" (701.44a).
     if (onField()) h.out.tableEvents.push({ type: 'counter', seat, iid, kind: '+1/+1', delta: 1 });
     if (top) {
-      const a = h.ask({ kind: 'may', seat, text: `${seatName(h, seat)}: explore — put ${nameOf(h, top)} into your graveyard?`, ask: askKey('explore', { card: nameOf(h, top) }) });
+      const a = h.ask({ kind: 'may', seat, text: `${seatName(h, seat)}: explore — put ${nameOf(h, top)} into your graveyard? If you don't, it stays on top of your library.`, ask: askKey('exploreStay', { card: nameOf(h, top) }) });
       if (a === undefined) h.manual(`explore: you may put ${nameOf(h, top)} into your graveyard`);
       else if (a) { h.moveEach([top], 'graveyard'); h.library[seat] = h.library[seat].slice(1); }
     }

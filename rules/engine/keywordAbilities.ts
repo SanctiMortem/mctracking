@@ -902,7 +902,7 @@ const ACTIONS: Record<string, (e: KeywordEffect, i: number, h: KeywordHelpers) =
       const k = Number(a);
       if (k >= options.length - 1) continue;
       const [iid] = h.mintTokens(h.me, def, 1);
-      h.out.tableEvents.push({ type: 'tap', seat: h.me, iids: [iid], tapped: true });
+      h.out.tableEvents.push({ type: 'tap', seat: h.me, iids: [iid], tapped: true, enters: true });
       // 508.4: it enters attacking; it never "attacked" (no attack triggers).
       attackers = [...attackers, { iid, defender: seat, ...(k > 0 ? { planeswalker: walkers[k - 1] } : {}), blockedBy: [], blocked: false }];
       made.push(iid);
