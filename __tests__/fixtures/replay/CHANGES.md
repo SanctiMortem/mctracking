@@ -2912,3 +2912,10 @@ Read one by one (27 December): where "the table came out different" it is the wo
 - two-5050 (Yarus v Tyvar the Bellicose): 2 differences; the recorded actions still stand
   - turn 8, main1, line 58 (play_land, seat 1): the table came out different; back on course at line 64
   - turn 15, main2, line 194 (pass, seat 1): something out of sight came out different: rules.stack.history.31.item.context.lki.was.cast, rules.stack.history.32.item.context.lki.was.cast, rules.stack.history.36.item.context.lki.was.cast, rules.stack.history.37.item.context.lki.was.cast, rules.stack.history.38.item.context.lki.was.cast, rules.overlay.memory.events.47.obj.was.cast; back on course at line 194
+
+## 2026-12-27: 401.4: cards put into a library together go in one move per owner, and only who arranged them is told the order; an answer already given is not sent on to the next player asked
+
+- two-5037 (Errant and Giada v Fynn): 4 differences; the recorded actions still stand
+  - turn 7, main1, line 42 (answer, seat 1): the table came out different; back on course at line 49
+  - turn 9, main1, line 62 (answer, seat 1): the table came out different; back on course at line 75
+  - turn 11, main1, line 86 (answer, seat 1): the table came out different; back on course at line 94

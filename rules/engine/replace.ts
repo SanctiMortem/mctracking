@@ -798,7 +798,12 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
         // Keep one event when nothing changed, so the log reads the same.
         out.push(...first);
         if (moved.every((m) => m.type === 'move' && m.to === e.to)) out.push(e);
-        else out.push(...moved);
+        // 401.4: the cards that do go to the library still go there together, in the order that was said (one by one they would lie the other
+        // way round on top, and everybody could read how).
+        else if (e.to === 'library' && e.iids.length > 1) {
+          const goes = moved.flatMap((m) => (m.type === 'move' && m.to === 'library' ? m.iids : []));
+          out.push(...moved.filter((m) => m.type === 'move' && m.to !== 'library'), ...(goes.length ? [{ ...e, iids: goes }] : []));
+        } else out.push(...moved);
         out.push(...after);
         break;
       }
