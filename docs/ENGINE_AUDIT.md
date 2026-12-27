@@ -26,9 +26,10 @@ Settling rules, fixed in rounds 1 and 2 and applied to every round alike:
 | 5 | 20261230 | d32f6674 (general checks, and what they found repaired) | 220 | 196 | 21 | 3 | 0 | **9.7%** |
 | 6 | 20261231 | 9e9cea20 (every deck card read clause by clause, and what differed repaired) | 220 | 199 | 14 | 7 | 0 | **6.6%** |
 | 7 | 20270107, 108, 109 | cf0387f0 (the seams swept by cause, docs/ENGINE_SEAMS.md) | 660 | 582 | 59 | 19 | 0 | **9.2%** |
+| 8 | 20270110, 111, 112 | 64085d92 (round 7's faults repaired) | 660 | 635 | 12 | 13 | 0 | **1.9%** |
 
-**The gate is not passed yet.** It asks for two rounds in a row under 2% wrong results (from round 5 on the rate is read in two parts, below). Round 7 is the first under it; a second one has to
-confirm it. Up to round 6 no round came under 3%, and both parts together never under 6%. After round 1 the rate stood at about one interaction in
+**Two rounds in a row are under 2% wrong results** (from round 5 on the rate is read in two parts, below): round 7 with 5 of 641, 0.8% (0.3 to 1.8%), round 8 with 5 of 647, 0.8% (0.3 to 1.8%); together 10 of 1,288, 0.8% (0.4 to 1.4%).
+What that doesn't cover stands under Round 8, first of all the cards of the two newest decks. Up to round 6 no round came under 3%, and both parts together never under 6%. After round 1 the rate stood at about one interaction in
 ten: 10.2, 11.9, 9.7 and 9.7% are the same number as far as 220 samples can tell (the margin is about 4 points either way). Round 6 came out at 6.6%: lower, but still within that margin
 of rounds 4 and 5. See "Where it is stuck".
 
@@ -44,6 +45,7 @@ From round 5 on the rate is read in two parts, and the 2% is asked of the first:
 | 5 | **13 of 217, 6.0%** (3.5 to 10.0%) | **8, 3.7%** (1.9 to 7.1%) |
 | 6 | **7 of 213, 3.3%** (1.6 to 6.6%): 5 a wrong board or outcome, 2 a choice taken away | **7, 3.3%** (1.6 to 6.6%) |
 | 7 | **4 of 641, 0.6%** (0.2 to 1.6%) | **55 of 641, 8.6%** (6.7 to 11.0%); one single line of it counted once: 19 of 641, 3.0% |
+| 8 | **5 of 647, 0.8%** (0.3 to 1.8%): 4 a wrong board or outcome, 1 a choice taken away | **7 of 647, 1.1%** (0.5 to 2.2%) |
 
 
 The late finds. A second auditor in round 3 noticed that after a trigger's target was chosen, priority went to the player who chose it instead of the
@@ -301,6 +303,48 @@ of a hidden group of faults, it doesn't prove there is none. From round 8 on eve
 300 games on the measured engine, each played twice: no fault (`docs/ENGINE_STABILITY.md`).
 
 Not covered: the two decks added since, the repairs of mana value and of conditions the engine can't tell, and anything on a phone.
+
+## Round 8
+
+660 interactions on three new seeds, by the method of round 7, with one thing added: whoever wrote an expectation, a verdict or a second reading had the official rulings of every card. Expectations were written and fingerprinted before
+anything was played, the engine stood still from then on (64085d92), and nothing was played twice for a better number. 91 scenes in which the script gave an answer by default were looked through by somebody who touched only scripts;
+nothing had to be changed.
+
+| | Played | Judged | By hand | Wrong results | Misleading text |
+|---|---|---|---|---|---|
+| **All** | 660 | 647 | 13 | **5, 0.8%** (0.3 to 1.8%) | **7, 1.1%** (0.5 to 2.2%) |
+| a (20270110) | 220 | 215 | 5 | 3, 1.4% (0.5 to 4.0%) | 3, 1.4% (0.5 to 4.0%) |
+| b (20270111) | 220 | 216 | 4 | 1, 0.5% (0.1 to 2.6%) | 3, 1.4% (0.5 to 4.0%) |
+| c (20270112) | 220 | 216 | 4 | 1, 0.5% (0.1 to 2.6%) | 1, 0.5% (0.1 to 2.6%) |
+
+208 items were read a second time without the first verdict: all that weren't right, all somebody was unsure of, those with a remark near a fault, and a random fifth of the right ones. 202 agreed, among them all 128 of the random fifth.
+The other six went to the lead (`docs/seams-disputes.md`, D-23 to D-27; `settled.json`).
+
+| Id | Kind | Rule | Fault |
+|---|---|---|---|
+| R8a-011 | choice | 603.3d | "Deals that much damage to target opponent": who is hit is asked before anybody is told how much |
+| R8a-127 | result | 708.3, 708.8 | A creature that came back face down and is turned up triggers its own "when this enters" |
+| R8a-212 | result | 601.2c | A target "with mana value up to the number of cards in its controller's graveyard" is taken though it is above that |
+| R8b-109 | result | 614.1, 616.1 | "Then put X counters on it" on a land that has only now become a creature misses the effect that adds one more |
+| R8c-024 | result | 305.6 | A land token that has basic land types by its own words has no mana ability |
+| R8a-200, R8b-041 | text | 608.2d | The question how many cards to discard doesn't say that as many plus one are drawn |
+| R8b-009 | text | 608.2d | The question whether to pay doesn't say what comes of not paying |
+| R8b-101 | text | 106.4 | A note that mana was added is written again while the next spell is paid for |
+| R8c-182 | text | 608.2d | Cards that can't be cast are offered; the reason comes afterwards |
+| R8a-202 | text | 509.1c | After a refused declaration, backing out writes that the engine is stuck |
+| R8a-220 | text | 603.4 | A player is asked if no mana was spent on a spell cascade had just cast for nothing |
+
+**The answer key was written before the count was called final** (3,496 facts, by people who saw no result). On the measured engine 12 items fail and no others: the eleven already counted and R8a-220. Both readers had put that one down as
+"by hand"; by the ruling on R7c-206 (D-20) such a question is misleading text, so it is counted. No wrong result was added.
+
+**Twice the judging was corrected after scoring**, both times of round 7: R7b-073 was first ruled a wrong result and is right by the card's own ruling (D-21), and R7b-175 got a wrong result more from its answer key. R8a-220 is the same kind of correction, of a text.
+
+**What the two rounds don't cover.**
+- **The two newest decks.** Round 7 drew from 35 decks; round 8 from 37 (the export of 26 December). 42 of its 660 items use a card that only the two new decks have (54 of 125 such cards). Of those 42, **2 gave a wrong result, 4.8%** (1.3 to 15.8%),
+  against 3 of 605, 0.5% (0.2 to 1.4%), for the rest. 42 are too few to say how much worse the new cards are, but nobody may read 0.8% as their rate. A deck added after the sweeps starts out less checked than the others.
+- **Abilities no game had reached before**: only 24 of the 660. The list the sampler draws them from is used up for the 37 decks; the places went to other kinds.
+- **A phone.** Everything ran on the engine itself; what the table shows was read as the engine's words, not on a screen.
+- Interactions of more than three cards, and long games: the 300 played games look at those with the general checks only.
 
 ## Where it is stuck, and why
 
