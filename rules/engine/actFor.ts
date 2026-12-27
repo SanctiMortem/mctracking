@@ -44,7 +44,8 @@ export function actForWhat(snap: RulesSnapshot | null | undefined, seat: SeatId,
 export function actForAction(snap: RulesSnapshot | null | undefined, seat: SeatId): { action: RulesAction; what: ActForWhat } | { error: string } {
   const what = actForWhat(snap, seat);
   if (!what || !snap) return { error: 'Nothing is waiting on that player' };
-  if (what === 'pass') return { action: { kind: 'pass', seat }, what };
+  // (`keep`: it is not their own tap on Pass, so "Hold every priority" stays theirs.)
+  if (what === 'pass') return { action: { kind: 'pass', seat, keep: true }, what };
   if (what === 'cancel') return { action: { kind: 'cancel', seat }, what };
   const q = snap.private?.[String(seat)]?.question as Question | undefined;
   if (!q) return { error: 'There is no question to answer for that player' };
@@ -96,11 +97,36 @@ export function actForRefusal(state: TableState, actor: SeatId, seat: SeatId, aw
   return null;
 }
 
+/** The table with only the absences still going on in `awayPass`: whoever is back (or left again since) has their raised hand count from now on. */
+export function withoutEndedAbsences(state: TableState, awaySince: (seat: SeatId) => number | undefined): TableState {
+  const snap = snapshotOf(state);
+  if (!snap?.awayPass) return state;
+  const still = Object.entries(snap.awayPass).filter(([seat, at]) => awaySince(Number(seat)) === at);
+  if (still.length === Object.keys(snap.awayPass).length) return state;
+  const { awayPass: _w, ...rest } = snap;
+  void _w;
+  return withSnap(state, still.length ? { ...rest, awayPass: Object.fromEntries(still) } : rest);
+}
+
+/**
+ * The table as the host passes for an away seat: from here until they are back, their raised hand doesn't stop the
+ * game (the host would have to pass for them at every priority). The hold itself stays, and a "Hold: Next" whose stop
+ * they never saw is given back.
+ */
+export function goingOnWithout(state: TableState, seat: SeatId, since: number): TableState {
+  const snap = snapshotOf(state);
+  if (!snap) return state;
+  const unseen = snap.handStop === seat && !(snap.holds ?? []).includes(seat);
+  return withSnap(state, { ...snap, ...(unseen ? { holds: [...(snap.holds ?? []), seat] } : {}), awayPass: { ...snap.awayPass, [String(seat)]: since } });
+}
+
+const withSnap = (state: TableState, snap: RulesSnapshot): TableState => ({ ...state, rules: snap as unknown as TableState['rules'] });
+
 /** The note every phone reads: "Gabo (host) passed for Ana, who is away". */
-export function actForNote(state: TableState, actor: SeatId, seat: SeatId, what: ActForWhat, question?: string): string {
+export function actForNote(state: TableState, actor: SeatId, seat: SeatId, what: ActForWhat, question?: string, /** They asked to hold priority (public). */ holding = false): string {
   const host = `${state.players[actor]?.name ?? 'The host'}${actor === 0 ? ' (host)' : ''}`;
   const name = state.players[seat]?.name ?? 'a player';
-  if (what === 'pass') return `${host} passed priority for ${name}, who is away`;
+  if (what === 'pass') return `${host} passed priority for ${name}, who is away${holding ? ': their hold is kept, and stops the game again once they are back' : ''}`;
   if (what === 'cancel') return `${host} took back ${name}'s unfinished action: ${name} is away`;
   return `${host} let the engine answer for ${name}, who is away${question ? ` ("${question}")` : ''}: the plain choice was taken; fix it by hand if it matters`;
 }
