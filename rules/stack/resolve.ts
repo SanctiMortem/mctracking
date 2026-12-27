@@ -485,7 +485,7 @@ type QuestionKind =
    * Put these in order (simultaneous triggers, 603.3b): answer with every id, the first one put
    * on the stack first (so it resolves last).
    */
-  | { kind: 'order_items'; seat: SeatId; items: { id: string; label: string; /** Triggers: what each does. */ effects?: Effect[] }[]; text: string; /** Cards going back on top of a library in an order the player chooses (not triggers for the stack): the first ends on top. */ top?: boolean; /** Things done one after another (two creatures explore): the first goes first. */ first?: boolean; /** Permanents that entered at once (not triggers): the last one gets the newest timestamp (613.7m). */ newest?: boolean }
+  | { kind: 'order_items'; seat: SeatId; items: { id: string; label: string; /** Triggers: what each does. */ effects?: Effect[]; /** Triggers: the card each is from, to show it. */ iid?: string }[]; text: string; /** Cards going back on top of a library in an order the player chooses (not triggers for the stack): the first ends on top. */ top?: boolean; /** Things done one after another (two creatures explore): the first goes first. */ first?: boolean; /** Permanents that entered at once (not triggers): the last one gets the newest timestamp (613.7m). */ newest?: boolean }
   /**
    * Divide `total` among `parts` (combat damage, 510.1c-d / 702.19b): answer with one whole number
    * per part, adding up to `total`. A part's `need` is what it takes before the parts marked `past`
@@ -734,6 +734,8 @@ export interface Resolution {
   /** What players must do by hand, in plain language. */
   manual: string[];
   question?: Question;
+  /** With 'needs_answer': the table events up to the question. Not to be applied: they say what everyone has seen by then (701.20a). */
+  soFar?: TableEvent[];
   /** What everyone is told about payments ("Opp paid {2} for Smothering Tithe", "Opp didn't pay …"). */
   notes?: string[];
   /** Damage dealt, for "whenever … deals damage" triggers (applied with `settle`'s extraEvents). */
@@ -1485,7 +1487,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     const drawn = q.drawn ?? names(new Set([...[...drawnNow, ...foundNow].filter((x) => table.cards[x]?.owner === q.seat && (moved[x] === 'hand' || (drawnNow.has(x) && tally.discarded.includes(x)))), ...cameTo('hand', q.seat)]));
     const milled = names(new Set([...milledNow, ...cameTo('graveyard').filter((x) => !drawnNow.has(x) && !tally.discarded.includes(x))]));
     // (608.2c: what was revealed, or exiled face up, on the way: everybody has seen it before this is answered.)
-    const inQuestion = 'among' in q ? new Set(q.among) : null;
+    const inQuestion = 'among' in q ? new Set(q.among) : q.kind === 'dig' ? new Set(q.cards) : q.kind === 'order_items' ? new Set(q.items.map((x) => x.id)) : null;
     const revealed = names(new Set(out.tableEvents.flatMap((ev) => (ev.type === 'reveal' || (ev.type === 'move' && ev.to === 'exile' && !ev.faceDown) ? ev.iids.filter((x) => ev.type === 'reveal' || zoneOf(table, x)?.zone === 'library') : [])).filter((x) => !inQuestion?.has(x))))
       .filter((n) => !drawn.includes(n) && !milled.includes(n) && !q.text.includes(n));
     // The same, by whose card it is ("each player exiles the top card of their library"), with what went from a library into
@@ -4845,6 +4847,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const seat = who[0];
         const cards = library[seat].slice(0, n);
         if (!cards.length) return;
+        // (Everyone sees them before anything is chosen, 701.20a.)
+        if (e.reveal) out.tableEvents.push({ type: 'reveal', seat, iids: cards });
         // "Reveal the top X cards. You may cast a spell with mana value X or less from among them without paying
         // its mana cost. Put the rest on the bottom" (Sunbird's Invocation): the free cast is chosen from the revealed
         // cards themselves, in this same question, before the rest go away (608.2c); it is cast from the library.
@@ -4862,7 +4866,6 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           const q = ask({ kind: 'dig', seat, cards, fit: castable, min: castOne.optional === false && castable.length ? 1 : 0, max: castable.length ? 1 : 0, to: 'cast', rest: e.rest, reveal: !!e.reveal, text: `${seatName(seat)}: ${srcName} — ${castable.length ? `cast one of these${limit !== null ? ` (mana value ${limit} or less)` : ''} without paying its mana cost?` : 'nothing here can be cast'} The rest go ${e.rest.replace(/_/g, ' ')}.`, ask: askKey(!castable.length ? 'castFromNone' : limit !== null ? 'castFromTheseMax' : 'castFromThese', { x: limit ?? 0, rest: word(`rest_${e.rest}`) }, { src: srcName }), casts: Object.fromEntries(castable.map((x) => [x, 'library'])) });
           if (q === undefined) return manual(`reveal the top ${cards.length}; you may cast one${limit !== null ? ` with mana value ${limit} or less` : ''} without paying its mana cost; the rest ${e.rest.replace(/_/g, ' ')}`);
           const chosen = (q as { top: string[] }).top.find((x) => castable.includes(x));
-          if (e.reveal) out.tableEvents.push({ type: 'reveal', seat, iids: cards });
           // (In the order the player gave for them, 401.4.)
           const away = (q as { away?: string[] }).away ?? [], left = cards.filter((x) => x !== chosen);
           const rest = e.rest === 'stay' || e.rest === 'top_any_order' ? left : [...away.filter((x) => left.includes(x)), ...left.filter((x) => !away.includes(x))];
@@ -4916,7 +4919,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           const o = ask({ kind: 'order_items', seat, items: restOrder.map((x) => ({ id: x, label: called(x, 'a card') })), top: true, text: `${seatName(seat)}: ${srcName} — put them back on top in which order? (the first ends on top)`, ask: askKey('orderTop', { card: srcName }) });
           if (Array.isArray(o)) restOrder = [...(o as string[]).filter((x) => restOrder.includes(x)), ...restOrder.filter((x) => !(o as string[]).includes(x))];
         }
-        const shown = e.reveal ? cards : e.take?.reveal ? taken : [];
+        const shown = !e.reveal && e.take?.reveal ? taken : [];
         if (shown.length) out.tableEvents.push({ type: 'reveal', seat, iids: shown });
         if (taken.length && e.take) {
           const to = e.take.to === 'library_top' ? 'library' : e.take.to;
@@ -6259,7 +6262,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (step) { const steps = [...all, ...out.overlayEvents]; if (all.some((e) => 'type' in e && (e.type === 'move' || e.type === 'mill' || e.type === 'search_library')) || (all.some((e) => 'type' in e && (e.type === 'counter' || e.type === 'token_create')) && out.overlayEvents.some((e) => e.type === 'effect'))) mark(steps, STEP, step); else unmark(steps, STEP); }
   } catch (err) {
     if (err instanceof NeedsAnswer) {
-      return { outcome: 'needs_answer', tableEvents: [], overlayEvents: [], stackEvents: [], manual: [], question: err.question };
+      return { outcome: 'needs_answer', tableEvents: [], overlayEvents: [], stackEvents: [], manual: [], question: err.question, soFar: out.tableEvents };
     }
     throw err;
   }

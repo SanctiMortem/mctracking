@@ -1634,6 +1634,17 @@
         "exiledMine": "Tú: exiliadas de tu biblioteca",
         "milled": "{{who}} molió",
         "milledMine": "Tú moliste"
+      },
+      "to": {
+        "battlefield": "al campo de batalla",
+        "stack": "se lanza",
+        "hand": "a la mano",
+        "command": "a la zona de mando",
+        "exile": "al exilio",
+        "graveyard": "al cementerio",
+        "top": "arriba de la biblioteca",
+        "bottom": "al fondo de la biblioteca",
+        "shuffled": "barajada en la biblioteca"
       }
     },
     "linked": {

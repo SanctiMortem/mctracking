@@ -9,7 +9,7 @@
  *
  * Plain lists in the app theme, no animation.
  */
-import { groupWords, inTurnOrder } from './reveals';
+import { groupWords, inTurnOrder, ShownInQuestion, shownNow } from './reveals';
 import { twinsAmong } from '@/game/tokenGroups';
 import { askedCard, contextLine, promptContext } from './promptContext';
 import { Feather } from '@expo/vector-icons';
@@ -435,7 +435,37 @@ function Panel({ visible, title, subtitle, onClose, children, onShow, minimise }
   );
 }
 
-function Row({ label, hint, onPress, selected, danger, primary, disabled, guard }: { /** Not in the first moment after it appears: the rows a double tap would hit. */ guard?: boolean; label: string; hint?: string; onPress?: () => void; selected?: boolean; danger?: boolean; primary?: boolean; disabled?: boolean }) {
+interface PicturedCard { def: ReturnType<typeof shownDef>; card: TableState['cards'][string]; hidden: boolean }
+/** The card with this id for a row's picture, or undefined (a player, a token made a moment ago, a card this phone doesn't know). */
+function cardIn(state: TableState, id: string): PicturedCard | undefined {
+  const card = state.cards[id], def = card ? shownDef(state, card) : undefined;
+  // (A face-down permanent someone else controls keeps its back.)
+  return card && def ? { card, def, hidden: card.faceDown && card.controller !== SEAT } : undefined;
+}
+
+const bigWidth = (winH: number) => Math.round(Math.max(130, Math.min(230, winH * 0.21)));
+
+/** The small picture of the card a row is about; a tap shows it large (over the row's words) and a second tap puts it back. */
+function RowPicture({ card, label }: { card?: PicturedCard; label: string }) {
+  const styles = useThemedStyles(createStyles);
+  const { height } = useWindowDimensions();
+  const [big, setBig] = useState(false);
+  if (!card) return null;
+  const name = card.hidden ? label : card.def?.name ?? label;
+  return (
+    <Pressable onPress={() => setBig(!big)} hitSlop={4} accessibilityRole="button" accessibilityLabel={tw(big ? 'choice.putBackA11y' : 'choice.seeA11y', { name })} testID={`row-card-${card.card.iid}`}>
+      <BoardCard def={card.def} card={card.card} width={big ? bigWidth(height) : 52} large={big} peek={!card.hidden} />
+    </Pressable>
+  );
+}
+
+function Row({ card, ...row }: RowProps & { /** Its picture beside the words. */ card?: PicturedCard }) {
+  const styles = useThemedStyles(createStyles);
+  return card ? <View style={styles.pictureRow}><RowPicture card={card} label={row.label} /><View style={styles.pictureRowText}><WordsRow {...row} /></View></View> : <WordsRow {...row} />;
+}
+
+interface RowProps { /** Not in the first moment after it appears: the rows a double tap would hit. */ guard?: boolean; label: string; hint?: string; onPress?: () => void; selected?: boolean; danger?: boolean; primary?: boolean; disabled?: boolean }
+function WordsRow({ label, hint, onPress, selected, danger, primary, disabled, guard }: RowProps) {
   const styles = useThemedStyles(createStyles);
   // (A row that casts for free or pauses the rules sat where the thumb had just pressed Cast.)
   const born = useRef(Date.now());
@@ -1290,7 +1320,7 @@ function CardChoices({ ids, state, picked, onToggle, label, hintOf, disabledOf, 
   const big = focus && cards.includes(focus) ? focus : null;
   // Room for the strip under it on any phone (230 pt wide pushed everything else off the screen).
   const { height: winH } = useWindowDimensions();
-  const bigW = Math.round(Math.max(130, Math.min(230, winH * 0.21)));
+  const bigW = bigWidth(winH);
   return (
     <>
       {big ? (
@@ -1386,6 +1416,7 @@ export function QuestionPrompt({ state, rules, onTable, held, onBoard }: { state
     // Pressed while the sheet should have been up for a while: it isn't on screen.
     if (shownAt.current !== null && Date.now() - shownAt.current >= PROMPT_SHOW_MS) setPresses((n) => n + 1);
   }, [rules.promptNonce]);
+  const { height: winH } = useWindowDimensions();
   if (pending?.seat !== SEAT) return null;
   const lost = presses >= 2;
   const me = state.players[SEAT]?.name;
@@ -1426,12 +1457,17 @@ export function QuestionPrompt({ state, rules, onTable, held, onBoard }: { state
     );
   }
   const takenBack = pending.kind === 'targets' && !!pending.back;
+  // The cards everyone has been shown by now, as pictures (701.20a); in words where an older table server sends only their names.
+  const shown = shownNow(state);
+  const offered = new Set(q.kind === 'choose_objects' ? q.among : q.kind === 'dig' || q.kind === 'order_library' ? q.cards : q.kind === 'order_items' ? q.items.map((i) => i.id) : []);
+  const pictured = (g: { seat: SeatId; how: string }) => !!shown?.groups.some((x) => x.seat === g.seat && (x.how === g.how || g.how !== 'milled'));
   /** What the player would know by now, though the table shows it only once this is done (608.2c). */
   const told = q ? (
     <>
+      {shown ? <ShownInQuestion reveal={shown} not={offered} width={bigWidth(winH)} /> : null}
       {q.drawn?.length ? <Text style={styles.hint}>{tw('st2.drawnSoFar', { names: q.drawn.join(', ') })}</Text> : null}
       {/* By whose cards they are; an older table server sends only the two lists of names. */}
-      {q.shownBy?.length ? inTurnOrder(state, q.shownBy).map((g) => <Text key={`${g.seat}${g.how}`} style={styles.hint} testID={`told-${g.how}-${g.seat}`}>{tw('st2.shownSoFar', { group: groupWords(g.how, g.seat, state.players[g.seat]?.name ?? tw('feed.someone')), names: g.names.join(', ') })}</Text>) : null}
+      {q.shownBy?.length ? inTurnOrder(state, q.shownBy).filter((g) => !pictured(g)).map((g) => <Text key={`${g.seat}${g.how}`} style={styles.hint} testID={`told-${g.how}-${g.seat}`}>{tw('st2.shownSoFar', { group: groupWords(g.how, g.seat, state.players[g.seat]?.name ?? tw('feed.someone')), names: g.names.join(', ') })}</Text>) : null}
       {!q.shownBy?.length && q.milled?.length ? <Text style={styles.hint}>{tw('st2.milledSoFar', { names: q.milled.join(', ') })}</Text> : null}
       {!q.shownBy?.length && q.revealed?.length ? <Text style={styles.hint}>{tw('st2.revealedSoFar', { names: q.revealed.join(', ') })}</Text> : null}
       {q.others?.length ? <Text style={styles.hint}>{tw('st2.othersSoFar', { list: q.others.map((o) => `${o.who}: ${o.chose ? o.chose.join(', ') || tw('st2.choseNone') : tw(o.yes ? 'common.yes' : 'common.no')}`).join('; ') })}</Text> : null}
@@ -1678,7 +1714,7 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
           <Text style={styles.hint}>{tw(q.top ? 'ask.orderTop' : q.first ? 'sa.firstHint' : q.newest ? 'ask.orderNewest' : 'ask.orderHint')}</Text>
           {q.items.map((i) => {
             const n = picked.indexOf(i.id);
-            return <Row key={i.id} label={i.label} hint={n >= 0 ? (q.top ? (n === 0 ? tw('choice.topCard') : tw('choice.fromTop', { n: n + 1 })) : q.first || q.newest ? tw('sa.nth', { n: n + 1 }) : `${tw('choice.nthOnStack', { n: n + 1 })}${n === q.items.length - 1 ? ` · ${tw('choice.resolvesFirst')}` : ''}`) : undefined} selected={n >= 0} onPress={() => setPicked((p) => (p.includes(i.id) ? p.filter((x) => x !== i.id) : [...p, i.id]))} />;
+            return <Row key={i.id} card={cardIn(state, i.iid ?? i.id)} label={i.label} hint={n >= 0 ? (q.top ? (n === 0 ? tw('choice.topCard') : tw('choice.fromTop', { n: n + 1 })) : q.first || q.newest ? tw('sa.nth', { n: n + 1 }) : `${tw('choice.nthOnStack', { n: n + 1 })}${n === q.items.length - 1 ? ` · ${tw('choice.resolvesFirst')}` : ''}`) : undefined} selected={n >= 0} onPress={() => setPicked((p) => (p.includes(i.id) ? p.filter((x) => x !== i.id) : [...p, i.id]))} />;
           })}
           <PanelFooter><Row primary label={left.length ? tw(picked.length ? 'ask.keepOrderRest' : 'ask.keepOrder') : tw('common.confirm')} onPress={() => answer([...picked, ...left.map((i) => i.id)])} /></PanelFooter>
         </>
@@ -1774,7 +1810,7 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
       );
     }
     case 'divide':
-      return <DivideBody q={q} answer={answer} draftKey={draftKey} />;
+      return <DivideBody q={q} state={state} answer={answer} draftKey={draftKey} />;
     case 'dig': {
       const rest = q.cards.filter((c) => !picked.includes(c));
       const ordered = q.rest === 'bottom_any_order' && rest.length > 1;
@@ -1849,7 +1885,7 @@ export function OptionList({ names, options, asks, results, state, answer }: { /
  * trampler), starting from the engine's division; Confirm once it adds up. A trampler's player row
  * says what each blocker needs first; the engine checks it again and asks again if it's short.
  */
-export function DivideBody({ q, answer, draftKey }: { q: Extract<Question, { kind: 'divide' }>; answer: (a: Answer) => void; draftKey?: string }) {
+export function DivideBody({ q, state, answer, draftKey }: { q: Extract<Question, { kind: 'divide' }>; /** For the pictures of the permanents it is divided among. */ state?: TableState; answer: (a: Answer) => void; draftKey?: string }) {
   const styles = useThemedStyles(createStyles);
   const [amounts, setAmounts] = useState<number[]>(() => { const kept = draftAmounts(draftKey); return kept?.length === q.parts.length ? kept : q.preset; });
   useEffect(() => setDraftAmounts(draftKey, amounts), [draftKey, amounts]);
@@ -1869,6 +1905,7 @@ export function DivideBody({ q, answer, draftKey }: { q: Extract<Question, { kin
       <Text style={styles.hint}>{left === 0 ? tw('choice.assigned', { n: q.total }) : left > 0 ? tw('choice.left', { n: left }) : tw('choice.tooMany', { n: -left })}</Text>
       {q.parts.map((p, i) => (
         <View key={p.id} style={styles.divideRow} accessibilityLabel={`${p.label}: ${amounts[i]}`}>
+          <RowPicture card={state && cardIn(state, p.id)} label={p.label} />
           <View style={{ flex: 1 }}>
             <ManaText style={styles.divideLabel}>{p.label}</ManaText>
             {p.need !== undefined ? <Text style={styles.hint}>{tw('choice.lethal', { n: p.need })}</Text> : p.past ? <Text style={styles.hint}>{tw('choice.past')}</Text> : null}
@@ -2070,6 +2107,9 @@ const createStyles = (t: AppTheme) => ({
   choiceName: { color: t.colors.text.primary, fontSize: 11, textAlign: 'center' as const },
   choiceBig: { alignItems: 'center' as const, gap: 6, paddingVertical: 6 },
   peekAbility: { color: t.colors.text.primary, fontSize: 15, fontWeight: '600' as const },
+  // A row with its card's picture beside it.
+  pictureRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
+  pictureRowText: { flex: 1, minWidth: 0 },
   divideRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, paddingVertical: 4 },
   divideLabel: { color: t.colors.text.primary, fontSize: 14, fontWeight: '600' as const },
   divideNum: { color: t.colors.text.primary, fontSize: 18, fontWeight: '800' as const, minWidth: 28, textAlign: 'center' as const },

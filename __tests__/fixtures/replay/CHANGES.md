@@ -2919,3 +2919,10 @@ Read one by one (27 December): where "the table came out different" it is the wo
   - turn 7, main1, line 42 (answer, seat 1): the table came out different; back on course at line 49
   - turn 9, main1, line 62 (answer, seat 1): the table came out different; back on course at line 75
   - turn 11, main1, line 86 (answer, seat 1): the table came out different; back on course at line 94
+
+## 2026-12-27: the question of the order of triggers carries the card each trigger is from, so the phone can show its picture: one more field in the question, nothing on the table, on the stack or in an answer is different
+
+- judgesTriggers-2 (judgesTriggers: keywords-04: two different ward creatures targeted by one spell make a ward trigger each): 1 difference; the recorded actions still stand
+  - turn 3, main1, line 5 (answer, seat 0): something out of sight came out different: rules.private.1.question.items.0.iid, rules.private.1.question.items.1.iid; back on course at line 5
+- two-5036 (Henzie "Toolbox" Torre v Ingris Stingerquill): 1 difference; the recorded actions still stand
+  - turn 13, beginning_of_combat, line 92 (answer, seat 1): something out of sight came out different: rules.private.1.question.items.0.iid, rules.private.1.question.items.1.iid; back on course at line 92

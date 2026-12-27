@@ -306,8 +306,11 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const commanderHeld = useSheetSettle(sheet.kind !== 'none', askingCommander ? 'commander' : null);
   // Tokens made without a picture (by the rules engine, or by hand) get their printed token's.
   const tokenArt = useTokenArt(state, dispatch, findTokenArt);
+  // Cards revealed: one entry by the feed until dismissed, a sheet with all of them. (Your question waits while that sheet is open.)
+  const reveals = useReveals(state, state.players.length > 1 || !!rules, rules?.snap.pending?.seat === SEAT);
   // A-14: a question opening while a board sheet closes waits for the close to settle (components/table/sheetSettle.ts).
-  const questionHeld = useSheetSettle(sheet.kind !== 'none' || askingCommander, rules?.snap.pending?.seat === SEAT ? `${rules.snap.pending.kind}|${rules.snap.pending.text}` : null);
+  const settling = useSheetSettle(sheet.kind !== 'none' || askingCommander || reveals.open, rules?.snap.pending?.seat === SEAT ? `${rules.snap.pending.kind}|${rules.snap.pending.text}` : null);
+  const questionHeld = settling || reveals.open;
   const [attachFrom, setAttachFrom] = useState<string | null>(null);
   /** Why the lifted hand card's button is grey, once asked by tapping it. */
   const [whyOff, setWhyOff] = useState<{ iid: string; text: string } | null>(null);
@@ -627,8 +630,6 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   };
   const showPeek = rules?.showPeek;
   const readEvent = useCallback((iid: string) => (showPeek ? showPeek({ iid }) : setFocus(iid)), [showPeek]);
-  // Cards another player revealed: one entry by the feed until dismissed, a sheet with all of them.
-  const reveals = useReveals(state, state.players.length > 1);
   const revealLine = useCallback((l: LogLine) => showsReveal(reveals.reveal, l), [reveals.reveal]);
   const gameRef = useRef(game);
   gameRef.current = game;

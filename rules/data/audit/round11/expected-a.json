@@ -22,5 +22,18 @@
    { "what": "The lands are told to you with their owners: Forest is Opp's, Swamp and Island are Dani's", "rule": "406.3, 608.2c" },
    { "what": "Llanowar Elves enters under your control; Dani's lands stay exiled", "rule": "601.2a, 608.3a" }
   ]
+ },
+ {
+  "id": "R11-003",
+  "status": "ok",
+  "setup": "3 seats, your turn 8. You: 3 Lab Elves (Elf creatures), 7 Forests, Kindred Summons in hand. Your library from the top: Forest, Elvish Visionary, Lab Bear, Wood Elves, Lab Relic, Llanowar Elves, Lab Dragon, Forest, Island.",
+  "play": ["You cast Kindred Summons and choose Elf as it resolves."],
+  "expect": [
+   { "what": "Cards are revealed from the top until three Elf creature cards are: the first six, and not Lab Dragon", "rule": "701.20a, 608.2c" },
+   { "what": "Elvish Visionary, Wood Elves and Llanowar Elves enter the battlefield under your control; Forest, Lab Bear and Lab Relic go back into your library, which is shuffled", "rule": "608.2c, 701.24a" },
+   { "what": "You are asked in which order the enters triggers of Elvish Visionary and Wood Elves go on the stack, and nobody else is asked anything", "rule": "603.3b" },
+   { "what": "By the time that is asked, the six cards revealed have been shown", "rule": "701.20a" },
+   { "what": "Both triggers are on the stack and Kindred Summons is in your graveyard", "rule": "603.3b, 608.2n" }
+  ]
  }
 ]
