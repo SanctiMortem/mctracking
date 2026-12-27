@@ -20,6 +20,7 @@ import { useAuth } from '@clerk/clerk-expo';
 import i18n from 'i18next';
 
 import { apiFetch } from '@/services/api';
+import { forgetAnswers } from '@/services/apiMemory';
 import { errorText } from '@/services/errorText';
 import { isComeback, QUIET_REVIVE_MS } from '@/services/comeback';
 import type { UndoPreviewEvent } from '@/services/undoLabel';
@@ -33,7 +34,8 @@ import {
   type OutboxWrite,
 } from '@/services/matchOutbox';
 import type { Match, MatchEvent, MatchResult } from '@/db/index';
-import type { MatchSyncState, ParticipationDetail } from '@/services/matches';
+import { SYNC_POLL_MS, syncWait } from '@/services/syncPace';
+import type { MatchSyncState, MatchSyncUnchanged, ParticipationDetail } from '@/services/matches';
 import type { EventType } from '@/services/matchEvents';
 import type { DeathKillerEntry } from '@/services/killedBy';
 import {
@@ -196,15 +198,6 @@ export type UseTrackerReturn = {
 
 const COMMIT_DEBOUNCE_MS = 600;
 
-/**
- * How often each open tracker asks the server for live state. Every device
- * with the match open polls, so this is a direct multiplier on Neon reads —
- * four phones on a 90-minute game is already ~5,400 requests. Fast enough that
- * a life change lands on the other phones within a beat, slow enough not to
- * hammer a serverless Postgres.
- */
-const SYNC_POLL_MS = 4000;
-
 function sameCommanderDamage(a: Record<string, number>, b: Record<string, number>): boolean {
   const aKeys = Object.keys(a);
   if (aKeys.length !== Object.keys(b).length) return false;
@@ -279,10 +272,23 @@ export function useTracker(matchId: string, options: UseTrackerOptions = {}): Us
   const pendingRef = useRef<Map<string, PendingCommit>>(new Map());
   const tapOrderRef = useRef(0);
 
+  // ── Pace of the live sync (services/syncPace.ts) ──
+  /** When something last changed: done here, or seen in a poll. */
+  const lastChangeRef = useRef(Date.now());
+  /** Set by the poll loop: ask again soon if it had slowed down. */
+  const hurrySyncRef = useRef<() => void>(() => {});
+  const somethingHappened = useCallback(() => {
+    lastChangeRef.current = Date.now();
+    hurrySyncRef.current();
+  }, []);
+
   const box = useMemo(() => outboxFor<SendResult>(matchId), [matchId]);
   // Re-render when the queue changes (unsaved count, log, the Undo label).
   const [boxVersion, setBoxVersion] = useState(0);
-  useEffect(() => box.subscribe(() => setBoxVersion((v) => v + 1)), [box]);
+  useEffect(() => box.subscribe(() => {
+    setBoxVersion((v) => v + 1);
+    somethingHappened();
+  }), [box, somethingHappened]);
 
   /** Ids this device undid, or learned were undone — a stale snapshot may still name them. */
   const knownUndoneRef = useRef<Set<string>>(new Set());
@@ -562,8 +568,9 @@ export function useTracker(matchId: string, options: UseTrackerOptions = {}): Us
       p.order = ++tapOrderRef.current;
       if (p.timer) clearTimeout(p.timer);
       p.timer = setTimeout(() => flushPending(pid), COMMIT_DEBOUNCE_MS);
+      somethingHappened();
     },
-    [getPending, flushPending],
+    [getPending, flushPending, somethingHappened],
   );
 
   const applyLifeChange = useCallback(
@@ -712,13 +719,26 @@ export function useTracker(matchId: string, options: UseTrackerOptions = {}): Us
     if (!matchId) return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | null = null;
+    let wait = SYNC_POLL_MS;
+    /** The last full state, and what to ask for: "anything since this one?" */
+    let known: { data: MatchSyncState; query: string } | null = null;
+    lastChangeRef.current = Date.now();
 
     const schedule = () => {
       if (cancelled) return;
-      timer = setTimeout(poll, SYNC_POLL_MS);
+      wait = syncWait(Date.now() - lastChangeRef.current);
+      timer = setTimeout(poll, wait);
+    };
+    // Only a waiting, slowed-down timer is replaced: at full pace, or with a
+    // request on its way, the next poll is soon enough.
+    hurrySyncRef.current = () => {
+      if (cancelled || !timer || wait <= SYNC_POLL_MS) return;
+      clearTimeout(timer);
+      schedule();
     };
 
     async function poll() {
+      timer = null;
       if (cancelled) return;
       // Nobody is looking at a backgrounded app, and iOS throttles the timer
       // anyway — skip the query and pick up on the next foreground tick.
@@ -729,20 +749,36 @@ export function useTracker(matchId: string, options: UseTrackerOptions = {}): Us
       try {
         const token = await getTokenRef.current();
         const requestedAtMs = Date.now();
-        const res = await apiFetch<{ success: true; data: MatchSyncState }>(
-          `/api/matches/${matchId}/sync${includeKillersRef.current ? '?killers=1' : ''}`,
+        const query = includeKillersRef.current ? '?killers=1' : '';
+        const since =
+          known?.data.version && known.query === query ? `${query ? '&' : '?'}since=${known.data.version}` : '';
+        const res = await apiFetch<{ success: true; data: MatchSyncState | MatchSyncUnchanged }>(
+          `/api/matches/${matchId}/sync${query}${since}`,
           'GET',
           undefined,
           token ?? undefined,
         );
         if (cancelled) return;
-        applyRemoteParticipations(res.data.participations, requestedAtMs);
+        // "Nothing changed" still says what the state is NOW, so it goes through
+        // everything below like a full answer: what this phone could not adopt
+        // last time (a change of its own was on the way) it may adopt this time.
+        let state: MatchSyncState;
+        if ('unchanged' in res.data) {
+          if (!known) return schedule();
+          state = { ...known.data, syncedAt: res.data.syncedAt };
+        } else {
+          state = res.data;
+          // An older server sends no version: every answer counts as a change.
+          if (!state.version || state.version !== known?.data.version) lastChangeRef.current = Date.now();
+        }
+        known = { data: state, query };
+        applyRemoteParticipations(state.participations, requestedAtMs);
         // Absent on a server that predates grouped Undo: keep local-only picking.
-        const target = res.data.undoTarget ? res.data.undoTarget.map((e) => toLocalEvent(e)) : null;
+        const target = state.undoTarget ? state.undoTarget.map((e) => toLocalEvent(e)) : null;
         setRemoteUndoTarget(target);
         // Anything newer here than the server's newest was undone on another
         // phone: Undo must not offer it again.
-        if (box.quietSince(requestedAtMs) && (target || res.data.undoableEventCount === 0)) {
+        if (box.quietSince(requestedAtMs) && (target || state.undoableEventCount === 0)) {
           const newest = target ? sortEvents(target)[target.length - 1] : null;
           const gone = eventsRef.current.filter(
             (e) => !e.isUndone && (!newest || compareEventOrder(e, newest) > 0),
@@ -751,13 +787,21 @@ export function useTracker(matchId: string, options: UseTrackerOptions = {}): Us
         }
         // An answer means there is signal: send what is waiting now.
         box.kick();
-        setSyncSnapshot({ data: res.data, requestedAtMs });
+        setSyncSnapshot({ data: state, requestedAtMs });
         // Another device closed the match — mirror the status so the tracker's
         // existing redirect effect moves this screen to the results screen.
-        if (res.data.status !== 'in_progress') {
-          setMatch((m) => (m && m.status !== res.data.status ? { ...m, status: res.data.status } : m));
+        if (state.status !== 'in_progress') {
+          const { status } = state;
+          setMatch((m) => (m && m.status !== status ? { ...m, status } : m));
+          // Home and the stats must show it: another phone may have closed it.
+          forgetAnswers();
+          // A finished match does not start again: stop asking (once this
+          // screen has loaded, so it cannot miss the end).
+          if (participationsRef.current.length > 0) return;
         }
-      } catch {
+      } catch (e) {
+        // The match is gone (deleted), or not ours to see any more.
+        if ((e as { status?: unknown } | null)?.status === 404) return;
         // Best-effort. A dropped poll just means this device is briefly stale;
         // the user did nothing wrong, so it must not raise a toast.
       }
@@ -767,17 +811,20 @@ export function useTracker(matchId: string, options: UseTrackerOptions = {}): Us
     schedule();
     return () => {
       cancelled = true;
+      hurrySyncRef.current = () => {};
       if (timer) clearTimeout(timer);
     };
   }, [matchId, box, applyRemoteParticipations, markUndone]);
 
-  // Back in the app: try the unsent changes at once.
+  // Back in the app: try the unsent changes at once, and sync at full pace.
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'active') box.kick();
+      if (state !== 'active') return;
+      box.kick();
+      somethingHappened();
     });
     return () => sub.remove();
-  }, [box]);
+  }, [box, somethingHappened]);
 
   const clearToastError = useCallback(() => setToastError(null), []);
 

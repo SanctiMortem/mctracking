@@ -114,7 +114,21 @@ async function buildDecklist(
   const [rows, commanderRows] = await Promise.all([
     version
       ? db
-          .select({ line: deckCards, card: cards })
+          .select({
+            line: { rawName: deckCards.rawName, quantity: deckCards.quantity },
+            // Not every column: faces and the other rules fields are read by tableDeck.ts when needed.
+            card: {
+              id: cards.id,
+              name: cards.name,
+              nameKey: cards.nameKey,
+              typeLine: cards.typeLine,
+              oracleText: cards.oracleText,
+              colors: cards.colors,
+              colorIdentity: cards.colorIdentity,
+              imageUrl: cards.imageUrl,
+              cmc: cards.cmc,
+            },
+          })
           .from(deckCards)
           .leftJoin(cards, eq(deckCards.cardId, cards.id))
           .where(eq(deckCards.deckVersionId, version.id))

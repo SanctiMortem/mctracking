@@ -36,14 +36,16 @@ export interface ParticipationInput {
   /** Final snapshots, as left when the match was closed. */
   lifeTotal: number;
   poisonCounters: number;
+  /** Damage taken per source. load.ts fills only the highest total, under one key. */
   commanderDamage: Record<string, number>;
 }
 
 /** One COMPLETED match. Abandoned and in-progress matches never reach here. */
 export interface MatchInput {
   id: string;
-  groupId: string | null;
-  createdBy: string;
+  /** Not loaded by load.ts: no stat reads who hosted a match or in which pod. */
+  groupId?: string | null;
+  createdBy?: string;
   createdAt: Date;
   endedAt: Date | null;
   isDraw: boolean;
