@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '@clerk/clerk-expo';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { tableStyles, useTableColors } from '@/components/table/Sheet';
@@ -16,6 +16,7 @@ import { useGroups } from '@/hooks/useGroups';
 import { usePodDecks } from '@/hooks/usePodDecks';
 import { usePodMembers } from '@/hooks/usePodMembers';
 import { apiFetch } from '@/services/api';
+import { openingWords, splitTables } from '@/services/homeLogic';
 import { playableDecks } from '@/services/playableDeck';
 import { tw } from '@/components/table/words';
 import type { OpenTable } from '@/services/tables';
@@ -44,9 +45,12 @@ export default function TableGamesScreen() {
       setListError((e as Error).message || 'Could not load your tables.');
     }
   }, []);
-  useEffect(() => {
-    loadTables();
-  }, [loadTables]);
+  // Each time the screen is seen: back from a table, whom it waits for has changed.
+  useFocusEffect(
+    useCallback(() => {
+      void loadTables();
+    }, [loadTables]),
+  );
 
   const open = (matchId: string, url: string | null) =>
     router.push({ pathname: '/table/live/[matchId]', params: url ? { matchId, url } : { matchId } } as never);
@@ -99,6 +103,18 @@ export default function TableGamesScreen() {
     }
   };
 
+  const { shuffling, playing } = splitTables(tables ?? []);
+  /** One open table: who sits there, what it waits for, the decks. */
+  const tableCard = (t: OpenTable, mine: boolean, line: string | null) => (
+    <Pressable key={t.matchId} onPress={() => open(t.matchId, t.url)} style={({ pressed }) => [styles.card, mine && styles.cardOn, pressed && styles.pressed]} accessibilityRole="button">
+      <Text style={styles.cardTitle}>{t.seats.map((s) => s.name).join(' · ')}</Text>
+      {line ? <Text style={[styles.turn, mine && styles.turnMine]}>{line}</Text> : null}
+      <Text style={styles.muted}>
+        {t.seats.map((s) => s.deckName).join(' · ')} — started {new Date(t.createdAt).toLocaleString()}
+      </Text>
+    </Pressable>
+  );
+
   const exit = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)'));
 
   return (
@@ -110,27 +126,23 @@ export default function TableGamesScreen() {
         <Text style={styles.title}>Table games</Text>
       </View>
       <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 24 }]}>
-        <Text style={styles.section}>Your open tables</Text>
+        {!tables?.length ? <Text style={styles.section}>Your open tables</Text> : null}
         {tables === null && !listError ? <ActivityIndicator color={T.accent} /> : null}
         {listError ? <Text style={styles.error}>{listError}</Text> : null}
         {tables?.length === 0 ? <Text style={styles.muted}>None yet.</Text> : null}
-        {tables && [...tables].sort((a, b) => Number(myTurn(b)) - Number(myTurn(a))).map((t) => {
-          const active = t.turn ? t.seats.find((s) => s.seat === t.turn!.seat) : undefined;
-          return (
-            <Pressable key={t.matchId} onPress={() => open(t.matchId, t.url)} style={({ pressed }) => [styles.card, active?.isMe && styles.cardOn, pressed && styles.pressed]} accessibilityRole="button">
-              <Text style={styles.cardTitle}>{t.seats.map((s) => s.name).join(' · ')}</Text>
-              {t.turn && active ? (
-                <Text style={[styles.turn, active.isMe && styles.turnMine]}>
-                  {active.isMe ? 'Your turn' : `${active.name}'s turn`} · Turn {t.turn.number}
-                  {t.turn.step ? ` · ${t.turn.step}` : ''}
-                </Text>
-              ) : null}
-              <Text style={styles.muted}>
-                {t.seats.map((s) => s.deckName).join(' · ')} — started {new Date(t.createdAt).toLocaleString()}
-              </Text>
-            </Pressable>
-          );
+        {shuffling.length > 0 ? <Text style={styles.section}>{tw('openList.shuffling')}</Text> : null}
+        {shuffling.map((o) => {
+          const { line, count } = openingWords(o, (key, vars) => tw(`openList.${key}`, vars));
+          return tableCard(o.table, o.mine, [line, count].filter(Boolean).join(' · '));
         })}
+        {playing.length > 0 ? <Text style={styles.section}>{tw('openList.playing')}</Text> : null}
+        {playing.map(({ table, mine, turn }) =>
+          tableCard(
+            table,
+            mine,
+            turn && [mine ? 'Your turn' : `${turn.name}'s turn`, `Turn ${turn.number}`, turn.step].filter(Boolean).join(' · '),
+          ),
+        )}
 
         <Text style={styles.section}>Start a table</Text>
         <Text style={styles.muted}>Pick 2 to 4 pod members with accounts. Each one joins from their own phone.</Text>
@@ -199,11 +211,6 @@ export default function TableGamesScreen() {
       </ScrollView>
     </View>
   );
-}
-
-/** It is the viewer's turn at this table. */
-function myTurn(t: OpenTable): boolean {
-  return !!t.turn && t.seats.some((s) => s.isMe && s.seat === t.turn!.seat);
 }
 
 function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {

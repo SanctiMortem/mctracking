@@ -138,6 +138,43 @@ describe('Home', () => {
     fireEvent.press(screen.getByLabelText('Your turn. Turn 3 · Ana, Leo'));
     expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/table/live/[matchId]', params: { matchId: 't1', url: 'wss://x' } });
   });
+
+  it('tables still at their opening hands are on Home too, under their own title, saying whom they wait for', async () => {
+    (isVirtualTableEnabled as jest.Mock).mockResolvedValue(true);
+    const seats = ['Ana', 'Leo', 'Mia'].map((name, seat) => ({ seat, name, deckName: 'd', isMe: seat === 0 }));
+    const base = { createdAt: ago(5), url: 'wss://x', turn: null, seats };
+    routes['/api/tables'] = [
+      { ...base, matchId: 't1', started: false, opening: { kept: [0], waiting: [1, 2] } },
+      { ...base, matchId: 't2', started: false, opening: { kept: [1], waiting: [0, 2] } },
+    ];
+    await show(<HomeScreen />);
+    expect(screen.getByText('Shuffling up')).toBeTruthy();
+    expect(screen.queryByText('Playing')).toBeNull();
+    expect(screen.getByLabelText('Waiting for Leo and Mia. 1 of 3 hands kept · Ana, Leo, Mia')).toBeTruthy();
+    fireEvent.press(screen.getByLabelText('Keep your hand. 1 of 3 hands kept · Ana, Leo, Mia'));
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/table/live/[matchId]', params: { matchId: 't2', url: 'wss://x' } });
+  });
+
+  it('a started and a not-started table: both titles; Labs off: neither, and nothing asked', async () => {
+    (isVirtualTableEnabled as jest.Mock).mockResolvedValue(true);
+    const seats = ['Ana', 'Leo'].map((name, seat) => ({ seat, name, deckName: 'd', isMe: seat === 0 }));
+    const base = { createdAt: ago(5), url: null, seats };
+    // The first as an older server answers: no `started`, no `opening`.
+    routes['/api/tables'] = [{ ...base, matchId: 't1', turn: null }, { ...base, matchId: 't2', turn: { seat: 1, number: 3, step: null } }];
+    await show(<HomeScreen />);
+    expect(screen.getByText('Shuffling up')).toBeTruthy();
+    expect(screen.getByLabelText('Not started yet. Ana, Leo')).toBeTruthy();
+    expect(screen.getByText('Playing')).toBeTruthy();
+    expect(screen.getByLabelText("Leo's turn. Turn 3 · Ana, Leo")).toBeTruthy();
+    screen.unmount();
+
+    (apiFetch as jest.Mock).mockClear();
+    (isVirtualTableEnabled as jest.Mock).mockResolvedValue(false);
+    await show(<HomeScreen />);
+    expect(screen.queryByText('Shuffling up')).toBeNull();
+    expect(screen.queryByText('Playing')).toBeNull();
+    expect(paths()).not.toContain('/api/tables');
+  });
 });
 
 describe('pod page', () => {

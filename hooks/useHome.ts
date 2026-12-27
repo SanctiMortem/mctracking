@@ -5,7 +5,8 @@
  *   - /api/matches?limit=20        last games of the selected pod (tonight's score, Play again)
  *   - /api/matches/:id (+ /sync)   life totals of the running match on the top card
  *   - /api/stats/account-home      the one-line "your numbers" row
- *   - /api/tables                  open table games, only with Labs "Virtual table" on
+ *   - /api/tables                  open table games, only with Labs "Virtual table" on; asked on every
+ *                                  visit, never remembered: an invitation comes from another phone
  *
  * Loads each time Home gains focus (or the app comes back to it) and when the pod changes. What is on
  * screen stays until the new answer arrives; a pod change drops the other pod's games.

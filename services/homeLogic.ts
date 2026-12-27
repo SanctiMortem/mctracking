@@ -75,16 +75,63 @@ export function turnNumber(turnCounts: Record<string, number>): number | null {
   return max > 0 ? max : null;
 }
 
-export type TableTurn = { table: OpenTable; name: string; mine: boolean; turn: number };
+export type TableOpening = {
+  table: OpenTable;
+  /** It waits for the viewer. */
+  mine: boolean;
+  /** Who has not kept a hand yet; empty when that is not known. */
+  waiting: string[];
+  kept: number;
+  of: number;
+};
+export type TablePlaying = {
+  table: OpenTable;
+  mine: boolean;
+  /** null: the game has begun but nobody's turn is known yet. */
+  turn: { name: string; number: number; step: string | null } | null;
+};
 
-/** Open table games where it is somebody's turn, yours first. */
-export function tableTurns(tables: OpenTable[]): TableTurn[] {
-  return tables
-    .flatMap((table) => {
+/** Open table games: the ones still at their opening hands, and the ones being played. What waits for you comes first. */
+export function splitTables(tables: OpenTable[]): { shuffling: TableOpening[]; playing: TablePlaying[] } {
+  const shuffling: TableOpening[] = [];
+  const playing: TablePlaying[] = [];
+  for (const table of tables) {
+    if (table.turn || table.started) {
       const active = table.turn && table.seats.find((s) => s.seat === table.turn!.seat);
-      return active ? [{ table, name: active.name, mine: active.isMe, turn: table.turn!.number }] : [];
-    })
-    .sort((a, b) => Number(b.mine) - Number(a.mine));
+      playing.push({
+        table,
+        mine: !!active?.isMe,
+        turn: active ? { name: active.name, number: table.turn!.number, step: table.turn!.step } : null,
+      });
+    } else {
+      const { kept = [], waiting = [] } = table.opening ?? {};
+      const late = table.seats.filter((s) => waiting.includes(s.seat));
+      shuffling.push({
+        table,
+        mine: late.some((s) => s.isMe),
+        waiting: late.map((s) => s.name),
+        kept: kept.length,
+        of: kept.length + waiting.length,
+      });
+    }
+  }
+  const mineFirst = (a: { mine: boolean }, b: { mine: boolean }) => Number(b.mine) - Number(a.mine);
+  return { shuffling: shuffling.sort(mineFirst), playing: playing.sort(mineFirst) };
+}
+
+/** What a table that has not begun waits for, and how many hands are kept. `say` gives the words of `table.openList`. */
+export function openingWords(
+  o: TableOpening,
+  say: (key: string, vars?: Record<string, string | number>) => string,
+): { line: string; count: string | null } {
+  if (o.waiting.length === 0) return { line: say('notStarted'), count: null };
+  const count = say('kept', { n: o.kept, of: o.of });
+  if (o.mine) return { line: say('keepYours'), count };
+  const last = o.waiting[o.waiting.length - 1];
+  const rest = o.waiting.slice(0, -1).join(', ');
+  // Spanish "y" becomes "e" before an i sound (Ana e Inés).
+  const and = /^h?[ií](?![aeou])/i.test(last) ? 'andBeforeI' : 'and';
+  return { line: say('waiting', { names: rest ? say(and, { a: rest, b: last }) : last }), count };
 }
 
 /** Elapsed time as an i18n key under `home.` and its values. */
