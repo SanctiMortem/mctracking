@@ -648,6 +648,8 @@ export interface TableRules {
   cantPayLife?(seat: SeatId, n: number): string | null;
   /** What stops this player's life total from going up (delta > 0) or down (119.7–8), or null. */
   cantChangeLife?(seat: SeatId, delta: number): string | null;
+  /** What this much damage takes off a player's life total ("damage that would reduce your life total to less than 1 reduces it to 1 instead"). */
+  lifeOffDamage?(seat: SeatId, life: () => number, damage: number): number;
   /** A target `by` can't choose: a player with hexproof or shroud, a permanent under a "can't be the target" rule. */
   untargetable(t: { seat: SeatId } | { iid: string } | { stackId: string }, by: SeatId): boolean;
   /** Why a spell or ability with these qualities can't target this player (protection, "hexproof from": 702.16b), or null. Asked again as it resolves (608.2b). */
@@ -667,6 +669,14 @@ export interface TableRules {
   actionInstead?(seat: SeatId, name: string, except: string[]): { effects: import('../behaviour/types').Effect[]; sourceIid: string; source: string } | null;
 }
 
+/** The least life damage can leave `seat` with, from what is in play (the highest of several), or null. */
+export function damageLifeFloor(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId): number | null {
+  const floors = liveStatics(view, behaviourOf).flatMap((s) => (s.effect.kind === 'damage_life_floor' && s.certain && whoCoversSeat(s.effect.who, seat, s.controller) ? [s.effect.floor] : []));
+  return floors.length ? Math.max(...floors) : null;
+}
+/** What damage takes off a life total under such a floor (all of it is dealt all the same): never past the floor, and nothing once the total is at or under it. */
+export const lifeOffWithFloor = (life: number, damage: number, floor: number | null | undefined): number => (floor === null || floor === undefined || life - damage >= floor ? damage : Math.max(0, life - floor));
+
 /** What says this face-down permanent can't be turned face up (by its controller, 116.2b, or by an effect), or null. */
 export function cantTurnFaceUp(view: EngineView, behaviourOf: BehaviourOf, iid: string): string | null {
   const s = permanentCant(view, behaviourOf, iid, ['be_turned_face_up']);
@@ -682,6 +692,7 @@ export function tableRules(view: EngineView, behaviourOf: BehaviourOf, stackItem
     cantWin: (seat) => { const s = playerCant(view, behaviourOf, seat, ['win']); return s ? ruleSource(view, s) : null; },
     cantPayLife: (seat, n) => cantPayLife(view, behaviourOf, seat, n),
     cantChangeLife: (seat, delta) => { const s = delta ? playerCant(view, behaviourOf, seat, ['life_change', delta > 0 ? 'gain_life' : 'lose_life']) : null; return s ? ruleSource(view, s) : null; },
+    lifeOffDamage: (seat, life, damage) => { const floor = damageLifeFloor(view, behaviourOf, seat); return floor === null ? damage : lifeOffWithFloor(life(), damage, floor); },
     playerShield: (seat, by, src) => (view.table.players[seat] ? playerProtected(view, behaviourOf, seat, by, src) : null),
     countersBarred: (iid, counter) => { const s = countersBarred(view, behaviourOf, iid, counter); return s ? ruleSource(view, s) : null; },
     playerCountersBarred: (seat, counter) => { const s = playerCountersBarred(view, behaviourOf, seat, counter); return s ? ruleSource(view, s) : null; },

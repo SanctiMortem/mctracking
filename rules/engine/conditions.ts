@@ -137,6 +137,7 @@ function offBattlefield(spec: ObjectSpec, env: CondEnv, pick?: SeatId): (ObjInfo
   for (const p of env.table.players) {
     // "in your graveyard" / "in an opponent's graveyard": whose zone it is (cards there have an owner, not a controller).
     const whose = spec.controller ?? spec.owner;
+    if (typeof whose === 'object' && p.seat !== whose.seat) continue;
     if (whose === 'you' && p.seat !== env.controller) continue;
     if (whose === 'opponent' && p.seat === env.controller) continue;
     if (whose === 'any_opponent' && p.seat !== pick) continue;
@@ -208,6 +209,8 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
   // X: the value chosen as the spell was cast (107.3), for the spell or the permanent it became.
   if (a === 'X') return castInfo(env)?.x ?? null;
   if (typeof a !== 'object') return null;
+  // ("Its controller", of each object looked at: known only one object at a time, rules/engine/objects.ts.)
+  if ('countOf' in a && a.countOf.controller === 'its_controller') return null;
   if ('countOf' in a) return count(a.countOf, env, pick);
   // "for each mana from a Treasure spent to cast them": the mana the engine saw pay for it, by where it came from.
   if ('manaSpentFrom' in a) {
@@ -240,8 +243,10 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
   }
   // "for each card type they share with cards exiled with this": the object the ability is about against those cards.
   if ('sharedCardTypes' in a) {
-    const iid = env.context?.iid;
-    const mine = iid ? objInfo(env.table, iid) : null;
+    // ("Whenever a player casts a spell, if it shares …": the spell as it was cast, the half or face it is.)
+    const iid = env.context?.iid ?? env.context?.castIid;
+    const card = iid ? objInfo(env.table, iid) : null;
+    const mine = card && env.context?.iid === undefined && env.context?.spell?.typeLine ? { ...card, typeLine: env.context.spell.typeLine } : card;
     if (!mine) return null;
     const spec = a.sharedCardTypes.with;
     const zone = spec.zone ?? (spec.exiledWith ? 'exile' : 'battlefield');
@@ -249,7 +254,7 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
     if (spec.exiledWith) {
       // The cards this permanent's abilities exiled (the links the engine keeps).
       const o = env.overlay;
-      const linked = new Set([...Object.entries(o?.hidden ?? {}).filter(([src]) => src === env.sourceIid).map(([, x]) => x), ...(o?.delayed ?? []).filter((d) => d.source === env.sourceIid).flatMap((d) => d.objects)]);
+      const linked = new Set([...Object.entries(o?.hidden ?? {}).filter(([src]) => src === env.sourceIid).map(([, x]) => x), ...(o?.delayed ?? []).filter((d) => d.source === env.sourceIid).flatMap((d) => d.objects), ...Object.entries(o?.exiledWith ?? {}).filter(([, src]) => src === env.sourceIid).map(([x]) => x)]);
       others = env.table.players.flatMap((p) => p.zones.exile).filter((x) => linked.has(x) || (!!env.sourceIid && env.table.cards[x]?.chosen?.exiledWith === env.sourceIid)).map((x) => objInfo(env.table, x));
     } else others = zone !== 'battlefield' ? offBattlefield({ ...spec, zone: zone as never }, env, pick) : each(spec);
     if (others.includes(null)) return null;
@@ -300,6 +305,8 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
           const each = them.map((iid) => evalAmount(a, { ...env, context: { ...env.context, iid, iids: undefined } }));
           return each.some((n) => n === null) ? null : each.reduce<number>((n, x) => n + x!, 0);
         }
+        // "… if no mana was spent to cast it", of the spell that set this off: what the engine saw paid for it.
+        if (typeof a.of === 'object' && a.of.quantifier === 'that' && !env.context?.iid && env.context?.spell) return env.context.spell.manaSpent ?? null;
         const of = typeof a.of === 'object' && a.of.quantifier === 'that' ? env.context?.iid : env.sourceIid;
         const ci = of === env.sourceIid ? castInfo(env) : of ? env.overlay?.castOf?.[of] : undefined;
         // A permanent that wasn't cast (put onto the battlefield) had no mana spent to cast it.
@@ -307,6 +314,8 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
         if (!ci) return of && env.table.players.some((p) => p.zones.battlefield.includes(of)) ? 0 : null;
         return ci.manaSpent ?? (ci.free ? 0 : null);
       }
+      // "The chosen number": what this permanent remembers from as it entered (614.12).
+      case 'number_chosen': { const n = env.sourceIid ? env.table.cards[env.sourceIid]?.chosen?.number : undefined; return n === undefined ? null : Number(n); }
       case 'spells_cast_this_turn': return one === null || !env.memory ? null : castsThisTurn(env.memory, env.table.turn, one).length;
       case 'party_size': return one === null ? null : partySize(env, one);
       // "the number of opponents you attacked this turn": the players your attacks were declared against.
@@ -501,6 +510,8 @@ function evalOne(c: Exclude<Condition, string>, env: CondEnv, pick?: SeatId): bo
     }
     case 'turn': {
       const active = env.table.activeSeat;
+      // ("If it isn't that player's turn": the player the ability is about.)
+      if (c.whose === 'that_player') return env.context?.player === undefined ? null : active === env.context.player;
       return c.whose === 'your' ? active === env.controller : active !== env.controller;
     }
     // "during the declare attackers step", "during your upkeep".
@@ -642,6 +653,16 @@ function evalOne(c: Exclude<Condition, string>, env: CondEnv, pick?: SeatId): bo
     case 'alt_cost_paid': { const ci = castInfo(env); return ci ? !!ci.ownAlt : notCast(env); }
     // Cast through the card's own permission to be cast from where it was (noted as it was cast).
     case 'cast_this_way': { const ci = castInfo(env); return ci ? !!ci.ownPermission : notCast(env); }
+    // 702.30a: it came under your control since your last upkeep began (one the engine never saw enter: long ago).
+    case 'new_since_last_upkeep': {
+      const iid = env.sourceIid, o = env.overlay;
+      if (!iid || !o) return null;
+      const since = Math.max(o.entered?.[iid]?.turn ?? -1, o.controlSince?.[iid] ?? -1);
+      if (since < 0) return false;
+      const last = o.turnStarts?.[String(env.controller)];
+      const before = env.table.activeSeat === env.controller && last === env.table.turn ? o.turnStartsBefore?.[String(env.controller)] : last;
+      return before === undefined || since >= before;
+    }
     case 'text': return evalWords(c.text, env);
     default:
       // Facts the table doesn't record (exerted, suspected, saddled, a gift promised, bargained, cleave paid,

@@ -155,6 +155,7 @@ export function specWords(given: ObjectSpec | undefined, many = false): string {
     s.singleTarget ? 'with a single target' : '',
     s.createdWith ? 'created with this' : '',
     s.milledThisWay ? 'milled this way' : '',
+    s.notChosenThisWay ? 'not chosen this way' : '',
     s.notPutThereThisWay ? `that ${several ? "weren't" : "wasn't"} put there this way` : '',
     s.notOfChosen ? `not of the chosen ${s.notOfChosen.replace('_', ' ')}` : '',
     s.notSharesCreatureTypeWith ? `that ${several ? "don't" : "doesn't"} share a creature type with a creature that convoked this` : '',
@@ -183,7 +184,7 @@ export function specWords(given: ObjectSpec | undefined, many = false): string {
   const q = many ? (s.notThis || s.notThat || s.quantifier === 'another' || s.quantifier === 'another_each' ? 'other ' : '') : quantity(s, body);
   const card = several ? 'cards' : 'card';
   const yours = holder === 'you';
-  const theirs = holder === 'that_player' ? "that player's" : holder === 'target_player' ? "target player's" : holder === 'opponent' || holder === 'any_opponent' ? "an opponent's" : holder === 'defending_player' ? "the defending player's" : 'a';
+  const theirs = holder === 'that_player' ? "that player's" : holder === 'target_player' ? "target player's" : holder === 'opponent' || holder === 'any_opponent' ? "an opponent's" : holder === 'defending_player' ? "the defending player's" : holder === 'its_controller' || typeof holder === 'object' ? "its controller's" : 'a';
   const graves = yours ? 'your graveyard' : theirs !== 'a' ? `${theirs} graveyard` : s.quantifier === 'each' || s.quantifier === 'another_each' ? 'all graveyards' : several ? 'graveyards' : 'a graveyard';
   const where = s.zone === 'hand' && zoned ? ` ${card}${named} from ${yours ? 'your' : theirs === 'a' ? "a player's" : theirs} hand` : s.zone === 'graveyard' ? ` ${card}${named} from ${graves}` : s.zone === 'exile' && s.owner && s.owner !== 'any' ? ` ${card}${named}${yours ? ' you own' : holder === 'that_player' ? ' that player owns' : holder === 'target_player' ? ' target player owns' : holder === 'opponent' ? ' an opponent owns' : ''} in exile` : s.zone === 'exile' ? ` ${card}${named}${s.exiledWith ? '' : ' in exile'}` : s.zone === 'library' ? ` ${card}${named}` : s.zone === 'command' ? `${yours ? ' you own' : ''}${named} in the command zone` : '';
   const each = s.countAmount !== undefined && s.countAmount !== 'X' && !many ? `, where X is ${amountWords(s.countAmount)}` : '';
@@ -293,7 +294,7 @@ export function amountWords(a: Amount | undefined): string {
 }
 
 const CONDITIONS: Record<string, string> = {
-  did: 'that was done', did_not: "that wasn't done", kicked: 'it was kicked', foretold: 'it was foretold', cleave_paid: 'its cleave cost was paid', alt_cost_paid: 'its alternative cost was paid',
+  did: 'that was done', did_not: "that wasn't done", kicked: 'it was kicked', foretold: 'it was foretold', cleave_paid: 'its cleave cost was paid', alt_cost_paid: 'its alternative cost was paid', new_since_last_upkeep: 'it came under your control since your last upkeep',
   cast_from_graveyard: 'it was cast from a graveyard', cast_from_hand: 'it was cast from a hand', cast_from_exile: 'it was cast from exile', was_cast: 'it was cast', cast_this_way: 'it was cast this way', escaped: 'it escaped',
   gift_promised: 'the gift was promised', city_blessing: "you have the city's blessing", full_party: 'you have a full party',
   renowned: 'it is renowned', monstrous: 'it is monstrous', saddled: 'it is saddled', suspected: 'it is suspected', solved: 'it is solved', harnessed: 'it is harnessed',
@@ -340,7 +341,7 @@ export function conditionWords(c: Condition): string {
     case 'or': return (k.of as Condition[]).map(conditionWords).join(' or ');
     // ("If it was attacking": nothing but the state asked.)
     case 'that_is': if ((k.what as ObjectSpec).paid) return `the ${(k.what as ObjectSpec).paid} ${(k.what as ObjectSpec).noun === 'card' ? 'card' : 'permanent'} was ${specWords({ ...(k.what as ObjectSpec), paid: undefined, quantifier: 'a' })}`; if ((k.what as ObjectSpec).noCounters && Object.keys(k.what as object).every((x) => ['quantifier', 'noCounters', 'noun'].includes(x))) return 'it had no counters on it'; if (k.justMoved) return `${specWords({ ...(k.what as ObjectSpec), quantifier: (k.what as ObjectSpec).quantifier === 'another' ? 'another' : 'a' })} was put there this way`; if (Object.keys(k.what as object).every((x) => x === 'quantifier' || x === 'is')) return `it is ${((k.what as ObjectSpec).is ?? []).join(' and ')}`; return `it is ${specWords({ ...(k.what as ObjectSpec), quantifier: (k.what as ObjectSpec).quantifier === 'another' ? 'another' : 'a' })}`;
-    case 'turn': return k.whose === 'your' ? "it's your turn" : k.whose === 'opponent' ? "it's an opponent's turn" : "it isn't your turn";
+    case 'turn': return k.whose === 'that_player' ? "it's that player's turn" : k.whose === 'your' ? "it's your turn" : k.whose === 'opponent' ? "it's an opponent's turn" : "it isn't your turn";
     case 'mana_spent_from': return `mana from ${specWords({ ...(k.what as ObjectSpec), quantifier: 'a' })} was spent to cast it`;
     case 'discarded_this_way': return `${k.who === 'you' ? 'you' : whoWords(k.who as Who)} discarded ${specWords({ ...(k.what as ObjectSpec), quantifier: 'a' })} this way`;
     case 'this_turn': return `${pastEventWords(k.event as Record<string, unknown> | undefined)} this turn`;
@@ -384,7 +385,7 @@ export function pastEventWords(ev: Record<string, unknown> | undefined): string 
     case 'draws': return `${who} drew a card`;
     case 'keyword_action': {
       const n = String(ev.name ?? '').replace(/_/g, ' ');
-      return `${who} ${!n ? 'did that' : /bend$/.test(n) ? n.replace(/bend$/, 'bent') : /e$/.test(n) ? `${n}d` : `${n}ed`}`;
+      return `${who} ${!n ? 'did that' : n === 'face a dilemma' ? 'faced a dilemma' : /bend$/.test(n) ? n.replace(/bend$/, 'bent') : /e$/.test(n) ? `${n}d` : `${n}ed`}`;
     }
     case 'step': return `${String(ev.whose ?? '') === 'your' ? 'your' : 'the'} ${ev.step === 'end_combat' ? 'end of combat' : String(ev.step ?? 'step').replace(/_/g, ' ')} step began`;
     default: return `${on.replace(/_/g, ' ') || 'it'} happened`;
@@ -616,6 +617,7 @@ function ruleWords(r: StaticEffect, /** It holds for this combat alone. */ once 
     case 'grant_all': return `${inZone(about)} ${does('gain')} ${r.keywords.join(', ') || 'an ability'}`;
     case 'goaded': return `${about} ${manyOf ? 'are' : 'is'} goaded`;
     case 'damage_by_toughness': return `${about} ${does('assign')} combat damage equal to toughness instead of power`;
+    case 'damage_life_floor': return `damage can't reduce ${whose(r.who)} life total to less than ${r.floor}`;
     case 'attack_despite_defender': return `${about} can attack as though without defender`;
     case 'assign_as_unblocked': return `${about} can assign combat damage as though unblocked`;
     case 'crew_power': return `${about} ${[r.only !== 'saddle' && does('crew'), r.only !== 'crew' && does('saddle')].filter(Boolean).join(' and ')} as though its power were ${r.useToughness ? 'its toughness' : `${r.plus ?? 0} greater`}`;
@@ -754,13 +756,14 @@ function say(raw: Effect, st: WordsState): string {
     }
     case 'for_each': return `for each ${typeof raw.of === 'object' ? (raw.of.quantifier === 'that' || raw.of.quantifier === 'chosen_this_way' ? 'of them' : specWords({ ...raw.of, quantifier: 'a', count: undefined }).replace(/^an? /, '')) : whoWords(raw.of).replace(/^each /, '')}: ${all(raw.effects, { ...blind, ...(typeof raw.of === 'string' && raw.of !== 'you' ? { each: true } : {}) })}`;
     // (It is about the card this very resolution exiled, not everything exiled with this.)
-    case 'delayed': { const w = all(raw.effects, blind); return `${whenWords(raw.event as Record<string, unknown>, !!raw.repeatsUntil)}${raw.repeatsUntil === 'end_of_turn' ? ' this turn' : ''}, ${raw.holdsExiled ? w.replace(/each card(?: you own)?(?: in exile)? exiled with this/, 'the exiled card') : w}`; }
+    // ("When you next cast …": once, not every time.)
+    case 'delayed': { const w = all(raw.effects, blind); return `${raw.event.on === 'cast' && !raw.repeatsUntil ? whenWords(raw.event as Record<string, unknown>, false).replace(/^when (\S+(?: \S+)*?) casts? /, (m) => m.replace(/^when /, 'the next time ')) : whenWords(raw.event as Record<string, unknown>, !!raw.repeatsUntil)}${(raw.repeatsUntil ?? raw.expires) === 'end_of_turn' ? ' this turn' : ''}, ${raw.holdsExiled ? w.replace(/each card(?: you own)?(?: in exile)? exiled with this/, 'the exiled card') : w}`; }
     // ("That many" in it is the number its own words give: "the number of nonland cards discarded this way".)
     case 'reflexive': { const w = all(raw.effects, blind); const { amount: n, each: one } = raw as { amount?: Amount; each?: ObjectSpec }; return `${one ? `when you create ${specWords({ ...one, quantifier: 'a' })} this way` : 'when you do'}, ${n === undefined ? w : w.replace(/, where X is that (?:much|number)\b/, whereIs('X', n))}`; }
     case 'repeat': return `do this ${raw.times === 'X' || typeof raw.times === 'number' ? `${raw.times} times` : `X times, where X is ${amountWords(raw.times)}`}: ${all(raw.effects, blind)}`;
     case 'piles': return `${by(raw.by, 'separate')} ${specWords(raw.what)} into two piles, then ${by(raw.who, 'choose')} one: ${all(raw.chosen, { actor: raw.who })}${raw.rest?.length ? `; with the other: ${all(raw.rest, { actor: raw.who })}` : ''}`;
     case 'choose_one': return `${by(raw.who, 'choose')} one: ${raw.options.map((o) => { const alone = o.every((x) => !('who' in x) || (x.who ?? 'you') === raw.who); return all(o, alone ? { actor: raw.who, apart: raw.who === addressed ? st.apart : true } : {}); }).join(' / ')}`;
-    case 'choose_modes': return `choose ${raw.min === raw.max ? raw.min : `${raw.min} to ${raw.max}`} of${raw.repeat ? ' (the same one may be chosen again)' : ''}${raw.notChosenThisTurn ? " (not one chosen before this turn)" : ''}${raw.allIf ? ` (or ${raw.minIf !== undefined ? "any number" : "all"} of them if ${conditionWords(raw.allIf)})` : ''}: ${optionWords(null, raw.modes).map((w, k) => (raw.modeCosts?.[k] ? `${raw.modeCosts[k]}: ${w}` : w)).join(' / ')}`;
+    case 'choose_modes': return `choose ${raw.min === raw.max ? raw.min : `${raw.min} to ${raw.max}`} of${raw.repeat ? ' (the same one may be chosen again)' : ''}${raw.notChosenThisTurn ? " (not one chosen before this turn)" : raw.notChosenBefore ? " that hasn't been chosen" : ''}${raw.allIf ? ` (or ${raw.minIf !== undefined ? "any number" : "all"} of them if ${conditionWords(raw.allIf)})` : ''}: ${optionWords(null, raw.modes).map((w, k) => (raw.modeCosts?.[k] ? `${raw.modeCosts[k]}: ${w}` : w)).join(' / ')}`;
     // "Pay 4 life, or put it on top of your library".
     case 'unless_pays': return `${all([{ kind: 'pay', who: raw.who, costs: raw.costs } as Effect])}, or ${all(raw.effects)}`;
     case 'unparsed': return String(raw.text ?? 'what the card says');
@@ -816,7 +819,7 @@ function say(raw: Effect, st: WordsState): string {
       case 'gain_control': return `${by('you', 'gain')} control of ${what}${FOR_NOW[e.duration] ?? ''}`;
       case 'trade_for_card': return `the controller of ${specWords(e.a)} sacrifices it and returns ${specWords(e.b)} to the battlefield`;
       case 'exchange_control': return `exchange control of ${specWords(e.a)} and ${specWords(e.b)}`;
-      case 'exchange_life': return `exchange ${(e.who ?? 'you') === addressed ? 'your' : whose(e.who)} life total with ${typeof e.with === 'object' ? `${specWords(e.with)}'s toughness` : whose(e.with)}`;
+      case 'exchange_life': if (e.who === 'target_player' && e.with === 'target_player') return 'two target players exchange life totals'; return `exchange ${(e.who ?? 'you') === addressed ? 'your' : whose(e.who)} life total with ${typeof e.with === 'object' ? `${specWords(e.with)}'s toughness` : whose(e.with)}`;
       case 'pump': return `${does('get')} ${sizeChange(e.power, e.toughness).replace(/(, where .*)?$/, (w) => `${FOR_NOW[e.duration] ?? ''}${w}`)}`;
       case 'grant': {
         const gains = [...(e.keywords ?? []), ...(e.abilities ?? []).map(gainedWords)].join(', ');
@@ -855,7 +858,7 @@ function say(raw: Effect, st: WordsState): string {
       case 'damage': {
         const to = typeof e.to === 'object' ? specWords(e.to) : e.divided ? (typeof e.targets === 'number' && e.targets > 1 ? `${['one', 'two', 'three', 'four', 'five'].slice(0, e.targets).join(', ').replace(/, (\w+)$/, ' or $1')} targets` : e.targets ? `up to ${String(e.targets)} targets` : 'any number of targets') : (e.targets ?? 1) > 1 ? `${e.upTo ? 'up to ' : ''}${e.targets} targets` : e.to === addressed && addressed !== 'you' && !st.apart ? 'you' : whoWords(e.to);
         const [c, w] = countOfThings(e.amount, 'damage', true);
-        return `${e.source && e.source.quantifier !== 'this' ? `${specWords(e.source)} deals` : 'deal'} ${c}${e.divided ? ' divided as you choose among' : typeof e.to !== 'object' && typeof e.targets === 'number' && e.targets > 1 ? ' to each of' : ' to'} ${to}${w}${e.exileIfWouldDie ? '; if it would die this turn, exile it instead' : ''}`;
+        return `${e.source && e.source.quantifier !== 'this' ? `${specWords(e.source)} deals` : 'deal'} ${c}${e.divided ? ' divided as you choose among' : typeof e.to !== 'object' && typeof e.targets === 'number' && e.targets > 1 ? ' to each of' : ' to'} ${to}${w}${e.exileIfWouldDie ? '; if it would die this turn, exile it instead' : ''}${e.unpreventable ? " (it can't be prevented)" : ''}`;
       }
       case 'prevent_damage': if (e.next) return `the next time ${e.from ? specWords(e.from.quantifier === 'chosen' ? { ...e.from, quantifier: 'a', noun: e.from.noun ?? 'object' } : e.from).replace(/\ban? object\b/, 'a source') : 'a source'}${e.from?.quantifier === 'chosen' ? ' of your choice' : ''} would deal ${e.combatOnly ? 'combat ' : ''}damage${e.to ? ` to ${typeof e.to === 'string' ? whoWords(e.to) : specWords(e.to)}` : ''}${FOR_NOW[e.duration] ?? ''}, prevent that damage${e.then?.length ? `, then ${all(e.then)}` : ''}`; return `prevent ${e.amount === 'all' ? 'all' : `the next ${amountWords(e.amount)}`} ${e.combatOnly ? 'combat ' : e.noncombatOnly ? 'noncombat ' : ''}damage${e.from ? ` ${specWords(e.from)} would deal` : ''}${e.to ? ` to ${typeof e.to === 'string' ? whoWords(e.to) : specWords(e.to)}` : ''}${FOR_NOW[e.duration] ?? ''}${e.then?.length ? `; each time, ${all(e.then)}` : ''}`;
       case 'exile_if_dies': return `exile ${what} instead if it would ${e.leaves ? 'leave the battlefield' : 'die'}${FOR_NOW[e.duration] ?? ''}`;
@@ -931,6 +934,7 @@ function say(raw: Effect, st: WordsState): string {
         const until = e.count === undefined || e.count === 1 ? asCard(e.until) : `${c.replace(/ cards?$/, '')} ${specWords({ ...e.until, zone: undefined }, true)}`;
         const it = e.count === undefined || e.count === 1 ? 'it' : 'them';
         const dest = e.to === 'battlefield' ? `onto the battlefield${e.tapped ? ' tapped' : ''}${e.attacking ? ' and attacking' : ''}` : e.to === 'library_top' ? 'on top' : e.to === 'exile' ? 'into exile' : `into ${possessive(e.who)} ${e.to}`;
+        if (e.to === 'exile' && e.rest === 'exile' && !e.optional && (e.count === undefined || e.count === 1)) return `${by(e.who, 'exile')} cards from the top of ${possessive(e.who)} library until ${asCard(e.until)} is exiled`;
         return `${by(e.who, 'reveal')} cards from the top of ${possessive(e.who)} library until ${until} ${e.count === undefined || e.count === 1 ? 'comes' : 'come'} up${e.count === undefined || e.count === 1 ? '' : w}, then ${e.optional ? 'you may ' : ''}put ${it} ${dest}${rest(e.rest, 'the others')}`;
       }
       case 'dig': {
@@ -938,7 +942,7 @@ function say(raw: Effect, st: WordsState): string {
         const top = `${e.reveal ? by(e.who, 'reveal') : `${by(e.who, 'look')} at`} the top ${e.amount === 1 ? 'card' : c} of ${possessive(e.who)} library${w}`;
         if (!e.take) return `${top}${rest(e.rest, e.amount === 1 ? 'it' : 'them')}`;
         const t = e.take;
-        const n = t.all ? (t.what ? 'every' : 'all') : t.upTo === 'any' ? 'any number of' : t.upTo === 1 ? '' : t.exactly || !t.optional ? String(t.upTo) : `up to ${t.upTo}`;
+        const n = t.all && (t.upTo === 'any' || t.what) ? (t.what ? 'every' : 'all') : t.upTo === 'any' ? 'any number of' : t.upTo === 1 ? '' : t.exactly || !t.optional ? String(t.upTo) : `up to ${t.upTo}`;
         const many = t.upTo === 'any' || (typeof t.upTo === 'number' && t.upTo > 1);
         // "Up to one of each kind": never two of a kind.
         if (t.oneOfEach && t.what?.anyTypes && typeof t.upTo === 'number' && t.upTo > 1) {
@@ -960,13 +964,15 @@ function say(raw: Effect, st: WordsState): string {
         return `exile the top ${n === 1 ? 'card' : c} of ${whose(e.from)} library${w}${e.faceDown ? ' face down' : ''}; ${mayDo(e.who)} ${e.mode} ${picks === 1 ? (e.what ? `${asCard({ ...e.what, noun: 'card' })} from among them` : 'one of them') : e.what ? `the ${cardWords({ ...e.what, noun: 'card' }, true)} among them` : one ? 'it' : 'them'}${e.free ? ` without paying ${one || picks === 1 ? 'its mana cost' : 'their mana costs'}` : ''}${e.until === 'resolution' ? ' now' : PLAY_FOR[e.until] ?? FOR_NOW[e.until] ?? ''}${e.anyManaType ? `, with mana of any ${e.anyManaType === 'color' ? 'color' : 'type'}` : ''}${e.altCosts?.length ? `, paying ${costsSaid(e.altCosts)} instead of its mana cost` : ''}${e.during !== undefined ? `, only if ${conditionWords(e.during)}` : ''}${e.rest === 'bottom_random' || e.rest === 'bottom_any_order' ? `; the rest go ${e.rest === 'bottom_random' ? 'on the bottom in a random order' : 'on the bottom in any order'}` : ''}`;
       }
       case 'may_play': if (e.limit !== undefined) return `${mayDo(e.who)} ${e.mode} ${e.limit === 1 ? 'one' : e.limit} of ${e.what.exiledWith === 'this' ? `the ${cardWords({ ...e.what, exiledWith: undefined, noun: 'card' }, true)} exiled with this` : 'those cards'}${e.free ? ' without paying its mana cost' : ''}${PLAY_FOR[e.until] ?? FOR_NOW[e.until] ?? ''}${e.anyManaType ? `, with mana of any ${e.anyManaType === 'color' ? 'color' : 'type'}` : ''}`; return `${mayDo(e.who)} ${e.mode} ${e.what.quantifier === 'that' && e.what.zone === 'exile' && !e.what.exiledWith && !st.exiledNow ? 'the exiled card' : what}${e.free ? ' without paying its mana cost' : ''}${PLAY_FOR[e.until] ?? FOR_NOW[e.until] ?? ''}${e.anyManaType ? `, with mana of any ${e.anyManaType === 'color' ? 'color' : 'type'}` : ''}${e.costChange ? `; it costs ${e.costChange.replace(/^[+-]/, '')} ${/^-/.test(e.costChange) ? 'less' : 'more'}${e.costChangeFor === 'opponent' ? ' if an opponent casts it' : ''}` : ''}${e.during !== undefined ? `, only if ${conditionWords(e.during)}` : ''}`;
-      case 'cast_free': return `${e.optional ? mayDo(e.who) : (e.who ?? 'you') === addressed ? '' : mayDo(e.who)} ${e.mode ?? 'cast'} ${what} without paying its mana cost${e.what.quantifier === 'that' && !e.what.exiledWith && (e.what.stat || e.what.notTypes || e.what.types) ? ` if it is ${asCard({ ...e.what, quantifier: 'a', zone: undefined })}` : ''}`.trim();
+      case 'cast_free': return `${e.optional ? mayDo(e.who) : (e.who ?? 'you') === addressed ? '' : mayDo(e.who)} ${e.mode ?? 'cast'} ${what} without paying its mana cost${e.what.quantifier === 'that' && !e.what.exiledWith && (e.what.stat || e.what.notTypes || e.what.types) ? ` if it is ${asCard({ ...e.what, quantifier: 'a', zone: undefined })}` : ''}${e.exileAfter ? ' (it is exiled instead of going to a graveyard)' : ''}`.trim();
       case 'next_spell': return `the next spell ${(e.who ?? 'you') === 'you' ? 'you cast' : `${whoWords(e.who)} casts`} has ${e.keywords.join(', ')}`;
       case 'exile_not_graveyard': return `exile ${specWords({ ...e.what, owner: undefined })} instead if it would be put into ${e.what.owner === 'you' ? 'your' : e.what.owner === 'opponent' ? "an opponent's" : 'a'} graveyard${FOR_NOW[e.duration] ?? ''}`;
       case 'enter_tapped': return `${specWords(e.what)} enter tapped${FOR_NOW[e.duration] ?? ''}`;
+      case 'flip_coins': return `${e.players.map((w) => whoWords(w)).join(' and ')} each flip a coin; for each whose coin comes up tails, ${all(e.tails)}${e.untilAllHeads ? '; repeat until every coin comes up heads at once' : ''}`;
       case 'roll_die': return `${by(e.who, 'roll')} a d${e.sides}`;
       // "This can't be blocked except by creatures with haste this turn" (Gingerbrute): the exception is part of the rule.
-      case 'rule': return `${e.next ? 'the next one this turn: ' : ''}${ruleWords(e.rule, e.duration === 'this_combat')}${e.rule.kind === 'must' && e.duration === 'this_combat' ? '' : FOR_NOW[e.duration] ?? ''}`;
+      // ("Doesn't untap during that step": something else may still untap it before.)
+      case 'rule': if (e.rule.kind === 'cant' && e.rule.action === 'untap' && e.duration === 'until_controllers_next_untap' && !e.next) return `${ruleWords(e.rule).replace(/ (?:can't|doesn't|don't) untap.*$/, (w) => (/don't/.test(w) ? " don't untap" : " doesn't untap"))} during its controller's next untap step`; return `${e.next ? 'the next one this turn: ' : ''}${ruleWords(e.rule, e.duration === 'this_combat')}${e.rule.kind === 'must' && e.duration === 'this_combat' ? '' : FOR_NOW[e.duration] ?? ''}`;
       case 'becomes': {
         // (Only its size: the base one, 613.4b; counters and other changes still apply to it.)
         if (e.power !== undefined && e.toughness !== undefined && !e.copyOf && !e.name && !e.loseAbilities && !e.abilities?.length && !e.keywords?.length && !['setTypes', 'addTypes', 'setSubtypes', 'addSubtypes', 'setSupertypes', 'colors', 'addColors'].some((f) => f in e)) return ruleWords({ kind: 'set_pt', what: e.what, power: e.power, toughness: e.toughness } as never).replace(/(, where .*)?$/, (w) => `${FOR_NOW[e.duration] ?? ''}${w}`);
@@ -1015,7 +1021,7 @@ function costsSaid(costs: Cost[] | undefined, verb = false): string {
       case 'one_of': return c.options.map((o) => costsSaid(o)).join(' or ');
       case 'put_counters': return `put ${typeof c.amount === 'number' && c.amount === 1 ? an(`${c.counter} counter`) : countOfThings(c.amount, `${c.counter} counter`)[0]} on ${specWords(c.on)}`;
       case 'mill': return `mill ${countOfThings(c.amount, 'card')[0]}`;
-      case 'keyword': if (c.name === 'energy') return `pay energy equal to ${amountWords((c as { amount?: Amount }).amount)}`; return c.name.replace(/_/g, ' ');
+      case 'keyword': if (c.name === 'energy' && /^(?:\{E\})+$/.test(c.param ?? '')) return `pay ${c.param}`; if (c.name === 'energy') return `pay energy equal to ${amountWords((c as { amount?: Amount }).amount)}`; return c.name.replace(/_/g, ' ');
       default: return c.kind.replace(/_/g, ' ');
     }
   }).join(' and ');

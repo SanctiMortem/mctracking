@@ -1,0 +1,85 @@
+[
+ {"id": "R10-001", "facts": [
+  {"what":"Choosing the spell's mode is a dilemma: Seven of Nine and Elim Garak each trigger once and go on the stack above the spell","rule":"700.17, 603.3b","checks":[{"stacked":"^Seven of Nine .*trigger","n":1},{"stacked":"^Elim Garak.*trigger","n":1},{"stack":["^Resistance Is Futile","^(Seven of Nine|Elim Garak)","^(Seven of Nine|Elim Garak)"],"size":3,"at":"spell cast"}]},
+  {"what":"With both triggers resolved and the spell still waiting, Lab Bear is still there; you drew a card, each opponent lost 2 life and you gained 2","rule":"405.5, 700.17","checks":[{"stack":["^Resistance Is Futile"],"size":1,"at":"triggers resolved"},{"card":"Lab Bear","of":1,"at":"triggers resolved"},{"player":0,"since":"spell cast","at":"triggers resolved","hand":1,"library":-1,"life":2},{"player":1,"since":"spell cast","at":"triggers resolved","life":-2},{"player":2,"since":"spell cast","at":"triggers resolved","life":-2}]},
+  {"what":"Then the spell destroys Lab Bear","rule":"608.2c","checks":[{"card":"Lab Bear","of":1,"at":"spell resolved","n":0},{"card":"Lab Bear","of":1,"in":"graveyard","at":"spell resolved"}]}
+ ]},
+ {"id": "R10-002", "facts": [
+  {"what":"The opponent's modal spell is their dilemma, not yours: Seven of Nine doesn't trigger","rule":"700.17","checks":[{"allowed":"casts Lab Choice"},{"stacked":"^Seven of Nine .*trigger","n":0,"to":"@^> Opp: goes to next_turn"}]},
+  {"what":"The mode of your own upkeep trigger is a dilemma: Seven of Nine triggers once then","rule":"700.17, 603.3c","checks":[{"stacked":"^Seven of Nine .*trigger","n":1,"from":"Cara's turn","to":"upkeep done"}]},
+  {"what":"By the end of that upkeep you have drawn three cards: one for Seven of Nine, two for the mode","rule":"700.17, 608.2c","checks":[{"player":0,"since":"Cara's turn","at":"upkeep done","hand":3,"library":-3}]}
+ ]},
+ {"id": "R10-003", "facts": [
+  {"what":"Three modes for one spell are one dilemma: Seven of Nine triggers once","rule":"700.17","checks":[{"stacked":"^Seven of Nine .*trigger","n":1}]},
+  {"what":"Lab Dragon is countered and is in its owner's graveyard; Lab Blade is in its owner's hand","rule":"701.6a, 608.2c","checks":[{"card":"Lab Dragon","of":1,"in":"graveyard","at":"all resolved"},{"card":"Lab Dragon","at":"all resolved","n":0},{"card":"Lab Blade","of":1,"in":"hand","at":"all resolved"},{"card":"Lab Blade","at":"all resolved","n":0}]},
+  {"what":"Your hand: the spell left it, one card for the mode and one for Seven of Nine came: one more than before the cast","rule":"700.17","checks":[{"player":0,"since":"@^> You: casts Sublime Epiphany","at":"all resolved","hand":1,"library":-2}]}
+ ]},
+ {"id": "R10-004", "facts": [
+  {"what":"The trigger goes on the stack once, at your end step, and Opp exiles both Forests and Lab Bear, stopping there","rule":"603.4, 700.17","checks":[{"stacked":"^The Caretaker .*trigger","n":1,"to":"end step done"},{"stacked":"^The Caretaker .*trigger","n":1,"from":"@^> You: goes to end","to":"end step done"},{"player":1,"since":"@^> You: goes to end","at":"end step done","library":-3},{"card":"Forest","of":1,"in":"exile","at":"end step done","n":2},{"card":"Lab Elf","of":1,"in":"library","at":"end step done","where":"top"}]},
+  {"what":"You are asked whether to cast Lab Bear; it is cast for nothing and enters under your control; the Forests stay in exile, Lab Elf stays in the library","rule":"608.2g, 110.2","checks":[{"asked":0,"kind":"may","text":"cast Lab Bear without paying","n":1},{"stacked":"^Lab Bear .*spell","n":1,"from":"@^> You: goes to end","to":"end step done"},{"player":0,"since":"@^> You: goes to end","at":"end step done","tappedLands":0},{"card":"Lab Bear","of":0,"at":"end step done","n":1,"is":{"owner":1}},{"card":"Forest","of":1,"in":"exile","at":"end step done","n":2},{"card":"Lab Elf","of":1,"in":"library","at":"end step done","where":"top"}]},
+  {"what":"At Opp's end step, a turn in which you faced no dilemma, nothing triggers","rule":"603.4","checks":[{"allowed":"^Opp: goes to end"},{"stacked":"^The Caretaker .*trigger","n":0,"from":"@^> You: goes to next_turn","to":"Opp's end step done"}]}
+ ]},
+ {"id": "R10-005", "facts": [
+  {"what":"The spell may be cast from the graveyard for its mana cost and a creature returned: Lab Elf is in your hand","rule":"702.196a, 118.9","checks":[{"allowed":"casts Resistance Is Futile"},{"player":0,"since":"@^> You: casts Resistance","at":"spell cast","tappedLands":2},{"card":"Lab Elf","of":0,"in":"hand","at":"spell cast"},{"card":"Lab Elf","of":0,"at":"spell cast","n":0}]},
+  {"what":"The creature to return is asked for and Scotty isn't among those offered; Seven of Nine is","rule":"702.196b","checks":[{"asked":0,"text":"return 1 to hand for Resistance","offers":["Seven of Nine","Lab Elf"],"not":["/^Scotty/"]}]},
+  {"what":"Its mode is a dilemma: Seven of Nine draws you a card","rule":"700.17","checks":[{"stacked":"^Seven of Nine .*trigger","n":1},{"player":0,"since":"spell cast","at":"all resolved","hand":1,"library":-1}]},
+  {"what":"Lab Bear dies and the spell is exiled, not put into the graveyard","rule":"702.196a","checks":[{"card":"Lab Bear","of":1,"in":"graveyard","at":"all resolved"},{"card":"Lab Bear","of":1,"at":"all resolved","n":0},{"card":"Resistance Is Futile","of":0,"in":"exile","at":"all resolved"},{"card":"Resistance Is Futile","of":0,"in":"graveyard","at":"all resolved","n":0}]}
+ ]},
+ {"id": "R10-006", "facts": [
+  {"what":"It can't be blocked and deals 1; its trigger's mode is a dilemma: Seven of Nine draws a card; it gets two +1/+1 counters","rule":"509.1b, 700.17","checks":[{"asked":1,"text":"block","n":0,"from":"@^> You: attacks with Silent Hallcreeper","to":"first hit done"},{"player":1,"since":"@^> You: attacks with Silent Hallcreeper","at":"first hit done","life":-1},{"stacked":"^Seven of Nine .*trigger","n":1,"from":"@^> You: attacks with Silent Hallcreeper","to":"first hit done"},{"player":0,"since":"@^> You: attacks with Silent Hallcreeper","at":"first hit done","hand":1,"library":-1},{"card":"Silent Hallcreeper","of":0,"at":"first hit done","is":{"counters":{"+1/+1":2},"pt":"3/3"}}]},
+  {"what":"On the second hit (for 3) the first mode isn't offered any more","rule":"700.2, 607.2","checks":[{"player":1,"since":"@^> You: attacks with Silent Hallcreeper#2","at":"second hit done","life":-3},{"asked":0,"kind":"choose_modes","text":"Silent Hallcreeper","options":["Draw a card","becomes a copy"],"not":["Put two +1/+1 counters"],"n":1,"from":"@^> You: attacks with Silent Hallcreeper#2"}]},
+  {"what":"It becomes a copy of Lab Dragon and keeps its two counters: 7/7 with flying","rule":"707.2, 613.4c","checks":[{"card":"*","of":0,"at":"second hit done","n":1,"is":{"name":"Lab Dragon","counters":{"+1/+1":2},"pt":"7/7","kw":["flying"]}}]}
+ ]},
+ {"id": "R10-007", "facts": [
+  {"what":"Lab Rite, cast in its caster's own turn, doesn't trigger Vision; Drown in the Loch, cast by you in Opp's turn, does, once","rule":"603.4","checks":[{"stacked":"^Vision, Synthezoid Avenger .*trigger","n":0,"to":"rite on the stack"},{"stacked":"^Vision, Synthezoid Avenger .*trigger","n":1,"from":"rite on the stack","to":"all resolved"}]},
+  {"what":"Two dilemmas, the spell's mode and the trigger's: Seven of Nine triggers twice","rule":"700.17","checks":[{"stacked":"^Seven of Nine .*trigger","n":2},{"player":0,"since":"rite on the stack","at":"all resolved","library":-2}]},
+  {"what":"Lab Rite is countered (two cards in its controller's graveyard, mana value 2), and Vision has a +1/+1 counter","rule":"701.6a, 608.2b","checks":[{"stack":[],"size":0,"at":"all resolved"},{"card":"Lab Rite","of":1,"in":"graveyard","at":"all resolved"},{"player":1,"since":"rite on the stack","at":"all resolved","graveyard":1,"library":0,"hand":0},{"card":"Vision, Synthezoid Avenger","of":0,"at":"all resolved","is":{"counters":{"+1/+1":1},"pt":"4/4"}}]}
+ ]},
+ {"id": "R10-008", "facts": [
+  {"what":"Three triggers, one each: two cards drawn and one 2/2 blue Drake with flying","rule":"603.3b, 700.17","checks":[{"stacked":"^Seven of Nine .*trigger","n":1},{"stacked":"^Talrand, Sky Summoner .*trigger","n":1},{"stacked":"^Archmage Emeritus .*trigger","n":1},{"player":0,"since":"@^> You: casts Resistance","at":"all resolved","library":-2,"hand":1},{"card":"Drake","of":0,"at":"all resolved","n":1,"is":{"token":true,"pt":"2/2","colors":"U","kw":["flying"]}},{"card":"Drake","at":"all resolved","n":1}]},
+  {"what":"Lab Bear is destroyed","rule":"608.2c","checks":[{"card":"Lab Bear","of":1,"in":"graveyard","at":"all resolved"},{"card":"Lab Bear","of":1,"at":"all resolved","n":0}]}
+ ]},
+ {"id": "R10-009", "facts": [
+  {"what":"Orcish Artillery deals 2 to Cara and 3 to you","rule":"120.3a, 608.2c","checks":[{"player":2,"at":"artillery resolved","life":38},{"player":0,"at":"artillery resolved","life":37}]},
+  {"what":"Daredevil triggers once, for the 3 dealt to you: Opp loses 3, Cara nothing more","rule":"603.2, 120.3a","checks":[{"stacked":"^Daredevil.*trigger","n":1},{"player":1,"at":"all resolved","life":37},{"player":2,"at":"all resolved","life":38},{"player":0,"at":"all resolved","life":37}]}
+ ]},
+ {"id": "R10-010", "facts": [
+  {"what":"All three creatures are dealt 13 and die; Repercussion triggers three times","rule":"120.3e, 603.2c, 704.5g","checks":[{"card":"/^Daredevil/","of":0,"in":"graveyard","at":"act resolved"},{"card":"Lab Bear","of":1,"in":"graveyard","at":"act resolved"},{"card":"Lab Elf","of":1,"in":"graveyard","at":"act resolved"},{"card":"*","at":"act resolved","n":0,"is":{"types":["Creature"]}},{"stacked":"^Repercussion .*trigger","n":3}]},
+  {"what":"Repercussion deals 13 to you for Daredevil and 26 in all to Opp; Cara loses nothing","rule":"608.2h, 120.3a","checks":[{"player":0,"at":"all resolved","life":27},{"player":1,"at":"all resolved","life":14},{"player":2,"at":"all resolved","life":40}]},
+  {"what":"Daredevil was already dead when Repercussion dealt its damage to you, so nothing more triggers","rule":"603.2, 603.10a","checks":[{"stacked":"^Daredevil.*trigger","n":0},{"stack":[],"size":0,"at":"all resolved"}]}
+ ]},
+ {"id": "R10-011", "facts": [
+  {"what":"2 damage to each player and each creature, a flying one too: Lab Bird dies, Daredevil (3/3) lives with 2 damage","rule":"120.3, 702.31","checks":[{"card":"Lab Bird","of":1,"in":"graveyard","at":"all resolved"},{"card":"Lab Bird","of":1,"at":"all resolved","n":0},{"card":"/^Daredevil/","of":0,"at":"all resolved","is":{"pt":"3/3","damage":2}},{"player":0,"at":"all resolved","life":38},{"player":2,"at":"all resolved","life":38}]},
+  {"what":"Daredevil triggers for the 2 dealt to you: Opp is at 36, Cara and you at 38","rule":"603.2","checks":[{"stacked":"^Daredevil.*trigger","n":1},{"player":1,"at":"all resolved","life":36},{"player":2,"at":"all resolved","life":38},{"player":0,"at":"all resolved","life":38}]}
+ ]},
+ {"id": "R10-012", "facts": [
+  {"what":"The damage is doubled: 4 to Opp, 6 to you","rule":"614.1a, 120.4b","checks":[{"player":1,"at":"artillery resolved","life":36},{"player":0,"at":"artillery resolved","life":34}]},
+  {"what":"Daredevil's \"that much\" is the 6 dealt, doubled again as Daredevil deals it: 12 to Opp, who is at 24","rule":"120.4b, 608.2h","checks":[{"stacked":"^Daredevil.*trigger","n":1},{"player":1,"at":"all resolved","life":24},{"player":0,"at":"all resolved","life":34}]}
+ ]},
+ {"id": "R10-013", "facts": [
+  {"what":"The top card is exiled and Daredevil deals 6 to you","rule":"608.2c, 120.3a","checks":[{"card":"Lab Dragon","of":0,"in":"exile","at":"attack trigger resolved"},{"player":0,"since":"@^> You: attacks with Daredevil","at":"attack trigger resolved","library":-1},{"player":0,"at":"attack trigger resolved","life":34}]},
+  {"what":"That is a source of yours dealing damage to you: 6 more to Opp, then 3 in combat: Opp is at 31, you at 34","rule":"603.2, 510.2","checks":[{"stacked":"^Daredevil.*trigger","n":2,"from":"@^> You: attacks with Daredevil","to":"combat done"},{"player":1,"at":"combat done","life":31},{"player":0,"at":"combat done","life":34}]},
+  {"what":"Lab Dragon may be cast from exile this turn, for its cost","rule":"601.3, 118.1","checks":[{"allowed":"casts Lab Dragon"},{"player":0,"since":"@^> You: casts Lab Dragon","at":"dragon cast","tappedLands":6},{"stacked":"^Lab Dragon .*spell","n":1,"from":"@^> You: casts Lab Dragon","to":"dragon cast"},{"card":"Lab Dragon","of":0,"in":"exile","at":"dragon cast","n":0}]}
+ ]},
+ {"id": "R10-014", "facts": [
+  {"what":"A land has mana value 0: no damage is dealt to you, and Daredevil's first ability doesn't trigger","rule":"202.3a, 120.8","checks":[{"player":0,"at":"attack trigger resolved","life":40},{"player":0,"at":"combat done","life":40},{"stacked":"^Daredevil.*trigger","n":1,"from":"@^> You: attacks with Daredevil","to":"combat done"},{"player":1,"at":"combat done","life":37}]},
+  {"what":"Mountain may be played from exile this turn as the land for the turn","rule":"305.1, 601.3","checks":[{"card":"Mountain","of":0,"in":"exile","at":"attack trigger resolved"},{"allowed":"plays Mountain from exile"},{"player":0,"since":"@^> You: plays Mountain","at":"land played","lands":1,"exile":-1}]}
+ ]},
+ {"id": "R10-015", "facts": [
+  {"what":"Daredevil deals 6 to you and lifelink gives you 6: you are at 40 again","rule":"702.15b","checks":[{"player":0,"at":"attack trigger resolved","life":40},{"stacked":"^Daredevil.*trigger","n":2,"from":"@^> You: attacks with Daredevil","to":"second trigger resolved"}]},
+  {"what":"The second trigger deals 6 to Opp and you gain 6 more: 46 and 34 before combat damage","rule":"702.15b, 603.2","checks":[{"player":0,"at":"second trigger resolved","life":46},{"player":1,"at":"second trigger resolved","life":34}]},
+  {"what":"Combat: 3 to Opp, 3 gained: 49 and 31","rule":"510.2, 702.15b","checks":[{"player":0,"at":"combat done","life":49},{"player":1,"at":"combat done","life":31}]}
+ ]},
+ {"id": "R10-016", "facts": [
+  {"what":"The 6 damage brings you to 1 life, not below, and you are still in the game","rule":"120.4d, 614.1a, 104.3b","checks":[{"player":0,"at":"attack trigger resolved","life":1,"lost":false},{"player":0,"at":"combat done","life":1,"lost":false}]},
+  {"what":"6 damage was dealt all the same: Daredevil deals 6 to Opp, who is at 31 after 3 in combat","rule":"120.3a, 603.2","checks":[{"stacked":"^Daredevil.*trigger","n":2,"from":"@^> You: attacks with Daredevil","to":"combat done"},{"player":1,"at":"combat done","life":31}]}
+ ]},
+ {"id": "R10-017", "facts": [
+  {"what":"Each land tapped costs its player 1; for each of yours Daredevil deals 1 to Opp: you are at 38, Opp at 38","rule":"605.1a, 603.2","checks":[{"stacked":"^Manabarbs .*trigger","n":2,"to":"my lands tapped"},{"stacked":"^Daredevil.*trigger","n":2,"to":"my lands tapped"},{"player":0,"at":"my lands tapped","life":38},{"player":1,"at":"my lands tapped","life":38}]},
+  {"what":"Opp's own land costs Opp 1 and Daredevil doesn't trigger: Opp 37, you 38","rule":"603.2","checks":[{"allowed":"^Opp: taps Forest for mana"},{"stacked":"^Manabarbs .*trigger","n":1,"from":"@^> You: goes to next_turn","to":"Opp's land tapped"},{"stacked":"^Daredevil.*trigger","n":0,"from":"@^> You: goes to next_turn","to":"Opp's land tapped"},{"player":1,"at":"Opp's land tapped","life":37},{"player":0,"at":"Opp's land tapped","life":38}]}
+ ]},
+ {"id": "R10-018", "facts": [
+  {"what":"4 damage to each player: you are at -2 life and still in the game","rule":"101.2, 704.5a, 119.6","checks":[{"player":0,"at":"rift resolved","life":-2,"lost":false},{"player":0,"at":"all resolved","life":-2,"lost":false}]},
+  {"what":"Daredevil deals 4 more to Opp: Opp is at 32, Cara at 36","rule":"603.2","checks":[{"stacked":"^Daredevil.*trigger","n":1},{"player":1,"at":"all resolved","life":32},{"player":2,"at":"all resolved","life":36}]}
+ ]}
+]

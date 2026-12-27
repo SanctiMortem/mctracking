@@ -61,6 +61,8 @@ export interface ReplaceCtx {
   overlayOut?: OverlayEvent[];
   /** Ask a player (order of replacement effects, the commander's zone, "pay 2 life?"). */
   choose?: (q: Question) => Answer;
+  /** 615.12: this damage can't be prevented. */
+  unpreventable?: boolean;
   /** What the engine assumed or left to the players. */
   notes: string[];
   /** The step's random source (cards put on the bottom in a random order). */
@@ -1075,7 +1077,7 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
         const who = table.players[c.controller]?.name;
         const what = e.choice.replace(/_/g, ' ');
         if (e.choice === 'number') {
-          const a = ctx.choose?.({ kind: 'number', seat: c.controller, text: `${who}: ${nameOf(table, iid)} enters — choose a number`, ask: askKey('entersNumber', { card: nameOf(table, iid) }) });
+          const a = ctx.choose?.({ kind: 'number', seat: c.controller, text: `${who}: ${nameOf(table, iid)} enters — choose a number${e.max !== undefined ? ` (0 to ${e.max})` : ''}`, ...(e.max !== undefined ? { max: e.max } : {}), ask: askKey('entersNumber', { card: nameOf(table, iid) }) });
           if (typeof a !== 'number') ctx.notes.push(`${nameOf(table, iid)}: as it enters, choose a number`);
           else out.push({ type: 'choose', seat: c.controller, iid, key: 'number', value: String(a) });
         } else if (e.choice === 'player' || e.choice === 'opponent') {
@@ -1334,7 +1336,7 @@ export function modifyDamage(source: Chars | ObjInfo, to: DamageTarget, amount: 
     steps.push({ label: `${pe.source ?? 'an effect'} (×${pe.damageFactor})`, apply: (n) => (n <= 0 ? n : n * pe.damageFactor!) });
   }
   // "Combat damage that would be dealt by creatures you control can't be prevented" (Questing Beast, 615.12).
-  const unpreventable = liveStatics(ctx.view, ctx.behaviourOf).some((s) => s.effect.kind === 'cant' && ((combat && s.effect.action === 'have_combat_damage_prevented')
+  const unpreventable = !!ctx.unpreventable || liveStatics(ctx.view, ctx.behaviourOf).some((s) => s.effect.kind === 'cant' && ((combat && s.effect.action === 'have_combat_damage_prevented')
     // "Damage can't be prevented this turn" (615.12): combat or not, from any source (or the sources it names).
     || s.effect.action === 'have_damage_prevented')
     && (!s.effect.what || covers(s.effect.what, source as ObjInfo, s) === true));

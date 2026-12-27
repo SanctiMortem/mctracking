@@ -4,7 +4,7 @@ Every interaction judged in the audit rounds (`docs/ENGINE_AUDIT.md`), with what
 every change. How it works and how to add to it: `rules/scripts/answer-key/README.md`. The number: `npx tsx rules/scripts/answer-key/score.ts`
 (one to two minutes). The gate: `__tests__/unit/rules/answerKey*.test.ts`.
 
-**State (2026-12-26): all six rounds are in. 1,320 items, 7,152 facts: 7,134 hold, 10 are known faults, 8 are manual. 10 items are wrong today (0.8%):
+**State (2026-12-26): all six rounds are in, and 18 staged scenes of the two newest decks. 1,338 items, 7,199 facts: 7,181 hold, 10 are known faults, 8 are manual. 10 items are wrong today (0.7%):
 4 in what happens, 5 in a choice, 1 in a text.**
 
 | Round | Items | Facts | Hold | Known faults | Manual | Items wrong today | The same key on the engine the round measured | Judged wrong then |
@@ -16,6 +16,9 @@ every change. How it works and how to add to it: `rules/scripts/answer-key/READM
 | 5 | 220 | 1,206 | 1,204 | 1 | 1 | 1 (0.5%) | 22 (10.0%) | 21 |
 | 6 | 220 | 1,238 | 1,234 | 3 | 1 | 3 (1.4%) | 16 (7.3%) | 14 |
 | **All** | **1,320** | **7,152** | **7,134** | **10** | **8** | **10 (0.8%)** | **172 (13.0%)** | **144** |
+
+**Round 10** is not a sample: 18 scenes staged for the decks of Seven of Nine and Daredevil, Fearless Fighter (their commanders' abilities and main combos), 47 facts, all hold, none manual. Its checks were written by
+somebody who saw no result. It never enters a rate. The number leaves 7 to 9 free for the audits.
 
 Of the 1,176 items once judged right, **7 are wrong today**: R2-213, R3-072, R4-092, R4-137, R4-213, R6-092 and R6-202. All seven
 were wrong in their round too, and the judges didn't see it: no later change broke them. (One had been broken: R3-007, below.) R1-087, R5-035 and R6-198 were judged wrong for something else, since repaired.
@@ -43,13 +46,13 @@ rounds 3 to 6; a later change had broken it, and no test saw it. Repaired in `0c
 
 ## General facts, that need no judge
 
-Three for every item, 3,960 in all, held against every play and every line of it (`rules/scripts/answer-key/general.ts`). They are counted apart and never enter the rate.
+Three for every item, 4,014 in all with round 10, held against every play and every line of it (`rules/scripts/answer-key/general.ts`). They are counted apart and never enter the rate.
 
 1. **Every question goes to a player of the game who may answer it**: the seat the engine waits on, still in the game, with enough to choose from, nothing offered twice; and whoever acts had priority.
 2. **No log line tells of something that did not change** (an untapped permanent "untapped", a draw of 0, a card leaving a zone it wasn't in), none is unreadable, and nothing changes without a line.
 3. **No note says what the table doesn't bear out** (a type or an ability "gained" that isn't there, a counter that didn't come off).
 
-All 3,960 hold today, over 59,345 steps and 4,545 questions. On the engines of rounds 1 to 5 between 97 and 140 failed a round, nearly all for one line since repaired (a spell said to leave the hand though it was already
+All 4,014 hold today, over 59,664 steps and 4,581 questions. On the engines of rounds 1 to 5 between 97 and 140 failed a round, nearly all for one line since repaired (a spell said to leave the hand though it was already
 on the stack). Without that line they caught 41 items, 28 of them among the 144 judged wrong. The other 13 had been judged right: twelve wrong or garbled lines ("noncreature noncreature", -5 defense where 3 were left, an untapped
 creature "untapped", a draw of 0) that no judge wrote down, and one play by a player who hadn't got priority. On round 6's engine none fails.
 

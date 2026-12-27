@@ -51,7 +51,7 @@ export const describeCost = (c: Cost): string => {
 const MANA = /^(\{[^}]+\})+$/;
 
 /** The ways of casting the engine charges and remembers (CastInfo.alt): the phone sends the name back. */
-export const ALT_KINDS = ['overload', 'dash', 'other', 'flashback', 'retrace', 'warp', 'impending', 'cleave', 'disturb', 'foretell', 'escape', 'bestow', 'evoke', 'miracle', 'prototype', 'sneak', 'blitz', 'spectacle', 'surge', 'emerge', 'jump-start'] as const;
+export const ALT_KINDS = ['overload', 'dash', 'other', 'flashback', 'retrace', 'warp', 'impending', 'cleave', 'disturb', 'foretell', 'escape', 'bestow', 'evoke', 'miracle', 'prototype', 'sneak', 'blitz', 'spectacle', 'surge', 'emerge', 'jump-start', 'beam me up'] as const;
 
 /** 702.119a: "Emerge [cost]", or 702.119b "Emerge from [quality] [cost]": what is sacrificed, and the cost. */
 export function emergeOf(param: string | undefined): { from: string; mana: string } | null {
@@ -89,7 +89,7 @@ export function bestowFromGraveyard(behaviourOf: BehaviourOf, defId: string): bo
 }
 
 /** 702.34a, 702.127c, 702.146: cast this way, the card is exiled if it would leave the stack (resolving as a non-permanent, or countered). */
-export const exiledAfter = (cast: CastInfo | undefined): boolean => cast?.alt === 'flashback' || cast?.alt === 'aftermath' || cast?.alt === 'jump-start' || !!cast?.exileAfter;
+export const exiledAfter = (cast: CastInfo | undefined): boolean => cast?.alt === 'flashback' || cast?.alt === 'aftermath' || cast?.alt === 'jump-start' || cast?.alt === 'beam me up' || !!cast?.exileAfter;
 
 /** The number of time counters an impending permanent enters with (702.176a), from its keyword. */
 export function impendingCounters(behaviourOf: BehaviourOf, defId: string): number {
@@ -112,7 +112,9 @@ export function prototypeOf(behaviourOf: BehaviourOf, defId: string): { mana: st
 /** Ways of casting that are no alternative cost: they go together with one (702.81a, 702.133a, 702.160a). */
 export const NOT_ALTERNATIVE: ReadonlySet<string> = new Set(['retrace', 'jump-start', 'prototype']);
 /** Ways of casting that work from the graveyard or exile by themselves (702.34a, 702.138a, 702.143a …). */
-const FROM_AWAY: ReadonlySet<string> = new Set(['flashback', 'escape', 'retrace', 'disturb', 'jump-start', 'foretell', 'aftermath', 'bestow']);
+/** Keywords a permanent gives cards in a graveyard "for its mana cost", with their names. */
+const GRANTED_FROM_YARD: Record<string, string> = { escape: 'Escape', flashback: 'Flashback', 'beam me up': 'Beam me up' };
+const FROM_AWAY: ReadonlySet<string> = new Set(['flashback', 'escape', 'retrace', 'disturb', 'jump-start', 'foretell', 'aftermath', 'bestow', 'beam me up']);
 
 /**
  * 601.3, 118.9: may `seat` cast this card from where it is, apart from its own flashback and the like? An alternative
@@ -189,6 +191,8 @@ function everyAltCost(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, 
       if (em && emergeChoices(view, behaviourOf, seat, em.from).length) out.push({ alt: 'emerge', label: `Emerge ${em.mana} (sacrifice a ${em.from}: its mana value comes off)`, mana: em.mana, costs: [], emergeFrom: em.from });
       // 702.133a: jump-start, cast from the graveyard for its mana cost by also discarding a card; exiled as it leaves the stack.
       if (k === 'jump-start' && inYard) out.push({ alt: 'jump-start', label: 'Jump-start (discard a card)', ofManaCost: true, mana: ownCost || '{0}', costs: [{ kind: 'discard', amount: 1, what: { quantifier: 'a', noun: 'card' } }] });
+      // 702.196a: beam me up, an instant or sorcery cast from the graveyard for this cost and a creature returned to hand.
+      if (k === 'beam me up' && inYard && mana && /\b(Instant|Sorcery)\b/.test(objInfo(view.table, iid)?.typeLine ?? '')) out.push({ alt: 'beam me up', label: `Beam me up ${mana}`, mana, costs: [{ kind: 'return_to_hand', what: { quantifier: 'a', types: ['creature'], controller: 'you' } }] });
       if (k === 'overload' && mana) out.push({ alt: 'overload', label: `Overload ${mana}`, mana, costs: [] });
       if (k === 'dash' && mana) out.push({ alt: 'dash', label: `Dash ${mana}`, mana, costs: [] });
       // 702.34a: flashback, cast from the graveyard for this cost (mana, or the record's worded cost:
@@ -267,8 +271,8 @@ function everyAltCost(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, 
       const rest = e.keywordExtraCosts ?? [];
       for (const k of e.keywords.map((x) => x.toLowerCase())) {
         if (k === 'retrace' && !out.some((o) => o.alt === k)) out.push({ alt: k, label: `Retrace (discard a land card) (${from})`, ofManaCost: true, mana: ownCost, costs: [{ kind: 'discard', amount: 1, what: { quantifier: 'a', noun: 'card', types: ['land'] } }] });
-        if ((k !== 'escape' && k !== 'flashback') || e.keywordCost !== 'its_mana_cost' || out.some((o) => o.alt === k)) continue;
-        out.push({ alt: k, label: `${k === 'escape' ? 'Escape' : 'Flashback'} ${ownCost}${rest.length ? `, ${rest.map(describeCost).join(', ')}` : ''} (${from})`, ofManaCost: true, mana: ownCost, costs: rest });
+        if (!GRANTED_FROM_YARD[k] || (k === 'beam me up' && !/\b(Instant|Sorcery)\b/.test(me.typeLine.split(' — ')[0])) || e.keywordCost !== 'its_mana_cost' || out.some((o) => o.alt === k)) continue;
+        out.push({ alt: k as AltCost['alt'], label: `${GRANTED_FROM_YARD[k]} ${ownCost}${rest.length ? `, ${rest.map(describeCost).join(', ')}` : ''} (${from})`, ofManaCost: true, mana: ownCost, costs: rest });
       }
     }
   }
@@ -347,7 +351,7 @@ export function altCostWhyNot(view: EngineView, behaviourOf: BehaviourOf, seat: 
   }
   const kw = abilities.find((a) => a.kind === 'keyword' && a.name.toLowerCase() === alt);
   if (!kw) return `it has no ${alt}`;
-  const fromYard = ['flashback', 'escape', 'retrace', 'disturb', 'jump-start'];
+  const fromYard = ['flashback', 'escape', 'retrace', 'disturb', 'jump-start', 'beam me up'];
   if (fromYard.includes(alt) && !zones?.graveyard.includes(iid)) return `${alt} works only from your graveyard`;
   if ((alt === 'warp' || alt === 'sneak') && !zones?.hand.includes(iid)) return `${alt} works only from your hand`;
   if (alt === 'blitz' && !zones?.hand.includes(iid) && !zones?.command.includes(iid)) return 'blitz works only from your hand or the command zone';

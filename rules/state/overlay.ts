@@ -36,7 +36,7 @@ export interface RulesOverlay {
    * permanent only (`entered`: which time it's been on the battlefield): one that left and came back is a new
    * object with no memory of them (400.7). Whoever chose them doesn't matter.
    */
-  modesUsed?: Record<string, { turn: number; entered: number; used: Record<string, { modes: number[]; words: string[] }> }>;
+  modesUsed?: Record<string, { turn: number; entered: number; used: Record<string, { modes: number[]; words: string[] }>; /** Of an ability whose modes can each be chosen once, ever: kept past the turn. */ ever?: Record<string, { modes: number[]; words: string[] }> }>;
   /** Damage marked on each permanent this turn. */
   damage: Record<string, number>;
   /** Permanents dealt damage by a source with deathtouch since the last check (704.5h). */
@@ -74,6 +74,8 @@ export interface RulesOverlay {
   controlSince?: Record<string, number>;
   /** The turn number on which each player's most recent turn began (302.6), from when the engine saw it. */
   turnStarts?: Record<string, number>;
+  /** … and the one before it (702.30a: "since the beginning of your last upkeep", asked in this one). */
+  turnStartsBefore?: Record<string, number>;
   /** Who controlled a permanent before any control effect (the table's controller is the layered result). */
   baseController?: Record<string, SeatId>;
   /** "Except …" parts of copy effects (707.9), part of the copy's copiable values (layer 1). */
@@ -591,7 +593,7 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
     case 'ring_tempted':
       return { ...o, seq, ringTempted: { ...(o.ringTempted ?? {}), [String(e.seat)]: Math.max(0, (o.ringTempted?.[String(e.seat)] ?? 0) + (e.delta ?? 1)) } };
     case 'turn_started':
-      return { ...o, seq, ...(e.seat !== undefined && e.turn !== undefined ? { turnStarts: { ...(o.turnStarts ?? {}), [String(e.seat)]: e.turn } } : {}), pumps: o.pumps.filter((p) => !ends(p, e)), ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}), ...(o.playerEffects ? { playerEffects: o.playerEffects.filter((x) => !ends(x, e)) } : {}), ...(o.noPowerUpNext && e.turn !== undefined ? { noPowerUpNext: false, noPowerUpTurn: e.turn } : {}), ...(e.orderFrom !== undefined ? { orderFrom: e.orderFrom ?? undefined } : {}), ...(e.turn !== undefined && o.mainPhases ? { mainPhases: 0 } : {}) };
+      return { ...o, seq, ...(e.seat !== undefined && e.turn !== undefined ? { turnStarts: { ...(o.turnStarts ?? {}), [String(e.seat)]: e.turn }, ...(o.turnStarts?.[String(e.seat)] !== undefined ? { turnStartsBefore: { ...(o.turnStartsBefore ?? {}), [String(e.seat)]: o.turnStarts[String(e.seat)] } } : {}) } : {}), pumps: o.pumps.filter((p) => !ends(p, e)), ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}), ...(o.playerEffects ? { playerEffects: o.playerEffects.filter((x) => !ends(x, e)) } : {}), ...(o.noPowerUpNext && e.turn !== undefined ? { noPowerUpNext: false, noPowerUpTurn: e.turn } : {}), ...(e.orderFrom !== undefined ? { orderFrom: e.orderFrom ?? undefined } : {}), ...(e.turn !== undefined && o.mainPhases ? { mainPhases: 0 } : {}) };
     case 'effect':
       return { ...o, seq, effects: [...(o.effects ?? []), { ...e.effect, ...tiedTo(o, e.effect), seq } as Continuous] };
     case 'control_changed': {
@@ -876,12 +878,25 @@ export function modesUsedThisTurn(o: Partial<RulesOverlay> | undefined, turn: nu
   return key === undefined ? Object.values(u.used) : u.used[key] ? [u.used[key]] : [];
 }
 
-/** Remember that these modes of this permanent's ability were chosen this turn. */
-export function withModesUsed(o: RulesOverlay, turn: number, iid: string, key: string, modes: number[], words: string[]): RulesOverlay {
+/** "Choose one that hasn't been chosen": the modes of this ability chosen since this object entered (400.7), on any turn. */
+export function modesEverUsed(o: Partial<RulesOverlay> | undefined, iid: string, key: string): number[] {
+  return modesEver(o, iid)[key]?.modes ?? [];
+}
+/** … of all its abilities, with their words. */
+export function modesEver(o: Partial<RulesOverlay> | undefined, iid: string): Record<string, { modes: number[]; words: string[] }> {
+  const u = o?.modesUsed?.[iid];
+  return u && u.entered === (o?.entered?.[iid]?.seq ?? 0) ? u.ever ?? {} : {};
+}
+
+/** Remember that these modes of this permanent's ability were chosen this turn (`ever`: and can't be again, on any turn). */
+export function withModesUsed(o: RulesOverlay, turn: number, iid: string, key: string, modes: number[], words: string[], ever = false): RulesOverlay {
   const was = modesUsedThisTurn(o, turn, iid);
   const entered = o.entered?.[iid]?.seq ?? 0;
   const prev = was.length ? o.modesUsed![iid].used : {};
-  const cur = prev[key] ?? { modes: [], words: [] };
+  const kept = modesEver(o, iid);
+  const cur = (ever ? kept[key] : prev[key]) ?? { modes: [], words: [] };
   const add = modes.map((m, i) => [m, words[i] ?? `mode ${m + 1}`] as const).filter(([m]) => !cur.modes.includes(m));
-  return { ...o, modesUsed: { ...(o.modesUsed ?? {}), [iid]: { turn, entered, used: { ...prev, [key]: { modes: [...cur.modes, ...add.map((x) => x[0])], words: [...cur.words, ...add.map((x) => x[1])] } } } } };
+  const now = { modes: [...cur.modes, ...add.map((x) => x[0])], words: [...cur.words, ...add.map((x) => x[1])] };
+  const past = ever ? { ...kept, [key]: now } : kept;
+  return { ...o, modesUsed: { ...(o.modesUsed ?? {}), [iid]: { turn, entered, used: ever ? prev : { ...prev, [key]: now }, ...(Object.keys(past).length ? { ever: past } : {}) } } };
 }

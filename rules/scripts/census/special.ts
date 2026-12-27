@@ -42,6 +42,16 @@ export const SCENES: Record<string, Scene> = {
   "Innkeeper's Talent": { run: (s) => { s.use('0.1'); s.use('0.3'); } },
   'Invasion of Gobakhan // Lightshield Array': { run: (s) => { const l = s.lab; l.clear(1, 2); attackAim(s, 'Gobakhan'); } },
   'Havi, the All-Father': { run: (s) => { const l = s.lab; const squire = l.find('Lab Squire', 0, 'graveyard'); l.press('destroy', 0, [l.find('Lab Mythic', 0)]); void squire; } },
+  // The end step of a turn with a dilemma in it (700.17).
+  'The Caretaker': { run: (s) => { const l = s.lab; const x = l.fetch('Lab Fork'); if (x && l.cast(x)) l.drain(); l.walk(() => l.t.step === 'cleanup'); } },
+  // The twelfth counter, not any counter.
+  'Midnight Clock': { run: (s) => { const l = s.lab; l.setup({ type: 'counter', seat: 0, iid: s.at()!, kind: 'hour', delta: 11 - (l.t.cards[s.at()!].counters?.hour ?? 0) }); s.use('0.1'); } },
+  // An end step with no creature left.
+  'Pyrohemia': { run: (s) => { const l = s.lab; for (const seat of [0, 1, 2] as const) { const iids = (l.t.players[seat]?.zones.battlefield ?? []).filter((x) => /Creature/.test(type(l, x))); if (iids.length) l.setup({ type: 'move', seat, iids, to: 'exile' }); } l.walk(() => l.t.step === 'cleanup' || l.t.activeSeat === 1); } },
+  // A spell cast in somebody else's turn: with an opponent's turn going on, you cast one.
+  'Vision, Synthezoid Avenger': { run: (s) => { const l = s.lab; s.turn(1); l.walk(() => l.t.activeSeat === 1 && l.snap?.stack.priority === 0 && !l.snap.pending); const c = l.fetch('Lab Bolt'); if (c && l.cast(c)) l.drain(); } },
+  // The card it exiled is a spell, and is cast.
+  'Voltaic Visionary // Volt-Charged Berserker': { run: (s) => { const l = s.lab; const bear = l.fetch('Lab Bear')!; l.setup({ type: 'move', seat: 0, iids: [bear], to: 'library', where: 'top' }); s.use('0.0'); if (l.t.players[0].zones.exile.includes(bear) && l.cast(bear)) l.drain(); } },
   // Harnessed for good, then your next upkeep.
   'The Soul Stone': { run: (s) => { s.use('0.2'); s.turn(1); s.turn(0); } },
   // Every one of these counts something that happened this turn.

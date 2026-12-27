@@ -34,7 +34,7 @@ const ZONE_YOURS: Record<string, string> = { hand: 'mano', graveyard: 'cementeri
 const PERMANENT_TYPES = ['artifact', 'battle', 'creature', 'enchantment', 'land', 'planeswalker'];
 /** What the words below know how to say. Anything else a description asks for is not left out silently. */
 const SAID = new Set(['quantifier', 'count', 'min', 'types', 'anyTypes', 'noun', 'notTypes', 'subtypes', 'notSubtypes', 'supertypes', 'notSupertypes', 'colors', 'controller', 'owner', 'zone', 'zones', 'stat', 'stats', 'is',
-  'hasCounter', 'hasKeyword', 'lacksKeyword', 'ofChosen', 'named', 'anyOf', 'notThis', 'notHost', 'notThat', 'enteredThisTurn', 'drawnThisTurn', 'countAmount']);
+  'hasCounter', 'hasKeyword', 'lacksKeyword', 'ofChosen', 'named', 'anyOf', 'notThis', 'notHost', 'notThat', 'enteredThisTurn', 'drawnThisTurn', 'countAmount', 'notChosenThisWay']);
 
 const compare = (op: string, v: string) => ({ '<': `menor que ${v}`, '<=': `${v} o menos`, '>': `mayor que ${v}`, '>=': `${v} o más`, '==': v, '!=': `distinto de ${v}` } as Record<string, string>)[op] ?? no();
 
@@ -49,11 +49,11 @@ const isThem = (who: unknown, them: string | undefined) => (who ?? 'you') === (t
 const reads = (who: unknown, env: Env) => isThem(who, env.reader);
 /** "que controla …", "de la mano de …": of someone who isn't the one reading. */
 const WHOSE: Record<string, string> = { that_player: 'ese jugador', target_player: 'el jugador objetivo', opponent: 'un oponente', any_opponent: 'un oponente', defending_player: 'el jugador defensor' };
-const whose = (who: string, env: Env) => (who === 'you' ? env.you ?? no() : who === 'opponent' && !reads('you', env) ? no() : WHOSE[who] ?? no());
+const whose = (who: NonNullable<ObjectSpec['controller']>, env: Env) => (typeof who !== 'string' ? no() : who === 'you' ? env.you ?? no() : who === 'opponent' && !reads('you', env) ? no() : WHOSE[who] ?? no());
 /** Where it is or who has it: " de tu mano", " que controla un oponente". */
 function place(s: ObjectSpec, zoned: string | null, env: Env): string {
   const holder = s.controller && s.controller !== 'any' ? s.controller : s.owner && s.owner !== 'any' ? s.owner : undefined;
-  const yours = !!holder && reads(holder, env);
+  const yours = typeof holder === 'string' && reads(holder, env);
   if (zoned === 'library') return '';
   if (zoned === 'exile') return ` del exilio${!s.owner || s.owner === 'any' ? '' : reads(s.owner, env) ? ' de tu propiedad' : ` propiedad de ${whose(s.owner, env)}`}`;
   if (zoned) return !ZONE_YOURS[zoned] ? no() : yours ? ` de tu ${ZONE_YOURS[zoned]}` : !holder ? (zoned === 'hand' ? '' : ' de un cementerio') : `${zoned === 'hand' ? ' de la mano' : ' del cementerio'} de ${whose(holder, env)}`;
@@ -148,7 +148,7 @@ function spec(s: ObjectSpec | undefined, env: Env = {}, plain = false): string {
   const withs = [...(s.stat ? [s.stat] : []), ...(s.stats ?? [])].map((x) => `${STAT[x.stat] ?? no()} ${compare(x.op, amount(x.value, env))}`)
     .concat(s.hasKeyword ? [s.hasKeyword] : [], s.hasCounter ? [s.hasCounter === 'any' ? 'un contador' : `un contador ${s.hasCounter}`] : []);
   const rest = `${nots.length ? ` que no ${be} ${nots.join(' ni ')}` : ''}${where}${withs.length ? ` con ${list(withs, false)}` : ''}${s.lacksKeyword ? ` sin ${s.lacksKeyword}` : ''}${s.notHost ? ' que no sea el permanente al que está anexado esto' : ''}${s.ofChosen ? ` ${s.ofChosen === 'color' ? 'del color elegido' : s.ofChosen === 'name' ? 'con el nombre elegido' : 'del tipo elegido'}` : ''}${s.named?.length ? ` con el nombre ${list(s.named)}` : ''}${s.enteredThisTurn ? ` que ${several ? 'entraron' : 'entró'} este turno` : ''}`;
-  const drawn = s.drawnThisTurn ? ` ${several ? 'robadas' : 'robada'} este turno` : '';
+  const drawn = `${s.drawnThisTurn ? ` ${several ? 'robadas' : 'robada'} este turno` : ''}${s.notChosenThisWay ? ` no ${agree('elegido', fem, several)} de esta manera` : ''}`;
   const target = /target/.test(s.quantifier);
   // Several kinds with an article each ("un artefacto o una criatura"); the rest of the description is about all of them.
   const core = (article: ((f: boolean) => string) | null) => {
