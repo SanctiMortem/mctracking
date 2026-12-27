@@ -2850,9 +2850,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       + (now ? 0 : sinceTable().reduce((k, ev) => k + (ev.type === 'counter' && ev.iid === iid && (kind === 'any' || ev.kind === kind) ? ev.delta : 0), 0));
   };
   const keywordEvent = (seat: SeatId, name: string, iid?: string) => {
-    const info = iid && table.cards[iid] ? asNow(iid) : null;
-    // Manifested or cloaked (701.40, 701.58): what it is stays hidden (708.2), in the shared turn memory too.
-    const obj = info && /^(manifest|cloak)/.test(name) ? { ...info, name: '', typeLine: 'Creature', faceDown: true, colors: [], manaValue: 0, hasXInCost: undefined } : info;
+    // Manifested or cloaked (701.40, 701.58): what it is stays hidden (708.2), in the shared turn memory too. Described as the
+    // face-down card it will be, not with its own values blanked one by one: a value nobody thought of would be told.
+    const hidden = !!iid && !!table.cards[iid] && /^(manifest|cloak)/.test(name);
+    const obj = hidden ? objInfo({ ...table, cards: { ...table.cards, [iid!]: { ...table.cards[iid!], faceDown: true } } }, iid!) : iid && table.cards[iid] ? asNow(iid) : null;
     (out.gameEvents ??= []).push({ kind: 'keyword_action', seat, name, ...(obj ? { obj } : {}) });
   };
 

@@ -377,7 +377,9 @@ describe('cards in hand drawn this turn (607.2, 119.4): known to that player onl
     expect(s.t.players[0].life).toBe(36);
     // The list itself: its owner's own cards, nothing for the others, in the memory of the turn either.
     expect((viewFor(s.t, 0).rules as unknown as { drawn: { iids: string[] } }).drawn.iids).toHaveLength(2);
-    expect((viewFor(s.t, 1).rules as unknown as { drawn: { iids: string[] } }).drawn.iids).toEqual([]);
+    // The others are sent nothing at all: not even an empty list, which would go away as the drawn card is played.
+    expect(viewFor(s.t, 1).rules).not.toHaveProperty('drawn');
+    expect(viewFor(s.t, null).rules).not.toHaveProperty('drawn');
     const draws = (seat: number) => (viewFor(s.t, seat).rules as unknown as { overlay: { memory: { events: { kind: string; iid?: string }[] } } }).overlay.memory.events.filter((e) => e.kind === 'draws');
     expect(draws(1)).toHaveLength(3);
     expect(draws(1).every((e) => e.iid === undefined)).toBe(true);

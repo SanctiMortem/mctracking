@@ -18,6 +18,7 @@ const CARDS: Record<string, Spec> = {
   Seek: ['Sorcery', '{G}', null, 'Search your library for a card, put it into your hand, then shuffle.'],
   Pry: ['Sorcery', '{G}', null, "Look at target player's hand."],
   Stash: ['Sorcery', '{G}', null, 'Exile the top card of your library face down.'],
+  Glean: ['Sorcery', '{G}', null, 'Draw a card.'],
   'Kvelt Idol': ['Artifact', '{3}', null, ''],
   'Xanth Relic': ['Artifact', '{2}', null, ''],
   Bear: ['Creature — Bear', '{1}{G}', ['2', '2'], ''],
@@ -34,13 +35,32 @@ function settle(g: SpiedTable) {
 const cast = (g: SpiedTable, seat: number, name: string, extra: object = {}) => g.act(seat, { kind: 'cast', seat, iid: g.hand(seat, name), pay: { self: true }, ...extra } as never);
 
 describe('other phones never learn a hidden card', () => {
+  it('playing the card just drawn and playing another look the same to the others (400.2)', () => {
+    const played = (which: 'drawn' | 'old') => {
+      const g = new SpiedTable(CARDS, [{ hand: ['Kvelt Idol', 'Glean'], battlefield: lands, library: ['Kvelt Idol', 'Bear', 'Bear'] }, {}, {}]).reset();
+      const old = g.hand(0, 'Kvelt Idol');
+      const drawn = g.t.players[0].zones.library[0];
+      cast(g, 0, 'Glean');
+      settle(g);
+      expect(snapOf(g, 0).drawn?.iids).toEqual([drawn]);
+      const before = [1, 2, null].map((v) => Object.keys(g.view(v as number).rules as object).sort());
+      g.act(0, { kind: 'cast', seat: 0, iid: which === 'drawn' ? drawn : old, pay: { self: true } } as never);
+      const after = [1, 2, null].map((v) => Object.keys(g.view(v as number).rules as object).sort());
+      return { before, after };
+    };
+    const a = played('drawn'), b = played('old');
+    expect(a).toEqual(b);
+    expect(a.after.flat()).not.toContain('drawn');
+  });
+
   it('manifest: the card, its log line, the stack and the notes say only "face-down"', () => {
     const g = new SpiedTable(CARDS, [{ hand: ['Veil Call'], battlefield: lands, library: ['Zzyx Wurm'] }, { battlefield: ['Bear'] }, {}]).reset();
     cast(g, 0, 'Veil Call');
     settle(g);
     const fd = g.t.players[0].zones.battlefield.find((i) => g.t.cards[i].faceDown)!;
     expect(fd).toBeDefined();
-    expect(g.leaksToOthers([0], ['Zzyx Wurm'])).toEqual({});
+    // (Nor its mana cost, in what the engine remembers of the turn: 708.2a.)
+    expect(g.leaksToOthers([0], ['Zzyx Wurm', '{4}{G}{G}', 'Wurm'])).toEqual({});
     // Its controller's phone does know it.
     expect(g.leaks(0, ['Zzyx Wurm'])).toEqual(['Zzyx Wurm']);
     // No "enters" trigger: a face-down permanent has no abilities (708.2).
