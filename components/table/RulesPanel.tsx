@@ -9,6 +9,7 @@
  *
  * Plain lists in the app theme, no animation.
  */
+import { groupWords, inTurnOrder } from './reveals';
 import { twinsAmong } from '@/game/tokenGroups';
 import { askedCard, contextLine, promptContext } from './promptContext';
 import { Feather } from '@expo/vector-icons';
@@ -1252,6 +1253,9 @@ function CardChoices({ ids, state, picked, onToggle, label, hintOf, disabledOf, 
   const defOf = (id: string) => { const c = state.cards[id]; return c ? shownDef(state, c) : undefined; };
   const cards = ids.filter((id) => !!defOf(id));
   const others = ids.filter((id) => !defOf(id));
+  // Cards the table still has in a hidden zone (exiled from libraries as this is asked): no place to say, but whose each is, unless all are yours.
+  const mixed = cards.some((id) => state.cards[id].owner !== SEAT);
+  const ownerOf = (id: string) => (!mixed || whereOf(state, id) ? '' : state.cards[id].owner === SEAT ? tw('where.card') : tw('where.cardOf', { name: state.players[state.cards[id].owner]?.name ?? tw('feed.someone') }));
   // A face-down permanent someone else controls keeps its back; everything else offered to you is yours to read.
   const mayRead = (id: string) => { const c = state.cards[id]; return !(c?.faceDown && c.controller !== SEAT && state.players.some((pl) => pl.zones.battlefield.includes(id))); };
   const press = (id: string) => {
@@ -1282,7 +1286,7 @@ function CardChoices({ ids, state, picked, onToggle, label, hintOf, disabledOf, 
           {cards.map((id) => {
             const on = picked.includes(id);
             return (
-              <Pressable key={id} onPress={() => press(id)} accessibilityRole="button" accessibilityState={{ selected: on, disabled: !!disabledOf?.(id) }} accessibilityLabel={[label(id), now(id)].filter(Boolean).join(', ')}
+              <Pressable key={id} onPress={() => press(id)} accessibilityRole="button" accessibilityState={{ selected: on, disabled: !!disabledOf?.(id) }} accessibilityLabel={[label(id), ownerOf(id), now(id)].filter(Boolean).join(', ')}
                 style={[styles.choice, on && styles.choiceOn, focus === id && !on && styles.choiceLook, disabledOf?.(id) && styles.disabled]}>
                 <View style={state.cards[id].tapped && onField(id) ? styles.choiceTapped : undefined}>
                   <BoardCard def={defOf(id)} card={state.cards[id]} width={96} peek={mayRead(id)} pt={ptNow(id)} />
@@ -1290,7 +1294,7 @@ function CardChoices({ ids, state, picked, onToggle, label, hintOf, disabledOf, 
                 <Text style={styles.choiceName} numberOfLines={2}>{label(id)}</Text>
                 {now(id) ? <Text style={styles.choiceNow} numberOfLines={3} testID={`choice-now-${id}`}>{now(id)}</Text> : null}
                 {/* Whose it is and where (Gabo: the target was on the computer's board, off-screen). */}
-                <Text style={styles.hint} numberOfLines={1} testID={`choice-where-${id}`}>{whereOf(state, id)}</Text>
+                <Text style={styles.hint} numberOfLines={2} testID={`choice-where-${id}`}>{whereOf(state, id) || ownerOf(id)}</Text>
                 {hintOf?.(id) ? <Text style={styles.hint} numberOfLines={1}>{hintOf(id)}</Text> : null}
               </Pressable>
             );
@@ -1406,8 +1410,10 @@ export function QuestionPrompt({ state, rules, onTable, held, onBoard }: { state
   const told = q ? (
     <>
       {q.drawn?.length ? <Text style={styles.hint}>{tw('st2.drawnSoFar', { names: q.drawn.join(', ') })}</Text> : null}
-      {q.milled?.length ? <Text style={styles.hint}>{tw('st2.milledSoFar', { names: q.milled.join(', ') })}</Text> : null}
-      {q.revealed?.length ? <Text style={styles.hint}>{tw('st2.revealedSoFar', { names: q.revealed.join(', ') })}</Text> : null}
+      {/* By whose cards they are; an older table server sends only the two lists of names. */}
+      {q.shownBy?.length ? inTurnOrder(state, q.shownBy).map((g) => <Text key={`${g.seat}${g.how}`} style={styles.hint} testID={`told-${g.how}-${g.seat}`}>{tw('st2.shownSoFar', { group: groupWords(g.how, g.seat, state.players[g.seat]?.name ?? tw('feed.someone')), names: g.names.join(', ') })}</Text>) : null}
+      {!q.shownBy?.length && q.milled?.length ? <Text style={styles.hint}>{tw('st2.milledSoFar', { names: q.milled.join(', ') })}</Text> : null}
+      {!q.shownBy?.length && q.revealed?.length ? <Text style={styles.hint}>{tw('st2.revealedSoFar', { names: q.revealed.join(', ') })}</Text> : null}
       {q.others?.length ? <Text style={styles.hint}>{tw('st2.othersSoFar', { list: q.others.map((o) => `${o.who}: ${o.chose ? o.chose.join(', ') || tw('st2.choseNone') : tw(o.yes ? 'common.yes' : 'common.no')}`).join('; ') })}</Text> : null}
       {q.untapped?.length ? <Text style={styles.hint}>{tw('st2.untappedNow')}</Text> : null}
     </>
@@ -1464,7 +1470,7 @@ const resultWords = (r?: [number, number]): string => (!r ? '' : r[0] === r[1] ?
 function plainOptions(state: TableState, q: Question | undefined): PlainOption[] {
   if (!q) return [];
   const player = (id: string) => /^p-?\d+$/.test(id);
-  const name = (id: string) => (player(id) ? (Number(id.slice(1)) === SEAT ? tw('mayPlay.you') : state.players[Number(id.slice(1))]?.name ?? id) : nameOf(state, id));
+  const name = (id: string) => (player(id) ? (Number(id.slice(1)) === SEAT ? tw('mayPlay.you') : state.players[Number(id.slice(1))]?.name ?? id) : q.calls?.[id] ?? nameOf(state, id));
   switch (q.kind) {
     case 'may': return [{ label: tw('common.yes'), answer: true }, { label: tw('common.no'), answer: false }];
     // A-15: kicker, ward, "pay or …": the same two answers as the sheet.
@@ -1523,7 +1529,7 @@ function PlainAnswers({ mustAnswer, mustTarget, state, q, text, about, answer, c
         <ScrollView contentContainerStyle={styles.body}>
           {about}
           {q ? <NoCast q={q} state={state} /> : null}
-          {q?.kind === 'number' ? <PlainNumber answer={answer} max={q.max} /> : null}
+          {q?.kind === 'number' ? <PlainNumber answer={answer} max={q.max} min={q.min} /> : null}
           {plainOptions(state, q).map((o, i) => (o.iid
             ? <PlainCardRow key={i} state={state} o={o as PlainOption & { iid: string }} onPress={() => answer(o.answer)} onSee={() => onSee(o.iid!)} engine={engine} />
             : <Row key={i} label={o.label} onPress={() => answer(o.answer)} />))}
@@ -1537,13 +1543,13 @@ function PlainAnswers({ mustAnswer, mustTarget, state, q, text, about, answer, c
 }
 
 /** A number on the table (A-15): − n + and OK, no keyboard needed. */
-function PlainNumber({ answer, max = Infinity }: { answer: (a: Answer) => void; max?: number }) {
+function PlainNumber({ answer, max = Infinity, min = 0 }: { answer: (a: Answer) => void; max?: number; min?: number }) {
   const styles = useThemedStyles(createStyles);
-  const [n, setN] = useState(0);
+  const [n, setN] = useState(min);
   return (
     <>
       <View style={styles.stepper} testID="plain-number">
-        <Pressable onPress={() => setN((v) => Math.max(0, v - 1))} disabled={n <= 0} hitSlop={6} accessibilityRole="button" accessibilityLabel={tw('number.minus')} style={[styles.stepBtn, n <= 0 && styles.disabled]}><Text style={styles.btnText}>−</Text></Pressable>
+        <Pressable onPress={() => setN((v) => Math.max(min, v - 1))} disabled={n <= min} hitSlop={6} accessibilityRole="button" accessibilityLabel={tw('number.minus')} style={[styles.stepBtn, n <= min && styles.disabled]}><Text style={styles.btnText}>−</Text></Pressable>
         <Text style={styles.stepperValue} accessibilityLabel={tw('number.value', { n })}>{n}</Text>
         <Pressable onPress={() => setN((v) => Math.min(max, v + 1))} disabled={n >= max} hitSlop={6} accessibilityRole="button" accessibilityLabel={tw('number.plus')} style={[styles.stepBtn, n >= max && styles.disabled]}><Text style={styles.btnText}>+</Text></Pressable>
       </View>
@@ -1603,9 +1609,9 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
       if (/^p\d+$/.test(id)) return Number(id.slice(1)) === SEAT ? tw('mayPlay.you') : state.players[Number(id.slice(1))]?.name ?? id;
       const it = stack.find((x) => x.id === id);
       if (it) return tw(it.kind === 'spell' ? 'choice.spellOnStack' : 'choice.abilityOnStack', { name: it.source.name });
-      return nameOf(state, id);
+      return q.calls?.[id] ?? nameOf(state, id);
     };
-  }, [state]);
+  }, [state, q]);
 
   switch (q.kind) {
     case 'may':

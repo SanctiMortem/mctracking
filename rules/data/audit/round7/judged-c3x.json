@@ -1,0 +1,199 @@
+[
+ {
+  "id": "R7c-003",
+  "verdict": "right",
+  "rule": "610.3, 707.2, 603.2",
+  "why": "One draw from Venat, the only creature card taken, a non-legendary green 2/2 copy at X=2, the exiled card back in Opp's hand as the copy leaves, no second Venat draw, exile again. With a single legal card at X=2 there was nothing to ask.",
+  "words": "The bounce log names the copy, so two lines in a row both speak of Elvish Warmaster going to hand; the first is really Valki."
+ },
+ {
+  "id": "R7c-007",
+  "verdict": "right",
+  "rule": "702.26b, 702.26g, 506.4, 502.1",
+  "why": "Four mana paid, only the player targeted; all three creatures and the Equipment phase out, no combat damage, all back untapped and attached in Opp's untap step, attack on that turn makes 36.",
+  "words": "The phasing lines leave out Skullclamp, which goes and returns with its bearer."
+ },
+ {
+  "id": "R7c-011",
+  "verdict": "right",
+  "rule": "118.9a, 202.3, 608.2g",
+  "why": "Five cards seen, only the three fitting ones takeable, Rift free with one target, overload never on offer, no second Invocation trigger, right order of resolution.",
+  "words": "The log puts the rest on the bottom before the cast; the card says it the other way round. No effect here."
+ },
+ {
+  "id": "R7c-015",
+  "verdict": "right",
+  "rule": "115.7d, 118.9, 603.3a, 608.2d",
+  "why": "Free cast with a commander out, the ability is targetable, only the two legal new targets are offered and creatures refused, Opp as controller decides on the destruction, Lab Relic dies and the Necklace stays.",
+  "words": "No log line says that the target was changed."
+ },
+ {
+  "id": "R7c-019",
+  "verdict": "right",
+  "rule": "702.109a, 603.2c, 614.6, 118.9, 611.2a",
+  "why": "Dash with haste and return, Opp at 36, two Treasures, Bolt exiled with a void counter, only Bolt freed by Voidwalker and later in its owner's graveyard, Boros Charm castable this turn at its cost and not after.",
+  "words": "The note for Boros Charm could say that its cost must be paid, since the Voidwalker note right after says the opposite for the other card."
+ },
+ {
+  "id": "R7c-023",
+  "verdict": "right",
+  "rule": "608.2g, 118.9, 603.2, 603.3",
+  "why": "Vito leaves the stack for exile, its owner is asked on resolution of the leave trigger and casts it free, one Extortionist draw before Vito resolves, none for the casts from hand."
+ },
+ {
+  "id": "R7c-027",
+  "verdict": "right",
+  "rule": "305.2, 305.2b, 603.3b, 701.17a",
+  "why": "Second land play from the graveyard accepted, two damage in all, one draw on Tannuk's second resolution, then the Swamp milled; third land refused from both zones."
+ },
+ {
+  "id": "R7c-031",
+  "verdict": "right",
+  "rule": "702.11b, 508.1d, 701.19a, 704.5g",
+  "why": "Two counters on Toski, the spell never a possible target, Lab Kill can't aim at your creatures, attacks without Toski refused, 3 damage and one draw, both fighters deal damage and the Ox regenerates tapped and out of combat."
+ },
+ {
+  "id": "R7c-035",
+  "verdict": "right",
+  "rule": "509.1a, 509.1b, 702.7b, 702.15b, 510.4",
+  "why": "You declare the blocks and two blockers are refused; 8 first-strike damage, 3 life, then the Ox's doubled 6: 43 and 26. The doubling is recorded for Opp and Opp's permanents until your next turn.",
+  "words": "Grammar: 'You chooses', 'until You's next turn'."
+ },
+ {
+  "id": "R7c-039",
+  "verdict": "right",
+  "rule": "702.16b, 603.4, 119.5, 611.2a",
+  "why": "Three draws, Valakut for 3 with Opp the only targetable thing, Bolt can't target you, life set to 20, then 19 once the protection has ended.",
+  "words": "The protection note comes a second time when the Mountain is played, as though it had been given again. 'You gains'."
+ },
+ {
+  "id": "R7c-043",
+  "verdict": "right",
+  "rule": "603.4, 603.2, 122.1a",
+  "why": "The condition is checked again on resolution and gives no card for the dead Warmaster; Explorer gives one; three Necklace triggers make the Ox 6/6.",
+  "words": "The trigger that draws nothing resolves without a word; a line with the reason would help."
+ },
+ {
+  "id": "R7c-047",
+  "verdict": "right",
+  "rule": "508.4, 508.4c, 508.3c, 509.3g, 510.4, 510.1a, 704.5a",
+  "why": "The Demon joins the attack on Opp despite its attack-alone limit, and Aurelia doesn't count it as declared. Its unblocked trigger sets Opp to 1. The first-strike step passes with no damage; then Kaalia deals 2 and Opp loses at -1, while Cara takes 4 and is at 36. Aurelia is untapped.",
+  "words": "With three players, neither the question nor the log says the creature will be attacking Opp."
+ },
+ {
+  "id": "R7c-051",
+  "verdict": "right",
+  "rule": "508.4, 605.3b, 701.21a, 701.36a, 603.7c",
+  "why": "No annihilator trigger, the sacrificed Bear comes to you before the Growth resolves, the Altar stays destroyed, second Egg, 17 damage, and It That Betrays back in hand at the end step.",
+  "words": "'You now controls'."
+ },
+ {
+  "id": "R7c-055",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "note says 'an additional combat phase' instead of two",
+  "rule": "500.8",
+  "why": "The play itself is right: three combats, six Angels, older Angels refused, Opp at 1. But the note on Full Throttle's resolution announces one additional combat phase where the spell creates two. Whoever plans attacks by that note counts one combat too few.",
+  "words": "The untap triggers resolve without any line."
+ },
+ {
+  "id": "R7c-059",
+  "verdict": "right",
+  "rule": "614.1a, 120.7, 712.11a, 119.3",
+  "why": "39 after the upkeep, 4 from Axonil's own damage and 1 from the black token, unchanged combat damage, Opp at 30, new token can't attack, the God returns tapped as its land face.",
+  "words": "The two Ingris triggers look the same on the stack; only the ordering question tells which creature each belongs to."
+ },
+ {
+  "id": "R7c-063",
+  "verdict": "right",
+  "rule": "700.5, 608.2h, 614.1a",
+  "why": "Pharika stays a noncreature and gets no counter, the Snake is there in time for one, Axonil is a 5/5 and lifts the Charm to 5: Opp at 35."
+ },
+ {
+  "id": "R7c-067",
+  "verdict": "right",
+  "rule": "603.2, 118.9, 603.7, 111.6",
+  "why": "No trigger for Satoru cast with mana, one draw for the free Warmaster, none for the token; 2/1 Horror with haste and trample deals 2 and is sacrificed at the end step."
+ },
+ {
+  "id": "R7c-071",
+  "verdict": "right",
+  "rule": "603.2d, 305.2, 608.2h, 704.3",
+  "why": "Land from the library top, two Tannuk triggers per land, one card on the second resolution only, everybody at 36, the Island is a tapped 2/2 green and blue land creature.",
+  "words": "The shuffle is logged after the counters though it comes first."
+ },
+ {
+  "id": "R7c-075",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "note gives a false condition for the earthbent land's return",
+  "rule": "701.66a",
+  "why": "Board and outcome are right: 4/4 Forest, Dragon with 4 damage, the Forest back tapped as a plain land. But the note on the earthbend says the land comes back when it leaves the battlefield. It only does when it dies or is exiled; bounced or shuffled away it does not. It also says 'this' under Solid Ground's name, so it reads as if the enchantment's leaving mattered.",
+  "words": "The fight has no log line with its damage."
+ },
+ {
+  "id": "R7c-079",
+  "verdict": "right",
+  "rule": "723.3c, 702.108a, 101.4, 603.2c, 903.10a",
+  "why": "Copy cast from exile for three mana, prowess, you asked before Opp, 3 discarded and 7 drawn, 3 damage, +6/+0, 11 commander damage, Opp at 26 and eight cards in hand.",
+  "words": "'You casts'."
+ },
+ {
+  "id": "R7c-083",
+  "verdict": "right",
+  "rule": "614.5, 616.1, 608.2b, 118.3",
+  "why": "5 combat damage, Rites first for a life and a card, Lab Kill without a target, Chain Lightning for 4 with Torbran gone. Opp has no red source, so there was no payment to decide on.",
+  "words": "The note could say that Opp couldn't pay rather than didn't."
+ },
+ {
+  "id": "R7c-087",
+  "verdict": "right",
+  "rule": "120.9, 614.5, 702.12b",
+  "why": "12 and 6 in combat, the trigger takes the 12 and is doubled again to 24, Kozilek dies and takes the graveyard into the library, Toski stays with 24 damage, nobody else is touched.",
+  "words": "The trigger's damage to creatures is not in the log."
+ },
+ {
+  "id": "R7c-091",
+  "verdict": "right",
+  "rule": "702.37e, 603.10a, 608.2h, 608.2g, 302.6",
+  "why": "Turned up as a 5/5 without the stack, sacrificed for two mana, Lab Kill has no target, five Snakes come first and bring the total power to 10, Planet Killer is cast free and can't attack.",
+  "words": "The Bridge's question could name the card for its controller, who may look at it."
+ },
+ {
+  "id": "R7c-095",
+  "verdict": "right",
+  "rule": "702.19b, 120.9, 603.10a, 202.3",
+  "why": "One draw, haste and trample, 5 and 1 damage, 1 to Kozilek, sacrifice in your end step and then 7 to each creature: the Ox dies, Kozilek has 8 marked.",
+  "words": "Damage from the two triggers is not in the log, only the death."
+ },
+ {
+  "id": "R7c-099",
+  "verdict": "right",
+  "rule": "118.9, 611.2c, 702.12b, 302.6",
+  "why": "{W} and four untapped flyers, refused with only three; the Charm covers everything you control, Sephara is exiled anyway, only Lab Bear dies.",
+  "words": "The alternative cost is called just 'other' in the log."
+ },
+ {
+  "id": "R7c-103",
+  "verdict": "wrong",
+  "kind": "result",
+  "fault": "Weftstalker Ardent triggers on lands that became creatures only after entering; 2 damage too much",
+  "rule": "603.6a, 608.2c, 611.3c",
+  "why": "Each land is an ordinary land when it enters; it becomes a creature only by a later instruction of the same spell. So the Ardent token, which looks for creatures and artifacts, must not trigger for the Island or the Forest. The engine triggered it for both and even asked to order them: Opp ends at 35 instead of 37. Cascade, copies, counters, the draw and the sacrifice are right.",
+  "words": "The copy's sacrifice is worded for each end step; the card says the end step."
+ },
+ {
+  "id": "R7c-107",
+  "verdict": "right",
+  "rule": "723.3c, 101.4, 502.4, 118.12",
+  "why": "One draw for the copy cast from exile and none for the Chaser, prowess for the turn, Opp asked first, both discard and draw seven, the untap trigger waits for the upkeep and is paid: nine cards in the draw step."
+ },
+ {
+  "id": "R7c-111",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "note gives a false condition for the earthbent land's return",
+  "rule": "701.66a",
+  "why": "Board and outcome are right: 2/2 Forest, indestructible Bear survives, equip doesn't trigger Toph, the Elf dies for two cards. But the earthbend note says the land returns when it leaves the battlefield; that is true only if it dies or is exiled, not if it goes to a hand or library. 'This' under Toph's name can also be read as Toph."
+ }
+]

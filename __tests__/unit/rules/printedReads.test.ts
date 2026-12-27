@@ -13,10 +13,14 @@ describe('one source of characteristics', () => {
   const { fresh, stale } = printedDiff(printedReads(), allow);
   it('no new read of the printed card', () => {
     const lines = fresh.map((r) => `${r.file}:${r.line} in ${r.fn}: ${r.expr}`);
-    expect(lines.length ? `These read the printed card, not what the object is now. On the battlefield use charsFor or publicName, for a spell castPart or spellAsCast, for a card's own part cardFront. If the printed card is right there, add it to rules/scripts/invariants/printedReads.allow.json with the reason:\n${lines.join('\n')}` : '').toBe('');
+    expect(lines.length ? `These read the printed card, not what the object is now. On the battlefield use charsFor or publicName, for a spell castPart or spellAsCast, for a card's own part cardFront; for a permanent's abilities abilitiesNow or recordNow, for its statics liveStatics, for a spell's abilities spellAbilities. If the printed card is right there, add it to rules/scripts/invariants/printedReads.allow.json with the reason:\n${lines.join('\n')}` : '').toBe('');
   });
   it('no entry whose read is gone', () => {
     expect(stale.length ? `These entries of rules/scripts/invariants/printedReads.allow.json no longer match any read (moved to another function, changed or removed): delete or correct them:\n${stale.join('\n')}` : '').toBe('');
+  });
+  it('a card\'s printed mana value is read in one place: some card data lacks the number, and that place works it out from the cost', () => {
+    const raw = printedReads().filter((r) => r.kind === 'field' && /\.manaValue$/.test(r.expr)).map((r) => `${r.file} ${r.fn}`);
+    expect([...new Set(raw)]).toEqual(['rules/engine/halves.ts defManaValue']);
   });
   it('every entry says why', () => {
     expect(Object.values(allow).flat().filter((a) => !a.why.trim())).toEqual([]);

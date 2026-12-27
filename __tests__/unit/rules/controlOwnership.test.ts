@@ -68,14 +68,14 @@ describe('a card owned by another player, cast by you', () => {
 });
 
 describe('controlling another player\'s turn (Mindslaver-like)', () => {
-  it('not run by the engine: it says to do it by hand, the artifact is still paid for, and the game goes on', () => {
+  it('not run by the engine: its target is chosen (115.1), it says to do it by hand, the artifact is still paid for, and the game goes on', () => {
     const g = table(CARDS, [['Puppeteer'], []], records);
     g.put(0, 'Puppeteer').act({ kind: 'start' });
     const p = g.field('Puppeteer')[0];
     g.act({ kind: 'activate', seat: 0, iid: p, index: 0, pay: { self: true } });
-    settle(g, picking(g));
+    settle(g, picking(g, 'p1'));
     expect(names(g, 'graveyard', 0)).toEqual(['Puppeteer']);
-    expect((g.snap.recent ?? []).join('\n')).toMatch(/you control target player during their next turn/);
+    expect((g.snap.recent ?? []).join('\n')).toMatch(new RegExp(`you control ${g.t.players[1].name} during their next turn`));
     toTurn(g, 1);
     expect(g.t.activeSeat).toBe(1);
   });

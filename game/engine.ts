@@ -14,6 +14,7 @@
 import { diceEvent, mulliganEvent, shuffleEvent, type Rng } from './actions';
 import { apply, createTable, locate, OPENING_HAND, replay, TableError, seatAfter } from './core';
 import { describe } from './describe';
+import { nameShown } from './logText';
 import type { SeatId, TableDeck, TableEvent, TableState } from './types';
 import { validate } from './validate';
 import { bothViews, diffView, redact, viewFor, type Viewer, type ViewPatch } from './view';
@@ -125,6 +126,17 @@ export interface EngineData {
 const LOG_LINES_ON_WELCOME = 2000;
 
 // ─── Engine ───────────────────────────────────────────────────────────────────
+
+/**
+ * " (Ana)": whose card was revealed, or went from a library to exile or a graveyard, when it isn't the player the line is
+ * attributed to (whoever's action it was): "exile the top card of each player's library" is one player's action, on everyone's cards.
+ */
+function ofWhom(state: TableState, event: TableEvent, actor: SeatId | 'server'): string {
+  const first = event.type === 'reveal' || (event.type === 'move' && (event.to === 'exile' || event.to === 'graveyard') && !event.leftGame) ? event.iids[0] : undefined;
+  const at = first === undefined ? null : locate(state, first);
+  if (!at || state.players.length < 2 || at.seat === actor || (event.type === 'move' && at.zone !== 'library')) return '';
+  return ` (${state.players[at.seat].name})`;
+}
 
 export class TableEngine {
   readonly initial: TableState;
@@ -299,29 +311,16 @@ export class TableEngine {
         const va = viewFor(next, v, this.peekFor(v));
         views.set(v, va);
         const known = bothViews(vb, va);
-        // A revealed card is named to everyone (701.20), though it stays in a hand or library.
-        if (event.type === 'reveal') {
-          for (const iid of event.iids) {
-            const c = state.cards[iid];
-            if (c && !c.faceDown) { known.cards = { ...known.cards, [iid]: c }; if (state.defs[c.defId]) known.defs = { ...known.defs, [c.defId]: state.defs[c.defId] }; }
-          }
-        }
-        // A search that says to reveal what it found (701.20): everyone reads the name, though it goes to a hand.
-        if (event.type === 'search_library' && event.reveal) {
-          for (const { iid } of event.found) {
-            const c = state.cards[iid];
-            if (c && !c.faceDown) { known.cards = { ...known.cards, [iid]: c }; if (state.defs[c.defId]) known.defs = { ...known.defs, [c.defId]: state.defs[c.defId] }; }
-          }
-        }
+        nameShown(known, state, event);
         // A card that moved from a hidden zone into a public one (a land played, a spell cast) is named:
         // everyone sees it now. Its id is hidden only while it's in the hand or library.
         let seen = redact(event, v, state, this.peekFor(v));
         if (seen.type === 'move' && event.type === 'move') {
           const was = seen.iids;
-          const ids = was.map((x, k) => (x === '?' && va.cards[event.iids[k]] && !va.cards[event.iids[k]].faceDown ? event.iids[k] : x));
+          const ids = was.map((x, k) => (x === '?' && !was.includes(event.iids[k]) && va.cards[event.iids[k]] && !va.cards[event.iids[k]].faceDown ? event.iids[k] : x));
           if (ids.some((x, k) => x !== was[k])) seen = { ...seen, iids: ids };
         }
-        text[String(v ?? 'spectator')] = describe(known, seen, event.type === 'move' ? locate(state, event.iids[0]) : null);
+        text[String(v ?? 'spectator')] = describe(known, seen, event.type === 'move' ? locate(state, event.iids[0]) : null) + ofWhom(state, event, actor);
       }
       entries.push({
         seq: this.logSeq + entries.length + 1,

@@ -158,11 +158,13 @@ describe("'equal to its power' mana: the power now (counters, anthems: what the 
     expect(t.catalog.behaviourOf(RANCHER.id)?.source).toBe('reader');
     t.tapFor(rancher);
     expect(t.pool()).toEqual({ G: 6 });
-    // Selvala: {G} paid from the pool, X = 6 of "any" (each one's colour chosen as it's spent): no colour question.
+    // Selvala: {G} paid from the pool, X = 6 in any combination: one question says how much of each, an even split to begin with (106.1b).
     const row = t.r().floatSources(selvala)[0];
     expect(row.makes).toEqual({ any: 6 });
     expect(row.options).toBeUndefined();
     act(() => { t.r().floatMana(row); });
-    expect(t.pool()).toEqual({ G: 5, any: 6 });
+    expect(t.r().snap.private['0']?.question).toMatchObject({ kind: 'divide', total: 6, preset: [2, 1, 1, 1, 1] });
+    act(() => { t.r().act({ kind: 'answer', seat: 0, answer: [0, 0, 2, 0, 4] }); });
+    expect(t.pool()).toEqual({ B: 2, G: 9 });
   });
 });

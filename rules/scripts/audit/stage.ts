@@ -10,10 +10,11 @@ import type { CardDef, SeatId, TableEvent, TableState, ZoneId } from '@/game/typ
 import { fixedRolls } from '@/game/actions';
 import { altCosts } from '../../engine/altCosts';
 import { optionalCosts, optionalExtras, spellCost, spellPart, type OptionalCost } from '../../engine/costs';
-import { rulesStep, type RulesAction } from '../../engine/live';
+import { anyTypeCost, rulesStep, type RulesAction } from '../../engine/live';
 import { parseCost } from '../../engine/mana';
 import { autoPayment } from '../../engine/manaSources';
 import { withGrantedAbilities } from '../../engine/statics';
+import { ownWords } from '../../stack/ask';
 import type { Answer, Question } from '../../stack/resolve';
 import { Scene, eagerAnswer, type Placement } from '../judge-sim/scene';
 
@@ -98,7 +99,7 @@ export class Stage extends Scene {
   /** Put the table in a state by hand, before the interaction (counters, life, attached Equipment, tapped, poison). */
   override setup(e: TableEvent) { stageWatch.on?.(this); this.t = apply(this.t, e); this.say_(`# setup ${e.type}`); return this; }
 
-  label(id: string) { const m = id.match(/^p(\d)$/); return m ? this.t.players[Number(m[1])].name : this.t.cards[id] ? this.name(id) : this.snap?.stack.items.find((i) => i.id === id)?.source.name ?? id; }
+  label(id: string) { const m = id.match(/^p(\d)$/); return m ? this.t.players[Number(m[1])].name : this.t.cards[id] ? this.name(id) : this.snap?.stack.items.find((i) => i.id === id)?.source.name ?? this.question?.calls?.[id] ?? id; }
   private choices(q: Question): string {
     const names = (ids: string[]) => ids.map((x) => { const c = this.t.cards[x]; return `${this.label(x)}${c && q.kind === 'choose_objects' ? `(${this.t.players[c.controller]?.name})` : ''}`; }).join(', ');
     switch (q.kind) {
@@ -122,6 +123,7 @@ export class Stage extends Scene {
     const line = `  ? ${this.t.players[p.seat].name} is asked (${q.kind}): ${q.text}${this.choices(q)}`;
     if (line !== this.asked) this.say_(line);
     if (line !== this.asked && q.revealed?.length) this.say_(`    (their phone also says: revealed so far: ${q.revealed.join(', ')})`);
+    if (line !== this.asked && q.shownBy?.length) this.say_(`    (their phone says it by player: ${q.shownBy.map((g) => `${this.t.players[g.seat]?.name} ${g.how}: ${g.names.join(', ')}`).join('; ')})`);
     if (line !== this.asked && q.milled?.length) this.say_(`    (their phone also says: milled so far: ${q.milled.join(', ')})`);
     if (line !== this.asked && q.others?.length) this.say_(`    (their phone also says: already answered: ${q.others.map((o) => `${o.who}: ${o.chose ? o.chose.join(', ') || 'none' : o.yes ? 'yes' : 'no'}`).join('; ')})`);
     if (line !== this.asked && q.drawn?.length) this.say_(`    (their phone also says: drawn or found so far: ${q.drawn.join(', ')})`);
@@ -173,10 +175,12 @@ export class Stage extends Scene {
     const p = this.snap?.pending, q = this.question;
     if (!p || !q) { this.say_('# SCRIPT: nothing is asked'); return false; }
     this.asked = '';
-    const rule = say === undefined ? this.rules.find((r) => (r.always || !r.used) && (r.seat === undefined || r.seat === p.seat) && (typeof r.when === 'string' ? q.text.includes(r.when) : r.when.test(q.text))) : undefined;
+    // A script's answer is about the question's own words, not about what it is told happens afterwards ("Then: …").
+    const own = { ...q, text: ownWords(q.text) } as Question;
+    const rule = say === undefined ? this.rules.find((r) => (r.always || !r.used) && (r.seat === undefined || r.seat === p.seat) && (typeof r.when === 'string' ? own.text.includes(r.when) : r.when.test(own.text))) : undefined;
     if (rule) rule.used = (rule.used ?? 0) + 1;
     const from = say !== undefined ? say : rule?.say;
-    const a = from !== undefined ? this.toAnswer(q, from) : eagerAnswer(q);
+    const a = from !== undefined ? this.toAnswer(own, from) : eagerAnswer(q);
     const shown = Array.isArray(a) ? a.map((x) => (q.kind === 'order_items' ? q.items.find((i) => i.id === String(x))?.label : q.kind === 'choose_modes' ? q.options[Number(x)] : this.label(String(x)))).join(', ') || 'none' : q.kind === 'choose_option' && typeof a === 'number' ? q.options[a] : typeof a === 'object' ? JSON.stringify(a, (_, v) => (typeof v === 'string' && this.t.cards[v] ? this.name(v) : v)) : String(a);
     return this.act({ kind: 'answer', seat: p.seat, answer: a }, `answers${from === undefined ? ' (default)' : ''}: ${shown}`);
   }
@@ -205,7 +209,10 @@ export class Stage extends Scene {
     const counts: Partial<Record<OptionalCost['key'], number>> = info.kicked ? { kicker: info.kicked, multikicker: info.kicked } : {};
     const extras = optionalExtras(optionalCosts(view, this.behaviourOf, iid), counts);
     const part = info.face || info.half !== undefined ? spellPart(def, { back: !!info.face, half: info.half }) : undefined;
-    return spellCost(view, this.behaviourOf, seat, iid, info.x ?? 0, info.free ? { mana: '{0}', label: 'free' } : alt ? { mana: alt.mana, label: alt.alt, alt: alt.alt } : null, extras, { ...(info.faceDown ? { faceDown: true } : {}), ...(part ? { spell: part } : {}) });
+    // "You may spend mana as though it were mana of any type to cast it" (609.4b), as the engine asks for it.
+    const any = view.overlay.mayPlay?.find((g) => g.seat === seat && g.iids.includes(iid) && g.anyManaType), own = part?.manaCost ?? def.manaCost;
+    const ofAny = any && own ? { mana: anyTypeCost(own, any.anyManaType === 'color'), label: 'mana of any type' } : null;
+    return spellCost(view, this.behaviourOf, seat, iid, info.x ?? 0, info.free ? { mana: '{0}', label: 'free' } : alt ? { mana: alt.mana, label: alt.alt, alt: alt.alt } : ofAny, extras, { ...(info.faceDown ? { faceDown: true } : {}), ...(part ? { spell: part } : {}) });
   }
   /**
    * Cast a card by name (from the hand, else wherever it is) and pay for it with real sources, as the pay sheet proposes.

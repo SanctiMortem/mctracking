@@ -16,5 +16,14 @@
   "told": "“Gisela, the Broken Blade: meld Brisela, Voice of Nightmares (701.42) — do it by hand”. Both cards are already exiled. Without Bruna nothing happens and nothing is said.",
   "step": "Make a token named Brisela (9/10) from the token sheet and leave the two cards in exile; if it leaves the battlefield, move both cards where it went.",
   "test": "coverageByHand.test.ts"
+ },
+ {
+  "name": "Sorrow's Path",
+  "what": "Two blockers of one opponent trade the attackers they block",
+  "rule": "509.1b, 506.4",
+  "why": "No other card in the app's decks changes who blocks whom after blocks, and its other ability (2 damage to its controller and their creatures each time it becomes tapped) works by itself. The trade would need its own target rule and its own rewriting of the combat for one land in one deck.",
+  "told": "“Sorrow's Path: the engine doesn't know part of this card yet — do it by hand”, with that part in words. Its cost (tap) is already paid and the 2 damage is dealt.",
+  "step": "Say which two blockers trade attackers. After combat damage, put right what differs with the by-hand sheet: a creature that would have died goes to the graveyard, one that would have lived comes back, life is corrected.",
+  "test": "coverageByHand.test.ts"
  }
 ]

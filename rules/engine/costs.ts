@@ -15,9 +15,10 @@ import { describeCost } from './altCosts';
 import { evalAmount, evalCondition } from './conditions';
 import { costTotal, parseCost, type CostParts } from './mana';
 import { defIdOf, fitsObject, hasType, objInfo, type SpellTarget } from './objects';
-import { ownManaCost, partInfo, spellPart, type SpellPart } from './halves';
+import { defManaValue, ownManaCost, partInfo, spellPart, type SpellPart } from './halves';
 import { cardPT, charsFor, printedKeywords, type CharsOf } from './characteristics';
 import type { BehaviourOf, EngineView } from './run';
+import { tableRules } from './restrictions';
 import { liveStatics } from './statics';
 
 export interface TargetTax { iid: string; /** What makes it cost more, or the permanent itself. */ name: string; mana: string; other: string[] }
@@ -188,7 +189,7 @@ export function spellCost(view: EngineView, behaviourOf: BehaviourOf, seat: Seat
   if (!card || !def) return null;
   // 118.9: an alternative cost replaces the mana cost (commander tax and changes still apply, 118.9d, 903.8).
   // A card with two halves and no half named is cast as its first (an adventurer card's permanent half).
-  const printed = as.faceDown ? '{3}' : alt ? (alt.ofManaCost && as.spell?.manaCost) || alt.mana : as.spell?.manaCost ?? ownManaCost(def) ?? (def.manaValue ? `{${def.manaValue}}` : '{0}');
+  const printed = as.faceDown ? '{3}' : alt ? (alt.ofManaCost && as.spell?.manaCost) || alt.mana : as.spell?.manaCost ?? ownManaCost(def) ?? (defManaValue(def) ? `{${defManaValue(def)}}` : '{0}');
   const parts = parseCost(printed, x);
   const lines = [printed];
   // 903.8: commander tax.
@@ -400,16 +401,17 @@ export function applyPayHelp(help: PayHelp, chosen: string[], parts: CostParts, 
   return { parts: next, used, paid: words };
 }
 
-/** 702.48a: what "[quality] offering" lets you sacrifice: your permanents of that quality. */
+/** 702.48a: what "[quality] offering" lets you sacrifice: your permanents of that quality that can be sacrificed (118.3). */
 export function offeringChoices(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, chars: CharsOf): string[] {
   const card = view.table.cards[iid];
   const b = card ? behaviourOf(card.copyOf ?? card.defId) : null;
   const k = b?.faces[0].abilities.find((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'offering');
   const quality = k && k.kind === 'keyword' ? (k.param ?? '').trim() : '';
   if (!quality || !/^[A-Za-z-]+$/.test(quality)) return [];
+  const rules = tableRules(view, behaviourOf);
   return view.table.players.flatMap((p) => p.zones.battlefield).filter((x) => {
     const c = chars(x);
-    return !!c && c.controller === seat && (hasType(c.typeLine, quality) || (!!c.allCreatureTypes && /\bcreature\b/i.test(c.typeLine)));
+    return !!c && c.controller === seat && !rules.cantSacrifice(x) && (hasType(c.typeLine, quality) || (!!c.allCreatureTypes && /\bcreature\b/i.test(c.typeLine)));
   });
 }
 

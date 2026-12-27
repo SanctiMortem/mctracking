@@ -15,6 +15,7 @@
  *  - a seat sees its own library cards only while it peeks (look at top N,
  *    search), and everyone sees the top card when "top revealed" is on.
  */
+import { publicName } from './faceDown';
 import type { CardDef, CardInstance, PlayerState, SeatId, TableEvent, TableState, ZoneId } from './types';
 import { hideawayLookers } from './linkedLook';
 
@@ -187,7 +188,9 @@ export function viewFor(state: TableState, viewer: Viewer, peek?: Peek): TableSt
   }
   // A card the rules engine just revealed (701.20, "reveal a Forest card from your hand") is public
   // for that moment: sent by id so every phone can name and show it (its hand still shows a placeholder).
-  const shown = (state.rules as { revealed?: { iids?: string[] } } | undefined)?.revealed?.iids ?? [];
+  // So is one exiled face up or milled in that moment, wherever it went after (`shownBy`: the same cards by owner).
+  const told = state.rules as { revealed?: { iids?: string[] }; shownBy?: { groups?: { iids: string[] }[] } } | undefined;
+  const shown = [...(told?.revealed?.iids ?? []), ...(told?.shownBy?.groups ?? []).flatMap((g) => g.iids)];
   for (const iid of shown) {
     const card = state.cards[iid];
     if (!card || cards[iid] || card.faceDown) continue;
@@ -260,13 +263,13 @@ function withoutHidden<T>(x: T, shown: Record<string, unknown>): T {
 /**
  * What the engine is waiting for, as `viewer` may see it (rules/engine/live.ts `Pending`). The engine keeps the
  * whole action and every answer so far, to run it again: a card just found in a library, those put on the bottom,
- * the card in a hand being cast. Everyone sees that a question is open, whose, and its public words. Its answers go
- * to the seat being asked, an answer or a move by hand to the seat that made it, and never the id of a card that
- * seat's table doesn't show. The engine and the server read the whole state, never a view.
+ * the card in a hand being cast. Everyone sees that a question is open, whose, and its public words. The seat being asked is
+ * told how many answers came before, an answer or a move by hand goes to the seat that made it, and never the id of a card
+ * that seat's table doesn't show. The engine and the server read the whole state, never a view.
  */
 function pendingFor(pending: unknown, viewer: Viewer, shown: Record<string, unknown>): unknown {
   if (!pending || typeof pending !== 'object') return pending;
-  const p = pending as { seat?: SeatId; answers?: unknown[]; action?: { kind?: string; seat?: SeatId }; under?: unknown; back?: { id?: string }; held?: unknown; pay?: unknown; unchecked?: unknown; secret?: boolean };
+  const p = pending as { seat?: SeatId; answers?: unknown[]; action?: { kind?: string; seat?: SeatId }; under?: unknown; back?: { id?: string }; held?: unknown; pay?: unknown; unchecked?: unknown };
   const action = () => {
     const a = p.action!;
     if (viewer === null || a.seat !== viewer) {
@@ -277,8 +280,9 @@ function pendingFor(pending: unknown, viewer: Viewer, shown: Record<string, unkn
   };
   return {
     ...p,
-    // (Numbers chosen in secret: not even whoever is asked next may read them; how many there are is known.)
-    ...(p.answers ? { answers: viewer !== null && p.seat === viewer ? (p.secret ? p.answers.map(() => null) : withoutHidden(p.answers, shown)) : [] } : {}),
+    // How many answers there were, never what they said: another player's may be a secret number, or the order they put cards into a
+    // library in (401.4), and a phone needs only to tell one question from the next.
+    ...(p.answers ? { answers: viewer !== null && p.seat === viewer ? p.answers.map(() => null) : [] } : {}),
     // (The random numbers of a shuffle would give away the library's order: the engine's alone.)
     ...('rolls' in p ? { rolls: undefined } : {}),
     ...(p.action ? { action: action() } : {}),
@@ -367,6 +371,14 @@ export function snapshotFor<T extends object>(snap: T, viewer: Viewer, state: Pi
 
 // ─── Events ───────────────────────────────────────────────────────────────────
 
+/** 401.4: cards put into a library together lie in an order only the one who arranged them knows; in a random one, nobody does. */
+const orderHidden = (e: Extract<TableEvent, { type: 'move' }>, viewer: Viewer) => e.to === 'library' && e.iids.length > 1 && (!!e.random || viewer !== e.seat);
+/** The same cards by name, the unknown ones last: it says which, not how they lie. */
+const inNoOrder = (t: TableState, iids: string[]) => {
+  const name = (x: string) => (t.cards[x] ? publicName(t, x) : '');
+  return [...iids].sort((a, b) => (a === '?' ? 1 : 0) - (b === '?' ? 1 : 0) || name(a).localeCompare(name(b)) || a.localeCompare(b));
+};
+
 /**
  * The event as `viewer` may see it, given the table just before it. Random
  * orders are dropped for everyone (even the actor: a shuffle's result is the
@@ -379,7 +391,7 @@ export function redact(event: TableEvent, viewer: Viewer, before: TableState, pe
     case 'mulligan':
       return { ...event, order: [] };
     case 'move':
-      return { ...event, iids: event.iids.map(id) };
+      return { ...event, iids: orderHidden(event, viewer) ? inNoOrder(before, event.iids.map(id)) : event.iids.map(id) };
     case 'tap':
       return { ...event, iids: event.iids.map(id) };
     case 'flip':

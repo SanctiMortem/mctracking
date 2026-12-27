@@ -1,0 +1,195 @@
+[
+ {
+  "id": "R7a-004",
+  "verdict": "right",
+  "rule": "601.2f, 601.3, 118.9, 702.12b",
+  "why": "Toughness 5+4 took nine off the generic part, so two lands paid. The second library cast was refused, the free instant was offered on the other turn, and only the unprotected Ox died."
+ },
+ {
+  "id": "R7a-008",
+  "verdict": "right",
+  "rule": "702.34a, 118.9, 603.3b, 700.2b",
+  "why": "Both noncreature casts triggered the Kitten, the commander came straight back with no command zone question and no trigger of its own, the flashback card ended in exile and the counters came out 4/4, 3/3, 3/2.",
+  "words": "The blinked creature's trigger got its only legal target without a question; the target is named when the may is asked."
+ },
+ {
+  "id": "R7a-012",
+  "verdict": "right",
+  "rule": "702.102b-d, 702.12b, 611.2c",
+  "why": "One spell with two targets, three lands tapped for it. The artifact creature survived through indestructible, the enchantment was destroyed, and the card went to the graveyard once.",
+  "words": "The cost shown stays at the first half's {1}{R} although three lands pay, and the cast log doesn't say that the spell is fused."
+ },
+ {
+  "id": "R7a-016",
+  "verdict": "right",
+  "rule": "603.4, 702.51a, 302.6, 608.2i",
+  "why": "The land counts itself as the seventh name and makes one Zombie. Kitt pays the white mana, the new Zombie one generic, two lands the rest. The token made before Bennie arrived counts at Your end step: one card. Nothing triggers at Opp's. In Opp's combat only Bennie is untapped, so there was no pair to tap and no question was due.",
+  "words": "When Kitt's trigger resolves without two untapped creatures, nothing is said about why no question came."
+ },
+ {
+  "id": "R7a-020",
+  "verdict": "right",
+  "rule": "118.9d, 601.2f, 113.7a, 608.2h",
+  "why": "The 3 life was paid while casting on top of the free cost, the source was exiled first and its trigger still dealt 2: 40, 37, 35.",
+  "words": "The target question doesn't say that choosing the Dragon costs 3 life; the note comes only after payment."
+ },
+ {
+  "id": "R7a-024",
+  "verdict": "right",
+  "rule": "702.172a, 500.8, 508.1a, 603.10a",
+  "why": "Five mana for two modes, both attackers untapped and stayed in combat, two tapped Treasures, a second combat directly after. A tapped Treasure was refused as an attacker. Totals 33, 36 and 40 are correct.",
+  "words": "The cost shown is only {R} although five lands pay. The note says 'target player' where a chosen opponent is meant."
+ },
+ {
+  "id": "R7a-028",
+  "verdict": "right",
+  "rule": "702.148a, 903.8, 903.9a, 122.2",
+  "why": "The cleaved search offered every card and revealed nothing. Life went to 42, the move to the command zone drew one, the third cast cost four mana, and the counter stayed on all the way."
+ },
+ {
+  "id": "R7a-032",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The note on the earthbent land says that it comes back whenever it leaves the battlefield",
+  "rule": "701.66a, 603.12, 603.3b",
+  "why": "Both landfalls, the order of triggers, the follow-up trigger at four or more counters and the final 5/5 are right. But the note promises the return for any way of leaving. It only happens when the land dies or is exiled; returned to hand or library it stays there, so a player holding a bounce spell is told something false.",
+  "words": "The board and every choice are right; the verdict rests only on this one note, which played no part in this scene.",
+  "unsure": true
+ },
+ {
+  "id": "R7a-036",
+  "verdict": "right",
+  "rule": "701.46a, 122.1h, 500.5, 614.6, 702.9b",
+  "why": "Four from the attack trigger and two black turned red kept the commander at six mana, so flying held through blocks. Damage 7+5+4 makes 24, and the sacrificed creature went to exile because of its counter.",
+  "words": "The label 'then firebend' in the order question is odd: adding the mana is the firebending."
+ },
+ {
+  "id": "R7a-040",
+  "verdict": "right",
+  "rule": "603.2, 603.10a, 603.7h",
+  "why": "One draw from the token, none from the 3-power creature. The sacrifice was optional and gave a card, and the board wipe gave three drains: 36 and 43. Three resolutions that turn, so no transformation."
+ },
+ {
+  "id": "R7a-044",
+  "verdict": "right",
+  "rule": "603.8, 602.2b, 113.7a, 614.1a, 702.6c",
+  "why": "The fourth counter was a cost, so the exile trigger resolved first and the draw still happened. The enter damage wasn't doubled, the Bear wasn't offered for equip, and the commander dealt 10."
+ },
+ {
+  "id": "R7a-048",
+  "verdict": "right",
+  "rule": "603.3b, 106.4, 500.5, 608.2d",
+  "why": "The order was asked and the red/green split was asked as a number. The searched land came in tapped, damage was 4+2, and the kept mana paid for the spell after combat."
+ },
+ {
+  "id": "R7a-052",
+  "verdict": "right",
+  "rule": "602.2b, 603.3b, 608.2b, 111.7",
+  "why": "The sacrifice was a cost with the target chosen first, both triggers were ordered by the player, three tokens came and the card was shuffled in. The exile spell had no target left and gave no life. Later one token gave 1 damage and nothing more.",
+  "words": "The note that the exile spell fizzled shows up again, twice, while the enchantment is activated later on."
+ },
+ {
+  "id": "R7a-056",
+  "verdict": "right",
+  "rule": "601.2f, 603.3, 115.1d, 603.7",
+  "why": "Only the generic part was reduced, both discards were optional and resolved before the creature spells, and the second discard gave one trigger with the stacked creature not on offer. 4 damage and one card. The other combat trigger, which the expectation doesn't mention, was handled correctly too.",
+  "words": "The order label says mana of any type; the card says any colour. The mode question just before it has it right."
+ },
+ {
+  "id": "R7a-060",
+  "verdict": "right",
+  "rule": "122.1b, 903.9a, 903.8, 603.2",
+  "why": "Both creatures got their counter, one damage event gave two triggers in a chosen order, the zone change drew a card, the recast cost three, and both counters came back with the creature."
+ },
+ {
+  "id": "R7a-064",
+  "verdict": "right",
+  "rule": "603.10a, 702.79a, 610.3, 704.5f, 400.7",
+  "why": "Two persist triggers and one own return were ordered by the player. The held card returned to hand at once, the small God died again without persist, and its enter trigger revealed the hand but took nothing. The big God is back as 5/4 and its older trigger found nothing.",
+  "words": "With the God already gone the player is still told to choose a card to exile, and no line says why it then isn't exiled. The last trigger also ends without a line."
+ },
+ {
+  "id": "R7a-068",
+  "verdict": "right",
+  "rule": "702.184a, 608.2c, 603.3, 602.2b, 305.2",
+  "why": "Three counters made it a 6/7 creature. The land was sacrificed on resolution, three basics were allowed, and each sacrifice cost the opponent 2 at the right time. Five lands, and two land plays with the third refused."
+ },
+ {
+  "id": "R7a-072",
+  "verdict": "right",
+  "rule": "702.168a-d, 603.2d, 708.8, 510.2",
+  "why": "The face-down cast cost nothing, the creature had haste and ward, turning it up used no stack, and the trigger came twice. 6+6+5 leaves 23, and there was no card because nothing face down dealt damage."
+ },
+ {
+  "id": "R7a-076",
+  "verdict": "right",
+  "rule": "614.1a, 608.2h, 121.2",
+  "why": "Two tokens instead of one. The count was made on resolution after one token had died: three cards, and 4 life for the single creature with enough power."
+ },
+ {
+  "id": "R7a-080",
+  "verdict": "right",
+  "rule": "305.2, 603.2d, 701.22a, 113.7a",
+  "why": "The graveyard land took the turn's land play, and its trigger gave 1 life twice. The second land's trigger gave two separate scries that survived the loss of their doubler, with the right cards on top and on the bottom."
+ },
+ {
+  "id": "R7a-084",
+  "verdict": "right",
+  "rule": "601.2i, 118.3, 707.2, 614.12a",
+  "why": "The draw came with the enchantment still on the stack. The copy was chosen on entering without a target, with other permanents and no copy also on offer. The creature grew to 2/2, and only the copy triggered on the opponent's draw, with the payment offered.",
+  "words": "You aren't asked about {2} because you can't pay it; only a note says that it wasn't paid. The permanent is still listed as Mirrormade."
+ },
+ {
+  "id": "R7a-088",
+  "verdict": "right",
+  "rule": "614.1a, 614.6, 608.2h, 603.10a, 903.9a",
+  "why": "All three tokens were replaced by 5/5 flyers. The pump counted a single artifact, the new token couldn't attack, and the death trigger came although the card moved to the command zone.",
+  "words": "No line says that the flyers came in place of the artifact token."
+ },
+ {
+  "id": "R7a-092",
+  "verdict": "right",
+  "rule": "614.12a, 122.6, 602.2b, 701.6a, 118.3",
+  "why": "3 life for an untapped land that paid at once. The creature entered 2/3 and was 3/4 with its ability on the stack. The countered spell's controller drew, and the second activation was refused for lack of a counter.",
+  "words": "The refusal 'it hasn't 1 counter' is clumsy."
+ },
+ {
+  "id": "R7a-096",
+  "verdict": "right",
+  "rule": "702.11b, 702.2b, 701.19a, 603.2, 608.2i",
+  "why": "The opponent couldn't target the hexproof creature and its controller could. Deathtouch killed both blockers, the shield saved the Ox and took it out of combat, one card was drawn, and one token came for the one nontoken creature that died.",
+  "words": "The damage summary has two creatures called Lab Bear and doesn't say whose is whose."
+ },
+ {
+  "id": "R7a-100",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The note on the earthbent land says that it comes back whenever it leaves the battlefield",
+  "rule": "701.66a, 702.19b, 702.4b, 510.4",
+  "why": "The land is a 6/6 with double strike and trample. 3 and then 6 damage leave 31, and there was a card in each damage step. But the note promises the return for any way of leaving. It only happens when the land dies or is exiled; returned to hand or library it stays there, so a player holding a bounce spell is told something false.",
+  "words": "The board and every choice are right; the verdict rests only on this one note, which played no part in this scene.",
+  "unsure": true
+ },
+ {
+  "id": "R7a-104",
+  "verdict": "right",
+  "rule": "701.15b, 700.2d, 702.16c, 704.5m, 702.4b, 702.15b",
+  "why": "The three attack triggers were ordered and resolved properly, and the goaded attacker cost its own controller 1. Both modes were allowed, the red Aura fell off, and two hits of 3 with lifelink give 34 and 45."
+ },
+ {
+  "id": "R7a-108",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The note on the earthbent land says that it comes back whenever it leaves the battlefield",
+  "rule": "701.66a, 704.5f, 603.3b, 305.2, 607.2a",
+  "why": "The clamp killed the land, its two cards came first, and the land returned tapped with a landfall. The exiled land was played and entered tapped, and the last exiled card cost the opponent 1. But the note promises the return for any way of leaving. It only happens when the land dies or is exiled; returned to hand or library it stays there, so a player holding a bounce spell is told something false.",
+  "words": "The board and every choice are right; the verdict rests only on this one note, which played no part in this scene.",
+  "unsure": true
+ },
+ {
+  "id": "R7a-112",
+  "verdict": "right",
+  "rule": "702.20b, 702.111b, 611.3a, 608.2h",
+  "why": "5/5 with four Elves and one card. The untap reached the mana Elf, a single blocker was refused, and exiling one Elf made it 4/4 at once with 1 life gained. 4 damage, and still 4/4 after the Scout moved to the graveyard."
+ }
+]

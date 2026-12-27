@@ -1,0 +1,184 @@
+[
+ {
+  "id": "R7c-001",
+  "verdict": "by_hand",
+  "fault": "An unpayable four-target strive cast goes through with a pay-by-hand note",
+  "rule": "601.2f, 601.2h, 118.3",
+  "why": "The three-target cast is exactly right (9, 3 and 0 counters, all six Forests used). The four-target announcement, two mana short, is not refused: the engine keeps the spell on the stack and tells the player in a note to pay the missing mana by hand."
+ },
+ {
+  "id": "R7c-005",
+  "verdict": "right",
+  "rule": "608.2g, 510.2, 305.2",
+  "why": "Bridge tapped, the hidden card known to its owner only, cast for free mid-combat, one Treasure for ten damage dealt at once, the exiled land uses up the land play and the next one is refused."
+ },
+ {
+  "id": "R7c-009",
+  "verdict": "right",
+  "rule": "702.33, 608.2c, 118.9",
+  "why": "Five mana for the kicked spell, counters before the life and the fight, 4 life, Ox dead and Bear alive with 3 damage, one card, and the free Rollick exiles the Dragon.",
+  "words": "The player-target question describes only the later two modes and starts mid-sentence."
+ },
+ {
+  "id": "R7c-013",
+  "verdict": "right",
+  "rule": "708.2, 708.8, 603.7",
+  "why": "Face-down cast for three, turned up without a payment, trigger with its target chosen by the controller, and the delayed sacrifice at the end step finds the same permanent."
+ },
+ {
+  "id": "R7c-017",
+  "verdict": "right",
+  "rule": "601.2f, 113.7a, 608.2h",
+  "why": "Three extra life paid only for the Kill aimed at Terror, the trigger outlives its source and deals 5, the second Kill costs nothing extra; 32 at the end."
+ },
+ {
+  "id": "R7c-021",
+  "verdict": "right",
+  "rule": "702.103, 603.3b, 406.3",
+  "why": "Bestow from the graveyard with evidence paid, Howler 7/6 then 11/6, the hidden card seen by nobody and returned after the discard, 11 damage and one draw."
+ },
+ {
+  "id": "R7c-025",
+  "verdict": "right",
+  "rule": "608.2g, 603.3b, 608.3",
+  "why": "Both spells cast free during resolution in the order picked, Ulamog's cast trigger on top and handled first, Bolt to its owner's graveyard, the two lands left in exile."
+ },
+ {
+  "id": "R7c-029",
+  "verdict": "right",
+  "rule": "614.1, 702.131, 611.2c",
+  "why": "Tokens doubled each time, no blessing at nine permanents and blessing at eleven, counters and flying only on the creatures present, 7+1+1 damage, two more 3/3 Saprolings in the opponent's upkeep.",
+  "words": "\"You has\" / the flying note names one Saproling although both got it."
+ },
+ {
+  "id": "R7c-033",
+  "verdict": "right",
+  "rule": "613.4, 608.2h, 701.19",
+  "why": "Base 5/5 with the lord bonus applied after it, two life from each trigger, Rhys regenerated out of combat with damage gone, Dragon dead and Ox at 1 damage.",
+  "words": "Shepherd's note appears a second time when Rhys is activated. The ordering question shows the life totals as they stand then (3 for Rhys), not that they are counted on resolution."
+ },
+ {
+  "id": "R7c-037",
+  "verdict": "right",
+  "rule": "702.12b, 608.2h, 603.6a",
+  "why": "Indestructible Bridge survives and still gives 4 life; six lands on resolution so a copy is made instead of an Insect; two triggers next turn, four Swarms."
+ },
+ {
+  "id": "R7c-041",
+  "verdict": "right",
+  "rule": "603.2c, 614.1, 603.4",
+  "why": "3 with Hawkeye there, 1 after he is gone, 2 combat damage without a boost, one Goblin at the end step; the triggers are told apart by attacker when ordering them."
+ },
+ {
+  "id": "R7c-045",
+  "verdict": "right",
+  "rule": "702.85, 614.1, 707.2",
+  "why": "One land only from the cascade, untapped because of Spelunking, Sol Ring free, the other land to the bottom, the copy offers just the permanents that arrived this turn and its own enters trigger works.",
+  "words": "The land question says tapped; only the later note says it comes in untapped."
+ },
+ {
+  "id": "R7c-049",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "Note orders a by-hand doubling where the ability does nothing",
+  "rule": "400.7, 609.3, 701.10e",
+  "why": "All numbers and the kept counters are right (4/4, 7/7, 8/8, back at 8/8 for four mana). But when the upkeep trigger resolves with its creature already gone, a note tells the players to double the counters by hand; nothing may be doubled, and following it would turn 7 into 14 on the card in the command zone."
+ },
+ {
+  "id": "R7c-053",
+  "verdict": "right",
+  "unsure": true,
+  "rule": "603.2c, 401.5, 701.65a",
+  "why": "Two separate optional draws, the dead blocked Bear gives none, Aang cast from the top at instant speed for three mana, Ox exiled with a note that its owner may cast it for {2}, and two tapped lands were enough later without any shortfall note.",
+  "words": "The cost shown for the exiled Ox is still its printed {2}{G}; only the note and the permission say {2}."
+ },
+ {
+  "id": "R7c-057",
+  "verdict": "right",
+  "rule": "509.1b, 502.4, 603.2",
+  "why": "Discard chosen and paid up front, the block refused with the reason, two poison for one damage, no untap in the opponent's turn, and the pay-to-draw question comes in the upkeep."
+ },
+ {
+  "id": "R7c-061",
+  "verdict": "right",
+  "rule": "508.4, 603.3b, 104.2b",
+  "why": "20 damage including the dragon put in attacking, artifacts taken before the 6 damage so the Wall is spared, 17 Treasures, win at the upkeep with 20 artifacts.",
+  "words": "\"You now controls\", \"You wins\"."
+ },
+ {
+  "id": "R7c-065",
+  "verdict": "right",
+  "rule": "122.1b, 702.11b, 702.19b",
+  "why": "Counter placement and the chosen move give 5/5 with hexproof, the Kill cannot pick it, 3/2 damage split, fifth counter, and all counters are still there in the command zone after the sweeper."
+ },
+ {
+  "id": "R7c-069",
+  "verdict": "right",
+  "rule": "702.29, 614.1a, 702.19b",
+  "why": "Two mana and the discard, the counter before the draw, one trample counter only, 1 and 2 damage, then two +1/+1 counters thanks to Scales."
+ },
+ {
+  "id": "R7c-073",
+  "verdict": "right",
+  "rule": "712.8, 606.4, 609.4b",
+  "why": "Back face paid at seven, emblem without a trigger, 7 then 4 loyalty, exiled cards usable with any colour, the land play spent, Bolt to its owner's graveyard, Kodama controlled by You."
+ },
+ {
+  "id": "R7c-077",
+  "verdict": "right",
+  "rule": "603.2d, 603.10a, 614.12",
+  "why": "Type asked before it enters, two pumps for 8/4, two dies triggers of which the second does nothing, a noncreature Courage that then triggers only once, and haste lets the Monk tap."
+ },
+ {
+  "id": "R7c-081",
+  "verdict": "right",
+  "rule": "603.2, 608.2c, 614.1a",
+  "why": "Legal target at mana value 3, card exiled with its counter from the graveyard, optional removal asked, one card and four Treasures."
+ },
+ {
+  "id": "R7c-085",
+  "verdict": "right",
+  "rule": "601.2f, 116.2b, 603.2d",
+  "why": "Free face-down cast, special action at the full morph cost, two triggers each with its own target, and both resolve after the source was sacrificed.",
+  "words": "The turning face up is reported in both a log line and a note."
+ },
+ {
+  "id": "R7c-089",
+  "verdict": "right",
+  "rule": "101.2, 615.1, 701.15",
+  "why": "Opponent's spell refused in combat, only damage to Your attackers prevented, one goad on the surviving Elf, not attacking is not accepted, and the blocking Elf is not protected."
+ },
+ {
+  "id": "R7c-093",
+  "verdict": "right",
+  "rule": "702.184, 702.18, 305.2",
+  "why": "Not a creature at five counters so no legal target, 6/7 flyer at eight, drain before shroud, Exile without a legal target, 38-32-30, two cards, two lands with two Clues, the third refused."
+ },
+ {
+  "id": "R7c-097",
+  "verdict": "right",
+  "rule": "611.2c, 603.10a, 702.86a",
+  "why": "Haste lets it attack, only creatures present got the types and toughness, the opponent picked the sacrifices, both cards come untapped under Your control, the Egg trigger finds the Dragon, 11 damage.",
+  "words": "\"You now controls\"."
+ },
+ {
+  "id": "R7c-101",
+  "verdict": "right",
+  "rule": "608.2h, 604.3, 611.3b",
+  "why": "Paid draw before the creature resolves, 5/5, then 4/4 after the lord dies, +3/+3 counted on resolution, and its own size keeps changing afterwards.",
+  "words": "The target question shows +4/+4, the count at that moment; it does not say the number is counted again on resolution (it became +3)."
+ },
+ {
+  "id": "R7c-105",
+  "verdict": "right",
+  "rule": "107.3m, 704.5f, 716.3d",
+  "why": "-2/-2 on all, each dead Bear triggers the proper half, 41/39/39, the two draws before the drain to 38, the card exiled and then played tapped as the land."
+ },
+ {
+  "id": "R7c-109",
+  "verdict": "right",
+  "rule": "603.2d, 608.2c, 700.9",
+  "why": "Beorn triggers once, Throne is a 6/6 Bear in time to be the third, two cards, 6 and 3 damage, and the modified attacker gives two searches with both lands tapped.",
+  "words": "The draw is logged before the note about becoming a Bear, though the count is right."
+ }
+]

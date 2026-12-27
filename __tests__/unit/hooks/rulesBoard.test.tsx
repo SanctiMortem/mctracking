@@ -102,7 +102,7 @@ describe('tokens and spells through the real board (engine on)', () => {
     expect(screen.getAllByTestId(/^card-/)).toHaveLength(1);
   });
 
-  it('Activate ×N on the Treasure group: how many, then the mana floats on the rules bar', () => {
+  it('Activate ×N on the Treasure group: how many, then the mana floats on the rules bar', async () => {
     render(<GoldfishTable deck={tdeck} playerName="You" onExit={() => {}} searchTokens={async () => []} catalog={buildCatalog([{ seat: 0, defs: [TREASURES] }], {})} />);
     fireEvent.press(screen.getByText('Keep'));
     fireEvent(screen.getByTestId('table-wrap'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 600 } } });
@@ -113,7 +113,10 @@ describe('tokens and spells through the real board (engine on)', () => {
     fireEvent.press(screen.getByText('Activate ×N'));
     expect(screen.getByText('3')).toBeTruthy();
     fireEvent.press(screen.getByText('Activate 3'));
-    expect(screen.getByLabelText('Floating mana any 3')).toBeTruthy();
+    // 106.1b: one question for the pile's colours, an even split to begin with.
+    expect(await screen.findByLabelText('{W}: 1')).toBeTruthy();
+    fireEvent.press(screen.getByText('Confirm'));
+    expect(screen.getByLabelText(/^Floating mana W.*U.*B/)).toBeTruthy();
     expect(screen.queryAllByTestId(/^card-/)).toHaveLength(0);
   });
 

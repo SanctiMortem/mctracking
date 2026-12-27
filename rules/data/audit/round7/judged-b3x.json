@@ -1,0 +1,189 @@
+[
+ {
+  "id": "R7b-003",
+  "verdict": "right",
+  "rule": "601.2f, 608.2h, 702.19b",
+  "why": "Six mana paid; X was 4 on resolution; all four creatures reached power 4 before the attack trigger; 9+8+6+8 = 31 leaves Opp at 9."
+ },
+ {
+  "id": "R7b-007",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The earthbend note says the land comes back when \"this leaves the battlefield\"; it only comes back if the land dies or is exiled, and \"this\" reads as the source card rather than the land",
+  "rule": "701.66a",
+  "why": "Play and numbers are right (payment asked, three landfalls each, third land play refused, Sentinel silent on the second spell, Cara 37). But the earthbend note is false: a land returned to hand or library would not come back, and the line does not make clear which object has to leave."
+ },
+ {
+  "id": "R7b-011",
+  "verdict": "right",
+  "rule": "702.176a, 601.2c, 508.1a",
+  "why": "Four mana, four counters, not a creature until the last counter goes at the fourth own end step; removal refused meanwhile; triggers 4+4 and combat 5 leave Opp at 27."
+ },
+ {
+  "id": "R7b-015",
+  "verdict": "right",
+  "rule": "702.75a, 608.2g, 608.2i, 601.2i",
+  "why": "Total power 10 was met, cast free during resolution, X stayed 5 after the Dragon died, five cards and 10 life because of the cast from exile.",
+  "words": "The question whether to play the exiled card doesn't name the card, though its controller may look at it."
+ },
+ {
+  "id": "R7b-019",
+  "verdict": "right",
+  "rule": "702.85a, 702.85c, 603.2",
+  "why": "Four separate triggers; the nested cascades use their own mana values and finish first; Rashmi stays silent for a later spell; the last cascade finds nothing and returns 12 cards."
+ },
+ {
+  "id": "R7b-023",
+  "verdict": "right",
+  "rule": "601.2f, 608.2h, 302.1",
+  "why": "Graveyard cast legal with a Zombie; one target means no surcharge; two creatures counted after the sacrifice; recast refused outside a main phase."
+ },
+ {
+  "id": "R7b-027",
+  "verdict": "right",
+  "rule": "608.2g, 118.9, 115.7d, 608.2n",
+  "why": "Both nonland cards offered; free Swat with a commander; Opp picks the new target on resolution; You at 37; the Bolt goes to its owner's graveyard; Flare not castable later.",
+  "words": "No log line says that the Bolt's target was changed, only the stack shows it."
+ },
+ {
+  "id": "R7b-031",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The note after Nahiri's Lithoforming with X = 2 says \"You may play an additional land\" instead of two",
+  "rule": "305.2a, 107.3a",
+  "why": "Board and life totals are right and three land plays were allowed. But with X = 2 the note announces one additional land, where it is two; a player who trusts it stops one land play short."
+ },
+ {
+  "id": "R7b-035",
+  "verdict": "right",
+  "rule": "510.2, 603.2c, 113.7a",
+  "why": "Three triggers of 7, 5 and 2, all resolving after their source died: 14 Treasures; Opp 28, Cara 38."
+ },
+ {
+  "id": "R7b-039",
+  "verdict": "right",
+  "rule": "603.3, 605.4a, 613.4c",
+  "why": "The first Shark arrives as 5/5 before Wake and grows to 6/6; one Forest gives two green, which pay for Lore; the second Shark is 3/3."
+ },
+ {
+  "id": "R7b-043",
+  "verdict": "right",
+  "rule": "508.4, 603.6a, 702.9b, 702.19b",
+  "why": "Galactus enters tapped and attacking, its trigger exiles the Dragon before blocks; the ground creature can't block it; 5 + 12 leaves Opp at 23.",
+  "words": "The log says that Galactus enters tapped, not that it is attacking."
+ },
+ {
+  "id": "R7b-047",
+  "verdict": "right",
+  "rule": "702.12b, 508.1d, 702.9b, 702.86a",
+  "why": "Destruction fails on the indestructible creature; the attack is required; the flyer can't be blocked; annihilator takes all four permanents; 28 and 30 life.",
+  "words": "When the destroy trigger resolves without effect, no line says why nothing happened."
+ },
+ {
+  "id": "R7b-051",
+  "verdict": "right",
+  "rule": "605.1b, 608.2i, 500.5",
+  "why": "One trigger on the stack that can be answered; three mana counted although one attacker had died; colour split asked; the mana lasts to main phase 2 and pays for Rhythm."
+ },
+ {
+  "id": "R7b-055",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The earthbend note says the land comes back when \"this leaves the battlefield\"; it only comes back if the land dies or is exiled, and \"this\" reads as the source card rather than the land",
+  "rule": "701.66a",
+  "why": "Board is right: only the green creature can be sacrificed, trample goes with it, the Elf dies without damage to Cara, the land returns as a plain tapped Forest. But the earthbend note is false about when the land returns, and here it can be read as being about Badgermole, which is sacrificed right after.",
+  "words": "The free way to cast Flare is labelled as sacrificing a creature, without saying nontoken and green; Badgermole is then taken without a question, as the only legal one."
+ },
+ {
+  "id": "R7b-059",
+  "verdict": "right",
+  "rule": "702.85a, 702.85b, 113.7a, 305.4",
+  "why": "Cascade resolves though its spell was countered; land choice first, then the cast; the Island gives no landfall; the Mountain is still playable and gives one: 41 life and Lab Ox."
+ },
+ {
+  "id": "R7b-063",
+  "verdict": "right",
+  "rule": "702.51a, 603.4",
+  "why": "New tokens may convoke; two lands and two creatures pay for all; one card at your end step for tokens made earlier; no trigger in Opp's end step."
+ },
+ {
+  "id": "R7b-067",
+  "verdict": "right",
+  "rule": "700.2a, 701.59a, 701.59b, 603.12",
+  "why": "Both modes with a commander; Dragon sacrificed, Opp 37 then 31, You 43; X limited to 4; the separate trigger kills only Opp's two creatures.",
+  "words": "The collect evidence questions are long and repeat themselves."
+ },
+ {
+  "id": "R7b-071",
+  "verdict": "right",
+  "rule": "614.1, 606.3, 608.2h",
+  "why": "Two tokens from the +1, loyalty 6, second loyalty ability refused; three creatures counted on resolution, one with power 4 or more: three cards and 44 life."
+ },
+ {
+  "id": "R7b-075",
+  "verdict": "by_hand",
+  "rule": "601.2h, 723.3c",
+  "why": "Both paid casts, the triggers, the new prepared copies and the two tapped lands are right. The third cast without mana went through, with a note that nothing was paid and that it has to be paid by hand."
+ },
+ {
+  "id": "R7b-079",
+  "verdict": "right",
+  "rule": "614.12, 614.6, 603.10a, 603.12, 118.9",
+  "why": "The copy attacks with haste; Opp's Balrog is exiled with a void counter and doesn't trigger; yours triggers, exile is asked, then the target; the free cast gives you control of Opp's card.",
+  "words": "In the combat damage question both creatures have the same name, so one can't tell which is whose. The copy question doesn't say that the copy lasts until end of turn and has haste."
+ },
+ {
+  "id": "R7b-083",
+  "verdict": "right",
+  "rule": "616.1c, 614.12, 508.3a, 514.2",
+  "why": "The copy gets its own three counters, makes 3 + 3 Gnomes, attacks with haste while the original can't; at cleanup it is an artifact again and keeps the counters."
+ },
+ {
+  "id": "R7b-087",
+  "verdict": "right",
+  "rule": "119.2, 614.1, 510.2, 704.5g",
+  "why": "Life loss is not doubled (37), Kroxa's combat damage is (25), the Tyrant and the Dragon kill each other, Kroxa stays."
+ },
+ {
+  "id": "R7b-091",
+  "verdict": "right",
+  "rule": "615.1, 609.7a, 615.5, 615.8",
+  "why": "The gate protects only your attacker; the source is chosen on resolution; 5 prevented and dealt to Opp (35); the Bear's 2 goes through (38).",
+  "words": "Dolmen Gate's prevention shows only as 0 damage in the question, without giving the reason."
+ },
+ {
+  "id": "R7b-095",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The earthbend note says the land comes back when \"this leaves the battlefield\"; it only comes back if the land dies or is exiled, and \"this\" reads as the source card rather than the land",
+  "rule": "701.66a",
+  "why": "Play is right: 8/8 haste land, Opp 32, hexproof only in your turn, land back tapped and plain, exile gives 6 life (46). But the earthbend note is false: the land would not return from hand or library, and the line can be read as being about Kyoshi leaving."
+ },
+ {
+  "id": "R7b-099",
+  "verdict": "right",
+  "rule": "105.2, 603.6a, 702.16d, 702.20b",
+  "why": "Three colours give 5/5 with the Sword; Opp 35; the returned Thranduil sees the land that enters with it; the token is 2/2; the untapped Elder gives one each of white, blue and green.",
+  "words": "The search question says twice, in unclear words, that something is put onto the battlefield, and doesn't name the exiled creature."
+ },
+ {
+  "id": "R7b-103",
+  "verdict": "right",
+  "rule": "702.11b, 509.1b, 704.5h, 701.19a",
+  "why": "Opponent can't target the Beast; the power 1 blocker is refused; the Ox dies; the regenerated Beast survives the wrath tapped, the others die.",
+  "words": "The refused block repeats the card's name in brackets instead of giving the reason (power 2 or less)."
+ },
+ {
+  "id": "R7b-107",
+  "verdict": "right",
+  "rule": "608.2h, 611.2c, 702.19b",
+  "why": "X was 2 after the Elf died and stayed fixed after the Bear left; 3 to the Ox and 4 to Cara (36); 3 damage marked on Craterhoof."
+ },
+ {
+  "id": "R7b-111",
+  "verdict": "right",
+  "rule": "603.2d, 603.3d, 603.2",
+  "why": "The Sword triggers once, the Wall twice with separate targets, both cards return; Opp's land gives no landfall and a note says why; Opp at 36.",
+  "words": "The Sword's search question says twice, in unclear words, that something is put onto the battlefield."
+ }
+]

@@ -1,0 +1,183 @@
+[
+ {
+  "id": "R7a-089",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "Earthbend note says the land comes back 'when this leaves the battlefield'; it comes back only when it dies or is exiled, not when it is bounced",
+  "rule": "701.66a, 614.1a, 305.2, 506.4",
+  "why": "Board, choices and numbers are all correct: 3+1 counters, one extra land drop, the returned land is a new tapped noncreature land outside combat, and a third land is refused. The only fault is the note: it promises the return for any way of leaving, which is false for a bounce or a tuck and could mislead someone choosing removal.",
+  "words": "The target question says earthbend 3 although four counters will be put."
+ },
+ {
+  "id": "R7b-050",
+  "verdict": "right",
+  "rule": "702.16b, 608.2b, 603.6a",
+  "why": "Protection from white makes the only target illegal, so the removal does nothing and no life is gained; the search still happens; the Bog enters tapped and empties the graveyard, the removal spell included.",
+  "words": "The search says 'up to 1', but a search for just any card must find one (701.23d); it made no difference here. The colour/colourless question is worded as a mode choice."
+ },
+ {
+  "id": "R7b-007",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "Earthbend note says the land comes back 'when this leaves the battlefield'; it comes back only when it dies or is exiled, not when it is bounced",
+  "rule": "701.66a, 603.12, 305.2, 118.12",
+  "why": "Board, choices and numbers are all correct: the tax is paid so no draw, three landfalls give three quest counters and three milled cards, two plays from the graveyard use both drops, the hand land is refused, Bolt takes Cara to 37. The only fault is the note: it promises the return for any way of leaving, which is false for a bounce or a tuck and could mislead someone choosing removal."
+ },
+ {
+  "id": "R7b-062",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "Earthbend note says the land comes back 'when this leaves the battlefield'; it comes back only when it dies or is exiled, not when it is bounced",
+  "rule": "701.66a, 603.10a, 305.4, 603.6c",
+  "why": "Board, choices and numbers are all correct: the artifact is a land and may be earthbent; it draws on dying and again on returning; Kyoshi draws 3; the hand ends at six. The only fault is the note: it promises the return for any way of leaving, which is false for a bounce or a tuck and could mislead someone choosing removal."
+ },
+ {
+  "id": "R7c-046",
+  "verdict": "right",
+  "rule": "702.29a, 603.2c, 608.2h",
+  "why": "One counter for the cycled card, then four cards drawn for four discards this turn and one trigger for three counters: 5/6 flier; Opp 36, Cara 35."
+ },
+ {
+  "id": "R7c-078",
+  "verdict": "right",
+  "rule": "122.1b, 601.2c, 113.7a",
+  "why": "8/4 with the red bonus; removing the counter ends indestructible, so the kill works; the ability is independent of its source and deals 7 to each of three targets.",
+  "words": "The colour question names only the +1/+0 and not that the Banner's mana will be of that colour. Counter list keeps an entry of 0.",
+  "unsure": true
+ },
+ {
+  "id": "R7c-077",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The type question lists what the choice matters for but omits that triggers of other creatures of that type happen an additional time",
+  "rule": "603.2d, 614.12a, 603.10a",
+  "why": "The play is correct: triggers double while Courage is a Dog creature, the second return does nothing, Courage comes back as a noncreature so its last trigger is single. But the creature type question says what the choice matters for and names only the added type, leaving out the doubled triggers of other creatures of that type, which is the real reason to choose.",
+  "words": "Nothing is logged when the second return trigger does nothing.",
+  "unsure": true
+ },
+ {
+  "id": "R7b-072",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "Earthbend note says the land comes back 'when this leaves the battlefield'; it comes back only when it dies or is exiled, not when it is bounced",
+  "rule": "701.66a, 614.1a, 702.4b, 702.19d, 614.1d",
+  "why": "Board, choices and numbers are all correct: 4 doubled to 8 counters, 3/5 split, then 10 trample damage with the blocker gone, 12/12 at the end, Opp at 25, and the land enters untapped because of Spelunking. The only fault is the note: it promises the return for any way of leaving, which is false for a bounce or a tuck and could mislead someone choosing removal.",
+  "unsure": true
+ },
+ {
+  "id": "R7c-204",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "Earthbend note says the land comes back 'when this leaves the battlefield'; it comes back only when it dies or is exiled, not when it is bounced",
+  "rule": "701.66a, 603.12, 701.14a",
+  "why": "Board, choices and numbers are all correct: the spell targets the land, the reflexive trigger targets both creatures as it goes on the stack, both 2/2s die, the land returns tapped. The only fault is the note: it promises the return for any way of leaving, which is false for a bounce or a tuck and could mislead someone choosing removal.",
+  "words": "Both target questions of the fight carry the same text; which of the two creatures is being asked for shows only in the list."
+ },
+ {
+  "id": "R7a-134",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "Earthbend note says the land comes back 'when this leaves the battlefield'; it comes back only when it dies or is exiled, not when it is bounced",
+  "rule": "701.66a, 613.4b, 613.4c, 205.1b, 514.2",
+  "why": "Board, choices and numbers are all correct: base 3/3 plus two counters is 5/5, the new land is a 3/3 with haste, vigilance keeps both untapped, 8 damage, then the first goes back to 2/2 and the second is just a land. The only fault is the note: it promises the return for any way of leaving, which is false for a bounce or a tuck and could mislead someone choosing removal.",
+  "words": "'Untapped everything' is logged though only the active player untaps."
+ },
+ {
+  "id": "R7a-173",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "Earthbend note says the land comes back 'when this leaves the battlefield'; it comes back only when it dies or is exiled, not when it is bounced",
+  "rule": "701.66a, 603.2, 305.4, 119.5",
+  "why": "Board, choices and numbers are all correct: experience 1 to 2 to 3, a 2/2 land exiled for 2 life, the returned land was not played so no Endstone draw, Cara at 38, life set from 42 to 20. The only fault is the note: it promises the return for any way of leaving, which is false for a bounce or a tuck and could mislead someone choosing removal."
+ },
+ {
+  "id": "R7b-150",
+  "verdict": "by_hand",
+  "rule": "603.7a, 106.4, 601.2h",
+  "why": "The delayed mana waits for the caster's own next main phase and gives two colourless; paid properly, everything resolves as it should and the land put in does not use the land drop. The attempt to pay {G}{U} with colourless only was let through with a note to pay by hand.",
+  "words": "The attempt is illegal: colourless cannot pay green or blue."
+ },
+ {
+  "id": "R7b-131",
+  "verdict": "by_hand",
+  "rule": "702.185a, 601.2h, 111.10h",
+  "why": "Warp cost, cast and attack triggers, tapped Powerstones for the victim's controller, haste, exile at end step and later casting only for {8} are right; warp from exile and unearth from exile are refused. The {8} cast with three Mountains was let through unpaid with a note.",
+  "words": "The target question does not mention the Powerstone its controller gets."
+ },
+ {
+  "id": "R7c-215",
+  "verdict": "right",
+  "rule": "702.51a, 302.6, 603.2c",
+  "why": "White and green creatures pay {W} and {G}, summoning sickness does not stop convoke but does stop the mana ability; three tokens give three triggers: 1 life, a card, then a counter on all five creatures."
+ },
+ {
+  "id": "R7b-045",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "Earthbend note says the land comes back 'when this leaves the battlefield'; it comes back only when it dies or is exiled, not when it is bounced",
+  "rule": "701.66a, 708.2, 702.168d, 613.4c, 506.4",
+  "why": "Board, choices and numbers are all correct: turning up for five mana, 6/6 then 7/7 then 8/8 with the Forest count, two more counters on the only land creature, its removal from combat, and 12 damage to Opp. The only fault is the note: it promises the return for any way of leaving, which is false for a bounce or a tuck and could mislead someone choosing removal.",
+  "words": "Set-up put the creature face down directly, so it lacks the ward {2} that disguise gives; nothing in the scene hung on it. The search question does not say the cards are revealed."
+ },
+ {
+  "id": "R7a-085",
+  "verdict": "right",
+  "rule": "615.5, 510.2, 603.2c",
+  "why": "Only the 5 from the unblocked Dragon would hit the player: prevented, five Inklings; Bear and Vampire trade damage and only Bear dies; tokens entering together give one draw.",
+  "words": "The log puts the Bear's death before the tokens, which are made first."
+ },
+ {
+  "id": "R7a-063",
+  "verdict": "right",
+  "rule": "608.2h, 605.3b",
+  "why": "The power comparison is made on resolution: with Selvala gone Caller's 2 is the greatest, so the draw is offered. Two nontoken creatures went to Your graveyard, so two Bears. Opp loses 2.",
+  "words": "No question for the colours of Selvala's mana appears in the transcript; {G}{G} is simply there, so it can't be seen whether the player chose.",
+  "unsure": true
+ },
+ {
+  "id": "R7c-062",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The note lists the exiled Beast token among what returns at the end step; a token can't come back",
+  "rule": "111.7, 111.8, 603.7",
+  "why": "The board is right: the token is gone for good, the two cards return, the Elves find the dual land and it enters untapped for 2 life. But the note tells the players that the Beast token will also be put back at the end step, and the target question says the same of every target without exception."
+ },
+ {
+  "id": "R7a-050",
+  "verdict": "wrong",
+  "kind": "result",
+  "fault": "The creature that became a copy of Lab Ox has no power/toughness; it must be 3/3",
+  "rule": "707.2, 613.2a",
+  "why": "Saga chapters, the reflexive return, ward and the end of the exile are handled right, but Architect as a copy of Lab Ox must be a 3/3 with ward. The board and the object's data show no power or toughness at all, while the real Lab Ox shows 3/3.",
+  "words": "The note 'Lab Ox is a copy for as long as...' uses the copied name, so it reads as if the exiled Ox were the copy."
+ },
+ {
+  "id": "R7b-031",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The note says You may play an additional land; with X=2 it is two additional lands",
+  "rule": "305.2, 608.2c",
+  "why": "The play is right: three land drops in all, the fourth refused, lands tapped, Bolt cast from exile, one leftover card for 1 damage, Opp at 36. But with X=2 the note grants 'an additional land', one instead of two."
+ },
+ {
+  "id": "R7c-147",
+  "verdict": "right",
+  "rule": "702.29c, 702.11b, 509.1b, 603.7b",
+  "why": "One card discarded gives +2/+0; the cycling trigger deals 1; hexproof keeps the Stalker off the target list and the blocks are refused; 3 damage and one card: Opp 36, two cards in hand."
+ },
+ {
+  "id": "R7c-117",
+  "verdict": "right",
+  "rule": "702.184a, 722.2b, 707.9b, 613.4a-b",
+  "why": "The copy is nonlegendary, so both stay. Station is no {T} cost, so the new copy may be tapped. At seven counters the station box sets base 4/4 over the land-count value, +3/+3 from Kirk makes 7/7; Botany Bay gets 9 counters, hits for 6 and returns the Dragon.",
+  "words": "The copy question does not say the copy won't be legendary, which matters when copying one's own legend.",
+  "unsure": true
+ },
+ {
+  "id": "R7b-134",
+  "verdict": "right",
+  "rule": "509.1b, 603.3d, 704.5a",
+  "why": "The targeted Dragon can't block, the land enters tapped and deals 1 to the only opponent, 5 in the air is lethal.",
+  "words": "'You wins the game' is bad grammar."
+ }
+]

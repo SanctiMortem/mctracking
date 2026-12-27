@@ -197,7 +197,7 @@ export interface CastInfo {
   /** Times kicked: 1 for kicker, more for multikicker (702.33). */
   kicked?: number;
   /** An alternative or additional cost it was cast with. */
-  alt?: 'flashback' | 'overload' | 'evoke' | 'dash' | 'buyback' | 'escape' | 'madness' | 'foretell' | 'miracle' | 'emerge' | 'spectacle' | 'surge' | 'blitz' | 'plot' | 'disturb' | 'retrace' | 'aftermath' | 'warp' | 'impending' | 'cleave' | 'other' | 'bestow' | 'prototype' | 'sneak' | /** 702.133a: cast from the graveyard by discarding a card (exiled as it leaves the stack). */ 'jump-start' | /** 702.62a: cast from exile as its last time counter was removed. */ 'suspend';
+  alt?: 'flashback' | 'overload' | 'evoke' | 'dash' | 'buyback' | 'escape' | 'madness' | 'foretell' | 'miracle' | 'emerge' | 'spectacle' | 'surge' | 'blitz' | 'plot' | 'disturb' | 'retrace' | 'aftermath' | 'warp' | 'impending' | 'cleave' | 'other' | 'bestow' | 'prototype' | 'sneak' | /** 702.133a: cast from the graveyard by discarding a card (exiled as it leaves the stack). */ 'jump-start' | /** 702.62a: cast from exile as its last time counter was removed. */ 'suspend' | /** 702.196a: an instant or sorcery cast from the graveyard, returning a creature its player controls to hand (exiled as it leaves the stack). */ 'beam me up';
   /** Without paying its mana cost (118.9). */
   free?: boolean;
   /** Mana spent to cast it, and its colours if the player entered them (W U B R G C). */
@@ -323,6 +323,12 @@ export type TableEvent =
       under?: number;
       /** Rules engine: the cards of a player who left the game leave with them (800.4a); the log says so, not where the table keeps them. */
       leftGame?: boolean;
+      /** Rules engine: the cards enter the battlefield tapped (the event after this one taps them): said in this line. */
+      entersTapped?: true;
+      /** Rules engine: a scry or surveil (701.22, 701.25) that keeps these on top, of the `of` cards looked at. */
+      kept?: { by: 'scry' | 'surveil'; of: number };
+      /** Rules engine: a card that already moved in the same step (a countered commander going on to the command zone): it left the stack before. */
+      again?: true;
       /** Rules engine, to a library that is shuffled right after ("shuffle it into its owner's library"): no place in it to tell. */
       shuffled?: boolean;
       /** Rules engine: put there in a random order (cascade's rest, 702.85a): the log names them in alphabetical order, never in the order they lie. */
@@ -358,16 +364,20 @@ export type TableEvent =
        */
       faceDown?: boolean;
     }
-  | { type: 'mill'; seat: SeatId; count: number }
+  | { type: 'mill'; seat: SeatId; count: number; /** What replaces the number was already applied to it (614.5): not again. */ asked?: true }
   | {
       type: 'tap'; seat: SeatId; iids: string[]; tapped: boolean;
       /** Rules engine: tapped to pay mana (a mana ability, 605), so "whenever … is tapped for mana" triggers. */
       forMana?: boolean;
+      /** Rules engine: the permanent enters tapped (614.1d, 110.5b); nothing tapped it. */
+      enters?: true;
+      /** With `enters`: the line of its entering says so already. */
+      told?: true;
     }
   | { type: 'untap_all'; seat: SeatId }
   | { type: 'flip'; seat: SeatId; iid: string; faceDown: boolean }
   | { type: 'transform'; seat: SeatId; iid: string; /** It comes onto the battlefield with that face up: it didn't transform (701.27a, 712.14a). */ enters?: true }
-  | { type: 'counter'; seat: SeatId; iid: string; kind: string; delta: number; /** Rules engine: put as a cost (a loyalty ability's +N), not by an effect ("if an effect would put counters" doesn't see it). */ cost?: boolean; /** Rules engine: doubling (701.10e): `delta` is set to what is there when it happens, after the replacements of the counters put just before. Never in a recorded event. */ double?: true }
+  | { type: 'counter'; seat: SeatId; iid: string; kind: string; delta: number; /** Rules engine: put as a cost (a loyalty ability's +N), not by an effect ("if an effect would put counters" doesn't see it). */ cost?: boolean; /** Rules engine: put by a turn-based action (715.3c), not by an effect either. */ turnBased?: true; /** Rules engine: doubling (701.10e): `delta` is set to what is there when it happens, after the replacements of the counters put just before. Never in a recorded event. */ double?: true }
   | { type: 'attach'; seat: SeatId; iid: string; to: string | null }
   /** Rules engine: a cast taken back (734.1): these public cards are again just as they were, each in its zone at its place (a Treasure sacrificed for mana). */
   | { type: 'put_back'; seat: SeatId; cards: { card: CardInstance; seat: SeatId; zone: ZoneId; at: number }[] }
@@ -384,6 +394,8 @@ export type TableEvent =
       emblem?: boolean;
       /** Rules engine: a copy of a permanent spell becoming a token as it resolves: it isn't "created" (111.13, 608.3f). */
       notCreated?: boolean;
+      /** Rules engine: a copy of a double-faced permanent whose back face was up as it left (707.8a): the token has that face up. */
+      faceIndex?: number;
     }
   | { type: 'copy'; seat: SeatId; iid: string; pos?: { x: number; y: number } | null }
   /**
@@ -462,7 +474,7 @@ export type TableEvent =
    * another player's things or turn ("By hand, on Ana's Grizzly Bears: destroyed"); `seat` did it. Changes
    * nothing. Written by the engine, never sent by a phone. Names public things only.
    */
-  | { type: 'hand_note'; seat: SeatId; text: string }
+  | { type: 'hand_note'; seat: SeatId; text: string; /** Rules engine: a spell becoming cast (601.2i), or its cast taken back: said as it happens, before anything answers it. */ cast?: true }
   /** A correction by hand of how many times a commander was cast from the command zone (903.8: its tax is 2 × this). */
   | { type: 'commander_casts'; seat: SeatId; defId: string; delta: number }
   // Multiplayer log entries (Phase 2): nothing changes on the board, but the

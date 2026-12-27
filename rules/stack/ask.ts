@@ -3,6 +3,7 @@
  * of, so a phone can write it in the player's language. The sentence stays the truth: the computer player, the logs and
  * older phones read that. The data never says more than the sentence does (see `publicAsk` for what others may read).
  */
+import type { SeatId } from '@/game/types';
 import type { Amount, Condition, Cost, Effect, ObjectSpec, Who } from '../behaviour/types';
 import { effectsData, effectsWords, type WordsEnv } from './words';
 
@@ -64,23 +65,36 @@ export interface AskData {
   noCast?: Record<string, string>;
   /** The cards this player has drawn or found so far in what is being done, by name: the table doesn't show them yet (121.2). */
   drawn?: string[];
+  /** The names of the permanents offered that the table doesn't show yet (a token made in what is being done), by id: all public. */
+  calls?: Record<string, string>;
   /** The cards milled so far in what is being done (anyone's, public): the table doesn't show them in the graveyard yet. */
   milled?: string[];
   /** The other cards revealed so far in what is being done, by name: everybody saw them, the table doesn't show them (701.20). */
   revealed?: string[];
+  /** `milled` and `revealed` again, and the cards exiled face up from libraries, by the player whose cards they are (`milled` and `revealed` stay for older apps). */
+  shownBy?: { seat: SeatId; how: ShownHow; names: string[] }[];
   /** What players asked the same thing before this one answered (101.4b): yes or no, or what they chose (public things only). */
   others?: { who: string; yes?: boolean; chose?: string[] }[];
   /** A new turn began in what is being done (502.3): these permanents of the player asked are untapped by now, though the table still shows them tapped. */
   untapped?: string[];
 }
 
+/** How everybody came to see a card: shown from a hand or library, or put from a library into exile or a graveyard. */
+export type ShownHow = 'revealed' | 'exiled' | 'milled';
+
 export const askKey = (key: string, p?: Record<string, AskParam>, more?: Omit<Ask, 'key' | 'p'>): Ask => ({ key, ...(p ? { p } : {}), ...(more ?? {}) });
+/** The question itself, without what its answer decides besides ("… Then: …"): what it is to whoever answers by its key. */
+export const askedFirst = (a: Ask | undefined): Ask | undefined => { const q = a?.key === 'thenAlso' || a?.key === 'thenAfter' || a?.key === 'mattersFor' ? a.p?.ask : undefined; return q && typeof q === 'object' && 'said' in q && q.said.length === 1 ? askedFirst(q.said[0]) : a; };
+/** The same of its English text: up to what the answer decides besides. */
+export const ownWords = (text: string): string => text.replace(/\.?\s*(?:\bThen: |\bIt matters for: )[\s\S]*$/, '');
 export const word = (w: string): AskParam => ({ w });
 export const colourAsk = (colour: string): Ask => askKey('opt.colour', { colour: word(colour.toLowerCase()) });
 /** What is divided: "damage", "+1/+1 counters". */
 export const thingsOf = (what: string): AskParam => { const m = /^(.+) counters$/.exec(what); return m ? { said: [askKey('counters', { counter: m[1] })], sep: '' } : word(what); };
 /** What is about to happen to something: "2 damage to Bear", "3 +1/+1 counter(s) on Bear". */
 export const eventOf = (what: string): AskParam => {
+  const m = /^milling (\d+) cards?$/.exec(what), l = /^(\d+) life$/.exec(what);
+  if (m || l) return { said: [m ? askKey('millCards', { n: Number(m[1]) }) : askKey('lifeOf', { x: Number(l![1]) })], sep: '' };
   const d = /^(\d+) damage to (.+)$/.exec(what), c = /^(\d+) (.+) counter\(s\) on (.+)$/.exec(what);
   return d ? { said: [askKey('damageTo', { x: Number(d[1]), to: d[2] })], sep: '' } : c ? { said: [askKey('countersTo', { x: Number(c[1]), counter: c[2], to: c[3] })], sep: '' } : what;
 };

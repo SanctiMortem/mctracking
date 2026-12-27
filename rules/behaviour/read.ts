@@ -317,6 +317,11 @@ const actor = (p: string): ObjectSpec | null => (/^it$/i.test(p) ? itSpec() : /^
  */
 const KEYWORD_ACTION_READERS: Reader[] = [
   (s) => {
+    const m = s.match(/^incubate (\w+)$/i);
+    const n = m && readNumber(m[1]);
+    return n === null || !m ? null : { kind: 'keyword_action', name: 'incubate', who: 'you', amount: n, rule: '701.53' };
+  },
+  (s) => {
     const m = s.match(/^(investigate|proliferate|populate)(?: (twice|once|that many times|\w+ times))?$/i);
     const n = m && timesWord(m[2]);
     if (!m || n === null) return null;
@@ -954,7 +959,7 @@ const EFFECT_READERS: Reader[] = [
     return { kind: 'discard', who: m[1] ? who(m[1])! : 'you', amount: n, ...(m[4] ? { random: true } : {}) };
   },
   (s) => {
-    const m = s.match(/^(target player|target opponent|each player|each opponent) sacrifices (an? .+)$/i);
+    const m = s.match(/^(target player|target opponent|each player|each opponent) sacrifices (an? .+?)(?: of their choice)?$/i);
     const o = m && readObject(m[2]);
     return m && o ? { kind: 'sacrifice', who: who(m[1])!, what: o } : null;
   },
@@ -1412,7 +1417,17 @@ export function readEffects(text: string): { effects: Effect[]; optional: boolea
   }
   // "Create a Soldier. Then create a Treasure.": two instructions, two events (603.2c). "Create an X and a Y" is one.
   for (const at of new Set(starts)) { const e = effects[at]; if (e?.kind === 'create_token' && effects.slice(0, at).some((x) => x.kind === 'create_token')) e.newEvent = true; }
-  return { effects, optional };
+  return { effects: copiesAimed(effects), optional };
+}
+
+/** 707.10c: "copy that spell. You may choose new targets for the copy" is one instruction: the new targets are the copy's, never the original's. */
+function copiesAimed(effects: Effect[]): Effect[] {
+  return effects.filter((e, i) => {
+    const was = effects[i - 1];
+    if (e.kind !== 'change_targets' || e.what.quantifier !== 'that' || e.to || was?.kind !== 'copy_spell') return true;
+    was.newTargets = true;
+    return false;
+  });
 }
 
 // ─── Triggers, costs, statics ─────────────────────────────────────────────────
@@ -1534,6 +1549,8 @@ function readTrigger(head: string): TriggerEvent | null {
     const name = m[2].replace(/s?( into the dungeon| the monarch| the initiative)?$/, '').replace(/^become$/, 'monarch').replace(/^take$/, 'initiative').replace(/^venture$/, 'venture');
     return { on: 'keyword_action', name, who: m[1] === 'you' ? 'you' : m[1] === 'a player' ? 'any' : 'opponent' };
   }
+  // 700.17.
+  if (h === 'Whenever you face a dilemma') return { on: 'keyword_action', name: 'face a dilemma', who: 'you' };
   if ((m = h.match(/^(?:When|Whenever) (.+?) (explores|connives|becomes monstrous|adapts)$/))) {
     const o = /^this$/i.test(m[1]) ? { quantifier: 'this' as const } : readObject(m[1]);
     const name = { explores: 'explore', connives: 'connive', 'becomes monstrous': 'monstrosity', adapts: 'adapt' }[m[2]]!;
@@ -1611,8 +1628,9 @@ function readTrigger(head: string): TriggerEvent | null {
   if ((m = h.match(/^At the beginning of enchanted player's (upkeep|end step|draw step)$/))) {
     return { on: 'step', step: m[1] === 'end step' ? 'end' : m[1] === 'draw step' ? 'draw' : 'upkeep', whose: 'enchanted_player' };
   }
-  if ((m = h.match(/^Whenever (you|an opponent) (gains? life|draws? a card)$/))) {
+  if ((m = h.match(/^Whenever (you|an opponent) (gains? life|loses? life|draws? a card)$/))) {
     const w = m[1] === 'you' ? 'you' : 'opponent';
+    if (m[2].startsWith('lose')) return { on: 'loses_life', who: w };
     return m[2].startsWith('gain') ? { on: 'gains_life', who: w } : { on: 'draws', who: w };
   }
   return null;
@@ -1976,9 +1994,11 @@ function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
     if (o) return rp({ kind: 'enters_as_copy', of: { ...o, quantifier: 'a', zone: 'battlefield' }, ...(m[1] ? { optional: true } : {}), ...(m[3] ? { exceptions: { addTypes: [m[3].toLowerCase()] } } : {}) });
   }
   // Rest in Peace, Leyline of the Void: "If a card [an opponent owns] would be put into a graveyard from anywhere, exile it instead."
-  if ((m = l.match(/^If a (card or token|card|nontoken creature) (an opponent owns |you own )?would be put into (?:a|an opponent's|your) graveyard from anywhere, exile it instead$/))) {
-    const owner = m[2] ? (m[2].startsWith('an opponent') ? 'opponent' as const : 'you' as const) : undefined;
-    const what: ObjectSpec = { quantifier: 'a', ...(m[1] === 'nontoken creature' ? { types: ['creature'], is: ['nontoken' as const] } : {}), ...(owner ? { owner } : {}) };
+  if ((m = l.match(/^If a (card or token|card|nontoken creature) (an opponent owns |you own )?would be put into (a|an opponent's|your) graveyard from anywhere, exile it instead$/))) {
+    // (404.1: a graveyard holds only its owner's cards, so whose graveyard it is says whose card; and a token is no card, 111.6.)
+    const whose = m[2] ?? m[3];
+    const owner = whose === 'a' ? undefined : whose.startsWith('an opponent') ? 'opponent' as const : 'you' as const;
+    const what: ObjectSpec = { quantifier: 'a', ...(m[1] === 'card' ? { noun: 'card' as const } : {}), ...(m[1] === 'nontoken creature' ? { types: ['creature'], is: ['nontoken' as const] } : {}), ...(owner ? { owner } : {}) };
     return rp({ kind: 'instead', event: { on: 'put_into_graveyard', what, from: 'anywhere' }, effects: [{ kind: 'exile', what: { quantifier: 'that' } }] });
   }
   if ((m = l.match(/^(.+?) enter tapped$/))) {

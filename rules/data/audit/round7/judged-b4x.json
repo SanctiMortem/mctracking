@@ -1,0 +1,191 @@
+[
+ {
+  "id": "R7b-004",
+  "verdict": "right",
+  "rule": "702.175a, 603.6a, 601.2f",
+  "why": "Four Mountains pay for the spell with offspring, the copy sets off the original once, two Spirits set off both bodies for four more: 40 to 35. The channel cost drops to three with one legendary creature, and the land goes to the graveyard as a cost."
+ },
+ {
+  "id": "R7b-008",
+  "verdict": "right",
+  "rule": "608.2g, 603.3, 702.29c",
+  "why": "The counter lands before the draw is counted, so four cards. Only the Elves are offered for free, their trigger waits until the sorcery is done, and cycling is no cast. The deathtouch counter comes before the cycling draw; five Forests in hand."
+ },
+ {
+  "id": "R7b-012",
+  "verdict": "right",
+  "rule": "107.3m, 118.7, 500.8, 602.5d",
+  "why": "Three tokens from X=3, each used for nothing, sorcery timing refused in combat, one extra combat and main phase, damage 4 then 5, Ox ends 6/6.",
+  "words": "The note about the additional combat phase appears a second time when the second Mutagen is used, which could be read as one more combat."
+ },
+ {
+  "id": "R7b-016",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The ordering question gives the Spirit Cleric token a fixed 1/1 instead of a size that counts Spirits",
+  "rule": "604.3, 613.4a",
+  "why": "Board, life and cards are all correct, both tokens are 2/2 and the Mystic grows. But the question that orders the triggers describes the coming token as having base power and toughness 1/1; its size follows the number of Spirits and it is 2/2 on arrival.",
+  "unsure": true
+ },
+ {
+  "id": "R7b-020",
+  "verdict": "right",
+  "rule": "118.9d, 702.33d, 608.2c",
+  "why": "Three cards drawn, the free spell still asks for and takes the kicker mana, all three modes with their own targets, counters before life and fight: 45 life, Opp's Ox dead, yours 5/5 with 3 damage.",
+  "words": "The question for the target player also recites the fight, which has its own questions later."
+ },
+ {
+  "id": "R7b-024",
+  "verdict": "right",
+  "rule": "603.2d, 603.12, 305.2",
+  "why": "The land's enters ability triggers twice, only the first can sacrifice, so one search, one life and one Szarel trigger for two counters. The second does nothing and a second land is refused.",
+  "words": "The second enters trigger resolves without any line saying that nothing happened."
+ },
+ {
+  "id": "R7b-028",
+  "verdict": "right",
+  "rule": "120.10, 702.109a, 108.3",
+  "why": "Two excess damage gives two red mana, which pays the dash. One Treasure, the Elves cast from exile for {G} and kept under your control, Ragavan back in hand at the end step.",
+  "words": "'You doesn't lose' is a grammar slip."
+ },
+ {
+  "id": "R7b-032",
+  "verdict": "right",
+  "rule": "702.2b, 603.10a, 604.2",
+  "why": "Attacking Elves kill both blockers and die together for two drains; the blocking Elf has no deathtouch, the Bear lives with 1 damage, and the third drain happens on Opp's turn: 43 and 37."
+ },
+ {
+  "id": "R7b-036",
+  "verdict": "right",
+  "rule": "603.3b, 704.5g, 701.25a",
+  "why": "The land enters tapped, you order both triggers, the counter saves the Chocobo from 1 damage, the surveil question goes to you alone and the milled Forest triggers nothing."
+ },
+ {
+  "id": "R7b-040",
+  "verdict": "right",
+  "rule": "608.2b, 510.2, 603.2c",
+  "why": "Hexproof leaves the removal spell without a legal target, Fynn hits for 4 as commander damage, one trigger gives two poison counters, and Cara only loses 2."
+ },
+ {
+  "id": "R7b-044",
+  "verdict": "right",
+  "rule": "508.4, 702.19b, 903.10a",
+  "why": "The reveal stops at Etali, which arrives tapped and attacking without its own trigger; the other two go to the bottom. 4 trample plus 6 brings Opp to 30 with 4 commander damage."
+ },
+ {
+  "id": "R7b-048",
+  "verdict": "wrong",
+  "kind": "result",
+  "fault": "Five Treasures created instead of four; the destroyed token was counted",
+  "rule": "608.2c, 111.1",
+  "why": "Five creatures die, one of them a token, so only four Treasures are due. The engine made five: it counted the Spirit token. The three drains are correct."
+ },
+ {
+  "id": "R7b-052",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The earthbend note promises the land's return on any departure, not only on dying or exile",
+  "rule": "701.66a",
+  "why": "Every step is played correctly: order of triggers, reveal, tapped return as a plain land, draw. But the earthbend note says the land comes back whenever it leaves the battlefield; that is only so when it dies or is exiled, not when it is returned to hand, for example.",
+  "words": "'under You's control' is a grammar slip.",
+  "unsure": true
+ },
+ {
+  "id": "R7b-056",
+  "verdict": "right",
+  "rule": "609.4b, 305.1, 603.2c",
+  "why": "Two outlaws, two cards exiled; the Elves are cast with black mana and become a Mercenary, the exiled Forest stays unplayable. One Treasure for the combat damage, no mana from its sacrifice, and the exiled Swamp is played.",
+  "words": "The refusal of the Forest ('Play a land from your hand') does not give the real reason, that only spells may be cast from there."
+ },
+ {
+  "id": "R7b-060",
+  "verdict": "right",
+  "rule": "122.1b, 302.6, 903.8, 101.1",
+  "why": "The lifelink counter goes on the only legal target, the tap ability is refused, 1 damage gives 1 life and a counter. Both counters survive the move to the command zone, the recast costs four and it arrives as a 2/2 with haste and lifelink."
+ },
+ {
+  "id": "R7b-064",
+  "verdict": "right",
+  "rule": "603.3d, 603.5",
+  "why": "Three creatures, three triggers, target chosen first and the yes or no on resolution. The third has only the enchantment itself as target, chosen automatically and named in the question; declining keeps it."
+ },
+ {
+  "id": "R7b-068",
+  "verdict": "right",
+  "rule": "605.3b, 702.19b, 702.2c",
+  "why": "Mana at once, the counter through the stack, the {G} still there for the Elves. Attacking alone gives deathtouch, so 1 to the Ox and 4 to Opp: 36 with 4 commander damage, Tyvar at 3 damage.",
+  "words": "No question about the colour of the Harbinger's mana is visible; the pool simply shows {G}, as the play asked for.",
+  "unsure": true
+ },
+ {
+  "id": "R7b-072",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The earthbend note promises the land's return on any departure, not only on dying or exile",
+  "rule": "701.66a",
+  "why": "Counters, both damage steps, the doubled Sphere Grid counters and the untapped return are all correct: Opp at 25. But the earthbend note says the land comes back whenever it leaves the battlefield, while it only does when it dies or is exiled.",
+  "words": "The note also says it returns tapped, though Spelunking changes that; a later note puts it right.",
+  "unsure": true
+ },
+ {
+  "id": "R7b-076",
+  "verdict": "right",
+  "rule": "614.1a, 107.4f, 702.12b",
+  "why": "Opp is asked to pay and declines, one Treasure becomes two, each Phyrexian symbol is asked separately for 4 life in all, the Treasures are the only things to sacrifice. One indestructible counter, which saves Mondrak and stays."
+ },
+ {
+  "id": "R7b-080",
+  "verdict": "right",
+  "rule": "702.6c, 701.10g, 903.10a",
+  "why": "4 damage kills the Ox, colourless Memnarch is not offered for the equip, Aerid is. Four artifacts draw four cards; doubled 10 plus 8 puts Opp at 22 with 10 commander damage."
+ },
+ {
+  "id": "R7b-084",
+  "verdict": "right",
+  "rule": "608.2c, 614.1a, 601.2b",
+  "why": "Two cards down, three drawn, the choice between discard and {5} is offered while casting. The enchantment raises the Instigator's 1 to 2 and the Axe's 5 to 6, enough for Etali.",
+  "words": "The Axe's target question says 5 damage without mentioning the extra 1."
+ },
+ {
+  "id": "R7b-088",
+  "verdict": "right",
+  "rule": "701.40a, 708.8, 603.10a",
+  "why": "Manifested as a nameless 2/2, turned up with five counters, the fight is optional on resolution and kills the Ox. The end step sacrifice gives five Snakes."
+ },
+ {
+  "id": "R7b-092",
+  "verdict": "right",
+  "rule": "614.1a, 603.2c, 903.10a",
+  "why": "One Elf, doubled to two counters on each creature, two triggers of 2 damage, one card for one Wolf, then 7 combat damage: Opp at 29 with 7 commander damage."
+ },
+ {
+  "id": "R7b-096",
+  "verdict": "right",
+  "rule": "613.4c, 704.5g, 704.5h",
+  "why": "The sizes with both lords are right, three counters for three mana, three life for three attacking Elves. Opp at 30, Dwynen and the Dragon die together and the others shrink."
+ },
+ {
+  "id": "R7b-100",
+  "verdict": "right",
+  "rule": "702.11b, 608.2c, 702.19b",
+  "why": "The new Bear type counts at once, so 4/8 and two cards. Hexproof keeps Frostfang out of Opp's choices but not yours; 1 to the Ox, 3 to Opp, one more card. Counter and type are still there next turn."
+ },
+ {
+  "id": "R7b-104",
+  "verdict": "right",
+  "rule": "611.2c, 702.12b, 510.4",
+  "why": "The free spell resolves first and protects the two creatures then present, the removal does nothing, the Charm gives double strike for two hits of 5. The later creature is not protected and dies."
+ },
+ {
+  "id": "R7b-108",
+  "verdict": "right",
+  "rule": "603.2c, 717.2a, 613.4c",
+  "why": "One card for two Treasures at once and none for the later copy, level 3 refused before level 2. The Treasures become 5/5 with vigilance and haste, deal 15 and are plain Treasures again after cleanup."
+ },
+ {
+  "id": "R7b-112",
+  "verdict": "right",
+  "rule": "603.4, 702.11b, 509.1b",
+  "why": "Seven cards in the graveyard turn the attack trigger on, the token arrives not attacking, Kiora is not offered to Opp's bounce and the block is refused with its reason. 4 damage: Opp at 36."
+ }
+]

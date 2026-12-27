@@ -7,8 +7,8 @@ import { byHand, nameIn, snap, type Check, type Report, type Step } from './type
 
 const zoneOf = (t: TableState, iid: string) => { try { return locate(t, iid)?.zone ?? null; } catch { return null; } };
 
-/** What an event's line claims that the table doesn't bear out: `t` the table before it, `next` after it. */
-function lineOf(t: TableState, e: TableEvent, next: TableState, say: Report): void {
+/** What an event's line claims that the table doesn't bear out: `t` the table before it, `next` after it, `moved` what the same step moved before (a countered spell's card has left the stack). */
+function lineOf(t: TableState, e: TableEvent, next: TableState, say: Report, moved: ReadonlySet<string>): void {
   const seat = (n: number) => t.players[n]?.name ?? `seat ${n}`;
   switch (e.type) {
     case 'tap': {
@@ -59,7 +59,7 @@ function lineOf(t: TableState, e: TableEvent, next: TableState, say: Report): vo
     case 'move': {
       // The zone a line says a card leaves is the one it leaves (a spell's card waits in the zone it was cast from, 405.1).
       const says = /: (\w+) → /.exec(describe(t, e))?.[1], spells = snap(t)?.overlay.spells ?? [];
-      const really = e.iids.map((x) => (e.resolved || spells.includes(x) ? 'stack' : zoneOf(t, x))).filter(Boolean);
+      const really = e.iids.map((x) => (e.resolved || (!e.again && spells.includes(x) && !moved.has(x)) ? 'stack' : zoneOf(t, x))).filter(Boolean);
       if (says && really.length && !really.includes(says as never)) say(`said to leave the ${says}`, `"${describe(t, e)}", but it was in: ${really.join(', ')}`);
       if (!e.iids.length) say('nothing moved', `a line for a move of nothing to ${e.to}`);
       const stay = e.to === 'library' || e.positions ? [] : e.iids.filter((x) => zoneOf(t, x) === e.to && !!next.cards[x]);
@@ -77,8 +77,10 @@ export const logTruth: Check = {
   asserts: 'every line of the log about an object or a player matches the change that event made: nothing is announced that did not happen, and the number is the real one',
   rules: '701.26, 121.4, 122.1, 701.3b, 701.21a',
   run: (s, say) => { if (byHand(s.action)) return;
+    const moved = new Set<string>();
     s.events.forEach((e, k) => {
-      lineOf(s.tables[k], e, s.tables[k + 1], say);
+      lineOf(s.tables[k], e, s.tables[k + 1], say, moved);
+      if (e.type === 'move' && !e.cast) e.iids.forEach((x) => moved.add(x));
       // A card put on top of a library and shuffled away by the next event was shuffled in: nobody ever saw it on top.
       // (Cards of that library put back in some order, which a player may then shuffle, were there.)
       const next = s.events.slice(k + 1).find((x) => x.type !== 'rules');

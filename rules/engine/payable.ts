@@ -50,7 +50,11 @@ export function canPayRest(costs: readonly Cost[], env: PayEnv): boolean {
   }
   if (lives > 0 && !env.life(lives)) return false;
   if (energy > 0 && energy > env.energy()) return false;
-  // One object never pays two parts: each part gets its own.
+  return eachItsOwn(picks);
+}
+
+/** One object never pays two parts (118.10): can every part get its own, out of what could pay it? */
+export function eachItsOwn(picks: readonly string[][]): boolean {
   const holds = new Map<string, number>();
   const place = (k: number, seen: Set<string>): boolean => picks[k].some((x) => {
     if (seen.has(x)) return false;

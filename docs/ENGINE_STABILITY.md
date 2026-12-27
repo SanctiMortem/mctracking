@@ -55,7 +55,18 @@ battles, the Ring, Cases, miracle, piles, secret numbers and snow mana have no s
 engine that stops, an exception, a table that waits on nobody, an action of the computer the engine refuses, a hidden card
 in what another seat is sent, or two runs that differ. `--quick` for a small one, `--game 4-8012` for one game step by step.
 
+**The 300 games on the engine of audit round 7 (cf0387f0), 27 December 2026: 69,212 steps, 0 of every fault, all deck cards still resolve.**
+
 **Passed again on 26 December 2026, with the general checks (`docs/ENGINE_INVARIANTS.md`) in it: 300 games, 69,427 steps, 0 of every fault, all deck cards.**
+
+One deck can be played alone: `--has "A,B"` keeps the run's games with one of these decks in them, `--decks "A,B"` plays them against each other. `APP_DECKS=<file>` reads another export.
+The two decks added on 26 December 2026 (Seven of Nine; Daredevil, Fearless Fighter), each game played twice:
+
+| | Games | Steps | Result |
+|---|---|---|---|
+| Against each other | 20 | 4,132 | 19 won, 1 at the limit of 40 turns; 0 of every fault, passed. (The first run gave one alarm of the check "the layout doesn't choose", the check's own: two modal triggers waited at once and its answers went to the other one. The check is corrected.) |
+| Against each other, after their combinations were staged and repaired (seeds from 9101) | 20 | 2,768 | 20 won; 0 of every fault, passed |
+| In the pod: Daredevil in 33, Seven of Nine in 25, against 34 of the other decks | 57 (43 with two seats, 14 with four) | 13,082 | 47 won, 10 at the turn limit; 0 of every fault, passed |
 The figures below are the first pass's. **Passed on 25 December 2026, with gate 1's engine coverage merged in.** 19 minutes for the games, 5 more for the cards.
 
 | | |

@@ -44,7 +44,7 @@ function load(file: string): string[] {
   try { require(path.join(ROUNDS, file)); } finally { console.log = print; delete stageWatch.collect; }
   return got;
 }
-const fileOf = (id: string) => { const r = filesOf(Number(id.match(/^R(\d+)-/)?.[1])); return r.find((f) => new RegExp(`['"]${id}['"]\\s*(\\(|:)`).test(fs.readFileSync(path.join(ROUNDS, f), 'utf8'))); };
+export const fileOf = (id: string) => { const r = filesOf(Number(id.match(/^R(\d+)[a-z]?-/)?.[1])); return r.find((f) => new RegExp(`['"]${id}['"]\\s*(\\(|:)`).test(fs.readFileSync(path.join(ROUNDS, f), 'utf8'))); };
 
 export const snap = (l: { t: TableState | null }): RulesSnapshot | null => (l.t ? snapshotOf(l.t) : null);
 export const nameIn = (t: TableState, iid: string) => t.defs[t.cards[iid]?.defId ?? '']?.name ?? iid;
@@ -76,7 +76,12 @@ export function playItem(id: string): Trace {
     for (const text of a.map(String).join(' ').split('\n')) {
       const s = now, line = trace.lines.length;
       trace.lines.push({ text, t: s?.t ?? null, stage: s });
-      if (/^! /.test(text)) trace.broken.push(text); else if (/^# SCRIPT:/.test(text)) trace.unready.push(text);
+      // (An answer tried on purpose that the engine refuses, "a try: X = 5", ends with that question taken back: what the scene wants to see.)
+      const refusedTry = () => {
+        const was = trace.lines.map((l) => l.text), last = (r: RegExp) => was.map((l) => r.test(l)).lastIndexOf(true);
+        return /^! STUCK/.test(text) && was.slice(-4).some((l) => /^\s+REFUSED: /.test(l)) && last(/^# runner: a try: /) > last(/^--- /);
+      };
+      if (/^! /.test(text) && !refusedTry()) trace.broken.push(text); else if (/^# SCRIPT:/.test(text)) trace.unready.push(text);
       if (/^> /.test(text)) trace.actions.push({ line, words: text.slice(2) });
       const no = text.match(/^ {2}REFUSED: (.*)/);
       if (no && trace.actions.length) trace.actions[trace.actions.length - 1].refused = no[1];

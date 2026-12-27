@@ -1,0 +1,187 @@
+[
+ {
+  "id": "R7a-114",
+  "verdict": "right",
+  "rule": "700.5, 603.2b, 608.2h, 701.21a",
+  "why": "Devotion is 3, so Klothys is a mere enchantment; she triggers this turn (42/38/38), three cards are drawn off the Ox, and she is sacrificed at the end step.",
+  "words": "The single legal target of Klothys's trigger is filled in without a question."
+ },
+ {
+  "id": "R7a-118",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The earthbend note says the land returns when \"this leaves the battlefield\"; it returns only if it dies or is exiled, and \"this\" does not say which object is meant",
+  "rule": "701.66a",
+  "why": "The board is right throughout: Ox artifact and land, Toph refused, Torque 2/2 then 4/4, back tapped as a noncreature with one new landfall, second return does nothing. But both earthbend notes promise a return for any departure, so a land bounced to hand or put into the library would be expected back wrongly.",
+  "words": "\"Isn't there any more\" for the second return trigger reads oddly while the new Torque is on the battlefield; it means the graveyard."
+ },
+ {
+  "id": "R7a-122",
+  "verdict": "right",
+  "rule": "605.4a, 614.1a, 702.19b, 903.10a",
+  "why": "Four mana from two Forests, two Elves doubled to four tokens, six counters on each of seven creatures, one card for one Wolf, Voja 12/12 untapped, 3 and 9 divided by the attacker: Opp 31 with 9 commander damage."
+ },
+ {
+  "id": "R7a-126",
+  "verdict": "right",
+  "rule": "903.9a, 903.8, 702.19b",
+  "why": "The owner is asked after the death, the three counters survive both moves, four mana are paid, a 4/4 enters and draws one, 2 tramples through and the fourth counter follows.",
+  "words": "The log puts the death after the command zone question."
+ },
+ {
+  "id": "R7a-130",
+  "verdict": "right",
+  "rule": "702.185a, 614.1a, 603.2c",
+  "why": "Warp cost, one doubled token event with one story counter, exile at the end step, full cost and no second exile on turn B, 38 and then 44 with the Ox dead.",
+  "words": "The same-turn recast is refused for its timing only; the note does state that it has to wait for a later turn."
+ },
+ {
+  "id": "R7a-134",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The earthbend note says the land returns when \"this leaves the battlefield\"; it returns only if it dies or is exiled, and \"this\" does not say which object is meant",
+  "rule": "701.66a",
+  "why": "Numbers are right: A 2/2 then 5/5, C 3/3, two Beasts, two quest counters, 8 damage with both lands untapped, afterwards 2/2 and a plain land. The earthbend note, however, promises the land back on any departure, which is untrue for a bounce to hand or library.",
+  "words": "\"you may target land you control becomes\" is garbled; the Forests cannot be told apart by name in the target question."
+ },
+ {
+  "id": "R7a-138",
+  "verdict": "right",
+  "rule": "508.1m, 603.2c, 702.28b",
+  "why": "All five attackers count together, each trigger happens once, the block is refused for shadow and the totals are 43/36/33/31 with only Aurelia untapped."
+ },
+ {
+  "id": "R7a-142",
+  "verdict": "right",
+  "rule": "611.2c, 613.4c, 702.9b",
+  "why": "Gunship 10/8, Engine 8/10, tokens 4/2; the Copter returned later stays a noncreature; all attackers fly, the block is refused and 26 damage leaves Opp at 14.",
+  "words": "The flying note names Astartes Warrior once although both tokens gain it."
+ },
+ {
+  "id": "R7a-146",
+  "verdict": "right",
+  "rule": "603.3, 305.4, 701.23a",
+  "why": "Counter, reveal and tapped Island come first, landfall then resolves above the waiting search, Enterprise becomes a 7/9 that is not attacking, the Forest goes to hand, 4 commander damage, land drop still available, twenty counters."
+ },
+ {
+  "id": "R7a-150",
+  "verdict": "right",
+  "rule": "702.6a, 702.18a, 508.4, 702.4b",
+  "why": "Bolt is legal before the equip resolves and Kaalia survives; afterwards both the kill spell and a second equip are refused; Hellkite enters attacking and both creatures strike twice for 14.",
+  "words": "The refusal says there is no legal target without naming shroud."
+ },
+ {
+  "id": "R7a-154",
+  "verdict": "right",
+  "rule": "602.2b, 603.3, 500.5, 602.5b",
+  "why": "Life is paid at activation, eight lands untap, the attack mana uses the stack and lasts, one Dragon is made, one green is left after Dromoka, the second activation is refused, two Pests at the end."
+ },
+ {
+  "id": "R7a-158",
+  "verdict": "right",
+  "rule": "702.82c, 614.12a, 608.2h",
+  "why": "Lands are chosen as it enters (nine counters), the sacrifice for the instant is made on resolution, up to three basics are allowed, X is 9 with two Forests left: twelve tapped Forests, seven Bears in the library.",
+  "words": "The log has the creature entering before the lands are sacrificed."
+ },
+ {
+  "id": "R7a-162",
+  "verdict": "right",
+  "rule": "702.130a, 602.5d, 608.2i",
+  "why": "Afflict 3, combat 5 and Bolt 1 give nine red mana on resolution; the combat activation is refused; the mana pays exactly for the last two plays; Neheb 12/6, Opp 31."
+ },
+ {
+  "id": "R7a-166",
+  "verdict": "right",
+  "rule": "702.11b, 611.3a, 608.2b, 702.2b, 508.1d",
+  "why": "Hexproof and deathtouch follow the tapped state, the exile spell loses its only target, the untapped Elder still connects for one card, Toski kills the Ox and could not have stayed home."
+ },
+ {
+  "id": "R7a-170",
+  "verdict": "right",
+  "rule": "601.2c, 115.7a, 700.4",
+  "why": "Mode and spell target are chosen on casting, the new target on resolution, with only the other creature offered; the Ox dies, Plunderer lives and no further Treasure appears.",
+  "words": "No log line records that the target was changed; only the stack shows it."
+ },
+ {
+  "id": "R7a-174",
+  "verdict": "right",
+  "rule": "601.2i, 603.3d, 122.2, 101.2",
+  "why": "The blink and the Mage's bounce come before the sorcery resolves; creatures with a counter stay; the Ox cannot be cast on Opp's turn although the Mage is gone, the Bear can.",
+  "words": "\"until You's next turn\" is bad grammar."
+ },
+ {
+  "id": "R7a-178",
+  "verdict": "right",
+  "rule": "605.4a, 116.2b, 603.6c, 610.3",
+  "why": "The extra colour is chosen without the stack; Ainok is turned up in response; Journey's leave trigger finds nothing and the older trigger still exiles the Dragon permanently.",
+  "words": "The note about Lab Ox's return is repeated when the enchanted Forest is tapped; nothing says that Journey's leave trigger returned nothing. The target lists print the face-down card's name, which I take for the script's label since the engine's own lines hide it."
+ },
+ {
+  "id": "R7a-182",
+  "verdict": "right",
+  "rule": "702.185a, 603.6c, 202.3",
+  "why": "Warp for three with haste, 11 damage, both delayed triggers, Ilharg's own choice declined and it stays castable; next turn full cost and 5 damage from Tannuk before it resolves: 24.",
+  "words": "The same-turn recast is refused for its timing only."
+ },
+ {
+  "id": "R7a-186",
+  "verdict": "right",
+  "rule": "708.9, 708.2, 702.37e, 302.6",
+  "why": "The dead card is visible to Opp, returns as a nameless Forest land that makes green and cannot be targeted as a creature, is turned up for six and may attack at once: Cara 34.",
+  "words": "The death line does not name the revealed card; the graveyard does."
+ },
+ {
+  "id": "R7a-190",
+  "verdict": "right",
+  "rule": "608.2c, 603.3d, 613.4a",
+  "why": "Four lands return tapped, four separately targeted counters, Lumra 11, 15, 18 and finally 21/21, Bill 4/4, 41 life, land drop still unused."
+ },
+ {
+  "id": "R7a-194",
+  "verdict": "right",
+  "rule": "608.2c, 603.3b, 608.2h, 101.2, 702.15b",
+  "why": "Only the exiled cards enter, two Scourge triggers for 2 each sit below the Wood Elves trigger, Cara's spell is refused but the ability works. The surviving trigger is the one for Dromoka, who deals that damage and has lifelink, so 42 life is also correct although the expectation does not mention it.",
+  "words": "The refusal reads \"during You's turn\"."
+ },
+ {
+  "id": "R7a-198",
+  "verdict": "right",
+  "rule": "702.49c, 118.9, 119.4, 601.3",
+  "why": "Nashi hits for 3, four cards are exiled, the kill spell is countered, Witness costs 3 life and returns Stormtamer from your graveyard, and the second play from the four is refused.",
+  "words": "The refusal of the Forest says to play a land from hand instead of saying that the one play is used up; the cast line says \"without paying its mana cost\" and only the note mentions the life."
+ },
+ {
+  "id": "R7a-202",
+  "verdict": "right",
+  "rule": "119.3, 709.5d, 709.5e, 614.1a, 616.1",
+  "why": "Life loss is untouched, three Devils from the cast half, the other door is a paid special action, Bearer deals 1, the Devil deals 2 in combat and 4 on death: Opp 35.",
+  "words": "The trigger is called \"devil\" in lower case and its question gives the unmodified 1 damage."
+ },
+ {
+  "id": "R7a-206",
+  "verdict": "right",
+  "rule": "725.2b, 725.2d, 701.26b",
+  "why": "The Bear untaps, the choice is made on resolution, both spells are exiled, no damage happens and Opp's second main phase follows, where a creature can be cast.",
+  "words": "No line states that combat was ended; the question does not mention that the whole stack is exiled."
+ },
+ {
+  "id": "R7a-210",
+  "verdict": "right",
+  "rule": "605.4a, 608.2g, 117.3c, 603.3, 502.3",
+  "why": "Eight mana with one lost later, right cards exiled, two cast in the chosen order, Witness returns the Rite; Opp gets no extra mana and exactly the two tapped Forests stay tapped. Refusing the creature after tapping beforehand is correct, as the triggers are then already on the stack.",
+  "words": "Vorinclex's note does not say which Forest is meant."
+ },
+ {
+  "id": "R7a-214",
+  "verdict": "right",
+  "rule": "603.7b, 122.2, 400.7, 603.6a",
+  "why": "Both targets escape the sweep, return at Opp's end step with one counter each (2/2 and 4/4), and the Forest is fetched untapped."
+ },
+ {
+  "id": "R7a-218",
+  "verdict": "right",
+  "rule": "614.1d, 603.7b, 603.3b, 601.2c, 610.3",
+  "why": "Temple is tapped, scry gives both options, the order of the two triggers is asked, one card is drawn, two targets of the same opponent are refused and one permanent per opponent is exiled.",
+  "words": "\"0-99\" as the range and \"(You)\" in the trigger's label are unclear; \"You controls\" in the note."
+ }
+]

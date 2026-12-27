@@ -1,0 +1,196 @@
+[
+ {
+  "id": "R7a-113",
+  "verdict": "right",
+  "rule": "107.4f, 702.11b, 613.1d, 608.2c, 514.2",
+  "why": "2 life paid (38), the Ox becomes a blue artifact creature at 4/4, its tap trigger draws before You pick the discard among old and new card, the Bolt is not offered the Ox, Opp goes to 36, and everything but the Boots wears off at cleanup."
+ },
+ {
+  "id": "R7a-117",
+  "verdict": "right",
+  "rule": "702.184a, 601.2h, 603.3, 305.2, 707.2",
+  "why": "Eighth counter makes a 6/7 creature; the sacrifice trigger sits above the ability and costs each opponent 2 before the draw; two land plays go through; six lands at resolution give a copy, then two more: four Swarms."
+ },
+ {
+  "id": "R7a-121",
+  "verdict": "right",
+  "rule": "508.1c, 611.2c, 702.19b, 510.1c",
+  "why": "The attack is refused before the pump and allowed after it; the Human stays 2/1; the Ox is 8/6 with trample and divides 2/6, Cara 34; the God kills the Dragon, survives with 5 damage and nothing tramples over to Opp."
+ },
+ {
+  "id": "R7a-125",
+  "verdict": "by_hand",
+  "fault": "a spell You can't pay for is put on the stack, with a note to pay by hand",
+  "rule": "500.5, 106.4, 118.3, 603.3a",
+  "why": "Draw of four, mana kept through combat and gone in the second main phase, Opp at 31, trigger for You on Opp's attack, and the trade of Oracle and Dragon are all right. The creature spell with an empty pool was not refused: it went on the stack with a note that nothing was paid and that it is to be paid by hand.",
+  "words": "The only opponent is chosen for the Oracle without a question, which is fine."
+ },
+ {
+  "id": "R7a-129",
+  "verdict": "right",
+  "rule": "603.3, 605.3b, 613.4c, 603.10a",
+  "why": "Two Treasures, the second before the Bolt resolves; each gives two mana and together they pay {4}; the Walker reaches 3/3, trades with the Ox and draws three; Opp at 36.",
+  "words": "No question for the Treasure's colour is seen: it gives red by itself. That changes nothing here because the mana pays a generic cost.",
+  "unsure": true
+ },
+ {
+  "id": "R7a-133",
+  "verdict": "right",
+  "rule": "702.116a, 508.5, 702.28b, 702.19b, 614.6",
+  "why": "Each token is asked for separately, the three copies have power 4, 6 and 2 by the lands of the player each attacks, the shadow block is refused, totals 35/34/38 are correct, the Bear goes to exile with its counter, and both tokens are exiled at end of combat."
+ },
+ {
+  "id": "R7a-137",
+  "verdict": "right",
+  "rule": "605.4a, 608.2b, 702.11b, 702.12b, 702.19b",
+  "why": "The attack trigger condition is met by the 4/4 Ox, one land plus the extra mana pays the instant, the removal has no legal target, 3+1 and 4 bring Opp to 35, and the indestructible Wolf survives 3 damage.",
+  "words": "The note about the extra mana doesn't name its type."
+ },
+ {
+  "id": "R7a-141",
+  "verdict": "right",
+  "rule": "702.16f, 702.20b, 704.5h, 510.3a, 701.34a",
+  "why": "The white blocker is refused, Sniper and Ox die together before the trigger resolves, so only the Snake can take the counter; proliferate then offers it and Dani: 5/5 and two poison.",
+  "words": "The counter goes to the only creature without a question, and the proliferate question comes before any line says where it went."
+ },
+ {
+  "id": "R7a-145",
+  "verdict": "right",
+  "rule": "508.1a, 611.2b, 702.79a, 400.7, 509.1h",
+  "why": "The Dragon is tapped and without flying, persist resolves above the sacrifice ability, the returned 2/2 has no persist and doesn't block, all three creatures get the chosen keyword, and the still-blocked Ox deals nothing."
+ },
+ {
+  "id": "R7a-149",
+  "verdict": "right",
+  "rule": "118.9, 702.12b, 609.4, 510.1a, 903.10a",
+  "why": "The free cast is offered and taken with no land untapped, the stack resolves in the right order, the commander survives, and 6 + 7 by toughness leave Opp at 27 with 6 commander damage; only the Wall is tapped.",
+  "words": "Nothing says why the removal did nothing (indestructible)."
+ },
+ {
+  "id": "R7a-153",
+  "verdict": "right",
+  "rule": "603.10a, 608.2b, 701.3a, 608.2n",
+  "why": "The Elf dies unequipped so no cards are drawn, the first equip does nothing and the Equipment stays, the second moves it (2/2 and 3/1), and the modal card stays in the graveyard and can't be played as a land from there."
+ },
+ {
+  "id": "R7a-157",
+  "verdict": "right",
+  "rule": "701.19c, 608.2c, 405.5",
+  "why": "The regeneration resolves first, and the creature is put into the graveyard all the same, because the spell forbids regenerating it.",
+  "words": "No line says why the regeneration shield wasn't used; after the note that announced it, one would help."
+ },
+ {
+  "id": "R7a-161",
+  "verdict": "by_hand",
+  "fault": "fused spell accepted with two of three mana, with a note to pay by hand",
+  "rule": "702.102c, 608.2b, 101.2, 701.15b",
+  "why": "In the real play everything is right: three lands pay the fused spell, both targets are illegal on resolution, the combat spell is refused, 5 commander damage, and the goaded Bear must attack Opp. In the try with only two Mountains the engine knew the full cost but put the spell on the stack with a note that the rest is paid by hand.",
+  "words": "The play itself needed nothing by hand; only the script's extra try did. The cost shown for the fused spell in that play is that of the left half.",
+  "unsure": true
+ },
+ {
+  "id": "R7a-165",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "the earthbend note says the land returns when it leaves the battlefield; only death or exile does that",
+  "rule": "701.66a, 115.4, 614.16, 704.5g",
+  "why": "The board is right throughout: not a target before the trigger, four counters, survives 3 damage, dies at 4, returns tapped and plain. But the note says the land comes back whenever it leaves the battlefield, while that happens only if it dies or is exiled; returned to hand it would not come back.",
+  "words": "\"under You's control\".",
+  "unsure": true
+ },
+ {
+  "id": "R7a-169",
+  "verdict": "right",
+  "rule": "701.13a, 608.2h, 122.5, 608.2b, 702.15b",
+  "why": "Exile in spite of indestructible, three counters on the Ox, hexproof counter first and three counters moved by Your choice, the removal has no legal target, then 5/5 with lifelink: Opp 35, You 45, finally 6/6."
+ },
+ {
+  "id": "R7a-173",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "the earthbend note says the land returns when it leaves the battlefield; only death or exile does that",
+  "rule": "701.66a, 608.2h, 603.6a, 305.4, 119.5",
+  "why": "Counters, draws, life gain of 2, return, third experience counter and life total 20 are all right. The note on the earthbent land says that it returns whenever it leaves the battlefield; the rule covers only dying and exile.",
+  "words": "The only land is targeted without a question, which is fine. \"under You's control\".",
+  "unsure": true
+ },
+ {
+  "id": "R7a-177",
+  "verdict": "right",
+  "rule": "700.2a, 601.2h, 601.2c, 608.2b",
+  "why": "The enchantment mode takes the artifact enchantment, the sacrificed Fungus can be targeted, at most two cards may be chosen, and the later sacrifice doesn't lower that: both return.",
+  "words": "The question gives the maximum as 2 but keeps the letter X in its text; the number of black permanents could be named."
+ },
+ {
+  "id": "R7a-181",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "end step note gives a false reason: the tokens are still there, they stay because of the city's blessing",
+  "rule": "603.7, 603.7c, 702.131c, 702.15b, 614.6",
+  "why": "Blessing with the tenth permanent, X chosen on resolution, 37 and 44 life, exile of the Summoner and the three tokens staying are right. At the end step, though, the trigger carrying the Summoner's name resolves with a note that what it was about is gone, while the three tokens are on the battlefield; they stay because of the city's blessing, which the note doesn't say.",
+  "words": "Only one of the two end step triggers (Whip and Summoner) is seen. If the one shown was the Whip's, it has the wrong name. \"You has\", \"You doesn't have\".",
+  "unsure": true
+ },
+ {
+  "id": "R7a-185",
+  "verdict": "right",
+  "rule": "603.3, 709.3a, 405.5, 113.7a, 607.2a",
+  "why": "Life and card come before the enchantment resolves, the half is cast for one mana, the leaves trigger finds nothing to return, and the enters trigger then exiles the Dragon for good.",
+  "words": "Both triggers have the same name on the stack, and the first one resolves without any line saying that nothing was returned."
+ },
+ {
+  "id": "R7a-189",
+  "verdict": "right",
+  "rule": "601.2h, 701.4a, 608.2d, 305.4, 607.2a",
+  "why": "The only Elf is exiled as a cost, no card is drawn for the spell itself, You are asked about the search and take a tapped Plains, the Elf returns to hand from exile, and the land play is still available.",
+  "words": "The Elf is exiled without a question; it was the only choice, but nothing announces it beforehand."
+ },
+ {
+  "id": "R7a-193",
+  "verdict": "right",
+  "rule": "608.2h, 603.2c, 603.3, 602.5b, 601.2h",
+  "why": "Everybody draws five, three separate triggers follow only for Your discards, the ability is refused outside combat and allowed while attacking, its discard triggers above it, and the totals are 34/36/36 with five cards in hand."
+ },
+ {
+  "id": "R7a-197",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "note says one additional land play where X = 2 gives two",
+  "rule": "305.2, 701.40a, 611.3a, 614.1d",
+  "why": "The board is right: three cards manifested and drawn, 5/4 for Your two, two lands sacrificed, two Elementals, a third land accepted and a fourth refused. But with X = 2 the note says You may play one additional land, although it is two; whoever trusts it stops one land short.",
+  "words": "Manifesting is logged as \"Played a face-down card\", which sounds like casting. \"lands You controls\"."
+ },
+ {
+  "id": "R7a-201",
+  "verdict": "right",
+  "rule": "502.4, 503.1a, 614.16, 107.1a, 119.3",
+  "why": "Opp at 34; each trigger waits for the upkeep; Cara gets one counter but the full life and card; Yours gets four counters, 10/10, 42 life and a card before the normal draw."
+ },
+ {
+  "id": "R7a-205",
+  "verdict": "right",
+  "rule": "118.12, 701.27a, 702.79a, 702.51a",
+  "why": "{B} then {W} are asked for in the right turns, the other face doesn't trigger in the same phase, persist brings the Bear back 1/1, convoke with both creatures pays the whole spell with the Swamp untapped, and life is 43.",
+  "words": "The note about paying {W} for Isilu shows up a second time when the Prince is cast."
+ },
+ {
+  "id": "R7a-209",
+  "verdict": "right",
+  "rule": "603.7a, 603.7d, 603.3b, 608.2d",
+  "why": "The spell is countered without a draw, both delayed triggers come in Your upkeep under Your control and in Your order, Opp may decline or take one or two and takes two, and nothing repeats later.",
+  "words": "Opp is asked twice (whether, then how many) with nearly the same words."
+ },
+ {
+  "id": "R7a-213",
+  "verdict": "right",
+  "rule": "509.1b, 608.2c, 608.2h, 701.9b",
+  "why": "The block is refused; with six cards in the graveyard You draw and then choose the discard among both cards; with seven there is no discard. Final hand, graveyard and life totals are correct."
+ },
+ {
+  "id": "R7a-217",
+  "verdict": "right",
+  "rule": "603.2d, 700.2b, 700.4, 603.7, 614.12",
+  "why": "Two triggers with a mode each, ordered by You, 3 life first, the Hydra exiled without dying and back at this end step with three counters.",
+  "words": "Both mode questions look the same and don't say which of the two triggers they are for."
+ }
+]

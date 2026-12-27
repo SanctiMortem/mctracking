@@ -50,7 +50,7 @@ function yourUpkeep(s: Stage) {
   s.note(`CHANGED: the scene starts in Your upkeep of turn ${s.t.turn} (the scene opens at turn 3 main phase, so it went round the table once); step ${s.t.step}, active seat ${s.t.activeSeat}`);
 }
 const mi = (s: Stage, i: string) => { const all = s.behaviourOf(s.t.cards[i].defId)?.faces[0].abilities ?? []; const k = all.findIndex((x: any) => x.isManaAbility); return k < 0 ? 1 : k; };
-const damageSteps = (s: Stage) => { let k = 0; s.will(/Combat damage/i, () => { s.show(`before damage is dealt (question ${++k})`); lives(s); return 0; }, undefined, true); };
+const damageSteps = (s: Stage) => { let k = 0; s.will(/^(?!.*target which player).*combat damage/i, () => { s.show(`before damage is dealt (question ${++k})`); lives(s); return 0; }, undefined, true); };
 play({
   'R2-194': () => {
     const s = new Stage('R2-194', [{ battlefield: ['Kaalia of the Vast', 'Swamp', 'Swamp'], hand: ['Twinflame Tyrant', 'Sign in Blood'] }, {}, {}]);

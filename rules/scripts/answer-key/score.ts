@@ -1,11 +1,12 @@
 /**
  * The one number: every audited interaction played on the engine as it is, held against the answer key.
  *
- *   npx tsx rules/scripts/answer-key/score.ts [--round 6] [--only R6-001,R6-002] [--list] [--known] [--idle] [--out file.json] [--shards 3] [--patch p.json,q.json]
+ *   npx tsx rules/scripts/answer-key/score.ts [--round 6] [--only R6-001,R6-002] [--list] [--known] [--idle] [--out file.json] [--shards 3] [--key-only] [--patch p.json,q.json]
  *
  * --list: what fails, with what is there instead, and the known faults that hold now. --known: the open faults too. --idle: the facts whose
  * checks would hold on a table where nothing had happened (they are only worth something as "doesn't happen").
  * --patch: with these patches (draft.ts) laid over the key, without writing it.
+ * With the whole key, the staged scenes and the matrix of docs/ENGINE_SEAMS.md are played too (--key-only: not). Their lines are counted apart.
  * The general facts (general.ts: three of every item, that need no judge) are counted apart, never in the rate.
  * Rate: items with a fact that doesn't hold, out of the items with a fact that is checked.
  */
@@ -58,7 +59,7 @@ function print(o: Out): number {
   const design = items.flatMap((i) => i.facts).filter((f) => f.by_design).length;
   if (design) console.log(`  held as the app does it on purpose, not by the letter of the rule: ${design} facts`);
   if (all.unmarked) console.log(`  not looked into yet: ${pct(all.unmarked, all.checked.length)}`);
-  if (chosen.length > 1) for (const r of chosen) line(`  round ${r}`, items.filter((i) => i.id.startsWith(`R${r}-`)));
+  if (chosen.length > 1) for (const r of chosen) line(`  round ${r}`, items.filter((i) => i.id.match(/^R(\d+)/)![1] === String(r)));
   const gen = Object.entries(o.general), kinds = Object.keys(GENERAL) as General[], sum = (f: (g: GeneralResult) => number) => gen.reduce((n, [, g]) => n + f(g), 0);
   const wrong = gen.flatMap(([id, g]) => kinds.filter((k) => g.bad[k].length).map((k) => ({ id, k, what: g.bad[k] })));
   console.log(`general facts, that need no judge: ${gen.length * kinds.length}: ${gen.length * kinds.length - wrong.length} hold, ${wrong.length} FAIL (${sum((g) => g.steps)} steps, ${sum((g) => g.questions)} questions, ${sum((g) => g.notesRead)} of ${sum((g) => g.notes)} notes could be read against the table)`);
@@ -67,6 +68,21 @@ function print(o: Out): number {
   for (const r of o.results) if ((args.includes('--list') && (r.state === 'fail' || r.state === 'fixed')) || (args.includes('--known') && r.state === 'known_fault')) console.log(`${r.state} ${r.id}.${r.fact} ${byId.get(r.id)!.facts[r.fact].what}\n    → ${r.why}`);
   if (args.includes('--idle')) console.log(`hold on an idle table too: ${o.idle.length}: ${o.idle.join(' ')}`);
   return all.n('fail') + all.n('fixed') + Object.keys(o.broken).length + wrong.length;
+}
+
+/** A suite of its own with its expected results, played in one process: what it counts. */
+const suite = (script: string): Promise<{ items?: number; facts?: number; uncovered?: number; passing?: number; notApplicable?: number; total?: number; fail: string[] }> => new Promise((over, bad) => {
+  const p = spawn(path.join(process.cwd(), 'node_modules/.bin/tsx'), [path.join(__dirname, script), '--count'], { stdio: ['ignore', 'pipe', 'inherit'] });
+  let said = '';
+  p.stdout.on('data', (d: Buffer) => { said += d.toString(); });
+  p.on('exit', (c) => { try { if (c) throw new Error(`ended with ${c}`); over(JSON.parse(said.trim().split('\n').at(-1)!) as Awaited<ReturnType<typeof suite>>); } catch (e) { bad(new Error(`${script}: ${(e as Error).message}`)); } });
+});
+/** The staged scenes and the matrix (docs/ENGINE_SEAMS.md): how many of their items fail. */
+async function staged(): Promise<number> {
+  const [seams, matrix] = await Promise.all([suite('../seams/suite.ts'), suite('../matrix/run.ts')]);
+  console.log(`seam scenes: ${seams.items} scenes: ${seams.items! - seams.uncovered! - seams.fail.length} hold (${seams.facts} facts), ${seams.uncovered} not covered (a record can't say the card yet), ${seams.fail.length} FAIL${seams.fail.length ? `: ${seams.fail.join(' ')}` : ''}`);
+  console.log(`matrix: ${matrix.total! - matrix.notApplicable!} cells: ${matrix.passing} hold, ${matrix.fail.length} FAIL${matrix.fail.length ? `: ${matrix.fail.slice(0, 12).join(' | ')}` : ''}`);
+  return seams.fail.length + matrix.fail.length;
 }
 
 async function main(): Promise<void> {
@@ -81,7 +97,8 @@ async function main(): Promise<void> {
     const parts = Array.from({ length: n }, (_, k) => JSON.parse(fs.readFileSync(path.join(tmp, `${k}.json`), 'utf8')) as Out);
     const o: Out = { results: parts.flatMap((p) => p.results), broken: Object.assign({}, ...parts.map((p) => p.broken)) as Out['broken'], idle: parts.flatMap((p) => p.idle), general: Object.assign({}, ...parts.map((p) => p.general)) as Out['general'] };
     if (opt('out')) fs.writeFileSync(opt('out')!, JSON.stringify(o));
-    process.exitCode = print(o) ? 1 : 0;
+    const off = print(o) + (only || opt('round') || opt('patch') || args.includes('--key-only') ? 0 : await staged());
+    process.exitCode = off ? 1 : 0;
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 }
 void main();

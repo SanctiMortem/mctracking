@@ -1,0 +1,194 @@
+[
+ {
+  "id": "R7a-001",
+  "verdict": "right",
+  "rule": "608.2g, 202.3, 608.2c",
+  "why": "Five lands paid for Spock. Three land names allow the free cast of a two-drop, which stays on the stack until the trigger is done, and the trigger draws nothing. On the attack the five-drop is over the limit, so it is drawn without a cast question. Opp ends at 37.",
+  "words": "When the revealed card is too expensive to cast, no line says why; the count of land names is never shown."
+ },
+ {
+  "id": "R7a-005",
+  "verdict": "right",
+  "rule": "118.7a, 601.2b, 603.6c",
+  "why": "Reduction is one, for the only shared card type; the Elf in hand was the sole legal exile and paid the cost; casting the big Elf drew nothing, the Snake drew one before resolving; the Elf came back when the creature died.",
+  "words": "The forced choices (graveyard card, Elf to exile) are made without a word beyond the log line."
+ },
+ {
+  "id": "R7a-009",
+  "verdict": "right",
+  "rule": "702.75a, 608.2g, 608.2h",
+  "why": "Land entered tapped, only You saw the card, power was 10 on resolution so the free cast was offered in beginning of combat. X was 4; 9+7+6+9 = 31 leaves Opp at 9."
+ },
+ {
+  "id": "R7a-013",
+  "verdict": "right",
+  "rule": "702.37e, 708.8, 603.12",
+  "why": "Face-down spell and permanent had the bare characteristics; turning up cost nothing and used no stack; the waiting trigger kept its target, giving a 3/3 trampling artifact Treefolk."
+ },
+ {
+  "id": "R7a-017",
+  "verdict": "right",
+  "rule": "118.9a, 118.7a, 603.6c",
+  "why": "Both ways to pay were listed, the five-colour cost was not reduced, the restricted mana was accepted for the Dragon, the second graveyard Dragon was refused and the dead one ended in exile through its gained trigger.",
+  "words": "\"(other, from the graveyard)\" does not name the alternative cost; \"exile this\" in the note is terse."
+ },
+ {
+  "id": "R7a-021",
+  "verdict": "by_hand",
+  "fault": "illegal cast from the library let through with a note",
+  "rule": "601.3, 609.4",
+  "why": "The flyer was rightly cast from the library for four on the other turn and the enchantment for one. The Captain has neither flash nor flying, so that cast is illegal; the engine let it through but with a note that it sees no permission and the players must check.",
+  "words": "The note could say plainly that no card in play allows it."
+ },
+ {
+  "id": "R7a-025",
+  "verdict": "right",
+  "rule": "702.185a, 603.2c, 609.4b",
+  "why": "One Treasure for the combined damage, one ping for it, the exile trigger showed the found card before the choice, the stolen card was refused in combat and castable with off-colour mana afterwards. 40-4-2 = 34. Warp exile and later recast behave.",
+  "words": "The trigger text shown when ordering puts it as revealing and then exiling, a little roundabout."
+ },
+ {
+  "id": "R7a-029",
+  "verdict": "right",
+  "rule": "614.16, 702.21a, 122.5",
+  "why": "Doubling applied to each placement (2, then 4), ward asked the caster and countered the spell, moving three took three off and put six on, and the combat trigger added two: Ancient 3/6, Elf 7/7."
+ },
+ {
+  "id": "R7a-033",
+  "verdict": "right",
+  "rule": "508.4, 510.4, 708.2",
+  "why": "Each Angel got its own attack choice, first-strike damage came apart, totals 28/35/36. The two cards came in as face-down 2/2 Cybermen under You, the land could not be turned up, the Machine could.",
+  "words": "The note that Cybership becomes a creature is repeated when the other Vehicle is crewed. \"You now controls\" is bad grammar. The refusal for the Island cites the manifest rule, though the card was not manifested."
+ },
+ {
+  "id": "R7a-037",
+  "verdict": "right",
+  "rule": "509.1b, 702.19b, 603.6a",
+  "why": "Both enters triggers happened, the power-1 Elf was refused against all three attackers, the power-2 Bear could block, and 4+2+3 trampled or unblocked leaves Opp at 31."
+ },
+ {
+  "id": "R7a-041",
+  "verdict": "right",
+  "rule": "903.9a, 122.2, 903.8",
+  "why": "Trample from the Insect, 2 commander damage, fourth counter, then the owner was asked about the command zone and the counters stayed. Recast for four and it is a 5/5 with trample.",
+  "words": "The command zone question comes before the log says the creature died."
+ },
+ {
+  "id": "R7a-045",
+  "verdict": "right",
+  "rule": "120.9, 603.2, 702.15b",
+  "why": "Drawing pumped the Sphinx before damage, 9 damage and 4 life gained, one Bird for one damage, the exiled Ox was castable by its owner for normal cost and that cast drew You a card before it resolved."
+ },
+ {
+  "id": "R7a-049",
+  "verdict": "right",
+  "rule": "708.9, 702.37b, 608.2h",
+  "why": "The dead face-down card came back and was turned up without cost or megamorph counter; both turned-up abilities triggered; the token got three counters; total power 8 gave no free cast and 11 did.",
+  "words": "When the power is too low the Bridge ability resolves with no line saying why nothing happened."
+ },
+ {
+  "id": "R7a-053",
+  "verdict": "right",
+  "rule": "702.11b, 717.2a, 702.19b",
+  "why": "The opposing hexproof creature was not offered while Your own was; one-sided damage killed the Bear; the Boots gave haste; the attack trigger made a 3/2 trampler; Dani at 35 and no end-step draw at level 2.",
+  "words": "Both target questions carry the same sentence, so only the list tells which target is being picked. Damage to creatures is not logged."
+ },
+ {
+  "id": "R7a-057",
+  "verdict": "right",
+  "rule": "118.12, 603.2, 701.21a",
+  "why": "Three separate triggers, each asking the drawing player with the consequence stated; one Treasure; it helped pay for the creature; the drain hit both opponents; own draws triggered nothing and Your card went to Your graveyard."
+ },
+ {
+  "id": "R7a-061",
+  "verdict": "right",
+  "rule": "608.2c, 119.4, 702.75a",
+  "why": "Only cards drawn this turn were offered, one kept for 4 life and one put back. Hideaway saw the right four and the extra land play worked.",
+  "words": "Paying is asked as the inverse question (which go on top), which gives the same choices."
+ },
+ {
+  "id": "R7a-065",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The delayed return is announced for any way of leaving the battlefield, but it only applies to dying or being exiled",
+  "rule": "701.66a, 702.19d, 510.4",
+  "why": "All numbers are right: 4 counters, then 5/5 with trample and double strike, 3 then 5 damage, Opp at 32. But the earthbend note tells the players the land returns whenever it leaves, which is false when it is bounced or shuffled away.",
+  "words": "\"if 4 is at least 4\" in the target question is odd wording.",
+  "unsure": true
+ },
+ {
+  "id": "R7a-069",
+  "verdict": "right",
+  "rule": "614.16, 122.6, 702.184a",
+  "why": "Token doubling hit Soldiers and Treasures but not counters; loyalty 6; life 43 and 37; fresh Soldiers could be tapped for station; 5+3+3 = 11 counters and the 12+ ability was refused."
+ },
+ {
+  "id": "R7a-073",
+  "verdict": "right",
+  "rule": "305.2a, 614.12a, 603.10a, 608.2g",
+  "why": "Exactly 10 power gave the choice of face; the land face used the land play and entered untapped for 3 life; the hand land was refused; the dead creature searched for up to two basics, untapped, using its last power.",
+  "words": "Both rule numbers beside the face choice are off: one is about face-down double-faced cards, the other about adventures."
+ },
+ {
+  "id": "R7a-077",
+  "verdict": "right",
+  "rule": "614.16, 702.2b, 603.2",
+  "why": "Deathtouch counters were not doubled, the toughness-6 blocker died to 4, the commander dealt 1 and got two counters, and only the legendary hit drew a card."
+ },
+ {
+  "id": "R7a-081",
+  "verdict": "right",
+  "rule": "601.2h, 113.7a, 603.4, 704.5g",
+  "why": "The counter was a cost so the source could be destroyed, yet its ability dealt 7 to each target; the land trigger worked with its source tapped, asked on resolution, and 7+3 killed the 9/9.",
+  "words": "Damage dealt to a creature is not logged, only life changes."
+ },
+ {
+  "id": "R7a-085",
+  "verdict": "right",
+  "rule": "615.1, 615.5, 603.2c",
+  "why": "Five damage to You was prevented and became five tokens; the blocker and the Bear dealt their damage to each other; one draw for the group of tokens."
+ },
+ {
+  "id": "R7a-089",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The delayed return is announced for any way of leaving the battlefield, but it only applies to dying or being exiled",
+  "rule": "701.66a, 614.16, 305.2a, 400.7",
+  "why": "Four counters, haste attack, extra land, return as a plain tapped land out of combat, last land refused: all right. But the earthbend note says the land returns whenever it leaves the battlefield, which is false for bounce or library.",
+  "unsure": true
+ },
+ {
+  "id": "R7a-093",
+  "verdict": "right",
+  "rule": "608.2h, 611.2c, 603.4",
+  "why": "The boost was fixed to three creatures at +3, the flashed-in Wolf counted for the draw and gave its lord bonus, everyone got one counter; 10+9+5 leaves Opp at 16 and no token came at end step."
+ },
+ {
+  "id": "R7a-097",
+  "verdict": "right",
+  "rule": "708.2, 613.4a, 302.6, 604.2",
+  "why": "Land count moved 8, 7, 8; the returned cards are face-down Forests only, the first tapped for green at once; with Ashaya gone the Gardener is no longer a land and You have seven lands. Asked both times."
+ },
+ {
+  "id": "R7a-101",
+  "verdict": "right",
+  "rule": "305.7, 611.3a, 601.2g, 722.2",
+  "why": "Every land gained the Swamp type and black mana, on both sides, and lost it when the source was sacrificed; that land paid mana and was then sacrificed; two cards, one more land, no life loss at two counters."
+ },
+ {
+  "id": "R7a-105",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The delayed return is announced for any way of leaving the battlefield, but it only applies to dying or being exiled",
+  "rule": "701.66a, 305.2, 603.12, 702.19b",
+  "why": "The play is right: counters 4 and 5 each made a follow-up, the Mountain was allowed and the Swamp refused, a 4/4 trampler put Opp at 38. But the earthbend note, shown when the land was earthbent before the play, says it returns whenever it leaves the battlefield, which is false for bounce or library.",
+  "unsure": true
+ },
+ {
+  "id": "R7a-109",
+  "verdict": "right",
+  "rule": "702.12b, 704.5n, 611.3a",
+  "why": "The Coat came at instant speed, attached by its trigger and saved the Angel; she saved the Dragon and not the Ox; after the bounce the Coat stayed unattached and the Dragon could be destroyed.",
+  "words": "Nothing is logged when the Coat becomes unattached."
+ }
+]

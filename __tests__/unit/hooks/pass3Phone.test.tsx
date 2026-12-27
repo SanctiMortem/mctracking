@@ -94,6 +94,8 @@ describe('mana kept apart from the pool', () => {
     t.nextTurn();
     const bear = toHand(t, HYBRID.name);
     expect(t.tapFor(prism)).toBe(true);
+    const q = t.r().snap.private['0']?.question as { kind: string; options: string[] }; // Its colour is chosen as it is made (106.1b).
+    act(() => { t.r().act({ kind: 'answer', seat: 0, answer: q.options.indexOf('{B}') }); });
     act(() => action(t, bear, 'Cast').onPress());
     expect(t.r().payAsk).toMatchObject({ total: 1, tied: [{ pays: 'yes', used: 1 }] });
     const sheet = render(<PaySheet state={t.g().state} rules={t.r()} />);

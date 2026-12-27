@@ -1,0 +1,14 @@
+[
+ {"id": "R11-001", "facts": [
+  {"what":"One card is exiled from each of the four libraries, each to its owner's exile","rule":"406.2, 400.3","checks":[{"player":0,"exile":1,"at":"trigger resolved"},{"player":1,"exile":1,"at":"trigger resolved"},{"player":2,"exile":0,"at":"spell resolved"},{"player":3,"exile":1,"at":"trigger resolved"},{"card":"Forest","of":1,"in":"exile","at":"trigger resolved"},{"card":"Swamp","of":3,"in":"exile","at":"trigger resolved"}]},
+  {"what":"You alone are asked, and only the cards that can be cast are offered: Sol Ring and Lab Bear, no land","rule":"608.2g, 305.9","checks":[{"asked":0,"text":"cast any of them","kind":"choose_objects","n":1,"offers":["Sol Ring","Lab Bear"],"not":["Forest","Swamp"]},{"asked":1,"text":"cast any","n":0},{"asked":2,"text":"cast any","n":0},{"asked":3,"text":"cast any","n":0}]},
+  {"what":"The lands nobody can cast are told to you with their owners: Forest is Opp's, Swamp is Dani's","rule":"406.3, 608.2c","checks":[{"line":"by player:.*Opp exiled: Forest"},{"line":"by player:.*Dani exiled: Swamp"}]},
+  {"what":"Lab Bear enters under your control; the others stay exiled","rule":"601.2a, 608.3a","checks":[{"card":"Lab Bear","of":0,"in":"battlefield","at":"spell resolved"},{"card":"Sol Ring","of":0,"in":"exile","at":"spell resolved"},{"card":"Forest","of":1,"in":"exile","at":"spell resolved"}]}
+ ]},
+ {"id": "R11-002", "facts": [
+  {"what":"Each player's cards are exiled up to and with their first nonland card: 1, 2, 1 and 3","rule":"406.2, 608.2c","checks":[{"player":0,"exile":1,"at":"trigger resolved"},{"player":1,"exile":2,"at":"trigger resolved"},{"player":2,"exile":1,"at":"trigger resolved"},{"player":3,"exile":2,"at":"spell resolved"}]},
+  {"what":"You are asked once, and offered the four nonland cards","rule":"608.2g","checks":[{"asked":0,"text":"cast any of them","kind":"choose_objects","n":1,"offers":["Sol Ring","Lightning Bolt","Lab Bear","Llanowar Elves"],"not":["Forest","Swamp","Island"]}]},
+  {"what":"The lands are told to you with their owners: Forest is Opp's, Swamp and Island are Dani's","rule":"406.3, 608.2c","checks":[{"line":"by player:.*Opp exiled: Forest"},{"line":"by player:.*Dani exiled: Swamp, Island"}]},
+  {"what":"Llanowar Elves enters under your control; Dani's lands stay exiled","rule":"601.2a, 608.3a","checks":[{"card":"Llanowar Elves","of":0,"in":"battlefield","at":"spell resolved"},{"card":"Swamp","of":3,"in":"exile","at":"spell resolved"},{"card":"Island","of":3,"in":"exile","at":"spell resolved"}]}
+ ]}
+]

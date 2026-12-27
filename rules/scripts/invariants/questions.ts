@@ -23,7 +23,7 @@ export function offered(q: Question): Answer[] {
     }
     case 'choose_option': return [...new Set([0, q.options.length - 1, Math.floor(q.options.length / 2)])];
     case 'search': return q.total || q.distinct || !q.among.length ? [plain] : [plain, q.among.slice(0, 1), q.among.slice(-1), ...(q.min ? [] : [[]])].filter((a) => !q.min || (a as string[]).length >= q.min);
-    case 'number': return q.max !== undefined ? [plain, 0, q.max] : [plain];
+    case 'number': return q.max !== undefined ? [plain, q.min ?? 0, q.max] : [plain];
     case 'order_items': return [q.items.map((i) => i.id), q.items.map((i) => i.id).reverse()];
     case 'dig': { const take = (x: string[]) => ({ top: x, away: q.cards.filter((c) => !x.includes(c)) }); return [plain, take(q.fit.slice(0, Math.min(q.max, q.fit.length))), take(q.fit.slice(q.fit.length - q.min))]; }
     case 'order_library': return [{ top: q.cards, away: [] }, { top: [], away: q.cards }];
@@ -49,7 +49,7 @@ export const questionTruth: Check = {
     const p = s.now?.pending, q = p && s.now!.private[String(p.seat)]?.question;
     if (!p || !q || s.now!.stuck) return;
     const head = `"${q.text}"`;
-    if ('min' in q && 'max' in q && q.min !== undefined && q.max < q.min) say('limits that cross', `${head}: ${q.min} to ${q.max}`);
+    if ('min' in q && 'max' in q && q.min !== undefined && q.max !== undefined && q.max < q.min) say('limits that cross', `${head}: ${q.min} to ${q.max}`);
     if (q.kind === 'choose_objects') {
       if (new Set(q.among).size !== q.among.length) say('the same thing offered twice', head);
       if (q.among.length < q.min) say('fewer choices than must be chosen', `${head}: ${q.among.length} for ${q.min}`);

@@ -20,6 +20,7 @@ import { attackedSeat, isBattle } from './battles';
 import { toxicValue } from './keywordAbilities';
 import { publicName } from '@/game/faceDown';
 import { objInfo } from './objects';
+import { controlledBy } from './payment';
 import type { SeatId, TableEvent } from '@/game/types';
 import { commanderKey } from '../sba/commander';
 import { GOLDFISH, type CombatState, type OverlayEvent } from '../state/overlay';
@@ -31,6 +32,8 @@ import { evalAmount } from './conditions';
 import type { Amount } from '../behaviour/types';
 import { modifyDamage, numberedShields, type ReplaceCtx } from './replace';
 import { shieldEvents } from './shields';
+import { shieldCounters } from './shieldCounters';
+import { damageLifeFloor, lifeOffWithFloor } from './restrictions';
 import { askKey, type Ask } from '../stack/ask';
 import { specWords } from '../stack/words';
 import { excessDamage, lifelinkGain } from './excess';
@@ -705,7 +708,7 @@ export function blockersLeftOut(view: EngineView, behaviourOf: BehaviourOf, defe
   const ctx = ctxOf(view, behaviourOf, chars);
   const able = ableBlockers(ctx, combat, [defender], []);
   const ats = combat.attackers.filter((a) => defendingSeat(ctx, a) === defender);
-  for (const iid of view.table.players[defender]?.zones.battlefield ?? []) {
+  for (const iid of controlledBy(view.table, defender)) {
     const c = ctx.chars(iid);
     if (!c || !isCreature(c) || c.tapped || able.has(iid) || !ats.length) continue;
     const why = pairProblem(ctx, combat, iid, ats[0].iid, []);
@@ -1221,7 +1224,7 @@ export function combatDamage(
   out.warnings.push(...plan.warnings);
   if (plan.problems.length) { out.problems.push(...plan.problems); return out; }
   const inCombat = [...combat.attackers.map((a) => a.iid), ...Object.keys(combat.blockers)];
-  const replace: ReplaceCtx = { view, behaviourOf, notes: out.warnings, overlayOut: [], used: [], ...(opts.choose ? { choose: opts.choose } : {}) };
+  const replace: ReplaceCtx = { view, behaviourOf, notes: out.warnings, overlayOut: [], used: [], shieldCounters: shieldCounters(out.tableEvents, 0, (iid) => view.table.cards[iid]?.counters.shield ?? 0), ...(opts.choose ? { choose: opts.choose } : {}) };
   const caps = shieldSplits(view, plan.lines, ctx, replace);
   // What each line really deals, after what changes or prevents it (120.4b): what the phones read once it is done.
   const amounts = plan.lines.map((h, i) => {
@@ -1315,7 +1318,12 @@ export function dealDamage(
   const infect = has(source, 'infect'), wither = has(source, 'wither');
   if ('seat' in to) {
     if (infect) out.tableEvents.push({ type: 'poison', seat: to.seat, delta: amount, by: source.controller }); // 702.90b
-    else out.tableEvents.push({ type: 'life', seat: to.seat, delta: -amount });
+    else {
+      // "Damage that would reduce your life total to less than 1 reduces it to 1 instead": of the total the damage dealt with it left.
+      const floor = ctx?.replace ? damageLifeFloor(view, ctx.replace.behaviourOf, to.seat) : null;
+      const off = floor === null ? amount : lifeOffWithFloor((table.players[to.seat]?.life ?? 0) + out.tableEvents.reduce((n, x) => n + (x.type === 'life' && x.seat === to.seat ? x.delta : 0), 0), amount, floor);
+      if (off) out.tableEvents.push({ type: 'life', seat: to.seat, delta: -off });
+    }
     // 702.164c: combat damage to a player from a creature with toxic also gives that many poison counters.
     const toxic = combat ? toxicValue(table, source) : 0;
     if (toxic) out.tableEvents.push({ type: 'poison', seat: to.seat, delta: toxic, by: source.controller });

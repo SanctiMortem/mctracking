@@ -19,7 +19,7 @@ export interface LabCard { def: CardDef; behaviour: CardBehaviour | null }
 
 const COLOR_OF: Record<string, string> = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
 const LAND_TYPES = new Set(['Plains', 'Island', 'Swamp', 'Mountain', 'Forest', 'Gate', 'Desert', 'Cave', 'Lair', 'Locus', 'Mine', 'Power-Plant', 'Sphere', 'Tower', 'Town', 'Urza’s', "Urza's", 'Planet', 'Lesson']);
-const ARTIFACT_TYPES = new Set(['Equipment', 'Vehicle', 'Spacecraft', 'Treasure', 'Food', 'Clue', 'Blood', 'Map', 'Gold', 'Fortification', 'Contraption', 'Powerstone', 'Junk', 'Lander', 'Mutagen', 'Vibranium', 'Heartwood', 'Infinity', 'Stone']);
+const ARTIFACT_TYPES = new Set(['Equipment', 'Vehicle', 'Spacecraft', 'Treasure', 'Food', 'Clue', 'Blood', 'Map', 'Gold', 'Fortification', 'Contraption', 'Powerstone', 'Junk', 'Lander', 'Mutagen', 'Vibranium', 'Heartwood', 'Incubator', 'Infinity', 'Stone']);
 const ENCHANTMENT_TYPES = new Set(['Aura', 'Saga', 'Class', 'Case', 'Room', 'Role', 'Shrine', 'Shard', 'Curse', 'Background', 'Rune', 'Cartouche']);
 
 /** Everything the record names that an object can be: subtypes, colours, exact names, keywords, counters. */
@@ -43,7 +43,7 @@ export function mentions(b: CardBehaviour | null): { creature: string[]; land: s
   const types = new Set(CREATURE_TYPES);
   return {
     creature: all.filter((s) => types.has(s)), land: all.filter((s) => LAND_TYPES.has(s)), artifact: all.filter((s) => ARTIFACT_TYPES.has(s)), enchantment: all.filter((s) => ENCHANTMENT_TYPES.has(s)),
-    colors: [...colors].flatMap((c) => (COLOR_OF[c] ? [COLOR_OF[c]] : [])), names: [...names], keywords: [...keywords], counters: [...counters],
+    colors: [...new Set([...[...colors].flatMap((c) => (COLOR_OF[c] ? [COLOR_OF[c]] : [])), ...(colors.has('multicolored') ? ['R', 'G'] : [])])], names: [...names], keywords: [...keywords], counters: [...counters],
   };
 }
 
@@ -134,6 +134,8 @@ export function kinFor(b: CardBehaviour | null): Kit {
     { def: made('Lab Bolt', 'Instant', { manaCost: '{R}', manaValue: 1, colors: ['R'] }), behaviour: behaviour('Lab Bolt', [{ kind: 'spell', effects: [{ kind: 'damage', to: 'any_target', amount: 1 }] } as Ability]) },
     { def: made('Lab Growth', 'Instant', { manaCost: '{G}', manaValue: 1, colors: ['G'] }), behaviour: behaviour('Lab Growth', [{ kind: 'spell', effects: BUTTONS.grow } as Ability]) },
     { def: made('Lab Rite', 'Sorcery', { manaCost: '{1}{B}', manaValue: 2, colors: ['B'] }), behaviour: behaviour('Lab Rite', [{ kind: 'spell', effects: BUTTONS.draw } as Ability]) },
+    // A modal spell: a dilemma for whoever casts it (700.17).
+    { def: made('Lab Fork', 'Sorcery', { manaCost: '{1}', manaValue: 1 }), behaviour: behaviour('Lab Fork', [{ kind: 'spell', effects: [{ kind: 'choose_modes', min: 1, max: 1, modes: [BUTTONS.gain, BUTTONS.scry] }] } as Ability]) },
     { def: made('Lab Epic', 'Legendary Sorcery', { manaCost: '{5}{U}{B}', manaValue: 7, colors: ['U', 'B'] }), behaviour: behaviour('Lab Epic', [{ kind: 'spell', effects: BUTTONS.draw } as Ability]) },
     { def: made('Lab Crank', 'Creature — Construct', { power: '1', toughness: '1', manaCost: '{0}', manaValue: 0 }), behaviour: behaviour('Lab Crank', [{ kind: 'keyword', name: 'cycling', param: '{1}' } as Ability]) },
     { def: made('Lab Field', `Land${m.land.length ? ` — ${m.land.join(' ')}` : ''}`), behaviour: behaviour('Lab Field', [{ kind: 'activated', costs: [{ kind: 'tap' }], effects: [{ kind: 'add_mana', produces: ['{C}'] }], isManaAbility: true } as unknown as Ability]) },
@@ -146,6 +148,6 @@ export function kinFor(b: CardBehaviour | null): Kit {
     board: ['Lab Console', 'Lab Kin', 'Lab Cousin', 'Lab Cousin', 'Lab Bear', 'Lab Elf', 'Lab Bird', 'Lab Wall', 'Lab Golem', 'Lab Relic', 'Lab Rune', 'Lab Blade', 'Lab Cloak', 'Lab Sage', 'Lab Field', 'Lab Skiff', ...m.names, ...lands, ...lands],
     hand: ['Lab Cousin', 'Lab Bear', 'Lab Bolt', 'Lab Rite', 'Lab Growth', 'Lab Relic', 'Lab Rune', 'Lab Crank', 'Lab Field', 'Forest', 'Lab Mask', 'Lab Blaze'],
     graveyard: ['Lab Echo', 'Lab Squire', 'Lab Cousin', 'Lab Bear', 'Lab Mythic', 'Lab Bolt', 'Lab Rite', 'Lab Relic', 'Lab Rune', 'Lab Skiff', 'Forest', 'Lab Field', 'Lab Sage', 'Island'],
-    library: [...m.land.filter((l) => lands.includes(l)).flatMap((l) => Array.from({ length: 8 }, () => l)), 'Lab Wall', 'Lab Bear', 'Forest', 'Lab Bolt', 'Lab Cousin', 'Lab Relic', 'Island', 'Lab Epic', 'Lab Rune', 'Lab Rite', 'Lab Field', 'Lab Mythic', 'Lab Blade', 'Lab Cloak', 'Lab Skiff', 'Swamp', 'Lab Sage', 'Lab Bird', 'Plains', 'Lab Cousin', 'Mountain', ...m.names, 'Lab Elf', 'Forest', 'Lab Golem', 'Lab Bear', 'Lab Rite', 'Lab Bolt', 'Lab Cousin', 'Forest', 'Lab Relic', 'Island', 'Swamp', 'Lab Bear', 'Plains', 'Mountain', 'Forest'],
+    library: [...m.land.filter((l) => lands.includes(l)).flatMap((l) => Array.from({ length: 8 }, () => l)), 'Lab Wall', 'Lab Bear', 'Forest', 'Lab Bolt', 'Lab Cousin', 'Lab Relic', 'Island', 'Lab Epic', 'Lab Rune', 'Lab Rite', 'Lab Field', 'Lab Mythic', 'Lab Blade', 'Lab Cloak', 'Lab Skiff', 'Swamp', 'Lab Sage', 'Lab Bird', 'Plains', 'Lab Cousin', 'Mountain', ...m.names, 'Lab Elf', 'Forest', 'Lab Golem', 'Lab Bear', 'Lab Rite', 'Lab Bolt', 'Lab Cousin', 'Forest', 'Lab Relic', 'Island', 'Swamp', 'Lab Bear', 'Plains', 'Mountain', 'Forest', 'Lab Fork'],
   };
 }

@@ -14,7 +14,7 @@
  */
 import type { SeatId, TableState } from '@/game';
 import type { StaticEffect } from '@/rules/behaviour/types';
-import { modesUsedThisTurn, type Continuous, type MayPlay, type PlayerEffect, type RulesOverlay } from '@/rules/state/overlay';
+import { modesEver, modesUsedThisTurn, type Continuous, type MayPlay, type PlayerEffect, type RulesOverlay } from '@/rules/state/overlay';
 
 import { evalAmount } from '@/rules/engine/conditions';
 import { roomOf } from '@/rules/engine/designations';
@@ -109,6 +109,7 @@ function standingRules(state: TableState, seat: SeatId, behaviourOf: BehaviourOf
       const e = s.effect;
       const src = ruleSource(view, s);
       if (e.kind === 'grant_player' && whoCoversSeat(e.who, seat, s.controller)) say('kw', '🛡', e.keywords.map(title).join(', '), src, s.sourceIid);
+      else if (e.kind === 'damage_life_floor' && whoCoversSeat(e.who, seat, s.controller)) say('floor', '🛡', tw('sp.lifeFloor', { n: e.floor }), src, s.sourceIid);
       else if (e.kind === 'skip' && whoCoversSeat(e.who, seat, s.controller)) say('skip', '⏭', tw('sp.skipsAlways', { what: twHas(`st.skip.${e.step}`) ? tw(`st.skip.${e.step}`) : e.step }), src, s.sourceIid);
       else if (e.kind === 'cant' && e.action === 'attack_you' && s.controller === seat) {
         const when = duringWords(state, e.during, s.controller);
@@ -197,7 +198,7 @@ export function playerBadges(state: TableState, seat: SeatId, behaviourOf?: Beha
   }
   const turns = (o.extraTurns ?? []).filter((s) => s === seat).length;
   if (turns) out.push({ key: 'turns', chip: `↻ ${turns}`, line: twn('st.extraTurns', turns) + givenBy((o.extraTurns ?? []).map((s, k) => (s === seat ? o.extraTurnFrom?.[k] : null))) });
-  const combats = state.activeSeat === seat ? (o.extraCombats ?? 0) + (o.extraCombatsAfterMain ?? 0) : 0;
+  const combats = state.activeSeat === seat ? o.extraCombats ?? 0 : 0;
   if (combats) out.push({ key: 'combats', chip: `⚔ +${combats}`, line: twn('st.extraCombats', combats) + givenBy(o.extraCombatFrom ?? []) });
   // "Only land creatures can attack during that combat phase": now, or in the one to come.
   if (state.activeSeat === seat) for (const [k, r] of [...(o.combatOnly ? [['sp.onlyAttack', o.combatOnly] as const] : []), ...(o.extraCombatOnly ?? []).flatMap((x) => (x ? [['sp.onlyAttackNext', x] as const] : []))].entries()) {
@@ -222,7 +223,7 @@ export function preventWords(state: TableState, e: Extract<Continuous, { kind: '
 }
 
 /** Keys of `CardInstance.chosen` that are the engine's own notes, each shown its own way (not "chosen …"). */
-const NOTE_KEYS = new Set(['level', 'suspected', 'saddled', 'exerted', 'exertedBy', 'exiledWith', 'createdWith', 'option', 'player', 'opponent', 'players', 'bestowed', 'foretoldTurn', 'castBy', 'prepared', 'renowned', 'protector', 'solved', 'harnessed', 'ringBearer']);
+const NOTE_KEYS = new Set(['suspend', 'level', 'suspected', 'saddled', 'exerted', 'exertedBy', 'exiledWith', 'createdWith', 'makerLeft', 'option', 'player', 'opponent', 'players', 'bestowed', 'foretoldTurn', 'castBy', 'prepared', 'preparedBy', 'renowned', 'protector', 'solved', 'harnessed', 'ringBearer', 'unattached']);
 /** Engine notes written with a number in the key: a Room's doors (709.5), power-up and exhaust abilities used (702.177a). */
 const NOTE_PATTERNS = [/^door\d$/, /^powerup:\d+:\d+$/, /^exhaust:\d+:\d+$/];
 /** The player's own choices "as it enters" / "choose a …" (607.2d), shown as "chosen …". */
@@ -237,6 +238,7 @@ export function chosenSubtitle(state: TableState, card: { chosen?: Record<string
     if (k === 'players') return tw('st.sub.chose', { v: v.split(',').map(player).join(` ${tw('st.sub.and')} `) });
     if (k === 'prepared') return v === '1' ? tw('st.sub.prepared') : '';
     if (k === 'bestowed') return v === '1' ? tw('st.sub.bestowed') : '';
+    if (k === 'unattached') return '';
     if (k === 'renowned' || k === 'solved' || k === 'harnessed' || k === 'ringBearer') return v ? tw(`st.sub.${k}`) : '';
     // (A colour or a card type in the app's language, in small letters inside the sentence; the rest are names.)
     if (k === 'color' || k === 'card_type') return tw('st.sub.chose', { v: choiceValue(k, v).toLowerCase() });
@@ -269,6 +271,7 @@ export function permanentStatus(state: TableState, iid: string, viewer: SeatId =
   const doors = onField && !card.faceDown && layoutOf(def) === 'room' ? halvesOf(def) : null;
   for (const [k, v] of Object.entries(card.chosen ?? {})) {
     if (/^door\d$/.test(k)) { if (!doors) out.push({ name: tw('status.unlocked', { name: `${tw('status.door')} ${Number(k.slice(4)) + 1}` }), source: tw('status.unlockedHint') }); continue; }
+    if (k === 'makerLeft') continue; // (the engine's own: which object made this token)
     if (k === 'level') out.push({ name: tw('st.level', { n: v }), source: tw('st.levelHint') });
     else if (k === 'ringBearer') { if (v) out.push({ name: tw('st.ringBearer'), source: tw('st.ringLevel.1') }); }
     else if (k === 'suspected') out.push({ name: tw('st.suspected'), source: tw('st.suspectedHint') });
@@ -302,6 +305,8 @@ export function permanentStatus(state: TableState, iid: string, viewer: SeatId =
   }
   // "Choose one that hasn't been chosen this turn" (Galadriel): the modes this permanent already used this turn.
   if (onField) for (const u of modesUsedThisTurn(o, state.turn, iid)) if (u.words.length) out.push({ name: tw('status.modesUsed', { modes: u.words.map((w) => w.replace(/\.$/, '')).join(' · ') }), source: tw('status.modesUsedHint'), until: untilWords('end_of_turn') });
+  // "Choose one that hasn't been chosen": gone for as long as it stays the same permanent.
+  if (onField) for (const u of Object.values(modesEver(o, iid))) if (u.words.length) out.push({ name: tw('status.modesEver', { modes: u.words.map((w) => w.replace(/\.$/, '')).join(' · ') }), source: tw('status.modesEverHint') });
   doors?.forEach((h, door) => {
     const open = card.chosen?.[`door${door}`] === '1';
     out.push(open ? { name: tw('status.unlocked', { name: h.name }), source: tw('status.unlockedHint') } : { name: tw('status.locked', { name: h.name }), source: h.manaCost ? tw('status.lockedHint', { cost: h.manaCost }) : tw('status.lockedHintFree') });

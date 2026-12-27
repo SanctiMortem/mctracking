@@ -108,7 +108,7 @@ describe('PC-02: "sacrifice any number of …" / "up to N …" lets the player c
     g.act({ kind: 'cast', seat: 0, iid: g.hand('Shift'), pay: { self: true } });
     settle(g, sacrificing(g, 2));
     const sac = asked.find((q) => q.kind === 'choose_objects');
-    expect(sac && sac.kind === 'choose_objects' ? [sac.min, sac.max, sac.text] : null).toEqual([0, 4, 'Gabo: Shift — sacrifice any number of lands']);
+    expect(sac && sac.kind === 'choose_objects' ? [sac.min, sac.max, sac.text] : null).toEqual([0, 4, 'Gabo: Shift — sacrifice any number of lands. Then: search your library for up to X land cards and put them onto the battlefield tapped, where X is the number of permanents sacrificed this way.']);
     const search = asked.find((q) => q.kind === 'search');
     expect(search && search.kind === 'search' ? search.max : null).toBe(2);
     expect(names(g, 'graveyard').filter((n) => n === 'Forest')).toHaveLength(2);

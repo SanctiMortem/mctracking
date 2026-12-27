@@ -1,0 +1,164 @@
+[
+ {
+  "id": "R7c-024",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The earthbend note says the land comes back whenever it leaves the battlefield; it only does so when it dies or is exiled.",
+  "rule": "701.66a, 702.37b, 509.1b",
+  "why": "Den Protector turns up as a 3/2, gets Badgermole back; a power 2 blocker is refused and a power 3 one allowed; trample from the counters gives 3 + 1 damage, Opp at 36. The board is right, but the note on the table states a wider return condition than the rule gives: a land bounced to hand or library would not come back."
+ },
+ {
+  "id": "R7b-188",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The earthbend note says the land comes back whenever it leaves the battlefield; it only does so when it dies or is exiled.",
+  "rule": "701.66a, 702.11b, 702.19b",
+  "why": "The Forest can't be targeted by Opp while Kyoshi is there, 2 tramples over, Swords gives 5 life, then the Forest loses hexproof, is exiled and returns tapped as a plain land: 45 and 38. The board is right, but the note on the table states a wider return condition than the rule gives: a land bounced to hand or library would not come back."
+ },
+ {
+  "id": "R7a-139",
+  "verdict": "by_hand",
+  "rule": "106.6a, 118.3, 611.2b",
+  "why": "The blighted land makes only colorless mana, which can't pay for Swan Song; the engine let the cast through with a note to pay by hand. The rest is right: Vault gives two colorless, Roil resolves, Swords gives 4 life, and the land stays blighted after Ultima is gone."
+ },
+ {
+  "id": "R7b-125",
+  "verdict": "right",
+  "rule": "714.2b, 603.10a, 613.1f",
+  "why": "The second chapter destroys the Dragon, Bahamut deals 9, Vitality and the Ox trade, Vitality returns as an enchantment only, still gives creatures the mana ability and has none itself.",
+  "words": "No colour question is visible when Lab Bear is tapped for any colour; green, the colour the play names, came out, so I take it as sent along with the activation.",
+  "unsure": true
+ },
+ {
+  "id": "R7b-068",
+  "verdict": "right",
+  "rule": "605.1a, 603.3, 702.2c, 702.19b",
+  "why": "The counter trigger makes no mana, so it uses the stack; one counter for one mana. With deathtouch 1 on the Ox is lethal and 4 go through, counted as commander damage.",
+  "words": "No colour question is visible for Harbinger's mana; the wanted green came out."
+ },
+ {
+  "id": "R7b-196",
+  "verdict": "right",
+  "rule": "603.3b, 603.3d, 608.2c",
+  "why": "All three triggers happen in the chosen order; Cara picks the sacrifice, loses her card and 3 life; you gain 3 twice and draw twice; Terror deals 6. Totals 46, 34, 37.",
+  "words": "The Archon's opponent is asked before the ordering and Terror's target after it; harmless."
+ },
+ {
+  "id": "R7b-173",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The earthbend note says the land comes back whenever it leaves the battlefield; it only does so when it dies or is exiled.",
+  "rule": "701.66a, 614.1, 616.1",
+  "why": "Three land entries give three experience counters, the attack trigger puts two counters on the new Forest, it dies and comes back untapped because of Spelunking; Toph deals 2. The board is right, but the note on the table states a wider return condition than the rule gives: a land bounced to hand or library would not come back."
+ },
+ {
+  "id": "R7c-032",
+  "verdict": "right",
+  "rule": "603.3b, 608.2h, 702.19b",
+  "why": "One Elf means one counter each, three Wolves mean three cards; Wargling's trigger gives trample to all; 6 + 1 + 4 damage leaves Opp at 29 and the Ox dies.",
+  "words": "The ordering line for Voja leaves out that the counters are counted by Elves."
+ },
+ {
+  "id": "R7c-113",
+  "verdict": "right",
+  "rule": "305.6, 305.7, 708.2a, 603.3",
+  "why": "Every land is also a Forest and taps for green; the Clue's sacrifice trigger resolves above the draw; the Ox returns as a face-down Forest land, which is a land entering, so a second Clue comes; it taps for green."
+ },
+ {
+  "id": "R7c-102",
+  "verdict": "right",
+  "rule": "603.3c, 608.2h, 611.2c",
+  "why": "The mode is chosen as the trigger goes on the stack; Craterhoof counts creatures on resolution, so two after the kill; 5 + 7 damage leaves 28; the fetched Plains enters tapped and makes a fresh 2/2.",
+  "words": "The vigilance note names Cat Beast once although two got it."
+ },
+ {
+  "id": "R7a-203",
+  "verdict": "right",
+  "rule": "101.4, 701.21a, 603.10a",
+  "why": "Players choose in turn order with earlier answers shown, an artifact creature is offered for both kinds, single options are kept automatically, the rest go at the same time and the Wellspring draws a card."
+ },
+ {
+  "id": "R7a-081",
+  "verdict": "right",
+  "rule": "122.1b, 113.7a, 608.2h, 603.4",
+  "why": "The counter is a cost, so the ability survives Myojin's death and deals 7 to each of three targets; Valakut sees seven other Mountains and its 3 finish Kozilek at 10 damage.",
+  "words": "Damage to Kozilek is not logged."
+ },
+ {
+  "id": "R7a-170",
+  "verdict": "right",
+  "rule": "115.7a, 603.2",
+  "why": "The Elf's death gives a Treasure which helps pay; the only other legal target is the Ox, chosen by you on resolution; the Ox dies, Plunderer lives, no further Treasure."
+ },
+ {
+  "id": "R7b-163",
+  "verdict": "right",
+  "rule": "603.3b, 702.189a, 115.7a, 506.4",
+  "why": "Ascension triggers off another trigger, so it goes above by rule without an ordering choice; fourth counter, copy, two red mana that last through combat; the Bolt is turned to Opp; the sacrificed attacker deals and takes nothing. 35 and 37.",
+  "words": "Redirect Lightning's life is paid before its target is asked; harmless here with one possible target. The token's ability is labelled in lower case."
+ },
+ {
+  "id": "R7b-174",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The refusal says the face-down Lab Dragon isn't a creature card; it is one.",
+  "rule": "708.7, 701.40b",
+  "why": "Two triggers for the two nontoken creatures, both return as Forest lands and tap for green, Yedora goes to the command zone. Refusing to turn one face up is right, because nothing gives that permission, but the stated reason is untrue: the card is a creature card, it simply was not manifested."
+ },
+ {
+  "id": "R7b-058",
+  "verdict": "right",
+  "rule": "301.7, 205.1b, 508.1f, 510.2, 514.2",
+  "why": "Bankbuster has haste and is a creature, the spell animates both Vehicles, the only Dwarf gets the Equipment, tapping her makes one Treasure; 4 + 3 + 3 damage, 3 life from lifelink; the Vehicles stop being creatures at cleanup.",
+  "words": "The Equipment question says 'the one chosen before' though nobody was shown a choice; it should name Magda. 'Untapped everything' at Opp's turn means only Opp's permanents."
+ },
+ {
+  "id": "R7a-025",
+  "verdict": "right",
+  "rule": "702.185a, 603.2c, 609.4b",
+  "why": "4 combat damage, one Treasure, a ping for the token and one for Sythis: 34. The nonland card can be cast only in a main phase with any mana, the exiled land not at all; Ardent is exiled at the end step and castable on a later turn.",
+  "words": "The Widow's cards are described as revealed and then exiled; the card exiles them directly."
+ },
+ {
+  "id": "R7a-023",
+  "verdict": "right",
+  "rule": "616.1e, 702.62a, 702.62b",
+  "why": "The Cave gives 4 life and enters untapped; you decide which effect applies last to the Thicket; Gargadon is suspended with ten counters, two sacrifices bring it to eight; the Mountain is the land drop.",
+  "words": "The suspend note is shown a second time at the first sacrifice."
+ },
+ {
+  "id": "R7c-085",
+  "verdict": "right",
+  "rule": "702.37c, 603.2d, 113.7a",
+  "why": "The face-down spell costs nothing, turning it up triggers twice with separate targets; the triggers don't need their source, so both artifacts are destroyed after the sacrifice; 41 life."
+ },
+ {
+  "id": "R7b-135",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The earthbend note says the land comes back whenever it leaves the battlefield; it only does so when it dies or is exiled.",
+  "rule": "701.66a, 702.12b, 603.7",
+  "why": "Two experience counters make a 2/2 land, destroying it fails, exiling it returns it tapped as a new object, and that entry gives the third counter; Opp at 38. The board is right, but the note on the table states a wider return condition than the rule gives: a land bounced to hand or library would not come back.",
+  "words": "Nothing says that the Bridge survived Lab Kill because it is indestructible."
+ },
+ {
+  "id": "R7a-206",
+  "verdict": "right",
+  "rule": "725.2",
+  "why": "The Bear untaps, you choose to end combat, both spells are exiled, no damage is dealt and Opp continues in the second main phase, where a creature spell is accepted."
+ },
+ {
+  "id": "R7a-067",
+  "verdict": "right",
+  "rule": "702.111b, 510.1c, 702.93a, 603.3d",
+  "why": "Single blocks are refused, the double block stands, the Ox deals 3; the Wolf returns with a counter as a new object without menace; both creature entries let Aura Shards destroy the chosen permanents."
+ },
+ {
+  "id": "R7c-192",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The number question leaves out that everyone who didn't choose the lowest number discards their hand and draws seven.",
+  "rule": "608.2d, 101.4, 120.3",
+  "why": "Costs, damage, discards, seven-card draws, two Champion triggers and the discard to seven are all right. But the secret number decides two things, and the question explains only the damage; a player reading it would not know that picking above the lowest number also swaps the hand."
+ }
+]

@@ -1,0 +1,595 @@
+[
+ {
+  "id": "R7a-115",
+  "verdict": "right",
+  "rule": "702.12b",
+  "why": "The free cast was open because a commander was in play (deciding ruling). The aura was a legal target and was destroyed, so its controller, You, gained 4: 44. The Bear drops to 2/2 with 3 damage marked and lives on indestructible; cleanup clears damage and indestructible together. The Bear has no defender, so Arcades never changed its 2 damage.",
+  "rulings": 2
+ },
+ {
+  "id": "R7c-125",
+  "verdict": "right",
+  "rule": "510.1d",
+  "why": "The Wall keeps power 0 but assigns its toughness, 6: Opp 34 (deciding ruling: only the damage assigned changes). Wall of Glare blocks both and splits 5 as 3 and 2, killing both, and takes 3+1=4. One defender entered, one card drawn. The surveil try was rightly refused, the Wall being tapped.",
+  "rulings": 1
+ },
+ {
+  "id": "R7c-118",
+  "verdict": "right",
+  "rule": "716.3d",
+  "why": "The Adventure half resolved, so the card went to exile and only the Equipment half could be cast from there (deciding ruling), at its own cost in the main phase. Life 38 after the equip. Hexproof kept Ingris off Opp's target list and the block was refused. 1 from the trigger and 1 in combat: Opp 38, with only the combat point as commander damage.",
+  "rulings": 4
+ },
+ {
+  "id": "R7a-031",
+  "verdict": "right",
+  "rule": "608.2g",
+  "why": "The card is chosen and cast while the Ursine's trigger resolves (deciding ruling), Forest being offered too since no land was played. The Elder's trigger sits above Roxanne and resolves first, destroying Sol Ring. Then Roxanne, a tapped Meteorite and 2 damage: 40-4-2=34.",
+  "rulings": 5,
+  "words": "The token is written 'meteorite' in lower case in the stack and question lines."
+ },
+ {
+  "id": "R7b-133",
+  "verdict": "right",
+  "rule": "702.85a",
+  "why": "Etali's cards are cast during its trigger in the order You chose, and what isn't cast stays exiled. The Hydra gets cascade from Imoti; the trigger resolves before it, passes the 7-drop and stops at the 2-drop (deciding ruling). Hydra 8/8, then 9/9 with the fetched land. Draws 1+3, Harmonize to Cara's graveyard, Opp 34.",
+  "rulings": 9
+ },
+ {
+  "id": "R7a-042",
+  "verdict": "right",
+  "rule": "610.3",
+  "why": "Turning face up is a special action with the counter (3/2). Grasp's leaving returns the Witness at once under its owner (deciding ruling), and its trigger returns the Elder. The Witness has been there since before Your turn, so both attack: 2+3, Opp 35. Each trigger had just one legal target, so no question was needed.",
+  "rulings": 2
+ },
+ {
+  "id": "R7b-216",
+  "verdict": "right",
+  "rule": "702.183a",
+  "why": "One mode must be chosen and its extra cost paid (deciding ruling): the third needs five mana in all and was refused with three; the second cost two. Ox gets both keywords and You gain 3. Lab Kill has no legal target and does nothing; Lab Wrath kills only the Bear.",
+  "rulings": 3
+ },
+ {
+  "id": "R7b-089",
+  "verdict": "right",
+  "rule": "616.1",
+  "why": "The copy's enters ability works, and it keeps its extra upkeep ability, offered and declined. The land's own tapped effect and the untapping one were put to You to order (deciding ruling); untapping last leaves it untapped. Putting it onto the battlefield is not a land play. Scry put Lab Ox on the bottom, and the land gave {U}.",
+  "rulings": 4,
+  "words": "The transcript shows no colour question for the Temple's mana; {U}, the colour the play asks for, was produced."
+ },
+ {
+  "id": "R7a-168",
+  "verdict": "right",
+  "rule": "702.85a",
+  "why": "Cascade resolves above the spell (deciding ruling). Averna's land choice comes after the last card is exiled and before the cast decision, and works on Opp's turn. The Temple enters tapped and its trigger goes on top. Counterspell stops Beast Within; Forceful Denial then has no target. Averna survives, no Beast.",
+  "rulings": 11,
+  "words": "After its target is gone the stack line shows 'Forceful Denial -> s1', an internal label. The cascade question says 3 cards were exiled but names two, the Temple having just been put down."
+ },
+ {
+  "id": "R7b-159",
+  "verdict": "right",
+  "rule": "702.75a",
+  "why": "The countered ability's source is a land, so it loses nothing (deciding ruling) and the exiled card stays linked. Next turn three creatures attack again, the condition holds on resolution and the 9-drop is cast free. It isn't attacking. Damage 6 and 6: Opp 28.",
+  "rulings": 4
+ },
+ {
+  "id": "R7a-022",
+  "verdict": "right",
+  "rule": "603.7b",
+  "why": "Two creatures with power 4 or more, so two cards exiled. Portal is cast for nine; Opp chooses three creatures. At the end step only the Mechan is still exiled: 2 damage, counted on resolution (deciding ruling), 40-5-2=33. The permission has ended by then. Lab Ox comes to You as an Ox Phyrexian.",
+  "rulings": 3,
+  "words": "The board dump lists Lab Ox under Opp, its owner, though the log and its own line say You control it."
+ },
+ {
+  "id": "R7a-081",
+  "verdict": "right",
+  "rule": "603.4",
+  "why": "Targets are chosen, the counter is paid, and the ability resolves without its source: 7 each to Opp, Cara and Kozilek. Seven other Mountains, so Valakut triggers; the target is chosen on triggering and the yes or no on resolution (deciding ruling). 7+3 is lethal to a 9/9.",
+  "rulings": 2
+ },
+ {
+  "id": "R7c-061",
+  "verdict": "right",
+  "rule": "104.2b",
+  "why": "The Copper Dragon enters attacking Opp: 2+6+6+6=20. The Tyrant's trigger takes three artifacts first, so Balefire's 6 hits only Lab Ox. 17 Treasures make 20 artifacts; the upkeep condition holds on triggering and on resolving (deciding ruling), and You win.",
+  "rulings": 4,
+  "words": "The board dump keeps the stolen artifacts under Opp, their owner, though the log says You control them."
+ },
+ {
+  "id": "R7b-043",
+  "verdict": "right",
+  "rule": "508.4",
+  "why": "Galactus is put in tapped and attacking; Opp is the only thing it can attack, so no choice was missing (deciding ruling), and being put in is no attack declaration. Lab Dragon is exiled, the Bear can't block a flier. Trample 5 plus 12: Opp 23.",
+  "rulings": 2
+ },
+ {
+  "id": "R7b-096",
+  "verdict": "right",
+  "rule": "603.2",
+  "why": "The Tactician made three mana, so its own granted trigger puts three counters on it, using the stack. Dwynen counts attacking Elves on resolution: 3 life (deciding ruling). 7+3 gets through: Opp 30. Dwynen 4/5 and the Dragon kill each other, and the other Elves then lose her bonus.",
+  "rulings": 2,
+  "words": "The ordering question says of Tyvar's trigger 'it gains deathtouch'; all the attacking Elves gain it, as the later note says."
+ },
+ {
+  "id": "R7a-204",
+  "verdict": "right",
+  "rule": "701.34a",
+  "why": "Level 3 is reached before the spell, so each chosen object gets two counters instead of one: Fynn 3, Opp 6, Cara 3. You choose freely among those that have counters (deciding ruling), and Dani isn't offered. Then the fight: deathtouch kills the Dragon, and Fynn 4/6 survives 5 damage. No poison from the fight, as it isn't combat damage.",
+  "rulings": 6
+ },
+ {
+  "id": "R7a-039",
+  "verdict": "right",
+  "rule": "702.11b",
+  "why": "The Key triggers in the untap step and goes on the stack in the upkeep (deciding ruling); {2} is paid once for one card. Untapped others have hexproof, tapped ones deathtouch, so Grasp could be aimed at Saryth and the attackers but not Lab Elf. The Ox can't be blocked; Bear and Dragon trade. Opp 37.",
+  "rulings": 3
+ },
+ {
+  "id": "R7c-211",
+  "verdict": "right",
+  "rule": "702.34a",
+  "why": "The cast from the graveyard draws You a card, before the spell resolves. The countered flashback spell is exiled (deciding ruling), so no untap and no extra combat: the turn goes on to the end step. Discarding as a cost puts the Artillerist's trigger above the ability: 1 to each opponent, 39 and 36.",
+  "rulings": 6
+ },
+ {
+  "id": "R7a-167",
+  "verdict": "right",
+  "rule": "613.4b",
+  "why": "X=0 is refused; X=4 costs five. With the ability still on the stack the Lair is no creature, so Path can't aim at it and is taken back. Both lands were held since before the turn and can attack (deciding ruling). The Dragon becomes 3/3 and dies to 4; the Lair survives 3. Opp 35.",
+  "rulings": 2
+ },
+ {
+  "id": "R7b-164",
+  "verdict": "right",
+  "rule": "702.12b",
+  "why": "Lab Exile resolves first, so the Ox is gone before the keywords come. The set is fixed on resolution (deciding ruling): Dragon, Relic and both Forests. The Wrath kills only Lab Bear. Lab Bounce has no legal target, all other creatures being gone. The keywords end at cleanup.",
+  "rulings": 1,
+  "words": "The note names Forest once though both Forests gained the keywords."
+ },
+ {
+  "id": "R7c-084",
+  "verdict": "right",
+  "rule": "603.10a, 608.2h",
+  "why": "The dead creature is looked at as it last was: two counters plus one more gave power 3, so the search offers up to three basics, untapped. The one ruling (last known power) decides and is followed.",
+  "rulings": 1
+ },
+ {
+  "id": "R7c-156",
+  "verdict": "right",
+  "rule": "608.2h, 601.2f",
+  "why": "The damage source dying doesn't stop its trigger; the entering Angel is still there with power 5, so 5 damage. Opp pays 3 life for aiming at the Dragon: 40-3-5=32. The Angel's trigger then destroys Lab Dragon. The ruling on power at resolution decides.",
+  "rulings": 1,
+  "words": "Opp's target question for Terminate doesn't say that Terror of the Peaks adds 3 life; the note comes only after the life is paid."
+ },
+ {
+  "id": "R7a-170",
+  "verdict": "right",
+  "rule": "115.7a",
+  "why": "The new target is chosen only on resolution, must be legal and different, and Lab Ox is the only other creature. Plunderer survives; an opponent's creature dying gives no Treasure. The ruling on when and how the target is changed decides.",
+  "rulings": 3
+ },
+ {
+  "id": "R7b-084",
+  "verdict": "right",
+  "rule": "614.1a, 601.2b",
+  "why": "Two cards bottomed, three drawn. Instigator's 1 becomes 2 (red source, opponent), the Axe's 5 becomes 6 on an opponent's creature, enough for the 6/6. The ruling that the original source deals the extra damage, and the one on choosing the number of cards at resolution, are followed.",
+  "rulings": 3,
+  "words": "The Axe's log never says that 6 damage was dealt."
+ },
+ {
+  "id": "R7c-137",
+  "verdict": "right",
+  "rule": "614.16, 122.6, 514.2",
+  "why": "First activation puts the counters on a land that isn't a creature yet, so no extra: 2. The second time it is one: 3, total 5. Skullbriar's single counter becomes 2. Opp 40-6=34. In the next turn the land has five counters and no power. The ruling on counters going on a noncreature land decides.",
+  "rulings": 5
+ },
+ {
+  "id": "R7b-053",
+  "verdict": "right",
+  "rule": "702.26b, 608.2b, 502.1, 702.184a",
+  "why": "Both permanents phase out, the kill spell has no legal target, the sweeper misses them, they come back before the untap with no enters trigger; stationing with power 3 gives three counters. The ruling that phased-out permanents are treated as nonexistent decides.",
+  "rulings": 5,
+  "words": "The target question for Defiant's trigger doesn't say that Defiant itself phases out too."
+ },
+ {
+  "id": "R7a-160",
+  "verdict": "right",
+  "rule": "614.16, 608.2h",
+  "why": "Hydra is still there when its ability resolves: 2 counters. It is dead when the sorcery resolves: exactly 5. Skullbriar 8/8 hits for 8 (commander damage 8), then one counter, 9/9. The Hydra ruling on other creatures getting one more is applied only while it is on the battlefield.",
+  "rulings": 2
+ },
+ {
+  "id": "R7b-123",
+  "verdict": "right",
+  "rule": "603.2c, 701.27a, 701.27i, 614.16",
+  "why": "Two Humans doubled to four, +4 life. Three deaths of Humans give three resolutions of Sephiroth's drain and three of Elas; the 4 life for Mondrak is paid. Lab Bear is the fourth resolution: transform and emblem. 44-33 checks. Rulings on the face that is up and on the mana value of the front face are followed.",
+  "rulings": 5,
+  "words": "The emblem is named after the front face although the back face makes it."
+ },
+ {
+  "id": "R7b-196",
+  "verdict": "right",
+  "rule": "603.3b, 608.2c, 608.2h",
+  "why": "The sacrifice, discard, loss, draw and gain happen in the printed order; Tyrant sees a 6-power creature: 3 life and a card; Terror deals 6. You 46, Opp 34, Cara 37. The ruling on the order of Archon's actions decides.",
+  "rulings": 3
+ },
+ {
+  "id": "R7a-049",
+  "verdict": "right",
+  "rule": "708.8, 702.37, 608.2h, 702.75a",
+  "why": "The face-down card dies, returns face down and is turned up without a megamorph counter; both triggers go on the stack in the chosen order. The token gets three counters for the three creatures besides itself; total power 11 lets the Dragon be cast in the damage step. The ruling that turning up in another way gives no counter decides. Doubt: 'other' could be read as other than Printlifter Ooze (then 2 counters; the total of 10 would still be enough). I read it as other than the token.",
+  "rulings": 6,
+  "words": "When the Bridge's ability resolved with total power 8 nothing happened and no line said why. The log 'Face-down creature 1 died' doesn't name the card that is then revealed.",
+  "unsure": true
+ },
+ {
+  "id": "R7a-152",
+  "verdict": "right",
+  "rule": "614.16, 608.2c",
+  "why": "The Plant is doubled while Elspeth is there. She is destroyed before the Beast is made, so one Beast for You, and one Citizen later. The Beast Within ruling (legal target, its controller gets the token) fits.",
+  "rulings": 2
+ },
+ {
+  "id": "R7b-025",
+  "verdict": "right",
+  "rule": "614.16, 307.1, 509.1b, 601.2f",
+  "why": "One land milled: one Treasure, doubled to two. The sorcery is refused in combat, allowed in main phase 2 for 9-5=4 mana. The 3-power Ox can't block the 2-power Locke. 13 damage kills all five. The ruling that normal timing applies to the milled spell decides.",
+  "rulings": 5
+ },
+ {
+  "id": "R7c-139",
+  "verdict": "right",
+  "rule": "702.6a, 716.3, 509.1b, 107.3",
+  "why": "The Adventure goes to exile and can be cast from there only as the artifact. Equip costs mana and 2 life; block refused; one trigger, two Treasures; X=2 kills the Bear at sorcery speed. The ruling on exile after resolving and casting only the permanent side decides.",
+  "rulings": 4,
+  "words": "For equip the target is asked after the cost is logged as paid, while other abilities ask it before."
+ },
+ {
+  "id": "R7c-037",
+  "verdict": "right",
+  "rule": "702.12b, 608.2h",
+  "why": "The indestructible Bridge stays and its controller still gains 4. Six lands on resolution: a copy, not an Insect. Next turn both Swarms trigger with seven lands: four Swarms. The ruling on a legal target that isn't destroyed decides.",
+  "rulings": 5,
+  "words": "No line says that the Bridge wasn't destroyed because it is indestructible."
+ },
+ {
+  "id": "R7b-023",
+  "verdict": "right",
+  "rule": "608.2h, 601.2b, 302.1",
+  "why": "The creatures are counted on resolution, after the sacrifice: 2 tokens. Casting from the graveyard works with the other Zombie in the main phase and is refused in the end step. The ruling that permission doesn't change the timing decides the last step.",
+  "rulings": 5
+ },
+ {
+  "id": "R7a-016",
+  "verdict": "right",
+  "rule": "603.4, 702.51a, 302.6",
+  "why": "Seven different land names including the new one: a Zombie. The fresh Zombie may convoke, Kitt pays white. A token was made this turn: one card at my end step, none at Opp's. The ruling that Field counts itself and the entering land decides, with the one on convoking with new creatures.",
+  "rulings": 4
+ },
+ {
+  "id": "R7c-177",
+  "verdict": "right",
+  "rule": "702.176a, 205.1b, 701.17a",
+  "why": "Cast for the impending cost it enters with five time counters and isn't a creature, so it can't attack and survives the sweeper; one counter goes in my end step. The enters trigger mills four, then the only fitting card returns. The impending ruling decides. The rulings listed for Roku are for another card of a similar name and don't apply.",
+  "rulings": 3
+ },
+ {
+  "id": "R7b-051",
+  "verdict": "right",
+  "rule": "508.1m, 106.4, 500.5",
+  "why": "Three creatures were declared, so three mana although one died before resolution; the split was asked, and the mana lasts to main phase 2 and pays for the enchantment. Opp 34. The ruling that creatures which left combat still count decides.",
+  "rulings": 2
+ },
+ {
+  "id": "R7a-086",
+  "verdict": "right",
+  "rule": "614.12, 614.16, 302.6",
+  "why": "Hydra enters with 2+1 counters (its own effect only helps others). Its ability is refused on the first turn. Later one counter becomes three with both effects: Constrictor 5/6, Opp 35. The ruling on entering with one more counter decides.",
+  "rulings": 3
+ },
+ {
+  "id": "R7b-169",
+  "verdict": "right",
+  "rule": "611.2c, 702.12b, 608.2h",
+  "why": "Indestructible is given only to the creatures there when it resolved; the three Saprolings (mana value 3) come later and die. No Cat dies, so Ajani doesn't trigger. The rulings on the face that is up and on a legal artifact target fit.",
+  "rulings": 2,
+  "words": "The note about indestructible says 'Citizen' once for two tokens."
+ },
+ {
+  "id": "R7b-178",
+  "verdict": "right",
+  "rule": "701.62",
+  "rulings": 3,
+  "why": "Exiling the Dragon is remembered, so when the artifact dies the exiled card's owner, Opp, looks at two cards and picks the one to put face down; the other goes to the graveyard. The uncrewed Vehicle is no creature, so the kill spell cannot aim at it, while the artifact mode can. Deciding ruling: how manifest dread is carried out (2/2, nameless, colourless, hidden from the other player)."
+ },
+ {
+  "id": "R7b-126",
+  "verdict": "right",
+  "rule": "603.2",
+  "rulings": 1,
+  "why": "Sacrificing the Treasure as a cost sets off the Pirate's own trigger above the ability: 3/2. The Sphinx counts Treasure plus the new Heartwood: 7 power. Cara 33 with 7 commander damage, Opp 35; two players were hit, so two Treasures; the exiled land is playable as the land drop. Deciding ruling: the Pirate's pump comes from any Treasure sacrifice, not only for mana."
+ },
+ {
+  "id": "R7a-020",
+  "verdict": "right",
+  "rule": "601.2f",
+  "rulings": 2,
+  "why": "The free cast still owes the extra 3 life for aiming at the Dragon: Opp 37. The trigger lives on without its source and uses the Goblin's power at resolution, 2: Opp 35. Deciding ruling: damage equals the entering creature's power as the trigger resolves; any commander on your side makes the instant free.",
+  "words": "The target question does not warn that choosing the Dragon will cost 3 life; that only shows once it is paid."
+ },
+ {
+  "id": "R7a-099",
+  "verdict": "right",
+  "rule": "702.152a",
+  "rulings": 3,
+  "why": "One earlier commander cast cuts the blitz cost to three mana; haste lets the ability be used at once; the artifact creature gets two counters and is 4/4. Alone, Henzie is 4/4 with trample: 2 to the blocker, 2 to Opp (38). At the end step the blitzed creature is sacrificed and its death draws a card. Deciding ruling: the draw comes on any death and the sacrifice only if it is still there."
+ },
+ {
+  "id": "R7b-163",
+  "verdict": "right",
+  "rule": "603.3b",
+  "rulings": 7,
+  "why": "The enchantment's trigger sits above the firebending trigger, reaches four counters and copies it: two red mana that last through combat. One pays for the redirect with 5 life (35); the target must change, and the bolt hits Opp (37). The sacrificed attacker leaves the blocker blocking and nobody takes damage. Deciding rulings: order of the trigger and its copy on the stack, and a new target chosen only on resolution.",
+  "words": "The trigger's source is written 'soldier' in lower case."
+ },
+ {
+  "id": "R7a-043",
+  "verdict": "right",
+  "rule": "611.2c",
+  "rulings": 1,
+  "why": "The oil counter comes first, so the token is 2/1. Haste reaches every creature there at resolution, so the new Strix may attack. Both hit together: 3 damage and a single 5/5 token. The Horror is sacrificed at the end step. Deciding ruling: the set of creatures given haste is fixed as the ability resolves."
+ },
+ {
+  "id": "R7a-034",
+  "verdict": "right",
+  "rule": "603.3d",
+  "rulings": 0,
+  "why": "The mode used is greyed out for the second entry the same turn; the Treasure comes in tapped; the counter makes 2/2. Opp cannot cast the bounced card on the next turn but can cast something else, and after your turn has begun the ban is over. No ruling's special case (nameless, copied or land creature, simultaneous entries) arises here."
+ },
+ {
+  "id": "R7c-152",
+  "verdict": "right",
+  "rule": "108.3",
+  "rulings": 3,
+  "why": "The land gives the Dragon back to its owner for good; the trigger already on the stack stays Opp's and deals 3 to You (37). The sorcery-speed ability is rightly refused with things on the stack. Later the Dragon triggers for You: 2 to Opp (38). Deciding rulings: who owns a card, and power read at resolution.",
+  "words": "'You now controls' is bad grammar. The board print keeps the Dragon in Your row while Opp controls it."
+ },
+ {
+  "id": "R7b-183",
+  "verdict": "right",
+  "rule": "701.34a",
+  "rulings": 4,
+  "why": "Four modes with one repeated, carried out in printed order: token, land back to hand, then two separate proliferations, so poison goes 3 to 5. The 2/2 token is no legal target for the land's ability; the 1/1 is, and becomes 2/3: Cara 38. Deciding rulings: a repeated mode is done that many times in sequence, and 1/1 is a targeting condition."
+ },
+ {
+  "id": "R7a-004",
+  "verdict": "right",
+  "rule": "601.2f",
+  "rulings": 5,
+  "why": "Total toughness 4 + 5 = 9, so two mana remain to pay. The defender entering draws a card. The library permission is spent for the turn, so the second cast is refused although mana is there. The free instant saves all three creatures; only the Ox dies. Deciding rulings: the reduction leaves the green mana, normal costs apply from the library, any commander will do.",
+  "words": "The board print shows the spell in exile while it is on the stack."
+ },
+ {
+  "id": "R7c-191",
+  "verdict": "right",
+  "rule": "500.8",
+  "rulings": 2,
+  "why": "The token is spared by the nontoken mode. First attack: a land discarded (Opp) and an empty hand (Cara) each lose 3, the nonland discard (Dani) loses none; then 6 damage: Opp 31. The extra combat follows the main phase; now all three have empty hands: 28, 34, 37, and Cara falls to 28. Deciding ruling: loss for a land or for no card at all.",
+  "words": "That the creature escaped is not on record; its enters trigger plays no part in the scene."
+ },
+ {
+  "id": "R7c-081",
+  "verdict": "right",
+  "rule": "614.1a",
+  "rulings": 1,
+  "why": "The dead creature is exiled with its counter; Mari is an Assassin and so has the damage trigger herself. Opp 37; removing the counter draws one card and makes two Treasures, doubled to four. The planeswalker is at 2 loyalty. The only ruling near the scene is that what is said of the original tokens holds for the extra ones.",
+  "words": "The question names 2 Treasures although 4 will be made."
+ },
+ {
+  "id": "R7a-216",
+  "verdict": "right",
+  "rule": "603.3b",
+  "rulings": 3,
+  "why": "Each trigger resolves before the spell that caused it. The Forest goes to the bottom by choice; the Wurm must enter and then dies to the sweeper. Its two triggers are ordered by You: three 5/5 tokens, then the card is shuffled away (library 16 again). Deciding rulings: the trigger goes above the spell, and the shuffle is a trigger, not a replacement.",
+  "words": "'Revealed Forest' is logged only after You have decided about it."
+ },
+ {
+  "id": "R7a-023",
+  "verdict": "right",
+  "rule": "616.1",
+  "rulings": 6,
+  "why": "The Cave put in by the trigger gives 4 life and enters untapped. For the land that enters tapped You are asked which effect comes last, and untapped wins. Suspending puts ten counters on without the stack; two sacrifices take it to eight. The land drop was still free. Deciding ruling: You choose the order of the two effects on the land.",
+  "words": "The note about suspending with 10 counters is shown a second time when the sacrifice ability is first activated."
+ },
+ {
+  "id": "R7c-145",
+  "verdict": "right",
+  "rule": "715.4",
+  "rulings": 5,
+  "why": "Chapters come one per turn after the draw; the Saga goes once chapter III has left the stack. Cub: 1 counter from the fetched land, doubled to 2 by the second resolution that turn, 3 on the last turn: 5/5. With deathtouch 1 to each blocker is lethal, so 3 tramples over: 37. Deciding rulings: when the Saga is sacrificed and that doubling adds as many counters as are there."
+ },
+ {
+  "id": "R7a-207",
+  "verdict": "right",
+  "rule": "702.37e",
+  "rulings": 8,
+  "why": "Turning up is a special action and the five counters come with it: 5/5. The graveyard card triggers and You choose whether and which way up it returns. Its megamorph cost is five mana and adds one counter: 4/4; all ten lands are used. Deciding rulings: the five counters are no trigger, the way up is chosen on resolution, and the megamorph counter needs that cost paid."
+ },
+ {
+  "id": "R7c-035",
+  "verdict": "right",
+  "rule": "509.1b",
+  "rulings": 4,
+  "why": "The attacker chooses the blocks, but the limit of one blocker still holds, so two are refused and one is accepted. First strike: 3 + 2 + 3 to Opp (32), lifelink 3 (43). The trigger then doubles later damage: the Ox deals 6 (26). Deciding rulings: chosen blocks must still be legal, and damage is assigned before it is doubled."
+ },
+ {
+  "id": "R7c-165",
+  "verdict": "right",
+  "rule": "701.15b",
+  "rulings": 5,
+  "why": "With a commander both modes are allowed. Opp cannot cast in combat, and a ground creature cannot block a flier. Double strike and lifelink: 7 twice, so 54 to 26, with 10 commander damage; each damaging creature triggers a goad each time. On Opp's turn both goaded creatures must attack, and in a two-player game that means You. Deciding rulings: both modes at once and how goad binds."
+ },
+ {
+  "id": "R7b-148",
+  "verdict": "right",
+  "rule": "702.83a",
+  "rulings": 3,
+  "why": "One attacker declared, so exalted triggers and is independent of its source. The mana creature taps for the Angel, leaves and comes back as a new, untapped object that cannot use its tap ability this turn. The old trigger still gives +1/+1: 4 damage, Cara 36. Deciding ruling: the returned creature is a new object."
+ },
+ {
+  "id": "R7a-128",
+  "verdict": "right",
+  "rule": "122.6",
+  "rulings": 4,
+  "why": "Entering with a counter counts as having one put on, so the Guardian draws; mentor (4 against 3) makes the Elder 4/4 and draws again. White, blue and green mana come from the Elder; {1}{U} is paid and the leftover is chosen. The spell is countered and its controller draws. 4 + 4: Opp 32. Deciding rulings: mentor compares power twice, and the Elder's mana follows the colours You have."
+ },
+ {
+  "id": "R7b-132",
+  "verdict": "right",
+  "rule": "702.21a, 118.9d",
+  "rulings": 4,
+  "why": "Opp has only two nonland permanents, so ward can't be paid and Swords is countered; You didn't control it, so it is exiled instead. Combat: 9 to the Dragon with lifelink (49), 8 to Opp (32), the Dragon exiled. The deciding ruling is that a spell cast through Valgavoth has life equal to its mana value as its only possible cost: 1 life, 48. Opp gains the Ox's last power, 3, for 35. That Swords was Yours as a spell, so it does go to Opp's graveyard.",
+  "words": "The cast line says 'without paying its mana cost' and only the note names the life paid; the life is logged before the target question."
+ },
+ {
+  "id": "R7c-095",
+  "verdict": "right",
+  "rule": "702.19b, 608.2h",
+  "rulings": 3,
+  "why": "The Dragon enters with power 6 and Uprising draws one. 5 to the blocker and 1 tramples over, so the trigger deals only 1 to Kozilek, and that is not combat damage. At Your end step it is sacrificed and, by the ruling on last known mana value, 7 is dealt to each creature: the Ox dies, Kozilek has 8 marked and lives.",
+  "words": "No log line tells of the 1 or the 7 damage dealt to Kozilek; it shows only in the card's state."
+ },
+ {
+  "id": "R7b-130",
+  "verdict": "right",
+  "rule": "701.14a, 208.2",
+  "rulings": 2,
+  "why": "Three differently named lands make Arex 3/3; two new names make it 5/5 (the ruling on counting each name once decides). 2 to the Bear and 3 to Opp (37), 2 damage stays on Arex; the Ox's 3 in the fight makes 5, so both die and You draw twice. Each fight target had only one legal choice.",
+  "words": "The fight question doesn't name the two creatures; only the stack line does."
+ },
+ {
+  "id": "R7b-176",
+  "verdict": "right",
+  "rule": "601.2f, 602.2b",
+  "rulings": 3,
+  "why": "The alternative cost was paid, so the only opponent draws and the Dragon is exiled. Szarel is legendary, so the channel costs one less, three mana, with the discard as part of the cost. By the ruling the card is picked only after the mill: Eternal Witness is the sole creature card in the graveyard. Takenuma is then the turn's land, played from the graveyard with the stack empty."
+ },
+ {
+  "id": "R7a-106",
+  "verdict": "right",
+  "rule": "122.1, 702.12b",
+  "rulings": 3,
+  "why": "White and green both fit only Dromoka and red only Scourge: counters 2 and 1, and the rulings allow several on one multicoloured Dragon and give no win without five different ones. Ventmaw makes three Dragons, 3 to Opp (37). 6 and 7 in the air: Opp 24, You 47. The Wrath kills only the Ox."
+ },
+ {
+  "id": "R7a-069",
+  "verdict": "right",
+  "rule": "702.184a, 616.1",
+  "rulings": 3,
+  "why": "Elspeth doubles both the Soldiers and the Treasure; Olivia is herself an outlaw by her Assassin type, which decides the trigger. Two counters on each creature give 5/5, 5/5, 3/3, 3/3. Stationing isn't a tap-symbol ability of the creature, so new Soldiers may do it: 5+3+3 = 11 counters, and the 12+ ability is rightly refused."
+ },
+ {
+  "id": "R7a-017",
+  "verdict": "right",
+  "rule": "118.9d, 400.7a",
+  "rulings": 5,
+  "why": "The Fist's cost has no generic part to reduce, so all five colours are paid, and the ruling lets Rivaz's mana pay an alternative cost. Rivaz's trigger resolves above the spell and the gained ability carries over to the permanent, so it is exiled after dying. The second Dragon from the graveyard is refused: once each turn."
+ },
+ {
+  "id": "R7c-209",
+  "verdict": "right",
+  "rule": "603.3c, 700.2b",
+  "rulings": 1,
+  "why": "The discard for Big Score triggers Monument: 3 life from each opponent. Two discards for the enchantment's cost trigger twice, with used modes switched off and the order asked: a Treasure, then a card. With all three modes used once the ruling on a fourth discard never comes up. Connecting the Dots has nothing exiled with it and does nothing. Three Treasures, Forest in hand.",
+  "words": "Nothing says that Connecting the Dots resolved with no cards to return."
+ },
+ {
+  "id": "R7a-141",
+  "verdict": "right",
+  "rule": "702.16f, 701.34a",
+  "rulings": 4,
+  "why": "A white creature can't block the protected Biter. 3 to Opp; Sniper and Ox kill each other. The Biter is the only creature left for the counter, so no choice there; proliferate then offers the Biter with its new counter and Dani, and the ruling that any permanents and players with counters may be chosen decides: 2 counters (5/5) and 2 poison.",
+  "words": "The proliferate question comes up before the first counter is logged or named."
+ },
+ {
+  "id": "R7b-136",
+  "verdict": "right",
+  "rule": "702.29c, 122.1b",
+  "rulings": 3,
+  "why": "Four +1/+1 and four keyword counters make Skullbriar a 5/5 flyer. The cycling trigger resolves before the draw, as the ruling says, giving the Ox trample in time. 5 in the air plus 1 trampling: Opp 34, You 45 by lifelink, 5 commander damage. Skullbriar gets one counter whatever the amount: 6/6."
+ },
+ {
+  "id": "R7a-061",
+  "verdict": "right",
+  "rule": "702.75a, 305.2",
+  "rulings": 7,
+  "why": "The normal draw comes first; the ruling lets any card drawn this turn be picked, so the Bridge is offered with the two new ones and the old Bolt is not. One is kept for 4 life (36), Craterhoof goes on top and is hidden away from the top four, the rest to the bottom at random. Explore draws the Mountain and allows the second land."
+ },
+ {
+  "id": "R7c-174",
+  "verdict": "right",
+  "rule": "702.12b, 122.1b",
+  "rulings": 5,
+  "why": "The Ox leaves with an indestructible counter and the Ozolith gets one of its own. By the rulings that counter gives the Ozolith the keyword, and Beast Within still makes a Beast when the legal target isn't destroyed. The combat trigger moves the counter to the Bear with the choice on resolution; the Bear survives 5 damage and the Dragon survives 2.",
+  "words": "No line says that the Ozolith wasn't destroyed because of indestructible."
+ },
+ {
+  "id": "R7b-137",
+  "verdict": "right",
+  "rule": "702.122a, 603.3b",
+  "rulings": 4,
+  "why": "2+3+1 power pays crew 6. Skysovereign returns and both enter triggers are ordered by You; Kolodin's makes it a creature, which with the Engine's bonus is 8/7 (the ruling on printed power and toughness gives the 6/5 base). 3 damage kills the only legal target, the Ox. It isn't attacking, so Opp takes only 6 (34). Both Vehicles stop being creatures at end of turn."
+ },
+ {
+  "id": "R7c-029",
+  "verdict": "right",
+  "rule": "702.131b, 616.1",
+  "rulings": 6,
+  "why": "Tokens doubled each time. Seven permanents become 9, then 11 with two attacking Humans, and the blessing comes at once without the stack, which is the deciding ruling. Saprolings 4/4, Adeline 6 creatures + 1 = 7; 7+1+1 leaves Opp at 31. In Opp's upkeep two more, 3/3 without flying; Adeline is 9/5.",
+  "words": "The note on flying names the Saprolings once although there are two."
+ },
+ {
+  "id": "R7c-017",
+  "verdict": "right",
+  "rule": "601.2f, 608.2h",
+  "rulings": 1,
+  "why": "Lab Kill on Terror costs 3 life more (37). Terror's trigger is independent of its source and deals the entering creature's power as it resolves, 5, the deciding ruling: 32. With Terror gone the second Lab Kill costs nothing extra.",
+  "words": "The target question doesn't warn that choosing Terror costs 3 life; the note comes only once it is paid."
+ },
+ {
+  "id": "R7b-217",
+  "verdict": "right",
+  "rule": "605.1b, 118.9",
+  "rulings": 7,
+  "why": "The Mountain keeps its basic supertype but loses its type and red mana, as the ruling says; tapped for colourless it gives two through Ultima's triggered mana ability, enough for the Wall. Mogis may be cast free only at normal creature timing, so the try in combat is refused. Devotion is 4, so it isn't a creature. 9 combat damage (31), then Opp declines the sacrifice and takes 2 (29)."
+ },
+ {
+  "id": "R7a-215",
+  "verdict": "right",
+  "rule": "107.4f, 602.2b",
+  "rulings": 3,
+  "why": "The Phyrexian symbol is paid with 2 life, chosen on activation as the ruling says (38). Elves with mana value 1 let You find a mana value 2 creature. Meren's trigger gave one experience, so at the end step the only creature card, mana value 1, must go to the battlefield and not to the hand."
+ },
+ {
+  "id": "R7a-084",
+  "verdict": "right",
+  "rule": "707.5, 603.2",
+  "rulings": 2,
+  "why": "The first enchantment spell draws, and Opp's Tithe triggers; You have no mana, so not being asked is correct. The copy offers all artifacts and enchantments on the battlefield, the token included. As a copy of Tithe it triggers on Opp's draw while Opp's own doesn't; Opp declines and You get the Treasure. Tuvasa is 2/2.",
+  "words": "The log says it entered and then became a copy; it enters as one."
+ },
+ {
+  "id": "R7a-212",
+  "verdict": "right",
+  "rule": "601.2f, 602.5",
+  "rulings": 3,
+  "why": "X=1 gives one Mutagen; the first Font ability gives the choice on resolution. The discount is only for abilities of artifact tokens: the Clue costs one, the Font itself the full three. Three tokens with different names were exactly what You had, so no choice in the sacrifice. Mjolnir enters and its 4 damage kills the Ox. The predefined-token rulings are met."
+ },
+ {
+  "id": "R7c-004",
+  "verdict": "right",
+  "rule": "603.7, 702.34a",
+  "rulings": 3,
+  "why": "Two resolved Rites give two separate draw triggers for each creature or enchantment entering. The flashback copy is exiled as the ruling says. The Spirit token draws two, Journey two more; hand of four. Haunting triggers on the cast; the token counts one Spirit, 1/1. The order of Journey's trigger and the draws was asked, and the Bear is exiled last."
+ }
+]

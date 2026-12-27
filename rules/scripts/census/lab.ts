@@ -8,6 +8,7 @@
  *
  * What it does not say: that what the ability did is right. That is the audits' job.
  */
+import { askedFirst } from '../../stack/ask';
 import { fixedRolls } from '@/game/actions';
 import { apply, createTable } from '@/game/core';
 import type { CardDef, CastInfo, SeatId, TableEvent, TableState, ZoneId } from '@/game/types';
@@ -47,7 +48,7 @@ const BY_HAND = /by hand|the engine (doesn't|can't|didn't|couldn't)|can't tell|c
 const TOLD = /picked at random$|the engine shows everyone|looked at the top (card|\d+ cards); nothing|leaves the stack and returns to/i;
 const leftToYou = (n: string) => !TOLD.test(n) && BY_HAND.test(asInstruction(n));
 /** … but these only answer for how the lab paid ("paid their own way"), or for the made-up cards. */
-const NOT_THE_CARD = /paid (it|for it|their|another) |the way they|may be a loop|the number its text limits the copy by|can't tell whether "cast" happened/i;
+const NOT_THE_CARD = /paid (it|for it|their|another) |the way they|may be a loop|the number its text limits the copy by|can't tell whether "cast" happened|the engine can't tell if (?:the mana spent to cast|mana from an? .* was spent to cast)/i;
 
 const RANK: AbilityClass[] = ['crash', 'unread', 'unseen', 'refused', 'by_hand', 'full'];
 export const worst = (cs: AbilityClass[]): AbilityClass => RANK.find((r) => cs.includes(r)) ?? 'full';
@@ -228,7 +229,7 @@ export class Lab {
       case 'may': return this.yes;
       case 'pay': return this.yes ? ({ self: true } as Answer) : false;
       // A cost is paid with something else than what was just targeted, and not with the card itself.
-      case 'choose_objects': if (q.ask?.key.startsWith('cost')) { const own = this.card.def.id; return [...q.among].sort((a, b) => this.worth(a, own) - this.worth(b, own)).slice(0, Math.max(q.min, 1)); }
+      case 'choose_objects': if (askedFirst(q.ask)?.key.startsWith('cost')) { const own = this.card.def.id; return [...q.among].sort((a, b) => this.worth(a, own) - this.worth(b, own)).slice(0, Math.max(q.min, 1)); }
         return first(q.among, Math.max(q.min, this.yes || q.min ? Math.min(1, q.max) : 0));
       case 'order_library': return { top: q.cards.slice(0, 1), away: q.cards.slice(1) };
       case 'choose_option': { const k = this.aim ? q.options.findIndex((o) => o.includes(this.aim!)) : -1; if (k >= 0) return k; const split = this.aim ? (q.optionAsks ?? []).findIndex((o) => o?.key === 'opt.splitUp') : -1; if (split >= 0) return split; }
@@ -236,12 +237,14 @@ export class Lab {
       case 'search': return this.yes ? q.among.slice(0, q.max) : q.among.slice(0, q.min ?? 0);
       case 'number': return Math.min(2, q.max ?? 2);
       case 'dig': return { top: q.fit.slice(0, Math.max(q.min, this.yes ? Math.min(1, q.max) : 0)), away: q.cards };
-      case 'roll': return this.yes ? q.sides : 1;
+      // ("Flip again until …": the coin that keeps it going comes up a few times, not for ever.)
+      case 'roll': return this.yes && !(q.sides === 2 && ++this.flips > 12) ? q.sides : 1;
       case 'choose_modes': { if (q.repeat) return plainModes(q, Math.max(q.min, q.max)); const ok = q.options.map((_, i) => String(i)).filter((i) => !q.unavailable?.[i]); return (this.yes ? ok : [...ok].reverse()).slice(0, this.yes ? Math.max(q.min, q.max) : Math.max(q.min, 1)).sort(); }
       case 'order_items': return q.items.map((i) => i.id);
       case 'divide': return q.preset;
     }
   }
+  private flips = 0;
   private worth(iid: string, own: string) { return (this.prefer.includes(iid) || this.targeted.includes(iid) ? 4 : 0) + (this.t.cards[iid]?.defId === own ? 2 : 0) + (/Console/.test(this.name(iid)) ? 1 : 0); }
   /** Other answers to try when the first is refused ("total power 1, crew needs 3"; "one mode only"). */
   private others(q: Question): Answer[] {
@@ -258,7 +261,7 @@ export class Lab {
     const s = this.snap!, q = s.private[String(s.pending!.seat)]?.question;
     if (!q) { this.crashes.set(this.focus, `${this.where}: asked "${s.pending!.text}" with no question`); return false; }
     const seat = s.pending!.seat, had = this.refusals.get(this.focus);
-    for (const a of [this.answer(q), ...this.others(q)]) if (this.act({ kind: 'answer', seat, answer: a })) { if (q.ask?.key.startsWith('target')) this.targeted = Array.isArray(a) ? a.map(String) : []; if (had === undefined) this.refusals.delete(this.focus); else this.refusals.set(this.focus, had); return true; }
+    for (const a of [this.answer(q), ...this.others(q)]) if (this.act({ kind: 'answer', seat, answer: a })) { if (askedFirst(q.ask)?.key.startsWith('target')) this.targeted = Array.isArray(a) ? a.map(String) : []; if (had === undefined) this.refusals.delete(this.focus); else this.refusals.set(this.focus, had); return true; }
     this.act({ kind: 'cancel', seat });
     return false;
   }
@@ -641,6 +644,7 @@ function provoke(lab: Lab, ready: TableState, unseen: () => { key: string; a: Ex
       for (const p of ['token', 'treasure', 'food', 'clue', 'reanimate']) from(`a ${p} arrives`, wants(...MOVES), () => { lab.press(p, seat); lab.press(p, seat); lab.walk(() => lab.t.step === 'end'); }, ['token_created', 'enters']);
       for (const p of ['gain', 'lose', 'drain', 'draw', 'draw2', 'discard', 'discardAll', 'mill', 'scry', 'surveil', 'proliferate', 'explore', 'search', 'counters', 'hitPlayers', 'treasure'])
         from(`${p}`, true, () => { stocked(); lab.press(p, seat, [mine('Lab Cousin', seat)]); lab.press(p, seat, [mine('Lab Cousin', seat)]); }, CAUSED[p] ?? ['keyword_action']);
+      from('a dilemma', wants('keyword_action'), () => { const x = lab.fetch('Lab Fork', seat); if (x && lab.cast(x, seat)) lab.drain(); }, ['keyword_action']);
       for (const p of ['destroy', 'sacrifice', 'exile', 'bounce', 'damageBig', 'damage', 'tap', 'untap', 'grow', 'steal', 'flicker'])
         for (const aim of ['this', 'its host', 'Lab Cousin', 'Lab Kin', 'Lab Bear', 'Lab Golem', 'Lab Relic', 'Lab Rune', 'Lab Field', 'Forest', 'token']) for (const owner of aim === 'this' || aim === 'its host' ? [0] : seated)
           from(`${p} ${aim}`, wants(...GOES, ...COMBAT, 'untaps', 'discards', 'enters', 'tapped_for_mana', 'counter_placed', 'keyword_action') && !(p === 'sacrifice' && seat !== owner), () => {

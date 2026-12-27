@@ -1,6 +1,6 @@
 /**
  * Predefined tokens (111.10): Treasure, Food, Clue, Blood, Map, Gold, Powerstone, Junk, Shard,
- * Lander, Mutagen, Vibranium, Heartwood.
+ * Lander, Mutagen, Vibranium, Heartwood, Incubator.
  * Records name them only ("create a Treasure token"); their abilities come from here, read
  * by the same reader as any card, so a Clue's "{2}, Sacrifice this artifact: Draw a card."
  * works like any activated ability.
@@ -14,7 +14,7 @@ import type { CardBehaviour } from '../behaviour/types';
 import type { BehaviourOf } from './run';
 import { keywordAbilities } from './keywordAbilities';
 
-const PREDEFINED: Record<string, { type: string; text: string; colors?: string[]; keywords?: string[] }> = {
+const PREDEFINED: Record<string, { type: string; text: string; colors?: string[]; keywords?: string[]; /** A double-faced token's back: a creature with this name, type line and size. */ back?: { name: string; type: string; power: string; toughness: string } }> = {
   Treasure: { type: 'Artifact', text: '{T}, Sacrifice this artifact: Add one mana of any color.' },
   Food: { type: 'Artifact', text: '{2}, {T}, Sacrifice this artifact: You gain 3 life.' },
   Clue: { type: 'Artifact', text: '{2}, Sacrifice this artifact: Draw a card.' },
@@ -29,6 +29,8 @@ const PREDEFINED: Record<string, { type: string; text: string; colors?: string[]
   Mutagen: { type: 'Artifact', text: '{1}, {T}, Sacrifice this artifact: Put a +1/+1 counter on target creature. Activate only as a sorcery.' },
   Vibranium: { type: 'Artifact', text: "Indestructible\n{T}: Add {C}. This mana can't be spent to cast a nonartifact spell.", keywords: ['Indestructible'] },
   Heartwood: { type: 'Artifact', text: '{T}: Add {R} or {G}.', colors: ['R', 'G'] },
+  // 111.10i: a double-faced token; incubate (701.53a) puts the +1/+1 counters on it.
+  Incubator: { type: 'Artifact', text: '{2}: Transform this artifact.', back: { name: 'Phyrexian Token', type: 'Token Artifact Creature — Phyrexian', power: '0', toughness: '0' } },
 };
 
 export const PREDEFINED_TOKENS = Object.keys(PREDEFINED);
@@ -42,7 +44,12 @@ export function predefinedTokenDef(name: string): CardDef | null {
   const p = PREDEFINED[key];
   return {
     id: defId(key), name: key, typeLine: `Token ${p.type} — ${key}`, oracleText: p.text,
-    imageNormal: null, imageSmall: null, faces: null, power: null, toughness: null, colors: p.colors ?? [], manaValue: 0,
+    imageNormal: null, imageSmall: null,
+    faces: p.back ? [
+      { name: key, typeLine: `Token ${p.type} — ${key}`, oracleText: p.text, imageNormal: null, imageSmall: null, colors: [] },
+      { name: p.back.name, typeLine: p.back.type, oracleText: '', imageNormal: null, imageSmall: null, power: p.back.power, toughness: p.back.toughness, colors: [] },
+    ] : null,
+    power: null, toughness: null, colors: p.colors ?? [], manaValue: 0,
   };
 }
 
@@ -100,7 +107,9 @@ export function tokenBehaviour(id: string): CardBehaviour | null {
   const key = PREDEFINED_TOKENS.find((n) => defId(n) === id);
   if (!key) return null;
   const def = predefinedTokenDef(key)!;
-  const b = readCard({ oracle_id: id, name: key, oracle_text: def.oracleText ?? '', type_line: def.typeLine ?? '' }, { keywords: keywordMatcher(PREDEFINED[key].keywords ?? []) });
+  const front = readCard({ oracle_id: id, name: key, oracle_text: def.oracleText ?? '', type_line: def.typeLine ?? '' }, { keywords: keywordMatcher(PREDEFINED[key].keywords ?? []) });
+  const back = PREDEFINED[key].back;
+  const b = back ? { ...front, faces: [...front.faces, { name: back.name, abilities: [] }] } as CardBehaviour : front;
   cache.set(id, b);
   return b;
 }

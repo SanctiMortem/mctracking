@@ -1,0 +1,197 @@
+[
+ {
+  "id": "R7c-002",
+  "verdict": "right",
+  "rule": "608.2g, 305.2, 601.3",
+  "why": "Full cost paid during the resolution, creature entered as a separate spell, one land from the graveyard gave one token, second land and the spell on the same turn refused with the right reason, and the ban ended by the next turn: 37."
+ },
+ {
+  "id": "R7c-006",
+  "verdict": "right",
+  "rule": "702.62a, 603.10a, 701.40e",
+  "why": "X paid twice, two manifests from the two counters, both usable as sacrifices, counters 3 to 0, free cast offered in the main phase, haste attack for 9: 31. The ability is refused once the card is no longer suspended.",
+  "words": "The log names a sacrificed face-down card only by number although it is now public."
+ },
+ {
+  "id": "R7c-010",
+  "verdict": "right",
+  "rule": "702.152a, 702.165a, 702.75a",
+  "why": "Both discounts are right, two separate hideaways, counter and abilities given to the other creature, 7+4 damage for 29, three triggers with their own choices, only one hidden card played, two sacrifices and two cards at the end step."
+ },
+ {
+  "id": "R7c-014",
+  "verdict": "right",
+  "rule": "118.9, 903.9a, 903.8",
+  "why": "Free cast offered with a commander in play and unaffected by losing it afterwards, command zone choice given to the owner, the wall survives, and the commander costs six on the second recast.",
+  "words": "The spell's log line says '(other, ...)', which means nothing to a player."
+ },
+ {
+  "id": "R7c-018",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "note says an earthbent land comes back whenever it leaves the battlefield; it only does when it dies or is exiled",
+  "rule": "701.66a",
+  "why": "Everything on the board is right. The only fault is the engine's note about the return: it promises it for any departure, so a player weighing a bounce would be misled. Nothing in this play depended on it. Kicker, both cast triggers, their order, the four counters moving to the artifact and on to the creature, the tapped return and 33 are all right.",
+  "words": "'under You's control' is bad grammar.",
+  "unsure": true
+ },
+ {
+  "id": "R7c-022",
+  "verdict": "right",
+  "rule": "702.189a, 611.3a, 500.5",
+  "why": "Prowess only from the artifact, 2+4 red mana kept past combat, evasion while six mana float and gone after spending two, shroud keeps the kill spell off, totals 33 and 38. The remaining four mana stay."
+ },
+ {
+  "id": "R7c-026",
+  "verdict": "by_hand",
+  "rule": "601.2h, 118.9, 608.2b",
+  "why": "On the own turn the free way is refused, but the normal cast with two lands for a four-mana cost goes through with a note to pay by hand. On the other turn everything is right: exile cost, illegal target skipped, the other destroyed, 42.",
+  "words": "The log says 'cast Force of Vigor (other)'."
+ },
+ {
+  "id": "R7c-030",
+  "verdict": "right",
+  "rule": "701.44a, 506.4b, 509.1b",
+  "why": "One exploration, counter and graveyard choice with the card named, untapped attackers stay in combat, the unblockable one refused as a block, 36 and the right creature dead."
+ },
+ {
+  "id": "R7c-034",
+  "verdict": "right",
+  "rule": "601.2h, 603.3b, 107.3m",
+  "why": "The sacrifice as a cost puts the drain on top, then two cards and a Treasure, then -2/-2 with the X from casting; two creatures die for two life: 42 and 39."
+ },
+ {
+  "id": "R7c-038",
+  "verdict": "right",
+  "rule": "603.2c, 119.3",
+  "why": "One copy trigger for both tokens, one drain for the pair entering, three separate life gains each time: 44/39 and then 53/36, with no loop."
+ },
+ {
+  "id": "R7c-042",
+  "verdict": "right",
+  "rule": "603.12, 701.46a, 122.1h, 500.8",
+  "why": "Reflexive trigger with its own target, adapt brings the exiled creature back hasty with a finality counter, no second adapt in the extra combat, damage totals 32/30/32, and the sacrifice ends in its owner's exile.",
+  "words": "'You now controls' is bad grammar."
+ },
+ {
+  "id": "R7c-046",
+  "verdict": "right",
+  "rule": "702.29a, 603.2c, 608.2i",
+  "why": "Discard as a cost triggers above the draw, the discard is optional, four cards for four discards this turn, one trigger with three counters, 36 and 35."
+ },
+ {
+  "id": "R7c-050",
+  "verdict": "by_hand",
+  "rule": "601.2h, 601.2f, 715.3c, 715.4",
+  "why": "The tax is worked out right, but the spell for three with only two lands goes through with a note to pay by hand. The rest is right: lore counter at the main phase, return with a counter, Saga gone before the draw, tax over, 42 life and a card drawn."
+ },
+ {
+  "id": "R7c-054",
+  "verdict": "right",
+  "rule": "603.4, 508.4, 604.3a",
+  "why": "Seventh name gives one Zombie, the second copy of a name gives none, the token enters tapped and attacking, power follows the creature count to 3, 36 at the end.",
+  "words": "The log does not say that the Human enters attacking."
+ },
+ {
+  "id": "R7c-058",
+  "verdict": "right",
+  "rule": "614.1a, 603.3b, 701.19a",
+  "why": "Mana trigger resolves above the spell and is doubled, only the +1/+1 kind is doubled on the other creature, three life, regeneration keeps it tapped and out of combat, the blocker dies."
+ },
+ {
+  "id": "R7c-062",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "note says the exiled Beast token will be put back onto the battlefield too",
+  "rule": "111.7, 111.8",
+  "why": "The board is right: exile before the sweeper, return in this turn's end step, a new search, the land untapped for 2 life. But the note lists the token among the things that will be put back, and it never can be.",
+  "unsure": true
+ },
+ {
+  "id": "R7c-066",
+  "verdict": "right",
+  "rule": "509.1b, 508.1d, 701.15b, 510.4",
+  "why": "Double block and double attack refused, first-strike damage and the draw come before the rest, no attack is refused because of the goad, the goad damage hits its controller: 37 and 33."
+ },
+ {
+  "id": "R7c-070",
+  "verdict": "right",
+  "rule": "702.37e, 603.2d, 702.19b",
+  "why": "Face-down spell for nothing, haste, turned up without the stack by revealing the card, two triggers with separate targets, trample split chosen by You: 36, and no return or draw afterwards."
+ },
+ {
+  "id": "R7c-074",
+  "verdict": "right",
+  "rule": "614.1a, 608.2g, 702.2b",
+  "why": "Three cards, free cast in the resolution with the drawn cards shown, every kind of counter doubled, deathtouch trade, 5 commander damage, one card drawn and 7/7 at the end."
+ },
+ {
+  "id": "R7c-078",
+  "verdict": "right",
+  "rule": "614.12a, 602.2b, 113.7a",
+  "why": "Colour chosen on entering, the rock pays at once, the counter is a cost so the kill spell works, and the ability still deals 7 to each of three targets: 33."
+ },
+ {
+  "id": "R7c-082",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "note says an earthbent land comes back whenever it leaves the battlefield; it only does when it dies or is exiled",
+  "rule": "701.66a",
+  "why": "Everything on the board is right. The only fault is the engine's note about the return: it promises it for any departure, so a player weighing a bounce would be misled. Nothing in this play depended on it. Four counters, haste attack, death, tapped return as a plain land, a token for each land, the land play still available and 34 are all right.",
+  "words": "'under You's control' is bad grammar.",
+  "unsure": true
+ },
+ {
+  "id": "R7c-086",
+  "verdict": "right",
+  "rule": "702.122a, 708.2, 708.5, 708.9",
+  "why": "Last counter gives both tokens, the Pilot counts as 3 for crewing, 32, two face-down 2/2 artifact creatures seen only by You and without abilities, and the killed one goes face up to its owner's graveyard.",
+  "words": "The crew question does not say that the Pilot counts as 3. The death log names the card only by number although it is now public."
+ },
+ {
+  "id": "R7c-090",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "note says an earthbent land comes back whenever it leaves the battlefield; it only does when it dies or is exiled",
+  "rule": "701.66a, 603.7b",
+  "why": "Everything on the board is right. The only fault is the engine's note about the return: it promises it for any departure, so a player weighing a bounce would be misled. Nothing in this play depended on it. Three counters, sacrifice to its own ability, one tapped return without counters, 42, 44, 46 and no second return are all right.",
+  "words": "The same note appears again when the ability is activated.",
+  "unsure": true
+ },
+ {
+  "id": "R7c-094",
+  "verdict": "right",
+  "rule": "613.4c, 702.122a, 508.4, 702.9b",
+  "why": "The bonus skips its own source and the non-artifact tokens, new creatures may crew, haste for the new Vehicle, the returned one is 6/6 with three counters and not attacking, block refused, 22 damage: 18.",
+  "words": "The earlier note is repeated each time a crew ability is activated."
+ },
+ {
+  "id": "R7c-098",
+  "verdict": "right",
+  "rule": "708.2, 702.37e, 604.3a, 702.19b",
+  "why": "Returned as a face-down Forest that taps for green, 7/7 while it is a land, turned up during combat without the stack, 6/6 at once, trample split 3 and 3: 37."
+ },
+ {
+  "id": "R7c-102",
+  "verdict": "right",
+  "rule": "603.3c, 608.2h, 611.2c",
+  "why": "Mode asked as the trigger is put on the stack, X counted as 2 on resolution, 5+7 damage for 28, only the Cat stays untapped, and the later token is a plain 2/2.",
+  "words": "The note names one Cat Beast although both gained vigilance."
+ },
+ {
+  "id": "R7c-106",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "note says an earthbent land comes back whenever it leaves the battlefield; it only does when it dies or is exiled",
+  "rule": "701.66a",
+  "why": "Everything on the board is right. The only fault is the engine's note about the return: it promises it for any departure, so a player weighing a bounce would be misled. Nothing in this play depended on it. The added type, 2/2 with haste and vigilance, 38, surviving the sweeper, losing vigilance and growing to 4/4 are all right.",
+  "words": "'under You's control' is bad grammar.",
+  "unsure": true
+ },
+ {
+  "id": "R7c-110",
+  "verdict": "right",
+  "rule": "508.1d, 701.15b, 611.3a, 704.5m",
+  "why": "The goaded creature may not stay home, one Treasure, deathtouch while attacking kills the blocker, the Aura follows to the graveyard, one card drawn, 38."
+ }
+]

@@ -236,12 +236,6 @@
    "missing": "protection from colours outside commander's identity"
   },
   {
-   "oracleId": "aa286dd5-aa19-446d-9003-684d81eb57ca",
-   "name": "Laboratory Maniac",
-   "batch": "top-022",
-   "missing": "replacement that applies only under a condition (empty library)"
-  },
-  {
    "oracleId": "b01e698b-608a-4fc7-8073-b01d044743ec",
    "name": "Thespian's Stage",
    "batch": "top-022",
@@ -282,12 +276,6 @@
    "name": "Starting Town",
    "batch": "top-022",
    "missing": "turn-number-of-the-game condition"
-  },
-  {
-   "oracleId": "c68faebc-b2cd-461b-b93e-e1fcd4816810",
-   "name": "Midnight Clock",
-   "batch": "top-022",
-   "missing": "trigger when the Nth counter is put on"
   },
   {
    "oracleId": "437b2dab-15e0-4b9a-a204-58622d37a3b3",
@@ -698,22 +686,10 @@
    "missing": "trigger: creature deals damage to you"
   },
   {
-   "oracleId": "6aea681e-88d2-48df-a717-3ce0bc95205b",
-   "name": "Silent Hallcreeper",
-   "batch": "top-029",
-   "missing": "mode chosen only once ever"
-  },
-  {
    "oracleId": "9c2b262b-53c0-41a1-8f1a-0c336453d4bf",
    "name": "Comet Storm",
    "batch": "top-029",
    "missing": "computed number of targets"
-  },
-  {
-   "oracleId": "0f264e5b-264e-4e97-9a8d-8ae1d6a286ce",
-   "name": "Drown in the Loch",
-   "batch": "top-030",
-   "missing": "count of cards in target's controller's graveyard"
   },
   {
    "oracleId": "c01aeaa5-1d3b-4493-9575-30175dcd780d",
@@ -1158,6 +1134,114 @@
    "name": "Witness Protection",
    "batch": "night2-009",
    "missing": "static animate that sets the name"
+  },
+  {
+   "oracleId": "e3b8d70b-17aa-4a31-a4f9-319907d088c2",
+   "name": "Gather Specimens",
+   "batch": "seams-001",
+   "missing": "for a turn, permanents enter under another player's control instead"
+  },
+  {
+   "oracleId": "18ac2282-83af-4acc-b20b-6a95771da688",
+   "name": "Loxodon Smiter",
+   "batch": "seams-001",
+   "missing": "a replacement on being discarded by an opponent's spell or ability"
+  },
+  {
+   "oracleId": "278e51fe-3cd9-4c82-bd81-2164771f8611",
+   "name": "Alms Collector",
+   "batch": "seams-001",
+   "missing": "a replacement on one instruction to draw two or more cards"
+  },
+  {
+   "oracleId": "009240f3-b7f8-4cbe-a3e9-974da66fb62c",
+   "name": "Soul-Scar Mage",
+   "batch": "seams-001",
+   "missing": "damage replaced by counters, by whose source and to what"
+  },
+  {
+   "oracleId": "f38fe1e9-8997-4b63-9109-7513034bac88",
+   "name": "Palisade Giant",
+   "batch": "seams-001",
+   "missing": "damage redirected to another object (614.9)"
+  },
+  {
+   "oracleId": "184fdd23-8235-4500-b2f5-d3b0b93a8f35",
+   "name": "Mirror Strike",
+   "batch": "seams-001",
+   "missing": "damage redirected to another player (614.9)"
+  },
+  {
+   "oracleId": "adf41d29-403d-4936-9689-3148d103e700",
+   "name": "Ray of Command",
+   "batch": "seams-001",
+   "missing": "the event of a player losing control of a permanent"
+  },
+  {
+   "oracleId": "623d9db1-a3af-4a1c-9643-975de364e073",
+   "name": "Inside Out",
+   "batch": "seams-001",
+   "missing": "switching power and toughness (613.4d)"
+  },
+  {
+   "oracleId": "a86587ea-14ec-45db-8bac-10b6b9eaeb25",
+   "name": "Ixidron",
+   "batch": "seams-001",
+   "missing": "\"as this enters, do …\" to other permanents"
+  },
+  {
+   "oracleId": "ac74bd52-a450-486f-8161-816fd8d966d0",
+   "name": "Blood Tyrant",
+   "batch": "seams-001",
+   "missing": "the event of a player losing the game"
+  },
+  {
+   "oracleId": "b9b1c644-041a-4b61-9d6d-bc73a3a95bb8",
+   "name": "Curse of Vengeance",
+   "batch": "seams-001",
+   "missing": "enchanted player in a cast trigger; the event of a player losing the game"
+  },
+  {
+   "oracleId": "c2902f4f-b40e-49f7-8ab0-5b6a70021482",
+   "name": "Capital Punishment",
+   "batch": "seams-001",
+   "missing": "voting, and counts of the votes (701.38)"
+  },
+  {
+   "oracleId": "6dc23410-4d8f-4c8a-92b4-a8b3fae1af4e",
+   "name": "Yasharn, Implacable Earth",
+   "batch": "seams-001",
+   "missing": "costs that can't be paid (life, sacrificing nonland permanents)"
+  },
+  {
+   "oracleId": "3715e8b8-31df-499b-8a91-1bcd1199d6eb",
+   "name": "Experimental Frenzy",
+   "batch": "seams-001",
+   "missing": "can't play lands from one zone only (the hand)"
+  },
+  {
+   "oracleId": "7a3e50a5-c163-4c41-b62d-d52c233c55b7",
+   "name": "Dire Fleet Daredevil",
+   "batch": "seams-001",
+   "missing": "a card allowed to be cast later is exiled instead of going to a graveyard"
+  },
+  {
+   "oracleId": "f0f7c3df-52f8-4835-a18f-69e56ffa3432",
+   "name": "Ethereal Valkyrie",
+   "batch": "seams-001",
+   "missing": "an effect that makes a card foretold, with its own foretell cost"
+  },
+  {
+   "oracleId": "53e88e64-6f82-4154-a66e-6aeb0154b368",
+   "name": "Rule of Law",
+   "batch": "seams-001",
+   "missing": "a limit on how many spells a player casts each turn"
+  },
+  {
+   "oracleId": "5419eae0-3c12-4748-9cf8-d927752e527e",
+   "name": "Sorrow's Path",
+   "batch": "dec26-001",
+   "missing": "two blockers trade the attackers they block, outside any declaration of blockers"
   }
  ]
 }

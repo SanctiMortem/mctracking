@@ -12,6 +12,7 @@ counted apart.
 Settling rules, fixed in rounds 1 and 2 and applied to every round alike:
 - a choice the rules give a player that was never asked is wrong, even when the likely answer was taken;
 - a public line (log or note) that states something false is wrong; a clumsy or unclear one is a remark (`words` in the judged files);
+- (from round 7) leaving out what the choice turns on is misleading text; leaving out an incidental rider is a remark;
 - a short or unexplained play let through with a note for the table is the owner's design: by hand. Without a note, or when the player could and did pay, it is wrong.
 
 ## Trend
@@ -24,8 +25,10 @@ Settling rules, fixed in rounds 1 and 2 and applied to every round alike:
 | 4 | 20261229 | c3e976a4 (round 3 repairs) | 220 | 196 | 21 | 3 | 0 | **9.7%** (8.3% before the late finds) |
 | 5 | 20261230 | d32f6674 (general checks, and what they found repaired) | 220 | 196 | 21 | 3 | 0 | **9.7%** |
 | 6 | 20261231 | 9e9cea20 (every deck card read clause by clause, and what differed repaired) | 220 | 199 | 14 | 7 | 0 | **6.6%** |
+| 7 | 20270107, 108, 109 | cf0387f0 (the seams swept by cause, docs/ENGINE_SEAMS.md) | 660 | 582 | 59 | 19 | 0 | **9.2%** |
 
-**The gate is not passed.** It asks for two rounds in a row under 2%; no round came under 6%. After round 1 the rate stood at about one interaction in
+**The gate is not passed yet.** It asks for two rounds in a row under 2% wrong results (from round 5 on the rate is read in two parts, below). Round 7 is the first under it; a second one has to
+confirm it. Up to round 6 no round came under 3%, and both parts together never under 6%. After round 1 the rate stood at about one interaction in
 ten: 10.2, 11.9, 9.7 and 9.7% are the same number as far as 220 samples can tell (the margin is about 4 points either way). Round 6 came out at 6.6%: lower, but still within that margin
 of rounds 4 and 5. See "Where it is stuck".
 
@@ -40,6 +43,7 @@ From round 5 on the rate is read in two parts, and the 2% is asked of the first:
 | 4 | 8 of 217, 3.7% | 13, 6.0% |
 | 5 | **13 of 217, 6.0%** (3.5 to 10.0%) | **8, 3.7%** (1.9 to 7.1%) |
 | 6 | **7 of 213, 3.3%** (1.6 to 6.6%): 5 a wrong board or outcome, 2 a choice taken away | **7, 3.3%** (1.6 to 6.6%) |
+| 7 | **4 of 641, 0.6%** (0.2 to 1.6%) | **55 of 641, 8.6%** (6.7 to 11.0%); one single line of it counted once: 19 of 641, 3.0% |
 
 
 The late finds. A second auditor in round 3 noticed that after a trigger's target was chosen, priority went to the player who chose it instead of the
@@ -250,6 +254,53 @@ Tests: `auditR6.test.ts` plays each fault's own scene. On the measured engine's 
 - R6-115, 118, 152, 174: a true question or note that leaves out a rider. A remark, as in rounds 4 and 5 (R4-193, R5-131), and right in the second opinion. **Had they counted, text would be 11 of 213, 5.2%.** Repaired
   all the same.
 - R6-189, 198: not left out but false. Wrong, as first judged.
+
+## Round 7
+
+660 interactions, three times the size of the rounds before, on three seeds, so the interval is narrow enough to say something about 2%. Everybody who wrote an expectation, a script or a verdict was
+somebody who hadn't repaired anything. Expectations were written and fingerprinted before anything was played (`before.txt`); nothing was played twice for a better number. Eight scripts stopped before their last step and were
+mended by somebody who touched only the script; the seven longer transcripts were judged anew.
+
+| | Played | Judged | By hand | Wrong results | Misleading text |
+|---|---|---|---|---|---|
+| **All** | 660 | 641 | 19 | **4, 0.6%** (0.2 to 1.6%) | **55, 8.6%** (6.7 to 11.0%) |
+| a (20270107) | 220 | 214 | 6 | 1, 0.5% (0.1 to 2.6%) | 14, 6.5% (3.9 to 10.7%) |
+| b (20270108) | 220 | 213 | 7 | 1, 0.5% (0.1 to 2.6%) | 22, 10.3% (6.9 to 15.1%) |
+| c (20270109) | 220 | 214 | 6 | 2, 0.9% (0.3 to 3.3%) | 19, 8.9% (5.8 to 13.4%) |
+
+**The misleading text is one line, mostly.** After an earthbend the note says the land comes back "when this leaves the battlefield"; the rule says when it dies or is exiled (701.66a). 39 scenes show it, and in 37 it is all that is
+wrong. The same line counts the same everywhere, so they all count. With that line counted once the rate is 19 of 641, 3.0%.
+
+205 items were read a second time without the first verdict: every wrong one and a random share of the right ones. 196 agreed; what was left went to the lead (`docs/seams-disputes.md`, D-15 to D-22; `settled.json`).
+
+The wrong results:
+
+| Id | Kind | Rule | Fault |
+|---|---|---|---|
+| R7a-050 | result | 707.2, 712.8 | A double-faced permanent on its back face that copies a one-faced creature has no power or toughness |
+| R7b-048 | result | 111.1 | "For each nontoken creature destroyed this way" counts a destroyed token |
+| R7c-056 | choice | 122.6a | "Whenever you put counters on a creature" doesn't see a creature entering with them: the draw is never offered |
+| R7c-103 | result | 603.6a | "Whenever a creature enters" sees lands that became creatures only after they had entered |
+
+**One more, found afterwards by the answer key.** R7b-175 was judged wrong for the earthbend line; its key also shows that the target of an ability left to the players to carry out ("you control target player …") was never asked for
+(115.1c, 602.2b), a choice taken away that both judges passed over. Counted, the wrong results are **5 of 641, 0.8%** (0.3 to 1.8%). The table above stays as it was judged.
+
+The misleading text besides the earthbend line: "an additional land" where it is several (R7a-058, 197, R7b-031, 101); "an additional combat phase" where it is two (R7b-218, R7c-055); what a question leaves out though the choice
+turns on it (R7a-203, R7c-077, 192); a false reason or owner (R7a-181, R7b-006, 016, 174); a note asking for work by hand where there is none, or naming what doesn't come back (R7c-049, 062); a number shown before it is set (R7c-146);
+and the two questions of the next paragraph (R7c-162, 206).
+
+**The engine asks a player for a fact it could not work out** (R7c-162, 206): "is it true that …?", about mana spent or about an amount that is 0. In this round it is misleading text: whoever is asked can answer. In a live game the
+same night the one asked was the computer, which said yes, and that gave a wrong result. That half is repaired since, outside the engine measured here: the computer never says yes to such a question, and a note names what the engine
+could not tell. The real repair is that the engine works the fact out and asks nobody; it is a cause class of its own in `docs/ENGINE_SEAMS.md`.
+
+**Checked against the official rulings.** Whoever wrote or judged this round had the card text and the Comprehensive Rules, but not the official rulings of the cards. It showed in R7b-073: a doubled token and "when you do", first
+ruled a wrong result, is right by the card's own ruling and 603.12a (two tokens, two triggers), and the ruling was reversed (D-21). The same gap could have hidden faults in what was judged right, so it was measured: 80 random items out of
+the 550 judged right whose cards have rulings (seed 20270127) were read again, blind, against those rulings. **None changed** (`rulings-check.json`). 0 of 80 still leaves room for up to 4.6% of such items (95%); it shows no sign
+of a hidden group of faults, it doesn't prove there is none. From round 8 on everybody gets the rulings.
+
+300 games on the measured engine, each played twice: no fault (`docs/ENGINE_STABILITY.md`).
+
+Not covered: the two decks added since, the repairs of mana value and of conditions the engine can't tell, and anything on a phone.
 
 ## Where it is stuck, and why
 

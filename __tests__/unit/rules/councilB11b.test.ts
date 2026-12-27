@@ -3,6 +3,7 @@
  * monarch, the initiative): each finding the review agreed with, pinned on the phone path with
  * made-up cards.
  */
+import { apply } from '@/game/core';
 import { cast, type CardSpec, life, names, notes, picking, printed, rec, settle, table, toTurn, type LiveTable } from './liveZonesKit';
 
 /** 104.3a: the seat concedes (the table event a phone sends). */
@@ -165,6 +166,32 @@ describe('B11b-04, B11b-06: preparation cards (723.2b, 723.3a, 723.3c)', () => {
     g.act({ kind: 'cast', seat: 0, iid: it, pay: { self: true } });
     settle(g);
     expect(life(g)[0]).toBe(42);
+  });
+
+  it('the copy lies in exile while the permanent is prepared, is cast from there, and is no card (704.5e, 723.3c)', () => {
+    const g = start(['Chaser']);
+    cast(g, 'Chaser'); settle(g);
+    const chaser = g.field('Chaser')[0];
+    const copies = () => g.t.players.flatMap((p) => p.zones.exile).filter((x) => g.t.cards[x].chosen?.preparedBy === chaser);
+    expect(copies()).toHaveLength(1);
+    const copy = g.t.cards[copies()[0]], def = g.t.defs[copy.defId];
+    expect([copy.controller, def.name, def.typeLine, def.manaValue, def.colors, def.faces]).toEqual([0, 'Spark', 'Sorcery', 2, ['U'], null]);
+    // Another player can't cast it.
+    expect(g.refusal({ kind: 'cast', seat: 1, iid: copy.iid, pay: { self: true } })).toBeTruthy();
+    // Phased out it is gone; phasing in prepared makes one again.
+    const back = g.t;
+    g.t = apply(g.t, { type: 'phase', seat: 0, iids: [chaser], out: true }); expect(copies()).toHaveLength(0);
+    g.t = apply(g.t, { type: 'phase', seat: 0, iids: [chaser], out: false }); expect(copies()).toHaveLength(1);
+    // The permanent leaves: the copy goes with it. No copy is left behind under its id.
+    g.t = apply(g.t, { type: 'move', seat: 0, iids: [chaser], to: 'graveyard' }); expect(copies()).toHaveLength(0);
+    g.t = back;
+    g.act({ kind: 'cast', seat: 0, iid: copy.iid, pay: { self: true } });
+    expect(copies()).toHaveLength(0);
+    expect(g.t.cards[chaser].chosen?.prepared ?? '').toBe('');
+    settle(g);
+    expect(life(g)[0]).toBe(42);
+    expect(g.t.players[0].zones.exile).toEqual([]);
+    expect(g.t.players[0].zones.graveyard).toEqual([]);
   });
 
   it('the reader reads "this creature becomes prepared"; on a card with no prepare spell it does nothing (723.3a)', () => {

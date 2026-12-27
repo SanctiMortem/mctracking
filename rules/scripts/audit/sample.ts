@@ -17,6 +17,7 @@ import type { CardBehaviour } from '../../behaviour/types';
 import { behaviourFor, type CouncilRecords } from '../../engine/catalog';
 import { AUDIT_DIR, type Kind, type SampleItem } from './items';
 import { appDecks, defOf, oracleCards } from '../judge-sim/decks';
+import { load as seamScenes } from '../seams/suite';
 
 /** How many of each kind (weighted toward what real games do), and how many spares. */
 const WANT = { casting: 28, triggers: 40, replacement: 24, layers: 26, combat: 30, stack: 24, zones: 18, multiplayer: 14, not_reached: 16 } satisfies Record<Kind, number>;
@@ -133,6 +134,9 @@ for (const d of fs.existsSync(AUDIT_DIR) ? fs.readdirSync(AUDIT_DIR).sort() : []
   const s = JSON.parse(fs.readFileSync(path.join(AUDIT_DIR, d, f), 'utf8')) as { items: SampleItem[]; spare: SampleItem[] };
   for (const x of [...s.items, ...s.spare]) { used.add(keyOf(x.cards)); if (x.reach) reached.add(`${x.cards[0]} ${x.reach.key}`); }
 }
+/** From round 7 on: no two or three cards that already meet in a seam scene (docs/ENGINE_SEAMS.md). Earlier samples stay as they were drawn. */
+const staged = round >= 7 ? seamScenes().map((d) => new Set(d.seats.flatMap((x) => Object.values(x).flat() as string[]))) : [];
+const inScene = (cards: readonly string[]) => cards.length > 1 && staged.some((x) => cards.every((c) => x.has(c)));
 
 const by = oracleCards(), traits = new Map<string, Traits>();
 const decks = appDecks().map((d) => {
@@ -163,7 +167,7 @@ function draw(kind: Kind): Omit<SampleItem, 'id'> | null {
     cards.push(next);
   }
   const names = cards.map((c) => c.name);
-  if (used.has(keyOf(names))) return null;
+  if (used.has(keyOf(names)) || inScene(names)) return null;
   used.add(keyOf(names)); if (reach) reached.add(`${names[0]} ${reach.key}`);
   deck.times++;
   const many = kind === 'multiplayer' || rnd() < 0.3;
@@ -175,6 +179,14 @@ for (const [into, want, mark] of [[items, WANT, ''], [spare, SPARE, 's']] as con
   const x = draw(kind);
   if (!x) continue;
   into.push({ id: `R${round}${part}-${mark}${String(into.length + 1).padStart(3, '0')}`, ...x }); i++;
+}
+// From round 8 on: the instructions no census game reaches run out (each is asked for once), and what is missing goes to the other kinds in turn.
+if (round >= 8 && !only) for (const [into, want, mark] of [[items, WANT, ''], [spare, SPARE, 's']] as const) {
+  const kinds = (Object.keys(WANT) as Kind[]).filter((k) => k !== 'not_reached'), whole = Object.values(want).reduce((a, b) => a + b, 0);
+  for (let k = 0, tries = 0; into.length < whole && tries < 5000; tries++) {
+    const x = draw(kinds[k % kinds.length]);
+    if (x) { into.push({ id: `R${round}${part}-${mark}${String(into.length + 1).padStart(3, '0')}`, ...x }); k++; }
+  }
 }
 const dir = path.join(AUDIT_DIR, `round${round}`);
 fs.mkdirSync(dir, { recursive: true });

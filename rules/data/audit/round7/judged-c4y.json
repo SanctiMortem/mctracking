@@ -1,0 +1,180 @@
+[
+ {
+  "id": "R7c-116",
+  "verdict": "right",
+  "rule": "603.4, 702.19b, 702.15b, 903.10a",
+  "why": "Counter made the commander 4/4 before the enchantment's check, so one card; the clinic offered only the commander; 2 on the blocker and 2 through, 4 life gained, 2 commander damage recorded, fourth counter placed."
+ },
+ {
+  "id": "R7c-120",
+  "verdict": "right",
+  "rule": "702.111b, 702.93a, 510.2",
+  "why": "Lone blocker refused, double block taken; 3 unblocked gives 37; the Wolf came back untapped with one counter and out of combat; second death with a counter gave no trigger."
+ },
+ {
+  "id": "R7c-124",
+  "verdict": "right",
+  "rule": "702.11b, 702.2b, 702.10b",
+  "why": "Hexproof creature was not offered to the opponent and the payment was returned; deathtouch killed the Dragon, 5 damage on toughness 6 survived; exactly one draw for the one creature that hit the player."
+ },
+ {
+  "id": "R7c-128",
+  "verdict": "right",
+  "rule": "702.116a, 702.190a, 702.190b, 510.4",
+  "why": "Optional token attacking Cara at 6/4, original 4/4; sneak cost three mana plus the unblocked Bear; Raphael attacked Opp. Steps 3+2 and 4+2 give 29, twice 6 gives 28; token exiled at end of combat."
+ },
+ {
+  "id": "R7c-132",
+  "verdict": "right",
+  "rule": "702.19b, 608.2h",
+  "why": "1 trample plus 1 unblocked gives 38; one trigger; one surviving Rabbit and the Treasure counted at resolution make two untapped Rabbits."
+ },
+ {
+  "id": "R7c-136",
+  "verdict": "right",
+  "rule": "107.3m, 601.2f, 510.1c",
+  "why": "X=3 used all five lands, three counters and one card; the instant cost 7 with the tax; 6 damage did not kill the 8/8; attacker divided 4/4 and killed both blockers; 6 unblocked gives 34."
+ },
+ {
+  "id": "R7c-140",
+  "verdict": "right",
+  "rule": "702.37e, 708.8, 603.3b, 608.2h",
+  "why": "Turning up used no stack and kept the block; tokens got 3 and then 4 counters; 3+2 gives 35; trigger order was asked and every creature including the new token got its counter."
+ },
+ {
+  "id": "R7c-144",
+  "verdict": "right",
+  "rule": "508.4, 702.75a, 607.2a, 603.7c",
+  "why": "Player to attack was asked; two separate looks at three cards; 34 and 34; one of the two hidden cards cast free and not attacking; the Bear returned to hand and the other card stayed in exile without permission to play it."
+ },
+ {
+  "id": "R7c-148",
+  "verdict": "right",
+  "rule": "702.4b, 603.2c, 611.2c",
+  "why": "Both old Treasures became hasty vigilant 3/3s and stayed untapped; 2 then 8 damage gives 30; one new Treasure in each damage step, and those stayed plain artifacts.",
+  "words": "The note names the Treasure once though two changed."
+ },
+ {
+  "id": "R7c-152",
+  "verdict": "right",
+  "rule": "602.5d, 605.1a, 613.1b, 603.3a",
+  "why": "Land ability used the stack, sorcery-speed sacrifice was refused in response; control moved for good; the older trigger stayed Opp's for 3, the later one was Yours for 2.",
+  "words": "'You now controls' is bad grammar."
+ },
+ {
+  "id": "R7c-156",
+  "verdict": "right",
+  "rule": "601.2f, 118.8, 113.7a, 608.2h",
+  "why": "Opp paid 3 life while casting (37); the source died but its trigger still dealt 5 (32); the Angel's trigger then destroyed the Dragon. Order and targets were asked of You.",
+  "words": "The target question does not mention the 3 extra life; it is taken and noted only after the choice."
+ },
+ {
+  "id": "R7c-160",
+  "verdict": "right",
+  "rule": "603.3d, 113.7a, 611.2a, 302.6",
+  "why": "Only one other attacker, so the target was set by itself; the trigger resolved after its source died; 5 damage gives 35; next turn the Sanctuary was still a 3/3 with all types."
+ },
+ {
+  "id": "R7c-164",
+  "verdict": "right",
+  "rule": "702.81a, 701.6a, 614.1c",
+  "why": "Milled cards were shown and the pick was optional; each retrace cost four mana and a land; the countered card went to the graveyard and was cast again; it entered with two counters.",
+  "words": "The last land was discarded without a question, which is fine as it was the only one."
+ },
+ {
+  "id": "R7c-168",
+  "verdict": "right",
+  "rule": "610.3, 707.2, 202.3",
+  "why": "Kill countered; the only creature card revealed was exiled; X=5 made a nonlegendary 4/4 flying copy without a trigger; on its death Valki lay in the graveyard and the exiled card returned to hand.",
+  "words": "Target lists still call the copy by its printed name, while the log of its death uses the copied name."
+ },
+ {
+  "id": "R7c-172",
+  "verdict": "right",
+  "rule": "118.9, 115.7d, 701.8a",
+  "why": "Free cast with the commander in play; new target chosen on resolution with the option to keep the old one; Opp's own Dragon died; the Elf survived and was untapped last; no ward trigger.",
+  "words": "No log line says that the target changed; only the stack shows it."
+ },
+ {
+  "id": "R7c-176",
+  "verdict": "right",
+  "rule": "704.5f, 603.10a, 700.4",
+  "why": "The 2/0 died at once and gave two cards; the Equipment stayed; the 4/2 was exiled and gave none; its controller was asked about the search, land tapped, library shuffled."
+ },
+ {
+  "id": "R7c-180",
+  "verdict": "right",
+  "rule": "603.3, 607.2a, 113.7a, 702.15b",
+  "why": "The Beast went to the enchantment's controller; the leaves trigger resolved with nothing to return, then the enters trigger exiled the Dragon for good; one Pegasus; 37 and 43.",
+  "words": "The empty leaves trigger resolves without any log line."
+ },
+ {
+  "id": "R7c-184",
+  "verdict": "right",
+  "rule": "614.12a, 707.2, 608.2f",
+  "why": "Three cards came back together; the copy question offered only the artifact already in play; the copy was an artifact only; the enters trigger exiled the Dragon."
+ },
+ {
+  "id": "R7c-188",
+  "verdict": "right",
+  "rule": "106.6, 601.3, 608.2h, 700.4",
+  "why": "Restricted mana paid two of five; 1 damage gives 39; power 5 on leaving gives 45; exile was no death; the second graveyard Dragon was refused as already used this turn.",
+  "words": "Mana colours were set to red red without asking; nothing here needed another colour."
+ },
+ {
+  "id": "R7c-192",
+  "verdict": "right",
+  "rule": "101.4a, 603.2c, 514.1",
+  "why": "Reduced cost left three mana; numbers revealed only together; 5 damage to both who chose highest; those two discarded and drew seven, Cara kept their cards; two triggers, nine cards, two discarded at cleanup.",
+  "words": "The number question mentions only the damage, not that everyone but the lowest discards and draws seven.",
+  "unsure": true
+ },
+ {
+  "id": "R7c-196",
+  "verdict": "right",
+  "rule": "101.4, 701.21a, 601.2f",
+  "why": "Opp chose three of four, the others lost everything they had, hexproof irrelevant; the Dragon came under Your control with the added type, owner still Cara; seven mana for three land names; 37 and 43.",
+  "words": "'You now controls' is bad grammar."
+ },
+ {
+  "id": "R7c-200",
+  "verdict": "right",
+  "rule": "701.15b, 701.15d, 509.1b",
+  "why": "Two cast triggers; a goaded blocker was refused; attacks on You and no attack were refused; 34, 32 and 31 come out; the sorcery returned to hand.",
+  "words": "The message for declaring no attackers first speaks of attacking someone else."
+ },
+ {
+  "id": "R7c-204",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The note says the land returns whenever it leaves the battlefield; it returns only when it dies or is exiled.",
+  "rule": "701.66a",
+  "why": "Play and board are right: separate reflexive targets, both 2/2s die, the land returns tapped without counters. But the note gives too wide a condition for the return: a land put into a hand or library would not come back, so a player deciding on that line would be misled.",
+  "words": "'under You's control' is bad grammar."
+ },
+ {
+  "id": "R7c-208",
+  "verdict": "right",
+  "rule": "603.12, 701.23b, 305.2b",
+  "why": "The land was sacrificed first, then a second trigger searched; only the Island was offered, with none allowed; it entered tapped, shuffle, 41 life; a second land play was refused."
+ },
+ {
+  "id": "R7c-212",
+  "verdict": "right",
+  "rule": "700.2a, 400.7, 509.1b",
+  "why": "Mode and target chosen on casting; the creature returned as a new 1/1 and grew once for the other creature; power 1 blocker refused, power 2 allowed; the Bear died and nobody lost life."
+ },
+ {
+  "id": "R7c-216",
+  "verdict": "right",
+  "rule": "702.49a, 702.49c, 111.7, 603.7c",
+  "why": "Five hasty tokens; one returned and ceased to exist; the Ninja entered attacking unblocked; 12+1 gives 27, then 5 gives 22; the four remaining tokens were sacrificed."
+ },
+ {
+  "id": "R7c-220",
+  "verdict": "right",
+  "rule": "701.46a, 603.2c, 122.1h, 607.2a",
+  "why": "Two counters gave one trigger; the Monkey came with haste and a finality counter; 6 damage gives 34; the Treasure paid for the exiled card, owner Opp; the sacrifice ended in exile.",
+  "words": "That the Emperor cannot bring it back a second time was not tried."
+ }
+]

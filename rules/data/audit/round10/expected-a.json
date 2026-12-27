@@ -1,0 +1,391 @@
+[
+ {
+  "id": "R10-001",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats unless said; plenty of untapped lands of each colour. You: Seven of Nine, Elim Garak; Resistance Is Futile in hand. Opp: Lab Bear.",
+  "play": [
+   "Main: cast Resistance Is Futile, first mode, on Lab Bear.",
+   "Resolve the two triggers.",
+   "Resolve the spell."
+  ],
+  "expect": [
+   {
+    "what": "Choosing the spell's mode is a dilemma: Seven of Nine and Elim Garak each trigger once and go on the stack above the spell",
+    "rule": "700.17, 603.3b"
+   },
+   {
+    "what": "With both triggers resolved and the spell still waiting, Lab Bear is still there; you drew a card, each opponent lost 2 life and you gained 2",
+    "rule": "405.5, 700.17"
+   },
+   {
+    "what": "Then the spell destroys Lab Bear",
+    "rule": "608.2c"
+   }
+  ]
+ },
+ {
+  "id": "R10-002",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats unless said; plenty of untapped lands of each colour. You: Seven of Nine, Kobayashi Maru Scenario. Opp has a modal sorcery (Lab Choice). It is Opp's turn, then Cara's, then yours.",
+  "play": [
+   "Opp casts Lab Choice, gaining 1 life.",
+   "Go to your upkeep: Kobayashi's trigger, its second mode (two cards).",
+   "Resolve everything in that upkeep."
+  ],
+  "expect": [
+   {
+    "what": "The opponent's modal spell is their dilemma, not yours: Seven of Nine doesn't trigger",
+    "rule": "700.17"
+   },
+   {
+    "what": "The mode of your own upkeep trigger is a dilemma: Seven of Nine triggers once then",
+    "rule": "700.17, 603.3c"
+   },
+   {
+    "what": "By the end of that upkeep you have drawn three cards: one for Seven of Nine, two for the mode",
+    "rule": "700.17, 608.2c"
+   }
+  ]
+ },
+ {
+  "id": "R10-003",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats unless said; plenty of untapped lands of each colour. You: Seven of Nine, Lab Relic; Sublime Epiphany in hand. Opp's turn; Opp casts Lab Dragon and passes.",
+  "play": [
+   "In response cast Sublime Epiphany with three modes: counter Lab Dragon, return Opp's Lab Blade, you draw a card.",
+   "Resolve everything."
+  ],
+  "expect": [
+   {
+    "what": "Three modes for one spell are one dilemma: Seven of Nine triggers once",
+    "rule": "700.17"
+   },
+   {
+    "what": "Lab Dragon is countered and is in its owner's graveyard; Lab Blade is in its owner's hand",
+    "rule": "701.6a, 608.2c"
+   },
+   {
+    "what": "Your hand: the spell left it, one card for the mode and one for Seven of Nine came: one more than before the cast",
+    "rule": "700.17"
+   }
+  ]
+ },
+ {
+  "id": "R10-004",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats unless said; plenty of untapped lands of each colour. You: The Caretaker, Lab Choice in hand. Opp's library from the top: Forest, Forest, Lab Bear, Lab Elf.",
+  "play": [
+   "Cast Lab Choice (a mode is chosen).",
+   "Go to the end step: The Caretaker's trigger targets Opp; cast the card found.",
+   "Resolve; go on to Opp's end step."
+  ],
+  "expect": [
+   {
+    "what": "The trigger goes on the stack once, at your end step, and Opp exiles both Forests and Lab Bear, stopping there",
+    "rule": "603.4, 700.17"
+   },
+   {
+    "what": "You are asked whether to cast Lab Bear; it is cast for nothing and enters under your control; the Forests stay in exile, Lab Elf stays in the library",
+    "rule": "608.2g, 110.2"
+   },
+   {
+    "what": "At Opp's end step, a turn in which you faced no dilemma, nothing triggers",
+    "rule": "603.4"
+   }
+  ]
+ },
+ {
+  "id": "R10-005",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats unless said; plenty of untapped lands of each colour. You: Scotty, Seven of Nine, Lab Elf; Resistance Is Futile in the graveyard. Opp: Lab Bear.",
+  "play": [
+   "Main: cast Resistance Is Futile from the graveyard for its beam me up cost, returning Lab Elf, on Lab Bear.",
+   "Resolve everything."
+  ],
+  "expect": [
+   {
+    "what": "The spell may be cast from the graveyard for its mana cost and a creature returned: Lab Elf is in your hand",
+    "rule": "702.196a, 118.9"
+   },
+   {
+    "what": "The creature to return is asked for and Scotty isn't among those offered; Seven of Nine is",
+    "rule": "702.196b"
+   },
+   {
+    "what": "Its mode is a dilemma: Seven of Nine draws you a card",
+    "rule": "700.17"
+   },
+   {
+    "what": "Lab Bear dies and the spell is exiled, not put into the graveyard",
+    "rule": "702.196a"
+   }
+  ]
+ },
+ {
+  "id": "R10-006",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats unless said; plenty of untapped lands of each colour. You: Silent Hallcreeper, Seven of Nine, Lab Dragon. Opp: Lab Wall.",
+  "play": [
+   "Attack Opp with Silent Hallcreeper; choose the counters.",
+   "On your next turn attack Opp again; choose the copy, of Lab Dragon."
+  ],
+  "expect": [
+   {
+    "what": "It can't be blocked and deals 1; its trigger's mode is a dilemma: Seven of Nine draws a card; it gets two +1/+1 counters",
+    "rule": "509.1b, 700.17"
+   },
+   {
+    "what": "On the second hit (for 3) the first mode isn't offered any more",
+    "rule": "700.2, 607.2"
+   },
+   {
+    "what": "It becomes a copy of Lab Dragon and keeps its two counters: 7/7 with flying",
+    "rule": "707.2, 613.4c"
+   }
+  ]
+ },
+ {
+  "id": "R10-007",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats unless said; plenty of untapped lands of each colour. You: Seven of Nine, Vision (Synthezoid Avenger); Drown in the Loch in hand. Opp's turn; Opp has two cards in the graveyard and casts Lab Rite (mana value 2).",
+  "play": [
+   "Opp casts Lab Rite and passes.",
+   "In response cast Drown in the Loch, countering Lab Rite.",
+   "Vision's trigger: the counter mode. Resolve everything."
+  ],
+  "expect": [
+   {
+    "what": "Lab Rite, cast in its caster's own turn, doesn't trigger Vision; Drown in the Loch, cast by you in Opp's turn, does, once",
+    "rule": "603.4"
+   },
+   {
+    "what": "Two dilemmas, the spell's mode and the trigger's: Seven of Nine triggers twice",
+    "rule": "700.17"
+   },
+   {
+    "what": "Lab Rite is countered (two cards in its controller's graveyard, mana value 2), and Vision has a +1/+1 counter",
+    "rule": "701.6a, 608.2b"
+   }
+  ]
+ },
+ {
+  "id": "R10-008",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats unless said; plenty of untapped lands of each colour. You: Seven of Nine, Talrand, Archmage Emeritus; Resistance Is Futile in hand. Opp: Lab Bear.",
+  "play": [
+   "Cast Resistance Is Futile on Lab Bear.",
+   "Resolve everything."
+  ],
+  "expect": [
+   {
+    "what": "Three triggers, one each: two cards drawn and one 2/2 blue Drake with flying",
+    "rule": "603.3b, 700.17"
+   },
+   {
+    "what": "Lab Bear is destroyed",
+    "rule": "608.2c"
+   }
+  ]
+ },
+ {
+  "id": "R10-009",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats unless said; plenty of untapped lands of each colour. You: Daredevil, Orcish Artillery (no summoning sickness).",
+  "play": [
+   "Tap Orcish Artillery: 2 damage to Cara.",
+   "Daredevil's trigger targets Opp. Resolve."
+  ],
+  "expect": [
+   {
+    "what": "Orcish Artillery deals 2 to Cara and 3 to you",
+    "rule": "120.3a, 608.2c"
+   },
+   {
+    "what": "Daredevil triggers once, for the 3 dealt to you: Opp loses 3, Cara nothing more",
+    "rule": "603.2, 120.3a"
+   }
+  ]
+ },
+ {
+  "id": "R10-010",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats unless said; plenty of untapped lands of each colour. You: Daredevil, Repercussion; Blasphemous Act in hand. Opp: Lab Bear, Lab Elf. Cara: no creature.",
+  "play": [
+   "Cast Blasphemous Act (cheaper by 1 for each of the three creatures).",
+   "Resolve everything."
+  ],
+  "expect": [
+   {
+    "what": "All three creatures are dealt 13 and die; Repercussion triggers three times",
+    "rule": "120.3e, 603.2c, 704.5g"
+   },
+   {
+    "what": "Repercussion deals 13 to you for Daredevil and 26 in all to Opp; Cara loses nothing",
+    "rule": "608.2h, 120.3a"
+   },
+   {
+    "what": "Daredevil was already dead when Repercussion dealt its damage to you, so nothing more triggers",
+    "rule": "603.2, 603.10a"
+   }
+  ]
+ },
+ {
+  "id": "R10-011",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats unless said; plenty of untapped lands of each colour. You: Daredevil; Rolling Earthquake in hand. Opp: Lab Bird (1/1, flying).",
+  "play": [
+   "Cast Rolling Earthquake with X = 2.",
+   "Daredevil's trigger targets Opp."
+  ],
+  "expect": [
+   {
+    "what": "2 damage to each player and each creature, a flying one too: Lab Bird dies, Daredevil (3/3) lives with 2 damage",
+    "rule": "120.3, 702.31"
+   },
+   {
+    "what": "Daredevil triggers for the 2 dealt to you: Opp is at 36, Cara and you at 38",
+    "rule": "603.2"
+   }
+  ]
+ },
+ {
+  "id": "R10-012",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats unless said; plenty of untapped lands of each colour. You: Daredevil, Orcish Artillery, Furnace of Rath.",
+  "play": [
+   "Tap Orcish Artillery: 2 damage to Opp.",
+   "Daredevil's trigger targets Opp."
+  ],
+  "expect": [
+   {
+    "what": "The damage is doubled: 4 to Opp, 6 to you",
+    "rule": "614.1a, 120.4b"
+   },
+   {
+    "what": "Daredevil's \"that much\" is the 6 dealt, doubled again as Daredevil deals it: 12 to Opp, who is at 24",
+    "rule": "120.4b, 608.2h"
+   }
+  ]
+ },
+ {
+  "id": "R10-013",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats unless said; plenty of untapped lands of each colour. You: Daredevil; library from the top: Lab Dragon (mana value 6), Mountain.",
+  "play": [
+   "Attack Opp with Daredevil; resolve its triggers (target Opp).",
+   "No block; damage.",
+   "Main phase 2: cast Lab Dragon from exile."
+  ],
+  "expect": [
+   {
+    "what": "The top card is exiled and Daredevil deals 6 to you",
+    "rule": "608.2c, 120.3a"
+   },
+   {
+    "what": "That is a source of yours dealing damage to you: 6 more to Opp, then 3 in combat: Opp is at 31, you at 34",
+    "rule": "603.2, 510.2"
+   },
+   {
+    "what": "Lab Dragon may be cast from exile this turn, for its cost",
+    "rule": "601.3, 118.1"
+   }
+  ]
+ },
+ {
+  "id": "R10-014",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats unless said; plenty of untapped lands of each colour. You: Daredevil; the top card of the library is Mountain; none played this turn.",
+  "play": [
+   "Attack Opp with Daredevil; resolve.",
+   "Main phase 2: play Mountain from exile."
+  ],
+  "expect": [
+   {
+    "what": "A land has mana value 0: no damage is dealt to you, and Daredevil's first ability doesn't trigger",
+    "rule": "202.3a, 120.8"
+   },
+   {
+    "what": "Mountain may be played from exile this turn as the land for the turn",
+    "rule": "305.1, 601.3"
+   }
+  ]
+ },
+ {
+  "id": "R10-015",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats unless said; plenty of untapped lands of each colour. You: Daredevil equipped with Basilisk Collar; Lab Dragon (mana value 6) on top of the library. Nobody blocks.",
+  "play": [
+   "Attack Opp; resolve the attack trigger, then the one it sets off (target Opp).",
+   "Combat damage."
+  ],
+  "expect": [
+   {
+    "what": "Daredevil deals 6 to you and lifelink gives you 6: you are at 40 again",
+    "rule": "702.15b"
+   },
+   {
+    "what": "The second trigger deals 6 to Opp and you gain 6 more: 46 and 34 before combat damage",
+    "rule": "702.15b, 603.2"
+   },
+   {
+    "what": "Combat: 3 to Opp, 3 gained: 49 and 31",
+    "rule": "510.2, 702.15b"
+   }
+  ]
+ },
+ {
+  "id": "R10-016",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats unless said; plenty of untapped lands of each colour. You at 3 life: Daredevil, Fortune Thief; Lab Dragon (mana value 6) on top of the library.",
+  "play": [
+   "Attack Opp with Daredevil only; resolve its triggers (target Opp); nobody blocks."
+  ],
+  "expect": [
+   {
+    "what": "The 6 damage brings you to 1 life, not below, and you are still in the game",
+    "rule": "120.4d, 614.1a, 104.3b"
+   },
+   {
+    "what": "6 damage was dealt all the same: Daredevil deals 6 to Opp, who is at 31 after 3 in combat",
+    "rule": "120.3a, 603.2"
+   }
+  ]
+ },
+ {
+  "id": "R10-017",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats unless said; plenty of untapped lands of each colour. You: Daredevil, Manabarbs, two untapped Mountains of your own; Opp has a Forest.",
+  "play": [
+   "Tap both Mountains for mana, one after the other; resolve the triggers (Opp each time).",
+   "Later Opp taps their Forest for mana on their own turn."
+  ],
+  "expect": [
+   {
+    "what": "Each land tapped costs its player 1; for each of yours Daredevil deals 1 to Opp: you are at 38, Opp at 38",
+    "rule": "605.1a, 603.2"
+   },
+   {
+    "what": "Opp's own land costs Opp 1 and Daredevil doesn't trigger: Opp 37, you 38",
+    "rule": "603.2"
+   }
+  ]
+ },
+ {
+  "id": "R10-018",
+  "status": "ok",
+  "setup": "Every seat at 40 life with 3 seats unless said; plenty of untapped lands of each colour. You at 2 life: Daredevil, Platinum Angel; Flame Rift in hand.",
+  "play": [
+   "Cast Flame Rift; resolve; Daredevil's trigger targets Opp."
+  ],
+  "expect": [
+   {
+    "what": "4 damage to each player: you are at -2 life and still in the game",
+    "rule": "101.2, 704.5a, 119.6"
+   },
+   {
+    "what": "Daredevil deals 4 more to Opp: Opp is at 32, Cara at 36",
+    "rule": "603.2"
+   }
+  ]
+ }
+]

@@ -18,7 +18,7 @@ const opt = (k: string) => { const i = args.indexOf(`--${k}`); return i < 0 ? un
 const drafts = args[0] === 'patch' ? [] : files.flatMap((f) => JSON.parse(fs.readFileSync(f, 'utf8')) as Draft[]);
 
 if (args[0] === 'lint') {
-  const all = new Map([1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap((r) => (drafts.some((d) => d.id.startsWith(`R${r}-`)) ? expectedOf(r) : [])).map((e) => [e.id, e]));
+  const all = new Map([...new Set(drafts.map((d) => Number(d.id.match(/^R(\d+)[a-z]?-/)![1])))].flatMap((r) => expectedOf(r)).map((e) => [e.id, e]));
   let bad = 0;
   const say = (l: string) => { bad++; console.log(l); };
   for (const d of drafts) {
@@ -54,5 +54,5 @@ if (args[0] === 'lint') {
   console.log(`round ${round}: ${items.length} items, ${items.reduce((n, i) => n + i.facts.length, 0)} facts, ${items.flatMap((i) => i.facts).filter((f) => f.manual).length} manual`);
 } else if (args[0] === 'patch') {
   const all = Object.assign({}, ...files.map((f) => JSON.parse(fs.readFileSync(f, 'utf8')) as Patches)) as Patches;
-  for (const r of new Set(Object.keys(all).map((k) => Number(k.match(/^R(\d+)/)![1])))) { writeKey(r, patched(readKey(r), all)); console.log(`round ${r}: ${Object.keys(all).filter((k) => k.startsWith(`R${r}-`)).length} facts patched`); }
+  for (const r of new Set(Object.keys(all).map((k) => Number(k.match(/^R(\d+)/)![1])))) { writeKey(r, patched(readKey(r), all)); console.log(`round ${r}: ${Object.keys(all).filter((k) => new RegExp(`^R${r}[a-z]?-`).test(k)).length} facts patched`); }
 } else console.log('lint, merge or patch');

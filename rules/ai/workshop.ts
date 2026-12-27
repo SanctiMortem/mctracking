@@ -3,6 +3,7 @@
  * token, moves an Equipment, turns a card up, takes a land, brings a commander back or untaps a land, each with what it is
  * worth now (engines.ts). The player (rules/ai/player.ts) chooses among them and its spells; nothing here changes anything.
  */
+import { defManaValue } from '@/rules/engine/halves';
 import type { Ability, Cost, Effect, ObjectSpec } from '@/rules/behaviour/types';
 import type { ManaSource } from '@/rules/engine/mana';
 import type { CharsOf } from '@/rules/engine/characteristics';
@@ -128,7 +129,7 @@ function turnUp(h: Host, iid: string): Play | null {
   const own = h.own(iid);
   const shown = own.reduce((n, a) => n + (a.kind === 'triggered' && a.event.on === 'turned_face_up' ? Math.max(0, h.worth(a.effects, iid, iid)) : 0), 0);
   const creature = /\bCreature\b/i.test(def.typeLine ?? '');
-  const body = (def.manaValue ?? 0) + (creature ? (Number(def.power) || 0) + (Number(def.toughness) || 0) : 0);
+  const body = (defManaValue(def) ?? 0) + (creature ? (Number(def.power) || 0) + (Number(def.toughness) || 0) : 0);
   const land = landLine(h.chars(iid)?.typeLine);
   // A land gives up its mana, a 2/2 its attack; what is under it does as much once it is shown.
   const now = land ? (c.tapped ? 2 : 3.5) : Math.max(0, h.chars(iid)?.power ?? 2) + Math.max(0, h.chars(iid)?.toughness ?? 2);

@@ -1,0 +1,165 @@
+[
+ {
+  "id": "R7b-009",
+  "verdict": "by_hand",
+  "rule": "601.3, 603.2, 608.2",
+  "why": "With only powers 2 and 3 there is no coven, so the first cast from the library is not allowed; the engine lets it through but notes that it sees nothing allowing it and leaves the check to the players. After the Elf (1, 2, 3) the cast is legal. The land comes off the top. The Bear doesn't trigger the Sentinel, Relic does (unpaid, You draw), Shrine is Opp's second, Cara's Bolt is Cara's own first and X = 1 is paid. Sentinel dies.",
+  "words": "The log of the land from the top reads like a plain move, not a land play; whether it used up the land drop can't be seen."
+ },
+ {
+  "id": "R7b-104",
+  "verdict": "right",
+  "rule": "702.12b, 611.2c, 702.4b",
+  "why": "Commander controlled, so the free cast is legal. Dragon is indestructible before Kill resolves and survives, then gets double strike in time: 5 + 5, Opp at 30. Companion came later and isn't covered by the Maneuver, so the second Kill destroys it.",
+  "words": "Nothing in the log says why the first Lab Kill did nothing."
+ },
+ {
+  "id": "R7b-151",
+  "verdict": "right",
+  "rule": "608.2, 614.1a",
+  "why": "Elves are counted on resolution: Arbor Elf and Evolution Sage, 2, doubled to 4 tokens."
+ },
+ {
+  "id": "R7a-070",
+  "verdict": "right",
+  "rule": "508.1m, 603.2, 601.2f",
+  "why": "Two Dragons attack, two tokens at 7/7 with Morophon's bonus, not attacking. 7 + 8 damage, Opp 25, 15 Treasures. Only one red symbol can be taken off, so Scourge costs 4. Six Dragons counting the changeling Morophon: 6 damage, Opp 19, 11 Treasures left."
+ },
+ {
+  "id": "R7a-165",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The note says the land comes back 'when this leaves the battlefield'; it only comes back when it dies or is exiled, not when bounced or tucked",
+  "rule": "701.66a, 614.1",
+  "why": "Board is correct: not targetable before it is a creature, 3+1 counters, survives 3 damage, dies at 4, returns tapped as a plain land. But the note states a wider return condition than the real one, and an opponent holding a bounce spell would decide wrongly on it."
+ },
+ {
+  "id": "R7b-048",
+  "verdict": "wrong",
+  "kind": "result",
+  "fault": "5 Treasures instead of 4: the destroyed Spirit token was counted",
+  "rule": "608.2c, 111.1",
+  "why": "Five creatures are destroyed but one is a token, so only 4 count (Cutthroat, Ox, Bear, Dragon). The engine made 5 Treasures. The three Cutthroat triggers (itself, Ox, Spirit) and 43-37 are correct."
+ },
+ {
+  "id": "R7a-153",
+  "verdict": "right",
+  "rule": "608.2b, 701.3, 712",
+  "why": "Elf isn't wearing the Skullclamp when it dies, so no cards. The equip has no legal target and the Clamp stays on the Bear. The second equip moves it: Rhys 3/1, Bear 2/2. The land face can't be played from the graveyard."
+ },
+ {
+  "id": "R7b-028",
+  "verdict": "right",
+  "rule": "120.10, 702.109a, 106.4",
+  "why": "5 damage on toughness 3 is 2 excess: two red mana, which pay the dash. Ragavan connects, Opp 38, Treasure plus the exiled Elves, cast with the Treasure and entering under You's control. Ragavan returns to hand at the end step.",
+  "words": "The target question speaks of 'the excess damage dealt this way' without saying only the opposing creature counts."
+ },
+ {
+  "id": "R7a-102",
+  "verdict": "right",
+  "rule": "702.49a, 702.49c, 508.4d, 603.2c",
+  "why": "Thopter with haste made at combat. The Infiltrator replaces the unblocked Apprentice, attacking and unblocked. 1 + 2 damage, Opp 37. One trigger for the group that entered this turn (5/5 Dragon Spirit), one card for the Ninja."
+ },
+ {
+  "id": "R7b-080",
+  "verdict": "right",
+  "rule": "702.6, 601.2c, 614.1a",
+  "why": "Hammer's 4 kills Ox. Memnarch is colourless, so not worthy; red legendary Aerid is. Four artifacts (Memnarch, two Myr, Hammer) draw 4. Doubled 10 from Aerid plus 8: Opp 22, 10 commander damage."
+ },
+ {
+  "id": "R7b-165",
+  "verdict": "right",
+  "rule": "305.7, 708.2, 601.2c, 506.4",
+  "why": "Lair isn't a Forest, so Arbor Elf can't target it; five green mana pay X = 4. It isn't a creature until the ability resolves, then it can be killed. Yedora's optional return gives a face-down Forest, out of combat, which taps for green and can be untapped by Arbor Elf.",
+  "words": "After the kill the declaration of no blocks runs on through You's second main phase and end step to Opp's upkeep without showing any pass; You had nothing castable, so I read it as automatic passing (500.2).",
+  "unsure": true
+ },
+ {
+  "id": "R7c-186",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The note says the land comes back 'when this leaves the battlefield'; it only comes back when it dies or is exiled, not when bounced or tucked",
+  "rule": "701.66a, 602.2b, 700.9, 707.9",
+  "why": "Play is right: Quarry becomes a 1/1, is sacrificed as its own cost, Akki makes a Spirit for the modified nontoken creature, Quarry returns tapped, the ability still makes a 4/4 black Zombie copy with mana value 3 that fetches an untapped Forest. The earthbend note, however, misstates when the land returns."
+ },
+ {
+  "id": "R7a-181",
+  "verdict": "right",
+  "rule": "702.131b, 702.15, 603.7, 614.6",
+  "why": "The Summoner is the tenth permanent: blessing at once. X = 3 costs all four Mountains; three tokens attack. Four lifelink damage: You 44, Opp 37. The dying Summoner is exiled instead. The tokens stay because of the blessing.",
+  "words": "The Summoner's own end-step trigger should also go on the stack and do nothing, since its text has no 'if' at the trigger condition; only the Whip's is shown. No effect on the game."
+ },
+ {
+  "id": "R7c-056",
+  "verdict": "wrong",
+  "kind": "choice",
+  "fault": "Terrasymbiosis didn't trigger for the Hydra entering with a +1/+1 counter, so the draw was never offered",
+  "rule": "122.6, 122.6a, 603.2",
+  "why": "Mossborn Hydra enters under You's control with a counter, and entering with counters counts as its controller putting them on. Terrasymbiosis therefore triggers in the upkeep and You must be offered a card. Nothing went on the stack. The rest (Ring 2 life, 3 cards, earthbend, 2 cards) is right.",
+  "words": "The log has the Hydra enter first and says only afterwards that You controls it. The earthbend note also says 'when this leaves the battlefield' where only dying or exile returns the land."
+ },
+ {
+  "id": "R7a-118",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The note says the land comes back 'when this leaves the battlefield'; it only comes back when it dies or is exiled, not when bounced or tucked",
+  "rule": "701.66a, 603.7c, 305.1",
+  "why": "Play is right: Lab Ox becomes an artifact and through Toph a land, Torque gets 2 then 4 counters, dies, two return triggers, the first returns it tapped as a land and gives a second quest counter, the second finds nothing. But both earthbend notes state a false return condition."
+ },
+ {
+  "id": "R7a-100",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The note says the land comes back 'when this leaves the battlefield'; it only comes back when it dies or is exiled, not when bounced or tucked",
+  "rule": "701.66a, 702.4, 702.19b, 510.1c",
+  "why": "Play is right: 6/6 with double strike and trample, 3 to Ox and 3 to Opp, then all 6 to Opp, one card each time, Opp 31. But the Badgermole and Toph notes state a false return condition."
+ },
+ {
+  "id": "R7a-136",
+  "verdict": "right",
+  "rule": "603.3d, 707.2, 508.1a",
+  "why": "Dragon becomes 2/5, the token copy enters untapped and not attacking and can't join. Amoeba survives 2 damage. Swords gives Opp 5: 45. With no creature to target, both attack triggers are removed, so no new tokens. 6 damage: 39.",
+  "words": "Two triggers were removed but only one note is shown."
+ },
+ {
+  "id": "R7c-027",
+  "verdict": "right",
+  "rule": "305.2, 603.3b",
+  "why": "Two land plays with Explorer, the second from the graveyard. Tannuk's second resolution pings and draws Lab Rite, then Explorer mills Swamp. Opp 38. A third land is refused from either zone."
+ },
+ {
+  "id": "R7b-154",
+  "verdict": "right",
+  "rule": "702.85a, 707.10, 707.10f",
+  "why": "The copy isn't cast, so no second cascade; it becomes a token. Cascade passes Island and Horizon Explorer (3 is not less than 3) and stops at Abrade, cast free, killing Ox. The other two go to the bottom, then the original resolves.",
+  "words": "The two cards are put on the bottom before Abrade is cast rather than after; no effect here."
+ },
+ {
+  "id": "R7b-084",
+  "verdict": "right",
+  "rule": "614.1a, 601.2b, 608.2c",
+  "why": "Two cards to the bottom, three drawn. Instigator is a red source: 1 + 1, Opp 38. Axe is red and Etali is Opp's: 5 + 1 kills the 6/6. The only card in hand is discarded as the cost.",
+  "words": "Paying {5} is offered though it can't be paid. The Axe question says 5 damage though 6 will be dealt."
+ },
+ {
+  "id": "R7c-041",
+  "verdict": "right",
+  "rule": "614.1a, 603.2, 508.1m",
+  "why": "The attacking creature is the source. With Hawkeye present its trigger deals 1 + 2: 37. After the bounce the Goblin's deals 1: 36. Combat 2: 34. Raid is met and makes a Goblin.",
+  "words": "In the order question 'it deals 1 damage' doesn't make clear that the attacker is the source."
+ },
+ {
+  "id": "R7a-075",
+  "verdict": "right",
+  "rule": "702.111b, 510.1c, 615.1",
+  "why": "Lotus enters tapped and can't be used that turn. Five mana pay Iroas with one left, You choosing which. Devotion 2, so not a creature. A lone blocker is refused. Free split 2 and 1: Elf dies, Dragon has 2 damage. Ox takes nothing. Bear deals 2: Opp 38.",
+  "words": "No line tells that the damage to Lab Ox was prevented. The preset 3/0 split ignores the kill on the Elf, but can be changed."
+ },
+ {
+  "id": "R7a-126",
+  "verdict": "right",
+  "rule": "903.9a, 903.8, 702.19b",
+  "why": "Counters stay through graveyard and command zone. Second cast costs 2 + 2. It enters as a 4/4 and Uprising draws. Trample 2 to Bear, 2 to Opp: 38 and 2 commander damage. The trigger makes it 5/5.",
+  "words": "The command zone question comes before the line that it died."
+ }
+]

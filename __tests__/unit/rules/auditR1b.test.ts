@@ -75,7 +75,7 @@ describe('words that are true', () => {
     const s = new Stage('t', [{ battlefield: ['Augur of Autumn', 'Lab Elf', 'Lab Dragon', 'Plains', 'Plains'], library: ['Belladonna Took'] }, {}]);
     // (Coven: three creatures with different powers.)
     s.put(s.find('Belladonna Took', 0, 'library'), 0, {}, { pay: ['Plains', 'Plains'] });
-    expect(s.lines.join('\n')).toContain('Casting Belladonna Took from the library');
+    expect(s.lines.join('\n')).toContain('cast Belladonna Took (from the library)');
     expect(s.lines.join('\n')).not.toContain('→ exile');
   });
   it('mana that something keeps anyway is not said to end with combat (500.5)', () => {
