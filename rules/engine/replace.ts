@@ -28,7 +28,7 @@ import { choiceOptions, optionSaid, type Answer, type Question } from '../stack/
 import { charsFor, type Chars } from './characteristics';
 import { evalAmount, evalCondition } from './conditions';
 import { cardFront } from './halves';
-import { defIdOf, fitsObject, objInfo, singly, type ObjInfo, groupWords } from './objects';
+import { cardsIn, defIdOf, fitsObject, objInfo, singly, type ObjInfo, groupWords } from './objects';
 import { drawInsteadOf, drawQuestion, insteadEvents, revealTo, type DrawInstead } from './drawInstead';
 import { defaultRng, shuffled, type Rng } from '@/game/actions';
 import { replaceDestruction } from './destruction';
@@ -557,8 +557,8 @@ export function lifeReplaced(view: EngineView, behaviourOf: BehaviourOf): boolea
 }
 
 /** Could this event change which permanents are on the battlefield, or who controls them? */
-const changesBoard = (e: TableEvent, t: TableState): boolean => e.type === 'token_create' || e.type === 'copy' || e.type === 'control' || e.type === 'transform'
-  || (e.type === 'move' && (e.to === 'battlefield' || e.iids.some((x) => t.players.some((p) => p.zones.battlefield.includes(x)))));
+const changesBoard = (e: TableEvent, t: TableState): boolean => e.type === 'token_create' || e.type === 'copy' || e.type === 'control' || e.type === 'transform' || cardsIn(e).length > 0
+  || (e.type === 'move' && (e.iids.some((x) => t.players.some((p) => p.zones.battlefield.includes(x)))));
 
 /** Rewrite proposed table events through the replacement effects in play. `origins`: filled with, for each event returned, the number of the proposed event it came from. */
 export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: number[]): TableEvent[] {
@@ -625,7 +625,7 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
     // What it is as the counters would be put (614.17d): entering in this very batch, or just become a copy, as it then is; gone from the battlefield, no permanent.
     let then: TableState | null = null;
     const as = (): ObjInfo | null => {
-      const went = out.reduce<TableEvent | null>((l, x) => (x.type === 'move' && x.iids.includes(e.iid) ? x : l), null);
+      const went = out.reduce<TableEvent | null>((l, x) => ((x.type === 'move' && x.iids.includes(e.iid)) || cardsIn(x).includes(e.iid) ? x : l), null);
       if (went?.type === 'move' && went.to !== 'battlefield') return null;
       const copied = out.some((x) => x.type === 'become_copy' && x.iid === e.iid);
       if (!went && !copied && chars(e.iid)) return chars(e.iid);
@@ -724,7 +724,7 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
         // 122.1j: a counter with a rule of its own that the engine doesn't run: said, never silent.
         if (e.kind === 'hone') ctx.notes.push(`${nameOf(table, e.iid)} got a hone counter: the creature it is attached to gets +1/+0 for each one — the engine doesn't count it, keep it in mind (122.1j)`);
         // 122.6a, 614.12: counters it enters with, in the same event that puts it there: judged as it will be on the battlefield, those counters on it.
-        const entering = !chars(e.iid) && out.some((x) => x.type === 'token_create' || x.type === 'copy' || (x.type === 'move' && x.to === 'battlefield' && x.iids.includes(e.iid)));
+        const entering = !chars(e.iid) && out.some((x) => x.type === 'token_create' || x.type === 'copy' || cardsIn(x).includes(e.iid));
         const target = entering ? charsFor({ ...ctx.view, table: tableIf(tableSoFar(ctx.view.overlay), [e], ctx.view.overlay, ctx.view.overlay.memory, ctx.behaviourOf) }, ctx.behaviourOf)(e.iid) : chars(e.iid);
         const steps = multiplies(reps, 'counters')
           .filter((r) => !r.effect.counter || r.effect.counter === e.kind)
@@ -1452,14 +1452,14 @@ export function auraHosts(view: EngineView, behaviourOf: BehaviourOf, iid: strin
  * into its owner's graveyard instead). It never enters, so nothing triggers.
  */
 export function aurasStayPut(events: TableEvent[], view: EngineView, behaviourOf: BehaviourOf, notes: string[]): TableEvent[] {
-  if (!events.some((e) => e.type === 'move' && e.to === 'battlefield')) return events;
+  if (!events.some((e) => cardsIn(e).length)) return events;
   const { table } = view;
   // Attached by the spell (303.4b) or the effect (303.4i), transformed as it enters, or on a player: not this rule's.
   const told = new Set(events.flatMap((e) => ((e.type === 'attach' && e.to) || e.type === 'transform' || (e.type === 'choose' && e.key === 'player') ? [e.iid] : [])));
   let chars: ReturnType<typeof charsFor> | null = null;
   return events.flatMap((e): TableEvent[] => {
-    if (e.type !== 'move' || e.to !== 'battlefield' || e.faceDown || e.cast?.faceDown) return [e];
-    const stay = e.iids.filter((iid) => {
+    if ((e.type !== 'move' && e.type !== 'search_library') || (e.type === 'move' && (e.faceDown || e.cast?.faceDown))) return [e];
+    const stay = cardsIn(e).filter((iid) => {
       const c = table.cards[iid];
       if (!c || c.faceDown || told.has(iid) || table.players.some((p) => p.zones.battlefield.includes(iid))) return false;
       const d = table.defs[defIdOf(c)];
@@ -1469,6 +1469,11 @@ export function aurasStayPut(events: TableEvent[], view: EngineView, behaviourOf
       return !auraHosts(view, behaviourOf, iid, e.seat, spec, (chars ??= charsFor(view, behaviourOf)), [], true).length;
     });
     if (!stay.length) return [e];
+    if (e.type === 'search_library') {
+      // (Found all the same: it was looked for and it is in the library still, 303.4g.)
+      for (const iid of stay) notes.push(`${e.reveal ? nameOf(table, iid) : 'An Aura'}: there is nothing it can enchant, so it stays where it is instead of entering the battlefield (303.4g)`);
+      return [{ ...e, found: e.found.filter((f) => !stay.includes(f.iid)) }];
+    }
     const out: TableEvent[] = [];
     const rest = e.iids.filter((iid) => !stay.includes(iid));
     if (rest.length) out.push({ ...e, iids: rest, ...(e.positions ? { positions: e.iids.flatMap((iid, i) => (stay.includes(iid) ? [] : [e.positions![i] ?? null])) } : {}) });

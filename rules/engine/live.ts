@@ -1420,9 +1420,14 @@ class Live {
       const effects = ab?.kind === 'triggered' ? ab.effects : [];
       const like = triggered.filter((x) => x.controller === t.controller && x.behaviour.name === t.behaviour.name && x.index === t.index && x.face === t.face);
       const iid = t.context?.iid;
-      return { does: { en: triggerDoes(effects, (e) => e, (t.context?.iids?.length ?? 0) > 1, thatOne(this.table, t.context, t.sourceIid, charsFor(this.view, this.behaviourOf))), effects, ...((t.context?.iids?.length ?? 0) > 1 ? { it: '@each' } : {}) }, ...(iid && this.table.cards[iid] ? { about: publicName(this.table, iid) } : {}), n: like.indexOf(t) + 1, of: like.length };
+      // ("That much damage": the numbers that can't change any more, said as numbers. The others are worked out as it resolves.)
+      const env = { settled: true, table: this.table, overlay: this.snap.overlay, controller: t.controller, sourceIid: t.sourceIid ?? null, ...(t.context ? { context: t.context } : {}), memory: this.snap.overlay.memory, infoOf: charsFor(this.view, this.behaviourOf) };
+      const known = effects.map((e, k) => withKnownAmounts(e, { ...env, before: effects.slice(0, k) }));
+      return { does: { en: triggerDoes(known, (e) => e, (t.context?.iids?.length ?? 0) > 1, thatOne(this.table, t.context, t.sourceIid, charsFor(this.view, this.behaviourOf))), effects: known, ...((t.context?.iids?.length ?? 0) > 1 ? { it: '@each' } : {}) }, ...(iid && this.table.cards[iid] ? { about: publicName(this.table, iid) } : {}), n: like.indexOf(t) + 1, of: like.length };
     };
-    const players = (t: Triggered, slot: TargetSlot) => this.choosePlayer(t.controller, `${t.behaviour.name}: ${slot.max > 1 ? `which ${anyPlayer(t, slot) ? 'players' : 'opponents'} (${slot.min === slot.max ? '' : 'up to '}${slot.max})?` : anyPlayer(t, slot) ? 'which player?' : 'which opponent?'}`, anyPlayer(t, slot), t.sourceIid, slot.min, slot.max, askKey(`which${anyPlayer(t, slot) ? 'Player' : 'Opponent'}${slot.max > 1 ? (slot.min === slot.max ? 'sN' : 's') : ''}`, { card: t.behaviour.name, max: slot.max }), () => trigOf(t));
+    // (Whoever chooses reads what it does to the one chosen, in the question itself.)
+    const saidFor = (t: Triggered) => { const does = trigOf(t)?.does.en; return does ? ` (${does})` : ''; };
+    const players = (t: Triggered, slot: TargetSlot) => this.choosePlayer(t.controller, `${t.behaviour.name}: ${slot.max > 1 ? `which ${anyPlayer(t, slot) ? 'players' : 'opponents'} (${slot.min === slot.max ? '' : 'up to '}${slot.max})?` : anyPlayer(t, slot) ? 'which player?' : 'which opponent?'}${saidFor(t)}`, anyPlayer(t, slot), t.sourceIid, slot.min, slot.max, askKey(`which${anyPlayer(t, slot) ? 'Player' : 'Opponent'}${slot.max > 1 ? (slot.min === slot.max ? 'sN' : 's') : ''}`, { card: t.behaviour.name, max: slot.max }), () => trigOf(t));
     const built = triggerItems(triggered, (t, slot) => {
       if (slot.kind !== 'player') return undefined;
       const chosen = players(t, slot);
@@ -1850,6 +1855,15 @@ class Live {
         this.note(`${top.source.name}: ninjutsu — it enters tapped and attacking ${nj.planeswalker ? nameOfCard(this.table, nj.planeswalker) : nj.defender === GOLDFISH ? 'the goldfish' : this.table.players[nj.defender]?.name}, unblocked (702.49c, 508.4d)`);
       },
     };
+  }
+
+  /** The rule that keeps this player from casting this card from there, whichever half or face it would be (101.2, 601.3); null when none does. A target it lacks isn't one: an earlier spell can bring it. */
+  private castBarred(seat: SeatId, iid: string, zone: ZoneId): string | null {
+    const def = this.table.defs[this.table.cards[iid]?.defId];
+    if (!def) return null;
+    const two = layoutOf(def), forms = castForms(def);
+    const whys = (forms.length ? forms.map((f) => f.k) : [0 as const]).map((k) => castVerdict(this.view, this.behaviourOf, seat, iid, zone, forms.length > 1 || k ? castPart(def, two ? { half: k as 0 | 1 } : { face: k }) : undefined).refuse ?? null);
+    return whys.every(Boolean) ? whys[0] : null;
   }
 
   /**
@@ -4697,6 +4711,7 @@ class Live {
       onStack: this.stack.items.map((i) => i.id), stackItems: this.stack.items, goneItems: () => this.stack.history.map((h) => h.item), overlay: this.snap.overlay, answers, mana: this.manaCoverNow, castCost: this.castCostNow, drawInstead: (seat: SeatId) => drawInstead(this.view, this.behaviourOf, seat), shuffle: (cards: string[]) => shuffled(cards, this.resolveRng), memory: this.snap.overlay.memory, rules: this.rules,
       asTransforms: (iid: string) => this.asTransformsOf(iid),
       cantCast: (seat: SeatId, iid: string) => this.uncastableNow(seat, iid, undefined, 'exile'),
+      castBarred: (seat: SeatId, iid: string, zone: ZoneId) => this.castBarred(seat, iid, zone),
       drawnThisTurn: this.snap.drawn?.turn === this.table.turn ? this.snap.drawn.iids : [],
       lifeReplaced: () => (lifeChanges ??= lifeReplaced(this.view, this.behaviourOf)),
       boardSoFar: (evs: TableEvent[], overlayEvents: OverlayEvent[], gameEvents: GameEvent[], of?: Made) => boardSoFar(this.view, this.behaviourOf, evs, overlayEvents, gameEvents, this.tokenOrder(), of),
@@ -6130,7 +6145,7 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
     // Moves by hand happen as they are; the engine doesn't follow them while it's stuck.
     if (action.kind === 'manual') return { events: action.events };
     if (action.kind === 'by_hand' && !action.edit && action.events?.length) return { events: action.events };
-    return { events: [], error: stuckWords(current.stuck.what) };
+    return { events: [], error: stuckWords(current.stuck.what, current.stuck.action === 'cancel') };
   }
   if (action.kind === 'resume') return { events: [], error: 'The rules engine is running' };
   if (action.kind === 'act_for') return { events: [], error: 'Only the table host can act for a player who is away, at a table game' };
@@ -6161,6 +6176,17 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
       const item = current.stack.items.find((i) => i.id === p.itemId);
       if (r.error || !q || !again || JSON.stringify(again) !== JSON.stringify(q)) return r;
       return { events: [], error: `${item?.source.name ?? 'It'}: ${q.kind === 'choose_objects' && !q.min ? 'choose its targets, or none' : 'its target has to be chosen'}; ${item?.kind === 'triggered' ? "a triggered ability can't be taken back (603.3d)" : "what was paid for it can't be put back (601.2)"}` };
+    }
+    // A declaration that wasn't allowed (508.1, 509.1: the game goes back to before it): given up, it is asked again as it was
+    // the first time. Only then does "by hand" pause the engine: nothing is stuck.
+    if (current && p && refusedDeclaration(p)) {
+      for (let k = p.answers.length - 1; k >= 0; k--) {
+        const back: RulesSnapshot = { ...current, pending: { ...p, answers: p.answers.slice(0, k) }, recent: [] };
+        const r = runStep({ ...table, rules: back as unknown as NonNullable<TableState['rules']> }, { kind: 'cancel', seat: action.seat }, behaviourOf, [], back, rng);
+        const last = r.events[r.events.length - 1], now = last?.type === 'rules' ? (last.state as unknown as RulesSnapshot | null)?.pending : undefined;
+        if (r.error || now?.kind !== 'combat' || now.seat !== p.seat) break;
+        if (!refusedDeclaration(now)) return r;
+      }
     }
     if (current && p && p.kind !== 'replay') return stuckStep(table, current, action, `the question "${p.text}"`);
     if (!current || p?.kind !== 'replay') return { events: [], error: 'Nothing to cancel' };
@@ -6296,7 +6322,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
         case 'advance': live.advance(action.seat, action.until, { attackers: action.attackers, blockers: action.blockers }); break;
         case 'fix': live.fix(action.event); break;
         case 'play_land': live.playLand(action.seat, action.iid, action.face); break;
-        case 'cancel': live.reask(); live.reaskTargets(); break; // (a question on top of a resolution's was dropped: that one is asked again)
+        case 'cancel': if (prior.pending?.kind === 'combat') { live.snap.pending = prior.pending; live.snap.private = { ...prior.private }; live.reaskCombat(); break; } live.reask(); live.reaskTargets(); break; // (a question on top of a resolution's was dropped: that one is asked again)
         case 'activate_many': {
           const go = () => live.activateMany(action.seat, action.iids, action.index, action.face);
           if (prior.pending?.kind === 'resolve') live.manaWhileAsked(go); else go();
@@ -6400,8 +6426,9 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
       const acting = action.kind === 'cast' || action.kind === 'play_land' || action.kind === 'activate' ? action.iid : undefined;
       const said = q.quiet ? q.quiet.ask : publicAsk(q.ask, (x) => publicWords(table, base, x, acting));
       const pending: Pending = { kind: 'replay', seat: q.seat, text: q.quiet ? q.quiet.text : publicWords(table, base, q.text, acting), ...(said ? { ask: said } : {}), action: action.kind === 'start' && rolled ? { ...action, roll: rolled } : action, answers, ...(used.length ? { rolls: used } : {}), ...(prior.pending ? { under: prior.pending } : {}) };
-      const { revealed: _shown, shownBy: _by, ...kept } = base;
-      void _shown; void _by;
+      // (Nor what the action before it said: its notes belong to that one, and nothing was done since.)
+      const { revealed: _shown, shownBy: _by, recent: _said, ...kept } = base;
+      void _shown; void _by; void _said;
       const below = prior.pending ? prior.private[String(prior.pending.seat)]?.question : undefined;
       const asks: RulesSnapshot['private'] = { [String(q.seat)]: { question: q } };
       if (prior.pending && below) asks[String(prior.pending.seat)] = { ...asks[String(prior.pending.seat)], under: below };
@@ -6522,7 +6549,9 @@ export function mayPlayWords(table: TableState, r: Pick<Resolution, 'overlayEven
 }
 
 /** What the phone says when the engine gave up on a step. */
-export const stuckWords = (what: string) => `The rules engine got stuck on ${what}: continue by hand`;
+export const stuckWords = (what: string, /** A player chose to do it by hand: nothing got stuck. */ chosen = false) => (chosen ? `The rules engine is paused: ${what} is left to do by hand` : `The rules engine got stuck on ${what}: continue by hand`);
+/** A question about attackers, blockers or damage that says why the answer before it wasn't allowed. */
+export const refusedDeclaration = (p: Pending): p is Extract<Pending, { kind: 'combat' }> => p.kind === 'combat' && /^Not allowed: /.test(p.text);
 
 /**
  * The engine got stuck (a loop it can't get out of, or a step far too long): nothing of the action
@@ -6619,7 +6648,7 @@ function shownGroups(events: TableEvent[], before: TableState, after: TableState
 function stuckStep(table: TableState, prior: RulesSnapshot, action: RulesAction, what: string, /** The item on top of the stack as it gave up. */ top?: string): RulesStepResult {
   const { pending: _p, revealed: _r, shownBy: _s, ...rest } = prior;
   void _r; void _s;
-  const words = stuckWords(what);
+  const words = stuckWords(what, action.kind === 'cancel');
   const on = jamOf(table, prior, action, top);
   // 603.3: what a payment, or a gift, inside the resolution given up on had set off did trigger: it goes on the stack once the engine goes on.
   const held = _p?.kind === 'resolve' ? _p.held ?? [] : [];

@@ -249,7 +249,8 @@ export function spellInfo(ev: Extract<GameEvent, { kind: 'cast' }>): ObjInfo {
   return {
     ...ev.obj, iid: undefined,
     ...(i ? { castFrom: i.from ?? 'hand' } : {}),
-    ...(i?.manaSpent !== undefined ? { manaSpent: i.manaSpent } : {}),
+    // (118.9: cast without paying its mana cost, for nothing: 0 was spent, which is known.)
+    ...(i?.manaSpent !== undefined ? { manaSpent: i.manaSpent } : i?.free ? { manaSpent: 0 } : {}),
     // No mana spent at all (free, or a cost of nothing): mana from nothing.
     ...(i?.manaFrom ? { manaFrom: i.manaFrom, ...(i.manaFromUnsure ? { manaFromUnsure: true } : {}) } : i && (i.free || i.manaSpent === 0) ? { manaFrom: [] } : {}),
   };
@@ -757,6 +758,9 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
     else if (!leftIn.has(e.obj.iid)) leftIn.set(e.obj.iid, n);
   }
 
+  // 708.3: the permanents that entered face down in this batch (turned face up since, or not).
+  const cameFaceDown = new Set(events.flatMap((e) => (e.kind === 'enters' && e.obj.iid && e.obj.faceDown ? [e.obj.iid] : [])));
+
   // The cards put into a graveyard, with the instruction that did it.
   const buried = new Set(events.flatMap((e) => ((e.kind === 'dies' || e.kind === 'to_graveyard') && e.obj.iid ? [`${e.obj.iid}:${stepOf(e) ?? ''}`] : [])));
 
@@ -825,6 +829,10 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
         // 603.10a: an ability that works from the graveyard looks back too: its card was there before the event, not put there by it.
         if (back && l.zone === 'graveyard' && !fromAnywhere(a.event, ev) && 'obj' in ev && ev.obj?.iid !== l.iid && buried.has(`${l.iid}:${step ?? ''}`)) return;
         if (!works(a, l)) return;
+        // 708.3, 708.8: it entered with no text, so its own "when this enters" and what it hears entering with it never triggered;
+        // turned face up later in the same resolution, it has its abilities, but nothing enters any more. (Face down still, all it
+        // has is what it was given: that hears it.)
+        if (ev.kind === 'enters' && l.zone === 'battlefield' && l.behaviour!.oracleId !== '' && cameFaceDown.has(l.iid)) return;
         const m = matches(a.event, ev, l, memory, opts.amount ? (x) => opts.amount!(x, l) : undefined);
         if (m && a.event.on === 'state') {
           const so = opts.condition ? opts.condition(a.event.condition, l, {}) : null;

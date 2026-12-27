@@ -11,6 +11,7 @@ import type { Answer, Question } from '../stack/resolve';
 import { memoryFor, type GameEvent, type TurnMemory } from '../stack/triggers';
 import { recordNow } from './abilitiesNow';
 import { charsFor } from './characteristics';
+import { cardsIn } from './objects';
 import { aurasStayPut, drawInstead, eventsAsReplaced, lifeReplaced } from './replace';
 import { tableRules, type TableRules } from './restrictions';
 import { boardIf, copiesExcept, madeWith, tableIf, withoutFollowUps, type BehaviourOf, type EngineView } from './run';
@@ -59,7 +60,7 @@ function work(before: EngineView, behaviourOf: BehaviourOf, tableEvents: TableEv
   const table0 = view.table.hiddenIds && !of.renamed ? { ...view.table, hiddenIds: undefined } : view.table;
   const mine = made.events.filter(seated);
   // 303.4g: an Aura with nothing to enchant doesn't enter, nor does what was to be done to it.
-  const events = mine.some((e) => e.type === 'move' && e.to === 'battlefield') ? withoutFollowUps(tableEvents, aurasStayPut(mine, { table: table0, overlay }, behaviourOf, []), table0) : mine;
+  const events = mine.some((e) => cardsIn(e).length) ? withoutFollowUps(tableEvents, aurasStayPut(mine, { table: table0, overlay }, behaviourOf, []), table0) : mine;
   const { table: table1, happened } = events.length ? boardIf(table0, events, overlay, overlay.memory, behaviourOf) : { table: view.table, happened: [] };
   // (What just entered did so this turn: "each creature that entered this turn", and it is summoning sick.)
   const arrived = happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid ? [e.obj.iid] : []));

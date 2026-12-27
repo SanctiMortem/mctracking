@@ -7,7 +7,7 @@
  * yet; callers treat null as "ask the players", never as yes or no.
  */
 import { bestowedLine, cardFront, costColors, defManaValue, halfManaValue, isModalDfc, ownName, ownTypeLine, roomNow } from './halves';
-import type { CardInstance, SeatId, TableState } from '@/game/types';
+import type { CardInstance, SeatId, TableEvent, TableState } from '@/game/types';
 
 /** The definition a card's characteristics come from: what it copies (layer 1, 707.2), else itself. */
 /** '' for a card this phone can't see (a placeholder id in another player's hand or library): no behaviour. */
@@ -85,6 +85,12 @@ export interface ObjInfo {
   /** On the events of its leaving the battlefield: what only the battlefield knew of it (608.2h, rules/state/lastKnown.ts). */
   was?: import('../state/lastKnown').AsItLeft;
 }
+
+/**
+ * The cards a table event puts onto the battlefield: moved there, or found there by a search (tokens have no id yet).
+ * Ask this, never `type === 'move'` alone: a searched-for card enters like any other (603.6a, 614.12).
+ */
+export const cardsIn = (e: TableEvent): string[] => (e.type === 'move' && e.to === 'battlefield' ? e.iids : e.type === 'search_library' ? e.found.flatMap((f) => (f.to === 'battlefield' ? [f.iid] : [])) : []);
 
 /**
  * Power and toughness to remember an object by once it is gone (608.2h). One that had none counts as 0 where a number

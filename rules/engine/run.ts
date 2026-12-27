@@ -30,7 +30,7 @@ import { BESTOW_TARGET } from './altCosts';
 import type { Answer, Question } from '../stack/resolve';
 import { withReturned } from '../stack/stack';
 import { cardFront, ownTypeLine } from './halves';
-import { defIdOf, hasType, objInfo, rememberTable, type ObjInfo } from './objects';
+import { cardsIn, defIdOf, hasType, objInfo, rememberTable, type ObjInfo } from './objects';
 import { faceDownTypeLine, publicName } from '@/game/faceDown';
 import { countersBarred, legendRuleOff, permanentCant, playerCant, ruleSource } from './restrictions';
 import { tick } from './budget';
@@ -206,7 +206,7 @@ function cantEnter(t: TableState, iid: string): string | null {
  * the table refuses the tap of a card that isn't on the battlefield, and the whole resolution with it.
  */
 export function withoutFollowUps(asked: TableEvent[], events: TableEvent[], table: TableState): TableEvent[] {
-  const entering = (list: TableEvent[]) => list.flatMap((e) => (e.type === 'move' && e.to === 'battlefield' ? e.iids : []));
+  const entering = (list: TableEvent[]) => list.flatMap(cardsIn);
   const enters = new Set(entering(events));
   const stopped = new Set(entering(asked).filter((iid) => !enters.has(iid)));
   if (!stopped.size) return events;

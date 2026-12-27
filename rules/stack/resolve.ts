@@ -577,7 +577,7 @@ export interface ManaAsk {
 export interface TaxAsk { mana: string; sources: { iid: string; index: number }[]; attackers: string[] }
 
 /** What a payment is for: `pay` = "you may pay. If you do, …" (`words` is what it buys); else `words` is what happens if it isn't paid. `say`: the same for the phone's language, when it is one of the common ones. */
-export interface PayBuys { pay: boolean; words: string; /** The same as data (rules/stack/ask.ts). */ data?: EffectsParam; say?: { do: 'draw' | 'cast' | 'token' | 'countered' | 'sacrificed' | 'lose_life'; n?: number; name?: string; /** Who gets it, when it isn't the payer. */ by?: string } }
+export interface PayBuys { /** "If you do, …; if you don't, …": what comes of not paying, beside what it buys. */ ifNot?: { words: string; data?: EffectsParam }; pay: boolean; words: string; /** The same as data (rules/stack/ask.ts). */ data?: EffectsParam; say?: { do: 'draw' | 'cast' | 'token' | 'countered' | 'sacrificed' | 'lose_life'; n?: number; name?: string; /** Who gets it, when it isn't the payer. */ by?: string } }
 
 /**
  * A limit on the whole choice ("any number of creature cards with total mana value 6 or less", collect evidence 8): the
@@ -692,6 +692,8 @@ export interface ResolveContext {
   drawnThisTurn?: string[];
   /** Why this player can't cast this card, exiled, now (101.2, 601.2c); null when they can. */
   cantCast?: (seat: SeatId, iid: string) => string | null;
+  /** The rule that keeps this player from casting this card from that zone at all (101.2); null when none does. */
+  castBarred?: (seat: SeatId, iid: string, zone: ZoneId) => string | null;
   /** Whether something in play changes life gained or lost (614.1a). */
   lifeReplaced?: () => boolean;
   /**
@@ -1011,6 +1013,8 @@ export function spellAsCast(table: TableState, it: StackItem): ObjInfo | null {
   };
 }
 
+/** The parts of a spell target's words that are asked of the stack item itself, not of its card. */
+const SAID_ABOVE = new Set(['quantifier', 'noun', 'controller', 'owner', 'zone', 'types', 'anyTypes', 'notTypes', 'targets', 'abilityKind', 'singleTarget', 'castFrom', 'notCastFrom', 'hasXInCost', 'count', 'orPlayer', 'anyOf', 'is', 'not']);
 /**
  * Does a stack item fit a spell target's words ("target instant or sorcery spell", "target creature
  * spell", "target noncreature spell", "target spell an opponent controls", "activated ability")?
@@ -1051,9 +1055,13 @@ export function stackItemFits(table: TableState, it: StackItem, spec: ObjectSpec
   if (spec.types && !spec.types.every(has)) return false;
   if (spec.anyTypes && !spec.anyTypes.some(has)) return false;
   if (spec.notTypes && spec.notTypes.some(has)) return false;
-  // Its colours and mana value are those of the half or face cast too (709.3b, 712.6e; a face-down spell has none, 708.2a).
-  if (as && (spec.colors?.length || spec.stat?.stat === 'mana_value')) {
-    if (fitsObject({ quantifier: 'a', ...(spec.colors ? { colors: spec.colors } : {}), ...(spec.stat?.stat === 'mana_value' ? { stat: spec.stat } : {}) }, as, { controller, sourceIid: null }) === false) return false;
+  // Everything else its words say of the object (colours, mana value, subtypes, "legendary", …) is of the half or face cast too
+  // (709.3b, 712.6e; a face-down spell has none, 708.2a), by the matcher every permanent goes through: no part is passed over in silence.
+  if (as) {
+    // (The number may be one the table gives: "the number of cards in its controller's graveyard", of who cast this spell, 601.2c.)
+    const amount = (a: Amount) => evalAmount(a, { table, controller, sourceIid: null, ...(charsOf ? { infoOf: charsOf } : {}) });
+    const rest = Object.fromEntries(Object.entries(perObjectParts(spec, 'a').checked).filter(([k]) => !SAID_ABOVE.has(k))) as unknown as ObjectSpec;
+    if (fitsObject({ ...rest, quantifier: 'a' }, as, { controller, sourceIid: null, amount }) === false) return false;
   }
   // Where it was cast from, {X} in its cost (for a spell).
   const from = it.cast?.from ?? 'hand';
@@ -3244,6 +3252,24 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     ctx.answers[asked++] = fact;
     return settled(fact);
   };
+  /**
+   * The cards of these a player may be offered to cast now (101.2: not one a rule keeps them from casting), with the reason said
+   * for the ones left out. One without a legal target stays in: a spell cast before it can bring one (608.2g), and the question says so.
+   * `land`: it may be played as a land instead. `owner`: each is cast by its owner. A card the others can't see stays in too:
+   * leaving it out would tell them of it, and the reason is beside it in the question only its player reads.
+   */
+  const offered = (seat: SeatId, cards: string[], zone: ZoneId, land = false, owner = false): string[] => {
+    const why = new Map<string, string[]>();
+    const kept = cards.filter((x) => {
+      if (zone === 'hand' || zone === 'library' || table.cards[x].faceDown) return true;
+      if (land && landForms(table.defs[defIdOf(table.cards[x])]).length) return true;
+      const no = ctx.castBarred?.(owner ? table.cards[x].owner : seat, x, zone);
+      if (no) why.set(no, [...(why.get(no) ?? []), publicName(table, x, 'a card')]);
+      return !no;
+    });
+    for (const [no, names] of why) say(`${[...new Set(names)].join(', ')} can't be cast now: ${no}`);
+    return kept;
+  };
   /** One of the common outcomes, for the phone to say in its own language. */
   const sayOf = (effects: Effect[], payer: SeatId): PayBuys['say'] | undefined => {
     if (effects.length !== 1) return undefined;
@@ -4626,11 +4652,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           const what = buys.length ? effectsFor(buys, payer[0], e.who, itWords) : '';
           const words = costSentence(first.costs, amount);
           // (A payment that buys nothing but avoids something, "if you don't, …": that is what the question says.)
-          const without = !what && e.ifNot?.length ? effectsFor(e.ifNot, payer[0], e.who, itWords) : '';
+          const without = e.ifNot?.length ? effectsFor(e.ifNot, payer[0], e.who, itWords) : '';
           const say = sayOf(what ? buys : e.ifNot ?? [], payer[0]);
-          const stakes: PayBuys | undefined = what || without ? { pay: !!what, words: what || without, data: what ? buysData(buys, payer[0], e.who, what, itName) : buysData(e.ifNot ?? [], payer[0], e.who, without, itName), ...(say ? { say } : {}) } : undefined;
+          const stakes: PayBuys | undefined = what || without ? { pay: !!what, words: what || without, data: what ? buysData(buys, payer[0], e.who, what, itName) : buysData(e.ifNot ?? [], payer[0], e.who, without, itName), ...(say ? { say } : {}), ...(what && without ? { ifNot: { words: without, data: buysData(e.ifNot!, payer[0], e.who, without, itName) } } : {}) } : undefined;
           const paid = payment(payer[0], first.costs, { costs: words.replace(/^pay /, ''), ...(stakes ? { buys: stakes } : {}), text: `${seatName(payer[0])}: ${srcName} — ${words}${what ? ` to ${what}` : ''}?${without ? ` If not: ${without}` : ''}${once ? ' (only once each turn)' : ''}`,
-            ask: askKey(what ? 'payTo' : without ? 'payElse' : 'may', { [what || without ? 'cost' : 'do']: costsParam(words, first.costs, amount), ...(what ? { to: stakes!.data! } : {}), ...(without ? { else: stakes!.data! } : {}), more: { said: once ? [askKey('onceEachTurn')] : [] } }, { src: srcName }) });
+            ask: askKey(what ? 'payTo' : without ? 'payElse' : 'may', { [what || without ? 'cost' : 'do']: costsParam(words, first.costs, amount), ...(what ? { to: stakes!.data! } : {}), ...(without && !what ? { else: stakes!.data! } : {}), more: { said: [...(what && without ? [askKey('ifNot', { do: stakes!.ifNot!.data! })] : []), ...(once ? [askKey('onceEachTurn')] : [])] } }, { src: srcName }) });
           if (paid === undefined) return manual(`${seatName(who[0])} may ${words}${what ? `: ${what}` : ''}`);
           tally.did = paid;
           if (!paid) { ifNot(e, i); return; }
@@ -5098,7 +5124,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           : [];
         if (held.length) {
           // 608.2g: several spells cast while this resolves are cast in the order their player likes: one question, picked in that order.
-          const spells = held.filter((x) => e.mode === 'play' || !onlyLand(table, x));
+          const spells = offered(seat, held.filter((x) => e.mode === 'play' || !onlyLand(table, x)), 'exile', e.mode === 'play', e.who === 'its_owner');
           if (e.who !== 'its_owner' && spells.length > 1) {
             const max = e.what.quantifier === 'a' ? 1 : spells.length;
             const a = ask({ kind: 'choose_objects', seat, among: spells, min: e.optional === false ? max : 0, max, ...(max > 1 ? { inOrder: true as const } : {}), text: `${seatName(seat)}: ${srcName} — cast ${max === 1 ? 'one' : 'any'} of them now without paying?${max > 1 ? ' (the first one you pick is cast first)' : ''}`, ask: askKey(max === 1 ? 'castOfOneFree' : 'castOfAnyFree', undefined, { src: srcName }), casts: Object.fromEntries(spells.map((x) => [x, 'exile'])) });
@@ -5122,6 +5148,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             const caster = e.who === 'its_owner' ? table.cards[card].owner : seat;
             const o = objInfo(table, card);
             if (o && onlyLand(table, card) && e.mode !== 'play') continue;
+            if (!spells.includes(card)) continue;
             const a = e.optional === false ? true : ask({ kind: 'may', seat: caster, text: `${seatName(caster)}: cast ${o?.name || 'the exiled card'} without paying its mana cost?`, ask: askKey('castFree', { card: o?.name || word('exiledCard') }), casts: { [card]: 'exile' } });
             if (a === undefined) { manual(`${seatName(caster)} may cast ${o?.name || 'the exiled card'} without paying its mana cost`); continue; }
             if (a) (out.casts ??= []).push({ seat: caster, iid: card, info: { free: true, from: 'exile' } });
@@ -5131,6 +5158,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         // (Rebound's delayed trigger, 702.88a: "cast this card from exile": the card itself, by the trigger's "it".)
         const thatExiled = zone === 'exile' && e.what.quantifier === 'that' && !e.what.exiledWith && !hiddenCard && !!context.iid && table.cards[context.iid] && zoneNow(context.iid) === 'exile' ? context.iid : undefined;
         if (thatExiled) {
+          if (e.optional !== false && !offered(seat, [thatExiled], 'exile').length) return;
           const o = objInfo(table, thatExiled);
           const a = e.optional === false ? true : ask({ kind: 'may', seat, text: `${seatName(seat)}: ${srcName} — cast ${o?.name || 'that card'} from exile without paying its mana cost?`, ask: askKey('castExileFree', { card: o?.name || word('thatCard') }, { src: srcName }), casts: { [thatExiled]: 'exile' } });
           if (a === undefined) return manual(`${seatName(seat)} may cast ${o?.name || 'that card'} from exile without paying its mana cost`);
@@ -5196,6 +5224,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           void _s;
           const ks = castAs(table, card, (t) => !!fitsSpec(t, card, { ...asked, quantifier: 'a', zone: at as Zone, noun: undefined, controller: undefined, owner: undefined }, seat, zoneNow), st && limit !== null ? (v) => compareNums(v, st.op, limit) : undefined);
           if (!ks.length && !(e.mode === 'play' && landForms(table.defs[defIdOf(table.cards[card])]).length)) return;
+          if (e.optional !== false && !offered(seat, [card], at as ZoneId, e.mode === 'play').length) return;
           const a = e.optional === false ? true : ask({ kind: 'may', seat, text: `${seatName(seat)}: ${srcName} — ${e.mode === 'play' ? 'play' : 'cast'} ${o?.name || 'that card'} without paying its mana cost?`, ask: askKey(e.mode === 'play' ? 'playFree' : 'castFree', { card: o?.name || word('thatCard') }, { src: srcName }), ...(o && /\bland\b/i.test(o.typeLine.split(' — ')[0]) ? {} : { casts: { [card]: at } }) });
           if (a === undefined) return manual(`${seatName(seat)} may ${e.mode === 'play' ? 'play' : 'cast'} ${o?.name || 'that card'} without paying its mana cost`);
           if (!a) return;
@@ -5209,13 +5238,13 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const asParts: Record<string, (0 | 1)[]> = {};
         // "Cast target instant or sorcery card from a graveyard …": the card it targeted, whoever's graveyard it is in; "a card from a graveyard": any of them.
         const from = aimed ?? (zone === 'graveyard' ? table.players.flatMap((p) => p.zones.graveyard) : table.players[seat]?.zones[zone] ?? []);
-        const pool = [...from, ...cameToHand].filter((iid) => zoneNow(iid) === zone).filter((iid) => {
+        const pool = offered(seat, [...from, ...cameToHand].filter((iid) => zoneNow(iid) === zone).filter((iid) => {
           // 601.2a, 608.2n: a spell on the stack (this one, while it resolves) isn't a card in the hand.
           if (iid === item.source.iid || (ctx.stackItems ?? []).some((it) => it.kind === 'spell' && it.source.iid === iid)) return false;
           if (!objInfo(table, iid)) return false;
           asParts[iid] = castAs(table, iid, (t) => !!fitsSpec(t, iid, { ...e.what, zone, stat: undefined, quantifier: 'a', noun: undefined }, seat, zoneNow), st && limit !== null ? (v) => compareNums(v, st.op, limit) : undefined);
           return asParts[iid].length > 0;
-        });
+        }), zone as ZoneId);
         if (!pool.length) return;
         const a = ask({ kind: 'choose_objects', seat, among: pool, min: 0, max: 1, text: `${seatName(seat)}: cast one of these without paying its mana cost?`, ask: askKey('castOneFree'), casts: Object.fromEntries(pool.map((x) => [x, zone])) });
         if (a === undefined) return manual(`cast ${describeSpec(e.what)} without paying its mana cost`);
