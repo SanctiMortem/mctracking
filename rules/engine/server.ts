@@ -78,7 +78,7 @@ export function rulesPlug(catalog: TableCatalog, rng: Rng = defaultRng, presence
         act = inner.action;
         if (inner.what === 'pass') before = goingOnWithout(before, who, presence?.awaySince(who) ?? 0);
         const held = snapshotOf(before);
-        note = actForNote(state, seat, who, inner.what, snap0?.pending?.text, [...(held?.holds ?? []), ...(held?.holdAll ?? [])].includes(who));
+        note = actForNote(state, seat, who, inner.what, snap0?.pending?.text, [...(held?.holds ?? []), ...(held?.holdAll ?? []), ...(held?.holdCould ?? [])].includes(who));
       }
       if (act.kind === 'fix' && (act.event as { seat?: SeatId }).seat !== seat) return { events: [], error: 'That is not your seat' };
       // By hand on anyone's public things (another player's permanent, their life…): checked here, one by one, against

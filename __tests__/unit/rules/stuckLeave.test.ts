@@ -139,7 +139,7 @@ it('everybody holds every priority: each pass still moves the game on', () => {
     for (const seat of [0, 1, 2]) if (!g.snap.pending && !g.snap.holdAll?.includes(seat)) g.refusal({ kind: 'hold', seat, mode: 'all' });
     const way = wayForward(g.t, g.behaviourOf);
     if (way?.by !== 'engine') throw new Error('nobody can act');
-    g.act(way.action.kind === 'pass' ? { ...way.action, keep: true } : way.action);
+    g.act(way.action);
   }
   expect(g.t.turn).toBe(turn + 3);
 });

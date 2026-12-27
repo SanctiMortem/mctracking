@@ -132,6 +132,6 @@ describe('Scion of the Ur-Dragon: two copies in a row (707.2, 113.7a)', () => {
     pick(g, 'Rot Wyrm');
     expect(g.snap.stack.items).toHaveLength(0);
     expect(chars(g, scion)).toMatchObject({ power: 6, toughness: 4 });
-    expect(g.snap.holdAll).toBeUndefined();
+    expect(g.snap.holdAll).toEqual(mode === 'all' ? [0] : undefined);
   });
 });

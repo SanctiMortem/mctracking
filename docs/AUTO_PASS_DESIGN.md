@@ -295,26 +295,34 @@ the current one marked:
   `useRulesEngine` when the game has no setting yet (saved games too);
 - *Hold next priority* (`hold` with `mode: 'next'`): stops at the player's very next priority, then
   is used up;
-- *Hold every priority* (`hold` with `mode: 'all'`): stops at every priority until they tap Pass.
+- *Hold every priority* (`hold` with `mode: 'all'`): stops at every priority, until the player picks another
+  setting themself (2026-12-26). No pass and no shortcut lowers it.
 Picking a level from a hold lowers the hand first. A raised hand is public as before (the step line
 says "Holding every priority" / "Hand raised: …").
 
-**Pass** passes and goes back to the default: under *Hold every priority* the tap ends All but
-leaves one *Next* stop, so the player still gets the very next priority (this is what lets the
-Scion combo run under All: Pass after the second activation resolves the first, and the player is
-asked again before the second resolves). The engine still accepts `pass` with `keep: true` (pass and
-keep All); no button sends it.
+**Pass** passes that one priority and nothing else. Under *Hold every priority* the hold is still on at the
+next one, every time, for the rest of the game (Gabo, 2026-12-26; before, the tap ended All and left one *Next*
+stop). So the Scion combo runs under All: Pass after the second activation resolves the first, and the player
+is asked again before the second resolves; "All N" (§9.1) isn't offered then, as each pass resolves one item.
+`pass` with `keep: true` means the same as a plain pass now. The phone sends it under All, because a table server
+from before that date lowers the hand at a plain pass.
+
+**Shortcuts rest it, never lower it.** During *Pass this turn* (§9.0) and the player's own *End turn*
+(`snap.endingTurn`, in `holding`), *Hold every priority* doesn't stop the player; what targets or attacks them still
+does. It counts again by itself when the shortcut is over: the next turn, a second tap on *Passing*, or an End turn
+another player shortened. `snap.holdAll` never changes, and the pass button reads *Hold all (paused)* meanwhile.
+A *Hold next* is as before: Pass this turn lowers it, End turn stops at it.
 
 **Away** (2026-12-26). The hold and the pass level belong to the seat, on the table server, for the whole game:
 leaving the table, the background or a dropped line change nothing, and the table still waits at a held stop.
-When the host passes for an away seat (`act_for`) that is not the player's own Pass: *Hold every priority* stays,
+When the host passes for an away seat (`act_for`) *Hold every priority* stays,
 and a *Hold next* whose stop they never saw is given back (`snap.handStop`). From then until they are back their
 hold stops nobody, so the host doesn't pass at every priority (`snap.awayPass`: the seat and when that absence
 began); what targets or attacks them still stops the table. The server drops the entry as soon as that absence is
 over (`withoutEndedAbsences` in `rules/engine/actFor.ts`), so the hold counts from the first action after they
 return. Taking back a spell (`cancel`) keeps every seat's current hold and level. Test `serverHoldAway`, `holdReturn`.
 
-**Privacy.** With an empty stack, the table decides stops from public facts only: the stack, raised
+**Privacy.** Unless a player chose *Hold when I could answer* (§9.2), with an empty stack the table decides stops from public facts only: the stack, raised
 hands, pass levels, hand *size*, and `canAct(…, { publicOnly: true })`, which reads the battlefield,
 graveyard and command zone but never the hand. So how long the table waits never tells what a hand
 holds. Older games still use the full `canAct`, which reads the hand.
@@ -330,11 +338,35 @@ Not built from §2–7: response windows with timers, Wait, "Too fast?", shortcu
 
 On an opponent's turn the small button (End turn's place) is *Pass this turn*: one tap and the phone
 passes every priority until that turn ends, whatever the pass setting is; the setting itself is not
-changed. It waits, still on, when the player is attacked, when the top of the stack targets them or
+changed, *Hold every priority* included (2026-12-26: the phone passes its stops during that turn, and it holds
+again from the next one). It waits, still on, when the player is attacked, when the top of the stack targets them or
 something of theirs, and right after they act; questions (blocks, choices) are always asked. A second
 tap or Undo switches it off, the next turn too. It is the phone that passes, each a real `pass`, so at
 a table game it works only while the app is open. Code: `components/table/usePassTurn.ts`; test
 `__tests__/unit/hooks/passTurn.test.tsx`.
+
+### 9.2 Hold when I could answer (2026-12-26)
+
+Gabo: "there should be an option to Hold priority if I could answer". *Stop when I could respond* (above) is not it:
+it exists only against the computer, looks only at an opponent's item on the stack, and counts no mana. So the
+control has a third hold, between *Hold next* and *Hold every priority* (`hold` with `mode: 'could'`, kept in
+`snap.holdCould`): the table stops for the player at any priority, in any step, where they could do something other
+than pass: a spell they could cast now from any zone they may cast from, an ability they could activate, a face-down
+permanent they could turn up. Their mana is counted: floating, and what they could still make. Mana abilities alone,
+foretell, suspend and plot don't count. Where the engine can't tell (a source it can't count, a cost it can't read)
+it stops.
+
+- **No second legality check.** `rules/engine/couldAnswer.ts` asks what greys the phone's own buttons: `timingProblem`,
+  then the mana (`spellCost` / `activationTotal` against `coverOf`), then `cantDo` (other costs, a legal target).
+- It is kept like *Hold every priority*: their own Pass, *Pass this turn*, *End turn* and being away work the same
+  way. One hold at a time: picking another takes its place.
+- What targets or attacks them still stops as without it. While it is on, *Stop when I could respond* counts as *Pass
+  until something targets me*, or it would stop for spells the player has no mana for.
+- **What it gives away.** It reads the hand, so a pause can tell the other players that this one may have an answer,
+  and no pause that they don't (§5.1). The choice is the player's, and the hint in the control says so. The hold is
+  public like the others.
+- Needs the table server that knows it: an older one takes `mode: 'could'` for lowering the hand, and the control, which
+  shows the server's value, goes back to the pass level.
 
 ### 9.1 Resolve one at a time (2026-12-22)
 

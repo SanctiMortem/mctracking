@@ -175,7 +175,7 @@ A second council, by area. The record is the section of that name in `docs/RULES
 - **Table auto-pass.** Table games start with `flow: 'auto'`: the engine passes casts and triggers
   for everyone, stopping on your own turn, when attacked, when asked, and right after you cast
   (117.3c, `justActed`). One Pass control: the big button passes; its chevron sets Auto / Targeted /
-  Hold next / Hold all. Pass under Hold all leaves one Next stop. Every auto-pass is a real `pass`.
+  Hold next / Hold all. Hold all stays on until the player changes it: Pass passes one priority, Pass this turn and End turn only rest it for the turn (2026-12-26). Hold when I could answer (`holdCould`, rules/engine/couldAnswer.ts) stops only where the seat could do something, mana counted. Every auto-pass is a real `pass`.
   Details in `docs/AUTO_PASS_DESIGN.md` §9; tests `liveFlowPass`, `holdPassBar`, smoke `[flow]`.
 
 ## AI opponent (2026-12-12)
