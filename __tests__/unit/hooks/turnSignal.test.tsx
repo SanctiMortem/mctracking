@@ -2,7 +2,7 @@
 import { act, render, renderHook, screen } from '@testing-library/react-native';
 import { AccessibilityInfo } from 'react-native';
 
-import { TurnSignal } from '@/components/table/TurnSignal';
+import { Breath, lampLight, LIGHT_H, TurnSignal } from '@/components/table/TurnSignal';
 import type { Back } from '@/components/table/useAwayRecap';
 import { LATE_MS, SAY_MS, SETTLE_MS, STAYS_MS, useTurnSignal } from '@/components/table/useTurnSignal';
 import type { TableState } from '@/game';
@@ -124,27 +124,45 @@ describe('the game waits for you in someone else\'s turn', () => {
 
 describe('on the board', () => {
   const box = { x: 0, y: 300, width: 360, height: 250 };
-  it('the plate goes when it is said, the line stays; touches go through', async () => {
+  const flat = (st: unknown) => Object.assign({}, ...([st].flat(4).filter(Boolean) as object[]));
+  it('light falls from the top of your side and stays; no words, no frame; touches go through', async () => {
     const said = jest.fn();
-    const v = render(<TurnSignal box={box} online say={5} onSaid={said} />);
-    expect(screen.getByText('Your turn')).toBeTruthy();
-    expect(screen.getByTestId('turn-mine').props.pointerEvents).toBe('none');
+    const v = render(<TurnSignal box={box} say={5} due onSaid={said} />);
+    const light = () => screen.getByTestId('turn-mine');
+    expect(flat(light().props.style)).toMatchObject({ left: 0, top: 300, width: 360, height: LIGHT_H });
+    expect(light().props.pointerEvents).toBe('none');
+    expect(screen.queryByText('Your turn')).toBeNull();
     wait(SAY_MS + 100);
     expect(said).toHaveBeenCalledTimes(1);
-    v.rerender(<TurnSignal box={box} online say={null} onSaid={said} />);
-    expect(screen.queryByText('Your turn')).toBeNull();
-    expect(screen.getByTestId('turn-mine')).toBeTruthy();
+    v.unmount();
+    // A phone that opens the table in your turn: the light is there, nothing plays.
+    const open = render(<TurnSignal box={box} say={null} onSaid={said} />);
+    expect(flat(light().props.style).opacity).toBe(1);
+    const v2 = open;
+    // A low board: the light is no taller than your side.
+    v2.rerender(<TurnSignal box={{ ...box, height: 90 }} say={null} onSaid={said} />);
+    expect(flat(light().props.style).height).toBe(90);
   });
 
-  it('reduced motion: nothing moves, it is there and then it is not', async () => {
+  it('reduced motion: nothing moves, it is simply there', async () => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
     const said = jest.fn();
-    render(<TurnSignal box={box} online say={null} onSaid={said} />);
+    render(<TurnSignal box={box} say={null} onSaid={said} />);
     await act(async () => {});
     const timing = jest.spyOn(require('react-native').Animated, 'timing');
-    screen.rerender(<TurnSignal box={box} online say={5} onSaid={said} />);
+    screen.rerender(<TurnSignal box={box} say={5} onSaid={said} />);
     wait(SAY_MS);
     expect(said).toHaveBeenCalledTimes(1);
     expect(timing).not.toHaveBeenCalled();
+  });
+
+  it('the game waits for you: a violet breath behind your life total, only while it waits; the light is a pale gold, not the gold itself', () => {
+    const v = render(<Breath n={0} on={false} />);
+    expect(screen.queryByTestId('waiting-breath')).toBeNull();
+    v.rerender(<Breath n={1} on />);
+    expect(screen.getByTestId('waiting-breath').props.pointerEvents).toBe('none');
+    v.rerender(<Breath n={1} on={false} />);
+    expect(screen.queryByTestId('waiting-breath')).toBeNull();
+    expect(lampLight('#e9c400', '#e8ecf4')).toBe('rgb(232,218,134)');
   });
 });

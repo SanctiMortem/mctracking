@@ -75,23 +75,28 @@ describe('what it is about to do, in a word', () => {
   });
   it('the words on the board, in both languages; a face-down target is not named', async () => {
     const s = table({ rules: { priority: 0, items: [aimedAt({ iid: 'bear' })] } });
-    expect(aimWords(stopOf(s)!, s)).toEqual({ name: 'Bolt (Ana)', rest: '→ your Bear', will: '3 damage', why: 'The game stopped: it targets your Bear' });
+    // One sentence (the parts between stars are set bold), and why the game stopped.
+    expect(aimWords(stopOf(s)!, s)).toEqual({ text: "Ana's *Bolt* will deal 3 damage to your *Bear*", will: '3 damage', tone: 'bad', why: 'Stopped for you: it targets your card' });
     const wide = table({ rules: { priority: 0, holdCould: [0], items: [item({ effects: [{ kind: 'damage', to: { quantifier: 'each', types: ['creature'] }, amount: 13 }] as never })] } });
-    expect(aimWords(stopOf(wide)!, wide)).toMatchObject({ rest: '13 damage · each creature', why: 'The game stopped: you could answer this' });
+    expect(aimWords(stopOf(wide)!, wide)).toMatchObject({ text: "Ana's *Bolt* will deal 13 damage to each creature", why: 'Stopped for you: you could answer' });
+    // An effect with no words of its own: the item and what it does in a word, never a made-up sentence.
+    const odd = table({ rules: { priority: 0, holdAll: [0], items: [item({ effects: [{ kind: 'draw', who: 'you', amount: 2 }] as never })] } });
+    expect(aimWords(stopOf(odd)!, odd)).toMatchObject({ text: "Ana's *Bolt* · Draw 2", why: 'Stopped for you: you hold every priority' });
     const down = table({ rules: { priority: 0, holdAll: [0], items: [aimedAt({ iid: 'wolf' })] } });
     const hidden = { ...down, cards: { ...down.cards, wolf: { ...down.cards.wolf, faceDown: true, defId: HIDDEN_DEF_ID } } } as TableState; // as this seat's view has it
-    expect(aimWords(stopOf(hidden)!, hidden).rest).not.toMatch(/Wolf/);
+    expect(aimWords(stopOf(hidden)!, hidden).text).not.toMatch(/Wolf/);
     await i18n.changeLanguage('es');
-    expect(aimWords(stopOf(s)!, s)).toMatchObject({ rest: '→ tu Bear', will: '3 de daño', why: 'El juego se detuvo: hace objetivo a tu Bear' });
+    expect(aimWords(stopOf(s)!, s)).toMatchObject({ text: '*Bolt* de Ana hará 3 de daño a tu *Bear*', will: '3 de daño', why: 'Se detuvo para ti: hace objetivo a tu carta' });
   });
-  it('the picture: the item, a line to each thing it is aimed at with the word at its end, nothing dimmed away for good', () => {
+  it('the picture: the item and each thing it is aimed at, left in the light', () => {
     const s = table({ rules: { priority: 0, items: [item({ source: { iid: 'elf', oracleId: null, name: 'Elf' }, kind: 'activated', targets: { t0: [{ iid: 'bear' }, { seat: 2 }] } as never })] } });
     const shown = aimOf(stopOf(s)!, s);
     expect(shown.moment).toMatchObject({ kind: 'activated', by: 1, sources: [{ iid: 'elf', gone: false }], aims: ['bear'], aimsAt: [2], items: ['s1'] });
     const places: Places = { strip: 300, board: () => ({ x: 0, y: 0, width: 360, height: 300 }), card: (iid) => (iid === 'bear' ? { x: 200, y: 400, width: 50, height: 70 } : { x: 50, y: 100, width: 50, height: 70 }) };
     const scene = sceneOf(shown, places, new Map(), { root: { x: 0, y: 0, width: 360, height: 640 }, table: { x: 0, y: 60, width: 360, height: 460 }, boxes: new Map([[2, { x: 200, y: 10, width: 70, height: 40 }]]), bottom: 60 });
-    expect(scene.lines.map((l) => l.tone)).toEqual(['wait', 'wait']);
-    expect(scene.chips.map((c) => c.key)).toEqual(['cbear', 'c2']);
+    expect(scene.looks.map((l) => [l.iid, l.as])).toEqual([['bear', 'hit'], ['elf', 'did']]);
+    // What it is aimed at stands a touch larger than it lies on the table.
+    expect(scene.looks[0].box.width).toBeCloseTo(50 * 1.16);
   });
 });
 
@@ -241,4 +246,12 @@ it('a fight says who hit whom for how much', () => {
   expect(momentWords(M({ kind: 'combat', name: '', by: 2, life: [{ seat: 0, n: -12 }] }), s)).toEqual({ name: 'Beto', rest: 'hits you for 12' });
   expect(momentWords(M({ kind: 'combat', name: 'Wolf', by: 2, life: [{ seat: 1, n: -3 }] }), s)).toEqual({ name: 'Wolf (Beto)', rest: 'hits Ana for 3' });
   expect(momentWords(M({ kind: 'combat', name: '', by: 0, life: [{ seat: 1, n: -3 }], dies: ['elf'] }), s)).toEqual({ name: 'You', rest: 'hit Ana for 3 · Elf dies' });
+});
+
+it('a turn summed up: what died where its board still stands is a ghost in its place; on a board drawn elsewhere now it is counted', () => {
+  const places: Places = { strip: 300, board: (seat) => (seat === 2 ? { x: 250, y: 40, width: 100, height: 140 } : { x: 0, y: seat ? 0 : 300, width: 360, height: 300 }), card: () => null };
+  const sum = turnChanges(table(), table({ seq: 9, turn: 5, gone: ['bear', 'wolf'], buried: ['bear', 'wolf'] }))!;
+  const scene = sceneOf({ moment: sum, before: table(), after: table({ seq: 9, turn: 5 }) }, places, new Map([['bear', { x: 100, y: 400, width: 50, height: 70 }]]), { root: { x: 0, y: 0, width: 360, height: 640 }, table: { x: 0, y: 0, width: 360, height: 600 }, boxes: new Map(), bottom: 60 });
+  expect(scene.looks.map((l) => [l.iid, l.as])).toEqual([['bear', 'dead']]);
+  expect(scene.tallies).toEqual([{ key: 'w2', seat: 2, n: 1, x: 300, y: 84 }]);
 });

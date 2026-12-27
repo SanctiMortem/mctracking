@@ -1014,7 +1014,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
           ) : null}
           {/* (Out of the game it lies over the middle of the table: not while the board is showing something there.) */}
           {rules && !(me.lost && boardShow.now) ? <CombatPanel open={combatOpen} reread={combatReread === turnKey} onFold={foldCombat} state={state} behaviourOf={rules.catalog.behaviourOf} onOpen={(iid) => rules.showPeek({ iid })} over={overKey !== '' && closedOver !== overKey} onCloseOver={closeOver} /> : null}
-          {turnBox ? <TurnSignal box={turnBox} online={!!split && !across} say={signal.say} due={signal.due} onSaid={signal.said} /> : null}
+          {turnBox ? <TurnSignal box={turnBox} say={signal.say} due={signal.due} onSaid={signal.said} /> : null}
           {recapOffer ? (
             <Pressable onPress={recapOffer} hitSlop={8} accessibilityRole="button" accessibilityLabel={tw('show.recapLabel')} testID="recap-button" style={({ pressed }) => [styles.recapBtn, pressed && styles.pressed]}>
               <Text style={styles.recapText} maxFontSizeMultiplier={1.3}>↺ {tw('show.recap')}</Text>

@@ -6,16 +6,18 @@
  * It is a picture over the screen: every touch goes through it to the table, and ends it. It never holds the game back,
  * and stays away while something waits for this player or is open (`hold`).
  *
- * What is shown when is showRule.ts: the thing the game stopped this player for is drawn before it happens (violet, a
- * dashed arrow to what it is aimed at, what it will do in a word, and why the game stopped), then its result; what goes
- * by without them is one picture when the turn ends.
+ * What is shown when is showRule.ts: the thing the game stopped this player for is shown before it happens, then its
+ * result; what goes by without them is one picture when the turn ends.
  *
- * The look is the table's own: thin lines, pills as the turn label's. Off-white for what acts, red for harm, green for
- * help; violet only for "the game waits for you". Gold is whose turn it is, and is not used here.
+ * The look is "Left in the light" with small marks (Gabo's pick, 2026-12-27, design board docs/design/turn-and-show, S2
+ * with S3's marks): no arrows. For a stop the table goes a little calmer and the card that acts and what it will hit are
+ * left in the light, each on a soft glow (violet under what waits for you), a small mark on the corner of each card it
+ * affects, and one sentence in serif type says it, with why the game stopped under it. A result or a turn's recap dims
+ * nothing: what died shows as a pale ghost where it stood, on a faint red pool, with the same small mark.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Circle, Defs, G, Path, RadialGradient, Rect, Stop as GradientStop } from 'react-native-svg';
 
 import type { TableState } from '@/game';
 import { shownDef, viewerName } from '@/game/faceDown';
@@ -29,7 +31,7 @@ import { livesNow, type ShowMode, type Stop, turnChanges, willDo } from './showR
 import { tableStyles, useTableColors } from './Sheet';
 import { arrow, measured, playerBox } from './showSpots';
 import type { Box } from './tableLayout';
-import { tw } from './words';
+import { tw, twHas } from './words';
 
 /** Where the table is drawn now: a card's place and a player's board, in points from the table's corner. */
 export interface Places {
@@ -55,6 +57,8 @@ const SETTLE_MS = 300;
 const DRAW_MS = 380;
 const MAX_ARROWS = 8;
 const CAST_W = 76;
+/** The words keep clear of the hand at the table's foot. */
+const HAND_ROOM = 118;
 const MAX_SWEPT = 16;
 
 /** The stop as a picture: the item, what it is aimed at. */
@@ -205,19 +209,25 @@ export function momentWords(m: Moment, s: { before: TableState; after: TableStat
   return { name: `${m.name}${m.times > 1 ? ` ×${m.times}` : ''}${who ? ` (${who})` : ''}`, rest: what || (m.kind === 'triggered' ? tw('show.triggers') : '') };
 }
 
-/** A stop's words: what it is and what it is aimed at, then why the game stopped. */
-export function aimWords(stop: Stop, state: TableState): { name: string; rest: string; why: string; will: string } {
+/**
+ * A stop's words: one sentence of what is about to happen ("Beto's *Vindicate* will destroy your *Atarka*": the parts
+ * between stars are set bold), and why the game stopped. `will`: what it does in a word, for a screen reader's short form.
+ */
+export function aimWords(stop: Stop, state: TableState): { text: string; why: string; will: string; tone: 'bad' | 'good' | 'aim' } {
   const { item } = stop;
   const who = item.controller === 0 ? tw('show.you') : state.players[item.controller]?.name ?? '';
   const card = (iid: string) => viewerName(state, iid).split(' // ')[state.cards[iid]?.faceIndex ?? 0] ?? '';
   const w = willDo(item);
   const will = !w ? '' : w.word.startsWith('kw:') ? w.word.slice(3).replace(/^./, (c) => c.toUpperCase()) : w.n !== undefined ? tw(`show.will.${w.word}N`, { n: w.n }) : tw(`show.will.${w.word}`);
   const all = Object.values(item.targets).flat();
-  const at = all.flatMap((t) => ('seat' in t && typeof t.seat === 'number' ? [t.seat === 0 ? tw('show.you') : state.players[t.seat]?.name ?? ''] : 'iid' in t && t.iid && state.cards[t.iid] ? [state.cards[t.iid].controller === 0 ? tw('show.yours', { name: card(t.iid) }) : card(t.iid)] : []));
-  const aimed = at.length ? `→ ${at.length > 2 ? tw('event.andMore', { names: at.slice(0, 2).join(', '), n: at.length - 2 }) : at.join(', ')}` : '';
-  const rest = aimed || [will, w?.each ? tw(`show.each.${w.each}`) : ''].filter(Boolean).join(' · ');
-  const src = item.source.iid && state.cards[item.source.iid] ? card(item.source.iid) : item.source.name;
-  return { name: `${src || item.source.name}${who ? ` (${who})` : ''}`, rest, will, why: tw(`show.why.${stop.why}`, { name: stop.iid ? card(stop.iid) : '' }) };
+  const at = all.flatMap((t) => ('seat' in t && typeof t.seat === 'number' ? [t.seat === 0 ? tw('show.youObject') : state.players[t.seat]?.name ?? ''] : 'iid' in t && t.iid && state.cards[t.iid] ? [state.cards[t.iid].controller === 0 ? tw('show.yours', { name: card(t.iid) }) : `*${card(t.iid)}*`] : []));
+  const target = at.length > 2 ? tw('event.andMore', { names: at.slice(0, 2).join(', '), n: at.length - 2 }) : at.length ? at.join(', ') : w?.each ? tw(`show.each.${w.each}`) : '';
+  const src = (item.source.iid && state.cards[item.source.iid] ? card(item.source.iid) : '') || item.source.name;
+  const key = w && !w.word.startsWith('kw:') ? `show.verb.${w.word}${w.n !== undefined ? 'N' : ''}` : '';
+  const verb = target && key && twHas(key) ? tw(key, { n: w?.n ?? 0 }) : target && at.length ? tw('show.verb.targets') : '';
+  const after = verb && key && twHas(`show.after.${w!.word}`) ? tw(`show.after.${w!.word}`) : '';
+  const text = verb ? tw('show.say', { who, name: src, verb, target, after }) : [tw('show.sayBare', { who, name: src }), will, !at.length && w?.each ? tw(`show.each.${w.each}`) : ''].filter(Boolean).join(' · ');
+  return { text, will, tone: w?.tone ?? 'aim', why: tw(`show.why.${stop.why}`, { name: stop.iid ? card(stop.iid) : '' }) };
 }
 
 interface Look { key: string; iid: string; box: Box; as: 'did' | 'hit' | 'dead' | 'left' | 'ghost'; times?: number; from: 'before' | 'after' }
@@ -225,7 +235,9 @@ interface Line { key: string; path: ReturnType<typeof arrow>; tone: 'bad' | 'goo
 interface Num { key: string; n: number; x: number; y: number }
 /** A word at an arrow's end: what it will do there. */
 interface Chip { key: string; x: number; y: number }
-interface Scene { dim: Box; looks: Look[]; lines: Line[]; nums: Num[]; chips: Chip[]; strip: { y: number; left: number; width: number } }
+/** How many of a player's cards went, where their board is drawn now (it was drawn elsewhere when they stood: no ghosts). */
+interface Tally { key: string; seat: number; n: number; x: number; y: number }
+interface Scene { dim: Box; looks: Look[]; lines: Line[]; nums: Num[]; chips: Chip[]; tallies: Tally[]; strip: { y: number; left: number; width: number } }
 
 const mid = (b: Box) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
 /** A card drawn larger over its own place, big enough to know it by. */
@@ -300,8 +312,12 @@ export function sceneOf(s: Shown, places: Places, gone: Map<string, Box>, at: { 
   const start = [...from.values()][0] ?? null;
   const lines: Line[] = [];
   const add = (key: string, a: Box | null | undefined, to: { x: number; y: number }, tone: Line['tone']) => { if (a && lines.length < MAX_ARROWS) lines.push({ key, path: arrow(mid(a), to), tone }); };
+  const sum = m.kind === 'turn' || m.kind === 'away';
+  const went = new Map<number, number>();
   for (const iid of [...m.dies, ...m.leaves]) {
     if (from.has(iid)) continue;
+    // A whole turn summed up: a card whose place is not known any more (its board is drawn elsewhere now) is counted, not drawn among the living.
+    if (sum && !gone.get(iid)) { const seat = s.before.players.find((p) => p.zones.battlefield.includes(iid))?.seat; if (seat !== undefined) went.set(seat, (went.get(seat) ?? 0) + 1); continue; }
     const box = stands(iid, gone.get(iid), s.before);
     if (!box) continue;
     looks.unshift({ key: `d${iid}`, iid, box, as: m.dies.includes(iid) ? 'dead' : 'left', from: 'before' });
@@ -312,7 +328,7 @@ export function sceneOf(s: Shown, places: Places, gone: Map<string, Box>, at: { 
   for (const iid of m.aims.slice(0, s.swept ? MAX_SWEPT : 5)) {
     const place = s.swept ? out(places.card(iid)) : stands(iid, places.card(iid), s.after);
     if (!place) continue;
-    const box = lifted(place, s.swept ? 1 : 1.1);
+    const box = lifted(place, s.swept ? 1.05 : s.aim ? 1.16 : 1.1);
     looks.unshift({ key: `a${iid}`, iid, box, as: 'hit', from: 'after' });
     if (s.swept) continue;
     add(`a${iid}`, start, mid(box), toward);
@@ -334,12 +350,15 @@ export function sceneOf(s: Shown, places: Places, gone: Map<string, Box>, at: { 
     by.forEach((a, i) => add(`l${seat}:${i}`, a, l.tip, n < 0 ? 'bad' : 'good'));
   }
   for (const seat of m.aimsAt) { const l = landing(seat); if (!l) continue; add(`p${seat}`, start, l.tip, toward); if (s.aim) chips.push({ key: `c${seat}`, x: l.num.x, y: l.num.y }); }
+  const tallies: Tally[] = [...went].flatMap(([seat, n]) => { const r = out(places.board(seat)); return r ? [{ key: `w${seat}`, seat, n, x: r.x + r.width / 2, y: r.y + Math.min(r.height / 2, 44) }] : []; });
   // The words sit on the line between the boards, or at the nearest height where they cover none of the cards.
   const line = oy + places.strip, half = Math.min(150, at.table.width / 2 - 8), cx = ox + at.table.width / 2;
   const covered = (y: number) => looks.reduce((n, { box: b }) => n + Math.max(0, Math.min(b.x + b.width, cx + half) - Math.max(b.x, cx - half)) * Math.max(0, Math.min(b.y + b.height, y + 20) - Math.max(b.y, y - 20)), 0);
-  const heights = Array.from({ length: 21 }, (_, i) => line + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 20).filter((y) => y > oy + 30 && y < oy + at.table.height - at.bottom - 24);
-  const y = heights.reduce((best, h) => (covered(h) < covered(best) ? h : best), heights[0] ?? line);
-  return { dim: { x: ox, y: oy, width: at.table.width, height: at.table.height }, looks, lines, nums, chips, strip: { y, left: ox + 8, width: at.table.width - 16 } };
+  const heights = Array.from({ length: 21 }, (_, i) => line + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 20).filter((y) => y > oy + 46 && y < oy + at.table.height - at.bottom - HAND_ROOM);
+  // (…and near that line: far from it they would lie among your own cards or in the hand.)
+  const cost = (h: number) => covered(h) + Math.abs(h - line) * 20;
+  const y = heights.reduce((best, h) => (cost(h) < cost(best) ? h : best), heights[0] ?? line);
+  return { dim: { x: ox, y: oy, width: at.table.width, height: at.table.height }, looks, lines, nums, chips, tallies, strip: { y, left: ox + 8, width: at.table.width - 16 } };
 }
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -371,7 +390,8 @@ function Act({ show, places, gone, tableRef, bottom, onDone }: { show: Shown; pl
   const doneRef = useRef(onDone);
   doneRef.current = onDone;
   const { moment: m } = show;
-  const words = useMemo(() => (show.aim ? aimWords(show.aim, show.after) : { ...momentWords(m, show), why: '', will: '' }), [m, show]);
+  const said = useMemo(() => (show.aim ? aimWords(show.aim, show.after) : null), [show]);
+  const told = useMemo(() => (show.aim ? null : momentWords(m, show)), [m, show]);
   const aim = !!show.aim;
 
   useEffect(() => {
@@ -406,46 +426,53 @@ function Act({ show, places, gone, tableRef, bottom, onDone }: { show: Shown; pl
   const grow = calm ? 1 : enter.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] });
   const pop = calm ? 1 : land.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] });
   const landed = land.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1], extrapolate: 'clamp' });
-  const tone = { bad: T.danger, good: T.online, aim: T.text, wait: T.priority };
+  // The small mark on what it affects: a dagger for harm, a plus for help, a diamond for anything else.
+  const mark = said?.tone ?? 'bad';
+  const glowOf = (k: Look) => (k.as === 'dead' || k.as === 'left' ? { color: T.danger, strength: 0.28 } : aim && k.as === 'hit' ? (show.swept ? { color: T.danger, strength: 0.5 } : { color: T.priority, strength: 1 }) : { color: T.muted, strength: aim ? 1 : 0.6 });
   return (
     <View ref={root} collapsable={false} style={styles.root} pointerEvents="none" testID="board-show">
       {scene ? (
         <>
-          <Animated.View style={[styles.dim, aim && styles.noDim, { left: scene.dim.x, top: scene.dim.y, width: scene.dim.width, height: Math.max(0, scene.dim.height - bottom), opacity: enter.interpolate({ inputRange: [0, 1], outputRange: [0, 0.55], extrapolate: 'clamp' }) }]} />
+          {/* A stop: the table a little calmer (its top line of words and the bottom line stay as they are). */}
+          {aim ? <Animated.View testID="show-wash" style={[styles.dim, { left: scene.dim.x, top: scene.dim.y + WASH_TOP, width: scene.dim.width, height: Math.max(0, scene.dim.height - bottom - WASH_TOP), opacity: enter.interpolate({ inputRange: [0, 1], outputRange: [0, 0.4], extrapolate: 'clamp' }) }]} /> : null}
+          {scene.looks.map((k) => { const g = glowOf(k), px = Math.max(10, k.box.width * 0.55), py = Math.max(8, k.box.height * 0.34); return (
+            <Animated.View key={`g${k.key}`} style={[styles.glow, { left: k.box.x - px, top: k.box.y - py, width: k.box.width + px * 2, height: k.box.height + py * 2, opacity: Animated.multiply(aim ? land : opacity, g.strength), transform: [{ scale: calm ? 1 : (aim ? land : enter).interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }] }]}><Glow color={g.color} /></Animated.View>
+          ); })}
           {scene.looks.map((k) => {
             const t = show[k.from], c = t.cards[k.iid];
-            const crossed = k.as === 'dead';
+            const gone = k.as === 'dead' || k.as === 'left';
+            const marked = gone ? (k.as === 'dead' ? 'bad' : 'aim') : aim && k.as === 'hit' ? mark : null;
+            // What it is aimed at comes up a touch, once the words are there; what acts is simply in the light.
+            const rise = aim && k.as === 'hit' && !calm ? land.interpolate({ inputRange: [0, 1], outputRange: [1 / (show.swept ? 1.05 : 1.16), 1] }) : k.as === 'did' || k.as === 'ghost' ? grow : 1;
             return (
-              <Animated.View key={k.key} testID={`show-${k.as}-${k.iid}`} style={[styles.card, styles[k.as], aim && styles.waits, { left: k.box.x, top: k.box.y, width: k.box.width, height: k.box.height, opacity, transform: [{ scale: k.as === 'did' || k.as === 'ghost' ? grow : 1 }] }]}>
-                <View style={k.as === 'dead' || k.as === 'left' ? styles.faded : k.as === 'ghost' ? styles.pale : undefined}><BoardCard def={shownDef(t, c)} card={c && { ...c, tapped: false }} width={k.box.width} pt={null} /></View>
-                {crossed ? <View style={styles.deadMark}><Text style={styles.deadText} maxFontSizeMultiplier={1}>✕</Text></View> : null}
+              <Animated.View key={k.key} testID={`show-${k.as}-${k.iid}`} style={[styles.card, { left: k.box.x, top: k.box.y, width: k.box.width, height: k.box.height, opacity, transform: [{ scale: rise }] }]}>
+                <View style={gone ? styles.faded : k.as === 'ghost' ? styles.pale : undefined}><BoardCard def={shownDef(t, c)} card={c && { ...c, tapped: false }} width={k.box.width} pt={null} /></View>
+                {marked ? <Mark kind={marked} size={k.box.width < 34 ? 11 : 15} color={marked === 'bad' ? T.danger : marked === 'good' ? T.online : T.text} edge={T.bg} /> : null}
                 {k.times ? <Text style={styles.times} maxFontSizeMultiplier={1.2}>{`×${k.times}`}</Text> : null}
               </Animated.View>
             );
           })}
-          <Svg width="100%" height="100%" style={StyleSheet.absoluteFill} pointerEvents="none">
-            {scene.lines.map((l) => {
-              // About to happen: a dashed line, there at once. Happened: a line that is drawn from its cause to its end.
-              const dash = aim ? { strokeDasharray: [7, 5], opacity: enter as unknown as number } : { strokeDasharray: [l.path.length, l.path.length], strokeDashoffset: draw.interpolate({ inputRange: [0, 1], outputRange: [l.path.length, 0] }) as unknown as number };
-              return [
-                <AnimatedPath key={`${l.key}s`} d={l.path.line} fill="none" stroke={T.bg} strokeOpacity={0.7} strokeWidth={5} strokeLinecap="round" {...dash} strokeDasharray={aim ? undefined : dash.strokeDasharray} />,
-                <AnimatedPath key={l.key} d={l.path.line} fill="none" stroke={tone[l.tone]} strokeWidth={2} strokeLinecap="round" {...dash} />,
-                <AnimatedPath key={`${l.key}h`} d={l.path.head} fill={tone[l.tone]} stroke={T.bg} strokeWidth={1} strokeLinejoin="round" opacity={(aim ? enter : draw.interpolate({ inputRange: [0, 0.85, 1], outputRange: [0, 0, 1] })) as unknown as number} />,
-              ];
-            })}
-          </Svg>
           {scene.nums.map((n) => (
-            <Animated.View key={n.key} style={[styles.numAt, { left: n.x - 40, top: n.y - 13, opacity: landed, transform: [{ scale: pop }] }]} testID={`show-${n.key}`}>
-              <Text style={[styles.num, { borderColor: n.n < 0 ? T.danger : T.online, color: n.n < 0 ? T.danger : T.online }]} maxFontSizeMultiplier={1.2}>{n.n < 0 ? `−${-n.n}` : `+${n.n}`}</Text>
+            <Animated.View key={n.key} style={[styles.numAt, { left: n.x - 40, top: n.y - 12, opacity: landed, transform: [{ translateY: calm ? 0 : land.interpolate({ inputRange: [0, 1], outputRange: [-3, 0] }) }] }]} testID={`show-${n.key}`}>
+              <Text style={[styles.num, { color: n.n < 0 ? T.danger : T.online }]} maxFontSizeMultiplier={1.2}>{n.n < 0 ? `−${-n.n}` : `+${n.n}`}</Text>
             </Animated.View>
           ))}
-          {words.will ? scene.chips.map((c) => (
-            <Animated.View key={c.key} style={[styles.numAt, { left: c.x - 60, width: 120, top: c.y - 11, opacity }]} testID={`show-${c.key}`}>
-              <Text style={styles.chip} numberOfLines={1} maxFontSizeMultiplier={1.2}>{words.will}</Text>
+          {scene.tallies.map((w) => (
+            <Animated.View key={w.key} style={[styles.tally, { left: w.x - 30, top: w.y - 11, opacity: landed }]} testID={`show-${w.key}`}>
+              <Svg width={13} height={13} viewBox="0 0 16 16"><G fill={T.bg} stroke={T.bg} strokeWidth={2.4} strokeLinejoin="round">{DAGGER}</G><G fill={T.danger}>{DAGGER}</G></Svg>
+              <Text style={[styles.num, { color: T.danger }]} maxFontSizeMultiplier={1.2}>{w.n}</Text>
             </Animated.View>
-          )) : null}
-          <Animated.View style={[styles.stripAt, { left: scene.strip.left, width: scene.strip.width, top: scene.strip.y - (aim ? 26 : 17), opacity }]}>
-            <Text style={[styles.strip, aim && styles.stripWaits]} numberOfLines={3} maxFontSizeMultiplier={1.3} accessibilityLiveRegion="polite" testID={aim ? 'show-aim' : 'show-words'}><Text style={styles.stripName}>{words.name}</Text>{words.name && words.rest ? ' ' : ''}{words.rest}{words.why ? <Text style={styles.why}>{`\n${words.why}`}</Text> : null}</Text>
+          ))}
+          <Animated.View style={[styles.stripAt, { left: scene.strip.left, width: scene.strip.width, top: scene.strip.y - (aim ? 26 : 17), opacity, transform: [{ translateY: calm ? 0 : enter.interpolate({ inputRange: [0, 1], outputRange: [4, 0] }) }] }]}>
+            <View style={styles.shade}><Glow color={T.bg} deep /></View>
+            {said ? (
+              <Text style={styles.say} numberOfLines={3} maxFontSizeMultiplier={1.3} accessibilityLiveRegion="polite" testID="show-aim">
+                {said.text.split('*').map((part, i) => (i % 2 ? <Text key={i} style={styles.sayName}>{part}</Text> : part))}
+                <Text style={styles.why}>{`\n${said.why}`}</Text>
+              </Text>
+            ) : told ? (
+              <Text style={styles.say} numberOfLines={3} maxFontSizeMultiplier={1.3} accessibilityLiveRegion="polite" testID="show-words"><Text style={styles.sayName}>{told.name}</Text>{told.name && told.rest ? ' ' : ''}{told.rest}</Text>
+            ) : null}
           </Animated.View>
         </>
       ) : null}
@@ -453,31 +480,60 @@ function Act({ show, places, gone, tableRef, bottom, onDone }: { show: Shown; pl
   );
 }
 
+/** The table's top band (the board's name, the turn label) is left out of the wash. */
+const WASH_TOP = 40;
+
+/** A soft pool of light under a card: drawn once, then only faded and scaled. */
+function Glow({ color, deep }: { color: string; /** A pool of shade for words to stand on. */ deep?: boolean }) {
+  const id = useId();
+  return (
+    <Svg width="100%" height="100%">
+      <Defs>
+        <RadialGradient id={id} cx="50%" cy="50%" rx="50%" ry="50%">
+          <GradientStop offset="0" stopColor={color} stopOpacity={deep ? 0.85 : 0.62} />
+          <GradientStop offset="0.58" stopColor={color} stopOpacity={deep ? 0.7 : 0.24} />
+          <GradientStop offset="1" stopColor={color} stopOpacity={0} />
+        </RadialGradient>
+      </Defs>
+      <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id})`} />
+    </Svg>
+  );
+}
+
+const DAGGER = <><Circle cx="8" cy="1.9" r="1.25" /><Rect x="7.25" y="2.4" width="1.5" height="3" /><Rect x="3.7" y="4.8" width="8.6" height="2" rx="1" /><Path d="M6.3 6.6h3.4L8 15.2z" /></>;
+
+/** The small mark on a card's top right corner, a little over the edge so less of the picture is covered: the shape itself, with a thin dark edge so it reads on any art. */
+function Mark({ kind, size, color, edge }: { kind: 'bad' | 'good' | 'aim'; size: number; color: string; edge: string }) {
+  const shape = kind === 'bad'
+    ? DAGGER
+    : kind === 'good' ? <Path d="M6.9 2.5h2.2v4.4h4.4v2.2H9.1v4.4H6.9V9.1H2.5V6.900h4.400z" />
+    : <Path d="M8 2.2 13.8 8 8 13.8 2.2 8z" />;
+  return (
+    <View style={{ position: 'absolute', right: -size * 0.3, top: -size * 0.3, width: size, height: size }} testID={`show-mark-${kind}`}>
+      <Svg width={size} height={size} viewBox="0 0 16 16">
+        <G fill={edge} stroke={edge} strokeWidth={2.4} strokeLinejoin="round">{shape}</G>
+        <G fill={color}>{shape}</G>
+      </Svg>
+    </View>
+  );
+}
+
 const createStyles = tableStyles((T) => ({
   root: { position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0, zIndex: Z.show },
-  dim: { position: 'absolute' as const, backgroundColor: T.bg },
-  noDim: { display: 'none' as const },
-  card: { position: 'absolute' as const, borderRadius: 5, borderWidth: 0 },
-  // What acts, and what it is aimed at: off-white. (Gold is whose turn it is.)
-  did: { outlineWidth: 1.5, outlineColor: T.text, outlineStyle: 'solid' as const, outlineOffset: 1 },
-  hit: { outlineWidth: 1.5, outlineColor: T.text, outlineStyle: 'solid' as const, outlineOffset: 1 },
-  dead: { outlineWidth: 1.5, outlineColor: T.danger, outlineStyle: 'solid' as const },
-  left: { outlineWidth: 1.5, outlineColor: T.danger, outlineStyle: 'dashed' as const },
-  ghost: { outlineWidth: 1.5, outlineColor: T.text, outlineStyle: 'dashed' as const, outlineOffset: 1 },
-  // The game waits for you about this: violet, as everywhere.
-  waits: { outlineColor: T.priority, outlineWidth: 2 },
-  faded: { opacity: 0.4 },
+  dim: { position: 'absolute' as const, backgroundColor: T.mat },
+  glow: { position: 'absolute' as const },
+  card: { position: 'absolute' as const, borderRadius: 5 },
+  faded: { opacity: 0.45 },
   pale: { opacity: 0.85 },
-  deadMark: { position: 'absolute' as const, right: -6, top: -6, width: 16, height: 16, borderRadius: 8, backgroundColor: T.panel, borderWidth: 1, borderColor: T.danger, alignItems: 'center' as const, justifyContent: 'center' as const },
-  deadText: { fontFamily: T.fontMedium, fontSize: 9, lineHeight: 12, color: T.danger },
   times: { position: 'absolute' as const, alignSelf: 'center' as const, bottom: -9, fontFamily: T.fontMedium, fontSize: 12, lineHeight: 16, color: T.text, backgroundColor: T.panel, borderWidth: 1, borderColor: T.line, borderRadius: 9, paddingHorizontal: 6, overflow: 'hidden' as const },
   numAt: { position: 'absolute' as const, width: 80, alignItems: 'center' as const },
-  num: { fontFamily: T.fontNumber, fontSize: 17, lineHeight: 24, paddingHorizontal: 10, borderRadius: 13, borderWidth: 1, backgroundColor: T.panel, overflow: 'hidden' as const, textAlign: 'center' as const },
-  chip: { fontFamily: T.fontMedium, fontSize: 12, lineHeight: 16, paddingHorizontal: 9, paddingVertical: 2, borderRadius: 11, backgroundColor: T.priority, color: T.onPriority, overflow: 'hidden' as const, textAlign: 'center' as const },
+  // A life change: a small serif number by the player's box, no pill.
+  num: { fontFamily: T.fontNumber, fontSize: 15, lineHeight: 20, textAlign: 'center' as const, textShadowColor: T.bg, textShadowRadius: 5, textShadowOffset: { width: 0, height: 0 } },
   stripAt: { position: 'absolute' as const, alignItems: 'center' as const },
-  // (As the turn label's pills.)
-  strip: { fontFamily: T.font, color: T.muted, fontSize: 13, lineHeight: 17, textAlign: 'center' as const, maxWidth: 310, backgroundColor: T.panel, borderColor: T.line, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 5, overflow: 'hidden' as const },
-  stripWaits: { borderColor: T.priority },
-  stripName: { fontFamily: T.fontMedium, color: T.text },
-  why: { fontFamily: T.fontMedium, color: T.priority, fontSize: 11 },
+  shade: { position: 'absolute' as const, left: '8%' as const, right: '8%' as const, top: -7, bottom: -7 },
+  tally: { position: 'absolute' as const, width: 60, flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 3 },
+  // The sentence: serif type on the table itself, no pill and no border.
+  say: { fontFamily: T.fontNumber, color: T.text, fontSize: 13.5, lineHeight: 18, textAlign: 'center' as const, maxWidth: 300, textShadowColor: T.bg, textShadowRadius: 6, textShadowOffset: { width: 0, height: 0 } },
+  sayName: { fontFamily: T.fontTitle },
+  why: { fontFamily: T.fontMedium, color: T.priority, fontSize: 11.5, lineHeight: 17 },
 }));

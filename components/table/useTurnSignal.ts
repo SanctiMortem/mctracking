@@ -23,9 +23,9 @@ export const LATE_MS = 6000;
 /** The board keeps still this long first: a show about to start goes before it. */
 export const SETTLE_MS = 150;
 /** Cut off sooner than this it was not read: it is said again once the way is clear. */
-const READ_MS = 700;
+const READ_MS = 500;
 /** All of it, from the first frame to the last (TurnSignal.tsx). */
-export const SAY_MS = 1900;
+export const SAY_MS = 800;
 
 /** The turn being played by this phone's player; null: someone else's, no game yet, a game alone, or out of it. */
 export function myTurn(s: TableState): number | null {

@@ -4,7 +4,7 @@
  * Modals and sit above all of it, with the card peek (CardPeek) rendered last so it comes up over them.
  *
  *   battlefield (the camera's world) · the split table's line and the small boards beside the large one
- *   "Your turn" and the line round your side (TurnSignal.tsx) lie over the rails and the label, under the hand
+ *   the light of your turn (TurnSignal.tsx) lies over the boards, under the hand
  *   rails and the turn label · a reveal's notice and the closed hand · the open hand
  *   the event line, over the table's foot (the hand and the card's details go up with it)
  *   the combat notice · small pop-ups (zones, pass setting) · the game-over combat card

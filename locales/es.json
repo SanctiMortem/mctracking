@@ -2120,7 +2120,7 @@
       "youCap": "Tú",
       "hitsFor": "golpea a {{who}}: {{n}}",
       "youHitFor": "golpeas a {{who}}: {{n}}",
-      "yours": "tu {{name}}",
+      "yours": "tu *{{name}}*",
       "turnOf": "Turno de {{name}}:",
       "turnYours": "Tu turno:",
       "modeStops": "Mostrar en la mesa: lo que te detiene, y un resumen",
@@ -2130,12 +2130,12 @@
       "modeOff": "Mostrar en la mesa: nada",
       "modeOffHint": "sin flechas ni brillos; la línea de abajo se queda",
       "why": {
-        "you": "El juego se detuvo: te hace objetivo",
-        "card": "El juego se detuvo: hace objetivo a tu {{name}}",
-        "spell": "El juego se detuvo: hace objetivo a tu hechizo",
-        "could": "El juego se detuvo: podrías responder",
-        "next": "El juego se detuvo: pediste parar en tu próxima prioridad",
-        "all": "El juego se detuvo: retienes cada prioridad",
+        "you": "Se detuvo para ti: te hace objetivo",
+        "card": "Se detuvo para ti: hace objetivo a tu carta",
+        "spell": "Se detuvo para ti: hace objetivo a tu hechizo",
+        "could": "Se detuvo para ti: podrías responder",
+        "next": "Se detuvo para ti: pediste parar en tu próxima prioridad",
+        "all": "Se detuvo para ti: retienes cada prioridad",
         "priority": "Te espera: responde o pasa"
       },
       "each": {
@@ -2182,6 +2182,33 @@
         "search_library": "Buscar",
         "scry": "Adivinar",
         "surveil": "Vigilar"
+      },
+      "say": "*{{name}}* de {{who}} {{verb}} {{target}}{{after}}",
+      "sayBare": "*{{name}}* de {{who}}",
+      "youObject": "ti",
+      "verb": {
+        "targets": "hace objetivo a",
+        "destroy": "destruirá",
+        "exile": "exiliará",
+        "damage": "hará daño a",
+        "damageN": "hará {{n}} de daño a",
+        "counter_spell": "contrarrestará",
+        "return_to_hand": "devolverá",
+        "tap": "girará",
+        "untap": "enderezará",
+        "gain_control": "tomará el control de",
+        "fight": "luchará con",
+        "pump": "aumentará",
+        "add_counters": "pondrá contadores en",
+        "lose_life": "quitará vidas a",
+        "lose_lifeN": "quitará {{n}} vidas a",
+        "gain_life": "dará vidas a",
+        "gain_lifeN": "dará {{n}} vidas a",
+        "phase_out": "sacará de fase",
+        "attach": "se anexará a"
+      },
+      "after": {
+        "return_to_hand": " a la mano"
       }
     },
     "menu": {

@@ -99,7 +99,8 @@ it('a spell, or cards out of sight, are shown once by their player’s board; th
   expect(box.x).toBeGreaterThanOrEqual(0);
   const low = sceneOf({ moment: M(), before: at(1), after: at(2) }, { ...places, card: () => ({ x: 170, y: 270, width: 50, height: 70 }) }, new Map(), screen);
   const b = low.looks[0].box;
-  expect(low.strip.y + 20 <= b.y || low.strip.y - 20 >= b.y + b.height).toBe(true);
+  // (Near the line between the boards, and off the card but for a sliver of its edge.)
+  expect(low.strip.y + 20 <= b.y + 6 || low.strip.y - 20 >= b.y + b.height - 6).toBe(true);
 });
 
 it('a card the small boards don’t draw is shown on its player’s board, so the arrow has an end', () => {

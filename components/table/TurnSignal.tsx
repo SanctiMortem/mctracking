@@ -1,39 +1,44 @@
 /**
- * "Your turn", said on the board (when: useTurnSignal.ts). A plate grows out of the handle on the table's middle line, a gold
- * line runs from it along the top of your side and down its edges, and the plate goes back; the line stays for as
- * long as it is your turn. Transform and opacity only, native driver, nothing left running; touches go through it.
+ * "Your turn", said on the board (when: useTurnSignal.ts). The lamp turns (Gabo's pick, 2026-12-27, design board
+ * docs/design/turn-and-show, T4): pale light falls from the middle line onto your side of the table and fades out before
+ * your cards end; it comes once, in under a second, and stays for as long as it is your turn. No line, no box, no words.
  *
- * Under the hand, the event line and everything that opens (layers.ts). Reduced motion: the same plate and line, still.
+ * The game waiting for you in someone else's turn is another, smaller thing: one violet breath behind your life total (Breath).
+ *
+ * Opacity and transform only, native driver, nothing left running; touches go through. Reduced motion: it is simply there.
  */
-import { memo, useEffect, useLayoutEffect, useRef } from 'react';
-import { AccessibilityInfo, Animated, Easing, Platform, Text, Vibration, View } from 'react-native';
+import { memo, useEffect, useId, useLayoutEffect, useRef } from 'react';
+import { AccessibilityInfo, Animated, Easing, StyleSheet, View } from 'react-native';
+import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { useReduceMotion } from '@/hooks/useReduceMotion';
-import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { Z } from './layers';
-import { tableStyles } from './Sheet';
+import { useTableColors } from './Sheet';
 import type { Box } from './tableLayout';
 import { SAY_MS } from './useTurnSignal';
 import { tw } from './words';
 
-const PLATE_W = 210;
-const PLATE_H = 48;
+/** How far down your side the light reaches. */
+export const LIGHT_H = 156;
 
-export const TurnSignal = memo(function TurnSignal({ box, online, say, due = false, onSaid }: {
-  /** Your side of the table; its line is drawn round it. */
+const rgb = (hex: string) => { const m = /^#?([0-9a-f]{6})/i.exec(hex); const n = m ? parseInt(m[1], 16) : 0xffffff; return [n >> 16, (n >> 8) & 255, n & 255]; };
+/** The light: the theme's gold taken toward its text colour, so it stays a clean pale light on navy and on charcoal. */
+export const lampLight = (gold: string, text: string) => { const a = rgb(gold), b = rgb(text); return `rgb(${a.map((v, i) => Math.round(v * 0.45 + b[i] * 0.55)).join(',')})`; };
+
+export const TurnSignal = memo(function TurnSignal({ box, say, due = false, onSaid }: {
+  /** Your side of the table: the light falls from its top edge. */
   box: Box;
-  /** The table's middle line is the top of your side: the plate sits on it. Otherwise it stands inside your side. */
-  online: boolean;
   /** The turn to say now, once. */
   say: number | null;
-  /** It is still to be said: the line waits for it. */
+  /** It is still to be said: the light waits for it. */
   due?: boolean;
   onSaid: () => void;
 }) {
-  const styles = useThemedStyles(createStyles);
+  const T = useTableColors();
   const still = useReduceMotion();
-  // 0..1 over SAY_MS: 0 nothing yet, 1 the plate gone and the line whole.
+  const id = useId();
+  // 0: no light yet. 1: the light as it stays.
   const t = useRef(new Animated.Value(due ? 0 : 1)).current;
   useLayoutEffect(() => { if (say === null) t.setValue(due ? 0 : 1); }, [say, due, t]);
   const done = useRef(onSaid);
@@ -41,63 +46,74 @@ export const TurnSignal = memo(function TurnSignal({ box, online, say, due = fal
   useEffect(() => {
     if (say === null) return;
     AccessibilityInfo.announceForAccessibility(tw('label.yourTurn'));
-    if (Platform.OS === 'android') Vibration.vibrate(30); // as the event line's tick: iOS needs a native build
-    if (still) {
-      const wait = setTimeout(() => done.current(), SAY_MS);
-      return () => clearTimeout(wait);
-    }
+    if (still) { t.setValue(1); const wait = setTimeout(() => done.current(), SAY_MS); return () => clearTimeout(wait); }
     t.setValue(0);
-    const run = Animated.timing(t, { toValue: 1, duration: SAY_MS, easing: Easing.linear, useNativeDriver: true });
+    const run = Animated.timing(t, { toValue: 1, duration: SAY_MS, easing: Easing.out(Easing.quad), useNativeDriver: true });
     run.start(({ finished }) => { if (finished) done.current(); });
     return () => run.stop();
   }, [say, still, t]);
 
-  const at = (inputRange: number[], outputRange: number[], easing?: (n: number) => number) => t.interpolate({ inputRange, outputRange, easing, extrapolate: 'clamp' });
-  const plate = still ? null : {
-    opacity: at([0, 0.05, 0.86, 1], [0, 1, 1, 0]),
-    transform: [{ scaleX: at([0, 0.13, 0.19, 0.84, 1], [0.21, 1.06, 1, 1, 0.21]) }, { scaleY: at([0, 0.13, 0.19, 0.84, 1], [0.38, 1.06, 1, 1, 0.38]) }],
-  };
-  const side = Math.max(0, box.height);
-  const down = at([0.34, 0.58], [0, 1], Easing.out(Easing.cubic));
-  // (Scaled from its top end: moved up by half of what it lacks.)
-  const fall = still ? null : { transform: [{ translateY: at([0.34, 0.58], [-side / 2, 0], Easing.out(Easing.cubic)) }, { scaleY: down }] };
+  const h = Math.max(0, Math.min(LIGHT_H, box.height));
+  const light = lampLight(T.turn, T.text);
+  // (It opens downward from the line: scaled from its top edge.)
+  const grow = t.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] });
+  const drop = t.interpolate({ inputRange: [0, 1], outputRange: [-h * 0.3, 0] });
   return (
-    <View pointerEvents="none" style={[styles.side, { left: box.x, top: box.y, width: box.width, height: side }]} testID="turn-mine">
-      <Animated.View style={[styles.edge, styles.top, still ? null : { transform: [{ scaleX: at([0.1, 0.36], [0, 1], Easing.inOut(Easing.cubic)) }] }]} />
-      <Animated.View style={[styles.edge, styles.left, fall]} />
-      <Animated.View style={[styles.edge, styles.right, fall]} />
-      {say !== null ? (
-        <Animated.View style={[styles.plate, { left: (box.width - PLATE_W) / 2, top: online ? -PLATE_H / 2 : Math.max(8, side * 0.3 - PLATE_H / 2) }, plate]} testID="turn-say">
-          <Text style={styles.words} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2}>{tw('label.yourTurn')}</Text>
-        </Animated.View>
-      ) : null}
-    </View>
+    <Animated.View pointerEvents="none" testID="turn-mine" style={[styles.light, { left: box.x, top: box.y, width: box.width, height: h, opacity: t, transform: still ? [] : [{ translateY: drop }, { scaleY: grow }] }]}>
+      <Svg width="100%" height="100%" preserveAspectRatio="none">
+        <Defs>
+          <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={light} stopOpacity={0.15} />
+            <Stop offset="0.22" stopColor={light} stopOpacity={0.09} />
+            <Stop offset="0.5" stopColor={light} stopOpacity={0.045} />
+            <Stop offset="0.78" stopColor={light} stopOpacity={0.015} />
+            <Stop offset="1" stopColor={light} stopOpacity={0} />
+          </LinearGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id})`} />
+      </Svg>
+    </Animated.View>
   );
 });
 
-/** One small beat, each time `n` goes up: the game waits for you in someone else's turn. */
-export function useBeat(n: number) {
+/**
+ * One small violet breath behind your life total, each time `n` goes up (the game began to wait for you in someone
+ * else's turn); a faint rest of it stays while `on`. Put it inside the life total's own box, before the box's content.
+ */
+export function Breath({ n, on }: { n: number; on: boolean }) {
+  const T = useTableColors();
   const still = useReduceMotion();
+  const id = useId();
   const v = useRef(new Animated.Value(0)).current;
   const last = useRef(n);
   useEffect(() => {
+    if (!on) { v.setValue(0); return; }
     if (n === last.current) return;
     last.current = n;
-    if (still) return;
+    if (still) { v.setValue(1); return; }
     v.setValue(0);
-    const run = Animated.timing(v, { toValue: 1, duration: 520, easing: Easing.inOut(Easing.quad), useNativeDriver: true });
+    const run = Animated.timing(v, { toValue: 1, duration: 1600, easing: Easing.inOut(Easing.quad), useNativeDriver: true });
     run.start();
-    return () => { run.stop(); v.setValue(0); };
-  }, [n, still, v]);
-  return { transform: [{ scale: v.interpolate({ inputRange: [0, 0.4, 1], outputRange: [1, 1.14, 1] }) }] };
+    return () => run.stop();
+  }, [n, on, still, v]);
+  if (!on) return null;
+  return (
+    <Animated.View pointerEvents="none" testID="waiting-breath" style={[styles.breath, { opacity: v.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 0.3] }), transform: [{ scale: v.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0.75, 1, 1] }) }] }]}>
+      <Svg width="100%" height="100%">
+        <Defs>
+          <RadialGradient id={id} cx="50%" cy="50%" rx="50%" ry="50%">
+            <Stop offset="0" stopColor={T.priority} stopOpacity={0.46} />
+            <Stop offset="0.55" stopColor={T.priority} stopOpacity={0.16} />
+            <Stop offset="1" stopColor={T.priority} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id})`} />
+      </Svg>
+    </Animated.View>
+  );
 }
 
-const createStyles = tableStyles((T) => ({
-  side: { position: 'absolute' as const, zIndex: Z.turnSay },
-  edge: { position: 'absolute' as const, backgroundColor: T.turn },
-  top: { left: 0, right: 0, top: 0, height: 3 },
-  left: { left: 0, top: 0, bottom: 0, width: 3 },
-  right: { right: 0, top: 0, bottom: 0, width: 3 },
-  plate: { position: 'absolute' as const, width: PLATE_W, height: PLATE_H, borderRadius: PLATE_H / 2, paddingHorizontal: 16, backgroundColor: T.turn, alignItems: 'center' as const, justifyContent: 'center' as const },
-  words: { fontFamily: T.fontTitle, fontSize: 24, lineHeight: 32, color: T.onAccent },
-}));
+const styles = StyleSheet.create({
+  light: { position: 'absolute', zIndex: Z.turnSay },
+  breath: { position: 'absolute', left: -15, right: -15, top: -13, bottom: -13 },
+});

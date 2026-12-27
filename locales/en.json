@@ -2120,7 +2120,7 @@
       "youCap": "You",
       "hitsFor": "hits {{who}} for {{n}}",
       "youHitFor": "hit {{who}} for {{n}}",
-      "yours": "your {{name}}",
+      "yours": "your *{{name}}*",
       "turnOf": "{{name}}'s turn:",
       "turnYours": "Your turn:",
       "modeStops": "Board show: what stops you, and a recap",
@@ -2130,13 +2130,13 @@
       "modeOff": "Board show: off",
       "modeOffHint": "no arrows or highlights; the line at the bottom stays",
       "why": {
-        "you": "The game stopped: it targets you",
-        "card": "The game stopped: it targets your {{name}}",
-        "spell": "The game stopped: it targets your spell",
-        "could": "The game stopped: you could answer this",
-        "next": "The game stopped: you asked to stop at your next priority",
-        "all": "The game stopped: you hold every priority",
-        "priority": "It waits for you: answer or pass"
+        "you": "Stopped for you: it targets you",
+        "card": "Stopped for you: it targets your card",
+        "spell": "Stopped for you: it targets your spell",
+        "could": "Stopped for you: you could answer",
+        "next": "Stopped for you: you asked to stop at your next priority",
+        "all": "Stopped for you: you hold every priority",
+        "priority": "Waiting for you: answer or pass"
       },
       "each": {
         "creature": "each creature",
@@ -2182,6 +2182,33 @@
         "search_library": "Search",
         "scry": "Scry",
         "surveil": "Surveil"
+      },
+      "say": "{{who}}'s *{{name}}* {{verb}} {{target}}{{after}}",
+      "sayBare": "{{who}}'s *{{name}}*",
+      "youObject": "you",
+      "verb": {
+        "targets": "targets",
+        "destroy": "will destroy",
+        "exile": "will exile",
+        "damage": "will deal damage to",
+        "damageN": "will deal {{n}} damage to",
+        "counter_spell": "will counter",
+        "return_to_hand": "will return",
+        "tap": "will tap",
+        "untap": "will untap",
+        "gain_control": "will take control of",
+        "fight": "will fight",
+        "pump": "will pump",
+        "add_counters": "will put counters on",
+        "lose_life": "will take life from",
+        "lose_lifeN": "will take {{n}} life from",
+        "gain_life": "will give life to",
+        "gain_lifeN": "will give {{n}} life to",
+        "phase_out": "will phase out",
+        "attach": "will attach to"
+      },
+      "after": {
+        "return_to_hand": " to its owner's hand"
       }
     },
     "menu": {
