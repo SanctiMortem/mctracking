@@ -31,6 +31,7 @@ import Animated, {
 import type { CardDef, CardInstance } from '@/game';
 
 import { BoardCard, CARD_RATIO } from './BoardCard';
+import { DraggedCard } from './dragged';
 import { FINGERS_FRESH_MS, useCameraFingers, useCameraGestures } from './TableCamera';
 import { clampScroll, HAND_DOWN_PX, HAND_SLOP_PX, handStart, HOLD_MOVE_PX, MOVE_PX } from './dragIntent';
 import { useMark } from './outside';
@@ -182,7 +183,7 @@ export function DragProvider({ children, lookup, onDrop }: ProviderProps) {
   return (
     <DragContext.Provider value={value}>
       <View ref={rootRef} style={styles.root} onLayout={measureAll}>
-        {children}
+        <DraggedCard.Provider value={ghost?.iid ?? null}>{children}</DraggedCard.Provider>
         <Animated.View pointerEvents="none" style={[styles.ghost, ghostStyle]}>
           {ghost && ghostData ? (
             <BoardCard def={ghostData.def} card={ghostData.card} width={ghostWidth} peek />
