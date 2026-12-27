@@ -13,7 +13,7 @@ import { STARTING_LIFE } from '@/game/core';
 import type { Amount, Condition, Effect, ObjectSpec, Who } from '../behaviour/types';
 import { currentPT, type RulesOverlay } from '../state/overlay';
 import type { TriggerContext } from '../stack/stack';
-import { castsThisTurn, matches, type GameEvent, type TurnMemory } from '../stack/triggers';
+import { castsThisTurn, keptOfLastTurn, matches, type GameEvent, type TurnMemory } from '../stack/triggers';
 import { chosenOf, differentObjects, eventsOfObject, hostOf, onceKey, seqOf, sourceWas, whatLeft, type LastKnown } from '../state/lastKnown';
 import { compare, creatureTypes, defIdOf, fitsObject, hasType, objInfo, singly, statOf, type ObjInfo } from './objects';
 
@@ -599,6 +599,7 @@ function evalOne(c: Exclude<Condition, string>, env: CondEnv, pick?: SeatId): bo
       if (!env.memory) return null;
       const last = env.memory.turn === env.table.turn ? env.memory.last : { turn: env.memory.turn, events: env.memory.events };
       if (!last || last.turn !== env.table.turn - 1) return env.table.turn <= 1 || !!last ? false : null;
+      if (last === env.memory.last && !keptOfLastTurn(c.event)) return null;
       let unsure = false;
       // (What entered then with this one's id was another object when this one entered since, 400.7.)
       const since = env.sourceIid ? (thisWas(env)?.was?.entered ?? env.overlay?.entered?.[env.sourceIid])?.turn : undefined;

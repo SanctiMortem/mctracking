@@ -243,8 +243,8 @@ export function uncounterable(view: EngineView, behaviourOf: BehaviourOf, item: 
 }
 
 /** The rule that stops something happening to this permanent ("can't be sacrificed", "can't be regenerated"), or null. */
-export function permanentCant(view: EngineView, behaviourOf: BehaviourOf, iid: string, actions: CantAction[]): ActiveStatic | null {
-  const rules = cants(view, behaviourOf, actions);
+export function permanentCant(view: EngineView, behaviourOf: BehaviourOf, iid: string, actions: CantAction[], /** Whose spell or ability would do it, when a rule is about only some players' (`by`). */ whose?: SeatId): ActiveStatic | null {
+  const rules = cants(view, behaviourOf, actions).filter((s) => !(s.effect.action === 'be_sacrificed' && s.effect.by) || (whose !== undefined && whose !== s.controller));
   if (!rules.length) return null;
   const me = charsFor(view, behaviourOf)(iid);
   if (!me) return null;
@@ -651,7 +651,8 @@ export interface TableRules {
   /** Why the spell with this stack id can't be countered, or null. */
   uncounterable(stackId: string): string | null;
   /** Why this permanent can't be sacrificed, or null. */
-  cantSacrifice(iid: string): string | null;
+  /** `by`: who controls the spell or ability telling its controller to ("spells and abilities your opponents control can't cause you to sacrifice"); without it, a cost. */
+  cantSacrifice(iid: string, by?: SeatId): string | null;
   /** How this seat searches a library: only the top N cards (0: not at all), or null for the whole library. */
   search(seat: SeatId): { top: number; source: string } | null;
   /** What says this permanent can't be turned face up, or null. */
@@ -690,7 +691,7 @@ export function cantTurnFaceUp(view: EngineView, behaviourOf: BehaviourOf, iid: 
 export function tableRules(view: EngineView, behaviourOf: BehaviourOf, stackItems: StackItem[] = []): TableRules {
   return {
     uncounterable: (id) => { const it = stackItems.find((x) => x.id === id); return it ? uncounterable(view, behaviourOf, it) : null; },
-    cantSacrifice: (iid) => { const s = permanentCant(view, behaviourOf, iid, ['be_sacrificed']); return s ? ruleSource(view, s) : null; },
+    cantSacrifice: (iid, by) => { const s = permanentCant(view, behaviourOf, iid, ['be_sacrificed'], by); return s ? ruleSource(view, s) : null; },
     search: (seat) => searchRule(view, behaviourOf, seat),
     cantTurnFaceUp: (iid) => cantTurnFaceUp(view, behaviourOf, iid),
     cantWin: (seat) => { const s = playerCant(view, behaviourOf, seat, ['win']); return s ? ruleSource(view, s) : null; },

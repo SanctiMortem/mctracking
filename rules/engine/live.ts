@@ -982,7 +982,7 @@ class Live {
         memory: this.snap.overlay.memory, rules: this.rules, live: [...liveSeats(this.table), ...(this.table.players.length === 1 ? [GOLDFISH] : [])],
       });
       this.note(...r.manual.map(asInstruction));
-      this.note(`${p.sourceName}: ${p.amount} damage prevented`);
+      if (!p.instead) this.note(`${p.sourceName}: ${p.amount} damage prevented`);
       this.settleWith(r.tableEvents, r.overlayEvents, r.gameEvents, r.copies);
     }
   }
@@ -4610,7 +4610,7 @@ class Live {
     return {
       keywordsOf: keywordsOf(this.table, this.behaviourOf, this.snap.overlay), charsOf: charsFor(this.view, this.behaviourOf),
       damageMod: (src: Parameters<typeof modifyDamage>[0], to: Parameters<typeof modifyDamage>[1], n: number, now?: TableState, shieldCounters?: ReplaceCtx['shieldCounters'], rules?: RulesOverlay) => modifyDamage(src, to, n, false, { ...(shieldCounters ? { shieldCounters } : {}), view: now || rules ? { table: now ?? this.table, overlay: rules ?? this.view.overlay } : this.view, behaviourOf: this.behaviourOf, choose: this.choose, notes: this.snap.notes, ...shields }),
-      millCount: (seat: SeatId, n: number, now?: TableState) => millCount(seat, n, { view: now ? { ...this.view, table: now } : this.view, behaviourOf: this.behaviourOf, choose: this.choose, notes: this.snap.notes }),
+      millCount: (seat: SeatId, n: number, now?: TableState) => millCount(seat, n, { view: now ? { ...this.view, table: now } : this.view, behaviourOf: this.behaviourOf, choose: this.choose, notes: this.snap.notes, ...shields }),
       onStack: this.stack.items.map((i) => i.id), stackItems: this.stack.items, goneItems: () => this.stack.history.map((h) => h.item), overlay: this.snap.overlay, answers, mana: this.manaCoverNow, castCost: this.castCostNow, drawInstead: (seat: SeatId) => drawInstead(this.view, this.behaviourOf, seat), shuffle: (cards: string[]) => shuffled(cards, this.resolveRng), memory: this.snap.overlay.memory, rules: this.rules,
       asTransforms: (iid: string) => this.asTransformsOf(iid),
       cantCast: (seat: SeatId, iid: string) => this.uncastableNow(seat, iid, undefined, 'exile'),

@@ -232,6 +232,8 @@ export interface PendingThen {
   /** What the damage would have been dealt to ("that creature", "that player"). */
   iid?: string;
   seat?: SeatId;
+  /** The rest of a replacement ("exile it instead and …", 614.6), not of a prevention: `amount` is "that many" of what was replaced. */
+  instead?: true;
 }
 
 /** An effect on a player that lasts a while (611.2): keywords they gain, a rule about them, extra land plays. */
