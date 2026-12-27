@@ -61,7 +61,15 @@ export class Stage extends Scene {
     this.steps++;
     stageWatch.on?.(this);
     let r;
-    try { r = rulesStep(this.t, a, this.behaviourOf, (this as unknown as { rng?: () => number }).rng ?? fixedRolls(20, 1, 1, 1)); } catch (err) { this.crashed = `${label}: ${(err as Error).message}`; this.say_(`! CRASH ${this.crashed}`); return false; }
+    try {
+      const rng = (this as unknown as { rng?: () => number }).rng ?? fixedRolls(20, 1, 1, 1);
+      // The scenes were written when a plain Pass turned "Hold: All" into one last "Hold: Next" (until 2026-12-26); now it
+      // stays on. They go on as written: the player picks Hold next, then passes.
+      const turned = a.kind === 'pass' && !a.keep && this.snap?.holdAll?.includes(a.seat) ? rulesStep(this.t, { kind: 'hold', seat: a.seat, mode: 'next' }, this.behaviourOf, rng) : null;
+      const events = turned && !turned.error ? turned.events : [];
+      r = rulesStep(events.reduce(apply, this.t), a, this.behaviourOf, rng);
+      if (events.length && !r.error) r = { ...r, events: [...events, ...r.events] };
+    } catch (err) { this.crashed = `${label}: ${(err as Error).message}`; this.say_(`! CRASH ${this.crashed}`); return false; }
     this.say_(`> ${'seat' in a ? `${this.t.players[a.seat]?.name}: ` : ''}${label}`);
     if (r.error) { this.errors.push(`${label}: ${r.error}`); this.say_(`  REFUSED: ${r.error}`); return false; }
     const before = this.t;

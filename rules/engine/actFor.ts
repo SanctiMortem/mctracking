@@ -44,8 +44,7 @@ export function actForWhat(snap: RulesSnapshot | null | undefined, seat: SeatId,
 export function actForAction(snap: RulesSnapshot | null | undefined, seat: SeatId): { action: RulesAction; what: ActForWhat } | { error: string } {
   const what = actForWhat(snap, seat);
   if (!what || !snap) return { error: 'Nothing is waiting on that player' };
-  // (`keep`: it is not their own tap on Pass, so "Hold every priority" stays theirs.)
-  if (what === 'pass') return { action: { kind: 'pass', seat, keep: true }, what };
+  if (what === 'pass') return { action: { kind: 'pass', seat }, what };
   if (what === 'cancel') return { action: { kind: 'cancel', seat }, what };
   const q = snap.private?.[String(seat)]?.question as Question | undefined;
   if (!q) return { error: 'There is no question to answer for that player' };

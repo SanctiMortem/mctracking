@@ -58,14 +58,50 @@ it('the face follows the setting; from a hold, the level rows lower the hand (an
   expect(screen.getByText('Pass all')).toBeTruthy();
 });
 
-it('the big button is the one tap: it passes with no flag, and the engine then ends Hold: All', () => {
+it('the big button passes this priority only: Hold all is still on, and still what the button says', () => {
   const g = table().act({ kind: 'hold', seat: 0, mode: 'all' });
-  const act = jest.fn();
-  render(<Bars g={g} c={controls(g, act)} />);
+  const act = jest.fn((a) => { g.act(a); return true; });
+  const v = render(<Bars g={g} c={controls(g, act)} />);
+  for (const step of ['beginning_of_combat', 'declare_attackers']) {
+    fireEvent.press(screen.getByLabelText('Next step'));
+    expect([g.t.step, g.snap.stack.priority]).toEqual([step, 0]); // held at a step the table would pass
+    v.rerender(<Bars g={g} c={controls(g, act)} />);
+    expect(screen.getByTestId('pass-setting-name').props.children).toBe('Hold all');
+  }
+  // (`keep`: a table server from before 2026-12-26 would lower the hand at a plain pass.)
+  expect(act).toHaveBeenLastCalledWith({ kind: 'pass', seat: 0, keep: true });
+});
+
+it('Hold when I could answer: picked in the same control, shown for as long as it is on, passes included; a level row lowers it', () => {
+  const g = new LiveTable({ ...CARDS, Forest: ['Basic Land — Forest', '({T}: Add {G}.)'], Sprout: ['Instant', 'You gain 1 life.', undefined, 1, '{G}'] }, [['Sprout', 'Forest'], []]).put(0, 'Forest').act({ kind: 'start', flow: 'auto' });
+  const act = jest.fn((a) => { g.act(a); return true; });
+  const v = render(<Bars g={g} c={controls(g, act)} />);
+  fireEvent.press(screen.getByTestId('pass-setting'));
+  fireEvent.press(screen.getByLabelText('Hold when I could answer'));
+  expect(act).toHaveBeenLastCalledWith({ kind: 'hold', seat: 0, mode: 'could' });
+  v.rerender(<Bars g={g} c={controls(g, act)} />);
+  expect(passMode(g.snap, 0)).toBe('could');
+  expect(screen.getByTestId('pass-setting-name').props.children).toBe('If I can answer');
   fireEvent.press(screen.getByLabelText('Next step'));
-  expect(act).toHaveBeenCalledWith({ kind: 'pass', seat: 0 });
-  g.act({ kind: 'pass', seat: 0 });
-  expect(g.snap.holdAll ?? []).not.toContain(0);
+  expect([g.t.step, g.snap.stack.priority]).toEqual(['beginning_of_combat', 0]); // he could cast it there
+  v.rerender(<Bars g={g} c={controls(g, act)} />);
+  expect(screen.getByTestId('pass-setting-name').props.children).toBe('If I can answer');
+  expect(screen.getByText(/Holding when you could answer/)).toBeTruthy();
+  fireEvent.press(screen.getByTestId('pass-setting'));
+  expect(screen.getByText(/may guess from the pause/)).toBeTruthy();
+  fireEvent.press(screen.getByLabelText('Pass until something targets me (default)'));
+  expect(g.snap.holdCould).toBeUndefined();
+});
+
+it('under Hold all there is no "All": each pass resolves one, and the hold stops him before the next', () => {
+  const g = new LiveTable(CARDS, [['Heal', 'Heal'], []]).act({ kind: 'start', flow: 'auto' });
+  for (const iid of g.t.players[0].zones.hand.filter((i) => g.t.defs[g.t.cards[i].defId].name === 'Heal')) g.act({ kind: 'cast', seat: 0, iid, pay: { self: true } });
+  const v = render(<Bars g={g} c={controls(g)} />);
+  expect(screen.getByText('All 2')).toBeTruthy();
+  g.act({ kind: 'hold', seat: 0, mode: 'all' });
+  v.rerender(<Bars g={g} c={controls(g)} />);
+  expect(screen.queryByText('All 2')).toBeNull();
+  expect(screen.getByLabelText('End turn').props.accessibilityState.disabled).toBe(true);
 });
 
 it('solo: no pass setting (nothing auto-passes for you there)', () => {
@@ -79,6 +115,7 @@ it('without the table auto-pass the targeted level is not offered', () => {
   render(<Bars g={g} c={controls(g)} />);
   fireEvent.press(screen.getByTestId('pass-setting'));
   expect(screen.queryByLabelText('Pass until something targets me')).toBeNull();
+  expect(screen.queryByLabelText('Hold when I could answer')).toBeNull();
   expect(screen.getByLabelText('Hold every priority')).toBeTruthy();
 });
 

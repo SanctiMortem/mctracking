@@ -85,6 +85,23 @@ describe('the hold choice survives leaving the table', () => {
     expect(t.waitsOnGabo()).toBe(true);
   });
 
+  it('Hold when I could answer: kept, stopping nobody while he is away once the host passed, and again when he is back', () => {
+    const t = table(); // his hand is all instants that cost nothing
+    t.act(1, { kind: 'hold', seat: 1, mode: 'could' });
+    t.leave(); t.cast();
+    expect(t.waitsOnGabo()).toBe(true);
+    t.passFor();
+    expect(t.snap.notes.join('\n')).toMatch(/their hold is kept/);
+    t.cast();
+    expect(t.engine.state.players[0].life).toBe(50);
+    t.restart(); t.back();
+    expect(t.phone().holdCould).toEqual([0]);
+    t.cast();
+    expect(t.waitsOnGabo()).toBe(true);
+    t.act(1, { kind: 'pass', seat: 1 });
+    expect(t.snap.holdCould).toEqual([1]);
+  });
+
   it('what is aimed at him still stops the table while he is away, hold or not', () => {
     const t = table();
     t.act(1, { kind: 'hold', seat: 1, mode: 'all' });
@@ -125,13 +142,20 @@ describe('the hold choice survives leaving the table', () => {
     expect(t.snap.holds).toBeUndefined();
   });
 
-  it('his own Pass still ends Hold every priority, with one more stop', () => {
+  it('his own Pass, also after coming back, passes that one priority: Hold every priority stays', () => {
     const t = table();
     t.act(1, { kind: 'hold', seat: 1, mode: 'all' });
     t.cast();
     t.act(1, { kind: 'pass', seat: 1 });
-    expect(t.snap.holdAll).toBeUndefined();
-    expect(t.snap.holds).toEqual([1]);
+    expect(t.engine.state.players[0].life).toBe(45);
+    t.leave(); t.cast(); t.passFor(); t.back();
+    for (let i = 0; i < 2; i++) {
+      t.cast();
+      expect(t.waitsOnGabo()).toBe(true);
+      t.act(1, { kind: 'pass', seat: 1 });
+    }
+    expect(t.snap.holdAll).toEqual([1]);
+    expect(t.snap.holds).toBeUndefined();
   });
 
   it('chosen while another player is choosing a target: their taking the spell back does not lower his hand', () => {

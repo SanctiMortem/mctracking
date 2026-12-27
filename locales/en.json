@@ -987,6 +987,7 @@
       "life": "life {{from}} → {{to}}",
       "lifeNow": "life {{n}}",
       "tapHint": "Tap a row to see the card",
+      "close": "Close the combat and see the board",
       "fold": "Fold the combat display",
       "chip": "{{n}} to {{name}} · {{from}} → {{to}}",
       "willTake": "will take {{n}}",
@@ -1227,7 +1228,8 @@
       "labelOn": "Holding your next priority. Tap to lower your hand",
       "you": "You'll get a stop at your next priority",
       "others": "Hand raised: {{names}}",
-      "youAll": "Holding every priority"
+      "youAll": "Holding every priority",
+      "youCould": "Holding when you could answer"
     },
     "bar": {
       "passTurn": "Pass this turn",
@@ -1362,15 +1364,21 @@
       "targetedHint": "Also stops when a spell or ability targets you or your things",
       "next": "Hold next priority (once, then back to your setting)",
       "nextHint": "Stops for you once, even if the game would pass",
+      "could": "Hold when I could answer",
+      "couldHint": "Stops at any priority, in every step, where you have a spell or ability you could use, with the mana for it. The others may guess from the pause that you have an answer",
       "all": "Hold every priority",
-      "allHint": "Stops at every priority until you tap Pass",
+      "allHint": "Stops at every priority, also after you pass, until you pick another setting here",
+      "allPausedHint": "On, but paused while this turn passes. It stops for you again after it",
       "a11y": "Pass setting: {{mode}}. Tap to change",
       "face": {
         "respond": "Ask me",
         "casts": "Pass all",
         "targeted": "Until targeted",
         "next": "Hold 1",
-        "all": "Hold all"
+        "all": "Hold all",
+        "allPaused": "Hold all (paused)",
+        "could": "If I can answer",
+        "couldPaused": "If I can (paused)"
       }
     },
     "mayPlay": {
@@ -2088,6 +2096,32 @@
       "shuffleSub": "You searched it.",
       "shuffle": "Shuffle",
       "notNow": "Not now"
+    },
+    "show": {
+      "you": "you",
+      "triggers": "triggers",
+      "dies": "{{name}} dies",
+      "die": "{{n}} creatures die",
+      "leaves": "{{name}} leaves the table",
+      "leave": "{{n}} cards leave the table",
+      "combat": "Combat",
+      "hits": "hits {{who}}",
+      "hitsYou": "hits you",
+      "menuOff": "Show what happens",
+      "menuOffHint": "arrows and highlights on the board as triggers and hits happen",
+      "menuOn": "Stop showing what happens",
+      "menuOnHint": "no more arrows and highlights; the line at the bottom stays",
+      "away": "While you were away:",
+      "out": "{{name}} is out",
+      "youOut": "you are out",
+      "youLost": "you lost {{names}}",
+      "new": "{{n}} new on the table",
+      "recap": "Recap",
+      "recapLabel": "Show what happened while you were away",
+      "backOff": "Recap when I come back",
+      "backOffHint": "the last hits and what changed, played once",
+      "backOn": "No recap when I come back",
+      "backOnHint": "the table just as it is now"
     },
     "menu": {
       "untapAll": "Untap all",

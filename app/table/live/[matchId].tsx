@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TableBoard } from '@/components/table/GoldfishTable';
 import { TableErrorBoundary } from '@/components/table/TableErrorBoundary';
+import { clearBookmark } from '@/components/table/tableBookmark';
 import { tw } from '@/components/table/words';
 import { tableStyles, useTableColors } from '@/components/table/Sheet';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
@@ -125,6 +126,8 @@ export default function LiveTableScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [rulesOn, defCount, recordsVersion],
   );
+  // Over: nothing to come back to. (After the board is gone: it writes down where it was as it goes.)
+  useEffect(() => { if (table.status === 'ended') clearBookmark(params.matchId); }, [table.status, params.matchId]);
   const { game, rules } = useRulesEngine(table, table.ready ? catalog : null);
 
   const me = table.seats.find((s) => s.seat === table.mySeat);
@@ -149,6 +152,7 @@ export default function LiveTableScreen() {
           onEnd={() => router.push(`/match/${params.matchId}/close` as never)}
           // The other players sit in the board's own players row; under it, what the line to the server says.
           seats={{ mySeat: table.mySeat, connected: table.connected, away: table.away, awayAt: table.awayAt, awayWaitMs: table.awayWaitMs }}
+          visit={{ id: params.matchId, here: table.here, leftAt: table.leftAt }}
           header={
             <>
               {table.status === 'reconnecting' ? <Notice text={tw('live.reconnectingLong')} /> : null}

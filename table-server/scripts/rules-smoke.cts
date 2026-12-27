@@ -434,7 +434,10 @@ async function seated(decks: any[], user: string): Promise<[Phone, Phone]> {
       check(n.view.rules?.stack?.priority === 1 && n.view.rules?.stack?.items?.length === 1, '[flow] with Hold: All Ana gets the stop');
       await n.act({ kind: 'rules', action: { kind: 'pass', seat: 1 } });
       await new Promise((r) => setTimeout(r, 200));
-      check(n.view.players[1].life === 36 && !g.view.rules?.holdAll, '[flow] her Pass resolved it and ended Hold: All');
+      check(n.view.players[1].life === 36 && JSON.stringify(g.view.rules?.holdAll) === '[1]', '[flow] her Pass resolved it, and Hold: All is still on');
+      await n.act({ kind: 'rules', action: { kind: 'hold', seat: 1, mode: 'could' } });
+      await new Promise((r) => setTimeout(r, 150));
+      check(JSON.stringify(g.view.rules?.holdCould) === '[1]' && !g.view.rules?.holdAll, '[flow] Hold when I could answer takes its place');
     }
     g.ws.close(); n.ws.close();
   }
