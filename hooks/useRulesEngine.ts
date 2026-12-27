@@ -22,6 +22,7 @@ import { activationProblem, activationTotal, timingProblem, type TimedAction } f
 import { creatureNow } from '@/components/table/creatureNow';
 import { givenAbilities } from '@/components/table/givenAbilities';
 import { groupOf } from '@/components/table/tokenGroups';
+import { manaAmountText } from '@/components/table/manaAmount';
 import { tiedLabel, tiedOf } from '@/components/table/tiedMana';
 import { tw } from '@/components/table/words';
 import { altCosts, emergeChoices, paidWithLife, type AltCost } from '@/rules/engine/altCosts';
@@ -178,11 +179,10 @@ export interface FloatSource {
   disabled?: string;
 }
 
-/** "{G}×5", "{C}{C}"-style words for what a source makes ("✶" for any colour). */
+/** "{C}{C}", "{G}×5" (manaAmount.ts): words for what a source makes ("✶" for any colour). */
 export function makesWords(p: ManaPool | null | undefined): string {
   if (!p) return 'by hand';
-  const parts = (['W', 'U', 'B', 'R', 'G', 'C', 'any'] as ManaKey[]).filter((k) => p[k]).map((k) => `${k === 'any' ? '✶' : `{${k}}`}${p[k]! > 1 ? `×${p[k]}` : ''}`);
-  return parts.join(' ') || 'nothing now';
+  return manaAmountText(p) || 'nothing now';
 }
 
 /** How the pay sheet paid: the sources tapped (with the colour chosen for a dual), or "I paid it myself". */
@@ -1097,7 +1097,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
   const several = (state?.players.length ?? 0) > 1;
   const wrapped = useMemo<BoardGame>(() => ({ ...game, dispatch, ...(canStart ? { engineOn: () => { act({ kind: 'start', ...(several ? { flow: 'auto' as const } : {}) }); } } : {}) }), [game, dispatch, canStart, several, act]);
   const rules = useMemo<RulesControls | null>(
-    () => (catalog && snap ? { snap, local, catalog, error, clearError: () => setError(null), act, cardActions, peek, showPeek: setPeek, payAsk, resolvePay, closePay: () => setPayAsk(null), pay, setPayX, setPayExtra, togglePayMode, setPayChoice, togglePayTarget, setPayEmerge, castOrActivate, turnFaceUp, recent: snap.recent && dismissed !== snap ? snap.recent : [], dismissRecent: () => setDismissed(snap), tapPicker, pickTap: setTapPicker, tapAbilities, countAsk, askCount: setCountAsk, doCount, abilityPicker, pickAbility: setAbilityPicker, abilitiesOf, promptHidden, showPrompt: (v: boolean) => setPromptHidden(!v), promptNonce, promptBlocked, reopenPrompt: () => { setPeek(null); setPayAsk(null); setManaSheet(null); setTapPicker(null); setAbilityPicker(null); setCountAsk(null); setPromptHidden(false); setPromptNonce((n) => n + 1); }, stuck: snap.stuck ? stuckWords(snap.stuck.what) : null, resume: () => { act({ kind: 'resume', seat: SEAT }); }, manaSheet, openManaSheet: setManaSheet, floatSources, floatMana } : null),
+    () => (catalog && snap ? { snap, local, catalog, error, clearError: () => setError(null), act, cardActions, peek, showPeek: setPeek, payAsk, resolvePay, closePay: () => setPayAsk(null), pay, setPayX, setPayExtra, togglePayMode, setPayChoice, togglePayTarget, setPayEmerge, castOrActivate, turnFaceUp, recent: snap.recent && dismissed !== snap ? snap.recent : [], dismissRecent: () => setDismissed(snap), tapPicker, pickTap: setTapPicker, tapAbilities, countAsk, askCount: setCountAsk, doCount, abilityPicker, pickAbility: setAbilityPicker, abilitiesOf, promptHidden, showPrompt: (v: boolean) => setPromptHidden(!v), promptNonce, promptBlocked, reopenPrompt: () => { setPeek(null); setPayAsk(null); setManaSheet(null); setTapPicker(null); setAbilityPicker(null); setCountAsk(null); setPromptHidden(false); setPromptNonce((n) => n + 1); }, stuck: snap.stuck ? stuckWords(snap.stuck.what, snap.stuck.action === 'cancel') : null, resume: () => { act({ kind: 'resume', seat: SEAT }); }, manaSheet, openManaSheet: setManaSheet, floatSources, floatMana } : null),
     [catalog, snap, local, error, dismissed, act, cardActions, peek, payAsk, pay, setPayX, setPayExtra, togglePayMode, setPayChoice, togglePayTarget, setPayEmerge, castOrActivate, tapPicker, tapAbilities, countAsk, doCount, abilityPicker, abilitiesOf, promptHidden, promptNonce, promptBlocked, manaSheet, floatSources, floatMana, turnFaceUp],
   );
   return { game: catalog ? wrapped : game, rules };

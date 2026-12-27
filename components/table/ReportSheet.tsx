@@ -181,6 +181,37 @@ export function ReportNote({ ok, box, onList, onDone }: { ok: boolean; box: { x:
   );
 }
 
+/**
+ * One quiet sentence with a link, resting just above the line between the boards for a few seconds, then gone by itself:
+ * something the player may do and may as well ignore (choosing a new token's art). The game is not stopped.
+ */
+export function QuietOffer({ text, link, box, onOpen, onDone }: { text: string; link: string; box: { x: number; y: number; width: number } | null; onOpen: () => void; onDone: () => void }) {
+  const styles = useThemedStyles(createStyles);
+  const t = useRef(new Animated.Value(0)).current;
+  const done = useRef(onDone);
+  done.current = onDone;
+  useEffect(() => {
+    const show = Animated.sequence([
+      Animated.timing(t, { toValue: 1, duration: 220, useNativeDriver: true }),
+      Animated.delay(OFFER_MS),
+      Animated.timing(t, { toValue: 0, duration: 400, useNativeDriver: true }),
+    ]);
+    show.start(({ finished }) => { if (finished) done.current(); });
+    return () => show.stop();
+  }, [t]);
+  if (!box) return null;
+  return (
+    <Animated.View pointerEvents="box-none" testID="quiet-offer" style={[styles.noteRow, { left: box.x, width: box.width, top: box.y - 30, opacity: t }]}>
+      <Text style={styles.noteText} numberOfLines={1}>{text}</Text>
+      <Pressable onPress={onOpen} hitSlop={12} accessibilityRole="button" accessibilityLabel={`${text}. ${link}`} style={({ pressed }) => pressed && styles.pressed} testID="quiet-offer-link">
+        <Text style={styles.noteLink}>{link} ›</Text>
+      </Pressable>
+    </Animated.View>
+  );
+}
+/** How long an offer stays. */
+export const OFFER_MS = 6000;
+
 const createStyles = tableStyles((T) => ({
   noteRow: { position: 'absolute' as const, height: 26, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, paddingHorizontal: 12 },
   noteText: { flexShrink: 1, fontFamily: T.fontTitle, color: T.text, fontSize: 14, textShadowColor: T.bg, textShadowRadius: 6, textShadowOffset: { width: 0, height: 0 } },

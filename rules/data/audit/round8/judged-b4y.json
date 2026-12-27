@@ -1,0 +1,173 @@
+[
+ {
+  "id": "R8b-116",
+  "verdict": "right",
+  "rule": "707.10c, 603.3c, 701.14a, 702.4b",
+  "why": "The mode was asked as the trigger went on the stack; the copy kept it and only its target was offered for change. Copy first: 2 damage on Kogla and the Bear dead, then 5 damage and the Ox dead. Kogla attacking was refused; Raphael hit for 2 in each damage step, Opp 36. The Resonator ruling on modal triggers (the mode is copied and fixed) is respected."
+ },
+ {
+  "id": "R8b-120",
+  "verdict": "right",
+  "rule": "613.1f, 701.26b, 506.4b, 702.2b",
+  "why": "Tyvar at 4, Scout 2/2 deathtouch, Lab Elf made black mana. The Scout trigger untapped the two other creatures and left the attack intact; Grasp was paid by both, Dragon dead, You 38. Scout and Ox traded and the tapped Llanowar Elves still dealt 1: Opp 39."
+ },
+ {
+  "id": "R8b-124",
+  "verdict": "right",
+  "rule": "605.4a, 106.12a, 603.3, 502.3",
+  "why": "Six red from three Mountains, one left floating and gone by combat. Opp's tapped Forest put Vorinclex's trigger on the stack above the Mystic, which entered tapped and was refused as a blocker. Opp 29, then 18; in Opp's next untap step the Mystic untapped and the marked Forest did not."
+ },
+ {
+  "id": "R8b-128",
+  "verdict": "right",
+  "rule": "508.1d, 603.2, 702.134a",
+  "why": "One Tremors damage for the new Goblin (39), attacking with none refused, 37 after combat. Opp's token did not trigger your Tremors, the Warboss had to attack as a Goblin too, mentor made the token 2/2, You 36.",
+  "words": "The mentor target was taken without a question because only one was legal."
+ },
+ {
+  "id": "R8b-132",
+  "verdict": "right",
+  "rule": "603.2d, 704.5q, 602.2",
+  "why": "The Sage triggered twice with separate targets and separate yes/no answers. Mentor triggered once; its counter gave exactly one card and cancelled with the -1/-1 counter: 3/4, Opp 33. With no counter left the Guardian's ability was refused and Elesh Norn died.",
+  "words": "The table was played with three seats, Dani is missing; nothing here depends on it. The refusal line 'it hasn't 1 counter' is clumsy."
+ },
+ {
+  "id": "R8b-136",
+  "verdict": "right",
+  "rule": "508.4c, 509.3g, 119.5, 800.4a",
+  "why": "Master of Cruelties entered tapped and attacking beside others, triggered as unblocked, Opp fell to 1; it dealt nothing itself and the other two dealt 8, so Opp lost. The Dragon's trigger still gave 11 Treasures. Razaketh cost 2 life and another creature, without offering itself, and the card found was not named in the log."
+ },
+ {
+  "id": "R8b-140",
+  "verdict": "right",
+  "rule": "715.3c, 715.4, 611.2c, 120.8",
+  "why": "The third counter came as the main phase began and only the last chapter triggered; the Saga stayed until that ability left the stack. The later Llanowar Elves had no deathtouch. Birds dealt nothing, the Dragon lived; Lab Elf and the Ox traded. Opp 40.",
+  "words": "The sacrifice line is logged ahead of the note about deathtouch, though the effect happens first."
+ },
+ {
+  "id": "R8b-144",
+  "verdict": "right",
+  "rule": "702.19b, 903.9a, 903.8, 704.5m",
+  "why": "3/1 haste trample split 1 and 2, Opp 38 with 2 commander damage, one counter. After Lab Kill You were asked about the command zone; the counter stayed there, as the Skullbriar rulings say, Rancor came back to hand, and the recast cost 4. It ended 4/2 with all 8 lands tapped."
+ },
+ {
+  "id": "R8b-148",
+  "verdict": "right",
+  "rule": "702.20b, 509.1h, 603.4, 613.1f",
+  "why": "The vigilant attacker stayed untapped and paid white. The Bear was exiled, Opp 42, and the blocked Ox dealt nothing. Tapped Enduring Vitality still dealt 3 and died, came back untapped as an enchantment only, still granting the mana ability to Lab Elf but not having it itself."
+ },
+ {
+  "id": "R8b-152",
+  "verdict": "right",
+  "rule": "122.1d, 603.3, 601.2h, 608.2b",
+  "why": "A Forest tapped for the same cost could be sacrificed. The trigger resolved first: a tapped Beast and one stun counter off, Prime still tapped with five; then 42. Sacrificing Prime to High Market made no Beast, You 43, and Lab Exile had no target; Prime is in the graveyard."
+ },
+ {
+  "id": "R8b-156",
+  "verdict": "right",
+  "rule": "603.3c, 603.2, 122.1d, 702.20b",
+  "why": "The Vision's mode was chosen on putting it on the stack; its draw was the second of the turn, so Graviton triggered above the spell and tapped the Bear. The spell then tapped and stunned the Ox and drew without a new trigger. 5 damage, Opp 35; in the untap step the Bear untapped and the Ox only lost its counter. The drawn card was shown before the mode had to be chosen."
+ },
+ {
+  "id": "R8b-160",
+  "verdict": "right",
+  "rule": "602.5b, 601.2h, 701.24b, 305.2a",
+  "why": "The tapped Forest was returned as a cost, the ability resolved above the Tutor and untapped Llanowar Elves, the second activation was refused. Wood Elves was named in the log, the library shuffled and the card put on top. The Forest was played again, untapped.",
+  "words": "The question which Forest to return lists two equal names without saying which is tapped. The phone keeps no mark of the known top card; the log is the only record."
+ },
+ {
+  "id": "R8b-164",
+  "verdict": "right",
+  "rule": "613.4b, 613.7, 500.8, 508.3a",
+  "why": "X=3 resolved above Aurelia's trigger: both 3/3 with their abilities. Mirror Entity untapped, 6 damage, Opp 34; the next combat followed with no main phase and lands still tapped. No second trigger; X=5 replaced the earlier base values, Opp 24, then the second main phase."
+ },
+ {
+  "id": "R8b-168",
+  "verdict": "right",
+  "rule": "601.2b, 701.10e, 514.2, 613.4c",
+  "why": "X=0 refused; X=2 made a 2/2 land creature that the landfall trigger could target. Doubling added one counter only there: 4/4, Opp 36. After the turn it was a land with two counters and with X=1 a 3/3."
+ },
+ {
+  "id": "R8b-172",
+  "verdict": "right",
+  "rule": "702.21a, 702.168d, 118.9, 115.7d",
+  "why": "Ward asked Opp and was paid. Turning face up used no stack, Lab Kill kept its target and the trigger dealt 3, Opp 37. Swat was free with a commander in play; only other legal targets were offered next to keeping the old one, and the Ox died."
+ },
+ {
+  "id": "R8b-176",
+  "verdict": "right",
+  "rule": "702.185a, 603.7, 508.4, 514.1",
+  "why": "Warp for three mana, haste from Tannuk, Dragon Mage entered tapped and attacking: Opp 29. Hands discarded, seven drawn each. You ordered the two end-step triggers; Dragon Mage returned, Ilharg was exiled and its own trigger asked You. It stays castable from exile at full cost, and You discarded to seven."
+ },
+ {
+  "id": "R8b-180",
+  "verdict": "right",
+  "rule": "613.4c, 603.10a, 603.3d",
+  "why": "4/3, 3/3, 3/3 before the Wrath. All three died together, one trigger, and exactly the Archdruid and the Mystic were offered: not the Loyalist itself nor the card in Opp's graveyard. The Archdruid came to hand."
+ },
+ {
+  "id": "R8b-184",
+  "verdict": "right",
+  "rule": "305.6, 702.96a, 702.11b, 704.5d",
+  "why": "Yavimaya paid as a Forest and Opp's Plains made green. The overloaded Rift took no target: Ox with hexproof, Sol Ring, Boots and Bitterblossom returned, the token is gone. The animated land, all other lands and your Bear stayed."
+ },
+ {
+  "id": "R8b-188",
+  "verdict": "right",
+  "rule": "608.2d, 702.37e, 500.5, 509.1b",
+  "why": "Archway entered tapped and You chose the land on resolution; no surveil. The floating green stayed, the Altar added two, megamorph was paid and one colourless left. Den Protector 3/2, its trigger returned the Bear, and both possible blockers were refused: Opp 37."
+ },
+ {
+  "id": "R8b-192",
+  "verdict": "right",
+  "rule": "616.1, 107.4f, 603.3, 614.1a",
+  "why": "Six tokens, You 39. Each Phyrexian symbol was asked separately, one paid with life: 37. Two Blood Artist triggers above the ability: Opp 39, Cara 39, You 39. Ojer Taq returned tapped as its land, Mondrak became indestructible, and later only two tokens came: seven Faeries, 38 life.",
+  "words": "The second Blood Artist question does not say which creature it is about (the token)."
+ },
+ {
+  "id": "R8b-196",
+  "verdict": "right",
+  "rule": "608.2c, 603.3d, 601.2d, 704.5g",
+  "why": "Everything but Bringer was sacrificed and stayed in the graveyards; the three older creature cards returned to their owners. The Titan's trigger came afterwards with the returned creatures as possible targets, divided 2 and 1: Bear dead, Cara 39.",
+  "words": "'You divides' in the note is bad grammar."
+ },
+ {
+  "id": "R8b-200",
+  "verdict": "right",
+  "rule": "603.3b, 702.138a, 702.138b, 101.4",
+  "why": "You ordered the two triggers each time. Unescaped Kroxa was sacrificed and the discard trigger still resolved: Opp and Dani lost 3. Escape cost four mana and the five other cards. The second time Cara and Dani lost 3 and Opp none: 37, 37, 34. Kroxa stayed and could not attack. The rulings on simultaneous discard are followed.",
+  "words": "Forced discards of a last card are made without a question. The sacrifice clause 'if it isn't true that it escaped' reads awkwardly."
+ },
+ {
+  "id": "R8b-204",
+  "verdict": "right",
+  "rule": "603.3b, 120.10, 301.7b, 514.2",
+  "why": "You ordered the enter triggers. The Bear took three too many and one Treasure was made. Paladin dealt 4 to each opponent. Both Vehicles became creatures with printed size and haste, attacked different players uncrewed: Opp 31, Cara 30, and were plain Vehicles after the turn.",
+  "words": "The Bear was taken as target without a question, being the only one."
+ },
+ {
+  "id": "R8b-208",
+  "verdict": "right",
+  "rule": "118.9, 603.4, 700.2a, 701.6a",
+  "why": "The free Guardianship triggered the Vortex, which dealt 5 to Opp before it resolved. The Blast asked for its mode and offered only the blue spell; that was countered and Malcolm untouched. Your paid spells triggered nothing: You 40, with two energy."
+ },
+ {
+  "id": "R8b-212",
+  "verdict": "right",
+  "rule": "702.62a, 113.6b, 603.3",
+  "why": "The upkeep trigger left one counter, the ability worked from exile and took the last. You were asked and cast it for free in upkeep; only then did Lurking Predators trigger, and the Bear entered first. The Gargadon had haste and hit: Opp 31. The ruling that casting is optional is respected."
+ },
+ {
+  "id": "R8b-216",
+  "verdict": "right",
+  "rule": "508.3a, 608.2d, 603.3, 605.3a",
+  "why": "One Dragon could be taken, the rest went to the bottom. Goldspan entered untapped and not attacking, without an attack trigger. Being targeted gave a Treasure before Lab Kill resolved; it made two blue for Counterspell, Lab Kill was countered and only Ureni dealt damage: Opp 33."
+ },
+ {
+  "id": "R8b-220",
+  "verdict": "right",
+  "rule": "603.6c, 119.4, 601.3, 401.5, 302.6",
+  "why": "The Archdruid died, then was exiled by the trigger. 2 life paid, You 38; Bear, Ox and a Forest paid its full cost. The second exiled card was refused, one spell per activation. The Loyalist was cast from the library, and the next top card was visible only afterwards. Final sizes 3/3 and 4/3, and the new Archdruid could not tap for mana.",
+  "words": "I take the script's second line about 'that card' to mean the next card down, not the Loyalist. While on the stack the Loyalist is listed in the exile zone of the board print."
+ }
+]

@@ -1,0 +1,149 @@
+[
+ {
+  "id": "R9-113",
+  "verdict": "wrong",
+  "kind": "result",
+  "fault": "An ability was countered while Spider-Punk says spells and abilities can't be countered; the lifelink was lost",
+  "rule": "101.2, 701.6a",
+  "why": "Spider-Punk was on the battlefield, so nothing can be countered. T'Pol's trigger may target the Clinic's ability but does nothing to it (Spider-Punk's ruling: such things stay legal targets and simply aren't countered). The engine countered it, Daredevil got no lifelink and You ended at 40 instead of 43. Riot choice, exiled Mountain, target list and Opp at 35 are right."
+ },
+ {
+  "id": "R9-118",
+  "verdict": "right",
+  "rule": "707.2, 707.9, 700.2b, 603.3c",
+  "why": "The Mimic entered as a 1/1 Horror Shapeshifter Rogue without the counters; damage 1, then 3+1, leaves Opp at 35. The original had its used mode blocked and the Mimic, a separate object with its own memory (Hallcreeper's ruling), had all three. The later copy effect made it a plain Lab Dragon, and one card was drawn.",
+  "words": "On the second hit both mode questions say only 'Silent Hallcreeper's trigger': the second one doesn't say it belongs to the Mimic, only the following order question does."
+ },
+ {
+  "id": "R9-123",
+  "verdict": "right",
+  "rule": "603.2, 603.3d, 702.19b, 704.5g",
+  "why": "Cannonade: Opp 38, You 37, a card drawn. One Incinerator trigger, for the 2 dealt to the opponent, its only legal target Lab Ox. With 2 damage marked, 1 more is lethal and 5 trample over: Opp 33, and combat damage triggers nothing.",
+  "words": "No log line for the 2 damage put on Lab Ox. The Cannonade target question leaves out the 3 damage to you and the card."
+ },
+ {
+  "id": "R9-128",
+  "verdict": "right",
+  "rule": "603.2c, 603.3d, 608.2h, 120.3e",
+  "why": "40-5=35 for You; Opp 40-1-5-5=29. Repercussion triggered for each damaged creature, including the dead Dragon and later the Ox for the full 5. Its damage to Opp is noncombat damage from Your source and triggered the Incinerator; the last such trigger had no legal target and was removed with a note.",
+  "words": "Damage dealt to creatures has no log line."
+ },
+ {
+  "id": "R9-133",
+  "verdict": "right",
+  "rule": "700.2b, 509.1a, 603.3c, 704.5g, 605.3b",
+  "why": "The tapped Dragon was refused as a blocker. Ojer came back as a tapped land with three time counters, outside combat. Only the Geist connected: Opp 37. The Ghast's mode was chosen as its trigger went on the stack, and -1/-1 on a Bear with 1 damage killed it. On the next turn the Temple gave one blue and went to two counters."
+ },
+ {
+  "id": "R9-138",
+  "verdict": "wrong",
+  "kind": "choice",
+  "fault": "Sorrow's Path is activated without choosing its two targets, so ward never triggers; the by-hand note covers only the swap",
+  "rule": "601.2c, 602.2b, 115.1, 702.21a",
+  "why": "The two blocking creatures are targets, chosen as the land's ability is activated. The engine asked for none, showed none on the stack and gave no note at that moment, so Sire's ward never triggered and the 7 life was never asked for (You 38, should be 31). The by-hand note comes only on resolution, when ward's moment has passed, and covers just the trade of attackers; it mentions neither targets nor ward. The tap trigger's 2 damage to You and each Ox was right, and the untraded combat follows from the note not being carried out by the script.",
+  "words": "If the note is read as handing over the whole ability, targets included, this would be by_hand; the missed ward is why I don't read it so."
+ },
+ {
+  "id": "R9-143",
+  "verdict": "right",
+  "rule": "702.2b, 702.12b, 101.2, 704.5a, 800.4a",
+  "why": "1-6+4=-1 and no loss while the Angel is there (its ruling). Deathtouch killed the Dragon, the Angel stayed with 5 damage. Once it was exiled You lost at the next check, the Collar and the rest left, and Opp's turn went on into Cara's."
+ },
+ {
+  "id": "R9-148",
+  "verdict": "right",
+  "rule": "701.62a, 702.6a, 702.15b, 702.2b, 700.9",
+  "why": "The player chose what to manifest, the Bear went to the graveyard, and the Tools' wearer paid its equip cost (the ruling allows it) and was shown. Ian at 4/3 dealt 4 to You and 4 to the Dragon: 40+8-4=44; combat leaves Opp at 36 and You at 48. Whether to deal the damage was asked on resolution.",
+  "words": "The target question for Ian doesn't say that the same damage is dealt to you; the later yes/no question does. The log shows the 8 life gained before the 4 lost, though the damage is simultaneous."
+ },
+ {
+  "id": "R9-153",
+  "verdict": "right",
+  "rule": "603.2, 113.7a, 601.2f, 608.2c, 608.2n",
+  "why": "Char: Opp 36, You 38, and Stick triggered. It died in response, but its trigger resolved and Chaos Warp could be cast from exile for its normal cost. Opp's Dragon was shuffled away and the revealed Ox entered under Opp's control; Warp went to the graveyard.",
+  "words": "The note addressed to You says 'until the end of their next turn'. The Warp target question leaves out the reveal and the permanent put onto the battlefield."
+ },
+ {
+  "id": "R9-158",
+  "verdict": "right",
+  "rule": "700.2b, 603.3c, 605.3b, 608.2b, 702.11b, 702.4b",
+  "why": "The first trigger drew a card before the Clock resolved; the Clock gave mana on the turn it entered; the second trigger had Technopathy blocked. Double strike, then hexproof, then Lab Kill without a legal target. Two hits of 2: Opp 36, the Vision still untapped."
+ },
+ {
+  "id": "R9-163",
+  "verdict": "right",
+  "rule": "117.7, 603.3, 704.5g, 120.6",
+  "why": "Artillery first: Opp 38, You 37, 2 on the Dragon. Earthquake for 3 on every creature and player: 35 and 34; the Dragon (5 in all) and the Artillery die. The new trigger found only The Vision, 3+3 against toughness 5, and it died.",
+  "words": "No log line for damage dealt to creatures."
+ },
+ {
+  "id": "R9-168",
+  "verdict": "right",
+  "rule": "603.2, 603.3, 115.7a, 608.2d, 704.5g",
+  "why": "Three Manabarbs triggers above Char, as its ruling describes, each followed by an Incinerator trigger for 1; the Ox died on the third and Opp was at 37. Your two lands cost You 2 (38). Char's new target was chosen only on resolution (Malfunction's ruling), and Char, still Opp's, dealt 4 and 2 to Opp: 31, with no Incinerator trigger."
+ },
+ {
+  "id": "R9-173",
+  "verdict": "right",
+  "rule": "608.2d, 602.1, 704.5f, 702.92a, 603.2",
+  "why": "The card to exile was chosen on resolution, from any graveyard. Returning Batterskull caused no damage and the old Germ died; casting it cost Opp 2 before it resolved, and a new 4/4 Germ was made and equipped. The Vision, also an artifact, cost Dani 2."
+ },
+ {
+  "id": "R9-178",
+  "verdict": "right",
+  "rule": "115.3, 608.2c, 608.2h, 707.2, 704.5j",
+  "why": "One T'Pol was target of both modes. In printed order it returned to hand, the token was made from its last state on the battlefield (Epiphany's ruling), and a card was drawn. The token's trigger tapped the Relic with a stun counter before Test, which then returned only the Dragon."
+ },
+ {
+  "id": "R9-183",
+  "verdict": "right",
+  "rule": "700.2a, 601.2c, 700.17, 603.6a",
+  "why": "The first mode was refused for lack of a nonartifact creature. Only Baleful Strix was offered for the second. The dilemma drew a card before the spell resolved, the Strix entered and drew the second; the spell is in the graveyard."
+ },
+ {
+  "id": "R9-188",
+  "verdict": "right",
+  "rule": "608.2c, 110.2, 305.4, 113.7a, 608.2h",
+  "why": "Cara's Ox was shuffled away and the revealed Mountain entered untapped under Cara's control, which triggered Zo-Zu though no one played it. With Zo-Zu dead the trigger still dealt 2 to Cara: 38.",
+  "words": "The Warp target question leaves out the reveal and what it may put onto the battlefield."
+ },
+ {
+  "id": "R9-193",
+  "verdict": "right",
+  "rule": "700.17, 603.3b, 118.12a, 608.2c",
+  "why": "Choosing the Horror's mode triggered Garak, whose trigger ended on top: each opponent at 38, You at 42. Remora's trigger resolved with Remora still in play and Opp drew; then it returned to Opp's hand and Mind Stone resolved. You were not asked for {4}, but both Swamps were tapped and You had no other mana, so paying was impossible and nothing was lost.",
+  "words": "You get no question about {4}, only a note afterwards that you didn't pay; it would be clearer to say you couldn't."
+ },
+ {
+  "id": "R9-198",
+  "verdict": "right",
+  "rule": "700.17, 603.4, 608.2g, 603.3, 110.2",
+  "why": "The Dragon left before Mind Stone resolved. The mode chosen that turn made the Caretaker trigger at the end step, its opponent was chosen as a target, and Talrand could be cast at once for free (the ruling sets timing aside). The Horror's new trigger returned the Ox first; Talrand entered under Your control, the Mountains stayed exiled, and nothing triggered in Opp's end step."
+ },
+ {
+  "id": "R9-203",
+  "verdict": "right",
+  "rule": "608.2c, 608.2h, 111.10a, 704.5a, 800.4a",
+  "why": "Four counters: four Treasures and 4 damage each (36, 36, 2). Three Treasures paid for Acidic Soil, which counted lands only: 3, 5 and 2. You 33, Opp 31, and Cara at 0 lost, everything Cara owned leaving too."
+ },
+ {
+  "id": "R9-208",
+  "verdict": "right",
+  "rule": "702.172a, 608.2c, 702.29a, 702.29c, 603.3",
+  "why": "Five mana for both modes; the Typhoon was put on top after the shuffle and drawn with two Islands, life 37. Cycling with X=2 took four Islands, the 2/2 flying Shark came before the card was drawn, and only one Shark was made. Hand: three Islands.",
+  "words": "The search offers 'up to 1', but a search for simply 'a card' must find one. The log says the card was put into the library before the shuffle line, without saying it is on top. The cast line shows the cost {B} while five lands are tapped."
+ },
+ {
+  "id": "R9-213",
+  "verdict": "right",
+  "rule": "613.4b, 613.4c, 509.1b, 702.15b, 514.2",
+  "why": "5/4 with lifelink after the two spells; the Dragon's block was refused. A base of 1/1 with two counters and +1/+0 is 4/3: Opp 36, You 44. After cleanup it is 4/4 without lifelink."
+ },
+ {
+  "id": "R9-218",
+  "verdict": "right",
+  "rule": "702.8a, 608.2g, 118.9, 603.3, 506.4, 614.1a",
+  "why": "Gearhulk for six mana gave no Onyx trigger. Rollick was cast for free during the trigger's resolution, as Gearhulk's ruling says; Onyx triggered once: opponents 38, You 42. The Dragon was exiled and dealt nothing; Rollick was exiled instead of going to the graveyard.",
+  "words": "After the attacker was gone, the declare blockers step went by without anyone being given priority. The question about casting Rollick doesn't mention that it will be exiled."
+ }
+]

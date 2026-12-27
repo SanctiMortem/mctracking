@@ -53,24 +53,6 @@ const PATHS: Record<string, () => void> = {
     expect(s.t.activeSeat).toBe(0);
     expect(s.errors).toEqual([]);
   },
-  "Sorrow's Path": () => {
-    const s = new Scene([{ battlefield: ["Sorrow's Path", 'Lab Dragon'], library: LIB }, { battlefield: ['Lab Bear'], library: LIB }]);
-    s.start();
-    const iid = s.find("Sorrow's Path", 0), bear = s.find('Lab Bear', 1);
-    s.act({ kind: 'activate', seat: 0, iid, index: 0, face: 0, pay: { self: true } } as never);
-    s.drain('path');
-    // Tapped, its own damage dealt, and the table is told what is left to do.
-    expect(s.t.cards[iid].tapped).toBe(true);
-    expect(s.t.players[0].life).toBe(38);
-    expect(said(s, "Sorrow's Path")).toHaveLength(1);
-    // The players put right what the trade changed (a blocker that dies of it), and play on.
-    s.act({ kind: 'by_hand', seat: 1, events: [{ type: 'move', seat: 1, iids: [bear], to: 'graveyard' }] } as never);
-    s.drain('fix');
-    expect(s.zoneOf(bear)).toBe('graveyard');
-    go(s, () => s.t.activeSeat === 1);
-    expect(s.t.activeSeat).toBe(1);
-    expect(s.errors).toEqual([]);
-  },
 };
 
 describe('left by hand on purpose', () => {

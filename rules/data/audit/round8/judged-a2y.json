@@ -1,0 +1,180 @@
+[
+ {
+  "id": "R8a-114",
+  "verdict": "right",
+  "rule": "508.1d, 702.15b, 611.3b",
+  "why": "McCoy's trigger puts a counter on both creatures; attacking with nobody is refused twice with the reason; 10 lifelink damage gives 30/50, five Opp lands give five counters. With McCoy gone the counters stay and lifelink is gone: Opp 15, You 50, 20/20 at the end."
+ },
+ {
+  "id": "R8a-118",
+  "verdict": "right",
+  "rule": "602.2b, 603.3, 708.2, 305.6, 701.66a",
+  "why": "The sacrifice is a cost, so Yedora's trigger resolves first and asks. The card returns as a nameless untapped Forest that at once pays for Abrade, is a legal earthbend target and becomes a tapped 1/1 with haste that keeps its mana ability. Toph's trigger resolves before Abrade; Lab Ox dies. Yedora's and Toph's rulings agree.",
+  "words": "The face-down land still prints under the card's own name on the board; the log's 'Face-down land 1' is what matters."
+ },
+ {
+  "id": "R8a-122",
+  "verdict": "right",
+  "rule": "603.2, 603.4, 509.1a, 120.3c",
+  "why": "Opp's own spell on Opp's turn triggers nothing. Your Bolt triggers both, the mode and the order are asked of you; Onyx drains to 38/42, Vision grows to 4/4, blocks and kills Lab Ox and survives with 3 damage; Lab Bear takes loyalty from 5 to 3."
+ },
+ {
+  "id": "R8a-126",
+  "verdict": "right",
+  "rule": "603.6a, 702.10b, 613.4c, 508.1k",
+  "why": "The Engine becomes a creature with haste and attacks; it pumps Weatherlight to 6/7 but not itself. Bankbuster returns with three counters, not attacking, and becomes 6/6. Opp at 28; of the five cards only Alibou fits, with none allowed as well, the rest go to the bottom at random.",
+  "words": "Kolodin's old note is printed again when Weatherlight's crew ability is activated."
+ },
+ {
+  "id": "R8a-130",
+  "verdict": "right",
+  "rule": "702.16j, 702.7b, 122.1a, 603.2b",
+  "why": "The Ring is tapped the turn it came for one counter and one card. The ability finds both targets despite your protection; two counters move, you gain 2 and draw. First strike kills Lab Ox, the Dragon's 5 is prevented, and after protection ends the upkeep costs 1: 41.",
+  "words": "'You gains', 'You has', 'You's next turn' read badly. The seven Forests in the target question carry no hint which one has the counters."
+ },
+ {
+  "id": "R8a-134",
+  "verdict": "right",
+  "rule": "608.2g, 602.2b, 118.12a, 118.3",
+  "why": "Opp at 35. Malcolm gets the fourth counter, you draw, choose the discard and may cast it at once for nothing, as Malcolm's rulings say. The tapped Unit is sacrificed; only Lab No is offered as target. Opp has no mana, so not asking for {3} loses no choice; Lab No is countered and Shark Typhoon stays.",
+  "words": "While the discard is asked, the question says 'if chorus counters are at least 4' and the logged counters still say 3; the fourth is only logged afterwards. The Unit's target line names the payment before the countering."
+ },
+ {
+  "id": "R8a-138",
+  "verdict": "right",
+  "rule": "202.3, 603.2, 509.1h, 120.3a",
+  "why": "The exiled Bolt deals you 1 and Daredevil passes 1 on: 39/39. The Bolt is cast from exile for {R} and kills the blocker; Daredevil stays blocked and deals nothing, no commander damage. Spewer brings both to 38, the second trigger brings Opp to 37."
+ },
+ {
+  "id": "R8a-142",
+  "verdict": "right",
+  "rule": "608.2h, 702.2c, 702.19b, 603.2c",
+  "why": "Four creatures give +4/+4 and trample; only the three Elves get deathtouch. Tyvar may assign 1 and 8, Craterhoof 3 and 6: 25 damage, Opp at 15. Two deaths, two Archer triggers: 13. None of yours dies.",
+  "words": "The split question for Tyvar speaks of lethal damage without saying that 1 is enough because of deathtouch; the preset does show it."
+ },
+ {
+  "id": "R8a-146",
+  "verdict": "right",
+  "rule": "502.3, 702.11b, 608.2b, 702.12b",
+  "why": "Opp at 35. Both your creatures untap in Opp's untap step without a choice. Heroic Intervention leaves Lab Bolt with no legal target; Drumbellower keeps 5 damage and stays, Lab Bear dies, Lab Dragon has 2 damage."
+ },
+ {
+  "id": "R8a-150",
+  "verdict": "right",
+  "rule": "707.10, 113.7a, 608.2h, 611.3b",
+  "why": "The trigger is a legal target; its copy resolves first (3/3, 5/5, loyalty 6). After the Weaver dies the original still resolves on what is there: Vitality 5/5 with two counters, Elspeth 7."
+ },
+ {
+  "id": "R8a-154",
+  "verdict": "right",
+  "rule": "702.184a, 608.2h, 602.5d, 603.7c",
+  "why": "A creature that came this turn may be tapped for station. It dies in response and its last power gives three counters, as the station rulings say. No creature, no flying at three. One hasty Warrior is made; station is refused in combat; Opp at 38, the token is sacrificed, the counters stay."
+ },
+ {
+  "id": "R8a-158",
+  "verdict": "right",
+  "rule": "611.3b, 702.18a, 302.6, 602.2b, 608.2b",
+  "why": "Vitality can be killed while the Grove is a spell and returns as an enchantment only, before the 2/2 Shark. Tear is not offered Shark Typhoon, only the Grove. The new Shark can't tap for mana. The Grove is sacrificed as cost, Overlord is found and put on top after the shuffle, and Tear has no target left."
+ },
+ {
+  "id": "R8a-162",
+  "verdict": "right",
+  "rule": "107.4f, 608.2h, 707.2, 118.3",
+  "why": "Revival is paid with 2 life (38) and puts the card on top. Miirym's trigger still makes a 5/5 flying haste copy from last known information and doesn't trigger again. The token attacks and triggers; with no mana available the payment can't be made, so no question is lost. Opp at 29."
+ },
+ {
+  "id": "R8a-166",
+  "verdict": "right",
+  "rule": "701.6a, 702.111b, 603.2, 603.7c",
+  "why": "Your Swan Song counters Opp's and Opp alone gets a Bird. The Pirate comes with menace and haste; the Bird alone is refused as blocker, both together are taken. Opp at 39, one 5/5 Dragon Spirit; the Pirate is exiled at the end step."
+ },
+ {
+  "id": "R8a-170",
+  "verdict": "right",
+  "rule": "701.62a, 701.40a, 608.2d, 708.8, 120.6",
+  "why": "You alone see and choose. The manifested 2/2 has no ward, so Lab Bolt needs no payment and marks 1. The ability turns it up without a cost; the trigger adds four counters: 8/8 with 1 damage. Only Shrieker hits: 37.",
+  "words": "The revealing is noted only after you answered whether to turn it up; it comes before that choice."
+ },
+ {
+  "id": "R8a-174",
+  "verdict": "right",
+  "rule": "700.2b, 603.2, 603.3c, 601.2c",
+  "why": "Sensors draws two, the second triggers Graviton once with mode and target chosen then; the draw step doesn't. Next upkeep Sensors is greyed and refused, the other three are open; Hail offers only Pond Prophet, which returns to hand. No Graviton trigger on that turn's first draw. Opp at 37."
+ },
+ {
+  "id": "R8a-178",
+  "verdict": "right",
+  "rule": "613.1d, 613.4c, 608.2c, 603.3, 701.13a",
+  "why": "The Mite becomes an Insect Bear 3/3 with trample, then three Bears are counted and you draw two. 7 damage: 33. Sacrificed as cost, its dies trigger resolves first (42), then Lab Shrine is exiled. In the graveyard the Mite is a plain Insect without counters.",
+  "words": "The Mite's target line says 'noncreature artifact or enchantment'; the enchantment has to be noncreature too."
+ },
+ {
+  "id": "R8a-182",
+  "verdict": "right",
+  "rule": "614.1a, 614.1c, 601.3, 400.3, 602.2b",
+  "why": "The land enters untapped thanks to Locke. Elspeth goes to 6 and doubles Soldiers and Treasures. The Bolt is cast from Opp's graveyard for {R}, only one spell being allowed, and returns there: 37, then 35. Exactly three cards are in your graveyard, so the cost leaves no choice; four more Treasures make five.",
+  "words": "Locke's permission note is printed a second time when the Bolt is cast."
+ },
+ {
+  "id": "R8a-186",
+  "verdict": "right",
+  "rule": "701.66a, 508.1c, 603.7c, 400.7, 302.6, 712.11a",
+  "why": "The Forest becomes a 3/3 Forest Island with haste and both mana abilities. 8 damage: 32. In the extra combat Bumi is refused with both reasons, the Forest attacks. Killed, it returns tapped as a plain Forest. Chapter III returns the Saga as a 5/4 Avatar Kyoshi that can't tap for mana yet.",
+  "words": "The passes run straight through the declare blockers step once the only attacker is gone; that step still exists after a declared attack (508.8) and players would get priority there. Nothing hung on it here. Avatar Kyoshi is shown without a colour; the card text given to me has no colour indicator to check that against."
+ },
+ {
+  "id": "R8a-190",
+  "verdict": "right",
+  "rule": "700.4, 603.10a, 202.3, 702.146b, 704.5m, 614.6",
+  "why": "Dorothea hits for 4 and is sacrificed at end of combat; Savior's trigger offers only mana value below 2, so not Malcolm, and takes Mother of Runes. Disturb costs {1}{W}{U}, the Aura is attached to Savior. When Savior dies the Aura is exiled and Savior's own trigger (3) returns Malcolm. Savior's ruling on last known mana value agrees.",
+  "words": "A sole legal target is chosen without a question; the script's extra Lab Elf only served to bring the question up."
+ },
+ {
+  "id": "R8a-194",
+  "verdict": "right",
+  "rule": "603.2d, 610.3, 603.3b, 400.7, 603.6a",
+  "why": "Annie doubles only Toph's trigger, each instance with its own target; Portable Hole is a legal one. When it dies the Prophet is back at once under Cara; Cara's trigger is put on the stack before yours. Hole returns tapped as a noncreature, triggers once with a free choice and exiles the Mite before Cara draws."
+ },
+ {
+  "id": "R8a-198",
+  "verdict": "right",
+  "rule": "603.2, 707.2, 119.3, 603.7c",
+  "why": "Opp's Plant is copied tapped and the drain happens once: 41/39/39. The Pirate later that turn isn't copied. On Cara's turn the 3/1 Horror is copied tapped, 42/38/38. Cara sacrifices the original, your copy stays, matching Kambal's ruling that only the token's original characteristics are copied."
+ },
+ {
+  "id": "R8a-202",
+  "verdict": "by_hand",
+  "fault": "Withdrawing from the refused no-block makes the engine declare itself stuck and tell the table to continue by hand",
+  "rule": "509.1c, 603.10, 603.2, 701.14a",
+  "why": "The no-block is rightly refused with its reason, but when Opp then backs out of the question a note says the rules engine got stuck and the players should go on by hand, although the block can still simply be declared and the engine takes it. All the rest is right: Raphael dies and still gives five lasting red mana (his ruling says so), which pays for both creatures; Kogla kills Cara's Ox and has 3 damage; Altisaur kills the damaged Dragon and Dani's Ox, triggers once per damage, and survives with 8 damage.",
+  "words": "The script, not the planned play, took the question back. With no creature left to fight, the last trigger asks for no target, which loses no choice.",
+  "unsure": true
+ },
+ {
+  "id": "R8a-206",
+  "verdict": "right",
+  "rule": "700.2b, 707.2, 704.5j, 603.4",
+  "why": "First hit 39 and a card; second hit 38 with the draw mode greyed and refused. The Hallcreeper becomes Vision without entering, loses its old abilities as its ruling says, and you are asked which Vision to keep. The kept one triggers on your Bolt in Opp's turn: 4/4, Opp at 37.",
+  "words": "Vision was the only legal target and was set without a question."
+ },
+ {
+  "id": "R8a-210",
+  "verdict": "right",
+  "rule": "702.174a, 608.2b, 603.7b, 702.174j",
+  "why": "The gift is asked while casting. Without it the Witness is exiled, Lab Kill has no target, and it returns at Opp's end step as a 3/2 whose trigger takes Parting Gust back. With it Opp first gets a tapped Fish, then Lab Ox is exiled for good.",
+  "words": "After the gift is promised the target question still recites the clause for a gift not promised."
+ },
+ {
+  "id": "R8a-214",
+  "verdict": "right",
+  "rule": "702.29a, 603.3, 702.90b, 603.7b, 608.2c",
+  "why": "The cycling discard triggers Howler first: Nexus 3/1. It gives three poison, the Looter 1 damage: 39. You order the two triggers; Howler's effect draws, the Looter draws and then you discard. The new Howler trigger makes the Looter 3/1 too late for another card. Three cards drawn."
+ },
+ {
+  "id": "R8a-218",
+  "verdict": "right",
+  "rule": "106.4, 500.5, 608.2g, 603.12",
+  "why": "The colour is asked, Electro's trigger resolves before the Bolt: 37 with RR, which lasts into combat and after Electro's death until the step ends. On resolution you are asked to pay, may tap Mountains and choose X; 6 is refused, 5 is taken. Only then is the player chosen: 32. Electro's ruling describes just this.",
+  "words": "The payment line reads '{X} (mana {X}, covered)' and the question for X names no maximum. The passes run straight through the declare blockers step once the only attacker is gone; that step still exists after a declared attack (508.8) and players would get priority there. Nothing hung on it here."
+ }
+]

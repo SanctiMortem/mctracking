@@ -13,6 +13,7 @@ import type { SeatId, TableEvent, ZoneId } from '@/game/types';
 import type { Ability, ObjectSpec, StaticEffect, Who } from '../behaviour/types';
 import type { MayPlay } from '../state/overlay';
 import type { StackItem } from '../stack/stack';
+import { blockAllRestriction } from './combat';
 import { cardPT, charsFor, printedKeywords } from './characteristics';
 import { evalCondition } from './conditions';
 import { spellAbilities } from './abilitiesNow';
@@ -219,12 +220,18 @@ export function activatesAsThoughHaste(view: EngineView, behaviourOf: BehaviourO
 // ─── Things that can't happen to a spell or a permanent ───────────────────────
 
 /**
- * Why this spell can't be countered (101.2), or null: its own "can't be countered", a permanent's
+ * Why this spell or ability can't be countered (101.2), or null: its own "can't be countered", a permanent's
  * "creature spells you control can't be countered", or an effect ("spells you control can't be
  * countered this turn"). The card that says so is named.
  */
 export function uncounterable(view: EngineView, behaviourOf: BehaviourOf, item: Pick<StackItem, 'kind' | 'controller' | 'source'> & { cast?: StackItem['cast'] }): string | null {
-  if (item.kind !== 'spell' || !item.source.iid) return null;
+  if (item.kind !== 'spell') {
+    // 101.2, 701.6a: "abilities can't be countered" is about activated and triggered ones on the stack, whatever their source.
+    const s = cants(view, behaviourOf, ['be_countered']).find(({ effect: e, controller }) => e.what?.noun === 'ability' && e.what.quantifier !== 'this'
+      && (!e.who || !!whoCoversSeat(e.who, item.controller, controller)) && (!e.what.controller || e.what.controller === 'any' || (e.what.controller === 'you') === (item.controller === controller)));
+    return s ? ruleSource(view, s) : null;
+  }
+  if (!item.source.iid) return null;
   // 106.6: mana spent on it said so ("that spell can't be countered").
   if (item.cast?.cantBeCountered) return 'the mana spent on it';
   const card = view.table.cards[item.source.iid];
@@ -235,7 +242,7 @@ export function uncounterable(view: EngineView, behaviourOf: BehaviourOf, item: 
   if (spellAbilities(view.table, behaviourOf, card, item.cast).some((a) => a.kind === 'static' && a.effect.kind === 'cant' && a.effect.action === 'be_countered' && (a.zone === 'stack' || a.effect.what?.quantifier === 'this') && (a.condition === undefined || evalCondition(a.condition, env) !== false))) return item.source.name;
   for (const s of cants(view, behaviourOf, ['be_countered'])) {
     const e = s.effect;
-    if (!e.what || e.what.quantifier === 'this') continue;
+    if (!e.what || e.what.quantifier === 'this' || e.what.noun === 'ability') continue;
     if (e.who && !whoCoversSeat(e.who, item.controller, s.controller)) continue;
     if (spellFits(view, e.what, item.source.iid, item.controller, s, null, !!e.who) === true) return ruleSource(view, s);
   }
@@ -653,6 +660,8 @@ export interface TableRules {
   /** Why this permanent can't be sacrificed, or null. */
   /** `by`: who controls the spell or ability telling its controller to ("spells and abilities your opponents control can't cause you to sacrifice"); without it, a cost. */
   cantSacrifice(iid: string, by?: SeatId): string | null;
+  /** Why this creature couldn't block all of these attackers together (509.1b), or null. */
+  cantBlockAll?(blocker: string, attackers: string[]): string | null;
   /** How this seat searches a library: only the top N cards (0: not at all), or null for the whole library. */
   search(seat: SeatId): { top: number; source: string } | null;
   /** What says this permanent can't be turned face up, or null. */
@@ -702,6 +711,7 @@ export function tableRules(view: EngineView, behaviourOf: BehaviourOf, stackItem
   return {
     uncounterable: (id) => { const it = stackItems.find((x) => x.id === id); return it ? uncounterable(view, behaviourOf, it) : null; },
     cantSacrifice: (iid, by) => { const s = permanentCant(view, behaviourOf, iid, ['be_sacrificed'], by); return s ? ruleSource(view, s) : null; },
+    cantBlockAll: (blocker, attackers) => blockAllRestriction(view, behaviourOf, blocker, attackers),
     search: (seat) => searchRule(view, behaviourOf, seat),
     cantTurnFaceUp: (iid) => cantTurnFaceUp(view, behaviourOf, iid),
     cantWin: (seat) => { const s = playerCant(view, behaviourOf, seat, ['win']); return s ? ruleSource(view, s) : null; },

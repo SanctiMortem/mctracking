@@ -46,7 +46,7 @@ it("another player's spell: its name, who cast it at whom, what you can do; a ta
   const f = fns();
   render(line(g, rules, [], f));
   const violet = border();
-  expect(screen.getByLabelText('Bolt. Ana casts it → you · answer or pass. Show the card.')).toBeTruthy();
+  expect(screen.getByLabelText("Bolt. Ana casts it → you · in Ana's main 1: respond or pass. Show the card.")).toBeTruthy();
   fireEvent.press(screen.getByTestId('event-stack-item'));
   expect(rules.showPeek).toHaveBeenCalledWith(expect.objectContaining({ name: 'Bolt', caption: 'Bolt (Ana) → you' }));
   fireEvent.press(screen.getByTestId('event-log'));
@@ -55,7 +55,7 @@ it("another player's spell: its name, who cast it at whom, what you can do; a ta
   // "Pass this turn" answers by itself: nothing waits for you, so it is grey and asks nothing.
   screen.rerender(line(g, rules, [], f, true));
   expect(border()).not.toBe(violet);
-  expect(screen.queryByText(/answer or pass/)).toBeNull();
+  expect(screen.queryByText(/respond or pass/)).toBeNull();
 });
 
 it('two things on the stack: the button is the stack and its count', () => {
@@ -91,7 +91,7 @@ describe('a trigger', () => {
 
   it('says what set it off and what it does to you, with your life before and after', () => {
     const { g, rules } = dying('graveyard');
-    expect(tableEvent(g.t, rules)).toMatchObject({ kind: 'stack', tone: 'act', title: 'Reaper', detail: 'Bear died, so you lose 1 life (40 → 39)' });
+    expect(tableEvent(g.t, rules)).toMatchObject({ kind: 'stack', tone: 'act', title: 'Reaper', detail: 'Bear died, so you lose 1 life (40 → 39) · in your main 1: respond or pass' });
   });
 
   it('its text without what set it off, when the comma is surely the end of that', () => {
@@ -102,7 +102,7 @@ describe('a trigger', () => {
 
   it('a card that is in a hand by now is not named', () => {
     const { g, rules } = dying('hand');
-    expect(tableEvent(g.t, rules)!.detail).toBe('you lose 1 life (40 → 39)');
+    expect(tableEvent(g.t, rules)!.detail).toBe('you lose 1 life (40 → 39) · in your main 1: respond or pass');
   });
 });
 
@@ -124,7 +124,7 @@ it('an attack on you: red, who and how much; a tap reads the attacker', () => {
   const f = fns();
   render(line(g, rules, [], f));
   expect(screen.getByText('Ana attacks you')).toBeTruthy();
-  expect(tableEvent(g.t, rules)!.detail).toBe('6 damage · Bear, Secret');
+  expect(tableEvent(g.t, rules)!.detail).toBe("6 damage · Bear, Secret · Ana's attackers step: respond or pass");
   expect(tableEvent(g.t, rules)!.tone).toBe('attack');
   // Each name opens its own card; with a single attacker the whole line does.
   fireEvent.press(screen.getByLabelText('Tap to see Secret'));
@@ -321,7 +321,7 @@ it('while another player is asked something, the line says who is choosing and w
 it('an attack that would kill you says so', () => {
   const { g, rules } = attack('Bear');
   const low = { ...g.t, players: g.t.players.map((p, i) => (i === 0 ? { ...p, life: 1 } : p)) };
-  expect(tableEvent(low, rules)).toMatchObject({ kind: 'attack', tone: 'attack', detail: expect.stringMatching(/· 2 damage · lethal$/) });
+  expect(tableEvent(low, rules)).toMatchObject({ kind: 'attack', tone: 'attack', detail: expect.stringMatching(/· 2 damage · lethal · Ana's attackers step: respond or pass$/) });
 });
 
 it('its words exist in English and Spanish, with the same values', () => {

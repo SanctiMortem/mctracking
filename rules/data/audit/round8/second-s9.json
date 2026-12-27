@@ -1,0 +1,151 @@
+[
+ {
+  "id": "R8b-072",
+  "verdict": "right",
+  "rule": "702.175a, 614.1a, 603.2",
+  "why": "The offspring token entering triggers only the original Instigator; the Goblin entering triggers both. Each 1 damage is noncombat damage from your source and becomes 2, so 40-2-2-2=34. Mentor makes the Goblin 2/2, combat damage is not raised: 34-4=30."
+ },
+ {
+  "id": "R8a-180",
+  "verdict": "right",
+  "rule": "113.7a, 608.2h",
+  "why": "The attack trigger exists independently of the exiled Dragon and still deals 4, 3 and 3 to its legal targets. You were asked whether to search and got the Plains tapped. No attacker is left, so Opp ends at 36."
+ },
+ {
+  "id": "R8a-191",
+  "verdict": "right",
+  "rule": "702.26a, 702.26d, 603.3b",
+  "why": "Triggers ordered as wanted, mode offered on entering, counters on both creatures. The kicked spell phases both out for four mana, the sweeper misses them, and they phase in with counters just before your untap, without entering again."
+ },
+ {
+  "id": "R8a-212",
+  "verdict": "wrong",
+  "kind": "result",
+  "fault": "Counter mode allowed on a mana value 2 spell while its controller's graveyard has only one card; no refusal, no note",
+  "rule": "601.2c, 700.2a, 115.1a",
+  "why": "Opp's graveyard held one card and the spell on the stack has mana value 2, so it was not a legal target for the counter mode and that mode could not be chosen. The engine offered the mode and the target and accepted the cast with no refusal and no note. The later line (two cards in the graveyard, spell countered) is correct."
+ },
+ {
+  "id": "R8b-099",
+  "verdict": "right",
+  "rule": "702.85a, 707.10f",
+  "why": "Treasure mana gives the first such spell cascade; the free instant copies the Demon spell. The Demon was still on the stack when the instant was cast from exile, so its own ability did not trigger: the token has no haste and is not sacrificed. The copy was not cast, so no second cascade."
+ },
+ {
+  "id": "R8b-054",
+  "verdict": "right",
+  "rule": "603.3, 608.2, 202.3",
+  "why": "A Treasure for the attack and one for being targeted; two mana each pays the Gearhulk with the two Mountains. Opp is the one asked, and the milled cards have mana values 6, 0 and 1: 7 damage, 36 to 29.",
+  "words": "The rulings block given is that of a different card with a similar name (the Saga); the milled card is the six-mana creature."
+ },
+ {
+  "id": "R8a-002",
+  "verdict": "by_hand",
+  "rule": "601.3, 601.2f, 401",
+  "why": "Cost 9-3=6, mana and life, creature cast from the library with three different powers, counter and draw, and the land play are all right. The sweeper is not a creature spell so nothing allows casting it from the library; the engine lists no permission but lets the hand-paid try through with a note telling the players to check that a card allows it.",
+  "words": "The illegal try was let through with a note rather than refused."
+ },
+ {
+  "id": "R8a-103",
+  "verdict": "right",
+  "rule": "702.190b, 510.4, 603.2",
+  "why": "Sneak returns the unblocked Elf and the newcomer attacks the same player. Both attackers have double strike and +1/+0: 7 damage in each step, 40 to 26. Each step makes two tapped Treasures and one Dragon, since one creature entered this turn. Three lands were rightly refused for the two extra costs.",
+  "words": "The note about sneak entering is repeated, out of place, when the next spell is cast; the spree spell's cost line shows only {R}; the resolution note says 'target player' without naming Cara."
+ },
+ {
+  "id": "R8b-128",
+  "verdict": "right",
+  "rule": "508.1d, 603.6a, 702.134a",
+  "why": "Both your Goblins must attack, and so must the opposing Goblin creatures, so no attack and the token-only attack are refused. The enters damage only happens for your own token. Opp 40-1-2=37; mentor makes the token 2/2 and you go to 36."
+ },
+ {
+  "id": "R8a-205",
+  "verdict": "right",
+  "rule": "701.14a, 603.7, 704.5g",
+  "why": "Only one legal choice for each creature. The fight kills the Bear and leaves 2 damage on the Ox; you draw for the Bear, then for the Ox when the Bolt kills it later in the turn. Two cards drawn, life 41.",
+  "words": "The fight question doesn't name the two creatures."
+ },
+ {
+  "id": "R8b-161",
+  "verdict": "right",
+  "rule": "608.2b, 700.2a, 702.120a",
+  "why": "The land gets two counters and becomes a 2/2. Two modes cost one extra {G}, paid by three lands; the mode with no target is refused. Hexproof makes the first kill spell do nothing. It hits for 2, and on Opp's turn it is a plain land and cannot be targeted."
+ },
+ {
+  "id": "R8c-082",
+  "verdict": "right",
+  "rule": "603.10a, 614.12",
+  "why": "The choice was asked as the creature entered. It and the Bear are nontoken creatures of yours dying together, so two triggers; the token and Opp's Dragon don't count. Two 2/2 Horrors."
+ },
+ {
+  "id": "R8a-113",
+  "verdict": "right",
+  "rule": "305.7, 613.1d, 611.3a",
+  "why": "Under the Aura the permanent is a colourless legendary Forest with only the mana ability: not a creature target, tappable for {G}. When the Aura is destroyed it is again a 5/5 with its abilities and still tapped, so it can't attack."
+ },
+ {
+  "id": "R8a-188",
+  "verdict": "right",
+  "rule": "302.6, 701.14a, 603.3d",
+  "why": "Creatures that arrived this turn may be tapped for a cost without the tap symbol of their own. You choose hand or library, the Bear enters, the mode and both targets are given to you; the Elf dies and the Bear has 1 damage."
+ },
+ {
+  "id": "R8b-183",
+  "verdict": "right",
+  "rule": "707.2, 613.1a, 113.7a",
+  "why": "Four card types are in the graveyard, so the land may become a copy and, being there since earlier, attack. For the cheaper cost the only opponent, you, draws first, then the creature is exiled. Its trigger still resolves and the only land card in a graveyard enters tapped.",
+  "words": "The note reads 'Soul of Windgrace is a copy until end of turn', which is awkward."
+ },
+ {
+  "id": "R8a-066",
+  "verdict": "right",
+  "rule": "603.12, 603.2d, 701.66a",
+  "why": "The artifact is a land, so it triggers landfall when it enters. The third counter gives nothing more, the fourth gives a counter and trample to the only creature. Toph's own end-step ability triggers twice, with separate targets, making two 2/2 land creatures.",
+  "words": "'under You's control' is bad grammar in the note."
+ },
+ {
+  "id": "R8c-085",
+  "verdict": "right",
+  "rule": "602.2b, 610.3",
+  "why": "With twelve lands each Forest can make any colour before the land is sacrificed. The God is found, you see the whole revealed hand and pick a creature card, and the card returns to the hand at once when the God dies."
+ },
+ {
+  "id": "R8b-133",
+  "verdict": "right",
+  "rule": "701.36a, 611.2c, 702.12b",
+  "why": "X is 3, so a 3/3 token. The protection spell covers only permanents you had on resolution: the kill spell fizzles, the Elf survives 3 damage, and the populated token made afterwards has no protection. The first token isn't offered as a target, the second is destroyed."
+ },
+ {
+  "id": "R8b-047",
+  "verdict": "right",
+  "rule": "603.12, 601.2c, 706.2",
+  "why": "The targets are chosen after the roll and are limited to a total of 11; 14 is refused and 7+4 accepted. Both creatures enter under your control, their searches are yours, and the second roll of 5 makes five tokens.",
+  "words": "The board lists the two reanimated creatures in their owners' rows although you control them."
+ },
+ {
+  "id": "R8c-011",
+  "verdict": "right",
+  "rule": "723.3c, 702.108a, 702.34a",
+  "why": "Casting the prepared copy unprepares the creature and triggers prowess. Each player is asked in turn order; you and Cara discard and draw seven, Opp keeps four. The flashback spell triggers prowess again (4/5), draws two, discards two and is exiled. The copy can't be cast twice.",
+  "words": "The refusal of the second cast talks about zones instead of saying the creature is no longer prepared."
+ },
+ {
+  "id": "R8b-028",
+  "verdict": "right",
+  "rule": "601.3b, 400.7, 702.34a",
+  "why": "The first creature spell costs one {G} and may be cast at Opp's end step; the second one has no such permission and is refused. The first trigger survives its source being blinked, the new objects trigger anew, and all three artifacts or enchantments go. The flashback spell is exiled.",
+  "words": "The refusal 'only on your turn' doesn't mention that the flash permission was already used."
+ },
+ {
+  "id": "R8c-125",
+  "verdict": "right",
+  "rule": "603.3, 106.4, 601.2h",
+  "why": "Attack makes a Treasure, sacrificing it gives +1/+0: Opp 40-3-2=35, Cara 34. Seven plus one Treasures, two pay for the exiled card, six left; two triggers resolve before the spell and the Pirate ends at 5/2."
+ },
+ {
+  "id": "R8b-012",
+  "verdict": "right",
+  "rule": "601.3, 302.1, 700.5",
+  "why": "With one card in hand the attacker has haste. You see all six cards and may take a legendary creature. The exiled card can be cast free but only at normal timing, so combat is refused and the second main phase works. Devotion is 2, so it isn't a creature. The card's owner, Opp, gets the Snake."
+ }
+]

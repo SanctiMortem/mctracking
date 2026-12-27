@@ -19,7 +19,7 @@ export interface Outcome { id: string; seam: string; bad: { ask: string; be: unk
 
 export function load(only: string[] = []): SeamScene[] {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const all = fs.readdirSync(dir).filter((f) => f.endsWith('.ts')).sort().flatMap((f) => (require(path.join(dir, f)).default as SeamScene[]).map((x) => ({ f, x })));
+  const all = fs.readdirSync(dir).filter((f) => f.endsWith('.ts') && (!only.length || !only.every((o) => /^\d\d$/.test(o)) || only.some((o) => f.startsWith(o)))).sort().flatMap((f) => (require(path.join(dir, f)).default as SeamScene[]).map((x) => ({ f, x })));
   return all.filter(({ f, x }) => (only.length ? only.some((o) => f.startsWith(o) || x.id === o || x.id.startsWith(`${o}-`)) : !f.startsWith('00'))).map(({ x }) => x);
 }
 export function playScene(d: SeamScene): Outcome {

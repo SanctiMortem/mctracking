@@ -1,0 +1,141 @@
+[
+ {
+  "id": "R9-003",
+  "verdict": "right",
+  "rule": "702.37c, 702.37e, 120.4c, 120.4b",
+  "why": "Face-down cast for 3, turned up without the stack while the trigger waits. Seven damage takes you from 5 only to 1 (the Fortune Thief ruling: the damage itself is not reduced), so Daredevil still sends 7: Opp 33, then 30 after combat. Platinum Angel is cast from exile for 7; all 12 lands tapped."
+ },
+ {
+  "id": "R9-008",
+  "verdict": "right",
+  "rule": "603.2, 202.3, 601.2f",
+  "why": "Costs 5 and 2 after the reduction. Shark Typhoon does not see its own casting; Midnight Clock's casting makes a 3/3 flying blue Shark (mana value ignores the reduction) before the Clock resolves, as the ruling says."
+ },
+ {
+  "id": "R9-013",
+  "verdict": "right",
+  "rule": "702.37e, 120.4c, 120.3a",
+  "why": "Thief turned up in response to Char. Char: you 3 to 1, Opp 38. Cannonade: you stay at 1, Opp 35 and draws. The Thief rulings support the floor of 1 for damage."
+ },
+ {
+  "id": "R9-018",
+  "verdict": "right",
+  "rule": "118.9, 603.2, 118.12a, 702.24a",
+  "why": "Free cast because a commander is controlled; Remora triggers all the same and resolves first; the caster is asked for the 4 and pays, so no draw. The creature spell does not trigger it. One age counter, 1 paid, Remora kept."
+ },
+ {
+  "id": "R9-023",
+  "verdict": "right",
+  "rule": "118.9, 903.9a, 603.3, 608.2h",
+  "why": "Free cast with all lands tapped. The commander's owner is asked about the command zone. Onyx: 38 and 42 before Rollick resolves. Losing the commander later does not matter. The -3 leaves 2 loyalty and Lab Ox, the greatest power left, is sacrificed."
+ },
+ {
+  "id": "R9-028",
+  "verdict": "by_hand",
+  "rule": "603.2, 701.27a, 702.37c, 120.4c",
+  "why": "Playing the exiled card must trigger the transformation (the Visionary ruling: it transforms before that spell resolves). The engine does not trigger it, but a note at that moment tells the players to put the trigger on the stack by hand; nobody did in the script, so it stayed a Visionary. The rest is right: 4 to 2, face-down cast from exile for 3, neither creature can block the flier, and 5 damage takes you from 2 to 1.",
+  "fault": "the transform trigger is left to the players with a note",
+  "words": "The note says it can't tell whether \"any of\" happened: that names no event, so the player must read the card to know what is meant."
+ },
+ {
+  "id": "R9-033",
+  "verdict": "right",
+  "rule": "603.10a, 113.7a, 603.7, 400.7, 302.6",
+  "why": "The Orb triggers on the sacrifice above the search ability; it still resolves after the Orb is destroyed and its delayed return happens at this turn's end step, as the ruling says. One Mountain tapped, one in hand. The returned Ponies are untapped, unequipped and refused for summoning sickness."
+ },
+ {
+  "id": "R9-038",
+  "verdict": "right",
+  "rule": "702.88a, 122.1d, 121.1, 702.24a",
+  "why": "First cast is exiled with rebound, second goes to the graveyard. Lab Ox has 2 stun counters. Trigger order is chosen by you. The Clock shuffles 5 cards into 18, draws 7, leaves 16, and is exiled. Remora then asks for 2 mana for 2 age counters and is kept."
+ },
+ {
+  "id": "R9-043",
+  "verdict": "right",
+  "rule": "700.17, 701.53a, 707.2, 613.4b, 613.4c",
+  "why": "One draw for the first mode choice, Incubator with 5 counters, then a nonlegendary 4/4 Hero copy beside the original. The second modal spell makes both trigger: 2 draws, and a second Incubator with 1 counter. Base 4/5 plus five counters is 9/10.",
+  "words": "The transformed token is still called Incubator in the target list and on the board, while the note calls it Phyrexian Token; the two Seven of Nine look alike in the target list."
+ },
+ {
+  "id": "R9-048",
+  "verdict": "right",
+  "rule": "603.2, 120.3a, 120.6, 704.5g",
+  "why": "The Ankh hits for the played land and for the fetched one (its ruling: any land entering). The Incinerator's controller picks Lab Ox; 2 plus 2 damage kills it. Opp 36. Your own land costs you 2 and does not trigger the Incinerator.",
+  "words": "No log line tells that the Incinerator dealt 2 damage to Lab Ox the first time."
+ },
+ {
+  "id": "R9-053",
+  "verdict": "right",
+  "rule": "603.2, 702.111b, 510.4, 702.19b, 702.15b",
+  "why": "No trigger for the land, 2 damage for the creature spell. A lone blocker is refused for menace. First strike: 1, 3 and 3 through; Gatekeeper deals 2; both blockers die before Lab Ox strikes. Lifelink 7. Three Repercussion triggers. You 40-3-3-1=33; Opp 38+7-2=43."
+ },
+ {
+  "id": "R9-058",
+  "verdict": "right",
+  "rule": "602.5b, 603.2, 608.2h, 701.6a",
+  "why": "With 5 artifacts the ability is refused. The three triggers resolve although the spell was countered; the Construct is 3/3 from the spell's last mana value (the Summonings ruling). It is the sixth artifact, so the ability works, the enchantment is exiled as a cost and the instant comes back: 2 cards in hand."
+ },
+ {
+  "id": "R9-063",
+  "verdict": "right",
+  "rule": "603.2, 120.8, 305.1, 120.3a",
+  "why": "Two counters, 2 Treasures and 2 damage each; Daredevil answers only your own damage: 38 and 36. The exiled land has mana value 0, so no damage and no trigger. Combat 33. Land from exile: you 36, Opp 31. Opp's land: 29 with no Daredevil trigger."
+ },
+ {
+  "id": "R9-068",
+  "verdict": "right",
+  "rule": "603.3, 614.1a, 120.4b, 608.2c",
+  "why": "Four separate Manabarbs triggers resolve undoubled above the Furnace: 36. For Opp only the two lands trigger, now 2 each: 36. Cannonade doubles to 4 and 6: you 32, Opp 30, one card drawn. This agrees with the Manabarbs and Furnace rulings."
+ },
+ {
+  "id": "R9-073",
+  "verdict": "right",
+  "rule": "614.1c, 603.2, 202.3, 122.1d",
+  "why": "The number is chosen while entering, by you. Spells with mana value 3 from two opponents draw you a card each before they resolve; the one with 2 does nothing. Uhura is tapped with a stun counter and loses it in your untap step instead of untapping."
+ },
+ {
+  "id": "R9-078",
+  "verdict": "right",
+  "rule": "614.12a, 608.2d, 400.7, 607.2d",
+  "why": "Doubt is chosen on entering; the end-step trigger has no target. Mind Stone is destroyed in response, so the only nonland permanent left is the Investigators, which return and draw a card. Recast with Believe there is no end-step trigger.",
+  "words": "The question asks to return a nonland permanent without naming the only one that can go; the Believe/Doubt question does not repeat what each does."
+ },
+ {
+  "id": "R9-083",
+  "verdict": "right",
+  "rule": "700.16, 614.1a, 120.4b, 502.3, 118.12",
+  "why": "Daredevil is worthy. Attack trigger 2 doubled to 4: you 36. The second trigger deals that 4, doubled again to 8: Opp 32. Combat 6: 26, all 6 as commander damage. 6/6 with both Equipment, stays tapped in the untap step, then 1 energy untaps it and adds the chosen trample counter; 1 energy left."
+ },
+ {
+  "id": "R9-088",
+  "verdict": "right",
+  "rule": "614.12, 603.2, 608.2d, 121.1",
+  "why": "Three other Islands are there, so the Sanctuary enters untapped and triggers; the instant goes on top. At the end step the only nonland permanent is returned and the card drawn is Deadly Rollick.",
+  "words": "The question asks to return a nonland permanent without naming the only one that can go; the Believe/Doubt question does not repeat what each does."
+ },
+ {
+  "id": "R9-093",
+  "verdict": "right",
+  "rule": "702.15b, 613.4c, 611.2a, 510.2",
+  "why": "6/3 with lifelink while equipped as a Human. Trigger damage 2 and 2 gained: 40; then 2 to Opp and 2 gained: 38 and 42. The Clinic offers only the commander. Without the Cleaver it is 3/3 and keeps the Clinic's lifelink: Opp 35, you 45."
+ },
+ {
+  "id": "R9-098",
+  "verdict": "right",
+  "rule": "722.2b, 122.1h, 702.184a, 608.2h",
+  "why": "Reliant enters as a noncreature and returns the Hallcreeper with a finality counter. It is 4/5, may be tapped for station though new, and is exiled when killed. Station uses its last power, as the station ruling says: 4 counters, still not a creature."
+ },
+ {
+  "id": "R9-103",
+  "verdict": "right",
+  "rule": "613.4c, 704.5f, 611.2c, 514.2",
+  "why": "5/5 with lifelink, then -3/-3 on all creatures there: Lab Bear and Lab Elf die, Lab Ox and Lab Dragon are 2/2. The later Ghast is untouched. Cara 38, you 42. After cleanup Lab Ox is 5/5 without lifelink and Lab Dragon 5/5."
+ },
+ {
+  "id": "R9-108",
+  "verdict": "right",
+  "rule": "700.2b, 603.3c, 707.2, 613.4c, 509.1b",
+  "why": "The used mode is switched off the second time. The copy keeps its two counters: a 7/7 flying Lab Dragon with no other ability, as the Hallcreeper rulings say. Dani's flier may block it and dies; yours has 5 damage on 7 toughness. Dani stays at 40.",
+  "words": "The combat damage question says Lab Dragon deals 7 to Lab Dragon and Lab Dragon deals 5 to Lab Dragon, without saying whose is which; the board still calls the copy Silent Hallcreeper."
+ }
+]

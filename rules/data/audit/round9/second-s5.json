@@ -1,0 +1,146 @@
+[
+ {
+  "id": "R9-193",
+  "verdict": "right",
+  "rule": "603.3b, 700.17",
+  "why": "Horror and Remora trigger on the cast; picking a mode for Horror's trigger is a dilemma, so Garak's trigger goes on top afterwards, as shown. Garak: 42/38/38. You have no mana left to pay, so Opp may draw and does. Remora is bounced, Mind Stone resolves. The ruling that the dilemma trigger resolves before the ability that caused it agrees.",
+  "words": "The draw question to Opp doesn't mention the {4}; it doesn't matter here because You can't pay."
+ },
+ {
+  "id": "R9-002",
+  "verdict": "right",
+  "rule": "601.2f, 702.37e, 120.4c",
+  "why": "Four creatures count, the face-down one included, so the Act costs {4}{R}. Turning up by morph is a special action allowed with the Bolt on the stack; the Bolt then leaves You at 1. The Act kills all four creatures and hits no player. The rulings on Thief (not prevention, only the life loss is limited) agree."
+ },
+ {
+  "id": "R9-041",
+  "verdict": "right",
+  "rule": "603.7, 603.12, 120.3",
+  "why": "Pizza is the source of its damage, so no lifelink: You 37, Elektra dies. The Orb's delayed trigger brings Elektra back at this turn's end step, unattached, so the 2 damage gives no life: 35. The reflexive trigger then picks a target and kills the Ox.",
+  "words": "The question doubles up: 'If you do: when you do'."
+ },
+ {
+  "id": "R9-153",
+  "verdict": "right",
+  "rule": "113.7a, 608.2h",
+  "why": "Char 36/38, Stick triggers on Char's damage to You, and the trigger outlives Stick. Chaos Warp is exiled, castable for its cost, and the permission doesn't depend on Stick. The Dragon goes into its owner's library, the Ox on top is a permanent card and enters under Opp.",
+  "words": "The note says 'You may play ... until the end of their next turn'; it should read 'your next turn'. The recorded duration is correct."
+ },
+ {
+  "id": "R9-203",
+  "verdict": "right",
+  "rule": "608.2h, 704.5a, 800.4a",
+  "why": "Counters go to 4 first, then 4 Treasures and 4 damage each: 36/36/2. Three Treasures pay for Soil. Lands counted on resolution (the ruling says so) are 3/5/2: 33/31/0, and Cara leaves with everything."
+ },
+ {
+  "id": "R9-174",
+  "verdict": "right",
+  "rule": "603.2, 302.6, 608.2h",
+  "why": "The only graveyard card is exiled without a needed choice; it is an artifact creature. Hidetsugu on the stack costs You 2, the Mountain doesn't match, Mind Stone costs Opp 2: 38/37. The tap ability is rightly refused on the first turn, and Brawler's ability doesn't work in exile. Later half rounded down is 19 and 18: 19/19."
+ },
+ {
+  "id": "R9-057",
+  "verdict": "right",
+  "rule": "603.3b, 614.12a, 704.5g",
+  "why": "Three other lands, so the Unicomplex enters untapped and triggers; the single legal target is taken. Bolt has mana value 1 and is cast on another player's turn, so both creatures trigger. Order as chosen: Vision becomes 4/4, You draw the Caretaker, Vision survives 3 damage.",
+  "words": "'(Opp)' after Vision's entry in the order question is unexplained. The target of the Bolt isn't repeated in Vision's mode question."
+ },
+ {
+  "id": "R9-063",
+  "verdict": "right",
+  "rule": "120.8, 603.2, 305.1",
+  "why": "Descent 38/38, Daredevil answers with 2: 36. The exiled Mountain has mana value 0, so no damage and no second trigger. Combat 33 with 3 commander damage. The Mountain played from exile uses the land play; Zo-Zu 36, Daredevil 31. On Opp's turn Descent stays quiet and Zo-Zu deals 2 to Opp: 29."
+ },
+ {
+  "id": "R9-074",
+  "verdict": "right",
+  "rule": "702.6, 603.2, 616.1",
+  "why": "Descent and Daredevil: 38/36. Mjolnir's trigger kills the Ox. Artillery isn't legendary, so it isn't offered as an equip target and the payment comes back; Daredevil qualifies. Artillery: Opp 34, You 35; Daredevil deals the 3 back, doubled to 6 by the hammer: 28."
+ },
+ {
+  "id": "R9-060",
+  "verdict": "right",
+  "rule": "502.3, 115.7d, 608.2c",
+  "why": "Daredevil stays tapped because of the Armor. Swat is free with a commander in play; the only other legal target for Grasp is the Dragon. The Dragon dies and Opp, Grasp's controller, loses 2. The energy is then paid, Daredevil untaps and gets the chosen trample counter, 6/6."
+ },
+ {
+  "id": "R9-110",
+  "verdict": "right",
+  "rule": "118.9, 601.3, 712.11",
+  "why": "Mimic is an Ox with the two extra types. The granted ability can't return Scotty (the ruling says so) and Mimic is accepted as the creature returned. Study draws two, discards two, and is exiled. Ghast isn't an instant or sorcery, so it can't be cast. The card may then be played as its land face, which enters tapped.",
+  "words": "The log calls the returned copy 'Lab Ox' while the real Lab Ox is still in play."
+ },
+ {
+  "id": "R9-034",
+  "verdict": "right",
+  "rule": "700.17, 603.3b, 608.2h",
+  "why": "Both triggers were caused by the cast and You order them. Two draws grow Skulker to 3/3 before Rise counts, so three cards and 3 life; three more counters. End: Skulker 6/6, five cards in hand, fifteen in library, life 37. The ruling of one trigger per card drawn agrees."
+ },
+ {
+  "id": "R9-090",
+  "verdict": "right",
+  "rule": "707.9a, 702.88a, 712.11a, 608.2b",
+  "why": "The copy gives Brainstorm rebound, which exiles it on resolution. Being targeted makes the copy be sacrificed; its death trigger does nothing because the card isn't double-faced (the ruling on Ojer decides it), and the Bolt has no target. At Your next upkeep the optional free cast is offered, and Brainstorm ends in the graveyard. Card counts agree.",
+  "words": "The log names the sacrificed copy 'Ojer Pakpatiq // Temple' while Opp's real one stays; the rebound note says 'their next upkeep' for Yours."
+ },
+ {
+  "id": "R9-039",
+  "verdict": "right",
+  "rule": "603.3b, 603.2, 704.5g",
+  "why": "Three lands tapped while casting give three triggers above the spell: 37. Two damage to all: 35/38, Elf and Bear die, Ox survives with 2 marked. Repercussion triggers for each of the three with the full damage: Opp loses 4, You lose 2: 33/34. The Manabarbs ruling on the order agrees."
+ },
+ {
+  "id": "R9-045",
+  "verdict": "right",
+  "rule": "603.2, 701.24, 603.3d, 508.1a",
+  "why": "Upkeep counter makes eleven, the ability (the Clock's own mana may help, says the ruling) makes twelve. The last trigger shuffles five cards in, 25 cards, draws seven: 18 left, and exiles the Clock. The second draw triggers Graviton once; the Dragon is tapped and doesn't untap before combat, so it can't attack."
+ },
+ {
+  "id": "R9-220",
+  "verdict": "right",
+  "rule": "614.12, 702.26, 608.2b, 502.1",
+  "why": "The Diamond enters tapped and stays so through Opp's turn. Opp's own spells on Opp's turn don't trigger Vision; Your Brainstorm does. Ghast's first mode has no target, the Treasure is made. Vision phases out, Grasp has no legal target so no life is lost, and Vision phases in before the untap in Your next untap step.",
+  "words": "The Treasure gave blue without asking for a colour. Blue was what the play wanted and Brainstorm was the only card in hand, so nothing was lost here, but the colour is the player's choice.",
+  "unsure": true
+ },
+ {
+  "id": "R9-212",
+  "verdict": "right",
+  "rule": "704.5j, 712.11a, 614.12, 608.2b",
+  "why": "You choose which legend stays; the real one dies and returns tapped as the land with three counters. That land and the Island are two others, so the Academy enters untapped and its trigger works. The Bolt makes the copy be sacrificed, the card isn't double-faced so it stays in the graveyard (ruling on Ojer), and the Bolt does nothing.",
+  "words": "The log names the sacrificed copy by the full double-faced name."
+ },
+ {
+  "id": "R9-073",
+  "verdict": "right",
+  "rule": "603.2, 122.1d, 502.3",
+  "why": "The number 3 matches the Directive and the Clock but not Mind Stone, so You draw twice, each time before the spell resolves. Uhura is tapped with a stun counter and Opp draws. In Your untap step the counter comes off and Uhura stays tapped while the Islands untap."
+ },
+ {
+  "id": "R9-095",
+  "verdict": "right",
+  "rule": "700.2a, 611.2c, 514.2",
+  "why": "Three combat damage gives two counters. The -1/-1 resolves first (Dragon 4/4), then +2/+2 (Ox 5/5), then Rise: Ox 2/2, Bear dies, Dragon 1/1. Ghast enters later and isn't affected. At cleanup everything returns to its normal size."
+ },
+ {
+  "id": "R9-075",
+  "verdict": "right",
+  "rule": "707.9a, 603.3d, 608.2b, 502.3",
+  "why": "The copy has the landfall ability and triggers for Your land; the sole legal target is tapped. The District enters tapped, so no mana. On Opp's turn the Steerer untaps and its landfall targets the Image, whose sacrifice trigger goes above it and resolves first, leaving landfall without a target.",
+  "words": "'Elven Raft-Steerer was sacrificed' refers to the copy, while Opp's card of that name stays in play."
+ },
+ {
+  "id": "R9-123",
+  "verdict": "right",
+  "rule": "510.1c, 702.19b, 120.3",
+  "why": "Cannonade: Opp 38, You 37, a card. The Incinerator's trigger can only target the Ox and marks 2 on it. Lethal is then 1, so 1 and 5 is legal: Opp 33, Ox dead, 3 marked on the Incinerator. Combat damage doesn't trigger it again.",
+  "words": "The damage to the Ox gets no log line, and the division question shows the Ox as 3/3 without the 2 already marked, though it presets 1."
+ },
+ {
+  "id": "R9-166",
+  "verdict": "right",
+  "rule": "603.2, 701.23, 608.2h, 305.8",
+  "why": "Ankh: 38, and as a source of Yours it triggers Stick, exiling Price, castable with the two Mountains. Mesa costs 1, the Mountain comes in, Ankh deals 2 to its controller: 37. Price then counts one nonbasic for You (the Furnace) and two for Opp: 36/33. Stick has already triggered this turn.",
+  "words": "The note says 'until the end of their next turn' where it means Your next turn."
+ }
+]

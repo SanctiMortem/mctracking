@@ -46,6 +46,7 @@ Node first: `export PATH="/Users/gabrielasse/.local/node-v22.16.0-darwin-x64/bin
 2. Checks, all green before pushing:
    - `npx tsc --noEmit -p .`: baseline 17 errors in the main checkout (23 in worktrees). Never add one.
    - jest rules/game/table/hooks.
+   - The every-secret check, after any change to `rules/` or `game/`: the command in docs/ENGINE_STABILITY.md, every line read.
    - The answer key, after any engine or record change: `npx tsx rules/scripts/answer-key/score.ts --list` (every audited interaction, under two minutes).
      Nothing may FAIL, general facts included, and **the count of known faults may only go down**: a repair that makes one hold takes its `known_fault` mark off
      (`rules/data/answer-key/`) and its row out of `docs/ENGINE_ANSWER_KEY.md`. Every audited or seam scene judged from now on goes into the key the same
@@ -456,4 +457,4 @@ Seven of Nine and Daredevil, Fearless Fighter brought to the standard of the 35:
 - **The dilemma event** (700.17) is written when modes are chosen for such a card, so "whenever you face a dilemma" can trigger on it.
 - **`ownersOrder`** in `resolve.ts` is the one place that asks an owner for an order on or under a library.
 - **`srcLki.host`**: what an attached source was attached to when it left.
-- **By hand:** Sorrow's Path (it makes two blockers trade what they block, outside any declaration of blockers).
+- **By hand:** nothing any more (Sorrow's Path's trade of two blockers is done by the engine since round 9).

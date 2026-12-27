@@ -51,6 +51,22 @@ export async function userCanViewDeck(userId: string, deck: Deck): Promise<boole
       .limit(1);
     if (member) return true;
   }
+  // A pod-mate of whoever made the deck: the pod shares its decks, played or not (a new deck
+  // with no match yet is listed to them, so it must open too). Editing stays the maker's.
+  const [mate] = await db
+    .select({ id: groupMembers.id })
+    .from(groupMembers)
+    .where(
+      and(
+        eq(groupMembers.userId, userId),
+        inArray(
+          groupMembers.groupId,
+          db.select({ groupId: groupMembers.groupId }).from(groupMembers).where(eq(groupMembers.userId, deck.createdBy)),
+        ),
+      ),
+    )
+    .limit(1);
+  if (mate) return true;
   const [hit] = await db
     .select({ id: matches.id })
     .from(participations)

@@ -64,9 +64,9 @@ export class Stage extends Scene {
     try {
       const rng = (this as unknown as { rng?: () => number }).rng ?? fixedRolls(20, 1, 1, 1);
       // The scenes were written when a plain Pass turned "Hold: All" into one last "Hold: Next" (until 2026-12-26); now it
-      // stays on. They go on as written: the player picks Hold next, then passes.
-      const turned = a.kind === 'pass' && !a.keep && this.snap?.holdAll?.includes(a.seat) ? rulesStep(this.t, { kind: 'hold', seat: a.seat, mode: 'next' }, this.behaviourOf, rng) : null;
-      const events = turned && !turned.error ? turned.events : [];
+      // stays on. They go on as written: the player picks Hold next, lowers Hold: All, then passes.
+      const turned = a.kind === 'pass' && !a.keep && this.snap?.holdAll?.includes(a.seat) ? ([{ mode: 'next' }, { on: false, mode: 'all' }] as const).reduce<TableEvent[]>((done, how) => [...done, ...rulesStep(done.reduce(apply, this.t), { kind: 'hold', seat: a.seat, ...how }, this.behaviourOf, rng).events], []) : [];
+      const events = turned;
       r = rulesStep(events.reduce(apply, this.t), a, this.behaviourOf, rng);
       if (events.length && !r.error) r = { ...r, events: [...events, ...r.events] };
     } catch (err) { this.crashed = `${label}: ${(err as Error).message}`; this.say_(`! CRASH ${this.crashed}`); return false; }
@@ -124,6 +124,8 @@ export class Stage extends Scene {
     if (line !== this.asked) this.say_(line);
     if (line !== this.asked && q.revealed?.length) this.say_(`    (their phone also says: revealed so far: ${q.revealed.join(', ')})`);
     if (line !== this.asked && q.shownBy?.length) this.say_(`    (their phone says it by player: ${q.shownBy.map((g) => `${this.t.players[g.seat]?.name} ${g.how}: ${g.names.join(', ')}`).join('; ')})`);
+    const all = this.snap?.shownBy;
+    if (line !== this.asked && all) this.say_(`    (meanwhile every phone shows: ${all.groups.map((g) => `${this.t.players[g.seat]?.name} ${g.how}: ${g.iids.map((x) => `${this.name(x)}${g.to?.[x] ? ` (${g.to[x]})` : ''}`).join(', ')}`).join('; ')})`);
     if (line !== this.asked && q.milled?.length) this.say_(`    (their phone also says: milled so far: ${q.milled.join(', ')})`);
     if (line !== this.asked && q.others?.length) this.say_(`    (their phone also says: already answered: ${q.others.map((o) => `${o.who}: ${o.chose ? o.chose.join(', ') || 'none' : o.yes ? 'yes' : 'no'}`).join('; ')})`);
     if (line !== this.asked && q.drawn?.length) this.say_(`    (their phone also says: drawn or found so far: ${q.drawn.join(', ')})`);

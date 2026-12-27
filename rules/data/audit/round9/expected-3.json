@@ -1,0 +1,1562 @@
+[
+ {
+  "id": "R9-003",
+  "status": "ok",
+  "setup": "2 seats, your turn, main phase 1. You: 5 life, 12 untapped Mountains, Daredevil, Fearless Fighter (your commander) on the battlefield since last turn, Fortune Thief in hand, top card of your library Platinum Angel. Opp: 40 life, no creatures.",
+  "play": [
+   "You cast Fortune Thief face down for its morph alternative cost, tapping 3 Mountains; it resolves",
+   "Combat: Daredevil attacks Opp. Its attack trigger goes on the stack",
+   "With that trigger on the stack you turn Fortune Thief face up, tapping 2 Mountains ({R}{R})",
+   "The attack trigger resolves: Platinum Angel is exiled from the top of your library",
+   "Daredevil's damage trigger targets Opp and resolves. No blocks; combat damage",
+   "Main phase 2: you cast Platinum Angel from exile, tapping the last 7 Mountains; it resolves"
+  ],
+  "expect": [
+   {
+    "what": "Fortune Thief is cast for {3}, not {4}{R}; on the stack and on the battlefield it is a colourless nameless 2/2 creature",
+    "rule": "702.37c, 708.4"
+   },
+   {
+    "what": "Turning Fortune Thief face up costs {R}{R}, does not use the stack, and is legal while the attack trigger waits; it is then a 0/1",
+    "rule": "702.37e, 116.2b"
+   },
+   {
+    "what": "The attack trigger deals 7 damage to you, but your life goes from 5 to 1, not to -2; you do not lose",
+    "rule": "120.4c, 614.1a"
+   },
+   {
+    "what": "Daredevil's damage trigger deals 7 to Opp (the full damage dealt, not the 4 life lost): Opp 33",
+    "rule": "120.4b, 603.2"
+   },
+   {
+    "what": "Combat damage 3: Opp ends at 30; you stay at 1",
+    "rule": "510.2, 120.3a"
+   },
+   {
+    "what": "Platinum Angel may be cast from exile this turn for its normal cost {7} and enters under your control; all 12 Mountains are tapped",
+    "rule": "601.2f, 608.3a"
+   }
+  ]
+ },
+ {
+  "id": "R9-008",
+  "status": "ok",
+  "setup": "2 seats, your turn, main phase 1. You: 7 untapped Islands, Geist of Saint Thalia on the battlefield, Shark Typhoon and Midnight Clock in hand. Opp: nothing relevant.",
+  "play": [
+   "You cast Shark Typhoon, tapping 5 Islands; it resolves",
+   "You cast Midnight Clock, tapping the last 2 Islands",
+   "Shark Typhoon's trigger resolves, then Midnight Clock resolves"
+  ],
+  "expect": [
+   {
+    "what": "Shark Typhoon costs {4}{U}: exactly 5 mana is paid",
+    "rule": "601.2f"
+   },
+   {
+    "what": "Casting Shark Typhoon makes no Shark: it is not on the battlefield while it is being cast",
+    "rule": "603.2, 113.7a"
+   },
+   {
+    "what": "Midnight Clock costs {1}{U}: exactly 2 mana is paid, and no Island is left untapped",
+    "rule": "601.2f"
+   },
+   {
+    "what": "The Shark made for Midnight Clock is 3/3 (mana value 3, the reduction does not count), blue, with flying",
+    "rule": "202.3"
+   },
+   {
+    "what": "The Shark is on the battlefield before Midnight Clock resolves",
+    "rule": "603.3, 608.1"
+   }
+  ]
+ },
+ {
+  "id": "R9-013",
+  "status": "ok",
+  "setup": "2 seats, your turn, main phase 1. You: 3 life, 5 untapped Mountains, Fortune Thief in hand, no other permanents. Opp: 40 life, 6 untapped Mountains, Char and Orcish Cannonade in hand, a library.",
+  "play": [
+   "You cast Fortune Thief face down with morph, tapping 3 Mountains; it resolves",
+   "You move to combat with no attack; at the beginning of combat Opp casts Char targeting you, tapping 3 Mountains",
+   "In response you turn Fortune Thief face up, tapping 2 Mountains",
+   "Char resolves",
+   "Opp casts Orcish Cannonade targeting you, tapping 3 Mountains; it resolves"
+  ],
+  "expect": [
+   {
+    "what": "Fortune Thief is cast for {3} as a face-down spell; its face-down permanent is a colourless 2/2 with no name and mana value 0",
+    "rule": "702.37c, 708.2"
+   },
+   {
+    "what": "You may turn it face up for {R}{R} with Char on the stack; Opp gets no chance to respond to that; it becomes a 0/1 red Human Rogue with mana value 5",
+    "rule": "702.37e, 116.2b"
+   },
+   {
+    "what": "Char leaves you at 1 life, not -1; Opp loses 2 and is at 38",
+    "rule": "120.4c, 614.1a"
+   },
+   {
+    "what": "Orcish Cannonade leaves you at 1 life again; you do not lose the game",
+    "rule": "120.4c, 704.5a"
+   },
+   {
+    "what": "Opp takes 3 from Orcish Cannonade (35 life) and draws a card",
+    "rule": "608.2c, 120.3a"
+   }
+  ]
+ },
+ {
+  "id": "R9-018",
+  "status": "ok",
+  "setup": "2 seats, your turn, main phase 1. You: Seven of Nine (your commander) on the battlefield, 5 untapped Swamps, Deadly Rollick and Shambling Ghast in hand. Opp: Mystic Remora with no age counters, Lab Dragon, 1 Island (untapped).",
+  "play": [
+   "You cast Deadly Rollick targeting Lab Dragon, choosing to cast it without paying its mana cost",
+   "Mystic Remora's trigger resolves: you pay {4} with 4 Swamps",
+   "Deadly Rollick resolves",
+   "You cast Shambling Ghast with the last Swamp; it resolves. You end the turn without attacking",
+   "Opp's upkeep: the cumulative upkeep trigger resolves; Opp pays {1} with the Island"
+  ],
+  "expect": [
+   {
+    "what": "Because you control a commander you may cast Deadly Rollick for no mana; no land is tapped for it",
+    "rule": "118.9, 601.2b"
+   },
+   {
+    "what": "Casting it triggers Mystic Remora even though no mana was spent; the trigger resolves before Deadly Rollick",
+    "rule": "603.2, 603.3"
+   },
+   {
+    "what": "You are asked whether to pay {4}; as you pay, Opp draws no card",
+    "rule": "118.12a, 608.2g"
+   },
+   {
+    "what": "Deadly Rollick exiles Lab Dragon",
+    "rule": "701.13a"
+   },
+   {
+    "what": "Shambling Ghast is a creature spell: Mystic Remora does not trigger",
+    "rule": "603.2"
+   },
+   {
+    "what": "In Opp's upkeep Mystic Remora gets its first age counter, Opp pays {1} and keeps it",
+    "rule": "702.24a"
+   }
+  ]
+ },
+ {
+  "id": "R9-023",
+  "status": "ok",
+  "setup": "2 seats, your turn, main phase 1. You: 40 life, Seven of Nine (your commander) on the battlefield, 6 untapped Swamps, Professor Onyx and Deadly Rollick in hand. Opp: 40 life, Lab Dragon, Lab Ox, Lab Bear on the battlefield, Lab Kill in hand. Whoever casts a stock Lab spell also has enough untapped lands for it, beyond the lands listed.",
+  "play": [
+   "You cast Professor Onyx with all 6 Swamps; it resolves",
+   "You cast Deadly Rollick targeting Lab Dragon without paying its mana cost; Professor Onyx triggers",
+   "With the trigger and Deadly Rollick on the stack Opp casts Lab Kill on Seven of Nine. It resolves; you put Seven of Nine into the command zone",
+   "Professor Onyx's trigger resolves, then Deadly Rollick resolves",
+   "You activate Professor Onyx's -3 ability; it resolves"
+  ],
+  "expect": [
+   {
+    "what": "Deadly Rollick is cast with no untapped land: the cost paid is nothing",
+    "rule": "118.9, 601.2b"
+   },
+   {
+    "what": "After Seven of Nine dies its owner is asked whether to move it from the graveyard to the command zone",
+    "rule": "903.9a"
+   },
+   {
+    "what": "Professor Onyx's trigger: Opp 38, you 42, before Deadly Rollick resolves",
+    "rule": "603.3, 608.1"
+   },
+   {
+    "what": "Losing the commander afterwards changes nothing: Deadly Rollick resolves and exiles Lab Dragon",
+    "rule": "601.2h, 608.2b"
+   },
+   {
+    "what": "The -3 is legal the turn Professor Onyx enters and leaves it with 2 loyalty",
+    "rule": "606.3"
+   },
+   {
+    "what": "Opp must sacrifice Lab Ox (greatest power left after the exile) and keeps Lab Bear",
+    "rule": "608.2h, 701.21a"
+   }
+  ]
+ },
+ {
+  "id": "R9-028",
+  "status": "ok",
+  "setup": "4 seats, turn order You, Opp, Cara, Dani. Your turn, main phase 1. You: 4 life, 5 untapped Mountains, Voltaic Visionary untapped since last turn, top card of your library Fortune Thief. Opp: Lab Dragon able to attack on their turn. The others have nothing relevant.",
+  "play": [
+   "You activate Voltaic Visionary's ability; it resolves",
+   "You cast the exiled Fortune Thief face down with morph, tapping 3 Mountains",
+   "The transform trigger resolves, then the face-down spell resolves. You end the turn without attacking",
+   "Opp's turn: Lab Dragon attacks you. In the declare blockers step you make no blocks and, with priority there, turn Fortune Thief face up with the last 2 Mountains",
+   "Combat damage"
+  ],
+  "expect": [
+   {
+    "what": "The ability deals 2 damage to you (4 to 2) and exiles Fortune Thief, which you may play this turn",
+    "rule": "608.2c, 120.3a"
+   },
+   {
+    "what": "The exiled card can be cast face down for {3}, from exile",
+    "rule": "702.37c"
+   },
+   {
+    "what": "Casting it, though face down, triggers Voltaic Visionary, which becomes Volt-Charged Berserker 4/3 before Fortune Thief resolves; it stays tapped",
+    "rule": "603.2, 701.27a, 701.27c"
+   },
+   {
+    "what": "On Opp's turn neither the Berserker (it can't block) nor the face-down 2/2 (Lab Dragon flies) can be declared as a blocker",
+    "rule": "509.1b, 702.9b"
+   },
+   {
+    "what": "Lab Dragon deals 5 damage to you but your life goes from 2 to 1; you stay in the game",
+    "rule": "120.4c, 614.1a"
+   }
+  ]
+ },
+ {
+  "id": "R9-033",
+  "status": "ok",
+  "setup": "2 seats, your turn, main phase 1. You: 2 untapped Mountains, Troop of Ponies (there since last turn) with Resurrection Orb attached, two or more Mountains in the library. Opp: 2 untapped Mountains, Untimely Malfunction in hand.",
+  "play": [
+   "You activate Troop of Ponies: 2 Mountains tapped, it is tapped and sacrificed",
+   "Resurrection Orb triggers. With that trigger on top of the stack Opp casts Untimely Malfunction, first mode, on Resurrection Orb; it resolves",
+   "The Orb trigger resolves, then the Ponies ability resolves: you find two Mountains, one goes onto the battlefield, the other to your hand",
+   "You go to your end step"
+  ],
+  "expect": [
+   {
+    "what": "Resurrection Orb triggers on the sacrifice, because Troop of Ponies was equipped as it died; the trigger is above the search ability on the stack",
+    "rule": "603.10a, 603.3"
+   },
+   {
+    "what": "Resurrection Orb is destroyed, but its trigger still resolves and sets up the return",
+    "rule": "113.7a, 603.7a"
+   },
+   {
+    "what": "The search resolves although Troop of Ponies is gone: one Mountain enters tapped, one goes to your hand, and you shuffle",
+    "rule": "113.7a, 701.23a"
+   },
+   {
+    "what": "Troop of Ponies stays in the graveyard until the end step of this same turn, then returns under your control, untapped",
+    "rule": "603.7b, 603.7c"
+   },
+   {
+    "what": "The returned Troop of Ponies is a new object with no Equipment and can't use its tap ability this turn",
+    "rule": "400.7, 602.5a"
+   }
+  ]
+ },
+ {
+  "id": "R9-038",
+  "status": "ok",
+  "setup": "2 seats, turn order You, Opp. It is Opp's main phase 1. You: 5 untapped Islands, Ojer Pakpatiq (front face), Midnight Clock with 11 hour counters, Mystic Remora with 1 age counter; hand: Consider the Prime Directive and 2 Islands; graveyard empty; library exactly 20 cards, all Islands. Opp: Lab Ox, untapped.",
+  "play": [
+   "You cast Consider the Prime Directive from your hand (3 Islands), second mode, targeting Lab Ox. Ojer's trigger resolves, then the spell resolves. Nothing else happens in Opp's turn",
+   "Your turn: you untap. Upkeep: three triggers go on the stack; you put Mystic Remora's at the bottom, Midnight Clock's in the middle, the rebound trigger on top",
+   "Rebound: you cast Consider the Prime Directive from exile, second mode, targeting Lab Ox; it resolves",
+   "Midnight Clock's counter trigger resolves; its twelfth-counter trigger goes on the stack and resolves",
+   "Mystic Remora's cumulative upkeep resolves: you pay with Islands"
+  ],
+  "expect": [
+   {
+    "what": "The first time, Consider the Prime Directive is exiled as it resolves; you draw a card and Lab Ox is tapped with 1 stun counter",
+    "rule": "702.88a"
+   },
+   {
+    "what": "In your upkeep you may cast it from exile for no mana, choosing mode and target anew; you draw again and Lab Ox has 2 stun counters",
+    "rule": "702.88a, 702.88b, 122.1d"
+   },
+   {
+    "what": "Cast from exile it gets no new rebound: it goes to your graveyard and is there when the Clock shuffles",
+    "rule": "702.88a, 608.2n"
+   },
+   {
+    "what": "The twelfth-counter trigger resolves before the cumulative upkeep: 4 cards in hand and 1 in the graveyard are shuffled in, you draw 7, and hold exactly 7 cards with 16 in the library",
+    "rule": "603.3, 121.1"
+   },
+   {
+    "what": "Midnight Clock is exiled",
+    "rule": "701.13a"
+   },
+   {
+    "what": "Mystic Remora then gets its second age counter and asks for {2}; you pay and keep it",
+    "rule": "702.24a"
+   }
+  ]
+ },
+ {
+  "id": "R9-043",
+  "status": "ok",
+  "setup": "4 seats, your turn, main phase 1. You: Seven of Nine (your commander) and Chrome Host Seedshark on the battlefield, 7 Islands and 1 Swamp untapped, Ember Island Production and Perfected Theory in hand, library all Islands. The others: nothing relevant.",
+  "play": [
+   "You cast Ember Island Production (4 Islands and the Swamp), first mode, targeting Seven of Nine",
+   "You put Seven of Nine's trigger on the stack first and Chrome Host Seedshark's on top; both resolve, then the spell resolves",
+   "You transform the Incubator token, tapping 2 Islands for its {2}",
+   "You cast Perfected Theory (last Island), second mode, targeting the transformed Phyrexian token; all triggers resolve, then the spell resolves"
+  ],
+  "expect": [
+   {
+    "what": "Choosing the mode of Ember Island Production makes you draw 1 card, before the spell resolves",
+    "rule": "700.17, 603.3"
+   },
+   {
+    "what": "Chrome Host Seedshark makes an Incubator token with 5 +1/+1 counters; once transformed it is a 5/5 artifact creature",
+    "rule": "701.53a, 701.53b, 122.1a"
+   },
+   {
+    "what": "The token copy of Seven of Nine is a nonlegendary 4/4 artifact creature, Human Scientist Hero; both stay on the battlefield, no legend rule",
+    "rule": "707.2, 707.9, 704.5j"
+   },
+   {
+    "what": "Perfected Theory makes both Seven of Nine and the copy trigger: you draw 2 cards",
+    "rule": "700.17, 707.2a"
+   },
+   {
+    "what": "Perfected Theory also makes a second Incubator, with 1 +1/+1 counter",
+    "rule": "701.53a, 202.3"
+   },
+   {
+    "what": "Perfected Theory on the Phyrexian token gives base 4/5 and the counters still count: 9/10 until end of turn",
+    "rule": "613.4b, 613.4c"
+   }
+  ]
+ },
+ {
+  "id": "R9-048",
+  "status": "ok",
+  "setup": "2 seats, turn order You, Opp. It is Opp's turn, main phase 1. You: 40 life, Chandra's Incinerator and Ankh of Mishra on the battlefield, a Mountain in hand. Opp: 40 life, Lab Ox, Troop of Ponies (there since last turn), 1 untapped Mountain on the battlefield, a Mountain in hand, two or more Mountains in the library.",
+  "play": [
+   "Opp plays the Mountain from hand. The Ankh trigger resolves; Chandra's Incinerator triggers, target Lab Ox, and resolves",
+   "Opp activates Troop of Ponies with both Mountains, finds two Mountains and puts one onto the battlefield tapped, one into hand",
+   "The Ankh trigger resolves; Chandra's Incinerator triggers again, target Lab Ox, and resolves",
+   "Your next turn: you play your Mountain; the Ankh trigger resolves"
+  ],
+  "expect": [
+   {
+    "what": "The played Mountain costs Opp 2 life: Opp 38",
+    "rule": "603.2, 120.3a"
+   },
+   {
+    "what": "That is noncombat damage from a source you control: Chandra's Incinerator deals 2 to Lab Ox, chosen by you among creatures and planeswalkers Opp controls; Lab Ox survives",
+    "rule": "603.2, 603.3d"
+   },
+   {
+    "what": "The Mountain put onto the battlefield by Troop of Ponies also triggers the Ankh, although it was not played: Opp 36",
+    "rule": "305.4, 603.2"
+   },
+   {
+    "what": "The second Incinerator trigger brings Lab Ox to 4 damage this turn and it dies",
+    "rule": "120.6, 704.5g"
+   },
+   {
+    "what": "On your turn your own Ankh deals 2 to you (38) and Chandra's Incinerator does not trigger, as you are not your opponent",
+    "rule": "603.2"
+   }
+  ]
+ },
+ {
+  "id": "R9-053",
+  "status": "ok",
+  "setup": "4 seats, turn order You, Opp, Cara, Dani. Your turn, main phase 1. You: 40 life, Repercussion and Lab Ox on the battlefield, 2 untapped Mountains, Cemetery Gatekeeper in hand. Opp: 40 life, Sire of Seven Deaths (there since last turn), 1 Mountain on the battlefield, a Mountain and Spear Spewer in hand. Cara's graveyard: Lab Bear (the only card in any graveyard).",
+  "play": [
+   "You cast Cemetery Gatekeeper; its enters trigger resolves and you exile Lab Bear from Cara's graveyard. You end the turn without attacking",
+   "Opp's turn: Opp plays a Mountain, then casts Spear Spewer; all triggers and the spell resolve",
+   "Opp attacks you with Sire of Seven Deaths; you block with both Cemetery Gatekeeper and Lab Ox",
+   "First-strike damage: Opp assigns 1 to Cemetery Gatekeeper, 3 to Lab Ox and 3 to you; the Gatekeeper deals 2 to Sire. All Repercussion triggers resolve"
+  ],
+  "expect": [
+   {
+    "what": "The land Opp plays shares no card type with Lab Bear: no trigger. Spear Spewer, a creature spell, triggers it: 2 damage to Opp (38) before Spear Spewer resolves",
+    "rule": "603.2, 603.3"
+   },
+   {
+    "what": "The block needs two creatures because of menace, and it is legal; Sire stays untapped as it attacks",
+    "rule": "702.111b, 702.20b"
+   },
+   {
+    "what": "Sire and Cemetery Gatekeeper deal damage together in the first-strike step; Gatekeeper and Lab Ox die, and Lab Ox never deals damage",
+    "rule": "702.7b, 510.4, 704.5g"
+   },
+   {
+    "what": "Trample puts 3 damage on you; lifelink gives Opp 7 life for all 7 damage",
+    "rule": "702.19b, 702.15b"
+   },
+   {
+    "what": "Repercussion triggers three times: 1 and 3 damage to you, 2 damage to Opp",
+    "rule": "603.2c, 120.3e"
+   },
+   {
+    "what": "Final life: you 33, Opp 43; Sire survives with 2 damage",
+    "rule": "120.3a, 120.3f"
+   }
+  ]
+ },
+ {
+  "id": "R9-058",
+  "status": "ok",
+  "setup": "2 seats, your turn, main phase 1. You: Metallurgic Summonings, Talrand, Sky Summoner, Archmage Emeritus and five Lab Relics on the battlefield, 8 untapped Islands, only Consider the Prime Directive in hand, graveyard empty, library all Islands. Opp: Lab Ox untapped, Lab No in hand. Whoever casts a stock Lab spell also has enough untapped lands for it, beyond the lands listed.",
+  "play": [
+   "Before anything else you try to activate the second ability of Metallurgic Summonings",
+   "You cast Consider the Prime Directive with 3 Islands, second mode, targeting Lab Ox",
+   "With the three triggers on the stack Opp casts Lab No on Consider the Prime Directive; it resolves",
+   "The three triggers resolve (any order you like: draw, Drake, Construct)",
+   "You activate the second ability of Metallurgic Summonings with 5 Islands; it resolves"
+  ],
+  "expect": [
+   {
+    "what": "The first attempt is refused: you control only 5 artifacts",
+    "rule": "602.1, 602.2"
+   },
+   {
+    "what": "One spell triggers all three permanents; the triggers resolve although the spell was countered",
+    "rule": "603.2, 113.7a"
+   },
+   {
+    "what": "You get a 3/3 colourless Construct artifact creature, using the countered spell's mana value 3 as it last was on the stack",
+    "rule": "608.2h, 202.3"
+   },
+   {
+    "what": "You get a 2/2 blue Drake with flying and draw 1 card",
+    "rule": "603.3, 121.1"
+   },
+   {
+    "what": "Lab Ox is not tapped, gets no stun counter, and the spell draws no card",
+    "rule": "701.6a"
+   },
+   {
+    "what": "The Construct is the sixth artifact: the ability is now legal, Metallurgic Summonings is exiled as a cost and Consider the Prime Directive returns to your hand (2 cards in hand)",
+    "rule": "602.2b, 601.2h"
+   }
+  ]
+ },
+ {
+  "id": "R9-063",
+  "status": "ok",
+  "setup": "2 seats, turn order You, Opp. Your turn begins (untap step). You: 40 life, Descent into Avernus with no counters, Zo-Zu the Punisher and Daredevil, Fearless Fighter (your commander) on the battlefield since last turn. Your library: the first card is a Lab Bear, the second a Mountain. Opp: 40 life, no creatures, a Mountain in hand.",
+  "play": [
+   "Upkeep: Descent into Avernus's trigger resolves; Daredevil's trigger targets Opp and resolves",
+   "You draw Lab Bear. Main phase 1: nothing",
+   "Daredevil alone attacks Opp; the attack trigger exiles the Mountain. No blocks; combat damage",
+   "Main phase 2: you play the exiled Mountain; Zo-Zu's trigger resolves, then Daredevil's trigger targets Opp and resolves. End turn",
+   "Opp's turn: Descent does nothing. Opp plays a Mountain; Zo-Zu's trigger resolves"
+  ],
+  "expect": [
+   {
+    "what": "Upkeep: Descent gets 2 counters, each player creates 2 Treasures and takes 2 damage",
+    "rule": "608.2c, 608.2f"
+   },
+   {
+    "what": "Daredevil triggers on your own damage only: 2 more to Opp. You 38, Opp 36",
+    "rule": "603.2"
+   },
+   {
+    "what": "The exiled Mountain has mana value 0: no damage is dealt to you and Daredevil's other ability does not trigger",
+    "rule": "120.8, 202.3"
+   },
+   {
+    "what": "Combat damage: Opp 33. The Mountain may be played from exile as your land for the turn",
+    "rule": "305.1, 305.2, 510.2"
+   },
+   {
+    "what": "Your Mountain: Zo-Zu deals 2 to you (36), so Daredevil deals 2 to Opp (31)",
+    "rule": "603.2, 120.3a"
+   },
+   {
+    "what": "Opp's Mountain: Zo-Zu deals 2 to Opp (29) and Daredevil does not trigger",
+    "rule": "603.2"
+   }
+  ]
+ },
+ {
+  "id": "R9-068",
+  "status": "ok",
+  "setup": "2 seats, turn order You, Opp. Your turn, main phase 1. You: 40 life, Manabarbs on the battlefield, 4 untapped Mountains, Furnace of Rath in hand. Opp: 40 life, 2 Mountains and Mind Stone on the battlefield, Orcish Cannonade in hand, a library.",
+  "play": [
+   "You cast Furnace of Rath, tapping the 4 Mountains; everything on the stack resolves. End turn",
+   "Opp's main phase 1: Opp casts Orcish Cannonade targeting you, paying {R}{R} from the 2 Mountains and {1} from Mind Stone",
+   "Everything on the stack resolves"
+  ],
+  "expect": [
+   {
+    "what": "Tapping 4 lands gives four separate Manabarbs triggers, put on the stack above Furnace of Rath after it is cast",
+    "rule": "603.2, 603.3"
+   },
+   {
+    "what": "They resolve before Furnace of Rath, so each deals 1 undoubled damage: you are at 36",
+    "rule": "608.1, 614.1a"
+   },
+   {
+    "what": "Opp's cast gives two Manabarbs triggers, not three: Mind Stone is not a land",
+    "rule": "603.2"
+   },
+   {
+    "what": "Each of those triggers now deals 2: Opp 36 before Orcish Cannonade resolves",
+    "rule": "614.1a, 120.4b"
+   },
+   {
+    "what": "Orcish Cannonade deals 4 to you (32) and 6 to Opp (30); Opp draws one card",
+    "rule": "614.1a, 608.2c"
+   }
+  ]
+ },
+ {
+  "id": "R9-073",
+  "status": "ok",
+  "setup": "4 seats, turn order You, Opp, Cara, Dani. Your turn, main phase 1. You: 3 untapped Islands, Nyota Uhura, Communications in hand. Opp: 3 untapped Islands, Consider the Prime Directive in hand. Cara: 2 Islands, Mind Stone in hand. Dani: 3 Islands, Midnight Clock in hand.",
+  "play": [
+   "You cast Nyota Uhura; as it enters you choose 3",
+   "Still in your main phase Opp casts Consider the Prime Directive, second mode, targeting Nyota Uhura; all resolves. You end the turn",
+   "Opp's turn: nothing. Cara's turn: Cara casts Mind Stone; it resolves. Dani's turn: Dani casts Midnight Clock; all resolves",
+   "Your next turn: untap step"
+  ],
+  "expect": [
+   {
+    "what": "You are asked for a number from 0 to 10 as Nyota Uhura enters; the choice uses no stack and nobody can respond between it and the entering",
+    "rule": "614.1c, 614.12a"
+   },
+   {
+    "what": "Opp's spell has mana value 3: you draw a card before it resolves",
+    "rule": "603.2, 202.3, 607.2d"
+   },
+   {
+    "what": "Nyota Uhura is tapped and has one stun counter; Opp draws a card",
+    "rule": "122.1d, 608.2c"
+   },
+   {
+    "what": "Mind Stone (mana value 2) gives you nothing; Midnight Clock (3) makes you draw: 2 cards in all from Uhura",
+    "rule": "603.2, 202.3"
+   },
+   {
+    "what": "In your untap step Nyota Uhura stays tapped and loses the stun counter instead",
+    "rule": "122.1d, 502.3"
+   }
+  ]
+ },
+ {
+  "id": "R9-078",
+  "status": "ok",
+  "setup": "2 seats, turn order You, Opp. Your turn, main phase 1. You: 2 Islands, 2 Swamps and Mind Stone, all untapped; Phenomenon Investigators in hand; no other nonland permanents. Opp: 2 untapped Mountains, Untimely Malfunction in hand.",
+  "play": [
+   "You cast Phenomenon Investigators, paying with Mind Stone, 1 Island and 2 Swamps; as it enters you choose Doubt",
+   "Your end step: the Doubt trigger goes on the stack. In response Opp casts Untimely Malfunction, first mode, on Mind Stone; it resolves",
+   "The Doubt trigger resolves: you return Phenomenon Investigators",
+   "Opp's turn: nothing",
+   "Your next turn, main phase 1: you cast Phenomenon Investigators with the 4 lands and choose Believe. You go to your end step"
+  ],
+  "expect": [
+   {
+    "what": "You choose Believe or Doubt as it enters, before it is on the battlefield; no trigger, no response",
+    "rule": "614.1c, 614.12a"
+   },
+   {
+    "what": "The end-step trigger has no target: nothing is chosen until it resolves, so Opp must act without knowing what returns",
+    "rule": "608.2d, 603.3d"
+   },
+   {
+    "what": "Mind Stone is destroyed and cannot be returned; you may still return Phenomenon Investigators itself, and lands are not offered",
+    "rule": "608.2d, 608.2h"
+   },
+   {
+    "what": "Phenomenon Investigators goes to your hand and you draw a card",
+    "rule": "118.12, 121.1"
+   },
+   {
+    "what": "Cast again it is a new object and you choose again; with Believe chosen there is no trigger in your end step",
+    "rule": "400.7, 607.2d"
+   }
+  ]
+ },
+ {
+  "id": "R9-083",
+  "status": "ok",
+  "setup": "2 seats, turn order You, Opp. Your turn, main phase 1. You: 40 life, Daredevil, Fearless Fighter (your commander, there since last turn), Mjölnir, Hammer of Thor on the battlefield unattached, 6 untapped Mountains, no energy, top card of your library T-45 Power Armor. Opp: 40 life, no creatures.",
+  "play": [
+   "You activate Mjölnir's equip worthy ability with 1 Mountain, targeting Daredevil; it resolves",
+   "Daredevil attacks Opp; the attack trigger exiles T-45 Power Armor; Daredevil's damage trigger targets Opp and resolves; no blocks, combat damage",
+   "Main phase 2: you cast T-45 Power Armor from exile (2 Mountains), then activate its equip (3 Mountains) targeting Daredevil. End turn",
+   "Opp's turn: nothing",
+   "Your next turn: untap step, then in the upkeep you pay {E} and choose a trample counter"
+  ],
+  "expect": [
+   {
+    "what": "Daredevil is a legal target for equip worthy: legendary, red, not a Villain; the cost is {1}",
+    "rule": "700.16, 702.6a"
+   },
+   {
+    "what": "T-45 Power Armor has mana value 2; the attack trigger deals 4 to you: you 36",
+    "rule": "614.1a, 120.4b, 202.3"
+   },
+   {
+    "what": "Daredevil's damage trigger would deal that much, 4, and is doubled again to 8: Opp 32",
+    "rule": "603.2, 614.1a"
+   },
+   {
+    "what": "Combat damage is doubled to 6: Opp 26, with 6 commander damage",
+    "rule": "614.1a, 903.10a"
+   },
+   {
+    "what": "With both Equipment Daredevil is 6/6; you have 2 energy counters",
+    "rule": "613.4c, 107.14"
+   },
+   {
+    "what": "Daredevil stays tapped in your untap step; in the upkeep you pay 1 energy (1 left), it untaps and gets a trample counter",
+    "rule": "502.3, 122.1b, 118.12"
+   }
+  ]
+ },
+ {
+  "id": "R9-088",
+  "status": "ok",
+  "setup": "2 seats, your turn, main phase 1. You: 3 Islands and 1 Swamp untapped, Mystic Sanctuary and Phenomenon Investigators in hand, Deadly Rollick in the graveyard, no nonland permanents, the library otherwise all Islands. Opp: nothing relevant.",
+  "play": [
+   "You play Mystic Sanctuary; its trigger targets Deadly Rollick and you choose to put it on top of your library",
+   "You cast Phenomenon Investigators with the 3 Islands and the Swamp and choose Doubt as it enters",
+   "Your end step: the Doubt trigger resolves; you return Phenomenon Investigators"
+  ],
+  "expect": [
+   {
+    "what": "Mystic Sanctuary enters untapped: you already control 3 other Islands",
+    "rule": "614.1d, 614.12"
+   },
+   {
+    "what": "Because it entered untapped it triggers: Deadly Rollick is targeted and goes on top of your library",
+    "rule": "603.2, 603.3d"
+   },
+   {
+    "what": "As Phenomenon Investigators enters you must choose Believe or Doubt",
+    "rule": "614.12a"
+   },
+   {
+    "what": "At the end step you may return only a nonland permanent: Mystic Sanctuary is not a legal choice, Phenomenon Investigators is",
+    "rule": "608.2d"
+   },
+   {
+    "what": "You return it and draw: the card drawn is Deadly Rollick; both are in your hand",
+    "rule": "121.1, 118.12"
+   }
+  ]
+ },
+ {
+  "id": "R9-093",
+  "status": "ok",
+  "setup": "2 seats, your turn, main phase 1. You: 40 life, Daredevil, Fearless Fighter (your commander, a Human, there since last turn) with Butcher's Cleaver attached, Lab Ox, Witch's Clinic and 2 Mountains untapped, top card of your library T-45 Power Armor. Opp: 40 life, no creatures, 2 untapped Mountains, Untimely Malfunction in hand.",
+  "play": [
+   "Daredevil alone attacks Opp; the attack trigger exiles T-45 Power Armor; Daredevil's damage trigger targets Opp and resolves",
+   "No blocks. In the declare blockers step you pass and Opp casts Untimely Malfunction, first mode, on Butcher's Cleaver",
+   "In response you activate Witch's Clinic's second ability with the 2 Mountains, targeting Daredevil; it resolves, then Untimely Malfunction resolves",
+   "Combat damage. You do not cast T-45 Power Armor"
+  ],
+  "expect": [
+   {
+    "what": "Equipped, Daredevil is 6/3 with lifelink, because it is a Human",
+    "rule": "613.1f, 613.4c, 611.3a"
+   },
+   {
+    "what": "The attack trigger deals 2 to you and lifelink gives you 2: you are at 40",
+    "rule": "120.3f, 702.15b"
+   },
+   {
+    "what": "Daredevil's damage trigger deals 2 to Opp (38) and lifelink gives you 2 (42)",
+    "rule": "702.15b, 603.2"
+   },
+   {
+    "what": "Witch's Clinic can target Daredevil, a commander, but not Lab Ox",
+    "rule": "903.3d, 602.2b"
+   },
+   {
+    "what": "With Butcher's Cleaver destroyed Daredevil is 3/3 but keeps lifelink from Witch's Clinic",
+    "rule": "611.2a, 611.3a, 613.1f"
+   },
+   {
+    "what": "Combat damage is 3: Opp 35, you 45",
+    "rule": "510.2, 702.15b"
+   }
+  ]
+ },
+ {
+  "id": "R9-098",
+  "status": "ok",
+  "setup": "2 seats, your turn, main phase 1. You: 4 Swamps and 1 Island untapped, U.S.S. Reliant, From Hell's Heart and Perfected Theory in hand, Silent Hallcreeper in the graveyard, no creatures on the battlefield. Opp: Lab Kill in hand. Whoever casts a stock Lab spell also has enough untapped lands for it, beyond the lands listed.",
+  "play": [
+   "You cast U.S.S. Reliant with the 4 Swamps; its enters trigger targets Silent Hallcreeper and resolves",
+   "You cast Perfected Theory with the Island, second mode, on Silent Hallcreeper; it resolves",
+   "You activate U.S.S. Reliant's station ability, tapping Silent Hallcreeper",
+   "In response Opp casts Lab Kill on Silent Hallcreeper; it resolves, then the station ability resolves"
+  ],
+  "expect": [
+   {
+    "what": "U.S.S. Reliant enters as a noncreature artifact with no charge counters, and returns Silent Hallcreeper with a finality counter",
+    "rule": "722.2b, 122.1h"
+   },
+   {
+    "what": "Silent Hallcreeper is 4/5 until end of turn",
+    "rule": "613.4b"
+   },
+   {
+    "what": "Silent Hallcreeper may be tapped for station though it came in this turn",
+    "rule": "702.184a, 302.6"
+   },
+   {
+    "what": "Killed, Silent Hallcreeper is exiled instead of going to the graveyard",
+    "rule": "122.1h, 614.1a"
+   },
+   {
+    "what": "Station still resolves and uses its power as it last was on the battlefield: 4 charge counters, not 1 and not 0",
+    "rule": "608.2h, 113.7a"
+   },
+   {
+    "what": "With 4 counters U.S.S. Reliant is still not a creature and does not fly",
+    "rule": "722.2b, 611.3a"
+   }
+  ]
+ },
+ {
+  "id": "R9-103",
+  "status": "ok",
+  "setup": "3 seats, your turn, main phase 1. You: 40 life, 9 untapped Swamps, Lab Ox (there since last turn), Archenemy's Charm, Rise of the Deathbringer and Shambling Ghast in hand. Opp: Lab Dragon. Cara: 40 life, Lab Bear and Lab Elf.",
+  "play": [
+   "You cast Archenemy's Charm (3 Swamps), third mode, on Lab Ox; it resolves",
+   "You cast Rise of the Deathbringer (5 Swamps), second mode; it resolves",
+   "You cast Shambling Ghast (last Swamp); it resolves",
+   "Lab Ox attacks Cara, no blocks, combat damage. Then the turn ends"
+  ],
+  "expect": [
+   {
+    "what": "Lab Ox is 5/5 with lifelink after Archenemy's Charm",
+    "rule": "613.4c, 122.1a"
+   },
+   {
+    "what": "After Rise of the Deathbringer Lab Ox and Lab Dragon are 2/2; Lab Bear and Lab Elf are put into Cara's graveyard",
+    "rule": "613.4c, 704.5f"
+   },
+   {
+    "what": "Rise of the Deathbringer has no targets and only its chosen mode happens: no cards drawn, no life lost",
+    "rule": "700.2a, 608.2c"
+   },
+   {
+    "what": "Shambling Ghast, which came later, is an unaffected 1/1",
+    "rule": "611.2c"
+   },
+   {
+    "what": "Lab Ox deals 2: Cara 38, you 42",
+    "rule": "702.15b, 510.2"
+   },
+   {
+    "what": "After the cleanup step Lab Ox is 5/5 without lifelink and Lab Dragon 5/5",
+    "rule": "514.2, 611.2a"
+   }
+  ]
+ },
+ {
+  "id": "R9-108",
+  "status": "ok",
+  "setup": "4 seats, turn order You, Opp, Cara, Dani, 40 life each. Your turn, main phase 1. You: Silent Hallcreeper and Lab Dragon on the battlefield since last turn. Dani: one Lab Dragon. Opp and Cara: no creatures. Between your turns nobody does anything.",
+  "play": [
+   "Turn 1: Silent Hallcreeper attacks Opp; combat damage; its trigger: you choose the first mode (two +1/+1 counters)",
+   "Your next turn: Silent Hallcreeper attacks Cara; combat damage; its trigger: you choose the third mode, targeting your Lab Dragon",
+   "Your turn after that: the former Silent Hallcreeper alone attacks Dani; Dani blocks it with their Lab Dragon; combat damage"
+  ],
+  "expect": [
+   {
+    "what": "Turn 1: Opp 39; Silent Hallcreeper becomes 3/3",
+    "rule": "122.1a, 613.4c"
+   },
+   {
+    "what": "Turn 2: Cara 37; the counters mode can't be chosen again, only the draw and the copy modes are offered",
+    "rule": "700.2b, 603.3c"
+   },
+   {
+    "what": "Silent Hallcreeper becomes a copy of Lab Dragon and keeps its counters: a 7/7 creature with flying named Lab Dragon",
+    "rule": "707.2, 613.1a, 613.4c, 707.4"
+   },
+   {
+    "what": "It is no longer an enchantment or a Horror and has lost both the can't-be-blocked ability and the trigger",
+    "rule": "707.2, 707.2a"
+   },
+   {
+    "what": "Turn 3: the block by Dani's Lab Dragon is legal; Dani's Lab Dragon dies, yours survives with 5 damage; Dani stays at 40 and nothing triggers",
+    "rule": "509.1b, 702.9b, 704.5g"
+   }
+  ]
+ },
+ {
+  "id": "R9-113",
+  "status": "ok",
+  "setup": "2 seats, your turn, main phase 1. You: 40 life, Daredevil, Fearless Fighter (your commander, there since last turn), Witch's Clinic and 4 Mountains untapped, Spider-Punk in hand, top card of your library a Mountain. Opp: 40 life, no creatures on the battlefield, 3 untapped Islands, Subcommander T'Pol in hand.",
+  "play": [
+   "You cast Spider-Punk with 2 Mountains; as it enters you choose haste",
+   "Daredevil and Spider-Punk attack Opp; the attack trigger exiles the Mountain. No blocks",
+   "In the declare blockers step you activate Witch's Clinic's second ability with 2 Mountains, targeting Daredevil",
+   "In response Opp casts Subcommander T'Pol; its enters trigger: first mode, targeting the Witch's Clinic ability. All resolves",
+   "Combat damage"
+  ],
+  "expect": [
+   {
+    "what": "You are asked for the riot choice as Spider-Punk enters, not on the stack; with haste it has no counter, is 2/1 and may attack at once",
+    "rule": "702.136a, 614.12a, 302.6"
+   },
+   {
+    "what": "Witch's Clinic can't target Spider-Punk, which is not a commander; Daredevil is legal",
+    "rule": "903.3d, 602.2b"
+   },
+   {
+    "what": "Subcommander T'Pol's trigger may target the Witch's Clinic ability, but the ability is not countered",
+    "rule": "101.2, 701.6a"
+   },
+   {
+    "what": "Daredevil gains lifelink until end of turn",
+    "rule": "611.2a, 613.1f"
+   },
+   {
+    "what": "The exiled Mountain caused no damage; combat damage is 5: Opp 35, and lifelink counts only Daredevil's 3: you 43",
+    "rule": "120.8, 702.15b, 510.2"
+   }
+  ]
+ },
+ {
+  "id": "R9-118",
+  "status": "ok",
+  "setup": "4 seats, turn order You, Opp, Cara, Dani. Your turn, main phase 1. You: Silent Hallcreeper and Lab Dragon on the battlefield since last turn, 3 untapped Islands, Glasspool Mimic in hand, a library. Opp: 40 life, no creatures. Between your turns nobody does anything.",
+  "play": [
+   "Silent Hallcreeper attacks Opp; combat damage; you choose its first mode (counters)",
+   "Main phase 2: you cast Glasspool Mimic; it enters as a copy of Silent Hallcreeper",
+   "Your next turn: Silent Hallcreeper and the Mimic attack Opp; combat damage",
+   "For Silent Hallcreeper's trigger you choose the draw mode; for the Mimic's trigger the third mode, targeting Lab Dragon. Both resolve"
+  ],
+  "expect": [
+   {
+    "what": "You may choose a creature as Glasspool Mimic enters; it is on the battlefield as the copy at once, never a 0/0",
+    "rule": "707.5, 614.12a"
+   },
+   {
+    "what": "The Mimic is a 1/1 enchantment creature, Horror Shapeshifter Rogue, without the counters; Silent Hallcreeper is 3/3",
+    "rule": "707.2, 707.9"
+   },
+   {
+    "what": "Second attack: 3 + 1 damage, neither can be blocked: Opp goes from 39 to 35",
+    "rule": "510.2, 509.1b"
+   },
+   {
+    "what": "Silent Hallcreeper may no longer choose the counters mode; the Mimic, a different object, may still choose any of the three",
+    "rule": "603.3c, 700.2b"
+   },
+   {
+    "what": "You draw 1 card for Silent Hallcreeper's mode",
+    "rule": "121.1"
+   },
+   {
+    "what": "The Mimic becomes a plain copy of Lab Dragon: 5/5 flying, no longer a Shapeshifter Rogue, Horror or enchantment",
+    "rule": "707.2, 707.4, 613.7"
+   }
+  ]
+ },
+ {
+  "id": "R9-123",
+  "status": "ok",
+  "setup": "3 seats, your turn, combat. You: 40 life, Chandra's Incinerator (there since last turn), 3 untapped Mountains, Orcish Cannonade in hand, a library. Opp: 40 life, Lab Ox. Cara: 40 life, Lab Bear.",
+  "play": [
+   "Chandra's Incinerator attacks Opp; Lab Ox blocks it",
+   "In the declare blockers step you cast Orcish Cannonade targeting Opp; it resolves",
+   "Chandra's Incinerator's trigger targets Lab Ox and resolves",
+   "Combat damage: you assign 1 to Lab Ox and 5 to Opp"
+  ],
+  "expect": [
+   {
+    "what": "Orcish Cannonade: Opp 38, you 37, you draw a card",
+    "rule": "608.2c, 120.3a"
+   },
+   {
+    "what": "Chandra's Incinerator triggers once, for the 2 dealt to Opp, not for the 3 dealt to you",
+    "rule": "603.2"
+   },
+   {
+    "what": "Its target must be a creature or planeswalker Opp controls: Cara's Lab Bear is not a legal choice",
+    "rule": "603.3d, 115.1"
+   },
+   {
+    "what": "Lab Ox has 2 damage marked, so 1 is lethal and 5 may trample over: Opp 33, Lab Ox dies",
+    "rule": "702.19b, 704.5g"
+   },
+   {
+    "what": "The combat damage to Opp does not trigger Chandra's Incinerator",
+    "rule": "603.2, 510.2"
+   }
+  ]
+ },
+ {
+  "id": "R9-128",
+  "status": "ok",
+  "setup": "2 seats, your turn, combat. You: 40 life, Chandra's Incinerator (there since last turn) and Repercussion on the battlefield. Opp: 40 life, Lab Dragon and Lab Ox, both untapped, no other creatures or planeswalkers.",
+  "play": [
+   "Chandra's Incinerator attacks Opp; Lab Dragon blocks it, Lab Ox stays back",
+   "Combat damage: you assign 5 to Lab Dragon and 1 to Opp",
+   "Both Repercussion triggers resolve, the one for Chandra's Incinerator first",
+   "Every further trigger resolves; you target Lab Ox as soon as you may"
+  ],
+  "expect": [
+   {
+    "what": "Combat: Opp 39; Lab Dragon dies; Chandra's Incinerator has 5 damage and survives; the trampled 1 damage does not trigger it",
+    "rule": "702.19b, 704.5g, 603.2"
+   },
+   {
+    "what": "Repercussion triggers for each creature dealt damage: 5 to you (35) and 5 to Opp (34), though Lab Dragon is already gone",
+    "rule": "603.2c, 608.2h"
+   },
+   {
+    "what": "The 5 Repercussion deals to Opp is noncombat damage from your source: Chandra's Incinerator triggers and deals 5 to Lab Ox, which dies",
+    "rule": "603.2, 704.5g"
+   },
+   {
+    "what": "Repercussion triggers again for Lab Ox, for the full 5 and not its toughness 3: Opp 29",
+    "rule": "120.3e, 603.2"
+   },
+   {
+    "what": "Chandra's Incinerator triggers once more but Opp has no creature or planeswalker: the trigger is removed and nothing more happens",
+    "rule": "603.3d"
+   }
+  ]
+ },
+ {
+  "id": "R9-133",
+  "status": "ok",
+  "setup": "2 seats, your turn, main phase 1. You: Dreamshackle Geist, Shambling Ghast and Ojer Pakpatiq (front face), all there since last turn. Opp: 40 life, Lab Dragon and Lab Bear untapped, Lab Kill in hand. Whoever casts a stock Lab spell also has enough untapped lands for it, beyond the lands listed.",
+  "play": [
+   "Beginning of combat: Dreamshackle Geist's trigger, first mode, targets Lab Dragon and resolves",
+   "All three of your creatures attack Opp; Lab Bear blocks Shambling Ghast",
+   "In the declare blockers step Opp casts Lab Kill on Ojer Pakpatiq; it resolves; Ojer's trigger resolves",
+   "Combat damage. Shambling Ghast's trigger: first mode, targeting Lab Bear; it resolves",
+   "Opp's next turn: nothing. Your turn after that: you tap Temple of Cyclical Time for mana in main phase 1"
+  ],
+  "expect": [
+   {
+    "what": "You are asked for up to one mode at the beginning of combat; Lab Dragon becomes tapped and can't be declared as a blocker",
+    "rule": "700.2b, 509.1a"
+   },
+   {
+    "what": "Ojer Pakpatiq returns at once as Temple of Cyclical Time: a tapped land with 3 time counters, not a creature and not in combat",
+    "rule": "712.11a, 122.1, 506.4"
+   },
+   {
+    "what": "Only Dreamshackle Geist is unblocked: Opp 37",
+    "rule": "510.2, 120.3a"
+   },
+   {
+    "what": "Shambling Ghast dies and you choose its mode as the trigger goes on the stack, not on resolution",
+    "rule": "603.3c, 704.5g"
+   },
+   {
+    "what": "Lab Bear has 1 damage and becomes 1/1: it is destroyed",
+    "rule": "613.4c, 704.5g"
+   },
+   {
+    "what": "On your next turn the Temple has untapped; tapping it gives {U} and leaves 2 time counters",
+    "rule": "502.3, 605.3b"
+   }
+  ]
+ },
+ {
+  "id": "R9-138",
+  "status": "ok",
+  "setup": "2 seats, your turn, combat. You: 40 life, Sorrow's Path untapped, two Lab Oxen (A and B) there since last turn. Opp: 40 life, Sire of Seven Deaths and Spear Spewer, both untapped.",
+  "play": [
+   "Both Lab Oxen attack Opp. Sire of Seven Deaths blocks A, Spear Spewer blocks B",
+   "In the declare blockers step you activate Sorrow's Path, targeting Sire of Seven Deaths and Spear Spewer",
+   "Sire's ward trigger resolves: you pay 7 life. Then the trigger of Sorrow's Path resolves, then its activated ability",
+   "Combat damage"
+  ],
+  "expect": [
+   {
+    "what": "The tap of Sorrow's Path and ward both trigger; ward, Opp's, ends on top and resolves first",
+    "rule": "603.3b, 702.21a"
+   },
+   {
+    "what": "Ward asks you for 7 life: you pay and are at 33",
+    "rule": "702.21a, 118.12a"
+   },
+   {
+    "what": "Sorrow's Path deals 2 to you (31) and 2 to each Lab Ox; Opp's creatures take nothing",
+    "rule": "603.2, 120.3a, 120.3e"
+   },
+   {
+    "what": "Each could block the other's attacker, so they swap: Spear Spewer now blocks A, Sire blocks B",
+    "rule": "506.4, 509.1b"
+   },
+   {
+    "what": "First strike: Sire deals 7 to B, which dies without dealing damage; lifelink: Opp 47",
+    "rule": "702.7b, 702.15b, 510.4"
+   },
+   {
+    "what": "Then A deals 3 to Spear Spewer, which dies; A survives with 2 damage and Opp takes no combat damage",
+    "rule": "510.1c, 704.5g, 509.1h"
+   }
+  ]
+ },
+ {
+  "id": "R9-143",
+  "status": "ok",
+  "setup": "3 seats, turn order You, Opp, Cara. Your turn, main phase 1. You: 1 life, Darksteel Angel (untapped) and Basilisk Collar unattached, 2 untapped lands. Opp: 40 life, Lab Dragon and two Lab Oxen able to attack on their turn, Lab Exile in hand. Cara: 40 life. Whoever casts a stock Lab spell also has enough untapped lands for it, beyond the lands listed.",
+  "play": [
+   "You equip Basilisk Collar to Darksteel Angel for {2}. End turn without attacking",
+   "Opp's turn: Lab Dragon and both Lab Oxen attack you; Darksteel Angel blocks Lab Dragon; combat damage",
+   "Main phase 2: Opp casts Lab Exile on Darksteel Angel; it resolves"
+  ],
+  "expect": [
+   {
+    "what": "The Angel deals only 4 to Lab Dragon but deathtouch destroys it",
+    "rule": "702.2b, 704.5h"
+   },
+   {
+    "what": "Darksteel Angel takes 5 damage and is not destroyed",
+    "rule": "702.12b"
+   },
+   {
+    "what": "The two Lab Oxen deal 6 to you and lifelink gives you 4 at the same time: your life is -1",
+    "rule": "510.2, 702.15b, 120.3a"
+   },
+   {
+    "what": "You do not lose at -1 life while you control Darksteel Angel",
+    "rule": "101.2, 704.5a"
+   },
+   {
+    "what": "When the Angel is exiled you lose the next time state-based actions are checked, and Basilisk Collar leaves the game with you",
+    "rule": "704.5a, 104.5, 800.4a"
+   },
+   {
+    "what": "The game goes on between Opp and Cara, still in Opp's turn",
+    "rule": "800.4a, 104.5"
+   }
+  ]
+ },
+ {
+  "id": "R9-148",
+  "status": "ok",
+  "setup": "2 seats, your turn, main phase 1. You: 40 life, 5 untapped lands, Ian the Reckless (there since last turn), Dissection Tools in hand, the top two cards of your library are a Mountain and Lab Bear. Opp: 40 life, Lab Dragon, no other creature.",
+  "play": [
+   "You cast Dissection Tools; its enters trigger resolves: you manifest the Mountain and Lab Bear goes to the graveyard",
+   "You activate Dissection Tools's equip ability targeting Ian the Reckless, sacrificing the face-down creature; it resolves",
+   "Ian the Reckless attacks Opp; its trigger targets Lab Dragon; as it resolves you choose to deal the damage",
+   "No blocks; combat damage"
+  ],
+  "expect": [
+   {
+    "what": "You look at two cards, choose which to manifest, the other goes to the graveyard; the face-down creature is equipped and 4/4",
+    "rule": "701.62a, 701.40a, 613.4c"
+   },
+   {
+    "what": "The equip cost is one sacrificed creature and no mana; the creature wearing the Tools may be sacrificed, and the Mountain is shown as it goes to the graveyard",
+    "rule": "702.6a, 602.2b, 708.9"
+   },
+   {
+    "what": "Ian the Reckless is 4/3 with deathtouch and lifelink and is modified, so its attack triggers; you are asked whether to deal the damage as it resolves",
+    "rule": "700.9, 603.4, 608.2d"
+   },
+   {
+    "what": "It deals 4 to you and 4 to Lab Dragon, which deathtouch destroys",
+    "rule": "702.2b, 704.5h"
+   },
+   {
+    "what": "Lifelink counts both: 40 - 4 + 8 = 44 life",
+    "rule": "702.15b, 120.3f"
+   },
+   {
+    "what": "Combat: Opp 36, you 48",
+    "rule": "510.2, 702.15b"
+   }
+  ]
+ },
+ {
+  "id": "R9-153",
+  "status": "ok",
+  "setup": "4 seats, your turn, main phase 1. You: 40 life, Stick, Fearless Mentor on the battlefield, 6 untapped Mountains, Char in hand, top card of your library Chaos Warp. Opp: 40 life, Lab Dragon, a library made only of Lab Oxen. Cara: Lab Kill in hand. Whoever casts a stock Lab spell also has enough untapped lands for it, beyond the lands listed.",
+  "play": [
+   "You cast Char (3 Mountains) targeting Opp; it resolves",
+   "Stick's trigger goes on the stack; in response Cara casts Lab Kill on Stick; it resolves. Then Stick's trigger resolves",
+   "You cast Chaos Warp from exile (3 Mountains) targeting Lab Dragon; it resolves. The shuffle must leave a Lab Ox on top of Opp's library"
+  ],
+  "expect": [
+   {
+    "what": "Char: Opp 36, you 38; Stick triggers on the 2 damage from your own source",
+    "rule": "603.2, 120.3a"
+   },
+   {
+    "what": "Stick is dead but the trigger still resolves: Chaos Warp is exiled from the top of your library",
+    "rule": "113.7a, 608.1"
+   },
+   {
+    "what": "You may still cast Chaos Warp from exile without Stick, paying its normal cost {2}{R}",
+    "rule": "611.2a, 601.2f"
+   },
+   {
+    "what": "Opp, the owner, shuffles Lab Dragon into their library, reveals the top card and puts that Lab Ox onto the battlefield under their control",
+    "rule": "608.2c, 701.24a"
+   },
+   {
+    "what": "Chaos Warp goes to your graveyard after resolving, not back to exile",
+    "rule": "608.2n"
+   }
+  ]
+ },
+ {
+  "id": "R9-158",
+  "status": "ok",
+  "setup": "2 seats, your turn, main phase 1. You: The Vision (there since last turn), 3 untapped Islands, Midnight Clock and You See a Guard Approach in hand, a library. Opp: 40 life, no creatures, Lab Kill in hand. Whoever casts a stock Lab spell also has enough untapped lands for it, beyond the lands listed.",
+  "play": [
+   "You cast Midnight Clock with the 3 Islands. The Vision triggers: you choose Technopathy; it resolves, then Midnight Clock resolves",
+   "Opp casts Lab Kill on The Vision",
+   "In response you tap Midnight Clock for {U} and cast You See a Guard Approach, second mode (Hide), on The Vision. The Vision triggers: you choose Solar Beam",
+   "Everything on the stack resolves",
+   "The Vision attacks Opp; combat damage"
+  ],
+  "expect": [
+   {
+    "what": "The first trigger draws you a card before Midnight Clock resolves",
+    "rule": "603.3, 121.1"
+   },
+   {
+    "what": "Midnight Clock can be tapped for {U} the turn it enters (it is not a creature), and that mana ability doesn't use the stack",
+    "rule": "302.6, 605.3b"
+   },
+   {
+    "what": "The second trigger offers only Solar Beam and Density Control; Technopathy was already chosen this turn",
+    "rule": "700.2b, 603.3c"
+   },
+   {
+    "what": "The Vision gains double strike first, then hexproof",
+    "rule": "603.3, 608.1"
+   },
+   {
+    "what": "Lab Kill has an illegal target: it does not resolve and goes to Opp's graveyard; The Vision survives",
+    "rule": "608.2b, 702.11b"
+   },
+   {
+    "what": "The Vision deals 2 and 2: Opp 36; vigilance leaves it untapped",
+    "rule": "702.4b, 702.20b"
+   }
+  ]
+ },
+ {
+  "id": "R9-163",
+  "status": "ok",
+  "setup": "2 seats, your turn, main phase 1. You: 40 life, Goblin Artillery (there since last turn), Chandra's Incinerator, 4 untapped Mountains, Rolling Earthquake in hand. Opp: 40 life, Lab Dragon and The Vision.",
+  "play": [
+   "You cast Rolling Earthquake with X = 3, tapping 4 Mountains",
+   "Keeping priority you activate Goblin Artillery targeting Opp; it resolves",
+   "Chandra's Incinerator's trigger targets Lab Dragon and resolves",
+   "Rolling Earthquake resolves",
+   "Chandra's Incinerator's new trigger targets The Vision and resolves"
+  ],
+  "expect": [
+   {
+    "what": "Goblin Artillery resolves before Rolling Earthquake: Opp 38, you 37",
+    "rule": "117.7, 608.1"
+   },
+   {
+    "what": "Chandra's Incinerator triggers for the 2 dealt to Opp and puts 2 damage on Lab Dragon, still before Rolling Earthquake",
+    "rule": "603.3, 120.3e"
+   },
+   {
+    "what": "Rolling Earthquake deals 3 to every creature, flying ones too, and each player: Opp 35, you 34",
+    "rule": "608.2f, 120.3a"
+   },
+   {
+    "what": "Lab Dragon (2 + 3) and Goblin Artillery die; Chandra's Incinerator and The Vision survive with 3 damage",
+    "rule": "704.5g, 120.6"
+   },
+   {
+    "what": "The new trigger gets its target after those deaths, so Lab Dragon can't be chosen; it deals 3 to The Vision, 6 in all, which dies",
+    "rule": "704.3, 603.3, 704.5g"
+   }
+  ]
+ },
+ {
+  "id": "R9-168",
+  "status": "ok",
+  "setup": "4 seats. It is Opp's turn, main phase 1. You: 40 life, Manabarbs and Chandra's Incinerator on the battlefield, 2 untapped Mountains, Untimely Malfunction in hand. Opp: 40 life, 3 untapped Mountains, Lab Ox and Lab Dragon, Char in hand. Cara and Dani: nothing relevant.",
+  "play": [
+   "Opp casts Char targeting Chandra's Incinerator, tapping 3 Mountains",
+   "The three Manabarbs triggers resolve one by one; after each, Chandra's Incinerator triggers, you target Lab Ox, and that trigger resolves before the next Manabarbs trigger",
+   "With only Char on the stack you cast Untimely Malfunction with your 2 Mountains, second mode, targeting Char; your two Manabarbs triggers resolve",
+   "Untimely Malfunction resolves: you change Char's target to Opp",
+   "Char resolves"
+  ],
+  "expect": [
+   {
+    "what": "Three separate Manabarbs triggers resolve before Char: Opp 37",
+    "rule": "603.2, 603.3"
+   },
+   {
+    "what": "Each gives a Chandra's Incinerator trigger for 1 damage; Lab Ox dies on the third",
+    "rule": "603.2, 704.5g"
+   },
+   {
+    "what": "Your own two lands cost you 2 life (38) and do not trigger Chandra's Incinerator",
+    "rule": "603.2, 120.3a"
+   },
+   {
+    "what": "Char has a single target, so Untimely Malfunction may target it; you choose the new target only as it resolves, and Opp is legal",
+    "rule": "115.7a, 608.2d"
+   },
+   {
+    "what": "Char, still controlled by Opp, deals 4 and 2 to Opp: Opp 31; Chandra's Incinerator is unharmed",
+    "rule": "608.2c, 109.5"
+   },
+   {
+    "what": "Chandra's Incinerator does not trigger on Char: you do not control that source, and Lab Dragon takes nothing",
+    "rule": "603.2"
+   }
+  ]
+ },
+ {
+  "id": "R9-173",
+  "status": "ok",
+  "setup": "4 seats, turn order You, Opp, Cara, Dani, 40 life each. Your turn, main phase 1. You: 2 untapped Mountains, Cemetery Gatekeeper in hand. Opp: Batterskull attached to its Phyrexian Germ token, 8 lands. Cara's graveyard: Lab Relic and Lab Bear; all other graveyards are empty. Dani: 4 lands, The Vision in hand.",
+  "play": [
+   "You cast Cemetery Gatekeeper; its enters trigger resolves and you exile Lab Relic. End turn",
+   "Opp's turn, main phase 1: Opp activates Batterskull's return ability with 3 lands; it resolves",
+   "Opp casts Batterskull with 5 lands; all triggers resolve, Batterskull resolves, living weapon resolves. End turn",
+   "Cara's turn: nothing. Dani's turn: Dani casts The Vision with 4 lands; everything resolves"
+  ],
+  "expect": [
+   {
+    "what": "The exiled card is chosen as the trigger resolves, from any graveyard, without targeting",
+    "rule": "608.2d, 603.3d"
+   },
+   {
+    "what": "Activating Batterskull is not casting a spell: no damage from Cemetery Gatekeeper",
+    "rule": "602.1, 603.2"
+   },
+   {
+    "what": "With Batterskull in hand the Germ is 0/0, dies and ceases to exist",
+    "rule": "704.5f, 111.7"
+   },
+   {
+    "what": "Casting Batterskull, an artifact, triggers Cemetery Gatekeeper: Opp 38, before Batterskull enters",
+    "rule": "603.2, 603.3"
+   },
+   {
+    "what": "Living weapon makes a new Germ, which ends up 4/4 with vigilance and lifelink",
+    "rule": "702.92a, 613.4c"
+   },
+   {
+    "what": "The Vision is an artifact creature and shares the artifact type: Dani 38",
+    "rule": "603.2"
+   }
+  ]
+ },
+ {
+  "id": "R9-178",
+  "status": "ok",
+  "setup": "2 seats, turn order You, Opp. It is Opp's turn, main phase 1. You: Subcommander T'Pol on the battlefield, 6 untapped Islands, only Sublime Epiphany in hand, library all Islands. Opp: 5 untapped Islands, Lab Dragon and Lab Relic (untapped), Perplexing Test in hand.",
+  "play": [
+   "Opp casts Perplexing Test, second mode (nontoken creatures)",
+   "In response you cast Sublime Epiphany with the third, fourth and fifth modes: return Subcommander T'Pol, copy Subcommander T'Pol, you draw a card",
+   "Sublime Epiphany resolves. The token's enters trigger: second mode, targeting Lab Relic; it resolves",
+   "Perplexing Test resolves"
+  ],
+  "expect": [
+   {
+    "what": "The same Subcommander T'Pol may be the target of both the third and the fourth mode",
+    "rule": "115.3, 700.2d"
+   },
+   {
+    "what": "Modes happen in printed order: T'Pol goes to your hand, then the token is made from T'Pol as it last was on the battlefield, then you draw",
+    "rule": "608.2c, 608.2h"
+   },
+   {
+    "what": "The token is legendary; with the card in your hand the legend rule does not apply",
+    "rule": "707.2, 704.5j"
+   },
+   {
+    "what": "The token's enters trigger happens and resolves before Perplexing Test: Lab Relic is tapped with a stun counter",
+    "rule": "603.3, 608.1, 122.1d"
+   },
+   {
+    "what": "Perplexing Test returns Lab Dragon to Opp's hand and leaves the T'Pol token",
+    "rule": "608.2c, 400.3"
+   },
+   {
+    "what": "You end with 2 cards in hand (Subcommander T'Pol and the card drawn) and the token on the battlefield",
+    "rule": "121.1"
+   }
+  ]
+ },
+ {
+  "id": "R9-183",
+  "status": "ok",
+  "setup": "4 seats, your turn, main phase 1. You: Seven of Nine (your commander) on the battlefield, 2 untapped Swamps, only Resistance Is Futile in hand; your graveyard: Baleful Strix, Midnight Clock, The Vision; library all Islands. Opp: The Vision on the battlefield. Cara's graveyard: Gingerbrute. No other creatures.",
+  "play": [
+   "You try to cast Resistance Is Futile with the first mode on Opp's The Vision",
+   "You cast Resistance Is Futile instead with the second mode, targeting Baleful Strix, with 2 Swamps",
+   "Seven of Nine's trigger resolves, then the spell, then Baleful Strix's trigger"
+  ],
+  "expect": [
+   {
+    "what": "The first mode is refused: The Vision and Seven of Nine are artifact creatures, so it has no legal target",
+    "rule": "700.2a, 601.2c"
+   },
+   {
+    "what": "For the second mode only Baleful Strix is a legal target: Midnight Clock is no creature, The Vision has mana value 4, Gingerbrute is in another player's graveyard",
+    "rule": "601.2c, 202.3, 115.1"
+   },
+   {
+    "what": "Choosing the mode is a dilemma: you draw a card before the spell resolves",
+    "rule": "700.17, 603.3"
+   },
+   {
+    "what": "Baleful Strix enters under your control from the graveyard and its enters trigger draws you a second card",
+    "rule": "603.6a, 400.7"
+   },
+   {
+    "what": "Resistance Is Futile goes to your graveyard; your hand is 2 cards",
+    "rule": "608.2n, 121.1"
+   }
+  ]
+ },
+ {
+  "id": "R9-188",
+  "status": "ok",
+  "setup": "4 seats, your turn, main phase 1. You: Zo-Zu the Punisher on the battlefield, 3 untapped Mountains, Chaos Warp in hand. Cara: 40 life, Lab Ox, a library made only of Mountains. Dani: Lab Kill in hand. Whoever casts a stock Lab spell also has enough untapped lands for it, beyond the lands listed.",
+  "play": [
+   "You cast Chaos Warp targeting Lab Ox; it resolves; the shuffle must leave a Mountain on top of Cara's library",
+   "Zo-Zu's trigger goes on the stack; in response Dani casts Lab Kill on Zo-Zu; it resolves",
+   "Zo-Zu's trigger resolves"
+  ],
+  "expect": [
+   {
+    "what": "Lab Ox is shuffled into Cara's library; Cara shuffles and reveals, not you",
+    "rule": "608.2c, 701.24a"
+   },
+   {
+    "what": "The revealed Mountain is a permanent card: it is put onto the battlefield untapped under Cara's control",
+    "rule": "608.2c, 110.2"
+   },
+   {
+    "what": "That counts as a land entering although nobody played it: Zo-Zu triggers",
+    "rule": "305.4, 603.2"
+   },
+   {
+    "what": "Zo-Zu is dead, but its trigger still deals 2 to the Mountain's controller: Cara 38, you unchanged",
+    "rule": "113.7a, 608.2h"
+   },
+   {
+    "what": "Chaos Warp and Zo-Zu are in your graveyard",
+    "rule": "608.2n, 400.3"
+   }
+  ]
+ },
+ {
+  "id": "R9-193",
+  "status": "ok",
+  "setup": "3 seats, 40 life each, your turn, main phase 1. You: Elim Garak, Simple Tailor and Hullbreaker Horror on the battlefield, 2 untapped Swamps, Mind Stone in hand. Opp: Mystic Remora on the battlefield, a library. Cara: nothing relevant.",
+  "play": [
+   "You cast Mind Stone with both Swamps",
+   "Triggers go on the stack: Hullbreaker Horror's, second mode, targeting Mystic Remora; then Mystic Remora's; then Elim Garak's",
+   "Elim Garak's trigger resolves",
+   "Mystic Remora's trigger resolves: you do not pay {4}, Opp draws",
+   "Hullbreaker Horror's trigger resolves, then Mind Stone resolves"
+  ],
+  "expect": [
+   {
+    "what": "Hullbreaker Horror asks for up to one mode, with its target, as its trigger goes on the stack",
+    "rule": "700.2b, 603.3c"
+   },
+   {
+    "what": "Choosing that mode is a dilemma: Elim Garak triggers, though Mind Stone itself is not modal",
+    "rule": "700.17, 603.2"
+   },
+   {
+    "what": "Elim Garak's trigger is put on the stack last and resolves first: Opp 38, Cara 38, and you gain 2 only once: 42",
+    "rule": "603.3b, 608.2c"
+   },
+   {
+    "what": "Mystic Remora's trigger, above Hullbreaker Horror's by turn order, resolves with Remora still in play; you are asked for {4}, and Opp draws a card",
+    "rule": "603.3b, 118.12a"
+   },
+   {
+    "what": "Mystic Remora then returns to Opp's hand",
+    "rule": "400.3, 608.2c"
+   },
+   {
+    "what": "Mind Stone resolves last, untouched",
+    "rule": "608.1, 608.3a"
+   }
+  ]
+ },
+ {
+  "id": "R9-198",
+  "status": "ok",
+  "setup": "3 seats, turn order You, Opp, Cara. Your turn, main phase 1. You: Hullbreaker Horror and The Caretaker on the battlefield, 2 untapped Islands, Mind Stone in hand. Opp: Lab Dragon. Cara: Lab Ox; the top three cards of Cara's library are Mountain, Mountain, Talrand, Sky Summoner.",
+  "play": [
+   "You cast Mind Stone; Hullbreaker Horror's trigger, second mode, targets Lab Dragon and resolves; Mind Stone resolves",
+   "You go to your end step without attacking: The Caretaker's trigger targets Cara and resolves; you cast Talrand from exile",
+   "Hullbreaker Horror's trigger, second mode, targets Lab Ox and resolves; Talrand resolves",
+   "Opp's turn: Opp does nothing through the end step"
+  ],
+  "expect": [
+   {
+    "what": "Lab Dragon returns to Opp's hand before Mind Stone resolves",
+    "rule": "603.3, 608.1"
+   },
+   {
+    "what": "Choosing Hullbreaker Horror's mode was a dilemma, so The Caretaker triggers at your end step, once",
+    "rule": "700.17, 603.4"
+   },
+   {
+    "what": "Cara exiles Mountain, Mountain and Talrand; you may cast Talrand at once, for no mana, although it is a creature spell in an end step",
+    "rule": "608.2g, 118.9"
+   },
+   {
+    "what": "Casting Talrand triggers Hullbreaker Horror again: Lab Ox goes to Cara's hand before Talrand resolves",
+    "rule": "603.2, 603.3"
+   },
+   {
+    "what": "Talrand enters under your control; the two Mountains stay in exile",
+    "rule": "608.3a, 110.2"
+   },
+   {
+    "what": "At Opp's end step The Caretaker does not trigger: you faced no dilemma that turn",
+    "rule": "603.4, 700.17"
+   }
+  ]
+ },
+ {
+  "id": "R9-203",
+  "status": "ok",
+  "setup": "3 seats, turn order You, Opp, Cara. Your turn begins (untap step). You: 40 life, Descent into Avernus with 2 descent counters, 3 Mountains, Acidic Soil in hand. Opp: 40 life, 5 lands. Cara: 6 life, 2 lands. Nobody has other permanents.",
+  "play": [
+   "Upkeep: Descent into Avernus's trigger resolves",
+   "Draw step: you draw a card and do not use it",
+   "Main phase 1: you cast Acidic Soil by sacrificing 3 Treasures ({2}{R}); it resolves"
+  ],
+  "expect": [
+   {
+    "what": "Descent into Avernus gets 2 more counters, so X is 4: each player creates 4 Treasures",
+    "rule": "608.2c, 608.2h"
+   },
+   {
+    "what": "It deals 4 to each player: you 36, Opp 36, Cara 2",
+    "rule": "608.2f, 120.3a"
+   },
+   {
+    "what": "The Treasures pay for Acidic Soil, your lands stay untapped, 1 Treasure is left",
+    "rule": "111.10a, 605.3b"
+   },
+   {
+    "what": "Acidic Soil counts lands only, not Treasures, for each player their own: 3 to you, 5 to Opp, 2 to Cara",
+    "rule": "608.2h, 120.3a"
+   },
+   {
+    "what": "You 33, Opp 31, Cara 0: Cara loses the game and their permanents leave with them",
+    "rule": "704.5a, 800.4a"
+   }
+  ]
+ },
+ {
+  "id": "R9-208",
+  "status": "ok",
+  "setup": "2 seats, your turn, main phase 1. You: 40 life, 5 Swamps and 4 Islands untapped, only Insatiable Avarice in hand; your library holds Shark Typhoon somewhere and otherwise only Islands. Opp: nothing relevant.",
+  "play": [
+   "You cast Insatiable Avarice with both modes, targeting yourself with the second, tapping the 5 Swamps; it resolves: you search for Shark Typhoon",
+   "You activate Shark Typhoon's cycling from hand with X = 2, tapping the 4 Islands",
+   "Shark Typhoon's trigger resolves, then the cycling ability resolves"
+  ],
+  "expect": [
+   {
+    "what": "With both modes Insatiable Avarice costs {B} + {2} + {B}{B}: 5 mana",
+    "rule": "702.172a, 700.2h"
+   },
+   {
+    "what": "The modes happen in order: Shark Typhoon goes on top after the shuffle, then you draw it with two Islands and lose 3 life (37)",
+    "rule": "608.2c, 701.24a"
+   },
+   {
+    "what": "Cycling with X = 2 costs {2}{1}{U}: 4 mana; Shark Typhoon is discarded as part of the cost",
+    "rule": "702.29a, 107.3a, 601.2h"
+   },
+   {
+    "what": "Shark Typhoon triggers from the graveyard and makes a 2/2 blue Shark with flying",
+    "rule": "702.29c, 701.7a"
+   },
+   {
+    "what": "The Shark is on the battlefield before you draw from cycling; afterwards your hand is 3 Islands",
+    "rule": "603.3, 608.1"
+   },
+   {
+    "what": "Cycling is not casting a spell: exactly one Shark is made",
+    "rule": "702.29a, 603.2"
+   }
+  ]
+ },
+ {
+  "id": "R9-213",
+  "status": "ok",
+  "setup": "2 seats, your turn, main phase 1. You: 40 life, 3 Swamps and 2 Islands untapped, Lab Bear (there since last turn), Archenemy's Charm and You Come to a River in hand. Opp: 40 life, Lab Dragon untapped, 1 untapped Island, Perfected Theory in hand.",
+  "play": [
+   "You cast Archenemy's Charm (3 Swamps), third mode, on Lab Bear; it resolves",
+   "You cast You Come to a River (2 Islands), second mode, on Lab Bear; it resolves",
+   "Lab Bear attacks Opp; Opp may not block",
+   "In the declare blockers step Opp casts Perfected Theory, first mode, on Lab Bear; it resolves",
+   "Combat damage; then the turn ends"
+  ],
+  "expect": [
+   {
+    "what": "After your two spells Lab Bear is 5/4 with lifelink",
+    "rule": "613.4c, 122.1a"
+   },
+   {
+    "what": "Lab Dragon can't be declared as a blocker for it",
+    "rule": "509.1b"
+   },
+   {
+    "what": "Perfected Theory sets only the base to 1/1: with two counters and +1/+0 Lab Bear is 4/3, though Perfected Theory came last",
+    "rule": "613.4b, 613.4c"
+   },
+   {
+    "what": "Combat damage 4: Opp 36, and lifelink: you 44",
+    "rule": "702.15b, 510.2"
+   },
+   {
+    "what": "After cleanup Lab Bear is 4/4 without lifelink: only the counters remain",
+    "rule": "514.2, 122.1a"
+   }
+  ]
+ },
+ {
+  "id": "R9-218",
+  "status": "ok",
+  "setup": "4 seats, turn order You, Opp, Cara, Dani, 40 life each. It is Opp's turn, combat. You: Professor Onyx on the battlefield, 6 untapped Islands, Torrential Gearhulk in hand, Deadly Rollick in the graveyard; your commander Seven of Nine is in the command zone. Opp: Lab Dragon able to attack.",
+  "play": [
+   "Lab Dragon attacks you",
+   "In the declare attackers step you cast Torrential Gearhulk with the 6 Islands; it resolves",
+   "Its enters trigger targets Deadly Rollick and resolves: you cast Deadly Rollick targeting Lab Dragon",
+   "Professor Onyx's trigger resolves, then Deadly Rollick resolves"
+  ],
+  "expect": [
+   {
+    "what": "Torrential Gearhulk has flash and costs {4}{U}{U}: all 6 Islands are tapped",
+    "rule": "702.8a, 601.2f"
+   },
+   {
+    "what": "Casting Torrential Gearhulk, a creature spell, does not trigger Professor Onyx",
+    "rule": "603.2"
+   },
+   {
+    "what": "Deadly Rollick is cast from the graveyard for no mana during the resolution of the trigger, although you control no commander",
+    "rule": "608.2g, 118.9"
+   },
+   {
+    "what": "Professor Onyx triggers once: Opp, Cara and Dani 38 each, you 42, before Deadly Rollick resolves",
+    "rule": "603.3, 608.2c"
+   },
+   {
+    "what": "Lab Dragon is exiled and deals no combat damage",
+    "rule": "506.4, 701.13a"
+   },
+   {
+    "what": "Deadly Rollick is exiled instead of going to your graveyard",
+    "rule": "614.1a, 608.2n"
+   }
+  ]
+ }
+]

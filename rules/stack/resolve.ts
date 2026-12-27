@@ -38,6 +38,7 @@ import { isSpent } from '../state/delayed';
 import { withReturned, type NewItem, type StackEvent, type StackItem, type StackItemKind, type Target, type TriggerContext } from './stack';
 import { memoryFor, type GameEvent, type Triggered } from './triggers';
 import { compare as compareNums, creatureTypes, defIdOf, fitsObject, hasType, lastSize, objInfo, singly, statOf, type ObjInfo } from '../engine/objects';
+import { cameBack, returnsNow } from '../engine/atOnce';
 import { evalAmount, evalCondition, withKnownAmounts } from '../engine/conditions';
 import { searchCandidates } from '../engine/search';
 import { predefinedTokenDef, tokenTypeLine } from '../engine/tokens';
@@ -485,7 +486,7 @@ type QuestionKind =
    * Put these in order (simultaneous triggers, 603.3b): answer with every id, the first one put
    * on the stack first (so it resolves last).
    */
-  | { kind: 'order_items'; seat: SeatId; items: { id: string; label: string; /** Triggers: what each does. */ effects?: Effect[] }[]; text: string; /** Cards going back on top of a library in an order the player chooses (not triggers for the stack): the first ends on top. */ top?: boolean; /** Things done one after another (two creatures explore): the first goes first. */ first?: boolean; /** Permanents that entered at once (not triggers): the last one gets the newest timestamp (613.7m). */ newest?: boolean }
+  | { kind: 'order_items'; seat: SeatId; items: { id: string; label: string; /** Triggers: what each does. */ effects?: Effect[]; /** Triggers: the card each is from, to show it. */ iid?: string }[]; text: string; /** Cards going back on top of a library in an order the player chooses (not triggers for the stack): the first ends on top. */ top?: boolean; /** Things done one after another (two creatures explore): the first goes first. */ first?: boolean; /** Permanents that entered at once (not triggers): the last one gets the newest timestamp (613.7m). */ newest?: boolean }
   /**
    * Divide `total` among `parts` (combat damage, 510.1c-d / 702.19b): answer with one whole number
    * per part, adding up to `total`. A part's `need` is what it takes before the parts marked `past`
@@ -577,7 +578,7 @@ export interface ManaAsk {
 export interface TaxAsk { mana: string; sources: { iid: string; index: number }[]; attackers: string[] }
 
 /** What a payment is for: `pay` = "you may pay. If you do, …" (`words` is what it buys); else `words` is what happens if it isn't paid. `say`: the same for the phone's language, when it is one of the common ones. */
-export interface PayBuys { pay: boolean; words: string; /** The same as data (rules/stack/ask.ts). */ data?: EffectsParam; say?: { do: 'draw' | 'cast' | 'token' | 'countered' | 'sacrificed' | 'lose_life'; n?: number; name?: string; /** Who gets it, when it isn't the payer. */ by?: string } }
+export interface PayBuys { /** "If you do, …; if you don't, …": what comes of not paying, beside what it buys. */ ifNot?: { words: string; data?: EffectsParam }; pay: boolean; words: string; /** The same as data (rules/stack/ask.ts). */ data?: EffectsParam; say?: { do: 'draw' | 'cast' | 'token' | 'countered' | 'sacrificed' | 'lose_life'; n?: number; name?: string; /** Who gets it, when it isn't the payer. */ by?: string } }
 
 /**
  * A limit on the whole choice ("any number of creature cards with total mana value 6 or less", collect evidence 8): the
@@ -692,6 +693,8 @@ export interface ResolveContext {
   drawnThisTurn?: string[];
   /** Why this player can't cast this card, exiled, now (101.2, 601.2c); null when they can. */
   cantCast?: (seat: SeatId, iid: string) => string | null;
+  /** The rule that keeps this player from casting this card from that zone at all (101.2); null when none does. */
+  castBarred?: (seat: SeatId, iid: string, zone: ZoneId) => string | null;
   /** Whether something in play changes life gained or lost (614.1a). */
   lifeReplaced?: () => boolean;
   /**
@@ -705,6 +708,8 @@ export interface ResolveContext {
   millCount?: (seat: SeatId, n: number, now?: { table: TableState; overlay?: RulesOverlay }) => number | null;
   /** "Can't" rules in force (can't be countered, can't be sacrificed, hexproof players, search limits): rules/engine/restrictions.ts. */
   rules?: import('../engine/restrictions').TableRules;
+  /** A spell leaving the stack for the graveyard is exiled instead (702.34a, 712.8a): rules/engine/live.ts. */
+  exiledOffStack?: (item: StackItem) => boolean;
   /** "As this transforms into …, you get an emblem": what the face a permanent is about to turn to says happens as it does. */
   asTransforms?: (iid: string) => Effect[];
   /** Can this player pay this mana cost now (rules/engine/manaSources.ts)? Without it, mana is the player's word. */
@@ -734,6 +739,8 @@ export interface Resolution {
   /** What players must do by hand, in plain language. */
   manual: string[];
   question?: Question;
+  /** With 'needs_answer': the table events up to the question. Not to be applied: they say what everyone has seen by then (701.20a). */
+  soFar?: TableEvent[];
   /** What everyone is told about payments ("Opp paid {2} for Smothering Tithe", "Opp didn't pay …"). */
   notes?: string[];
   /** Damage dealt, for "whenever … deals damage" triggers (applied with `settle`'s extraEvents). */
@@ -938,7 +945,7 @@ const FITS_KEYS = new Set([
   'notSharesCreatureTypeWith', 'saddledThis',
 ]);
 /** Parts that aren't about one object: how many, where, the "or a player" part, limits on the whole choice (asked with the choice). */
-const NOT_PER_OBJECT = new Set(['zone', 'zones', 'milledThisWay', 'notChosenThisWay', 'drawnThisTurn', 'count', 'min', 'orPlayer', 'notThat', 'shareCreatureType', 'totalManaValue', 'singleTarget', 'abilityKind', 'targets', 'countAmount', 'differentNames', 'differentManaValues', 'totalPower', 'differentControllers', 'notPutThereThisWay', 'oneOfEach']);
+const NOT_PER_OBJECT = new Set(['zone', 'zones', 'milledThisWay', 'notChosenThisWay', 'drawnThisTurn', 'count', 'min', 'orPlayer', 'notThat', 'sameController', 'shareCreatureType', 'totalManaValue', 'singleTarget', 'abilityKind', 'targets', 'countAmount', 'differentNames', 'differentManaValues', 'totalPower', 'differentControllers', 'notPutThereThisWay', 'oneOfEach']);
 
 /**
  * Is a chosen target still legal (608.2b)? An object must still be in the
@@ -1011,6 +1018,8 @@ export function spellAsCast(table: TableState, it: StackItem): ObjInfo | null {
   };
 }
 
+/** The parts of a spell target's words that are asked of the stack item itself, not of its card. */
+const SAID_ABOVE = new Set(['quantifier', 'noun', 'controller', 'owner', 'zone', 'types', 'anyTypes', 'notTypes', 'targets', 'abilityKind', 'singleTarget', 'castFrom', 'notCastFrom', 'hasXInCost', 'count', 'orPlayer', 'anyOf', 'is', 'not']);
 /**
  * Does a stack item fit a spell target's words ("target instant or sorcery spell", "target creature
  * spell", "target noncreature spell", "target spell an opponent controls", "activated ability")?
@@ -1051,9 +1060,13 @@ export function stackItemFits(table: TableState, it: StackItem, spec: ObjectSpec
   if (spec.types && !spec.types.every(has)) return false;
   if (spec.anyTypes && !spec.anyTypes.some(has)) return false;
   if (spec.notTypes && spec.notTypes.some(has)) return false;
-  // Its colours and mana value are those of the half or face cast too (709.3b, 712.6e; a face-down spell has none, 708.2a).
-  if (as && (spec.colors?.length || spec.stat?.stat === 'mana_value')) {
-    if (fitsObject({ quantifier: 'a', ...(spec.colors ? { colors: spec.colors } : {}), ...(spec.stat?.stat === 'mana_value' ? { stat: spec.stat } : {}) }, as, { controller, sourceIid: null }) === false) return false;
+  // Everything else its words say of the object (colours, mana value, subtypes, "legendary", …) is of the half or face cast too
+  // (709.3b, 712.6e; a face-down spell has none, 708.2a), by the matcher every permanent goes through: no part is passed over in silence.
+  if (as) {
+    // (The number may be one the table gives: "the number of cards in its controller's graveyard", of who cast this spell, 601.2c.)
+    const amount = (a: Amount) => evalAmount(a, { table, controller, sourceIid: null, ...(charsOf ? { infoOf: charsOf } : {}) });
+    const rest = Object.fromEntries(Object.entries(perObjectParts(spec, 'a').checked).filter(([k]) => !SAID_ABOVE.has(k))) as unknown as ObjectSpec;
+    if (fitsObject({ ...rest, quantifier: 'a' }, as, { controller, sourceIid: null, amount }) === false) return false;
   }
   // Where it was cast from, {X} in its cost (for a spell).
   const from = it.cast?.from ?? 'hand';
@@ -1336,6 +1349,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   const renamed: TableState['cards'] = {};
   /** The tokens a replacement effect added (a doubler), each with the one of this resolution's own that stands for it. */
   let twins: Map<string, string> = new Map();
+  /** A spell this resolution sent back to the hand it was cast from moves no card on the table, but it is no spell any more (601.2a): counted there now. */
+  const offStack = () => {
+    const spells = ctx.overlay?.spells;
+    if (spells?.some((x) => moved[x])) ctx = { ...ctx, overlay: { ...ctx.overlay!, spells: spells.filter((x) => !moved[x]) } };
+  };
   const catchUp = () => {
     const b = nowBoard();
     if (!b) return;
@@ -1357,6 +1375,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     for (const iid of Object.keys(controlNow)) delete controlNow[iid]; // (the characteristics say it now)
     asReallyMoved(was, moves);
     asReallyDrawn(was, moves, b.happened);
+    offStack();
   };
   /** Per player: whether they did what the last "each player …" effect asked (sacrificed, discarded). */
   const didBy: Record<number, boolean> = {};
@@ -1485,7 +1504,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     const drawn = q.drawn ?? names(new Set([...[...drawnNow, ...foundNow].filter((x) => table.cards[x]?.owner === q.seat && (moved[x] === 'hand' || (drawnNow.has(x) && tally.discarded.includes(x)))), ...cameTo('hand', q.seat)]));
     const milled = names(new Set([...milledNow, ...cameTo('graveyard').filter((x) => !drawnNow.has(x) && !tally.discarded.includes(x))]));
     // (608.2c: what was revealed, or exiled face up, on the way: everybody has seen it before this is answered.)
-    const inQuestion = 'among' in q ? new Set(q.among) : null;
+    const inQuestion = 'among' in q ? new Set(q.among) : q.kind === 'dig' ? new Set(q.cards) : q.kind === 'order_items' ? new Set(q.items.map((x) => x.id)) : null;
     const revealed = names(new Set(out.tableEvents.flatMap((ev) => (ev.type === 'reveal' || (ev.type === 'move' && ev.to === 'exile' && !ev.faceDown) ? ev.iids.filter((x) => ev.type === 'reveal' || zoneOf(table, x)?.zone === 'library') : [])).filter((x) => !inQuestion?.has(x))))
       .filter((n) => !drawn.includes(n) && !milled.includes(n) && !q.text.includes(n));
     // The same, by whose card it is ("each player exiles the top card of their library"), with what went from a library into
@@ -1537,6 +1556,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     const env = { last: e.kind, that: chosenOne(e), ...('max' in q && typeof q.max === 'number' && q.max > 1 ? { several: true } : {}), ...(q.seat === me ? {} : { actor: 'who' in e && e.who ? e.who : 'that_player' as Who, you: seatName(me) }) };
     // ("If you do, when you do, …": once.)
     const words = effectsWords(later, env).replace(/\bif you do, when you do,/g, 'when you do,');
+    if (!words) watch.unsaid?.(q, later);
     if (!words || q.text.includes(words)) return q;
     return { ...q, text: `${q.text.replace(/\.$/, '')}${/[?!]$/.test(q.text) ? '' : '.'} Then: ${words}.`, ask: q.ask ? askKey(/[?!]$/.test(q.text) ? 'thenAfter' : 'thenAlso', { ask: { said: [q.ask], sep: '' }, do: doing(later, env, undefined, words) }) : undefined };
   };
@@ -1554,7 +1574,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (!ctx.answers) return undefined;
     const q = inPickOrder(given);
     if (asked < ctx.answers.length) { const a = ctx.answers[asked++]; tell(q, a); return a; }
-    throw new NeedsAnswer(following(known(named(q))));
+    const said = following(known(named(q)));
+    // What the others read of a choice about cards they can't see: dressed the same way, from words that don't depend on those cards.
+    if (q.quiet) { const { quiet, ...plain } = q, told = following(known(named({ ...plain, text: quiet.text, ask: quiet.ask } as Question))); throw new NeedsAnswer({ ...said, quiet: { text: told.text, ...(told.ask ? { ask: told.ask } : {}) } } as Question); }
+    throw new NeedsAnswer(said);
   };
 
   /**
@@ -1565,7 +1588,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   const readsLibrary = (e: Effect): boolean => READS_LIBRARY.has(e.kind)
     || ((e.kind === 'reveal' || e.kind === 'look_at') && (e.what === 'top_of_library' || (typeof e.what === 'object' && e.what.zone === 'library')))
     || ((e.kind === 'move' || e.kind === 'exile' || e.kind === 'cast_free') && ((e as { from?: string }).from === 'library' || (e as { what?: ObjectSpec }).what?.zone === 'library'));
-  const shuffleNow = () => {
+  const shuffleNow = (last = false) => {
     if (!ctx.shuffle || !ctx.answers) return;
     for (const seat of new Set((out.shuffles ?? []).map((x) => x.seat))) {
       // 903.9b: whether a commander goes there at all is settled before that library is shuffled.
@@ -1615,7 +1638,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       // "Then shuffle and put that card on top": it is on top for what comes next ("draw three cards").
       const tops = (out.shuffles ?? []).flatMap((x) => (x.seat === seat ? x.thenTop ?? [] : [])).filter((x) => library[seat].includes(x));
       if (tops.length) order = [...tops, ...order.filter((x) => !tops.includes(x))];
-      out.tableEvents.push({ type: 'shuffle', seat, order: [...order] });
+      // (Told as it is done, card by card: shuffled in, then put on top. In the middle of a resolution it keeps its place in the
+      // order instead: moved, it would be a new object to what comes next, 400.7.)
+      const apart = last && tops.length > 0 && tops.length < order.length;
+      out.tableEvents.push({ type: 'shuffle', seat, order: apart ? [...order.slice(tops.length), ...tops] : [...order] });
+      if (apart) out.tableEvents.push({ type: 'move', seat, iids: tops, to: 'library', where: 'top' });
       library[seat] = [...order];
       out.shuffles = (out.shuffles ?? []).filter((x) => x.seat !== seat);
     }
@@ -2206,12 +2233,17 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   };
   const zoneNow = (iid: string): string | undefined => moved[iid] ?? zoneOf(table, iid)?.zone;
   /**
+   * 601.2a, 608.2c: the cards that are spells on the stack at this point of the resolution (they wait in the zone they were cast
+   * from), this one included, without those this resolution already countered, exiled or returned. The one place that says so.
+   */
+  const onStackCards = (): Set<string> => new Set([item, ...(ctx.stackItems ?? [])].flatMap((it) => (it.kind === 'spell' && !it.copy && it.source.iid && !moved[it.source.iid] ? [it.source.iid] : [])));
+  /**
    * The cards really in a player's hand, graveyard, exile or command zone at this point of the resolution (608.2c):
    * without the cards of spells on the stack, this one included (601.2a: they wait in the zone they were cast from),
    * with the ones this item itself put there (still elsewhere on the table until its events are applied).
    */
   const cardsIn = (seat: SeatId, zone: 'hand' | 'graveyard' | 'exile' | 'command'): string[] => {
-    const spells = new Set([...(item.kind === 'spell' && item.source.iid ? [item.source.iid] : []), ...(ctx.stackItems ?? []).flatMap((it) => (it.kind === 'spell' && !it.copy && it.source.iid ? [it.source.iid] : []))].filter((x) => !moved[x]));
+    const spells = onStackCards();
     const there = zonesOf(seat)[zone] ?? [];
     return [...there.filter((x) => zoneNow(x) === zone && !spells.has(x) && !preparedHost(table.cards[x])) /* 723.3c: a copy is no card, 108.2 */, ...Object.entries(moved).flatMap(([x, z]) => (z === zone && table.cards[x]?.owner === seat && !table.cards[x].isToken && !there.includes(x) ? [x] : []))];
   };
@@ -2413,11 +2445,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       return whose && !whose.length ? [] : null;
     }
     // (601.2a: a spell's card waits in the zone it was cast from while it is on the stack — this one too: it isn't there.)
-    const spellCards = zone === 'battlefield' || zone === 'library' ? null : new Set([...(item.kind === 'spell' && item.source.iid && !moved[item.source.iid] ? [item.source.iid] : []), ...(ctx.stackItems ?? []).flatMap((it) => (it.kind === 'spell' && !it.copy && it.source.iid && !moved[it.source.iid] ? [it.source.iid] : []))]);
+    const spellCards = zone === 'battlefield' || zone === 'library' ? null : onStackCards();
     // "That weren't put there this way": not the cards this resolution itself moved into that zone.
     // "From your hand and/or graveyard": one choice, one count, over both zones; what isn't chosen from the hand stays hidden.
     if (spec.zones?.length) {
-      const waiting = new Set([...(item.kind === 'spell' && item.source.iid && !moved[item.source.iid] ? [item.source.iid] : []), ...(ctx.stackItems ?? []).flatMap((it) => (it.kind === 'spell' && !it.copy && it.source.iid && !moved[it.source.iid] ? [it.source.iid] : []))]);
+      const waiting = onStackCards();
       const all = spec.zones.flatMap((z) => [...table.players.flatMap((p) => p.zones[z as ZoneId] ?? []).filter((x) => zoneNow(x) === z), ...Object.keys(moved).filter((x) => moved[x] === z && zoneOf(table, x)?.zone !== z)]);
       const among = [...new Set(all)].filter((x) => !waiting.has(x) && fits(x, spec, chooser));
       const n = spec.countAmount !== undefined ? amount(spec.countAmount) : spec.count === 'X' ? amount('X') : spec.quantifier === 'any_number' ? among.length : spec.count ?? 1;
@@ -2850,7 +2882,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   /** The table for counting hands: a spell's card waits in its owner's hand while it's on the stack (this one too), but isn't in it (601.2a). */
   const handsOnly = (t: TableState, asks: unknown): TableState => {
     if (!/"cards_in_hand"|"zone":"hand"/.test(JSON.stringify(asks))) return t;
-    const spells = new Set([item, ...(ctx.stackItems ?? [])].flatMap((it) => (it.kind === 'spell' && it.source.iid ? [it.source.iid] : [])));
+    const spells = onStackCards();
     if (!t.players.some((p) => p.zones.hand.some((x) => spells.has(x)))) return t;
     return { ...t, players: t.players.map((p) => ({ ...p, zones: { ...p.zones, hand: p.zones.hand.filter((x) => !spells.has(x)) } })) };
   };
@@ -3030,9 +3062,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     // (601.2a: a spell's own card waits where it was cast from; 608.2c: the cards this item just drew are there to discard.)
     if (c.kind === 'discard' || c.kind === 'reveal' || (c.kind === 'exile' && spec?.zone && spec.zone !== 'battlefield')) {
       const zone = c.kind === 'exile' ? spec!.zone as ZoneId : 'hand';
-      const onStackCards = new Set([item.source.iid, ...(ctx.stackItems ?? []).flatMap((it) => (it.kind === 'spell' && it.source.iid ? [it.source.iid] : []))]);
+      const waiting = onStackCards().add(item.source.iid ?? '');
       const came = Object.entries(moved).filter(([iid, z]) => z === zone && table.cards[iid]?.owner === seat && !zonesOf(seat)[zone].includes(iid)).map(([iid]) => iid);
-      return { among: [...zonesOf(seat)[zone].filter((x) => zoneNow(x) === zone && !onStackCards.has(x)), ...came].filter((x) => !spec || fits(x, { ...spec, quantifier: 'a', controller: undefined, zone }, seat)), n };
+      return { among: [...zonesOf(seat)[zone].filter((x) => zoneNow(x) === zone && !waiting.has(x)), ...came].filter((x) => !spec || fits(x, { ...spec, quantifier: 'a', controller: undefined, zone }, seat)), n };
     }
     const field = table.players.flatMap((p) => p.zones.battlefield).filter((x) => zoneNow(x) === 'battlefield' && controllerNow(x) === seat
       && !(spec!.quantifier === 'another' && x === item.source.iid)
@@ -3125,7 +3157,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       }
     }
   };
-  const say = (line: string) => (out.notes ??= []).push(line);
+  const say = (line: string): void => { (out.notes ??= []).push(line); };
   /**
    * What of these can be sacrificed for this item (101.2: "can't be sacrificed", "opponents can't cause you to sacrifice", also when
    * the player would choose to). When that is what leaves fewer than are needed, it is said, with what stops it: the choice isn't
@@ -3253,6 +3285,24 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     ctx.answers[asked++] = fact;
     return settled(fact);
   };
+  /**
+   * The cards of these a player may be offered to cast now (101.2: not one a rule keeps them from casting), with the reason said
+   * for the ones left out. One without a legal target stays in: a spell cast before it can bring one (608.2g), and the question says so.
+   * `land`: it may be played as a land instead. `owner`: each is cast by its owner. A card the others can't see stays in too:
+   * leaving it out would tell them of it, and the reason is beside it in the question only its player reads.
+   */
+  const offered = (seat: SeatId, cards: string[], zone: ZoneId, land = false, owner = false): string[] => {
+    const why = new Map<string, string[]>();
+    const kept = cards.filter((x) => {
+      if (zone === 'hand' || zone === 'library' || table.cards[x].faceDown) return true;
+      if (land && landForms(table.defs[defIdOf(table.cards[x])]).length) return true;
+      const no = ctx.castBarred?.(owner ? table.cards[x].owner : seat, x, zone);
+      if (no) why.set(no, [...(why.get(no) ?? []), publicName(table, x, 'a card')]);
+      return !no;
+    });
+    for (const [no, names] of why) say(`${[...new Set(names)].join(', ')} can't be cast now: ${no}`);
+    return kept;
+  };
   /** One of the common outcomes, for the phone to say in its own language. */
   const sayOf = (effects: Effect[], payer: SeatId): PayBuys['say'] | undefined => {
     if (effects.length !== 1) return undefined;
@@ -3295,6 +3345,20 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   const nextStep = () => { const before = [...out.tableEvents, ...(out.gameEvents ?? []), ...out.overlayEvents]; if (before.length) mark(before, STEP, step++); };
   /** Inside an "if …" part: an effect before this one in it had a target of its own (it is in this slot). */
   let afterOwnTarget = false;
+  /** 610.3: what was exiled until something leaves that just left comes back now, before the next instruction. True when something did. */
+  const backAtOnce = (): boolean => {
+    let any = false;
+    for (const dl of returnsNow(ctx.overlay?.delayed, caughtUp?.happened ?? [])) {
+      const back = cameBack(dl, table);
+      // (610.3d: all of them together.)
+      if (back.events.length && !any) nextStep();
+      out.overlayEvents.push({ type: 'delayed_remove', id: dl.id });
+      out.tableEvents.push(...back.events);
+      back.notes.forEach(say);
+      any = true;
+    }
+    return any;
+  };
   const run = (effects: Effect[], top: boolean, of?: Effect) => {
     const frame: Frame = { effects, at: 0, ...(of ? { of } : {}) };
     frames.push(frame);
@@ -3309,7 +3373,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     const saved = parent;
     if (top) parent = i;
     // ("… Put both onto the battlefield": one event with the part before it, so it meets the same board.)
-    if (!('together' in e && e.together)) catchUp();
+    if (!('together' in e && e.together)) { catchUp(); if (backAtOnce()) catchUp(); }
     // 603.2c, 608.2c: another instruction is another event: the record says so, the next chosen mode begins (700.2), or
     // it does something else than what this event did so far. ("For each …" is judged as a whole, 608.2f.)
     const modeNext = top && !!item.modeStarts?.includes(i);
@@ -3896,6 +3960,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
               // (The table log shows no move then: said, so everyone sees the spell went back.)
               else say(`${it.source.name} leaves the stack and returns to ${seatName(table.cards[card].owner)}'s hand`);
               moved[card] = to;
+              offStack();
               if (to === 'exile' && !exiledNow.includes(card)) exiledNow.push(card);
               lastAffected = [card];
             }
@@ -4135,6 +4200,13 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           // A countered ability (701.5): its source, for "that permanent" after it.
           const gone = ctx.stackItems?.find((x) => x.id === t.stackId);
           if (gone && gone.kind !== 'spell' && gone.source.iid && zoneNow(gone.source.iid) === 'battlefield') counteredSources = [...counteredSources, gone.source.iid];
+          // 701.6a, 608.2c: the countered spell's card goes to its owner's graveyard now, before the instructions after this one (a
+          // card drawn, a creature returned from that graveyard). A copy just ceases to exist (707.10a).
+          const card = gone?.kind === 'spell' && !gone.copy ? gone.source.iid : null, to: ZoneId = gone && ctx.exiledOffStack?.(gone) ? 'exile' : 'graveyard';
+          if (card && table.cards[card] && zoneNow(card) !== to && zoneNow(card) !== 'battlefield') {
+            out.tableEvents.push({ type: 'move', seat: table.cards[card].owner, iids: [card], to, resolved: true });
+            moved[card] = to;
+          }
         }
         return;
       }
@@ -4635,11 +4707,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           const what = buys.length ? effectsFor(buys, payer[0], e.who, itWords) : '';
           const words = costSentence(first.costs, amount);
           // (A payment that buys nothing but avoids something, "if you don't, …": that is what the question says.)
-          const without = !what && e.ifNot?.length ? effectsFor(e.ifNot, payer[0], e.who, itWords) : '';
+          const without = e.ifNot?.length ? effectsFor(e.ifNot, payer[0], e.who, itWords) : '';
           const say = sayOf(what ? buys : e.ifNot ?? [], payer[0]);
-          const stakes: PayBuys | undefined = what || without ? { pay: !!what, words: what || without, data: what ? buysData(buys, payer[0], e.who, what, itName) : buysData(e.ifNot ?? [], payer[0], e.who, without, itName), ...(say ? { say } : {}) } : undefined;
+          const stakes: PayBuys | undefined = what || without ? { pay: !!what, words: what || without, data: what ? buysData(buys, payer[0], e.who, what, itName) : buysData(e.ifNot ?? [], payer[0], e.who, without, itName), ...(say ? { say } : {}), ...(what && without ? { ifNot: { words: without, data: buysData(e.ifNot!, payer[0], e.who, without, itName) } } : {}) } : undefined;
           const paid = payment(payer[0], first.costs, { costs: words.replace(/^pay /, ''), ...(stakes ? { buys: stakes } : {}), text: `${seatName(payer[0])}: ${srcName} — ${words}${what ? ` to ${what}` : ''}?${without ? ` If not: ${without}` : ''}${once ? ' (only once each turn)' : ''}`,
-            ask: askKey(what ? 'payTo' : without ? 'payElse' : 'may', { [what || without ? 'cost' : 'do']: costsParam(words, first.costs, amount), ...(what ? { to: stakes!.data! } : {}), ...(without ? { else: stakes!.data! } : {}), more: { said: once ? [askKey('onceEachTurn')] : [] } }, { src: srcName }) });
+            ask: askKey(what ? 'payTo' : without ? 'payElse' : 'may', { [what || without ? 'cost' : 'do']: costsParam(words, first.costs, amount), ...(what ? { to: stakes!.data! } : {}), ...(without && !what ? { else: stakes!.data! } : {}), more: { said: [...(what && without ? [askKey('ifNot', { do: stakes!.ifNot!.data! })] : []), ...(once ? [askKey('onceEachTurn')] : [])] } }, { src: srcName }) });
           if (paid === undefined) return manual(`${seatName(who[0])} may ${words}${what ? `: ${what}` : ''}`);
           tally.did = paid;
           if (!paid) { ifNot(e, i); return; }
@@ -4845,6 +4917,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const seat = who[0];
         const cards = library[seat].slice(0, n);
         if (!cards.length) return;
+        // (Everyone sees them before anything is chosen, 701.20a.)
+        if (e.reveal) out.tableEvents.push({ type: 'reveal', seat, iids: cards });
         // "Reveal the top X cards. You may cast a spell with mana value X or less from among them without paying
         // its mana cost. Put the rest on the bottom" (Sunbird's Invocation): the free cast is chosen from the revealed
         // cards themselves, in this same question, before the rest go away (608.2c); it is cast from the library.
@@ -4862,7 +4936,6 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           const q = ask({ kind: 'dig', seat, cards, fit: castable, min: castOne.optional === false && castable.length ? 1 : 0, max: castable.length ? 1 : 0, to: 'cast', rest: e.rest, reveal: !!e.reveal, text: `${seatName(seat)}: ${srcName} — ${castable.length ? `cast one of these${limit !== null ? ` (mana value ${limit} or less)` : ''} without paying its mana cost?` : 'nothing here can be cast'} The rest go ${e.rest.replace(/_/g, ' ')}.`, ask: askKey(!castable.length ? 'castFromNone' : limit !== null ? 'castFromTheseMax' : 'castFromThese', { x: limit ?? 0, rest: word(`rest_${e.rest}`) }, { src: srcName }), casts: Object.fromEntries(castable.map((x) => [x, 'library'])) });
           if (q === undefined) return manual(`reveal the top ${cards.length}; you may cast one${limit !== null ? ` with mana value ${limit} or less` : ''} without paying its mana cost; the rest ${e.rest.replace(/_/g, ' ')}`);
           const chosen = (q as { top: string[] }).top.find((x) => castable.includes(x));
-          if (e.reveal) out.tableEvents.push({ type: 'reveal', seat, iids: cards });
           // (In the order the player gave for them, 401.4.)
           const away = (q as { away?: string[] }).away ?? [], left = cards.filter((x) => x !== chosen);
           const rest = e.rest === 'stay' || e.rest === 'top_any_order' ? left : [...away.filter((x) => left.includes(x)), ...left.filter((x) => !away.includes(x))];
@@ -4893,13 +4966,23 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         // Nothing to take and the rest go where their order doesn't matter (the hand, a graveyard, exile): no question
         // with nothing to choose (Risen Reef with a nonland on top); what happened is said, without naming the cards.
         const plain = e.take && max === 0 && (e.rest === 'hand' || e.rest === 'graveyard' || e.rest === 'exile');
-        if (plain) out.manual.push(`${item.source.name}: ${seatName(seat)} looked at the top ${cards.length === 1 ? 'card' : `${cards.length} cards`}; nothing there could be put ${e.take!.to === 'battlefield' ? 'onto the battlefield' : `into ${String(e.take!.to).replace(/_/g, ' ')}`}, so ${cards.length === 1 ? 'it goes' : 'they go'} to ${e.rest === 'hand' ? 'their hand' : e.rest === 'graveyard' ? 'the graveyard' : 'exile'}`);
         const digSpec = (what: ObjectSpec) => { const w = { ...what, quantifier: 'a' as const, zone: undefined }; const v = w.stat && typeof w.stat.value !== 'number' ? amount_(w.stat.value) : null; const spec = v !== null && w.stat ? { ...w, stat: { ...w.stat, value: v } } : knownAmounts(w); return { en: specWords(spec), spec }; };
         // How what is taken arrives, when that isn't plainly face up and untapped.
-        const how = e.take && max > 0 && e.take.to === 'battlefield' ? (e.take.faceDown ? (e.take.as === 'cloak' ? 'digCloak' : 'digFaceDown') : e.take.tapped ? 'digTapped' : '') : '';
+        const how = e.take && e.take.to === 'battlefield' ? (e.take.faceDown ? (e.take.as === 'cloak' ? 'digCloak' : 'digFaceDown') : e.take.tapped ? 'digTapped' : '') : '';
         const HOW: Record<string, string> = { digCloak: 'put onto the battlefield face down as a 2/2 creature with ward {2}', digFaceDown: 'put onto the battlefield face down as a 2/2 creature', digTapped: 'put onto the battlefield tapped' };
-        const a = seenAll || plain ? { top: [], away: cards } : ask({ kind: 'dig', seat, cards, fit: onlyLook ? [] : pool, min, max, to: e.take?.to ?? 'none', rest: e.rest, reveal: !!e.reveal, text: `${seatName(seat)}: ${onlyLook ? `${srcName} — look at the top ${cards.length} card${cards.length === 1 ? '' : 's'} of your library (nothing is taken now; they stay in this order)` : `look at the top ${cards.length}${e.take ? (max === 0 ? ' (none of them can be taken)' : `, take ${min === max ? max : `up to ${max}`}`) : ''}${e.take?.what && max > 0 ? ` (${digSpec(e.take.what).en})` : ''}`}${e.take?.oneOfEach && e.take.what?.anyTypes ? ` (at most one ${e.take.what.anyTypes.join(' and one ')})` : ''}${how ? `, ${HOW[how]}` : ''}`, ask: onlyLook ? askKey('lookTop', { n: cards.length }, { src: srcName }) : e.take?.oneOfEach ? undefined
-          : ((q: Ask) => (how ? askKey('withHow', { ask: { said: [q], sep: '' }, how: word(how) }) : q))(askKey(!e.take ? 'digLook' : max === 0 ? 'digNone' : min === max ? 'digTake' : 'digUpTo', { x: cards.length, max, kind: { said: e.take?.what && max > 0 ? [askKey('kindOf', { what: digSpec(e.take.what) })] : [] } })) });
+        // 401.2: the words for a number to take. The others read them with the numbers printed, not those the cards allow: "none of
+        // them can be taken" would tell what they are.
+        const digWords = (least: number, most: number, of: number): { text: string; ask: Ask | undefined } => ({
+          text: `${seatName(seat)}: ${onlyLook ? `${srcName} — look at the top ${of} card${of === 1 ? '' : 's'} of your library (nothing is taken now; they stay in this order)` : `look at the top ${of}${e.take ? (most === 0 ? ' (none of them can be taken)' : `, take ${least === most ? most : `up to ${most}`}`) : ''}${e.take?.what && most > 0 ? ` (${digSpec(e.take.what).en})` : ''}`}${e.take?.oneOfEach && e.take.what?.anyTypes ? ` (at most one ${e.take.what.anyTypes.join(' and one ')})` : ''}${most > 0 && how ? `, ${HOW[how]}` : ''}`,
+          ask: onlyLook ? askKey('lookTop', { n: of }, { src: srcName }) : e.take?.oneOfEach ? undefined
+            : ((q: Ask) => (most > 0 && how ? askKey('withHow', { ask: { said: [q], sep: '' }, how: word(how) }) : q))(askKey(!e.take ? 'digLook' : most === 0 ? 'digNone' : least === most ? 'digTake' : 'digUpTo', { x: of, max: most, kind: { said: e.take?.what && most > 0 ? [askKey('kindOf', { what: digSpec(e.take.what) })] : [] } })),
+        });
+        const most = !e.take ? 0 : e.take.upTo === 'any' ? cards.length : Math.min(e.take.upTo, cards.length);
+        const least = !e.take ? 0 : e.take.all || e.take.exactly ? most : e.take.optional || e.take.upTo === 'any' ? 0 : Math.min(1, most);
+        const a = seenAll || plain ? { top: [], away: cards } : ask({ kind: 'dig', seat, cards, fit: onlyLook ? [] : pool, min, max, to: e.take?.to ?? 'none', rest: e.rest, reveal: !!e.reveal, ...digWords(min, max, cards.length), ...(e.take && !e.reveal ? { quiet: digWords(least, most, cards.length) } : {}) } as Question);
+        // Nothing taken, and the rest went to the hand, the graveyard or exile: the same words whether nothing could be or nothing was.
+        const tookNone = !!e.take && (!e.reveal || plain) && (e.rest === 'hand' || e.rest === 'graveyard' || e.rest === 'exile') && !!a && typeof a === 'object' && 'top' in a && !(a as { top: string[] }).top.length;
+        if (tookNone) out.manual.push(`${item.source.name}: ${seatName(seat)} looked at the top ${cards.length === 1 ? 'card' : `${cards.length} cards`} and put nothing ${e.take!.to === 'battlefield' ? 'onto the battlefield' : `into ${String(e.take!.to).replace(/_/g, ' ')}`}: ${cards.length === 1 ? 'it goes' : 'they go'} to ${e.rest === 'hand' ? 'their hand' : e.rest === 'graveyard' ? 'the graveyard' : 'exile'}`);
         if (a !== undefined) for (const x of cards) lookedAt.add(x);
         if (onlyLook && a !== undefined) { library[seat] = [...cards, ...library[seat].filter((x) => !cards.includes(x))]; return; }
         if (a === undefined) return manual(`look at the top ${n}: ${e.take ? `take up to ${e.take.upTo} to ${e.take.to}, ` : ''}the rest ${e.rest.replace(/_/g, ' ')}`);
@@ -4916,7 +4999,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           const o = ask({ kind: 'order_items', seat, items: restOrder.map((x) => ({ id: x, label: called(x, 'a card') })), top: true, text: `${seatName(seat)}: ${srcName} — put them back on top in which order? (the first ends on top)`, ask: askKey('orderTop', { card: srcName }) });
           if (Array.isArray(o)) restOrder = [...(o as string[]).filter((x) => restOrder.includes(x)), ...restOrder.filter((x) => !(o as string[]).includes(x))];
         }
-        const shown = e.reveal ? cards : e.take?.reveal ? taken : [];
+        const shown = !e.reveal && e.take?.reveal ? taken : [];
         if (shown.length) out.tableEvents.push({ type: 'reveal', seat, iids: shown });
         if (taken.length && e.take) {
           const to = e.take.to === 'library_top' ? 'library' : e.take.to;
@@ -5107,7 +5190,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           : [];
         if (held.length) {
           // 608.2g: several spells cast while this resolves are cast in the order their player likes: one question, picked in that order.
-          const spells = held.filter((x) => e.mode === 'play' || !onlyLand(table, x));
+          const spells = offered(seat, held.filter((x) => e.mode === 'play' || !onlyLand(table, x)), 'exile', e.mode === 'play', e.who === 'its_owner');
           if (e.who !== 'its_owner' && spells.length > 1) {
             const max = e.what.quantifier === 'a' ? 1 : spells.length;
             const a = ask({ kind: 'choose_objects', seat, among: spells, min: e.optional === false ? max : 0, max, ...(max > 1 ? { inOrder: true as const } : {}), text: `${seatName(seat)}: ${srcName} — cast ${max === 1 ? 'one' : 'any'} of them now without paying?${max > 1 ? ' (the first one you pick is cast first)' : ''}`, ask: askKey(max === 1 ? 'castOfOneFree' : 'castOfAnyFree', undefined, { src: srcName }), casts: Object.fromEntries(spells.map((x) => [x, 'exile'])) });
@@ -5131,6 +5214,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             const caster = e.who === 'its_owner' ? table.cards[card].owner : seat;
             const o = objInfo(table, card);
             if (o && onlyLand(table, card) && e.mode !== 'play') continue;
+            if (!spells.includes(card)) continue;
             const a = e.optional === false ? true : ask({ kind: 'may', seat: caster, text: `${seatName(caster)}: cast ${o?.name || 'the exiled card'} without paying its mana cost?`, ask: askKey('castFree', { card: o?.name || word('exiledCard') }), casts: { [card]: 'exile' } });
             if (a === undefined) { manual(`${seatName(caster)} may cast ${o?.name || 'the exiled card'} without paying its mana cost`); continue; }
             if (a) (out.casts ??= []).push({ seat: caster, iid: card, info: { free: true, from: 'exile' } });
@@ -5140,6 +5224,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         // (Rebound's delayed trigger, 702.88a: "cast this card from exile": the card itself, by the trigger's "it".)
         const thatExiled = zone === 'exile' && e.what.quantifier === 'that' && !e.what.exiledWith && !hiddenCard && !!context.iid && table.cards[context.iid] && zoneNow(context.iid) === 'exile' ? context.iid : undefined;
         if (thatExiled) {
+          if (e.optional !== false && !offered(seat, [thatExiled], 'exile').length) return;
           const o = objInfo(table, thatExiled);
           const a = e.optional === false ? true : ask({ kind: 'may', seat, text: `${seatName(seat)}: ${srcName} — cast ${o?.name || 'that card'} from exile without paying its mana cost?`, ask: askKey('castExileFree', { card: o?.name || word('thatCard') }, { src: srcName }), casts: { [thatExiled]: 'exile' } });
           if (a === undefined) return manual(`${seatName(seat)} may cast ${o?.name || 'that card'} from exile without paying its mana cost`);
@@ -5205,6 +5290,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           void _s;
           const ks = castAs(table, card, (t) => !!fitsSpec(t, card, { ...asked, quantifier: 'a', zone: at as Zone, noun: undefined, controller: undefined, owner: undefined }, seat, zoneNow), st && limit !== null ? (v) => compareNums(v, st.op, limit) : undefined);
           if (!ks.length && !(e.mode === 'play' && landForms(table.defs[defIdOf(table.cards[card])]).length)) return;
+          if (e.optional !== false && !offered(seat, [card], at as ZoneId, e.mode === 'play').length) return;
           const a = e.optional === false ? true : ask({ kind: 'may', seat, text: `${seatName(seat)}: ${srcName} — ${e.mode === 'play' ? 'play' : 'cast'} ${o?.name || 'that card'} without paying its mana cost?`, ask: askKey(e.mode === 'play' ? 'playFree' : 'castFree', { card: o?.name || word('thatCard') }, { src: srcName }), ...(o && /\bland\b/i.test(o.typeLine.split(' — ')[0]) ? {} : { casts: { [card]: at } }) });
           if (a === undefined) return manual(`${seatName(seat)} may ${e.mode === 'play' ? 'play' : 'cast'} ${o?.name || 'that card'} without paying its mana cost`);
           if (!a) return;
@@ -5218,13 +5304,13 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const asParts: Record<string, (0 | 1)[]> = {};
         // "Cast target instant or sorcery card from a graveyard …": the card it targeted, whoever's graveyard it is in; "a card from a graveyard": any of them.
         const from = aimed ?? (zone === 'graveyard' ? table.players.flatMap((p) => p.zones.graveyard) : table.players[seat]?.zones[zone] ?? []);
-        const pool = [...from, ...cameToHand].filter((iid) => zoneNow(iid) === zone).filter((iid) => {
+        const pool = offered(seat, [...from, ...cameToHand].filter((iid) => zoneNow(iid) === zone).filter((iid) => {
           // 601.2a, 608.2n: a spell on the stack (this one, while it resolves) isn't a card in the hand.
-          if (iid === item.source.iid || (ctx.stackItems ?? []).some((it) => it.kind === 'spell' && it.source.iid === iid)) return false;
+          if (iid === item.source.iid || onStackCards().has(iid)) return false;
           if (!objInfo(table, iid)) return false;
           asParts[iid] = castAs(table, iid, (t) => !!fitsSpec(t, iid, { ...e.what, zone, stat: undefined, quantifier: 'a', noun: undefined }, seat, zoneNow), st && limit !== null ? (v) => compareNums(v, st.op, limit) : undefined);
           return asParts[iid].length > 0;
-        });
+        }), zone as ZoneId);
         if (!pool.length) return;
         const a = ask({ kind: 'choose_objects', seat, among: pool, min: 0, max: 1, text: `${seatName(seat)}: cast one of these without paying its mana cost?`, ask: askKey('castOneFree'), casts: Object.fromEntries(pool.map((x) => [x, zone])) });
         if (a === undefined) return manual(`cast ${describeSpec(e.what)} without paying its mana cost`);
@@ -5847,6 +5933,25 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         (out.gameEvents ??= []).push({ kind: 'level', obj: objInfo(table, src)!, level: e.to });
         return;
       }
+      case 'trade_blocks': {
+        // 509.1b, 506.4: each leaves combat and then blocks what the other was blocking, if each could block all of that now.
+        // The attackers never stop being blocked; a creature that was out of combat for that moment does start to block (509.3a).
+        const combat = combatNow ?? ctx.overlay?.combat, two = objects(e.what, i);
+        if (two === null) return manual(effectWords(e));
+        if (!combat || two.length < 2 || two.some((x) => !combat.blockers[x])) return say(`${srcName}: the two creatures aren't both blocking any more, so nothing changes`);
+        const [a, b] = two, held = (x: string) => combat.blockers[x].filter((at) => combat.attackers.some((y) => y.iid === at));
+        const why = ctx.rules?.cantBlockAll?.(a, held(b)) ?? ctx.rules?.cantBlockAll?.(b, held(a)) ?? null;
+        if (why) return say(`${srcName}: nothing changes. ${why}`);
+        const now = { [a]: held(b), [b]: held(a) }, { [a]: _a, [b]: _b, ...rest } = combat.blockers;
+        const blockers = { ...rest, ...Object.fromEntries(Object.entries(now).filter(([, l]) => l.length)) };
+        combatNow = { ...combat, blockers, attackers: combat.attackers.map((at) => ({ ...at, blockedBy: [...at.blockedBy.filter((x) => x !== a && x !== b), ...[a, b].filter((x) => now[x].includes(at.iid))] })) };
+        out.overlayEvents.push({ type: 'combat', combat: combatNow });
+        for (const x of [a, b]) {
+          now[x].forEach((at, k) => { const obj = charsNow(x), attacker = charsNow(at); if (obj && attacker) (out.gameEvents ??= []).push({ kind: 'blocks', obj, attacker, ...(k ? { first: false } : {}) }); });
+          (out.notes ??= []).push(now[x].length ? `${called(x)} now blocks ${now[x].map((at) => called(at)).join(', ')}` : `${called(x)} no longer blocks anything`);
+        }
+        return;
+      }
       case 'remove_from_combat': {
         const iids = objects(e.what, i);
         if (iids === null) return manual('remove from combat (choose which)');
@@ -6239,6 +6344,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       else if (!a) optionalDeclined = true;
     }
     if (!optionalDeclined) run(item.effects, true);
+    // 608.2n: all of it is done before the spell itself is put into the graveyard.
+    if (ctx.overlay?.delayed?.some((dl) => dl.atOnce)) { catchUp(); backAtOnce(); }
+    if (out.shuffles?.length) shuffleNow(true);
     // 607.2a: what a permanent's ability exiled stays linked to that permanent while both stay where they are.
     const src = item.source.iid;
     const held = exiledNow.filter((x) => zoneNow(x) === 'exile');
@@ -6259,7 +6367,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (step) { const steps = [...all, ...out.overlayEvents]; if (all.some((e) => 'type' in e && (e.type === 'move' || e.type === 'mill' || e.type === 'search_library')) || (all.some((e) => 'type' in e && (e.type === 'counter' || e.type === 'token_create')) && out.overlayEvents.some((e) => e.type === 'effect'))) mark(steps, STEP, step); else unmark(steps, STEP); }
   } catch (err) {
     if (err instanceof NeedsAnswer) {
-      return { outcome: 'needs_answer', tableEvents: [], overlayEvents: [], stackEvents: [], manual: [], question: err.question };
+      return { outcome: 'needs_answer', tableEvents: [], overlayEvents: [], stackEvents: [], manual: [], question: err.question, soFar: out.tableEvents };
     }
     throw err;
   }

@@ -14,6 +14,7 @@ import { AI_WATCHDOG_MS, aiStalls, useAiOpponent } from '@/hooks/useAiOpponent';
 import { useRulesEngine } from '@/hooks/useRulesEngine';
 import { buildCatalog } from '@/rules/engine/catalog';
 import { gameStateText } from '@/components/table/gameStateText';
+import { defaultAnswer } from '@/rules/engine/sandbox';
 import { waitsOnComputer } from '@/rules/ai/driver';
 
 const card = (name: string, typeLine: string, oracleText: string, manaCost: string, pt?: [string, string]): CardDef =>
@@ -110,4 +111,32 @@ it('games the computer plays normally never trip the watchdog, mulligans or not'
   }
   expect(mulligans).toBeGreaterThan(3);
   warn.mockRestore();
+});
+
+it('the player holds before every turn ends: the computer plays its turns, the game waits for him at each end step, and nothing stalls', () => {
+  jest.spyOn(console, 'warn').mockImplementation(() => {});
+  deal(KEEPS);
+  const { result } = renderHook(() => {
+    const solo = useGoldfish(deck('mine'), 'You', undefined, { deck: deck('theirs'), name: 'Computer' });
+    useAiOpponent(solo, catalog, 1);
+    return { solo, ...useRulesEngine(solo, catalog) };
+  });
+  act(() => { result.current.game.dispatch({ type: 'keep', seat: 0 }); });
+  const wait = () => act(() => { jest.advanceTimersByTime(300); });
+  for (let i = 0; i < 40 && !result.current.rules?.snap.passLevel?.['0']; i++) wait();
+  const stalls = aiStalls().length;
+  act(() => { result.current.rules!.act({ kind: 'hold_end', seat: 0, when: 'always' }); });
+  const ends: string[] = [];
+  const last = result.current.solo.state.turn + 4;
+  for (let i = 0; i < 600 && result.current.solo.state.turn < last; i++) {
+    const { state } = result.current.solo, snap = result.current.rules!.snap;
+    const mine = snap.pending ? snap.pending.seat === 0 : snap.stack.priority === 0;
+    if (!mine) { wait(); continue; }
+    if (state.step === 'end' && !snap.pending && !snap.stack.items.length) ends.push(`${state.turn}`);
+    const q = snap.private['0']?.question;
+    act(() => { result.current.rules!.act(snap.pending ? { kind: 'answer', seat: 0, answer: defaultAnswer(q!) } : { kind: 'pass', seat: 0 }); });
+  }
+  expect(result.current.solo.state.turn).toBe(last);
+  expect(new Set(ends).size).toBe(4);
+  expect(aiStalls()).toHaveLength(stalls);
 });

@@ -14,6 +14,8 @@ export type Gives =
   | 'object'
   /** A number, "X" or "the chosen number". */
   | 'number'
+  /** What an instruction that used the number did: "discard X cards, then draw that many", "… discarded this way". */
+  | 'done'
   /** A colour, a type, a name: "of the chosen type". */
   | 'value'
   | 'player'
@@ -36,7 +38,7 @@ export function reads(x: unknown, gives: ReadonlySet<Gives>): boolean {
   if (Array.isArray(x)) return x.some((y) => reads(y, gives));
   return Object.entries(x).some(([k, v]) => {
     if (k === 'quantifier' && THAT.has(String(v))) return gives.has('object');
-    if (k === 'ref' && typeof v === 'string') return (gives.has('object') && (v === 'that_much' || /_this_way$/.test(v))) || (gives.has('number') && /number_chosen$/.test(v));
+    if (k === 'ref' && typeof v === 'string') return ((gives.has('object') || gives.has('done')) && (v === 'that_much' || /_this_way$/.test(v))) || (gives.has('number') && /number_chosen$/.test(v));
     if (k === 'kind' && (v === 'did' || v === 'did_not')) return gives.has('did') || gives.has('object');
     if (k === 'kind' && (v === 'that_is' || v === 'discarded_this_way')) return gives.has('object');
     if ((k === 'exiledWith' || k === 'justMoved' || k === 'notChosenThisWay') && v) return gives.has('object');
@@ -58,10 +60,13 @@ export function givesOf(e: Effect, q: Pick<Question, 'kind'> & { among?: string[
   }
 }
 
+const DONE: ReadonlySet<Gives> = new Set<Gives>(['done']);
+
 /** The later effects that speak of the answer, the nearest first: of this list, then of the ones it is a part of. */
 export function follows(frames: readonly Frame[], gives: ReadonlySet<Gives>): Effect[] {
   const out: Effect[] = [];
   if (!gives.size) return out;
+  let did = false;
   const asking = frames[frames.length - 1]?.effects[frames[frames.length - 1].at];
   for (let f = frames.length - 1; f >= 0; f--) {
     const { effects, at, of } = frames[f];
@@ -69,7 +74,10 @@ export function follows(frames: readonly Frame[], gives: ReadonlySet<Gives>): Ef
     // "You may sacrifice a creature. If you do, …": what a yes sets off comes after the sacrifice.
     if (of?.kind === 'may' && of.effects === effects && of.ifDo) later.push({ kind: 'if', condition: { kind: 'did' }, then: of.ifDo } as Effect);
     for (const e of later) {
-      if (reads(e, gives)) out.push(e);
+      // ("Choose a number. Discard that many. Draw a card for each discarded this way": the number decides the draw too.)
+      const uses: boolean = reads(e, gives) || (did && reads(e, DONE));
+      if (uses) out.push(e);
+      if (gives.has('number') && !gives.has('object')) did = uses;
       // Another choice of the same kind: from here on "it" is that one (the "if you do" of this one has gone by).
       if (gives.has('object') && replaces(e)) return out;
       if ((gives.has('number') || gives.has('value')) && e.kind === 'choose' && asking?.kind === 'choose' && e.choice === asking.choice) return out;

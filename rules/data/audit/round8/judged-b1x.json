@@ -1,0 +1,196 @@
+[
+ {
+  "id": "R8b-001",
+  "verdict": "right",
+  "rule": "702.33a, 608.2c, 701.14a",
+  "why": "Kicked total is five mana and the four-Forest try is refused; only the Elves draw a card; the counters come first so the life gain is 4 (44); the Ox takes 4 and dies, Whisperer lives as a 4/5 with 3 damage.",
+  "words": "The first target question lists the fight in the same line as the life gain, though the fight's targets are asked separately afterwards."
+ },
+ {
+  "id": "R8b-005",
+  "verdict": "by_hand",
+  "rule": "601.2f, 601.2h, 702.51a",
+  "why": "The asked play is all correct: Elves pay green, two white creatures pay white, X is 7 on resolution, Opp ends at 28. In the side try without a green source the spell, which cannot be paid legally, went on the stack with a note to pay the rest by hand.",
+  "words": "After that underpaid try, all three Plains are shown as {W3} not covering {2}{G}, yet two of them are taken and one stays floating."
+ },
+ {
+  "id": "R8b-009",
+  "verdict": "right",
+  "rule": "702.103f, 707.2, 608.2g",
+  "why": "Bestowed for two mana, Ox 4/4; Strip Mine works at once and its trigger is independent; paying gives a plain 3/3 copy and no Insect; when the Ox dies Nantuko stays as a 1/1 enchantment creature, as its ruling on becoming unattached says.",
+  "words": "The payment question does not say that declining still makes a 1/1 Insect."
+ },
+ {
+  "id": "R8b-013",
+  "verdict": "right",
+  "rule": "601.2i, 608.2g, 611.2c",
+  "why": "Whisperer is put in, not cast, so no draw; total power 13 allows the Bridge; the free Craterhoof is a cast and draws; five creatures get +5/+5 and trample; the Elves cost {G} from the library, draw the card below, and stay 1/1; no permission exists for the Forest on top.",
+  "words": "The Forest try was refused for the used land play, but the engine also lists no permission for it."
+ },
+ {
+  "id": "R8b-017",
+  "verdict": "right",
+  "rule": "702.168a, 701.40a, 708.8",
+  "why": "Cast face down for three, the colourless spell triggers a manifest before it resolves; the attack with power 7 lets You choose which creature to turn up free of cost; three counters are placed and 12 damage takes Opp to 28; the Elves stay face down."
+ },
+ {
+  "id": "R8b-021",
+  "verdict": "by_hand",
+  "rule": "601.2f, 601.2h, 603.10a",
+  "why": "The asked play is all correct: Henge costs 4 with power 5, the Jar exiles the dead Witness first, it is recast for full cost, one counter, one draw, one Forest back, life 40. The side try with three Forests, one short, was let through with a note to pay by hand.",
+  "words": "The Jar's note could be read as if only cards exiled this turn count."
+ },
+ {
+  "id": "R8b-025",
+  "verdict": "by_hand",
+  "rule": "702.152a, 601.2f, 601.2h",
+  "why": "The asked play is all correct: blitz for four after one commander cast, no self-trigger, haste, 3 life for the Bolt's target, Opp at 32, sacrifice and one draw at the end step. The side try of a normal cast with four Mountains, one short, was let through with a note to pay by hand.",
+  "words": "The list of other ways to cast shows the blitz cost without Henzie's reduction, though the cost itself is worked out right."
+ },
+ {
+  "id": "R8b-029",
+  "verdict": "right",
+  "rule": "603.2c, 707.2, 302.6",
+  "why": "Story counters go 1, 2, 3: the two tokens of Second Harvest arrive together and trigger once; the nontoken creature is not copied and the Soldier copy brings no trigger; four attackers take Opp to 36."
+ },
+ {
+  "id": "R8b-033",
+  "verdict": "right",
+  "rule": "614.1a, 702.21a, 508.1d, 603.2c",
+  "why": "Two counters go on Fynn, giving ward; Opp has no mana left, so the ward cost cannot be paid and the spell is countered; staying home with Toski is refused; Opp at 37 with four poison, Cara at 39 with none, two cards drawn.",
+  "words": "Opp is not asked about ward because nothing is left to pay with. In the ordering question Toski's own draw trigger lacks the name of the creature that caused it."
+ },
+ {
+  "id": "R8b-037",
+  "verdict": "right",
+  "rule": "604.3, 608.2h, 603.2c",
+  "why": "Vertibird becomes a hasty 3/4 without crew; one Alibou trigger; two tapped artifacts on resolution give 2 damage and scry 2 with the right order; combat 4 + 3 leaves Opp at 31."
+ },
+ {
+  "id": "R8b-041",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The question for the number to discard leaves out the draw of that many plus one",
+  "rule": "608.2d, 608.2c",
+  "why": "Everything on the board is right (four drawn, 11/4, Opp at 29, one more card, one bore counter). But the question for how many cards to discard only says that X cards are discarded; that the same number plus one is then drawn, which is the whole reason to choose a number, appears only after the number is fixed, and for three not at all. The card's ruling confirms the number is a free choice made during resolution.",
+  "words": "Whether this is a fault or a remark is a close call: the card itself can be read.",
+  "unsure": true
+ },
+ {
+  "id": "R8b-045",
+  "verdict": "right",
+  "rule": "708.8, 605.1b, 500.5",
+  "why": "Face-down Branch has haste, dies, returns face down and is turned up as an untapped land; its trigger uses the stack and offers five colours; the kept mana plus {C} pays for Witness; nothing drawn as Yarus is face up; the land play is still free.",
+  "words": "The combat damage question has one single answer."
+ },
+ {
+  "id": "R8b-049",
+  "verdict": "right",
+  "rule": "614.1a, 903.9a, 122.2, 903.8",
+  "why": "3 commander damage, two counters through Vorinclex, Rancor back to hand, the counters stay through graveyard and command zone, recast for four mana as a 3/3; per the ruling, kept counters are not placed again and so not doubled."
+ },
+ {
+  "id": "R8b-053",
+  "verdict": "right",
+  "rule": "603.2h, 603.3, 202.3",
+  "why": "The cost sacrifice triggers the Ascendancy above the Bombardment; only cheaper creature cards are offered; Simulacrum returns tapped and fetches a tapped Forest first; after the return the Ascendancy does not trigger again; one card drawn, Opp at 38."
+ },
+ {
+  "id": "R8b-057",
+  "verdict": "right",
+  "rule": "702.2c, 702.19b, 608.2b, 603.2c",
+  "why": "Deathtouch counters make both modified and trampling; Lab Kill has no legal target; the damage division 1 and 3 is asked; the Ox dies, Opp at 36, two lands tapped and one card for the legendary one only.",
+  "words": "In the ordering question Kodama's own trigger lacks the name of the creature that caused it."
+ },
+ {
+  "id": "R8b-061",
+  "verdict": "right",
+  "rule": "702.100a, 603.4",
+  "why": "No evolve for a 1/1; Guardian Project checks again and, as its ruling says, a card with that name in the graveyard stops the draw; Witness evolves the Sage with the order asked; one draw in all and one {G} without the stack.",
+  "words": "When Guardian Project does nothing, no line says why."
+ },
+ {
+  "id": "R8b-065",
+  "verdict": "right",
+  "rule": "701.46a, 603.2c, 601.3, 611.2a",
+  "why": "One trigger for two counters; Mage bounces the Dragon; the second adapt does nothing; Cara's first cast is refused and after your next turn it is allowed.",
+  "words": "The second adapt resolves without any line. 'until You's next turn' reads badly."
+ },
+ {
+  "id": "R8b-069",
+  "verdict": "right",
+  "rule": "601.3, 701.15b, 508.1d, 500.8",
+  "why": "The spell is refused in your own combat and in Opp's main phase; both attackers are untapped, goaded and stay attacking; a second combat follows with no main phase; no attack and an attack with only one of them are both refused; the prevention covers both combats, life 40.",
+  "words": "No line says that damage was prevented in either combat."
+ },
+ {
+  "id": "R8b-073",
+  "verdict": "right",
+  "rule": "614.1a, 614.5, 702.12b",
+  "why": "12 combat damage, then the trigger uses 12 and is doubled to 24 on each of Opp's creatures; the Ox dies, Toski stays with 24 marked, Opp at 28, nothing of yours is touched.",
+  "words": "No line tells how much damage the creatures took."
+ },
+ {
+  "id": "R8b-077",
+  "verdict": "right",
+  "rule": "614.1a, 603.3b, 603.6a",
+  "why": "Two counters on Tannuk; the District enters tapped and the order of the two triggers is asked; each landfall costs each opponent 1; the fetched Forest triggers too, and only that second resolution draws."
+ },
+ {
+  "id": "R8b-081",
+  "verdict": "right",
+  "rule": "702.29a, 614.6, 305.2a",
+  "why": "The discard is a cost; each draw asks draw, land or nonland; the right cards go to hand and the others to the bottom; 8 cards stay with four Plains on top; no draw is recorded and the Forest is playable."
+ },
+ {
+  "id": "R8b-085",
+  "verdict": "right",
+  "rule": "107.3m, 603.10a, 701.40b",
+  "why": "Enters as a 2/2 with two counters; two cards are manifested on its death; Opp's side holds no names; the Forest cannot be turned up, the Elder can for two mana without the stack and is then sacrificed for a tapped land.",
+  "words": "The log puts the counters after the arrival, though it enters with them."
+ },
+ {
+  "id": "R8b-089",
+  "verdict": "right",
+  "rule": "613.1d, 701.20a, 707.2, 610.3",
+  "why": "Forests pay black; hands are shown and only creature cards can be taken; with X = 3 one card fits; the copy is a nonlegendary Witness without the {X} ability; adapt gives one trigger; at its death both cards go straight back to their owners' hands.",
+  "words": "The Valki copying was done without a question, as only one card fitted."
+ },
+ {
+  "id": "R8b-093",
+  "verdict": "right",
+  "rule": "702.3b, 118.9, 702.12b, 510.1a",
+  "why": "The wall attacks, the Maneuver is free with a commander in play, Lab Kill resolves without effect, the wall deals 6 by toughness and kills the Dragon, and stands with 5 damage; Opp at 40.",
+  "words": "The combat damage question has one single answer; the log calls the free cost 'other'."
+ },
+ {
+  "id": "R8b-097",
+  "verdict": "right",
+  "rule": "614.1a, 707.10, 608.2d",
+  "why": "Opp loses 6, You only 3, Cara 6; each damaged player with the mana is asked to pay and may pick a new target; the copies belong to the players who made them; Cara has no red mana.",
+  "words": "The copy question comes again after the payment, and the damage is logged only after these questions. The last copy is called '(copy) (copy)'."
+ },
+ {
+  "id": "R8b-101",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "A note during the casting says a third {R} is added; none is",
+  "rule": "702.189a, 106.4",
+  "why": "The board is right throughout: two {R} from two resolutions, Allure paid and exiled, the unspent {R} lost after combat, 38 each, the token cannot be targeted. But while Allure is being cast the engine writes once more that firebending adds {R}, although no firebending ability resolves then and no mana is added: it is the unspent {R} that was already there.",
+  "words": "The token's ability is named 'soldier' in lower case."
+ },
+ {
+  "id": "R8b-105",
+  "verdict": "right",
+  "rule": "702.11b, 608.2b, 614.1a, 702.19b",
+  "why": "Vorinclex is protected and You gain 2; Lab Kill has no legal target; two counters and haste make a 3/3 trampler that may attack; the division 1 and 2 is asked, Opp at 38, only Lab Elf dies."
+ },
+ {
+  "id": "R8b-109",
+  "verdict": "wrong",
+  "kind": "result",
+  "fault": "Emergent Sequence with Solid Ground puts 2 counters instead of 3",
+  "rule": "608.2h, 614.1a, 614.6",
+  "why": "The earthbend part is right (4 counters, attack, death, return tapped). Two lands had entered under your control that turn when Emergent Sequence counted: the played Forest and the fetched one, which its ruling says is counted. That is 2 counters, and Solid Ground makes them 3. The engine put 2, so the fetched Forest is a 2/2 instead of a 3/3, still so next turn."
+ }
+]

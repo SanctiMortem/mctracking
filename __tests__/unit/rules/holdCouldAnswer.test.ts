@@ -74,14 +74,14 @@ it('stays on: after her own pass it stops again at the next one, and only her ch
   expect(g.snap.holdCould).toBeUndefined();
 });
 
-it('one hold at a time: each choice takes the place of the one before', () => {
+it('one standing hold at a time; Hold next goes on top of it', () => {
   const g = table([], []);
   g.act({ kind: 'hold', seat: 1, mode: 'all' });
   expect([g.snap.holds, g.snap.holdCould, g.snap.holdAll]).toEqual([undefined, undefined, [1]]);
   g.act({ kind: 'hold', seat: 1, mode: 'could' });
   expect([g.snap.holds, g.snap.holdCould, g.snap.holdAll]).toEqual([undefined, [1], undefined]);
   g.act({ kind: 'hold', seat: 1, mode: 'next' });
-  expect([g.snap.holds, g.snap.holdCould, g.snap.holdAll]).toEqual([[1], undefined, undefined]);
+  expect([g.snap.holds, g.snap.holdCould, g.snap.holdAll]).toEqual([[1], [1], undefined]);
 });
 
 it('aimed at her with nothing to answer: it stops all the same, as without the hold', () => {

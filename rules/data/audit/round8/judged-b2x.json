@@ -1,0 +1,182 @@
+[
+ {
+  "id": "R8b-002",
+  "verdict": "right",
+  "rule": "702.183a, 608.2b, 509.1b, 508.1c",
+  "why": "Curaga refused with two lands, Cura paid with both; life 43, the removal lost its target, the double block and double attack were refused, first strike killed the Ox unharmed, 38 after the Dragon."
+ },
+ {
+  "id": "R8b-006",
+  "verdict": "right",
+  "rule": "601.2f, 605.3b, 608.2c",
+  "why": "Cost fixed at four mana when cast, losing the Dragon changed nothing; the Henge gave two green and 2 life without the stack; the trigger still drew one card with its creature gone (the official ruling on the Henge confirms the draw)."
+ },
+ {
+  "id": "R8b-010",
+  "verdict": "right",
+  "rule": "614.6, 118.9a, 108.3",
+  "why": "Opp's cards that You did not control were exiled, the one You controlled went to Opp's graveyard; 9 lifelink damage; cast from exile for 6 life and no mana (ruling: the mana cost cannot be chosen).",
+  "words": "The engine's cost line for the exiled card still reads {5}{R} and the 6 life is taken with no word beforehand; only the log and note afterwards say it."
+ },
+ {
+  "id": "R8b-014",
+  "verdict": "right",
+  "rule": "118.9, 305.2, 603.2c",
+  "why": "Free cast by sacrifice with both green creatures offered; three landfalls, three milled; land from the graveyard was the second play and the third was refused; library 6."
+ },
+ {
+  "id": "R8b-018",
+  "verdict": "right",
+  "rule": "603.3b, 118.8, 305.2b, 607.2a",
+  "why": "Trigger order asked, sacrifice asked, second card exiled and its land play refused; the end step counted only the one card still exiled: 38."
+ },
+ {
+  "id": "R8b-022",
+  "verdict": "right",
+  "rule": "702.34a, 608.2c, 603.3b, 701.14a",
+  "why": "Flashback paid, both cards discarded before any trigger, two triggers ordered by You, 4/4 fights and survives with 3 damage, spell exiled."
+ },
+ {
+  "id": "R8b-026",
+  "verdict": "right",
+  "rule": "614.1a, 302.1, 509.1b, 603.2",
+  "why": "Two Treasures from one creation, combat cast refused, bigger blocker refused, cast in main phase 2 for full cost; the Treasures spent on it did not pump it (official ruling), 2/2 under You and owned by Opp."
+ },
+ {
+  "id": "R8b-030",
+  "verdict": "right",
+  "rule": "608.2d, 707.2, 702.12b, 610.3",
+  "why": "One creature per opponent chosen by You with all hands shown; the only card with mana value 4 was copied, nothing left to choose; indestructible copy survived; both cards returned at once when it was exiled.",
+  "words": "The log calls the exiled Valki 'Oketra the True' and the next lines name the real Oketra: confusing to read."
+ },
+ {
+  "id": "R8b-034",
+  "verdict": "right",
+  "rule": "506.4b, 702.189a, 500.8, 302.6, 500.5",
+  "why": "Untapped attacker stayed in combat, firebending mana lasted into blockers and helped pay {8}; second combat directly after, new token could not attack, no third combat; 32/38 and the mana gone in main phase 2."
+ },
+ {
+  "id": "R8b-038",
+  "verdict": "right",
+  "rule": "508.4, 603.2c, 614.1a, 903.10a",
+  "why": "Three tapped Treasures, damage 2+4+10, commander damage 2; one spell paid with two Treasures triggered once, before the Wall resolved."
+ },
+ {
+  "id": "R8b-042",
+  "verdict": "right",
+  "rule": "701.66a, 605.4a, 603.3b, 708.2, 400.7",
+  "why": "Extra green came at once, order of the two death triggers asked, card returned untapped and face down as a plain Forest, the second trigger found nothing, the land then gave a single green.",
+  "words": "'under You's control'; '(delayed)' in a trigger's name."
+ },
+ {
+  "id": "R8b-046",
+  "verdict": "right",
+  "rule": "608.2d, 614.1d, 603.3b, 701.25a",
+  "why": "Food or Treasure asked on each resolution, Portico found and entered tapped, triggers ordered by You, surveil put the Dragon in the graveyard; final board matches."
+ },
+ {
+  "id": "R8b-050",
+  "verdict": "right",
+  "rule": "702.11b, 611.3a, 614.1d, 608.2b",
+  "why": "Hexproof while untapped, targetable while tapped, untapping made the removal fail and took deathtouch away: Ox lives with 2 damage, Manglehorn dies; Bankbuster entered tapped with three counters."
+ },
+ {
+  "id": "R8b-054",
+  "verdict": "right",
+  "rule": "603.2, 608.2d, 202.3",
+  "why": "Second Treasure before the Bolt resolved, dragon survived and hit, two red from each Treasure, Opp was asked, 6+0+1 = 7 damage: 29.",
+  "words": "'You draws' / 'You mills'; the transcript does not show where the Treasure's colour was picked."
+ },
+ {
+  "id": "R8b-058",
+  "verdict": "right",
+  "rule": "614.1a, 701.16a, 603.2",
+  "why": "Two opponents had lost life, doubled to four Clues; first Clue gave two Spirits ahead of the draw, the second gave none; two cards drawn."
+ },
+ {
+  "id": "R8b-062",
+  "verdict": "right",
+  "rule": "119.4, 608.2h, 509.1b, 702.2c, 702.19b",
+  "why": "2 life for the mana, +3/+3 for three creatures, small blocker refused, 1 lethal and 6 through; the trigger dealt 6 to the planeswalker; 34, 27, 2 loyalty."
+ },
+ {
+  "id": "R8b-066",
+  "verdict": "right",
+  "rule": "608.2h, 701.66a, 603.6a",
+  "why": "X counted on resolution as 2, land became 2/2 and did not attack, came back tapped and plain, its return gave the third experience counter; Opp 38.",
+  "words": "The two Forests and the sacrificed one carry the same name in the questions."
+ },
+ {
+  "id": "R8b-070",
+  "verdict": "right",
+  "rule": "702.6a, 701.10g, 603.2, 510.2",
+  "why": "Only the legendary creature could be equipped; ability damage doubled to 4 for both players, the Incinerator dealt 4 once, combat 4 more did not trigger it; 36 and 32.",
+  "words": "Question says damage to the target, 'then' to you: it is dealt together. Damage to a creature leaves no log line."
+ },
+ {
+  "id": "R8b-074",
+  "verdict": "right",
+  "rule": "614.12a, 302.6, 603.2, 608.2d",
+  "why": "Entered tapped, number asked during entry with no stack, attacked next turn, the 1-mana spell drew a card first, land exiled, You offered the search and the Island came in tapped; no damage.",
+  "words": "After the attacker was exiled the run goes from declare attackers to Opp's next upkeep with no pass printed. It looks like the script's silent passes, but the transcript does not say so; if it were the engine, You lost main phase 2.",
+  "unsure": true
+ },
+ {
+  "id": "R8b-078",
+  "verdict": "right",
+  "rule": "302.6, 702.122a, 115.1",
+  "why": "New crewed vehicle could not use its tap ability but could crew; trigger hit another opponent's creature, 3 damage killed it; Cara 34, three counters left.",
+  "words": "The note that Bankbuster became a creature is printed a second time when Skysovereign is crewed."
+ },
+ {
+  "id": "R8b-082",
+  "verdict": "right",
+  "rule": "614.12, 603.10a, 608.2h, 614.16",
+  "why": "Entered with four counters (official ruling on the Hydra), death trigger used four and became five, the Hydra's ability gave two more: 9/9, Hydra 2/2 tapped.",
+  "words": "Target question says 'the number of +1/+1 counters on it', which reads as the target's own counters, and gives no number; the later yes/no question does say 4."
+ },
+ {
+  "id": "R8b-086",
+  "verdict": "right",
+  "rule": "603.2d, 603.12, 608.2h",
+  "why": "One Boo, two landfall triggers, bonus only once at four counters, target chosen then; 1 loyalty, 2 damage to Dani and two cards drawn.",
+  "words": "'if 4 is at least 4' is clumsy; the damage question says X without the number 2."
+ },
+ {
+  "id": "R8b-090",
+  "verdict": "right",
+  "rule": "702.11c, 615.1, 510.1a, 509.1i",
+  "why": "Draw for the defender, damage to Arcades prevented, You not offered as a target, 3+4 damage: 33; block gave 2 life on yes, Barricade took combat damage and killed the Ox.",
+  "words": "No line says the Bolt's damage was prevented."
+ },
+ {
+  "id": "R8b-094",
+  "verdict": "right",
+  "rule": "702.134a, 613.4c, 605.1a, 702.12b",
+  "why": "3/3 was the only legal mentor target, grew to 4/4 and drew one; untapped attacker gave three colours that paid the spell; one card, indestructible, Dragon survives, Opp 36."
+ },
+ {
+  "id": "R8b-098",
+  "verdict": "right",
+  "rule": "700.4, 614.1a, 107.4f, 122.1b, 702.12b",
+  "why": "Bear died then was exiled with a counter; removing it drew a card and made four Treasures; each Phyrexian symbol asked, 4 life and two Treasures paid; Mondrak survived."
+ },
+ {
+  "id": "R8b-102",
+  "verdict": "right",
+  "rule": "603.3b, 608.2c, 509.1b, 603.7a, 514.2",
+  "why": "One trigger after the ability finished, 7/4 then 8/4, blocks refused, 32 with 8 commander damage, one card drawn, 5/4 again next turn."
+ },
+ {
+  "id": "R8b-106",
+  "verdict": "right",
+  "rule": "603.4, 702.19b, 701.23b, 603.6b",
+  "why": "One draw on entry, 3 trampled over, search offered the only creature card within 6, it entered as 3/3 and grew to 4/4 later: no more draws (ruling checks the power on entering)."
+ },
+ {
+  "id": "R8b-110",
+  "verdict": "right",
+  "rule": "601.2f, 603.2, 608.2b, 702.15b",
+  "why": "Only the generic part was reduced, Watcher 3/3, Trawler +1 on each of two draws, discard gave hexproof though already tapped (official ruling), the removal failed; Cara 35, You 45."
+ }
+]

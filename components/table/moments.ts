@@ -31,6 +31,8 @@ export interface Moment {
   life: { seat: number; n: number }[];
   /** Combat: which creature hit whom. */
   hits: { iid: string; seat: number }[];
+  /** Damage a card dealt to a creature (combat, a spell, an ability): from which card to which, how much. */
+  strikes?: { from: string; to: string; n: number }[];
   /** Creatures that died of it. */
   dies: string[];
   /** Other permanents of its targets that left the battlefield. */
@@ -156,6 +158,7 @@ export function momentsBetween(before: TableState, after: TableState, { long = f
       if (room <= -e.amount || room < 0) { hit(g, e.toSeat, Math.max(room, -e.amount)); if (e.combat) { addSource(g, e.source.iid); if (e.source.iid) g.hits.push({ iid: e.source.iid, seat: e.toSeat }); } }
     }
     if (e.toObj?.iid) { if (e.combat) fought.add(e.toObj.iid); else burnt.set(e.toObj.iid, g); }
+    if (e.toObj?.iid && e.source.iid && e.source.iid !== e.toObj.iid) (g.strikes ??= []).push({ from: e.source.iid, to: e.toObj.iid, n: e.amount });
     if (e.combat && e.source.keywords?.some((k) => k.toLowerCase() === 'lifelink')) links += e.amount;
   }
   const attacker = now.overlay.combat?.attackingSeat ?? now.overlay.lastCombat?.attackingSeat;
@@ -201,21 +204,21 @@ export function momentsBetween(before: TableState, after: TableState, { long = f
   const nobody = blank(`${after.seq}:deaths`, 'deaths', '', null);
   for (const d of alone) (burnt.get(d) ?? (fought.has(d) ? combat : (long ? wiped(d) : sweepers.length === 1 && !fought.size) ? sweepers[0] : nobody)).dies.push(d);
 
-  const fight = combat.life.length || combat.dies.length ? [combat] : [];
+  const fight = combat.life.length || combat.dies.length || combat.strikes?.length ? [combat] : [];
   const dead = nobody.dies.length ? [nobody] : [];
   // Over a long time the attack goes after what was cast before it (a spell of an earlier turn has no cast written down).
   const struck = events.findIndex((e) => e.kind === 'damage' && e.combat);
   const castAt = (g: Group) => events.findIndex((e) => e.kind === 'cast' && !!e.iid && e.iid === g.items[0]?.source.iid);
   const first = long && fight.length ? groups.reduce((n, g, k) => (g.kind === 'spell' && castAt(g) < struck ? k + 1 : n), 0) : 0;
   const out = (long ? [...groups.slice(0, first), ...fight, ...groups.slice(first), ...others, ...dead] : [...fight, ...dead, ...groups, ...others])
-    .filter((g) => g.life.some((l) => l.n) || g.dies.length || g.leaves.length || (g.kind !== 'spell' && (g.aims.length || g.aimsAt.length))
+    .filter((g) => g.life.some((l) => l.n) || g.dies.length || g.leaves.length || (g.kind === 'combat' && g.strikes?.length) || (g.kind !== 'spell' && (g.aims.length || g.aimsAt.length))
       // A trigger with nothing to point at is still told, unless it is yours on your own turn: you did it.
       || (g.kind === 'triggered' && !(g.by === ME && after.activeSeat === ME)));
   return out.map(({ items, ...m }) => ({ ...m, items: items.map((i) => i.id), life: m.life.filter((l) => l.n) }));
 }
 
 /** Nothing to point at: "it triggered". The first to go when the show falls behind. */
-export const plain = (m: Moment) => !m.life.length && !m.dies.length && !m.leaves.length && !m.aims.length && !m.aimsAt.length;
+export const plain = (m: Moment) => !m.life.length && !m.dies.length && !m.leaves.length && !m.aims.length && !m.aimsAt.length && !m.strikes?.length;
 /** Waiting behind the one on the board. Older ones are dropped: the show is about now, and the log has everything. */
 export const MAX_WAITING = 3;
 export function enqueue<T extends { moment: Moment }>(queue: T[], fresh: T[]): T[] {

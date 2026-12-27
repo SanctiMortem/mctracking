@@ -1,0 +1,160 @@
+[
+ {
+  "id": "R8c-084",
+  "verdict": "right",
+  "rule": "707.2, 702.49c, 514.2",
+  "why": "The Mirror becomes a hasty 5/5 flier and may attack; the Student arrives tapped, attacking and unblocked, copying what the Mirror then is, haste and Ninja included. 5+5 takes Opp to 30. At cleanup only the Mirror reverts: the ruling on copying a Mirror says its duration is not copied.",
+  "words": "The copy questions say 'which permanent' where only creatures qualify; the tap log calls the Mirror 'Lab Dragon' while Opp also has one."
+ },
+ {
+  "id": "R8c-214",
+  "verdict": "right",
+  "rule": "601.2f, 701.6a, 603.7",
+  "why": "Two creatures of power 4 or more, so two cards are exiled. Lab Kill aims at a 7-power creature, so the counterspell is free and is castable from exile; aimed at the 5-power Dragonhawk its cost stays {7}. One card is left in exile at the end step: 2 damage, Opp 38.",
+  "words": "The price shown stays {7} and no line says it was reduced to nothing. The try on Dragonhawk only shows the price, no cast was attempted."
+ },
+ {
+  "id": "R8a-076",
+  "verdict": "right",
+  "rule": "702.11b, 701.19a, 702.19b",
+  "why": "Goreclaw alone has power 4+, becoming 5/4 trample. Hexproof keeps Opp from targeting either attacker. All 5 damage is needed for the 5/5 blocker, so there is nothing to divide. Regeneration saves Goreclaw: tapped, healed, out of combat. The Ox makes it 37."
+ },
+ {
+  "id": "R8b-009",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "the pay question does not say that not paying still makes an Insect token",
+  "rule": "608.2d, 702.103f",
+  "why": "The board is right throughout: 4/4 Ox, copy token 3/3, land destroyed first, Nantuko stays as a 1/1 creature after its host dies. But the payment question names only the copy; it never says that declining still gives a 1/1 Insect (the ruling confirms this). That is the other half of what the player weighs before spending two mana.",
+  "words": "The two Lab Oxen offered to Lab Kill can't be told apart in the question's text.",
+  "unsure": true
+ },
+ {
+  "id": "R8b-015",
+  "verdict": "right",
+  "rule": "702.138, 603.12, 106.4",
+  "why": "Red mana outlives the steps while Electro is there; the escaped Kroxa stays. Opp (land) and Dani (no card) lose 3, Cara (creature card) doesn't. When Electro dies the two red remain until that step ends, per the ruling; X=2 is paid, the target is picked for the second ability, and Opp ends at 35.",
+  "words": "'if it isn't true that it escaped' is clumsy."
+ },
+ {
+  "id": "R8c-194",
+  "verdict": "right",
+  "rule": "702.184a, 607.2a, 508.1a",
+  "why": "3 more counters make 8: a 3/5 flier. Each opponent with a graveyard picks from their own, Cara has nothing, You may pick. On the later hit for 3 only the creature card You own comes back; Opp's Bear stays exiled.",
+  "words": "Opp's question says 'from a graveyard' and 'Then: exile it', though only their own cards are offered. The two exiles are logged together after both answers."
+ },
+ {
+  "id": "R8c-042",
+  "verdict": "right",
+  "rule": "101.4, 701.21",
+  "why": "Active player chooses first, then Opp with those choices shown. The Bow may count as artifact or enchantment. Everything unchosen that isn't a land goes at once; Gearhulk survives as the chosen creature.",
+  "words": "Your only enchantment is kept without a question, which changes nothing."
+ },
+ {
+  "id": "R8b-170",
+  "verdict": "right",
+  "rule": "702.111b, 707.10, 106.4",
+  "why": "The fourth quest counter turns on the copy; two red are made and stay through combat. One blocker can't block a menace creature. 4 damage, a single Treasure for the one damage event, the top card is exiled and playable, and the two red pay for 3 damage that kills the Ox.",
+  "words": "The copy question comes before the log line of the fourth counter."
+ },
+ {
+  "id": "R8b-215",
+  "verdict": "right",
+  "rule": "702.11b, 702.2c, 702.19b",
+  "why": "The Tracker gets a counter and haste. Untapped it has hexproof, so Lab Kill can't take it; tapped it has deathtouch, so 1 to the blocker is lethal and 3 tramples over. With Surrak and Goreclaw's 6 Opp is at 31; the Tracker (3 toughness) and the Dragon die."
+ },
+ {
+  "id": "R8a-203",
+  "verdict": "right",
+  "rule": "601.2f, 608.2h",
+  "why": "Three targets cost {4}{W}{W}{W}: seven lands, and six are not enough (the engine tapped the seventh and said so). Creatures are counted on resolution after the Elf died: 2+2+1 = 5 tokens.",
+  "words": "'Keep which mana floating?' is asked before the targets and does not say that this mana is what will pay for them."
+ },
+ {
+  "id": "R8a-079",
+  "verdict": "right",
+  "rule": "701.34a, 602.5b, 106.1",
+  "why": "Two proliferates bring Opp from 1 to 3 poison and the Bloom to two counters. The Sphere entered tapped so it can't be used that turn; next turn an opponent has three poison and it makes three mana of one colour.",
+  "words": "No colour question shows; green came out, presumably named with the activation."
+ },
+ {
+  "id": "R8b-154",
+  "verdict": "right",
+  "rule": "602.5b, 603.3b, 601.2h",
+  "why": "The Idol is refused before a token was made and allowed after. The Treasure spent on Abrade triggers both Lannery (+1) and Smaug (card, lose 1 life), above Abrade, in the order You picked. 3+5 damage: Opp 32, You 39."
+ },
+ {
+  "id": "R8a-020",
+  "verdict": "right",
+  "rule": "702.190a, 702.190b, 305.4",
+  "why": "The one unblocked attacker is returned as part of the cost; Michelangelo comes in tapped, attacking Opp, unblocked, for 4. One creature and one land are put in; per the ruling that land isn't the land play, so the other Forest can still be played.",
+  "words": "The returned attacker is taken without a question, being the only one possible."
+ },
+ {
+  "id": "R8b-053",
+  "verdict": "right",
+  "rule": "603.3d, 601.2h, 603.6c",
+  "why": "The sacrificed 8-drop lets a card of lesser value be targeted; it returns tapped, fetches the land tapped, then Bombardment deals 1. As the return was already done, per the ruling the second sacrifice doesn't trigger the Ascendancy. Simulacrum draws, 1 more damage: 38."
+ },
+ {
+  "id": "R8c-190",
+  "verdict": "right",
+  "rule": "702.170d, 118.9d, 107.3b",
+  "why": "The spell is exiled and plotted; casting is refused the same turn and in the upkeep. In the later main phase it is free with X=0, but Interrupter's {2} is still paid. A 1/1 with no counters and no draw results.",
+  "words": "The price shown for the exiled card reads {X}{U}{U} + 2 = 4 while only 2 is due; the note at the cast puts it right."
+ },
+ {
+  "id": "R8a-202",
+  "verdict": "right",
+  "rule": "509.1c, 701.14, 603.2",
+  "why": "No block is rejected with the reason and asked again. Raphael takes 5 and dies, still giving five lasting red. Kogla fights the Ox; Altisaur kills the Dragon (5), then the last Ox (3), each hit triggering again; the final trigger has nothing to target. Altisaur ends with 8 damage.",
+  "words": "The 'got stuck' note comes from the script withdrawing a compulsory question."
+ },
+ {
+  "id": "R8a-041",
+  "verdict": "right",
+  "rule": "702.85a, 608.2h",
+  "why": "First cascade passes the land and hits the Mystic; the second passes the five-value Frostfang, not less than five, and hits the Visionary. The Surge deals 1, 2 and 3: Opp 34. Denial counters Counterspell and the Sorcerer resolves; the passed cards are at the bottom."
+ },
+ {
+  "id": "R8b-077",
+  "verdict": "right",
+  "rule": "614.1a, 701.25a, 603.3b",
+  "why": "One counter becomes two: Tannuk 4/6. You order the two land triggers and surveil the Relic away. Each land entering costs each opponent 1, and the second resolution draws: 38 each, one card in hand."
+ },
+ {
+  "id": "R8c-027",
+  "verdict": "right",
+  "rule": "702.26b, 702.26d, 608.2b, 702.184a",
+  "why": "Powers 1, 2, 3 allow casting the Crew from the library, not cycling it there. Defiant and the Ox phase out, so Lab Kill has no target. They phase in before Your untap. 6+2 counters reach eight; Defiant, controlled since the turn began, attacks for 5: 35.",
+  "words": "The target question does not remind You that Defiant itself phases out as well."
+ },
+ {
+  "id": "R8c-077",
+  "verdict": "right",
+  "rule": "614.1c, 712.10, 903.8",
+  "why": "Both permanents enter tapped and can't be used that turn. Next turn the Lotus gives one of each colour, exactly the back face's cost with no tax the first time; it enters as the enchantment with that face up. Its upkeep trigger isn't due yet."
+ },
+ {
+  "id": "R8a-071",
+  "verdict": "right",
+  "rule": "717.2a, 614.1a, 701.34a",
+  "why": "At level 3 every counter put by You is doubled: poison 3 to 5, the Bear 1 to 3, then the combat trigger adds two more: 7/7. Strip Mine is back in hand.",
+  "words": "The proliferate question doesn't say the counters will be doubled."
+ },
+ {
+  "id": "R8c-024",
+  "verdict": "wrong",
+  "kind": "result",
+  "fault": "the Everywhere token can't be tapped for mana; a legal cast is refused",
+  "rule": "305.6",
+  "why": "The token is a land with all five basic land types, so it has the mana abilities of all five; the ruling says so too. The engine gives it none and refuses the legal payment for Gearhulk, claiming the card has no such ability. Only paid by hand did the play go on. The rest (time counters 4, 3, 2, Dragon destroyed, 5 life) is right."
+ },
+ {
+  "id": "R8c-172",
+  "verdict": "right",
+  "rule": "608.2b, 701.20a, 603.3b",
+  "why": "X=0 is refused, X=2 makes a 2/2 that is still a land. Sacrificed to the Leap, it leaves Lab Kill without a target; the Leap finds the Ox and bottoms the two others. Sacrificing the Clue puts a counter on the Tracker first, then draws the Plains.",
+  "words": "After the only attacker left, the declare blockers step goes by without anyone getting priority; an attacker had been declared, so the step does exist (508.8)."
+ }
+]

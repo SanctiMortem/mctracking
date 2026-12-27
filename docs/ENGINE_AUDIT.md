@@ -9,6 +9,27 @@ Rate: wrong ÷ (right + wrong). "Wrong" includes a right board with a question o
 counted apart.
 
 
+## Gate 2, in plain words
+
+**Passed on 27 December 2026, on rounds 7 and 8**: two fresh random samples in a row in which fewer than 2 in 100 interactions came out with a wrong result (a wrong board, or a choice taken from a player).
+
+| Round | Engine | Judged | Wrong results | 95% interval | Misleading text only |
+|---|---|---|---|---|---|
+| 7 | cf0387f0 | 641 | 5, **0.8%** | 0.3 to 1.8% | 55, 8.6% (6.7 to 11.0%) |
+| 8 | 64085d92 | 647 | 5, **0.8%** | 0.3 to 1.8% | 7, 1.1% (0.5 to 2.2%) |
+| both | | 1,288 | 10, **0.8%** | 0.4 to 1.4% | 62, 4.8% (3.8 to 6.1%) |
+
+19 interactions of round 7 and 13 of round 8 were left by the engine to the players, with a note, and are in neither count.
+
+**The judging was corrected three times after a round had been scored:** R7b-073 was counted as a wrong result and is right (the card's own ruling); R7b-175 was counted as misleading text and is a wrong result too (its answer key found it); R8a-220 was counted as by hand and is
+misleading text (its answer key found it). Without these corrections both rounds would be under 2% wrong results as well.
+
+**What the gate doesn't cover:**
+- **Phones.** Everything ran on the engine itself. Nobody looked at a screen, and no two phones played.
+- **The two newest decks** (Seven of Nine; Daredevil, Fearless Fighter). They have a rate of their own, from round 9 and only with their cards: **3 wrong results of 216, 1.4%** (0.5 to 4.0%), one of them a leak of hidden information (R9-167). One round of 220 can't show that it is under 2%: the interval goes past it. It isn't folded into the gate. The other reading of D-30 would make it 5 of 216, 2.3%.
+- **Very large boards.** With 250 or more permanents a step takes longer than the speed budget (`docs/ENGINE_STABILITY.md`), and no interaction of the samples had such a board.
+- **Long games and more than three cards at once.** Only the general checks look at those, in the 300 played games.
+
 Settling rules, fixed in rounds 1 and 2 and applied to every round alike:
 - a choice the rules give a player that was never asked is wrong, even when the likely answer was taken;
 - a public line (log or note) that states something false is wrong; a clumsy or unclear one is a remark (`words` in the judged files);
@@ -26,9 +47,10 @@ Settling rules, fixed in rounds 1 and 2 and applied to every round alike:
 | 5 | 20261230 | d32f6674 (general checks, and what they found repaired) | 220 | 196 | 21 | 3 | 0 | **9.7%** |
 | 6 | 20261231 | 9e9cea20 (every deck card read clause by clause, and what differed repaired) | 220 | 199 | 14 | 7 | 0 | **6.6%** |
 | 7 | 20270107, 108, 109 | cf0387f0 (the seams swept by cause, docs/ENGINE_SEAMS.md) | 660 | 582 | 59 | 19 | 0 | **9.2%** |
+| 8 | 20270110, 111, 112 | 64085d92 (round 7's faults repaired) | 660 | 635 | 12 | 13 | 0 | **1.9%** |
 
-**The gate is not passed yet.** It asks for two rounds in a row under 2% wrong results (from round 5 on the rate is read in two parts, below). Round 7 is the first under it; a second one has to
-confirm it. Up to round 6 no round came under 3%, and both parts together never under 6%. After round 1 the rate stood at about one interaction in
+**Two rounds in a row are under 2% wrong results** (from round 5 on the rate is read in two parts, below): round 7 with 5 of 641, 0.8% (0.3 to 1.8%), round 8 with 5 of 647, 0.8% (0.3 to 1.8%); together 10 of 1,288, 0.8% (0.4 to 1.4%).
+What that doesn't cover stands under Round 8, first of all the cards of the two newest decks. Up to round 6 no round came under 3%, and both parts together never under 6%. After round 1 the rate stood at about one interaction in
 ten: 10.2, 11.9, 9.7 and 9.7% are the same number as far as 220 samples can tell (the margin is about 4 points either way). Round 6 came out at 6.6%: lower, but still within that margin
 of rounds 4 and 5. See "Where it is stuck".
 
@@ -43,7 +65,8 @@ From round 5 on the rate is read in two parts, and the 2% is asked of the first:
 | 4 | 8 of 217, 3.7% | 13, 6.0% |
 | 5 | **13 of 217, 6.0%** (3.5 to 10.0%) | **8, 3.7%** (1.9 to 7.1%) |
 | 6 | **7 of 213, 3.3%** (1.6 to 6.6%): 5 a wrong board or outcome, 2 a choice taken away | **7, 3.3%** (1.6 to 6.6%) |
-| 7 | **4 of 641, 0.6%** (0.2 to 1.6%) | **55 of 641, 8.6%** (6.7 to 11.0%); one single line of it counted once: 19 of 641, 3.0% |
+| 7 | **5 of 641, 0.8%** (0.3 to 1.8%) | **55 of 641, 8.6%** (6.7 to 11.0%); one single line of it counted once: 19 of 641, 3.0% |
+| 8 | **5 of 647, 0.8%** (0.3 to 1.8%): 4 a wrong board or outcome, 1 a choice taken away | **7 of 647, 1.1%** (0.5 to 2.2%) |
 
 
 The late finds. A second auditor in round 3 noticed that after a trigger's target was chosen, priority went to the player who chose it instead of the
@@ -301,6 +324,139 @@ of a hidden group of faults, it doesn't prove there is none. From round 8 on eve
 300 games on the measured engine, each played twice: no fault (`docs/ENGINE_STABILITY.md`).
 
 Not covered: the two decks added since, the repairs of mana value and of conditions the engine can't tell, and anything on a phone.
+
+## Round 8
+
+660 interactions on three new seeds, by the method of round 7, with one thing added: whoever wrote an expectation, a verdict or a second reading had the official rulings of every card. Expectations were written and fingerprinted before
+anything was played, the engine stood still from then on (64085d92), and nothing was played twice for a better number. 75 scenes in which the script gave an answer by default were looked through by somebody who touched only scripts;
+nothing had to be changed.
+
+| | Played | Judged | By hand | Wrong results | Misleading text |
+|---|---|---|---|---|---|
+| **All** | 660 | 647 | 13 | **5, 0.8%** (0.3 to 1.8%) | **7, 1.1%** (0.5 to 2.2%) |
+| a (20270110) | 220 | 215 | 5 | 3, 1.4% (0.5 to 4.0%) | 3, 1.4% (0.5 to 4.0%) |
+| b (20270111) | 220 | 216 | 4 | 1, 0.5% (0.1 to 2.6%) | 3, 1.4% (0.5 to 4.0%) |
+| c (20270112) | 220 | 216 | 4 | 1, 0.5% (0.1 to 2.6%) | 1, 0.5% (0.1 to 2.6%) |
+
+208 items were read a second time without the first verdict: all that weren't right, all somebody was unsure of, those with a remark near a fault, and a random fifth of the right ones. 202 agreed, among them all 128 of the random fifth.
+The other six went to the lead (`docs/seams-disputes.md`, D-23 to D-27; `settled.json`). All twelve faults are repaired since (`docs/ENGINE_SEAMS.md`, "Round 8, by cause").
+
+| Id | Kind | Rule | Fault |
+|---|---|---|---|
+| R8a-011 | choice | 603.3d | "Deals that much damage to target opponent": who is hit is asked before anybody is told how much |
+| R8a-127 | result | 708.3, 708.8 | A creature that came back face down and is turned up triggers its own "when this enters" |
+| R8a-212 | result | 601.2c | A target "with mana value up to the number of cards in its controller's graveyard" is taken though it is above that |
+| R8b-109 | result | 614.1, 616.1 | "Then put X counters on it" on a land that has only now become a creature misses the effect that adds one more |
+| R8c-024 | result | 305.6 | A land token that has basic land types by its own words has no mana ability |
+| R8a-200, R8b-041 | text | 608.2d | The question how many cards to discard doesn't say that as many plus one are drawn |
+| R8b-009 | text | 608.2d | The question whether to pay doesn't say what comes of not paying |
+| R8b-101 | text | 106.4 | A note that mana was added is written again while the next spell is paid for |
+| R8c-182 | text | 608.2d | Cards that can't be cast are offered; the reason comes afterwards |
+| R8a-202 | text | 509.1c | After a refused declaration, backing out writes that the engine is stuck |
+| R8a-220 | text | 603.4 | A player is asked if no mana was spent on a spell cascade had just cast for nothing |
+
+**The answer key was written before the count was called final** (3,496 facts, by people who saw no result). On the measured engine 12 items fail and no others: the eleven already counted and R8a-220. Both readers had put that one down as
+"by hand"; by the ruling on R7c-206 (D-20) such a question is misleading text, so it is counted. No wrong result was added.
+
+**Three corrections after scoring**, two of them of round 7: R7b-073 was first ruled a wrong result and is right by the card's own ruling (D-21), and R7b-175 got a wrong result more from its answer key. The third is R8a-220, above.
+
+**What the two rounds don't cover.**
+- **The two newest decks.** Round 7 drew from 35 decks; round 8 from 37 (the export of 26 December). 42 of its 660 items use a card that only the two new decks have (54 of 125 such cards). Of those 42, **2 gave a wrong result, 4.8%** (1.3 to 15.8%),
+  against 3 of 605, 0.5% (0.2 to 1.4%), for the rest. 42 are too few to say how much worse the new cards are, but nobody may read 0.8% as their rate. A deck added after the sweeps starts out less checked than the others.
+- **Abilities no game had reached before**: only 24 of the 660. The list the sampler draws them from is used up for the 37 decks; the places went to other kinds.
+- **A phone.** Everything ran on the engine itself; what the table shows was read as the engine's words, not on a screen.
+- Interactions of more than three cards, and long games: the 300 played games look at those with the general checks only.
+
+### What the used-up list means, and the new one
+
+16 places of a sample went to an ability with an instruction that no scenario of the census had reached (an "otherwise" nobody took, a mode never picked). That list had 206 abilities; the rounds drew 192 of them, and round 8 was the first that couldn't
+fill its places (24 of 48). So a later round of the old kind would find less of one sort of fault, the part of a card that has never run at all, and its rate would come out a little better for that alone.
+
+The old list asked too little: an instruction counted as reached when the census played its card **alone**, and nobody judged what came out. It is rebuilt from the 37 decks as they are now with a stricter question: which instructions
+have run in a play that somebody **judged** (`rules/scripts/audit/reach.ts`: all items of the answer key and all seam scenes, watched by the engine's own hook)?
+
+| | Cards | Instructions | Have run in a judged play | Never |
+|---|---|---|---|---|
+| All 37 decks | 1,888 | 3,025 | 2,396, 79.2% | 629, on 414 cards |
+| Cards of the 35 older decks | 1,763 | 2,779 | 2,266, 81.5% | 513, on 357 cards |
+| The 125 cards only the two newest decks have | 125 | 246 | 130, **52.8%** | 116, on 57 cards |
+| After the sweep of the new decks: all 37 decks | 1,888 | 3,025 | 2,509, 82.9% | 516, on 361 cards |
+| Counted again on 27 December, with the counter mended: all 37 decks | 1,888 | 3,025 | 2,601, 86.0% | 424, on 299 cards |
+| After the sweep: the 125 new cards | 125 | 246 | 241, **98.0%** | 5, on 5 cards |
+
+**The counter was too low until then.** What a delayed or a "when you do" trigger does runs under another name ("Card (when you do)"), and "you may … unless they pay" in another shape, so 84 instructions somebody had judged were listed as never played. Earlier rows are too low in the same way; no rate depends on them.
+Of the 246 instructions only the two newest decks have, the five listed as unplayed had all been played: four were this fault, and the fifth (the {E} paid on T-45 Power Armor) is paid inside its "you may", which the counter doesn't see. The sampler's list, `unplayed.json`, has 352 abilities on 299 cards.
+
+The last line is most likely why the new decks came out worse. From round 9 on the sampler draws from this list (`rules/data/audit/unplayed.json`), which lasts for some 30 rounds of 16. It counts instructions of spells, triggers and activated abilities; static
+abilities, replacement effects and mana abilities aren't in it, nor conditions seen only one way.
+
+## Round 9: the two newest decks alone
+
+220 interactions, each with at least one of the 125 cards only the decks of Seven of Nine and Daredevil, Fearless Fighter have (106 of the 125 came up), seed 20270115, one run on the engine of `5cf68429`, after their sweep.
+Same method as rounds 7 and 8: expectations written before play with the official rulings, two judges per batch, five blind second readers on 110 of the items (everything not plainly right, everything its author doubted, and a
+random rest). They agreed on every item but one (R9-138). This rate stands alone and is not part of gate 2.
+
+| Played | Judged | By hand | Wrong results | Misleading text |
+|---|---|---|---|---|
+| 220 | 216 | 4 | **3, 1.4%** (0.5 to 4.0%) | **3, 1.4%** (0.5 to 4.0%) |
+
+**Hidden information, the worst kind of fault: 1 (R9-167). It is one of the 3 wrong results.** Both readers had called it text, unsure; the lead ruled it a wrong result.
+
+**What this number is.** The first measurement of the two new decks alone. On 216 items its upper bound is 4.0%, so it does not show them under 2%. It is not part of gate 2, which stands on rounds 7 and 8.
+
+**Two of the three misleading texts were found by the answer key, not by the judges: R9-186 and R9-217.** The log put a countered spell into the graveyard after the rest of the counterspell's instructions, an order that didn't happen (608.2c); every board and every choice in both scenes came out right.
+Ruled by the lead (D-30): misleading text, as in D-10b. The same cause would have given a wrong result in a scene that counts that graveyard. It is repaired, with such a scene as its test. With the other reading the rate of wrong results would be 5 of 216, 2.3% (1.0 to 5.3%).
+
+R9-138 is counted the stricter way (`docs/seams-disputes.md`, D-29).
+
+| Id | Kind | Rule | Fault | Repair, by class |
+|---|---|---|---|---|
+| **R9-167** | **hidden information** | 401.4 | Cards put on top or on the bottom of a library together were logged one by one, by name, in the order chosen: everyone could read which card lies uppermost | One move per owner, and every other seat gets the names in alphabetical order; see below |
+| R9-113 | result | 101.2, 701.6a | An ability was countered under "spells and abilities can't be countered": the check knew spells only | The one question "can this be countered" answers for abilities too, whoever's they are; ward and the computer ask the same question |
+| R9-138 | choice | 602.2b, 702.21a | The trade of two blockers was left to the players without its targets being asked for, so ward never triggered | The engine asks for the two targets and trades the blockers (509.1b, 506.4); R9-072 too |
+| R9-116 | text | 607.2d, 707.6 | A copy that never chose a number: "can't tell whether it triggered, put it on the stack by hand", though it can't trigger | A choice a copy never made makes its trigger silent, for numbers as for types |
+| R9-186, R9-217 | text | 608.2c, 701.6a | A countered spell went to the graveyard after the rest of the counterspell's instructions | The counter instruction moves the card itself, so what follows sees it there |
+| R9-028 | by hand | 607.2a, 702.37c | A card exiled with a permanent and cast face down: "can't tell whether it was played" | A face-down cast knows what exiled its card, as any cast does |
+
+Left by hand by the owner's design: R9-010 and R9-020 (a spell cast without its whole cost, with a note).
+
+**The order of a library (R9-167) was a real leak, live since before this branch** (confirmed by a failing test on `develop` at 6e419883; repaired by itself on `claude/library-order-leak`, then merged here). Two leaks, in fact:
+1. Every instruction that puts several cards everyone knows into a library "in any order" wrote one line and one event per card, in the order chosen.
+2. While the next player was asked, that player's phone was sent the answers already given, the order of the player before included. No screen showed it, but it was in what the server sent. A phone now gets only how many answers there were.
+
+Also closed: the cards of a cascade that couldn't be cast went to the bottom "in a random order" that their owner was sent.
+It is not the shape of the six reports below, and no general check could see it: every name in the line was public, only the **order** of the names was secret. The new check `orderSecret` (`rules/scripts/invariants/twin.ts`) plays each such answer a second time with the
+order turned round; the log, the events and the table sent to every other seat and to a spectator must not differ. It is part of the general checks (`rules/scripts/invariants/corpus.ts`: replay library, scenes, matrix, rounds, games) and, from this branch on, of the 300 games of the stability gate, which at first left it out. `libraryOrder.test.ts` goes through eleven ways cards enter a library together (looks, reveals, scry, from the hand, from the battlefield, in a random
+order); with the per-seat view as it was, six of its 15 tests fail.
+
+## The nine reports of the 300 games on 37 decks, one by one
+
+Six reports of hidden information (`leak`) and three of a general check (`invariant`), from four games on `bbd22236`. Each game was played again on that commit with the
+checker as it was, and what each seat was sent was written down with where the card lay. **None of the six is a leak.**
+
+| # | Game, step | Seat, and what it was sent | Where the card was | Why the seat may read it | What was wrong in the checker |
+|---|---|---|---|---|---|
+| 1 | 2-7072, read at 87, reported at 98 | Seat 1, in its own question about the order of its triggers: Overlord of the Hauntwoods makes a land token "that is a Plains, **Island**, Swamp, Mountain and Forest" | Two Islands in seat 1's own library | The word is a land type in the card's own effect (205.3i). It says nothing of a library | It knew "a Forest land" as rules words, not a list of types |
+| 2 | 2-7126, read at 223, reported at 234 | Seat 0, the same question about the same card | Two Islands in seat 0's own library | As 1 | As 1 |
+| 3 | 2-7090, read at 107, reported at 118 | Seat 1 (and seat 0): "Hauntwoods Shrieker: the engine shows everyone the face-down permanent: it is **Chandra's Ignition**" | Face down on seat 0's battlefield | Seat 0 activated Hauntwoods Shrieker at step 105 with that permanent as the target; its instruction is to reveal it, and a revealed card is shown to all players (701.20a). It stays face down | It counted only what the table shows, not a reveal that leaves the card face down |
+| 4 | 2-7090, read at 131, reported at 142 | The same line, second activation (step 129) | The same card | As 3, and seat 1 had been shown it 24 steps earlier | As 3 |
+| 5 | 4-8063, read at 292, reported at 303 | Seat 1, in its own question "choose a creature type" for Three Tree City: **Vulcan** is one of the options | One Vulcan in seat 0's library | The options are every creature type there is (205.3m), whatever is in the decks. Vulcan is also the name of a card | It took each option for a card name |
+| 6 | 4-8063, read at 664, reported at 675 | Seat 1, the same question for Realmwalker | The same card | As 5 | As 5 |
+| 7, 8 | 2-7090, steps 107 and 131 (general check "a face-down object is named by what it is") | The line of 3 and 4 | | As 3 | The same reveal, seen by the second checker |
+| 9 | 4-8063, step 574 (the same general check) | Everyone: "**Cankerbloom** (ability): fizzled, no legal targets" | Face down on seat 2's battlefield | Everybody saw it: cast and on the battlefield face up from step 510, sacrificed for this ability at 551, in the graveyard, and put back face down by Yedora at 555. The ability keeps its source's name (113.7a) | It allowed "Name:" and "Name — …" for a source, not "Name (ability)" |
+
+**Why 35 decks passed and 37 did not.** Not a new card or mechanic: every card above is in the 35 older decks. With two more decks the gate pairs the decks differently, so these are 300 other games, and three situations came up
+that the old games didn't have. The checker had these gaps all along. In the 35-deck games no seat happened to read such a line while the card of that name was still unseen.
+
+**The first correction was too loose, and is replaced.** In `5cf68429` I had let these lines through by their wording. Each of the three would have hidden a real leak of the same shape, and so would two exceptions that were there before:
+`secrets` skipped every line saying "the engine shows everyone the face-down permanent", and `faceDownNamed` skipped a name in front of a colon. Now:
+- land types are rules words only behind "a land token that is …" ("a Swamp and Island" by itself is reported);
+- creature types only when the options are the **whole** list, nothing missing and nothing added;
+- a face-down permanent counts as shown only if a spell or ability with a reveal instruction was on the stack with **that** permanent as its target, and the line names what it really is;
+- a face-down card may be named as the source of an ability only if everybody saw its face since it last left a hand or library.
+
+`__tests__/unit/rules/leakShapes.test.ts` plants a true leak of each shape next to the public line: 10 tests, all pass; the version of `5cf68429` fails 7 of them. Still trusted by its wording alone: the line of a manifested instant or sorcery card that is
+revealed as it would turn face up (701.40g).
 
 ## Where it is stuck, and why
 

@@ -1,0 +1,177 @@
+[
+ {
+  "id": "R8a-113",
+  "verdict": "right",
+  "rule": "305.7, 611.3b, 508.1a",
+  "why": "Under the Aura the Beast is a colourless legendary Forest without printed abilities that keeps name, mana value and counter; the ruling on Song of the Dryads says the same. Lab Kill finds no target, its controller Opp taps it for green, and when the Aura is destroyed it is a tapped 5/5 again and may not attack."
+ },
+ {
+  "id": "R8a-117",
+  "verdict": "right",
+  "rule": "702.85a, 702.85b, 611.2c",
+  "why": "Both cascades stop at the right card, the land is offered before the cast and enters tapped, Cultivate goes to the bottom, Elvish Mystic is there in time for the pump and Llanowar Elves is not. 5 damage: Cara at 35."
+ },
+ {
+  "id": "R8a-121",
+  "verdict": "right",
+  "rule": "508.3a, 613.4c, 702.19b",
+  "why": "Three separate counter triggers each with its own yes or no, two Elves give two counters on each creature, one card for one Wolf. 5+2+5+3 = 15 for Voja, 11 for the Elves, 9/10 for the Human. 12+11+11 = 34, Opp at 6."
+ },
+ {
+  "id": "R8a-125",
+  "verdict": "right",
+  "rule": "701.9b, 603.3, 603.7",
+  "why": "Random discard from two cards with the shuffle after it, each discard gives 2 damage and one Howler trigger, the draw comes before the new triggers go on the stack. 38, 36, then 9 combat damage to 27, and two delayed triggers draw two cards.",
+  "words": "The board line does not show the level of the Class."
+ },
+ {
+  "id": "R8a-129",
+  "verdict": "right",
+  "rule": "702.16e, 702.19b, 603.2c",
+  "why": "Two Centaurs for Opp, one Kambal trigger gives two tapped copies, their entry drains once. Lethal for the blocker counts as 3 regardless of protection, so 4 trample over; the 3 are prevented. 39 to 35."
+ },
+ {
+  "id": "R8a-133",
+  "verdict": "right",
+  "rule": "603.4, 702.165a, 113.7a",
+  "why": "Guardian Project draws nothing the first time because the namesake lies in the graveyard, which its ruling states outright; backup still resolves from the stack; Lab Ox hits for 4 and brings Archpriest back; the second Guardian Project trigger draws; backup on itself gives only a counter.",
+  "words": "No line says why the first Guardian Project trigger drew nothing; its label says just 'draw 1 card' without the name condition. The granted ability is worded for a player only, not a battle."
+ },
+ {
+  "id": "R8a-137",
+  "verdict": "right",
+  "rule": "107.3a, 508.3a, 702.19b",
+  "why": "X = 2 taps five lands, Wargling's own 4 power makes it trigger, both attackers have trample, 4+1 go through: 35. Both Elves die, both attackers live with 1 damage."
+ },
+ {
+  "id": "R8a-141",
+  "verdict": "right",
+  "rule": "302.6, 702.90c, 704.5h, 603.2c",
+  "why": "The land animated this turn may attack, as its ruling says. It gives the Dragon a -1/-1 counter and deathtouch kills it; the Nexus dies; 1+2 ordinary damage without poison; two draw triggers."
+ },
+ {
+  "id": "R8a-145",
+  "verdict": "right",
+  "rule": "101.2, 601.3, 702.18a",
+  "why": "Counterspell may be cast and resolves without countering, haste lets Dromoka attack, Opp's cast in your turn is refused outright, lifelink 45/35, and in Opp's own turn shroud leaves no target.",
+  "words": "The refusal reads 'You can't cast spells during You's turn': grammar."
+ },
+ {
+  "id": "R8a-149",
+  "verdict": "right",
+  "rule": "602.2b, 608.2e, 101.4, 602.5",
+  "why": "The discard is paid first so its trigger sits above the draw; both draw before either chooses a discard, you first, as the ruling on the Sanitarium describes; only your discard triggers. 1+1+2: Opp at 36, hands 2 and 3, and the later activation is refused."
+ },
+ {
+  "id": "R8a-153",
+  "verdict": "right",
+  "rule": "702.85a, 702.85b, 603.3, 305.4",
+  "why": "Three cards exiled, one of the two lands chosen before the cast and tapped, Island to the bottom. Landfall waits above Growth Spiral. The second land enters untapped and gives a second token. Seven lands, two tokens, Shrine destroyed, and a normal land play is still accepted.",
+  "words": "The cast question says 3 cards were exiled but names only two of them in the brackets."
+ },
+ {
+  "id": "R8a-157",
+  "verdict": "right",
+  "rule": "701.66a, 603.2c, 601.2c, 602.2b",
+  "why": "Two lands discarded together make one Plant (ruling on Turntimber Sower). The target is asked before the cost, so Forest B is not offered; it is tapped for mana, sacrificed as a creature, triggers both the Sower and its own return, and comes back tapped and plain. Hand and board at the end are as required.",
+  "words": "'under You's control' in the note: grammar."
+ },
+ {
+  "id": "R8a-161",
+  "verdict": "right",
+  "rule": "117.7, 602.2b, 113.7a",
+  "why": "The Staff untaps with the draw still waiting, 5+1+3 mana is paid, further tap abilities are refused while the untap ability is accepted with the Elves' mana. The draw resolves after the Staff is destroyed: exactly one card."
+ },
+ {
+  "id": "R8a-165",
+  "verdict": "right",
+  "rule": "702.120a, 608.2b, 702.11b, 702.12b",
+  "why": "Four lands pay for three modes. Lab Exile has no legal target once you give hexproof; your own spell still does, and both permanents are destroyed. Skullbriar at 2/2 survives 5 damage, one counter, no trigger, Opp at 40.",
+  "words": "The mode question offers 1 to 3 modes without saying that each extra one costs {G}, and the cost line shows {1}{G} while four lands are tapped."
+ },
+ {
+  "id": "R8a-169",
+  "verdict": "right",
+  "rule": "608.2g, 608.2h, 601.2c, 400.3",
+  "why": "Pike must take two other targets, tapped or not (its ruling). X is 3 different names both times. The later activation resolves first and gives the Bolt, 37; the first gives Cultivate, cast at resolution, searching your library. Both cards end in Opp's graveyard, the rest at the bottom of Opp's library."
+ },
+ {
+  "id": "R8a-173",
+  "verdict": "right",
+  "rule": "601.2h, 113.6, 702.21a, 607.2q",
+  "why": "The only Elf available is exiled as a cost, no draw for Champions itself, one draw for Voja before it resolves. Both Aura Shards triggers offer target and yes/no. Ward counters Cara's spell, who had no mana to be asked for. When Champions dies the Elf goes to your hand."
+ },
+ {
+  "id": "R8a-177",
+  "verdict": "right",
+  "rule": "704.5i, 113.7a, 305.2, 302.6, 606.3",
+  "why": "The emblem comes although the planeswalker is gone; Hearthhull is no creature at two counters and may tap; two land plays, one from the graveyard, and the third is refused; Wrenn is cast from the graveyard, enters with 4 and may be activated again as a new object. Loyalty 5, a 3/3 land, Opp at 40.",
+  "words": "The log writes the land play from the graveyard as a plain move. 'until You's next turn': grammar."
+ },
+ {
+  "id": "R8a-181",
+  "verdict": "right",
+  "rule": "406.3, 704.5g, 603.10a, 602.2b",
+  "why": "The exiled card is hidden from both phones. 5 damage is just lethal so there is nothing to divide; both creatures die. Two triggers in your order: two cards, and the God back tapped as its land face. The cost discards the hand and the exiled card comes to hand: one card."
+ },
+ {
+  "id": "R8a-185",
+  "verdict": "right",
+  "rule": "603.4, 608.2h, 701.27a, 605.3b",
+  "why": "Mystic taken, order of the rest given by you. 5 life for the exiled Dragon. With three creatures the trigger does nothing on resolution, as the ruling says. The next turn it becomes an untapped legendary land and gives four green in the end step.",
+  "words": "No line says why the first end step trigger did nothing. The board line keeps the front name after the transformation."
+ },
+ {
+  "id": "R8a-189",
+  "verdict": "right",
+  "rule": "305.4, 603.4, 700.5",
+  "why": "The new Island enters untapped and helps pay for the Cat in Opp's end step. Ephara is no creature at devotion 2 and 4, triggers in your upkeep for the creature of the turn before and not in Opp's next upkeep. Hand: Ox, Rite, Relic."
+ },
+ {
+  "id": "R8a-193",
+  "verdict": "right",
+  "rule": "608.2h, 708.2a, 603.3, 903.9a",
+  "why": "Both Yedora triggers resolve before the abilities whose costs caused them; the cards are nameless Forest lands that tap for green. Cara mills 3 and Dani 5 from last known power. The face-down Ox is not offered for sacrifice. Forest enters tapped, five lands; Yedora does not see itself and the command zone is asked.",
+  "words": "'return it face down, then it becomes a Forest land' reads as two steps; it is one."
+ },
+ {
+  "id": "R8a-197",
+  "verdict": "right",
+  "rule": "603.2, 118.12a, 509.3a",
+  "why": "Your own draw does not trigger the Tithe. Each of the three opposing draws asks the player who drew: one refusal, two payments, one Treasure. Two Captain triggers with separate choices: 44. Nothing dies.",
+  "words": "The payment question to an opponent says 'You: create a Treasure token', where You is the seat name."
+ },
+ {
+  "id": "R8a-201",
+  "verdict": "right",
+  "rule": "400.3, 603.10a, 611.3a, 508.1a",
+  "why": "The Drake goes to its owner's graveyard and triggers Athreos whoever controlled it (ruling on Athreos); Cara is chosen and asked. Eight cards make the Triad a creature, seven after the Drake returns do not, and the attack is refused. Athreos itself is no creature."
+ },
+ {
+  "id": "R8a-205",
+  "verdict": "right",
+  "rule": "603.3d, 701.14a, 120.6, 603.7b",
+  "why": "The land enters tapped and gives 1 life. The only two legal targets are set as the trigger goes on the stack and the fight is asked on resolution. Bear dies, Ox has 2 damage, then the Bolt makes 5: two draws in all, T'Pring unhurt.",
+  "words": "The fight question does not name the two targeted creatures, though the stack line does."
+ },
+ {
+  "id": "R8a-209",
+  "verdict": "right",
+  "rule": "608.2c, 603.2, 707.10, 707.10c",
+  "why": "Seventh counter and removal of all seven in one resolution, 20 damage to you, Daredevil sends 20 to the chosen opponent Cara. The copy is not cast, so no new counter; new target offered for the copy only. Opp at 34.",
+  "words": "Daredevil's target question says 'that much damage' without the number 20."
+ },
+ {
+  "id": "R8a-213",
+  "verdict": "right",
+  "rule": "113.7a, 118.12, 302.6",
+  "why": "The trigger resolves without its source, as the ruling says, and asks for the payment then; one card drawn with the spell still on the stack. The Visionary is 2/2, draws the second card, and its tap ability is refused as it came this turn."
+ },
+ {
+  "id": "R8a-217",
+  "verdict": "right",
+  "rule": "118.12a, 603.2, 608.2b, 702.15b",
+  "why": "Opp has no mana, so the first Kill is countered. The attack draw is the second of the turn and triggers T'Challa once; three draws make 6/5. Cara is asked and pays, then hexproof given at the cost of a discard, allowed although the Sphinx is tapped (its ruling), leaves the Kill without a target. 34 and 46.",
+  "words": "The note 'Cara paid {1} for Valkmira' appears a second time when Dream Trawler's ability is activated, though nothing was paid then."
+ }
+]

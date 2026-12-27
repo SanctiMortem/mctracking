@@ -5,7 +5,7 @@
 import { act, renderHook } from '@testing-library/react-native';
 
 import { aimOf, aimWords, momentWords, type Places, sceneOf, useBoardShow } from '@/components/table/BoardShow';
-import type { Moment } from '@/components/table/moments';
+import { plain, type Moment } from '@/components/table/moments';
 import { livesNow, type ShowMode, type Stop, stopOf, turnChanges, willDo } from '@/components/table/showRule';
 import type { TableState } from '@/game';
 import { HIDDEN_DEF_ID } from '@/game/view';
@@ -265,4 +265,40 @@ it('a turn summed up: what died where its board still stands is a ghost in its p
   const scene = sceneOf({ moment: sum, before: table(), after: table({ seq: 9, turn: 5 }) }, places, new Map([['bear', { x: 100, y: 400, width: 50, height: 70 }]]), { root: { x: 0, y: 0, width: 360, height: 640 }, table: { x: 0, y: 0, width: 360, height: 600 }, boxes: new Map(), bottom: 60 });
   expect(scene.looks.map((l) => [l.iid, l.as])).toEqual([['bear', 'dead']]);
   expect(scene.tallies).toEqual([{ key: 'w2', seat: 2, n: 1, x: 300, y: 84 }]);
+});
+
+describe('damage is drawn as a spark and its trace (the owner\'s pick, 2026-12-27)', () => {
+  const places: Places = {
+    strip: 300, board: (seat) => ({ x: 0, y: seat ? 0 : 300, width: 360, height: 300 }),
+    card: (iid) => (iid === 'bear' ? { x: 200, y: 400, width: 50, height: 70 } : iid === 'wolf' ? { x: 60, y: 100, width: 50, height: 70 } : iid === 'elf' ? { x: 250, y: 100, width: 50, height: 70 } : null),
+  };
+  const at = { root: { x: 0, y: 0, width: 360, height: 640 }, table: { x: 0, y: 60, width: 360, height: 460 }, boxes: new Map([[1, { x: 100, y: 10, width: 70, height: 40 }], [0, { x: 300, y: 10, width: 50, height: 40 }]]), bottom: 60 };
+  it('a fight: each creature to the one it hit, the two of a pair bowing apart; the one that dies of it is marked; a number by each point', () => {
+    const m = M({ kind: 'combat', by: 0, name: '', sources: [], strikes: [{ from: 'bear', to: 'wolf', n: 4 }, { from: 'wolf', to: 'bear', n: 2 }], dies: ['wolf'] });
+    const scene = sceneOf({ moment: m, before: table(), after: table({ seq: 9, gone: ['wolf'] }) }, places, new Map([['wolf', { x: 60, y: 40, width: 50, height: 70 }]]), at);
+    expect(scene.strokes.map((q) => [q.key, q.lethal, q.n])).toEqual([['kbear>wolf', true, 4], ['kwolf>bear', false, 2]]);
+    const [a, b] = scene.strokes;
+    expect(a.path.line).not.toBe(b.path.line);
+    // Each starts and ends off the cards' edges, not at their middles.
+    expect(a.path.tip.y).toBeGreaterThan(100 + 70);
+    expect(b.path.tip.y).toBeLessThan(400 + 60);
+    // The spark flies the curve from its start to its tip.
+    expect(a.path.points).toHaveLength(13);
+    expect(a.path.points[0]).toEqual(a.path.start);
+    expect(a.path.points[12]).toEqual({ x: a.path.tip.x, y: a.path.tip.y });
+    // A fight between two creatures in which nobody died is still a moment, and yours to see when one of them is yours.
+    expect(plain(M({ kind: 'combat', strikes: [{ from: 'bear', to: 'wolf', n: 1 }] }))).toBe(false);
+    expect(livesNow(M({ kind: 'combat', by: 2, sources: [], strikes: [{ from: 'wolf', to: 'bear', n: 1 }] }), table(), { mode: 'stops', seen: new Set() })).toBe(true);
+    expect(livesNow(M({ kind: 'combat', by: 2, sources: [], strikes: [{ from: 'wolf', to: 'elf', n: 1 }] }), table(), { mode: 'stops', seen: new Set() })).toBe(false);
+  });
+  it('a creature that hits a player: one stroke to that player; nothing is drawn for a stop (it has not happened) nor for a turn summed up', () => {
+    const hit = M({ kind: 'combat', by: 1, sources: [{ iid: 'elf', gone: false }], hits: [{ iid: 'elf', seat: 0 }], life: [{ seat: 0, n: -3 }] });
+    const scene = sceneOf({ moment: hit, before: table(), after: table({ seq: 9, life: [37, 40, 40] }) }, places, new Map(), at);
+    expect(scene.strokes.map((q) => q.key)).toEqual(['q0:0']);
+    expect(scene.strokes[0]).toMatchObject({ lethal: false, good: false });
+    const s = table({ rules: { priority: 0, items: [item({ source: { iid: 'elf', oracleId: null, name: 'Elf' }, kind: 'activated', targets: { t0: [{ seat: 0 }] } as never })] } });
+    expect(sceneOf(aimOf(stopOf(s)!, s), places, new Map(), at).strokes).toEqual([]);
+    const sum = turnChanges(table(), table({ seq: 9, turn: 5, life: [38, 40, 42] }))!;
+    expect(sceneOf({ moment: sum, before: table(), after: table({ seq: 9, turn: 5, life: [38, 40, 42] }) }, places, new Map(), at).strokes).toEqual([]);
+  });
 });

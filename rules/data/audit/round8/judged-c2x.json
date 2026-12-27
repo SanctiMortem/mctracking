@@ -1,0 +1,183 @@
+[
+ {
+  "id": "R8c-002",
+  "verdict": "right",
+  "rule": "603.2, 608.2h, 611.2a",
+  "why": "Two nonbasic lands give 4 to You, three give 6 to Opp (36/34) with the tapped ones counted; one Stick trigger after the spell is finished; the exiled Bolt is castable for its normal cost on the next turn; ends 36/31 with no second trigger.",
+  "words": "The note says 'until the end of their next turn': 'their' means You, but could be read as Opp's."
+ },
+ {
+  "id": "R8c-006",
+  "verdict": "right",
+  "rule": "702.94a, 118.7a, 603.2",
+  "why": "Reveal asked on the first draw, cast in the draw step for the full miracle cost, no life for it; three permanents return together without cast triggers; Talent costs one green and both cast triggers resolve above it: 42 life, one card drawn. The Herald rulings on alternative costs concern enchantment spells only."
+ },
+ {
+  "id": "R8c-010",
+  "verdict": "right",
+  "rule": "305.2, 401.5, 701.17a",
+  "why": "Three land plays from hand, library and graveyard, each with a counter and a mill; the top card is shown to both players; the fourth land is refused with the right reason; Chocobo 3/4, Bear and Ox in the graveyard, Mountain on top."
+ },
+ {
+  "id": "R8c-014",
+  "verdict": "right",
+  "rule": "702.73a, 118.9, 614.12a, 702.83a",
+  "why": "Eight mana with the Hierarch paying one red; Morophon is castable free as a Dragon in hand; type asked before it enters; Hierarch 1/2, Morophon 6/6 and 7/7 when attacking alone; Opp 33."
+ },
+ {
+  "id": "R8c-018",
+  "verdict": "right",
+  "rule": "118.7a, 603.3b, 702.10b, 514.2",
+  "why": "Costs four; two triggers ordered by You and the target chosen; Ox dies, the Vehicle becomes a 6/5 with haste and attacks, second trigger kills the Bear, 6 damage; next turn it is a tapped noncreature Vehicle again."
+ },
+ {
+  "id": "R8c-022",
+  "verdict": "right",
+  "rule": "118.7a, 508.3d, 701.15b, 508.1d",
+  "why": "Fireweaver costs one red; one attack trigger for two defenders; each discard deals 2 to all three opponents; life 34/33/36; Fast Forward costs three; Opp can neither attack You nor stay home, and attacking Cara is accepted."
+ },
+ {
+  "id": "R8c-026",
+  "verdict": "right",
+  "rule": "708.2a, 608.2h, 608.2g, 704.5g",
+  "why": "The Aether as a 2/2 brings total power to ten, the free play is offered on resolution, the Act is cast from exile for nothing and all six creatures die; the cards end in the right graveyards and the Bridge stays tapped.",
+  "words": "The yes/no question of the Bridge does not name the exiled card (You may look at it). The log says only that a face-down creature died, without naming the revealed card."
+ },
+ {
+  "id": "R8c-030",
+  "verdict": "right",
+  "rule": "603.6a, 602.2b, 113.7a",
+  "why": "Lander's entry pings once; its sacrifice trigger sits above the Lander ability, names its opponent and still deals 2 after its source died (37); the Forest is fetched tapped, library shuffled, land play kept."
+ },
+ {
+  "id": "R8c-034",
+  "verdict": "right",
+  "rule": "405.5, 712.11a, 202.3b, 608.2h",
+  "why": "6 damage, one trigger; the dies trigger resolves first and returns the card tapped as the land with mana value 5; the damage trigger still counts six cards; at most one creature and one land, both put untapped; the rest at the bottom; land play kept.",
+  "words": "The question says 'look at the top 6' although the cards are revealed to everybody (the log says so). Two triggers on the stack have the same label."
+ },
+ {
+  "id": "R8c-038",
+  "verdict": "right",
+  "rule": "702.116a, 508.3b, 601.2f, 702.19b",
+  "why": "Myriad makes nothing with one opponent (per the ruling); one Gold for You; channel costs three with one legendary creature, Gold sacrificed without tapping; Spirits have haste but are not in combat; 5/4 trampler kills the Ox and deals 2.",
+  "words": "Nothing in the log says that myriad resolved without tokens."
+ },
+ {
+  "id": "R8c-042",
+  "verdict": "right",
+  "rule": "101.4, 608.2d, 701.21a",
+  "why": "You choose first, then Opp who is shown your choices; the artifact creature and the enchantment artifact are offered under both types; only the four unchosen nonland permanents go, together.",
+  "words": "Your single enchantment is kept without a question; no choice was lost."
+ },
+ {
+  "id": "R8c-046",
+  "verdict": "right",
+  "rule": "603.3d, 122.1, 701.34a, 614.1d",
+  "why": "Stinger cannot target itself; Opp 37 with two poison, then three by proliferating, Cara not offered; Sphere enters tapped and is refused this turn; next turn it gives three green with one tap; the Ox has lost deathtouch.",
+  "words": "The transcript shows no question about the colour of the Sphere's mana and the activation line names none, yet green arrives. If the script did not hand the colour over with the activation, the engine picked it for the player, which would be a choice fault; to be checked.",
+  "unsure": true
+ },
+ {
+  "id": "R8c-050",
+  "verdict": "right",
+  "rule": "701.57a, 702.6a, 702.18a, 702.19b",
+  "why": "Discover passes the land and the six-drop and stops at Greaves; cast or hand is offered; the others go to the bottom; equip uses the stack; the shrouded creature is not a legal target and the attempt is taken back; haste attack, Bear dies, Opp 35."
+ },
+ {
+  "id": "R8c-054",
+  "verdict": "right",
+  "rule": "700.2a, 603.2c, 704.5h",
+  "why": "Mode and target chosen on activation; tapped Bow still gives deathtouch; 1+3 damage (36) and commander damage noted; two Fynn triggers make four poison; Elf and Ox kill each other and the blocked Elf triggers nothing."
+ },
+ {
+  "id": "R8c-058",
+  "verdict": "right",
+  "rule": "614.1a, 608.2h, 601.2h",
+  "why": "Hydra pays a counter (2/2) and the Ox gets two; X is read as 5 on resolution and one more is added: eight counters, 11/11; the end step trigger draws two."
+ },
+ {
+  "id": "R8c-062",
+  "verdict": "right",
+  "rule": "608.2g, 110.2, 702.75a, 607.2a",
+  "why": "Both cards cast free in the chosen order; Mind Stone comes under your control; two hideaway triggers hide one card each; 6 damage, then 6 again; only one hidden card may be played, Dragon in the damage step, the other stays face down."
+ },
+ {
+  "id": "R8c-066",
+  "verdict": "right",
+  "rule": "608.2h, 603.2c, 702.4b, 601.2f",
+  "why": "Two tapped Treasures; the lone token triggers Neyali once and strikes twice (38); the exiled card is castable after combat for its normal cost; one Smaug trigger for two Treasures: one card, 39 life, before the creature resolves."
+ },
+ {
+  "id": "R8c-070",
+  "verdict": "right",
+  "rule": "701.10g, 608.2h, 712.11a, 109.2",
+  "why": "Combat damage doubled to 12 and twelve cards revealed; sacrificed as a cost, the God is back as a tapped land before the instant resolves; the instant uses last known power 6 (its ruling agrees) and is not doubled: 22.",
+  "words": "The question says 'look at the top 12' although the cards are revealed."
+ },
+ {
+  "id": "R8c-074",
+  "verdict": "right",
+  "rule": "608.2h, 614.1a, 702.21a, 903.10a",
+  "why": "One target only; ten counters, then two, then two more: 11/11, 13/13, 15/15; ward asks Dani and the unpaid spell is countered; 13 commander damage is recorded and Opp stays in at 27.",
+  "words": "Only one commander creature was there, so no question on resolution; the choice itself was not tested."
+ },
+ {
+  "id": "R8c-078",
+  "verdict": "right",
+  "rule": "614.1a, 603.12, 608.2h, 702.15b",
+  "why": "Two Treasures for You, a single follow-up trigger that gets its target when put on the stack (as the ruling says), one tapped Treasure for Opp; attack trigger deals 2, combat 2+4: Opp 32, You 44.",
+  "words": "'If you do: when you do, target opponent...' is a clumsy sentence."
+ },
+ {
+  "id": "R8c-082",
+  "verdict": "right",
+  "rule": "614.12a, 603.10a, 603.3",
+  "why": "Choice asked before the creature enters; all four die together; it triggers for itself and the Bear only; two 2/2 black enchantment creature tokens arrive after the sweeper.",
+  "words": "The question offers only the words Believe and Doubt, without what each does; the card says it."
+ },
+ {
+  "id": "R8c-086",
+  "verdict": "right",
+  "rule": "614.12, 405.5, 701.10e",
+  "why": "Costs two, enters with two counters; Mite is sacrificed as a cost, life first, then the Crystal is exiled, then doubling adds exactly two: 4/4."
+ },
+ {
+  "id": "R8c-090",
+  "verdict": "right",
+  "rule": "702.6c, 701.10g, 616.1, 305.1",
+  "why": "Hammer's own trigger kills the Ox; the equip offers only the red legendary creature; 4 damage and one trigger; Clue, Food, Treasure and a 2/2 Thopter; the exiled land cannot be played, as Ragavan's ruling says.",
+  "words": "The order of the two token replacements was not asked; both orders give the same four tokens. The refusal 'Play a land from your hand' does not give the real reason."
+ },
+ {
+  "id": "R8c-094",
+  "verdict": "right",
+  "rule": "708.3, 708.8, 603.3, 613.4c",
+  "why": "Face down for three with haste; it dies, comes back face down and is turned up in one resolution; both Trail triggers and Hermit's go on the stack afterwards in your order; four 2/2 Saprolings, Hermit 3/3; no card drawn, Opp at 40."
+ },
+ {
+  "id": "R8c-098",
+  "verdict": "right",
+  "rule": "605.5a, 613.4b, 613.4c, 611.2c",
+  "why": "The mana trigger resolves above the ability; base 5/5 plus counters gives Elf and Shepherd 6/6 and Tyvar 5/5, all also Dinosaurs; Arbor Elf is cast from the library, the next card is visible to You alone, and it stays a 1/1.",
+  "words": "The note says the Elf 'becomes a 5/5' while it is 6/6 with its counter; 'base' is missing."
+ },
+ {
+  "id": "R8c-102",
+  "verdict": "right",
+  "rule": "101.2, 702.136a, 702.11b, 708.8",
+  "why": "The counterspell resolves without effect and a note says why; riot asked as it enters; 3/3 with haste from Boots, 3 damage; the kill spell has no legal target; turned up for five mana it is 2/2 with Boots on; four 2/2 tokens without a riot question."
+ },
+ {
+  "id": "R8c-106",
+  "verdict": "right",
+  "rule": "603.10a, 708.2, 305.6, 405.5",
+  "why": "Precursor sees its own sacrifice; Yedora brings it back as a nameless untapped Forest land that pays for the second activation; sacrificing the token triggers nothing; Bear then Ox go to hand, Mountain and Rite to the bottom."
+ },
+ {
+  "id": "R8c-110",
+  "verdict": "right",
+  "rule": "702.11b, 608.2b, 506.4b, 702.19b, 702.164c",
+  "why": "Untapped Grafter is no legal target, tapped it is, untapped again the spell fizzles; it stays attacking without deathtouch, so 3 to the blocker and 2 over; Opp 36, one poison from toxic, two after a single proliferate."
+ }
+]

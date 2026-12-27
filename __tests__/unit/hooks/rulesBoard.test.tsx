@@ -116,7 +116,7 @@ describe('tokens and spells through the real board (engine on)', () => {
     // 106.1b: one question for the pile's colours, an even split to begin with.
     expect(await screen.findByLabelText('{W}: 1')).toBeTruthy();
     fireEvent.press(screen.getByText('Confirm'));
-    expect(screen.getByLabelText(/^Floating mana W.*U.*B/)).toBeTruthy();
+    expect(screen.getByLabelText(/^Floating mana: 1 white mana, 1 blue mana, 1 black mana/)).toBeTruthy();
     expect(screen.queryAllByTestId(/^card-/)).toHaveLength(0);
   });
 
@@ -165,7 +165,7 @@ it('engine on: one tap on a basic land taps it for mana; a long press opens it',
   // A basic land: one tap taps it for its mana (nobody needs to read it); a long press opens it.
   fireEvent.press(land);
   expect(screen.queryAllByTestId(/^focus-more-/)).toHaveLength(0);
-  expect(screen.getByLabelText('Floating mana G')).toBeTruthy();
+  expect(screen.getByLabelText('Floating mana: 1 green mana')).toBeTruthy();
   fireEvent(screen.getAllByTestId(/^card-/)[0], 'longPress');
   expect(screen.getAllByTestId(/^focus-more-/)).toHaveLength(1);
 });

@@ -3496,6 +3496,8 @@ export class AiPlayer implements Opponent {
     const a = this.answered(view, q, s);
     // Fewer than it has to choose ("tap two other target creatures"): the first of the others make it up.
     if (q.kind === 'choose_objects' && Array.isArray(a) && a.length < q.min && !q.total && !q.distinct && (a.length || !q.none)) return [...(a as string[]), ...q.among.filter((x) => !(a as string[]).includes(x))].slice(0, q.min);
+    // Several that have to go together in a way it can't weigh ("two target creatures that share a creature type"): the choice the engine knows is legal.
+    if (q.kind === 'choose_objects' && q.plain && !q.total && !q.distinct && Array.isArray(a) && a.length > 1) return [...q.plain];
     return a;
   }
 
@@ -3611,8 +3613,12 @@ export class AiPlayer implements Opponent {
         const paid = /how many times/i.test(q.text) && this.lastTry.startsWith('cast:') ? this.lastTry.slice(5) : null;
         const cost = paid ? optionalCosts(this.ev(view), this.behaviourOf, paid).find((o) => o.max > 1 && o.mana && !o.other.length) : undefined;
         if (paid && cost) {
+          // (601.2g: with its sources named already, the rest comes from what the engine taps by itself, never what hurts or is given up.)
+          const act = s.pending?.kind === 'replay' && s.pending.action.kind === 'cast' ? s.pending.action : null;
+          const named = (act?.pay as { sources?: { iid: string }[] } | undefined)?.sources?.map((x) => x.iid);
+          const more = (n: number) => !named?.length || !!autoPayment(this.ev(view), this.behaviourOf, this.seat, parseCost(cost.mana.repeat(n)), {}, { exclude: named, payFor: { kind: 'spell', iid: paid } });
           let k = 0;
-          while (k < 10 && this.affords(view, paid, this.pendingX ?? 0, [{ mana: cost.mana.repeat(k + 1), label: cost.key }])) k++;
+          while (k < 10 && this.affords(view, paid, this.pendingX ?? 0, [{ mana: cost.mana.repeat(k + 1), label: cost.key }]) && more(k + 1)) k++;
           set(`${k} times`);
           return k;
         }

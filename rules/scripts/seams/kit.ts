@@ -6,6 +6,7 @@
 import type { CardDef, SeatId, TableState, ZoneId } from '@/game/types';
 import type { CardBehaviour } from '../../behaviour/types';
 import type { Question } from '../../stack/resolve';
+import { autoPayment } from '../../engine/manaSources';
 import { Stage, type CastHow, type Say } from '../audit/stage';
 import type { Placement } from '../judge-sim/scene';
 import { STOCK } from '../judge-sim/scene';
@@ -82,7 +83,7 @@ export class Seam extends Stage {
   /** Modes by number (0 first). */
   modes(seat: SeatId, ...m: number[]) { return this.wait({ seat, words: `modes ${m}`, fits: (q) => q.kind === 'choose_modes' || q.kind === 'choose_option', say: (q) => (q.kind === 'choose_option' ? m[0] : m.map(String)) }); }
   /** Triggers (or cards) in this order, by a word of each label; for triggers the first goes on the stack first and resolves last. */
-  order(seat: SeatId, ...words: string[]) { return this.wait({ seat, words: `order ${words}`, fits: (q) => q.kind === 'order_items' && words.every((w) => this.offers(q, w)), say: (q) => { const l = (q as Extract<Question, { kind: 'order_items' }>).items, at = (x: string) => { const k = words.findIndex((w) => x.includes(w)); return k < 0 ? words.length : k; }; return [...l].sort((a, b) => at(a.label) - at(b.label)).map((i) => i.id); } }); }
+  order(seat: SeatId, ...words: string[]) { return this.wait({ seat, words: `order ${words}`, fits: (q) => q.kind === 'order_items' && words.every((w) => this.offers(q, w)), say: (q) => { const l = (q as Extract<Question, { kind: 'order_items' }>).items, /* (By what each is and does; what set it off, in brackets, only when nothing else fits.) */ at = (x: string) => { const own = x.replace(/ \([^()]*\)(?= → |$)/, ''), k = words.findIndex((w) => own.includes(w)), any = k < 0 ? words.findIndex((w) => x.includes(w)) : k; return any < 0 ? words.length : any; }; return [...l].sort((a, b) => at(a.label) - at(b.label)).map((i) => i.id); } }); }
   divide(seat: SeatId, ...parts: number[]) { return this.wait({ seat, words: `split ${parts}`, fits: (q) => q.kind === 'divide', say: { divide: parts } }); }
 
   override reply(say?: Say): boolean {
@@ -106,7 +107,7 @@ export class Seam extends Stage {
     const q = this.question, p = this.snap?.pending;
     if (this.asks && q && p) {
       const now = JSON.stringify([p.seat, q.kind, q.text, this.names(q)]);
-      if (now !== this.seen || x.kind === 'answer') this.asks.push({ seat: p.seat, kind: q.kind, text: q.text, offers: this.names(q), ...('min' in q ? { min: q.min } : {}), ...('max' in q ? { max: q.max } : {}), n: this.steps });
+      if (now !== this.seen || x.kind === 'answer') this.asks.push({ seat: p.seat, kind: q.kind, text: q.text, offers: this.names(q).filter((_, i) => !(q.kind === 'choose_modes' && q.unavailable?.[String(i)])), ...('min' in q ? { min: q.min } : {}), ...('max' in q ? { max: q.max } : {}), n: this.steps });
       this.seen = now;
     } else this.seen = '';
     return ok;
@@ -125,14 +126,21 @@ export class Seam extends Stage {
   casts(name: string, seat: SeatId = 0, o: CastHow & { at?: string | string[]; pay?: 'lands' | string[]; from?: ZoneId } = {}): boolean {
     const { at, pay, from, ...how } = o;
     this.prio(seat);
+    // (Asked "could it be cast?", a cost nothing on the table pays is a no. Outside a try the app lets it through, to be paid by hand.)
+    if (this.trying && pay === 'lands' && !this.payable(name, seat, how, from)) { this.note(`${name}: nothing here pays for it`); return false; }
     for (const n of at === undefined ? [] : Array.isArray(at) ? at : [at]) this.choose(seat, n);
     return this.put(name, seat, how, { ...(pay === 'lands' ? {} : { pay: pay ?? 'self' }), ...(from ? { from } : {}) });
+  }
+  private trying = false;
+  private payable(name: string, seat: SeatId, how: CastHow, from?: ZoneId): boolean {
+    const iid = this.findAny(name, seat, from), c = this.cost(iid, seat, how), key = String(seat);
+    return !!c && !!autoPayment({ table: this.t, overlay: this.snap!.overlay }, this.behaviourOf, seat, c.parts, { pool: this.snap!.pool?.[key], tied: this.snap!.tied?.[key] }, { payFor: { kind: 'spell', iid } });
   }
   /** The abilities the engine lists for a permanent that are activated and make no mana; `nth` of them (0 first) is activated. */
   activate(name: string, nth = 0, seat: SeatId = 0, o: { at?: string | string[]; x?: number; pay?: 'lands' | string[]; mana?: boolean } = {}): boolean {
     this.prio(seat);
     for (const n of o.at === undefined ? [] : Array.isArray(o.at) ? o.at : [o.at]) this.choose(seat, n);
-    const iid = this.t.cards[name] ? name : this.findAny(name, seat), c = this.t.cards[iid];
+    const iid = this.t.cards[name] ? name : this.perms(name).find((i) => this.t.cards[i].controller === seat) ?? this.findAny(name, seat), c = this.t.cards[iid];
     const list = (this.behaviourOf(c.copyOf ?? c.defId)?.faces[c.faceIndex ?? 0]?.abilities ?? []).flatMap((a, i) => (a.kind === 'activated' && !!(a as { isManaAbility?: boolean }).isManaAbility === !!o.mana ? [i] : []));
     if (list[nth] === undefined) { this.note(`SCRIPT: ${name} has no activated ability ${nth}`); return false; }
     return this.use(iid, list[nth], seat, { ...(o.x !== undefined ? { x: o.x } : {}), ...(o.pay === 'lands' || o.mana ? {} : { pay: o.pay ?? 'self' }) });
@@ -143,6 +151,31 @@ export class Seam extends Stage {
   all_() { this.settle(); return this; }
   /** On to a step of this turn (or 'next_turn'), resolving what comes. */
   go(until: Parameters<Stage['to']>[0]) { this.settle(); this.hands(false); if (until !== 'next_turn') this.hand(this.t.activeSeat); this.to(until); this.hands(); return this; }
+  /** On to the next step of this name (of `seat`'s turn), everybody passing: what triggers there is on the stack, nothing of it has resolved. */
+  upTo(step: string, seat?: SeatId) {
+    this.settle(); this.hands();
+    const from = `${this.t.turn} ${this.t.step}`;
+    for (let i = 0; i < 400 && !this.crashed && !this.snap?.stuck; i++) {
+      this.replies();
+      if (`${this.t.turn} ${this.t.step}` !== from && this.t.step === step && (seat === undefined || this.t.activeSeat === seat)) return this;
+      const h = this.snap?.stack.priority;
+      if (!(h === null || h === undefined ? this.act({ kind: 'advance', seat: this.t.activeSeat, until: 'next_turn' }, 'goes on') : this.act({ kind: 'pass', seat: h }, 'pass'))) break;
+    }
+    this.note(`SCRIPT: never came to ${step}`); return this;
+  }
+  /** (Turns that end while an end step's triggers resolve count too: never one turn too far.) */
+  override to(until: Parameters<Stage['to']>[0]) {
+    if (until !== 'next_turn') return super.to(until);
+    const turn = this.t.turn;
+    for (let i = 0; i < 40 && this.t.turn === turn && !this.crashed && !this.snap?.stuck; i++) {
+      this.settle();
+      if (this.t.turn !== turn) break;
+      const h = this.snap?.stack.priority;
+      if (!(h !== null && h !== undefined && h !== this.t.activeSeat ? this.act({ kind: 'pass', seat: h }, 'pass') : this.act({ kind: 'advance', seat: this.t.activeSeat, until }, `goes to ${until}`))) break;
+      this.replies();
+    }
+    this.settle(); return this;
+  }
   /** On to a step of a later turn, that turn's active player being `seat`. */
   turnOf(seat: SeatId, step: Parameters<Stage['to']>[0] = 'main1') { this.settle(); this.hands(false); for (let i = 0; i < 8; i++) { this.to('next_turn'); if (this.t.activeSeat === seat) break; } if (this.t.step !== step) this.to(step); this.hands(); return this; }
   /** Declare attackers (blockers aren't declared yet: everybody can still act). A defender per attacker: a seat or a planeswalker's name. */
@@ -157,11 +190,12 @@ export class Seam extends Stage {
   damage() { this.settle(); this.hands(false); this.to('main2'); return this.hands(); }
   private hand(seat: SeatId) { this.act({ kind: 'hold', seat, mode: 'all' }, 'holds priority'); }
   /** Put a commander of the command zone somewhere before the play, still a commander. */
-  bring(name: string, seat: SeatId = 0, to: ZoneId = 'battlefield') { this.setup({ type: 'move', seat, iids: [this.findAny(name, seat, 'command')], to }); return this; }
+  /** (Put there by the setup, a commander hasn't been cast: no tax for it.) */
+  bring(name: string, seat: SeatId = 0, to: ZoneId = 'battlefield') { const c = this.t.cards[this.findAny(name, seat, 'command')], had = this.t.players[seat].commanderCasts[c.defId] ?? 0; this.setup({ type: 'move', seat, iids: [this.findAny(name, seat, 'command')], to }); const n = (this.t.players[seat].commanderCasts[c.defId] ?? 0) - had; if (n) this.setup({ type: 'commander_casts', seat, defId: c.defId, delta: -n }); return this; }
   counters(name: string, kind: string, n: number, seat: SeatId = 0) { this.setup({ type: 'counter', seat, iid: this.findAny(name, seat, 'battlefield'), kind, delta: n }); return this; }
   attached(name: string, to: string, seat: SeatId = 0, toSeat: SeatId = seat) { this.setup({ type: 'attach', seat, iid: this.findAny(name, seat, 'battlefield'), to: this.findAny(to, toSeat, 'battlefield') } as never); return this; }
   /** Something that may be refused: true when the engine took it. A question left open is cancelled and the table put back. */
-  tries(f: () => boolean) { const was = this.t, k = this.errors.length; const ok = f() && this.errors.length === k; if (!ok && this.snap?.pending) this.act({ kind: 'cancel', seat: this.snap.pending.seat }, 'cancel'); if (!ok) this.t = was; return ok; }
+  tries(f: () => boolean) { const was = this.t, k = this.errors.length; this.trying = true; const ok = f() && this.errors.length === k; this.trying = false; if (!ok && this.snap?.pending) this.act({ kind: 'cancel', seat: this.snap.pending.seat }, 'cancel'); if (!ok) this.t = was; return ok; }
   /** Remember the table (and the questions so far) under a name. */
   mark(name: string) { this.replies(); this.marks[name] = { t: this.t, asks: this.asks.length }; this.show(`at "${name}"`); return this; }
 

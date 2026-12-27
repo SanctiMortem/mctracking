@@ -2,7 +2,7 @@
  * "Pass this turn", on an opponent's turn: one tap and this phone passes every priority until that turn ends.
  * The player's standing pass setting (AUTO_PASS_DESIGN §9) is left as it was, "Hold every priority" too: its stops go
  * by during this turn, and it counts again from the next one. It waits, still on, whenever the player
- * is attacked, targeted, or has just acted; a question (blocks, a choice) is never answered here. Undo switches it off.
+ * is attacked, targeted, or has just acted, and before the turn ends if they asked to hold there; a question (blocks, a choice) is never answered here. Undo switches it off.
  */
 import { attackedSeat } from '@/rules/engine/battles';
 import { needsSecondDamageStep } from '@/rules/engine/combat';
@@ -18,7 +18,7 @@ export const PASS_TURN_MS = 350;
 type Snap = RulesControls['snap'];
 
 /** Why the passing waits here for the player, or null when nothing at this priority concerns them. */
-export function passTurnStop(state: TableState, snap: Snap): 'attacked' | 'targeted' | 'acted' | null {
+export function passTurnStop(state: TableState, snap: Snap): 'attacked' | 'targeted' | 'acted' | 'end' | null {
   if (snap.justActed === SEAT) return 'acted';
   const items = snap.stack.items;
   const top = items[items.length - 1];
@@ -29,6 +29,8 @@ export function passTurnStop(state: TableState, snap: Snap): 'attacked' | 'targe
       : items.find((i) => i.id === t.stackId)?.controller === SEAT);
     return Object.values(top.targets).some((list) => list.some((t) => mine(t))) ? 'targeted' : null;
   }
+  // "Hold before the turn ends": picked for just this, casting at the end of someone's turn. It is their own stop, so it waits.
+  if (state.step === 'end' && snap.holdEnd?.[String(SEAT)]) return 'end';
   const attacked = !!snap.overlay.combat?.attackers.some((a) => a.defender === SEAT || (a.planeswalker !== undefined && !a.lost && attackedSeat(state, a.planeswalker) === SEAT));
   // (Damage: only between first-strike and regular (510.4). A held stop after it all is not about the attack any more.)
   const between = state.step === 'combat_damage' && needsSecondDamageStep({ table: state, overlay: snap.overlay });
@@ -66,7 +68,7 @@ export function usePassTurn(state: TableState, rules: RulesControls | null): Pas
     if (!on) return;
     // "Hold next" asks for the very next stop, which this passes: it comes down (the tap goes on for what waits after that).
     if (holdNext) {
-      if (!act.current?.({ kind: 'hold', seat: SEAT, on: false })) setArmed(null);
+      if (!act.current?.({ kind: 'hold', seat: SEAT, on: false, mode: 'next' })) setArmed(null);
       return;
     }
     if (!passing) return;
