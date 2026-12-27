@@ -13,7 +13,7 @@ import { STARTING_LIFE } from '@/game/core';
 import type { Amount, Condition, Effect, ObjectSpec, Who } from '../behaviour/types';
 import { currentPT, type RulesOverlay } from '../state/overlay';
 import type { TriggerContext } from '../stack/stack';
-import { castsThisTurn, matches, type TurnMemory } from '../stack/triggers';
+import { castsThisTurn, keptOfLastTurn, matches, type TurnMemory } from '../stack/triggers';
 import { compare, creatureTypes, defIdOf, fitsObject, hasType, objInfo, singly, statOf, type ObjInfo } from './objects';
 
 export interface CondEnv {
@@ -571,6 +571,7 @@ function evalOne(c: Exclude<Condition, string>, env: CondEnv, pick?: SeatId): bo
       if (!env.memory) return null;
       const last = env.memory.turn === env.table.turn ? env.memory.last : { turn: env.memory.turn, events: env.memory.events };
       if (!last || last.turn !== env.table.turn - 1) return env.table.turn <= 1 || !!last ? false : null;
+      if (last === env.memory.last && !keptOfLastTurn(c.event)) return null;
       let unsure = false;
       for (const e of last.events) {
         const m = matches(c.event, e, { iid: env.sourceIid ?? '', controller: env.controller });

@@ -863,8 +863,16 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
 }
 
 /**
+ * What is kept of the turn before this one ("last turn"), by the event a condition asks about; a condition about any
+ * other event can't be judged a turn later (rules/engine/conditions.ts says so instead of "it didn't happen").
+ */
+const KEPT_OF_LAST_TURN: Partial<Record<TriggerEvent['on'], GameEvent['kind']>> = { enters: 'enters', landfall: 'enters', cast: 'cast', dies: 'dies', gains_life: 'life', loses_life: 'life', attack_declared: 'attack_declared' };
+const KEPT_KINDS = new Set<GameEvent['kind']>(Object.values(KEPT_OF_LAST_TURN));
+export const keptOfLastTurn = (e: TriggerEvent): boolean => (e.on === 'any_of' ? e.events.every(keptOfLastTurn) : e.on in KEPT_OF_LAST_TURN);
+
+/**
  * The memory of turn `turn`: the one given when it is that turn's, else a fresh one that keeps the
- * turn that just ended as "last turn" (only what entered the battlefield: that is all cards ask about).
+ * turn that just ended as "last turn" (only what conditions can ask about it: `KEPT_OF_LAST_TURN`).
  */
 export function memoryFor(memory: TurnMemory | undefined, turn: number): TurnMemory {
   if (!memory) return emptyMemory(turn);
@@ -874,7 +882,7 @@ export function memoryFor(memory: TurnMemory | undefined, turn: number): TurnMem
   const active = step?.kind === 'step' ? step.activeSeat : step?.kind === 'attack_declared' ? step.seat : undefined;
   const attackedLast = active === undefined ? memory.attackedLast
     : { ...(memory.attackedLast ?? {}), [String(active)]: [...new Set(memory.events.flatMap((e) => (e.kind === 'attack_declared' && e.seat === active ? e.players ?? e.defenders : [])))] };
-  return { ...emptyMemory(turn), last: { turn: memory.turn, events: memory.events.filter((e) => e.kind === 'enters') }, ...(attackedLast ? { attackedLast } : {}) };
+  return { ...emptyMemory(turn), last: { turn: memory.turn, events: memory.events.filter((e) => KEPT_KINDS.has(e.kind)) }, ...(attackedLast ? { attackedLast } : {}) };
 }
 
 /** Add a detection's results and the batch's events to the turn memory. */
