@@ -29,7 +29,7 @@ import { Z } from './layers';
 import { enqueue, type Moment, momentsBetween, plain, staysFor } from './moments';
 import { livesNow, type ShowMode, type Stop, turnChanges, willDo } from './showRule';
 import { tableStyles, useTableColors } from './Sheet';
-import { arrow, measured, playerBox } from './showSpots';
+import { arrow, measured, playerBox, quill } from './showSpots';
 import type { Box } from './tableLayout';
 import { tw, twHas } from './words';
 
@@ -235,11 +235,15 @@ export function aimWords(stop: Stop, state: TableState): { text: string; why: st
 interface Look { key: string; iid: string; box: Box; as: 'did' | 'hit' | 'dead' | 'left' | 'ghost'; times?: number; from: 'before' | 'after' }
 interface Line { key: string; path: ReturnType<typeof arrow>; tone: 'bad' | 'good' | 'aim' | 'wait' }
 interface Num { key: string; n: number; x: number; y: number }
+/** Damage as a spark and its trace (the owner's pick, 2026-12-27): from what dealt it to what took it (showSpots.ts `quill`). `lethal`: the creature it hit died of it. `n`: the number by its point (a creature's; a player's stands by their life). `order`: which one it is, for a small delay each. */
+interface Stroke { key: string; path: ReturnType<typeof quill>; lethal: boolean; good?: boolean; n?: number; order: number }
+/** At most this many strokes at once: more is a tangle, and the numbers say the rest. */
+const MAX_STROKES = 6;
 /** A word at an arrow's end: what it will do there. */
 interface Chip { key: string; x: number; y: number }
 /** How many of a player's cards went, where their board is drawn now (it was drawn elsewhere when they stood: no ghosts). */
 interface Tally { key: string; seat: number; n: number; x: number; y: number }
-interface Scene { dim: Box; looks: Look[]; lines: Line[]; nums: Num[]; chips: Chip[]; tallies: Tally[]; strip: { y: number; left: number; width: number } }
+interface Scene { dim: Box; looks: Look[]; lines: Line[]; strokes: Stroke[]; nums: Num[]; chips: Chip[]; tallies: Tally[]; strip: { y: number; left: number; width: number } }
 
 const mid = (b: Box) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
 /** A card drawn larger over its own place, big enough to know it by. */
@@ -340,6 +344,16 @@ export function sceneOf(s: Shown, places: Places, gone: Map<string, Box>, at: { 
     const place = out(places.card(iid));
     if (place) looks.unshift({ key: `n${iid}`, iid, box: lifted(place, 1.1), as: 'hit', from: 'after' });
   }
+  const strokes: Stroke[] = [];
+  // Creature to creature, each way: where each stands now, or stood. The second of a pair that answer each other bows the other way.
+  const spot = (iid: string) => from.get(iid) ?? looks.find((k) => k.iid === iid)?.box ?? out(places.card(iid)) ?? out(gone.get(iid) ?? null);
+  const pairs = new Set<string>();
+  if (!s.aim) for (const x of m.strikes ?? []) {
+    const a = spot(x.from), b = spot(x.to);
+    if (!a || !b || strokes.length >= MAX_STROKES || pairs.has(`${x.from}>${x.to}`)) continue;
+    pairs.add(`${x.from}>${x.to}`);
+    strokes.push({ key: `k${x.from}>${x.to}`, path: quill(a, b, pairs.has(`${x.to}>${x.from}`)), lethal: m.dies.includes(x.to), n: x.n, order: strokes.length });
+  }
   const nums: Num[] = [];
   for (const { seat, n } of m.life) {
     const l = landing(seat);
@@ -350,6 +364,8 @@ export function sceneOf(s: Shown, places: Places, gone: Map<string, Box>, at: { 
     const together = hitters.length > 2 ? [{ x: hitters.reduce((v, b) => v + mid(b).x, 0) / hitters.length - 1, y: Math.min(...hitters.map((b) => b.y)), width: 2, height: 2 }] : hitters;
     const by = m.kind === 'combat' && n < 0 ? together : m.kind === 'life' || m.kind === 'away' || m.kind === 'turn' ? [] : [start];
     by.forEach((a, i) => add(`l${seat}:${i}`, a, l.tip, n < 0 ? 'bad' : 'good'));
+    // Damage and life from a card: a spark from it to that player (not for a whole turn summed up, nor for a stop: nothing has happened yet).
+    if (!s.aim) by.forEach((b, i) => { if (b && strokes.length < MAX_STROKES) strokes.push({ key: `q${seat}:${i}`, path: quill(b, l.tip), lethal: false, good: n > 0, order: strokes.length }); });
   }
   for (const seat of m.aimsAt) { const l = landing(seat); if (!l) continue; add(`p${seat}`, start, l.tip, toward); if (s.aim) chips.push({ key: `c${seat}`, x: l.num.x, y: l.num.y }); }
   const tallies: Tally[] = [...went].flatMap(([seat, n]) => { const r = out(places.board(seat)); return r ? [{ key: `w${seat}`, seat, n, x: r.x + r.width / 2, y: r.y + Math.min(r.height / 2, 44) }] : []; });
@@ -360,10 +376,14 @@ export function sceneOf(s: Shown, places: Places, gone: Map<string, Box>, at: { 
   // (…and near that line: far from it they would lie among your own cards or in the hand.)
   const cost = (h: number) => covered(h) + Math.abs(h - line) * 20;
   const y = heights.reduce((best, h) => (cost(h) < cost(best) ? h : best), heights[0] ?? line);
-  return { dim: { x: ox, y: oy, width: at.table.width, height: at.table.height }, looks, lines, nums, chips, tallies, strip: { y, left: ox + 8, width: at.table.width - 16 } };
+  return { dim: { x: ox, y: oy, width: at.table.width, height: at.table.height }, looks, lines, strokes, nums, chips, tallies, strip: { y, left: ox + 8, width: at.table.width - 16 } };
 }
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+/** The spark's own colour: the gold of the turn, a little paler. */
+const rgbOf = (hex: string) => { const h = hex.replace('#', ''); const f = h.length === 3 ? h.split('').map((c) => c + c).join('') : h; return [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16) || 0); };
+export const sparkGold = (gold: string, text: string) => { const a = rgbOf(gold), b = rgbOf(text); return `rgb(${a.map((v, i) => Math.round(v * 0.62 + b[i] * 0.38)).join(',')})`; };
 
 export function BoardShow({ show, places, tableRef, bottom }: {
   show: ReturnType<typeof useBoardShow>;
@@ -406,17 +426,19 @@ function Act({ show, places, gone, tableRef, bottom, onDone }: { show: Shown; pl
       void Promise.all([measured(root.current), measured(tableRef.current), ...seats.map(playerBox)]).then(([r, t, ...boxes]) => {
         if (!live) return;
         if (!r || !t) { if (aim && tries > 0) look(tries - 1); else doneRef.current(); return; }
-        setScene(sceneOf(show, placesRef.current, gone, { root: r, table: t, boxes: new Map(seats.map((s, i) => [s, boxes[i]])), bottom }));
+        const sc = sceneOf(show, placesRef.current, gone, { root: r, table: t, boxes: new Map(seats.map((s, i) => [s, boxes[i]])), bottom });
+        setScene(sc);
+        // (A spark takes about half a second to fly; several leave one after another.)
+        const drawMs = sc.strokes.length ? 900 + Math.min(4, sc.strokes.length) * 130 : DRAW_MS;
         Animated.timing(enter, { toValue: 1, duration: calm ? 120 : 240, easing: calm ? Easing.linear : Easing.out(Easing.back(1.6)), useNativeDriver: true }).start();
         // (Not on the native driver: a line's dash is not a style.)
-        Animated.timing(draw, { toValue: 1, duration: calm ? 1 : DRAW_MS, delay: calm ? 0 : 140, easing: Easing.out(Easing.quad), useNativeDriver: false }).start();
-        Animated.timing(land, { toValue: 1, duration: calm ? 120 : 260, delay: calm ? 0 : 140 + DRAW_MS * 0.8, easing: calm ? Easing.linear : Easing.out(Easing.back(2)), useNativeDriver: true }).start();
+        Animated.timing(draw, { toValue: 1, duration: calm ? 1 : drawMs, delay: calm ? 0 : 140, easing: sc.strokes.length ? Easing.linear : Easing.out(Easing.quad), useNativeDriver: false }).start();
+        Animated.timing(land, { toValue: 1, duration: calm ? 120 : 260, delay: calm ? 0 : 140 + drawMs * (sc.strokes.length ? 0.5 : 0.8), easing: calm ? Easing.linear : Easing.out(Easing.back(2)), useNativeDriver: true }).start();
         // (What is about to happen stays for as long as the game waits.)
         if (!aim) wait(staysFor(m), () => {
           Animated.timing(enter, { toValue: 0, duration: 160, useNativeDriver: true }).start();
           Animated.timing(land, { toValue: 0, duration: 120, useNativeDriver: true }).start();
-          draw.setValue(0);
-          wait(170, () => doneRef.current());
+          wait(170, () => { draw.setValue(0); doneRef.current(); });
         });
       });
     });
@@ -454,6 +476,50 @@ function Act({ show, places, gone, tableRef, bottom, onDone }: { show: Shown; pl
               </Animated.View>
             );
           })}
+          {scene.strokes.length ? (
+            <Animated.View style={[styles.over, { opacity }]} pointerEvents="none">
+            <Svg width="100%" height="100%" style={styles.over} pointerEvents="none" testID="show-strokes">
+              {scene.strokes.map((q) => {
+                const L = q.path.length, ink = q.good ? T.online : sparkGold(T.turn, T.text), end = q.good ? T.online : T.danger;
+                // One after another, a little apart; each lands as its own flight ends.
+                const from = Math.min(0.5, q.order * 0.12), to = Math.min(1, from + 0.5), P = q.path.points, last = P.length - 1;
+                const steps = P.map((_, k) => from + ((to - from) * k) / last);
+                const dash = calm ? 0 : draw.interpolate({ inputRange: [0, from, to, 1].map((v, k) => v + k * 1e-4), outputRange: [L, L, 0, 0] });
+                const there = calm ? 1 : draw.interpolate({ inputRange: [0, to - 0.06, to, 1], outputRange: [0, 0, 1, 1] });
+                // The spark: where it is on the curve, and seen only while it flies.
+                const cx = calm ? q.path.tip.x : draw.interpolate({ inputRange: steps, outputRange: P.map((v) => v.x), extrapolate: 'clamp' });
+                const cy = calm ? q.path.tip.y : draw.interpolate({ inputRange: steps, outputRange: P.map((v) => v.y), extrapolate: 'clamp' });
+                const flying = calm ? 0 : draw.interpolate({ inputRange: [from, from + 0.03, to - 0.02, to + 0.06].map((v, k) => v + k * 1e-4), outputRange: [0, 1, 1, 0], extrapolate: 'clamp' });
+                // Where it lands a fine ring opens once: it goes when the hit is survived, and stays, thin and red, when it kills.
+                const ring = calm ? (q.lethal ? 7 : 0) : draw.interpolate({ inputRange: [0, to - 0.02, Math.min(1, to + 0.2), 1].map((v, k) => v + k * 1e-4), outputRange: [0, 2, q.lethal ? 7 : 10, q.lethal ? 7 : 10] });
+                const ringOn = calm ? (q.lethal ? 1 : 0) : draw.interpolate({ inputRange: [0, to - 0.02, to, Math.min(1, to + 0.2), 1].map((v, k) => v + k * 1e-4), outputRange: [0, 0, 1, q.lethal ? 1 : 0, q.lethal ? 1 : 0] });
+                const { x, y, angle } = q.path.tip, c = Math.cos(angle), sn = Math.sin(angle);
+                return (
+                  <G key={q.key} testID={`show-${q.key}`}>
+                    {/* A soft dark line under it, so the hairline reads over any card. */}
+                    <AnimatedPath d={q.path.line} stroke={T.bg} strokeWidth={3} strokeOpacity={0.4} fill="none" strokeLinecap="round" strokeDasharray={[L, L]} strokeDashoffset={dash} />
+                    {/* The trace: faint where it began, clear where it ends… */}
+                    <AnimatedPath d={q.path.line} stroke={ink} strokeWidth={1} strokeOpacity={0.4} fill="none" strokeLinecap="round" strokeDasharray={[L, L]} strokeDashoffset={dash} />
+                    <AnimatedPath d={q.path.line} stroke={ink} strokeWidth={1} strokeOpacity={there} fill="none" strokeLinecap="round" strokeDasharray={[L * 0.5, L * 2]} strokeDashoffset={-(L / 1.08) * 0.5} />
+                    <Circle cx={q.path.start.x} cy={q.path.start.y} r={1.2} fill={ink} fillOpacity={0.7} />
+                    {/* …in a minute chevron: the still picture says which way. */}
+                    <AnimatedPath d={`M${x - c * 5 + sn * 3} ${y - sn * 5 - c * 3}L${x} ${y}L${x - c * 5 - sn * 3} ${y - sn * 5 + c * 3}`} stroke={ink} strokeWidth={1} strokeOpacity={there} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                    <AnimatedCircle cx={x} cy={y} r={ring} stroke={end} strokeWidth={0.9} strokeOpacity={ringOn} fill={q.lethal ? T.bg : 'none'} fillOpacity={q.lethal ? Animated.multiply(ringOn, 0.6) : 0} />
+                    {q.lethal ? <AnimatedPath d={`M${x} ${y - 4.2}V${y + 4.4}M${x - 2.6} ${y - 1.4}H${x + 2.6}`} stroke={end} strokeWidth={1} strokeOpacity={there} strokeLinecap="round" fill="none" /> : null}
+                    {/* The spark itself, and its glow. */}
+                    <AnimatedCircle cx={cx} cy={cy} r={4.5} fill={ink} fillOpacity={Animated.multiply(flying, 0.22)} />
+                    <AnimatedCircle cx={cx} cy={cy} r={1.5} fill={T.text} fillOpacity={flying} />
+                  </G>
+                );
+              })}
+            </Svg>
+            </Animated.View>
+          ) : null}
+          {scene.strokes.filter((q) => q.n).map((q) => (
+            <Animated.View key={`n${q.key}`} style={[styles.numAt, { left: q.path.tip.x + Math.sin(q.path.tip.angle) * 15 - Math.cos(q.path.tip.angle) * 4 - 40, top: q.path.tip.y - Math.cos(q.path.tip.angle) * 15 - Math.sin(q.path.tip.angle) * 4 - 8, opacity: landed }]} testID={`show-n${q.key}`}>
+              <Text style={[styles.strokeNum, { color: T.danger, opacity: q.lethal ? 1 : 0.8 }]} maxFontSizeMultiplier={1.2}>{q.n}</Text>
+            </Animated.View>
+          ))}
           {scene.nums.map((n) => (
             <Animated.View key={n.key} style={[styles.numAt, { left: n.x - 40, top: n.y - 12, opacity: landed, transform: [{ translateY: calm ? 0 : land.interpolate({ inputRange: [0, 1], outputRange: [-3, 0] }) }] }]} testID={`show-${n.key}`}>
               <Text style={[styles.num, { color: n.n < 0 ? T.danger : T.online }]} maxFontSizeMultiplier={1.2}>{n.n < 0 ? `−${-n.n}` : `+${n.n}`}</Text>
@@ -528,7 +594,9 @@ const createStyles = tableStyles((T) => ({
   faded: { opacity: 0.45 },
   pale: { opacity: 0.85 },
   times: { position: 'absolute' as const, alignSelf: 'center' as const, bottom: -9, fontFamily: T.fontMedium, fontSize: 12, lineHeight: 16, color: T.text, backgroundColor: T.panel, borderWidth: 1, borderColor: T.line, borderRadius: 9, paddingHorizontal: 6, overflow: 'hidden' as const },
+  over: { position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0 },
   numAt: { position: 'absolute' as const, width: 80, alignItems: 'center' as const },
+  strokeNum: { fontFamily: T.fontNumber, fontSize: 12, lineHeight: 16, textAlign: 'center' as const, textShadowColor: T.bg, textShadowRadius: 4, textShadowOffset: { width: 0, height: 0 } },
   // A life change: a small serif number by the player's box, no pill.
   num: { fontFamily: T.fontNumber, fontSize: 15, lineHeight: 20, textAlign: 'center' as const, textShadowColor: T.bg, textShadowRadius: 5, textShadowOffset: { width: 0, height: 0 } },
   stripAt: { position: 'absolute' as const, alignItems: 'center' as const },
