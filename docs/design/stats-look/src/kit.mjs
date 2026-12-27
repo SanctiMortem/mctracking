@@ -9,7 +9,7 @@ import { css as inlined } from '../../table-recap/src/css.mjs';
 
 export { card };
 
-// ── Invented data (no real player): a pod of 9 with 37 decks, this month. Shapes are the app's own. ──
+// ── Invented data (no real player): a pod of 9 with 37 decks. Shapes are the app's own. ──
 /** v2 rankings, players: min 3 matches to be ranked. vs = wins vs expected (wins − Σ 1/pod size). */
 export const PLAYERS = [
   { name: 'Marisol', m: 21, w: 9, pct: 43, vs: 3.6, often: 'Atarka, World Render', art: 'atarka' },
@@ -65,7 +65,7 @@ export const NEWBIE = { name: 'You', m: 3, w: 1, pct: 33, deck: ['Untitled 1', 3
 
 export const CASES = ['landing', 'more', 'drill', 'empty', 'long', 'es'];
 export const CASE_NAMES = {
-  landing: ['1 · The Stats page', 'what you see first: this month in your pod'],
+  landing: ['1 · The Stats page', 'what you see first, for your pod'],
   more: ['2 · Further down', 'the same page, scrolled'],
   drill: ['3 · One player or one deck', 'looking up a record before a game'],
   empty: ['4 · Someone new', 'three matches, almost no data'],
