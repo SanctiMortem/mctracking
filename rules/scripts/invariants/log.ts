@@ -59,7 +59,7 @@ function lineOf(t: TableState, e: TableEvent, next: TableState, say: Report, mov
     case 'move': {
       // The zone a line says a card leaves is the one it leaves (a spell's card waits in the zone it was cast from, 405.1).
       const says = /: (\w+) → /.exec(describe(t, e))?.[1], spells = snap(t)?.overlay.spells ?? [];
-      const really = e.iids.map((x) => (e.resolved || (spells.includes(x) && !moved.has(x)) ? 'stack' : zoneOf(t, x))).filter(Boolean);
+      const really = e.iids.map((x) => (e.resolved || (!e.again && spells.includes(x) && !moved.has(x)) ? 'stack' : zoneOf(t, x))).filter(Boolean);
       if (says && really.length && !really.includes(says as never)) say(`said to leave the ${says}`, `"${describe(t, e)}", but it was in: ${really.join(', ')}`);
       if (!e.iids.length) say('nothing moved', `a line for a move of nothing to ${e.to}`);
       const stay = e.to === 'library' || e.positions ? [] : e.iids.filter((x) => zoneOf(t, x) === e.to && !!next.cards[x]);

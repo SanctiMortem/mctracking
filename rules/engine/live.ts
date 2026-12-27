@@ -1433,7 +1433,7 @@ class Live {
         // (Targets already chosen tell two of the same ability apart: "exile target player's graveyard → Beto".)
         const at = Object.values(x.targets).flat().map((t) => ('seat' in t ? this.table.players[t.seat]?.name ?? '' : 'stackId' in t ? this.stack.items.find((y) => y.id === t.stackId)?.source.name ?? '' : publicName(this.table, t.iid))).filter(Boolean);
         const about = iid && iid !== x.source.iid && this.table.cards[iid] ? publicName(this.table, iid) : '';
-        return `${x.text.replace(x.source.name, () => sourceName(this.table, x.source))}${does ? ` — ${x.optional && !/^you may /.test(does) ? 'you may ' : ''}${does}` : ''}${about ? ` (${about})` : itsPlayer(x) ? ` (${itsPlayer(x)})` : ''}${at.length ? ` → ${at.join(', ')}` : ''}`;
+        return `${x.text.replace(x.source.name, () => sourceName(this.table, x.source))}${does ? ` — ${x.optional && !/^you may /.test(does) ? 'you may ' : ''}${does}` : ''}${about || itsPlayer(x) ? ` (${[about, itsPlayer(x)].filter(Boolean).join(', ')})` : ''}${at.length ? ` → ${at.join(', ')}` : ''}`;
       };
       // Identical triggers (they do the same, from the same kind of card, with the same targets; two instances of cascade
       // or prowess too): any order is the same, so don't ask. Two different abilities of one permanent have the same
