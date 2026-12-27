@@ -1,0 +1,165 @@
+[
+ {
+  "id": "R7b-022",
+  "verdict": "right",
+  "rule": "702.168, 702.19b, 601.2f",
+  "why": "Turning up cost all seven mana, every creature of yours got a counter and trample, the Radical split 1/4, Opp went 40 to 29. Seven creatures were left, so the Act cost two and killed all of them."
+ },
+ {
+  "id": "R7b-055",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The note says the land returns whenever it leaves the battlefield; it only returns when it dies or is exiled",
+  "rule": "701.66a",
+  "why": "The engine names the wrong condition for the return: a land bounced to hand or put into the library would not come back. Everything on the board is right: only the green Badgermole could be sacrificed, F6 lost trample with it, beat the Elf, died and came back tapped as a plain land.",
+  "words": "The sacrifice was made without a question, since only one creature was legal; the log says which.",
+  "unsure": true
+ },
+ {
+  "id": "R7b-155",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The note says the land returns whenever it leaves the battlefield; it only returns when it dies or is exiled",
+  "rule": "701.66a, 702.37",
+  "why": "The engine names the wrong condition for the return: a land bounced to hand or put into the library would not come back. The rest is right: untapped Forest attacked with haste, the Survivalist turned up with a counter, had trample from Badgermole, destroyed the only legal target, and Opp took 2+2 to 36.",
+  "unsure": true
+ },
+ {
+  "id": "R7b-101",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The note says one additional land may be played where it is two",
+  "rule": "305.2, 701.66a",
+  "why": "X was 2, so two extra land plays were granted, and the engine did allow three in all and refused the fourth. But its note tells the players just one additional land. The board, draws and return triggers are right.",
+  "words": "The earthbend note also says the land returns whenever it leaves the battlefield; only dying or exile does that."
+ },
+ {
+  "id": "R7b-015",
+  "verdict": "right",
+  "rule": "702.75, 608.2h",
+  "why": "Total power was 10 when the ability resolved. The greatest power as the spell was cast was 5, so killing the Dragon afterwards changes nothing: 5 cards, and 10 life because it was cast from exile.",
+  "words": "The question could name the exiled card for its owner."
+ },
+ {
+  "id": "R7b-014",
+  "verdict": "right",
+  "rule": "702.109a, 715.2b, 611.2a",
+  "why": "Dash returned Ragavan both times, the Saga advanced on each of your turns, the red mana paid for the second dash, Lannery was cast on your next turn, and Abrade was refused a turn later since the permission had run out."
+ },
+ {
+  "id": "R7c-045",
+  "verdict": "right",
+  "rule": "702.85b, 614.1, 707.5",
+  "why": "Averna's land choice came after the last exile and before the cast choice. Spelunking turned the tapped entry into an untapped one. The Protege was offered just the permanents that entered this turn, and as Spelunking its own trigger drew and put the Island in untapped.",
+  "words": "The Averna question says tapped although the land comes in untapped; the note afterwards explains it. The cascade question's list of three cards leaves out the Forest already chosen."
+ },
+ {
+  "id": "R7c-217",
+  "verdict": "right",
+  "rule": "701.62, 603.7, 602.2",
+  "why": "Cara, owner of the exiled Ox, manifested dread and made that choice; Oswald could fetch only value 4; the Mech counted one Vehicle for 2 damage; the Spirit's death returned the face-down card to your hand, hidden from the others until then.",
+  "words": "The Ugin note is garbled and speaks of each card exiled with Ugin instead of this one card."
+ },
+ {
+  "id": "R7c-050",
+  "verdict": "by_hand",
+  "rule": "601.2h, 715.4",
+  "why": "During chapter II's effect Swords cost three and Opp had two mana; the engine let the cast through with a note to pay by hand. The rest is right: the tax ended on your turn, chapter III returned the Companion with a counter, you gained 2 and still drew."
+ },
+ {
+  "id": "R7a-197",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The note says one additional land may be played where it is two",
+  "rule": "305.2",
+  "why": "X was 2, so you get two additional land plays, and the engine did allow three lands and refuse a fourth. The note however announces one additional land. Manifests, three cards drawn, Kozilek's bonus on the face-down creatures and both Elementals are right."
+ },
+ {
+  "id": "R7b-097",
+  "verdict": "right",
+  "rule": "715.4, 702.19b",
+  "why": "Five lands gave Soul +5/+5 and trample, the Saga creature was sacrificed after its last chapter, the Mountain came in tapped under your control, and 3 to the Ox left 7 for Opp, now at 33.",
+  "words": "The land question doesn't name the only candidate, the Mountain."
+ },
+ {
+  "id": "R7a-132",
+  "verdict": "right",
+  "rule": "505.1a, 508.1c, 702.7",
+  "why": "Artifacts that aren't tokens were lands, so Bumi's trigger untapped the Gearhulk and Sol Ring. Only the Gearhulk could attack in the extra combat; Bumi and the Provisioner were refused for true reasons. Opp went 40, 31, 27."
+ },
+ {
+  "id": "R7a-164",
+  "verdict": "right",
+  "rule": "702.85a, 117.3b",
+  "why": "Averna in the command zone did nothing, each cascade stopped at the first cheaper nonland card, Opp as active player got priority after each resolution, and the Denial countered Cultivate last."
+ },
+ {
+  "id": "R7c-082",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The note says the land returns whenever it leaves the battlefield; it only returns when it dies or is exiled",
+  "rule": "701.66a, 614.1",
+  "why": "The engine names the wrong condition for the return: a land bounced to hand or put into the library would not come back. The play is right: four counters with Solid Ground, the Forest came back tapped and out of combat, Baloths made a Beast for each of the two lands, Opp took 6.",
+  "unsure": true
+ },
+ {
+  "id": "R7c-173",
+  "verdict": "right",
+  "rule": "602.2b, 903.9b, 603.10a",
+  "why": "One legendary creature of yours cut the channel cost to three mana. You were asked about the command zone and declined. Two of your creatures died, so two triggers; the first paid one returned the Traitor, the second was declined.",
+  "words": "The second payment question still offers to return the Traitor from the graveyard although it is already on the battlefield, so paying would do nothing.",
+  "unsure": true
+ },
+ {
+  "id": "R7a-195",
+  "verdict": "right",
+  "rule": "508.5, 611.2c, 702.19b",
+  "why": "Kogla's trigger could hit only Opp's artifact, so Cara's Shrine was never legal. Ibex gave +7/+7 and trample to all three; 5 to the Dragon and 9 to Opp, 10 to Cara; it all wore off next turn."
+ },
+ {
+  "id": "R7b-019",
+  "verdict": "right",
+  "rule": "702.85a, 702.85c",
+  "why": "Each cascade triggered separately and stopped where it should; Rashmi arrived after the turn's first spell and stayed silent; the fourth cascade found no nonland card and put all twelve cards on the bottom."
+ },
+ {
+  "id": "R7c-150",
+  "verdict": "right",
+  "rule": "608.2h, 113.7a, 302.6",
+  "why": "Your Counterspell stopped Opp's, Thrakkus entered, and the trigger survived the death of its source. Dragons are counted on resolution, only Thrakkus was left, so Opp lost 1.",
+  "words": "The target question says 2 damage as if fixed; the number is only settled on resolution."
+ },
+ {
+  "id": "R7b-120",
+  "verdict": "right",
+  "rule": "603.3b, 707.2, 603.10a",
+  "why": "The sacrifice made two triggers which you ordered. Seven damage killed Bear and Dragon before the token came; the token lacks the granted abilities, is an artifact too, and gave 3 life and a card."
+ },
+ {
+  "id": "R7b-005",
+  "verdict": "by_hand",
+  "rule": "601.3, 611.2a",
+  "why": "Inti's permission had ended at your end step and the engine knew it: it asked whether anything else allows the Bolt and, told yes by the script, let it through with a note to check by hand. Likewise Matzalantli without mana in the try. One discard trigger per discard event and the rest is right."
+ },
+ {
+  "id": "R7a-039",
+  "verdict": "right",
+  "rule": "603.3, 702.11, 702.2b, 509.1b",
+  "why": "The untap trigger waited for the upkeep, the payment drew a card, the Ox could not be blocked, the untapped Elf was hexproof and not offered, and the tapped Bear's deathtouch killed the Dragon. Opp at 37."
+ },
+ {
+  "id": "R7c-135",
+  "verdict": "right",
+  "rule": "603.2c, 701.27",
+  "why": "One death, then three at once, gave four resolutions, each with a Bond trigger: You 44, Opp 32. The fourth transformed Sephiroth and gave the emblem.",
+  "words": "The emblem is labelled with the front face's name; 'Lab Ox deals 3 to Lab Ox' doesn't say whose is whose."
+ },
+ {
+  "id": "R7c-103",
+  "verdict": "wrong",
+  "kind": "result",
+  "fault": "Weftstalker Ardent triggers for lands that weren't creatures as they entered; Opp loses 2 life too many",
+  "rule": "603.6a",
+  "why": "The fetched Island and Forest entered as mere lands and became creatures only afterwards, so the Ardent token must not trigger for them. It did both times, two damage too many: Opp should end at 37, not 35. Copies, cascade, Tannuk's draw and the sacrifice are right."
+ }
+]

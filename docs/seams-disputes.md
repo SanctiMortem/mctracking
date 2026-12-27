@@ -133,6 +133,53 @@ Blind second opinions so far: 166 scenes (every scene that was triaged and a ran
 - **My view:** A: the words are "can't cause you to sacrifice", with nothing about choosing.
 - **RULED (lead, 26 Dec 2026):** A. The option isn't offered, and the screen says which permanent stops it. The player's own costs and effects still let them sacrifice. Done: `canGive` in resolve.ts, seamReplace.test.ts.
 
+## Batch 3: round 7 (engine cf0387f0)
+
+First judge and blind second reader agree on 196 of the 205 items read twice. These are the rest, and those where a reader was unsure of the rule. 1 = first judge, 2 = second reader.
+
+### D-15 (R7a-181): the reason given when a delayed exile does nothing
+- **Setup:** You: Whip of Erebos returned Tilonalli's Summoner, which made three Elementals with X = 3; You have the city's blessing.
+- **What happens:** the Elementals stay at the end step, rightly. Resolving the delayed ability, the engine notes: "Tilonalli's Summoner (delayed): what it was about isn't there any more, so nothing happens". It is not certain which of the two delayed abilities (the Whip's exile or the Summoner's) that note is of: the transcript doesn't say, and the Whip's would make it true.
+- **1:** wrong, text (unsure): false reason, the tokens are there (603.7c, 702.131c). **2:** right.
+- **Repair if wrong:** say the condition that failed; name the ability by what made it.
+- **My view:** wrong, text. A player can't tell which ability it is about, and it stands under the Summoner's name.
+
+### D-16 (R7a-203): Cataclysmic Gearhulk, a single choice made without saying so
+- **Setup:** Cara: Interface Ace (artifact creature), Lab Dragon. The Ace is kept as the artifact without asking (the only one). Then: "keep a creature; the rest are sacrificed [Interface Ace, Lab Dragon]".
+- **1:** wrong, text (unsure): Cara isn't told the Ace is already safe, and reads that it dies if the Dragon is kept (608.2d). **2:** right.
+- **Repair if wrong:** the question says what is already kept.
+- **My view:** wrong, text: the choice hangs on it.
+
+### D-17 (R7b-006): "until the end of their next turn (Opp's cards)"
+- **Setup:** Bloodsoaked Insight on Opp. Note: "You may play Island, Esper Sentinel, Lab Relic until the end of their next turn (Opp's cards)". It lasts until the end of Your next turn (611.2a).
+- **1:** wrong, text (unsure). **2:** by hand (unsure), for the underpaid Birds; nothing said of the note.
+- **My view:** wrong, text: "their" reads as Opp's turn.
+
+### D-18 (R7c-077): Roaming Throne's creature type question
+- "It matters for: this becomes chosen type in addition to other types." The doubled triggers of other creatures of that type are not named.
+- **1:** right. **2:** wrong, text (unsure).
+- **My view:** wrong, text: the line sets out to say what the choice matters for and leaves out the main thing.
+
+### D-19 (R7c-192): Wheel of Misfortune's secret number
+- The question says who is dealt damage, not that everyone who didn't choose the lowest number discards and draws seven.
+- **1:** right (unsure of something else). **2:** wrong, text.
+- **My view:** wrong, text, for the same reason as D-18.
+
+### D-20 (R7c-206, R7c-162): the engine asks a player for a fact it should know
+- **R7c-206:** Omarthis cast with X = 0. "Satoru, the Infiltrator: is it true that the mana spent to cast it is 0? (603.4)", answered yes by the script. Outcome right. **1:** by hand (unsure). **2:** wrong, text (unsure): it names only Satoru, for whom mana was spent.
+- **R7c-162:** "is it true that that much is at least 1?" when no counter was moved. **1 and 2:** wrong, text (both unsure).
+- **Question:** both text, or a wrong result, since a player who answers in good faith the wrong way gets a wrong result?
+- **My view:** text, because the outcome was right with the true answer; the cause goes in the register as its own class either way.
+
+### D-21 (R7b-073): "when you do" and a doubled token
+- **Setup:** Ajani's ability makes a token and "when you do" deals damage; Elspeth doubles the token. The engine puts the damage on the stack twice: Opp 28, not 34.
+- **1:** wrong, result. **2:** wrong, result (unsure). Both: 603.12, one action, one trigger.
+- **My view:** wrong, result.
+
+### D-22: the earthbend note, the same line in 39 scenes
+- "when this leaves the battlefield, put it onto the battlefield tapped". By 701.66a only when it dies or is exiled. All who remarked on it call it wrong, text. In four scenes the first judge let it pass: R7b-180, R7b-184, R7b-188 (there the second reader calls it wrong), R7b-200.
+- **My view:** the same false line counts the same everywhere, so those four are wrong, text, too.
+
 ## Thirty undisputed scenes, picked at random (seed 20261226)
 
 The engine agrees with all of these expectations. They are here so that the judging itself can be checked.

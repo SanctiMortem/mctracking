@@ -1,0 +1,145 @@
+[
+ {
+  "id": "R7a-158",
+  "verdict": "right",
+  "rule": "702.82a, 608.2",
+  "why": "Three lands devoured at 3 each gives a 9/9. With power 9 on board Entish Restoration fetches three. Nine cards are left, all nine are looked at, both remaining Forests come in tapped: 12 Forests, 7 Bears in the library."
+ },
+ {
+  "id": "R7a-088",
+  "verdict": "right",
+  "rule": "614.1a, 603.6c, 903.9a",
+  "why": "Each of the three artifact tokens is replaced by a 5/5 flying Dragon. The bonus counts one artifact (Lab Relic), so 6/4. The dies trigger still happens although the commander moves on to the command zone. The fresh Dragon cannot attack."
+ },
+ {
+  "id": "R7c-055",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The resolution note announces a single additional combat phase, while the card makes two",
+  "rule": "500.8, 302.6",
+  "why": "The board is right: three combats of 5+4+4, Opp at 1, six Angels, the older Angels rightly refused as attackers. But the note a player plans the turn by gives the wrong number of extra combats."
+ },
+ {
+  "id": "R7c-039",
+  "verdict": "right",
+  "rule": "702.16b, 603.2, 119.5",
+  "why": "Endstone draws for the Ring and for the land. Valakut sees five other Mountains; You have protection from everything, so Opp is the only legal target and need not be asked for. Lab Bolt cannot be aimed at You. Life goes 13 to 20 and then 19 for one burden counter; the protection is gone as Your turn starts.",
+  "words": "The protection note is printed a second time when the Mountain is played."
+ },
+ {
+  "id": "R7a-072",
+  "verdict": "right",
+  "rule": "702.168d, 603.2",
+  "why": "Face-down cost 3 less 3 is 0. Turning up costs all seven lands and the turn-up trigger happens twice, so everyone gets two counters and trample. Damage 6+5+6 leaves Opp at 23; no card from Yarus as the Radical is face up by then."
+ },
+ {
+  "id": "R7a-049",
+  "verdict": "right",
+  "rule": "708.3, 603.3b, 608.2g",
+  "why": "Den Protector returns face down, is turned up without its megamorph cost and so has no counter. The Ooze counts three other creatures. Power is 8 before the token, so the early Bridge does nothing, and 11 after it, so the Dragon may be cast in the combat damage step.",
+  "words": "When the Bridge resolves with too little power nothing is said about why nothing happens; the later question does not name the exiled card."
+ },
+ {
+  "id": "R7c-170",
+  "verdict": "right",
+  "rule": "122.2, 903.8, 903.9a",
+  "why": "Skullbriar's own text keeps its counters through exile, command zone and stack. Opp controls a commander, so the Rollick is free. The blocked attacker is gone, no damage is dealt. One earlier cast makes the tax 2, four mana in all, and it returns as a 2/2 with reach and deathtouch."
+ },
+ {
+  "id": "R7c-053",
+  "verdict": "right",
+  "rule": "701.65a, 601.3, 603.2",
+  "why": "Two creatures connect, two triggers. With Aang on top after the first draw it can be cast from the library with flash in the damage step; the triggers on the stack are not spells so only creatures are offered. The Ox is exiled and its owner later casts it for two mana. The second trigger draws the Plains.",
+  "words": "The two Mission triggers are stacked without asking for an order; nothing here depends on it."
+ },
+ {
+  "id": "R7b-136",
+  "verdict": "right",
+  "rule": "122.1b, 702.19b, 702.15b",
+  "why": "Skullbriar becomes a 5/5 with the four keywords, stays untapped and cannot be blocked by the Bear. The cycling trigger resolves above the draw and gives the Ox trample. 5+1 to Opp makes 34, lifelink 45, then the fifth +1/+1 counter."
+ },
+ {
+  "id": "R7c-096",
+  "verdict": "right",
+  "rule": "704.5f, 611.2c",
+  "why": "Four life is paid. Mondrak and the Ox die from toughness 0, against which indestructible does not help. The Bonebrute comes later and is not shrunk; with Mondrak gone Opp gets just two Dogs. Kambal does nothing from the command zone. The Dragon hits for 1."
+ },
+ {
+  "id": "R7c-107",
+  "verdict": "right",
+  "rule": "723.3c, 603.3b, 502.4",
+  "why": "Casting the prepared copy from exile triggers Pilferer and prowess, stacked with the non-active player's on top. Both players are asked in turn order and refill to seven. The untap trigger waits until upkeep and is paid with both Islands."
+ },
+ {
+  "id": "R7a-133",
+  "verdict": "right",
+  "rule": "702.116a, 702.28b, 614.1a",
+  "why": "Each Survivors counts the lands of the player it attacks: 4, 6 and 2. Damage gives Opp 35, Cara 34, Dani 38. The Bear cannot block shadow, and goes to exile with a void counter. The tokens are exiled at end of combat."
+ },
+ {
+  "id": "R7a-004",
+  "verdict": "right",
+  "rule": "601.2f, 118.9, 702.12b",
+  "why": "Toughness 5+4 takes nine off the generic part, leaving two mana. The Pride has defender so Arcades draws. A second library cast that turn is rightly refused. The free Maneuver is allowed with a commander on board and only the Ox dies to the wrath."
+ },
+ {
+  "id": "R7b-218",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The resolution note announces a single additional combat phase, while the card makes two",
+  "rule": "500.8",
+  "why": "Three combats are played with 5, 3 and 5 damage, Opp at 27, only creatures that attacked are untapped and the Elf stays tapped. But the note a player plans attacks by gives the wrong number of extra combats."
+ },
+ {
+  "id": "R7b-182",
+  "verdict": "by_hand",
+  "rule": "601.2h, 601.2f, 122.2",
+  "why": "Mondrak costs six from exile. The try with five Plains was let through with a true note that the mana does not cover it. The rest is right: one Soldier while Mondrak is away, and Mondrak returns for six mana without its counter."
+ },
+ {
+  "id": "R7c-179",
+  "verdict": "right",
+  "rule": "715.3d, 603.2",
+  "why": "Rally mills four and takes both lands, then only the creature half may be cast from exile. Life gains use the toughness with Thranduil's bonus: 3 for Thranduil, 2 for the Elf, 2 for the Elf Warrior in Opp's upkeep, 47 in all."
+ },
+ {
+  "id": "R7b-109",
+  "verdict": "right",
+  "rule": "702.152a, 601.2f",
+  "why": "Two commander casts make blitz cost six. Opp chooses the sacrifice and discard the first time and has only one option the second. Life ends 46 to 28; the Archon is sacrificed at the end step and draws a card, three cards in hand."
+ },
+ {
+  "id": "R7c-110",
+  "verdict": "right",
+  "rule": "701.15b, 702.2b, 603.2",
+  "why": "The Bear is goaded by You, so an attack without it is illegal and it may go at Cara. As attackers both have deathtouch, so Bear and Dragon trade. One Treasure, and one card for the Frostfang's hit alone."
+ },
+ {
+  "id": "R7c-088",
+  "verdict": "by_hand",
+  "rule": "601.2h, 707.5, 614.1c",
+  "why": "The Towers enter tapped, so Mirrormade cannot be paid on the first turn; the engine lets it through with a true note to settle the payment by hand. The rest is right: next turn it is paid in full, enters as Journey, and the only creature on the board is exiled.",
+  "words": "The board keeps the name Mirrormade for a permanent that is now called Journey to Nowhere."
+ },
+ {
+  "id": "R7a-091",
+  "verdict": "by_hand",
+  "rule": "601.2f, 601.2h",
+  "why": "Morophon takes off at most one mana of each colour, so the Tyrant still costs {3}{R} and three non-red lands cannot pay it; the engine let it through with a true note. The rest is right: 10 to Cara, 12 to Opp, the Ventmaw mana lasts to the second main phase, the Copper Dragon costs five of the six."
+ },
+ {
+  "id": "R7a-176",
+  "verdict": "right",
+  "rule": "603.2, 302.6, 702.2b",
+  "why": "Frostfang comes back, is cast, and rightly cannot attack. Its deathtouch covers both attackers and Gahiji gives each +2/+0. Gahiji deals 6 (Opp 34), Bear and Dragon trade, one card is drawn.",
+  "words": "In the order question one of the two Gahiji triggers does not say which creature it is for."
+ },
+ {
+  "id": "R7a-032",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The earthbend note says the land returns whenever it leaves the battlefield; it returns only when it dies or is exiled",
+  "rule": "701.66a",
+  "why": "Play and board are right: the counters go to four and five, the land comes back tapped with both triggers, Toph ends as a 5/5. But the earthbend note promises the return on any leaving, though a land put into hand or library stays there; that matters to anyone choosing how to remove it."
+ }
+]

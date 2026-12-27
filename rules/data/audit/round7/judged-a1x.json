@@ -2,8 +2,9 @@
  {
   "id": "R7a-001",
   "verdict": "right",
-  "rule": "608.2g, 201.2a, 510.2",
-  "why": "Three different land names allow the 2-drop free and rule out the 5-drop. The free cast left nothing on top so no trigger draw; on the attack the uncastable card was drawn. Opp at 37, hand and library as they must be."
+  "rule": "608.2g, 202.3, 608.2c",
+  "why": "Five lands paid for Spock. Three land names allow the free cast of a two-drop, which stays on the stack until the trigger is done, and the trigger draws nothing. On the attack the five-drop is over the limit, so it is drawn without a cast question. Opp ends at 37.",
+  "words": "When the revealed card is too expensive to cast, no line says why; the count of land names is never shown."
  },
  {
   "id": "R7a-005",

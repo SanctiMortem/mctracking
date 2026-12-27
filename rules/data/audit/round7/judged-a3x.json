@@ -161,8 +161,9 @@
  {
   "id": "R7a-099",
   "verdict": "right",
-  "rule": "702.152a, 702.10c, 702.83a, 702.19b",
-  "why": "Three mana for blitz, haste let her tap at once, artifact got two counters and fetched a tapped Mountain; 4/4 trampler split 2 and 2 (38); sacrificed at the end step with a draw, the Golem stayed."
+  "rule": "702.152a, 702.10c, 608.2c, 702.19b, 702.83a",
+  "why": "Blitz cost four less one = three mana; the hasty Oviya taps at once; the Golem gets two counters and its owner is offered the land search. Henzie is 4/4 with trample and splits 2/2, Opp at 38. Oviya is sacrificed at the end step, its death draws a card, and the Golem stays.",
+  "words": "'Untapped everything' at the start of Opp's turn doesn't say it means Opp's permanents only."
  },
  {
   "id": "R7a-103",

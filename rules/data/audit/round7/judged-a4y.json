@@ -9,9 +9,9 @@
  {
   "id": "R7a-120",
   "verdict": "right",
-  "rule": "603.2c, 702.15b, 601.2f, 603.4",
-  "why": "Each attacker is the source of its own point (38, 41), combat brings 32 and 45, both per-creature triggers get their own mode, the draw trigger comes once (44), the reduction is 2 from noncombat damage only, and nothing triggers at the end step.",
-  "words": "The two mode questions don't say which creature each belongs to, and the note says mana of any type where the card gives any colour."
+  "rule": "120.3a, 120.3f, 603.2c, 700.2b, 601.2f, 603.4",
+  "why": "Each attacker deals its own 1 damage, so lifelink gives 1; combat damage gives 32 and 45. Grenzo triggers twice with a mode each, Acolyte once (44). Only the 2 noncombat damage reduces the Incinerator, to four mana. No permanent left the battlefield, so no Robot.",
+  "words": "The two mode questions are identical and don't say which creature each is for (no difference here, same player hit). The note says mana of any 'type' where the card says any colour; no difference for the exiled card."
  },
  {
   "id": "R7a-124",

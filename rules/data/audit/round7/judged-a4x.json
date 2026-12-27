@@ -22,9 +22,9 @@
  {
   "id": "R7a-016",
   "verdict": "right",
-  "rule": "603.4, 702.51a, 302.6",
-  "why": "The seventh land name made one token, both creatures helped pay for convoke, the end step trigger looked back over the whole turn, and nothing triggered in the opponent's end step.",
-  "words": "In the opponent's combat the Diva's trigger resolves with no line at all, because fewer than two untapped creatures are there."
+  "rule": "603.4, 702.51a, 302.6, 608.2i",
+  "why": "The land counts itself as the seventh name and makes one Zombie. Kitt pays the white mana, the new Zombie one generic, two lands the rest. The token made before Bennie arrived counts at Your end step: one card. Nothing triggers at Opp's. In Opp's combat only Bennie is untapped, so there was no pair to tap and no question was due.",
+  "words": "When Kitt's trigger resolves without two untapped creatures, nothing is said about why no question came."
  },
  {
   "id": "R7a-020",

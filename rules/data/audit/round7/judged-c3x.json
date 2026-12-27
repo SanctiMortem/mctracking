@@ -75,10 +75,10 @@
  },
  {
   "id": "R7c-047",
-  "verdict": "not_set_up",
-  "fault": "script stops after the first-strike damage step; one more pass is missing for regular damage",
-  "rule": "510.4",
-  "why": "All of it up to the blocks is right: Master enters attacking Opp, no card from Aurelia, its trigger sets Opp to 1. But the play ends after the first-strike damage step, in which nobody else deals damage. The regular step with Kaalia's 2 and Aurelia's 4 was never played, so Opp's loss and Cara's 36 are untested."
+  "verdict": "right",
+  "rule": "508.4, 508.4c, 508.3c, 509.3g, 510.4, 510.1a, 704.5a",
+  "why": "The Demon joins the attack on Opp despite its attack-alone limit, and Aurelia doesn't count it as declared. Its unblocked trigger sets Opp to 1. The first-strike step passes with no damage; then Kaalia deals 2 and Opp loses at -1, while Cara takes 4 and is at 36. Aurelia is untapped.",
+  "words": "With three players, neither the question nor the log says the creature will be attacking Opp."
  },
  {
   "id": "R7c-051",

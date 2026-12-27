@@ -170,8 +170,8 @@
   "id": "R7b-218",
   "verdict": "wrong",
   "kind": "text",
-  "fault": "The note says there is an additional combat phase; there are two",
-  "rule": "500.8, 603.7b",
-  "why": "Three combats in a row, untap triggers only for creatures that attacked, 5+3+5 leaves Opp at 27, Elf stays tapped: play is right. But the note on resolution announces one additional combat phase while two were created, and how to attack hangs on that number."
+  "fault": "The resolution note says there is 'an additional combat phase'; there are two.",
+  "rule": "608.2c, 500.8",
+  "why": "The play itself is correct: three combats in a row, only creatures that attacked untap, damage 5, 3 and 5, Opp at 27, attackers left tapped. But when the spell resolves the note announces one additional combat phase, while the spell makes two and the engine runs two. A player planning attacks from that line would count one combat too few."
  }
 ]
