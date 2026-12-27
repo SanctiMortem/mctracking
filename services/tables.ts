@@ -9,7 +9,7 @@
  * written one after the other; if the table server cannot be set up, the
  * match is marked abandoned so it doesn't linger as "in progress".
  */
-import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 
 import { decks, matches, participations, players, tableEvents, tableSeats } from '@/db/schema';
 import { db } from '@/services/db';
@@ -165,6 +165,13 @@ export type OpenTable = {
    * Added 2026-12-21: older app bundles ignore it.
    */
   turn: { seat: number; number: number; step: string | null } | null;
+  /**
+   * Every opening hand is kept: the game has begun, even if nobody's turn is known yet (`turn` null).
+   * Added 2026-12-27 with `opening`; only `listOpenTables` fills them in.
+   */
+  started?: boolean;
+  /** Before the game begins: the seats done with their opening hand, and the ones it waits for. null when that could not be read. */
+  opening?: { kept: number[]; waiting: number[] } | null;
 };
 
 /** The table events that name the active seat (`public.event.seat`). */
@@ -196,7 +203,62 @@ async function currentTurns(ids: string[]): Promise<Map<string, NonNullable<Open
   return out;
 }
 
-/** Table games in progress where the user has a seat. */
+export type OpeningRow = {
+  matchId: string;
+  type: string;
+  /** The turn the table was in after the event: 0 until the last hand is kept. */
+  turn: number;
+  seat: unknown;
+  /** Cards put on the bottom (moves only). */
+  cards: number | null;
+};
+
+/**
+ * Per table game without a turn yet: its mulligans, kept hands, cards put on the bottom and players
+ * who left. The table server copies these to `table_events` within about 10 seconds. A few rows of a
+ * few bytes per table, and only asked for tables nobody has taken a turn at.
+ */
+function openingRows(ids: string[]): Promise<OpeningRow[]> {
+  const event = sql`${tableEvents.public}->'event'`;
+  return db
+    .select({
+      matchId: tableEvents.matchId,
+      type: tableEvents.type,
+      turn: tableEvents.turn,
+      seat: sql<unknown>`${event}->'seat'`,
+      cards: sql<number | null>`case when ${tableEvents.type} = 'move' then jsonb_array_length(${event}->'iids') end`,
+    })
+    .from(tableEvents)
+    .where(
+      and(
+        inArray(tableEvents.matchId, ids),
+        isNull(tableEvents.undoneAt),
+        or(
+          inArray(tableEvents.type, ['mulligan', 'keep', 'player_lost']),
+          and(eq(tableEvents.type, 'move'), sql`${event}->>'to' = 'library'`, sql`${event}->>'where' = 'bottom'`),
+        ),
+      ),
+    );
+}
+
+/** Where the opening hands stand, by the same rule as the table itself (`keep` and `maybeStartPlaying` in game/core.ts). */
+export function openingState(rows: OpeningRow[], seats: number[]): Pick<OpenTable, 'started' | 'opening'> {
+  if (rows.some((r) => r.turn > 0)) return { started: true, opening: null };
+  const of = (seat: number, type: string) => rows.filter((r) => r.seat === seat && r.type === type);
+  const kept: number[] = [];
+  const waiting: number[] = [];
+  for (const seat of seats) {
+    // Somebody who left is not waited for.
+    if (of(seat, 'player_lost').length > 0) continue;
+    // The first mulligan is free; each one after it puts a card on the bottom once the hand is kept.
+    const owed = Math.max(0, of(seat, 'mulligan').length - 1);
+    const bottomed = of(seat, 'move').reduce((n, r) => n + (r.cards ?? 0), 0);
+    (of(seat, 'keep').length > 0 && bottomed >= owed ? kept : waiting).push(seat);
+  }
+  return { started: false, opening: { kept, waiting } };
+}
+
+/** Table games in progress where the user has a seat, the ones still at their opening hands included. */
 export async function listOpenTables(userId: string): Promise<OpenTable[]> {
   const mine = await db
     .select({ matchId: participations.matchId })
@@ -206,7 +268,20 @@ export async function listOpenTables(userId: string): Promise<OpenTable[]> {
     .where(and(eq(players.accountUserId, userId), eq(matches.mode, 'table'), eq(matches.status, 'in_progress')));
   const ids = [...new Set(mine.map((m) => m.matchId))];
   if (ids.length === 0) return [];
-  return [...(await tablesWithSeats(ids, userId)).values()];
+  const tables = [...(await tablesWithSeats(ids, userId)).values()];
+  const noTurn = tables.filter((t) => !t.turn).map((t) => t.matchId);
+  // Fail soft, like the turns: without this the table is listed as not started, with no names to wait for.
+  const rows = noTurn.length
+    ? await openingRows(noTurn).catch((e) => {
+        console.error('[tables] openingRows failed', e);
+        return null;
+      })
+    : [];
+  return tables.map((t) => {
+    if (t.turn) return { ...t, started: true, opening: null };
+    if (!rows) return { ...t, started: false, opening: null };
+    return { ...t, ...openingState(rows.filter((r) => r.matchId === t.matchId), t.seats.map((s) => s.seat)) };
+  });
 }
 
 export type PodTable = OpenTable & {
