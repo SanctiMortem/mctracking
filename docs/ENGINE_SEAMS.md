@@ -236,7 +236,7 @@ Kind: *board* = the result was wrong, *choice* = a choice was taken away or not 
 |---|---|---|---|
 | First run, before the class repairs | 989 | 866 | 123 |
 | First run with every cell | 3,018 | 2,911 | 107 |
-| Now | 3,018 | 3,018 | 0 |
+| Now (with the two rows for what `develop` added: coins flipped, a life floor) | 3,039 | 3,039 | 0 |
 
 It is part of the answer key: `npx tsx rules/scripts/answer-key/score.ts` prints it beside the staged scenes, and `npx tsx rules/scripts/matrix/run.ts` plays it alone.
 

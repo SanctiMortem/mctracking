@@ -33,7 +33,7 @@ measures the rate. The key tells whether what was right stays right, and what wa
 ## The staged scenes and the matrix
 
 `score.ts` also plays the two suites of `docs/ENGINE_SEAMS.md`, whose expected results were written from the rules before the engine played them, and counts them apart: **343 seam scenes, 320 hold (1,466 facts), 23 not covered;
-3,018 cells of the matrix, all hold.** "Not covered": the record of a card in the scene has no words for part of what the card says, and the engine tells the players so (`rules/scripts/seams/uncovered.ts`, each with what is missing; a scene
+3,039 cells of the matrix, all hold.** "Not covered": the record of a card in the scene has no words for part of what the card says, and the engine tells the players so (`rules/scripts/seams/uncovered.ts`, each with what is missing; a scene
 that starts to come out right has to leave that list). `--key-only` leaves both out.
 
 ## Open faults
