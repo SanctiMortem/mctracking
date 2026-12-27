@@ -2,7 +2,7 @@
  * Virtual table — the open hand. Big cards held in a fan, floating over the bottom of the table:
  * the board stays where it was and stays in view above them (Gabo: "most of the time people want
  * to look at the board while also looking at their hand"). Each card overlaps the next so you see
- * its left edge (name and art); swipe sideways to go through them, tap one to lift it, drag one
+ * its left edge (name and art), lands first, then by mana value (handOrder.ts); swipe sideways to go through them, tap one to lift it, drag one
  * upward to play it onto the table.
  *
  * No panel and no buttons of its own: the lifted card's Cast / Discard / More sit in the bottom bar,
@@ -18,6 +18,7 @@ import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { BoardCard, CARD_RATIO } from './BoardCard';
 import { castFromHand } from './castFromHand';
 import { DraggableCard, useDrag } from './DragLayer';
+import { useHandOrder } from './handOrder';
 import { HandTrack, useHandScroll } from './HandTrack';
 import { tableStyles } from './Sheet';
 import { fanCardWidth, liftScale, openingCardWidth } from './tableLayout';
@@ -81,7 +82,7 @@ export function HandFan({ state, seat, selected, picks, locked, onClose, onSelec
   const zoneRef = useCallback((v: View | null) => registerZone('hand', v), [registerZone]);
   const onLayout = useCallback(() => measureZone('hand'), [measureZone]);
 
-  const handIds = state.players[seat]?.zones.hand ?? [];
+  const handIds = useHandOrder(state, seat, selected);
   // While choosing for the mulligan, only the hand.
   const extra0 = picks || locked ? [] : others.filter((o) => state.cards[o.iid] && !handIds.includes(o.iid));
   const ids = [...handIds, ...extra0.map((o) => o.iid)];

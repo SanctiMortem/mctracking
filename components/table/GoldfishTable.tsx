@@ -64,6 +64,7 @@ import { combatDies, combatTable } from './combatTable';
 import { commanderDamageLines, CommanderDamageSteppers, enemyCommanders } from './CommanderDamage';
 import { FocusPanel } from './FocusPanel';
 import { HandFan } from './HandFan';
+import { useHandOrder } from './handOrder';
 import { dutyChips } from './combatDuties';
 import { castBarred } from './castBarred';
 import { ExileTopSheet, LetPlaySheet, MayPlayBar, useElsewhere } from './MayPlayBar';
@@ -2022,7 +2023,7 @@ function Hand({
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
   const z = useZoneRef('hand');
-  const ids = state.players[SEAT].zones.hand;
+  const ids = useHandOrder(state, SEAT);
   const foot = useFoot(lift);
   const casting = castFromHand(state, SEAT);
   const cardW = given ?? Math.min(110, Math.max(width < TINY_BAR_W ? 50 : 58, width * 0.15));

@@ -33,6 +33,7 @@ import type { AppTheme } from '@/styles/themes/types';
 import { BoardCard, otherSide } from './BoardCard';
 import { ptOf, type PtEngine } from './pt';
 import { CostPips, manaName, Pip, PoolPips, SourcePips } from './ManaPips';
+import { likeHand } from './handOrder';
 import { ManaText } from './ManaText';
 import { draftAmounts, draftKeyOf, drafts, setDraftAmounts } from './questionDraft';
 import type { PassTurn } from './usePassTurn';
@@ -1464,7 +1465,7 @@ function plainOptions(state: TableState, q: Question | undefined): PlainOption[]
     case 'pay': return [{ label: payWords(q.costs), answer: true }, { label: tw('ask.dontPay'), answer: false }];
     case 'choose_option': return q.options.map((o, i) => ({ label: [optionWords(o, q.optionAsks?.[i]), resultWords(q.optionResults?.[i])].filter(Boolean).join(' · '), answer: i }));
     case 'choose_objects': return [
-      ...(q.min <= 1 && q.max >= 1 ? q.among.map((id) => ({ label: name(id), answer: [id] as string[], ...(player(id) || !state.cards[id] ? {} : { iid: id }) })) : []),
+      ...(q.min <= 1 && q.max >= 1 ? likeHand(state, SEAT, q.among).map((id) => ({ label: name(id), answer: [id] as string[], ...(player(id) || !state.cards[id] ? {} : { iid: id }) })) : []),
       ...(q.min === 0 ? [{ label: tw('choice.none'), answer: [] as string[] }] : []),
     ];
     default: return [];
@@ -1667,7 +1668,7 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
     }
     case 'choose_objects':
     case 'search': {
-      const among = q.kind === 'search' ? [...q.among, ...q.unsure] : q.among;
+      const among = q.kind === 'search' ? [...q.among, ...q.unsure] : likeHand(state, SEAT, q.among);
       const max = q.max;
       const min = q.kind === 'search' ? q.min ?? 0 : q.min;
       // Identical tokens (one pile on the board) stay one pile here: a tap asks how many of them.
