@@ -290,6 +290,22 @@ for (const spec of sizes) {
     }
     await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: false });
   }
+  // (`--only skull`: the mark for "it dies" while dividing; and the stop after Ana's attackers are declared.)
+  if (only.includes('skull')) {
+    const crop = async (name, x, y, w, h, scale) => { const f = path.join(out, `${size}-${name}.png`); fs.writeFileSync(f, Buffer.from((await send('Page.captureScreenshot', { format: 'png', clip: { x, y, width: w, height: h, scale } })).data, 'base64')); taken.push(f); };
+    const box = (sel) => ev(`(()=>{const b=document.querySelector(${JSON.stringify(sel)})?.getBoundingClientRect();return b?{x:b.x,y:b.y,w:b.width,h:b.height}:null})()`);
+    const lines = (sel) => ev(`JSON.stringify([...document.querySelectorAll(${JSON.stringify(sel)})].map((e)=>{const r=document.createRange();r.selectNodeContents(e);const q=[...r.getClientRects()].filter((c)=>c.width),b=e.getBoundingClientRect(),cs=getComputedStyle(e);return{text:e.innerText,needs:[e.scrollWidth,e.scrollHeight],has:[e.clientWidth,e.clientHeight],words:Math.round(Math.max(...q.map((c)=>c.right))-Math.min(...q.map((c)=>c.left))),rows:new Set(q.map((c)=>Math.round(c.bottom/4))).size,clamp:cs.webkitLineClamp}}))`);
+    const go = await toQuestion('t'); await go(); await sleep(800);
+    await shot('skull1-dividing');
+    const lane = await box('[data-testid="combat-lane"]'), bar = await box('[data-testid="damage-ask"]');
+    await crop('skull2-lane-numbers', 0, lane.y + 85, 330, 62, 5); await crop('skull3-bar', 0, bar.y, bar.w, bar.h, 4);
+    say('  skulls:', await ev(`(async()=>{await document.fonts.ready;return JSON.stringify({font:[...document.fonts].filter((f)=>/ionicons/i.test(f.family)).map((f)=>f.family+' '+f.status),marks:[...document.querySelectorAll('[data-testid^="lane-dies-"],[data-testid="damage-hint"] *')].map((e)=>{const c=getComputedStyle(e),p=getComputedStyle(e.parentElement),b=e.getBoundingClientRect(),q=e.parentElement.getBoundingClientRect();return{where:e.dataset.testid??'hint',code:e.textContent.codePointAt(0)?.toString(16),font:c.fontFamily,size:c.fontSize,color:c.color,numberSize:p.fontSize,numberColor:p.color,box:[b.x,b.y,b.width,b.height].map((v)=>+v.toFixed(1)),numberBox:[q.x,q.y,q.width,q.height].map((v)=>+v.toFixed(1))}})})})()`));
+    say('  hint:', await lines('[data-testid="damage-hint"]'));
+    await open('r'); await sleep(800); await shot('stop1-attackers-declared');
+    const line = await box('[data-testid="event-line"]'), bottom = await box('[data-testid="bottom-bar"]');
+    await crop('stop2-line-and-buttons', 0, line.y, 375, bottom.y + bottom.h - line.y, 4);
+    say('  the line:', await lines('[data-testid="event-line"] [dir="auto"]')); say('  the buttons:', await lines('[data-testid="bottom-bar"] [role="button"] [dir="auto"]'));
+  }
   // (`--only title`: the bar of the two-attacker division.)
   if (only.includes('title')) { const go = await toQuestion('t'); await go(); await shot('title-two-attackers'); say('  the bar:', await ev(`JSON.stringify([...document.querySelectorAll('[data-testid="damage-ask"] *')].filter((e)=>!e.children.length&&e.innerText).map((e)=>[e.innerText,'needs '+e.scrollWidth,'has '+e.clientWidth]))`)); }
   // (`--only touch`: a tap of 80 ms while the lane is held after the damage: on a card of Gabo's board, on a card in the lane; and the same board tap with nothing held.)

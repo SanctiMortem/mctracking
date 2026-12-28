@@ -156,6 +156,8 @@ export const MOMENTS: Record<string, () => CombatGame> = {
   /** Gabo chooses attackers. s: every hand is empty. h: everybody holds a card, none of them of any use in combat. */
   s: () => { const g = new CombatGame(0, 'empty'); g.act(0, { kind: 'advance', seat: 0, until: 'declare_attackers' }); return g.until(() => g.asked(0)); },
   h: () => { const g = new CombatGame(0, 'cards'); g.act(0, { kind: 'advance', seat: 0, until: 'declare_attackers' }); return g.until(() => g.asked(0)); },
+  /** Ana has declared attackers at Gabo, who holds cards: his stop before he is asked to block. */
+  r: () => { const g = new CombatGame(1).anaAttacks(); for (let i = 0; i < 12 && !(g.t.step === 'declare_attackers' && g.snap.stack.priority === 0); i++) { const p = g.snap.stack.priority; if (g.snap.pending || p === null || p === 0) break; g.act(p, { kind: 'pass', seat: p }); } return g; },
   // (Gabo's own main phase, nobody attacking: a drag moves a card.)
   m: () => new CombatGame(0),
 };
