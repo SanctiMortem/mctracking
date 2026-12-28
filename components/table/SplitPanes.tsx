@@ -6,7 +6,7 @@
  * The handle's gesture is a plain pan with a distance, like every other on this table: never `manualActivation`
  * (DragLayer.tsx: it left every button in the app dead on iOS).
  */
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { type ComposedGesture, Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -144,7 +144,7 @@ export function SplitPanes({ axis, size, share, theirs, mine, cameras, onHold, o
   const theirStyle = useAnimatedStyle(() => (across ? { width: pos.value, height: 'auto' as const, opacity: 1 } : { width: 'auto' as const, height: cap.value > 0 ? Math.min(cap.value, pos.value) : pos.value, opacity: seen.value }));
   const mineStyle = useAnimatedStyle(() => (across ? { right: pos.value, top: 0 } : { right: 0, top: pos.value }), [across]);
   const lineStyle = useAnimatedStyle(() => (across ? { right: pos.value - 1, top: 0 } : { right: 0, top: pos.value - 1 }), [across]);
-  const step = (d: number) => span > 0 && !open && onHold(clampLine((share + d) * span, span) / span);
+  const step = useCallback((d: number) => { if (span > 0 && !open) onHold(clampLine((share + d) * span, span) / span); }, [share, span, open, onHold]);
   return (
     <View style={StyleSheet.absoluteFill} testID="split-table">
       <Animated.View style={[styles.pane, across ? styles.theirsX : styles.theirsY, theirStyle]} pointerEvents={veiled ? 'none' : 'auto'} accessibilityElementsHidden={veiled} importantForAccessibility={veiled ? 'no-hide-descendants' : 'auto'} testID="pane-theirs">{theirs}</Animated.View>
@@ -158,8 +158,11 @@ export function SplitPanes({ axis, size, share, theirs, mine, cameras, onHold, o
   );
 }
 
-/** The handle on the gold line: its padlock closed or open. The only thing drawn when it turns. */
-function Handle({ gesture, across, open, held, fixed, lock, share, onAuto, onTurn: turn, step }: { gesture: ComposedGesture; across: boolean; open: boolean; held: boolean; fixed: string | null; lock?: BoardLock; share: number; onAuto: () => void; onTurn: () => void; step: (d: number) => void }) {
+/**
+ * The handle on the gold line: its padlock closed or open. The only thing drawn when it turns; and not drawn when anything
+ * else on the table is (a card selected, a land played), so every prop here stays the same object until it means another thing.
+ */
+const Handle = memo(function Handle({ gesture, across, open, held, fixed, lock, share, onAuto, onTurn: turn, step }: { gesture: ComposedGesture; across: boolean; open: boolean; held: boolean; fixed: string | null; lock?: BoardLock; share: number; onAuto: () => void; onTurn: () => void; step: (d: number) => void }) {
   const styles = useThemedStyles(createStyles);
   const shut = useLocked(lock), locked = held || !!shut;
   return (
@@ -187,7 +190,7 @@ function Handle({ gesture, across, open, held, fixed, lock, share, onAuto, onTur
       </View>
     </GestureDetector>
   );
-}
+});
 
 const createStyles = tableStyles((T) => ({
   pane: { position: 'absolute' as const, overflow: 'hidden' as const },
@@ -197,9 +200,10 @@ const createStyles = tableStyles((T) => ({
   line: { position: 'absolute' as const, backgroundColor: T.accent, alignItems: 'center' as const, justifyContent: 'center' as const, zIndex: Z.splitLine },
   lineY: { left: 0, right: 0, height: 2 },
   lineX: { top: 0, bottom: 0, width: 2 },
-  // The finger's room is larger than the handle, and stays in the middle: the cards beside it keep their taps.
-  grab: { width: 84, height: 40, alignItems: 'center' as const, justifyContent: 'center' as const },
-  grabX: { width: 40, height: 84 },
+  // The finger's room is larger than the handle, and stays in the middle: the cards beside it keep their taps. (48: a tap
+  // may slip 24 points any way.)
+  grab: { width: 84, height: 48, alignItems: 'center' as const, justifyContent: 'center' as const },
+  grabX: { width: 48, height: 84 },
   handle: { width: 44, height: 18, borderRadius: 9, backgroundColor: T.accent, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 3 },
   handleX: { width: 18, height: 44, flexDirection: 'row' as const },
   // The board is open: the same handle, hollow (the approved board's figure of the lock).

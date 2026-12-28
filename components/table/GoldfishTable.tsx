@@ -118,7 +118,7 @@ import { seenByName } from './promptContext';
 import { type Camera, TableViewport, useCamera } from './TableCamera';
 import { SplitPanes } from './SplitPanes';
 import { boardLocked, inCombat as inThisCombat } from './boardLock';
-import { type BoardLock, HeldBoard, useBoardLock } from './padlock';
+import { type BoardLock, BoardHeld, useBoardLock } from './padlock';
 import { COMBAT_TIMES, TAP_LIFT } from './combatTimes';
 import { type Axis, autoShare, clampLine, momentOf, ROOM_MINE } from './splitLayout';
 import { type Size, type Turn, turnOf, turnView, useTableHeights, type Views } from './turned';
@@ -1134,7 +1134,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
     <Outside.Provider value={outside.taps}>
     <CombatLook.Provider value={combatLook}>
     <FloatingHits state={state} on={!!rules && combatLook === 'calm' && !blow.holding} show={showMode}>
-    <HeldBoard lock={lock}>
+    <BoardHeld.Provider value={lock.held}>
     <DragProvider lookup={lookup} onDrop={onDrop} carry={carry} onBegin={onDragBegin}>
       <View key={`board-${net.viewKey}`} style={[styles.screen, wide && styles.screenWide]} onTouchStart={(e) => { blow.end(); boardShow.touch(); net.onTouchStart(); outside.onTouchStart(e); }} onTouchEnd={(e) => { boardShow.rest(); outside.onTouchEnd(e); }} onTouchCancel={(e) => { boardShow.rest(); outside.onTouchCancel(e); }} testID="board">
         {wide ? (
@@ -1494,7 +1494,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
       {/* A card's details come up over every other sheet (rendered last; see layers.ts). */}
       {rules || read ? <CardPeek state={state} rules={rules ?? { peek: read, showPeek: setRead }} lines={(iid) => [...(ptFor(iid)?.lines.filter((l) => l.startsWith('=')) ?? []), ...layeredLines(state, iid, ptEngine, SEAT).map(sourcedText), ...detailLines(iid), ...(notKnown?.(iid) ? [tw('card.notKnown')] : [])]} onHost={(h) => { (showPeek ?? setRead)(null); setFocus(h); }} /> : null}
     </DragProvider>
-    </HeldBoard>
+    </BoardHeld.Provider>
     </FloatingHits>
     </CombatLook.Provider>
     </Outside.Provider>
