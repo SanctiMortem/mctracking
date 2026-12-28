@@ -13,7 +13,7 @@ import type { RulesSnapshot } from '@/rules/engine/live';
 import type { BehaviourOf } from '@/rules/engine/run';
 import type { Question } from '@/rules/stack/resolve';
 
-export interface DividePart { id: string; label: string; /** Lethal damage here, for a trampler. */ need?: number; /** Past the blockers: the player or planeswalker it attacks. */ past?: boolean }
+export interface DividePart { id: string; label: string; /** What kills it, on every creature part, trample or not (it can be 0: others already kill it). Only a trampler MUST give it first (`row.trample`). */ need?: number; /** Past the blockers: the player or planeswalker it attacks. */ past?: boolean }
 /** One creature's damage to divide. `iid`: the creature dealing it, when it can be told (the lane draws the row under it). */
 export interface DivideRow { iid: string | null; name: string; total: number; parts: DividePart[]; preset: number[]; trample: boolean; /** Why what was sent wasn't allowed. */ problem?: string }
 export interface DivideAsk { key: string; rows: DivideRow[]; /** The engine asks for all rows in one answer. */ together: boolean }

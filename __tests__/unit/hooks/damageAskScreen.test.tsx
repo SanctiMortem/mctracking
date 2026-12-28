@@ -107,11 +107,19 @@ it('your attacker is double-blocked: the division stands under it in the lane; a
   expect(amount(0)).toHaveTextContent(said(0, preset[0]));
   expect(amount(0)).toHaveTextContent(/†/);
   expect(amount(1)).toHaveTextContent(said(1, preset[1]));
+  // A 2/2 without trample, blocked by two 2/2: the one given lethal carries the mark, the one given less does not,
+  // and nothing is refused for it (only a trampler must give lethal first).
+  expect(parts.map((x) => x.need)).toEqual([2, 2]);
+  expect(preset[1]).toBeLessThan(2);
+  expect(amount(1)).not.toHaveTextContent(/†/);
+  expect(screen.queryByTestId('damage-lethal')).toBeNull();
   mockDrawn.cards = 0;
   fireEvent.press(part(1));
   const drawn = mockDrawn.cards;
   expect(amount(1)).toHaveTextContent(said(1, preset[1] + 1));
   expect(amount(0)).toHaveTextContent(said(0, preset[0] - 1));
+  // The mark follows the taps: one moved away, and the first no longer has what kills it.
+  expect(amount(0)).not.toHaveTextContent(/†/);
   // A tap draws the lane's fight again (the attacker and its two blockers there), no card on either board.
   expect(drawn).toBeLessThanOrEqual(3);
   // eslint-disable-next-line no-console
