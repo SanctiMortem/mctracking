@@ -52,6 +52,7 @@ export const SIZES = {
   p375: { w: 375, h: 812, cw: 30, mw: 33, tw: 27, opp: 292, zoom: 0.8 },
   p320: { w: 320, h: 568, cw: 19, mw: 23, tw: 23, opp: 190, zoom: 0.8, cls: 'w320' },
   ipadP: { w: 768, h: 1024, cw: 52, mw: 58, tw: 40, opp: 400, zoom: 0.45 },
+  land: { w: 844, h: 390, cw: 24, mw: 26, tw: 22, opp: 0, zoom: 0.8, land: true },
   ipadL: { w: 1024, h: 768, cw: 38, mw: 46, tw: 36, opp: 300, zoom: 0.45 },
 };
 
@@ -99,7 +100,7 @@ export function bar(kind, lang = 'en', sub = '') {
 
 /**
  * One device. o:
- *   size 'p375' | 'p320' | 'ipadP' | 'ipadL';  lang 'en' | 'es';  viewer 'gabo' | 'ana' | 'beto' | 'caro' (whose phone);
+ *   size 'p375' | 'p320' | 'ipadP' | 'ipadL' | 'land' (a phone on its side, 844 × 390: your board left, theirs right, `mid` stands upright between them; small boards only if you pass `small`);  lang 'en' | 'es';  viewer 'gabo' | 'ana' | 'beto' | 'caro' (whose phone);
  *   large: the seat drawn large (default: the first other seat);  small: the seats drawn as small boards (default: the rest; [] for none);
  *   turn: whose turn (gold chip);  acting: who the table waits for (violet chip);  label: the turn label's words;
  *   life: { seat: n } overrides;  out: [seats knocked out];
@@ -125,6 +126,20 @@ export function phone(o) {
   const mr = (o.mineRows ?? rows(me, true)).map((r) => row(r.map(mk), mw, gap)).join('');
   const mid = o.mid ? `<div class="mid">${o.mid}</div>` : '';
   const split = o.noSplit ? '' : '<div class="spl"><i></i></div>';
+  if (S.land) {
+    // A phone on its side: your board on the left with the hand, theirs on the right, the gold line upright between them
+    // (mid stands beside it), the players and the buttons in a column on the right, three square buttons on the left.
+    const btn = (o.bar ?? 'dim').startsWith('<') ? o.bar : o.bar === 'mine' ? `<span class="bt pt">${t.end}</span><span class="bt go gold"><span>${t.next}<small>${o.barSub ?? ''}</small></span></span>` : `<span class="bt pt">${t.passTurn}</span><span class="bt go ${o.bar === 'pass' ? 'vio' : 'dim'}">${t.pass}</span>`;
+    const splitV = o.noSplit ? '' : '<div class="splv"><i></i></div>';
+    return `<div class="ph cbt land ${o.cls ?? ''}" data-me="${me}" style="width:${S.w}px;height:${S.h}px">
+<div class="rl"><span class="bt sq lib"><q></q><sup>70</sup></span><span class="bt sq">•••</span><span class="bt sq mn0">Mana</span></div>
+<div class="t2 ${o.line ? 'hasln' : ''}"><div class="bds">
+<div class="myc"><div class="my">${mr}</div>${o.hand === false ? '' : `<div class="hnd"><span class="cl">${t.cmd}</span><span class="hp">${t.hand} · ${SEATS[me].hand} ⌃</span><i class="cb0"></i><i class="hf0"></i></div>`}</div>
+${o.midBefore ? splitV + mid : mid + splitV}
+<div class="op ${small.length && o.small ? '' : 'solo'}"><div class="nm">${SEATS[large].name} <em>›</em></div><div class="tl ${o.turn === me ? 'y' : ''}">${o.label ?? ''}</div><div class="lgb" data-s="${large}">${lr}</div>${small.length && o.small ? `<div class="sdb">${small.map(sm).join('')}</div>` : ''}</div>
+</div>${o.strip ? `<div class="stp">${o.strip}</div>` : ''}${o.over ?? ''}${o.line ? line(o.line, lang) : ''}</div>
+<div class="rr"><div class="hd">${others.map(chip).join('')}<div class="me ${o.acting === me ? 'v' : ''}">${ICON.heart}<strong>${life(me)}</strong></div></div><div class="brv">${btn}</div></div></div>`;
+  }
   return `<div class="ph cbt ${S.cls ?? ''} ${o.cls ?? ''}" data-me="${me}" style="width:${S.w}px;height:${S.h}px">
 <div class="hd">${others.map(chip).join('')}<div class="me ${o.acting === me ? 'v' : ''}">${ICON.heart}<strong>${life(me)}</strong></div><div class="un">${ICON.undo}<span>${t.undo}</span></div></div>
 <div class="t2 ${o.line ? 'hasln' : ''}">

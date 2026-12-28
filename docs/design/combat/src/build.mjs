@@ -18,6 +18,9 @@ const NAMES = {
 };
 const ROWS = [['You attack', ['atk', 'ask', 'dmg']], ['You are attacked', ['blk', 'blk2', 'cast']], ['Four players, the same moment on each phone', ['four-gabo', 'four-ana', 'four-beto', 'four-caro']], ['The lock, and a small phone in Spanish', ['lock', 'small']], ['On an iPad', ['padP', 'padL']]];
 
+const blend = byId.get('blend');
+Object.assign(NAMES, { lone: ['One attacker, one opponent', 'the slim lane'], many: ['Everything attacks three people', 'what slides, what stays readable'], 'side-atk': ['On its side: choosing attackers', 'the lane stands upright between the boards'], 'side-blk': ['On its side: you are attacked', ''], 'side-dmg': ['On its side: the damage', ''] });
+const BROWS = [['Choosing attackers: lift, then send at a person', ['atk', 'lone', 'many'], null], ['Blocking and damage, in the lane', ['blk', 'dmg'], null], ['The phone on its side', ['side-atk', 'side-blk'], 0.74], ['', ['side-dmg', 'small'], 0.74], ['On an iPad', ['padL'], null]];
 const fig = (o, id, z) => {
   const sc = o.scenes[id]; if (!sc) return '';
   const S = SIZES[sc.size ?? 'p375'], zoom = z ?? S.zoom;
@@ -79,12 +82,17 @@ table{border-collapse:collapse;margin-top:16px;font-size:15px;width:100%}th,td{t
 .rec{margin-top:20px;border-left:2px solid var(--gold);padding:4px 0 4px 18px}.rec p{color:var(--ink2);margin-top:6px}
 footer{margin-top:56px;color:var(--dim);font-size:14px;border-top:1px solid var(--rule);padding-top:16px}footer p+p{margin-top:6px}
 ${today.css}
+${blend?.css ?? ''}
 ${opts.map((o) => o.css ?? '').join('\n')}
 </style></head>
 <body><div class="pg">
 <h1>Combat on the virtual table</h1>
 <p class="lead">How attacking, blocking and damage work today, and three different ways they could work. Every direction is drawn on the same two combats, on the real table, and plays by itself; the words under each phone say what the finger is doing. Nothing here is in the app: pick one, or parts of several.</p>
-<div class="bar0"><span>Go to</span><a href="#today">Today</a>${opts.map((o) => `<a href="#${o.id}">${LETTER[o.id]} · ${esc(o.name)}</a>`).join('')}<a href="#compare">Side by side</a><a href="#pick">What I would pick</a><span class="sep"></span><button type="button" id="th1" aria-pressed="true">Justice of the Light</button><button type="button" id="th2" aria-pressed="false">Dragonfire Hoard</button><button type="button" id="again">Play again</button></div>
+<div class="bar0"><span>Go to</span>${blend ? '<a href="#blend">Your pick, drawn</a>' : ''}<a href="#today">Today</a>${opts.map((o) => `<a href="#${o.id}">${LETTER[o.id]} · ${esc(o.name)}</a>`).join('')}<a href="#compare">Side by side</a><a href="#pick">What I would pick</a><span class="sep"></span><button type="button" id="th1" aria-pressed="true">Justice of the Light</button><button type="button" id="th2" aria-pressed="false">Dragonfire Hoard</button><button type="button" id="again">Play again</button></div>
+
+${blend ? `<section class="opt" id="blend"><header><span class="tag">A+C</span><div><h2>${esc(blend.name)}<em class="pick">Your pick, drawn</em></h2><p>${esc(blend.idea)}</p></div></header>
+${BROWS.map(([title, ids, z]) => `${title ? `<h3 class="rt">${title}</h3>` : ''}<div class="rowp">${ids.map((id) => fig(blend, id, id === 'small' ? undefined : z ?? undefined)).join('')}</div>`).join('')}
+${blend.notes?.side ? `<div class="nt"><dl class="more"><div><dt>On its side</dt><dd>${esc(blend.notes.side)}</dd></div></dl></div>` : ''}${notes(blend)}</section>` : ''}
 
 <section class="sec" id="today"><header><span class="tag">0</span><div><h2>Today</h2><p>Three pictures of the app as it is (taken on 25 December), then the same flow redrawn on this board’s cards so it can be compared with the directions below.</p></div></header>
 <h3 class="rt">The app as it is</h3>
@@ -98,7 +106,7 @@ ${opts.map((o) => o.css ?? '').join('\n')}
 <ol class="wr">${WRONG.map((w) => `<li>${w}</li>`).join('')}</ol>
 </section>
 
-${opts.map(option).join('\n')}
+${''}${opts.map(option).join('\n')}
 
 <section class="sec" id="compare"><header><span class="tag">≡</span><div><h2>Side by side</h2></div></header>
 <div class="tw"><table><tr><th></th>${opts.map((o) => `<th>${LETTER[o.id]} · ${esc(o.name)}</th>`).join('')}</tr>
@@ -114,7 +122,7 @@ ${NOT.length ? `<h3 class="rt">What I would not build</h3><ul class="plain">${NO
 </section>
 <footer><p>The same in every direction: damage is the spark arrow you picked; the order of blockers is never asked (the rules no longer have it); what you are choosing stays on your phone until you confirm; card names stay in English. Defenders block one after the other, as the rules say, unless a direction says otherwise.</p><p>Card pictures stand in for the real ones. The iPad is drawn with the phone’s top row and bottom bar; the real tablet keeps its side rails. With “reduce motion” on, each phone shows its last frame.</p></footer>
 </div>
-<script>${kitJs([today, ...opts])}
+<script>${kitJs([today, ...(blend ? [blend] : []), ...opts])}
 const set = (two) => { document.body.classList.toggle('th2', two); document.getElementById('th1').setAttribute('aria-pressed', String(!two)); document.getElementById('th2').setAttribute('aria-pressed', String(two)); };
 document.getElementById('th1').addEventListener('click', () => set(false));
 document.getElementById('th2').addEventListener('click', () => set(true));
