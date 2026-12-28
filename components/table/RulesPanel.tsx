@@ -16,7 +16,7 @@ import { Feather } from '@expo/vector-icons';
 
 import { faceDownLand, viewerName, shownDef } from '@/game/faceDown';
 import { memo, createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/contexts/ThemeContext';
@@ -37,6 +37,7 @@ import { ptOf, type PtEngine } from './pt';
 import { CostPips, manaName, Pip, PoolPips, SourcePips } from './ManaPips';
 import { likeHand } from './handOrder';
 import { manaAmountWords } from './manaAmount';
+import { emptyTap, KeyboardScroll, useOutsideTap } from './KeyboardRoom';
 import { ManaText } from './ManaText';
 import { offeredOf, oneMoreOf } from './pilePick';
 import { draftAmounts, draftKeyOf, drafts, setDraftAmounts } from './questionDraft';
@@ -51,6 +52,7 @@ import { Z } from './layers';
 import { StackDetails } from './StackDetails';
 import { itemDefId, leftWords, stackInfo, stackInfoLine, stackTargetName } from './stackInfo';
 import type { RulesSnapshot } from '@/rules/engine/live';
+import { peekCardWidth, peekSheetHeight } from './peekSize';
 import { PeekStatus } from './PeekStatus';
 import { LinkedCards } from './LinkedCards';
 import { faceDownTitle, seenName, seesFace, withoutName } from './linked';
@@ -213,12 +215,14 @@ export function TurnButtons({ state, rules, small = true, compact, stacked, sett
       );
   // A card is lifted from the hand (small is off): its Cast is the gold button, so this one steps back.
   const plain = !small && !stacked;
+  // In another player's combat the Pass says where it leads too ("to blocks", "deal damage"): the stop before blocks looked like the blocks.
+  const combatStop = !!snap.overlay.combat?.attackers.length && (state.step === 'declare_attackers' || state.step === 'declare_blockers');
   const bigButton = asking ? (
         <TurnButton big compact={compact} stacked={stacked} primary label={tw('bar.answer')} onPress={rules.reopenPrompt ?? (() => rules.showPrompt(true))} />
       ) : items ? (
         <TurnButton big compact={compact} stacked={stacked} primary called={called} label={theirs ? tw('bar.pass') : tw('bar.resolve')} a11y={oneByOne ? tw(theirs ? 'bar.passOneA11y' : 'bar.resolveOneA11y') : undefined} onPress={oneByOne ? passOne : pass} disabled={blocked} />
       ) : (
-        <TurnButton big compact={compact} stacked={stacked} primary={!plain} called={called} label={notMyTurn ? tw('bar.pass') : tw('bar.nextStep')} sub={notMyTurn ? undefined : nextStepSub(state.step)} onPress={pass} disabled={blocked || over} />
+        <TurnButton big compact={compact} stacked={stacked} primary={!plain} called={called} label={notMyTurn ? tw('bar.pass') : tw('bar.nextStep')} sub={notMyTurn && !combatStop ? undefined : nextStepSub(state.step)} onPress={pass} disabled={blocked || over} />
       );
   // With a lifted card's buttons in the bar there is no room for the setting too (UX-06: "N…").
   const setting = table && !plain && withSetting ? <PassSetting rules={rules} compact={compact} stacked={stacked} resting={!!passTurn?.on || (state.activeSeat === SEAT && snap.endingTurn === state.turn)} ending={state.activeSeat === SEAT && snap.endingTurn === state.turn} /> : null;
@@ -449,7 +453,7 @@ const SHEET_GUARD_MS = 300;
 const LONG_TITLE = 60;
 const TITLE_LINES = 5;
 
-function Panel({ visible, title, subtitle, onClose, children, onShow, minimise }: { visible: boolean; title: string; subtitle?: string; onClose: () => void; children: React.ReactNode; onShow?: () => void; /** A question: closing only sets it aside ("Table"), the bar's Answer brings it back as it was. */ minimise?: boolean }) {
+function Panel({ visible, title, subtitle, onClose, children, onShow, minimise, maxHeight, about }: { /** In place of four fifths of the screen. */ maxHeight?: number; /** What it is about: another one is read from the top. */ about?: string; visible: boolean; title: string; subtitle?: string; onClose: () => void; children: React.ReactNode; onShow?: () => void; /** A question: closing only sets it aside ("Table"), the bar's Answer brings it back as it was. */ minimise?: boolean }) {
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const [footer, setFooter] = useState<React.ReactNode>(null);
@@ -457,11 +461,16 @@ function Panel({ visible, title, subtitle, onClose, children, onShow, minimise }
   const { width: winW } = useWindowDimensions();
   const small = title.length > LONG_TITLE;
   const over = title.length > ((Math.min(winW, 640) - (minimise ? 120 : 80)) / 8.5) * TITLE_LINES * 0.85;
+  const beside = useOutsideTap(onClose);
+  // (The button under it, put there just after the sheet is drawn, doesn't draw the content again.)
+  const body = useMemo(() => (
+    <KeyboardScroll key={about} style={styles.scroller} contentContainerStyle={styles.body}>{over ? <ManaText style={styles.promptAboutText} testID="panel-title-whole">{title}</ManaText> : null}{children}</KeyboardScroll>
+  ), [styles, over, title, children, about]);
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} onShow={onShow} supportedOrientations={['portrait', 'landscape']}>
-      <View style={styles.wrap}>
-        <Pressable style={styles.scrim} onPress={onClose} accessibilityLabel={tw('common.close')} />
-        <View style={[styles.panel, { paddingBottom: insets.bottom + 12 }]}>
+      <KeyboardAvoidingView behavior="padding" style={styles.wrap} testID="keyboard-room">
+        <Pressable style={styles.scrim} onPress={beside} accessibilityLabel={tw('common.close')} />
+        <View style={[styles.panel, { paddingBottom: insets.bottom + 12 }, maxHeight ? { maxHeight } : null]} {...emptyTap}>
           <View style={styles.header}>
             <View style={{ flex: 1 }}>
               <ManaText style={[styles.title, small && styles.titleSmall]} numberOfLines={over ? 2 : TITLE_LINES}>{title}</ManaText>
@@ -474,11 +483,11 @@ function Panel({ visible, title, subtitle, onClose, children, onShow, minimise }
             ) : <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={tw('common.close')} style={styles.closeBtn}><Text style={styles.close}>✕</Text></Pressable>}
           </View>
           <FooterSlot.Provider value={setFooter}>
-            <ScrollView style={styles.scroller} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">{over ? <ManaText style={styles.promptAboutText} testID="panel-title-whole">{title}</ManaText> : null}{children}</ScrollView>
+            {body}
           </FooterSlot.Provider>
           {footer ? <View style={styles.footer} testID="panel-footer">{footer}</View> : null}
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -557,12 +566,14 @@ export function stackPeek(state: TableState, rules: RulesControls, it: RulesCont
 }
 
 /** The card behind a stack item: the spell itself, or the ability's source with that ability's words. */
-export function CardPeek({ state, rules, lines, onHost }: { state: TableState; rules: RulesControls; /** Its status now (P/T, keywords, what it remembers), as the card details show it. */ lines?: (iid: string) => string[]; /** Open the permanent a linked card is under / exiled with. */ onHost?: (iid: string) => void }) {
+export function CardPeek({ state, rules, lines, onHost }: { state: TableState; rules: Pick<RulesControls, 'peek' | 'showPeek'>; /** Its status now (P/T, keywords, what it remembers), as the card details show it. */ lines?: (iid: string) => string[]; /** Open the permanent a linked card is under / exiled with. */ onHost?: (iid: string) => void }) {
   const styles = useThemedStyles(createStyles);
+  const win = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const p = rules.peek;
   // Reading the other side of a double-faced card: only here, nothing changes in the game.
   const [turned, setTurned] = useState(false);
-  useEffect(() => setTurned(false), [p?.iid]);
+  useEffect(() => setTurned(!!p?.turned), [p?.iid, p?.turned]);
   if (!p) return null;
   const card = p.iid ? state.cards[p.iid] : undefined;
   const def = card ? shownDef(state, card) : undefined;
@@ -573,9 +584,13 @@ export function CardPeek({ state, rules, lines, onHost }: { state: TableState; r
   const back = card && sees ? otherSide(def, card.faceIndex) : null;
   const side = turned && back !== null ? back : null;
   const now = card ? lines?.(card.iid) ?? [] : [];
+  const title = sees ? (side !== null ? def?.faces?.[side]?.name : undefined) ?? def?.name ?? p.name ?? tw('stackSheet.card') : card && onField ? faceDownTitle(state, card.iid) : tw('linked.faceDownCardTitle');
+  const subtitle = card && !sees ? withoutName(state, card.iid, SEAT, p.caption ?? '') || undefined : p.caption;
+  const room = { ...win, top: insets.top, bottom: insets.bottom, title, caption: subtitle };
+  const width = peekCardWidth(room);
   return (
-    <Panel visible title={sees ? (side !== null ? def?.faces?.[side]?.name : undefined) ?? def?.name ?? p.name ?? tw('stackSheet.card') : card && onField ? faceDownTitle(state, card.iid) : tw('linked.faceDownCardTitle')} subtitle={card && !sees ? withoutName(state, card.iid, SEAT, p.caption ?? '') || undefined : p.caption} onClose={() => rules.showPeek(null)}>
-      <View style={styles.peekCard}>{card && def ? (sees ? <BoardCard def={def} card={side !== null ? { ...card, faceIndex: side } : card} width={220} large peek /> : <BoardCard def={undefined} card={{ ...card, faceDown: true }} width={220} />) : null}</View>
+    <Panel visible title={title} subtitle={subtitle} maxHeight={peekSheetHeight(room)} about={p.iid} onClose={() => rules.showPeek(null)}>
+      <View style={styles.peekCard}>{card && def ? (sees ? <BoardCard def={def} card={side !== null ? { ...card, faceIndex: side } : card} width={width} large full peek /> : <BoardCard def={undefined} card={{ ...card, faceDown: true }} width={width} />) : null}</View>
       {p.ability && sees ? <ManaText style={styles.peekAbility}>{p.ability}</ManaText> : null}
       {back !== null ? <Row label={tw(turned ? 'sc.thisSide' : 'sc.otherSide')} onPress={() => setTurned((v) => !v)} /> : null}
       {card && (sees || onField) ? <PeekStatus state={state} iid={card.iid} lines={sees ? now : now.map((l) => withoutName(state, card.iid, SEAT, l))} onOpen={(x) => rules.showPeek({ iid: x })} onHost={onHost} /> : null}

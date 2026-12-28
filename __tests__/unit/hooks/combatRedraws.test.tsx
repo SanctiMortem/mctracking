@@ -6,7 +6,7 @@
 import { type Drawn, drawn, seen } from '../../helpers/renders';
 
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }), SafeAreaView: ({ children }: { children: unknown }) => children }));
-jest.mock('@expo/vector-icons', () => ({ Feather: () => null }));
+jest.mock('@expo/vector-icons', () => ({ Feather: () => null, Ionicons: () => null }));
 const mockTaps: Record<string, (iid: string) => void> = {};
 const mockDrags: Record<string, boolean> = {};
 jest.mock('@/components/table/DragLayer', () => ({
@@ -26,6 +26,7 @@ jest.mock('@/components/table/combatLook', () => { const real = jest.requireActu
 
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
+import type { BoardLock } from '@/components/table/padlock';
 import { TableBoard, type BoardGame } from '@/components/table/GoldfishTable';
 import { AliasedTable } from '@/game/alias';
 import type { ServerMessage } from '@/game/engine';
@@ -138,6 +139,14 @@ it('a combat of yours: the start and the end draw your own cards once; a blocker
   await act(async () => { await new Promise((r) => setTimeout(r, 1900)); });
   expect(seen().commits).toBeGreaterThan(0);
   expect(seen().of('TableBoard')).toBe(0);
+  // The padlock on the line opens the board for this game: nothing at all of the table is drawn for it (the handle hears it itself).
+  const { locked, fixed, lock } = screen.getByTestId('line-padlock').props as { locked: boolean; fixed: string | null; lock: BoardLock };
+  expect({ locked, fixed, on: lock.on(), held: lock.held.value }).toEqual({ locked: false, fixed: null, on: true, held: true });
+  mockDrawn.cards = 0;
+  drawn(() => act(() => lock.turn()));
+  log.unlock = mockDrawn.cards;
+  expect({ on: lock.on(), held: lock.held.value }).toEqual({ on: false, held: false });
+  expect([seen().commits, log.unlock]).toEqual([0, 0]);
   // eslint-disable-next-line no-console
   console.log('REDRAWS', JSON.stringify(log));
 });

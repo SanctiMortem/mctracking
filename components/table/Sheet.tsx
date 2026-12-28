@@ -3,9 +3,10 @@
  * prompts. No blur; a dark scrim and a panel.
  */
 import { memo, type ReactNode, useMemo } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { emptyTap, KeyboardScroll, useOutsideTap } from './KeyboardRoom';
 import { ManaText } from './ManaText';
 import { tw } from './words';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -101,11 +102,12 @@ export const bothClosed = (a: { visible: boolean }, b: { visible: boolean }) => 
 export const Sheet = memo(function Sheet({ visible, title, subtitle, onClose, children, scroll = true, maxWidth = 640 }: SheetProps) {
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
+  const beside = useOutsideTap(onClose);
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
-      <View style={styles.wrap}>
-        <Pressable style={styles.scrim} onPress={onClose} accessibilityLabel={tw('common.close')} />
-        <View style={[styles.panel, { maxWidth, paddingBottom: insets.bottom + 12 }]}>
+      <KeyboardAvoidingView behavior="padding" style={styles.wrap} testID="keyboard-room">
+        <Pressable style={styles.scrim} onPress={beside} accessibilityLabel={tw('common.close')} />
+        <View style={[styles.panel, { maxWidth, paddingBottom: insets.bottom + 12 }]} {...emptyTap}>
           {title ? (
             <View style={styles.header}>
               <View style={{ flex: 1 }}>
@@ -118,14 +120,14 @@ export const Sheet = memo(function Sheet({ visible, title, subtitle, onClose, ch
             </View>
           ) : null}
           {scroll ? (
-            <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent} keyboardShouldPersistTaps="handled">
+            <KeyboardScroll style={styles.body} contentContainerStyle={styles.bodyContent}>
               {children}
-            </ScrollView>
+            </KeyboardScroll>
           ) : (
             <View style={[styles.body, styles.bodyContent]}>{children}</View>
           )}
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }, bothClosed);

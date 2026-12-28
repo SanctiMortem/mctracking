@@ -59,6 +59,8 @@ interface Props {
   width: number;
   /** Use the large image (inspecting a card). */
   large?: boolean;
+  /** Read nearly full screen (CardPeek): the largest image, over the one that is here. */
+  full?: boolean;
   /**
    * Battlefield zoomed in: the large image too (over the small one when that
    * is here, so the card never goes blank while the large one arrives).
@@ -98,7 +100,7 @@ export function drawnAlike<P extends object>(a: P, b: P): boolean {
     || (k !== 'children' && !!a[k] && !!b[k] && typeof a[k] === 'object' && typeof b[k] === 'object' && JSON.stringify(a[k]) === JSON.stringify(b[k])));
 }
 
-export const BoardCard = memo(function BoardCard({ def, card, width, large, sharp, peek, dimmed, selected, pt: given, combat, sick, keywords, types, doors, badge: k = 1 }: Props) {
+export const BoardCard = memo(function BoardCard({ def, card, width, large, full, sharp, peek, dimmed, selected, pt: given, combat, sick, keywords, types, doors, badge: k = 1 }: Props) {
   const styles = useThemedStyles(createStyles);
   const calm = useCombatLook() === 'calm';
   // Damage just dealt to this card floats over it (calm look; never on a peek or the dragged ghost).
@@ -152,7 +154,7 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, shar
   return (
     <View style={[{ width, height }, dimmed && styles.dimmed]}>
       {faceDown ? <CardBack width={width} /> : uri ? (
-        <CardPicture small={face.imageSmall} normal={face.imageNormal} sharp={large || sharp} style={{ width, height, borderRadius: radius }} words={words} />
+        <CardPicture small={face.imageSmall} normal={face.imageNormal} sharp={large || sharp} full={full} style={{ width, height, borderRadius: radius }} words={words} />
       ) : words()}
       {isCopy ? (
         <View style={[styles.copyBadge, { bottom: width * 0.03 }]} pointerEvents="none" accessibilityLabel={tw('copy.a11y', { name: face.name })} testID="copy-badge">

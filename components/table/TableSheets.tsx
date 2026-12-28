@@ -340,6 +340,8 @@ export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds, s
         numColumns={columns}
         keyExtractor={(id) => id}
         style={styles.grid}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         columnWrapperStyle={columns > 1 ? { gap: 8 } : undefined}
         contentContainerStyle={{ gap: 8, paddingBottom: 8 }}
         renderItem={({ item }) => {
