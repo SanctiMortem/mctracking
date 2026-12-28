@@ -5985,7 +5985,7 @@ class Live {
         iid: c.iid, name: name(c.iid), total: c.power, preset: c.preset,
         parts: c.options.map((to, i) => ('seat' in to
           ? { id: `p${to.seat}`, label: seatName(to.seat), past: true }
-          : { id: to.iid, label: `${name(to.iid)}${chars(to.iid)?.toughness !== undefined ? ` (${chars(to.iid)!.power}/${chars(to.iid)!.toughness})` : ''}`, ...(c.trample && i < c.lethal.length ? { need: c.lethal[i] } : {}), ...(c.trample && i >= c.lethal.length ? { past: true } : {}) })),
+          : { id: to.iid, label: `${name(to.iid)}${chars(to.iid)?.toughness !== undefined ? ` (${chars(to.iid)!.power}/${chars(to.iid)!.toughness})` : ''}`, ...(i < c.kills.length ? { need: c.kills[i] } : {}), ...(c.trample && i >= c.lethal.length ? { past: true } : {}) })),
         ...(c.trample ? { trample: true as const } : {}), ...(c.free ? { free: true as const } : {}),
         ...(refused[c.iid] ? { problem: refused[c.iid] } : {}), ...(sent[c.iid] ? { was: sent[c.iid].map((x) => x.amount) } : {}),
       }));
@@ -5993,7 +5993,9 @@ class Live {
       const problem = all.find((x) => x.problem)?.problem;
       const rule = next.trample ? 'trample: lethal to each blocker first, the rest as you like (702.19b)' : next.free ? `among its blockers, or ${next.tramples ? 'past them' : 'all of it to what it attacks'} as though it weren't blocked (510.1c)` : 'in any amounts you like (510.1c)';
       const q: Extract<Question, { kind: 'divide' }> = {
-        kind: 'divide', seat: next.seat, total: top.total, parts: top.parts, preset: top.preset,
+        kind: 'divide', seat: next.seat, total: top.total,
+        // (An older phone takes a `need` beside a part marked `past` for the trample rule and would refuse "all of it past them": its row goes without.)
+        parts: next.free ? top.parts.map(({ need: _n, ...x }) => x) : top.parts, preset: top.preset,
         text: `${problem ? `Not allowed: ${problem}. ` : ''}${who}: divide ${top.name}'s ${top.total} damage — ${rule}`, ask: askKey(next.trample ? 'divideTrample' : next.free ? 'divideFree' : 'divideDamage', { card: top.name, x: top.total }, problem ? { refused: problem } : {}), all,
       };
       const a = this.askCombat(q);

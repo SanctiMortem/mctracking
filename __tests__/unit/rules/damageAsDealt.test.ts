@@ -11,7 +11,7 @@ import { readKey, rounds } from '../../../rules/scripts/answer-key/key';
 import { playItem } from '../../../rules/scripts/answer-key/trace';
 
 jest.setTimeout(120000);
-/** The fault: every source deals one more combat damage than it should, on the table and in the record alike. */
+/** The fault: every source deals one more combat damage than it should, in the players' life and in the record of what was dealt alike. */
 let mockFault = false;
 jest.mock('../../../rules/engine/combat', () => {
   const real = jest.requireActual('../../../rules/engine/combat');
@@ -38,8 +38,13 @@ it('the facts that read otherwise now say why', () => {
   for (const i of reread) for (const f of i.facts) expect(f.reread).toMatch(/button, which the game no longer has/);
 });
 
-it.each(['R1-058', 'R1-116', 'R3-141', 'R4-115'])('%s holds, and does not when one more is dealt than there should be', (id) => {
-  const facts = reread.find((i) => i.id === id)!.facts, wrong = () => { const t = playItem(id); return facts.flatMap((f) => f.checks!.map((c) => fails(t, c))).filter(Boolean); };
+/** Facts that name an amount of damage in their check: each of them, alone, has to notice one more. */
+const amounts = reread.flatMap((i) => i.facts.flatMap((f) => (f.checks!.some((c) => 'line' in c && c.in === 'damage' && c.n === undefined && /deals \d|\d tramples|deals \(/.test(c.line)) ? [[`${i.id}: ${f.what}`, i.id, f] as const] : [])));
+
+it('there are such facts', () => { expect(amounts.length).toBeGreaterThan(15); });
+
+it.each(amounts)('%s: holds, and does not when one more is dealt than there should be', (_, id, f) => {
+  const wrong = () => { const t = playItem(id); return f.checks!.map((c) => fails(t, c)).filter(Boolean); };
   expect(wrong()).toEqual([]);
   mockFault = true;
   expect(wrong().length).toBeGreaterThan(0);

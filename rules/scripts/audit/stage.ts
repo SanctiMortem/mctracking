@@ -66,7 +66,9 @@ export class Stage extends Scene {
   stays(seat: SeatId) { this.act({ kind: 'hold', seat, mode: 'all' }, 'raises a hand (every priority, also after passing)'); this.keeps.add(seat); return this; }
   /** Everybody passes, and what is asked is answered, until the next combat damage step has dealt its damage. */
   toDamage() {
-    for (let i = 0, n = this.damageSteps, turn = this.t.turn; i < 60 && this.damageSteps === n && this.t.turn === turn && !this.crashed && !this.snap?.stuck; i++) { if (this.snap?.pending) { this.replies(); continue; } const p = this.snap?.stack.priority; if (p === null || p === undefined || !this.act({ kind: 'pass', seat: p }, 'pass')) break; }
+    const from = this.damageSteps;
+    for (let i = 0, turn = this.t.turn; i < 60 && this.damageSteps === from && this.t.turn === turn && !this.crashed && !this.snap?.stuck; i++) { if (this.snap?.pending) { this.replies(); continue; } const p = this.snap?.stack.priority; if (p === null || p === undefined || !this.act({ kind: 'pass', seat: p }, 'pass')) break; }
+    if (this.damageSteps === from) this.note('SCRIPT: no combat damage step came');
     return this;
   }
 
@@ -103,14 +105,24 @@ export class Stage extends Scene {
     const ts = Object.values(i.targets ?? {}).flat() as ({ iid: string } | { seat: SeatId } | { stackId: string })[];
     return ts.length ? ` → ${ts.map((t) => ('iid' in t ? this.name(t.iid) : 'seat' in t ? this.t.players[t.seat]?.name : this.snap?.stack.items.find((x) => x.id === t.stackId)?.source.name ?? t.stackId)).join(', ')}` : '';
   }
-  /** What each combat damage step of an action dealt, as the engine recorded it (after prevention, 120.4b): said right before the step's own events, so the line stands on the table the damage was dealt on. "" for a step that dealt nothing. */
+  /**
+   * What each combat damage step of an action dealt, as the engine recorded it (after prevention, 120.4b): said right before the step's own
+   * events, so the line stands on the table the damage was dealt on. "" for a step that dealt nothing. The engine keeps one combat's record:
+   * where another combat began in the same action, the one before is said to be unknown.
+   */
   private struck(before: TableState, events: TableEvent[]): string[] {
     const last = [...events].reverse().find((e) => e.type === 'rules'), o = last ? snapshotOf({ ...before, rules: (last as { state: TableState['rules'] }).state })?.overlay : undefined;
-    const dealt = (o?.combat?.dealt?.length ? o.combat : o?.lastCombat)?.dealt ?? [], had = snapshotOf(before)?.overlay.combat?.damageSteps ?? 0;
-    return events.filter((e) => e.type === 'step' && e.step === 'combat_damage').map((_, k) => {
-      const now = dealt.filter((d) => d.step === had + k + 1);
-      return now.length ? `  damage: Combat damage${now[0].firstStrike ? ' (first strike)' : ''}: ${now.map((d) => damageWords(d, (x) => (x === d.source ? d.sourceName : d.toName) ?? this.name(x), (s) => before.players[s]?.name ?? `seat ${s}`)).join(' · ')}` : '';
+    const dealt = (o?.combat?.dealt?.length ? o.combat : o?.lastCombat)?.dealt ?? [], steps = events.flatMap((e) => (e.type === 'step' ? [e.step] : []));
+    const begun = steps.lastIndexOf('beginning_of_combat'), out: string[] = [];
+    let k = begun < 0 ? snapshotOf(before)?.overlay.combat?.damageSteps ?? 0 : 0;
+    steps.forEach((step, i) => {
+      if (step !== 'combat_damage') return;
+      if (i < begun) { out.push('  damage: not known (another combat began in the same action)'); return; }
+      k++;
+      const now = dealt.filter((d) => d.step === k);
+      out.push(now.length ? `  damage: Combat damage${now[0].firstStrike ? ' (first strike)' : ''}: ${now.map((d) => damageWords(d, (x) => (x === d.source ? d.sourceName : d.toName) ?? this.name(x), (s) => before.players[s]?.name ?? `seat ${s}`)).join(' · ')}` : '');
     });
+    return out;
   }
   /** Apply one event, with its log line as seat 0 reads it. */
   private log(e: TableEvent) {

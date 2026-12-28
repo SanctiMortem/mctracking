@@ -434,11 +434,12 @@ play({
     s.to('main2'); s.show('after damage'); damage(s); chars(s, bear);
   },
   'R1-109': () => {
+    // (Rewritten 2026-12-28: the script leaned on the "Deal combat damage" button, which the game no longer has, to stop here. You keep holding after you pass, so the table stops once Cankerbloom has resolved.)
     const s = new Stage('R1-109', [{ battlefield: ['Lab Bear', 'Shiny Impetus', 'Mountain'], hand: ['Legion Leadership // Legion Stronghold'] }, { battlefield: ['Lab Dragon', 'Cankerbloom', 'Forest'] }]);
     const bear = on(s, 'Lab Bear'), od = on(s, 'Lab Dragon', 1), cb = on(s, 'Cankerbloom', 1), imp = on(s, 'Shiny Impetus');
     attach(s, imp, bear); chars(s, bear);
     s.will(blockQ, [od], 1);
-    s.act({ kind: 'hold', seat: 0, mode: 'all' }, 'holds priority');
+    s.stays(0);
     s.attack([bear]); s.show('Impetus trigger'); one(s); s.show('trigger resolved');
     for (let i = 0; i < 8 && !(s.t.step === 'declare_blockers' && s.snap?.stack.priority === 0 && !s.snap.pending); i++) { if (s.snap?.pending) s.reply(); else if (s.snap?.stack.priority != null) s.act({ kind: 'pass', seat: s.snap.stack.priority }, 'pass'); else step(s, 'declare_blockers'); }
     s.show('after blocks');

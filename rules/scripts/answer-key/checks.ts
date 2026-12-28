@@ -108,13 +108,18 @@ const lineAt = (tr: Trace, at?: At): Line & { t: TableState; stage: NonNullable<
 };
 /**
  * The engine's own state (damage marked, who attacks and blocks, the stack, what effects do) comes once, at the end of an action: at a `damage:`
- * line in the middle of one it is still the state from before that action, and a check of it there would say nothing.
+ * line in the middle of one it is still the state from before that action, and a check of it there would say nothing. The table's own facts are
+ * known at every line: zones, life, counters on a card, tapped, owner.
  */
-const OWN = ['damage', 'attacking', 'blocking', 'blocks', 'kw', 'notKw', 'pt', 'power', 'toughness', 'noAbilities'];
+const TABLES = ['tapped', 'token', 'commander', 'faceDown', 'owner', 'controller', 'counters', 'copyOf', 'chosen'];
 function known(tr: Trace, at: At | undefined): void {
   const k = momentOf(tr, at);
   if (!LINES.damage.test(tr.lines[k].text)) return;
-  for (let i = k - 1; i >= 0 && !/^(> |--- |=== )/.test(tr.lines[i].text); i--) if (/^ {2}(damage: |log: |-- )/.test(tr.lines[i].text)) throw new Error(`"${at}" is in the middle of an action, where the engine's own state isn't known: have the script stop there`);
+  const no = () => { throw new Error(`"${at}" is in the middle of an action, where the engine's own state isn't known: have the script stop there`); };
+  let i = k - 1;
+  for (; i >= 0 && !/^(> |--- |=== )/.test(tr.lines[i].text); i--) if (/^ {2}(damage: |log: |-- )/.test(tr.lines[i].text)) no();
+  // (What was on the stack resolved first in this same action, and may have said nothing.)
+  if (i >= 0 && tr.lines[i].t && stackAt(tr.lines[i].t!).length) no();
 }
 const span = (tr: Trace, c: Span): [number, number] => [c.from === undefined ? 0 : momentOf(tr, c.from), momentOf(tr, c.to)];
 
@@ -184,7 +189,7 @@ const LINES = { log: /^ {2}log: /, note: /^ {2}note: /, action: /^> /, damage: /
 export function off(tr: Trace, c: Check): string | null {
   switch (kindOf(c)) {
     case 'card': {
-      const k = c as Extract<Check, { card: string }>; if (Object.keys(k.is ?? {}).some((p) => OWN.includes(p))) known(tr, k.at);
+      const k = c as Extract<Check, { card: string }>; if (k.in === 'stack' || Object.keys(k.is ?? {}).some((p) => !TABLES.includes(p))) known(tr, k.at);
       const l = lineAt(tr, k.at), spells = new Set(snap(l)?.overlay.spells ?? []), z = k.in ?? 'battlefield';
       // (The table keeps a permanent in its owner's list whoever controls it.)
       const theirs = z === 'battlefield' || z === 'phased';
@@ -200,6 +205,7 @@ export function off(tr: Trace, c: Check): string | null {
       return `${good} of ${named.length} ${k.card} in ${z}${k.of === undefined ? '' : ` of seat ${k.of}`} fit${elsewhere}${offs.some((o) => o.length) ? `: ${list([...new Set(offs.filter((o) => o.length).map((o) => o.join(', ')))])}` : ''}`;
     }
     case 'player': {
+      if (['creatures', 'lands', 'untappedLands', 'tappedLands', 'blessed'].some((f) => f in c)) { known(tr, (c as { at?: At }).at); known(tr, (c as { since?: At }).since); }
       const k = c as Extract<Check, { player: SeatId }>, l = lineAt(tr, k.at), got = numbersOf(l, k.player), was = k.since === undefined ? null : numbersOf(lineAt(tr, k.since), k.player), p = l.t.players[k.player], out: string[] = [];
       for (const f of NUMS) if (k[f] !== undefined) { const v = got[f] - (was?.[f] ?? 0); if (!num(k[f]!, v)) out.push(`${f} ${was ? 'changed by' : 'is'} ${v}`); }
       if (k.lost !== undefined && !!p.lost !== k.lost) out.push(p.lost ? `lost (${JSON.stringify(p.lost)})` : 'has not lost');
@@ -259,10 +265,11 @@ export function off(tr: Trace, c: Check): string | null {
     }
     case 'order': {
       const k = c as Extract<Check, { order: string[] }>, [a, b] = span(tr, k); let at = a;
-      for (const w of k.order) { const i = tr.lines.findIndex((l, j) => j >= at && j <= b && LINES.any.test(l.text) && re(w).test(l.text)); if (i < 0) return `no line like "${w}" after the ones before it`; at = i + 1; }
+      for (const w of k.order) { const i = tr.lines.findIndex((l, j) => j >= at && j <= b && LINES.any.test(l.text) && !LINES.damage.test(l.text) && re(w).test(l.text)); if (i < 0) return `no line like "${w}" after the ones before it`; at = i + 1; }
       return null;
     }
     case 'mana': {
+      known(tr, (c as { at?: At }).at);
       const k = c as Extract<Check, { mana: SeatId }>, s = snap(lineAt(tr, k.at)), pool: Record<string, number> = {};
       for (const [m, n] of Object.entries((s?.pool?.[String(k.mana)] ?? {}) as Record<string, number>)) pool[m] = (pool[m] ?? 0) + n;
       for (const x of (s?.tied?.[String(k.mana)] ?? []) as unknown as { mana: Record<string, number> }[]) for (const [m, n] of Object.entries(x.mana ?? {})) if (typeof n === 'number') pool[m] = (pool[m] ?? 0) + n;
@@ -270,6 +277,7 @@ export function off(tr: Trace, c: Check): string | null {
       return (k.total === undefined || num(k.total, total)) && Object.entries(k.is ?? {}).every(([m, n]) => num(n, pool[m] ?? 0)) ? null : `floating: ${JSON.stringify(pool)}`;
     }
     case 'turn': {
+      if ('priority' in c) known(tr, (c as { at?: At }).at);
       const k = c as Extract<Check, { turn?: Num }>, l = lineAt(tr, k.at), pr = snap(l)?.stack.priority ?? null;
       const ok = (k.turn === undefined || num(k.turn, l.t.turn)) && (k.step === undefined || l.t.step === k.step) && (k.active === undefined || l.t.activeSeat === k.active) && (k.priority === undefined || pr === k.priority);
       return ok ? null : `turn ${l.t.turn}, ${l.t.step}, active ${l.t.activeSeat}, priority ${pr}`;
