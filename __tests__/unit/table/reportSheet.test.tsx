@@ -4,10 +4,11 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
  * "This was wrong" at the table (components/table/ReportSheet.tsx): the newest line is ticked, or the one pressed; a reason
  * and a note are taken; saving keeps the report and touches nothing of the game; the list shares a report by hand.
  */
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { Share } from 'react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { Keyboard, Share } from 'react-native';
 
 import { listReports, setReportStore, type Moment, type ReportStore } from '@/components/table/faultReport';
+import { scrollFor } from '@/components/table/KeyboardRoom';
 import { ReportNote, ReportSheet } from '@/components/table/ReportSheet';
 import type { TableState } from '@/game';
 import { createTable } from '@/game';
@@ -104,6 +105,55 @@ it('the sentence after saving leads to the list and goes by itself', () => {
   act(() => { jest.advanceTimersByTime(6000); });
   expect(onDone).toHaveBeenCalled();
   jest.useRealTimers();
+});
+
+describe('with the keyboard up', () => {
+  const open = () => {
+    const onSaved = jest.fn(), onClose = jest.fn();
+    const sheet = () => <ReportSheet visible moment={{ ...moment }} onClose={onClose} onSaved={onSaved} />;
+    const { rerender } = render(sheet());
+    const note = screen.getByTestId('report-note');
+    fireEvent(note, 'focus');
+    fireEvent.changeText(note, 'It hit the wrong creature');
+    return { onSaved, onClose, again: () => rerender(sheet()) };
+  };
+
+  it('the box and the button stand in the part that makes room for it, and one tap on the button saves', () => {
+    const { onSaved } = open();
+    const room = within(screen.getByTestId('keyboard-room'));
+    expect(room.getByTestId('report-note')).toBeTruthy();
+    expect(room.getByText(en.table.report.save)).toBeTruthy();
+    expect(screen.getByTestId('sheet-scroll')).toHaveProp('keyboardShouldPersistTaps', 'handled');
+    fireEvent.press(room.getByText(en.table.report.save));
+    expect(onSaved).toHaveBeenCalledWith(true);
+    expect(listReports()[0].note).toBe('It hit the wrong creature');
+  });
+
+  it('a tap beside the sheet or on its title, a drag and Done put it away: the sheet stays, and the words', () => {
+    const { onClose, again } = open();
+    const up = jest.spyOn(Keyboard, 'isVisible').mockReturnValue(true);
+    const away = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {});
+    const [beside] = screen.getAllByLabelText(en.table.common.close);
+    fireEvent.press(beside);
+    expect(away).toHaveBeenCalledTimes(1);
+    fireEvent(screen.getByText(en.table.report.title), 'responderRelease');
+    expect(away).toHaveBeenCalledTimes(2);
+    expect(screen.getByTestId('sheet-scroll')).toHaveProp('keyboardDismissMode', 'on-drag');
+    expect(screen.getByTestId('report-note')).toHaveProp('submitBehavior', 'blurAndSubmit');
+    expect(onClose).not.toHaveBeenCalled();
+    again();
+    expect(screen.getByTestId('report-note')).toHaveProp('value', 'It hit the wrong creature');
+    // Keyboard down: the same tap closes the sheet, as before.
+    up.mockReturnValue(false);
+    fireEvent.press(beside);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('scrolls the box near the top, never past the end of the content', () => {
+    expect(scrollFor(200, 700, 300)).toBe(192);
+    expect(scrollFor(500, 700, 300)).toBe(400);
+    expect(scrollFor(100, 250, 300)).toBe(0);
+  });
 });
 
 it('has the same words in both languages', () => {

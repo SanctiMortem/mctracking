@@ -37,6 +37,7 @@ import { ptOf, type PtEngine } from './pt';
 import { CostPips, manaName, Pip, PoolPips, SourcePips } from './ManaPips';
 import { likeHand } from './handOrder';
 import { manaAmountWords } from './manaAmount';
+import { emptyTap, KeyboardRoom, KeyboardScroll, outsideTap } from './KeyboardRoom';
 import { ManaText } from './ManaText';
 import { offeredOf, oneMoreOf } from './pilePick';
 import { draftAmounts, draftKeyOf, drafts, setDraftAmounts } from './questionDraft';
@@ -459,9 +460,9 @@ function Panel({ visible, title, subtitle, onClose, children, onShow, minimise }
   const over = title.length > ((Math.min(winW, 640) - (minimise ? 120 : 80)) / 8.5) * TITLE_LINES * 0.85;
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} onShow={onShow} supportedOrientations={['portrait', 'landscape']}>
-      <View style={styles.wrap}>
-        <Pressable style={styles.scrim} onPress={onClose} accessibilityLabel={tw('common.close')} />
-        <View style={[styles.panel, { paddingBottom: insets.bottom + 12 }]}>
+      <KeyboardRoom style={styles.wrap}>
+        <Pressable style={styles.scrim} onPress={outsideTap(onClose)} accessibilityLabel={tw('common.close')} />
+        <View style={[styles.panel, { paddingBottom: insets.bottom + 12 }]} {...emptyTap}>
           <View style={styles.header}>
             <View style={{ flex: 1 }}>
               <ManaText style={[styles.title, small && styles.titleSmall]} numberOfLines={over ? 2 : TITLE_LINES}>{title}</ManaText>
@@ -474,11 +475,11 @@ function Panel({ visible, title, subtitle, onClose, children, onShow, minimise }
             ) : <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={tw('common.close')} style={styles.closeBtn}><Text style={styles.close}>✕</Text></Pressable>}
           </View>
           <FooterSlot.Provider value={setFooter}>
-            <ScrollView style={styles.scroller} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">{over ? <ManaText style={styles.promptAboutText} testID="panel-title-whole">{title}</ManaText> : null}{children}</ScrollView>
+            <KeyboardScroll style={styles.scroller} contentContainerStyle={styles.body}>{over ? <ManaText style={styles.promptAboutText} testID="panel-title-whole">{title}</ManaText> : null}{children}</KeyboardScroll>
           </FooterSlot.Provider>
           {footer ? <View style={styles.footer} testID="panel-footer">{footer}</View> : null}
         </View>
-      </View>
+      </KeyboardRoom>
     </Modal>
   );
 }
