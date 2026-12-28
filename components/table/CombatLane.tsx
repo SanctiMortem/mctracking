@@ -16,6 +16,7 @@ import { shownDef } from '@/game/faceDown';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { BoardCard, CARD_RATIO } from './BoardCard';
+import type { DividePart } from './damageAsk';
 import type { LaneCard, LaneFight, LaneGroup, LanePlace } from './laneModel';
 import { cardName } from './combatMarks';
 
@@ -42,6 +43,9 @@ interface Props {
   onCard: (iid: string) => void;
   /** A long press on a card: read it. */
   onRead?: (iid: string) => void;
+  /** Combat damage being divided (useDamageAsk): by attacker, its parts and what each has now. A tap on a part gives it one more. */
+  dividing?: ReadonlyMap<string, { parts: DividePart[]; amounts: number[] }> | null;
+  onPart?: (attacker: string, part: number) => void;
   /** Where things stand in the lane, for a line drawn onto it (GoldfishTable reads their boxes when the finger lifts): `place:<key>` and `card:<iid>`. */
   spots?: { current: Map<string, View> };
 }
@@ -83,14 +87,26 @@ const Place = memo(function Place({ state, place, lit, asks, width, ptFor, onPla
   );
 });
 
-const Fight = memo(function Fight({ state, fight, width, under, ptFor, onCard, onRead, spots }: { spots?: Props['spots']; state: TableState; fight: LaneFight; width: number; under: number; ptFor?: Props['ptFor']; onCard: Props['onCard']; onRead?: Props['onRead'] }) {
+const Fight = memo(function Fight({ state, fight, width, under, ptFor, onCard, onRead, spots, divide, onPart }: { spots?: Props['spots']; divide?: { parts: DividePart[]; amounts: number[] }; onPart?: Props['onPart']; state: TableState; fight: LaneFight; width: number; under: number; ptFor?: Props['ptFor']; onCard: Props['onCard']; onRead?: Props['onRead'] }) {
   const styles = useThemedStyles(createStyles);
   const name = cardName(state, fight.attacker.iids[0]);
   return (
     <View style={styles.fight} testID={`lane-fight-${fight.attacker.key}`}>
       <One state={state} card={fight.attacker} width={width} pt={ptFor?.(fight.attacker.iids[0])} onCard={onCard} onRead={onRead} label={name} spots={spots} />
       <View style={[styles.under, { height: under * CARD_RATIO }]}>
-        {fight.blockers.length ? fight.blockers.map((b, i) => (
+        {divide ? divide.parts.map((part, k) => {
+          // Its damage, being divided: a number on each blocker and in the place of what lies past them; a tap is one more there.
+          const b = fight.blockers.find((x) => x.iids.includes(part.id));
+          const c = b ? state.cards[b.iids[0]] : null;
+          const n = divide.amounts[k] ?? 0;
+          const kills = part.need !== undefined && n >= part.need;
+          return (
+            <Pressable key={part.id} onPress={() => onPart?.(fight.attacker.iids[0], k)} accessibilityRole="button" accessibilityLabel={`${part.label}: ${n}`} testID={`lane-part-${fight.attacker.key}-${k}`} hitSlop={4} style={({ pressed }) => [k ? styles.partNext : null, pressed && styles.pressed]}>
+              {c ? <BoardCard def={shownDef(state, c)} card={c} width={under} pt={ptFor?.(c.iid)} /> : <View style={[styles.slot, { width: under, height: under * CARD_RATIO }]}><Text style={styles.past} numberOfLines={1}>{tw('pick.dividePast')}</Text></View>}
+              <View style={styles.amount} pointerEvents="none"><Text style={[styles.amountText, !n && styles.throughNone]}>{n}{kills ? '†' : ''}</Text></View>
+            </Pressable>
+          );
+        }) : fight.blockers.length ? fight.blockers.map((b, i) => (
           <View key={b.key} style={i ? { marginLeft: fight.blockers.length > 2 ? -under * 0.35 : 2 } : undefined}>
             <One state={state} card={b} width={under} pt={ptFor?.(b.iids[0])} onCard={onCard} onRead={onRead} label={cardName(state, b.iids[0])} />
           </View>
@@ -106,7 +122,7 @@ const Fight = memo(function Fight({ state, fight, width, under, ptFor, onCard, o
   );
 });
 
-export const CombatLane = memo(function CombatLane({ state, height, places, groups, to, lifted = 0, ptFor, onPlace, onAll, onCard, onRead, spots }: Props) {
+export const CombatLane = memo(function CombatLane({ state, height, places, groups, to, lifted = 0, ptFor, onPlace, onAll, onCard, onRead, spots, dividing, onPart }: Props) {
   const styles = useThemedStyles(createStyles);
   // It arrives once: a fade and a few points of slide, on the native thread.
   const seen = useRef(new Animated.Value(0)).current;
@@ -136,7 +152,7 @@ export const CombatLane = memo(function CombatLane({ state, height, places, grou
               {g.total !== null ? <Text style={styles.total} testID={`lane-total-${g.key}`}>{g.total}</Text> : null}
             </View>
             <View style={styles.fights}>
-              {g.fights.map((f) => <Fight key={f.attacker.key} state={state} fight={f} width={width} under={under} ptFor={ptFor} onCard={onCard} onRead={onRead} spots={spots} />)}
+              {g.fights.map((f) => <Fight key={f.attacker.key} state={state} fight={f} width={width} under={under} ptFor={ptFor} onCard={onCard} onRead={onRead} spots={spots} divide={dividing?.get(f.attacker.iids[0])} onPart={onPart} />)}
             </View>
           </View>
         ))}
@@ -167,6 +183,10 @@ const createStyles = tableStyles((T) => ({
   fight: { alignItems: 'center' as const, gap: 3 },
   under: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, minWidth: 30 },
   slot: { borderRadius: 3, borderWidth: StyleSheet.hairlineWidth, borderColor: T.line, alignItems: 'center' as const, justifyContent: 'center' as const },
+  partNext: { marginLeft: 3 },
+  past: { fontFamily: T.font, color: T.muted, fontSize: 8, position: 'absolute' as const, bottom: 2 },
+  amount: { position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center' as const, justifyContent: 'center' as const },
+  amountText: { fontFamily: T.fontNumber, color: T.accent, fontSize: 17, textShadowColor: T.bg, textShadowRadius: 4, textShadowOffset: { width: 0, height: 0 } },
   through: { fontFamily: T.fontNumber, color: T.text, fontSize: 17 },
   throughNone: { color: T.muted },
   blocked: { fontFamily: T.font, color: T.muted, fontSize: 8, textAlign: 'center' as const },
