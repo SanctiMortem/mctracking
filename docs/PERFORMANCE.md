@@ -23,8 +23,8 @@ three, 88 at a table of four.
 | Attackers sent (a drag, a tap, "+ All here" with 14 creatures), moved, taken home: cards drawn | 26 | 0 | 0 | `combatLaneAttackScreen.test.tsx` |
 | Blocks arriving on two attackers: cards drawn | | 2 | 2 | same |
 | "Whole table": the lane folded away, back by the link, back for a lifted card: cards drawn | | 0, 0, 0 | 0, 0, 0 | same |
-| … the lane's own light cards drawn as it folds / comes back (2 fight, 80 small pictures) | about 80 each way | 2 each way | 4 each way | same |
-| … components drawn in all, folding / coming back | 1,646 / 1,532 | 560 / 602 | 620 / 660 | same |
+| … the lane's own light cards drawn as it folds / comes back (2 fight, 80 small pictures) | about 80 each way | 4, 2 | 4 each way | same |
+| … components drawn in all, folding / coming back | 1,646 / 1,532 | 581 / 610 | 620 / 660 | same |
 | The board locked or opened with the padlock: cards drawn | | 0 | 19 | `combatRedraws.test.tsx` |
 | The table itself drawn while the lane holds for the blow | | not at all; once as it closes | the same | same |
 | The table itself drawn for a damage number coming or going | twice a beat | not at all | not at all | `combatRedraws.test.tsx` |

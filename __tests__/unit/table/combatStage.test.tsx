@@ -2,11 +2,13 @@
  * The combat stage itself (CombatStage.tsx): it opens and closes with its motion, a card that leaves goes home and only
  * then is gone, and what a finger is over is worked out from where things stand.
  */
+/** Every time a card of the lane is made anew (on a phone its picture is then asked for again, and is not there at once). */
+const mockMade: string[] = [];
 jest.mock('@/components/table/DragLayer', () => ({
-  DraggableCard: ({ children, iid, onTap }: { children: unknown; iid: string; onTap?: (i: string) => void }) => require('react').createElement(require('react-native').View, { testID: `drag-${iid}`, onTouchEnd: () => onTap?.(iid) }, children),
+  DraggableCard: ({ children, iid, onTap }: { children: unknown; iid: string; onTap?: (i: string) => void }) => { require('react').useEffect(() => { mockMade.push(iid); }, []); return require('react').createElement(require('react-native').View, { testID: `drag-${iid}`, onTouchEnd: () => onTap?.(iid) }, children); },
 }));
 
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { createRef, type MutableRefObject } from 'react';
 
@@ -178,4 +180,22 @@ it('ten pictures in a part with room for six: "+N" counts the creatures behind i
   expect(button()).toBeNull();
   fireEvent.press(screen.getByTestId('lane-more-2'));
   expect(onWhole).not.toHaveBeenCalled();
+});
+
+it('the close: the same card that stood in the lane walks home, and one that attacked turns on the way to lie tapped', () => {
+  const [oak, elm] = ids[0], fought = { ...s, cards: { ...s.cards, [oak]: { ...s.cards[oak], tapped: true } } };
+  const at = (t: TableState, m: StageModel | null) => <CombatStage state={t} model={m} width={375} height={560} line={290} homeOf={() => ({ x: 10, y: 400, width: 60, height: 84 })} onCard={() => {}} />;
+  const { rerender } = render(at(s, null));
+  rerender(at(s, model([oak, elm])));
+  const turn = (id: string) => StyleSheet.flatten(within(screen.getByTestId(`stage-card-${id}`)).getByTestId('turn').props.style).transform;
+  // In the lane it stands upright, also when it is tapped for the attack.
+  rerender(at(fought, model([oak, elm])));
+  expect(turn(oak)).toEqual([{ rotate: '0deg' }]);
+  mockMade.length = 0;
+  rerender(at(fought, null));
+  expect(turn(oak)).toEqual([{ rotate: '90deg' }]);
+  // (Vigilance: it lies as it stood.)
+  expect(turn(elm)).toEqual([{ rotate: '0deg' }]);
+  expect(screen.getByTestId(`stage-card-${oak}`)).toHaveStyle({ left: 10, top: 400, opacity: 1 });
+  expect(mockMade).toEqual([]);
 });

@@ -1973,7 +1973,17 @@ function Mat({
   const homing = useHoming(mine);
   // (The lane folded: whoever fights is at home, with a gold edge.)
   const folded = useFolded(), fighting = folded ? away : undefined, out = folded ? undefined : away;
-  const gone = (id: string) => (out?.size || homing.size ? (groups.get(id) ?? [id]).filter((x) => out?.has(x) || homing.has(x)).length : 0);
+  // The lane says who walks home only once this drawing is done, and a phone may show it before the next one: those that
+  // leave the lane now stay out of the row until it has spoken.
+  const [left, setLeft] = useState<{ away?: Set<string>; ids: ReadonlySet<string> | null }>({ away: out, ids: null });
+  let leaving = left.ids;
+  if (left.away !== out) {
+    const ids = mine && left.away ? [...left.away].filter((x) => !out?.has(x)) : [];
+    leaving = ids.length ? new Set(ids) : null;
+    setLeft({ away: out, ids: leaving });
+  }
+  useLayoutEffect(() => { if (left.ids) setLeft((l) => ({ ...l, ids: null })); }, [left.ids]);
+  const gone = (id: string) => (out?.size || homing.size || leaving ? (groups.get(id) ?? [id]).filter((x) => out?.has(x) || homing.has(x) || leaving?.has(x)).length : 0);
   /** Nobody is left at this place: it is kept, as a faint dashed outline. */
   const empty = (id: string) => gone(id) >= (groups.get(id)?.length ?? 1);
   // Hideaway (702.75): the card each permanent exiled face down, tucked under it, face down on every screen (its owner looks at it from the card's menu).
@@ -1985,7 +1995,7 @@ function Mat({
         <Text style={[styles.matName, mat.mirrored ? { bottom: 18 } : { top: 18 }]}>{player.name}</Text>
         {ids.length === 0 && mine ? <Text style={styles.emptyField}>{tw('board.empty')}</Text> : null}
       </View>
-      {mine && (out?.size || homing.size) ? field.order.map((id) => { const o = field.spots.get(id); return o && empty(id) ? <View key={`empty-${id}`} style={[styles.slot, styles.emptySeat, { left: o.x, top: o.y }]} pointerEvents="none" testID={`empty-seat-${id}`} /> : null; }) : null}
+      {mine && (out?.size || homing.size || leaving) ? field.order.map((id) => { const o = field.spots.get(id); return o && empty(id) ? <View key={`empty-${id}`} style={[styles.slot, styles.emptySeat, { left: o.x, top: o.y }]} pointerEvents="none" testID={`empty-seat-${id}`} /> : null; }) : null}
       {field.order.map((id) => {
         const card = state.cards[id];
         const o = field.spots.get(id);
