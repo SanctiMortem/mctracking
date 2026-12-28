@@ -25,6 +25,15 @@ play({
     s.pass(); s.show('passed');
   },
   'R11-007'() {
-    const s = strike('R11-007', [{ battlefield: ['Lab Dragon', 'Mountain', 'Forest'], hand: ['Lab Bolt'] }, { battlefield: ['Mountain'], hand: ['Lab Bolt'] }], ['Lab Dragon']);
+    strike('R11-007', [{ battlefield: ['Lab Dragon', ...Array(4).fill('Mountain'), 'War Room', 'Scavenger Grounds'], hand: ['Lab Bolt'] }, { battlefield: [...Array(3).fill('Plains'), 'Mind Stone'], hand: ['Eiganjo, Seat of the Empire'] }], ['Lab Dragon']);
+  },
+  'R11-008'() {
+    const s = strike('R11-008', [{ battlefield: ['Glint-Horn Buccaneer', 'Mountain', 'Mountain'], hand: ['Forest'] }, {}], ['Glint-Horn Buccaneer']);
+    s.use('Glint-Horn Buccaneer', 2, 0, { pay: ['Mountain', 'Mountain'] }); s.show('activated'); s.settle(); s.show('drawn');
+  },
+  'R11-009'() {
+    const s = new Stage('R11-009', [{ battlefield: ["Sorrow's Path", 'Lab Dragon', 'Lab Bear'] }, { battlefield: ['Wall of Omens', 'Lab Ox3'] }], { turn: 8, extra: [{ id: 'Lab Ox3', name: 'Lab Ox3', typeLine: 'Creature — Ox', oracleText: 'Reach', imageNormal: null, imageSmall: null, faces: null, colors: [], power: '0', toughness: '8' }] });
+    s.attack(['Lab Dragon', 'Lab Bear']); s.block([['Lab Ox3', 'Lab Dragon'], ['Wall of Omens', 'Lab Bear']]); s.show('blocked'); s.toDamage(); s.show('damage dealt');
+    s.will(/block/i, ['Lab Ox3', 'Wall of Omens'], 0); s.use("Sorrow's Path", 0, 0); s.show('activated');
   },
 });

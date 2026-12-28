@@ -34,6 +34,14 @@
   {"what":"Maze of Ith untaps the Dragon that attacked; the damage already dealt isn't prevented","rule":"506.4, 615.1","checks":[{"allowed":"Maze of Ith"},{"card":"Lab Dragon","of":0,"at":"Maze resolved","is":{"tapped":false}},{"player":1,"life":35,"at":"Maze resolved"}]}
  ]},
  {"id": "R11-007", "facts": [
-  {"what":"The damage is dealt, and with nothing on the table to use nobody is stopped in what is left of the combat: your second main phase is next","rule":"510.3, 511.1, 505.1","checks":[{"player":1,"life":35,"at":"damage dealt"},{"step":"main2","active":0,"priority":0,"at":"damage dealt"}]}
+  {"what":"The damage is dealt, and nobody has anything that needs the combat (War Room and Scavenger Grounds work as well a moment later, Eiganjo is in a hand): nobody is stopped in what is left of the combat: your second main phase is next","rule":"510.3, 511.1, 505.1","checks":[{"player":1,"life":35,"at":"damage dealt"},{"step":"main2","active":0,"priority":0,"at":"damage dealt"},{"card":"War Room","of":0,"at":"damage dealt","is":{"tapped":false}}]}
+ ]},
+ {"id": "R11-008", "facts": [
+  {"what":"\"Activate only if this creature is attacking\": after the damage you have priority with the Buccaneer still attacking","rule":"510.3, 602.5b","checks":[{"step":"combat_damage","priority":0,"at":"damage dealt"},{"player":1,"life":38,"at":"damage dealt"},{"card":"Glint-Horn Buccaneer","of":0,"at":"damage dealt","is":{"attacking":true}}]},
+  {"what":"Its ability can be activated there: you discard and draw, and the discard deals 1 to the opponent","rule":"602.5b, 602.2b","checks":[{"allowed":"activates Glint-Horn Buccaneer"},{"player":0,"hand":1,"at":"drawn"},{"player":0,"graveyard":1,"at":"drawn"},{"player":1,"life":37,"at":"drawn"}]}
+ ]},
+ {"id": "R11-009", "facts": [
+  {"what":"With blocked attackers and an ability that aims at blocking creatures you have priority after the damage; nobody died and the blockers are still blocking","rule":"510.3, 509.1g","checks":[{"step":"combat_damage","priority":0,"at":"damage dealt"},{"player":1,"life":40,"at":"damage dealt"},{"card":"Lab Ox3","of":1,"at":"damage dealt","is":{"blocking":true}},{"card":"Wall of Omens","of":1,"at":"damage dealt","is":{"blocking":true}}]},
+  {"what":"Sorrow's Path can be activated on the two blockers","rule":"602.2b, 509.1g","checks":[{"allowed":"activates Sorrow's Path"},{"stack":["^Sorrow's Path"],"at":"activated"}]}
  ]}
 ]

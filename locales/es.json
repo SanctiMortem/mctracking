@@ -3986,6 +3986,9 @@
         "cleanup": "tu limpieza"
       },
       "in": "en {{step}}",
+      "use": "usa {{names}} mientras dure el ataque, o pasa",
+      "useMore": "usa {{names}} (y {{n}} más) mientras dure el ataque, o pasa",
+      "or": " o ",
       "ask": "responde o pasa",
       "then": {
         "yourTurn": "luego tu turno",

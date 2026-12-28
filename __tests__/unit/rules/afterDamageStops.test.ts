@@ -1,7 +1,8 @@
 /**
  * Combat damage is dealt and the attackers are still attacking: the players of that combat have priority once more, in
  * the damage step and at end of combat (510.3, 511.1), and can use what works on attacking creatures only. The
- * auto-pass stops there for something on the table that could really be used; for nothing else. Made-up cards.
+ * auto-pass stops there for an ability on the table that needs this combat (rules/engine/needsCombat.ts) and could really
+ * be used; for nothing else. Made-up cards.
  */
 import type { CardBehaviour } from '@/rules/behaviour/types';
 import type { PassLevel } from '@/rules/engine/live';
@@ -13,9 +14,13 @@ const CARDS: Record<string, CardSpec> = {
   Bear: ['Creature — Bear', '', ['2', '2']],
   Duelist: ['Creature — Human', 'Double strike', ['2', '2']],
   Retreat: ['Enchantment', '{0}: Remove target attacking creature you control from combat and untap it.'],
+  Dear: ['Enchantment', '{5}: Tap target attacking creature.'],
   Net: ['Enchantment', '{0}: Tap target attacking creature.'],
   Costly: ['Enchantment', '{5}: Remove target attacking creature you control from combat and untap it.'],
-  Vault: ['Enchantment', 'Discard a land card: You gain 1 life.'],
+  Library: ['Enchantment', '{0}: You gain 1 life.'],
+  Charge: ['Enchantment', 'Discard a land card: Tap target attacking creature.'],
+  // (No record, and words the reader leaves as they are.)
+  Unread: ['Enchantment', '{0}: Remove target attacking creature you control from combat and untap it.'],
 };
 /** (The reader has no words for "from combat and untap it": what these two do is written out.) */
 const pullBack = (mana: string) => ({ name: 'Retreat', faces: [{ name: 'Retreat', abilities: [{ kind: 'activated', costs: [{ kind: 'mana', mana }], isManaAbility: false,
@@ -81,6 +86,15 @@ it('nobody without something to use there is stopped: nothing, cards in hand onl
   expect(fight({}).seen).toEqual([]);
   expect(fight({ hand: ['Swell', 'Forest'] }).seen).toEqual([]);
   expect(fight({ mine: ['Costly'] }).seen).toEqual([]);
+  expect(fight({ mine: ['Dear'] }).seen).toEqual([]);
+});
+
+it('something that works as well in the main phase is no reason to stop, and a card without a record is judged by its words', () => {
+  expect(fight({ mine: ['Library'], hers: ['Library'] }).seen).toEqual([]);
+  expect(fight({ mine: ['Unread'] }).seen).toEqual(both);
+});
+
+it('the computer is not stopped', () => {
   expect(fight({ mine: ['Retreat'], level: 'computer' }).seen).toEqual([]);
 });
 
@@ -91,8 +105,9 @@ it('every attacker gone: there is no such moment left to stop for', () => {
 });
 
 it("a cost that takes a kind of card from the hand: the stop doesn't say whether that card is there", () => {
-  const stops = (hand: string[]) => fight({ mine: ['Vault'], hand }).seen.filter((x) => x.startsWith('0@'));
-  expect(stops(['Swell'])).toEqual(stops(['Forest']));
+  const stops = (hand: string[]) => fight({ mine: ['Charge'], hand }).seen.filter((x) => x.startsWith('0@'));
+  expect(stops(['Swell'])).toEqual(both);
+  expect(stops(['Forest'])).toEqual(both);
 });
 
 it('"End turn" goes past the attacker\'s own stops, never past those of the player attacked', () => {
