@@ -260,7 +260,7 @@ Found by the answer key after the judging; both readers had it as "by hand". Not
 - **R12-039:** first judge right, with the omission as a remark; blind second reader misleading text, unsure ("when to cast is exactly what that note informs").
 - **R12-082:** both judges right; the first gives the omission as a remark, unsure.
 - **For misleading text:** what the player's choice turns on (cast now or keep the spell) is left out, and that is misleading by the rule for texts. **For a remark:** neither scene has that choice open in a way that matters, and the ability's own words stand on the card.
-- **Ruling by the lead:** open. It touches the count of misleading texts only (0 or 2 of 218), never the wrong results.
+- **Ruled by the lead (28 December): misleading text, in both scenes.** The rule is about what the note leaves out, not about whether this play happened to cast at once: without "this turn" it leaves out what the choice to cast now or keep the spell turns on. The same note is the same fault wherever it appears; the judges' "right" on R12-082 doesn't change the note. 2 of 218, 0.9% (0.3 to 3.3%).
 
 ## Thirty undisputed scenes, picked at random (seed 20261226)
 

@@ -438,7 +438,7 @@ Three items whose cards had all been staged in round 10 were replaced by spares 
 | | Played | Judged | By hand | Wrong results | Misleading text |
 |---|---|---|---|---|---|
 | Round 9 (engine `5cf68429`) | 220 | 216 | 4 | 3, 1.4% (0.5 to 4.0%) | 3, 1.4% (0.5 to 4.0%) |
-| **Round 12** (engine `ca434463`) | 220 | 218 | 2 | **1, 0.5% (0.1 to 2.6%)** | **2, 0.9% (0.3 to 3.3%)** until D-31 is ruled; else 0 |
+| **Round 12** (engine `ca434463`) | 220 | 218 | 2 | **1, 0.5% (0.1 to 2.6%)** | **2, 0.9% (0.3 to 3.3%)** |
 
 **Hidden information: none.** Every seat's view of all 29,411 steps was held against the general checks for secrets. (The first try had played nothing: the scripts took the checker's own words for item ids. Mended in `corpus.ts`.)
 
@@ -448,7 +448,7 @@ Three items whose cards had all been staged in round 10 were replaced by spares 
 | Id | Kind | Rule | Fault | Repair |
 |---|---|---|---|---|
 | **R12-020** | choice | 115.7d | A spell with two targets is given new ones (Deflecting Swat on Return the Favor), and only one of the two is asked for: the target written as "a spell or an ability" of several sorts isn't seen as one on the stack | Open. Marked as a known fault in the key; found by the judges and by the key alike |
-| R12-039, R12-082 | text | 603.7b | The note about the next spell's copy leaves out "this turn" | Open, D-31 |
+| R12-039, R12-082 | text | 603.7b | The note about the next spell's copy leaves out "this turn" | Ruled misleading text in both by the lead (D-31), though both judges called R12-082 right and the first one R12-039 |
 
 By hand, with a note as the owner wants it: R12-018 and R12-160.
 
