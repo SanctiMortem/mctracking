@@ -191,13 +191,14 @@ play({
     turnTo(s, 13); s.show("Opp's turn 13"); chars(s, ob);
   },
   'R6-013'() {
+    // (Rewritten 2026-12-28: the script leaned on the "Deal combat damage" button, which the game no longer has, to stop here. You hold every priority, so each damage step is a stop.)
     const s = S('R6-013', [{ battlefield: ['Kolodin, Triumph Caster', 'Cid, Freeflier Pilot', ...n(4, 'Mountain'), ...n(4, 'Plains')], hand: ["Smuggler's Copter", 'Embercleave'], graveyard: ['Sol Ring', 'Swiftfoot Boots'] }, { battlefield: ['Lab Bear'] }, {}, {}]);
     const ko = bf(s, 'Kolodin, Triumph Caster'), cid = bf(s, 'Cid, Freeflier Pilot'), ob = bf(s, 'Lab Bear', 1);
     cl(s, "Smuggler's Copter"); s.put("Smuggler's Copter", 0, {}, { pay: ['Plains'] }); s.show('Copter cast'); R(s, 'Copter resolved'); if (s.snap.stack.items.length) R(s, 'Kolodin trigger resolved'); const co = bf(s, "Smuggler's Copter"); chars(s, co);
     s.will(/draw/i, false, 0); atk(s, [cid, ko, co], 1); s.show('attack'); R(s, 'Copter trigger resolved'); prio(s);
     cl(s, 'Embercleave'); T(s, 0, cid); s.put('Embercleave', 0, {}, { pay: n(2, 'Mountain') }); s.show('Embercleave cast'); lands(s); R(s, 'Embercleave resolved'); if (s.snap.stack.items.length) R(s, 'its trigger resolved'); chars(s, cid, bf(s, 'Embercleave')); prio(s);
     for (const a of [cid, co]) if (s.t.step === 'declare_attackers') tried(s, `Opp blocks ${s.name(a)} with Lab Bear`, () => s.block([[ob, a]]));
-    if (s.t.step === 'declare_attackers') s.block([[ob, ko]]); s.show('blocks'); prio(s); damage(s, [], 2); s.settle(); main2(s); s.show('main 2'); chars(s, ko); zones(s, 'graveyard');
+    if (s.t.step === 'declare_attackers') s.block([[ob, ko]]); s.show('blocks'); prio(s); s.stays(0); for (const k of [1, 2]) { s.toDamage(); s.show(`after damage step ${k}`); lives(s); } prio(s); s.act({ kind: 'hold', seat: 0, on: false }, 'lowers the hand'); s.settle(); main2(s); s.show('main 2'); chars(s, ko); zones(s, 'graveyard');
     const em = bf(s, 'Embercleave'); s.will(/target|equip/i, obj(s, ko), 0); tried(s, 'equip Embercleave to Kolodin with 2 lands', () => s.use(em, kw(s, em, 'equip'), 0, { pay: n(2, 'Plains') }));
     if (!s.snap.stack.items.length) { drop(s, /target\|equip/); s.will(/target|equip/i, obj(s, ko), 0); s.use(em, kw(s, em, 'equip'), 0, { pay: n(3, 'Plains') }); } s.show('equip activated'); lands(s); R(s, 'equipped'); chars(s, ko, cid);
     T(s, 0, 'Swiftfoot Boots'); tried(s, "Cid's ability on Swiftfoot Boots", () => s.use(cid, act(s, cid), 0, { pay: n(2, 'Mountain') })); zone(s, 'graveyard');

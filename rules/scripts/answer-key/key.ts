@@ -21,6 +21,8 @@ export interface Fact {
   by_design?: string;
   /** The engine gets it wrong today: an open fault of docs/ENGINE_ANSWER_KEY.md. */
   known_fault?: { fault: string; kind: FaultKind };
+  /** The check once read the "Deal combat damage" button, which the game no longer has (2026-12-28): what it reads instead. The fact is the round's own. */
+  reread?: string;
   /** Not of the round's own expectation: the fault the judges found in that item, or a correction. */
   added?: string;
 }

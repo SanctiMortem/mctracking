@@ -430,6 +430,7 @@ play({
     walk(s, 'end'); s.show('end step'); s.settle(); s.show('end step triggers resolved'); count(); zone(s, 'exile');
   },
   'R5-105': () => {
+    // (Rewritten 2026-12-28: the script leaned on the "Deal combat damage" button, which the game no longer has, to stop here. It told the damage steps apart by counting the questions, the button among them; now by the damage already dealt, and You hold so the steps are two stops.)
     const s = new S('R5-105', [{ battlefield: ['Urabrask the Hidden', ...n(8, 'Plains')], hand: ['Zetalpa, Primal Dawn'] }, { battlefield: ['Lab Dragon', 'Forest', 'Plains'], hand: ['Llanowar Elves', 'Swords to Plowshares'] }], { turn: 8 });
     order(s);
     s.note("(the first 'You don't have priority' below is the script's own walking to Opp's turn)"); startAt(s, 7, 0, 'end'); goTurn(s, 8, 'main1');
@@ -442,9 +443,8 @@ play({
     s.put('Swords to Plowshares', 1, {}, { pay: ['Plains'] }); s.show('Swords cast'); s.resolveTop(); s.show('Swords resolved'); lives(s); chars(s, ze); s.note(`attacking: ${JSON.stringify((s.snap?.overlay as any).combat?.attackers?.map((a: any) => s.name(a.iid)))}`);
     lower(s, 1);
     s.will(/block with which/i, obj(s, dr), 1);
-    let step = 0;
-    s.will(/damage|assign/i, (q: any) => { step++; s.note(`question ${q.kind} "${q.text}" ${JSON.stringify(q.parts?.map((p: any) => p.label))} preset ${q.preset?.join('/')} total ${q.total} options ${JSON.stringify(q.options ?? '')}`); return q.kind === 'divide' ? q.parts.map((p: any) => (/Dragon/.test(p.label) ? (step === 1 ? 4 : 1) : step === 1 ? 0 : 3)) : 0; }, 0, true);
-    s.block([['Lab Dragon', ze]]); s.show('blocks'); who(s);
+    s.will(/damage|assign/i, (q: any) => { const step = s.damageSteps + 1; s.note(`question ${q.kind} "${q.text}" ${JSON.stringify(q.parts?.map((p: any) => p.label))} preset ${q.preset?.join('/')} total ${q.total} options ${JSON.stringify(q.options ?? '')}`); return q.kind === 'divide' ? q.parts.map((p: any) => (/Dragon/.test(p.label) ? (step === 1 ? 4 : 1) : step === 1 ? 0 : 3)) : 0; }, 0, true);
+    s.stays(0); s.block([['Lab Dragon', ze]]); s.show('blocks'); who(s);
     for (const p of s.t.players) s.act({ kind: 'hold', seat: p.seat, mode: 'all' }, 'raises a hand');
     for (let i = 0; i < 20 && s.t.step !== 'main2'; i++) { const pr = s.snap?.stack.priority; if (s.snap?.pending) s.reply(); else if (pr === null || pr === undefined) adv(s, 'main2'); else { s.act({ kind: 'pass', seat: pr }, 'pass'); } s.note(`step ${s.t.step}: life ${s.t.players.map((p) => p.life).join('/')}; Dragon ${s.zoneOf(dr)} damage ${s.snap?.overlay.damage?.[dr] ?? 0}; Zetalpa damage ${s.snap?.overlay.damage?.[ze] ?? 0}`); }
     s.show('after combat'); chars(s, ze); all(s); lives(s);
@@ -505,6 +505,7 @@ play({
     s.attack([ky]); walk(s, 'main2'); s.show('after damage'); lives(s); zone(s, 'graveyard', 1); chars(s, ky);
   },
   'R5-109': () => {
+    // (Rewritten 2026-12-28: the script leaned on the "Deal combat damage" button, which the game no longer has, to stop here. Opp holds every priority, so the table stands in the blocks before the damage.)
     const s = new S('R5-109', [{ battlefield: ['Lab Bear', ...n(5, 'Plains'), 'Forest'], hand: ['Elspeth, Storm Slayer', 'Llanowar Elves'] }, { battlefield: ['Lab Bear', 'Lab Dragon'] }, {}], { turn: 6 });
     deals(s); order(s); noblock(s, 2);
     const mb = bf(s, 'Lab Bear'), ob = bf(s, 'Lab Bear', 1), dr = bf(s, 'Lab Dragon', 1), el = s.findAny('Elspeth, Storm Slayer', 0), le = s.findAny('Llanowar Elves', 0);
@@ -521,8 +522,8 @@ play({
     hold(s, 0); s.attack(sold); s.show('attack'); s.note('try: Opp blocks a Soldier with Lab Bear'); noblock(s, 1); s.block([[ob, sold[0]]]); tried(s, () => s.replies()); s.note('Opp declares no blocks'); lower(s, 0); walk(s, 'main2'); s.show('after damage'); lives(s);
     goTurn(s, 10, 'main1'); s.show("Opp's turn"); pt(s);
     s.will(/block with which/i, obj(s, mb), 0);
-    s.act({ kind: 'advance', seat: 1, until: 'declare_attackers', attackers: [{ iid: dr, defender: 0, planeswalker: el }] }, 'Opp attacks Elspeth with Lab Dragon'); s.replies(); s.show('Opp attacks'); who(s);
-    if (s.t.step === 'declare_attackers') s.block([[mb, dr]]); if (s.t.step !== 'main2') walk(s, 'main2'); s.show('after damage'); chars(s, el); chars(s, dr); zone(s, 'graveyard'); lives(s); pt(s);
+    s.stays(1); s.act({ kind: 'advance', seat: 1, until: 'declare_attackers', attackers: [{ iid: dr, defender: 0, planeswalker: el }] }, 'Opp attacks Elspeth with Lab Dragon'); s.replies(); s.show('Opp attacks'); who(s);
+    if (s.t.step === 'declare_attackers') s.toDamage(); if (s.t.step !== 'main2') walk(s, 'main2'); s.show('after damage'); chars(s, el); chars(s, dr); zone(s, 'graveyard'); lives(s); pt(s);
     goTurn(s, 11, 'main1'); s.note("Cara's turn"); pt(s); goTurn(s, 12, 'main1'); s.note('(the engine gives no stop in an upkeep with nothing on the stack: the table is read as your turn 12 begins, at its first stop, main 1)'); who(s); s.show('your next turn, first stop'); pt(s); chars(s, el);
   },
   'R5-110': () => {

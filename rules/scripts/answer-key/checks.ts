@@ -33,7 +33,7 @@ export type Check =
   | ({ player: SeatId; at?: At; since?: At } & Partial<Record<PlayerNum, Num>> & { lost?: boolean; monarch?: boolean; initiative?: boolean; blessed?: boolean; counters?: Record<string, Num> })
   | ({ asked: SeatId | null; text?: string; kind?: string; offers?: string[]; not?: string[]; options?: string[]; min?: Num; max?: Num; answer?: string; n?: Num } & Span)
   | ({ refused: string; why?: string } & Span) | ({ allowed: string } & Span)
-  | ({ line: string; n?: Num; in?: 'log' | 'note' | 'action' | 'question' | 'any' } & Span)
+  | ({ line: string; n?: Num; in?: 'log' | 'note' | 'action' | 'question' | 'damage' | 'any' } & Span)
   | { stack: string[]; at?: At; size?: Num; /** Not on it. */ not?: string[] }
   /** How many items matching were ever put on the stack in that stretch. */
   | ({ stacked: string; n?: Num } & Span)
@@ -106,6 +106,16 @@ const lineAt = (tr: Trace, at?: At): Line & { t: TableState; stage: NonNullable<
   if (!l.t || !l.stage) throw new Error('nothing had been set up yet');
   return l as never;
 };
+/**
+ * The engine's own state (damage marked, who attacks and blocks, the stack, what effects do) comes once, at the end of an action: at a `damage:`
+ * line in the middle of one it is still the state from before that action, and a check of it there would say nothing.
+ */
+const OWN = ['damage', 'attacking', 'blocking', 'blocks', 'kw', 'notKw', 'pt', 'power', 'toughness', 'noAbilities'];
+function known(tr: Trace, at: At | undefined): void {
+  const k = momentOf(tr, at);
+  if (!LINES.damage.test(tr.lines[k].text)) return;
+  for (let i = k - 1; i >= 0 && !/^(> |--- |=== )/.test(tr.lines[i].text); i--) if (/^ {2}(damage: |log: |-- )/.test(tr.lines[i].text)) throw new Error(`"${at}" is in the middle of an action, where the engine's own state isn't known: have the script stop there`);
+}
 const span = (tr: Trace, c: Span): [number, number] => [c.from === undefined ? 0 : momentOf(tr, c.from), momentOf(tr, c.to)];
 
 /** 202.3e: on the stack X is the number chosen for it. */
@@ -168,13 +178,14 @@ function numbersOf(l: Line & { t: TableState; stage: NonNullable<Line['stage']> 
 
 const list = (l: string[], max = 6) => (l.length ? `${l.slice(0, max).join(' | ')}${l.length > max ? ` … (${l.length})` : ''}` : 'nothing');
 const enough = (want: Num | undefined, got: number) => (want === undefined ? got > 0 : num(want, got));
-const LINES = { log: /^ {2}log: /, note: /^ {2}note: /, action: /^> /, question: /^ {2}\? |^ {4}\(their phone/, any: /^(?!# |=== |--- )/ };
+const LINES = { log: /^ {2}log: /, note: /^ {2}note: /, action: /^> /, damage: /^ {2}damage: /, question: /^ {2}\? |^ {4}\(their phone/, any: /^(?!# |=== |--- )/ };
 
 /** Null when it holds, else what is there instead. */
 export function off(tr: Trace, c: Check): string | null {
   switch (kindOf(c)) {
     case 'card': {
-      const k = c as Extract<Check, { card: string }>, l = lineAt(tr, k.at), spells = new Set(snap(l)?.overlay.spells ?? []), z = k.in ?? 'battlefield';
+      const k = c as Extract<Check, { card: string }>; if (Object.keys(k.is ?? {}).some((p) => OWN.includes(p))) known(tr, k.at);
+      const l = lineAt(tr, k.at), spells = new Set(snap(l)?.overlay.spells ?? []), z = k.in ?? 'battlefield';
       // (The table keeps a permanent in its owner's list whoever controls it.)
       const theirs = z === 'battlefield' || z === 'phased';
       const all = l.t.players.filter((p) => k.of === undefined || theirs || p.seat === k.of).flatMap((p) => {
@@ -236,6 +247,7 @@ export function off(tr: Trace, c: Check): string | null {
       return enough(k.n, hits.length) ? null : `${hits.length} such lines${hits.length ? `: ${list(hits.map((h) => h.slice(0, 160)), 4)}` : ''}`;
     }
     case 'stack': {
+      known(tr, (c as { at?: At }).at);
       const k = c as Extract<Check, { stack: string[] }>, got = stackAt(lineAt(tr, k.at).t);
       let i = 0; for (const g of got) if (i < k.stack.length && re(k.stack[i]).test(g)) i++;
       const bad = i < k.stack.length || (k.size !== undefined && !num(k.size, got.length)) || (k.not ?? []).some((n) => got.some((g) => re(n).test(g)));

@@ -401,6 +401,7 @@ play({
   } },
 
   'R2-104': () => {
+    // (Rewritten 2026-12-28: the script leaned on the "Deal combat damage" button, which the game no longer has, to stop here. You hold every priority, so the table stands in the blocks before the damage.)
     const s = new Stage('R2-104', [{ battlefield: ['Lab Bear', ...n(4, 'Swamp'), ...n(4, 'Forest')], hand: ['Vraska Joins Up', 'Void Beckoner', 'Snakeskin Veil'], command: ['Skullbriar, the Walking Grave'] }, { battlefield: ['Lab Dragon'] }]);
     const bear = bf(s, 'Lab Bear'), dr = bf(s, 'Lab Dragon', 1), sk = s.find('Skullbriar, the Walking Grave', 0, 'command');
     order(s);
@@ -412,11 +413,11 @@ play({
     s.will(/target/i, [sk]);
     s.use(vb, k, 0, { zone: 'hand', pay: ['Swamp', 'Swamp', 'Forest'] }); s.show('cycled'); s.resolveTop(); s.show('after the top item'); chars(s, 'Skullbriar, the Walking Grave'); s.settle(); s.show('cycling resolved'); hand(s);
     s.will(/block with which/i, [dr], 1); s.will(/blocks which/i, 'Skullbriar', 1); s.will(/command zone|commander/i, true, 0, true); s.will(/^Combat damage/, () => 0, 0, true);
-    s.attack([sk, bear]); s.show('attack'); if (s.t.step === 'declare_attackers') s.block([[dr, sk]]); s.show('blocked');
+    s.stays(0); s.attack([sk, bear]); s.show('attack'); if (s.t.step === 'declare_attackers') s.block([[dr, sk]]); s.show('blocked');
     s.will(/target/i, [sk]);
     s.put('Snakeskin Veil', 0, {}, { pay: ['Forest'] }); s.resolveTop(); s.show('Veil resolved');
     if (s.t.step === 'declare_blockers') step(s, 'main2');
-    s.settle(); s.show('end'); lives(s); hand(s); dmgOf(s, dr);
+    s.act({ kind: 'hold', seat: 0, on: false }, 'lowers the hand'); s.settle(); s.show('end'); lives(s); hand(s); dmgOf(s, dr);
     s.note(`Skullbriar: zone ${s.zoneOf(sk)}, counters ${JSON.stringify(s.t.cards[sk].counters)}`);
   },
 

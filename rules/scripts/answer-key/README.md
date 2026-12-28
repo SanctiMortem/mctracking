@@ -60,6 +60,7 @@ first line that matches (`"@casts Lab Bolt"`; `"@casts Lab Bolt#2"`), with the t
 | `{"mana":0,"total":3,"is":{"G":3},"at":M}` | mana floating |
 | `{"turn":8,"step":"main1","active":0,"priority":1,"at":M}` | steps: untap, upkeep, draw, main1, beginning_of_combat, declare_attackers, declare_blockers, combat_damage, end_of_combat, main2, end, cleanup |
 | `{"line":"pattern","n":0,"in":"log"}` | lines the players read (log, note, question, action; left out: any). For words and order only; prefer the table |
+| `{"line":"first strike.*Bear deals 3 to Ox","in":"damage"}` | the combat damage of one damage step as it was dealt (after prevention), in one line of the transcript: `damage: Combat damage (first strike): Bear deals 3 to Ox · Unblocked: Elf deals 1 to Opp · Wurm: 2 tramples over to Opp`. As a moment (`"@^  damage: "`, `"@^  damage: #2"`) it is the table right before that damage. Life, zones and counters are always known there; damage marked, attackers, blockers, keywords, sizes and the stack only where the script stopped (`Stage.stays`, `Stage.toDamage`): else the check fails and says so |
 | `{"order":["a","b"]}` | lines in this order |
 | `{"any":[[…],[…]]}` | one of these lists holds, where the rules leave it open |
 

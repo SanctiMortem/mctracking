@@ -211,6 +211,7 @@ play({
     s.use(st, ai, 0, { pay: [] }); s.show('Station activated again'); stack(s); gy(s); s.settle(); s.show('everything resolved'); lives(s); hands(s); gy(s); s.note(`Station tapped ${s.t.cards[st].tapped}`);
   },
   'R5-064': () => {
+    // (Rewritten 2026-12-28: the script leaned on the "Deal combat damage" button, which the game no longer has, to stop here. Opp keeps holding after passing, so the table stops once the Bolt has resolved.)
     const s = new S('R5-064', [{ battlefield: ['Omnath, Locus of Rage', ...n(3, 'Forest')], hand: ['Cycle of Renewal'], library: [...n(5, 'Forest'), ...n(5, 'Mountain')] }, { battlefield: ['Lab Bear', 'Mountain'], hand: ['Lightning Bolt'] }], { turn: 6 });
     trim(s, 0, 10);
     order(s); deals(s); s.note('(Opp is active; turn 6)');
@@ -229,7 +230,7 @@ play({
     s.resolveTop(); s.show('Cycle resolved, landfall triggers'); stack(s); resolveStay(s); resolveStay(s); s.show('both resolved'); gy(s); who(s);
     const tok = toks(s, 'Elemental')[0];
     for (const i of s.t.players[0].zones.battlefield) chars(s, i);
-    s.act({ kind: 'hold', seat: 1, mode: 'all' }, 'raises a hand');
+    s.stays(1);
     s.act({ kind: 'hold', seat: 0, on: false }, 'lowers the hand'); for (let i = 0; i < 4 && s.t.step === 'declare_attackers' && !s.crashed; i++) { if (s.snap?.pending) s.replies(); else s.pass(); } s.replies(); s.show('after blocks'); who(s);
     if (s.snap?.stack.priority === 0) s.pass(); who(s);
     s.will(/target/i, obj(s, tok), 1); s.will(/target/i, obj(s, 'p1'), 0);

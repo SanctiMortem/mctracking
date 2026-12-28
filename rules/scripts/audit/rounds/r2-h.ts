@@ -64,14 +64,15 @@ play({
   },
 
   'R2-195': () => {
+    // (Rewritten 2026-12-28: the script leaned on the "Deal combat damage" button, which the game no longer has, to stop here. You hold every priority, so the blocks and the two damage steps are three stops.)
     const s = new Stage('R2-195', [{ battlefield: ['Kaalia of the Vast', 'Gisela, Blade of Goldnight'], hand: ['Ancient Copper Dragon'] }, {}, { battlefield: ['Lab Dragon'] }, {}]);
     s.will(/roll a d20/i, 1, 0, true);
     const ka = bf(s, 'Kaalia of the Vast'), gi = bf(s, 'Gisela, Blade of Goldnight'), cd = s.find('Ancient Copper Dragon', 0, 'hand'), ld = bf(s, 'Lab Dragon', 2);
     s.will(/Kaalia of the Vast/i, (q: any) => (q.kind === 'may' ? true : q.among ? [q.among.includes(cd) ? cd : q.among[0]] : 0), 0, true);
     s.will(/block with which/i, [ld], 2); s.will(/blocks which attacker/i, /Kaalia/, 2); s.will(/block with which/i, [], 1, true); s.will(/block with which/i, [], 3, true);
     damageSteps(s);
-    s.attack([[ka, 2], [gi, 1]]); s.show('attack'); s.resolveTop(); s.show('Kaalia trigger resolved'); flags(s, 'Ancient Copper Dragon');
-    if (s.t.step === 'declare_attackers') s.block([[ld, ka]]); if (['declare_blockers'].includes(s.t.step!)) step(s, 'combat_damage');
+    s.stays(0); s.attack([[ka, 2], [gi, 1]]); s.show('attack'); s.resolveTop(); s.show('Kaalia trigger resolved'); flags(s, 'Ancient Copper Dragon');
+    if (s.t.step === 'declare_attackers') s.block([[ld, ka]]); s.toDamage(); s.toDamage(); s.act({ kind: 'hold', seat: 0, on: false }, 'lowers the hand');
     s.show('after damage, trigger'); lives(s); s.settle(); if (['declare_blockers'].includes(s.t.step!)) step(s, 'main2'); s.settle(); s.show('end'); lives(s); s.note(`Treasures: ${cnt(s, 'Treasure')}; damage on Lab Dragon ${dmg(s, ld)}`);
   },
 
@@ -250,6 +251,7 @@ play({
   },
 
   'R2-208': () => {
+    // (Rewritten 2026-12-28: the script leaned on the "Deal combat damage" button, which the game no longer has, to stop here. You hold every priority until Inkshield has resolved.)
     const s = new Stage('R2-208', [{ battlefield: [...n(3, 'Plains'), ...n(2, 'Swamp'), 'Lab Elf'], hand: ['Inkshield'] }, { battlefield: ['Lab Dragon', 'Lab Elf', 'Lab Bear', 'Lab Bear'] }, {}, {}]);
     s.to('next_turn'); s.show("Opp's turn");
     const me = bf(s, 'Lab Elf'), ld = bf(s, 'Lab Dragon', 1), oe = bf(s, 'Lab Elf', 1), [ba, bb] = s.all('Lab Bear', 1);
@@ -259,10 +261,10 @@ play({
     damageSteps(s);
     s.act({ kind: 'advance', seat: 1, until: 'declare_attackers', attackers: [{ iid: ld, defender: 0 }, { iid: oe, defender: 0 }, { iid: ba, defender: 0 }, { iid: bb, defender: 2 }] }, 'attacks: Dragon, Elf, Bear A → You; Bear B → Cara'); s.replies(); s.show('attack'); s.note(`step ${s.t.step}, priority ${s.snap?.stack.priority}`);
     s.pass();
-    s.act({ kind: 'hold', seat: 0 }, 'raises a hand (hold), to have priority after blocks'); s.reply([me]); s.reply(/Lab Bear/);
+    s.stays(0); s.reply([me]); s.reply(/Lab Bear/);
     s.show('blocks'); s.note(`step ${s.t.step}, priority ${s.snap?.stack.priority}`);
     s.put('Inkshield', 0, {}, { pay: ['Plains', 'Plains', 'Plains', 'Swamp', 'Swamp'] }); s.resolveTop(); s.show('Inkshield resolved'); s.note(`Inklings now: ${cnt(s, 'Inkling')}`);
-    if (['declare_attackers', 'declare_blockers'].includes(s.t.step!)) step(s, 'main2'); s.settle(); s.show('end'); lives(s); s.note(`Inklings: ${cnt(s, 'Inkling')}`);
+    s.act({ kind: 'hold', seat: 0, on: false }, 'lowers the hand'); if (['declare_attackers', 'declare_blockers'].includes(s.t.step!)) step(s, 'main2'); s.settle(); s.show('end'); lives(s); s.note(`Inklings: ${cnt(s, 'Inkling')}`);
     for (const i of s.t.players[0].zones.battlefield.filter((x) => s.name(x) === 'Inkling').slice(0, 1)) s.note(`Inkling: ${JSON.stringify(s.chars(i))}`);
     s.note(`Bear A damage ${dmg(s, ba)}`);
   },
