@@ -293,7 +293,7 @@ export function useCombatPick(state: TableState, rules: RulesControls | null, /*
         for (const x of drawn) m.set(x, { role: 'attacker', label: drawn.length > 1 ? tw('pick.blockedSome', { k: hit.length, of: drawn.length, n }) : tw('pick.blockedBy', { n }), pile: drawn.length > 1 });
       }
     }
-    for (const id of now?.lifted ?? []) m.set(id, { role: 'attacker', label: tw('pick.lifted') });
+    for (const id of now?.lifted ?? []) m.set(id, { role: 'attacker', label: tw('pick.lifted'), big: true });
     if (now?.blocker && !m.has(now.blocker)) for (const x of new Set([now.blocker, ...pileAmong(state, ask, now.blocker), ...groupOf(state, now.blocker)])) m.set(x, { role: 'blocker', label: tw('pick.whom'), pile: true });
     return m;
   }, [active, ask, pairs, now?.blocker, now?.lifted, state]);
