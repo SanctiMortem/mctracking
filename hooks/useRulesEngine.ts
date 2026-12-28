@@ -349,6 +349,10 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
   }, [settleLeft]);
   const promptBlocked = otherSheet || settleLeft > 0;
   useEffect(() => setPromptHidden(false), [pendingKey]);
+  // A question that comes up over the Mana sheet (which of the floating mana pays a Signet's {1}) closes it: it waited
+  // unseen behind it, and every tap on the sheet was refused. (One already asked, "Make mana first", leaves it open.)
+  const askedMe = snap?.pending?.seat === SEAT;
+  useEffect(() => { if (askedMe) setManaSheet(null); }, [askedMe, pendingKey]);
   // Those pickers are let go, and with the engine off (or a new game, which begins without it) every sheet is: they
   // would come back over the next game, about a card of the last one.
   const running = !!snap;
@@ -809,6 +813,8 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     const suggested = suggestSources(poolOf(s, SEAT), parts, sources);
     const { backFace: _back, ...what } = a; // (the back face took its own path above)
     void _back;
+    // From the Mana sheet (a Signet's own {1}): that sheet goes, an iPhone shows one at a time (GoldfishTable, `payHeld`).
+    setManaSheet(null);
     setPayAsk({ ...what, ...(way ? { way } : {}), cost: cost ?? '', parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines, ...(hasX ? { x: xMin, xMin } : {}), ...(left.tied.length ? { tied: left.tied } : {}), ...(extras ? { extras } : {}), ...(modes ? { modes } : {}), ...(emerge ? { emerge } : {}), ...(choice ? { choice } : {}), ...(ifTargets ? { ifTargets } : {}) });
   }, [catalog, act, manaSources, afterTied]);
 
