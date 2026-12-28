@@ -1897,16 +1897,20 @@
       "attackYou": "Must attack you"
     },
     "split": {
-      "locked": "Cards stay where they are during combat",
+      "locked": "The board is locked: cards stay where they are",
       "handle": "Line between the boards",
-      "handleHint": "Drag it to give a board more room. Double tap: back to automatic",
+      "handleHint": "Drag it to give a board more room. Tap: lock or unlock the cards. Double tap: back to automatic",
       "glance": "{{name}}: {{up}} of {{creatures}} creatures untapped, {{landsUp}} of {{lands}} lands untapped",
       "attacked": "Attacked",
       "toPick": "{{n}} you can pick here",
       "showLarge": "Shows this board large",
       "foot": "{{landsUp}}/{{lands}} lands",
       "empty": "Nothing on the battlefield yet",
-      "zones": "{{name}}: library, graveyard, exile and commander"
+      "zones": "{{name}}: library, graveyard, exile and commander",
+      "open": "Unlock the board: cards can be moved",
+      "lock": "Lock the board: cards stay where they are",
+      "combat": "Held during combat",
+      "asked": "Held while you choose"
     },
     "board": {
       "fresh": "New",
