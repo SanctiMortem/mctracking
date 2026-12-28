@@ -42,6 +42,9 @@ export interface StageModel {
   lands: Map<number, number>;
 }
 
+/** The same combat with the lane folded ("Whole table"): its step and its players, and nobody standing in it. (The small pictures stay in `cards`, with no place: out of sight, ready to come back without being made again.) */
+export const foldOf = (m: StageModel): StageModel => ({ ...m, cards: new Map([...m.cards].filter(([, c]) => c.role === 'picture')), fights: new Map(), totals: [], input: { ...m.input, fold: true, parts: m.input.parts.map((p) => ({ ...p, pictures: [], groups: [] })), foes: undefined, others: undefined } });
+
 /** The open attack or block question, whoever is asked (public). */
 export function combatAsked(snap: RulesSnapshot | null | undefined): { seat: number; kind: 'attack' | 'block' | 'other' } | null {
   const p = snap?.pending;
