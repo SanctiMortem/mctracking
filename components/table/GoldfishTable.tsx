@@ -39,7 +39,7 @@ import { SoloLogEntry } from './SoloLogEntry';
 import { useRulesEngine, type RulesControls } from '@/hooks/useRulesEngine';
 import type { TableCatalog } from '@/rules/engine/catalog';
 
-import { BoardCard, CardBack, CARD_RATIO, faceOf } from './BoardCard';
+import { BoardCard, CardBack, CARD_RATIO, drawnAlike, faceOf } from './BoardCard';
 import { tokenGroups } from './tokenGroups';
 import { Z } from './layers';
 import { CombatLook, DamageHits, useCombatLookSetting, useDamageHits } from './combatLook';
@@ -121,6 +121,7 @@ import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { SectionLabel, SheetAction, Sheet, tableStyles, useTableColors } from './Sheet';
 import { firstRollWords } from './firstRoll';
 import { CardByHandSheet, PlayerByHandSheet, StackByHandSheet } from './ByHandSheet';
+import { deckPictures, usePicturesAhead } from './pictures';
 import { useTokenArt, type FindTokenArt } from './tokenArt';
 import { deckKey } from './tokenArtMemory';
 import {
@@ -261,7 +262,8 @@ export function GoldfishTable({ deck, playerName, onExit, searchTokens, findToke
   const engine = useRulesEngine(solo, catalog ?? null);
   // Against the computer the phone holds both seats' hidden cards: the board gets seat 0's view only, as at a table game.
   const { game, rules } = useSeatView(engine.game, engine.rules, versus);
-  return <TableBoard game={game} deck={deck} onExit={onExit} searchTokens={searchTokens} findTokenArt={findTokenArt} rules={rules} />;
+  const mine = useMemo(() => deckPictures([...deck.commanders, ...deck.library.map((l) => l.def)].map((d) => ({ name: d.name, small: d.imageSmall }))), [deck]);
+  return <TableBoard game={game} deck={deck} onExit={onExit} searchTokens={searchTokens} findTokenArt={findTokenArt} rules={rules} pictures={mine} />;
 }
 
 interface BoardProps {
@@ -281,12 +283,15 @@ interface BoardProps {
   seats?: TableSeats;
   /** A table game: which one, and whether this phone is there now (the recap when its player comes back). */
   visit?: Visit;
+  /** The small pictures of this player's own deck, by name: asked for before they are drawn (pictures.ts). */
+  pictures?: string[];
 }
 
 /** The board for seat 0. A table game shows the phone's own seat as seat 0. */
-export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, header, onEnd, rules, seats, visit }: BoardProps) {
+export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, header, onEnd, rules, seats, visit, pictures }: BoardProps) {
   const styles = useThemedStyles(createStyles);
   const { state } = game;
+  usePicturesAhead(state, pictures);
   const [sheet, setSheet] = useState<SheetState>({ kind: 'none' });
   // Every move made by hand on this board goes through here: a commander into a graveyard or a library is asked first.
   const sheetRef = useRef(sheet);
@@ -1569,14 +1574,16 @@ function Table({ state, table, camera, home, fields, oneTap, onRead, focused, ch
 
 /** One board under its camera. */
 function BoardPane({ camera, world, home, ...mat }: { camera: Camera; world: { width: number; height: number }; home: Box } & Omit<Parameters<typeof Mat>[0], 'sharp' | 'badge'>) {
-  // Zoomed in far enough to read cards: switch the battlefield to the large
-  // images. It stays on afterwards, so zooming back and forth doesn't reload.
+  // Zoomed in far enough to read cards: the battlefield's large images. A card that has one keeps it (CardPicture), so
+  // zooming back and forth doesn't reload; one that comes while the cards are small again takes the small image only.
   const [sharp, setSharp] = useState(false);
+  const from = mat.mine ? SHARP_CARD_WIDTH : SHARP_THEIRS;
   useAnimatedReaction(
-    () => camera.scale.value * CARD_W > SHARP_CARD_WIDTH,
+    () => camera.scale.value * CARD_W > from,
     (now, before) => {
-      if (now && !before) runOnJS(setSharp)(true);
+      if (now !== before) runOnJS(setSharp)(now);
     },
+    [from],
   );
   const [badge, setBadge] = useState(1);
   useAnimatedReaction(
@@ -1717,6 +1724,8 @@ function Mat({
 
 /** On-screen card width (points) above which the battlefield loads the large images. */
 const SHARP_CARD_WIDTH = 80;
+/** The same on another player's board: wider than its cards ever lie on a phone by themselves (MAX_CARD), so only for whoever zooms in. */
+const SHARP_THEIRS = MAX_CARD + 8;
 
 /** How big a battlefield card is while it is being dragged, in screen points. */
 const FIELD_GHOST_WIDTH = 84;
@@ -1791,7 +1800,7 @@ const FieldCard = memo(function FieldCard({
       </View>
     </DraggableCard>
   );
-});
+}, drawnAlike);
 
 // ─── Your piles, More, and the turn's two buttons ───────────────────────────
 

@@ -7,14 +7,14 @@ import { memo } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { Pressable, Text, View } from 'react-native';
 
-import type { TableState } from '@/game';
+import type { CardDef, CardInstance, TableState } from '@/game';
 import { shownDef } from '@/game/faceDown';
 import { laneOf } from '@/game/layout';
 import { tokenGroups } from '@/game/tokenGroups';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { RulesOverlay } from '@/rules/state/overlay';
 
-import { CardBack, CARD_RATIO, faceOf } from './BoardCard';
+import { CardBack, CARD_RATIO, drawnAlike, faceOf } from './BoardCard';
 import { CardPicture } from './CardPicture';
 import { Z } from './layers';
 import type { PtView } from './pt';
@@ -123,7 +123,7 @@ export const OpponentGlance = memo(function OpponentGlance({ state, seats, width
             </View>
             {fit.lines > 0 ? (
               <View style={styles.tiles}>
-                {drawn.map((c) => <Tile key={c.iid} state={state} card={c} width={tile} pt={ptFor?.(c.iid) ?? null} />)}
+                {drawn.map((c) => <Tile key={c.iid} def={shownDef(state, state.cards[c.iid])} on={state.cards[c.iid]} card={c} width={tile} pt={ptFor?.(c.iid) ?? null} />)}
                 {more ? <View style={[styles.more, { height: Math.round(tile * TILE_RATIO) }]}><Text style={styles.moreText} maxFontSizeMultiplier={1.2}>{`+${more}`}</Text></View> : null}
               </View>
             ) : null}
@@ -136,24 +136,23 @@ export const OpponentGlance = memo(function OpponentGlance({ state, seats, width
 });
 
 /** A creature as the middle of its picture, its size on it; turned a little when it is tapped. */
-function Tile({ state, card, width, pt }: { state: TableState; card: GlanceCard; width: number; pt: PtView | null }) {
+const Tile = memo(function Tile({ def, on: c, card, width, pt }: { def: CardDef | undefined; on: CardInstance; card: GlanceCard; width: number; pt: PtView | null }) {
   const styles = useThemedStyles(createStyles);
-  const c = state.cards[card.iid];
-  const face = faceOf(shownDef(state, c), c.faceIndex ?? 0);
+  const face = faceOf(def, c.faceIndex ?? 0);
   const uri = c.faceDown ? null : face.imageSmall ?? face.imageNormal;
   const height = Math.round(width * TILE_RATIO);
   const w = width * 1.28;
-  const words = <Text style={styles.tileName} numberOfLines={3}>{face.name}</Text>;
+  const words = () => <Text style={styles.tileName} numberOfLines={3}>{face.name}</Text>;
   return (
     <View style={[styles.tile, { width, height }, card.tapped && !card.attacking && styles.tapped, card.attacking && styles.attacking]}>
       {c.faceDown ? <CardBack width={width} /> : uri
-        ? <CardPicture uri={uri} other={face.imageNormal} style={{ width: w, height: w * CARD_RATIO, marginLeft: -width * 0.14, marginTop: -width * 0.24 }}>{words}</CardPicture>
-        : words}
+        ? <CardPicture small={face.imageSmall} normal={face.imageNormal} style={{ width: w, height: w * CARD_RATIO, marginLeft: -width * 0.14, marginTop: -width * 0.24 }} words={words} />
+        : words()}
       {pt ? <Text style={styles.pt} maxFontSizeMultiplier={1}>{`${pt.power}/${pt.toughness}`}</Text> : null}
       {card.count > 1 ? <Text style={styles.count} maxFontSizeMultiplier={1}>{`×${card.count}`}</Text> : null}
     </View>
   );
-}
+}, drawnAlike);
 
 const createStyles = tableStyles((T) => ({
   column: { position: 'absolute' as const, right: 6, gap: GAP, zIndex: Z.glance },

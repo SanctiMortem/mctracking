@@ -5,7 +5,7 @@
  */
 import { memo, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { CardDef, CardInstance } from '@/game';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
@@ -16,7 +16,6 @@ import { HitFloat, useCombatLook, useHit } from './combatLook';
 import { ManaText } from './ManaText';
 import { cardPt } from './pt';
 import { tableStyles } from './Sheet';
-import { imageSource } from '@/components/ui/imageSource';
 import { halvesOf, layoutOf, type Half } from '@/rules/engine/halves';
 import { tw } from './words';
 
@@ -61,8 +60,8 @@ interface Props {
   /** Use the large image (inspecting a card). */
   large?: boolean;
   /**
-   * Battlefield zoomed in: load the large image over the small one, so the
-   * card never goes blank while the large one arrives.
+   * Battlefield zoomed in: the large image too (over the small one when that
+   * is here, so the card never goes blank while the large one arrives).
    */
   sharp?: boolean;
   /** Show the card's face even when it is face down (its owner looking). */
@@ -89,6 +88,16 @@ interface Props {
   badge?: number;
 }
 
+/**
+ * Whether a card is drawn as it was: every message makes new objects that say the same (its size, its icons, the card
+ * itself seen from another seat), and with a full table that drew every card again for a life total.
+ */
+export function drawnAlike<P extends object>(a: P, b: P): boolean {
+  const keys = Object.keys(a) as (keyof P)[];
+  return keys.length === Object.keys(b).length && keys.every((k) => Object.is(a[k], b[k])
+    || (k !== 'children' && !!a[k] && !!b[k] && typeof a[k] === 'object' && typeof b[k] === 'object' && JSON.stringify(a[k]) === JSON.stringify(b[k])));
+}
+
 export const BoardCard = memo(function BoardCard({ def, card, width, large, sharp, peek, dimmed, selected, pt: given, combat, sick, keywords, types, doors, badge: k = 1 }: Props) {
   const styles = useThemedStyles(createStyles);
   const calm = useCombatLook() === 'calm';
@@ -102,8 +111,7 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, shar
   const face = faceDown ? { ...faceOf(undefined, 0), name: tw('onCard.faceDown'), typeLine: null, oracleText: null, imageNormal: null, imageSmall: null } : faceOf(def, card?.faceIndex ?? 0);
   // On the battlefield the board passes the layered total; elsewhere (hand, command zone) counters still count.
   const pt = given !== undefined ? given : card && !faceDown ? cardPt(def, card) : null;
-  const uri = faceDown ? null : large ? face.imageNormal ?? face.imageSmall : face.imageSmall ?? face.imageNormal;
-  const sharpUri = sharp && !large && face.imageNormal && face.imageNormal !== uri ? face.imageNormal : null;
+  const uri = faceDown ? null : face.imageSmall ?? face.imageNormal;
   // +1/+1 and -1/-1 counters as one "+2/+2" chip; other counters with a glyph and a count.
   const counters = card ? counterIcons(card) : [];
   const iconSize = Math.max(8, Math.min(13, width * 0.15)) * k;
@@ -119,7 +127,7 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, shar
   // beside a 3/3 reads as five. With the total shown, those counters are listed in the card's details only.
   const shownCounters = pt ? counters.filter((c) => c.kind !== '+1/+1' && c.kind !== '-1/-1') : counters;
   // The card in words: one without a picture, or whose picture isn't here (yet).
-  const words = (
+  const words = () => (
     <View style={[styles.textCard, { width, height, borderRadius: radius, padding: width * 0.06 }]}>
       <Text style={[styles.textName, { fontSize: Math.max(7, width * 0.12) }]} numberOfLines={3}>
         {face.name}
@@ -144,13 +152,8 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, shar
   return (
     <View style={[{ width, height }, dimmed && styles.dimmed]}>
       {faceDown ? <CardBack width={width} /> : uri ? (
-        <>
-          <CardPicture uri={uri} other={uri === face.imageNormal ? face.imageSmall : face.imageNormal} style={{ width, height, borderRadius: radius }}>{words}</CardPicture>
-          {sharpUri ? (
-            <Image source={imageSource(sharpUri)} style={[StyleSheet.absoluteFill, { width, height, borderRadius: radius }]} resizeMode="cover" />
-          ) : null}
-        </>
-      ) : words}
+        <CardPicture small={face.imageSmall} normal={face.imageNormal} sharp={large || sharp} style={{ width, height, borderRadius: radius }} words={words} />
+      ) : words()}
       {isCopy ? (
         <View style={[styles.copyBadge, { bottom: width * 0.03 }]} pointerEvents="none" accessibilityLabel={tw('copy.a11y', { name: face.name })} testID="copy-badge">
           <Text style={[styles.badgeText, { fontSize: Math.max(7, Math.min(11, width * 0.12)) }]}>{tw('copy.badge')}</Text>
@@ -221,7 +224,7 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, shar
       {selected && <View style={[styles.selected, { borderRadius: radius }]} />}
     </View>
   );
-});
+}, drawnAlike);
 
 /**
  * A Room's locked doors (709.5), each half covered by a shade and a big red lock. The card picture has
