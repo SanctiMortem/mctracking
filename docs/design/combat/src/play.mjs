@@ -34,7 +34,10 @@ const BARS = {
   attack: B('<span class="bt f1" data-act="none">No attack</span><span class="bt f1 au" data-act="go">Attack with %N</span>'),
   block: B('<span class="bt f1" data-act="block">No blocks</span><span class="bt f1 au" data-act="block">Block with %N</span>'),
   wait: B('<span class="bt f1 off">Waiting for the others</span>'),
-  pass: B('<span class="bt pt">End turn</span><span class="bt go au" data-act="deal"><span>Next step<small>deal damage</small></span></span>'),
+  waitAna: B('<span class="bt f1 off">Waiting for Ana</span>'),
+  toBlock: B('<span class="bt pt">End turn</span><span class="bt go au" data-act="toblock"><span>Next step<small>to blockers</small></span></span>'),
+  passDmg: B('<span class="bt pt">Pass<br>this turn</span><span class="bt go vi"><span>Pass<small>to combat damage</small></span></span>'),
+  pass: B('<span class="bt pt">End turn</span><span class="bt go au" data-act="deal"><span>Next step<small>to combat damage</small></span></span>'),
   divide: B('<span class="bt f1" data-act="again">Start over</span><span class="bt f1 au" data-act="deal">Deal damage</span>'),
   dim: bar('dim'),
 };
@@ -42,26 +45,26 @@ const BARS = {
 /** The eight scenes: [id, tab, title, what happens, lasts, what moves, what is drawn again, the budget] */
 const SC = [
   ['open', '1 The line opens', 'The turn moves to combat and the line opens',
-    'The gold line parts into two hairlines and the light grows between them, upward into the far half. The opponents come to stand side by side in front of you with only their creatures; their lands fold into a count. Your half does not move.',
+    'The gold line parts into two hairlines and the light grows between them, upward into the far half. The far half is divided by opponent, top to bottom: each opponent has their own part, with their creatures above and their part of the lane below, and a fine line between one opponent and the next. Their lands fold into a count. Your half does not move. The track on the lane says which step this is and which comes next.',
     '0.32 s', 'The upper hairline, the light, one fade for lands and small boards, and one small picture per opposing creature travelling to its place (17 here). Past 24 opposing creatures they fade in where they stand instead of travelling.',
     'The table once, for the new layout. None of your cards. None of their board cards: the places hold light pictures (art, numbers, pile count), not full cards.',
     '<span class="brk">Needs a line of its own in the budget.</span> “A combat starting: 4 cards” holds for full cards, but the pictures in the places are new: one per opposing creature, once, never again while you choose.'],
   ['attack', '2 Send attackers', 'Drag a creature to the player it attacks',
-    'The card itself follows the finger; the player under it lights; let go and it settles in that player’s place, with the total above. A pile gives one token per drag, then − + All under it. Drag a card back to your side, or tap it in the lane, and it goes home. “+ All” sends everything that can attack at that player.',
+    'Dragging the card is for attackers. The card itself follows the finger; the opponent’s part under it lights; let go and it settles in that opponent’s part of the lane, with the total above. A pile gives one token per drag, then − + All under it. Drag a card back to your side, or tap it in the lane, and it goes home. “+ All” sends everything that can attack at that player.',
     'The card is under the finger at once; 0.22 s to settle after the drop', 'One card, on the interface thread, while it is dragged. One light behind the player under it.',
     'Per creature sent: its own card and the place’s total. The empty slot it leaves is already there.',
     'Holds: “one creature picked: 3 cards”. Nothing is asked of the engine while the finger moves; which players can be attacked is known when the question arrives.'],
   ['three', '3 Three at once', 'Everything attacks, at three players',
-    'Each player’s place takes what is sent there. Cards in a full place overlap from the left and keep their size; the numbers stay readable. One button sends the whole declaration.',
+    'Each opponent’s part takes what is sent there. Cards in a full part overlap from the left and keep their size. “Attack with N” declares; the track stays on Attackers until you press “Next step, to blockers”, and then it moves and names who is choosing.',
     '0.22 s per creature; the button is one tap', 'As scene 2. “+ All”: every creature that goes travels together, no stagger.',
     '“+ All” with 14 creatures: each of them once.', 'Holds: 26 for “+ All here” with 14 creatures, the figure of today.'],
-  ['defend', '4 You are attacked', 'Their creatures come toward you; you put yours in front',
-    'The line opens the same way. The attackers come down into the far row of the lane; in front of each, on your side, an empty place shows what would get through. Drag your creature into the place. A block that is not allowed is refused at the drop with one word; menace shows “needs 2” until it has them. The strip counts what is coming.',
-    '0.32 s to open; 0.22 s per block; the refusal word stays 1.1 s', 'The opening as scene 1, plus one card per attacker. Then one card per drag.',
+  ['defend', '4 You are attacked', 'Wait for the attackers, then draw a line to block',
+    'The line opens when Ana’s attackers step begins, and says so: “Attackers · Ana”, “Ana is choosing attackers, you block next”. A try to block now is answered in the lane: not yet, and what comes first. When she declares, her attackers come down into the far row and the track moves to Blockers. To block you draw a line from your creature to an attacker; the card does not follow the finger. When the line lands, your creature steps into the place in front of that attacker, nearest you. A block that is not allowed is refused with one word; menace shows “needs 2”.',
+    '0.32 s to open; 0.22 s per block; a refusal word stays 1.1 s; the “not yet” answer 2.4 s', 'The opening as scene 1, plus one card per attacker. While you draw: one line, on the interface thread. Then one card steps in.',
     'Per block: the blocker, the place’s number, the count line. The attackers are not drawn again.',
     'Holds: “one blocker picked: 3 cards”. The engine’s block plan is asked once per change, 3 to 4 ms today.'],
   ['blocked', '5 They block you', 'Their blockers stand beyond your attackers',
-    'When the blocks arrive the lane grows a second row on the far side. Each blocker comes down from its owner’s place to stand beyond the attacker it blocks: yours nearest you, theirs in front of it, the same way round as when you block. Where nobody blocks, the number that gets through stands in the empty place.',
+    'While she chooses, the track reads “Blockers · Ana” and the button is off: “Waiting for Ana”. When the blocks arrive the lane grows a second row on the far side. Each blocker comes down from its owner’s place to stand beyond the attacker it blocks: yours nearest you, theirs in front of it, the same way round as when you block. Where nobody blocks, the number that gets through stands in the empty place.',
     '0.28 s', 'The upper hairline and the light (the lane grows upward), the remaining pictures in the places shrink a size, one card per blocker.',
     'The lane’s fights once. Your half not at all.',
     '<span class="brk">One drawing of the table when blocks arrive</span> (the far half gives the lane its second row). Today the lane is one height for the whole combat; this costs one layout more per combat.'],
@@ -90,16 +93,21 @@ const DRIFT = [
   ['The closing', 'The line closes as it opened.', 'The band is removed at once; for about a fifth of a second the boards are caught half moved.', 'Seen in the real pictures on 28 December and left “for the damage pick”.'],
   ['Your own half', 'Face to face: your half stays where it is.', 'Both boards give room to the band, so your cards move when combat starts.', 'The band was placed between the boards and takes from both.'],
   ['What was built as drawn', 'The lock on the handle, the totals, “+ All here”, the pile’s − + All, the count line, the one-word refusal, dividing by taps.', 'The same.', 'Not drift. These stay.'],
+  ['The step you are in', 'The turn label top right names the step; the board did not draw anything more.', 'The same small label. When you are attacked, the lane with the attackers and the empty places appears as soon as attackers are declared, while the game still waits for a pass before blockers: it looks ready for blocks and is not.', 'Nobody drew the waiting moments, so nobody saw that the lane looks the same when you may act and when you may not.'],
   ['How it got through', 'Your rule: nothing visual ships without your pick.', 'Five steps went live. You had picked the direction; you never saw the thread, the fade or the columns before they shipped.', 'The lead and I took the pick of a direction as approval of its details. Hand-overs carried pictures of the build, never beside the board’s frame. No phone was used.'],
 ];
 /** What will be built, by name. */
 const BUILD = [
   ['The opening', 'On “attackers” (yours or anybody’s at you), the gold line parts: the lower hairline stays, the upper one rises 104 points in 0.32 s, the light grows between. Transforms and opacity only; the layout changes once, at the start.'],
   ['The lock', 'The handle becomes a small padlock while the line is open: the line cannot be dragged and no card can be rearranged.'],
-  ['The places', 'Every opponent side by side across the far half, equal widths (1, 2 or 3): name, life, “N lands up”, and their creatures as small pictures that travel from their boards. An attackable planeswalker stands in its owner’s place as a target of its own.'],
+  ['The parts', 'The far half and the lane are divided by opponent, top to bottom, with a fine gold line between one opponent and the next (1, 2 or 3 equal parts while you choose): name, life, “N lands up”, their creatures as small pictures that travel from their boards, and under them that opponent’s part of the lane, where your attackers at them stand. An attackable planeswalker stands in its owner’s place as a target of its own.'],
   ['Whole table', 'A quiet link top left: shows the boards as usual while held, to read a land or an artifact; the lane stays.'],
   ['Your half', 'Does not move or resize when the line opens. A creature that leaves keeps a faint empty slot.'],
-  ['Card drag', 'In combat a drag from one of your creatures carries the card itself (1.14 times its size, with a shadow). Dropped on a player’s place it settles there in 0.22 s; dropped on your side it goes home. Nothing else can be dragged.'],
+  ['The step track', 'On the upper hairline, all through combat: Attackers › Blockers › Damage (the game’s declare attackers, declare blockers and combat damage steps). The current one is filled gold and carries the name of whoever is choosing when it is not you; the ones behind are dim. Beginning and end of combat have no stop of their own on it.'],
+  ['Buttons that say where they lead', '“Next step, to blockers”, “Next step, to combat damage”, “Pass, to combat damage”. When there is nothing for you to do: the button is off and says whom the table waits for (“Waiting for Ana”).'],
+  ['Waiting words', 'The strip names who is choosing and what you do next: “Ana is choosing attackers · you block next”, “Ana is choosing her blocks”.'],
+  ['The answer at the wrong step', 'A drag or a tap on your creature when it is not your step is answered in the lane for 2.4 s: “Not yet. Ana is still choosing attackers. You block next.” Nothing moves.'],
+  ['Card drag', 'For attackers only. In combat a drag from one of your creatures carries the card itself (1.14 times its size, with a shadow). Dropped on a player’s place it settles there in 0.22 s; dropped on your side it goes home. Nothing else can be dragged.'],
   ['Place light', 'The place under the dragged card lights softly; nothing else changes while the finger moves.'],
   ['Place total', 'Above each group: the damage sent there, in gold serif, “at Ana”.'],
   ['+ All', 'Beside each total while you choose: everything that can attack goes at that player.'],
@@ -108,9 +116,10 @@ const BUILD = [
   ['Tap as a second way', 'Tap lifts a creature (gold hairline, 9 points up); a tap on a player sends everything lifted. For one hand, a screen reader, and many creatures. Drawn as a question below.'],
   ['Attack button', '“No attack” and “Attack with N” in the bottom bar. The engine’s follow-up questions are answered from the lane, as today.'],
   ['The coming row', 'When you are attacked: the attackers at you stand in the far row of the lane, with “At you N” in red above. Attackers at somebody else: small, at the right edge, “at Beto 3”.'],
-  ['Block places', 'In front of each attacker, on your side: an empty place with the number that would get through. Your blocker fills it; two blockers stand side by side, a little smaller.'],
+  ['The blocking line', 'For blocks only: a drag from your creature draws a gold line to the finger; the card stays. The attacker under the tip gets a gold edge. Tap your creature, then the attacker, does the same.'],
+  ['Block places', 'In front of each attacker, on your side: an empty place with the number that would get through. When the line lands your blocker steps into it at once; two blockers stand side by side, a little smaller. A tap on it frees it.'],
   ['Refusal word', 'A drop that is not allowed goes home and one word shows under the attacker for 1.1 s (“Flying”). “needs 2” stays under a menace attacker with one blocker.'],
-  ['Count line', 'The strip above the buttons: “14 coming · 9 gets through · you would be at 25”.'],
+  ['Count line', 'The strip above the buttons: “17 coming · 8 gets through · you would be at 26”.'],
   ['Blockers beyond', 'When you attack and blocks arrive: the lane grows to two rows (68 points more, 0.28 s) and each blocker stands beyond the attacker it blocks. Rule for every seat: yours nearest you, theirs beyond yours. A watcher sees the attacker’s side nearest.'],
   ['Through number', 'In the empty far place of an unblocked attacker: what it deals, with a small arrow.'],
   ['Divide numbers', 'A number under each blocker, † when it has lethal; a dashed “past them” tile for trample. Tap for one more. “Start over” and “Deal damage” in the bar. All of a damage step at once.'],
@@ -126,8 +135,8 @@ const page = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta n
 <style>${kitCss()}
 ${read('play.css')}</style></head><body><main>
 <h1>Combat: the line opens, face to face</h1>
-<p class="lede">This is the design to approve, playing. The line opens as in A; inside it the players stand in front of you as in “Face to face”, and you drag the card itself to the player it attacks. Yours are always nearest you, theirs beyond.</p>
-<p class="dimw">Nothing here is built. The phone below plays each scene by itself, and it answers to your finger: drag your creatures, tap the buttons. What you approve here is what gets built, scene by scene, and each scene comes back to you as a pair: this frame beside the real screen.</p>
+<p class="lede">This is the design to approve, playing. The line opens as in A. The lane is divided by opponent, each with their own part in front of you, as in “Face to face”. To attack you drag the card itself to an opponent; to block you draw a line from your creature to the attacker. Yours are always nearest you, theirs beyond. The lane always says which step of combat this is and which comes next.</p>
+<p class="dimw">Nothing here is built. The phone below plays each scene by itself, and it answers to your finger: drag your creatures to attack, draw lines to block, tap the buttons. What you approve here is what gets built, scene by scene, and each scene comes back to you as a pair: this frame beside the real screen.</p>
 <div id="tabs">${SC.map((s, i) => `<button data-s="${s[0]}"${i ? '' : ' class="on"'}>${s[1]}</button>`).join('')}</div>
 <div class="player">
 <div><div id="main">${dev('d-main', 'open')}</div>
@@ -141,6 +150,14 @@ ${read('play.css')}</style></head><body><main>
 <div class="pair">
 ${fig('375 × 667', 0, 'Small phone: they block you', 'The tightest moment: two rows in the lane.', dev('d-667', 'blocked', {}, 'p375', 667) + '<div class="ctl"><button data-play="d-667">Play</button></div>')}
 ${fig('iPad', 0, 'iPad upright: send attackers', 'The same layout, larger cards.', dev('d-ipad', 'attack', { max: 0.5 }, 'ipadP') + '<div class="ctl"><button data-play="d-ipad">Play</button></div>')}
+</div>
+
+<h2>What each player sees while another chooses</h2>
+<p>The same lane on every phone, with the step on it and who it waits for.</p>
+<div class="pair">
+${fig('Defender', 0, 'Ana is still choosing attackers', 'Nothing to block yet, and the lane says so. Try to drag one of your creatures in scene 4.', dev('w-1', 'waitDef', { max: 0.62 }))}
+${fig('Attacker', 0, 'Ana is choosing her blocks', 'Your attackers stand in her part; the button is off until she declares.', dev('w-2', 'waitAtk', { max: 0.62 }))}
+${fig('Watching', 0, 'Ana attacks Beto', 'The fight stands in the part of whoever is attacked: the attackers nearest you, the blockers beyond.', dev('w-3', 'watch', { max: 0.62 }))}
 </div>
 
 <h2>Where I was not sure what you meant</h2>
@@ -157,7 +174,13 @@ ${fig('In the prototype', 0, 'Two', 'Halves.', dev('v-b2', 'sentStill', { max: 0
 ${fig('In the prototype', 0, 'Three', 'Thirds.', dev('v-b3', 'sentStill', { max: 0.5, opp: ['ana', 'beto', 'caro'] }))}
 ${fig('The other way', 1, 'Three, one wide', 'The player you were looking at gets half; the others share the rest.', dev('v-b4', 'sentStill', { max: 0.5, wide: 0 }))}
 </div>
-<h3>C. Does a tap still work beside the drag?</h3>
+<h3>C. When does your blocker stand in the lane?</h3>
+<div class="pair">
+${fig('In the prototype', 0, 'At once, when the line lands', 'Your creature steps in front of the attacker it blocks; the count updates.', dev('v-d1', 'blockStill', { max: 0.62 }))}
+${fig('The other way', 1, 'Only at combat damage', 'While you choose, your creatures stay home and the lines stay drawn; they step into the lane when damage is dealt.', dev('v-d2', 'blockStill', { max: 0.62, late: true }))}
+<figure><figcaption><b><i class="alt">The other way</i>Drag the card to block</b><span>The same gesture as for attackers: the card follows the finger into the place. It ends in the same picture as the first one here. You said the line is for blocks, so this is not what the prototype does.</span></figcaption></figure>
+</div>
+<h3>D. Does a tap still work beside the drag?</h3>
 <div class="pair">
 ${fig('In the prototype', 0, 'Yes: tap lifts, a tap on a player sends', 'The drag is the main way. Taps stay for one hand, for a screen reader, and for sending many at once. Try it above in scene 2.', dev('v-c1', 'lifted', { max: 0.62 }))}
 <figure><figcaption><b><i class="alt">The other way</i>Drag only</b><span>A tap on your creature only opens the card to read, in combat as everywhere else. “+ All” stays. Simpler, but there is then no way to attack without dragging.</span></figcaption></figure>

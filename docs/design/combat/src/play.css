@@ -53,6 +53,18 @@
 .br .bt{cursor:pointer}.br .bt.f1{flex:1}.br .bt.au{background:var(--g);color:var(--bg);border-color:var(--g);font-size:14px}.br .bt.go small{display:block;font:500 10px/12px WS;opacity:.8}
 .br .bt.off{opacity:.45}
 
+.sep{position:absolute;left:0;top:0;width:1px;transform-origin:0 0;background:linear-gradient(180deg,rgba(233,196,0,0),rgba(233,196,0,.38) 22%,rgba(233,196,0,.38));transition:transform calc(280ms*var(--slow)) cubic-bezier(.2,.8,.2,1),opacity calc(240ms*var(--slow));z-index:2}
+.notr .sep{transition:none!important}
+.thr0{position:absolute;left:0;top:0;height:2px;margin-top:-1px;transform-origin:0 50%;background:var(--g);border-radius:1px;z-index:55;pointer-events:none}
+.thr0:after{content:"";position:absolute;right:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--g)}
+.k.from .cd{box-shadow:0 0 0 1.500px var(--g)}
+.lb.thread{z-index:8}.lb.thread s{display:block;height:1.500px;margin-top:-1px;transform-origin:0 50%;background:var(--g);opacity:.8;text-decoration:none}
+.lb.track{z-index:25}.lb.track .in{display:flex;align-items:center;gap:1px;height:20px;padding:0 3px;border-radius:10px;background:var(--bg2);border:1px solid var(--bd2)}
+.lb.track b{font:600 10.500px/16px WS;color:var(--t2);padding:0 6px;border-radius:8px}.lb.track b.cur{background:var(--g);color:var(--bg)}.lb.track b.was{color:var(--mu);opacity:.6}.lb.track i{font-style:normal;color:var(--mu);font-size:10px}
+.lb.nope{z-index:45}.lb.nope .in{background:var(--el);border:1px solid var(--g);border-radius:10px;padding:8px 14px;text-align:center;font:400 12px/16px WS;color:var(--tx);box-shadow:0 6px 16px #0009}.lb.nope b{font-weight:700}
+.lb.waitl{font:500 12px/16px WS;color:var(--mu)}
+.lb.place small{font:500 8.500px/10px WS;color:var(--mu)}
+.br .bt.vi{background:var(--v);color:var(--bg);border-color:var(--v);font-size:14px}
 /* The page. */
 :root{--page:#0b0e13;--ink:#e8ecf4;--ink2:#b6c7e8;--dimw:#8a95a8;--rule:#232b38;--gold:#e9c400;--serif:NS,Georgia,serif;--sans:WS,system-ui,sans-serif}
 html{background:var(--page)}body{margin:0;background:var(--page);color:var(--ink);font:400 16px/1.5 var(--sans);-webkit-text-size-adjust:100%}
