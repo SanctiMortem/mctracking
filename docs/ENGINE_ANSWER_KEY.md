@@ -72,13 +72,14 @@ rounds 3 to 6; a later change had broken it, and no test saw it. Repaired in `0c
 
 ## General facts, that need no judge
 
-Three for every item, 4,104 in all with round 10, held against every play and every line of it (`rules/scripts/answer-key/general.ts`). They are counted apart and never enter the rate.
+Four for every item (three until 28 December 2026), held against every play and every line of it (`rules/scripts/answer-key/general.ts`). They are counted apart and never enter the rate.
 
 1. **Every question goes to a player of the game who may answer it**: the seat the engine waits on, still in the game, about a choice and never a fact (from round 7 on), with enough to choose from, nothing offered twice; and whoever acts had priority.
 2. **No log line tells of something that did not change** (an untapped permanent "untapped", a draw of 0, a card leaving a zone it wasn't in), none is unreadable, and nothing changes without a line.
 3. **No note says what the table doesn't bear out** (a type or an ability "gained" that isn't there, a counter that didn't come off).
+4. **A jump to a step never runs into a later turn than asked for**, passes the step only when it has happened (or nobody attacks), never the main phase after it, and ends where somebody is needed. Added on 28 December 2026: "go to combat damage" ran on into the next turn once damage was dealt without a question, and only four items' own facts showed it. The table does move on from a step where nobody has a stop, so "never passes the step" as such is not the fact.
 
-All 4,104 hold today, over 60,482 steps and 4,665 questions. On the engines of rounds 1 to 5 between 97 and 140 failed a round, nearly all for one line since repaired (a spell said to leave the hand though it was already
+All 4,104 of the first three held with round 10, over 60,482 steps and 4,665 questions. On the engines of rounds 1 to 5 between 97 and 140 failed a round, nearly all for one line since repaired (a spell said to leave the hand though it was already
 on the stack). Without that line they caught 41 items, 28 of them among the 144 judged wrong. The other 13 had been judged right: twelve wrong or garbled lines ("noncreature noncreature", -5 defense where 3 were left, an untapped
 creature "untapped", a draw of 0) that no judge wrote down, and one play by a player who hadn't got priority. On round 6's engine none fails.
 
