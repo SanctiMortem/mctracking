@@ -42,27 +42,29 @@ interface Props {
   onCard: (iid: string) => void;
   /** A long press on a card: read it. */
   onRead?: (iid: string) => void;
+  /** Where things stand in the lane, for a line drawn onto it (GoldfishTable reads their boxes when the finger lifts): `place:<key>` and `card:<iid>`. */
+  spots?: { current: Map<string, View> };
 }
 
-const One = memo(function One({ state, card, width, pt, onCard, onRead, label, faint }: { state: TableState; card: LaneCard; width: number; pt?: PtView | null; onCard: (iid: string) => void; onRead?: (iid: string) => void; label: string; faint?: boolean }) {
+const One = memo(function One({ state, card, width, pt, onCard, onRead, label, faint, spots }: { state: TableState; card: LaneCard; width: number; pt?: PtView | null; onCard: (iid: string) => void; onRead?: (iid: string) => void; label: string; faint?: boolean; spots?: Props['spots'] }) {
   const styles = useThemedStyles(createStyles);
   // (A pile: the tap is one of it, the last sent.)
   const iid = card.iids[card.iids.length - 1];
   const c = state.cards[card.iids[0]];
   if (!c) return null;
   return (
-    <Pressable onPress={() => onCard(iid)} onLongPress={onRead ? () => onRead(card.iids[0]) : undefined} accessibilityRole="button" accessibilityLabel={label} testID={`lane-card-${card.key}`} hitSlop={4} style={({ pressed }) => [faint && styles.faint, pressed && styles.pressed]}>
+    <Pressable ref={spots ? (v) => { if (v) spots.current.set(`card:${iid}`, v as unknown as View); else spots.current.delete(`card:${iid}`); } : undefined} onPress={() => onCard(iid)} onLongPress={onRead ? () => onRead(card.iids[0]) : undefined} accessibilityRole="button" accessibilityLabel={label} testID={`lane-card-${card.key}`} hitSlop={4} style={({ pressed }) => [faint && styles.faint, pressed && styles.pressed]}>
       <BoardCard def={shownDef(state, c)} card={c} width={width} pt={pt} />
       {card.iids.length > 1 ? <View style={styles.count} pointerEvents="none"><Text style={styles.countText}>×{card.iids.length}</Text></View> : null}
     </Pressable>
   );
 });
 
-const Place = memo(function Place({ state, place, lit, asks, width, ptFor, onPlace, onAll, onCard, onRead }: { state: TableState; place: LanePlace; lit: boolean; asks: boolean; width: number; ptFor?: Props['ptFor']; onPlace?: Props['onPlace']; onAll?: Props['onAll']; onCard: Props['onCard']; onRead?: Props['onRead'] }) {
+const Place = memo(function Place({ state, place, lit, asks, width, ptFor, onPlace, onAll, onCard, onRead, spots }: { spots?: Props['spots']; state: TableState; place: LanePlace; lit: boolean; asks: boolean; width: number; ptFor?: Props['ptFor']; onPlace?: Props['onPlace']; onAll?: Props['onAll']; onCard: Props['onCard']; onRead?: Props['onRead'] }) {
   const styles = useThemedStyles(createStyles);
   const pw = place.planeswalker ? state.cards[place.planeswalker] : null;
   return (
-    <Pressable onPress={() => onPlace?.(place.key)} accessibilityRole="button" accessibilityState={{ selected: lit }} accessibilityLabel={`${tw('pick.placeA11y', { name: place.name, n: place.count, total: place.total })}${place.tax ? `. ${place.tax}` : ''}`} testID={`lane-place-${place.key}`}
+    <Pressable ref={spots ? (v) => { if (v) spots.current.set(`place:${place.key}`, v as unknown as View); else spots.current.delete(`place:${place.key}`); } : undefined} onPress={() => onPlace?.(place.key)} accessibilityRole="button" accessibilityState={{ selected: lit }} accessibilityLabel={`${tw('pick.placeA11y', { name: place.name, n: place.count, total: place.total })}${place.tax ? `. ${place.tax}` : ''}`} testID={`lane-place-${place.key}`}
       style={({ pressed }) => [styles.place, { flexGrow: 1 + place.cards.length }, pw && styles.placeSmall, lit && styles.placeLit, pressed && styles.pressed]}>
       <View style={styles.head}>
         <Text style={[styles.name, (lit || asks) && styles.nameLit]} numberOfLines={1}>{place.name}</Text>
@@ -81,12 +83,12 @@ const Place = memo(function Place({ state, place, lit, asks, width, ptFor, onPla
   );
 });
 
-const Fight = memo(function Fight({ state, fight, width, under, ptFor, onCard, onRead }: { state: TableState; fight: LaneFight; width: number; under: number; ptFor?: Props['ptFor']; onCard: Props['onCard']; onRead?: Props['onRead'] }) {
+const Fight = memo(function Fight({ state, fight, width, under, ptFor, onCard, onRead, spots }: { spots?: Props['spots']; state: TableState; fight: LaneFight; width: number; under: number; ptFor?: Props['ptFor']; onCard: Props['onCard']; onRead?: Props['onRead'] }) {
   const styles = useThemedStyles(createStyles);
   const name = cardName(state, fight.attacker.iids[0]);
   return (
     <View style={styles.fight} testID={`lane-fight-${fight.attacker.key}`}>
-      <One state={state} card={fight.attacker} width={width} pt={ptFor?.(fight.attacker.iids[0])} onCard={onCard} onRead={onRead} label={name} />
+      <One state={state} card={fight.attacker} width={width} pt={ptFor?.(fight.attacker.iids[0])} onCard={onCard} onRead={onRead} label={name} spots={spots} />
       <View style={[styles.under, { height: under * CARD_RATIO }]}>
         {fight.blockers.length ? fight.blockers.map((b, i) => (
           <View key={b.key} style={i ? { marginLeft: fight.blockers.length > 2 ? -under * 0.35 : 2 } : undefined}>
@@ -99,7 +101,7 @@ const Fight = memo(function Fight({ state, fight, width, under, ptFor, onCard, o
   );
 });
 
-export const CombatLane = memo(function CombatLane({ state, height, places, groups, to, lifted = 0, ptFor, onPlace, onAll, onCard, onRead }: Props) {
+export const CombatLane = memo(function CombatLane({ state, height, places, groups, to, lifted = 0, ptFor, onPlace, onAll, onCard, onRead, spots }: Props) {
   const styles = useThemedStyles(createStyles);
   // It arrives once: a fade and a few points of slide, on the native thread.
   const seen = useRef(new Animated.Value(0)).current;
@@ -107,16 +109,16 @@ export const CombatLane = memo(function CombatLane({ state, height, places, grou
   const arrive = { opacity: seen, transform: [{ translateY: seen.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) }] };
   if (places) {
     // One row: the names, then the cards. Their width follows the band's height.
-    const width = Math.max(30, Math.min(46, Math.floor((height - 48) / CARD_RATIO)));
+    const width = Math.max(30, Math.min(46, Math.floor((height - 61) / CARD_RATIO)));
     return (
       <Animated.View style={[styles.lane, styles.row, arrive]} accessibilityLabel={tw('pick.laneA11y')} testID="combat-lane">
-        {places.map((p) => <Place key={p.key} state={state} place={p} lit={lifted ? false : to === p.key && places.length > 1} asks={lifted > 0} width={width} ptFor={ptFor} onPlace={onPlace} onAll={onAll} onCard={onCard} onRead={onRead} />)}
+        {places.map((p) => <Place key={p.key} state={state} place={p} lit={lifted ? false : to === p.key && places.length > 1} asks={lifted > 0} width={width} ptFor={ptFor} onPlace={onPlace} onAll={onAll} onCard={onCard} onRead={onRead} spots={spots} />)}
       </Animated.View>
     );
   }
   if (!groups?.length) return null;
   // Two rows: the attackers, and under each its blockers or what gets through.
-  const room = height - 30;
+  const room = height - 43;
   const width = Math.max(30, Math.min(46, Math.floor((room * 0.58) / CARD_RATIO)));
   const under = Math.max(24, Math.min(36, Math.floor((room * 0.42) / CARD_RATIO)));
   return (
@@ -129,7 +131,7 @@ export const CombatLane = memo(function CombatLane({ state, height, places, grou
               {g.total !== null ? <Text style={styles.total} testID={`lane-total-${g.key}`}>{g.total}</Text> : null}
             </View>
             <View style={styles.fights}>
-              {g.fights.map((f) => <Fight key={f.attacker.key} state={state} fight={f} width={width} under={under} ptFor={ptFor} onCard={onCard} onRead={onRead} />)}
+              {g.fights.map((f) => <Fight key={f.attacker.key} state={state} fight={f} width={width} under={under} ptFor={ptFor} onCard={onCard} onRead={onRead} spots={spots} />)}
             </View>
           </View>
         ))}
@@ -139,7 +141,8 @@ export const CombatLane = memo(function CombatLane({ state, height, places, grou
 });
 
 const createStyles = tableStyles((T) => ({
-  lane: { flex: 1, paddingHorizontal: 8, paddingTop: 4 },
+  // (The foot stays clear: the gold line's handle sits on the lane's near edge.)
+  lane: { flex: 1, paddingHorizontal: 8, paddingTop: 4, paddingBottom: 13 },
   row: { flexDirection: 'row' as const, gap: 6 },
   place: { flexBasis: 0, minWidth: 64, paddingHorizontal: 4, paddingTop: 2, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'transparent' },
   placeSmall: { flexGrow: 0, flexBasis: 'auto' as const, minWidth: 56 },

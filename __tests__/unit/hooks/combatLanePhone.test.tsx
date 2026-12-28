@@ -123,6 +123,23 @@ it('a pile: one more with each tap, the count sets it, and identical tokens stan
   expect(p.pick().pairs.size).toBe(3);
 });
 
+it('a line drawn from a creature to a place sends it there, with what was lifted; drawn again elsewhere it moves', () => {
+  const t = attacking(2);
+  const p = phone(t);
+  const [first, second] = p.pick().ask!.targets.map((x) => x.key);
+  p.tap(id(t, 'Oak'));
+  let took = false;
+  p.do((x) => { took = x.aimAt(id(t, 'Elm'), { place: second }); });
+  expect(took).toBe(true);
+  expect(p.at()).toEqual({ Oak: second, Elm: second });
+  p.do((x) => { x.aimAt(id(t, 'Elm'), { place: first }); });
+  expect(p.at()).toEqual({ Oak: second, Elm: first });
+  // Onto nothing that can be attacked: nothing happens.
+  p.do((x) => { took = x.aimAt(id(t, 'Ash'), { card: 'nobody' }); });
+  expect(took).toBe(false);
+  expect(p.pick().pairs.size).toBe(2);
+});
+
 it('one to attack: a tap sends, nothing to lift', () => {
   const t = attacking(1);
   const p = phone(t);
@@ -139,10 +156,10 @@ it('without the lane (a table with no second board) the taps are as before', () 
 });
 
 it('the band: one row while attackers are chosen, two rows for the combat, lower on a short table', () => {
-  expect(laneHeight(600, 'fight')).toBe(150);
-  expect(laneHeight(400, 'fight')).toBe(118);
-  expect(laneHeight(600, 'attack')).toBe(112);
+  expect(laneHeight(600, 'fight')).toBe(162);
+  expect(laneHeight(400, 'fight')).toBe(130);
+  expect(laneHeight(600, 'attack')).toBe(124);
   // A short table (a small phone with its bars up): a lower band, so the two boards keep some room.
-  expect(laneHeight(330, 'fight')).toBe(108);
-  expect(laneHeight(330, 'attack')).toBe(92);
+  expect(laneHeight(330, 'fight')).toBe(120);
+  expect(laneHeight(330, 'attack')).toBe(104);
 });
