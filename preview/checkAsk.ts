@@ -1,0 +1,5 @@
+import { CombatGame, MOMENTS } from './combatGame';
+const pass = (g: CombatGame, n = 8) => { for (let i = 0; i < n; i++) { const q = g.snap.pending, p = g.snap.stack.priority; console.log('   ', g.where, q ? JSON.stringify(g.question).slice(0, 700) : '', JSON.stringify((g.snap.overlay.combat ?? (g.snap.overlay as any).lastCombat)?.dealt ?? null).slice(0, 500)); if (q && q.seat > 0) { g.act(q.seat, { kind: 'answer', seat: q.seat, answer: [] }); continue; } if (q || p === null) return; g.act(p, { kind: 'pass', seat: p }); } };
+const g = MOMENTS.w(); try { g.anaAttacksBy([['Wind Drake', 0], ['Boggart Brute', 0], ['Colossal Dreadmaw', 0], ['Goblin', 0], ['Goblin', 0], ['Goblin', 0], ['Goblin', 2], ['Goblin', 2]]); } catch (e) { console.log(String(e)); } console.log('W'); pass(g);
+for (const m of ['p', 'o']) { const h = MOMENTS[m](); console.log(m); h.anaBlocksBy([['Hill Giant', 'Centaur Courser'], ['Boggart Brute', 'Youthful Knight']]); pass(h, 14); }
+const t = MOMENTS.t(); console.log('t'); pass(t, 10);

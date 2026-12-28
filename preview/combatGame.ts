@@ -123,6 +123,20 @@ export class CombatGame {
   }
   /** By name, for the script: [blocker, attacker]. */
   anaBlocksBy(names: [string, string][]) { return this.anaBlocks(names.map(([b, a]) => [this.field(1, b)[0], this.field(0, a)[0]])); }
+  /** Ana's attack, answered as her phone would while she is asked: [creature, whom]; the nth of that name each time. */
+  anaAttacksBy(list: [string, SeatId][]) {
+    const used = new Map<string, number>(), who = list.map(([n]) => { const k = used.get(n) ?? 0; used.set(n, k + 1); return this.field(1, n)[k]; });
+    this.act(1, { kind: 'answer', seat: 1, answer: who } as RulesAction);
+    for (let i = 0; i < 20 && this.asked(1); i++) {
+      const q = this.question as { kind: string; options?: string[]; text: string }, k = list.findIndex(([n], j) => q.text.includes(n) && !this.done.has(`${this.t.turn}:${j}`));
+      const split = (q.options ?? []).indexOf('Split them up'); if (split >= 0) { this.act(1, { kind: 'answer', seat: 1, answer: split } as RulesAction); continue; }
+      if (q.kind === 'divide') { const n = Object.keys(CARDS).find((x) => q.text.includes(` ${x} attack`)); this.act(1, { kind: 'answer', seat: 1, answer: [0, 2, 3].map((d) => list.filter((l) => l[0] === n && l[1] === d).length) } as RulesAction); continue; }
+      if (q.kind !== 'choose_option' || k < 0) throw new Error(`Ana is asked something else: ${q.kind} ${q.text} ${JSON.stringify(q.options)}`);
+      this.done.add(`${this.t.turn}:${k}`); this.act(1, { kind: 'answer', seat: 1, answer: (q.options ?? []).findIndex((o) => o.startsWith(list[k][1] === 0 ? 'Gabo' : NAMES[list[k][1]])) } as RulesAction);
+    }
+    return this;
+  }
+  done = new Set<string>();
   asked(seat: SeatId) { return this.snap.pending?.seat === seat && this.snap.pending.kind === 'combat'; }
 
   /** Gabo's own ids, for tapping from a script. */
@@ -144,6 +158,10 @@ export class CombatGame {
   blocks: [string, string][] = [];
 }
 
+const sent = (g: CombatGame) => {
+  g.act(0, { kind: 'advance', seat: 0, until: 'declare_blockers', attackers: [['Centaur Courser', 1], ['Youthful Knight', 1], ['Serra Angel', 2]].map(([n, defender]) => ({ iid: g.field(0, n as string)[0], defender })) } as RulesAction);
+  return g.until(() => g.t.turn === 5 && g.asked(1) && g.question?.kind === 'choose_objects');
+};
 /** a: Gabo chooses attackers, three opponents. b: Ana attacks, Gabo chooses blockers. c and d go on from b by real taps (preview/shoot.mjs). */
 export const MOMENTS: Record<string, () => CombatGame> = {
   a: () => { const g = new CombatGame(0); g.act(0, { kind: 'advance', seat: 0, until: 'declare_attackers' }); return g.until(() => g.asked(0)); },
@@ -187,6 +205,9 @@ export const MOMENTS: Record<string, () => CombatGame> = {
   w: () => { const g = new CombatGame(1); g.act(1, { kind: 'advance', seat: 1, until: 'declare_attackers' }); return g.until(() => g.asked(1)); },
   /** Ana has attacked Beto alone: Gabo only watches. */
   v: () => { const g = new CombatGame(1); g.act(1, { kind: 'advance', seat: 1, until: 'declare_attackers', attackers: [g.field(1, 'Colossal Dreadmaw')[0], g.field(1, 'Wind Drake')[0]].map((iid) => ({ iid, defender: 2 })) } as RulesAction); return g; },
+  /** Gabo's Courser and Youthful Knight (first strike) at Ana, Serra Angel at Beto; Ana is asked for blocks. p: she and the others hold cards. o: every hand is empty (blocks and damage arrive together). */
+  p: () => sent(new CombatGame(0)),
+  o: () => sent(new CombatGame(0, 'empty')),
   /** For the large card view: his own main phase, Austere Command in hand, Ana's Vampire Nighthawk face down. */
   g: () => new CombatGame(0, false, true),
 };
