@@ -374,7 +374,7 @@ export function useCombatPick(state: TableState, rules: RulesControls | null, /*
         const r = rulesRef.current, key = to![0], who = pileAmong(stateRef.current, a, iid)[0] ?? iid;
         const text = a.kind === 'attack' ? a.barred[who]?.[key] : r?.catalog?.behaviourOf ? blockWhyNot(stateRef.current, r.snap.overlay, r.catalog.behaviourOf, who, key) : null;
         // (It can, but every one of them is needed where it is.)
-        put({ why: { iid: who, text: text ?? (a.kind === 'block' ? tw('pick.full', { n: pileAmong(stateRef.current, a, iid).length }) : tw('stage.cant')), at: key }, there: null, lifted: [], blocker: null });
+        put({ why: { iid: who, text: text ?? (a.kind === 'block' ? tw('pick.full', { n: pileAmong(stateRef.current, a, iid).length }) : tw('stage.cant')), at: key }, there: null, lifted: [], blocker: null, ...(from ? { pairs: dropOn(stateRef.current, a, l.pairs, iid, from, null).pairs } : {}) }); // (Refused, it goes home.)
         return null;
       }
       put({ pairs: d.pairs, there: d.pile, why: null, lifted: [], blocker: null, ...(to ? { to: to[0] } : {}) });

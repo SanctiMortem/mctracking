@@ -40,9 +40,9 @@ export interface StageHandle {
   hit: (x: number, y: number) => StageHit;
   finish: () => void;
   /** Where one of its cards stands, and which of them a drag was from (`lane:` its id). */
-  boxOf: (iid: string) => Box | null;
+  boxOf: (key: string) => Box | null;
   /** At whom, or in front of whom, this card of yours stands. */
-  placeOf: (iid: string) => string | null;
+  placeOf: (key: string) => string | null;
   /** A card was let go there: it goes on from there to its new place, in the lane or at home. */
   land: (iid: string, box: Box) => void;
 }
@@ -146,11 +146,11 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
   const handle = useMemo<StageHandle>(() => ({
     finish: () => finishMotions(motions),
     boxOf: (iid) => {
-      const { model: m, layout: l } = drawn.current, c = m && [...m.cards.values()].find((x) => x.role !== 'picture' && x.iids.includes(iid)), s = c && l?.spots.get(c.key);
+      const { model: m, layout: l } = drawn.current, c = m && [...(m.cards.has(iid) ? [m.cards.get(iid)!] : []), ...m.cards.values()].find((x) => x.role !== 'picture' && x.iids.includes(iid)), s = c && l?.spots.get(c.key);
       return s ? { x: s.x, y: s.y, width: s.w, height: s.w * CARD_RATIO } : null;
     },
     placeOf: (iid) => {
-      const m = drawn.current.model, c = m && [...m.cards.values()].find((x) => x.role !== 'picture' && x.iids.includes(iid));
+      const m = drawn.current.model, c = m && [...(m.cards.has(iid) ? [m.cards.get(iid)!] : []), ...m.cards.values()].find((x) => x.role !== 'picture' && x.iids.includes(iid));
       if (!m || !c) return null;
       return c.of ?? m.input.parts.flatMap((q) => q.groups).find((g) => g.fights.some((f) => f.key === c.key))?.key ?? null;
     },
@@ -163,7 +163,7 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
       const own = card && m.totals.find((t) => t.planeswalker === card.key || m.input.parts.some((q) => q.groups.some((g) => g.key === t.key && t.planeswalker && g.fights.some((f) => f.key === card.key))));
       const seat = m.input.parts[partAt(l.geo.dx, x)]?.seat;
       const target = own?.key ?? m.totals.find((t) => t.part === seat && !t.planeswalker)?.key ?? null;
-      return { target, attacker: y > l.geo.far - 20 ? (card?.role === 'attacker' ? card.key : fightAt(l.columns, x)) : null, inside: true };
+      return { target, attacker: y > l.geo.far - 20 ? fightAt(l.columns, x) : null, inside: true };
     },
   }), [motions]);
   if (p.handle) p.handle.current = handle;
@@ -185,15 +185,15 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
   if (m && layout) {
     for (const [key, c] of m.cards) {
       const spot = layout.spots.get(key);
-      const card = state.cards[key];
+      const id = c.iids[0], card = state.cards[id];
       if (!spot || !card) continue;
       const drop = now.from.get(key);
       const from = drop ? poseOf(drop.box) : c.role === 'picture' && crowd ? { opacity: 0 } : poseOf(p.homeOf(c.iids[0]));
-      const kws = p.kwFor?.(key);
+      const kws = p.kwFor?.(id);
       things.push(
-        <Standing key={`c:${key}:${drop?.n ?? 0}`} iid={key} role={c.role} aim={c.mine && c.role !== 'picture' && m.picking !== null} x={spot.x} y={spot.y} scale={spot.w / base} z={spot.z} base={base} from={from} card={card} def={shownDef(state, card)} pt={p.ptFor?.(key) ?? null}
+        <Standing key={`c:${key}:${drop?.n ?? 0}`} iid={key} role={c.role} aim={c.mine && c.role !== 'picture' && m.picking !== null} x={spot.x} y={spot.y} scale={spot.w / base} z={spot.z} base={base} from={from} card={card} def={shownDef(state, card)} pt={p.ptFor?.(id) ?? null}
           kws={kws?.length ? kws.slice(0, 3) : undefined} count={c.iids.length} tapped={c.role === 'picture' && !!card.tapped} ring={(!!p.selected && c.role !== 'picture' && c.iids.includes(p.selected)) || (c.role === 'picture' && m.picking === 'attack' && m.totals.some((t) => t.planeswalker === key))}
-          touch={!p.whole} onTap={p.onCard} onRead={p.onRead} name={cardName(state, key)} />,
+          touch={!p.whole} onTap={p.onCard} onRead={p.onRead} name={cardName(state, id)} />,
       );
     }
     for (const d of layout.doors) {

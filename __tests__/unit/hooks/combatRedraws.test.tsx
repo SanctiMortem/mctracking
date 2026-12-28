@@ -99,19 +99,19 @@ it('a combat of yours: the start and the end draw your own cards once; a blocker
   const theirs = (p.shown.rules as unknown as RulesSnapshot).overlay.combat!.attackers.map((a) => a.iid);
   // 48 cards lie on the table (three players, 14 creatures and two piles of lands each).
   // The attack: the two attackers change (tapped, marked) and stand in the lane; your own cards stop answering a drag
-  // and get their gold ring ("a tap picks this now") without being drawn.
+  // without being drawn. (With the lane open your half stays plain, as the approved board has it: no rings round everybody.)
   expect(log.attack).toBeLessThanOrEqual(4);
   expect(mockDrags[mine[0]]).toBe(false);
   const rings = () => screen.queryAllByTestId('card-ring').length;
-  expect(rings()).toBe(14);
-  // Picking: the ring moves to the attackers and back; drawn is the creature picked, its attacker, and the one before.
+  expect(rings()).toBe(0);
+  // Picking: the one a tap lifts is edged in gold until it is sent. (Budget 1 since 2026-12-28; it was 3 with the marks on the cards.)
   log.pick1 = p.tap(mine[0]);
-  expect(rings()).toBe(2);
+  expect(rings()).toBe(1);
   log.pickAttacker = p.tap(theirs[0]);
-  expect(rings()).toBe(13);
+  expect(rings()).toBe(0);
   log.pick2 = p.tap(mine[1]);
   log.pickAttacker2 = p.tap(theirs[1]);
-  for (const k of ['pick1', 'pickAttacker', 'pick2', 'pickAttacker2']) expect([k, log[k] <= 3]).toEqual([k, true]);
+  for (const k of ['pick1', 'pickAttacker', 'pick2', 'pickAttacker2']) expect([k, log[k] <= 1]).toEqual([k, true]);
   // The blocks go in, and the combat is played out: nothing on the way draws the whole table.
   const ids = (seatIds: string[]) => seatIds; // (table ids: the gate turns them into each seat's own)
   const blockers = p.t.t.players[ME].zones.battlefield.filter((id) => /Beast/.test(p.t.t.defs[p.t.t.cards[id].defId].name)).slice(0, 2);

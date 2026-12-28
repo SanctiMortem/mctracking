@@ -51,7 +51,8 @@ export function dropOn(state: TableState, ask: CombatAsk, pairs: Pairs, iid: str
   const key = legal.find((k) => !taken.has(k)) ?? legal[0];
   if (!key) return { ...nothing, refused: true };
   const counts = countsOf(pairs, all), n = from ? group.length : 1;
-  if (from) counts.set(from, 0);
+  // (One that may block several more blocks this one too; else it moves.)
+  if (from && !group.every((x) => pairs.get(x)!.length < (ask.room[x] ?? 1))) counts.set(from, 0);
   const next = spreadPile(ask, pairs, all, counts.set(key, (counts.get(key) ?? 0) + n));
   if (!next) return { ...nothing, refused: true };
   return { pairs: next, moved: all.filter((x) => at(next, x, key) && !at(pairs, x, key)), pile: all.length > 1 ? { iid: all.find((x) => at(next, x, key))!, at: key } : null };

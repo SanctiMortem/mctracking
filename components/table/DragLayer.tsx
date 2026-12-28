@@ -70,7 +70,7 @@ export interface Drop {
  * In a combat a drag from one of your creatures is an aim. Choosing blocks it draws a line, the card stays; choosing
  * attackers the card itself goes under the finger, a little larger, from where it lies (`boxOf`, window coordinates).
  */
-export interface Carry { boxOf: (iid: string, table: Rect) => Rect | null; draw: (iid: string, width: number) => ReactNode; /** Nothing is left where it was taken (not one of a pile). */ whole: (iid: string) => boolean }
+export interface Carry { /** A line is drawn, from the middle of the card, which is edged meanwhile. */ line?: boolean; boxOf: (iid: string, table: Rect) => Rect | null; draw: (iid: string, width: number) => ReactNode; /** Nothing is left where it was taken (not one of a pile). */ whole: (iid: string) => boolean }
 
 interface DragContextValue {
   dragX: SharedValue<number>;
@@ -142,7 +142,7 @@ export function DragProvider({ children, lookup, onDrop, carry, onBegin }: Provi
   const onBeginRef = useRef(onBegin);
   onBeginRef.current = onBegin;
 
-  const [ghost, setGhost] = useState<{ iid: string; width: number; aim?: { x: number; y: number }; /** The card carried: how far the finger is from its corner. */ carry?: { dx: number; dy: number } } | null>(null);
+  const [ghost, setGhost] = useState<{ iid: string; width: number; aim?: { x: number; y: number }; /** The card carried: how far the finger is from its corner. */ carry?: { dx: number; dy: number }; /** The card a line comes from. */ of?: Rect } | null>(null);
   const ghostRef = useRef(ghost);
   ghostRef.current = ghost;
   // (What is being dragged, for the drop: a card, or a line drawn from one.)
@@ -182,8 +182,9 @@ export function DragProvider({ children, lookup, onDrop, carry, onBegin }: Provi
       aiming.current = !!aim;
       onBeginRef.current?.();
       const c = aim ? carryRef.current : null, table = rects.current.get('battlefield'), box = table ? c?.boxOf(iid, table) : null;
-      carrying.value = !!box;
-      if (box && aim) {
+      carrying.value = !!box && !c!.line;
+      if (box && c!.line) setGhost({ iid, width, aim: { x: box.x + box.width / 2, y: box.y + box.height / 2 }, of: box });
+      else if (box && aim) {
         if (c!.whole(iid)) lifted.value = iid;
         setGhost({ iid, width: box.width * CARRY_SCALE, aim, carry: { dx: aim.x - box.x + (box.width * (CARRY_SCALE - 1)) / 2, dy: aim.y - box.y + CARRY_LIFT } });
       } else setGhost({ iid, width, ...(aim ? { aim } : {}) });
@@ -242,10 +243,13 @@ export function DragProvider({ children, lookup, onDrop, carry, onBegin }: Provi
     const dx = dragX.value - fromX;
     const dy = dragY.value - fromY;
     return {
-      opacity: draggingId.value ? 0.9 : 0,
-      transform: [{ translateX: fromX - originX.value + dx / 2 - 0.5 }, { translateY: fromY - originY.value + dy / 2 - 0.75 }, { rotate: `${Math.atan2(dy, dx)}rad` }, { scaleX: Math.max(1, Math.sqrt(dx * dx + dy * dy)) }],
+      opacity: draggingId.value ? 1 : 0,
+      transform: [{ translateX: fromX - originX.value + dx / 2 - 0.5 }, { translateY: fromY - originY.value + dy / 2 - 1 }, { rotate: `${Math.atan2(dy, dx)}rad` }, { scaleX: Math.max(1, Math.sqrt(dx * dx + dy * dy)) }],
     };
   }, [fromX, fromY]);
+  const of = ghost?.of;
+  const ofX = of?.x ?? 0, ofY = of?.y ?? 0;
+  const ofStyle = useAnimatedStyle(() => ({ transform: [{ translateX: ofX - originX.value - 2 }, { translateY: ofY - originY.value - 2 }] }), [ofX, ofY]);
   const tipStyle = useAnimatedStyle(() => ({ opacity: draggingId.value ? 1 : 0, transform: [{ translateX: dragX.value - originX.value - 4 }, { translateY: dragY.value - originY.value - 4 }] }));
 
   return (
@@ -255,6 +259,7 @@ export function DragProvider({ children, lookup, onDrop, carry, onBegin }: Provi
         <DraggedCard.Provider value={ghost && !ghost.aim ? ghost.iid : null}>{children}</DraggedCard.Provider>
         {ghost?.aim && !carried ? (
           <>
+            {of ? <Animated.View pointerEvents="none" testID="aim-from" style={[styles.from, { width: of.width + 4, height: of.height + 4, borderColor: thread }, ofStyle]} /> : null}
             <Animated.View pointerEvents="none" testID="aim-thread" style={[styles.thread, { backgroundColor: thread }, threadStyle]} />
             <Animated.View pointerEvents="none" style={[styles.tip, { backgroundColor: thread }, tipStyle]} />
           </>
@@ -473,6 +478,7 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   ghost: { position: 'absolute', left: 0, top: 0, zIndex: Z.ghost },
   carried: { shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 10, shadowOffset: { width: 0, height: 8 }, elevation: 12 },
-  thread: { position: 'absolute', left: 0, top: 0, width: 1, height: 1.5, zIndex: Z.ghost },
+  thread: { position: 'absolute', left: 0, top: 0, width: 1, height: 2, zIndex: Z.ghost },
+  from: { position: 'absolute', left: 0, top: 0, borderWidth: 1.5, borderRadius: 5, zIndex: Z.ghost },
   tip: { position: 'absolute', left: 0, top: 0, width: 8, height: 8, borderRadius: 4, zIndex: Z.ghost },
 });
