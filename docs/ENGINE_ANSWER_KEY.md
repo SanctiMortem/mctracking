@@ -4,7 +4,7 @@ Every interaction judged in the audit rounds (`docs/ENGINE_AUDIT.md`), with what
 every change. How it works and how to add to it: `rules/scripts/answer-key/README.md`. The number: `npx tsx rules/scripts/answer-key/score.ts`
 (one to two minutes). The gate: `__tests__/unit/rules/answerKey*.test.ts`.
 
-**State (2026-12-28): round 12 is in too, its one known fault (R12-020) repaired; what follows was true of the first nine. Rounds 1 to 9 are in, and 57 staged scenes (rounds 10 and 11, below). The judged rounds: 2,860 items, 15,434 facts: 15,409 hold, 25 are manual, none is a known fault: no item of the
+**State (2026-12-28): round 12 is in too, its one known fault (R12-020) repaired; what follows was true of the first nine. Rounds 1 to 9 are in, and 62 staged scenes (rounds 10 and 11, below). The judged rounds: 2,860 items, 15,434 facts: 15,409 hold, 25 are manual, none is a known fault: no item of the
 nine rounds is wrong today. Ten were when the key of the first six was made (0.8% of them).**
 
 | Round | Items | Facts | Hold | Known faults | Manual | Items wrong today | The same key on the engine the round measured | Judged wrong then |
@@ -21,7 +21,7 @@ nine rounds is wrong today. Ten were when the key of the first six was made (0.8
 | 12 (the same two decks) | 220 | 1,198 | 1,194 | 3 | 1 | 1 | 1 (0.5%) | 1 |
 | **All** | **3,080** | **16,632** | **16,603** | **3** | **26** | **1** | **252 (8.2%)** | **219** |
 
-Round 11 is not a judged round and isn't in the table: 9 staged scenes, 27 facts, all hold (cards exiled from every player's library at once, and whose each one is said
+Round 11 is not a judged round and isn't in the table: 14 staged scenes, 40 facts, all hold (cards exiled from every player's library at once, and whose each one is said
 to be; cards revealed until enough are found, shown before the order of their triggers is asked). The checks of the first two were written by whoever
 made the repair; those of R11-003 by somebody who hadn't seen the result (two put right afterwards: the stage fills the library up, and `offers` doesn't read a list of triggers).
 
