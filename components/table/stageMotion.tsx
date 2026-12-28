@@ -62,25 +62,3 @@ export function Go({ to, from, edge, style, children, pointerEvents, testID }: {
   const moving = useAnimatedStyle(() => ({ opacity: vo.value, transform: [{ translateX: vx.value }, { translateY: vy.value }, { scale: vs.value }, { scaleY: vsy.value }] }));
   return <Animated.View style={[BASE, style, moving]} pointerEvents={pointerEvents} testID={testID}>{children}</Animated.View>;
 }
-
-/** The board turns a card in the time of what only fades, with its own curve (CSS "ease-out"). */
-const TURN = Easing.bezier(0, 0, 0.58, 1);
-/** A card turned a quarter about its middle, as a tapped one lies: while it walks (Go), on the same clock and ended by the same touch. `began`: how it lay when it was first drawn. */
-export function Turn({ on, began = on, width, height, children }: { on: boolean; began?: boolean; width: number; height: number; children?: ReactNode }) {
-  const motions = useContext(StageMotions);
-  const v = useSharedValue(began ? 1 : 0), at = useRef(began);
-  useEffect(() => {
-    if (at.current === on) return;
-    at.current = on;
-    const to = on ? 1 : 0;
-    if (motions.still) { v.value = to; return; }
-    v.value = withTiming(to, { duration: motions.now.fade, easing: TURN });
-    const end = () => { clear(); v.value = to; };
-    const done = setTimeout(() => motions.ends.delete(end), motions.now.fade);
-    const clear = () => { clearTimeout(done); motions.ends.delete(end); };
-    motions.ends.add(end);
-    return clear;
-  }, [on]); // eslint-disable-line react-hooks/exhaustive-deps
-  const turning = useAnimatedStyle(() => ({ transform: [{ rotate: `${v.value * 90}deg` }] }));
-  return <Animated.View style={[{ width, height }, turning]}>{children}</Animated.View>;
-}

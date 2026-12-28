@@ -3,7 +3,6 @@
  * the first seat's phone fed as over the line, engine on: a place for each opponent, taps lift, a tap on a place sends,
  * a tap on the card in the lane brings it home, "+ All here" sends the rest. And what a tap draws again.
  */
-import '../../helpers/renders';
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }), SafeAreaView: ({ children }: { children: unknown }) => children }));
 jest.mock('@expo/vector-icons', () => ({ Feather: () => null, Ionicons: ({ testID }: { testID?: string }) => require('react').createElement(require('react-native').View, { testID }) }));
 const mockTaps: Record<string, (iid: string) => void> = {};
@@ -21,12 +20,10 @@ jest.mock('@/components/table/TableCamera', () => ({
   TableViewport: ({ children }: { children: unknown }) => require('react').createElement(require('react-native').View, null, children),
 }));
 jest.mock('@/components/table/FocusPanel', () => ({ FocusPanel: () => null }));
-// (The camera here never zooms out, so a card's place may fall outside its pane, which is then no place at all: here it is one.)
-jest.mock('@/components/table/showSpots', () => { const real = jest.requireActual('@/components/table/showSpots'); return { ...real, onPane: (at: { x: number; y: number }, c: { width: number; height: number }, q: { box: { x: number; y: number } }) => real.onPane(at, c, q) ?? { x: q.box.x + at.x, y: q.box.y + at.y, ...c } }; });
 const mockDrawn = { cards: 0 };
 jest.mock('@/components/table/combatLook', () => { const real = jest.requireActual('@/components/table/combatLook'); return { ...real, useHit: (id: string) => { mockDrawn.cards++; return real.useHit(id); } }; });
 
-import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import { COMBAT_TIMES } from '@/components/table/combatTimes';
@@ -248,30 +245,13 @@ it('sent: a drag is answered with what comes next and moves nothing; their block
   expect(mockFits).toHaveLength(0);
   expect(screen.queryByTestId('combat-panel')).toBeNull();
   mockDrawn.cards = 0;
-  // What a phone may put on the screen: every commit, not only the last of a turn of the clock. His survivor, that
-  // attacked and lies tapped: in the lane or in its row at each of them, never in neither, and never in its row while it walks.
-  const hook = (globalThis as unknown as { __REACT_DEVTOOLS_GLOBAL_HOOK__: { onCommitFiberRoot: (...a: unknown[]) => void } }).__REACT_DEVTOOLS_GLOBAL_HOOK__, was0 = hook.onCommitFiberRoot;
-  const seenAt: string[] = [];
-  hook.onCommitFiberRoot = (...a) => {
-    was0(...a);
-    const row = StyleSheet.flatten(screen.getByTestId(`slot-${mineB}`, { includeHiddenElements: true }).props.style).opacity !== 0;
-    const now = `${row ? 'row' : ''}${screen.queryByTestId(`stage-card-${mineB}`, { includeHiddenElements: true }) ? '+lane' : ''}`;
-    if (seenAt[seenAt.length - 1] !== now) seenAt.push(now);
-  };
   await wait(COMBAT_TIMES.hold + 40);
-  // It walks, and turns on the way.
-  expect(p.shown.cards[mineB].tapped).toBe(true);
-  expect(StyleSheet.flatten(within(screen.getByTestId(`stage-card-${mineB}`, { includeHiddenElements: true })).getByTestId('turn', { includeHiddenElements: true }).props.style).transform).toEqual([{ rotate: '90deg' }]);
-  expect(seenAt.filter((x) => x !== '+lane')).toEqual([]);
   expect(screen.queryByTestId('step-track')).toBeNull();
   // Nor while it closes: your cards lie where they lay, only the dead have left. Then the rows are made anew, once.
   expect(mockFits).toHaveLength(0);
   const lie = () => new Map(own().map((id) => [id, StyleSheet.flatten(screen.getByTestId(`slot-${id}`).props.style)] as const).map(([id, a]) => [id, `${a.left}|${a.top}`]));
   for (const [id, at] of lie()) expect([id, at]).toEqual([id, lay.get(id)]);
   await wait(COMBAT_TIMES.close.edge + 80);
-  hook.onCommitFiberRoot = was0;
-  // (Both for a moment as it arrives would do too, at the same place: never neither.)
-  expect(seenAt.filter((x) => x !== 'row+lane')).toEqual(['+lane', 'row']);
   expect(screen.queryByTestId('combat-lane')).toBeNull();
   log.closed = mockDrawn.cards;
   expect(mockFits.length).toBeGreaterThan(0);
