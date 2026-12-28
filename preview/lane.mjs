@@ -82,13 +82,20 @@ export async function lane({ size, width, height, open, ev, send, say, press, bu
     const lines=L?[...L.children].filter((e)=>getComputedStyle(e).opacity!=='0').map((e)=>{const c=e.firstElementChild,g=getComputedStyle(c),m=new DOMMatrix(g.transform);return{long:Math.round(m.a*100)/100,o:Math.round(g.opacity*100)/100,box:R(c)}}).filter((x)=>x.o>0.02&&x.long>0.01):null;
     return{blow:!!L,open:!!document.querySelector('[data-testid="combat-lane"]')?.getAttribute('aria-label'),lines,fell:[...document.querySelectorAll('[data-testid^="lane-fell-"]')].map((e)=>__tp.view.defs[__tp.view.cards[e.dataset.testid.slice(10).split('@')[0]]?.defId]?.name??e.dataset.testid),doors:[...document.querySelectorAll('[data-testid="combat-lane"] [aria-label*="lands"]')].map((e)=>e.innerText.split('\\n')[0]),lives:[...document.querySelectorAll('[data-testid^="player-"]')].map((e)=>e.innerText.replace(/\\s+/g,' ')).slice(0,4),strip:T('[data-testid="lane-says"]')||T('[data-testid="event-line"]')}})()`;
   /** The damage moment, a frame every 100 ms from the first drawing that has it until the lane has closed. */
-  const burst = async (name, act, { touch } = {}) => {
+  const burst = async (name, act, { touch, follow, press } = {}) => {
+    if (follow) await ev(TRACK);
     await ev('__clock.stop()'); await ev('__hold(),void __look()'); const t = await ev('__clock.now()'); await act(); await ev('window.__still=false');
     let at = t; while (at < t + 9000 && !(await ev(`!!document.querySelector('[data-testid="blow-lines"]')`))) { at = await ev(`__clock.to(${at}+1000/60,__others)`); if ((at - t) % 2500 < 17 && at - t > 100 && (await ev('__tp.game.snap.stack.priority')) === 0) await button('Next step'); }
     if (!(await ev(`!!document.querySelector('[data-testid="blow-lines"]')`))) { say(`BURST ${name} NOT REACHED: ${await ev('__tp.where()')}`); keep(`${name}-not-reached`, await grab()); return ev('__clock.go()'); }
     say(`BURST ${name}: begins ${Math.round(at - t)} ms after the press`); const frames = [], rows = []; let closed = null, was = '';
+    let stood = '';
     for (let ms = 0; ms <= 7000; ms += 50) {
       if (ms) await ev(`__clock.to(${at + ms},__others)`);
+      if (press && ms === press.at) { await press.do(); say(`  pressed at ${ms} ms;`, await ev('__tp.where()')); }
+      if (follow) {
+        const f = await ev(`(()=>{const n=(x)=>Math.round(x*10)/10,op=(e)=>{let o=1;for(let x=e;x&&x!==document.body;x=x.parentElement)o*=+getComputedStyle(x).opacity;return Math.round(o*100)/100},R=(e)=>{const r=e.getBoundingClientRect();return[r.x,r.y,r.right,r.bottom].map(n)},c=__copies(${JSON.stringify(follow.map((x) => x[1]))}),skull=[...document.querySelectorAll('[data-testid^="lane-fell-"]')].map((e)=>[e.dataset.testid.slice(10),op(e)]),pics=[...document.querySelectorAll('[data-testid="combat-lane"] [data-testid^="lane-card-"],[data-testid="combat-lane"] img')].filter((e)=>e.getBoundingClientRect().width>12&&op(e)>.02).map(R),thr=[...document.querySelectorAll('[data-testid="combat-lane"] [data-testid^="lane-through-"]')].map((e)=>{const b=R(e.parentElement);return{n:e.innerText,o:op(e),box:b,onCard:pics.some((p)=>p[0]<b[2]-1&&b[0]<p[2]-1&&p[1]<b[3]-1&&b[1]<p[3]-1)}});return{dead:${JSON.stringify(follow)}.map(([n,i])=>n+' '+((c[i]??[]).map((x)=>x.in+' o'+x.o).join(' & ')||'gone')),skull,thr,lives:__words().bar&&[...document.querySelectorAll('[data-testid="combat-lane"] *')].filter((e)=>!e.children.length&&/^(Ana|Beto|Caro) \\d+$/.test(e.parentElement?.innerText??'')).map((e)=>e.parentElement.innerText).filter((x,k,a)=>a.indexOf(x)===k),bar:__words().bar.slice(-3)}})()`);
+        const k = JSON.stringify(f); if (k !== stood) console.log(`      @${ms}: ${k}`); stood = k;
+      }
       const b = await ev(BLOW), l = await ev('(({far,...x})=>x)(__look())'); rows.push([ms, b, l]);
       const key = JSON.stringify([b, l.upper, l.line, l.mineMoved, l.mineDim, l.nodes, l.band]); if (key !== was) console.log(`    ${String(ms).padStart(5)}: blow ${b.blow} open ${b.open} lines ${JSON.stringify(b.lines?.map((x) => `${x.long}/${x.o}`))} fell ${b.fell.join(', ') || '-'} | ${b.doors.join(' · ')} | "${b.strip}" | BAND ${JSON.stringify(l.band)} line ${l.line} upper ${l.upper} moved ${l.mineMoved} by ${l.mineBy} opacity ${l.mineDim} nodes ${l.nodes}`); was = key;
       if (touch && ms === touch.at) {
@@ -97,7 +104,7 @@ export async function lane({ size, width, height, open, ev, send, say, press, bu
       }
       if (ms % 100 === 0) { const d = await grab(); frames.push([String(ms), d]); keep(`${name}-${String(ms).padStart(4, '0')}`, d); }
       if (!b.open && closed === null) { closed = ms; say(`  the lane lets go at ${ms} ms`); }
-      if ((closed !== null && ms >= closed + 1100) || (!b.blow && b.open && ms > 1500)) break;
+      if ((closed !== null && ms >= closed + 1100) || (!b.blow && b.open && ms > (follow ? 3400 : 1500))) break;
     }
     if (closed === null) say('  the lane stays open after it');
     fs.writeFileSync(path.join(out, `real-${real}-${name}.json`), JSON.stringify(rows)); say('  nodes in his half:', JSON.stringify(await ev('window.__new.slice(0,30)'))); await words('after it'); await ev('__clock.go()');
@@ -295,7 +302,7 @@ export async function lane({ size, width, height, open, ev, send, say, press, bu
   if (want('b2')) { await start('n'); await flight('b2-watch-beto-attacked', [['Centaur Courser'], ['Wind Drake', 1], ['Colossal Dreadmaw', 1], ['Serra Angel', 2]], () => ev(`window.__ask=true,void __tp.act(1,{kind:'advance',seat:1,until:'declare_attackers',attackers:[__tp.find(1,'Colossal Dreadmaw')[0],__tp.find(1,'Wind Drake')[0]].map((iid)=>({iid,defender:2}))})`), appears, OPENS); await words('settled'); say(await ev('__tp.where()')); }
   if (want('b3')) for (const [m, cards] of [['mid', [['Centaur Courser'], ['Giant Spider'], ['Boggart Brute', 1], ['Serra Angel']]], ['b', [['Wind Drake', 1], ['Boggart Brute', 1], ['Serra Angel']]]]) {
     await start(m); await sleep(800); keep(`b3-${m}-was`, await grab());
-    await flight(`b3-open-${m}`, cards, async () => { await ev('__show(false)'); const t = await ev('__clock.now()'); await ev(`__clock.to(${t}+100)`); say('  gone:', await ev(`!document.querySelector('[data-testid="table-wrap"]')`)); await ev('__show(true)'); await ev(`window.__still=true,window.__others0=window.__others,window.__others=()=>{},void 0`); }, `!!document.querySelector('[data-testid="table-wrap"]')`, [0, 17, 50, 90, 120, 240, 480, 720, 960]);
+    await flight(`b3-open-${m}`, cards, async () => { await ev('__show(false)'); const t = await ev('__clock.now()'); await ev(`__clock.to(${t}+100)`); say('  gone:', await ev(`!document.querySelector('[data-testid="table-wrap"]')`)); await ev('__show(true)'); await ev(`window.__still=true,window.__others0=window.__others,window.__others=()=>{},void 0`); }, `!!document.querySelector('[data-testid="table-wrap"]')`, [0, 17, 50, 100, 200, 400, 720, 960], { extra: "({far:l.theirBoard,track:l.trackSeen,name:!!document.querySelector('[data-testid=\"their-name\"]')})" });
   }
 
 
@@ -363,6 +370,17 @@ export async function lane({ size, width, height, open, ev, send, say, press, bu
     await start('fs'); say(await ev('__tp.where()')); await goOn(`__tp.asked(0)||__tp.game.question?.kind==='divide'`); await sleep(1500); say(await ev('__tp.where()')); await divided('the first strike'); await words('first strike'); keep('e2-asked', await grab()); await crop('e2-crop', 9);
     await burst('e2-blow', async () => (await button('Deal')) || (await button('Confirm')) || (await button('Done'))); await ev('window.__still=true'); say('  BETWEEN THE BEATS', await ev('__tp.where()')); await words('between'); keep('e2-between', await grab()); await burst('e2-second', () => button('Next step')); say('  AFTER', await ev('__tp.where()'));
   }
+  const named = async (list) => Promise.all(list.map(async ([n, seat]) => [n, await ev(`__tp.find(${seat},${JSON.stringify(n)})[0]`)]));
+  const deal = async () => (await button('Deal')) || (await button('Confirm')) || (await button('Done'));
+  const fsAsked = async () => { await start('fs'); const who = await named([['Hill Giant', 1], ['Boggart Brute', 1], ['Goblin', 1]]); await goOn(`__tp.asked(0)||__tp.game.question?.kind==='divide'`); await sleep(1500); return who; };
+  if (want('h1')) {
+    const who = await fsAsked(); await burst('h1-first', deal, { follow: who }); await ev('window.__still=true'); say('  WAIT', await ev('__tp.where()')); await words('between'); keep('h1-wait', await grab()); await crop('h1-wait-crop', 9);
+    await burst('h1-second', () => button('Next step'), { follow: who }); say('  AFTER', await ev('__tp.where()'));
+  }
+  if (want('h2')) for (const at of [1200, 500]) {
+    const who = await fsAsked(); await burst(`h2-dead-pressed-${at}`, deal, { follow: who, press: { at, do: () => button('Next step') } }); say('  AFTER', await ev('__tp.where()'));
+    await start('nine'); await burst(`h2-lives-pressed-${at}`, () => button('Next step'), { follow: await named([['Savannah Lions', 0]]), press: { at, do: () => button('Next step') } }); say('  AFTER', await ev('__tp.where()'));
+  }
   if (want('e4')) { await start('ninth'); say(await ev('__tp.where()')); await burst('e4-first', () => button('Next step')); await ev('window.__still=true'); await burst('e4-blow', () => button('Next step')); }
   if (want('e3')) { await start('nine'); say(await ev('__tp.where()')); await parts('eleven attack'); keep('e3-before', await grab()); await burst('e3-first', () => button('Next step')); await ev('window.__still=true'); say('  BETWEEN THE BEATS', await ev('__tp.where()')); await burst('e3-blow', () => button('Next step')); say('  AFTER', await ev('__tp.where()')); }
 
@@ -410,7 +428,9 @@ export async function lane({ size, width, height, open, ev, send, say, press, bu
     };
     const three = [['Centaur Courser', 1], ['Giant Spider', 1], ['Grizzly Bears', 2]];
     if (want('copen')) { await start('m'); await film('c-open', () => button('Next step'), appears, [0, 100, 200, 240, 400, 480, 600, 840, 960]); }
-    if (want('c1')) { await attack(three, [['Boggart Brute', 'Giant Spider']]); await closing('c1-survive', three.map((x) => x[0])); }
+    if (want('c1')) { await attack(three, [['Boggart Brute', 'Giant Spider']]); await closing('c1-survive', three.map((x) => x[0]));
+      if (width >= 700) { const OPENED = `/Tap a row to see the card/.test(document.body.innerText)`; say('  rows open after the close:', await ev(OPENED)); await words('after the close'); const e = await spot('[data-testid="event-line"]'); say('  event line', JSON.stringify(e)); if (e) { await finger(e.x, e.y); await sleep(1200); say('  after a tap on it, rows open:', await ev(OPENED)); keep('c1-line-tapped', await grab()); } }
+    }
     if (want('c2')) { await attack(three, [['Hill Giant', 'Centaur Courser']]); await closing('c2-one-dies', three.map((x) => x[0])); }
     if (want('c4')) { await attack([['Serra Angel', 1], ['Grizzly Bears', 2]], []); await closing('c4-vigilance', ['Serra Angel', 'Grizzly Bears']); }
     if (want('c5')) { await start('mid'); await closing('c5-joined-midway', three.map((x) => x[0])); }
