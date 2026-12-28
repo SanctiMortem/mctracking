@@ -16,7 +16,7 @@ import { Feather } from '@expo/vector-icons';
 
 import { faceDownLand, viewerName, shownDef } from '@/game/faceDown';
 import { memo, createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/contexts/ThemeContext';
@@ -37,6 +37,7 @@ import { ptOf, type PtEngine } from './pt';
 import { CostPips, manaName, Pip, PoolPips, SourcePips } from './ManaPips';
 import { likeHand } from './handOrder';
 import { manaAmountWords } from './manaAmount';
+import { emptyTap, KeyboardScroll, useOutsideTap } from './KeyboardRoom';
 import { ManaText } from './ManaText';
 import { offeredOf, oneMoreOf } from './pilePick';
 import { draftAmounts, draftKeyOf, drafts, setDraftAmounts } from './questionDraft';
@@ -457,11 +458,16 @@ function Panel({ visible, title, subtitle, onClose, children, onShow, minimise }
   const { width: winW } = useWindowDimensions();
   const small = title.length > LONG_TITLE;
   const over = title.length > ((Math.min(winW, 640) - (minimise ? 120 : 80)) / 8.5) * TITLE_LINES * 0.85;
+  const beside = useOutsideTap(onClose);
+  // (The button under it, put there just after the sheet is drawn, doesn't draw the content again.)
+  const body = useMemo(() => (
+    <KeyboardScroll style={styles.scroller} contentContainerStyle={styles.body}>{over ? <ManaText style={styles.promptAboutText} testID="panel-title-whole">{title}</ManaText> : null}{children}</KeyboardScroll>
+  ), [styles, over, title, children]);
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} onShow={onShow} supportedOrientations={['portrait', 'landscape']}>
-      <View style={styles.wrap}>
-        <Pressable style={styles.scrim} onPress={onClose} accessibilityLabel={tw('common.close')} />
-        <View style={[styles.panel, { paddingBottom: insets.bottom + 12 }]}>
+      <KeyboardAvoidingView behavior="padding" style={styles.wrap} testID="keyboard-room">
+        <Pressable style={styles.scrim} onPress={beside} accessibilityLabel={tw('common.close')} />
+        <View style={[styles.panel, { paddingBottom: insets.bottom + 12 }]} {...emptyTap}>
           <View style={styles.header}>
             <View style={{ flex: 1 }}>
               <ManaText style={[styles.title, small && styles.titleSmall]} numberOfLines={over ? 2 : TITLE_LINES}>{title}</ManaText>
@@ -474,11 +480,11 @@ function Panel({ visible, title, subtitle, onClose, children, onShow, minimise }
             ) : <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={tw('common.close')} style={styles.closeBtn}><Text style={styles.close}>✕</Text></Pressable>}
           </View>
           <FooterSlot.Provider value={setFooter}>
-            <ScrollView style={styles.scroller} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">{over ? <ManaText style={styles.promptAboutText} testID="panel-title-whole">{title}</ManaText> : null}{children}</ScrollView>
+            {body}
           </FooterSlot.Provider>
           {footer ? <View style={styles.footer} testID="panel-footer">{footer}</View> : null}
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
