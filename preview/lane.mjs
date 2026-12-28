@@ -227,14 +227,14 @@ export async function lane({ size, width, height, open, ev, send, say, press, bu
     const MORE = `(()=>{const o=(e)=>{let x=1;for(let y=e;y&&y!==document.body;y=y.parentElement)x*=+getComputedStyle(y).opacity;return Math.round(x*100)/100},R=(e)=>{const r=e.getBoundingClientRect();return[r.x,r.y,r.width,r.height].map((v)=>Math.round(v*10)/10)};return{number:[...document.querySelectorAll('[data-testid^="lane-more-"]')].map((e)=>({id:e.dataset.testid,t:e.innerText,at:R(e),color:getComputedStyle(e.querySelector('[dir]')??e).color,size:getComputedStyle(e.querySelector('[dir]')??e).fontSize})),caro:[...document.querySelectorAll('[data-testid^="stage-card-"]')].filter((e)=>__tp.view.cards[e.dataset.testid.slice(11).split('@')[0]]?.controller===3&&o(e)>.3).map((e)=>R(e.querySelector('img')??e).slice(0,3).join()),wholeTable:!!document.querySelector('[data-testid="their-name"]')&&o(document.querySelector('[data-testid="pane-theirs"]'))>.5,sent:[...document.querySelectorAll('[data-testid^="lane-card-"]')].map((e)=>(e.getAttribute('aria-label')??'')+' at '+R(e).slice(0,2).join()),totals:[...document.querySelectorAll('[data-testid="combat-lane"] [aria-label*="lands"]')].length}})()`;
     const zoom = async (name) => { const b = await ev(`(()=>{const u=__look().upper;return{x:220,y:u-75,width:155,height:85,scale:4}})()`); keep(`${name}-crop`, (await send('Page.captureScreenshot', { format: 'png', clip: b })).data); };
     const more = async (what) => { const m = await ev(MORE); say(`  ${what}:`, JSON.stringify(m).slice(0, 1500)); return m; };
-    for (const n of ['ten', 'eight']) {
+    if (!process.env.CONTROL) for (const n of ['ten', 'eight']) {
       await start(n); await through(); await ev(`void __tp.game.anaBlocksBy([['Hill Giant','Centaur Courser'],['Boggart Brute','Youthful Knight']])`); await ev('window.__still=false,window.__ask=false'); for (let i = 0; i < 40 && ((await ev('__tp.asked(1)')) || (await ev('__tp.asked(2)')) || (await ev('__tp.asked(3)'))); i++) { await ev('__others()'); await sleep(200); } await ev('window.__still=true'); await sleep(1500); say(n, await ev('__tp.where()'));
       await still(`more-${n}`, `Caro with ${n}, blocks in`); await zoom(`more-${n}`); const m = await more(n);
       await press('[data-testid="whole-table"]'); await sleep(1200); keep(`more-${n}-whole`, await grab()); await more('the link pressed'); await press('[data-testid="whole-table"]'); await sleep(1000); await more('and again');
       if (m.number[0]) { const [x, y, w, h] = m.number[0].at; for (const by of ['finger', 'mouse']) { if (by === 'finger') await finger(x + w / 2, y + h / 2); else { await mouse('mouseMoved', x + w / 2, y + h / 2); await mouse('mousePressed', x + w / 2, y + h / 2, true); await sleep(50); await mouse('mouseReleased', x + w / 2, y + h / 2); } await sleep(1200); await more(`a ${by} tap on the number`); keep(`more-${n}-tapped-${by}`, await grab()); await press('[data-testid="whole-table"]'); await sleep(1000); await more('the link turns it off'); } }
     }
     // While he chooses: a creature lifted by a tap, then a tap on the number; and the number alone, nothing lifted.
-    for (const by of ['finger', 'mouse']) for (const lift of [true, false]) {
+    if (!process.env.CONTROL) for (const by of ['finger', 'mouse']) for (const lift of [true, false]) {
       await start('crowd'); await button('Next step'); for (let i = 0; i < 12 && !(await ev('__tp.asked(0)')); i++) { await ev('window.__still=false,window.__ask=false,__others()'); await sleep(200); } await ev('window.__still=true'); await sleep(1500);
       const tap = async (x, y) => { if (by === 'finger') return finger(x, y); await mouse('mouseMoved', x, y); await mouse('mousePressed', x, y, true); await sleep(50); await mouse('mouseReleased', x, y); };
       const tag = `more-lift-${by}${lift ? '' : '-nothing'}`;
@@ -243,6 +243,16 @@ export async function lane({ size, width, height, open, ev, send, say, press, bu
       await tap(x + w / 2, y + h / 2); await sleep(1200); const is = await ev(MORE);
       say(`  TAPPED the number by ${by}, ${lift ? 'Courser lifted' : 'nothing lifted'}: whole table ${is.wholeTable}, lane: ${JSON.stringify(is.sent.filter((q) => +q.split(' at ')[1].split(',')[1] > 300))}`); await words('then'); keep(`${tag}-2`, await grab());
     }
+    // The same with other places of the part, to tell the number from the part.
+    if (process.env.CONTROL) for (const by of ['finger', 'mouse']) for (const [what, x0, dy] of [['a picture', 300, 0], ['the number', 0, 0], ['14 below the number', 0, 20], ['the lane', 312, 70], ['the name', 312, -110]]) {
+      await start('crowd'); await button('Next step'); for (let i = 0; i < 12 && !(await ev('__tp.asked(0)')); i++) { await ev('window.__still=false,window.__ask=false,__others()'); await sleep(200); } await ev('window.__still=true'); await sleep(1500);
+      const tap = async (x, y) => { if (by === 'finger') return finger(x, y); await mouse('mouseMoved', x, y); await mouse('mousePressed', x, y, true); await sleep(50); await mouse('mouseReleased', x, y); };
+      const r = await ev(`__tp.rectOf(__tp.find(0,'Centaur Courser')[0])`); await tap(r.x, r.y); await sleep(900);
+      const [nx, ny, w, h] = (await ev(MORE)).number[0].at, x = x0 || nx + w / 2, y = ny + h / 2 + dy;
+      say(`  CONTROL ${by}, ${what} at ${Math.round(x)},${Math.round(y)}: the point has`, await ev(`(()=>{const t=[];for(const e of document.elementsFromPoint(${x},${y}).slice(0,9)){const n=e.dataset?.testid??e.getAttribute('aria-label');t.push((n??e.tagName.toLowerCase())+'/'+getComputedStyle(e).pointerEvents)}return t.join(' < ')})()`));
+      await tap(x, y); await sleep(1100); const is = await ev(MORE); say(`    sent: ${JSON.stringify(is.sent.filter((q) => +q.split(' at ')[1].split(',')[1] > 300))}, words: ${await ev(`document.querySelector('[data-testid="combat-pick"]')?.innerText?.replace(/\\s+/g,' ')??''`)}`);
+    }
+    if (process.env.CONTROL) return;
     // While he chooses: a card dropped at and about the number.
     if (!process.env.QUICK) for (const [dx, dy] of [[0, 0], [0, 10], [0, -10], [-10, 0], [10, 0], [0, 30]]) {
       await start('crowd'); await button('Next step'); for (let i = 0; i < 12 && !(await ev('__tp.asked(0)')); i++) { await ev('window.__still=false,window.__ask=false,__others()'); await sleep(200); } await ev('window.__still=true'); await sleep(1500);
