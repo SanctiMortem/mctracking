@@ -27,15 +27,19 @@ const CameraGestures = createContext<GestureType[]>([]);
 export function useCameraGestures(): GestureType[] {
   return useContext(CameraGestures);
 }
+/** What moves the view, the pan and the pinch: a card's hold runs beside them. */
+const CameraMoves = createContext<GestureType[]>([]);
+export const useCameraMoves = (): GestureType[] => useContext(CameraMoves);
 /**
  * Fingers on the table right now, as the table's pinch counts them (every finger, on a card or not): a card
  * reads it so a pinch that starts on a card zooms instead of dragging it, even when the second finger lands
- * elsewhere (dragIntent). Null outside a camera.
+ * elsewhere (dragIntent). `stay`: a card's hold did something, so this finger no longer moves the view. Null outside a camera.
  */
-const CameraFingers = createContext<{ n: SharedValue<number>; at: SharedValue<number> } | null>(null);
+export interface Fingers { n: SharedValue<number>; at: SharedValue<number>; stay: SharedValue<boolean> }
+const CameraFingers = createContext<Fingers | null>(null);
 /** How many fingers a card should count from the table: 0 when the table's count is stale (over FINGERS_FRESH_MS). */
 export const FINGERS_FRESH_MS = 700;
-export function useCameraFingers(): { n: SharedValue<number>; at: SharedValue<number> } | null {
+export function useCameraFingers(): Fingers | null {
   return useContext(CameraFingers);
 }
 const FLY_MS = 280;
@@ -196,6 +200,7 @@ export function TableViewport({ camera, world, home, children, overlay }: Viewpo
   const fingers = useSharedValue(0);
   /** When `fingers` was last set: a count not refreshed for a while is stale (a lost touch-up never blocks cards). */
   const fingersAt = useSharedValue(0);
+  const stay = useSharedValue(false);
 
   const handleLayout = useCallback(
     (e: LayoutChangeEvent) => {
@@ -235,22 +240,25 @@ export function TableViewport({ camera, world, home, children, overlay }: Viewpo
     ty.value = clampWorklet(ty.value, keepY - wh * s, vh.value - keepY);
   }, [scale, tx, ty, vw, vh, ww, wh]);
 
-  const { gesture, blockable } = useMemo(() => {
+  const { gesture, blockable, moves } = useMemo(() => {
     const pan = Gesture.Pan()
       .minDistance(12)
       .maxPointers(1)
       .onStart(() => {
+        if (stay.value) return;
         touched.value = true;
         follow.value = false;
         startX.value = tx.value;
         startY.value = ty.value;
       })
       .onUpdate((e) => {
+        if (stay.value) return;
         tx.value = startX.value + e.translationX;
         ty.value = startY.value + e.translationY;
         clampPan();
       })
       .onEnd(() => {
+        if (stay.value) return;
         intent.value = viewBox(tx.value, ty.value, scale.value, vw.value, vh.value);
       });
 
@@ -258,7 +266,7 @@ export function TableViewport({ camera, world, home, children, overlay }: Viewpo
       .onTouchesDown((e) => {
         fingers.value = e.numberOfTouches;
         fingersAt.value = Date.now();
-        if (e.numberOfTouches === 1) runOnJS(noteCardTouch)();
+        if (e.numberOfTouches === 1) { stay.value = false; runOnJS(noteCardTouch)(); }
       })
       .onTouchesMove((e) => {
         fingers.value = e.numberOfTouches;
@@ -318,9 +326,10 @@ export function TableViewport({ camera, world, home, children, overlay }: Viewpo
     return {
       gesture: Gesture.Race(doubleTap, Gesture.Simultaneous(pan, pinch)),
       blockable: [pan, doubleTap] as GestureType[],
+      moves: [pan, pinch] as GestureType[],
     };
-  }, [tx, ty, scale, vw, vh, minScale, clampPan, fit, homeSV, startX, startY, startS, startWX, startWY, intent, follow, fingers, fingersAt]);
-  const fingersValue = useMemo(() => ({ n: fingers, at: fingersAt }), [fingers, fingersAt]);
+  }, [tx, ty, scale, vw, vh, minScale, clampPan, fit, homeSV, startX, startY, startS, startWX, startWY, intent, follow, fingers, fingersAt, stay]);
+  const fingersValue = useMemo(() => ({ n: fingers, at: fingersAt, stay }), [fingers, fingersAt, stay]);
 
   // Mouse wheel / trackpad zoom on web, centred on the pointer.
   const webRef = useRef<View | null>(null);
@@ -373,7 +382,7 @@ export function TableViewport({ camera, world, home, children, overlay }: Viewpo
       <GestureDetector gesture={gesture}>
         <View style={StyleSheet.absoluteFill}>
           <Animated.View style={[styles.world, { width: ww, height: wh }, worldStyle]}>
-            <CameraGestures.Provider value={blockable}><CameraFingers.Provider value={fingersValue}>{children}</CameraFingers.Provider></CameraGestures.Provider>
+            <CameraGestures.Provider value={blockable}><CameraMoves.Provider value={moves}><CameraFingers.Provider value={fingersValue}>{children}</CameraFingers.Provider></CameraMoves.Provider></CameraGestures.Provider>
           </Animated.View>
         </View>
       </GestureDetector>

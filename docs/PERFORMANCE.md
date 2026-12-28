@@ -17,10 +17,13 @@ three, 88 at a table of four.
 | … for a card opened to read | 321 / 339 | 238 / 247 | 248 / 257 | same |
 | The gold line's handle and its padlock drawn for a card selected or tapped | the handle, each time | not at all; turning the padlock draws the handle only | not at all | `splitTable.test.tsx`, `combatRedraws.test.tsx` |
 | Cards on the battlefield drawn again | the changed ones | the changed ones | the changed ones | same |
-| Cards drawn as combat damage lands (3 players, 48 cards) | 42 | 6 | 8 | `combatRedraws.test.tsx`, `hitsReach.test.tsx` |
-| One blocker picked: cards drawn (same table) | 15 to 17 | 1 to 3 | 3 | `combatRedraws.test.tsx`, `combatLaneScreen.test.tsx` |
-| A combat starting: cards drawn | 18 | 4 (two of them in the lane) | 4 | `combatRedraws.test.tsx` |
-| "+ All here" with 14 creatures: cards drawn | 26 | 26: each gets its mark, 12 come to stand in the lane | 26 | `combatLaneAttackScreen.test.tsx` |
+| Cards drawn as combat damage lands (3 players, 48 cards) | 42 | 0 while the lane holds for the blow, 1 as it closes | 0, then 8 | `combatRedraws.test.tsx`, `hitsReach.test.tsx` |
+| One blocker picked, by a line or by taps: cards drawn (same table) | 15 to 17 | 0 | 1 | `combatRedraws.test.tsx`, `combatLaneScreen.test.tsx` |
+| A combat starting: cards drawn | 18 | 2 | 4 | `combatRedraws.test.tsx` |
+| Attackers sent (a drag, a tap, "+ All here" with 14 creatures), moved, taken home: cards drawn | 26 | 0 | 0 | `combatLaneAttackScreen.test.tsx` |
+| Blocks arriving on two attackers: cards drawn | | 2 | 2 | same |
+| The board locked or opened with the padlock: cards drawn | | 0 | 19 | `combatRedraws.test.tsx` |
+| The table itself drawn while the lane holds for the blow | | not at all; once as it closes | the same | same |
 | The table itself drawn for a damage number coming or going | twice a beat | not at all | not at all | `combatRedraws.test.tsx` |
 | … and the engine's own block and damage plan, 2 to 14 attackers | | 3 to 4 ms | 10 ms | by hand: `blocker-pick.ts` |
 | Words looked up again for one event | about 240 | 0 to 2 | each word once | `wordsKept.test.ts` |
@@ -28,6 +31,11 @@ three, 88 at a table of four.
 | … of a card opened to read | 25 / 27 ms | 8 / 8 ms | 12 ms | same |
 | React work for one frame of a pan, the arrow or the turn light | none | none | none | by reading the code |
 | … of a zoom | only as it crosses a step (larger pictures, badge size) | the same | the same | same |
+
+"Cards" are the full ones on the battlefield (`BoardCard`). The combat lane draws its own light ones (a picture, a name, a
+size): each change draws only the ones it moves. The lane's motion is transform and opacity on the UI thread: at most one
+view per creature standing in it while it opens or closes (past 24 opposing creatures theirs fade instead), and eight lines
+on one clock for the blow. Nothing in it runs per frame in JS or loops.
 
 The processor times are React and the app's own code with node's compiler off (nearer to the phone's engine).
 
@@ -49,7 +57,7 @@ on a busy laptop): see "Over budget".
 | Font files read before the first picture | 10, 4.2 MB (was 16, 4.8 MB) | no more than 10 | by hand: `app/_layout.tsx` |
 | Everything else in the iOS export (fonts, icon fonts, small pictures) | 41 files, 4.7 MB (was more than 89 files, 22.5 MB) | 6 MB | `startSize.test.ts`, `iconFamilies.test.ts` for what is imported; the export by hand |
 | Icon glyph tables read as the app opens | 41 KB, 2 families (was 531 KB, 15) | the families used | `iconFamilies.test.ts` |
-| The code in the iOS export (Hermes bytecode; read from disk as it is needed) | 13.4 MB | 15 MB | by hand: the export |
+| The code file of a published iOS update (Hermes bytecode; read from disk as it is needed) | 8.5 MB | 10 MB | by hand: `npx expo export --platform ios --dump-sourcemap` (without `--dump-sourcemap` it carries 4.4 MB of debugging data no phone gets) |
 | Stats: components drawn when the list is switched | 169 (was 327), no fact or chart among them | no fact or chart | `statsRedraws.test.tsx` |
 | The same question asked twice at once | asked once | asked once | `apiShared.test.ts` |
 
@@ -57,6 +65,25 @@ Asked on opening: Home 5 (pods, account, tables, recent games, running games; 7 
 History 3, Stats 5 (9 for somebody with one pod), table games 4. Asked again on coming back: Home (what is under a minute
 old is not), History, table games. A running match asks every 4 s, then 10 s, 30 s and 10 minutes the longer nothing
 happens. A table game doesn't ask: the line stays open, with a small sign of life every 25 s.
+
+## An update (28 December 2026)
+
+- **What a phone downloads.** Only the newest update, and of it only the files it doesn't have. In 24 updates in a row the pictures
+  and fonts never changed, so it is one file each time: the code, 8.5 MB, about 4.3 MB as it travels (gzip here; Expo says it
+  compresses with Brotli or gzip, its server was not measured). That is 35 s at 1 Mbit/s, 7 s at 5, under 1 s at 50.
+- **Every update is the whole file again**, however small the change. The difference between two updates in a row is 0.9 MB, over a
+  day and 22 updates 1.6 MB. Expo can send that difference, but the app must be built for it: `updates.enableBsdiffPatchSupport`
+  in `app.config.ts` and `app.json`, off by default in SDK 55, a native build.
+- **No card data is in it** (`rules/data/records.json` stays on the server). Of the code that can be attributed: 43% packages, 29%
+  the rules, 28% the rest of the app.
+- **The launch never waits for an update.** The app opens on what it has, downloads behind it, and changes over by itself only if the
+  download ends within 3 s of an untouched launch; otherwise with Restart, or at the next launch. That is the "open it twice".
+- **A download that is cut short starts from zero**: the file is kept in memory until it is whole. Closing the app loses it.
+- **`downloadProgress` can't be shown.** It is an average over files: with 35 of 36 already there it says 97% at once. The one file
+  that is left can't be read out of it either: for a compressed file iOS adds about 1% per packet and stops at 99% (tried with
+  Apple's own code against a local server), Android reports nothing. So the line moves and doesn't fill.
+- **Cost at launch.** Without an update: one request (17 KB), made by expo-updates; the bar used to make a second one. With an
+  update: one check and one download; it used to be three requests and "Downloading" shown twice.
 
 ## Measuring
 
@@ -79,6 +106,8 @@ ever adds.
   is about.
 - Work in a sheet that is closed. `Sheet` skips it (`bothClosed`); what is worked out before it, for it, isn't skipped.
 - Anything asked of the engine while drawing. Ask in a memo that depends on the table, or when the sheet opens.
+- A gesture's callbacks added to a variable (`const pan = Gesture.Pan(); pan.onStart(…)`). They run on the UI thread only in one
+  chain from `Gesture.Pan()`; otherwise in JS, where a phone also ignores `fail` and `end`. `gestureThread.test.ts` looks.
 - Movement that isn't `transform` or `opacity`, and anything that loops while nothing happens. On the table nothing loops.
   Two things there still move by layout, on the screen's own thread, for a fifth to a quarter of a second or while a finger
   holds them: the line between the boards (`SplitPanes.tsx`) and what rides up over the event line (`foot.tsx`). The show's

@@ -62,6 +62,7 @@ import { creatureNow, type CreatureNow, creatureWords, isLandNow, stateWords } f
 import { type Ask, costInWords, doingWords, noneWords, optionWords } from './askData';
 import { askKind, askSub, askWords, plainWords } from './askWords';
 import { whyWords } from './refusalWords';
+import { combatWaits } from './laneWords';
 import { nextStepSub, stepName } from './steps';
 
 const SEAT = 0;
@@ -219,10 +220,14 @@ export function TurnButtons({ state, rules, small = true, compact, stacked, sett
   const plain = !small && !stacked;
   // In another player's combat the Pass says where it leads too ("to blocks", "deal damage"): the stop before blocks looked like the blocks.
   const combatStop = !!snap.overlay.combat?.attackers.length && (state.step === 'declare_attackers' || state.step === 'declare_blockers');
+  const waits = over ? null : combatWaits(state, snap);
   const bigButton = asking ? (
         <TurnButton big compact={compact} stacked={stacked} primary label={tw('bar.answer')} onPress={rules.reopenPrompt ?? (() => rules.showPrompt(true))} />
       ) : items ? (
         <TurnButton big compact={compact} stacked={stacked} primary called={called} label={theirs ? tw('bar.pass') : tw('bar.resolve')} a11y={oneByOne ? tw(theirs ? 'bar.passOneA11y' : 'bar.resolveOneA11y') : undefined} onPress={oneByOne ? passOne : pass} disabled={blocked} />
+      ) : waits ? (
+        // In a combat, and it is somebody else's move: said on the button itself, not a Pass that does nothing.
+        <TurnButton big compact={compact} stacked={stacked} label={tw('stage.waits', { name: waits })} onPress={pass} disabled />
       ) : (
         <TurnButton big compact={compact} stacked={stacked} primary={!plain} called={called} label={notMyTurn ? tw('bar.pass') : tw('bar.nextStep')} sub={notMyTurn && !combatStop ? undefined : nextStepSub(state.step)} onPress={pass} disabled={blocked || over} />
       );
@@ -408,7 +413,7 @@ export function TurnButton({ label, sub, onPress, big, primary, called, disabled
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={a11y ?? label} accessibilityState={active !== undefined ? { selected: active, disabled: !!disabled } : { disabled: !!disabled }} accessibilityHint={sub}
       style={({ pressed }) => [styles.turnBtn, big && styles.turnBtnBig, compact && (big ? styles.turnBtnBigCompact : styles.turnBtnCompact), stacked && (big ? styles.turnBtnBigStacked : styles.turnBtnStacked), (primary || active) && styles.btnPrimary, called && styles.turnBtnCalled, pressed && styles.pressed, disabled && styles.disabled]}>
       <Text style={[styles.turnBtnText, big && styles.turnBtnTextBig, compact && (big ? styles.turnBtnTextBigCompact : styles.turnBtnTextCompact), (primary || active) && styles.btnTextPrimary, called && styles.turnBtnTextCalled]} numberOfLines={big && sub ? 1 : 2} maxFontSizeMultiplier={1.3} adjustsFontSizeToFit={compact} minimumFontScale={0.85}>{label}</Text>
-      {big && sub ? <Text style={[styles.turnBtnSub, (primary || active) && styles.btnTextPrimary, called && styles.turnBtnTextCalled]} numberOfLines={1} maxFontSizeMultiplier={1.2} adjustsFontSizeToFit minimumFontScale={0.85}>{sub}</Text> : null}
+      {big && sub ? <Text style={[styles.turnBtnSub, (primary || active) && styles.btnTextPrimary, called && styles.turnBtnTextCalled]} numberOfLines={compact ? 2 : 1} maxFontSizeMultiplier={1.2} adjustsFontSizeToFit minimumFontScale={0.85}>{sub}</Text> : null}
     </Pressable>
   );
 }
@@ -2126,7 +2131,7 @@ const createStyles = (t: AppTheme) => ({
   barStacked: { gap: 4, paddingVertical: 4 },
   barRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6 },
   undo: { width: 44, height: 44, alignItems: 'center' as const, justifyContent: 'center' as const },
-  manaBtn: { minWidth: 52, maxWidth: 110, minHeight: 44, paddingHorizontal: 8, borderRadius: 10, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.strong },
+  manaBtn: { minWidth: 52, maxWidth: 110, flexShrink: 1, minHeight: 44, paddingHorizontal: 8, borderRadius: 10, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.strong },
   manaBtnTall: { width: 48, minWidth: 48, paddingHorizontal: 2 },
   manaPips: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 2, justifyContent: 'center' as const },
   turn: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, flexShrink: 0 },
@@ -2142,11 +2147,13 @@ const createStyles = (t: AppTheme) => ({
   turnBtnStacked: { flex: 1, minWidth: 0, maxWidth: undefined },
   turnBtnBigStacked: { alignSelf: 'stretch' as const, maxWidth: undefined, height: 58 },
   turnBtnSub: { color: t.colors.text.primary, fontSize: 11, fontWeight: '600' as const, textAlign: 'center' as const },
-  turnCompact: { flexShrink: 1, flexGrow: 1, justifyContent: 'flex-end' as const, minWidth: 0, gap: 4 },
+  // (It takes the free room before the bar's spacer does, and Mana gives way before it.)
+  turnCompact: { flexShrink: 0, flexGrow: 100, justifyContent: 'flex-end' as const, minWidth: 0, gap: 4 },
   turnBtnCompact: { minWidth: 46, maxWidth: 56, paddingHorizontal: 3 },
   turnBtnTextCompact: { fontSize: 11 },
   // The main button never gives way to its neighbours (UX-06: it read "N…").
-  turnBtnBigCompact: { minWidth: 84, maxWidth: 120, flexGrow: 1, flexShrink: 0, paddingHorizontal: 4 },
+  // From 84 it grows into the room there is, whatever it says: asking for its words' width, it pushed the bar off the screen.
+  turnBtnBigCompact: { width: 84, minWidth: 84, maxWidth: 120, flexGrow: 1, flexShrink: 0, paddingHorizontal: 4 },
   turnBtnTextBigCompact: { fontSize: 15 },
   passSegHold: { borderColor: t.colors.priority },
   passSegOpen: { borderColor: t.colors.accent.primary },

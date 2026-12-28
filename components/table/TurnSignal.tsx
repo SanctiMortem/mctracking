@@ -27,8 +27,8 @@ const rgb = (hex: string) => { const m = /^#?([0-9a-f]{6})/i.exec(hex); const n 
 export const lampLight = (gold: string, text: string) => { const a = rgb(gold), b = rgb(text); return `rgb(${a.map((v, i) => Math.round(v * 0.45 + b[i] * 0.55)).join(',')})`; };
 
 export const TurnSignal = memo(function TurnSignal({ box, say, due = false, onSaid }: {
-  /** Your side of the table: the light falls from its top edge. */
-  box: Box;
+  /** Your side of the table: the light falls from its top edge. Null: it lies in your pane (SplitPanes), and is cut where that ends. */
+  box: Box | null;
   /** The turn to say now, once. */
   say: number | null;
   /** It is still to be said: the light waits for it. */
@@ -53,13 +53,13 @@ export const TurnSignal = memo(function TurnSignal({ box, say, due = false, onSa
     return () => run.stop();
   }, [say, still, t]);
 
-  const h = Math.max(0, Math.min(LIGHT_H, box.height));
+  const h = Math.max(0, Math.min(LIGHT_H, box?.height ?? LIGHT_H));
   const light = lampLight(T.turn, T.text);
   // (It opens downward from the line: scaled from its top edge.)
   const grow = t.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] });
   const drop = t.interpolate({ inputRange: [0, 1], outputRange: [-h * 0.3, 0] });
   return (
-    <Animated.View pointerEvents="none" testID="turn-mine" style={[styles.light, { left: box.x, top: box.y, width: box.width, height: h, opacity: t, transform: still ? [] : [{ translateY: drop }, { scaleY: grow }] }]}>
+    <Animated.View pointerEvents="none" testID="turn-mine" style={[styles.light, box ? { left: box.x, top: box.y, width: box.width } : styles.inPane, { height: h, opacity: t, transform: still ? [] : [{ translateY: drop }, { scaleY: grow }] }]}>
       <Svg width="100%" height="100%" preserveAspectRatio="none">
         <Defs>
           <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
@@ -115,5 +115,6 @@ export function Breath({ n, on }: { n: number; on: boolean }) {
 
 const styles = StyleSheet.create({
   light: { position: 'absolute', zIndex: Z.turnSay },
+  inPane: { left: 0, right: 0, top: 0 },
   breath: { position: 'absolute', left: -15, right: -15, top: -13, bottom: -13 },
 });

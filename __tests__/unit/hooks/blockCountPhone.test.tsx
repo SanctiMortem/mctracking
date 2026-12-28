@@ -57,10 +57,12 @@ it('a line drawn from your creature to an attacker blocks it; to one it cannot b
   const g = attacked(['Ash', 'Bird']);
   const build = () => ({ snap: g.snap, catalog: { behaviourOf: g.behaviourOf }, promptHidden: false, showPrompt: () => {}, act: (a: Parameters<LiveTable['act']>[0]) => { g.act(a); return true; } }) as unknown as RulesControls;
   const h = renderHook(({ state, r }: { state: LiveTable['t']; r: RulesControls }) => useCombatPick(state, r, { current: true }), { initialProps: { state: g.t, r: build() } });
-  act(() => { h.result.current.aimAt(one(g, 'Elm'), { card: one(g, 'Ash', 1) }); });
+  act(() => { h.result.current.dropAt(one(g, 'Elm'), null, [one(g, 'Ash', 1)]); });
   expect([...h.result.current.pairs]).toEqual([[one(g, 'Elm'), [one(g, 'Ash', 1)]]]);
-  act(() => { h.result.current.aimAt(one(g, 'Oak'), { card: one(g, 'Bird', 1) }); });
-  expect(h.result.current.why).toBe('Flying');
+  act(() => { h.result.current.dropAt(one(g, 'Oak'), null, [one(g, 'Bird', 1)]); });
+  // (Said at the attacker, not in the line above the buttons.)
+  expect(h.result.current.refused).toEqual({ at: one(g, 'Bird', 1), text: 'Flying' });
+  expect(h.result.current.why).toBeNull();
   expect(h.result.current.pairs.size).toBe(1);
 });
 
@@ -92,4 +94,61 @@ it('on the phone: the bar keeps the count, a tap on the flyer says "Flying", men
   expect(screen.getByText('9 coming · 4 gets through')).toBeTruthy();
   expect(screen.getByTestId('pick-count')).toHaveTextContent(/you'd be at \d+/);
   view.unmount();
+});
+
+describe('the lane: lines drawn to block', () => {
+  const lane = (theirs: string[]) => {
+    const g = attacked(theirs);
+    let last = g.snap, r: RulesControls | null = null;
+    const now = () => { if (!r || last !== g.snap) { last = g.snap; r = { snap: g.snap, catalog: { behaviourOf: g.behaviourOf }, promptHidden: false, showPrompt: () => {}, act: (a: Parameters<LiveTable['act']>[0]) => { g.act(a); return true; } } as unknown as RulesControls; } return r; };
+    const h = renderHook(() => useCombatPick(g.t, now(), { current: true }));
+    const drop = (who: string, from: string | null, to: string | null) => act(() => { h.result.current.dropAt(one(g, who), from && one(g, from, 1), to ? [one(g, to, 1)] : null); });
+    const at = () => Object.fromEntries([...h.result.current.pairs].map(([b, a]) => [g.t.defs[g.t.cards[b].defId].name, a.map((x) => g.t.defs[g.t.cards[x].defId].name)]));
+    return { g, h, drop, at };
+  };
+
+  it('two lines to one attacker with menace: it blocks, one alone is said to need another', () => {
+    const { h, drop, at } = lane(['Sneak', 'Ash']);
+    drop('Oak', null, 'Sneak');
+    expect(h.result.current.count?.needs).toEqual(['Sneak needs 2 blockers']);
+    drop('Elm', null, 'Sneak');
+    expect(at()).toEqual({ Oak: ['Sneak'], Elm: ['Sneak'] });
+    expect(h.result.current.count?.needs).toEqual([]);
+    // From the lane to another attacker it moves; to your own side it comes home.
+    drop('Elm', 'Sneak', 'Ash');
+    expect(at()).toEqual({ Oak: ['Sneak'], Elm: ['Ash'] });
+    drop('Elm', 'Ash', null);
+    expect(at()).toEqual({ Oak: ['Sneak'] });
+  });
+
+  it('from the lane to one it may not block: the word there, and it goes home', () => {
+    const { g, h, drop, at } = lane(['Ash', 'Bird']);
+    drop('Oak', null, 'Ash');
+    drop('Oak', 'Ash', 'Bird');
+    expect(h.result.current.refused).toEqual({ at: one(g, 'Bird', 1), text: 'Flying' });
+    expect(at()).toEqual({});
+  });
+
+  it('by taps: a tap chooses it, a tap on the attacker sends it, a tap on it brings it home', () => {
+    const { g, h, at } = lane(['Ash', 'Bird']);
+    act(() => { h.result.current.tap(one(g, 'Oak')); });
+    expect(h.result.current.blocker).toBe(one(g, 'Oak'));
+    act(() => { h.result.current.tap(one(g, 'Ash', 1)); });
+    expect(at()).toEqual({ Oak: ['Ash'] });
+    act(() => { h.result.current.laneTap(one(g, 'Oak'), one(g, 'Ash', 1)); });
+    expect(at()).toEqual({});
+  });
+
+  it('what the lane shows is what the engine is told', () => {
+    const { g, h, drop } = lane(['Sneak', 'Ash']);
+    const life = g.t.players[0].life, oak = one(g, 'Oak');
+    drop('Oak', null, 'Ash');
+    act(() => { h.result.current.confirm(); });
+    // (The engine's follow-up, "Oak blocks which attacker?", is answered from the line drawn; nobody can respond, so the combat is played out.)
+    for (let i = 0; i < 8 && g.snap.overlay.combat; i++) act(() => { h.rerender({}); });
+    // Oak stood in front of Ash (3/3) and fell; Sneak's 5 went through.
+    expect(g.snap.overlay.combat ?? null).toBeNull();
+    expect(g.t.players[0].life).toBe(life - 5);
+    expect(g.t.players[0].zones.graveyard).toContain(oak);
+  });
 });

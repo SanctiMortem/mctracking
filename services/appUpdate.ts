@@ -44,21 +44,17 @@ export function canApplyQuietly(s: {
   );
 }
 
-export type BarView = { kind: 'hidden' } | { kind: 'downloading'; progress: number | null } | { kind: 'ready' };
+export type BarView = { kind: 'hidden' } | { kind: 'downloading' } | { kind: 'ready' };
 
 export function barView(s: {
   allowed: boolean;
   isDownloading: boolean;
   isUpdatePending: boolean;
-  downloadProgress?: number;
   /** The downloaded update, and the one the person said "Later" to. */
   readyId: string;
   dismissedId: string | null;
 }): BarView {
   if (!s.allowed) return { kind: 'hidden' };
-  if (s.isDownloading) {
-    const p = s.downloadProgress;
-    return { kind: 'downloading', progress: typeof p === 'number' ? Math.min(1, Math.max(0, p)) : null };
-  }
+  if (s.isDownloading) return { kind: 'downloading' };
   return s.isUpdatePending && s.readyId !== s.dismissedId ? { kind: 'ready' } : { kind: 'hidden' };
 }

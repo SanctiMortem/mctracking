@@ -3,26 +3,33 @@
  * the first seat's phone fed as over the line, engine on: a place for each opponent, taps lift, a tap on a place sends,
  * a tap on the card in the lane brings it home, "+ All here" sends the rest. And what a tap draws again.
  */
+import '../../helpers/renders';
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }), SafeAreaView: ({ children }: { children: unknown }) => children }));
-jest.mock('@expo/vector-icons', () => ({ Feather: () => null, Ionicons: () => null }));
+jest.mock('@expo/vector-icons', () => ({ Feather: () => null, Ionicons: ({ testID }: { testID?: string }) => require('react').createElement(require('react-native').View, { testID }) }));
 const mockTaps: Record<string, (iid: string) => void> = {};
 const mockDrags: Record<string, boolean> = {};
+const mockDrag: { onDrop?: (d: unknown) => void; carry?: unknown } = {};
 jest.mock('@/components/table/DragLayer', () => ({
-  DragProvider: ({ children }: { children: unknown }) => children,
+  DragProvider: ({ children, onDrop, carry }: { children: unknown; onDrop: (d: unknown) => void; carry?: unknown }) => { mockDrag.onDrop = onDrop; mockDrag.carry = carry; return children; },
   DraggableCard: ({ children, iid, onTap, draggable }: { children: unknown; iid: string; onTap: (iid: string) => void; draggable?: boolean }) => { mockTaps[iid] = onTap; mockDrags[iid] = draggable !== false; return children; },
   useDrag: () => ({ registerZone: () => {}, measureZone: () => {} }),
 }));
 jest.mock('react-native-reanimated', () => ({ runOnJS: (f: unknown) => f, useAnimatedReaction: () => {} }));
+const mockFits: unknown[] = [];
 jest.mock('@/components/table/TableCamera', () => ({
-  useCamera: () => ({ scale: { value: 1 }, x: { value: 0 }, y: { value: 0 }, fit: () => {} }),
+  useCamera: () => ({ scale: { value: 1 }, x: { value: 0 }, y: { value: 0 }, follow: { value: true }, fit: (b: unknown) => { mockFits.push(b); } }),
   TableViewport: ({ children }: { children: unknown }) => require('react').createElement(require('react-native').View, null, children),
 }));
 jest.mock('@/components/table/FocusPanel', () => ({ FocusPanel: () => null }));
+// (The camera here never zooms out, so a card's place may fall outside its pane, which is then no place at all: here it is one.)
+jest.mock('@/components/table/showSpots', () => { const real = jest.requireActual('@/components/table/showSpots'); return { ...real, onPane: (at: { x: number; y: number }, c: { width: number; height: number }, q: { box: { x: number; y: number } }) => real.onPane(at, c, q) ?? { x: q.box.x + at.x, y: q.box.y + at.y, ...c } }; });
 const mockDrawn = { cards: 0 };
 jest.mock('@/components/table/combatLook', () => { const real = jest.requireActual('@/components/table/combatLook'); return { ...real, useHit: (id: string) => { mockDrawn.cards++; return real.useHit(id); } }; });
 
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
+import { COMBAT_TIMES } from '@/components/table/combatTimes';
 import { TableBoard, type BoardGame } from '@/components/table/GoldfishTable';
 import { AliasedTable } from '@/game/alias';
 import type { ServerMessage } from '@/game/engine';
@@ -35,14 +42,16 @@ import { JudgeTable, type Spec } from '../rules/judgeSimTable';
 
 const ME = 0;
 const NAMES = Array.from({ length: 14 }, (_, k) => `Beast ${k}`);
-const CARDS = Object.fromEntries(NAMES.map((n): [string, Spec] => [n, ['Creature — Beast', '{1}{G}', ['2', '2'], '']]));
+/** The third player's: more kinds than their part of the lane holds. */
+const CROWD = Array.from({ length: 70 }, (_, k) => `Crowd ${k}`);
+const CARDS = Object.fromEntries([...NAMES, ...CROWD].map((n): [string, Spec] => [n, ['Creature — Beast', '{1}{G}', ['2', '2'], '']]));
 const none = async () => [];
 const DECK = { name: 'D', commanders: [] };
 const undo = () => {};
 const dispatch = () => true;
 
-function phone() {
-  const t = new JudgeTable(CARDS, [0, 1, 2].map(() => ({ battlefield: [...NAMES, 'Forest', 'Forest', 'Forest', 'Island', 'Island'], hand: ['Forest', 'Island'] })));
+function phone(names = NAMES, crowd = false) {
+  const t = new JudgeTable(CARDS, [0, 1, 2].map((seat) => ({ battlefield: [...names, ...(crowd && seat === 2 ? CROWD : []), 'Forest', 'Forest', 'Forest', 'Island', 'Island'], hand: ['Forest', 'Island'] })));
   const gate = new AliasedTable(t.engine, rngOf(9));
   for (const s of [1, 2]) gate.welcome(s);
   let view = JSON.parse(JSON.stringify((gate.welcome(ME) as Extract<ServerMessage, { t: 'welcome' }>).view)) as TableState;
@@ -105,9 +114,24 @@ it('your turn: a place per opponent; lift two, send them at one; one comes home;
   expect(screen.getByTestId(`lane-card-${mine[1]}`)).toBeTruthy();
   expect(screen.getByTestId('pick-buttons')).toHaveTextContent(/Attack with 2/);
   // Home again, by a tap on it in the lane.
-  fireEvent.press(screen.getByTestId(`lane-card-${mine[0]}`));
+  p.tap(`lane:${mine[0]}`);
   expect(screen.queryByTestId(`lane-card-${mine[0]}`)).toBeNull();
   expect(screen.getByTestId('pick-buttons')).toHaveTextContent(/Attack with 1/);
+  // Carried: the creature itself, dropped on the first player's part of the lane, stands there; carried home it is home.
+  expect(mockDrag.carry).toBeTruthy();
+  // (The test window is 750 wide: the first player's part is its left half.)
+  const rect = { x: 0, y: 50, width: 750, height: 640 };
+  const drop = (iid: string, x: number, y: number) => { mockDrawn.cards = 0; act(() => mockDrag.onDrop!({ iid, zone: 'battlefield', x, y: y + 50, rect, aim: true, carried: { x, y: y + 50, width: 57, height: 80 } })); return mockDrawn.cards; };
+  log.drop = drop(mine[2], 60, 120);
+  expect(screen.getByTestId('pick-buttons')).toHaveTextContent(/Attack with 2/);
+  const left = (iid: string) => StyleSheet.flatten(screen.getByTestId(`stage-card-${iid}`).props.style).left;
+  expect(left(mine[2])).toBeLessThan(375);
+  expect(left(mine[1])).toBeGreaterThan(375);
+  log.move = drop(`lane:${mine[2]}`, 600, 120);
+  expect(left(mine[2])).toBeGreaterThan(375);
+  log.home = drop(`lane:${mine[2]}`, 600, 600);
+  expect(screen.queryByTestId(`lane-card-${mine[2]}`)).toBeNull();
+  for (const k of ['drop', 'move', 'home']) expect([k, log[k] <= 2]).toEqual([k, true]);
   // Everything else at the other one.
   mockDrawn.cards = 0;
   fireEvent.press(screen.getByTestId('lane-all-p1'));
@@ -115,8 +139,146 @@ it('your turn: a place per opponent; lift two, send them at one; one comes home;
   expect(screen.getByTestId('pick-buttons')).toHaveTextContent(/Attack with 14/);
   expect(screen.queryByTestId('lane-all-p1')).toBeNull();
   // (All of them: the 14 get their mark in the row, and 12 more come to stand in the lane.)
-  expect(log.send).toBeLessThanOrEqual(4);
-  expect(log.all).toBeLessThanOrEqual(26);
+  expect(Math.max(log.send, log.drop, log.move, log.home)).toBe(0);
+  expect(log.all).toBe(0);
   // eslint-disable-next-line no-console
   console.log('LANE ATTACK REDRAWS', JSON.stringify(log));
+});
+
+it('sent: a drag is answered with what comes next and moves nothing; their blockers stand beyond your attackers', async () => {
+  const p = phone(NAMES.slice(0, 5), true);
+  await p.settle();
+  const snap = () => p.t.t.rules as unknown as RulesSnapshot;
+  const field = (seat: number) => p.t.t.players[seat].zones.battlefield.filter((id) => /Beast/.test(p.t.t.defs[p.t.t.cards[id].defId].name));
+  const own = () => p.shown.players[0].zones.battlefield.filter((id) => /Beast/.test(p.shown.defs[p.shown.cards[id].defId]?.name ?? ''));
+  // Not before a combat: a drag is a drag.
+  expect(mockDrag.carry).toBeNull();
+  const [a, b] = field(ME), log: Record<string, number> = {};
+  p.send(ME, { kind: 'advance', seat: ME, attackers: [{ iid: a, defender: 1 }, { iid: b, defender: 1 }] } as RulesAction);
+  for (let i = 0; i < 12 && !(snap().pending?.kind === 'combat' && snap().pending?.seat === 1); i++) {
+    const q = snap().pending;
+    if (q) p.send(q.seat, { kind: 'answer', seat: q.seat, answer: [] } as RulesAction); else p.send(snap().stack.priority!, { kind: 'pass', seat: snap().stack.priority! });
+  }
+  expect(snap().pending).toMatchObject({ seat: 1, kind: 'combat' });
+  const at = (iid: string) => StyleSheet.flatten(screen.getByTestId(`stage-card-${iid}`).props.style);
+  const [mineA, mineB] = own(), before = at(mineA);
+  // One row, and the one who chooses named on the track.
+  expect(screen.getByTestId('step-track')).toHaveTextContent(/Blockers · /);
+  const drag = (iid: string) => { mockDrawn.cards = 0; let no = false; act(() => { no = (mockDrag.carry as { not: (i: string) => boolean }).not(iid); }); return no; };
+  // One at home, and one of those sent: neither moves; the lane says why not, for a moment.
+  expect(drag(own()[3])).toBe(true);
+  log.note = mockDrawn.cards;
+  expect(screen.getByTestId('lane-note')).toHaveTextContent(/Attackers are declared\.\s*Next: blockers\./);
+  expect(drag(`lane:${mineA}`)).toBe(true);
+  expect(at(mineA)).toEqual(before);
+  await act(async () => { await new Promise((r) => setTimeout(r, COMBAT_TIMES.notYet + 60)); });
+  expect(screen.queryByTestId('lane-note')).toBeNull();
+  // They block the first with two: the answer to "who blocks", then "which one".
+  const [x, y] = field(1), name = (id: string) => p.t.t.defs[p.t.t.cards[id].defId].name;
+  log.blocks = p.send(1, { kind: 'answer', seat: 1, answer: [x, y] } as RulesAction);
+  for (let i = 0; i < 4 && snap().pending?.seat === 1; i++) {
+    const q = p.t.question as { options?: string[] };
+    log.blocks = Math.max(log.blocks, p.send(1, { kind: 'answer', seat: 1, answer: Math.max(0, q.options?.findIndex((o) => o.startsWith(name(a))) ?? 0) } as RulesAction));
+  }
+  const standing = screen.queryAllByTestId(/^stage-card-/).map((n) => n.props.testID as string);
+  const foes = (p.shown.rules as unknown as RulesSnapshot).overlay.combat!.attackers.find((k) => k.iid === mineA)!.blockedBy;
+  expect(foes).toHaveLength(2);
+  for (const f of foes) {
+    expect(standing).toContain(`stage-card-${f}`);
+    // Theirs beyond, yours nearest you; and yours did not move for it.
+    expect(at(f).top).toBeLessThan(at(mineA).top - 30);
+  }
+  expect(at(mineA).top).toBe(before.top);
+  expect(screen.getByTestId(`lane-through-${mineB}`)).toHaveTextContent('2');
+  // Two blockers: its damage is asked, a number under each in the order they stand, the skull where it kills; the track is at the damage.
+  const parts = [0, 1].map((k) => screen.getByTestId(`lane-amount-${mineA}-${k}`));
+  expect(parts[0]).toHaveTextContent('2');
+  expect(parts[1]).toHaveTextContent('0');
+  expect(screen.getByTestId(`lane-dies-${mineA}-0`)).toBeTruthy();
+  expect(screen.queryByTestId(`lane-dies-${mineA}-1`)).toBeNull();
+  // A tap on a blocker's own picture gives it one more, on every device, and opens nothing.
+  const shares = () => [0, 1].map((k) => Number(screen.getByTestId(`lane-amount-${mineA}-${k}`).props.children[0]));
+  p.tap(`lane:${foes[1]}`);
+  expect(shares()).toEqual([1, 1]);
+  p.tap(`lane:${foes[0]}`);
+  expect(shares()).toEqual([2, 0]);
+  expect(drag(own()[3])).toBe(true);
+  expect(screen.getByTestId('lane-note')).toHaveTextContent(/Blocks are declared\.\s*Next: combat damage\./);
+  // The one nobody attacks has more creatures than their part holds: a tap on the number shows the whole table with that
+  // board the large one, every creature on it (the small boards have no room for pictures now). The link puts it back.
+  const theirs = (seat: number) => p.shown.players[seat].zones.battlefield.filter((id) => mockTaps[id]).length;
+  expect(screen.getByTestId('their-name')).not.toHaveTextContent(p.shown.players[2].name);
+  const large = theirs(2);
+  fireEvent.press(screen.getAllByLabelText(/more\. Show the whole table/).slice(-1)[0]);
+  expect(screen.getByTestId('their-name')).toHaveTextContent(p.shown.players[2].name);
+  expect(large).toBe(0);
+  expect(theirs(2)).toBeGreaterThanOrEqual(14);
+  expect(screen.queryByLabelText(/more\. Show the whole table/)).toBeNull();
+  fireEvent.press(screen.getByLabelText('Whole table: see the boards as usual'));
+  expect(screen.getAllByLabelText(/more\. Show the whole table/).length).toBeGreaterThan(0);
+  // The combat's rows wait until they are asked for, on a tablet too; and the turn's pill leaves the step to the track.
+  expect(screen.queryByTestId('combat-panel')).toBeNull();
+  expect(screen.getByText(/^Your turn \d+$/)).toBeTruthy();
+  // Dealt: the lane holds for the blow. A line per fight and per player hit, then the dead dim with the skull and the life
+  // changes; the table stands still until the lane closes.
+  const life = () => screen.getByTestId('player-1').props.accessibilityLabel as string;
+  const was = life();
+  const lay = new Map(own().map((id) => { const a = StyleSheet.flatten(screen.getByTestId(`slot-${id}`).props.style); return [id, `${a.left}|${a.top}`]; }));
+  mockFits.length = 0;
+  log.deal = p.send(ME, { kind: 'answer', seat: ME, answer: (p.t.question as { all?: { preset: number[] }[]; preset: number[] }).all?.map((r) => r.preset) ?? [2, 0] } as unknown as RulesAction);
+  expect(screen.getByTestId('combat-lane')).toBeTruthy();
+  expect(life()).toBe(was);
+  expect(screen.queryAllByTestId('blow-line')).toHaveLength(0);
+  const wait = (ms: number) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
+  mockDrawn.cards = 0;
+  await wait(COMBAT_TIMES.blowIn + 40);
+  // (Two fights and one hit on the player.)
+  expect(screen.queryAllByTestId('blow-line')).toHaveLength(3);
+  expect(life()).toBe(was);
+  expect(screen.queryByTestId(`lane-fell-${mineA}`)).toBeNull();
+  await wait(COMBAT_TIMES.blow);
+  expect(screen.getByTestId(`lane-fell-${mineA}`)).toBeTruthy();
+  expect(at(mineA).opacity).toBeCloseTo(0.42);
+  expect(at(mineB).opacity).toBe(1);
+  expect(life()).not.toBe(was);
+  expect(screen.getByTestId('lane-says')).toHaveTextContent(/→ 38.*You lose Beast 0/);
+  log.blow = mockDrawn.cards;
+  expect(log.blow).toBe(0);
+  // Your half does not move for the dead before the close (its camera followed them, 667 high: 31 points up under the line).
+  expect(mockFits).toHaveLength(0);
+  expect(screen.queryByTestId('combat-panel')).toBeNull();
+  mockDrawn.cards = 0;
+  // What a phone may put on the screen: every commit, not only the last of a turn of the clock. His survivor, that
+  // attacked and lies tapped: in the lane or in its row at each of them, never in neither, and never in its row while it walks.
+  const hook = (globalThis as unknown as { __REACT_DEVTOOLS_GLOBAL_HOOK__: { onCommitFiberRoot: (...a: unknown[]) => void } }).__REACT_DEVTOOLS_GLOBAL_HOOK__, was0 = hook.onCommitFiberRoot;
+  const seenAt: string[] = [];
+  hook.onCommitFiberRoot = (...a) => {
+    was0(...a);
+    const row = StyleSheet.flatten(screen.getByTestId(`slot-${mineB}`, { includeHiddenElements: true }).props.style).opacity !== 0;
+    const now = `${row ? 'row' : ''}${screen.queryByTestId(`stage-card-${mineB}`, { includeHiddenElements: true }) ? '+lane' : ''}`;
+    if (seenAt[seenAt.length - 1] !== now) seenAt.push(now);
+  };
+  await wait(COMBAT_TIMES.hold + 40);
+  // It walks, and turns on the way.
+  expect(p.shown.cards[mineB].tapped).toBe(true);
+  expect(StyleSheet.flatten(within(screen.getByTestId(`stage-card-${mineB}`, { includeHiddenElements: true })).getByTestId('turn', { includeHiddenElements: true }).props.style).transform).toEqual([{ rotate: '90deg' }]);
+  expect(seenAt.filter((x) => x !== '+lane')).toEqual([]);
+  expect(screen.queryByTestId('step-track')).toBeNull();
+  // Nor while it closes: your cards lie where they lay, only the dead have left. Then the rows are made anew, once.
+  expect(mockFits).toHaveLength(0);
+  const lie = () => new Map(own().map((id) => [id, StyleSheet.flatten(screen.getByTestId(`slot-${id}`).props.style)] as const).map(([id, a]) => [id, `${a.left}|${a.top}`]));
+  for (const [id, at] of lie()) expect([id, at]).toEqual([id, lay.get(id)]);
+  await wait(COMBAT_TIMES.close.edge + 80);
+  hook.onCommitFiberRoot = was0;
+  // (Both for a moment as it arrives would do too, at the same place: never neither.)
+  expect(seenAt.filter((x) => x !== 'row+lane')).toEqual(['+lane', 'row']);
+  expect(screen.queryByTestId('combat-lane')).toBeNull();
+  log.closed = mockDrawn.cards;
+  expect(mockFits.length).toBeGreaterThan(0);
+  // (Those that changed: tapped, hurt, gone. Once, at the close.)
+  expect(log.closed).toBeLessThanOrEqual(8);
+  expect(log.note).toBe(0);
+  expect(log.blocks).toBeLessThanOrEqual(2);
+  // eslint-disable-next-line no-console
+  console.log('LANE BLOCKED REDRAWS', JSON.stringify(log));
 });
