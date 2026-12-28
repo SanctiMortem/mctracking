@@ -1,5 +1,6 @@
 /**
- * When a drag on a card must not move it (Gabo, 2026-12-27, docs/design/combat): for the players of a combat (who
+ * When a drag on a card must not move it. A game starts locked, and the padlock on the gold line's handle opens it for this
+ * game (Gabo, 2026-12-28; padlock.ts, only where there is that handle). And whatever it says (Gabo, 2026-12-27, docs/design/combat): for the players of a combat (who
  * attacks and whoever is attacked) from the choice of attackers until the combat ends, and while a question asks
  * this phone to pick cards on the board. Then a touch on a card is a pick or a read, and a finger that slips never
  * rearranges the battlefield for everybody. Nothing else is taken away: the view still moves, a card still opens,
