@@ -6,7 +6,7 @@
  * The handle's gesture is a plain pan with a distance, like every other on this table: never `manualActivation`
  * (DragLayer.tsx: it left every button in the app dead on iOS).
  */
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { type ComposedGesture, Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -123,7 +123,7 @@ export function SplitPanes({ axis, size, share, theirs, mine, cameras, onHold, o
   const mineStyle = useAnimatedStyle(() => (across ? { right: pos.value, top: 0 } : { right: 0, top: pos.value + gap }), [across, gap]);
   const laneStyle = useAnimatedStyle(() => ({ top: pos.value }));
   const lineStyle = useAnimatedStyle(() => (across ? { right: pos.value - 1, top: 0 } : { right: 0, top: pos.value + gap - 1 }), [across, gap]);
-  const step = (d: number) => span > 0 && onHold(clampLine((share + d) * span, span) / span);
+  const step = useCallback((d: number) => { if (span > 0) onHold(clampLine((share + d) * span, span) / span); }, [share, span, onHold]);
   return (
     <View style={StyleSheet.absoluteFill} testID="split-table">
       <Animated.View style={[styles.pane, across ? styles.theirsX : styles.theirsY, theirStyle]} testID="pane-theirs">{theirs}</Animated.View>
@@ -137,8 +137,11 @@ export function SplitPanes({ axis, size, share, theirs, mine, cameras, onHold, o
   );
 }
 
-/** The handle on the gold line: its padlock closed or open. The only thing drawn when it turns. */
-function Handle({ gesture, across, open, held, fixed, lock, share, onAuto, onTurn: turn, step }: { gesture: ComposedGesture; across: boolean; open: boolean; held: boolean; fixed: string | null; lock?: BoardLock; share: number; onAuto: () => void; onTurn: () => void; step: (d: number) => void }) {
+/**
+ * The handle on the gold line: its padlock closed or open. The only thing drawn when it turns; and not drawn when anything
+ * else on the table is (a card selected, a land played), so every prop here stays the same object until it means another thing.
+ */
+const Handle = memo(function Handle({ gesture, across, open, held, fixed, lock, share, onAuto, onTurn: turn, step }: { gesture: ComposedGesture; across: boolean; open: boolean; held: boolean; fixed: string | null; lock?: BoardLock; share: number; onAuto: () => void; onTurn: () => void; step: (d: number) => void }) {
   const styles = useThemedStyles(createStyles);
   const shut = useLocked(lock), locked = held || !!shut;
   return (
@@ -166,7 +169,7 @@ function Handle({ gesture, across, open, held, fixed, lock, share, onAuto, onTur
       </View>
     </GestureDetector>
   );
-}
+});
 
 const createStyles = tableStyles((T) => ({
   pane: { position: 'absolute' as const, overflow: 'hidden' as const },
