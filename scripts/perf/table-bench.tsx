@@ -8,15 +8,12 @@
  *
  * This is not a phone. Compare two versions of the code on the same computer, one right after the other.
  */
-import { spawn } from 'node:child_process';
-import fs from 'node:fs';
 import inspector from 'node:inspector';
-import os from 'node:os';
-import path from 'node:path';
+
+import { runBundled } from './bundled';
 
 const args = process.argv.slice(2);
 const opt = (k: string) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : undefined; };
-const root = path.join(__dirname, '..', '..');
 
 async function measure(): Promise<void> {
   const { createElement } = await import('react');
@@ -111,23 +108,4 @@ function report(profs: inspector.Profiler.Profile[]) {
   console.log(`   with what they call:\n${top(incl, 70)}\n   alone:\n${top(self, 25)}`);
 }
 
-if (process.env.BUNDLED) void measure();
-else {
-  const out = path.join(os.tmpdir(), `table-bench-${process.pid}.cjs`);
-  const standIn = path.join(__dirname, 'standIns.tsx');
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { build } = require('esbuild') as typeof import('esbuild');
-  void build({
-    entryPoints: [__filename], outfile: out, bundle: true, platform: 'node', format: 'cjs', target: 'node20', logLevel: 'error', jsx: 'automatic', alias: { '@': root },
-    define: { 'process.env.BUNDLED': '"1"', 'process.env.NODE_ENV': '"production"', __DEV__: 'false' }, external: ['esbuild'], keepNames: false,
-    plugins: [{ name: 'stand-ins', setup(b) {
-      const NATIVE = /^(react-native|react-native-(reanimated|gesture-handler|safe-area-context|svg)|@expo\/vector-icons|expo-[a-z-]+|@clerk\/clerk-expo)$/;
-      b.onResolve({ filter: NATIVE }, (a) => ({ path: a.path, namespace: 'stand-in' }));
-      // (A default import is the animated or svg namespace.)
-      b.onLoad({ filter: /.*/, namespace: 'stand-in' }, (a) => ({ resolveDir: __dirname, loader: 'js', contents: `export * from ${JSON.stringify(standIn)}; import * as All from ${JSON.stringify(standIn)}; export default ${a.path === 'react-native-svg' ? 'All.Svg' : a.path === 'react-native-reanimated' ? 'All.Animated' : '{}'};` }));
-    } }],
-  }).then(() => {
-    const node = [...(args.includes('--jitless') ? ['--jitless'] : []), out, ...args.filter((x) => x !== '--jitless')];
-    spawn(process.execPath, node, { stdio: 'inherit', env: { ...process.env, NODE_ENV: 'production' } }).on('exit', (c) => { if (!args.includes('--keep')) fs.rmSync(out, { force: true }); else console.log(out); process.exit(c ?? 1); });
-  });
-}
+runBundled(__filename, measure);
