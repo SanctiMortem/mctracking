@@ -168,6 +168,18 @@ export const MOMENTS: Record<string, () => CombatGame> = {
   r: () => { const g = new CombatGame(1).anaAttacks(); for (let i = 0; i < 12 && !(g.t.step === 'declare_attackers' && g.snap.stack.priority === 0); i++) { const p = g.snap.stack.priority; if (g.snap.pending || p === null || p === 0) break; g.act(p, { kind: 'pass', seat: p }); } return g; },
   // (Gabo's own main phase, nobody attacking: a drag moves a card.)
   m: () => new CombatGame(0),
+  /** Gabo's Courser at Ana, blocked by her Hill Giant (both die), and Serra Angel at Beto, unblocked: his to pass, damage next. */
+  k: () => {
+    const g = new CombatGame(0);
+    g.act(0, { kind: 'advance', seat: 0, until: 'declare_blockers', attackers: [{ iid: g.field(0, 'Centaur Courser')[0], defender: 1 }, { iid: g.field(0, 'Serra Angel')[0], defender: 2 }] } as RulesAction);
+    g.until(() => g.t.turn === 5 && g.asked(1) && g.question?.kind === 'choose_objects');
+    g.anaBlocksBy([['Hill Giant', 'Centaur Courser']]);
+    return g.until(() => !g.snap.pending);
+  },
+  /** Ana is choosing attackers. */
+  w: () => { const g = new CombatGame(1); g.act(1, { kind: 'advance', seat: 1, until: 'declare_attackers' }); return g.until(() => g.asked(1)); },
+  /** Ana has attacked Beto alone: Gabo only watches. */
+  v: () => { const g = new CombatGame(1); g.act(1, { kind: 'advance', seat: 1, until: 'declare_attackers', attackers: [g.field(1, 'Colossal Dreadmaw')[0], g.field(1, 'Wind Drake')[0]].map((iid) => ({ iid, defender: 2 })) } as RulesAction); return g; },
   /** For the large card view: his own main phase, Austere Command in hand, Ana's Vampire Nighthawk face down. */
   g: () => new CombatGame(0, false, true),
 };

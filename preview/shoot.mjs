@@ -5,6 +5,7 @@
  * Waits until the machine is calm (1-minute load under 20; --now skips), parks app/api/_middleware.ts, starts Expo web on a
  * free port, takes the pictures into preview/shots/<tag>/, then stops everything and puts the file back, also on failure.
  */
+import { CLOCK, lane } from './lane.mjs';
 import { spawn, execSync } from 'node:child_process'; import fs from 'node:fs'; import net from 'node:net'; import os from 'node:os'; import path from 'node:path';
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const args = process.argv.slice(2);
@@ -76,6 +77,7 @@ await send('Runtime.enable'); await send('Page.enable');
 const bare = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>preview</title><style>html,body{height:100%}body{margin:0;overflow:hidden}#root{display:flex;height:100%;flex:1}</style></head><body><div id="root"></div><script src="${src}" defer></script></body></html>`;
 onEvent = (m) => { if (m.method === 'Fetch.requestPaused') void send('Fetch.fulfillRequest', { requestId: m.params.requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'text/html; charset=utf-8' }], body: Buffer.from(bare).toString('base64') }); };
 await send('Fetch.enable', { patterns: [{ urlPattern: `${base}/auth*`, resourceType: 'Document' }] });
+if (only.includes('lane')) await send('Page.addScriptToEvaluateOnNewDocument', { source: CLOCK });
 await send('Page.addScriptToEvaluateOnNewDocument', { source: `(()=>{const add=()=>{const s=document.createElement('style');s.textContent='#error-toast,#error-overlay{display:none!important}';document.documentElement.appendChild(s)};document.documentElement?add():document.addEventListener('DOMContentLoaded',add)})()` });
 
 const taken = []; const MEASURE = fs.readFileSync(path.join(root, 'preview/measure.js'), 'utf8');
@@ -292,6 +294,8 @@ for (const spec of sizes) {
     }
     await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: false });
   }
+  // (`--only lane [--scenes 1,2]`: the new combat lane's motion and words, lane.mjs.)
+  if (only.includes('lane')) { const scenes = opt('scenes', '1,2,3,4,5').split(','); await lane({ size, width, height, open, ev, send, say, press, button, tap, out, sleep, taken, profile, want: (n) => scenes.includes(n) }); }
   // (`--only big`: the card read large from the panel's picture, from the stack, and a face-down one of Ana's.)
   if (only.includes('big')) {
     const png = async (name, clip) => { const f = path.join(out, `${size}-${name}.png`); fs.writeFileSync(f, Buffer.from((await send('Page.captureScreenshot', { format: 'png', ...(clip ? { clip } : {}) })).data, 'base64')); taken.push(f); };
