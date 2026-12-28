@@ -114,6 +114,9 @@ it('your turn: a place per opponent; lift two, send them at one; one comes home;
   log.all = mockDrawn.cards;
   expect(screen.getByTestId('pick-buttons')).toHaveTextContent(/Attack with 14/);
   expect(screen.queryByTestId('lane-all-p1')).toBeNull();
+  // (All of them: the 14 get their mark in the row, and 12 more come to stand in the lane.)
+  expect(log.send).toBeLessThanOrEqual(4);
+  expect(log.all).toBeLessThanOrEqual(26);
   // eslint-disable-next-line no-console
   console.log('LANE ATTACK REDRAWS', JSON.stringify(log));
 });

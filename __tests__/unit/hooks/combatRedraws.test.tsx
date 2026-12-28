@@ -95,18 +95,20 @@ it('a combat of yours: the start and the end draw your own cards once; a blocker
   const mine = p.shown.players[0].zones.battlefield.filter((id) => /Beast/.test(p.shown.defs[p.shown.cards[id].defId]?.name ?? ''));
   const theirs = (p.shown.rules as unknown as RulesSnapshot).overlay.combat!.attackers.map((a) => a.iid);
   // 48 cards lie on the table (three players, 14 creatures and two piles of lands each).
-  const OWN = 16, ATTACKERS = 2;
-  // The attack: the two attackers change (tapped, marked), and this phone's own cards stop answering a drag.
-  expect(log.attack).toBe(OWN + ATTACKERS);
+  // The attack: the two attackers change (tapped, marked) and stand in the lane; your own cards stop answering a drag
+  // and get their gold ring ("a tap picks this now") without being drawn.
+  expect(log.attack).toBeLessThanOrEqual(4);
   expect(mockDrags[mine[0]]).toBe(false);
-  // Picking: the gold ring ("a tap picks this now") moves between this phone's creatures and the attackers, so those
-  // are drawn again: its own 14 creatures and the attackers at most, never the lands, never another player's cards.
+  const rings = () => screen.queryAllByTestId('card-ring').length;
+  expect(rings()).toBe(14);
+  // Picking: the ring moves to the attackers and back; drawn is the creature picked, its attacker, and the one before.
   log.pick1 = p.tap(mine[0]);
+  expect(rings()).toBe(2);
   log.pickAttacker = p.tap(theirs[0]);
+  expect(rings()).toBe(13);
   log.pick2 = p.tap(mine[1]);
   log.pickAttacker2 = p.tap(theirs[1]);
-  // (Over the budget of 3 in docs/PERFORMANCE.md: the ring is switched on every card.)
-  for (const k of ['pick1', 'pickAttacker', 'pick2', 'pickAttacker2']) expect(log[k]).toBeLessThanOrEqual(14 + ATTACKERS + 2);
+  for (const k of ['pick1', 'pickAttacker', 'pick2', 'pickAttacker2']) expect([k, log[k] <= 3]).toEqual([k, true]);
   // The blocks go in, and the combat is played out: nothing on the way draws the whole table.
   const ids = (seatIds: string[]) => seatIds; // (table ids: the gate turns them into each seat's own)
   const blockers = p.t.t.players[ME].zones.battlefield.filter((id) => /Beast/.test(p.t.t.defs[p.t.t.cards[id].defId].name)).slice(0, 2);

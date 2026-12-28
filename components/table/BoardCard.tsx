@@ -221,10 +221,16 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, shar
       {doors && !faceDown && layoutOf(def) === 'room' ? <RoomDoors halves={halvesOf(def)!} chosen={card?.chosen} width={width} radius={radius} tappable={!!large} /> : null}
       {combat ? <CombatBadge combat={combat} badge={k} width={width} radius={radius} name={face.name} /> : null}
       {hit && calm ? <HitFloat key={hit.key} n={hit.n} size={Math.max(12, Math.min(22, width * 0.28))} /> : null}
-      {selected && <View style={[styles.selected, { borderRadius: radius }]} />}
+      {selected && <CardRing width={width} />}
     </View>
   );
 }, drawnAlike);
+
+/** The gold frame of a card that is looked at, or that a tap would pick. */
+export function CardRing({ width }: { width: number }) {
+  const styles = useThemedStyles(createStyles);
+  return <View style={[styles.selected, { borderRadius: width * 0.05 }]} testID="card-ring" />;
+}
 
 /**
  * A Room's locked doors (709.5), each half covered by a shade and a big red lock. The card picture has

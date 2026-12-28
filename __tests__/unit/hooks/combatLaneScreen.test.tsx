@@ -119,6 +119,7 @@ it('attacked: the lane shows what comes at you, a block picked stands under its 
     if (q) p.send(q.seat, { kind: 'answer', seat: q.seat, answer: q.kind === 'combat' ? [] : 0 } as RulesAction); else p.send(snap().stack.priority!, { kind: 'pass', seat: snap().stack.priority! });
   }
   expect(screen.queryByTestId('combat-lane')).toBeNull();
+  expect(Math.max(log.pick, log.laneTap)).toBeLessThanOrEqual(3);
   // eslint-disable-next-line no-console
   console.log('LANE REDRAWS', JSON.stringify(log));
 });

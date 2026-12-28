@@ -4,7 +4,7 @@
  * 'classic' — the red frames and badges from before. The combat table (CombatPanel) is the lasting record
  * in both. Hits come from the engine's dealt lines: only damage dealt while this table is open floats, once.
  */
-import { createContext, memo, type ReactNode, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { createContext, memo, useContext, useEffect, useRef, useState } from 'react';
 import { Animated, Text } from 'react-native';
 
 import type { TableState } from '@/game';
@@ -14,6 +14,7 @@ import { GOLDFISH } from '@/rules/state/overlay';
 import { getCombatDamageDisplay, type CombatDamageDisplay } from '@/services/labs/combatDisplay';
 
 import { tableStyles } from './Sheet';
+import { createTold } from './told';
 
 export const CombatLook = createContext<CombatDamageDisplay>('calm');
 export const useCombatLook = () => useContext(CombatLook);
@@ -31,34 +32,12 @@ export function useCombatLookSetting(): CombatDamageDisplay {
 
 /** What was just hit: a card's iid or `seat:N` → the damage and a key unique to that hit. */
 export type Hits = Map<string, { n: number; key: string }>;
-/** The hits of now, and who asked to be told: a card hears of its own only, not of every "−3" on the table. */
-interface HitBoard { now: Hits; tell: Set<() => void>; listen: (f: () => void) => () => void }
-function hitBoard(now: Hits): HitBoard {
-  const tell = new Set<() => void>();
-  return { now, tell, listen: (f) => { tell.add(f); return () => { tell.delete(f); }; } };
-}
-const HitBoards = createContext<HitBoard>(hitBoard(new Map()));
-function HitsProvider({ value, children }: { value: Hits; children: ReactNode }) {
-  const [board] = useState(() => hitBoard(value));
-  // (Before the screen shows this draw: a number comes up, and goes, together with what else changed.)
-  useLayoutEffect(() => {
-    if (board.now === value) return;
-    board.now = value;
-    for (const f of [...board.tell]) f();
-  }, [board, value]);
-  return <HitBoards.Provider value={board}>{children}</HitBoards.Provider>;
-}
-export const DamageHits = { Provider: HitsProvider };
+/** The hits of now: a card hears of its own only, not of every "−3" on the table. */
+export const DamageHits = createTold<Hits>(new Map());
 /** What just hit this card or `seat:N`; drawn again only when that changes. */
-export function useHit(id: string): { n: number; key: string } | null {
-  const board = useContext(HitBoards);
-  return useSyncExternalStore(board.listen, () => board.now.get(id) ?? null);
-}
+export const useHit = (id: string): { n: number; key: string } | null => DamageHits.useTold((hits) => hits.get(id) ?? null);
 /** Every hit of now (the players' row). */
-export function useHits(): Hits {
-  const board = useContext(HitBoards);
-  return useSyncExternalStore(board.listen, () => board.now);
-}
+export const useHits = (): Hits => DamageHits.useTold((hits) => hits);
 
 /** The hits in dealt lines past the first `from` (pure). */
 export function hitsOf(state: TableState, from: number): { hits: Hits; count: number } {
