@@ -19,7 +19,7 @@ jest.mock('react-native-reanimated', () => {
   const { useRef } = require('react');
   return { __esModule: true, default: { View }, runOnJS: (f: unknown) => f, cancelAnimation: () => {}, withDecay: () => 0, useAnimatedStyle: (f: () => unknown) => f(), useSharedValue: (v: unknown) => useRef({ value: v }).current };
 });
-jest.mock('@/components/table/TableCamera', () => ({ FINGERS_FRESH_MS: 0, useCameraFingers: () => null, useCameraGestures: () => [] }));
+jest.mock('@/components/table/TableCamera', () => ({ FINGERS_FRESH_MS: 0, useCameraFingers: () => null, useCameraGestures: () => [], useCameraMoves: () => [] }));
 jest.mock('@/components/table/BoardCard', () => ({ BoardCard: () => null, CARD_RATIO: 1.4 }));
 jest.mock('@/components/table/outside', () => ({ useMark: () => () => {} }));
 jest.mock('@/components/table/touchWatch', () => ({ noteCardTouch: () => {} }));
