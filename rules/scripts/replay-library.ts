@@ -174,8 +174,6 @@ function again(g: Game, cards: Cards, of: BehaviourOf): { game: Game; by: 'actio
   const at = unhurried(() => {
     for (const [i, e] of g.entries.entries()) {
       let events = e.ev;
-      // (An answer to a question that isn't asked any more: left out, and the game goes on.)
-      if (e.k === 'do' && e.a!.kind === 'answer' && !snapshotOf(t)?.pending && !snapshotOf(t)?.stuck) continue;
       if (e.k === 'do') {
         const r = rulesStep(t, e.a!, of, rngOf(e.seed ?? 0));
         if (r.error || snapshotOf(t)?.stuck) return i;

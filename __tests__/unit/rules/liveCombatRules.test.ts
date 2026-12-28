@@ -177,10 +177,9 @@ describe('whom to attack (508.1b)', () => {
 });
 
 /** Gabo attacks with `attackers`; Ana blocks: [blocker, attacker] names, in order. */
-function fight(g: LiveTable, attackers: string[], blocks: [string, string][], /** Gabo holds his priority once the blocks are made. */ hold = false) {
+function fight(g: LiveTable, attackers: string[], blocks: [string, string][]) {
   toQuestion(g);
   answer(g, attackers.flatMap((n) => g.field(n)));
-  if (hold) g.act({ kind: 'hold', seat: 0, on: true });
   if (!blocks.length) { if (g.question?.seat === 1) answer(g, []); return; }
   answer(g, blocks.map(([b]) => g.field(b, 1)[0]));
   for (const [, a] of blocks) {
@@ -305,8 +304,7 @@ describe('combat damage (510)', () => {
 
   it('an attacker removed from combat deals and receives no damage (506.4)', () => {
     const g = table(['Ogre', 'Wolf'], ['Squire']).act({ kind: 'start' });
-    fight(g, ['Ogre', 'Wolf'], [['Squire', 'Ogre']], true);
-    expect(g.t.step).toBe('declare_blockers');
+    fight(g, ['Ogre', 'Wolf'], [['Squire', 'Ogre']]);
     const ogre = g.field('Ogre')[0];
     g.act({ kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: [ogre], to: 'hand' }] });
     finish(g);

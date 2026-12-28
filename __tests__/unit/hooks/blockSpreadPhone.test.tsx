@@ -34,8 +34,6 @@ function attacked(theirs: string[], o: { elves?: number; elf?: CardBehaviour; go
   if (o.goblins) token(g, 1, 'Goblin', o.goblins);
   g.act({ kind: 'start' }).act({ kind: 'advance', seat: 0, until: 'next_turn' });
   for (let i = 0; i < 40 && !(g.t.activeSeat === 1 && g.snap.pending); i++) { const q = g.snap.pending; if (q) g.act({ kind: 'answer', seat: q.seat, answer: [] }); else g.act({ kind: 'pass', seat: g.snap.stack.priority! }); }
-  // (Ana holds: the blocks stand on the table for the test to read before damage.)
-  g.act({ kind: 'hold', seat: 1, on: true, mode: 'all' });
   g.act({ kind: 'answer', seat: 1, answer: [...theirs, ...(o.goblins ? ['Goblin'] : [])].flatMap((n) => g.field(n, 1)) });
   for (let i = 0; i < 10 && !g.snap.pending; i++) g.act({ kind: 'pass', seat: g.snap.stack.priority! });
   return g;

@@ -485,6 +485,6 @@ export function defaultAnswer(q: Question, /** Where a die roll nobody makes com
     case 'roll': return 1 + Math.floor(rng() * q.sides);
     case 'choose_modes': return plainModes(q, q.min);
     case 'order_items': return q.items.map((i) => i.id);
-    case 'divide': return q.all ? q.all.map((x) => x.preset) : q.preset;
+    case 'divide': return q.preset;
   }
 }
