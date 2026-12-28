@@ -1,4 +1,4 @@
-import { createContext, createElement, type ReactNode, useEffect, useState, useSyncExternalStore } from 'react';
+import { createContext, useEffect, useState, useSyncExternalStore } from 'react';
 
 import { type FingerFlag, useFingerFlag } from './fingerFlag';
 
@@ -27,4 +27,3 @@ export const useLocked = (lock: BoardLock | undefined): boolean | null => useSyn
 
 /** For the cards of your battlefield. */
 export const BoardHeld = createContext<FingerFlag | null>(null);
-export const HeldBoard = ({ lock, children }: { lock: BoardLock; children: ReactNode }) => createElement(BoardHeld.Provider, { value: lock.held }, children);
