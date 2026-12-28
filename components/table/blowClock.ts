@@ -14,6 +14,10 @@ export interface BlowNow { blow: Blow; model: StageModel; /** The beat whose lin
 
 let now: BlowNow | null = null;
 const tell = new Set<() => void>();
+/** A tap is heard this long after the finger lifts, at the latest: only then may anything move under it. */
+const LIFTED_MS = 60;
+/** A finger nobody saw lift holds nothing longer than this. */
+const HELD_MOST_MS = 3000;
 const listen = (f: () => void) => { tell.add(f); return () => { tell.delete(f); }; };
 const set = (n: BlowNow | null) => { if (now === n) return; now = n; for (const f of [...tell]) f(); };
 export const useBlowNow = (): BlowNow | null => useSyncExternalStore(listen, () => now);
@@ -36,7 +40,7 @@ export function blowTimes(b: Pick<Blow, 'beats' | 'late'>): { at: number; beat: 
  * `open`: the lane is on screen. `modelOf`: the fight as it stood, on the table as it was drawn. `holding` comes in the
  * very drawing the damage arrives with, so the lane never blinks.
  */
-export function useBlow(state: TableState, open: boolean, modelOf: (b: Blow) => StageModel | null): { holding: boolean; end: () => void; /** What it said last, until the lane has closed. */ said: Blow | null } {
+export function useBlow(state: TableState, open: boolean, modelOf: (b: Blow) => StageModel | null): { holding: boolean; end: () => void; /** A finger came down, or the last one lifted. It ends the moment as it lifts: your cards never change places under a touch. */ finger: (down: boolean) => void; /** What it said last, until the lane has closed. */ said: Blow | null } {
   const [kept, setKept] = useState<{ state: TableState; open: boolean; blow: Blow | null; model: StageModel | null; said: Blow | null }>({ state, open, blow: null, model: null, said: null });
   let at = kept;
   if (kept.state !== state || kept.open !== open) {
@@ -49,19 +53,33 @@ export function useBlow(state: TableState, open: boolean, modelOf: (b: Blow) => 
   }
   const { blow, model, said } = at;
   const end = useCallback(() => setKept((k) => (k.blow ? { ...k, blow: null, model: null, said: k.blow } : k)), []);
+  // What waits for the finger to lift.
+  const wait = useRef<{ down: boolean; todo: (() => void)[]; timer: ReturnType<typeof setTimeout> | null }>({ down: false, todo: [], timer: null }).current;
+  const soon = useCallback((ms: number) => {
+    if (wait.timer) clearTimeout(wait.timer);
+    wait.timer = setTimeout(() => { wait.timer = null; for (const f of wait.todo.splice(0)) f(); }, ms);
+  }, [wait]);
+  const free = useCallback((f: () => void) => { if (!wait.down) f(); else { wait.todo.push(f); if (!wait.timer) soon(HELD_MOST_MS); } }, [wait, soon]);
+  const holding = useRef(false);
+  holding.current = !!blow;
+  const finger = useCallback((down: boolean) => {
+    wait.down = down;
+    if (down) { if (holding.current) { wait.todo.push(end); if (!wait.timer) soon(HELD_MOST_MS); } } else if (wait.todo.length) soon(LIFTED_MS);
+  }, [wait, soon, end]);
+  useEffect(() => () => { if (wait.timer) clearTimeout(wait.timer); }, [wait]);
   useLayoutEffect(() => { set(blow && model ? { blow, model, beat: -1, landed: -1 } : null); }, [blow, model]);
   useEffect(() => {
     if (!blow || !model) return;
-    const timers = blowTimes(blow).map((s) => setTimeout(() => (s.beat === blow.beats.length ? end() : set({ blow, model, beat: s.beat, landed: s.landed })), s.at));
+    const timers = blowTimes(blow).map((s) => setTimeout(() => (s.beat === blow.beats.length ? free(end) : set({ blow, model, beat: s.beat, landed: s.landed })), s.at));
     return () => timers.forEach(clearTimeout);
-  }, [blow, model, end]);
+  }, [blow, model, end, free]);
   useEffect(() => {
     if (blow || !said) return;
-    const t = setTimeout(() => setKept((k) => (k.said === said ? { ...k, said: null } : k)), COMBAT_TIMES.close.edge);
+    const t = setTimeout(() => free(() => setKept((k) => (k.said === said ? { ...k, said: null } : k))), COMBAT_TIMES.close.edge);
     return () => clearTimeout(t);
-  }, [blow, said]);
+  }, [blow, said, free]);
   useEffect(() => () => set(null), []);
-  return { holding: !!blow, end, said: blow ?? said };
+  return { holding: !!blow, end, finger, said: blow ?? said };
 }
 
 /** What stands still while `on`: it goes on being what it was, and nothing inside is drawn. (No component of its own: it would be drawn with everything.) */

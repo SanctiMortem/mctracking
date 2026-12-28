@@ -77,10 +77,11 @@ it('the approved times: the pause, the beat, the hold', () => {
 describe('on the screen', () => {
   const { before, now } = fight(['Oak', 'Elm'], ['Ash', 'Wall'], { Ash: 'Oak' });
   let ended = () => {}, tables = 0;
+  let touch: (down: boolean) => void = () => {};
   const Board = ({ state }: { state: TableState }) => { tables++; return <Text testID="board">{state.players[1].zones.battlefield.length + state.players[0].zones.battlefield.length}</Text>; };
   function Phone({ state, open }: { state: TableState; open: boolean }) {
     const b = useBlow(state, open, () => ({ cards: new Map() }) as unknown as StageModel);
-    ended = b.end;
+    ended = b.end; touch = b.finger;
     const still = useStill(b.holding);
     return <>{still(<Board state={state} />)}<HeldLives on={b.holding} state={state} draw={(s) => <Text testID="life">{s.players[1].life}</Text>} /><Beat /></>;
   }
@@ -103,6 +104,28 @@ describe('on the screen', () => {
     wait(T.hold);
     expect([says('board'), says('beat')]).toEqual([(cards as number) - 1, '-']);
     expect(tables).toBe(2);
+  });
+
+  it('a finger ends it as it lifts: until then nothing on the table changes, not even when its time is up', () => {
+    const s = render(<Phone state={before} open />), cards = says('board') as number;
+    s.rerender(<Phone state={now} open={false} />);
+    wait(T.grow.edge + T.blowIn);
+    act(() => touch(true));
+    wait(T.blow + T.hold + 100);
+    expect(says('board')).toBe(cards);
+    act(() => touch(false));
+    // (The tap itself is heard first, on the card it was on.)
+    expect(says('board')).toBe(cards);
+    wait(80);
+    expect([says('board'), says('beat')]).toEqual([cards - 1, '-']);
+  });
+
+  it('a finger nobody saw lift holds it for three seconds at most', () => {
+    const s = render(<Phone state={before} open />), cards = says('board') as number;
+    s.rerender(<Phone state={now} open={false} />);
+    act(() => touch(true));
+    wait(3100);
+    expect(says('board')).toBe(cards - 1);
   });
 
   it('a tap ends it at once', () => {

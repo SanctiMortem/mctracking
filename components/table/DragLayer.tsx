@@ -33,7 +33,7 @@ import type { CardDef, CardInstance } from '@/game';
 import { BoardHeld } from './padlock';
 import { BoardCard, CARD_RATIO } from './BoardCard';
 import { DraggedCard } from './dragged';
-import { FINGERS_FRESH_MS, useCameraFingers, useCameraGestures } from './TableCamera';
+import { FINGERS_FRESH_MS, useCameraFingers, useCameraGestures, useCameraMoves } from './TableCamera';
 import { clampScroll, HAND_DOWN_PX, HAND_SLOP_PX, handStart, HOLD_MOVE_PX, MOVE_PX, SLIP_PX } from './dragIntent';
 import { CARRY_LIFT, CARRY_SCALE } from './combatTimes';
 import { useMark } from './outside';
@@ -330,9 +330,13 @@ export const DraggableCard = memo(function DraggableCard({
   const { dragX, dragY, draggingId, aimingLine, lifted, begin, end, cancel } = useDrag();
   const boardHeld = useContext(BoardHeld);
   const held = lockable && draggable ? boardHeld : null;
+  // Any card on the boards: its hold waits for the finger to lift while the board is locked. (Not one a line is drawn from.)
+  const quiet = lockable && !aim ? boardHeld : null;
+  const later = useSharedValue(false);
   const onCard = useMark('card');
   // On the table, touching a card is about the card, not moving the table.
   const cameraGestures = useCameraGestures();
+  const cameraMoves = useCameraMoves();
   // Every finger on the table, as its pinch counts them (a second finger may land off this card).
   const tableFingers = useCameraFingers();
   // Where and when the first finger came down (for dragIntent).
@@ -380,17 +384,25 @@ export const DraggableCard = memo(function DraggableCard({
         if (otherFingers() > 1) m.fail();
       })
       .onStart(() => {
+        // The board is locked: a thumb rests before it moves the view, so the hold counts only once it lifts without moving.
+        later.value = !!quiet?.value;
+        if (later.value) return;
+        if (tableFingers) tableFingers.stay.value = true;
         if (onLongPress) runOnJS(onLongPress)(iid);
+      })
+      .onEnd((_e, success) => {
+        if (success && later.value && onLongPress) runOnJS(onLongPress)(iid);
       });
     // The drag starts by its declared distances, never by `manualActivation`: on iOS the library puts a hidden
     // recognizer beside every manual gesture, and when that one is swapped or cancelled under a finger (any
     // redraw of the card does it in our version, 2.30.1; gesture-handler #4520, #2885) every button in the app
     // stops answering while drags still work (Gabo, 2026-12-24: "can't tap on Cast, or on hide hand").
-    const scroller = handScroll ?? null;
-    const pan = Gesture.Pan().enabled(draggable || aim || !!scroller);
-    if (scroller) pan.activeOffsetX([-HAND_SLOP_PX, HAND_SLOP_PX]).activeOffsetY(-HAND_SLOP_PX).failOffsetY(HAND_DOWN_PX);
-    else pan.minDistance(MOVE_PX);
-    pan
+    // One chain from Gesture.Pan() to the last callback: only that way are they made to run on the UI thread. Split in two
+    // statements they ran in JS, where a phone ignores `fail` and `end` (a browser doesn't): a locked card was dragged all
+    // the same (Gabo, 2026-12-28). gestureThread.test.ts watches every gesture of the app for it.
+    // (Its values one by one: `track` is a gesture, and can't go there.)
+    const scrolls = !!handScroll, offset = handScroll?.offset, max = handScroll?.max;
+    const pan = Gesture.Pan()
       .onTouchesDown((e, m) => {
         // The board is locked: this finger is the view's.
         if (held?.value) { if (e.numberOfTouches === 1) runOnJS(noteCardTouch)(); m.fail(); return; }
@@ -408,7 +420,7 @@ export const DraggableCard = memo(function DraggableCard({
         mode.value = MODE_NONE;
         movedAt.value = -1;
         // A finger on the hand stops it gliding, as a scroll view would.
-        if (scroller) cancelAnimation(scroller.offset);
+        if (offset) cancelAnimation(offset);
         const f = e.allTouches[0];
         downX.value = f.absoluteX;
         downY.value = f.absoluteY;
@@ -428,20 +440,21 @@ export const DraggableCard = memo(function DraggableCard({
           return;
         }
         // The open hand: how long the finger stayed still before it moved (a hold means a drag).
-        if (!scroller || movedAt.value >= 0) return;
+        if (!scrolls || movedAt.value >= 0) return;
         const f = e.allTouches[0];
         const dx = f.absoluteX - downX.value;
         const dy = f.absoluteY - downY.value;
         if (Math.sqrt(dx * dx + dy * dy) >= HOLD_MOVE_PX) movedAt.value = Date.now();
       })
       .onStart((e) => {
-        if (scroller) {
+        if (held?.value) return;
+        if (offset) {
           // Decided once; afterwards the finger only moves what it started moving.
           const stillMs = (movedAt.value < 0 ? Date.now() : movedAt.value) - downAt.value;
           const h = handStart({ stillMs, dx: e.absoluteX - downX.value, dy: e.absoluteY - downY.value });
           if (h === 'scroll' || !draggable) {
             mode.value = MODE_SCROLL;
-            scrollFrom.value = scroller.offset.value + e.translationX;
+            scrollFrom.value = offset.value + e.translationX;
             return;
           }
         }
@@ -454,8 +467,8 @@ export const DraggableCard = memo(function DraggableCard({
         else runOnJS(begin)(iid, width);
       })
       .onUpdate((e) => {
-        if (mode.value === MODE_SCROLL && scroller) {
-          scroller.offset.value = clampScroll(scrollFrom.value - e.translationX, scroller.max.value);
+        if (mode.value === MODE_SCROLL && offset && max) {
+          offset.value = clampScroll(scrollFrom.value - e.translationX, max.value);
           return;
         }
         if (cut.value || mode.value !== MODE_DRAG) return;
@@ -463,8 +476,8 @@ export const DraggableCard = memo(function DraggableCard({
         dragY.value = e.absoluteY;
       })
       .onEnd((e, success) => {
-        if (mode.value === MODE_SCROLL && scroller) {
-          scroller.offset.value = withDecay({ velocity: -e.velocityX, clamp: [0, Math.max(0, scroller.max.value)] });
+        if (mode.value === MODE_SCROLL && offset && max) {
+          offset.value = withDecay({ velocity: -e.velocityX, clamp: [0, Math.max(0, max.value)] });
           return;
         }
         // Only a drag that finished drops the card; one a second finger cut short snaps back (onFinalize).
@@ -474,13 +487,20 @@ export const DraggableCard = memo(function DraggableCard({
         if (!success && draggingId.value === iid) runOnJS(cancel)();
         mode.value = MODE_NONE;
       });
+    pan.enabled(draggable || aim || scrolls);
+    if (scrolls) pan.activeOffsetX([-HAND_SLOP_PX, HAND_SLOP_PX]).activeOffsetY(-HAND_SLOP_PX).failOffsetY(HAND_DOWN_PX);
+    else pan.minDistance(MOVE_PX);
     if (cameraGestures.length) {
-      for (const g of [pan, long, tap]) g.blocksExternalGesture(...cameraGestures);
+      for (const g of [pan, tap]) g.blocksExternalGesture(...cameraGestures);
+      // A hold that turns into a move is the view's while the board is locked, so the two may run together; when it isn't,
+      // the hold tells the view to stay (`stay`).
+      long.blocksExternalGesture(...cameraGestures.filter((g) => !cameraMoves.includes(g)));
+      if (cameraMoves.length) long.simultaneousWithExternalGesture(...cameraMoves);
     }
     // The hand's own track waits for the card: a swipe that starts on a card is the card's to decide.
-    if (scroller?.track) pan.blocksExternalGesture(scroller.track);
+    if (handScroll?.track) pan.blocksExternalGesture(handScroll.track);
     return Gesture.Race(pan, Gesture.Exclusive(long, tap));
-  }, [iid, width, draggable, held, aim, handScroll, onTap, onLongPress, dragX, dragY, draggingId, aimingLine, begin, end, cancel, cameraGestures, downX, downY, downAt, cut, tableFingers, mode, movedAt, scrollFrom]);
+  }, [iid, width, draggable, held, quiet, later, aim, handScroll, onTap, onLongPress, dragX, dragY, draggingId, aimingLine, begin, end, cancel, cameraGestures, cameraMoves, downX, downY, downAt, cut, tableFingers, mode, movedAt, scrollFrom]);
 
   // (A card being moved fades where it lay; one a line is drawn from stays as it is; one carried onto the lane is under the finger.)
   const style = useAnimatedStyle(() => ({ opacity: lifted.value === iid ? 0 : draggingId.value === iid && !(aim && !draggable) ? 0.3 : 1 }), [iid, aim, draggable]);

@@ -4039,6 +4039,7 @@
       "wouldBe": "You would be at {{life}}",
       "drawLine": "draw a line to block",
       "moreA11y": "{{n}} more. Show the whole table",
+      "drawYours": "Draw your blocks",
       "dragYours": "Drag your attackers",
       "xAttacks": "{{who}} attacks {{name}}",
       "notInIt": "You are not in this combat",
@@ -5024,6 +5025,7 @@
   },
   "updateBar": {
     "downloading": "Downloading update…",
+    "keepOpen": "Keep the app open: closing it starts the download again.",
     "ready": "Update ready",
     "restart": "Restart",
     "restarting": "Restarting…",
