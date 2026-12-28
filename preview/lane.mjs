@@ -67,7 +67,7 @@ export async function lane({ size, width, height, open, ev, send, say, press, bu
   if (want('1')) {
     await start('m'); await words('his main phase');
     await film('scene1-open', () => button('Next step'), appears, OPEN);
-    await film('scene8b-close-no-attack', () => button('No attack'), leaves, CLOSE);
+    await film('scene8b-close-no-attack', () => button("Don't attack"), leaves, CLOSE);
   }
   if (want('2')) {
     await start('k'); await still('blocks', 'blocks declared, the attacker');
@@ -121,6 +121,20 @@ export async function lane({ size, width, height, open, ev, send, say, press, bu
     await mouse('mouseMoved', h.y, 0); await mouse('mousePressed', h.y, 1); for (let i = 1; i <= 14; i++) { await mouse('mouseMoved', h.y + ((190 - h.y) * i) / 14, 1); await sleep(30); } await mouse('mouseReleased', 190, 0); await sleep(1500);
     say(`the line dragged from ${h.y} to`, await ev('__look().line')); await still('line-high', 'the line dragged high');
     await film('line-high-open', () => button('Next step'), appears, OPEN);
+  }
+  if (want('few')) {
+    await start('q'); await film('few-scene1-open', () => button('Next step'), appears, OPEN); await film('few-scene8b-close-no-attack', () => button("Don't attack"), leaves, CLOSE);
+  }
+  if (want('path')) {
+    await start('m'); await button('Next step'); for (let i = 0; i < 12 && !(await ev('__tp.asked(0)')); i++) { await ev('window.__still=false,window.__ask=false,__others()'); await sleep(200); }
+    await ev('window.__still=true'); await sleep(1500);
+    await carry('Centaur Courser', 1); await carry('Serra Angel', 2); await words('two sent');
+    await button('Attack with'); for (let i = 0; i < 8; i++) { say('   ', await ev('__tp.where()'), JSON.stringify((await ev('__words()')).bar)); await sleep(150); }
+    await sleep(800); await still('path-declared', 'attackers declared, from his main phase');
+    for (let i = 0; i < 14 && !(await ev('__tp.asked(1)')); i++) { if ((await ev('__tp.game.snap.stack.priority')) === 0) await button('Next step'); else await ev('window.__still=false,window.__ask=true,__others()'); await sleep(300); }
+    await ev(`window.__blocks=[['Hill Giant','Centaur Courser']],window.__ask=false,void 0`); for (let i = 0; i < 14 && !(await ev('!__tp.game.snap.pending&&__tp.game.snap.stack.priority===0')); i++) { await ev('__others()'); await sleep(200); }
+    await ev('window.__still=true'); await sleep(1500); say(await ev('__tp.where()')); await still('path-blocks', 'blocks in'); say('  line:', await ev('__look().line'));
+    await film('path-scene8-close', () => button('Next step'), leaves, CLOSE, async () => { if ((await ev('__tp.game.snap.stack.priority')) === 0) { say('  he is stopped again'); await button('Next step'); } });
   }
   // The frames side by side, as the board's strips are (6 points of grey between).
   for (const [name, frames] of strips) {

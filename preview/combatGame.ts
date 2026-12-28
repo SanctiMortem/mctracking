@@ -42,8 +42,9 @@ export class CombatGame {
   catalog: TableCatalog;
   heard = new Set<() => void>();
 
-  constructor(active: SeatId, quiet: false | 'cards' | 'empty' = false, big: boolean | 'wurm' = false) {
+  constructor(active: SeatId, quiet: false | 'cards' | 'empty' = false, big: boolean | 'wurm' | 'few' = false) {
     const SPECS = quiet ? SEATS.map((s, i) => ({ ...s, hand: quiet === 'empty' ? [] : QUIET[i] })) : [...SEATS];
+    if (big === 'few') SPECS.forEach((x, i) => { const at = x.field.indexOf('Sol Ring'); SPECS[i] = { ...x, field: [...x.field.slice(0, 5), ...x.field.slice(at)] }; });
     if (big === 'wurm') SPECS[1] = { ...SPECS[1], field: [...SPECS[1].field, 'Sandwurm Convergence'] };
     if (big === true) SPECS[0] = { ...SPECS[0], hand: [...SPECS[0].hand, 'Austere Command'] };
     const decks: TableDeck[] = SPECS.map((s, i) => {
@@ -180,6 +181,8 @@ export const MOMENTS: Record<string, () => CombatGame> = {
   },
   /** Gabo chooses attackers; Ana's Sandwurm Convergence stops flyers at her (Serra Angel), and his Typhoid Rats are tapped. */
   x: () => { const g = new CombatGame(0, false, 'wurm'); g.act(0, { kind: 'advance', seat: 0, until: 'declare_attackers' }); return g.until(() => g.asked(0)); },
+  /** His main phase, everybody with five creatures and a pile of tokens. */
+  q: () => new CombatGame(0, false, 'few'),
   /** Ana is choosing attackers. */
   w: () => { const g = new CombatGame(1); g.act(1, { kind: 'advance', seat: 1, until: 'declare_attackers' }); return g.until(() => g.asked(1)); },
   /** Ana has attacked Beto alone: Gabo only watches. */
