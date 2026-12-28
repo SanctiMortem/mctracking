@@ -6,16 +6,16 @@
  * The handle's gesture is a plain pan with a distance, like every other on this table: never `manualActivation`
  * (DragLayer.tsx: it left every button in the app dead on iOS).
  */
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { type ComposedGesture, Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { runOnJS, useAnimatedReaction, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, runOnJS, useAnimatedReaction, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { LanePadlock } from './CombatStage';
-import { COMBAT_TIMES } from './combatTimes';
+import { COMBAT_EASE, COMBAT_TIMES } from './combatTimes';
 import { Z } from './layers';
 import { tableStyles } from './Sheet';
 import { type BoardLock, useLocked } from './padlock';
@@ -26,6 +26,8 @@ import type { Camera } from './TableCamera';
 import { tw } from './words';
 
 const MOVE_MS = 260;
+/** The line opening and closing keeps step with the lane's own edge (stageMotion.tsx). */
+const LANE_EASE = Easing.bezier(...COMBAT_EASE);
 /** A screen reader's swipe on the handle moves the line this much of the table. */
 const A11Y_STEP = 0.1;
 
@@ -80,14 +82,15 @@ export function SplitPanes({ axis, size, share, theirs, mine, cameras, onHold, o
   }, [veiled, open, seen]);
 
   // A new place from the rules glides there; a new size of the table (a banner, a rotation) is simply taken.
-  const last = useMemo(() => ({ span, other, axis, open }), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const last = useMemo(() => ({ span, other, axis, open, until: 0 }), []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    const same = last.span === span && last.other === other && last.axis === axis;
-    Object.assign(last, { span, other, axis });
+    // (The lane opening or closing always glides, also when the table's height changes with it or on the way.)
+    const now = Date.now(), turned = last.open !== open, laning = turned || now < last.until;
+    const same = last.other === other && last.axis === axis && (last.span === span || laning);
+    Object.assign(last, { span, other, axis, open });
     if (held.value) return;
-    const ms = last.open === open ? (open ? COMBAT_TIMES.grow.edge : MOVE_MS) : open ? COMBAT_TIMES.open.edge : COMBAT_TIMES.close.edge;
-    last.open = open;
-    pos.value = same ? withTiming(at, { duration: ms }) : at;
+    if (turned) last.until = now + (open ? COMBAT_TIMES.open : COMBAT_TIMES.close).edge;
+    pos.value = !same ? at : laning ? withTiming(at, { duration: Math.max(1, last.until - now), easing: LANE_EASE }) : withTiming(at, { duration: open ? COMBAT_TIMES.grow.edge : MOVE_MS });
   }, [at, span, other, axis, last, pos, held, open]);
 
   const { tx: ax, ty: ay, scale: as, vw: aw, vh: ah, intent: ai } = cameras.theirs;
@@ -144,7 +147,7 @@ export function SplitPanes({ axis, size, share, theirs, mine, cameras, onHold, o
   const theirStyle = useAnimatedStyle(() => (across ? { width: pos.value, height: 'auto' as const, opacity: 1 } : { width: 'auto' as const, height: cap.value > 0 ? Math.min(cap.value, pos.value) : pos.value, opacity: seen.value }));
   const mineStyle = useAnimatedStyle(() => (across ? { right: pos.value, top: 0 } : { right: 0, top: pos.value }), [across]);
   const lineStyle = useAnimatedStyle(() => (across ? { right: pos.value - 1, top: 0 } : { right: 0, top: pos.value - 1 }), [across]);
-  const step = (d: number) => span > 0 && !open && onHold(clampLine((share + d) * span, span) / span);
+  const step = useCallback((d: number) => { if (span > 0 && !open) onHold(clampLine((share + d) * span, span) / span); }, [share, span, open, onHold]);
   return (
     <View style={StyleSheet.absoluteFill} testID="split-table">
       <Animated.View style={[styles.pane, across ? styles.theirsX : styles.theirsY, theirStyle]} pointerEvents={veiled ? 'none' : 'auto'} accessibilityElementsHidden={veiled} importantForAccessibility={veiled ? 'no-hide-descendants' : 'auto'} testID="pane-theirs">{theirs}</Animated.View>
@@ -158,8 +161,11 @@ export function SplitPanes({ axis, size, share, theirs, mine, cameras, onHold, o
   );
 }
 
-/** The handle on the gold line: its padlock closed or open. The only thing drawn when it turns. */
-function Handle({ gesture, across, open, held, fixed, lock, share, onAuto, onTurn: turn, step }: { gesture: ComposedGesture; across: boolean; open: boolean; held: boolean; fixed: string | null; lock?: BoardLock; share: number; onAuto: () => void; onTurn: () => void; step: (d: number) => void }) {
+/**
+ * The handle on the gold line: its padlock closed or open. The only thing drawn when it turns; and not drawn when anything
+ * else on the table is (a card selected, a land played), so every prop here stays the same object until it means another thing.
+ */
+const Handle = memo(function Handle({ gesture, across, open, held, fixed, lock, share, onAuto, onTurn: turn, step }: { gesture: ComposedGesture; across: boolean; open: boolean; held: boolean; fixed: string | null; lock?: BoardLock; share: number; onAuto: () => void; onTurn: () => void; step: (d: number) => void }) {
   const styles = useThemedStyles(createStyles);
   const shut = useLocked(lock), locked = held || !!shut;
   return (
@@ -187,7 +193,7 @@ function Handle({ gesture, across, open, held, fixed, lock, share, onAuto, onTur
       </View>
     </GestureDetector>
   );
-}
+});
 
 const createStyles = tableStyles((T) => ({
   pane: { position: 'absolute' as const, overflow: 'hidden' as const },
@@ -197,9 +203,10 @@ const createStyles = tableStyles((T) => ({
   line: { position: 'absolute' as const, backgroundColor: T.accent, alignItems: 'center' as const, justifyContent: 'center' as const, zIndex: Z.splitLine },
   lineY: { left: 0, right: 0, height: 2 },
   lineX: { top: 0, bottom: 0, width: 2 },
-  // The finger's room is larger than the handle, and stays in the middle: the cards beside it keep their taps.
-  grab: { width: 84, height: 40, alignItems: 'center' as const, justifyContent: 'center' as const },
-  grabX: { width: 40, height: 84 },
+  // The finger's room is larger than the handle, and stays in the middle: the cards beside it keep their taps. (48: a tap
+  // may slip 24 points any way.)
+  grab: { width: 84, height: 48, alignItems: 'center' as const, justifyContent: 'center' as const },
+  grabX: { width: 48, height: 84 },
   handle: { width: 44, height: 18, borderRadius: 9, backgroundColor: T.accent, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 3 },
   handleX: { width: 18, height: 44, flexDirection: 'row' as const },
   // The board is open: the same handle, hollow (the approved board's figure of the lock).

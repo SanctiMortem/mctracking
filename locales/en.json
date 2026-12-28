@@ -1394,6 +1394,8 @@
       "step": "Turn {{n}} · {{step}}",
       "next": "next: {{step}}",
       "nextTurn": "next: end of turn",
+      "yourTurnOnly": "Your turn {{n}}",
+      "theirTurnOnly": "{{name}}'s turn {{n}}",
       "yourTurnN": "Your turn {{n}} · {{step}}",
       "theirTurnN": "{{name}}'s turn {{n}} · {{step}}"
     },
@@ -4035,7 +4037,8 @@
       "tapPlayer": "Tap a player to send them",
       "dragTo": "Drag a creature to a player",
       "wouldBe": "You would be at {{life}}",
-      "drawLine": "draw a line from your creature to an attacker",
+      "drawLine": "draw a line to block",
+      "dragYours": "Drag your attackers",
       "xAttacks": "{{who}} attacks {{name}}",
       "notInIt": "You are not in this combat",
       "blocking": "{{name}} is choosing blocks",

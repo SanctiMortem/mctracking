@@ -7,7 +7,7 @@ jest.mock('@/services/auth', () => ({ getAuth: async () => ({ userId: 'u1' }) })
 import { act, render, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
 
-import { blowTimes, Held, HeldLives, useBlow, useBlowNow } from '@/components/table/blowClock';
+import { blowTimes, useStill, HeldLives, useBlow, useBlowNow } from '@/components/table/blowClock';
 import { blowOf } from '@/components/table/combatBlow';
 import { COMBAT_TIMES as T } from '@/components/table/combatTimes';
 import { blowWords } from '@/components/table/laneWords';
@@ -81,7 +81,8 @@ describe('on the screen', () => {
   function Phone({ state, open }: { state: TableState; open: boolean }) {
     const b = useBlow(state, open, () => ({ cards: new Map() }) as unknown as StageModel);
     ended = b.end;
-    return <><Held on={b.holding}><Board state={state} /></Held><HeldLives on={b.holding} state={state} draw={(s) => <Text testID="life">{s.players[1].life}</Text>} /><Beat /></>;
+    const still = useStill(b.holding);
+    return <>{still(<Board state={state} />)}<HeldLives on={b.holding} state={state} draw={(s) => <Text testID="life">{s.players[1].life}</Text>} /><Beat /></>;
   }
   const Beat = () => { const b = useBlowNow(); return <Text testID="beat">{b ? `${b.beat}/${b.landed}` : '-'}</Text>; };
   const wait = (ms: number) => act(() => { jest.advanceTimersByTime(ms); });

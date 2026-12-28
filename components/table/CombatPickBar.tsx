@@ -201,14 +201,14 @@ export const PileBar = memo(function PileBar({ pick, state }: { pick: CombatPick
 });
 
 /** In the bar while picking: "Don't attack" and the big button that counts. */
-export function PickButtons({ pick, compact, stacked }: { pick: CombatPick; compact?: boolean; stacked?: boolean }) {
+export function PickButtons({ pick, lane, compact, stacked }: { pick: CombatPick; /** The combat lane is open: attackers are dragged there. */ lane?: boolean; compact?: boolean; stacked?: boolean }) {
   const styles = useThemedStyles(createStyles);
   const n = pick.pairs.size;
   const attack = pick.ask?.kind === 'attack';
   return (
     <View style={[styles.buttons, stacked && styles.buttonsStacked]} testID="pick-buttons">
       <TurnButton compact={compact} label={tw(attack ? 'ask.noAttack' : 'ask.noBlock')} onPress={pick.none} disabled={pick.sent} />
-      <TurnButton big compact={compact} primary={n > 0} label={n ? tw(attack ? 'ask.attackWith' : 'ask.blockWith', { n }) : attack && pick.lifted?.length ? tw('pick.tapWhom') : tw(attack ? 'pick.tapAttack' : 'pick.tapBlock')} onPress={pick.confirm} disabled={!n || pick.sent} />
+      <TurnButton big compact={compact} primary={n > 0} label={n ? tw(attack ? 'ask.attackWith' : 'ask.blockWith', { n }) : attack && pick.lifted?.length ? tw('pick.tapWhom') : tw(attack ? (lane ? 'stage.dragYours' : 'pick.tapAttack') : 'pick.tapBlock')} onPress={pick.confirm} disabled={!n || pick.sent} />
     </View>
   );
 }
