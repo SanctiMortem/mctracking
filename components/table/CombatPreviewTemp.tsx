@@ -73,7 +73,8 @@ function cardFibers(iid: string): Fiber[] {
   }
   return out;
 }
-const hostOf = (f: Fiber | null): HTMLElement | null => { for (let x = f; x; x = x.child) if (x.stateNode instanceof HTMLElement) return x.stateNode; return null; };
+// (The gesture's own wrapper is `display: contents`: it has no size. The first one that has.)
+const hostOf = (f: Fiber | null): HTMLElement | null => { for (let x = f; x; x = x.child) if (x.stateNode instanceof HTMLElement && x.stateNode.getBoundingClientRect().width) return x.stateNode; return null; };
 /** Where a card of the board is drawn, and a point of it that nothing covers (null: covered or off screen). */
 function rectOf(iid: string) {
   const seen = cardFibers(iid).map((f) => {
