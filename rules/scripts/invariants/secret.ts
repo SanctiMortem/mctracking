@@ -87,7 +87,7 @@ const waitsFor = (p: Played) => {
   return r?.pending ? { asked: r.pending.seat, key: r.pending.ask?.key ?? r.pending.kind, what: `${r.pending.ask?.key ?? r.pending.kind}: ${(r.pending.text ?? '').slice(0, 160)}` } : { asked: null, key: undefined, what: `priority ${r?.stack?.priority ?? 'nobody'}` };
 };
 /** The step with what is being done played to its end: a question in the middle comes before the table shows what was revealed, discarded or exiled for it. */
-function playedOut(p: Played, b: BehaviourOf): Played {
+export function playedOut(p: Played, b: BehaviourOf): Played {
   const tables = [...p.tables], events = [...p.events];
   for (let k = 0; k < 12; k++) {
     const t = tables[tables.length - 1], s = snapshotOf(t), q = s?.pending ? s.private[String(s.pending.seat)]?.question : undefined;
@@ -167,7 +167,12 @@ export const choiceSecret: Check = {
         if (secret && !(still?.pending && (still.private[String(still.pending.seat)]?.question as { secret?: boolean } | undefined)?.secret)) continue;
         const two = play(t, { ...a, answer: o.answer }, s.behaviourOf), changed = new Set(o.changed);
         if (one.error || two.error || shownTo(one, v, changed) || shownTo(two, v, changed)) continue;
-        if (!compare(one, two, v, `${q.kind} ${(q.ask as { key?: string } | undefined)?.key ?? ''}`.trim(), say, `with ${o.changed.map((x) => nameIn(t, x)).join(' and ') || 'the other number'} the other way`, { ids: changed, b: s.behaviourOf })) return;
+        const said = (x: Played, y: Played, when: string) => compare(x, y, v, `${q.kind} ${(q.ask as { key?: string } | undefined)?.key ?? ''}${when}`.trim(), say, `with ${o.changed.map((x) => nameIn(t, x)).join(' and ') || 'the other number'} the other way`, { ids: changed, b: s.behaviourOf });
+        if (!said(one, two, '')) return;
+        // (What is told only once the questions after this one are answered: all of them answered alike on both sides.)
+        if (waitsFor(one).asked === null || waitsFor(two).asked === null) continue;
+        const [x, y] = [playedOut(one, s.behaviourOf), playedOut(two, s.behaviourOf)];
+        if (!shownTo(x, v, changed) && !shownTo(y, v, changed) && !said(x, y, ' (once all is answered)')) return;
       }
     }
   },

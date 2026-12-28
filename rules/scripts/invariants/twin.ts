@@ -4,6 +4,7 @@
  * 712.8, 709.5): the card under a copy, the face that isn't up, the half that isn't open and the name of a face-down
  * card may be anything at all, and who owns a permanent is not who controls it (109.5).
  */
+import { playedOut } from './secret';
 import { apply } from '@/game/core';
 import { describe } from '@/game/describe';
 import { rngOf } from '@/rules/ai/types';
@@ -197,19 +198,23 @@ export const orderSecret: Check = {
     if (!turned || JSON.stringify(turned) === JSON.stringify(a.answer)) return;
     const one = play(s.before, s, s.behaviourOf), two = play(s.before, { ...s, action: { ...a, answer: turned as typeof a.answer } }, s.behaviourOf);
     if (one.error || two.error) return;
-    // (Two cards at least of those named in the answer went into a library, or will once the players asked after this one have answered.)
-    const into = one.events.flatMap((e) => (e.type === 'move' && e.to === 'library' ? e.iids : [])), chosen = JSON.stringify(a.answer);
-    const waits = one.after?.rules?.pending && q.kind === 'order_items' && /^order(Top|OnBottom|Bottom)$/.test(String((q.ask as { key?: string } | undefined)?.key));
-    if (!waits && into.filter((x) => chosen.includes(`"${x}"`)).length < 2) return;
-    // (Something turned over from a library in the same step is public: when the order chosen decides what that is, the two plays differ rightly.)
-    const shown = (l: TableEvent[]) => JSON.stringify(l.filter((e) => ['reveal', 'mill', 'top_revealed'].includes(e.type) || (e.type === 'move' && e.to !== 'library' && e.iids.some((x) => s.before.players.some((p) => p.zones.library.includes(x))))));
-    if (shown(one.events) !== shown(two.events)) return;
-    // (Every other seat, and whoever only watches.)
-    for (const p of [...s.before.players, { seat: null, name: 'A spectator' }]) if (p.seat !== a.seat) {
-      const [x, y] = [one, two].map((r) => sentTo(s.before, r.events, p.seat));
-      if (x.log !== y.log) say('in the log', `${p.name} reads "${x.log}", with the other order "${y.log}"`);
-      else if (x.events !== y.events) say('in the events', `${p.name} is sent ${x.events.slice(0, 200)}`);
-      else if (x.view !== y.view) say('in the view', `${p.name}: ${diffPaths(diff(JSON.parse(x.view), JSON.parse(y.view))!).slice(0, 6).join(', ')}`);
+    const chosen = JSON.stringify(a.answer);
+    // As the step leaves it, and with all that is still asked answered: a question in the middle (a commander's, another player's) comes before the
+    // cards move, and what the order told was then told one answer later, which this check once never looked at (28 December 2026, R9-167).
+    const ends = [one, two].map((r) => (r.after?.rules?.pending ? playedOut({ before: s.before, events: r.events, tables: [s.before, r.after] }, s.behaviourOf).events : r.events));
+    for (const [x1, x2] of ends[0] === one.events ? [[one.events, two.events]] : [[one.events, two.events], ends]) {
+      // (Two cards at least of those named in the answer go into a library.)
+      if (ends[0].flatMap((e) => (e.type === 'move' && e.to === 'library' ? e.iids : [])).filter((x) => chosen.includes(`"${x}"`)).length < 2) return;
+      // (Something turned over from a library in the same step is public: when the order chosen decides what that is, the two plays differ rightly.)
+      const shown = (l: TableEvent[]) => JSON.stringify(l.filter((e) => ['reveal', 'mill', 'top_revealed'].includes(e.type) || (e.type === 'move' && e.to !== 'library' && e.iids.some((x) => s.before.players.some((p) => p.zones.library.includes(x))))));
+      if (shown(x1) !== shown(x2)) return;
+      // (Every other seat, and whoever only watches.)
+      for (const p of [...s.before.players, { seat: null, name: 'A spectator' }]) if (p.seat !== a.seat) {
+        const [x, y] = [x1, x2].map((l) => sentTo(s.before, l, p.seat));
+        if (x.log !== y.log) { say('in the log', `${p.name} reads "${x.log}", with the other order "${y.log}"`); return; }
+        if (x.events !== y.events) { say('in the events', `${p.name} is sent ${x.events.slice(0, 200)}`); return; }
+        if (x.view !== y.view) { say('in the view', `${p.name}: ${diffPaths(diff(JSON.parse(x.view), JSON.parse(y.view))!).slice(0, 6).join(', ')}`); return; }
+      }
     }
   },
 };
