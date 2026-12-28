@@ -5,6 +5,8 @@
  */
 jest.mock('@expo/vector-icons', () => ({ Feather: () => null }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
+import { PickButtons, PileBar } from '@/components/table/CombatPickBar';
+import { DamageAskButtons } from '@/components/table/DamageAskBar';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { RulesBar, TurnButtons, passMode } from '@/components/table/RulesPanel';
@@ -137,6 +139,26 @@ it('a narrow phone (Gabo, playing the computer): the bar goes compact — the pa
   expect(screen.getByText('to combat')).toBeTruthy();
   fireEvent.press(screen.getByTestId('pass-setting'));
   expect(screen.getByTestId('pass-pop')).toBeTruthy();
+});
+
+it('in a combat too the main button never gives way: at least 84 wide, no shrinking, and its size does not hang on its words', () => {
+  const flat = (s: unknown) => Object.assign({}, ...([s].flat(4).filter(Boolean) as object[]));
+  const pick = (n: number) => ({ ask: { kind: 'attack', targets: [{ key: 'p1', name: 'Ana' }] }, pairs: { size: n }, lifted: [], confirm: () => {}, there: { iid: 'x', at: 'p1', n: 1, of: 7, most: 7 } }) as never;
+  const kept = (label: string) => expect(flat(screen.getByLabelText(label).props.style)).toMatchObject({ width: 84, minWidth: 84, maxWidth: 120, flexGrow: 1, flexShrink: 0 });
+  let v = render(<PickButtons pick={pick(3)} lane compact />);
+  kept('Attack with 3');
+  expect(flat(screen.getByTestId('pick-buttons').props.style)).toMatchObject({ flexShrink: 0, flexGrow: 100 });
+  v.unmount();
+  v = render(<DamageAskButtons dmg={{ ok: true } as never} compact />);
+  kept('Deal damage');
+  expect(flat(screen.getByTestId('damage-buttons').props.style)).toMatchObject({ flexShrink: 0, flexGrow: 100 });
+  // How many of a pile: the steps give way down to 44, the count and the main button do not.
+  const g = table();
+  v.unmount();
+  render(<PileBar pick={pick(3)} state={{ ...g.t, cards: { ...g.t.cards, x: Object.values(g.t.cards)[0] } }} />);
+  expect(flat(screen.getByTestId('pile-go').props.style)).toMatchObject({ width: 84, flexShrink: 0 });
+  expect(flat(screen.getByTestId('pile-more').props.style)).toMatchObject({ minWidth: 44, flexShrink: 1 });
+  expect(flat(screen.getByTestId('pile-count').props.style).minWidth).toBeGreaterThanOrEqual(62);
 });
 
 it("the owner's list, in his order, then the end of the turn; against the computer its own setting after them", () => {

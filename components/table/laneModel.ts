@@ -1,8 +1,8 @@
 /**
  * The combat lane (Gabo's pick, 2026-12-27, docs/design/combat: "the line opens, sent at a person"): what stands in the
- * band between the two boards. Choosing attackers, each player or planeswalker you may attack has a place with the
- * creatures sent there and what they add up to; once there is a combat, each attacker stands with its blockers under
- * it and what still gets through. Pure: the hook is useCombatPick.ts, the band CombatLane.tsx, the room SplitPanes.
+ * lane between the two boards. Choosing attackers, each player or planeswalker you may attack has a place with the
+ * creatures sent there and what they add up to; once there is a combat, each attacker stands with its blockers and
+ * what still gets through. Pure: the hook is useCombatPick.ts; stageModel.ts puts it on the stage (CombatStage.tsx).
  *
  * Nothing here decides the rules: the places are the engine's own choices (combatPick.ts readCombat), the fights are
  * the engine's combat state, the amounts come from whoever calls (the engine's damage plan).

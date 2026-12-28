@@ -1,0 +1,179 @@
+/**
+ * The combat stage itself (CombatStage.tsx): it opens and closes with its motion, a card that leaves goes home and only
+ * then is gone, and what a finger is over is worked out from where things stand.
+ */
+jest.mock('@/components/table/DragLayer', () => ({
+  DraggableCard: ({ children, iid, onTap }: { children: unknown; iid: string; onTap?: (i: string) => void }) => require('react').createElement(require('react-native').View, { testID: `drag-${iid}`, onTouchEnd: () => onTap?.(iid) }, children),
+}));
+
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+import { createRef, type MutableRefObject } from 'react';
+
+import { CombatStage, type StageHandle } from '@/components/table/CombatStage';
+import { COMBAT_TIMES } from '@/components/table/combatTimes';
+import { stageLayout } from '@/components/table/stageLayout';
+import type { StageCardInfo, StageModel } from '@/components/table/stageModel';
+import { apply, createTable, type CardDef, type TableState } from '@/game';
+
+const def = (name: string): CardDef => ({ id: name, name, faces: [{ name, typeLine: 'Creature — Beast' }] }) as unknown as CardDef;
+function table() {
+  const deck = { deckId: 'd', name: 'D', commanders: [], library: [{ def: def('Bear'), quantity: 6 }] };
+  let s: TableState = createTable([0, 1, 2].map((i) => ({ name: ['You', 'Ana', 'Beto'][i], deck })) as never);
+  const ids = s.players.map((p) => p.zones.library.slice(0, 2));
+  ids.forEach((x, seat) => { s = apply(s, { type: 'move', seat, iids: x, to: 'battlefield' }); });
+  return { s, ids };
+}
+const { s, ids } = table();
+const model = (sent: string[], picking: StageModel['picking'] = 'attack'): StageModel => ({
+  kind: 'attack', step: 0, choosing: null, picking, fights: new Map(), blocked: false, attacker: 0, lands: new Map([[1, 0], [2, 0]]),
+  input: { kind: 'attack', two: false, parts: [1, 2].map((seat) => ({ seat, pictures: ids[seat], groups: seat === 1 && sent.length ? [{ key: 'p1', fights: sent.map((key) => ({ key, blockers: [] })) }] : [] })) },
+  cards: new Map<string, StageCardInfo>([...[1, 2].flatMap((x) => ids[x]).map((key) => [key, { key, iids: [key], role: 'picture', mine: false }] as [string, StageCardInfo]), ...sent.map((key) => [key, { key, iids: [key], role: 'attacker', mine: true }] as [string, StageCardInfo])]),
+  totals: [{ key: 'p1', part: 1, name: 'Ana', total: sent.length * 2, more: 2 }, { key: 'p2', part: 2, name: 'Beto', total: 0, more: 2 }],
+});
+const handle = createRef<StageHandle | null>() as MutableRefObject<StageHandle | null>;
+const calls = { target: jest.fn(), all: jest.fn(), card: jest.fn() };
+const el = (m: StageModel | null) => <CombatStage state={s} model={m} width={375} height={560} line={290} homeOf={() => ({ x: 10, y: 400, width: 60, height: 84 })} handle={handle} onTarget={calls.target} onAll={calls.all} onCard={calls.card} />;
+
+beforeEach(() => { jest.useFakeTimers(); Object.values(calls).forEach((f) => f.mockClear()); });
+afterEach(() => jest.useRealTimers());
+
+it('nothing before the combat; then a part per opponent with their creatures; and it is gone once it has closed', () => {
+  const { rerender } = render(el(null));
+  expect(screen.queryByTestId('combat-lane')).toBeNull();
+  rerender(el(model([])));
+  expect(screen.getByTestId('step-track')).toBeTruthy();
+  expect(screen.getByTestId('lane-place-p1')).toBeTruthy();
+  expect(screen.getByTestId('lane-place-p2')).toBeTruthy();
+  for (const x of [...ids[1], ...ids[2]]) expect(screen.getByTestId(`lane-card-${x}`)).toBeTruthy();
+  // The close: it is still there, untouchable, for as long as its edge travels; then not at all.
+  rerender(el(null));
+  expect(screen.getByTestId('lane-hairline')).toBeTruthy();
+  expect(screen.queryByTestId('lane-place-p1')).toBeNull();
+  act(() => { jest.advanceTimersByTime(COMBAT_TIMES.close.edge - 20); });
+  expect(screen.getByTestId('lane-hairline')).toBeTruthy();
+  act(() => { jest.advanceTimersByTime(40); });
+  expect(screen.queryByTestId('combat-lane')).toBeNull();
+});
+
+it('a combat that opens again while it closes is simply open', () => {
+  const { rerender } = render(el(null));
+  rerender(el(model([]))); rerender(el(null));
+  act(() => { jest.advanceTimersByTime(300); });
+  rerender(el(model([])));
+  act(() => { jest.advanceTimersByTime(3000); });
+  expect(screen.getByTestId('lane-place-p1')).toBeTruthy();
+});
+
+it('a creature taken back travels home, and is gone when it is there', () => {
+  const { rerender } = render(el(null));
+  rerender(el(model([ids[0][0]])));
+  expect(screen.getByTestId(`lane-card-${ids[0][0]}`)).toBeTruthy();
+  rerender(el(model([])));
+  expect(screen.queryByTestId(`lane-card-${ids[0][0]}`)).toBeNull();
+  expect(screen.getByTestId(`stage-card-${ids[0][0]}`)).toHaveStyle({ left: 10, top: 400 });
+  act(() => { jest.advanceTimersByTime(COMBAT_TIMES.settle.cards + 60); });
+  expect(screen.queryByTestId(`stage-card-${ids[0][0]}`)).toBeNull();
+});
+
+it('a tap on a part, on "+ All", on a card', () => {
+  render(el(model([])));
+  fireEvent.press(screen.getByTestId('lane-place-p2'));
+  fireEvent.press(screen.getByTestId('lane-all-p1'));
+  fireEvent.press(screen.getByTestId(`lane-card-${ids[1][0]}`));
+  expect(calls.target.mock.calls).toEqual([['p2']]);
+  expect(calls.all.mock.calls).toEqual([['p1']]);
+  expect(calls.card.mock.calls).toEqual([[ids[1][0]]]);
+});
+
+it('what a finger is over: whose part, which attacker, or your own side', () => {
+  render(el(model([ids[0][0]])));
+  expect(handle.current!.hit(60, 100)).toMatchObject({ target: 'p1', inside: true });
+  expect(handle.current!.hit(330, 100)).toMatchObject({ target: 'p2', inside: true });
+  expect(handle.current!.hit(330, 400)).toEqual({ target: null, attacker: null, inside: false });
+});
+
+it('a card let go settles from under the finger: into the lane, or back home when nothing came of it', () => {
+  const { rerender } = render(el(null));
+  rerender(el(model([])));
+  const [oak, elm] = ids[0];
+  // Refused, or let go nowhere: it travels home from where it was let go.
+  act(() => handle.current!.land(oak, { x: 200, y: 120, width: 57, height: 80 }));
+  expect(screen.getByTestId(`stage-card-${oak}`)).toHaveStyle({ left: 10, top: 400 });
+  act(() => { jest.advanceTimersByTime(COMBAT_TIMES.settle.cards + 60); });
+  expect(screen.queryByTestId(`stage-card-${oak}`)).toBeNull();
+  // Sent.
+  act(() => { handle.current!.land(elm, { x: 40, y: 120, width: 57, height: 80 }); rerender(el(model([elm]))); });
+  expect(screen.getByTestId(`lane-card-${elm}`)).toBeTruthy();
+  expect(handle.current!.placeOf(elm)).toBe('p1');
+  expect(handle.current!.boxOf(elm)!.width).toBeGreaterThan(30);
+  // A tap on it is about that creature (its id in the lane is its own: the same one may lie in its row).
+  fireEvent(screen.getByTestId(`drag-lane:${elm}`), 'touchEnd');
+  expect(calls.card.mock.calls).toEqual([[elm]]);
+});
+
+it('a refusal is said under the player it was let go at', () => {
+  render(<CombatStage state={s} model={model([])} width={375} height={560} line={290} homeOf={() => null} onCard={() => {}} refused={{ at: 'p2', text: 'Flying' }} />);
+  expect(screen.getByTestId('lane-refused')).toHaveTextContent('Flying');
+});
+
+it('"Whole table": the names and their small pictures leave, the lane and what stands in it stay', () => {
+  const mine = ids[0][0];
+  const at = (whole: boolean) => <CombatStage state={s} model={model([mine])} width={375} height={560} line={290} homeOf={() => null} onCard={() => {}} whole={whole} />;
+  const { rerender } = render(at(false));
+  const seen = (id: string) => (StyleSheet.flatten(screen.getByTestId(`stage-card-${id}`, { includeHiddenElements: true }).props.style) as { opacity: number }).opacity;
+  expect(screen.queryAllByLabelText(/40/)).toHaveLength(2);
+  expect(seen(ids[1][0])).toBe(1);
+  rerender(at(true));
+  expect(screen.queryAllByLabelText(/40/)).toHaveLength(0);
+  expect(seen(ids[1][0])).toBe(0);
+  expect(seen(mine)).toBe(1);
+  expect(screen.getByTestId('step-track')).toBeTruthy();
+});
+
+it('a refusal longer than a word is there whole, inside the screen', () => {
+  const why = 'Propaganda: 2 mana for each creature that attacks this player';
+  render(<CombatStage state={s} model={model([])} width={375} height={560} line={290} homeOf={() => null} onCard={() => {}} refused={{ at: 'p2', text: why }} />);
+  expect(screen.getByTestId('lane-refused')).toHaveTextContent(why);
+  expect(screen.getByTestId('lane-refused').props.numberOfLines).toBeGreaterThan(1);
+});
+
+it('ten pictures in a part with room for six: "+N" counts the creatures behind it, which no finger finds; a tap on it is "Whole table", which takes it away', () => {
+  const deck = { deckId: 'd', name: 'D', commanders: [], library: [{ def: def('Bear'), quantity: 12 }] };
+  let t: TableState = createTable([0, 1, 2].map((i) => ({ name: ['You', 'Ana', 'Beto'][i], deck })) as never);
+  const many = t.players[2].zones.library.slice(0, 11), mine = t.players[0].zones.library.slice(0, 6), foes = t.players[1].zones.library.slice(0, 6);
+  for (const [seat, iids] of [[0, mine], [1, foes], [2, many]] as const) t = apply(t, { type: 'move', seat, iids: [...iids], to: 'battlefield' });
+  // (The last picture is a pile of two.)
+  const pictures = many.slice(0, 10), pile = many.slice(9);
+  const info = (key: string, role: StageCardInfo['role'], own = false): [string, StageCardInfo] => [key, { key, iids: key === many[9] ? pile : [key], role, mine: own }];
+  const m: StageModel = { ...model([], null), input: { kind: 'attack', two: true, sent: true, parts: [
+    { seat: 1, pictures: [], groups: [{ key: 'p1', fights: mine.map((key, i) => ({ key, blockers: [foes[i]] })) }] }, { seat: 2, pictures, groups: [] }] },
+  cards: new Map([...mine.map((k) => info(k, 'attacker', true)), ...foes.map((k) => info(k, 'blocker')), ...pictures.map((k) => info(k, 'picture'))]) };
+  const at = (whole: boolean) => <CombatStage state={t} model={m} width={320} height={608} line={294} homeOf={() => null} onCard={() => {}} whole={whole} onWhole={onWhole} handle={hits} />;
+  const onWhole = jest.fn(), hits = createRef<StageHandle | null>() as MutableRefObject<StageHandle | null>;
+  const { rerender } = render(at(false));
+  const lit = () => pictures.filter((k) => (StyleSheet.flatten(screen.getByTestId(`stage-card-${k}`, { includeHiddenElements: true }).props.style) as { opacity: number }).opacity === 1);
+  const seen = lit().length;
+  expect(lit()).toEqual(pictures.slice(0, seen));
+  expect(seen).toBeLessThan(10);
+  expect(screen.getByTestId('lane-more-2')).toHaveTextContent(`+${11 - seen}`);
+  expect(screen.queryByTestId(`lane-card-${pictures[9]}`)).toBeNull();
+  // The number is where the eye is: a tap on it is a tap on "Whole table".
+  fireEvent.press(screen.getByTestId('lane-more-2'));
+  expect(onWhole.mock.calls).toEqual([[2]]);
+  // Only the number itself takes the tap, and a card let go on it still goes to that player.
+  const button = () => screen.queryByLabelText(/more\. Show the whole table/);
+  expect(button()!.props.hitSlop).toBeUndefined();
+  const more = stageLayout({ ...m.input, width: 320, height: 608, line: 294 }).more[0];
+  expect(hits.current!.hit(more.x, more.y)).toMatchObject({ target: 'p2', inside: true });
+  rerender(at(true));
+  expect(screen.queryByTestId('lane-more-2')).toBeNull();
+  // While attackers are chosen a tap on it passes through to the player behind it.
+  onWhole.mockClear();
+  rerender(<CombatStage state={t} model={{ ...m, picking: 'attack' }} width={320} height={608} line={294} homeOf={() => null} onCard={() => {}} onWhole={onWhole} onTarget={calls.target} />);
+  const through = (n: ReturnType<typeof screen.getByTestId> | null): boolean => !!n && (n.props.pointerEvents === 'none' || through(n.parent));
+  expect(through(screen.getByTestId('lane-more-2'))).toBe(true);
+  expect(button()).toBeNull();
+  fireEvent.press(screen.getByTestId('lane-more-2'));
+  expect(onWhole).not.toHaveBeenCalled();
+});

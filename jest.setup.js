@@ -11,15 +11,25 @@ jest.mock('@/components/table/SplitPanes', () => { const Handle = require('react
   SplitPanes: ({ theirs, mine, light, lane, locked, fixed, lock, share, onHold, onAuto }) => {
     const React = require('react');
     const { View } = require('react-native');
-    return React.createElement(View, { testID: 'split-table' }, React.createElement(View, { testID: 'pane-theirs' }, theirs), React.createElement(View, { testID: 'pane-mine' }, mine, light), lane ? React.createElement(View, { testID: 'combat-lane-band' }, lane.node) : null,
+    return React.createElement(View, { testID: 'split-table' }, React.createElement(View, { testID: 'pane-theirs' }, theirs), React.createElement(View, { testID: 'pane-mine' }, mine, light), lane ? lane.node : null,
       React.createElement(Handle, { locked, fixed, lock, share, onHold, onAuto }));
   },
 }); });
 
-// What the fingers read on the UI thread (components/table/fingerFlag.ts): a plain object.
-jest.mock('@/components/table/fingerFlag', () => ({ useFingerFlag: (on) => require('react').useRef({ value: on }).current }));
 // The table's foot is only animation (components/table/foot.tsx): many table tests stand in for reanimated themselves.
 jest.mock('@/components/table/foot', () => ({
   Foot: require('react-native').View, LINE_MOVE_MS: 200,
   useLift: (height) => ({ value: height }), useFoot: (lift, from = 0) => ({ bottom: from + (lift ? lift.value : 0) }), useSlide: () => ({}),
 }));
+
+// What the fingers read on the UI thread (components/table/fingerFlag.ts): a plain object.
+jest.mock('@/components/table/fingerFlag', () => ({ useFingerFlag: (on) => require('react').useRef({ value: on }).current }));
+// The combat stage's motion (components/table/stageMotion.tsx): what goes somewhere is simply there.
+jest.mock('@/components/table/stageMotion', () => ({
+  StageMotions: require('react').createContext({ ends: new Set(), still: false, now: { cards: 0, edge: 0, fade: 0 } }),
+  Go: ({ to, from, edge, style, children, ...rest }) => require('react').createElement(require('react-native').View, { ...rest, style: [style, { left: to.x, top: to.y, opacity: to.opacity ?? 1 }] }, children),
+}));
+// What the lane answers under a finger (components/table/stageAims.tsx) lives on the UI thread: nothing to see in a test.
+jest.mock('@/components/table/stageAims', () => ({ PartLight: () => null, AimEdge: () => null }));
+// The lines of the damage moment (components/table/stageBlow.tsx): one view per line, with where it goes.
+jest.mock('@/components/table/stageBlow', () => ({ BlowLines: ({ paths, beat }) => require('react').createElement(require('react').Fragment, null, paths.map((p, i) => require('react').createElement(require('react-native').View, { key: i, testID: 'blow-line', accessibilityHint: `${beat}`, style: { left: p.x1, top: p.y1, right: p.x2, bottom: p.y2 } }))) }));

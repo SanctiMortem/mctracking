@@ -1,0 +1,65 @@
+/**
+ * The combat lane's one way of moving (stageMotion.tsx), the real one: told a new place it goes there in the times of
+ * combatTimes.ts, by transform and opacity; a touch puts it where it was going; with less motion nothing travels.
+ */
+import { render } from '@testing-library/react-native';
+
+import { COMBAT_TIMES } from '@/components/table/combatTimes';
+import { finishMotions, type Motions } from '@/components/table/stageClock';
+
+jest.unmock('@/components/table/stageMotion');
+const mockMoves: { to: number; ms: number }[] = [];
+const mockValues: { value: unknown }[] = [];
+jest.mock('react-native-reanimated', () => ({
+  __esModule: true,
+  default: { View: require('react-native').View },
+  Easing: { bezier: () => 'curve', linear: 'linear' },
+  useSharedValue: (v: number) => { const r = require('react').useRef(null); if (!r.current) mockValues.push(r.current = { value: v }); return r.current; },
+  useAnimatedStyle: (f: () => object) => f(),
+  withTiming: (to: number, o: { duration: number }) => { mockMoves.push({ to, ms: o.duration }); return `going to ${to}`; },
+}));
+import { Go, type Pose, StageMotions } from '@/components/table/stageMotion';
+
+const shown = (m: Motions, to: Pose, more: object = {}) => <StageMotions.Provider value={m}><Go to={to} {...more} /></StageMotions.Provider>;
+const motions = (now: Motions['now'], still = false): Motions => ({ ends: new Set(), still, now });
+const values = () => mockValues.slice(0, 5).map((v) => v.value);
+
+beforeEach(() => { mockMoves.length = 0; mockValues.length = 0; jest.useFakeTimers(); });
+afterEach(() => jest.useRealTimers());
+
+it('comes from where it stood, in the time of the opening; only what changes moves', () => {
+  render(shown(motions(COMBAT_TIMES.open), { x: 10, y: 20 }, { from: { x: 100, opacity: 0 } }));
+  expect(mockMoves).toEqual([{ to: 10, ms: COMBAT_TIMES.open.cards }, { to: 1, ms: COMBAT_TIMES.open.fade }]);
+});
+
+it('without a "from" it is simply there', () => {
+  render(shown(motions(COMBAT_TIMES.open), { x: 10, y: 20 }));
+  expect(mockMoves).toEqual([]);
+  expect(values()).toEqual([10, 20, 1, 1, 1]);
+});
+
+it('the edge of the lane takes the edge\'s time', () => {
+  const m = motions(COMBAT_TIMES.close);
+  const { rerender } = render(shown(m, { x: 0, y: 200 }, { edge: true }));
+  rerender(shown(m, { x: 0, y: 300 }, { edge: true }));
+  expect(mockMoves).toEqual([{ to: 300, ms: COMBAT_TIMES.close.edge }]);
+});
+
+it('a touch ends every motion where it was going, and there is nothing left to end after it is over', () => {
+  const m = motions(COMBAT_TIMES.settle);
+  render(shown(m, { x: 10, y: 20 }, { from: { x: 100 } }));
+  expect(values()[0]).toBe('going to 10');
+  finishMotions(m);
+  expect(values()).toEqual([10, 20, 1, 1, 1]);
+  expect(m.ends.size).toBe(0);
+  render(shown(m, { x: 1, y: 2 }, { from: { x: 5 } }));
+  expect(m.ends.size).toBe(1);
+  jest.advanceTimersByTime(COMBAT_TIMES.settle.cards);
+  expect(m.ends.size).toBe(0);
+});
+
+it('less motion: it is at its place at once and only comes up', () => {
+  render(shown(motions(COMBAT_TIMES.open, true), { x: 10, y: 20 }, { from: { x: 100, y: 90 } }));
+  expect(values().slice(0, 4)).toEqual([10, 20, 1, 1]);
+  expect(mockMoves).toEqual([{ to: 1, ms: COMBAT_TIMES.still }]);
+});

@@ -1,0 +1,144 @@
+/**
+ * The damage moment (combatBlow.ts, blowClock.ts), from the real engine: who struck whom, beat by beat, who fell, the
+ * lives after each, and the approved times.
+ */
+jest.mock('@/services/auth', () => ({ getAuth: async () => ({ userId: 'u1' }) }));
+
+import { act, render, screen } from '@testing-library/react-native';
+import { Text } from 'react-native';
+
+import { blowTimes, useStill, HeldLives, useBlow, useBlowNow } from '@/components/table/blowClock';
+import { blowOf } from '@/components/table/combatBlow';
+import { COMBAT_TIMES as T } from '@/components/table/combatTimes';
+import { blowWords } from '@/components/table/laneWords';
+import type { StageModel } from '@/components/table/stageModel';
+import type { TableState } from '@/game';
+
+import { LiveTable, type CardSpec } from '../rules/liveTable';
+
+const c = (text: string, pt: [string, string]): CardSpec => ['Creature — Bear', text, pt];
+const CARDS: Record<string, CardSpec> = { Forest: ['Basic Land — Forest', ''], Oak: c('', ['2', '2']), Elm: c('', ['3', '3']), Knight: c('First strike', ['2', '2']), Ash: c('', ['3', '3']), Wall: c('Defender', ['0', '4']) };
+
+/** Gabo (seat 0) attacks with `mine`; `blocks`: theirs → mine. The table just before the damage (or the blocks) and after it. */
+function fight(mine: string[], theirs: string[], blocks: Record<string, string>) {
+  const g = new LiveTable(CARDS, [mine, theirs]).put(0, ...mine).put(1, ...theirs);
+  g.act({ kind: 'start' });
+  const one = (n: string, seat: number) => g.field(n, seat)[0];
+  let before = g.t, attacked = false;
+  for (let i = 0; i < 80 && !(g.snap.overlay.lastCombat?.dealt?.length && !g.snap.overlay.combat); i++) {
+    const q = g.snap.pending as { seat: number; kind: string; text: string } | null | undefined;
+    if (g.t.activeSeat === 0 && q?.kind === 'combat') {
+      before = g.t;
+      const blocker = Object.keys(blocks).find((b) => q.text.includes(b));
+      if (q.seat === 0 && !attacked) { attacked = true; g.act({ kind: 'answer', seat: 0, answer: mine.map((n) => one(n, 0)) }); continue; }
+      if (q.seat === 1 && blocker && /which/.test(q.text) && !/creatures/.test(q.text)) { g.act({ kind: 'answer', seat: 1, answer: mine.indexOf(blocks[blocker]) }); continue; }
+      if (q.seat === 1) { g.act({ kind: 'answer', seat: 1, answer: Object.keys(blocks).map((b) => one(b, 1)) }); continue; }
+    }
+    if (q) g.act({ kind: 'answer', seat: q.seat, answer: [] }); else if (g.snap.stack.priority !== null && g.snap.stack.priority !== undefined) g.act({ kind: 'pass', seat: g.snap.stack.priority }); else g.act({ kind: 'advance', seat: g.t.activeSeat });
+  }
+  return { before, now: g.t, g };
+}
+const named = (s: TableState, iid: string) => (iid.startsWith('p') && !s.cards[iid] ? iid : s.defs[s.cards[iid].defId].name);
+
+it('one line per fight and one per player hit; the dead and the lives', () => {
+  const { before, now } = fight(['Oak', 'Elm'], ['Ash', 'Wall'], { Ash: 'Oak' });
+  const b = blowOf(before, now)!;
+  expect(b.beats).toHaveLength(1);
+  expect(b.beats[0].strokes.map((s) => [named(before, s.from), named(before, s.to), s.n])).toEqual([['Elm', 'p1', 3], ['Oak', 'Ash', 2]]);
+  expect([...b.beats[0].dead].map((x) => named(before, x))).toEqual(['Oak']);
+  expect(b.beats[0].lives[1]).toBe(before.players[1].life - 3);
+  // Its blocks came with it (nobody could answer them): they step in first.
+  expect(b.late).toBe(true);
+  expect(b.combat.attackers.find((a) => named(before, a.iid) === 'Oak')!.blockedBy.map((x) => named(before, x))).toEqual(['Ash']);
+  expect(blowWords(b, 0, false)).toEqual({ title: 'Combat damage', does: 'Each blow, where it lands' });
+  const name = before.players[1].name, life = before.players[1].life;
+  expect(blowWords(b, 0, true)).toEqual({ title: `${name} ${life} → ${life - 3}`, does: 'You lose Oak' });
+  // The same combat is not told twice.
+  expect(blowOf(now, now)).toBeNull();
+});
+
+it('first strike is a beat of its own: who falls in it falls first', () => {
+  const { before, now } = fight(['Knight', 'Elm'], ['Oak'], { Oak: 'Knight' });
+  const b = blowOf(before, now)!;
+  expect(b.beats.map((x) => x.firstStrike)).toEqual([true, false]);
+  expect([...b.beats[0].dead].map((x) => named(before, x))).toEqual(['Oak']);
+  expect(b.beats[1].strokes.map((s) => [named(before, s.from), s.to])).toEqual([['Elm', 'p1']]);
+  expect(b.beats[0].lives[1]).toBe(before.players[1].life);
+  expect(blowWords(b, 0, false)).toEqual({ title: 'First strike', does: 'Knight strikes Oak' });
+});
+
+it('the approved times: the pause, the beat, the hold', () => {
+  const beat = { firstStrike: false, strokes: [], dead: new Set<string>(), lives: [] };
+  expect(blowTimes({ late: false, beats: [beat] }).map((x) => x.at)).toEqual([T.blowIn, T.blowIn + T.blow, T.blowIn + T.blow + T.hold]);
+  expect(blowTimes({ late: false, beats: [{ ...beat, firstStrike: true }, beat] }).map((x) => x.at)).toEqual([350, 800, 1550, 2045, 3395]);
+  expect(blowTimes({ late: true, beats: [beat] })[0].at).toBe(T.grow.edge + T.blowIn);
+});
+
+describe('on the screen', () => {
+  const { before, now } = fight(['Oak', 'Elm'], ['Ash', 'Wall'], { Ash: 'Oak' });
+  let ended = () => {}, tables = 0;
+  let touch: (down: boolean) => void = () => {};
+  const Board = ({ state }: { state: TableState }) => { tables++; return <Text testID="board">{state.players[1].zones.battlefield.length + state.players[0].zones.battlefield.length}</Text>; };
+  function Phone({ state, open }: { state: TableState; open: boolean }) {
+    const b = useBlow(state, open, () => ({ cards: new Map() }) as unknown as StageModel);
+    ended = b.end; touch = b.finger;
+    const still = useStill(b.holding);
+    return <>{still(<Board state={state} />)}<HeldLives on={b.holding} state={state} draw={(s) => <Text testID="life">{s.players[1].life}</Text>} /><Beat /></>;
+  }
+  const Beat = () => { const b = useBlowNow(); return <Text testID="beat">{b ? `${b.beat}/${b.landed}` : '-'}</Text>; };
+  const wait = (ms: number) => act(() => { jest.advanceTimersByTime(ms); });
+  const says = (id: string) => screen.getByTestId(id).props.children as string | number;
+  beforeEach(() => { jest.useFakeTimers(); tables = 0; });
+  afterEach(() => { jest.useRealTimers(); });
+
+  it('the table stands still until the lane lets go; the life changes with the blow', () => {
+    const s = render(<Phone state={before} open />);
+    const cards = says('board'), life = before.players[1].life;
+    s.rerender(<Phone state={now} open={false} />);
+    expect([says('board'), says('life'), says('beat')]).toEqual([cards, life, '-1/-1']);
+    wait(T.grow.edge + T.blowIn);
+    expect([says('life'), says('beat')]).toEqual([life, '0/-1']);
+    wait(T.blow);
+    expect([says('board'), says('life'), says('beat')]).toEqual([cards, life - 3, '0/0']);
+    expect(tables).toBe(1);
+    wait(T.hold);
+    expect([says('board'), says('beat')]).toEqual([(cards as number) - 1, '-']);
+    expect(tables).toBe(2);
+  });
+
+  it('a finger ends it as it lifts: until then nothing on the table changes, not even when its time is up', () => {
+    const s = render(<Phone state={before} open />), cards = says('board') as number;
+    s.rerender(<Phone state={now} open={false} />);
+    wait(T.grow.edge + T.blowIn);
+    act(() => touch(true));
+    wait(T.blow + T.hold + 100);
+    expect(says('board')).toBe(cards);
+    act(() => touch(false));
+    // (The tap itself is heard first, on the card it was on.)
+    expect(says('board')).toBe(cards);
+    wait(80);
+    expect([says('board'), says('beat')]).toEqual([cards - 1, '-']);
+  });
+
+  it('a finger nobody saw lift holds it for three seconds at most', () => {
+    const s = render(<Phone state={before} open />), cards = says('board') as number;
+    s.rerender(<Phone state={now} open={false} />);
+    act(() => touch(true));
+    wait(3100);
+    expect(says('board')).toBe(cards - 1);
+  });
+
+  it('a tap ends it at once', () => {
+    const s = render(<Phone state={before} open />);
+    s.rerender(<Phone state={now} open={false} />);
+    act(() => ended());
+    expect([says('life'), says('beat')]).toEqual([before.players[1].life - 3, '-']);
+  });
+
+  it('with no lane on screen there is nothing to hold', () => {
+    const s = render(<Phone state={before} open={false} />);
+    s.rerender(<Phone state={now} open={false} />);
+    expect(says('beat')).toBe('-');
+    expect(says('life')).toBe(before.players[1].life - 3);
+  });
+});

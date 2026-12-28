@@ -19,7 +19,8 @@ export interface DivideRow { iid: string | null; name: string; total: number; pa
 export interface DivideAsk { key: string; rows: DivideRow[]; /** The engine asks for all rows in one answer. */ together: boolean }
 
 type Divide = Extract<Question, { kind: 'divide' }> & { all?: { iid: string; name: string; total: number; parts: DividePart[]; preset: number[]; trample?: true; problem?: string; was?: number[] }[] };
-const DAMAGE = new Set(['divideDamage', 'divideTrample', 'divideFree']);
+/** The questions that divide combat damage (public: everybody may know who is asked). */
+export const DAMAGE = new Set(['divideDamage', 'divideTrample', 'divideFree']);
 
 /** The combat damage this seat is asked to divide now; null: not that kind of question (a pile to split, a spell's division). */
 export function readDivide(state: TableState, snap: RulesSnapshot, behaviourOf: BehaviourOf | undefined, seat: SeatId = 0): DivideAsk | null {
