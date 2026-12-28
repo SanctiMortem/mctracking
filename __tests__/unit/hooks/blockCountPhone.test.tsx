@@ -1,0 +1,84 @@
+/**
+ * While blockers are chosen on the table (Gabo, 2026-12-27, docs/design/combat step 2), against the real engine: what is
+ * coming, what gets through with the blocks picked so far, what menace still needs before confirm, and a block the
+ * rules refuse said in a word at the tap.
+ */
+import { act, render, renderHook, screen } from '@testing-library/react-native';
+jest.mock('@expo/vector-icons', () => ({ Feather: () => null }));
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
+
+import { blockCount, blockWhyNot } from '@/components/table/blockCount';
+import { CombatPickBar } from '@/components/table/CombatPickBar';
+import { useCombatPick } from '@/components/table/useCombatPick';
+import type { RulesControls } from '@/hooks/useRulesEngine';
+import { LiveTable, type CardSpec } from '../rules/liveTable';
+
+const creature = (text = '', pt: [string, string] = ['2', '2']): CardSpec => ['Creature — Bear', text, pt];
+const CARDS: Record<string, CardSpec> = { Forest: ['Basic Land — Forest', ''], Oak: creature(), Elm: creature(), Ash: creature('', ['3', '3']), Sneak: creature('Menace', ['5', '4']), Bird: creature('Flying', ['4', '4']) };
+
+/** Ana attacks Gabo with these; Gabo (Oak and Elm, 2/2 each) is asked to block. */
+function attacked(theirs: string[]) {
+  const g = new LiveTable(CARDS, [['Oak', 'Elm'], theirs]).put(0, 'Oak', 'Elm').put(1, ...theirs);
+  g.act({ kind: 'start' }).act({ kind: 'advance', seat: 0, until: 'next_turn' });
+  for (let i = 0; i < 40 && !(g.t.activeSeat === 1 && g.snap.pending); i++) { const q = g.snap.pending; if (q) g.act({ kind: 'answer', seat: q.seat, answer: [] }); else g.act({ kind: 'pass', seat: g.snap.stack.priority! }); }
+  g.act({ kind: 'answer', seat: 1, answer: theirs.flatMap((n) => g.field(n, 1)) });
+  for (let i = 0; i < 10 && !g.snap.pending; i++) g.act({ kind: 'pass', seat: g.snap.stack.priority! });
+  return g;
+}
+const one = (g: LiveTable, name: string, seat = 0) => g.field(name, seat)[0];
+const count = (g: LiveTable, pairs: [string, string[]][]) => blockCount(g.t, g.snap.overlay, g.behaviourOf, new Map(pairs));
+
+it('counts what is coming and what gets through as blocks are picked', () => {
+  const g = attacked(['Ash', 'Bird']);
+  const life = g.t.players[0].life;
+  expect(count(g, [])).toMatchObject({ coming: 7, through: 7, lifeBefore: life, life: life - 7, needs: [] });
+  expect(count(g, [[one(g, 'Oak'), [one(g, 'Ash', 1)]]])).toMatchObject({ coming: 7, through: 4, life: life - 4, needs: [] });
+  // Two on the same attacker change nothing more.
+  expect(count(g, [[one(g, 'Oak'), [one(g, 'Ash', 1)]], [one(g, 'Elm'), [one(g, 'Ash', 1)]]])).toMatchObject({ through: 4 });
+});
+
+it('menace: one blocker is not a block yet, and it says what is needed before confirm', () => {
+  const g = attacked(['Sneak', 'Ash']);
+  const sneak = one(g, 'Sneak', 1);
+  const single = count(g, [[one(g, 'Oak'), [sneak]]])!;
+  expect(single.needs).toEqual(['Sneak needs 2 blockers']);
+  expect(single.through).toBe(8);
+  const both = count(g, [[one(g, 'Oak'), [sneak]], [one(g, 'Elm'), [sneak]]])!;
+  expect(both).toMatchObject({ needs: [], through: 3 });
+});
+
+it('a block the rules refuse is said in a word', () => {
+  const g = attacked(['Ash', 'Bird']);
+  expect(blockWhyNot(g.t, g.snap.overlay, g.behaviourOf, one(g, 'Oak'), one(g, 'Bird', 1))).toBe('Flying');
+  expect(blockWhyNot(g.t, g.snap.overlay, g.behaviourOf, one(g, 'Oak'), one(g, 'Ash', 1))).toBeNull();
+});
+
+it('on the phone: the bar keeps the count, a tap on the flyer says "Flying", menace shows before confirm', () => {
+  const g = attacked(['Sneak', 'Bird']);
+  const build = () => ({ snap: g.snap, catalog: { behaviourOf: g.behaviourOf }, promptHidden: false, showPrompt: () => {}, act: (a: Parameters<LiveTable['act']>[0]) => { g.act(a); return true; } }) as unknown as RulesControls;
+  const h = renderHook(({ state, r }: { state: LiveTable['t']; r: RulesControls }) => useCombatPick(state, r), { initialProps: { state: g.t, r: build() } });
+  const tap = (id: string) => { let took = false; act(() => { took = h.result.current.tap(id); }); return took; };
+  const bar = () => render(<CombatPickBar pick={h.result.current} state={g.t} />);
+  expect(h.result.current.count).toMatchObject({ coming: 9, through: 9 });
+
+  tap(one(g, 'Oak'));
+  // The Bird flies: refused at the tap, in a word; the same tap again is "read the card".
+  expect(tap(one(g, 'Bird', 1))).toBe(true);
+  expect(h.result.current.why).toBe('Flying');
+  expect(tap(one(g, 'Bird', 1))).toBe(false);
+
+  tap(one(g, 'Sneak', 1));
+  expect(h.result.current.count).toMatchObject({ through: 9, needs: ['Sneak needs 2 blockers'] });
+  let view = bar();
+  expect(screen.getByTestId('pick-needs').props.children).toBe('Sneak needs 2 blockers');
+  view.unmount();
+
+  tap(one(g, 'Elm'));
+  tap(one(g, 'Sneak', 1));
+  expect(h.result.current.count).toMatchObject({ through: 4, needs: [] });
+  view = bar();
+  expect(screen.queryByTestId('pick-needs')).toBeNull();
+  expect(screen.getByText('9 coming · 4 gets through')).toBeTruthy();
+  expect(screen.getByTestId('pick-count')).toHaveTextContent(/you'd be at \d+/);
+  view.unmount();
+});
