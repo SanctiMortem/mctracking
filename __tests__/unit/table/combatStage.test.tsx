@@ -1,0 +1,88 @@
+/**
+ * The combat stage itself (CombatStage.tsx): it opens and closes with its motion, a card that leaves goes home and only
+ * then is gone, and what a finger is over is worked out from where things stand.
+ */
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { createRef, type MutableRefObject } from 'react';
+
+import { CombatStage, type StageHandle } from '@/components/table/CombatStage';
+import { COMBAT_TIMES } from '@/components/table/combatTimes';
+import type { StageCardInfo, StageModel } from '@/components/table/stageModel';
+import { apply, createTable, type CardDef, type TableState } from '@/game';
+
+const def = (name: string): CardDef => ({ id: name, name, faces: [{ name, typeLine: 'Creature — Beast' }] }) as unknown as CardDef;
+function table() {
+  const deck = { deckId: 'd', name: 'D', commanders: [], library: [{ def: def('Bear'), quantity: 6 }] };
+  let s: TableState = createTable([0, 1, 2].map((i) => ({ name: ['You', 'Ana', 'Beto'][i], deck })) as never);
+  const ids = s.players.map((p) => p.zones.library.slice(0, 2));
+  ids.forEach((x, seat) => { s = apply(s, { type: 'move', seat, iids: x, to: 'battlefield' }); });
+  return { s, ids };
+}
+const { s, ids } = table();
+const model = (sent: string[], picking: StageModel['picking'] = 'attack'): StageModel => ({
+  kind: 'attack', step: 0, choosing: null, picking, fights: new Map(), blocked: false, attacker: 0, lands: new Map([[1, 0], [2, 0]]),
+  input: { kind: 'attack', two: false, parts: [1, 2].map((seat) => ({ seat, pictures: ids[seat], groups: seat === 1 && sent.length ? [{ key: 'p1', fights: sent.map((key) => ({ key, blockers: [] })) }] : [] })) },
+  cards: new Map<string, StageCardInfo>([...[1, 2].flatMap((x) => ids[x]).map((key) => [key, { key, iids: [key], role: 'picture', mine: false }] as [string, StageCardInfo]), ...sent.map((key) => [key, { key, iids: [key], role: 'attacker', mine: true }] as [string, StageCardInfo])]),
+  totals: [{ key: 'p1', part: 1, name: 'Ana', total: sent.length * 2, more: 2 }, { key: 'p2', part: 2, name: 'Beto', total: 0, more: 2 }],
+});
+const handle = createRef<StageHandle | null>() as MutableRefObject<StageHandle | null>;
+const calls = { target: jest.fn(), all: jest.fn(), card: jest.fn() };
+const el = (m: StageModel | null) => <CombatStage state={s} model={m} width={375} height={560} line={290} homeOf={() => ({ x: 10, y: 400, width: 60, height: 84 })} handle={handle} onTarget={calls.target} onAll={calls.all} onCard={calls.card} />;
+
+beforeEach(() => { jest.useFakeTimers(); Object.values(calls).forEach((f) => f.mockClear()); });
+afterEach(() => jest.useRealTimers());
+
+it('nothing before the combat; then a part per opponent with their creatures; and it is gone once it has closed', () => {
+  const { rerender } = render(el(null));
+  expect(screen.queryByTestId('combat-lane')).toBeNull();
+  rerender(el(model([])));
+  expect(screen.getByTestId('step-track')).toBeTruthy();
+  expect(screen.getByTestId('lane-place-p1')).toBeTruthy();
+  expect(screen.getByTestId('lane-place-p2')).toBeTruthy();
+  for (const x of [...ids[1], ...ids[2]]) expect(screen.getByTestId(`lane-card-${x}`)).toBeTruthy();
+  // The close: it is still there, untouchable, for as long as its edge travels; then not at all.
+  rerender(el(null));
+  expect(screen.getByTestId('lane-hairline')).toBeTruthy();
+  expect(screen.queryByTestId('lane-place-p1')).toBeNull();
+  act(() => { jest.advanceTimersByTime(COMBAT_TIMES.close.edge - 20); });
+  expect(screen.getByTestId('lane-hairline')).toBeTruthy();
+  act(() => { jest.advanceTimersByTime(40); });
+  expect(screen.queryByTestId('combat-lane')).toBeNull();
+});
+
+it('a combat that opens again while it closes is simply open', () => {
+  const { rerender } = render(el(null));
+  rerender(el(model([]))); rerender(el(null));
+  act(() => { jest.advanceTimersByTime(300); });
+  rerender(el(model([])));
+  act(() => { jest.advanceTimersByTime(3000); });
+  expect(screen.getByTestId('lane-place-p1')).toBeTruthy();
+});
+
+it('a creature taken back travels home, and is gone when it is there', () => {
+  const { rerender } = render(el(null));
+  rerender(el(model([ids[0][0]])));
+  expect(screen.getByTestId(`lane-card-${ids[0][0]}`)).toBeTruthy();
+  rerender(el(model([])));
+  expect(screen.queryByTestId(`lane-card-${ids[0][0]}`)).toBeNull();
+  expect(screen.getByTestId(`stage-card-${ids[0][0]}`)).toHaveStyle({ left: 10, top: 400 });
+  act(() => { jest.advanceTimersByTime(COMBAT_TIMES.settle.cards + 60); });
+  expect(screen.queryByTestId(`stage-card-${ids[0][0]}`)).toBeNull();
+});
+
+it('a tap on a part, on "+ All", on a card', () => {
+  render(el(model([])));
+  fireEvent.press(screen.getByTestId('lane-place-p2'));
+  fireEvent.press(screen.getByTestId('lane-all-p1'));
+  fireEvent.press(screen.getByTestId(`lane-card-${ids[1][0]}`));
+  expect(calls.target.mock.calls).toEqual([['p2']]);
+  expect(calls.all.mock.calls).toEqual([['p1']]);
+  expect(calls.card.mock.calls).toEqual([[ids[1][0]]]);
+});
+
+it('what a finger is over: whose part, which attacker, or your own side', () => {
+  render(el(model([ids[0][0]])));
+  expect(handle.current!.hit(60, 100)).toMatchObject({ target: 'p1', inside: true });
+  expect(handle.current!.hit(330, 100)).toMatchObject({ target: 'p2', inside: true });
+  expect(handle.current!.hit(330, 400)).toEqual({ target: null, attacker: null, inside: false });
+});
