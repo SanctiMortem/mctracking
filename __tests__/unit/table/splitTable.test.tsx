@@ -62,6 +62,24 @@ describe('the line under a finger', () => {
     expect(screen.getByTestId('split-handle').props.accessibilityRole).toBe('adjustable');
   });
 
+  it('the combat lane gets its band between the boards; the line still drags, on what is left for the two boards', () => {
+    mockGestures.length = 0;
+    const onHold = jest.fn();
+    render(<SplitPanes axis="y" size={{ width: 600, height: 500 }} share={0.5} onHold={onHold} onAuto={() => {}} cameras={{ theirs: camera(), mine: camera() }} theirs={null} mine={null} lane={{ height: 100, node: <Text>the lane</Text> }} />);
+    expect(screen.getByTestId('combat-lane-band')).toBeTruthy();
+    expect(screen.getByText('the lane')).toBeTruthy();
+    expect(screen.getByTestId('split-handle')).toBeTruthy();
+    // 400 points are left for the boards: dragged 40 down from their half (200), their part is 240 of 400.
+    const pan = mockGestures.find((g) => g.kind === 'Pan')!;
+    pan.onStart(); pan.onUpdate({ translationX: 0, translationY: 40 }); pan.onEnd({}, true); pan.onFinalize({}, true);
+    expect(onHold.mock.calls).toEqual([[240 / 400]]);
+  });
+
+  it('a table side by side has no lane', () => {
+    render(<SplitPanes axis="x" size={{ width: 600, height: 300 }} share={0.5} onHold={() => {}} onAuto={() => {}} cameras={{ theirs: camera(), mine: camera() }} theirs={null} mine={null} lane={{ height: 100, node: <Text>the lane</Text> }} />);
+    expect(screen.queryByTestId('combat-lane-band')).toBeNull();
+  });
+
   it('dragged down their board grows, and React hears once, when it is let go', () => {
     const { onHold, pan } = setup('y');
     pan.onStart(); pan.onUpdate({ translationX: 0, translationY: 20 }); pan.onUpdate({ translationX: 3, translationY: 50 });
