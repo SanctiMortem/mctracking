@@ -1,0 +1,18 @@
+[
+ {
+  "id": "R12-039",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "the note about the copy to come leaves out that it lasts only this turn",
+  "rule": "603.7b",
+  "why": "Counted the stricter way until the lead rules (docs/seams-disputes.md, D-31). The first judge says right with a remark, the second misleading text, unsure."
+ },
+ {
+  "id": "R12-082",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "the note about the copy to come leaves out that it lasts only this turn",
+  "rule": "603.7b",
+  "why": "Counted the stricter way until the lead rules (docs/seams-disputes.md, D-31). Both judges say right, the first with the same remark; the note is the same as R12-039's."
+ }
+]

@@ -1,0 +1,144 @@
+[
+ {
+  "id": "R12-001",
+  "verdict": "right",
+  "rule": "614.6, 608.2g",
+  "why": "Flash creature cast at Opp's spell for full cost, the only instant was taken as target, the free cast was asked with mode and target during the resolution, and the countered card went to exile. The six-mana spell then resolved as a 6/6. Rulings on casting during the resolution are met."
+ },
+ {
+  "id": "R12-006",
+  "verdict": "right",
+  "rule": "700.17, 603.3, 608.2g",
+  "why": "Planeswalker spell did not trigger; each of the two later spells triggered once, resolving first. Life runs 42/38, 44/36, 40/32. End step trigger dug to the first nonland, the sorcery was cast free at that moment (the ruling on ignored type timing), and it ended in its owner's graveyard."
+ },
+ {
+  "id": "R12-011",
+  "verdict": "right",
+  "rule": "614.5, 603.2, 510.2, 903.9a",
+  "why": "Checked the numbers: 4 to Opp (36); 3 doubled to 6 to You (34); 6 doubled to 12 (24); 6 and 5 in combat, both die; the enchantment's 5 and 6 are not doubled as it is the source: 29/18. The commander was gone before the 5 landed, so nothing further triggered."
+ },
+ {
+  "id": "R12-016",
+  "verdict": "right",
+  "rule": "120.3f, 702.15b, 301.1, 702.92a",
+  "why": "5 taken and 5 gained, still a damage event, so 5 to Cara and 5 gained; 3 more in combat: 48/37/35. The artifact was refused in combat and accepted for five in the second main phase, and the token is a 4/4 that keeps its equipment.",
+  "words": "The question for the opponent to be hit comes with the amount (5) but without naming the card just exiled, whose log line only comes after it."
+ },
+ {
+  "id": "R12-021",
+  "verdict": "right",
+  "rule": "700.2h, 603.3, 701.23d, 606.4",
+  "why": "Five mana for both modes, one trigger resolving first, searched card on top after the shuffle and drawn among the three; then the loyalty ability costs 1 life and sorts three cards. End 38/38, four cards in hand, two in library. Mode order follows the ruling.",
+  "words": "The search is shown as 'up to 1', though a search for any card at all in a library that has cards must find one; the finding of none was not tried. The cost line before the modes shows only the base cost.",
+  "unsure": true
+ },
+ {
+  "id": "R12-026",
+  "verdict": "right",
+  "rule": "702.88a, 702.88b, 202.3, 603.2",
+  "why": "Tokens 1/1, 2/2, 2/2 from the spells' own mana values (the spree ruling: extra costs do not count). Only the instant cast from hand gained rebound; it was exiled, offered free next upkeep with a new mode and target, and then went to the graveyard.",
+  "words": "The rebound note mixes 'You may cast' with 'their next upkeep'."
+ },
+ {
+  "id": "R12-031",
+  "verdict": "right",
+  "rule": "700.2b, 115.5, 122.1d, 502.3",
+  "why": "The bounce trigger resolved above the spell that caused it, with only the opposing spell as a possible target; the lands stayed tapped. The second trigger could not choose the counter mode for lack of a target. The counter came off in the next untap step and the creature untapped only in the one after."
+ },
+ {
+  "id": "R12-036",
+  "verdict": "right",
+  "rule": "603.2c, 113.7a, 602.2b, 704.5g",
+  "why": "Simultaneous damage killed the bearer, yet the trigger resolved for two counters. No activation was possible before that or after both were spent. The shrink killed the damaged blocker, the life mode gave 42. The bonus mode staying on offer without a bearer agrees with the ruling."
+ },
+ {
+  "id": "R12-041",
+  "verdict": "right",
+  "rule": "608.2h, 702.92a, 704.5n, 400.7",
+  "why": "2 then 4 counters, so 2 and 4 Treasures and damage: 38 then 34 each. Payments add up (3+2, then 3 and 1+4), the equipment stayed when its token was destroyed, and the recast one made a new 4/4."
+ },
+ {
+  "id": "R12-046",
+  "verdict": "right",
+  "rule": "608.2n, 603.2c, 118.3",
+  "why": "Fifth counter in the draw step; the spell finished wholly before its three draw triggers went on the stack one by one. Activation was refused at seven counters, and at eight it removed them all for one 8/8."
+ },
+ {
+  "id": "R12-051",
+  "verdict": "right",
+  "rule": "603.3c, 102.3, 602.2b, 601.2h",
+  "why": "The dead blocker's controller chose the mode; the trial showed both opponents' creatures as targets. The land could not also pay for its own ability, but with the Treasure it could; both were gone before the draw. Attacker survives with 1 damage."
+ },
+ {
+  "id": "R12-056",
+  "verdict": "right",
+  "rule": "122.1h, 702.184a, 700.2b, 502.3",
+  "why": "Only the creature within the mana value limit was taken as target and it returned with its counter. It could be tapped for station when just arrived, adding three. Its combat trigger worked while tapped, with none allowed; the tapped creature untapped normally, and the destroyed one was exiled with a note."
+ },
+ {
+  "id": "R12-061",
+  "verdict": "right",
+  "rule": "608.2b, 113.7a, 704.5f",
+  "why": "The return resolved first, so the removal spell had no target and did not resolve. The trigger still made the 0/0, which died with nothing to carry. All lands are tapped and the card is in hand, as the ruling on its new zone implies."
+ },
+ {
+  "id": "R12-066",
+  "verdict": "right",
+  "rule": "614.1d, 700.2b, 702.4b, 508.1f",
+  "why": "The land came in untapped and triggered; the creature put on top was drawn before the instant resolved. The creature spell did not trigger, the used mode was marked off for the next one, and 2 damage in each of two steps gives 36 with the attacker untapped."
+ },
+ {
+  "id": "R12-071",
+  "verdict": "right",
+  "rule": "601.2f, 614.1a, 603.3b, 903.9a",
+  "why": "Four creatures make it five mana. 13 doubled is 26, enough for the 15 toughness one, which 13 would not be. Its owner ordered the two triggers, got three 5/5s and shuffled the card away; the commander's owner was asked. Players untouched.",
+  "words": "No line states how much damage the creatures were dealt; it can only be seen from the death of the 15/15."
+ },
+ {
+  "id": "R12-076",
+  "verdict": "right",
+  "rule": "707.5, 707.9a, 603.3, 608.2b",
+  "why": "The land entered untapped and its optional trigger was asked; the Signet offered exactly the commander's two colours. The copy came in as 0/4, its enter trigger drew the card for You, and being targeted made You sacrifice it before the spell, which then had no target.",
+  "words": "'Wall of Omens was sacrificed' uses the copy's name while Opp has a real one that stays; the owner is not named."
+ },
+ {
+  "id": "R12-081",
+  "verdict": "right",
+  "rule": "707.2, 707.9a, 603.10a, 608.2b",
+  "why": "Copy is 6/6 without the counters and with the added type, as the ruling says. Targeted, it was sacrificed first, its copied death trigger gave one token of each kind, and the spell had no target. The original stays 8/8.",
+  "words": "'Wurmcoil Engine was sacrificed' names the copy only by the name Opp's own creature also has."
+ },
+ {
+  "id": "R12-086",
+  "verdict": "right",
+  "rule": "705.2, 614.1a, 603.3, 120.4b",
+  "why": "No calls, three rounds until both show heads. Own tails 1, Opp's 2, each for 2: 38/36. The trigger waited for the spell to end, came once for the one damage event (the ruling: each time is separate), and dealt 2 doubled to 4: 32."
+ },
+ {
+  "id": "R12-091",
+  "verdict": "right",
+  "rule": "704.5j, 603.3, 122.1d, 502.3",
+  "why": "Legend rule was asked before the trigger's mode; the copy went to the graveyard as its own card and its enter trigger still worked. Counter mode was off for lack of a target. The tapped creature lost its counter in the untap step and stayed tapped.",
+  "words": "'Subcommander T'Pol died' means the copy, while the original with that name stays."
+ },
+ {
+  "id": "R12-096",
+  "verdict": "right",
+  "rule": "701.40a, 702.6a, 613.4c, 702.15f, 903.10a",
+  "why": "You chose the card to manifest, and the log kept its name hidden; 4/4 with the equipment. The bearer paid for the equip as the ruling allows. 5/5 commander: 2 taken and gained, 2 to Opp and gained, 5 to Cara and gained once: 47/38/35, with 5 commander damage on Cara only.",
+  "words": "The log says a face-down creature was sacrificed but not which card it turned out to be; the graveyard shows it."
+ },
+ {
+  "id": "R12-101",
+  "verdict": "right",
+  "rule": "707.2, 603.3b, 700.2b, 707.9a",
+  "why": "Copy without the counter, both legends stay as they have different controllers. Only the caster's one triggered, and each kept its own list of used modes. One draw and then two give three cards and 38 life. Active player's trigger went under Opp's; the sacrifice happened despite indestructible and the spell had no target.",
+  "words": "With two creatures of that name, 'The Vision gains ...' and 'The Vision was sacrificed' do not say whose."
+ },
+ {
+  "id": "R12-106",
+  "verdict": "right",
+  "rule": "602.2b, 603.7a, 702.15f, 704.5h",
+  "why": "The sacrificed bearer's trigger went above the equip ability. 5/5 blocked by 11/11: both die, one gain of 5 for 45. At the end step both delayed triggers were ordered by You and returned both creatures untapped, with all three Equipment left unattached."
+ }
+]

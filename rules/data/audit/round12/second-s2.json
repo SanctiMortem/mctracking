@@ -1,0 +1,146 @@
+[
+ {
+  "id": "R12-154",
+  "verdict": "right",
+  "rule": "603.3, 702.26, 502.1",
+  "why": "The twelfth counter triggers the last ability; tapping the Clock for mana in between changes nothing. Casting on Opp's turn triggers Vision, mode chosen as it goes on the stack. Two counters, Vision phases out. 2 cards in hand + 4 in graveyard + 30 = 36, seven drawn leaves 29, Clock exiled. Vision is back in You's untap step as a 5/5 with both counters."
+ },
+ {
+  "id": "R12-184",
+  "verdict": "right",
+  "rule": "603.2, 702.92, 602.5",
+  "why": "The exiled card is an artifact creature: no trigger for the land or the sorcery, 2 damage each for the Equipment (Opp 38) and the creature spell (Cara 38). Only one card was in any graveyard, so nothing to ask. The graveyard ability is refused from exile. The Germ survives as a 4/4 with vigilance and lifelink."
+ },
+ {
+  "id": "R12-187",
+  "verdict": "right",
+  "rule": "702.184a, 122.1h",
+  "why": "Reanimation with a finality counter; station isn't a tap-symbol cost so the new creature may pay it, one charge counter for power 1. The destroyed creature is exiled, so its dies ability doesn't trigger. Twelfth counter: 40+2+1=43, seven drawn, 36 left, Clock exiled."
+ },
+ {
+  "id": "R12-072",
+  "verdict": "right",
+  "rule": "614.12, 603.2, 608.2b",
+  "why": "With exactly two other lands the land enters untapped and triggers; the creature card goes on top, three cards drawn and two put back in one resolution. The copy is a Dragon Illusion with the sacrifice trigger, which resolves above the Bolt; the Bolt then has no legal target."
+ },
+ {
+  "id": "R12-067",
+  "verdict": "right",
+  "rule": "603.2, 614.1c",
+  "why": "Number chosen as it enters; You's own two-mana spell doesn't trigger it, Opp's does and the draw comes before the spell resolves. Both artifacts enter tapped, so the attempt to use the new one at once is rightly refused."
+ },
+ {
+  "id": "R12-089",
+  "verdict": "right",
+  "rule": "602.2b, 601.2h",
+  "why": "The land and the artifact enter tapped, so the draw ability can't be used that turn. Two turns later all four other sources pay for it exactly, the land is tapped and sacrificed as a cost and a card is drawn. Paying part of the mana with the land itself is rightly refused, as it couldn't then pay its own tap cost.",
+  "words": "When the land is offered as payment for its own ability the refusal says it is already tapped, though it stands untapped on the table; it would be clearer to say it can't both make mana and pay the tap cost."
+ },
+ {
+  "id": "R12-146",
+  "verdict": "right",
+  "rule": "603.3b, 603.3c, 702.9b, 702.111b",
+  "why": "Cost reduced by one. The first card of the turn was the draw step's, so the sorcery's first card is the second one: one trigger, its mode chosen as it goes on the stack, which triggers the dilemma ability above it. 40-2+2=40; Opp 38, then 3+3+1 unblocked: 31. One ground creature can block none of the three."
+ },
+ {
+  "id": "R12-043",
+  "verdict": "right",
+  "rule": "603.3, 509.1b, 510.2",
+  "why": "The Bombs resolve first (three cards, one counter, 1 damage, Opp gets control). The land's tap trigger hits You and all three of You's creatures for 2; the legend passes 2 on to Opp. Per the published ruling, whether the blockers could swap is judged at resolution: the ground creature can't block the flier, so nothing changes. All four fighters die; 38 and 37."
+ },
+ {
+  "id": "R12-077",
+  "verdict": "right",
+  "rule": "601.2c, 603.6c, 614.1c",
+  "why": "Destroy mode offers only the two-mana creature, not the four-mana one. The death of a nontoken creature makes one 2/2 black enchantment creature token. Nothing happens in the end step as the other option wasn't chosen.",
+  "words": "The question on entering shows only the two names and not what each does; the player has to read the card."
+ },
+ {
+  "id": "R12-032",
+  "verdict": "right",
+  "rule": "602.5b, 603.6c, 603.7",
+  "why": "Refused at six cards, allowed at seven. 1+2 damage kills the 3/3. The Equipment's trigger sets up a delayed one, which goes off in this very turn's end step and returns the creature to its owner, unattached."
+ },
+ {
+  "id": "R12-188",
+  "verdict": "right",
+  "rule": "603.2, 400.7, 702.15b",
+  "why": "With an instant exiled the damage hits Opp as Abrade is cast, and the Orb's lifelink gives You 2 (42/38). The returned creature is a new object, unattached and with a new exiled card: the land play costs You 2 without lifelink (40), and the Bolt doesn't trigger it as it only remembers the land. Opp 35."
+ },
+ {
+  "id": "R12-219",
+  "verdict": "right",
+  "rule": "702.88a, 712, 603.6c, 401.4",
+  "why": "The spell gains rebound before the creature dies and keeps it. The creature comes back as a tapped land with three counters, which triggers landfall. The owner of the attackers splits them between top and bottom as the ruling asks. The spell is exiled, offered once in You's next upkeep, declined, and stays in exile without a later offer.",
+  "words": "After You declines the free cast a note says there is nothing for the trigger to do; it should say You declined. The declare blockers step seems to go by without a priority round though attackers had been declared (508.8); no effect here."
+ },
+ {
+  "id": "R12-057",
+  "verdict": "right",
+  "rule": "509.1b, 603.3d, 302.6",
+  "why": "Animated land attacks, can't be blocked, 3 damage (37). Landfall in the second main phase: mode, target, and a real choice to tap or untap. The untapped land has been there since last turn so it can be tapped for mana again. The destroy mode kills the two-mana creature."
+ },
+ {
+  "id": "R12-082",
+  "verdict": "right",
+  "rule": "603.3b, 707.10c, 614.1a",
+  "why": "Both triggers are put in the order the player picks; the copy isn't cast so no further counter. Doubled damage: copy 6 (12 to 6), seventh counter removes all and deals 40 (44 to 4), original 6 (0): Opp loses.",
+  "words": "'the next time You casts' is a grammar slip."
+ },
+ {
+  "id": "R12-145",
+  "verdict": "right",
+  "rule": "104.3b, 702.19b, 702.15b, 122.1b",
+  "why": "At -1 life the player stays in the game thanks to the Angel. 4+4+3=11 power, toughness 8; 5 is lethal for the blocker, 6 tramples over to Opp (34), lifelink gives 11 once (-1 to 10). Vigilance keeps it untapped and the Angel survives 5 damage."
+ },
+ {
+  "id": "R12-203",
+  "verdict": "right",
+  "rule": "903.8, 106.4, 603.3d",
+  "why": "Tapped lands of the opponents: 3+4+2=9 red. The commander costs 3+2 for one earlier cast, 4 mana left, gone when the phase ends. 1 damage to each player, 1 more to the opponent You picked: 39/39/38/39."
+ },
+ {
+  "id": "R12-091",
+  "verdict": "right",
+  "rule": "704.5j, 603.3, 122.1d",
+  "why": "The copy triggers on entering even though the legend rule, checked first, removes it. The counter mode is off with nothing to target. Lab Dragon is tapped with a stun counter, which comes off in Opp's untap step instead of untapping it."
+ },
+ {
+  "id": "R12-084",
+  "verdict": "right",
+  "rule": "707.5, 614.12, 603.2, 608.2b",
+  "why": "The Image is a two-mana spell cast by You, so Opp draws; as a copy it enters with You's own chosen number. Opp's artifact makes You draw; the one-mana instant doesn't, but targeting the copy makes You sacrifice it, and the instant fizzles. The copies have different controllers so no legend rule.",
+  "words": "The number question for the copy doesn't say what the number matters for, unlike the question for the original card."
+ },
+ {
+  "id": "R12-160",
+  "verdict": "by_hand",
+  "rule": "601.2h, 700.2a, 107.4c",
+  "why": "The line of play itself is right: the Blast counters the two-coloured instant, the trigger deals 4 to the 3/4 and 3 to You (37), and Opp's Blast finds no multicoloured target. But in the try with a red source for the colourless cost the engine let the spell go on the stack with a note to pay by hand.",
+  "words": "The trigger's target question leaves out the 3 damage to You.",
+  "unsure": true
+ },
+ {
+  "id": "R12-196",
+  "verdict": "right",
+  "rule": "101.4, 120.3, 608.2h",
+  "why": "All numbers are asked in secret and shown together: You takes 5, You and Opp discard and draw seven, Cara with the lowest does nothing. Lands: 6, 4 and 7 damage (29/36/33). Opp discards one to hand size. Then 5 to every other creature and each opponent: 31 and 28, only You's Dragon is left.",
+  "words": "The players' numbers are logged after the damage and draws; showing them first would read better."
+ },
+ {
+  "id": "R12-002",
+  "verdict": "right",
+  "rule": "603.2, 305.2, 712",
+  "why": "2 damage to You triggers the mentor. The land was exiled by the mentor's ability, so playing it doesn't transform the Visionary; the Bolt was exiled by the Visionary, so casting it does, and per the ruling before the Bolt resolves. The back face is a tapped 4/3. 38 and 37.",
+  "words": "'until the end of their next turn' in the note for You reads as somebody else's turn."
+ },
+ {
+  "id": "R12-020",
+  "verdict": "wrong",
+  "kind": "choice",
+  "fault": "Only one of the two targets could be changed as Deflecting Swat resolved; the target of the copy mode was not offered",
+  "rule": "115.7d, 608.2n, 608.2b",
+  "why": "Opp may choose new targets for both targets of the spree spell. The resolving Swat is still on the stack, an instant with a single target, so it is legal for both modes. The engine asked about only one target and changed only that of the second mode; the copy mode's target was never offered. With both changed the spree spell would have had no legal target left, no copy would exist and You would be at 37; instead a copy was made and You ended at 34.",
+  "words": "The question doesn't say which mode's target it is about. The stack line shows an internal id (s3) as a target. In a side try Cara's Swat was let through for two of its three mana with a note to pay by hand."
+ }
+]
