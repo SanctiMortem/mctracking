@@ -1,0 +1,88 @@
+/* The combat board's table: the same pieces as table-recap/src/table.css, laid out as a column so a direction can
+   change the heights, put something between the two boards, or take the hand away. Sizes are in points of the device. */
+.dv{position:relative;flex:none}
+.dv .cap{height:44px;margin-top:10px;position:relative;font:400 16px/21px WS,sans-serif;color:#b6c7e8}
+.dv .cap span{position:absolute;inset:0;opacity:0}
+.dv .cap span b{color:#e9c400;font-weight:600;margin-right:6px}
+.ph.cbt{display:flex;flex-direction:column}
+.cbt .hd{position:relative;inset:auto;flex:none}
+.cbt .hd .me{max-width:120px}
+.cbt .t2{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.cbt .t2.hasln{padding-bottom:58px}
+.cbt .br{position:relative;inset:auto;flex:none}
+.cbt .op{position:relative;flex:none;overflow:hidden}
+.cbt .op .nm{z-index:2}.cbt .op .tl{z-index:2}
+.cbt .lgb{position:absolute;left:0;top:42px;bottom:6px;right:112px;display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center}
+.cbt .op.solo .lgb{right:0}
+.cbt .sdb{position:absolute;right:6px;top:41px;width:104px;display:flex;flex-direction:column;gap:6px}
+.cbt.w320 .sdb{width:88px}.cbt.w320 .lgb{right:96px}
+.cbt .sdb .sm{height:auto;min-height:64px;padding-bottom:20px}
+.cbt .spl{position:relative;flex:none;height:2px;background:var(--g);z-index:3}
+.cbt .spl i{position:absolute;left:50%;top:-8px;margin-left:-22px;width:44px;height:18px;border-radius:9px;background:var(--g)}
+.cbt .spl i:after{content:"";position:absolute;left:14px;right:14px;top:6px;height:6px;border:solid var(--bg);border-width:2px 0}
+.cbt .mid{position:relative;flex:none}
+.cbt .my{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;gap:7px;align-items:center;justify-content:center;padding:8px 0}
+.cbt .hnd{position:relative;flex:none;height:78px}
+.cbt .hnd .cl{position:absolute;left:8px;top:4px}.cbt .hnd .hp{position:absolute;left:84px;top:0}
+.cbt .hnd .cb0{position:absolute;left:8px;top:22px;width:66px;height:51px;background:var(--t);background-size:375px 812px;background-position:-8px -637px}
+.cbt .hnd .hf0{position:absolute;left:86px;top:20px;width:215px;height:55px;background:var(--t);background-size:375px 812px;background-position:-87px -634px}
+.cbt .stp{position:relative;flex:none}
+.cbt .rb{position:absolute;right:8px;bottom:8px;z-index:4}
+.cbt .t2.hasln .rb{bottom:66px}
+/* cards */
+.cbt .rw{align-items:flex-start}
+.cbt .cd{transform-origin:50% 50%}
+.cbt .cd .pt{position:absolute;right:0;bottom:0;background:var(--sf);color:var(--tx);font:400 9px/12px NS;padding:0 2px;border-radius:2px 0 0 0}
+.cbt .cd .pl{position:absolute;right:-5px;top:-6px;background:var(--g);color:var(--bg);font:700 9.5px/14px WS;padding:0 4px;border-radius:7px;z-index:2}
+.cbt .cd.tp{transform:rotate(90deg) scale(.86)}
+.cbt .cd.art{border:1px solid #05070a;background-color:#1a1410;overflow:hidden}
+.cbt .cd.art q{position:absolute;left:1px;right:1px;top:1px;height:62%;background-image:var(--t);background-repeat:no-repeat;quotes:none;border-radius:1px}
+.cbt .cd.art:after{content:"";position:absolute;left:3px;right:9px;bottom:22%;height:1px;background:#fff;opacity:.3;box-shadow:0 3px 0 #fff}
+.cbt .cd.dr svg{position:absolute;left:0;top:0}
+.cbt .sm .cd.tn{height:30px!important}
+.cbt.w320 .sm .cd.tn{height:26px!important}
+/* bar buttons a direction may need */
+.cbt .bt.red{background:var(--r);color:var(--bg);border-color:var(--r)}
+.cbt .bt.gh{background:transparent}
+.cbt .bt.w2{flex:1;font-size:13px;line-height:15px;padding:0 6px}
+/* the spark arrow the owner picked (docs/design/arrows, A3): drawn by h.spark() */
+.sk-lay{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:40}
+.sk-lay svg{position:absolute;left:0;top:0;overflow:visible}
+.sk-lay{--sk:color-mix(in srgb,var(--g) 62%,var(--tx))}
+.sk-un,.sk-tr,.sk-sp,.sk-ha,.sk-tl{fill:none;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1}
+.sk-un{stroke:var(--bg);stroke-width:3;stroke-opacity:.42}.sk-tr{stroke-width:1}
+.sk-sp{stroke:var(--tx);stroke-width:2.6;stroke-dasharray:0 2;stroke-dashoffset:0;opacity:0}
+.sk-ha{stroke:var(--sk);stroke-width:9;stroke-opacity:.22;stroke-dasharray:0 2;stroke-dashoffset:0;opacity:0}
+.sk-tl{stroke:var(--sk);stroke-width:1.5;stroke-dasharray:.12 2;stroke-dashoffset:.12;opacity:0}
+.sk-st{fill:var(--sk);opacity:0}.sk-hd{fill:none;stroke:var(--sk);stroke-width:1;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.sk-rg{fill:none;stroke:var(--r);stroke-width:.9;opacity:0;transform-box:fill-box;transform-origin:center}.sk-rg.dead{fill:color-mix(in srgb,var(--bg) 62%,transparent)}
+.sk-rg.heal{stroke:var(--ok)}
+.sk-dg{fill:none;stroke:var(--r);stroke-width:1;stroke-linecap:round;opacity:0;transform-box:fill-box;transform-origin:center}
+.sk-n{font:600 13.5px/1 NS;fill:var(--r);text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-opacity:.78;stroke-linejoin:round;opacity:0}
+.sk-n.soft{font-weight:400;fill:color-mix(in srgb,var(--r) 72%,var(--tx))}.sk-n.heal{fill:var(--ok)}
+.play .sk-out{animation:sk-out .55s ease-in both}
+.play .sk-un{animation:sk-draw .56s cubic-bezier(.5,0,.2,1) both}
+.play .sk-tr{animation:sk-trace 1.5s cubic-bezier(.5,0,.2,1) both}
+.play .sk-sp,.play .sk-ha{animation:sk-fly .56s cubic-bezier(.5,0,.2,1) both}
+.play .sk-tl{animation:sk-tail .56s cubic-bezier(.5,0,.2,1) both}
+.play .sk-st{animation:sk-st .3s ease-out both}.play .sk-hd{animation:sk-hd .3s ease-out both}
+.play .sk-rg{animation:sk-pulse .6s cubic-bezier(.2,.7,.3,1) both}.play .sk-rg.dead{animation:sk-ring .45s cubic-bezier(.2,.8,.3,1) both}
+.play .sk-dg{animation:sk-dg .35s ease-out both}.play .sk-n{animation:sk-n .4s ease-out both}
+@keyframes sk-out{from{opacity:1}to{opacity:0}}
+@keyframes sk-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes sk-trace{0%{stroke-dashoffset:1;opacity:1}37.4%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:.72}}
+@keyframes sk-fly{0%{stroke-dashoffset:0;opacity:0}14%{opacity:1}84%{opacity:1}100%{stroke-dashoffset:-1;opacity:0}}
+@keyframes sk-tail{0%{stroke-dashoffset:.12;opacity:0}16%{opacity:.85}80%{opacity:.85}100%{stroke-dashoffset:-.88;opacity:0}}
+@keyframes sk-st{from{opacity:0}to{opacity:.55}}@keyframes sk-hd{from{opacity:0}to{opacity:1}}
+@keyframes sk-pulse{0%{opacity:0;transform:scale(.25)}25%{opacity:.85}100%{opacity:0;transform:scale(1.7)}}
+@keyframes sk-ring{from{opacity:0;transform:scale(1.9)}to{opacity:1;transform:none}}
+@keyframes sk-dg{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:none}}
+@keyframes sk-n{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+/* the finger of h.finger(): where the player touches */
+.fgr{position:absolute;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(255,255,255,.28);border:1.5px solid rgba(255,255,255,.85);box-shadow:0 0 0 5px rgba(255,255,255,.1);opacity:0;pointer-events:none;z-index:60}
+/* frozen pictures and reduced motion: every animation at its end */
+.dv.rest *,.dv.rest *::before,.dv.rest *::after{animation-delay:-600s!important;animation-play-state:paused!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){.dv *,.dv *::before,.dv *::after{animation-delay:-600s!important;animation-play-state:paused!important}.dv [class$="-out"]{animation-delay:0s!important;animation-play-state:running!important}.fgr{display:none}}
+.th2{--bg:#121110;--bg2:#181615;--sf:#201d1a;--el:#2b2622;--tx:#f5efe6;--t2:#d9cbb8;--mu:#a3937c;--g:#ffb224;--v:#bd93ff;--r:#ff7480;--bd:#3d3426;--bd2:#6b5a3e}
+.dv.rest .sk-out{animation:none!important}
+.cbt.w320 .br .mana{display:none}
