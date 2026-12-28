@@ -33,7 +33,7 @@ step alone sees nothing, and the next step can't show it either: there the secre
 | hidden stays hidden | **another one**: a name read is given twelve steps to be shown, and a scene that ended sooner was never judged | judged as the scene ends (`Watch.end`); in the stability gate also when a game is won |
 | nothing is said beside a hidden card | no: it reads all that is sent after every step, so what is told late is seen then | the same, with a test |
 
-`secrets.test.ts` and `libraryOrder.test.ts` plant a leak told one answer late for each; with the old checks the first five are not found.
+`secrets.test.ts` and `libraryOrder.test.ts` plant a leak told one answer late for each; with the old checks the leaks of the first five are not found.
 Each check also has the case beside it that is no leak, by its reason and not by an item's name:
 
 - an order among fewer than two cards that stay cards (111.7);
@@ -43,6 +43,9 @@ Each check also has the case beside it that is no leak, by its reason and not by
 
 **How far they look:** to the end of what is being asked, twelve questions at the most, each with its plain answer. What the engine kept and told only at a
 later priority, turns after, is seen by the last two checks alone, and only if it is a name, an id or a value.
+
+**What they still let pass:** a secret told early, when the card is shown to that seat before the resolution is over anyway. With "each player discards a card", the next player
+may not know what the one before chose (101.4a), and these checks would not see it if they did.
 
 ## Every secret, with a verdict
 

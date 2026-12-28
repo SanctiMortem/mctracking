@@ -14,17 +14,24 @@ jest.mock('../../../game/view', () => {
     mockPlant?.(x, t, v); return x; } };
 });
 /** What the engine is made to keep of a secret, in the step that begins to ask something, for as long as it asks (it gives it back with `mockTell`). */
-let mockKeep: ((t: TableState) => unknown) | null = null, mockTell: 'view' | 'text' | null = null;
+let mockKeep: ((t: TableState, a: { kind: string; answer?: unknown }) => unknown) | null = null, mockTell: 'view' | 'text' | null = null;
 jest.mock('../../../rules/engine/live', () => {
   const real = jest.requireActual('../../../rules/engine/live');
-  return { ...real, rulesStep: (t: TableState, a: unknown, b: unknown, r: () => number) => {
+  return { ...real, rulesStep: (t: TableState, a: { kind: string }, b: unknown, r: () => number) => {
     if (!mockKeep) return real.rulesStep(t, a, b, r);
+    // (One question more after a private choice, which the engine then still holds: no card of the pool keeps one that long and never shows it.)
+    const open = t.rules as { pending?: { ask?: { key?: string } } } | undefined, { pending: _p, ...over } = (t.rules ?? {}) as { pending?: unknown }; void _p;
+    if (open?.pending?.ask?.key === 'mockAsk') return { events: [{ type: 'rules', seat: 0, state: { ...over, private: {} } }] };
+    if (mockAsk && a.kind === 'answer') {
+      const done = real.rulesStep(t, a, b, r), ask = { pending: { kind: 'replay', seat: 0, text: 'go on?', ask: { key: 'mockAsk', p: {} }, action: a, answers: [] }, private: { 0: { question: { kind: 'may', text: 'go on?' } } }, kept: mockKeep(t, a) };
+      return { ...done, events: done.events.map((e: { type: string; state?: object }) => (e.type === 'rules' ? { ...e, state: { ...e.state, ...ask } } : e)) };
+    }
     // (The first number of chance the step is given is used up on the way, as a shuffle would.)
-    const was = (t.rules as { kept?: unknown } | undefined)?.kept, now = was ?? mockKeep(t), at = mockRolls ? r() : 0, done = real.rulesStep(t, a, b, r);
+    const was = (t.rules as { kept?: unknown } | undefined)?.kept, now = was ?? mockKeep(t, a), at = mockRolls ? r() : 0, done = real.rulesStep(t, a, b, r);
     return { ...done, events: done.events.map((e: { type: string; state?: { pending?: unknown } }) => (e.type === 'rules' && e.state && (e.state.pending || was !== undefined) ? { ...e, state: { ...e.state, kept: was ?? (mockRolls ? at : now) } } : e)) };
   } };
 });
-let mockRolls = false;
+let mockRolls = false, mockAsk = false;
 import { Stage, stageWatch } from '../../../rules/scripts/audit/stage';
 import { Watch } from '../../../rules/scripts/invariants';
 import { chanceSecret, choiceSecret, maskedValues, placeSecret } from '../../../rules/scripts/invariants/secret';
@@ -35,7 +42,7 @@ import { LAB } from '../../../rules/scripts/seams/kit';
 jest.setTimeout(180000);
 beforeAll(() => { jest.spyOn(console, 'log').mockImplementation(() => undefined); });
 afterAll(() => { jest.restoreAllMocks(); });
-afterEach(() => { mockPlant = null; mockKeep = null; mockTell = null; mockRolls = false; delete stageWatch.step; });
+afterEach(() => { mockPlant = null; mockKeep = null; mockTell = null; mockRolls = false; mockAsk = false; delete stageWatch.step; });
 
 const CREATURES = ['Lab Bear', 'Lab Elf', 'Lab Dragon', 'Grizzly Bears'];
 const nameOf = (t: TableState, x: string) => t.defs[t.cards[x]?.defId]?.name;
@@ -92,6 +99,13 @@ describe('and found when it is told only after the question that follows is answ
     expect(play().join()).toMatch(/hand changed/);
     mockKeep = (t) => nameOf(t, t.players[1].zones.library[0]);
     expect(play().join()).toMatch(/library/);
+  });
+  it('which card a player chose', () => {
+    const play = () => found(choiceSecret, 'Demonic Tutor', ['Swamp', 'Swamp']);
+    mockAsk = true; mockKeep = (t, a) => (a.kind === 'answer' ? nameOf(t, (a.answer as string[])[0]) : undefined);
+    expect(play()).toEqual([]);
+    mockTell = 'view';
+    expect(play().join()).toMatch(/the other way/);
   });
   it('how chance came out', () => {
     const play = () => found(chanceSecret, 'Demonic Tutor', ['Swamp', 'Swamp']);
