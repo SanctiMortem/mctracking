@@ -43,7 +43,7 @@ export function CombatPreviewTemp() {
   const board = useMemo<BoardGame>(() => ({ state: view, log: [], canUndo: false, undo: nothing, dispatch: table.dispatch, rules: table.rules }), [view, table]);
   const { game: wrapped, rules } = useRulesEngine(board, game.catalog);
   const insets = useMemo(() => { const [top, bottom] = (params.get('insets') ?? '44,34').split(',').map(Number); return { top, bottom, left: 0, right: 0 }; }, [params]);
-  (window as unknown as { __tp: unknown }).__tp = { game, act: table.act, rules, view, rectOf, tapDirect, find: (seat: number, name: string) => game.field(seat, name), where: () => game.where, asked: (seat: number) => game.asked(seat), after: () => goOnTo(game, 'main2') };
+  (window as unknown as { __tp: unknown }).__tp = { game, act: table.act, rules, view, rectOf, tapDirect, elementOf: (iid: string) => cardFibers(iid).map(hostOf).find(Boolean) ?? null, find: (seat: number, name: string) => game.field(seat, name), where: () => game.where, asked: (seat: number) => game.asked(seat), after: () => goOnTo(game, 'main2') };
   return (
     <SafeAreaInsetsContext.Provider value={insets}>
       <TableBoard game={wrapped} rules={rules} deck={DECK} onExit={nothing} searchTokens={none} seats={{ mySeat: 0, connected: [0, 1, 2, 3] }} />

@@ -77,12 +77,12 @@ onEvent = (m) => { if (m.method === 'Fetch.requestPaused') void send('Fetch.fulf
 await send('Fetch.enable', { patterns: [{ urlPattern: `${base}/auth*`, resourceType: 'Document' }] });
 await send('Page.addScriptToEvaluateOnNewDocument', { source: `(()=>{const add=()=>{const s=document.createElement('style');s.textContent='#error-toast,#error-overlay{display:none!important}';document.documentElement.appendChild(s)};document.documentElement?add():document.addEventListener('DOMContentLoaded',add)})()` });
 
-const taken = [];
+const taken = []; const MEASURE = fs.readFileSync(path.join(root, 'preview/measure.js'), 'utf8');
 for (const size of sizes) {
   const [width, height] = size.split('x').map(Number);
   const insets = width >= 700 ? '24,20' : height < 700 ? '20,0' : '44,34';
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: false });
-  const shot = async (name) => { const f = path.join(out, `${size}-${name}.png`); fs.writeFileSync(f, Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).data, 'base64')); taken.push(f); say('wrote', path.relative(root, f), '|', await ev('__tp.where()'), '| lane:', await ev('(document.querySelector(\'[data-testid="combat-lane"]\')?.innerText ?? "none").replace(/\\n+/g, " / ")'), '| padlock:', await ev('!!document.querySelector(\'[data-testid="split-locked"]\')')); };
+  const shot = async (name) => { fs.writeFileSync(path.join(out, `${size}-${name}.json`), await ev(MEASURE)); const f = path.join(out, `${size}-${name}.png`); fs.writeFileSync(f, Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).data, 'base64')); taken.push(f); say('wrote', path.relative(root, f), '|', await ev('__tp.where()'), '| lane:', await ev('(document.querySelector(\'[data-testid="combat-lane"]\')?.innerText ?? "none").replace(/\\n+/g, " / ")'), '| padlock:', await ev('!!document.querySelector(\'[data-testid="split-locked"]\')')); };
   const click = async (x, y) => { for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) { await send('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' ? 'none' : 'left', buttons: type === 'mousePressed' ? 1 : 0, clickCount: type === 'mouseMoved' ? 0 : 1 }); await sleep(60); } };
   const picks = () => ev('JSON.stringify(document.querySelector(\'[data-testid="pick-buttons"]\')?.innerText ?? "") + document.querySelectorAll(\'[data-testid^="attack-frame"]\').length + document.body.innerText.length');
   /** A finger on a card of the board (the nth of that name at that seat); by hand when nothing can reach it. */
