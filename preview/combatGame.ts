@@ -179,6 +179,14 @@ export const MOMENTS: Record<string, () => CombatGame> = {
     g.act(1, { kind: 'answer', seat: 1, answer: both } as RulesAction);
     return g;
   },
+  /** As t, Ana's name a long one. */
+  tl: () => { NAMES[1] = 'Maximiliano'; return MOMENTS.t(); },
+  /** As k, nobody blocking: nobody dies. */
+  kn: () => {
+    const g = new CombatGame(0);
+    g.act(0, { kind: 'advance', seat: 0, until: 'declare_blockers', attackers: [{ iid: g.field(0, 'Centaur Courser')[0], defender: 1 }, { iid: g.field(0, 'Serra Angel')[0], defender: 2 }] } as RulesAction);
+    return g.until(() => g.t.step === 'declare_blockers' && g.snap.stack.priority === 0 && !g.snap.pending);
+  },
   /** Two of Gabo's attackers at Ana, each blocked by two; stopped where the blocks stand. */
   t: () => {
     const g = new CombatGame(0), at = (n: string) => ({ iid: g.field(0, n)[0], defender: 1 });
