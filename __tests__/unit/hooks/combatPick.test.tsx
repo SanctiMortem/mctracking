@@ -96,7 +96,7 @@ it('a creature that must attack stands forward from the start, with why; left ou
   expect(attackers(g)).toEqual({ Ash: 1, Rager: 1 });
 });
 
-it('a pile of tokens: one tap sends all, the stepper fewer, at the opponent chosen', () => {
+it('a pile of tokens: each tap sends one more, "All" the rest, the stepper fewer, at the opponent chosen', () => {
   const g = table(['Ash'], [[], []]);
   const def: CardDef = { ...g.t.defs.Oak ?? g.t.defs.Ash, id: 'token:elf', name: 'Elf' };
   g.behaviours['token:elf'] = null;
@@ -107,7 +107,17 @@ it('a pile of tokens: one tap sends all, the stepper fewer, at the opponent chos
   const p = phone(g);
   const elves = g.field('Elf');
   p.tap(elves[0]);
+  expect(p.pick().pile).toMatchObject({ n: 1, of: 4 });
+  p.tap(elves[0]);
+  expect(p.pick().pile).toMatchObject({ n: 2, of: 4 });
+  const bar = render(<CombatPickBar pick={p.pick()} state={g.t} />);
+  act(() => { fireEvent.press(screen.getByTestId('pick-pile-all')); });
+  bar.unmount();
   expect(p.pick().pile).toMatchObject({ n: 4, of: 4 });
+  // All of them sent: one more tap keeps the pile home.
+  p.tap(elves[0]);
+  expect(p.pick().pairs.size).toBe(0);
+  p.tap(elves[0]);
   act(() => p.pick().setPileCount(3));
   act(() => p.pick().target('p2'));
   p.tap(g.field('Ash')[0]);

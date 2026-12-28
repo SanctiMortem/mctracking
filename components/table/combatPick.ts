@@ -146,14 +146,21 @@ export const pileAmong = (state: TableState, ask: CombatAsk, iid: string): strin
 
 const without = (pairs: Pairs, ids: string[]) => new Map([...pairs].filter(([id]) => !ids.includes(id)));
 
-/** A tap on one of your creatures: it attacks `to`; tapped again it stays home; with another player chosen since, it goes there. */
+/**
+ * A tap on one of your creatures: it attacks `to`; tapped again it stays home; with another player chosen since, it goes there.
+ * A pile sends one more of it with each tap; with all of it sent, the next tap keeps it home.
+ */
 export function tapAttacker(state: TableState, ask: CombatAsk, pairs: Pairs, iid: string, to: string): Pairs {
   const pile = pileAmong(state, ask, iid);
   const at = pile.map((x) => pairs.get(x)?.[0]).find(Boolean);
   const want = ask.options[iid].includes(to) ? to : ask.options[iid][0];
-  if (at === want) return without(pairs, pile);
-  const out = new Map(without(pairs, at ? pile.filter((x) => pairs.has(x)) : pile));
-  for (const x of at ? pile.filter((y) => pairs.has(y)) : pile) out.set(x, [want]);
+  if (at === want) {
+    const next = pile.find((x) => !pairs.has(x) && ask.options[x].includes(want));
+    return next ? new Map([...pairs, [next, [want]]]) : without(pairs, pile);
+  }
+  const going = at ? pile.filter((x) => pairs.has(x)) : [iid];
+  const out = new Map(without(pairs, going));
+  for (const x of going) out.set(x, [want]);
   return out;
 }
 

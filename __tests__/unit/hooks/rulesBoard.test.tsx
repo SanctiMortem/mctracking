@@ -111,7 +111,9 @@ describe('tokens and spells through the real board (engine on)', () => {
     fireEvent.press(group);
     fireEvent.press(screen.getAllByTestId(/^focus-more-/)[0]);
     fireEvent.press(screen.getByText('Activate ×N'));
-    expect(screen.getByText('3')).toBeTruthy();
+    // Each one is sacrificed: it starts at one, and "All" takes the pile.
+    expect(screen.getByText('Activate 1')).toBeTruthy();
+    fireEvent.press(screen.getByText('All'));
     fireEvent.press(screen.getByText('Activate 3'));
     // 106.1b: one question for the pile's colours, an even split to begin with.
     expect(await screen.findByLabelText('{W}: 1')).toBeTruthy();

@@ -2056,7 +2056,11 @@
       "noBlock": "No bloquear",
       "takeNone": "No tomar nada",
       "none": "No elegir nada",
-      "pileOf": "{{n}} de {{total}} · toca para elegir cuántas",
+      "pileOf": "{{n}} de {{total}} · toca para sumar una",
+      "pileChosen": "{{n}} de {{total}} elegidas",
+      "pilePart": "{{n}} de {{total}} fichas de {{name}}",
+      "pilePartYours": "{{n}} de tus {{total}} fichas de {{name}}",
+      "youSacrifice": "Sacrificas: {{what}}",
       "handSize": "Descarta {{name}}: puedes quedarte con {{max}} cartas"
     },
     "card": {
@@ -3209,6 +3213,7 @@
       "noCountersOn": "a {{name}} no se le pueden poner contadores {{what}}",
       "noSacrifice": "no tienes nada que sacrificar para ello",
       "sacrificeOne": "elige al menos uno para sacrificar",
+      "sacrificeAsked": "te piden sacrificar {{n}}, no {{m}}: no se movió nada",
       "noDiscard": "no tienes suficientes cartas para descartar",
       "noExile": "no tienes suficiente que exiliar para ello",
       "noCounters": "nada tiene {{n}} contadores {{what}}que quitar",

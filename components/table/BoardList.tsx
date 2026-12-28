@@ -79,6 +79,8 @@ interface Props {
   focused: string | null;
   /** What a question lets this phone pick, ringed. */
   choices?: Set<string> | null;
+  /** Those of them picked so far: a pile says how many of it. */
+  chosen?: Set<string>;
   /** Attackers or blockers being picked here. */
   picks?: Map<string, CombatMark>;
   /** What the coming combat damage kills. */
@@ -103,7 +105,7 @@ interface Props {
   covered: number;
 }
 
-export const BoardList = memo(function BoardList({ state, focused, choices, picks, dying, watching, ptFor, kwFor, typesFor, creatureFor, sick, onTap, onLand, onRead, onZone, onTable, under, covered }: Props) {
+export const BoardList = memo(function BoardList({ state, focused, choices, chosen, picks, dying, watching, ptFor, kwFor, typesFor, creatureFor, sick, onTap, onLand, onRead, onZone, onTable, under, covered }: Props) {
   const styles = useThemedStyles(createStyles);
   const marks = useMemo(() => new Map([...combatMarks(state, 0, dying), ...(picks ?? [])]), [state, picks, dying]);
   const seats = useMemo(() => state.players.map((p) => ({ p, rows: boardRows(state, p.seat, { ptFor, kwFor, typesFor, creatureFor, sick }) })), [state, ptFor, kwFor, typesFor, creatureFor, sick]);
@@ -143,7 +145,8 @@ export const BoardList = memo(function BoardList({ state, focused, choices, pick
                     const can = !!choices && r.ids.some((i) => choices.has(i));
                     const name = r.ids.length > 1 ? `${r.name} ×${r.ids.length}` : r.name;
                     const fight = mark ? (r.ids.length > 1 && !mark.pile ? `${mark.label} · ${going.length}` : mark.label) : null;
-                    const words = [...(r.tapped ? [tw('list.tapped')] : []), ...r.words];
+                    const some = r.ids.length > 1 ? r.ids.filter((i) => chosen?.has(i)).length : 0;
+                    const words = [...(some ? [tw('ask.pileChosen', { n: some, total: r.ids.length })] : []), ...(r.tapped ? [tw('list.tapped')] : []), ...r.words];
                     const label = [name, pt ? `${pt.power}/${pt.toughness}` : null, fight, ...words, can ? tw('list.canPick') : null].filter(Boolean).join(', ');
                     return (
                       <Pressable key={r.iid} testID={`row-${r.iid}`} onPress={() => (lane === 'land' && p.seat === SEAT && onLand && !r.phased ? onLand : onTap)(r.iid)} onLongPress={() => onRead(r.iid)}

@@ -2056,7 +2056,11 @@
       "noBlock": "Don't block",
       "takeNone": "Take nothing",
       "none": "Choose none",
-      "pileOf": "{{n}} of {{total}} · tap for how many",
+      "pileOf": "{{n}} of {{total}} · tap to add one",
+      "pileChosen": "{{n}} of {{total}} chosen",
+      "pilePart": "{{n}} of {{total}} {{name}} tokens",
+      "pilePartYours": "{{n}} of your {{total}} {{name}} tokens",
+      "youSacrifice": "You sacrifice: {{what}}",
       "handSize": "Discard {{name}}: you can keep {{max}} cards"
     },
     "card": {
@@ -3209,6 +3213,7 @@
       "noCountersOn": "{{name}} can't have {{what}} counters put on it",
       "noSacrifice": "you have nothing to sacrifice for it",
       "sacrificeOne": "choose at least one to sacrifice",
+      "sacrificeAsked": "you are asked to sacrifice {{n}}, not {{m}}: nothing was moved",
       "noDiscard": "not enough cards to discard",
       "noExile": "not enough to exile for it",
       "noCounters": "nothing has {{n}} {{what}}counters to remove",
