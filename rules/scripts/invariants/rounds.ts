@@ -41,7 +41,7 @@ export function playRounds(named: string[], checks: Check[], every: number, tall
       for (const [id, play] of Object.entries(scenes)) {
         if (!whole && !ids.includes(id)) continue;
         found.add(id); r.scenes++;
-        const watches = new WeakMap<object, Watch>(), was = r.steps;
+        const watches = new Map<object, Watch>(), was = r.steps;
         stageWatch.step = (s, before, a, events, after) => {
           let w = watches.get(s);
           if (!w) watches.set(s, w = new Watch(s.behaviourOf, checks, every));
@@ -49,6 +49,7 @@ export function playRounds(named: string[], checks: Check[], every: number, tall
           tally.add(`${s.id}:${s.steps}`, unhurried(() => w!.step(before, a, events, after)));
         };
         try { play(); } catch (e) { r.broken.push(`${id}: ${(e as Error).message.slice(0, 160)}`); } finally { delete stageWatch.step; }
+        for (const w of watches.values()) tally.add(`${id}:end`, unhurried(() => w.end()), true);
         if (r.steps === was) r.broken.push(`${id}: no step was played`);
       }
     } finally { console.log = print; }

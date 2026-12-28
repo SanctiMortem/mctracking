@@ -6,8 +6,9 @@ export class Tally {
   steps = 0;
   private seen = new Map<string, { at: number; where: Set<string> }>();
   constructor(private show = 3) {}
-  add(at: string, list: Violation[]): void {
-    this.steps++;
+  /** `over`: what was judged as a scene ended, which is no step. */
+  add(at: string, list: Violation[], over = false): void {
+    if (!over) this.steps++;
     for (const v of list) {
       const k = `${v.check}|${v.sort}`, where = at.split(':')[0];
       let s = this.seen.get(k);

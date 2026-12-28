@@ -19,6 +19,31 @@ No card and no question is listed in the checks. They work from three facts abou
 A secret ends when the card itself is shown to that seat, in the step or before the resolution it belongs to is over.
 A fourth check needs no second play: nothing that belongs to a card (name, cost, colour, value, kind) stands beside the id of one the viewer can't see.
 
+## What the checks missed until 28 December
+
+A step often stops in the middle to ask something, and what it kept of a secret is told only once that is answered. A check that looks at the
+step alone sees nothing, and the next step can't show it either: there the secret is changed anew, but what was kept of it stays as it was.
+
+| Check | Had the hole | Now |
+|---|---|---|
+| the order of a library stays secret | **yes**: it missed R9-167, for which it was written | both plays go on to the end of what is asked |
+| a private choice stays private | **yes** | the same |
+| what lies hidden changes nothing for the others | **yes** | both plays go on from one table, each with what the engine kept, and get the same answers (`onward`) |
+| chance nobody sees is told to nobody | **yes** | the same |
+| hidden stays hidden | **another one**: a name read is given twelve steps to be shown, and a scene that ended sooner was never judged | judged as the scene ends (`Watch.end`); in the stability gate also when a game is won |
+| nothing is said beside a hidden card | no: it reads all that is sent after every step, so what is told late is seen then | the same, with a test |
+
+`secrets.test.ts` and `libraryOrder.test.ts` plant a leak told one answer late for each; with the old checks the first five are not found.
+Each check also has the case beside it that is no leak, by its reason and not by an item's name:
+
+- an order among fewer than two cards that stay cards (111.7);
+- a spell announced or on the stack, whose card still lies in the hand (601.2a, 733.1), but not one cast face down (708.4);
+- the cards of a player who has left the game (800.4a), unless somebody still playing holds the same card;
+- what a player has just drawn, shown in their own question.
+
+**How far they look:** to the end of what is being asked, twelve questions at the most, each with its plain answer. What the engine kept and told only at a
+later priority, turns after, is seen by the last two checks alone, and only if it is a name, an id or a value.
+
 ## Every secret, with a verdict
 
 | Secret | Where it comes from | Check | Verdict |
