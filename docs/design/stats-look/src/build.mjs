@@ -6,7 +6,7 @@ import { ORDER, PICK, WEAK } from './words.mjs';
 const all = await allOptions();
 const byId = new Map(all.map((o) => [o.id, o]));
 const opts = ORDER.flatMap((id) => (byId.has(id) ? [byId.get(id)] : []));
-const letter = new Map(opts.map((o, i) => [o.id, `S${i + 1}`]));
+const letter = new Map(opts.map((o, i) => [o.id, `L${i + 1}`]));
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
 const option = (o) => `<article class="opt" id="${letter.get(o.id).toLowerCase()}">
@@ -47,10 +47,10 @@ footer{margin-top:56px;color:var(--dim);font-size:14px;border-top:1px solid var(
 ${opts.map((o) => o.css ?? '').join('\n')}
 </style></head>
 <body><div class="pg">
-<h1>A new look for the Stats page</h1>
-<p class="lead">Three arrangements of the Stats page in the style of the redesigned screens (Home, the pod page, History). All three use only numbers the app already has, for an invented pod of nine players and 37 decks. Nothing here is in the app.</p>
+<h1>The Stats page as a leaderboard</h1>
+<p class="lead">Round two. Today’s idea kept (a podium, rankings, highlights) and made newer and brighter, with graphs and “Did you know” facts between the stats. Three takes on it, all using only numbers the app already has, for an invented pod of nine players and 37 decks. Nothing here is in the app.</p>
 <div class="bar"><span>Colours</span><button type="button" id="th1" aria-pressed="true">Justice of the Light</button><button type="button" id="th2" aria-pressed="false">Dragonfire Hoard</button></div>
-<section id="options"><h2>Three arrangements</h2>
+<section id="options"><h2>Three leaderboards</h2>
 <p class="lead">Each row of phones reads left to right: the page as it opens, the same page further down, one player or deck, someone new with three matches, a long list, and the page in Spanish. Scroll a row sideways to see all six.</p>
 <nav class="jump">${opts.map((o) => `<a href="#${letter.get(o.id).toLowerCase()}">${letter.get(o.id)} · ${esc(o.name)}</a>`).join('')}</nav>
 ${opts.map(option).join('\n')}

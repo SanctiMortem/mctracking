@@ -1,8 +1,8 @@
-/** The board's own words: the order of the options, where each is weak, and the recommendation. */
-export const ORDER = ['s-page', 's-list', 's-you'];
-export const PICK = 's-page';
+/** The board's own words (round two): the order of the options, where each is weak, and the recommendation. */
+export const ORDER = ['l-podium', 'l-board', 'l-trophy'];
+export const PICK = 'l-podium';
 export const WEAK = {
-  's-page': 'The longest of the three to scroll: commanders and the highlights come after the first screenful, and the full lists are one tap away on their own screen.',
-  's-list': 'It is a list and little else: the highlights and the two links come after the list, and it has the least character of the three.',
-  's-you': 'The question “who is ahead” is answered second, after your own place. It also needs a different top card for a viewer who is not ranked or not in the pod.',
+  'l-podium': 'The podium takes half the first screen, so only 4th and 5th place show before you scroll.',
+  'l-board': 'The densest of the three: a lot of small numbers in the table, and only one “Did you know” fact per screenful.',
+  'l-trophy': 'The first screen is packed, and the commanders ranking is one tap away behind a tab. The awards need names agreed for each of the 14 highlights.',
 };
