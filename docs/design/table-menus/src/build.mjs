@@ -41,18 +41,6 @@ const PAIRS = [
       action('Marks', 'colour, type, name, number…'), action('Turn into a copy of…'), action('Put a trigger on the stack'),
     ].join(''))]],
   },
-  {
-    id: 'pass', title: 'When the game passes for you', why: 'Two rows that do almost the same thing (“Hold when I could answer”, “Stop when I could respond”) become one, with one wording.',
-    before: ['Today · 7 rows', sheet('When the game passes for you', '', [
-      action('Pass until something targets me', '✓'), action('Pass everything, even aimed at me'), action('Hold next priority', 'once'), gone('Hold when I could answer', 'near twin of the row below'),
-      action('Hold every priority'), action('Stop when I could respond'), action('Hold before the turn ends', 'Once · Always'),
-    ].join(''))],
-    after: ['After · 6 rows', sheet('When the game passes for you', '', [
-      action('Pass until something targets me', '✓'), action('Pass everything, even aimed at me'), action('Stop next time', 'once'), action('Stop when I could respond'),
-      action('Stop every time'), action('Stop before the turn ends', 'Once · Always'),
-    ].join(''))],
-    extra: [],
-  },
 ];
 
 const fig = ([cap, modal]) => `<figure><figcaption><b>${cap}</b></figcaption><div class="zm">${ph(modal)}</div></figure>`;
@@ -60,7 +48,7 @@ const REC = fs.readFileSync(new URL('./rec.html', import.meta.url), 'utf8');
 const page = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Table menus: before and after</title>
-<meta name="claude:search" content="A proposal board for cleaning the menus of a phone card-game table. Each menu is shown before and after at phone size: the main menu from fifteen rows to nine, a card's menu from nine rows to three, and the pass options with a duplicate merged. It lists what is safe to remove, what is tucked behind one entry, and what stays.">
+<meta name="claude:search" content="A proposal board for cleaning the menus of a phone card-game table. Each menu is shown before and after at phone size: the main menu from fifteen rows to nine and a card's menu from nine rows to three. The pass options are left as they are. It lists what is safe to remove, what is tucked behind one entry, and what stays.">
 <style>
 :root{color-scheme:dark;--page:#0a0d12;--ink:#e8ecf4;--ink2:#b6c7e8;--dim:#8a95a8;--rule:#2c3544;--gold:#e9c400;--serif:NS,Georgia,serif;--sans:WS,system-ui,sans-serif}
 ${kitCss()}
@@ -89,7 +77,7 @@ footer{margin-top:56px;color:var(--dim);font-size:14px;border-top:1px solid var(
 </style></head>
 <body><div class="pg">
 <h1>The table’s menus, before and after</h1>
-<p class="lead">A proposal for your pick: what to cut, what to tuck behind one row, and what to rename, in the three menus you meet most at the virtual table. Nothing here is in the app, and nothing that gets a stuck game going again is removed.</p>
+<p class="lead">A proposal for your pick: what to cut, what to tuck behind one row, and what to rename, in the two menus you meet most at the virtual table. Nothing here is in the app, and nothing that gets a stuck game going again is removed.</p>
 <div class="bar"><span>Colours</span><button type="button" id="th1" aria-pressed="true">Justice of the Light</button><button type="button" id="th2" aria-pressed="false">Dragonfire Hoard</button></div>
 <div class="key"><span><i class="k-mv"></i>moves behind one row</span><span><i class="k-cut"></i>removed (it exists elsewhere)</span><span><i class="k-nw"></i>new row that gathers them</span></div>
 ${PAIRS.map((p) => `<section id="${p.id}"><h2>${p.title}</h2><p class="lead">${p.why}</p>
