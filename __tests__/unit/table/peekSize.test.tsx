@@ -12,7 +12,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Image, StyleSheet } from 'react-native';
 
 import { BoardCard, CARD_RATIO } from '@/components/table/BoardCard';
-import { peekCardWidth, peekSheetHeight, TABLET_CARD_W } from '@/components/table/peekSize';
+import { LEAST_CARD_W, peekCardWidth, peekSheetHeight, TABLET_CARD_W } from '@/components/table/peekSize';
 import { came, forgetPictures } from '@/components/table/pictures';
 import { CardPeek } from '@/components/table/RulesPanel';
 import { apply, createTable, type CardDef, type TableEvent } from '@/game';
@@ -25,14 +25,16 @@ const SCREENS: [string, number, number, number, number, number][] = [
   ['iPad upright', 820, 1180, 24, 20, TABLET_CARD_W],
   ['iPad sideways', 1180, 820, 24, 20, TABLET_CARD_W],
   ['iPad mini sideways', 1133, 744, 24, 20, TABLET_CARD_W],
-  ['a phone sideways', 812, 375, 0, 21, 157],
+  ['a phone sideways 812 x 375', 812, 375, 0, 21, LEAST_CARD_W],
+  ['a phone sideways 667 x 375', 667, 375, 0, 0, LEAST_CARD_W],
+  ['a phone sideways 932 x 430', 932, 430, 0, 21, LEAST_CARD_W],
 ];
 test.each(SCREENS)('%s', (_, width, height, top, bottom, want) => {
   const room = { width, height, top, bottom, title: 'Quiet Shade' };
   const w = peekCardWidth(room);
   expect(w).toBe(want);
-  // The ✕ and the first lines under the card stay on the screen.
-  expect(w * CARD_RATIO + 59 + 48 + 12 + bottom).toBeLessThanOrEqual(peekSheetHeight(room));
+  // The ✕ and the first lines under the card stay on the screen (sideways the lines are a scroll away).
+  if (w > LEAST_CARD_W) expect(w * CARD_RATIO + 59 + 48 + 12 + bottom).toBeLessThanOrEqual(peekSheetHeight(room));
 });
 test('a long line under the title (what a spell answers) takes its room from the card only where there is none left', () => {
   const caption = 'x'.repeat(200);

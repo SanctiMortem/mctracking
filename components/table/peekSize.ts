@@ -6,6 +6,8 @@ import { CARD_RATIO } from './BoardCard';
 
 /** A tablet's: as wide as on a large iPhone held upright, not larger. */
 export const TABLET_CARD_W = 360;
+/** Never narrower: a phone held sideways has no height for the card and its words, which start further down and scroll. */
+export const LEAST_CARD_W = 220;
 /** The sheet's own side margins. */
 const MARGINS = 32;
 /** Table left above the sheet: a tap there closes it. */
@@ -30,7 +32,7 @@ export interface PeekRoom {
 /** The sheet's greatest height: all but a strip above it. */
 export const peekSheetHeight = ({ height, top = 0 }: PeekRoom) => height - top - ABOVE;
 
-/** Across the screen but for the margins; less only where the ✕ or the first lines would leave the screen. */
+/** Across the screen but for the margins; less where the first lines would leave the screen, but never under LEAST_CARD_W. */
 export function peekCardWidth(room: PeekRoom): number {
   const { width, height, bottom = 0, title = '', caption = '' } = room;
   // (About how many lines the title and the caption take beside the ✕.)
@@ -38,5 +40,5 @@ export function peekCardWidth(room: PeekRoom): number {
   const more = (text: string, letter: number, line: number) => Math.max(0, Math.ceil((text.length * letter) / beside) - 1) * line;
   const tall = peekSheetHeight(room) - HEAD - more(title, 8.5, TITLE_LINE) - more(caption, 6, LINE) - FOOT - bottom - FIRST_LINES;
   const across = Math.min(width, height) >= 600 ? TABLET_CARD_W : width - MARGINS;
-  return Math.floor(Math.max(100, Math.min(across, tall / CARD_RATIO)));
+  return Math.floor(Math.min(across, Math.max(LEAST_CARD_W, tall / CARD_RATIO)));
 }
