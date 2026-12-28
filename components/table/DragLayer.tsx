@@ -206,7 +206,8 @@ export function DragProvider({ children, lookup, onDrop }: ProviderProps) {
   return (
     <DragContext.Provider value={value}>
       <View ref={rootRef} style={styles.root} onLayout={measureAll}>
-        <DraggedCard.Provider value={ghost?.iid ?? null}>{children}</DraggedCard.Provider>
+        {/* (A line drawn from a card is no card on the move: the piles to drop one on stay away.) */}
+        <DraggedCard.Provider value={ghost && !ghost.aim ? ghost.iid : null}>{children}</DraggedCard.Provider>
         {ghost?.aim ? (
           <>
             <Animated.View pointerEvents="none" testID="aim-thread" style={[styles.thread, { backgroundColor: thread }, threadStyle]} />
