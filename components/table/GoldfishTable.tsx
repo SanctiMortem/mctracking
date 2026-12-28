@@ -1083,6 +1083,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         {mulligan ? (
           <MulliganBar
             mulligans={me.mulligans}
+            handSize={me.zones.hand.length}
             kept={me.kept}
             toBottom={me.toBottom}
             picked={bottomPicks.length}
@@ -2037,6 +2038,7 @@ function CommandSlot({ state, width, show, onOpen }: { state: TableState; width:
 
 function MulliganBar({
   mulligans,
+  handSize,
   kept,
   toBottom,
   picked,
@@ -2046,6 +2048,8 @@ function MulliganBar({
   onConfirmBottom,
 }: {
   mulligans: number;
+  /** Cards in the hand now, before any goes to the bottom. */
+  handSize: number;
   kept: boolean;
   toBottom: number;
   picked: number;
@@ -2079,7 +2083,7 @@ function MulliganBar({
       </View>
     );
   }
-  const note = mulligans === 0 ? tw('mull.first') : tw('mull.again', { n: mulligans, k: Math.max(0, mulligans - 1) });
+  const note = mulligans === 0 ? tw('mull.first') : mulligans === 1 ? tw('mull.free', { h: handSize }) : tw('mull.again', { n: mulligans, k: mulligans - 1, h: Math.max(0, handSize - (mulligans - 1)) });
   return (
     <View style={styles.mulligan}>
       <Text style={styles.mulliganText}>{note}</Text>
