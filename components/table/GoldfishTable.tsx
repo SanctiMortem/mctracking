@@ -388,7 +388,9 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   /** The other player whose zones stand beside their board (their chip in the players row is marked). */
   const [zonesOf, setWatching] = useState<number | null>(null);
   // Another player's board and mine share the table (splitLayout.ts); nothing to split alone, or over the opening hand.
-  const { seat: theirSeat, show } = useShownOpponent(state, { to: pick.active && pick.ask?.kind === 'attack' ? pick.to : null, choices: pick.active ? null : questionChoices });
+  // (With the lane on screen the names are in it: sending creatures at somebody doesn't swap the large board, which
+  // would draw a whole board again at every send. A tap on a small board still shows it.)
+  const { seat: theirSeat, show } = useShownOpponent(state, { to: pick.active && pick.ask?.kind === 'attack' && !laneOn.current ? pick.to : null, choices: pick.active ? null : questionChoices });
   const watching = zonesOf !== null && zonesOf === theirSeat ? zonesOf : null;
   const split = theirSeat !== null && !mulligan;
   const { width: winW, height: winH } = useWindowDimensions();
