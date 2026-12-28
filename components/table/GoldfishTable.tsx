@@ -65,6 +65,8 @@ import { unknownNoteAt } from '@/rules/engine/unknown';
 import { turnMarks } from './turnMarks';
 import { combatMarks, combatOf, creatureTurnMarks, pileMarksOf, type CombatMark } from './combatMarks';
 import { CombatLane } from './CombatLane';
+import { DamageAskBar, DamageAskButtons } from './DamageAskBar';
+import { useDamageAsk } from './useDamageAsk';
 import { attackPlaces, laneGroups, laneHeight } from './laneModel';
 import { throughBy } from './blockCount';
 import { combatDamageOf } from '@/rules/engine/combat';
@@ -325,6 +327,9 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   // A-14: a question opening while a board sheet closes waits for the close to settle (components/table/sheetSettle.ts).
   const settling = useSheetSettle(sheet.kind !== 'none' || askingCommander || reveals.open, rules?.snap.pending?.seat === SEAT ? `${rules.snap.pending.kind}|${rules.snap.pending.text}` : null);
   const questionHeld = settling || reveals.open;
+  // The pay sheet too, after any sheet it is opened from (the Mana sheet, the {T} picker, a graveyard): dropped by iOS, it
+  // stayed open unseen, with every later payment and question behind it (Gabo, 2026-12-28: a Signet "is freezing the app").
+  const payHeld = useSheetSettle(sheet.kind !== 'none' || askingCommander || reveals.open || !!(rules && (rules.manaSheet || rules.tapPicker || rules.abilityPicker || rules.countAsk || rules.peek)), rules?.payAsk ? `${rules.payAsk.kind}|${rules.payAsk.iid}` : null);
   const [attachFrom, setAttachFrom] = useState<string | null>(null);
   /** Why the lifted hand card's button is grey, once asked by tapping it. */
   const [whyOff, setWhyOff] = useState<{ iid: string; text: string } | null>(null);
@@ -377,7 +382,12 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const pick = useCombatPick(state, rules ?? null, laneOn);
   const pickRef = useRef(pick);
   pickRef.current = pick;
-  const onBoard = pick.active || pick.follows;
+  // Combat damage divided on the lane, under its attacker (useDamageAsk), instead of in the question's sheet.
+  const laneAttackers = useMemo(() => new Set((rules ? combatOf(state)?.attackers ?? [] : []).map((a) => a.iid)), [state, rules ? 1 : 0]); // eslint-disable-line react-hooks/exhaustive-deps
+  const dmg = useDamageAsk(state, rules ?? null, laneOn, laneAttackers);
+  const dmgRef = useRef(dmg);
+  dmgRef.current = dmg;
+  const onBoard = pick.active || pick.follows || dmg.active;
   const allChoices = useMemo(() => (rules ? tableChoices(rules.snap) : null), [rules?.snap]); // eslint-disable-line react-hooks/exhaustive-deps
   const questionChoices = pick.active ? pick.ring : pick.follows ? null : allChoices;
   // In a combat of yours, or asked to pick on the board: a drag never moves a card (boardLock.ts).
@@ -425,6 +435,10 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   // long as a combat is on the table. The gold line opens into it; the two boards share what is left.
   const fighting = rules ? combatOf(state) : null;
   laneOn.current = !!rules && split && !across;
+  // (Hooks above read it from the drawing before: when it changes, draw once more so they see it.)
+  const laneCan = laneOn.current;
+  const [, setLaneSeen] = useState(false);
+  useEffect(() => { setLaneSeen(laneCan); }, [laneCan]);
   const laneKind = !laneOn.current ? null : pick.active && pick.ask?.kind === 'attack' ? 'attack' as const : fighting?.attackers.some((a) => state.cards[a.iid]) ? 'fight' as const : null;
   const laneH = laneKind ? laneHeight(packedH, laneKind) : 0;
   const span = (across ? handW : packedH) - laneH;
@@ -636,6 +650,8 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
     if (p.active && p.tap(iid)) { setFocus(null); return; }
     setFocus(iid);
   }, []);
+  const dividing = useMemo(() => (dmg.active ? new Map(dmg.rows.map((r) => [r.row.iid!, { parts: r.row.parts, amounts: r.amounts }])) : null), [dmg.active, dmg.rows]);
+  const onLanePart = useCallback((attacker: string, part: number) => dmgRef.current.tap(attacker, part), []);
   const onLaneAll = useCallback((key: string) => pickRef.current.allHere(key), []);
   // A line drawn from one of your creatures (DragLayer `aim`): where the finger lifts, in the lane, is whom it attacks
   // or which attacker it blocks. The boxes are read then, not kept: nothing is measured while nobody drags.
@@ -664,8 +680,8 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const laneForward = useMemo(() => (laneKind === 'attack' ? new Set(pick.lifted) : null), [laneKind, pick.lifted]);
   const lane = useMemo(() => (laneKind && (lanePlaces || laneFights?.length) ? {
     height: laneH,
-    node: <CombatLane state={state} height={laneH} places={lanePlaces} groups={laneFights} to={pick.to} lifted={pick.lifted.length} ptFor={ptFor} onPlace={onLanePlace} onAll={onLaneAll} onCard={onLaneCard} onRead={focusCard} spots={laneSpots} />,
-  } : null), [laneKind, laneH, lanePlaces, laneFights, state, pick.to, pick.lifted.length, ptFor, onLanePlace, onLaneAll, onLaneCard, focusCard]);
+    node: <CombatLane state={state} height={laneH} places={lanePlaces} groups={laneFights} to={pick.to} lifted={pick.lifted.length} ptFor={ptFor} onPlace={onLanePlace} onAll={onLaneAll} onCard={onLaneCard} onRead={focusCard} spots={laneSpots} dividing={dividing} onPart={onLanePart} />,
+  } : null), [laneKind, laneH, lanePlaces, laneFights, state, pick.to, pick.lifted.length, ptFor, onLanePlace, onLaneAll, onLaneCard, focusCard, dividing, onLanePart]);
   const sick = useMemo(() => (rules ? creatureTurnMarks(state, rules.catalog.behaviourOf) : undefined), [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
   // Keywords as small icons on each permanent (engine on), temporary ones included; tapping lists them.
   const kwFor = useCallback((iid: string) => keywordIcons(state, iid, ptEngine), [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -943,7 +959,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const tiny = !wide && winW < TINY_BAR_W;
   const floating = Object.values(rules?.snap.pool?.[String(SEAT)] ?? {}).some((n) => (n ?? 0) > 0);
   // The right column in landscape is narrow too: the compact buttons, stacked.
-  const turnArea = pick.active ? <PickButtons pick={pick} compact={narrow || wide} stacked={wide} /> : <TurnArea passTurn={passTurn} compact={narrow || wide} stacked={wide} small={!lifted || wide} setting={!(tiny && floating)} state={state} locked={mulligan} alone={!seats} rules={rules ?? null} onNextTurn={() => dispatch({ type: 'next_turn', seat: SEAT })} onDraw={() => dispatch({ type: 'draw', seat: SEAT, count: 1 })} />;
+  const turnArea = dmg.active ? <DamageAskButtons dmg={dmg} compact={narrow || wide} stacked={wide} /> : pick.active ? <PickButtons pick={pick} compact={narrow || wide} stacked={wide} /> : <TurnArea passTurn={passTurn} compact={narrow || wide} stacked={wide} small={!lifted || wide} setting={!(tiny && floating)} state={state} locked={mulligan} alone={!seats} rules={rules ?? null} onNextTurn={() => dispatch({ type: 'next_turn', seat: SEAT })} onDraw={() => dispatch({ type: 'draw', seat: SEAT, count: 1 })} />;
   const piles = (vertical: boolean) => (
     <Piles gyCastable={gyCastable} state={state} vertical={vertical} extra={rules ? <ManaButton rules={rules} state={state} tall /> : null} onLibrary={() => setSheet({ kind: 'library' })} onZone={(zone) => setSheet({ kind: 'zone', zone })} onMore={() => setSheet({ kind: 'menu' })} />
   );
@@ -1151,6 +1167,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         )}
         </View>
         <CombatPickBar pick={pick} state={state} ptFor={ptFor} onRead={focusCard} lane={!!laneKind} />
+        <DamageAskBar dmg={dmg} />
         {rules && (wide || tablet) ? <MayPlayBar state={state} items={elsewhere} onOpen={(iid) => openHand(iid)} onList={() => openHand(null)} /> : null}
         {rules && (wide || tablet) ? <NinjutsuBar state={state} items={ninjas} onOpen={(n) => (n?.from === 'command' ? openCard(n.iid) : openHand(n?.iid ?? null))} /> : null}
 
@@ -1236,7 +1253,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
       {rules ? <ComingUpSheet visible={sheet.kind === 'coming-up'} state={state} onClose={close} onOpen={setFocus} /> : null}
       {rules ? <AbilityPicker state={state} rules={rules} /> : null}
       {rules ? <CountPrompt rules={rules} /> : null}
-      {rules ? <PaySheet state={state} rules={rules} /> : null}
+      {rules ? <PaySheet state={state} rules={rules} held={payHeld} /> : null}
       {rules ? <ManaSheet state={state} rules={rules} /> : null}
       {rules ? <ModifySheet state={state} rules={rules} visible={sheet.kind === 'modify'} onClose={close} dispatch={(events) => dispatch(events)} /> : null}
       {rules ? <TapPicker state={state} rules={rules} onJustTap={toggleTap} /> : null}

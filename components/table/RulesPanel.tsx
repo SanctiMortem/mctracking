@@ -953,7 +953,7 @@ const payWords = (costs: string) => { const c = costInWords(costs); return c.act
  * use one more of it; a dual or any-colour source asks which colour), what you're paying as pips,
  * and the floating pool. Auto-pay picks the engine's suggestion; "I paid it myself" takes nothing.
  */
-export function PaySheet({ state, rules }: { state: TableState; rules: RulesControls }) {
+export function PaySheet({ state, rules, held }: { state: TableState; rules: RulesControls; /** Another sheet is still fading out: iOS would drop this one. */ held?: boolean }) {
   const styles = useThemedStyles(createStyles);
   const ask = rules.payAsk;
   const [picked, setPicked] = useState<string[]>([]);
@@ -967,7 +967,7 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
   const wayOf = ask?.kind === 'cast' && ask.way ? ask.iid : null;
   const { cardActions } = rules;
   const ways = useMemo(() => (wayOf ? castWays(cardActions(wayOf)) : []), [wayOf, cardActions, state]);
-  if (!ask) return null;
+  if (!ask || held) return null;
   const floatingPool = poolOf(rules.snap, SEAT);
   const floating = poolTotal(floatingPool) > 0;
   const paying = addPool(floatingPool, pickedPool(ask.sources, picked, colors));
