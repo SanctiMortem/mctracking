@@ -42,11 +42,12 @@ export class CombatGame {
   catalog: TableCatalog;
   heard = new Set<() => void>();
 
-  constructor(active: SeatId, quiet: false | 'cards' | 'empty' = false, big: boolean | 'wurm' | 'few' | 'ten' | 'eight' | 'crowd' = false) {
+  constructor(active: SeatId, quiet: false | 'cards' | 'empty' = false, big: boolean | 'wurm' | 'few' | 'ten' | 'eight' | 'crowd' | 'goblins' = false) {
     const SPECS = quiet ? SEATS.map((s, i) => ({ ...s, hand: quiet === 'empty' ? [] : QUIET[i] })) : [...SEATS];
     if (big === 'few') SPECS.forEach((x, i) => { const at = x.field.indexOf('Sol Ring'); SPECS[i] = { ...x, field: [...x.field.slice(0, 5), ...x.field.slice(at)] }; });
     if (big === 'ten' || big === 'eight') SPECS[3] = { ...SPECS[3], tokens: [], field: [...(big === 'ten' ? ['Centaur Courser', 'Giant Spider'] : []), ...SPECS[3].field] };
     if (big === 'crowd') SPECS[3] = { ...SPECS[3], field: [...Array(60).fill('Grizzly Bears'), ...SPECS[3].field] };
+    if (big === 'goblins') SPECS[0] = { ...SPECS[0], tokens: [['Goblin', 12]] };
     if (big === 'wurm') SPECS[1] = { ...SPECS[1], field: [...SPECS[1].field, 'Sandwurm Convergence'] };
     if (big === true) SPECS[0] = { ...SPECS[0], hand: [...SPECS[0].hand, 'Austere Command'] };
     const decks: TableDeck[] = SPECS.map((s, i) => {
@@ -179,6 +180,9 @@ export const MOMENTS: Record<string, () => CombatGame> = {
     g.act(1, { kind: 'answer', seat: 1, answer: both } as RulesAction);
     return g;
   },
+  /** Gabo chooses attackers, a pile of twelve Goblins among his; gl: Ana's name a long one. */
+  g: () => { const g = new CombatGame(0, false, 'goblins'); g.act(0, { kind: 'advance', seat: 0, until: 'declare_attackers' }); return g.until(() => g.asked(0)); },
+  gl: () => { NAMES[1] = 'Maximiliano'; return MOMENTS.g(); },
   /** As t, Ana's name a long one. */
   tl: () => { NAMES[1] = 'Maximiliano'; return MOMENTS.t(); },
   /** As k, nobody blocking: nobody dies. */
