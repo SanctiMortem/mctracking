@@ -179,11 +179,10 @@ for (const spec of sizes) {
     await open('m'); await drag('main phase, to an empty spot', 0, 'Savannah Lions', { x: 270, y: 522 }, 'maindrag');
   }
   // (`--only e`: combat damage divided in the lane. Every step a real click; what the page shows is said after each.)
-  if (only.includes('e')) {
     const now = async (when) => { const x = await ev(`(()=>{const T=(s)=>(document.querySelector(s)?.innerText??'').replace(/\\s+/g,' ').trim(),b=document.querySelector('[data-testid="combat-lane-band"]')?.getBoundingClientRect();
       return{at:T('[data-testid^="lane-total-"]')||(document.querySelector('[data-testid="combat-lane"]')?.innerText??'').split('\\n').slice(0,2).join(' '),numbers:[...document.querySelectorAll('[data-testid^="lane-amount-"]')].map((e)=>e.innerText).join(' / '),bar:T('[data-testid="damage-ask"]'),buttons:[...document.querySelectorAll('[data-testid="damage-buttons"] [role="button"]')].map((e)=>e.innerText.replace(/\\s+/g,' ')+(e.getAttribute('aria-disabled')==='true'||e.disabled?' (closed)':'')).join(' | '),sheet:!!document.querySelector('[data-testid="prompt-minimise"]'),band:b?Math.round(b.y*10)/10+' to '+Math.round(b.bottom*10)/10+' ('+Math.round(b.height*10)/10+')':'none',bottom:T('[data-testid="bottom-bar"]')}})()`); say(`  ${when}:`, JSON.stringify(x)); return x; };
-    const part = async (k) => {
-      const r = await ev(`(()=>{const e=document.querySelector('[data-testid^="lane-part-"][data-testid$="-${k}"]');if(!e)return null;const b=e.getBoundingClientRect(),x=b.x+b.width/2,y=b.y+b.height/2,at=document.elementFromPoint(x,y);let o=at;while(o&&!o.dataset?.testid)o=o.parentElement;return{x,y,t:e.getAttribute('aria-label'),free:e.contains(at),over:o?.dataset.testid??at?.tagName}})()`);
+    const part = async (k, of = '') => {
+      const r = await ev(`(()=>{const e=document.querySelector('[data-testid^="lane-part-${of}"][data-testid$="-${k}"]');if(!e)return null;const b=e.getBoundingClientRect(),x=b.x+b.width/2,y=b.y+b.height/2,at=document.elementFromPoint(x,y);let o=at;while(o&&!o.dataset?.testid)o=o.parentElement;return{x,y,t:e.getAttribute('aria-label'),free:e.contains(at),over:o?.dataset.testid??at?.tagName}})()`);
       if (!r) return say(`  part ${k}: not on screen`), false;
       if (!r.free) say(`  part ${k} COVERED at its middle by ${r.over}`);
       await click(r.x, r.y); await sleep(350); await now(`clicked part ${k} (${r.t})`); return true;
@@ -193,8 +192,8 @@ for (const spec of sizes) {
       if (!r) return say(`  no button "${words}"`), false;
       say(`  click "${words}"${r.free ? '' : ' COVERED'}`); await click(r.x, r.y); await sleep(500); return true;
     };
-    const toQuestion = async () => {
-      await open('e'); await now('blocks declared, nothing asked');
+    const toQuestion = async (m = 'e') => {
+      await open(m); await now('blocks declared, nothing asked');
       return async () => {
         // Gabo goes on with the bar's own button, the others pass on their phones.
         await button('Next step'); if ((await ev('__tp.game.snap.stack.priority')) === 0) { say('  the button did not pass; passed directly'); await ev('__tp.act(0, { kind: "pass", seat: 0 })'); }
@@ -202,6 +201,7 @@ for (const spec of sizes) {
         await sleep(1500); if (!(await ev('__tp.asked(0) && __tp.game.question?.kind === "divide"'))) throw new Error('The division was not reached: ' + (await ev('__tp.where()'))); return now('the question is open');
       };
     };
+  if (only.includes('e')) {
     let go = await toQuestion(); await shot('e0-blocks-before-the-question');
     await go(); await shot('e1-question-open');
     await part(1); await part(1); await shot('e2-two-more-on-the-second');
@@ -222,6 +222,69 @@ for (const spec of sizes) {
     await press('[data-testid="damage-list"]'); await sleep(1200); await sheet('opened again'); await step('Ana', 'minus');
     await press('[data-testid="prompt-minimise"]'); await sleep(1500); await now('"Table" with one point short'); await shot('eshort-back-one-short');
     await part(1); 
+  }
+  // (`--only two`: two attackers, each blocked by two, divided in one question; then through the list.)
+  if (only.includes('two')) {
+    const left = async () => say('  the game:', await ev('__tp.where()'), '| left:', await ev(`JSON.stringify([[0,'Colossal Dreadmaw'],[0,'Centaur Courser'],[1,'Hill Giant'],[1,'Goblin'],[1,'Wind Drake'],[1,'Boggart Brute']].map(([s,n])=>n+' x'+__tp.find(s,n).length))`));
+    const sheetSays = async (when) => say(`  the sheet, ${when}:`, await ev(`(()=>{const m=document.querySelector('[data-testid="prompt-minimise"]');if(!m)return 'not open';return [...document.querySelectorAll('[aria-label]')].map((e)=>e.getAttribute('aria-label')).filter((t)=>/^.+: \\d+$/.test(t)&&!/^(Hand|Library)/.test(t)).join(' / ')+' || '+(m.parentElement?.innerText??'').replace(/\\s+/g,' ')})()`));
+    let go = await toQuestion('t'); await shot('two0-blocks-before-the-question'); await go(); await shot('two1-question-open');
+    const courser = await ev(`__tp.find(0, 'Centaur Courser')[0]`);
+    await part(1, courser + '-'); await part(1, courser + '-'); await shot('two2-two-taps-on-the-second-attacker');
+    await button('Deal damage'); await sleep(900); await shot('two3a-just-dealt'); await sleep(4000); await now('after Deal damage'); await shot('two3-after'); await left();
+    go = await toQuestion('t'); await go(); await press('[data-testid="damage-list"]'); await sleep(1200); await now('List'); await sheetSays('first'); await shot('two4-list-first-sheet');
+    await button('Deal combat damage'); await sleep(1500); await now('answered in the first sheet'); await sheetSays('second'); await shot('two5-what-comes-next');
+    if (await ev(`!!document.querySelector('[data-testid="prompt-minimise"]')`)) await button('Deal combat damage'); else await button('Deal damage');
+    await sleep(1500); await now('answered the second'); await shot('two6-then'); await left();
+    // Taps made on the lane before the list is opened: are they in the sheet, and still on the lane after?
+    go = await toQuestion('t'); await go(); const dread = await ev(`__tp.find(0, 'Colossal Dreadmaw')[0]`);
+    await part(1, dread + '-'); await part(1, courser + '-'); await press('[data-testid="damage-list"]'); await sleep(1200); await sheetSays('after one tap on each attacker'); await shot('two7-list-after-taps');
+    await press('[data-testid="prompt-minimise"]'); await sleep(1500); await now('"Table": back'); await shot('two8-back-on-the-lane');
+  }
+  /**
+   * (`--only seq`: Gabo attacks, Ana blocks, until his main phase is back. s: empty hands; h: everybody holds a useless card.)
+   * A frame every 300 ms, kept when it differs; and what the page says, looked at every 50 ms, kept when it changes.
+   * Ana is the script, the same in every run: 1.5 s to say her blocks, 0.7 s for a pass. Gabo presses (real clicks) 2.5 s after something waits on him.
+   */
+  if (only.includes('seq')) for (const m of ['s', 'h']) {
+    await open(m);
+    const card = async (n) => tap(0, n);
+    await card('Centaur Courser'); await card('Grizzly Bears'); await press('[data-testid="lane-place-p1"]'); await sleep(1200);
+    await ev(`(()=>{const T=(s)=>(document.querySelector(s)?.innerText??'').replace(/\\s+/g,' ').trim();
+      const look=()=>({step:(document.body.innerText.match(/(?:Your|Ana's) turn \\d+ · [^\\n]+/)??[''])[0],lane:document.querySelector('[data-testid="combat-lane"]')?T('[data-testid="combat-lane"]')||'(empty)':'none',laneCards:[...document.querySelectorAll('[data-testid^="lane-card-"]')].map((e)=>{const c=__tp.view.cards[e.dataset.testid.slice(10)];return c?__tp.view.defs[c.defId].name:'?'}).join(', '),band:Math.round(document.querySelector('[data-testid="combat-lane-band"]')?.getBoundingClientRect().height??0)>20,line:T('[data-testid="event-line"]')||T('[data-testid="combat-pick"]'),show:T('[data-testid="show-words"]')||T('[data-testid="show-aim"]'),sheet:document.querySelector('[data-testid="prompt-minimise"]')?(document.querySelector('[data-testid="prompt-minimise"]').parentElement.innerText).replace(/\\s+/g,' '):'',bottom:T('[data-testid="bottom-bar"]'),life:__tp.view.players.map((p)=>p.life).join('/')});
+      window.__log=[];let last='';window.__t0=performance.now();window.__watch=setInterval(()=>{const x=look(),k=JSON.stringify(x);if(k!==last){last=k;window.__log.push({t:Math.round(performance.now()-window.__t0),...x})}},50)})()`);
+    const seq = (name) => path.join(out, `${m === 's' ? 'empty-hands' : 'cards-in-hand'}-${name}`), frames = [];
+    const frame = async (ms) => { const data = (await send('Page.captureScreenshot', { format: 'png' })).data; if (frames.at(-1)?.data !== data) frames.push({ ms, data }); };
+    await frame(-1);
+    await ev('window.__t0=performance.now()'); const t0 = Date.now(), at = () => Date.now() - t0, did = (x) => say(`  +${at()} ms: ${x}`);
+    await button('Attack with'); did('pressed "Attack with"');
+    let home = 0, ana = 0, gabo = 0, end = 0, done = false;
+    const players = (async () => {
+      while (!done) {
+        const g = JSON.parse(await ev(`JSON.stringify({ana:__tp.asked(1)?'blocks':__tp.game.snap.stack.priority===1?'pass':null,mine:__tp.asked(0)||(__tp.game.snap.stack.priority===0&&__tp.game.t.step!=='main2'),step:__tp.game.t.step,others:[2,3].includes(__tp.game.snap.stack.priority)?__tp.game.snap.stack.priority:null})`));
+        if (g.ana) { ana ||= Date.now(); if (Date.now() - ana > (g.ana === 'blocks' ? 1500 : 700)) { if (g.ana === 'blocks') { await ev(`void __tp.game.anaBlocksBy([['Wind Drake','Centaur Courser']])`); did('Ana blocks the Courser with her Wind Drake (script)'); } else { await ev('__tp.act(1,{kind:"pass",seat:1})'); did('Ana passes (script)'); } ana = 0; } } else ana = 0;
+        if (g.others !== null) { await ev(`__tp.act(${g.others},{kind:"pass",seat:${g.others}})`); did(`seat ${g.others} passes (script)`); }
+        if (g.mine) { gabo ||= Date.now(); if (Date.now() - gabo > 2500) { const words = await ev(`(()=>{const v=[...document.querySelectorAll('[role="button"]')].filter((e)=>e.getBoundingClientRect().width).map((e)=>e.innerText.replace(/\\s+/g,' ').trim());return v.find((t)=>/^Deal combat damage/.test(t))??v.find((t)=>/^Answer/.test(t))??v.find((t)=>/^Next step/.test(t))??''})()`); if (words) { await button(words.slice(0, 18)); did(`Gabo pressed "${words}" (real click)`); } else did('Gabo is waited for, but no button is on screen'); gabo = 0; } } else gabo = 0;
+        if (g.step === 'main2') home ||= Date.now();
+        await sleep(100);
+      }
+    })();
+    for (let k = 1; !done; k++) { const w = t0 + k * 300 - Date.now(); if (w > 0) await sleep(w); else if (w < -300) k = Math.ceil(at() / 300); await frame(at()); if (home) end ||= home + 7000; if ((end && Date.now() > end) || at() > 30_000) done = true; }
+    await players;
+    const log = JSON.parse(await ev('clearInterval(window.__watch),JSON.stringify(window.__log)'));
+    fs.writeFileSync(seq('log.json'), JSON.stringify(log, null, 1));
+    say(`  back in main 2 at +${home ? home - t0 : '?'} ms; ${frames.length} frames differ`);
+    for (const f of frames) { const file = seq(`${f.ms < 0 ? '00000-before' : String(f.ms).padStart(5, '0')}.png`); fs.writeFileSync(file, Buffer.from(f.data, 'base64')); taken.push(file); }
+    for (const x of log) console.log('   ', JSON.stringify(x));
+    // What the line of the last combat opens, if it is still there.
+    if (await press('[data-testid="event-line"] [role="button"]', false)) { await sleep(1200); const f = seq('zz-the-line-tapped.png'); fs.writeFileSync(f, Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).data, 'base64')); taken.push(f); say('  the line tapped:', await ev(`(document.querySelector('[data-testid="combat-row"]')?.parentElement?.innerText??'no combat panel').replace(/\\s+/g,' ').slice(0,400)`)); }
+    // All frames on one page.
+    const each = frames.map((f) => `<figure style="margin:6px;display:inline-block;font:22px sans-serif;color:#fff"><img src="data:image/png;base64,${f.data}" width="300"><figcaption>${f.ms < 0 ? 'before' : `+${f.ms} ms`}</figcaption></figure>`);
+    for (let p = 0; p * 10 < each.length; p++) {
+      const page = path.join(profile, 'p.html'); fs.writeFileSync(page, `<body style="margin:0;background:#333">${each.slice(p * 10, p * 10 + 10).join('')}</body>`);
+      await send('Emulation.setDeviceMetricsOverride', { width: 1600, height: 1400, deviceScaleFactor: 1, mobile: false }); await send('Page.navigate', { url: `file://${page}` }); await sleep(1500);
+      fs.writeFileSync(seq(`sheet-${p + 1}.png`), Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
+    }
+    await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: false });
   }
   if (only.includes('drag') && size === '375x812') {
     await open('a');
