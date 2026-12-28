@@ -180,8 +180,8 @@ for (const spec of sizes) {
   }
   // (`--only e`: combat damage divided in the lane. Every step a real click; what the page shows is said after each.)
   if (only.includes('e')) {
-    const now = async (when) => { const x = await ev(`(()=>{const T=(s)=>(document.querySelector(s)?.innerText??'').replace(/\s+/g,' ').trim(),b=document.querySelector('[data-testid="combat-lane-band"]')?.getBoundingClientRect();
-      return{numbers:[...document.querySelectorAll('[data-testid^="lane-amount-"]')].map((e)=>e.innerText).join(' / '),bar:T('[data-testid="damage-ask"]'),buttons:[...document.querySelectorAll('[data-testid="damage-buttons"] [role="button"]')].map((e)=>e.innerText.replace(/\s+/g,' ')+(e.getAttribute('aria-disabled')==='true'||e.disabled?' (closed)':'')).join(' | '),sheet:!!document.querySelector('[data-testid="prompt-minimise"]'),band:b?Math.round(b.y*10)/10+' to '+Math.round(b.bottom*10)/10+' ('+Math.round(b.height*10)/10+')':'none',bottom:T('[data-testid="bottom-bar"]')}})()`); say(`  ${when}:`, JSON.stringify(x)); return x; };
+    const now = async (when) => { const x = await ev(`(()=>{const T=(s)=>(document.querySelector(s)?.innerText??'').replace(/\\s+/g,' ').trim(),b=document.querySelector('[data-testid="combat-lane-band"]')?.getBoundingClientRect();
+      return{numbers:[...document.querySelectorAll('[data-testid^="lane-amount-"]')].map((e)=>e.innerText).join(' / '),bar:T('[data-testid="damage-ask"]'),buttons:[...document.querySelectorAll('[data-testid="damage-buttons"] [role="button"]')].map((e)=>e.innerText.replace(/\\s+/g,' ')+(e.getAttribute('aria-disabled')==='true'||e.disabled?' (closed)':'')).join(' | '),sheet:!!document.querySelector('[data-testid="prompt-minimise"]'),band:b?Math.round(b.y*10)/10+' to '+Math.round(b.bottom*10)/10+' ('+Math.round(b.height*10)/10+')':'none',bottom:T('[data-testid="bottom-bar"]')}})()`); say(`  ${when}:`, JSON.stringify(x)); return x; };
     const part = async (k) => {
       const r = await ev(`(()=>{const e=document.querySelector('[data-testid^="lane-part-"][data-testid$="-${k}"]');if(!e)return null;const b=e.getBoundingClientRect(),x=b.x+b.width/2,y=b.y+b.height/2,at=document.elementFromPoint(x,y);let o=at;while(o&&!o.dataset?.testid)o=o.parentElement;return{x,y,t:e.getAttribute('aria-label'),free:e.contains(at),over:o?.dataset.testid??at?.tagName}})()`);
       if (!r) return say(`  part ${k}: not on screen`), false;
@@ -189,7 +189,7 @@ for (const spec of sizes) {
       await click(r.x, r.y); await sleep(350); await now(`clicked part ${k} (${r.t})`); return true;
     };
     const button = async (words) => {
-      const r = await ev(`(()=>{const e=[...document.querySelectorAll('[role="button"],button')].filter((x)=>x.getBoundingClientRect().width&&x.innerText.replace(/\s+/g,' ').trim().startsWith(${JSON.stringify(words)})).at(-1);if(!e)return null;const b=e.getBoundingClientRect(),x=b.x+b.width/2,y=b.y+b.height/2;return{x,y,free:e.contains(document.elementFromPoint(x,y))}})()`);
+      const r = await ev(`(()=>{const e=[...document.querySelectorAll('[role="button"],button')].filter((x)=>x.getBoundingClientRect().width&&x.innerText.replace(/\\s+/g,' ').trim().startsWith(${JSON.stringify(words)})).at(-1);if(!e)return null;const b=e.getBoundingClientRect(),x=b.x+b.width/2,y=b.y+b.height/2;return{x,y,free:e.contains(document.elementFromPoint(x,y))}})()`);
       if (!r) return say(`  no button "${words}"`), false;
       say(`  click "${words}"${r.free ? '' : ' COVERED'}`); await click(r.x, r.y); await sleep(500); return true;
     };
