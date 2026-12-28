@@ -24,6 +24,15 @@ class Phone {
 let fails = 0;
 const check = (ok: unknown, what: string) => { console.log(`${ok ? '✓' : '✗'} ${what}`); if (!ok) fails++; };
 const setupTable = (tid: string, decks: any[], user: string) => fetch(`${BASE}/t/${tid}/setup`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-table-secret': 'local-setup-secret' }, body: JSON.stringify({ seats: decks.map((d, i) => ({ name: `P${i}`, userId: `${user}${i}`, deck: d })) }) });
+/**
+ * A card as one phone knows it. Every seat has names of its own for the cards (docs/ENGINE_CARD_NAMES.md), so a name read on one
+ * phone finds nothing on another: look it up there by what that phone can see: whose zone it lies in, which zone, and what it is called.
+ * Undefined unless exactly one fits (`name` null: a card that phone can't read).
+ */
+function on(p: Phone, seat: number, zone: string, name: string | null): string | undefined {
+  const fits = (p.view.players[seat].zones[zone] ?? []).filter((i: string) => { const c = p.view.cards[i]; return c && (name === null ? c.defId === 'hidden' : p.view.defs[c.defId]?.name === name); });
+  return fits.length === 1 ? fits[0] : undefined;
+}
 /** The roll for who goes first (103.1), as every phone at the table got it. */
 function checkRoll(phones: Phone[], label: string) {
   const roll = phones[0].view.rules?.firstRoll;
@@ -118,7 +127,7 @@ async function seated(decks: any[], user: string): Promise<[Phone, Phone]> {
   await new Promise((r) => setTimeout(r, 200));
   const q = b.view.rules?.private?.['1']?.question;
   check(q?.kind === 'order_library' && b.view.cards[q.cards[0]], `Ana is asked to scry and sees the card (${q?.kind})`);
-  check(!a.view.rules?.private?.['1'] && !(q && a.view.cards[q.cards[0]]), "Gabo's phone gets neither the question nor the card");
+  check(!a.view.rules?.private?.['1'] && !(q && a.view.cards[q.cards[0]]) && !JSON.stringify(a.view.rules).includes('order_library'), "Gabo's phone gets neither the question nor the card");
   await b.act({ kind: 'rules', action: { kind: 'answer', seat: 1, answer: { top: q.cards, away: [] } } });
   await new Promise((r) => setTimeout(r, 200));
   check(!b.view.rules?.pending, 'answered; nothing pending');
@@ -192,18 +201,20 @@ async function seated(decks: any[], user: string): Promise<[Phone, Phone]> {
     }
     await g.act({ kind: 'rules', action: { kind: 'answer', seat: 0, answer: [cobra] } });
     await new Promise((r) => setTimeout(r, 200));
-    check(n.view.rules?.overlay?.combat?.attackers?.[0]?.iid === cobra, '[block] Ana\'s phone sees Cobra attacking before she blocks');
+    const cobraN = on(n, 0, 'battlefield', 'Cobra'), wallG = on(g, 1, 'battlefield', 'Wall');
+    check(cobraN && cobraN !== cobra && wallG && wallG !== wall, '[names] each phone has its own name for the Cobra and the Wall');
+    check(cobraN && n.view.rules?.overlay?.combat?.attackers?.[0]?.iid === cobraN, '[block] Ana\'s phone sees Cobra attacking before she blocks');
     await n.act({ kind: 'rules', action: { kind: 'answer', seat: 1, answer: [wall] } });
     await new Promise((r) => setTimeout(r, 200));
     const seen = g.view.rules?.overlay?.combat;
-    check(seen?.attackers?.[0]?.blockedBy?.[0] === wall && seen?.blockers?.[wall]?.[0] === cobra, '[block] Gabo\'s phone sees the Wall blocking Cobra');
+    check(wallG && seen?.attackers?.[0]?.blockedBy?.[0] === wallG && seen?.blockers?.[wallG]?.[0] === cobra, '[block] Gabo\'s phone sees the Wall blocking Cobra');
     const qd = g.view.rules?.private?.['0']?.question;
     check(qd?.kind === 'choose_option' && /Cobra deals 2 to Wall · Wall deals 3 to Cobra/.test(qd.text), `[block] before damage Gabo is shown the plan (${qd?.text})`);
     check(n.view.rules?.pending?.seat === 0 && /Cobra deals 2 to Wall/.test(n.view.rules?.pending?.text ?? '') && !n.view.rules?.private?.['0'], '[block] Ana\'s phone shows the plan Gabo is confirming (not his question)');
     check(g.view.players[1].life === 20 || g.view.players[1].life === 40, `[block] no damage yet (Ana ${g.view.players[1].life})`);
     await g.act({ kind: 'rules', action: { kind: 'answer', seat: 0, answer: 0 } });
     await new Promise((r) => setTimeout(r, 200));
-    check(!g.view.players[0].zones.battlefield.includes(cobra) && n.view.players[1].zones.battlefield.includes(wall), '[block] damage dealt: Cobra died, the Wall lives, on both phones');
+    check(on(g, 0, 'graveyard', 'Cobra') === cobra && on(n, 0, 'graveyard', 'Cobra') === cobraN && on(n, 1, 'battlefield', 'Wall') === wall && on(g, 1, 'battlefield', 'Wall') === wallG, '[block] damage dealt: Cobra died, the Wall lives, on both phones, each under the name it had there');
     const dealt = n.view.rules?.overlay?.lastCombat?.dealt ?? n.view.rules?.overlay?.combat?.dealt;
     check(dealt?.length === 2 && dealt[0].sourceName === 'Cobra' && dealt[1].sourceName === 'Wall', `[block] what was dealt is on Ana's phone (${dealt?.map((d: any) => `${d.sourceName} ${d.amount}`).join(', ')})`);
     g.ws.close(); n.ws.close();
@@ -216,17 +227,19 @@ async function seated(decks: any[], user: string): Promise<[Phone, Phone]> {
     const bear = g.view.players[0].zones.hand[0];
     const manual = (p: Phone, events: unknown[]) => p.act({ kind: 'rules', action: { kind: 'manual', seat: p.seat, events } });
     await manual(g, [{ type: 'move', seat: 0, iids: [bear], to: 'battlefield' }]);
+    await new Promise((r) => setTimeout(r, 200));
+    const bearN = on(n, 0, 'battlefield', 'Bear')!;
     const out = await manual(g, [{ type: 'phase', seat: 0, iids: [bear], out: true }]);
     await new Promise((r) => setTimeout(r, 200));
-    check(out.t === 'update' && n.view.players[0].zones.phased?.includes(bear) && !n.view.players[0].zones.battlefield.includes(bear), `[phase] the Bear phased out on the other phone (${out.reason ?? 'ok'})`);
-    const theirs = await manual(n, [{ type: 'phase', seat: 1, iids: [bear], out: false }]);
+    check(out.t === 'update' && bearN && n.view.players[0].zones.phased?.includes(bearN) && !n.view.players[0].zones.battlefield.includes(bearN), `[phase] the Bear phased out on the other phone (${out.reason ?? 'ok'})`);
+    const theirs = await manual(n, [{ type: 'phase', seat: 1, iids: [bearN], out: false }]);
     check(theirs.t === 'reject', `[phase] Ana can't phase Gabo's Bear back in (${theirs.reason})`);
     const back = await manual(g, [{ type: 'phase', seat: 0, iids: [bear], out: false }]);
     await new Promise((r) => setTimeout(r, 200));
-    check(back.t === 'update' && n.view.players[0].zones.battlefield.includes(bear) && !(n.view.players[0].zones.phased ?? []).length, '[phase] and back in, on both phones');
+    check(back.t === 'update' && n.view.players[0].zones.battlefield.includes(bearN) && !(n.view.players[0].zones.phased ?? []).length, '[phase] and back in, on both phones');
     const ch = await manual(g, [{ type: 'choose', seat: 0, iid: bear, key: 'creature_type', value: 'Elf' }]);
     await new Promise((r) => setTimeout(r, 200));
-    check(ch.t === 'update' && n.view.cards[bear]?.chosen?.creature_type === 'Elf', `[choose] the chosen type shows on the other phone (${n.view.cards[bear]?.chosen?.creature_type})`);
+    check(ch.t === 'update' && n.view.cards[bearN]?.chosen?.creature_type === 'Elf', `[choose] the chosen type shows on the other phone (${n.view.cards[bearN]?.chosen?.creature_type})`);
     const pc = await manual(g, [{ type: 'player_counter', seat: 0, kind: 'energy', delta: 2 }]);
     await new Promise((r) => setTimeout(r, 200));
     check(pc.t === 'update' && n.view.players[0].counters?.energy === 2, `[player counters] 2 energy on the other phone (${n.view.players[0].counters?.energy})`);
@@ -245,19 +258,25 @@ async function seated(decks: any[], user: string): Promise<[Phone, Phone]> {
     check(art.t === 'update' && n.view.defs[soldier.id]?.imageNormal === pic && g.view.defs[soldier.id]?.imageNormal === pic, `[token art] the Soldier tokens show their picture on both phones (${art.reason ?? 'ok'})`);
     const dz = await manual(g, [{ type: 'move', seat: 0, iids: [bear], to: 'graveyard', destroy: true }]);
     await new Promise((r) => setTimeout(r, 200));
-    check(dz.t === 'update' && n.view.players[0].zones.graveyard.includes(bear), '[destroy] a move marked destroy reaches the graveyard on the other phone');
+    check(dz.t === 'update' && n.view.players[0].zones.graveyard.includes(bearN), '[destroy] a move marked destroy reaches the graveyard on the other phone');
     // By hand on another player's things (rules action by_hand, game/validate.ts validateByHand): allowed, logged with who did it; never a hidden card.
     const byHand = (p: Phone, events: unknown[], edit?: unknown) => p.act({ kind: 'rules', action: { kind: 'by_hand', seat: p.seat, events, ...(edit ? { edit } : {}) } });
     const bear2 = g.view.players[0].zones.hand[0];
     await manual(g, [{ type: 'move', seat: 0, iids: [bear2], to: 'battlefield' }]);
     await new Promise((r) => setTimeout(r, 200));
-    const tapIt = await byHand(n, [{ type: 'tap', seat: 1, iids: [bear2], tapped: true }, { type: 'counter', seat: 1, iid: bear2, kind: '-1/-1', delta: 1 }]);
+    const bear2N = on(n, 0, 'battlefield', 'Bear')!;
+    const foreign = await byHand(n, [{ type: 'tap', seat: 1, iids: [bear2], tapped: true }]);
+    check(foreign.t === 'reject' && !g.view.cards[bear2]?.tapped, `[names] Gabo's name for his Bear is no card on Ana's phone (${foreign.reason})`);
+    const tapIt = await byHand(n, [{ type: 'tap', seat: 1, iids: [bear2N], tapped: true }, { type: 'counter', seat: 1, iid: bear2N, kind: '-1/-1', delta: 1 }]);
     await new Promise((r) => setTimeout(r, 200));
     check(tapIt.t === 'update' && g.view.cards[bear2]?.tapped && g.view.cards[bear2]?.counters?.['-1/-1'] === 1, `[by hand] Ana taps Gabo's Bear and puts a -1/-1 counter on it (${tapIt.reason ?? 'ok'})`);
     check(g.lines.some((l) => /^By hand: tapped P0's Bear/.test(l)), `[by hand] Gabo's log says Ana did it ("${g.lines.find((l) => /By hand/.test(l))}")`);
-    const hidden = await byHand(n, [{ type: 'move', seat: 1, iids: [g.view.players[0].zones.hand[0]], to: 'graveyard' }]);
-    check(hidden.t === 'reject', `[by hand] Ana can't touch a card in Gabo's hand (${hidden.reason})`);
-    const steal = await byHand(n, [], { what: 'control', iid: bear2, to: 1, until: 'end_of_turn' });
+    const held = g.view.players[0].zones.hand.length;
+    for (const [what, iid] of [['by what her phone shows there', n.view.players[0].zones.hand[0]], ["by Gabo's own name for it", g.view.players[0].zones.hand[0]]]) {
+      const hidden = await byHand(n, [{ type: 'move', seat: 1, iids: [iid], to: 'graveyard' }]);
+      check(iid && hidden.t === 'reject' && g.view.players[0].zones.hand.length === held, `[by hand] Ana can't touch a card in Gabo's hand, ${what} (${hidden.reason})`);
+    }
+    const steal = await byHand(n, [], { what: 'control', iid: bear2N, to: 1, until: 'end_of_turn' });
     await new Promise((r) => setTimeout(r, 200));
     check(steal.t === 'update' && g.view.cards[bear2]?.controller === 1, `[by hand] Ana gains control of the Bear until end of turn (${steal.reason ?? 'ok'})`);
     const life = await byHand(n, [{ type: 'life', seat: 0, delta: -2 }, { type: 'designation', seat: 0, which: 'monarch' }]);
@@ -355,11 +374,12 @@ async function seated(decks: any[], user: string): Promise<[Phone, Phone]> {
     await tick();
     check(c1.t === 'update' && !(n.view.rules?.tied?.['0'] ?? []).length && n.view.rules?.stack?.items?.[0]?.source?.name === 'Bear', `[tied mana] it paid for the Bear: gone on both phones, the Bear is on the stack (${c1.reason ?? 'ok'})`);
     await drain();
-    check(n.view.players[0].zones.battlefield.includes(bear), '[tied mana] the Bear resolved on the other phone');
+    const bearN = on(n, 0, 'battlefield', 'Bear');
+    check(bearN && on(g, 0, 'battlefield', 'Bear') === bear, '[tied mana] the Bear resolved on the other phone');
     // Seat checks for the newer actions: Ana can't modify, turn face up or unlock in Gabo's name.
-    const m1 = await rules(n, { kind: 'modify', seat: 0, iids: [bear], power: 5, toughness: 5, until: 'permanent' });
-    const m2 = await rules(n, { kind: 'turn_face_up', seat: 0, iid: bear });
-    const m3 = await rules(n, { kind: 'unlock', seat: 0, iid: bear, door: 0 });
+    const m1 = await rules(n, { kind: 'modify', seat: 0, iids: [bearN], power: 5, toughness: 5, until: 'permanent' });
+    const m2 = await rules(n, { kind: 'turn_face_up', seat: 0, iid: bearN });
+    const m3 = await rules(n, { kind: 'unlock', seat: 0, iid: bearN, door: 0 });
     check([m1, m2, m3].every((m) => m.t === 'reject' && /not your seat/.test(m.reason ?? '')), `[seats] modify / turn face up / unlock for another seat are refused (${m1.reason})`);
     // A Room: one door cast, the other unlocked later (709.5e); both phones know which doors are open.
     const room = inHand('Quiet Study // Grand Hall');
@@ -367,28 +387,31 @@ async function seated(decks: any[], user: string): Promise<[Phone, Phone]> {
     await tick();
     check(c2.t === 'update' && n.view.rules?.stack?.items?.[0]?.source?.name === 'Quiet Study', `[room] the door cast is named on the other phone's stack (${c2.reason ?? n.view.rules?.stack?.items?.[0]?.source?.name})`);
     await drain(); await drain();
-    check(n.view.cards[room]?.chosen?.door0 === '1' && !n.view.cards[room]?.chosen?.door1, '[room] it entered with that door unlocked and the other locked, on the other phone');
+    const roomN = on(n, 0, 'battlefield', 'Quiet Study // Grand Hall')!;
+    check(n.view.cards[roomN]?.chosen?.door0 === '1' && !n.view.cards[roomN]?.chosen?.door1, '[room] it entered with that door unlocked and the other locked, on the other phone');
     const un = await rules(g, { kind: 'unlock', seat: 0, iid: room, door: 1, pay: { self: true } });
     await tick();
-    check(un.t === 'update' && n.view.cards[room]?.chosen?.door1 === '1', `[room] the second door unlocked from the phone (${un.reason ?? 'ok'})`);
+    check(un.t === 'update' && n.view.cards[roomN]?.chosen?.door1 === '1', `[room] the second door unlocked from the phone (${un.reason ?? 'ok'})`);
     await drain(); await drain();
     // An adventure: the card waits in exile, listed for both phones.
     const rogue = inHand('Sly Rogue // Quick Theft');
     const c3 = await rules(g, { kind: 'cast', seat: 0, iid: rogue, info: { half: 1 }, pay: { self: true } });
     await tick();
     await drain();
-    check(c3.t === 'update' && n.view.players[0].zones.exile.includes(rogue) && n.view.rules?.adventures?.includes(rogue), `[adventure] exiled on an adventure, on the other phone (${c3.reason ?? 'ok'})`);
+    const rogueN = on(n, 0, 'exile', 'Sly Rogue // Quick Theft');
+    check(c3.t === 'update' && rogueN && n.view.rules?.adventures?.includes(rogueN) && g.view.rules?.adventures?.includes(rogue), `[adventure] exiled on an adventure, on the other phone (${c3.reason ?? 'ok'})`);
     // A creature cast face down: the other phone never learns what it is until it is turned face up.
     const sliver = inHand('Qwov Sliver');
     const c4 = await rules(g, { kind: 'cast', seat: 0, iid: sliver, info: { faceDown: 'morph' }, pay: { self: true } });
     await tick();
     await drain();
-    const theirs = JSON.stringify([n.view.cards[sliver], n.view.rules]);
-    check(c4.t === 'update' && n.view.players[0].zones.battlefield.includes(sliver) && n.view.cards[sliver]?.defId === 'hidden' && !theirs.includes('Qwov'), `[face down] a nameless 2/2 on the other phone (${c4.reason ?? n.view.cards[sliver]?.defId})`);
+    const sliverN = on(n, 0, 'battlefield', null)!;
+    const theirs = JSON.stringify([n.view.cards[sliverN], n.view.rules]);
+    check(c4.t === 'update' && n.view.cards[sliverN]?.defId === 'hidden' && !n.view.cards[sliver] && !theirs.includes('Qwov'), `[face down] a nameless 2/2 on the other phone (${c4.reason ?? n.view.cards[sliverN]?.defId})`);
     check(g.view.defs[g.view.cards[sliver]?.defId]?.name === 'Qwov Sliver', '[face down] its controller still reads it');
     const up = await rules(g, { kind: 'turn_face_up', seat: 0, iid: sliver, pay: { self: true } });
     await tick();
-    check(up.t === 'update' && n.view.defs[n.view.cards[sliver]?.defId]?.name === 'Qwov Sliver', `[face down] turned face up: now the other phone reads it (${up.reason ?? 'ok'})`);
+    check(up.t === 'update' && n.view.defs[n.view.cards[sliverN]?.defId]?.name === 'Qwov Sliver', `[face down] turned face up: now the other phone reads it (${up.reason ?? 'ok'})`);
     g.ws.close(); n.ws.close();
   }
   // ── The table's auto-pass (flow): Ana is passed for on Gabo's Shock; with Hold: All she gets the stop, seen by both ──

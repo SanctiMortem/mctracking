@@ -138,10 +138,10 @@ class Phone {
 
 // ─── visibility bookkeeping for the leak check ────────────────────────────────
 
-/** Ids/defs each seat has seen in a public zone at some point (public = anyone may know them). */
-const everPublic = { iids: new Set<string>(), defs: new Set<string>() };
-/** Ids/defs each seat has held hidden (hand, or its own library while peeking). */
-const everHidden: { iids: Set<string>; defs: Set<string> }[] = [];
+/** Defs each seat has seen in a public zone at some point (public = anyone may know them). */
+const everPublic = { defs: new Set<string>() };
+/** Defs each seat has held hidden (hand, or its own library while peeking), and every name it was ever given for a card: no other seat may read one. */
+const everHidden: { names: Set<string>; defs: Set<string> }[] = [];
 
 function recordVisibility(p: Phone) {
   const v = p.view!;
@@ -150,21 +150,18 @@ function recordVisibility(p: Phone) {
       for (const iid of pl.zones[z]) {
         const c = v.cards[iid];
         if (!c) continue;
-        // A face-down card's id is public (everyone tracks it on the table); its face is not.
-        everPublic.iids.add(iid);
         if (!c.faceDown && c.defId !== 'hidden') everPublic.defs.add(c.defId);
       }
     }
     if (pl.topRevealed && pl.zones.library[0] && !isPlaceholder(pl.zones.library[0])) {
-      everPublic.iids.add(pl.zones.library[0]);
       everPublic.defs.add(v.cards[pl.zones.library[0]]?.defId);
     }
   }
   const mine = everHidden[p.seat];
+  for (const iid of Object.keys(v.cards)) mine.names.add(iid);
   for (const z of ['hand', 'library'] as ZoneId[]) {
     for (const iid of v.players[p.seat].zones[z]) {
       if (isPlaceholder(iid)) continue;
-      mine.iids.add(iid);
       if (v.cards[iid]) mine.defs.add(v.cards[iid].defId);
     }
   }
@@ -230,7 +227,7 @@ async function main() {
   const matchId = crypto.randomUUID();
   const users = Array.from({ length: SEATS }, (_, i) => `user_fake_${i}`);
   const frames: string[][] = users.map(() => []);
-  for (let i = 0; i < SEATS; i++) everHidden.push({ iids: new Set(), defs: new Set() });
+  for (let i = 0; i < SEATS; i++) everHidden.push({ names: new Set(), defs: new Set() });
 
   console.log(`Table ${matchId} on ${BASE}, ${SEATS} seats`);
   const setup = await fetch(`${BASE}/t/${matchId}/setup`, {
@@ -284,7 +281,9 @@ async function main() {
   const played = A.me().zones.hand[0];
   await A.events({ type: 'move', seat: A.seat, iids: [played], to: 'battlefield' });
   await sleep(50);
-  check(!!B.view!.cards[played] && B.view!.players[A.seat].zones.battlefield.includes(played), 'B sees the card A played');
+  // Each seat has names of its own for the cards (docs/ENGINE_CARD_NAMES.md); every card here is a different one, so what it is finds it again.
+  const fieldOf = (p: Phone) => p.view!.players[A.seat].zones.battlefield.map((iid) => p.view!.cards[iid]?.defId);
+  check(fieldOf(B).includes(A.view!.cards[played].defId) && !B.view!.cards[played], 'B sees the card A played, under a name of its own');
   for (const p of phones) recordVisibility(p);
 
   console.log('\n2. Disconnect and reconnect');
@@ -298,7 +297,7 @@ async function main() {
   await sleep(50);
   check(B.view!.players[B.seat].life === 35, 'B comes back to 35 life (changed while away)');
   check(JSON.stringify(B.me().zones.hand) === bHandBefore, 'B’s hand is unchanged');
-  check(JSON.stringify(B.view!.players[A.seat].zones.battlefield) === JSON.stringify(A.me().zones.battlefield), 'B sees A’s battlefield as it is now');
+  check(fieldOf(B).length === 2 && JSON.stringify(fieldOf(B)) === JSON.stringify(fieldOf(A)), 'B sees A’s battlefield as it is now');
   check(B.view!.players[A.seat].zones.hand.length === A.me().zones.hand.length, 'B sees A’s hand size');
 
   console.log('\n3. Seat takeover');
@@ -345,10 +344,10 @@ async function main() {
           console.log(`    seat ${s} received ${d}, which seat ${o} only ever held hidden`);
         }
       }
-      for (const iid of everHidden[o].iids) {
-        if (!everPublic.iids.has(iid) && traffic.includes(`"${iid}"`)) {
+      for (const iid of everHidden[o].names) {
+        if (traffic.includes(`"${iid}"`)) {
           leaks++;
-          console.log(`    seat ${s} received id ${iid}, which seat ${o} only ever held hidden`);
+          console.log(`    seat ${s} received ${iid}, which is seat ${o}'s name for a card`);
         }
       }
     }
