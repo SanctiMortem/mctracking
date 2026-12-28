@@ -447,7 +447,7 @@ Three items whose cards had all been staged in round 10 were replaced by spares 
 
 | Id | Kind | Rule | Fault | Repair |
 |---|---|---|---|---|
-| **R12-020** | choice | 115.7d | A spell with two targets is given new ones (Deflecting Swat on Return the Favor), and only one of the two is asked for: the target written as "a spell or an ability" of several sorts isn't seen as one on the stack | Open. Marked as a known fault in the key; found by the judges and by the key alike |
+| **R12-020** | choice | 115.7d | A spell with two targets is given new ones (Deflecting Swat on Return the Favor), and only one of the two is asked for: the target written as "a spell or an ability" of several sorts isn't seen as one on the stack | Repaired 2026-12-28 after the count was locked (docs/ENGINE_ANSWER_KEY.md, R12-020); found by the judges and by the key alike |
 | R12-039, R12-050, R12-082, R12-112 | text | 603.7b | The note about the next spell's copy leaves out "this turn" | Ruled misleading text by the lead (D-31): the same note is the same fault wherever it appears. Of eight verdicts only R12-039's second named it; R12-050 and R12-112 were found by the general fact written with the repair |
 
 By hand, with a note as the owner wants it: R12-018 and R12-160.

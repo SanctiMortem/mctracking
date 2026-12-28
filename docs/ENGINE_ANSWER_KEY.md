@@ -4,7 +4,7 @@ Every interaction judged in the audit rounds (`docs/ENGINE_AUDIT.md`), with what
 every change. How it works and how to add to it: `rules/scripts/answer-key/README.md`. The number: `npx tsx rules/scripts/answer-key/score.ts`
 (one to two minutes). The gate: `__tests__/unit/rules/answerKey*.test.ts`.
 
-**State (2026-12-28): round 12 is in too, with the one known fault (R12-020); what follows was true of the first nine. Rounds 1 to 9 are in, and 57 staged scenes (rounds 10 and 11, below). The judged rounds: 2,860 items, 15,434 facts: 15,409 hold, 25 are manual, none is a known fault: no item of the
+**State (2026-12-28): round 12 is in too, its one known fault (R12-020) repaired; what follows was true of the first nine. Rounds 1 to 9 are in, and 57 staged scenes (rounds 10 and 11, below). The judged rounds: 2,860 items, 15,434 facts: 15,409 hold, 25 are manual, none is a known fault: no item of the
 nine rounds is wrong today. Ten were when the key of the first six was made (0.8% of them).**
 
 | Round | Items | Facts | Hold | Known faults | Manual | Items wrong today | The same key on the engine the round measured | Judged wrong then |
@@ -50,7 +50,7 @@ of paying by hand. A fact was added for each of the six repaired faults (four of
 right: R9-186 and R9-217**, a countered spell put into the graveyard too late (608.2c), counted as misleading text since (D-30). All hold now.
 
 **Round 12** (220 interactions with the same two decks' cards, 1,198 facts) was written blind and locked before the round was scored or judged. 27 facts were put right by somebody who had repaired nothing: 22 checks that said a fact badly, 2 expectations that were wrong, 3 marked as the app's own way
-with its note. **One known fault: R12-020**, facts 3 to 5 (a new target asked for only one of two, 115.7d), the judges' only wrong result too.
+with its note. **The one known fault, R12-020** (facts 3 to 5: a new target asked for only one of two, 115.7d), the judges' only wrong result too, is repaired and its mark is off (below).
 
 **What the number is not.** It is not the engine's error rate. These interactions were looked at, and what was wrong in them was repaired; only a fresh random round
 measures the rate. The key tells whether what was right stays right, and what was repaired stays repaired.
@@ -71,7 +71,7 @@ that starts to come out right has to leave that list). `--key-only` leaves both 
 
 ## Open faults
 
-**R12-020**: Deflecting Swat on a spell with two targets asks for a new one for only one of them (115.7d). `newTargetsFor` in `rules/stack/resolve.ts` looks for things on the stack only when the target's own noun names one, and this target is a list of several.
+**R12-020, repaired 2026-12-28.** `newTargetsFor` in `rules/stack/resolve.ts` looked for things on the stack only when the target's own noun names one, and this target is a list of several sorts. Now each target of the spell is asked for, whatever its words name; with several targets the question says what this one is for; a copy may aim at the spell it was copied from (it never was offered); "change a target of … to this creature" asks which. One staged scene for each wording the 37 decks have: R11-010 ("you may choose new targets for target spell or ability"), 011 ("for each other spell and ability"), 012 ("change the target of … with a single target"), 013 ("… to this creature"), 014 (a copy's new targets): 7 of their 13 facts fail on the engine before. One check of R12-020.3 matched the question asked while Deflecting Swat is cast ("you may choose new targets for target spell"); it now looks for "new target for".
 
 None from the judged rounds up to 9. The ten facts (six causes) that stood here when the key was made are repaired: the copy of a prepared spell in exile, the colour of any-colour mana (from a spell or trigger, from a mana ability, from an Aura on a land that makes its own), floating mana, a search with the library alone, and the legend rule's question about a permanent the table doesn't show yet. R2-213.1 looked for the word "colour" in the question; it now also takes "which mana", the words the engine asks it with.
 

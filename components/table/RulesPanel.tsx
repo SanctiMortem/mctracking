@@ -49,7 +49,7 @@ import { castWays, wayLabel } from './focusActions';
 import { spanish, tw, twHas } from './words';
 import { Z } from './layers';
 import { StackDetails } from './StackDetails';
-import { itemDefId, leftWords, stackInfo, stackInfoLine, stackTargetName } from './stackInfo';
+import { itemDefId, leftWords, stackChoiceName, stackInfo, stackInfoLine, stackTargetName } from './stackInfo';
 import type { RulesSnapshot } from '@/rules/engine/live';
 import { PeekStatus } from './PeekStatus';
 import { LinkedCards } from './LinkedCards';
@@ -1602,7 +1602,7 @@ const resultWords = (r?: [number, number]): string => (!r ? '' : r[0] === r[1] ?
 function plainOptions(state: TableState, q: Question | undefined): PlainOption[] {
   if (!q) return [];
   const player = (id: string) => /^p-?\d+$/.test(id);
-  const name = (id: string) => (player(id) ? (Number(id.slice(1)) === SEAT ? tw('mayPlay.you') : state.players[Number(id.slice(1))]?.name ?? id) : q.calls?.[id] ?? nameOf(state, id));
+  const name = (id: string) => (player(id) ? (Number(id.slice(1)) === SEAT ? tw('mayPlay.you') : state.players[Number(id.slice(1))]?.name ?? id) : stackChoiceName(state, state.rules as never, id, SEAT) ?? q.calls?.[id] ?? nameOf(state, id));
   switch (q.kind) {
     case 'may': return [{ label: tw('common.yes'), answer: true }, { label: tw('common.no'), answer: false }];
     // A-15: kicker, ward, "pay or …": the same two answers as the sheet.
@@ -1735,13 +1735,10 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
   const [pileOpen, setPileOpen] = useState<string | null>(null);
   const toggle = (id: string, max: number) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length < max ? [...p, id] : max === 1 ? [id] : p));
   const label = useMemo(() => {
-    const stack = (state.rules as unknown as { stack?: { items?: { id: string; kind: string; source: { name: string } }[] } } | undefined)?.stack?.items ?? [];
     return (id: string) => {
       if (id === 'p-1') return tw('status.goldfish');
       if (/^p\d+$/.test(id)) return Number(id.slice(1)) === SEAT ? tw('mayPlay.you') : state.players[Number(id.slice(1))]?.name ?? id;
-      const it = stack.find((x) => x.id === id);
-      if (it) return tw(it.kind === 'spell' ? 'choice.spellOnStack' : 'choice.abilityOnStack', { name: it.source.name });
-      return q.calls?.[id] ?? nameOf(state, id);
+      return stackChoiceName(state, state.rules as never, id, SEAT) ?? q.calls?.[id] ?? nameOf(state, id);
     };
   }, [state, q]);
 
