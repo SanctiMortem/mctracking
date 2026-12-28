@@ -18,7 +18,7 @@ jest.mock('react-native-reanimated', () => ({
   useAnimatedStyle: (f: () => object) => f(),
   withTiming: (to: number, o: { duration: number }) => { mockMoves.push({ to, ms: o.duration }); return `going to ${to}`; },
 }));
-import { Go, type Pose, StageMotions } from '@/components/table/stageMotion';
+import { Go, type Pose, StageMotions, Turn } from '@/components/table/stageMotion';
 
 const shown = (m: Motions, to: Pose, more: object = {}) => <StageMotions.Provider value={m}><Go to={to} {...more} /></StageMotions.Provider>;
 const motions = (now: Motions['now'], still = false): Motions => ({ ends: new Set(), still, now });
@@ -62,4 +62,22 @@ it('less motion: it is at its place at once and only comes up', () => {
   render(shown(motions(COMBAT_TIMES.open, true), { x: 10, y: 20 }, { from: { x: 100, y: 90 } }));
   expect(values().slice(0, 4)).toEqual([10, 20, 1, 1]);
   expect(mockMoves).toEqual([{ to: 1, ms: COMBAT_TIMES.still }]);
+});
+
+it('one that attacked turns to lie tapped while it walks, in the fade\'s time; a touch leaves it lying; with less motion it lies at once', () => {
+  const el = (m: Motions, on: boolean, began?: boolean) => <StageMotions.Provider value={m}><Turn on={on} began={began} width={44} height={62} /></StageMotions.Provider>;
+  const m = motions(COMBAT_TIMES.close);
+  const { rerender } = render(el(m, false));
+  expect([mockMoves, mockValues[0].value]).toEqual([[], 0]);
+  rerender(el(m, true));
+  expect(mockMoves).toEqual([{ to: 1, ms: 600 }]);
+  finishMotions(m);
+  expect([mockValues[0].value, m.ends.size]).toEqual([1, 0]);
+  // Into the lane from where it lay tapped: the other way.
+  render(el(m, false, true));
+  expect(mockMoves[1]).toEqual({ to: 0, ms: 600 });
+  const calm = motions(COMBAT_TIMES.close, true), v = render(el(calm, false));
+  v.rerender(el(calm, true));
+  expect(mockMoves).toHaveLength(2);
+  expect(mockValues[2].value).toBe(1);
 });
