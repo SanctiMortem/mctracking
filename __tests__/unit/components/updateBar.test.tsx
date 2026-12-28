@@ -5,6 +5,15 @@ jest.mock('react-i18next', () => ({
 }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 34, left: 0, right: 0 }) }));
 jest.mock('@expo/vector-icons', () => ({ Feather: () => null }));
+jest.mock('react-native-reanimated', () => {
+  const same = (v: unknown) => v;
+  return {
+    __esModule: true,
+    default: { View: require('react-native').View },
+    cancelAnimation: () => {}, Easing: { inOut: same, quad: same },
+    useAnimatedStyle: (f: () => object) => f(), useSharedValue: (value: number) => ({ value }), withRepeat: same, withTiming: same,
+  };
+});
 let mockSegments = ['(tabs)'];
 jest.mock('expo-router', () => ({ useSegments: () => mockSegments }));
 const mockIdle = { isDownloading: false, isUpdatePending: false, restartCount: 0, downloadProgress: 0 };
@@ -12,7 +21,7 @@ let mockState: Record<string, unknown> = mockIdle;
 const mockUpdates = {
   isEnabled: true,
   useUpdates: () => mockState,
-  checkForUpdateAsync: jest.fn(async () => ({ isAvailable: true })),
+  checkForUpdateAsync: jest.fn(async () => ({ isAvailable: true, manifest: { id: 'new' } })),
   fetchUpdateAsync: jest.fn(async () => ({})),
   reloadAsync: jest.fn(async () => {}),
 };
@@ -61,10 +70,10 @@ describe('rules', () => {
     for (const s of [['match', 'casual'], ['guest'], ['table', 'live'], ['auth'], []]) expect(barAllowed(s)).toBe(false);
   });
 
-  it('without a progress number the download has no percentage', () => {
+  it('while it downloads, says so', () => {
     expect(
       barView({ allowed: true, isDownloading: true, isUpdatePending: false, readyId: 'x', dismissedId: null }),
-    ).toEqual({ kind: 'downloading', progress: null });
+    ).toEqual({ kind: 'downloading' });
   });
 });
 
@@ -89,6 +98,45 @@ describe('UpdateBar', () => {
     expect(mockUpdates.reloadAsync).toHaveBeenCalledTimes(1);
   });
 
+  it('a cold launch: expo-updates is already looking, so the bar does not ask a second time', async () => {
+    mockState = { ...mockIdle, isStartupProcedureRunning: true };
+    await show();
+    await act(async () => onAppState('active'));
+    screen.unmount();
+    mockState = { ...mockIdle, lastCheckForUpdateTimeSinceRestart: new Date() };
+    await show();
+    expect(mockUpdates.checkForUpdateAsync).not.toHaveBeenCalled();
+  });
+
+  it('a download that failed is tried again on the next return, not half an hour later', async () => {
+    mockState = { ...mockIdle, isStartupProcedureRunning: true, isDownloading: true };
+    await show();
+    mockState = { ...mockIdle, downloadError: new Error('timed out') };
+    screen.rerender(<UpdateBar enabled load={load} />);
+    expect(mockUpdates.fetchUpdateAsync).not.toHaveBeenCalled();
+    await act(async () => onAppState('active'));
+    expect(mockUpdates.fetchUpdateAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('a check that failed is tried again on the next return', async () => {
+    mockUpdates.checkForUpdateAsync.mockRejectedValueOnce(new Error('offline'));
+    await show();
+    await act(async () => onAppState('active'));
+    expect(mockUpdates.checkForUpdateAsync).toHaveBeenCalledTimes(2);
+  });
+
+  it('an update already on the phone is not downloaded again; a newer one is', async () => {
+    noteTouch();
+    mockState = pending;
+    mockUpdates.checkForUpdateAsync.mockResolvedValueOnce({ isAvailable: true, manifest: { id: 'u1' } } as any);
+    await show();
+    expect(mockUpdates.fetchUpdateAsync).not.toHaveBeenCalled();
+    screen.unmount();
+    mockUpdates.checkForUpdateAsync.mockResolvedValueOnce({ isAvailable: true, manifest: { id: 'u2' } } as any);
+    await show();
+    expect(mockUpdates.fetchUpdateAsync).toHaveBeenCalledTimes(1);
+  });
+
   it('checks and downloads on launch, and not again when the app comes straight back', async () => {
     await show();
     expect(mockUpdates.fetchUpdateAsync).toHaveBeenCalledTimes(1);
@@ -101,9 +149,12 @@ describe('UpdateBar', () => {
   });
 
   it('shows the download above the tab bar and lets taps through', async () => {
-    mockState = { ...mockIdle, isDownloading: true, downloadProgress: 0.42 };
+    mockState = { ...mockIdle, isDownloading: true, downloadProgress: 0.97 };
     await show();
-    expect(StyleSheet.flatten(screen.getByTestId('update-progress').props.style).width).toBe('42%');
+    // The number expo-updates gives is not how far the download is: it is never shown.
+    expect(screen.getByTestId('update-line').props.accessibilityValue).toBeUndefined();
+    expect(screen.queryByText(/%/)).toBeNull();
+    expect(screen.getByText(/Keep the app open/)).toBeTruthy();
     const bar = screen.getByTestId('update-bar');
     expect(bar.props.pointerEvents).toBe('none');
     expect(StyleSheet.flatten(bar.props.style).bottom).toBeGreaterThanOrEqual(34 + 49);

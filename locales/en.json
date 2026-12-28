@@ -4945,6 +4945,7 @@
   },
   "updateBar": {
     "downloading": "Downloading update…",
+    "keepOpen": "Keep the app open: closing it starts the download again.",
     "ready": "Update ready",
     "restart": "Restart",
     "restarting": "Restarting…",

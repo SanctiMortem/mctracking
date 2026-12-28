@@ -4936,6 +4936,7 @@
   },
   "updateBar": {
     "downloading": "Descargando actualización…",
+    "keepOpen": "Deja la app abierta: si la cierras, la descarga empieza de nuevo.",
     "ready": "Actualización lista",
     "restart": "Reiniciar",
     "restarting": "Reiniciando…",

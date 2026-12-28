@@ -3,14 +3,20 @@
  * "Update ready · Restart · ✕". ✕ means later: expo-updates applies a downloaded update by itself
  * on the next cold start.
  *
+ * The line under "Downloading update…" moves without filling, because the phone cannot know how far it is.
+ * expo-updates' `downloadProgress` is no measure: it averages over files, and all but one of them (the code)
+ * are already on the phone, so it stands at 97% at once; and the code comes compressed, for which iOS counts
+ * packets, not bytes, and Android nothing. docs/PERFORMANCE.md, "An update", has the numbers.
+ *
  * expo-updates is imported lazily: its native module is missing in Expo Go and in dev clients built
  * without it, and a top-level import would crash the app there. Nothing runs in dev or on web.
  */
-import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Platform, Pressable, Text, View } from 'react-native';
+import { memo, useEffect, useRef, useState } from 'react';
+import { AppState, Platform, Pressable, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useSegments } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/contexts/ThemeContext';
@@ -63,18 +69,32 @@ function LiveUpdateBar({ updates }: { updates: UpdatesModule }) {
   const state = updates.useUpdates();
   const [dismissedId, setDismissedId] = useState<string | null>(null);
   const [restarting, setRestarting] = useState(false);
-  const lastCheck = useRef<number | null>(null);
+  const stateRef = useRef(state);
+  stateRef.current = state;
+  // On a cold launch expo-updates looks for an update and downloads it by itself: asking again here cost
+  // every launch a second request, and played the download twice on screen.
+  const lastCheck = useRef<number | null>(
+    state.isStartupProcedureRunning ? Date.now() : (state.lastCheckForUpdateTimeSinceRestart?.getTime() ?? null),
+  );
 
-  // Look for an update on launch and whenever the app comes back to the front.
+  // A check or a download that failed (offline, the app put away half-way) is tried again on the next return.
+  const failed = state.checkError ?? state.downloadError;
+  useEffect(() => {
+    if (failed) lastCheck.current = null;
+  }, [failed]);
+
+  // Look for an update after a restart and whenever the app comes back to the front.
   useEffect(() => {
     const check = async () => {
       if (!shouldCheck(Date.now(), lastCheck.current)) return;
       lastCheck.current = Date.now();
       try {
         const found = await updates.checkForUpdateAsync();
-        if (found.isAvailable || found.isRollBackToEmbedded) await updates.fetchUpdateAsync();
+        const have = stateRef.current.downloadedUpdate?.updateId;
+        if (found.isRollBackToEmbedded || (found.isAvailable && found.manifest.id !== have)) await updates.fetchUpdateAsync();
       } catch {
-        // Offline or the server is down: the next check tries again.
+        // Offline or the server is down: the next return to the app tries again.
+        lastCheck.current = null;
       }
     };
     void check();
@@ -111,22 +131,7 @@ function LiveUpdateBar({ updates }: { updates: UpdatesModule }) {
       testID="update-bar"
     >
       {view.kind === 'downloading' ? (
-        <View style={styles.downloading}>
-          <View style={styles.row}>
-            <Text style={styles.text}>{t('updateBar.downloading')}</Text>
-            {view.progress === null && <ActivityIndicator size="small" color={theme.colors.accent.primary} />}
-          </View>
-          {view.progress !== null && (
-            <View
-              style={styles.track}
-              accessibilityRole="progressbar"
-              accessibilityLabel={t('updateBar.downloading')}
-              accessibilityValue={{ min: 0, max: 100, now: Math.round(view.progress * 100) }}
-            >
-              <View style={[styles.fill, { width: `${Math.round(view.progress * 100)}%` }]} testID="update-progress" />
-            </View>
-          )}
-        </View>
+        <Downloading />
       ) : (
         <View style={styles.row}>
           <Text style={[styles.text, styles.readyText]}>{t('updateBar.ready')}</Text>
@@ -148,6 +153,40 @@ function LiveUpdateBar({ updates }: { updates: UpdatesModule }) {
   );
 }
 
+/** Part of the line's width that moves. */
+const PIECE = 0.3;
+
+/** On its own, so the hundred-odd progress events of one download redraw nothing. */
+const Downloading = memo(function Downloading() {
+  const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
+  const [width, setWidth] = useState(0);
+  const at = useSharedValue(0);
+
+  useEffect(() => {
+    at.value = 0;
+    at.value = withRepeat(withTiming(1, { duration: 1400, easing: Easing.inOut(Easing.quad) }), -1, true);
+    return () => cancelAnimation(at);
+  }, [at]);
+  const moving = useAnimatedStyle(() => ({ transform: [{ translateX: at.value * width * (1 - PIECE) }] }));
+
+  return (
+    <View style={styles.downloading}>
+      <Text style={styles.text}>{t('updateBar.downloading')}</Text>
+      <View
+        style={styles.track}
+        accessibilityRole="progressbar"
+        accessibilityLabel={t('updateBar.downloading')}
+        onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+        testID="update-line"
+      >
+        <Animated.View style={[styles.fill, moving]} />
+      </View>
+      <Text style={styles.hint}>{t('updateBar.keepOpen')}</Text>
+    </View>
+  );
+});
+
 const createStyles = (t: AppTheme) => ({
   bar: {
     position: 'absolute' as const,
@@ -168,9 +207,14 @@ const createStyles = (t: AppTheme) => ({
     fontFamily: t.typography.fontFamily.bodyMedium,
     fontSize: t.typography.size['body-sm'],
   },
+  hint: {
+    color: t.colors.text.secondary,
+    fontFamily: t.typography.fontFamily.body,
+    fontSize: t.typography.size['body-sm'],
+  },
   readyText: { flex: 1, paddingLeft: spacing[4] },
   track: { height: 4, borderRadius: 2, backgroundColor: t.colors.border.subtle, overflow: 'hidden' as const },
-  fill: { height: 4, borderRadius: 2, backgroundColor: t.colors.accent.primary },
+  fill: { width: `${PIECE * 100}%` as const, height: 4, borderRadius: 2, backgroundColor: t.colors.accent.primary },
   restart: { minHeight: 44, justifyContent: 'center' as const, paddingHorizontal: spacing[3] },
   restartText: {
     color: t.colors.accent.primary,
