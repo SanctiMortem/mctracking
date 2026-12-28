@@ -190,8 +190,8 @@ export const PileBar = memo(function PileBar({ pick, state }: { pick: CombatPick
     <View style={styles.pileBar} testID="pile-bar">
       {step('−', tw('number.minus'), there.n - 1, false, 'pile-less')}
       <Pressable onPress={pick.closeThere} accessibilityRole="button" accessibilityLabel={`${count}, ${what}`} accessibilityHint={tw('stage.pileDone')} testID="pile-count" style={styles.pileCount}>
-        <Text style={styles.pileN} numberOfLines={1} maxFontSizeMultiplier={1.2}>{count}</Text>
-        <Text style={styles.pileWhat} numberOfLines={1} maxFontSizeMultiplier={1.2}>{what}</Text>
+        <Text style={styles.pileN} numberOfLines={1} maxFontSizeMultiplier={1.2} adjustsFontSizeToFit minimumFontScale={0.85}>{count}</Text>
+        <Text style={styles.pileWhat} numberOfLines={2} maxFontSizeMultiplier={1.2} adjustsFontSizeToFit minimumFontScale={0.85}>{what}</Text>
       </Pressable>
       {step('+', tw('number.plus'), there.n + 1, there.n >= there.most, 'pile-more')}
       {step(tw('stage.pileAll'), tw('stage.pileAll'), there.most, there.n >= there.most, 'pile-all')}
@@ -206,7 +206,7 @@ export function PickButtons({ pick, lane, compact, stacked }: { pick: CombatPick
   const n = pick.pairs.size;
   const attack = pick.ask?.kind === 'attack';
   return (
-    <View style={[styles.buttons, stacked && styles.buttonsStacked]} testID="pick-buttons">
+    <View style={[styles.buttons, compact && !stacked && styles.buttonsCompact, stacked && styles.buttonsStacked]} testID="pick-buttons">
       <TurnButton compact={compact} label={tw(attack ? 'ask.noAttack' : 'ask.noBlock')} onPress={pick.none} disabled={pick.sent} />
       <TurnButton big compact={compact} primary={n > 0} label={n ? tw(attack ? 'ask.attackWith' : 'ask.blockWith', { n }) : attack && pick.lifted?.length ? tw('pick.tapWhom') : tw(attack ? (lane ? 'stage.dragYours' : 'pick.tapAttack') : lane ? 'stage.drawYours' : 'pick.tapBlock')} onPress={pick.confirm} disabled={!n || pick.sent} />
     </View>
@@ -238,12 +238,13 @@ const createStyles = tableStyles((T) => ({
   underOn: { fontFamily: T.fontMedium, color: T.accent },
   bar: { paddingHorizontal: 10, paddingVertical: 8, gap: 6, backgroundColor: T.panel, borderTopWidth: 1, borderTopColor: T.accent },
   pileBar: { flex: 1, height: 52, flexDirection: 'row' as const, alignItems: 'stretch' as const, gap: 6 },
-  pileStep: { width: 52, borderRadius: 10, backgroundColor: T.raised, borderWidth: 1, borderColor: T.line, alignItems: 'center' as const, justifyContent: 'center' as const },
+  // (On the narrowest phones the steps give way, down to a thumb's 44: the count and the main button keep theirs.)
+  pileStep: { width: 52, minWidth: 44, flexShrink: 1, borderRadius: 10, backgroundColor: T.raised, borderWidth: 1, borderColor: T.line, alignItems: 'center' as const, justifyContent: 'center' as const },
   pileStepText: { fontFamily: T.fontMedium, color: T.accent, fontSize: 17, lineHeight: 21 },
-  pileCount: { flex: 1, minWidth: 0, borderRadius: 10, backgroundColor: T.raised, borderWidth: 1, borderColor: T.line, alignItems: 'center' as const, justifyContent: 'center' as const, paddingHorizontal: 4 },
+  pileCount: { flex: 1, minWidth: 62, borderRadius: 10, backgroundColor: T.raised, borderWidth: 1, borderColor: T.line, alignItems: 'center' as const, justifyContent: 'center' as const, paddingHorizontal: 2 },
   pileN: { fontFamily: T.fontMedium, color: T.text, fontSize: 14, lineHeight: 17 },
-  pileWhat: { fontFamily: T.fontMedium, color: T.muted, fontSize: 10, lineHeight: 13 },
-  pileGo: { width: 78, borderRadius: 10, backgroundColor: T.accent, alignItems: 'center' as const, justifyContent: 'center' as const, paddingHorizontal: 4 },
+  pileWhat: { fontFamily: T.fontMedium, color: T.muted, fontSize: 10, lineHeight: 13, textAlign: 'center' as const },
+  pileGo: { width: 84, flexShrink: 0, borderRadius: 10, backgroundColor: T.accent, alignItems: 'center' as const, justifyContent: 'center' as const, paddingHorizontal: 4 },
   pileGoText: { fontFamily: T.fontMedium, color: T.onAccent, fontSize: 12.5, lineHeight: 15, textAlign: 'center' as const },
   over: { position: 'absolute' as const, left: 0, right: 0, bottom: 0, zIndex: Z.eventLine },
   strip: { minHeight: 44, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, paddingHorizontal: 12, paddingVertical: 5, backgroundColor: T.panel, borderTopWidth: 1, borderTopColor: T.line },
@@ -271,6 +272,8 @@ const createStyles = tableStyles((T) => ({
   stepText: { fontFamily: T.fontMedium, color: T.text, fontSize: 20 },
   count: { fontFamily: T.fontMedium, color: T.text, fontSize: 14, minWidth: 80, textAlign: 'center' as const },
   buttons: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, flexShrink: 1 },
+  /** As RulesPanel's turnCompact. */
+  buttonsCompact: { flexShrink: 0, flexGrow: 100, justifyContent: 'flex-end' as const, gap: 4 },
   buttonsStacked: { flexDirection: 'column' as const, alignItems: 'stretch' as const },
   pressed: { opacity: 0.6 },
   off: { opacity: 0.35 },

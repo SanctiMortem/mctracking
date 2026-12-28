@@ -186,7 +186,9 @@ const PORTRAIT_BARS = 126;
 export const MAX_CARD = 92;
 export const MAX_CARD_TABLET = 150;
 export const isTablet = (w: number, h: number) => Math.min(w, h) >= 600;
-/** Below this width (portrait) the bottom bar goes compact: 430 is the widest iPhone; standard ones are 375–393. */
+/** Below this width (portrait) the bottom bar's buttons go compact: every phone. At their full size they need about 540 (at 430 they ran off the screen). */
+const COMPACT_BAR_W = 560;
+/** Below this one the Zones button is its picture alone, and the pass setting waits outside a combat: standard phones are 375 to 402 wide. */
 const NARROW_BAR_W = 430;
 /** Narrower still (iPhone SE, 320): Mana goes into the ⋯ menu, or it slid under End turn. */
 const TINY_BAR_W = 350;
@@ -1083,12 +1085,12 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
     />
   ) : null;
   // A narrow phone in portrait (iPhone mini / SE / standard): the bar's buttons tighten so all of them fit (Spanish too).
-  const narrow = !wide && winW < NARROW_BAR_W;
+  const narrow = !wide && winW < NARROW_BAR_W, compactBar = wide || winW < COMPACT_BAR_W;
   const tiny = !wide && winW < TINY_BAR_W;
   const floating = Object.values(rules?.snap.pool?.[String(SEAT)] ?? {}).some((n) => (n ?? 0) > 0);
   // The right column in landscape is narrow too: the compact buttons, stacked.
   const pileOpen = laneOpen && !!pick.there;
-  const turnArea = dmg.active ? <DamageAskButtons dmg={dmg} compact={narrow || wide} stacked={wide} /> : pick.active ? <PickButtons pick={pick} lane={laneOpen} compact={narrow || wide} stacked={wide} /> : <TurnArea passTurn={passTurn} compact={narrow || wide} stacked={wide} small={!lifted || wide} setting={!(tiny && floating) && !(narrow && laneOpen)} state={state} locked={mulligan} alone={!seats} rules={rules ?? null} onNextTurn={() => dispatch({ type: 'next_turn', seat: SEAT })} onDraw={() => dispatch({ type: 'draw', seat: SEAT, count: 1 })} />;
+  const turnArea = dmg.active ? <DamageAskButtons dmg={dmg} compact={compactBar} stacked={wide} /> : pick.active ? <PickButtons pick={pick} lane={laneOpen} compact={compactBar} stacked={wide} /> : <TurnArea passTurn={passTurn} compact={compactBar} stacked={wide} small={!lifted || wide} setting={!(tiny && floating) && !(narrow && laneOpen)} state={state} locked={mulligan} alone={!seats} rules={rules ?? null} onNextTurn={() => dispatch({ type: 'next_turn', seat: SEAT })} onDraw={() => dispatch({ type: 'draw', seat: SEAT, count: 1 })} />;
   const piles = (vertical: boolean) => (
     <Piles gyCastable={gyCastable} state={state} vertical={vertical} extra={rules ? <ManaButton rules={rules} state={state} tall /> : null} onLibrary={() => setSheet({ kind: 'library' })} onZone={(zone) => setSheet({ kind: 'zone', zone })} onMore={() => setSheet({ kind: 'menu' })} />
   );
