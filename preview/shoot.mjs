@@ -128,7 +128,8 @@ for (const size of sizes) {
     await press('[data-testid="pick-buttons"] [role="button"], [data-testid="pick-buttons"] button');
     for (let i = 0; i < 20 && (await ev('__tp.asked(0)')); i++) await sleep(300);
     await sleep(2500); await shot('c-blocks-declared');
-    await ev('__tp.act(1, { kind: "pass", seat: 1 })'); await sleep(1500); await shot('c2-your-priority-before-damage');
+    for (let i = 0; i < 4; i++) { const p = await ev('__tp.game.snap.stack.priority'); if (p === 0 || p === null) break; await ev(`__tp.act(${p}, { kind: "pass", seat: ${p} })`); await sleep(300); }
+    await sleep(1500); await shot('c2-your-priority-before-damage');
     say('after damage:', await ev('__tp.after()'));
     await sleep(900); await shot('d1-damage-just-dealt'); await sleep(4000); await shot('d-after-damage');
   }
