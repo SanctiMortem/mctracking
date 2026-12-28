@@ -123,10 +123,8 @@ it('a combat of yours: the start and the end draw your own cards once; a blocker
   log.most = most; log.end = last;
   // The end: this phone's own cards answer a drag again (drawn once more), plus what the combat changed.
   expect(mockDrags[mine[2]]).toBe(true);
-  // (The damage itself draws most of the table again: every card listens for "damage just dealt" (combatLook useHit), so
-  // setting and clearing the floating numbers reaches them all. That is older than these steps and is on the performance
-  // list; here it is only measured.)
-  expect(most).toBeLessThanOrEqual(48);
+  // The damage draws the cards it hit (each hears of its own "−N" only, combatLook useHit), never the table: 6 today.
+  expect(most).toBeLessThanOrEqual(8);
   // eslint-disable-next-line no-console
   console.log('REDRAWS', JSON.stringify(log));
 });
