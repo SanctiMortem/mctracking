@@ -46,10 +46,10 @@ export function thenWhat(state: TableState): string | null {
  * waiting for his pass in the attackers step): what was just declared, and what this phone's pass leads to. Null: not
  * such a stop (no attackers, something asked or on the stack, not this phone's priority).
  */
-export function combatStopWords(state: TableState): string | null {
+export function combatStopWords(state: TableState, /** Under a title that already says "Ana attacks you": the short form, so the attackers' names still fit after it. */ short = false): string | null {
   const snap = snapshotOf(state), combat = snap?.overlay.combat;
   if (!snap || !combat?.attackers.length || snap.pending || snap.stack.items.length || snap.stack.priority !== SEAT) return null;
-  if (state.step === 'declare_attackers') return tw(combat.attackingSeat === SEAT ? 'passingOn.stop.attackersYours' : combat.attackers.some((x) => x.defender === SEAT) ? 'passingOn.stop.attackersAtYou' : 'passingOn.stop.attackers');
+  if (state.step === 'declare_attackers') return tw(combat.attackingSeat === SEAT ? 'passingOn.stop.attackersYours' : combat.attackers.some((x) => x.defender === SEAT) ? (short ? 'passingOn.stop.attackersAtYouShort' : 'passingOn.stop.attackersAtYou') : 'passingOn.stop.attackers');
   if (state.step === 'declare_blockers') return tw('passingOn.stop.blocks');
   return null;
 }

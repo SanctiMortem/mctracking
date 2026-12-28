@@ -3989,6 +3989,7 @@
       },
       "in": "en {{step}}",
       "stop": {
+        "attackersAtYouShort": "Responde, o pasa para elegir tus bloqueos.",
         "attackersAtYou": "Atacantes declarados. Responde, o pasa para elegir tus bloqueos.",
         "attackersYours": "Atacantes declarados. Responde, o pasa y los demás eligen bloqueos.",
         "attackers": "Atacantes declarados. Responde, o pasa para ir a los bloqueadores.",

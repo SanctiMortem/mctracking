@@ -236,7 +236,9 @@ export function tableEvent(state: TableState, rules: RulesControls | undefined, 
   const plain = called || own ? combatStopWords(state) : null;
   const stop = called || own ? plain ?? passWords(state) : '';
   const attack = rules ? attackEvent(state, rules) : null;
-  if (attack && plain) return { ...attack, detail: join(plain, attack.detail), ...(attack.names ? { names: { ...attack.names, before: `${plain} · ${attack.names.before}` } } : {}) };
+  // (Under "Ana attacks you" the sentence is the short one: on a phone the long one took both rows and pushed the attackers' names out.)
+  const brief = attack && plain ? combatStopWords(state, true) ?? plain : plain;
+  if (attack && brief) return { ...attack, detail: join(brief, attack.detail), ...(attack.names ? { names: { ...attack.names, before: `${brief} · ${attack.names.before}` } } : {}) };
   if (attack) return !stop ? attack : { ...attack, detail: join(attack.detail, stop), ...(attack.names ? { names: { ...attack.names, after: `${attack.names.after} · ${stop}` } } : {}) };
   if (goneEvent) return goneEvent;
   // (No card beside it: one picture would read as the one thing they did.)
