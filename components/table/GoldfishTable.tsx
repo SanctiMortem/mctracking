@@ -325,6 +325,9 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   // A-14: a question opening while a board sheet closes waits for the close to settle (components/table/sheetSettle.ts).
   const settling = useSheetSettle(sheet.kind !== 'none' || askingCommander || reveals.open, rules?.snap.pending?.seat === SEAT ? `${rules.snap.pending.kind}|${rules.snap.pending.text}` : null);
   const questionHeld = settling || reveals.open;
+  // The pay sheet too, after any sheet it is opened from (the Mana sheet, the {T} picker, a graveyard): dropped by iOS, it
+  // stayed open unseen, with every later payment and question behind it (Gabo, 2026-12-28: a Signet "is freezing the app").
+  const payHeld = useSheetSettle(sheet.kind !== 'none' || askingCommander || reveals.open || !!(rules && (rules.manaSheet || rules.tapPicker || rules.abilityPicker || rules.countAsk || rules.peek)), rules?.payAsk ? `${rules.payAsk.kind}|${rules.payAsk.iid}` : null);
   const [attachFrom, setAttachFrom] = useState<string | null>(null);
   /** Why the lifted hand card's button is grey, once asked by tapping it. */
   const [whyOff, setWhyOff] = useState<{ iid: string; text: string } | null>(null);
@@ -1212,7 +1215,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
       {rules ? <ComingUpSheet visible={sheet.kind === 'coming-up'} state={state} onClose={close} onOpen={setFocus} /> : null}
       {rules ? <AbilityPicker state={state} rules={rules} /> : null}
       {rules ? <CountPrompt rules={rules} /> : null}
-      {rules ? <PaySheet state={state} rules={rules} /> : null}
+      {rules ? <PaySheet state={state} rules={rules} held={payHeld} /> : null}
       {rules ? <ManaSheet state={state} rules={rules} /> : null}
       {rules ? <ModifySheet state={state} rules={rules} visible={sheet.kind === 'modify'} onClose={close} dispatch={(events) => dispatch(events)} /> : null}
       {rules ? <TapPicker state={state} rules={rules} onJustTap={toggleTap} /> : null}
