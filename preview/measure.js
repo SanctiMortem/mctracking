@@ -22,6 +22,9 @@
   const drawn = (seat) => tp.view.players[seat].zones.battlefield.map((i) => ({ i, e: tp.elementOf(i) })).filter((c) => c.e);
   const mine = drawn(0), creature = mine.filter((c) => /Creature/.test(tp.view.defs[tp.view.cards[c.i].defId].typeLine));
   out.ownCreature = creature[0] ? `${name(creature[0].i)} ${show(box(creature[0].e))}` : 'not drawn';
+  out.ownWidths = [...new Set(creature.map((c) => n(Math.min(box(c.e).w, box(c.e).h))))].join(', ');
+  out.glances = q('[data-testid^="glance-"]').map((e) => `${e.dataset.testid} ${show(box(e))}: ${e.innerText.replace(/\s+/g, ' ')}`);
+  out.handle = show(box(id('split-handle')));
   out.lane = show(box(id('combat-lane-band'))) ?? 'none';
   out.laneCards = q('[data-testid^="lane-card-"]').map((e) => { const i = e.dataset.testid.slice(10), k = tp.view.cards[i]; return `${k ? name(i) : '?'}${k ? ` (seat ${k.controller})` : ''} ${show(box(e))}`; });
   const hidden = (list) => list.map((c) => ({ c, s: seen(c.e) })).filter((x) => x.s.part < 98).map((x) => `${name(x.c.i)} ${x.s.part}% seen, under: ${x.s.over}`);

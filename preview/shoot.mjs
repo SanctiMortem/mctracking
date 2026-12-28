@@ -1,6 +1,6 @@
 /**
  * PREVIEW ONLY, never merged. Pictures of the real table at combat moments:
- *   node preview/shoot.mjs [--tag today] [--size 375x812,320x568,768x1024] [--only a,b] [--now] [--art 0]
+ *   node preview/shoot.mjs [--tag today] [--size 375x812,320x568,375x812@es] [--short] [--only a,b] [--now] [--art 0]
  * Waits until the machine is calm (1-minute load under 20; --now skips), parks app/api/_middleware.ts, starts Expo web on a
  * free port, takes the pictures into preview/shots/<tag>/, then stops everything and puts the file back, also on failure.
  */
@@ -79,7 +79,9 @@ await send('Page.addScriptToEvaluateOnNewDocument', { source: `(()=>{const add=(
 
 const taken = []; const MEASURE = fs.readFileSync(path.join(root, 'preview/measure.js'), 'utf8');
 for (const size of sizes) {
-  const [width, height] = size.split('x').map(Number);
+  const [dims, lang = 'en'] = size.split('@'), [width, height] = dims.split('x').map(Number);
+  // `@es`: in Spanish; that and --short stop at the picks (a, a2, a3, b, b2).
+  const short = lang !== 'en' || args.includes('--short');
   const insets = width >= 700 ? '24,20' : height < 700 ? '20,0' : '44,34';
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: false });
   const shot = async (name) => { fs.writeFileSync(path.join(out, `${size}-${name}.json`), await ev(MEASURE)); const f = path.join(out, `${size}-${name}.png`); fs.writeFileSync(f, Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).data, 'base64')); taken.push(f); say('wrote', path.relative(root, f), '|', await ev('__tp.where()'), '| lane:', await ev('(document.querySelector(\'[data-testid="combat-lane"]\')?.innerText ?? "none").replace(/\\n+/g, " / ")'), '| padlock:', await ev('!!document.querySelector(\'[data-testid="split-locked"]\')')); };
@@ -100,7 +102,7 @@ for (const size of sizes) {
   const open = async (m) => {
     errs = [];
     await send('Page.navigate', { url: 'about:blank' });
-    await send('Page.navigate', { url: `${base}/auth?combat=${m}&insets=${insets}&art=${art}` });
+    await send('Page.navigate', { url: `${base}/auth?combat=${m}&insets=${insets}&art=${art}&lang=${lang}` });
     let up = false;
     for (let i = 0; i < 240 && !up; i++) { await sleep(500); up = await ev('!!window.__tp && !!document.querySelector(\'[data-testid="table-wrap"]\')').catch(() => false); }
     if (!up) { fs.writeFileSync(path.join(out, 'failed.png'), Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).data, 'base64')); throw new Error(`Table not drawn for ${m}. Errors:\n${[...new Set(errs)].join('\n')}\n${await ev('document.body.innerText.slice(0,800)')}`); }
@@ -124,6 +126,7 @@ for (const size of sizes) {
     await tap(0, 'Serra Angel'); await tap(1, 'Wind Drake');
     await tap(0, 'Grizzly Bears'); await tap(1, 'Boggart Brute');
     await sleep(1200); await shot('b2-two-blockers-tapped');
+    if (short) continue;
     await tap(0, 'Centaur Courser'); await tap(1, 'Boggart Brute'); await sleep(800);
     await press('[data-testid="pick-buttons"] [role="button"], [data-testid="pick-buttons"] button');
     for (let i = 0; i < 20 && (await ev('__tp.asked(0)')); i++) await sleep(300);

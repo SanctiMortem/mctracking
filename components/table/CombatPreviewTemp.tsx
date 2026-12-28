@@ -6,6 +6,7 @@
 import { useMemo, useState } from 'react';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
+import i18n from '@/constants/i18n';
 import type { ServerMessage } from '@/game/engine';
 import type { TableState } from '@/game/types';
 import { applyPatch } from '@/game/view';
@@ -24,7 +25,7 @@ export const combatPreview = (): string | null => (typeof window === 'undefined'
 
 export function CombatPreviewTemp() {
   const params = useMemo(() => new URLSearchParams(window.location.search), []);
-  const game = useMemo(() => { ART.on = params.get('art') !== '0'; return MOMENTS[params.get('combat') ?? 'b'](); }, [params]);
+  const game = useMemo(() => { const lang = params.get('lang'); if (lang && i18n.language !== lang) void i18n.changeLanguage(lang); ART.on = params.get('art') !== '0'; return MOMENTS[params.get('combat') ?? 'b'](); }, [params]);
   const [view, setView] = useState<TableState>(() => wire((game.engine.welcome(0) as Extract<ServerMessage, { t: 'welcome' }>).view));
   const table = useMemo(() => {
     /** One action of any seat, and what this phone hears of it. The refusal, or null. */
