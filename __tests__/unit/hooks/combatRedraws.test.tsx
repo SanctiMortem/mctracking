@@ -105,6 +105,7 @@ it('a combat of yours: the start and the end draw your own cards once; a blocker
   log.pickAttacker = p.tap(theirs[0]);
   log.pick2 = p.tap(mine[1]);
   log.pickAttacker2 = p.tap(theirs[1]);
+  // (Over the budget of 3 in docs/PERFORMANCE.md: the ring is switched on every card.)
   for (const k of ['pick1', 'pickAttacker', 'pick2', 'pickAttacker2']) expect(log[k]).toBeLessThanOrEqual(14 + ATTACKERS + 2);
   // The blocks go in, and the combat is played out: nothing on the way draws the whole table.
   const ids = (seatIds: string[]) => seatIds; // (table ids: the gate turns them into each seat's own)

@@ -16,6 +16,9 @@ three, 88 at a table of four.
 | … for a land played | 638 / 674 | 265 / 283 | 275 / 293 | same |
 | … for a card opened to read | 321 / 339 | 255 / 264 | 265 / 274 | same |
 | Cards on the battlefield drawn again | the changed ones | the changed ones | the changed ones | same |
+| Cards drawn as combat damage lands (3 players, 48 cards) | 42 | 6 | 8 | `combatRedraws.test.tsx`, `hitsReach.test.tsx` |
+| **One blocker picked: cards drawn (same table)** | 15 to 17 | 15 to 17, **over** | 3 (the card, the one before it, its attacker) | `combatRedraws.test.tsx` holds it at 18 until it is fixed |
+| … and the engine's own block and damage plan, 2 to 14 attackers | | 3 to 4 ms | 10 ms | by hand: `blocker-pick.ts` |
 | Words looked up again for one event | about 240 | 0 to 2 | each word once | `wordsKept.test.ts` |
 | Processor time of a tap, 3 / 4 players | 33 / 39 ms | 17 / 19 ms | 25 ms | by hand: `table-bench.tsx` |
 | … of a card opened to read | 25 / 27 ms | 8 / 8 ms | 12 ms | same |
@@ -42,6 +45,7 @@ on a busy laptop): see "Over budget".
 | Font files read before the first picture | 10, 4.2 MB (was 16, 4.8 MB) | no more than 10 | by hand: `app/_layout.tsx` |
 | Everything else in the iOS export (fonts, icon fonts, small pictures) | 52 files, 8.3 MB (was more than 89 files, 22.5 MB) | 10 MB | `startSize.test.ts` for the font imports; the export by hand |
 | The code in the iOS export (Hermes bytecode; read from disk as it is needed) | 13.7 MB | 15 MB | by hand: the export |
+| Stats: components drawn when the list is switched | 169 (was 327), no fact or chart among them | no fact or chart | `statsRedraws.test.tsx` |
 | The same question asked twice at once | asked once | asked once | `apiShared.test.ts` |
 
 Asked on opening: Home 5 (pods, account, tables, recent games, running games; 7 with a game running), Decks 1, Players 1,
@@ -54,6 +58,7 @@ happens. A table game doesn't ask: the line stays open, with a small sign of lif
 ```
 npx tsx scripts/perf/table-bench.tsx --jitless                 # ms per event; --profile tap says where they go
 npx tsx scripts/perf/event-path.ts --jitless                   # the engine, the messages, the layout, by board size
+npx tsx scripts/perf/blocker-pick.ts --jitless                 # one blocker picked, by number of attackers
 npx tsx rules/scripts/speed-bench.ts                           # the engine's biggest boards
 npx expo export --platform ios --output-dir <a scratch folder>    # the sizes
 SHOW=1 npx jest table/tableRenders --forceExit                 # today's counts, instead of checking them
@@ -70,7 +75,7 @@ ever adds.
 - Movement that isn't `transform` or `opacity`, and anything that loops while nothing happens. On the table nothing loops.
   Two things there still move by layout, on the screen's own thread, for a fifth to a quarter of a second or while a finger
   holds them: the line between the boards (`SplitPanes.tsx`) and what rides up over the event line (`foot.tsx`). The show's
-  spark arrow runs on the app's thread for about a second (a line's dash can't be handed over), without React drawing.
+  spark is moved by the app's own thread: see below.
 
 ## Over budget, known
 
@@ -81,6 +86,15 @@ ever adds.
 - **A table game's messages.** Each one carries everything the engine remembers of the turn: 18 KB at 36 permanents, 33 at
   66, 71 at 124, 188 at 260 on the test board, where the whole board came down in one turn (nearly all of it is that
   memory). Early in a turn it is a few KB. Plan: send only what was added; an older phone must still get the whole.
+
+- **The live show's spark** (only with "Show what happens" on). For 1.0 to 1.4 s each frame sends 7 updates for one spark,
+  22 for three and 43 for six (the most drawn), one by one, to a drawing the size of the table. No React drawing. The
+  app's own part is small (about 0.2 ms a frame for one, 2 ms for six, compiler off); what the phone does with the updates
+  isn't measured, and a busy app thread makes the spark stutter. Plan: the same drawing, with its numbers worked out on
+  the screen's thread (Reanimated's animated props; the library is already in). The spark, its glow and the fades could
+  be plain `transform` and `opacity`; the line that draws itself and the opening ring can't without looking different.
+- **One blocker picked** draws every creature of yours, because the gold "a tap picks this" ring is switched on each card.
+  Plan: the board draws the ring, or only the tapped card's ring changes.
 
 ## Not measured
 
