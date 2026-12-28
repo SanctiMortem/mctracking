@@ -110,7 +110,7 @@ import { seenByName } from './promptContext';
 import { type Camera, TableViewport, useCamera } from './TableCamera';
 import { SplitPanes } from './SplitPanes';
 import { boardLocked } from './boardLock';
-import { type Axis, autoShare, clampLine, momentOf } from './splitLayout';
+import { type Axis, autoShare, clampLine, MIN_THEIRS, momentOf } from './splitLayout';
 import { type Size, type Turn, turnOf, turnView, useTableHeights, type Views } from './turned';
 import { useShownOpponent, useSplitLine } from './useSplitLine';
 import { glanceSpots, OpponentGlance } from './OpponentGlance';
@@ -428,7 +428,10 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const laneKind = !laneOn.current ? null : pick.active && pick.ask?.kind === 'attack' ? 'attack' as const : fighting?.attackers.some((a) => state.cards[a.iid]) ? 'fight' as const : null;
   const laneH = laneKind ? laneHeight(packedH, laneKind === 'attack' && pick.ask!.targets.length === 1) : 0;
   const span = (across ? handW : packedH) - laneH;
-  const line = useSplitLine(momentOf(state, { watching: watching !== null, picking: pick.active }), autoShare(momentOf(state, { watching: watching !== null, picking: pick.active }), span, need), turn);
+  // With the lane open the fight is in it: the other board keeps a third at most, so your own cards get the room
+  // (seen in the first real pictures: at half and half your cards were 18 points wide while you chose blockers).
+  const autoLine = autoShare(momentOf(state, { watching: watching !== null, picking: pick.active }), span, need);
+  const line = useSplitLine(momentOf(state, { watching: watching !== null, picking: pick.active }), laneKind && watching === null && span > 0 ? Math.min(autoLine, Math.max(MIN_THEIRS / span, 0.32)) : autoLine, turn);
   const theirSpan = split ? Math.round(clampLine(line.share * span, span)) : 0;
   // (Side by side, a narrow part is theirs alone: the small boards wait, and the chips still switch between players.)
   const small = glanceW && (!across || theirSpan - railW - glanceW.width >= THEIRS_ALONE) ? glanceW : null;
