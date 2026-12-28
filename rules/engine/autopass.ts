@@ -34,7 +34,7 @@ const FROM_HAND = new Set(['cycling', 'channel', 'ninjutsu', 'commander ninjutsu
 const FROM_GRAVEYARD = new Set(['flashback', 'jump-start', 'retrace', 'aftermath', 'scavenge', 'embalm', 'eternalize', 'encore', 'unearth', 'escape', 'disturb', 'beam me up']);
 
 /** An ability the engine couldn't read that looks like "cost: effect" (it might be activatable). */
-const unreadActivated = (a: Ability) => a.kind === 'unparsed' && /^[^"“]*?:\s/.test(a.text) && !/^(When|Whenever|At)\b/.test(a.text);
+export const unreadActivated = (a: Ability) => a.kind === 'unparsed' && /^[^"“]*?:\s/.test(a.text) && !/^(When|Whenever|At)\b/.test(a.text);
 
 function abilitiesOf(b: CardBehaviour | null, face: number): Ability[] {
   return b?.faces[face]?.abilities ?? b?.faces[0]?.abilities ?? [];
