@@ -7,6 +7,7 @@
  */
 import { publicName } from './faceDown';
 import { locate } from './core';
+import { groupOf } from './tokenGroups';
 import { isModalDfc } from '../rules/engine/halves';
 import type { CastInfo, LossReason, Step, TableEvent, TableState, ZoneId } from './types';
 
@@ -145,7 +146,11 @@ export function describe(before: TableState, event: TableEvent, was?: { zone: Zo
         const left = was ?? locate(before, event.iids[0]);
         // 701.9a: from a hand it is a discard, but not a spell leaving the stack (its card waits in the hand).
         if (left?.zone === 'hand' && !offStack) return `Discarded ${what}${whose(before, left.seat)}`;
-        if (from === 'battlefield' && event.sacrifice) return `${what} ${event.iids.length > 1 ? 'were' : 'was'} sacrificed`;
+        if (from === 'battlefield' && event.sacrifice) {
+          // Out of a pile of identical tokens: how many of it.
+          const pile = before.cards[event.iids[0]]?.isToken ? groupOf(before, event.iids[0]) : [];
+          return `${what} ${event.iids.length > 1 ? 'were' : 'was'} sacrificed${pile.length > 1 && event.iids.every((i) => pile.includes(i)) ? ` (${event.iids.length} of ${pile.length})` : ''}`;
+        }
         if (from === 'battlefield' && event.iids.every((i) => isCreature(before, i))) return `${what} died`;
       }
       if (event.discarded) return `Discarded ${what}${whose(before, (was ?? locate(before, event.iids[0]))?.seat ?? event.seat)} → ${ZONE_NAMES[event.to]}`;

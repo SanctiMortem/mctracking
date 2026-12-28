@@ -97,6 +97,7 @@ export const CombatPickBar = memo(function CombatPickBar({ pick, state, ptFor, o
           <Pressable onPress={() => pick.setPileCount(pile.n - 1)} disabled={pile.n <= 0} accessibilityRole="button" accessibilityLabel={tw('number.minus')} style={[styles.step, pile.n <= 0 && styles.off]}><Text style={styles.stepText}>−</Text></Pressable>
           <Text style={styles.count}>{tw('pick.ofPile', { n: pile.n, of: pile.of })}</Text>
           <Pressable onPress={() => pick.setPileCount(pile.n + 1)} disabled={pile.n >= pile.of} accessibilityRole="button" accessibilityLabel={tw('number.plus')} style={[styles.step, pile.n >= pile.of && styles.off]}><Text style={styles.stepText}>+</Text></Pressable>
+          <Pressable onPress={() => pick.setPileCount(pile.of)} disabled={pile.n >= pile.of} accessibilityRole="button" testID="pick-pile-all" style={[styles.list, pile.n >= pile.of && styles.off]}><Text style={styles.listText}>{tw('stackSheet.all')}</Text></Pressable>
         </View>
       ) : null}
     </View>

@@ -73,8 +73,8 @@ it('how many of a group of tokens', () => {
   expect(screen.getByText('¿Cuántas sacrificar?')).toBeTruthy();
   expect(screen.getByText('3 fichas idénticas')).toBeTruthy();
   expect(screen.getByText('Todas')).toBeTruthy();
-  expect(screen.getByText('Sacrificar 3')).toBeTruthy();
-  expect(screen.getByLabelText('3 de 3')).toBeTruthy();
+  expect(screen.getByText('Sacrificar 1')).toBeTruthy();
+  expect(screen.getByLabelText('1 de 3')).toBeTruthy();
 });
 
 it('counters: the words in Spanish, the kinds as the cards print them', () => {
