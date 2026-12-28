@@ -11,7 +11,7 @@ import { applyOverlay, type RulesOverlay } from '@/rules/state/overlay';
 
 import { plainWords } from './askWords';
 import type { Pairs } from './combatPick';
-import { forecast } from './combatTable';
+import { forecast, type Forecast } from './combatTable';
 import { whyWords } from './refusalWords';
 import { tw } from './words';
 
@@ -26,6 +26,8 @@ export interface BlockCount {
   lethal: boolean;
   /** What the declaration still needs before the engine takes it ("Sneak needs 2 blockers"). */
   needs: string[];
+  /** What each attacker still deals to whom it attacks, as picked (the lane writes it under the attacker). */
+  by?: Record<string, number>;
 }
 
 /** A whole-declaration refusal, short: menace is the one a player meets; the others keep the engine's sentence. */
@@ -45,14 +47,26 @@ export function blockWhyNot(state: TableState, overlay: RulesOverlay, behaviourO
   return keyword ? keyword[1][0].toUpperCase() + keyword[1].slice(1) : whyWords(plain);
 }
 
+/** What each attacker deals to whom it attacks (a player, a planeswalker): its damage that lands on none of its blockers. */
+export function throughBy(f: Forecast, overlay: RulesOverlay): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const a of overlay.combat?.attackers ?? []) out[a.iid] = 0;
+  for (const l of f.lines) {
+    const a = overlay.combat?.attackers.find((x) => x.iid === l.source);
+    if (a && ('seat' in l.to || !a.blockedBy.includes(l.to.iid))) out[a.iid] += l.amount;
+  }
+  return out;
+}
+
 /** One run of the engine's declaration and damage plan for these blocks. `problems`: it is not a declaration yet. */
-function taken(state: TableState, overlay: RulesOverlay, behaviourOf: BehaviourOf, seat: SeatId, decl: BlockDecl[]): { problems: string[]; damage?: number; life?: number; lethal?: boolean } | null {
+function taken(state: TableState, overlay: RulesOverlay, behaviourOf: BehaviourOf, seat: SeatId, decl: BlockDecl[]): { problems: string[]; damage?: number; life?: number; lethal?: boolean; by?: Record<string, number> } | null {
   const r = declareBlockers({ table: state, overlay }, behaviourOf, decl, undefined, { defenders: [seat] });
   if (r.problems.length) return { problems: r.problems };
-  const f = forecast(state, r.overlayEvents.reduce(applyOverlay, overlay), behaviourOf);
+  const after = r.overlayEvents.reduce(applyOverlay, overlay);
+  const f = forecast(state, after, behaviourOf);
   if (!f) return null;
   const me = state.players[seat];
-  return { problems: [], damage: f.lines.reduce((n, l) => n + ('seat' in l.to && l.to.seat === seat ? l.amount : 0), 0), life: f.after.find((p) => p.seat === seat)?.life ?? me.life, lethal: f.lethal.has(seat) };
+  return { problems: [], by: throughBy(f, after),  damage: f.lines.reduce((n, l) => n + ('seat' in l.to && l.to.seat === seat ? l.amount : 0), 0), life: f.after.find((p) => p.seat === seat)?.life ?? me.life, lethal: f.lethal.has(seat) };
 }
 
 /** What comes at this player with nothing blocked: the same for the whole question, so worked out once (useCombatPick keeps it). */
@@ -61,7 +75,7 @@ export function blockComing(state: TableState, overlay: RulesOverlay, behaviourO
   if (!overlay.combat || !me) return null;
   try {
     const none = taken(state, overlay, behaviourOf, seat, []);
-    return none?.damage === undefined ? null : { coming: none.damage, through: none.damage, lifeBefore: me.life, life: none.life!, lethal: !!none.lethal };
+    return none?.damage === undefined ? null : { coming: none.damage, through: none.damage, lifeBefore: me.life, life: none.life!, lethal: !!none.lethal, by: none.by };
   } catch { return null; }
 }
 
@@ -82,6 +96,6 @@ export function blockCount(state: TableState, overlay: RulesOverlay, behaviourOf
       now = taken(state, overlay, behaviourOf, seat, legalBlocks({ table: state, overlay }, behaviourOf, decl, seat));
     }
     if (!now || now.damage === undefined) return null;
-    return { coming: coming.coming, through: now.damage, lifeBefore: coming.lifeBefore, life: now.life!, lethal: !!now.lethal, needs };
+    return { coming: coming.coming, through: now.damage, lifeBefore: coming.lifeBefore, life: now.life!, lethal: !!now.lethal, needs, by: now.by };
   } catch { return null; }
 }
