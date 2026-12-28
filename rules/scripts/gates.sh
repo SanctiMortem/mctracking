@@ -31,7 +31,7 @@ types) # (23 errors were there before; only new ones count.)
   say types $([ "$n" -le 23 ] && echo 0 || echo 1) "$f" 500 "$n errors (23 known) in $f files";;
 replay) $TSX rules/scripts/replay-library.ts > "$F" 2>&1; c=$?; n=$(num "$F" '^([0-9]+) of [0-9]+ play again'); say replay $c "$n" 1 "$n games and scenes play again to the same table";;
 jest) env -u APP_DECKS npx jest ${JEST:-rules game table hooks i18n unit/perf} --maxWorkers=2 --workerIdleMemoryLimit=1GB --modulePathIgnorePatterns '<rootDir>/.claude' --testTimeout=300000 $JEST_ARGS > "$F" 2>&1; c=$?
-  n=$(num "$F" '^Tests:.* ([0-9]+) passed'); say jest $c "$n" $([ -n "$JEST" ] && echo 1 || echo 2000) "${n:-0} tests passed; $(grep '^Tests:' "$F" | tail -1)"; grep "^FAIL" "$F" | sort -u;;
+  n=$(num "$F" '^Tests:.* ([0-9]+) passed'); say jest $c "$n" $([ -n "$JEST" ] && echo 1 || echo 8000) "${n:-0} tests passed; $(grep '^Tests:' "$F" | tail -1)"; grep "^FAIL" "$F" | sort -u;;
 key) $TSX rules/scripts/answer-key/score.ts > "$F" 2>&1; c=$?
   n=$(num "$F" '^answer key: [0-9]+ items, ([0-9]+) facts'); m=$(num "$F" '^general facts[^:]*: ([0-9]+)'); s=$(num "$F" '^seam scenes: ([0-9]+)'); x=$(num "$F" '^matrix: ([0-9]+)')
   for k in "$m" "$s" "$x"; do [ "${k:-0}" -gt 0 ] || c=1; done; grep -q '[1-9][0-9]* FAIL' "$F" && c=1

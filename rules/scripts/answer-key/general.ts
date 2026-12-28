@@ -147,7 +147,7 @@ export function noteWrong(s: PlayedStep, note: string): string[] | null {
   if ((m = /^(.+?)(?:: its last chapter is done, so it's sacrificed)/.exec(note))) { read = true; if (!had((e) => e.type === 'move' && !!e.sacrifice && e.iids.some((x) => is(x, m![1])))) out.push(`${m[1]} was not sacrificed`); }
   if ((m = /^(.+?) would (?:leave the battlefield|die)[^:]*: it's exiled instead/.exec(note))) { read = true; if (!t.players.some((p) => p.zones.exile.some((x) => is(x, m![1]))) && !had((e) => e.type === 'move' && e.to === 'exile' && e.iids.some((x) => is(x, m![1]) || !t.cards[x]))) out.push(`${m[1]} was not exiled`); }
   if ((m = /^(\w+) left the game/.exec(note)) && seatOf(m[1]) >= 0) { read = true; if (!t.players[seatOf(m[1])].lost) out.push(`${m[1]} is still in the game`); }
-  if ((m = /^(\w+) wins the game/.exec(note)) && seatOf(m[1]) >= 0) { read = true; const n = seatOf(m[1]); if (t.players[n].lost || t.players.some((p, k) => k !== n && !p.lost)) out.push(`${m[1]} has not won: ${t.players.filter((p) => !p.lost).map((p) => p.name).join(', ')} still play`); }
+  if ((m = /^(\w+) wins? the game/.exec(note)) && seatOf(m[1]) >= 0) { read = true; const n = seatOf(m[1]); if (t.players[n].lost || t.players.some((p, k) => k !== n && !p.lost)) out.push(`${m[1]} has not won: ${t.players.filter((p) => !p.lost).map((p) => p.name).join(', ')} still play`); }
   if ((m = /^(\w+) paid (\d+) life for/.exec(note)) && seatOf(m[1]) >= 0) { read = true; const n = seatOf(m[1]), d = -Number(m[2]); if (!had((e) => e.type === 'life' && e.seat === n && e.delta <= d)) out.push(`${m[1]} lost no ${m[2]} life`); }
   if ((m = /was turned face up: (.+)$/.exec(note))) { read = true; if (!there(m[1]).length && !had((e) => e.type === 'move' && e.iids.some((x) => is(x, m![1])))) out.push(`no ${m[1]} is face up`); }
   if ((m = /^(.+?) enters untapped/.exec(note)) && there(m[1]).length) { read = true; if (!there(m[1]).some((x) => !t.cards[x].tapped)) out.push(`every ${m[1]} is tapped`); }
@@ -216,7 +216,7 @@ export function generalOf(tr: Trace): GeneralResult {
     // (A play that stopped at a question before anything was done still has the words of the play before.)
     if (byHand(s.action) || !s.events.some((e) => e.type !== 'rules') && JSON.stringify(snapshotOf(s.before)?.recent) === JSON.stringify(snapshotOf(s.after)?.recent)) continue;
     for (const n of snapshotOf(s.after)?.recent ?? []) {
-      if (/holds every priority|asks to hold|lowers their hand/.test(n)) continue;
+      if (/holds? every priority|asks? to hold|lowers? (?:their|your) hand/.test(n)) continue;
       notes++;
       const wrong = noteWrong(s, n);
       if (!wrong) continue;

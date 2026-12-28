@@ -7,6 +7,7 @@
 import type { Effect, ObjectSpec, StaticEffect } from '../behaviour/types';
 import type { Continuous, Delayed, OverlayEvent, PlayerEffect } from '../state/overlay';
 import { lastsNamed } from '../stack/durations';
+import { toYou } from '../stack/secondPerson';
 import { effectsWords, effectWords, exceptionWords, grantAbout, ruleAbout, specWords, third } from '../stack/words';
 
 export interface SaidWith {
@@ -37,23 +38,6 @@ export function toldToAll(words: string, who: string): string {
     .replace(/\byou (may|can't|can)\b/g, `${who} $1`)
     .replace(/\byou (\w+)/g, (_, v: string) => `${who} ${third(v)}`)
     .replace(/\byou\b/g, who))).join('');
-}
-
-/** "Casts" → "cast": the verb as it goes with "you". */
-const second = (v: string) => ({ has: 'have', is: 'are', was: 'were', does: 'do', "doesn't": "don't", "isn't": "aren't", "hasn't": "haven't" }[v] ?? (/[^s]s$/.test(v) && !/^(?:this|as|unless|always)$/.test(v) ? v.replace(/ies$/, 'y').replace(/(ss|sh|ch|x|o)es$/, '$1').replace(/([^s])s$/, '$1') : v));
-/**
- * At the table alone the player's name is "You" ("Tú" in Spanish), and a line that names them is English about you: "the next time you cast",
- * "until your next turn", not "You casts", "You's". A card whose name begins with the word, and what a card quotes, stay as they are.
- */
-export function toYou(line: string): string {
-  if (!/You|Tú/.test(line)) return line;
-  const you = (before: string, w: string) => (/(^|[:;] )$/.test(before) ? w[0].toUpperCase() + w.slice(1) : w);
-  return line.split(/(“[^”]*”|"[^"]*")/).map((part, k, all) => (k % 2 ? part : part
-    .replace(/(?<![\p{L}])(?:You|Tú) skips their\b/gu, (_, at: number) => `${you(all.slice(0, k).join('') + part.slice(0, at), 'you')} skip your`)
-    .replace(/(?<![\p{L}])(?:You|Tú)(?:('s)|(?![\p{L}'])(?! \p{Lu}))( and permanents they control\b| [\p{L}']+)?/gu, (_, s: string | undefined, next: string | undefined, at: number, whole: string) => {
-      const w = you(all.slice(0, k).join('') + whole.slice(0, at), s ? 'your' : 'you');
-      return `${w}${!next ? '' : / they control$/.test(next) ? ' and permanents you control' : s || /\b(?:to|by|of|from|than|for|with|and) $/.test(whole.slice(0, at)) ? next /* you aren't who does it */ : ` ${second(next.slice(1))}`}`;
-    }))).join('');
 }
 
 /** Everything these events changed for a while, a line each. Pumps of one size are one line, with all their creatures. */

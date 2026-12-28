@@ -47,7 +47,8 @@ import type { ReplaceCtx, UsedShield } from './replace';
 import { conditionWords, effectsWords, effectWords, specWords, whoWords } from '../stack/words';
 import { boughtWith } from '../stack/costGives';
 import { lastsNamed, lastsTheir } from '../stack/durations';
-import { overlayLines, toldToAll, toYou, type SaidWith } from './overlayWords';
+import { overlayLines, toldToAll, type SaidWith } from './overlayWords';
+import { toYou } from '../stack/secondPerson';
 import { toldOnce } from './toldOnce';
 import { askKey, kindOf, colourAsk, doing, publicAsk, thingsOf, word, type Ask, type AskData } from '../stack/ask';
 import { sameShown, shownGroups, type ShownGroup } from './shown';
@@ -1818,7 +1819,7 @@ class Live {
         out.push({
           kind: 'triggered', controller: c.controller, source: { iid, oracleId: null, name }, ability: null,
           effects: [{ kind: 'unless_pays', who: 'that_player', costs, effects: [{ kind: 'counter_spell', what: { quantifier: 'that' } }] } as Effect],
-          targets: {}, text: `${name} — ward (${w.words}): ${who} pays or ${item.source.name} is countered`, origin: 'engine',
+          targets: {}, text: toYou(`${name} — ward (${w.words}): ${who} pays or ${item.source.name} is countered`), origin: 'engine',
           context: { player: item.controller, stackId: item.id },
         });
       }
@@ -4902,7 +4903,7 @@ class Live {
     const sentOff = r.stackEvents.flatMap((e) => (e.type === 'counter' && !e.exiled ? [this.stack.items.find((x) => x.id === e.id) ?? this.stack.history.find((h) => h.item.id === e.id)?.item] : []));
     const settled = sentOff.length > 0 && sentOff.every((x) => x?.kind === 'spell' && this.exiledOffStack(x));
     this.note(...r.manual.filter((m) => !(settled && /: (?:if that spell is countered this way, )?put (?:it|that card|that spell) [^.]*\binstead\b/i.test(m))).map(asInstruction));
-    this.note(...mayPlayWords(this.table, r, top.source.name).map(toYou));
+    this.note(...mayPlayWords(this.table, r, top.source.name));
     // 603.7: a delayed trigger about cards that aren't where it looks for them any more: said, so nobody waits for it.
     if (r.outcome === 'resolved' && top.kind === 'triggered' && top.context?.iids?.length && didNothing(r)) {
       const [iid, more] = top.context.iids;
@@ -6603,7 +6604,8 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
     // A note already said recently isn't said again (a static's "check whether it affects …" every step).
     const said = new Set((prior.notes ?? []).slice(-30));
     const warning = (n: string) => /check whether|^This may be a loop: |— check it|can't tell whether|the order best for|the engine doesn't (know (this card|part of this card)|run (this ability|these abilities) yet|track day and night)|when that mana is spent/.test(n);
-    const fresh = [...new Set(live.snap.notes)].filter((n) => !(warning(n) && said.has(n)));
+    // (Every note goes out through here, and a player called "You" is spoken to as one: rules/stack/secondPerson.ts.)
+    const fresh = [...new Set(live.snap.notes.map(toYou))].filter((n) => !(warning(n) && said.has(n)));
     // The stack's history and fixes keep the recent ones only (the board shows the last few): a long
     // turn of triggers otherwise grows the snapshot by hundreds of KB, copied on every step.
     const st = live.snap.stack;

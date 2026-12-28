@@ -8,6 +8,7 @@
 import i18n from 'i18next';
 
 import en from '../../locales/en.json';
+import { NAMED_YOU, aTi, toYou } from '../../rules/stack/secondPerson';
 
 type Vars = Record<string, string | number>;
 
@@ -54,7 +55,7 @@ export function tw(key: string, vars?: Vars): string {
   fresh();
   const asked = vars ? `${key}|${JSON.stringify(vars)}` : key;
   let words = said.get(asked);
-  if (words === undefined) said.set(asked, words = look(key, vars));
+  if (words === undefined) said.set(asked, words = vars && NAMED_YOU.test(asked) ? (spanish() ? aTi : toYou)(look(key, vars)) : look(key, vars));
   return words;
 }
 

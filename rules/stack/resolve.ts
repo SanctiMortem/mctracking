@@ -19,6 +19,7 @@
  * Rule of the house: anything we can't do exactly goes to `manual`, with a
  * plain-language instruction, never a guess.
  */
+import { toYou, whoseName } from './secondPerson';
 import { chosenOne, thatOne } from './thatOne';
 import { attackedSeat, isBattle } from '../engine/battles';
 import { preparedHost } from '../engine/prepared';
@@ -1581,13 +1582,15 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     return pickOrder === 'said' ? q : { ...q, inOrder: true, text: `${q.text} (the last one you pick ends on ${pickOrder === 'top' ? 'top' : 'the very bottom'})`, ...(q.ask ? { ask: askKey(pickOrder === 'top' ? 'pickedToTop' : 'pickedToBottom', { ask: { said: [q.ask], sep: '' } }) } : {}) };
   };
   /** The next answer; undefined (→ manual step) when no answers were passed at all. */
+  /** A player called "You" is asked as one (./secondPerson.ts); in a question to somebody else "you" is that player, so there it stays a name. */
+  const spoken = (q: Question): Question => { if (whoseName(table.players[q.seat]?.name ?? '') !== 'your') return q; const text = toYou(q.text); return text === q.text ? q : { ...q, text }; };
   const ask = (given: Question): Answer | undefined => {
     if (!ctx.answers) return undefined;
     const q = inPickOrder(given);
     if (asked < ctx.answers.length) { const a = ctx.answers[asked++]; tell(q, a); return a; }
-    const said = following(known(named(q)));
+    const said = spoken(following(known(named(q))));
     // What the others read of a choice about cards they can't see: dressed the same way, from words that don't depend on those cards.
-    if (q.quiet) { const { quiet, ...plain } = q, told = following(known(named({ ...plain, text: quiet.text, ask: quiet.ask } as Question))); throw new NeedsAnswer({ ...said, quiet: { text: told.text, ...(told.ask ? { ask: told.ask } : {}) } } as Question); }
+    if (q.quiet) { const { quiet, ...plain } = q, told = spoken(following(known(named({ ...plain, text: quiet.text, ask: quiet.ask } as Question)))); throw new NeedsAnswer({ ...said, quiet: { text: told.text, ...(told.ask ? { ask: told.ask } : {}) } } as Question); }
     throw new NeedsAnswer(said);
   };
 
