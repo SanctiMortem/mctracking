@@ -251,6 +251,21 @@ export function arrangeField(state: TableState, mat: MatRect, view: FieldView = 
   return best!;
 }
 
+/**
+ * The cards still there, each where it lay in `was` (a pile whose first card is gone: where the pile lay), so nothing
+ * changes places yet. Null when one of them has no place there, or two would share one. `heads`: the first card of each pile then.
+ */
+export function keptPlaces(now: Field, was: Field, heads: Map<string, string>): Field | null {
+  const spots = new Map<string, Spot>(), used = new Set<string>();
+  for (const id of now.order) {
+    const from = was.spots.has(id) ? id : heads.get(id), s = from ? was.spots.get(from) : undefined;
+    if (!s || used.has(from!)) return null;
+    used.add(from!);
+    spots.set(id, s);
+  }
+  return { ...now, spots, bounds: was.bounds };
+}
+
 const round = (n: number) => Math.round(n * 10000) / 10000;
 
 /**

@@ -73,6 +73,8 @@ export const leastLine = (width: number, height: number): number => {
 };
 /** No picture is smaller than this, on a phone and on a tablet: too many for the room above the lane overlap instead. */
 const LEAST_PICTURE = 15, LEAST_PICTURE_WIDE = 22;
+/** The tile for what goes past the blockers: this wide whatever it says (a long name is cut). */
+export const PAST_W = 54;
 /** The room of the number at the end of a row that holds no more. */
 const MORE_W = 19;
 /** Where the lane's upper edge is, its near one at `line`. */
@@ -143,11 +145,11 @@ export function stageLayout(o: StageInput): StageLayout {
     // Each fight is a column as wide as what stands in it; a part too full closes its columns up from the left.
     const fights = p.groups.flatMap((g) => g.fights), k = fights.length;
     const wOf = (x: StageFight) => (o.kind === 'attack' && x.blockers.length > 1 ? bw * 0.86 : bw);
-    const tile = (x: StageFight) => (x.blockers.length && x.past ? 44 : 0);
+    const tile = (x: StageFight) => (x.blockers.length && x.past ? PAST_W + 2 : 0);
     const cols = fights.map((x) => Math.max(aw, x.blockers.length * (wOf(x) + 3) - 3 + tile(x)));
-    // From one fight to the next: a tile (it reaches 2 past its column) keeps 10 clear of the next fight's cards, or it
+    // From one fight to the next: a tile (it reaches 2 past its column) keeps 10 clear of the next fight's card and its number, or it
     // reads as part of that one; the others close up first.
-    const steps = fights.slice(0, -1).map((q, i) => cols[i] + (tile(q) ? 12 : 6)), last = cols[k - 1] ?? 0;
+    const steps = fights.slice(0, -1).map((q, i) => cols[i] + (tile(q) ? 18 : 6)), last = cols[k - 1] ?? 0;
     const all = steps.reduce((a, b) => a + b, 0), kept = steps.reduce((a, b, i) => a + (tile(fights[i]) ? b : 0), 0);
     const need = all + last, full = dw[j] - 8, room = full - last;
     const loose = need <= full ? 1 : all > kept ? (room - kept) / (all - kept) : 0;
@@ -158,7 +160,7 @@ export function stageLayout(o: StageInput): StageLayout {
       const w = wOf(q), all = q.blockers.length * (w + 3) - 3, mid = x + (cols[i] - tile(q)) / 2;
       spots.set(q.key, { x: mid - aw / 2, y: nearY, w: aw, z: 5 + i });
       q.blockers.forEach((b, n) => spots.set(b, { x: mid - all / 2 + n * (w + 3), y: farY, w, z: 6 }));
-      columns.set(q.key, { x: mid, place: farY + bh * 0.3, placeW: bw, word: nearY + ah + 2, number: farY + bh + 4, past: mid + all / 2 + 24, pastTop: farY + bh * 0.1, near: nearY, far: farY });
+      columns.set(q.key, { x: mid, place: farY + bh * 0.3, placeW: bw, word: nearY + ah + 2, number: farY + bh + 4, past: mid + all / 2 + 4 + PAST_W / 2, pastTop: farY + bh * 0.1, near: nearY, far: farY });
       if (i < k - 1) x += stepOf(i);
     });
     const y = far + 13 * v;

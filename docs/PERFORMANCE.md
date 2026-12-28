@@ -57,7 +57,7 @@ on a busy laptop): see "Over budget".
 | Font files read before the first picture | 10, 4.2 MB (was 16, 4.8 MB) | no more than 10 | by hand: `app/_layout.tsx` |
 | Everything else in the iOS export (fonts, icon fonts, small pictures) | 41 files, 4.7 MB (was more than 89 files, 22.5 MB) | 6 MB | `startSize.test.ts`, `iconFamilies.test.ts` for what is imported; the export by hand |
 | Icon glyph tables read as the app opens | 41 KB, 2 families (was 531 KB, 15) | the families used | `iconFamilies.test.ts` |
-| The code in the iOS export (Hermes bytecode; read from disk as it is needed) | 13.4 MB | 15 MB | by hand: the export |
+| The code file of a published iOS update (Hermes bytecode; read from disk as it is needed) | 8.5 MB | 10 MB | by hand: `npx expo export --platform ios --dump-sourcemap` (without `--dump-sourcemap` it carries 4.4 MB of debugging data no phone gets) |
 | Stats: components drawn when the list is switched | 169 (was 327), no fact or chart among them | no fact or chart | `statsRedraws.test.tsx` |
 | The same question asked twice at once | asked once | asked once | `apiShared.test.ts` |
 
@@ -65,6 +65,25 @@ Asked on opening: Home 5 (pods, account, tables, recent games, running games; 7 
 History 3, Stats 5 (9 for somebody with one pod), table games 4. Asked again on coming back: Home (what is under a minute
 old is not), History, table games. A running match asks every 4 s, then 10 s, 30 s and 10 minutes the longer nothing
 happens. A table game doesn't ask: the line stays open, with a small sign of life every 25 s.
+
+## An update (28 December 2026)
+
+- **What a phone downloads.** Only the newest update, and of it only the files it doesn't have. In 24 updates in a row the pictures
+  and fonts never changed, so it is one file each time: the code, 8.5 MB, about 4.3 MB as it travels (gzip here; Expo says it
+  compresses with Brotli or gzip, its server was not measured). That is 35 s at 1 Mbit/s, 7 s at 5, under 1 s at 50.
+- **Every update is the whole file again**, however small the change. The difference between two updates in a row is 0.9 MB, over a
+  day and 22 updates 1.6 MB. Expo can send that difference, but the app must be built for it: `updates.enableBsdiffPatchSupport`
+  in `app.config.ts` and `app.json`, off by default in SDK 55, a native build.
+- **No card data is in it** (`rules/data/records.json` stays on the server). Of the code that can be attributed: 43% packages, 29%
+  the rules, 28% the rest of the app.
+- **The launch never waits for an update.** The app opens on what it has, downloads behind it, and changes over by itself only if the
+  download ends within 3 s of an untouched launch; otherwise with Restart, or at the next launch. That is the "open it twice".
+- **A download that is cut short starts from zero**: the file is kept in memory until it is whole. Closing the app loses it.
+- **`downloadProgress` can't be shown.** It is an average over files: with 35 of 36 already there it says 97% at once. The one file
+  that is left can't be read out of it either: for a compressed file iOS adds about 1% per packet and stops at 99% (tried with
+  Apple's own code against a local server), Android reports nothing. So the line moves and doesn't fill.
+- **Cost at launch.** Without an update: one request (17 KB), made by expo-updates; the bar used to make a second one. With an
+  update: one check and one download; it used to be three requests and "Downloading" shown twice.
 
 ## Measuring
 
@@ -87,6 +106,8 @@ ever adds.
   is about.
 - Work in a sheet that is closed. `Sheet` skips it (`bothClosed`); what is worked out before it, for it, isn't skipped.
 - Anything asked of the engine while drawing. Ask in a memo that depends on the table, or when the sheet opens.
+- A gesture's callbacks added to a variable (`const pan = Gesture.Pan(); pan.onStart(…)`). They run on the UI thread only in one
+  chain from `Gesture.Pan()`; otherwise in JS, where a phone also ignores `fail` and `end`. `gestureThread.test.ts` looks.
 - Movement that isn't `transform` or `opacity`, and anything that loops while nothing happens. On the table nothing loops.
   Two things there still move by layout, on the screen's own thread, for a fifth to a quarter of a second or while a finger
   holds them: the line between the boards (`SplitPanes.tsx`) and what rides up over the event line (`foot.tsx`). The show's

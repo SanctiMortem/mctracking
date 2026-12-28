@@ -34,7 +34,7 @@ import type { Stroke } from './combatBlow';
 import { AimEdge, PartLight } from './stageAims';
 import { type BlowPath, BlowLines } from './stageBlow';
 import { finishMotions, type Motions, setHoming } from './stageClock';
-import { fightAt, partAt, stageLayout, type StageLayout } from './stageLayout';
+import { fightAt, partAt, PAST_W, stageLayout, type StageLayout } from './stageLayout';
 import type { StageModel } from './stageModel';
 import { Go, type Pose, StageMotions } from './stageMotion';
 import { tw } from './words';
@@ -265,7 +265,7 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
           const press = () => p.onPart?.(f.attacker.iids[0], k);
           things.push(label(`num:${key}:${k}`, s ? s.x + s.w / 2 : c.past, s ? c.number : c.pastTop, (
             <Pressable onPress={press} hitSlop={{ top: s ? s.w * CARD_RATIO + 4 : 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel={a11y} testID={`lane-part-${key}-${k}`} style={({ pressed }) => [s ? styles.num : styles.past, pressed && styles.pressed]}>
-              {s ? null : <Text style={styles.pastWord}>{tw('stage.past')}</Text>}
+              {s ? null : <Text style={styles.pastWord} numberOfLines={1}>{tw('stage.past')}</Text>}
               <Text style={s ? styles.numText : styles.pastN} testID={`lane-amount-${key}-${k}`}>{n}{kills && s ? <Ionicons name="skull" size={13} color={T.text} accessibilityLabel={tw('pick.dies')} testID={`lane-dies-${key}-${k}`} /> : null}</Text>
               {s ? null : <Text style={styles.pastWord} numberOfLines={1}>{tw('stage.to', { name: m.totals.find((t) => t.part !== null && m.input.parts.some((q) => q.seat === t.part && q.groups.some((g) => g.key === t.key && g.fights.some((x) => x.key === key))))?.name ?? '' })}</Text>}
             </Pressable>
@@ -445,7 +445,7 @@ const createStyles = tableStyles((T) => ({
   wordLong: { backgroundColor: T.panel, borderWidth: 1, borderColor: T.danger, borderRadius: 8, overflow: 'hidden' as const, paddingHorizontal: 8, paddingVertical: 4 },
   num: { backgroundColor: T.panel, borderWidth: 1, borderColor: T.line, borderRadius: 9, paddingHorizontal: 8, paddingVertical: 1, minWidth: 26, alignItems: 'center' as const },
   numText: { fontFamily: T.fontNumber, color: T.text, fontSize: 13, lineHeight: 16 },
-  past: { borderWidth: 1, borderStyle: 'dashed' as const, borderColor: T.line, borderRadius: 3, paddingHorizontal: 5, paddingVertical: 4, alignItems: 'center' as const },
+  past: { width: PAST_W, borderWidth: 1, borderStyle: 'dashed' as const, borderColor: T.line, borderRadius: 3, paddingHorizontal: 3, paddingVertical: 4, alignItems: 'center' as const },
   pastN: { fontFamily: T.fontNumber, color: T.text, fontSize: 15, lineHeight: 18 },
   pastWord: { fontFamily: T.font, color: T.muted, fontSize: 8.5, lineHeight: 10 },
   wait: { fontFamily: T.fontMedium, color: T.muted, fontSize: 12, lineHeight: 16 },

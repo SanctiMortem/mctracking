@@ -214,6 +214,7 @@ it('sent: a drag is answered with what comes next and moves nothing; their block
   // changes; the table stands still until the lane closes.
   const life = () => screen.getByTestId('player-1').props.accessibilityLabel as string;
   const was = life();
+  const lay = new Map(own().map((id) => { const a = StyleSheet.flatten(screen.getByTestId(`slot-${id}`).props.style); return [id, `${a.left}|${a.top}`]; }));
   mockFits.length = 0;
   log.deal = p.send(ME, { kind: 'answer', seat: ME, answer: (p.t.question as { all?: { preset: number[] }[]; preset: number[] }).all?.map((r) => r.preset) ?? [2, 0] } as unknown as RulesAction);
   expect(screen.getByTestId('combat-lane')).toBeTruthy();
@@ -239,11 +240,15 @@ it('sent: a drag is answered with what comes next and moves nothing; their block
   expect(screen.queryByTestId('combat-panel')).toBeNull();
   mockDrawn.cards = 0;
   await wait(COMBAT_TIMES.hold + 40);
-  log.closed = mockDrawn.cards;
   expect(screen.queryByTestId('step-track')).toBeNull();
-  expect(mockFits.length).toBeGreaterThan(0);
+  // Nor while it closes: your cards lie where they lay, only the dead have left. Then the rows are made anew, once.
+  expect(mockFits).toHaveLength(0);
+  const lie = () => new Map(own().map((id) => [id, StyleSheet.flatten(screen.getByTestId(`slot-${id}`).props.style)] as const).map(([id, a]) => [id, `${a.left}|${a.top}`]));
+  for (const [id, at] of lie()) expect([id, at]).toEqual([id, lay.get(id)]);
   await wait(COMBAT_TIMES.close.edge + 80);
   expect(screen.queryByTestId('combat-lane')).toBeNull();
+  log.closed = mockDrawn.cards;
+  expect(mockFits.length).toBeGreaterThan(0);
   // (Those that changed: tapped, hurt, gone. Once, at the close.)
   expect(log.closed).toBeLessThanOrEqual(8);
   expect(log.note).toBe(0);
