@@ -8,6 +8,7 @@
  */
 import { type ReactNode, useEffect, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedReaction, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
@@ -24,7 +25,7 @@ const MOVE_MS = 260;
 /** A screen reader's swipe on the handle moves the line this much of the table. */
 const A11Y_STEP = 0.1;
 
-export function SplitPanes({ axis, size, share, theirs, mine, cameras, onHold, onAuto }: {
+export function SplitPanes({ axis, size, share, theirs, mine, cameras, onHold, onAuto, locked, lane }: {
   axis: Axis;
   /** The table's size in points. */
   size: { width: number; height: number };
@@ -37,10 +38,19 @@ export function SplitPanes({ axis, size, share, theirs, mine, cameras, onHold, o
   onHold: (share: number) => void;
   /** Double tap: back to where the table would put it. */
   onAuto: () => void;
+  /** Cards can't be moved now (boardLock.ts): the handle says so with a small padlock. The line itself still drags. */
+  locked?: boolean;
+  /**
+   * The combat lane (CombatLane): the gold line opened into a band of this height between the two boards, upright
+   * tables only. Their board ends where it begins, yours starts where it ends; the handle sits on its near edge.
+   */
+  lane?: { height: number; node: ReactNode } | null;
 }) {
   const styles = useThemedStyles(createStyles);
   const across = axis === 'x';
-  const span = across ? size.width : size.height;
+  const gap = lane && !across ? lane.height : 0;
+  // (The line's rules work on what is left for the two boards.)
+  const span = Math.max(0, (across ? size.width : size.height) - gap);
   const other = across ? size.height : size.width;
   const at = clampLine(share * span, span);
   const pos = useSharedValue(at);
@@ -84,29 +94,36 @@ export function SplitPanes({ axis, size, share, theirs, mine, cameras, onHold, o
   // Both directions named each time: what an animated style leaves out stays as it last was, so a table that went side
   // by side and back kept the other direction's width.
   const theirStyle = useAnimatedStyle(() => (across ? { width: pos.value, height: 'auto' as const } : { width: 'auto' as const, height: pos.value }));
-  const mineStyle = useAnimatedStyle(() => (across ? { right: pos.value, top: 0 } : { right: 0, top: pos.value }));
-  const lineStyle = useAnimatedStyle(() => (across ? { right: pos.value - 1, top: 0 } : { right: 0, top: pos.value - 1 }));
+  const mineStyle = useAnimatedStyle(() => (across ? { right: pos.value, top: 0 } : { right: 0, top: pos.value + gap }), [across, gap]);
+  const laneStyle = useAnimatedStyle(() => ({ top: pos.value }));
+  const lineStyle = useAnimatedStyle(() => (across ? { right: pos.value - 1, top: 0 } : { right: 0, top: pos.value + gap - 1 }), [across, gap]);
   const step = (d: number) => span > 0 && onHold(clampLine((share + d) * span, span) / span);
   return (
     <View style={StyleSheet.absoluteFill} testID="split-table">
       <Animated.View style={[styles.pane, across ? styles.theirsX : styles.theirsY, theirStyle]} testID="pane-theirs">{theirs}</Animated.View>
       <Animated.View style={[styles.pane, styles.mine, mineStyle]} testID="pane-mine">{mine}</Animated.View>
+      {gap ? <Animated.View style={[styles.lane, { height: gap }, laneStyle]} testID="combat-lane-band">{lane!.node}</Animated.View> : null}
       <Animated.View style={[styles.line, across ? styles.lineX : styles.lineY, lineStyle]} pointerEvents="box-none">
         <GestureDetector gesture={gesture}>
           <View
-            style={[styles.grab, across && styles.grabX]}
+            // (With the lane open the finger's room is the handle and little more.)
+            style={[styles.grab, across && styles.grabX, gap ? styles.grabUp : null]}
             testID="split-handle"
             accessible
             accessibilityRole="adjustable"
-            accessibilityLabel={tw('split.handle')}
+            accessibilityLabel={locked ? `${tw('split.handle')}. ${tw('split.locked')}` : tw('split.handle')}
             accessibilityHint={tw('split.handleHint')}
             accessibilityValue={{ min: 0, max: 100, now: Math.round(share * 100) }}
             accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }, { name: 'activate' }]}
             onAccessibilityAction={(e) => (e.nativeEvent.actionName === 'activate' ? onAuto() : step(e.nativeEvent.actionName === 'increment' ? A11Y_STEP : -A11Y_STEP))}
           >
             <View style={[styles.handle, across && styles.handleX]}>
-              <View style={[styles.rib, across && styles.ribX]} />
-              <View style={[styles.rib, across && styles.ribX]} />
+              {locked ? <Feather name="lock" size={11} color={styles.rib.backgroundColor} testID="split-locked" /> : (
+                <>
+                  <View style={[styles.rib, across && styles.ribX]} />
+                  <View style={[styles.rib, across && styles.ribX]} />
+                </>
+              )}
             </View>
           </View>
         </GestureDetector>
@@ -122,10 +139,15 @@ const createStyles = tableStyles((T) => ({
   mine: { left: 0, right: 0, top: 0, bottom: 0 },
   line: { position: 'absolute' as const, backgroundColor: T.accent, alignItems: 'center' as const, justifyContent: 'center' as const, zIndex: Z.splitLine },
   lineY: { left: 0, right: 0, height: 2 },
+  // The band: a hairline where it opens (the line itself, with the handle, is its near edge).
+  lane: { position: 'absolute' as const, left: 0, right: 0, overflow: 'hidden' as const, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: T.accent, backgroundColor: T.bg, zIndex: Z.splitLine },
   lineX: { top: 0, bottom: 0, width: 2 },
   // The finger's room is larger than the handle, and stays in the middle: the cards beside it keep their taps.
   grab: { width: 84, height: 40, alignItems: 'center' as const, justifyContent: 'center' as const },
   grabX: { width: 40, height: 84 },
+  // With the lane open: only a little larger than the handle itself, so it takes taps neither from your front row nor
+  // from the lane's last row (the lane keeps its foot clear for it).
+  grabUp: { width: 60, height: 26 },
   handle: { width: 44, height: 18, borderRadius: 9, backgroundColor: T.accent, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 3 },
   handleX: { width: 18, height: 44, flexDirection: 'row' as const },
   rib: { width: 16, height: 2, borderRadius: 1, backgroundColor: T.onAccent },

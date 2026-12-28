@@ -1,0 +1,122 @@
+/**
+ * Choosing attackers in the combat lane on the real table screen (Gabo's pick, docs/design/combat step 3), three players,
+ * the first seat's phone fed as over the line, engine on: a place for each opponent, taps lift, a tap on a place sends,
+ * a tap on the card in the lane brings it home, "+ All here" sends the rest. And what a tap draws again.
+ */
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }), SafeAreaView: ({ children }: { children: unknown }) => children }));
+jest.mock('@expo/vector-icons', () => ({ Feather: () => null }));
+const mockTaps: Record<string, (iid: string) => void> = {};
+const mockDrags: Record<string, boolean> = {};
+jest.mock('@/components/table/DragLayer', () => ({
+  DragProvider: ({ children }: { children: unknown }) => children,
+  DraggableCard: ({ children, iid, onTap, draggable }: { children: unknown; iid: string; onTap: (iid: string) => void; draggable?: boolean }) => { mockTaps[iid] = onTap; mockDrags[iid] = draggable !== false; return children; },
+  useDrag: () => ({ registerZone: () => {}, measureZone: () => {} }),
+}));
+jest.mock('react-native-reanimated', () => ({ runOnJS: (f: unknown) => f, useAnimatedReaction: () => {} }));
+jest.mock('@/components/table/TableCamera', () => ({
+  useCamera: () => ({ scale: { value: 1 }, x: { value: 0 }, y: { value: 0 }, fit: () => {} }),
+  TableViewport: ({ children }: { children: unknown }) => require('react').createElement(require('react-native').View, null, children),
+}));
+jest.mock('@/components/table/FocusPanel', () => ({ FocusPanel: () => null }));
+const mockDrawn = { cards: 0 };
+jest.mock('@/components/table/combatLook', () => { const real = jest.requireActual('@/components/table/combatLook'); return { ...real, useHit: (id: string) => { mockDrawn.cards++; return real.useHit(id); } }; });
+
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+
+import { TableBoard, type BoardGame } from '@/components/table/GoldfishTable';
+import { AliasedTable } from '@/game/alias';
+import type { ServerMessage } from '@/game/engine';
+import type { TableState } from '@/game/types';
+import { applyPatch, swapSeats } from '@/game/view';
+import { useRulesEngine } from '@/hooks/useRulesEngine';
+import { snapshotOf, swapSnapshotSeats, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
+import { rngOf } from '@/rules/ai/types';
+import { JudgeTable, type Spec } from '../rules/judgeSimTable';
+
+const ME = 0;
+const NAMES = Array.from({ length: 14 }, (_, k) => `Beast ${k}`);
+const CARDS = Object.fromEntries(NAMES.map((n): [string, Spec] => [n, ['Creature — Beast', '{1}{G}', ['2', '2'], '']]));
+const none = async () => [];
+const DECK = { name: 'D', commanders: [] };
+const undo = () => {};
+const dispatch = () => true;
+
+function phone() {
+  const t = new JudgeTable(CARDS, [0, 1, 2].map(() => ({ battlefield: [...NAMES, 'Forest', 'Forest', 'Forest', 'Island', 'Island'], hand: ['Forest', 'Island'] })));
+  const gate = new AliasedTable(t.engine, rngOf(9));
+  for (const s of [1, 2]) gate.welcome(s);
+  let view = JSON.parse(JSON.stringify((gate.welcome(ME) as Extract<ServerMessage, { t: 'welcome' }>).view)) as TableState;
+  let shown: TableState = view;
+  function Phone() {
+    const s = swapSeats(view, ME, 0), snap = snapshotOf(s);
+    const state = snap ? { ...s, rules: swapSnapshotSeats(snap, ME, 0) as unknown as TableState['rules'] } : s;
+    shown = state;
+    const game: BoardGame = { state, log: [], canUndo: false, undo, dispatch };
+    const { game: wrapped, rules } = useRulesEngine(game, t.catalog);
+    return <TableBoard game={wrapped} deck={DECK} onExit={undo} searchTokens={none} rules={rules} />;
+  }
+  const s = render(<Phone />);
+  return {
+    t,
+    get shown() { return shown; },
+    async settle() { await act(async () => {}); fireEvent(screen.getByTestId('table-wrap'), 'layout', { nativeEvent: { layout: { height: 640, width: 390, x: 0, y: 0 } } }); },
+    /** One action of `seat`, in the table's ids, as this phone hears of it: how many cards it drew again. */
+    send(seat: number, action: RulesAction) {
+      const names = gate.book[String(seat)];
+      const said = JSON.parse(JSON.stringify({ kind: 'rules', action }).replace(/"(c\d+)"/g, (_m, id: string) => `"${names[id]?.name ?? id}"`));
+      const { messages } = gate.handle(seat, said);
+      const rej = [...messages.values()].find((m) => m.t === 'reject') as { reason: string } | undefined;
+      if (rej) throw new Error(rej.reason);
+      const m = messages.get(ME);
+      mockDrawn.cards = 0;
+      if (m?.t === 'update') act(() => { view = applyPatch(view, JSON.parse(JSON.stringify(m.patch))); s.rerender(<Phone />); });
+      return mockDrawn.cards;
+    },
+    /** A tap on a card of the phone's own view (its ids). */
+    tap(iid: string) { mockDrawn.cards = 0; act(() => mockTaps[iid](iid)); return mockDrawn.cards; },
+  };
+}
+
+it('your turn: a place per opponent; lift two, send them at one; one comes home; the rest go at the other', async () => {
+  const p = phone();
+  await p.settle();
+  const snap = () => p.t.t.rules as unknown as RulesSnapshot;
+  for (let i = 0; i < 20 && !(snap().pending?.kind === 'combat' && snap().pending?.seat === ME); i++) {
+    const q = snap().pending;
+    if (q) p.send(q.seat, { kind: 'answer', seat: q.seat, answer: [] } as RulesAction);
+    else if (i === 0) p.send(ME, { kind: 'advance', seat: ME, until: 'declare_attackers' } as RulesAction);
+    else p.send(snap().stack.priority!, { kind: 'pass', seat: snap().stack.priority! });
+  }
+  expect(snap().pending).toMatchObject({ seat: ME, kind: 'combat' });
+  expect(screen.getByTestId('combat-lane')).toBeTruthy();
+  expect(screen.getByTestId('lane-place-p1')).toBeTruthy();
+  expect(screen.getByTestId('lane-place-p2')).toBeTruthy();
+  // (The old row of name chips is gone: the places are the names.)
+  expect(screen.queryByTestId('pick-target-p1')).toBeNull();
+  const mine = p.shown.players[0].zones.battlefield.filter((id) => /Beast/.test(p.shown.defs[p.shown.cards[id].defId]?.name ?? ''));
+  const log: Record<string, number> = {};
+  log.lift1 = p.tap(mine[0]);
+  log.lift2 = p.tap(mine[1]);
+  expect(screen.queryByTestId(`lane-card-${mine[0]}`)).toBeNull();
+  mockDrawn.cards = 0;
+  fireEvent.press(screen.getByTestId('lane-place-p2'));
+  log.send = mockDrawn.cards;
+  expect(screen.getByTestId(`lane-card-${mine[0]}`)).toBeTruthy();
+  expect(screen.getByTestId(`lane-card-${mine[1]}`)).toBeTruthy();
+  expect(screen.getByTestId('pick-buttons')).toHaveTextContent(/Attack with 2/);
+  // Home again, by a tap on it in the lane.
+  fireEvent.press(screen.getByTestId(`lane-card-${mine[0]}`));
+  expect(screen.queryByTestId(`lane-card-${mine[0]}`)).toBeNull();
+  expect(screen.getByTestId('pick-buttons')).toHaveTextContent(/Attack with 1/);
+  // Everything else at the other one.
+  mockDrawn.cards = 0;
+  fireEvent.press(screen.getByTestId('lane-all-p1'));
+  log.all = mockDrawn.cards;
+  expect(screen.getByTestId('pick-buttons')).toHaveTextContent(/Attack with 14/);
+  expect(screen.queryByTestId('lane-all-p1')).toBeNull();
+  // (All of them: the 14 get their mark in the row, and 12 more come to stand in the lane.)
+  expect(log.send).toBeLessThanOrEqual(4);
+  expect(log.all).toBeLessThanOrEqual(26);
+  // eslint-disable-next-line no-console
+  console.log('LANE ATTACK REDRAWS', JSON.stringify(log));
+});

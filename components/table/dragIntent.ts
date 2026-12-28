@@ -8,6 +8,8 @@
  */
 /** Movement before a card on the table is dragged: past a tap's 12 pt. */
 export const MOVE_PX = 13;
+/** A card that can't be dragged now (the board is held, boardLock.ts; another player's card): a tap may slip this far and still be a tap. */
+export const SLIP_PX = 24;
 /** Movement that counts as the finger no longer being still. */
 export const HOLD_MOVE_PX = 4;
 
