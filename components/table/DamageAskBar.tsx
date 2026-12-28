@@ -16,6 +16,8 @@ export const DamageAskBar = memo(function DamageAskBar({ dmg }: { dmg: DamageAsk
   const styles = useThemedStyles(createStyles);
   if (!dmg.active) return null;
   const lethal = dmg.rows.some((r) => r.problem === 'lethal');
+  // Points given to nobody (the sheet was left half done): how many, so the closed button explains itself.
+  const left = dmg.rows.reduce((n, r) => n + Math.max(0, r.row.total - r.amounts.reduce((x, y) => x + y, 0)), 0);
   const refused = dmg.rows.find((r) => r.row.problem)?.row.problem;
   return (
     <View style={styles.bar} testID="damage-ask" accessibilityLiveRegion="polite">
@@ -23,7 +25,7 @@ export const DamageAskBar = memo(function DamageAskBar({ dmg }: { dmg: DamageAsk
         <View style={styles.words}>
           <Text style={styles.title} numberOfLines={1}>{dmg.rows.map((r) => tw('pick.divideTitle', { name: r.row.name, n: r.row.total })).join(' · ')}</Text>
           {/* One line, always there: what a tap does, or what is still missing. The bar never grows while you tap. */}
-          <Text style={[styles.hint, lethal && styles.need]} numberOfLines={1} accessibilityRole={lethal ? 'alert' : undefined} testID={lethal ? 'damage-lethal' : 'damage-hint'}>{lethal ? tw('pick.divideLethal') : tw('pick.divideHint')}</Text>
+          <Text style={[styles.hint, (lethal || left > 0) && styles.need]} numberOfLines={1} accessibilityRole={lethal || left ? 'alert' : undefined} testID={left ? 'damage-left' : lethal ? 'damage-lethal' : 'damage-hint'}>{left ? tw('pick.divideLeft', { n: left }) : lethal ? tw('pick.divideLethal') : tw('pick.divideHint')}</Text>
         </View>
         <Pressable onPress={dmg.openList} accessibilityRole="button" accessibilityLabel={tw('pick.listA11y')} testID="damage-list" style={({ pressed }) => [styles.list, pressed && styles.pressed]}>
           <Text style={styles.listText}>{tw('pick.list')}</Text>

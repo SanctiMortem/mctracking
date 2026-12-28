@@ -35,7 +35,8 @@ it('the question becomes a row under the attacker; taps move the damage; trample
   const view = () => t.view(0) as TableState;
   const wurm = t.field(0, 'Wurm');
   const ask = readDivide(view(), view().rules as unknown as RulesSnapshot, t.catalog.behaviourOf)!;
-  expect(ask.together).toBe(false);
+  // (Every division of the step comes in one question since 28 December 2026.)
+  expect(ask.together).toBe(true);
   expect(ask.rows.length).toBe(1);
   const row = ask.rows[0];
   expect(row).toMatchObject({ iid: wurm, total: 6, trample: true });
@@ -100,6 +101,9 @@ it('one more: from what lies past first, then from the part with the most to spa
   expect(oneMore(row, [4, 1, 1], 1)).toEqual([4, 2, 0]);
   expect(oneMore(row, [4, 2, 0], 0)).toEqual([5, 1, 0]);
   expect(oneMore(row, [6, 0, 0], 0)).toEqual([6, 0, 0]);
+  // A point given to nobody (the sheet was left with 5 of 6): a tap gives it, taking from no one.
+  expect(oneMore(row, [3, 2, 0], 1)).toEqual([3, 3, 0]);
+  expect(rowProblem(row, [3, 2, 0])).toBe('sum');
   expect(rowProblem(row, [3, 1, 2])).toBe('lethal');
   expect(rowProblem(row, [4, 1, 2])).toBe('sum');
   const state = { turn: 3 } as TableState;

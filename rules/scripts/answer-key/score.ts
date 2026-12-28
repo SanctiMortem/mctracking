@@ -7,7 +7,7 @@
  * checks would hold on a table where nothing had happened (they are only worth something as "doesn't happen").
  * --patch: with these patches (draft.ts) laid over the key, without writing it.
  * With the whole key, the staged scenes and the matrix of docs/ENGINE_SEAMS.md are played too (--key-only: not). Their lines are counted apart.
- * The general facts (general.ts: three of every item, that need no judge) are counted apart, never in the rate.
+ * The general facts (general.ts: four of every item, that need no judge) are counted apart, never in the rate.
  * Rate: items with a fact that doesn't hold, out of the items with a fact that is checked.
  */
 import { spawn } from 'node:child_process';

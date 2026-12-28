@@ -46,8 +46,9 @@ on a busy laptop): see "Over budget".
 | `rules/data/records.json` (on the server; a table asks for its own cards) | 1,137 KB | 1,500 KB, never in the app | same |
 | `en.json` / `es.json` (both travel with the app) | 220 / 233 KB | 270 / 285 KB | same |
 | Font files read before the first picture | 10, 4.2 MB (was 16, 4.8 MB) | no more than 10 | by hand: `app/_layout.tsx` |
-| Everything else in the iOS export (fonts, icon fonts, small pictures) | 52 files, 8.3 MB (was more than 89 files, 22.5 MB) | 10 MB | `startSize.test.ts` for the font imports; the export by hand |
-| The code in the iOS export (Hermes bytecode; read from disk as it is needed) | 13.7 MB | 15 MB | by hand: the export |
+| Everything else in the iOS export (fonts, icon fonts, small pictures) | 41 files, 4.7 MB (was more than 89 files, 22.5 MB) | 6 MB | `startSize.test.ts`, `iconFamilies.test.ts` for what is imported; the export by hand |
+| Icon glyph tables read as the app opens | 41 KB, 2 families (was 531 KB, 15) | the families used | `iconFamilies.test.ts` |
+| The code in the iOS export (Hermes bytecode; read from disk as it is needed) | 13.4 MB | 15 MB | by hand: the export |
 | Stats: components drawn when the list is switched | 169 (was 327), no fact or chart among them | no fact or chart | `statsRedraws.test.tsx` |
 | The same question asked twice at once | asked once | asked once | `apiShared.test.ts` |
 
@@ -84,20 +85,20 @@ ever adds.
 
 ## Over budget, known
 
-- **Piles of triggers past 250 permanents.** One step resolves about 120 triggers, and after each one the engine works out
-  the whole board again: about two thirds of the time goes there and into the lists of what listens. Plan: carry over
-  what a resolution didn't touch (a new token on a board where nothing counts tokens changes only itself). It touches the
-  heart of the rules, so it is an engine batch of its own, with the answer key.
+- **Many triggers in one step.** Two steps of the 300 games are over the budget of 500 ms, for two reasons. A land entering
+  with 769 landfall tokens watching (819 permanents): half of it is each trigger looking through every permanent for
+  "triggers an additional time". And 62 copy triggers resolved in one step (103 permanents), about 22 ms each: the board is
+  worked out twice for each one, and the replacement effects are looked for on every card. Tried outside the repo: 61% and
+  31% less without handling tokens in another way, 72% and 42% with identical tokens worked out once, the same games to the
+  last step. It touches the heart of the rules, so it is an engine batch of its own, with the answer key.
 - **A table game's messages.** Each one carries everything the engine remembers of the turn: 18 KB at 36 permanents, 33 at
   66, 71 at 124, 188 at 260 on the test board, where the whole board came down in one turn (nearly all of it is that
   memory). Early in a turn it is a few KB. Plan: send only what was added; an older phone must still get the whole.
 
-- **The live show's spark** (only with "Show what happens" on). For 1.0 to 1.4 s each frame sends 7 updates for one spark,
-  22 for three and 43 for six (the most drawn), one by one, to a drawing the size of the table. No React drawing. The
-  app's own part is small (about 0.2 ms a frame for one, 2 ms for six, compiler off); what the phone does with the updates
-  isn't measured, and a busy app thread makes the spark stutter. Plan: the same drawing, with its numbers worked out on
-  the screen's thread (Reanimated's animated props; the library is already in). The spark, its glow and the fades could
-  be plain `transform` and `opacity`; the line that draws itself and the opening ring can't without looking different.
+- **The live show's spark** (only with "Show what happens" on) is moved by the app's own thread for 1.0 to 1.4 s, so a busy
+  moment can make it stutter. Each part is told only while it changes: 2 messages a frame for one spark, 14 for six (they
+  were 7 and 43), at most 26; `sparkQuiet.test.tsx`. Next step, if a phone shows it stutters: the same drawing with its
+  numbers worked out on the screen's thread (Reanimated's animated props). It has to be looked at on a phone first.
 
 ## Not measured
 

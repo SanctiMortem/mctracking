@@ -40,9 +40,11 @@ export function readDivide(state: TableState, snap: RulesSnapshot, behaviourOf: 
 
 /**
  * One more for part `k`: taken from what lies past the blockers first, then from the part with the most over what
- * kills it, then from the largest. Unchanged when there is nothing to take.
+ * kills it, then from the largest. Unchanged when there is nothing to take. A point not given to anybody goes first.
  */
 export function oneMore(row: DivideRow, amounts: readonly number[], k: number): number[] {
+  // A point given to nobody yet (the sheet was left half done): it goes here, nothing is taken.
+  if (amounts.reduce((x, y) => x + y, 0) < row.total) return amounts.map((n, i) => (i === k ? n + 1 : n));
   const over = (i: number) => amounts[i] - (row.parts[i].need ?? 0);
   const from = amounts.map((n, i) => i).filter((i) => i !== k && amounts[i] > 0)
     .sort((a, b) => Number(!!row.parts[b].past) - Number(!!row.parts[a].past) || over(b) - over(a) || amounts[b] - amounts[a])[0];

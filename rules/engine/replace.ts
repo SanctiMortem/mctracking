@@ -1018,7 +1018,7 @@ function entersInstead(iid: string, ctx: ReplaceCtx, first: TableEvent[]): 'batt
       const o = x !== iid ? objInfo(table, x) : null;
       return !!o && fitsObject({ ...spec, quantifier: 'a', noun: undefined, zone: undefined, controller: undefined }, o, { controller: seat, sourceIid: iid }) === true;
     });
-    const a2 = among.length ? ctx.choose?.({ kind: 'choose_objects', seat, among, min: 0, max: 1, none: `Don't discard (${name} goes to the graveyard)`, text: `${who}: ${name} would enter the battlefield — discard ${revealWords(spec, true)} so it does? If you don't, it goes to the graveyard instead (614.1a)`, ask: askKey('discardToEnter', { card: name, what: { en: revealWords(spec, true), spec: { ...spec, quantifier: 'a', zone: undefined, controller: undefined } } }) }) : [];
+    const a2 = among.length ? ctx.choose?.({ kind: 'choose_objects', seat, among, min: 0, max: 1, gives: 'discard', none: `Don't discard (${name} goes to the graveyard)`, text: `${who}: ${name} would enter the battlefield — discard ${revealWords(spec, true)} so it does? If you don't, it goes to the graveyard instead (614.1a)`, ask: askKey('discardToEnter', { card: name, what: { en: revealWords(spec, true), spec: { ...spec, quantifier: 'a', zone: undefined, controller: undefined } } }) }) : [];
     if (a2 === undefined) { ctx.notes.push(`${name}: it entered; ${who} must discard ${revealWords(spec, true)} for it, or put it into the graveyard instead — do that by hand (614.1a)`); return 'battlefield'; }
     const pick = (a2 as string[]).find((x) => among.includes(x));
     if (pick) { first.push({ type: 'move', seat, iids: [pick], to: 'graveyard' }); return 'battlefield'; }

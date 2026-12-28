@@ -3,7 +3,8 @@ import { skipsAsks } from '../../engine/asks';
 import { apply } from '@/game/core';
 import type { TableEvent, TableState } from '@/game/types';
 import { rngOf } from '@/rules/ai/types';
-import { rulesStep } from '@/rules/engine/live';
+import { offered as onOffer } from '@/rules/engine/handAnswer';
+import { rulesStep, type RulesAction } from '@/rules/engine/live';
 import { defaultAnswer } from '@/rules/engine/sandbox';
 import type { Answer, Question } from '@/rules/stack/resolve';
 import { apart, things } from './canon';
@@ -29,7 +30,7 @@ export function offered(q: Question): Answer[] {
     case 'dig': { const take = (x: string[]) => ({ top: x, away: q.cards.filter((c) => !x.includes(c)) }); return [plain, take(q.fit.slice(0, Math.min(q.max, q.fit.length))), take(q.fit.slice(q.fit.length - q.min))]; }
     case 'order_library': return [{ top: q.cards, away: [] }, { top: [], away: q.cards }];
     case 'choose_modes': { const open = q.options.map((_, i) => String(i)).filter((i) => !q.unavailable?.[i]); return [plain, open.slice(0, Math.max(1, q.min)), open.slice(-Math.max(1, q.min))]; }
-    case 'divide': return [q.preset];
+    case 'divide': return q.all ? [q.all.map((x) => x.preset), q.preset] : [q.preset];
     default: return [plain];
   }
 }
@@ -95,6 +96,45 @@ export const questionTruth: Check = {
     if (milled.length && !q.milled?.length) say('asked before what was milled is shown', head);
   },
 };
+
+/** 701.9, 701.21, 118.3: what a question asks a player to do with their cards, done on the table instead, is the answer; never both. */
+export const handIsAnswer: Check = {
+  name: 'done by hand is the answer', deep: true, rules: '701.9a, 701.21a, 118.3, 608.2c',
+  asserts: 'moving (or tapping) by hand what choosing it would move leaves the table the answer leaves, and a card moved elsewhere meanwhile is offered no longer',
+  run: (s, say) => {
+    const p = s.now?.pending, q = p && s.now!.private[String(p.seat)]?.question;
+    if (!p || !q || s.now!.stuck || p.kind === 'combat' || p.kind === 'targets') return;
+    const cards = onOffer(q).filter((x) => s.after.cards[x]);
+    if (!cards.length) return;
+    const head = `"${q.text}"`, step = (action: RulesAction) => rulesStep(s.after, action, s.behaviourOf, rngOf(3));
+    const chosen = (a: Answer): string[] => (Array.isArray(a) ? (a as string[]) : a && typeof a === 'object' && 'top' in a ? (q.kind === 'order_library' ? a.away : a.top) : []);
+    const answer = offered(q).find((a) => chosen(a).length && (q.kind !== 'order_library' || chosen(a).length === q.cards.length)), ids = answer === undefined ? [] : chosen(answer);
+    const r = ids.length ? step({ kind: 'answer', seat: p.seat, answer: answer! }) : null;
+    if (r && !r.error) {
+      // The first thing that happens to each of them.
+      const first = ids.map((x) => r.events.find((e) => (e.type === 'move' || e.type === 'tap') && e.iids.includes(x)));
+      const did = first.map((e) => (e?.type === 'move' ? `${e.to} ${e.to === 'library' ? e.where ?? 'top' : ''}` : e?.type === 'tap' ? `tapped ${e.tapped}` : ''));
+      if (did[0] && did.every((x) => x === did[0])) {
+        const e = first[0]!, hand = { type: e.type, seat: p.seat, iids: ids, ...(e.type === 'move' ? { to: e.to, ...(e.to === 'library' ? { where: e.where ?? 'top' } : {}) } : { tapped: (e as { tapped: boolean }).tapped }) } as TableEvent;
+        const m = step({ kind: 'manual', seat: p.seat, events: [hand] });
+        if (m.error) say('what the answer does, refused by hand', `${head}: ${did[0]}: ${m.error}`);
+        else {
+          const one = r.events.reduce(apply, s.after), two = m.events.reduce(apply, s.after);
+          const d = apart(things(one, s.behaviourOf), things(two, s.behaviourOf)) ?? (snap(one)?.pending?.text === snap(two)?.pending?.text ? null : `asked "${snap(one)?.pending?.text}" | against | "${snap(two)?.pending?.text}"`);
+          if (d) say('by hand and still asked', `${head}: ${did[0]}: ${d}`);
+        }
+      }
+    }
+    // One of them goes somewhere else.
+    const gone = cards[0], to = ZONES.find((z) => !s.after.players.some((x) => x.zones[z].includes(gone)) && !(r?.events ?? []).some((e) => e.type === 'move' && e.to === z))!;
+    const away = to && step({ kind: 'manual', seat: p.seat, events: [{ type: 'move', seat: p.seat, iids: [gone], to }] });
+    if (!away) return;
+    if (away.error) { say('a card on offer that can\'t be moved by hand', `${head}: ${nameIn(s.after, gone)} to ${to}: ${away.error}`); return; }
+    const t = away.events.reduce(apply, s.after), now = snap(t), then = now?.pending && now.private[String(now.pending.seat)]?.question;
+    if (then && then.text === q.text && onOffer(then).includes(gone) && t.players.some((x) => x.zones[to].includes(gone))) say('still offered after it left', `${head}: ${nameIn(s.after, gone)}, in ${to} now`);
+  },
+};
+const ZONES = ['exile', 'graveyard', 'hand'] as const;
 
 /** 601.2, 734.1: a spell or ability taken back while it is being announced leaves the game as it was. */
 export const takenBack: Check = {
