@@ -52,7 +52,7 @@ describe('the line under a finger', () => {
     render(<SplitPanes axis={axis} size={{ width: 600, height: 500 }} share={share} onHold={onHold} onAuto={onAuto} cameras={{ theirs: camera(), mine: camera() }} theirs={<Text>theirs</Text>} mine={<Text>mine</Text>} />);
     return { onHold, onAuto, pan: mockGestures.find((g) => g.kind === 'Pan')!, tap: mockGestures.find((g) => g.kind === 'Tap')! };
   };
-  const drag = (pan: Handlers, by: { translationX: number; translationY: number }, ok = true) => { pan.onStart(); pan.onUpdate(by); if (ok) pan.onEnd({}, true); pan.onFinalize({}, ok); };
+  const drag = (pan: Handlers, by: { translationX: number; translationY: number }, ok = true) => { pan.onBegin({ absoluteX: 200, absoluteY: 300 }); pan.onStart(); pan.onUpdate({ absoluteX: 200 + by.translationX, absoluteY: 300 + by.translationY, translationX: 0, translationY: 0 }); if (ok) pan.onEnd({}, true); pan.onFinalize({}, ok); };
 
   it('while cards are held (a combat of yours) the handle says so, and is still the line', () => {
     const el = (locked: boolean) => <SplitPanes axis="y" size={{ width: 600, height: 500 }} share={0.5} onHold={() => {}} onAuto={() => {}} cameras={{ theirs: camera(), mine: camera() }} theirs={null} mine={null} locked={locked} />;
@@ -145,7 +145,7 @@ describe('the line under a finger', () => {
 
   it('dragged down their board grows, and React hears once, when it is let go', () => {
     const { onHold, pan } = setup('y');
-    pan.onStart(); pan.onUpdate({ translationX: 0, translationY: 20 }); pan.onUpdate({ translationX: 3, translationY: 50 });
+    pan.onBegin({ absoluteX: 0, absoluteY: 0 }); pan.onStart(); pan.onUpdate({ absoluteX: 0, absoluteY: 20 }); pan.onUpdate({ absoluteX: 3, absoluteY: 50 });
     expect(onHold).not.toHaveBeenCalled();
     pan.onEnd({}, true); pan.onFinalize({}, true);
     expect(onHold.mock.calls).toEqual([[300 / 500]]);
