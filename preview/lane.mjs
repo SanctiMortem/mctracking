@@ -265,7 +265,7 @@ export async function lane({ size, width, height, open, ev, send, say, press, bu
     say(`TILE ${m}:`, JSON.stringify(t)); if (t[0]) { const [l, y, r2, b] = t[0].box; keep(`tile-${m}-crop`, (await send('Page.captureScreenshot', { format: 'png', clip: { x: Math.max(0, l - 70), y: y - 45, width: 250, height: b - y + 90, scale: 4 } })).data); }
   }
   // "Whole table" folds the lane (94a653ce): fold, foldlift, folddmg, foldblow.
-  if (['fold', 'foldlift', 'folddmg', 'foldblow'].some(want)) {
+  if (['fold', 'foldglance', 'foldlift', 'folddmg', 'foldblow'].some(want)) {
     const FOLD = `(()=>{const n=(x)=>Math.round(x*10)/10,q=(s)=>document.querySelector('[data-testid="'+s+'"]'),o=(e)=>{let v=1;for(let x=e;x&&x!==document.body;x=x.parentElement)v*=+getComputedStyle(x).opacity;return Math.round(v*100)/100},R=(e)=>{const r=e.getBoundingClientRect();return[r.x,r.y,r.width,r.height].map(n)},nm=(i)=>__tp.view.defs[__tp.view.cards[i]?.defId]?.name??i,l=__look();
       const own=__tp.view.players[0].zones.battlefield.map((i)=>[i,__tp.elementOf(i)]).filter((x)=>x[1]).map(([i,e])=>({i,n:nm(i),r:R(e),o:o(e)}));window.__own??=own;const was=new Map(window.__own.map((c)=>[c.i,c]));
       const moved=own.filter((c)=>was.has(c.i)&&c.r.some((v,k)=>Math.abs(v-was.get(c.i).r[k])>.2)).map((c)=>c.n+' '+was.get(c.i).r+' > '+c.r),faded=own.filter((c)=>was.has(c.i)&&c.o!==was.get(c.i).o).map((c)=>c.n+' '+c.o),came=own.filter((c)=>!was.has(c.i)).map((c)=>c.n+' '+c.o),went=window.__own.filter((c)=>!own.some((x)=>x.i===c.i)).map((c)=>c.n);
@@ -289,6 +289,9 @@ export async function lane({ size, width, height, open, ev, send, say, press, bu
       await crop('fold-theirs', [0, y - 230, width, 270]); await crop('fold-his', [0, x.line - 10, width, 170]); await words('folded'); await measure('folded');
       await steps('unfold', link); await words('unfolded');
       const at = await ev(`(()=>{const r=document.querySelector('[data-testid="whole-table"]').getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2}})()`); await finger(at.x, at.y); await sleep(1200); say('  by a finger: lane', (await ev(FOLD)).lane); await finger(at.x, at.y); await sleep(1200); say('  again: lane', (await ev(FOLD)).lane);
+    }
+    if (want('foldglance')) {
+      await scene5(); await fold(); for (const n of [2, 3, 1]) { const at = await ev(`(()=>{const r=document.querySelector('[data-testid="glance-${n}"]')?.getBoundingClientRect();return r&&r.width?{x:r.x+r.width/2,y:r.y+r.height-8}:null})()`); if (!at) { say('no small board', n); continue; } await finger(at.x, at.y); await sleep(1500); const x = await ev(FOLD); say(`SMALL BOARD of ${n} tapped: name ${await ev(`document.querySelector('[data-testid="their-name"]')?.innerText`)}`, JSON.stringify({ lane: x.lane, moved: x.moved.length, edges: x.edges })); keep(`foldglance-${n}`, await grab()); await crop(`foldglance-${n}`, [0, 100, width, x.upper - 90]); if (x.lane > 40) await fold(); }
     }
     if (want('foldlift')) {
       const spot = (what) => ev(`(()=>{const l=__tp.find(0,${JSON.stringify(what)});const i=l.find((i)=>__tp.rectOf(i)?.free)??l[0];return __tp.rectOf(i)})()`);
