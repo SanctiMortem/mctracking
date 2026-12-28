@@ -92,6 +92,10 @@ theGames(listed.length, Number(opt('two', '20')), Number(opt('four', '10')), Num
   const views = decks.map((_, s) => (gate.welcome(s) as Extract<ServerMessage, { t: 'welcome' }>).view);
   const players = decks.map((_, i) => new AiPlayer(i, catalog.behaviourOf, { rng: rngOf(g.seed * 31 + i) }));
   let n = 0;
+  /** The table before the last step and after each of its events. */
+  let step: TableState[] = [];
+  /** Done by hand, waiting for somebody's answer. */
+  let owed: { what: string; done: () => boolean } | null = null;
   /** By hand: its own dice. */
   const hand = rngOf(g.seed * 7 + 3);
   const at = () => `${key} step ${n}, turn ${engine.state.turn} ${engine.state.step ?? engine.state.phase}`;
@@ -112,6 +116,7 @@ theGames(listed.length, Number(opt('two', '20')), Number(opt('four', '10')), Num
     if (m.t === 'reject') { total.refused++; return m.reason; }
     n++;
     const tables = [before, ...entries.map(((t) => (e: (typeof entries)[number]) => (t = apply(t, e.event)))(before))] as TableState[];
+    step = tables;
     for (const v of views.keys()) {
       const u = messages.get(v);
       if (u?.t === 'update') views[v] = applyPatch(views[v], JSON.parse(JSON.stringify(u.patch)));
@@ -160,6 +165,7 @@ theGames(listed.length, Number(opt('two', '20')), Number(opt('four', '10')), Num
   for (; n < 4000 && engine.state.turn <= TURNS && engine.state.players.filter((p) => !p.lost).length > 1;) {
     const t = engine.state;
     if (t.phase === 'playing' && !t.rules) { const why = send(0, { kind: 'rules', action: { kind: 'start', flow: 'auto' } }); if (why) { said('no start', `${at()}: ${why}`); break; } continue; }
+    if (owed && snapshotOf(t)?.pending?.kind !== 'replay') { if (!owed.done()) said("by hand on another's card", `${at()}: ${owed.what}: answered, and not done`); owed = null; }
     const seat = waitingOn(t);
     if (seat === null || snapshotOf(t)?.stuck) { said('stopped', `${at()}`); break; }
     const view = views[seat], s = snapshotOf(view);
@@ -178,8 +184,12 @@ theGames(listed.length, Number(opt('two', '20')), Number(opt('four', '10')), Num
         const owner = real && engine.state.cards[real].owner;
         const why = send(who, { kind: 'rules', action: { kind: 'by_hand', seat: who, ...(h.events ? { events: h.events } : {}), ...(h.edit ? { edit: h.edit } : {}) } });
         total.byHand++; meet(`by hand: ${h.what}`);
-        // (Something that leaves play for good, a token say, was still there to be done something to.)
-        if (why || !real || owner === who || (engine.state.cards[real] && !h.ok(engine.state, real))) said("by hand on another's card", `${at()}, seat ${who}: ${h.what} ${real}: ${why ?? 'it is not that card that changed'}`);
+        // (On the way through the step: a land put into the graveyard may be brought back by its own trigger at once.)
+        const done = (real: string) => step.some((t, k) => k > 0 && (!t.cards[real] || h.ok(t, real)));
+        // (A commander's owner is asked first whether it goes to the command zone, 903.9a: the move waits for the answer.)
+        const held = snapshotOf(engine.state)?.pending as { kind?: string; action?: { kind?: string } } | undefined;
+        if (!why && real && owner !== who && held?.kind === 'replay' && held.action?.kind === 'by_hand') { owed = { what: h.what, done: () => done(real) }; meet('by hand: asked first'); }
+        else if (why || !real || owner === who || !done(real)) said("by hand on another's card", `${at()}, seat ${who}: ${h.what} ${real}: ${why ?? 'it is not that card that changed'}`);
         continue;
       }
     }
