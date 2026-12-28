@@ -82,6 +82,9 @@ export function deckPictures(cards: { name: string; small: string | null }[]): s
 /** The small size of a Scryfall picture (as services/tableDeck.ts writes it on the server). */
 export const smallOf = (normal: string | null) => normal?.replace('/normal/', '/small/') ?? null;
 
+/** Its large size (672 x 936 against 488 x 680), for a card read nearly full screen. Never asked for ahead. */
+export const largeOf = (normal: string | null) => (normal?.includes('/normal/') ? normal.replace('/normal/', '/large/') : null);
+
 /** Asks for the table's public pictures and this player's own deck ahead of time, a few at a time, while the app is open and nothing on the screen waits. */
 export function usePicturesAhead(state: TableState, own?: string[]) {
   const open = useMemo(() => publicPictures(state), [state]);

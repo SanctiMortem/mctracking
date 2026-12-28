@@ -2087,6 +2087,7 @@
       "tax": "tax +{{n}}",
       "pt": "Power / toughness",
       "keywords": "Keywords and counters",
+      "read": "Read {{name}}",
       "previous": "Previous card",
       "next": "Next card",
       "putHand": "Put onto the battlefield",

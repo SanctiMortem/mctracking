@@ -2087,6 +2087,7 @@
       "tax": "impuesto +{{n}}",
       "pt": "Fuerza / resistencia",
       "keywords": "Habilidades y contadores",
+      "read": "Leer {{name}}",
       "previous": "Carta anterior",
       "next": "Carta siguiente",
       "putHand": "Poner en el campo de batalla",
