@@ -4,6 +4,7 @@
  */
 type Handlers = Record<string, (e?: unknown, ok?: boolean) => void> & { kind: string; used: Record<string, unknown> };
 const mockGestures: Handlers[] = [];
+import { drawn } from '../../helpers/renders';
 jest.mock('react-native-gesture-handler', () => {
   const make = (kind: string) => {
     const h = { kind, used: {} } as unknown as Handlers;
@@ -53,6 +54,22 @@ describe('the line under a finger', () => {
     return { onHold, onAuto, pan: mockGestures.find((g) => g.kind === 'Pan')!, tap: mockGestures.find((g) => g.kind === 'Tap')! };
   };
   const drag = (pan: Handlers, by: { translationX: number; translationY: number }, ok = true) => { pan.onBegin({ absoluteX: 200, absoluteY: 300 }); pan.onStart(); pan.onUpdate({ absoluteX: 200 + by.translationX, absoluteY: 300 + by.translationY, translationX: 0, translationY: 0 }); if (ok) pan.onEnd({}, true); pan.onFinalize({}, ok); };
+
+  it('a card selected draws the panes again, not the handle', () => {
+    const cams = { theirs: camera(), mine: camera() }, nop = () => {};
+    let lock!: BoardLock;
+    function Phone({ n }: { n: number }) {
+      lock = useBoardLock(true, false);
+      return <SplitPanes axis="y" size={{ width: 600, height: 500 }} share={0.5} onHold={nop} onAuto={nop} cameras={cams} theirs={null} mine={<Text>{n}</Text>} locked={false} fixed={null} lock={lock} />;
+    }
+    const { rerender } = render(<Phone n={1} />);
+    const again = drawn(() => rerender(<Phone n={2} />));
+    if (process.env.SHOW) process.stdout.write(`panes again: ${again.total} ${JSON.stringify(again.by)}\n`);
+    expect([again.of('SplitPanes'), again.of('Handle'), again.of('Feather')]).toEqual([1, 0, 0]);
+    // The padlock turned: the handle, and nothing beside it.
+    const turned = drawn(() => act(() => lock.turn()));
+    expect([turned.of('Phone'), turned.of('SplitPanes'), turned.of('Handle')]).toEqual([0, 0, 1]);
+  });
 
   it('the padlock: a tap opens and locks the board and only the handle is drawn; held by a combat it says so, for a moment', () => {
     jest.useFakeTimers();
