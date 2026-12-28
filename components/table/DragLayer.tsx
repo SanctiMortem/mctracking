@@ -37,6 +37,7 @@ import { clampScroll, HAND_DOWN_PX, HAND_SLOP_PX, handStart, HOLD_MOVE_PX, MOVE_
 import { useMark } from './outside';
 import { noteCardTouch } from './touchWatch';
 import { Z } from './layers';
+import { useTableColors } from './Sheet';
 
 export type DropZone = 'battlefield' | 'hand' | 'library' | 'graveyard' | 'exile' | 'command';
 
@@ -55,13 +56,20 @@ export interface Drop {
   y: number;
   /** The zone's rectangle in window coordinates. */
   rect: Rect | null;
+  /**
+   * Not a card being moved: a line drawn from it (attack with it, block with it; the board is held then, boardLock.ts).
+   * Where it ends is for the table to read; the card stays where it is.
+   */
+  aim?: boolean;
 }
 
 interface DragContextValue {
   dragX: SharedValue<number>;
   dragY: SharedValue<number>;
   draggingId: SharedValue<string>;
-  begin: (iid: string, width: number) => void;
+  /** What is under way is a line drawn from a card (an aim), not a card on the move: nothing that waits for a dropped card should open. */
+  aimingLine: SharedValue<boolean>;
+  begin: (iid: string, width: number, aim?: { x: number; y: number }) => void;
   end: (iid: string, x: number, y: number) => void;
   cancel: () => void;
   registerZone: (zone: DropZone, view: View | null) => void;
@@ -91,9 +99,11 @@ interface ProviderProps {
 }
 
 export function DragProvider({ children, lookup, onDrop }: ProviderProps) {
+  const thread = useTableColors().accent;
   const dragX = useSharedValue(0);
   const dragY = useSharedValue(0);
   const draggingId = useSharedValue('');
+  const aimingLine = useSharedValue(false);
   const originX = useSharedValue(0);
   const originY = useSharedValue(0);
   const rootRef = useRef<View>(null);
@@ -104,7 +114,9 @@ export function DragProvider({ children, lookup, onDrop }: ProviderProps) {
   const onDropRef = useRef(onDrop);
   onDropRef.current = onDrop;
 
-  const [ghost, setGhost] = useState<{ iid: string; width: number } | null>(null);
+  const [ghost, setGhost] = useState<{ iid: string; width: number; aim?: { x: number; y: number } } | null>(null);
+  // (What is being dragged, for the drop: a card, or a line drawn from one.)
+  const aiming = useRef(false);
 
   const measureZone = useCallback((zone: DropZone) => {
     const view = zones.current.get(zone);
@@ -133,9 +145,10 @@ export function DragProvider({ children, lookup, onDrop }: ProviderProps) {
   );
 
   const begin = useCallback(
-    (iid: string, width: number) => {
+    (iid: string, width: number, aim?: { x: number; y: number }) => {
       measureAll();
-      setGhost({ iid, width });
+      aiming.current = !!aim;
+      setGhost({ iid, width, ...(aim ? { aim } : {}) });
     },
     [measureAll],
   );
@@ -157,7 +170,7 @@ export function DragProvider({ children, lookup, onDrop }: ProviderProps) {
           break;
         }
       }
-      onDropRef.current({ iid, zone, x, y, rect: zone ? rects.current.get(zone) ?? null : null });
+      onDropRef.current({ iid, zone, x, y, rect: zone ? rects.current.get(zone) ?? null : null, ...(aiming.current ? { aim: true } : {}) });
     },
     [draggingId],
   );
@@ -165,8 +178,8 @@ export function DragProvider({ children, lookup, onDrop }: ProviderProps) {
   const rectOf = useCallback((zone: DropZone) => rects.current.get(zone) ?? null, []);
 
   const value = useMemo<DragContextValue>(
-    () => ({ dragX, dragY, draggingId, begin, end, cancel, registerZone, measureZone, rectOf }),
-    [dragX, dragY, draggingId, begin, end, cancel, registerZone, measureZone, rectOf],
+    () => ({ dragX, dragY, draggingId, aimingLine, begin, end, cancel, registerZone, measureZone, rectOf }),
+    [dragX, dragY, draggingId, aimingLine, begin, end, cancel, registerZone, measureZone, rectOf],
   );
 
   const ghostWidth = ghost ? Math.max(ghost.width, 64) : 0;
@@ -179,16 +192,37 @@ export function DragProvider({ children, lookup, onDrop }: ProviderProps) {
   }));
 
   const ghostData = ghost ? lookupRef.current(ghost.iid) : null;
+  // The line of an aim: one thin view from where the finger came down to where it is, turned and stretched (transform
+  // only, on the UI thread), and a small point under the finger.
+  const fromX = ghost?.aim?.x ?? 0;
+  const fromY = ghost?.aim?.y ?? 0;
+  const threadStyle = useAnimatedStyle(() => {
+    const dx = dragX.value - fromX;
+    const dy = dragY.value - fromY;
+    return {
+      opacity: draggingId.value ? 0.9 : 0,
+      transform: [{ translateX: fromX - originX.value + dx / 2 - 0.5 }, { translateY: fromY - originY.value + dy / 2 - 0.75 }, { rotate: `${Math.atan2(dy, dx)}rad` }, { scaleX: Math.max(1, Math.sqrt(dx * dx + dy * dy)) }],
+    };
+  }, [fromX, fromY]);
+  const tipStyle = useAnimatedStyle(() => ({ opacity: draggingId.value ? 1 : 0, transform: [{ translateX: dragX.value - originX.value - 4 }, { translateY: dragY.value - originY.value - 4 }] }));
 
   return (
     <DragContext.Provider value={value}>
       <View ref={rootRef} style={styles.root} onLayout={measureAll}>
-        <DraggedCard.Provider value={ghost?.iid ?? null}>{children}</DraggedCard.Provider>
-        <Animated.View pointerEvents="none" style={[styles.ghost, ghostStyle]}>
-          {ghost && ghostData ? (
-            <BoardCard def={ghostData.def} card={ghostData.card} width={ghostWidth} peek />
-          ) : null}
-        </Animated.View>
+        {/* (A line drawn from a card is no card on the move: the piles to drop one on stay away.) */}
+        <DraggedCard.Provider value={ghost && !ghost.aim ? ghost.iid : null}>{children}</DraggedCard.Provider>
+        {ghost?.aim ? (
+          <>
+            <Animated.View pointerEvents="none" testID="aim-thread" style={[styles.thread, { backgroundColor: thread }, threadStyle]} />
+            <Animated.View pointerEvents="none" style={[styles.tip, { backgroundColor: thread }, tipStyle]} />
+          </>
+        ) : (
+          <Animated.View pointerEvents="none" style={[styles.ghost, ghostStyle]}>
+            {ghost && ghostData ? (
+              <BoardCard def={ghostData.def} card={ghostData.card} width={ghostWidth} peek />
+            ) : null}
+          </Animated.View>
+        )}
       </View>
     </DragContext.Provider>
   );
@@ -201,6 +235,8 @@ interface DraggableProps {
   onTap?: (iid: string) => void;
   onLongPress?: (iid: string) => void;
   draggable?: boolean;
+  /** The card can't be moved now, but a line may be drawn from it (to attack with it, to block with it): a drag aims. */
+  aim?: boolean;
   /**
    * The open hand: this card's gesture also scrolls the hand (handStart decides scroll or drag, once).
    * There is no scroll view to compete with the drag.
@@ -228,9 +264,10 @@ export const DraggableCard = memo(function DraggableCard({
   onTap,
   onLongPress,
   draggable = true,
+  aim = false,
   handScroll,
 }: DraggableProps) {
-  const { dragX, dragY, draggingId, begin, end, cancel } = useDrag();
+  const { dragX, dragY, draggingId, aimingLine, begin, end, cancel } = useDrag();
   const onCard = useMark('card');
   // On the table, touching a card is about the card, not moving the table.
   const cameraGestures = useCameraGestures();
@@ -261,7 +298,7 @@ export const DraggableCard = memo(function DraggableCard({
       .maxDuration(400)
       // A finger that travelled is a swipe or a drag, never a tap. A card that can't be dragged has no drag to
       // mistake it for: there a slipped tap is still a tap.
-      .maxDistance(draggable || handScroll ? 12 : SLIP_PX)
+      .maxDistance(draggable || aim || handScroll ? 12 : SLIP_PX)
       .onTouchesDown((e, m) => {
         if (e.numberOfTouches > 1 || otherFingers() > 1) m.fail();
       })
@@ -287,7 +324,7 @@ export const DraggableCard = memo(function DraggableCard({
     // redraw of the card does it in our version, 2.30.1; gesture-handler #4520, #2885) every button in the app
     // stops answering while drags still work (Gabo, 2026-12-24: "can't tap on Cast, or on hide hand").
     const scroller = handScroll ?? null;
-    const pan = Gesture.Pan().enabled(draggable || !!scroller);
+    const pan = Gesture.Pan().enabled(draggable || aim || !!scroller);
     if (scroller) pan.activeOffsetX([-HAND_SLOP_PX, HAND_SLOP_PX]).activeOffsetY(-HAND_SLOP_PX).failOffsetY(HAND_DOWN_PX);
     else pan.minDistance(MOVE_PX);
     pan
@@ -346,8 +383,10 @@ export const DraggableCard = memo(function DraggableCard({
         mode.value = MODE_DRAG;
         dragX.value = e.absoluteX;
         dragY.value = e.absoluteY;
+        aimingLine.value = aim && !draggable;
         draggingId.value = iid;
-        runOnJS(begin)(iid, width);
+        if (aim && !draggable) runOnJS(begin)(iid, width, { x: downX.value, y: downY.value });
+        else runOnJS(begin)(iid, width);
       })
       .onUpdate((e) => {
         if (mode.value === MODE_SCROLL && scroller) {
@@ -376,9 +415,10 @@ export const DraggableCard = memo(function DraggableCard({
     // The hand's own track waits for the card: a swipe that starts on a card is the card's to decide.
     if (scroller?.track) pan.blocksExternalGesture(scroller.track);
     return Gesture.Race(pan, Gesture.Exclusive(long, tap));
-  }, [iid, width, draggable, handScroll, onTap, onLongPress, dragX, dragY, draggingId, begin, end, cancel, cameraGestures, downX, downY, downAt, cut, tableFingers, mode, movedAt, scrollFrom]);
+  }, [iid, width, draggable, aim, handScroll, onTap, onLongPress, dragX, dragY, draggingId, aimingLine, begin, end, cancel, cameraGestures, downX, downY, downAt, cut, tableFingers, mode, movedAt, scrollFrom]);
 
-  const style = useAnimatedStyle(() => ({ opacity: draggingId.value === iid ? 0.3 : 1 }));
+  // (A card being moved fades where it lay; one a line is drawn from stays as it is.)
+  const style = useAnimatedStyle(() => ({ opacity: draggingId.value === iid && !(aim && !draggable) ? 0.3 : 1 }), [iid, aim, draggable]);
 
   return (
     <GestureDetector gesture={gesture}>
@@ -390,4 +430,6 @@ export const DraggableCard = memo(function DraggableCard({
 const styles = StyleSheet.create({
   root: { flex: 1 },
   ghost: { position: 'absolute', left: 0, top: 0, zIndex: Z.ghost },
+  thread: { position: 'absolute', left: 0, top: 0, width: 1, height: 1.5, zIndex: Z.ghost },
+  tip: { position: 'absolute', left: 0, top: 0, width: 8, height: 8, borderRadius: 4, zIndex: Z.ghost },
 });

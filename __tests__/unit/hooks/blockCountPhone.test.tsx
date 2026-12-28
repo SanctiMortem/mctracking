@@ -53,6 +53,17 @@ it('a block the rules refuse is said in a word', () => {
   expect(blockWhyNot(g.t, g.snap.overlay, g.behaviourOf, one(g, 'Oak'), one(g, 'Ash', 1))).toBeNull();
 });
 
+it('a line drawn from your creature to an attacker blocks it; to one it cannot block, the word says why', () => {
+  const g = attacked(['Ash', 'Bird']);
+  const build = () => ({ snap: g.snap, catalog: { behaviourOf: g.behaviourOf }, promptHidden: false, showPrompt: () => {}, act: (a: Parameters<LiveTable['act']>[0]) => { g.act(a); return true; } }) as unknown as RulesControls;
+  const h = renderHook(({ state, r }: { state: LiveTable['t']; r: RulesControls }) => useCombatPick(state, r, { current: true }), { initialProps: { state: g.t, r: build() } });
+  act(() => { h.result.current.aimAt(one(g, 'Elm'), { card: one(g, 'Ash', 1) }); });
+  expect([...h.result.current.pairs]).toEqual([[one(g, 'Elm'), [one(g, 'Ash', 1)]]]);
+  act(() => { h.result.current.aimAt(one(g, 'Oak'), { card: one(g, 'Bird', 1) }); });
+  expect(h.result.current.why).toBe('Flying');
+  expect(h.result.current.pairs.size).toBe(1);
+});
+
 it('on the phone: the bar keeps the count, a tap on the flyer says "Flying", menace shows before confirm', () => {
   const g = attacked(['Sneak', 'Bird']);
   const build = () => ({ snap: g.snap, catalog: { behaviourOf: g.behaviourOf }, promptHidden: false, showPrompt: () => {}, act: (a: Parameters<LiveTable['act']>[0]) => { g.act(a); return true; } }) as unknown as RulesControls;
