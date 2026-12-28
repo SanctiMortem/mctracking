@@ -287,7 +287,7 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
         } else {
           return {
             step, seat, newTurn, tableEvents: [], overlayEvents: [], manual, gameEvents: [], problems: [], warnings: [],
-            question: { kind: 'choose_objects', seat, among: hand, min: extra, max: extra, text: `${table.players[seat].name}: discard ${extra} — your maximum hand size is ${limit.max}${limit.why.length ? ` (${limit.why.join(', ')})` : ''} (514.1)`, ask: askKey(limit.why.length ? 'handSizeWhy' : 'handSize', { name: extra, max: limit.max ?? 0, ...(limit.why.length ? { why: limit.why.join(', ') } : {}) }) },
+            question: { kind: 'choose_objects', gives: 'discard', seat, among: hand, min: extra, max: extra, text: `${table.players[seat].name}: discard ${extra} — your maximum hand size is ${limit.max}${limit.why.length ? ` (${limit.why.join(', ')})` : ''} (514.1)`, ask: askKey(limit.why.length ? 'handSizeWhy' : 'handSize', { name: extra, max: limit.max ?? 0, ...(limit.why.length ? { why: limit.why.join(', ') } : {}) }) },
           };
         }
       }

@@ -546,7 +546,7 @@ function devourEvents(
       return !!o && o.controller === me.controller && new RegExp(`\\b${quality}\\b`, 'i').test(o.typeLine);
     });
     if (!among.length) continue;
-    const a = ctx.choose({ kind: 'choose_objects', seat: me.controller, among, min: 0, max: among.length, none: 'Sacrifice nothing', text: `${table.players[me.controller]?.name}: devour ${param} — as ${name} enters, sacrifice which ${quality}s? It enters with ${n} +1/+1 counter${n === 1 ? '' : 's'} for each (702.82a)`, ask: askKey('devour', { x: param, card: name, n, kind: kindOf(quality, true) }) });
+    const a = ctx.choose({ kind: 'choose_objects', seat: me.controller, among, min: 0, max: among.length, gives: 'sacrifice', none: 'Sacrifice nothing', text: `${table.players[me.controller]?.name}: devour ${param} — as ${name} enters, sacrifice which ${quality}s? It enters with ${n} +1/+1 counter${n === 1 ? '' : 's'} for each (702.82a)`, ask: askKey('devour', { x: param, card: name, n, kind: kindOf(quality, true) }) });
     const picks = [...new Set((Array.isArray(a) ? (a as string[]) : []).filter((x) => among.includes(x)))];
     if (!picks.length) continue;
     for (const x of picks) { gone.add(x); out.push({ type: 'move', seat: table.cards[x].owner, iids: [x], to: 'graveyard', sacrifice: true }); }

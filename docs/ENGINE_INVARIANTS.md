@@ -75,6 +75,7 @@ For rounds 1 to 4 the last column is by reasoning. For round 5 it is measured: t
 | **an order that matters is asked** | Triggers stacked without asking come out the same either way round | 603.3b | R1-003, 038, 075, 191, R2-140, 193, R3-176, R4-194 |
 | **the layout doesn't choose** | The battlefield laid out the other way round gives the same result | 608.2d, 616.1, 101.4 | R1-035, R4-204 in part |
 | **a question means what it says** | Every answer offered is accepted, limits can be met, no two choices read alike, a yes changes something, what was drawn, milled or revealed is shown with it | 608.2c-d, 601.2c, 121.2 | R1-079, 130, 137, 158, R3-165, 198; R5-057, 059, 079, 081, 212 |
+| **done by hand is the answer** | While a question is open, moving or tapping by hand what choosing it would move leaves the table the answer leaves; a card moved elsewhere is offered no longer | 701.9a, 701.21a, 118.3 | 241 cases on the seam scenes before `rules/engine/handAnswer.ts`, none since |
 | **taken back is as it was** | Dropping a cast or activation half way puts everything back | 601.2, 602.2, 734.1 | R2-171 |
 | **the question says what follows** | A question whose answer later instructions speak of ("it", "that many", "if you do") says what they do | 608.2c-d | none (the sweep of words) |
 | **what lasts is said** | What a resolution leaves behind has a line, with its object, player or source, and "your next turn" is said as somebody's | 611.2a, 603.7a | none (the sweep of words) |

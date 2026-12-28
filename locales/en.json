@@ -3220,6 +3220,8 @@
       "noSacrifice": "you have nothing to sacrifice for it",
       "sacrificeOne": "choose at least one to sacrifice",
       "sacrificeAsked": "you are asked to sacrifice {{n}}, not {{m}}: nothing was moved",
+      "discardAsked": "you are asked to discard {{n}}, not {{m}}: nothing was moved",
+      "chooseAsked": "you are asked to choose {{n}}, not {{m}}: nothing was moved",
       "noDiscard": "not enough cards to discard",
       "noExile": "not enough to exile for it",
       "noCounters": "nothing has {{n}} {{what}}counters to remove",

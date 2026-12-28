@@ -452,13 +452,15 @@ export function triggerItems(
 
 // ─── Questions ────────────────────────────────────────────────────────────────
 
+/** What a question says of the cards chosen, from its verb ("sacrifice", "discard a card"). */
+export const givesUp = (verb: string): { gives?: 'sacrifice' | 'discard' } => { const m = /^(sacrifice|discard)\b/.exec(verb); return m ? { gives: m[1] as 'sacrifice' | 'discard' } : {}; };
 /** A question for a player. `text` is what everything reads; the data beside it is for a phone in another language (rules/stack/ask.ts). */
 export type Question = QuestionKind & AskData;
 type QuestionKind =
   | { kind: 'may'; seat: SeatId; text: string }
   /** `mana`: part of the cost is mana, really paid (118.12, 608.2g): the answer says which sources to tap (see `Answer`). `buys`: what paying (or not paying) does, for the phone's words. */
   | { kind: 'pay'; seat: SeatId; costs: string; text: string; mana?: ManaAsk; buys?: PayBuys; tax?: TaxAsk }
-  | { kind: 'choose_objects'; seat: SeatId; among: string[]; min: number; max: number; text: string; /** The words for choosing none ("No blocks"). */ none?: string; /** Shown greyed out with why they can't be chosen (blockers that can't block). */ left?: Record<string, string>; /** Picked already when the question opens (creatures that must attack or block, 508.1d / 509.1c); the player may still change it. */ preset?: string[]; /** Why some of them are required ("attacks each combat if able (Kardur)"): marked on each. */ forced?: Record<string, string>; /** Cards from the asker's hand to reveal: every player sees the one picked (701.20). */ reveal?: boolean; total?: ChoiceTotal; distinct?: ChoiceDistinct; /** What is chosen is kept and the rest is lost ("…, then sacrifices the rest"). */ keep?: true; /** What is chosen is sacrificed: one of them moved to the graveyard by hand meanwhile is the answer (rules/engine/live.ts handAnswer). */ gives?: 'sacrifice'; /** They are done in the order picked (spells cast one after another, 608.2g): the answer keeps it, the phone numbers them. */ inOrder?: true; /** A choice that keeps to its limits, when the first ones may not (targets that share a creature type). */ plain?: string[]; /** None of them or `max` of them, nothing between (conspire taps two creatures, 702.78a). */ allOrNone?: true; /** Targets chosen before the spell or ability is on the stack (601.2c): the effect they are for. */ aim?: { effect: Effect; slot: string } }
+  | { kind: 'choose_objects'; seat: SeatId; among: string[]; min: number; max: number; text: string; /** The words for choosing none ("No blocks"). */ none?: string; /** Shown greyed out with why they can't be chosen (blockers that can't block). */ left?: Record<string, string>; /** Picked already when the question opens (creatures that must attack or block, 508.1d / 509.1c); the player may still change it. */ preset?: string[]; /** Why some of them are required ("attacks each combat if able (Kardur)"): marked on each. */ forced?: Record<string, string>; /** Cards from the asker's hand to reveal: every player sees the one picked (701.20). */ reveal?: boolean; total?: ChoiceTotal; distinct?: ChoiceDistinct; /** What is chosen is kept and the rest is lost ("…, then sacrifices the rest"). */ keep?: true; /** What is chosen is sacrificed or discarded: one of them moved to the graveyard by hand meanwhile is the answer, wherever it ends up (rules/engine/handAnswer.ts). */ gives?: 'sacrifice' | 'discard'; /** They are done in the order picked (spells cast one after another, 608.2g): the answer keeps it, the phone numbers them. */ inOrder?: true; /** A choice that keeps to its limits, when the first ones may not (targets that share a creature type). */ plain?: string[]; /** None of them or `max` of them, nothing between (conspire taps two creatures, 702.78a). */ allOrNone?: true; /** Targets chosen before the spell or ability is on the stack (601.2c): the effect they are for. */ aim?: { effect: Effect; slot: string } }
   /** Scry / surveil: the top cards; answer which stay on top (in order) and which go away. */
   | { kind: 'order_library'; seat: SeatId; cards: string[]; away: 'bottom' | 'graveyard'; text: string }
   | { kind: 'choose_option'; seat: SeatId; options: string[]; text: string; /** The objects each option stands for (piles, 700.3). */ piles?: string[][]; /** Card names (201.4): any other may be typed, answered as [name]. */ names?: true }
@@ -2432,7 +2434,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       const least = Math.min(spec.min ?? 1, n);
       if (those.length <= least) return those;
       if (n === 1 && least === 1 && those.length <= 1) return those;
-      const a = ask({ kind: 'choose_objects', seat: chooser, among: those, min: Math.min(least, those.length), max: Math.min(n, those.length), ...(verb === 'sacrifice' ? { gives: 'sacrifice' as const } : {}), text: `${seatName(chooser)}: ${srcName} — ${verbWith(verb, n === 1 ? 'which of them' : `${least === 0 ? 'up to ' : ''}${n} of them${filtered ? ` (${specWords({ ...filter, quantifier: 'a' } as ObjectSpec, true)})` : ''}`)}?`, ask: filtered ? undefined : verbAsk(verb, effectNow, { quantifier: 'one_of_those', count: n, min: least }, verbWith(verb, n === 1 ? 'which of them' : `${least === 0 ? 'up to ' : ''}${n} of them`), 'may', srcName) });
+      const a = ask({ kind: 'choose_objects', seat: chooser, among: those, min: Math.min(least, those.length), max: Math.min(n, those.length), ...givesUp(verb), text: `${seatName(chooser)}: ${srcName} — ${verbWith(verb, n === 1 ? 'which of them' : `${least === 0 ? 'up to ' : ''}${n} of them${filtered ? ` (${specWords({ ...filter, quantifier: 'a' } as ObjectSpec, true)})` : ''}`)}?`, ask: filtered ? undefined : verbAsk(verb, effectNow, { quantifier: 'one_of_those', count: n, min: least }, verbWith(verb, n === 1 ? 'which of them' : `${least === 0 ? 'up to ' : ''}${n} of them`), 'may', srcName) });
       if (a === undefined) return null;
       // The later "one of them" effects still mean the same set (the first pick doesn't narrow it).
       const picked = (a as string[]).filter((x) => those.includes(x)).slice(0, n);
@@ -2503,7 +2505,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       // ("Any number of" is the same words for one that fits as for five.)
       const several = n > 1 || spec.quantifier === 'any_number';
       const wanted = spec.oneOfEach && spec.anyTypes ? spec.anyTypes.map((t) => specWords({ ...plainSpec, anyTypes: undefined, oneOfEach: undefined, types: [t] })).map((w, k, all) => (k < all.length - 1 ? w.replace(/ from your hand$/, '') : w)).join(' and/or ') : `${one ? (loose ? `up to one ${specWords(plainSpec).replace(/^an? /, '').replace(/^another /, 'other ')}` : specWords(plainSpec)) : `${spec.quantifier === 'any_number' ? 'any number of' : `${loose ? 'up to ' : ''}${n}`} ${specWords(plainSpec, true)}`}${total ? ` with ${totalWords(total)}` : ''}`;
-      const a = ask({ kind: 'choose_objects', seat: chooser, among, min, max: n, ...(total ? { total } : {}), ...(verb === 'sacrifice' ? { gives: 'sacrifice' as const } : {}), text: `${seatName(chooser)}: ${srcName} — ${verbWith(verb, wanted, several)}`.replace(/ {2,}/g, ' '), ask: spec.oneOfEach || total ? undefined : verbAsk(verb, effectNow, { ...plainSpec, quantifier: spec.quantifier === 'any_number' ? 'any_number' : loose ? 'up_to' : 'a', ...(several && spec.quantifier !== 'any_number' ? { count: n } : {}) }, verbWith(verb, wanted, several).replace(/ {2,}/g, ' '), 'do', srcName) });
+      const a = ask({ kind: 'choose_objects', seat: chooser, among, min, max: n, ...(total ? { total } : {}), ...givesUp(verb), text: `${seatName(chooser)}: ${srcName} — ${verbWith(verb, wanted, several)}`.replace(/ {2,}/g, ' '), ask: spec.oneOfEach || total ? undefined : verbAsk(verb, effectNow, { ...plainSpec, quantifier: spec.quantifier === 'any_number' ? 'any_number' : loose ? 'up_to' : 'a', ...(several && spec.quantifier !== 'any_number' ? { count: n } : {}) }, verbWith(verb, wanted, several).replace(/ {2,}/g, ' '), 'do', srcName) });
       if (a === undefined) return null;
       const picked = (a as string[]).filter((x) => among.includes(x)).slice(0, n);
       // (Choosing none is always allowed: then it isn't done, 701.59a.)
@@ -3147,7 +3149,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       if (!w) { manual(`${seatName(seat)} pays for ${item.source.name}: ${costSentence([c], amount)}`); continue; }
       const words = costSentence([c], amount);
       if (w.among.length <= w.n) tellForced(seat, w.among);
-      const a = w.among.length <= w.n ? w.among : ask({ kind: 'choose_objects', seat, among: w.among, min: w.n, max: w.n, ...(c.kind === 'sacrifice' ? { gives: 'sacrifice' as const } : {}), text: `${seatName(seat)}: ${srcName} — ${words}`, ask: askKey('payCost', { cost: costsParam(words, [c], amount) }, { src: srcName }) });
+      const a = w.among.length <= w.n ? w.among : ask({ kind: 'choose_objects', seat, among: w.among, min: w.n, max: w.n, ...givesUp(c.kind), text: `${seatName(seat)}: ${srcName} — ${words}`, ask: askKey('payCost', { cost: costsParam(words, [c], amount) }, { src: srcName }) });
       if (a === undefined) { manual(`${seatName(seat)}: ${words}`); continue; }
       const picked = [...new Set((a as string[]).filter((x) => w.among.includes(x)))].slice(0, w.n);
       if (picked.length < Math.min(w.n, w.among.length)) throw new Error(`${item.source.name}: ${words}: choose ${w.n === 1 ? 'one' : w.n}`);
@@ -3763,7 +3765,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             discardedNow(gone);
             continue;
           }
-          const a = ask({ kind: 'choose_objects', seat, among: hand, min: n, max: n, text: `${seatName(seat)}: discard ${n === 1 ? 'a card' : `${n} cards`}`, ask: askKey(n === 1 ? 'discardCard' : 'discardCards', n === 1 ? undefined : { n }) });
+          const a = ask({ kind: 'choose_objects', seat, among: hand, min: n, max: n, gives: 'discard', text: `${seatName(seat)}: discard ${n === 1 ? 'a card' : `${n} cards`}`, ask: askKey(n === 1 ? 'discardCard' : 'discardCards', n === 1 ? undefined : { n }) });
           if (a === undefined) { manual(`${seatName(seat)} discards ${n}`); continue; }
           const picked = (a as string[]).filter((x) => hand.includes(x)).slice(0, n);
           moveEach(picked, 'graveyard');
