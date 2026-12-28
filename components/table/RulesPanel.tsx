@@ -16,7 +16,7 @@ import { Feather } from '@expo/vector-icons';
 
 import { faceDownLand, viewerName, shownDef } from '@/game/faceDown';
 import { memo, createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/contexts/ThemeContext';
@@ -37,6 +37,7 @@ import { ptOf, type PtEngine } from './pt';
 import { CostPips, manaName, Pip, PoolPips, SourcePips } from './ManaPips';
 import { likeHand } from './handOrder';
 import { manaAmountWords } from './manaAmount';
+import { emptyTap, KeyboardScroll, useOutsideTap } from './KeyboardRoom';
 import { ManaText } from './ManaText';
 import { offeredOf, oneMoreOf } from './pilePick';
 import { draftAmounts, draftKeyOf, drafts, setDraftAmounts } from './questionDraft';
@@ -213,12 +214,14 @@ export function TurnButtons({ state, rules, small = true, compact, stacked, sett
       );
   // A card is lifted from the hand (small is off): its Cast is the gold button, so this one steps back.
   const plain = !small && !stacked;
+  // In another player's combat the Pass says where it leads too ("to blocks", "deal damage"): the stop before blocks looked like the blocks.
+  const combatStop = !!snap.overlay.combat?.attackers.length && (state.step === 'declare_attackers' || state.step === 'declare_blockers');
   const bigButton = asking ? (
         <TurnButton big compact={compact} stacked={stacked} primary label={tw('bar.answer')} onPress={rules.reopenPrompt ?? (() => rules.showPrompt(true))} />
       ) : items ? (
         <TurnButton big compact={compact} stacked={stacked} primary called={called} label={theirs ? tw('bar.pass') : tw('bar.resolve')} a11y={oneByOne ? tw(theirs ? 'bar.passOneA11y' : 'bar.resolveOneA11y') : undefined} onPress={oneByOne ? passOne : pass} disabled={blocked} />
       ) : (
-        <TurnButton big compact={compact} stacked={stacked} primary={!plain} called={called} label={notMyTurn ? tw('bar.pass') : tw('bar.nextStep')} sub={notMyTurn ? undefined : nextStepSub(state.step)} onPress={pass} disabled={blocked || over} />
+        <TurnButton big compact={compact} stacked={stacked} primary={!plain} called={called} label={notMyTurn ? tw('bar.pass') : tw('bar.nextStep')} sub={notMyTurn && !combatStop ? undefined : nextStepSub(state.step)} onPress={pass} disabled={blocked || over} />
       );
   // With a lifted card's buttons in the bar there is no room for the setting too (UX-06: "N…").
   const setting = table && !plain && withSetting ? <PassSetting rules={rules} compact={compact} stacked={stacked} resting={!!passTurn?.on || (state.activeSeat === SEAT && snap.endingTurn === state.turn)} ending={state.activeSeat === SEAT && snap.endingTurn === state.turn} /> : null;
@@ -457,11 +460,16 @@ function Panel({ visible, title, subtitle, onClose, children, onShow, minimise }
   const { width: winW } = useWindowDimensions();
   const small = title.length > LONG_TITLE;
   const over = title.length > ((Math.min(winW, 640) - (minimise ? 120 : 80)) / 8.5) * TITLE_LINES * 0.85;
+  const beside = useOutsideTap(onClose);
+  // (The button under it, put there just after the sheet is drawn, doesn't draw the content again.)
+  const body = useMemo(() => (
+    <KeyboardScroll style={styles.scroller} contentContainerStyle={styles.body}>{over ? <ManaText style={styles.promptAboutText} testID="panel-title-whole">{title}</ManaText> : null}{children}</KeyboardScroll>
+  ), [styles, over, title, children]);
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} onShow={onShow} supportedOrientations={['portrait', 'landscape']}>
-      <View style={styles.wrap}>
-        <Pressable style={styles.scrim} onPress={onClose} accessibilityLabel={tw('common.close')} />
-        <View style={[styles.panel, { paddingBottom: insets.bottom + 12 }]}>
+      <KeyboardAvoidingView behavior="padding" style={styles.wrap} testID="keyboard-room">
+        <Pressable style={styles.scrim} onPress={beside} accessibilityLabel={tw('common.close')} />
+        <View style={[styles.panel, { paddingBottom: insets.bottom + 12 }]} {...emptyTap}>
           <View style={styles.header}>
             <View style={{ flex: 1 }}>
               <ManaText style={[styles.title, small && styles.titleSmall]} numberOfLines={over ? 2 : TITLE_LINES}>{title}</ManaText>
@@ -474,11 +482,11 @@ function Panel({ visible, title, subtitle, onClose, children, onShow, minimise }
             ) : <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={tw('common.close')} style={styles.closeBtn}><Text style={styles.close}>✕</Text></Pressable>}
           </View>
           <FooterSlot.Provider value={setFooter}>
-            <ScrollView style={styles.scroller} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">{over ? <ManaText style={styles.promptAboutText} testID="panel-title-whole">{title}</ManaText> : null}{children}</ScrollView>
+            {body}
           </FooterSlot.Provider>
           {footer ? <View style={styles.footer} testID="panel-footer">{footer}</View> : null}
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

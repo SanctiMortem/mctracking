@@ -67,7 +67,6 @@ import { combatMarks, combatOf, creatureTurnMarks, pileMarksOf, type CombatMark 
 import { CombatLane } from './CombatLane';
 import { DamageAskBar, DamageAskButtons } from './DamageAskBar';
 import { useDamageAsk } from './useDamageAsk';
-import { useLaneBeat } from './useLaneBeat';
 import { attackPlaces, laneGroups, laneHeight } from './laneModel';
 import { throughBy } from './blockCount';
 import { combatDamageOf } from '@/rules/engine/combat';
@@ -436,20 +435,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   }), [split, across, theirMat, myMat, state, handW, railW, glanceW?.width, maxCard, tokensGrouped, engineView]); // eslint-disable-line react-hooks/exhaustive-deps
   // The combat lane (CombatLane): on an upright table with another board on it, while attackers are chosen and for as
   // long as a combat is on the table. The gold line opens into it; the two boards share what is left.
-  // A combat that has just dealt its damage stays on the lane for a moment (useLaneBeat), as it stood with its blocks.
-  const beat = useLaneBeat(state, rules ?? null, laneOn);
-  const fighting = rules ? (beat.fight ? beat.fight.combat : combatOf(state)) : null;
-  // Any touch on the table ends the moment: it is never in the way of a tap (the touch itself goes on to what it hit).
-  const beatRef = useRef(beat);
-  beatRef.current = beat;
-  // (It closes a moment after the touch began, not under it: closing moves the boards, and a finger that pressed one
-  // card would lift over another. A tap is over within 400 ms.)
-  const endSoon = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const endBeat = useCallback(() => {
-    if (beatRef.current.fight && !endSoon.current) endSoon.current = setTimeout(() => { endSoon.current = null; beatRef.current.end(); }, 420);
-    return false;
-  }, []);
-  useEffect(() => () => { if (endSoon.current) clearTimeout(endSoon.current); }, []);
+  const fighting = rules ? combatOf(state) : null;
   laneOn.current = !!rules && split && !across;
   // (Hooks above read it from the drawing before: when it changes, draw once more so they see it.)
   const laneCan = laneOn.current;
@@ -651,11 +637,9 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
     if (laneKind !== 'fight' || !rules?.catalog) return null;
     // Choosing blockers: as picked so far (the pick's own count, one run of the damage plan per pick). Else as the table stands.
     if (blockPicking) return pick.count?.by ?? null;
-    // Held after the damage: what each attacker did deal to whom it attacked.
-    if (beat.fight) return beat.fight.through;
     const f = forecast(state, rules.snap.overlay, rules.catalog.behaviourOf);
     return f ? throughBy(f, rules.snap.overlay) : null;
-  }, [laneKind, blockPicking, pick.count, beat.fight, state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [laneKind, blockPicking, pick.count, state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
   // While its damage is divided, what an attacker sends past its blockers is what the taps say now (the group's total follows).
   const dmgPast = useMemo(() => (dmg.active ? new Map(dmg.rows.map((r) => [r.row.iid!, r.row.parts.reduce((n, part, k) => n + (part.past ? r.amounts[k] ?? 0 : 0), 0)])) : null), [dmg.active, dmg.rows]);
   const lanePlaces = useMemo(() => (laneKind === 'attack' && pick.ask && laneDamage ? attackPlaces(state, pick.ask, pick.pairs, laneDamage) : null), [laneKind, pick.ask, pick.pairs, laneDamage, state]);
@@ -695,19 +679,10 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   // The creatures a line may be drawn from: those the open attack or block question is about, with the lane on screen.
   const aimable = useMemo(() => (laneKind && pick.active && pick.ask ? new Set(pick.ask.among) : null), [laneKind, pick.active, pick.ask]);
   const laneForward = useMemo(() => (laneKind === 'attack' ? new Set(pick.lifted) : null), [laneKind, pick.lifted]);
-  const laneNow = useMemo(() => (laneKind && (lanePlaces || laneFights?.length) ? {
+  const lane = useMemo(() => (laneKind && (lanePlaces || laneFights?.length) ? {
     height: laneH,
     node: <CombatLane state={state} height={laneH} places={lanePlaces} groups={laneFights} to={pick.to} lifted={pick.lifted.length} ptFor={ptFor} onPlace={onLanePlace} onAll={onLaneAll} onCard={onLaneCard} onRead={focusCard} spots={laneSpots} dividing={dividing} onPart={onLanePart} />,
   } : null), [laneKind, laneH, lanePlaces, laneFights, state, pick.to, pick.lifted.length, ptFor, onLanePlace, onLaneAll, onLaneCard, focusCard, dividing, onLanePart]);
-  // Held after the damage (useLaneBeat): the lane exactly as it was last drawn while that combat was on, the very
-  // same drawing, so holding it draws no card again. (When blocks and damage came in one update there was none yet:
-  // then it is drawn now, from what the engine keeps of the combat.)
-  const lastLane = useRef<{ key: string; lane: NonNullable<typeof laneNow> } | null>(null);
-  const liveCombat = rules ? combatOf(state) : null;
-  // (The same attackers with the same blocks: a lane last drawn before the blocks were made is not that combat as it was fought.)
-  const fightKey = (c: NonNullable<typeof liveCombat>) => `${state.turn}|${c.attackingSeat}|${c.attackers.map((x) => `${x.iid}:${x.blockedBy.join('+')}`).join()}`;
-  if (!beat.fight && laneKind === 'fight' && laneNow && liveCombat) lastLane.current = { key: fightKey(liveCombat), lane: laneNow };
-  const lane = beat.fight && lastLane.current?.key === fightKey(beat.fight.combat) && lastLane.current.lane.height === laneH ? lastLane.current.lane : laneNow;
   const sick = useMemo(() => (rules ? creatureTurnMarks(state, rules.catalog.behaviourOf) : undefined), [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
   // Keywords as small icons on each permanent (engine on), temporary ones included; tapping lists them.
   const kwFor = useCallback((iid: string) => keywordIcons(state, iid, ptEngine), [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -1109,7 +1084,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
           </Pressable>
         ) : null}
         <View style={styles.tableBox}>
-        <View ref={tableRef} collapsable={false} style={styles.tableWrap} testID="table-wrap" onTouchStart={() => outside.taps.mark('table')} onStartShouldSetResponderCapture={endBeat} onLayout={(e) => { const { width, height } = e.nativeEvent.layout; setTableAt({ width, height }); }}>
+        <View ref={tableRef} collapsable={false} style={styles.tableWrap} testID="table-wrap" onTouchStart={() => outside.taps.mark('table')} onLayout={(e) => { const { width, height } = e.nativeEvent.layout; setTableAt({ width, height }); }}>
           {board.list ? (
             <BoardList state={state} dying={dying} focused={focus} choices={questionChoices} chosen={chosen} picks={pick.active ? pick.marks : undefined} watching={watching} ptFor={ptFor} kwFor={rules ? kwFor : undefined} typesFor={rules ? typesFor : undefined} creatureFor={rules ? creatureFor : undefined} sick={sick}
               onTap={rules ? onFieldTap : onBattlefieldTap} onLand={rules ? onLandTap : undefined} onRead={focusCard} onZone={(seat, zone) => setSheet({ kind: 'zone', zone, seat })} onTable={() => board.setList(false)} under={(handOpen ? 0 : wide ? 72 : 92) + lineH} covered={focus ? panelH : 0} />

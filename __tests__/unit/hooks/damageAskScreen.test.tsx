@@ -4,7 +4,7 @@
  * moves one, and no sheet opens. And what a tap draws again.
  */
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }), SafeAreaView: ({ children }: { children: unknown }) => children }));
-jest.mock('@expo/vector-icons', () => ({ Feather: () => null }));
+jest.mock('@expo/vector-icons', () => ({ Feather: () => null, Ionicons: ({ name, testID, accessibilityLabel }: { name: string; testID?: string; accessibilityLabel?: string }) => require('react').createElement(require('react-native').Text, { testID, accessibilityLabel }, `<${name}>`) }));
 const mockTaps: Record<string, (iid: string) => void> = {};
 const mockDrags: Record<string, boolean> = {};
 jest.mock('@/components/table/DragLayer', () => ({
@@ -100,13 +100,23 @@ it('your attacker is double-blocked: the division stands under it in the lane; a
   const part = (k: number) => screen.getByTestId(`lane-part-${mine}-${k}`);
   const preset = (p.t.question as { preset: number[] }).preset;
   const amount = (k: number) => screen.getByTestId(`lane-amount-${mine}-${k}`);
-  expect(amount(0)).toHaveTextContent(String(preset[0]));
-  expect(amount(1)).toHaveTextContent(String(preset[1]));
+  // A skull (the owner, 2026-12-28: no dagger for "it dies"): it has what kills it, trample or not.
+  const parts = (p.t.question as { parts: { need?: number }[] }).parts;
+  const said = (k: number, n: number) => `${n}${n >= parts[k].need! ? '<skull>' : ''}`;
+  expect(parts.every((x) => x.need !== undefined)).toBe(true);
+  expect(amount(0)).toHaveTextContent(said(0, preset[0]));
+  expect(amount(0)).toHaveTextContent(/<skull>/);
+  expect(screen.getByTestId(`lane-dies-${mine}-0`).props.accessibilityLabel).toBe('it dies');
+  expect(part(0).props.accessibilityLabel).toMatch(/, it dies$/);
+  // The hint names the mark in words, for the eye and read aloud; no dagger anywhere.
+  expect(screen.getByTestId('damage-hint')).toHaveTextContent('Tap who takes one more · <skull> it dies');
+  expect(screen.getByTestId('damage-hint').props.accessibilityLabel).toBe('Tap who takes one more. A skull marks what dies.');
+  expect(amount(1)).toHaveTextContent(said(1, preset[1]));
   mockDrawn.cards = 0;
   fireEvent.press(part(1));
   const drawn = mockDrawn.cards;
-  expect(amount(1)).toHaveTextContent(String(preset[1] + 1));
-  expect(amount(0)).toHaveTextContent(String(preset[0] - 1));
+  expect(amount(1)).toHaveTextContent(said(1, preset[1] + 1));
+  expect(amount(0)).toHaveTextContent(said(0, preset[0] - 1));
   // A tap draws the lane's fight again (the attacker and its two blockers there), no card on either board.
   expect(drawn).toBeLessThanOrEqual(3);
   // eslint-disable-next-line no-console

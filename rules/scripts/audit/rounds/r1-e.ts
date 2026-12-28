@@ -188,6 +188,7 @@ play({
     s.replies(); if (s.t.step === 'declare_attackers' || s.t.step === 'declare_blockers') step(s, 'combat_damage'); s.settle(); s.show('after damage');
   },
   'R1-120': () => {
+    // (Rewritten 2026-12-28: the script leaned on the "Deal combat damage" button, which the game no longer has, to stop here. You hold every priority until the Veil has resolved.)
     const s = S('R1-120', [{ battlefield: ['Ohran Frostfang', 'Necklace of Girion', 'Lab Bear', 'Lab Elf'], hand: ['Forest', 'Snakeskin Veil'] }, { battlefield: ['Lab Dragon'] }]);
     const b = s.find('Lab Bear', 0, 'battlefield'), e = s.find('Lab Elf', 0, 'battlefield');
     s.will(/Necklace of Girion/i, [b]); s.will(/Necklace of Girion/i, [e]);
@@ -196,9 +197,9 @@ play({
     s.will(/block with which/i, ['Lab Dragon'], 1); s.will(/blocks which attacker/i, /Lab Bear/, 1);
     s.land('Forest'); s.settle(); s.show('Forest played, Necklace trigger resolved'); chars(s, b);
     const before = s.t.players[0].zones.hand.length;
-    s.attack([b, e]); hold(s, 0); step(s, 'declare_blockers'); s.show('blocked'); where(s);
+    s.attack([b, e]); s.stays(0); step(s, 'declare_blockers'); s.show('blocked'); where(s);
     s.put('Snakeskin Veil', 0, {}, { pay: ['Necklace of Girion'] }); s.show('Veil cast, Necklace trigger'); one(s); s.show('Necklace trigger resolved'); one(s); s.show('Veil resolved'); chars(s, b); chars(s, e);
-    s.replies(); if (s.t.step === 'declare_blockers') step(s, 'combat_damage'); s.show('combat damage'); hand(s); s.settle(); s.show('end'); hand(s);
+    s.replies(); s.toDamage(); s.act({ kind: 'hold', seat: 0, on: false }, 'lowers the hand'); s.show('combat damage'); hand(s); s.settle(); s.show('end'); hand(s);
     s.note(`hand size before the attack ${before}, now ${s.t.players[0].zones.hand.length}`);
   },
   'R1-121': () => {
@@ -263,6 +264,7 @@ play({
     s.attack([d], 0); s.show('turn 6 attack'); s.settle(); hand(s); s.replies(); if (s.t.step === 'declare_attackers' || s.t.step === 'declare_blockers') step(s, 'combat_damage'); s.settle(); s.show('turn 6 damage');
   },
   'R1-125': () => {
+    // (Rewritten 2026-12-28: the script leaned on the "Deal combat damage" button, which the game no longer has, to stop here. You hold every priority until the exchange has resolved.)
     const s = S('R1-125', [{ battlefield: ['Arcades, the Strategist', 'Tree of Redemption', 'Island', 'Island'], hand: ['Riptide Turtle'] }, { battlefield: ['Kogla and Yidaro', 'Lab Bear'] }, {}, {}]);
     const tree = s.find('Tree of Redemption', 0, 'battlefield'), k = s.find('Kogla and Yidaro', 1, 'battlefield'), b = s.find('Lab Bear', 1, 'battlefield'), tu = s.find('Riptide Turtle', 0, 'hand');
     mark(s, 'Arcades, the Strategist');
@@ -273,9 +275,9 @@ play({
     s.will(/block with which/i, ['Tree of Redemption', 'Riptide Turtle'], 0);
     s.will(/Tree of Redemption blocks which/i, /Kogla/, 0); s.will(/Riptide Turtle blocks which/i, /Lab Bear/, 0);
     step(s, 'declare_blockers'); s.show('blocked'); where(s);
-    hold(s, 0); if (s.snap?.stack.priority === 1) s.act({ kind: 'pass', seat: 1 }, 'pass');
+    s.stays(0); if (s.snap?.stack.priority === 1) s.act({ kind: 'pass', seat: 1 }, 'pass');
     s.use(tree, 1, 0, { pay: 'self' }); s.show('exchange activated'); one(s); s.show('exchange resolved'); chars(s, tree);
-    dmg(s); s.settle(); s.show('after damage');
+    s.act({ kind: 'hold', seat: 0, on: false }, 'lowers the hand'); dmg(s); s.settle(); s.show('after damage');
   },
   'R1-126': () => {
     const s = S('R1-126', [{ battlefield: ['Galadriel, Light of Valinor', 'Birds of Paradise', 'Forest', 'Forest'], hand: ['Elvish Warmaster', 'Snakeskin Veil'] }, { battlefield: ['Lab Dragon'] }, {}]);

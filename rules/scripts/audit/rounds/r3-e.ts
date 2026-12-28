@@ -87,6 +87,7 @@ play({
     s.show('end of R3-112'); lives(s); zone(s, 'graveyard', 1); s.note(`Bear damage ${s.snap?.overlay.damage[my] ?? 0}`);
   },
   'R3-113': () => {
+    // (Rewritten 2026-12-28: the script leaned on the "Deal combat damage" button, which the game no longer has, to stop here. You hold every priority, so the table stops between the two damage steps.)
     const s = new Stage('R3-113', [{ battlefield: [...n(3, 'Forest'), ...n(2, 'Mountain')], hand: ['Toph, Greatest Earthbender'] }, { battlefield: ['Lab Dragon'] }]);
     const fs = perms(s, 'Forest'), dr = bf(s, 'Lab Dragon', 1), f = fs[2];
     order(s);
@@ -94,7 +95,7 @@ play({
     s.put('Toph, Greatest Earthbender', 0, {}, { pay: ['Mountain', 'Mountain', 'Forest', 'Forest'] }); s.settle(); s.show('Toph'); chars(s, f); chars(s, bf(s, 'Toph, Greatest Earthbender')); s.note(`third Forest is ${f} tapped=${s.t.cards[f].tapped} counters ${JSON.stringify(s.t.cards[f].counters)}`);
     s.will(/block with which/i, offer(s, 'blockers', [dr]), 1);
     watch(s, () => s.note(`step ${s.t.step}; Dragon damage ${s.snap?.overlay.damage[dr] ?? 0}; Forest damage ${s.snap?.overlay.damage[f] ?? 0}`));
-    s.attack([f]); s.show('after combat'); s.settle(); goto(s, 'main2'); s.settle(); s.show('end'); lives(s); s.note(`Dragon zone ${s.zoneOf(dr)}; Forest zone ${s.zoneOf(f)} tapped=${s.t.cards[f].tapped} counters ${JSON.stringify(s.t.cards[f].counters)}`); chars(s, f);
+    s.stays(0); s.attack([f]); s.toDamage(); s.toDamage(); s.show('after combat'); s.act({ kind: 'hold', seat: 0, on: false }, 'lowers the hand'); s.settle(); goto(s, 'main2'); s.settle(); s.show('end'); lives(s); s.note(`Dragon zone ${s.zoneOf(dr)}; Forest zone ${s.zoneOf(f)} tapped=${s.t.cards[f].tapped} counters ${JSON.stringify(s.t.cards[f].counters)}`); chars(s, f);
   },
   'R3-114': () => {
     const s = new Stage('R3-114', [{ battlefield: ['Ashaya, Soul of the Wild', 'Lab Bear', ...n(3, 'Forest')], hand: ['Heroic Intervention'] }, { battlefield: ['Lab Bear', ...n(4, 'Plains'), 'Island'], hand: ['Supreme Verdict', 'Swords to Plowshares'] }]);

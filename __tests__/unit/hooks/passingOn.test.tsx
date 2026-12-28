@@ -90,12 +90,12 @@ it('attacked: the attack is still what it says, with the step after it and the d
   g.act({ kind: 'start', flow: 'auto' }).act({ kind: 'pass', seat: 1 });
   g.act({ kind: 'answer', seat: 1, answer: g.field('Bear', 1) });
   expect([g.t.step, g.snap.stack.priority]).toEqual(['declare_attackers', 0]);
-  expect(said(g)).toMatchObject({ kind: 'attack', title: 'Ana attacks you', detail: expect.stringMatching(/2 damage.* · Ana's attackers step: respond or pass, then blockers$/) });
+  expect(said(g)).toMatchObject({ kind: 'attack', title: 'Ana attacks you', detail: expect.stringMatching(/^Attackers declared\. Respond, or pass to choose your blocks\. · .*2 damage$/) }); // (said plainly and first since 2026-12-28: combatStopWords.test)
   g.act({ kind: 'pass', seat: 0 });
   if (g.snap.pending) g.act({ kind: 'answer', seat: 0, answer: [] });
   if (g.snap.stack.priority === 1) g.act({ kind: 'pass', seat: 1 });
   expect(g.t.step).toBe('declare_blockers');
-  expect(said(g)!.detail).toMatch(/ · Ana's blockers step: respond or pass, then combat damage$/);
+  expect(said(g)!.detail).toMatch(/^Blocks declared\. Respond, or pass to deal combat damage\./);
 });
 
 it('in Spanish, short enough for a narrow phone; the same words in both languages', async () => {

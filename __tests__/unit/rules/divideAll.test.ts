@@ -16,13 +16,17 @@ const CARDS: Record<string, CardSpec> = {
   Swift: ['Creature — Scout', 'First strike', ['3', '9']],
   Bear: ['Creature — Bear', '', ['2', '2']], Ox: ['Creature — Ox', '', ['1', '4']], Elk: ['Creature — Elk', '', ['1', '3']], Ram: ['Creature — Ram', '', ['1', '3']],
   Hydra: ['Creature — Hydra', '', ['4', '9']],
+  Asp: ['Creature — Snake', 'Deathtouch', ['4', '9']], Mole: ['Creature — Mole', '', ['4', '9']],
 };
 /** "This creature can block an additional creature each combat." */
 const HYDRA = { name: 'Hydra', faces: [{ name: 'Hydra', abilities: [{ kind: 'static', effect: { kind: 'extra_block', what: { quantifier: 'this', noun: 'creature' }, amount: 1 } }] }] } as unknown as CardBehaviour;
+/** "You may have it assign its combat damage as though it weren't blocked." */
+const MOLE = { name: 'Mole', faces: [{ name: 'Mole', abilities: [{ kind: 'static', effect: { kind: 'assign_as_unblocked', what: { quantifier: 'this', noun: 'creature' } } }] }] } as unknown as CardBehaviour;
 type Divide = Extract<Question, { kind: 'divide' }>;
 /** Gabo attacks; Ana's creatures block whom they are said to; the damage question (if any) is open. */
-function fight(attackers: string[], blocks: [string, string[]][]) {
-  const g = new LiveTable(CARDS, [attackers, blocks.map(([b]) => b)], { Hydra: HYDRA }).put(0, ...attackers).put(1, ...blocks.map(([b]) => b)).act({ kind: 'start' });
+function fight(attackers: string[], blocks: [string, string[]][], first: (g: LiveTable) => void = () => {}) {
+  const g = new LiveTable(CARDS, [attackers, blocks.map(([b]) => b)], { Hydra: HYDRA, Mole: MOLE }).put(0, ...attackers).put(1, ...blocks.map(([b]) => b)).act({ kind: 'start' });
+  first(g);
   for (let i = 0; i < 6 && !g.snap.pending; i++) g.act({ kind: 'pass', seat: g.snap.stack.priority! });
   g.act({ kind: 'answer', seat: 0, answer: attackers.flatMap((n) => g.field(n)) });
   g.act({ kind: 'answer', seat: 1, answer: blocks.flatMap(([b]) => g.field(b, 1)) });
@@ -121,4 +125,46 @@ it('"go to combat damage" with nothing to divide stops in this turn, right after
   g.act({ kind: 'advance', seat: 0, until: 'combat_damage' });
   expect(g.field('Bear', 1)).toEqual([]);
   expect([g.t.turn, g.t.activeSeat]).toEqual([turn, 0]);
+});
+
+describe('what kills each creature (`need`) stands on every row, trample or not', () => {
+  const needs = (g: LiveTable) => all(g).map((x) => [x.name, x.parts.map((p) => p.need)]);
+  const twoOn = (name: string): [string, string[]][] => [['Ox', [name]], ['Elk', [name]]];
+
+  it('its toughness; with deathtouch 1 (702.2c); and it forbids nothing', () => {
+    const g = fight(['Wurm', 'Asp'], [...twoOn('Wurm'), ['Bear', ['Asp']], ['Ram', ['Asp']]]);
+    expect(needs(g)).toEqual([['Wurm', [4, 3]], ['Asp', [1, 1]]]);
+    // Not enough for either: allowed all the same (510.1c).
+    sends(g, [[6, 0], [0, 4]]);
+    expect(g.question).toBeUndefined();
+  });
+
+  it('counts damage already marked and a toughness that changed', () => {
+    const g = fight(['Wurm'], twoOn('Wurm'), (x) => {
+      x.act({ kind: 'manual', seat: 1, events: [{ type: 'counter', seat: 1, iid: x.field('Elk', 1)[0], kind: '+1/+1', delta: 2 }] });
+    });
+    expect(needs(g)).toEqual([['Wurm', [4, 5]]]);
+    // The Swift strikes the Hydra first, for 3; what the Wurm needs there is the rest.
+    const s = fight(['Swift', 'Wurm'], [['Hydra', ['Swift', 'Wurm']], ['Ox', ['Wurm']]]);
+    for (let i = 0; i < 6 && !s.question; i++) s.act({ kind: 'pass', seat: s.snap.stack.priority! });
+    expect(needs(s)).toEqual([['Wurm', [6, 4]]]);
+  });
+
+  it('a blocker that divides has it too, the other blockers of the same attacker counted', () => {
+    const one = fight(['Wurm', 'Drake'], [['Hydra', ['Wurm', 'Drake']]]);
+    expect(needs(one)).toEqual([['Hydra', [9, 9]]]);
+    const two = fight(['Wurm', 'Drake'], [['Hydra', ['Wurm', 'Drake']], ['Ox', ['Wurm']]]);
+    sends(two, all(two).map((x) => x.preset));
+    expect(two.question).toMatchObject({ seat: 1 });
+    expect(needs(two)).toEqual([['Hydra', [8, 9]]]);
+  });
+
+  it('"as though it weren\'t blocked": on its row, but not at the top level, where an older phone would forbid all of it past them', () => {
+    const g = fight(['Mole'], twoOn('Mole'));
+    const [row] = all(g);
+    expect([row.free, row.parts.map((p) => [p.need, p.past])]).toEqual([true, [[4, undefined], [3, undefined], [undefined, true]]]);
+    expect((g.question as Divide).parts.map((p) => p.need)).toEqual([undefined, undefined, undefined]);
+    sends(g, [[0, 0, 4]]);
+    expect(g.t.players[1].life).toBe(36);
+  });
 });

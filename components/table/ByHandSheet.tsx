@@ -411,7 +411,7 @@ export function StackByHandSheet({ state, rules, id, onClose }: { state: TableSt
   if (id === 'new') {
     return (
       <Sheet visible title={tw('byHand.newItem')} subtitle={tw('byHand.newItemHint')} onClose={onClose}>
-        <TextInput value={text} onChangeText={setText} placeholder={tw('byHand.newItemPlaceholder')} placeholderTextColor={T.muted} style={styles.input} accessibilityLabel={tw('byHand.newItem')} testID="hand-new-item" multiline />
+        <TextInput value={text} onChangeText={setText} placeholder={tw('byHand.newItemPlaceholder')} placeholderTextColor={T.muted} style={styles.input} accessibilityLabel={tw('byHand.newItem')} testID="hand-new-item" multiline submitBehavior="blurAndSubmit" returnKeyType="done" />
         <SheetAction primary label={tw('byHand.putIt')} disabled={!text.trim()} onPress={() => fix({ kind: 'put_ability', seat: SEAT, text: text.trim() })} />
       </Sheet>
     );

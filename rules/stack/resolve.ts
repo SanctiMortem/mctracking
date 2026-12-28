@@ -492,8 +492,8 @@ type QuestionKind =
   | { kind: 'order_items'; seat: SeatId; items: { id: string; label: string; /** Triggers: what each does. */ effects?: Effect[]; /** Triggers: the card each is from, to show it. */ iid?: string }[]; text: string; /** Cards going back on top of a library in an order the player chooses (not triggers for the stack): the first ends on top. */ top?: boolean; /** Things done one after another (two creatures explore): the first goes first. */ first?: boolean; /** Permanents that entered at once (not triggers): the last one gets the newest timestamp (613.7m). */ newest?: boolean }
   /**
    * Divide `total` among `parts` (combat damage, 510.1c-d / 702.19b): answer with one whole number
-   * per part, adding up to `total`. A part's `need` is what it takes before the parts marked `past`
-   * may get any (a trampler: lethal to each blocker first). `preset` is the engine's division.
+   * per part, adding up to `total`. A part's `need` is what kills that creature (combat damage only);
+   * for a trampler (`trample` in its row) each has to get it before the parts marked `past` may get any. `preset` is the engine's division.
    * Part ids: a permanent's id, or `p<seat>` for a player.
    */
   | { kind: 'divide'; seat: SeatId; total: number; parts: { id: string; label: string; need?: number; past?: boolean }[]; preset: number[]; text: string; /** The plan for the rest of combat, in words, to show beside it. */ plan?: string[]; /** Splitting a pile of identical tokens (how many attack or block each): any part may get none. */ split?: boolean; /** The least each part gets (1 for a spell's or ability's division, 601.2d). */ least?: number; /** Combat damage: every division this player makes in this damage step (510.1c-d), the first of them the one above. Answered with a row for each, or with the numbers of the first alone (the rest are asked then). */ all?: DamageDivision[] };

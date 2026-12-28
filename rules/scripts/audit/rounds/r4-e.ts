@@ -263,6 +263,7 @@ play({
     s.put('Phoenix Chick', 0, {}, { pay: ['Treasure:R'] }); s.show('Chick cast'); tres(); s.resolveTop(); s.show('Smaug trigger resolved'); zoneN(s); lives(s); s.settle(); s.show('Chick resolved'); tres(); zoneN(s); lives(s);
   },
   'R4-125': () => {
+    // (Rewritten 2026-12-28: the script leaned on the "Deal combat damage" button, which the game no longer has, to stop here. You hold every priority, so the table stands in the blocks before the damage.)
     const s = new Stage('R4-125', [{ battlefield: ['Toph, Earthbending Master', 'Exploration', ...n(4, 'Forest')], hand: ['Earthbender Ascension', 'Forest', 'Forest'] }, {}, { battlefield: ['Lab Dragon'] }, {}]);
     order(s);
     const f = perms(s, 'Forest'), A = f[0], toph = bf(s, 'Toph, Earthbending Master'), dr = bf(s, 'Lab Dragon', 2);
@@ -274,9 +275,9 @@ play({
     s.will(/target/i, (q) => { s.note(`Toph attack target offered: ${q.among.map((i) => s.label(i) + (i === A ? '(A)' : '')).join(', ')}`); return [A]; });
     s.will(/block with/i, ['Lab Dragon'], 2); s.will(/block with/i, [], 1);
     s.will(/^Combat damage/, (q) => { s.show(`before damage (step ${s.t.step})`); chars(s, A); return 0; });
-    s.attack([[toph, 1], [A, 2]]); s.show(`attack (step ${s.t.step})`); s.resolveTop(); s.show('Toph trigger resolved'); chars(s, A); st();
+    s.stays(0); s.attack([[toph, 1], [A, 2]]); s.show(`attack (step ${s.t.step})`); s.resolveTop(); s.show('Toph trigger resolved'); chars(s, A); st();
     s.will(/when you do|reflexive|\+1\/\+1|trample|quest/i, (q) => { s.note(`reflexive target offered: ${(q.among ?? []).map((i) => s.label(i)).join(', ')}`); return [toph]; });
-    s.settle(); step(s); s.show('after combat and triggers'); lives(s); where(s, A, 'A'); chars(s, A); st(); chars(s, toph); zone(s, 'graveyard'); zone(s, 'graveyard', 2);
+    s.settle(); s.toDamage(); s.act({ kind: 'hold', seat: 0, on: false }, 'lowers the hand'); s.settle(); step(s); s.show('after combat and triggers'); lives(s); where(s, A, 'A'); chars(s, A); st(); chars(s, toph); zone(s, 'graveyard'); zone(s, 'graveyard', 2);
   },
   'R4-126': () => {
     const s = new Stage('R4-126', [{ battlefield: ['Raph & Mikey, Troublemakers'], library: ['Evercoat Ursine', 'Etali, Primal Conqueror // Etali, Primal Sickness', 'Forest', 'Forest', 'Sword of the Animist', 'Forest', 'Forest', 'Forest', 'Phoenix Chick'] }, { library: ['Forest', 'Exploration'] }, { library: ['Swiftfoot Boots'] }]);
@@ -360,6 +361,7 @@ play({
     canMake(s, ex, '{U}'); tapFor(s, ex, '{U}', 'U'); pool(s); s.show('tapped for blue'); chars(s, ex);
   },
   'R4-131': () => {
+    // (Rewritten 2026-12-28: the script leaned on the "Deal combat damage" button, which the game no longer has, to stop here. You hold every priority, so the table stands in the blocks before the damage.)
     const s = new Stage('R4-131', [{ battlefield: ['Tyvar the Bellicose', 'Elvish Archdruid', 'Lab Elf'], hand: ['Overgrown Battlement', 'Exploration'] }, {}, { battlefield: ['Lab Dragon'] }]);
     order(s);
     const ty = bf(s, 'Tyvar the Bellicose'), ar = bf(s, 'Elvish Archdruid'), el = bf(s, 'Lab Elf'), dr = bf(s, 'Lab Dragon', 2);
@@ -370,7 +372,7 @@ play({
     fromPool(s, 'Exploration'); s.settle(); s.show('Exploration'); pool(s);
     s.will(/block with/i, ['Lab Dragon'], 2); s.will(/block with/i, [], 1);
     s.will(/^Combat damage/, (q) => { s.show(`before damage (step ${s.t.step})`); for (const i of [ty, el, dr]) chars(s, i); return 0; });
-    s.attack([[ty, 1], [el, 2]]); s.show('attack, trigger'); s.settle(); step(s); s.show('after combat'); lives(s); zone(s, 'graveyard'); zone(s, 'graveyard', 2);
+    s.stays(0); s.attack([[ty, 1], [el, 2]]); s.show('attack, trigger'); s.settle(); s.toDamage(); s.act({ kind: 'hold', seat: 0, on: false }, 'lowers the hand'); s.settle(); step(s); s.show('after combat'); lives(s); zone(s, 'graveyard'); zone(s, 'graveyard', 2);
   },
   'R4-132': () => {
     const s = new Stage('R4-132', [{ battlefield: ['Hearthhull, the Worldseed', 'The Gitrog Monster', 'Iridescent Vinelasher', 'Swamp', 'Forest'], hand: ['Forest'] }, {}]);
@@ -430,6 +432,7 @@ play({
     s.attack([[dr, 2], [br, 0]]); s.show(`attacks declared (step ${s.t.step})`); s.settle(); step(s); s.show('after combat'); lives(s); where(s, br, 'Lab Bear'); if (wurm) chars(s, wurm); if (peg) chars(s, peg);
   },
   'R4-135': () => {
+    // (Rewritten 2026-12-28: the script leaned on the "Deal combat damage" button, which the game no longer has, to stop here. You hold every priority, so the table stands in the blocks before the damage.)
     const s = new Stage('R4-135', [{ battlefield: ['Charismatic Conqueror', 'Ojer Taq, Deepest Foundation // Temple of Civilization'] }, { battlefield: ['Plains', 'Plains', 'Island'], hand: ['Errant and Giada'] }]);
     order(s);
     const cq = bf(s, 'Charismatic Conqueror'), tq = bf(s, 'Ojer Taq, Deepest Foundation');
@@ -439,8 +442,8 @@ play({
     s.will(/attack Opp with which/i, ['Charismatic Conqueror', 'Ojer Taq, Deepest Foundation // Temple of Civilization']);
     s.will(/block with/i, ['Errant and Giada'], 1); s.will(/blocks which/i, /Charismatic/, 1);
     s.will(/^Combat damage/, (q) => { s.show(`before damage (step ${s.t.step})`); const g = bf(s, 'Errant and Giada', 1); for (const i of [cq, tq, g]) chars(s, i); for (const i of s.t.players[0].zones.battlefield.filter((x) => s.t.cards[x].isToken)) chars(s, i); return 0; });
-    s.resolveTop(); step(s); s.show('Conqueror trigger resolved, then the attack'); s.settle(); step(s);
-    if (s.t.step === 'beginning_of_combat') { s.attack([cq, tq], 1); s.settle(); }
+    s.stays(0); s.resolveTop(); step(s); s.show('Conqueror trigger resolved, then the attack'); s.settle(); step(s);
+    if (s.t.step === 'beginning_of_combat') { s.attack([cq, tq], 1); s.settle(); s.toDamage(); s.act({ kind: 'hold', seat: 0, on: false }, 'lowers the hand'); step(s); }
     const giada = bf(s, 'Errant and Giada', 1); s.show('after combat'); lives(s); zone(s, 'graveyard'); chars(s, tq); chars(s, giada);
   },
   'R4-136': () => {

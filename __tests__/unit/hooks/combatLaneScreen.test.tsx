@@ -5,7 +5,7 @@
  * And what it costs: how many cards a pick draws again.
  */
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }), SafeAreaView: ({ children }: { children: unknown }) => children }));
-jest.mock('@expo/vector-icons', () => ({ Feather: () => null }));
+jest.mock('@expo/vector-icons', () => ({ Feather: () => null, Ionicons: () => null }));
 const mockTaps: Record<string, (iid: string) => void> = {};
 const mockDrags: Record<string, boolean> = {};
 jest.mock('@/components/table/DragLayer', () => ({
@@ -25,7 +25,6 @@ jest.mock('@/components/table/combatLook', () => { const real = jest.requireActu
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { TableBoard, type BoardGame } from '@/components/table/GoldfishTable';
-import { BEAT_MS } from '@/components/table/laneBeat';
 import { AliasedTable } from '@/game/alias';
 import type { ServerMessage } from '@/game/engine';
 import type { TableState } from '@/game/types';
@@ -111,30 +110,15 @@ it('attacked: the lane shows what comes at you, a block picked stands under its 
   fireEvent.press(screen.getByTestId(`lane-card-${mine[0]}`));
   expect(screen.queryByTestId(`lane-card-${mine[0]}`)).toBeNull();
   expect(screen.getByTestId('lane-total-p0')).toHaveTextContent('4');
-  // No blocks; the combat is played out.
+  // No blocks; the combat is played out and the lane goes with it.
   p.send(ME, { kind: 'answer', seat: ME, answer: [] } as RulesAction);
+  // (With nobody holding a card the table may play the damage at once: the lane is there exactly as long as the combat.)
+  expect(!!screen.queryByTestId('combat-lane')).toBe(!!snap().overlay.combat);
   for (let i = 0; i < 40 && snap().overlay.combat; i++) {
     const q = snap().pending;
     if (q) p.send(q.seat, { kind: 'answer', seat: q.seat, answer: q.kind === 'combat' ? [] : 0 } as RulesAction); else p.send(snap().stack.priority!, { kind: 'pass', seat: snap().stack.priority! });
   }
-  // The damage is dealt and the combat is over: the lane stays a moment, as it stood, then closes (useLaneBeat).
-  expect(snap().overlay.combat ?? null).toBeNull();
-  expect(screen.getByTestId('combat-lane')).toBeTruthy();
-  expect(screen.getByTestId('lane-total-p0')).toHaveTextContent('4');
-  const wait = (ms: number) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
-  // From one part of the moment to the next nothing is drawn again; closing draws the two attackers back in their row.
-  const phase = BEAT_MS.rest + 150;
-  mockDrawn.cards = 0;
-  await wait(phase);
-  log.beat1 = mockDrawn.cards;
-  const held = !!screen.queryByTestId('combat-lane');
-  mockDrawn.cards = 0;
-  await wait(BEAT_MS.blocks + BEAT_MS.first + 150);
-  log.beat2 = mockDrawn.cards;
   expect(screen.queryByTestId('combat-lane')).toBeNull();
-  // (Two parts when the blocks came with the damage: the first tick drew nothing.)
-  if (held) expect(log.beat1).toBe(0);
-  expect(log.beat1 + log.beat2).toBeLessThanOrEqual(2);
   expect(Math.max(log.pick, log.laneTap)).toBeLessThanOrEqual(3);
   // eslint-disable-next-line no-console
   console.log('LANE REDRAWS', JSON.stringify(log));

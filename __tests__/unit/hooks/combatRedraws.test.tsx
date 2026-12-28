@@ -6,7 +6,7 @@
 import { type Drawn, drawn, seen } from '../../helpers/renders';
 
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }), SafeAreaView: ({ children }: { children: unknown }) => children }));
-jest.mock('@expo/vector-icons', () => ({ Feather: () => null }));
+jest.mock('@expo/vector-icons', () => ({ Feather: () => null, Ionicons: () => null }));
 const mockTaps: Record<string, (iid: string) => void> = {};
 const mockDrags: Record<string, boolean> = {};
 jest.mock('@/components/table/DragLayer', () => ({
@@ -137,9 +137,7 @@ it('a combat of yours: the start and the end draw your own cards once; a blocker
   drawn(() => {});
   await act(async () => { await new Promise((r) => setTimeout(r, 1900)); });
   expect(seen().commits).toBeGreaterThan(0);
-  // (One drawing of the table in that time, and it is not the numbers': the lane, held for a moment after the damage,
-  // closes and the two boards take their room back (useLaneBeat). Holding it draws nothing.)
-  expect(seen().of('TableBoard')).toBeLessThanOrEqual(1);
+  expect(seen().of('TableBoard')).toBe(0);
   // eslint-disable-next-line no-console
   console.log('REDRAWS', JSON.stringify(log));
 });
