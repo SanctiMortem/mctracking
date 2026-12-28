@@ -9,7 +9,7 @@
  * that changed and the totals.
  */
 import { memo, useEffect, useRef } from 'react';
-import { Animated, Pressable, ScrollView, Text, View } from 'react-native';
+import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { TableState } from '@/game';
 import { shownDef } from '@/game/faceDown';
@@ -141,9 +141,10 @@ export const CombatLane = memo(function CombatLane({ state, height, places, grou
 const createStyles = tableStyles((T) => ({
   lane: { flex: 1, paddingHorizontal: 8, paddingTop: 4 },
   row: { flexDirection: 'row' as const, gap: 6 },
-  place: { flexBasis: 0, minWidth: 64, borderRadius: 8, paddingHorizontal: 4, paddingTop: 2 },
+  place: { flexBasis: 0, minWidth: 64, paddingHorizontal: 4, paddingTop: 2, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'transparent' },
   placeSmall: { flexGrow: 0, flexBasis: 'auto' as const, minWidth: 56 },
-  placeLit: { backgroundColor: T.raised },
+  // Where the next ones go: a hairline of gold under its name, never a box.
+  placeLit: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: T.accent },
   head: { flexDirection: 'row' as const, alignItems: 'baseline' as const, gap: 6, height: 20 },
   name: { fontFamily: T.fontTitle, color: T.muted, fontSize: 12, flexShrink: 1 },
   nameLit: { color: T.accent },

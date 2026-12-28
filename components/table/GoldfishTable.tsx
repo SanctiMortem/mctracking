@@ -438,7 +438,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const sideW = small ? small.width + 8 : 0;
   const theirInsets = useMemo<Insets>(() => ({ top: TABLE_TOP_INSET, bottom: across ? 8 : LINE_INSET, left: (across ? LINE_INSET : 0) + railW, right: sideW }), [across, railW, sideW]);
   // Where the cards are drawn: packed for each board's part of the screen (fieldLayout.ts).
-  const view = useMemo<FieldView>(() => { const f = freeView(across ? handW - theirSpan : handW, across ? packedH : packedH - theirSpan, myInsets); return { width: f.width, height: Math.max(60, f.height), maxCard }; }, [across, handW, theirSpan, packedH, myInsets, maxCard]);
+  const view = useMemo<FieldView>(() => { const f = freeView(across ? handW - theirSpan : handW, across ? packedH : packedH - laneH - theirSpan, myInsets); return { width: f.width, height: Math.max(60, f.height), maxCard }; }, [across, handW, theirSpan, packedH, laneH, myInsets, maxCard]);
   const theirView = useMemo<FieldView>(() => { const f = freeView(across ? theirSpan : handW, across ? packedH : theirSpan, theirInsets); return { width: f.width, height: Math.max(40, f.height), maxCard }; }, [across, handW, theirSpan, packedH, theirInsets, maxCard]);
   const viewOf = (seat: number) => (seat === SEAT ? view : theirView);
   const fields = useMemo(() => new Map((split && theirMat ? [myMat, theirMat] : [myMat]).map((m) => [m.seat, arrangeField(state, m, m.seat === SEAT ? view : theirView, tokensGrouped, engineView)])), [state, split, myMat, theirMat, view, theirView, tokensGrouped, engineView]);
@@ -488,7 +488,9 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
 
   /** The line on the screen now, in points from the table's top (0: no split). */
   const splitRef = useRef(0);
-  splitRef.current = split && !across ? clampLine(line.share * (tableH || span), tableH || span) : 0;
+  // (The lane's band stands between the two boards: the line is where theirs ends, yours starts under the band.)
+  const boardsH = tableH ? tableH - laneH : span;
+  splitRef.current = split && !across ? clampLine(line.share * boardsH, boardsH) : 0;
 
   // ── Drops ────────────────────────────────────────────────────────────────
   const onDrop = useCallback(
@@ -948,9 +950,9 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const tableRef = useRef<View>(null);
   const splitAt = splitRef.current;
   const places: Places = (() => {
-    const h = tableH || span;
+    const h = tableH || span + laneH;
     const theirs: Box | null = split ? (across ? { x: handW - theirSpan, y: 0, width: theirSpan, height: h } : { x: 0, y: 0, width: handW, height: splitAt }) : null;
-    const mine: Box = !split ? { x: 0, y: 0, width: handW, height: h } : across ? { x: 0, y: 0, width: handW - theirSpan, height: h } : { x: 0, y: splitAt, width: handW, height: h - splitAt };
+    const mine: Box = !split ? { x: 0, y: 0, width: handW, height: h } : across ? { x: 0, y: 0, width: handW - theirSpan, height: h } : { x: 0, y: splitAt + laneH, width: handW, height: h - splitAt - laneH };
     const column = small && split ? { x: handW - 6 - small.width, y: TABLE_TOP_INSET } : null;
     let little: ReturnType<typeof glanceSpots> | null = null;
     const glance = () => (little ??= column ? glanceSpots(state, others, { width: small!.width, height: (across ? packedH : theirSpan) - TABLE_TOP_INSET - (across ? 8 : LINE_INSET), tile: small!.tile }, { ptFor, isCreature: rules ? (iid) => !!creatureFor(iid) : undefined }) : null);
