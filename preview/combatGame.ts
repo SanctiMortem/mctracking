@@ -34,25 +34,29 @@ const SEATS: SeatSpec[] = [
   { field: ['Wind Drake', 'Hill Giant', 'Vampire Nighthawk', 'Typhoid Rats', 'Boggart Brute', 'Serra Angel', 'Youthful Knight', 'Savannah Lions', 'Sol Ring', 'Island', 'Island', 'Island', 'Swamp', 'Swamp'], tokens: [['Soldier', 4]], hand: ['Cancel', 'Island'] },
 ];
 
+/** Nobody holds anything to answer with: only cards for a main phase; or ('empty') no cards at all, the only way the engine passes after blocks. */
+const QUIET = [['Craw Wurm', 'Forest'], ['Mountain'], ['Forest'], ['Island']];
+
 export class CombatGame {
   engine: TableEngine;
   catalog: TableCatalog;
   heard = new Set<() => void>();
 
-  constructor(active: SeatId) {
-    const decks: TableDeck[] = SEATS.map((s, i) => {
+  constructor(active: SeatId, quiet: false | 'cards' | 'empty' = false) {
+    const SPECS = quiet ? SEATS.map((s, i) => ({ ...s, hand: quiet === 'empty' ? [] : QUIET[i] })) : SEATS;
+    const decks: TableDeck[] = SPECS.map((s, i) => {
       const count = new Map<string, number>();
       for (const n of [...s.field, ...s.hand, ...Array(20).fill('Forest')]) count.set(n, (count.get(n) ?? 0) + 1);
       return { deckId: `d${i}`, name: `${NAMES[i]}'s deck`, commanders: [], library: [...count].map(([n, quantity]) => ({ def: defOf(n), quantity })) };
     });
-    const tokens = SEATS.map((s) => s.tokens.map(([n]) => defOf(n)));
+    const tokens = SPECS.map((s) => s.tokens.map(([n]) => defOf(n)));
     this.catalog = buildCatalog(decks.map((d, seat) => ({ seat, defs: [...d.library.map((l) => l.def), ...tokens[seat]] })), {});
     let k = 7;
     const rng = () => { k = (k * 16807) % 2147483647; return k / 2147483647; };
     const plug = rulesPlug(this.catalog, fixedRolls(20, 1, 1, 1));
     const made = TableEngine.create(decks.map((deck, i) => ({ name: NAMES[i], deck })), rng, plug);
     let t = made.state;
-    SEATS.forEach((s, seat) => {
+    SPECS.forEach((s, seat) => {
       const lib = [...t.players[seat].zones.library];
       const take = (n: string) => lib.splice(lib.findIndex((iid) => t.defs[t.cards[iid].defId].name === n), 1)[0];
       t = apply(t, { type: 'move', seat, iids: s.hand.map(take), to: 'hand' });
@@ -92,6 +96,22 @@ export class CombatGame {
     if (done()) return this;
     throw new Error(`Not reached: ${this.where}`);
   }
+  /** Ana's blocks, answered as her phone would: which creatures block, then "X blocks which attacker?" for each. True when all is said. */
+  anaBlocks(pairs: [string, string][]) {
+    const name = (i: string) => this.t.defs[this.t.cards[i].defId].name;
+    const left = [...pairs]; let said = false;
+    for (let i = 0; i < 20 && this.asked(1); i++) {
+      const q = this.question as { kind: string; options?: string[]; text: string };
+      if (q.kind === 'choose_objects' && !said) { said = true; this.act(1, { kind: 'answer', seat: 1, answer: pairs.map((p) => p[0]) } as RulesAction); }
+      else if (q.kind === 'choose_option' && /blocks which attacker/.test(q.text)) {
+        const k = Math.max(0, left.findIndex((p) => q.text.includes(`: ${name(p[0])} blocks`))), [[, to]] = left.splice(k, 1);
+        this.act(1, { kind: 'answer', seat: 1, answer: (q.options ?? []).findIndex((o) => o.startsWith(name(to))) } as RulesAction);
+      } else throw new Error(`Ana is asked something else: ${q.kind} ${q.text}`);
+    }
+    return this;
+  }
+  /** By name, for the script: [blocker, attacker]. */
+  anaBlocksBy(names: [string, string][]) { return this.anaBlocks(names.map(([b, a]) => [this.field(1, b)[0], this.field(0, a)[0]])); }
   asked(seat: SeatId) { return this.snap.pending?.seat === seat && this.snap.pending.kind === 'combat'; }
 
   /** Gabo's own ids, for tapping from a script. */
@@ -126,6 +146,16 @@ export const MOMENTS: Record<string, () => CombatGame> = {
     g.act(1, { kind: 'answer', seat: 1, answer: both } as RulesAction);
     return g;
   },
+  /** Two of Gabo's attackers at Ana, each blocked by two; stopped where the blocks stand. */
+  t: () => {
+    const g = new CombatGame(0), at = (n: string) => ({ iid: g.field(0, n)[0], defender: 1 });
+    g.act(0, { kind: 'advance', seat: 0, until: 'declare_blockers', attackers: [at('Colossal Dreadmaw'), at('Centaur Courser')] } as RulesAction);
+    g.until(() => g.t.turn === 5 && g.asked(1) && g.question?.kind === 'choose_objects');
+    return g.anaBlocksBy([['Hill Giant', 'Colossal Dreadmaw'], ['Goblin', 'Colossal Dreadmaw'], ['Wind Drake', 'Centaur Courser'], ['Boggart Brute', 'Centaur Courser']]);
+  },
+  /** Gabo chooses attackers. s: every hand is empty. h: everybody holds a card, none of them of any use in combat. */
+  s: () => { const g = new CombatGame(0, 'empty'); g.act(0, { kind: 'advance', seat: 0, until: 'declare_attackers' }); return g.until(() => g.asked(0)); },
+  h: () => { const g = new CombatGame(0, 'cards'); g.act(0, { kind: 'advance', seat: 0, until: 'declare_attackers' }); return g.until(() => g.asked(0)); },
   // (Gabo's own main phase, nobody attacking: a drag moves a card.)
   m: () => new CombatGame(0),
 };
