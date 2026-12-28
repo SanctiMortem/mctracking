@@ -51,3 +51,7 @@ export const NOT = [
   '<b>A lock for everybody.</b> People not in the combat keep tidying their board.',
   '<b>Any drag without a tap way,</b> the damage sheet over the board, and the one-button “Deal combat damage” sheet.',
 ];
+
+/** The damage moment on the lane (28 Dec): which option the council would pick, and why. */
+export const BEAT_PICK = 'beattotals';
+export const BEAT_REC = 'Option 2, totals only, with the one sentence of option 3 added under it. It is over in about a second, it keeps the spark you picked (one per player, not one per creature), and it shows the two things you cannot see today: who blocked whom, and who died. Option 1 is the most complete picture of the fight but takes two to three seconds every combat and is the heaviest for the phone; option 3 is the fastest but gives up the spark.';

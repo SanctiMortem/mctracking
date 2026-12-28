@@ -1,7 +1,7 @@
 /** Writes ../board.html: today's combat and every direction in src/opt-*.mjs on the same table, playing. node docs/design/combat/src/build.mjs */
 import fs from 'node:fs';
 import { allOptions, deviceOf, kitCss, kitJs, SIZES } from './kit.mjs';
-import { CRITIC, LETTER, LOCK, NOT, OPEN, ORDER, PICK, REC } from './words.mjs';
+import { BEAT_PICK, BEAT_REC, CRITIC, LETTER, LOCK, NOT, OPEN, ORDER, PICK, REC } from './words.mjs';
 
 const all = await allOptions();
 const byId = new Map(all.map((o) => [o.id, o]));
@@ -21,6 +21,8 @@ const ROWS = [['You attack', ['atk', 'ask', 'dmg']], ['You are attacked', ['blk'
 const blend = byId.get('blend');
 Object.assign(NAMES, { lone: ['One attacker, one opponent', 'the slim lane'], many: ['Everything attacks three people', 'what slides, what stays readable'], 'side-atk': ['On its side: choosing attackers', 'the lane stands upright between the boards'], 'side-blk': ['On its side: you are attacked', ''], 'side-dmg': ['On its side: the damage', ''] });
 const BROWS = [['Choosing attackers: lift, then send at a person', ['atk', 'lone', 'many'], null], ['Blocking and damage, in the lane', ['blk', 'dmg'], null], ['A small phone in Spanish, and an iPad on its side', ['small', 'padL'], null]];
+const beats = ['beathold', 'beattotals', 'beatyours'].flatMap((id) => (byId.has(id) ? [byId.get(id)] : []));
+Object.assign(NAMES, { beat: ['You attacked: the damage', 'first strike, then the rest'], hit: ['You were attacked: the damage', ''] });
 const fig = (o, id, z) => {
   const sc = o.scenes[id]; if (!sc) return '';
   const S = SIZES[sc.size ?? 'p375'], zoom = z ?? S.zoom;
@@ -70,6 +72,7 @@ section{padding-top:48px}
 .rowp{display:flex;gap:26px;overflow-x:auto;padding:14px 8px 10px;margin:0 -8px;align-items:flex-start}
 figure{flex:none;margin:0}figcaption{height:62px;margin-bottom:8px;overflow:hidden}figcaption b{display:block;font:600 15px/20px var(--sans)}figcaption span{display:block;color:var(--dim);font-size:13.5px;line-height:18px}
 .zm .dv .cap{height:calc(76px / var(--z));margin-top:calc(8px / var(--z));font:400 calc(13.5px / var(--z))/calc(18.5px / var(--z)) var(--sans)}
+.side{flex:none;width:300px;padding-top:70px}
 .shot{display:block;border-radius:14px;border:1px solid #3a4554}
 .wr{margin-top:22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px 28px;padding:0;list-style:none;counter-reset:w}.wr li{counter-increment:w;color:var(--ink2);padding-left:30px;position:relative;font-size:15px}.wr li:before{content:counter(w);position:absolute;left:0;top:1px;width:21px;height:21px;border:1px solid #3a4554;border-radius:50%;font:600 12px/20px var(--sans);text-align:center;color:var(--dim)}
 .nt{margin-top:22px;border-top:1px solid var(--rule);padding-top:18px}
@@ -83,14 +86,20 @@ table{border-collapse:collapse;margin-top:16px;font-size:15px;width:100%}th,td{t
 footer{margin-top:56px;color:var(--dim);font-size:14px;border-top:1px solid var(--rule);padding-top:16px}footer p+p{margin-top:6px}
 ${today.css}
 ${blend?.css ?? ''}
+${beats.map((o) => o.css ?? '').join('\n')}
 ${opts.map((o) => o.css ?? '').join('\n')}
 </style></head>
 <body><div class="pg">
 <h1>Combat on the virtual table</h1>
-<p class="lead">How attacking, blocking and damage work today, and three different ways they could work. Every direction is drawn on the same two combats, on the real table, and plays by itself; the words under each phone say what the finger is doing. Nothing here is in the app: pick one, or parts of several.</p>
-<div class="bar0"><span>Go to</span>${blend ? '<a href="#blend">Your pick, drawn</a>' : ''}<a href="#today">Today</a>${opts.map((o) => `<a href="#${o.id}">${LETTER[o.id]} · ${esc(o.name)}</a>`).join('')}<a href="#compare">Side by side</a><a href="#pick">What I would pick</a><span class="sep"></span><button type="button" id="th1" aria-pressed="true">Justice of the Light</button><button type="button" id="th2" aria-pressed="false">Dragonfire Hoard</button><button type="button" id="again">Play again</button></div>
+<p class="lead"><b>28 December:</b> the lane you picked is in the app (attackers sent at a person, blockers under their attacker, the drag line). The first section below is new and waits for your pick: the damage moment. The rest of this page is the board you picked from. </p><p class="lead">How attacking, blocking and damage work today, and three different ways they could work. Every direction is drawn on the same two combats, on the real table, and plays by itself; the words under each phone say what the finger is doing. Nothing here is in the app: pick one, or parts of several.</p>
+<div class="bar0"><span>Go to</span>${beats.length ? '<a href="#beat">New: the damage</a>' : ''}${blend ? '<a href="#blend">Your pick, drawn</a>' : ''}<a href="#today">Today</a>${opts.map((o) => `<a href="#${o.id}">${LETTER[o.id]} · ${esc(o.name)}</a>`).join('')}<a href="#compare">Side by side</a><a href="#pick">What I would pick</a><span class="sep"></span><button type="button" id="th1" aria-pressed="true">Justice of the Light</button><button type="button" id="th2" aria-pressed="false">Dragonfire Hoard</button><button type="button" id="again">Play again</button></div>
 
-${blend ? `<section class="opt" id="blend"><header><span class="tag">A+C</span><div><h2>${esc(blend.name)}<em class="pick">Your pick, drawn</em></h2><p>${esc(blend.idea)}</p></div></header>
+${beats.length ? `<section class="sec" id="beat"><header><span class="tag">New</span><div><h2>The damage, on the lane<em class="pick">For your pick</em></h2><p>The lane is in the app now. One thing is not designed yet: what it does at the moment damage is dealt. Today it simply closes, so you never see the fight resolve. Three options, each on the same two moments, playing by itself. Each says how long it takes and what it costs the phone. None of them blocks a tap: you can always act while it plays.</p></div></header>
+${beats.map((o, i) => `<h3 class="rt">${i + 1} · ${esc(o.name)}${BEAT_PICK === o.id ? ' <em class="pick">I would pick this</em>' : ''}</h3><p class="lead" style="margin-top:6px">${esc(o.idea)}</p>
+<div class="rowp">${['beat', 'hit'].map((id) => fig(o, id)).join('')}<div class="side"><dl class="more" style="grid-template-columns:1fr;margin-top:0"><div><dt>How long</dt><dd>${esc(o.notes?.time)}</dd></div><div><dt>What it costs the phone</dt><dd>${esc(o.notes?.perf)}</dd></div><div><dt>Cost to build</dt><dd>${esc(o.notes?.cost)}</dd></div><div><dt>Main risk</dt><dd>${esc(o.notes?.risk)}</dd></div></dl></div></div>`).join('')}
+<aside class="rec"><h3>What I would pick</h3><p>${BEAT_REC}</p></aside></section>
+
+` : ''}${blend ? `<section class="opt" id="blend"><header><span class="tag">A+C</span><div><h2>${esc(blend.name)}<em class="pick">Your pick, drawn</em></h2><p>${esc(blend.idea)}</p></div></header>
 ${BROWS.map(([title, ids, z]) => `${title ? `<h3 class="rt">${title}</h3>` : ''}<div class="rowp">${ids.map((id) => fig(blend, id, id === 'small' ? undefined : z ?? undefined)).join('')}</div>`).join('')}
 ${notes(blend)}</section>` : ''}
 
@@ -122,7 +131,7 @@ ${NOT.length ? `<h3 class="rt">What I would not build</h3><ul class="plain">${NO
 </section>
 <footer><p>The same in every direction: damage is the spark arrow you picked; the order of blockers is never asked (the rules no longer have it); what you are choosing stays on your phone until you confirm; card names stay in English. Defenders block one after the other, as the rules say, unless a direction says otherwise.</p><p>Card pictures stand in for the real ones. The iPad is drawn with the phone’s top row and bottom bar; the real tablet keeps its side rails. With “reduce motion” on, each phone shows its last frame.</p></footer>
 </div>
-<script>${kitJs([today, ...(blend ? [blend] : []), ...opts])}
+<script>${kitJs([today, ...beats, ...(blend ? [blend] : []), ...opts])}
 const set = (two) => { document.body.classList.toggle('th2', two); document.getElementById('th1').setAttribute('aria-pressed', String(!two)); document.getElementById('th2').setAttribute('aria-pressed', String(two)); };
 document.getElementById('th1').addEventListener('click', () => set(false));
 document.getElementById('th2').addEventListener('click', () => set(true));
