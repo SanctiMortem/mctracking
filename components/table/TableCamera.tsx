@@ -57,8 +57,10 @@ export interface Camera {
   intent: SharedValue<Intent | null>;
   /** The camera shows a player's whole board and stays with it as cards come and go; off once the player moves it. */
   follow: SharedValue<boolean>;
-  /** Move so `box` (world units) fills the view. */
-  fit: (box: Box, animated?: boolean, extra?: Insets, follow?: boolean) => void;
+  /** Move so `box` (world units) fills the view. `size`: the view's size when it was only just set (on a phone, a shared value written in this same turn of JS still reads as before). */
+  fit: (box: Box, animated?: boolean, extra?: Insets, follow?: boolean, size?: { width: number; height: number }) => void;
+  /** Show a part of the table the player chose before (the screen turned back to where they chose it). */
+  look: (at: Intent) => void;
   /** A point in the view (not the window) → world units. */
   toWorld: (x: number, y: number) => { x: number; y: number };
   zoomBy: (factor: number) => void;
@@ -90,13 +92,15 @@ export function useCamera(world: { width: number; height: number }, insets?: Ins
   worldRef.current = world;
 
   const fit = useCallback(
-    (box: Box, animated = true, extra?: Insets, stay = false) => {
-      if (vw.value <= 0 || vh.value <= 0) return;
+    (box: Box, animated = true, extra?: Insets, stay = false, size?: { width: number; height: number }) => {
+      const w = size?.width ?? vw.value;
+      const h = size?.height ?? vh.value;
+      if (w <= 0 || h <= 0) return;
       if (animated) touched.value = true;
       follow.value = stay;
       const inset = { ...insetsRef.current, ...extra };
       intent.value = { x: box.x, y: box.y, width: box.width, height: box.height, inset };
-      const { scale: s, tx: x, ty: y } = fitTo(box, vw.value, vh.value, MAX_SCALE, inset);
+      const { scale: s, tx: x, ty: y } = fitTo(box, w, h, MAX_SCALE, inset);
       if (animated) {
         scale.value = withTiming(s, { duration: FLY_MS });
         tx.value = withTiming(x, { duration: FLY_MS });
@@ -106,6 +110,20 @@ export function useCamera(world: { width: number; height: number }, insets?: Ins
         tx.value = x;
         ty.value = y;
       }
+    },
+    [scale, tx, ty, vw, vh, touched, intent, follow],
+  );
+
+  const look = useCallback(
+    (at: Intent) => {
+      touched.value = true;
+      follow.value = false;
+      intent.value = at;
+      if (vw.value <= 0 || vh.value <= 0) return;
+      const to = fitTo(at, vw.value, vh.value, MAX_SCALE, at.inset);
+      scale.value = to.scale;
+      tx.value = to.tx;
+      ty.value = to.ty;
     },
     [scale, tx, ty, vw, vh, touched, intent, follow],
   );
@@ -145,8 +163,8 @@ export function useCamera(world: { width: number; height: number }, insets?: Ins
   );
 
   return useMemo(
-    () => ({ tx, ty, scale, vw, vh, minScale, touched, intent, follow, fit, toWorld, zoomBy, keepAbove }),
-    [tx, ty, scale, vw, vh, minScale, touched, intent, follow, fit, toWorld, zoomBy, keepAbove],
+    () => ({ tx, ty, scale, vw, vh, minScale, touched, intent, follow, fit, look, toWorld, zoomBy, keepAbove }),
+    [tx, ty, scale, vw, vh, minScale, touched, intent, follow, fit, look, toWorld, zoomBy, keepAbove],
   );
 }
 
@@ -192,7 +210,7 @@ export function TableViewport({ camera, world, home, children, overlay }: Viewpo
       if (!touched.value) {
         // Not moved by the player yet: always show their board, whatever
         // size the view settles at (first layouts can be transient).
-        fit(homeRef.current, false, undefined, true);
+        fit(homeRef.current, false, undefined, true, { width, height });
       } else if (oldW > 0 && oldH > 0 && (oldW !== width || oldH !== height)) {
         // The view changed size (rotation, the hand opening or closing, a bar appearing): show the
         // part of the table the player chose again, so shrinking and growing back lands where it was.

@@ -39,7 +39,7 @@ import { SoloLogEntry } from './SoloLogEntry';
 import { useRulesEngine, type RulesControls } from '@/hooks/useRulesEngine';
 import type { TableCatalog } from '@/rules/engine/catalog';
 
-import { BoardCard, CardBack, CARD_RATIO, faceOf } from './BoardCard';
+import { BoardCard, CardBack, CARD_RATIO, drawnAlike, faceOf } from './BoardCard';
 import { tokenGroups } from './tokenGroups';
 import { Z } from './layers';
 import { CombatLook, DamageHits, useCombatLookSetting, useDamageHits } from './combatLook';
@@ -105,7 +105,8 @@ import { freeView, type Insets } from './cameraMath';
 import { seenByName } from './promptContext';
 import { type Camera, TableViewport, useCamera } from './TableCamera';
 import { SplitPanes } from './SplitPanes';
-import { type Axis, autoShare, clampLine, momentOf, settleSize } from './splitLayout';
+import { type Axis, autoShare, clampLine, momentOf } from './splitLayout';
+import { type Size, type Turn, turnOf, turnView, useTableHeights, type Views } from './turned';
 import { useShownOpponent, useSplitLine } from './useSplitLine';
 import { glanceSpots, OpponentGlance } from './OpponentGlance';
 import { TurnLabel } from './TurnLabel';
@@ -120,6 +121,7 @@ import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { SectionLabel, SheetAction, Sheet, tableStyles, useTableColors } from './Sheet';
 import { firstRollWords } from './firstRoll';
 import { CardByHandSheet, PlayerByHandSheet, StackByHandSheet } from './ByHandSheet';
+import { deckPictures, usePicturesAhead } from './pictures';
 import { useTokenArt, type FindTokenArt } from './tokenArt';
 import { deckKey } from './tokenArtMemory';
 import {
@@ -260,7 +262,8 @@ export function GoldfishTable({ deck, playerName, onExit, searchTokens, findToke
   const engine = useRulesEngine(solo, catalog ?? null);
   // Against the computer the phone holds both seats' hidden cards: the board gets seat 0's view only, as at a table game.
   const { game, rules } = useSeatView(engine.game, engine.rules, versus);
-  return <TableBoard game={game} deck={deck} onExit={onExit} searchTokens={searchTokens} findTokenArt={findTokenArt} rules={rules} />;
+  const mine = useMemo(() => deckPictures([...deck.commanders, ...deck.library.map((l) => l.def)].map((d) => ({ name: d.name, small: d.imageSmall }))), [deck]);
+  return <TableBoard game={game} deck={deck} onExit={onExit} searchTokens={searchTokens} findTokenArt={findTokenArt} rules={rules} pictures={mine} />;
 }
 
 interface BoardProps {
@@ -280,12 +283,15 @@ interface BoardProps {
   seats?: TableSeats;
   /** A table game: which one, and whether this phone is there now (the recap when its player comes back). */
   visit?: Visit;
+  /** The small pictures of this player's own deck, by name: asked for before they are drawn (pictures.ts). */
+  pictures?: string[];
 }
 
 /** The board for seat 0. A table game shows the phone's own seat as seat 0. */
-export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, header, onEnd, rules, seats, visit }: BoardProps) {
+export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, header, onEnd, rules, seats, visit, pictures }: BoardProps) {
   const styles = useThemedStyles(createStyles);
   const { state } = game;
+  usePicturesAhead(state, pictures);
   const [sheet, setSheet] = useState<SheetState>({ kind: 'none' });
   // Every move made by hand on this board goes through here: a commander into a graveyard or a library is asked first.
   const sheetRef = useRef(sheet);
@@ -384,10 +390,11 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const rightW = tablet ? RIGHT_COL_TABLET_W : RIGHT_COL_W;
   /** The width of the table (and of the hand): the whole screen in portrait, the middle in landscape. */
   const handW = wide ? winW - LEFT_RAIL_W - rightW - insets.left - insets.right : winW;
-  const [tableH, setTableH] = useState(0);
-  // The cards are packed for the table's own size; a banner coming and going must not move them (settleSize).
-  const packedH = useRef(0);
-  packedH.current = settleSize(packedH.current, tableH || Math.max(240, winH - insets.top - insets.bottom - (wide ? 0 : PORTRAIT_BARS)));
+  // The cards are packed for the table's own size; a banner coming and going must not move them, and turning the screen
+  // and back finds the size they were packed for before (turned.ts).
+  const [tableAt, setTableAt] = useState<Size | null>(null);
+  const { tableH, packed: packedH } = useTableHeights({ width: winW, height: winH }, tableAt, Math.max(240, winH - insets.top - insets.bottom - (wide ? 0 : PORTRAIT_BARS)));
+  const turn = turnOf(winW, winH);
   // A phone on its side is too low for two boards one above the other: side by side, mine on the left with my hand.
   const axis: Axis = wide && !tablet ? 'x' : 'y';
   const across = axis === 'x';
@@ -404,16 +411,16 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
     theirs: neededHeight(state, theirMat, { width: handW - railW - (glanceW ? glanceW.width + 8 : 0), height: 0, maxCard }, TABLE_TOP_INSET + LINE_INSET, tokensGrouped, engineView),
     mine: neededHeight(state, myMat, { width: handW, height: 0, maxCard }, LINE_INSET + TABLE_BOTTOM_INSET, tokensGrouped, engineView),
   }), [split, across, theirMat, myMat, state, handW, railW, glanceW?.width, maxCard, tokensGrouped, engineView]); // eslint-disable-line react-hooks/exhaustive-deps
-  const span = across ? handW : packedH.current;
-  const line = useSplitLine(momentOf(state, { watching: watching !== null, picking: pick.active }), autoShare(momentOf(state, { watching: watching !== null, picking: pick.active }), span, need));
+  const span = across ? handW : packedH;
+  const line = useSplitLine(momentOf(state, { watching: watching !== null, picking: pick.active }), autoShare(momentOf(state, { watching: watching !== null, picking: pick.active }), span, need), turn);
   const theirSpan = split ? Math.round(clampLine(line.share * span, span)) : 0;
   // (Side by side, a narrow part is theirs alone: the small boards wait, and the chips still switch between players.)
   const small = glanceW && (!across || theirSpan - railW - glanceW.width >= THEIRS_ALONE) ? glanceW : null;
   const sideW = small ? small.width + 8 : 0;
   const theirInsets = useMemo<Insets>(() => ({ top: TABLE_TOP_INSET, bottom: across ? 8 : LINE_INSET, left: (across ? LINE_INSET : 0) + railW, right: sideW }), [across, railW, sideW]);
   // Where the cards are drawn: packed for each board's part of the screen (fieldLayout.ts).
-  const view = useMemo<FieldView>(() => { const f = freeView(across ? handW - theirSpan : handW, across ? packedH.current : packedH.current - theirSpan, myInsets); return { width: f.width, height: Math.max(60, f.height), maxCard }; }, [across, handW, theirSpan, packedH.current, myInsets, maxCard]); // eslint-disable-line react-hooks/exhaustive-deps
-  const theirView = useMemo<FieldView>(() => { const f = freeView(across ? theirSpan : handW, across ? packedH.current : theirSpan, theirInsets); return { width: f.width, height: Math.max(40, f.height), maxCard }; }, [across, handW, theirSpan, packedH.current, theirInsets, maxCard]); // eslint-disable-line react-hooks/exhaustive-deps
+  const view = useMemo<FieldView>(() => { const f = freeView(across ? handW - theirSpan : handW, across ? packedH : packedH - theirSpan, myInsets); return { width: f.width, height: Math.max(60, f.height), maxCard }; }, [across, handW, theirSpan, packedH, myInsets, maxCard]);
+  const theirView = useMemo<FieldView>(() => { const f = freeView(across ? theirSpan : handW, across ? packedH : theirSpan, theirInsets); return { width: f.width, height: Math.max(40, f.height), maxCard }; }, [across, handW, theirSpan, packedH, theirInsets, maxCard]);
   const viewOf = (seat: number) => (seat === SEAT ? view : theirView);
   const fields = useMemo(() => new Map((split && theirMat ? [myMat, theirMat] : [myMat]).map((m) => [m.seat, arrangeField(state, m, m.seat === SEAT ? view : theirView, tokensGrouped, engineView)])), [state, split, myMat, theirMat, view, theirView, tokensGrouped, engineView]);
   const fieldsRef = useRef(fields);
@@ -424,8 +431,8 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const myBox = battlefieldBox(state, myMat, view, fields.get(SEAT));
   const theirBox = theirMat && split ? battlefieldBox(state, theirMat, theirView, fields.get(theirMat.seat)) : null;
   // Each camera stays with its board as cards come and go, until the player moves it; another player's board starts whole.
-  useFollow(camera, `${SEAT}|${split}`, myBox, myInsets);
-  useFollow(theirCamera, String(theirSeat), theirBox, theirInsets);
+  useFollow(camera, `${SEAT}|${split}`, myBox, myInsets, turn);
+  useFollow(theirCamera, String(theirSeat), theirBox, theirInsets, turn);
   const boxesRef = useRef({ mine: myBox, theirs: theirBox });
   boxesRef.current = { mine: myBox, theirs: theirBox };
   /** Both boards whole again. */
@@ -899,7 +906,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
     const mine: Box = !split ? { x: 0, y: 0, width: handW, height: h } : across ? { x: 0, y: 0, width: handW - theirSpan, height: h } : { x: 0, y: splitAt, width: handW, height: h - splitAt };
     const column = small && split ? { x: handW - 6 - small.width, y: TABLE_TOP_INSET } : null;
     let little: ReturnType<typeof glanceSpots> | null = null;
-    const glance = () => (little ??= column ? glanceSpots(state, others, { width: small!.width, height: (across ? packedH.current : theirSpan) - TABLE_TOP_INSET - (across ? 8 : LINE_INSET), tile: small!.tile }, { ptFor, isCreature: rules ? (iid) => !!creatureFor(iid) : undefined }) : null);
+    const glance = () => (little ??= column ? glanceSpots(state, others, { width: small!.width, height: (across ? packedH : theirSpan) - TABLE_TOP_INSET - (across ? 8 : LINE_INSET), tile: small!.tile }, { ptFor, isCreature: rules ? (iid) => !!creatureFor(iid) : undefined }) : null);
     const by = (b: Box | undefined): Box | null => (b && column ? { ...b, x: b.x + column.x, y: b.y + column.y } : null);
     return {
       strip: split && !across ? splitAt : 58,
@@ -985,18 +992,18 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
           </Pressable>
         ) : null}
         <View style={styles.tableBox}>
-        <View ref={tableRef} collapsable={false} style={styles.tableWrap} testID="table-wrap" onTouchStart={() => outside.taps.mark('table')} onLayout={(e) => setTableH(e.nativeEvent.layout.height)}>
+        <View ref={tableRef} collapsable={false} style={styles.tableWrap} testID="table-wrap" onTouchStart={() => outside.taps.mark('table')} onLayout={(e) => { const { width, height } = e.nativeEvent.layout; setTableAt({ width, height }); }}>
           {board.list ? (
             <BoardList state={state} dying={dying} focused={focus} choices={questionChoices} chosen={chosen} picks={pick.active ? pick.marks : undefined} watching={watching} ptFor={ptFor} kwFor={rules ? kwFor : undefined} typesFor={rules ? typesFor : undefined} creatureFor={rules ? creatureFor : undefined} sick={sick}
               onTap={rules ? onFieldTap : onBattlefieldTap} onLand={rules ? onLandTap : undefined} onRead={focusCard} onZone={(seat, zone) => setSheet({ kind: 'zone', zone, seat })} onTable={() => board.setList(false)} under={(handOpen ? 0 : wide ? 72 : 92) + lineH} covered={focus ? panelH : 0} />
           ) : (
             <Table lift={lift} dying={dying} fields={fields} view={view} oneTap={rules ? onLandTap : undefined} onRead={focusCard} state={state} table={table} camera={camera} home={myBox} focused={focus} choices={questionChoices} chosen={chosen} picks={pick.active ? pick.marks : undefined} forward={pick.active ? pick.forward : undefined} onHome={() => watch(SEAT)} buttonsBottom={handOpen ? Math.round(fanCardWidth(handW, winH, wide, tablet) * CARD_RATIO * (handSel && (me.zones.hand.includes(handSel) || elsewhereIds.has(handSel)) && sheet.kind === 'none' && !(rules && (rules.snap.pending?.seat === SEAT || rules.promptBlocked)) ? liftScale(tablet) : 1)) + 34 : undefined} onTap={rules ? onFieldTap : onBattlefieldTap} onLongPress={rules ? onFieldLongPress : focusCard} stackTokens={!!rules} ptFor={ptFor} sick={sick} kwFor={rules ? kwFor : undefined} typesFor={rules ? typesFor : undefined} onTucked={onTucked} onComingUp={rules ? () => setSheet({ kind: 'coming-up' }) : undefined}
               split={split && theirMat && theirBox ? {
-                axis, share: line.share, size: { width: handW, height: tableH || packedH.current }, onHold: line.hold, onAuto: line.release,
-                mat: theirMat, camera: theirCamera, home: theirBox, height: across ? packedH.current : theirSpan,
+                axis, share: line.share, size: { width: handW, height: tableH || packedH }, onHold: line.hold, onAuto: line.release,
+                mat: theirMat, camera: theirCamera, home: theirBox, height: across ? packedH : theirSpan,
                 watching: watching !== null, onZones: () => (watching !== null ? unwatch() : watch(theirMat.seat)),
                 onRailZone: (seat, zone) => setSheet({ kind: 'zone', zone, seat }), onRailCommander: (seat, iid) => setSheet({ kind: 'player', seat, read: iid }),
-                glance: small ? <OpponentGlance state={state} seats={others} width={small.width} tile={small.tile} top={TABLE_TOP_INSET} height={(across ? packedH.current : theirSpan) - TABLE_TOP_INSET - (across ? 8 : LINE_INSET)} ptFor={ptFor} isCreature={rules ? (iid) => !!creatureFor(iid) : undefined} choices={questionChoices} onShow={showSmall} /> : null,
+                glance: small ? <OpponentGlance state={state} seats={others} width={small.width} tile={small.tile} top={TABLE_TOP_INSET} height={(across ? packedH : theirSpan) - TABLE_TOP_INSET - (across ? 8 : LINE_INSET)} ptFor={ptFor} isCreature={rules ? (iid) => !!creatureFor(iid) : undefined} choices={questionChoices} onShow={showSmall} /> : null,
               } : null} />
           )}
           {/* A screen reader is on: the list, one tap away. */}
@@ -1076,6 +1083,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         {mulligan ? (
           <MulliganBar
             mulligans={me.mulligans}
+            handSize={me.zones.hand.length}
             kept={me.kept}
             toBottom={me.toBottom}
             picked={bottomPicks.length}
@@ -1495,16 +1503,25 @@ function focusMore(rules: RulesControls, state: TableState, iid: string) {
   return extraEngineActions(actions.filter((a) => !(a.label === 'Activate' && a.hint && covered(a.hint))), main);
 }
 
-/** The camera shows a board whole and stays with it as its cards change, until the player moves it; `key`: another board, or another shape of the table, starts whole again. */
-function useFollow(camera: Camera, key: string, box: Box | null, insets: Insets) {
-  const last = useRef({ key, at: '' });
+/**
+ * The camera shows a board whole and stays with it as its cards change, until the player moves it; `key`: another board,
+ * or another shape of the table, starts whole again. The screen turned: a view the player chose stays with the
+ * orientation it was chosen in (turned.ts).
+ */
+function useFollow(camera: Camera, key: string, box: Box | null, insets: Insets, turn: Turn) {
+  const last = useRef({ key, turn, at: '' });
+  const views = useRef<Views>({});
   useEffect(() => {
     if (!box) return;
     const at = [box.x, box.y, box.width, box.height, insets.top ?? 0, insets.bottom ?? 0, insets.left ?? 0, insets.right ?? 0].map(Math.round).join('|');
-    const other = last.current.key !== key;
-    if (!other && at === last.current.at) return;
-    last.current = { key, at };
-    if (other || camera.follow?.value) camera.fit(box, true, undefined, true);
+    const was = last.current;
+    const other = was.key !== key;
+    const turned = was.turn !== turn;
+    if (!other && !turned && at === was.at) return;
+    last.current = { key, turn, at };
+    const chosen = turned ? turnView(views.current, was, { turn, key }, camera.follow?.value ? null : camera.intent?.value ?? null) : null;
+    if (chosen) camera.look(chosen);
+    else if (other || turned || camera.follow?.value) camera.fit(box, true, undefined, true);
   });
 }
 
@@ -1558,14 +1575,16 @@ function Table({ state, table, camera, home, fields, oneTap, onRead, focused, ch
 
 /** One board under its camera. */
 function BoardPane({ camera, world, home, ...mat }: { camera: Camera; world: { width: number; height: number }; home: Box } & Omit<Parameters<typeof Mat>[0], 'sharp' | 'badge'>) {
-  // Zoomed in far enough to read cards: switch the battlefield to the large
-  // images. It stays on afterwards, so zooming back and forth doesn't reload.
+  // Zoomed in far enough to read cards: the battlefield's large images. A card that has one keeps it (CardPicture), so
+  // zooming back and forth doesn't reload; one that comes while the cards are small again takes the small image only.
   const [sharp, setSharp] = useState(false);
+  const from = mat.mine ? SHARP_CARD_WIDTH : SHARP_THEIRS;
   useAnimatedReaction(
-    () => camera.scale.value * CARD_W > SHARP_CARD_WIDTH,
+    () => camera.scale.value * CARD_W > from,
     (now, before) => {
-      if (now && !before) runOnJS(setSharp)(true);
+      if (now !== before) runOnJS(setSharp)(now);
     },
+    [from],
   );
   const [badge, setBadge] = useState(1);
   useAnimatedReaction(
@@ -1706,6 +1725,8 @@ function Mat({
 
 /** On-screen card width (points) above which the battlefield loads the large images. */
 const SHARP_CARD_WIDTH = 80;
+/** The same on another player's board: wider than its cards ever lie on a phone by themselves (MAX_CARD), so only for whoever zooms in. */
+const SHARP_THEIRS = MAX_CARD + 8;
 
 /** How big a battlefield card is while it is being dragged, in screen points. */
 const FIELD_GHOST_WIDTH = 84;
@@ -1780,7 +1801,7 @@ const FieldCard = memo(function FieldCard({
       </View>
     </DraggableCard>
   );
-});
+}, drawnAlike);
 
 // ─── Your piles, More, and the turn's two buttons ───────────────────────────
 
@@ -2017,6 +2038,7 @@ function CommandSlot({ state, width, show, onOpen }: { state: TableState; width:
 
 function MulliganBar({
   mulligans,
+  handSize,
   kept,
   toBottom,
   picked,
@@ -2026,6 +2048,8 @@ function MulliganBar({
   onConfirmBottom,
 }: {
   mulligans: number;
+  /** Cards in the hand now, before any goes to the bottom. */
+  handSize: number;
   kept: boolean;
   toBottom: number;
   picked: number;
@@ -2059,7 +2083,7 @@ function MulliganBar({
       </View>
     );
   }
-  const note = mulligans === 0 ? tw('mull.first') : tw('mull.again', { n: mulligans, k: Math.max(0, mulligans - 1) });
+  const note = mulligans === 0 ? tw('mull.first') : mulligans === 1 ? tw('mull.free', { h: handSize }) : tw('mull.again', { n: mulligans, k: mulligans - 1, h: Math.max(0, handSize - (mulligans - 1)) });
   return (
     <View style={styles.mulligan}>
       <Text style={styles.mulliganText}>{note}</Text>

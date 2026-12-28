@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TableBoard } from '@/components/table/GoldfishTable';
 import { TableErrorBoundary } from '@/components/table/TableErrorBoundary';
+import { deckPictures, smallOf } from '@/components/table/pictures';
 import { clearBookmark } from '@/components/table/tableBookmark';
 import { tw } from '@/components/table/words';
 import { tableStyles, useTableColors } from '@/components/table/Sheet';
@@ -136,6 +137,27 @@ export default function LiveTableScreen() {
     [me],
   );
 
+  // Your own deck's pictures, asked for before the cards are drawn (by name: pictures.ts). Without them each comes as its card does.
+  const [pictures, setPictures] = useState<string[]>();
+  const participation = me?.participationId;
+  useEffect(() => {
+    if (!participation) return;
+    let gone = false;
+    (async () => {
+      try {
+        const token = await getTokenRef.current();
+        const match = await apiFetch<{ data: { participations: { id: string; deckId: string }[] } }>(`/api/matches/${params.matchId}`, 'GET', undefined, token ?? undefined);
+        const deckId = match.data.participations.find((p) => p.id === participation)?.deckId;
+        if (!deckId || gone) return;
+        const list = await apiFetch<{ data: { cards: { card: { name: string; image_url: string | null } | null }[] } }>(`/api/decks/${deckId}/decklist`, 'GET', undefined, token ?? undefined);
+        if (!gone) setPictures(deckPictures(list.data.cards.flatMap((c) => (c.card ? [{ name: c.card.name, small: smallOf(c.card.image_url) }] : []))));
+      } catch (e) {
+        console.warn('[table] own pictures', (e as Error).message);
+      }
+    })();
+    return () => { gone = true; };
+  }, [participation, params.matchId]);
+
   const stopped = table.status === 'replaced' || table.status === 'ended' || table.status === 'error';
   if (table.ready && !stopped) {
     return (
@@ -152,6 +174,7 @@ export default function LiveTableScreen() {
           onEnd={() => router.push(`/match/${params.matchId}/close` as never)}
           // The other players sit in the board's own players row; under it, what the line to the server says.
           seats={{ mySeat: table.mySeat, connected: table.connected, away: table.away, awayAt: table.awayAt, awayWaitMs: table.awayWaitMs }}
+          pictures={pictures}
           visit={{ id: params.matchId, here: table.here, leftAt: table.leftAt }}
           header={
             <>

@@ -6135,7 +6135,13 @@ class Live {
  */
 /** Turn 1 has just begun through the opening hands (every player kept one) and the engine hasn't run a step of it: not a scenario set up mid-game. */
 function firstTurnNotBegun(table: TableState): boolean {
-  return table.turn <= 1 && table.step === undefined && table.players.every((p) => p.kept);
+  return table.turn <= 1 && table.step === undefined && table.players.every((p) => p.kept || p.lost);
+}
+
+/** The answers with which a question asked as the game begins is given up: "no"; to what its card asks after a "yes" (the card to exile), that yes taken back; anything else, the plain answer. */
+function declinedAtStart(q: Question | undefined, answers: Answer[], rng: Rng): Answer[] {
+  const yes = q?.ask?.key === 'openingExile' ? answers.lastIndexOf(true) : -1;
+  return yes >= 0 ? [...answers.slice(0, yes), false] : [...answers, q ? defaultAnswer(q, rng) : false];
 }
 
 /** Nothing has been played yet: every battlefield, graveyard and exile is empty. */
@@ -6255,6 +6261,12 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
       const seat = action.kind === 'resume' ? action.seat : table.activeSeat;
       const r = leftWhileStuck(table, resumeStep(table, current, seat), behaviourOf, rng);
       const after = r.events.reduce(apply, table);
+      // It stopped as the game was beginning: the first turn is still to come, from its untap step.
+      if (current.stuck.action === 'start' && firstTurnNotBegun(after)) {
+        const begin = runStep(after, { kind: 'start', ...(current.flow ? { flow: current.flow } : {}) }, behaviourOf, [], null, rng);
+        // (Stopped at the same thing again: on from here by hand, never stopped for ever.)
+        if (!begin.error && !snapshotOf(begin.events.reduce(apply, after))?.stuck) return { events: [...r.events, ...begin.events] };
+      }
       const snap = snapshotOf(after);
       // 603.3d: what is on the stack with a target still to choose (the engine stopped at that question) asks for it now, never resolves without.
       // (And what triggered and still waited to go there does now, 603.3b.)
@@ -6310,6 +6322,14 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
     }
     if (current && p && p.kind !== 'replay') return stuckStep(table, current, action, `the question "${p.text}"`);
     if (!current || p?.kind !== 'replay') return { events: [], error: 'Nothing to cancel' };
+    // Asked while the game begins (a card that may begin it on the battlefield, 103.6a): what is given up is that card, never
+    // the start itself. The roll counts and the first turn has its untap, upkeep and draw steps (103.8).
+    if (p.action.kind === 'start') {
+      const q = current.private?.[String(p.seat)]?.question;
+      const { pending: _asked, ...rest } = current;
+      void _asked;
+      return runStep({ ...table, rules: rest as unknown as NonNullable<TableState['rules']> }, p.action, behaviourOf, declinedAtStart(q, p.answers, rng), current, rng, p.rolls);
+    }
     const { pending: _p, ...rest } = current;
     void _p;
     // 601.2d: a division (or another choice) asked after the last target: giving it up takes the spell back too.
@@ -6378,8 +6398,10 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
             // A solo table has nobody to roll against; and when something was already played by hand
             // (the engine came on a moment late), the turn stays with whoever began it.
             const seats = liveSeats(live.table);
-            if (seats.length > 1 && untouched(live.table)) {
-              const e = action.roll ?? rollForFirst(seats, rng);
+            // (The roll made before a question was asked counts, whatever was moved by hand meanwhile. Its winner left: roll again.)
+            const made = action.roll && seats.includes(action.roll.seat) ? action.roll : undefined;
+            if (seats.length > 1 && (action.roll || untouched(live.table))) {
+              const e = made ?? rollForFirst(seats, rng);
               rolled = e;
               used.length = 0; // (the roll itself is kept with the action)
               live.table = apply(live.table, e);

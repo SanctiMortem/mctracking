@@ -2159,7 +2159,8 @@
     },
     "mull": {
       "first": "Mano inicial · el primer mulligan es gratis",
-      "again": "Mulligan {{n}} · pondrás {{k}} en el fondo",
+      "free": "El mulligan 1 fue gratis · te quedas con {{h}} cartas",
+      "again": "Mulligan {{n}} · te quedas con {{h}} ({{k}} al fondo)",
       "keep": "Quedármela",
       "pickBottom": "Toca {{n}} cartas para el fondo ({{k}}/{{n}})",
       "pickOne": "Toca 1 carta para el fondo ({{k}}/1)",
