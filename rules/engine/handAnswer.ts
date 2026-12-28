@@ -90,7 +90,11 @@ export function handAnswer(table: TableState, snap: RulesSnapshot, action: Rules
   return why ? { error: why } : { answer: choosing(q, d.iids) };
 }
 
-const lies = (t: TableState, iid: string) => { const c = t.cards[iid]; return c ? `${t.players.findIndex((p) => Object.values(p.zones).some((z) => z?.includes(iid)))} ${Object.entries(t.players[c.owner]?.zones ?? {}).find(([, z]) => z?.includes(iid))?.[0]} ${c.controller} ${c.tapped}` : ''; };
+const lies = (t: TableState, iid: string) => {
+  const c = t.cards[iid];
+  const at = t.players.map((p, s) => { const z = Object.entries(p.zones).find(([, l]) => l?.includes(iid)); return z ? `${s} ${z[0]}` : ''; }).join('');
+  return c ? `${at} ${c.controller} ${c.tapped}` : '';
+};
 /** Is a card the open question offers somewhere else now, or somebody else's, or tapped? */
 export function offeredChanged(before: TableState, after: TableState, q: Question | undefined): boolean {
   return offered(q).some((x) => lies(before, x) !== lies(after, x));
