@@ -10,4 +10,6 @@ config.resolver.blockList = [
   /[/\\]table-server[/\\].*/,
 ];
 
+config.resolver.resolveRequest = require('./metro.icons')(config.resolver.resolveRequest);
+
 module.exports = config;
