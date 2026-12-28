@@ -67,6 +67,7 @@ import { combatMarks, combatOf, creatureTurnMarks, pileMarksOf, type CombatMark 
 import { CombatLane } from './CombatLane';
 import { DamageAskBar, DamageAskButtons } from './DamageAskBar';
 import { useDamageAsk } from './useDamageAsk';
+import { useLaneBeat } from './useLaneBeat';
 import { attackPlaces, laneGroups, laneHeight } from './laneModel';
 import { throughBy } from './blockCount';
 import { combatDamageOf } from '@/rules/engine/combat';
@@ -435,7 +436,13 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   }), [split, across, theirMat, myMat, state, handW, railW, glanceW?.width, maxCard, tokensGrouped, engineView]); // eslint-disable-line react-hooks/exhaustive-deps
   // The combat lane (CombatLane): on an upright table with another board on it, while attackers are chosen and for as
   // long as a combat is on the table. The gold line opens into it; the two boards share what is left.
-  const fighting = rules ? combatOf(state) : null;
+  // A combat that has just dealt its damage stays on the lane for a moment (useLaneBeat), as it stood with its blocks.
+  const beat = useLaneBeat(state, rules ?? null, laneOn);
+  const fighting = rules ? (beat.fight ? beat.fight.combat : combatOf(state)) : null;
+  // Any touch on the table ends the moment: it is never in the way of a tap (the touch itself goes on to what it hit).
+  const beatRef = useRef(beat);
+  beatRef.current = beat;
+  const endBeat = useCallback(() => { if (beatRef.current.fight) beatRef.current.end(); return false; }, []);
   laneOn.current = !!rules && split && !across;
   // (Hooks above read it from the drawing before: when it changes, draw once more so they see it.)
   const laneCan = laneOn.current;
@@ -637,9 +644,11 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
     if (laneKind !== 'fight' || !rules?.catalog) return null;
     // Choosing blockers: as picked so far (the pick's own count, one run of the damage plan per pick). Else as the table stands.
     if (blockPicking) return pick.count?.by ?? null;
+    // Held after the damage: what each attacker did deal to whom it attacked.
+    if (beat.fight) return beat.fight.through;
     const f = forecast(state, rules.snap.overlay, rules.catalog.behaviourOf);
     return f ? throughBy(f, rules.snap.overlay) : null;
-  }, [laneKind, blockPicking, pick.count, state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [laneKind, blockPicking, pick.count, beat.fight, state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
   // While its damage is divided, what an attacker sends past its blockers is what the taps say now (the group's total follows).
   const dmgPast = useMemo(() => (dmg.active ? new Map(dmg.rows.map((r) => [r.row.iid!, r.row.parts.reduce((n, part, k) => n + (part.past ? r.amounts[k] ?? 0 : 0), 0)])) : null), [dmg.active, dmg.rows]);
   const lanePlaces = useMemo(() => (laneKind === 'attack' && pick.ask && laneDamage ? attackPlaces(state, pick.ask, pick.pairs, laneDamage) : null), [laneKind, pick.ask, pick.pairs, laneDamage, state]);
@@ -1084,7 +1093,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
           </Pressable>
         ) : null}
         <View style={styles.tableBox}>
-        <View ref={tableRef} collapsable={false} style={styles.tableWrap} testID="table-wrap" onTouchStart={() => outside.taps.mark('table')} onLayout={(e) => { const { width, height } = e.nativeEvent.layout; setTableAt({ width, height }); }}>
+        <View ref={tableRef} collapsable={false} style={styles.tableWrap} testID="table-wrap" onTouchStart={() => outside.taps.mark('table')} onStartShouldSetResponderCapture={endBeat} onLayout={(e) => { const { width, height } = e.nativeEvent.layout; setTableAt({ width, height }); }}>
           {board.list ? (
             <BoardList state={state} dying={dying} focused={focus} choices={questionChoices} chosen={chosen} picks={pick.active ? pick.marks : undefined} watching={watching} ptFor={ptFor} kwFor={rules ? kwFor : undefined} typesFor={rules ? typesFor : undefined} creatureFor={rules ? creatureFor : undefined} sick={sick}
               onTap={rules ? onFieldTap : onBattlefieldTap} onLand={rules ? onLandTap : undefined} onRead={focusCard} onZone={(seat, zone) => setSheet({ kind: 'zone', zone, seat })} onTable={() => board.setList(false)} under={(handOpen ? 0 : wide ? 72 : 92) + lineH} covered={focus ? panelH : 0} />
