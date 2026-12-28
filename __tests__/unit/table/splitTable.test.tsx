@@ -52,7 +52,7 @@ describe('the line under a finger', () => {
     render(<SplitPanes axis={axis} size={{ width: 600, height: 500 }} share={share} onHold={onHold} onAuto={onAuto} cameras={{ theirs: camera(), mine: camera() }} theirs={<Text>theirs</Text>} mine={<Text>mine</Text>} />);
     return { onHold, onAuto, pan: mockGestures.find((g) => g.kind === 'Pan')!, tap: mockGestures.find((g) => g.kind === 'Tap')! };
   };
-  const drag = (pan: Handlers, by: { translationX: number; translationY: number }, ok = true) => { pan.onStart(); pan.onUpdate(by); if (ok) pan.onEnd({}, true); pan.onFinalize({}, ok); };
+  const drag = (pan: Handlers, by: { translationX: number; translationY: number }, ok = true) => { pan.onBegin({ absoluteX: 200, absoluteY: 300 }); pan.onStart(); pan.onUpdate({ absoluteX: 200 + by.translationX, absoluteY: 300 + by.translationY, translationX: 0, translationY: 0 }); if (ok) pan.onEnd({}, true); pan.onFinalize({}, ok); };
 
   it('the padlock: a tap opens and locks the board and only the handle is drawn; held by a combat it says so, for a moment', () => {
     jest.useFakeTimers();
@@ -112,7 +112,7 @@ describe('the line under a finger', () => {
     expect(screen.getByTestId('split-handle')).toBeTruthy();
     // 400 points are left for the boards: dragged 40 down from their half (200), their part is 240 of 400.
     const pan = mockGestures.find((g) => g.kind === 'Pan')!;
-    pan.onStart(); pan.onUpdate({ translationX: 0, translationY: 40 }); pan.onEnd({}, true); pan.onFinalize({}, true);
+    pan.onBegin({ absoluteX: 0, absoluteY: 0 }); pan.onStart(); pan.onUpdate({ absoluteX: 0, absoluteY: 40 }); pan.onEnd({}, true); pan.onFinalize({}, true);
     expect(onHold.mock.calls).toEqual([[240 / 400]]);
   });
 
@@ -123,7 +123,7 @@ describe('the line under a finger', () => {
 
   it('dragged down their board grows, and React hears once, when it is let go', () => {
     const { onHold, pan } = setup('y');
-    pan.onStart(); pan.onUpdate({ translationX: 0, translationY: 20 }); pan.onUpdate({ translationX: 3, translationY: 50 });
+    pan.onBegin({ absoluteX: 0, absoluteY: 0 }); pan.onStart(); pan.onUpdate({ absoluteX: 0, absoluteY: 20 }); pan.onUpdate({ absoluteX: 3, absoluteY: 50 });
     expect(onHold).not.toHaveBeenCalled();
     pan.onEnd({}, true); pan.onFinalize({}, true);
     expect(onHold.mock.calls).toEqual([[300 / 500]]);

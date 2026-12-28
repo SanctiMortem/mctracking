@@ -63,6 +63,8 @@ export function SplitPanes({ axis, size, share, theirs, mine, cameras, onHold, o
   const at = clampLine(share * span, span);
   const pos = useSharedValue(at);
   const from = useSharedValue(at);
+  /** Where the finger came down. */
+  const down = useSharedValue(0);
   const held = useSharedValue(false);
 
   // A new place from the rules glides there; a new size of the table (a banner, a rotation) is simply taken.
@@ -99,11 +101,13 @@ export function SplitPanes({ axis, size, share, theirs, mine, cameras, onHold, o
 
   const gesture = useMemo(() => {
     const pan = Gesture.Pan()
-      // (Past a slipped tap, which is still a tap; the line then comes to the finger.)
+      // (Past a slipped tap, which is still a tap. The gesture counts its translation from there on, so the line is
+      // measured from where the finger came down: it catches up at once, instead of staying that far behind.)
       .minDistance(SLIP_PX)
       .maxPointers(1)
+      .onBegin((e) => { down.value = across ? e.absoluteX : e.absoluteY; })
       .onStart(() => { from.value = pos.value; held.value = true; })
-      .onUpdate((e) => { pos.value = clampLine(from.value + (across ? -e.translationX : e.translationY), span); })
+      .onUpdate((e) => { pos.value = clampLine(from.value + (across ? down.value - e.absoluteX : e.absoluteY - down.value), span); })
       .onEnd((_e, success) => { if (success && span > 0) runOnJS(onHold)(pos.value / span); })
       // Taken away half-way (a call, a second finger): it goes back.
       .onFinalize((_e, success) => { held.value = false; if (!success) pos.value = withTiming(at, { duration: MOVE_MS }); });
@@ -111,7 +115,7 @@ export function SplitPanes({ axis, size, share, theirs, mine, cameras, onHold, o
     // (Answered at once, not after waiting for a second tap: two taps lock and open it again, and send the line back.)
     const once = Gesture.Tap().maxDistance(SLIP_PX).onEnd((_e, success) => { if (success) runOnJS(turn)(); });
     return Gesture.Race(pan, Gesture.Simultaneous(twice, once));
-  }, [across, span, at, pos, from, held, onHold, onAuto, turn]);
+  }, [across, span, at, pos, from, down, held, onHold, onAuto, turn]);
 
   // Both directions named each time: what an animated style leaves out stays as it last was, so a table that went side
   // by side and back kept the other direction's width.
