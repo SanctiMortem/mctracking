@@ -264,6 +264,64 @@ export async function lane({ size, width, height, open, ev, send, say, press, bu
       return tiles.map((e)=>{const a=R(e),near=(l)=>l.map((c)=>({what:c.what,gap:n(c.l-a.r),beside:c.t<a.b&&a.t<c.b})).filter((c)=>c.gap>-20).sort((x,y)=>x.gap-y.gap).slice(0,2),left=(l)=>l.map((c)=>({what:c.what,gap:n(a.l-c.r)})).filter((c)=>c.gap>-20).sort((x,y)=>x.gap-y.gap)[0];return{text:e.innerText.replace(/\\s+/g,' '),box:[a.l,a.t,a.r,a.b].map(n),cardsRight:near(cards),numbersRight:near(nums),cardLeft:left(cards),numberLeft:left(nums),lines:[...e.querySelectorAll('[dir]')].map((x)=>({t:x.innerText,shows:x.clientWidth,needs:x.scrollWidth}))}})})()`);
     say(`TILE ${m}:`, JSON.stringify(t)); if (t[0]) { const [l, y, r2, b] = t[0].box; keep(`tile-${m}-crop`, (await send('Page.captureScreenshot', { format: 'png', clip: { x: Math.max(0, l - 70), y: y - 45, width: 250, height: b - y + 90, scale: 4 } })).data); }
   }
+  // The closes, each card followed (9f100e8f and the fix on close-walk): c1 to c5, copen.
+  if (['c1', 'c2', 'c3', 'c4', 'c5', 'copen'].some(want)) {
+    const MARKS = [0, 100, 120, 200, 240, 400, 480, 600, 720, 840, 960];
+    /** Every drawn copy of a card: in the lane's layer or in its row; its middle, its turn in degrees, how much it shows. */
+    const TRACK = `(()=>{window.__copies=(ids)=>{const out=Object.fromEntries(ids.map((i)=>[i,[]])),done=new Set(),lane=document.querySelector('[data-testid="combat-lane"]'),host=(f)=>{for(let x=f;x;x=x.child)if(x.stateNode instanceof HTMLElement&&x.stateNode.getBoundingClientRect().width)return x.stateNode;return null};
+      const top=[...document.querySelectorAll('*')].map((e)=>[e,Object.keys(e).find((k)=>k.startsWith('__reactContainer$'))]).find((x)=>x[1]);const st=[top[0][top[1]].stateNode.current];
+      while(st.length){const f=st.pop(),p=f.memoizedProps;if(p&&typeof p==='object'&&out[p.iid]&&(p.card||p.def||p.onTap)){const h=host(f),e=h&&(h.querySelector('img')??h);if(e&&!done.has(e)){done.add(e);let o=1,m=new DOMMatrix();for(let x=e;x&&x!==document.body;x=x.parentElement){const c=getComputedStyle(x);o*=+c.opacity;if(c.transform!=='none')m=new DOMMatrix(c.transform).multiply(m);if(c.rotate&&c.rotate!=='none')m=new DOMMatrix().rotate(parseFloat(c.rotate)).multiply(m)}m.e=m.f=0;const r=e.getBoundingClientRect();const n=(v)=>Math.round(v*10)/10;if(r.width)out[p.iid].push({in:lane&&lane.contains(e)?'lane':'row',x:n(r.x+r.width/2),y:n(r.y+r.height/2),turn:n(Math.atan2(m.b,m.a)*180/Math.PI),o:Math.round(o*100)/100,w:n(Math.hypot(m.a,m.b)*e.offsetWidth)})}}
+        if(f.sibling)st.push(f.sibling);if(f.child)st.push(f.child)}return out}})()`;
+    const closing = async (name, names) => {
+      await ev(TRACK); const ids = await ev(`(${JSON.stringify(names)}).map((n)=>[n,(__tp.find(0,n).find((i)=>[...document.querySelectorAll('[data-testid^="lane-card-"]')].some((e)=>e.dataset.testid.slice(10).split('@')[0]===i))??__tp.find(0,n)[0])])`);
+      const list = JSON.stringify(ids.map((x) => x[1])), nameOf = Object.fromEntries(ids.map(([n, i]) => [i, n]));
+      say(`CLOSE ${name}: ${ids.map((x) => x.join(' ')).join(', ')}; ${await ev('__tp.where()')}`);
+      const LOOK = `(()=>{const l=__look();return{open:l.open,line:l.line,upper:l.upper,c:__copies(${list}),turned:(${list}).map((i)=>!!__tp.view.cards[i]?.tapped)}})()`;
+      await ev('__clock.stop()'); const t = await ev('__clock.now()'); let at = t, last = null, zero = null, shut = null, tick = 0; const all = [];
+      await ev('window.__still=false,window.__ask=false,void 0');
+      while (at < t + 26000) {
+        if (tick++ % 60 === 0 && shut === null && !(await ev('__tp.game.snap.pending')) && (await ev('__tp.game.snap.stack.priority')) === 0 && !(await ev(`!!document.querySelector('[data-testid="blow-lines"]')`))) (await button('Next step')) || (await button('Pass')) || (await button('Deal'));
+        at = await ev(`__clock.to(${at}+1000/60,__others)`);
+        const open = await ev(`!!document.querySelector('[data-testid="combat-lane"]')?.getAttribute('aria-label')`);
+        if (!open && shut === null) { shut = at; }
+        const x = await ev(shut === null ? `({line:__look().line,open:true,quick:true})` : LOOK);
+        if (shut !== null) { all.push([at, x]); if (last !== null && Math.abs(x.line - last) > 0.04) { zero = at; break; } }
+        last = x.line; if (shut !== null && at > shut + 1200) { zero = shut; say('  the line did not move; zero is where the lane let go'); break; }
+      }
+      if (zero === null) { say('  CLOSE NOT REACHED', await ev('__tp.where()')); keep(`${name}-not-reached`, await grab()); return ev('__clock.go()'); }
+      say(`  the lane lets go ${Math.round(shut - t)} ms after the start; the line moves ${Math.round(zero - shut)} ms later (zero)`); const frames = [['0', await grab()]]; keep(`${name}-0000`, frames[0][1]);
+      const rows = []; for (const [ms, x] of all.map(([a, x]) => [Math.round(a - zero), x])) rows.push([ms, x]);
+      const stops = [...new Set([...MARKS, ...Array.from({ length: 66 }, (_, i) => Math.round((i + 1) * 1000 / 60))])].sort((a, b) => a - b);
+      for (const ms of stops) { if (!ms) continue; await ev(`__clock.to(${zero + ms},__others)`); rows.push([ms, await ev(LOOK)]); if (MARKS.includes(ms)) { const d = await grab(); frames.push([String(ms), d]); keep(`${name}-${String(ms).padStart(4, '0')}`, d); } }
+      await ev(`__clock.to(${zero + 3000},__others)`); rows.push([3000, await ev(LOOK)]); const d = await grab(); frames.push(['settled', d]); keep(`${name}-settled`, d); await ev('__clock.go()');
+      for (const i of ids.map((x) => x[1])) {
+        const seen = (x) => (x.c[i] ?? []).filter((c) => c.o > 0.02); console.log(`    ${nameOf[i]}:`);
+        for (const [ms, x] of rows) if (ms <= 0 || MARKS.includes(ms) || ms === 3000) console.log(`      ${String(ms).padStart(5)}: line ${x.line} | ${(x.c[i] ?? []).map((c) => `${c.in} ${c.x},${c.y} turn ${c.turn} w${c.w} o${c.o}`).join(' & ') || 'NOWHERE'}`);
+        const first = rows.find(([, x]) => seen(x).some((c) => c.in === 'row')); const two = rows.filter(([, x]) => seen(x).length > 1).map((r) => r[0]), none = rows.filter(([, x]) => !seen(x).length).map((r) => r[0]);
+        let jump = [0, 0], turn = [0, 0]; for (let k = 1; k < rows.length - 1; k++) { const a = seen(rows[k - 1][1])[0], b = seen(rows[k][1])[0]; if (a && b) { const j = Math.hypot(a.x - b.x, a.y - b.y), r = Math.abs(a.turn - b.turn); if (j > jump[0]) jump = [Math.round(j * 10) / 10, rows[k][0]]; if (r > turn[0]) turn = [Math.round(r * 10) / 10, rows[k][0]]; } }
+        console.log(`      first in its row at ${first?.[0] ?? 'never'} (turn ${first && seen(first[1]).find((c) => c.in === 'row').turn}); two places at [${two}]; none at [${none}]; largest step ${jump[0]} pt at ${jump[1]}; largest turn in one frame ${turn[0]} at ${turn[1]}`);
+      }
+      fs.writeFileSync(path.join(out, `real-${real}-${name}.json`), JSON.stringify({ names: nameOf, rows })); grids.push([`real-${real}-${name}-steps`, frames]);
+    };
+    const settleBlocks = async () => { await ev('window.__still=false,window.__ask=false'); for (let i = 0; i < 40 && !((await ev('__tp.game.snap.stack.priority')) === 0 && !(await ev('__tp.game.snap.pending'))); i++) { await ev('__others()'); await sleep(200); } await ev('window.__still=true'); await sleep(1500); };
+    /** His attack from his main phase, by real drags; then Ana's blocks. */
+    const attack = async (list, blocks) => {
+      await start('m'); await button('Next step'); for (let i = 0; i < 12 && !(await ev('__tp.asked(0)')); i++) { await ev('window.__still=false,window.__ask=false,__others()'); await sleep(200); }
+      await ev('window.__still=true'); await sleep(1500); for (const [n, seat] of list) await carry(n, seat); await sleep(500); await button('Attack with'); await sleep(1200);
+      for (let i = 0; i < 14 && !(await ev('__tp.asked(1)')); i++) { if ((await ev('__tp.game.snap.stack.priority')) === 0) await button('Next step'); else await ev('window.__still=false,window.__ask=true,__others(),window.__still=true'); await sleep(300); }
+      await sleep(1200); await ev(`void __tp.game.anaBlocksBy(${JSON.stringify(blocks)})`); await settleBlocks(); say('BLOCKS IN', await ev('__tp.where()'));
+    };
+    const three = [['Centaur Courser', 1], ['Giant Spider', 1], ['Grizzly Bears', 2]];
+    if (want('copen')) { await start('m'); await film('c-open', () => button('Next step'), appears, [0, 100, 200, 240, 400, 480, 600, 840, 960]); }
+    if (want('c1')) { await attack(three, [['Boggart Brute', 'Giant Spider']]); await closing('c1-survive', three.map((x) => x[0])); }
+    if (want('c2')) { await attack(three, [['Hill Giant', 'Centaur Courser']]); await closing('c2-one-dies', three.map((x) => x[0])); }
+    if (want('c4')) { await attack([['Serra Angel', 1], ['Grizzly Bears', 2]], []); await closing('c4-vigilance', ['Serra Angel', 'Grizzly Bears']); }
+    if (want('c5')) { await start('mid'); await closing('c5-joined-midway', three.map((x) => x[0])); }
+    if (want('c3')) {
+      await start('w'); await ev(`void __tp.game.anaAttacksBy([['Wind Drake',0],['Hill Giant',0]])`); await ev('window.__still=true'); await goOn('__tp.asked(0)', 'Pass'); await sleep(1500);
+      await pull('Giant Spider', 'Wind Drake'); await pull('Colossal Dreadmaw', 'Hill Giant'); await button('Block with'); await sleep(1500); say(await ev('__tp.where()')); await closing('c3-blockers', ['Giant Spider', 'Colossal Dreadmaw']);
+    }
+  }
   // "Whole table" folds the lane (94a653ce): fold, foldlift, folddmg, foldblow.
   if (['fold', 'foldglance', 'foldlift', 'folddmg', 'foldblow'].some(want)) {
     const FOLD = `(()=>{const n=(x)=>Math.round(x*10)/10,q=(s)=>document.querySelector('[data-testid="'+s+'"]'),o=(e)=>{let v=1;for(let x=e;x&&x!==document.body;x=x.parentElement)v*=+getComputedStyle(x).opacity;return Math.round(v*100)/100},R=(e)=>{const r=e.getBoundingClientRect();return[r.x,r.y,r.width,r.height].map(n)},nm=(i)=>__tp.view.defs[__tp.view.cards[i]?.defId]?.name??i,l=__look();

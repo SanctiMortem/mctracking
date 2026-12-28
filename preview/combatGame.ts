@@ -191,6 +191,14 @@ export const MOMENTS: Record<string, () => CombatGame> = {
     g.act(0, { kind: 'advance', seat: 0, until: 'declare_blockers', attackers: [{ iid: g.field(0, 'Centaur Courser')[0], defender: 1 }, { iid: g.field(0, 'Serra Angel')[0], defender: 2 }] } as RulesAction);
     return g.until(() => g.t.step === 'declare_blockers' && g.snap.stack.priority === 0 && !g.snap.pending);
   },
+  /** Three attackers, one blocked, nobody of his dies; blocks in, his to pass: opened as a phone that joins midway. */
+  mid: () => {
+    const g = new CombatGame(0), at = (n: string, defender: SeatId) => ({ iid: g.field(0, n)[0], defender });
+    g.act(0, { kind: 'advance', seat: 0, until: 'declare_blockers', attackers: [at('Centaur Courser', 1), at('Giant Spider', 1), at('Grizzly Bears', 2)] } as RulesAction);
+    g.until(() => g.t.turn === 5 && g.asked(1) && g.question?.kind === 'choose_objects');
+    g.anaBlocksBy([['Boggart Brute', 'Giant Spider']]);
+    return g.until(() => !g.snap.pending && g.snap.stack.priority === 0);
+  },
   /** Two of Gabo's attackers at Ana, each blocked by two; stopped where the blocks stand. */
   t: () => {
     const g = new CombatGame(0), at = (n: string) => ({ iid: g.field(0, n)[0], defender: 1 });
