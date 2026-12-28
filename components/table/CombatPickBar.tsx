@@ -119,7 +119,7 @@ export function PickButtons({ pick, compact, stacked }: { pick: CombatPick; comp
   return (
     <View style={[styles.buttons, stacked && styles.buttonsStacked]} testID="pick-buttons">
       <TurnButton compact={compact} label={tw(attack ? 'ask.noAttack' : 'ask.noBlock')} onPress={pick.none} disabled={pick.sent} />
-      <TurnButton big compact={compact} primary={n > 0} label={n ? tw(attack ? 'ask.attackWith' : 'ask.blockWith', { n }) : tw(attack ? 'pick.tapAttack' : 'pick.tapBlock')} onPress={pick.confirm} disabled={!n || pick.sent} />
+      <TurnButton big compact={compact} primary={n > 0} label={n ? tw(attack ? 'ask.attackWith' : 'ask.blockWith', { n }) : attack && pick.lifted?.length ? tw('pick.tapWhom') : tw(attack ? 'pick.tapAttack' : 'pick.tapBlock')} onPress={pick.confirm} disabled={!n || pick.sent} />
     </View>
   );
 }

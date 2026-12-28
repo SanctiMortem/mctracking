@@ -113,3 +113,24 @@ export function creatureTurnMarks(state: TableState, behaviourOf: BehaviourOf): 
   }
   return out;
 }
+
+/**
+ * A pile is one drawn card, and its creatures may be doing different things (three attack you, two attack Beto, some
+ * stay home): its mark counts them ("3 → you · 2 → Beto") instead of saying the first one's for all of them.
+ * `groups`: the drawn card of each pile and the creatures it stands for. Only piles whose mark must change are returned.
+ */
+export function pileMarksOf(groups: ReadonlyMap<string, readonly string[]>, marks: ReadonlyMap<string, CombatMark> | undefined): Map<string, CombatMark> {
+  const out = new Map<string, CombatMark>();
+  if (!marks?.size) return out;
+  for (const [lead, ids] of groups) {
+    if (ids.length < 2) continue;
+    const by = new Map<string, number>();
+    let role: CombatMark['role'] | null = null;
+    for (const x of ids) { const m = marks.get(x); if (m && !m.pile) { by.set(m.label, (by.get(m.label) ?? 0) + 1); role ??= m.role; } }
+    const first = marks.get(lead);
+    // (All of them the same, and said on the drawn card already: nothing to change.)
+    if (!role || (by.size === 1 && first && !first.pile && by.get(first.label) === ids.length)) continue;
+    out.set(lead, { role, label: [...by].map(([label, n]) => `${n} ${label}`).join(' · '), pile: true });
+  }
+  return out;
+}

@@ -106,7 +106,8 @@ export function SplitPanes({ axis, size, share, theirs, mine, cameras, onHold, o
       <Animated.View style={[styles.line, across ? styles.lineX : styles.lineY, lineStyle]} pointerEvents="box-none">
         <GestureDetector gesture={gesture}>
           <View
-            style={[styles.grab, across && styles.grabX]}
+            // (With the lane open the finger's room lies in the band, not over your front row of cards.)
+            style={[styles.grab, across && styles.grabX, gap ? styles.grabUp : null]}
             testID="split-handle"
             accessible
             accessibilityRole="adjustable"
@@ -144,6 +145,7 @@ const createStyles = tableStyles((T) => ({
   // The finger's room is larger than the handle, and stays in the middle: the cards beside it keep their taps.
   grab: { width: 84, height: 40, alignItems: 'center' as const, justifyContent: 'center' as const },
   grabX: { width: 40, height: 84 },
+  grabUp: { transform: [{ translateY: -19 }] },
   handle: { width: 44, height: 18, borderRadius: 9, backgroundColor: T.accent, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 3 },
   handleX: { width: 18, height: 44, flexDirection: 'row' as const },
   rib: { width: 16, height: 2, borderRadius: 1, backgroundColor: T.onAccent },

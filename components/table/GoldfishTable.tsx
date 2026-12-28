@@ -63,7 +63,7 @@ import { ComingUpSheet } from './ComingUp';
 import { layeredLines, sourcedText } from './layered';
 import { unknownNoteAt } from '@/rules/engine/unknown';
 import { turnMarks } from './turnMarks';
-import { combatMarks, combatOf, creatureTurnMarks, type CombatMark } from './combatMarks';
+import { combatMarks, combatOf, creatureTurnMarks, pileMarksOf, type CombatMark } from './combatMarks';
 import { CombatLane } from './CombatLane';
 import { attackPlaces, laneGroups, laneHeight } from './laneModel';
 import { throughBy } from './blockCount';
@@ -426,12 +426,13 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const fighting = rules ? combatOf(state) : null;
   laneOn.current = !!rules && split && !across;
   const laneKind = !laneOn.current ? null : pick.active && pick.ask?.kind === 'attack' ? 'attack' as const : fighting?.attackers.some((a) => state.cards[a.iid]) ? 'fight' as const : null;
-  const laneH = laneKind ? laneHeight(packedH, laneKind === 'attack' && pick.ask!.targets.length === 1) : 0;
+  const laneH = laneKind ? laneHeight(packedH, laneKind) : 0;
   const span = (across ? handW : packedH) - laneH;
-  // With the lane open the fight is in it: the other board keeps a third at most, so your own cards get the room
+  // With the lane open the fight is in it: the other board keeps a third at most, so your own cards get the room;
+  // while you choose attackers a little more, since what they could block with still matters
   // (seen in the first real pictures: at half and half your cards were 18 points wide while you chose blockers).
   const autoLine = autoShare(momentOf(state, { watching: watching !== null, picking: pick.active }), span, need);
-  const line = useSplitLine(momentOf(state, { watching: watching !== null, picking: pick.active }), laneKind && watching === null && span > 0 ? Math.min(autoLine, Math.max(MIN_THEIRS / span, 0.32)) : autoLine, turn);
+  const line = useSplitLine(momentOf(state, { watching: watching !== null, picking: pick.active }), laneKind && watching === null && span > 0 ? Math.min(autoLine, Math.max(MIN_THEIRS / span, laneKind === 'attack' ? 0.42 : 0.32)) : autoLine, turn);
   const theirSpan = split ? Math.round(clampLine(line.share * span, span)) : 0;
   // (Side by side, a narrow part is theirs alone: the small boards wait, and the chips still switch between players.)
   const small = glanceW && (!across || theirSpan - railW - glanceW.width >= THEIRS_ALONE) ? glanceW : null;
@@ -1743,6 +1744,9 @@ function Mat({
   const peekDir = mat.mirrored ? 1 : -1;
   // Picked to attack or block: a step toward the middle of the table (a pile when any of it is picked).
   const steps = (id: string) => !!forward?.size && (forward.has(id) || !!groups.get(id)?.some((x) => forward.has(x)));
+  // A pile is one drawn card, and its creatures may be doing different things (three attack you, two attack Beto, some
+  // stay home): its mark counts them, instead of saying the first one's for all of them.
+  const pileMarks = useMemo(() => pileMarksOf(groups, fight), [fight, groups]);
   // Standing in the combat lane: how many of this card (a pile counts each) are away from their row.
   const gone = (id: string) => (away?.size ? (groups.get(id) ?? [id]).filter((x) => away.has(x)).length : 0);
   // Hideaway (702.75): the card each permanent exiled face down, tucked under it, face down on every screen (its owner looks at it from the card's menu).
@@ -1780,7 +1784,7 @@ function Mat({
                 </View>
               );
             })}
-            <FieldCard peekName={card.faceDown && card.controller === SEAT && seesFace(state, id, SEAT) ? shownDef(state, card)?.name : undefined} card={card} def={shownDef(state, card)} selected={id === focused || !!choices?.has(id)} sharp={sharp} badge={badge} draggable={mine && !isPhased(id) && !held} onTap={mine && !isPhased(id) ? (land ? oneTap! : onTap) : picking && !isPhased(id) ? onTap : onLongPress} onLongPress={land && onRead ? onRead : onLongPress} count={gone(id) && gone(id) < (groups.get(id)?.length ?? 1) ? groups.get(id)!.length - gone(id) : o.count ?? groups.get(id)?.length} chosen={chosen?.size ? (groups.get(id) ?? []).filter((x) => chosen.has(x)).length : 0} pt={isPhased(id) ? null : ptFor?.(id)} combat={fight?.get(id)} sick={sick?.get(id)} keywords={isPhased(id) ? undefined : kwFor?.(id)} types={isPhased(id) ? undefined : typesFor?.(id)} />
+            <FieldCard peekName={card.faceDown && card.controller === SEAT && seesFace(state, id, SEAT) ? shownDef(state, card)?.name : undefined} card={card} def={shownDef(state, card)} selected={id === focused || !!choices?.has(id)} sharp={sharp} badge={badge} draggable={mine && !isPhased(id) && !held} onTap={mine && !isPhased(id) ? (land ? oneTap! : onTap) : picking && !isPhased(id) ? onTap : onLongPress} onLongPress={land && onRead ? onRead : onLongPress} count={gone(id) && gone(id) < (groups.get(id)?.length ?? 1) ? groups.get(id)!.length - gone(id) : o.count ?? groups.get(id)?.length} chosen={chosen?.size ? (groups.get(id) ?? []).filter((x) => chosen.has(x)).length : 0} pt={isPhased(id) ? null : ptFor?.(id)} combat={pileMarks.get(id) ?? fight?.get(id)} sick={sick?.get(id)} keywords={isPhased(id) ? undefined : kwFor?.(id)} types={isPhased(id) ? undefined : typesFor?.(id)} />
           </View>
         );
       })}

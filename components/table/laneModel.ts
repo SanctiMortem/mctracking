@@ -94,8 +94,12 @@ export function laneGroups(state: TableState, combat: CombatState, viewer: SeatI
   });
 }
 
-/** How tall the band is: one slim row for a small attack at one player, else a steady height for the whole combat. */
-export function laneHeight(tableHeight: number, slim: boolean): number {
-  if (slim) return 100;
-  return Math.max(118, Math.min(150, Math.round(tableHeight * 0.25)));
+/**
+ * How tall the band is. Choosing attackers it is one row of cards under the names (the other boards still matter: what
+ * could block); in a combat, two rows, the attackers and what stands under each. A short table gets a lower band.
+ */
+export function laneHeight(tableHeight: number, kind: 'attack' | 'fight'): number {
+  const short = tableHeight < 380;
+  if (kind === 'attack') return short ? 92 : 112;
+  return short ? 108 : Math.max(118, Math.min(150, Math.round(tableHeight * 0.25)));
 }
