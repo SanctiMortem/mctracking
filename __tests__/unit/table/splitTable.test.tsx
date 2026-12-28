@@ -53,6 +53,15 @@ describe('the line under a finger', () => {
   };
   const drag = (pan: Handlers, by: { translationX: number; translationY: number }, ok = true) => { pan.onStart(); pan.onUpdate(by); if (ok) pan.onEnd({}, true); pan.onFinalize({}, ok); };
 
+  it('while cards are held (a combat of yours) the handle says so, and is still the line', () => {
+    const el = (locked: boolean) => <SplitPanes axis="y" size={{ width: 600, height: 500 }} share={0.5} onHold={() => {}} onAuto={() => {}} cameras={{ theirs: camera(), mine: camera() }} theirs={null} mine={null} locked={locked} />;
+    const { rerender } = render(el(false));
+    expect(screen.getByTestId('split-handle').props.accessibilityLabel).toBe('Line between the boards');
+    rerender(el(true));
+    expect(screen.getByTestId('split-handle').props.accessibilityLabel).toBe('Line between the boards. Cards stay where they are during combat');
+    expect(screen.getByTestId('split-handle').props.accessibilityRole).toBe('adjustable');
+  });
+
   it('dragged down their board grows, and React hears once, when it is let go', () => {
     const { onHold, pan } = setup('y');
     pan.onStart(); pan.onUpdate({ translationX: 0, translationY: 20 }); pan.onUpdate({ translationX: 3, translationY: 50 });

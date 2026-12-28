@@ -9,6 +9,7 @@ import type { TableState } from '@/game';
 import { groupOf } from '@/game/tokenGroups';
 import type { RulesControls } from '@/hooks/useRulesEngine';
 
+import { blockComing, blockCount, blockWhyNot, type BlockCount } from './blockCount';
 import { countsOf, declared, followUp, oneMore, openingPairs, type Pairs, pileAmong, pileOptions, type Plan, questionOf, readCombat, setPile, tapAttacker, type CombatAsk, withCount } from './combatPick';
 import { cardName, type CombatMark } from './combatMarks';
 import { draftKeyOf, draftPicks, setDraftAmounts, setDraftPicks } from './questionDraft';
@@ -41,6 +42,8 @@ export interface CombatPick {
   drop: (attacker: string) => void;
   /** Why the creature just tapped can't attack or block (there). */
   why: string | null;
+  /** Blocks: what is coming, what gets through as picked, what the declaration still needs (blockCount.ts). */
+  count: BlockCount | null;
   marks: Map<string, CombatMark>;
   /** Creatures that step forward. */
   forward: Set<string>;
@@ -168,11 +171,20 @@ export function useCombatPick(state: TableState, rules: RulesControls | null): C
       return true;
     }
     // An attacker (or a pile of them: the first nobody blocks yet), for your creature tapped before.
-    if (!l.blocker) return false;
+    // An attacker at you that this creature (or, with none chosen, any of yours) can't block: said in a word, at the
+    // tap. The same tap again opens the card, as a tap always did.
+    const refuse = (blocker: string): boolean => {
+      const r = rulesRef.current;
+      if (!r?.snap?.overlay.combat?.attackers.some((x) => x.iid === iid && x.defender === SEAT) || !r.catalog?.behaviourOf || l.why?.iid === iid) return false;
+      const no = blockWhyNot(st, r.snap.overlay, r.catalog.behaviourOf, blocker, iid);
+      if (no) put({ why: { iid, text: no } });
+      return !!no;
+    };
+    if (!l.blocker) return !a.targets.some((t) => t.key === iid || twin(st, t.key, iid)) && !!a.among[0] && refuse(a.among[0]);
     const who = pileAmong(st, a, l.blocker);
     const legal = pileOptions(a, who);
     const drawn = a.targets.filter((t) => t.key === iid || twin(st, t.key, iid)).map((t) => t.key).filter((x) => legal.includes(x));
-    if (!drawn.length) return false;
+    if (!drawn.length) return refuse(who[0]);
     const taken = new Set([...l.pairs.values()].flat());
     if (who.length === 1 && !a.room[l.blocker]) {
       put({ pairs: new Map([...l.pairs, [l.blocker, [drawn.find((x) => !taken.has(x)) ?? drawn[0]]] as const]), blocker: null });
@@ -256,7 +268,13 @@ export function useCombatPick(state: TableState, rules: RulesControls | null): C
     return new Set(ask.targets.length > 1 ? at : [...at, ...home]);
   }, [active, ask, now?.blocker, pairs, spread]);
 
+  // What comes with nothing blocked is worked out once for the question; each pick then costs one run of the damage plan.
+  const blocking = active && ask?.kind === 'block' && !!snap && !!behaviourOf;
+  const coming = useMemo(() => (blocking ? blockComing(state, snap!.overlay, behaviourOf!) : null), [blocking, snap, behaviourOf, state]);
+  const count = useMemo(() => (blocking && coming ? blockCount(state, snap!.overlay, behaviourOf!, pairs, SEAT, coming) : null), [blocking, coming, snap, behaviourOf, state, pairs]);
+
   return {
+    count,
     why: active ? now?.why?.text ?? null : null,
     ask, active, follows: !!next && refused !== n, pairs, to: now?.to ?? '', blocker: now?.blocker ?? null, sent, marks, forward, ring,
     spread,

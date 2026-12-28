@@ -1892,6 +1892,7 @@
       "attackYou": "Debe atacarte"
     },
     "split": {
+      "locked": "Las cartas no se mueven durante el combate",
       "handle": "Línea entre los tableros",
       "handleHint": "Arrástrala para dar más espacio a un tablero. Doble toque: vuelve a automático",
       "glance": "{{name}}: {{up}} de {{creatures}} criaturas enderezadas, {{landsUp}} de {{lands}} tierras enderezadas",
@@ -2450,6 +2451,10 @@
       "hintSeveral": "Toca a quién atacar y luego las criaturas que van ahí",
       "hintBlock": "Toca tu criatura y luego al atacante que bloquea",
       "hintBlockOne": "Toca las criaturas que bloquean",
+      "count": "Vienen {{coming}} · pasan {{through}}",
+      "countNone": "Vienen {{coming}} · no pasa nada",
+      "countLife": "quedarías en {{life}}",
+      "needsTwo": "{{name}} necesita 2 bloqueadoras",
       "hintAttacker": "Ahora toca al atacante",
       "refused": "No se puede: {{why}}",
       "more": "y {{n}} más",

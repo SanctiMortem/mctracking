@@ -1892,6 +1892,7 @@
       "attackYou": "Must attack you"
     },
     "split": {
+      "locked": "Cards stay where they are during combat",
       "handle": "Line between the boards",
       "handleHint": "Drag it to give a board more room. Double tap: back to automatic",
       "glance": "{{name}}: {{up}} of {{creatures}} creatures untapped, {{landsUp}} of {{lands}} lands untapped",
@@ -2450,6 +2451,10 @@
       "hintSeveral": "Tap whom to attack, then the creatures that go there",
       "hintBlock": "Tap your creature, then the attacker it blocks",
       "hintBlockOne": "Tap the creatures that block",
+      "count": "{{coming}} coming · {{through}} gets through",
+      "countNone": "{{coming}} coming · nothing gets through",
+      "countLife": "you'd be at {{life}}",
+      "needsTwo": "{{name}} needs 2 blockers",
       "hintAttacker": "Now tap the attacker",
       "refused": "Not allowed: {{why}}",
       "more": "and {{n}} more",
