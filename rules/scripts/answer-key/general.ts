@@ -68,7 +68,7 @@ export function windowWrong(s: PlayedStep): string[] {
   const combat = now?.combat ?? now?.lastCombat ?? was?.overlay.combat;
   const end = snapshotOf(s.after), who = end?.stack.priority, here = s.after.step;
   if (end && who !== null && who !== undefined && !end.pending && !end.stack.items.length && end.justActed !== who && (here === 'end_of_combat' || (here === 'combat_damage' && !(end.overlay.combat?.damageSteps === 1 && end.overlay.combat.struckFirst.length)))
-    && ![end.holds, end.holdAll, end.holdCould, was?.holds].some((h) => h?.includes(who))) {
+    && ![end.holds, end.holdAll, end.holdCould, was?.holds, was?.holdAll /* (a raised hand is used up by the stop it gave) */, was?.holdCould].some((h) => h?.includes(who))) {
     const seen = [...s.after.players.flatMap((q) => q.zones.battlefield).filter((x) => s.after.cards[x].controller === who), ...s.after.players[who].zones.graveyard, ...s.after.players[who].zones.command, ...s.after.players.flatMap((q) => q.zones.exile)];
     if (!seen.some((x) => SPEAKS_OF_COMBAT.test(JSON.stringify(s.stage.behaviourOf(s.after.cards[x].copyOf ?? s.after.cards[x].defId)?.faces ?? '')))) out.push(`${s.after.players[who].name} is stopped in ${here} with nothing there that has to do with combat`);
   }
