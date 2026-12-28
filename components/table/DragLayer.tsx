@@ -67,6 +67,8 @@ interface DragContextValue {
   dragX: SharedValue<number>;
   dragY: SharedValue<number>;
   draggingId: SharedValue<string>;
+  /** What is under way is a line drawn from a card (an aim), not a card on the move: nothing that waits for a dropped card should open. */
+  aimingLine: SharedValue<boolean>;
   begin: (iid: string, width: number, aim?: { x: number; y: number }) => void;
   end: (iid: string, x: number, y: number) => void;
   cancel: () => void;
@@ -101,6 +103,7 @@ export function DragProvider({ children, lookup, onDrop }: ProviderProps) {
   const dragX = useSharedValue(0);
   const dragY = useSharedValue(0);
   const draggingId = useSharedValue('');
+  const aimingLine = useSharedValue(false);
   const originX = useSharedValue(0);
   const originY = useSharedValue(0);
   const rootRef = useRef<View>(null);
@@ -175,8 +178,8 @@ export function DragProvider({ children, lookup, onDrop }: ProviderProps) {
   const rectOf = useCallback((zone: DropZone) => rects.current.get(zone) ?? null, []);
 
   const value = useMemo<DragContextValue>(
-    () => ({ dragX, dragY, draggingId, begin, end, cancel, registerZone, measureZone, rectOf }),
-    [dragX, dragY, draggingId, begin, end, cancel, registerZone, measureZone, rectOf],
+    () => ({ dragX, dragY, draggingId, aimingLine, begin, end, cancel, registerZone, measureZone, rectOf }),
+    [dragX, dragY, draggingId, aimingLine, begin, end, cancel, registerZone, measureZone, rectOf],
   );
 
   const ghostWidth = ghost ? Math.max(ghost.width, 64) : 0;
@@ -264,7 +267,7 @@ export const DraggableCard = memo(function DraggableCard({
   aim = false,
   handScroll,
 }: DraggableProps) {
-  const { dragX, dragY, draggingId, begin, end, cancel } = useDrag();
+  const { dragX, dragY, draggingId, aimingLine, begin, end, cancel } = useDrag();
   const onCard = useMark('card');
   // On the table, touching a card is about the card, not moving the table.
   const cameraGestures = useCameraGestures();
@@ -380,6 +383,7 @@ export const DraggableCard = memo(function DraggableCard({
         mode.value = MODE_DRAG;
         dragX.value = e.absoluteX;
         dragY.value = e.absoluteY;
+        aimingLine.value = aim && !draggable;
         draggingId.value = iid;
         if (aim && !draggable) runOnJS(begin)(iid, width, { x: downX.value, y: downY.value });
         else runOnJS(begin)(iid, width);
@@ -411,7 +415,7 @@ export const DraggableCard = memo(function DraggableCard({
     // The hand's own track waits for the card: a swipe that starts on a card is the card's to decide.
     if (scroller?.track) pan.blocksExternalGesture(scroller.track);
     return Gesture.Race(pan, Gesture.Exclusive(long, tap));
-  }, [iid, width, draggable, aim, handScroll, onTap, onLongPress, dragX, dragY, draggingId, begin, end, cancel, cameraGestures, downX, downY, downAt, cut, tableFingers, mode, movedAt, scrollFrom]);
+  }, [iid, width, draggable, aim, handScroll, onTap, onLongPress, dragX, dragY, draggingId, aimingLine, begin, end, cancel, cameraGestures, downX, downY, downAt, cut, tableFingers, mode, movedAt, scrollFrom]);
 
   // (A card being moved fades where it lay; one a line is drawn from stays as it is.)
   const style = useAnimatedStyle(() => ({ opacity: draggingId.value === iid && !(aim && !draggable) ? 0.3 : 1 }), [iid, aim, draggable]);

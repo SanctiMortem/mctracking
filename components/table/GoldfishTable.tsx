@@ -1972,11 +1972,12 @@ function TurnArea({ state, locked, alone, rules, onNextTurn, onDraw, small = tru
 export function ZonePop({ state, onLibrary, onZone, compact, gyCastable = 0 }: { state: TableState; onLibrary: () => void; onZone: (zone: ZoneId) => void; /** Narrow bar: the card and its count only (the words are in the accessibility label and the piles). */ compact?: boolean; /** Graveyard cards you may cast or play from there. */ gyCastable?: number }) {
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
-  const { draggingId } = useDrag() as ReturnType<typeof useDrag> & { draggingId?: { value: string } };
+  const { draggingId, aimingLine } = useDrag() as ReturnType<typeof useDrag> & { draggingId?: { value: string }; aimingLine?: { value: boolean } };
   const [open, setOpen] = useState(false);
   const [dragging, setDragging] = useState(false);
   useAnimatedReaction(
-    () => (draggingId ? draggingId.value !== '' : false),
+    // (A line drawn from a card in combat is not a card to drop on a pile: they stay shut.)
+    () => (draggingId ? draggingId.value !== '' && !aimingLine?.value : false),
     (now, before) => {
       if (now !== before) runOnJS(setDragging)(now);
     },
