@@ -14,3 +14,11 @@ while (g.asked(0)) {
 }
 console.log('c', g.where);
 console.log('d', g.until(() => g.t.step === 'main2' || !g.snap.overlay.combat).where);
+
+const e = MOMENTS.e(); console.log('e', e.where);
+let k = 0;
+while (!(e.asked(0) && e.question?.kind === 'divide') && k++ < 12) {
+  const p = e.snap.stack.priority; if (e.snap.pending || p === null) break;
+  e.act(p, { kind: 'pass', seat: p }); console.log('  passed', p, '|', e.where);
+}
+console.log('e1', JSON.stringify(e.question));

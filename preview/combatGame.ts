@@ -117,6 +117,15 @@ export class CombatGame {
 export const MOMENTS: Record<string, () => CombatGame> = {
   a: () => { const g = new CombatGame(0); g.act(0, { kind: 'advance', seat: 0, until: 'declare_attackers' }); return g.until(() => g.asked(0)); },
   b: () => { const g = new CombatGame(1).anaAttacks(); return g.until(() => g.asked(0)); },
+  /** Gabo's Dreadmaw at Ana, blocked by her Hill Giant and a Goblin; stopped where the blocks stand and nobody divides yet. */
+  e: () => {
+    const g = new CombatGame(0);
+    g.act(0, { kind: 'advance', seat: 0, attackers: [{ iid: g.field(0, 'Colossal Dreadmaw')[0], defender: 1 }] } as RulesAction);
+    g.until(() => g.asked(1) && g.question?.kind === 'choose_objects');
+    const both = [g.field(1, 'Hill Giant')[0], g.field(1, 'Goblin')[0]];
+    g.act(1, { kind: 'answer', seat: 1, answer: both } as RulesAction);
+    return g;
+  },
   // (Gabo's own main phase, nobody attacking: a drag moves a card.)
   m: () => new CombatGame(0),
 };
