@@ -124,7 +124,7 @@ it('an attack on you: red, who and how much; a tap reads the attacker', () => {
   const f = fns();
   render(line(g, rules, [], f));
   expect(screen.getByText('Ana attacks you')).toBeTruthy();
-  expect(tableEvent(g.t, rules)!.detail).toBe("6 damage · Bear, Secret · Ana's attackers step: respond or pass");
+  expect(tableEvent(g.t, rules)!.detail).toBe('Attackers declared. Pass to choose your blocks. · 6 damage · Bear, Secret');
   expect(tableEvent(g.t, rules)!.tone).toBe('attack');
   // Each name opens its own card; with a single attacker the whole line does.
   fireEvent.press(screen.getByLabelText('Tap to see Secret'));

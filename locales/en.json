@@ -3986,6 +3986,12 @@
         "cleanup": "your cleanup"
       },
       "in": "in {{step}}",
+      "stop": {
+        "attackersAtYou": "Attackers declared. Pass to choose your blocks.",
+        "attackersYours": "Attackers declared. Pass and the others choose blocks.",
+        "attackers": "Attackers declared. Pass to go to blockers.",
+        "blocks": "Blocks declared. Pass to deal combat damage."
+      },
       "ask": "respond or pass",
       "then": {
         "yourTurn": "then your turn",

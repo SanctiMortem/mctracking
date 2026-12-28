@@ -3986,6 +3986,12 @@
         "cleanup": "tu limpieza"
       },
       "in": "en {{step}}",
+      "stop": {
+        "attackersAtYou": "Atacantes declarados. Pasa para elegir tus bloqueos.",
+        "attackersYours": "Atacantes declarados. Pasa y los demás eligen bloqueos.",
+        "attackers": "Atacantes declarados. Pasa para ir a los bloqueadores.",
+        "blocks": "Bloqueos declarados. Pasa para hacer el daño de combate."
+      },
       "ask": "responde o pasa",
       "then": {
         "yourTurn": "luego tu turno",
