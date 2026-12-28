@@ -351,6 +351,20 @@ export async function lane({ size, width, height, open, ev, send, say, press, bu
     const c = await inLane('Centaur Courser'); await hold(c, { x: width * 0.3, y: height * 0.7 }); keep('d4a-attacker-held', await grab()); await mouse('mouseReleased', width * 0.3, height * 0.7); await sleep(500); keep('d4a-attacker-let-go', await grab()); await words('an attacker of his dragged home after the declaration');
   }
 
+  const PILL = `(()=>{const n=(x)=>Math.round(x*10)/10,A=[...document.querySelectorAll('[data-testid^="lane-part-"]')].map((e)=>{const r=e.getBoundingClientRect(),t=e.querySelector('[data-testid^="lane-amount-"]');return{who:(e.getAttribute('aria-label')??'').split(':')[0]||'tile',t:e.innerText.replace(/\\s+/g,' '),dies:!!e.querySelector('[data-testid^="lane-dies-"]'),l:n(r.left),r:n(r.right),y:n(r.top),w:n(r.width),cut:!!t&&(t.scrollWidth>t.clientWidth+1||t.scrollHeight>t.clientHeight+2)}});const over=[];for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++)if(A[i].l<A[j].r-.5&&A[j].l<A[i].r-.5&&Math.abs(A[i].y-A[j].y)<15)over.push(A[i].who+' x '+A[j].who);return{parts:A.map((a)=>a.who+' "'+a.t+'"'+(a.dies?' dies':'')+' '+a.l+'-'+a.r+' y'+a.y+(a.cut?' CUT':'')),over,past:A.filter((a)=>a.l<0||a.r>innerWidth).map((a)=>a.who),cards:[...document.querySelectorAll('[data-testid="combat-lane"] [data-testid^="lane-card-"]')].map((e)=>{const r=(e.querySelector('img')??e).getBoundingClientRect(),c=__tp.view.cards[e.dataset.testid.slice(10).split('@')[0]];return __tp.view.defs[c.defId].name+' '+[r.left,r.right,r.top].map(n).join()}),hint:document.querySelector('[data-testid="combat-pick"],[data-testid="damage-hint"],[data-testid="lane-says"]')?.innerText.replace(/\\s+/g,' ')}})()`;
+  const divided = async (what) => say(`  DIVIDING, ${what}:`, JSON.stringify(await ev(PILL)), JSON.stringify((await ev('__words()')).bar));
+  if (want('e1')) {
+    await start('t3'); say(await ev('__tp.where()')); await goOn(`__tp.asked(0)||__tp.game.question?.kind==='divide'`); await sleep(1500); await divided('three blockers, fourteen'); keep('e1-asked', await grab()); await crop('e1-crop', 9);
+    const id = await ev(`document.querySelector('[data-testid^="lane-part-"]').dataset.testid`); for (let i = 0; i < 2; i++) { await press(`[data-testid="${id}"]`, false); await sleep(500); } await divided('two taps on the first'); await button('Start over'); await sleep(500); await divided('start over');
+    for (let i = 0; i < 12; i++) { const p = await spot(`[data-testid="${id}"]`); await finger(p.x, p.y); await sleep(180); } await sleep(500); await divided('twelve taps on the first'); keep('e1-twelve', await grab()); await crop('e1-twelve-crop', 9);
+    await button('Start over'); await sleep(500); await burst('e1-blow', async () => (await button('Deal')) || (await button('Confirm')) || (await button('Done')));
+  }
+  if (want('e2')) {
+    await start('fs'); say(await ev('__tp.where()')); await goOn(`__tp.asked(0)||__tp.game.question?.kind==='divide'`); await sleep(1500); say(await ev('__tp.where()')); await divided('the first strike'); await words('first strike'); keep('e2-asked', await grab()); await crop('e2-crop', 9);
+    await burst('e2-blow', async () => (await button('Deal')) || (await button('Confirm')) || (await button('Done')));
+  }
+  if (want('e3')) { await start('nine'); say(await ev('__tp.where()')); await parts('eleven attack'); keep('e3-before', await grab()); await burst('e3-blow', () => button('Next step')); }
+
   // The closes, each card followed (9f100e8f and the fix on close-walk): c1 to c5, copen.
   if (['c1', 'c2', 'c3', 'c4', 'c5', 'copen'].some(want)) {
     const MARKS = [0, 100, 120, 200, 240, 400, 480, 600, 720, 840, 960];
