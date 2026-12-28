@@ -79,6 +79,8 @@ ever adds.
   is about.
 - Work in a sheet that is closed. `Sheet` skips it (`bothClosed`); what is worked out before it, for it, isn't skipped.
 - Anything asked of the engine while drawing. Ask in a memo that depends on the table, or when the sheet opens.
+- A gesture's callbacks added to a variable (`const pan = Gesture.Pan(); pan.onStart(…)`). They run on the UI thread only in one
+  chain from `Gesture.Pan()`; otherwise in JS, where a phone also ignores `fail` and `end`. `gestureThread.test.ts` looks.
 - Movement that isn't `transform` or `opacity`, and anything that loops while nothing happens. On the table nothing loops.
   Two things there still move by layout, on the screen's own thread, for a fifth to a quarter of a second or while a finger
   holds them: the line between the boards (`SplitPanes.tsx`) and what rides up over the event line (`foot.tsx`). The show's

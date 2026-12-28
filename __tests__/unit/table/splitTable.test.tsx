@@ -35,11 +35,12 @@ jest.mock('@/services/auth', () => ({ getAuth: async () => ({ userId: 'u1' }) })
 jest.unmock('@/components/table/SplitPanes');
 
 import { type BoardLock, useBoardLock } from '@/components/table/padlock';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { StyleSheet, Text } from 'react-native';
 
 import { TableBoard } from '@/components/table/GoldfishTable';
 import { clampLine, MIN_MINE, MIN_THEIRS } from '@/components/table/splitLayout';
+import { TurnSignal } from '@/components/table/TurnSignal';
 import { SplitPanes } from '@/components/table/SplitPanes';
 import { apply, createTable, type CardDef, type TableState } from '@/game';
 
@@ -54,6 +55,29 @@ describe('the line under a finger', () => {
     return { onHold, onAuto, pan: mockGestures.find((g) => g.kind === 'Pan')!, tap: mockGestures.find((g) => g.kind === 'Tap')! };
   };
   const drag = (pan: Handlers, by: { translationX: number; translationY: number }, ok = true) => { pan.onBegin({ absoluteX: 200, absoluteY: 300 }); pan.onStart(); pan.onUpdate({ absoluteX: 200 + by.translationX, absoluteY: 300 + by.translationY, translationX: 0, translationY: 0 }); if (ok) pan.onEnd({}, true); pan.onFinalize({}, ok); };
+
+  it.each(['y', 'x'] as const)('the light of your turn goes with the line at every step of a drag, and the drag draws nothing (%s)', (axis) => {
+    mockGestures.length = 0;
+    const cams = { theirs: camera(), mine: camera() }, nop = () => {}, light = <TurnSignal box={null} say={null} onSaid={nop} />;
+    const el = () => <SplitPanes axis={axis} size={{ width: 600, height: 500 }} share={0.5} onHold={nop} onAuto={nop} cameras={cams} theirs={null} mine={<Text>mine</Text>} light={light} />;
+    const { rerender } = render(el());
+    const pan = mockGestures.find((g) => g.kind === 'Pan')!;
+    const at = (n: ReturnType<typeof screen.getByTestId>) => StyleSheet.flatten(n.props.style) as Record<string, number>;
+    const line = () => at(screen.getByTestId('split-line')), pane = () => screen.getByTestId('pane-mine');
+    const seen = new Set<number>();
+    pan.onBegin({ absoluteX: 200, absoluteY: 300 }); pan.onStart();
+    for (let d = 0; d <= 60; d += 6) {
+      // (On a phone the same values move these views on the UI thread; here a render reads them.)
+      expect(drawn(() => pan.onUpdate({ absoluteX: 200 + d, absoluteY: 300 + d })).total).toBe(0);
+      rerender(el());
+      const l = within(pane()).getByTestId('turn-mine');
+      expect(at(l)).toMatchObject({ left: 0, right: 0, top: 0 });
+      const edge = axis === 'y' ? 'top' : 'right';
+      expect(at(pane())[edge]).toBe(line()[edge] + 1);
+      seen.add(at(pane())[edge]);
+    }
+    expect(seen.size).toBe(11);
+  });
 
   it('a card selected draws the panes again, not the handle', () => {
     const cams = { theirs: camera(), mine: camera() }, nop = () => {};

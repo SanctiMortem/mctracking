@@ -29,7 +29,7 @@ const SAID_MS = 1100;
 /** A screen reader's swipe on the handle moves the line this much of the table. */
 const A11Y_STEP = 0.1;
 
-export function SplitPanes({ axis, size, share, theirs, mine, cameras, onHold, onAuto, locked: fast, fixed, lock, lane }: {
+export function SplitPanes({ axis, size, share, theirs, mine, cameras, onHold, onAuto, locked: fast, fixed, lock, lane, light }: {
   axis: Axis;
   /** The table's size in points. */
   size: { width: number; height: number };
@@ -53,6 +53,8 @@ export function SplitPanes({ axis, size, share, theirs, mine, cameras, onHold, o
    * tables only. Their board ends where it begins, yours starts where it ends; the handle sits on its near edge.
    */
   lane?: { height: number; node: ReactNode } | null;
+  /** What falls from the line onto your side (TurnSignal): inside your pane, so it goes where the line goes, under the finger too. */
+  light?: ReactNode;
 }) {
   const styles = useThemedStyles(createStyles);
   const across = axis === 'x';
@@ -127,9 +129,9 @@ export function SplitPanes({ axis, size, share, theirs, mine, cameras, onHold, o
   return (
     <View style={StyleSheet.absoluteFill} testID="split-table">
       <Animated.View style={[styles.pane, across ? styles.theirsX : styles.theirsY, theirStyle]} testID="pane-theirs">{theirs}</Animated.View>
-      <Animated.View style={[styles.pane, styles.mine, mineStyle]} testID="pane-mine">{mine}</Animated.View>
+      <Animated.View style={[styles.pane, styles.mine, mineStyle]} testID="pane-mine">{mine}{light}</Animated.View>
       {gap ? <Animated.View style={[styles.lane, { height: gap }, laneStyle]} testID="combat-lane-band">{lane!.node}</Animated.View> : null}
-      <Animated.View style={[styles.line, across ? styles.lineX : styles.lineY, lineStyle]} pointerEvents="box-none">
+      <Animated.View style={[styles.line, across ? styles.lineX : styles.lineY, lineStyle]} pointerEvents="box-none" testID="split-line">
         <Handle gesture={gesture} across={across} open={!!gap} held={!!fast} fixed={fixed ?? null} lock={lock} share={share} onAuto={onAuto} onTurn={turn} step={step} />
         {said ? <View style={[styles.said, across && styles.saidX]} pointerEvents="none"><Text style={styles.saidText} numberOfLines={1} accessibilityLiveRegion="polite" testID="split-said">{said}</Text></View> : null}
       </Animated.View>

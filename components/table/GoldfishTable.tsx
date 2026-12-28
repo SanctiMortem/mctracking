@@ -1030,6 +1030,8 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const signal = useTurnSignal(state, { catching, back, showing: !!boardShow.now, busy });
   /** Your side of the table, while it is your turn. */
   const turnBox = myTurn(state) !== null && !board.list ? places.board(SEAT) : null;
+  // (With the gold line it lies in your pane and rides with it.)
+  const paned = !!(split && theirMat && theirBox);
 
   return (
     <Outside.Provider value={outside.taps}>
@@ -1100,7 +1102,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
           ) : (
             <Table lift={lift} dying={dying} fields={fields} view={view} oneTap={rules ? onLandTap : undefined} onRead={focusCard} state={state} table={table} camera={camera} home={myBox} focused={focus} choices={questionChoices} chosen={chosen} picks={pick.active ? pick.marks : undefined} forward={laneForward ?? (pick.active ? pick.forward : undefined)} away={away} lane={lane} held={held} picking={pick.active} aiming={aimable} onHome={() => watch(SEAT)} buttonsBottom={handOpen ? Math.round(fanCardWidth(handW, winH, wide, tablet) * CARD_RATIO * (handSel && (me.zones.hand.includes(handSel) || elsewhereIds.has(handSel)) && sheet.kind === 'none' && !(rules && (rules.snap.pending?.seat === SEAT || rules.promptBlocked)) ? liftScale(tablet) : 1)) + 34 : undefined} onTap={rules ? onFieldTap : onBattlefieldTap} onLongPress={rules ? onFieldLongPress : focusCard} stackTokens={!!rules} ptFor={ptFor} sick={sick} kwFor={rules ? kwFor : undefined} typesFor={rules ? typesFor : undefined} onTucked={onTucked} onComingUp={rules ? () => setSheet({ kind: 'coming-up' }) : undefined}
               split={split && theirMat && theirBox ? {
-                axis, share: line.share, size: { width: handW, height: tableH || packedH }, fixed: heldWhy, lock, onHold: line.hold, onAuto: line.release,
+                axis, share: line.share, size: { width: handW, height: tableH || packedH }, fixed: heldWhy, lock, light: turnBox ? <TurnSignal box={null} say={signal.say} due={signal.due} onSaid={signal.said} /> : null, onHold: line.hold, onAuto: line.release,
                 mat: theirMat, camera: theirCamera, home: theirBox, height: across ? packedH : theirSpan,
                 watching: watching !== null, onZones: () => (watching !== null ? unwatch() : watch(theirMat.seat)),
                 onRailZone: (seat, zone) => setSheet({ kind: 'zone', zone, seat }), onRailCommander: (seat, iid) => setSheet({ kind: 'player', seat, read: iid }),
@@ -1140,7 +1142,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
           ) : null}
           {/* (Out of the game it lies over the middle of the table: not while the board is showing something there.) */}
           {rules && !(me.lost && boardShow.now) ? <CombatPanel open={combatOpen} reread={combatReread === turnKey} onFold={foldCombat} state={state} behaviourOf={rules.catalog.behaviourOf} onOpen={(iid) => rules.showPeek({ iid })} over={overKey !== '' && closedOver !== overKey} onCloseOver={closeOver} /> : null}
-          {turnBox ? <TurnSignal box={turnBox} say={signal.say} due={signal.due} onSaid={signal.said} /> : null}
+          {turnBox && !paned ? <TurnSignal box={turnBox} say={signal.say} due={signal.due} onSaid={signal.said} /> : null}
           {tokenArt.offer && !noted && !board.list && sheet.kind === 'none' ? <QuietOffer key={tokenArt.offer.defId} text={tw('tokenArt.offer', { name: tokenArt.offer.name })} link={tw('tokenArt.offerLink')} box={places.board(SEAT)} onOpen={() => { const id = tokenArt.offer!.defId; tokenArt.clearOffer(); setSheet({ kind: 'token-art', defId: id }); }} onDone={tokenArt.clearOffer} /> : null}
           {noted && !board.list ? <ReportNote key={noted.n} ok={noted.ok} box={places.board(SEAT)} onList={() => setSheet({ kind: 'report', list: true })} onDone={() => setNoted(null)} /> : null}
           {recapOffer ? (
@@ -1520,6 +1522,7 @@ interface SplitProps {
   axis: Axis;
   share: number;
   size: { width: number; height: number };
+  light: ReactNode;
   onHold: (share: number) => void;
   onAuto: () => void;
   mat: MatRect;
@@ -1682,7 +1685,7 @@ function Table({ state, table, camera, home, fields, oneTap, onRead, focused, ch
     <View ref={zone.ref} onLayout={zone.onLayout} collapsable={false} style={styles.tableArea}>
       <Ringed.Provider value={ringed}>
       {split && theirs ? (
-        <SplitPanes axis={split.axis} size={split.size} share={split.share} onHold={split.onHold} onAuto={split.onAuto} cameras={{ theirs: split.camera, mine: camera }} theirs={theirs} mine={mine} locked={held} fixed={split.fixed} lock={split.lock} lane={lane} />
+        <SplitPanes axis={split.axis} size={split.size} share={split.share} onHold={split.onHold} onAuto={split.onAuto} cameras={{ theirs: split.camera, mine: camera }} theirs={theirs} mine={mine} locked={held} fixed={split.fixed} lock={split.lock} lane={lane} light={split.light} />
       ) : mine}
       </Ringed.Provider>
       {/* Whose turn and who must act, in words, sharp at any zoom (it replaced the glow on the mats). */}
