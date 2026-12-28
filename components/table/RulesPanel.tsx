@@ -2103,7 +2103,7 @@ const createStyles = (t: AppTheme) => ({
   barStacked: { gap: 4, paddingVertical: 4 },
   barRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6 },
   undo: { width: 44, height: 44, alignItems: 'center' as const, justifyContent: 'center' as const },
-  manaBtn: { minWidth: 52, maxWidth: 110, minHeight: 44, paddingHorizontal: 8, borderRadius: 10, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.strong },
+  manaBtn: { minWidth: 52, maxWidth: 110, flexShrink: 1, minHeight: 44, paddingHorizontal: 8, borderRadius: 10, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.strong },
   manaBtnTall: { width: 48, minWidth: 48, paddingHorizontal: 2 },
   manaPips: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 2, justifyContent: 'center' as const },
   turn: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, flexShrink: 0 },
@@ -2123,7 +2123,7 @@ const createStyles = (t: AppTheme) => ({
   turnBtnCompact: { minWidth: 46, maxWidth: 56, paddingHorizontal: 3 },
   turnBtnTextCompact: { fontSize: 11 },
   // The main button never gives way to its neighbours (UX-06: it read "N…").
-  turnBtnBigCompact: { minWidth: 84, maxWidth: 120, flexGrow: 1, flexShrink: 0, paddingHorizontal: 4 },
+  turnBtnBigCompact: { minWidth: 84, maxWidth: 120, flexGrow: 1, flexShrink: 1, paddingHorizontal: 4 },
   turnBtnTextBigCompact: { fontSize: 15 },
   passSegHold: { borderColor: t.colors.priority },
   passSegOpen: { borderColor: t.colors.accent.primary },

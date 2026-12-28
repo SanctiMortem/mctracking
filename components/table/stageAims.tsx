@@ -7,6 +7,7 @@ import { memo } from 'react';
 import Animated, { useAnimatedStyle, useDerivedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
+import { Z } from './layers';
 import { COMBAT_TIMES } from './combatTimes';
 import { useDrag } from './DragLayer';
 
@@ -42,5 +43,5 @@ export const AimEdge = memo(function AimEdge({ spots, middles, top, bottom, colo
 });
 function Edge({ i, at, s, color, ratio }: { i: number; at: { value: number }; s: { x: number; y: number; w: number }; color: string; ratio: number }) {
   const style = useAnimatedStyle(() => ({ opacity: at.value === i ? 1 : 0 }), [i]);
-  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: s.x - 2, top: s.y - 2, width: s.w + 4, height: s.w * ratio + 4, borderWidth: 1.5, borderColor: color, borderRadius: 4, zIndex: 23 }, style]} testID="aim-edge" />;
+  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: s.x - 2, top: s.y - 2, width: s.w + 4, height: s.w * ratio + 4, borderWidth: 1.5, borderColor: color, borderRadius: 4, zIndex: Z.laneAim }, style]} testID="aim-edge" />;
 }

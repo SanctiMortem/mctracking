@@ -28,6 +28,7 @@ import type { DividePart } from './damageAsk';
 import { DraggableCard } from './DragLayer';
 import type { PtView } from './pt';
 import { tableStyles, useTableColors } from './Sheet';
+import { Z } from './layers';
 import { useBlowNow } from './blowClock';
 import type { Stroke } from './combatBlow';
 import { AimEdge, PartLight } from './stageAims';
@@ -201,12 +202,13 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
       const dead = !!landed && c.role !== 'picture' && c.iids.every((x) => landed.dead.has(x));
       if (dead) { const size = (22 * spot.w) / 44; things.push(label(`dead:${key}`, spot.x + spot.w / 2, spot.y + (18 * spot.w) / 44, <Ionicons name="skull" size={size} color={T.text} accessibilityLabel={tw('pick.dies')} testID={`lane-fell-${key}`} />, { w: size + 4, z: 30 })); }
       things.push(
-        <Standing key={`c:${key}:${drop?.n ?? 0}`} iid={key} role={c.role} aim={c.mine && c.role !== 'picture'} x={spot.x} y={spot.y} scale={spot.w / base} opacity={dead ? DEAD : 1} z={spot.z} base={base} from={from} card={card} def={shownDef(state, card)} pt={p.ptFor?.(id) ?? null}
+        <Standing key={`c:${key}:${drop?.n ?? 0}`} iid={key} role={c.role} aim={c.mine && c.role !== 'picture'} x={spot.x} y={spot.y} scale={spot.w / base} opacity={dead ? DEAD : p.whole && c.role === 'picture' ? 0 : 1} z={spot.z} base={base} from={from} card={card} def={shownDef(state, card)} pt={p.ptFor?.(id) ?? null}
           kws={kws?.length ? kws.slice(0, 3) : undefined} count={c.iids.length} tapped={c.role === 'picture' && !!card.tapped} ring={(!!p.selected && c.role !== 'picture' && c.iids.includes(p.selected)) || (c.role === 'picture' && m.picking === 'attack' && m.totals.some((t) => t.planeswalker === key))}
           touch={!p.whole} onTap={p.onCard} onRead={p.onRead} name={cardName(state, id)} />,
       );
     }
-    for (const d of layout.doors) {
+    // ("Whole table": their boards stand there instead.)
+    if (!p.whole) for (const d of layout.doors) {
       const q = state.players[d.seat], life = landed?.lives[d.seat] ?? q.life;
       things.push(label(`door:${d.seat}`, d.x, d.y, (
         <View style={styles.door} accessible accessibilityLabel={`${q.name}, ${tw('stage.life', { n: life })}, ${tw('stage.landsUp', { n: m.lands.get(d.seat) ?? 0 })}`}>
@@ -264,8 +266,9 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
     if (p.refused) {
       const { at, text } = p.refused, i = m.input.parts.findIndex((q) => q.groups.some((g) => g.key === at) || m.totals.some((t) => t.key === at && t.part === q.seat));
       const c = layout.columns.get(at) ?? [...layout.columns].find(([key]) => m.cards.get(key)?.iids.includes(at))?.[1];
-      const x = c ? c.x : i >= 0 ? geo.dx[i] + geo.dw[i] / 2 : null;
-      if (x !== null) things.push(label('refused', x, c ? c.word : geo.far + 32, <Text style={styles.word} numberOfLines={c ? 1 : 2} accessibilityLiveRegion="assertive" testID="lane-refused">{text}</Text>, { w: c ? 120 : Math.max(90, nameW + 8), z: 24 }));
+      const long = text.length > 18, w = long ? Math.min(190, width - 16) : c ? 120 : Math.max(90, nameW + 8), mid = c ? c.x : i >= 0 ? geo.dx[i] + geo.dw[i] / 2 : null;
+      const x = mid === null ? null : Math.min(width - 8 - w / 2, Math.max(8 + w / 2, mid));
+      if (x !== null) things.push(label('refused', x, c ? c.word : geo.far + 32, <Text style={[styles.word, long && styles.wordLong]} numberOfLines={long ? 4 : 1} accessibilityLiveRegion="assertive" testID="lane-refused">{text}</Text>, { w, z: long ? 45 : 24 }));
     }
     if (p.note) things.push(label('note', l.note.x, l.note.y, (
       <View style={styles.note} accessibilityLiveRegion="polite" testID="lane-note">
@@ -309,7 +312,7 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
         {/* The light between the two edges: it grows upward from the line. */}
         <Go edge to={{ x: 0, y: open ? geo.far : geo.near, scaleY: open ? 1 : 0.001, opacity: open ? 1 : 0 }} from={{ y: geo.near, scaleY: 0.001, opacity: 0 }} style={{ width, height: geo.lane }} pointerEvents="none"><Glow width={width} height={geo.lane} color={T.accent} /></Go>
         {geo.dx.slice(1).map((x, i) => (
-          <Go edge key={`sep:${i}`} to={{ x, y: 34, scaleY: (m ?? now.model)?.kind === 'defend' ? (geo.far - 44) / (geo.near - 34) : 1, opacity: open ? 0.38 : 0 }} from={{ opacity: 0 }} style={[styles.sep, { height: geo.near - 34 }]} pointerEvents="none" />
+          <Go edge key={`sep:${i}`} to={{ x, y: p.whole ? geo.far + 4 : 34, scaleY: p.whole ? (geo.near - geo.far - 4) / (geo.near - 34) : (m ?? now.model)?.kind === 'defend' ? (geo.far - 44) / (geo.near - 34) : 1, opacity: open ? 0.38 : 0 }} from={{ opacity: 0 }} style={[styles.sep, { height: geo.near - 34 }]} pointerEvents="none" />
         ))}
         <Go edge to={{ x: 0, y: open ? geo.far : geo.near - 1 }} from={{ y: geo.near - 1 }} style={[styles.hair, { width }]} pointerEvents="none" testID="lane-hairline" />
         {m?.picking === 'attack' && !p.whole ? l.doors.map((d, i) => <PartLight key={`light:${d.seat}`} x={geo.dx[i]} width={geo.dw[i]} height={geo.near} color={T.accent} first={!i} last={i === l.doors.length - 1} />) : null}
@@ -397,7 +400,7 @@ export function LanePadlock() {
 }
 
 const createStyles = tableStyles((T) => ({
-  stage: { zIndex: 19, overflow: 'hidden' as const },
+  stage: { zIndex: Z.lane, overflow: 'hidden' as const },
   hair: { height: 1, backgroundColor: T.accent, zIndex: 3 },
   sep: { width: 1, backgroundColor: T.accent, zIndex: 2 },
   door: { alignItems: 'center' as const },
@@ -420,6 +423,8 @@ const createStyles = tableStyles((T) => ({
   noteText: { color: T.text, fontSize: 12, lineHeight: 16, textAlign: 'center' as const },
   noteWhy: { fontFamily: T.fontMedium },
   word: { fontFamily: T.fontMedium, color: T.danger, fontSize: 11, lineHeight: 14, textAlign: 'center' as const },
+  /** More than a word: whole, on its own ground. */
+  wordLong: { backgroundColor: T.panel, borderWidth: 1, borderColor: T.danger, borderRadius: 8, overflow: 'hidden' as const, paddingHorizontal: 8, paddingVertical: 4 },
   num: { backgroundColor: T.panel, borderWidth: 1, borderColor: T.line, borderRadius: 9, paddingHorizontal: 8, paddingVertical: 1, minWidth: 26, alignItems: 'center' as const },
   numText: { fontFamily: T.fontNumber, color: T.text, fontSize: 13, lineHeight: 16 },
   past: { borderWidth: 1, borderStyle: 'dashed' as const, borderColor: T.line, borderRadius: 3, paddingHorizontal: 5, paddingVertical: 4, alignItems: 'center' as const },

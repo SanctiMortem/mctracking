@@ -7,6 +7,7 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, type SharedValue, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
+import { Z } from './layers';
 import { BLOW_LINES, COMBAT_TIMES } from './combatTimes';
 
 export interface BlowPath { x1: number; y1: number; x2: number; y2: number }
@@ -20,7 +21,7 @@ export const BlowLines = memo(function BlowLines({ paths, beat, color, light }: 
     t.value = 0;
     t.value = withTiming(1, { duration: COMBAT_TIMES.line, easing: Easing.bezier(0, 0, 0.58, 1) });
   }, [beat, t]);
-  return <View style={[StyleSheet.absoluteFill, { zIndex: 50 }]} pointerEvents="none" testID="blow-lines">{Array.from({ length: BLOW_LINES }, (_, i) => <Line key={i} t={t} p={paths[i]} color={color} light={light} />)}</View>;
+  return <View style={[StyleSheet.absoluteFill, { zIndex: Z.laneBlow }]} pointerEvents="none" testID="blow-lines">{Array.from({ length: BLOW_LINES }, (_, i) => <Line key={i} t={t} p={paths[i]} color={color} light={light} />)}</View>;
 }, (a, b) => a.beat === b.beat && a.color === b.color);
 
 function Line({ t, p, color, light }: { t: SharedValue<number>; p?: BlowPath; color: string; light: string }) {

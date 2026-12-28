@@ -154,7 +154,7 @@ it('attacked: the lane shows what comes at you, a block picked stands in front o
   expect(screen.queryByTestId('step-track')).toBeNull();
   await act(async () => { await new Promise((r) => setTimeout(r, COMBAT_TIMES.close.edge + 100)); });
   expect(screen.queryByTestId('combat-lane')).toBeNull();
-  expect(Math.max(...Object.values(log))).toBeLessThanOrEqual(3);
+  expect(Math.max(...Object.values(log))).toBeLessThanOrEqual(1);
   // eslint-disable-next-line no-console
   console.log('LANE REDRAWS', JSON.stringify(log));
 });

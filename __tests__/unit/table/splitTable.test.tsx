@@ -112,6 +112,15 @@ describe('the line under a finger', () => {
     expect(onHold).not.toHaveBeenCalled();
   });
 
+  it('"Whole table": their board takes the room above the lane, never under it', () => {
+    const el = (above?: number) => <SplitPanes axis="y" size={{ width: 390, height: 600 }} share={0.5} onHold={() => {}} onAuto={() => {}} cameras={{ theirs: camera(), mine: camera() }} theirs={null} mine={null} lane={{ open: true, veiled: above === undefined, line: 300, above, node: null }} />;
+    const { rerender } = render(el());
+    const tall = () => (StyleSheet.flatten(screen.getByTestId('pane-theirs', { includeHiddenElements: true }).props.style) as { height: number }).height;
+    expect(tall()).toBe(300);
+    rerender(el(186)); rerender(el(186));
+    expect(tall()).toBe(186);
+  });
+
   it('a table side by side has no lane', () => {
     render(split('x', { open: true, veiled: true, line: 250 }));
     expect(screen.queryByText('the lane')).toBeNull();

@@ -51,7 +51,7 @@ export function SplitPanes({ axis, size, share, theirs, mine, cameras, onHold, o
    * measures nothing again. `line`: where the gold line stands meanwhile, in points (the lane's near edge; it can't be
    * dragged). `veiled`: their board is out of sight.
    */
-  lane?: { open: boolean; veiled: boolean; line: number; node: ReactNode } | null;
+  lane?: { open: boolean; veiled: boolean; line: number; /** "Whole table": their board is shown in the room above the lane, this high. */ above?: number; node: ReactNode } | null;
 }) {
   const styles = useThemedStyles(createStyles);
   const across = axis === 'x';
@@ -61,6 +61,9 @@ export function SplitPanes({ axis, size, share, theirs, mine, cameras, onHold, o
   const veiled = !!lane?.veiled && !across;
   const at = open ? lane!.line : clampLine(share * span, span);
   const pos = useSharedValue(at);
+  const above = open && !veiled ? lane!.above ?? 0 : 0;
+  const cap = useSharedValue(above);
+  useEffect(() => { cap.value = above; }, [above, cap]);
   const from = useSharedValue(at);
   const held = useSharedValue(false);
   const seen = useSharedValue(veiled ? 0 : 1);
@@ -89,8 +92,15 @@ export function SplitPanes({ axis, size, share, theirs, mine, cameras, onHold, o
     () => pos.value,
     (now, before) => {
       if (before === null || now === before || span <= 0) return;
-      refit({ tx: ax, ty: ay, scale: as, vw: aw, vh: ah, intent: ai }, across ? now : other, across ? other : now);
       refit({ tx: bx, ty: by, scale: bs, vw: bw, vh: bh, intent: bi }, across ? span - now : other, across ? other : span - now);
+    },
+    [span, other, across],
+  );
+  useAnimatedReaction(
+    () => (cap.value > 0 && !across ? Math.min(cap.value, pos.value) : pos.value),
+    (now, before) => {
+      if (before === null || now === before || span <= 0) return;
+      refit({ tx: ax, ty: ay, scale: as, vw: aw, vh: ah, intent: ai }, across ? now : other, across ? other : now);
     },
     [span, other, across],
   );
@@ -124,7 +134,7 @@ export function SplitPanes({ axis, size, share, theirs, mine, cameras, onHold, o
 
   // Both directions named each time: what an animated style leaves out stays as it last was, so a table that went side
   // by side and back kept the other direction's width.
-  const theirStyle = useAnimatedStyle(() => (across ? { width: pos.value, height: 'auto' as const, opacity: 1 } : { width: 'auto' as const, height: pos.value, opacity: seen.value }));
+  const theirStyle = useAnimatedStyle(() => (across ? { width: pos.value, height: 'auto' as const, opacity: 1 } : { width: 'auto' as const, height: cap.value > 0 ? Math.min(cap.value, pos.value) : pos.value, opacity: seen.value }));
   const mineStyle = useAnimatedStyle(() => (across ? { right: pos.value, top: 0 } : { right: 0, top: pos.value }), [across]);
   const lineStyle = useAnimatedStyle(() => (across ? { right: pos.value - 1, top: 0 } : { right: 0, top: pos.value - 1 }), [across]);
   const step = (d: number) => span > 0 && !open && onHold(clampLine((share + d) * span, span) / span);

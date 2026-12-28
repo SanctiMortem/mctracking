@@ -16,10 +16,13 @@ three, 88 at a table of four.
 | … for a land played | 638 / 674 | 270 / 288 | 275 / 293 | same |
 | … for a card opened to read | 321 / 339 | 238 / 247 | 248 / 257 | same |
 | Cards on the battlefield drawn again | the changed ones | the changed ones | the changed ones | same |
-| Cards drawn as combat damage lands (3 players, 48 cards) | 42 | 6 | 8 | `combatRedraws.test.tsx`, `hitsReach.test.tsx` |
-| One blocker picked: cards drawn (same table) | 15 to 17 | 1 to 3 | 3 | `combatRedraws.test.tsx`, `combatLaneScreen.test.tsx` |
-| A combat starting: cards drawn | 18 | 4 (two of them in the lane) | 4 | `combatRedraws.test.tsx` |
-| "+ All here" with 14 creatures: cards drawn | 26 | 26: each gets its mark, 12 come to stand in the lane | 26 | `combatLaneAttackScreen.test.tsx` |
+| Cards drawn as combat damage lands (3 players, 48 cards) | 42 | 0 while the lane holds for the blow, 1 as it closes | 0, then 8 | `combatRedraws.test.tsx`, `hitsReach.test.tsx` |
+| One blocker picked, by a line or by taps: cards drawn (same table) | 15 to 17 | 0 | 1 | `combatRedraws.test.tsx`, `combatLaneScreen.test.tsx` |
+| A combat starting: cards drawn | 18 | 2 | 4 | `combatRedraws.test.tsx` |
+| Attackers sent (a drag, a tap, "+ All here" with 14 creatures), moved, taken home: cards drawn | 26 | 0 | 0 | `combatLaneAttackScreen.test.tsx` |
+| Blocks arriving on two attackers: cards drawn | | 2 | 2 | same |
+| The board locked or opened with the padlock: cards drawn | | 0 | 19 | `combatRedraws.test.tsx` |
+| The table itself drawn while the lane holds for the blow | | not at all; once as it closes | the same | same |
 | The table itself drawn for a damage number coming or going | twice a beat | not at all | not at all | `combatRedraws.test.tsx` |
 | … and the engine's own block and damage plan, 2 to 14 attackers | | 3 to 4 ms | 10 ms | by hand: `blocker-pick.ts` |
 | Words looked up again for one event | about 240 | 0 to 2 | each word once | `wordsKept.test.ts` |
@@ -27,6 +30,11 @@ three, 88 at a table of four.
 | … of a card opened to read | 25 / 27 ms | 8 / 8 ms | 12 ms | same |
 | React work for one frame of a pan, the arrow or the turn light | none | none | none | by reading the code |
 | … of a zoom | only as it crosses a step (larger pictures, badge size) | the same | the same | same |
+
+"Cards" are the full ones on the battlefield (`BoardCard`). The combat lane draws its own light ones (a picture, a name, a
+size): each change draws only the ones it moves. The lane's motion is transform and opacity on the UI thread: at most one
+view per creature standing in it while it opens or closes (past 24 opposing creatures theirs fade instead), and eight lines
+on one clock for the blow. Nothing in it runs per frame in JS or loops.
 
 The processor times are React and the app's own code with node's compiler off (nearer to the phone's engine).
 
