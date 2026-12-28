@@ -2480,6 +2480,7 @@
       "divideReset": "Reiniciar",
       "dividePast": "pasa",
       "divideLeft": "Faltan {{n}} por dar: toca quién lo recibe",
+      "divideTitleMany": "{{k}} atacantes: {{n}} de daño por repartir",
       "hintAttacker": "Ahora toca al atacante",
       "refused": "No se puede: {{why}}",
       "more": "y {{n}} más",
