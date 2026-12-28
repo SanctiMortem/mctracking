@@ -961,6 +961,12 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
   const [choosing, setChoosing] = useState<string | null>(null);
   const [confirmShort, setConfirmShort] = useState(false);
   useEffect(() => { setPicked(ask?.suggested ?? []); setColors({}); setChoosing(null); setConfirmShort(false); }, [ask]);
+  // The ways to cast it, only for a cast opened to choose its way. Worked out when the sheet opens for a card and when the
+  // game changes, not at every render (a tap on a mana source redraws the sheet). The rows are the card's own, so a way that
+  // can't be done now says why.
+  const wayOf = ask?.kind === 'cast' && ask.way ? ask.iid : null;
+  const { cardActions } = rules;
+  const ways = useMemo(() => (wayOf ? castWays(cardActions(wayOf)) : []), [wayOf, cardActions, state]);
   if (!ask) return null;
   const floatingPool = poolOf(rules.snap, SEAT);
   const floating = poolTotal(floatingPool) > 0;
@@ -975,8 +981,6 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
   const kind = ask.kind === 'cast' ? 'Cast' : ask.kind === 'turn_up' ? 'TurnUp' : ask.kind === 'unlock' ? 'Unlock' : 'Activate';
   const autoPay = ask.suggested;
   const go = () => rules.pay(ask, { sources: picked, colors });
-  // (Only for a cast that was opened to choose its way; the rows are the card's own, so a way that can't be done now says why.)
-  const ways = ask.kind === 'cast' && ask.way ? castWays(rules.cardActions(ask.iid)) : [];
   // (The plain way is told apart by the card's own cost, as the others are by theirs.)
   const printed = ways.length ? state.defs[state.cards[ask.iid]?.defId]?.manaCost ?? '' : '';
   const m = ask.modes;
