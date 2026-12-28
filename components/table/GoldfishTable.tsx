@@ -105,6 +105,7 @@ import { freeView, type Insets } from './cameraMath';
 import { seenByName } from './promptContext';
 import { type Camera, TableViewport, useCamera } from './TableCamera';
 import { SplitPanes } from './SplitPanes';
+import { boardLocked } from './boardLock';
 import { type Axis, autoShare, clampLine, momentOf } from './splitLayout';
 import { type Size, type Turn, turnOf, turnView, useTableHeights, type Views } from './turned';
 import { useShownOpponent, useSplitLine } from './useSplitLine';
@@ -374,6 +375,8 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const onBoard = pick.active || pick.follows;
   const allChoices = useMemo(() => (rules ? tableChoices(rules.snap) : null), [rules?.snap]); // eslint-disable-line react-hooks/exhaustive-deps
   const questionChoices = pick.active ? pick.ring : pick.follows ? null : allChoices;
+  // In a combat of yours, or asked to pick on the board: a drag never moves a card (boardLock.ts).
+  const held = !!rules && boardLocked(state, SEAT, { picking: pick.active, asked: !!questionChoices?.size });
   // What is picked so far in a question set aside to look at the table: a pile says how many of it.
   const chosenIds = rules && !onBoard ? (draftPicks(draftKeyOf(rules.snap)) ?? []).join(' ') : '';
   const chosen = useMemo(() => new Set(chosenIds ? chosenIds.split(' ') : []), [chosenIds]);
@@ -997,7 +1000,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
             <BoardList state={state} dying={dying} focused={focus} choices={questionChoices} chosen={chosen} picks={pick.active ? pick.marks : undefined} watching={watching} ptFor={ptFor} kwFor={rules ? kwFor : undefined} typesFor={rules ? typesFor : undefined} creatureFor={rules ? creatureFor : undefined} sick={sick}
               onTap={rules ? onFieldTap : onBattlefieldTap} onLand={rules ? onLandTap : undefined} onRead={focusCard} onZone={(seat, zone) => setSheet({ kind: 'zone', zone, seat })} onTable={() => board.setList(false)} under={(handOpen ? 0 : wide ? 72 : 92) + lineH} covered={focus ? panelH : 0} />
           ) : (
-            <Table lift={lift} dying={dying} fields={fields} view={view} oneTap={rules ? onLandTap : undefined} onRead={focusCard} state={state} table={table} camera={camera} home={myBox} focused={focus} choices={questionChoices} chosen={chosen} picks={pick.active ? pick.marks : undefined} forward={pick.active ? pick.forward : undefined} onHome={() => watch(SEAT)} buttonsBottom={handOpen ? Math.round(fanCardWidth(handW, winH, wide, tablet) * CARD_RATIO * (handSel && (me.zones.hand.includes(handSel) || elsewhereIds.has(handSel)) && sheet.kind === 'none' && !(rules && (rules.snap.pending?.seat === SEAT || rules.promptBlocked)) ? liftScale(tablet) : 1)) + 34 : undefined} onTap={rules ? onFieldTap : onBattlefieldTap} onLongPress={rules ? onFieldLongPress : focusCard} stackTokens={!!rules} ptFor={ptFor} sick={sick} kwFor={rules ? kwFor : undefined} typesFor={rules ? typesFor : undefined} onTucked={onTucked} onComingUp={rules ? () => setSheet({ kind: 'coming-up' }) : undefined}
+            <Table lift={lift} dying={dying} fields={fields} view={view} oneTap={rules ? onLandTap : undefined} onRead={focusCard} state={state} table={table} camera={camera} home={myBox} focused={focus} choices={questionChoices} chosen={chosen} picks={pick.active ? pick.marks : undefined} forward={pick.active ? pick.forward : undefined} held={held} picking={pick.active} onHome={() => watch(SEAT)} buttonsBottom={handOpen ? Math.round(fanCardWidth(handW, winH, wide, tablet) * CARD_RATIO * (handSel && (me.zones.hand.includes(handSel) || elsewhereIds.has(handSel)) && sheet.kind === 'none' && !(rules && (rules.snap.pending?.seat === SEAT || rules.promptBlocked)) ? liftScale(tablet) : 1)) + 34 : undefined} onTap={rules ? onFieldTap : onBattlefieldTap} onLongPress={rules ? onFieldLongPress : focusCard} stackTokens={!!rules} ptFor={ptFor} sick={sick} kwFor={rules ? kwFor : undefined} typesFor={rules ? typesFor : undefined} onTucked={onTucked} onComingUp={rules ? () => setSheet({ kind: 'coming-up' }) : undefined}
               split={split && theirMat && theirBox ? {
                 axis, share: line.share, size: { width: handW, height: tableH || packedH }, onHold: line.hold, onAuto: line.release,
                 mat: theirMat, camera: theirCamera, home: theirBox, height: across ? packedH : theirSpan,
@@ -1427,6 +1430,10 @@ interface TableProps {
   /** Attackers or blockers being picked on this phone: their marks, and which step forward. */
   picks?: Map<string, CombatMark>;
   forward?: Set<string>;
+  /** Cards can't be dragged now (boardLock.ts). */
+  held?: boolean;
+  /** Attackers or blockers are being chosen: a tap on another player's card is a pick too (their attacker, their planeswalker). */
+  picking?: boolean;
   state: TableState;
   table: TableLayout;
   camera: Camera;
@@ -1526,7 +1533,7 @@ function useFollow(camera: Camera, key: string, box: Box | null, insets: Insets,
 }
 
 /** The table: my board, and another player's beside it, each under its own camera. */
-function Table({ state, table, camera, home, fields, oneTap, onRead, focused, choices, chosen, onHome, buttonsBottom, onTap, onLongPress, stackTokens, ptFor, sick, kwFor, typesFor, onTucked, onComingUp, picks, forward, split, dying, lift }: TableProps) {
+function Table({ state, table, camera, home, fields, oneTap, onRead, focused, choices, chosen, onHome, buttonsBottom, onTap, onLongPress, stackTokens, ptFor, sick, kwFor, typesFor, onTucked, onComingUp, picks, forward, held, picking, split, dying, lift }: TableProps) {
   const foot = useFoot(lift, buttonsBottom ?? 8);
   const styles = useThemedStyles(createStyles);
   const marks = turnMarks(state);
@@ -1535,7 +1542,7 @@ function Table({ state, table, camera, home, fields, oneTap, onRead, focused, ch
   const fight = useMemo(() => new Map([...combatMarks(state, SEAT, dying), ...(picks ?? [])]), [state, picks, dying]);
   // A drop anywhere on the table is a drop on my board.
   const zone = useZoneRef('battlefield');
-  const same = { state, marks, focused, choices, chosen, onTap, onLongPress, stackTokens, ptFor, fight, sick, kwFor, typesFor, onTucked, onRead };
+  const same = { state, marks, focused, choices, chosen, onTap, onLongPress, stackTokens, ptFor, fight, sick, kwFor, typesFor, onTucked, onRead, held, picking };
   const mine = <BoardPane {...same} world={table} camera={camera} home={home} mat={table.mats.find((m) => m.seat === SEAT)!} field={fields.get(SEAT)!} mine oneTap={oneTap} forward={forward} />;
   const them = split ? state.players[split.mat.seat] : null;
   const theirs = split && them ? (
@@ -1555,7 +1562,7 @@ function Table({ state, table, camera, home, fields, oneTap, onRead, focused, ch
   return (
     <View ref={zone.ref} onLayout={zone.onLayout} collapsable={false} style={styles.tableArea}>
       {split && theirs ? (
-        <SplitPanes axis={split.axis} size={split.size} share={split.share} onHold={split.onHold} onAuto={split.onAuto} cameras={{ theirs: split.camera, mine: camera }} theirs={theirs} mine={mine} />
+        <SplitPanes axis={split.axis} size={split.size} share={split.share} onHold={split.onHold} onAuto={split.onAuto} cameras={{ theirs: split.camera, mine: camera }} theirs={theirs} mine={mine} locked={held} />
       ) : mine}
       {/* Whose turn and who must act, in words, sharp at any zoom (it replaced the glow on the mats). */}
       <TurnLabel state={state} noActing={!!split} onComingUp={onComingUp} />
@@ -1636,8 +1643,12 @@ function Mat({
   kwFor,
   typesFor,
   onTucked,
+  held,
+  picking,
 }: {
   mat: MatRect;
+  held?: boolean;
+  picking?: boolean;
   field: Field;
   oneTap?: (iid: string) => void;
   onRead?: (iid: string) => void;
@@ -1711,11 +1722,11 @@ function Mat({
               const own = state.cards[aid].controller === SEAT;
               return (
                 <View key={aid} style={[styles.attached, { top: peekDir * (attached.length - i) * CARD_W * 0.3 }]} testID={`attached-${aid}`}>
-                  <FieldCard card={state.cards[aid]} def={shownDef(state, state.cards[aid])} selected={aid === focused || !!choices?.has(aid)} sharp={sharp} badge={badge} draggable={mine && own} onTap={own ? onTap : onLongPress} onLongPress={onLongPress} pt={ptFor?.(aid)} combat={fight?.get(aid)} sick={sick?.get(aid)} keywords={kwFor?.(aid)} types={typesFor?.(aid)} />
+                  <FieldCard card={state.cards[aid]} def={shownDef(state, state.cards[aid])} selected={aid === focused || !!choices?.has(aid)} sharp={sharp} badge={badge} draggable={mine && own && !held} onTap={own ? onTap : onLongPress} onLongPress={onLongPress} pt={ptFor?.(aid)} combat={fight?.get(aid)} sick={sick?.get(aid)} keywords={kwFor?.(aid)} types={typesFor?.(aid)} />
                 </View>
               );
             })}
-            <FieldCard peekName={card.faceDown && card.controller === SEAT && seesFace(state, id, SEAT) ? shownDef(state, card)?.name : undefined} card={card} def={shownDef(state, card)} selected={id === focused || !!choices?.has(id)} sharp={sharp} badge={badge} draggable={mine && !isPhased(id)} onTap={mine && !isPhased(id) ? (land ? oneTap! : onTap) : onLongPress} onLongPress={land && onRead ? onRead : onLongPress} count={o.count ?? groups.get(id)?.length} chosen={chosen?.size ? (groups.get(id) ?? []).filter((x) => chosen.has(x)).length : 0} pt={isPhased(id) ? null : ptFor?.(id)} combat={fight?.get(id)} sick={sick?.get(id)} keywords={isPhased(id) ? undefined : kwFor?.(id)} types={isPhased(id) ? undefined : typesFor?.(id)} />
+            <FieldCard peekName={card.faceDown && card.controller === SEAT && seesFace(state, id, SEAT) ? shownDef(state, card)?.name : undefined} card={card} def={shownDef(state, card)} selected={id === focused || !!choices?.has(id)} sharp={sharp} badge={badge} draggable={mine && !isPhased(id) && !held} onTap={mine && !isPhased(id) ? (land ? oneTap! : onTap) : picking && !isPhased(id) ? onTap : onLongPress} onLongPress={land && onRead ? onRead : onLongPress} count={o.count ?? groups.get(id)?.length} chosen={chosen?.size ? (groups.get(id) ?? []).filter((x) => chosen.has(x)).length : 0} pt={isPhased(id) ? null : ptFor?.(id)} combat={fight?.get(id)} sick={sick?.get(id)} keywords={isPhased(id) ? undefined : kwFor?.(id)} types={isPhased(id) ? undefined : typesFor?.(id)} />
           </View>
         );
       })}

@@ -33,7 +33,7 @@ import type { CardDef, CardInstance } from '@/game';
 import { BoardCard, CARD_RATIO } from './BoardCard';
 import { DraggedCard } from './dragged';
 import { FINGERS_FRESH_MS, useCameraFingers, useCameraGestures } from './TableCamera';
-import { clampScroll, HAND_DOWN_PX, HAND_SLOP_PX, handStart, HOLD_MOVE_PX, MOVE_PX } from './dragIntent';
+import { clampScroll, HAND_DOWN_PX, HAND_SLOP_PX, handStart, HOLD_MOVE_PX, MOVE_PX, SLIP_PX } from './dragIntent';
 import { useMark } from './outside';
 import { noteCardTouch } from './touchWatch';
 import { Z } from './layers';
@@ -259,8 +259,9 @@ export const DraggableCard = memo(function DraggableCard({
     const tap = Gesture.Tap()
       // Past the long press's 350 ms: a press between the two did nothing at all.
       .maxDuration(400)
-      // A finger that travelled is a swipe or a drag, never a tap.
-      .maxDistance(12)
+      // A finger that travelled is a swipe or a drag, never a tap. A card that can't be dragged has no drag to
+      // mistake it for: there a slipped tap is still a tap.
+      .maxDistance(draggable || handScroll ? 12 : SLIP_PX)
       .onTouchesDown((e, m) => {
         if (e.numberOfTouches > 1 || otherFingers() > 1) m.fail();
       })
