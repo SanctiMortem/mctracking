@@ -2343,7 +2343,6 @@ const createStyles = tableStyles((T) => ({
   mulliganBtnText: { fontFamily: T.fontMedium, color: T.text },
   mulliganPrimary: { backgroundColor: T.accent },
   mulliganPrimaryText: { fontFamily: T.fontMedium, color: T.onAccent },
-  hand: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 8, paddingTop: 2, backgroundColor: T.panel, borderTopWidth: 1, borderTopColor: T.line },
   handCards: { minWidth: 0, gap: 2 },
   // Over the table's bottom-left corner, no background: the board shows around it.
   handOverlay: { position: 'absolute', left: 0, bottom: 0, flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 8, zIndex: Z.handStrip },
