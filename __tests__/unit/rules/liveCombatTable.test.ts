@@ -59,9 +59,8 @@ describe('combat at a table', () => {
     toAttack(g);
     g.act({ kind: 'answer', seat: 0, answer: g.field('Squire') });
     g.act({ kind: 'answer', seat: 1, answer: g.field('Grizzly', 1) });
-    // Blocks are on the table before damage: Gabo is shown the plan and deals it.
-    expect(g.question).toMatchObject({ kind: 'choose_option', seat: 0, text: 'Combat damage: Squire deals 1 to Grizzly · Grizzly deals 2 to Squire' });
-    g.act({ kind: 'answer', seat: 0, answer: 0 });
+    // Nothing to divide and nobody who could answer: damage is dealt, no question asked.
+    expect(g.question).toBeUndefined();
     expect(g.field('Squire')).toHaveLength(0);
     expect(g.t.players[1].life).toBe(40);
     expect(g.t.step).toBe('main2');

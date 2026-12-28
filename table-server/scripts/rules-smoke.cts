@@ -204,21 +204,43 @@ async function seated(decks: any[], user: string): Promise<[Phone, Phone]> {
     const cobraN = on(n, 0, 'battlefield', 'Cobra'), wallG = on(g, 1, 'battlefield', 'Wall');
     check(cobraN && cobraN !== cobra && wallG && wallG !== wall, '[names] each phone has its own name for the Cobra and the Wall');
     check(cobraN && n.view.rules?.overlay?.combat?.attackers?.[0]?.iid === cobraN, '[block] Ana\'s phone sees Cobra attacking before she blocks');
+    // (Gabo holds his next priority: the block is on the table before damage.)
+    await g.act({ kind: 'rules', action: { kind: 'hold', seat: 0 } });
     await n.act({ kind: 'rules', action: { kind: 'answer', seat: 1, answer: [wall] } });
     await new Promise((r) => setTimeout(r, 200));
     const seen = g.view.rules?.overlay?.combat;
     check(wallG && seen?.attackers?.[0]?.blockedBy?.[0] === wallG && seen?.blockers?.[wallG]?.[0] === cobra, '[block] Gabo\'s phone sees the Wall blocking Cobra');
-    const qd = g.view.rules?.private?.['0']?.question;
-    check(qd?.kind === 'choose_option' && /Cobra deals 2 to Wall · Wall deals 3 to Cobra/.test(qd.text), `[block] before damage Gabo is shown the plan (${qd?.text})`);
-    check(n.view.rules?.pending?.seat === 0 && /Cobra deals 2 to Wall/.test(n.view.rules?.pending?.text ?? '') && !n.view.rules?.private?.['0'], '[block] Ana\'s phone shows the plan Gabo is confirming (not his question)');
-    check(g.view.players[1].life === 20 || g.view.players[1].life === 40, `[block] no damage yet (Ana ${g.view.players[1].life})`);
-    await g.act({ kind: 'rules', action: { kind: 'answer', seat: 0, answer: 0 } });
+    check(g.view.step === 'declare_blockers' && !g.view.rules?.pending && (g.view.players[1].life === 20 || g.view.players[1].life === 40), `[block] no damage yet, and nothing to confirm (${g.view.step}, ${g.view.rules?.pending?.text ?? 'no question'})`);
+    for (let k = 0; k < 4 && g.view.step === 'declare_blockers'; k++) { const who = g.view.rules.stack.priority; await (who === 0 ? g : n).act({ kind: 'rules', action: { kind: 'pass', seat: who } }); await new Promise((r) => setTimeout(r, 100)); }
+    check(!g.view.rules?.pending && !n.view.rules?.pending, '[block] with nothing to divide nobody is asked anything');
     await new Promise((r) => setTimeout(r, 200));
     check(on(g, 0, 'graveyard', 'Cobra') === cobra && on(n, 0, 'graveyard', 'Cobra') === cobraN && on(n, 1, 'battlefield', 'Wall') === wall && on(g, 1, 'battlefield', 'Wall') === wallG, '[block] damage dealt: Cobra died, the Wall lives, on both phones, each under the name it had there');
     const dealt = n.view.rules?.overlay?.lastCombat?.dealt ?? n.view.rules?.overlay?.combat?.dealt;
     check(dealt?.length === 2 && dealt[0].sourceName === 'Cobra' && dealt[1].sourceName === 'Wall', `[block] what was dealt is on Ana's phone (${dealt?.map((d: any) => `${d.sourceName} ${d.amount}`).join(', ')})`);
     g.ws.close(); n.ws.close();
   }
+  // ── Two attackers, each blocked by two: one question for all of their damage (rules/engine/live.ts askDamage) ──
+  {
+    const WURM = card('Wurm', 'Creature — Wurm', 'Haste', ['5', '9']), WALL = card('Wall', 'Creature — Wall', '', ['0', '3']);
+    const decks = [{ deckId: 'v0', name: 'V0', commanders: [], library: [{ def: WURM, quantity: 40 }] }, { deckId: 'v1', name: 'V1', commanders: [], library: [{ def: WALL, quantity: 40 }] }];
+    const [g, n] = await seated(decks, 'v');
+    const wurms = g.view.players[0].zones.hand.slice(0, 2), walls = n.view.players[1].zones.hand.slice(0, 4), life = g.view.players[1].life;
+    await g.act({ kind: 'rules', action: { kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: wurms, to: 'battlefield' }] } });
+    await n.act({ kind: 'rules', action: { kind: 'manual', seat: 1, events: [{ type: 'move', seat: 1, iids: walls, to: 'battlefield' }] } });
+    for (let k = 0; k < 6 && !g.view.rules?.pending; k++) { const who = g.view.rules?.stack?.priority; await (who === 0 ? g : n).act({ kind: 'rules', action: { kind: 'pass', seat: who } }); }
+    await g.act({ kind: 'rules', action: { kind: 'answer', seat: 0, answer: wurms } }); await new Promise((r) => setTimeout(r, 200));
+    await n.act({ kind: 'rules', action: { kind: 'answer', seat: 1, answer: walls } }); await new Promise((r) => setTimeout(r, 200));
+    for (let k = 0; k < 6 && n.view.rules?.pending?.seat === 1; k++) { await n.act({ kind: 'rules', action: { kind: 'answer', seat: 1, answer: k < 2 ? 0 : 1 } }); await new Promise((r) => setTimeout(r, 100)); }
+    const qa = () => g.view.rules?.private?.['0']?.question;
+    check(qa()?.kind === 'divide' && qa().all?.length === 2 && qa().all.every((x: any) => wurms.includes(x.iid) && x.parts.length === 2 && x.parts.every((p: any) => g.view.players[1].zones.battlefield.includes(p.id))), `[divide] Gabo is asked once for both Wurms, with the names his phone has for the cards (${qa()?.all?.length ?? qa()?.kind})`);
+    check(!n.view.rules?.private?.['0'] && n.view.rules?.pending?.seat === 0, "[divide] Ana's phone sees that he is asked, not his question");
+    const bad = await g.act({ kind: 'rules', action: { kind: 'answer', seat: 0, answer: [[3, 2], [1, 1]] } });
+    check(bad.t === 'reject' && /Wurm: divide exactly 5/.test(bad.reason), `[divide] a row that doesn't add up is refused (${bad.reason})`);
+    await g.act({ kind: 'rules', action: { kind: 'answer', seat: 0, answer: [[3, 2], [2, 3]] } }); await new Promise((r) => setTimeout(r, 200));
+    check(!g.view.rules?.pending && g.view.players[1].zones.graveyard.length === 2 && n.view.players[1].zones.graveyard.length === 2 && g.view.players[1].life === life, `[divide] one answer deals it all: a Wall of each Wurm's died on both phones (${n.view.players[1].zones.graveyard.length})`);
+    g.ws.close(); n.ws.close();
+  }
+
   // ── Tonight's table events by hand: phase out / in, a remembered choice, player counters, an emblem ──
   {
     const BEAR = card('Bear', 'Creature — Bear', '', ['2', '2']);

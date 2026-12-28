@@ -496,7 +496,15 @@ type QuestionKind =
    * may get any (a trampler: lethal to each blocker first). `preset` is the engine's division.
    * Part ids: a permanent's id, or `p<seat>` for a player.
    */
-  | { kind: 'divide'; seat: SeatId; total: number; parts: { id: string; label: string; need?: number; past?: boolean }[]; preset: number[]; text: string; /** The plan for the rest of combat, in words, to show beside it. */ plan?: string[]; /** Splitting a pile of identical tokens (how many attack or block each): any part may get none. */ split?: boolean; /** The least each part gets (1 for a spell's or ability's division, 601.2d). */ least?: number };
+  | { kind: 'divide'; seat: SeatId; total: number; parts: { id: string; label: string; need?: number; past?: boolean }[]; preset: number[]; text: string; /** The plan for the rest of combat, in words, to show beside it. */ plan?: string[]; /** Splitting a pile of identical tokens (how many attack or block each): any part may get none. */ split?: boolean; /** The least each part gets (1 for a spell's or ability's division, 601.2d). */ least?: number; /** Combat damage: every division this player makes in this damage step (510.1c-d), the first of them the one above. Answered with a row for each, or with the numbers of the first alone (the rest are asked then). */ all?: DamageDivision[] };
+
+/** One creature's combat damage to divide. `parts` stand as its blockers do, what lies past them last; `problem`: why the row sent (`was`) isn't allowed. */
+export interface DamageDivision {
+  iid: string; name: string; total: number; parts: { id: string; label: string; need?: number; past?: boolean }[];
+  /** The engine's own division: every row at its preset is always allowed. */
+  preset: number[];
+  trample?: true; free?: true; problem?: string; was?: number[];
+}
 
 /**
  * A cost paid while something resolves: `sources` are tapped and the mana they make, with the floating mana, pays it;
@@ -552,7 +560,7 @@ export function plainModes(q: Extract<Question, { kind: 'choose_modes' }>, n: nu
   return q.repeat && open.length ? Array.from({ length: n }, (_, k) => open[k % open.length]).sort() : open.slice(0, n);
 }
 
-export type Answer = boolean | number | string[] | number[] | { top: string[]; away: string[] } | PayAnswer | PaidFact;
+export type Answer = boolean | number | string[] | number[] | number[][] | { top: string[]; away: string[] } | PayAnswer | PaidFact;
 
 /** The mana part of a payment being asked for (118.12). Nothing here is hidden, except `cover` (only the asked player's phone gets it). */
 export interface ManaAsk {

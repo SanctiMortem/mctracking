@@ -92,7 +92,7 @@ export const faceDownNamed: Check = {
     const t = s.after, down = t.players.flatMap((p) => p.zones.battlefield).filter((x) => t.cards[x]?.faceDown);
     if (!down.length || !s.now) return;
     const q = s.now.pending ? s.now.private[String(s.now.pending.seat)]?.question : undefined;
-    const parts = q?.kind === 'divide' ? q.parts : [];
+    const parts = q?.kind === 'divide' ? [...q.parts, ...(q.all ?? []).flatMap((x) => [...x.parts, { id: x.iid, label: x.name }])] : [];
     for (const p of parts) if (down.includes(p.id) && !p.label.includes(faceDownName(t, p.id) ?? '')) say('a part of a question', `"${p.label}" is ${faceDownName(t, p.id)}`);
     const open = new Set(Object.values(t.cards).filter((c) => !c.faceDown).map((c) => t.defs[c.copyOf ?? c.defId]?.name));
     const shared = [s.now.pending?.text ?? '', ...(s.now.recent ?? [])];
