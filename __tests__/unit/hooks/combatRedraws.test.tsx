@@ -1,8 +1,10 @@
 /**
  * What a phone draws again during a combat at a busy three-player table (docs/design/combat steps 1 and 2): choosing a
- * blocker redraws the cards it changes, not the table; a combat of yours starting or ending redraws your own cards
- * (they stop, then start, answering a drag) and nobody else's. The second seat's phone, fed as over the line, engine on.
+ * blocker redraws the cards it changes, not the table; a combat of yours starting or ending draws what is in it, not your
+ * other cards (they stop, then start, answering a drag), and a damage number only what it hit. The second seat's phone, fed as over the line, engine on.
  */
+import { type Drawn, drawn, seen } from '../../helpers/renders';
+
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }), SafeAreaView: ({ children }: { children: unknown }) => children }));
 jest.mock('@expo/vector-icons', () => ({ Feather: () => null }));
 const mockTaps: Record<string, (iid: string) => void> = {};
@@ -18,6 +20,7 @@ jest.mock('@/components/table/TableCamera', () => ({
   TableViewport: ({ children }: { children: unknown }) => require('react').createElement(require('react-native').View, null, children),
 }));
 jest.mock('@/components/table/FocusPanel', () => ({ FocusPanel: () => null }));
+let heard: Drawn;
 const mockDrawn = { cards: 0 };
 jest.mock('@/components/table/combatLook', () => { const real = jest.requireActual('@/components/table/combatLook'); return { ...real, useHit: (id: string) => { mockDrawn.cards++; return real.useHit(id); } }; });
 
@@ -69,7 +72,7 @@ function phone() {
       if (rej) throw new Error(rej.reason);
       const m = messages.get(ME);
       mockDrawn.cards = 0;
-      if (m?.t === 'update') act(() => { view = applyPatch(view, JSON.parse(JSON.stringify(m.patch))); s.rerender(<Phone />); });
+      if (m?.t === 'update') heard = drawn(() => act(() => { view = applyPatch(view, JSON.parse(JSON.stringify(m.patch))); s.rerender(<Phone />); }));
       return mockDrawn.cards;
     },
     /** A tap on a card of the phone's own view (its ids). */
@@ -113,7 +116,7 @@ it('a combat of yours: the start and the end draw your own cards once; a blocker
   const ids = (seatIds: string[]) => seatIds; // (table ids: the gate turns them into each seat's own)
   const blockers = p.t.t.players[ME].zones.battlefield.filter((id) => /Beast/.test(p.t.t.defs[p.t.t.cards[id].defId].name)).slice(0, 2);
   log.declare = p.send(ME, { kind: 'answer', seat: ME, answer: ids(blockers) } as RulesAction);
-  let most = 0, last = 0;
+  let most = 0, last = 0, table = 0;
   for (let i = 0; i < 40 && snap().overlay.combat; i++) {
     const q = snap().pending;
     // (A question on the way: no blockers, the first option ("Deal combat damage"), or the engine's own division.)
@@ -121,6 +124,7 @@ it('a combat of yours: the start and the end draw your own cards once; a blocker
     const asked = p.t.question as { kind?: string; preset?: number[] } | undefined;
     if (q) { if (asked?.kind === 'divide') last = answer(asked.preset); else { try { last = answer([]); } catch { last = answer(0); } } } else last = p.send(snap().stack.priority!, { kind: 'pass', seat: snap().stack.priority! });
     most = Math.max(most, last);
+    table = Math.max(table, heard.of('TableBoard'));
   }
   expect(snap().overlay.combat ?? null).toBeNull();
   log.most = most; log.end = last;
@@ -128,6 +132,12 @@ it('a combat of yours: the start and the end draw your own cards once; a blocker
   expect(mockDrags[mine[2]]).toBe(true);
   // The damage draws the cards it hit (each hears of its own "−N" only, combatLook useHit), never the table: 6 today.
   expect(most).toBeLessThanOrEqual(8);
+  // The numbers come and go over the table without the table being drawn for them (FloatingHits).
+  expect(table).toBe(1);
+  drawn(() => {});
+  await act(async () => { await new Promise((r) => setTimeout(r, 1900)); });
+  expect(seen().commits).toBeGreaterThan(0);
+  expect(seen().of('TableBoard')).toBe(0);
   // eslint-disable-next-line no-console
   console.log('REDRAWS', JSON.stringify(log));
 });

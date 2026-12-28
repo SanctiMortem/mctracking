@@ -34,7 +34,7 @@ const TODAY: Record<string, [number, number, number]> = {
   'a counter': [269, 287, 2],
   'a land': [265, 283, 3],
   'a token pile grows': [253, 271, 2],
-  'a card opened to read': [255, 264, 2],
+  'a card opened to read': [238, 247, 0],
   'the menu opened': [334, 343, 0],
   'a spell cast': [291, 313, 0],
   'priority passed': [288, 310, 0],

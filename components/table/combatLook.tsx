@@ -4,7 +4,7 @@
  * 'classic' — the red frames and badges from before. The combat table (CombatPanel) is the lasting record
  * in both. Hits come from the engine's dealt lines: only damage dealt while this table is open floats, once.
  */
-import { createContext, memo, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, memo, type ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Text } from 'react-native';
 
 import type { TableState } from '@/game';
@@ -12,6 +12,7 @@ import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { snapshotOf } from '@/rules/engine/live';
 import { GOLDFISH } from '@/rules/state/overlay';
 import { getCombatDamageDisplay, type CombatDamageDisplay } from '@/services/labs/combatDisplay';
+import type { BoardShowMode } from '@/services/labs/boardShow';
 
 import { tableStyles } from './Sheet';
 import { createTold } from './told';
@@ -79,6 +80,16 @@ export function useDamageHits(state: TableState, on: boolean): Hits {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, count, on]);
   return hits;
+}
+
+/**
+ * The numbers over the table. It keeps them itself, so when they come and when they go what was hit is drawn, not the
+ * table inside. `show`: what the live show says itself (a player's damage) is not said twice.
+ */
+export function FloatingHits({ state, on, show, children }: { state: TableState; on: boolean; show: BoardShowMode; children: ReactNode }) {
+  const all = useDamageHits(state, on);
+  const hits = useMemo(() => (show === 'all' ? new Map([...all].filter(([k]) => !k.startsWith('seat:'))) : show !== 'off' ? new Map([...all].filter(([k]) => k !== 'seat:0')) : all), [all, show]);
+  return <DamageHits.Provider value={hits}>{children}</DamageHits.Provider>;
 }
 
 /** "−3" rising and fading over what was hit. */

@@ -42,7 +42,7 @@ import type { TableCatalog } from '@/rules/engine/catalog';
 import { BoardCard, CardBack, CARD_RATIO, CardRing, drawnAlike, faceOf } from './BoardCard';
 import { tokenGroups } from './tokenGroups';
 import { Z } from './layers';
-import { CombatLook, DamageHits, useCombatLookSetting, useDamageHits } from './combatLook';
+import { CombatLook, FloatingHits, useCombatLookSetting } from './combatLook';
 import { ptOf, type PtView } from './pt';
 import { causeChip, creatureNow } from './creatureNow';
 import { iconLines, keywordIcons, typeChips, type KeywordIcon, type TypeChip } from './cardIcons';
@@ -569,7 +569,6 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
 
   // Labs "Combat damage display": calm (default) floats each hit's damage over what was hit.
   const combatLook = useCombatLookSetting();
-  const allHits = useDamageHits(state, !!rules && combatLook === 'calm');
   // What the board acts out (showRule.ts, the "•••" menu): what stops you and a recap a turn, everything, or nothing.
   const [showMode, setShowMode] = useState<BoardShowMode>('off');
   useEffect(() => { let live = true; void getBoardShow().then((v) => live && setShowMode(v)); return () => { live = false; }; }, []);
@@ -577,8 +576,6 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   // "Recap when I come back" (useAwayRecap.ts), a table game's.
   const [recapOn, setRecapOn] = useState(true);
   useEffect(() => { let live = true; void getAwayRecap().then((v) => live && setRecapOn(v)); return () => { live = false; }; }, []);
-  // (The show says a player's damage itself: not twice.)
-  const hits = useMemo(() => (showMode === 'all' ? new Map([...allHits].filter(([k]) => !k.startsWith('seat:'))) : showOn ? new Map([...allHits].filter(([k]) => k !== 'seat:0')) : allHits), [allHits, showMode, showOn]);
   const lookup = useCallback(
     (iid: string) => {
       const card = state.cards[iid];
@@ -1014,7 +1011,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   return (
     <Outside.Provider value={outside.taps}>
     <CombatLook.Provider value={combatLook}>
-    <DamageHits.Provider value={hits}>
+    <FloatingHits state={state} on={!!rules && combatLook === 'calm'} show={showMode}>
     <DragProvider lookup={lookup} onDrop={onDrop}>
       <View key={`board-${net.viewKey}`} style={[styles.screen, wide && styles.screenWide]} onTouchStart={(e) => { boardShow.touch(); net.onTouchStart(); outside.onTouchStart(e); }} onTouchEnd={(e) => { boardShow.rest(); outside.onTouchEnd(e); }} onTouchCancel={(e) => { boardShow.rest(); outside.onTouchCancel(e); }} testID="board">
         {wide ? (
@@ -1370,7 +1367,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
       {/* A card's details come up over every other sheet (rendered last; see layers.ts). */}
       {rules ? <CardPeek state={state} rules={rules} lines={(iid) => [...(ptFor(iid)?.lines.filter((l) => l.startsWith('=')) ?? []), ...layeredLines(state, iid, ptEngine, SEAT).map(sourcedText), ...detailLines(iid), ...(notKnown?.(iid) ? [tw('card.notKnown')] : [])]} onHost={(h) => { rules.showPeek(null); setFocus(h); }} /> : null}
     </DragProvider>
-    </DamageHits.Provider>
+    </FloatingHits>
     </CombatLook.Provider>
     </Outside.Provider>
   );

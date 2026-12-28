@@ -12,12 +12,15 @@ three, 88 at a table of four.
 
 | | Before the pass | Now | Budget | Checked by |
 |---|---|---|---|---|
-| Components drawn for a tap (3 / 4 players) | 319 / 337 | 269 / 287 | 279 / 297 | `tableRenders.test.tsx` (13 events) |
-| … for a land played | 638 / 674 | 265 / 283 | 275 / 293 | same |
-| … for a card opened to read | 321 / 339 | 255 / 264 | 265 / 274 | same |
+| Components drawn for a tap (3 / 4 players) | 319 / 337 | 273 / 291 | 279 / 297 | `tableRenders.test.tsx` (13 events) |
+| … for a land played | 638 / 674 | 270 / 288 | 275 / 293 | same |
+| … for a card opened to read | 321 / 339 | 238 / 247 | 248 / 257 | same |
 | Cards on the battlefield drawn again | the changed ones | the changed ones | the changed ones | same |
 | Cards drawn as combat damage lands (3 players, 48 cards) | 42 | 6 | 8 | `combatRedraws.test.tsx`, `hitsReach.test.tsx` |
-| **One blocker picked: cards drawn (same table)** | 15 to 17 | 15 to 17, **over** | 3 (the card, the one before it, its attacker) | `combatRedraws.test.tsx` holds it at 18 until it is fixed |
+| One blocker picked: cards drawn (same table) | 15 to 17 | 1 to 3 | 3 | `combatRedraws.test.tsx`, `combatLaneScreen.test.tsx` |
+| A combat starting: cards drawn | 18 | 4 (two of them in the lane) | 4 | `combatRedraws.test.tsx` |
+| "+ All here" with 14 creatures: cards drawn | 26 | 26: each gets its mark, 12 come to stand in the lane | 26 | `combatLaneAttackScreen.test.tsx` |
+| The table itself drawn for a damage number coming or going | twice a beat | not at all | not at all | `combatRedraws.test.tsx` |
 | … and the engine's own block and damage plan, 2 to 14 attackers | | 3 to 4 ms | 10 ms | by hand: `blocker-pick.ts` |
 | Words looked up again for one event | about 240 | 0 to 2 | each word once | `wordsKept.test.ts` |
 | Processor time of a tap, 3 / 4 players | 33 / 39 ms | 17 / 19 ms | 25 ms | by hand: `table-bench.tsx` |
@@ -70,6 +73,8 @@ ever adds.
 ## What usually makes the table heavy
 
 - A new function or object made on every draw and handed to something that would otherwise be skipped.
+- Something that moves from card to card (a ring, a number) handed to every card as a prop. `told.tsx` tells only the card it
+  is about.
 - Work in a sheet that is closed. `Sheet` skips it (`bothClosed`); what is worked out before it, for it, isn't skipped.
 - Anything asked of the engine while drawing. Ask in a memo that depends on the table, or when the sheet opens.
 - Movement that isn't `transform` or `opacity`, and anything that loops while nothing happens. On the table nothing loops.
@@ -93,8 +98,6 @@ ever adds.
   isn't measured, and a busy app thread makes the spark stutter. Plan: the same drawing, with its numbers worked out on
   the screen's thread (Reanimated's animated props; the library is already in). The spark, its glow and the fades could
   be plain `transform` and `opacity`; the line that draws itself and the opening ring can't without looking different.
-- **One blocker picked** draws every creature of yours, because the gold "a tap picks this" ring is switched on each card.
-  Plan: the board draws the ring, or only the tapped card's ring changes.
 
 ## Not measured
 
