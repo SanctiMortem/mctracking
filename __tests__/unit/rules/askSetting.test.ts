@@ -115,4 +115,15 @@ describe('the setting', () => {
     expect(plays(g, 'Rush').snap.pending).toBeUndefined();
     expect(g.snap.skipAsks).toEqual([0]);
   });
+  it('chosen while a land asks what to show: that question stays, answered on the same table', () => {
+    const g = plays(start(['Bog', 'Bog', 'Rock']), 'Bog');
+    expect(g.snap.pending?.kind).toBe('replay');
+    setting(g, true);
+    expect(g.question).toMatchObject({ among: [] });
+    expect(skipsAsks(g.snap, 0)).toBe(true);
+    g.act({ kind: 'answer', seat: 0, answer: [] });
+    expect(g.snap.pending).toBeUndefined();
+    expect(g.t.cards[g.field('Bog')[0]].tapped).toBe(true);
+    expect(g.snap.skipAsks).toEqual([0]);
+  });
 });

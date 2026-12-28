@@ -468,6 +468,31 @@ async function seated(decks: any[], user: string): Promise<[Phone, Phone]> {
     g.ws.close(); n.ws.close();
   }
 
+  // ── A question nothing in the hand can answer (rules/engine/asks.ts): asked all the same, unless its player chose to skip ──
+  {
+    const grove = card('Hidden Grove', 'Land', 'As this land enters, you may reveal a Forest card from your hand. If you don\'t, this land enters tapped.\n{T}: Add {G}.');
+    const decks = [{ deckId: 'q0', name: 'Q0', commanders: [], library: [{ def: grove, quantity: 40 }] }, deck(1)];
+    const [g, n] = await seated(decks, 'q');
+    const tick = () => new Promise((r) => setTimeout(r, 200));
+    const play = () => g.act({ kind: 'rules', action: { kind: 'play_land', seat: 0, iid: g.view.players[0].zones.hand[0] } });
+    await play(); await tick();
+    const q = g.view.rules?.private?.['0']?.question;
+    check(q?.kind === 'choose_objects' && q.among.length === 0 && q.min === 0, `[nothing fits] Gabo is asked with nothing to show ("${q?.text}")`);
+    check(n.view.rules?.pending?.seat === 0 && !n.view.rules?.private?.['0'], "[nothing fits] Ana's phone only knows that he is asked");
+    const during = await g.act({ kind: 'rules', action: { kind: 'ask_setting', seat: 0, skip: true } });
+    check(during.t === 'update' && g.view.rules?.pending?.seat === 0, `[nothing fits] he may choose "Skip" meanwhile: this question stays (${during.reason ?? 'ok'})`);
+    await g.act({ kind: 'rules', action: { kind: 'answer', seat: 0, answer: [] } }); await tick();
+    const first = on(n, 0, 'battlefield', 'Hidden Grove');
+    check(!g.view.rules?.pending && first && n.view.cards[first].tapped, '[nothing fits] nothing shown: the land entered tapped, on both phones');
+    check(JSON.stringify(g.view.rules?.skipAsks) === '[0]', `[nothing fits] and the setting counts from here (${JSON.stringify(g.view.rules?.skipAsks)})`);
+    const forged = await n.act({ kind: 'rules', action: { kind: 'ask_setting', seat: 0, skip: false } });
+    check(forged.t === 'reject', `[nothing fits] Ana can't change it for him (${forged.reason})`);
+    await g.act({ kind: 'rules', action: { kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: [g.view.players[0].zones.battlefield[0]], to: 'graveyard' }] } });
+    const again = new Phone(g.user); await again.connect(g.table);
+    check(JSON.stringify(again.view.rules?.skipAsks) === '[0]', '[nothing fits] the table keeps it: a new connection reads the same');
+    again.ws.close(); n.ws.close();
+  }
+
   // ── Away (A-11): Ana's phone closes while the table waits on her; after the wait the host, only the host, passes for her ──
   {
     const [g, n] = await seated([deck(0), deck(1)], 'w');

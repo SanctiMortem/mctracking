@@ -115,7 +115,7 @@ Every step is played twice with only one secret changed, and what the other seat
 npx tsx rules/scripts/invariants/corpus.ts seams --deep --every 1 --show 60 --only "a private choice stays private,what lies hidden,chance nobody sees,nothing is said beside,the order of a library"
 ```
 
-The same with `library` in place of `seams`. Read every line it prints; it doesn't fail by itself. Two kinds of line are known: "asked or not" (on the owner's list in ENGINE_SECRETS.md), and "chance" where what the random numbers changed is a card everybody sees (four-6022: cards revealed until a land after a shuffle, which then enters). Anything else is a leak until shown otherwise.
+The same with `library` in place of `seams`. Read every line it prints; it doesn't fail by itself. Two kinds of line are known: "asked or not: openingExile" (a card that may begin the game on the battlefield, ENGINE_SECRETS.md), and "chance" where what the random numbers changed is a card everybody sees (four-6022: cards revealed until a land after a shuffle, which then enters). Anything else is a leak until shown otherwise.
 
 **What the 300 games count and don't fail on:** a card that may begin the game on the battlefield, asked about only when it is held ("asked or not: openingExile"). Any other question skipped fails, unless its player chose "Skip what I can't do" (`docs/ENGINE_SECRETS.md`).
 

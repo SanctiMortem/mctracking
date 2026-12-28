@@ -6357,6 +6357,11 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
   if (action.kind === 'answer' && isPaidFact(action.answer)) return { events: [], error: 'That is not an answer' };
   // While a player is being asked mid-action, only answers, hand moves, stack fixes and stop go through.
   // (A hand may be raised while attackers, blockers or combat damage are being asked: it is for the priority that follows, 510.3.)
+  // "Always ask me" or "Skip…", chosen on the sheet while an action's own question is open: it stays asked, and the choice counts from the next one.
+  if (action.kind === 'ask_setting' && current?.pending?.kind === 'replay') {
+    if (!table.players[action.seat] || typeof action.skip !== 'boolean') return { events: [], error: 'No such setting' };
+    return { events: [{ type: 'rules', seat: action.seat, state: withSkipAsks(current, action.seat, action.skip) as unknown as NonNullable<TableState['rules']> }] };
+  }
   if ((current?.pending?.kind === 'replay' || current?.pending?.kind === 'combat') && !['manual', 'by_hand', 'fix', 'start', 'answer'].includes(action.kind) && !(isSetting(action) && current.pending.kind === 'combat')) return { events: [], error: 'Answer the question first' };
   return runStep(table, action, behaviourOf, [], current, rng);
 }
