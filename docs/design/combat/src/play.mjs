@@ -65,12 +65,12 @@ const SC = [
     '0.28 s per creature; the button is one tap', 'As scene 2. “+ All”: every creature that goes travels together, no stagger.',
     '“+ All” with 14 creatures: each of them once.', 'Holds: 26 for “+ All here” with 14 creatures, the figure of today.'],
   ['defend', '4 You are attacked', 'Wait for the attackers, then draw a line to block',
-    'The line opens when Ana’s attackers step begins, and says so: “Attackers · Ana”, “Ana is choosing attackers, you block next”. A try to block now is answered in the lane: not yet, and what comes first. When she declares, her attackers come down into the far row and the track moves to Blockers. To block you draw a line from your creature to an attacker; the card does not follow the finger. When the line lands, your creature steps into the place in front of that attacker, nearest you. A block that is not allowed is refused with one word; menace shows “needs 2”.',
+    'The line opens when Ana’s attackers step begins, and says so: “Attackers · Ana”, “Ana is choosing attackers, you block next”. A try to block now is answered in the lane: not yet, and what comes first. When the attack is declared, the attackers come down into the far row and the track moves to Blockers. To block you draw a line from your creature to an attacker; the card does not follow the finger. When the line lands, your creature steps into the place in front of that attacker, nearest you. A block that is not allowed is refused with one word; menace shows “needs 2”.',
     '0.96 s to open; 0.28 s per block; a refusal word stays 1.1 s; the “not yet” answer 2.4 s', 'The opening as scene 1, plus one card per attacker. While you draw: one line, on the interface thread. Then one card steps in.',
     'Per block: the blocker, the place’s number, the count line. The attackers are not drawn again.',
     'Holds: “one blocker picked: 3 cards”. The engine’s block plan is asked once per change, 3 to 4 ms today.'],
   ['blocked', '5 They block you', 'Their blockers stand beyond your attackers',
-    'While she chooses, the track reads “Blockers · Ana” and the button is off: “Waiting for Ana”. When the blocks arrive the lane grows a second row on the far side. Each blocker comes down from its owner’s place to stand beyond the attacker it blocks: yours nearest you, theirs in front of it, the same way round as when you block. Where nobody blocks, the number that gets through stands in the empty place.',
+    'While Ana chooses, the track reads “Blockers · Ana” and the button is off: “Waiting for Ana”. When the blocks arrive the lane grows a second row on the far side. Each blocker comes down from its owner’s place to stand beyond the attacker it blocks: yours nearest you, theirs in front of it, the same way round as when you block. Where nobody blocks, the number that gets through stands in the empty place.',
     '0.28 s', 'The upper hairline and the light (the lane grows upward), the remaining pictures in the places shrink a size, one card per blocker.',
     'The lane’s fights once. Your half not at all.',
     '<span class="brk">One drawing of the table when blocks arrive</span> (the far half gives the lane its second row). Today the lane is one height for the whole combat; this costs one layout more per combat.'],
@@ -132,7 +132,7 @@ const BUILD = [
   ['Your half', 'Does not move or resize when the line opens. A creature that leaves keeps a faint empty slot.'],
   ['The step track', 'On the upper hairline, all through combat: Attackers › Blockers › Damage (the game’s declare attackers, declare blockers and combat damage steps). The current one is filled gold and carries the name of whoever is choosing when it is not you; the ones behind are dim. Beginning and end of combat have no stop of their own on it.'],
   ['Buttons that say where they lead', '“Next step, to blockers”, “Next step, to combat damage”, “Pass, to combat damage”. When there is nothing for you to do: the button is off and says whom the table waits for (“Waiting for Ana”).'],
-  ['Waiting words', 'The strip names who is choosing and what you do next: “Ana is choosing attackers · you block next”, “Ana is choosing her blocks”.'],
+  ['Waiting words', 'The strip names who is choosing and what you do next: “Ana is choosing attackers · you block next”, “Ana is choosing blocks”.'],
   ['The answer at the wrong step', 'A drag on your creature when it is not your step is answered in the lane for 2.4 s (a tap still opens the card to read, as everywhere; the prototype has no card to open, so there a tap answers too): “Not yet. Ana is still choosing attackers. You block next.” Nothing moves.'],
   ['Card drag', 'For attackers only. In combat a drag from one of your creatures carries the card itself (1.14 times its size, with a shadow). Dropped on a player’s part it settles there in 0.28 s; dropped on your side it goes home. Nothing else can be dragged.'],
   ['Place light', 'The place under the dragged card lights softly; nothing else changes while the finger moves.'],
@@ -189,7 +189,7 @@ ${fig('iPad', 0, 'iPad upright: send attackers', 'The same layout, larger cards.
 <p>The same lane on every phone, with the step on it and who it waits for.</p>
 <div class="pair">
 ${fig('Defender', 0, 'Ana is still choosing attackers', 'Nothing to block yet, and the lane says so. Try to drag one of your creatures in scene 4.', dev('w-1', 'waitDef', { max: 0.62 }))}
-${fig('Attacker', 0, 'Ana is choosing her blocks', 'Your attackers stand in her part; the button is off until she declares.', dev('w-2', 'waitAtk', { max: 0.62 }))}
+${fig('Attacker', 0, 'Ana is choosing blocks', 'Your attackers stand in Ana’s part; the button is off until blocks are declared.', dev('w-2', 'waitAtk', { max: 0.62 }))}
 ${fig('Watching', 0, 'Ana attacks Beto', 'The fight stands in the part of whoever is attacked: the attackers nearest you, the blockers beyond.', dev('w-3', 'watch', { max: 0.62 }))}
 </div>
 

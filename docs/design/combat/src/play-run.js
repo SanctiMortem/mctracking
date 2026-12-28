@@ -320,7 +320,7 @@ class Stage {
     if (a === 'pm' || a === 'pp' || a === 'pa') this.stepPile(S.pile, a === 'pm' ? '-' : a === 'pp' ? '+' : 'a');
     if (a === 'pd') { S.pile = null; this.render(); }
     if (a === 'go' && this.attackers()) { S.sent = true; S.pile = null; S.lift = []; S.strip = ['Attackers declared', 'Anyone may respond · next: blockers']; S.bar = 'toBlock'; this.render(); }
-    if (a === 'toblock') { S.step = 1; S.who = 'Ana'; S.strip = ['Ana is choosing her blocks', 'They show here as soon as she declares']; S.bar = 'waitAna'; this.render(); }
+    if (a === 'toblock') { S.step = 1; S.who = 'Ana'; S.strip = ['Ana is choosing blocks', 'They show here as soon as they are declared']; S.bar = 'waitAna'; this.render(); }
     if (a === 'block') { S.sent = true; S.lift = []; S.strip = ['Blocks declared', Object.keys(S.blocks).length + ' of yours block · ' + this.count.through + ' gets through · next: combat damage']; S.bar = 'passDmg'; this.render(); }
     if (a === 'again' && S.div) { S.div.am = S.div.preset.slice(); this.render(); }
     if (a === 'deal') this.play(() => this.damage());
@@ -345,7 +345,7 @@ class Stage {
   openAttack() { const S = this.S; S.step = 0; S.who = ''; S.mode = 'attack'; S.label = 'Your turn 7 · Attackers'; S.mine = true; S.bar = 'attack'; S.sent = false; this.timed(this.sp.open, () => this.render()); }
   waitDefend() { const S = this.S; S.mode = 'defend'; S.wait = true; S.step = 0; S.who = 'Ana'; S.foes = []; S.other = []; S.mine = false; S.label = 'Ana’s turn 7 · Attackers'; S.strip = ['Ana is choosing attackers', 'You block next · nothing to do yet']; S.bar = 'waitAna'; this.timed(this.sp.open, () => this.render()); }
   openDefend() { const S = this.S; S.mode = 'defend'; S.wait = false; S.note = null; S.step = 1; S.who = ''; S.foes = ['shinobi', 'goldspanA', 'celebrant', 'spirit'].filter((id) => this.k[id]); S.other = this.opp.includes('beto') ? [{ id: 'a7', to: 'beto' }] : []; S.label = 'Ana’s turn 7 · Blockers'; S.mine = false; S.bar = 'block'; S.sent = false; this.render(); }
-  setSent() { const S = this.S; S.mode = 'attack'; S.atk = { hellkite: { to: 'ana' }, atarka: { to: 'ana' }, tyrant: { to: 'ana' } }; if (this.opp.includes('beto')) S.atk.knight = { to: 'beto' }; S.sent = true; S.step = 1; S.who = 'Ana'; S.label = 'Your turn 7 · Blockers'; S.strip = ['Ana is choosing her blocks', 'They show here as soon as she declares']; S.bar = 'waitAna'; }
+  setSent() { const S = this.S; S.mode = 'attack'; S.atk = { hellkite: { to: 'ana' }, atarka: { to: 'ana' }, tyrant: { to: 'ana' } }; if (this.opp.includes('beto')) S.atk.knight = { to: 'beto' }; S.sent = true; S.step = 1; S.who = 'Ana'; S.label = 'Your turn 7 · Blockers'; S.strip = ['Ana is choosing blocks', 'They show here as soon as they are declared']; S.bar = 'waitAna'; }
   setBlocked() { const S = this.S; this.setSent(); S.blocked = true; S.blocks = { strix: 'hellkite', shinobi: 'tyrant', a7: 'tyrant' }; S.who = ''; S.label = 'Your turn 7 · Blockers'; S.strip = ['Ana blocks two of three', '6 gets through to Ana' + (this.opp.includes('beto') ? ' · 2 to Beto' : '')]; S.bar = 'pass'; }
   close(step) { const S = this.S; S.tapped = MINE.filter((id) => S.atk[id] && !S.dead.includes(id)); S.gone = S.gone.concat(S.dead); S.dead = []; S.atk = {}; S.atk2 = null; S.blocks = {}; S.foes = []; S.other = []; S.div = null; S.blocked = false; S.sent = false; S.lift = []; S.pile = null; S.wait = false; S.note = null; S.watch = null; S.mode = 'idle'; S.label = (S.mine ? 'Your turn 7 · ' : 'Ana’s turn 7 · ') + (step || 'Main 2'); S.bar = S.mine ? 'mine2' : 'dim'; this.timed(this.sp.close, () => this.render()); }
 
@@ -429,7 +429,7 @@ const SCENES = {
     if (!(await s.ftap(s.barPoint('go'), () => s.act('go')))) return; if (!(await s.wait(500))) return;
     if (!(await s.ftap(s.barPoint('toblock'), () => s.act('toblock')))) return; s.fg.style.opacity = 0;
   } },
-  defend: { init(s) { s.reset(); s.S.mine = false; s.S.label = 'Ana’s turn 7 · Main'; s.S.bar = 'dim'; s.S.strip = ['Ana’s turn', 'She goes to combat']; }, async run(s) {
+  defend: { init(s) { s.reset(); s.S.mine = false; s.S.label = 'Ana’s turn 7 · Main'; s.S.bar = 'dim'; s.S.strip = ['Ana’s turn', 'Going to combat']; }, async run(s) {
     if (!(await s.wait(700))) return; s.waitDefend(); if (!(await s.wait(900))) return;
     if (!(await s.fnope('hellkite'))) return; s.fg.style.opacity = 0; s.openDefend(); if (!(await s.wait(1000))) return;
     const at = (f) => ({ x: s.center(f).x, y: s.geo().L2 - 40 });
