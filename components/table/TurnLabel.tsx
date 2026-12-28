@@ -84,20 +84,20 @@ function drawnWords(state: TableState, words: ReturnType<typeof turnLabelWords>)
   return { line, mine, acting: !solo && turnMarks(state).acting === SEAT ? null : choosingWords(state) ?? words.acting, hands: hands ? `✋ ${hands}` : null };
 }
 
-export const TurnLabel = memo(function TurnLabel({ state, noActing, onComingUp }: { state: TableState; /** Who must act is said elsewhere (the small boards of a table of three or four stand where this pill goes). */ noActing?: boolean; /** Delayed triggers waiting (603.7): a pill under the step that opens the "Coming up" list. */ onComingUp?: () => void }) {
+export const TurnLabel = memo(function TurnLabel({ state, noActing, lane, onComingUp }: { state: TableState; /** The combat lane is open: one low pill, clear of the names under it. */ lane?: boolean; /** Who must act is said elsewhere (the small boards of a table of three or four stand where this pill goes). */ noActing?: boolean; /** Delayed triggers waiting (603.7): a pill under the step that opens the "Coming up" list. */ onComingUp?: () => void }) {
   const styles = useThemedStyles(createStyles);
   // It keeps to the right part of the top.
   const { width: winW } = useWindowDimensions();
   const all = turnLabelWords(state);
   const words = all;
   const full = drawnWords(state, words);
-  const drawn = noActing ? { ...full, acting: null } : full;
-  const pill = onComingUp ? <ComingUpPill state={state} onPress={onComingUp} /> : null;
+  const drawn = noActing ? { ...full, acting: null, ...(lane ? { hands: null } : {}) } : full;
+  const pill = onComingUp && !lane ? <ComingUpPill state={state} onPress={onComingUp} /> : null;
   if (!words.turn && !words.acting && !words.step) return pill ? <View style={styles.wrap} pointerEvents="box-none">{pill}</View> : null;
   return (
-    <View style={[styles.wrap, { maxWidth: Math.min(300, Math.round((winW - 24) * 0.62)) }]} pointerEvents="box-none">
+    <View style={[styles.wrap, lane && styles.wrapLane, { maxWidth: Math.min(300, Math.round((winW - 24) * 0.62)) }]} pointerEvents="box-none">
     <View style={styles.inner} pointerEvents="none" testID="turn-label" accessibilityRole="text" accessibilityLabel={[words.turn, choosingWords(state) ?? words.acting, words.step].filter(Boolean).join(', ')}>
-      {drawn.line ? <Text style={[styles.pill, drawn.mine ? styles.turn : styles.step]} numberOfLines={1} maxFontSizeMultiplier={1.3}>{drawn.line}</Text> : null}
+      {drawn.line ? <Text style={[styles.pill, lane && styles.pillLane, drawn.mine ? styles.turn : styles.step]} numberOfLines={1} maxFontSizeMultiplier={lane ? 1 : 1.3}>{drawn.line}</Text> : null}
       {drawn.acting ? <Text style={[styles.pill, styles.acting]} numberOfLines={snapshotOf(state)?.overlay.combat ? 1 : 2} maxFontSizeMultiplier={1.3}>{drawn.acting}</Text> : null}
       {drawn.hands ? <Text style={[styles.pill, styles.step]} numberOfLines={1} maxFontSizeMultiplier={1.3}>{drawn.hands}</Text> : null}
     </View>
@@ -110,6 +110,8 @@ const createStyles = tableStyles((T) => ({
   wrap: { position: 'absolute' as const, top: 8, right: 8, alignItems: 'flex-end' as const, gap: 4, zIndex: Z.turnLabel, maxWidth: 240 },
   inner: { alignItems: 'flex-end' as const, gap: 4 },
   pill: { fontFamily: T.fontMedium, fontSize: 13, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, overflow: 'hidden' as const },
+  wrapLane: { top: 5 },
+  pillLane: { fontSize: 12, lineHeight: 16, paddingVertical: 3 },
   turn: { backgroundColor: T.turn, color: T.onAccent, borderWidth: 1, borderColor: T.turn },
   acting: { backgroundColor: T.priority, color: T.onPriority },
   step: { backgroundColor: T.panel, color: T.text, borderWidth: 1, borderColor: T.line },

@@ -1897,16 +1897,20 @@
       "attackYou": "Debe atacarte"
     },
     "split": {
-      "locked": "Las cartas no se mueven durante el combate",
+      "locked": "El tablero está bloqueado: las cartas no se mueven",
       "handle": "Línea entre los tableros",
-      "handleHint": "Arrástrala para dar más espacio a un tablero. Doble toque: vuelve a automático",
+      "handleHint": "Arrástrala para dar más espacio a un tablero. Toque: bloquea o desbloquea las cartas. Doble toque: vuelve a automático",
       "glance": "{{name}}: {{up}} de {{creatures}} criaturas enderezadas, {{landsUp}} de {{lands}} tierras enderezadas",
       "attacked": "Lo atacan",
       "toPick": "{{n}} que puedes elegir aquí",
       "showLarge": "Muestra este tablero en grande",
       "foot": "{{landsUp}}/{{lands}} tierras",
       "empty": "Todavía no tiene nada en el campo de batalla",
-      "zones": "{{name}}: biblioteca, cementerio, exilio y comandante"
+      "zones": "{{name}}: biblioteca, cementerio, exilio y comandante",
+      "open": "Desbloquear el tablero: las cartas se pueden mover",
+      "lock": "Bloquear el tablero: las cartas no se mueven",
+      "combat": "Fijo durante el combate",
+      "asked": "Fijo mientras eliges"
     },
     "board": {
       "fresh": "Nueva",
@@ -2087,6 +2091,7 @@
       "tax": "impuesto +{{n}}",
       "pt": "Fuerza / resistencia",
       "keywords": "Habilidades y contadores",
+      "read": "Leer {{name}}",
       "previous": "Carta anterior",
       "next": "Carta siguiente",
       "putHand": "Poner en el campo de batalla",

@@ -133,8 +133,8 @@ it('your turn: a place per opponent; lift two, send them at one; one comes home;
   expect(screen.getByTestId('pick-buttons')).toHaveTextContent(/Attack with 14/);
   expect(screen.queryByTestId('lane-all-p1')).toBeNull();
   // (All of them: the 14 get their mark in the row, and 12 more come to stand in the lane.)
-  expect(log.send).toBeLessThanOrEqual(4);
-  expect(log.all).toBeLessThanOrEqual(26);
+  expect(Math.max(log.send, log.drop, log.move, log.home)).toBe(0);
+  expect(log.all).toBe(0);
   // eslint-disable-next-line no-console
   console.log('LANE ATTACK REDRAWS', JSON.stringify(log));
 });
@@ -224,7 +224,7 @@ it('sent: a drag is answered with what comes next and moves nothing; their block
   // (Those that changed: tapped, hurt, gone. Once, at the close.)
   expect(log.closed).toBeLessThanOrEqual(8);
   expect(log.note).toBe(0);
-  expect(log.blocks).toBeLessThanOrEqual(4);
+  expect(log.blocks).toBeLessThanOrEqual(2);
   // eslint-disable-next-line no-console
   console.log('LANE BLOCKED REDRAWS', JSON.stringify(log));
 });

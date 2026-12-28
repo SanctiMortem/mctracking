@@ -7,6 +7,7 @@ jest.mock('@/components/table/DragLayer', () => ({
 }));
 
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { createRef, type MutableRefObject } from 'react';
 
 import { CombatStage, type StageHandle } from '@/components/table/CombatStage';
@@ -113,4 +114,25 @@ it('a card let go settles from under the finger: into the lane, or back home whe
 it('a refusal is said under the player it was let go at', () => {
   render(<CombatStage state={s} model={model([])} width={375} height={560} line={290} homeOf={() => null} onCard={() => {}} refused={{ at: 'p2', text: 'Flying' }} />);
   expect(screen.getByTestId('lane-refused')).toHaveTextContent('Flying');
+});
+
+it('"Whole table": the names and their small pictures leave, the lane and what stands in it stay', () => {
+  const mine = ids[0][0];
+  const at = (whole: boolean) => <CombatStage state={s} model={model([mine])} width={375} height={560} line={290} homeOf={() => null} onCard={() => {}} whole={whole} />;
+  const { rerender } = render(at(false));
+  const seen = (id: string) => (StyleSheet.flatten(screen.getByTestId(`stage-card-${id}`, { includeHiddenElements: true }).props.style) as { opacity: number }).opacity;
+  expect(screen.queryAllByLabelText(/40/)).toHaveLength(2);
+  expect(seen(ids[1][0])).toBe(1);
+  rerender(at(true));
+  expect(screen.queryAllByLabelText(/40/)).toHaveLength(0);
+  expect(seen(ids[1][0])).toBe(0);
+  expect(seen(mine)).toBe(1);
+  expect(screen.getByTestId('step-track')).toBeTruthy();
+});
+
+it('a refusal longer than a word is there whole, inside the screen', () => {
+  const why = 'Propaganda: 2 mana for each creature that attacks this player';
+  render(<CombatStage state={s} model={model([])} width={375} height={560} line={290} homeOf={() => null} onCard={() => {}} refused={{ at: 'p2', text: why }} />);
+  expect(screen.getByTestId('lane-refused')).toHaveTextContent(why);
+  expect(screen.getByTestId('lane-refused').props.numberOfLines).toBeGreaterThan(1);
 });

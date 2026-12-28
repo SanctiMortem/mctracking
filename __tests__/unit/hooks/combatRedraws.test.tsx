@@ -103,6 +103,7 @@ it('a combat of yours: the start and the end draw your own cards once; a blocker
   // without being drawn. (With the lane open your half stays plain, as the approved board has it: no rings round everybody.)
   expect(log.attack).toBeLessThanOrEqual(4);
   expect(mockDrags[mine[0]]).toBe(false);
+  expect(screen.getByTestId('line-padlock').props).toMatchObject({ locked: true, fixed: 'Held during combat' });
   const rings = () => screen.queryAllByTestId('card-ring').length;
   expect(rings()).toBe(0);
   // Picking: the one a tap lifts is edged in gold until it is sent. (Budget 1 since 2026-12-28; it was 3 with the marks on the cards.)
@@ -140,12 +141,24 @@ it('a combat of yours: the start and the end draw your own cards once; a blocker
   await act(async () => { await new Promise((r) => setTimeout(r, COMBAT_TIMES.hold)); });
   log.end = mockDrawn.cards;
   expect(seen().of('TableBoard')).toBe(1);
-  // The end: this phone's own cards answer a drag again (drawn once more), plus what the combat changed.
-  expect(mockDrags[mine[2]]).toBe(true);
+  // The end: the board is locked as it was before (each game starts so), so no card is drawn for that.
+  expect(mockDrags[mine[2]]).toBe(false);
   // The damage comes to the cards it changed, at the close (they were drawn once for the damage and once for the end).
   expect(log.end).toBeLessThanOrEqual(8);
   expect(most).toBeLessThanOrEqual(8);
   expect(table).toBe(1);
+  // The padlock on the line opens it for this game: your own cards are drawn once each, and nobody else's.
+  const lock = () => screen.getByTestId('line-padlock').props as { locked: boolean; fixed: string | null; onLock: () => void };
+  expect(lock()).toMatchObject({ locked: true, fixed: null });
+  mockDrawn.cards = 0;
+  act(() => lock().onLock());
+  log.unlock = mockDrawn.cards;
+  expect(lock().locked).toBe(false);
+  expect(mockDrags[mine[2]]).toBe(true);
+  // (Its board: 14 creatures and 5 lands, piles together.)
+  expect(log.unlock).toBeLessThanOrEqual(19);
+  act(() => lock().onLock());
+  expect(mockDrags[mine[2]]).toBe(false);
   // eslint-disable-next-line no-console
   console.log('REDRAWS', JSON.stringify(log));
 });

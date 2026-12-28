@@ -41,8 +41,8 @@ export const COMBAT_EASE = [0.2, 0.8, 0.2, 1] as const;
 /** The card under the finger: this much larger, and this far above where it was taken. */
 export const CARRY_SCALE = 1.14;
 export const CARRY_LIFT = 8;
-/** A creature lifted by a tap stands this much higher. */
-export const TAP_LIFT = 9;
+/** A creature lifted by a tap stands this part of its height nearer the middle: the board's 9 points on a card 62 high. */
+export const TAP_LIFT = 9 / 62;
 /** Past this many opposing creatures they fade in where they stand instead of travelling. */
 export const TRAVEL_MAX = 24;
 /** The blow's lines in one beat; a fight past the last only dims its dead. */

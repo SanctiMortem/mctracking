@@ -69,6 +69,11 @@ export const leastLine = (width: number, height: number): number => {
   const top = width >= WIDE ? 62 * f : 60;
   return Math.ceil(Math.max(LANE_ROWS[0] * f * v + top + 15 + 28 * f * v * CARD_TALL, LANE_ROWS[1] * f * v + top));
 };
+/** Where the lane's upper edge is, its near one at `line`. */
+export const laneFar = (width: number, height: number, line: number, two: boolean): number => {
+  const { f, v } = scales(width, height);
+  return line - LANE_ROWS[two ? 1 : 0] * v * f;
+};
 const scales = (width: number, height: number) => ({ f: width >= WIDE ? 1.7 : 1, v: height < SHORT ? 0.84 : 1 });
 
 /** The parts' widths: equal while you choose (a target must not move under the finger), then by what stands in them. */

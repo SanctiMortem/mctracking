@@ -9,7 +9,7 @@
  */
 import { Feather } from '@expo/vector-icons';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { type GestureResponderEvent, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { runOnJS } from 'react-native-reanimated';
 
@@ -33,8 +33,9 @@ import { NotKnownLine } from './NotKnownLine';
 import { SourcedLines } from './SourcedLines';
 import { Foot, type Lift, useFoot } from './foot';
 import { Z } from './layers';
-import { useOutside } from './outside';
+import { TAP_MOVE, useOutside } from './outside';
 import { actionIcon, buttonLabel } from './focusActions';
+import { layoutOf } from '@/rules/engine/halves';
 
 type Dispatch = (e: TableEvent | TableEvent[] | null) => boolean;
 
@@ -64,6 +65,8 @@ interface Props {
   engineMore?: (iid: string) => { label: string; hint?: string; disabled?: string; onPress: () => void }[];
   /** Show a card large on top (CardPeek): a linked card (the hideaway card under it, the cards exiled with it). */
   onPeek?: (iid: string) => void;
+  /** The picture was tapped: read this card large (CardPeek), the side shown here first. */
+  onRead?: (iid: string, turned: boolean) => void;
   /** What it is now against the printed card, each difference with its cause (layers, statics, control, token maker). */
   sourced?: (iid: string) => SourcedLine[];
   /** Rules engine on: the engine can't run (all of) this card, so the players do it by hand. */
@@ -75,6 +78,7 @@ interface Props {
 }
 
 const KEEP_ON_CARD = { keepOnCard: true };
+const ACTIVATE = [{ name: 'activate' }];
 /** One row of buttons with its gap. */
 const ROW_H = 50;
 /** Below this the card can't be read. */
@@ -109,7 +113,7 @@ export function copyEndsThisTurn(state: TableState, iid: string): boolean {
   return effects.some((e) => e.kind === 'copy' && e.iid === iid && e.until === 'end_of_turn');
 }
 
-export function FocusPanel({ lift, state, iid, mySeat, locked, maxHeight, dispatch, onFocus, onMore, onCounters, ptLines, iconLines, engineMain, onByHand, engineMore, onPeek, sourced, notKnown, wide = false, onHeight }: Props) {
+export function FocusPanel({ lift, state, iid, mySeat, locked, maxHeight, dispatch, onFocus, onMore, onCounters, ptLines, iconLines, engineMain, onByHand, engineMore, onPeek, onRead, sourced, notKnown, wide = false, onHeight }: Props) {
   const foot = useFoot(lift);
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
@@ -145,6 +149,8 @@ export function FocusPanel({ lift, state, iid, mySeat, locked, maxHeight, dispat
   // Reading the other side of a double-faced card: only here, nothing changes in the game.
   const [turned, setTurned] = useState(false);
   useEffect(() => setTurned(false), [iid]);
+  /** Where a finger came down on the picture. */
+  const down = useRef({ x: 0, y: 0 });
 
   if (!card || !loc) return null;
   // A copy (707.2) is drawn as what it copies; what it really is stays readable below its name.
@@ -167,6 +173,23 @@ export function FocusPanel({ lift, state, iid, mySeat, locked, maxHeight, dispat
   const safe = (l: string) => (hidden ? withoutName(state, iid, mySeat, l) : l);
   const safeLines = (ls: SourcedLine[]) => (hidden ? ls.map((l) => ({ ...l, text: safe(l.text), sources: l.sources.map((x) => ({ ...x, name: safe(x.name) })) })) : ls);
   const owner = state.players[loc.seat]?.name ?? '';
+  const title = hidden ? (onField ? faceDownTitle(state, iid) : tw('card.hidden')) : face.name;
+  // A tap on the picture reads the card large. A card hidden here opens only where the large view hides it too.
+  const read = onRead && (!hidden || !seesFace(state, iid, mySeat)) ? () => onRead(iid, turned && back !== null) : null;
+  // (A Room's locked doors are buttons of their own on the picture: one button around them would hide them from a screen reader.)
+  const doorsShut = onField && !hidden && layoutOf(def) === 'room' && [0, 1].some((d) => card.chosen?.[`door${d}`] !== '1');
+  // On the view that was there already, not a Pressable around it: opening a card draws nothing more. A swipe takes the touch over.
+  const tapPicture = read ? {
+    testID: 'focus-picture',
+    accessible: !doorsShut,
+    accessibilityRole: 'imagebutton' as const,
+    accessibilityLabel: tw('card.read', { name: title }),
+    accessibilityActions: ACTIVATE,
+    onAccessibilityAction: read,
+    onStartShouldSetResponder: () => true,
+    onResponderGrant: (e: GestureResponderEvent) => { down.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY }; },
+    onResponderRelease: (e: GestureResponderEvent) => { if (Math.hypot(e.nativeEvent.pageX - down.current.x, e.nativeEvent.pageY - down.current.y) <= TAP_MOVE) read(); },
+  } : null;
 
   const move = (to: ZoneId) => {
     if (dispatch({ type: 'move', seat: mySeat, iids: [iid], to })) onFocus(null);
@@ -288,7 +311,7 @@ export function FocusPanel({ lift, state, iid, mySeat, locked, maxHeight, dispat
     <Foot style={[styles.panel, wide && styles.panelWide, { maxHeight }, foot]} testID="focus-panel" onLayout={(e) => onHeight?.(e.nativeEvent.layout.height)} {...outside}>
       <View style={[styles.top, wide && styles.topWide, { height: cardW * CARD_RATIO }]} testID="focus-top">
         <GestureDetector gesture={swipe}>
-          <View style={{ width: cardW, height: cardW * CARD_RATIO }}>
+          <View style={{ width: cardW, height: cardW * CARD_RATIO }} {...tapPicture}>
             {hidden ? (
               <BoardCard def={undefined} card={{ ...card, faceDown: true }} width={cardW} />
             ) : (
@@ -300,7 +323,7 @@ export function FocusPanel({ lift, state, iid, mySeat, locked, maxHeight, dispat
         <ScrollView style={styles.side} contentContainerStyle={styles.sideContent} showsVerticalScrollIndicator={false} testID="focus-side">
           <View style={styles.header}>
             <View style={styles.titleBlock}>
-              <Text style={styles.name} numberOfLines={2}>{hidden ? (onField ? faceDownTitle(state, iid) : tw('card.hidden')) : face.name}</Text>
+              <Text style={styles.name} numberOfLines={2}>{title}</Text>
               <Text style={styles.where} numberOfLines={1}>
                 {mine ? '' : `${owner} · `}
                 {casting ? tw('sr.onStack') : zoneName(loc.zone)}

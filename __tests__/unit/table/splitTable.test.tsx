@@ -22,7 +22,7 @@ jest.mock('react-native-reanimated', () => {
   return { __esModule: true, default: { View }, runOnJS: (f: unknown) => f, cancelAnimation: () => {}, withDecay: () => 0, withTiming: (v: unknown) => v, useAnimatedStyle: (f: () => unknown) => f(), useAnimatedReaction: () => {}, useSharedValue: (v: unknown) => useRef({ value: v }).current };
 });
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }), SafeAreaView: ({ children }: { children: unknown }) => children }));
-jest.mock('@expo/vector-icons', () => ({ Feather: () => null }));
+jest.mock('@expo/vector-icons', () => ({ Feather: ({ testID }: { testID?: string }) => require('react').createElement(require('react-native').View, { testID }) }));
 jest.mock('@/components/table/DragLayer', () => ({
   DragProvider: ({ children }: { children: unknown }) => children,
   DraggableCard: ({ iid }: { iid: string }) => require('react').createElement(require('react-native').View, { testID: `card-${iid}` }),
@@ -33,7 +33,7 @@ jest.mock('@/components/table/HandFan', () => ({ HandFan: () => null }));
 jest.mock('@/services/auth', () => ({ getAuth: async () => ({ userId: 'u1' }) }));
 jest.unmock('@/components/table/SplitPanes');
 
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet, Text } from 'react-native';
 
 import { TableBoard } from '@/components/table/GoldfishTable';
@@ -58,8 +58,32 @@ describe('the line under a finger', () => {
     const { rerender } = render(el(false));
     expect(screen.getByTestId('split-handle').props.accessibilityLabel).toBe('Line between the boards');
     rerender(el(true));
-    expect(screen.getByTestId('split-handle').props.accessibilityLabel).toBe('Line between the boards. Cards stay where they are during combat');
+    expect(screen.getByTestId('split-handle').props.accessibilityLabel).toBe('Line between the boards. The board is locked: cards stay where they are');
     expect(screen.getByTestId('split-handle').props.accessibilityRole).toBe('adjustable');
+  });
+
+  it('the padlock: a tap opens and locks the board; held by a combat it says so, for a moment', () => {
+    jest.useFakeTimers();
+    const onLock = jest.fn();
+    const el = (locked: boolean, fixed: string | null = null) => <SplitPanes axis="y" size={{ width: 600, height: 500 }} share={0.5} onHold={() => {}} onAuto={() => {}} cameras={{ theirs: camera(), mine: camera() }} theirs={null} mine={null} locked={locked} fixed={fixed} onLock={onLock} />;
+    mockGestures.length = 0;
+    const { rerender } = render(el(true));
+    const tap = () => act(() => mockGestures.filter((g) => g.kind === 'Tap')[1].onEnd({}, true));
+    expect(screen.getByTestId('split-locked', { includeHiddenElements: true })).toBeTruthy();
+    tap();
+    expect(onLock).toHaveBeenCalledTimes(1);
+    rerender(el(false));
+    expect(screen.queryByTestId('split-locked')).toBeNull();
+    expect(screen.getByTestId('split-open')).toBeTruthy();
+    fireEvent(screen.getByTestId('split-handle'), 'accessibilityAction', { nativeEvent: { actionName: 'lock' } });
+    expect(onLock).toHaveBeenCalledTimes(2);
+    rerender(el(true, 'Held during combat'));
+    tap();
+    expect(onLock).toHaveBeenCalledTimes(2);
+    expect(screen.getByTestId('split-said')).toHaveTextContent('Held during combat');
+    act(() => { jest.advanceTimersByTime(1200); });
+    expect(screen.queryByTestId('split-said')).toBeNull();
+    jest.useRealTimers();
   });
 
   const split = (axis: 'x' | 'y', lane: { open: boolean; veiled: boolean; line: number } | null, onHold = jest.fn()) => (
@@ -86,6 +110,15 @@ describe('the line under a finger', () => {
     expect(screen.getByTestId('split-locked')).toBeTruthy();
     fireEvent(screen.getByTestId('split-handle'), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
     expect(onHold).not.toHaveBeenCalled();
+  });
+
+  it('"Whole table": their board takes the room above the lane, never under it', () => {
+    const el = (above?: number) => <SplitPanes axis="y" size={{ width: 390, height: 600 }} share={0.5} onHold={() => {}} onAuto={() => {}} cameras={{ theirs: camera(), mine: camera() }} theirs={null} mine={null} lane={{ open: true, veiled: above === undefined, line: 300, above, node: null }} />;
+    const { rerender } = render(el());
+    const tall = () => (StyleSheet.flatten(screen.getByTestId('pane-theirs', { includeHiddenElements: true }).props.style) as { height: number }).height;
+    expect(tall()).toBe(300);
+    rerender(el(186)); rerender(el(186));
+    expect(tall()).toBe(186);
   });
 
   it('a table side by side has no lane', () => {
