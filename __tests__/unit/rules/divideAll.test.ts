@@ -111,3 +111,14 @@ it('a game saved at the "Deal combat damage" button goes on when it is pressed',
   expect(all(g).map((x) => x.name)).toEqual(['Wurm']);
   expect((g.snap.pending as { answers: unknown[] }).answers).toEqual([]);
 });
+
+it('"go to combat damage" with nothing to divide stops in this turn, right after it', () => {
+  const g = new LiveTable(CARDS, [['Wurm'], ['Bear']]).put(0, 'Wurm').put(1, 'Bear').act({ kind: 'start' });
+  for (let i = 0; i < 6 && !g.snap.pending; i++) g.act({ kind: 'pass', seat: g.snap.stack.priority! });
+  g.act({ kind: 'answer', seat: 0, answer: g.field('Wurm') }).act({ kind: 'hold', seat: 0, on: true }).act({ kind: 'answer', seat: 1, answer: g.field('Bear', 1) });
+  expect(g.t.step).toBe('declare_blockers');
+  const turn = g.t.turn;
+  g.act({ kind: 'advance', seat: 0, until: 'combat_damage' });
+  expect(g.field('Bear', 1)).toEqual([]);
+  expect([g.t.turn, g.t.activeSeat]).toEqual([turn, 0]);
+});

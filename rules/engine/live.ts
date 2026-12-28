@@ -559,6 +559,12 @@ class AskNeeded extends Error {
   constructor(readonly question: Question) { super(question.text); }
 }
 
+/**
+ * For the judged plays of docs/ENGINE_ANSWER_KEY.md alone (rules/scripts/answer-key/damagePause.ts): a question asked right before damage
+ * that nobody has to divide, so that their checks can read the table at that moment. Never set in a game: nothing is asked then.
+ */
+export const beforeDamage: { ask?: (view: EngineView, behaviourOf: BehaviourOf, chars: ReturnType<typeof charsFor>, name: (iid: string) => string, seatName: (seat: SeatId) => string) => Question | null } = {};
+
 /** In place of an answer: the player asked has left the game (800.4f–h); what was being done goes on with the answers so far. Never sent by a phone. */
 const WITHDRAWN = { withdrawn: true } as unknown as Answer;
 
@@ -4650,7 +4656,7 @@ class Live {
     }
     // (A withdrawn question, 800.4: what was being done goes on with the answers so far.)
     // (A game saved at the "Deal combat damage" button, which nobody is asked any more: there is nothing in it to answer.)
-    const button = p.kind === 'combat' && /^combat(Damage|First)$/.test(p.ask?.key ?? '');
+    const button = !beforeDamage.ask && p.kind === 'combat' && /^combat(Damage|First)$/.test(p.ask?.key ?? '');
     const given = answer === WITHDRAWN || button ? p.answers : [...p.answers, answer];
     if (p.kind === 'combat') { this.nextStep([], p.attackers ? { attackers: p.attackers } : {}, given); return; }
     if (p.kind === 'resolve') {
@@ -5977,7 +5983,11 @@ class Live {
       tick('dividing combat damage');
       const plan = damagePlan(this.view, this.behaviourOf, { chars, assign });
       const open = plan.choices.filter((c) => !(c.iid in assign));
-      if (!open.length) break;
+      if (!open.length) {
+        const pause = !guard && beforeDamage.ask?.(this.view, this.behaviourOf, chars, name, seatName);
+        if (pause) this.askCombat(pause);
+        break;
+      }
       // 510.1: all of a player's damage is assigned together; the attacking player's first.
       const mine = open.filter((c) => c.seat === open[0].seat);
       const refused = Object.keys(sent).length ? damagePlan(this.view, this.behaviourOf, { chars, assign: { ...assign, ...sent } }).refused : {};
@@ -6016,6 +6026,8 @@ class Live {
   advance(seat: SeatId, until: Step | 'next_turn' = 'next_turn', combat: { attackers?: AttackDecl[]; blockers?: BlockDecl[] } = {}) {
     const startTurn = this.table.turn;
     if (this.table.players.length > 1 && seat !== this.table.activeSeat) throw new Error('Only the active player moves the turn on');
+    // The step asked for is still to come in this turn (else it is the next turn's).
+    const ahead = until !== 'next_turn' && this.table.step !== undefined && STEP_INDEX[until] > STEP_INDEX[this.table.step];
     if (until === 'next_turn' && !combat.attackers && this.table.step !== undefined) {
       // End turn: the active player passes through the rest of it; step triggers still fire and
       // anyone who could act still gets their real stop (then the turn carries on by itself).
@@ -6051,8 +6063,10 @@ class Live {
       this.nextStep([], next === 'beginning_of_combat' ? { attackers: combat.attackers ?? (skip ? [] : undefined) } : next === 'declare_attackers' ? { blockers: combat.blockers ?? (skip ? [] : undefined) } : {});
       const now = this.table.step;
       if (until === 'next_turn' ? this.table.turn > startTurn && now === 'main1' : now === until) return;
-      // The step asked for came and went by itself (a combat nobody could block or answer): stop here, never in a later turn.
-      if (until !== 'next_turn' && now !== undefined && combat.attackers && (this.table.turn > startTurn || STEP_INDEX[now] > STEP_INDEX[until])) return;
+      // The step asked for came and went by itself (a combat nobody could block or answer, damage nobody divides): stop here, never in a later turn.
+      const passed = until !== 'next_turn' && now !== undefined && STEP_INDEX[now] > STEP_INDEX[until];
+      if (until !== 'next_turn' && now !== undefined && (combat.attackers || ahead) && (this.table.turn > startTurn || passed)) return;
+      if (!ahead && passed && this.table.turn > startTurn) return;
     }
     void seat;
   }

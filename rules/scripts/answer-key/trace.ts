@@ -10,6 +10,7 @@ import { charsFor, type Chars } from '../../engine/characteristics';
 import { snapshotOf, type RulesAction, type RulesSnapshot } from '../../engine/live';
 import type { Question } from '../../stack/resolve';
 import { stageWatch, type Stage } from '../audit/stage';
+import { withPause } from './damagePause';
 
 export interface Line { text: string; t: TableState | null; stage: Stage | null }
 export interface Asked { line: number; seat: SeatId; q: Question; t: TableState; stage: Stage; /** What was answered, in the transcript's words. */ answer?: string }
@@ -62,7 +63,8 @@ export const stackAt = (t: TableState): string[] => { const s = snapshotOf(t); r
 
 const aims = (w: string) => (w.includes(' → ') ? w.split(' → ')[1].split(', ').length : 0);
 
-export function playItem(id: string): Trace {
+/** `pause`: with the stop right before damage nobody divides (damagePause.ts), as the key's checks expect. */
+export function playItem(id: string, pause = true): Trace {
   if (!scenes.has(id)) { const f = fileOf(id); if (f) load(f); }
   const scene = scenes.get(id);
   if (!scene) throw new Error(`No line of play for ${id} in ${ROUNDS}`);
@@ -104,7 +106,7 @@ export function playItem(id: string): Trace {
     }
   };
   const only = process.env.ONLY; delete process.env.ONLY;
-  try { scene(); } catch (e) { trace.broken.push(`! SCRIPT FAILED: ${(e as Error).message}`); } finally { console.log = print; delete stageWatch.on; delete stageWatch.step; if (only !== undefined) process.env.ONLY = only; }
+  try { if (pause) withPause(scene); else scene(); } catch (e) { trace.broken.push(`! SCRIPT FAILED: ${(e as Error).message}`); } finally { console.log = print; delete stageWatch.on; delete stageWatch.step; if (only !== undefined) process.env.ONLY = only; }
   return trace;
 }
 export const textOf = (t: Trace) => t.lines.map((l) => l.text).join('\n');
