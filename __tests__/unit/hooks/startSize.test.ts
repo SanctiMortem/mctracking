@@ -54,3 +54,10 @@ test('data keeps to its size', () => {
   const sizes: Record<string, [number, number]> = { 'locales/en.json': [220, 270], 'locales/es.json': [233, 285], 'rules/data/keywords.json': [37, 60], 'rules/data/records.json': [1137, 1500] };
   for (const [f, [, most]] of Object.entries(sizes)) expect({ f, over: KB(f) > most }).toEqual({ f, over: false });
 });
+
+test('each font weight comes by its own path (the package itself brings every weight into the app: 22 MB in place of 9)', () => {
+  const layout = fs.readFileSync(path.join(root, 'app/_layout.tsx'), 'utf8');
+  const fonts = [...layout.matchAll(/from '@expo-google-fonts\/([^']+)'/g)].map((m) => m[1]);
+  expect(fonts.filter((f) => !/^[a-z-]+\/\d00/.test(f))).toEqual([]);
+  expect(fonts.length).toBeLessThanOrEqual(9);
+});
