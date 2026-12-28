@@ -16,7 +16,7 @@ const signed = (v, lang = 'en') => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(
 
 const W = {
   en: {
-    tabs: ['Players', 'Decks', 'Commanders'],
+    tabs: ['Decks', 'Players', 'Commanders'],
     head: [[H.total_matches, 'matches'], [H.play_time, 'played'], [PLAYERS.length, 'players'], [ALL_DECKS, 'decks']],
     won: (w, m) => `${w} of ${m} won`, of: (w, m) => `${w} of ${m}`,
     fact: [`${H.biggest_hit[1]}`, `<b>${H.biggest_hit[0]}</b> dealt it in a single hit. Nobody has hit harder.`], dyk: 'Did you know',
@@ -24,7 +24,7 @@ const W = {
     sub: (p) => `${signed(p.vs)} wins vs expected`,
   },
   es: {
-    tabs: ['Jugadores', 'Mazos', 'Comandantes'],
+    tabs: ['Mazos', 'Jugadores', 'Comandantes'],
     head: [[H.total_matches, 'partidas'], [H.play_time, 'de juego'], [PLAYERS.length, 'jugadores'], [ALL_DECKS, 'mazos']],
     won: (w, m) => `${w} de ${m} ganadas`, of: (w, m) => `${w} de ${m}`,
     fact: [`${H.biggest_hit[1]}`, `<b>${H.biggest_hit[0]}</b> lo hizo de un solo golpe. Nadie ha pegado más fuerte.`], dyk: '¿Sabías que…?',
@@ -44,12 +44,12 @@ const headline = (t) => `<div class="pd-head">${t.head.map(([n, l]) => `<div><b>
 
 /** One step of the podium. place 1, 2 or 3; who: avatar html or ''; */
 const step = (place, { artKey, who = '', name, sub, pct, record }) => `<div class="pd-st pd-${place}">${place === 1 ? CROWN : ''}
-<div class="pd-art">${art(artKey, place === 1 ? 104 : 86, place === 1 ? 88 : 72)}${who}<i class="pd-medal">${place}</i></div>
+<div class="pd-art">${art(artKey, place === 1 ? 104 : 86, place === 1 ? 80 : 62)}${who}<i class="pd-medal">${place}</i></div>
 <b class="pd-name">${name}</b><span class="pd-sub">${sub}</span>
 <div class="pd-block"><b>${pct}%</b><span>${record}</span></div></div>`;
 /** The podium: second, first, third, as on a real one. */
 const podium = (three) => `<div class="pd-pod"><div class="pd-glow"></div>${step(2, three[1])}${step(1, three[0])}${step(3, three[2])}</div>`;
-const playerStep = (t) => (p) => ({ artKey: p.art, who: avatar(p.name, 30), name: p.name, sub: p.often, pct: p.pct, record: t.won(p.w, p.m) });
+const deckStep = (t) => (d) => ({ artKey: d.art, name: d.name, sub: `${mana(d.colors, 8)} ${d.owner}`, pct: d.pct, record: t.won(d.w, d.m) });
 
 /** A "Did you know" banner between two sections: one big number, one sentence. */
 const banner = (t) => `<div class="pd-ban"><b class="pd-big">${t.fact[0]}</b><div><span class="pd-eye">${t.dyk}</span><div class="pd-p">${t.fact[1]}</div></div></div>`;
@@ -57,14 +57,14 @@ const banner = (t) => `<div class="pd-ban"><b class="pd-big">${t.fact[0]}</b><di
 /** A ladder row: the rank, who, the win rate, and the row itself filled as far as the win rate. */
 const rung = (n, lead, name, sub, pct, record, cls = '') => `<div class="pd-rung ${cls}" style="--p:${pct}%"><i class="pd-n">${n}</i>${lead}<div class="pd-t"><b>${name}</b><span>${sub}</span></div><div class="pd-pct">${pct}%<small>${record}</small></div></div>`;
 const playerRung = (t) => (p, i) => rung(p.unranked ? '–' : i + 1, avatar(p.name, 34), p.name, t.sub(p), p.pct, t.of(p.w, p.m), p.unranked ? 'pd-un' : `pd-r${i + 1}`);
-const deckRung = (d, i) => rung(d.unranked ? '–' : i + 1, art(d.art, 44, 38), d.name, `${mana(d.colors, 8)} ${d.owner} · ${d.cmd}`, d.pct, `${d.w} of ${d.m}`, d.unranked ? 'pd-un' : `pd-r${i + 1}`);
+const deckRung = (t) => (d, i) => rung(d.unranked ? '–' : i + 1, art(d.art, 44, 38), d.name, `${mana(d.colors, 8)} ${d.owner} · ${d.cmd}`, d.pct, t.of(d.w, d.m), d.unranked ? 'pd-un' : `pd-r${i + 1}`);
 
 const landing = (lang) => {
   const t = W[lang];
   return {
     title: `Stats ${podTitle(POD)}`,
-    body: `${headline(t)}${tabs(t.tabs, 0)}${podium(RANKED_P.slice(0, 3).map(playerStep(t)))}${banner(t)}
-<section class="pd-sec">${sectionHead(t.ladder, t.all(PLAYERS.length))}<div class="pd-lad">${RANKED_P.map(playerRung(t)).slice(3).join('')}</div></section>`,
+    body: `${headline(t)}${tabs(t.tabs, 0)}${podium(RANKED_D.slice(0, 3).map(deckStep(t)))}${banner(t)}
+<section class="pd-sec">${sectionHead(t.ladder, t.all(ALL_DECKS))}<div class="pd-lad">${RANKED_D.map(deckRung(t)).slice(3).join('')}</div></section>`,
   };
 };
 
@@ -80,19 +80,21 @@ const factCard = ([n, c, s]) => `<div class="pd-fc" style="--c:${c}"><b>${n}</b>
 const strip = () => `<div class="pd-strip">${FACTS.map(factCard).join('')}</div>`;
 
 const MAXPCT = 50;
-/** The race: one bar per ranked player, longest first, on a 0–50% scale. */
-const race = () => `<div class="pd-card"><div class="pd-ct"><b>The race</b><span>win rate, scale 0–${MAXPCT}%</span></div>
-${RANKED_P.map((p, i) => `<div class="pd-rc pd-r${i + 1}"><span>${p.name}</span><div><i style="width:${(p.pct / MAXPCT) * 100}%"></i></div><b>${p.pct}%</b></div>`).join('')}</div>`;
+/** The race: one bar for each of the top eight ranked decks, longest first, on a 0–50% scale. */
+const race = () => `<div class="pd-card"><div class="pd-ct"><b>The race</b><span>decks’ win rate, scale 0–${MAXPCT}%</span></div>
+${RANKED_D.slice(0, 8).map((p, i) => `<div class="pd-rc pd-r${i + 1}"><span>${p.name}</span><div><i style="width:${(p.pct / MAXPCT) * 100}%"></i></div><b>${p.pct}%</b></div>`).join('')}</div>`;
 /** Wins vs expected: a column per player, above the line in green, below it in red. 13px a win. */
-const PX = 13;
+const PX = 10;
 const versus = () => `<div class="pd-card"><div class="pd-ct"><b>Wins vs expected</b><span>green: more wins than expected</span></div>
 <div class="pd-vs">${RANKED_P.map((p) => `<div class="${p.vs < 0 ? 'dn' : 'up'}"><div class="a">${p.vs >= 0 ? `<s>${signed(p.vs)}</s><i style="height:${Math.max(2, p.vs * PX)}px"></i>` : ''}</div><div class="b">${p.vs < 0 ? `<i style="height:${Math.max(2, -p.vs * PX)}px"></i><s>${signed(p.vs)}</s>` : ''}</div><span>${p.name}</span></div>`).join('')}</div></div>`;
-const tile = (cls, icon, title, sub) => `<div class="pd-tile ${cls}">${icon}<b>${title}</b><span>${sub}</span>${CHEV}</div>`;
+/** The players, second: the top five as a row of medallions. */
+const five = () => `<div class="pd-card pd-five">${RANKED_P.slice(0, 5).map((p, i) => `<div class="pd-r${i + 1}"><span class="pd-fa">${avatar(p.name, 30)}<i>${i + 1}</i></span><span>${p.name}</span><b>${p.pct}%</b></div>`).join('')}</div>`;
+const tile = (cls, icon, title, sub) => `<div class="pd-tile ${cls}">${icon}<b>${title}</b><span>${sub}</span></div>`;
 const tiles = () => `<div class="pd-tiles">${tile('pd-lb', TROPHY, 'Leaderboards', '17 boards to top')}${tile('pd-mu', SWORDS, 'Matchup', 'Head-to-head')}</div>`;
 
 const more = () => ({
   title: `Stats ${podTitle(POD)}`,
-  body: `<section class="pd-sec">${sectionHead('Did you know', 'All 14')}${strip()}</section>${race()}${versus()}${tiles()}`,
+  body: `<section class="pd-sec">${sectionHead('Did you know', 'All 14')}${strip()}</section>${race()}<section class="pd-sec">${sectionHead('Players', `All ${PLAYERS.length}`)}${five()}${versus()}</section>${tiles()}`,
 });
 
 // ── A deck, opened like a trophy card ──
@@ -122,10 +124,10 @@ const empty = () => ({
   body: `<div class="pd-trophy pd-you"><div class="pd-glow"></div><div class="pd-rec">${ring(NEWBIE.pct, 84, 'win rate')}<div><div class="pd-recn"><b>${NEWBIE.w}</b> win <i>in</i> <b>${NEWBIE.m}</b> matches</div>
 <div class="pd-wl"><u style="flex:${NEWBIE.w}"></u><u class="l" style="flex:${NEWBIE.m - NEWBIE.w}"></u></div><span class="cap">Your record so far</span></div></div></div>
 <section class="pd-sec">${sectionHead('On the way to a ranking')}<div class="pd-card pd-way">
-<div class="pd-wr">${avatar(NEWBIE.name, 38)}<div class="pd-t"><b>${NEWBIE.name}</b><span>${NEWBIE.m} of ${NEWBIE.need.player} matches: ready to be ranked in a pod</span></div>${dots(NEWBIE.m, NEWBIE.need.player)}</div>
-<div class="pd-wr">${art(NEWBIE.deck[3], 44, 38)}<div class="pd-t"><b>${NEWBIE.deck[0]}</b><span>${NEWBIE.deck[1]} of ${NEWBIE.need.deck} matches: ${NEWBIE.need.deck - NEWBIE.deck[1]} more to be ranked</span></div>${dots(NEWBIE.deck[1], NEWBIE.need.deck)}</div></div></section>
-<section class="pd-sec">${sectionHead('The podium')}<div class="pd-ghost"><div class="pd-gp">${ghost(2, 58)}${ghost(1, 84)}${ghost(3, 42)}</div>
-<div class="pd-p">The podium needs a pod. Play with friends in one and the top three stand here.</div>${goldButton('Start a pod')}</div></section>
+<div class="pd-wr">${art(NEWBIE.deck[3], 44, 38)}<div class="pd-t"><b>${NEWBIE.deck[0]}</b><span>${NEWBIE.deck[1]} of ${NEWBIE.need.deck} matches: ${NEWBIE.need.deck - NEWBIE.deck[1]} more to be ranked</span></div>${dots(NEWBIE.deck[1], NEWBIE.need.deck)}</div>
+<div class="pd-wr">${avatar(NEWBIE.name, 38)}<div class="pd-t"><b>${NEWBIE.name}</b><span>${NEWBIE.m} of ${NEWBIE.need.player} matches: ready to be ranked in a pod</span></div>${dots(NEWBIE.m, NEWBIE.need.player)}</div></div></section>
+<section class="pd-sec">${sectionHead('The podium')}<div class="pd-ghost"><div class="pd-gp">${ghost(2, 48)}${ghost(1, 68)}${ghost(3, 36)}</div>
+<div class="pd-p">Your deck is ranked after ${NEWBIE.need.deck} matches: ${NEWBIE.need.deck - NEWBIE.deck[1]} to go. The best three decks of a pod stand here.</div>${goldButton('Start a pod')}</div></section>
 <div class="pd-say">Still to come as you record matches: the Did you know facts, the graphs and the leaderboards.</div>`,
 });
 
@@ -133,15 +135,15 @@ const empty = () => ({
 const long = () => ({
   back: true,
   title: `Decks ${podTitle(POD)}`,
-  body: `${tabs(W.en.tabs, 1)}<div class="pd-lad">${RANKED_D.map(deckRung).join('')}</div>
-<section class="pd-sec">${sectionHead('Unranked · fewer than 5 matches', `${DECKS.filter((d) => d.unranked).length + MORE_DECKS} decks`)}<div class="pd-lad">${DECKS.filter((d) => d.unranked).map(deckRung).join('')}</div></section>
+  body: `${tabs(W.en.tabs, 0)}<div class="pd-lad">${RANKED_D.map(deckRung(W.en)).join('')}</div>
+<section class="pd-sec">${sectionHead('Unranked · fewer than 5 matches', `${DECKS.filter((d) => d.unranked).length + MORE_DECKS} decks`)}<div class="pd-lad">${DECKS.filter((d) => d.unranked).map(deckRung(W.en)).join('')}</div></section>
 <div class="pd-say">and ${MORE_DECKS} more</div>`,
 });
 
 export default [{
   id: 'l-podium',
   name: 'The podium, reborn',
-  idea: 'The page opens on a big podium: the top three on gold, silver and bronze blocks with their commander’s art, and a switch that turns it into Players, Decks or Commanders. Below it the chase from 4th place down, each row filled as far as its win rate, with “Did you know” facts between the sections, then two graphs (the race, and wins vs expected above and below a line) and two bold tiles for Leaderboards and Matchup. In motion the blocks would rise and the percentages count up once, on opening.',
+  idea: 'The page is about decks first. It opens on a big podium of the three best decks on gold, silver and bronze blocks, each with its commander’s art, its owner and its colours, the crown on the best deck; a switch turns the podium into Decks, Players or Commanders. Below it the chase of decks from 4th place down, each row filled as far as its win rate, with “Did you know” facts between the sections, then the race of the decks as a graph, then the players (the top five and their wins vs expected above and below a line) and two bold tiles for Leaderboards and Matchup. In motion the blocks would rise and the percentages count up once, on opening.',
   reuses: 'the pod chooser by the title, the segmented switch, section titles with their gold link, avatars, commander art, mana dots, the win-rate ring, the gold button; the podium, the filled rows, the fact cards, the two graphs and the tiles are new drawings made of plain boxes',
   cost: 'medium: no new data (every graph is drawn from the rankings and highlights already loaded), but the podium, the filled ladder rows, the fact strip and two charts are new parts, and a deck’s page is re-laid',
   css: `
@@ -168,7 +170,8 @@ export default [{
 .o-l-podium .pd-1 .pd-art{box-shadow:0 0 22px color-mix(in srgb,var(--g) 45%,transparent)}
 .o-l-podium .pd-art .av{position:absolute;left:-7px;bottom:-7px;border:2px solid var(--sf);background:var(--el);color:var(--tx)}
 .o-l-podium .pd-medal{position:absolute;right:-7px;top:-7px;width:22px;height:22px;border-radius:50%;background:linear-gradient(160deg,var(--m1),var(--m2));color:var(--ink);font:700 12px/22px NS,serif;font-style:normal;text-align:center;box-shadow:0 0 0 2px var(--sf)}
-.o-l-podium .pd-name{display:block;max-width:100%;margin-top:9px;font:600 15px/19px WS,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.o-l-podium .pd-name{display:block;max-width:100%;margin-top:9px;font:600 14px/17px WS,sans-serif;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-wrap:balance}
+.o-l-podium .pd-sub .mna{margin-right:2px}
 .o-l-podium .pd-sub{display:block;max-width:100%;font-size:11px;line-height:14px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .o-l-podium .pd-block{align-self:stretch;margin-top:7px;border-radius:6px 6px 0 0;background:linear-gradient(180deg,var(--m1),var(--m2));color:var(--ink);display:flex;flex-direction:column;align-items:center;padding-top:7px;box-shadow:inset 0 2px 0 #ffffff66}
 .o-l-podium .pd-block b{font:700 26px/30px NS,serif}
@@ -204,15 +207,15 @@ export default [{
 .o-l-podium .pd-say{margin:0;text-align:center;font-size:13px;line-height:18px;color:var(--mu)}
 /* did you know: the strip you swipe */
 .o-l-podium .pd-strip{display:flex;gap:8px;margin-right:-16px;overflow:hidden}
-.o-l-podium .pd-fc{flex:none;width:140px;height:98px;box-sizing:border-box;padding:9px 11px;border-radius:8px;background:linear-gradient(165deg,color-mix(in srgb,var(--c) 26%,var(--sf)),var(--sf) 75%);border-top:3px solid var(--c)}
-.o-l-podium .pd-fc b{display:block;font:700 28px/32px NS,serif;color:var(--tx)}
+.o-l-podium .pd-fc{flex:none;width:140px;height:88px;box-sizing:border-box;padding:6px 11px;border-radius:8px;background:linear-gradient(165deg,color-mix(in srgb,var(--c) 26%,var(--sf)),var(--sf) 75%);border-top:3px solid var(--c)}
+.o-l-podium .pd-fc b{display:block;font:700 24px/26px NS,serif;color:var(--tx)}
 .o-l-podium .pd-fc .pd-p{margin:3px 0 0;font-size:12px;line-height:15px;color:var(--t2)}.o-l-podium .pd-fc .pd-p b{display:inline;font:600 12px/15px WS,sans-serif}
 /* graph cards */
 .o-l-podium .pd-card{background:var(--sf);border-radius:6px;padding:10px 12px}
 .o-l-podium .pd-ct{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px}
 .o-l-podium .pd-ct b{flex:none;font:600 15px/20px NS,serif;white-space:nowrap}.o-l-podium .pd-ct span{min-width:0;font-size:11px;line-height:14px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.o-l-podium .pd-rc{--c1:#6fa5f0;--c2:#3a7bd5;display:flex;align-items:center;gap:8px;height:17px}
-.o-l-podium .pd-rc span{flex:none;width:54px;font-size:12px;line-height:16px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.o-l-podium .pd-rc{--c1:#6fa5f0;--c2:#3a7bd5;display:flex;align-items:center;gap:8px;height:15px}
+.o-l-podium .pd-rc span{flex:none;width:104px;font-size:12px;line-height:16px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .o-l-podium .pd-rc>div{flex:1;height:11px;border-radius:3px;background:var(--el)}
 .o-l-podium .pd-rc i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--c2),var(--c1))}
 .o-l-podium .pd-rc b{flex:none;width:34px;text-align:right;font:600 13px/16px NS,serif}
@@ -220,19 +223,31 @@ export default [{
 .o-l-podium .pd-rc.pd-r1 b{color:var(--g)}
 .o-l-podium .pd-vs{display:flex;gap:4px}
 .o-l-podium .pd-vs>div{flex:1;min-width:0;text-align:center}
-.o-l-podium .pd-vs .a{height:62px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;border-bottom:1px solid var(--t2)}
-.o-l-podium .pd-vs .b{height:34px;display:flex;flex-direction:column;align-items:center}
+.o-l-podium .pd-vs .a{height:50px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;border-bottom:1px solid var(--t2)}
+.o-l-podium .pd-vs .b{height:28px;display:flex;flex-direction:column;align-items:center}
 .o-l-podium .pd-vs i{display:block;width:20px}
 .o-l-podium .pd-vs .up i{background:linear-gradient(180deg,color-mix(in srgb,var(--ok) 100%,white),var(--ok));border-radius:3px 3px 0 0;background:var(--ok)}
 .o-l-podium .pd-vs .dn i{background:var(--r);border-radius:0 0 3px 3px}
 .o-l-podium .pd-vs s{text-decoration:none;font:600 11px/14px NS,serif}
 .o-l-podium .pd-vs .up s{color:var(--ok)}.o-l-podium .pd-vs .dn s{color:var(--r)}
 .o-l-podium .pd-vs span{display:block;font-size:10px;line-height:13px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* the players, second */
+.o-l-podium.c-more .shd{min-height:30px}
+.o-l-podium.c-more .pd-sec{gap:8px}
+.o-l-podium.c-more .pd-card{padding:8px 12px}
+.o-l-podium .pd-five{display:flex;gap:4px}
+.o-l-podium .pd-five>div{flex:1;min-width:0;text-align:center}
+.o-l-podium .pd-fa{position:relative;display:inline-block;line-height:0}
+.o-l-podium .pd-fa i{position:absolute;right:-6px;top:-3px;width:16px;height:16px;border-radius:50%;background:var(--el);color:var(--t2);font:700 10px/16px NS,serif;font-style:normal;text-align:center;box-shadow:0 0 0 2px var(--sf)}
+.o-l-podium .pd-five .pd-r1 .pd-fa i,.o-l-podium .pd-five .pd-r2 .pd-fa i,.o-l-podium .pd-five .pd-r3 .pd-fa i{background:linear-gradient(160deg,var(--m1),var(--m2));color:var(--ink)}
+.o-l-podium .pd-five>div>span:not(.pd-fa){display:block;margin-top:2px;font-size:12px;line-height:15px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.o-l-podium .pd-five b{display:block;font:600 15px/18px NS,serif}
+.o-l-podium .pd-five .pd-r1 b{color:var(--g)}
 /* the two tiles */
 .o-l-podium .pd-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.o-l-podium .pd-tile{position:relative;min-height:84px;box-sizing:border-box;border-radius:8px;padding:10px 12px;color:var(--ink);overflow:hidden}
-.o-l-podium .pd-tile svg{display:block;margin-bottom:5px}
-.o-l-podium .pd-tile b{display:block;font:700 17px/21px NS,serif}
+.o-l-podium .pd-tile{position:relative;min-height:60px;box-sizing:border-box;border-radius:8px;padding:10px 12px;color:var(--ink);overflow:hidden}
+.o-l-podium .pd-tile svg{float:left;margin:7px 9px 0 0}
+.o-l-podium .pd-tile b{display:block;font:700 15px/21px NS,serif;margin-top:2px}
 .o-l-podium .pd-tile span{display:block;font:500 12px/15px WS,sans-serif;opacity:.8}
 .o-l-podium .pd-lb{background:linear-gradient(140deg,var(--au1),var(--au2))}
 .o-l-podium .pd-mu{background:linear-gradient(140deg,#7db0f5,#3a7bd5 55%,#d4380d 140%);color:#fff}

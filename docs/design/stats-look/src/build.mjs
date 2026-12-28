@@ -10,7 +10,7 @@ const letter = new Map(opts.map((o, i) => [o.id, `L${i + 1}`]));
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
 const option = (o) => `<article class="opt" id="${letter.get(o.id).toLowerCase()}">
-<header><span class="tag">${letter.get(o.id)}</span><div><h3>${esc(o.name)}${PICK === o.id ? '<em class="pick">My pick</em>' : ''}</h3><p>${esc(o.idea)}</p>
+<header><span class="tag">${letter.get(o.id)}</span><div><h3>${esc(o.name)}${PICK === o.id ? '<em class="pick">Your pick, decks first</em>' : ''}</h3><p>${esc(o.idea)}</p>
 <p class="facts"><b>Reuses:</b> ${esc(o.reuses ?? '')}</p><p class="facts"><b>To build:</b> ${esc(o.cost ?? '')}</p><p class="weak"><b>Weak spot:</b> ${esc(WEAK[o.id] ?? '')}</p></div></header>
 <div class="rowp" tabindex="0" role="group" aria-label="${esc(o.name)}: five phones, scroll sideways">${CASES.map((k) => `<figure><figcaption><b>${CASE_NAMES[k][0]}</b><span>${CASE_NAMES[k][1]}</span></figcaption><div class="zm">${phoneOf(o, k)}</div></figure>`).join('')}</div>
 </article>`;
