@@ -118,6 +118,7 @@ import { seenByName } from './promptContext';
 import { type Camera, TableViewport, useCamera } from './TableCamera';
 import { SplitPanes } from './SplitPanes';
 import { boardLocked, inCombat as inThisCombat } from './boardLock';
+import { type BoardLock, HeldBoard, useBoardLock } from './padlock';
 import { COMBAT_TIMES, TAP_LIFT } from './combatTimes';
 import { type Axis, autoShare, clampLine, momentOf, ROOM_MINE } from './splitLayout';
 import { type Size, type Turn, turnOf, turnView, useTableHeights, type Views } from './turned';
@@ -401,10 +402,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const allChoices = useMemo(() => (rules ? tableChoices(rules.snap) : null), [rules?.snap]); // eslint-disable-line react-hooks/exhaustive-deps
   const questionChoices = pick.active ? pick.ring : pick.follows ? null : allChoices;
   // In a combat of yours, or asked to pick on the board: a drag never moves a card (boardLock.ts).
-  const kept = !!rules && boardLocked(state, SEAT, { picking: pick.active, asked: !!questionChoices?.size });
-  /** Opened with the padlock on the gold line, for this game: each one starts locked. */
-  const [unlocked, setUnlocked] = useState(false);
-  const turnLock = useCallback(() => setUnlocked((on) => !on), []);
+  const held = !!rules && boardLocked(state, SEAT, { picking: pick.active, asked: !!questionChoices?.size });
   // What is picked so far in a question set aside to look at the table: a pile says how many of it.
   const chosenIds = rules && !onBoard ? (draftPicks(draftKeyOf(rules.snap)) ?? []).join(' ') : '';
   const chosen = useMemo(() => new Set(chosenIds ? chosenIds.split(' ') : []), [chosenIds]);
@@ -416,10 +414,9 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const { seat: theirSeat, show } = useShownOpponent(state, { to: pick.active && pick.ask?.kind === 'attack' && !laneOn.current ? pick.to : null, choices: pick.active ? null : questionChoices });
   const watching = zonesOf !== null && zonesOf === theirSeat ? zonesOf : null;
   const split = theirSeat !== null && !mulligan;
-  // (Only where the padlock is: a table with one board has none, and moves its cards as ever.)
-  const held = kept || (split && !unlocked);
-  const keptWhy = !kept ? null : tw(questionChoices?.size && !pick.active && !inThisCombat(state, SEAT) ? 'split.asked' : 'split.combat');
-  useEffect(() => { if (mulligan) setUnlocked(false); }, [mulligan]);
+  // The padlock on the gold line.
+  const lock = useBoardLock(split, mulligan);
+  const heldWhy = !held ? null : tw(questionChoices?.size && !pick.active && !inThisCombat(state, SEAT) ? 'split.asked' : 'split.combat');
   const { width: winW, height: winH } = useWindowDimensions();
   const wide = winW > winH;
   const tablet = isTablet(winW, winH);
@@ -1134,6 +1131,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
     <Outside.Provider value={outside.taps}>
     <CombatLook.Provider value={combatLook}>
     <FloatingHits state={state} on={!!rules && combatLook === 'calm' && !blow.holding} show={showMode}>
+    <HeldBoard lock={lock}>
     <DragProvider lookup={lookup} onDrop={onDrop} carry={carry} onBegin={onDragBegin}>
       <View key={`board-${net.viewKey}`} style={[styles.screen, wide && styles.screenWide]} onTouchStart={(e) => { blow.end(); boardShow.touch(); net.onTouchStart(); outside.onTouchStart(e); }} onTouchEnd={(e) => { boardShow.rest(); outside.onTouchEnd(e); }} onTouchCancel={(e) => { boardShow.rest(); outside.onTouchCancel(e); }} testID="board">
         {wide ? (
@@ -1198,7 +1196,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
           ) : (
             <Held on={blow.holding}><Table lift={lift} dying={dying} fields={fields} view={view} oneTap={rules ? onLandTap : undefined} onRead={focusCard} state={state} table={table} camera={camera} home={myBox} focused={focus} choices={laneForward ?? questionChoices} chosen={chosen} picks={pick.active && !laneOpen ? pick.marks : undefined} forward={laneForward ?? (pick.active ? pick.forward : undefined)} away={away} lane={lane} held={held} picking={pick.active} aiming={aimable} onHome={() => watch(SEAT)} buttonsBottom={handOpen ? Math.round(fanCardWidth(handW, winH, wide, tablet) * CARD_RATIO * (handSel && (me.zones.hand.includes(handSel) || elsewhereIds.has(handSel)) && sheet.kind === 'none' && !(rules && (rules.snap.pending?.seat === SEAT || rules.promptBlocked)) ? liftScale(tablet) : 1)) + 34 : undefined} onTap={rules ? onFieldTap : onBattlefieldTap} onLongPress={rules ? onFieldLongPress : focusCard} stackTokens={!!rules} ptFor={ptFor} sick={sick} kwFor={rules ? kwFor : undefined} typesFor={rules ? typesFor : undefined} onTucked={onTucked} onComingUp={rules ? () => setSheet({ kind: 'coming-up' }) : undefined}
               split={split && theirMat && theirBox ? {
-                axis, share: line.share, size: { width: handW, height: tableH || packedH }, fixed: keptWhy, onLock: turnLock, onHold: line.hold, onAuto: line.release,
+                axis, share: line.share, size: { width: handW, height: tableH || packedH }, fixed: heldWhy, lock, onHold: line.hold, onAuto: line.release,
                 mat: theirMat, camera: theirCamera, home: theirBox, height: across ? packedH : theirSpan,
                 watching: watching !== null, onZones: () => (watching !== null ? unwatch() : watch(theirMat.seat)),
                 onRailZone: (seat, zone) => setSheet({ kind: 'zone', zone, seat }), onRailCommander: (seat, iid) => setSheet({ kind: 'player', seat, read: iid }),
@@ -1493,6 +1491,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
       {/* A card's details come up over every other sheet (rendered last; see layers.ts). */}
       {rules || read ? <CardPeek state={state} rules={rules ?? { peek: read, showPeek: setRead }} lines={(iid) => [...(ptFor(iid)?.lines.filter((l) => l.startsWith('=')) ?? []), ...layeredLines(state, iid, ptEngine, SEAT).map(sourcedText), ...detailLines(iid), ...(notKnown?.(iid) ? [tw('card.notKnown')] : [])]} onHost={(h) => { (showPeek ?? setRead)(null); setFocus(h); }} /> : null}
     </DragProvider>
+    </HeldBoard>
     </FloatingHits>
     </CombatLook.Provider>
     </Outside.Provider>
@@ -1615,7 +1614,7 @@ function useZoneRef(zone: DropZone) {
 interface SplitProps {
   /** The padlock on the line: why it is held now, and a tap on it. */
   fixed: string | null;
-  onLock: () => void;
+  lock: BoardLock;
   axis: Axis;
   share: number;
   size: { width: number; height: number };
@@ -1782,7 +1781,7 @@ function Table({ state, table, camera, home, fields, oneTap, onRead, focused, ch
     <View ref={zone.ref} onLayout={zone.onLayout} collapsable={false} style={styles.tableArea}>
       <Ringed.Provider value={ringed}>
       {split && theirs ? (
-        <SplitPanes axis={split.axis} size={split.size} share={split.share} onHold={split.onHold} onAuto={split.onAuto} cameras={{ theirs: split.camera, mine: camera }} theirs={theirs} mine={mine} locked={held} fixed={split.fixed} onLock={split.onLock} lane={lane} />
+        <SplitPanes axis={split.axis} size={split.size} share={split.share} onHold={split.onHold} onAuto={split.onAuto} cameras={{ theirs: split.camera, mine: camera }} theirs={theirs} mine={mine} locked={held} fixed={split.fixed} lock={split.lock} lane={lane} />
       ) : mine}
       </Ringed.Provider>
       {/* Whose turn and who must act, in words, sharp at any zoom (it replaced the glow on the mats). */}
@@ -2028,7 +2027,7 @@ const FieldCard = memo(function FieldCard({
 }) {
   const styles = useThemedStyles(createStyles);
   return (
-    <DraggableCard iid={card.iid} width={FIELD_GHOST_WIDTH} onTap={onTap} onLongPress={onLongPress} draggable={draggable} aim={aim}>
+    <DraggableCard iid={card.iid} width={FIELD_GHOST_WIDTH} onTap={onTap} onLongPress={onLongPress} draggable={draggable} lockable aim={aim}>
       <View
         style={card.tapped ? styles.tapped : undefined}
         // Read out as one card with what matters on it (UX-17): it had no name at all for a screen reader.

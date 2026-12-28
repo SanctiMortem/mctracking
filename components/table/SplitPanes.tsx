@@ -9,7 +9,7 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { type ComposedGesture, Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedReaction, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { useThemedStyles } from '@/hooks/useThemedStyles';
@@ -18,6 +18,8 @@ import { LanePadlock } from './CombatStage';
 import { COMBAT_TIMES } from './combatTimes';
 import { Z } from './layers';
 import { tableStyles } from './Sheet';
+import { type BoardLock, useLocked } from './padlock';
+import { SLIP_PX } from './dragIntent';
 import { type Axis, clampLine } from './splitLayout';
 import { refit } from './cameraMath';
 import type { Camera } from './TableCamera';
@@ -27,7 +29,7 @@ const MOVE_MS = 260;
 /** A screen reader's swipe on the handle moves the line this much of the table. */
 const A11Y_STEP = 0.1;
 
-export function SplitPanes({ axis, size, share, theirs, mine, cameras, onHold, onAuto, locked, fixed, onLock, lane }: {
+export function SplitPanes({ axis, size, share, theirs, mine, cameras, onHold, onAuto, locked: fast, fixed, lock, lane }: {
   axis: Axis;
   /** The table's size in points. */
   size: { width: number; height: number };
@@ -40,12 +42,12 @@ export function SplitPanes({ axis, size, share, theirs, mine, cameras, onHold, o
   onHold: (share: number) => void;
   /** Double tap: back to where the table would put it. */
   onAuto: () => void;
-  /** Cards can't be moved now (boardLock.ts): the handle is a closed padlock; open, it is an open one. The line itself still drags. */
+  /** Cards can't be moved now whatever the padlock says (boardLock.ts). The line itself still drags. */
   locked?: boolean;
   /** Why it can't be opened now ("Held during combat"): what a tap on it says. */
   fixed?: string | null;
-  /** A tap on the handle: locks the board, or opens it. */
-  onLock?: () => void;
+  /** The padlock: a tap on the handle closes or opens it, and only the handle is drawn. */
+  lock?: BoardLock;
   /**
    * The combat lane (CombatStage), upright tables only: it lies over their half, which only fades under it, so opening it
    * measures nothing again. `line`: where the gold line stands meanwhile, in points (the lane's near edge; it can't be
@@ -112,23 +114,24 @@ export function SplitPanes({ axis, size, share, theirs, mine, cameras, onHold, o
     const t = setTimeout(() => setSaid(null), COMBAT_TIMES.refusal);
     return () => clearTimeout(t);
   }, [said]);
-  const now = useRef({ fixed, onLock });
-  now.current = { fixed, onLock };
-  const turn = useCallback(() => { if (now.current.fixed) setSaid(now.current.fixed); else now.current.onLock?.(); }, []);
+  const now = useRef({ fixed, lock });
+  now.current = { fixed, lock };
+  const turn = useCallback(() => { if (now.current.fixed) setSaid(now.current.fixed); else now.current.lock?.turn(); }, []);
 
   const gesture = useMemo(() => {
     const pan = Gesture.Pan()
       .enabled(!open)
-      .minDistance(4)
+      // (Past a slipped tap, which is still a tap; the line then comes to the finger.)
+      .minDistance(SLIP_PX)
       .maxPointers(1)
       .onStart(() => { from.value = pos.value; held.value = true; })
       .onUpdate((e) => { pos.value = clampLine(from.value + (across ? -e.translationX : e.translationY), span); })
       .onEnd((_e, success) => { if (success && span > 0) runOnJS(onHold)(pos.value / span); })
       // Taken away half-way (a call, a second finger): it goes back.
       .onFinalize((_e, success) => { held.value = false; if (!success) pos.value = withTiming(at, { duration: MOVE_MS }); });
-    const twice = Gesture.Tap().enabled(!open).numberOfTaps(2).onEnd((_e, success) => { if (success) runOnJS(onAuto)(); });
+    const twice = Gesture.Tap().enabled(!open).numberOfTaps(2).maxDistance(SLIP_PX).onEnd((_e, success) => { if (success) runOnJS(onAuto)(); });
     // (Answered at once, not after waiting for a second tap: two taps lock and open it again, and send the line back.)
-    const once = Gesture.Tap().onEnd((_e, success) => { if (success) runOnJS(turn)(); });
+    const once = Gesture.Tap().maxDistance(SLIP_PX).onEnd((_e, success) => { if (success) runOnJS(turn)(); });
     return Gesture.Race(pan, Gesture.Simultaneous(twice, once));
   }, [across, span, at, pos, from, held, onHold, onAuto, open, turn]);
 
@@ -144,32 +147,41 @@ export function SplitPanes({ axis, size, share, theirs, mine, cameras, onHold, o
       <Animated.View style={[styles.pane, styles.mine, mineStyle]} testID="pane-mine">{mine}</Animated.View>
       {lane && !across ? lane.node : null}
       <Animated.View style={[styles.line, across ? styles.lineX : styles.lineY, lineStyle]} pointerEvents="box-none">
-        <GestureDetector gesture={gesture}>
-          <View
-            // (With the lane open there is nothing to grab: a small padlock says the line and the cards stay, and takes no more room than that from the cards beside it.)
-            style={[styles.grab, across && styles.grabX, open && styles.grabOpen]}
-            testID="split-handle"
-            accessible
-            accessibilityRole="adjustable"
-            accessibilityLabel={locked ? `${tw('split.handle')}. ${fixed ?? tw('split.locked')}` : tw('split.handle')}
-            accessibilityHint={tw('split.handleHint')}
-            accessibilityValue={{ min: 0, max: 100, now: Math.round(share * 100) }}
-            accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }, { name: 'activate' }, ...(onLock ? [{ name: 'lock', label: tw(locked ? 'split.open' : 'split.lock') }] : [])]}
-            onAccessibilityAction={(e) => (e.nativeEvent.actionName === 'lock' ? turn() : e.nativeEvent.actionName === 'activate' ? onAuto() : step(e.nativeEvent.actionName === 'increment' ? A11Y_STEP : -A11Y_STEP))}
-          >
-            {open ? <LanePadlock /> : <View style={[styles.handle, across && styles.handleX, !!onLock && !locked && styles.handleOpen]}>
-              {locked ? <Feather name="lock" size={11} color={styles.rib.backgroundColor} testID="split-locked" /> : onLock ? <Feather name="unlock" size={11} color={styles.handle.backgroundColor} testID="split-open" /> : (
-                <>
-                  <View style={[styles.rib, across && styles.ribX]} />
-                  <View style={[styles.rib, across && styles.ribX]} />
-                </>
-              )}
-            </View>}
-          </View>
-        </GestureDetector>
+        <Handle gesture={gesture} across={across} open={open} held={!!fast} fixed={fixed ?? null} lock={lock} share={share} onAuto={onAuto} onTurn={turn} step={step} />
         {said ? <View style={[styles.said, across && styles.saidX]} pointerEvents="none"><Text style={styles.saidText} numberOfLines={1} accessibilityLiveRegion="polite" testID="split-said">{said}</Text></View> : null}
       </Animated.View>
     </View>
+  );
+}
+
+/** The handle on the gold line: its padlock closed or open. The only thing drawn when it turns. */
+function Handle({ gesture, across, open, held, fixed, lock, share, onAuto, onTurn: turn, step }: { gesture: ComposedGesture; across: boolean; open: boolean; held: boolean; fixed: string | null; lock?: BoardLock; share: number; onAuto: () => void; onTurn: () => void; step: (d: number) => void }) {
+  const styles = useThemedStyles(createStyles);
+  const shut = useLocked(lock), locked = held || !!shut;
+  return (
+    <GestureDetector gesture={gesture}>
+      <View
+        // (With the lane open there is nothing to grab: a small padlock says the line and the cards stay, and takes no more room than that from the cards beside it.)
+        style={[styles.grab, across && styles.grabX, open && styles.grabOpen]}
+        testID="split-handle"
+        accessible
+        accessibilityRole="adjustable"
+        accessibilityLabel={locked ? `${tw('split.handle')}. ${fixed ?? tw('split.locked')}` : tw('split.handle')}
+        accessibilityHint={tw('split.handleHint')}
+        accessibilityValue={{ min: 0, max: 100, now: Math.round(share * 100) }}
+        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }, { name: 'activate' }, ...(lock ? [{ name: 'lock', label: tw(locked ? 'split.open' : 'split.lock') }] : [])]}
+        onAccessibilityAction={(e) => (e.nativeEvent.actionName === 'lock' ? turn() : e.nativeEvent.actionName === 'activate' ? onAuto() : step(e.nativeEvent.actionName === 'increment' ? A11Y_STEP : -A11Y_STEP))}
+      >
+        {open ? <LanePadlock /> : <View style={[styles.handle, across && styles.handleX, !!lock && !locked && styles.handleOpen]}>
+          {locked ? <Feather name="lock" size={11} color={styles.rib.backgroundColor} testID="split-locked" /> : lock ? <Feather name="unlock" size={11} color={styles.handle.backgroundColor} testID="split-open" /> : (
+            <>
+              <View style={[styles.rib, across && styles.ribX]} />
+              <View style={[styles.rib, across && styles.ribX]} />
+            </>
+          )}
+        </View>}
+      </View>
+    </GestureDetector>
   );
 }
 

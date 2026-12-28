@@ -33,6 +33,7 @@ jest.mock('@/components/table/HandFan', () => ({ HandFan: () => null }));
 jest.mock('@/services/auth', () => ({ getAuth: async () => ({ userId: 'u1' }) }));
 jest.unmock('@/components/table/SplitPanes');
 
+import { type BoardLock, useBoardLock } from '@/components/table/padlock';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet, Text } from 'react-native';
 
@@ -62,27 +63,43 @@ describe('the line under a finger', () => {
     expect(screen.getByTestId('split-handle').props.accessibilityRole).toBe('adjustable');
   });
 
-  it('the padlock: a tap opens and locks the board; held by a combat it says so, for a moment', () => {
+  it('the padlock: a tap opens and locks the board and only the handle is drawn; held by a combat it says so, for a moment', () => {
     jest.useFakeTimers();
-    const onLock = jest.fn();
-    const el = (locked: boolean, fixed: string | null = null) => <SplitPanes axis="y" size={{ width: 600, height: 500 }} share={0.5} onHold={() => {}} onAuto={() => {}} cameras={{ theirs: camera(), mine: camera() }} theirs={null} mine={null} locked={locked} fixed={fixed} onLock={onLock} />;
+    let lock!: BoardLock, tables = 0;
+    const cams = { theirs: camera(), mine: camera() }, nop = () => {}, size = { width: 600, height: 500 };
+    function Phone({ fixed = null, fresh = false }: { fixed?: string | null; fresh?: boolean }) {
+      tables++;
+      lock = useBoardLock(true, fresh);
+      return <SplitPanes axis="y" size={size} share={0.5} onHold={nop} onAuto={nop} cameras={cams} theirs={null} mine={null} locked={!!fixed} fixed={fixed} lock={lock} />;
+    }
     mockGestures.length = 0;
-    const { rerender } = render(el(true));
+    const { rerender } = render(<Phone />);
     const tap = () => act(() => mockGestures.filter((g) => g.kind === 'Tap')[1].onEnd({}, true));
-    expect(screen.getByTestId('split-locked', { includeHiddenElements: true })).toBeTruthy();
+    // A slipped tap is still a tap, and no drag; past that it is a drag, and no tap.
+    expect(mockGestures.filter((g) => g.kind === 'Tap').map((g) => g.used.maxDistance)).toEqual([24, 24]);
+    expect(mockGestures.find((g) => g.kind === 'Pan')!.used.minDistance).toBe(24);
+    expect(screen.getByTestId('split-locked')).toBeTruthy();
+    const was = tables;
     tap();
-    expect(onLock).toHaveBeenCalledTimes(1);
-    rerender(el(false));
     expect(screen.queryByTestId('split-locked')).toBeNull();
     expect(screen.getByTestId('split-open')).toBeTruthy();
+    expect(lock.held.value).toBe(false);
+    expect(tables).toBe(was);
     fireEvent(screen.getByTestId('split-handle'), 'accessibilityAction', { nativeEvent: { actionName: 'lock' } });
-    expect(onLock).toHaveBeenCalledTimes(2);
-    rerender(el(true, 'Held during combat'));
+    expect(lock.held.value).toBe(true);
     tap();
-    expect(onLock).toHaveBeenCalledTimes(2);
+    // In a combat of yours: closed whatever it was, and it stays as it was for afterwards.
+    rerender(<Phone fixed="Held during combat" />);
+    expect(screen.getByTestId('split-locked')).toBeTruthy();
+    tap();
     expect(screen.getByTestId('split-said')).toHaveTextContent('Held during combat');
     act(() => { jest.advanceTimersByTime(1200); });
     expect(screen.queryByTestId('split-said')).toBeNull();
+    rerender(<Phone />);
+    expect(screen.getByTestId('split-open')).toBeTruthy();
+    // A new game starts locked.
+    rerender(<Phone fresh />);
+    expect(screen.getByTestId('split-locked')).toBeTruthy();
     jest.useRealTimers();
   });
 

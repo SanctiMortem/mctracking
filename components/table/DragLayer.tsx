@@ -30,6 +30,7 @@ import Animated, {
 
 import type { CardDef, CardInstance } from '@/game';
 
+import { BoardHeld } from './padlock';
 import { BoardCard, CARD_RATIO } from './BoardCard';
 import { DraggedCard } from './dragged';
 import { FINGERS_FRESH_MS, useCameraFingers, useCameraGestures } from './TableCamera';
@@ -291,6 +292,8 @@ interface DraggableProps {
   onTap?: (iid: string) => void;
   onLongPress?: (iid: string) => void;
   draggable?: boolean;
+  /** A card of your battlefield: while the board is locked (boardLock.ts) a drag of it moves the view instead. */
+  lockable?: boolean;
   /** The card can't be moved now, but a line may be drawn from it (to attack with it, to block with it): a drag aims. */
   aim?: boolean;
   /**
@@ -320,10 +323,13 @@ export const DraggableCard = memo(function DraggableCard({
   onTap,
   onLongPress,
   draggable = true,
+  lockable = false,
   aim = false,
   handScroll,
 }: DraggableProps) {
   const { dragX, dragY, draggingId, aimingLine, lifted, begin, end, cancel } = useDrag();
+  const boardHeld = useContext(BoardHeld);
+  const held = lockable && draggable ? boardHeld : null;
   const onCard = useMark('card');
   // On the table, touching a card is about the card, not moving the table.
   const cameraGestures = useCameraGestures();
@@ -353,8 +359,9 @@ export const DraggableCard = memo(function DraggableCard({
       // Past the long press's 350 ms: a press between the two did nothing at all.
       .maxDuration(400)
       // A finger that travelled is a swipe or a drag, never a tap. A card that can't be dragged has no drag to
-      // mistake it for: there a slipped tap is still a tap.
-      .maxDistance(draggable || aim || handScroll ? 12 : SLIP_PX)
+      // mistake it for: there a slipped tap is still a tap. (Nor one the lock may hold: when it doesn't, the drag starts
+      // at MOVE_PX and ends the tap by itself.)
+      .maxDistance((draggable && !held) || aim || handScroll ? 12 : SLIP_PX)
       .onTouchesDown((e, m) => {
         if (e.numberOfTouches > 1 || otherFingers() > 1) m.fail();
       })
@@ -385,6 +392,8 @@ export const DraggableCard = memo(function DraggableCard({
     else pan.minDistance(MOVE_PX);
     pan
       .onTouchesDown((e, m) => {
+        // The board is locked: this finger is the view's.
+        if (held?.value) { if (e.numberOfTouches === 1) runOnJS(noteCardTouch)(); m.fail(); return; }
         if (e.numberOfTouches > 1 || otherFingers() > 1) {
           if (draggingId.value === iid) {
             // Under way: the card goes back and the table's pinch takes over.
@@ -471,7 +480,7 @@ export const DraggableCard = memo(function DraggableCard({
     // The hand's own track waits for the card: a swipe that starts on a card is the card's to decide.
     if (scroller?.track) pan.blocksExternalGesture(scroller.track);
     return Gesture.Race(pan, Gesture.Exclusive(long, tap));
-  }, [iid, width, draggable, aim, handScroll, onTap, onLongPress, dragX, dragY, draggingId, aimingLine, begin, end, cancel, cameraGestures, downX, downY, downAt, cut, tableFingers, mode, movedAt, scrollFrom]);
+  }, [iid, width, draggable, held, aim, handScroll, onTap, onLongPress, dragX, dragY, draggingId, aimingLine, begin, end, cancel, cameraGestures, downX, downY, downAt, cut, tableFingers, mode, movedAt, scrollFrom]);
 
   // (A card being moved fades where it lay; one a line is drawn from stays as it is; one carried onto the lane is under the finger.)
   const style = useAnimatedStyle(() => ({ opacity: lifted.value === iid ? 0 : draggingId.value === iid && !(aim && !draggable) ? 0.3 : 1 }), [iid, aim, draggable]);
