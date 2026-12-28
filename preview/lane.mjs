@@ -273,11 +273,13 @@ export async function lane({ size, width, height, open, ev, send, say, press, bu
     const bar = async (name, what) => { const m = await ev(BAR); say(`  BAR ${what}: ${m.list.map((x) => `[${x.name}] ${x.w} wide ${x.l}-${x.r}${x.texts.some((t) => t.lines > 1) ? ', 2 lines' : ''} ${x.texts.map((t) => t.size).join('+')}`).join(' | ')} || CUT ${m.cut.join('; ') || 'none'} || OVERLAP ${m.over.join('; ') || 'none'} || OUTSIDE ${m.outside.join('; ') || 'none'}`);
       keep(`bar-${name}`, await grab()); const y = m.bar[1] - 60; keep(`bar-${name}-crop`, (await send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y, width, height: Math.min(height, m.bar[3]) - y, scale: 2 } })).data); };
     if (want('bar')) for (const [m, what] of [['m', 'his main phase'], ['a', 'choosing attackers, none sent'], ['k', 'blocks in, his to pass'], ['b', 'he is asked to block'], ['n', "Ana's main phase"]]) { await start(m); await sleep(700); await bar(m, what); }
+    if (want('steps') || want('pile')) {
+      for (const g of ['gob', 'gobl']) { await start(g); await sleep(500); await carry('Goblin', 1); await sleep(400); await bar(`pile-${g}`, `a pile sent (${g})`); await press('[data-testid="pile-all"]'); await sleep(700); await bar(`pile-${g}-all`, 'all of the pile'); await press('[data-testid="pile-less"]'); await sleep(700); await bar(`pile-${g}-less`, 'one less'); }
+    }
     if (want('steps')) {
       await start('a'); await sleep(500); await carry('Centaur Courser', 1); await bar('sent-1', 'one sent'); await carry('Youthful Knight', 1); await bar('sent-2', 'two sent');
       for (const [i, c] of ['Serra Angel', 'Boggart Brute', 'Colossal Dreadmaw', 'Typhoid Rats', 'Grizzly Bears', 'Giant Spider', 'Savannah Lions'].entries()) await carry(c, i % 2 ? 1 : 2); await bar('sent-9', 'nine sent');
       await press('[data-testid="lane-all-p1"]'); await sleep(900); await bar('sent-all', 'the rest sent too');
-      for (const g of ['g', 'gl']) { await start(g); await sleep(500); await carry('Goblin', 1); await sleep(400); await bar(`pile-${g}`, `a pile sent (${g})`); await press('[data-testid="pile-all"]'); await sleep(700); await bar(`pile-${g}-all`, 'all of the pile'); await press('[data-testid="pile-less"]'); await sleep(700); await bar(`pile-${g}-less`, 'one less'); }
       await start('a'); await sleep(500); await carry('Centaur Courser', 1); await button('Attack with'); await sleep(1500); await bar('declared', 'attackers declared');
       await start('t'); await goOn('__tp.asked(0)'); await sleep(1500); await bar('dividing', 'dividing the damage');
     }

@@ -181,8 +181,8 @@ export const MOMENTS: Record<string, () => CombatGame> = {
     return g;
   },
   /** Gabo chooses attackers, a pile of twelve Goblins among his; gl: Ana's name a long one. */
-  g: () => { const g = new CombatGame(0, false, 'goblins'); g.act(0, { kind: 'advance', seat: 0, until: 'declare_attackers' }); return g.until(() => g.asked(0)); },
-  gl: () => { NAMES[1] = 'Maximiliano'; return MOMENTS.g(); },
+  gob: () => { const g = new CombatGame(0, false, 'goblins'); g.act(0, { kind: 'advance', seat: 0, until: 'declare_attackers' }); return g.until(() => g.asked(0)); },
+  gobl: () => { NAMES[1] = 'Maximiliano'; return MOMENTS.gob(); },
   /** As t, Ana's name a long one. */
   tl: () => { NAMES[1] = 'Maximiliano'; return MOMENTS.t(); },
   /** As k, nobody blocking: nobody dies. */
