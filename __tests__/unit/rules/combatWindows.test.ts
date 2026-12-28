@@ -14,15 +14,15 @@ const CARDS: Record<string, CardSpec> = {
 type Window = { seat: number; step: string; struck: boolean };
 
 /** Gabo attacks Ana with the Duelist and a Bear, Ana's Bear blocks the Bear, Carl looks on. `at`: what to do at a stop; else a pass. */
-function fight(hold: number[], at: (g: LiveTable, w: Window, n: number) => boolean = () => false) {
+function fight(hold: number[], at: (g: LiveTable, w: Window, n: number) => boolean = () => false, ends = false) {
   const hand = ['Swell', 'Swell'], land = ['Forest', 'Forest'];
   const g = new LiveTable(CARDS, [[...hand, ...land, 'Duelist', 'Bear'], [...hand, ...land, 'Bear'], [...hand, ...land]]);
   for (const s of [0, 1, 2]) g.put(s, 'Forest').put(s, 'Forest');
   g.put(0, 'Duelist').put(0, 'Bear').put(1, 'Bear');
   g.act({ kind: 'start', flow: 'auto' });
   for (const seat of hold) g.act({ kind: 'hold', seat, on: true, mode: 'all' } as never);
-  const seen: Window[] = [], life = g.t.players[1].life, before = new Set<string>();
-  for (let i = 0; i < 80 && g.t.step !== 'main2'; i++) {
+  const turn = g.t.turn, seen: Window[] = [], life = g.t.players[1].life, before = new Set<string>();
+  for (let i = 0; i < 80 && g.t.step !== 'main2' && g.t.step !== 'end' && g.t.turn === turn; i++) {
     const q = g.question;
     if (q) {
       before.add(q.text);
@@ -37,7 +37,7 @@ function fight(hold: number[], at: (g: LiveTable, w: Window, n: number) => boole
     }
     g.act({ kind: 'pass', seat: w.seat, keep: true } as never);
   }
-  expect(g.t.step).toBe('main2');
+  if (!ends) expect(g.t.step).toBe('main2');
   return { g, seen, texts: [...before] };
 }
 const at = (seen: Window[], step: string) => seen.filter((w) => w.step === step).map((w) => w.seat);
@@ -71,5 +71,22 @@ it.each([['after blocks', 'declare_blockers'], ['between the damage steps', 'com
     // Ana's Bear is 5/5 when the Bears' damage is dealt: it lives, and everybody had priority once more before that.
     expect(g.field('Bear', 1)).toHaveLength(1);
     expect(at(seen, step).slice(seat + 1, seat + 4)).toEqual([0, 1, 2]);
+  }
+});
+
+it('"End turn" right after blocks passes for the attacker only: the others keep both moments, holding or with cards', () => {
+  for (const hold of [[1, 2], []]) {
+    let ended = false;
+    const { seen } = fight(hold, (g, w) => {
+      if (ended || w.seat !== 0 || w.step !== 'declare_blockers') return false;
+      ended = true;
+      g.act({ kind: 'advance', seat: 0, until: 'next_turn' });
+      return true;
+    }, true);
+    expect(ended).toBe(true);
+    const others = hold.length ? [1, 2] : [1];
+    expect(at(seen, 'declare_blockers').filter((s) => s)).toEqual(others);
+    expect(at(seen, 'combat_damage').filter((s) => s).slice(0, others.length)).toEqual(others);
+    expect(at(seen, 'combat_damage')).not.toContain(0);
   }
 });
