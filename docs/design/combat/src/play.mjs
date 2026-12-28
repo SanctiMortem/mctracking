@@ -21,7 +21,7 @@ const LOCK = '<svg viewBox="0 0 10 12" width="8" height="10"><path d="M2.5 5V3.5
 const stage = () => `<div class="stg"><div class="rest-op">${row(SEATS.ana.rest[1], 30)}${row(SEATS.ana.rest[0], 30)}</div><div class="rest-me">${row(SEATS.gabo.rest[0], 30)}${row(SEATS.gabo.rest[1], 30)}</div>
 <div class="hnd"><span class="cl">Commander</span><span class="hp">Hand · 5 ⌃</span><i class="cb0"></i><i class="hf0"></i></div>
 <div class="glow"></div><div class="hl h1"></div><div class="hl h2"></div><div class="grip"></div><div class="lock">${LOCK}</div>
-${Object.keys(CARDS).map((id) => card(id)).join('')}${card('goblin', 'goblin@')}<div class="strip"></div></div>`;
+${Object.keys(CARDS).map((id) => card(id)).join('')}${card('goblin', 'goblin@')}${card('goblin', 'goblin@2')}<div class="strip"></div></div>`;
 const dev = (id, scene, o = {}, size = 'p375', h = 0) => {
   let html = phone({ size, turn: 'gabo', largeRows: [], mineRows: [], small: [], hand: false, noSplit: true, over: stage(), bar: 'dim' });
   if (h) html = html.replace(/height:\d+px/, `height:${h}px`);
@@ -37,6 +37,8 @@ const BARS = {
   mine2: B('<span class="bt pt">End turn</span><span class="bt go au"><span>Next step<small>to the end step</small></span></span>'),
   attack: B('<span class="bt f1" data-act="none">No attack</span><span class="bt f1 au" data-act="go">Attack with %N</span>'),
   block: B('<span class="bt f1" data-act="block">No blocks</span><span class="bt f1 au" data-act="block">Block with %N</span>'),
+  // (The pile's count takes the whole bar, the two square buttons too: full-size targets for a thumb.)
+  pile: '<span class="bt pb" data-act="pm">−</span><span class="bt f1 pc" data-act="pd"><span>%P<small>%W</small></span></span><span class="bt pb" data-act="pp">+</span><span class="bt pb" data-act="pa">All</span><span class="bt au pg" data-act="go">Attack<br>with %N</span>',
   wait: B('<span class="bt f1 off">Waiting for the others</span>'),
   waitAna: B('<span class="bt f1 off">Waiting for Ana</span>'),
   toBlock: B('<span class="bt pt">End turn</span><span class="bt go au" data-act="toblock"><span>Next step<small>to blockers</small></span></span>'),
@@ -50,11 +52,11 @@ const BARS = {
 const SC = [
   ['open', '1 The line opens', 'The turn moves to combat and the line opens',
     'The gold line parts into two hairlines and the light grows between them, upward into the far half. The far half is divided by opponent, top to bottom: each opponent has their own part, with their creatures above and their part of the lane below, and a fine line between one opponent and the next. Their lands fold into a count. Your half does not move. The track on the lane says which step this is and which comes next.',
-    '0.32 s', 'The upper hairline, the light, one fade for lands and small boards, and one small picture per opposing creature travelling to its place (17 here). Past 24 opposing creatures they fade in where they stand instead of travelling.',
+    'Drawn at 0.32 s. You asked for slower: 0.64 s is preselected; try 0.96 s beside the phone', 'The upper hairline, the light, one fade for lands and small boards, and one small picture per opposing creature travelling to its place (17 here). Past 24 opposing creatures they fade in where they stand instead of travelling.',
     'The table once, for the new layout. None of your cards. None of their board cards: the places hold light pictures (art, numbers, pile count), not full cards.',
     '<span class="brk">Needs a line of its own in the budget.</span> “A combat starting: 4 cards” holds for full cards, but the pictures in the places are new: one per opposing creature, once, never again while you choose.'],
   ['attack', '2 Send attackers', 'Drag a creature to the player it attacks',
-    'Dragging the card is for attackers. The card itself follows the finger; the opponent’s part under it lights; let go and it settles in that opponent’s part of the lane, with the total above. A pile gives one token per drag, then − + All under it. Drag a card back to your side, or tap it in the lane, and it goes home. “+ All” sends everything that can attack at that player.',
+    'Dragging the card is for attackers. The card itself follows the finger; the opponent’s part under it lights; let go and it settles in that opponent’s part of the lane, with the total above. A pile is dragged like any card and sends one token; its count then opens in the bottom bar at full button size: − “3 of 7” + All. Dragged at a second player, the pile makes a pile of its own there. Drag a card back to your side, or tap it in the lane, and it goes home (a tap on a pile in the lane opens its count again). “+ All” sends everything that can attack at that player.',
     'The card is under the finger at once; 0.22 s to settle after the drop', 'One card, on the interface thread, while it is dragged. One light behind the player under it.',
     'Per creature sent: its own card and the place’s total. The empty slot it leaves is already there.',
     'Holds: “one creature picked: 3 cards”. Nothing is asked of the engine while the finger moves; which players can be attacked is known when the question arrives.'],
@@ -75,14 +77,14 @@ const SC = [
   ['divide', '6 Divide damage', 'The numbers stand on the blockers, the same way round',
     'A number under each blocker, already filled in so that it is legal. Tap who takes one more; it comes from what goes past first, then from whoever has most to spare. A small skull marks what dies. Everything the damage step asks is on the lane at once, with one button.',
     'A tap answers at once', 'Nothing travels.', 'No card. The numbers only (measured on the live lane: 0 cards per tap).', 'Holds.'],
-  ['damage', '7 The damage', 'Three ways the damage can land, your pick',
-    'Choose one under the phone. 1 The blow: a spark both ways in every fight, then the totals. 2 Totals only: what dies dims with a small mark, one spark per player. 3 The clash: the cards strike each other, the lane closes at once, and the strip says who fell. First strike is a beat of its own in 1 and 2.',
-    '1: about 2.0 s · 2: about 1.2 s · 3: about 0.5 s', '1: two sparks per fight and one per player. 2: one spark per player. 3: one nudge per creature in the lane.',
+  ['damage', '7 The damage', 'The blow: the lane holds while the damage lands',
+    'Your pick, 1 The blow, redrawn so it can be built within the budget: first strike is a beat of its own; then one line per fight, from the attacker to what blocks it, and one per player hit, all in the same beat; what dies dims with the skull; the lives change; the lane holds a moment and closes. The other two stay under the phone to compare.',
+    'Drawn: about 2.0 s with a first-strike beat, 1.4 s without. At the speed you asked for (1.5 times slower): about 3.0 s and 2.1 s', 'At most 8 lines in a beat, each a ready-made view that only stretches and fades (no line is worked out while it moves). A fight past the eighth gets no line: its dead only dim. With 12 blocked attackers: 8 lines, 4 fights that only dim. Plus one fade per dying creature in the lane.',
     'The cards the damage hits (6 on the test table), the life totals. The table not at all until the lane closes.',
-    'Holds: 8 cards as damage lands. Option 1 has the most moving at once (2 per fight): with 10 blocked attackers that is 20 short lines in one beat.'],
+    'Holds: 8 cards as damage lands, and no card is drawn again until the lane closes (the dimming is on the lane’s own holder of the card, not the card). The cost of the longer hold is time: for those 3 seconds every tap must still work, and a tap ends the moment at once.'],
   ['close', '8 The line closes', 'The survivors go home and the line closes',
     'Your attackers go back to their slots, tapped. The opponents’ creatures go back to their boards, the lands return, the two hairlines meet and the handle is back. The strip keeps the result.',
-    '0.28 s', 'The upper hairline, the light, one picture per opposing creature, one card per surviving attacker.',
+    'Drawn at 0.28 s. You asked for about three times slower: 0.84 s is preselected', 'The upper hairline, the light, one picture per opposing creature, one card per surviving attacker.',
     'The table once.', 'Holds: one drawing of the table at the close, the figure measured on the held lane.'],
 ];
 const note = ([id, , title, what, lasts, moves, draws, budget]) => `<div class="note" data-s="${id}"><h3>${title}</h3><p>${what}</p><dl><dt>Lasts</dt><dd>${lasts}</dd><dt>Moves</dt><dd>${moves}</dd><dt>Drawn again</dt><dd>${draws}</dd><dt>Budget</dt><dd>${budget}</dd></dl></div>`;
@@ -100,6 +102,22 @@ const DRIFT = [
   ['The step you are in', 'The turn label top right names the step; the board did not draw anything more.', 'The same small label. When you are attacked, the lane with the attackers and the empty places appears as soon as attackers are declared, while the game still waits for a pass before blockers: it looks ready for blocks and is not.', 'Nobody drew the waiting moments, so nobody saw that the lane looks the same when you may act and when you may not.'],
   ['How it got through', 'Your rule: nothing visual ships without your pick.', 'Five steps went live. You had picked the direction; you never saw the thread, the fade or the columns before they shipped.', 'The lead and I took the pick of a direction as approval of its details. Hand-overs carried pictures of the build, never beside the board’s frame. No phone was used.'],
 ];
+/** The times, as constants: [what, drawn, to build, his words] */
+const TIMES = [
+  ['The line opens', '0.32 s', '0.64 s', '“a bit too fast, slower would be awesome”'],
+  ['A card settles after a drop', '0.22 s', '0.22 s', '“Sending attackers is great”'],
+  ['The lane grows a row (blocks arrive)', '0.28 s', '0.28 s', 'not mentioned'],
+  ['The blow: first-strike beat', '0.8 s', '1.2 s', '“The blow.. but a bit slower”'],
+  ['The blow: lines and the dead', '0.33 s', '0.5 s', ''],
+  ['The blow: the hold before closing', '0.9 s', '1.35 s', ''],
+  ['The line closes', '0.28 s', '0.84 s', '“the 4 times is perfect speed maybe 3 times slower”'],
+  ['A refusal word', '1.1 s', '1.1 s', ''],
+  ['The answer at the wrong step', '2.4 s', '2.4 s', ''],
+];
+/** A lock placement: the gold line with its handle, a row of your cards, and the mark, locked and open. where: 'h' handle, 'c' corner, 'b' bar. */
+const PAD = (open) => `<svg viewBox="0 0 10 12" width="10" height="12"><path d="${open ? 'M2.5 5V3.5a2.5 2.5 0 0 1 4.6-1.300' : 'M2.5 5V3.5a2.5 2.5 0 0 1 5 0V5'}M1.5 5h7v6h-7z" fill="none" stroke="currentColor" stroke-width="1.300" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+const lockOne = (where, open) => `<div class="lk ${where} ${open ? 'op' : ''}"><span class="lkt">${open ? 'Open: cards move' : 'Locked: the camera moves'}</span><div class="lkl"><i>${where === 'h' ? PAD(open) : ''}</i>${where === 'c' ? `<u>${PAD(open)}</u>` : ''}</div><div class="lkc">${row(SEATS.gabo.creatures[0].slice(0, 6), 30)}</div>${where === 'b' ? `<div class="lkb"><span class="bt sq">•••</span><span class="bt sq lkq">${PAD(open)}</span><span class="bt f1">Next step</span></div>` : ''}</div>`;
+const lockFig = (n, title, text, where) => `<figure><figcaption><b><i class="${n === '1' ? '' : 'alt'}">${n === '1' ? 'My pick' : 'Or'}</i>${title}</b><span>${text}</span></figcaption><div class="lkp">${lockOne(where, false)}${lockOne(where, true)}</div></figure>`;
 /** What will be built, by name. */
 const BUILD = [
   ['The opening', 'On “attackers” (yours or anybody’s at you), the gold line parts: the lower hairline stays, the upper one rises 104 points in 0.32 s, the light grows between. Transforms and opacity only; the layout changes once, at the start.'],
@@ -115,7 +133,7 @@ const BUILD = [
   ['Place light', 'The place under the dragged card lights softly; nothing else changes while the finger moves.'],
   ['Place total', 'Above each group: the damage sent there, in gold serif, “at Ana”.'],
   ['+ All', 'Beside each total while you choose: everything that can attack goes at that player.'],
-  ['Pile stepper', 'One token per drag. Under the pile in the lane, while it is the last thing touched: − “3 of 7” + All. A pile sent at two players has a pile in each place (the prototype keeps one).'],
+  ['The pile’s count, in the bottom bar', 'A pile is dragged as one card and sends one token. While that pile is the last thing touched, the bottom bar gives way to its count at full button size (52 points wide each): −, “3 of 7 · Goblins at Ana”, +, All, and the Attack button. A tap on the count puts the bar back. A pile dragged at a second player makes a pile of its own in that part, with its own count; carried onto the first, the two join.'],
   ['Take back', 'Drag it to your side, or tap it in the lane.'],
   ['Tap as a second way', 'Tap lifts a creature (gold hairline, 9 points up); a tap on a player sends everything lifted. For one hand, a screen reader, and many creatures. Drawn as a question below.'],
   ['Attack button', '“No attack” and “Attack with N” in the bottom bar. The engine’s follow-up questions are answered from the lane, as today.'],
@@ -128,7 +146,8 @@ const BUILD = [
   ['Through number', 'In the empty far place of an unblocked attacker: what it deals, with a small arrow.'],
   ['Divide numbers', 'A number under each blocker, with the skull when it has lethal; a dashed “past them” tile for trample. Tap for one more. “Start over” and “Deal damage” in the bar. All of a damage step at once.'],
   ['The mark for “it dies”', 'A small skull, never a dagger: beside a blocker’s number when it has lethal (same height and colour as the number), in the hint (“skull, it dies”), and on a creature that fell while the lane holds. Read aloud as “it dies”.'],
-  ['The damage moment', 'The one you pick in scene 7, in this layout.'],
+  ['The damage moment: the blow', 'First strike as a beat of its own. Then, in one beat: one line per fight from the attacker to its blocker and one per player hit, at most 8 lines, each a ready-made view that stretches and fades; the dead dim to 42% with the skull; lives change; the lane holds, then closes. Past 8 fights the rest only dim. No card is drawn again until the close, nothing is worked out per frame, any tap ends it at once.'],
+  ['The board lock (waits for your pick)', 'Outside combat: locked, a drag never moves a card and the camera pans and zooms; open, cards move as today. Place, starting state and whether it is remembered: question G.'],
   ['The closing', 'The reverse of the opening, 0.28 s; survivors go home tapped, the dead are gone, the strip keeps the sentence.'],
   ['Small phone (375 × 667)', 'Everything at 0.84 of its size; the hand keeps its row. With two rows in the lane the pictures in the places shrink to about 15 points, too small to read: “Whole table” is how you read them then. Drawn below.'],
   ['iPad', 'The same layout at 1.7 times; drawn below. Phones stay upright.'],
@@ -146,7 +165,10 @@ ${read('play.css')}</style></head><body><main>
 <div class="player">
 <div><div id="main">${dev('d-main', 'open')}</div>
 <div class="ctl"><button id="replay">Play again</button><button id="slow">Slow motion, 4 times slower</button></div>
-<div id="opts"><button data-o="1">1 The blow</button><button data-o="2" class="on">2 Totals only</button><button data-o="3">3 The clash</button></div></div>
+<div id="opts"><button data-o="1" class="on">1 The blow · your pick</button><button data-o="2">2 Totals only</button><button data-o="3">3 The clash</button></div>
+<div id="speed"><div data-k="open" style="display:none"><span>Opening</span><button data-f="1">as drawn, 0.32 s</button><button data-f="2" class="on">2× slower, 0.64 s</button><button data-f="3">3× slower, 0.96 s</button></div>
+<div data-k="close" style="display:none"><span>Closing</span><button data-f="1">as drawn, 0.28 s</button><button data-f="2">2× slower, 0.56 s</button><button data-f="3" class="on">3× slower, 0.84 s</button></div>
+<div data-k="blow" style="display:none"><span>The blow</span><button data-f="1">as drawn, 2.0 s</button><button data-f="1.5" class="on">1.5× slower, 3.0 s</button><button data-f="2">2× slower, 4.0 s</button></div></div></div>
 <div>${SC.map(note).join('')}</div>
 </div>
 
@@ -177,7 +199,7 @@ ${fig('The other way', 1, 'The boards stay, the lane has names', 'What is live t
 ${fig('In the prototype', 0, 'One opponent', 'One place, the whole width.', dev('v-b1', 'sentStill', { max: 0.5, opp: ['ana'] }))}
 ${fig('In the prototype', 0, 'Two', 'Halves.', dev('v-b2', 'sentStill', { max: 0.5, opp: ['ana', 'beto'] }))}
 ${fig('In the prototype', 0, 'Three', 'Thirds.', dev('v-b3', 'sentStill', { max: 0.5, opp: ['ana', 'beto', 'caro'] }))}
-${fig('The other way', 1, 'Three, one wide', 'The player you were looking at gets half; the others share the rest.', dev('v-b4', 'sentStill', { max: 0.5, wide: 0 }))}
+${fig('To decide later', 1, 'Three, one wide', 'The player you were looking at (or whoever is choosing blockers) gets half; the others share the rest. You liked it and left it open: the design stays with equal parts until you say.', dev('v-b4', 'sentStill', { max: 0.5, wide: 0 }))}
 </div>
 <h3>C. When does your blocker stand in the lane?</h3>
 <div class="pair">
@@ -191,6 +213,19 @@ ${fig('In the prototype', 0, 'Yes: tap lifts, a tap on a player sends', 'The dra
 <figure><figcaption><b><i class="alt">The other way</i>Drag only</b><span>A tap on your creature only opens the card to read, in combat as everywhere else. “+ All” stays. Simpler, but there is then no way to attack without dragging.</span></figcaption></figure>
 </div>
 
+<h3>F. What does a drag of a pile send?</h3>
+<div class="pair">
+${fig('In the prototype', 0, 'One token; the bar opens at “1 of 7”', 'The count sits in the bottom bar at full button size: −, the count, +, All. Tap the count to put the bar back; the Attack button stays.', dev('v-f1', 'pileStill', { max: 0.62 }))}
+${fig('The other way', 1, 'The whole pile; the bar opens at “7 of 7”', 'Faster when you mean everything, one more tap each time you do not.', dev('v-f2', 'pileStill', { max: 0.62, pileAll: true }))}
+</div>
+<h3>G. A lock on your board, outside combat</h3>
+<p>New, and not part of combat: locked, a drag never moves a card; one finger moves the camera, two zoom, taps work as always. Open, cards can be moved as today. Three places it could live, each shown locked and open. Nothing of this is built until you pick.</p>
+<div class="locks">
+${lockFig('1', 'On the gold line’s handle', 'Where the combat padlock already sits. Tap the handle to lock or open; dragging it still moves the line. One mark for both reasons: in a combat of yours it is closed and a tap says “Held during combat”.', 'h')}
+${lockFig('2', 'At the corner of your board', 'A small chip at the right end of the line, over your board, under the thumb of a right hand. The handle stays as it is; in combat both show closed.', 'c')}
+${lockFig('3', 'In the bottom bar', 'A square button beside “•••”. The largest target, but it takes room from the bar and is far from the cards.', 'b')}
+</div>
+<p class="dimw">My pick is 1: one lock in one place, and it is already where your eye goes in combat. Two things for you to say: is the board locked or open when a game starts (I would start locked: a slipped tap that moves a card is the fault you first reported), and is your choice remembered from game to game (I would remember it on that phone).</p>
 <h3>E. The mark for “it dies”</h3>
 <p>No dagger. A small skull, in the colour of the number it stands beside: next to a blocker’s number when it has lethal, in the hint, and on a creature that fell. Each is shown at the two sizes it is used at. The prototype uses the filled one.</p>
 <div class="marks">${markStrip('In the prototype', 0, false)}${markStrip('The other way', 1, true)}</div>
@@ -202,6 +237,10 @@ ${fig('In the prototype', 0, 'Yes: tap lifts, a tap on a player sends', 'The dra
 <h2>What will be built</h2>
 <p>Each part has a name. The build is checked against this list line by line, and against the scenes above frame by frame.</p>
 <ol class="build">${BUILD.map(([n, t]) => `<li><b>${n}.</b> ${t}</li>`).join('')}</ol>
+<h3>The times, as one table</h3>
+<p>The values preselected beside the phone, from what you said. Change one there and tell me; this table is what gets built.</p>
+<div class="tw"><table><tr><th></th><th>Drawn</th><th>To build</th><th>Your words</th></tr>${TIMES.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>
+<p class="dimw">The cost of longer times is not drawing, it is waiting: nothing may block a tap while these play. A tap during the opening, the blow or the close ends the motion at once and does what it was for.</p>
 
 <h2>What this board cannot tell you</h2>
 <ul class="plain">
