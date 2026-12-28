@@ -15,7 +15,7 @@ import { askedCard, contextLine, promptContext } from './promptContext';
 import { Feather } from '@expo/vector-icons';
 
 import { faceDownLand, viewerName, shownDef } from '@/game/faceDown';
-import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -39,6 +39,7 @@ import { manaAmountWords } from './manaAmount';
 import { ManaText } from './ManaText';
 import { offeredOf, oneMoreOf } from './pilePick';
 import { draftAmounts, draftKeyOf, drafts, setDraftAmounts } from './questionDraft';
+import { bothClosed } from './Sheet';
 import { passAction, type PassTurn } from './usePassTurn';
 import { poolStays, tiedLabel, tiedOf } from './tiedMana';
 import { counterWords, twn } from './stateWords';
@@ -579,7 +580,7 @@ function caveatWords(c: string): string {
   return c.startsWith('only if: ') ? tw('stackSheet.onlyIf', { what: c.slice(9) }) : c;
 }
 
-export function StackSheet({ visible, state, rules, onClose, onFix }: { visible: boolean; state: TableState; rules: RulesControls; onClose: () => void; /** "By hand…" on an item (targets, controller) or 'new' (an item with no card): ByHandSheet.tsx. */ onFix?: (id: string) => void }) {
+export const StackSheet = memo(function StackSheet({ visible, state, rules, onClose, onFix }: { visible: boolean; state: TableState; rules: RulesControls; onClose: () => void; /** "By hand…" on an item (targets, controller) or 'new' (an item with no card): ByHandSheet.tsx. */ onFix?: (id: string) => void }) {
   const styles = useThemedStyles(createStyles);
   const { snap } = rules;
   const items = [...snap.stack.items].reverse();
@@ -628,7 +629,7 @@ export function StackSheet({ visible, state, rules, onClose, onFix }: { visible:
       ) : null}
     </Panel>
   );
-}
+}, bothClosed);
 
 // ─── Long-press: just tap, or use a {T} ability ───────────────────────────────
 
@@ -1218,7 +1219,7 @@ const KEYWORDS = ['flying', 'first strike', 'double strike', 'deathtouch', 'hast
  * counters" triggers see them), or +X/+Y / keywords until end of turn or for as long as they stay (like an
  * Aura; not counters). All your creatures, all creatures, or the ones picked.
  */
-export function ModifySheet({ state, rules, visible, onClose, dispatch }: { state: TableState; rules: RulesControls; visible: boolean; onClose: () => void; dispatch: (e: import('@/game').TableEvent[]) => boolean }) {
+export const ModifySheet = memo(function ModifySheet({ state, rules, visible, onClose, dispatch }: { state: TableState; rules: RulesControls; visible: boolean; onClose: () => void; dispatch: (e: import('@/game').TableEvent[]) => boolean }) {
   const styles = useThemedStyles(createStyles);
   const [which, setWhich] = useState<'mine' | 'all' | 'pick'>('mine');
   const [picked, setPicked] = useState<string[]>([]);
@@ -1287,7 +1288,7 @@ export function ModifySheet({ state, rules, visible, onClose, dispatch }: { stat
       <Row primary label={`${verb} · ${twn('modify.creatures', targets.length)}`} disabled={!targets.length || (mode === 'keyword' && !kw.length)} onPress={apply} />
     </Panel>
   );
-}
+}, bothClosed);
 
 // ─── How many of a group of identical tokens ─────────────────────────────────
 

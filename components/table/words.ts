@@ -19,14 +19,43 @@ const lookup = (key: string): string | undefined => {
 
 const fill = (s: string, vars?: Vars) => s.replace(/\{\{(\w+)\}\}/g, (_, k: string) => String(vars?.[k] ?? ''));
 
-/** Whether `table.<key>` has words. */
-export const twHas = (key: string): boolean => (i18n.isInitialized && i18n.exists(`table.${key}`)) || lookup(key) !== undefined;
+/**
+ * Words already looked up. The board asks for some 240 of them each time it is drawn, most of them the same as the time
+ * before, and i18next's own look-up was nearly half of what an event cost the phone (docs/PERFORMANCE.md).
+ */
+const KEPT = 4000;
+const said = new Map<string, string>(), known = new Map<string, boolean>();
+let of: { language?: string; store?: unknown } = {};
+/** Another language, or another set of words: nothing kept is right any more. */
+function fresh(): void {
+  const language = i18n.isInitialized ? i18n.language : undefined, store = i18n.isInitialized ? (i18n as { store?: unknown }).store : undefined;
+  if (of.language === language && of.store === store && said.size < KEPT && known.size < KEPT) return;
+  of = { language, store };
+  said.clear();
+  known.clear();
+}
 
-/** The words for `table.<key>` in the app's language, with `{{name}}`-style values filled in. */
-export function tw(key: string, vars?: Vars): string {
+/** Whether `table.<key>` has words. */
+export function twHas(key: string): boolean {
+  fresh();
+  let has = known.get(key);
+  if (has === undefined) known.set(key, has = (i18n.isInitialized && i18n.exists(`table.${key}`)) || lookup(key) !== undefined);
+  return has;
+}
+
+function look(key: string, vars?: Vars): string {
   const full = `table.${key}`;
   if (i18n.isInitialized && i18n.exists(full)) return i18n.t(full, vars as never) as unknown as string;
   return fill(lookup(key) ?? key, vars);
+}
+
+/** The words for `table.<key>` in the app's language, with `{{name}}`-style values filled in. */
+export function tw(key: string, vars?: Vars): string {
+  fresh();
+  const asked = vars ? `${key}|${JSON.stringify(vars)}` : key;
+  let words = said.get(asked);
+  if (words === undefined) said.set(asked, words = look(key, vars));
+  return words;
 }
 
 /** Whether the app is in Spanish: what the engine describes as data then has words of its own (askSpanish.ts). */

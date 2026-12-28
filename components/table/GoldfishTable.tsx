@@ -125,7 +125,7 @@ import { battlefieldBox, type Box, cardsBox, CARD_H, CARD_W, fanCardWidth, handA
 import { DragProvider, DraggableCard, type Drop, type DropZone, useDrag } from './DragLayer';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
-import { SectionLabel, SheetAction, Sheet, tableStyles, useTableColors } from './Sheet';
+import { bothClosed, SectionLabel, SheetAction, Sheet, tableStyles, useTableColors } from './Sheet';
 import { firstRollWords } from './firstRoll';
 import { CardByHandSheet, PlayerByHandSheet, StackByHandSheet } from './ByHandSheet';
 import { deckPictures, usePicturesAhead } from './pictures';
@@ -418,7 +418,8 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   // A phone on its side is too low for two boards one above the other: side by side, mine on the left with my hand.
   const axis: Axis = wide && !tablet ? 'x' : 'y';
   const across = axis === 'x';
-  const others = state.players.filter((p) => p.seat !== SEAT && p.seat !== theirSeat && !p.lost).map((p) => p.seat);
+  const othersKey = state.players.filter((p) => p.seat !== SEAT && p.seat !== theirSeat && !p.lost).map((p) => p.seat).join(',');
+  const others = useMemo(() => (othersKey ? othersKey.split(',').map(Number) : []), [othersKey]);
   const glanceW = split && others.length ? glanceSize(winW, tablet) : null;
   const railW = watching !== null ? RAIL_INSET : 0;
   const maxCard = tablet ? MAX_CARD_TABLET : MAX_CARD;
@@ -688,6 +689,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   // …and what it remembers or has on it for a while: a chosen type, a Class level, goaded, a regeneration shield, "can't block".
   // The card that made it a creature (or set its size) comes first: "1/1" on a Forest with no reason was a riddle.
   const creatureFor = useCallback((iid: string) => creatureNow(state, iid, ptEngine), [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
+  const isCreatureNow = useCallback((iid: string) => !!creatureFor(iid), [creatureFor]);
   const madeCreature = (iid: string) => { const c = causeChip(state, iid, ptEngine, SEAT); return [...(c ? [c] : []), ...typeChips(state, iid, ptEngine).filter((t) => !c || t.name !== 'Creature')]; };
   const typesFor = useCallback((iid: string) => [...madeCreature(iid), ...dutyChips(state, iid, ptEngine, SEAT), ...permanentStatus(state, iid)], [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
   // A card's details, in lines (FocusPanel, CardPeek): keywords and counters with their sources, what it
@@ -996,7 +998,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
     const mine: Box = !split ? { x: 0, y: 0, width: handW, height: h } : across ? { x: 0, y: 0, width: handW - theirSpan, height: h } : { x: 0, y: splitAt + laneH, width: handW, height: h - splitAt - laneH };
     const column = small && split ? { x: handW - 6 - small.width, y: TABLE_TOP_INSET } : null;
     let little: ReturnType<typeof glanceSpots> | null = null;
-    const glance = () => (little ??= column ? glanceSpots(state, others, { width: small!.width, height: (across ? packedH : splitRef.current || theirSpan) - TABLE_TOP_INSET - (across ? 8 : LINE_INSET), tile: small!.tile }, { ptFor, isCreature: rules ? (iid) => !!creatureFor(iid) : undefined }) : null);
+    const glance = () => (little ??= column ? glanceSpots(state, others, { width: small!.width, height: (across ? packedH : splitRef.current || theirSpan) - TABLE_TOP_INSET - (across ? 8 : LINE_INSET), tile: small!.tile }, { ptFor, isCreature: rules ? isCreatureNow : undefined }) : null);
     const by = (b: Box | undefined): Box | null => (b && column ? { ...b, x: b.x + column.x, y: b.y + column.y } : null);
     return {
       strip: split && !across ? splitAt : 58,
@@ -1093,7 +1095,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
                 mat: theirMat, camera: theirCamera, home: theirBox, height: across ? packedH : theirSpan,
                 watching: watching !== null, onZones: () => (watching !== null ? unwatch() : watch(theirMat.seat)),
                 onRailZone: (seat, zone) => setSheet({ kind: 'zone', zone, seat }), onRailCommander: (seat, iid) => setSheet({ kind: 'player', seat, read: iid }),
-                glance: small ? <OpponentGlance state={state} seats={others} width={small.width} tile={small.tile} top={TABLE_TOP_INSET} height={(across ? packedH : splitRef.current || theirSpan) - TABLE_TOP_INSET - (across ? 8 : LINE_INSET)} ptFor={ptFor} isCreature={rules ? (iid) => !!creatureFor(iid) : undefined} choices={questionChoices} onShow={showSmall} /> : null,
+                glance: small ? <OpponentGlance state={state} seats={others} width={small.width} tile={small.tile} top={TABLE_TOP_INSET} height={(across ? packedH : splitRef.current || theirSpan) - TABLE_TOP_INSET - (across ? 8 : LINE_INSET)} ptFor={ptFor} isCreature={rules ? isCreatureNow : undefined} choices={questionChoices} onShow={showSmall} /> : null,
               } : null} />
           )}
           {/* A screen reader is on: the list, one tap away. */}
@@ -1284,16 +1286,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
       <LogSheet onFlag={REPORT_ENABLED ? flag : undefined} visible={sheet.kind === 'log'} from={sheet.kind === 'log' ? sheet.from : undefined} onAll={openLog} onCombat={sheet.kind === 'log' && rules ? combatFromLog() : undefined} log={game.log} onClose={close} revealLine={revealLine} onRevealLine={() => { close(); setTimeout(() => reveals.setOpen(true), REVEAL_REOPEN_MS); }} copyState={rules && game.restart ? () => gameStateText(state, game.log, state.players.length > 1 ? 1 : null) : undefined} />
 
       <Sheet visible={sheet.kind === 'library'} title={tw('zone.library')} subtitle={tw(libSize === 1 ? 'sheets.cards_one' : 'sheets.cards', { n: libSize })} onClose={close}>
-        {/* Your top card, when you may see it (revealed, or "look at the top card any time"): read it large. */}
-        {rules && !mulligan && shownTop(state, SEAT) ? (() => {
-          const t = shownTop(state, SEAT)!;
-          const name = shownDef(state, state.cards[t.iid])?.name ?? '';
-          return <SheetAction label={tw('libraryTop.read', { name })} hint={t.revealed ? tw('libraryTop.revealedHint') : tw('libraryTop.mineHint')} onPress={() => { close(); rules.showPeek({ iid: t.iid, caption: t.revealed ? tw('libraryTop.revealedHint') : tw('libraryTop.mineHint') }); }} />;
-        })() : null}
-        {/* "You may play lands / cast spells from the top of your library": the engine's action for the top card, when a card allows it. */}
-        {rules && libSize > 0 && !mulligan && state.cards[me.zones.library[0]] ? rules.cardActions(me.zones.library[0]).map((a, i) => (
-          <SheetAction key={`top-${i}`} primary={!a.disabled} disabled={!!a.disabled} label={`${actionWords(a.label)} ${state.defs[state.cards[me.zones.library[0]].defId]?.name ?? tw('sheets.theTopCard')}`} hint={spanish() ? hintWords(a.hint) : a.hint} onPress={() => { a.onPress(); close(); }} />
-        )) : null}
+        {rules && !mulligan ? <TopOfLibrary state={state} rules={rules} onClose={close} /> : null}
         <SheetAction primary label={tw('sheets.draw1')} disabled={libSize === 0 || mulligan} onPress={() => { dispatch({ type: 'draw', seat: SEAT, count: 1 }); close(); }} />
         <SheetAction label={tw('sheets.draw')} disabled={libSize === 0 || mulligan} onPress={() => askNumber(tw('sheets.drawAsk'), 2, (n) => dispatch({ type: 'draw', seat: SEAT, count: n }))} />
         <SheetAction label={tw('sheets.look')} hint="scry, surveil" disabled={libSize === 0 || mulligan} onPress={() => askNumber(tw('sheets.lookAsk'), 3, (n) => openPeek({ top: n }, { kind: 'look', count: n }))} />
@@ -1398,7 +1391,24 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
 
 // ─── Life ─────────────────────────────────────────────────────────────────────
 
-function LifeSheet({
+/** The library sheet's first rows. A component of its own, so the engine is asked about the top card only while the sheet is open. */
+function TopOfLibrary({ state, rules, onClose: close }: { state: TableState; rules: RulesControls; onClose: () => void }) {
+  const me = state.players[SEAT];
+  const libSize = me.zones.library.length;
+  const t = shownTop(state, SEAT);
+  return (
+    <>
+      {/* Your top card, when you may see it (revealed, or "look at the top card any time"): read it large. */}
+      {t ? <SheetAction label={tw('libraryTop.read', { name: shownDef(state, state.cards[t.iid])?.name ?? '' })} hint={t.revealed ? tw('libraryTop.revealedHint') : tw('libraryTop.mineHint')} onPress={() => { close(); rules.showPeek({ iid: t.iid, caption: t.revealed ? tw('libraryTop.revealedHint') : tw('libraryTop.mineHint') }); }} /> : null}
+      {/* "You may play lands / cast spells from the top of your library": the engine's action for the top card, when a card allows it. */}
+      {libSize > 0 && state.cards[me.zones.library[0]] ? rules.cardActions(me.zones.library[0]).map((a, i) => (
+        <SheetAction key={`top-${i}`} primary={!a.disabled} disabled={!!a.disabled} label={`${actionWords(a.label)} ${state.defs[state.cards[me.zones.library[0]].defId]?.name ?? tw('sheets.theTopCard')}`} hint={spanish() ? hintWords(a.hint) : a.hint} onPress={() => { a.onPress(); close(); }} />
+      )) : null}
+    </>
+  );
+}
+
+const LifeSheet = memo(function LifeSheet({
   visible,
   life,
   poison,
@@ -1422,7 +1432,7 @@ function LifeSheet({
       {children}
     </Sheet>
   );
-}
+}, bothClosed);
 
 function Stepper({ label, value, steps, onChange, big }: { label: string; value: number; steps: number[]; onChange: (d: number) => void; big?: boolean }) {
   const styles = useThemedStyles(createStyles);

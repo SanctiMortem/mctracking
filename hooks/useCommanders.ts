@@ -24,12 +24,13 @@ type UpdateInput = Partial<{
   is_partner: boolean;
 }>;
 
-export function useCommanders() {
+/** `list: false`: only its actions; the list is not asked for (and stays empty). */
+export function useCommanders({ list = true }: { list?: boolean } = {}) {
   const { getToken } = useAuth();
   const getTokenRef = useRef(getToken);
   getTokenRef.current = getToken;
   const [commanders, setCommanders] = useState<Commander[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(list);
   const [error, setError] = useState<string | null>(null);
 
   const fetch = useCallback(async () => {
@@ -46,7 +47,7 @@ export function useCommanders() {
     }
   }, []);
 
-  useEffect(() => { fetch(); }, [fetch]);
+  useEffect(() => { if (list) fetch(); }, [fetch, list]);
 
   const create = useCallback(async (input: CreateInput): Promise<Commander> => {
     const token = await getTokenRef.current();

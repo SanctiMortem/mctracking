@@ -4,7 +4,7 @@
  * 'classic' — the red frames and badges from before. The combat table (CombatPanel) is the lasting record
  * in both. Hits come from the engine's dealt lines: only damage dealt while this table is open floats, once.
  */
-import { createContext, memo, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, memo, type ReactNode, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Animated, Text } from 'react-native';
 
 import type { TableState } from '@/game';
@@ -31,8 +31,34 @@ export function useCombatLookSetting(): CombatDamageDisplay {
 
 /** What was just hit: a card's iid or `seat:N` → the damage and a key unique to that hit. */
 export type Hits = Map<string, { n: number; key: string }>;
-export const DamageHits = createContext<Hits>(new Map());
-export const useHit = (id: string) => useContext(DamageHits).get(id) ?? null;
+/** The hits of now, and who asked to be told: a card hears of its own only, not of every "−3" on the table. */
+interface HitBoard { now: Hits; tell: Set<() => void>; listen: (f: () => void) => () => void }
+function hitBoard(now: Hits): HitBoard {
+  const tell = new Set<() => void>();
+  return { now, tell, listen: (f) => { tell.add(f); return () => { tell.delete(f); }; } };
+}
+const HitBoards = createContext<HitBoard>(hitBoard(new Map()));
+function HitsProvider({ value, children }: { value: Hits; children: ReactNode }) {
+  const [board] = useState(() => hitBoard(value));
+  // (Before the screen shows this draw: a number comes up, and goes, together with what else changed.)
+  useLayoutEffect(() => {
+    if (board.now === value) return;
+    board.now = value;
+    for (const f of [...board.tell]) f();
+  }, [board, value]);
+  return <HitBoards.Provider value={board}>{children}</HitBoards.Provider>;
+}
+export const DamageHits = { Provider: HitsProvider };
+/** What just hit this card or `seat:N`; drawn again only when that changes. */
+export function useHit(id: string): { n: number; key: string } | null {
+  const board = useContext(HitBoards);
+  return useSyncExternalStore(board.listen, () => board.now.get(id) ?? null);
+}
+/** Every hit of now (the players' row). */
+export function useHits(): Hits {
+  const board = useContext(HitBoards);
+  return useSyncExternalStore(board.listen, () => board.now);
+}
 
 /** The hits in dealt lines past the first `from` (pure). */
 export function hitsOf(state: TableState, from: number): { hits: Hits; count: number } {

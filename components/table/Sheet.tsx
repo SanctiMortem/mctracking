@@ -2,7 +2,7 @@
  * Virtual table — a plain bottom sheet for card menus, zone browsers and
  * prompts. No blur; a dark scrim and a panel.
  */
-import { type ReactNode, useMemo } from 'react';
+import { memo, type ReactNode, useMemo } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -94,7 +94,11 @@ interface SheetProps {
   maxWidth?: number;
 }
 
-export function Sheet({ visible, title, subtitle, onClose, children, scroll = true, maxWidth = 640 }: SheetProps) {
+/** Closed before and closed now: nothing of it is on the screen, whatever else changed. (The change to closed itself is drawn: it starts the fade.) */
+export const bothClosed = (a: { visible: boolean }, b: { visible: boolean }) => !a.visible && !b.visible;
+
+/** The table keeps some twenty sheets ready and shows one at most: a closed one costs nothing as the game goes on. */
+export const Sheet = memo(function Sheet({ visible, title, subtitle, onClose, children, scroll = true, maxWidth = 640 }: SheetProps) {
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   return (
@@ -124,7 +128,7 @@ export function Sheet({ visible, title, subtitle, onClose, children, scroll = tr
       </View>
     </Modal>
   );
-}
+}, bothClosed);
 
 interface ActionProps {
   label: string;
