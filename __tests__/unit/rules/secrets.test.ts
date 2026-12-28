@@ -71,6 +71,18 @@ describe('a planted leak is found, and none without it', () => {
     mockPlant = (view, t, v) => { if (v !== 0) view.leak = nameOf(t, t.players[0].zones.library[3]); };
     expect(play().join()).toMatch(/library/);
   });
+  it('a number chosen in secret, while the others still choose theirs; revealed together it is no secret any more', () => {
+    const play = () => found(choiceSecret, 'Wheel of Misfortune', ['Mountain', 'Mountain', 'Mountain']);
+    expect(play()).toEqual([]);
+    let told = 0;
+    mockPlant = (view, t, v) => {
+      const r = t.rules as { pending?: { seat: number; kind: string; answers?: unknown[] }; private?: Record<string, { question?: { secret?: boolean } }> } | undefined;
+      if (r?.pending && r.private?.[String(r.pending.seat)]?.question?.secret && r.pending.answers?.length && v !== 0) { told++; view.leak = r.pending.answers[0]; }
+    };
+    const out = play().join();
+    expect(told).toBeGreaterThan(0);
+    expect(out).toMatch(/other number the other way/);
+  });
   it('how a shuffle came out (701.24a)', () => {
     const play = () => found(chanceSecret, 'Rampant Growth', ['Forest', 'Forest']);
     expect(play()).toEqual([]);

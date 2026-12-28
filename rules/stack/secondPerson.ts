@@ -17,7 +17,7 @@ const second = (v: string) => IRREGULAR[v] ?? (/[^s]s$/.test(v) && !NO_VERB.test
 const DOES = 'draws|discards|sacrifices|pays|loses|gains|puts|reveals|exiles|shuffles|mills|returns|taps|untaps|casts|plays|chooses|searches|creates|gets|takes|keeps|controls';
 /** In front of the name it is spoken to or of, not the one who does it. */
 const OBJECT = /\b(?:to|by|of|from|than|for|with|against|between|on|at|attacks?|targets?|blocks?)(?: [^,;:.]+ (?:and|or))? $/i;
-const cap = (before: string, w: string) => (/(^|[:;.?!] |— )$/.test(before) ? w[0].toUpperCase() + w.slice(1) : w);
+const cap = (before: string, w: string) => (/(^|[:;.?!] |— |· )$/.test(before) ? w[0].toUpperCase() + w.slice(1) : w);
 const outsideQuotes = (line: string, f: (part: string, before: string) => string) => line.split(/(“[^”]*”|"[^"]*"|«[^»]*»)/).map((part, k, all) => (k % 2 ? part : f(part, all.slice(0, k).join('')))).join('');
 
 /** An English sentence with a player called "You" in it. */

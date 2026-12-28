@@ -203,7 +203,8 @@ export const orderSecret: Check = {
   asserts: 'cards arranged for the top or the bottom of a library the other way round leave the log, the events and the view of every other player exactly as they were',
   run: (s, say) => {
     const a = s.action, q = a?.kind === 'answer' ? s.was?.private[String(a.seat)]?.question : undefined;
-    if (!q || a?.kind !== 'answer' || !['order_items', 'order_library', 'dig', 'choose_objects'].includes(q.kind)) return;
+    // (Who attacks and who blocks is said out loud, in whatever order, 508.1, 509.1.)
+    if (!q || a?.kind !== 'answer' || s.was?.pending?.kind === 'combat' || !['order_items', 'order_library', 'dig', 'choose_objects'].includes(q.kind)) return;
     const turned = Array.isArray(a.answer) ? [...a.answer].reverse() : a.answer && typeof a.answer === 'object' ? Object.fromEntries(Object.entries(a.answer).map(([k, v]) => [k, Array.isArray(v) ? [...v].reverse() : v])) : null;
     if (!turned || JSON.stringify(turned) === JSON.stringify(a.answer)) return;
     const one = play(s.before, s, s.behaviourOf), two = play(s.before, { ...s, action: { ...a, answer: turned as typeof a.answer } }, s.behaviourOf);

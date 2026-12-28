@@ -103,7 +103,7 @@ function stages(): void {
 /** The staged seam scenes, and the matrix. */
 function seams(what: 'scenes' | 'matrix'): void {
   const watches = new Map<object, Watch>(), print = console.log;
-  let steps = 0;
+  let steps = 0, sense = 0;
   stageWatch.step = (s, before, a, events, after) => {
     let w = watches.get(s);
     // (The matrix puts its cards there by hand, in the middle too: where they are isn't counted.)
@@ -111,9 +111,10 @@ function seams(what: 'scenes' | 'matrix'): void {
     steps++;
     tally.add(`${s.id}:${s.steps}`, unhurried(() => w!.step(before, a, events, after)));
   };
-  const one = (i: number, id: string, play: () => unknown) => { if (!mine(i)) return; const was = steps; play(); for (const w of watches.values()) tally.add(`${id}:end`, unhurried(() => w.end()), true); watches.clear(); if (steps === was) wrong.push(`${id}: no step was played`); };
+  const one = (i: number, id: string, play: () => unknown) => { if (!mine(i)) return; const was = steps, r = play() as { na?: string } | undefined; for (const w of watches.values()) tally.add(`${id}:end`, unhurried(() => w.end()), true); watches.clear(); if (r?.na) sense++; else if (steps === was) wrong.push(`${id}: no step was played`); };
   console.log = () => {};
   try { if (what === 'matrix') allCells().forEach((c, i) => one(i, `cell ${i}`, () => c.play())); else load().forEach((d, i) => one(i, d.id, () => playScene(d))); } finally { console.log = print; delete stageWatch.step; }
+  if (sense) console.log(`${sense} of them make no sense, and say why (nothing to play)`);
 }
 
 async function main(): Promise<void> {

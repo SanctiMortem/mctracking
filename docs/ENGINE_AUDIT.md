@@ -41,6 +41,22 @@ Both checks are mended (28 December), and the other checks for secrets were aske
 
 In R8b-181 the line gave the order of one card and a token. The token ceases to exist (111.7) and which card went on top is public, so nobody learned anything: its verdict stays "right", as ruled by the lead, and round 8 stays 5 of 647. The check now knows the reason, not the item: an order among fewer than two cards that stay cards in a library tells nothing. That the leak was in both engines is certain all the same: six of the 15 tests of `libraryOrder.test.ts` fail on each. The rounds happened not to have two real cards arranged that way.
 
+**All six checks for secrets, at every step of rounds 7, 8, 9 and 12, with today's engine** (4045130e, 28 December):
+
+| Round | Scenes | Steps | Seats' tables compared | Violations | Real leaks |
+|---|---|---|---|---|---|
+| 7 | 660 | 77,061 | 225,099 | 2 | 0 |
+| 8 | 660 | 82,158 | 242,441 | 1 | 0 (miracle, below) |
+| 9 | 220 | 32,462 | 100,462 | 2 | 0 |
+| 12 | 220 | 29,399 | 87,513 | 6 | 0 |
+
+The 11, each looked at:
+- **9 were numbers chosen in secret** (Wheel of Misfortune; R7c-192, R9-191, R12-079, R12-196, R12-200). The check looked on past the last choice, where the card itself has all the numbers revealed together. It now stops there. A number told while the others still choose is found (planted in `secrets.test.ts`).
+- **1 was a card seen by right after a shuffle** (R9-045, chance): turned over for all, or drawn by its own player. Other random numbers put other cards there.
+- **1 is a miracle** (R8c-006). That its player is asked "a choice" does tell the others that a miracle was drawn. The owner chose to keep this (docs/ENGINE_SECRETS.md), so it is listed and doesn't fail the gate.
+
+After the check was mended, only the scenes that had been flagged were played again, not the four rounds: the change only leaves things out. What is left is R8c-006. This is today's engine: on the engines that were measured only the order of a library was checked (the table above).
+
 **The 0.8% stands as the rate of wrong results the judges found.** It says nothing about leaks.
 
 **What the gate doesn't cover:**

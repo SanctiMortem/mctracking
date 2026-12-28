@@ -33,6 +33,8 @@ step alone sees nothing, and the next step can't show it either: there the secre
 | hidden stays hidden | **another one**: a name read is given twelve steps to be shown, and a scene that ended sooner was never judged | judged as the scene ends (`Watch.end`); in the stability gate also when a game is won |
 | nothing is said beside a hidden card | no: it reads all that is sent after every step, so what is told late is seen then | the same, with a test |
 
+Looking further also found things that are no secret, and the checks were told so the same day, by reason and not by card: numbers chosen in secret and then revealed together (the check stops before the last choice is shown), cards of a shuffled library turned over for all or drawn by their own player, and who attacks and blocks, which is said out loud in any order (508.1, 509.1).
+
 `secrets.test.ts` and `libraryOrder.test.ts` plant a leak told one answer late for each; with the old checks the leaks of the first five are not found.
 Each check also has the case beside it that is no leak, by its reason and not by an item's name:
 
