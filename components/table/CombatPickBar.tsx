@@ -162,6 +162,34 @@ export function LaneStrip({ onHeight, children }: { onHeight: (height: number) =
   return <View style={styles.over} onLayout={(e) => onHeight(Math.round(e.nativeEvent.layout.height))}>{children}</View>;
 }
 
+/**
+ * How many of a pile go, in place of the whole bar while the pile is the last thing touched (the board's scene 2): full
+ * size buttons, the count between them; a tap on the count puts the bar back.
+ */
+export const PileBar = memo(function PileBar({ pick, state }: { pick: CombatPick; state: TableState }) {
+  const styles = useThemedStyles(createStyles);
+  const { there, ask } = pick;
+  if (!there || !ask) return null;
+  const attack = ask.kind === 'attack', n = pick.pairs.size;
+  const what = tw(attack ? 'stage.pileAt' : 'stage.pileBlocks', { name: cardName(state, there.iid), who: ask.targets.find((t) => t.key === there.at)?.name ?? '' });
+  const count = tw('stage.pileOf', { n: there.n, of: there.of });
+  const step = (label: string, a11y: string, to: number, off: boolean, testID: string) => (
+    <Pressable onPress={() => pick.setThere(to)} disabled={off} accessibilityRole="button" accessibilityLabel={a11y} testID={testID} style={({ pressed }) => [styles.pileStep, off && styles.off, pressed && styles.pressed]}><Text style={styles.pileStepText} maxFontSizeMultiplier={1.2}>{label}</Text></Pressable>
+  );
+  return (
+    <View style={styles.pileBar} testID="pile-bar">
+      {step('−', tw('number.minus'), there.n - 1, false, 'pile-less')}
+      <Pressable onPress={pick.closeThere} accessibilityRole="button" accessibilityLabel={`${count}, ${what}`} accessibilityHint={tw('stage.pileDone')} testID="pile-count" style={styles.pileCount}>
+        <Text style={styles.pileN} numberOfLines={1} maxFontSizeMultiplier={1.2}>{count}</Text>
+        <Text style={styles.pileWhat} numberOfLines={1} maxFontSizeMultiplier={1.2}>{what}</Text>
+      </Pressable>
+      {step('+', tw('number.plus'), there.n + 1, there.n >= there.most, 'pile-more')}
+      {step(tw('stage.pileAll'), tw('stage.pileAll'), there.most, there.n >= there.most, 'pile-all')}
+      <Pressable onPress={pick.confirm} disabled={!n || pick.sent} accessibilityRole="button" testID="pile-go" style={({ pressed }) => [styles.pileGo, (!n || pick.sent) && styles.off, pressed && styles.pressed]}><Text style={styles.pileGoText} numberOfLines={2} maxFontSizeMultiplier={1.1}>{tw(attack ? 'ask.attackWith' : 'ask.blockWith', { n })}</Text></Pressable>
+    </View>
+  );
+});
+
 /** In the bar while picking: "Don't attack" and the big button that counts. */
 export function PickButtons({ pick, compact, stacked }: { pick: CombatPick; compact?: boolean; stacked?: boolean }) {
   const styles = useThemedStyles(createStyles);
@@ -199,6 +227,14 @@ const createStyles = tableStyles((T) => ({
   under: { fontFamily: T.font, color: T.muted, fontSize: 11, marginTop: 2 },
   underOn: { fontFamily: T.fontMedium, color: T.accent },
   bar: { paddingHorizontal: 10, paddingVertical: 8, gap: 6, backgroundColor: T.panel, borderTopWidth: 1, borderTopColor: T.accent },
+  pileBar: { flex: 1, height: 52, flexDirection: 'row' as const, alignItems: 'stretch' as const, gap: 6 },
+  pileStep: { width: 52, borderRadius: 10, backgroundColor: T.raised, borderWidth: 1, borderColor: T.line, alignItems: 'center' as const, justifyContent: 'center' as const },
+  pileStepText: { fontFamily: T.fontMedium, color: T.accent, fontSize: 17, lineHeight: 21 },
+  pileCount: { flex: 1, minWidth: 0, borderRadius: 10, backgroundColor: T.raised, borderWidth: 1, borderColor: T.line, alignItems: 'center' as const, justifyContent: 'center' as const, paddingHorizontal: 4 },
+  pileN: { fontFamily: T.fontMedium, color: T.text, fontSize: 14, lineHeight: 17 },
+  pileWhat: { fontFamily: T.fontMedium, color: T.muted, fontSize: 10, lineHeight: 13 },
+  pileGo: { width: 78, borderRadius: 10, backgroundColor: T.accent, alignItems: 'center' as const, justifyContent: 'center' as const, paddingHorizontal: 4 },
+  pileGoText: { fontFamily: T.fontMedium, color: T.onAccent, fontSize: 12.5, lineHeight: 15, textAlign: 'center' as const },
   over: { position: 'absolute' as const, left: 0, right: 0, bottom: 0, zIndex: Z.eventLine },
   strip: { minHeight: 44, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, paddingHorizontal: 12, paddingVertical: 5, backgroundColor: T.panel, borderTopWidth: 1, borderTopColor: T.line },
   stripTitle: { fontFamily: T.fontMedium, color: T.text, fontSize: 13.5, lineHeight: 17 },

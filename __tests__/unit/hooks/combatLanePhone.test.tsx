@@ -5,6 +5,7 @@
  */
 import { act, renderHook } from '@testing-library/react-native';
 
+import { COMBAT_TIMES } from '@/components/table/combatTimes';
 import { attackPlaces, laneGroups, laneHeight } from '@/components/table/laneModel';
 import { useCombatPick } from '@/components/table/useCombatPick';
 import type { RulesControls } from '@/hooks/useRulesEngine';
@@ -79,7 +80,7 @@ it('several to attack: taps lift, a tap on a place sends them together; one come
   expect(places.map((x) => [x.key, x.count, x.total, x.more])).toEqual([[first, 0, 0, 1], [second, 2, 6, 1]]);
 
   // A tap on the creature in the lane (or on its faint place in the row): home.
-  p.do((x) => x.home(id(t, 'Oak')));
+  p.do((x) => { x.laneTap(id(t, 'Oak'), second); });
   expect(p.at()).toEqual({ Elm: second });
   p.do((x) => x.allHere(first));
   expect(p.at()).toEqual({ Elm: second, Oak: first, Ash: first });
@@ -93,58 +94,103 @@ it('several to attack: taps lift, a tap on a place sends them together; one come
   expect(groups.map((g) => [g.key, g.fights.length, g.total])).toEqual([[first, 2, 4], [second, 1, 4]]);
 });
 
-it('a pile: one more with each tap, the count sets it, and identical tokens stand as one card in the lane', () => {
+it('a pile: a drag sends one, the bottom bar says how many; another player gets a pile of their own, and they join', () => {
+  const t = attacking(3, 7);
+  const p = phone(t);
+  const [first, second] = p.pick().ask!.targets.map((x) => x.key);
+  const g = goblins(t);
+  const at = (key: string) => [...p.pick().pairs.values()].filter((x) => x[0] === key).length;
+  let moved: readonly string[] | null = null;
+  p.do((x) => { moved = x.dropAt(g[0], null, [first]); });
+  expect(moved).toHaveLength(1);
+  // (The card drawn at home is still that one: another of them went.)
+  expect(p.pick().pairs.has(g[0])).toBe(false);
+  expect(p.pick().there).toMatchObject({ at: first, n: 1, of: 7, most: 7 });
+  p.do((x) => x.setThere(3));
+  expect([at(first), p.pick().there!.n]).toEqual([3, 3]);
+  // At a second player: a pile there with its own count, and the first keeps its three.
+  p.do((x) => { x.dropAt(g[0], null, [second]); });
+  expect(p.pick().there).toMatchObject({ at: second, n: 1, of: 7, most: 4 });
+  p.do((x) => x.setThere(99));
+  expect([at(first), at(second)]).toEqual([3, 4]);
+  // Carried onto the other: one pile.
+  const there = [...p.pick().pairs].find(([, x]) => x[0] === second)![0];
+  p.do((x) => { x.dropAt(there, second, [first]); });
+  expect([at(first), at(second)]).toEqual([7, 0]);
+  expect(p.pick().there).toMatchObject({ at: first, n: 7, most: 7 });
+  // The same card stays the pile's card while its count goes down; at none it is gone, and so is the control.
+  const key = p.pick().there!.iid;
+  p.do((x) => x.setThere(2));
+  expect(p.pick().pairs.has(key)).toBe(true);
+  p.do((x) => x.setThere(0));
+  expect(p.pick().there).toBeNull();
+  expect(p.pick().pairs.size).toBe(0);
+});
+
+it('a pile by taps: a tap lifts one, a tap on a player sends it, a tap on the pile there opens its count', () => {
   const t = attacking(2, 4);
   const p = phone(t);
   const [first] = p.pick().ask!.targets.map((x) => x.key);
   const g = goblins(t);
   p.tap(g[0]);
-  p.tap(g[0]);
-  expect(p.pick().lifted.length).toBe(2);
-  expect(p.pick().pile).toEqual({ iid: g[0], n: 2, of: 4 });
-  // "All", then one fewer.
-  p.do((x) => x.setPileCount(4));
-  p.do((x) => x.setPileCount(3));
-  expect(p.pick().lifted.length).toBe(3);
-  p.do((x) => x.target(first));
-  expect(p.pick().pairs.size).toBe(3);
-  const damage = combatDamageOf({ table: p.view(), overlay: (p.view().rules as unknown as RulesSnapshot).overlay }, t.catalog.behaviourOf);
-  const place = attackPlaces(p.view(), p.pick().ask!, p.pick().pairs, damage)[0];
-  expect(place.cards.length).toBe(1);
-  expect(place.cards[0].iids.length).toBe(3);
-  expect(place.total).toBe(3);
-  // The last one at home lifts; with all of it lifted the next tap puts it down; then a tap brings one home.
-  p.tap(g[0]);
   expect(p.pick().lifted.length).toBe(1);
   p.tap(g[0]);
   expect(p.pick().lifted.length).toBe(0);
-  p.do((x) => x.target(first));
   p.tap(g[0]);
-  expect(p.pick().pairs.size).toBe(3);
+  p.do((x) => x.target(first));
+  expect(p.pick().there).toMatchObject({ at: first, n: 1, of: 4 });
+  p.do((x) => x.closeThere());
+  expect(p.pick().there).toBeNull();
+  const sent = [...p.pick().pairs.keys()][0];
+  p.do((x) => { x.laneTap(sent, first); });
+  expect(p.pick().there).toMatchObject({ at: first, n: 1 });
+  // Any other card touched puts the bar back.
+  p.tap(id(t, 'Oak'));
+  expect(p.pick().there).toBeNull();
+  p.do((x) => x.allHere(first));
+  expect(p.pick().pairs.size).toBe(7);
+  const damage = combatDamageOf({ table: p.view(), overlay: (p.view().rules as unknown as RulesSnapshot).overlay }, t.catalog.behaviourOf);
+  const place = attackPlaces(p.view(), p.pick().ask!, p.pick().pairs, damage)[0];
+  expect(place.cards.map((c) => c.iids.length).sort()).toEqual([1, 1, 1, 4]);
 });
 
-it('a line drawn from a creature to a place sends it there, with what was lifted; drawn again elsewhere it moves', () => {
+it('a creature carried to a player is sent there; to another it moves; to your own side it comes home', () => {
   const t = attacking(2);
   const p = phone(t);
   const [first, second] = p.pick().ask!.targets.map((x) => x.key);
-  p.tap(id(t, 'Oak'));
-  let took = false;
-  p.do((x) => { took = x.aimAt(id(t, 'Elm'), { place: second }); });
-  expect(took).toBe(true);
-  expect(p.at()).toEqual({ Oak: second, Elm: second });
-  p.do((x) => { x.aimAt(id(t, 'Elm'), { place: first }); });
-  expect(p.at()).toEqual({ Oak: second, Elm: first });
-  // Onto nothing that can be attacked: nothing happens.
-  p.do((x) => { took = x.aimAt(id(t, 'Ash'), { card: 'nobody' }); });
-  expect(took).toBe(false);
-  expect(p.pick().pairs.size).toBe(2);
+  const elm = id(t, 'Elm');
+  p.do((x) => { x.dropAt(elm, null, [second]); });
+  expect(p.at()).toEqual({ Elm: second });
+  p.do((x) => { x.dropAt(elm, second, [first]); });
+  expect(p.at()).toEqual({ Elm: first });
+  let moved: readonly string[] | null = null;
+  p.do((x) => { moved = x.dropAt(elm, first, null); });
+  expect(moved).toEqual([elm]);
+  expect(p.pick().pairs.size).toBe(0);
+  // A creature that is not asked about goes nowhere.
+  p.do((x) => { moved = x.dropAt(t.find(1, 'Yew')[0], null, [first]); });
+  expect(moved).toBeNull();
 });
 
-it('one to attack: a tap sends, nothing to lift', () => {
+it('to a player it may not attack: a word there for a moment, and it stays home', () => {
+  jest.useFakeTimers();
+  try {
+    const t = attacking(2);
+    const p = phone(t);
+    p.do((x) => { x.dropAt(id(t, 'Oak'), null, ['p9']); });
+    expect(p.pick().refused).toEqual({ at: 'p9', text: "Can't go there" });
+    expect(p.pick().pairs.size).toBe(0);
+    act(() => { jest.advanceTimersByTime(COMBAT_TIMES.refusal + 10); });
+    expect(p.pick().refused).toBeNull();
+  } finally { jest.useRealTimers(); }
+});
+
+it('one to attack: the same gestures, a tap lifts and a tap on them sends', () => {
   const t = attacking(1);
   const p = phone(t);
   p.tap(id(t, 'Oak'));
-  expect(p.pick().lifted.length).toBe(0);
+  expect(p.pick().lifted.length).toBe(1);
+  p.do((x) => x.target(p.pick().ask!.targets[0].key));
   expect(p.pick().pairs.size).toBe(1);
 });
 

@@ -7,8 +7,9 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
 jest.mock('@expo/vector-icons', () => ({ Feather: () => null, Ionicons: () => null }));
 const mockTaps: Record<string, (iid: string) => void> = {};
 const mockDrags: Record<string, boolean> = {};
+const mockDrag: { onDrop?: (d: unknown) => void; carry?: unknown } = {};
 jest.mock('@/components/table/DragLayer', () => ({
-  DragProvider: ({ children }: { children: unknown }) => children,
+  DragProvider: ({ children, onDrop, carry }: { children: unknown; onDrop: (d: unknown) => void; carry?: unknown }) => { mockDrag.onDrop = onDrop; mockDrag.carry = carry; return children; },
   DraggableCard: ({ children, iid, onTap, draggable }: { children: unknown; iid: string; onTap: (iid: string) => void; draggable?: boolean }) => { mockTaps[iid] = onTap; mockDrags[iid] = draggable !== false; return children; },
   useDrag: () => ({ registerZone: () => {}, measureZone: () => {} }),
 }));
@@ -22,6 +23,7 @@ const mockDrawn = { cards: 0 };
 jest.mock('@/components/table/combatLook', () => { const real = jest.requireActual('@/components/table/combatLook'); return { ...real, useHit: (id: string) => { mockDrawn.cards++; return real.useHit(id); } }; });
 
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import { TableBoard, type BoardGame } from '@/components/table/GoldfishTable';
 import { AliasedTable } from '@/game/alias';
@@ -105,9 +107,24 @@ it('your turn: a place per opponent; lift two, send them at one; one comes home;
   expect(screen.getByTestId(`lane-card-${mine[1]}`)).toBeTruthy();
   expect(screen.getByTestId('pick-buttons')).toHaveTextContent(/Attack with 2/);
   // Home again, by a tap on it in the lane.
-  fireEvent.press(screen.getByTestId(`lane-card-${mine[0]}`));
+  p.tap(`lane:${mine[0]}`);
   expect(screen.queryByTestId(`lane-card-${mine[0]}`)).toBeNull();
   expect(screen.getByTestId('pick-buttons')).toHaveTextContent(/Attack with 1/);
+  // Carried: the creature itself, dropped on the first player's part of the lane, stands there; carried home it is home.
+  expect(mockDrag.carry).toBeTruthy();
+  // (The test window is 750 wide: the first player's part is its left half.)
+  const rect = { x: 0, y: 50, width: 750, height: 640 };
+  const drop = (iid: string, x: number, y: number) => { mockDrawn.cards = 0; act(() => mockDrag.onDrop!({ iid, zone: 'battlefield', x, y: y + 50, rect, aim: true, carried: { x, y: y + 50, width: 57, height: 80 } })); return mockDrawn.cards; };
+  log.drop = drop(mine[2], 60, 120);
+  expect(screen.getByTestId('pick-buttons')).toHaveTextContent(/Attack with 2/);
+  const left = (iid: string) => StyleSheet.flatten(screen.getByTestId(`stage-card-${iid}`).props.style).left;
+  expect(left(mine[2])).toBeLessThan(375);
+  expect(left(mine[1])).toBeGreaterThan(375);
+  log.move = drop(`lane:${mine[2]}`, 600, 120);
+  expect(left(mine[2])).toBeGreaterThan(375);
+  log.home = drop(`lane:${mine[2]}`, 600, 600);
+  expect(screen.queryByTestId(`lane-card-${mine[2]}`)).toBeNull();
+  for (const k of ['drop', 'move', 'home']) expect([k, log[k] <= 2]).toEqual([k, true]);
   // Everything else at the other one.
   mockDrawn.cards = 0;
   fireEvent.press(screen.getByTestId('lane-all-p1'));

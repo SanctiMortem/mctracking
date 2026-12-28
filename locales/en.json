@@ -4048,7 +4048,13 @@
       "passToBlock": "Pass to choose your blocks",
       "yoursBlock": "{{n}} of yours block",
       "getsThrough": "{{n}} gets through",
-      "waits": "Waiting for {{name}}"
+      "waits": "Waiting for {{name}}",
+      "cant": "Can't go there",
+      "pileOf": "{{n}} of {{of}}",
+      "pileAt": "{{name}} at {{who}}",
+      "pileBlocks": "{{name}} blocks {{who}}",
+      "pileAll": "All",
+      "pileDone": "Back to the buttons"
     }
   },
   "aiKeys": {

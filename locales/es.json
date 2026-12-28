@@ -4048,7 +4048,13 @@
       "passToBlock": "Pasa para elegir tus bloqueos",
       "yoursBlock": "Bloqueas con {{n}}",
       "getsThrough": "Pasan {{n}}",
-      "waits": "Esperando a {{name}}"
+      "waits": "Esperando a {{name}}",
+      "cant": "No puede ir ahí",
+      "pileOf": "{{n}} de {{of}}",
+      "pileAt": "{{name}} a {{who}}",
+      "pileBlocks": "{{name}} bloquea a {{who}}",
+      "pileAll": "Todas",
+      "pileDone": "Volver a los botones"
     }
   },
   "aiKeys": {
