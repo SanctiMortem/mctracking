@@ -68,7 +68,7 @@ import { DamageAskBar, DamageAskButtons } from './DamageAskBar';
 import { useDamageAsk } from './useDamageAsk';
 import { CombatStage, LANE_ID, LightCard, type StageHandle } from './CombatStage';
 import { pileAmong } from './combatPick';
-import { laneWords } from './laneWords';
+import { laneNote, laneWords } from './laneWords';
 import { useHoming } from './stageClock';
 import { leastLine } from './stageLayout';
 import { keyCard, stageModel, stageOpen } from './stageModel';
@@ -116,6 +116,7 @@ import { seenByName } from './promptContext';
 import { type Camera, TableViewport, useCamera } from './TableCamera';
 import { SplitPanes } from './SplitPanes';
 import { boardLocked } from './boardLock';
+import { COMBAT_TIMES } from './combatTimes';
 import { type Axis, autoShare, clampLine, momentOf, ROOM_MINE } from './splitLayout';
 import { type Size, type Turn, turnOf, turnView, useTableHeights, type Views } from './turned';
 import { useShownOpponent, useSplitLine } from './useSplitLine';
@@ -649,7 +650,8 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const has = useCallback((iid: string, key: string) => kwFor(iid).some((k) => k.key === key), [kwFor]);
   const stage = useMemo(() => (laneOpen && rules && laneDamage ? stageModel(state, rules.snap, {
     pick: { ask: pick.ask, active: pick.active, pairs: pick.pairs, sent: pick.sent, follows: pick.follows }, damage: laneDamage,
-    through: laneThrough || dmgPast ? (iid) => dmgPast?.get(iid) ?? laneThrough?.[iid] ?? null : undefined, ptFor, tramples: (iid) => has(iid, 'trample'),
+    // (While a division is asked for there is no forecast: an attacker nobody blocks still deals all of its damage.)
+    through: laneThrough || dmgPast ? (iid) => dmgPast?.get(iid) ?? laneThrough?.[iid] ?? (dmgPast && fighting?.attackers.some((a) => a.iid === iid && !a.blocked && !a.blockedBy.length) ? laneDamage(iid) : null) : undefined, ptFor, tramples: (iid) => has(iid, 'trample'),
   }) : null), [laneOpen, state, rules?.snap, pick.ask, pick.active, pick.pairs, laneDamage, laneThrough, dmgPast, ptFor, has]); // eslint-disable-line react-hooks/exhaustive-deps
   const laneSums = useMemo(() => (stage?.totals ?? []).map((t) => ({ name: t.name, total: t.total ?? 0 })), [stage]);
   /** The strip's words while there is nothing to pick; a spell on the stack or a question of its own has the event line. */
@@ -660,8 +662,8 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
     if (blockPicking) for (const f of stage?.fights.values() ?? []) if (f.blockers.reduce((n, b) => n + b.iids.length, 0) === 1 && has(f.attacker.iids[0], 'menace')) m.set(f.attacker.iids[0], 2);
     return m;
   }, [blockPicking, stage, has]);
-  // (Too little above it for the lane, the names and a row of pictures: the line goes down with the motion, just enough.)
-  const laneLine = Math.max(lineAt, Math.min(leastLine(handW, boardsH, stage?.input.two ? 2 : 1), Math.max(lineAt, boardsH - ROOM_MINE)));
+  // (Too little above it for the lane and the names: the line goes down with the opening, just enough, and stays there.)
+  const laneLine = Math.max(lineAt, Math.min(leastLine(handW, boardsH), Math.max(lineAt, boardsH - ROOM_MINE)));
   splitRef.current = laneOpen ? laneLine : lineAt;
   // A card in the lane: choosing attackers it comes home; choosing blockers it is the attacker to block (or the blocker to take off); else it is read.
   const onLaneCard = useCallback((key: string) => {
@@ -704,8 +706,24 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   aimRef.current = aimDrop;
   // In the lane, so away from its row: your creatures sent, attacking, or in front of an attacker.
   const away = useMemo(() => (stage ? new Set([...stage.cards.values()].filter((c) => c.role !== 'picture').flatMap((c) => c.iids)) : undefined), [stage]);
-  // The creatures a line may be drawn from: those the open attack or block question is about, with the lane on screen.
-  const aimable = useMemo(() => (laneOpen && pick.active && pick.ask ? new Set(pick.ask.among) : null), [laneOpen, pick.active, pick.ask]);
+  // A drag from any creature of yours is answered while the lane is open: sent, a line, or why not now. (The same set from
+  // the opening to the close: a step of the combat draws no card for it.)
+  const creaturesMine = useMemo(() => (laneOpen ? state.players[SEAT].zones.battlefield.filter((x) => !!creatureNow(state, x, ptEngine)).join(' ') : ''), [laneOpen, state, rules?.snap]); // eslint-disable-line react-hooks/exhaustive-deps
+  const aimable = useMemo(() => (creaturesMine ? new Set(creaturesMine.split(' ')) : null), [creaturesMine]);
+  const [note, setNote] = useState<{ why: string; next: string } | null>(null);
+  const laneMoment = laneOpen ? `${stage?.step}:${stage?.choosing}:${stage?.picking}` : '';
+  useEffect(() => {
+    if (!note) return;
+    const t = setTimeout(() => setNote(null), COMBAT_TIMES.notYet);
+    return () => clearTimeout(t);
+  }, [note]);
+  useEffect(() => { setNote(null); }, [laneMoment]);
+  const notNow = useCallback((id: string) => {
+    const p = pickRef.current, m = stageNow.current, iid = id.startsWith(LANE_ID) ? keyCard(id.slice(LANE_ID.length)) : id;
+    if (p.active && p.ask) return !id.startsWith(LANE_ID) && p.cant(iid);
+    if (m) setNote(laneNote(stateRef.current, m));
+    return true;
+  }, []);
   // (Lifted by a tap: a step forward and a thin gold edge. The rest of your half stays as it always is.)
   const laneForward = useMemo(() => (laneOpen && pick.active ? new Set((pick.blocker ? [pick.blocker] : pick.lifted).flatMap((x) => pileAmong(stateRef.current, pick.ask!, x))) : null), [laneOpen, pick.active, pick.ask, pick.blocker, pick.lifted]);
   const homeRef = useRef<(iid: string) => Box | null>(() => null);
@@ -716,10 +734,11 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const laneMates = useCallback((key: string) => stageNow.current?.cards.get(key)?.iids ?? [key], []);
   // Choosing attackers, a drag carries the card itself (DragLayer Carry): from where it lies now, drawn as the lane draws it.
   // Choosing blocks it stays, and a line goes from its middle to the finger.
-  const carrying = laneOpen && pick.active ? pick.ask?.kind ?? null : null;
+  const carrying = laneOpen ? (pick.active && pick.ask?.kind) || 'none' : null;
   const carryRef = useRef({ ptFor, kwFor, dropping: (_iid: string): number => 1 });
   carryRef.current = { ptFor, kwFor, dropping: (iid) => { const a = pickRef.current.ask; return a ? pileAmong(stateRef.current, a, iid).filter((x) => !pickRef.current.pairs.has(x)).length : 1; } };
   const carry = useMemo<Carry | null>(() => (carrying ? {
+    not: notNow,
     line: carrying === 'block',
     boxOf: (id, r) => {
       const lane = id.startsWith(LANE_ID), b = lane ? stageRef.current?.boxOf(id.slice(LANE_ID.length)) : homeRef.current(id);
@@ -730,14 +749,14 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
       const lane = id.startsWith(LANE_ID), iid = lane ? id.slice(LANE_ID.length) : id, st = stateRef.current, card = st.cards[iid];
       return card ? <LightCard card={card} def={shownDef(st, card)} pt={carryRef.current.ptFor(iid)} kws={carryRef.current.kwFor(iid).slice(0, 3)} width={width} count={lane ? [...(stageNow.current?.cards.values() ?? [])].find((c) => c.role !== 'picture' && c.iids.includes(iid))?.iids.length ?? 1 : 1} /> : null;
     },
-  } : null), [carrying]);
+  } : null), [carrying, notNow]);
   const onDragBegin = useCallback(() => { setWhole(false); }, []);
   const onTableTouch = useCallback(() => stageRef.current?.finish(), []);
   const laneCanOpen = laneOn.current && tableH > 0;
   const lane = useMemo(() => (laneCanOpen ? {
     open: !!stage, veiled: !!stage && !whole, line: laneLine,
-    node: <CombatStage state={state} model={stage} width={handW} height={boardsH} line={stage ? laneLine : lineAt} ptFor={ptFor} kwFor={kwFor} homeOf={homeOf} handle={stageRef} selected={pick.there?.iid ?? null} refused={pick.refused} onTarget={onLaneTarget} onAll={onLaneAll} onCard={onLaneCard} onRead={focusCard} onWhole={toggleWhole} whole={whole && !!stage} dividing={dividing} onPart={onLanePart} needs={needs} />,
-  } : null), [laneCanOpen, stage, whole, laneLine, lineAt, handW, boardsH, state, ptFor, kwFor, homeOf, pick.there?.iid, pick.refused?.text, pick.refused?.at, onLaneTarget, onLaneAll, onLaneCard, focusCard, dividing, onLanePart, needs]);
+    node: <CombatStage state={state} model={stage} width={handW} height={boardsH} line={stage ? laneLine : lineAt} ptFor={ptFor} kwFor={kwFor} homeOf={homeOf} handle={stageRef} selected={pick.there?.iid ?? null} refused={pick.refused?.at === 'note' ? null : pick.refused} note={pick.refused?.at === 'note' ? { why: pick.refused.text } : note} onTarget={onLaneTarget} onAll={onLaneAll} onCard={onLaneCard} onRead={focusCard} onWhole={toggleWhole} whole={whole && !!stage} dividing={dividing} onPart={onLanePart} needs={needs} />,
+  } : null), [laneCanOpen, stage, whole, laneLine, lineAt, handW, boardsH, state, ptFor, kwFor, homeOf, pick.there?.iid, pick.refused?.text, pick.refused?.at, note, onLaneTarget, onLaneAll, onLaneCard, focusCard, dividing, onLanePart, needs]);
   const sick = useMemo(() => (rules ? creatureTurnMarks(state, rules.catalog.behaviourOf) : undefined), [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
   // Keywords as small icons on each permanent (engine on), temporary ones included; tapping lists them.
   // …and what it remembers or has on it for a while: a chosen type, a Class level, goaded, a regeneration shield, "can't block".

@@ -70,7 +70,7 @@ export interface Drop {
  * In a combat a drag from one of your creatures is an aim. Choosing blocks it draws a line, the card stays; choosing
  * attackers the card itself goes under the finger, a little larger, from where it lies (`boxOf`, window coordinates).
  */
-export interface Carry { /** A line is drawn, from the middle of the card, which is edged meanwhile. */ line?: boolean; boxOf: (iid: string, table: Rect) => Rect | null; draw: (iid: string, width: number) => ReactNode; /** Nothing is left where it was taken (not one of a pile). */ whole: (iid: string) => boolean }
+export interface Carry { /** Not now (another step of the combat, or a creature that can't): it is answered, and nothing moves. */ not?: (iid: string) => boolean; /** A line is drawn, from the middle of the card, which is edged meanwhile. */ line?: boolean; boxOf: (iid: string, table: Rect) => Rect | null; draw: (iid: string, width: number) => ReactNode; /** Nothing is left where it was taken (not one of a pile). */ whole: (iid: string) => boolean }
 
 interface DragContextValue {
   dragX: SharedValue<number>;
@@ -137,6 +137,7 @@ export function DragProvider({ children, lookup, onDrop, carry, onBegin }: Provi
   lookupRef.current = lookup;
   const onDropRef = useRef(onDrop);
   onDropRef.current = onDrop;
+  const stopped = useRef(false);
   const carryRef = useRef(carry);
   carryRef.current = carry;
   const onBeginRef = useRef(onBegin);
@@ -181,6 +182,13 @@ export function DragProvider({ children, lookup, onDrop, carry, onBegin }: Provi
       measureAll();
       aiming.current = !!aim;
       onBeginRef.current?.();
+      if (aim && carryRef.current?.not?.(iid)) {
+        draggingId.value = '';
+        carrying.value = false;
+        stopped.current = true;
+        return;
+      }
+      stopped.current = false;
       const c = aim ? carryRef.current : null, table = rects.current.get('battlefield'), box = table ? c?.boxOf(iid, table) : null;
       carrying.value = !!box && !c!.line;
       if (box && c!.line) setGhost({ iid, width, aim: { x: box.x + box.width / 2, y: box.y + box.height / 2 }, of: box });
@@ -189,7 +197,7 @@ export function DragProvider({ children, lookup, onDrop, carry, onBegin }: Provi
         setGhost({ iid, width: box.width * CARRY_SCALE, aim, carry: { dx: aim.x - box.x + (box.width * (CARRY_SCALE - 1)) / 2, dy: aim.y - box.y + CARRY_LIFT } });
       } else setGhost({ iid, width, ...(aim ? { aim } : {}) });
     },
-    [measureAll, carrying, lifted],
+    [measureAll, carrying, lifted, draggingId],
   );
 
   const cancel = useCallback(() => {
@@ -202,6 +210,7 @@ export function DragProvider({ children, lookup, onDrop, carry, onBegin }: Provi
     (iid: string, x: number, y: number) => {
       draggingId.value = '';
       lifted.value = '';
+      if (stopped.current) { stopped.current = false; return; }
       const g = ghostRef.current;
       setGhost(null);
       let zone: DropZone | null = null;

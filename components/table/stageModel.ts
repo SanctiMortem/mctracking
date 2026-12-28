@@ -8,6 +8,7 @@ import { tokenGroups } from '@/game/tokenGroups';
 import type { RulesSnapshot } from '@/rules/engine/live';
 
 import { askKind } from './askWords';
+import { DAMAGE } from './damageAsk';
 import { attackPlaces, laneGroups, type LaneFight, type LaneGroup } from './laneModel';
 import { glanceOf } from './OpponentGlance';
 import type { StageFight, StageInput, StagePart } from './stageLayout';
@@ -132,8 +133,10 @@ export function stageModel(state: TableState, snap: RulesSnapshot, look: StageLo
     return { seat, pictures, groups: byPart.get(seat) ?? [] };
   });
 
-  const at = state.step === 'combat_damage' || state.step === 'end_of_combat' ? 2 : state.step === 'declare_blockers' || asked?.kind === 'block' ? 1 : 0;
-  const choosing = asked && asked.seat !== SEAT && (asked.kind !== 'other' || at < 2) ? asked.seat : null;
+  // (The engine asks how damage is divided before the step has turned: on the track that is the damage already.)
+  const dividing = DAMAGE.has(snap.pending?.ask?.key ?? '');
+  const at = dividing || state.step === 'combat_damage' || state.step === 'end_of_combat' ? 2 : state.step === 'declare_blockers' || asked?.kind === 'block' ? 1 : 0;
+  const choosing = asked && asked.seat !== SEAT && (asked.kind !== 'other' || at < 2 || dividing) ? asked.seat : null;
   const blocked = !!combat && at >= 1 && asked?.kind !== 'block' && !(asked && at === 1);
   // (One row until there are blocks to stand in the other; the player attacked has both at once, to block in.)
   const two = kind === 'defend' || blocked;

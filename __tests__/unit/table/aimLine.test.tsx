@@ -128,3 +128,22 @@ it('choosing blocks the card stays: a line from its middle to the finger, the ca
   expect(drops[0]).toMatchObject({ aim: true, x: 200, y: 300 });
   expect(drops[0].carried).toBeUndefined();
 });
+
+it('at the wrong step a drag is answered, and nothing is drawn, moved or dropped', () => {
+  mockGestures.length = 0;
+  const drops: Drop[] = [];
+  const not = jest.fn(() => true);
+  render(
+    <DragProvider lookup={() => ({ def: undefined, card: undefined })} onDrop={(d) => drops.push(d)} carry={{ not, boxOf: () => null, draw: () => null, whole: () => true }}>
+      <Probe />
+      <DraggableCard iid="waiting" width={60} draggable={false} aim><Text>waiting</Text></DraggableCard>
+    </DragProvider>,
+  );
+  const [waiting] = mockGestures.filter((g) => g.kind === 'Pan');
+  dragTo(waiting, 200, 300, () => {
+    expect(not).toHaveBeenCalledWith('waiting');
+    expect(screen.queryByTestId('aim-thread')).toBeNull();
+    expect(drag.draggingId.value).toBe('');
+  });
+  expect(drops).toEqual([]);
+});

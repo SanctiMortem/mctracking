@@ -136,6 +136,8 @@ it('attacked: the lane shows what comes at you, a block picked stands in front o
   log.off = line(`lane:${mine[1]}`, 300, 600);
   expect(screen.queryByTestId(`lane-card-${mine[1]}`)).toBeNull();
   line(`lane:${mine[0]}`, 300, 600);
+  // Your own step: a drag from a creature that can block is not refused (its line is drawn); from one that can't, said why.
+  expect((mockDrag.carry as { not: (i: string) => boolean }).not(mine[0])).toBe(false);
   // No blocks; the combat is played out and the lane goes with it.
   p.send(ME, { kind: 'answer', seat: ME, answer: [] } as RulesAction);
   for (let i = 0; i < 40 && snap().overlay.combat; i++) {

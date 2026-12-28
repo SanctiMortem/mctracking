@@ -22,6 +22,7 @@ export function laneWords(state: TableState, snap: RulesSnapshot, m: StageModel)
   if (!fights.length) return { title: tw('stage.choosesAttackers', { name: who || nameOf(state, m.attacker ?? 0) }), does: tw('stage.youNext') };
   // Somebody else's blocks are being chosen (yours, if you had any to choose, are in).
   if (who && m.step === 1) return { title: tw('stage.choosesBlocks', { name: who }), does: tw('stage.showsHere') };
+  if (who && m.step === 2) return { title: tw('stage.divides', { name: who }), does: tw('stage.dividesNext') };
   const through = m.totals.map((t) => ({ t, n: fights.filter((f) => m.input.parts.some((p) => p.groups.some((g) => g.key === t.key && g.fights.some((x) => x.key === f.attacker.key)))).reduce((n, f) => n + (f.through ?? 0), 0) }));
   if (m.kind === 'attack') {
     if (!m.blocked) return { title: tw('stage.declared'), does: join(yours ? tw('stage.respond') : '', then) };
@@ -32,6 +33,15 @@ export function laneWords(state: TableState, snap: RulesSnapshot, m: StageModel)
   const mine = fights.reduce((n, f) => n + f.blockers.reduce((k, b) => k + b.iids.length, 0), 0), gets = fights.reduce((n, f) => n + (f.through ?? 0), 0);
   if (m.step === 0) return { title: tw('stage.declared'), does: join(yours ? tw('stage.passToBlock') : '', then) };
   return { title: tw('stage.blocksIn'), does: join(mine ? tw('stage.yoursBlock', { n: mine }) : '', gets ? tw('stage.getsThrough', { n: gets }) : tw('event.nothingThrough'), m.step === 1 ? then : '') };
+}
+
+/** A drag of one of your creatures when it is not the moment for it (answer at the wrong step): why, and what comes first. */
+export function laneNote(state: TableState, m: StageModel): { why: string; next: string } {
+  const who = m.choosing === null ? '' : nameOf(state, m.choosing);
+  if (m.kind === 'watch') return { why: tw('stage.watchNote'), next: '' };
+  if (m.step === 0 && !m.fights.size) return { why: tw('stage.notYet'), next: tw('stage.notYetAttackers', { name: who }) };
+  if (m.kind === 'defend' && m.step === 1 && who) return { why: tw('stage.notNow'), next: tw('stage.notNowBlocks', { name: who }) };
+  return m.blocked || m.step === 2 || (m.kind === 'defend' && m.step === 1) ? { why: tw('stage.blocksNote'), next: tw('stage.blocksNext') } : { why: tw('stage.declaredNote'), next: tw('stage.declaredNext') };
 }
 
 /** Whom the table waits for in a combat, when it is not you: the big button says so instead of a Pass that does nothing. */

@@ -60,10 +60,14 @@ export interface StageLayout {
   note: { x: number; y: number };
 }
 
-/** The least the line needs above it for the lane, the names and one row of pictures. */
-export const leastLine = (width: number, height: number, rows: 1 | 2): number => {
+/**
+ * The least the line needs above it: the lane, the names and one row of pictures; and once blocks stand in the lane, its
+ * two rows and the names (the pictures shrink then). One answer for the whole combat: your half never moves in it.
+ */
+export const leastLine = (width: number, height: number): number => {
   const { f, v } = scales(width, height);
-  return Math.ceil(LANE_ROWS[rows - 1] * f * v + (width >= WIDE ? 62 * f : 60) + 15 + 28 * f * v * CARD_TALL);
+  const top = width >= WIDE ? 62 * f : 60;
+  return Math.ceil(Math.max(LANE_ROWS[0] * f * v + top + 15 + 28 * f * v * CARD_TALL, LANE_ROWS[1] * f * v + top));
 };
 const scales = (width: number, height: number) => ({ f: width >= WIDE ? 1.7 : 1, v: height < SHORT ? 0.84 : 1 });
 

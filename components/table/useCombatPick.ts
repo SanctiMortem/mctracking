@@ -48,6 +48,8 @@ export interface CombatPick {
   there: (LanePile & { n: number; of: number; most: number }) | null;
   setThere: (n: number) => void;
   closeThere: () => void;
+  /** A creature that can't attack (or block) now was dragged: said in the lane. False: it can. */
+  cant: (iid: string) => boolean;
   /** A refusal said at a player or an attacker of the lane, for a moment. */
   refused: { at: string; text: string } | null;
   /**
@@ -78,6 +80,11 @@ export interface CombatPick {
 
 const NOTHING: Pairs = new Map();
 const NONE: readonly string[] = [];
+
+/** A refusal that is said in the middle of the lane: about a creature at home, not about an attacker or a player. */
+const NOTE = 'note';
+/** Why this creature of yours is not one of those asked about, in the engine's words when it has any. */
+const cantWhy = (a: CombatAsk, st: TableState, iid: string): string | null => a.left[iid] ?? (st.cards[iid]?.tapped && st.cards[iid].controller === SEAT && /\bCreature\b/.test(st.defs[st.cards[iid].copyOf ?? st.cards[iid].defId]?.typeLine ?? '') && st.players.some((p) => p.zones.battlefield.includes(iid)) ? tw('sp.tapped', { name: cardName(st, iid) }) : null);
 
 export function useCombatPick(state: TableState, rules: RulesControls | null, /** The lane is on screen (GoldfishTable): with several to attack, a tap lifts and a tap on a place sends. */ lane?: { current: boolean }): CombatPick {
   const snap = rules?.snap ?? null;
@@ -178,10 +185,10 @@ export function useCombatPick(state: TableState, rules: RulesControls | null, /*
     const iid = a.kind === 'block' && !a.among.includes(tapped) ? groupOf(st, tapped).find((x) => a.among.includes(x)) ?? tapped : tapped;
     const mine = a.among.includes(iid);
     // One that can't: say why (a second tap opens the card, as a tap always did).
-    const no = mine ? null : a.left[iid] ?? (st.cards[iid]?.tapped && st.cards[iid].controller === SEAT && /\bCreature\b/.test(st.defs[st.cards[iid].copyOf ?? st.cards[iid].defId]?.typeLine ?? '') && st.players.some((p) => p.zones.battlefield.includes(iid)) ? tw('sp.tapped', { name: cardName(st, iid) }) : null);
+    const no = mine ? null : cantWhy(a, st, iid);
     if (no) {
       if (l.why?.iid === iid) return false;
-      put({ why: { iid, text: no } });
+      put({ why: { iid, text: no, ...(lane?.current ? { at: NOTE } : {}) } });
       return true;
     }
     if (l.why || l.there) put({ why: null, there: null });
@@ -264,7 +271,7 @@ export function useCombatPick(state: TableState, rules: RulesControls | null, /*
   const said = now?.why?.at ? now.why : null;
   useEffect(() => {
     if (!said) return;
-    const t = setTimeout(() => { if (nowRef.current?.why === said) put({ why: null }); }, COMBAT_TIMES.refusal);
+    const t = setTimeout(() => { if (nowRef.current?.why === said) put({ why: null }); }, said.at === NOTE ? COMBAT_TIMES.notYet : COMBAT_TIMES.refusal);
     return () => clearTimeout(t);
   }, [said, put]);
 
@@ -395,6 +402,12 @@ export function useCombatPick(state: TableState, rules: RulesControls | null, /*
       put({ pairs: next.pairs, there: next.pile, why: null });
     },
     closeThere: () => put({ there: null }),
+    cant: (iid) => {
+      const a = askRef.current, st = stateRef.current;
+      if (!a || pileAmong(st, a, iid).length || groupOf(st, iid).some((x) => a.among.includes(x))) return false;
+      put({ why: { iid, text: cantWhy(a, st, iid) ?? tw(a.kind === 'attack' ? 'stage.cantAttack' : 'stage.cantBlock'), at: NOTE } });
+      return true;
+    },
     refused: active && now?.why?.at ? { at: now.why.at, text: now.why.text } : null,
     setPileCount: (k) => {
       if (!ask || !now?.pile) return;

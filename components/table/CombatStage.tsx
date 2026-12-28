@@ -63,6 +63,8 @@ export interface StageProps {
   handle?: MutableRefObject<StageHandle | null>;
   /** The pile whose count is set now. */
   selected?: string | null;
+  /** The answer to a gesture at the wrong step, in the middle of the lane for a moment. */
+  note?: { why: string; next?: string } | null;
   /** A refusal, said for a moment under this player or attacker. */
   refused?: { at: string; text: string } | null;
   onTarget?: (key: string) => void;
@@ -191,7 +193,7 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
       const from = drop ? poseOf(drop.box) : c.role === 'picture' && crowd ? { opacity: 0 } : poseOf(p.homeOf(c.iids[0]));
       const kws = p.kwFor?.(id);
       things.push(
-        <Standing key={`c:${key}:${drop?.n ?? 0}`} iid={key} role={c.role} aim={c.mine && c.role !== 'picture' && m.picking !== null} x={spot.x} y={spot.y} scale={spot.w / base} z={spot.z} base={base} from={from} card={card} def={shownDef(state, card)} pt={p.ptFor?.(id) ?? null}
+        <Standing key={`c:${key}:${drop?.n ?? 0}`} iid={key} role={c.role} aim={c.mine && c.role !== 'picture'} x={spot.x} y={spot.y} scale={spot.w / base} z={spot.z} base={base} from={from} card={card} def={shownDef(state, card)} pt={p.ptFor?.(id) ?? null}
           kws={kws?.length ? kws.slice(0, 3) : undefined} count={c.iids.length} tapped={c.role === 'picture' && !!card.tapped} ring={(!!p.selected && c.role !== 'picture' && c.iids.includes(p.selected)) || (c.role === 'picture' && m.picking === 'attack' && m.totals.some((t) => t.planeswalker === key))}
           touch={!p.whole} onTap={p.onCard} onRead={p.onRead} name={cardName(state, id)} />,
       );
@@ -257,7 +259,12 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
       const x = c ? c.x : i >= 0 ? geo.dx[i] + geo.dw[i] / 2 : null;
       if (x !== null) things.push(label('refused', x, c ? c.word : geo.far + 32, <Text style={styles.word} numberOfLines={c ? 1 : 2} accessibilityLiveRegion="assertive" testID="lane-refused">{text}</Text>, { w: c ? 120 : Math.max(90, nameW + 8), z: 24 }));
     }
-    if (m.kind === 'defend' && !m.input.foes?.length && m.choosing !== null) things.push(label('wait', width / 2, l.note.y + 8, <Text style={styles.wait} testID="stage-wait">{tw('stage.choosesAttackers', { name: state.players[m.choosing].name })}</Text>, { w: width - 24 }));
+    if (p.note) things.push(label('note', l.note.x, l.note.y, (
+      <View style={styles.note} accessibilityLiveRegion="polite" testID="lane-note">
+        <Text style={styles.noteText}><Text style={styles.noteWhy}>{p.note.why}</Text>{p.note.next ? `${p.note.next.includes('\n') ? ' ' : '\n'}${p.note.next}` : ''}</Text>
+      </View>
+    ), { w: width - 24, z: 45 }));
+    else if (m.kind === 'defend' && !m.input.foes?.length && m.choosing !== null) things.push(label('wait', width / 2, l.note.y + 8, <Text style={styles.wait} testID="stage-wait">{tw('stage.choosesAttackers', { name: state.players[m.choosing].name })}</Text>, { w: width - 24 }));
     things.push(label('track', l.track.x, l.track.y, <Track step={m.step} who={m.choosing === null ? null : state.players[m.choosing].name} />, { w: width - 16, z: 25 }));
     things.push(
       <Label key="whole" x={12} y={9} w={0} z={26} touch><Pressable onPress={p.onWhole} hitSlop={{ top: 8, bottom: 6, left: 8, right: 12 }} accessibilityRole="button" accessibilityLabel={tw('stage.wholeA11y')} accessibilityState={{ selected: !!p.whole }} testID="whole-table"><Text style={styles.whole}>{tw('stage.whole')}</Text></Pressable></Label>,
@@ -302,7 +309,7 @@ const Label = memo(function Label({ x, y, w, z, touch, children }: { x: number; 
   return <Go to={{ x: x - w / 2, y }} from={{ opacity: 0 }} style={[w ? { width: w, alignItems: 'center' } : null, { zIndex: z }]} pointerEvents={touch ? 'box-none' : 'none'}>{children}</Go>;
 });
 
-interface StandingProps { iid: string; role: 'picture' | 'attacker' | 'blocker'; /** One of yours, while you choose: it can be carried on, or a line drawn from it. */ aim?: boolean; x: number; y: number; scale: number; opacity?: number; z: number; base: number; from: Partial<Pose>; card: CardInstance; def: CardDef | undefined; pt: PtView | null; kws?: KeywordIcon[]; count: number; tapped?: boolean; ring?: boolean; touch: boolean; onTap?: (iid: string) => void; onRead?: (iid: string) => void; name: string }
+interface StandingProps { iid: string; role: 'picture' | 'attacker' | 'blocker'; /** One of yours: it can be carried on, or a line drawn from it, or a drag of it is answered. */ aim?: boolean; x: number; y: number; scale: number; opacity?: number; z: number; base: number; from: Partial<Pose>; card: CardInstance; def: CardDef | undefined; pt: PtView | null; kws?: KeywordIcon[]; count: number; tapped?: boolean; ring?: boolean; touch: boolean; onTap?: (iid: string) => void; onRead?: (iid: string) => void; name: string }
 
 /** One creature on the stage. Where it came from matters once, so it is not a reason to draw it again. */
 const Standing = memo(function Standing({ iid, role, aim, x, y, scale, opacity = 1, z, base, from, card, def, pt, kws, count, tapped, ring, touch, onTap, onRead, name }: StandingProps) {
@@ -390,6 +397,9 @@ const createStyles = tableStyles((T) => ({
   throughN: { fontFamily: T.fontNumber, color: T.text, fontSize: 17, lineHeight: 19 },
   place: { borderWidth: 1, borderStyle: 'dashed' as const, borderColor: T.line, borderRadius: 3, alignItems: 'center' as const, justifyContent: 'center' as const },
   placeN: { fontFamily: T.fontNumber, color: T.muted, fontSize: 17 },
+  note: { backgroundColor: T.raised, borderWidth: 1, borderColor: T.accent, borderRadius: 10, paddingVertical: 8, paddingHorizontal: 14 },
+  noteText: { color: T.text, fontSize: 12, lineHeight: 16, textAlign: 'center' as const },
+  noteWhy: { fontFamily: T.fontMedium },
   word: { fontFamily: T.fontMedium, color: T.danger, fontSize: 11, lineHeight: 14, textAlign: 'center' as const },
   num: { backgroundColor: T.panel, borderWidth: 1, borderColor: T.line, borderRadius: 9, paddingHorizontal: 8, paddingVertical: 1, minWidth: 26, alignItems: 'center' as const },
   numText: { fontFamily: T.fontNumber, color: T.text, fontSize: 13, lineHeight: 16 },
