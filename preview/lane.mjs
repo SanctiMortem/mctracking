@@ -216,20 +216,24 @@ export async function lane({ size, width, height, open, ev, send, say, press, bu
   if (want('lock') && height === 812) {
     const LOCK = `(()=>{const q=(s)=>document.querySelector('[data-testid="'+s+'"]'),b=(e)=>{if(!e)return null;const r=e.getBoundingClientRect();return[r.x,r.y,r.width,r.height].map((x)=>Math.round(x*10)/10)},h=q('split-handle'),i=h?.firstElementChild;return{closed:!!q('split-locked'),open:!!q('split-open'),area:b(h),drawn:b(i),said:q('split-said')?.innerText??null,saidAt:b(q('split-said')),line:b(h)&&b(h)[1]+b(h)[3]/2,label:h?.getAttribute('aria-label')}})()`;
     const lock = async (what) => { const l = await ev(LOCK); say(`  ${what}:`, JSON.stringify(l)); return l; };
-    const pos = (n) => ev(`(()=>{const at=(n)=>{const i=__tp.find(0,n)[0],r=__tp.rectOf(i),c=__tp.view.cards[i];return{state:c.pos??null,screen:r&&[r.left,r.top,r.w].map((x)=>Math.round(x*10)/10)}};return{it:at(${JSON.stringify(n)}),ring:at('Sol Ring').screen}})()`);
+    const pos = (n) => ev(`(()=>{const at=(n)=>{const i=__tp.find(0,n)[0];if(!i)return{state:'LEFT THE BATTLEFIELD',screen:null};const r=__tp.rectOf(i),c=__tp.view.cards[i];return{state:c.pos??null,screen:r&&[r.left,r.top,r.w].map((x)=>Math.round(x*10)/10)}};return{it:at(${JSON.stringify(n)}),ring:at('Sol Ring').screen}})()`);
     const move = async (x, y, dx, dy, mid, steps = 12) => { await mouse('mouseMoved', x, y); await sleep(60); await mouse('mousePressed', x, y, true); await sleep(40); for (let i = 1; i <= steps; i++) { await mouse('mouseMoved', x + (dx * i) / steps, y + (dy * i) / steps, true); await sleep(25); } await sleep(300); if (mid) await mid(); await mouse('mouseReleased', x + dx, y + dy); await sleep(900); };
     const slide = async (n, dx, dy, name) => { const was = await pos(n), r = await ev(`__tp.rectOf(__tp.find(0,${JSON.stringify(n)})[0])`); await move(r.x, r.y, dx, dy, name ? async () => keep(`lock-${name}-mid`, await grab()) : null); const is = await pos(n); say(`  DRAG ${n} by ${dx},${dy}: on the table ${JSON.stringify(was.it.state)} -> ${JSON.stringify(is.it.state)}; on screen ${was.it.screen} -> ${is.it.screen}; Sol Ring ${was.ring} -> ${is.ring}`); if (name) keep(`lock-${name}-after`, await grab()); };
     const tapAt = async (x, y, hold = 60) => { await mouse('mouseMoved', x, y); await sleep(40); await mouse('mousePressed', x, y, true); await sleep(hold); await mouse('mouseReleased', x, y); await sleep(200); };
     const mid = async () => { const [x, y, w, h] = (await ev(LOCK)).area; return { x: x + w / 2, y: y + h / 2 }; };
     await start('m'); await lock('a game just started'); await still('lock-start', 'his main phase, as it starts');
-    await slide('Savannah Lions', -60, 40, 'closed-drag');
+    await slide('Savannah Lions', 70, 55, 'closed-drag');
     { const r = await ev(`__tp.rectOf(__tp.find(0,'Centaur Courser')[0])`), was = await pos('Centaur Courser'), T = (type, d) => send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: r.x - 15 - d, y: r.y, id: 1 }, { x: r.x + 15 + d, y: r.y, id: 2 }] });
       await T('touchStart', 0); for (let d = 4; d <= 48; d += 4) { await T('touchMove', d); await sleep(30); } await T('touchEnd', 0); await sleep(900); const is = await pos('Centaur Courser'); say('  TWO FINGERS apart over the Courser: on screen', was.it.screen.join(), '->', is.it.screen.join(), 'on the table', JSON.stringify(was.it.state), '->', JSON.stringify(is.it.state)); keep('lock-closed-pinch', await grab()); }
     await start('m'); await tap(0, 'Centaur Courser'); await sleep(700); keep('lock-closed-tap', await grab()); say('  the card is open:', await ev(`!!document.querySelector('[data-testid^="focus-"]')||document.body.innerText.includes('Centaur Courser')`));
     await start('m'); let h = await mid(); await tapAt(h.x, h.y); await sleep(500); await lock('after a tap on the handle'); await still('lock-open', 'opened');
-    await slide('Savannah Lions', -60, 40, 'open-drag'); h = await mid(); await move(h.x, h.y, 0, 60); await lock('open, the line dragged 60 down'); keep('lock-open-line', await grab());
-    h = await mid(); await tapAt(h.x, h.y); await sleep(500); await lock('tapped again'); await slide('Boggart Brute', 40, 30); h = await mid(); await move(h.x, h.y, 0, -60); await lock('closed, the line dragged 60 up');
-    for (const d of [2, 4, 6, 8, 10, 14, 20]) { h = await mid(); const a = await ev(LOCK); await move(h.x, h.y, 0, d, null, 3); const b = await ev(LOCK); say(`  a drag of ${d}: line ${a.line} -> ${b.line}; ${a.closed === b.closed ? 'lock as it was' : 'THE LOCK TURNED'}`); }
+    await slide('Savannah Lions', 160, 90, 'open-drag'); h = await mid(); await move(h.x, h.y, 0, 60); await lock('open, the line dragged 60 down'); keep('lock-open-line', await grab());
+    h = await mid(); await tapAt(h.x, h.y); await sleep(500); await lock('tapped again'); await slide('Boggart Brute', 40, 60); h = await mid(); await move(h.x, h.y, 0, -60); await lock('closed, the line dragged 60 up');
+    // The line against the finger, step by step.
+    for (const dir of [1, -1]) { h = await mid(); const l0 = (await ev(LOCK)).line, seen = []; await mouse('mouseMoved', h.x, h.y); await sleep(60); await mouse('mousePressed', h.x, h.y, true); await sleep(40);
+      for (let d = 4; d <= 72; d += 4) { await mouse('mouseMoved', h.x, h.y + dir * d, true); await sleep(60); seen.push(`${d}:${Math.round(((await ev(LOCK)).line - l0) * 10) / 10}`); if (dir > 0 && d === 40) keep('lock-line-at-40', await grab()); }
+      await mouse('mouseReleased', h.x, h.y + dir * 72); await sleep(900); say(`  the finger ${dir > 0 ? 'down' : 'up'}: how far it went, how far the line did`, seen.join(' '), '| after', Math.round((await ev(LOCK)).line - l0)); }
+    for (const d of [2, 4, 6, 8, 10, 14, 20, 23, 26, 32]) { h = await mid(); const a = await ev(LOCK); await move(h.x, h.y, 0, d, null, 3); const b = await ev(LOCK); say(`  a drag of ${d}: line ${a.line} -> ${b.line}; ${a.closed === b.closed ? 'lock as it was' : 'THE LOCK TURNED'}`); }
     for (const ms of [30, 200, 400, 700]) { h = await mid(); const a = await ev(LOCK); await tapAt(h.x, h.y, ms); await sleep(500); const b = await ev(LOCK); say(`  a press of ${ms} ms: ${a.closed === b.closed ? 'nothing' : 'the lock turned'}, line ${a.line} -> ${b.line}`); }
     for (const [dx, dy] of [[-40, 0], [40, 0], [0, -18], [0, 18], [-45, 0], [0, 23]]) { h = await mid(); const a = await ev(LOCK); await tapAt(h.x + dx, h.y + dy); await sleep(500); const b = await ev(LOCK); say(`  a tap ${dx},${dy} from its middle: ${a.closed === b.closed ? 'nothing' : 'the lock turned'}`); }
     { h = await mid(); const a = await ev(LOCK); await tapAt(h.x, h.y); await sleep(-0); await tapAt(h.x, h.y); await sleep(900); const b = await ev(LOCK); say(`  two quick taps: ${a.closed ? 'closed' : 'open'} -> ${b.closed ? 'closed' : 'open'}, line ${a.line} -> ${b.line}`); }
@@ -237,6 +241,13 @@ export async function lane({ size, width, height, open, ev, send, say, press, bu
     await start('y'); say(await ev('__tp.where()')); await lock('a question asks for a creature'); await still('lock-asked-before', 'the question'); h = await mid(); say('  what a finger on the handle meets:', await ev(`(()=>{const e=document.elementFromPoint(${h.x},${h.y});return e?.closest('[data-testid]')?.dataset.testid})()`)); await tapAt(h.x, h.y); await lock('tapped while it asks'); keep('lock-asked-tap', await grab());
     await start('w'); await lock('Ana chooses attackers'); h = await mid(); await tapAt(h.x, h.y); await sleep(400); await lock('tapped then'); keep('lock-ana-tap', await grab()); await sleep(1500);
     const up = { x: width / 2, y: await ev('(()=>{const l=__look();return (l.line+l.upper)/2})()') }; await pull('Grizzly Bears', up, 'lock-ana-drag');
+  }
+  if (want('sheet') && height === 812) {
+    const dir = path.join(path.dirname(out), 'lane-b50b08eb'), has = fs.readdirSync(dir);
+    for (const [n, half] of [['scene1-open'], ['scene8b-close-no-attack'], ['few-scene1-open'], ['few-scene8b-close-no-attack'], ['line-high-open'], ['line-high-blocks'], ['scene4-arrive'], ['scene5-blocks'], ['scene7a-first-strike', 1], ['scene7a-damage', 1], ['scene7b-together', 1], ['scene7c-divided', 1]]) {
+      const f = has.filter((x) => x.startsWith(`real-812-${n}-`) && /-(\d{4}|settled)\.png$/.test(x) && (x.replace(`real-812-${n}-`, '').length < 13)).sort().map((x) => [x.match(/-(\d{4}|settled)\.png$/)[1], fs.readFileSync(path.join(dir, x)).toString('base64')]);
+      (half ? grids : strips).push([`b50-${n}-${half ? 'every-100' : 'strip'}`, f]);
+    }
   }
   // The frames side by side, as the board's strips are (6 points of grey between).
   for (const [name, frames] of strips) {
