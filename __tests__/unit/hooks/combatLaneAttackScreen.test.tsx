@@ -64,8 +64,10 @@ function phone(names = NAMES, crowd = false) {
     const { game: wrapped, rules } = useRulesEngine(game, t.catalog);
     return <TableBoard game={wrapped} deck={DECK} onExit={undo} searchTokens={none} rules={rules} />;
   }
-  const s = render(<Phone />);
+  let s = render(<Phone />);
   return {
+    /** The screen closed and opened again. */
+    again() { s.unmount(); s = render(<Phone />); },
     t,
     get shown() { return shown; },
     async settle() { await act(async () => {}); fireEvent(screen.getByTestId('table-wrap'), 'layout', { nativeEvent: { layout: { height: 640, width: 390, x: 0, y: 0 } } }); },
@@ -160,6 +162,11 @@ it('sent: a drag is answered with what comes next and moves nothing; their block
     if (q) p.send(q.seat, { kind: 'answer', seat: q.seat, answer: [] } as RulesAction); else p.send(snap().stack.priority!, { kind: 'pass', seat: snap().stack.priority! });
   }
   expect(snap().pending).toMatchObject({ seat: 1, kind: 'combat' });
+  // The screen opened again in the middle of it, its height not known yet: the lane is there at once, their board out of sight.
+  p.again();
+  expect(screen.getByTestId('combat-lane')).toBeTruthy();
+  expect(screen.getByTestId(`stage-card-${own()[0]}`)).toBeTruthy();
+  await p.settle();
   const at = (iid: string) => StyleSheet.flatten(screen.getByTestId(`stage-card-${iid}`).props.style);
   const [mineA, mineB] = own(), before = at(mineA);
   // One row, and the one who chooses named on the track.
@@ -168,7 +175,7 @@ it('sent: a drag is answered with what comes next and moves nothing; their block
   // One at home, and one of those sent: neither moves; the lane says why not, for a moment.
   expect(drag(own()[3])).toBe(true);
   log.note = mockDrawn.cards;
-  expect(screen.getByTestId('lane-note')).toHaveTextContent(/Attackers are declared\.\s*Next: blockers\./);
+  expect(screen.getByTestId('lane-note')).toHaveTextContent(/Not now\..* is choosing blocks\./s);
   expect(drag(`lane:${mineA}`)).toBe(true);
   expect(at(mineA)).toEqual(before);
   await act(async () => { await new Promise((r) => setTimeout(r, COMBAT_TIMES.notYet + 60)); });
@@ -272,6 +279,9 @@ it('sent: a drag is answered with what comes next and moves nothing; their block
   hook.onCommitFiberRoot = was0;
   // (Both for a moment as it arrives would do too, at the same place: never neither.)
   expect(seenAt.filter((x) => x !== 'row+lane')).toEqual(['+lane', 'row']);
+  // (This window is as wide as a tablet's: the combat's rows don't come up by themselves over their boards.)
+  expect(screen.queryByTestId('combat-lane')).toBeNull();
+  expect(screen.queryByTestId('combat-panel')).toBeNull();
   expect(screen.queryByTestId('combat-lane')).toBeNull();
   log.closed = mockDrawn.cards;
   expect(mockFits.length).toBeGreaterThan(0);

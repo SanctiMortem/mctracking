@@ -30,7 +30,7 @@ import type { PtView } from './pt';
 import { tableStyles, useTableColors } from './Sheet';
 import { Z } from './layers';
 import { useBlowNow } from './blowClock';
-import type { Stroke } from './combatBlow';
+import { beatAt, type Stroke } from './combatBlow';
 import { AimEdge, PartLight } from './stageAims';
 import { type BlowPath, BlowLines } from './stageBlow';
 import { finishMotions, type Motions, setHoming } from './stageClock';
@@ -60,6 +60,8 @@ export interface StageProps {
   height: number;
   /** Where the gold line lies: the lane's near edge. */
   line: number;
+  /** The table's height is known; false: `height` is a guess, and what the real one moves is simply there. */
+  measured?: boolean;
   ptFor?: (iid: string) => PtView | null;
   kwFor?: (iid: string) => KeywordIcon[];
   /** Where a card lies on its own board now, in points of the table. */
@@ -102,9 +104,9 @@ function leaving(model: StageModel, layout: StageLayout, next: StageModel | null
 }
 
 export const CombatStage = memo(function CombatStage(p: StageProps) {
-  const { state, width, height, line } = p;
+  const { state, width, height, line, measured = true } = p;
   // The damage moment: the fight as it stood, on the table as it was drawn (blowClock.ts). The table that comes after ends it.
-  const told = useBlowNow(), blow = told?.blow.before === state ? told : null, landed = blow && blow.landed >= 0 ? blow.blow.beats[blow.landed] : null;
+  const told = useBlowNow(), blow = told?.blow.before === state ? told : null, landed = blow ? beatAt(blow.blow, blow.landed) : null;
   const model = blow?.model ?? p.model;
   const styles = useThemedStyles(createStyles);
   const T = useTableColors();
@@ -117,6 +119,7 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
   // that leaves is never missing for a frame.)
   const [kept, setKept] = useState<Kept>(() => ({ model, layout, going: [], frame: layout, ms: COMBAT_TIMES.open, n: 0, land: null, from: new Map() }));
   const [land, setLand] = useState<Landing | null>(null);
+  /** The first drawing is on screen, at the table's real height: from then on things travel. */
   const mounted = useRef(false);
   let now = kept;
   if (kept.model !== model || kept.layout !== layout || kept.land !== land) {
@@ -142,7 +145,7 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
   motions.still = reduce || !mounted.current;
   motions.now = now.ms;
   const { going } = now;
-  useLayoutEffect(() => { mounted.current = true; }, []);
+  useLayoutEffect(() => { if (measured) mounted.current = true; }, [measured]);
   useLayoutEffect(() => { setHoming(new Set(going.filter((g) => g.mine && g.home).flatMap((g) => g.iids))); }, [going]);
   useEffect(() => {
     if (!kept.going.length && (kept.layout || !kept.frame)) return;
@@ -288,7 +291,8 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
         if (!f.blockers.length) things.push(label(`place:${key}`, c.x, c.place, <View style={[styles.place, { width: c.placeW, height: c.placeW * CARD_RATIO }]}><Text style={styles.placeN} testID={`lane-through-${key}`}>{f.blocked ? '–' : f.through ?? ''}</Text></View>, { w: 60 }));
         const need = p.needs?.get(f.attacker.iids[0]);
         if (need) things.push(label(`word:${key}`, c.x, c.word, <Text style={styles.word} testID={`lane-needs-${key}`}>{tw('stage.needs', { n: need })}</Text>, { w: 90 }));
-      } else if (m.blocked && !f.blockers.length && f.through !== null) {
+      // (Not over those who fell there, while they fade.)
+      } else if (m.blocked && !f.blockers.length && f.through !== null && !going.some((g) => !g.home && Math.abs(g.spot.x + g.spot.w / 2 - c.x) < g.spot.w + 10 && Math.abs(g.spot.y - c.place) < g.spot.w * CARD_RATIO)) {
         things.push(label(`thr:${key}`, c.x, c.place, <View style={styles.through}><Text style={styles.arrow}>↑</Text><Text style={styles.throughN} testID={`lane-through-${key}`}>{f.blocked ? 0 : f.through}</Text></View>, { w: 60 }));
       }
     }

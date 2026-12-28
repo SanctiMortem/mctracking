@@ -58,7 +58,7 @@ export function laneNote(state: TableState, m: StageModel): { why: string; next:
   const who = m.choosing === null ? '' : nameOf(state, m.choosing);
   if (m.kind === 'watch') return { why: tw('stage.watchNote'), next: '' };
   if (m.step === 0 && !m.fights.size) return { why: tw('stage.notYet'), next: tw('stage.notYetAttackers', { name: who }) };
-  if (m.kind === 'defend' && m.step === 1 && who) return { why: tw('stage.notNow'), next: tw('stage.notNowBlocks', { name: who }) };
+  if (m.step === 1 && who) return { why: tw('stage.notNow'), next: tw('stage.notNowBlocks', { name: who }) };
   return m.blocked || m.step === 2 || (m.kind === 'defend' && m.step === 1) ? { why: tw('stage.blocksNote'), next: tw('stage.blocksNext') } : { why: tw('stage.declaredNote'), next: tw('stage.declaredNext') };
 }
 
