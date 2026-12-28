@@ -73,3 +73,22 @@ export function fromElsewhereFirst(actions: CardAction[]): CardAction[] {
 export function extraEngineActions(actions: CardAction[], main: CardAction | null, max = FOCUS_EXTRA): CardAction[] {
   return actions.filter((a) => a !== main && !NOT_BUTTON.test(a.label)).slice(0, max);
 }
+
+/** How many other ways to cast stand beside the main button of a lifted hand card. */
+export const HAND_ALSO = 2;
+
+/**
+ * The other ways to cast a card, to stand right beside its Cast button and not behind More (Gabo, 2026-12-28:
+ * "Cyclonic Rift.. the overload should be on the cast button.. to get both options"): an alternative cost (Overload,
+ * Dash, Flashback…), the other half or face, fused, face down. In the order the rows came; one that can't be done now
+ * is kept, greyed, so the player sees it exists and can ask why.
+ */
+export function otherCasts(actions: CardAction[], main: CardAction | null, max = HAND_ALSO): CardAction[] {
+  return actions.filter((a) => a !== main && /^Cast( |$)/.test(a.label)).slice(0, max);
+}
+
+/** A second cast button's words: what sets it apart ("Overload {6}{U}", "Cast Stomp"), without repeating "Cast ·". */
+export function alsoLabel(a: Pick<CardAction, 'label'>): string {
+  return a.label.startsWith('Cast · ') ? a.label.slice('Cast · '.length) : actionWords(a.label);
+}
+
