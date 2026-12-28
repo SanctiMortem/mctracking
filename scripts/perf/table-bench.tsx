@@ -20,6 +20,7 @@ const root = path.join(__dirname, '..', '..');
 
 async function measure(): Promise<void> {
   const { createElement } = await import('react');
+  // @ts-expect-error (no types installed for it)
   const { create } = await import('react-test-renderer');
   const { busySeat } = await import('../../__tests__/helpers/busySeat');
   const { busyTable, permanents } = await import('../../__tests__/helpers/busyTable');
@@ -45,7 +46,7 @@ async function measure(): Promise<void> {
     const r = create(createElement(seat.Phone, { at: n }));
     await idle();
     const first = cpu() - a;
-    const wrap = r.root.findAll((x) => x.props.testID === 'table-wrap')[0];
+    const wrap = r.root.findAll((x: Node) => x.props.testID === 'table-wrap')[0];
     wrap.props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 640 } } });
     await idle();
     const again = () => r.update(createElement(seat.Phone, { at: ++n }));
@@ -58,8 +59,8 @@ async function measure(): Promise<void> {
       life: (k) => manual({ type: 'life', seat: 0, delta: k % 2 ? 1 : -1 }),
       counter: () => manual({ type: 'counter', seat: 0, iid: it('Tall Ogre'), kind: '+1/+1', delta: 1 }),
       // (Through the screen reader's action: the finger's gestures are stand-ins here.)
-      read: (k) => { const c = r.root.findAll((x) => x.type === 'View' && !!x.props.onAccessibilityAction)[k % 2]; return () => c.props.onAccessibilityAction({ nativeEvent: { actionName: 'activate' } }); },
-      'menu open, closed': (k) => () => { if (k % 2) r.root.findAll((x) => x.type === 'Modal')[0]?.props.onRequestClose?.(); else pressables.get('More')?.(); },
+      read: (k) => { const c = r.root.findAll((x: Node) => x.type === 'View' && !!x.props.onAccessibilityAction)[k % 2]; return () => c.props.onAccessibilityAction({ nativeEvent: { actionName: 'activate' } }); },
+      'menu open, closed': (k) => () => { if (k % 2) r.root.findAll((x: Node) => x.type === 'Modal')[0]?.props.onRequestClose?.(); else pressables.get('More')?.(); },
       'same table again': () => again,
     };
     for (const [name, make] of Object.entries(events)) {
@@ -87,6 +88,8 @@ async function measure(): Promise<void> {
   }
   process.exit(0);
 }
+
+type Node = { type: unknown; props: Record<string, any> }; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 /** Where the time went: each function with what it called, then alone. */
 function report(profs: inspector.Profiler.Profile[]) {

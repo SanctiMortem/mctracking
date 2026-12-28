@@ -13,7 +13,7 @@ import type { BehaviourOf } from '@/rules/engine/run';
 
 import { ManaText } from './ManaText';
 import { playerBadges } from './playerStatus';
-import { SectionLabel, Sheet, SheetAction, tableStyles } from './Sheet';
+import { bothClosed, SectionLabel, Sheet, SheetAction, tableStyles } from './Sheet';
 import { tw } from './words';
 
 /** Counter kinds offered to add when the player has none of them yet. */
@@ -55,7 +55,7 @@ export const PlayerBadges = memo(function PlayerBadges({ state, seat, behaviourO
 });
 
 /** The words behind a player's badges; for your own seat, − / + on each counter and common ones to add. */
-export function PlayerBadgeSheet({ visible, state, seat, behaviourOf, dispatch, onCard, onClose }: Omit<Props, 'compact'> & { visible: boolean; onClose: () => void }) {
+export const PlayerBadgeSheet = memo(function PlayerBadgeSheet({ visible, state, seat, behaviourOf, dispatch, onCard, onClose }: Omit<Props, 'compact'> & { visible: boolean; onClose: () => void }) {
   const styles = useThemedStyles(createStyles);
   const player = state.players[seat];
   if (!player) return null;
@@ -88,7 +88,7 @@ export function PlayerBadgeSheet({ visible, state, seat, behaviourOf, dispatch, 
       ) : null}
     </Sheet>
   );
-}
+}, bothClosed);
 
 const createStyles = tableStyles((T) => ({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, alignItems: 'center' },
