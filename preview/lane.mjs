@@ -271,11 +271,13 @@ export async function lane({ size, width, height, open, ev, send, say, press, bu
     const amounts = (l) => l.map((x) => x.amount).join('/');
     await start('tl'); await goOn('__tp.asked(0)'); await sleep(1500); keep('pills', await grab()); const first = await look('as offered'); await crop('pills-crop', first);
     // Each time from Start over: one finger tap on the blocker's picture, the pill's middle, and 2 points inside each of its ends.
-    for (const x of first) for (const [what, px, py] of x.tile ? [['its middle', (x.l + x.r) / 2, (x.t + x.b) / 2]] : [['the blocker\'s picture', (x.l + x.r) / 2, x.t - 22], ['the pill\'s middle', (x.l + x.r) / 2, (x.t + x.b) / 2], ['the pill\'s left end', x.l + 2, (x.t + x.b) / 2], ['the pill\'s right end', x.r - 2, (x.t + x.b) / 2]]) {
+    for (const x of first) for (const [what, px, py] of x.tile ? [['its middle', (x.l + x.r) / 2, (x.t + x.b) / 2]] : [['the pill\'s middle', (x.l + x.r) / 2, (x.t + x.b) / 2], ['the pill\'s left end', x.l + 2, (x.t + x.b) / 2], ['the pill\'s right end', x.r - 2, (x.t + x.b) / 2]]) {
       await button('Start over'); await sleep(350); const a = await ev(PILLS); await finger(px, py); await sleep(450); const b = await ev(PILLS); const up = b.filter((q, i) => q.amount > a[i].amount).map((q) => q.tile ? 'tile' : q.who);
       say(`  TAP ${x.tile ? 'the tile' : x.who}, ${what}: ${amounts(a)} -> ${amounts(b)}; more: ${up.join() || 'nobody'}`);
     }
-    await button('Start over'); await sleep(400); const goblin = first.filter((x) => !x.tile)[1]; for (let i = 1; i <= 3; i++) { await finger((goblin.l + goblin.r) / 2, goblin.t - 22); await sleep(500); await look(`${goblin.who} tapped ${i} time(s)`); } await crop('pills-tapped-crop', await ev(PILLS)); keep('pills-tapped', await grab());
+    await button('Start over'); await sleep(400); const goblin = first.filter((x) => !x.tile)[1]; for (let i = 1; i <= 3; i++) { await finger((goblin.l + goblin.r) / 2, (goblin.t + goblin.b) / 2); await sleep(500); await look(`${goblin.who} tapped ${i} time(s)`); } await crop('pills-tapped-crop', await ev(PILLS)); keep('pills-tapped', await grab());
+    for (const x of first.filter((q) => !q.tile).slice(0, 2)) { await start('tl'); await goOn('__tp.asked(0)'); await sleep(1500); const a = await ev(PILLS); await finger((x.l + x.r) / 2, x.t - 22); await sleep(700); say(`  TAP ${x.who}, its picture, fresh: ${amounts(a)} -> ${amounts(await ev(PILLS))}; its card opened: ${await ev(`/Battlefi/.test(document.body.innerText)`)}`); }
+    keep('pills-picture-tapped', await grab());
   }
   if (want('off')) {
     await start('b'); await sleep(800); keep('off', await grab()); await words('he is asked to block');
