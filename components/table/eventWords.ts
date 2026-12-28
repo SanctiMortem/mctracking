@@ -25,7 +25,7 @@ import { attackOnMe } from './attackOnMe';
 import { attackTarget, cardName, combatOf } from './combatMarks';
 import { combatTable } from './combatTable';
 import { seenName, seesFace } from './linked';
-import { capital, passWords, stepOf, thenWhat } from './passingOn';
+import { capital, combatStopWords, passWords, stepOf, thenWhat } from './passingOn';
 import type { Play } from './PlayFeed';
 import { isCalled, questionTitle } from './RulesPanel';
 import { itemDefId, stackInfo, stackInfoLine, stackTargetName } from './stackInfo';
@@ -232,8 +232,13 @@ export function tableEvent(state: TableState, rules: RulesControls | undefined, 
   if (goneEvent && gone!.stopped) return goneEvent;
   // What you would let go by: said for every stop, on your own turn too (not in your main phases, where you just play).
   const own = !!rules && !passing && others && state.activeSeat === SEAT && !rules.snap.pending && rules.snap.stack.priority === SEAT && !!state.step && state.step !== 'main1' && state.step !== 'main2';
-  const stop = called || own ? passWords(state) : '';
+  // In a combat the stop is said plainly and first, so it is never the part cut off: "Attackers declared. Pass to choose your blocks."
+  const plain = called || own ? combatStopWords(state) : null;
+  const stop = called || own ? plain ?? passWords(state) : '';
   const attack = rules ? attackEvent(state, rules) : null;
+  // (Under "Ana attacks you" the sentence is the short one: on a phone the long one took both rows and pushed the attackers' names out.)
+  const brief = attack && plain ? combatStopWords(state, true) ?? plain : plain;
+  if (attack && brief) return { ...attack, detail: join(brief, attack.detail), ...(attack.names ? { names: { ...attack.names, before: `${brief} · ${attack.names.before}` } } : {}) };
   if (attack) return !stop ? attack : { ...attack, detail: join(attack.detail, stop), ...(attack.names ? { names: { ...attack.names, after: `${attack.names.after} · ${stop}` } } : {}) };
   if (goneEvent) return goneEvent;
   // (No card beside it: one picture would read as the one thing they did.)
@@ -245,7 +250,7 @@ export function tableEvent(state: TableState, rules: RulesControls | undefined, 
   const ask = stop || (choosing ?? '');
   if (play) return { kind: 'play', hold: true, tone, title: play.caption, detail: choosing ?? (stop || join(turn, ask)), iid: play.iid && state.cards[play.iid] ? play.iid : null };
   const combat = rules ? combatEvent(state, rules) : null;
-  if (combat) return { ...combat, tone, hold: combat.hold || !!stop || !!choosing, detail: choosing ? join(choosing, combat.detail) : join(combat.detail, ask) };
+  if (combat) return { ...combat, tone, hold: combat.hold || !!stop || !!choosing, detail: choosing ? join(choosing, combat.detail) : plain ? join(plain, combat.detail) : join(combat.detail, ask) };
   if (stop) {
     const step = stepOf(state), then = thenWhat(state);
     return { kind: 'turn', hold: true, tone, title: step ? capital(step) : tw('bar.yourPriority'), detail: step ? `${capital(tw('passingOn.ask'))}${then ? `, ${then}` : ''}` : turn, iid: null };
