@@ -108,3 +108,20 @@ it('no picture is under 22 points on a tablet or 15 on a phone, however little r
     }
   }
 });
+
+it('more pictures than fit: at least half of each in sight, the first ones in their order, and the rest are a number at the end', () => {
+  for (const [W, H] of [[375, 608], [375, 525], [820, 800]]) for (const n of [8, 10, 14, 40]) {
+    // The first part fights, so the other two are as narrow as a part gets.
+    const fights = Array.from({ length: 6 }, (_, i) => ({ key: `f${i}`, blockers: [`b${i}`] }));
+    const l = stageLayout({ width: W, height: H, line: leastLine(W, H), kind: 'attack', two: true, sent: true, parts: [1, 2, 3].map((seat) => ({ seat, pictures: Array.from({ length: n }, (_, i) => `${seat}-${i}`), groups: seat === 1 ? [{ key: 'p1', fights }] : [] })) });
+    for (const j of [1, 2]) {
+      const m = l.more.find((x) => x.seat === j + 1), gone = m?.ids.length ?? 0, seen = Array.from({ length: n - gone }, (_, i) => l.spots.get(`${j + 1}-${i}`)!);
+      if (m) expect(m.ids[0]).toBe(`${j + 1}-${n - gone}`);
+      seen.slice(1).forEach((s, i) => { if (s.y === seen[i].y) expect(s.x - seen[i].x).toBeGreaterThanOrEqual(s.w / 2 - 0.01); });
+      const end = m ? m.x + 9 : seen[seen.length - 1].x + seen[seen.length - 1].w;
+      expect(end).toBeLessThanOrEqual(l.geo.dx[j] + l.geo.dw[j] - 5);
+      if (m) expect(m.x - 9).toBeGreaterThanOrEqual(seen[seen.length - 1].x + seen[seen.length - 1].w);
+      if (W === 375 && H === 608) expect([n, gone]).toEqual([n, n === 8 ? 0 : n - 6]);
+    }
+  }
+});

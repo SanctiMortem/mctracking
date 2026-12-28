@@ -167,7 +167,7 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
     hit: (x, y) => {
       const { model: m, layout: l } = drawn.current;
       if (!m || !l || y > l.geo.near - 4) return { target: null, attacker: null, inside: false };
-      const card = [...m.cards.values()].filter((c) => { const s = l.spots.get(c.key); return s && x >= s.x - 8 && x <= s.x + s.w + 8 && y >= s.y - 8 && y <= s.y + s.w * CARD_RATIO + 8; }).pop();
+      const card = [...m.cards.values()].filter((c) => { const s = l.spots.get(c.key); return s && !l.more.some((q) => q.ids.includes(c.key)) && x >= s.x - 8 && x <= s.x + s.w + 8 && y >= s.y - 8 && y <= s.y + s.w * CARD_RATIO + 8; }).pop();
       // An attackable planeswalker is a target of its own: its picture, or what is sent at it already.
       const own = card && m.totals.find((t) => t.planeswalker === card.key || m.input.parts.some((q) => q.groups.some((g) => g.key === t.key && t.planeswalker && g.fights.some((f) => f.key === card.key))));
       const seat = m.input.parts[partAt(l.geo.dx, x)]?.seat;
@@ -195,6 +195,7 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
     <Label key={key} x={x} y={y} w={o.w ?? 170} z={o.z ?? 20} touch={!!o.touch}>{node}</Label>
   );
 
+  const unseen = new Set(l.more.flatMap((x) => x.ids));
   const things: ReactNode[] = [];
   if (m && layout) {
     for (const [key, c] of m.cards) {
@@ -207,9 +208,9 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
       const dead = !!landed && c.role !== 'picture' && c.iids.every((x) => landed.dead.has(x));
       if (dead) { const size = (22 * spot.w) / 44; things.push(label(`dead:${key}`, spot.x + spot.w / 2, spot.y + (18 * spot.w) / 44, <Ionicons name="skull" size={size} color={T.text} accessibilityLabel={tw('pick.dies')} testID={`lane-fell-${key}`} />, { w: size + 4, z: 30 })); }
       things.push(
-        <Standing key={`c:${key}:${drop?.n ?? 0}`} iid={key} role={c.role} aim={c.mine && c.role !== 'picture'} x={spot.x} y={spot.y} scale={spot.w / base} opacity={dead ? DEAD : p.whole && c.role === 'picture' ? 0 : 1} z={spot.z} base={base} from={from} card={card} def={shownDef(state, card)} pt={p.ptFor?.(id) ?? null}
+        <Standing key={`c:${key}:${drop?.n ?? 0}`} iid={key} role={c.role} aim={c.mine && c.role !== 'picture'} x={spot.x} y={spot.y} scale={spot.w / base} opacity={dead ? DEAD : (p.whole && c.role === 'picture') || unseen.has(key) ? 0 : 1} z={spot.z} base={base} from={from} card={card} def={shownDef(state, card)} pt={p.ptFor?.(id) ?? null}
           kws={kws?.length ? kws.slice(0, 3) : undefined} count={c.iids.length} tapped={c.role === 'picture' && !!card.tapped} ring={(!!p.selected && c.role !== 'picture' && c.iids.includes(p.selected)) || (c.role === 'picture' && m.picking === 'attack' && m.totals.some((t) => t.planeswalker === key))}
-          touch={!p.whole} onTap={p.onCard} onRead={p.onRead} name={cardName(state, id)} />,
+          touch={!p.whole && !unseen.has(key)} onTap={p.onCard} onRead={p.onRead} name={cardName(state, id)} />,
       );
     }
     // ("Whole table": their boards stand there instead.)
@@ -221,6 +222,10 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
           <Text style={styles.small} numberOfLines={1} maxFontSizeMultiplier={1.2}>{tw('stage.landsUp', { n: m.lands.get(d.seat) ?? 0 })}</Text>
         </View>
       ), { w: Math.min(170, nameW + 8) }));
+    }
+    if (!p.whole) for (const q of layout.more) {
+      const n = q.ids.reduce((k, id) => k + (m.cards.get(id)?.iids.length ?? 0), 0);
+      things.push(label(`more:${q.seat}`, q.x, q.y - 7, <Text style={styles.small} numberOfLines={1} maxFontSizeMultiplier={1} accessibilityLabel={tw('stage.moreA11y', { n })} testID={`lane-more-${q.seat}`}>+{n}</Text>, { w: 30 }));
     }
     for (const t of m.totals) {
       const spot = layout.totals.get(t.key) ?? (t.part === null ? layout.asides.get(t.key) ?? (m.kind === 'defend' && !m.input.others?.some((o) => o.key === t.key) ? layout.totals.get('you') : undefined) : undefined);
