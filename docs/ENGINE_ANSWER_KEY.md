@@ -118,6 +118,12 @@ checks demand the note. They are marked `by_design` and counted apart.
 | R5-084.5 | the token never dies in this play, so nothing shows whether it would copy itself |
 | R6-086.5 | no Forest is tapped after the permanent in question is gone, so nothing shows what the Forests make |
 
+## Known limit: the mark for lethal damage
+
+When a player divides combat damage, a creature that has been given enough gets a mark (†). The number behind it is `need`: toughness now, less the damage marked and what others assign, or 1 with deathtouch. That is lethal damage as the
+rules count it for the division (702.19b, 510.1c), and it doesn't look at **indestructible** (702.12b) or at **damage that will be prevented** (615). So a creature can carry the mark and live. It is the same for tramplers and all others. What the engine then does with
+the damage is right, and no answer is allowed or refused because of the mark outside trample. If a round meets it: a known limit of a text, not a wrong result and not a new find.
+
 ## What the key cannot see
 
 - Anything no fact says. An unnamed fault in an item called right (a misleading line, a question's words) stays unseen but for the general facts: step 5 shows how large that part is.
