@@ -214,6 +214,25 @@ export async function lane({ size, width, height, open, ev, send, say, press, bu
     for (let i = 0; i < 14 && !(await ev('__tp.asked(1)')); i++) { if ((await ev('__tp.game.snap.stack.priority')) === 0) await button('Next step'); else await ev('window.__still=false,window.__ask=true,__others(),window.__still=true'); await sleep(300); }
     await sleep(1200);
   };
+  if (want('more')) {
+    const MORE = `(()=>{const o=(e)=>{let x=1;for(let y=e;y&&y!==document.body;y=y.parentElement)x*=+getComputedStyle(y).opacity;return Math.round(x*100)/100},R=(e)=>{const r=e.getBoundingClientRect();return[r.x,r.y,r.width,r.height].map((v)=>Math.round(v*10)/10)};return{number:[...document.querySelectorAll('[data-testid^="lane-more-"]')].map((e)=>({id:e.dataset.testid,t:e.innerText,at:R(e),color:getComputedStyle(e.querySelector('[dir]')??e).color,size:getComputedStyle(e.querySelector('[dir]')??e).fontSize})),caro:[...document.querySelectorAll('[data-testid^="stage-card-"]')].filter((e)=>__tp.view.cards[e.dataset.testid.slice(11).split('@')[0]]?.controller===3&&o(e)>.3).map((e)=>R(e.querySelector('img')??e).slice(0,3).join()),wholeTable:!!document.querySelector('[data-testid="their-name"]')&&o(document.querySelector('[data-testid="pane-theirs"]'))>.5,sent:[...document.querySelectorAll('[data-testid^="lane-card-"]')].map((e)=>(e.getAttribute('aria-label')??'')+' at '+R(e).slice(0,2).join()),totals:[...document.querySelectorAll('[data-testid="combat-lane"] [aria-label*="lands"]')].length}})()`;
+    const zoom = async (name) => { const b = await ev(`(()=>{const u=__look().upper;return{x:220,y:u-75,width:155,height:85,scale:4}})()`); keep(`${name}-crop`, (await send('Page.captureScreenshot', { format: 'png', clip: b })).data); };
+    const more = async (what) => { const m = await ev(MORE); say(`  ${what}:`, JSON.stringify(m).slice(0, 1500)); return m; };
+    for (const n of ['ten', 'eight']) {
+      await start(n); await through(); await ev(`void __tp.game.anaBlocksBy([['Hill Giant','Centaur Courser'],['Boggart Brute','Youthful Knight']])`); await sleep(1800); say(n, await ev('__tp.where()'));
+      await still(`more-${n}`, `Caro with ${n}, blocks in`); await zoom(`more-${n}`); const m = await more(n);
+      await press('[data-testid="whole-table"]'); await sleep(1200); keep(`more-${n}-whole`, await grab()); await more('the link pressed'); await press('[data-testid="whole-table"]'); await sleep(1000); await more('and again');
+      if (m.number[0]) { const [x, y, w, h] = m.number[0].at; for (const by of ['finger', 'mouse']) { if (by === 'finger') await finger(x + w / 2, y + h / 2); else { await mouse('mouseMoved', x + w / 2, y + h / 2); await mouse('mousePressed', x + w / 2, y + h / 2, true); await sleep(50); await mouse('mouseReleased', x + w / 2, y + h / 2); } await sleep(1200); await more(`a ${by} tap on the number`); keep(`more-${n}-tapped-${by}`, await grab()); await press('[data-testid="whole-table"]'); await sleep(1000); await more('the link turns it off'); } }
+    }
+    // While he chooses: a card dropped at and about the number.
+    for (const [dx, dy] of [[0, 0], [0, 10], [0, -10], [-10, 0], [10, 0], [0, 30]]) {
+      await start('crowd'); await button('Next step'); for (let i = 0; i < 12 && !(await ev('__tp.asked(0)')); i++) { await ev('window.__still=false,window.__ask=false,__others()'); await sleep(200); } await ev('window.__still=true'); await sleep(1500);
+      const m = await ev(MORE); if (!dx && !dy) { await more('choosing attackers, Caro with 68'); keep('more-choosing', await grab()); await zoom('more-choosing'); } if (!m.number[0]) { say('  no number while he chooses'); break; }
+      const [x, y, w, h] = m.number[0].at, to = { x: Math.min(width - 2, x + w / 2 + dx), y: y + h / 2 + dy }, r = await ev(`__tp.rectOf(__tp.find(0,'Centaur Courser')[0])`);
+      await mouse('mouseMoved', r.x, r.y); await sleep(60); await mouse('mousePressed', r.x, r.y, true); await sleep(40); for (let i = 1; i <= 14; i++) { await mouse('mouseMoved', r.x + ((to.x - r.x) * i) / 14, r.y + ((to.y - r.y) * i) / 14, true); await sleep(25); } await sleep(300); if (!dx && !dy) keep('more-drop-mid', await grab());
+      await mouse('mouseReleased', to.x, to.y); await sleep(1200); const is = await ev(MORE); say(`  DROPPED ${dx},${dy} from the number's middle: sent ${JSON.stringify(is.sent)}, whole table ${is.wholeTable}`); await words('then'); if (!dx && !dy) keep('more-drop-after', await grab());
+    }
+  }
   if (want('pathlate')) {
     await start('j'); say('  the line before the combat', (await ev('__look()')).line); await through(); await ev('window.__ask=false,void 0'); await measure('empty hands, played through, Ana chooses blocks');
     await burst('scene7e-together-played', () => ev(`void __tp.game.anaBlocksBy([['Hill Giant','Centaur Courser'],['Boggart Brute','Youthful Knight']])`)); await sleep(800); await measure('after it');

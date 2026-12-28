@@ -42,9 +42,11 @@ export class CombatGame {
   catalog: TableCatalog;
   heard = new Set<() => void>();
 
-  constructor(active: SeatId, quiet: false | 'cards' | 'empty' = false, big: boolean | 'wurm' | 'few' = false) {
+  constructor(active: SeatId, quiet: false | 'cards' | 'empty' = false, big: boolean | 'wurm' | 'few' | 'ten' | 'eight' | 'crowd' = false) {
     const SPECS = quiet ? SEATS.map((s, i) => ({ ...s, hand: quiet === 'empty' ? [] : QUIET[i] })) : [...SEATS];
     if (big === 'few') SPECS.forEach((x, i) => { const at = x.field.indexOf('Sol Ring'); SPECS[i] = { ...x, field: [...x.field.slice(0, 5), ...x.field.slice(at)] }; });
+    if (big === 'ten' || big === 'eight') SPECS[3] = { ...SPECS[3], tokens: [], field: [...(big === 'ten' ? ['Centaur Courser', 'Giant Spider'] : []), ...SPECS[3].field] };
+    if (big === 'crowd') SPECS[3] = { ...SPECS[3], field: [...Array(60).fill('Grizzly Bears'), ...SPECS[3].field] };
     if (big === 'wurm') SPECS[1] = { ...SPECS[1], field: [...SPECS[1].field, 'Sandwurm Convergence'] };
     if (big === true) SPECS[0] = { ...SPECS[0], hand: [...SPECS[0].hand, 'Austere Command'] };
     const decks: TableDeck[] = SPECS.map((s, i) => {
@@ -70,6 +72,8 @@ export class CombatGame {
     // Everything has been there since an earlier turn (nothing is summoning sick).
     t = { ...t, phase: 'playing', turn: 5 + active, activeSeat: active, players: t.players.map((p, i) => ({ ...p, kept: true, life: [31, 36, 28, 40][i] })) };
     if (big === 'wurm') { const rat = t.players[0].zones.battlefield.find((i) => t.defs[t.cards[i].defId].name === 'Typhoid Rats')!; t = { ...t, cards: { ...t.cards, [rat]: { ...t.cards[rat], tapped: true } } }; }
+    // (Told apart by their counters, or they would lie in one pile.)
+    if (big === 'crowd') { const cards = { ...t.cards }; t.players[3].zones.battlefield.filter((i) => t.defs[t.cards[i].defId].name === 'Grizzly Bears').forEach((i, n) => { cards[i] = { ...cards[i], counters: { charge: n + 1 } }; }); t = { ...t, cards }; }
     this.engine = new TableEngine({ initial: t, log: [], seats: made.seats }, rng, plug);
     this.act(0, { kind: 'start', flow: 'auto' });
   }
@@ -203,6 +207,8 @@ export const MOMENTS: Record<string, () => CombatGame> = {
   q: () => new CombatGame(0, false, 'few'),
   /** His main phase, Giant Growth cast: he is asked for a creature on the board. */
   y: () => { const g = new CombatGame(0), iid = g.t.players[0].zones.hand.find((i) => g.t.defs[g.t.cards[i].defId].name === 'Giant Growth')!; return g.act(0, { kind: 'cast', seat: 0, iid, pay: { sources: [{ iid: g.field(0, 'Forest')[0], index: 0 }] } } as RulesAction); },
+  /** His main phase; Caro has ten, eight, or 68 different creatures. */
+  ten: () => new CombatGame(0, false, 'ten'), eight: () => new CombatGame(0, false, 'eight'), crowd: () => new CombatGame(0, false, 'crowd'),
   /** His main phase, every hand empty. */
   j: () => new CombatGame(0, 'empty'),
   /** Ana's own main phase, before her combat. */
