@@ -49,6 +49,8 @@ export interface StageGeo { f: number; v: number; far: number; near: number; lan
 export interface StageLayout {
   geo: StageGeo;
   spots: Map<string, Spot>;
+  /** Pictures there is no room for: "+3" at the end of their row (its middle). */
+  more: { seat: number; ids: string[]; x: number; y: number }[];
   columns: Map<string, Column>;
   /** Names, by part. */
   doors: { seat: number; x: number; y: number; width: number }[];
@@ -71,6 +73,8 @@ export const leastLine = (width: number, height: number): number => {
 };
 /** No picture is smaller than this, on a phone and on a tablet: too many for the room above the lane overlap instead. */
 const LEAST_PICTURE = 15, LEAST_PICTURE_WIDE = 22;
+/** The room of the number at the end of a row that holds no more. */
+const MORE_W = 19;
 /** Where the lane's upper edge is, its near one at `line`. */
 export const laneFar = (width: number, height: number, line: number, two: boolean): number => {
   const { f, v } = scales(width, height);
@@ -97,7 +101,7 @@ export function stageLayout(o: StageInput): StageLayout {
   const aw = 40 * f * v, ah = aw * CARD_TALL, nearY = near - 10 * v - ah;
   const bw = 34 * f * v, bh = bw * CARD_TALL, farY = far + 32 * v;
   const spots = new Map<string, Spot>(), columns = new Map<string, Column>(), totals: StageLayout['totals'] = new Map(), asides: StageLayout['asides'] = new Map();
-  const wide = o.width >= WIDE;
+  const wide = o.width >= WIDE, more: StageLayout['more'] = [];
 
   // Their creatures, as large as fits between the name and the lane: smaller pictures before a row runs into it.
   const top = wide ? 62 * f : 60, room = far - top - 15;
@@ -108,16 +112,30 @@ export function stageLayout(o: StageInput): StageLayout {
       per = Math.max(1, Math.floor((dw[j] - 14 + 5) / (cw + 5)));
       if (Math.ceil(p.pictures.length / per) * (cw * CARD_TALL + 5) <= room) { fits = true; break; }
     }
-    let step = cw + 5;
+    let step = cw + 5, lastStep = step, shown = p.pictures.length;
     if (!fits) {
-      // (A table too low even for one row of those: as high as the room is.)
+      // Too many: they overlap, at least half of each in sight, and those past that are a number at the end of the row.
+      // (A table too low even for one row of the least size: as high as the room is.)
       cw = Math.max(8, Math.min(least, room / CARD_TALL));
-      per = Math.ceil(p.pictures.length / Math.max(1, Math.floor(room / (cw * CARD_TALL + 5))));
-      step = per > 1 ? Math.min(cw + 5, (dw[j] - 14 - cw) / (per - 1)) : cw + 5;
+      const rows = Math.max(1, Math.floor(room / (cw * CARD_TALL + 5))), free = dw[j] - 14 - cw;
+      const holds = (w: number) => Math.max(1, Math.floor(w / (cw / 2)) + 1), stepIn = (w: number, k: number) => (k > 1 ? Math.min(cw + 5, w / (k - 1)) : cw + 5);
+      per = Math.ceil(shown / rows);
+      if (per > holds(free)) {
+        per = holds(free);
+        const inLast = holds(free - MORE_W);
+        shown = (rows - 1) * per + inLast;
+        lastStep = stepIn(free - MORE_W, inLast);
+      }
+      step = stepIn(free, per);
+      if (shown === p.pictures.length) lastStep = step;
     }
+    const left = p.pictures.length - shown, lastRow = Math.ceil(shown / per) - 1;
     p.pictures.forEach((id, i) => {
-      const r = Math.floor(i / per), nr = Math.min(per, p.pictures.length - r * per), c = i - r * per;
-      spots.set(id, { x: dx[j] + dw[j] / 2 - (cw + (nr - 1) * step) / 2 + c * step, y: top + r * (cw * CARD_TALL + 5), w: cw, z: 1 });
+      // (Those not shown wait, unseen, where the last one lies.)
+      const at = Math.min(i, shown - 1), r = Math.floor(at / per), nr = Math.min(per, shown - r * per), c = at - r * per, by = r === lastRow ? lastStep : step;
+      const wide = cw + (nr - 1) * by + (left && r === lastRow ? MORE_W : 0), x = dx[j] + dw[j] / 2 - wide / 2 + c * by, y = top + r * (cw * CARD_TALL + 5);
+      spots.set(id, { x, y, w: cw, z: 1 });
+      if (left && i === shown) more.push({ seat: p.seat, ids: p.pictures.slice(shown), x: x + cw + MORE_W / 2 + 1, y: y + (cw * CARD_TALL) / 2 });
     });
   });
 
@@ -170,7 +188,7 @@ export function stageLayout(o: StageInput): StageLayout {
     });
   }
   return {
-    geo: { f, v, far, near, lane, dx, dw, attacker: aw, blocker: bw }, spots, columns, totals, asides,
+    geo: { f, v, far, near, lane, dx, dw, attacker: aw, blocker: bw }, spots, more, columns, totals, asides,
     doors: o.parts.map((p, j) => ({ seat: p.seat, x: dx[j] + dw[j] / 2, y: wide ? 28 * f : 29, width: dw[j] })),
     track: { x: o.width / 2, y: far - 10 }, note: { x: o.width / 2, y: (far + near) / 2 - 18 },
   };
