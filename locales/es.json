@@ -1949,8 +1949,8 @@
       "main1": "a principal 1",
       "beginning_of_combat": "a combate",
       "declare_attackers": "atacar",
-      "declare_blockers": "a bloqueos",
-      "combat_damage": "hacer daño",
+      "declare_blockers": "a bloqueadores",
+      "combat_damage": "al daño de combate",
       "end_of_combat": "cerrar combate",
       "main2": "a principal 2",
       "end": "al paso final",
@@ -2474,8 +2474,10 @@
       "homeA11y": "{{name}}: toca para que vuelva",
       "tapWhom": "Toca a quién atacan",
       "divideTitle": "{{name}}: {{n}} por repartir",
-      "divideHint": "Toca quién recibe uno más · † muere",
-      "divideLethal": "Cada bloqueadora necesita daño letal (†) primero",
+      "divideHint": "Toca quién recibe uno más",
+      "dies": "muere",
+      "divideHintA11y": "Toca quién recibe uno más. Una calavera marca lo que muere.",
+      "divideLethal": "Cada bloqueadora necesita daño letal primero",
       "divideDeal": "Hacer daño",
       "divideReset": "Reiniciar",
       "dividePast": "pasa",
@@ -3987,10 +3989,10 @@
       },
       "in": "en {{step}}",
       "stop": {
-        "attackersAtYou": "Atacantes declarados. Pasa para elegir tus bloqueos.",
-        "attackersYours": "Atacantes declarados. Pasa y los demás eligen bloqueos.",
-        "attackers": "Atacantes declarados. Pasa para ir a los bloqueadores.",
-        "blocks": "Bloqueos declarados. Pasa para hacer el daño de combate."
+        "attackersAtYou": "Atacantes declarados. Responde, o pasa para elegir tus bloqueos.",
+        "attackersYours": "Atacantes declarados. Responde, o pasa y los demás eligen bloqueos.",
+        "attackers": "Atacantes declarados. Responde, o pasa para ir a los bloqueadores.",
+        "blocks": "Bloqueos declarados. Responde, o pasa para hacer el daño de combate."
       },
       "ask": "responde o pasa",
       "then": {

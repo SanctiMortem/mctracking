@@ -50,42 +50,42 @@ function fight(from: number, at: number) {
 }
 afterEach(async () => { await i18n.changeLanguage('en'); });
 
-it('you are attacked: after attackers "pass to choose your blocks", and the Pass button says "to blocks"; after blocks, "deal damage"', () => {
+it('you are attacked: after attackers "pass to choose your blocks", and the Pass button says "to blockers"; after blocks, "to combat damage"', () => {
   const { g, until } = fight(1, 0);
   until('declare_attackers');
   expect(g.snap.overlay.combat!.attackers[0].defender).toBe(0);
-  expect(combatStopWords(g.t)).toBe('Attackers declared. Pass to choose your blocks.');
+  expect(combatStopWords(g.t)).toBe('Attackers declared. Respond, or pass to choose your blocks.');
   // First in the line, before who and how much: it is never the part cut off.
   expect(said(g)).toMatchObject({ kind: 'attack', tone: 'attack' });
-  expect(said(g)!.detail.startsWith('Attackers declared. Pass to choose your blocks. · ')).toBe(true);
+  expect(said(g)!.detail.startsWith('Attackers declared. Respond, or pass to choose your blocks. · ')).toBe(true);
   const v = render(<TurnButtons state={g.t} rules={controls(g)} />);
   expect(screen.getByText('Pass')).toBeTruthy();
-  expect(screen.getByText('to blocks')).toBeTruthy();
+  expect(screen.getByText('to blockers')).toBeTruthy();
   until('declare_blockers');
-  expect(combatStopWords(g.t)).toBe('Blocks declared. Pass to deal combat damage.');
+  expect(combatStopWords(g.t)).toBe('Blocks declared. Respond, or pass to deal combat damage.');
   v.rerender(<TurnButtons state={g.t} rules={controls(g)} />);
-  expect(screen.getByText('deal damage')).toBeTruthy();
+  expect(screen.getByText('to combat damage')).toBeTruthy();
 });
 
 it('you attack: after your attackers "pass and the others choose blocks"; after blocks, "pass to deal combat damage"', () => {
   const { g, until } = fight(0, 1);
   until('declare_attackers');
-  expect(combatStopWords(g.t)).toBe('Attackers declared. Pass and the others choose blocks.');
-  expect(said(g)!.detail.startsWith('Attackers declared. Pass and the others choose blocks.')).toBe(true);
+  expect(combatStopWords(g.t)).toBe('Attackers declared. Respond, or pass and the others choose blocks.');
+  expect(said(g)!.detail.startsWith('Attackers declared. Respond, or pass and the others choose blocks.')).toBe(true);
   render(<TurnButtons state={g.t} rules={controls(g)} />);
   expect(screen.getByText('Next step')).toBeTruthy();
-  expect(screen.getByText('to blocks')).toBeTruthy();
+  expect(screen.getByText('to blockers')).toBeTruthy();
   until('declare_blockers');
-  expect(said(g)!.detail.startsWith('Blocks declared. Pass to deal combat damage.')).toBe(true);
+  expect(said(g)!.detail.startsWith('Blocks declared. Respond, or pass to deal combat damage.')).toBe(true);
 });
 
 it('a third player: "pass to go to blockers", and the same button words', () => {
   const { g, until } = fight(1, 2);
   until('declare_attackers');
-  expect(combatStopWords(g.t)).toBe('Attackers declared. Pass to go to blockers.');
-  expect(said(g)!.detail.startsWith('Attackers declared. Pass to go to blockers.')).toBe(true);
+  expect(combatStopWords(g.t)).toBe('Attackers declared. Respond, or pass to go to blockers.');
+  expect(said(g)!.detail.startsWith('Attackers declared. Respond, or pass to go to blockers.')).toBe(true);
   render(<TurnButtons state={g.t} rules={controls(g)} />);
-  expect(screen.getByText('to blocks')).toBeTruthy();
+  expect(screen.getByText('to blockers')).toBeTruthy();
 });
 
 it('outside a combat stop nothing changes: no words, and another player\'s Pass has no second line', () => {
@@ -106,5 +106,5 @@ it('the words exist in English and Spanish', async () => {
   const { g, until } = fight(1, 0);
   until('declare_attackers');
   await i18n.changeLanguage('es');
-  expect(combatStopWords(g.t)).toBe('Atacantes declarados. Pasa para elegir tus bloqueos.');
+  expect(combatStopWords(g.t)).toBe('Atacantes declarados. Responde, o pasa para elegir tus bloqueos.');
 });

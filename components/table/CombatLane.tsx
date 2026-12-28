@@ -9,6 +9,7 @@
  * that changed and the totals.
  */
 import { memo, useEffect, useRef } from 'react';
+import { Ionicons } from '@expo/vector-icons';
 import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { TableState } from '@/game';
@@ -101,9 +102,9 @@ const Fight = memo(function Fight({ state, fight, width, under, ptFor, onCard, o
           const n = divide.amounts[k] ?? 0;
           const kills = part.need !== undefined && n >= part.need;
           return (
-            <Pressable key={part.id} onPress={() => onPart?.(fight.attacker.iids[0], k)} accessibilityRole="button" accessibilityLabel={`${part.label}: ${n}`} testID={`lane-part-${fight.attacker.key}-${k}`} hitSlop={4} style={({ pressed }) => [styles.part, k ? styles.partNext : null, pressed && styles.pressed]}>
+            <Pressable key={part.id} onPress={() => onPart?.(fight.attacker.iids[0], k)} accessibilityRole="button" accessibilityLabel={`${part.label}: ${n}${kills ? `, ${tw('pick.dies')}` : ''}`} testID={`lane-part-${fight.attacker.key}-${k}`} hitSlop={4} style={({ pressed }) => [styles.part, k ? styles.partNext : null, pressed && styles.pressed]}>
               {/* The number stands beside its card, never on it (the card's own numbers stay readable). */}
-              <Text style={[styles.amountText, !n && styles.throughNone]} testID={`lane-amount-${fight.attacker.key}-${k}`}>{n}{kills ? '†' : ''}</Text>
+              <Text style={[styles.amountText, !n && styles.throughNone]} testID={`lane-amount-${fight.attacker.key}-${k}`}>{n}{kills ? <Ionicons name="skull" size={17} color={StyleSheet.flatten(n ? styles.amountText : styles.throughNone).color} accessibilityLabel={tw('pick.dies')} testID={`lane-dies-${fight.attacker.key}-${k}`} /> : null}</Text>
               {c ? <BoardCard def={shownDef(state, c)} card={c} width={under} pt={ptFor?.(c.iid)} /> : <View style={[styles.slot, { width: under, height: under * CARD_RATIO }]}><Text style={styles.past} numberOfLines={1}>{tw('pick.dividePast')}</Text></View>}
             </Pressable>
           );
