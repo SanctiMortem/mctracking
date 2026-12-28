@@ -1,7 +1,7 @@
 /**
  * PREVIEW ONLY, never merged. Pictures of the real table at combat moments:
  *   node preview/shoot.mjs [--tag today] [--size 375x812,320x568,768x1024] [--only a,b] [--now] [--art 0]
- * Waits until the machine is calm (1-minute load under 10; --now skips), parks app/api/_middleware.ts, starts Expo web on a
+ * Waits until the machine is calm (1-minute load under 20; --now skips), parks app/api/_middleware.ts, starts Expo web on a
  * free port, takes the pictures into preview/shots/<tag>/, then stops everything and puts the file back, also on failure.
  */
 import { spawn, execSync } from 'node:child_process'; import fs from 'node:fs'; import net from 'node:net'; import os from 'node:os'; import path from 'node:path';
@@ -9,7 +9,7 @@ const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf(`--${n}`); return i < 0 ? d : args[i + 1] ?? d; };
 const tag = opt('tag', 'today'), sizes = opt('size', '375x812').split(','), only = opt('only', 'a,b').split(','), art = opt('art', '1');
-const MAX = Number(opt('load', '10'));
+const MAX = Number(opt('load', '20'));
 const out = path.join(root, 'preview', 'shots', tag); fs.mkdirSync(out, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const say = (...x) => console.log(new Date().toTimeString().slice(0, 8), ...x);
@@ -34,7 +34,7 @@ process.on('unhandledRejection', (e) => { console.error('FAILED', e); process.ex
 
 // A run that was killed outright left the file parked.
 if (!fs.existsSync(mid) && fs.existsSync(parked)) fs.copyFileSync(parked, mid);
-if (!args.includes('--now')) for (let i = 0; os.loadavg()[0] > MAX; i++) { if (i % 5 === 0) say(`load ${os.loadavg()[0].toFixed(1)}, waiting`); await sleep(60_000); }
+if (!args.includes('--now')) for (let i = 0; os.loadavg()[0] > MAX; i++) { if (i % 20 === 0) say(`load ${os.loadavg()[0].toFixed(1)}, waiting`); await sleep(15_000); }
 say(`load ${os.loadavg()[0].toFixed(1)}, starting`);
 
 const freePort = () => new Promise((r) => { const s = net.createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => r(port)); }); });
@@ -78,7 +78,7 @@ for (const size of sizes) {
   const [width, height] = size.split('x').map(Number);
   const insets = width >= 700 ? '24,20' : height < 700 ? '20,0' : '44,34';
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: false });
-  const shot = async (name) => { const f = path.join(out, `${size}-${name}.png`); fs.writeFileSync(f, Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).data, 'base64')); taken.push(f); say('wrote', path.relative(root, f), '|', await ev('__tp.where()')); };
+  const shot = async (name) => { const f = path.join(out, `${size}-${name}.png`); fs.writeFileSync(f, Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).data, 'base64')); taken.push(f); say('wrote', path.relative(root, f), '|', await ev('__tp.where()'), '| lane:', await ev('(document.querySelector(\'[data-testid="combat-lane"]\')?.innerText ?? "none").replace(/\\n+/g, " / ")'), '| padlock:', await ev('!!document.querySelector(\'[data-testid="split-locked"]\')')); };
   const click = async (x, y) => { for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) { await send('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' ? 'none' : 'left', buttons: type === 'mousePressed' ? 1 : 0, clickCount: type === 'mouseMoved' ? 0 : 1 }); await sleep(60); } };
   const picks = () => ev('JSON.stringify(document.querySelector(\'[data-testid="pick-buttons"]\')?.innerText ?? "") + document.querySelectorAll(\'[data-testid^="attack-frame"]\').length + document.body.innerText.length');
   /** A finger on a card of the board (the nth of that name at that seat); by hand when nothing can reach it. */
@@ -88,6 +88,8 @@ for (const size of sizes) {
     if (r?.free) { await click(r.x, r.y); await sleep(500); }
     const moved = (await picks()) !== before;
     say(`tap ${name} (seat ${seat})`, r ? `${Math.round(r.w)}x${Math.round(r.h)} at ${Math.round(r.x)},${Math.round(r.y)}${r.free ? '' : ' COVERED'}` : 'NOT DRAWN', moved ? 'finger' : 'no change seen');
+    // The lane may hold the only copy a finger reaches.
+    if (!r?.free && (await ev(`!!document.querySelector('[data-testid="lane-card-${iid}"]')`))) { await press(`[data-testid="lane-card-${iid}"]`); await sleep(500); return; }
     if (!r?.free) { say('  tapped directly instead:', await ev(`__tp.tapDirect(${JSON.stringify(iid)})`)); await sleep(500); }
   };
   const press = async (sel, last = true) => { const r = await ev(`(()=>{const b=[...document.querySelectorAll(${JSON.stringify(sel)})].at(${last ? -1 : 0});if(!b)return null;const q=b.getBoundingClientRect();return{x:q.x+q.width/2,y:q.y+q.height/2,t:b.innerText}})()`); if (!r) return say('no button', sel), false; say('press', JSON.stringify(r.t)); await click(r.x, r.y); return true; };
@@ -105,6 +107,13 @@ for (const size of sizes) {
   if (only.includes('a')) {
     await open('a'); await shot('a-attackers-asked');
     await tap(0, 'Serra Angel'); await tap(0, 'Colossal Dreadmaw'); await sleep(1200); await shot('a2-two-attackers-picked');
+    // The lane: what is lifted is sent at a person. The Dreadmaw goes back down first, so each goes at its own opponent.
+    if (await ev('!!document.querySelector(\'[data-testid="combat-lane"]\')')) {
+      const place = async (seat) => { await press(`[data-testid="lane-place-p${seat}"]`); await sleep(500); };
+      await tap(0, 'Colossal Dreadmaw'); await place(1);
+      await tap(0, 'Colossal Dreadmaw'); await place(2);
+      await sleep(1200); await shot('a3-sent-at-two-opponents');
+    }
   }
   if (only.includes('b')) {
     await open('b'); await shot('b-blockers-asked');
