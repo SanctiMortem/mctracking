@@ -3,6 +3,7 @@
  * the first seat's phone fed as over the line, engine on: a place for each opponent, taps lift, a tap on a place sends,
  * a tap on the card in the lane brings it home, "+ All here" sends the rest. And what a tap draws again.
  */
+import { drawn } from '../../helpers/renders';
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }), SafeAreaView: ({ children }: { children: unknown }) => children }));
 jest.mock('@expo/vector-icons', () => ({ Feather: () => null, Ionicons: ({ testID }: { testID?: string }) => require('react').createElement(require('react-native').View, { testID }) }));
 const mockTaps: Record<string, (iid: string) => void> = {};
@@ -35,7 +36,6 @@ import { applyPatch, swapSeats } from '@/game/view';
 import { useRulesEngine } from '@/hooks/useRulesEngine';
 import { snapshotOf, swapSnapshotSeats, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
 import { rngOf } from '@/rules/ai/types';
-import { drawn } from '../../helpers/renders';
 import { JudgeTable, type Spec } from '../rules/judgeSimTable';
 
 const ME = 0;
@@ -217,7 +217,7 @@ it.each([['the lane open', false], ['the lane folded away: it comes back first',
   expect(screen.getAllByLabelText(/more\. Show the whole table/).length).toBeGreaterThan(0);
   // "Whole table": the lane folds to its step track. Nobody stands in it, whoever fights is at home with a gold edge, on
   // both boards, and no card of either board is drawn for it: not folding, not coming back.
-  const link = () => { mockDrawn.cards = 0; const all = drawn(() => fireEvent.press(screen.getByTestId('whole-table'))); sizes.push(all.total); return mockDrawn.cards; }, sizes: number[] = [];
+  const link = () => { mockDrawn.cards = 0; const all = drawn(() => fireEvent.press(screen.getByTestId('whole-table'))); sizes.push(all.total); names.push(all.by); return mockDrawn.cards; }, sizes: number[] = [], names: Record<string, number>[] = [];
   const opacity = (id: string) => StyleSheet.flatten(screen.getByTestId(`slot-${id}`, { includeHiddenElements: true }).props.style).opacity ?? 1;
   const still = (ms: number) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
   const folded = () => screen.queryAllByTestId(/^lane-card-/).length === 0;
@@ -247,6 +247,10 @@ it.each([['the lane open', false], ['the lane folded away: it comes back first',
   expect(screen.getByTestId('lane-note')).toBeTruthy();
   expect([log.fold, log.unfold, log.lift]).toEqual([0, 0, 0]);
   [log.foldParts, log.unfoldParts] = sizes;
+  // The lane's own small pictures (80 here) are made neither: they fade, and come back as they were. Only who fights is.
+  log.foldSmall = names[0].LightCard ?? 0; log.unfoldSmall = names[1].LightCard ?? 0;
+  expect(log.foldSmall).toBeGreaterThan(0);
+  for (const [k, most] of [['foldSmall', 8], ['unfoldSmall', 8], ['foldParts', 620], ['unfoldParts', 660]] as const) expect([k, log[k] <= most]).toEqual([k, true]);
   if (away) { link(); await still(COMBAT_TIMES.fold.cards + 60); expect(folded()).toBe(true); }
   // The combat's rows wait until they are asked for, on a tablet too; and the turn's pill leaves the step to the track.
   expect(screen.queryByTestId('combat-panel')).toBeNull();

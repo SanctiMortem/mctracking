@@ -109,6 +109,8 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
   const told = useBlowNow(), blow = told?.blow.before === state ? told : null, landed = blow && blow.landed >= 0 ? blow.blow.beats[blow.landed] : null;
   const folded = useMemo(() => (p.whole && p.model ? foldOf(p.model) : null), [p.whole, p.model]);
   const model = blow?.model ?? folded ?? p.model;
+  /** Where the pictures stand when it is not folded. */
+  const opened = useMemo(() => (folded && p.model ? stageLayout({ ...p.model.input, width, height, line }) : null), [folded, p.model, width, height, line]);
   const styles = useThemedStyles(createStyles);
   const T = useTableColors();
   const reduce = useReduceMotion();
@@ -193,7 +195,7 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
   // came in the middle of the combat or the table's height changed.
   const shut = open ? wasLine.current : line;
   const nameW = Math.max(60, Math.min(...geo.dw) - 8);
-  const crowd = (m?.input.parts.reduce((n, q) => n + q.pictures.length, 0) ?? 0) > TRAVEL_MAX;
+  const crowd = [...(m?.cards.values() ?? [])].filter((c) => c.role === 'picture').length > TRAVEL_MAX;
   const poseOf = (b: Box | null): Partial<Pose> => (b ? { x: b.x, y: b.y, scale: b.width / base, opacity: 1 } : { opacity: 0 });
   const label = (key: string, x: number, y: number, node: ReactNode, o: { w?: number; touch?: boolean; z?: number } = {}) => (
     <Label key={key} x={x} y={y} w={o.w ?? 170} z={o.z ?? 20} touch={!!o.touch}>{node}</Label>
@@ -203,7 +205,9 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
   const things: ReactNode[] = [];
   if (m && layout) {
     for (const [key, c] of m.cards) {
-      const spot = layout.spots.get(key);
+      // (Folded, the pictures are at home and out of sight; too many to travel, they only fade where they stood.)
+      const home = geo.fold ? (crowd ? null : p.homeOf(c.iids[0])) : null;
+      const spot = home ? { x: home.x, y: home.y, w: home.width, z: 1 } : (geo.fold ? opened : layout)?.spots.get(key);
       const id = c.iids[0], card = state.cards[id];
       if (!spot || !card) continue;
       const drop = now.from.get(key);
@@ -212,9 +216,9 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
       const dead = !!landed && c.role !== 'picture' && c.iids.every((x) => landed.dead.has(x));
       if (dead) { const size = (22 * spot.w) / 44; things.push(label(`dead:${key}`, spot.x + spot.w / 2, spot.y + (18 * spot.w) / 44, <Ionicons name="skull" size={size} color={T.text} accessibilityLabel={tw('pick.dies')} testID={`lane-fell-${key}`} />, { w: size + 4, z: 30 })); }
       things.push(
-        <Standing key={`c:${key}:${drop?.n ?? 0}`} iid={key} role={c.role} aim={c.mine && c.role !== 'picture'} x={spot.x} y={spot.y} scale={spot.w / base} opacity={dead ? DEAD : unseen.has(key) ? 0 : 1} z={spot.z} base={base} from={from} card={card} def={shownDef(state, card)} pt={p.ptFor?.(id) ?? null}
+        <Standing key={`c:${key}:${drop?.n ?? 0}`} iid={key} role={c.role} aim={c.mine && c.role !== 'picture'} x={spot.x} y={spot.y} scale={spot.w / base} opacity={dead ? DEAD : geo.fold || unseen.has(key) ? 0 : 1} z={spot.z} base={base} from={from} card={card} def={shownDef(state, card)} pt={p.ptFor?.(id) ?? null}
           kws={kws?.length ? kws.slice(0, 3) : undefined} count={c.iids.length} tapped={c.role === 'picture' && !!card.tapped} ring={(!!p.selected && c.role !== 'picture' && c.iids.includes(p.selected)) || (c.role === 'picture' && m.picking === 'attack' && m.totals.some((t) => t.planeswalker === key))}
-          touch={!unseen.has(key)} onTap={p.onCard} onRead={p.onRead} name={cardName(state, id)} />,
+          touch={!geo.fold && !unseen.has(key)} onTap={p.onCard} onRead={p.onRead} name={cardName(state, id)} />,
       );
     }
     // ("Whole table": their boards stand there instead.)
