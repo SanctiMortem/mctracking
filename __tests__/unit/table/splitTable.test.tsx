@@ -98,6 +98,17 @@ describe('the line under a finger', () => {
     expect(onAuto).toHaveBeenCalled();
   });
 
+  it('side by side and back leaves nothing of the other direction (an animated style keeps what it is not told)', () => {
+    const drawn = (axis: 'x' | 'y') => {
+      setup(axis);
+      const of = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style);
+      const { width, height } = of('pane-theirs'); const { top, right } = of('pane-mine');
+      return { width, height, top, right };
+    };
+    expect(drawn('y')).toEqual({ width: 'auto', height: 250, top: 250, right: 0 });
+    expect(drawn('x')).toEqual({ width: 300, height: 'auto', top: 0, right: 300 });
+  });
+
   it('the drawn line keeps to the limits whatever it is asked for', () => {
     setup('y', 0.99);
     expect(StyleSheet.flatten(screen.getByTestId('pane-theirs').props.style).height).toBe(clampLine(495, 500));
