@@ -124,6 +124,18 @@ const TIMES = [
 const PAD = (open) => `<svg viewBox="0 0 10 12" width="10" height="12"><path d="${open ? 'M2.5 5V3.5a2.5 2.5 0 0 1 4.6-1.300' : 'M2.5 5V3.5a2.5 2.5 0 0 1 5 0V5'}M1.5 5h7v6h-7z" fill="none" stroke="currentColor" stroke-width="1.300" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
 const lockOne = (where, open) => `<div class="lk ${where} ${open ? 'op' : ''}"><span class="lkt">${open ? 'Open: cards move' : 'Locked: the camera moves'}</span><div class="lkl"><i>${where === 'h' ? PAD(open) : ''}</i>${where === 'c' ? `<u>${PAD(open)}</u>` : ''}</div><div class="lkc">${row(SEATS.gabo.creatures[0].slice(0, 6), 30)}</div>${where === 'b' ? `<div class="lkb"><span class="bt sq">•••</span><span class="bt sq lkq">${PAD(open)}</span><span class="bt f1">Next step</span></div>` : ''}</div>`;
 const lockFig = (n, title, text, where) => `<figure><figcaption><b><i class="${n === '1' ? '' : 'alt'}">${n === '1' ? 'My pick' : 'Or'}</i>${title}</b><span>${text}</span></figcaption><div class="lkp">${lockOne(where, false)}${lockOne(where, true)}</div></figure>`;
+/** A full part of the lane, drawn three ways (question J): ten attackers in 125 points. how: 'now' | 'a' | 'b' | 'c'. */
+const FULL = [['shaman', '2/2'], ['knight', '2/2'], ['hellkite', '6/6'], ['atarka', '6/4'], ['tyrant', '14/1'], ['viper', '1/1'], ['shaman', '2/2'], ['knight', '3/3'], ['viper', '1/1'], ['hellkite', '6/6']];
+function fullPart(how) {
+  const list = how === 'c' ? FULL.slice(0, 5) : FULL, n = list.length, step = n > 1 ? Math.min(45, (125 - 8 - 40) / (n - 1)) : 0;
+  const cards = list.map(([k, pt], i) => {
+    const last = i === n - 1, [p, t] = pt.split('/');
+    const plate = last || how === 'now' ? '' : how === 'a' ? `<span class="fp-a"><b>${p}</b><b>${t}</b></span>` : how === 'b' || how === 'c' ? `<span class="fp-b">${pt}</span>` : '';
+    return `<span class="fp-c" style="left:${(4 + i * step).toFixed(1)}px;z-index:${i + 1}">${cd({ k, pt: last || how === 'now' ? pt : undefined }, 40)}${plate}</span>`;
+  }).join('');
+  return `<div class="fp"><div class="fp-t"><b>${how === 'c' ? 27 : 43}</b><span>at Ana</span></div>${cards}${how === 'c' ? '<span class="fp-more">+5</span>' : ''}</div>`;
+}
+const fullFig = (tag, alt, title, text, how) => `<figure><figcaption><b><i class="${alt ? 'alt' : ''}">${tag}</i>${title}</b><span>${text}</span></figcaption><div class="fp-z">${fullPart(how)}</div></figure>`;
 /** What will be built, by name. */
 const BUILD = [
   ['The opening', 'On “attackers” (yours or anybody’s at you), the gold line parts: the lower hairline stays, the upper one rises 114 points in 0.96 s, the light grows between. Transforms and opacity only; the layout changes once, at the start.'],
@@ -168,7 +180,7 @@ ${read('play.css')}</style></head><body><main>
 <h1>Combat: the line opens, face to face</h1>
 <p class="lede">This is the design to approve, playing. The line opens as in A. The lane is divided by opponent, each with their own part in front of you, as in “Face to face”. To attack you drag the card itself to an opponent; to block you draw a line from your creature to the attacker. Yours are always nearest you, theirs beyond. The lane always says which step of combat this is and which comes next.</p>
 <p class="dimw">Nothing here is built. The phone below plays each scene by itself, and it answers to your finger: drag your creatures to attack, draw lines to block, tap the buttons. What you approve here is what gets built, scene by scene, and each scene comes back to you as a pair: this frame beside the real screen.</p>
-<div class="still"><b>Still open for you</b><a href="#repack">I · After a fight in which one of yours died: should your cards close the gap while they walk home?</a><span>Decided: the opening at 0.96 s · the close three times slower · the blow, a bit slower · the filled skull · a pile sends one token and its count opens in the bottom bar · the board lock on the gold line’s handle, every game starting locked · “Whole table” folds the lane while you look. “One wide” waits until you say.</span></div>
+<div class="still"><b>Still open for you</b><a href="#repack">I · After a fight in which one of yours died: should your cards close the gap while they walk home?</a><a href="#full">J · Ten attackers at one player: how do you read their numbers?</a><span>Decided: the opening at 0.96 s · the close three times slower · the blow, a bit slower · the filled skull · a pile sends one token and its count opens in the bottom bar · the board lock on the gold line’s handle, every game starting locked · “Whole table” folds the lane while you look. “One wide” waits until you say.</span></div>
 <div id="tabs">${SC.map((s, i) => `<button data-s="${s[0]}"${i ? '' : ' class="on"'}>${s[1]}</button>`).join('')}</div>
 <div class="player">
 <div><div id="main">${dev('d-main', 'open')}</div>
@@ -249,6 +261,15 @@ ${fig('As first drawn', 1, 'The gaps stay', 'Survivors keep their old places and
 </div>
 <p><b>What the proposed one costs</b>, as the builder reads the code (an estimate, not measured): your table is drawn once at the start of the close instead of twice, so one drawing fewer than today; no card is drawn again; at most 22 cards glide, by moving only, on one clock. The risk is medium and sits in one place: where two rows become one, your view has to re-zoom in step with the cards, or it wobbles. That case is filmed first. If you had moved or zoomed your own view, it is left alone and only the cards glide.</p>
 <p><b>My recommendation:</b> the proposed one. The jump lands on the moment you are watching, and one motion reads as the fight ending; the gaps staying would be honest to the first drawing but leaves your row looking broken.</p>
+<h3 id="full">J. Ten attackers at one player: how do you read their numbers? <i class="open">open</i></h3>
+<p>Found on the real screen. An opponent’s part of the lane is 125 points wide while you choose and a card is 40, so with many attackers each card covers the bottom right corner of the one before, where the numbers are. With ten, only the front card can be read. Drawn at twice the size, ten attackers at Ana, one of them a 14/1.</p>
+<div class="pair">
+${fullFig('As it is now', 1, 'Only the front card reads', 'What is live today.', 'now')}
+${fullFig('Proposed', 0, 'A covered card carries its numbers at its left edge', 'Power above toughness in a narrow plate; the front card keeps “6/6”. Every card stays in sight, at its size, with its own tap to take it back. The numbers are small (9 points).', 'a')}
+${fullFig('Or', 1, 'The usual “3/3”, moved to the left edge', 'Easier to read, but it needs 22 points a card: fine with four or five, covered again beyond that.', 'b')}
+${fullFig('Or', 1, 'Five in sight, the rest counted', 'Always readable, but five attackers you sent are out of sight and cannot be tapped to take them back.', 'c')}
+</div>
+<p><b>My recommendation:</b> the proposed one, always the same shape whenever a card is covered. Its cost, as the builder reads the code: nothing moves and nothing new is drawn at rest; a card is drawn again only when it becomes covered or uncovered. The widths are worked out from the letter size, not measured on a screen.</p>
 <h3>E. The mark for “it dies” <i class="done">decided: filled</i></h3>
 <p>No dagger. A small skull, in the colour of the number it stands beside: next to a blocker’s number when it has lethal, in the hint, and on a creature that fell. Each is shown at the two sizes it is used at. The prototype uses the filled one.</p>
 <div class="marks">${markStrip('In the prototype', 0, false)}${markStrip('The other way', 1, true)}</div>
