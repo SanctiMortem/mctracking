@@ -40,6 +40,8 @@ on a busy laptop): see "Over budget".
 | `rules/data/records.json` (on the server; a table asks for its own cards) | 1,137 KB | 1,500 KB, never in the app | same |
 | `en.json` / `es.json` (both travel with the app) | 220 / 233 KB | 270 / 285 KB | same |
 | Font files read before the first picture | 10, 4.2 MB (was 16, 4.8 MB) | no more than 10 | by hand: `app/_layout.tsx` |
+| Everything else in the iOS export (fonts, icon fonts, small pictures) | 52 files, 8.3 MB (was more than 89 files, 22.5 MB) | 10 MB | `startSize.test.ts` for the font imports; the export by hand |
+| The code in the iOS export (Hermes bytecode; read from disk as it is needed) | 13.7 MB | 15 MB | by hand: the export |
 | The same question asked twice at once | asked once | asked once | `apiShared.test.ts` |
 
 Asked on opening: Home 5 (pods, account, tables, recent games, running games; 7 with a game running), Decks 1, Players 1,
@@ -53,6 +55,7 @@ happens. A table game doesn't ask: the line stays open, with a small sign of lif
 npx tsx scripts/perf/table-bench.tsx --jitless                 # ms per event; --profile tap says where they go
 npx tsx scripts/perf/event-path.ts --jitless                   # the engine, the messages, the layout, by board size
 npx tsx rules/scripts/speed-bench.ts                           # the engine's biggest boards
+npx expo export --platform ios --output-dir <a scratch folder>    # the sizes
 SHOW=1 npx jest table/tableRenders --forceExit                 # today's counts, instead of checking them
 ```
 
