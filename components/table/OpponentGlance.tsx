@@ -5,9 +5,8 @@
  */
 import { memo } from 'react';
 import { Feather } from '@expo/vector-icons';
-import { Image, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
-import { imageSource } from '@/components/ui/imageSource';
 import type { TableState } from '@/game';
 import { shownDef } from '@/game/faceDown';
 import { laneOf } from '@/game/layout';
@@ -16,6 +15,7 @@ import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { RulesOverlay } from '@/rules/state/overlay';
 
 import { CardBack, CARD_RATIO, faceOf } from './BoardCard';
+import { CardPicture } from './CardPicture';
 import { Z } from './layers';
 import type { PtView } from './pt';
 import { tableStyles } from './Sheet';
@@ -143,11 +143,12 @@ function Tile({ state, card, width, pt }: { state: TableState; card: GlanceCard;
   const uri = c.faceDown ? null : face.imageSmall ?? face.imageNormal;
   const height = Math.round(width * TILE_RATIO);
   const w = width * 1.28;
+  const words = <Text style={styles.tileName} numberOfLines={3}>{face.name}</Text>;
   return (
     <View style={[styles.tile, { width, height }, card.tapped && !card.attacking && styles.tapped, card.attacking && styles.attacking]}>
       {c.faceDown ? <CardBack width={width} /> : uri
-        ? <Image source={imageSource(uri)} style={{ width: w, height: w * CARD_RATIO, marginLeft: -width * 0.14, marginTop: -width * 0.24 }} resizeMode="cover" />
-        : <Text style={styles.tileName} numberOfLines={3}>{face.name}</Text>}
+        ? <CardPicture uri={uri} other={face.imageNormal} style={{ width: w, height: w * CARD_RATIO, marginLeft: -width * 0.14, marginTop: -width * 0.24 }}>{words}</CardPicture>
+        : words}
       {pt ? <Text style={styles.pt} maxFontSizeMultiplier={1}>{`${pt.power}/${pt.toughness}`}</Text> : null}
       {card.count > 1 ? <Text style={styles.count} maxFontSizeMultiplier={1}>{`×${card.count}`}</Text> : null}
     </View>

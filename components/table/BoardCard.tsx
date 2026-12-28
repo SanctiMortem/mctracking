@@ -10,6 +10,7 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { CardDef, CardInstance } from '@/game';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
+import { CardPicture } from './CardPicture';
 import { counterIcons, isManaGlyph, MANA_FONT, type KeywordIcon, type TypeChip } from './cardIcons';
 import { HitFloat, useCombatLook, useHit } from './combatLook';
 import { ManaText } from './ManaText';
@@ -117,37 +118,39 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, shar
   // The power/toughness box already shows the total, +1/+1 and -1/-1 counters included: a "+2/+2" pill
   // beside a 3/3 reads as five. With the total shown, those counters are listed in the card's details only.
   const shownCounters = pt ? counters.filter((c) => c.kind !== '+1/+1' && c.kind !== '-1/-1') : counters;
+  // The card in words: one without a picture, or whose picture isn't here (yet).
+  const words = (
+    <View style={[styles.textCard, { width, height, borderRadius: radius, padding: width * 0.06 }]}>
+      <Text style={[styles.textName, { fontSize: Math.max(7, width * 0.12) }]} numberOfLines={3}>
+        {face.name}
+      </Text>
+      {width > 90 && face.typeLine ? (
+        <Text style={[styles.textType, { fontSize: width * 0.07 }]} numberOfLines={2}>
+          {face.typeLine}
+        </Text>
+      ) : null}
+      {width > 120 && face.oracleText ? (
+        <Text style={[styles.textType, { fontSize: width * 0.065 }]} numberOfLines={8}>
+          {face.oracleText}
+        </Text>
+      ) : null}
+      {!pt && (def?.power || def?.toughness) ? (
+        <Text style={[styles.textPT, { fontSize: Math.max(8, width * 0.14) }]}>
+          {def.power ?? '0'}/{def.toughness ?? '0'}
+        </Text>
+      ) : null}
+    </View>
+  );
   return (
     <View style={[{ width, height }, dimmed && styles.dimmed]}>
       {faceDown ? <CardBack width={width} /> : uri ? (
         <>
-          <Image source={imageSource(uri)} style={{ width, height, borderRadius: radius }} resizeMode="cover" />
+          <CardPicture uri={uri} other={uri === face.imageNormal ? face.imageSmall : face.imageNormal} style={{ width, height, borderRadius: radius }}>{words}</CardPicture>
           {sharpUri ? (
             <Image source={imageSource(sharpUri)} style={[StyleSheet.absoluteFill, { width, height, borderRadius: radius }]} resizeMode="cover" />
           ) : null}
         </>
-      ) : (
-        <View style={[styles.textCard, { width, height, borderRadius: radius, padding: width * 0.06 }]}>
-          <Text style={[styles.textName, { fontSize: Math.max(7, width * 0.12) }]} numberOfLines={3}>
-            {face.name}
-          </Text>
-          {width > 90 && face.typeLine ? (
-            <Text style={[styles.textType, { fontSize: width * 0.07 }]} numberOfLines={2}>
-              {face.typeLine}
-            </Text>
-          ) : null}
-          {width > 120 && face.oracleText ? (
-            <Text style={[styles.textType, { fontSize: width * 0.065 }]} numberOfLines={8}>
-              {face.oracleText}
-            </Text>
-          ) : null}
-          {!pt && (def?.power || def?.toughness) ? (
-            <Text style={[styles.textPT, { fontSize: Math.max(8, width * 0.14) }]}>
-              {def.power ?? '0'}/{def.toughness ?? '0'}
-            </Text>
-          ) : null}
-        </View>
-      )}
+      ) : words}
       {isCopy ? (
         <View style={[styles.copyBadge, { bottom: width * 0.03 }]} pointerEvents="none" accessibilityLabel={tw('copy.a11y', { name: face.name })} testID="copy-badge">
           <Text style={[styles.badgeText, { fontSize: Math.max(7, Math.min(11, width * 0.12)) }]}>{tw('copy.badge')}</Text>
