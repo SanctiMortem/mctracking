@@ -4,15 +4,21 @@ import { useCallback, useRef, useState } from 'react';
 import type { TableState } from '@/game';
 
 import { holdLine, type LineState, type Moment, nextLine, nextShown, releaseLine, type Shown, type ShownCause, shownCause } from './splitLayout';
+import type { Turn } from './turned';
 
-export function useSplitLine(moment: Moment, auto: number) {
-  const [kept, setLine] = useState<LineState | null>(null);
-  const line = nextLine(kept, moment, auto);
-  if (line !== kept) setLine(line);
-  const autoRef = useRef(auto);
-  autoRef.current = auto;
-  const hold = useCallback((share: number) => setLine((l) => (l ? holdLine(l, share) : l)), []);
-  const release = useCallback(() => setLine((l) => (l ? releaseLine(l, autoRef.current) : l)), []);
+/** `turn`: each orientation has its own line, dragged or not (turned.ts). */
+export function useSplitLine(moment: Moment, auto: number, turn: Turn) {
+  const [kept, setLines] = useState<Partial<Record<Turn, LineState>>>({});
+  const line = nextLine(kept[turn] ?? null, moment, auto);
+  if (line !== kept[turn]) setLines({ ...kept, [turn]: line });
+  const now = useRef({ auto, turn });
+  now.current = { auto, turn };
+  const change = useCallback((to: (l: LineState) => LineState) => setLines((all) => {
+    const l = all[now.current.turn];
+    return l ? { ...all, [now.current.turn]: to(l) } : all;
+  }), []);
+  const hold = useCallback((share: number) => change((l) => holdLine(l, share)), [change]);
+  const release = useCallback(() => change((l) => releaseLine(l, now.current.auto)), [change]);
   return { share: line.share, hold, release };
 }
 

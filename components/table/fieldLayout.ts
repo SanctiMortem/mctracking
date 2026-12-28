@@ -93,8 +93,23 @@ function pileKey(state: TableState, id: string, hosts: Set<string>, grouped: Set
 
 interface Item { up: string[]; turned: string[]; peek: number }
 
-/** The bands' items in order: each a card, or a pile with its tapped copies. */
+type Sorted = { seat: SeatId; tokensGrouped: boolean; engine?: PtEngine; bands: Item[][] };
+/** A board is measured (how tall it wants to be) and then placed, from the same table: its cards are sorted into piles once. */
+const sortedNow = new WeakMap<TableState, Sorted[]>();
 function itemsOf(state: TableState, seat: SeatId, tokensGrouped: boolean, engine?: PtEngine): Item[][] {
+  let done = sortedNow.get(state);
+  if (!done) sortedNow.set(state, (done = []));
+  const had = done.find((d) => d.seat === seat && d.tokensGrouped === tokensGrouped && d.engine === engine);
+  if (had) return had.bands;
+  const bands = sortItems(state, seat, tokensGrouped, engine);
+  done.push({ seat, tokensGrouped, engine, bands });
+  // (The engine's look changes with the table: more than a few would be a caller that makes a new one every time.)
+  if (done.length > 8) done.shift();
+  return bands;
+}
+
+/** The bands' items in order: each a card, or a pile with its tapped copies. */
+function sortItems(state: TableState, seat: SeatId, tokensGrouped: boolean, engine?: PtEngine): Item[][] {
   const zones = state.players[seat]?.zones;
   const all = zones ? [...zones.battlefield, ...(zones.phased ?? [])] : [];
   const phased = new Set(zones?.phased ?? []);
