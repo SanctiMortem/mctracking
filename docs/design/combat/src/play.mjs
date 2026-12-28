@@ -122,7 +122,7 @@ const BUILD = [
   ['Limits, said now', 'More than 24 opposing creatures: they fade into the places instead of travelling. A place too full: cards overlap, then the place slides sideways. Four or more opponents: the places slide sideways as one row (not drawn).'],
 ];
 
-const page = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Combat: the line opens, face to face</title>
+const page = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Combat: the line opens, face to face</title><meta name="claude:search" content="A design board for combat on a card game table app. A phone-sized prototype plays eight scenes: the line between the two boards opens, creatures are dragged to the player they attack, blocks, dividing damage, the damage moment and the closing. It answers to touch, shows two other screen sizes, open questions drawn both ways, and a list of what will be built. Dark navy and gold.">
 <style>${kitCss()}
 ${read('play.css')}</style></head><body><main>
 <h1>Combat: the line opens, face to face</h1>
