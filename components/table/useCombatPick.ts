@@ -48,8 +48,6 @@ export interface CombatPick {
   there: (LanePile & { n: number; of: number; most: number }) | null;
   setThere: (n: number) => void;
   closeThere: () => void;
-  /** What is lifted goes down again, and the count closes ("Whole table"). */
-  rest: () => void;
   /** A creature that can't attack (or block) now was dragged: said in the lane. False: it can. */
   cant: (iid: string) => boolean;
   /** A refusal said at a player or an attacker of the lane, for a moment. */
@@ -404,7 +402,6 @@ export function useCombatPick(state: TableState, rules: RulesControls | null, /*
       put({ pairs: next.pairs, there: next.pile, why: null });
     },
     closeThere: () => put({ there: null }),
-    rest: () => { const l = nowRef.current; if (l && (l.there || l.lifted.length || l.blocker)) put({ there: null, lifted: [], blocker: null }); },
     cant: (iid) => {
       const a = askRef.current, st = stateRef.current;
       if (!a || pileAmong(st, a, iid).length || groupOf(st, iid).some((x) => a.among.includes(x))) return false;

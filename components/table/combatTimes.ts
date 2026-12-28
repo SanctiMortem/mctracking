@@ -15,10 +15,6 @@ export const COMBAT_TIMES = {
   settle: { cards: 280, edge: 320, fade: 200 },
   /** The lane growing its second row when blocks arrive. */
   grow: { cards: 280, edge: 320, fade: 200 },
-  /** "Whole table": the lane folds to its step track, and comes back by the same link or when damage arrives. */
-  fold: { cards: 280, edge: 280, fade: 200 },
-  /** It comes back because a card was lifted: everything is in its place before the finger can arrive. */
-  unfoldLift: { cards: 200, edge: 200, fade: 150 },
   /** The light behind the player under a dragged card. */
   light: 140,
   /** A refused block or attack, in a word. */

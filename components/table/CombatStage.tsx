@@ -35,7 +35,7 @@ import { AimEdge, PartLight } from './stageAims';
 import { type BlowPath, BlowLines } from './stageBlow';
 import { finishMotions, type Motions, setHoming } from './stageClock';
 import { fightAt, partAt, PAST_W, pillRoom, stageLayout, type StageLayout } from './stageLayout';
-import { foldOf, type StageModel } from './stageModel';
+import type { StageModel } from './stageModel';
 import { Go, type Pose, StageMotions } from './stageMotion';
 import { tw } from './words';
 
@@ -79,8 +79,6 @@ export interface StageProps {
   /** `seat`: with this player's board the large one. */
   onWhole?: (seat?: number) => void;
   whole?: boolean;
-  /** It comes back because a card was lifted: faster. */
-  quick?: boolean;
   dividing?: ReadonlyMap<string, { parts: DividePart[]; amounts: number[] }> | null;
   onPart?: (attacker: string, part: number) => void;
   /** Attackers that still need another blocker, with how many. */
@@ -107,10 +105,7 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
   const { state, width, height, line } = p;
   // The damage moment: the fight as it stood, on the table as it was drawn (blowClock.ts). The table that comes after ends it.
   const told = useBlowNow(), blow = told?.blow.before === state ? told : null, landed = blow && blow.landed >= 0 ? blow.blow.beats[blow.landed] : null;
-  const folded = useMemo(() => (p.whole && p.model ? foldOf(p.model) : null), [p.whole, p.model]);
-  const model = blow?.model ?? folded ?? p.model;
-  /** Where the pictures stand when it is not folded. */
-  const opened = useMemo(() => (folded && p.model ? stageLayout({ ...p.model.input, width, height, line }) : null), [folded, p.model, width, height, line]);
+  const model = blow?.model ?? p.model;
   const styles = useThemedStyles(createStyles);
   const T = useTableColors();
   const reduce = useReduceMotion();
@@ -127,7 +122,7 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
   if (kept.model !== model || kept.layout !== layout || kept.land !== land) {
     const before = kept.model && kept.layout ? kept : null;
     const going = before ? leaving(before.model!, before.layout!, model, state, p.homeOf) : [];
-    const ms = !layout ? COMBAT_TIMES.close : !before ? (blow?.blow.wait ? COMBAT_TIMES.fold : COMBAT_TIMES.open) : before.layout!.geo.fold !== layout.geo.fold ? (p.quick && before.layout!.geo.fold ? COMBAT_TIMES.unfoldLift : COMBAT_TIMES.fold) : before.layout!.geo.lane !== layout.geo.lane ? COMBAT_TIMES.grow : COMBAT_TIMES.settle;
+    const ms = !layout ? COMBAT_TIMES.close : !before ? COMBAT_TIMES.open : before.layout!.geo.lane !== layout.geo.lane ? COMBAT_TIMES.grow : COMBAT_TIMES.settle;
     // (Cards still walking home go on, unless they were called back.)
     const back = new Set([...(model?.cards.values() ?? [])].flatMap((c) => c.iids));
     // The one just let go starts again from under the finger, wherever it goes now.
@@ -195,7 +190,7 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
   // came in the middle of the combat or the table's height changed.
   const shut = open ? wasLine.current : line;
   const nameW = Math.max(60, Math.min(...geo.dw) - 8);
-  const crowd = [...(m?.cards.values() ?? [])].filter((c) => c.role === 'picture').length > TRAVEL_MAX;
+  const crowd = (m?.input.parts.reduce((n, q) => n + q.pictures.length, 0) ?? 0) > TRAVEL_MAX;
   const poseOf = (b: Box | null): Partial<Pose> => (b ? { x: b.x, y: b.y, scale: b.width / base, opacity: 1 } : { opacity: 0 });
   const label = (key: string, x: number, y: number, node: ReactNode, o: { w?: number; touch?: boolean; z?: number } = {}) => (
     <Label key={key} x={x} y={y} w={o.w ?? 170} z={o.z ?? 20} touch={!!o.touch}>{node}</Label>
@@ -205,9 +200,7 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
   const things: ReactNode[] = [];
   if (m && layout) {
     for (const [key, c] of m.cards) {
-      // (Folded, the pictures are at home and out of sight; too many to travel, they only fade where they stood.)
-      const home = geo.fold ? (crowd ? null : p.homeOf(c.iids[0])) : null;
-      const spot = home ? { x: home.x, y: home.y, w: home.width, z: 1 } : (geo.fold ? opened : layout)?.spots.get(key);
+      const spot = layout.spots.get(key);
       const id = c.iids[0], card = state.cards[id];
       if (!spot || !card) continue;
       const drop = now.from.get(key);
@@ -216,9 +209,9 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
       const dead = !!landed && c.role !== 'picture' && c.iids.every((x) => landed.dead.has(x));
       if (dead) { const size = (22 * spot.w) / 44; things.push(label(`dead:${key}`, spot.x + spot.w / 2, spot.y + (18 * spot.w) / 44, <Ionicons name="skull" size={size} color={T.text} accessibilityLabel={tw('pick.dies')} testID={`lane-fell-${key}`} />, { w: size + 4, z: 30 })); }
       things.push(
-        <Standing key={`c:${key}:${drop?.n ?? 0}`} iid={key} role={c.role} aim={c.mine && c.role !== 'picture'} x={spot.x} y={spot.y} scale={spot.w / base} opacity={dead ? DEAD : geo.fold || unseen.has(key) ? 0 : 1} z={spot.z} base={base} from={from} card={card} def={shownDef(state, card)} pt={p.ptFor?.(id) ?? null}
+        <Standing key={`c:${key}:${drop?.n ?? 0}`} iid={key} role={c.role} aim={c.mine && c.role !== 'picture'} x={spot.x} y={spot.y} scale={spot.w / base} opacity={dead ? DEAD : (p.whole && c.role === 'picture') || unseen.has(key) ? 0 : 1} z={spot.z} base={base} from={from} card={card} def={shownDef(state, card)} pt={p.ptFor?.(id) ?? null}
           kws={kws?.length ? kws.slice(0, 3) : undefined} count={c.iids.length} tapped={c.role === 'picture' && !!card.tapped} ring={(!!p.selected && c.role !== 'picture' && c.iids.includes(p.selected)) || (c.role === 'picture' && m.picking === 'attack' && m.totals.some((t) => t.planeswalker === key))}
-          touch={!geo.fold && !unseen.has(key)} onTap={p.onCard} onRead={p.onRead} name={cardName(state, id)} />,
+          touch={!p.whole && !unseen.has(key)} onTap={p.onCard} onRead={p.onRead} name={cardName(state, id)} />,
       );
     }
     // ("Whole table": their boards stand there instead.)
@@ -307,10 +300,10 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
         <Text style={styles.noteText}><Text style={styles.noteWhy}>{p.note.why}</Text>{p.note.next ? `${p.note.next.includes('\n') ? ' ' : '\n'}${p.note.next}` : ''}</Text>
       </View>
     ), { w: width - 24, z: 45 }));
-    else if (!geo.fold && m.kind === 'defend' && !m.input.foes?.length && m.choosing !== null) things.push(label('wait', width / 2, l.note.y + 8, <Text style={styles.wait} testID="stage-wait">{tw('stage.choosesAttackers', { name: state.players[m.choosing].name })}</Text>, { w: width - 24 }));
+    else if (m.kind === 'defend' && !m.input.foes?.length && m.choosing !== null) things.push(label('wait', width / 2, l.note.y + 8, <Text style={styles.wait} testID="stage-wait">{tw('stage.choosesAttackers', { name: state.players[m.choosing].name })}</Text>, { w: width - 24 }));
     things.push(label('track', l.track.x, l.track.y, <Track step={m.step} who={m.choosing === null ? null : state.players[m.choosing].name} />, { w: width - 16, z: 25 }));
     things.push(
-      <Label key="whole" x={12} y={9} w={0} z={26} touch><Pressable onPress={() => p.onWhole?.()} hitSlop={{ top: 8, bottom: 6, left: 8, right: 12 }} accessibilityRole="button" accessibilityLabel={tw('stage.wholeA11y')} accessibilityState={{ selected: !!p.whole }} testID="whole-table"><Text style={[styles.whole, p.whole && styles.wholeOn]}>{tw('stage.whole')}</Text></Pressable></Label>,
+      <Label key="whole" x={12} y={9} w={0} z={26} touch><Pressable onPress={() => p.onWhole?.()} hitSlop={{ top: 8, bottom: 6, left: 8, right: 12 }} accessibilityRole="button" accessibilityLabel={tw('stage.wholeA11y')} accessibilityState={{ selected: !!p.whole }} testID="whole-table"><Text style={styles.whole}>{tw('stage.whole')}</Text></Pressable></Label>,
     );
   }
 
@@ -329,8 +322,8 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
     const card = state.cards[g.key];
     if (!card || m?.cards.has(g.key)) continue;
     const to = g.home ?? { x: g.spot.x, y: g.spot.y, width: g.spot.w };
-    // (Theirs melt into their boards, which come up meanwhile: at the close, and when the lane folds.)
-    things.push(<Standing key={`c:${g.key}:${now.from.get(g.key)?.n ?? 0}`} iid={g.key} role="attacker" x={to.x} y={to.y} scale={to.width / base} opacity={g.home && (g.mine || (open && !geo.fold)) ? 1 : 0} z={7} base={base} from={{ x: g.spot.x, y: g.spot.y, scale: g.spot.w / base, opacity: 1 }} card={card} def={shownDef(state, card)} pt={p.ptFor?.(g.key) ?? null} count={g.iids.length} touch={false} name="" />);
+    // (Theirs melt into their boards, which come up meanwhile.)
+    things.push(<Standing key={`c:${g.key}:${now.from.get(g.key)?.n ?? 0}`} iid={g.key} role="attacker" x={to.x} y={to.y} scale={to.width / base} opacity={g.home && (g.mine || open) ? 1 : 0} z={7} base={base} from={{ x: g.spot.x, y: g.spot.y, scale: g.spot.w / base, opacity: 1 }} card={card} def={shownDef(state, card)} pt={p.ptFor?.(g.key) ?? null} count={g.iids.length} touch={false} name="" />);
   }
 
   return (
@@ -342,9 +335,9 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
           return t ? <Pressable key={`part:${d.seat}`} onPress={() => p.onTarget?.(t.key)} accessibilityRole="button" accessibilityLabel={`${tw('pick.placeA11y', { name: t.name, n: m.input.parts[i].groups.reduce((n, g) => n + g.fights.reduce((k, f) => k + (m.cards.get(f.key)?.iids.length ?? 0), 0), 0), total: t.total ?? 0 })}${t.tax ? `. ${t.tax}` : ''}`} testID={`lane-place-${t.key}`} style={{ position: 'absolute', left: geo.dx[i], top: 30, width: geo.dw[i], height: geo.near - 30 }} /> : null;
         }) : null}
         {/* The light between the two edges: it grows upward from the line. */}
-        <Go edge to={{ x: 0, y: open ? geo.far : shut, scaleY: open ? geo.lane / GLOW_H : 0.001, opacity: open ? 1 : 0 }} from={{ y: shut, scaleY: 0.001, opacity: 0 }} style={{ width, height: GLOW_H }} pointerEvents="none"><Glow width={width} height={GLOW_H} color={T.accent} /></Go>
+        <Go edge to={{ x: 0, y: open ? geo.far : shut, scaleY: open ? 1 : 0.001, opacity: open ? 1 : 0 }} from={{ y: shut, scaleY: 0.001, opacity: 0 }} style={{ width, height: geo.lane }} pointerEvents="none"><Glow width={width} height={geo.lane} color={T.accent} /></Go>
         {geo.dx.slice(1).map((x, i) => (
-          <Go edge key={`sep:${i}`} to={{ x, y: 34, scaleY: (m ?? now.model)?.kind === 'defend' ? (geo.far - 44) / (geo.near - 34) : 1, opacity: open && !geo.fold ? 0.38 : 0 }} from={{ opacity: 0 }} style={[styles.sep, { height: geo.near - 34 }]} pointerEvents="none" />
+          <Go edge key={`sep:${i}`} to={{ x, y: p.whole ? geo.far + 4 : 34, scaleY: p.whole ? (geo.near - geo.far - 4) / (geo.near - 34) : (m ?? now.model)?.kind === 'defend' ? (geo.far - 44) / (geo.near - 34) : 1, opacity: open ? 0.38 : 0 }} from={{ opacity: 0 }} style={[styles.sep, { height: geo.near - 34 }]} pointerEvents="none" />
         ))}
         <Go edge to={{ x: 0, y: open ? geo.far : shut - 1 }} from={{ y: shut - 1 }} style={[styles.hair, { width }]} pointerEvents="none" testID="lane-hairline" />
         {m?.picking === 'attack' && !p.whole ? l.doors.map((d, i) => <PartLight key={`light:${d.seat}`} x={geo.dx[i]} width={geo.dw[i]} height={geo.near} color={T.accent} first={!i} last={i === l.doors.length - 1} />) : null}
@@ -416,8 +409,6 @@ const Track = memo(function Track({ step, who }: { step: 0 | 1 | 2; who: string 
   );
 });
 
-/** The light is drawn once, this high, and stretched: the lane has another height with two rows, and folded. */
-const GLOW_H = 200;
 const Glow = memo(function Glow({ width, height, color }: { width: number; height: number; color: string }) {
   return (
     <Svg width={width} height={height}>
@@ -467,7 +458,6 @@ const createStyles = tableStyles((T) => ({
   wait: { fontFamily: T.fontMedium, color: T.muted, fontSize: 12, lineHeight: 16 },
   moreN: { alignSelf: 'center' as const },
   whole: { fontFamily: T.fontMedium, color: T.muted, fontSize: 11, lineHeight: 16, textDecorationLine: 'underline' as const },
-  wholeOn: { color: T.accent, textDecorationColor: T.accent },
   track: { flexDirection: 'row' as const, alignItems: 'center' as const, height: 20, paddingHorizontal: 3, borderRadius: 10, backgroundColor: T.bg, borderWidth: 1, borderColor: T.line },
   stepRow: { flexDirection: 'row' as const, alignItems: 'center' as const },
   step: { fontFamily: T.fontMedium, color: T.muted, fontSize: 10.5, lineHeight: 14, paddingHorizontal: 5 },

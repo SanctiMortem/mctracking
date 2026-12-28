@@ -117,7 +117,7 @@ it('a refusal is said under the player it was let go at', () => {
   expect(screen.getByTestId('lane-refused')).toHaveTextContent('Flying');
 });
 
-it('"Whole table": the lane folds to its step track; nobody stands in it, and it comes back as it was', () => {
+it('"Whole table": the names and their small pictures leave, the lane and what stands in it stay', () => {
   const mine = ids[0][0];
   const at = (whole: boolean) => <CombatStage state={s} model={model([mine])} width={375} height={560} line={290} homeOf={() => null} onCard={() => {}} whole={whole} />;
   const { rerender } = render(at(false));
@@ -126,11 +126,9 @@ it('"Whole table": the lane folds to its step track; nobody stands in it, and it
   expect(seen(ids[1][0])).toBe(1);
   rerender(at(true));
   expect(screen.queryAllByLabelText(/40/)).toHaveLength(0);
-  expect(screen.queryAllByTestId(/^lane-card-/)).toHaveLength(0);
-  expect(screen.getByTestId('step-track')).toBeTruthy();
-  rerender(at(false));
-  expect(seen(ids[1][0])).toBe(1);
+  expect(seen(ids[1][0])).toBe(0);
   expect(seen(mine)).toBe(1);
+  expect(screen.getByTestId('step-track')).toBeTruthy();
 });
 
 it('a refusal longer than a word is there whole, inside the screen', () => {

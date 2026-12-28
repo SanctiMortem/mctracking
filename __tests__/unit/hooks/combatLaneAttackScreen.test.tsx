@@ -3,7 +3,6 @@
  * the first seat's phone fed as over the line, engine on: a place for each opponent, taps lift, a tap on a place sends,
  * a tap on the card in the lane brings it home, "+ All here" sends the rest. And what a tap draws again.
  */
-import { drawn } from '../../helpers/renders';
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }), SafeAreaView: ({ children }: { children: unknown }) => children }));
 jest.mock('@expo/vector-icons', () => ({ Feather: () => null, Ionicons: ({ testID }: { testID?: string }) => require('react').createElement(require('react-native').View, { testID }) }));
 const mockTaps: Record<string, (iid: string) => void> = {};
@@ -49,7 +48,6 @@ const undo = () => {};
 const dispatch = () => true;
 
 function phone(names = NAMES, crowd = false) {
-  for (const id of Object.keys(mockTaps)) delete mockTaps[id];
   const t = new JudgeTable(CARDS, [0, 1, 2].map((seat) => ({ battlefield: [...names, ...(crowd && seat === 2 ? CROWD : []), 'Forest', 'Forest', 'Forest', 'Island', 'Island'], hand: ['Forest', 'Island'] })));
   const gate = new AliasedTable(t.engine, rngOf(9));
   for (const s of [1, 2]) gate.welcome(s);
@@ -144,7 +142,7 @@ it('your turn: a place per opponent; lift two, send them at one; one comes home;
   console.log('LANE ATTACK REDRAWS', JSON.stringify(log));
 });
 
-it.each([['the lane open', false], ['the lane folded away: it comes back first', true]])('sent: a drag is answered with what comes next and moves nothing; their blockers stand beyond your attackers; damage with %s', async (_, away) => {
+it('sent: a drag is answered with what comes next and moves nothing; their blockers stand beyond your attackers', async () => {
   const p = phone(NAMES.slice(0, 5), true);
   await p.settle();
   const snap = () => p.t.t.rules as unknown as RulesSnapshot;
@@ -215,43 +213,6 @@ it.each([['the lane open', false], ['the lane folded away: it comes back first',
   expect(screen.queryByLabelText(/more\. Show the whole table/)).toBeNull();
   fireEvent.press(screen.getByLabelText('Whole table: see the boards as usual'));
   expect(screen.getAllByLabelText(/more\. Show the whole table/).length).toBeGreaterThan(0);
-  // "Whole table": the lane folds to its step track. Nobody stands in it, whoever fights is at home with a gold edge, on
-  // both boards, and no card of either board is drawn for it: not folding, not coming back.
-  const link = () => { mockDrawn.cards = 0; const all = drawn(() => fireEvent.press(screen.getByTestId('whole-table'))); sizes.push(all.total); names.push(all.by); return mockDrawn.cards; }, sizes: number[] = [], names: Record<string, number>[] = [];
-  const opacity = (id: string) => StyleSheet.flatten(screen.getByTestId(`slot-${id}`, { includeHiddenElements: true }).props.style).opacity ?? 1;
-  const still = (ms: number) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
-  const folded = () => screen.queryAllByTestId(/^lane-card-/).length === 0;
-  const edges = () => screen.queryAllByTestId(/^fight-edge-/).map((n) => (n.props.testID as string).slice(11)).sort();
-  expect(opacity(mineA)).toBe(0);
-  log.fold = link();
-  expect(folded()).toBe(true);
-  expect(screen.getByTestId('step-track')).toBeTruthy();
-  expect(screen.getByTestId('lane-says')).toHaveTextContent(/The fight is folded away/);
-  await still(COMBAT_TIMES.fold.cards + 60);
-  log.fold += mockDrawn.cards;
-  expect(opacity(mineA)).toBe(1);
-  expect(edges()).toEqual(expect.arrayContaining([mineA, mineB]));
-  expect(edges()).not.toContain(own()[3]);
-  log.unfold = link();
-  await still(COMBAT_TIMES.fold.cards + 60);
-  log.unfold += mockDrawn.cards;
-  expect(folded()).toBe(false);
-  expect(edges()).toEqual([]);
-  expect(opacity(mineA)).toBe(0);
-  // A card lifted brings it back; so does one that can't be moved now, with why.
-  link();
-  mockDrawn.cards = 0;
-  expect(drag(own()[3])).toBe(true);
-  log.lift = mockDrawn.cards;
-  expect(folded()).toBe(false);
-  expect(screen.getByTestId('lane-note')).toBeTruthy();
-  expect([log.fold, log.unfold, log.lift]).toEqual([0, 0, 0]);
-  [log.foldParts, log.unfoldParts] = sizes;
-  // The lane's own small pictures (80 here) are made neither: they fade, and come back as they were. Only who fights is.
-  log.foldSmall = names[0].LightCard ?? 0; log.unfoldSmall = names[1].LightCard ?? 0;
-  expect(log.foldSmall).toBeGreaterThan(0);
-  for (const [k, most] of [['foldSmall', 8], ['unfoldSmall', 8], ['foldParts', 620], ['unfoldParts', 660]] as const) expect([k, log[k] <= most]).toEqual([k, true]);
-  if (away) { link(); await still(COMBAT_TIMES.fold.cards + 60); expect(folded()).toBe(true); }
   // The combat's rows wait until they are asked for, on a tablet too; and the turn's pill leaves the step to the track.
   expect(screen.queryByTestId('combat-panel')).toBeNull();
   expect(screen.getByText(/^Your turn \d+$/)).toBeTruthy();
@@ -267,10 +228,7 @@ it.each([['the lane open', false], ['the lane folded away: it comes back first',
   expect(screen.queryAllByTestId('blow-line')).toHaveLength(0);
   const wait = (ms: number) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
   mockDrawn.cards = 0;
-  // (Folded, it is back at once in what is drawn, and its return comes before the first blow.)
-  expect(folded()).toBe(false);
-  expect(edges()).toEqual([]);
-  if (away) { await wait(COMBAT_TIMES.blowIn + 40); expect(screen.queryAllByTestId('blow-line')).toHaveLength(0); await wait(COMBAT_TIMES.fold.edge); } else await wait(COMBAT_TIMES.blowIn + 40);
+  await wait(COMBAT_TIMES.blowIn + 40);
   // (Two fights and one hit on the player.)
   expect(screen.queryAllByTestId('blow-line')).toHaveLength(3);
   expect(life()).toBe(was);
