@@ -2087,6 +2087,7 @@
       "tax": "impuesto +{{n}}",
       "pt": "Fuerza / resistencia",
       "keywords": "Habilidades y contadores",
+      "read": "Leer {{name}}",
       "previous": "Carta anterior",
       "next": "Carta siguiente",
       "putHand": "Poner en el campo de batalla",
@@ -2473,6 +2474,7 @@
       "hintLifted": "{{n}} levantadas: toca a quién atacan",
       "homeA11y": "{{name}}: toca para que vuelva",
       "tapWhom": "Toca a quién atacan",
+      "divideTitleMany": "{{k}} atacantes: {{n}} de daño por repartir",
       "divideTitle": "{{name}}: {{n}} por repartir",
       "divideHint": "Toca quién recibe uno más",
       "dies": "muere",
@@ -3989,6 +3991,7 @@
       },
       "in": "en {{step}}",
       "stop": {
+        "attackersAtYouShort": "Responde, o pasa para elegir tus bloqueos.",
         "attackersAtYou": "Atacantes declarados. Responde, o pasa para elegir tus bloqueos.",
         "attackersYours": "Atacantes declarados. Responde, o pasa y los demás eligen bloqueos.",
         "attackers": "Atacantes declarados. Responde, o pasa para ir a los bloqueadores.",

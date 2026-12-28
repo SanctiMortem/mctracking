@@ -57,7 +57,9 @@ it('you are attacked: after attackers "pass to choose your blocks", and the Pass
   expect(combatStopWords(g.t)).toBe('Attackers declared. Respond, or pass to choose your blocks.');
   // First in the line, before who and how much: it is never the part cut off.
   expect(said(g)).toMatchObject({ kind: 'attack', tone: 'attack' });
-  expect(said(g)!.detail.startsWith('Attackers declared. Respond, or pass to choose your blocks. · ')).toBe(true);
+  // (Under the title "Ana attacks you" it is the short sentence, so the attackers' names still fit after it on a phone.)
+  expect(said(g)!.title).toBe('Ana attacks you');
+  expect(said(g)!.detail).toMatch(/^Respond, or pass to choose your blocks\. · .*Bear/);
   const v = render(<TurnButtons state={g.t} rules={controls(g)} />);
   expect(screen.getByText('Pass')).toBeTruthy();
   expect(screen.getByText('to blockers')).toBeTruthy();

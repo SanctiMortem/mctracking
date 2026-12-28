@@ -2087,6 +2087,7 @@
       "tax": "tax +{{n}}",
       "pt": "Power / toughness",
       "keywords": "Keywords and counters",
+      "read": "Read {{name}}",
       "previous": "Previous card",
       "next": "Next card",
       "putHand": "Put onto the battlefield",
@@ -2473,6 +2474,7 @@
       "hintLifted": "{{n}} lifted: tap whom they attack",
       "homeA11y": "{{name}}: tap to bring it home",
       "tapWhom": "Tap whom they attack",
+      "divideTitleMany": "{{k}} attackers: {{n}} damage to divide",
       "divideTitle": "{{name}}: {{n}} to divide",
       "divideHint": "Tap who takes one more",
       "dies": "it dies",
@@ -3989,6 +3991,7 @@
       },
       "in": "in {{step}}",
       "stop": {
+        "attackersAtYouShort": "Respond, or pass to choose your blocks.",
         "attackersAtYou": "Attackers declared. Respond, or pass to choose your blocks.",
         "attackersYours": "Attackers declared. Respond, or pass and the others choose blocks.",
         "attackers": "Attackers declared. Respond, or pass to go to blockers.",
