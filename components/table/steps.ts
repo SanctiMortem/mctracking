@@ -1,18 +1,23 @@
 /** The turn's steps in the app's language, and where "Next step" goes from each (untap and cleanup are never stopped in). */
-import { STEPS, type Step } from '@/game';
+import { STEPS, type Step, type TableState } from '@/game';
+
+import { needsSecondDamageStep } from '@/rules/engine/combat';
+import type { RulesOverlay } from '@/rules/state/overlay';
 
 import { tw } from './words';
 
 export const stepName = (step: Step) => tw(`step.${step}`);
 
 /** The step Next step moves to; null: the turn ends. */
-export function stepAfter(step: Step): Step | null {
+export function stepAfter(step: Step, now?: { table: TableState; overlay: RulesOverlay }): Step | null {
+  // (After the first-strike damage comes the ordinary one, in the same step of the turn: 510.4.)
+  if (step === 'combat_damage' && now && needsSecondDamageStep(now)) return step;
   return STEPS.slice(STEPS.indexOf(step) + 1).find((s) => s !== 'cleanup' && s !== 'untap') ?? null;
 }
 
 /** The few words under "Next step": "to combat", "deal damage", "end the turn". */
-export function nextStepSub(step: Step | null | undefined): string | undefined {
+export function nextStepSub(step: Step | null | undefined, now?: { table: TableState; overlay: RulesOverlay }): string | undefined {
   if (!step) return undefined;
-  const to = stepAfter(step);
+  const to = stepAfter(step, now);
   return tw(`nextSub.${to ?? 'turn'}`);
 }

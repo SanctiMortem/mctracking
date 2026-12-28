@@ -31,7 +31,7 @@ const FOOT_H = 14;
 export interface GlanceCard { iid: string; count: number; tapped: boolean; attacking: boolean; power: number }
 
 /** What a small board says. */
-export function glanceOf(state: TableState, seat: number, look: { ptFor?: (iid: string) => PtView | null; isCreature?: (iid: string) => boolean } = {}) {
+export function glanceOf(state: TableState, seat: number, look: { ptFor?: (iid: string) => PtView | null; isCreature?: (iid: string) => boolean; /** Who fights in the combat lane: before all others, so "+N" never hides them. */ first?: ReadonlySet<string> | null } = {}) {
   const field = state.players[seat].zones.battlefield.filter((id) => state.cards[id]);
   const combat = (state.rules as { overlay?: RulesOverlay } | undefined)?.overlay?.combat;
   const attacking = new Set((combat?.attackers ?? []).map((a) => a.iid));
@@ -43,7 +43,8 @@ export function glanceOf(state: TableState, seat: number, look: { ptFor?: (iid: 
   const cards: GlanceCard[] = mine.filter((id) => !covered.has(id)).map((iid) => ({
     iid, count: groups.get(iid)?.length ?? 1, tapped: !!state.cards[iid].tapped, attacking: attacking.has(iid), power: Number(look.ptFor?.(iid)?.power ?? 0) || 0,
   }));
-  cards.sort((a, b) => Number(b.attacking) - Number(a.attacking) || Number(a.tapped) - Number(b.tapped) || b.power - a.power);
+  const first = (c: GlanceCard) => Number(!!look.first?.size && (groups.get(c.iid) ?? [c.iid]).some((x) => look.first!.has(x)));
+  cards.sort((a, b) => first(b) - first(a) || Number(b.attacking) - Number(a.attacking) || Number(a.tapped) - Number(b.tapped) || b.power - a.power);
   const lands = field.filter((id) => lane(id) === 'land');
   const up = (ids: string[]) => ids.filter((id) => !state.cards[id].tapped).length;
   return { cards, untapped: up(mine), creatures: mine.length, lands: lands.length, landsUp: up(lands), attacked: (combat?.attackers ?? []).some((a) => a.defender === seat) };
@@ -98,7 +99,7 @@ export const OpponentGlance = memo(function OpponentGlance({ state, seats, width
   isCreature?: (iid: string) => boolean;
   /** What a question lets you pick: the small boards that have some are ringed. */
   choices?: Set<string> | null;
-  /** The combat lane is folded: whoever fights has a gold edge here. */
+  /** Whoever fights in the combat lane: first in their row, and with a gold edge while the lane is folded. */
   fighting?: ReadonlySet<string>;
   onShow: (seat: number) => void;
 }) {
@@ -112,7 +113,7 @@ export const OpponentGlance = memo(function OpponentGlance({ state, seats, width
     <View style={[styles.column, { width, top }]} pointerEvents="box-none" testID="glance">
       {seats.map((seat) => {
         const p = state.players[seat];
-        const g = glanceOf(state, seat, { ptFor, isCreature });
+        const g = glanceOf(state, seat, { ptFor, isCreature, first: fighters });
         const drawn = drawnOf(g, fit);
         const more = g.cards.slice(drawn.length).reduce((n, c) => n + c.count, 0);
         const pick = choices ? p.zones.battlefield.filter((id) => choices.has(id)).length : 0;

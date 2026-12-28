@@ -227,7 +227,7 @@ export function TurnButtons({ state, rules, small = true, compact, stacked, sett
         // In a combat, and it is somebody else's move: said on the button itself, not a Pass that does nothing.
         <TurnButton big compact={compact} stacked={stacked} label={tw('stage.waits', { name: waits })} onPress={pass} disabled />
       ) : (
-        <TurnButton big compact={compact} stacked={stacked} primary={!plain} called={called} label={notMyTurn ? tw('bar.pass') : tw('bar.nextStep')} sub={notMyTurn && !combatStop ? undefined : nextStepSub(state.step)} onPress={pass} disabled={blocked || over} />
+        <TurnButton big compact={compact} stacked={stacked} primary={!plain} called={called} label={notMyTurn ? tw('bar.pass') : tw('bar.nextStep')} sub={notMyTurn && !combatStop ? undefined : nextStepSub(state.step, { table: state, overlay: snap.overlay })} onPress={pass} disabled={blocked || over} />
       );
   // With a lifted card's buttons in the bar there is no room for the setting too (UX-06: "N…").
   const setting = table && !plain && withSetting ? <PassSetting rules={rules} compact={compact} stacked={stacked} resting={!!passTurn?.on || (state.activeSeat === SEAT && snap.endingTurn === state.turn)} ending={state.activeSeat === SEAT && snap.endingTurn === state.turn} /> : null;

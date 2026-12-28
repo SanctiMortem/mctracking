@@ -6,7 +6,7 @@ import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useSta
 
 import type { TableState } from '@/game';
 
-import { type Blow, blowOf } from './combatBlow';
+import { type Beat, beatAt, type Blow, blowOf } from './combatBlow';
 import { COMBAT_TIMES } from './combatTimes';
 import type { StageModel } from './stageModel';
 
@@ -44,9 +44,9 @@ export function useBlow(state: TableState, open: boolean, modelOf: (b: Blow) => 
   const [kept, setKept] = useState<{ state: TableState; open: boolean; blow: Blow | null; model: StageModel | null; said: Blow | null }>({ state, open, blow: null, model: null, said: null });
   let at = kept;
   if (kept.state !== state || kept.open !== open) {
-    const next = kept.open && kept.state !== state ? blowOf(kept.state, state) : null, over = kept.blow?.beats[kept.blow.beats.length - 1].dead;
+    const next = kept.open && kept.state !== state ? blowOf(kept.state, state, kept.blow?.before) : null, over = kept.blow?.beats[kept.blow.beats.length - 1];
     // (One that lands while another is shown: the lane goes on to the new one, on the table that is still drawn.)
-    const blow = next && kept.blow ? { ...next, before: kept.blow.before, beats: next.beats.map((x) => ({ ...x, dead: new Set([...over!, ...x.dead]) })) } : next && folded ? { ...next, wait: COMBAT_TIMES.fold.edge } : next;
+    const blow = next && kept.blow ? { ...next, before: kept.blow.before, so: over, beats: next.beats.map((x) => ({ ...x, dead: new Set([...over!.dead, ...x.dead]) })) } : next && folded ? { ...next, wait: COMBAT_TIMES.fold.edge } : next;
     const model = blow ? modelOf(blow) : null;
     at = { state, open, blow: model ? blow : kept.blow, model: model ?? kept.model, said: model ? null : kept.said };
     setKept(at);
@@ -89,12 +89,13 @@ export function useStill(on: boolean): (node: ReactNode, /** What it stands stil
 }
 /** The players' row: the lives change with the beat that lands, not before. */
 export function HeldLives({ on, state, draw }: { on: boolean; state: TableState; draw: (s: TableState) => ReactNode }) {
-  const b = useBlowNow(), kept = useRef<{ key: string; s: TableState }>({ key: '', s: state });
+  const b = useBlowNow(), kept = useRef<{ key: string; of?: Beat; s: TableState }>({ key: '', s: state });
   const last = useRef(state);
   if (!on) { last.current = state; return draw(state); }
   if (!b || b.landed >= b.blow.beats.length - 1) return draw(b ? state : last.current);
-  if (b.landed < 0) return draw(b.blow.before);
+  const beat = beatAt(b.blow, b.landed);
+  if (!beat) return draw(b.blow.before);
   const key = String(b.landed);
-  if (kept.current.key !== key) kept.current = { key, s: { ...b.blow.before, players: b.blow.before.players.map((p, i) => ({ ...p, life: b.blow.beats[b.landed].lives[i] })) } };
+  if (kept.current.key !== key || kept.current.of !== beat) kept.current = { key, of: beat, s: { ...b.blow.before, players: b.blow.before.players.map((p, i) => ({ ...p, life: beat.lives[i] })) } };
   return draw(kept.current.s);
 }

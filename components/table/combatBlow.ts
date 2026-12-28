@@ -24,12 +24,17 @@ export interface Blow {
   wait?: number;
   /** What each attacker dealt past its blockers. */
   through: Record<string, number>;
+  /** It came while the beat before it was still held: what was down and what lives were left by then stays so meanwhile. */
+  so?: Beat;
 }
+/** How things stand with this many beats landed (-1: none yet). */
+export const beatAt = (b: Blow, landed: number): Beat | null => b.beats[landed] ?? b.so ?? null;
 
 const iidOf = (l: DealtLine) => ('iid' in l.to ? l.to.iid : null);
 
 /** Null: no combat damage between the two. */
-export function blowOf(before: TableState, now: TableState): Blow | null {
+/** `drawn`: the table the lane still shows, when this one lands while the beat before it is held. */
+export function blowOf(before: TableState, now: TableState, drawn: TableState = before): Blow | null {
   const was = snapshotOf(before)?.overlay, is = snapshotOf(now)?.overlay;
   const live = was?.combat ?? null, done = is?.combat ?? is?.lastCombat ?? null;
   if (!done?.dealt?.length || before.turn !== now.turn) return null;
@@ -38,11 +43,13 @@ export function blowOf(before: TableState, now: TableState): Blow | null {
   const lines = done.dealt.slice(live?.dealt?.length ?? 0).filter((l) => l.amount > 0);
   if (!lines.length) return null;
 
+  const onField = (s: TableState) => new Set(s.players.flatMap((p) => p.zones.battlefield));
+  // (`fought` is everybody who was ever in it: one that fell in the first-strike beat is no longer there for the next.)
+  const stood = onField(drawn);
   const fought = [...(done.fought ?? []), ...done.attackers.filter((a) => !done.fought?.some((f) => f.iid === a.iid))];
   // (One that fell has left them: the lines still say who fought whom.)
-  const attackers = fought.map((a) => ({ ...a, blockedBy: [...new Set([...a.blockedBy, ...(live?.attackers.find((x) => x.iid === a.iid)?.blockedBy ?? []), ...lines.flatMap((l) => (l.source === a.iid && iidOf(l) && iidOf(l) !== a.planeswalker ? [iidOf(l)!] : iidOf(l) === a.iid ? [l.source] : []))])] }));
+  const attackers = fought.filter((a) => stood.has(a.iid)).map((a) => ({ ...a, blockedBy: [...new Set([...a.blockedBy, ...(live?.attackers.find((x) => x.iid === a.iid)?.blockedBy ?? []), ...lines.flatMap((l) => (l.source === a.iid && iidOf(l) && iidOf(l) !== a.planeswalker ? [iidOf(l)!] : iidOf(l) === a.iid ? [l.source] : []))])].filter((x) => stood.has(x)) }));
   const attacks = new Map(attackers.map((a) => [a.iid, a]));
-  const onField = (s: TableState) => new Set(s.players.flatMap((p) => p.zones.battlefield));
   const then = onField(before), left = onField(now);
   const fell = [...new Set(attackers.flatMap((a) => [a.iid, ...a.blockedBy]))].filter((x) => then.has(x) && !left.has(x));
 

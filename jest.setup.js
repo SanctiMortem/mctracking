@@ -27,7 +27,7 @@ jest.mock('@/components/table/fingerFlag', () => ({ useFingerFlag: (on) => requi
 // The combat stage's motion (components/table/stageMotion.tsx): what goes somewhere is simply there.
 jest.mock('@/components/table/stageMotion', () => ({
   StageMotions: require('react').createContext({ ends: new Set(), still: false, now: { cards: 0, edge: 0, fade: 0 } }),
-  Turn: ({ on, began, width, height, children }) => require('react').createElement(require('react-native').View, { testID: 'turn', style: { width, height, transform: [{ rotate: on ? '90deg' : '0deg' }] } }, children),
+  Turn: ({ on, began, width, height, children }) => require('react').createElement(require('react-native').View, { testID: 'turn', began: began ?? on, style: { width, height, transform: [{ rotate: on ? '90deg' : '0deg' }] } }, children),
   Go: ({ to, from, edge, style, children, ...rest }) => require('react').createElement(require('react-native').View, { ...rest, style: [style, { left: to.x, top: to.y, opacity: to.opacity ?? 1 }] }, children),
 }));
 // What the lane answers under a finger (components/table/stageAims.tsx) lives on the UI thread: nothing to see in a test.

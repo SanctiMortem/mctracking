@@ -153,6 +153,8 @@ import {
   ZoneBrowser,
 } from './TableSheets';
 
+/** With the lane open nobody is marked on the boards. */
+const NO_MARKS = new Map<string, CombatMark>();
 /** Nothing is being picked: the fight as it stood in the damage moment. */
 const NO_PICK = { ask: null, active: false, pairs: new Map(), sent: false, follows: false };
 const SEAT = 0;
@@ -767,6 +769,9 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   aimRef.current = aimDrop;
   // In the lane, so away from its row: your creatures sent, attacking, or in front of an attacker.
   const away = useMemo(() => (stage ? new Set([...stage.cards.values()].filter((c) => c.role !== 'picture').flatMap((c) => c.iids)) : undefined), [stage]);
+  /** Of theirs: the same set until another one fights, so the small boards are not drawn for your own picks. */
+  const theirsKey = away ? [...away].filter((x) => state.cards[x]?.controller !== SEAT).join(' ') : '';
+  const theirFighters = useMemo(() => (theirsKey ? new Set(theirsKey.split(' ')) : undefined), [theirsKey]);
   // A drag from any creature of yours is answered while the lane is open: sent, a line, or why not now. (The same set from
   // the opening to the close: a step of the combat draws no card for it.)
   const creaturesMine = useMemo(() => (laneOpen ? state.players[SEAT].zones.battlefield.filter((x) => !!creatureNow(state, x, ptEngine)).join(' ') : ''), [laneOpen, state, rules?.snap]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -813,12 +818,14 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   } : null), [carrying, notNow]);
   const onDragBegin = unfold;
   const onTableTouch = useCallback(() => stageRef.current?.finish(), []);
-  const laneCanOpen = laneOn.current && tableH > 0;
+  // (In the middle of a combat it is there from the first drawing, on the height the table will most likely have: the
+  // boards as they lie without it are never seen.)
+  const laneCanOpen = laneOn.current && (tableH > 0 || !!stage);
   const laneAs = (fold: boolean) => (laneCanOpen ? {
     open: !!stage, veiled: !!stage && !fold, line: laneLine, above: fold ? laneLine - FOLD_H : undefined, room: room.current,
-    node: <CombatStage state={state} model={stage} width={handW} height={boardsH} line={stage ? laneLine : lineAt} ptFor={ptFor} kwFor={kwFor} homeOf={homeOf} handle={stageRef} selected={pick.there?.iid ?? null} refused={pick.refused?.at === 'note' ? null : pick.refused} note={pick.refused?.at === 'note' ? { why: pick.refused.text } : note} onTarget={onLaneTarget} onAll={onLaneAll} onCard={onLaneCard} onRead={focusCard} onWhole={toggleWhole} whole={fold} quick={quick} dividing={dividing} onPart={onLanePart} needs={needs} />,
+    node: <CombatStage state={state} model={stage} width={handW} height={boardsH} measured={tableH > 0} line={stage ? laneLine : lineAt} ptFor={ptFor} kwFor={kwFor} homeOf={homeOf} handle={stageRef} selected={pick.there?.iid ?? null} refused={pick.refused?.at === 'note' ? null : pick.refused} note={pick.refused?.at === 'note' ? { why: pick.refused.text } : note} onTarget={onLaneTarget} onAll={onLaneAll} onCard={onLaneCard} onRead={focusCard} onWhole={toggleWhole} whole={fold} quick={quick} dividing={dividing} onPart={onLanePart} needs={needs} />,
   } : null);
-  const lane = useMemo(() => laneAs(folded), [laneCanOpen, stage, folded, quick, laneLine, lineAt, handW, boardsH, state, ptFor, kwFor, homeOf, pick.there?.iid, pick.refused?.text, pick.refused?.at, note, onLaneTarget, onLaneAll, onLaneCard, focusCard, dividing, onLanePart, needs]); // eslint-disable-line react-hooks/exhaustive-deps
+  const lane = useMemo(() => laneAs(folded), [laneCanOpen, stage, folded, quick, laneLine, lineAt, handW, boardsH, tableH > 0, state, ptFor, kwFor, homeOf, pick.there?.iid, pick.refused?.text, pick.refused?.at, note, onLaneTarget, onLaneAll, onLaneCard, focusCard, dividing, onLanePart, needs]); // eslint-disable-line react-hooks/exhaustive-deps
   // (Damage that arrives while it is folded: the table stands still for the moment, but with the lane back.)
   const tableNode = (node: ReactElement<{ lane?: typeof lane }>) => still(node, folded ? cloneElement(node, { lane: laneAs(false) }) : undefined);
   const sick = useMemo(() => (rules ? creatureTurnMarks(state, rules.catalog.behaviourOf) : undefined), [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -843,8 +850,11 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   // The event line comes up over the foot of the table: the hand, the round buttons and a card's details go up with it.
   const [lineH, setLineH] = useState(0);
   const lift = useLift(lineH);
-  // The combat's rows: open by themselves only where there is room for them; the line opens them anywhere.
-  const [combatOpen, setCombatOpen] = useState(Math.min(winW, winH) >= 600);
+  // The combat's rows: open by themselves only where there is room for them, and never after the lane, which has shown it
+  // all (they would come up over the boards as it closes); the line opens them anywhere. (null: not said yet.)
+  const [combatSaid, setCombatOpen] = useState<boolean | null>(null);
+  const combatOpen = combatSaid ?? (!laneCan && isTablet(winW, winH));
+  if (combatSaid && laneUp) setCombatOpen(null);
   // An earlier turn's combat stays closed until it is opened, and only during that turn.
   const [combatReread, setCombatReread] = useState('');
   const turnKey = `${state.turn}|${state.activeSeat}`;
@@ -1107,7 +1117,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const floating = Object.values(rules?.snap.pool?.[String(SEAT)] ?? {}).some((n) => (n ?? 0) > 0);
   // The right column in landscape is narrow too: the compact buttons, stacked.
   const pileOpen = laneOpen && !!pick.there;
-  const turnArea = dmg.active ? <DamageAskButtons dmg={dmg} compact={compactBar} stacked={wide} /> : pick.active ? <PickButtons pick={pick} lane={laneOpen} compact={compactBar} stacked={wide} /> : <TurnArea passTurn={passTurn} compact={compactBar} stacked={wide} small={!lifted || wide} setting={!(tiny && floating) && !(narrow && laneOpen)} state={state} locked={mulligan} alone={!seats} rules={rules ?? null} onNextTurn={() => dispatch({ type: 'next_turn', seat: SEAT })} onDraw={() => dispatch({ type: 'draw', seat: SEAT, count: 1 })} />;
+  const turnArea = dmg.active ? <DamageAskButtons dmg={dmg} off={folded} compact={compactBar} stacked={wide} /> : pick.active ? <PickButtons pick={pick} lane={laneOpen} off={folded} compact={compactBar} stacked={wide} /> : <TurnArea passTurn={passTurn} compact={compactBar} stacked={wide} small={!lifted || wide} setting={!(tiny && floating) && !(narrow && laneOpen)} state={state} locked={mulligan} alone={!seats} rules={rules ?? null} onNextTurn={() => dispatch({ type: 'next_turn', seat: SEAT })} onDraw={() => dispatch({ type: 'draw', seat: SEAT, count: 1 })} />;
   const piles = (vertical: boolean) => (
     <Piles gyCastable={gyCastable} state={state} vertical={vertical} extra={rules ? <ManaButton rules={rules} state={state} tall /> : null} onLibrary={() => setSheet({ kind: 'library' })} onZone={(zone) => setSheet({ kind: 'zone', zone })} onMore={() => setSheet({ kind: 'menu' })} />
   );
@@ -1144,7 +1154,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
     const mine: Box = !split ? { x: 0, y: 0, width: handW, height: h } : across ? { x: 0, y: 0, width: handW - theirSpan, height: h } : { x: 0, y: splitAt, width: handW, height: h - splitAt };
     const column = small && split ? { x: handW - 6 - small.width, y: TABLE_TOP_INSET } : null;
     let little: ReturnType<typeof glanceSpots> | null = null;
-    const glance = () => (little ??= column ? glanceSpots(state, others, { width: small!.width, height: (across ? packedH : splitRef.current || theirSpan) - TABLE_TOP_INSET - (across ? 8 : LINE_INSET), tile: small!.tile }, { ptFor, isCreature: rules ? isCreatureNow : undefined }) : null);
+    const glance = () => (little ??= column ? glanceSpots(state, others, { width: small!.width, height: (across ? packedH : splitRef.current || theirSpan) - TABLE_TOP_INSET - (across ? 8 : LINE_INSET), tile: small!.tile }, { ptFor, isCreature: rules ? isCreatureNow : undefined, first: theirFighters }) : null);
     const by = (b: Box | undefined): Box | null => (b && column ? { ...b, x: b.x + column.x, y: b.y + column.y } : null);
     return {
       strip: split && !across ? splitAt : 58,
@@ -1252,7 +1262,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
                 mat: theirMat, camera: theirCamera, home: theirBox, height: across ? packedH : theirSpan,
                 watching: watching !== null, onZones: () => (watching !== null ? unwatch() : watch(theirMat.seat)),
                 onRailZone: (seat, zone) => setSheet({ kind: 'zone', zone, seat }), onRailCommander: (seat, iid) => setSheet({ kind: 'player', seat, read: iid }),
-                glance: small ? <OpponentGlance state={state} seats={others} width={small.width} tile={small.tile} top={TABLE_TOP_INSET} height={(across ? packedH : lane?.room ?? (splitRef.current || theirSpan)) - TABLE_TOP_INSET - (across ? 8 : LINE_INSET)} ptFor={ptFor} isCreature={rules ? isCreatureNow : undefined} choices={questionChoices} fighting={folded ? away : undefined} onShow={showSmall} /> : null,
+                glance: small ? <OpponentGlance state={state} seats={others} width={small.width} tile={small.tile} top={TABLE_TOP_INSET} height={(across ? packedH : lane?.room ?? (splitRef.current || theirSpan)) - TABLE_TOP_INSET - (across ? 8 : LINE_INSET)} ptFor={ptFor} isCreature={rules ? isCreatureNow : undefined} choices={questionChoices} fighting={theirFighters} onShow={showSmall} /> : null,
               } : null} />)
           )}
           {/* A screen reader is on: the list, one tap away. */}
@@ -1809,7 +1819,7 @@ function Table({ state, table, camera, home, fields, oneTap, onRead, focused, ch
   // Combat (engine on): attackers in red, blockers with what they block — the same on every phone.
   // (Picking attackers or blockers: this phone's own picks on top. With the lane open it says who fights whom, and your half stays plain.)
   const laned = !!lane?.open;
-  const fight = useMemo(() => new Map([...combatMarks(state, SEAT, dying), ...(picks ?? [])].filter(([id]) => !laned || state.cards[id]?.controller !== SEAT)), [state, picks, dying, laned]);
+  const fight = useMemo(() => (laned ? NO_MARKS : new Map([...combatMarks(state, SEAT, dying), ...(picks ?? [])])), [state, picks, dying, laned]);
   // A drop anywhere on the table is a drop on my board.
   const zone = useZoneRef('battlefield');
   const ringed = useMemo(() => new Set([...(choices ?? []), ...(focused ? [focused] : [])]), [choices, focused]);

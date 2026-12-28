@@ -65,8 +65,10 @@ function phone(names = NAMES, crowd = false) {
     const { game: wrapped, rules } = useRulesEngine(game, t.catalog);
     return <TableBoard game={wrapped} deck={DECK} onExit={undo} searchTokens={none} rules={rules} />;
   }
-  const s = render(<Phone />);
+  let s = render(<Phone />);
   return {
+    /** The screen closed and opened again. */
+    again() { s.unmount(); s = render(<Phone />); },
     t,
     get shown() { return shown; },
     async settle() { await act(async () => {}); fireEvent(screen.getByTestId('table-wrap'), 'layout', { nativeEvent: { layout: { height: 640, width: 390, x: 0, y: 0 } } }); },
@@ -161,6 +163,11 @@ it.each([['the lane open', false], ['the lane folded away: it comes back first',
     if (q) p.send(q.seat, { kind: 'answer', seat: q.seat, answer: [] } as RulesAction); else p.send(snap().stack.priority!, { kind: 'pass', seat: snap().stack.priority! });
   }
   expect(snap().pending).toMatchObject({ seat: 1, kind: 'combat' });
+  // The screen opened again in the middle of it, its height not known yet: the lane is there at once, their board out of sight.
+  p.again();
+  expect(screen.getByTestId('combat-lane')).toBeTruthy();
+  expect(screen.getByTestId(`stage-card-${own()[0]}`)).toBeTruthy();
+  await p.settle();
   const at = (iid: string) => StyleSheet.flatten(screen.getByTestId(`stage-card-${iid}`).props.style);
   const [mineA, mineB] = own(), before = at(mineA);
   // One row, and the one who chooses named on the track.
@@ -169,7 +176,7 @@ it.each([['the lane open', false], ['the lane folded away: it comes back first',
   // One at home, and one of those sent: neither moves; the lane says why not, for a moment.
   expect(drag(own()[3])).toBe(true);
   log.note = mockDrawn.cards;
-  expect(screen.getByTestId('lane-note')).toHaveTextContent(/Attackers are declared\.\s*Next: blockers\./);
+  expect(screen.getByTestId('lane-note')).toHaveTextContent(/Not now\..* is choosing blocks\./s);
   expect(drag(`lane:${mineA}`)).toBe(true);
   expect(at(mineA)).toEqual(before);
   await act(async () => { await new Promise((r) => setTimeout(r, COMBAT_TIMES.notYet + 60)); });
@@ -229,14 +236,30 @@ it.each([['the lane open', false], ['the lane folded away: it comes back first',
   expect(folded()).toBe(true);
   expect(screen.getByTestId('step-track')).toBeTruthy();
   expect(screen.getByTestId('lane-says')).toHaveTextContent(/The fight is folded away/);
+  // Yours, tapped for the attack, turn as they walk home; and nothing is answered while the fight is out of sight.
+  const turn = (id: string) => { const n = within(screen.getByTestId(`stage-card-${id}`, { includeHiddenElements: true })).getByTestId('turn', { includeHiddenElements: true }).props; return [n.began, StyleSheet.flatten(n.style).transform[0].rotate]; };
+  expect(p.shown.cards[mineA].tapped).toBe(true);
+  expect(turn(mineA)[1]).toBe('90deg');
+  const deal = () => within(screen.getByTestId('damage-buttons')).getAllByRole('button').map((b) => !!(b.props.accessibilityState?.disabled ?? b.props.disabled));
+  expect(deal()).toEqual([true, true]);
   await still(COMBAT_TIMES.fold.cards + 60);
   log.fold += mockDrawn.cards;
+  // The gold edge is the only mark of who fights: no words on any card of theirs. (The board of the one who blocks, large.)
+  fireEvent.press(screen.getByTestId('glance-1'));
+  expect(screen.getByTestId('their-name')).toHaveTextContent(p.shown.players[1].name);
+  expect(edges().length).toBeGreaterThanOrEqual(4);
+  expect(screen.queryByText(/Blocking|dies|→/)).toBeNull();
+  fireEvent.press(screen.getByTestId('glance-2'));
+  expect(screen.getByTestId('their-name')).toHaveTextContent(p.shown.players[2].name);
   expect(opacity(mineA)).toBe(1);
   expect(edges()).toEqual(expect.arrayContaining([mineA, mineB]));
   expect(edges()).not.toContain(own()[3]);
   log.unfold = link();
+  // (Back into the lane from where it lies: it turns the other way.)
+  expect(turn(mineA)).toEqual([true, '0deg']);
   await still(COMBAT_TIMES.fold.cards + 60);
   log.unfold += mockDrawn.cards;
+  expect(deal()).toEqual([false, false]);
   expect(folded()).toBe(false);
   expect(edges()).toEqual([]);
   expect(opacity(mineA)).toBe(0);
@@ -263,6 +286,7 @@ it.each([['the lane open', false], ['the lane folded away: it comes back first',
   const was = life();
   const lay = new Map(own().map((id) => { const a = StyleSheet.flatten(screen.getByTestId(`slot-${id}`).props.style); return [id, `${a.left}|${a.top}`]; }));
   mockFits.length = 0;
+  const from = Date.now();
   log.deal = p.send(ME, { kind: 'answer', seat: ME, answer: (p.t.question as { all?: { preset: number[] }[]; preset: number[] }).all?.map((r) => r.preset) ?? [2, 0] } as unknown as RulesAction);
   expect(screen.getByTestId('combat-lane')).toBeTruthy();
   expect(life()).toBe(was);
@@ -272,7 +296,8 @@ it.each([['the lane open', false], ['the lane folded away: it comes back first',
   // (Folded, it is back at once in what is drawn, and its return comes before the first blow.)
   expect(folded()).toBe(false);
   expect(edges()).toEqual([]);
-  if (away) { await wait(COMBAT_TIMES.blowIn + 40); expect(screen.queryAllByTestId('blow-line')).toHaveLength(0); await wait(COMBAT_TIMES.fold.edge); } else await wait(COMBAT_TIMES.blowIn + 40);
+  // (Counted from before the damage was sent: on a busy machine the first blow may be out by now, and there is nothing to see.)
+  if (away) { await wait(COMBAT_TIMES.blowIn + 40); if (Date.now() - from < COMBAT_TIMES.blowIn + COMBAT_TIMES.fold.edge - 60) expect(screen.queryAllByTestId('blow-line')).toHaveLength(0); await wait(COMBAT_TIMES.fold.edge); } else await wait(COMBAT_TIMES.blowIn + 40);
   // (Two fights and one hit on the player.)
   expect(screen.queryAllByTestId('blow-line')).toHaveLength(3);
   expect(life()).toBe(was);
@@ -313,6 +338,9 @@ it.each([['the lane open', false], ['the lane folded away: it comes back first',
   hook.onCommitFiberRoot = was0;
   // (Both for a moment as it arrives would do too, at the same place: never neither.)
   expect(seenAt.filter((x) => x !== 'row+lane')).toEqual(['+lane', 'row']);
+  // (This window is as wide as a tablet's: the combat's rows don't come up by themselves over their boards.)
+  expect(screen.queryByTestId('combat-lane')).toBeNull();
+  expect(screen.queryByTestId('combat-panel')).toBeNull();
   expect(screen.queryByTestId('combat-lane')).toBeNull();
   log.closed = mockDrawn.cards;
   expect(mockFits.length).toBeGreaterThan(0);

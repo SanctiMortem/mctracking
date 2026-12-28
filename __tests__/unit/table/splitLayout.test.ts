@@ -176,6 +176,10 @@ describe('a small board', () => {
     expect(glanceOf(f, 1).cards[0].iid).toBe(at);
     expect(glanceOf(f, 2).attacked).toBe(true);
     expect(glanceOf(f, 1).attacked).toBe(false);
+    // Whoever fights in the lane comes before all the others: "+N" never hides them.
+    const all = glanceOf(t, 1).cards.map((c) => c.iid), lastOne = all[all.length - 1];
+    expect(all.length).toBeGreaterThan(1);
+    expect(glanceOf(t, 1, { first: new Set([lastOne]) }).cards.map((c) => c.iid)).toEqual([lastOne, ...all.slice(0, -1)]);
   });
 
   it.each([24, 40, 55, 70, 90, 130, 200])('nothing in it overlaps, however short (%d points)', (h) => {
