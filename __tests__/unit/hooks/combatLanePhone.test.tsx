@@ -5,7 +5,7 @@
  */
 import { act, renderHook } from '@testing-library/react-native';
 
-import { attackPlaces, laneGroups, laneHeight } from '@/components/table/combatLane';
+import { attackPlaces, laneGroups, laneHeight } from '@/components/table/laneModel';
 import { useCombatPick } from '@/components/table/useCombatPick';
 import type { RulesControls } from '@/hooks/useRulesEngine';
 import { combatDamageOf } from '@/rules/engine/combat';

@@ -65,7 +65,7 @@ import { unknownNoteAt } from '@/rules/engine/unknown';
 import { turnMarks } from './turnMarks';
 import { combatMarks, combatOf, creatureTurnMarks, type CombatMark } from './combatMarks';
 import { CombatLane } from './CombatLane';
-import { attackPlaces, laneGroups, laneHeight } from './combatLane';
+import { attackPlaces, laneGroups, laneHeight } from './laneModel';
 import { throughBy } from './blockCount';
 import { combatDamageOf } from '@/rules/engine/combat';
 import { CombatPanel } from './CombatPanel';
@@ -606,7 +606,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const ptFor = useCallback((iid: string) => ptOf(state, iid, ptEngine), [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
   // Summoning-sick creatures (engine on): a small "zZ" so players see why one can't attack or tap; with a card that
   // cares (Goro-Goro), a "new" mark on creatures that entered this turn and aren't sick.
-  // What stands in the lane (combatLane.ts): worked out when the picks or the table change, never at a mere drawing.
+  // What stands in the lane (laneModel.ts): worked out when the picks or the table change, never at a mere drawing.
   const laneDamage = useMemo(() => (laneKind && rules?.catalog ? combatDamageOf({ table: state, overlay: rules.snap.overlay }, rules.catalog.behaviourOf) : null), [laneKind, state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
   const blockPicking = pick.active && pick.ask?.kind === 'block';
   const laneThrough = useMemo(() => {

@@ -2,7 +2,7 @@
  * The combat lane on screen (Gabo's pick, 2026-12-27, docs/design/combat): the band the gold line opens into, between
  * the two boards (SplitPanes gives it its room). Choosing attackers it holds a place for everybody you may attack;
  * in a combat, each attacker with its blockers under it and what still gets through. What stands in it is worked out
- * in combatLane.ts; the taps go back to the pick (useCombatPick).
+ * in laneModel.ts; the taps go back to the pick (useCombatPick).
  *
  * Cheap on purpose (Gabo: "a smooth app that responds FAST"): it fades in once (opacity and a few points of slide, on
  * the native thread), nothing loops, nothing animates layout; every card is its own memo, so a pick draws the cards
@@ -16,7 +16,7 @@ import { shownDef } from '@/game/faceDown';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { BoardCard, CARD_RATIO } from './BoardCard';
-import type { LaneCard, LaneFight, LaneGroup, LanePlace } from './combatLane';
+import type { LaneCard, LaneFight, LaneGroup, LanePlace } from './laneModel';
 import { cardName } from './combatMarks';
 
 import type { PtView } from './pt';
