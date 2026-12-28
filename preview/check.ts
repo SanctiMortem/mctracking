@@ -1,6 +1,7 @@
 /** PREVIEW ONLY. The moments in plain Node, no server and no browser: `npx tsx preview/check.ts`. */
 import { MOMENTS } from './combatGame';
 console.log('a', MOMENTS.a().where);
+const m = MOMENTS.m(); console.log('m', m.where, JSON.stringify(m.t.cards[m.field(0, 'Savannah Lions')[0]]));
 const g = MOMENTS.b().gaboBlocks();
 console.log('b', g.where);
 const name = (i: string) => g.t.defs[g.t.cards[i].defId].name;

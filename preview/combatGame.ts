@@ -117,4 +117,6 @@ export class CombatGame {
 export const MOMENTS: Record<string, () => CombatGame> = {
   a: () => { const g = new CombatGame(0); g.act(0, { kind: 'advance', seat: 0, until: 'declare_attackers' }); return g.until(() => g.asked(0)); },
   b: () => { const g = new CombatGame(1).anaAttacks(); return g.until(() => g.asked(0)); },
+  // (Gabo's own main phase, nobody attacking: a drag moves a card.)
+  m: () => new CombatGame(0),
 };

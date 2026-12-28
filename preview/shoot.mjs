@@ -1,5 +1,6 @@
 /**
  * PREVIEW ONLY, never merged. Pictures of the real table at combat moments:
+ *   (`--only drag`: lines and cards dragged with the mouse. `--size 320x568+a3+b2+c`: only those pictures.)
  *   node preview/shoot.mjs [--tag today] [--size 375x812,320x568,375x812@es] [--short] [--only a,b] [--now] [--art 0]
  * Waits until the machine is calm (1-minute load under 20; --now skips), parks app/api/_middleware.ts, starts Expo web on a
  * free port, takes the pictures into preview/shots/<tag>/, then stops everything and puts the file back, also on failure.
@@ -78,13 +79,13 @@ await send('Fetch.enable', { patterns: [{ urlPattern: `${base}/auth*`, resourceT
 await send('Page.addScriptToEvaluateOnNewDocument', { source: `(()=>{const add=()=>{const s=document.createElement('style');s.textContent='#error-toast,#error-overlay{display:none!important}';document.documentElement.appendChild(s)};document.documentElement?add():document.addEventListener('DOMContentLoaded',add)})()` });
 
 const taken = []; const MEASURE = fs.readFileSync(path.join(root, 'preview/measure.js'), 'utf8');
-for (const size of sizes) {
-  const [dims, lang = 'en'] = size.split('@'), [width, height] = dims.split('x').map(Number);
+for (const spec of sizes) {
+  const [size, ...wanted] = spec.split('+'), [dims, lang = 'en'] = size.split('@'), [width, height] = dims.split('x').map(Number);
   // `@es`: in Spanish; that and --short stop at the picks (a, a2, a3, b, b2).
   const short = lang !== 'en' || args.includes('--short');
   const insets = width >= 700 ? '24,20' : height < 700 ? '20,0' : '44,34';
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: false });
-  const shot = async (name) => { fs.writeFileSync(path.join(out, `${size}-${name}.json`), await ev(MEASURE)); const f = path.join(out, `${size}-${name}.png`); fs.writeFileSync(f, Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).data, 'base64')); taken.push(f); say('wrote', path.relative(root, f), '|', await ev('__tp.where()'), '| lane:', await ev('(document.querySelector(\'[data-testid="combat-lane"]\')?.innerText ?? "none").replace(/\\n+/g, " / ")'), '| padlock:', await ev('!!document.querySelector(\'[data-testid="split-locked"]\')')); };
+  const shot = async (name) => { if (wanted.length && !wanted.includes(name.split('-')[0])) return; fs.writeFileSync(path.join(out, `${size}-${name}.json`), await ev(MEASURE)); const f = path.join(out, `${size}-${name}.png`); fs.writeFileSync(f, Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).data, 'base64')); taken.push(f); say('wrote', path.relative(root, f), '|', await ev('__tp.where()'), '| lane:', await ev('(document.querySelector(\'[data-testid="combat-lane"]\')?.innerText ?? "none").replace(/\\n+/g, " / ")'), '| padlock:', await ev('!!document.querySelector(\'[data-testid="split-locked"]\')')); };
   const click = async (x, y) => { for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) { await send('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' ? 'none' : 'left', buttons: type === 'mousePressed' ? 1 : 0, clickCount: type === 'mouseMoved' ? 0 : 1 }); await sleep(60); } };
   const picks = () => ev('JSON.stringify(document.querySelector(\'[data-testid="pick-buttons"]\')?.innerText ?? "") + document.querySelectorAll(\'[data-testid^="attack-frame"]\').length + document.body.innerText.length');
   /** A finger on a card of the board (the nth of that name at that seat); by hand when nothing can reach it. */
@@ -135,6 +136,48 @@ for (const size of sizes) {
     await sleep(1500); await shot('c2-your-priority-before-damage');
     say('after damage:', await ev('__tp.after()'));
     await sleep(900); await shot('d1-damage-just-dealt'); await sleep(4000); await shot('d-after-damage');
+  }
+
+  /**
+   * A drag by real mouse events (pressed, moved in steps, held, released), saying what the page shows at each step.
+   * `to`: a selector of the page, or a point. The picture is taken while the button is down.
+   */
+  const drag = async (label, seat, name, to, pics) => {
+    const iid = await ev(`__tp.find(${seat}, ${JSON.stringify(name)})[0]`), r = await ev(`__tp.rectOf(${JSON.stringify(iid)})`);
+    if (!r) return say(`DRAG ${label}: ${name} not drawn`);
+    const end = typeof to === 'string' ? await ev(`(()=>{const e=document.querySelector(${JSON.stringify(to)});if(!e)return null;const b=e.getBoundingClientRect();return{x:b.x+b.width/2,y:b.y+b.height/2}})()`) : to;
+    if (!end) return say(`DRAG ${label}: no target ${to}`);
+    const look = async (when) => say(`  ${when}:`, await ev(`(()=>{const n=(x)=>Math.round(x*10)/10,b=(e)=>{if(!e)return null;const r=e.getBoundingClientRect();return n(r.x)+','+n(r.y)+' '+n(r.width)+'x'+n(r.height)};
+      const th=document.querySelector('[data-testid="aim-thread"]'),tip=th?.nextElementSibling,c=__tp.view.cards[${JSON.stringify(iid)}],host=__tp.elementOf(${JSON.stringify(iid)}),lc=document.querySelector('[data-testid="lane-card-${iid}"]');
+      return JSON.stringify({thread:b(th),threadOpacity:th&&getComputedStyle(th).opacity,tip:b(tip),card:b(host),state:c.pos,asked:__tp.asked(0),laneCard:b(lc),inPlace:lc?.closest('[data-testid^="lane-place-"]')?.dataset.testid??null,inFight:lc?.closest('[data-testid^="lane-fight-"]')?.dataset.testid??null,bar:(document.querySelector('[data-testid="combat-pick"]')?.innerText??'').replace(/\\s+/g,' ')})})()`));
+    const mouse = (type, x, y) => send('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: type === 'mouseMoved' ? 0 : 1 });
+    say(`DRAG ${label}: ${name} (${iid}) from ${r.x.toFixed(1)},${r.y.toFixed(1)}${r.free ? '' : ' COVERED'} to ${end.x.toFixed(1)},${end.y.toFixed(1)}`);
+    await look('before');
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: r.x, y: r.y, button: 'none', buttons: 0 }); await sleep(60);
+    await mouse('mousePressed', r.x, r.y); await sleep(40);
+    const far = Math.hypot(end.x - r.x, end.y - r.y), STEPS = 14;
+    for (let i = 1; i <= STEPS; i++) {
+      await mouse('mouseMoved', r.x + ((end.x - r.x) * i) / STEPS, r.y + ((end.y - r.y) * i) / STEPS); await sleep(25);
+      if (i === Math.ceil((20 / far) * STEPS)) { await sleep(150); await look(`after ${Math.round((far * i) / STEPS)} points`); }
+    }
+    await sleep(500); await look('held at the end'); if (pics) await shot(`${pics}-mid`);
+    await mouse('mouseReleased', end.x, end.y); await sleep(1500); await look('after release'); if (pics) await shot(`${pics}-after`);
+  };
+  const laneCard = async (seat, name) => `[data-testid="lane-card-${await ev(`__tp.find(${seat}, ${JSON.stringify(name)})[0]`)}"]`;
+  if (only.includes('drag') && size === '375x812') {
+    await open('a');
+    await drag('attack, onto Beto', 0, 'Serra Angel', '[data-testid="lane-place-p2"]', 'a2drag');
+    await drag('attack, not a creature (Sol Ring), up to Ana', 0, 'Sol Ring', '[data-testid="lane-place-p1"]', 'a2notasked');
+    await open('b');
+    await drag('block, onto Colossal Dreadmaw', 0, 'Grizzly Bears', await laneCard(1, 'Colossal Dreadmaw'), 'bdrag');
+    await drag('block refused, no flying, onto Wind Drake', 0, 'Centaur Courser', await laneCard(1, 'Wind Drake'), 'brefused');
+    await drag('block, not a creature (Sol Ring), to an empty spot of the board', 0, 'Sol Ring', { x: 60, y: 480 }, 'bnotasked');
+    await press('[data-testid="pick-buttons"] [role="button"], [data-testid="pick-buttons"] button');
+    for (let i = 0; i < 20 && (await ev('__tp.asked(0)')); i++) await sleep(300);
+    await sleep(2000);
+    await drag('blocks declared, nobody asked, to an empty spot', 0, 'Savannah Lions', { x: 40, y: 500 }, 'cheld');
+    await open('m');
+    await drag('main phase, to an empty spot', 0, 'Savannah Lions', { x: 60, y: height - 270 }, 'maindrag');
   }
   if (errs.length) say(`page errors at ${size}:\n` + [...new Set(errs)].slice(0, 12).join('\n---\n'));
 }
