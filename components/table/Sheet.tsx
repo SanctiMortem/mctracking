@@ -3,10 +3,10 @@
  * prompts. No blur; a dark scrim and a panel.
  */
 import { memo, type ReactNode, useMemo } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { emptyTap, KeyboardRoom, KeyboardScroll, outsideTap } from './KeyboardRoom';
+import { emptyTap, KeyboardScroll, useOutsideTap } from './KeyboardRoom';
 import { ManaText } from './ManaText';
 import { tw } from './words';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -102,10 +102,11 @@ export const bothClosed = (a: { visible: boolean }, b: { visible: boolean }) => 
 export const Sheet = memo(function Sheet({ visible, title, subtitle, onClose, children, scroll = true, maxWidth = 640 }: SheetProps) {
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
+  const beside = useOutsideTap(onClose);
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
-      <KeyboardRoom style={styles.wrap}>
-        <Pressable style={styles.scrim} onPress={outsideTap(onClose)} accessibilityLabel={tw('common.close')} />
+      <KeyboardAvoidingView behavior="padding" style={styles.wrap} testID="keyboard-room">
+        <Pressable style={styles.scrim} onPress={beside} accessibilityLabel={tw('common.close')} />
         <View style={[styles.panel, { maxWidth, paddingBottom: insets.bottom + 12 }]} {...emptyTap}>
           {title ? (
             <View style={styles.header}>
@@ -126,7 +127,7 @@ export const Sheet = memo(function Sheet({ visible, title, subtitle, onClose, ch
             <View style={[styles.body, styles.bodyContent]}>{children}</View>
           )}
         </View>
-      </KeyboardRoom>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }, bothClosed);

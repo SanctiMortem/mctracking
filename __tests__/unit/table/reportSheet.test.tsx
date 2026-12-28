@@ -149,6 +149,12 @@ describe('with the keyboard up', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('a closed sheet has none of it', () => {
+    render(<ReportSheet visible={false} moment={moment} onClose={() => {}} onSaved={() => {}} />);
+    expect(screen.queryByTestId('keyboard-room')).toBeNull();
+    expect(screen.queryByTestId('sheet-scroll')).toBeNull();
+  });
+
   it('scrolls the box near the top, never past the end of the content', () => {
     expect(scrollFor(200, 700, 300)).toBe(192);
     expect(scrollFor(500, 700, 300)).toBe(400);

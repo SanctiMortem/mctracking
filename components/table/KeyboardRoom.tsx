@@ -1,19 +1,14 @@
 /**
  * Room for the keyboard in the table's sheets (Sheet.tsx, and the Panel of RulesPanel.tsx). A Modal is its own window, so
- * nothing around it moves it out of the keyboard's way: the sheet stands on the keyboard while it is up, its scrolling
+ * nothing around it moves it out of the keyboard's way: each has its own KeyboardAvoidingView, and its scrolling
  * part brings the box being typed in near its top (with the button after it), and the keyboard goes away by a tap
  * outside the box or by dragging the content, never by closing the sheet.
  */
 import { type ReactNode, useCallback, useEffect, useRef } from 'react';
-import { Keyboard, KeyboardAvoidingView, ScrollView, type StyleProp, TextInput, type View, type ViewStyle } from 'react-native';
-
-/** The whole window of a sheet: what stands at its bottom stands on the keyboard while that is up. */
-export function KeyboardRoom({ style, children }: { style: StyleProp<ViewStyle>; children: ReactNode }) {
-  return <KeyboardAvoidingView behavior="padding" style={style} testID="keyboard-room">{children}</KeyboardAvoidingView>;
-}
+import { Keyboard, ScrollView, type StyleProp, TextInput, type View, type ViewStyle } from 'react-native';
 
 /** A tap beside the sheet: the first one only puts the keyboard away (what was typed stays), else it closes the sheet. */
-export const outsideTap = (onClose: () => void) => () => { if (Keyboard.isVisible()) Keyboard.dismiss(); else onClose(); };
+export const useOutsideTap = (onClose: () => void) => useCallback(() => { if (Keyboard.isVisible()) Keyboard.dismiss(); else onClose(); }, [onClose]);
 
 /** For the sheet itself: a tap on its title or an empty spot puts the keyboard away. Buttons and boxes take their own taps. */
 export const emptyTap = {
