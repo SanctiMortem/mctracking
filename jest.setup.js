@@ -25,3 +25,5 @@ jest.mock('@/components/table/stageMotion', () => ({
   StageMotions: require('react').createContext({ ends: new Set(), still: false, now: { cards: 0, edge: 0, fade: 0 } }),
   Go: ({ to, from, edge, style, children, ...rest }) => require('react').createElement(require('react-native').View, { ...rest, style: [style, { left: to.x, top: to.y, opacity: to.opacity ?? 1 }] }, children),
 }));
+// What the lane answers under a finger (components/table/stageAims.tsx) lives on the UI thread: nothing to see in a test.
+jest.mock('@/components/table/stageAims', () => ({ PartLight: () => null, AimEdge: () => null }));

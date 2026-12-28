@@ -2,6 +2,10 @@
  * The combat stage itself (CombatStage.tsx): it opens and closes with its motion, a card that leaves goes home and only
  * then is gone, and what a finger is over is worked out from where things stand.
  */
+jest.mock('@/components/table/DragLayer', () => ({
+  DraggableCard: ({ children, iid, onTap }: { children: unknown; iid: string; onTap?: (i: string) => void }) => require('react').createElement(require('react-native').View, { testID: `drag-${iid}`, onTouchEnd: () => onTap?.(iid) }, children),
+}));
+
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { createRef, type MutableRefObject } from 'react';
 
@@ -85,4 +89,28 @@ it('what a finger is over: whose part, which attacker, or your own side', () => 
   expect(handle.current!.hit(60, 100)).toMatchObject({ target: 'p1', inside: true });
   expect(handle.current!.hit(330, 100)).toMatchObject({ target: 'p2', inside: true });
   expect(handle.current!.hit(330, 400)).toEqual({ target: null, attacker: null, inside: false });
+});
+
+it('a card let go settles from under the finger: into the lane, or back home when nothing came of it', () => {
+  const { rerender } = render(el(null));
+  rerender(el(model([])));
+  const [oak, elm] = ids[0];
+  // Refused, or let go nowhere: it travels home from where it was let go.
+  act(() => handle.current!.land(oak, { x: 200, y: 120, width: 57, height: 80 }));
+  expect(screen.getByTestId(`stage-card-${oak}`)).toHaveStyle({ left: 10, top: 400 });
+  act(() => { jest.advanceTimersByTime(COMBAT_TIMES.settle.cards + 60); });
+  expect(screen.queryByTestId(`stage-card-${oak}`)).toBeNull();
+  // Sent.
+  act(() => { handle.current!.land(elm, { x: 40, y: 120, width: 57, height: 80 }); rerender(el(model([elm]))); });
+  expect(screen.getByTestId(`lane-card-${elm}`)).toBeTruthy();
+  expect(handle.current!.placeOf(elm)).toBe('p1');
+  expect(handle.current!.boxOf(elm)!.width).toBeGreaterThan(30);
+  // A tap on it is about that creature (its id in the lane is its own: the same one may lie in its row).
+  fireEvent(screen.getByTestId(`drag-lane:${elm}`), 'touchEnd');
+  expect(calls.card.mock.calls).toEqual([[elm]]);
+});
+
+it('a refusal is said under the player it was let go at', () => {
+  render(<CombatStage state={s} model={model([])} width={375} height={560} line={290} homeOf={() => null} onCard={() => {}} refused={{ at: 'p2', text: 'Flying' }} />);
+  expect(screen.getByTestId('lane-refused')).toHaveTextContent('Flying');
 });

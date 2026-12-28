@@ -103,7 +103,7 @@ it('attacked: the lane shows what comes at you, a block picked stands in front o
   const log: Record<string, number> = {};
   log.pick = p.tap(mine[0]);
   mockDrawn.cards = 0;
-  fireEvent.press(screen.getByTestId(`lane-card-${theirs[0]}`));
+  p.tap(`lane:${theirs[0]}`);
   log.laneTap = mockDrawn.cards;
   expect(screen.getByTestId(`lane-card-${mine[0]}`)).toBeTruthy();
   // (In front of it, nearest you: below it on the screen, in its column.)
@@ -115,7 +115,7 @@ it('attacked: the lane shows what comes at you, a block picked stands in front o
   expect(screen.getByTestId('lane-total-p0')).toHaveTextContent('At you4');
   expect(screen.getByTestId('pick-count')).toHaveTextContent(/4 coming.*2 gets through/);
   // A tap on the blocker in the lane takes it off again.
-  fireEvent.press(screen.getByTestId(`lane-card-${mine[0]}`));
+  p.tap(`lane:${mine[0]}`);
   expect(screen.queryByTestId(`lane-card-${mine[0]}`)).toBeNull();
   expect(screen.getByTestId('lane-total-p0')).toHaveTextContent('At you4');
   // No blocks; the combat is played out and the lane goes with it.

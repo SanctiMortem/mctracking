@@ -57,10 +57,12 @@ it('a line drawn from your creature to an attacker blocks it; to one it cannot b
   const g = attacked(['Ash', 'Bird']);
   const build = () => ({ snap: g.snap, catalog: { behaviourOf: g.behaviourOf }, promptHidden: false, showPrompt: () => {}, act: (a: Parameters<LiveTable['act']>[0]) => { g.act(a); return true; } }) as unknown as RulesControls;
   const h = renderHook(({ state, r }: { state: LiveTable['t']; r: RulesControls }) => useCombatPick(state, r, { current: true }), { initialProps: { state: g.t, r: build() } });
-  act(() => { h.result.current.aimAt(one(g, 'Elm'), { card: one(g, 'Ash', 1) }); });
+  act(() => { h.result.current.dropAt(one(g, 'Elm'), null, [one(g, 'Ash', 1)]); });
   expect([...h.result.current.pairs]).toEqual([[one(g, 'Elm'), [one(g, 'Ash', 1)]]]);
-  act(() => { h.result.current.aimAt(one(g, 'Oak'), { card: one(g, 'Bird', 1) }); });
-  expect(h.result.current.why).toBe('Flying');
+  act(() => { h.result.current.dropAt(one(g, 'Oak'), null, [one(g, 'Bird', 1)]); });
+  // (Said at the attacker, not in the line above the buttons.)
+  expect(h.result.current.refused).toEqual({ at: one(g, 'Bird', 1), text: 'Flying' });
+  expect(h.result.current.why).toBeNull();
   expect(h.result.current.pairs.size).toBe(1);
 });
 

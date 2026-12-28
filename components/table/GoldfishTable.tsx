@@ -66,7 +66,8 @@ import { turnMarks } from './turnMarks';
 import { combatMarks, combatOf, creatureTurnMarks, pileMarksOf, type CombatMark } from './combatMarks';
 import { DamageAskBar, DamageAskButtons } from './DamageAskBar';
 import { useDamageAsk } from './useDamageAsk';
-import { CombatStage, type StageHandle } from './CombatStage';
+import { CombatStage, LANE_ID, LightCard, type StageHandle } from './CombatStage';
+import { pileAmong } from './combatPick';
 import { laneWords } from './laneWords';
 import { useHoming } from './stageClock';
 import { leastLine } from './stageLayout';
@@ -89,7 +90,7 @@ import { useSheetSettle } from './sheetSettle';
 import { CommanderMoveSheet, useCommanderMove } from './CommanderMove';
 import { BoardList } from './BoardList';
 import { useBoardView } from './boardView';
-import { CombatPickBar, LanePickLines, LaneSays, LaneStrip, PickButtons } from './CombatPickBar';
+import { CombatPickBar, LanePickLines, LaneSays, LaneStrip, PickButtons, PileBar } from './CombatPickBar';
 import { useCombatPick } from './useCombatPick';
 import { type PassTurn, usePassTurn } from './usePassTurn';
 import { useUndoName } from './undoName';
@@ -125,7 +126,7 @@ import { myTurn, useTurnSignal } from './useTurnSignal';
 import { stopOf } from './showRule';
 import { arrangeField, type Band, dropPosition, type Field, type FieldView } from './fieldLayout';
 import { battlefieldBox, type Box, cardsBox, CARD_H, CARD_W, fanCardWidth, handArc, layoutTable, liftScale, type MatRect, neededHeight, type TableLayout } from './tableLayout';
-import { DragProvider, DraggableCard, type Drop, type DropZone, useDrag } from './DragLayer';
+import { type Carry, DragProvider, DraggableCard, type Drop, type DropZone, useDrag } from './DragLayer';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { bothClosed, SectionLabel, SheetAction, Sheet, tableStyles, useTableColors } from './Sheet';
@@ -511,11 +512,11 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const lineAt = split && !across ? clampLine(line.share * boardsH, boardsH) : 0;
 
   // ── Drops ────────────────────────────────────────────────────────────────
-  const aimRef = useRef<((iid: string, x: number, y: number) => void) | null>(null);
+  const aimRef = useRef<((drop: Drop) => void) | null>(null);
   const onDrop = useCallback(
     (drop: Drop) => {
       // A line drawn from a card, not a card moved: the lane says what it reached.
-      if (drop.aim) { if (drop.rect) aimRef.current?.(drop.iid, drop.x - drop.rect.x, drop.y - drop.rect.y); return; }
+      if (drop.aim) { aimRef.current?.(drop); return; }
       if (!drop.zone) return;
       const loc = locate(state, drop.iid);
       const card = state.cards[drop.iid];
@@ -666,11 +667,15 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const onLaneCard = useCallback((iid: string) => {
     const p = pickRef.current;
     if (p.active && p.ask?.kind === 'attack') {
-      if (p.pairs.has(iid)) { p.home(iid); return; }
+      const at = stageRef.current?.placeOf(iid);
+      if (at && p.laneTap(iid, at)) return;
       const seat = stateRef.current.cards[iid]?.controller;
       const to = p.ask.targets.find((t) => t.planeswalker === iid) ?? (p.lifted.length ? p.ask.targets.find((t) => t.key === `p${seat}`) : undefined);
       if (to) { p.target(to.key); return; }
-    } else if (p.active && p.tap(iid)) { setFocus(null); return; }
+    } else if (p.active) {
+      const at = stageRef.current?.placeOf(iid);
+      if ((at && p.laneTap(iid, at)) || p.tap(iid)) { setFocus(null); return; }
+    }
     setFocus(iid);
   }, []);
   const dividing = useMemo(() => (dmg.active ? new Map(dmg.rows.map((r) => [r.row.iid!, { parts: r.row.parts, amounts: r.amounts }])) : null), [dmg.active, dmg.rows]);
@@ -683,11 +688,18 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   // A line drawn from one of your creatures (DragLayer `aim`): what stands where the finger lifts is worked out from the
   // lane's own layout, nothing is measured.
   const stageRef = useRef<StageHandle | null>(null);
-  const aimDrop = useCallback((iid: string, x: number, y: number) => {
-    const hit = stageRef.current?.hit(x, y);
-    if (!hit?.inside) return;
-    const kind = pickRef.current.ask?.kind;
-    if (pickRef.current.aimAt(iid, kind === 'attack' ? { place: hit.target ?? undefined } : { card: hit.attacker ?? undefined })) setFocus(null);
+  const aimDrop = useCallback((drop: Drop) => {
+    const { rect, iid: id } = drop, st = stageRef.current;
+    if (!rect || !st) return;
+    const from = id.startsWith(LANE_ID), iid = from ? id.slice(LANE_ID.length) : id;
+    const hit = st.hit(drop.x - rect.x, drop.y - rect.y), p = pickRef.current;
+    const attack = p.ask?.kind === 'attack', to = attack ? hit.target : hit.attacker;
+    const was = from ? st.placeOf(iid) : null;
+    // (Let go over the line but at nobody, or on your own side: home.)
+    const moved = !to && !from ? null : p.dropAt(iid, was, to ? (attack ? [to] : laneMates(to)) : null);
+    const c = drop.carried;
+    if (c) st.land(moved?.[0] ?? iid, { x: c.x - rect.x, y: c.y - rect.y, width: c.width, height: c.height });
+    if (moved) setFocus(null);
   }, []);
   aimRef.current = aimDrop;
   // In the lane, so away from its row: your creatures sent, attacking, or in front of an attacker.
@@ -697,11 +709,32 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const laneForward = useMemo(() => (laneOpen && pick.ask?.kind === 'attack' ? new Set(pick.lifted) : null), [laneOpen, pick.ask, pick.lifted]);
   const homeRef = useRef<(iid: string) => Box | null>(() => null);
   const homeOf = useCallback((iid: string) => homeRef.current(iid), []);
+  /** Attackers drawn as one card: a line to it may go to any of them. */
+  const stageNow = useRef(stage);
+  stageNow.current = stage;
+  const laneMates = useCallback((key: string) => stageNow.current?.cards.get(key)?.iids ?? [key], []);
+  // Choosing attackers, a drag carries the card itself (DragLayer Carry): from where it lies now, drawn as the lane draws it.
+  const carrying = laneOpen && pick.active && pick.ask?.kind === 'attack';
+  const carryRef = useRef({ ptFor, kwFor, dropping: (_iid: string): number => 1 });
+  carryRef.current = { ptFor, kwFor, dropping: (iid) => { const a = pickRef.current.ask; return a ? pileAmong(stateRef.current, a, iid).filter((x) => !pickRef.current.pairs.has(x)).length : 1; } };
+  const carry = useMemo<Carry | null>(() => (carrying ? {
+    boxOf: (id, r) => {
+      const lane = id.startsWith(LANE_ID), b = lane ? stageRef.current?.boxOf(id.slice(LANE_ID.length)) : homeRef.current(id);
+      return b ? { x: b.x + r.x, y: b.y + r.y, width: b.width, height: b.height } : null;
+    },
+    whole: (id) => id.startsWith(LANE_ID) || carryRef.current.dropping(id) < 2,
+    draw: (id, width) => {
+      const lane = id.startsWith(LANE_ID), iid = lane ? id.slice(LANE_ID.length) : id, st = stateRef.current, card = st.cards[iid];
+      return card ? <LightCard card={card} def={shownDef(st, card)} pt={carryRef.current.ptFor(iid)} kws={carryRef.current.kwFor(iid).slice(0, 3)} width={width} count={lane ? [...(stageNow.current?.cards.values() ?? [])].find((c) => c.role !== 'picture' && c.iids.includes(iid))?.iids.length ?? 1 : 1} /> : null;
+    },
+  } : null), [carrying]);
+  const onDragBegin = useCallback(() => { setWhole(false); }, []);
+  const onTableTouch = useCallback(() => stageRef.current?.finish(), []);
   const laneCanOpen = laneOn.current && tableH > 0;
   const lane = useMemo(() => (laneCanOpen ? {
     open: !!stage, veiled: !!stage && !whole, line: laneLine,
-    node: <CombatStage state={state} model={stage} width={handW} height={boardsH} line={stage ? laneLine : lineAt} ptFor={ptFor} kwFor={kwFor} homeOf={homeOf} handle={stageRef} selected={pick.pile?.iid ?? null} onTarget={onLaneTarget} onAll={onLaneAll} onCard={onLaneCard} onRead={focusCard} onWhole={toggleWhole} whole={whole && !!stage} dividing={dividing} onPart={onLanePart} needs={needs} />,
-  } : null), [laneCanOpen, stage, whole, laneLine, lineAt, handW, boardsH, state, ptFor, kwFor, homeOf, pick.pile?.iid, onLaneTarget, onLaneAll, onLaneCard, focusCard, dividing, onLanePart, needs]);
+    node: <CombatStage state={state} model={stage} width={handW} height={boardsH} line={stage ? laneLine : lineAt} ptFor={ptFor} kwFor={kwFor} homeOf={homeOf} handle={stageRef} selected={pick.there?.iid ?? null} refused={pick.refused} onTarget={onLaneTarget} onAll={onLaneAll} onCard={onLaneCard} onRead={focusCard} onWhole={toggleWhole} whole={whole && !!stage} dividing={dividing} onPart={onLanePart} needs={needs} />,
+  } : null), [laneCanOpen, stage, whole, laneLine, lineAt, handW, boardsH, state, ptFor, kwFor, homeOf, pick.there?.iid, pick.refused?.text, pick.refused?.at, onLaneTarget, onLaneAll, onLaneCard, focusCard, dividing, onLanePart, needs]);
   const sick = useMemo(() => (rules ? creatureTurnMarks(state, rules.catalog.behaviourOf) : undefined), [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
   // Keywords as small icons on each permanent (engine on), temporary ones included; tapping lists them.
   // …and what it remembers or has on it for a while: a chosen type, a Class level, goaded, a regeneration shield, "can't block".
@@ -980,6 +1013,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const tiny = !wide && winW < TINY_BAR_W;
   const floating = Object.values(rules?.snap.pool?.[String(SEAT)] ?? {}).some((n) => (n ?? 0) > 0);
   // The right column in landscape is narrow too: the compact buttons, stacked.
+  const pileOpen = laneOpen && !!pick.there;
   const turnArea = dmg.active ? <DamageAskButtons dmg={dmg} compact={narrow || wide} stacked={wide} /> : pick.active ? <PickButtons pick={pick} compact={narrow || wide} stacked={wide} /> : <TurnArea passTurn={passTurn} compact={narrow || wide} stacked={wide} small={!lifted || wide} setting={!(tiny && floating)} state={state} locked={mulligan} alone={!seats} rules={rules ?? null} onNextTurn={() => dispatch({ type: 'next_turn', seat: SEAT })} onDraw={() => dispatch({ type: 'draw', seat: SEAT, count: 1 })} />;
   const piles = (vertical: boolean) => (
     <Piles gyCastable={gyCastable} state={state} vertical={vertical} extra={rules ? <ManaButton rules={rules} state={state} tall /> : null} onLibrary={() => setSheet({ kind: 'library' })} onZone={(zone) => setSheet({ kind: 'zone', zone })} onMore={() => setSheet({ kind: 'menu' })} />
@@ -1054,7 +1088,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
     <Outside.Provider value={outside.taps}>
     <CombatLook.Provider value={combatLook}>
     <FloatingHits state={state} on={!!rules && combatLook === 'calm'} show={showMode}>
-    <DragProvider lookup={lookup} onDrop={onDrop}>
+    <DragProvider lookup={lookup} onDrop={onDrop} carry={carry} onBegin={onDragBegin}>
       <View key={`board-${net.viewKey}`} style={[styles.screen, wide && styles.screenWide]} onTouchStart={(e) => { boardShow.touch(); net.onTouchStart(); outside.onTouchStart(e); }} onTouchEnd={(e) => { boardShow.rest(); outside.onTouchEnd(e); }} onTouchCancel={(e) => { boardShow.rest(); outside.onTouchCancel(e); }} testID="board">
         {wide ? (
           <View style={[styles.leftRail, { width: LEFT_RAIL_W + insets.left, paddingLeft: insets.left, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 8 }]} testID="left-rail">
@@ -1110,7 +1144,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
             <Text style={styles.waitingAction}>{tw('net.show')}</Text>
           </Pressable>
         ) : null}
-        <View style={styles.tableBox}>
+        <View style={styles.tableBox} onTouchStart={laneCanOpen ? onTableTouch : undefined}>
         <View ref={tableRef} collapsable={false} style={styles.tableWrap} testID="table-wrap" onTouchStart={() => outside.taps.mark('table')} onLayout={(e) => { const { width, height } = e.nativeEvent.layout; setTableAt({ width, height }); }}>
           {board.list ? (
             <BoardList state={state} dying={dying} focused={focus} choices={questionChoices} chosen={chosen} picks={pick.active ? pick.marks : undefined} watching={watching} ptFor={ptFor} kwFor={rules ? kwFor : undefined} typesFor={rules ? typesFor : undefined} creatureFor={rules ? creatureFor : undefined} sick={sick}
@@ -1194,7 +1228,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         {onBoard || mulligan || says ? null : (
           <EventLine onHeight={setLineH} recap={recap} state={state} rules={rules ?? undefined} passing={passTurn.passing} plays={plays} onPlayDone={dropPlay} onStack={openStack} onLog={openLog} onCard={readEvent} onCombat={openCombat} onFlag={REPORT_ENABLED ? flagNow : undefined} />
         )}
-        {laneOpen && (pick.active || dmg.active || says) ? <LaneStrip onHeight={setLineH}>{says ? <LaneSays title={says.title} does={says.does} onPress={inCombat ? openThisCombat : undefined} onFlag={REPORT_ENABLED ? flagNow : undefined} /> : dmg.active ? <DamageAskBar dmg={dmg} /> : <LanePickLines pick={pick} sums={laneSums} reader={board.reader} />}</LaneStrip> : null}
+        {laneOpen && (pick.active || dmg.active || says) ? <LaneStrip onHeight={setLineH}>{says ? <LaneSays title={says.title} does={says.does} onPress={inCombat ? openThisCombat : undefined} onFlag={REPORT_ENABLED ? flagNow : undefined} /> : dmg.active ? <DamageAskBar dmg={dmg} /> : <LanePickLines pick={pick} sums={laneSums} reader={board.reader} />}{pileOpen && wide ? <PileBar pick={pick} state={state} /> : null}</LaneStrip> : null}
         </View>
         {laneOpen ? null : <CombatPickBar pick={pick} state={state} ptFor={ptFor} onRead={focusCard} />}
         {laneOpen ? null : <DamageAskBar dmg={dmg} />}
@@ -1223,6 +1257,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
 
         {wide ? null : (
           <View style={[styles.bottomBar, { paddingBottom: insets.bottom + 6 }]} testID="bottom-bar">
+            {pileOpen ? <PileBar pick={pick} state={state} /> : <>
             {zoneButton}
             {cardButtons ?? (
               <>
@@ -1233,6 +1268,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
             )}
             <View style={styles.barSpacer} />
             {turnArea}
+            </>}
           </View>
         )}
         </View>
