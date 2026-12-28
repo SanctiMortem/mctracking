@@ -164,6 +164,14 @@ for (const spec of sizes) {
     await mouse('mouseReleased', end.x, end.y); await sleep(1500); await look('after release'); if (pics) await shot(`${pics}-after`);
   };
   const laneCard = async (seat, name) => `[data-testid="lane-card-${await ev(`__tp.find(${seat}, ${JSON.stringify(name)})[0]`)}"]`;
+  // (`--only drag3`: the attack, the card not asked about, the block.)
+  if (only.includes('drag3')) {
+    await open('a');
+    await drag('attack, onto Beto', 0, 'Serra Angel', '[data-testid="lane-place-p2"]', 'a2drag');
+    await drag('attack, not a creature (Sol Ring), up to Ana', 0, 'Sol Ring', '[data-testid="lane-place-p1"]', 'a2notasked');
+    await open('b');
+    await drag('block, onto Colossal Dreadmaw', 0, 'Grizzly Bears', await laneCard(1, 'Colossal Dreadmaw'), 'bdrag');
+  }
   if (only.includes('drag') && size === '375x812') {
     await open('a');
     await drag('attack, onto Beto', 0, 'Serra Angel', '[data-testid="lane-place-p2"]', 'a2drag');
