@@ -60,8 +60,13 @@ class Stage {
     // My half: it never moves.
     const mw = Math.min(40 * g.f, (g.W - 24 - 48) / 7), mx0 = (g.W - (7 * mw + 48)) / 2, my = g.L2 + 18 * g.v;
     this.home = {};
-    MINE.forEach((id, i) => {
-      const x = mx0 + i * (mw + 8), y = S.lift.includes(id) ? my - 9 : my; this.home[id] = { x, y: my, w: mw };
+    // Outside a combat his row closes its gaps: the dead are gone and the others stand together again. The lane's close
+    // and this happen in ONE render, so a survivor walks straight to its new place and the rest glide there with it.
+    const packed = S.mode === 'idle' && this.o.repack !== false, alive = MINE.filter((id) => !S.gone.includes(id));
+    const shift = packed ? (MINE.length - alive.length) * (mw + 8) / 2 : 0;
+    MINE.forEach((id, i0) => {
+      const i = packed && alive.includes(id) ? alive.indexOf(id) : i0;
+      const x = mx0 + i * (mw + 8) + (packed && alive.includes(id) ? shift : 0), y = S.lift.includes(id) ? my - 9 : my; this.home[id] = { x, y: my, w: mw, off: packed && !alive.includes(id) };
       const d = D(id), a = S.atk[id];
       if (d.n) { const k = (a ? a.n : 0) + (S.atk2 ? S.atk2.n : 0); put(id, x, y, mw, { o: d.n - k > 0 ? 1 : 0, n: d.n - k }); put(id + '@', x, my, mw, { o: 0, n: 0, z: 1 }); put(id + '@2', x, my, mw, { o: 0, n: 0, z: 1 }); }
       else put(id, x, y, mw, {});
@@ -175,7 +180,7 @@ class Stage {
       e.classList.toggle('lift', S.lift.includes(id) || !!p.sel); e.classList.toggle('tgt', !!p.mark); e.classList.toggle('dead', S.dead.includes(b)); e.classList.toggle('tp', S.tapped.includes(id) && !S.atk[b]);
       const pl = e.querySelector('.pl'); if (pl) { pl.textContent = p.n > 1 ? '×' + p.n : ''; pl.style.display = p.n > 1 ? 'block' : 'none'; }
     }
-    this.slots.forEach((e, i) => { const h = this.home[MINE[i]]; e.style.cssText = 'width:' + h.w + 'px;height:' + h.w * 1.41 + 'px;transform:translate(' + h.x + 'px,' + h.y + 'px)'; });
+    this.slots.forEach((e, i) => { const h = this.home[MINE[i]]; e.style.cssText = 'width:' + h.w + 'px;height:' + h.w * 1.41 + 'px;transform:translate(' + h.x + 'px,' + h.y + 'px);opacity:' + (h.off ? 0 : 0.55); });
     this.frames.forEach((e, i) => { const k = open ? Math.max(0.5, (g.L1 - 50) / (g.L2 - 50)) : 1; e.style.cssText = 'width:' + 100 * g.f + 'px;height:' + 66 * g.v * g.f * k + 'px;transform:translate(' + (g.W - 110 * g.f) + 'px,' + (44 + i * 76 * g.v * g.f) * k + 'px);opacity:' + (doors ? 0 : 1); });
     this.glows.forEach((e, i) => { e.style.cssText = 'width:' + g.dw[i] + 'px;height:' + (g.L2 - 30) + 'px;transform:translate(' + g.dx[i] + 'px,30px)'; e.classList.toggle('on', this.hover === this.opp[i]); });
     // Between one opponent and the next, down through the lane. When the fight is all at you, the lane is one: they stop at it.
@@ -456,6 +461,7 @@ const SCENES = {
   waitAtk: { init(s) { s.reset(); s.setSent(); }, async run() {} },
   watch: { init(s) { s.reset(); const S = s.S; S.mode = 'watch'; S.watch = { from: 'ana', to: 'beto', ids: ['shinobi', 'celebrant'], blocks: { b4: 'celebrant' } }; S.step = 1; S.who = ''; S.mine = false; S.label = 'Ana’s turn 7 · Blockers'; S.strip = ['Ana attacks Beto', 'You are not in this combat · next: combat damage']; S.bar = 'passDmg'; }, async run() {} },
   blockStill: { init(s) { s.reset(); const S = s.S; S.mode = 'defend'; S.step = 1; S.mine = false; S.foes = ['shinobi', 'goldspanA', 'celebrant', 'spirit']; S.other = [{ id: 'a7', to: 'beto' }]; S.blocks = { hellkite: 'goldspanA', shaman: 'shinobi', tyrant: 'shinobi' }; S.label = 'Ana’s turn 7 · Blockers'; S.bar = 'block'; }, async run() {} },
+  closeDead: { init(s) { SCENES.close.init(s); }, async run(s) { await SCENES.close.run(s); } },
   wholeStill: { init(s) { s.reset(); s.setBlocked(); s.S.whole = true; }, async run() {} },
   pileStill: { init(s) { SCENES.attack.init(s); const S = s.S; S.atk = { hellkite: { to: 'ana' }, goblin: { to: 'ana', n: s.o.pileAll ? 7 : 1 } }; S.pile = 'goblin'; }, async run() {} },
   lifted: { init(s) { SCENES.attack.init(s); s.S.lift = ['hellkite', 'atarka']; }, async run() {} },

@@ -15,7 +15,8 @@
 .marks{display:flex;flex-wrap:wrap;gap:26px;margin-top:14px}.marks>div{display:flex;flex-direction:column;gap:10px;align-items:flex-start}.marks .chip{background:#1c222e;border:1px solid #3a4554;border-radius:9px;padding:1px 9px;font:700 14px/18px NS;color:#e8ecf4}.marks .hint{font:400 12px/16px WS;color:#b6c7e8}.marks .crd{position:relative;opacity:.9}.marks .crd .cd{opacity:.42}.marks .crd .sk{position:absolute;left:50%;top:20px;margin-left:-12px}
 .k>.pl{position:absolute;right:-6px;top:-7px;background:var(--g);color:var(--bg);font:700 11px/15px WS;padding:0 4px;border-radius:8px;z-index:2;text-decoration:none}
 .k .cd .pt,.marks .cd .pt{width:auto;margin:0;position:absolute;right:0;bottom:0;left:auto;font:400 12px/14px NS;padding:0 3px;background:var(--sf);color:var(--tx);border-radius:3px 0 0 0}
-.slot{position:absolute;left:0;top:0;border:1px dashed var(--bd2);border-radius:3px;opacity:.55}
+.slot{position:absolute;left:0;top:0;border:1px dashed var(--bd2);border-radius:3px;opacity:.55;transition:transform calc(280ms*var(--slow)) cubic-bezier(.2,.8,.2,1),opacity calc(200ms*var(--slow))}
+.notr .slot{transition:none!important}
 .sf{position:absolute;left:0;top:0;border:1px solid var(--bd);border-radius:6px;background:var(--bg);transition:opacity calc(200ms*var(--slow)),transform calc(280ms*var(--slow));padding:3px 7px;font:600 10.500px/14px WS;color:var(--t2)}
 .dg{position:absolute;left:0;top:0;background:radial-gradient(ellipse at 50% 80%,rgba(233,196,0,.16),rgba(233,196,0,0) 70%);opacity:0;transition:opacity 140ms}
 .dg.on{opacity:1}
