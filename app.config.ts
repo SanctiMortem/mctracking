@@ -98,7 +98,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ],
   ],
   web: {
-    output: 'server',
+    output: process.env.COMBAT_PREVIEW ? 'single' : 'server',
     bundler: 'metro',
   },
   experiments: {

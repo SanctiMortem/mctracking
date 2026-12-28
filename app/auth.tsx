@@ -28,6 +28,7 @@ import {
   View,
 } from 'react-native';
 
+import { CombatPreviewTemp, combatPreview } from '@/components/table/CombatPreviewTemp';
 import { AuthProviderButton } from '@/components/auth/AuthProviderButton';
 import { PasswordResetForm } from '@/components/auth/PasswordResetForm';
 import { useGuest } from '@/contexts/GuestContext';
@@ -68,7 +69,13 @@ async function bootstrapSession() {
 
 // ─── Screen ──────────────────────────────────────────────────────────────────
 
-export default function AuthScreen() {
+// PREVIEW ONLY, never merged: /auth?combat=a|b shows the table at a combat moment (preview/README.md).
+const COMBAT = combatPreview();
+export default function AuthOrPreview() {
+  return COMBAT ? <CombatPreviewTemp /> : <AuthScreen />;
+}
+
+function AuthScreen() {
   const router = useRouter();
   const { t } = useTranslation();
   const { enterGuestMode } = useGuest();

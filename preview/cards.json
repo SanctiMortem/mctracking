@@ -1,0 +1,314 @@
+{
+ "Serra Angel": {
+  "typeLine": "Creature — Angel",
+  "manaCost": "{3}{W}{W}",
+  "power": "4",
+  "toughness": "4",
+  "text": "Flying\nVigilance",
+  "colors": [
+   "W"
+  ],
+  "small": "https://cards.scryfall.io/small/front/b/8/b8c5e74c-96e7-4a1f-93b7-14d776fe4b2d.jpg?1787563091",
+  "normal": "https://cards.scryfall.io/normal/front/b/8/b8c5e74c-96e7-4a1f-93b7-14d776fe4b2d.jpg?1787563091"
+ },
+ "Boggart Brute": {
+  "typeLine": "Creature — Goblin Warrior",
+  "manaCost": "{2}{R}",
+  "power": "3",
+  "toughness": "2",
+  "text": "Menace",
+  "colors": [
+   "R"
+  ],
+  "small": "https://cards.scryfall.io/small/front/9/d/9d0b52b3-2845-449c-a3af-fa471724b7ef.jpg?1783908696",
+  "normal": "https://cards.scryfall.io/normal/front/9/d/9d0b52b3-2845-449c-a3af-fa471724b7ef.jpg?1783908696"
+ },
+ "Colossal Dreadmaw": {
+  "typeLine": "Creature — Dinosaur",
+  "manaCost": "{4}{G}{G}",
+  "power": "6",
+  "toughness": "6",
+  "text": "Trample",
+  "colors": [
+   "G"
+  ],
+  "small": "https://cards.scryfall.io/small/front/b/e/bee08d2f-e875-473c-adc6-8dc286792ab5.jpg?1783908649",
+  "normal": "https://cards.scryfall.io/normal/front/b/e/bee08d2f-e875-473c-adc6-8dc286792ab5.jpg?1783908649"
+ },
+ "Youthful Knight": {
+  "typeLine": "Creature — Human Knight",
+  "manaCost": "{1}{W}",
+  "power": "2",
+  "toughness": "1",
+  "text": "First strike",
+  "colors": [
+   "W"
+  ],
+  "small": "https://cards.scryfall.io/small/front/3/d/3d1a3fec-39de-4223-9da2-22749a58cd62.jpg?1783932662",
+  "normal": "https://cards.scryfall.io/normal/front/3/d/3d1a3fec-39de-4223-9da2-22749a58cd62.jpg?1783932662"
+ },
+ "Typhoid Rats": {
+  "typeLine": "Creature — Rat",
+  "manaCost": "{B}",
+  "power": "1",
+  "toughness": "1",
+  "text": "Deathtouch",
+  "colors": [
+   "B"
+  ],
+  "small": "https://cards.scryfall.io/small/front/6/c/6c37f680-770b-4d0e-8bf7-44ba3449d419.jpg?1783908707",
+  "normal": "https://cards.scryfall.io/normal/front/6/c/6c37f680-770b-4d0e-8bf7-44ba3449d419.jpg?1783908707"
+ },
+ "Grizzly Bears": {
+  "typeLine": "Creature — Bear",
+  "manaCost": "{1}{G}",
+  "power": "2",
+  "toughness": "2",
+  "text": "",
+  "colors": [
+   "G"
+  ],
+  "small": "https://cards.scryfall.io/small/front/4/0/409f9b88-f03e-40b6-9883-68c14c37c0de.jpg?1783943001",
+  "normal": "https://cards.scryfall.io/normal/front/4/0/409f9b88-f03e-40b6-9883-68c14c37c0de.jpg?1783943001"
+ },
+ "Centaur Courser": {
+  "typeLine": "Creature — Centaur Warrior",
+  "manaCost": "{2}{G}",
+  "power": "3",
+  "toughness": "3",
+  "text": "",
+  "colors": [
+   "G"
+  ],
+  "small": "https://cards.scryfall.io/small/front/e/8/e8b67ee8-3189-4426-8b1a-b540267768fd.jpg?1783932966",
+  "normal": "https://cards.scryfall.io/normal/front/e/8/e8b67ee8-3189-4426-8b1a-b540267768fd.jpg?1783932966"
+ },
+ "Giant Spider": {
+  "typeLine": "Creature — Spider",
+  "manaCost": "{3}{G}",
+  "power": "2",
+  "toughness": "4",
+  "text": "Reach",
+  "colors": [
+   "G"
+  ],
+  "small": "https://cards.scryfall.io/small/front/2/1/213c9202-b6f4-43ab-b57f-b97a1da5e263.jpg?1783918443",
+  "normal": "https://cards.scryfall.io/normal/front/2/1/213c9202-b6f4-43ab-b57f-b97a1da5e263.jpg?1783918443"
+ },
+ "Craw Wurm": {
+  "typeLine": "Creature — Wurm",
+  "manaCost": "{4}{G}{G}",
+  "power": "6",
+  "toughness": "4",
+  "text": "",
+  "colors": [
+   "G"
+  ],
+  "small": "https://cards.scryfall.io/small/front/3/8/3875f73d-6108-488b-bd34-4cf2c23ce6b3.jpg?1783942364",
+  "normal": "https://cards.scryfall.io/normal/front/3/8/3875f73d-6108-488b-bd34-4cf2c23ce6b3.jpg?1783942364"
+ },
+ "Hill Giant": {
+  "typeLine": "Creature — Giant",
+  "manaCost": "{3}{R}",
+  "power": "3",
+  "toughness": "3",
+  "text": "",
+  "colors": [
+   "R"
+  ],
+  "small": "https://cards.scryfall.io/small/front/1/4/14c2be6a-9ca6-4d3a-8dd0-db4ea40799f8.jpg?1783943018",
+  "normal": "https://cards.scryfall.io/normal/front/1/4/14c2be6a-9ca6-4d3a-8dd0-db4ea40799f8.jpg?1783943018"
+ },
+ "Wind Drake": {
+  "typeLine": "Creature — Drake",
+  "manaCost": "{2}{U}",
+  "power": "2",
+  "toughness": "2",
+  "text": "Flying",
+  "colors": [
+   "U"
+  ],
+  "small": "https://cards.scryfall.io/small/front/5/e/5e227a63-abea-494e-9d66-6ff0a3da14ca.jpg?1783937211",
+  "normal": "https://cards.scryfall.io/normal/front/5/e/5e227a63-abea-494e-9d66-6ff0a3da14ca.jpg?1783937211"
+ },
+ "Savannah Lions": {
+  "typeLine": "Creature — Cat",
+  "manaCost": "{W}",
+  "power": "2",
+  "toughness": "1",
+  "text": "",
+  "colors": [
+   "W"
+  ],
+  "small": "https://cards.scryfall.io/small/front/9/c/9c9ac1bc-cdf3-4fa6-8319-a7ea164e9e47.jpg?1783909083",
+  "normal": "https://cards.scryfall.io/normal/front/9/c/9c9ac1bc-cdf3-4fa6-8319-a7ea164e9e47.jpg?1783909083"
+ },
+ "Vampire Nighthawk": {
+  "typeLine": "Creature — Vampire Shaman",
+  "manaCost": "{1}{B}{B}",
+  "power": "2",
+  "toughness": "3",
+  "text": "Flying\nDeathtouch\nLifelink",
+  "colors": [
+   "B"
+  ],
+  "small": "https://cards.scryfall.io/small/front/7/a/7aff07f9-9528-4149-9af0-f4e3c66c9dc5.jpg?1787562825",
+  "normal": "https://cards.scryfall.io/normal/front/7/a/7aff07f9-9528-4149-9af0-f4e3c66c9dc5.jpg?1787562825"
+ },
+ "Alaborn Grenadier": {
+  "typeLine": "Creature — Human Soldier",
+  "manaCost": "{W}{W}",
+  "power": "2",
+  "toughness": "2",
+  "text": "Vigilance",
+  "colors": [
+   "W"
+  ],
+  "small": "https://cards.scryfall.io/small/front/1/5/153b7197-57a7-4e38-bd4a-4550b9d22dd8.jpg?1783946497",
+  "normal": "https://cards.scryfall.io/normal/front/1/5/153b7197-57a7-4e38-bd4a-4550b9d22dd8.jpg?1783946497"
+ },
+ "Sol Ring": {
+  "typeLine": "Artifact",
+  "manaCost": "{1}",
+  "power": null,
+  "toughness": null,
+  "text": "{T}: Add {C}{C}.",
+  "colors": [],
+  "small": "https://cards.scryfall.io/small/front/8/e/8ee443cc-e17a-493b-9c93-1f9e141a30e4.jpg?1789644446",
+  "normal": "https://cards.scryfall.io/normal/front/8/e/8ee443cc-e17a-493b-9c93-1f9e141a30e4.jpg?1789644446"
+ },
+ "Glorious Anthem": {
+  "typeLine": "Enchantment",
+  "manaCost": "{1}{W}{W}",
+  "power": null,
+  "toughness": null,
+  "text": "Creatures you control get +1/+1.",
+  "colors": [
+   "W"
+  ],
+  "small": "https://cards.scryfall.io/small/front/1/7/17d154d3-7ae5-43ff-9978-d974285e2c89.jpg?1783930741",
+  "normal": "https://cards.scryfall.io/normal/front/1/7/17d154d3-7ae5-43ff-9978-d974285e2c89.jpg?1783930741"
+ },
+ "Forest": {
+  "typeLine": "Basic Land — Forest",
+  "manaCost": null,
+  "power": null,
+  "toughness": null,
+  "text": "({T}: Add {G}.)",
+  "colors": [],
+  "small": "https://cards.scryfall.io/small/front/2/e/2e781bfd-f8cb-4d20-b977-4359f3a21311.jpg?1791578317",
+  "normal": "https://cards.scryfall.io/normal/front/2/e/2e781bfd-f8cb-4d20-b977-4359f3a21311.jpg?1791578317"
+ },
+ "Plains": {
+  "typeLine": "Basic Land — Plains",
+  "manaCost": null,
+  "power": null,
+  "toughness": null,
+  "text": "({T}: Add {W}.)",
+  "colors": [],
+  "small": "https://cards.scryfall.io/small/front/0/9/09ac862f-0a51-44dd-b86f-9412b8218b13.jpg?1791578423",
+  "normal": "https://cards.scryfall.io/normal/front/0/9/09ac862f-0a51-44dd-b86f-9412b8218b13.jpg?1791578423"
+ },
+ "Island": {
+  "typeLine": "Basic Land — Island",
+  "manaCost": null,
+  "power": null,
+  "toughness": null,
+  "text": "({T}: Add {U}.)",
+  "colors": [],
+  "small": "https://cards.scryfall.io/small/front/1/3/1335d293-3dd2-4f13-bd2c-22181f4528ee.jpg?1791578424",
+  "normal": "https://cards.scryfall.io/normal/front/1/3/1335d293-3dd2-4f13-bd2c-22181f4528ee.jpg?1791578424"
+ },
+ "Swamp": {
+  "typeLine": "Basic Land — Swamp",
+  "manaCost": null,
+  "power": null,
+  "toughness": null,
+  "text": "({T}: Add {B}.)",
+  "colors": [],
+  "small": "https://cards.scryfall.io/small/front/b/2/b233b117-9369-45c1-80c5-cc857386b6be.jpg?1791578437",
+  "normal": "https://cards.scryfall.io/normal/front/b/2/b233b117-9369-45c1-80c5-cc857386b6be.jpg?1791578437"
+ },
+ "Mountain": {
+  "typeLine": "Basic Land — Mountain",
+  "manaCost": null,
+  "power": null,
+  "toughness": null,
+  "text": "({T}: Add {R}.)",
+  "colors": [],
+  "small": "https://cards.scryfall.io/small/front/8/5/85177bd7-6c50-48da-b692-ae5fe7bd357c.jpg?1791578439",
+  "normal": "https://cards.scryfall.io/normal/front/8/5/85177bd7-6c50-48da-b692-ae5fe7bd357c.jpg?1791578439"
+ },
+ "Lightning Bolt": {
+  "typeLine": "Instant",
+  "manaCost": "{R}",
+  "power": null,
+  "toughness": null,
+  "text": "Lightning Bolt deals 3 damage to any target.",
+  "colors": [
+   "R"
+  ],
+  "small": "https://cards.scryfall.io/small/front/7/6/7673784e-db4b-43a1-8d55-1bb9fc1e284f.jpg?1783903008",
+  "normal": "https://cards.scryfall.io/normal/front/7/6/7673784e-db4b-43a1-8d55-1bb9fc1e284f.jpg?1783903008"
+ },
+ "Giant Growth": {
+  "typeLine": "Instant",
+  "manaCost": "{G}",
+  "power": null,
+  "toughness": null,
+  "text": "Target creature gets +3/+3 until end of turn.",
+  "colors": [
+   "G"
+  ],
+  "small": "https://cards.scryfall.io/small/front/f/d/fd1f95bf-48ea-455a-8a6c-0249b11c8900.jpg?1783902918",
+  "normal": "https://cards.scryfall.io/normal/front/f/d/fd1f95bf-48ea-455a-8a6c-0249b11c8900.jpg?1783902918"
+ },
+ "Cancel": {
+  "typeLine": "Instant",
+  "manaCost": "{1}{U}{U}",
+  "power": null,
+  "toughness": null,
+  "text": "Counter target spell.",
+  "colors": [
+   "U"
+  ],
+  "small": "https://cards.scryfall.io/small/front/4/7/475bff39-220a-4490-9c2e-d311e306a6db.jpg?1783908966",
+  "normal": "https://cards.scryfall.io/normal/front/4/7/475bff39-220a-4490-9c2e-d311e306a6db.jpg?1783908966"
+ },
+ "Soldier": {
+  "typeLine": "Token Creature — Soldier",
+  "manaCost": null,
+  "power": "1",
+  "toughness": "1",
+  "text": "",
+  "colors": [
+   "W"
+  ],
+  "small": "https://cards.scryfall.io/small/front/f/9/f9b56129-17a2-4512-a4d6-34779224473f.jpg?1783934932",
+  "normal": "https://cards.scryfall.io/normal/front/f/9/f9b56129-17a2-4512-a4d6-34779224473f.jpg?1783934932"
+ },
+ "Saproling": {
+  "typeLine": "Token Creature — Saproling",
+  "manaCost": null,
+  "power": "1",
+  "toughness": "1",
+  "text": "",
+  "colors": [
+   "G"
+  ],
+  "small": "https://cards.scryfall.io/small/front/5/3/5371de1b-db33-4db4-a518-e35c71aa72b7.jpg?1783934929",
+  "normal": "https://cards.scryfall.io/normal/front/5/3/5371de1b-db33-4db4-a518-e35c71aa72b7.jpg?1783934929"
+ },
+ "Goblin": {
+  "typeLine": "Token Creature — Goblin",
+  "manaCost": null,
+  "power": "1",
+  "toughness": "1",
+  "text": "",
+  "colors": [
+   "R"
+  ],
+  "small": "https://cards.scryfall.io/small/front/b/d/bd79264f-0734-48b7-8333-4035e518d46c.jpg?1783934931",
+  "normal": "https://cards.scryfall.io/normal/front/b/d/bd79264f-0734-48b7-8333-4035e518d46c.jpg?1783934931"
+ }
+}

@@ -1,0 +1,120 @@
+/**
+ * PREVIEW ONLY, never merged. A local 4-seat Commander table with the rules engine on, driven to chosen combat moments
+ * without a server: TableEngine + the server's rules plug, exactly what the table server runs. Seat 0 is this phone.
+ */
+import { fixedRolls } from '@/game/actions';
+import { apply } from '@/game/core';
+import { TableEngine } from '@/game/engine';
+import type { CardDef, SeatId, TableDeck, TableState } from '@/game/types';
+import { buildCatalog, type TableCatalog } from '@/rules/engine/catalog';
+import type { RulesAction, RulesSnapshot } from '@/rules/engine/live';
+import { defaultAnswer } from '@/rules/engine/sandbox';
+import { rulesPlug } from '@/rules/engine/server';
+import type { Question } from '@/rules/stack/resolve';
+import CARDS from './cards.json';
+
+type Raw = { typeLine: string; manaCost: string | null; power: string | null; toughness: string | null; text: string; colors: string[]; small: string | null; normal: string | null };
+const raw = CARDS as Record<string, Raw>;
+export const NAMES = ['Gabo', 'Ana', 'Beto', 'Caro'];
+export const ART = { on: true };
+
+function defOf(name: string): CardDef {
+  const c = raw[name];
+  if (!c) throw new Error(`No card ${name} in preview/cards.json`);
+  const mv = [...(c.manaCost ?? '').matchAll(/\{([^}]+)\}/g)].reduce((n, [, s]) => n + (/^\d+$/.test(s) ? Number(s) : 1), 0);
+  const token = /^Token/.test(c.typeLine);
+  return { id: `${token ? 'token:' : 't:'}${name}`, name, typeLine: c.typeLine, oracleText: c.text, imageNormal: ART.on ? c.normal : null, imageSmall: ART.on ? c.small : null, faces: null, manaCost: c.manaCost, manaValue: mv, power: c.power, toughness: c.toughness, oracleId: null, colors: c.colors };
+}
+
+interface SeatSpec { field: string[]; tokens: [string, number][]; hand: string[] }
+const SEATS: SeatSpec[] = [
+  { field: ['Serra Angel', 'Boggart Brute', 'Colossal Dreadmaw', 'Youthful Knight', 'Typhoid Rats', 'Grizzly Bears', 'Centaur Courser', 'Giant Spider', 'Savannah Lions', 'Sol Ring', 'Plains', 'Plains', 'Plains', 'Forest', 'Forest', 'Forest'], tokens: [['Soldier', 4]], hand: ['Giant Growth', 'Lightning Bolt', 'Craw Wurm', 'Forest'] },
+  { field: ['Wind Drake', 'Boggart Brute', 'Colossal Dreadmaw', 'Youthful Knight', 'Typhoid Rats', 'Hill Giant', 'Craw Wurm', 'Vampire Nighthawk', 'Sol Ring', 'Swamp', 'Swamp', 'Swamp', 'Mountain', 'Mountain'], tokens: [['Goblin', 5]], hand: ['Lightning Bolt', 'Mountain'] },
+  { field: ['Serra Angel', 'Alaborn Grenadier', 'Savannah Lions', 'Giant Spider', 'Centaur Courser', 'Grizzly Bears', 'Craw Wurm', 'Colossal Dreadmaw', 'Sol Ring', 'Forest', 'Forest', 'Forest', 'Plains', 'Plains'], tokens: [['Saproling', 4]], hand: ['Giant Growth', 'Forest'] },
+  { field: ['Wind Drake', 'Hill Giant', 'Vampire Nighthawk', 'Typhoid Rats', 'Boggart Brute', 'Serra Angel', 'Youthful Knight', 'Savannah Lions', 'Sol Ring', 'Island', 'Island', 'Island', 'Swamp', 'Swamp'], tokens: [['Soldier', 4]], hand: ['Cancel', 'Island'] },
+];
+
+export class CombatGame {
+  engine: TableEngine;
+  catalog: TableCatalog;
+  heard = new Set<() => void>();
+
+  constructor(active: SeatId) {
+    const decks: TableDeck[] = SEATS.map((s, i) => {
+      const count = new Map<string, number>();
+      for (const n of [...s.field, ...s.hand, ...Array(20).fill('Forest')]) count.set(n, (count.get(n) ?? 0) + 1);
+      return { deckId: `d${i}`, name: `${NAMES[i]}'s deck`, commanders: [], library: [...count].map(([n, quantity]) => ({ def: defOf(n), quantity })) };
+    });
+    const tokens = SEATS.map((s) => s.tokens.map(([n]) => defOf(n)));
+    this.catalog = buildCatalog(decks.map((d, seat) => ({ seat, defs: [...d.library.map((l) => l.def), ...tokens[seat]] })), {});
+    let k = 7;
+    const rng = () => { k = (k * 16807) % 2147483647; return k / 2147483647; };
+    const plug = rulesPlug(this.catalog, fixedRolls(20, 1, 1, 1));
+    const made = TableEngine.create(decks.map((deck, i) => ({ name: NAMES[i], deck })), rng, plug);
+    let t = made.state;
+    SEATS.forEach((s, seat) => {
+      const lib = [...t.players[seat].zones.library];
+      const take = (n: string) => lib.splice(lib.findIndex((iid) => t.defs[t.cards[iid].defId].name === n), 1)[0];
+      t = apply(t, { type: 'move', seat, iids: s.hand.map(take), to: 'hand' });
+      t = apply(t, { type: 'move', seat, iids: s.field.map(take), to: 'battlefield' });
+      for (const [n, count] of s.tokens) t = apply(t, { type: 'token_create', seat, def: defOf(n), count });
+    });
+    // Everything has been there since an earlier turn (nothing is summoning sick).
+    t = { ...t, phase: 'playing', turn: 5 + active, activeSeat: active, players: t.players.map((p, i) => ({ ...p, kept: true, life: [31, 36, 28, 40][i] })) };
+    this.engine = new TableEngine({ initial: t, log: [], seats: made.seats }, rng, plug);
+    this.act(0, { kind: 'start', flow: 'auto' });
+  }
+
+  get t(): TableState { return this.engine.state; }
+  get snap(): RulesSnapshot { return this.t.rules as unknown as RulesSnapshot; }
+  get question(): Question | undefined { const p = this.snap.pending; return p ? this.snap.private[String(p.seat)]?.question : undefined; }
+  refusal(seat: SeatId, action: RulesAction): string | null {
+    const { messages } = this.engine.handle(seat, { kind: 'rules', action });
+    const no = [...messages.values()].find((m) => m.t === 'reject') as { reason: string } | undefined;
+    this.heard.forEach((f) => f());
+    return no ? no.reason : null;
+  }
+  act(seat: SeatId, action: RulesAction) { const no = this.refusal(seat, action); if (no) throw new Error(no); return this; }
+  field(seat: SeatId, name: string) { return this.t.players[seat].zones.battlefield.filter((i) => this.t.defs[this.t.cards[i].defId]?.name === name); }
+
+  /** Where the game stands, in a line (to see why a moment was not reached). */
+  get where() { const p = this.snap.pending; return `turn ${this.t.turn} seat ${this.t.activeSeat} ${this.t.step}; priority ${this.snap.stack.priority}; asked ${p ? `${p.seat} ${p.kind} "${p.text}"` : 'nobody'}; attackers ${this.snap.overlay.combat?.attackers.length ?? 'none'}; life ${this.t.players.map((x) => x.life).join('/')}`; }
+
+  /** Everybody goes on (passes, other seats don't block) until `done`; stops there or throws. */
+  until(done: () => boolean, answer: () => unknown = () => (this.question?.kind === 'choose_objects' && !this.question.min ? [] : defaultAnswer(this.question!))) {
+    for (let i = 0; i < 40; i++) {
+      if (done()) return this;
+      const q = this.snap.pending;
+      if (q) this.act(q.seat, { kind: 'answer', seat: q.seat, answer: answer() } as RulesAction);
+      else if (this.snap.stack.priority !== null) this.act(this.snap.stack.priority, { kind: 'pass', seat: this.snap.stack.priority });
+      else break;
+    }
+    if (done()) return this;
+    throw new Error(`Not reached: ${this.where}`);
+  }
+  asked(seat: SeatId) { return this.snap.pending?.seat === seat && this.snap.pending.kind === 'combat'; }
+
+  /** Gabo's own ids, for tapping from a script. */
+  get mine() { return Object.fromEntries(this.t.players[0].zones.battlefield.map((i) => [i, this.t.defs[this.t.cards[i].defId].name])); }
+  /** Ana's attackers at Gabo: a flyer, a menace creature, a trampler and a pile of three Goblins; two more Goblins go at Beto. */
+  anaAttacks() {
+    const f = (n: string) => this.field(1, n), g = f('Goblin');
+    const at = (iid: string, defender: SeatId) => ({ iid, defender });
+    this.act(1, { kind: 'advance', seat: 1, until: 'declare_attackers', attackers: [at(f('Wind Drake')[0], 0), at(f('Boggart Brute')[0], 0), at(f('Colossal Dreadmaw')[0], 0), ...g.slice(0, 3).map((x) => at(x, 0)), ...g.slice(3).map((x) => at(x, 2))] } as RulesAction);
+    return this;
+  }
+  /** Gabo's blocks: Serra Angel on the Drake, the Bears and the Courser together on the menace Brute, one Soldier on a Goblin. */
+  gaboBlocks() {
+    const f = (n: string) => this.field(0, n), a = (n: string) => this.field(1, n);
+    const want: [string, string][] = [[f('Serra Angel')[0], a('Wind Drake')[0]], [f('Grizzly Bears')[0], a('Boggart Brute')[0]], [f('Centaur Courser')[0], a('Boggart Brute')[0]], [f('Soldier')[0], a('Goblin')[0]]];
+    this.blocks = want;
+    return this;
+  }
+  blocks: [string, string][] = [];
+}
+
+/** a: Gabo chooses attackers, three opponents. b: Ana attacks, Gabo chooses blockers. c and d go on from b by real taps (preview/shoot.mjs). */
+export const MOMENTS: Record<string, () => CombatGame> = {
+  a: () => { const g = new CombatGame(0); g.act(0, { kind: 'advance', seat: 0, until: 'declare_attackers' }); return g.until(() => g.asked(0)); },
+  b: () => { const g = new CombatGame(1).anaAttacks(); return g.until(() => g.asked(0)); },
+};
