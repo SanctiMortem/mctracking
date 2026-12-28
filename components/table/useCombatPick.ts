@@ -37,6 +37,8 @@ export interface CombatPick {
   allHere: (key: string) => void;
   /** One creature sent comes home. */
   home: (iid: string) => void;
+  /** A line drawn from one of your creatures to a place (attack: it goes there, with what is lifted) or to an attacker (block: it blocks that one). False: nothing of the kind. */
+  aimAt: (iid: string, at: { place?: string; card?: string }) => boolean;
   /**
    * Blocks: the pile chosen now (or a creature that can block several), how many of it are on each attacker, how many
    * are on none, and which attackers can take one more.
@@ -334,6 +336,24 @@ export function useCombatPick(state: TableState, rules: RulesControls | null, /*
       if (!ask || !l) return;
       const go = ask.among.filter((x) => !l.pairs.has(x) && ask.options[x]?.includes(key));
       put({ why: null, to: key, pairs: new Map([...l.pairs, ...go.map((x) => [x, [key]] as const)]), lifted: l.lifted.filter((x) => !go.includes(x)) });
+    },
+    aimAt: (iid, at) => {
+      const a = askRef.current;
+      const l = nowRef.current;
+      if (!a || !l || l.list || !a.among.includes(iid)) return false;
+      if (a.kind === 'attack') {
+        const key = at.place ?? a.targets.find((t) => t.planeswalker === at.card)?.key;
+        if (!key) return false;
+        // It joins what is lifted, and all of that goes there (one to attack: it simply goes).
+        if (!l.pairs.has(iid) && !l.lifted.includes(iid)) put({ lifted: [...l.lifted, iid] });
+        else if (l.pairs.has(iid)) put({ pairs: new Map([...l.pairs].filter(([x]) => x !== iid)), lifted: [...l.lifted, iid] });
+        sendTo(key);
+        return true;
+      }
+      if (!at.card) return false;
+      // As a tap on your creature and then on the attacker, whatever was chosen before.
+      put({ blocker: iid, why: null });
+      return tap(at.card);
     },
     home: (iid) => {
       const l = nowRef.current;
