@@ -39,8 +39,8 @@ key) $TSX rules/scripts/answer-key/score.ts > "$F" 2>&1; c=$?
 phones) $TSX rules/scripts/phones.ts --two 40 --four 20 --turns 25 > "$F" 2>&1; c=$?; n=$(num "$F" '"games":([0-9]+)'); say phones $c "$n" 60 "$n games, $(num "$F" '"sent":([0-9]+)') plays sent, $(num "$F" '"messages":([0-9]+)') messages";;
 games) $TSX rules/scripts/stability.ts $GAMES_ARGS > "$F" 2>&1; c=$?; n=$(num "$F" '^STABILITY: ([0-9]+) games'); say games $c "$n" 300 "$(grep '^STABILITY' "$F" | cut -c1-200); $(tail -1 "$F")";;
 seams|library|matrix) $TSX rules/scripts/invariants/corpus.ts $g --only "$SECRETS" --deep --every 1 --show 60 > "$F" 2>&1; c=$?
-  # (The program itself ends well whatever it found: a violation fails the gate here, all but the one the owner keeps, docs/ENGINE_SECRETS.md.)
-  n=$(num "$F" '^([0-9]+) steps, [0-9]+ violations'); grep -E ' · .*: [0-9]+ \(in [0-9]+\)$' "$F" | grep -qv 'asked or not: openingExile:' && c=1; say "secrets of $g" $c "$n" 1 "$(grep ' steps, .* violations' "$F" | tail -1)"; sed -n '/steps, .*violations/,$p' "$F" | tail -n +2 | grep -v ' s$' | cut -c1-300;;
+  # (The program itself ends well whatever it found: a violation fails the gate here, all but the two the owner keeps, docs/ENGINE_SECRETS.md.)
+  n=$(num "$F" '^([0-9]+) steps, [0-9]+ violations'); grep -E ' · .*: [0-9]+ \(in [0-9]+\)$' "$F" | grep -qv 'asked or not: \(openingExile\|deciding\):' && c=1; say "secrets of $g" $c "$n" 1 "$(grep ' steps, .* violations' "$F" | tail -1)"; sed -n '/steps, .*violations/,$p' "$F" | tail -n +2 | grep -v ' s$' | cut -c1-300;;
 smoke) P=${SMOKE_PORT:-8798}; ( cd table-server && exec node node_modules/wrangler/bin/wrangler.js dev --port $P --ip 127.0.0.1 ) > "$OUT/smoke-server.txt" 2>&1 & W=$!
   for i in $(seq 60); do curl -s -o /dev/null "http://127.0.0.1:$P/" && break; sleep 1; done
   ( cd table-server && SMOKE_PORT=$P perl -e 'alarm 300; exec @ARGV' ../$TSX scripts/rules-smoke.cts ) > "$F" 2>&1; c=$?; grep -q '^ALL GOOD' "$F" || c=1; n=$(grep -c '^✓' "$F")
