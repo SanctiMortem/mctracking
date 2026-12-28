@@ -110,6 +110,25 @@ export default function StatsScreen() {
     return m;
   }, [data?.top_player_decks]);
 
+  // What the page says, worked out when an answer comes in, not each time the list below is switched.
+  const board = useMemo(() => {
+    if (!data || data.total_matches === 0) return null;
+    const v2Lists = v2.data && full.data && Array.isArray(full.data.top_decks) && Array.isArray(full.data.top_commanders);
+    // Every deck and commander the page has (for the race and the facts), and the ranked ones in order.
+    const everyDeck = (full.data && Array.isArray(full.data.top_decks) ? full.data.top_decks : data.top_decks);
+    const everyCommander = (full.data && Array.isArray(full.data.top_commanders) ? full.data.top_commanders : data.top_commanders);
+    const decks = v2Lists ? orderByRanking(full.data!.top_decks, (e) => e.deck.id, v2.data!.decks) : data.top_decks;
+    const commanders = v2Lists ? orderByRanking(full.data!.top_commanders, (e) => e.commander.id, v2.data!.commanders) : data.top_commanders;
+    const players = mergePlayerRankings(data.player_rankings, v2.data?.players);
+    const rankedPlayers = players.filter((p) => !p.unranked);
+    const facts = factsOf(podHighlightsData, everyDeck, everyCommander, data, v2.data, t);
+    return {
+      everyDeck, everyCommander, decks, commanders, players, rankedPlayers, firstFact: facts[0], moreFacts: facts.slice(1),
+      race: decks.filter((e) => typeof e.win_rate_pct === 'number').slice(0, 8).map((e) => ({ key: e.deck.id, label: e.deck.name, pct: e.win_rate_pct as number })),
+      vsRows: rankedPlayers.filter((p) => typeof p.winsVsExpected === 'number').map((p) => ({ key: p.ranking.player.id, name: p.ranking.player.name, n: p.winsVsExpected as number })),
+    };
+  }, [data, full.data, v2.data, podHighlightsData, t]);
+
   // ALL links → dedicated per-entity screens. Forward the active scope so
   // the user lands on the same lens they were viewing in the dashboard;
   // the in-screen picker can still override it.
@@ -158,7 +177,7 @@ export default function StatsScreen() {
     );
   }
 
-  if (!data || data.total_matches === 0) {
+  if (!data || !board) {
     return (
       <SafeAreaView style={styles.screen}>
         {header}
@@ -170,15 +189,7 @@ export default function StatsScreen() {
     );
   }
 
-  const v2Lists = v2.data && full.data && Array.isArray(full.data.top_decks) && Array.isArray(full.data.top_commanders);
-  // Every deck and commander the page has (for the race and the facts), and the ranked ones in order.
-  const everyDeck = (full.data && Array.isArray(full.data.top_decks) ? full.data.top_decks : data.top_decks);
-  const everyCommander = (full.data && Array.isArray(full.data.top_commanders) ? full.data.top_commanders : data.top_commanders);
-  const decks = v2Lists ? orderByRanking(full.data!.top_decks, (e) => e.deck.id, v2.data!.decks) : data.top_decks;
-  const commanders = v2Lists ? orderByRanking(full.data!.top_commanders, (e) => e.commander.id, v2.data!.commanders) : data.top_commanders;
-  const players = mergePlayerRankings(data.player_rankings, v2.data?.players);
-  const rankedPlayers = players.filter((p) => !p.unranked);
-
+  const { everyDeck, everyCommander, decks, commanders, players, rankedPlayers, firstFact, moreFacts, race, vsRows } = board;
   const won = (wins: number, matches: number) => t('stats.board.record', { wins, matches });
   const artOf = (list: { artCrop: string | null }[]) => list.find((c) => c.artCrop)?.artCrop ?? null;
   const podium: PodiumEntry[] = lens === 'decks'
@@ -190,9 +201,6 @@ export default function StatsScreen() {
   const total = lens === 'decks' ? everyDeck.length : lens === 'commanders' ? everyCommander.length : players.length;
   const toAll = lens === 'decks' ? navigateToAllDecks : lens === 'commanders' ? navigateToAllCommanders : navigateToAllPlayers;
 
-  const facts = factsOf(podHighlightsData, everyDeck, everyCommander, data, v2.data, t);
-  const race = decks.filter((e) => typeof e.win_rate_pct === 'number').slice(0, 8).map((e) => ({ key: e.deck.id, label: e.deck.name, pct: e.win_rate_pct as number }));
-  const vsRows = rankedPlayers.filter((p) => typeof p.winsVsExpected === 'number').map((p) => ({ key: p.ranking.player.id, name: p.ranking.player.name, n: p.winsVsExpected as number }));
   const seconds = podHighlightsData?.total_play_time_seconds ?? 0;
 
   return (
@@ -224,7 +232,7 @@ export default function StatsScreen() {
 
         {podium.length > 0 ? <Podium entries={podium} onPress={open} /> : <Text style={styles.emptySubtitle}>{t('stats.board.noneRanked')}</Text>}
 
-        {facts[0] ? <FactCard fact={facts[0]} label={t('stats.board.didYouKnow')} /> : null}
+        {firstFact ? <FactCard fact={firstFact} label={t('stats.board.didYouKnow')} /> : null}
 
         {/* The chase: from 4th place down. */}
         {(lens === 'decks' ? decks.length : lens === 'commanders' ? commanders.length : rankedPlayers.length) > 3 ? (
@@ -240,10 +248,10 @@ export default function StatsScreen() {
           </View>
         ) : podium.length > 0 ? <SectionHead title={t('stats.board.chase')} link={t('stats.board.all', { count: total })} onLink={toAll} /> : null}
 
-        {facts.length > 1 ? (
+        {moreFacts.length > 0 ? (
           <View style={styles.section}>
             <SectionHead title={t('stats.board.didYouKnow')} />
-            <FactStrip facts={facts.slice(1)} />
+            <FactStrip facts={moreFacts} />
           </View>
         ) : null}
 

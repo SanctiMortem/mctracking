@@ -9,7 +9,7 @@
  * Reads the board's state, where this phone's own seat is seat 0 (see OpponentStrip).
  */
 import { Feather } from '@expo/vector-icons';
-import { memo, type ReactNode, useContext, useEffect, useState } from 'react';
+import { memo, type ReactNode, useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -18,7 +18,7 @@ import { isPlaceholder } from '@/game/view';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { ManaText } from './ManaText';
-import { HitFloat, DamageHits, useCombatLook } from './combatLook';
+import { HitFloat, useCombatLook, useHits } from './combatLook';
 import { BoardCard } from './BoardCard';
 import { commanderDamageLines, CommanderDamageSteppers } from './CommanderDamage';
 import { OpponentStrip } from './OpponentStrip';
@@ -75,7 +75,7 @@ export const PlayersRow = memo(function PlayersRow({ state, deckName, behaviourO
   const insets = useSafeAreaInsets();
   const marks = turnMarks(state);
   const calm = useCombatLook() === 'calm';
-  const hits = useContext(DamageHits);
+  const hits = useHits();
   const me = state.players[SEAT];
   const others = state.players.filter((p) => p.seat !== SEAT);
   const cmdr = commanderDamageLines(state, SEAT);

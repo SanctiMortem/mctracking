@@ -23,13 +23,13 @@ import { tableStyles } from './Sheet';
 import type { CombatPick } from './useCombatPick';
 import { tw } from './words';
 
-export const CombatPickBar = memo(function CombatPickBar({ pick, state, ptFor, onRead }: { pick: CombatPick; state: TableState; ptFor?: (iid: string) => PtView | null; /** Read an attacker large. */ onRead?: (iid: string) => void }) {
+export const CombatPickBar = memo(function CombatPickBar({ pick, state, ptFor, onRead, lane }: { pick: CombatPick; state: TableState; ptFor?: (iid: string) => PtView | null; /** Read an attacker large. */ onRead?: (iid: string) => void; /** The combat lane is on screen: whom to attack and the attackers to block are there, not in this bar. */ lane?: boolean }) {
   const styles = useThemedStyles(createStyles);
-  const { ask, pairs, pile, spread } = pick;
+  const { ask, pairs, pile, spread, count } = pick;
   if (!ask || !pick.active) return null;
   const several = ask.kind === 'attack' && ask.targets.length > 1;
   const reasons = Object.entries(ask.forced).map(([, why]) => whyWords(plainWords(why)));
-  const hint = ask.kind === 'block' ? spread ? (spread.of > 1 ? tw('pick.hintPile', { n: spread.of }) : tw('pick.hintMany', { n: ask.room[spread.iid] })) : tw(pick.blocker ? 'pick.hintAttacker' : Math.max(...ask.among.map((id) => ask.options[id].length)) > 1 ? 'pick.hintBlock' : 'pick.hintBlockOne') : several ? tw('pick.hintSeveral') : tw('pick.hintAttack');
+  const hint = ask.kind === 'block' ? spread ? (spread.of > 1 ? tw('pick.hintPile', { n: spread.of }) : tw('pick.hintMany', { n: ask.room[spread.iid] })) : tw(pick.blocker ? 'pick.hintAttacker' : Math.max(...ask.among.map((id) => ask.options[id].length)) > 1 ? 'pick.hintBlock' : 'pick.hintBlockOne') : several ? (lane ? (pick.lifted.length ? tw('pick.hintLifted', { n: pick.lifted.length }) : tw('pick.hintLift')) : tw('pick.hintSeveral')) : tw('pick.hintAttack');
   // Blocks: who attacks you, as small cards here by the thumb; your own creatures keep the whole table.
   const combat = (state.rules as { overlay?: { combat?: { attackers: { iid: string; defender: number }[] } | null } } | undefined)?.overlay?.combat;
   const attackers = ask.kind === 'block' ? [...twinsAmong(state, (combat?.attackers ?? []).filter((a) => a.defender === 0 && state.cards[a.iid]).map((a) => a.iid)).values()] : [];
@@ -45,11 +45,18 @@ export const CombatPickBar = memo(function CombatPickBar({ pick, state, ptFor, o
           <Text style={styles.listText}>{tw('pick.list')}</Text>
         </Pressable>
       </View>
-      {ask.problem ? <Text style={styles.problem} numberOfLines={4} accessibilityRole="alert">{tw('pick.refused', { why: ask.problem })}</Text> : null}
+      {count ? (
+        <Text style={styles.count2} numberOfLines={2} testID="pick-count">
+          <Text style={styles.big}>{tw(count.through ? 'pick.count' : 'pick.countNone', { coming: count.coming, through: count.through })}</Text>
+          {count.through ? ` · ${tw('pick.countLife', { life: count.life })}${count.lethal ? ` · ${tw('sp.lethal')}` : ''}` : ''}
+        </Text>
+      ) : null}
+      {count?.needs.length ? <Text style={styles.need} numberOfLines={2} accessibilityRole="alert" testID="pick-needs">{count.needs.join(' · ')}</Text> : null}
+      {ask.problem && !count?.needs.length ? <Text style={styles.problem} numberOfLines={4} accessibilityRole="alert">{tw('pick.refused', { why: ask.problem })}</Text> : null}
       {!ask.problem && reasons.length ? <Text style={styles.why} numberOfLines={3} testID="pick-forced">{[...reasons.slice(0, 2), ...(reasons.length > 2 ? [tw('pick.more', { n: reasons.length - 2 })] : [])].map((r) => `⚔ ${r}`).join('\n')}</Text> : null}
       {pick.why ? <Text style={styles.problem} numberOfLines={3} accessibilityRole="alert" testID="pick-why">{pick.why}</Text> : null}
       {!several && ask.targets[0]?.tax ? <ManaText style={styles.why} numberOfLines={2} testID="pick-tax">{ask.targets[0].tax}</ManaText> : null}
-      {several ? (
+      {several && !lane ? (
         <View style={styles.chips}>
           {ask.targets.map((t) => {
             const n = [...pairs.values()].filter((k) => k.includes(t.key)).length;
@@ -63,7 +70,7 @@ export const CombatPickBar = memo(function CombatPickBar({ pick, state, ptFor, o
           })}
         </View>
       ) : null}
-      {attackers.length ? (
+      {attackers.length && (!lane || spread) ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.attackers}>
           {attackers.flatMap((g) => (spread ? cellsOf(g, spread.at) : [{ key: g[0], ids: g, one: false }])).map(({ key, ids: g, one }) => {
             const id = g.find((x) => ask.targets.some((t) => t.key === x)) ?? g[0];
@@ -112,7 +119,7 @@ export function PickButtons({ pick, compact, stacked }: { pick: CombatPick; comp
   return (
     <View style={[styles.buttons, stacked && styles.buttonsStacked]} testID="pick-buttons">
       <TurnButton compact={compact} label={tw(attack ? 'ask.noAttack' : 'ask.noBlock')} onPress={pick.none} disabled={pick.sent} />
-      <TurnButton big compact={compact} primary={n > 0} label={n ? tw(attack ? 'ask.attackWith' : 'ask.blockWith', { n }) : tw(attack ? 'pick.tapAttack' : 'pick.tapBlock')} onPress={pick.confirm} disabled={!n || pick.sent} />
+      <TurnButton big compact={compact} primary={n > 0} label={n ? tw(attack ? 'ask.attackWith' : 'ask.blockWith', { n }) : attack && pick.lifted?.length ? tw('pick.tapWhom') : tw(attack ? 'pick.tapAttack' : 'pick.tapBlock')} onPress={pick.confirm} disabled={!n || pick.sent} />
     </View>
   );
 }
@@ -147,6 +154,9 @@ const createStyles = tableStyles((T) => ({
   hint: { fontFamily: T.font, color: T.text, fontSize: 12 },
   why: { fontFamily: T.font, color: T.muted, fontSize: 12 },
   problem: { fontFamily: T.fontMedium, color: T.danger, fontSize: 12 },
+  count2: { fontFamily: T.font, color: T.muted, fontSize: 12 },
+  big: { fontFamily: T.fontMedium, color: T.text, fontSize: 13 },
+  need: { fontFamily: T.fontMedium, color: T.accent, fontSize: 12 },
   list: { minWidth: 44, minHeight: 44, paddingHorizontal: 12, alignItems: 'center' as const, justifyContent: 'center' as const, borderRadius: 8, borderWidth: 1, borderColor: T.line },
   listText: { fontFamily: T.fontMedium, color: T.text, fontSize: 13 },
   chips: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 6 },

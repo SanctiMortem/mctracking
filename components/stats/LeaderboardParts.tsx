@@ -14,7 +14,7 @@
  * No colour identity anywhere (the owner: "the color identity is no bueno"). Bars grow once as the page opens, unless the
  * phone asks for less motion. Everything is drawn from what the page already loads.
  */
-import { useEffect, useRef } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import { Animated, Easing, Image, Pressable, ScrollView, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
@@ -183,7 +183,7 @@ export function ChaseRow({ rank, name, sub, art, avatar, pct, record, dim, onPre
 const toneColor = (t: AppTheme, tone: Fact['tone']) => (tone === 'good' ? t.colors.status.success : tone === 'bad' ? t.colors.status.error : tone === 'gold' ? t.colors.accent.primary : t.colors.text.secondary);
 
 /** One fact across the page, between two sections. */
-export function FactCard({ fact, label }: { fact: Fact; label: string }) {
+export const FactCard = memo(function FactCard({ fact, label }: { fact: Fact; label: string }) {
   const styles = useThemedStyles(createStyles);
   const edge = useThemedStyles((t: AppTheme) => ({ c: { color: toneColor(t, fact.tone) } })).c.color as string;
   return (
@@ -195,10 +195,10 @@ export function FactCard({ fact, label }: { fact: Fact; label: string }) {
       </View>
     </View>
   );
-}
+});
 
 /** Many facts in a row, swiped by hand. */
-export function FactStrip({ facts }: { facts: Fact[] }) {
+export const FactStrip = memo(function FactStrip({ facts }: { facts: Fact[] }) {
   const styles = useThemedStyles(createStyles);
   const tones = useThemedStyles((t: AppTheme) => ({ gold: { color: toneColor(t, 'gold') }, good: { color: toneColor(t, 'good') }, bad: { color: toneColor(t, 'bad') }, plain: { color: toneColor(t, 'plain') } }));
   if (!facts.length) return null;
@@ -215,7 +215,7 @@ export function FactStrip({ facts }: { facts: Fact[] }) {
       })}
     </ScrollView>
   );
-}
+});
 
 // ─── Charts ────────────────────────────────────────────────────────────
 
@@ -235,7 +235,7 @@ function RaceBar({ label, pct, rank, max }: { label: string; pct: number; rank: 
 }
 
 /** Win rates as bars, best first. The scale ends at the next ten above the best. */
-export function RaceChart({ title, note, rows }: { title: string; note: string; rows: { key: string; label: string; pct: number }[] }) {
+export const RaceChart = memo(function RaceChart({ title, note, rows }: { title: string; note: string; rows: { key: string; label: string; pct: number }[] }) {
   const styles = useThemedStyles(createStyles);
   if (rows.length < 2) return null;
   const max = Math.max(10, Math.ceil(Math.max(...rows.map((r) => r.pct)) / 10) * 10);
@@ -245,7 +245,7 @@ export function RaceChart({ title, note, rows }: { title: string; note: string; 
       {rows.map((r, i) => <RaceBar key={r.key} label={r.label} pct={r.pct} rank={i + 1} max={max} />)}
     </View>
   );
-}
+});
 
 const VS_H = 46;
 function VsColumn({ name, n, max, order }: { name: string; n: number; max: number; order: number }) {
@@ -268,7 +268,7 @@ function VsColumn({ name, n, max, order }: { name: string; n: number; max: numbe
 }
 
 /** Players' wins above (green) or below (red) what their pods' sizes would give, either side of a line. */
-export function VsExpectedChart({ title, note, rows }: { title: string; note: string; rows: { key: string; name: string; n: number }[] }) {
+export const VsExpectedChart = memo(function VsExpectedChart({ title, note, rows }: { title: string; note: string; rows: { key: string; name: string; n: number }[] }) {
   const styles = useThemedStyles(createStyles);
   if (rows.length < 2) return null;
   const max = Math.max(0.5, ...rows.map((r) => Math.abs(r.n)));
@@ -278,7 +278,7 @@ export function VsExpectedChart({ title, note, rows }: { title: string; note: st
       <View style={styles.vsRow}>{rows.slice(0, 8).map((r, i) => <VsColumn key={r.key} name={r.name} n={r.n} max={max} order={i} />)}</View>
     </View>
   );
-}
+});
 
 // ─── Players, in a row ─────────────────────────────────────────────────
 
