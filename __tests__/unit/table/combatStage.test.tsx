@@ -167,4 +167,11 @@ it('ten pictures in a part with room for six: "+N" counts the creatures behind i
   expect(hits.current!.hit(more.x, more.y)).toMatchObject({ target: 'p2', inside: true });
   rerender(at(true));
   expect(screen.queryByTestId('lane-more-2')).toBeNull();
+  // While attackers are chosen a tap on it passes through to the player behind it.
+  onWhole.mockClear();
+  rerender(<CombatStage state={t} model={{ ...m, picking: 'attack' }} width={320} height={608} line={294} homeOf={() => null} onCard={() => {}} onWhole={onWhole} onTarget={calls.target} />);
+  const through = (n: ReturnType<typeof screen.getByTestId> | null): boolean => !!n && (n.props.pointerEvents === 'none' || through(n.parent));
+  expect(through(screen.getByTestId('lane-more-2'))).toBe(true);
+  fireEvent.press(screen.getByTestId('lane-more-2'));
+  expect(onWhole).not.toHaveBeenCalled();
 });
