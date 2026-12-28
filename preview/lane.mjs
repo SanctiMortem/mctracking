@@ -284,7 +284,7 @@ export async function lane({ size, width, height, open, ev, send, say, press, bu
     const show = (ms) => ms === 'before' || ms === 'settled' || marks.includes(ms);
     console.log('      lane seen / line / upper / his cards moved: ' + rows.filter((r) => show(r[0])).map(([ms, x]) => `${ms}: ${x.laneSeen}/${x.line}/${x.upper}/${x.moved} by ${x.by}${x.carried ? ' carried ' + x.carried : ''}${x.extra ? ' ' + JSON.stringify(x.extra) : ''}`).join(' | '));
     for (const [n, i] of ids) {
-      const seen = (x) => (x.c[i] ?? []).filter((c) => c.o > 0.02); console.log(`    ${n}: ` + rows.filter((r) => show(r[0])).map(([ms, x]) => `${ms}: ${(x.c[i] ?? []).map((c) => `${c.in} ${c.x},${c.y} t${c.turn} w${c.w} o${c.o}`).join(' & ') || 'NOWHERE'}`).join(' | '));
+      const seen = (x) => (x.c[i] ?? []).filter((c) => c.o > 0.02); console.log(`    ${n}: ` + rows.filter((r) => show(r[0])).map(([ms, x]) => `${ms}: ${seen(x).map((c) => `${c.in} ${c.x},${c.y}${c.turn ? ' t' + c.turn : ''} w${c.w}${c.o < 1 ? ' o' + c.o : ''}`).join(' & ') || 'NOWHERE'}`).join(' | '));
       const num = rows.filter((r) => typeof r[0] === 'number'); let jump = [0, 0]; for (let k = 1; k < num.length; k++) { const a = seen(num[k - 1][1])[0], b = seen(num[k][1])[0]; if (a && b) { const j = Math.hypot(a.x - b.x, a.y - b.y); if (j > jump[0]) jump = [Math.round(j * 10) / 10, num[k][0]]; } }
       console.log(`      two at [${num.filter(([, x]) => seen(x).length > 1).map((r) => r[0])}]; none at [${num.filter(([, x]) => !seen(x).length).map((r) => r[0])}]; largest step ${jump[0]} at ${jump[1]}`);
     }
@@ -296,6 +296,59 @@ export async function lane({ size, width, height, open, ev, send, say, press, bu
   if (want('b3')) for (const [m, cards] of [['mid', [['Centaur Courser'], ['Giant Spider'], ['Boggart Brute', 1], ['Serra Angel']]], ['b', [['Wind Drake', 1], ['Boggart Brute', 1], ['Serra Angel']]]]) {
     await start(m); await sleep(800); keep(`b3-${m}-was`, await grab());
     await flight(`b3-open-${m}`, cards, async () => { await ev('__show(false)'); const t = await ev('__clock.now()'); await ev(`__clock.to(${t}+100)`); say('  gone:', await ev(`!document.querySelector('[data-testid="table-wrap"]')`)); await ev('__show(true)'); await ev(`window.__still=true,window.__others0=window.__others,window.__others=()=>{},void 0`); }, `!!document.querySelector('[data-testid="table-wrap"]')`, [0, 17, 50, 90, 120, 240, 480, 720, 960]);
+  }
+
+
+  /** Pressed on a point and carried to another by the mouse, not let go. */
+  const hold = async (from, to) => { await mouse('mouseMoved', from.x, from.y); await sleep(60); await mouse('mousePressed', from.x, from.y, true); await sleep(40); for (let i = 1; i <= 14; i++) { await mouse('mouseMoved', from.x + ((to.x - from.x) * i) / 14, from.y + ((to.y - from.y) * i) / 14, true); await sleep(30); } await sleep(500); };
+  const spot = (sel, fx = 0.5, fy = 0.5) => ev(`(()=>{const e=${sel.startsWith('(') ? sel : `document.querySelector(${JSON.stringify(sel)})`};if(!e)return null;const b=e.getBoundingClientRect();return{x:b.x+b.width*${fx},y:b.y+b.height*${fy},w:b.width,h:b.height}})()`);
+  const inLane = async (n, seat = 0) => ev(`(()=>{for(const i of __tp.find(${seat},${JSON.stringify(n)})){const e=document.querySelector('[data-testid="lane-card-'+i+'"]');if(e){const b=e.getBoundingClientRect();return{i,x:b.x+b.width/2,y:b.y+b.height/2,w:b.width}}}return null})()`);
+  /** The parts, and in each the cards of the lane: how wide, how much of each still shows. */
+  const PARTS = `(()=>{const n=(x)=>Math.round(x*10)/10,P=[...document.querySelectorAll('[data-testid^="lane-place-p"]')].map((e)=>{const r=e.getBoundingClientRect();return{p:e.dataset.testid.slice(11),l:n(r.x),r:n(r.right),w:n(r.width),c:[]}});for(const e of document.querySelectorAll('[data-testid="combat-lane"] [data-testid^="lane-card-"]')){const i=e.dataset.testid.slice(10).split('@')[0],c=__tp.view.cards[i];if(c?.controller!==0)continue;const r=(e.querySelector('img')??e).getBoundingClientRect(),m=r.x+r.width/2,q=P.find((x)=>m>=x.l&&m<x.r);q?.c.push({n:__tp.view.defs[c.defId].name,x:n(r.x),y:n(r.y),w:n(r.width),t:e.innerText.replace(/\\s+/g,' ')})}
+    return P.map((q)=>{q.c.sort((a,b)=>a.y-b.y||a.x-b.x);const gaps=[];for(let k=1;k<q.c.length;k++)if(Math.abs(q.c[k].y-q.c[k-1].y)<4)gaps.push(n(q.c[k].x-q.c[k-1].x));return'p'+q.p+' '+q.l+'-'+q.r+' ('+q.w+') '+q.c.length+' cards w'+(q.c[0]?.w??'-')+(gaps.length?' apart '+[...new Set(gaps)].join('/'):'')+' rows '+new Set(q.c.map((c)=>Math.round(c.y))).size+' ['+q.c.map((c)=>c.t).join(', ')+']'})})()`.replace(/\\\\s/g, '\\s');
+  const parts = async (what) => say(`  PARTS, ${what}:`, (await ev(PARTS)).join(' || '));
+  const crop = async (name, seat) => { const l = await ev('__look()'), p = await spot(`[data-testid="lane-place-p${seat}"]`); keep(name, (await send('Page.captureScreenshot', { format: 'png', clip: { x: p.x - p.w / 2, y: l.upper, width: p.w, height: l.line - l.upper + 6, scale: 3 } })).data); };
+  const SETTLE = [0, 90, 180, 280, 400], now1 = 'true';
+  if (want('back')) {
+    const home = await (async () => { await start('a'); return ev(`__tp.rectOf(__tp.find(0,'Centaur Courser')[0])`); })();
+    await carry('Centaur Courser', 1); let c = await inLane('Centaur Courser'); await hold(c, { x: width * 0.3, y: home.y + 40 }); keep('c1-back-held', await grab());
+    await flight('c1-back-by-drag', [['Centaur Courser']], () => mouse('mouseReleased', width * 0.3, home.y + 40), now1, SETTLE, { all: 500 }); await totals('after');
+    await carry('Centaur Courser', 1); await carry('Grizzly Bears', 1); c = await inLane('Centaur Courser');
+    await flight('c1-back-by-tap', [['Centaur Courser'], ['Grizzly Bears']], () => finger(c.x, c.y), now1, SETTLE, { all: 500 }); await totals('after'); await words('after');
+  }
+  if (want('all')) {
+    await start('a'); await parts('before'); await flight('c2-all', [['Centaur Courser'], ['Soldier'], ['Serra Angel']], () => press('[data-testid="lane-all-p1"]'), now1, SETTLE, { all: 500 }); await parts('all at Ana'); await words('all at Ana'); await crop('c2-all-crop', 1); await measure('all at Ana');
+    await button('Attack with'); await sleep(1500); await parts('declared'); keep('c2-all-declared', await grab()); await crop('c2-all-declared-crop', 1);
+  }
+  if (want('join')) {
+    await start('a'); await carry('Soldier', 1); await press('[data-testid="pile-more"]'); await sleep(600); await carry('Soldier', 2); await parts('two at Ana, one at Beto'); const c = await inLane('Soldier'), to = await spot('[data-testid="lane-place-p2"]', 0.5, 0.6); keep('c3-before', await grab());
+    say('  from', JSON.stringify(c)); await hold(c, to); keep('c3-held', await grab()); await flight('c3-join', [['Soldier', 0, 0], ['Soldier', 0, 1], ['Soldier', 0, 2]], () => mouse('mouseReleased', to.x, to.y), now1, SETTLE, { all: 500 }); await parts('after'); await totals('after');
+  }
+  if (want('threeways')) {
+    await start('a'); for (const [n, at] of [['Centaur Courser', 1], ['Giant Spider', 1], ['Grizzly Bears', 1], ['Savannah Lions', 1], ['Youthful Knight', 1], ['Serra Angel', 2], ['Colossal Dreadmaw', 2], ['Typhoid Rats', 3]]) await carry(n, at);
+    await parts('eight sent'); await flight('c4-attack-with', [['Centaur Courser'], ['Serra Angel'], ['Typhoid Rats']], () => button('Attack with'), now1, [0, 90, 180, 280, 480, 960], { all: 1000, extra: PARTS.replace(/^\(\(\)=>\{/, '(()=>{') }); await parts('declared'); await words('declared'); for (const p of [1, 2, 3]) await crop(`c4-part-${p}`, p);
+  }
+  if (want('cannot')) {
+    await start('late'); say(await ev('__tp.where()')); keep('c5-before', await grab()); await words('before');
+    for (const [n, k] of [['Craw Wurm', 'sick'], ['Wall of Wood', 'defender']]) { const p = await ev(`__tp.rectOf(__tp.find(0,${JSON.stringify(n)})[0])`), to = await spot('[data-testid="lane-place-p1"]', 0.5, 0.6); await hold(p, to); keep(`c5-${k}-held`, await grab()); say(`  ${n} held: carried`, JSON.stringify(await spot('[data-testid="carried-card"]'))); await words('held');
+      await flight(`c5-${k}`, [[n]], () => mouse('mouseReleased', to.x, to.y), now1, SETTLE, { all: 600, extra: `(document.querySelector('[data-testid="lane-refused"]')?.innerText??document.querySelector('[data-testid="lane-note"]')?.innerText??null)` }); await words('after'); await sleep(2500); await tap(0, n); await sleep(900); keep(`c5-${k}-tapped`, await grab()); await words(`${n} tapped`); await start('late'); }
+  }
+  if (want('dstep')) {
+    await start('b'); await sleep(600); const a = await inLane('Wind Drake', 1), me = await ev(`__tp.rectOf(__tp.find(0,'Serra Angel')[0])`); await hold(me, a); keep('d1-held', await grab());
+    await flight('d1-step-in', [['Serra Angel'], ['Wind Drake', 1]], () => mouse('mouseReleased', a.x, a.y), now1, [0, 90, 180, 280], { all: 500 }); await words('after');
+    const b = await inLane('Serra Angel'); say('  she stands at', JSON.stringify(b)); await flight('d2-freed-by-tap', [['Serra Angel'], ['Wind Drake', 1]], () => finger(b.x, b.y), now1, SETTLE, { all: 500 }); await words('after');
+  }
+  if (want('dtwo')) {
+    await start('p'); await words('Ana asked'); keep('d3-ana', await grab()); say(await ev('__tp.where()'));
+    const TR = `document.querySelector('[data-testid="step-track"]')?.innerText.replace(/\\s+/g,' ')`; await flight('d3-next-defender', [['Hill Giant', 1], ['Centaur Courser'], ['Serra Angel']], () => ev(`window.__ask=true,void __tp.game.anaBlocksBy([['Hill Giant','Centaur Courser']])`), now1, [0, 90, 180, 280, 480], { all: 600, extra: `(${TR}??'')+' / '+(document.querySelector('[data-testid="lane-says"]')?.innerText??'').replace(/\\s+/g,' ')` }); say(await ev('__tp.where()')); await words('Beto asked');
+    const mid = { x: width / 2, y: await ev('(()=>{const l=__look();return (l.line+l.upper)/2})()') }; await ev('window.__still=true'); await pull('Grizzly Bears', mid, 'd4b-while-beto-blocks');
+    // Beto blocks the Angel with his own.
+    await ev(`window.__still=false,void __tp.act(2,{kind:'answer',seat:2,answer:[__tp.find(2,'Giant Spider')[0]]})`); await sleep(1500); await words('Beto has blocked'); keep('d3-both', await grab()); say(await ev('__tp.where()'));
+  }
+  if (want('ddrag')) {
+    await start('a'); await carry('Centaur Courser', 1); await carry('Serra Angel', 2); await button('Attack with'); await sleep(1500); say(await ev('__tp.where()')); const mid = { x: width / 2, y: await ev('(()=>{const l=__look();return (l.line+l.upper)/2})()') };
+    await pull('Grizzly Bears', mid, 'd4a-after-declared'); await sleep(2500); await words('2.5 s later');
+    const c = await inLane('Centaur Courser'); await hold(c, { x: width * 0.3, y: height * 0.7 }); keep('d4a-attacker-held', await grab()); await mouse('mouseReleased', width * 0.3, height * 0.7); await sleep(500); keep('d4a-attacker-let-go', await grab()); await words('an attacker of his dragged home after the declaration');
   }
 
   // The closes, each card followed (9f100e8f and the fix on close-walk): c1 to c5, copen.
