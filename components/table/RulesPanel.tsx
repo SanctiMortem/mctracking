@@ -565,12 +565,12 @@ export function stackPeek(state: TableState, rules: RulesControls, it: RulesCont
 }
 
 /** The card behind a stack item: the spell itself, or the ability's source with that ability's words. */
-export function CardPeek({ state, rules, lines, onHost }: { state: TableState; rules: RulesControls; /** Its status now (P/T, keywords, what it remembers), as the card details show it. */ lines?: (iid: string) => string[]; /** Open the permanent a linked card is under / exiled with. */ onHost?: (iid: string) => void }) {
+export function CardPeek({ state, rules, lines, onHost }: { state: TableState; rules: Pick<RulesControls, 'peek' | 'showPeek'>; /** Its status now (P/T, keywords, what it remembers), as the card details show it. */ lines?: (iid: string) => string[]; /** Open the permanent a linked card is under / exiled with. */ onHost?: (iid: string) => void }) {
   const styles = useThemedStyles(createStyles);
   const p = rules.peek;
   // Reading the other side of a double-faced card: only here, nothing changes in the game.
   const [turned, setTurned] = useState(false);
-  useEffect(() => setTurned(false), [p?.iid]);
+  useEffect(() => setTurned(!!p?.turned), [p?.iid, p?.turned]);
   if (!p) return null;
   const card = p.iid ? state.cards[p.iid] : undefined;
   const def = card ? shownDef(state, card) : undefined;
