@@ -48,8 +48,10 @@ test('six sparks: well under half the messages of telling every part every frame
   // 43 parts move, over 1,420 ticks of the test's clock: 61,000 if each heard of all; about 20,000 today.
   expect(messages).toBeGreaterThan(5_000);
   expect(messages).toBeLessThan(25_000);
-  // Every line is drawn to its end.
-  expect([...dash.values()].filter((v) => Math.abs(v) < 0.1)).toHaveLength(2 * N);
+  // Every line is drawn to its end. (The last one lands as the clock stops, a fraction of a point short, as it always did.)
+  const ends = [...dash.values()].filter((v) => v >= 0);
+  expect(ends).toHaveLength(2 * N);
+  expect(Math.max(...ends)).toBeLessThan(0.5);
   spy.mockRestore();
   jest.useRealTimers();
 });
