@@ -75,7 +75,7 @@ export class CombatGame {
     t = { ...t, phase: 'playing', turn: 5 + active, activeSeat: active, players: t.players.map((p, i) => ({ ...p, kept: true, life: [31, 36, 28, 40][i] })) };
     if (big === 'wurm') { const rat = t.players[0].zones.battlefield.find((i) => t.defs[t.cards[i].defId].name === 'Typhoid Rats')!; t = { ...t, cards: { ...t.cards, [rat]: { ...t.cards[rat], tapped: true } } }; }
     // (His Dreadmaw 14/14 and his Knight 5/4, by counters.)
-    if (big === 'grown') { const cards = { ...t.cards }; for (const i of t.players[0].zones.battlefield) { const n = { 'Colossal Dreadmaw': 8, 'Youthful Knight': 3 }[t.defs[t.cards[i].defId].name]; if (n) cards[i] = { ...cards[i], counters: { '+1/+1': n } }; } t = { ...t, cards }; }
+    if (big === 'grown') { const cards = { ...t.cards }; for (const i of t.players[0].zones.battlefield) { const n = { 'Colossal Dreadmaw': 8, 'Youthful Knight': 3, 'Typhoid Rats': 2 }[t.defs[t.cards[i].defId].name]; if (n) cards[i] = { ...cards[i], counters: { '+1/+1': n } }; } t = { ...t, cards }; }
     // (Told apart by their counters, or they would lie in one pile.)
     if (big === 'crowd') { const cards = { ...t.cards }; t.players[3].zones.battlefield.filter((i) => t.defs[t.cards[i].defId].name === 'Grizzly Bears').forEach((i, n) => { cards[i] = { ...cards[i], counters: { charge: n + 1 } }; }); t = { ...t, cards }; }
     this.engine = new TableEngine({ initial: t, log: [], seats: made.seats }, rng, plug);
@@ -207,6 +207,14 @@ export const MOMENTS: Record<string, () => CombatGame> = {
   /** Thirteen of his attack, eleven fights; Ana blocks two of the weakest, which die: his to pass, damage next. */
   nine: () => {
     const g = new CombatGame(0), at = (n: string, defender: number, k = 0) => ({ iid: g.field(0, n)[k], defender });
+    g.act(0, { kind: 'advance', seat: 0, until: 'declare_blockers', attackers: [at('Colossal Dreadmaw', 1), at('Savannah Lions', 1), at('Soldier', 1), at('Soldier', 1, 1), at('Serra Angel', 2), at('Centaur Courser', 2), at('Boggart Brute', 2), at('Grizzly Bears', 2), at('Giant Spider', 3), at('Youthful Knight', 3), at('Typhoid Rats', 3)] } as RulesAction);
+    g.until(() => g.t.turn === 5 && g.asked(1) && g.question?.kind === 'choose_objects');
+    g.anaBlocksBy([['Hill Giant', 'Savannah Lions'], ['Goblin', 'Soldier']]);
+    return g.until(() => !g.snap.pending && g.snap.stack.priority === 0);
+  },
+  /** The same, his Rats bigger: the Goblin's trade is the ninth line. */
+  ninth: () => {
+    const g = new CombatGame(0, false, 'grown'), at = (n: string, defender: number, k = 0) => ({ iid: g.field(0, n)[k], defender });
     g.act(0, { kind: 'advance', seat: 0, until: 'declare_blockers', attackers: [at('Colossal Dreadmaw', 1), at('Savannah Lions', 1), at('Soldier', 1), at('Soldier', 1, 1), at('Serra Angel', 2), at('Centaur Courser', 2), at('Boggart Brute', 2), at('Grizzly Bears', 2), at('Giant Spider', 3), at('Youthful Knight', 3), at('Typhoid Rats', 3)] } as RulesAction);
     g.until(() => g.t.turn === 5 && g.asked(1) && g.question?.kind === 'choose_objects');
     g.anaBlocksBy([['Hill Giant', 'Savannah Lions'], ['Goblin', 'Soldier']]);
