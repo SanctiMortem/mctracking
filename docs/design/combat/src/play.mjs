@@ -152,7 +152,7 @@ const BUILD = [
   ['Divide numbers', 'A number under each blocker, with the skull when it has lethal; a dashed “past them” tile for trample. Tap for one more. “Start over” and “Deal damage” in the bar. All of a damage step at once.'],
   ['The mark for “it dies”', 'A small skull, never a dagger: beside a blocker’s number when it has lethal (same height and colour as the number), in the hint (“skull, it dies”), and on a creature that fell while the lane holds. Read aloud as “it dies”.'],
   ['The damage moment: the blow', 'First strike as a beat of its own. Then, in one beat: one line per fight from the attacker to its blocker and one per player hit, at most 8 lines, each a ready-made view that stretches and fades; the dead dim to 42% with the skull; lives change; the lane holds, then closes. Past 8 fights the rest only dim. No card is drawn again until the close, nothing is worked out per frame, any tap ends it at once.'],
-  ['The board lock (waits for your pick)', 'Outside combat: locked, a drag never moves a card and the camera pans and zooms; open, cards move as today. Place, starting state and whether it is remembered: question G.'],
+  ['The board lock', 'On the gold line’s handle, outside combat too. Locked (how every game starts): a drag never moves a card; one finger moves the camera, two zoom; taps work. A tap on the handle opens it for this game: cards can be moved as today; a tap locks again. Dragging the handle still moves the line. In a combat of yours it is closed whatever its state, and a tap says “Held during combat”. The next game starts locked again.'],
   ['The closing', 'The reverse of the opening, 0.28 s; survivors go home tapped, the dead are gone, the strip keeps the sentence.'],
   ['Small phone (375 × 667)', 'Everything at 0.84 of its size; the hand keeps its row. With two rows in the lane the pictures in the places shrink to about 15 points, too small to read: “Whole table” is how you read them then. Drawn below.'],
   ['iPad', 'The same layout at 1.7 times; drawn below. Phones stay upright.'],
@@ -166,7 +166,7 @@ ${read('play.css')}</style></head><body><main>
 <h1>Combat: the line opens, face to face</h1>
 <p class="lede">This is the design to approve, playing. The line opens as in A. The lane is divided by opponent, each with their own part in front of you, as in “Face to face”. To attack you drag the card itself to an opponent; to block you draw a line from your creature to the attacker. Yours are always nearest you, theirs beyond. The lane always says which step of combat this is and which comes next.</p>
 <p class="dimw">Nothing here is built. The phone below plays each scene by itself, and it answers to your finger: drag your creatures to attack, draw lines to block, tap the buttons. What you approve here is what gets built, scene by scene, and each scene comes back to you as a pair: this frame beside the real screen.</p>
-<div class="still"><b>Still open for you</b><a href="#pile">F · A pile of tokens: does a drag send one token, or the whole pile?</a><a href="#lock">G · The board lock: does a game start locked or open, and is your choice remembered?</a><span>Decided: the opening at 0.96 s, the lock on the gold line’s handle, the filled skull, the blow, the close three times slower. “One wide” waits until you say.</span></div>
+<div class="still"><b>Decided</b><span>The opening at 0.96 s · the close three times slower · the blow, a bit slower · the filled skull · a pile sends one token and its count opens in the bottom bar · the board lock on the gold line’s handle, every game starting locked. “One wide” waits until you say.</span></div>
 <div id="tabs">${SC.map((s, i) => `<button data-s="${s[0]}"${i ? '' : ' class="on"'}>${s[1]}</button>`).join('')}</div>
 <div class="player">
 <div><div id="main">${dev('d-main', 'open')}</div>
@@ -219,19 +219,19 @@ ${fig('In the prototype', 0, 'Yes: tap lifts, a tap on a player sends', 'The dra
 <figure><figcaption><b><i class="alt">The other way</i>Drag only</b><span>A tap on your creature only opens the card to read, in combat as everywhere else. “+ All” stays. Simpler, but there is then no way to attack without dragging.</span></figcaption></figure>
 </div>
 
-<h3 id="pile">F. What does a drag of a pile send? <i class="open">open</i></h3>
+<h3 id="pile">F. What does a drag of a pile send? <i class="done">decided: one token, then the count in the bar</i></h3>
 <div class="pair">
 ${fig('In the prototype', 0, 'One token; the bar opens at “1 of 7”', 'The count sits in the bottom bar at full button size: −, the count, +, All. Tap the count to put the bar back; the Attack button stays.', dev('v-f1', 'pileStill', { max: 0.62 }))}
 ${fig('The other way', 1, 'The whole pile; the bar opens at “7 of 7”', 'Faster when you mean everything, one more tap each time you do not.', dev('v-f2', 'pileStill', { max: 0.62, pileAll: true }))}
 </div>
-<h3 id="lock">G. A lock on your board, outside combat <i class="done">place decided: on the handle</i> <i class="open">two things open</i></h3>
+<h3 id="lock">G. A lock on your board, outside combat <i class="done">decided: on the handle, every game starts locked</i></h3>
 <p>New, and not part of combat: locked, a drag never moves a card; one finger moves the camera, two zoom, taps work as always. Open, cards can be moved as today. Three places it could live, each shown locked and open. Nothing of this is built until you pick.</p>
 <div class="locks">
 ${lockFig('1', 'On the gold line’s handle · your pick', 'Where the combat padlock already sits. Tap the handle to lock or open; dragging it still moves the line. One mark for both reasons: in a combat of yours it is closed and a tap says “Held during combat”.', 'h')}
 ${lockFig('2', 'At the corner of your board', 'A small chip at the right end of the line, over your board, under the thumb of a right hand. The handle stays as it is; in combat both show closed.', 'c')}
 ${lockFig('3', 'In the bottom bar', 'A square button beside “•••”. The largest target, but it takes room from the bar and is far from the cards.', 'b')}
 </div>
-<p>You picked 1, on the gold line’s handle, to try. Two things still open: <b>does a game start locked or open?</b> (I would start locked: a slipped tap that moves a card is the fault you first reported.) And <b>is your choice remembered from game to game?</b> (I would remember it on that phone.)</p>
+<p>You picked 1, on the gold line’s handle, to try, and every game starts locked. I read that as: opening it lasts for that game only, and the next game starts locked again. Say so if you would rather it remembered your last choice.</p>
 <h3>E. The mark for “it dies” <i class="done">decided: filled</i></h3>
 <p>No dagger. A small skull, in the colour of the number it stands beside: next to a blocker’s number when it has lethal, in the hint, and on a creature that fell. Each is shown at the two sizes it is used at. The prototype uses the filled one.</p>
 <div class="marks">${markStrip('In the prototype', 0, false)}${markStrip('The other way', 1, true)}</div>
