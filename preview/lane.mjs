@@ -28,7 +28,7 @@ window.__words=()=>({step:(document.body.innerText.match(/(?:Your|Ana's|Beto's) 
   cut:[...document.querySelectorAll('[data-testid="combat-lane"] [dir="auto"],[data-testid="lane-says"] [dir="auto"],[data-testid="combat-pick"] [dir="auto"],[data-testid="bottom-bar"] [dir="auto"]')].filter((e)=>e.innerText&&(e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+2)).map(T)});})()`;
 
 export async function lane({ size, width, height, open, ev, send, say, press, button, tap, out, sleep, taken, profile, want: asks }) {
-  const IPAD = ['2c', 'path'], want = (x) => asks(x) && (width < 700 || IPAD.includes(x));
+  const IPAD = ['2c', 'path'], want = (x) => asks(x) && (width < 700 || IPAD.includes(x)) && (height !== 812 || !asks('rest') || ['lock', 'path', 'sheet'].includes(x));
   const real = size.split('x')[1], strips = [], grids = [];
   const grab = async () => (await send('Page.captureScreenshot', { format: 'png' })).data;
   const keep = (name, data) => { const f = path.join(out, `real-${real}-${name}.png`); fs.writeFileSync(f, Buffer.from(data, 'base64')); taken.push(f); };
