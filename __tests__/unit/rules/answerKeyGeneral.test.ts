@@ -1,11 +1,11 @@
 /** The general facts of the answer key (rules/scripts/answer-key/general.ts) say so when something is wrong: each is shown a play that was tampered with. */
 import type { TableEvent } from '../../../game/types';
-import { askedWrong, generalOf, jumpWrong, noteWrong } from '../../../rules/scripts/answer-key/general';
+import { askedWrong, generalOf, jumpWrong, noteWrong, windowWrong } from '../../../rules/scripts/answer-key/general';
 import { playItem, type Trace } from '../../../rules/scripts/answer-key/trace';
 import { snapshotOf } from '../../../rules/engine/live';
 
 jest.setTimeout(60000);
-const nothing = { asked: [], log: [], notes: [], jump: [] };
+const nothing = { asked: [], log: [], notes: [], jump: [], window: [] };
 const good = (id: string): Trace => { const t = playItem(id); expect(generalOf(t).bad).toEqual(nothing); return t; };
 const noted = (t: Trace, re: RegExp) => { const s = t.steps.find((x) => snapshotOf(x.after)?.recent?.some((n) => re.test(n)))!; return { s, note: snapshotOf(s.after)!.recent!.find((n) => re.test(n))! }; };
 
@@ -41,4 +41,13 @@ it('a jump to a step that runs into the next turn, passes over the step, or ends
   // (What it did on 28 December 2026: on into the next player's combat.)
   expect(jumpWrong({ ...s, after: { ...s.after, turn: s.after.turn + 1 } }).join()).toMatch(/turn 4 is on/);
   expect(jumpWrong({ ...s, action: { ...s.action, until: 'main2' } as never, after: { ...s.after, step: 'end' }, events: s.events.filter((e) => e.type !== 'step' || e.step !== 'main2') }).join()).toMatch(/main2 was passed over/);
+});
+
+it('a moment after combat damage that came and went though somebody had a use for it', () => {
+  const t = good('R11-004'), k = t.steps.findIndex((x) => x.events.some((e) => e.type === 'step' && e.step === 'combat_damage')), s = t.steps[k];
+  expect(windowWrong(s)).toEqual([]);
+  // (What it did until 28 December 2026: from the damage straight on.)
+  const on = { ...s, events: [...s.events, { type: 'step', seat: 0, step: 'end_of_combat' }, { type: 'step', seat: 0, step: 'main2' }] } as never;
+  expect(windowWrong(on).join()).toMatch(/Reconnaissance in combat_damage.*Reconnaissance in end_of_combat/);
+  expect(windowWrong({ ...(on as typeof s), action: { kind: 'advance', seat: 0, until: 'next_turn' } })).toEqual([]);
 });

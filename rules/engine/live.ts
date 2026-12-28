@@ -5425,9 +5425,9 @@ class Live {
   }
 
   /** Could this seat do anything with its priority now but pass (rules/engine/couldAnswer.ts)? */
-  private couldAnswer(seat: SeatId): boolean {
+  private couldAnswer(seat: SeatId, opts: { publicOnly?: boolean } = {}): boolean {
     // (`cantDo` tries costs out: on a copy, so nothing of it stays here.)
-    return couldAnswer(this.view, this.behaviourOf, seat, this.snap, (iid, what) => new Live(this.table, this.snap, this.behaviourOf).cantDo(seat, iid, what));
+    return couldAnswer(this.view, this.behaviourOf, seat, this.snap, (iid, what) => new Live(this.table, this.snap, this.behaviourOf).cantDo(seat, iid, what), opts);
   }
 
   /**
@@ -5462,12 +5462,12 @@ class Live {
    * card or could use something on the table. Anything else is "Hold". ("Stop when I could respond", offered only
    * against the computer, reads the hand and adds the opponent's end step.)
    *
-   * Combat damage and end of combat (510.3, 511.1) carry on by themselves unless a hand is raised, except
-   * between the first-strike and the regular damage (510.4): there the players in the combat stop as after blocks.
+   * Between the first-strike and the regular damage (510.4) the players in the combat stop as after blocks. After the
+   * last combat damage and at end of combat (510.3, 511.1): `stopsAfterDamage`.
    */
   stopsHere(seat: SeatId, step: Step): boolean {
     const between = step === 'combat_damage' && needsSecondDamageStep(this.view);
-    if (step === 'end_of_combat' || (step === 'combat_damage' && !between)) return false;
+    if (step === 'end_of_combat' || (step === 'combat_damage' && !between)) return this.stopsAfterDamage(seat);
     const combat = this.snap.overlay.combat;
     const inCombat = !!combat?.attackers.some((a) => a.defender === seat || (a.planeswalker !== undefined && !a.lost && attackedSeat(this.table, a.planeswalker) === seat));
     if (this.flowOn() && passLevelOf(this.snap, seat) === 'computer') {
@@ -5501,6 +5501,25 @@ class Live {
       if (!window) return false;
     }
     return canAct(this.view, this.behaviourOf, seat);
+  }
+
+  /**
+   * 510.3, 511.1: combat damage is dealt and creatures are still attacking, the last moments to do something with one
+   * (take it out of combat untapped; the damage stays dealt). The attacking player and the ones attacked stop there when
+   * something of theirs that everybody sees could really be used now: legal, its mana there, a target for it. A hand
+   * alone is no reason to stop (that is "Hold"), so the wait tells nobody what one holds; and a player with nothing to
+   * use never gets one. Not the computer (its plays after damage wait for its second main phase), nor somebody holding
+   * "when I could answer", which has said already.
+   */
+  private stopsAfterDamage(seat: SeatId): boolean {
+    const attackers = this.snap.overlay.combat?.attackers;
+    if (!attackers?.length) return false;
+    const mine = seat === this.table.activeSeat;
+    if (!mine && !attackers.some((a) => a.defender === seat || (a.planeswalker !== undefined && !a.lost && attackedSeat(this.table, a.planeswalker) === seat))) return false;
+    if (passLevelOf(this.snap, seat) === 'computer' || (this.snap.holdCould ?? []).includes(seat)) return false;
+    // "Pass everything, even aimed at me": attacks on them too, as after blocks.
+    if (!mine && this.flowOn() && this.levelOf(seat) === 'casts') return false;
+    return this.couldAnswer(seat, { publicOnly: true });
   }
 
   /**
@@ -5692,7 +5711,7 @@ class Live {
   /**
    * Everyone passes in an empty step (nothing on the stack, nothing asked): the step ends. These steps
    * give priority all the same (508.2, 510.3, 511.1): a raised hand is that player's next priority, and
-   * between first-strike and regular combat damage (510.4) whoever could act gets a real stop.
+   * around combat damage and at end of combat whoever `stopsHere` says gets a real stop.
    */
   private autoPass() {
     tick('passing through empty steps');
@@ -5701,7 +5720,7 @@ class Live {
     const stops = !this.snap.overlay.combatEnded && !this.snap.overlay.turnEnded && (step === 'declare_attackers' || step === 'combat_damage' || step === 'end_of_combat');
     for (let k = 0; k < this.stack.seats.length && this.stack.priority !== null && !this.stack.stepEnded; k++) {
       const p = this.stack.priority;
-      if (stops && (this.holding(p) || (step === 'combat_damage' && (p !== this.table.activeSeat || this.snap.endingTurn !== this.table.turn) && this.stopsHere(p, step)))) return;
+      if (stops && (this.holding(p) || (step !== 'declare_attackers' && (p !== this.table.activeSeat || this.snap.endingTurn !== this.table.turn) && this.stopsHere(p, step)))) return;
       this.stack = applyStack(this.stack, { type: 'pass', seat: p });
     }
     if (this.stack.stepEnded) this.nextStep([]);

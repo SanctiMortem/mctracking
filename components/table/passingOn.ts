@@ -38,6 +38,9 @@ export function thenWhat(state: TableState): string | null {
   if (!overlay.combat?.attackers.length) return null;
   if (state.step === 'declare_attackers') return tw('passingOn.then.blocks');
   if (state.step === 'declare_blockers' || (state.step === 'combat_damage' && needsSecondDamageStep({ table: state, overlay }))) return tw('passingOn.then.damage');
+  // The last damage is dealt: what is passed on is the rest of the combat (510.3, 511).
+  if (state.step === 'combat_damage') return tw('passingOn.then.endOfCombat');
+  if (state.step === 'end_of_combat') return phasesAfter('combat', overlay, [])() === 'main2' ? tw('passingOn.then.main2') : null;
   return null;
 }
 

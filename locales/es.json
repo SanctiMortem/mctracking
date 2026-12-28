@@ -3992,7 +3992,9 @@
         "theirTurn": "luego el turno de {{name}}",
         "end": "luego el paso final",
         "blocks": "luego los bloqueadores",
-        "damage": "luego el daño de combate"
+        "damage": "luego el daño de combate",
+        "endOfCombat": "luego el final del combate",
+        "main2": "luego la segunda fase principal"
       }
     }
   },

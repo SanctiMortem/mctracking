@@ -40,7 +40,7 @@ A **stop** is a point where your phone asks you instead of passing for you. Each
 | beginning of combat | Never | If I can act |
 | declare attackers | Never | If I'm attacked, or if I can act |
 | declare blockers | If I can act | If I'm in this combat and can act |
-| combat damage, end of combat | Never | Never |
+| combat damage, end of combat | If something of mine on the table can be used while a creature is still attacking (2026-12-28) | The same, if I'm attacked |
 | main 2 | Always | Never |
 | end step | If I have a trigger | If I can act |
 

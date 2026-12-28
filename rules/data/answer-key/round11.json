@@ -17,5 +17,23 @@
   {"what":"You are asked in which order the enters triggers of Elvish Visionary and Wood Elves go on the stack, and nobody else is asked anything","rule":"603.3b","checks":[{"asked":0,"kind":"order_items","text":"order your triggers","n":1},{"line":"order_items.*Elvish Visionary \\(trigger\\).*Wood Elves \\(trigger\\)"},{"asked":1,"n":0},{"asked":2,"n":0}]},
   {"what":"By the time that is asked, the six cards revealed have been shown","rule":"701.20a","checks":[{"order":["You revealed: (?=.*Forest)(?=.*Elvish Visionary)(?=.*Lab Bear)(?=.*Wood Elves)(?=.*Lab Relic)(?=.*Llanowar Elves)","You: answers.*\\(trigger\\)"]}]},
   {"what":"Both triggers are on the stack and Kindred Summons is in your graveyard","rule":"603.3b, 608.2n","checks":[{"stack":["^Elvish Visionary .*trigger","^Wood Elves .*trigger"],"size":2,"at":"Summons resolved"},{"card":"Kindred Summons","of":0,"in":"graveyard","at":"Summons resolved","n":1}]}
+ ]},
+ {"id": "R11-004", "facts": [
+  {"what":"Combat damage is dealt and you have priority in that step, both creatures still attacking","rule":"510.3, 506.4","checks":[{"step":"combat_damage","priority":0,"at":"damage dealt"},{"player":1,"life":33,"at":"damage dealt"},{"card":"Lab Dragon","of":0,"at":"damage dealt","is":{"attacking":true,"tapped":true}},{"card":"Lab Bear","of":0,"at":"damage dealt","is":{"attacking":true,"tapped":true}}]},
+  {"what":"Reconnaissance takes the Dragon out of combat and untaps it; the damage it dealt stays","rule":"506.4, 120.3a","checks":[{"allowed":"Reconnaissance"},{"card":"Lab Dragon","of":0,"at":"Dragon out","is":{"tapped":false}},{"card":"Lab Dragon","of":0,"at":"Dragon out","is":{"attacking":true},"n":0},{"player":1,"life":33,"at":"Dragon out"},{"card":"Lab Bear","of":0,"at":"Dragon out","is":{"attacking":true}}]},
+  {"what":"At end of combat you have priority again, the Bear still attacking, and it can still be taken out","rule":"511.1, 511.3","checks":[{"step":"end_of_combat","priority":0,"at":"passed"},{"card":"Lab Bear","of":0,"at":"passed","is":{"attacking":true}},{"card":"Lab Bear","of":0,"at":"Bear out","is":{"tapped":false}},{"card":"Lab Bear","of":0,"at":"Bear out","is":{"attacking":true},"n":0},{"player":1,"life":33,"at":"Bear out"}]},
+  {"what":"Then the second main phase begins, with both creatures untapped","rule":"511.3, 505.1","checks":[{"step":"main2","active":0,"priority":0,"at":"after combat"},{"card":"Lab Dragon","of":0,"at":"after combat","is":{"tapped":false}},{"card":"Lab Bear","of":0,"at":"after combat","is":{"tapped":false}}]}
+ ]},
+ {"id": "R11-005", "facts": [
+  {"what":"After the first-strike damage you have priority with the double striker still attacking; only it has dealt damage","rule":"510.4, 702.4b","checks":[{"step":"combat_damage","priority":0,"at":"damage dealt"},{"player":1,"life":39,"at":"damage dealt"},{"card":"Fencing Ace","of":0,"at":"damage dealt","is":{"attacking":true}}]},
+  {"what":"Taken out of combat there it deals no regular damage, and what it dealt stays: only the Bear deals damage in the second step","rule":"506.4, 510.1","checks":[{"card":"Fencing Ace","of":0,"at":"Ace out","is":{"tapped":false}},{"card":"Fencing Ace","of":0,"at":"Ace out","is":{"attacking":true},"n":0},{"player":1,"life":39,"at":"Ace out"},{"player":1,"life":37,"at":"second damage"},{"card":"Fencing Ace","of":0,"at":"second damage","is":{"tapped":false}}]},
+  {"what":"After the second damage you have priority again, the Bear still attacking","rule":"510.3, 510.4","checks":[{"step":"combat_damage","priority":0,"at":"second damage"},{"card":"Lab Bear","of":0,"at":"second damage","is":{"attacking":true}}]}
+ ]},
+ {"id": "R11-006", "facts": [
+  {"what":"The attacked player has priority after the damage, in the combat damage step","rule":"510.3, 117.3d","checks":[{"step":"combat_damage","active":0,"priority":1,"at":"damage dealt"},{"player":1,"life":35,"at":"damage dealt"}]},
+  {"what":"Maze of Ith untaps the Dragon that attacked; the damage already dealt isn't prevented","rule":"506.4, 615.1","checks":[{"allowed":"Maze of Ith"},{"card":"Lab Dragon","of":0,"at":"Maze resolved","is":{"tapped":false}},{"player":1,"life":35,"at":"Maze resolved"}]}
+ ]},
+ {"id": "R11-007", "facts": [
+  {"what":"The damage is dealt, and with nothing on the table to use nobody is stopped in what is left of the combat: your second main phase is next","rule":"510.3, 511.1, 505.1","checks":[{"player":1,"life":35,"at":"damage dealt"},{"step":"main2","active":0,"priority":0,"at":"damage dealt"}]}
  ]}
 ]
