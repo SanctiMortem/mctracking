@@ -73,9 +73,35 @@ export async function lane({ size, width, height, open, ev, send, say, press, bu
     await start('k'); await still('blocks', 'blocks declared, the attacker');
     await film('scene8-close', () => button('Next step').then((ok) => ok || button('Deal combat')), leaves, CLOSE, async () => { if ((await ev('__tp.game.snap.stack.priority')) === 0) { say('  he is stopped again:'); (await button('Next step')) || (await button('Deal combat')); } });
   }
+  const mouse = (type, x, y, down) => send('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' && !down ? 'none' : 'left', buttons: down ? 1 : 0, clickCount: type === 'mouseMoved' ? 0 : 1 });
+  const totals = async (what) => say(`  ${what}:`, JSON.stringify(await ev(`(()=>{const q=(s)=>[...document.querySelectorAll(s)],T=(e)=>e.innerText.replace(/\\s+/g,' ').trim(),b=(e)=>{const r=e.getBoundingClientRect();return Math.round(r.x)+','+Math.round(r.y)+' '+Math.round(r.width*10)/10+'x'+Math.round(r.height*10)/10};
+    return{totals:q('[data-testid^="lane-total-"],[data-testid^="lane-all-"]').map(T),mineInLane:q('[data-testid^="lane-card-"]').filter((e)=>__tp.view.cards[e.dataset.testid.slice(10)]?.controller===0).map((e)=>(e.getAttribute('aria-label')??'')+' '+b(e)),bar:q('[data-testid="pile-bar"] [role="button"]').map((e)=>T(e)+' ['+b(e)+']'+(e.getAttribute('aria-disabled')==='true'?' off':'')),refused:q('[data-testid="lane-refused"]').map((e)=>T(e)+' '+b(e))}})()`)));
+  /** A creature carried with the mouse to a player's part and let go there; `name`: a picture mid-way and after the drop. */
+  const carry = async (what, seat, name) => {
+    const iid = await ev(`(()=>{const l=__tp.find(0,${JSON.stringify(what)});return l.find((i)=>__tp.rectOf(i)?.free)??l[0]})()`), r = await ev(`__tp.rectOf('${iid}')`);
+    const to = await ev(`(()=>{const e=document.querySelector('[data-testid="lane-place-p${seat}"]');if(!e)return null;const b=e.getBoundingClientRect();return{x:b.x+b.width/2,y:b.y+b.height*0.6}})()`);
+    if (!r || !to) return say(`CARRY ${what} at p${seat}: card ${!!r}, part ${!!to}`);
+    say(`CARRY ${what} at player ${seat}: from ${Math.round(r.x)},${Math.round(r.y)} (${Math.round(r.w)} wide${r.free ? '' : ', COVERED'}) to ${Math.round(to.x)},${Math.round(to.y)}`);
+    await mouse('mouseMoved', r.x, r.y); await sleep(60); await mouse('mousePressed', r.x, r.y, true); await sleep(40);
+    for (let i = 1; i <= 14; i++) { await mouse('mouseMoved', r.x + ((to.x - r.x) * i) / 14, r.y + ((to.y - r.y) * i) / 14, true); await sleep(30); }
+    await sleep(600);
+    say('  mid-drag:', JSON.stringify(await ev(`(()=>{const c=document.querySelector('[data-testid="carried-card"]'),b=c?.getBoundingClientRect(),o=(e)=>{let v=1;for(let x=e;x&&x!==document.body;x=x.parentElement)v*=+getComputedStyle(x).opacity;return Math.round(v*100)/100};
+      return{carried:b?{x:Math.round(b.x),y:Math.round(b.y),w:Math.round(b.width*10)/10,h:Math.round(b.height*10)/10,opacity:o(c)}:null,fingerOnCard:!!b&&${to.x}>=b.x&&${to.x}<=b.right&&${to.y}>=b.y&&${to.y}<=b.bottom,line:!!document.querySelector('[data-testid="aim-thread"]'),lit:[...document.querySelectorAll('[data-testid="part-light"]')].map(o),ownPlaceOpacity:(()=>{const e=__tp.elementOf('${iid}');return e?o(e):'not drawn'})()}})()`)));
+    if (name) keep(`${name}-mid`, await grab());
+    await ev('__clock.stop()'); const t = await ev('__clock.now()'); await mouse('mouseReleased', to.x, to.y);
+    await ev(`__clock.to(${t}+280)`); if (name) keep(`${name}-280`, await grab()); await totals('280 ms after the drop');
+    await ev('__clock.go()'); await sleep(1300); if (name) keep(`${name}-settled`, await grab()); await totals('settled');
+  };
+  if (want('2c')) {
+    await start('a'); await still('scene2-before', 'before'); await carry('Centaur Courser', 1, 'scene2-card'); await words('settled');
+    await carry('Soldier', 2, 'scene2-pile'); await words('settled');
+    for (const [id, what] of [['pile-more', 'plus'], ['pile-all', 'all'], ['pile-less', 'less'], ['pile-less', 'less-again']]) { await press(`[data-testid="${id}"]`); await sleep(700); await totals(`after ${what}`); keep(`scene2-pile-${what}`, await grab()); }
+    await carry('Soldier', 3, 'scene2-pile-second'); await words('settled');
+    await start('x'); await carry('Serra Angel', 1, 'scene2-refused'); await carry('Typhoid Rats', 2, 'scene2-tapped');
+  }
   if (want('3')) {
     await start('a'); await still('choosing', 'he chooses attackers');
-    await tap(0, 'Centaur Courser'); await press('[data-testid="lane-place-p1"]'); await sleep(600); await tap(0, 'Serra Angel'); await press('[data-testid="lane-place-p2"]'); await sleep(1200); await still('sent', 'two sent');
+    await carry('Centaur Courser', 1); await carry('Serra Angel', 2); await carry('Colossal Dreadmaw', 3); await sleep(1500); await still('scene3-three', 'three opponents attacked');
     await button('Attack with'); await sleep(2000); await still('declaredAtk', 'attackers declared, the attacker');
     await button('Next step'); for (let i = 0; i < 12 && !(await ev('__tp.asked(1)')); i++) { await ev('window.__still=false,window.__ask=true,__others()'); await sleep(300); }
     await sleep(1500); say('  asked:', await ev('__tp.where()')); await still('waitAtk', 'Ana chooses blocks, the attacker');

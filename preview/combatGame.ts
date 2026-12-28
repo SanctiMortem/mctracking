@@ -42,9 +42,10 @@ export class CombatGame {
   catalog: TableCatalog;
   heard = new Set<() => void>();
 
-  constructor(active: SeatId, quiet: false | 'cards' | 'empty' = false, big = false) {
+  constructor(active: SeatId, quiet: false | 'cards' | 'empty' = false, big: boolean | 'wurm' = false) {
     const SPECS = quiet ? SEATS.map((s, i) => ({ ...s, hand: quiet === 'empty' ? [] : QUIET[i] })) : [...SEATS];
-    if (big) SPECS[0] = { ...SPECS[0], hand: [...SPECS[0].hand, 'Austere Command'] };
+    if (big === 'wurm') SPECS[1] = { ...SPECS[1], field: [...SPECS[1].field, 'Sandwurm Convergence'] };
+    if (big === true) SPECS[0] = { ...SPECS[0], hand: [...SPECS[0].hand, 'Austere Command'] };
     const decks: TableDeck[] = SPECS.map((s, i) => {
       const count = new Map<string, number>();
       for (const n of [...s.field, ...s.hand, ...Array(20).fill('Forest')]) count.set(n, (count.get(n) ?? 0) + 1);
@@ -64,9 +65,10 @@ export class CombatGame {
       t = apply(t, { type: 'move', seat, iids: s.field.map(take), to: 'battlefield' });
       for (const [n, count] of s.tokens) t = apply(t, { type: 'token_create', seat, def: defOf(n), count });
     });
-    if (big) t = apply(t, { type: 'flip', seat: 1, iid: t.players[1].zones.battlefield.find((i) => t.defs[t.cards[i].defId].name === 'Vampire Nighthawk')!, faceDown: true });
+    if (big === true) t = apply(t, { type: 'flip', seat: 1, iid: t.players[1].zones.battlefield.find((i) => t.defs[t.cards[i].defId].name === 'Vampire Nighthawk')!, faceDown: true });
     // Everything has been there since an earlier turn (nothing is summoning sick).
     t = { ...t, phase: 'playing', turn: 5 + active, activeSeat: active, players: t.players.map((p, i) => ({ ...p, kept: true, life: [31, 36, 28, 40][i] })) };
+    if (big === 'wurm') { const rat = t.players[0].zones.battlefield.find((i) => t.defs[t.cards[i].defId].name === 'Typhoid Rats')!; t = { ...t, cards: { ...t.cards, [rat]: { ...t.cards[rat], tapped: true } } }; }
     this.engine = new TableEngine({ initial: t, log: [], seats: made.seats }, rng, plug);
     this.act(0, { kind: 'start', flow: 'auto' });
   }
@@ -176,6 +178,8 @@ export const MOMENTS: Record<string, () => CombatGame> = {
     g.anaBlocksBy([['Hill Giant', 'Centaur Courser']]);
     return g.until(() => !g.snap.pending);
   },
+  /** Gabo chooses attackers; Ana's Sandwurm Convergence stops flyers at her (Serra Angel), and his Typhoid Rats are tapped. */
+  x: () => { const g = new CombatGame(0, false, 'wurm'); g.act(0, { kind: 'advance', seat: 0, until: 'declare_attackers' }); return g.until(() => g.asked(0)); },
   /** Ana is choosing attackers. */
   w: () => { const g = new CombatGame(1); g.act(1, { kind: 'advance', seat: 1, until: 'declare_attackers' }); return g.until(() => g.asked(1)); },
   /** Ana has attacked Beto alone: Gabo only watches. */

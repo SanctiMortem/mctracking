@@ -322,5 +322,17 @@
   ],
   "small": "https://cards.scryfall.io/small/front/a/3/a31ffc9e-d21b-4a8f-ac67-695e38e09e3b.jpg?1783913035",
   "normal": "https://cards.scryfall.io/normal/front/a/3/a31ffc9e-d21b-4a8f-ac67-695e38e09e3b.jpg?1783913035"
+ },
+ "Sandwurm Convergence": {
+  "typeLine": "Enchantment",
+  "manaCost": "{6}{G}{G}",
+  "power": null,
+  "toughness": null,
+  "text": "Creatures with flying can't attack you or planeswalkers you control.\nAt the beginning of your end step, create a 5/5 green Wurm creature token.",
+  "colors": [
+   "G"
+  ],
+  "small": "https://cards.scryfall.io/small/front/3/a/3ad9cb61-4072-449b-9b32-83e2192cb292.jpg?1783909601",
+  "normal": "https://cards.scryfall.io/normal/front/3/a/3ad9cb61-4072-449b-9b32-83e2192cb292.jpg?1783909601"
  }
 }
