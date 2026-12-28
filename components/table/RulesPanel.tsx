@@ -59,6 +59,7 @@ import { creatureNow, type CreatureNow, creatureWords, isLandNow, stateWords } f
 import { type Ask, costInWords, doingWords, noneWords, optionWords } from './askData';
 import { askKind, askSub, askWords, plainWords } from './askWords';
 import { whyWords } from './refusalWords';
+import { combatWaits } from './laneWords';
 import { nextStepSub, stepName } from './steps';
 
 const SEAT = 0;
@@ -216,10 +217,14 @@ export function TurnButtons({ state, rules, small = true, compact, stacked, sett
   const plain = !small && !stacked;
   // In another player's combat the Pass says where it leads too ("to blocks", "deal damage"): the stop before blocks looked like the blocks.
   const combatStop = !!snap.overlay.combat?.attackers.length && (state.step === 'declare_attackers' || state.step === 'declare_blockers');
+  const waits = over ? null : combatWaits(state, snap);
   const bigButton = asking ? (
         <TurnButton big compact={compact} stacked={stacked} primary label={tw('bar.answer')} onPress={rules.reopenPrompt ?? (() => rules.showPrompt(true))} />
       ) : items ? (
         <TurnButton big compact={compact} stacked={stacked} primary called={called} label={theirs ? tw('bar.pass') : tw('bar.resolve')} a11y={oneByOne ? tw(theirs ? 'bar.passOneA11y' : 'bar.resolveOneA11y') : undefined} onPress={oneByOne ? passOne : pass} disabled={blocked} />
+      ) : waits ? (
+        // In a combat, and it is somebody else's move: said on the button itself, not a Pass that does nothing.
+        <TurnButton big compact={compact} stacked={stacked} label={tw('stage.waits', { name: waits })} onPress={pass} disabled />
       ) : (
         <TurnButton big compact={compact} stacked={stacked} primary={!plain} called={called} label={notMyTurn ? tw('bar.pass') : tw('bar.nextStep')} sub={notMyTurn && !combatStop ? undefined : nextStepSub(state.step)} onPress={pass} disabled={blocked || over} />
       );

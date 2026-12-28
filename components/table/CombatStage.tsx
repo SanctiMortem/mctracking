@@ -1,0 +1,370 @@
+/**
+ * Combat on the table (the approved board, docs/design/combat/play.html: "the line opens, face to face"). The gold line
+ * parts: its lower edge stays where it is, so your half does not move; the upper one rises and the far half becomes your
+ * opponents side by side, each with their creatures as small pictures and under them their part of the lane. Yours stand
+ * nearest you, theirs beyond. On its edge the step it is, and who the table waits for.
+ *
+ * What stands on it is stageModel.ts, where is stageLayout.ts (the board's own numbers), how it moves stageMotion.tsx,
+ * how fast combatTimes.ts. It lies over the boards: they stay mounted and measured as they were, so opening and closing
+ * draws no card of theirs or yours again. Each card here hears of itself only (memo), and its picture is the small one.
+ */
+import { memo, type MutableRefObject, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Feather, Ionicons } from '@expo/vector-icons';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Svg, { Defs, LinearGradient, Rect as Box2, Stop } from 'react-native-svg';
+
+import type { CardDef, CardInstance, TableState } from '@/game';
+import { shownDef } from '@/game/faceDown';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
+import { useThemedStyles } from '@/hooks/useThemedStyles';
+
+import { CardBack, CARD_RATIO, drawnAlike, faceOf } from './BoardCard';
+import type { Box } from './cameraMath';
+import { isManaGlyph, type KeywordIcon, MANA_FONT } from './cardIcons';
+import { CardPicture } from './CardPicture';
+import { cardName } from './combatMarks';
+import { COMBAT_TIMES, type Motion, TRAVEL_MAX } from './combatTimes';
+import type { DividePart } from './damageAsk';
+import type { PtView } from './pt';
+import { tableStyles, useTableColors } from './Sheet';
+import { finishMotions, type Motions, setHoming } from './stageClock';
+import { fightAt, partAt, stageLayout, type StageLayout } from './stageLayout';
+import type { StageModel } from './stageModel';
+import { Go, type Pose, StageMotions } from './stageMotion';
+import { tw } from './words';
+
+export interface StageHit { /** Whom a drop here attacks (an engine target's key). */ target: string | null; /** The attacker a line let go here is drawn to. */ attacker: string | null; /** In the far half or the lane. */ inside: boolean }
+export interface StageHandle { hit: (x: number, y: number) => StageHit; finish: () => void }
+
+export interface StageProps {
+  state: TableState;
+  model: StageModel | null;
+  width: number;
+  height: number;
+  /** Where the gold line lies: the lane's near edge. */
+  line: number;
+  ptFor?: (iid: string) => PtView | null;
+  kwFor?: (iid: string) => KeywordIcon[];
+  /** Where a card lies on its own board now, in points of the table. */
+  homeOf: (iid: string) => Box | null;
+  /** A card just let go: it settles from there. */
+  dropped?: MutableRefObject<{ iid: string; box: Box } | null>;
+  handle?: MutableRefObject<StageHandle | null>;
+  /** The pile whose count is set now. */
+  selected?: string | null;
+  onTarget?: (key: string) => void;
+  onAll?: (key: string) => void;
+  onCard: (iid: string) => void;
+  onRead?: (iid: string) => void;
+  /** The boards as usual, until it is tapped again or something is dragged. */
+  onWhole?: () => void;
+  whole?: boolean;
+  dividing?: ReadonlyMap<string, { parts: DividePart[]; amounts: number[] }> | null;
+  onPart?: (attacker: string, part: number) => void;
+  /** Attackers that still need another blocker, with how many. */
+  needs?: ReadonlyMap<string, number>;
+}
+
+interface Going { key: string; iids: string[]; mine: boolean; spot: { x: number; y: number; w: number }; home: Box | null }
+interface Kept { model: StageModel | null; layout: StageLayout | null; going: Going[]; /** The lane as it was, until it has closed. */ frame: StageLayout | null; ms: Motion; n: number }
+
+/** The cards that stood there and don't any more, with where each goes. */
+function leaving(model: StageModel, layout: StageLayout, next: StageModel | null, state: TableState, homeOf: StageProps['homeOf']): Going[] {
+  const here = new Set([...(next?.cards.values() ?? [])].flatMap((c) => c.iids));
+  const left: Going[] = [];
+  for (const [key, c] of model.cards) {
+    const spot = layout.spots.get(key), iids = c.iids.filter((x) => !here.has(x));
+    if (!spot || next?.cards.has(key) || !iids.length) continue;
+    left.push({ key, iids, mine: c.mine, spot, home: state.players.some((q) => q.zones.battlefield.includes(iids[0])) ? homeOf(iids[0]) : null });
+  }
+  return left;
+}
+
+export const CombatStage = memo(function CombatStage(p: StageProps) {
+  const { state, model, width, height, line } = p;
+  const styles = useThemedStyles(createStyles);
+  const T = useTableColors();
+  const reduce = useReduceMotion();
+  const motions = useRef<Motions>({ ends: new Set(), still: false, now: COMBAT_TIMES.open }).current;
+  const layout = useMemo(() => (model ? stageLayout({ ...model.input, width, height, line }) : null), [model, width, height, line]);
+
+  // What was drawn last tells how fast the next change goes, and who leaves: yours walk home, theirs go back to their
+  // boards as those come up, the dead stay where they fell and fade. (Worked out before the change is drawn, so a card
+  // that leaves is never missing for a frame.)
+  const [kept, setKept] = useState<Kept>(() => ({ model, layout, going: [], frame: layout, ms: COMBAT_TIMES.open, n: 0 }));
+  const mounted = useRef(false);
+  let now = kept;
+  if (kept.model !== model || kept.layout !== layout) {
+    const before = kept.model && kept.layout ? kept : null;
+    const going = before ? leaving(before.model!, before.layout!, model, state, p.homeOf) : [];
+    const ms = !layout ? COMBAT_TIMES.close : !before ? COMBAT_TIMES.open : before.layout!.geo.lane !== layout.geo.lane ? COMBAT_TIMES.grow : COMBAT_TIMES.settle;
+    // (Cards still walking home go on, unless they were called back.)
+    const back = new Set([...(model?.cards.values() ?? [])].flatMap((c) => c.iids));
+    const fresh = new Set(going.map((g) => g.key));
+    now = { model, layout, frame: layout ?? kept.frame, ms, n: kept.n + 1, going: [...(layout ? kept.going.filter((g) => !fresh.has(g.key) && !g.iids.some((x) => back.has(x))) : []), ...going] };
+    setKept(now);
+  }
+  motions.still = reduce || !mounted.current;
+  motions.now = now.ms;
+  const { going } = now;
+  useLayoutEffect(() => { mounted.current = true; }, []);
+  useLayoutEffect(() => { setHoming(new Set(going.filter((g) => g.mine && g.home).flatMap((g) => g.iids))); }, [going]);
+  useEffect(() => {
+    if (!kept.going.length && (kept.layout || !kept.frame)) return;
+    const t = setTimeout(() => setKept((k) => ({ ...k, going: [], frame: k.layout })), motions.still ? COMBAT_TIMES.still : Math.max(kept.ms.cards, kept.layout ? 0 : kept.ms.edge));
+    return () => clearTimeout(t);
+  }, [kept.n, reduce]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => setHoming(new Set()), []);
+
+  const drawn = useRef({ model, layout, p });
+  drawn.current = { model, layout, p };
+  const handle = useMemo<StageHandle>(() => ({
+    finish: () => finishMotions(motions),
+    hit: (x, y) => {
+      const { model: m, layout: l } = drawn.current;
+      if (!m || !l || y > l.geo.near - 4) return { target: null, attacker: null, inside: false };
+      const card = [...m.cards.values()].filter((c) => { const s = l.spots.get(c.key); return s && x >= s.x - 8 && x <= s.x + s.w + 8 && y >= s.y - 8 && y <= s.y + s.w * CARD_RATIO + 8; }).pop();
+      // An attackable planeswalker is a target of its own: its picture, or what is sent at it already.
+      const own = card && m.totals.find((t) => t.planeswalker === card.key || m.input.parts.some((q) => q.groups.some((g) => g.key === t.key && t.planeswalker && g.fights.some((f) => f.key === card.key))));
+      const seat = m.input.parts[partAt(l.geo.dx, x)]?.seat;
+      const target = own?.key ?? m.totals.find((t) => t.part === seat && !t.planeswalker)?.key ?? null;
+      return { target, attacker: y > l.geo.far - 20 ? (card?.role === 'attacker' ? card.key : fightAt(l.columns, x)) : null, inside: true };
+    },
+  }), [motions]);
+  if (p.handle) p.handle.current = handle;
+
+  const open = !!layout;
+  const l = layout ?? now.frame;
+  const m = model;
+  if (!l) return null;
+  const { geo } = l;
+  const base = geo.attacker;
+  const nameW = Math.max(60, Math.min(...geo.dw) - 8);
+  const crowd = (m?.input.parts.reduce((n, q) => n + q.pictures.length, 0) ?? 0) > TRAVEL_MAX;
+  const poseOf = (b: Box | null): Partial<Pose> => (b ? { x: b.x, y: b.y, scale: b.width / base, opacity: 1 } : { opacity: 0 });
+  const label = (key: string, x: number, y: number, node: ReactNode, o: { w?: number; touch?: boolean; z?: number } = {}) => (
+    <Label key={key} x={x} y={y} w={o.w ?? 170} z={o.z ?? 20} touch={!!o.touch}>{node}</Label>
+  );
+
+  const things: ReactNode[] = [];
+  if (m && layout) {
+    for (const [key, c] of m.cards) {
+      const spot = layout.spots.get(key);
+      const card = state.cards[key];
+      if (!spot || !card) continue;
+      const drop = p.dropped?.current && c.iids.includes(p.dropped.current.iid) ? p.dropped.current.box : null;
+      const from = drop ? poseOf(drop) : c.role === 'picture' && crowd ? { opacity: 0 } : poseOf(p.homeOf(c.iids[0]));
+      const kws = p.kwFor?.(key);
+      things.push(
+        <Standing key={`c:${key}`} iid={key} x={spot.x} y={spot.y} scale={spot.w / base} z={spot.z} base={base} from={from} card={card} def={shownDef(state, card)} pt={p.ptFor?.(key) ?? null}
+          kws={kws?.length ? kws.slice(0, 3) : undefined} count={c.iids.length} tapped={c.role === 'picture' && !!card.tapped} ring={p.selected === key || (c.role === 'picture' && m.picking === 'attack' && m.totals.some((t) => t.planeswalker === key))}
+          touch={!p.whole} onTap={p.onCard} onRead={p.onRead} name={cardName(state, key)} />,
+      );
+    }
+    for (const d of layout.doors) {
+      const q = state.players[d.seat];
+      things.push(label(`door:${d.seat}`, d.x, d.y, (
+        <View style={styles.door} accessible accessibilityLabel={`${q.name}, ${tw('stage.life', { n: q.life })}, ${tw('stage.landsUp', { n: m.lands.get(d.seat) ?? 0 })}`}>
+          <Text style={styles.doorName} numberOfLines={1} maxFontSizeMultiplier={1.2}>{q.name}<Text style={styles.doorLife}>  {q.life}</Text></Text>
+          <Text style={styles.small} numberOfLines={1} maxFontSizeMultiplier={1.2}>{tw('stage.landsUp', { n: m.lands.get(d.seat) ?? 0 })}</Text>
+        </View>
+      ), { w: Math.min(170, nameW + 8) }));
+    }
+    for (const t of m.totals) {
+      const spot = layout.totals.get(t.key) ?? (t.part === null ? layout.asides.get(t.key) ?? (m.kind === 'defend' && !m.input.others?.some((o) => o.key === t.key) ? layout.totals.get('you') : undefined) : undefined);
+      if (!spot) continue;
+      if (layout.asides.has(t.key)) { things.push(label(`tot:${t.key}`, spot.x, spot.y, <Text style={styles.aside} numberOfLines={1}>{tw('stage.at', { name: t.name })} <Text style={styles.asideN}>{t.total}</Text></Text>, { w: 74 })); continue; }
+      const mineToSend = m.picking === 'attack';
+      if (!t.total && !(mineToSend && t.more > 0)) continue;
+      const red = m.kind !== 'attack';
+      const words = m.kind === 'watch' && m.attacker !== null ? tw('stage.whoAt', { who: state.players[m.attacker].name, name: t.name }) : m.kind === 'defend' ? (t.planeswalker ? tw('stage.at', { name: t.name }) : tw('stage.atYou')) : tw('stage.at', { name: t.name });
+      things.push(label(`tot:${t.key}`, spot.x, spot.y - 1, (
+        <Pressable disabled={!mineToSend || !t.more} onPress={() => p.onAll?.(t.key)} hitSlop={{ top: 8, bottom: 10, left: 10, right: 10 }} style={styles.total} accessibilityRole={mineToSend && t.more ? 'button' : 'text'} accessibilityLabel={mineToSend && t.more ? `${words} ${t.total ?? 0}. ${tw('stage.allAt', { name: t.name })}` : `${words} ${t.total ?? 0}`} testID={mineToSend && t.more ? `lane-all-${t.key}` : `lane-total-${t.key}`}>
+          {red ? <Text style={styles.at} numberOfLines={1}>{words}</Text> : null}
+          {t.total ? <Text style={[styles.sum, red && styles.red]}>{t.total}</Text> : null}
+          {!red && t.total ? <Text style={styles.at} numberOfLines={1}>{words}</Text> : null}
+          {mineToSend && t.more ? <Text style={styles.all}>{tw('stage.all')}</Text> : null}
+        </Pressable>
+      ), { w: m.kind === 'attack' ? Math.max(90, nameW + 8) : 190, touch: mineToSend && t.more > 0 }));
+    }
+    for (const [key, c] of layout.columns) {
+      const f = m.fights.get(key);
+      if (!f) continue;
+      const cut = p.dividing?.get(f.attacker.iids[0]);
+      if (cut) {
+        cut.parts.forEach((part, k) => {
+          const b = f.blockers.find((x) => x.iids.includes(part.id));
+          const n = cut.amounts[k] ?? 0, kills = part.need !== undefined && n >= part.need;
+          const s = b && layout.spots.get(b.key);
+          const a11y = `${part.label}: ${n}${kills ? `, ${tw('pick.dies')}` : ''}`;
+          const press = () => p.onPart?.(f.attacker.iids[0], k);
+          things.push(label(`num:${key}:${k}`, s ? s.x + s.w / 2 : c.past, s ? c.number : c.pastTop, (
+            <Pressable onPress={press} hitSlop={{ top: s ? s.w * CARD_RATIO + 4 : 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel={a11y} testID={`lane-part-${key}-${k}`} style={({ pressed }) => [s ? styles.num : styles.past, pressed && styles.pressed]}>
+              {s ? null : <Text style={styles.pastWord}>{tw('stage.past')}</Text>}
+              <Text style={s ? styles.numText : styles.pastN} testID={`lane-amount-${key}-${k}`}>{n}{kills && s ? <Ionicons name="skull" size={13} color={T.text} accessibilityLabel={tw('pick.dies')} testID={`lane-dies-${key}-${k}`} /> : null}</Text>
+              {s ? null : <Text style={styles.pastWord} numberOfLines={1}>{tw('stage.to', { name: m.totals.find((t) => t.part !== null && m.input.parts.some((q) => q.seat === t.part && q.groups.some((g) => g.key === t.key && g.fights.some((x) => x.key === key))))?.name ?? '' })}</Text>}
+            </Pressable>
+          ), { w: 60, touch: true, z: 21 }));
+        });
+        continue;
+      }
+      if (m.kind === 'defend') {
+        if (!f.blockers.length) things.push(label(`place:${key}`, c.x, c.place, <View style={[styles.place, { width: c.placeW, height: c.placeW * CARD_RATIO }]}><Text style={styles.placeN} testID={`lane-through-${key}`}>{f.blocked ? '–' : f.through ?? ''}</Text></View>, { w: 60 }));
+        const need = p.needs?.get(f.attacker.iids[0]);
+        if (need) things.push(label(`word:${key}`, c.x, c.word, <Text style={styles.word} testID={`lane-needs-${key}`}>{tw('stage.needs', { n: need })}</Text>, { w: 90 }));
+      } else if (m.blocked && !f.blockers.length && f.through !== null) {
+        things.push(label(`thr:${key}`, c.x, c.place, <View style={styles.through}><Text style={styles.arrow}>↑</Text><Text style={styles.throughN} testID={`lane-through-${key}`}>{f.blocked ? 0 : f.through}</Text></View>, { w: 60 }));
+      }
+    }
+    if (m.kind === 'defend' && !m.input.foes?.length && m.choosing !== null) things.push(label('wait', width / 2, l.note.y + 8, <Text style={styles.wait} testID="stage-wait">{tw('stage.choosesAttackers', { name: state.players[m.choosing].name })}</Text>, { w: width - 24 }));
+    things.push(label('track', l.track.x, l.track.y, <Track step={m.step} who={m.choosing === null ? null : state.players[m.choosing].name} />, { w: width - 16, z: 25 }));
+    things.push(
+      <Label key="whole" x={12} y={9} w={0} z={26} touch><Pressable onPress={p.onWhole} hitSlop={{ top: 8, bottom: 6, left: 8, right: 12 }} accessibilityRole="button" accessibilityLabel={tw('stage.wholeA11y')} accessibilityState={{ selected: !!p.whole }} testID="whole-table"><Text style={styles.whole}>{tw('stage.whole')}</Text></Pressable></Label>,
+    );
+  }
+
+  // (The same key and the same tree as when it stood there: it walks on from where it is.)
+  for (const g of going) {
+    const card = state.cards[g.key];
+    if (!card || m?.cards.has(g.key)) continue;
+    const to = g.home ?? { x: g.spot.x, y: g.spot.y, width: g.spot.w };
+    // (Theirs melt into their boards, which come up meanwhile.)
+    things.push(<Standing key={`c:${g.key}`} iid={g.key} x={to.x} y={to.y} scale={to.width / base} opacity={g.home && (g.mine || open) ? 1 : 0} z={7} base={base} from={{ opacity: 1 }} card={card} def={shownDef(state, card)} pt={p.ptFor?.(g.key) ?? null} count={g.iids.length} touch={false} name="" />);
+  }
+
+  return (
+    <StageMotions.Provider value={motions}>
+      <View style={[StyleSheet.absoluteFill, styles.stage]} pointerEvents="box-none" testID="combat-lane" accessibilityLabel={open ? tw('pick.laneA11y') : undefined}>
+        {/* Each part, top to bottom: a tap on it sends what is lifted there. */}
+        {m?.picking === 'attack' && !p.whole ? l.doors.map((d, i) => {
+          const t = m.totals.find((x) => x.part === d.seat && !x.planeswalker);
+          return t ? <Pressable key={`part:${d.seat}`} onPress={() => p.onTarget?.(t.key)} accessibilityRole="button" accessibilityLabel={`${tw('pick.placeA11y', { name: t.name, n: m.input.parts[i].groups.reduce((n, g) => n + g.fights.reduce((k, f) => k + (m.cards.get(f.key)?.iids.length ?? 0), 0), 0), total: t.total ?? 0 })}${t.tax ? `. ${t.tax}` : ''}`} testID={`lane-place-${t.key}`} style={{ position: 'absolute', left: geo.dx[i], top: 30, width: geo.dw[i], height: geo.near - 30 }} /> : null;
+        }) : null}
+        {/* The light between the two edges: it grows upward from the line. */}
+        <Go edge to={{ x: 0, y: open ? geo.far : geo.near, scaleY: open ? 1 : 0.001, opacity: open ? 1 : 0 }} from={{ y: geo.near, scaleY: 0.001, opacity: 0 }} style={{ width, height: geo.lane }} pointerEvents="none"><Glow width={width} height={geo.lane} color={T.accent} /></Go>
+        {geo.dx.slice(1).map((x, i) => (
+          <Go edge key={`sep:${i}`} to={{ x, y: 34, scaleY: (m ?? now.model)?.kind === 'defend' ? (geo.far - 44) / (geo.near - 34) : 1, opacity: open ? 0.38 : 0 }} from={{ opacity: 0 }} style={[styles.sep, { height: geo.near - 34 }]} pointerEvents="none" />
+        ))}
+        <Go edge to={{ x: 0, y: open ? geo.far : geo.near - 1 }} from={{ y: geo.near - 1 }} style={[styles.hair, { width }]} pointerEvents="none" testID="lane-hairline" />
+        {things}
+      </View>
+    </StageMotions.Provider>
+  );
+});
+
+const Label = memo(function Label({ x, y, w, z, touch, children }: { x: number; y: number; w: number; z: number; touch: boolean; children: ReactNode }) {
+  // (Centred on its point; w 0: it starts there.)
+  return <Go to={{ x: x - w / 2, y }} from={{ opacity: 0 }} style={[w ? { width: w, alignItems: 'center' } : null, { zIndex: z }]} pointerEvents={touch ? 'box-none' : 'none'}>{children}</Go>;
+});
+
+interface StandingProps { iid: string; x: number; y: number; scale: number; opacity?: number; z: number; base: number; from: Partial<Pose>; card: CardInstance; def: CardDef | undefined; pt: PtView | null; kws?: KeywordIcon[]; count: number; tapped?: boolean; ring?: boolean; touch: boolean; onTap?: (iid: string) => void; onRead?: (iid: string) => void; name: string }
+
+/** One creature on the stage. Where it came from matters once, so it is not a reason to draw it again. */
+const Standing = memo(function Standing({ iid, x, y, scale, opacity = 1, z, base, from, card, def, pt, kws, count, tapped, ring, touch, onTap, onRead, name }: StandingProps) {
+  return (
+    <Go to={{ x, y, scale, opacity }} from={from} style={{ zIndex: z }} pointerEvents={touch ? 'box-none' : 'none'} testID={`stage-card-${iid}`}>
+      <Pressable onPress={onTap ? () => onTap(iid) : undefined} onLongPress={onRead ? () => onRead(iid) : undefined} hitSlop={3} accessible={touch} accessibilityRole="button" accessibilityLabel={`${name}${count > 1 ? ` ×${count}` : ''}${pt ? `, ${pt.power}/${pt.toughness}` : ''}${tapped ? `, ${tw('card.tapped')}` : ''}`} testID={touch ? `lane-card-${iid}` : undefined}>
+        <LightCard card={card} def={def} pt={pt} kws={kws} width={base} count={count} tapped={tapped} ring={ring} />
+      </Pressable>
+    </Go>
+  );
+}, ({ from: _a, ...a }, { from: _b, ...b }) => drawnAlike(a, b));
+
+/** A card as small as it stands here: its picture, its numbers, what it can do, how many it is. */
+export function LightCard({ card, def, pt, kws, width, count, tapped, ring }: { card: CardInstance; def: CardDef | undefined; pt: PtView | null; kws?: KeywordIcon[]; width: number; count: number; tapped?: boolean; ring?: boolean }) {
+  const styles = useThemedStyles(createStyles);
+  const height = width * CARD_RATIO, k = width / 44;
+  const face = faceOf(def, card.faceIndex ?? 0);
+  const words = () => <View style={[styles.tile, { width, height }]}><Text style={[styles.tileName, { fontSize: 7.5 * k }]} numberOfLines={3}>{face.name}</Text></View>;
+  return (
+    <View style={{ width, height }}>
+      <View style={tapped ? styles.tapped : null}>
+        {card.faceDown ? <CardBack width={width} /> : face.imageSmall || face.imageNormal ? <CardPicture small={face.imageSmall} normal={face.imageNormal} style={{ width, height, borderRadius: 3 }} words={words} /> : words()}
+      </View>
+      {kws?.length ? <View style={[styles.kws, { top: height * 0.22 }]} pointerEvents="none">{kws.map((x) => <Text key={x.key} style={[styles.kw, { fontSize: 7.5 * k, width: 12 * k, lineHeight: 12 * k, borderRadius: 6 * k }, isManaGlyph(x.glyph) && { fontFamily: MANA_FONT }]}>{x.glyph}</Text>)}</View> : null}
+      {pt ? <View style={styles.pt} pointerEvents="none"><Text style={[styles.ptText, { fontSize: 12 * k, lineHeight: 14 * k }]} allowFontScaling={false}>{pt.power}/{pt.toughness}</Text></View> : null}
+      {ring ? <View style={styles.ring} pointerEvents="none" /> : null}
+      {count > 1 ? <View style={styles.pill} pointerEvents="none"><Text style={[styles.pillText, { fontSize: 11 * k, lineHeight: 15 * k }]} allowFontScaling={false}>×{count}</Text></View> : null}
+    </View>
+  );
+}
+
+/** Attackers › Blockers › Damage: the one it is in gold, with who is choosing; those behind dim. */
+const Track = memo(function Track({ step, who }: { step: 0 | 1 | 2; who: string | null }) {
+  const styles = useThemedStyles(createStyles);
+  const names = [tw('stage.attackers'), tw('stage.blockers'), tw('stage.damage')];
+  return (
+    <View style={styles.track} accessible accessibilityRole="text" accessibilityLabel={`${tw('stage.stepA11y', { n: step + 1, step: names[step] })}${who ? `. ${tw('stage.chooses', { name: who })}` : ''}`} testID="step-track">
+      {names.map((n, i) => (
+        <View key={n} style={styles.stepRow}>
+          {i ? <Text style={styles.chevron}>›</Text> : null}
+          <View style={i === step && styles.stepOn}><Text style={[styles.step, i === step && styles.stepOnText, i < step && styles.stepWas]} numberOfLines={1} maxFontSizeMultiplier={1.15}>{n}{i === step && who ? ` · ${who.length > 8 ? `${who.slice(0, 8)}…` : who}` : ''}</Text></View>
+        </View>
+      ))}
+    </View>
+  );
+});
+
+const Glow = memo(function Glow({ width, height, color }: { width: number; height: number; color: string }) {
+  return (
+    <Svg width={width} height={height}>
+      <Defs><LinearGradient id="lane" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={color} stopOpacity={0.03} /><Stop offset="0.6" stopColor={color} stopOpacity={0.11} /><Stop offset="1" stopColor={color} stopOpacity={0.04} /></LinearGradient></Defs>
+      <Box2 x={0} y={0} width={width} height={height} fill="url(#lane)" />
+    </Svg>
+  );
+});
+
+/** The padlock that stands for the line's handle while the lane is open. */
+export function LanePadlock() {
+  const T = useTableColors(), styles = useThemedStyles(createStyles);
+  return <View style={styles.lock} testID="split-locked"><Feather name="lock" size={9} color={T.accent} /></View>;
+}
+
+const createStyles = tableStyles((T) => ({
+  stage: { zIndex: 19, overflow: 'hidden' as const },
+  hair: { height: 1, backgroundColor: T.accent, zIndex: 3 },
+  sep: { width: 1, backgroundColor: T.accent, zIndex: 2 },
+  door: { alignItems: 'center' as const },
+  doorName: { fontFamily: T.fontTitle, color: T.text, fontSize: 14, lineHeight: 16 },
+  doorLife: { fontFamily: T.fontNumber, color: T.muted, fontSize: 14 },
+  small: { fontFamily: T.font, color: T.muted, fontSize: 9.5, lineHeight: 12 },
+  total: { flexDirection: 'row' as const, alignItems: 'baseline' as const, gap: 5 },
+  sum: { fontFamily: T.fontNumber, color: T.accent, fontSize: 16, lineHeight: 18 },
+  red: { color: T.danger },
+  at: { fontFamily: T.fontMedium, color: T.text, fontSize: 10.5, lineHeight: 14, flexShrink: 1 },
+  all: { fontFamily: T.fontMedium, color: T.accent, fontSize: 10.5, lineHeight: 14 },
+  aside: { fontFamily: T.fontMedium, color: T.muted, fontSize: 9.5, lineHeight: 12 },
+  asideN: { color: T.text },
+  through: { alignItems: 'center' as const },
+  arrow: { fontFamily: T.fontMedium, color: T.accent, fontSize: 11, lineHeight: 11 },
+  throughN: { fontFamily: T.fontNumber, color: T.text, fontSize: 17, lineHeight: 19 },
+  place: { borderWidth: 1, borderStyle: 'dashed' as const, borderColor: T.line, borderRadius: 3, alignItems: 'center' as const, justifyContent: 'center' as const },
+  placeN: { fontFamily: T.fontNumber, color: T.muted, fontSize: 17 },
+  word: { fontFamily: T.fontMedium, color: T.danger, fontSize: 11, lineHeight: 14 },
+  num: { backgroundColor: T.panel, borderWidth: 1, borderColor: T.line, borderRadius: 9, paddingHorizontal: 8, paddingVertical: 1, minWidth: 26, alignItems: 'center' as const },
+  numText: { fontFamily: T.fontNumber, color: T.text, fontSize: 13, lineHeight: 16 },
+  past: { borderWidth: 1, borderStyle: 'dashed' as const, borderColor: T.line, borderRadius: 3, paddingHorizontal: 5, paddingVertical: 4, alignItems: 'center' as const },
+  pastN: { fontFamily: T.fontNumber, color: T.text, fontSize: 15, lineHeight: 18 },
+  pastWord: { fontFamily: T.font, color: T.muted, fontSize: 8.5, lineHeight: 10 },
+  wait: { fontFamily: T.fontMedium, color: T.muted, fontSize: 12, lineHeight: 16 },
+  whole: { fontFamily: T.fontMedium, color: T.muted, fontSize: 11, lineHeight: 16, textDecorationLine: 'underline' as const },
+  track: { flexDirection: 'row' as const, alignItems: 'center' as const, height: 20, paddingHorizontal: 3, borderRadius: 10, backgroundColor: T.bg, borderWidth: 1, borderColor: T.line },
+  stepRow: { flexDirection: 'row' as const, alignItems: 'center' as const },
+  step: { fontFamily: T.fontMedium, color: T.muted, fontSize: 10.5, lineHeight: 14, paddingHorizontal: 6 },
+  stepOn: { backgroundColor: T.accent, borderRadius: 8 },
+  stepOnText: { color: T.onAccent },
+  stepWas: { opacity: 0.6 },
+  chevron: { color: T.muted, fontSize: 10, lineHeight: 14 },
+  lock: { width: 26, height: 14, borderRadius: 7, borderWidth: 1, borderColor: T.accent, backgroundColor: T.bg, alignItems: 'center' as const, justifyContent: 'center' as const },
+  tile: { backgroundColor: T.raised, borderWidth: 1, borderColor: T.line, borderRadius: 3, padding: 2 },
+  tileName: { fontFamily: T.fontMedium, color: T.text },
+  tapped: { opacity: 0.5 },
+  kws: { position: 'absolute' as const, left: 1, gap: 1 },
+  kw: { color: T.text, backgroundColor: T.panel, textAlign: 'center' as const, overflow: 'hidden' as const },
+  pt: { position: 'absolute' as const, right: 0, bottom: 0, backgroundColor: T.panel, paddingHorizontal: 3, borderTopLeftRadius: 3 },
+  ptText: { fontFamily: T.fontNumber, color: T.text },
+  ring: { position: 'absolute' as const, left: -1, top: -1, right: -1, bottom: -1, borderWidth: 1, borderColor: T.accent, borderRadius: 4 },
+  pill: { position: 'absolute' as const, right: -6, top: -7, borderRadius: 8, paddingHorizontal: 4, backgroundColor: T.accent },
+  pillText: { fontFamily: T.fontMedium, color: T.onAccent },
+  pressed: { opacity: 0.6 },
+}));

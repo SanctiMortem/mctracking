@@ -10,7 +10,7 @@ jest.mock('@/components/table/SplitPanes', () => ({
   SplitPanes: ({ theirs, mine, lane }) => {
     const React = require('react');
     const { View } = require('react-native');
-    return React.createElement(View, { testID: 'split-table' }, React.createElement(View, { testID: 'pane-theirs' }, theirs), React.createElement(View, { testID: 'pane-mine' }, mine), lane ? React.createElement(View, { testID: 'combat-lane-band' }, lane.node) : null);
+    return React.createElement(View, { testID: 'split-table' }, React.createElement(View, { testID: 'pane-theirs' }, theirs), React.createElement(View, { testID: 'pane-mine' }, mine), lane ? lane.node : null);
   },
 }));
 
@@ -18,4 +18,10 @@ jest.mock('@/components/table/SplitPanes', () => ({
 jest.mock('@/components/table/foot', () => ({
   Foot: require('react-native').View, LINE_MOVE_MS: 200,
   useLift: (height) => ({ value: height }), useFoot: (lift, from = 0) => ({ bottom: from + (lift ? lift.value : 0) }), useSlide: () => ({}),
+}));
+
+// The combat stage's motion (components/table/stageMotion.tsx): what goes somewhere is simply there.
+jest.mock('@/components/table/stageMotion', () => ({
+  StageMotions: require('react').createContext({ ends: new Set(), still: false, now: { cards: 0, edge: 0, fade: 0 } }),
+  Go: ({ to, from, edge, style, children, ...rest }) => require('react').createElement(require('react-native').View, { ...rest, style: [style, { left: to.x, top: to.y, opacity: to.opacity ?? 1 }] }, children),
 }));

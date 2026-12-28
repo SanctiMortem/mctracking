@@ -23,7 +23,9 @@ const mockDrawn = { cards: 0 };
 jest.mock('@/components/table/combatLook', () => { const real = jest.requireActual('@/components/table/combatLook'); return { ...real, useHit: (id: string) => { mockDrawn.cards++; return real.useHit(id); } }; });
 
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
+import { COMBAT_TIMES } from '@/components/table/combatTimes';
 import { TableBoard, type BoardGame } from '@/components/table/GoldfishTable';
 import { AliasedTable } from '@/game/alias';
 import type { ServerMessage } from '@/game/engine';
@@ -78,7 +80,7 @@ function phone() {
   };
 }
 
-it('attacked: the lane shows what comes at you, a block picked stands under its attacker, and it leaves with the combat', async () => {
+it('attacked: the lane shows what comes at you, a block picked stands in front of its attacker, and it leaves with the combat', async () => {
   const p = phone();
   await p.settle();
   const field = (seat: number) => p.t.t.players[seat].zones.battlefield.filter((id) => /Beast/.test(p.t.t.defs[p.t.t.cards[id].defId].name));
@@ -92,7 +94,7 @@ it('attacked: the lane shows what comes at you, a block picked stands under its 
   expect(snap().pending).toMatchObject({ seat: ME, kind: 'combat' });
   // On this phone its own player is seat 0: the group is "At you", two 2/2s coming.
   expect(screen.getByTestId('combat-lane')).toBeTruthy();
-  expect(screen.getByTestId('lane-total-p0')).toHaveTextContent('4');
+  expect(screen.getByTestId('lane-total-p0')).toHaveTextContent('At you4');
   expect(screen.getByText('At you')).toBeTruthy();
   const mine = p.shown.players[0].zones.battlefield.filter((id) => /Beast/.test(p.shown.defs[p.shown.cards[id].defId]?.name ?? ''));
   const theirs = (p.shown.rules as unknown as RulesSnapshot).overlay.combat!.attackers.map((a) => a.iid);
@@ -104,20 +106,28 @@ it('attacked: the lane shows what comes at you, a block picked stands under its 
   fireEvent.press(screen.getByTestId(`lane-card-${theirs[0]}`));
   log.laneTap = mockDrawn.cards;
   expect(screen.getByTestId(`lane-card-${mine[0]}`)).toBeTruthy();
+  // (In front of it, nearest you: below it on the screen, in its column.)
+  const at = (iid: string) => StyleSheet.flatten(screen.getByTestId(`stage-card-${iid}`).props.style);
+  expect(at(mine[0]).top).toBeGreaterThan(at(theirs[0]).top + 30);
+  expect(Math.abs(at(mine[0]).left - at(theirs[0]).left)).toBeLessThan(6);
   expect(screen.queryByTestId(`lane-through-${theirs[0]}`)).toBeNull();
-  expect(screen.getByTestId('lane-total-p0')).toHaveTextContent('2');
+  // (Over the lane stays what is coming; the line below says what gets through.)
+  expect(screen.getByTestId('lane-total-p0')).toHaveTextContent('At you4');
+  expect(screen.getByTestId('pick-count')).toHaveTextContent(/4 coming.*2 gets through/);
   // A tap on the blocker in the lane takes it off again.
   fireEvent.press(screen.getByTestId(`lane-card-${mine[0]}`));
   expect(screen.queryByTestId(`lane-card-${mine[0]}`)).toBeNull();
-  expect(screen.getByTestId('lane-total-p0')).toHaveTextContent('4');
+  expect(screen.getByTestId('lane-total-p0')).toHaveTextContent('At you4');
   // No blocks; the combat is played out and the lane goes with it.
   p.send(ME, { kind: 'answer', seat: ME, answer: [] } as RulesAction);
-  // (With nobody holding a card the table may play the damage at once: the lane is there exactly as long as the combat.)
-  expect(!!screen.queryByTestId('combat-lane')).toBe(!!snap().overlay.combat);
   for (let i = 0; i < 40 && snap().overlay.combat; i++) {
     const q = snap().pending;
     if (q) p.send(q.seat, { kind: 'answer', seat: q.seat, answer: q.kind === 'combat' ? [] : 0 } as RulesAction); else p.send(snap().stack.priority!, { kind: 'pass', seat: snap().stack.priority! });
   }
+  // It closes with its motion: still seen while its edge travels, no question asked in it, then gone.
+  expect(screen.getByTestId('lane-hairline')).toBeTruthy();
+  expect(screen.queryByTestId('step-track')).toBeNull();
+  await act(async () => { await new Promise((r) => setTimeout(r, COMBAT_TIMES.close.edge + 100)); });
   expect(screen.queryByTestId('combat-lane')).toBeNull();
   expect(Math.max(log.pick, log.laneTap)).toBeLessThanOrEqual(3);
   // eslint-disable-next-line no-console

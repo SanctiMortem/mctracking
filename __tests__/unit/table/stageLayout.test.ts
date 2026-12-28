@@ -1,0 +1,77 @@
+/**
+ * The combat lane's layout against the approved board: the fixture is what docs/design/combat/play.html itself worked out
+ * for each scene, at 375 x 812, 375 x 667 and iPad upright. A difference here is a difference from the design.
+ */
+import board from '../../fixtures/combatBoard.json';
+import { fightAt, leastLine, partAt, stageLayout, type StageFight, type StageInput } from '@/components/table/stageLayout';
+
+interface Scene { g: { W: number; H: number; L1: number; L2: number; laneH: number; dx: number[]; dw: number[] }; pos: Record<string, { x: number; y: number; w: number; o: number }>; labels: Record<string, { x: number; y: number; text: string }> }
+const SCENES = board as unknown as Record<string, Scene>;
+const THEIR: Record<string, string[]> = { ana: ['shinobi', 'goldspanA', 'celebrant', 'strix', 'a7', 'spirit'], beto: ['b1', 'b2', 'b4'], caro: ['c1', 'c2', 'c3'] };
+const SEATS = ['ana', 'beto', 'caro'];
+type Sent = Record<string, [string, string[]?, boolean?][]>;
+const fights = (l: [string, string[]?, boolean?][] = []): StageFight[] => l.map(([key, blockers = [], past]) => ({ key, blockers, past }));
+
+function input(s: Scene, o: Partial<StageInput> & { at?: Sent }): StageInput {
+  const { at = {}, ...rest } = o;
+  const busy = new Set([...Object.values(at).flat(), ...((rest.foes ?? []).map((f) => [f.key, f.blockers] as [string, string[]]))].flatMap(([k, b]) => [k, ...(b ?? [])]));
+  for (const a of rest.others ?? []) a.ids.forEach((x) => busy.add(x));
+  return { width: s.g.W, height: s.g.H, line: s.g.L2, kind: 'attack', two: false, ...rest, parts: SEATS.map((n, i) => ({ seat: i + 1, pictures: THEIR[n].filter((x) => !busy.has(x)), groups: at[n] ? [{ key: `p${i + 1}`, fights: fights(at[n]) }] : [] })) };
+}
+const SENT: Sent = { ana: [['hellkite', [], false], ['atarka', [], true], ['tyrant', [], true]], beto: [['knight']] };
+const BLOCKED: Sent = { ana: [['hellkite', ['strix']], ['atarka', [], true], ['tyrant', ['shinobi', 'a7'], true]], beto: [['knight']] };
+const FOES = (b: Record<string, string[]>) => ['shinobi', 'goldspanA', 'celebrant', 'spirit'].map((key) => ({ key, blockers: b[key] ?? [] }));
+const CASES: [string, Partial<StageInput> & { at?: Sent }][] = [
+  ['open', {}],
+  ['sending', { at: { ana: [['hellkite'], ['atarka'], ['goblin@']], beto: [['tyrant']] } }],
+  ['three', { at: { ana: [['hellkite'], ['atarka']], beto: [['knight'], ['tyrant']], caro: [['shaman'], ['viper'], ['goblin@']] } }],
+  ['threeSent', { sent: true, at: { ana: [['hellkite'], ['atarka']], beto: [['knight'], ['tyrant']], caro: [['shaman'], ['viper'], ['goblin@']] } }],
+  ['sent', { sent: true, at: SENT }],
+  ['blocked', { sent: true, two: true, at: BLOCKED }],
+  ['divide', { sent: true, two: true, at: BLOCKED }],
+  ['wait', { kind: 'defend', two: true, foes: [] }],
+  ['defend', { kind: 'defend', two: true, foes: FOES({}), others: [{ key: 'beto', ids: ['a7'] }] }],
+  ['blocking', { kind: 'defend', two: true, foes: FOES({ goldspanA: ['hellkite'], shinobi: ['shaman', 'tyrant'] }), others: [{ key: 'beto', ids: ['a7'] }] }],
+  ['menace', { kind: 'defend', two: true, foes: FOES({ shinobi: ['shaman'] }), others: [{ key: 'beto', ids: ['a7'] }] }],
+  ['watch', { kind: 'watch', two: true, at: { beto: [['shinobi'], ['celebrant', ['b4']]] } }],
+];
+
+describe.each(['p812', 'p667', 'ipad'])('as the board draws it, %s', (size) => {
+  it.each(CASES)('%s', (name, o) => {
+    const s = SCENES[`${size}:${name}`];
+    const l = stageLayout(input(s, o));
+    expect(l.geo.far).toBeCloseTo(s.g.L1, 1);
+    l.geo.dw.forEach((w, i) => expect([i, Math.abs(w - s.g.dw[i]) < 0.05]).toEqual([i, true]));
+    let seen = 0;
+    for (const [id, at] of l.spots) {
+      const b = s.pos[id];
+      expect([id, at.x, at.y, at.w].map((n) => (typeof n === 'number' ? Math.round(n * 10) / 10 : n))).toEqual([id, ...[b.x, b.y, b.w].map((n) => expect.closeTo(n, 0))]);
+      seen++;
+    }
+    expect(seen).toBeGreaterThanOrEqual(12);
+    const near = (a: { x: number; y: number }, key: string) => { const b = s.labels[key]; expect([key, Math.abs(a.x - b.x) < 0.6, Math.abs(a.y - b.y) < 0.6]).toEqual([key, true, true]); };
+    near(l.track, 'track');
+    l.doors.forEach((d, i) => near(d, `door-${SEATS[i]}`));
+    for (const [k, c] of l.columns) {
+      const id = k.replace('@', '');
+      if (s.labels[`thr-${id}`]) near({ x: c.x, y: c.place }, `thr-${id}`);
+      if (s.labels[`pl-${id}`]) near({ x: c.x, y: c.place }, `pl-${id}`);
+      if (s.labels[`need-${id}`]) near({ x: c.x, y: c.word }, `need-${id}`);
+      if (id === 'tyrant' && s.labels['num-past']) near({ x: c.past, y: c.pastTop }, 'num-past');
+    }
+    for (const [k, at] of l.totals) { if (o.kind === 'watch' && k !== 'p2') continue; const key = k === 'you' ? 'atyou' : o.kind === 'watch' ? 'tot-w' : `tot-${SEATS[Number(k.slice(1)) - 1]}`; if (s.labels[key]) near(at, key); }
+    for (const at of l.asides.values()) near(at, 'oth');
+  });
+});
+
+it('the part and the fight under a finger', () => {
+  expect([0, 124, 125, 251, 400].map((x) => partAt([0, 125, 250], x))).toEqual([0, 0, 1, 2, 2]);
+  const l = stageLayout(input(SCENES['p812:defend'], CASES[8][1]));
+  expect(fightAt(l.columns, 0)).toBe('shinobi');
+  expect(fightAt(l.columns, l.columns.get('celebrant')!.x + 5)).toBe('celebrant');
+  expect(fightAt(new Map(), 5)).toBeNull();
+});
+
+it('the line stands low enough for the lane, the names and one row of pictures', () => {
+  for (const size of ['p812', 'p667', 'ipad']) { const { W, H, L2 } = SCENES[`${size}:open`].g; expect(leastLine(W, H, 1)).toBeLessThanOrEqual(L2); }
+});
