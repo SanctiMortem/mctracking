@@ -27,3 +27,5 @@ jest.mock('@/components/table/stageMotion', () => ({
 }));
 // What the lane answers under a finger (components/table/stageAims.tsx) lives on the UI thread: nothing to see in a test.
 jest.mock('@/components/table/stageAims', () => ({ PartLight: () => null, AimEdge: () => null }));
+// The lines of the damage moment (components/table/stageBlow.tsx): one view per line, with where it goes.
+jest.mock('@/components/table/stageBlow', () => ({ BlowLines: ({ paths, beat }) => require('react').createElement(require('react').Fragment, null, paths.map((p, i) => require('react').createElement(require('react-native').View, { key: i, testID: 'blow-line', accessibilityHint: `${beat}`, style: { left: p.x1, top: p.y1, right: p.x2, bottom: p.y2 } }))) }));

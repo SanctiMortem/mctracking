@@ -4067,7 +4067,18 @@
       "blocksNext": "Next: combat damage.",
       "watchNote": "You are not in this combat.",
       "divides": "{{name}} is dividing the damage",
-      "dividesNext": "Then all of it is dealt at once"
+      "dividesNext": "Then all of it is dealt at once",
+      "and": "and",
+      "you": "You",
+      "firstStrike": "First strike",
+      "hits": "{{name}} hits {{who}} for {{n}}",
+      "strikes": "{{name}} strikes {{who}}",
+      "damageTitle": "Combat damage",
+      "damageDoes": "Each blow, where it lands",
+      "youLose": "You lose {{what}}",
+      "theyLose": "{{name}} loses {{what}}",
+      "creatures": "{{n}} creatures",
+      "nothingDies": "Nothing dies"
     }
   },
   "aiKeys": {

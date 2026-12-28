@@ -28,7 +28,10 @@ import type { DividePart } from './damageAsk';
 import { DraggableCard } from './DragLayer';
 import type { PtView } from './pt';
 import { tableStyles, useTableColors } from './Sheet';
+import { useBlowNow } from './blowClock';
+import type { Stroke } from './combatBlow';
 import { AimEdge, PartLight } from './stageAims';
+import { type BlowPath, BlowLines } from './stageBlow';
 import { finishMotions, type Motions, setHoming } from './stageClock';
 import { fightAt, partAt, stageLayout, type StageLayout } from './stageLayout';
 import type { StageModel } from './stageModel';
@@ -97,7 +100,10 @@ function leaving(model: StageModel, layout: StageLayout, next: StageModel | null
 }
 
 export const CombatStage = memo(function CombatStage(p: StageProps) {
-  const { state, model, width, height, line } = p;
+  const { state, width, height, line } = p;
+  // The damage moment: the fight as it stood, on the table as it was drawn (blowClock.ts). The table that comes after ends it.
+  const told = useBlowNow(), blow = told?.blow.before === state ? told : null, landed = blow && blow.landed >= 0 ? blow.blow.beats[blow.landed] : null;
+  const model = blow?.model ?? p.model;
   const styles = useThemedStyles(createStyles);
   const T = useTableColors();
   const reduce = useReduceMotion();
@@ -192,17 +198,19 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
       const drop = now.from.get(key);
       const from = drop ? poseOf(drop.box) : c.role === 'picture' && crowd ? { opacity: 0 } : poseOf(p.homeOf(c.iids[0]));
       const kws = p.kwFor?.(id);
+      const dead = !!landed && c.role !== 'picture' && c.iids.every((x) => landed.dead.has(x));
+      if (dead) { const size = (22 * spot.w) / 44; things.push(label(`dead:${key}`, spot.x + spot.w / 2, spot.y + (18 * spot.w) / 44, <Ionicons name="skull" size={size} color={T.text} accessibilityLabel={tw('pick.dies')} testID={`lane-fell-${key}`} />, { w: size + 4, z: 30 })); }
       things.push(
-        <Standing key={`c:${key}:${drop?.n ?? 0}`} iid={key} role={c.role} aim={c.mine && c.role !== 'picture'} x={spot.x} y={spot.y} scale={spot.w / base} z={spot.z} base={base} from={from} card={card} def={shownDef(state, card)} pt={p.ptFor?.(id) ?? null}
+        <Standing key={`c:${key}:${drop?.n ?? 0}`} iid={key} role={c.role} aim={c.mine && c.role !== 'picture'} x={spot.x} y={spot.y} scale={spot.w / base} opacity={dead ? DEAD : 1} z={spot.z} base={base} from={from} card={card} def={shownDef(state, card)} pt={p.ptFor?.(id) ?? null}
           kws={kws?.length ? kws.slice(0, 3) : undefined} count={c.iids.length} tapped={c.role === 'picture' && !!card.tapped} ring={(!!p.selected && c.role !== 'picture' && c.iids.includes(p.selected)) || (c.role === 'picture' && m.picking === 'attack' && m.totals.some((t) => t.planeswalker === key))}
           touch={!p.whole} onTap={p.onCard} onRead={p.onRead} name={cardName(state, id)} />,
       );
     }
     for (const d of layout.doors) {
-      const q = state.players[d.seat];
+      const q = state.players[d.seat], life = landed?.lives[d.seat] ?? q.life;
       things.push(label(`door:${d.seat}`, d.x, d.y, (
-        <View style={styles.door} accessible accessibilityLabel={`${q.name}, ${tw('stage.life', { n: q.life })}, ${tw('stage.landsUp', { n: m.lands.get(d.seat) ?? 0 })}`}>
-          <Text style={styles.doorName} numberOfLines={1} maxFontSizeMultiplier={1.2}>{q.name}<Text style={styles.doorLife}>  {q.life}</Text></Text>
+        <View style={styles.door} accessible accessibilityLabel={`${q.name}, ${tw('stage.life', { n: life })}, ${tw('stage.landsUp', { n: m.lands.get(d.seat) ?? 0 })}`}>
+          <Text style={styles.doorName} numberOfLines={1} maxFontSizeMultiplier={1.2}>{q.name}<Text style={styles.doorLife}>  {life}</Text></Text>
           <Text style={styles.small} numberOfLines={1} maxFontSizeMultiplier={1.2}>{tw('stage.landsUp', { n: m.lands.get(d.seat) ?? 0 })}</Text>
         </View>
       ), { w: Math.min(170, nameW + 8) }));
@@ -271,6 +279,14 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
     );
   }
 
+  /** Where each blow goes: from the middle of the one that strikes to the middle of the one struck, or to the name of the player hit (to your side of the line, when it is you). */
+  const pathsOf = (strokes: Stroke[]): BlowPath[] => strokes.flatMap((k) => {
+    const all = [...(m?.cards.values() ?? [])];
+    const mid = (iid: string, by: string) => { const c = all.find((x) => x.iids.includes(iid) && x.of !== undefined && m!.cards.get(x.of)?.iids.includes(by)) ?? all.find((x) => x.iids.includes(iid)), s = c && l.spots.get(c.key); return s ? { x: s.x + s.w / 2, y: s.y + (s.w * CARD_RATIO) / 2 } : null; };
+    const a = mid(k.from, k.to), door = l.doors.find((d) => d.seat === k.seat);
+    const b = k.seat === undefined ? mid(k.to, k.from) : door ? { x: door.x, y: door.y + 9 * geo.f } : a && { x: a.x, y: geo.near };
+    return a && b ? [{ x1: a.x, y1: a.y, x2: b.x, y2: b.y }] : [];
+  });
   /** Those a line can point at. */
   const aimed = m?.picking === 'block' ? [...l.columns].flatMap(([key, c]) => { const s = l.spots.get(key); return s ? [{ x: c.x, s }] : []; }) : [];
   // (The same key and the same tree as when it stood there: it walks on from where it is.)
@@ -298,6 +314,7 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
         <Go edge to={{ x: 0, y: open ? geo.far : geo.near - 1 }} from={{ y: geo.near - 1 }} style={[styles.hair, { width }]} pointerEvents="none" testID="lane-hairline" />
         {m?.picking === 'attack' && !p.whole ? l.doors.map((d, i) => <PartLight key={`light:${d.seat}`} x={geo.dx[i]} width={geo.dw[i]} height={geo.near} color={T.accent} first={!i} last={i === l.doors.length - 1} />) : null}
         {things}
+        {blow ? <BlowLines paths={reduce ? [] : pathsOf(blow.blow.beats[blow.beat]?.strokes ?? [])} beat={blow.beat} color={T.accent} light={T.text} /> : null}
         {m?.picking === 'block' ? <AimEdge spots={aimed.map((a) => a.s)} middles={aimed.map((a) => a.x)} top={geo.far - 20} bottom={geo.near - 4} color={T.accent} ratio={CARD_RATIO} /> : null}
       </View>
     </StageMotions.Provider>
@@ -327,8 +344,10 @@ const Standing = memo(function Standing({ iid, role, aim, x, y, scale, opacity =
   );
 }, ({ from: _a, ...a }, { from: _b, ...b }) => drawnAlike(a, b));
 
+/** One that fell, while the lane holds. */
+const DEAD = 0.42;
 /** A card as small as it stands here: its picture, its numbers, what it can do, how many it is. */
-export function LightCard({ card, def, pt, kws, width, count, tapped, ring }: { card: CardInstance; def: CardDef | undefined; pt: PtView | null; kws?: KeywordIcon[]; width: number; count: number; tapped?: boolean; ring?: boolean }) {
+export const LightCard = memo(function LightCard({ card, def, pt, kws, width, count, tapped, ring }: { card: CardInstance; def: CardDef | undefined; pt: PtView | null; kws?: KeywordIcon[]; width: number; count: number; tapped?: boolean; ring?: boolean }) {
   const styles = useThemedStyles(createStyles);
   const height = width * CARD_RATIO, k = width / 44;
   const face = faceOf(def, card.faceIndex ?? 0);
@@ -344,7 +363,7 @@ export function LightCard({ card, def, pt, kws, width, count, tapped, ring }: { 
       {count > 1 ? <View style={styles.pill} pointerEvents="none"><Text style={[styles.pillText, { fontSize: 11 * k, lineHeight: 15 * k }]} allowFontScaling={false}>×{count}</Text></View> : null}
     </View>
   );
-}
+}, drawnAlike);
 
 /** Attackers › Blockers › Damage: the one it is in gold, with who is choosing; those behind dim. */
 const Track = memo(function Track({ step, who }: { step: 0 | 1 | 2; who: string | null }) {

@@ -4067,7 +4067,18 @@
       "blocksNext": "Sigue: daño de combate.",
       "watchNote": "No estás en este combate.",
       "divides": "{{name}} está repartiendo el daño",
-      "dividesNext": "Después se hace todo a la vez"
+      "dividesNext": "Después se hace todo a la vez",
+      "and": "y",
+      "you": "Tú",
+      "firstStrike": "Daña primero",
+      "hits": "{{name}} le hace {{n}} a {{who}}",
+      "strikes": "{{name}} golpea a {{who}}",
+      "damageTitle": "Daño de combate",
+      "damageDoes": "Cada golpe, donde cae",
+      "youLose": "Pierdes {{what}}",
+      "theyLose": "{{name}} pierde {{what}}",
+      "creatures": "{{n}} criaturas",
+      "nothingDies": "No muere nada"
     }
   },
   "aiKeys": {

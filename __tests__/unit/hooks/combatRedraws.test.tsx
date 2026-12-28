@@ -26,6 +26,7 @@ jest.mock('@/components/table/combatLook', () => { const real = jest.requireActu
 
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
+import { COMBAT_TIMES } from '@/components/table/combatTimes';
 import { TableBoard, type BoardGame } from '@/components/table/GoldfishTable';
 import { AliasedTable } from '@/game/alias';
 import type { ServerMessage } from '@/game/engine';
@@ -127,17 +128,24 @@ it('a combat of yours: the start and the end draw your own cards once; a blocker
     table = Math.max(table, heard.of('TableBoard'));
   }
   expect(snap().overlay.combat ?? null).toBeNull();
-  log.most = most; log.end = last;
+  log.most = most; log.last = last;
+  // The damage moment: while the lane holds nothing on the table is drawn, whatever lands; all of it comes once, at the close.
+  mockDrawn.cards = 0;
+  drawn(() => {});
+  await act(async () => { await new Promise((r) => setTimeout(r, COMBAT_TIMES.blowIn + COMBAT_TIMES.grow.edge + COMBAT_TIMES.blow + 200)); });
+  log.held = mockDrawn.cards;
+  expect(log.held).toBe(0);
+  expect(seen().of('TableBoard')).toBe(0);
+  drawn(() => {});
+  await act(async () => { await new Promise((r) => setTimeout(r, COMBAT_TIMES.hold)); });
+  log.end = mockDrawn.cards;
+  expect(seen().of('TableBoard')).toBe(1);
   // The end: this phone's own cards answer a drag again (drawn once more), plus what the combat changed.
   expect(mockDrags[mine[2]]).toBe(true);
-  // The damage draws the cards it hit (each hears of its own "−N" only, combatLook useHit), never the table: 6 today.
+  // The damage comes to the cards it changed, at the close (they were drawn once for the damage and once for the end).
+  expect(log.end).toBeLessThanOrEqual(8);
   expect(most).toBeLessThanOrEqual(8);
-  // The numbers come and go over the table without the table being drawn for them (FloatingHits).
   expect(table).toBe(1);
-  drawn(() => {});
-  await act(async () => { await new Promise((r) => setTimeout(r, 1900)); });
-  expect(seen().commits).toBeGreaterThan(0);
-  expect(seen().of('TableBoard')).toBe(0);
   // eslint-disable-next-line no-console
   console.log('REDRAWS', JSON.stringify(log));
 });

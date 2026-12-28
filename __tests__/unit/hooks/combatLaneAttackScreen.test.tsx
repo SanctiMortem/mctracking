@@ -192,6 +192,37 @@ it('sent: a drag is answered with what comes next and moves nothing; their block
   expect(screen.queryByTestId(`lane-dies-${mineA}-1`)).toBeNull();
   expect(drag(own()[3])).toBe(true);
   expect(screen.getByTestId('lane-note')).toHaveTextContent(/Blocks are declared\.\s*Next: combat damage\./);
+  // Dealt: the lane holds for the blow. A line per fight and per player hit, then the dead dim with the skull and the life
+  // changes; the table stands still until the lane closes.
+  const life = () => screen.getByTestId('player-1').props.accessibilityLabel as string;
+  const was = life();
+  log.deal = p.send(ME, { kind: 'answer', seat: ME, answer: (p.t.question as { all?: { preset: number[] }[]; preset: number[] }).all?.map((r) => r.preset) ?? [2, 0] } as unknown as RulesAction);
+  expect(screen.getByTestId('combat-lane')).toBeTruthy();
+  expect(life()).toBe(was);
+  expect(screen.queryAllByTestId('blow-line')).toHaveLength(0);
+  const wait = (ms: number) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
+  mockDrawn.cards = 0;
+  await wait(COMBAT_TIMES.blowIn + 40);
+  // (Two fights and one hit on the player.)
+  expect(screen.queryAllByTestId('blow-line')).toHaveLength(3);
+  expect(life()).toBe(was);
+  expect(screen.queryByTestId(`lane-fell-${mineA}`)).toBeNull();
+  await wait(COMBAT_TIMES.blow);
+  expect(screen.getByTestId(`lane-fell-${mineA}`)).toBeTruthy();
+  expect(at(mineA).opacity).toBeCloseTo(0.42);
+  expect(at(mineB).opacity).toBe(1);
+  expect(life()).not.toBe(was);
+  expect(screen.getByTestId('lane-says')).toHaveTextContent(/→ 38.*You lose Beast 0/);
+  log.blow = mockDrawn.cards;
+  expect(log.blow).toBe(0);
+  mockDrawn.cards = 0;
+  await wait(COMBAT_TIMES.hold + 40);
+  log.closed = mockDrawn.cards;
+  expect(screen.queryByTestId('step-track')).toBeNull();
+  await wait(COMBAT_TIMES.close.edge + 80);
+  expect(screen.queryByTestId('combat-lane')).toBeNull();
+  // (Those that changed: tapped, hurt, gone. Once, at the close.)
+  expect(log.closed).toBeLessThanOrEqual(8);
   expect(log.note).toBe(0);
   expect(log.blocks).toBeLessThanOrEqual(4);
   // eslint-disable-next-line no-console

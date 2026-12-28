@@ -144,6 +144,11 @@ it('attacked: the lane shows what comes at you, a block picked stands in front o
     const q = snap().pending;
     if (q) p.send(q.seat, { kind: 'answer', seat: q.seat, answer: q.kind === 'combat' ? [] : 0 } as RulesAction); else p.send(snap().stack.priority!, { kind: 'pass', seat: snap().stack.priority! });
   }
+  // The damage: the lane holds for the blow first (its two attackers at you, no blocks), then lets go.
+  expect(screen.getByTestId('step-track')).toBeTruthy();
+  await act(async () => { await new Promise((r) => setTimeout(r, COMBAT_TIMES.blowIn + COMBAT_TIMES.blow + 40)); });
+  expect(screen.getByTestId('lane-says')).toHaveTextContent(/You 40 → 36.*Nothing dies/);
+  await act(async () => { await new Promise((r) => setTimeout(r, COMBAT_TIMES.hold + 40)); });
   // It closes with its motion: still seen while its edge travels, no question asked in it, then gone.
   expect(screen.getByTestId('lane-hairline')).toBeTruthy();
   expect(screen.queryByTestId('step-track')).toBeNull();
