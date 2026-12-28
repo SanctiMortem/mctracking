@@ -708,6 +708,11 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   // A card in the lane: choosing attackers it comes home; choosing blockers it is the attacker to block (or the blocker to take off); else it is read.
   const onLaneCard = useCallback((key: string) => {
     const p = pickRef.current, iid = keyCard(key);
+    // Dividing damage, a blocker tapped takes one more (the card's own tap: a number's touch area stretched over it would share the finger with it). Held, it opens.
+    if (dmgRef.current.active) {
+      const same = stageNow.current?.cards.get(key)?.iids ?? [iid];
+      for (const { row } of dmgRef.current.rows) { const k = row.parts.findIndex((x) => same.includes(x.id)); if (k >= 0) { dmgRef.current.tap(row.iid!, k); return; } }
+    }
     if (p.active && p.ask?.kind === 'attack') {
       const at = stageRef.current?.placeOf(iid);
       if (at && p.laneTap(iid, at)) return;
