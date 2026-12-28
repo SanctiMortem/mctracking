@@ -156,7 +156,7 @@ const BUILD = [
   ['The board lock', 'On the gold line’s handle, outside combat too. Locked (how every game starts): a drag never moves a card; one finger moves the camera, two zoom; taps work. A tap on the handle opens it for this game: cards can be moved as today; a tap locks again. Dragging the handle still moves the line. In a combat of yours it is closed whatever its state, and a tap says “Held during combat”. The next game starts locked again.'],
   ['The closing', 'The reverse of the opening, 0.28 s; survivors go home tapped, the dead are gone, the strip keeps the sentence.'],
   ['Small phone (375 × 667)', 'Everything at 0.84 of its size; the hand keeps its row. With two rows in the lane the pictures in the places shrink to about 15 points, too small to read: “Whole table” is how you read them then. Drawn below.'],
-  ['iPad', 'The same layout at 1.7 times; drawn below. Phones stay upright.'],
+  ['iPad', 'The same layout at 1.7 times; drawn below. In a combat the gold line stands at about 55% of the height, and nothing in an opponent’s part is drawn under 22 points (the builder found my first iPad drawing let them shrink to 11 with two rows). Phones stay upright.'],
   ['Less motion', 'With the system’s “reduce motion” on: nothing travels; the same states fade in 0.12 s.'],
   ['Limits, said now', 'More than 24 opposing creatures: they fade into the places instead of travelling. A place too full: cards overlap, then the place slides sideways. Four or more opponents: the places slide sideways as one row (not drawn).'],
 ];

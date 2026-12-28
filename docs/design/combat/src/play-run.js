@@ -36,7 +36,7 @@ class Stage {
   rows() { const S = this.S; return S.mode === 'idle' ? 0 : S.mode === 'defend' || S.mode === 'watch' || S.blocked ? 2 : 1; }
   geo() {
     const W = this.W, H = this.H, f = W >= 700 ? 1.7 : 1, v = H < 600 ? 0.84 : 1, rows = this.rows();
-    const L2 = Math.round(H * (W >= 700 ? 0.47 : 0.46)), laneH = [0, 114, 182][rows] * v * f;
+    const L2 = Math.round(H * (W >= 700 ? 0.55 : 0.46)), laneH = [0, 114, 182][rows] * v * f;
     const n = this.opp.length, wide = this.o.wide;
     // While you choose, the places are equal (a target must not move under the finger). Once the attack is declared,
     // each place takes the room its fights need.
@@ -75,7 +75,7 @@ class Stage {
         // As large as fits between the name and the lane: smaller pictures before a second row runs into it.
         const here = list.filter((id) => !inLane(id)), top = g.W >= 700 ? 62 * g.f : 60, room = g.L1 - top - 15;
         let cw = (g.rows === 2 ? 22 : 28) * g.f * g.v, per = 1;
-        for (; cw > 12; cw -= 1) { per = Math.max(1, Math.floor((g.dw[j] - 14 + 5) / (cw + 5))); if (Math.ceil(here.length / per) * (cw * 1.41 + 5) <= room) break; }
+        for (; cw > (g.W >= 700 ? 22 : 12); cw -= 1) { per = Math.max(1, Math.floor((g.dw[j] - 14 + 5) / (cw + 5))); if (Math.ceil(here.length / per) * (cw * 1.41 + 5) <= room) break; }
         here.forEach((id, i) => {
           const r = Math.floor(i / per), nr = Math.min(per, here.length - r * per), c = i - r * per;
           put(id, g.dx[j] + g.dw[j] / 2 - (nr * cw + (nr - 1) * 5) / 2 + c * (cw + 5), top + r * (cw * 1.41 + 5), cw, { z: 1, n: D(id).n });
