@@ -321,7 +321,7 @@ it('while another player is asked something, the line says who is choosing and w
 it('an attack that would kill you says so', () => {
   const { g, rules } = attack('Bear');
   const low = { ...g.t, players: g.t.players.map((p, i) => (i === 0 ? { ...p, life: 1 } : p)) };
-  expect(tableEvent(low, rules)).toMatchObject({ kind: 'attack', tone: 'attack', detail: expect.stringMatching(/· 2 damage · lethal · Ana's attackers step: respond or pass$/) });
+  expect(tableEvent(low, rules)).toMatchObject({ kind: 'attack', tone: 'attack', detail: expect.stringMatching(/^Attackers declared\. Pass to choose your blocks\. · .*· 2 damage · lethal$/) });
 });
 
 it('its words exist in English and Spanish, with the same values', () => {
