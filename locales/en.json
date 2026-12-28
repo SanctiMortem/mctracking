@@ -2173,7 +2173,8 @@
     },
     "mull": {
       "first": "Opening hand · first mulligan is free",
-      "again": "Mulligan {{n}} · you’ll put {{k}} on the bottom",
+      "free": "Mulligan 1 was free · keep: hand of {{h}}",
+      "again": "Mulligan {{n}} · keep: hand of {{h}} ({{k}} to the bottom)",
       "keep": "Keep",
       "pickBottom": "Tap {{n}} cards to put on the bottom ({{k}}/{{n}})",
       "pickOne": "Tap 1 card to put on the bottom ({{k}}/1)",
