@@ -65,7 +65,7 @@ it('several to attack: taps lift, a tap on a place sends them together; one come
   p.tap(id(t, 'Elm'));
   expect([...p.pick().lifted]).toEqual([id(t, 'Oak'), id(t, 'Elm')]);
   expect(p.pick().pairs.size).toBe(0);
-  expect(p.pick().marks.get(id(t, 'Oak'))?.label).toBe('Send it at…');
+  expect(p.pick().marks.get(id(t, 'Oak'))?.label).toBe('→ ?');
   // The same tap again puts it down.
   p.tap(id(t, 'Elm'));
   expect([...p.pick().lifted]).toEqual([id(t, 'Oak')]);
@@ -138,8 +138,11 @@ it('without the lane (a table with no second board) the taps are as before', () 
   expect(p.pick().pairs.size).toBe(1);
 });
 
-it('the band keeps one height for a combat, and one slim row for a single player to attack', () => {
-  expect(laneHeight(600, false)).toBe(150);
-  expect(laneHeight(400, false)).toBe(118);
-  expect(laneHeight(600, true)).toBe(100);
+it('the band: one row while attackers are chosen, two rows for the combat, lower on a short table', () => {
+  expect(laneHeight(600, 'fight')).toBe(150);
+  expect(laneHeight(400, 'fight')).toBe(118);
+  expect(laneHeight(600, 'attack')).toBe(112);
+  // A short table (a small phone with its bars up): a lower band, so the two boards keep some room.
+  expect(laneHeight(330, 'fight')).toBe(108);
+  expect(laneHeight(330, 'attack')).toBe(92);
 });

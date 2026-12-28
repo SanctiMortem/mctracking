@@ -89,7 +89,7 @@ const Fight = memo(function Fight({ state, fight, width, under, ptFor, onCard, o
       <One state={state} card={fight.attacker} width={width} pt={ptFor?.(fight.attacker.iids[0])} onCard={onCard} onRead={onRead} label={name} />
       <View style={[styles.under, { height: under * CARD_RATIO }]}>
         {fight.blockers.length ? fight.blockers.map((b, i) => (
-          <View key={b.key} style={i ? { marginLeft: -under * 0.35 } : undefined}>
+          <View key={b.key} style={i ? { marginLeft: fight.blockers.length > 2 ? -under * 0.35 : 2 } : undefined}>
             <One state={state} card={b} width={under} pt={ptFor?.(b.iids[0])} onCard={onCard} onRead={onRead} label={cardName(state, b.iids[0])} />
           </View>
         )) : fight.blocked ? <Text style={styles.blocked} numberOfLines={1}>{tw('pick.laneBlocked')}</Text>
@@ -107,7 +107,7 @@ export const CombatLane = memo(function CombatLane({ state, height, places, grou
   const arrive = { opacity: seen, transform: [{ translateY: seen.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) }] };
   if (places) {
     // One row: the names, then the cards. Their width follows the band's height.
-    const width = Math.max(30, Math.min(46, Math.floor((height - 46) / CARD_RATIO)));
+    const width = Math.max(30, Math.min(46, Math.floor((height - 48) / CARD_RATIO)));
     return (
       <Animated.View style={[styles.lane, styles.row, arrive]} accessibilityLabel={tw('pick.laneA11y')} testID="combat-lane">
         {places.map((p) => <Place key={p.key} state={state} place={p} lit={lifted ? false : to === p.key && places.length > 1} asks={lifted > 0} width={width} ptFor={ptFor} onPlace={onPlace} onAll={onAll} onCard={onCard} onRead={onRead} />)}
@@ -161,7 +161,7 @@ const createStyles = tableStyles((T) => ({
   through: { fontFamily: T.fontNumber, color: T.text, fontSize: 18 },
   throughNone: { color: T.muted },
   blocked: { fontFamily: T.font, color: T.muted, fontSize: 10 },
-  count: { position: 'absolute' as const, right: -4, top: -5, minWidth: 18, height: 15, borderRadius: 8, paddingHorizontal: 3, backgroundColor: T.accent, alignItems: 'center' as const, justifyContent: 'center' as const },
+  count: { position: 'absolute' as const, right: 1, top: 1, minWidth: 18, height: 15, borderRadius: 8, paddingHorizontal: 3, backgroundColor: T.accent, alignItems: 'center' as const, justifyContent: 'center' as const },
   countText: { fontFamily: T.fontMedium, color: T.onAccent, fontSize: 10 },
   faint: { opacity: 0.4 },
   pressed: { opacity: 0.6 },

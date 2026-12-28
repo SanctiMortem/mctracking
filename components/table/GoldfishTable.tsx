@@ -426,12 +426,13 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const fighting = rules ? combatOf(state) : null;
   laneOn.current = !!rules && split && !across;
   const laneKind = !laneOn.current ? null : pick.active && pick.ask?.kind === 'attack' ? 'attack' as const : fighting?.attackers.some((a) => state.cards[a.iid]) ? 'fight' as const : null;
-  const laneH = laneKind ? laneHeight(packedH, laneKind === 'attack' && pick.ask!.targets.length === 1) : 0;
+  const laneH = laneKind ? laneHeight(packedH, laneKind) : 0;
   const span = (across ? handW : packedH) - laneH;
-  // With the lane open the fight is in it: the other board keeps a third at most, so your own cards get the room
+  // With the lane open the fight is in it: the other board keeps a third at most, so your own cards get the room;
+  // while you choose attackers a little more, since what they could block with still matters
   // (seen in the first real pictures: at half and half your cards were 18 points wide while you chose blockers).
   const autoLine = autoShare(momentOf(state, { watching: watching !== null, picking: pick.active }), span, need);
-  const line = useSplitLine(momentOf(state, { watching: watching !== null, picking: pick.active }), laneKind && watching === null && span > 0 ? Math.min(autoLine, Math.max(MIN_THEIRS / span, 0.32)) : autoLine, turn);
+  const line = useSplitLine(momentOf(state, { watching: watching !== null, picking: pick.active }), laneKind && watching === null && span > 0 ? Math.min(autoLine, Math.max(MIN_THEIRS / span, laneKind === 'attack' ? 0.42 : 0.32)) : autoLine, turn);
   const theirSpan = split ? Math.round(clampLine(line.share * span, span)) : 0;
   // (Side by side, a narrow part is theirs alone: the small boards wait, and the chips still switch between players.)
   const small = glanceW && (!across || theirSpan - railW - glanceW.width >= THEIRS_ALONE) ? glanceW : null;
