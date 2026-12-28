@@ -134,7 +134,8 @@ export const ReportSheet = memo(function ReportSheet({ visible, moment, line, li
         ))}
       </View>
 
-      <TextInput value={note} onChangeText={setNote} placeholder={tw('report.note')} placeholderTextColor={T.muted} style={styles.note} maxLength={600} multiline accessibilityLabel={tw('report.note')} testID="report-note" />
+      {/* One remark that wraps: the keyboard's own key is Done and puts it away. */}
+      <TextInput value={note} onChangeText={setNote} placeholder={tw('report.note')} placeholderTextColor={T.muted} style={styles.note} maxLength={600} multiline submitBehavior="blurAndSubmit" returnKeyType="done" accessibilityLabel={tw('report.note')} testID="report-note" />
 
       <SheetAction primary label={tw('report.save')} hint={tw('report.saveHint')} onPress={save} />
       {reports.length ? (

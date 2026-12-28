@@ -4,7 +4,7 @@
  * a tap on the card in the lane brings it home, "+ All here" sends the rest. And what a tap draws again.
  */
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }), SafeAreaView: ({ children }: { children: unknown }) => children }));
-jest.mock('@expo/vector-icons', () => ({ Feather: () => null }));
+jest.mock('@expo/vector-icons', () => ({ Feather: () => null, Ionicons: () => null }));
 const mockTaps: Record<string, (iid: string) => void> = {};
 const mockDrags: Record<string, boolean> = {};
 jest.mock('@/components/table/DragLayer', () => ({

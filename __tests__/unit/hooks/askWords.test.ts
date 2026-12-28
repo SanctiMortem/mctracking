@@ -34,7 +34,7 @@ it('only notes that ask for something are listed as to do', () => {
 it('says where Next step goes', () => {
   expect(stepAfter('main1')).toBe('beginning_of_combat');
   expect(nextStepSub('main1')).toBe('to combat');
-  expect(nextStepSub('declare_blockers')).toBe('deal damage');
+  expect(nextStepSub('declare_blockers')).toBe('to combat damage');
   expect(stepAfter('end')).toBeNull();
   expect(nextStepSub('end')).toBe('end the turn');
 });
