@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { TableState } from '@/game';
 import type { RulesControls } from '@/hooks/useRulesEngine';
+import type { Answer } from '@/rules/stack/resolve';
 
 import { divideAnswer, oneMore, readDivide, rowProblem, type DivideAsk, type DivideRow } from './damageAsk';
 import { draftKeyOf, setDraftAmounts } from './questionDraft';
@@ -67,11 +68,12 @@ export function useDamageAsk(state: TableState, rules: RulesControls | null, lan
     ask, active, rows, ok: rows.every((r) => !r.problem), sent, tap,
     reset: () => { if (ask) put({ amounts: ask.rows.map((r) => [...r.preset]) }); },
     confirm: () => {
+      // (One row per creature when the engine asks for all at once: its Answer type learns that shape with that change.)
       const a = askRef.current;
       const l = nowRef.current;
       if (!a || !l || l.sent) return;
       put({ sent: true });
-      if (!rulesRef.current?.act({ kind: 'answer', seat: SEAT, answer: divideAnswer(a, l.amounts) })) put({ sent: false });
+      if (!rulesRef.current?.act({ kind: 'answer', seat: SEAT, answer: divideAnswer(a, l.amounts) as Answer })) put({ sent: false });
     },
     openList: () => {
       // The sheet opens with what was tapped here (one creature: its row).
