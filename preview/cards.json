@@ -334,5 +334,17 @@
   ],
   "small": "https://cards.scryfall.io/small/front/3/a/3ad9cb61-4072-449b-9b32-83e2192cb292.jpg?1783909601",
   "normal": "https://cards.scryfall.io/normal/front/3/a/3ad9cb61-4072-449b-9b32-83e2192cb292.jpg?1783909601"
+ },
+ "Wall of Wood": {
+  "typeLine": "Creature — Wall",
+  "manaCost": "{G}",
+  "power": "0",
+  "toughness": "3",
+  "text": "Defender (This creature can't attack.)",
+  "colors": [
+   "G"
+  ],
+  "small": "https://cards.scryfall.io/small/front/1/8/1864e25e-f940-47e5-9439-ab721049c690.jpg?1783942988",
+  "normal": "https://cards.scryfall.io/normal/front/1/8/1864e25e-f940-47e5-9439-ab721049c690.jpg?1783942988"
  }
 }

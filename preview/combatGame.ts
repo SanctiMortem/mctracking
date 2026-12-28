@@ -42,11 +42,12 @@ export class CombatGame {
   catalog: TableCatalog;
   heard = new Set<() => void>();
 
-  constructor(active: SeatId, quiet: false | 'cards' | 'empty' = false, big: boolean | 'wurm' | 'few' | 'ten' | 'eight' | 'crowd' | 'goblins' = false) {
+  constructor(active: SeatId, quiet: false | 'cards' | 'empty' = false, big: boolean | 'wurm' | 'few' | 'ten' | 'eight' | 'crowd' | 'goblins' | 'grown' | 'late' = false) {
     const SPECS = quiet ? SEATS.map((s, i) => ({ ...s, hand: quiet === 'empty' ? [] : QUIET[i] })) : [...SEATS];
     if (big === 'few') SPECS.forEach((x, i) => { const at = x.field.indexOf('Sol Ring'); SPECS[i] = { ...x, field: [...x.field.slice(0, 5), ...x.field.slice(at)] }; });
     if (big === 'ten' || big === 'eight') SPECS[3] = { ...SPECS[3], tokens: [], field: [...(big === 'ten' ? ['Centaur Courser', 'Giant Spider'] : []), ...SPECS[3].field] };
     if (big === 'crowd') SPECS[3] = { ...SPECS[3], field: [...Array(60).fill('Grizzly Bears'), ...SPECS[3].field] };
+    if (big === 'late') SPECS[0] = { ...SPECS[0], field: ['Wall of Wood', ...SPECS[0].field] };
     if (big === 'goblins') SPECS[0] = { ...SPECS[0], tokens: [['Goblin', 12]] };
     if (big === 'wurm') SPECS[1] = { ...SPECS[1], field: [...SPECS[1].field, 'Sandwurm Convergence'] };
     if (big === true) SPECS[0] = { ...SPECS[0], hand: [...SPECS[0].hand, 'Austere Command'] };
@@ -73,6 +74,8 @@ export class CombatGame {
     // Everything has been there since an earlier turn (nothing is summoning sick).
     t = { ...t, phase: 'playing', turn: 5 + active, activeSeat: active, players: t.players.map((p, i) => ({ ...p, kept: true, life: [31, 36, 28, 40][i] })) };
     if (big === 'wurm') { const rat = t.players[0].zones.battlefield.find((i) => t.defs[t.cards[i].defId].name === 'Typhoid Rats')!; t = { ...t, cards: { ...t.cards, [rat]: { ...t.cards[rat], tapped: true } } }; }
+    // (His Dreadmaw 14/14 and his Knight 5/4, by counters.)
+    if (big === 'grown') { const cards = { ...t.cards }; for (const i of t.players[0].zones.battlefield) { const n = { 'Colossal Dreadmaw': 8, 'Youthful Knight': 3 }[t.defs[t.cards[i].defId].name]; if (n) cards[i] = { ...cards[i], counters: { '+1/+1': n } }; } t = { ...t, cards }; }
     // (Told apart by their counters, or they would lie in one pile.)
     if (big === 'crowd') { const cards = { ...t.cards }; t.players[3].zones.battlefield.filter((i) => t.defs[t.cards[i].defId].name === 'Grizzly Bears').forEach((i, n) => { cards[i] = { ...cards[i], counters: { charge: n + 1 } }; }); t = { ...t, cards }; }
     this.engine = new TableEngine({ initial: t, log: [], seats: made.seats }, rng, plug);
@@ -190,6 +193,24 @@ export const MOMENTS: Record<string, () => CombatGame> = {
     const g = new CombatGame(0);
     g.act(0, { kind: 'advance', seat: 0, until: 'declare_blockers', attackers: [{ iid: g.field(0, 'Centaur Courser')[0], defender: 1 }, { iid: g.field(0, 'Serra Angel')[0], defender: 2 }] } as RulesAction);
     return g.until(() => g.t.step === 'declare_blockers' && g.snap.stack.priority === 0 && !g.snap.pending);
+  },
+  /** His Craw Wurm came this turn, his Wall of Wood is a defender: neither can attack. */
+  late: () => {
+    const g = new CombatGame(0, false, 'late'), wurm = g.t.players[0].zones.hand.find((i) => g.t.defs[g.t.cards[i].defId].name === 'Craw Wurm')!;
+    g.act(0, { kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: [wurm], to: 'battlefield' }] } as unknown as RulesAction);
+    g.act(0, { kind: 'advance', seat: 0, until: 'declare_attackers' }); return g.until(() => g.asked(0));
+  },
+  /** His 14/14 Dreadmaw at Ana, blocked by three. */
+  t3: () => { const g = new CombatGame(0, false, 'grown'); g.act(0, { kind: 'advance', seat: 0, until: 'declare_blockers', attackers: [{ iid: g.field(0, 'Colossal Dreadmaw')[0], defender: 1 }] } as RulesAction); g.until(() => g.t.turn === 5 && g.asked(1) && g.question?.kind === 'choose_objects'); return g.anaBlocksBy([['Hill Giant', 'Colossal Dreadmaw'], ['Craw Wurm', 'Colossal Dreadmaw'], ['Goblin', 'Colossal Dreadmaw']]); },
+  /** His 5/4 first striker at Ana, blocked by two, and his Courser, blocked by one. */
+  fs: () => { const g = new CombatGame(0, false, 'grown'), at = (n: string) => ({ iid: g.field(0, n)[0], defender: 1 }); g.act(0, { kind: 'advance', seat: 0, until: 'declare_blockers', attackers: [at('Youthful Knight'), at('Centaur Courser')] } as RulesAction); g.until(() => g.t.turn === 5 && g.asked(1) && g.question?.kind === 'choose_objects'); return g.anaBlocksBy([['Hill Giant', 'Youthful Knight'], ['Boggart Brute', 'Youthful Knight'], ['Goblin', 'Centaur Courser']]); },
+  /** Thirteen of his attack, eleven fights; Ana blocks two of the weakest, which die: his to pass, damage next. */
+  nine: () => {
+    const g = new CombatGame(0), at = (n: string, defender: number, k = 0) => ({ iid: g.field(0, n)[k], defender });
+    g.act(0, { kind: 'advance', seat: 0, until: 'declare_blockers', attackers: [at('Colossal Dreadmaw', 1), at('Savannah Lions', 1), at('Soldier', 1), at('Soldier', 1, 1), at('Serra Angel', 2), at('Centaur Courser', 2), at('Boggart Brute', 2), at('Grizzly Bears', 2), at('Giant Spider', 3), at('Youthful Knight', 3), at('Typhoid Rats', 3)] } as RulesAction);
+    g.until(() => g.t.turn === 5 && g.asked(1) && g.question?.kind === 'choose_objects');
+    g.anaBlocksBy([['Hill Giant', 'Savannah Lions'], ['Goblin', 'Soldier']]);
+    return g.until(() => !g.snap.pending && g.snap.stack.priority === 0);
   },
   /** Three attackers, one blocked, nobody of his dies; blocks in, his to pass: opened as a phone that joins midway. */
   mid: () => {

@@ -45,6 +45,10 @@ export function CombatPreviewTemp() {
   const { game: wrapped, rules } = useRulesEngine(board, game.catalog);
   const insets = useMemo(() => { const [top, bottom] = (params.get('insets') ?? '44,34').split(',').map(Number); return { top, bottom, left: 0, right: 0 }; }, [params]);
   (window as unknown as { __tp: unknown }).__tp = { game, act: table.act, rules, view, rectOf, tapDirect, elementOf: (iid: string) => cardFibers(iid).map(hostOf).find(Boolean) ?? null, find: (seat: number, name: string) => game.field(seat, name), where: () => game.where, asked: (seat: number) => game.asked(seat), after: () => goOnTo(game, 'main2') };
+  // (The screen left and opened again: the same game, the table drawn afresh.)
+  const [shown, setShown] = useState(true);
+  (window as unknown as { __show: unknown }).__show = setShown;
+  if (!shown) return null;
   return (
     <SafeAreaInsetsContext.Provider value={insets}>
       <TableBoard game={wrapped} rules={rules} deck={DECK} onExit={nothing} searchTokens={none} seats={{ mySeat: 0, connected: [0, 1, 2, 3] }} />
