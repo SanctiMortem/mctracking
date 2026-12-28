@@ -83,8 +83,10 @@ for (const spec of sizes) {
   const [size, ...wanted] = spec.split('+'), [dims, lang = 'en'] = size.split('@'), [width, height] = dims.split('x').map(Number);
   // `@es`: in Spanish; that and --short stop at the picks (a, a2, a3, b, b2).
   const short = lang !== 'en' || args.includes('--short');
-  const insets = width >= 700 ? '24,20' : height < 700 ? '20,0' : '44,34';
-  await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: false });
+  // (The large card: at the pixels the device itself has, 3 on a phone, 2 on an iPad and an SE.)
+  const dpr = only.includes('big') && width < 820 && height !== 667 ? 3 : 2;
+  const insets = height < 500 ? '0,21' : width >= 700 ? '24,20' : height < 700 ? '20,0' : '44,34';
+  await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: dpr, mobile: false });
   const shot = async (name) => { if (wanted.length && !wanted.includes(name.split('-')[0])) return; fs.writeFileSync(path.join(out, `${size}-${name}.json`), await ev(MEASURE)); const f = path.join(out, `${size}-${name}.png`); fs.writeFileSync(f, Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).data, 'base64')); taken.push(f); say('wrote', path.relative(root, f), '|', await ev('__tp.where()'), '| lane:', await ev('(document.querySelector(\'[data-testid="combat-lane"]\')?.innerText ?? "none").replace(/\\n+/g, " / ")'), '| padlock:', await ev('!!document.querySelector(\'[data-testid="split-locked"]\')')); };
   const click = async (x, y) => { for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) { await send('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' ? 'none' : 'left', buttons: type === 'mousePressed' ? 1 : 0, clickCount: type === 'mouseMoved' ? 0 : 1 }); await sleep(60); } };
   const picks = () => ev('JSON.stringify(document.querySelector(\'[data-testid="pick-buttons"]\')?.innerText ?? "") + document.querySelectorAll(\'[data-testid^="attack-frame"]\').length + document.body.innerText.length');
@@ -289,6 +291,51 @@ for (const spec of sizes) {
       fs.writeFileSync(seq(`sheet-${p + 1}.png`), Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
     }
     await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: false });
+  }
+  // (`--only big`: the card read large from the panel's picture, from the stack, and a face-down one of Ana's.)
+  if (only.includes('big')) {
+    const png = async (name, clip) => { const f = path.join(out, `${size}-${name}.png`); fs.writeFileSync(f, Buffer.from((await send('Page.captureScreenshot', { format: 'png', ...(clip ? { clip } : {}) })).data, 'base64')); taken.push(f); };
+    // What the large view is on screen: the sheet, the card, its picture's own pixels, words cut or outside, what scrolls.
+    const look = () => ev(`(()=>{const sc=[...document.querySelectorAll('[data-testid="sheet-scroll"]')].at(-1);if(!sc)return null;const sheet=sc.parentElement,r=(e)=>{const b=e.getBoundingClientRect();return{x:+b.x.toFixed(1),y:+b.y.toFixed(1),w:+b.width.toFixed(1),h:+b.height.toFixed(1)}};
+      const s=r(sheet),imgs=[...sc.querySelectorAll('img')].map((i)=>({...r(i),natural:i.naturalWidth+'x'+i.naturalHeight,done:i.complete&&i.naturalWidth>0,kind:(i.src.match(/\\/(small|normal|large)\\//)??[,'other'])[1]}));
+      const words=[...sheet.querySelectorAll('[dir="auto"]')].filter((e)=>e.innerText&&!e.querySelector('[dir="auto"]')).map((e)=>({t:e.innerText.replace(/\\s+/g,' ').slice(0,130),...r(e),cut:e.scrollHeight>e.clientHeight+1||e.scrollWidth>e.clientWidth+1}));
+      const x=[...sheet.querySelectorAll('[role="button"],button')].find((e)=>e.innerText.trim()==='✕');const v=r(sc);
+      return{sheet:s,above:s.y,x:x?r(x):null,imgs,words,cut:words.filter((w)=>w.cut).map((w)=>w.t),outside:words.filter((w)=>w.x<s.x-1||w.x+w.w>s.x+s.w+1).map((w)=>w.t),view:v,content:sc.scrollHeight,firstWordsUnderCard:words.filter((w)=>w.y>=v.y&&w.y+w.h<=v.y+v.h+1).map((w)=>w.t),card:r(sc.querySelector('img')?.parentElement??sc.firstElementChild.firstElementChild.firstElementChild),text:sheet.innerText.replace(/\\s+/g,' ')}})()`);
+    const report = (what, o) => { if (!o) return say(`  ${what}: NOT OPEN`); say(`  ${what}: sheet ${o.sheet.w}x${o.sheet.h} at ${o.sheet.x},${o.sheet.y} | card ${o.card.w}x${o.card.h} at ${o.card.x},${o.card.y} | pictures ${JSON.stringify(o.imgs)} | needs ${Math.round(o.card.w * dpr)} px across | close ${JSON.stringify(o.x)} | scroll: shows ${o.view.h} of ${o.content} | cut ${JSON.stringify(o.cut)} | outside ${JSON.stringify(o.outside)} | words on screen ${JSON.stringify(o.firstWordsUnderCard)} | all: ${o.text.slice(0, 700)}`); };
+    const ends = async (what, again) => {
+      const o = await look(); if (!o) return;
+      if (o.content > o.view.h + 2) { await ev(`(()=>{const s=[...document.querySelectorAll('[data-testid="sheet-scroll"]')].at(-1);s.scrollTop=1e5})()`); await sleep(500); await png(`${what}-scrolled-down`); }
+      if (o.x) { await click(o.x.x + o.x.w / 2, o.x.y + o.x.h / 2); await sleep(900); say(`  ${what}: the close pressed, now`, (await look()) ? 'STILL OPEN' : 'closed', '| card panel:', await ev(`!!document.querySelector('[data-testid="focus-panel"]')`)); } else say('  no close found');
+      await again(); await sleep(900); const p = await look(); if (!p) return say(`  ${what}: did not open again`);
+      const at = [width / 2, p.above / 2]; say(`  ${what}: a tap above the sheet at ${at.map(Math.round)}, the strip is ${p.above} high,`); await click(...at); await sleep(900);
+      say(`    now`, (await look()) ? 'STILL OPEN' : 'closed', '| card panel:', await ev(`!!document.querySelector('[data-testid="focus-panel"]')`));
+    };
+    const picture = async () => { const b = await ev(`(()=>{const b=document.querySelector('[data-testid="focus-picture"]')?.getBoundingClientRect();return b?{x:b.x+b.width/2,y:b.y+b.height/2,w:b.width}:null})()`); if (!b) return say('  no picture to tap'); say(`  tap the picture (${b.w} wide)`); await click(b.x, b.y); };
+    const parts = size === '375x812' ? ['land', 'stack', 'down'] : size === '375x667' ? ['land', 'stack'] : ['land'];
+    if (parts.includes('land')) {
+      await open('g');
+      const r = await ev(`__tp.rectOf(__tp.find(0,'Plains').at(-1))`);
+      say('long press on Plains', JSON.stringify(r)); const m = (type, buttons) => send('Input.dispatchMouseEvent', { type, x: r.x, y: r.y, button: type === 'mouseMoved' ? 'none' : 'left', buttons, clickCount: type === 'mouseMoved' ? 0 : 1 });
+      await m('mouseMoved', 0); await m('mousePressed', 1); await sleep(800); await m('mouseReleased', 0); await sleep(1500);
+      say('  the panel:', await ev(`(document.querySelector('[data-testid="focus-panel"]')?.innerText??'not open').replace(/\\s+/g,' ').slice(0,200)`)); await png('land1-panel');
+      await picture(); await sleep(200); report('land after 0.2 s', await look()); await sleep(3500); report('land', await look()); await png('land2-large');
+      const o = await look(); if (o?.card) await png('land3-the-card-close-up', { x: o.card.x, y: o.card.y + o.card.h * 0.5, width: o.card.w, height: o.card.h * 0.5, scale: 1 });
+      await ends('land4', picture);
+    }
+    if (parts.includes('stack')) {
+      await open('g'); await ev('void __tp.game.castBig()'); await sleep(2500); await png('stack0-on-the-stack');
+      const item = async () => { await press('[data-testid="event-stack-item"]'); };
+      await item(); await sleep(3500); report('stack', await look()); await png('stack1-large');
+      const o = await look(); if (o?.card) await png('stack2-the-words-close-up', { x: o.card.x, y: o.card.y + o.card.h * 0.55, width: o.card.w, height: o.card.h * 0.45, scale: 1 });
+      await ends('stack3', item);
+    }
+    if (parts.includes('down')) {
+      await open('g'); const iid = await ev(`__tp.find(1,'Vampire Nighthawk')[0]`), r = await ev(`__tp.rectOf('${iid}')`); say("tap Ana's face-down card", JSON.stringify(r)); await click(r.x, r.y); await sleep(1500); await png('down1-panel');
+      say('  what this phone was sent of it:', await ev(`JSON.stringify([__tp.view.cards['${iid}'].defId,__tp.view.defs[__tp.view.cards['${iid}'].defId]?.name??null])`));
+      await picture(); await sleep(2500); const o = await look(); report('face down', o); await png('down2-large');
+      say('  names it in the large view:', /nighthawk|vampire|lifelink|deathtouch/i.test(o?.text ?? '') ? 'YES' : 'no', '| card pictures in it:', o?.imgs.length);
+      await ends('down3', picture);
+    }
   }
   // (`--only skull`: the mark for "it dies" while dividing; and the stop after Ana's attackers are declared.)
   if (only.includes('skull')) {

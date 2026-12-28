@@ -310,5 +310,17 @@
   ],
   "small": "https://cards.scryfall.io/small/front/b/d/bd79264f-0734-48b7-8333-4035e518d46c.jpg?1783934931",
   "normal": "https://cards.scryfall.io/normal/front/b/d/bd79264f-0734-48b7-8333-4035e518d46c.jpg?1783934931"
+ },
+ "Austere Command": {
+  "typeLine": "Sorcery",
+  "manaCost": "{4}{W}{W}",
+  "power": null,
+  "toughness": null,
+  "text": "Choose two —\n• Destroy all artifacts.\n• Destroy all enchantments.\n• Destroy all creatures with mana value 3 or less.\n• Destroy all creatures with mana value 4 or greater.",
+  "colors": [
+   "W"
+  ],
+  "small": "https://cards.scryfall.io/small/front/a/3/a31ffc9e-d21b-4a8f-ac67-695e38e09e3b.jpg?1783913035",
+  "normal": "https://cards.scryfall.io/normal/front/a/3/a31ffc9e-d21b-4a8f-ac67-695e38e09e3b.jpg?1783913035"
  }
 }

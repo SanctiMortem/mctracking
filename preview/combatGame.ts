@@ -42,8 +42,9 @@ export class CombatGame {
   catalog: TableCatalog;
   heard = new Set<() => void>();
 
-  constructor(active: SeatId, quiet: false | 'cards' | 'empty' = false) {
-    const SPECS = quiet ? SEATS.map((s, i) => ({ ...s, hand: quiet === 'empty' ? [] : QUIET[i] })) : SEATS;
+  constructor(active: SeatId, quiet: false | 'cards' | 'empty' = false, big = false) {
+    const SPECS = quiet ? SEATS.map((s, i) => ({ ...s, hand: quiet === 'empty' ? [] : QUIET[i] })) : [...SEATS];
+    if (big) SPECS[0] = { ...SPECS[0], hand: [...SPECS[0].hand, 'Austere Command'] };
     const decks: TableDeck[] = SPECS.map((s, i) => {
       const count = new Map<string, number>();
       for (const n of [...s.field, ...s.hand, ...Array(20).fill('Forest')]) count.set(n, (count.get(n) ?? 0) + 1);
@@ -63,6 +64,7 @@ export class CombatGame {
       t = apply(t, { type: 'move', seat, iids: s.field.map(take), to: 'battlefield' });
       for (const [n, count] of s.tokens) t = apply(t, { type: 'token_create', seat, def: defOf(n), count });
     });
+    if (big) t = apply(t, { type: 'flip', seat: 1, iid: t.players[1].zones.battlefield.find((i) => t.defs[t.cards[i].defId].name === 'Vampire Nighthawk')!, faceDown: true });
     // Everything has been there since an earlier turn (nothing is summoning sick).
     t = { ...t, phase: 'playing', turn: 5 + active, activeSeat: active, players: t.players.map((p, i) => ({ ...p, kept: true, life: [31, 36, 28, 40][i] })) };
     this.engine = new TableEngine({ initial: t, log: [], seats: made.seats }, rng, plug);
@@ -108,6 +110,12 @@ export class CombatGame {
         this.act(1, { kind: 'answer', seat: 1, answer: (q.options ?? []).findIndex((o) => o.startsWith(name(to))) } as RulesAction);
       } else throw new Error(`Ana is asked something else: ${q.kind} ${q.text}`);
     }
+    return this;
+  }
+  /** Austere Command is cast with its two longest modes, all six lands paying (script): it waits on the stack. */
+  castBig() {
+    const iid = this.t.players[0].zones.hand.find((i) => this.t.defs[this.t.cards[i].defId].name === 'Austere Command')!;
+    this.act(0, { kind: 'cast', seat: 0, iid, modes: [2, 3], pay: { sources: [...this.field(0, 'Plains'), ...this.field(0, 'Forest')].map((l) => ({ iid: l, index: 0 })) } } as RulesAction);
     return this;
   }
   /** By name, for the script: [blocker, attacker]. */
@@ -160,4 +168,6 @@ export const MOMENTS: Record<string, () => CombatGame> = {
   r: () => { const g = new CombatGame(1).anaAttacks(); for (let i = 0; i < 12 && !(g.t.step === 'declare_attackers' && g.snap.stack.priority === 0); i++) { const p = g.snap.stack.priority; if (g.snap.pending || p === null || p === 0) break; g.act(p, { kind: 'pass', seat: p }); } return g; },
   // (Gabo's own main phase, nobody attacking: a drag moves a card.)
   m: () => new CombatGame(0),
+  /** For the large card view: his own main phase, Austere Command in hand, Ana's Vampire Nighthawk face down. */
+  g: () => new CombatGame(0, false, true),
 };
