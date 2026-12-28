@@ -1,0 +1,61 @@
+/**
+ * Dividing combat damage on the lane (useDamageAsk): the line above the buttons that says whose damage and what a tap
+ * does, and the two buttons in the bar. The numbers themselves are in the lane, under the attacker.
+ */
+import { memo } from 'react';
+import { Pressable, Text, View } from 'react-native';
+
+import { useThemedStyles } from '@/hooks/useThemedStyles';
+
+import { TurnButton } from './RulesPanel';
+import { tableStyles } from './Sheet';
+import type { DamageAsk } from './useDamageAsk';
+import { tw } from './words';
+
+export const DamageAskBar = memo(function DamageAskBar({ dmg }: { dmg: DamageAsk }) {
+  const styles = useThemedStyles(createStyles);
+  if (!dmg.active) return null;
+  const lethal = dmg.rows.some((r) => r.problem === 'lethal');
+  const refused = dmg.rows.find((r) => r.row.problem)?.row.problem;
+  return (
+    <View style={styles.bar} testID="damage-ask" accessibilityLiveRegion="polite">
+      <View style={styles.row}>
+        <View style={styles.words}>
+          <Text style={styles.title} numberOfLines={1}>{dmg.rows.map((r) => tw('pick.divideTitle', { name: r.row.name, n: r.row.total })).join(' · ')}</Text>
+          <Text style={styles.hint} numberOfLines={2}>{tw('pick.divideHint')}</Text>
+        </View>
+        <Pressable onPress={dmg.openList} accessibilityRole="button" accessibilityLabel={tw('pick.listA11y')} testID="damage-list" style={({ pressed }) => [styles.list, pressed && styles.pressed]}>
+          <Text style={styles.listText}>{tw('pick.list')}</Text>
+        </Pressable>
+      </View>
+      {lethal ? <Text style={styles.need} numberOfLines={2} accessibilityRole="alert" testID="damage-lethal">{tw('pick.divideLethal')}</Text> : null}
+      {refused && !lethal ? <Text style={styles.problem} numberOfLines={3} accessibilityRole="alert">{refused}</Text> : null}
+    </View>
+  );
+});
+
+/** In the bar while dividing: start over, and deal it. */
+export function DamageAskButtons({ dmg, compact, stacked }: { dmg: DamageAsk; compact?: boolean; stacked?: boolean }) {
+  const styles = useThemedStyles(createStyles);
+  return (
+    <View style={[styles.buttons, stacked && styles.buttonsStacked]} testID="damage-buttons">
+      <TurnButton compact={compact} label={tw('pick.divideReset')} onPress={dmg.reset} disabled={dmg.sent} />
+      <TurnButton big compact={compact} primary={dmg.ok} label={tw('pick.divideDeal')} onPress={dmg.confirm} disabled={!dmg.ok || dmg.sent} />
+    </View>
+  );
+}
+
+const createStyles = tableStyles((T) => ({
+  bar: { paddingHorizontal: 10, paddingVertical: 8, gap: 6, backgroundColor: T.panel, borderTopWidth: 1, borderTopColor: T.accent },
+  row: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
+  words: { flex: 1, minWidth: 0 },
+  title: { fontFamily: T.fontMedium, color: T.accent, fontSize: 14 },
+  hint: { fontFamily: T.font, color: T.text, fontSize: 12 },
+  need: { fontFamily: T.fontMedium, color: T.accent, fontSize: 12 },
+  problem: { fontFamily: T.fontMedium, color: T.danger, fontSize: 12 },
+  list: { minWidth: 44, minHeight: 44, paddingHorizontal: 12, alignItems: 'center' as const, justifyContent: 'center' as const, borderRadius: 8, borderWidth: 1, borderColor: T.line },
+  listText: { fontFamily: T.fontMedium, color: T.text, fontSize: 13 },
+  buttons: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, flexShrink: 1 },
+  buttonsStacked: { flexDirection: 'column' as const, alignItems: 'stretch' as const },
+  pressed: { opacity: 0.6 },
+}));
