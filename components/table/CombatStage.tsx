@@ -225,7 +225,12 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
     }
     if (!p.whole) for (const q of layout.more) {
       const n = q.ids.reduce((k, id) => k + (m.cards.get(id)?.iids.length ?? 0), 0);
-      things.push(label(`more:${q.seat}`, q.x, q.y - 7, <Text style={styles.small} numberOfLines={1} maxFontSizeMultiplier={1} accessibilityLabel={tw('stage.moreA11y', { n })} testID={`lane-more-${q.seat}`}>+{n}</Text>, { w: 30 }));
+      things.push(label(`more:${q.seat}`, q.x, q.y - 7, (
+        // (There only while "Whole table" is off, so the same toggle turns it on.)
+        <Pressable onPress={p.onWhole} hitSlop={{ top: 12, bottom: 8, left: 2, right: 8 }} accessibilityRole="button" accessibilityLabel={tw('stage.moreA11y', { n })} testID={`lane-more-${q.seat}`}>
+          <Text style={styles.small} numberOfLines={1} maxFontSizeMultiplier={1}>+{n}</Text>
+        </Pressable>
+      ), { w: 30, touch: true }));
     }
     for (const t of m.totals) {
       const spot = layout.totals.get(t.key) ?? (t.part === null ? layout.asides.get(t.key) ?? (m.kind === 'defend' && !m.input.others?.some((o) => o.key === t.key) ? layout.totals.get('you') : undefined) : undefined);

@@ -4038,7 +4038,7 @@
       "dragTo": "Drag a creature to a player",
       "wouldBe": "You would be at {{life}}",
       "drawLine": "draw a line to block",
-      "moreA11y": "{{n}} more creatures; \"Whole table\" shows them",
+      "moreA11y": "{{n}} more. Show the whole table",
       "dragYours": "Drag your attackers",
       "xAttacks": "{{who}} attacks {{name}}",
       "notInIt": "You are not in this combat",

@@ -137,7 +137,7 @@ it('a refusal longer than a word is there whole, inside the screen', () => {
   expect(screen.getByTestId('lane-refused').props.numberOfLines).toBeGreaterThan(1);
 });
 
-it('ten pictures in a part with room for six: "+N" counts the creatures behind it, which no finger finds; "Whole table" takes it away', () => {
+it('ten pictures in a part with room for six: "+N" counts the creatures behind it, which no finger finds; a tap on it is "Whole table", which takes it away', () => {
   const deck = { deckId: 'd', name: 'D', commanders: [], library: [{ def: def('Bear'), quantity: 12 }] };
   let t: TableState = createTable([0, 1, 2].map((i) => ({ name: ['You', 'Ana', 'Beto'][i], deck })) as never);
   const many = t.players[2].zones.library.slice(0, 11), mine = t.players[0].zones.library.slice(0, 6), foes = t.players[1].zones.library.slice(0, 6);
@@ -148,7 +148,8 @@ it('ten pictures in a part with room for six: "+N" counts the creatures behind i
   const m: StageModel = { ...model([], null), input: { kind: 'attack', two: true, sent: true, parts: [
     { seat: 1, pictures: [], groups: [{ key: 'p1', fights: mine.map((key, i) => ({ key, blockers: [foes[i]] })) }] }, { seat: 2, pictures, groups: [] }] },
   cards: new Map([...mine.map((k) => info(k, 'attacker', true)), ...foes.map((k) => info(k, 'blocker')), ...pictures.map((k) => info(k, 'picture'))]) };
-  const at = (whole: boolean) => <CombatStage state={t} model={m} width={320} height={608} line={294} homeOf={() => null} onCard={() => {}} whole={whole} />;
+  const at = (whole: boolean) => <CombatStage state={t} model={m} width={320} height={608} line={294} homeOf={() => null} onCard={() => {}} whole={whole} onWhole={onWhole} />;
+  const onWhole = jest.fn();
   const { rerender } = render(at(false));
   const lit = () => pictures.filter((k) => (StyleSheet.flatten(screen.getByTestId(`stage-card-${k}`, { includeHiddenElements: true }).props.style) as { opacity: number }).opacity === 1);
   const seen = lit().length;
@@ -156,6 +157,9 @@ it('ten pictures in a part with room for six: "+N" counts the creatures behind i
   expect(seen).toBeLessThan(10);
   expect(screen.getByTestId('lane-more-2')).toHaveTextContent(`+${11 - seen}`);
   expect(screen.queryByTestId(`lane-card-${pictures[9]}`)).toBeNull();
+  // The number is where the eye is: a tap on it is a tap on "Whole table".
+  fireEvent.press(screen.getByTestId('lane-more-2'));
+  expect(onWhole).toHaveBeenCalledTimes(1);
   rerender(at(true));
   expect(screen.queryByTestId('lane-more-2')).toBeNull();
 });

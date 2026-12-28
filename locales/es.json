@@ -4038,7 +4038,7 @@
       "dragTo": "Arrastra una criatura hacia un jugador",
       "wouldBe": "Quedarías en {{life}}",
       "drawLine": "traza una línea para bloquear",
-      "moreA11y": "{{n}} criaturas más; \"Mesa completa\" las muestra",
+      "moreA11y": "{{n}} más. Mostrar la mesa completa",
       "dragYours": "Arrastra tus atacantes",
       "xAttacks": "{{who}} ataca a {{name}}",
       "notInIt": "No estás en este combate",
