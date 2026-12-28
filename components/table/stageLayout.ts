@@ -62,13 +62,15 @@ export interface StageLayout {
 
 /**
  * The least the line needs above it: the lane, the names and one row of pictures; and once blocks stand in the lane, its
- * two rows and the names (the pictures shrink then). One answer for the whole combat: your half never moves in it.
+ * two rows and the names (on a phone the pictures shrink then; a tablet has room for a row of them, at the board's size). One answer for the whole combat: your half never moves in it.
  */
 export const leastLine = (width: number, height: number): number => {
   const { f, v } = scales(width, height);
   const top = width >= WIDE ? 62 * f : 60;
-  return Math.ceil(Math.max(LANE_ROWS[0] * f * v + top + 15 + 28 * f * v * CARD_TALL, LANE_ROWS[1] * f * v + top));
+  return Math.ceil(Math.max(LANE_ROWS[0] * f * v + top + 15 + 28 * f * v * CARD_TALL, LANE_ROWS[1] * f * v + top + (width >= WIDE ? 20 + 22 * f * v * CARD_TALL : 0)));
 };
+/** On a tablet no picture is smaller than this. */
+const LEAST_PICTURE_WIDE = 22;
 /** Where the lane's upper edge is, its near one at `line`. */
 export const laneFar = (width: number, height: number, line: number, two: boolean): number => {
   const { f, v } = scales(width, height);
@@ -100,14 +102,21 @@ export function stageLayout(o: StageInput): StageLayout {
   // Their creatures, as large as fits between the name and the lane: smaller pictures before a row runs into it.
   const top = wide ? 62 * f : 60, room = far - top - 15;
   o.parts.forEach((p, j) => {
-    let cw = (o.two ? 22 : 28) * f * v, per = 1;
-    for (; cw > 12; cw -= 1) {
+    let cw = (o.two ? 22 : 28) * f * v, per = 1, fits = false;
+    for (; cw > (wide ? LEAST_PICTURE_WIDE : 12); cw -= 1) {
       per = Math.max(1, Math.floor((dw[j] - 14 + 5) / (cw + 5)));
-      if (Math.ceil(p.pictures.length / per) * (cw * CARD_TALL + 5) <= room) break;
+      if (Math.ceil(p.pictures.length / per) * (cw * CARD_TALL + 5) <= room) { fits = true; break; }
+    }
+    // Too many for a tablet even so: they keep the least size and overlap.
+    let step = cw + 5;
+    if (!fits && wide) {
+      cw = LEAST_PICTURE_WIDE;
+      per = Math.ceil(p.pictures.length / Math.max(1, Math.floor(room / (cw * CARD_TALL + 5))));
+      step = per > 1 ? Math.min(cw + 5, (dw[j] - 14 - cw) / (per - 1)) : cw + 5;
     }
     p.pictures.forEach((id, i) => {
       const r = Math.floor(i / per), nr = Math.min(per, p.pictures.length - r * per), c = i - r * per;
-      spots.set(id, { x: dx[j] + dw[j] / 2 - (nr * cw + (nr - 1) * 5) / 2 + c * (cw + 5), y: top + r * (cw * CARD_TALL + 5), w: cw, z: 1 });
+      spots.set(id, { x: dx[j] + dw[j] / 2 - (cw + (nr - 1) * step) / 2 + c * step, y: top + r * (cw * CARD_TALL + 5), w: cw, z: 1 });
     });
   });
 
