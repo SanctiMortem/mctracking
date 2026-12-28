@@ -16,7 +16,6 @@ import { fireEvent, render, screen, within } from '@testing-library/react-native
 import i18n from 'i18next';
 
 import { optionWords } from '@/components/table/askData';
-import { alsoLabel, mainEngineAction, otherCasts } from '@/components/table/focusActions';
 import { HandCardButtons, NoteBanner } from '@/components/table/GoldfishTable';
 import { draftKeyOf } from '@/components/table/questionDraft';
 import { costLine, QuestionBody, QuestionPrompt } from '@/components/table/RulesPanel';
@@ -163,33 +162,6 @@ it("the lifted card's grey button says why when tapped; a working one works", as
   v.rerender(<HandCardButtons main={{ label: 'Cast', onPress }} onMore={() => {}} onWhy={onWhy} />);
   fireEvent.press(screen.getByText('Cast'));
   expect(onPress).toHaveBeenCalledTimes(1);
-});
-
-it('the other ways to cast stand beside Cast, not behind More (Cyclonic Rift: Cast and Overload)', () => {
-  const cast = jest.fn(), overload = jest.fn(), onWhy = jest.fn();
-  const rows = [
-    { label: 'Cast', hint: '{1}{U}', onPress: cast },
-    { label: 'Cast · Overload {6}{U}', hint: 'no targets: each one', onPress: overload },
-    { label: 'Activate', hint: 'Equip {2}', onPress: () => {} },
-    { label: 'Cast · Dash {2}{R}', disabled: 'only at sorcery speed', onPress: () => {} },
-    { label: 'Cast face down · {3}', onPress: () => {} },
-  ];
-  const main = mainEngineAction(rows);
-  const also = otherCasts(rows, main);
-  // Only casts, in the order they came, two at most; never the main one again, never another kind of action.
-  expect(also.map((a) => a.label)).toEqual(['Cast · Overload {6}{U}', 'Cast · Dash {2}{R}']);
-  expect(alsoLabel(also[0])).toBe('Overload {6}{U}');
-  expect(otherCasts([rows[0]], main)).toEqual([]);
-  render(<HandCardButtons main={main} also={also} onMore={() => {}} onWhy={onWhy} />);
-  expect(screen.getAllByTestId('hand-card-also')).toHaveLength(2);
-  fireEvent.press(screen.getAllByTestId('hand-card-also')[0]);
-  expect(overload).toHaveBeenCalledTimes(1);
-  expect(cast).not.toHaveBeenCalled();
-  // One that can't be done now is there, grey, and says why.
-  fireEvent.press(screen.getAllByTestId('hand-card-also')[1]);
-  expect(onWhy).toHaveBeenCalledTimes(1);
-  fireEvent.press(screen.getByText('Cast'));
-  expect(cast).toHaveBeenCalledTimes(1);
 });
 
 it('notes to do by hand: one at a time, each with its card', async () => {

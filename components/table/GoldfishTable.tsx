@@ -90,7 +90,7 @@ import { Outside, useOutside, useOutsideTaps } from './outside';
 import { useTouchNet } from './useTouchNet';
 import { SHEET_SETTLE_MS } from '@/hooks/useRulesEngine';
 import { type BoardShowMode, getAwayRecap, getBoardShow, nextBoardShow, setAwayRecap, setBoardShow } from '@/services/labs/boardShow';
-import { alsoLabel, extraEngineActions, FOCUS_EXTRA, fromElsewhereFirst, mainEngineAction, otherCasts } from './focusActions';
+import { extraEngineActions, FOCUS_EXTRA, fromElsewhereFirst, mainEngineAction } from './focusActions';
 import { AbilityPicker, CardPeek, ManaButton, CountPrompt, ManaSheet, ModifySheet, PaySheet, pickOnTable, QuestionPrompt, tableChoices, StackSheet, TapPicker, TurnButton, TurnButtons } from './RulesPanel';
 import { draftKeyOf, draftPicks } from './questionDraft';
 import { PlayerDetailSheet, PlayersRow, type TableSeats } from './PlayersRow';
@@ -850,17 +850,14 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const onStack = castFromHand(state, SEAT);
   // The open hand's lifted card: its buttons go in the bar (Cast or Play, Discard, More).
   const lifted = handOpen && handSel && !choosingBottom && !mulligan && (me.zones.hand.includes(handSel) || elsewhereIds.has(handSel)) ? handSel : null;
-  // (Its rows are worked out once for both: the main button and the other ways to cast beside it.)
-  const liftedActs = lifted && rules ? rules.cardActions(lifted) : null;
-  const liftedMain = liftedActs ? mainEngineAction(liftedActs) : null;
   const cardButtons = lifted ? (
     <HandCardButtons
       stacked={wide}
-      main={liftedActs ? (() => {
-        const a = liftedMain ?? (elsewhereIds.has(lifted) ? liftedActs.find((x) => x.label.startsWith('Cast') || x.label.startsWith('Play')) : undefined);
+      main={rules ? (() => {
+        const acts = rules.cardActions(lifted);
+        const a = mainEngineAction(acts) ?? (elsewhereIds.has(lifted) ? acts.find((x) => x.label.startsWith('Cast') || x.label.startsWith('Play')) : undefined);
         return a ? { ...a, onPress: () => { a.onPress(); setHandSel(null); } } : null;
       })() : { label: 'Play', onPress: () => handMove(lifted, 'battlefield') }}
-      also={liftedActs ? otherCasts(liftedActs, liftedMain).map((a) => ({ ...a, onPress: () => { a.onPress(); setHandSel(null); } })) : undefined}
       note={onStack.has(lifted) ? tw('sr.onStack') : undefined}
       onDiscard={elsewhereIds.has(lifted) || onStack.has(lifted) ? undefined : () => handMove(lifted, 'graveyard')}
       onMore={() => openCard(lifted)}
@@ -1937,7 +1934,7 @@ function GameMore({ onPress }: { onPress: () => void }) {
 }
 
 /** The lifted hand card's buttons, in the bar: Cast (or Play land; Play with the engine off), Discard, More. */
-export function HandCardButtons({ note, main, also, onDiscard, onMore, onWhy, stacked }: { /** The other ways to cast it (an alternative cost, the other half…): each its own button beside the main one. */ also?: { label: string; hint?: string; disabled?: string; onPress: () => void }[]; /** In place of its main button: "on the stack". */ note?: string; /** Its grey button was tapped: why it can't be done now. */ onWhy?: (text: string) => void; /** The narrow landscape column. */ stacked?: boolean; main: { label: string; hint?: string; disabled?: string; onPress: () => void } | null; /** None for a card from elsewhere (not yours to discard). */ onDiscard?: () => void; onMore: () => void }) {
+export function HandCardButtons({ note, main, onDiscard, onMore, onWhy, stacked }: { /** In place of its main button: "on the stack". */ note?: string; /** Its grey button was tapped: why it can't be done now. */ onWhy?: (text: string) => void; /** The narrow landscape column. */ stacked?: boolean; main: { label: string; hint?: string; disabled?: string; onPress: () => void } | null; /** None for a card from elsewhere (not yours to discard). */ onDiscard?: () => void; onMore: () => void }) {
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
   const off = !!main?.disabled;
@@ -1951,15 +1948,6 @@ export function HandCardButtons({ note, main, also, onDiscard, onMore, onWhy, st
           <Text style={styles.cardBtnMainText} numberOfLines={2} maxFontSizeMultiplier={1.3} adjustsFontSizeToFit minimumFontScale={0.85}>{words}</Text>
         </Pressable>
       ) : note ? <Text style={styles.cardNote} numberOfLines={2}>{note}</Text> : null}
-      {(also ?? []).map((a) => {
-        const name = alsoLabel(a), full = actionWords(a.label);
-        return (
-          <Pressable key={a.label} onPress={a.disabled ? () => onWhy?.(tw('sa.whyOff', { action: full, why: hintWords(a.disabled) ?? '' })) : a.onPress} accessibilityRole="button" accessibilityLabel={a.disabled ? `${full}. ${hintWords(a.disabled) ?? ''}` : `${full}${a.hint ? `. ${hintWords(a.hint) ?? ''}` : ''}`} accessibilityState={{ disabled: !!a.disabled }} testID="hand-card-also"
-            style={({ pressed }) => [styles.cardBtn, styles.cardBtnAlso, stacked && styles.cardBtnMainStacked, pressed && styles.pressed, !!a.disabled && styles.disabled]}>
-            <ManaText style={styles.cardBtnAlsoText} numberOfLines={2} maxFontSizeMultiplier={1.3}>{name}</ManaText>
-          </Pressable>
-        );
-      })}
       <Pressable onPress={onMore} accessibilityRole="button" accessibilityLabel={tw('hand.more')} style={({ pressed }) => [styles.cardBtn, styles.cardBtnIcon, stacked && styles.cardBtnIconStacked, pressed && styles.pressed]}>
         <Feather name="more-vertical" size={18} color={T.text} />
       </Pressable>
@@ -2226,9 +2214,6 @@ const createStyles = tableStyles((T) => ({
   cardBtn: { minHeight: 48, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: T.raised, borderWidth: 1, borderColor: T.line },
   cardBtnMain: { flexDirection: 'row', gap: 5, paddingHorizontal: 12, minWidth: 76, backgroundColor: T.accent, borderColor: T.accent },
   cardBtnMainText: { fontFamily: T.fontMedium, color: T.onAccent, fontSize: 14, maxWidth: 110 },
-  // (Another way to cast: as much a button as Cast, a step quieter.)
-  cardBtnAlso: { paddingHorizontal: 8, minWidth: 56, flexShrink: 1, borderColor: T.accent },
-  cardBtnAlsoText: { fontFamily: T.fontMedium, color: T.accent, fontSize: 13, lineHeight: 16, maxWidth: 92, textAlign: 'center' },
   cardBtnIcon: { width: 44 },
   cardNote: { fontFamily: T.fontMedium, color: T.text, fontSize: 13, maxWidth: 90, flexShrink: 1 },
   stackTag: { position: 'absolute', left: 2, right: 2, top: 2, paddingHorizontal: 2, paddingVertical: 1, borderRadius: 5, backgroundColor: T.priority },
