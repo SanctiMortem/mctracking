@@ -81,9 +81,11 @@ export function SplitPanes({ axis, size, share, theirs, mine, cameras, onHold, o
     return Gesture.Race(pan, twice);
   }, [across, span, at, pos, from, held, onHold, onAuto]);
 
-  const theirStyle = useAnimatedStyle(() => (across ? { width: pos.value } : { height: pos.value }));
-  const mineStyle = useAnimatedStyle(() => (across ? { right: pos.value } : { top: pos.value }));
-  const lineStyle = useAnimatedStyle(() => (across ? { right: pos.value - 1 } : { top: pos.value - 1 }));
+  // Both directions named each time: what an animated style leaves out stays as it last was, so a table that went side
+  // by side and back kept the other direction's width.
+  const theirStyle = useAnimatedStyle(() => (across ? { width: pos.value, height: 'auto' as const } : { width: 'auto' as const, height: pos.value }));
+  const mineStyle = useAnimatedStyle(() => (across ? { right: pos.value, top: 0 } : { right: 0, top: pos.value }));
+  const lineStyle = useAnimatedStyle(() => (across ? { right: pos.value - 1, top: 0 } : { right: 0, top: pos.value - 1 }));
   const step = (d: number) => span > 0 && onHold(clampLine((share + d) * span, span) / span);
   return (
     <View style={StyleSheet.absoluteFill} testID="split-table">

@@ -268,8 +268,13 @@ export function describe(before: TableState, event: TableEvent, was?: { zone: Zo
     }
     case 'mulligan':
       return 'Took a mulligan';
-    case 'keep':
-      return 'Kept the hand';
+    case 'keep': {
+      // 103.5, 103.5c: how many cards the hand will have, for whoever counts them later.
+      const p = before.players[event.seat];
+      if (!p?.mulligans) return 'Kept the hand';
+      const size = Math.max(0, p.zones.hand.length - (p.mulligans - 1));
+      return `Kept the hand: ${plural(size, 'card')} after ${plural(p.mulligans, 'mulligan')} (the first is free)`;
+    }
     case 'rules':
       return '';
     case 'starting_player':
