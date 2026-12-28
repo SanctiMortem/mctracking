@@ -103,7 +103,7 @@ const Fight = memo(function Fight({ state, fight, width, under, ptFor, onCard, o
           return (
             <Pressable key={part.id} onPress={() => onPart?.(fight.attacker.iids[0], k)} accessibilityRole="button" accessibilityLabel={`${part.label}: ${n}`} testID={`lane-part-${fight.attacker.key}-${k}`} hitSlop={4} style={({ pressed }) => [k ? styles.partNext : null, pressed && styles.pressed]}>
               {c ? <BoardCard def={shownDef(state, c)} card={c} width={under} pt={ptFor?.(c.iid)} /> : <View style={[styles.slot, { width: under, height: under * CARD_RATIO }]}><Text style={styles.past} numberOfLines={1}>{tw('pick.dividePast')}</Text></View>}
-              <View style={styles.amount} pointerEvents="none"><Text style={[styles.amountText, !n && styles.throughNone]}>{n}{kills ? '†' : ''}</Text></View>
+              <View style={styles.amount} pointerEvents="none"><Text style={[styles.amountText, !n && styles.throughNone]} testID={`lane-amount-${fight.attacker.key}-${k}`}>{n}{kills ? '†' : ''}</Text></View>
             </Pressable>
           );
         }) : fight.blockers.length ? fight.blockers.map((b, i) => (
