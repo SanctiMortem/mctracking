@@ -11,7 +11,7 @@ import { Animated, Image, StyleSheet, type ImageStyle, type StyleProp } from 're
 
 import { imageSource } from '@/components/ui/imageSource';
 
-import { came, hasCome, heard, lastHeard, wanting } from './pictures';
+import { came, hasCome, heard, largeOf, lastHeard, wanting } from './pictures';
 
 /** A picture from the phone's own cache is there well before this. */
 export const WORDS_AFTER_MS = 200;
@@ -28,6 +28,11 @@ interface Props {
   normal: string | null;
   /** The normal size is needed (a card in the open hand, one read large, a board zoomed in). Once needed, it stays. */
   sharp?: boolean;
+  /**
+   * Read nearly full screen: the large size too, asked for now, over the one that is here. That one stays under it: the
+   * system keeps the large one on the phone but, for its size, not ready in memory, so by itself it would come up blank.
+   */
+  full?: boolean;
   /** Its size, in a box that has one: it lies over the words. */
   style: StyleProp<ImageStyle>;
   /** What stands for the card. */
@@ -39,16 +44,18 @@ export function CardPicture(props: Props) {
   return <Pictures key={`${props.small}|${props.normal}`} {...props} />;
 }
 
-function Pictures({ small, normal, sharp, style, words }: Props) {
+function Pictures({ small, normal, sharp, full, style, words }: Props) {
   const wide = useRef(false);
   if (sharp || !small) wide.current = true;
   // One size is enough: the normal one when it is needed, unless only the small one is here to show meanwhile.
   const [first] = useState(() => (normal && (!small || (sharp && (hasCome(normal) || !hasCome(small)))) ? normal : small));
   if (!first) return words();
+  const large = full ? largeOf(normal) : null;
   return (
     <>
       <Picture uri={first} other={first === normal ? small : normal} style={style} words={words} />
-      {wide.current && normal && first !== normal ? <Picture uri={normal} other={null} style={style} /> : null}
+      {large ? <Picture uri={large} other={first === normal ? null : normal} style={style} />
+        : wide.current && normal && first !== normal ? <Picture uri={normal} other={null} style={style} /> : null}
     </>
   );
 }
