@@ -1,0 +1,101 @@
+/**
+ * The combat lane (Gabo's pick, 2026-12-27, docs/design/combat: "the line opens, sent at a person"): what stands in the
+ * band between the two boards. Choosing attackers, each player or planeswalker you may attack has a place with the
+ * creatures sent there and what they add up to; once there is a combat, each attacker stands with its blockers under
+ * it and what still gets through. Pure: the hook is useCombatPick.ts, the band CombatLane.tsx, the room SplitPanes.
+ *
+ * Nothing here decides the rules: the places are the engine's own choices (combatPick.ts readCombat), the fights are
+ * the engine's combat state, the amounts come from whoever calls (the engine's damage plan).
+ */
+import type { SeatId, TableState } from '@/game';
+import { twinsAmong } from '@/game/tokenGroups';
+import type { CombatState } from '@/rules/state/overlay';
+
+import type { CombatAsk, Pairs } from './combatPick';
+import { whomName } from './combatMarks';
+
+/** One card drawn in the lane: a creature, or identical tokens as one card with a count. */
+export interface LaneCard { key: string; iids: string[] }
+
+/** Somebody you may attack, with what is sent there so far. */
+export interface LanePlace {
+  /** The target's key, as combatPick names it (`p1`, `p1:iid`). */
+  key: string;
+  name: string;
+  /** A planeswalker (or battle): its card. */
+  planeswalker?: string;
+  cards: LaneCard[];
+  /** How many creatures are sent there. */
+  count: number;
+  /** What they add up to (each creature's combat damage now). */
+  total: number;
+  /** How many more of yours could still go there: "+ All here". */
+  more: number;
+  /** What attacking there costs (Propaganda), in words. */
+  tax?: string;
+}
+
+/** One attacker (or identical unblocked attackers) with what blocks it. */
+export interface LaneFight {
+  attacker: LaneCard;
+  blockers: LaneCard[];
+  /** Blocked, even when no blocker is left (509.1h): it deals its damage to no player. */
+  blocked: boolean;
+  /** What it still deals to whom it attacks, as far as known. */
+  through: number | null;
+}
+
+/** Everything attacking one player (or their planeswalker). */
+export interface LaneGroup { key: string; name: string; you: boolean; total: number | null; fights: LaneFight[] }
+
+const pile = (state: TableState, ids: string[]): LaneCard[] => [...twinsAmong(state, ids).values()].map((g) => ({ key: g[0], iids: g }));
+
+/** The places while attackers are chosen: every target, in the engine's order, with the creatures picked for it. */
+export function attackPlaces(state: TableState, ask: CombatAsk, pairs: Pairs, damage: (iid: string) => number): LanePlace[] {
+  return ask.targets.map((t) => {
+    const sent = [...pairs].filter(([, at]) => at[0] === t.key).map(([id]) => id);
+    return {
+      key: t.key, name: t.name, ...(t.planeswalker ? { planeswalker: t.planeswalker } : {}), ...(t.tax ? { tax: t.tax } : {}),
+      cards: pile(state, sent), count: sent.length, total: sent.reduce((n, id) => n + damage(id), 0),
+      more: ask.among.filter((id) => !pairs.has(id) && ask.options[id]?.includes(t.key)).length,
+    };
+  });
+}
+
+/**
+ * The fights of the combat on the table, by whom is attacked: this phone's player first, then turn order.
+ * `picked`: this phone's own blocks, chosen and not sent yet (they stand under their attackers already).
+ * `through`: what each attacker still deals to whom it attacks (the engine's damage plan), when known.
+ */
+export function laneGroups(state: TableState, combat: CombatState, viewer: SeatId, o: { picked?: Pairs; through?: (iid: string) => number | null; damage: (iid: string) => number }): LaneGroup[] {
+  const live = combat.attackers.filter((a) => state.cards[a.iid] && !a.lost);
+  const keyOf = (a: CombatState['attackers'][number]) => (a.planeswalker ? `p${a.defender}:${a.planeswalker}` : `p${a.defender}`);
+  const mine = new Map<string, string[]>();
+  for (const [b, at] of o.picked ?? []) for (const a of at) mine.set(a, [...(mine.get(a) ?? []), b]);
+  const groups = new Map<string, { a: CombatState['attackers'][number]; list: CombatState['attackers'] }>();
+  for (const a of live) { const k = keyOf(a); if (!groups.has(k)) groups.set(k, { a, list: [] }); groups.get(k)!.list.push(a); }
+  const order = (seat: SeatId) => (seat === viewer ? -1 : (seat - combat.attackingSeat + state.players.length) % state.players.length);
+  return [...groups].sort(([, x], [, y]) => order(x.a.defender) - order(y.a.defender) || Number(!!x.a.planeswalker) - Number(!!y.a.planeswalker)).map(([key, g]) => {
+    const blockersOf = (a: CombatState['attackers'][number]) => [...a.blockedBy.filter((b) => state.cards[b]), ...(mine.get(a.iid) ?? [])];
+    // Identical tokens nobody blocks stand as one card with a count; a blocked one stands by itself.
+    const free = g.list.filter((a) => !a.blocked && !blockersOf(a).length);
+    const busy = g.list.filter((a) => !free.includes(a));
+    const amount = (ids: string[]) => { let n: number | null = 0; for (const id of ids) { const t = o.through ? o.through(id) : null; n = n === null || t === null ? null : n + t; } return n; };
+    const fights: LaneFight[] = [
+      ...busy.map((a) => ({ attacker: { key: a.iid, iids: [a.iid] }, blockers: pile(state, blockersOf(a)), blocked: true, through: o.through ? o.through(a.iid) : null })),
+      ...pile(state, free.map((a) => a.iid)).map((c) => ({ attacker: c, blockers: [], blocked: false, through: o.through ? amount(c.iids) : c.iids.reduce((n, id) => n + o.damage(id), 0) })),
+    ];
+    // In the order they were declared, a pile where its first creature stood.
+    const at = (f: LaneFight) => live.findIndex((a) => a.iid === f.attacker.iids[0]);
+    fights.sort((x, y) => at(x) - at(y));
+    const known = fights.every((f) => f.through !== null);
+    const who = g.a.planeswalker ? (state.defs[state.cards[g.a.planeswalker]?.copyOf ?? state.cards[g.a.planeswalker]?.defId ?? '']?.name ?? whomName(state, g.a.defender, viewer)) : whomName(state, g.a.defender, viewer);
+    return { key, name: who, you: g.a.defender === viewer && !g.a.planeswalker, total: known ? fights.reduce((n, f) => n + (f.through ?? 0), 0) : null, fights };
+  });
+}
+
+/** How tall the band is: one slim row for a small attack at one player, else a steady height for the whole combat. */
+export function laneHeight(tableHeight: number, slim: boolean): number {
+  if (slim) return 100;
+  return Math.max(118, Math.min(150, Math.round(tableHeight * 0.25)));
+}
