@@ -22,7 +22,7 @@ The register is made by `npx tsx rules/scripts/seams/register.ts`. Items where o
 "Places looked at": every line in `rules/engine`, `rules/stack`, `rules/state` and `rules/sba` with the shape of that mistake. The verdict on each place
 (safe, fixed, guarded, open) is in `docs/seams/<class>.md`; line numbers there are those of the sweep.
 
-Past faults are those before round 7; what round 7 found is under "Round 7, by cause".
+Past faults are those before round 7; what rounds 7 and 8 found is under "Round 7, by cause" and "Round 8, by cause". "Yes" in the last column means the known way into the mistake is closed: both rounds found others.
 
 ## Faults found by the sweeps, all by one general repair each
 
@@ -254,15 +254,103 @@ last turn's events when that turn wasn't followed. Over
 the 2,032 judged and staged interactions no such question comes up any more. **Closed:** the general fact "every question is a choice" fails the answer key as soon as one does. One more stays on purpose: how much mana
 was spent on a spell its player paid for outside the app, which only they can know; it is asked as a number.
 
+### Round 8, by cause (tests in `round8Faults.test.ts`; the interactions are in the answer key, round 8)
+
+Twelve faults, 5 of them wrong results. Each repair is a rule for every card; what else was found with the same mistake is in the last column.
+
+| Class | Item | The rule that is right now | The same mistake elsewhere |
+|---|---|---|---|
+| triggers | R8a-127 | What enters face down has no text as it enters; turned face up later in the same resolution, its own "when this enters" has not triggered (708.3, 708.8) | None: other permanents still see it enter |
+| printed | R8c-024 | A land has the mana ability of every basic land type it has now, also when the words that made a token named them (305.6) | Tokens only: they have no record of their own |
+| costs | R8a-212 | A spell on the stack is held against every part of a target's words by the matcher permanents go through, and a number read off the table is worked out for it (601.2c, 608.2b) | Subtypes, supertypes and the other parts of a spell target's words were passed over in silence; no card in the records has one |
+| replacement (resolution) | R8b-109 | A card a search puts onto the battlefield enters like one that is moved there (603.6a, 614.12) | Seven places asked only for a move. Two more faults with it: an Aura found with nothing to enchant entered (303.4g), and later instructions didn't see the card on the board. **Closed:** one reader, `cardsIn`, and a test on the source |
+| choices | R8a-011 | Whoever chooses the player a trigger hits reads what it does to them, with the numbers that are settled (603.3d) | Every trigger that targets a player, and the X paid for a "when you do" (107.3e) |
+| choices | R8c-182 | A card a rule keeps a player from casting isn't offered, and the reason is said (101.2). One without a target stays: a spell cast before it may bring one (608.2g). A card others can't see stays too, with the reason in its player's own question | Four questions about casting for free |
+| facts asked | R8a-220 | A spell cast for nothing had 0 mana spent on it: known, not asked (118.9) | One place; the same question about a permanent was right already |
+| words | R8a-200, R8b-041 | A question for a number says what is done with it, and what follows from that ("discard X cards, then draw as many plus one") | Every question for a number |
+| words | R8b-009 | A payment's question says what it buys and what comes of not paying, on the phone too (EN, ES) | Every "you may pay. If you do …. If you don't …" |
+| words | R8b-101 (and D-24, R8c-067) | A question carries none of the notes of the action before it | Every question asked in the middle of an action |
+| words | R8a-202 | A declaration that was refused, given up, is asked again as it was; doing it by hand is said to be a choice, never "stuck" | Attackers, blockers and damage; every question left to be done by hand |
+
+The class "facts asked" was called closed. The check that closes it only sees what a scene plays: it found R8a-220 the moment a round drew it, not before.
+
+### What got past: the residue of rounds 7 to 9, by class (27 December)
+
+Every wrong result of the three rounds (13), and what the answer key found that no judge did (7: R7b-175, which is one of the 13, R9-186, R9-217, R10-043.5, R8a-220, R8c-182, R9-072), laid beside the sweep that should have caught it.
+They come down to three mistakes, and each runs across several classes. That is why sweeping class by class went past them.
+
+| The mistake | Items | Why the sweep missed it | What stops it now |
+|---|---|---|---|
+| **One resolution read as a whole, at its end.** Each instruction is done before the next is looked at (608.2c) | triggers R7c-103, R7c-056, R8a-127 · resolution R7b-048, R8b-109, R9-186, R9-217, R10-043.5 | The sweeps looked at each instruction by itself, and by itself each was right. The mistake is between two of them | Swept again for everything handed over until after the resolution (casts, mana, triggers, shuffles, returns, spells leaving the stack). **Four more of it found and repaired**, below. The replay library, the matrix and the order check of the answer key play them |
+| **The same question answered in several places.** One place knows less than the others | costs R8a-212 · structure R9-113 · printed R7a-050, R8c-024 · replacement R8b-109 · structure R9-028 · lastknown R9-116 | A sweep that repairs the places it finds leaves the next one to be written wrong | One function per question: can it be countered, does this spell fit, what a search puts onto the battlefield, which cards are spells on the stack. Where one exists, a test on the source refuses a second |
+| **A choice left out, or asked without what it turns on.** | choices R7b-175, R8a-011, R8c-182 · structure R9-138, R9-072 · facts asked R8a-220 | Slots and words were read from the instructions the engine carries out; those left to the players had none | Every question of 537 scenes, 3,061 matrix plays and the three rounds listed by its words: **no question inside a resolution leaves out what follows from it** (`watch.unsaid`, none in all of them). Outside a resolution one kind did, the promise of a gift: it says now what they get (702.174) |
+| Hidden information | R9-167 | No check compared what two seats are sent | `docs/ENGINE_SECRETS.md`: every private decision, by construction |
+
+**Found by the second sweep** (tests in `orderWithin.test.ts`):
+
+| The rule that is right now | What it did | |
+|---|---|---|
+| "Until this leaves the battlefield" ends at once: the card is back before the next instruction (610.3b) | "Destroy target enchantment. You gain 1 life for each creature you control" didn't count the creature that came back | wrong result |
+| A spell returned to the hand it was cast from is a card in that hand for the next instruction (608.2c) | It was still counted as on the stack: no card moves on the table then | wrong result |
+| Which cards are spells on the stack is one question, `onStackCards`, without those that left it in this resolution (601.2a) | Six places had their own answer, and three forgot the ones that had left | wrong result |
+| A spell that ends with a shuffle goes to the graveyard after it (608.2n) | The log put the spell first | text |
+
+### The 23 scenes a record can't say, and the words it would need
+
+Each is named in `rules/scripts/seams/uncovered.ts`. The engine says "do it by hand" when such a card comes into play: not a wrong result, but not played either. Nine additions to the record language would cover them all; the first three cover twelve.
+
+| What the record language needs | Scenes |
+|---|---|
+| **Another recipient for damage**: "that damage is dealt to … instead", to an object or a player, for a turn or while a permanent stays, the excess too (614.9, 120.4a), and damage replaced by counters | S-RZ-33, S-RZ-34, S-DM-12, S-DM-13, S-DM-23 |
+| **Three events**: "you lose control of it", "a player loses the game", "enchanted player loses the game" (603.7a, 603.10d) | S-DM-15, S-CZ-29, S-PL-14, S-PL-15, S-PL-19 |
+| **Replacements that look at the cause**: a discard by what caused it, one instruction to draw two or more | S-RZ-24, S-RZ-28 |
+| **Prohibitions with a scope**: costs nobody may pay, a number of spells each turn, no lands from the hand only | S-CC-13, S-CC-40, S-CC-35 |
+| **Under another player's control as it enters**, for a turn (616.1b); "as this enters" doing something to other permanents (614.1c) | S-RZ-21, S-CP-36 |
+| **Switching power and toughness**, layer 7d (613.4d) | S-LY-02 |
+| **"Shares a card type with"** in a description | S-PL-28 |
+| **What happens to a card cast by permission** (exiled instead of a graveyard); foretelling by an effect at its own cost (702.143d) | S-CC-36, S-CC-39 |
+| **Voting (701.38) and controlling a player while they search (724.5)**: a procedure each | S-PL-32, S-CC-24 |
+
+S-ND8-21 came off the list: the engine trades the two blockers itself since R9-138.
+
+### The two newest decks, by cause (tests in `newDeckFaults.test.ts`; the scenes are files 11 to 18)
+
+194 scenes for the 125 cards only the Seven of Nine and Daredevil decks have (1,088 facts, every one written before play with the official rulings; a second judge, who saw only the questions, gave the same answer to 1,087). First play: 162 of 194 as expected. Of the other 32, 27 were the script's way of paying or answering (one of them, S-ND2-24, hid a fault that showed once it was mended), two were an expectation of ours with a sum wrong (see below), one is a card left by hand (S-ND8-21), and two were faults: the first three rows here. Two fresh judges then read all 194 transcripts for what the checks can't see and found the other three.
+
+| Class | Scene | The rule that is right now | The same mistake elsewhere |
+|---|---|---|---|
+| triggers | S-ND4-14 | "Choose up to one" answered with none, or with no mode that can be chosen: the trigger is removed, not left on the stack doing nothing (603.3c) | Every trigger with "up to one" mode, in one place |
+| resolution | S-ND5-01 | A commander its owner keeps in the command zone isn't counted in the hand by what the same spell does next (903.9b, 608.2c). It cost two cards here | The open note "a bounced commander" from the sweeps: closed. Its owner is asked when the count needs the answer, once |
+| costs | S-ND2-24 | What a source does as it makes mana (1 damage at 1 life) is looked at once the spell or ability is announced (601.2g, 704.3). The cast was refused with a wrong reason | Every payment that taps sources, in one place |
+| triggers | S-ND3-06, S-ND4-05 | A trigger's targets are chosen as it goes on the stack: only what is below it can be one (603.3b, 603.3d) | Every target that is a spell or ability |
+| words | S-ND7-01, 02, 03 | A number that an earlier part of the same ability changes isn't shown as today's number ("deal 0 damage" that was 1) | Every question for a player as target |
+| triggers | S-ND8-20 | Triggers that hit "its controller" of different players aren't the same trigger: their order is asked (603.3b) | Also "its owner" |
+
+Round 9 measured these cards (`docs/ENGINE_AUDIT.md`) and gave five more:
+
+| Class | Item | The rule that is right now | The same mistake elsewhere |
+|---|---|---|---|
+| words (hidden information) | R9-167 | The order of cards put into a library together is told to nobody but who chose it (401.4) | Every instruction that moves several cards to a library: one event per owner, sorted for the other seats. Closed by construction for any future one, and by the check `orderSecret` |
+| structure | R9-113 | An ability can be uncounterable as a spell can (101.2) | One function answers it for "counter", ward and the computer |
+| structure | R9-138, R9-072 | Two blockers trade the creatures they block, with real targets (602.2b, 509.1b, 506.4) | Looked through the 19 instructions still left to the players: each that names a target asks for it |
+| lastknown | R9-116 | A copy that made no choice as it entered has no chosen number (607.2d, 707.6) | What is "of the chosen …" (a type, a colour) had it; a chosen number now too |
+| structure | R9-028 | A card cast face down is still the card a permanent exiled (607.2a) | Face-down casts pass on what every cast does |
+| resolution | R9-186, R9-217 (found by the answer key, not by the judges) | A countered spell's card is in its owner's graveyard before the next instruction is carried out (701.6a, 608.2c) | The counter instruction moves the card itself; it used to go there after the whole resolution, so an instruction that counted that graveyard missed it. The same for a spell exiled or returned from the stack: once moved it counts where it went, not as "on the stack" (`soFar.ts`) |
+
+Expectations corrected after play, both by hand arithmetic and both agreeing with the printed costs: S-ND1-23 (0 to 1 untapped lands; the second judge had said 1 before play, and the correction missed the file) and S-ND5-16 (1 to 2; both judges had it wrong: {B} + {2} + {B}{B} is five of seven lands). Three helpers of the scene kit were wrong and are repaired: a commander the setup puts on the battlefield no longer counts as cast, "to the next turn" never goes one turn too far, and "could it be cast?" is a no when nothing on the table pays.
+
+The 300 games, played with all 37 decks, found two plays of the computer the engine refused (two targets that must share a creature type; a cost with two ways, neither payable). Both are repaired in the computer. Their six reports of hidden information and three of a general check are gone through one by one in `docs/ENGINE_AUDIT.md`: none is a leak.
+
 ## The matrix: every part on every base
 
-`rules/scripts/matrix/` puts each kind of effect next to each kind of thing that can change under it, and checks each cell with rules that need no judge. 3,324 cells, 306 of them mean nothing (no such object).
+`rules/scripts/matrix/` puts each kind of effect next to each kind of thing that can change under it, and checks each cell with rules that need no judge. 3,368 cells, 307 of them mean nothing (no such object).
 
 | Run | Cells played | Hold | Fail |
 |---|---|---|---|
 | First run, before the class repairs | 989 | 866 | 123 |
 | First run with every cell | 3,018 | 2,911 | 107 |
-| Now (with the two rows for what `develop` added: coins flipped, a life floor) | 3,039 | 3,039 | 0 |
+| After round 7 (with the two rows for what `develop` added: coins flipped, a life floor) | 3,039 | 3,039 | 0 |
+| Now (with two rows for a card brought by a search) | 3,061 | 3,061 | 0 |
 
 It is part of the answer key: `npx tsx rules/scripts/answer-key/score.ts` prints it beside the staged scenes, and `npx tsx rules/scripts/matrix/run.ts` plays it alone.
 
@@ -297,6 +385,9 @@ Past faults: audit rounds 4 to 6 (`docs/ENGINE_AUDIT.md`), the clause pass, the 
 | 07 | Triggers that look back × leaving together, blinking, phasing, state-based actions and costs; Sagas; "when you do" | R6-075, 190, 192, 198, R5-174, 059, R4-194, R3-012, 176, five clauses on when a trigger looks | 40 |
 | 08 | Damage: split × prevented × redirected × replaced × lifelink, deathtouch, trample; combat × what changes in the middle of it | R1-058, R2-190, R3-123, 141, R6-137, damage dealt at once triggering several times, one blocker in the whole combat | 38 |
 | 09 | The stack: targets that change or go, copied, countered and redirected spells, X, modes, ward, resolution order | R5-017, 037, 069, R4-021, 082, 166, 192, R1-104, X unknown when targets were checked | 36 |
+
+| 11 to 15 | The 70 cards only the Seven of Nine deck has, each with the cards it meets in that deck and the cause classes above | | 120 |
+| 16 to 18 | The 55 cards only the Daredevil deck has, the same way | | 74 |
 
 ### Known faults looked at directly
 

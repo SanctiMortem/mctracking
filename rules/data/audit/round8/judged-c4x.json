@@ -1,0 +1,189 @@
+[
+ {
+  "id": "R8c-004",
+  "verdict": "right",
+  "rule": "702.33a, 118.9, 702.26b, 702.26d, 502.1",
+  "why": "Four mana with kicker and one player target; the free Guardianship counters Lab No; both of your creatures are phased out when the Wrath resolves, so only the Ox dies; they phase in before the untap and nothing triggers."
+ },
+ {
+  "id": "R8c-008",
+  "verdict": "right",
+  "rule": "700.2d, 614.1a, 608.2c, 701.14a, 702.21a",
+  "why": "Same mode twice refused; four counters, then 6 life counted after them, then the fight kills the Dragon and leaves the Bear with 5 damage. Cara has no mana left for ward, so the spell is countered.",
+  "words": "Cara is not asked for ward because nothing can be paid; the note says so afterwards."
+ },
+ {
+  "id": "R8c-012",
+  "verdict": "right",
+  "rule": "702.102a, 702.102c, 702.102d, 115.7d",
+  "why": "One spell with both halves' targets; the free Swat lets Opp change or keep each target separately and an artifact is refused for the enchantment half; your Relic and Cara's Shrine are destroyed and the card goes to your graveyard. Rulings on choosing legal new targets are followed.",
+  "words": "The cost read out for the fused spell is only {1}{R}, without the {W}; three lands were tapped all the same and no mana was left floating, so the transcript doesn't show what the engine really charged. No log line names the new targets.",
+  "unsure": true
+ },
+ {
+  "id": "R8c-016",
+  "verdict": "right",
+  "rule": "601.2f, 605.3b, 603.2, 603.3b",
+  "why": "Cost four after the reduction, one G left; 42 life; the triggers are the right ones each time, the token sets off only Marwyn, two cards drawn, Marwyn ends as an 8/8 with seven counters and both Forests untapped."
+ },
+ {
+  "id": "R8c-020",
+  "verdict": "right",
+  "rule": "118.9, 702.172a, 506.4, 500.8, 603.7b",
+  "why": "Mastery for two mana makes the only opponent draw and exiles the Dragon; Heist with two modes takes five mana, untaps the attackers which stay attacking; 35 then 30, two tapped Treasures each time, second combat directly after the first.",
+  "words": "The note says 'to target player' instead of naming Opp."
+ },
+ {
+  "id": "R8c-024",
+  "verdict": "wrong",
+  "kind": "result",
+  "fault": "The Everywhere land token has no mana ability; a legal cast that uses its mana is refused",
+  "rule": "305.6, 605.1a",
+  "why": "The Everywhere token has all five basic land types and so must be able to tap for any of those colours. The engine gives it no ability at all and refuses to tap it for mana, so the Gearhulk, castable with exactly these six lands, was refused and had to be forced as paid by hand. The ruling on the Overlord also says the token has each basic type's mana ability. Everything else (time counters, target, 5 life) is right."
+ },
+ {
+  "id": "R8c-028",
+  "verdict": "right",
+  "rule": "702.85a, 608.2g, 405.5, 603.2",
+  "why": "Cascade passes the land and the mana value 3 card and offers the Beanstalk; it is cast in combat and resolves first, draws the Mountain only once; the Bear hits for 3."
+ },
+ {
+  "id": "R8c-032",
+  "verdict": "right",
+  "rule": "602.5b, 603.2e, 603.12, 701.15b, 502.3",
+  "why": "The Idol is refused before the token and draws afterwards; the tapped land gives no counter; two counters for Kitt and the Citizen, one for the attack; Bear 4/4 trample goaded, Opp 36; in Opp's untap step only your creatures untap.",
+  "words": "'target creature that player controls' does not say which player; the reflexive trigger's text could name them."
+ },
+ {
+  "id": "R8c-036",
+  "verdict": "by_hand",
+  "rule": "601.3, 614.12a, 603.3d, 603.5",
+  "why": "The draws, the creature type chosen on entering, the Mystic from the library and both Aura Shards triggers are right. Lab Bear is no Elf and may not be cast from the library; the engine lets it through, but with a note that it sees nothing allowing it and that the players must check.",
+  "words": "It already knows the chosen type and lists nothing that allows the Bear, so it could refuse."
+ },
+ {
+  "id": "R8c-040",
+  "verdict": "right",
+  "rule": "603.2, 115.1, 701.10e, 506.4",
+  "why": "One counter, then the untap and +2/+0 on the only other attacker, then the second resolution doubles three to six: 10/8. Opp 30, Cara 37."
+ },
+ {
+  "id": "R8c-044",
+  "verdict": "right",
+  "rule": "701.66a, 702.4b, 702.20b, 603.7c, 400.7",
+  "why": "X is 4; the Forest attacks at once untapped and deals 4 first; Opp has no mana for the Sentinel, so you draw; the land dies and returns tapped as a plain Forest out of combat; no second damage.",
+  "words": "Opp is not asked to pay because Opp can't. The note reads 'under You's control'."
+ },
+ {
+  "id": "R8c-048",
+  "verdict": "right",
+  "rule": "700.5, 506.3a, 603.10a, 401.7, 603.7c",
+  "why": "Mogis and Ephara enter tapped as non-creatures (the devotion is even lower than the expectation counts, still under seven); Havi's only target is Ephara; Ilharg goes third from the top; Mogis returns to hand in the end step and Opp stays at 40.",
+  "words": "The expectation miscounts the devotion symbols of Ilharg and Havi; nothing hangs on it."
+ },
+ {
+  "id": "R8c-052",
+  "verdict": "right",
+  "rule": "603.2, 605.1b, 305.6, 305.7",
+  "why": "One landfall trigger on the stack that survives the Cobra; every land has gained the green mana ability and kept its own, Opp's Island too; five G pay for the commander exactly."
+ },
+ {
+  "id": "R8c-056",
+  "verdict": "right",
+  "rule": "608.2h, 611.2c, 603.10a, 702.19b",
+  "why": "X fixed at 3; all three get the toughness and all creature types; the Bear died as an Egg so Atla finds Lab Ox, which gets no bonus; Ibex deals 5 and 1 and survives."
+ },
+ {
+  "id": "R8c-060",
+  "verdict": "right",
+  "rule": "700.2, 603.2c, 701.53a, 405.5, 701.27a",
+  "why": "Two modes, one draw; three counters on the Incubator; both triggers resolve before the counterspell; the Wrath spares the noncreature token, which later becomes a 3/3."
+ },
+ {
+  "id": "R8c-064",
+  "verdict": "right",
+  "rule": "709.5e, 116.2m, 702.11b, 701.8a",
+  "why": "The unlock is not put on the stack, its trigger is; the Caryatid is not offered to Lab Bounce; both creatures with power 3 or more die, your own hexproof Ox too; the Room has mana value 11 and both names.",
+  "words": "The mana note at the Lab Bounce try comes from the script tapping one Island only; the try is taken back."
+ },
+ {
+  "id": "R8c-068",
+  "verdict": "right",
+  "rule": "605.1b, 603.3b, 608.2h, 702.2b, 510.2",
+  "why": "The Mystic's trigger resolves above Haldir's ability; +2/+2 and vigilance for the other Elves; deathtouch for the three attackers, 3 life; Haldir and the Dragon kill each other, Opp 27, the bonus stays after Haldir's death.",
+  "words": "In the ordering question Tyvar's trigger reads 'it gains deathtouch', although all the attacking Elves get it."
+ },
+ {
+  "id": "R8c-072",
+  "verdict": "right",
+  "rule": "603.2d, 122.1a, 614.1d, 702.15b",
+  "why": "McCoy triggers once, one counter each; Vulcan comes tapped from the graveyard and triggers twice; Greenwarden hits for 6 with lifelink: 34 and 48.",
+  "words": "Playing the land from the graveyard is logged only as a move between zones, not as a land played, and doesn't say that it entered tapped."
+ },
+ {
+  "id": "R8c-076",
+  "verdict": "right",
+  "rule": "608.2h, 701.19a, 506.4, 704.5g",
+  "why": "X is 3; the first kill is replaced by regeneration and Vorinclex leaves combat; Opp takes 8; the Bear is regenerated from lethal damage; the used shield doesn't stop the second kill.",
+  "words": "No division was asked for the Bear, rightly: all 5 are needed for the Dragon."
+ },
+ {
+  "id": "R8c-s008",
+  "verdict": "right",
+  "rule": "700.5, 603.2c, 614.1a, 120.3a",
+  "why": "Purphoros is no creature and still works; two triggers of 2 plus 1 each; the red Goblin deals 2 plus 1: Opp ends at 31."
+ },
+ {
+  "id": "R8c-084",
+  "verdict": "right",
+  "rule": "707.2, 707.9b, 702.49c, 514.2",
+  "why": "The Mirror is a hasty Dragon without its mana ability; the Student enters tapped and attacking as a hasty Dragon Ninja; Opp 30; at cleanup only the Mirror turns back, as the ruling on copying the Mirror says.",
+  "words": "The question for the Mirror doesn't say that the copy lasts only this turn and has haste, nor the Student's that it is a Ninja too."
+ },
+ {
+  "id": "R8c-088",
+  "verdict": "right",
+  "rule": "616.1, 616.1f, 702.21a, 903.9a, 122.2",
+  "why": "You choose the order both times: four counters, then three more; Opp pays for ward; Skullbriar keeps its seven counters into the command zone.",
+  "words": "The second choice came only because the player asked to be asked again; otherwise the first order would have been used. The note says it is remembered 'for the rest of the game' and doesn't say how to change it."
+ },
+ {
+  "id": "R8c-092",
+  "verdict": "by_hand",
+  "rule": "614.1a, 608.2d, 608.2h, 118.3",
+  "why": "Two counters by Vorinclex; the sacrifice is chosen only on resolution, X is the last power 8, 48 life and nine cards in hand. Opp's Lab Bounce went through with one Island tapped for a cost of two, with a note to pay the rest by hand.",
+  "words": "Opp had a second untapped Island; the script tapped only one. The sacrifice question doesn't name Vorinclex, the only creature possible."
+ },
+ {
+  "id": "R8c-096",
+  "verdict": "right",
+  "rule": "707.10f, 707.9b, 205.1a, 611.2b, 702.21a",
+  "why": "The copy becomes a 1/1 Spirit token first; both chosen creatures become only Treasure artifacts with the mana ability; ward is asked and paid; when the token dies only the Dragon turns back.",
+  "words": "The target question allows 0 to 99 picks; the limit of one for each player stands only in the text."
+ },
+ {
+  "id": "R8c-100",
+  "verdict": "right",
+  "rule": "702.171b, 702.171c, 614.1c, 611.2c, 702.9b",
+  "why": "Sunmare is saddled and hasty; it finds the Bankbuster with three counters, which becomes a creature that doesn't attack and gets no flying; the block by the Ox is refused; Opp 29; after the turn the Vehicles are no creatures and the saddling is over.",
+  "words": "The saddled mark still stands on the record with the old turn's number."
+ },
+ {
+  "id": "R8c-104",
+  "verdict": "right",
+  "rule": "702.85a, 113.7a, 405.5, 611.2c, 603.2",
+  "why": "Greenwarden's cascade survives Imoti; each cascade stops at the right card; the Outburst cascades only once; the order of resolution, the single draw and the 3/2 Bear with a 5/7 Greenwarden are right."
+ },
+ {
+  "id": "R8c-108",
+  "verdict": "right",
+  "rule": "107.3a, 608.2b, 702.11b, 702.19b, 702.12b",
+  "why": "Six lands pay X=3; Safekeeping first, then Lab Kill has no legal target, the Wolf Run still works; the Bear deals 3 and 2 and survives as indestructible; you 42, Opp 38."
+ },
+ {
+  "id": "R8c-112",
+  "verdict": "right",
+  "rule": "613.4c, 702.15f, 702.19b, 704.5f, 702.6a",
+  "why": "Germ 7/4 attacks untapped, deals 3 and 4, you gain 7 once; when Batterskull moves the Germ dies of toughness 0; the Bear is 6/6 and the Warhammer stays unattached."
+ }
+]

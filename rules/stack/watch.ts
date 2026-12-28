@@ -10,6 +10,8 @@ export const watch: {
   resolving?: (item: StackItem, outcome: string, manual: string[]) => void;
   /** One instruction is being carried out (608.2c). */
   effect?: (item: StackItem, effect: Effect) => void;
+  /** A question is asked whose answer settles something that comes after it, and there are no words for that. */
+  unsaid?: (question: { text: string; kind: string }, later: Effect[]) => void;
   /** A triggered mana ability (605.1b), which never uses the stack, added its mana. */
   mana?: (sourceIid: string, face: number, index: number) => void;
 } = {};

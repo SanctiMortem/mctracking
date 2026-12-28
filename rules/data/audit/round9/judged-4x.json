@@ -1,0 +1,143 @@
+[
+ {
+  "id": "R9-004",
+  "verdict": "right",
+  "rule": "702.172a, 202.3, 603.2, 701.23a, 608.2c",
+  "why": "Both modes cost all five Swamps; the spell still has mana value 1 (rulings on spree and on mana spent), so the Eidolon hits first: 38. Search, shuffle, card on top, then three drawn with the Gearhulk among them, 3 life lost: 35. Only the drawing player is targeted.",
+  "words": "The search is shown as 'up to 1', though a search for just any card must find one (701.23d). The log puts the found card into the library before the shuffle line, which reads as if it were shuffled away."
+ },
+ {
+  "id": "R9-009",
+  "verdict": "right",
+  "rule": "118.9, 614.12, 608.2g, 614.6, 608.2b",
+  "why": "First Rollick is free with a commander in play and leaves the lands untapped; the Sanctuary enters untapped with three other Islands and triggers; the Gearhulk costs six lands; the second Rollick is cast during its trigger, exiles the Ox and is exiled itself; the Sanctuary trigger then has no target and Brainstorm stays on top.",
+  "words": "'(other, without paying its mana cost)' in the cast line is clumsy."
+ },
+ {
+  "id": "R9-014",
+  "verdict": "right",
+  "rule": "601.2f, 603.3d, 122.1h, 704.5f, 614.6",
+  "why": "The Reliant is no creature spell (station ruling), so the Geist lowers both spells by one: 3 and 4 lands. Only the Ghast fits the target limit; it returns with the finality counter, and under -3/-3 is exiled without a dies trigger. Geist and Ox die, the Dragon is 2/2, the Reliant stays."
+ },
+ {
+  "id": "R9-019",
+  "verdict": "right",
+  "rule": "405.5, 702.24a, 400.7, 118.12a, 608.2b",
+  "why": "Remora is back in hand before Brainstorm and before its upkeep trigger, which then does nothing. Recast, it has no counters, and the Relic is returned first. Opp is the one asked for {4}, pays, no draw is offered, and the Bolt makes it 37 with five Mountains tapped.",
+  "words": "The upkeep trigger ends without any line saying why nothing happened."
+ },
+ {
+  "id": "R9-024",
+  "verdict": "right",
+  "rule": "603.2, 202.3, 608.2h, 601.3",
+  "why": "Eidolon deals 2 (38), Stick triggers on it and exiles the Bolt before the Soil resolves; the Soil counts tapped lands too (ruling: counted on resolution): 34 and 35. Stick stays silent for the rest of the turn; the Bolt costs {R} from exile; 32 each.",
+  "words": "'You may play Lightning Bolt until the end of their next turn': 'their' means the same player, but to that player it can read as somebody else's turn."
+ },
+ {
+  "id": "R9-029",
+  "verdict": "right",
+  "rule": "603.3b, 701.53a, 702.26b, 608.2b, 502.1, 302.6",
+  "why": "Incubator with one counter and a Drake come before Slip. The Seedshark gets its counter and phases out, the Grasp has no target and costs Opp no life. It phases in before the untap as a 3/5; the transformed token is a 1/1 and could attack."
+ },
+ {
+  "id": "R9-034",
+  "verdict": "right",
+  "rule": "700.17, 603.3b, 608.2h, 119.3, 121.2",
+  "why": "One dilemma trigger and one magecraft trigger give two draws and two counters first; the power is then 3, so three cards and 3 life (37). Three more Skulker triggers (ruling: one per card) make it 6/6, with five cards in hand."
+ },
+ {
+  "id": "R9-039",
+  "verdict": "right",
+  "rule": "605.3a, 603.3, 608.2f, 603.2c, 608.2h",
+  "why": "Three Manabarbs triggers resolve above the spell (ruling): 37. Earthquake takes both players and all three creatures at once: 35 and 38. Repercussion triggers per creature with the 2 dealt, also for the dead ones and with 2 for the Elf: 33 and 34. The controller orders the triggers."
+ },
+ {
+  "id": "R9-044",
+  "verdict": "right",
+  "rule": "202.3e, 614.1a, 704.5g",
+  "why": "With X as 2 the spell has mana value 3, so the Eidolon triggers; its damage is doubled to 4 (36). Earthquake deals 4 to everything: 32 and 36, Eidolon and Ox die, the Dragon has 4 damage marked."
+ },
+ {
+  "id": "R9-049",
+  "verdict": "right",
+  "rule": "603.4, 603.3d, 608.2h, 702.15b, 510.1b",
+  "why": "The equipped Ian is modified and triggers; any target is offered, and whether to do it is asked on resolution. 5 to You and 5 to the Dragon with lifelink on both: 45, Dragon dead. Combat: Opp 35, You 50.",
+  "words": "The question says 'then' between the two damages, though they are dealt at once, and speaks of X where the number is known to be 5."
+ },
+ {
+  "id": "R9-054",
+  "verdict": "right",
+  "rule": "605.3a, 603.3c, 700.2b, 603.2, 701.24a",
+  "why": "11 counters after the upkeep; the Clock pays for its own ability (ruling); the twelfth counter shuffles hand and graveyard in, seven are drawn and the Clock is exiled. The draw mode is off on the second hit and the copy mode has no target, so it becomes 3/3; Opp and Cara at 39."
+ },
+ {
+  "id": "R9-059",
+  "verdict": "right",
+  "rule": "700.17, 603.3b, 603.3c, 121.2",
+  "why": "The mode choice of the Scenario gives a draw above it; the first Sensors card is the second draw, so Graviton triggers once; its own mode choice gives one more draw before the Dragon is tapped. 4 cards after the upkeep, 5 after the draw step."
+ },
+ {
+  "id": "R9-064",
+  "verdict": "right",
+  "rule": "700.17, 603.4, 608.2g, 109.5, 400.3",
+  "why": "The mode choice makes the end step trigger happen. Opp exiles down to Char; You cast it during the resolution for nothing (ruling: now or never), as its controller: Opp 36, You 38. Char goes to Opp's graveyard, the Mountains stay in exile, and in Opp's end step nothing triggers, since no mode was chosen that turn.",
+  "words": "Before the answer the phone lists Char under 'Opp exiled' and only the Mountains under 'revealed so far'; harmless."
+ },
+ {
+  "id": "R9-069",
+  "verdict": "right",
+  "rule": "700.16, 701.10g, 603.2, 903.10a",
+  "why": "Only Daredevil is offered for the equip. Fireslinger's damage is not doubled, Daredevil's answer is: 39 and 37. The exiled card's 3 becomes 6 to You (33); he triggers on his own damage and deals 12 (25); combat 6 (19), and only that counts as commander damage."
+ },
+ {
+  "id": "R9-074",
+  "verdict": "right",
+  "rule": "608.2c, 603.2, 700.16, 701.10g",
+  "why": "Two counters, two Treasures each, 2 to each: 38 and 38; undoubled answer: 36. Unattached, the hammer deals a plain 4 to the Ox. The Artillery is not offered for the equip and its own damage stays normal: 34 and 35; the equipped Daredevil answers 3 with 6: 28.",
+  "words": "No log line shows the 4 damage to the Ox, only that it died."
+ },
+ {
+  "id": "R9-079",
+  "verdict": "right",
+  "rule": "614.1c, 118.3, 502.3, 614.12a, 707.9a, 608.2b",
+  "why": "The Diamond enters tapped and is refused as payment, then untaps in Your untap step and pays. Only the creature is offered to copy; the copy is a Bird Illusion artifact creature and its copied trigger draws (ruling). Being targeted sacrifices it first and Opp's spell has no target.",
+  "words": "The question asks for a 'permanent' where it is a creature (only creatures are offered), and the copy keeps its card name in the target list."
+ },
+ {
+  "id": "R9-084",
+  "verdict": "right",
+  "rule": "614.1c, 118.3, 502.3, 605.3b, 701.26a",
+  "why": "The Diamond enters tapped with nothing on the stack, both tries to use it are refused, it stays tapped in Opp's turn and untaps in Yours. Then its {U} alone pays for the spell and the Ox is tapped."
+ },
+ {
+  "id": "R9-089",
+  "verdict": "right",
+  "rule": "614.1c, 607.2d, 305.1, 202.3, 603.2",
+  "why": "The number is asked while Uhura enters. Opp's land gives nothing; Opp's Diamond gives exactly one card before it resolves (ruling) and enters tapped. The Clock with mana value 3 and Your own Diamond give none.",
+  "words": "Opp's land is logged only as going to the battlefield, without 'played' or 'tapped', unlike Your own."
+ },
+ {
+  "id": "R9-094",
+  "verdict": "right",
+  "rule": "202.3, 603.2, 701.17a, 603.3c, 514.2",
+  "why": "Opp's Charm gives a card, Yours doesn't. Milling is no draw; the Charm's card is the second one this turn, so Graviton triggers above Opp's Charm with mode and target chosen then. It survives as a 1/1 flyer and is a plain 3/3 after the cleanup."
+ },
+ {
+  "id": "R9-099",
+  "verdict": "right",
+  "rule": "613.4c, 502.3, 118.12, 702.7b, 702.19b, 702.15b",
+  "why": "8/4 with first strike and lifelink: 32 and 48. Stick stays tapped in the untap step; one energy is paid on request, he untaps and gets the chosen trample counter. 3 to the Ox and 5 over in the first damage step: 27, all 8 gained: 56, no damage back."
+ },
+ {
+  "id": "R9-104",
+  "verdict": "right",
+  "rule": "903.3, 601.2c, 702.15b, 702.15e, 903.10a, 514.2",
+  "why": "Only the commander is offered to the Clinic. 5 lost and 5 gained: 40; he still triggers on it: 35 and 45. Combat 3 and 6 as separate gains: 32 and 54. Commander damage is 3, and the lifelink is gone after the cleanup."
+ },
+ {
+  "id": "R9-109",
+  "verdict": "right",
+  "rule": "702.92a, 704.5f, 702.15f, 704.5n, 603.7, 400.7",
+  "why": "The Germ lives as a 1/1 until Batterbone moves, then dies and does not return. Two lifelinks give 2 life for 2 damage: 39 and 41. The Bolt kills Fireslinger, both Equipment stay unattached, and he returns in the next end step (ruling: delayed trigger) untapped as a plain 1/1."
+ }
+]

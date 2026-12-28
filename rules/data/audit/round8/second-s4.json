@@ -1,0 +1,160 @@
+[
+ {
+  "id": "R8a-067",
+  "verdict": "right",
+  "rule": "603.2",
+  "why": "Red devotion is five, so the God is a creature. Token entering: 2 to each of three opponents, three separate pump triggers (one per opponent, as the Elemental's ruling says), then 1 each from the attack trigger and three more pumps. The 2/2 token is 8/2 and Opp ends at 40-2-1-8=29, the others at 37."
+ },
+ {
+  "id": "R8b-178",
+  "verdict": "right",
+  "rule": "603.12",
+  "why": "Two cards discarded give +4, one of them nonland gives one target for the tap trigger. Howler hits for 9 (Opp 31), the draw trigger gives one card, and in Opp's untap step the stun counter goes while the Dragon stays tapped. The tapped Dragon was rightly refused as a blocker.",
+  "words": "The tap trigger is labelled '(Island)' / 'for Island' although the nonland card (Lab Rite) is what made it trigger; the number of targets offered is right.",
+  "unsure": true
+ },
+ {
+  "id": "R8a-165",
+  "verdict": "right",
+  "rule": "608.2b",
+  "why": "Three modes cost four mana. Hexproof makes the exile spell's only target illegal, so it does nothing; the player's own spell still resolves fully. Skullbriar is 2/2 indestructible, survives 5 damage, deals 2 to the blocker and gets no counter because no player was damaged."
+ },
+ {
+  "id": "R8c-202",
+  "verdict": "right",
+  "rule": "702.4b",
+  "why": "Both creatures attacking an opponent have double strike: 7 twice, Opp 26, 4 commander damage. On Cara's turn the Ox attacks an opponent of the Hellkite's controller, so by the Hellkite's ruling it has double strike too: 3 twice, Opp 20."
+ },
+ {
+  "id": "R8b-219",
+  "verdict": "right",
+  "rule": "701.40",
+  "why": "The colourless creature spell manifests the Dragon; attackers' power is 4+2=6, so the attack trigger works. The Ox is turned up, stays attacking and tapped, fights the only legal target (Bear dies, Ox has 2 damage), then 4+3 unblocked: Opp 33."
+ },
+ {
+  "id": "R8b-147",
+  "verdict": "right",
+  "rule": "702.19b",
+  "why": "Goreclaw and the Dragon get +1/+1 and trample, the 3-power Ox does not. Hexproof stops the kill spell. The blocker needs all 5 of Goreclaw's damage as lethal, so nothing is left to divide; 3+6 unblocked puts Opp at 31, the blocker dies and Goreclaw survives by indestructible."
+ },
+ {
+  "id": "R8c-180",
+  "verdict": "right",
+  "rule": "610.3",
+  "why": "Spider-Man is exiled until the enchantment leaves, so the exile spell has no legal target. Brainstorm draws three and puts two back in the chosen order. Two lands and the Bear pay the waterbend cost; the sacrifice happens on resolution, both cards go to the bottom and Spider-Man returns as a new object under its owner.",
+  "words": "The scry question comes while the board still shows the enchantment on the battlefield; the log then has the right order."
+ },
+ {
+  "id": "R8c-113",
+  "verdict": "right",
+  "rule": "508.1d",
+  "why": "The copy counts differently named lands: four, then three once Mutavault dies. Attacks leaving either Planet Killer home are refused. Damage 9+3 puts Opp at 28, and each trigger gives five counters for five lands: 14/14 and 8/8.",
+  "words": "Both creatures are called Planet Killer in log and refusal, so two lines read as doubles."
+ },
+ {
+  "id": "R8a-021",
+  "verdict": "by_hand",
+  "rule": "601.3",
+  "why": "Coven is on with powers 1, 2 and 3, so the Mystic is legal from the library; the convoke payment covers {W}{W}{1} and four Plains the rest. All nontoken creatures die and the commander goes to the command zone. With Augur gone nothing lets the player look at or cast the top card: the phone shows nothing and the engine lists no permission, but the forced cast is let through with a note telling the players to check it by hand.",
+  "words": "An illegal cast is accepted with a note rather than refused.",
+  "unsure": true
+ },
+ {
+  "id": "R8c-120",
+  "verdict": "right",
+  "rule": "603.2",
+  "why": "Three lands come back tapped (9 lands), the surveil land's own trigger happens twice as the Greenwarden ruling says, and each surveil is a separate choice. Mountain is played from the graveyard as the turn's land: Lumra 10/10. With reach it blocks the flyer, kills it and survives."
+ },
+ {
+  "id": "R8b-064",
+  "verdict": "right",
+  "rule": "702.85a",
+  "why": "Cascade passes the land and the mana value 8 creature and stops at Cultivate, cast free above the Colossus. Averna is not on the battlefield, so no land is offered. The Island enters tapped, the Amulet untaps it, the Forest goes to hand, then the 7/7 resolves."
+ },
+ {
+  "id": "R8b-131",
+  "verdict": "right",
+  "rule": "508.4c",
+  "why": "A creature put in attacking ignores the attack-alone restriction, and Master of Cruelties' ruling says its trigger still happens when unblocked. First turn: 8 damage, Opp 32. Second: life becomes 1, Master assigns nothing in the first-strike step, Kaalia deals 2 in the next and Opp loses."
+ },
+ {
+  "id": "R8b-113",
+  "verdict": "right",
+  "rule": "702.2c",
+  "why": "Champion exiles the other Elf. Four creatures as the trigger resolves give +4/+4 and trample, second Wolf included, but that Wolf can't attack. Deathtouch makes 1 lethal to the Dragon, so 5 tramples to Opp (35); Cara and Dani take 9 each (31)."
+ },
+ {
+  "id": "R8b-123",
+  "verdict": "right",
+  "rule": "614.1a",
+  "why": "Each single counter is doubled: 2, then 4 after 3 damage (Opp 37). Ward is paid, Skullbriar dies and goes to the command zone with its counters. The second cast costs two more, four in all. By Skullbriar's ruling kept counters aren't placed again, so it is 5/5, not doubled."
+ },
+ {
+  "id": "R8b-146",
+  "verdict": "right",
+  "rule": "708.3",
+  "why": "The face-down 2/2 with haste dies to the Ox; Yarus' trigger returns it face down and turns it up, which triggers its own ability. Counting creatures other than the token, Yarus and the Printlifter make X two: a 2/2 token.",
+  "words": "'Other creatures' is read as other than the token; no ruling settles it.",
+  "unsure": true
+ },
+ {
+  "id": "R8c-198",
+  "verdict": "right",
+  "rule": "603.10a",
+  "why": "The doubler makes four Soldiers. Seven creatures die together, the Artist among them, and its ruling gives one trigger for each. Targets and order are asked of You. Three, two and two: Opp 37, Cara 38, Dani 38, You 47.",
+  "words": "'target player loses 1 life, then gain 1 life' doesn't say who gains."
+ },
+ {
+  "id": "R8a-142",
+  "verdict": "right",
+  "rule": "702.19b",
+  "why": "X is four. Only the three Elves get deathtouch, so Tyvar needs 1 for the Dragon and Craterhoof 3 for the Ox. Damage to Opp 8+6+5+6=25, then two Archer triggers: 13, with 8 commander damage."
+ },
+ {
+  "id": "R8b-109",
+  "verdict": "wrong",
+  "kind": "result",
+  "fault": "Solid Ground's extra +1/+1 counter not added to Emergent Sequence's counters: Forest S is 2/2 instead of 3/3",
+  "rule": "614.1a",
+  "why": "Two lands entered this turn (the played Forest and the fetched one, which the Sequence's ruling counts), so two counters would be put on the fetched land. Solid Ground is on the battlefield and adds one, as it did for the earthbend (3 became 4). The land must be 3/3 with three counters; the engine put two and left it 2/2.",
+  "words": "The earthbend, the block and the return of the land are right."
+ },
+ {
+  "id": "R8a-200",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The Tunnel-Grinder's number question leaves out the draw of that many cards plus one",
+  "rule": "608.2c",
+  "why": "The board is right: three discards, four draws, three triggers of 2 to each opponent, one more in combat, Bear for 2 (Opp and Cara 32, Dani 30), one bore counter at the end step. But the question for how many cards to discard says only that many are discarded. It never says that many plus one are then drawn, which is what the choice depends on; the Class's own discard question does tell of its draw.",
+  "words": "The number question also shows no upper limit.",
+  "unsure": true
+ },
+ {
+  "id": "R8c-088",
+  "verdict": "right",
+  "rule": "616.1",
+  "why": "Adding one then doubling gives 4; 5 damage puts Opp at 35; doubling then adding one gives 3, seven in all. Ward is paid, Skullbriar dies and keeps seven counters in the command zone. You picked the order both times.",
+  "words": "The order is remembered, though the rules give the choice each time; the second question came only after You asked by hand to be asked again, and the note doesn't say that is possible.",
+  "unsure": true
+ },
+ {
+  "id": "R8c-157",
+  "verdict": "right",
+  "rule": "608.2h",
+  "why": "The activation resolves first (4/4), then the artifact is destroyed. The attack trigger uses the power it last had, as its ruling says: four Gnomes, not attacking.",
+  "words": "After 'blocks: none' the transcript runs to the next turn's upkeep without showing any passes; this looks like the script and is after the described play.",
+  "unsure": true
+ },
+ {
+  "id": "R8c-098",
+  "verdict": "right",
+  "rule": "611.2c",
+  "why": "The Elf's mana triggers its counter, which resolves before the ability, as Tyvar's ruling says. Base 5/5 plus a counter is 6/6 for Lab Elf and later for the Shepherd; Tyvar is 5/5. Arbor Elf, cast from the library, enters after the effect fixed its set and stays 1/1."
+ },
+ {
+  "id": "R8a-085",
+  "verdict": "right",
+  "rule": "510.1c",
+  "why": "The 0/12 with defender draws a card, can attack next turn and deals 12 by its toughness (Opp 28). After the bounce it is a new object: the choice is asked again, the 3/3 flyer has no defender and no card is drawn."
+ }
+]

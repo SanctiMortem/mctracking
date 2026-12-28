@@ -1,0 +1,145 @@
+[
+ {
+  "id": "R9-168",
+  "verdict": "right",
+  "rule": "115.7a, 603.2",
+  "why": "Three lands tapped give three separate 1-damage triggers on Opp, each answered by the Elemental's trigger with You choosing among Opp's creatures: Opp 37, Ox dead at 3 damage. Your own two lands cost You 2 (38) and don't trigger the Elemental, since You is not an opponent. The new target is asked on resolution as the ruling says, all legal players and creatures but the present one are offered. The spell stays Opp's, so Opp takes 4 and 2: 31."
+ },
+ {
+  "id": "R9-206",
+  "verdict": "right",
+  "rule": "903.4, 603.3b, 302.6",
+  "why": "The Signet gives only red with a mono-red commander; the City's trigger sits above the spell and costs 1 (39). The commander is not on the battlefield, so nothing answers damage to You. The Artillery is refused the turn it arrives, and on the next turn deals 2 to Opp (38) and 3 to You (36)."
+ },
+ {
+  "id": "R9-218",
+  "verdict": "right",
+  "rule": "608.2g, 614.6, 603.3b",
+  "why": "The only instant in the graveyard is the target; it is cast during the trigger's resolution, for free, with a target chosen then. The planeswalker's trigger goes above it: three opponents 38, You 42 once. The Dragon is exiled and the spell goes to exile instead of the graveyard. Not modal, and the commander is in the command zone, so no draw.",
+  "words": "After the only attacker left, the declare blockers step went by without a round of priority; everybody had priority right before and right after. The free-cast question does not say the card will be exiled afterwards."
+ },
+ {
+  "id": "R9-176",
+  "verdict": "right",
+  "rule": "608.2b, 704.5f",
+  "why": "Land trigger 2 (38), 4 lifelink damage (Opp 36, You 42). The Equipment goes back to hand in response, the Germ falls to 0/0 and dies, the removal spell has no legal target left and does nothing. Opp's own land costs Opp 2 (34), You being only the artifact's controller."
+ },
+ {
+  "id": "R9-092",
+  "verdict": "right",
+  "rule": "614.1a, 702.30a, 118.3",
+  "why": "The land's own damage is doubled (38). The number is asked on resolution, as the ruling requires; 3 is doubled to 6 for both, so You 32 and the Dragon dies. The echo cost is read at resolution from the life total, 32; with four lands it cannot be paid, so sacrificing without a question takes no real choice away.",
+  "words": "The number question speaks of X and leaves out that the enchantment doubles it. The payment was not offered but reported as not paid."
+ },
+ {
+  "id": "R9-111",
+  "verdict": "right",
+  "rule": "603.3b, 707.10c, 603.7",
+  "why": "7/7 with one effective lifelink: 21 and 33. Both triggers of the spell are Yours to order; the seventh counter comes off with the rest and deals 20 (1 left). The copy may keep or change its target and is kept; two times 3 leaves Opp at 27, and the copy adds no counter as it isn't cast. The Ox dies, and the delayed trigger brings it back at the end step without the Equipment.",
+  "words": "Grammar: 'the next time You casts'."
+ },
+ {
+  "id": "R9-030",
+  "verdict": "right",
+  "rule": "502.3, 608.2h, 702.15",
+  "why": "The equipped creature stays tapped in the untap step; one energy is paid, it untaps and gets the chosen counter. The sorcery counts lands on resolution: 5 to You, 6 to Opp. The commander sends 5 on to the only opponent and lifelink gives 5 back: 40 and 29. With a single opponent no target question is needed."
+ },
+ {
+  "id": "R9-043",
+  "verdict": "right",
+  "rule": "603.3b, 707.2, 613.4b, 613.4c, 701.53a",
+  "why": "Mana value 5 gives five counters, the mode choice one draw; You orders the two. The token copy is a nonlegendary 4/4 with Hero added and has the draw trigger too, so the second modal spell draws twice and incubates 1. The transformed token gets base 4/5 under five counters: 9/10. Hand 3, library 17.",
+  "words": "The transformed token is still listed as 'Incubator' in the target question, and the two creatures of one name can't be told apart there."
+ },
+ {
+  "id": "R9-216",
+  "verdict": "right",
+  "rule": "702.88a, 603.3b, 700.2",
+  "why": "The free cast is allowed by the commander in play; the spell itself isn't modal, but the mode of the robot's trigger is a dilemma, so that draw comes on top. Rebound is given, the card is exiled on resolution and offered at Your next upkeep. The second cast is not from the hand, so no new rebound (graveyard, as the ruling says); the draw mode is open again on the new turn. Hand 2, then 4.",
+  "words": "'at the beginning of their next upkeep' for You reads oddly."
+ },
+ {
+  "id": "R9-159",
+  "verdict": "right",
+  "rule": "704.5a, 104.2a",
+  "why": "Last in, first out: the creature's ability leaves Opp 3 and You 1, then the land's trigger takes You to 0 before the burn spell resolves. You lose and Opp wins, and both are stated."
+ },
+ {
+  "id": "R9-184",
+  "verdict": "right",
+  "rule": "608.2d, 603.2",
+  "why": "The card to exile is chosen on resolution from every graveyard, untargeted. A land shares no type with an instant, so playing it does nothing; Opp's instant does and costs Opp 2 (38) before the spell kills the 2/1."
+ },
+ {
+  "id": "R9-138",
+  "verdict": "by_hand",
+  "rule": "601.2c, 602.2b, 702.21a, 506.4",
+  "why": "The land's trigger resolves first and is right: 2 to You (38) and 2 on each Ox. The activated ability itself is left to the players by a note, and nobody did the exchange in the scene, so combat ran with the old blocks; that damage is right for those blocks. By the rules the blockers would trade attackers.",
+  "words": "The two targets are never asked at activation, so ward (7 life or countered) never comes up, and the note, which arrives only at resolution, mentions neither targets nor ward. If that is held to be outside what the note hands over, this is a missed trigger.",
+  "unsure": true
+ },
+ {
+  "id": "R9-122",
+  "verdict": "right",
+  "rule": "601.2f, 700.2, 702.4b, 702.12b, 702.184a",
+  "why": "Generic part reduced by one: three mana; the blue instant stays at {U}. The mode already used is off for the second trigger. The returned creature has its finality counter. The robot deals 2 twice, the Dragon survives with 4; the 5 damage doesn't destroy an indestructible creature; the unblocked flyer deals 1 in the second step only (39). Vigilance left the robot untapped, so it can be tapped for 2 counters, by its power on resolution as the ruling says."
+ },
+ {
+  "id": "R9-094",
+  "verdict": "right",
+  "rule": "603.2, 700.2, 514.2",
+  "why": "Opp's spell of mana value 2 draws You the first card of the turn; Your own spell doesn't trigger the officer. Three cards are milled, the draw is the second this turn, so the mode and target of the Villain's trigger are Yours. It gains flying, then becomes 1/1 and is 3/3 without flying after the cleanup step.",
+  "words": "The mill log gives only a number; the names are in the hint on the phone."
+ },
+ {
+  "id": "R9-083",
+  "verdict": "right",
+  "rule": "614.1a, 702.6c, 903.10a, 502.3",
+  "why": "A red legendary Hero is a legal target. The attack trigger deals 2 doubled to 4 (36); the answer deals that 4 doubled to 8 (32); combat 3 doubled to 6 (26), 6 commander damage. The Armor is cast from exile, gives two energy, is attached: 6/6, stays tapped in the untap step, one energy untaps it and gives the trample counter. The six Mountains add up."
+ },
+ {
+  "id": "R9-119",
+  "verdict": "right",
+  "rule": "121.2, 302.6, 509.1a, 702.9b",
+  "why": "The first card of the spell is the second of the turn: one trigger. Put back in the order named, the artifact picked last on top. The token came this turn and can't attack; Opp isn't the defending player for creatures attacking Cara; a ground creature can't block a flyer. 2 and 3 damage: Cara 35."
+ },
+ {
+  "id": "R9-152",
+  "verdict": "right",
+  "rule": "601.2b, 603.3b, 115.7a, 701.27a",
+  "why": "2 damage (38), then 5 life as the additional cost (33). The transform trigger goes above the spell, as the ruling says, giving a 4/3. The new target is asked on resolution, from the two players, the present target left out; Opp takes 3 (37).",
+  "words": "The {2} way to pay was offered though You had no mana for it."
+ },
+ {
+  "id": "R9-188",
+  "verdict": "right",
+  "rule": "113.7a, 603.2, 608.2h",
+  "why": "The owner shuffles the Ox in and reveals a land, which enters under Cara's control. The trigger is independent of its source, which died in response, and still deals 2 to the land's controller: Cara 38.",
+  "words": "The target question speaks only of the shuffle and leaves out the reveal."
+ },
+ {
+  "id": "R9-052",
+  "verdict": "right",
+  "rule": "603.2, 603.3b, 608.2c",
+  "why": "Your ability costs 2 (38); the enchantment is cast from exile and the creature transforms first. It triggers only in Your upkeep: two counters, two Treasures and 2 damage for each player: 36, 38, 38."
+ },
+ {
+  "id": "R9-028",
+  "verdict": "by_hand",
+  "rule": "603.2, 702.37c, 702.37e, 614.1a",
+  "why": "Casting it face down from exile for {3} is legal and is still playing the exiled card, so the creature must transform before the spell resolves (its ruling). The engine didn't put that trigger on the stack but told the players to do so by hand; nobody did, so the creature stayed 3/1. The rest is right: turned face up for {R}{R} with priority, and 5 damage takes You from 2 only to 1.",
+  "words": "The note is hard to read: 'can't tell whether \"any of\" happened' doesn't name the event (playing the exiled card), although the engine itself recorded that card as exiled with the creature."
+ },
+ {
+  "id": "R9-068",
+  "verdict": "right",
+  "rule": "603.3b, 614.1a, 106.12",
+  "why": "Four single triggers resolve before the doubling enchantment is there: 36. On Opp's turn only the two lands trigger, not the artifact, each doubled to 2 (36). The spell deals 4 to You (32) and 6 to its controller (30), who draws."
+ },
+ {
+  "id": "R9-183",
+  "verdict": "right",
+  "rule": "700.2a, 601.2c, 115.1",
+  "why": "Every creature is an artifact, so the first mode has no target and is refused with the reason, and nothing is drawn or paid. For the second only the 2-drop fits: the others are no creature, too expensive, or in another graveyard. The mode draws a card first, then the creature returns and draws another: hand 2, library 18."
+ }
+]

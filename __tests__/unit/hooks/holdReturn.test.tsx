@@ -80,7 +80,7 @@ const setting = () => screen.getByTestId('pass-setting-name').props.children;
 const pick = async (label: string) => { fireEvent.press(screen.getByTestId('pass-setting')); fireEvent.press(screen.getByLabelText(label)); await wait(); };
 const ALL = 'Hold every priority';
 const COULD = 'Hold when I could answer';
-const NEXT = 'Hold next priority (once, then back to your setting)';
+const NEXT = 'Hold next priority (once)';
 /** What the app's screens hear when the phone goes to the background or comes back. */
 let appTo: (s: 'active' | 'background') => void;
 
@@ -153,6 +153,25 @@ it('the background and a dropped line keep it too', async () => {
   expect(setting()).toBe('Hold all');
   await act(async () => { a.cast(); });
   expect(a.snap.stack.priority).toBe(1);
+});
+
+it('the end of the turn and what is picked under it: both still there after another table and a dropped line', async () => {
+  const v = render(<Seat url="a" />);
+  await wait();
+  await pick('Pass everything, even aimed at me');
+  await pick('Hold before the turn ends: always');
+  v.unmount();
+  const a = rooms.a;
+  a.now += ACT_FOR_WAIT_MS + 1;
+  render(<Seat url="a" />);
+  await wait();
+  lines[lines.length - 1].close(1006);
+  await wait(2000);
+  expect(setting()).toBe('Pass all');
+  fireEvent.press(screen.getByTestId('pass-setting'));
+  const on = screen.getAllByRole('button').filter((b) => b.props.accessibilityState?.selected).map((b) => b.props.accessibilityLabel);
+  expect(on).toEqual(['Pass everything, even aimed at me', 'Hold before the turn ends: always']);
+  expect(a.snap.holdEnd).toEqual({ '1': 'always' });
 });
 
 it('against the computer: a game saved and resumed has the setting he left', async () => {

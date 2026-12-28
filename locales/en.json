@@ -1238,7 +1238,9 @@
       "you": "You'll get a stop at your next priority",
       "others": "Hand raised: {{names}}",
       "youAll": "Holding every priority",
-      "youCould": "Holding when you could answer"
+      "youCould": "Holding when you could answer",
+      "youEndOnce": "Holding before the turn ends, once",
+      "youEnd": "Holding before each turn ends"
     },
     "bar": {
       "passTurn": "Pass this turn",
@@ -1365,16 +1367,16 @@
     },
     "pass": {
       "title": "When the game passes for you",
-      "casts": "Pass all casts and triggers, even aimed at me",
-      "castsHint": "Stops only on your turn, when you're attacked and when you must answer",
+      "casts": "Pass everything, even aimed at me",
+      "castsHint": "Stops only on your turn and when the game asks you something, like blocks",
       "respond": "Stop when I could respond (default against the computer)",
       "respondHint": "Stops for an opponent's spell or ability whenever you hold or have something you could use at instant speed (free and alternative costs count); also when targeted",
-      "targeted": "Pass until something targets me (default)",
-      "targetedHint": "Also stops when a spell or ability targets you or your things",
-      "next": "Hold next priority (once, then back to your setting)",
-      "nextHint": "Stops for you once, even if the game would pass",
+      "targeted": "Pass until something targets me",
+      "targetedHint": "The default at a table. Also stops when a spell or ability targets you or your things, and when you're attacked",
+      "next": "Hold next priority (once)",
+      "nextHint": "Stops for you once, then back to the setting you picked",
       "could": "Hold when I could answer",
-      "couldHint": "Stops at any priority, in every step, where you have a spell or ability you could use, with the mana for it. The others may guess from the pause that you have an answer",
+      "couldHint": "Stops at any priority, in every step, where you have a spell or ability you could use, with the mana for it. The others can read it: a pause means you have an answer, no pause means you don't. To give nothing away, use “Hold every priority”",
       "all": "Hold every priority",
       "allHint": "Stops at every priority, also after you pass, until you pick another setting here",
       "allPausedHint": "On, but paused while this turn passes. It stops for you again after it",
@@ -1388,7 +1390,17 @@
         "allPaused": "Hold all (paused)",
         "could": "If I can answer",
         "couldPaused": "If I can (paused)"
-      }
+      },
+      "castsWarn": "You give up your responses: spells, triggers and attacks aimed at you go by without a stop. Blocks and choices are still asked",
+      "end": "Hold before the turn ends",
+      "endHint": "Stops for you in the end step of every player's turn, yours too, whatever is picked above",
+      "endPausedHint": "On, but you ended this turn, so it goes by. It stops for you again after it",
+      "endOnce": "Once",
+      "endOnceHint": "At the next end step, then it turns off",
+      "endAlways": "Always",
+      "endAlwaysHint": "Every turn, until you turn it off",
+      "endOnceA11y": "Hold before the turn ends: once",
+      "endAlwaysA11y": "Hold before the turn ends: always"
     },
     "mayPlay": {
       "one_cast": "You may cast {{name}}",
@@ -1641,6 +1653,17 @@
         "exiledMine": "You: exiled from your library",
         "milled": "{{who}} milled",
         "milledMine": "You milled"
+      },
+      "to": {
+        "battlefield": "onto the battlefield",
+        "stack": "being cast",
+        "hand": "to the hand",
+        "command": "to the command zone",
+        "exile": "to exile",
+        "graveyard": "to the graveyard",
+        "top": "on top of the library",
+        "bottom": "to the bottom of the library",
+        "shuffled": "shuffled into the library"
       }
     },
     "linked": {
@@ -1943,6 +1966,8 @@
       "nothing": "Nothing to choose here",
       "byHand": "I'll do it by hand",
       "byHandHint": "pauses the rules until you turn them on",
+      "declareAgain": "Start this choice over",
+      "declareAgainHint": "your last answer wasn't allowed",
       "see": "Tap to see {{name}}",
       "onTable": "Show them on the table",
       "onTableHint": "tap one there to pick it",
@@ -2360,6 +2385,7 @@
       "toCast": "Pay {{cost}} to cast {{name}}?",
       "toToken": "Pay {{cost}} to create a {{name}} token?",
       "or": "Pay {{cost}}? If not: {{words}}",
+      "ifNot": "If not: {{words}}",
       "orDraw": "Pay {{cost}}? If not, you draw a card",
       "orDrawMany": "Pay {{cost}}? If not, you draw {{n}} cards",
       "orToken": "Pay {{cost}}? If not, you create a {{name}} token",
@@ -2454,6 +2480,7 @@
       "manaSpent": "How much mana did you spend to cast {{card}}?",
       "bargain": "Bargain {{card}}? Sacrifice an artifact, enchantment or token",
       "gift": "{{card}} — promise which opponent the gift?",
+      "giftOf": "{{card}} — promise which opponent the gift? If you do, {{do}}",
       "whichMana": "{{card}} — add which mana?",
       "keepMana": "{{card}} — keep which mana floating?",
       "colourFor": "{{card}}, choose a colour",
@@ -3866,6 +3893,45 @@
       "shareNewHint": "as one small file",
       "shareFailed": "The report couldn't be shared.",
       "flagLine": "Hold to say this was wrong"
+    },
+    "passingOn": {
+      "their": {
+        "untap": "{{name}}'s untap step",
+        "upkeep": "{{name}}'s upkeep",
+        "draw": "{{name}}'s draw step",
+        "main1": "{{name}}'s main 1",
+        "beginning_of_combat": "{{name}}'s beginning of combat",
+        "declare_attackers": "{{name}}'s attackers step",
+        "declare_blockers": "{{name}}'s blockers step",
+        "combat_damage": "{{name}}'s combat damage",
+        "end_of_combat": "{{name}}'s end of combat",
+        "main2": "{{name}}'s main 2",
+        "end": "{{name}}'s end step",
+        "cleanup": "{{name}}'s cleanup"
+      },
+      "your": {
+        "untap": "your untap step",
+        "upkeep": "your upkeep",
+        "draw": "your draw step",
+        "main1": "your main 1",
+        "beginning_of_combat": "your beginning of combat",
+        "declare_attackers": "your attackers step",
+        "declare_blockers": "your blockers step",
+        "combat_damage": "your combat damage",
+        "end_of_combat": "your end of combat",
+        "main2": "your main 2",
+        "end": "your end step",
+        "cleanup": "your cleanup"
+      },
+      "in": "in {{step}}",
+      "ask": "respond or pass",
+      "then": {
+        "yourTurn": "then your turn",
+        "theirTurn": "then {{name}}'s turn",
+        "end": "then the end step",
+        "blocks": "then blockers",
+        "damage": "then combat damage"
+      }
     }
   },
   "aiKeys": {

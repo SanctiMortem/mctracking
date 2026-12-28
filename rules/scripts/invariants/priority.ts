@@ -9,7 +9,7 @@ const ACTS = ['cast', 'activate', 'activate_many', 'play_land', 'turn_face_up', 
 function actorOf(s: Step, m: Memory): SeatId | null | undefined {
   const a = s.action!;
   if (ACTS.includes(a.kind) && 'seat' in a) return a.seat;
-  if (a.kind !== 'answer') return a.kind === 'hold' || a.kind === 'pass_level' ? undefined : null;
+  if (a.kind !== 'answer') return a.kind === 'hold' || a.kind === 'hold_end' || a.kind === 'pass_level' ? undefined : null;
   const p = s.was?.pending;
   // (An answer that led to another question: whoever acted before all of them.)
   if (p?.kind === 'replay' && p.action.kind === 'answer') return undefined;

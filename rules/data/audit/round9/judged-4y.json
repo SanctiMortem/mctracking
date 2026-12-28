@@ -1,0 +1,136 @@
+[
+ {
+  "id": "R9-114",
+  "verdict": "right",
+  "rule": "702.11b, 608.2b, 509.1b, 514.2",
+  "why": "Hexproof was in place before the bounce spell resolved, so that spell had no legal target left and went to its owner's graveyard. The removal spell was never offered the hexproof creature and was taken back with the Swamps untapped. The block was refused, 4 damage put Opp at 36, and the boost and hexproof ended in cleanup."
+ },
+ {
+  "id": "R9-119",
+  "verdict": "right",
+  "rule": "405.5, 603.3, 121.2, 302.6, 509.1a, 702.9b",
+  "why": "The incubate trigger resolved first with one counter. The second-draw trigger fired once and went on the stack only after the two cards were put back, as the Brainstorm ruling also implies. The new token could not attack, both illegal blocks were refused, and 2+3 left Cara at 35."
+ },
+ {
+  "id": "R9-124",
+  "verdict": "right",
+  "rule": "603.4, 603.3c, 700.17, 608.2g, 110.2",
+  "why": "Both Vision triggers came on Opp's turn with the mode asked of You. The mode counted as the dilemma, so the end-step trigger fired once; by the ruling the free cast is decided while it resolves, which is what was offered. Wurmcoil entered under You after Vision became 5/5. With only one opponent there was no target to choose."
+ },
+ {
+  "id": "R9-129",
+  "verdict": "right",
+  "rule": "702.111b, 101.2, 510.4, 702.15b, 702.12b",
+  "why": "A lone blocker was refused. At -2 You stayed in the game thanks to the Angel, as its ruling says. In the second combat only Sire hit in the first-strike step (Opp 54), and only the Angel in the regular one, killing Sire and bringing You to 6."
+ },
+ {
+  "id": "R9-134",
+  "verdict": "right",
+  "rule": "502.3, 118.12, 702.15b, 704.5a, 704.5n",
+  "why": "The equipped Angel stayed tapped in the untap step and was untapped by paying the only energy, with the counter chosen by You. 4+3+3 gives 10/7; 10 lifelink damage made Cara 30 and You 7. After the Angel died You were above 0 and stayed in, Opp paid 2 life, and both Equipment stayed unattached."
+ },
+ {
+  "id": "R9-139",
+  "verdict": "right",
+  "rule": "302.6, 603.3c, 700.2b, 509.1b, 702.9b, 514.2, 502.3",
+  "why": "The land became a 3/2 creature that is still a land and could attack. The trigger offered none or one mode. All three illegal blocks were refused, Opp fell to 34, the land was a plain land after cleanup and the Dragon untapped normally."
+ },
+ {
+  "id": "R9-144",
+  "verdict": "right",
+  "rule": "702.184a, 702.6a, 603.2, 603.3b, 602.2b, 704.5f",
+  "why": "At 8 counters the Spacecraft was not offered as an equip target; at 10 it was a 4/3 flyer and could attack, which its ruling confirms. Both triggers came in the order You chose, the counters went on the Jitte, the Ghast returned with a finality counter, and removing one counter killed the Elf.",
+  "words": "In the ordering question the Jitte's line ends '2 charge counters on this (U.S.S. Reliant, From Hell's Heart)'. 'This' is the Jitte named at the start of the line, but the bracket can be read as the receiver, and Reliant uses charge counters too."
+ },
+ {
+  "id": "R9-149",
+  "verdict": "right",
+  "rule": "614.1c, 603.3c, 605.3b, 405.5, 701.25a",
+  "why": "The land entered untapped, triggered, and could pay for the draw spell at once. That spell resolved first, so the surveil saw the fourth card and put it into the graveyard, leaving Brainstorm on top."
+ },
+ {
+  "id": "R9-154",
+  "verdict": "right",
+  "rule": "700.2d, 601.2c, 118.12a, 701.6a",
+  "why": "Both modes were cast for three mana with three targets. The controller of the targeted spell was asked to pay {2} and did with the last two Islands. The Grasp was countered, both creatures were tapped, and Opp lost no life."
+ },
+ {
+  "id": "R9-159",
+  "verdict": "right",
+  "rule": "603.3, 405.5, 704.5a, 104.2a",
+  "why": "The land's trigger waited until the Bolt was cast and went above it, as its ruling says. The Cannoneers' ability resolved first (Opp 3, You 1), then the land's damage put You at 0 and You lost with the Bolt still unresolved."
+ },
+ {
+  "id": "R9-164",
+  "verdict": "right",
+  "rule": "702.26a, 702.26b, 702.26d, 608.2b, 122.1d",
+  "why": "The Dragon was tapped and stunned before attacks. T'Pol phased out, so the bounce spell had no legal target. She stayed out through two other turns and phased in on her controller's untap step as a 4/2 with no new trigger and able to attack, as the phasing rulings say. The stun counter came off in place of the untap."
+ },
+ {
+  "id": "R9-169",
+  "verdict": "right",
+  "rule": "400.7, 608.2b, 702.88a, 712.11a, 605.3b, 602.2b",
+  "why": "Ojer died and returned as a tapped land with three counters before the spell resolved, so the target was gone. By Ojer's ruling a spell that does not resolve does not rebound: it went to the graveyard and nothing was offered next upkeep. The land's mana ability removed one counter without the stack and paid for the draw."
+ },
+ {
+  "id": "R9-174",
+  "verdict": "right",
+  "rule": "603.2, 405.5, 302.6, 107.1a, 608.2h",
+  "why": "The only graveyard card was exiled without a needless question. The creature spell cost its caster 2, the land nothing, the artifact spell cost Opp 2. The tap ability was refused on the first turn, and later dealt 19 and 18, leaving both at 19."
+ },
+ {
+  "id": "R9-179",
+  "verdict": "right",
+  "rule": "700.2d, 603.3c, 405.5, 400.7, 608.2n",
+  "why": "Both modes were cast with one target each. The first trigger bounced the Relic, with the spell mode correctly off as only your own spell was there. The second returned Counterspell from the stack to its owner's hand with the lands still tapped. Then the Ox was tapped and both cards came back."
+ },
+ {
+  "id": "R9-184",
+  "verdict": "right",
+  "rule": "608.2d, 603.2, 305.1, 405.5, 704.5g",
+  "why": "The card was chosen on resolution from both graveyards, with no way to decline. The land did not trigger the creature; the instant did, and Opp took 2 before the Bolt resolved and killed it. The exiled card stayed in exile."
+ },
+ {
+  "id": "R9-189",
+  "verdict": "right",
+  "rule": "614.1c, 307.1, 701.25a, 601.2c, 603.6a",
+  "why": "With exactly two other lands the land entered untapped and triggered. The sorcery was refused while the trigger was on the stack. After the surveil the Strix could be chosen, returned untapped, and drew the Island, with one Swamp left untapped."
+ },
+ {
+  "id": "R9-194",
+  "verdict": "right",
+  "rule": "700.17, 603.3b, 704.3, 704.5f, 603.10a",
+  "why": "The mode choice and the cast each gave one trigger, ordered by You, for 36 each and You at 44. All creatures with toughness 3 or less died together. The Ghast's mode was chosen when Garak was already gone, so nothing more was lost or gained, and the Dragon, the only possible target, became 1/1."
+ },
+ {
+  "id": "R9-199",
+  "verdict": "right",
+  "rule": "603.4, 603.3b, 118.12a, 118.3, 704.5g",
+  "why": "Both triggers belonged to You and were ordered by You. Vision was 4/4 before the Bolt and survived. Opp had no mana, so You were offered the draw directly. The Ghast died, and its -1/-1 finished the Bear, which already had 1 damage.",
+  "words": "In the ordering question Vision's line ends 'on this (Opp)': the bracket is the caster, not the receiver of the counter, which is clumsy. The draw question does not say that Opp did not pay; only the later note does."
+ },
+ {
+  "id": "R9-204",
+  "verdict": "right",
+  "rule": "700.17, 603.4, 608.2g, 502.3, 110.2",
+  "why": "The chosen modes made the end-step trigger fire on both turns, each time with the opponent chosen anew by You. The Bolt was cast at once for free, as the ruling requires (Opp 37), and Mind Stone entered under You. The Waterskin untapped in both other players' untap steps while the Islands stayed tapped, and with no dilemma on Cara's turn nothing triggered."
+ },
+ {
+  "id": "R9-209",
+  "verdict": "right",
+  "rule": "702.172a, 601.2f, 118.12a, 118.3, 603.2",
+  "why": "Three black mana paid for the one mode. Opp was asked for {4} while the first trigger resolved and paid, so You were offered nothing. Opp drew three and fell to 37. For the second spell Opp had no mana left, and You were offered one draw and took it. The Bear was tapped."
+ },
+ {
+  "id": "R9-214",
+  "verdict": "right",
+  "rule": "702.15b, 113.7a, 603.7a, 603.7c, 400.7",
+  "why": "Lifelink made Opp 43 and the Ox died. Destroying the Orb did not affect its trigger already on the stack. By the Orb's ruling the return comes from a delayed trigger that works without the Orb: the Ox came back only in the end step, untapped and without lifelink."
+ },
+ {
+  "id": "R9-219",
+  "verdict": "right",
+  "rule": "603.2, 603.3b, 704.3, 903.9a, 608.2h",
+  "why": "Char dealt 4 to the Dragon and 2 to You, and both triggers were ordered by You, putting Opp at 34. The Bolt killed the commander, whose owner was asked about the command zone before the enchantment's trigger went on the stack. That trigger still dealt 3 to You, and the commander was no longer there to answer."
+ }
+]

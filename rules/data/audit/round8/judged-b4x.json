@@ -1,0 +1,180 @@
+[
+ {
+  "id": "R8b-004",
+  "verdict": "right",
+  "rule": "603.2d, 707.10f, 305.4, 608.2h",
+  "why": "Graveyard land play used the turn's play and gave two Tatyova triggers; one copy became a token; each attack trigger fired once with X=1; each land put in gave two more triggers. 42, 44, 46 life and 8 cards drawn, Opp 32, all as worked out."
+ },
+ {
+  "id": "R8b-008",
+  "verdict": "right",
+  "rule": "603.4, 608.2g, 118.9c, 700.2a",
+  "why": "3/3 Construct before the spell resolved, Ox tapped and stunned, one card. One Caretaker trigger; Abrade cast free during the resolution with mode and target chosen by You, still mana value 2 so a 2/2 Construct; Abrade in its owner's graveyard, lands left in exile, no second trigger in either end step.",
+  "words": "The one legal opponent is targeted without a question; fine with two players."
+ },
+ {
+  "id": "R8b-012",
+  "verdict": "right",
+  "rule": "601.3, 302.1, 700.5, 611.3a",
+  "why": "Attack with haste and vigilance, 5 damage. Both legendary creatures offered, one allowed. The cast in combat was refused and the free cast in main phase 2 accepted. Pharika entered as a non-creature with devotion 2, and the Snake went to Opp, owner of the exiled card.",
+  "words": "The target question for Pharika's ability doesn't mention who gets the Snake."
+ },
+ {
+  "id": "R8b-016",
+  "verdict": "right",
+  "rule": "702.111b, 609.4b, 702.108a, 614.1a, 608.2n",
+  "why": "Single block refused; combat damage not raised by Tomik (38). Counter declined, so the Charm could be cast with black mana; prowess resolved first; 4+1 to Cara (35); the Charm went to Opp's graveyard."
+ },
+ {
+  "id": "R8b-020",
+  "verdict": "right",
+  "rule": "702.29c, 702.96a, 702.12b, 701.8a",
+  "why": "Cycling trigger above the draw, two Treasures then a card. Overload paid with five mana, no target asked, Sol Ring and Greaves destroyed, the indestructible Ring, the Ox and Your own artifact stayed."
+ },
+ {
+  "id": "R8b-024",
+  "verdict": "right",
+  "rule": "702.172a, 608.2c, 702.11b, 608.2g, 405.5",
+  "why": "Seven mana, modes in printed order so Etali was covered by the last mode, as the spell's rulings also say. Cara's attempt on Etali refused. All three nonland cards cast in the chosen order and resolved in reverse; the Elves came under You, lands stayed exiled, Forest tapped in play and Mountain in hand."
+ },
+ {
+  "id": "R8b-028",
+  "verdict": "right",
+  "rule": "601.2f, 601.3, 400.7, 113.7a, 702.34a",
+  "why": "Sage for one green in Opp's end step; the second creature spell got neither flash nor discount and was refused. Old and new triggers both resolved, newest first. Flashback for four, card exiled, Sol Ring destroyed.",
+  "words": "The refusal of the Bear says only on Your turn; it could say that the first creature spell of the turn was already cast. The last trigger took its only legal target without asking."
+ },
+ {
+  "id": "R8b-032",
+  "verdict": "right",
+  "rule": "603.3b, 701.10e, 305.2b, 702.19b",
+  "why": "Order and draw asked for each of three lands, counters 1-2-4-8, three draws, third land play refused, trample split 2 and 6, Cara 34, Bear dead."
+ },
+ {
+  "id": "R8b-036",
+  "verdict": "right",
+  "rule": "702.185a, 608.2h, 702.16e, 119.3",
+  "why": "Warp for three; Ring drew one before the comparison, then 6 minus 2 gave four cards. Oracle exiled at the end step and castable for seven later. Bear's damage prevented; one life lost in Your next upkeep, 39.",
+  "words": "'You gains protection until You's next turn' is bad grammar."
+ },
+ {
+  "id": "R8b-040",
+  "verdict": "right",
+  "rule": "509.1b, 302.6, 704.5g",
+  "why": "Champion 2/2, Birds' mana ability refused, Elf's block on the Ox refused, Bear's allowed; Bear died, Opp at 38."
+ },
+ {
+  "id": "R8b-044",
+  "verdict": "right",
+  "rule": "603.4, 113.7a, 702.73a, 701.23b",
+  "why": "Tiamat's trigger outlived it. The search offered the five Dragons plus the changeling (which counts as a Dragon in every zone, per the card's rulings), not the enchantment with Dragon in its name; five to hand, library shuffled, Dromoka left behind.",
+  "words": "The question doesn't say the cards are revealed, and the log names only three of the five and '2 more', though all players are entitled to see all five."
+ },
+ {
+  "id": "R8b-048",
+  "verdict": "right",
+  "rule": "605.3a, 702.61a, 702.61b, 510.2",
+  "why": "Two Treasures, Opp 38 and Cara 36. One Treasure gave two mana and paid for Abrade; artifact mana gave it split second, so Counterspell was refused while tapping an Island for mana was accepted. Ox died, Abrade in Opp's graveyard, one Treasure left."
+ },
+ {
+  "id": "R8b-052",
+  "verdict": "right",
+  "rule": "603.3b, 603.6a, 608.2h, 400.7",
+  "why": "Order given; one Bird, Blink back to hand. The returned Chaplain counted itself and the Wall on resolution, two more Birds, no trigger for its own return. Three Birds; Blink in the graveyard with flashback on offer."
+ },
+ {
+  "id": "R8b-056",
+  "verdict": "right",
+  "rule": "603.3b, 115.1c, 701.10g, 510.2",
+  "why": "Both enters triggers ordered by You; Ox dead, 1 to Opp. Non-legendary Ardent refused as the equip target, Lannery Storm accepted. The Treasure entering gave 1 undoubled, combat 4: Opp at 34 with one Treasure."
+ },
+ {
+  "id": "R8b-060",
+  "verdict": "right",
+  "rule": "118.9c, 202.3, 603.3, 701.6a",
+  "why": "Number chosen as Uhura entered. The overloaded Rift still has mana value 2 and set it off; Your own Counterspell set off only the Emeritus. Resolved in stack order with two cards drawn and the Rift countered."
+ },
+ {
+  "id": "R8b-064",
+  "verdict": "right",
+  "rule": "702.85a, 603.6a, 110.5b",
+  "why": "Cascade passed the land and the eight-drop, offered Cultivate free; the other two went under the library before the search, so the Island could be found. Amulet untapped it; the Colossus entered untapped without a trigger."
+ },
+ {
+  "id": "R8b-068",
+  "verdict": "right",
+  "rule": "608.2h, 614.1a, 701.10g, 702.10b",
+  "why": "Both triggers ordered by You; two Dragons counted on resolution, doubled to 4 for Cara; haste let the Tyrant attack; 6 and 10 to Opp, 24.",
+  "words": "The target question says 2 damage, without a hint that the Tyrant will double it to an opponent."
+ },
+ {
+  "id": "R8b-072",
+  "verdict": "right",
+  "rule": "702.175a, 614.1a, 508.1d, 702.134a",
+  "why": "Offspring asked and paid, 1/1 copy. One trigger for the copy, two for the Goblin, each 2 damage with Tomik; mentor on its only legal target; combat 2+2 without the extra point. Opp at 30."
+ },
+ {
+  "id": "R8b-076",
+  "verdict": "right",
+  "rule": "707.9a, 611.2c, 702.12b, 500.4, 400.7",
+  "why": "Copy offered on both entries and the upkeep ability kept. Only the non-Angels became indestructible, so the Wrath killed just the Angels; the effect ended before Your upkeep. Exile caused no dies trigger and the new object copied the Shrine.",
+  "words": "The copy question says 'permanent' (only enchantments are allowed and listed) and doesn't mention the added upkeep ability."
+ },
+ {
+  "id": "R8b-080",
+  "verdict": "right",
+  "rule": "603.2d, 603.3d, 702.15b, 119.3",
+  "why": "Bitterblossom once; token attacked untapped with lifelink. Its death gave two Blood Artist triggers with separate targets. 42, 38, 39, 40; token B remains with both keywords."
+ },
+ {
+  "id": "R8b-084",
+  "verdict": "right",
+  "rule": "608.2c, 608.2g, 614.1a, 701.23f",
+  "why": "Fourth counter placed before the check, so Mindcensor was cast free from the graveyard during the resolution. Opp's search was limited to the top four, only the Forest could be found and it entered tapped; the whole library was shuffled.",
+  "words": "The discard question states the threshold of four, but not that the fourth counter has already been added by this same trigger."
+ },
+ {
+  "id": "R8b-088",
+  "verdict": "right",
+  "rule": "614.12a, 702.185a, 613.4c, 603.7",
+  "why": "Five colours offered, Tannuk 4/5. Warp paid with the Banner's mana; the colourless Thunderhulk stayed 3/3, three Gnomes on entering and three on attacking, Opp 37; exiled at the end step while the six 1/1 Gnomes stayed."
+ },
+ {
+  "id": "R8b-092",
+  "verdict": "right",
+  "rule": "603.3b, 700.2b, 614.1a, 202.3, 110.5b",
+  "why": "Mode, order and target all given to You; both triggers resolved before the Wood Elves. First Forest tapped with a Bear; three counters doubled to six, Elder 11/13; fetched Forest untapped with a second Bear. Tokens weren't doubled."
+ },
+ {
+  "id": "R8b-096",
+  "verdict": "right",
+  "rule": "605.3b, 603.3, 115.1a, 611.3a",
+  "why": "One Treasure paid Abrade with two mana while Goldspan was there; Lannery Storm's trigger went above the spell. Combat 3+4, Opp 33. The targeting trigger made a Treasure before the Dragon died; afterwards a Treasure had only its own one-mana ability. Storm 4/2, Opp 30, one Treasure left."
+ },
+ {
+  "id": "R8b-100",
+  "verdict": "right",
+  "rule": "701.23a, 608.2h, 725.2b, 725.2d",
+  "why": "Searching only the graveyard was offered and left the library unshuffled. X was 1 each time, lands tapped. Mandate untapped the Bear, asked about ending combat, exiled both itself and Lab Kill, and the game went to main phase 2 without damage, matching the card's rulings.",
+  "words": "The question on ending combat could remind You that everything on the stack is exiled."
+ },
+ {
+  "id": "R8b-104",
+  "verdict": "right",
+  "rule": "605.4a, 613.4b, 613.4c, 508.3a, 514.2",
+  "why": "Two lands with the Wake paid all four mana. Prairie 4/4 and still a land, bonus only to the Bear, 4/4. Ox died, Opp 36, and after cleanup the Prairie was a tapped land without damage and the Bear 3/3."
+ },
+ {
+  "id": "R8b-108",
+  "verdict": "right",
+  "rule": "704.5f, 707.10, 608.2c, 702.15b, 120.3f",
+  "why": "Germ died when the equipment moved. Copy resolved first for 3 and added no counter. Seventh counter: all removed, 20 to You, then Daredevil dealt 20 to Opp with 20 life gained back. The original Bolt ended it at 14, You at 40.",
+  "words": "'The next time You casts' is bad grammar."
+ },
+ {
+  "id": "R8b-112",
+  "verdict": "right",
+  "rule": "702.85a, 702.81a, 603.4, 702.19b",
+  "why": "First cascade stopped at the Uprising, which drew a card thanks to the Dragon. Recast from the graveyard for four mana and the only land in hand; second cascade passed Etali and stopped at Cultivate. Two landfall triggers, 42 life, three draws; trample 2 and 1, Opp 39."
+ }
+]

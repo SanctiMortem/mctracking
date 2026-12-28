@@ -444,6 +444,13 @@ export function usefulNow(effects: Effect[], cx: UsefulCtx): { useful: boolean; 
 export function costProblem(costs: Cost[] | undefined, cx: UsefulCtx): string | null {
   for (const c of costs ?? []) {
     switch (c.kind) {
+      // "Choose a creature you control or reveal a creature card from your hand": one way that can be paid is enough.
+      case 'one_of': {
+        const why = c.options.map((o) => costProblem(o, cx));
+        if (why.length && why.every(Boolean)) return why[0];
+        break;
+      }
+      case 'choose': case 'reveal':
       case 'sacrifice': case 'tap_other': case 'untap_other': case 'return_to_hand': case 'exile': {
         const what = c.what;
         if (!what || what.quantifier === 'this' || what.quantifier === 'that') break;

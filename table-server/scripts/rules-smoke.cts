@@ -438,6 +438,9 @@ async function seated(decks: any[], user: string): Promise<[Phone, Phone]> {
       await n.act({ kind: 'rules', action: { kind: 'hold', seat: 1, mode: 'could' } });
       await new Promise((r) => setTimeout(r, 150));
       check(JSON.stringify(g.view.rules?.holdCould) === '[1]' && !g.view.rules?.holdAll, '[flow] Hold when I could answer takes its place');
+      await n.act({ kind: 'rules', action: { kind: 'hold_end', seat: 1, when: 'always' } });
+      await new Promise((r) => setTimeout(r, 150));
+      check(JSON.stringify([g.view.rules?.holdEnd, n.view.rules?.holdEnd, g.view.rules?.holdCould]) === '[{"1":"always"},{"1":"always"},[1]]', `[flow] Hold before the turn ends goes on top of it (${JSON.stringify([g.view.rules?.holdEnd, n.view.rules?.holdEnd])})`);
     }
     g.ws.close(); n.ws.close();
   }

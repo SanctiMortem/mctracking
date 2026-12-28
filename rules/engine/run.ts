@@ -30,11 +30,12 @@ import { BESTOW_TARGET } from './altCosts';
 import type { Answer, Question } from '../stack/resolve';
 import { withReturned } from '../stack/stack';
 import { cardFront, ownTypeLine } from './halves';
-import { defIdOf, hasType, objInfo, rememberTable, type ObjInfo } from './objects';
+import { cardsIn, defIdOf, hasType, objInfo, rememberTable, type ObjInfo } from './objects';
 import { faceDownTypeLine, publicName } from '@/game/faceDown';
 import { countersBarred, legendRuleOff, permanentCant, playerCant, ruleSource } from './restrictions';
 import { tick } from './budget';
 import { askKey, word } from '../stack/ask';
+import { cameBack, cantEnter, returnsNow } from './atOnce';
 import { ageOf, carryMarks, fillMarks, sameMarks, stepOf } from '../stack/parts';
 import { wouldReplace } from './replaceTable';
 import { ascended, grantedListeners } from './keywordAbilities';
@@ -193,20 +194,13 @@ function leftWith(before: EngineView, after: TableState, behaviourOf: BehaviourO
   });
 }
 
-/** 304.4, 307.4: an instant or sorcery card (one that was face down on the battlefield, say) can't come back onto the battlefield: the note saying it stays in exile, or null. */
-function cantEnter(t: TableState, iid: string): string | null {
-  const c = t.cards[iid];
-  const front = c.isToken || c.copyOf ? '' : cardFront(t.defs[c.defId]).typeLine.split(' — ')[0];
-  return /\b(Instant|Sorcery)\b/.test(front) ? `${publicName(t, iid, 'That card')} is ${/Instant/.test(front) ? 'an instant' : 'a sorcery'} card: it can't be put onto the battlefield and stays in exile (400.4a)` : null;
-}
-
 /**
  * A card told to enter that didn't (an Aura with nothing to enchant, 303.4g; an entry replaced by something else): the
  * rest of its entry can't be done either and is ignored (101.3): no "tapped", no counters, no attaching. Without this
  * the table refuses the tap of a card that isn't on the battlefield, and the whole resolution with it.
  */
 export function withoutFollowUps(asked: TableEvent[], events: TableEvent[], table: TableState): TableEvent[] {
-  const entering = (list: TableEvent[]) => list.flatMap((e) => (e.type === 'move' && e.to === 'battlefield' ? e.iids : []));
+  const entering = (list: TableEvent[]) => list.flatMap(cardsIn);
   const enters = new Set(entering(events));
   const stopped = new Set(entering(asked).filter((iid) => !enters.has(iid)));
   if (!stopped.size) return events;
@@ -377,9 +371,9 @@ export function armorsOf(view: EngineView, behaviourOf: BehaviourOf): (host: str
 /** A line for the table's log alone, at its place among what happens (nothing changes with it). */
 export function logOnly(e: Extract<TableEvent, { type: 'hand_note' }>): void { recorder?.push(e); }
 
-export function recording<T>(fn: () => T): { result: T; events: TableEvent[] } {
+/** `mine`: where they are kept, for a caller that needs them when `fn` stops half-way (a question). */
+export function recording<T>(fn: () => T, mine: TableEvent[] = []): { result: T; events: TableEvent[] } {
   const outer = recorder;
-  const mine: TableEvent[] = [];
   recorder = mine;
   try {
     return { result: fn(), events: mine };
@@ -1034,12 +1028,10 @@ export function settle(
     // 610.3: "exile … until this leaves the battlefield": the source left, so the cards it still holds return right
     // away (no stack, nobody gets priority first), all of them together (610.3d), under their owners' control (610.3c).
     const backNow: TableEvent[] = [];
-    for (const dl of overlay.delayed ?? []) {
-      if (!dl.atOnce || !happened.some((e) => e.kind === 'leaves' && e.obj.iid && e.obj.iid === dl.source)) continue;
+    for (const dl of returnsNow(overlay.delayed, happened)) {
       overlay = applyOverlay(overlay, { type: 'delayed_remove', id: dl.id });
-      const back = dl.effects[0];
-      const to = back?.kind === 'move' && typeof back.to === 'string' && back.to !== 'library_top' && back.to !== 'library_bottom' ? back.to : 'battlefield';
-      for (const iid of dl.objects) if (synced.cards[iid] && synced.players.some((p) => p.zones.exile.includes(iid))) if (to === 'battlefield' && cantEnter(synced, iid)) out.notes.push(cantEnter(synced, iid)!); else backNow.push({ type: 'move', seat: synced.cards[iid].owner, iids: [iid], to: to as ZoneId, ...(to === 'battlefield' ? { put: true } : {}) });
+      const back = cameBack(dl, synced);
+      out.notes.push(...back.notes); backNow.push(...back.events);
     }
     const since = new Map(overlayEv.flatMap((e) => { const n = e.type === 'delayed_add' ? ageOf(e) : undefined; return n !== undefined && e.type === 'delayed_add' ? [[e.delayed.id, n] as [string, number]] : []; }));
     // 400.7: a permanent as it was before this batch (603.10a) counts its once-a-turn triggers as the object it then was.

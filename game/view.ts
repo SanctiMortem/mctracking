@@ -242,12 +242,14 @@ export function bothViews(before: TableState, after: TableState): TableState {
 /** Card ids a question shows its seat (rules/stack/resolve.ts `Question`: the cards looked at, searched, ordered or chosen among). */
 function questionCardIds(q: unknown): string[] {
   if (!q || typeof q !== 'object') return [];
-  const x = q as { kind?: string; cards?: unknown; among?: unknown; unsure?: unknown };
+  const x = q as { kind?: string; cards?: unknown; among?: unknown; unsure?: unknown; items?: unknown };
   const list = (v: unknown) => (Array.isArray(v) ? v.filter((i): i is string => typeof i === 'string') : []);
   switch (x.kind) {
     case 'dig': case 'order_library': return list(x.cards);
     case 'search': return [...list(x.among), ...list(x.unsure)];
     case 'choose_objects': return list(x.among);
+    // (Cards put in order; or the cards the triggers to order are from: one that has just entered is still in the library on the table.)
+    case 'order_items': return Array.isArray(x.items) ? list((x.items as { id?: unknown; iid?: unknown }[]).flatMap((i) => [i.id, i.iid])) : [];
     default: return [];
   }
 }

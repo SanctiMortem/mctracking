@@ -1,0 +1,178 @@
+[
+ {
+  "id": "R8b-113",
+  "verdict": "right",
+  "rule": "702.72a, 608.2h, 302.6, 702.2c, 702.19b",
+  "why": "Only another Elf or a sacrifice was offered for champion. X counted four creatures on resolution (ruling: fixed once, only creatures present then), so 6/6 and 9/9 bodies with trample; the fresh Wolf was refused as attacker; 1 lethal damage by deathtouch and 5 through. Life 35/31/31, Dragon dead, Wolf alive with 5 damage."
+ },
+ {
+  "id": "R8b-117",
+  "verdict": "right",
+  "rule": "608.2d, 118.9, 603.6a, 702.12b",
+  "why": "You had to take exactly one of the two creature cards (ruling: not optional). Terror dealt 2 and then 7, with 7 combat damage: Opp 24. The tapped Lord could not help pay for Sephara. The wrath took only Sephara and Beast Whisperer, the latter to its owner's graveyard. The extra draw from the Whisperer you control is correct too, though the expectation doesn't mention it.",
+  "words": "Board print lists Beast Whisperer in Opp's row although You control it; log says 'You now controls'."
+ },
+ {
+  "id": "R8b-121",
+  "verdict": "right",
+  "rule": "603.4, 508.1d, 603.2c, 305.2a",
+  "why": "Phoenix triggered from the graveyard with a power 5 creature around, {R} asked on resolution, returned untapped; leaving it home was refused. 7 damage, a single Treasure for simultaneous damage, and the exiled Mountain was playable as the land for the turn."
+ },
+ {
+  "id": "R8b-125",
+  "verdict": "right",
+  "rule": "302.6, 611.2c, 603.2, 603.6a",
+  "why": "Terror did not see itself enter and could not attack before the haste ability. 8 combat damage, one token, 5 more from Terror: Opp 27. Token has no haste and isn't attacking (ruling: haste only for creatures there on resolution)."
+ },
+ {
+  "id": "R8b-129",
+  "verdict": "right",
+  "rule": "702.122a, 702.16b, 702.16f, 509.1b",
+  "why": "Both crew costs were chosen by You and paid; the Titan's trigger dealt 5; the Gunship's trigger, which has no target, gave the Titan flying. The mana value 3 blocker was refused for the Titan and allowed for the Gunship. Opp 25, Hover Barrier dead.",
+  "words": "The note that the Gunship becomes a creature is printed again when the Titan's crew is activated."
+ },
+ {
+  "id": "R8b-133",
+  "verdict": "right",
+  "rule": "107.3m, 702.11b, 608.2b, 701.36a, 611.2c",
+  "why": "X=3 used for the token. Lab Kill lost its target to hexproof. The populated token is a plain 3/3 without the temporary keywords (rulings agree), the only creature token so no question was needed. The Elves survive 3 damage; the first Treefolk was not offered as a target, the second died.",
+  "words": "'fizzled' is slang; the shield note names Forest only once for all seven."
+ },
+ {
+  "id": "R8b-137",
+  "verdict": "right",
+  "rule": "120.8, 603.2, 305.2a, 603.6a",
+  "why": "A land has mana value 0, so no damage and no trigger. Combat 3, Ankh 2 to You, Daredevil 2 to the only opponent, Ankh 2 to Opp on their land: 38 and 33. Daredevil stayed silent when only Opp was damaged."
+ },
+ {
+  "id": "R8b-141",
+  "verdict": "right",
+  "rule": "508.4, 702.19b, 608.2c, 603.7a",
+  "why": "Balefire Dragon arrived tapped and attacking, 6+3 damage, Opp 31. Its trigger dealt 6 to each creature Opp still had, killing both, and nothing else. At the end step it went back to hand and Ilharg stayed."
+ },
+ {
+  "id": "R8b-145",
+  "verdict": "right",
+  "rule": "701.66a, 702.20b, 506.4, 702.12b, 400.7",
+  "why": "The Bridge became a 2/2 artifact land creature with haste and the Student's vigilance; tapping it for mana left it in combat, it dealt 2 and survived 3. Exile worked through indestructible and it returned tapped as a plain artifact land without counters.",
+  "words": "'under You's control' is clumsy."
+ },
+ {
+  "id": "R8b-149",
+  "verdict": "right",
+  "rule": "601.2f, 608.2h, 603.2c, 602.2b",
+  "why": "Staff counted its own Spirit; one target cost no strive surcharge, and the question stated that surcharge. X was counted after the Elf was gone: two Soldiers, one story counter. One counter and {W} paid for one card; one counter left."
+ },
+ {
+  "id": "R8b-153",
+  "verdict": "right",
+  "rule": "608.2c, 603.3d, 608.2d, 701.14a, 603.7b",
+  "why": "Brainstorm resolved in one go with the order chosen. The only legal pair was targeted automatically, and You were asked on resolution whether to fight. Ox died and drew Lab Shrine; the later death of the Dragon drew Lab Relic.",
+  "words": "The fight question doesn't name the two creatures."
+ },
+ {
+  "id": "R8b-157",
+  "verdict": "by_hand",
+  "rule": "608.2b, 601.2f, 611.2b, 603.6a",
+  "why": "Exile gave no death trigger, Rancor went from the stack to the graveyard (ruling agrees), Opp alone got permission at 6 mana, and the enters trigger fetched a tapped basic. The try with only five Forests was not refused: the engine put the spell on the stack with a note that the mana does not cover {6} and must be paid by hand.",
+  "words": "Refusing You with 'only on your turn' is true but not the real reason: You have no permission to play that card."
+ },
+ {
+  "id": "R8b-161",
+  "verdict": "right",
+  "rule": "608.2d, 702.120a, 702.11b, 514.2, 601.2c",
+  "why": "Two counters and a 2/2 land creature by choice; the two-mode spell used all three lands, destroyed the Relic and protected the land, so Lab Kill lost its target. 2 damage, Opp 38. On Opp's turn it was a noncreature land with its counters and Lab Kill was refused.",
+  "words": "The mode question doesn't say that each extra mode costs {G}. The question about becoming a 0/0 comes without saying the two counters are placed first. The three-mode try failed for lack of an enchantment, so affordability was never tested."
+ },
+ {
+  "id": "R8b-165",
+  "verdict": "right",
+  "rule": "615.5, 510.1c, 614.1d, 603.6a",
+  "why": "Only the 5 from the unblocked Dragon was prevented, giving five Inklings right at the damage. Bear took 3 and died. Cara chose You for their Bog, which entered tapped and exiled both cards."
+ },
+ {
+  "id": "R8b-169",
+  "verdict": "right",
+  "rule": "702.122a, 604.3, 702.16b, 602.2b, 113.7a",
+  "why": "Vertibird with power 4 paid crew 4 alone. The mana value 2 instant could not target the Titan. Losing a Relic cut the Vertibird to 3 without undoing the crew. The attack trigger hit all three opponents: 35, 25, 35."
+ },
+ {
+  "id": "R8b-173",
+  "verdict": "right",
+  "rule": "700.2a, 603.6a, 701.15b, 508.1d",
+  "why": "Mode and target chosen on casting, the Ancestor returned to hand and was cast for its cost. Goaded Ox had to attack, and with one other player that was You. Opp took 1; the Ox died in the block and the Ancestor survived with 3 damage."
+ },
+ {
+  "id": "R8b-177",
+  "verdict": "right",
+  "rule": "608.2d, 603.3, 509.1c, 510.1a, 500.5",
+  "why": "Forest to the bottom by choice, then a draw; Raphael's trigger waited until the spell was finished and gave {R}{R}{R}. No block was refused, zero power dealt no damage, and the kept mana paid for the Phoenix in the second main phase."
+ },
+ {
+  "id": "R8b-181",
+  "verdict": "right",
+  "rule": "608.2d, 401.4, 700.2, 603.3c, 603.3b",
+  "why": "Opp decided top or bottom for their creatures, no dilemma from that. Dragon on top, Ox at the bottom, token gone. Choosing the Ghast's mode was a dilemma, so Garak's trigger resolved first: 42, 38, 38, then one Treasure.",
+  "words": "The top-or-bottom question doesn't say that the pick order sets the order on top of the library."
+ },
+ {
+  "id": "R8b-185",
+  "verdict": "right",
+  "rule": "122.2, 603.10a, 903.9a, 903.8, 702.10b",
+  "why": "The Ozolith got two counters of its own while Skullbriar kept its two through graveyard, exile and command zone. Two separate command zone questions to its owner. Four mana with tax, 3/3 haste, then 5/5; Opp 35, five counters at the end."
+ },
+ {
+  "id": "R8b-189",
+  "verdict": "right",
+  "rule": "603.3b, 603.6a, 508.4, 702.20b, 603.12",
+  "why": "Trigger order was Yours. Rand's trigger added the counter and put in the Forest, which triggered the Farragut before Kirk's search. The Dragon had haste but was not attacking: Opp 36. At the end step it went to the bottom and a separate trigger drew one; ten cards left.",
+  "words": "'when You dos' in a note."
+ },
+ {
+  "id": "R8b-193",
+  "verdict": "right",
+  "rule": "603.3d, 610.3, 610.3c, 704.5d, 603.6a",
+  "why": "One trigger with up to one target per opponent, said in the question. All exiled together, no draw. When the enchantment left, both cards returned at once to their owners, the token did not (ruling agrees), and Opp was asked to search.",
+  "words": "The count reads 0-99; taking two from one opponent was never tried."
+ },
+ {
+  "id": "R8b-197",
+  "verdict": "right",
+  "rule": "603.3b, 305.2b, 607.2a, 120.3a",
+  "why": "Both landfall triggers ordered by You each time; the milled Mountain was the second land; the third was refused (ruling: needs a land play). Two cards went to the graveyard and each opponent took 2: 38 each."
+ },
+ {
+  "id": "R8b-201",
+  "verdict": "right",
+  "rule": "702.152a, 601.2f, 603.10a, 611.2a, 508.1d",
+  "why": "Blitz cost three mana. Kardur saw its own death as an attacker, and blitz drew a card; nothing to sacrifice later. The effect outlived it: staying home and attacking You were refused, Dani or Cara were both allowed (ruling: controller chooses). Totals 41, 39, 34, 39.",
+  "words": "'creatures You's opponents control' and 'until You's next turn' are clumsy; the two Kardur triggers look alike on the stack."
+ },
+ {
+  "id": "R8b-205",
+  "verdict": "right",
+  "rule": "603.12, 701.23a, 305.2b, 305.4",
+  "why": "Sacrifice without a question, then a separate trigger on the stack for the search. Only Forest and Plains offered; tapped Forest, shuffle, 41 life. The Swamp was refused since the Hideout was the land for the turn."
+ },
+ {
+  "id": "R8b-209",
+  "verdict": "right",
+  "rule": "608.2d, 603.7a, 113.7a, 400.7, 702.30a",
+  "why": "Number asked on resolution both times: 35, then 32, Dragon and Ox dead. The delayed return came although the Orb was destroyed (ruling agrees). Echo used the life total at resolution, {32} (ruling agrees), which eight Mountains can't pay, so the sacrifice without asking is right.",
+  "words": "The echo cost appears only in the note after the sacrifice; a player isn't told it was unpayable."
+ },
+ {
+  "id": "R8b-213",
+  "verdict": "right",
+  "rule": "603.6a, 702.171c, 603.7a, 608.2d, 903.9a, 400.7",
+  "why": "Titanic became a 7/1 with haste. 9 damage, Opp 31, seven Treasures. On resolution only Kolodin was offered as a saddler (ruling: chosen then, no target). Both returned untapped without a command zone question, and entering together Kolodin saw the Mount: saddled, and scry 2 done."
+ },
+ {
+  "id": "R8b-217",
+  "verdict": "right",
+  "rule": "608.2g, 118.9d, 702.120a, 405.5, 508.4, 603.7a",
+  "why": "Each library was exiled down to a nonland card and You could cast both; the second mode cost the Forest's {G} (ruling agrees). Simulacrum was no possible target, resolved first under Your control and fetched a tapped basic. Relic destroyed, Etali protected, 13 damage: 27. Etali returned to hand.",
+  "words": "The mode question comes right after 'without paying' and doesn't say a second mode costs {G}; only a note afterwards tells it and the Forest is tapped without asking. I count it as a remark because the card says so itself; a stricter reading would call it a text fault.",
+  "unsure": true
+ }
+]

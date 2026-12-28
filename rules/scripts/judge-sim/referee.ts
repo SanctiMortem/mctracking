@@ -352,7 +352,8 @@ export function leakedNames(shown: string[], secret: Set<string>, visible: strin
   const text = shown.join('\n').replace(new RegExp(`(?:an? )?(?:basic )?(?:${LAND}(?:, or |, | or ))*${LAND}(?: land)? cards?`, 'g'), ' ').replace(/\bcards? named [^:?(]*?(?= and | or |[,.:?()]|$)/gm, ' ');
   return [...secret].filter((name) => {
     if (name.length <= 3) return false;
-    const blob = visible.filter((v) => v !== name && v.includes(name)).reduce((b, v) => b.split(v).join(' '), text);
+    // (A longer name that holds this one is another card: "Valakut Exploration" doesn't say "Exploration". Secret itself, it is told by its own name.)
+    const blob = [...visible, ...secret].filter((v) => v !== name && v.includes(name)).reduce((b, v) => b.split(v).join(' '), text);
     return new RegExp(`(^|[^\\p{L}])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\p{L}])`, 'u').test(blob);
   });
 }

@@ -394,10 +394,12 @@ export function withGrantedAbilities(view: EngineView, behaviourOf: BehaviourOf,
   }
   // 305.6: a land with a basic land type it wasn't printed with ("is a Forest land") taps for that type's mana.
   const printedLine = view.table.defs[defIdOf(c)]?.faces?.[c.faceIndex]?.typeLine ?? view.table.defs[defIdOf(c)]?.typeLine ?? '';
+  const ownMana = !!b?.faces[c.faceIndex]?.abilities.some((a) => a.kind === 'activated' && a.isManaAbility);
   const subtypes = (line: string) => (line.split(/ — | - /)[1] ?? '').split(/\s+/);
   if (/\bland\b/i.test(chars.typeLine.split(/ — | - /)[0])) {
     for (const [type, mana] of Object.entries(BASIC_MANA)) {
-      if (!subtypes(chars.typeLine).includes(type) || (subtypes(printedLine).includes(type) && !chars.noAbilities)) continue;
+      // (Printed with it, its own record has the ability; a token named by an effect has no such record.)
+      if (!subtypes(chars.typeLine).includes(type) || (!chars.noAbilities && subtypes(printedLine).includes(type) && ownMana)) continue;
       extra.push({ kind: 'activated', costs: [{ kind: 'tap' }], effects: [{ kind: 'add_mana', produces: [mana] }], isManaAbility: true });
     }
   }

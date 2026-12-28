@@ -201,7 +201,7 @@ describe('PG-03 / PG-04 / PG-07 / PG-08: what the table is told', () => {
     g.act({ kind: 'cast', seat: 0, iid: g.hand('Peek'), pay: { self: true } }); drive(g);
     expect(g.snap.pending).toBeFalsy();
     expect(g.t.players[0].zones.hand.map((x) => g.t.defs[g.t.cards[x].defId].name)).toContain('Cub');
-    expect(notes(g)).toMatch(/Peek: Gabo looked at the top card; nothing there could be put onto the battlefield, so it goes to their hand/);
+    expect(notes(g)).toMatch(/Peek: Gabo looked at the top card and put nothing onto the battlefield: it goes to their hand/);
     expect(notes(g)).not.toMatch(/Cub|do it by hand/);
   });
 

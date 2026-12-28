@@ -1,0 +1,185 @@
+[
+ {
+  "id": "R8c-114",
+  "verdict": "right",
+  "rule": "510.4, 702.4b, 702.19b",
+  "why": "Nine creatures: 8 + 4 trampling in the first step takes Opp to 28; Bear and Stick die, eight creatures remain, double strike is gone and the second step deals nothing. Jetmir's ruling about losing the ninth creature in the first step says exactly this."
+ },
+ {
+  "id": "R8c-118",
+  "verdict": "right",
+  "rule": "707.2, 614.12a, 603.2c, 514.2",
+  "why": "The copy is chosen on entering, not targeted; the 5/5 with haste has no mana ability and attacks; 5+3 takes Opp to 32; one trigger and one Dragon Spirit; at cleanup it is a tapped noncreature artifact again. Cursed Mirror's ruling confirms it lacks its mana ability while a copy.",
+  "words": "The copy question says neither that the copy ends this turn nor that it has haste. The attack log calls the Mirror 'Lab Dragon', the same name as Opp's creature."
+ },
+ {
+  "id": "R8c-122",
+  "verdict": "right",
+  "rule": "613.4c, 702.19b, 602.2b",
+  "why": "Multani counts 6+2 lands: 8/8; 5 to the Dragon and 3 to Opp (37); it survives with 5 damage. After dying it is activated from the graveyard, only battlefield lands are offered for the cost (as its ruling requires), the two tapped Forests go back, four untapped ones stay.",
+  "words": "The question does not show which lands will be tapped for the mana."
+ },
+ {
+  "id": "R8c-126",
+  "verdict": "right",
+  "rule": "101.2, 702.86a, 510.1c, 603.6c, 701.24a",
+  "why": "Opp's spell is refused on your turn; Opp chooses the four sacrifices before blocks; 5 lifelink gives 35/45 and blocked Kozilek deals nothing to Opp; on Opp's turn Kozilek dies, goes to the graveyard, and its trigger shuffles all three cards in: 13 in library.",
+  "words": "The refusal, 'You can't cast spells during You's turn', is ungrammatical and confusing about who is who."
+ },
+ {
+  "id": "R8c-130",
+  "verdict": "right",
+  "rule": "702.193a, 500.7, 107.3m, 107.1a",
+  "why": "Full eight mana paid, Kang 5/6, the extra turn is yours; the second activation is refused; Wan Shi Tong arrives 1/1 and then gets 5 counters and two cards; Opp 35 then 30; the Dragon stays tapped until Opp's turn, dies to the block, the 6/6 survives with 5 damage.",
+  "words": "'You takes an extra turn' is bad grammar. The refusal names only the once-only limit, not the ban during the extra turn; it is still true."
+ },
+ {
+  "id": "R8c-134",
+  "verdict": "right",
+  "rule": "605.4a, 702.190a, 702.190b, 510.1b, 305.4",
+  "why": "Two Forests give four green for the sneak cost; the only unblocked attacker is returned as cost; Michelangelo enters tapped and attacks Cara without a question, as the sneak ruling demands; Cara 36, Opp 37, Dragon dead; Bear and Forest enter untapped and the land play is left.",
+  "words": "The extra mana note appears once although two lands were tapped for it."
+ },
+ {
+  "id": "R8c-138",
+  "verdict": "right",
+  "rule": "608.2h, 702.189a, 611.3a, 702.9b, 601.2h",
+  "why": "Prowess first, so the Student adds two and Ozai four; with six mana Ozai flies and the Ox can't block; 3+7+2 takes Opp to 28; the mana stays in the second main phase as Ozai's ruling says; paying for Etali empties the pool and flying and indestructible go at once.",
+  "words": "The order question describes the Student's trigger as adding one, but adds that it is worked out on resolution."
+ },
+ {
+  "id": "R8c-142",
+  "verdict": "right",
+  "rule": "702.134a, 603.10a, 405.5, 510.1c",
+  "why": "Lab Bear is the only attacker with less power, so mentor takes it without a question; sacrificed with its counter it triggers the draw, which resolves above Leap: Lab Rite; Leap then finds Lab Ox and puts the Forest on the bottom; the unblocked Instructor deals 4: 36."
+ },
+ {
+  "id": "R8c-146",
+  "verdict": "right",
+  "rule": "508.1c, 500.8, 603.2c, 702.19b",
+  "why": "5+4 takes Opp to 31; Sphere Grid triggers once per creature and Bumi once; all three lands untap; another combat follows in which Bumi is refused and the Forest attacks; 2 to the Bear, 3 to Opp: 28; the Forest ends 6/6."
+ },
+ {
+  "id": "R8c-150",
+  "verdict": "right",
+  "rule": "101.1, 122.2, 903.9a, 903.8",
+  "why": "6/6 trampling: Opp 36; three +1/+1 counters and the trample counter stay through graveyard, exile and command zone; the owner is asked each time; both cards are exiled by the Bog; the recast costs two more and it enters 4/4 with trample. Skullbriar's rulings confirm that all kinds of counters stay.",
+  "words": "The command zone question comes before the log says that it died or was exiled."
+ },
+ {
+  "id": "R8c-154",
+  "verdict": "right",
+  "rule": "602.2b, 603.3, 608.2c, 305.4",
+  "why": "The sacrifice for the cost triggers above the ability: 38; two cards drawn; Scapeshift asks how many lands on resolution, tapped ones included, and up to four are fetched tapped; four separate triggers afterwards: 30; two land plays are left. Scapeshift's ruling confirms the sacrifice is no cost."
+ },
+ {
+  "id": "R8c-158",
+  "verdict": "right",
+  "rule": "601.2c, 608.2b, 701.6a, 508.1a",
+  "why": "Both modes and all targets are chosen while casting for three mana; with the Bear in hand the rest still happens: Lab Kill is countered, the Dragon tapped and then refused as an attacker; every card lies in the right zone."
+ },
+ {
+  "id": "R8c-162",
+  "verdict": "right",
+  "rule": "601.2c, 506.4b, 603.2, 608.2c",
+  "why": "Pike is not offered as its own target and exactly two are required; untapped Kirk is legal, as Pike's ruling says; Janice untaps and keeps attacking; one trigger, for the commander: Kirk 4/5, Forest tapped, the others to the bottom; the Plains goes to hand; 4+3: 33.",
+  "words": "The bottomed cards are visible to the players only in the reveal line, which is enough."
+ },
+ {
+  "id": "R8c-166",
+  "verdict": "right",
+  "rule": "608.2h, 602.2, 301.5d, 702.6a",
+  "why": "6 in the air: 34; Mind Stone is sacrificed in response and Opp draws; the trigger then takes only the Greaves, which stay on Lab Ox until you equip; Opp's attempt is refused, yours works and moves haste and shroud.",
+  "words": "'You now controls' is bad grammar."
+ },
+ {
+  "id": "R8c-170",
+  "verdict": "right",
+  "rule": "603.3b, 603.3d, 113.7a, 608.2h",
+  "why": "The Bog enters tapped, the order and both targets are asked; Bill dies in response and Lab Ox still becomes 4/4; the Bog then exiles Cara's graveyard with the new Lab Kill in it; the other graveyards are untouched.",
+  "words": "The player for the Bog is asked before the order and before the land is logged; the choice is the same."
+ },
+ {
+  "id": "R8c-174",
+  "verdict": "right",
+  "rule": "701.23a, 301.7b, 708.2a, 708.5, 202.3a, 400.3",
+  "why": "Mana value 5 finds only the 6; Kolodin makes Cybership an 8/8 with haste: 32; both cards enter face down as 2/2 artifact creatures under your control and Opp's phone does not name them, as Cybership's ruling demands; the face-down Forest has mana value 0, goes to Opp's graveyard and finds the 1-drop, which becomes 7/11.",
+  "words": "The sacrifice question lists the face-down cards by their real names to you without saying they are face down with mana value 0."
+ },
+ {
+  "id": "R8c-178",
+  "verdict": "right",
+  "rule": "702.15b, 603.7a, 603.7c, 608.2c",
+  "why": "37/43; the Ox stays in the graveyard until the end step; the Orb's owner shuffles it in and the revealed Mountain enters untapped without using the land play; the delayed trigger returns the Ox although the Orb is gone, as the Orb's ruling says.",
+  "words": "The target question for Chaos Warp mentions only the shuffle, not the reveal that follows."
+ },
+ {
+  "id": "R8c-182",
+  "verdict": "right",
+  "rule": "702.174a, 702.174j, 101.2, 601.3",
+  "why": "The gift goes to Cara, chosen while casting; Treasure first, then Lab Bolt back to hand; Etali still exiles all five cards; none of the three is cast and the reason is given; nothing can be cast from exile later; Opp's Bolt is refused.",
+  "words": "Etali's question offers the three cards for casting although nobody can cast spells this turn; only the notes after the answer say so. No answer could change the outcome, so I count it as a clumsy question; a stricter judge could call it a text fault.",
+  "unsure": true
+ },
+ {
+  "id": "R8c-186",
+  "verdict": "right",
+  "rule": "702.51a, 702.51c, 608.2h, 701.13a",
+  "why": "Eight lands and two green creatures for generic mana pay ten; Path exiles your Bear and its controller is asked about the search; the Bear still counts as having convoked, so Opp's Bear and both Elves stay; Ox, Dragon, Relic and Shrine are exiled.",
+  "words": "The convoke question does not remind you that the creatures tapped decide which types are spared."
+ },
+ {
+  "id": "R8c-190",
+  "verdict": "right",
+  "rule": "702.170c, 702.170d, 107.3b, 118.9d",
+  "why": "The spell is exiled and plotted; casting it the same turn and in the upkeep is refused; in the later main phase only Interrupter's two mana are paid, X is 0, and it stays 1/1 with no card drawn. Aven Interrupter's rulings on timing, X=0 and flash say the same.",
+  "words": "Two notes describe the permission; the second leaves out the timing that the first gives."
+ },
+ {
+  "id": "R8c-194",
+  "verdict": "right",
+  "rule": "702.184a, 608.2d, 607.2a, 110.2a",
+  "why": "The Ox gives three counters: eight, a 3/5 flyer; Opp picks a card from their own graveyard, yours is optional, Cara has none; next turn 3 damage: 37; only the card you own returns, untapped.",
+  "words": "Opp's question reads 'exile a card from a graveyard. Then: exile it.'; clumsy, but only Opp's own cards are offered."
+ },
+ {
+  "id": "R8c-198",
+  "verdict": "right",
+  "rule": "614.1a, 603.10a, 603.3d, 111.7",
+  "why": "Four Soldiers; seven creatures die together and give seven triggers, as Blood Artist's ruling says, each with its own target: 47, 37, 38, 38; Procession stays.",
+  "words": "Four of the seven target questions do not say which creature the trigger is about; it makes no difference here."
+ },
+ {
+  "id": "R8c-202",
+  "verdict": "right",
+  "rule": "508.4, 613.1f, 510.4, 903.10a, 611.3a",
+  "why": "The Hellkite is put in on resolution, tapped and attacking Opp; Kaalia has double strike too: 33 then 26 with 4 commander damage; on Cara's turn the Ox attacking Opp also has it: 23 then 20. The Hellkite's ruling covers another opponent's attacker.",
+  "words": "Kaalia's question does not name the player attacked; there is no choice about it."
+ },
+ {
+  "id": "R8c-206",
+  "verdict": "right",
+  "rule": "601.2h, 118.7a, 605.3b, 603.2",
+  "why": "An Elf is exiled as a cost while casting; no draw for Champions itself or for Henge; Henge costs three after a reduction of six; its mana gives 2 life: 42; Arbor Elf brings one card on casting and one on entering and becomes 2/2; one green is left."
+ },
+ {
+  "id": "R8c-210",
+  "verdict": "right",
+  "rule": "613.4b, 613.4c, 702.20b, 611.2a",
+  "why": "Haldir gives the other two +3/+3 and vigilance; the later 5/5 applies beneath it and beneath the counters: three 8/8 Elf Dinosaurs, as Shepherd's rulings explain; nobody taps; 16 to Opp: 24; the Dragon dies, Haldir survives."
+ },
+ {
+  "id": "R8c-214",
+  "verdict": "right",
+  "rule": "608.2h, 601.2c, 601.2f, 603.7a",
+  "why": "Two creatures with enough power: two cards exiled; Not of This World is cast from exile for nothing because Lab Kill targets the 7/7, the target being asked before the cost; Etali lives; at this end step one card is still exiled: 38.",
+  "words": "The cost shown before a target is chosen is the full seven. The case with Dragonhawk as target was only looked at, not cast, so its refusal is not shown."
+ },
+ {
+  "id": "R8c-218",
+  "verdict": "right",
+  "rule": "608.2d, 110.2a, 602.2b, 702.12b, 510.1c",
+  "why": "The attack trigger asks on resolution and puts Bayou, the only land in any graveyard, in tapped under your control without a land play; Birds pay the black and the Mountain is discarded as cost; the tapped Soul gains indestructible, as its ruling allows, survives 5 damage and kills the Dragon; Cara stays at 40.",
+  "words": "With only one land card available the question does not name it."
+ }
+]

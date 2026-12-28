@@ -1,0 +1,184 @@
+[
+ {
+  "id": "R8c-003",
+  "verdict": "right",
+  "rule": "603.2c, 601.2f, 603.6a, 603.5",
+  "why": "One Treasure for the joint hit, Opp at 36. Treasure as a cost gives no mana, Shards is cast from exile for its full cost and doesn't see itself enter; Birds makes it trigger once, target chosen on stacking, yes/no on resolution, Sol Ring goes."
+ },
+ {
+  "id": "R8c-007",
+  "verdict": "right",
+  "rule": "603.2d, 601.2f, 603.10a",
+  "why": "Annie is no creature, so her own trigger comes once. Five creatures left means the Act costs four mana. All five die and Aerid's dies trigger comes twice: two Heartwoods, as Annie's rulings on extra triggers have it.",
+  "words": "The cost line shows the reduced total as a bare number, without its red part."
+ },
+ {
+  "id": "R8c-011",
+  "verdict": "right",
+  "rule": "723.3c, 702.34a, 702.108a, 101.4",
+  "why": "The copy costs three, unprepares Chaser as it is cast and can't be cast again. Each player answers for themself in turn order knowing earlier answers; hands and libraries are 7/4/7 and 13/20/13. Looting flashes back though never cast (its ruling), Chaser is 4/5, final hand 7, library 11, Looting exiled.",
+  "words": "The refusal of the second Arc doesn't say that the Chaser is no longer prepared; the note reads 'You casts'."
+ },
+ {
+  "id": "R8c-015",
+  "verdict": "right",
+  "rule": "702.37e, 708.8, 708.9, 603.3",
+  "why": "Mastery resolves before the face-down spell and Sage's own ability stays silent. Vigilante returns as an untapped face-down Forest, pays partly for its own morph cost (Yedora's ruling allows it), turns up as a tapped 3/2 nonland, and its trigger destroys Sol Ring.",
+  "words": "The log of the death says only 'Face-down creature 2 died', not which card was revealed. The Yedora question reads as if it became a land only after returning."
+ },
+ {
+  "id": "R8c-019",
+  "verdict": "right",
+  "rule": "305.2, 603.3b, 119.5, 611.2a",
+  "why": "Drawn before Escape resolves, cards 2-6 exiled; three land plays, the fourth refused; mills and draws fall in the right order; Birds costs {G}; five Endstone draws leave 7 cards. Life goes from 40 to 20 at the end step. Bear and Ox are still playable on the next own turn.",
+  "words": "The two Escape notes are printed again at the first land play. 'until the end of their next turn' speaks to You as a third person."
+ },
+ {
+  "id": "R8c-023",
+  "verdict": "right",
+  "rule": "118.9, 903.9a, 400.7, 701.6a",
+  "why": "Free cast with a commander in play, Kitten resolves first; Galadriel is exiled and back within one resolution, so there is no commander question. She is a new untapped 3/3 without counters and doesn't trigger for herself. Wrath is countered and everybody lives."
+ },
+ {
+  "id": "R8c-027",
+  "verdict": "right",
+  "rule": "702.26, 608.2b, 702.184a, 302.6",
+  "why": "Cycling from the library refused (Augur's ruling), casting allowed. Defiant and Ox phase out, Lab Kill has no legal target, Crew still resolves and becomes 6/6. Both phase in before untapping with no new trigger; 6+2 charge counters make a 5/5 flier that may attack at once: Opp 35.",
+  "words": "The target question for Defiant's trigger leaves out that Defiant itself phases out too. While Crew is a spell the board shows it in exile."
+ },
+ {
+  "id": "R8c-031",
+  "verdict": "right",
+  "rule": "508.4, 508.7, 603.7, 509.1a",
+  "why": "You choose whom the Spirit attacks, then move it to Cara; You are never offered and there is no second attack trigger. Dragon can't block it any more. Cara takes 4, Bear dies, Retribution goes to exile, and the Spirit is still sacrificed at end of combat.",
+  "words": "The Signpost question is worded clumsily ('choose which player ... target attacking creature attacks')."
+ },
+ {
+  "id": "R8c-035",
+  "verdict": "right",
+  "rule": "608.2g, 500.8, 302.6, 702.34a",
+  "why": "Both nonland cards cast free in the chosen order, lands stay exiled. Ring resolves first under You. Each Seize untaps Dragon and adds combat plus main phase; Etali can't attack in either. Flashback paid with Ring and Mountain, then exiled. Three hits of 5: Opp 25."
+ },
+ {
+  "id": "R8c-039",
+  "verdict": "right",
+  "rule": "702.12b, 608.2h, 510.1a, 302.6",
+  "why": "The Walls are returned despite indestructible; the count on resolution is two creatures, two cards. White mana pays the hybrid cost. Mage deals 3 with power still 2 (Plagon's ruling), Opp 37; Plagon can't attack."
+ },
+ {
+  "id": "R8c-043",
+  "verdict": "right",
+  "rule": "708.8, 702.21a, 113.7a, 603.2",
+  "why": "A 2/2 enters and draws one card. Turned up it isn't entering, so no Dogs. The ward trigger on the stack still asks Opp, who pays; Lab Kill still has its target. Opp 37 after the dies trigger. Vito draws nothing as Vampire was used this turn."
+ },
+ {
+  "id": "R8c-047",
+  "verdict": "right",
+  "rule": "700.5, 603.6a, 702.10b, 510.2",
+  "why": "Devotion is 1+1+2 = 4, so Purphoros is no creature and can't attack but works: 38, then 36 with the Thopter. Three Ingris triggers of 1 each: 33. Combat 1+2+1: 29."
+ },
+ {
+  "id": "R8c-051",
+  "verdict": "right",
+  "rule": "700.17, 113.7a, 701.6a",
+  "why": "Mode chosen by You while casting, one trigger; the counterspell doesn't stop that draw (Seven's ruling). Lab No and Cara's choice give You nothing. Ox lives, Seven has 2 damage on toughness 4."
+ },
+ {
+  "id": "R8c-055",
+  "verdict": "right",
+  "rule": "603.2, 608.2c, 302.6, 119.3",
+  "why": "Ring pays at once. Pizza deals 4 to Opp and 3 to You; Daredevil triggers once for 3 with You choosing the opponent, Cara 37. Next turn Pizza is tapped and sacrificed as a cost: You are back at 40.",
+  "words": "The question which opponent comes before the life changes are logged and says 'that much damage' without the number 3."
+ },
+ {
+  "id": "R8c-059",
+  "verdict": "right",
+  "rule": "106.6, 601.3, 603.6c, 400.7",
+  "why": "Dragon-only mana is spent on a Dragon, Rivaz's trigger resolves while it is a spell, the second Dragon is refused as the permission is used up. Skithiryx dies to the graveyard, then the ability it kept (Rivaz's ruling) exiles it."
+ },
+ {
+  "id": "R8c-063",
+  "verdict": "right",
+  "rule": "500.8, 603.7b, 613.4c, 508.4",
+  "why": "Three combats in a row, no main phase between. Engine untaps in the second and third. Parhelion comes back as a hasty 7/7. Damage 6, then 7+6+4+4: Opp 13; Cara 19. Earlier Angels can't be declared; You are asked where the tokens attack; four 4/4 Angels at the end."
+ },
+ {
+  "id": "R8c-067",
+  "verdict": "right",
+  "rule": "701.66a, 603.6a, 603.12, 405.5",
+  "why": "D becomes a 2/2 land creature, E enters tapped: Beast and quest counter. D is sacrificed, returns tapped as a plain land and triggers landfall; Station untaps for the second Beast; then 1 damage, Opp 39. After F there are three Beasts and three counters, no +1/+1 yet. Not asking about untapping an already untapped Station changes nothing.",
+  "words": "'Nothing there fits, so there is nothing to choose' is a poor way to say that Station is already untapped. The same note is printed again twice while Station is activated, just before a target and a sacrifice are asked. I took that for a repeat of the earlier note; if a player really sees it there, it is false.",
+  "unsure": true
+ },
+ {
+  "id": "R8c-071",
+  "verdict": "right",
+  "rule": "614.1a, 614.5, 702.10b",
+  "why": "Each attacker is the source: red Ingris 2, colourless Cadet 1, artifact Thopter 2: Opp 35. Combat 2+2+2: 29. The extra 1 comes from the original source (Warfare's ruling), so 2 commander damage is right as well."
+ },
+ {
+  "id": "R8c-075",
+  "verdict": "right",
+  "rule": "614.1c, 608.2h, 701.10e, 608.2c",
+  "why": "Hydra enters 1/1, ten Plants for ten lands. First Forest: Plants 1/2, Hydra 2/2. Trophy destroys Avenger, You are asked and fetch an untapped Forest, which only Hydra sees: 4/4, Plants stay 1/2.",
+  "words": "The question whether to search comes before the log says that Avenger died."
+ },
+ {
+  "id": "R8c-079",
+  "verdict": "right",
+  "rule": "702.73a, 614.1a, 302.6, 510.2",
+  "why": "X=3 paid with five lands, three changelings; fresh tokens can't tap for mana. Three Elves, doubled: six counters on each of four creatures; four Wolves, four cards. Voja 11/11: Opp 29 with 11 commander damage.",
+  "words": "The refusal names the token twice ('shapeshifter: Shapeshifter')."
+ },
+ {
+  "id": "R8c-083",
+  "verdict": "right",
+  "rule": "707.9a, 614.12a, 616.1f, 514.2",
+  "why": "Asked on entering; it is a hasty 3/5 flying Tyrant with no mana ability (Mirror's ruling). Two doublers make each 3 into 12: Opp 16. At cleanup it is Cursed Mirror again, still tapped.",
+  "words": "The question on entering doesn't say that the copy lasts only this turn and has haste."
+ },
+ {
+  "id": "R8c-087",
+  "verdict": "right",
+  "rule": "508.4, 603.2, 119.2, 119.4, 704.5f",
+  "why": "Sower enters tapped and attacking; with two players the pair is forced, so no question is needed. 2+8+6 leaves Opp at 24, You lose 16 and draw 16; the loss is no damage, so it doesn't loop. Paying 2 life draws 2 before the ability resolves (Vilis's ruling): 22 life, library 32. Elf dies."
+ },
+ {
+  "id": "R8c-091",
+  "verdict": "right",
+  "rule": "702.85a, 202.3, 707.5, 701.10e",
+  "why": "Order asked. Etali's 6 isn't less than 6, so it goes to hand. Cascade exiles Forest and offers Hydra, Forest goes to the bottom, no second Rashmi trigger. Protege copies Hydra with its own counter. One land doubles both, two 2/2 hits: Opp 36."
+ },
+ {
+  "id": "R8c-095",
+  "verdict": "right",
+  "rule": "113.7a, 613.7, 702.90b, 701.19a, 514.2",
+  "why": "The second activation still resolves after the first copy; the last copy counts, so no Drakuseth trigger. Four poison, life 40, 4 commander damage. Regeneration saves it from Lab Kill, tapped. At cleanup it is Scion again.",
+  "words": "The notes read as if the Dragon card were the copy ('Drakuseth is a copy until end of turn'); the log line beside them says it properly."
+ },
+ {
+  "id": "R8c-099",
+  "verdict": "right",
+  "rule": "107.4f, 613.1, 603.2, 702.9b, 509.1b",
+  "why": "The Phyrexian symbol is asked and paid with blue. Ox is a blue artifact 4/4 with the draw ability, Chaser has the ability but no bonus. Two triggers, two draws and discards by choice. Wonder in the graveyard gives flying before blocks, both blocks are refused. 2+4: Opp 34."
+ },
+ {
+  "id": "R8c-103",
+  "verdict": "right",
+  "rule": "704.5f, 702.12b, 702.11b, 514.2",
+  "why": "Bear at 0 toughness dies although indestructible. Dragon isn't offered as a target and the spell is taken back. Ox (1/1) survives 4 damage, your Bear 4/4 survives 1. At cleanup damage and indestructible end together, Ox stays."
+ },
+ {
+  "id": "R8c-107",
+  "verdict": "right",
+  "rule": "510.1a, 702.19b, 702.20b",
+  "why": "Both defenders attack. Tree assigns 13 by toughness, You divide it with at least 3 to Ox: 3/10. Wall 4, Arcades 3 by power as it has no defender: Opp 23. Ox dies, Tree has 3 damage, Arcades stays untapped."
+ },
+ {
+  "id": "R8c-111",
+  "verdict": "right",
+  "rule": "702.15b, 603.3b, 704.5a, 104.2a",
+  "why": "Damage and lifelink give 4/41 and one trigger each, order asked. The loop runs 3, 2, 1, 0 against 42, 43, 44 as in Vito's ruling, and Opp loses at 0 before the last trigger resolves: You win at 44.",
+  "words": "'You wins the game' is bad grammar."
+ }
+]

@@ -746,7 +746,8 @@ const X_IN = new Set(['amount', 'count', 'countAmount', 'times', 'multiply', 'va
 export function withKnownAmounts<T>(x: T, env: CondEnv & { /** "That" is something not chosen yet (the target being asked for): an amount about it isn't known (608.2h). */ noThat?: boolean; /** Only the numbers that can't change before it resolves: about something that has left (608.2h), the X paid, "that much". */ settled?: boolean; /** What this effect or ability does before this part: what those parts can change isn't known yet (608.2c). */ before?: readonly Effect[] }): T {
   const isAmount = (o: Record<string, unknown>) => 'countOf' in o || ('counters' in o && 'on' in o) || ('stat' in o && 'of' in o) || 'aggregate' in o || 'devotion' in o || 'countPlayers' in o;
   // The X paid or chosen for this spell or ability (107.3), when it is known.
-  const paidX = env.cast?.x;
+  // (Or for the one that set this one off: "pay {X}. When you do, … X damage", 107.3e, 603.12.)
+  const paidX = env.cast?.x ?? env.context?.x;
   const walk = (v: unknown, depth: number): unknown => {
     if (!v || typeof v !== 'object' || depth > 12) return v;
     // "That many": the number the trigger is about, until an earlier part made another one.

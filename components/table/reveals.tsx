@@ -6,16 +6,20 @@
  * with every card (tap one to read it). The phone keeps its own copy of what was shown (as a person would
  * remember it); the log line opens the sheet again until the next reveal. Cards of more than one player ("exile the top
  * card of each player's library") are one entry too, grouped in the sheet by whose they are (`shownBy`).
+ * Under each card, where it went (onto the battlefield, back into the library …), the ones that went somewhere you use them
+ * first. A question that holds the step back (the order of what entered triggered) carries the same cards above it
+ * (`ShownInQuestion`); with no question, the sheet opens by itself on the phone of whoever's spell or ability moved them.
  */
 import { Feather } from '@expo/vector-icons';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import type { ShownHow } from '@/rules/stack/ask';
 import type { CardDef, CardInstance, TableState } from '@/game';
 import { shownDef } from '@/game/faceDown';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { snapshotOf } from '@/rules/engine/live';
+import type { ShownTo } from '@/rules/engine/shown';
 
 import { BoardCard } from './BoardCard';
 import { ManaText } from './ManaText';
@@ -23,7 +27,7 @@ import { useOutside } from './outside';
 import { Sheet, tableStyles, useTableColors } from './Sheet';
 import { tw } from './words';
 
-export interface Shown { iid: string; card: CardInstance; def: CardDef | undefined }
+export interface Shown { iid: string; card: CardInstance; def: CardDef | undefined; /** Where it went, when it went anywhere. */ to?: ShownTo }
 export interface RevealGroup { seat: number; who: string; how: ShownHow; cards: Shown[] }
 
 export interface Reveal {
@@ -34,6 +38,8 @@ export interface Reveal {
   cards: Shown[];
   /** The same cards by whose they are: this phone's own first, then the others in turn order. */
   groups: RevealGroup[];
+  /** This phone's player did it, and cards went somewhere: worth opening by itself. */
+  mine?: boolean;
   /** The log lines of the step that revealed them: seq in (from, to]. */
   seqFrom: number;
   seqTo: number;
@@ -57,20 +63,33 @@ const byOwner = (cards: Shown[]) => [...new Set(cards.map((c) => c.card.owner))]
  */
 export function revealBetween(before: TableState, after: TableState): Reveal | null {
   const was = snapshotOf(before), now = snapshotOf(after);
+  const n = (now?.shownBy ?? now?.revealed)?.n;
+  if (n === undefined || n === (now?.shownBy ? was?.shownBy : was?.revealed)?.n) return null;
+  const r = shownNow(after);
+  return r && { ...r, seqFrom: before.seq };
+}
+
+/** Where cards go, the ones you'll look for first. */
+const ORDER: (ShownTo | undefined)[] = ['battlefield', 'stack', 'hand', 'command', undefined, 'exile', 'graveyard', 'top', 'bottom', 'shuffled'];
+
+/** What the table says everyone is being shown at this moment, or null. */
+export function shownNow(after: TableState): Reveal | null {
+  const now = snapshotOf(after);
   // An older table server sends one flat list (`revealed`): each card still says whose it is.
   const by = now?.shownBy, flat = by ? undefined : now?.revealed;
   const n = by?.n ?? flat?.n;
-  if (n === undefined || n === (by ? was?.shownBy : was?.revealed)?.n) return null;
-  const read = (iids: string[]) => iids.flatMap((iid) => {
+  if (n === undefined) return null;
+  const read = (iids: string[], to: Record<string, ShownTo> = {}): Shown[] => iids.flatMap((iid) => {
     const card = after.cards[iid];
-    return card && !card.faceDown ? [{ iid, card, def: shownDef(after, card) }] : [];
-  });
+    return card && !card.faceDown ? [{ iid, card, def: shownDef(after, card), ...(to[iid] ? { to: to[iid] } : {}) }] : [];
+  }).sort((a, b) => ORDER.indexOf(a.to) - ORDER.indexOf(b.to));
   const name = (seat: number) => after.players[seat]?.name ?? tw('status.aPlayer');
-  const parts = by?.groups.map((g) => ({ seat: g.seat, how: g.how, cards: read(g.iids) }))
+  const parts = by?.groups.map((g) => ({ seat: g.seat, how: g.how, cards: read(g.iids, g.to) }))
     ?? byOwner(read(flat!.iids));
   const groups = inTurnOrder(after, parts.filter((g) => g.cards.length)).map((g) => ({ ...g, who: name(g.seat) }));
   if (!groups.length) return null;
-  return { n, seat: groups[0].seat, who: groups[0].who, cards: groups.flatMap((g) => g.cards), groups, seqFrom: before.seq, seqTo: after.seq };
+  const mine = by?.doer === 0 && groups.some((g) => g.cards.some((c) => c.to));
+  return { n, seat: groups[0].seat, who: groups[0].who, cards: groups.flatMap((g) => g.cards), groups, ...(mine ? { mine } : {}), seqFrom: after.seq, seqTo: after.seq };
 }
 
 /** A reveal's notice stays at least this long, and longer for many cards. */
@@ -81,33 +100,57 @@ const REVEAL_CARD_MS = 2000;
 export const showsReveal = (r: Reveal | null, l: { seq: number; text: string }): boolean =>
   !!r && l.seq > r.seqFrom && l.seq <= r.seqTo && (/\breveal/i.test(l.text) || r.groups.some((g) => (g.how === 'exiled' && /→ exile\b/i.test(l.text)) || (g.how === 'milled' && /\bmilled\b/i.test(l.text))));
 
-/** The latest reveal (by anyone, this phone's own too), kept for the log; its notice until dismissed or its step is over; the sheet's open state. */
-export function useReveals(state: TableState, on: boolean) {
+/**
+ * The latest reveal (by anyone, this phone's own too), kept for the log; its notice until dismissed or its step is over; the sheet's open state.
+ * `asking`: this phone is being asked something (its question shows the cards, so no sheet opens over it).
+ */
+export function useReveals(state: TableState, on: boolean, asking = false) {
   const [reveal, setReveal] = useState<Reveal | null>(null);
-  const [open, setOpen] = useState(false);
+  const [open, setOpenNow] = useState(false);
   /** Its notice went by itself (or was dismissed); the cards stay a tap away in the game log. */
   const [gone, setGone] = useState(false);
+  /** Its cards were looked at: in the sheet, or above a question. */
+  const [seen, setSeen] = useState(false);
+  /** Reveals that came while the sheet was open on another: each has its turn. */
+  const next = useRef<Reveal[]>([]);
   const shownAt = useRef({ at: 0, step: '' });
   const step = `${state.turn}|${state.activeSeat}|${state.step ?? ''}`;
   const prev = useRef(state);
+  const start = (r: Reveal, byItself: boolean) => {
+    setReveal(r); setGone(false); setOpenNow(byItself); setSeen(byItself || asking);
+    shownAt.current = { at: Date.now(), step };
+  };
   useEffect(() => {
     const before = prev.current;
     prev.current = state;
     if (!on || before === state) return;
     const r = revealBetween(before, state);
-    if (r) { setReveal(r); setOpen(false); setGone(false); shownAt.current = { at: Date.now(), step }; }
+    const same = r ? null : shownNow(state);
+    if (r) {
+      if (open) next.current.push(r);
+      else start(r, !!r.mine && !asking);
+    }
+    // The question that came with it is answered and the step is done: the same cards, now with where each of them went.
+    else if (same && reveal && same.n === reveal.n) setReveal({ ...same, seqFrom: reveal.seqFrom });
     // Undone: those cards were never shown now, and a later log line may take the same number.
-    else if (reveal && state.seq < reveal.seqTo) setReveal(null);
+    else if (reveal && state.seq < reveal.seqTo) { setReveal(null); setOpenNow(false); next.current = []; }
   }, [state, on]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Once the step it was made in is over it stops standing over the board, after time enough to read it.
-  const over = !!reveal && !gone && !open && shownAt.current.step !== step;
+  // Once the step it was made in is over it stops standing over the board, after time enough to read it. (One that put
+  // cards somewhere waits until somebody has looked: what happened to them is not on the table to be read later.)
+  const over = !!reveal && !gone && !open && shownAt.current.step !== step && (seen || !reveal.cards.some((c) => c.to));
   useEffect(() => {
     if (!over || !reveal) return;
     const read = Math.max(REVEAL_MIN_MS, reveal.cards.length * REVEAL_CARD_MS);
     const t = setTimeout(() => setGone(true), Math.max(0, shownAt.current.at + read - Date.now()));
     return () => clearTimeout(t);
   }, [over, reveal]);
-  const dismiss = useCallback(() => { setGone(true); setOpen(false); }, []);
+  const setOpen = useCallback((to: boolean) => {
+    const after = to ? undefined : next.current.shift();
+    if (after) { setReveal(after); setGone(false); setSeen(true); return; } // (the sheet stays, with the next one)
+    setOpenNow(to);
+    if (to) setSeen(true);
+  }, []);
+  const dismiss = useCallback(() => { if (!next.current.length) setGone(true); setOpen(false); }, [setOpen]);
   return { reveal, /** The notice by the feed: null once it went. */ notice: gone ? null : reveal, open, setOpen, dismiss };
 }
 
@@ -150,6 +193,52 @@ export const RevealEntry = memo(function RevealEntry({ reveal, onOpen, onDismiss
   );
 });
 
+/** Where a shown card went, in words; nothing for one that is where it was, or whose heading says it already. */
+const toWords = (c: Shown, how: ShownHow) => (!c.to || (how === 'exiled' && c.to === 'exile') || (how === 'milled' && c.to === 'graveyard') ? '' : tw(`reveal.to.${c.to}`));
+
+/** One shown card: its picture, name and where it went. */
+function ShownCard({ c, how, on, onPress }: { c: Shown; how: ShownHow; on: boolean; onPress: () => void }) {
+  const styles = useThemedStyles(createStyles);
+  const to = toWords(c, how);
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={[c.def?.name ?? tw('status.aCard'), to].filter(Boolean).join(', ')} testID={`revealed-${c.iid}`} style={styles.cell}>
+      <BoardCard def={c.def} card={c.card} width={72} selected={on} />
+      <Text style={styles.name} numberOfLines={3}>{c.def?.name ?? ''}</Text>
+      {to ? <Text style={[styles.name, styles.to]} numberOfLines={3} testID={`revealed-to-${c.iid}`}>{to}</Text> : null}
+    </Pressable>
+  );
+}
+
+/**
+ * The same cards above the question that holds the step back: one row to swipe for each player, so the answers stay on the screen
+ * under it. `not`: the cards the question itself offers. A tap shows one large.
+ */
+export function ShownInQuestion({ reveal, not, width }: { reveal: Reveal; not: Set<string>; /** Of the large picture. */ width: number }) {
+  const styles = useThemedStyles(createStyles);
+  const [pick, setPick] = useState<string | null>(null);
+  return (
+    <>
+      {reveal.groups.map((g) => {
+        const cards = g.cards.filter((c) => !not.has(c.iid)), picked = cards.find((c) => c.iid === pick);
+        return cards.length ? (
+          <View key={`${g.seat}${g.how}`} testID={`question-shown-${g.how}-${g.seat}`}>
+            <Text style={styles.groupTitle} accessibilityRole="header">{`${groupWords(g.how, g.seat, g.who)} · ${cards.length}`}</Text>
+            {picked ? (
+              <View style={styles.big}>
+                <BoardCard def={picked.def} card={picked.card} width={width} large />
+                {!picked.def?.imageNormal && picked.def?.oracleText ? <ManaText style={styles.oracle}>{picked.def.oracleText}</ManaText> : null}
+              </View>
+            ) : null}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip}>
+              {cards.map((c) => <ShownCard key={c.iid} c={c} how={g.how} on={pick === c.iid} onPress={() => setPick(pick === c.iid ? null : c.iid)} />)}
+            </ScrollView>
+          </View>
+        ) : null;
+      })}
+    </>
+  );
+}
+
 /** Every card of the reveal; a tap on one shows it large with its words. */
 export function RevealSheet({ reveal, visible, onClose, onDismiss }: { reveal: Reveal | null; visible: boolean; onClose: () => void; onDismiss: () => void }) {
   const styles = useThemedStyles(createStyles);
@@ -171,12 +260,7 @@ export function RevealSheet({ reveal, visible, onClose, onDismiss }: { reveal: R
               </View>
             ) : null}
             <View style={[styles.grid, reveal.groups.length > 1 && styles.gridLeft]}>
-              {g.cards.map((c) => (
-                <Pressable key={c.iid} onPress={() => setPick(pick === c.iid ? null : c.iid)} accessibilityRole="button" accessibilityLabel={c.def?.name ?? tw('status.aCard')} testID={`revealed-${c.iid}`} style={styles.cell}>
-                  <BoardCard def={c.def} card={c.card} width={72} selected={pick === c.iid} />
-                  <Text style={styles.name} numberOfLines={3}>{c.def?.name ?? ''}</Text>
-                </Pressable>
-              ))}
+              {g.cards.map((c) => <ShownCard key={c.iid} c={c} how={g.how} on={pick === c.iid} onPress={() => setPick(pick === c.iid ? null : c.iid)} />)}
             </View>
           </View>
         );
@@ -201,6 +285,8 @@ const createStyles = tableStyles((T) => ({
   groupTitle: { fontFamily: T.fontMedium, color: T.text, fontSize: 14, lineHeight: 19 },
   cell: { width: 80, alignItems: 'center' as const, gap: 2 },
   name: { fontFamily: T.fontMedium, color: T.text, fontSize: 10, textAlign: 'center' as const },
+  to: { fontFamily: T.font, color: T.muted },
+  strip: { flexDirection: 'row' as const, gap: 8, paddingVertical: 6 },
   done: { marginTop: 10, minHeight: 44, borderRadius: 10, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: T.raised, borderWidth: 1, borderColor: T.line },
   doneText: { fontFamily: T.fontMedium, color: T.text, fontSize: 14 },
 }));

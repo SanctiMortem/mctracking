@@ -1,0 +1,169 @@
+[
+ {
+  "id": "R8c-115",
+  "verdict": "right",
+  "rule": "603.7c, 702.121a",
+  "why": "Both noncreature artifacts were offered and chosen, became hasty 3/3s, only the three artifact creatures had melee; 5+6+4+4 leaves Opp at 21 and the two animated artifacts are sacrificed at the end step while Titan stays."
+ },
+ {
+  "id": "R8c-119",
+  "verdict": "right",
+  "rule": "508.1m, 510.1a",
+  "why": "Attackers against different players count together, so both Aurelia abilities fired once; Frostfang gave three cards (none for the 0-power Birds) and deathtouch killed the Dragon. Totals 43/31/35/37 check."
+ },
+ {
+  "id": "R8c-123",
+  "verdict": "right",
+  "rule": "702.9b, 509.1h, 701.12g",
+  "why": "The Tree was refused as a blocker of the flyer; the exchange made 13 life and toughness 4, the tapped Tree kept its block, only the Bear connected, and the toughness lasted into the next turn. The Tree's ruling on becoming the former life total agrees.",
+  "words": "The note 'Tree of Redemption changes' does not say what changed."
+ },
+ {
+  "id": "R8c-127",
+  "verdict": "right",
+  "rule": "702.40a, 707.10f, 702.19b",
+  "why": "Storm counted Sol Ring only and made one uncast copy that became a token; both Scions 5/5 and unable to attack; the Dragon was destroyed for a tapped Powerstone; 3/5 trample split, Opp at 35."
+ },
+ {
+  "id": "R8c-131",
+  "verdict": "right",
+  "rule": "702.83a, 302.6",
+  "why": "The Adventure half was paid at its own cost, milled lands were chosen on resolution with the milled cards shown, the card was castable from exile; landfall token 2/2 could not attack; Elf hit for 3, Opp 37."
+ },
+ {
+  "id": "R8c-135",
+  "verdict": "right",
+  "rule": "603.2, 707.10, 202.3",
+  "why": "Exile damage of 1 was passed on to Opp; normal cost from exile; the uncast copy added no counter; the seventh counter was removed with the others, 20 to You and 20 to Opp; Looting went to the graveyard. 19 and 16 are correct; the only opponent is the only legal target.",
+  "words": "'the next time You casts' is bad grammar, and that same note is shown again at the cast."
+ },
+ {
+  "id": "R8c-139",
+  "verdict": "right",
+  "rule": "903.8, 903.9a, 122.2",
+  "why": "All counters arrived, stayed through the death and the command zone (choice given to the owner), tax 2 was charged, and it came back 6/6 with haste and the counter keywords; life 45 and 35 with 5 commander damage. The ruling on kept counters agrees."
+ },
+ {
+  "id": "R8c-143",
+  "verdict": "right",
+  "rule": "508.4, 603.7c",
+  "why": "Any player could be chosen for the creature put in attacking; its ability triggered only for entering; 34/32/31 are right and Overlord alone returned to hand. Ilharg's rulings on not being declared and on choosing the player agree."
+ },
+ {
+  "id": "R8c-147",
+  "verdict": "right",
+  "rule": "608.2h, 603.2c",
+  "why": "Two Elves, so two counters on each of three creatures, three triggers of 2 to the sole opponent, one card for one Wolf, then 7 commander damage: Opp 27."
+ },
+ {
+  "id": "R8c-151",
+  "verdict": "right",
+  "rule": "601.2h, 608.2b, 113.7a",
+  "why": "Two triggers only; the sacrifice was a cost, Lab Kill lost its target, and Mari's trigger still resolved with the yes/no given: three cards and four Treasures in all, the Bear without a counter."
+ },
+ {
+  "id": "R8c-155",
+  "verdict": "right",
+  "rule": "608.2g, 122.1h, 715.3a",
+  "why": "Reanimated Dragon had haste and a finality counter, hit for 5; X=6 dealt 6; the Saga was cast during resolution and resolved afterwards; chapter one killed everything and the Dragon was exiled. Nothing was left to sacrifice.",
+  "words": "The end step's delayed trigger is silently skipped instead of being shown doing nothing (no effect on the game). 'You now controls' is bad grammar."
+ },
+ {
+  "id": "R8c-159",
+  "verdict": "right",
+  "rule": "602.2b, 608.2b",
+  "why": "The sacrifice was paid at activation, 1 damage came first, then Trophy had no legal target and did nothing: no search question, no land. The Trophy ruling on an illegal target agrees."
+ },
+ {
+  "id": "R8c-163",
+  "verdict": "right",
+  "rule": "611.2c, 702.11b, 608.2b",
+  "why": "Only permanents present at resolution were protected; both enemy spells lost their targets; the scry came last with its choice; the later Birds could be targeted and died."
+ },
+ {
+  "id": "R8c-167",
+  "verdict": "right",
+  "rule": "702.26b, 702.26d, 608.2b",
+  "why": "Unkicked, the Sage phased out; the return trigger had no legal target and no casting ban was recorded; the Sage phased in before untapping without triggering and attacked for 2.",
+  "words": "The kicker question is garbled: '... target player controls phases out costs the kicker {2}{W}'."
+ },
+ {
+  "id": "R8c-171",
+  "verdict": "right",
+  "rule": "605.1a, 614.12, 603.5",
+  "why": "The Elf's targeted ability used the stack, mana stayed in the pool and paid for Manglehorn; Signpost entered tapped with no trigger; the may question was asked and only Sol Ring destroyed."
+ },
+ {
+  "id": "R8c-175",
+  "verdict": "right",
+  "rule": "611.2a, 702.10b, 508.4",
+  "why": "The Vehicle was a hasty creature at once, first strike 5 then two Angels' 8 gave 27; the undated effect still held on Opp's turn so Wrath took it too; Kolodin's command zone choice was given."
+ },
+ {
+  "id": "R8c-179",
+  "verdict": "right",
+  "rule": "603.3, 608.2g, 202.3",
+  "why": "Casting order was chosen, only the first spell triggered Rashmi, and her card of lesser mana value was cast and resolved first; Leveler's trigger was the caster's; Etali dealt 8, none of the new creatures attacking. Rulings of Etali and Rashmi agree."
+ },
+ {
+  "id": "R8c-183",
+  "verdict": "right",
+  "rule": "606.3, 302.6, 702.14c, 702.18a",
+  "why": "Return was chosen on resolution with the milled cards shown; second loyalty use, attack by the fresh Eladamri, block of the forestwalker and targeting of the shrouded Elf were all refused; loyalty 1 then 2, Cara 39."
+ },
+ {
+  "id": "R8c-187",
+  "verdict": "by_hand",
+  "rule": "614.11, 701.40b, 708.8",
+  "why": "The draw replacement and its land/nonland choice, the manifest, the turn-up for its mana cost without an enters trigger, and the later ordinary draw are all right. Lab Rite's black mana could not come from Forests and Islands; the engine let it through with a note to pay by hand.",
+  "words": "The unpayable {B} comes from the scene's own lands; one {G} stays in the pool."
+ },
+ {
+  "id": "R8c-191",
+  "verdict": "right",
+  "rule": "603.2c, 702.4b, 601.3",
+  "why": "2 damage killed the right four creatures; three gains and one drain, one Treasure for the batch; the token struck twice for 8, Dani 31; Sol Ring was castable from exile and paid with the Treasure."
+ },
+ {
+  "id": "R8c-195",
+  "verdict": "right",
+  "rule": "701.23a, 608.2c, 614.1d",
+  "why": "Graveyard-only search without shuffle; both creatures got +10/+10 and haste before the trigger's target was chosen; 12 and 11 damage; the Banner entered tapped with Elf chosen by its controller. The Finale ruling on the newcomer agrees."
+ },
+ {
+  "id": "R8c-199",
+  "verdict": "right",
+  "rule": "101.4, 608.2c",
+  "why": "Search choice went to the destroyed permanent's controller, land untapped; types were chosen in turn order with earlier answers visible; every graveyard was checked for all chosen types and the five right creatures returned to their owners."
+ },
+ {
+  "id": "R8c-203",
+  "verdict": "right",
+  "rule": "700.2b, 603.3c, 702.26b",
+  "why": "Only the off-turn spell triggered Vision; the mode was chosen as it went on the stack, so Seven's draw came first; Lab Kill had no target; Stock Up saw the right five cards; Vision phased in at the next untap step."
+ },
+ {
+  "id": "R8c-207",
+  "verdict": "right",
+  "rule": "603.3d, 202.3, 603.6c",
+  "why": "Mana value 6 was refused, the Kitten exiled for good; after Wrath finished, the card's owner made a 4/4 blue Illusion, which survived."
+ },
+ {
+  "id": "R8c-211",
+  "verdict": "right",
+  "rule": "107.4f, 602.2b, 614.1a",
+  "why": "Each Phyrexian symbol was asked, the two other permanents were the only possible sacrifices, the counter came first, and Stroke still gave Mondrak's controller doubled Humans. The Stroke ruling on indestructible agrees."
+ },
+ {
+  "id": "R8c-215",
+  "verdict": "right",
+  "rule": "113.7a, 508.4, 903.9a",
+  "why": "The trigger resolved without Kaalia, the put-in was optional and attacking the attacked opponent, the Angel's trigger had to target and killed the Dragon; 5 damage, Opp 35."
+ },
+ {
+  "id": "R8c-219",
+  "verdict": "right",
+  "rule": "302.6, 608.2h, 603.2c",
+  "why": "The land could attack, both attackers triggered, the destroyed land's trigger still dealt its 1, then Ingris hit for 1: Opp 37."
+ }
+]

@@ -159,7 +159,7 @@ On the code as committed, with develop (counters that can't be put) merged in:
 
 Seven of Nine (102 cards) and Daredevil, Fearless Fighter (105 cards): 125 cards the 35 decks didn't have, 479 clauses. All are in the local card file. The export with the two decks is
 `rules/data/generated/app-decks.dec26.json`; point the scripts at it with `APP_DECKS=<that file>`. The older decks have no new card: the 24 "new" ones counted there are commanders, which the
-export's list of cards leaves out. Records: `rules/data/behaviours/dec26-001.json`; Sorrow's Path, which has a part by hand, in `rules/data/partial/dec26.json`.
+export's list of cards leaves out. Records: `rules/data/behaviours/dec26-001.json`. (Sorrow's Path had a part by hand until round 9; the engine does it now.)
 
 As two independent readers found them, after a first set of records and repairs by the author of those records:
 
@@ -169,7 +169,7 @@ As two independent readers found them, after a first set of records and repairs 
 | Wrong result | 5 | Dissection Tools (attached itself to the wrong creature), Insatiable Avarice (drew before the card was on top), Ojer Pakpatiq (a modal double-faced card copying it came back as its other face), Phantasmal Image (the copy's own sacrifice trigger), Umezawa's Jitte with its bonus on the stack when it left |
 | A choice taken away | 1 | Aetherspouts (the owner orders what goes on or under the library) |
 | Misleading text only | 6 | Consuming Tide, Cursed Recording, Dreamshackle Geist, Stock Up, T-45 Power Armor (twice) |
-| By hand on purpose | 3 | Sorrow's Path |
+| By hand on purpose | 3 | Sorrow's Path (done by the engine since round 9) |
 
 All 12 are repaired. Ledger today: 1,888 cards, 6,877 clauses, 6,872 match, 5 by hand (Gisela's meld, Mindslaver, and the three of Sorrow's Path).
 
@@ -199,4 +199,4 @@ was my own mistake about the rules (the last row). Found:
 | Text, Spanish only | Two targets were still described in English: damage that can't be prevented, and a card cast from a graveyard and then exiled | repaired |
 | A choice taken away | What is resolving can't be targeted by a spell cast during that resolution (R10-043.5) | repaired 27 December 2026 (what a spell was cast within, `StackItem.within`) |
 
-Tests: `__tests__/unit/hooks/askRound10.test.ts` and the answer key. Sorrow's Path still trades the blockers by hand.
+Tests: `__tests__/unit/hooks/askRound10.test.ts` and the answer key. Sorrow's Path traded the blockers by hand until round 9.

@@ -1,0 +1,186 @@
+[
+ {
+  "id": "R8a-116",
+  "verdict": "right",
+  "rule": "603.6a, 508.4, 702.19b",
+  "why": "One card on the enchantment's entry, Goreclaw put in tapped and attacking with trample but without its attack ability, one more card for its power 4. 2 to the blocker, 2+7 to Opp: 31, commander damage 7. The ruling that a creature entering attacking was never declared settles the 4/3."
+ },
+ {
+  "id": "R8a-120",
+  "verdict": "right",
+  "rule": "702.172a, 603.2c, 500.8, 602.5d",
+  "why": "Both modes cost five mana and four was refused. Attackers untapped and stayed in combat; three Treasures per combat, two of them tapped; sorcery-speed ability refused in the end of combat step; second combat followed with no main phase. 40-6-6=28, 40+3+3=46. The ruling on the missing main phase agrees."
+ },
+ {
+  "id": "R8a-124",
+  "verdict": "right",
+  "rule": "701.66a, 613.4b, 613.4c, 702.19b, 510.4",
+  "why": "Four mana spent gives four counters; the later 5/5 base replaces 0/0, so 9/9 with double strike and trample. 6 then 9 to Opp: 25. A tapped basic was fetched after each damage step.",
+  "words": "Toph's target question says X is the mana spent but not that it is 4."
+ },
+ {
+  "id": "R8a-128",
+  "verdict": "right",
+  "rule": "702.185a, 603.2, 202.3, 702.10b",
+  "why": "Warp from hand for three mana without the from-exile trigger; exiled at the end step; next turn the warp cost is refused from exile and the full cost taken; Tannuk deals 7 before the creature resolves, not as combat damage. 40-4-7-7-4-7=11."
+ },
+ {
+  "id": "R8a-132",
+  "verdict": "right",
+  "rule": "508.1d, 510.4, 603.2c, 702.12b",
+  "why": "The attack without Toski was refused. One card in the first-strike step, two in the regular one; Toski keeps 3 damage and survives through indestructible. Opp 38, Dani 38, Cara 40."
+ },
+ {
+  "id": "R8a-136",
+  "verdict": "right",
+  "rule": "608.2c, 701.10e, 702.19b",
+  "why": "Counters 1, 2, 3 at the three resolutions; the fetched land stays tapped with only three lands; the Mountain comes in untapped; 1 to the blocker and 4 to Opp: 36.",
+  "words": "Going from one counter to two looks the same whether doubled or one added, so this scene does not separate the two. What the third resolution shows is that one counter was added again."
+ },
+ {
+  "id": "R8a-140",
+  "verdict": "right",
+  "rule": "508.3a, 406.3, 603.3, 607.2a, 603.7b",
+  "why": "Three triggers for three attackers, the exiled cards hidden from their owner; one discard trigger for two cards, +4/+0, above the enchantment's ability; the exiled cards still go to hand after the sacrifice. Dani 31, Cara 37, Opp 38, and one card drawn for four in hand."
+ },
+ {
+  "id": "R8a-144",
+  "verdict": "right",
+  "rule": "601.3, 401.5, 701.65a, 506.4, 400.7",
+  "why": "Flash creature cast from the top during Opp's combat for its normal cost; the Dragon left combat, so no damage to You, 3 to Cara. Only Opp could cast it from exile, with two mana, and it returned untapped and out of combat.",
+  "words": "Neither the log nor the cast line says the Dragon was cast for {2}; only the earlier note does."
+ },
+ {
+  "id": "R8a-148",
+  "verdict": "right",
+  "rule": "608.2h, 603.10a, 704.3, 702.2b",
+  "why": "Three attacking Elves give 3 life. Dragon, Archer and Elf die together; the Archer sees the two others and not itself. 40-3-2=35. The ruling on simultaneous deaths agrees."
+ },
+ {
+  "id": "R8a-152",
+  "verdict": "right",
+  "rule": "608.2b, 702.11b, 702.12b, 608.2h",
+  "why": "Bear 3/3 after the first spell, 5/5 hexproof after the second; the exile spell has no legal target and goes to the graveyard; the ability deals the present power, 5, and kills the Dragon.",
+  "words": "The enter ability took its two targets without asking, there being one possible for each. No line says 5 damage was dealt."
+ },
+ {
+  "id": "R8a-156",
+  "verdict": "right",
+  "rule": "603.6a, 702.29a, 113.7a, 903.9a, 903.8",
+  "why": "Entry with power 4 triggered; cycling paid with three mana in response; the kill, then cycling, then the trigger resolved with the draw asked. Command zone choice given to the owner, next cost shown as two more."
+ },
+ {
+  "id": "R8a-160",
+  "verdict": "right",
+  "rule": "601.2c, 113.7a, 608.2c, 613.1d",
+  "why": "Land not offered to the Torque, nor the Dragon to the artifact mode beforehand. Torque destroyed, its controller gains 4; its ability still makes the Dragon an artifact, which is then legally targeted and destroyed.",
+  "words": "Opp's question for the life-giving removal leaves out that the permanent's controller gains 4. The type-change note is shown a second time when the next spell is cast."
+ },
+ {
+  "id": "R8a-164",
+  "verdict": "right",
+  "rule": "700.9, 603.10a, 603.7c, 701.66a, 702.18a, 608.2b",
+  "why": "Both sacrificed animated Forests made a Spirit and came back tapped as plain lands; order of the three triggers was You's; Citadel untapped and no creature; shroud made the kill spell's target illegal. Final board as required."
+ },
+ {
+  "id": "R8a-168",
+  "verdict": "right",
+  "rule": "700.4, 701.24a, 614.1d, 603.6a, 701.25a",
+  "why": "The creature was shuffled in without dying, so no land search. You as owner revealed the land, which entered tapped under your control; the surveil came afterwards and was yours.",
+  "words": "Opp's target question speaks only of shuffling, not of the revealed card the owner may get onto the battlefield."
+ },
+ {
+  "id": "R8a-172",
+  "verdict": "right",
+  "rule": "608.2h, 400.7, 903.9a, 903.10a",
+  "why": "3 combat damage; sacrificed at 3/3, so 3 cards and 3 life. Moved to the command zone by choice with both counters kept; the pending trigger does not touch the new object. The ruling on last existence fixes the size."
+ },
+ {
+  "id": "R8a-176",
+  "verdict": "right",
+  "rule": "118.7a, 613.4c, 702.10b, 608.2g, 607.2a, 110.2a",
+  "why": "Ship cost 3 with the reduction, whole graveyard exiled, made a creature with haste and 6/6. X=2 paid on resolution, Copter to hand, Bear to the bottom. 6+3 leaves Opp at 31; the Dragon enters untapped under your control.",
+  "words": "The reveal is worded as looking at the top two and taking one, though all fitting cards go to hand. The last question does not name the creature card. 'You now controls' is bad grammar."
+ },
+ {
+  "id": "R8a-180",
+  "verdict": "right",
+  "rule": "113.7a, 608.2h, 701.13a, 506.4",
+  "why": "Drakuseth exiled first, the search offered to You and the land tapped; the trigger still dealt 4, 3 and 3. Opp 36, both creatures dead, no combat damage.",
+  "words": "With no attacker left the declare blockers step passed without priority being shown; nothing depended on it."
+ },
+ {
+  "id": "R8a-184",
+  "verdict": "right",
+  "rule": "702.12b, 701.66a, 603.7, 400.7, 603.6a",
+  "why": "Animated Citadel survives the destroy spell, is exiled by the other, returns tapped as a plain artifact land, and only that entry gives the Chocobo its counter: 1/2.",
+  "words": "Nothing in the log says why the destroy spell did nothing."
+ },
+ {
+  "id": "R8a-188",
+  "verdict": "right",
+  "rule": "302.6, 603.3c, 603.3d, 701.14a, 704.5g",
+  "why": "New creatures could be tapped for the cost, hand or library top was asked, Goreclaw entered and triggered once; mode and both targets chosen, creatures of all opponents offered. The Elf dies, Goreclaw has 1 damage.",
+  "words": "The first question on what to reveal does not say that only a creature card is put onto the battlefield; the next one does. Both fight-target questions carry the same text."
+ },
+ {
+  "id": "R8a-192",
+  "verdict": "right",
+  "rule": "603.2b, 702.24a, 608.2f, 603.6c, 603.10a",
+  "why": "Tokens 1, 2, 0 and 3 under each player's control in Opp's upkeep with no new age counter; 4 damage and then 4 life for You; all six tokens destroyed when the enchantment left, and nothing later. The ruling on who controls the tokens agrees."
+ },
+ {
+  "id": "R8a-196",
+  "verdict": "right",
+  "rule": "614.1a, 107.1a, 608.2b, 702.11b",
+  "why": "Life gained is 1; your counter doubled to two, 8/8 hexproof, kill spell without legal target; Cara's one counter halved to zero but hexproof still given, and the Ox was not offered to Opp's Bolt.",
+  "words": "No line says that Cara's counter was reduced to none by Vorinclex."
+ },
+ {
+  "id": "R8a-200",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The number question for Brass's Tunnel-Grinder leaves out that you then draw that many cards plus one",
+  "rule": "608.2d, 608.2c",
+  "why": "The board and all totals are right (Opp and Cara 32, Dani 30, one bore counter, four cards in hand). But the question that asks how many to discard says only that so many cards are discarded; it is silent on the draw of that number plus one, which is the whole reason to choose a high or low number. As written it reads as a pure loss.",
+  "words": "It also gives no upper limit. Other questions of the engine do state the draw that follows a discard.",
+  "unsure": true
+ },
+ {
+  "id": "R8a-204",
+  "verdict": "right",
+  "rule": "603.4, 603.3c, 702.26a, 702.26d, 608.2b",
+  "why": "No trigger for Opp's spell in Opp's turn; triggers for yours and Cara's, the mode asked of You each time. Phased out, so the kill spell had no legal target; back at your untap step, 4/4 with the counter."
+ },
+ {
+  "id": "R8a-208",
+  "verdict": "right",
+  "rule": "701.36a, 508.3d, 603.4, 500.8, 510.4, 603.7b",
+  "why": "A hasty copy in each beginning of combat; Karlach triggers only in the first combat, although not attacking. 9 then 14 damage: 17. Two Treasures; both copies sacrificed at the end step, the original stays.",
+  "words": "The original token was made by hand by the script and shows no flying, so the copies have none either; nothing here depended on it."
+ },
+ {
+  "id": "R8a-212",
+  "verdict": "wrong",
+  "kind": "result",
+  "fault": "Drown in the Loch could be cast on a spell whose mana value exceeds its controller's graveyard count",
+  "rule": "601.2c, 202.3",
+  "why": "With one card in Opp's graveyard the engine offered the spell of mana value 2 as a target and put Drown in the Loch on the stack, with no refusal and no note. That target is illegal until the graveyard holds two cards. The rest of the play, after the Ghast died, went correctly.",
+  "words": "The question repeats the condition but gives neither the mana value nor the count."
+ },
+ {
+  "id": "R8a-216",
+  "verdict": "by_hand",
+  "rule": "601.2h, 702.109a, 508.4, 603.7",
+  "why": "Dash, the graveyard trigger with payment on resolution, 9 damage, the exiled Bolt cast with the Treasure's mana and the return to hand all went right: Opp 28. In the try without mana the engine let the Bolt be cast and told the player to pay {R} by hand.",
+  "words": "The Treasure gave red without asking for a colour; red was the only useful one here.",
+  "unsure": true
+ },
+ {
+  "id": "R8a-220",
+  "verdict": "by_hand",
+  "rule": "603.4, 702.85a, 601.2h, 701.6a",
+  "why": "Cascade, the 5 damage, the counterspell with colourless mana and the Elf all came out right. But whether mana had been spent on the free spell was asked of You, with a note that the engine cannot tell and that a wrong answer must be put right by hand, although its own log says the spell was cast without paying.",
+  "words": "The question says 'it' without naming the spell. The Forest is logged as put on the bottom before the spell is cast; the order is the reverse, without effect here."
+ }
+]

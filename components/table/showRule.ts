@@ -40,8 +40,11 @@ export function stopOf(state: TableState, passing = false): Stop | null {
     const mine = all.find((t) => 'iid' in t && !!t.iid && state.cards[t.iid]?.controller === SEAT) as { iid: string } | undefined;
     return mine ? { item, why: 'card', iid: mine.iid } : { item, why: 'spell' };
   }
-  const why: Why = snap.holdCould?.includes(SEAT) || passLevelOf(snap, SEAT) === 'respond' ? 'could'
-    : snap.handStop === SEAT || snap.holds?.includes(SEAT) ? 'next'
+  const next = snap.handStop === SEAT || snap.holds?.includes(SEAT);
+  // (Hold next goes on top of a standing hold: the stop is its own.)
+  const why: Why = next && (snap.holdCould?.includes(SEAT) || snap.holdAll?.includes(SEAT)) ? 'next'
+    : snap.holdCould?.includes(SEAT) || passLevelOf(snap, SEAT) === 'respond' ? 'could'
+    : next ? 'next'
     : snap.holdAll?.includes(SEAT) ? 'all' : 'priority';
   return { item, why };
 }

@@ -1,0 +1,148 @@
+[
+ {
+  "id": "R9-191",
+  "verdict": "right",
+  "rule": "104.3b, 704.5a, 800.4a, 800.4j",
+  "why": "You alone named the top number and take 100 (10 to -90); You and Opp did not name the lowest, so both discard and draw seven; Cara keeps her cards. The Angel keeps You in the game at -90 (its ruling on 0 or less life) until Lab Kill resolves, then the life check removes You, all your cards go too, and Opp has priority because the active player is gone."
+ },
+ {
+  "id": "R9-010",
+  "verdict": "by_hand",
+  "fault": "an unaffordable cast is let through with a pay-by-hand note",
+  "rule": "601.2f, 601.2h, 603.2",
+  "why": "The try at full price with four Mountains went onto the stack with a note that the mana does not cover the cost and must be paid by hand. The rest is right: after 2 noncombat damage the price is 4, Artillery deals 2 and 3 each time (You 34, Opp 36), and the second activation triggers Incinerator for 2, with only Opp's creatures offered; the Bear dies."
+ },
+ {
+  "id": "R9-172",
+  "verdict": "right",
+  "rule": "603.3b, 118.12, 702.12b",
+  "why": "The Vision's trigger sits above the Charm and resolves first with the chosen mode; Cara, the spell's controller, is asked for {2} and pays, so Damnation stays and destroys every creature but the indestructible Vision. All three modes were unused this turn and rightly offered."
+ },
+ {
+  "id": "R9-147",
+  "verdict": "right",
+  "rule": "702.15b, 702.19b, 702.7b, 603.2",
+  "why": "Four counters and the keyword counters make a 6/5 flier with lifelink that stays untapped when it attacks. The Bolt is an instant like the exiled card: Opp takes 2 and You gain 2. The Bolt marks 3 of 5. First strike deals 5 and 1, kills the Dragon before it hits back, and gains 6: 48 to 37.",
+  "words": "The target question lists the counters as one step after another; they are put on together."
+ },
+ {
+  "id": "R9-009",
+  "verdict": "right",
+  "rule": "118.9, 608.2b, 608.2g, 614.1a",
+  "why": "With the commander out the first cast is free. Sanctuary enters untapped beside three other Islands and triggers. Gearhulk is flashed in for exactly six mana, its trigger casts the same card free during resolution, and the card is exiled afterwards. The Sanctuary trigger's only target left the graveyard, so it does nothing and Brainstorm stays on top.",
+  "words": "A lone legal target is filled in without asking. The cast question does not mention that the card will be exiled."
+ },
+ {
+  "id": "R9-196",
+  "verdict": "right",
+  "rule": "701.12c, 605.3, 603.2, 109.5",
+  "why": "Bombs: three cards, one counter, 1 damage, control to Opp (39). The Tomb's 2 damage while paying leaves You at 13 and puts Stick's trigger above the Conduit's ability; the exchange (Conduit's ruling on life gained and lost) gives 40 and 13. The exiled Mountain is a legal land play. On Opp's turn the source is Opp's when it deals 2, so Stick does not trigger; You are at 38 and get Bombs back.",
+  "words": "The Bombs target question leaves out the draw and that a counter is added first. Stick's note says 'their next turn' where 'your next turn' is meant."
+ },
+ {
+  "id": "R9-171",
+  "verdict": "right",
+  "rule": "701.6a, 115.5, 202.3",
+  "why": "T'Pol's trigger has one legal target, the Mind Stone ability, and counters it, so Opp draws nothing while the sacrificed Stone stays in the graveyard. That makes three cards there, enough for Artillery's mana value of 3, so Drown legally counters it. The destroy mode was rightly closed.",
+  "words": "T'Pol's only target is filled in without asking."
+ },
+ {
+  "id": "R9-120",
+  "verdict": "right",
+  "rule": "601.2c, 702.15b, 603.3b, 903.10a, 601.3",
+  "why": "The Clinic does not offer the non-commander and the illegal try is taken back. Exiling a five-drop costs 5, which lifelink returns; Daredevil's trigger deals 5 and gains 5 (45 to 35). First strike 2, then 3 with a gain of 3: 48 to 30, 3 commander damage. Next turn the one-turn permission is over and the longer one from Stick still works.",
+  "words": "Stick's note says 'until the end of their next turn' to the player who is You."
+ },
+ {
+  "id": "R9-205",
+  "verdict": "right",
+  "rule": "702.29a, 701.25a, 601.2c, 603.2",
+  "why": "The land enters untapped with four others, the flying mode is closed for lack of a creature, and the card stays on top. Cycling is an ability, so Counterspell has no target (Typhoon's rulings on cycling say the same) and Typhoon does not trigger. Casting the Diamond makes a 2/2 flying Shark before it resolves, and the Diamond enters tapped."
+ },
+ {
+  "id": "R9-079",
+  "verdict": "right",
+  "rule": "707.2, 707.9, 603.2, 608.2b, 118.3",
+  "why": "The tapped Diamond cannot pay on the first turn. Later the Image enters as Strix with the extra type, and its enter trigger draws a card, as its rulings say. Being targeted triggers the sacrifice, which resolves first; the Approach then has no legal target.",
+  "words": "The target list and board still call the copy Phantasmal Image although its name is now Baleful Strix."
+ },
+ {
+  "id": "R9-042",
+  "verdict": "right",
+  "rule": "106.4, 701.62a, 701.40b, 302.6",
+  "why": "Three, two and one tapped lands give six red. Five pay for the Equipment. The chosen card is a face-down 2/2, 4/4 with the Equipment, hidden from the others; the other card goes to the graveyard. Turning it up for the last red leaves the same permanent, still equipped, now 2/4 with defender. It came this turn, so its tap ability is rightly refused."
+ },
+ {
+  "id": "R9-185",
+  "verdict": "right",
+  "rule": "702.26b, 506.4, 502.1, 401.4",
+  "why": "The Dragon gets its counter, phases out and leaves combat, so Aetherspouts only sees Ox and Bear, and their owner chooses top and bottom. The Dragon phases in before untapping, can attack that turn (Slip's ruling), and hits for 6: 34. The Bear is the card drawn.",
+  "words": "After the attackers were gone the declare blockers step went by without anybody getting priority; nothing here depended on it."
+ },
+ {
+  "id": "R9-040",
+  "verdict": "right",
+  "rule": "608.2g, 701.6a, 614.1a, 603.2, 601.2f",
+  "why": "Six Islands pay for Gearhulk on Opp's turn. Drown is cast from the graveyard free; Grasp has mana value 2 and Opp exactly two cards, so it is countered, Opp loses no life and Drown is exiled. The destroy mode has no legal creature. Cara pays one less through the Geist, kills Gearhulk and loses 2, and the Believe ability gives a 2/2 Horror.",
+  "words": "Grasp's target question does not mention the 2 life."
+ },
+ {
+  "id": "R9-136",
+  "verdict": "right",
+  "rule": "104.2a, 704.5a, 603.2, 903.10a",
+  "why": "Two counters, two Treasures each and 2 damage each: 0 and 38, then 36 from Daredevil. Exiling the three-drop costs 3 (-3) and deals 3 (33), combat deals 3 more (30). The Angel keeps You alive at 0 and below, as its ruling says; once it dies You lose and Opp wins."
+ },
+ {
+  "id": "R9-035",
+  "verdict": "right",
+  "rule": "603.2, 509.1b, 302.6, 611.2",
+  "why": "Landfall triggers on both land plays with the right creatures offered for each mode. The land becomes a 3/2 creature paid with the other three lands, may attack since it was there from the start of the turn (Tar Pit's ruling), cannot be blocked, and deals 3: 37. Untapped by the second landfall it may tap for black."
+ },
+ {
+  "id": "R9-008",
+  "verdict": "right",
+  "rule": "601.2f, 202.3, 603.3",
+  "why": "The Geist takes one generic off each noncreature spell: five and two Islands. Typhoon was not yet out for its own cast. For the Clock it makes a 3/3 flier, by the spell's mana value and not by what was paid, before the Clock resolves."
+ },
+ {
+  "id": "R9-107",
+  "verdict": "right",
+  "rule": "702.6a, 702.15f, 702.19b, 702.7b, 704.5g",
+  "why": "2 and 3 mana equip, the last one pays for the ability. Stick is 2+1+3 = 6 power with first strike, trample and lifelink; two sources of lifelink still give one gain. The Angel has lost indestructible, so 4 is lethal and it dies before striking back; 2 go through: 46 to 38."
+ },
+ {
+  "id": "R9-067",
+  "verdict": "right",
+  "rule": "702.172a, 700.17, 603.3b, 701.23d",
+  "why": "Both modes cost five in all. Choosing two modes is one dilemma, per the ruling on Garak, and the cast also triggers Emeritus; they are ordered as asked. Draw one, opponents to 38, You 42; then the searched card on top after the shuffle, three cards drawn and 3 life lost: 39, four in hand, 36 in the library, Damnation among the hand.",
+  "words": "The search is shown as 'up to 1' though a card must be found when any card will do. The log tells of the card going into the library before the shuffle and does not say it lies on top.",
+  "unsure": true
+ },
+ {
+  "id": "R9-199",
+  "verdict": "right",
+  "rule": "603.3b, 118.3, 704.5g, 603.10a",
+  "why": "Opp casts on your turn, so both permanents trigger and You order them. The counter makes Vision 4/4 before the Bolt's 3 damage. Opp has no mana left, so {4} cannot be paid and You may draw. In combat the Bear takes 1 and kills the Ghast; the dying trigger's -1/-1 then finishes the Bear, the only legal target.",
+  "words": "The Ghast's target is filled in without asking because there is just one."
+ },
+ {
+  "id": "R9-173",
+  "verdict": "right",
+  "rule": "603.2, 205.2a, 702.92a, 704.5f",
+  "why": "The exiled card is an artifact. Returning the Equipment to hand is no cast and leaves a 0/0 Germ that dies. Recasting it costs Opp 2 (38) before it resolves with a new 4/4 Germ. An artifact creature shares the type too, so Dani goes to 38; The Vision does not trigger for its own, creature, spell."
+ },
+ {
+  "id": "R9-026",
+  "verdict": "right",
+  "rule": "707.10, 707.10c, 115.7a, 603.2",
+  "why": "The first Bolt costs Opp 2 (38). Return the Favor is an instant itself, so You take 2 (38) and Daredevil deals 2 to Opp (36). The copy may get a new target and the original must get a different legal one, in line with the rulings; both options were offered correctly. The copy is not cast, so nothing triggers. Two times 3: 30, Daredevil unharmed.",
+  "words": "No log line tells the others that a copy was made or that the original's target changed; only the stack shows it."
+ },
+ {
+  "id": "R9-145",
+  "verdict": "right",
+  "rule": "702.19b, 702.15b, 510.2, 603.7, 704.5a",
+  "why": "The Bolt puts You at -1 and the Angel keeps You in the game. Six damage, 5 and 1 to the blockers, gains 6: 5 life. The Incinerator takes 8 and dies, the Dragon dies, the Ox keeps 1 damage. The Orb's trigger sets up a delayed one for the end step (its ruling), which brings the creature back untapped and unequipped.",
+  "words": "The division text says lethal to each blocker first; with two blockers any split among them is legal as long as nothing goes to the player."
+ }
+]
