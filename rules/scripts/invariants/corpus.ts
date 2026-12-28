@@ -96,6 +96,8 @@ async function stages(seams: 'scenes' | 'matrix' | null = null): Promise<void> {
   console.log = () => {};
   if (seams === 'matrix') { try { allCells().forEach((c, i) => { if (mine(i)) c.play(); }); } finally { console.log = print; stageWatch.step = undefined; } return; }
   if (seams) { try { load().forEach((d, i) => { if (mine(i)) playScene(d); }); } finally { console.log = print; stageWatch.step = undefined; } return; }
+  // (A round's script takes ids from the command line: this program's own words would leave it none to play.)
+  process.argv.length = 2; delete process.env.ONLY;
   try { for (const f of fs.readdirSync(dir).filter((x) => /^r\d.*\.ts$/.test(x) && (!named.length || named.some((n) => x.startsWith(n)))).sort().filter((_, i) => mine(i))) { await import(path.join(dir, f)); console.error(f); } } finally { console.log = print; }
 }
 

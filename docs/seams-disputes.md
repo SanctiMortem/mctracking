@@ -255,6 +255,13 @@ Found by the answer key after the judging; both readers had it as "by hand". Not
 - **Ruled by the lead (27 December): misleading text, both; not wrong results.** A wrong result is a wrong board, a wrong outcome or a choice taken away in the scene as played; a log that puts things in an order that didn't happen is misleading text (D-10b). What the answer key finds is counted as what it is. Wrong results 3 of 216, 1.4%; misleading text 3 of 216, 1.4%. With the other reading: 5 of 216, 2.3%.
 - Repaired either way.
 
+### D-31 (R12-039, R12-082): a note about a copy to come leaves out "this turn"
+- **What happened:** Cursed Recording's tap ability resolves and the note says: "the next time You casts an instant or sorcery spell, copy it (You may choose new targets for the copy)". The card gives it for this turn only. The note names no limit; the engine itself drops the promise at end of turn. In both scenes the spell is cast at once, so every board and choice is right.
+- **R12-039:** first judge right, with the omission as a remark; blind second reader misleading text, unsure ("when to cast is exactly what that note informs").
+- **R12-082:** both judges right; the first gives the omission as a remark, unsure.
+- **For misleading text:** what the player's choice turns on (cast now or keep the spell) is left out, and that is misleading by the rule for texts. **For a remark:** neither scene has that choice open in a way that matters, and the ability's own words stand on the card.
+- **Ruling by the lead:** open. It touches the count of misleading texts only (0 or 2 of 218), never the wrong results.
+
 ## Thirty undisputed scenes, picked at random (seed 20261226)
 
 The engine agrees with all of these expectations. They are here so that the judging itself can be checked.
