@@ -3230,6 +3230,8 @@
       "noSacrifice": "no tienes nada que sacrificar para ello",
       "sacrificeOne": "elige al menos uno para sacrificar",
       "sacrificeAsked": "te piden sacrificar {{n}}, no {{m}}: no se movió nada",
+      "discardAsked": "te piden descartar {{n}}, no {{m}}: no se movió nada",
+      "chooseAsked": "te piden elegir {{n}}, no {{m}}: no se movió nada",
       "noDiscard": "no tienes suficientes cartas para descartar",
       "noExile": "no tienes suficiente que exiliar para ello",
       "noCounters": "nada tiene {{n}} contadores {{what}}que quitar",

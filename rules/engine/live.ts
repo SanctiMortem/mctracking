@@ -15,6 +15,7 @@
  * while its item is on the stack, then moves when it resolves, is countered or fizzles.
  */
 import { askSettingsNow, withSkipAsks } from './asks';
+import { handAnswer, offeredChanged } from './handAnswer';
 import { thatOne, type ThatOne } from '../stack/thatOne';
 import { watch } from '../stack/watch';
 import { castWords } from '@/game/describe';
@@ -31,7 +32,7 @@ import { applyOverlay, emptyOverlay, modesEverUsed, modesUsedThisTurn, withModes
 import {
   orPlayerCovers, resolveItem, spellAsCast, stackAlts, stackItemFits, stackItemFrom, stormTrigger, targetLegal, targetSlots, triggerItems,
   isPaidFact, sameTwice, type Answer, type ChoiceDistinct, type ChoiceTotal, type ManaAsk, type PaidFact, type PayAnswer, type Question, type Resolution, type TargetSlot, type TaxAsk,
-  sourceName, type CastFor,
+  sourceName, type CastFor, givesUp,
 } from '../stack/resolve';
 import { afterTiedMana, autoPayment, manaCover, usableSource, withoutPhyrexian } from './manaSources';
 import { canPayRest as canPayParts, eachItsOwn } from './payable';
@@ -677,23 +678,6 @@ export function answerProblem(q: Question, a: Answer, asked: Pending['kind']): s
       return off ? `Choose ${count(min, max)}: ${q.text}` : null;
     }
   }
-}
-
-/**
- * 701.21a: a player asked what to sacrifice who moves what is offered to the graveyard by hand (drags it there, "Sacrifice
- * some…") has answered: it is never one more on top of the answer. Null: the move is about something else, and goes by
- * hand as always. Not as many as asked for: refused, nothing moves, and the question stays open.
- */
-function handAnswer(q: Question | undefined, action: RulesAction): { answer: string[] } | { error: string } | null {
-  if (q?.kind !== 'choose_objects' || !q.gives || (action.kind !== 'manual' && action.kind !== 'by_hand') || ('edit' in action && action.edit)) return null;
-  const events = action.events ?? [];
-  if (!events.length || !events.every((e) => e.type === 'move' && e.to === 'graveyard' && e.iids.every((x) => q.among.includes(x)))) return null;
-  const ids = [...new Set(events.flatMap((e) => (e.type === 'move' ? e.iids : [])))];
-  if (!ids.length) return null;
-  const max = q.max ?? Infinity;
-  if (ids.length > max) return { error: `You are asked to sacrifice ${max}, not ${ids.length}: nothing was moved` };
-  if (ids.length < q.min) return { error: `You are asked to sacrifice ${q.min}, not ${ids.length}: nothing was moved` };
-  return { answer: ids };
 }
 
 /** 118.3: "exile a creature you control" names a permanent (109.2: no "card", no zone): the battlefield, never a graveyard. */
@@ -4071,7 +4055,7 @@ class Live {
       const among = can.length ? can : fits.slice(0, able ? n : undefined);
       if (among.length <= n) return among;
       const distinct = spec.differentNames ? { distinct: { by: 'name' as const, of: Object.fromEntries(among.map((y) => [y, chars(y)?.name || y])) } } : {};
-      const a = this.choose({ kind: 'choose_objects', seat, among, min: n, max: n, ...distinct, ...(/^sacrifice\b/.test(verb) ? { gives: 'sacrifice' as const } : {}), text: `${who}: ${verb} for ${name}`, ask }) as string[];
+      const a = this.choose({ kind: 'choose_objects', seat, among, min: n, max: n, ...distinct, ...givesUp(verb), text: `${who}: ${verb} for ${name}`, ask }) as string[];
       return a.filter((x) => among.includes(x)).slice(0, n);
     };
     const manual: string[] = [];
@@ -6353,7 +6337,7 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
     return { events: [...raw, { type: 'rules', seat: action.seat, state: snap as unknown as NonNullable<TableState['rules']> }] };
   }
   if (current?.pending && (action.kind === 'manual' || action.kind === 'by_hand') && current.pending.seat === action.seat) {
-    const byHand = handAnswer(current.private?.[String(action.seat)]?.question, action);
+    const byHand = handAnswer(table, current, action, { step: (now, a) => rulesStep(now, a, behaviourOf, () => 0.5), problem: answerProblem, snapshotOf });
     if (byHand && 'error' in byHand) return { events: [], error: byHand.error, asked: true };
     if (byHand) action = { kind: 'answer', seat: action.seat, answer: byHand.answer };
   }
@@ -6383,7 +6367,26 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
     return { events: [{ type: 'rules', seat: action.seat, state: withSkipAsks(current, action.seat, action.skip) as unknown as NonNullable<TableState['rules']> }] };
   }
   if ((current?.pending?.kind === 'replay' || current?.pending?.kind === 'combat') && !['manual', 'by_hand', 'fix', 'start', 'answer'].includes(action.kind) && !(isSetting(action) && current.pending.kind === 'combat')) return { events: [], error: 'Answer the question first' };
-  return runStep(table, action, behaviourOf, [], current, rng);
+  const r = runStep(table, action, behaviourOf, [], current, rng);
+  return current?.pending && (action.kind === 'manual' || action.kind === 'by_hand') ? askedOnTheTableNow(table, r, behaviourOf, rng) : r;
+}
+
+/**
+ * After a move by hand under an open question: a card it offers that lies elsewhere now (or is tapped, or somebody else's) is
+ * offered no longer. The question is asked again on the table as it is, or, with nothing left to ask, what asked it goes on.
+ */
+function askedOnTheTableNow(table: TableState, r: RulesStepResult, behaviourOf: BehaviourOf, rng: Rng): RulesStepResult {
+  if (r.error) return r;
+  const after = r.events.reduce(apply, table), snap = snapshotOf(after), p = snap?.pending;
+  if (!snap || !p || snap.stuck || p.kind === 'combat' || !offeredChanged(table, after, snap.private[String(p.seat)]?.question)) return r;
+  const { pending: _p, ...rest } = snap;
+  void _p;
+  const under: RulesSnapshot = { ...rest, ...(p.kind === 'replay' ? underneath(snap, p) : {}) };
+  const more = p.kind === 'replay' ? runStep({ ...after, rules: under as unknown as NonNullable<TableState['rules']> }, p.action, behaviourOf, [...p.answers], snap, rng, p.rolls)
+    : runStep(after, p.kind === 'step' ? { kind: 'answer', seat: p.seat, answer: WITHDRAWN } : { kind: 'cancel', seat: p.seat }, behaviourOf, [], snap, rng);
+  // (What was being announced can't be done any more: it is given up, and the card moved by hand stays where it was put.)
+  if (more.error && p.kind === 'replay') return { events: [...r.events, { type: 'rules', seat: p.seat, state: { ...under, recent: [`Not done: ${more.error}`] } as unknown as NonNullable<TableState['rules']> }] };
+  return more.error ? r : { events: [...r.events, ...more.events] };
 }
 
 function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourOf, answers: Answer[], asked: RulesSnapshot | null, dice: Rng = defaultRng, rolls: number[] = []): RulesStepResult {

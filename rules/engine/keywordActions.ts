@@ -475,7 +475,7 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
           if (!hand.length) continue;
           let gone = hand[0];
           if (hand.length > 1) {
-            const a = h.ask({ kind: 'choose_objects', seat, among: hand, min: 1, max: 1, text: `${seatName(h, seat)}: recruit — discard a card (a nonland card makes a 1/1 Human Soldier)`, ask: askKey('recruit') });
+            const a = h.ask({ kind: 'choose_objects', seat, among: hand, min: 1, max: 1, gives: 'discard', text: `${seatName(h, seat)}: recruit — discard a card (a nonland card makes a 1/1 Human Soldier)`, ask: askKey('recruit') });
             if (a === undefined) { h.manual(`${seatName(h, seat)} recruits: discard a card; if it's a nonland card, create a 1/1 white Human Soldier`); continue; }
             gone = (a as string[]).find((x) => hand.includes(x)) ?? hand[0];
           }
@@ -682,7 +682,7 @@ function connive(h: KeywordHelpers, iid: string, n: number) {
   let gone: string[];
   if (hand.length <= n) gone = hand;
   else {
-    const a = h.ask({ kind: 'choose_objects', seat, among: hand, min: n, max: n, text: `${seatName(h, seat)}: connive — discard ${n}`, ask: askKey('connive', { n }) });
+    const a = h.ask({ kind: 'choose_objects', seat, among: hand, min: n, max: n, gives: 'discard', text: `${seatName(h, seat)}: connive — discard ${n}`, ask: askKey('connive', { n }) });
     if (a === undefined) {
       h.manual(`${seatName(h, seat)} connives: discard ${n}, then put a +1/+1 counter on ${nameOf(h, iid)} for each nonland card discarded`);
       h.keywordEvent(seat, 'connive', iid);

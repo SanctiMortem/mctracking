@@ -3136,3 +3136,8 @@ Read one by one (27 December): where "the table came out different" it is the wo
   - turn 1, main1, line 10 (play_land, seat 1): the table came out different; back on course at line 12
 - two-5050 (Yarus v Tyvar the Bellicose): 1 difference; the computer plays on from line 16
   - turn 2, main1, line 15 (play_land, seat 1): the table came out different; back on course at line 17
+
+## 2026-12-28: A question that asks a player to sacrifice or discard says so (gives), out of sight: a move by hand of what is offered is then its answer (rules/engine/handAnswer.ts)
+
+- playCouncilDelayed-7 (playCouncilDelayed: PC-49: the other delayed triggers "sacrifice this at the next end step": gone once it dies, nothing goes on the stack): 1 difference; the recorded actions still stand
+  - turn 16, end, line 40 (pass, seat 1): something out of sight came out different: rules.private.1.question.gives; back on course at line 40

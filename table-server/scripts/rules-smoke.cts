@@ -493,6 +493,27 @@ async function seated(decks: any[], user: string): Promise<[Phone, Phone]> {
     again.ws.close(); n.ws.close();
   }
 
+  // ── A move by hand while a question is open (rules/engine/handAnswer.ts): it is the answer, or refused ──
+  {
+    const pay = card('Bargain Rite', 'Sorcery', 'Discard two cards, then draw a card.');
+    const [g, n] = await seated([{ deckId: 'h0', name: 'H0', commanders: [], library: [{ def: pay, quantity: 40 }] }, deck(1)], 'h');
+    const hand = () => g.view.players[0].zones.hand as string[];
+    const drag = (iids: string[], to: string) => g.act({ kind: 'rules', action: { kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids, to }] } });
+    await g.act({ kind: 'rules', action: { kind: 'cast', seat: 0, iid: hand()[0], pay: { self: true } } });
+    for (let k = 0; k < 6 && !g.view.rules?.pending && g.view.rules?.stack?.items?.length; k++) { const who = g.view.rules.stack.priority; await (who === 0 ? g : n).act({ kind: 'rules', action: { kind: 'pass', seat: who } }); await new Promise((r) => setTimeout(r, 100)); }
+    const q = () => g.view.rules?.private?.['0']?.question;
+    check(q()?.kind === 'choose_objects' && q().min === 2 && q().among.length === 6, `[by hand, asked] Gabo is asked to discard two ("${q()?.text}")`);
+    // (From what is offered: the spell itself is still among the hand's cards while it resolves.)
+    const held = hand().length, one = await drag([q().among[0]], 'graveyard');
+    check(one.t === 'reject' && /asked to discard 2, not 1/.test(one.reason) && hand().length === held, `[by hand, asked] one dragged to the graveyard is refused (${one.reason ?? 'taken'})`);
+    const gone = q().among[0];
+    await drag([gone], 'exile'); await new Promise((r) => setTimeout(r, 100));
+    check(q()?.among.length === 5 && !q().among.includes(gone), `[by hand, asked] one put into exile is offered no longer (${q()?.among.length} left)`);
+    const two = await drag(q().among.slice(0, 2), 'graveyard'); await new Promise((r) => setTimeout(r, 200));
+    check(two.t === 'update' && !g.view.rules?.pending && hand().length === 4 && n.view.players[0].zones.hand.length === 4 && n.view.players[0].zones.graveyard.length === 3, `[by hand, asked] two dragged there are the answer: nothing more is asked, one drawn (${two.reason ?? 'ok'}, hand ${hand().length})`);
+    g.ws.close(); n.ws.close();
+  }
+
   // ── Away (A-11): Ana's phone closes while the table waits on her; after the wait the host, only the host, passes for her ──
   {
     const [g, n] = await seated([deck(0), deck(1)], 'w');

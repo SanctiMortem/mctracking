@@ -60,6 +60,8 @@ const SHAPES: [RegExp, string, string[]][] = [
   [/^nothing to sacrifice for it$/, 'noSacrifice', []],
   [/^choose at least one to sacrifice$/, 'sacrificeOne', []],
   [/^you are asked to sacrifice (\d+), not (\d+): nothing was moved$/i, 'sacrificeAsked', ['n', 'm']],
+  [/^you are asked to discard (\d+), not (\d+): nothing was moved$/i, 'discardAsked', ['n', 'm']],
+  [/^you are asked to choose (\d+), not (\d+): nothing was moved$/i, 'chooseAsked', ['n', 'm']],
   [/^not enough cards to discard$/, 'noDiscard', []],
   [/^(?:not enough cards|nothing) to exile(?: for it)?$/, 'noExile', []],
   [/^nothing has (\d+) (.*?)counters? to remove$/, 'noCounters', ['n', 'what']],
