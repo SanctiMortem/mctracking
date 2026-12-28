@@ -1,21 +1,37 @@
-# Design brief: a new look for the Stats page
+# Design brief: a new look for the Stats page (round two: the leaderboard as a show)
 
-You are one of three designers working apart, each from a different ARRANGEMENT of the page. You design for a phone app
+You are one of three designers working apart, each from a different starting idea. You design for a phone app
 that tracks Magic: The Gathering Commander games among friends ("pods"). Your option goes on a design board the owner
 picks from. Nothing is built.
 
-## The owner's words and taste
+## ROUND TWO: read this first, it overrides anything below that disagrees
 
-"get the design to work on a new look for the stats page.. close to the new style we have on the other screens". This
-week he rejected one thing as "clumsy and boxy" and each time picked the quietest, most refined option. Clear before
-clever. Nothing loud, nothing boxy, no decoration for its own sake.
+The owner saw a first round of three calm, list-like pages and rejected all of them. His words:
 
-## The page today (what is being replaced)
+"nope.. it has to be a leaderboard... on this design it looks boring. the idea we have right now is great, we just
+need to make it newer, brighter, nicer.. but still a leaderboard, with rankings and all kind of crazy stats.. the
+carousel of stats.. is one option, maybe now as small 'did you know' texts between the stats.. have graphs and all
+crazy awesome stuff"
 
-A 40px slanted title with a tagline; a strip of pod chips; a framed carousel that turns by itself through 14
-"highlights" with a dial; "THE HALL / Top Decks" as a podium with plinths and roman numerals; two link cards
-("View Matchup", "Leaderboards"); "THE STANDINGS / Player Ranking"; "MOST HONOURED / Top Commanders". Gold caps
-eyebrows everywhere. It looks like another app next to the redesigned screens.
+So this is NOT a quiet page. It is a SHOW: the pod's leaderboard, something friends open to gloat and argue over.
+- KEEP the idea of today's page: a podium for the best, rankings of players, decks and commanders, and the highlights.
+  Make it newer, brighter, more alive, more fun. Big numbers, medals, art, colour, graphs.
+- GRAPHS, made only from the numbers the page has (see "Hard rules on the numbers"): for example win-rate bars inside
+  ranking rows, a bar race of the players, "wins vs expected" as bars going left and right of a middle line, matches
+  played as bars, a deck's win/loss split, the colours of the top decks as dots or a strip, rings. In the drill-down:
+  how it wins as bars or a donut, win rate against each colour, placement as a small chart.
+- The 14 highlights become "DID YOU KNOW" facts: short, punchy sentences with the number big, placed BETWEEN the
+  sections of the page (and/or a strip you swipe by hand). They never turn by themselves.
+- It must still belong to this app: its colours (the theme's variables: gold is the hero colour, the mana colours are
+  available for charts: W #f5f0d0, U #3a7bd5, B #6b6b7e, R #d4380d, G #2d7d2d, and `--ok` green / `--r` red for
+  above/below expected), its fonts (NS serif for titles and big numbers, WS for the rest), upright titles. You are
+  free to build your own cards, tiles, podiums, medals, charts and gradients with CSS and inline SVG: you are NOT
+  limited to the kit's quiet parts, and "gold only for the leader" no longer applies (gold, silver and bronze for
+  the podium are welcome). No emoji; draw icons as small SVG if you need them.
+- Still true: no auto-turning carousel; no statistic the app does not have on a phone (if you want one more
+  spectacular graph that needs data the app does not have, you may draw it ONCE, in the `more` phone only, inside a
+  box clearly captioned "Would need building"); real-length names must not break rows; both themes; Spanish.
+- A drawn still picture can suggest motion (bars that would grow, a count-up) in the idea text, but the phones are stills.
 
 ## The new style, as the redesigned screens are built (the kit draws these parts: use them)
 
