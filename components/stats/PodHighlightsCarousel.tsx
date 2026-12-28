@@ -59,7 +59,7 @@ type SlideIcon =
   | 'hash';           // avg turn time → tempo
 
 // Declarative slide content. The carousel handles layout, icons, dots, etc.
-interface Highlight {
+export interface Highlight {
   key: string;
   iconName: SlideIcon;
   title: string;
@@ -92,6 +92,184 @@ function pad2(n: number): string {
   return n < 10 ? `0${n}` : `${n}`;
 }
 
+/** The highlights the pod's numbers can tell, in the order they are shown (also the "Did you know" facts of the Stats page). */
+export function highlightsOf(data: PodHighlights | null | undefined, t: (key: string, opts?: Record<string, unknown>) => string): Highlight[] {
+  if (!data) return [];
+  const out: Highlight[] = [];
+  
+  if (data.total_matches > 0) {
+    out.push({
+      key: 'total-matches',
+      iconName: 'layers',
+      title: t('stats.podHighlights.totalMatches'),
+      value: `${data.total_matches}`,
+      valueUnit: t('stats.podHighlights.matchesUnit'),
+      secondaryRest: t('stats.podHighlights.totalMatchesSub', { count: data.total_players }),
+    });
+  }
+  
+  if (data.most_active_player) {
+    const { player, value } = data.most_active_player;
+    out.push({
+      key: 'most-active',
+      iconName: 'user',
+      title: t('stats.podHighlights.mostActivePlayer'),
+      value: `${value}`,
+      valueUnit: t('stats.podHighlights.matchesUnit'),
+      secondaryName: player.name,
+    });
+  }
+  
+  if (data.top_winner) {
+    const { player, value, wins, total } = data.top_winner;
+    out.push({
+      key: 'top-winner',
+      iconName: 'award',
+      title: t('stats.podHighlights.topWinner'),
+      value: `${value}`,
+      valueUnit: '%',
+      secondaryName: player.name,
+      secondaryRest: `· ${wins} / ${total}`,
+    });
+  }
+  
+  if (data.total_play_time_seconds > 0) {
+    out.push({
+      key: 'play-time',
+      iconName: 'clock',
+      title: t('stats.podHighlights.totalPlayTime'),
+      value: formatDuration(data.total_play_time_seconds),
+      secondaryRest: t('stats.podHighlights.totalPlayTimeSub'),
+    });
+  }
+  
+  if (data.most_infect_wins) {
+    const { player, wins } = data.most_infect_wins;
+    out.push({
+      key: 'most-infect',
+      iconName: 'droplet',
+      title: t('stats.podHighlights.mostInfectWins'),
+      value: `${wins}`,
+      valueUnit: t('stats.podHighlights.winsUnit'),
+      secondaryName: player.name,
+    });
+  }
+  
+  if (data.most_combo_wins) {
+    const { player, wins } = data.most_combo_wins;
+    out.push({
+      key: 'most-combo',
+      iconName: 'zap',
+      title: t('stats.podHighlights.mostComboWins'),
+      value: `${wins}`,
+      valueUnit: t('stats.podHighlights.winsUnit'),
+      secondaryName: player.name,
+    });
+  }
+  
+  if (data.biggest_hit && data.biggest_hit.damage > 0) {
+    const { damage, dealer_player, dealer_commander } = data.biggest_hit;
+    const dealerName = dealer_player?.name ?? t('stats.podHighlights.unknownPlayer');
+    const cmdName = dealer_commander?.name ?? t('stats.podHighlights.unknownCommander');
+    out.push({
+      key: 'biggest-hit',
+      iconName: 'crosshair',
+      title: t('stats.podHighlights.biggestHit'),
+      value: `${damage}`,
+      valueUnit: t('stats.podHighlights.dmgUnit'),
+      secondaryName: dealerName,
+      secondaryRest: `${cmdName} · ${t('stats.podHighlights.commanderDamage')}`,
+    });
+  }
+  
+  if (data.highest_total_healed) {
+    const { player, healed } = data.highest_total_healed;
+    out.push({
+      key: 'highest-heal',
+      iconName: 'heart',
+      title: t('stats.podHighlights.highestHeal'),
+      value: `${healed}`,
+      valueUnit: t('stats.podHighlights.lifeUnit'),
+      secondaryName: player.name,
+      secondaryRest: t('stats.podHighlights.healedSub'),
+    });
+  }
+  
+  if (data.total_life_lost_pod > 0) {
+    out.push({
+      key: 'total-life-lost',
+      iconName: 'trending-up',
+      title: t('stats.podHighlights.totalLifeLost'),
+      value: `${data.total_life_lost_pod}`,
+      valueUnit: t('stats.podHighlights.lifeUnit'),
+      secondaryRest: t('stats.podHighlights.totalLifeLostSub'),
+    });
+  }
+  
+  if (data.largest_life_swing_in_turn) {
+    const { player, swing, turn } = data.largest_life_swing_in_turn;
+    const magnitude = Math.abs(swing);
+    out.push({
+      key: 'largest-swing',
+      iconName: 'activity',
+      title: t('stats.podHighlights.largestSwing'),
+      value: `${swing > 0 ? '+' : '−'}${magnitude}`,
+      valueUnit: t('stats.podHighlights.lifeUnit'),
+      secondaryName: player.name,
+      secondaryRest: t('stats.podHighlights.turnSubInline', { turn }),
+    });
+  }
+  
+  if (data.longest_match_seconds > 0) {
+    out.push({
+      key: 'longest-match',
+      iconName: 'watch',
+      title: t('stats.podHighlights.longestMatch'),
+      value: formatDuration(data.longest_match_seconds),
+      secondaryRest: t('stats.podHighlights.longestMatchSub'),
+    });
+  }
+  
+  if (data.avg_violent_turn && data.avg_violent_turn > 0) {
+    out.push({
+      key: 'avg-violent-turn',
+      iconName: 'alert-triangle',
+      title: t('stats.podHighlights.avgViolentTurn'),
+      value: `T${data.avg_violent_turn}`,
+      secondaryRest: t('stats.podHighlights.avgViolentTurnSub'),
+    });
+  }
+  
+  if (data.avg_turn_time_seconds && data.avg_turn_time_seconds > 0) {
+    const seconds = data.avg_turn_time_seconds;
+    const value = seconds < 60
+      ? `${seconds}s`
+      : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+    out.push({
+      key: 'avg-turn-time',
+      iconName: 'hash',
+      title: t('stats.podHighlights.avgTurnTime'),
+      value,
+      secondaryRest: t('stats.podHighlights.avgTurnTimeSub'),
+    });
+  }
+  
+  if (data.current_loss_streak && data.current_loss_streak.streak >= 2) {
+    const { player, streak } = data.current_loss_streak;
+    out.push({
+      key: 'loss-streak',
+      iconName: 'trending-down',
+      title: t('stats.podHighlights.currentLossStreak'),
+      value: `${streak}`,
+      valueUnit: t('stats.podHighlights.lossesUnit'),
+      secondaryName: player.name,
+    });
+  }
+  
+
+  return out;
+}
+
 // ─── Component ───────────────────────────────────────────────────────────────
 
 export function PodHighlightsCarousel({ data, loading }: Props) {
@@ -105,181 +283,7 @@ export function PodHighlightsCarousel({ data, loading }: Props) {
   const [touched, setTouched] = useState(false);
   const stopTurning = () => setTouched(true);
 
-  const slides = useMemo<Highlight[]>(() => {
-    if (!data) return [];
-    const out: Highlight[] = [];
-
-    if (data.total_matches > 0) {
-      out.push({
-        key: 'total-matches',
-        iconName: 'layers',
-        title: t('stats.podHighlights.totalMatches'),
-        value: `${data.total_matches}`,
-        valueUnit: t('stats.podHighlights.matchesUnit'),
-        secondaryRest: t('stats.podHighlights.totalMatchesSub', { count: data.total_players }),
-      });
-    }
-
-    if (data.most_active_player) {
-      const { player, value } = data.most_active_player;
-      out.push({
-        key: 'most-active',
-        iconName: 'user',
-        title: t('stats.podHighlights.mostActivePlayer'),
-        value: `${value}`,
-        valueUnit: t('stats.podHighlights.matchesUnit'),
-        secondaryName: player.name,
-      });
-    }
-
-    if (data.top_winner) {
-      const { player, value, wins, total } = data.top_winner;
-      out.push({
-        key: 'top-winner',
-        iconName: 'award',
-        title: t('stats.podHighlights.topWinner'),
-        value: `${value}`,
-        valueUnit: '%',
-        secondaryName: player.name,
-        secondaryRest: `· ${wins} / ${total}`,
-      });
-    }
-
-    if (data.total_play_time_seconds > 0) {
-      out.push({
-        key: 'play-time',
-        iconName: 'clock',
-        title: t('stats.podHighlights.totalPlayTime'),
-        value: formatDuration(data.total_play_time_seconds),
-        secondaryRest: t('stats.podHighlights.totalPlayTimeSub'),
-      });
-    }
-
-    if (data.most_infect_wins) {
-      const { player, wins } = data.most_infect_wins;
-      out.push({
-        key: 'most-infect',
-        iconName: 'droplet',
-        title: t('stats.podHighlights.mostInfectWins'),
-        value: `${wins}`,
-        valueUnit: t('stats.podHighlights.winsUnit'),
-        secondaryName: player.name,
-      });
-    }
-
-    if (data.most_combo_wins) {
-      const { player, wins } = data.most_combo_wins;
-      out.push({
-        key: 'most-combo',
-        iconName: 'zap',
-        title: t('stats.podHighlights.mostComboWins'),
-        value: `${wins}`,
-        valueUnit: t('stats.podHighlights.winsUnit'),
-        secondaryName: player.name,
-      });
-    }
-
-    if (data.biggest_hit && data.biggest_hit.damage > 0) {
-      const { damage, dealer_player, dealer_commander } = data.biggest_hit;
-      const dealerName = dealer_player?.name ?? t('stats.podHighlights.unknownPlayer');
-      const cmdName = dealer_commander?.name ?? t('stats.podHighlights.unknownCommander');
-      out.push({
-        key: 'biggest-hit',
-        iconName: 'crosshair',
-        title: t('stats.podHighlights.biggestHit'),
-        value: `${damage}`,
-        valueUnit: t('stats.podHighlights.dmgUnit'),
-        secondaryName: dealerName,
-        secondaryRest: `${cmdName} · ${t('stats.podHighlights.commanderDamage')}`,
-      });
-    }
-
-    if (data.highest_total_healed) {
-      const { player, healed } = data.highest_total_healed;
-      out.push({
-        key: 'highest-heal',
-        iconName: 'heart',
-        title: t('stats.podHighlights.highestHeal'),
-        value: `${healed}`,
-        valueUnit: t('stats.podHighlights.lifeUnit'),
-        secondaryName: player.name,
-        secondaryRest: t('stats.podHighlights.healedSub'),
-      });
-    }
-
-    if (data.total_life_lost_pod > 0) {
-      out.push({
-        key: 'total-life-lost',
-        iconName: 'trending-up',
-        title: t('stats.podHighlights.totalLifeLost'),
-        value: `${data.total_life_lost_pod}`,
-        valueUnit: t('stats.podHighlights.lifeUnit'),
-        secondaryRest: t('stats.podHighlights.totalLifeLostSub'),
-      });
-    }
-
-    if (data.largest_life_swing_in_turn) {
-      const { player, swing, turn } = data.largest_life_swing_in_turn;
-      const magnitude = Math.abs(swing);
-      out.push({
-        key: 'largest-swing',
-        iconName: 'activity',
-        title: t('stats.podHighlights.largestSwing'),
-        value: `${swing > 0 ? '+' : '−'}${magnitude}`,
-        valueUnit: t('stats.podHighlights.lifeUnit'),
-        secondaryName: player.name,
-        secondaryRest: t('stats.podHighlights.turnSubInline', { turn }),
-      });
-    }
-
-    if (data.longest_match_seconds > 0) {
-      out.push({
-        key: 'longest-match',
-        iconName: 'watch',
-        title: t('stats.podHighlights.longestMatch'),
-        value: formatDuration(data.longest_match_seconds),
-        secondaryRest: t('stats.podHighlights.longestMatchSub'),
-      });
-    }
-
-    if (data.avg_violent_turn && data.avg_violent_turn > 0) {
-      out.push({
-        key: 'avg-violent-turn',
-        iconName: 'alert-triangle',
-        title: t('stats.podHighlights.avgViolentTurn'),
-        value: `T${data.avg_violent_turn}`,
-        secondaryRest: t('stats.podHighlights.avgViolentTurnSub'),
-      });
-    }
-
-    if (data.avg_turn_time_seconds && data.avg_turn_time_seconds > 0) {
-      const seconds = data.avg_turn_time_seconds;
-      const value = seconds < 60
-        ? `${seconds}s`
-        : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-      out.push({
-        key: 'avg-turn-time',
-        iconName: 'hash',
-        title: t('stats.podHighlights.avgTurnTime'),
-        value,
-        secondaryRest: t('stats.podHighlights.avgTurnTimeSub'),
-      });
-    }
-
-    if (data.current_loss_streak && data.current_loss_streak.streak >= 2) {
-      const { player, streak } = data.current_loss_streak;
-      out.push({
-        key: 'loss-streak',
-        iconName: 'trending-down',
-        title: t('stats.podHighlights.currentLossStreak'),
-        value: `${streak}`,
-        valueUnit: t('stats.podHighlights.lossesUnit'),
-        secondaryName: player.name,
-      });
-    }
-
-    return out;
-  }, [data, t]);
+  const slides = useMemo<Highlight[]>(() => highlightsOf(data, t), [data, t]);
 
   // Auto-rotate until touched.
   useEffect(() => {
