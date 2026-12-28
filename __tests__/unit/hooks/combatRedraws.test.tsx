@@ -26,6 +26,7 @@ jest.mock('@/components/table/combatLook', () => { const real = jest.requireActu
 
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
+import type { BoardLock } from '@/components/table/padlock';
 import { COMBAT_TIMES } from '@/components/table/combatTimes';
 import { TableBoard, type BoardGame } from '@/components/table/GoldfishTable';
 import { AliasedTable } from '@/game/alias';
@@ -141,24 +142,22 @@ it('a combat of yours: the start and the end draw your own cards once; a blocker
   await act(async () => { await new Promise((r) => setTimeout(r, COMBAT_TIMES.hold)); });
   log.end = mockDrawn.cards;
   expect(seen().of('TableBoard')).toBe(1);
-  // The end: the board is locked as it was before (each game starts so), so no card is drawn for that.
-  expect(mockDrags[mine[2]]).toBe(false);
+  // The end: this phone's own cards answer the padlock again, not the combat.
+  expect(mockDrags[mine[2]]).toBe(true);
   // The damage comes to the cards it changed, at the close (they were drawn once for the damage and once for the end).
   expect(log.end).toBeLessThanOrEqual(8);
   expect(most).toBeLessThanOrEqual(8);
   expect(table).toBe(1);
-  // The padlock on the line opens it for this game: your own cards are drawn once each, and nobody else's.
-  const lock = () => screen.getByTestId('line-padlock').props as { locked: boolean; fixed: string | null; onLock: () => void };
-  expect(lock()).toMatchObject({ locked: true, fixed: null });
+  // The padlock on the line opens the board for this game: nothing at all of the table is drawn for it (the handle hears it itself).
+  const { locked, fixed, lock } = screen.getByTestId('line-padlock').props as { locked: boolean; fixed: string | null; lock: BoardLock };
+  expect({ locked, fixed, on: lock.on(), held: lock.held.value }).toEqual({ locked: false, fixed: null, on: true, held: true });
   mockDrawn.cards = 0;
-  act(() => lock().onLock());
+  drawn(() => act(() => lock.turn()));
   log.unlock = mockDrawn.cards;
-  expect(lock().locked).toBe(false);
-  expect(mockDrags[mine[2]]).toBe(true);
-  // (Its board: 14 creatures and 5 lands, piles together.)
-  expect(log.unlock).toBeLessThanOrEqual(19);
-  act(() => lock().onLock());
-  expect(mockDrags[mine[2]]).toBe(false);
+  expect({ on: lock.on(), held: lock.held.value }).toEqual({ on: false, held: false });
+  expect([seen().commits, log.unlock]).toEqual([0, 0]);
+  act(() => lock.turn());
+  expect(lock.held.value).toBe(true);
   // eslint-disable-next-line no-console
   console.log('REDRAWS', JSON.stringify(log));
 });

@@ -24,6 +24,8 @@ jest.mock('@/components/table/BoardCard', () => ({ BoardCard: () => null, CARD_R
 jest.mock('@/components/table/outside', () => ({ useMark: () => () => {} }));
 jest.mock('@/components/table/touchWatch', () => ({ noteCardTouch: () => {} }));
 
+import type { SharedValue } from 'react-native-reanimated';
+import { BoardHeld } from '@/components/table/padlock';
 import { act, render, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
 
@@ -146,4 +148,23 @@ it('at the wrong step a drag is answered, and nothing is drawn, moved or dropped
     expect(drag.draggingId.value).toBe('');
   });
   expect(drops).toEqual([]);
+});
+
+it('the locked board: a drag of a card on it gives up as it touches down, one from the hand does not; open, both go', () => {
+  mockGestures.length = 0;
+  const held = { value: true } as SharedValue<boolean>;
+  render(
+    <BoardHeld.Provider value={held}>
+      <DragProvider lookup={() => ({ def: undefined, card: undefined })} onDrop={() => {}}>
+        <DraggableCard iid="onBoard" width={60} lockable><Text>on the board</Text></DraggableCard>
+        <DraggableCard iid="inHand" width={60}><Text>in the hand</Text></DraggableCard>
+        <DraggableCard iid="inCombat" width={60} lockable draggable={false} aim><Text>in a combat</Text></DraggableCard>
+      </DragProvider>
+    </BoardHeld.Provider>,
+  );
+  const pans = mockGestures.filter((g) => g.kind === 'Pan');
+  const failed = (g: (typeof pans)[number]) => { const m = { fail: jest.fn(), end: jest.fn() }; (g.onTouchesDown as unknown as (e: unknown, m: unknown) => void)({ numberOfTouches: 1, allTouches: [{ absoluteX: 1, absoluteY: 1 }] }, m); return m.fail.mock.calls.length > 0; };
+  expect(pans.map(failed)).toEqual([true, false, false]);
+  held.value = false;
+  expect(pans.map(failed)).toEqual([false, false, false]);
 });

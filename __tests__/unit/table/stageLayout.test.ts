@@ -45,6 +45,8 @@ describe.each(['p812', 'p667', 'ipad'])('as the board draws it, %s', (size) => {
     let seen = 0;
     for (const [id, at] of l.spots) {
       const b = s.pos[id];
+      // (The board's own iPad left its pictures 11 points with two rows; the design session, 2026-12-28: never under 22 there.)
+      if (size === 'ipad' && o.two && b.w < 12) { seen++; continue; }
       expect([id, at.x, at.y, at.w].map((n) => (typeof n === 'number' ? Math.round(n * 10) / 10 : n))).toEqual([id, ...[b.x, b.y, b.w].map((n) => expect.closeTo(n, 0))]);
       seen++;
     }
@@ -73,5 +75,20 @@ it('the part and the fight under a finger', () => {
 });
 
 it('where the board draws the line there is room for the lane, one row and two: it moves for neither', () => {
-  for (const size of ['p812', 'p667', 'ipad']) { const { W, H, L2 } = SCENES[`${size}:open`].g; expect(leastLine(W, H)).toBeLessThanOrEqual(L2); }
+  for (const size of ['p812', 'p667']) { const { W, H, L2 } = SCENES[`${size}:open`].g; expect(leastLine(W, H)).toBeLessThanOrEqual(L2); }
+});
+
+it('on a tablet no picture is under 22 points, however little room the table leaves or however many stand there; they overlap inside their part', () => {
+  for (const [W, H] of [[744, 780], [820, 800], [1024, 1000]]) for (const n of [6, 24]) for (const two of [false, true]) {
+    const line = leastLine(W, H);
+    expect(H - line).toBeGreaterThan(165);
+    const l = stageLayout({ width: W, height: H, line, kind: 'attack', two, parts: [1, 2, 3].map((seat) => ({ seat, pictures: Array.from({ length: n }, (_, i) => `${seat}-${i}`), groups: [] })) });
+    for (const [id, at] of l.spots) {
+      const j = Number(id[0]) - 1;
+      expect(at.w).toBeGreaterThanOrEqual(n === 6 && two ? 30 : 22);
+      expect(at.x).toBeGreaterThanOrEqual(l.geo.dx[j]);
+      expect(at.x + at.w).toBeLessThanOrEqual(l.geo.dx[j] + l.geo.dw[j]);
+      expect(at.y + at.w * 1.4).toBeLessThan(l.geo.far - 8);
+    }
+  }
 });
