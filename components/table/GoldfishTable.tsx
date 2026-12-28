@@ -828,6 +828,9 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
     return t ? () => { setSheet({ kind: 'none' }); openCombat(!!t.earlier); } : undefined;
   };
   const showPeek = rules?.showPeek;
+  // The card panel's picture, tapped: the card large (CardPeek). With the engine off there is no `rules` to keep which one.
+  const [read, setRead] = useState<RulesControls['peek']>(null);
+  const readCard = useCallback((iid: string, turned: boolean) => (showPeek ?? setRead)({ iid, turned }), [showPeek]);
   const readEvent = useCallback((iid: string) => (showPeek ? showPeek({ iid }) : setFocus(iid)), [showPeek]);
   const revealLine = useCallback((l: LogLine) => showsReveal(reveals.reveal, l), [reveals.reveal]);
   const gameRef = useRef(game);
@@ -1006,6 +1009,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const openKey = sheet.kind !== 'none' ? `sheet:${sheet.kind}`
     : reveals.open ? 'reveal'
     : rules && (rules.payAsk || rules.manaSheet || rules.tapPicker || rules.abilityPicker || rules.countAsk || rules.peek) ? 'engine-sheet'
+    : !rules && read ? 'read'
     // (Brought back twice already: its plain list is on the table itself, QuestionPrompt.)
     : rules && askedKey && !onBoard && !rules.promptHidden && !rules.promptBlocked && !questionHeld && rules.promptNonce - nonceBase.current.n < 2 ? 'question'
     : null;
@@ -1227,6 +1231,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
               onByHand={onByHand}
               engineMore={rules ? (iid) => focusMore(rules, state, iid) : undefined}
               onPeek={rules ? (x) => rules.showPeek({ iid: x }) : undefined}
+              onRead={readCard}
               sourced={(iid) => layeredLines(state, iid, ptEngine, SEAT)}
               notKnown={notKnown}
             />
@@ -1486,7 +1491,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         <SheetAction label={tw('concede.cancel')} onPress={close} />
       </Sheet>
       {/* A card's details come up over every other sheet (rendered last; see layers.ts). */}
-      {rules ? <CardPeek state={state} rules={rules} lines={(iid) => [...(ptFor(iid)?.lines.filter((l) => l.startsWith('=')) ?? []), ...layeredLines(state, iid, ptEngine, SEAT).map(sourcedText), ...detailLines(iid), ...(notKnown?.(iid) ? [tw('card.notKnown')] : [])]} onHost={(h) => { rules.showPeek(null); setFocus(h); }} /> : null}
+      {rules || read ? <CardPeek state={state} rules={rules ?? { peek: read, showPeek: setRead }} lines={(iid) => [...(ptFor(iid)?.lines.filter((l) => l.startsWith('=')) ?? []), ...layeredLines(state, iid, ptEngine, SEAT).map(sourcedText), ...detailLines(iid), ...(notKnown?.(iid) ? [tw('card.notKnown')] : [])]} onHost={(h) => { (showPeek ?? setRead)(null); setFocus(h); }} /> : null}
     </DragProvider>
     </FloatingHits>
     </CombatLook.Provider>
