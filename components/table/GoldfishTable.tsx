@@ -442,7 +442,14 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   // Any touch on the table ends the moment: it is never in the way of a tap (the touch itself goes on to what it hit).
   const beatRef = useRef(beat);
   beatRef.current = beat;
-  const endBeat = useCallback(() => { if (beatRef.current.fight) beatRef.current.end(); return false; }, []);
+  // (It closes a moment after the touch began, not under it: closing moves the boards, and a finger that pressed one
+  // card would lift over another. A tap is over within 400 ms.)
+  const endSoon = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const endBeat = useCallback(() => {
+    if (beatRef.current.fight && !endSoon.current) endSoon.current = setTimeout(() => { endSoon.current = null; beatRef.current.end(); }, 420);
+    return false;
+  }, []);
+  useEffect(() => () => { if (endSoon.current) clearTimeout(endSoon.current); }, []);
   laneOn.current = !!rules && split && !across;
   // (Hooks above read it from the drawing before: when it changes, draw once more so they see it.)
   const laneCan = laneOn.current;
@@ -697,8 +704,10 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   // then it is drawn now, from what the engine keeps of the combat.)
   const lastLane = useRef<{ key: string; lane: NonNullable<typeof laneNow> } | null>(null);
   const liveCombat = rules ? combatOf(state) : null;
-  if (!beat.fight && laneKind === 'fight' && laneNow && liveCombat) lastLane.current = { key: `${state.turn}|${liveCombat.attackingSeat}`, lane: laneNow };
-  const lane = beat.fight && lastLane.current?.key === `${state.turn}|${beat.fight.combat.attackingSeat}` && lastLane.current.lane.height === laneH ? lastLane.current.lane : laneNow;
+  // (The same attackers with the same blocks: a lane last drawn before the blocks were made is not that combat as it was fought.)
+  const fightKey = (c: NonNullable<typeof liveCombat>) => `${state.turn}|${c.attackingSeat}|${c.attackers.map((x) => `${x.iid}:${x.blockedBy.join('+')}`).join()}`;
+  if (!beat.fight && laneKind === 'fight' && laneNow && liveCombat) lastLane.current = { key: fightKey(liveCombat), lane: laneNow };
+  const lane = beat.fight && lastLane.current?.key === fightKey(beat.fight.combat) && lastLane.current.lane.height === laneH ? lastLane.current.lane : laneNow;
   const sick = useMemo(() => (rules ? creatureTurnMarks(state, rules.catalog.behaviourOf) : undefined), [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
   // Keywords as small icons on each permanent (engine on), temporary ones included; tapping lists them.
   const kwFor = useCallback((iid: string) => keywordIcons(state, iid, ptEngine), [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
