@@ -76,7 +76,8 @@ export interface StageProps {
   onCard: (iid: string) => void;
   onRead?: (iid: string) => void;
   /** The boards as usual, until it is tapped again or something is dragged. */
-  onWhole?: () => void;
+  /** `seat`: with this player's board the large one. */
+  onWhole?: (seat?: number) => void;
   whole?: boolean;
   dividing?: ReadonlyMap<string, { parts: DividePart[]; amounts: number[] }> | null;
   onPart?: (attacker: string, part: number) => void;
@@ -225,13 +226,14 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
     }
     if (!p.whole) for (const q of layout.more) {
       const n = q.ids.reduce((k, id) => k + (m.cards.get(id)?.iids.length ?? 0), 0);
-      things.push(label(`more:${q.seat}`, q.x, q.y - 7, (
-        // (There only while "Whole table" is off, so the same toggle turns it on. No room around it: beside it lies the player attackers are sent to;
-        // and while they are chosen a tap on the number is a tap on that player too.)
-        <Pressable disabled={m.picking === 'attack'} onPress={p.onWhole} style={styles.moreN} accessibilityRole="button" accessibilityLabel={m.picking === 'attack' ? `+${n}` : tw('stage.moreA11y', { n })} testID={`lane-more-${q.seat}`}>
-          <Text style={styles.small} numberOfLines={1} maxFontSizeMultiplier={1}>+{n}</Text>
-        </Pressable>
-      ), { w: 30, touch: m.picking !== 'attack' }));
+      // (There only while "Whole table" is off, so the toggle turns it on, with that player's board the large one: two rows
+      // in the lane leave the small boards no room for pictures. No room around it: beside it lies the player attackers are
+      // sent to. And while they are chosen a tap on the number is a tap on that player too: words alone then, since a
+      // button that is off still catches the tap in a browser.)
+      const n0 = <Text style={styles.small} numberOfLines={1} maxFontSizeMultiplier={1} testID={`lane-more-${q.seat}`}>+{n}</Text>, still = m.picking === 'attack';
+      things.push(label(`more:${q.seat}`, q.x, q.y - 7, still ? n0 : (
+        <Pressable onPress={() => p.onWhole?.(q.seat)} style={styles.moreN} accessibilityRole="button" accessibilityLabel={tw('stage.moreA11y', { n })}>{n0}</Pressable>
+      ), { w: 30, touch: !still }));
     }
     for (const t of m.totals) {
       const spot = layout.totals.get(t.key) ?? (t.part === null ? layout.asides.get(t.key) ?? (m.kind === 'defend' && !m.input.others?.some((o) => o.key === t.key) ? layout.totals.get('you') : undefined) : undefined);
@@ -294,7 +296,7 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
     else if (m.kind === 'defend' && !m.input.foes?.length && m.choosing !== null) things.push(label('wait', width / 2, l.note.y + 8, <Text style={styles.wait} testID="stage-wait">{tw('stage.choosesAttackers', { name: state.players[m.choosing].name })}</Text>, { w: width - 24 }));
     things.push(label('track', l.track.x, l.track.y, <Track step={m.step} who={m.choosing === null ? null : state.players[m.choosing].name} />, { w: width - 16, z: 25 }));
     things.push(
-      <Label key="whole" x={12} y={9} w={0} z={26} touch><Pressable onPress={p.onWhole} hitSlop={{ top: 8, bottom: 6, left: 8, right: 12 }} accessibilityRole="button" accessibilityLabel={tw('stage.wholeA11y')} accessibilityState={{ selected: !!p.whole }} testID="whole-table"><Text style={styles.whole}>{tw('stage.whole')}</Text></Pressable></Label>,
+      <Label key="whole" x={12} y={9} w={0} z={26} touch><Pressable onPress={() => p.onWhole?.()} hitSlop={{ top: 8, bottom: 6, left: 8, right: 12 }} accessibilityRole="button" accessibilityLabel={tw('stage.wholeA11y')} accessibilityState={{ selected: !!p.whole }} testID="whole-table"><Text style={styles.whole}>{tw('stage.whole')}</Text></Pressable></Label>,
     );
   }
 

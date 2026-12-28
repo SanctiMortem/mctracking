@@ -713,7 +713,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const onLaneAll = useCallback((key: string) => pickRef.current.allHere(key), []);
   const onLaneTarget = useCallback((key: string) => pickRef.current.target(key), []);
   const [whole, setWhole] = useState(false);
-  const toggleWhole = useCallback(() => setWhole((w) => !w), []);
+  const toggleWhole = useCallback((seat?: number) => { if (seat !== undefined) show(seat); setWhole((w) => !w); }, [show]);
   if (whole && !laneOpen) setWhole(false);
   // A line drawn from one of your creatures (DragLayer `aim`): what stands where the finger lifts is worked out from the
   // lane's own layout, nothing is measured.
