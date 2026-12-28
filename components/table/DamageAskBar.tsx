@@ -22,13 +22,13 @@ export const DamageAskBar = memo(function DamageAskBar({ dmg }: { dmg: DamageAsk
       <View style={styles.row}>
         <View style={styles.words}>
           <Text style={styles.title} numberOfLines={1}>{dmg.rows.map((r) => tw('pick.divideTitle', { name: r.row.name, n: r.row.total })).join(' · ')}</Text>
-          <Text style={styles.hint} numberOfLines={2}>{tw('pick.divideHint')}</Text>
+          {/* One line, always there: what a tap does, or what is still missing. The bar never grows while you tap. */}
+          <Text style={[styles.hint, lethal && styles.need]} numberOfLines={1} accessibilityRole={lethal ? 'alert' : undefined} testID={lethal ? 'damage-lethal' : 'damage-hint'}>{lethal ? tw('pick.divideLethal') : tw('pick.divideHint')}</Text>
         </View>
         <Pressable onPress={dmg.openList} accessibilityRole="button" accessibilityLabel={tw('pick.listA11y')} testID="damage-list" style={({ pressed }) => [styles.list, pressed && styles.pressed]}>
           <Text style={styles.listText}>{tw('pick.list')}</Text>
         </Pressable>
       </View>
-      {lethal ? <Text style={styles.need} numberOfLines={2} accessibilityRole="alert" testID="damage-lethal">{tw('pick.divideLethal')}</Text> : null}
       {refused && !lethal ? <Text style={styles.problem} numberOfLines={3} accessibilityRole="alert">{refused}</Text> : null}
     </View>
   );

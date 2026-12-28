@@ -640,8 +640,10 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
     const f = forecast(state, rules.snap.overlay, rules.catalog.behaviourOf);
     return f ? throughBy(f, rules.snap.overlay) : null;
   }, [laneKind, blockPicking, pick.count, state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
+  // While its damage is divided, what an attacker sends past its blockers is what the taps say now (the group's total follows).
+  const dmgPast = useMemo(() => (dmg.active ? new Map(dmg.rows.map((r) => [r.row.iid!, r.row.parts.reduce((n, part, k) => n + (part.past ? r.amounts[k] ?? 0 : 0), 0)])) : null), [dmg.active, dmg.rows]);
   const lanePlaces = useMemo(() => (laneKind === 'attack' && pick.ask && laneDamage ? attackPlaces(state, pick.ask, pick.pairs, laneDamage) : null), [laneKind, pick.ask, pick.pairs, laneDamage, state]);
-  const laneFights = useMemo(() => (laneKind === 'fight' && fighting && laneDamage ? laneGroups(state, fighting, SEAT, { picked: blockPicking ? pick.pairs : undefined, through: laneThrough ? (iid) => laneThrough[iid] ?? null : undefined, damage: laneDamage }) : null), [laneKind, fighting, laneDamage, blockPicking, pick.pairs, laneThrough, state]);
+  const laneFights = useMemo(() => (laneKind === 'fight' && fighting && laneDamage ? laneGroups(state, fighting, SEAT, { picked: blockPicking ? pick.pairs : undefined, through: laneThrough || dmgPast ? (iid) => dmgPast?.get(iid) ?? laneThrough?.[iid] ?? null : undefined, damage: laneDamage }) : null), [laneKind, fighting, laneDamage, blockPicking, pick.pairs, laneThrough, dmgPast, state]);
   // A card in the lane: choosing attackers it comes home; choosing blockers it is the attacker to block (or the blocker to take off); else it is read.
   const onLaneCard = useCallback((iid: string) => {
     const p = pickRef.current;

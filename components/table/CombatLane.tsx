@@ -101,9 +101,10 @@ const Fight = memo(function Fight({ state, fight, width, under, ptFor, onCard, o
           const n = divide.amounts[k] ?? 0;
           const kills = part.need !== undefined && n >= part.need;
           return (
-            <Pressable key={part.id} onPress={() => onPart?.(fight.attacker.iids[0], k)} accessibilityRole="button" accessibilityLabel={`${part.label}: ${n}`} testID={`lane-part-${fight.attacker.key}-${k}`} hitSlop={4} style={({ pressed }) => [k ? styles.partNext : null, pressed && styles.pressed]}>
+            <Pressable key={part.id} onPress={() => onPart?.(fight.attacker.iids[0], k)} accessibilityRole="button" accessibilityLabel={`${part.label}: ${n}`} testID={`lane-part-${fight.attacker.key}-${k}`} hitSlop={4} style={({ pressed }) => [styles.part, k ? styles.partNext : null, pressed && styles.pressed]}>
+              {/* The number stands beside its card, never on it (the card's own numbers stay readable). */}
+              <Text style={[styles.amountText, !n && styles.throughNone]} testID={`lane-amount-${fight.attacker.key}-${k}`}>{n}{kills ? '†' : ''}</Text>
               {c ? <BoardCard def={shownDef(state, c)} card={c} width={under} pt={ptFor?.(c.iid)} /> : <View style={[styles.slot, { width: under, height: under * CARD_RATIO }]}><Text style={styles.past} numberOfLines={1}>{tw('pick.dividePast')}</Text></View>}
-              <View style={styles.amount} pointerEvents="none"><Text style={[styles.amountText, !n && styles.throughNone]} testID={`lane-amount-${fight.attacker.key}-${k}`}>{n}{kills ? '†' : ''}</Text></View>
             </Pressable>
           );
         }) : fight.blockers.length ? fight.blockers.map((b, i) => (
@@ -183,10 +184,10 @@ const createStyles = tableStyles((T) => ({
   fight: { alignItems: 'center' as const, gap: 3 },
   under: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, minWidth: 30 },
   slot: { borderRadius: 3, borderWidth: StyleSheet.hairlineWidth, borderColor: T.line, alignItems: 'center' as const, justifyContent: 'center' as const },
-  partNext: { marginLeft: 3 },
-  past: { fontFamily: T.font, color: T.muted, fontSize: 8, position: 'absolute' as const, bottom: 2 },
-  amount: { position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center' as const, justifyContent: 'center' as const },
-  amountText: { fontFamily: T.fontNumber, color: T.accent, fontSize: 17, textShadowColor: T.bg, textShadowRadius: 4, textShadowOffset: { width: 0, height: 0 } },
+  part: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 3 },
+  partNext: { marginLeft: 8 },
+  past: { fontFamily: T.font, color: T.muted, fontSize: 9 },
+  amountText: { fontFamily: T.fontNumber, color: T.text, fontSize: 17, minWidth: 14, textAlign: 'right' as const },
   through: { fontFamily: T.fontNumber, color: T.text, fontSize: 17 },
   throughNone: { color: T.muted },
   blocked: { fontFamily: T.font, color: T.muted, fontSize: 8, textAlign: 'center' as const },
