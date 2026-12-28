@@ -23,6 +23,7 @@ import { toYou, whoseName } from './secondPerson';
 import { chosenOne, thatOne } from './thatOne';
 import { attackedSeat, isBattle } from '../engine/battles';
 import { preparedHost } from '../engine/prepared';
+import type { SpendAsk } from '../engine/manaLeft';
 import { watch } from './watch';
 import { announcedShares } from './division';
 import { enoughOf, inTurnOrder, isPooled, othersSaid, pickCounters, saidOf, turnRank, type Told } from './choices';
@@ -464,7 +465,7 @@ type QuestionKind =
   | { kind: 'choose_objects'; seat: SeatId; among: string[]; min: number; max: number; text: string; /** The words for choosing none ("No blocks"). */ none?: string; /** Shown greyed out with why they can't be chosen (blockers that can't block). */ left?: Record<string, string>; /** Picked already when the question opens (creatures that must attack or block, 508.1d / 509.1c); the player may still change it. */ preset?: string[]; /** Why some of them are required ("attacks each combat if able (Kardur)"): marked on each. */ forced?: Record<string, string>; /** Cards from the asker's hand to reveal: every player sees the one picked (701.20). */ reveal?: boolean; total?: ChoiceTotal; distinct?: ChoiceDistinct; /** What is chosen is kept and the rest is lost ("…, then sacrifices the rest"). */ keep?: true; /** What is chosen is sacrificed or discarded: one of them moved to the graveyard by hand meanwhile is the answer, wherever it ends up (rules/engine/handAnswer.ts). */ gives?: 'sacrifice' | 'discard'; /** They are done in the order picked (spells cast one after another, 608.2g): the answer keeps it, the phone numbers them. */ inOrder?: true; /** A choice that keeps to its limits, when the first ones may not (targets that share a creature type). */ plain?: string[]; /** None of them or `max` of them, nothing between (conspire taps two creatures, 702.78a). */ allOrNone?: true; /** Targets chosen before the spell or ability is on the stack (601.2c): the effect they are for. */ aim?: { effect: Effect; slot: string } }
   /** Scry / surveil: the top cards; answer which stay on top (in order) and which go away. */
   | { kind: 'order_library'; seat: SeatId; cards: string[]; away: 'bottom' | 'graveyard'; text: string }
-  | { kind: 'choose_option'; seat: SeatId; options: string[]; text: string; /** The objects each option stands for (piles, 700.3). */ piles?: string[][]; /** Card names (201.4): any other may be typed, answered as [name]. */ names?: true }
+  | { kind: 'choose_option'; seat: SeatId; options: string[]; text: string; /** The objects each option stands for (piles, 700.3). */ piles?: string[][]; /** Card names (201.4): any other may be typed, answered as [name]. */ names?: true; /** Mana floating for a cost, more of it than the cost takes (118.3a): the options are what may stay; this is the same said as what is spent, and may be answered so: the symbols spent, ["W", "G"] (rules/engine/manaLeft.ts). */ spend?: SpendAsk }
   /**
    * Search a library (701.19): pick up to `max` of `among` (the cards that fit; `unsure` ones
    * the engine couldn't judge). Answer with the chosen ids; the first goes to `to`, the rest
