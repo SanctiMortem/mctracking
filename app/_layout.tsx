@@ -20,11 +20,7 @@ import { useTranslation } from 'react-i18next';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 
-// Fonts — every family any theme or the display-font picker can ask for
-import { SpaceGrotesk_600SemiBold, SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
-import { Manrope_400Regular, Manrope_500Medium } from '@expo-google-fonts/manrope';
-import { BigShouldersDisplay_600SemiBold, BigShouldersDisplay_700Bold } from '@expo-google-fonts/big-shoulders-display';
-// Fonts — "Justice of the Light" skin
+// Fonts: every family a theme or the display-font picker can ask for
 import {
   NotoSerif_400Regular,
   NotoSerif_400Regular_Italic,
@@ -433,13 +429,7 @@ export default function RootLayout() {
   const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ?? '';
 
   const [fontsLoaded, fontError] = useFonts({
-    // Sans families (bundled; no current theme uses them)
-    SpaceGrotesk_600SemiBold,
-    SpaceGrotesk_700Bold,
-    Manrope_400Regular,
-    Manrope_500Medium,
-    BigShouldersDisplay_600SemiBold,
-    BigShouldersDisplay_700Bold,
+    // (Nothing is drawn before all of these are read: only what a theme or the display-font picker can ask for.)
     // Justice of the Light
     NotoSerif_400Regular,
     NotoSerif_600SemiBold,
