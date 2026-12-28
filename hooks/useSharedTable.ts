@@ -463,7 +463,7 @@ export function useSharedTable(url: string | null): SharedTable {
         text: l.actor === 'server' || l.actor === mySeat.current ? l.text : withActor(l.text, names.get(l.actor) ?? 'Someone', [...names.values()]),
       }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [log, seats, version]);
+  }, [log, seats, mySeat.current]); // (Not on every message: most say nothing in the log, and it is long late in a game.)
 
   // The host, or their stand-in once they have been away long enough (rules/engine/actFor.ts): somebody can always start the engine.
   const from = state ? standInFrom(state, { mySeat: mySeat.current, connected, away, awayAt, awayWaitMs }, awayWaitMs ?? ACT_FOR_WAIT_MS) : null;
