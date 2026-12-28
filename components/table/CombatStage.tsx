@@ -34,7 +34,7 @@ import type { Stroke } from './combatBlow';
 import { AimEdge, PartLight } from './stageAims';
 import { type BlowPath, BlowLines } from './stageBlow';
 import { finishMotions, type Motions, setHoming } from './stageClock';
-import { fightAt, partAt, PAST_W, stageLayout, type StageLayout } from './stageLayout';
+import { fightAt, partAt, PAST_W, pillRoom, stageLayout, type StageLayout } from './stageLayout';
 import type { StageModel } from './stageModel';
 import { Go, type Pose, StageMotions } from './stageMotion';
 import { tw } from './words';
@@ -252,6 +252,10 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
         </Pressable>
       ), { w: m.kind === 'attack' ? Math.max(90, nameW + 8) : 190, touch: mineToSend && t.more > 0 }));
     }
+    // Numbers while dividing: where they stand, so that none covers another or a tile.
+    const split = p.dividing ? [...layout.columns].flatMap(([key, c]) => { const f = m.fights.get(key), d = f && p.dividing!.get(f.attacker.iids[0]); return f && d ? [{ c, d, f }] : []; }) : [];
+    const middles = split.flatMap(({ f }) => f.blockers.flatMap((b) => { const s = layout.spots.get(b.key); return s ? [s.x + s.w / 2] : []; }));
+    const tiles = split.flatMap(({ c, d, f }) => (d.parts.some((x) => !f.blockers.some((b) => b.iids.includes(x.id))) ? [c.past] : []));
     for (const [key, c] of layout.columns) {
       const f = m.fights.get(key);
       if (!f) continue;
@@ -262,11 +266,14 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
           const n = cut.amounts[k] ?? 0, kills = part.need !== undefined && n >= part.need;
           const s = b && layout.spots.get(b.key);
           const a11y = `${part.label}: ${n}${kills ? `, ${tw('pick.dies')}` : ''}`;
+          // (As wide as it likes where there is room; else as wide as there is, its words as large as fit, but never under nine points.)
+          const words = String(n).length * 7.5 + (kills ? 13 : 0), room = s ? pillRoom(s.x + s.w / 2, middles, tiles) : 60;
+          const wide = Math.max(words * 0.7 + 4, Math.min(Math.max(26, words + 18), room)), fit = Math.min(1, (wide - 4) / words);
           const press = () => p.onPart?.(f.attacker.iids[0], k);
           things.push(label(`num:${key}:${k}`, s ? s.x + s.w / 2 : c.past, s ? c.number : c.pastTop, (
-            <Pressable onPress={press} hitSlop={{ top: s ? s.w * CARD_RATIO + 4 : 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel={a11y} testID={`lane-part-${key}-${k}`} style={({ pressed }) => [s ? styles.num : styles.past, pressed && styles.pressed]}>
+            <Pressable onPress={press} hitSlop={{ top: s ? s.w * CARD_RATIO + 4 : 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel={a11y} testID={`lane-part-${key}-${k}`} style={({ pressed }) => [s ? styles.num : styles.past, s && { width: wide }, pressed && styles.pressed]}>
               {s ? null : <Text style={styles.pastWord} numberOfLines={1}>{tw('stage.past')}</Text>}
-              <Text style={s ? styles.numText : styles.pastN} testID={`lane-amount-${key}-${k}`}>{n}{kills && s ? <Ionicons name="skull" size={13} color={T.text} accessibilityLabel={tw('pick.dies')} testID={`lane-dies-${key}-${k}`} /> : null}</Text>
+              <Text style={s ? [styles.numText, fit < 1 && { fontSize: 13 * fit }] : styles.pastN} numberOfLines={1} maxFontSizeMultiplier={1} testID={`lane-amount-${key}-${k}`}>{n}{kills && s ? <Ionicons name="skull" size={13 * fit} color={T.text} accessibilityLabel={tw('pick.dies')} testID={`lane-dies-${key}-${k}`} /> : null}</Text>
               {s ? null : <Text style={styles.pastWord} numberOfLines={1}>{tw('stage.to', { name: m.totals.find((t) => t.part !== null && m.input.parts.some((q) => q.seat === t.part && q.groups.some((g) => g.key === t.key && g.fights.some((x) => x.key === key))))?.name ?? '' })}</Text>}
             </Pressable>
           ), { w: 60, touch: true, z: 21 }));
@@ -443,7 +450,7 @@ const createStyles = tableStyles((T) => ({
   word: { fontFamily: T.fontMedium, color: T.danger, fontSize: 11, lineHeight: 14, textAlign: 'center' as const },
   /** More than a word: whole, on its own ground. */
   wordLong: { backgroundColor: T.panel, borderWidth: 1, borderColor: T.danger, borderRadius: 8, overflow: 'hidden' as const, paddingHorizontal: 8, paddingVertical: 4 },
-  num: { backgroundColor: T.panel, borderWidth: 1, borderColor: T.line, borderRadius: 9, paddingHorizontal: 8, paddingVertical: 1, minWidth: 26, alignItems: 'center' as const },
+  num: { backgroundColor: T.panel, borderWidth: 1, borderColor: T.line, borderRadius: 9, paddingVertical: 1, alignItems: 'center' as const },
   numText: { fontFamily: T.fontNumber, color: T.text, fontSize: 13, lineHeight: 16 },
   past: { width: PAST_W, borderWidth: 1, borderStyle: 'dashed' as const, borderColor: T.line, borderRadius: 3, paddingHorizontal: 3, paddingVertical: 4, alignItems: 'center' as const },
   pastN: { fontFamily: T.fontNumber, color: T.text, fontSize: 15, lineHeight: 18 },
