@@ -199,7 +199,7 @@ for (const spec of sizes) {
         // Gabo goes on with the bar's own button, the others pass on their phones.
         await button('Next step'); if ((await ev('__tp.game.snap.stack.priority')) === 0) { say('  the button did not pass; passed directly'); await ev('__tp.act(0, { kind: "pass", seat: 0 })'); }
         for (let i = 0; i < 6 && !(await ev('__tp.asked(0)')); i++) { const p = await ev('__tp.game.snap.stack.priority'); if (p === null) break; await ev(`__tp.act(${p}, { kind: "pass", seat: ${p} })`); await sleep(300); }
-        await sleep(1500); return now('the question is open');
+        await sleep(1500); if (!(await ev('__tp.asked(0) && __tp.game.question?.kind === "divide"'))) throw new Error('The division was not reached: ' + (await ev('__tp.where()'))); return now('the question is open');
       };
     };
     let go = await toQuestion(); await shot('e0-blocks-before-the-question');
