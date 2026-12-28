@@ -11,7 +11,7 @@
 import type { SeatId, TableEvent, TableState } from '@/game/types';
 import { logTextFor } from '@/game/logText';
 import { redact, viewFor } from '@/game/view';
-import type { RulesSnapshot } from '@/rules/engine/live';
+import type { RulesAction, RulesSnapshot } from '@/rules/engine/live';
 import { CREATURE_TYPES } from '@/rules/data/creatureTypes';
 import { diff, diffPaths } from '@/components/table/soloLogFormat';
 import { leakedNames } from '../judge-sim/referee';
@@ -81,8 +81,17 @@ export class LeakCheck {
     this.own = start.players.map((p) => new Set(Object.values(start.cards).filter((c) => c.owner === p.seat).flatMap((c) => { const d = start.defs[c.defId]; return d ? [d.name, ...(d.faces ?? []).map((f) => f.name)] : []; })));
     this.known = start.players.map(() => new Set()); this.early = start.players.map(() => new Map()); }
 
-  /** At the end of the game: the names read of cards never shown. */
-  end(): string[] { return this.early.flatMap((m, seat) => [...m.values()].map((e) => `seat ${seat}: ${e.words}`)); }
+  /** At the end of the game, which stopped at `t`: the names read of cards never shown. */
+  end(t: TableState): string[] {
+    // (601.2a: a spell on the stack is public, though its card lies in the hand until it resolves; one cast face down is not, 708.4.)
+    const open = new Set((snap(t)?.stack.items ?? []).flatMap((i) => { const c = i.source.iid ? t.cards[i.source.iid] : undefined, d = c && t.defs[c.defId]; return i.kind === 'spell' && !i.cast?.faceDown && !c?.faceDown && d ? [d.name, ...(d.faces ?? []).map((f) => f.name)] : []; }));
+    // (800.4a: whoever has left the game took their spells along, one just cast too, and has nothing left to hide. Unless somebody still playing holds the same card.)
+    const holds = (lost: boolean) => new Set(t.players.filter((p) => !!p.lost === lost).flatMap((p) => Object.values(p.zones).flat()).map((x) => t.defs[t.cards[x]?.defId]?.name));
+    const still = holds(false);
+    for (const n of holds(true)) if (n && !still.has(n)) open.add(n);
+    for (const m of this.early) for (const n of open) m.delete(n);
+    return this.early.flatMap((m, seat) => [...m.values()].map((e) => `seat ${seat}: ${e.words}`));
+  }
 
   /** What `seat` was told in this step that it shouldn't have been, in words (empty: nothing). */
   step(before: TableState, events: TableEvent[], after: TableState): string[] {
@@ -120,6 +129,9 @@ export class LeakCheck {
       mid = next;
     }
 
+    // (601.2a: a spell being announced is public from the first question it asks, also when it is taken back later, 733.1. By what was done, not by the words.)
+    const begun = snap(after)?.pending as { action?: RulesAction } | undefined;
+    if (begun?.action?.kind === 'cast' && begun.action.iid && !begun.action.info?.faceDown && !after.cards[begun.action.iid]?.faceDown) { const d = after.defs[after.cards[begun.action.iid]?.defId]; for (const n of d ? [d.name, ...(d.faces ?? []).map((f) => f.name)] : []) known.add(n); }
     for (const x of shownFaceDown(before, after)) known.add(before.defs[before.cards[x].defId].name);
     const hidden = hiddenFrom(after, view);
     // Swap.

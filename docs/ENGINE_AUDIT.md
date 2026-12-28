@@ -30,14 +30,16 @@ misleading text (its answer key found it). Without these corrections both rounds
 - **A real leak was in the engine during both rounds:** the order in which cards from the battlefield are put into a library (401.4, found as R9-167 in round 9). The log's words are public, only their order is secret, so a judge reading a transcript has nothing to stop at. Two readers of round 9 did notice it; in rounds 7 and 8 nobody could be counted on to.
 - **The 300 games' own leak check did run on both engines and found 0** (6,001 turns, 69,212 steps, 35 decks, twice). The output for round 8 names 64085d92; the one for round 7 names no commit, and by its time the branch held the code of cf0387f0. That check compares names and ids, not order: it could not find this leak and didn't.
 
-The two engines were played again on 28 December with the check for the order of a library, mended twice by then (below):
+- **The first check for the order of a library missed the very case it was written for.** It looked only at the step in which the order was chosen. In R9-167 something else is asked before the cards move, so the order is told one answer later, and the check said "0 violations" there too. A "0" it gave before 28 December is worth nothing for such a case.
+
+Both checks are mended (28 December), and the other checks for secrets were asked the same question ("What the checks missed until 28 December" in docs/ENGINE_SECRETS.md). The two measured engines were then played again with the mended check for the order of a library:
 
 | Round | Engine | Scenes | Steps | Seats' tables compared | Order told |
 |---|---|---|---|---|---|
 | 7 | cf0387f0 | 660 | 77,170 | 225,360 | 0 |
 | 8 | 64085d92 | 660 | 82,227 | 242,606 | 1 line, R8b-181 |
 
-In R8b-181 the line gave the order of one card and a token. The token ceases to exist (111.7) and which card went on top is public, so nobody learned anything: its verdict stays. That the leak was in both engines is certain all the same: six of the 15 tests of `libraryOrder.test.ts` fail on each. The rounds happened not to have two real cards arranged that way.
+In R8b-181 the line gave the order of one card and a token. The token ceases to exist (111.7) and which card went on top is public, so nobody learned anything: its verdict stays "right", as ruled by the lead, and round 8 stays 5 of 647. The check now knows the reason, not the item: an order among fewer than two cards that stay cards in a library tells nothing. That the leak was in both engines is certain all the same: six of the 15 tests of `libraryOrder.test.ts` fail on each. The rounds happened not to have two real cards arranged that way.
 
 **The 0.8% stands as the rate of wrong results the judges found.** It says nothing about leaks.
 

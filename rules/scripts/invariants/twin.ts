@@ -184,6 +184,16 @@ export const secrets: Check = {
       say('a secret told', w);
     }
   },
+  // A name read is given twelve steps to be shown (a spell being cast is named before it is on the stack): what is asked is answered to its
+  // end, and what isn't shown then was a secret. Until 28 December 2026 whatever a scene told in its last twelve steps went unread.
+  end: (s, say, m) => {
+    const leaks = m.leaks as LeakCheck | undefined;
+    if (!leaks) return;
+    const on = playedOut({ before: s.after, events: [], tables: [s.after] }, s.behaviourOf);
+    const last = on.tables[on.tables.length - 1];
+    if (on.events.length) for (const w of leaks.step(s.after, on.events, last)) say('a secret told', w);
+    for (const w of leaks.end(last)) say('a secret told', w);
+  },
 };
 TWINS.push(secrets);
 
@@ -198,13 +208,15 @@ export const orderSecret: Check = {
     if (!turned || JSON.stringify(turned) === JSON.stringify(a.answer)) return;
     const one = play(s.before, s, s.behaviourOf), two = play(s.before, { ...s, action: { ...a, answer: turned as typeof a.answer } }, s.behaviourOf);
     if (one.error || two.error) return;
-    const chosen = JSON.stringify(a.answer);
     // As the step leaves it, and with all that is still asked answered: a question in the middle (a commander's, another player's) comes before the
     // cards move, and what the order told was then told one answer later, which this check once never looked at (28 December 2026, R9-167).
     const ends = [one, two].map((r) => (r.after?.rules?.pending ? playedOut({ before: s.before, events: r.events, tables: [s.before, r.after] }, s.behaviourOf).events : r.events));
     for (const [x1, x2] of ends[0] === one.events ? [[one.events, two.events]] : [[one.events, two.events], ends]) {
-      // (Two cards at least of those named in the answer go into a library.)
-      if (ends[0].flatMap((e) => (e.type === 'move' && e.to === 'library' ? e.iids : [])).filter((x) => chosen.includes(`"${x}"`)).length < 2) return;
+      // An order is told only when two of the cards arranged together lie in one library as cards: beside one card, a token that ceases to
+      // exist there (111.7) has no place to give away (R8b-181).
+      const lists = (Array.isArray(a.answer) ? [a.answer] : Object.values(a.answer as object).filter(Array.isArray)) as string[][];
+      const went = new Set(ends[0].flatMap((e) => (e.type === 'move' && e.to === 'library' ? e.iids : [])).filter((x) => s.before.cards[x] && !s.before.cards[x].isToken));
+      if (!lists.some((l) => { const of = l.filter((x) => went.has(x)).map((x) => s.before.cards[x].owner); return new Set(of).size < of.length; })) return;
       // (Something turned over from a library in the same step is public: when the order chosen decides what that is, the two plays differ rightly.)
       const shown = (l: TableEvent[]) => JSON.stringify(l.filter((e) => ['reveal', 'mill', 'top_revealed'].includes(e.type) || (e.type === 'move' && e.to !== 'library' && e.iids.some((x) => s.before.players.some((p) => p.zones.library.includes(x))))));
       if (shown(x1) !== shown(x2)) return;

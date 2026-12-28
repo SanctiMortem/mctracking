@@ -49,7 +49,7 @@ function library(): void {
     for (const g of readFile(f)) {
       // (A whole game is worth some thirty scenes: each kind is dealt out by itself.)
       if (!mine(g.head.table ? nth++ : files().indexOf(f))) continue;
-      watchGame(g, cards, checks, every, (line, found) => tally.add(`${g.head.name}:${line}`, found));
+      watchGame(g, cards, checks, every, (line, found, over) => tally.add(`${g.head.name}:${line}`, found, over));
     }
   }
 }
@@ -64,6 +64,7 @@ function games(): void {
     const { behaviourOf } = buildCatalog(decks.map((s, seat) => ({ seat, defs: [...s.deck.commanders, ...s.deck.library.map((l) => l.def)] })), RECORDS as unknown as CouncilRecords);
     const w = new Watch(behaviourOf, checks, every);
     playGame(decks.map((d) => d.deck), decks.map((d) => d.deck.name), behaviourOf, { seed: g.seed, maxTurns: g.seats === 2 ? 40 : 30, onStep: (before, events, after, at, action) => tally.add(`${g.seats}-${g.seed}:${at}`, w.step(before, action, events, after)) });
+    tally.add(`${g.seats}-${g.seed}:end`, w.end(), true);
     if (i % 40 === part) console.error(`… game ${i} of ${list.length}, ${tally.all.reduce((n, x) => n + x.n, 0)} violations`);
   });
 }
@@ -79,6 +80,7 @@ function focus(): void {
     const { decks, behaviourOf } = smallGame(from + i);
     const w = new Watch(behaviourOf, checks, every);
     const r = playGame(decks, decks.map((d) => d.name), behaviourOf, { seed: from + i, maxTurns: 24, onStep: (before, events, after, at, action) => tally.add(`f-${from + i}:${at}`, w.step(before, action, events, after)) });
+    tally.add(`f-${from + i}:end`, w.end(), true);
     for (const p of r.problems) tally.add(`f-${from + i}:${p.at}`, [{ check: 'the game itself', sort: p.kind, what: p.what }]);
     if (i % 20 === part) console.error(`… small game ${i} of ${n}, ${tally.all.reduce((k, x) => k + x.n, 0)} violations`);
   }
@@ -100,7 +102,7 @@ function stages(): void {
 
 /** The staged seam scenes, and the matrix. */
 function seams(what: 'scenes' | 'matrix'): void {
-  const watches = new WeakMap<object, Watch>(), print = console.log;
+  const watches = new Map<object, Watch>(), print = console.log;
   let steps = 0;
   stageWatch.step = (s, before, a, events, after) => {
     let w = watches.get(s);
@@ -109,7 +111,7 @@ function seams(what: 'scenes' | 'matrix'): void {
     steps++;
     tally.add(`${s.id}:${s.steps}`, unhurried(() => w!.step(before, a, events, after)));
   };
-  const one = (i: number, id: string, play: () => unknown) => { if (!mine(i)) return; const was = steps; play(); if (steps === was) wrong.push(`${id}: no step was played`); };
+  const one = (i: number, id: string, play: () => unknown) => { if (!mine(i)) return; const was = steps; play(); for (const w of watches.values()) tally.add(`${id}:end`, unhurried(() => w.end()), true); watches.clear(); if (steps === was) wrong.push(`${id}: no step was played`); };
   console.log = () => {};
   try { if (what === 'matrix') allCells().forEach((c, i) => one(i, `cell ${i}`, () => c.play())); else load().forEach((d, i) => one(i, d.id, () => playScene(d))); } finally { console.log = print; delete stageWatch.step; }
 }
