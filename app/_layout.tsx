@@ -20,23 +20,17 @@ import { useTranslation } from 'react-i18next';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 
-// Fonts — every family any theme or the display-font picker can ask for
-import { SpaceGrotesk_600SemiBold, SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
-import { Manrope_400Regular, Manrope_500Medium } from '@expo-google-fonts/manrope';
-import { BigShouldersDisplay_600SemiBold, BigShouldersDisplay_700Bold } from '@expo-google-fonts/big-shoulders-display';
-// Fonts — "Justice of the Light" skin
-import {
-  NotoSerif_400Regular,
-  NotoSerif_400Regular_Italic,
-  NotoSerif_600SemiBold,
-  NotoSerif_600SemiBold_Italic,
-  NotoSerif_700Bold,
-} from '@expo-google-fonts/noto-serif';
-import {
-  CormorantGaramond_400Regular_Italic,
-  CormorantGaramond_600SemiBold_Italic,
-} from '@expo-google-fonts/cormorant-garamond';
-import { WorkSans_400Regular, WorkSans_500Medium } from '@expo-google-fonts/work-sans';
+// Fonts: every family a theme or the display-font picker can ask for. Each weight by its own path: the package's front
+// door brings all of them (18 files of half a megabyte for Noto Serif) into the app and its updates.
+import { NotoSerif_400Regular } from '@expo-google-fonts/noto-serif/400Regular';
+import { NotoSerif_400Regular_Italic } from '@expo-google-fonts/noto-serif/400Regular_Italic';
+import { NotoSerif_600SemiBold } from '@expo-google-fonts/noto-serif/600SemiBold';
+import { NotoSerif_600SemiBold_Italic } from '@expo-google-fonts/noto-serif/600SemiBold_Italic';
+import { NotoSerif_700Bold } from '@expo-google-fonts/noto-serif/700Bold';
+import { CormorantGaramond_400Regular_Italic } from '@expo-google-fonts/cormorant-garamond/400Regular_Italic';
+import { CormorantGaramond_600SemiBold_Italic } from '@expo-google-fonts/cormorant-garamond/600SemiBold_Italic';
+import { WorkSans_400Regular } from '@expo-google-fonts/work-sans/400Regular';
+import { WorkSans_500Medium } from '@expo-google-fonts/work-sans/500Medium';
 
 // i18n init (SETUP-006)
 import i18n, { resolveLanguage } from '../constants/i18n';
@@ -433,13 +427,7 @@ export default function RootLayout() {
   const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ?? '';
 
   const [fontsLoaded, fontError] = useFonts({
-    // Sans families (bundled; no current theme uses them)
-    SpaceGrotesk_600SemiBold,
-    SpaceGrotesk_700Bold,
-    Manrope_400Regular,
-    Manrope_500Medium,
-    BigShouldersDisplay_600SemiBold,
-    BigShouldersDisplay_700Bold,
+    // (Nothing is drawn before all of these are read: only what a theme or the display-font picker can ask for.)
     // Justice of the Light
     NotoSerif_400Regular,
     NotoSerif_600SemiBold,

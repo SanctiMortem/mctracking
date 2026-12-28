@@ -38,7 +38,7 @@ export default function DecksScreen() {
   const router = useRouter();
   const { t } = useTranslation();
   const { contentPadding, contentMaxWidth } = useResponsive();
-  const { create: createCommander } = useCommanders();
+  const { create: createCommander } = useCommanders({ list: false });
   const [showArchived, setShowArchived] = useState(false);
   const { decks, loading, error, refresh, create, update, remove, setArchived, importDecklist } = useDecks(
     undefined,

@@ -4,7 +4,7 @@
  * the line at the bottom (that line is ticked). It only reads the table: nothing here dispatches, passes or answers, so
  * the game and whoever it waits for are as they were, and no other seat is told anything.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Platform, Pressable, Share, Text, TextInput, View } from 'react-native';
 
 import { useThemedStyles } from '@/hooks/useThemedStyles';
@@ -14,7 +14,7 @@ import {
   listReports, makeReport, markShared, parcelOf, parcelOfAll, REASONS, saveReport, type FaultReport, type Moment, type Parcel, type Reason,
 } from './faultReport';
 import { ManaText } from './ManaText';
-import { Sheet, SheetAction, tableStyles, useTableColors } from './Sheet';
+import { bothClosed, Sheet, SheetAction, tableStyles, useTableColors } from './Sheet';
 import { tw } from './words';
 
 /** Lines offered at first, and after "Something earlier". */
@@ -33,7 +33,7 @@ async function hand(parcel: Parcel | null): Promise<boolean> {
 
 const day = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : `${d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} · ${d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`; };
 
-export function ReportSheet({ visible, moment, line, list: startList, onClose, onSaved }: {
+export const ReportSheet = memo(function ReportSheet({ visible, moment, line, list: startList, onClose, onSaved }: {
   visible: boolean;
   moment: Moment;
   /** The line the player pressed; else the newest is ticked. */
@@ -144,7 +144,7 @@ export function ReportSheet({ visible, moment, line, list: startList, onClose, o
       ) : null}
     </Sheet>
   );
-}
+}, bothClosed);
 
 /** How long the sentence stays after a report is kept. */
 export const NOTE_MS = 4500;
