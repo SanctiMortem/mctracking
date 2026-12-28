@@ -1,0 +1,419 @@
+/* The playing prototype's script (docs/design/combat/play.html). One Stage per device: a state, a layout worked out
+   from it, and every move a transform or an opacity. The cards and the buttons are filled in by play.mjs. */
+(function () {
+const DEF = __DEF__, BARS = __BARS__;
+const SEAT = { ana: { name: 'Ana', lands: 6 }, beto: { name: 'Beto', lands: 7 }, caro: { name: 'Caro', lands: 6 } };
+const MINE = ['shaman', 'knight', 'hellkite', 'atarka', 'tyrant', 'viper', 'goblin'];
+const THEIR = { ana: ['shinobi', 'goldspanA', 'celebrant', 'strix', 'a7', 'spirit'], beto: ['b1', 'b2', 'b4'], caro: ['c1', 'c2', 'c3'] };
+const CW = 44, CH = 62;
+const base = (id) => id.replace('@', '');
+const D = (id) => DEF[base(id)];
+const has = (id, k) => D(id).kw.includes(k);
+
+class Stage {
+  constructor(root, o) {
+    this.root = root; this.st = root.querySelector('.stg'); this.o = o || {}; this.slow = 1; this.tok = 0; this.opt = 2;
+    this.W = this.st.clientWidth; this.H = this.st.clientHeight;
+    this.opp = this.o.opp || ['ana', 'beto', 'caro'];
+    this.k = {}; this.st.querySelectorAll('.k').forEach((e) => { this.k[e.dataset.id] = e; });
+    for (const id of Object.keys(this.k)) { const d = D(id); if (d.own !== 'me' && !this.opp.includes(d.own)) { this.k[id].remove(); delete this.k[id]; } }
+    root.querySelectorAll('.ch').forEach((c) => { if (!this.opp.includes(c.dataset.c)) c.remove(); });
+    this.labs = {}; this.P = {};
+    const mk = (cls) => { const e = document.createElement('div'); e.className = cls; this.st.insertBefore(e, this.st.firstChild); return e; };
+    this.slots = MINE.map(() => mk('slot'));
+    this.frames = this.opp.slice(1).map((s) => { const e = mk('sf'); e.innerHTML = '<b>' + SEAT[s].name + '</b>'; return e; });
+    this.glows = this.opp.map(() => mk('dg'));
+    this.fg = document.createElement('div'); this.fg.className = 'fg'; root.appendChild(this.fg);
+    const r = this.st.getBoundingClientRect(), rr = root.getBoundingClientRect(), z = this.W / r.width;
+    this.ox = (r.left - rr.left) * z; this.oy = (r.top - rr.top) * z;
+    this.reset(); this.bind(); this.render(true);
+  }
+  reset() {
+    this.S = { mode: 'idle', atk: {}, blocks: {}, lift: [], sent: false, blocked: false, foes: [], other: [], div: null, dead: [], gone: [], tapped: [],
+      life: { me: 34, ana: 31, beto: 40, caro: 27 }, label: 'Your turn 7 · Main', mine: true, strip: ['Your turn', 'Main phase'], bar: 'mine', pile: null, word: null };
+  }
+  rows() { const S = this.S; return S.mode === 'idle' ? 0 : S.mode === 'defend' || S.blocked ? 2 : 1; }
+  geo() {
+    const W = this.W, H = this.H, f = W >= 700 ? 1.7 : 1, v = H < 600 ? 0.84 : 1, rows = this.rows();
+    const L2 = Math.round(H * (W >= 700 ? 0.47 : 0.46)), laneH = [0, 104, 172][rows] * v * f;
+    const n = this.opp.length, wide = this.o.wide;
+    // While you choose, the places are equal (a target must not move under the finger). Once the attack is declared,
+    // each place takes the room its fights need.
+    const S = this.S; let dw;
+    if (S.mode === 'attack' && S.sent && n > 1 && this.o.doors !== false) {
+      const wt = this.opp.map((s) => 0.9 + MINE.reduce((t, id) => { if (!S.atk[id] || S.atk[id].to !== s) return t; const nb = Object.keys(S.blocks).filter((b) => S.blocks[b] === id).length; return t + Math.max(1, nb * 0.8) + (nb && has(id, 'trample') ? 0.9 : 0); }, 0));
+      const min = 86 * f, sum = wt.reduce((a, b) => a + b, 0); dw = wt.map((x) => W * x / sum);
+      const small = dw.filter((x) => x < min).length, big = dw.filter((x) => x >= min).reduce((a, b) => a + b, 0);
+      dw = dw.map((x) => (x < min ? min : x * (W - small * min) / big));
+    } else dw = this.opp.map((s, i) => (wide === undefined || n === 1 ? W / n : i === wide ? W * 0.5 : W * 0.5 / (n - 1)));
+    const dx = dw.map((w, i) => dw.slice(0, i).reduce((a, b) => a + b, 0));
+    return { W, H, f, v, rows, L2, L1: L2 - laneH, laneH, dw, dx };
+  }
+  doorAt(x) { const g = this.geo(); let i = g.dx.length - 1; while (i > 0 && x < g.dx[i]) i--; return this.opp[i]; }
+
+  /** Everything on the stage, from the state. */
+  layout() {
+    const S = this.S, g = this.geo(), pos = {}, L = [], open = S.mode !== 'idle', doors = open && this.o.doors !== false;
+    const put = (id, x, y, w, more) => { pos[id] = Object.assign({ x, y, s: w / CW, o: 1, z: 2 }, more || {}); };
+    const lab = (id, x, y, html, cls, on) => L.push({ id, x, y, html, cls: cls || '', on });
+    // My half: it never moves.
+    const mw = Math.min(40 * g.f, (g.W - 24 - 48) / 7), mx0 = (g.W - (7 * mw + 48)) / 2, my = g.L2 + 18 * g.v;
+    this.home = {};
+    MINE.forEach((id, i) => {
+      const x = mx0 + i * (mw + 8), y = S.lift.includes(id) ? my - 9 : my; this.home[id] = { x, y: my, w: mw };
+      const d = D(id), a = S.atk[id];
+      if (d.n) { const k = a ? a.n : 0; put(id, x, y, mw, { o: d.n - k > 0 ? 1 : 0, n: d.n - k }); put(id + '@', x, my, mw, { o: 0, n: k, z: 1 }); }
+      else put(id, x, y, mw, {});
+    });
+    // Their cards, at home: the large board and the small ones, or (the line open) side by side in front of you.
+    const inLane = (id) => S.foes.includes(id) || S.other.some((e) => e.id === id) || (S.mode === 'attack' && S.blocks[id] !== undefined);
+    const k0 = doors ? 1 : open ? Math.max(0.5, (g.L1 - 50) / (g.L2 - 50)) : 1;
+    this.opp.forEach((s, j) => {
+      const list = THEIR[s].filter((id) => this.k[id]);
+      if (doors) {
+        // As large as fits between the name and the lane: smaller pictures before a second row runs into it.
+        const here = list.filter((id) => !inLane(id)), top = g.W >= 700 ? 62 * g.f : 60, room = g.L1 - top - 5;
+        let cw = (g.rows === 2 ? 22 : 28) * g.f * g.v, per = 1;
+        for (; cw > 12; cw -= 1) { per = Math.max(1, Math.floor((g.dw[j] - 14 + 5) / (cw + 5))); if (Math.ceil(here.length / per) * (cw * 1.41 + 5) <= room) break; }
+        here.forEach((id, i) => {
+          const r = Math.floor(i / per), nr = Math.min(per, here.length - r * per), c = i - r * per;
+          put(id, g.dx[j] + g.dw[j] / 2 - (nr * cw + (nr - 1) * 5) / 2 + c * (cw + 5), top + r * (cw * 1.41 + 5), cw, { z: 1, n: D(id).n });
+        });
+        lab('door-' + s, g.dx[j] + g.dw[j] / 2, g.W >= 700 ? 28 * g.f : 29, '<b>' + SEAT[s].name + '</b><em>' + S.life[s] + '</em><small>' + SEAT[s].lands + ' lands up</small>', 'door ac');
+      } else if (j === 0) {
+        const w = 30 * g.f * k0, y = 50 + (g.L2 - 16 * g.v - 42.3 * g.f - 50) * k0;
+        list.forEach((id, i) => { if (!inLane(id)) put(id, 14 + i * (w + 8 * k0), y, w, { z: 1, n: D(id).n }); });
+        lab('nm', 12, 10, SEAT[s].name + ' ›', 'nm0');
+      } else {
+        const fx = g.W - 110 * g.f, fy = (44 + (j - 1) * 76 * g.v * g.f) * k0, w = 20 * g.f * k0;
+        list.forEach((id, i) => { if (!inLane(id)) put(id, fx + 8 + i * (w + 4), fy + 24 * g.f * k0, w, { z: 1 }); });
+      }
+    });
+    // The lane.
+    const cx = {}, aw = 40 * g.f * g.v, ah = aw * 1.41, nearY = g.L2 - 10 * g.v - ah, bw = 34 * g.f * g.v, bh = bw * 1.41, farY = g.L1 + 22 * g.v;
+    if (S.mode === 'attack') {
+      this.opp.forEach((s, j) => {
+        const ids = MINE.filter((id) => S.atk[id] && S.atk[id].to === s), k = ids.length, mid = g.dx[j] + g.dw[j] / 2;
+        // Each fight is a column as wide as what stands in it; a place too full closes its columns up from the left.
+        const blOf = (id) => Object.keys(S.blocks).filter((x) => S.blocks[x] === id);
+        const bwOf = (id) => (blOf(id).length > 1 ? bw * 0.86 : bw);
+        const tile = (id) => (blOf(id).length && has(id, 'trample') ? 44 : 0);
+        const colW = ids.map((id) => Math.max(aw, blOf(id).length * (bwOf(id) + 3) - 3 + tile(id)));
+        const need = colW.reduce((a, c) => a + c + 6, -6), fit = k > 1 && need > g.dw[j] - 8 ? (g.dw[j] - 8 - colW[k - 1]) / (need - colW[k - 1]) : 1;
+        let x = mid - Math.min(need, g.dw[j] - 8) / 2, total = 0;
+        ids.forEach((id, i) => {
+          const d = D(id), n = d.n ? S.atk[id].n : 1, el = d.n ? id + '@' : id; total += d.p * n;
+          const bl = blOf(id), w = bwOf(id), bwAll = bl.length * (w + 3) - 3, inner = colW[i] - tile(id);
+          cx[id] = x + inner / 2;
+          put(el, cx[id] - aw / 2, nearY, aw, { z: 5 + i, n: d.n ? n : undefined });
+          bl.forEach((b, q) => put(b, cx[id] - bwAll / 2 + q * (w + 3), farY, w, { z: 6 }));
+          if (S.blocked && !bl.length && !S.dead.includes(id)) lab('thr-' + id, cx[id], farY + bh * 0.3, '<i>↑</i><b>' + d.p * n + '</b>', 'thr ac');
+          if (S.div && S.div.att === id) {
+            S.div.parts.forEach((p, q) => {
+              if (p === 'past') lab('num-past', cx[id] + bwAll / 2 + 24, farY + bh * 0.1, '<small>past them</small><b>' + S.div.am[q] + '</b><small>to ' + SEAT[s].name + '</small>', 'past ac', () => this.more(q));
+              else lab('num-' + p, pos[p].x + w / 2, farY + bh + 4, S.div.am[q] + (S.div.am[q] >= S.div.need[q] ? '†' : ''), 'num ac', () => this.more(q));
+            });
+          }
+          if (S.pile === id && !S.sent) lab('step', cx[id], nearY + ah - 2, '<u data-s="-">−</u><b>' + n + ' of ' + d.n + '</b><u data-s="+">+</u><u data-s="a">All</u>', 'step ac', (e) => this.stepPile(id, e));
+          x += (colW[i] + 6) * fit;
+        });
+        if (this.o.doors === false) lab('tot-' + s, mid, g.L1 + 5, '<span>' + SEAT[s].name + '</span>' + (total ? '<b>' + total + '</b>' : '') + (S.sent ? '' : '<i>+ All</i>'), 'tot ac');
+        else if (total || !S.sent) lab('tot-' + s, mid, g.L1 + 5 * g.v, (total ? '<b>' + total + '</b><span>at ' + SEAT[s].name + '</span>' : '') + (S.sent ? '' : '<i>+ All</i>'), 'tot ac', S.sent ? null : () => this.allAt(s));
+      });
+    }
+    this.count = { coming: 0, through: 0 };
+    if (S.mode === 'defend') {
+      const k = S.foes.length, room = g.W - 24 - (S.other.length ? 62 * g.f : 0), step = k > 1 ? Math.min(aw + 30 * g.f, (room - aw) / (k - 1)) : 0, x0 = 12 + (room - (aw + (k - 1) * step)) / 2;
+      let coming = 0, through = 0;
+      S.foes.forEach((id, i) => {
+        const d = D(id), n = d.n || 1, x = x0 + i * step; cx[id] = x + aw / 2; coming += d.p * n;
+        put(id, x, farY, aw, { z: 5, n: d.n });
+        const bl = MINE.filter((b) => S.blocks[b] === id), w = bl.length > 1 ? bw * 0.9 : bw * 1.06, wh = w * 1.41;
+        bl.forEach((b, q) => put(b, cx[id] - (bl.length * w + (bl.length - 1) * 3) / 2 + q * (w + 3), g.L2 - 10 * g.v - wh, w, { z: 6 }));
+        const short = has(id, 'menace') && bl.length === 1;
+        if (!bl.length || short) through += d.p * n;
+        if (!bl.length) lab('pl-' + id, cx[id], g.L2 - 10 * g.v - bw * 1.06 * 1.41, '<b style="width:' + (bw * 1.06).toFixed(0) + 'px;height:' + (bw * 1.06 * 1.41).toFixed(0) + 'px">' + d.p * n + '</b>', 'place ac');
+        if (short) lab('need-' + id, cx[id], farY + ah + 2, 'needs 2', 'word ac');
+        if (S.word && S.word.at === id) lab('word', cx[id], farY + ah + 2, S.word.text, 'word ac');
+      });
+      lab('atyou', 12 + room / 2, g.L1 + 4 * g.v, '<span>At you</span><b>' + coming + '</b>', 'tot red ac');
+      S.other.forEach((e) => { put(e.id, g.W - 50 * g.f, farY + 4, 26 * g.f * g.v, { z: 4 }); lab('oth', g.W - 37 * g.f, farY + 44 * g.f * g.v, 'at ' + SEAT[e.to].name + ' <b>' + D(e.id).p + '</b>', 'oth ac'); });
+      this.count = { coming, through };
+    }
+    if (open && doors) lab('whole', 12, 9, 'Whole table', 'whole');
+    lab('pill', g.W - 8, 6, S.label, 'pill ar' + (S.mine ? ' y' : ''));
+    return { pos, L, g, doors, open };
+  }
+
+  render(now) {
+    const S = this.S, { pos, L, g, doors, open } = this.layout(), st = this.st;
+    if (now) st.classList.add('notr');
+    this.P = pos;
+    for (const id of Object.keys(this.k)) {
+      const e = this.k[id], p = pos[id], b = base(id);
+      if (!p) { e.style.opacity = 0; continue; }
+      let o = p.o; if (S.gone.includes(b)) o = 0; else if (S.dead.includes(b) && o) o = 0.42;
+      if (!(this.drag && this.drag.id === id)) e.style.transform = 'translate3d(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px,0) scale(' + p.s.toFixed(3) + ')';
+      e.style.opacity = o; e.style.zIndex = p.z; e.style.pointerEvents = o ? '' : 'none';
+      e.classList.toggle('lift', S.lift.includes(id)); e.classList.toggle('dead', S.dead.includes(b)); e.classList.toggle('tp', S.tapped.includes(id) && !S.atk[b]);
+      const pl = e.querySelector('.pl'); if (pl) { pl.textContent = p.n > 1 ? '×' + p.n : ''; pl.style.display = p.n > 1 ? 'block' : 'none'; }
+    }
+    this.slots.forEach((e, i) => { const h = this.home[MINE[i]]; e.style.cssText = 'width:' + h.w + 'px;height:' + h.w * 1.41 + 'px;transform:translate(' + h.x + 'px,' + h.y + 'px)'; });
+    this.frames.forEach((e, i) => { const k = open ? Math.max(0.5, (g.L1 - 50) / (g.L2 - 50)) : 1; e.style.cssText = 'width:' + 100 * g.f + 'px;height:' + 66 * g.v * g.f * k + 'px;transform:translate(' + (g.W - 110 * g.f) + 'px,' + (44 + i * 76 * g.v * g.f) * k + 'px);opacity:' + (doors ? 0 : 1); });
+    this.glows.forEach((e, i) => { e.style.cssText = 'width:' + g.dw[i] + 'px;height:' + (g.L2 - 30) + 'px;transform:translate(' + g.dx[i] + 'px,30px)'; e.classList.toggle('on', this.hover === this.opp[i]); });
+    const q = (c) => st.querySelector(c);
+    q('.h1').style.transform = 'translateY(' + (g.L1 - (open ? 0 : 1)) + 'px)'; q('.h2').style.transform = 'translateY(' + g.L2 + 'px)';
+    q('.glow').style.transform = 'translateY(' + (g.L2 - 200) + 'px) scaleY(' + (g.laneH / 200).toFixed(3) + ')'; q('.glow').style.opacity = open ? 1 : 0;
+    q('.grip').style.transform = 'translate(' + (g.W / 2 - 22) + 'px,' + (g.L2 - 9) + 'px)'; q('.grip').style.opacity = open ? 0 : 1;
+    q('.lock').style.transform = 'translate(' + (g.W / 2 - 13) + 'px,' + (g.L2 - 7) + 'px)'; q('.lock').style.opacity = open ? 1 : 0;
+    const ro = q('.rest-op'); ro.style.opacity = doors ? 0 : 1; ro.style.transform = 'translate(14px,' + 44 * k1(open && !doors) + 'px) scale(' + (g.f * g.v * (open && !doors ? Math.max(0.5, (g.L1 - 50) / (g.L2 - 50)) : 1)).toFixed(2) + ')';
+    function k1() { return 1; }
+    const rm = q('.rest-me'); rm.style.transform = 'translate(' + (g.W / 2) + 'px,' + (g.L2 + 18 * g.v + this.home.shaman.w * 1.41 + 12) + 'px) translateX(-50%) scale(' + (g.f * g.v).toFixed(2) + ')';
+    // Words.
+    const seen = {};
+    for (const l of L) {
+      seen[l.id] = 1; let e = this.labs[l.id];
+      if (!e) { e = this.labs[l.id] = document.createElement('div'); e.innerHTML = '<span class="in"></span>'; e.className = 'lb'; e.style.opacity = 0; e.style.transform = 'translate(' + l.x.toFixed(1) + 'px,' + l.y.toFixed(1) + 'px)'; st.appendChild(e); void e.offsetWidth; }
+      e.className = 'lb ' + l.cls + (l.on ? ' on' : ''); e.onclick = l.on ? (ev) => { this.stop(); l.on(ev); } : null;
+      if (e.dataset.h !== l.html) { e.firstChild.innerHTML = l.html; e.dataset.h = l.html; }
+      e.style.transform = 'translate(' + l.x.toFixed(1) + 'px,' + l.y.toFixed(1) + 'px)'; e.style.opacity = 1;
+    }
+    for (const id of Object.keys(this.labs)) if (!seen[id]) { const e = this.labs[id]; delete this.labs[id]; e.style.opacity = 0; e.onclick = null; setTimeout(() => e.remove(), now ? 0 : 260 * this.slow); }
+    // The strip, the buttons, the lives.
+    let strip = S.strip;
+    if (S.mode === 'defend' && !S.sent) strip = [this.count.coming + ' coming · ' + this.count.through + ' gets through', 'You would be at ' + (S.life.me - this.count.through) + ' · drag a creature in front of an attacker'];
+    if (S.mode === 'attack' && !S.sent) { const n = this.attackers(); strip = S.lift.length ? [S.lift.length + ' lifted', 'Tap a player to send them'] : n ? [n + ' attack', this.opp.map((s) => [s, MINE.reduce((t, id) => t + (S.atk[id] && S.atk[id].to === s ? D(id).p * (D(id).n ? S.atk[id].n : 1) : 0), 0)]).filter((x) => x[1]).map((x) => x[1] + ' at ' + SEAT[x[0]].name).join(' · ')] : ['Who attacks?', 'Drag a creature to a player']; }
+    q('.strip').innerHTML = '<b>' + strip[0] + '</b><span>' + strip[1] + '</span>';
+    const nn = S.mode === 'defend' ? Object.keys(S.blocks).length : this.attackers();
+    const bar = BARS[S.bar].replace('%N', nn).replace('bt f1 au" data-act="' + (nn ? '~' : S.mode === 'defend' ? 'block' : 'go'), 'bt f1 au off" data-act="' + (S.mode === 'defend' ? 'block' : 'go'));
+    const br = this.root.querySelector('.br'); if (br.dataset.h !== bar) { br.innerHTML = bar; br.dataset.h = bar; }
+    for (const s of this.opp) { const c = this.root.querySelector('.ch[data-c="' + s + '"] strong'); if (c) c.textContent = S.life[s]; }
+    const me = this.root.querySelector('.hd .me strong'); if (me) me.textContent = S.life.me;
+    if (now) { void st.offsetWidth; st.classList.remove('notr'); }
+  }
+  attackers() { const S = this.S; return MINE.reduce((t, id) => t + (S.atk[id] ? (D(id).n ? S.atk[id].n : 1) : 0), 0); }
+
+  /* What the player does. */
+  canDrag(id) { const S = this.S, d = D(id); if (d.own !== 'me' || S.sent || S.div) return false; return S.mode === 'attack' || S.mode === 'defend'; }
+  beginDrag(id, p) { const e = this.k[id], q = this.P[id]; this.drag = { id, dx: p.x - q.x, dy: p.y - q.y, s: q.s }; e.classList.add('drag'); e.style.zIndex = 60; this.S.lift = []; }
+  moveDrag(p) {
+    const d = this.drag, e = this.k[d.id], S = this.S, g = this.geo(), k = 1.14;
+    e.style.transform = 'translate3d(' + (p.x - d.dx - CW * d.s * (k - 1) / 2) + 'px,' + (p.y - d.dy - 8) + 'px,0) scale(' + d.s * k + ')';
+    let h = null;
+    if (S.mode === 'attack' && p.y < g.L2 - 4) h = this.doorAt(p.x);
+    if (S.mode === 'defend' && p.y < g.L2 - 4 && p.y > g.L1 - 20) h = this.foeAt(p.x);
+    if (h !== this.hover) { this.hover = h; this.glows.forEach((el, i) => el.classList.toggle('on', h === this.opp[i])); for (const f of S.foes) this.k[f].classList.toggle('tgt', h === f); }
+  }
+  foeAt(x) { let best = null, bd = 1e9; for (const f of this.S.foes) { const p = this.P[f], c = p.x + CW * p.s / 2, d = Math.abs(c - x); if (d < bd) { bd = d; best = f; } } return best; }
+  endDrag(p) {
+    const d = this.drag, S = this.S, g = this.geo(), id = d.id, b = base(id), e = this.k[id], def = D(id);
+    this.drag = null; this.hover = null; for (const f of S.foes) this.k[f].classList.remove('tgt');
+    S.pile = null;
+    if (S.mode === 'attack') {
+      if (p.y < g.L2 - 4) {
+        const to = this.doorAt(p.x), cur = S.atk[b];
+        if (def.n) {
+          if (id === b) {
+            // One token left the pile: the pile is home at once, the one in the lane settles from where it was dropped.
+            const c = this.k[b + '@'];
+            if (!cur || cur.to !== to || true) { c.classList.add('drag'); c.style.transform = e.style.transform; c.style.opacity = 1; void c.offsetWidth; c.classList.remove('drag'); }
+            S.atk[b] = { to, n: Math.min(def.n, (cur ? cur.n : 0) + 1) }; S.pile = b;
+            this.render(); void e.offsetWidth; e.classList.remove('drag'); return;
+          }
+          S.atk[b] = { to, n: cur.n }; S.pile = b;
+        } else S.atk[b] = { to };
+      } else delete S.atk[b];
+    } else if (S.mode === 'defend') {
+      if (p.y < g.L2 - 4 && p.y > g.L1 - 20) {
+        const foe = this.foeAt(p.x);
+        if (has(foe, 'flying') && !has(id, 'flying')) { delete S.blocks[id]; this.refuse(foe, 'Flying'); }
+        else S.blocks[id] = foe;
+      } else delete S.blocks[id];
+    }
+    e.classList.remove('drag'); void e.offsetWidth; this.render();
+  }
+  refuse(at, text) { const S = this.S; S.word = { at, text }; const t = this.tok2 = (this.tok2 || 0) + 1; setTimeout(() => { if (this.tok2 === t) { S.word = null; this.render(); } }, 1100 * this.slow); }
+  stepPile(id, e) { const S = this.S, a = S.atk[id], d = D(id), s = e.target.dataset.s; if (!a || !s) return; const n = s === 'a' ? d.n : a.n + (s === '+' ? 1 : -1); if (n <= 0) { delete S.atk[id]; S.pile = null; } else a.n = Math.min(d.n, n); this.render(); }
+  allAt(s) { const S = this.S; for (const id of MINE) if (!S.atk[id]) S.atk[id] = D(id).n ? { to: s, n: D(id).n } : { to: s }; S.pile = null; S.lift = []; this.render(); }
+  tap(id, p) {
+    const S = this.S, b = base(id), d = D(id);
+    if (S.div) { const q = S.div.parts.indexOf(b); if (q >= 0) this.more(q); return; }
+    if (S.sent) return;
+    if (S.mode === 'attack') {
+      if (d.own !== 'me') return this.tapEmpty(p);
+      if (id !== b) { if (S.atk[b].n > 1) S.atk[b].n--; else delete S.atk[b]; S.pile = S.atk[b] ? b : null; }
+      else if (S.atk[b] && !d.n) delete S.atk[b];
+      else S.lift = S.lift.includes(id) ? S.lift.filter((x) => x !== id) : S.lift.concat(id);
+    } else if (S.mode === 'defend') {
+      if (d.own === 'me') { if (S.blocks[id]) delete S.blocks[id]; else S.lift = S.lift.includes(id) ? [] : [id]; }
+      else if (S.foes.includes(id) && S.lift.length) { const m = S.lift[0]; S.lift = []; if (has(id, 'flying') && !has(m, 'flying')) this.refuse(id, 'Flying'); else S.blocks[m] = id; }
+    }
+    this.render();
+  }
+  tapEmpty(p) { const S = this.S, g = this.geo(); if (S.mode === 'attack' && !S.sent && S.lift.length && p.y < g.L2) { const to = this.doorAt(p.x); for (const id of S.lift) S.atk[id] = D(id).n ? { to, n: Math.min(D(id).n, (S.atk[id] ? S.atk[id].n : 0) + 1) } : { to }; S.lift = []; this.render(); } }
+  more(k) {
+    const v = this.S.div; if (!v) return; const am = v.am;
+    const over = (i) => am[i] - (v.need[i] || 0);
+    const from = am.map((n, i) => i).filter((i) => i !== k && am[i] > 0).sort((a, b) => (v.parts[b] === 'past') - (v.parts[a] === 'past') || over(b) - over(a) || am[b] - am[a])[0];
+    if (from === undefined) return; am[k]++; am[from]--; this.render();
+  }
+  act(a) {
+    const S = this.S;
+    if (a === 'combat') this.openAttack();
+    if (a === 'none') { S.atk = {}; S.blocks = {}; this.close('Main 2'); }
+    if (a === 'go' && this.attackers()) { S.sent = true; S.pile = null; S.lift = []; S.strip = ['The attack is on', 'The others may block']; S.bar = 'wait'; this.render(); }
+    if (a === 'block') { S.sent = true; S.lift = []; S.strip = ['Blocks declared', Object.keys(S.blocks).length + ' of yours block · ' + this.count.through + ' gets through']; S.bar = 'wait'; this.render(); }
+    if (a === 'again' && S.div) { S.div.am = S.div.preset.slice(); this.render(); }
+    if (a === 'deal') this.play(() => this.damage());
+  }
+  bind() {
+    const st = this.st; let d = null;
+    const pt = (e) => { const r = st.getBoundingClientRect(), k = this.W / r.width; return { x: (e.clientX - r.left) * k, y: (e.clientY - r.top) * k }; };
+    st.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('.lb.on')) return;
+      this.stop(); const el = e.target.closest('.k'), p = pt(e);
+      d = { id: el ? el.dataset.id : null, p0: p, moved: false }; try { st.setPointerCapture(e.pointerId); } catch (x) { /* a made-up pointer */ } e.preventDefault();
+    });
+    st.addEventListener('pointermove', (e) => { if (!d) return; const p = pt(e); if (!d.moved && Math.hypot(p.x - d.p0.x, p.y - d.p0.y) > 6 && d.id && this.canDrag(d.id)) { d.moved = true; this.beginDrag(d.id, d.p0); } if (d.moved) this.moveDrag(p); });
+    const up = (e) => { if (!d) return; const p = pt(e), x = d; d = null; if (x.moved) this.endDrag(p); else if (x.id) this.tap(x.id, p); else this.tapEmpty(p); };
+    st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
+    this.root.querySelector('.br').addEventListener('click', (e) => { const a = e.target.closest('[data-act]'); if (a) { this.stop(); this.act(a.dataset.act); } });
+  }
+
+  /* The states the scenes start from. */
+  openAttack() { const S = this.S; S.mode = 'attack'; S.label = 'Your turn 7 · Attackers'; S.mine = true; S.bar = 'attack'; S.sent = false; this.render(); }
+  openDefend() { const S = this.S; S.mode = 'defend'; S.foes = ['shinobi', 'goldspanA', 'celebrant', 'spirit'].filter((id) => this.k[id]); S.other = this.opp.includes('beto') ? [{ id: 'a7', to: 'beto' }] : []; S.label = 'Ana’s turn 7 · Blockers'; S.mine = false; S.bar = 'block'; S.sent = false; this.render(); }
+  setSent() { const S = this.S; S.mode = 'attack'; S.atk = { hellkite: { to: 'ana' }, atarka: { to: 'ana' }, tyrant: { to: 'ana' } }; if (this.opp.includes('beto')) S.atk.knight = { to: 'beto' }; S.sent = true; S.label = 'Your turn 7 · Attackers'; S.strip = ['The attack is on', 'Ana is choosing her blocks…']; S.bar = 'wait'; }
+  setBlocked() { const S = this.S; this.setSent(); S.blocked = true; S.blocks = { strix: 'hellkite', shinobi: 'tyrant', a7: 'tyrant' }; S.label = 'Your turn 7 · Blocks'; S.strip = ['Ana blocks two of three', '6 gets through to Ana' + (this.opp.includes('beto') ? ' · 2 to Beto' : '')]; S.bar = 'pass'; }
+  close(step) { const S = this.S; S.tapped = MINE.filter((id) => S.atk[id] && !S.dead.includes(id)); S.gone = S.gone.concat(S.dead); S.dead = []; S.atk = {}; S.blocks = {}; S.foes = []; S.other = []; S.div = null; S.blocked = false; S.sent = false; S.lift = []; S.pile = null; S.mode = 'idle'; S.label = (S.mine ? 'Your turn 7 · ' : 'Ana’s turn 7 · ') + (step || 'Main 2'); S.bar = S.mine ? 'mine2' : 'dim'; this.render(); }
+
+  /* Playing a scene: the finger does what a player would. */
+  stop() { this.tok++; this.fg.style.opacity = 0; if (this.drag) { const e = this.k[this.drag.id]; this.drag = null; e.classList.remove('drag'); this.render(); } }
+  play(fn) { this.stop(); return fn(); }
+  wait(ms) { const t = this.tok; return new Promise((r) => setTimeout(() => r(t === this.tok), ms * this.slow)); }
+  center(id) { const p = this.P[id]; return { x: p.x + CW * p.s / 2, y: p.y + CH * p.s / 2 }; }
+  fset(x, y, down) { this.fg.style.transform = 'translate(' + (x + this.ox - 15) + 'px,' + (y + this.oy - 15) + 'px) scale(' + (down ? 0.8 : 1) + ')'; }
+  async fmove(x, y) { this.fg.style.opacity = 1; this.fg.classList.remove('fast'); this.fset(x, y); return this.wait(340); }
+  async fdrag(id, to) {
+    const c = this.center(id); if (!(await this.fmove(c.x, c.y))) return false;
+    this.fset(c.x, c.y, true); if (!(await this.wait(110))) return false;
+    const t = this.tok; this.beginDrag(id, c); this.fg.classList.add('fast');
+    const T = 460 * this.slow, t0 = performance.now();
+    await new Promise((res) => { const step = (now) => { if (t !== this.tok) return res(); const u = Math.min(1, (now - t0) / T), e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2, x = c.x + (to.x - c.x) * e, y = c.y + (to.y - c.y) * e; this.moveDrag({ x, y }); this.fset(x, y, true); if (u < 1) requestAnimationFrame(step); else res(); }; requestAnimationFrame(step); });
+    if (t !== this.tok) return false;
+    this.endDrag(to); this.fset(to.x, to.y); return this.wait(420);
+  }
+  async ftap(p, fn) { if (!(await this.fmove(p.x, p.y))) return false; this.fset(p.x, p.y, true); if (!(await this.wait(120))) return false; fn(); this.fset(p.x, p.y); return this.wait(420); }
+  doorPoint(s) { const g = this.geo(), j = this.opp.indexOf(s); return { x: g.dx[j] + g.dw[j] / 2, y: g.L1 - 24 }; }
+  rel(e) { const r = e.getBoundingClientRect(), s = this.st.getBoundingClientRect(), k = this.W / s.width; return { x: (r.left + r.width / 2 - s.left) * k, y: (r.top + r.height / 2 - s.top) * k }; }
+  labPoint(id, sel) { const e = this.labs[id]; return this.rel(sel ? e.querySelector(sel) : e.firstChild); }
+  barPoint(act) { return this.rel(this.root.querySelector('.br [data-act="' + act + '"]')); }
+  spark(a, b) {
+    const e = document.createElement('div'); e.className = 'spark'; this.st.appendChild(e);
+    const len = Math.hypot(b.x - a.x, b.y - a.y), ang = Math.atan2(b.y - a.y, b.x - a.x), tr = 'translate(' + a.x + 'px,' + a.y + 'px) rotate(' + ang + 'rad) ';
+    e.style.width = len + 'px';
+    e.animate([{ transform: tr + 'scaleX(0)', opacity: 1 }, { transform: tr + 'scaleX(1)', opacity: 1, offset: 0.45 }, { transform: tr + 'scaleX(1)', opacity: 0 }], { duration: 430 * this.slow, easing: 'ease-out' }).onfinish = () => e.remove();
+  }
+  bump(ids, dy) { for (const id of ids) { const c = this.k[id].querySelector('.cd'); c.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(' + dy + 'px)', offset: 0.4 }, { transform: 'translateY(0)' }], { duration: 260 * this.slow, easing: 'ease-out' }); } }
+  doorName(s) { const g = this.geo(), j = this.opp.indexOf(s); return { x: g.dx[j] + g.dw[j] / 2, y: g.W >= 700 ? 36 * g.f : 38 }; }
+  /** The damage moment, as the option picked under the device draws it. */
+  async damage() {
+    const S = this.S, o = this.opt, beto = this.opp.includes('beto'); S.div = null; S.label = 'Your turn 7 · Damage'; S.bar = 'dim'; this.render();
+    if (!(await this.wait(350))) return;
+    const dead = ['hellkite', 'strix', 'tyrant', 'shinobi', 'a7'], said = ['Ana 31 → 25' + (beto ? ' · Beto 40 → 38' : ''), 'You lose Hellkite and Tyrant · Ana loses Shinobi, Naga and Strix'];
+    if (o === 3) {
+      this.bump(MINE.filter((id) => S.atk[id]), -9); this.bump(Object.keys(S.blocks), 9);
+      if (!(await this.wait(260))) return;
+      S.dead = dead; S.life.ana = 25; if (beto) S.life.beto = 38; S.strip = said;
+      this.close('Damage'); return;
+    }
+    if (beto) { S.strip = ['First strike', 'Knight of Dawn hits Beto for 2']; this.render(); this.spark(this.center('knight'), this.doorName('beto')); if (!(await this.wait(300))) return; S.life.beto = 38; this.render(); if (!(await this.wait(o === 1 ? 500 : 300))) return; }
+    if (o === 1) {
+      S.strip = ['Combat damage', 'Each blow, where it lands']; this.render();
+      for (const [a, b] of [['hellkite', 'strix'], ['tyrant', 'shinobi'], ['tyrant', 'a7']]) { this.spark(this.center(a), this.center(b)); this.spark(this.center(b), this.center(a)); }
+      if (!(await this.wait(330))) return; S.dead = dead; this.render(); if (!(await this.wait(300))) return;
+      this.spark(this.center('atarka'), this.doorName('ana')); if (!(await this.wait(300))) return; S.life.ana = 25; this.render();
+      if (!(await this.wait(700))) return;
+    } else {
+      S.dead = dead; S.strip = ['Combat damage', 'Ana takes 6 · five creatures die']; this.render();
+      this.spark(this.center('atarka'), this.doorName('ana')); if (!(await this.wait(300))) return; S.life.ana = 25; this.render();
+      if (!(await this.wait(600))) return;
+    }
+    S.strip = said; this.close('Damage');
+  }
+}
+
+/* The scenes: where each starts, and what the finger does. */
+const SCENES = {
+  open: { init(s) { s.reset(); s.S.strip = ['Your turn', 'Main phase · Next step goes to combat']; }, async run(s) { if (!(await s.wait(700))) return; if (!(await s.ftap(s.barPoint('combat'), () => s.openAttack()))) return; s.fg.style.opacity = 0; } },
+  attack: { init(s) { s.reset(); s.S.mode = 'attack'; s.S.label = 'Your turn 7 · Attackers'; s.S.bar = 'attack'; }, async run(s) {
+    if (!(await s.wait(500))) return;
+    const to = (x) => s.doorPoint(s.opp.includes(x) ? x : s.opp[0]);
+    for (const [id, x] of [['hellkite', 'ana'], ['atarka', 'ana'], ['tyrant', 'beto'], ['goblin', 'ana']]) if (!(await s.fdrag(id, to(x)))) return;
+    for (let i = 0; i < 2; i++) if (!(await s.ftap(s.labPoint('step', '[data-s="+"]'), () => s.stepPile('goblin', { target: { dataset: { s: '+' } } })))) return;
+    if (!(await s.ftap(s.labPoint('step', '[data-s="a"]'), () => s.stepPile('goblin', { target: { dataset: { s: 'a' } } })))) return;
+    const h = s.home.tyrant; if (!(await s.fdrag('tyrant', { x: h.x + h.w / 2, y: h.y + 30 }))) return; s.fg.style.opacity = 0;
+  } },
+  three: { init(s) { SCENES.attack.init(s); }, async run(s) {
+    if (!(await s.wait(400))) return;
+    for (const [id, to] of [['hellkite', 'ana'], ['atarka', 'ana'], ['tyrant', 'beto'], ['knight', 'beto'], ['goblin', 'caro']]) if (!(await s.fdrag(id, s.doorPoint(to)))) return;
+    if (!(await s.ftap(s.labPoint('step', '[data-s="a"]'), () => s.stepPile('goblin', { target: { dataset: { s: 'a' } } })))) return;
+    for (const id of ['viper', 'shaman']) if (!(await s.fdrag(id, s.doorPoint('caro')))) return;
+    if (!(await s.ftap(s.barPoint('go'), () => s.act('go')))) return; s.fg.style.opacity = 0;
+  } },
+  defend: { init(s) { s.reset(); s.S.mine = false; s.S.label = 'Ana’s turn 7 · Main'; s.S.bar = 'dim'; s.S.strip = ['Ana’s turn', 'She goes to combat']; }, async run(s) {
+    if (!(await s.wait(700))) return; s.openDefend(); if (!(await s.wait(900))) return;
+    const at = (f) => ({ x: s.center(f).x, y: s.geo().L2 - 40 });
+    if (!(await s.fdrag('hellkite', at('goldspanA')))) return;
+    if (!(await s.fdrag('shaman', at('spirit')))) return; if (!(await s.wait(500))) return;
+    if (!(await s.fdrag('shaman', at('shinobi')))) return; if (!(await s.wait(400))) return;
+    if (!(await s.fdrag('tyrant', at('shinobi')))) return; s.fg.style.opacity = 0;
+  } },
+  blocked: { init(s) { s.reset(); s.setSent(); }, async run(s) { if (!(await s.wait(1100))) return; s.setBlocked(); s.render(); } },
+  divide: { init(s) { s.reset(); s.setBlocked(); const S = s.S; S.div = { att: 'tyrant', parts: ['shinobi', 'a7', 'past'], am: [4, 2, 0], preset: [4, 2, 0], need: [4, 2, null] }; S.label = 'Your turn 7 · Damage'; S.strip = ['Tyrant: 6 to divide', 'Tap who takes one more · † it dies']; S.bar = 'divide'; }, async run(s) {
+    if (!(await s.wait(900))) return;
+    if (!(await s.ftap(s.center('a7'), () => s.more(1)))) return; if (!(await s.wait(500))) return;
+    if (!(await s.ftap(s.center('shinobi'), () => s.more(0)))) return; s.fg.style.opacity = 0;
+  } },
+  damage: { init(s) { s.reset(); s.setBlocked(); s.S.label = 'Your turn 7 · Damage'; }, async run(s) { if (!(await s.wait(700))) return; await s.damage(); } },
+  close: { init(s) { s.reset(); s.setBlocked(); const S = s.S; S.gone = ['hellkite', 'strix', 'tyrant', 'shinobi', 'a7']; delete S.atk.hellkite; delete S.atk.tyrant; S.blocks = {}; S.life.ana = 25; S.life.beto = 38; S.label = 'Your turn 7 · Damage'; S.strip = ['Ana 31 → 25 · Beto 40 → 38', 'You lose Hellkite and Tyrant · Ana loses Shinobi, Naga and Strix']; S.bar = 'dim'; }, async run(s) { if (!(await s.wait(900))) return; s.close('Main 2'); } },
+  /* Stills for the questions. */
+  lifted: { init(s) { SCENES.attack.init(s); s.S.lift = ['hellkite', 'atarka']; }, async run() {} },
+  sentStill: { init(s) { SCENES.attack.init(s); const S = s.S, n = s.opp.length; S.atk = { hellkite: { to: s.opp[0] }, atarka: { to: s.opp[0] }, goblin: { to: s.opp[n - 1], n: 7 } }; if (n > 1) S.atk.tyrant = { to: s.opp[1] }; }, async run() {} },
+};
+
+const stages = [];
+function mount(el) {
+  const o = JSON.parse(el.dataset.o || '{}'), s = new Stage(el.querySelector('.ph'), o); s.el = el; s.scene = el.dataset.scene; stages.push(s);
+  SCENES[s.scene].init(s); s.render(true);
+  return s;
+}
+function go(s, name, slow) { s.stop(); s.scene = name || s.scene; s.slow = slow || 1; s.root.style.setProperty('--slow', s.slow); SCENES[s.scene].init(s); s.render(true); return s.play(() => SCENES[s.scene].run(s)); }
+window.__stages = stages; window.__go = go;
+
+function fit() {
+  document.querySelectorAll('.devw').forEach((w) => {
+    const ph = w.querySelector('.ph'), W = ph.offsetWidth, H = ph.offsetHeight, max = Number(w.dataset.max || 1);
+    const z = Math.min(max, (Math.min(window.innerWidth, document.documentElement.clientWidth) - 28) / W);
+    ph.style.transform = 'scale(' + z + ')'; w.style.width = W * z + 'px'; w.style.height = H * z + 'px';
+  });
+}
+function start() {
+  fit(); window.addEventListener('resize', fit);
+  document.querySelectorAll('.dev').forEach(mount);
+  const main = stages[0], tabs = document.querySelectorAll('#tabs button'), notes = document.querySelectorAll('.note');
+  const pick = (name, slow) => {
+    tabs.forEach((b) => b.classList.toggle('on', b.dataset.s === name)); notes.forEach((n) => n.classList.toggle('on', n.dataset.s === name));
+    document.getElementById('opts').style.display = name === 'damage' ? 'flex' : 'none';
+    return go(main, name, slow);
+  };
+  tabs.forEach((b) => b.addEventListener('click', () => pick(b.dataset.s)));
+  document.getElementById('replay').addEventListener('click', () => pick(main.scene));
+  document.getElementById('slow').addEventListener('click', () => pick(main.scene, 4));
+  document.querySelectorAll('#opts button').forEach((b) => b.addEventListener('click', () => { main.opt = Number(b.dataset.o); document.querySelectorAll('#opts button').forEach((x) => x.classList.toggle('on', x === b)); pick('damage'); }));
+  document.querySelectorAll('[data-play]').forEach((b) => b.addEventListener('click', () => { const s = stages.find((x) => x.el.id === b.dataset.play); go(s, s.scene, b.dataset.slow ? 4 : 1); }));
+  window.__pick = pick; window.__ready = true;
+  if (!window.__still) pick('open');
+}
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => setTimeout(start, 60));
+})();
