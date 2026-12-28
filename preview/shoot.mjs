@@ -66,11 +66,15 @@ chrome = spawn(os.homedir() + '/Library/Caches/ms-playwright/chromium_headless_s
 let t; for (let i = 0; i < 120 && !t; i++) { await sleep(250); try { t = (await (await fetch(`http://127.0.0.1:${cport}/json`)).json()).find((x) => x.type === 'page'); } catch {} }
 if (!t) throw new Error('No browser');
 const ws = new WebSocket(t.webSocketDebuggerUrl); await new Promise((r) => (ws.onopen = r));
-let id = 0; const wait = new Map(); let errs = [];
-ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id) { wait.get(m.id)?.(m.result ?? m); wait.delete(m.id); } else if (m.method === 'Runtime.exceptionThrown') errs.push(m.params.exceptionDetails.exception?.description?.slice(0, 700)); else if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errs.push(m.params.args.map((a) => a.value ?? a.description).join(' ').slice(0, 500)); };
+let onEvent = () => {}; let id = 0; const wait = new Map(); let errs = [];
+ws.onmessage = (e) => { const m = JSON.parse(e.data); onEvent(m); if (m.id) { wait.get(m.id)?.(m.result ?? m); wait.delete(m.id); } else if (m.method === 'Runtime.exceptionThrown') errs.push(m.params.exceptionDetails.exception?.description?.slice(0, 700)); else if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errs.push(m.params.args.map((a) => a.value ?? a.description).join(' ').slice(0, 500)); };
 const send = (method, params = {}) => new Promise((r) => { wait.set(++id, r); ws.send(JSON.stringify({ id, method, params })); });
 const ev = async (x) => { const r = await send('Runtime.evaluate', { expression: x, returnByValue: true, awaitPromise: true }); if (r.exceptionDetails) throw new Error(`page: ${r.exceptionDetails.exception?.description ?? r.exceptionDetails.text}`); return r.result?.value; };
 await send('Runtime.enable'); await send('Page.enable');
+// public/index.html (the landing page) stands in for the app's own page: the browser gets a bare one with the bundle.
+const bare = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>preview</title><style>html,body{height:100%}body{margin:0;overflow:hidden}#root{display:flex;height:100%;flex:1}</style></head><body><div id="root"></div><script src="${src}" defer></script></body></html>`;
+onEvent = (m) => { if (m.method === 'Fetch.requestPaused') void send('Fetch.fulfillRequest', { requestId: m.params.requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'text/html; charset=utf-8' }], body: Buffer.from(bare).toString('base64') }); };
+await send('Fetch.enable', { patterns: [{ urlPattern: `${base}/auth*`, resourceType: 'Document' }] });
 await send('Page.addScriptToEvaluateOnNewDocument', { source: `(()=>{const add=()=>{const s=document.createElement('style');s.textContent='#error-toast,#error-overlay{display:none!important}';document.documentElement.appendChild(s)};document.documentElement?add():document.addEventListener('DOMContentLoaded',add)})()` });
 
 const taken = [];
