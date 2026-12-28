@@ -4,7 +4,7 @@ Every interaction judged in the audit rounds (`docs/ENGINE_AUDIT.md`), with what
 every change. How it works and how to add to it: `rules/scripts/answer-key/README.md`. The number: `npx tsx rules/scripts/answer-key/score.ts`
 (one to two minutes). The gate: `__tests__/unit/rules/answerKey*.test.ts`.
 
-**State (2026-12-27): rounds 1 to 9 are in, and 51 staged scenes (rounds 10 and 11, below). The judged rounds: 2,860 items, 15,434 facts: 15,409 hold, 25 are manual, none is a known fault: no item of the
+**State (2026-12-28): round 12 is in too, with the one known fault (R12-020); what follows was true of the first nine. Rounds 1 to 9 are in, and 51 staged scenes (rounds 10 and 11, below). The judged rounds: 2,860 items, 15,434 facts: 15,409 hold, 25 are manual, none is a known fault: no item of the
 nine rounds is wrong today. Ten were when the key of the first six was made (0.8% of them).**
 
 | Round | Items | Facts | Hold | Known faults | Manual | Items wrong today | The same key on the engine the round measured | Judged wrong then |
@@ -18,7 +18,8 @@ nine rounds is wrong today. Ten were when the key of the first six was made (0.8
 | 7 | 660 | 3,604 | 3,593 | 0 | 11 | 0 | 59 (8.9%) | 59 |
 | 8 | 660 | 3,496 | 3,491 | 0 | 5 | 0 | 12 (1.8%) | 11 |
 | 9 (only the two newest decks) | 220 | 1,182 | 1,181 | 0 | 1 | 0 | 8 (3.6%) | 4 |
-| **All** | **2,860** | **15,434** | **15,409** | **0** | **25** | **0** | **251 (8.8%)** | **218** |
+| 12 (the same two decks) | 220 | 1,198 | 1,194 | 3 | 1 | 1 | 1 (0.5%) | 1 |
+| **All** | **3,080** | **16,632** | **16,603** | **3** | **26** | **1** | **252 (8.2%)** | **219** |
 
 Round 11 is not a judged round and isn't in the table: 3 staged scenes, 13 facts, all hold (cards exiled from every player's library at once, and whose each one is said
 to be; cards revealed until enough are found, shown before the order of their triggers is asked). The checks of the first two were written by whoever
@@ -44,6 +45,9 @@ A check of round 3 was narrowed the same way: R3-214.0 says that you are never a
 of paying by hand. A fact was added for each of the six repaired faults (four of the judges', two of what had been left by hand). Eight items fail on the engine the round measured (5cf68429): the judges' four, two left to the players then (R9-028, 072), and **two the judges had called
 right: R9-186 and R9-217**, a countered spell put into the graveyard too late (608.2c), counted as misleading text since (D-30). All hold now.
 
+**Round 12** (220 interactions with the same two decks' cards, 1,198 facts) was written blind and locked before the round was scored or judged. 27 facts were put right by somebody who had repaired nothing: 22 checks that said a fact badly, 2 expectations that were wrong, 3 marked as the app's own way
+with its note. **One known fault: R12-020**, facts 3 to 5 (a new target asked for only one of two, 115.7d), the judges' only wrong result too.
+
 **What the number is not.** It is not the engine's error rate. These interactions were looked at, and what was wrong in them was repaired; only a fresh random round
 measures the rate. The key tells whether what was right stays right, and what was repaired stays repaired.
 
@@ -63,7 +67,9 @@ that starts to come out right has to leave that list). `--key-only` leaves both 
 
 ## Open faults
 
-None from the judged rounds, round 9 included. The ten facts (six causes) that stood here when the key was made are repaired: the copy of a prepared spell in exile, the colour of any-colour mana (from a spell or trigger, from a mana ability, from an Aura on a land that makes its own), floating mana, a search with the library alone, and the legend rule's question about a permanent the table doesn't show yet. R2-213.1 looked for the word "colour" in the question; it now also takes "which mana", the words the engine asks it with.
+**R12-020**: Deflecting Swat on a spell with two targets asks for a new one for only one of them (115.7d). `newTargetsFor` in `rules/stack/resolve.ts` looks for things on the stack only when the target's own noun names one, and this target is a list of several.
+
+None from the judged rounds up to 9. The ten facts (six causes) that stood here when the key was made are repaired: the copy of a prepared spell in exile, the colour of any-colour mana (from a spell or trigger, from a mana ability, from an Aura on a land that makes its own), floating mana, a search with the library alone, and the legend rule's question about a permanent the table doesn't show yet. R2-213.1 looked for the word "colour" in the question; it now also takes "which mana", the words the engine asks it with.
 
 None is open from the staged scenes either: R10-043.5 (what is resolving may be the target of a spell cast meanwhile, 608.2n) was repaired with round 7's faults.
 

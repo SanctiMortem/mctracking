@@ -429,6 +429,31 @@ It is not the shape of the six reports below, and no general check could see it:
 order turned round; the log, the events and the table sent to every other seat and to a spectator must not differ. It is part of the general checks (`rules/scripts/invariants/corpus.ts`: replay library, scenes, matrix, rounds, games) and, from this branch on, of the 300 games of the stability gate, which at first left it out. `libraryOrder.test.ts` goes through eleven ways cards enter a library together (looks, reveals, scry, from the hand, from the battlefield, in a random
 order); with the per-seat view as it was, six of its 15 tests fail.
 
+## Round 12: the same two decks again, after their sweep and repairs
+
+220 interactions, each with at least one of the same 125 cards (108 of them came up in the draw), seed 20270412, one run on the engine of `ca434463`. Expectations written before play with the official rulings; the answer key written blind
+and locked before anything was scored or judged; one judge per item, blind to the key's score; blind second readers on 110 items (every doubtful one, all 23 the key failed, 46 drawn at random). They agreed on all 46 drawn at random.
+Three items whose cards had all been staged in round 10 were replaced by spares before the run (R12-073, 077, 090). Nothing was run twice for a better number. Like round 9, this rate stands alone: it is not part of gate 2.
+
+| | Played | Judged | By hand | Wrong results | Misleading text |
+|---|---|---|---|---|---|
+| Round 9 (engine `5cf68429`) | 220 | 216 | 4 | 3, 1.4% (0.5 to 4.0%) | 3, 1.4% (0.5 to 4.0%) |
+| **Round 12** (engine `ca434463`) | 220 | 218 | 2 | **1, 0.5% (0.1 to 2.6%)** | **2, 0.9% (0.3 to 3.3%)** until D-31 is ruled; else 0 |
+
+**Hidden information: none.** Every seat's view of all 29,411 steps was held against the general checks for secrets. (The first try had played nothing: the scripts took the checker's own words for item ids. Mended in `corpus.ts`.)
+
+**What this number is not.** The upper end, 2.6%, is still over 2%, so on its own it does not show these decks under 2%. One fault against three is no proof that the engine got better: the two intervals overlap widely.
+46 of the items share two or more cards with an item of round 9, whose faults had been repaired, so this round is a little easier than a wholly new draw.
+
+| Id | Kind | Rule | Fault | Repair |
+|---|---|---|---|---|
+| **R12-020** | choice | 115.7d | A spell with two targets is given new ones (Deflecting Swat on Return the Favor), and only one of the two is asked for: the target written as "a spell or an ability" of several sorts isn't seen as one on the stack | Open. Marked as a known fault in the key; found by the judges and by the key alike |
+| R12-039, R12-082 | text | 603.7b | The note about the next spell's copy leaves out "this turn" | Open, D-31 |
+
+By hand, with a note as the owner wants it: R12-018 and R12-160.
+
+Of the key's 1,198 facts 30 failed at first: 3 for the fault above, 2 expectations wrong by the rules (R12-188, lifelink from the Orb itself), 3 the app's own way with its note, 22 checks that said a fact badly.
+
 ## The nine reports of the 300 games on 37 decks, one by one
 
 Six reports of hidden information (`leak`) and three of a general check (`invariant`), from four games on `bbd22236`. Each game was played again on that commit with the
