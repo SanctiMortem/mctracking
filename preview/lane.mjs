@@ -216,8 +216,8 @@ export async function lane({ size, width, height, open, ev, send, say, press, bu
   };
   if (want('tapped')) {
     const bears = `(()=>{const i=__tp.find(0,'Grizzly Bears')[0];return JSON.stringify({tapped:__tp.view.cards[i].tapped,at:__tp.rectOf(i),cardOpen:/Battlefield · /.test(document.body.innerText)})})()`;
-    const at = async (x, y, how) => { if (how === 'finger') return finger(x, y); await mouse('mouseMoved', x, y); await mouse('mousePressed', x, y, true); await sleep(50); await mouse('mouseReleased', x, y); };
-    for (const how of ['finger', 'mouse']) {
+    const at = async (x, y, how) => { if (how.startsWith('quick')) { const a = Date.now(), one = send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await Promise.all([one.then(() => say('  start taken after', Date.now() - a, 'ms')), send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }).then(() => say('  end taken after', Date.now() - a, 'ms'))]); return; } if (how === 'finger') { const a = Date.now(); await finger(x, y); say('  the finger was down up to', Date.now() - a, 'ms'); return; } await mouse('mouseMoved', x, y); await mouse('mousePressed', x, y, true); await sleep(50); await mouse('mouseReleased', x, y); };
+    for (const how of (process.env.QUICK ? ['quick', 'quick2', 'quick3'] : ['finger', 'mouse'])) {
       await start('k'); await burst(`scene7f-tap-${how}`, () => button('Next step'), { touch: { at: 1400, what: how, do: async () => { say('  before', await ev(bears)); const p = JSON.parse(await ev(bears)).at; await at(p.x, p.y, how); say('  just after', await ev(bears)); } } }); await sleep(800); say('  later', await ev(bears));
       // The same tap with no combat about.
       await start('k'); await goOn(`__tp.game.snap.turn?.step==='main2'||__tp.where().includes('main2')`); await sleep(5000); const p = JSON.parse(await ev(bears)); say('  main 2, before', JSON.stringify(p)); await at(p.at.x, p.at.y, how); await sleep(1500); say(`  main 2, after a ${how} tap`, await ev(bears)); keep(`scene7f-main2-${how}`, await grab());
@@ -228,13 +228,13 @@ export async function lane({ size, width, height, open, ev, send, say, press, bu
     const zoom = async (name) => { const b = await ev(`(()=>{const u=__look().upper;return{x:220,y:u-75,width:155,height:85,scale:4}})()`); keep(`${name}-crop`, (await send('Page.captureScreenshot', { format: 'png', clip: b })).data); };
     const more = async (what) => { const m = await ev(MORE); say(`  ${what}:`, JSON.stringify(m).slice(0, 1500)); return m; };
     for (const n of ['ten', 'eight']) {
-      await start(n); await through(); await ev(`void __tp.game.anaBlocksBy([['Hill Giant','Centaur Courser'],['Boggart Brute','Youthful Knight']])`); await ev('window.__still=false'); for (let i = 0; i < 40 && !(await ev(`document.querySelectorAll('[data-testid^="lane-through-"]').length>0`)); i++) { await ev('__others()'); await sleep(200); } await ev('window.__still=true'); await sleep(1500); say(n, await ev('__tp.where()'));
+      await start(n); await through(); await ev(`void __tp.game.anaBlocksBy([['Hill Giant','Centaur Courser'],['Boggart Brute','Youthful Knight']])`); await ev('window.__still=false'); for (let i = 0; i < 40 && ((await ev('__tp.asked(1)')) || (await ev('__tp.asked(2)')) || (await ev('__tp.asked(3)'))); i++) { await ev('__others()'); await sleep(200); } await ev('window.__still=true'); await sleep(1500); say(n, await ev('__tp.where()'));
       await still(`more-${n}`, `Caro with ${n}, blocks in`); await zoom(`more-${n}`); const m = await more(n);
       await press('[data-testid="whole-table"]'); await sleep(1200); keep(`more-${n}-whole`, await grab()); await more('the link pressed'); await press('[data-testid="whole-table"]'); await sleep(1000); await more('and again');
       if (m.number[0]) { const [x, y, w, h] = m.number[0].at; for (const by of ['finger', 'mouse']) { if (by === 'finger') await finger(x + w / 2, y + h / 2); else { await mouse('mouseMoved', x + w / 2, y + h / 2); await mouse('mousePressed', x + w / 2, y + h / 2, true); await sleep(50); await mouse('mouseReleased', x + w / 2, y + h / 2); } await sleep(1200); await more(`a ${by} tap on the number`); keep(`more-${n}-tapped-${by}`, await grab()); await press('[data-testid="whole-table"]'); await sleep(1000); await more('the link turns it off'); } }
     }
     // While he chooses: a card dropped at and about the number.
-    for (const [dx, dy] of [[0, 0], [0, 10], [0, -10], [-10, 0], [10, 0], [0, 30]]) {
+    if (!process.env.QUICK) for (const [dx, dy] of [[0, 0], [0, 10], [0, -10], [-10, 0], [10, 0], [0, 30]]) {
       await start('crowd'); await button('Next step'); for (let i = 0; i < 12 && !(await ev('__tp.asked(0)')); i++) { await ev('window.__still=false,window.__ask=false,__others()'); await sleep(200); } await ev('window.__still=true'); await sleep(1500);
       const m = await ev(MORE); if (!dx && !dy) { await more('choosing attackers, Caro with 68'); keep('more-choosing', await grab()); await zoom('more-choosing'); } if (!m.number[0]) { say('  no number while he chooses'); break; }
       const [x, y, w, h] = m.number[0].at, to = { x: Math.min(width - 2, x + w / 2 + dx), y: y + h / 2 + dy }, r = await ev(`__tp.rectOf(__tp.find(0,'Centaur Courser')[0])`);
