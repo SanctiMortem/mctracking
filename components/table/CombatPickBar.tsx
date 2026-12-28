@@ -25,7 +25,7 @@ import { tw } from './words';
 
 export const CombatPickBar = memo(function CombatPickBar({ pick, state, ptFor, onRead }: { pick: CombatPick; state: TableState; ptFor?: (iid: string) => PtView | null; /** Read an attacker large. */ onRead?: (iid: string) => void }) {
   const styles = useThemedStyles(createStyles);
-  const { ask, pairs, pile, spread } = pick;
+  const { ask, pairs, pile, spread, count } = pick;
   if (!ask || !pick.active) return null;
   const several = ask.kind === 'attack' && ask.targets.length > 1;
   const reasons = Object.entries(ask.forced).map(([, why]) => whyWords(plainWords(why)));
@@ -45,7 +45,14 @@ export const CombatPickBar = memo(function CombatPickBar({ pick, state, ptFor, o
           <Text style={styles.listText}>{tw('pick.list')}</Text>
         </Pressable>
       </View>
-      {ask.problem ? <Text style={styles.problem} numberOfLines={4} accessibilityRole="alert">{tw('pick.refused', { why: ask.problem })}</Text> : null}
+      {count ? (
+        <Text style={styles.count2} numberOfLines={2} testID="pick-count">
+          <Text style={styles.big}>{tw(count.through ? 'pick.count' : 'pick.countNone', { coming: count.coming, through: count.through })}</Text>
+          {count.through ? ` · ${tw('pick.countLife', { life: count.life })}${count.lethal ? ` · ${tw('sp.lethal')}` : ''}` : ''}
+        </Text>
+      ) : null}
+      {count?.needs.length ? <Text style={styles.need} numberOfLines={2} accessibilityRole="alert" testID="pick-needs">{count.needs.join(' · ')}</Text> : null}
+      {ask.problem && !count?.needs.length ? <Text style={styles.problem} numberOfLines={4} accessibilityRole="alert">{tw('pick.refused', { why: ask.problem })}</Text> : null}
       {!ask.problem && reasons.length ? <Text style={styles.why} numberOfLines={3} testID="pick-forced">{[...reasons.slice(0, 2), ...(reasons.length > 2 ? [tw('pick.more', { n: reasons.length - 2 })] : [])].map((r) => `⚔ ${r}`).join('\n')}</Text> : null}
       {pick.why ? <Text style={styles.problem} numberOfLines={3} accessibilityRole="alert" testID="pick-why">{pick.why}</Text> : null}
       {!several && ask.targets[0]?.tax ? <ManaText style={styles.why} numberOfLines={2} testID="pick-tax">{ask.targets[0].tax}</ManaText> : null}
@@ -147,6 +154,9 @@ const createStyles = tableStyles((T) => ({
   hint: { fontFamily: T.font, color: T.text, fontSize: 12 },
   why: { fontFamily: T.font, color: T.muted, fontSize: 12 },
   problem: { fontFamily: T.fontMedium, color: T.danger, fontSize: 12 },
+  count2: { fontFamily: T.font, color: T.muted, fontSize: 12 },
+  big: { fontFamily: T.fontMedium, color: T.text, fontSize: 13 },
+  need: { fontFamily: T.fontMedium, color: T.accent, fontSize: 12 },
   list: { minWidth: 44, minHeight: 44, paddingHorizontal: 12, alignItems: 'center' as const, justifyContent: 'center' as const, borderRadius: 8, borderWidth: 1, borderColor: T.line },
   listText: { fontFamily: T.fontMedium, color: T.text, fontSize: 13 },
   chips: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 6 },
