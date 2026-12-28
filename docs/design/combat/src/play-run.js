@@ -12,7 +12,7 @@ const has = (id, k) => D(id).kw.includes(k);
 
 class Stage {
   constructor(root, o) {
-    this.root = root; this.st = root.querySelector('.stg'); this.o = o || {}; this.slow = 1; this.tok = 0; this.opt = 1; this.sp = { open: 2, close: 3, blow: 1.5 };
+    this.root = root; this.st = root.querySelector('.stg'); this.o = o || {}; this.slow = 1; this.tok = 0; this.opt = 1; this.sp = { open: 3, close: 3, blow: 1.5 };
     this.W = this.st.clientWidth; this.H = this.st.clientHeight;
     this.opp = this.o.opp || ['ana', 'beto', 'caro'];
     this.k = {}; this.st.querySelectorAll('.k').forEach((e) => { this.k[e.dataset.id] = e; });
