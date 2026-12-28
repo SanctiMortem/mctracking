@@ -26,9 +26,9 @@ import { ComingUpPill } from './ComingUp';
 const SEAT = 0;
 
 /** "next: Attackers": the step after this one (untap and cleanup are never stopped in); after End, the turn ends. */
-function nextStepWord(step: Step, overlay?: RulesOverlay): string {
+function nextStepWord(table: TableState, step: Step, overlay: RulesOverlay): string {
   // (Additional combat phases still to come: the turn goes back into combat, 500.8.)
-  const after = step === 'end_of_combat' || step === 'main2' ? phasesAfter(step === 'main2' ? 'main2' : 'combat', overlay, [])() : stepAfter(step);
+  const after = step === 'end_of_combat' || step === 'main2' ? phasesAfter(step === 'main2' ? 'main2' : 'combat', overlay, [])() : stepAfter(step, { table, overlay });
   return after ? tw('label.next', { step: stepName(after) }) : tw('label.nextTurn');
 }
 
@@ -42,7 +42,7 @@ export function turnLabelWords(state: TableState): { turn: string | null; acting
   // The turn and step, with the rules engine on (it knows the step); raised hands ("hold my next priority") after it.
   const hands = raisedHands(snap).filter((s) => s !== SEAT).map(name).filter(Boolean);
   // …and where Next step goes from here (only when it would move: an empty stack, nothing asked).
-  const next = snap && state.step && !snap.stack.items.length && !snap.pending ? nextStepWord(state.step, snap.overlay) : '';
+  const next = snap && state.step && !snap.stack.items.length && !snap.pending ? nextStepWord(state, state.step, snap.overlay) : '';
   const step = snap && state.step && state.phase === 'playing'
     ? [tw('label.step', { n: state.turn, step: stepName(state.step) }), next, hands.length ? `✋ ${hands.join(', ')}` : ''].filter(Boolean).join(' · ')
     : null;

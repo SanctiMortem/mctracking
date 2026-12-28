@@ -2,11 +2,19 @@
  * The combat stage itself (CombatStage.tsx): it opens and closes with its motion, a card that leaves goes home and only
  * then is gone, and what a finger is over is worked out from where things stand.
  */
+/** What the lane's moving parts read as they are told where to go: whether they travel. */
+const mockMotions: { last?: { still: boolean } } = {};
+jest.mock('@/components/table/stageAims', () => ({
+  AimEdge: () => null,
+  PartLight: () => { mockMotions.last = { ...require('react').useContext(require('@/components/table/stageMotion').StageMotions) }; return null; },
+}));
+/** Every time a card of the lane is made anew (on a phone its picture is then asked for again, and is not there at once). */
+const mockMade: string[] = [];
 jest.mock('@/components/table/DragLayer', () => ({
-  DraggableCard: ({ children, iid, onTap }: { children: unknown; iid: string; onTap?: (i: string) => void }) => require('react').createElement(require('react-native').View, { testID: `drag-${iid}`, onTouchEnd: () => onTap?.(iid) }, children),
+  DraggableCard: ({ children, iid, onTap }: { children: unknown; iid: string; onTap?: (i: string) => void }) => { require('react').useEffect(() => { mockMade.push(iid); }, []); return require('react').createElement(require('react-native').View, { testID: `drag-${iid}`, onTouchEnd: () => onTap?.(iid) }, children); },
 }));
 
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { createRef, type MutableRefObject } from 'react';
 
@@ -176,4 +184,53 @@ it('ten pictures in a part with room for six: "+N" counts the creatures behind i
   expect(button()).toBeNull();
   fireEvent.press(screen.getByTestId('lane-more-2'));
   expect(onWhole).not.toHaveBeenCalled();
+});
+
+it('one that fell is gone before the number of what gets through comes up where it stood', () => {
+  const [oak] = ids[0], [foe] = ids[1];
+  const fight = (alive: boolean): StageModel => {
+    const base = model([oak], null), f = { attacker: { key: oak, iids: [oak] }, blockers: alive ? [{ key: foe, iids: [foe] }] : [], blocked: true, through: 0 };
+    const cards = new Map(base.cards);
+    if (alive) cards.set(foe, { key: foe, iids: [foe], role: 'blocker', mine: false, of: oak }); else cards.delete(foe);
+    return { ...base, step: 2, blocked: true, fights: new Map([[oak, f]]), cards, input: { ...base.input, two: true, sent: true, parts: base.input.parts.map((p) => (p.seat === 1 ? { ...p, pictures: p.pictures.filter((x) => x !== foe), groups: [{ key: 'p1', fights: [{ key: oak, blockers: alive ? [foe] : [] }] }] } : p)) } };
+  };
+  const fell = { ...s, players: s.players.map((q) => (q.seat === 1 ? { ...q, zones: { ...q.zones, battlefield: q.zones.battlefield.filter((x) => x !== foe) } } : q)) };
+  const at = (t: TableState, m: StageModel) => <CombatStage state={t} model={m} width={375} height={560} line={290} homeOf={() => null} onCard={() => {}} />;
+  const { rerender } = render(at(s, fight(true)));
+  act(() => { jest.advanceTimersByTime(1000); });
+  rerender(at(fell, fight(false)));
+  expect(screen.getByTestId(`stage-card-${foe}`)).toHaveStyle({ opacity: 0 });
+  expect(screen.queryByTestId(`lane-through-${oak}`)).toBeNull();
+  act(() => { jest.advanceTimersByTime(COMBAT_TIMES.settle.cards + 40); });
+  expect(screen.queryByTestId(`stage-card-${foe}`)).toBeNull();
+  expect(screen.getByTestId(`lane-through-${oak}`)).toHaveTextContent('0');
+});
+
+it('the close: the same card that stood in the lane walks home, and one that attacked turns on the way to lie tapped', () => {
+  const [oak, elm] = ids[0], fought = { ...s, cards: { ...s.cards, [oak]: { ...s.cards[oak], tapped: true } } };
+  const at = (t: TableState, m: StageModel | null) => <CombatStage state={t} model={m} width={375} height={560} line={290} homeOf={() => ({ x: 10, y: 400, width: 60, height: 84 })} onCard={() => {}} />;
+  const { rerender } = render(at(s, null));
+  rerender(at(s, model([oak, elm])));
+  const turn = (id: string) => StyleSheet.flatten(within(screen.getByTestId(`stage-card-${id}`)).getByTestId('turn').props.style).transform;
+  // In the lane it stands upright, also when it is tapped for the attack.
+  rerender(at(fought, model([oak, elm])));
+  expect(turn(oak)).toEqual([{ rotate: '0deg' }]);
+  mockMade.length = 0;
+  rerender(at(fought, null));
+  expect(turn(oak)).toEqual([{ rotate: '90deg' }]);
+  // (Vigilance: it lies as it stood.)
+  expect(turn(elm)).toEqual([{ rotate: '0deg' }]);
+  expect(screen.getByTestId(`stage-card-${oak}`)).toHaveStyle({ left: 10, top: 400, opacity: 1 });
+  expect(mockMade).toEqual([]);
+});
+
+it('opened in the middle of a combat, nothing travels until the table has its real height', () => {
+  const [oak] = ids[0], still: boolean[] = [];
+  const at = (height: number, measured: boolean, m = model([oak])) => <CombatStage state={s} model={m} width={375} height={height} line={height - 270} measured={measured} homeOf={() => null} onCard={() => {}} />;
+  // (What every moving part of it reads as it is told where to go.)
+  const seen = () => { still.push(mockMotions.last!.still); };
+  const { rerender } = render(at(560, false)); seen();
+  rerender(at(540, true)); seen();
+  rerender(at(540, true, model([oak, ids[0][1]]))); seen();
+  expect(still).toEqual([true, true, false]);
 });
