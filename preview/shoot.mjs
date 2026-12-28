@@ -172,6 +172,12 @@ for (const spec of sizes) {
     await open('b');
     await drag('block, onto Colossal Dreadmaw', 0, 'Grizzly Bears', await laneCard(1, 'Colossal Dreadmaw'), 'bdrag');
   }
+  // (`--only panel`: is the piles panel shut for a line, and open for a card on the move?)
+  if (only.includes('panel')) {
+    await open('a'); await drag('attack, onto Beto', 0, 'Serra Angel', '[data-testid="lane-place-p2"]', 'a2drag');
+    await open('b'); await drag('block, onto Colossal Dreadmaw', 0, 'Grizzly Bears', await laneCard(1, 'Colossal Dreadmaw'), 'bdrag');
+    await open('m'); await drag('main phase, to an empty spot', 0, 'Savannah Lions', { x: 270, y: 522 }, 'maindrag');
+  }
   if (only.includes('drag') && size === '375x812') {
     await open('a');
     await drag('attack, onto Beto', 0, 'Serra Angel', '[data-testid="lane-place-p2"]', 'a2drag');
