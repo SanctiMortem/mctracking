@@ -1886,7 +1886,8 @@
       "groupA11y": "{{names}}: {{left}} of {{total}} untapped",
       "usedA11y": "{{n}} used",
       "lessA11y": "Use one less {{name}}",
-      "makeA11y": "Make {{colour}}"
+      "makeA11y": "Make {{colour}}",
+      "ways": "How to cast it"
     },
     "duty": {
       "goaded": "Goaded",
