@@ -63,6 +63,30 @@ it('the question becomes a row under the attacker; taps move the damage; trample
   expect(t.question?.kind === 'divide' && (t.question as { text: string }).text.includes('Wurm')).toBe(false);
 });
 
+it('a division changed by taps is the one the engine deals', () => {
+  const t = blocked();
+  const view = () => t.view(0) as TableState;
+  const wurm = t.field(0, 'Wurm');
+  const snap = () => t.t.rules as unknown as RulesSnapshot;
+  const build = () => ({ snap: view().rules as unknown as RulesSnapshot, catalog: t.catalog, promptHidden: false, showPrompt: () => {}, act: (a: RulesAction) => { t.act(0, a); return true; } }) as unknown as RulesControls;
+  const h = renderHook(({ state, r }: { state: TableState; r: RulesControls }) => useDamageAsk(state, r, { current: true }, new Set([wurm])), { initialProps: { state: view(), r: build() } });
+  const life = t.t.players[1].life;
+  const preset = h.result.current.rows[0].amounts;
+  expect(preset[2]).toBeGreaterThan(0);
+  // Everything that went past the blockers goes on the Scout instead: Ana takes nothing.
+  act(() => { for (let i = 0; i < preset[2]; i++) h.result.current.tap(wurm, 1); });
+  expect(h.result.current.rows[0].amounts).toEqual([preset[0], preset[1] + preset[2], 0]);
+  act(() => h.result.current.confirm());
+  for (let i = 0; i < 30 && snap().overlay.combat; i++) {
+    const q = snap().pending;
+    if (q) t.act(q.seat, { kind: 'answer', seat: q.seat, answer: t.question?.kind === 'choose_option' ? 0 : [] } as RulesAction);
+    else if (snap().stack.priority !== null) t.act(snap().stack.priority!, { kind: 'pass', seat: snap().stack.priority! });
+    else break;
+  }
+  expect(snap().overlay.combat ?? null).toBeNull();
+  expect(t.t.players[1].life).toBe(life);
+});
+
 it('not on the lane (no second board, or its creature is not an attacker there): the sheet asks, as before', () => {
   const t = blocked();
   const view = () => t.view(0) as TableState;

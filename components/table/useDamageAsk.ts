@@ -10,7 +10,7 @@ import type { RulesControls } from '@/hooks/useRulesEngine';
 import type { Answer } from '@/rules/stack/resolve';
 
 import { divideAnswer, oneMore, readDivide, rowProblem, type DivideAsk, type DivideRow } from './damageAsk';
-import { draftKeyOf, setDraftAmounts } from './questionDraft';
+import { draftAmounts, draftKeyOf, setDraftAmounts } from './questionDraft';
 
 const SEAT = 0;
 const SENT_MS = 4000;
@@ -54,6 +54,17 @@ export function useDamageAsk(state: TableState, rules: RulesControls | null, lan
     const t = setTimeout(() => put({ sent: false }), SENT_MS);
     return () => clearTimeout(t);
   }, [sent, put]);
+
+  // Set aside from the sheet ("Table"): back on the lane, with the numbers as the sheet left them.
+  const hidden = !!rules?.promptHidden;
+  useEffect(() => {
+    const a = askRef.current;
+    const l = nowRef.current;
+    if (!hidden || !a || !l?.list) return;
+    const left = !a.together && snap ? draftAmounts(draftKeyOf(snap) ?? undefined) : null;
+    put({ list: false, ...(left && left.length === a.rows[0].parts.length ? { amounts: [[...left]] } : {}) });
+    rulesRef.current?.showPrompt(true);
+  }, [hidden]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const active = !!ask && !!now && !now.list && lane.current && ask.rows.every((r) => !!r.iid && inLane.has(r.iid));
   const rows = useMemo(() => (ask && now ? ask.rows.map((row, i) => ({ row, amounts: now.amounts[i] ?? row.preset, problem: rowProblem(row, now.amounts[i] ?? row.preset) })) : []), [ask, now]);
