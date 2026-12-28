@@ -41,6 +41,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { GoldfishTable } from '@/components/table/GoldfishTable';
 import type { CardDef, TableDeck } from '@/game';
+import { SHEET_SETTLE_MS } from '@/hooks/useRulesEngine';
 import { buildCatalog } from '@/rules/engine/catalog';
 
 const card = (name: string, typeLine: string, oracleText: string): CardDef =>
@@ -102,7 +103,7 @@ describe('tokens and spells through the real board (engine on)', () => {
     expect(screen.getAllByTestId(/^card-/)).toHaveLength(1);
   });
 
-  it('Activate ×N on the Treasure group: how many, then the mana floats on the rules bar', async () => {
+  it('Activate ×N on the Treasure group: how many, then the mana floats on the rules bar', () => {
     render(<GoldfishTable deck={tdeck} playerName="You" onExit={() => {}} searchTokens={async () => []} catalog={buildCatalog([{ seat: 0, defs: [TREASURES] }], {})} />);
     fireEvent.press(screen.getByText('Keep'));
     fireEvent(screen.getByTestId('table-wrap'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 600 } } });
@@ -114,9 +115,17 @@ describe('tokens and spells through the real board (engine on)', () => {
     // Each one is sacrificed: it starts at one, and "All" takes the pile.
     expect(screen.getByText('Activate 1')).toBeTruthy();
     fireEvent.press(screen.getByText('All'));
-    fireEvent.press(screen.getByText('Activate 3'));
+    // The engine has asked by the time the press returns; its sheet waits only for the one before it to slide away (sheetSettle.ts).
+    // The clock is the test's own, so a busy machine changes nothing.
+    jest.useFakeTimers();
+    try {
+      fireEvent.press(screen.getByText('Activate 3'));
+      act(() => { jest.advanceTimersByTime(SHEET_SETTLE_MS - 50); });
+      expect(screen.queryByLabelText('{W}: 1')).toBeNull();
+      act(() => { jest.advanceTimersByTime(100); });
+    } finally { jest.useRealTimers(); }
     // 106.1b: one question for the pile's colours, an even split to begin with.
-    expect(await screen.findByLabelText('{W}: 1')).toBeTruthy();
+    expect(screen.getByLabelText('{W}: 1')).toBeTruthy();
     fireEvent.press(screen.getByText('Confirm'));
     expect(screen.getByLabelText(/^Floating mana: 1 white mana, 1 blue mana, 1 black mana/)).toBeTruthy();
     expect(screen.queryAllByTestId(/^card-/)).toHaveLength(0);
