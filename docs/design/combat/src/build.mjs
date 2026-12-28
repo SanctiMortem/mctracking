@@ -20,7 +20,7 @@ const ROWS = [['You attack', ['atk', 'ask', 'dmg']], ['You are attacked', ['blk'
 
 const blend = byId.get('blend');
 Object.assign(NAMES, { lone: ['One attacker, one opponent', 'the slim lane'], many: ['Everything attacks three people', 'what slides, what stays readable'], 'side-atk': ['On its side: choosing attackers', 'the lane stands upright between the boards'], 'side-blk': ['On its side: you are attacked', ''], 'side-dmg': ['On its side: the damage', ''] });
-const BROWS = [['Choosing attackers: lift, then send at a person', ['atk', 'lone', 'many'], null], ['Blocking and damage, in the lane', ['blk', 'dmg'], null], ['The phone on its side', ['side-atk', 'side-blk'], 0.74], ['', ['side-dmg', 'small'], 0.74], ['On an iPad', ['padL'], null]];
+const BROWS = [['Choosing attackers: lift, then send at a person', ['atk', 'lone', 'many'], null], ['Blocking and damage, in the lane', ['blk', 'dmg'], null], ['A small phone in Spanish, and an iPad on its side', ['small', 'padL'], null]];
 const fig = (o, id, z) => {
   const sc = o.scenes[id]; if (!sc) return '';
   const S = SIZES[sc.size ?? 'p375'], zoom = z ?? S.zoom;
@@ -92,7 +92,7 @@ ${opts.map((o) => o.css ?? '').join('\n')}
 
 ${blend ? `<section class="opt" id="blend"><header><span class="tag">A+C</span><div><h2>${esc(blend.name)}<em class="pick">Your pick, drawn</em></h2><p>${esc(blend.idea)}</p></div></header>
 ${BROWS.map(([title, ids, z]) => `${title ? `<h3 class="rt">${title}</h3>` : ''}<div class="rowp">${ids.map((id) => fig(blend, id, id === 'small' ? undefined : z ?? undefined)).join('')}</div>`).join('')}
-${blend.notes?.side ? `<div class="nt"><dl class="more"><div><dt>On its side</dt><dd>${esc(blend.notes.side)}</dd></div></dl></div>` : ''}${notes(blend)}</section>` : ''}
+${notes(blend)}</section>` : ''}
 
 <section class="sec" id="today"><header><span class="tag">0</span><div><h2>Today</h2><p>Three pictures of the app as it is (taken on 25 December), then the same flow redrawn on this board’s cards so it can be compared with the directions below.</p></div></header>
 <h3 class="rt">The app as it is</h3>

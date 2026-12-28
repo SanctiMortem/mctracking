@@ -41,7 +41,6 @@ export const OPEN = [
   'An attacker destroyed by an instant after blocks: its blockers stay “blocked with nothing to hit”.',
   'Double strike with trample into two blockers: two beats, and the division asked once for each.',
   'Ten tokens spread over four attackers, and a division of twenty damage (one tap per point is slow: a hold should repeat).',
-  'A phone held sideways, where the two boards stand side by side.',
   'What a screen reader says for a thread, a mark or a group.',
 ];
 export const REC = 'Build A, the line that opens: it is what you described, and it is the only direction that shows the fight and the whole table at once. Take two things from the others: from C, a blocker steps up under its attacker with the damage written in the empty place, so a thread only exists while your finger draws it; from B, a lock that holds only the players in the combat, and a lane that stays one slim row for a lone attacker. Start with the four things all three share, because they repair today’s worst faults at little risk: the lock, taps on the attackers on the board, the running “gets through” count, and a refusal in one word at the moment of the gesture.';

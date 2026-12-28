@@ -104,11 +104,11 @@ const Q = ['Who attacks, and whom?', 'Tap to lift, then tap a person'];
 
 export default {
   id: 'blend', name: 'The line opens, sent at a person',
-  idea: 'The gold line between the boards opens, and each opponent has a place in it with their name. Lift your creatures with taps and send them together at a person; to block, your creature steps in under the attacker. Turn the phone on its side and the same lane stands upright between the two boards.',
+  idea: 'The gold line between the boards opens, and each opponent has a place in it with their name. Lift your creatures with taps and send them together at a person; to block, your creature steps in under the attacker.',
   notes: {
-    cost: 'large: the lane, the places, the lock and the turned layout are new; the questions to the engine stay the same.',
-    needs: 'For each creature, whom it may attack or block and the short reason why not, while you choose (it already knows). A “gets through” number that follows your unconfirmed blocks. Damage: all the divisions of one damage beat asked together (engine change). On its side: the table must draw a board’s rows as columns, for your eyes only.',
-    risk: 'Three opponents and a planeswalker only just fit across an upright phone, so past four attackers at one person that place slides sideways and you do not see them all at once. With more than one opponent a creature costs two touches (lift, person) unless you lift several together. On its side cards are smaller than upright and there are more of them to a column.',
+    cost: 'large: the lane, the places and the lock are new; the questions to the engine stay the same.',
+    needs: 'For each creature, whom it may attack or block and the short reason why not, while you choose (it already knows). A “gets through” number that follows your unconfirmed blocks. Damage: all the divisions of one damage beat asked together (engine change).',
+    risk: 'Three opponents and a planeswalker only just fit across an upright phone, so past four attackers at one person that place slides sideways and you do not see them all at once. With more than one opponent a creature costs two touches (lift, person) unless you lift several together.',
     lock: [
       'When the board is locked: the attacker’s, from choosing attackers; each attacked player’s, from the attack. Both until combat ends. If nobody attacks, nothing locks.',
       'Who is never locked: anyone not in this combat, a player not attacked or knocked out. They may still move their own cards.',
