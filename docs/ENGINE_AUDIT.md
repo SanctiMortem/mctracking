@@ -24,7 +24,25 @@ counted apart.
 **The judging was corrected three times after a round had been scored:** R7b-073 was counted as a wrong result and is right (the card's own ruling); R7b-175 was counted as misleading text and is a wrong result too (its answer key found it); R8a-220 was counted as by hand and is
 misleading text (its answer key found it). Without these corrections both rounds would be under 2% wrong results as well.
 
+**Hidden information was not measured by this gate.** For rounds 7 and 8 "no leak" meant that no judge saw one in a transcript, and nothing else. It is not a finding that there was none, and it was reported more strongly than that:
+- **The staged check for secrets had played none of it.** It was run three times on 27 December and said "0 violations" each time. It listed round 7's scripts and played nothing of them, and rounds 8 and 9 weren't in its list at all. Its 60,703 steps were all of other rounds.
+- **The check of every secret didn't exist yet.** It was written on 27 December (495df0cb), after both rounds had been scored.
+- **A real leak was in the engine during both rounds:** the order in which cards from the battlefield are put into a library (401.4, found as R9-167 in round 9). The log's words are public, only their order is secret, so a judge reading a transcript has nothing to stop at. Two readers of round 9 did notice it; in rounds 7 and 8 nobody could be counted on to.
+- **The 300 games' own leak check did run on both engines and found 0** (6,001 turns, 69,212 steps, 35 decks, twice). The output for round 8 names 64085d92; the one for round 7 names no commit, and by its time the branch held the code of cf0387f0. That check compares names and ids, not order: it could not find this leak and didn't.
+
+The two engines were played again on 28 December with the check for the order of a library, mended twice by then (below):
+
+| Round | Engine | Scenes | Steps | Seats' tables compared | Order told |
+|---|---|---|---|---|---|
+| 7 | cf0387f0 | 660 | 77,170 | 225,360 | 0 |
+| 8 | 64085d92 | 660 | 82,227 | 242,606 | 1 line, R8b-181 |
+
+In R8b-181 the line gave the order of one card and a token. The token ceases to exist (111.7) and which card went on top is public, so nobody learned anything: its verdict stays. That the leak was in both engines is certain all the same: six of the 15 tests of `libraryOrder.test.ts` fail on each. The rounds happened not to have two real cards arranged that way.
+
+**The 0.8% stands as the rate of wrong results the judges found.** It says nothing about leaks.
+
 **What the gate doesn't cover:**
+- **Hidden information**, as said above.
 - **Phones.** Everything ran on the engine itself. Nobody looked at a screen, and no two phones played.
 - **The two newest decks** (Seven of Nine; Daredevil, Fearless Fighter). They have a rate of their own, from round 9 and only with their cards: **3 wrong results of 216, 1.4%** (0.5 to 4.0%), one of them a leak of hidden information (R9-167). One round of 220 can't show that it is under 2%: the interval goes past it. It isn't folded into the gate. The other reading of D-30 would make it 5 of 216, 2.3%.
 - **Very large boards.** With 250 or more permanents a step takes longer than the speed budget (`docs/ENGINE_STABILITY.md`), and no interaction of the samples had such a board.
@@ -426,8 +444,8 @@ Left by hand by the owner's design: R9-010 and R9-020 (a spell cast without its 
 
 Also closed: the cards of a cascade that couldn't be cast went to the bottom "in a random order" that their owner was sent.
 It is not the shape of the six reports below, and no general check could see it: every name in the line was public, only the **order** of the names was secret. The new check `orderSecret` (`rules/scripts/invariants/twin.ts`) plays each such answer a second time with the
-order turned round; the log, the events and the table sent to every other seat and to a spectator must not differ. It is part of the general checks (`rules/scripts/invariants/corpus.ts`: replay library, scenes, matrix, rounds, games) and, from this branch on, of the 300 games of the stability gate, which at first left it out. `libraryOrder.test.ts` goes through eleven ways cards enter a library together (looks, reveals, scry, from the hand, from the battlefield, in a random
-order); with the per-seat view as it was, six of its 15 tests fail.
+order turned round; the log, the events and the table sent to every other seat and to a spectator must not differ. It had a hole until 28 December: when something else is asked before the cards move (a commander's question, another player's), the order is told one answer later, and the check looked only at the step itself. On the old engine it missed R9-167, the very scene it was written for. It now also plays both to the end of what is asked, and so does the check of private choices. It is part of the general checks (`rules/scripts/invariants/corpus.ts`: replay library, scenes, matrix, rounds, games) and, from this branch on, of the 300 games of the stability gate, which at first left it out. `libraryOrder.test.ts` goes through eleven ways cards enter a library together (looks, reveals, scry, from the hand, from the battlefield, in a random
+order); with the per-seat view as it was, six of its first 15 tests fail.
 
 ## Round 12: the same two decks again, after their sweep and repairs
 
