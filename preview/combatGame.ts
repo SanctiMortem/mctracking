@@ -201,6 +201,8 @@ export const MOMENTS: Record<string, () => CombatGame> = {
   x: () => { const g = new CombatGame(0, false, 'wurm'); g.act(0, { kind: 'advance', seat: 0, until: 'declare_attackers' }); return g.until(() => g.asked(0)); },
   /** His main phase, everybody with five creatures and a pile of tokens. */
   q: () => new CombatGame(0, false, 'few'),
+  /** His main phase, Giant Growth cast: he is asked for a creature on the board. */
+  y: () => { const g = new CombatGame(0), iid = g.t.players[0].zones.hand.find((i) => g.t.defs[g.t.cards[i].defId].name === 'Giant Growth')!; return g.act(0, { kind: 'cast', seat: 0, iid, pay: { sources: [{ iid: g.field(0, 'Forest')[0], index: 0 }] } } as RulesAction); },
   /** Ana is choosing attackers. */
   w: () => { const g = new CombatGame(1); g.act(1, { kind: 'advance', seat: 1, until: 'declare_attackers' }); return g.until(() => g.asked(1)); },
   /** Ana has attacked Beto alone: Gabo only watches. */

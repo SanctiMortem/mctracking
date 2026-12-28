@@ -1,5 +1,3 @@
-import { CombatGame, MOMENTS } from './combatGame';
-const pass = (g: CombatGame, n = 8) => { for (let i = 0; i < n; i++) { const q = g.snap.pending, p = g.snap.stack.priority; console.log('   ', g.where, q ? JSON.stringify(g.question).slice(0, 700) : '', JSON.stringify((g.snap.overlay.combat ?? (g.snap.overlay as any).lastCombat)?.dealt ?? null).slice(0, 500)); if (q && q.seat > 0) { g.act(q.seat, { kind: 'answer', seat: q.seat, answer: [] }); continue; } if (q || p === null) return; g.act(p, { kind: 'pass', seat: p }); } };
-const g = MOMENTS.w(); try { g.anaAttacksBy([['Wind Drake', 0], ['Boggart Brute', 0], ['Colossal Dreadmaw', 0], ['Goblin', 0], ['Goblin', 0], ['Goblin', 0], ['Goblin', 2], ['Goblin', 2]]); } catch (e) { console.log(String(e)); } console.log('W'); pass(g);
-for (const m of ['p', 'o']) { const h = MOMENTS[m](); console.log(m); h.anaBlocksBy([['Hill Giant', 'Centaur Courser'], ['Boggart Brute', 'Youthful Knight']]); pass(h, 14); }
-const t = MOMENTS.t(); console.log('t'); pass(t, 10);
+import { MOMENTS } from './combatGame';
+const g = MOMENTS.m(); const iid = g.t.players[0].zones.hand.find((i) => g.t.defs[g.t.cards[i].defId].name === 'Giant Growth')!;
+console.log(g.refusal(0, { kind: 'cast', seat: 0, iid, pay: { sources: [{ iid: g.field(0, 'Forest')[0], index: 0 }] } } as never)); console.log(g.where, JSON.stringify(g.question)?.slice(0, 500));
