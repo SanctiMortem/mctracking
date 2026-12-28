@@ -411,7 +411,7 @@ export function TurnButton({ label, sub, onPress, big, primary, called, disabled
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={a11y ?? label} accessibilityState={active !== undefined ? { selected: active, disabled: !!disabled } : { disabled: !!disabled }} accessibilityHint={sub}
       style={({ pressed }) => [styles.turnBtn, big && styles.turnBtnBig, compact && (big ? styles.turnBtnBigCompact : styles.turnBtnCompact), stacked && (big ? styles.turnBtnBigStacked : styles.turnBtnStacked), (primary || active) && styles.btnPrimary, called && styles.turnBtnCalled, pressed && styles.pressed, disabled && styles.disabled]}>
       <Text style={[styles.turnBtnText, big && styles.turnBtnTextBig, compact && (big ? styles.turnBtnTextBigCompact : styles.turnBtnTextCompact), (primary || active) && styles.btnTextPrimary, called && styles.turnBtnTextCalled]} numberOfLines={big && sub ? 1 : 2} maxFontSizeMultiplier={1.3} adjustsFontSizeToFit={compact} minimumFontScale={0.85}>{label}</Text>
-      {big && sub ? <Text style={[styles.turnBtnSub, (primary || active) && styles.btnTextPrimary, called && styles.turnBtnTextCalled]} numberOfLines={1} maxFontSizeMultiplier={1.2} adjustsFontSizeToFit minimumFontScale={0.85}>{sub}</Text> : null}
+      {big && sub ? <Text style={[styles.turnBtnSub, (primary || active) && styles.btnTextPrimary, called && styles.turnBtnTextCalled]} numberOfLines={compact ? 2 : 1} maxFontSizeMultiplier={1.2} adjustsFontSizeToFit minimumFontScale={0.85}>{sub}</Text> : null}
     </Pressable>
   );
 }
@@ -2119,11 +2119,13 @@ const createStyles = (t: AppTheme) => ({
   turnBtnStacked: { flex: 1, minWidth: 0, maxWidth: undefined },
   turnBtnBigStacked: { alignSelf: 'stretch' as const, maxWidth: undefined, height: 58 },
   turnBtnSub: { color: t.colors.text.primary, fontSize: 11, fontWeight: '600' as const, textAlign: 'center' as const },
-  turnCompact: { flexShrink: 1, flexGrow: 1, justifyContent: 'flex-end' as const, minWidth: 0, gap: 4 },
+  // (It takes the free room before the bar's spacer does, and Mana gives way before it.)
+  turnCompact: { flexShrink: 0, flexGrow: 100, justifyContent: 'flex-end' as const, minWidth: 0, gap: 4 },
   turnBtnCompact: { minWidth: 46, maxWidth: 56, paddingHorizontal: 3 },
   turnBtnTextCompact: { fontSize: 11 },
   // The main button never gives way to its neighbours (UX-06: it read "N…").
-  turnBtnBigCompact: { minWidth: 84, maxWidth: 120, flexGrow: 1, flexShrink: 1, paddingHorizontal: 4 },
+  // From 84 it grows into the room there is, whatever it says: asking for its words' width, it pushed the bar off the screen.
+  turnBtnBigCompact: { width: 84, minWidth: 84, maxWidth: 120, flexGrow: 1, flexShrink: 0, paddingHorizontal: 4 },
   turnBtnTextBigCompact: { fontSize: 15 },
   passSegHold: { borderColor: t.colors.priority },
   passSegOpen: { borderColor: t.colors.accent.primary },

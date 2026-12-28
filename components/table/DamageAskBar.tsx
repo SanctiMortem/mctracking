@@ -42,7 +42,7 @@ export const DamageAskBar = memo(function DamageAskBar({ dmg, reader }: { dmg: D
 export function DamageAskButtons({ dmg, compact, stacked }: { dmg: DamageAsk; compact?: boolean; stacked?: boolean }) {
   const styles = useThemedStyles(createStyles);
   return (
-    <View style={[styles.buttons, stacked && styles.buttonsStacked]} testID="damage-buttons">
+    <View style={[styles.buttons, compact && !stacked && styles.buttonsCompact, stacked && styles.buttonsStacked]} testID="damage-buttons">
       <TurnButton compact={compact} label={tw('pick.divideReset')} onPress={dmg.reset} disabled={dmg.sent} />
       <TurnButton big compact={compact} primary={dmg.ok} label={tw('pick.divideDeal')} onPress={dmg.confirm} disabled={!dmg.ok || dmg.sent} />
     </View>
@@ -60,6 +60,8 @@ const createStyles = tableStyles((T) => ({
   list: { minWidth: 44, minHeight: 44, paddingHorizontal: 12, alignItems: 'center' as const, justifyContent: 'center' as const, borderRadius: 8, borderWidth: 1, borderColor: T.line },
   listText: { fontFamily: T.fontMedium, color: T.text, fontSize: 13 },
   buttons: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, flexShrink: 1 },
+  /** As RulesPanel's turnCompact. */
+  buttonsCompact: { flexShrink: 0, flexGrow: 100, justifyContent: 'flex-end' as const, gap: 4 },
   buttonsStacked: { flexDirection: 'column' as const, alignItems: 'stretch' as const },
   pressed: { opacity: 0.6 },
 }));
