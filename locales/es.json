@@ -1886,7 +1886,8 @@
       "groupA11y": "{{names}}: {{left}} de {{total}} enderezadas",
       "usedA11y": "{{n}} en uso",
       "lessA11y": "Usar una menos de {{name}}",
-      "makeA11y": "Generar {{colour}}"
+      "makeA11y": "Generar {{colour}}",
+      "ways": "Cómo lanzarlo"
     },
     "duty": {
       "goaded": "Provocada",

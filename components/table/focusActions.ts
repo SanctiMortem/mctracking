@@ -73,3 +73,18 @@ export function fromElsewhereFirst(actions: CardAction[]): CardAction[] {
 export function extraEngineActions(actions: CardAction[], main: CardAction | null, max = FOCUS_EXTRA): CardAction[] {
   return actions.filter((a) => a !== main && !NOT_BUTTON.test(a.label)).slice(0, max);
 }
+
+/**
+ * The ways a card can be cast now: plain Cast, an alternative cost (Overload, Dash, Flashback…), the other half or face,
+ * fused, face down. When there are two or more, Cast opens the mana sheet with all of them to choose from (Gabo,
+ * 2026-12-28: "have the cast button open the two or more options on how to cast it.. within the mana menu").
+ */
+export function castWays<A extends Pick<CardAction, 'label'>>(actions: A[]): A[] {
+  return actions.filter((a) => /^Cast( |$)/.test(a.label));
+}
+
+/** A way's words on the mana sheet: "Cast", or what sets it apart ("Overload {6}{U}", "Cast Stomp"). */
+export function wayLabel(a: Pick<CardAction, 'label'>): string {
+  return a.label.startsWith('Cast · ') ? a.label.slice('Cast · '.length) : actionWords(a.label);
+}
+
