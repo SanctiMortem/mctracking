@@ -265,10 +265,14 @@ for (const spec of sizes) {
         if (g.others !== null) { await ev(`__tp.act(${g.others},{kind:"pass",seat:${g.others}})`); did(`seat ${g.others} passes (script)`); }
         if (g.mine) { gabo ||= Date.now(); if (Date.now() - gabo > 2500) { const words = await ev(`(()=>{const v=[...document.querySelectorAll('[role="button"]')].filter((e)=>e.getBoundingClientRect().width).map((e)=>e.innerText.replace(/\\s+/g,' ').trim());return v.find((t)=>/^Deal combat damage/.test(t))??v.find((t)=>/^Answer/.test(t))??v.find((t)=>/^Next step/.test(t))??''})()`); if (words) { await button(words.slice(0, 18)); did(`Gabo pressed "${words}" (real click)`); } else did('Gabo is waited for, but no button is on screen'); gabo = 0; } } else gabo = 0;
         if (g.step === 'main2') home ||= Date.now();
-        await sleep(100);
+        await sleep(40);
       }
     })();
-    for (let k = 1; !done; k++) { const w = t0 + k * 300 - Date.now(); if (w > 0) await sleep(w); else if (w < -300) k = Math.ceil(at() / 300); await frame(at()); if (home) end ||= home + 7000; if ((end && Date.now() > end) || at() > 30_000) done = true; }
+    // (Every 150 ms in the two seconds after the damage.)
+    for (let next = t0 + 300; !done; next = Math.max(next + (home && Date.now() < home + 2200 ? 150 : 300), Date.now())) {
+      let w; while ((w = next - Date.now()) > 0) { if (home && Date.now() < home + 200) next = Math.min(next, Date.now() + 40); await sleep(Math.min(40, Math.max(0, w))); }
+      await frame(at()); if (home) end ||= home + 7000; if ((end && Date.now() > end) || at() > 30_000) done = true;
+    }
     await players;
     const log = JSON.parse(await ev('clearInterval(window.__watch),JSON.stringify(window.__log)'));
     fs.writeFileSync(seq('log.json'), JSON.stringify(log, null, 1));
@@ -285,6 +289,22 @@ for (const spec of sizes) {
       fs.writeFileSync(seq(`sheet-${p + 1}.png`), Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
     }
     await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: false });
+  }
+  // (`--only touch`: a tap of 80 ms while the lane is held after the damage: on a card of Gabo's board, on a card in the lane; and the same board tap with nothing held.)
+  if (only.includes('touch')) for (const [what, held] of [['board', true], ['lane', true], ['board', false]]) {
+    await open('s'); const name = `touch-${what}-${held ? 'held' : 'nothing-held'}`;
+    await tap(0, 'Centaur Courser'); await tap(0, 'Grizzly Bears'); await press('[data-testid="lane-place-p1"]'); await sleep(1200);
+    await button('Attack with'); await sleep(1500);
+    await ev(`(()=>{window.__hits=[];for(const t of ['mousedown','mouseup','click'])document.addEventListener(t,(e)=>{const c=e.target.closest?.('[aria-label]');window.__hits.push(t+' on '+(c?.getAttribute('aria-label')??e.target.tagName).slice(0,60)+' | lane '+(document.querySelector('[data-testid="combat-lane"]')?'on':'off'))},true);window.__band=[];const s=performance.now();let l='';const f=()=>{const b=Math.round(document.querySelector('[data-testid="combat-lane-band"]')?.getBoundingClientRect().height??0),k=b+'|'+!!document.querySelector('[data-testid="combat-lane"]');if(k!==l){l=k;window.__band.push([Math.round(performance.now()-s),k])}requestAnimationFrame(f)};f();window.__s=s})()`);
+    await ev(`void __tp.game.anaBlocksBy([['Wind Drake','Centaur Courser']])`); await sleep(held ? 350 : 4000);
+    const at = JSON.parse(await ev(what === 'lane' ? `JSON.stringify((()=>{const i=[...document.querySelectorAll('[data-testid^="lane-card-"]')].map((e)=>[e,__tp.view.cards[e.dataset.testid.slice(10)]]).find(([e,c])=>__tp.view.defs[c.defId].name==='Centaur Courser');if(!i)return null;const b=i[0].getBoundingClientRect();return{x:b.x+b.width/2,y:b.y+b.height/2}})())` : `JSON.stringify((()=>{const b=__tp.rectOf(__tp.find(0,'Serra Angel')[0]);return{x:b.x+(b.width??b.w)/2,y:b.y+(b.height??b.h)/2}})())`));
+    if (!at) { say(`  ${name}: the lane is not there`); continue; }
+    say(`  ${name}: pressing at`, JSON.stringify(at), '| lane on:', await ev(`!!document.querySelector('[data-testid="combat-lane"]')`), '| ms since the blocks:', await ev('Math.round(performance.now()-window.__s)'));
+    const m = (type) => send('Input.dispatchMouseEvent', { type, x: at.x, y: at.y, button: type === 'mouseMoved' ? 'none' : 'left', clickCount: 1 });
+    await m('mouseMoved'); await m('mousePressed'); await sleep(80); await m('mouseReleased');
+    await sleep(60); await shot(`${name}-1-right-after`); await sleep(1000); await shot(`${name}-2-a-second-later`);
+    say('   what was hit:', await ev('JSON.stringify(window.__hits)')); say('   lane (ms since the blocks, height|on):', await ev('JSON.stringify(window.__band.filter((x,i,a)=>i<2||i>a.length-3||x[1].split("|")[1]!==a[i-1][1].split("|")[1]))'));
+    say('   on screen:', await ev(`JSON.stringify([...document.querySelectorAll('[data-testid]')].map((e)=>e.dataset.testid).filter((t)=>/focus|panel/.test(t)).slice(0,8))+' '+document.body.innerText.replace(/\\s+/g,' ').slice(-260)`));
   }
   if (only.includes('drag') && size === '375x812') {
     await open('a');
