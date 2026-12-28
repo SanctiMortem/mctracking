@@ -4,6 +4,7 @@
  */
 type Handlers = Record<string, (e?: unknown, ok?: boolean) => void> & { kind: string; used: Record<string, unknown> };
 const mockGestures: Handlers[] = [];
+import { drawn } from '../../helpers/renders';
 jest.mock('react-native-gesture-handler', () => {
   const make = (kind: string) => {
     const h = { kind, used: {} } as unknown as Handlers;
@@ -22,7 +23,7 @@ jest.mock('react-native-reanimated', () => {
   return { __esModule: true, default: { View }, runOnJS: (f: unknown) => f, cancelAnimation: () => {}, withDecay: () => 0, withTiming: (v: unknown) => v, useAnimatedStyle: (f: () => unknown) => f(), useAnimatedReaction: () => {}, useSharedValue: (v: unknown) => useRef({ value: v }).current };
 });
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }), SafeAreaView: ({ children }: { children: unknown }) => children }));
-jest.mock('@expo/vector-icons', () => ({ Feather: () => null }));
+jest.mock('@expo/vector-icons', () => ({ Feather: ({ testID }: { testID?: string }) => require('react').createElement(require('react-native').View, { testID }) }));
 jest.mock('@/components/table/DragLayer', () => ({
   DragProvider: ({ children }: { children: unknown }) => children,
   DraggableCard: ({ iid }: { iid: string }) => require('react').createElement(require('react-native').View, { testID: `card-${iid}` }),
@@ -33,7 +34,8 @@ jest.mock('@/components/table/HandFan', () => ({ HandFan: () => null }));
 jest.mock('@/services/auth', () => ({ getAuth: async () => ({ userId: 'u1' }) }));
 jest.unmock('@/components/table/SplitPanes');
 
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { type BoardLock, useBoardLock } from '@/components/table/padlock';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet, Text } from 'react-native';
 
 import { TableBoard } from '@/components/table/GoldfishTable';
@@ -51,14 +53,70 @@ describe('the line under a finger', () => {
     render(<SplitPanes axis={axis} size={{ width: 600, height: 500 }} share={share} onHold={onHold} onAuto={onAuto} cameras={{ theirs: camera(), mine: camera() }} theirs={<Text>theirs</Text>} mine={<Text>mine</Text>} />);
     return { onHold, onAuto, pan: mockGestures.find((g) => g.kind === 'Pan')!, tap: mockGestures.find((g) => g.kind === 'Tap')! };
   };
-  const drag = (pan: Handlers, by: { translationX: number; translationY: number }, ok = true) => { pan.onStart(); pan.onUpdate(by); if (ok) pan.onEnd({}, true); pan.onFinalize({}, ok); };
+  const drag = (pan: Handlers, by: { translationX: number; translationY: number }, ok = true) => { pan.onBegin({ absoluteX: 200, absoluteY: 300 }); pan.onStart(); pan.onUpdate({ absoluteX: 200 + by.translationX, absoluteY: 300 + by.translationY, translationX: 0, translationY: 0 }); if (ok) pan.onEnd({}, true); pan.onFinalize({}, ok); };
+
+  it('a card selected draws the panes again, not the handle', () => {
+    const cams = { theirs: camera(), mine: camera() }, nop = () => {};
+    let lock!: BoardLock;
+    function Phone({ n }: { n: number }) {
+      lock = useBoardLock(true, false);
+      return <SplitPanes axis="y" size={{ width: 600, height: 500 }} share={0.5} onHold={nop} onAuto={nop} cameras={cams} theirs={null} mine={<Text>{n}</Text>} locked={false} fixed={null} lock={lock} />;
+    }
+    const { rerender } = render(<Phone n={1} />);
+    const again = drawn(() => rerender(<Phone n={2} />));
+    if (process.env.SHOW) process.stdout.write(`panes again: ${again.total} ${JSON.stringify(again.by)}\n`);
+    expect([again.of('SplitPanes'), again.of('Handle'), again.of('Feather')]).toEqual([1, 0, 0]);
+    // The padlock turned: the handle, and nothing beside it.
+    const turned = drawn(() => act(() => lock.turn()));
+    expect([turned.of('Phone'), turned.of('SplitPanes'), turned.of('Handle')]).toEqual([0, 0, 1]);
+  });
+
+  it('the padlock: a tap opens and locks the board and only the handle is drawn; held by a combat it says so, for a moment', () => {
+    jest.useFakeTimers();
+    let lock!: BoardLock, tables = 0;
+    const cams = { theirs: camera(), mine: camera() }, nop = () => {}, size = { width: 600, height: 500 };
+    function Phone({ fixed = null, fresh = false }: { fixed?: string | null; fresh?: boolean }) {
+      tables++;
+      lock = useBoardLock(true, fresh);
+      return <SplitPanes axis="y" size={size} share={0.5} onHold={nop} onAuto={nop} cameras={cams} theirs={null} mine={null} locked={!!fixed} fixed={fixed} lock={lock} />;
+    }
+    mockGestures.length = 0;
+    const { rerender } = render(<Phone />);
+    const tap = () => act(() => mockGestures.filter((g) => g.kind === 'Tap')[1].onEnd({}, true));
+    // A slipped tap is still a tap, and no drag; past that it is a drag, and no tap.
+    expect(mockGestures.filter((g) => g.kind === 'Tap').map((g) => g.used.maxDistance)).toEqual([24, 24]);
+    expect(mockGestures.find((g) => g.kind === 'Pan')!.used.minDistance).toBe(24);
+    expect(screen.getByTestId('split-locked')).toBeTruthy();
+    const was = tables;
+    tap();
+    expect(screen.queryByTestId('split-locked')).toBeNull();
+    expect(screen.getByTestId('split-open')).toBeTruthy();
+    expect(lock.held.value).toBe(false);
+    expect(tables).toBe(was);
+    fireEvent(screen.getByTestId('split-handle'), 'accessibilityAction', { nativeEvent: { actionName: 'lock' } });
+    expect(lock.held.value).toBe(true);
+    tap();
+    // In a combat of yours: closed whatever it was, and it stays as it was for afterwards.
+    rerender(<Phone fixed="Held during combat" />);
+    expect(screen.getByTestId('split-locked')).toBeTruthy();
+    tap();
+    expect(screen.getByTestId('split-said')).toHaveTextContent('Held during combat');
+    act(() => { jest.advanceTimersByTime(1200); });
+    expect(screen.queryByTestId('split-said')).toBeNull();
+    rerender(<Phone />);
+    expect(screen.getByTestId('split-open')).toBeTruthy();
+    // A new game starts locked.
+    rerender(<Phone fresh />);
+    expect(screen.getByTestId('split-locked')).toBeTruthy();
+    jest.useRealTimers();
+  });
 
   it('while cards are held (a combat of yours) the handle says so, and is still the line', () => {
     const el = (locked: boolean) => <SplitPanes axis="y" size={{ width: 600, height: 500 }} share={0.5} onHold={() => {}} onAuto={() => {}} cameras={{ theirs: camera(), mine: camera() }} theirs={null} mine={null} locked={locked} />;
     const { rerender } = render(el(false));
     expect(screen.getByTestId('split-handle').props.accessibilityLabel).toBe('Line between the boards');
     rerender(el(true));
-    expect(screen.getByTestId('split-handle').props.accessibilityLabel).toBe('Line between the boards. Cards stay where they are during combat');
+    expect(screen.getByTestId('split-handle').props.accessibilityLabel).toBe('Line between the boards. The board is locked: cards stay where they are');
     expect(screen.getByTestId('split-handle').props.accessibilityRole).toBe('adjustable');
   });
 
@@ -71,7 +129,7 @@ describe('the line under a finger', () => {
     expect(screen.getByTestId('split-handle')).toBeTruthy();
     // 400 points are left for the boards: dragged 40 down from their half (200), their part is 240 of 400.
     const pan = mockGestures.find((g) => g.kind === 'Pan')!;
-    pan.onStart(); pan.onUpdate({ translationX: 0, translationY: 40 }); pan.onEnd({}, true); pan.onFinalize({}, true);
+    pan.onBegin({ absoluteX: 0, absoluteY: 0 }); pan.onStart(); pan.onUpdate({ absoluteX: 0, absoluteY: 40 }); pan.onEnd({}, true); pan.onFinalize({}, true);
     expect(onHold.mock.calls).toEqual([[240 / 400]]);
   });
 
@@ -82,7 +140,7 @@ describe('the line under a finger', () => {
 
   it('dragged down their board grows, and React hears once, when it is let go', () => {
     const { onHold, pan } = setup('y');
-    pan.onStart(); pan.onUpdate({ translationX: 0, translationY: 20 }); pan.onUpdate({ translationX: 3, translationY: 50 });
+    pan.onBegin({ absoluteX: 0, absoluteY: 0 }); pan.onStart(); pan.onUpdate({ absoluteX: 0, absoluteY: 20 }); pan.onUpdate({ absoluteX: 3, absoluteY: 50 });
     expect(onHold).not.toHaveBeenCalled();
     pan.onEnd({}, true); pan.onFinalize({}, true);
     expect(onHold.mock.calls).toEqual([[300 / 500]]);
