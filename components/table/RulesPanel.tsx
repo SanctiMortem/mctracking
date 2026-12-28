@@ -26,6 +26,7 @@ import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { Answer, Question } from '@/rules/stack/resolve';
 import { addPool, asSnow, costTotal, MANA_KEYS, payFromPool, poolOf, poolTotal, snowTotal, sourcesCover, type ManaKey, type ManaPool, type ManaSource, type SnowPool, USED_UP_RANK } from '@/rules/engine/mana';
 import { canAct } from '@/rules/engine/autopass';
+import { skipsAsks } from '@/rules/engine/asks';
 import { passLevelOf, refusedDeclaration } from '@/rules/engine/live';
 import { manaStrings } from '@/rules/engine/manaBoost';
 import { withGrantedAbilities } from '@/rules/engine/statics';
@@ -328,6 +329,16 @@ function PassSetting({ rules, compact, stacked, resting, ending }: { /** Their o
           {(['once', 'always'] as const).map((when) => (
             <PassRow key={when} box on={end === when} label={tw(when === 'once' ? 'pass.endOnce' : 'pass.endAlways')} hint={tw(when === 'once' ? 'pass.endOnceHint' : 'pass.endAlwaysHint')} a11y={tw(when === 'once' ? 'pass.endOnceA11y' : 'pass.endAlwaysA11y')}
               onPress={() => rules.act({ kind: 'hold_end', seat: SEAT, when: end === when ? 'off' : when })} />
+          ))}
+          {/* What to do with a question nothing in the hand can answer (rules/engine/asks.ts). */}
+          <View style={styles.passRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.passRowText}>{tw('pass.asks')}</Text>
+            </View>
+          </View>
+          {([false, true] as const).map((skip) => (
+            <PassRow key={String(skip)} on={skipsAsks(snap, SEAT) === skip} label={tw(skip ? 'pass.asksSkip' : 'pass.asksAlways')} hint={tw(skip ? 'pass.asksSkipHint' : 'pass.asksAlwaysHint')} a11y={`${tw('pass.asks')}: ${tw(skip ? 'pass.asksSkip' : 'pass.asksAlways')}`}
+              onPress={() => { if (skipsAsks(snap, SEAT) !== skip) rules.act({ kind: 'ask_setting', seat: SEAT, skip }); }} />
           ))}
           </ScrollView>
         </View>
@@ -1844,7 +1855,7 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
               {Object.entries(forced).map(([id, why]) => <Text key={id} style={styles.hint}>{`⚔ ${whyWords(plainWords(why))}`}</Text>)}
             </View>
           ) : null}
-          <Text style={styles.hint}>{q.kind === 'choose_objects' && q.reveal ? tw('choice.reveal') : q.kind === 'choose_objects' && q.allOrNone ? tw('ask.allOrNone', { n: max }) : max === among.length && (total || max > 1) && min !== max ? (min > 0 ? tw('ask.atLeast', { n: min }) : tw('ask.any')) : min === max ? tw('ask.n', { n: max }) : min > 0 ? tw('ask.range', { min, max }) : tw('ask.upTo', { n: max })}</Text>
+          <Text style={styles.hint}>{q.kind === 'choose_objects' && !among.length && !Object.keys(left).length ? tw('ask.nothingFits') : q.kind === 'choose_objects' && q.reveal ? tw('choice.reveal') : q.kind === 'choose_objects' && q.allOrNone ? tw('ask.allOrNone', { n: max }) : max === among.length && (total || max > 1) && min !== max ? (min > 0 ? tw('ask.atLeast', { n: min }) : tw('ask.any')) : min === max ? tw('ask.n', { n: max }) : min > 0 ? tw('ask.range', { min, max }) : tw('ask.upTo', { n: max })}</Text>
           {total ? <Text style={styles.hint} testID="choice-total">{tw(power ? 'ask.totalPower' : 'choice.totalMv', { n: sum, limit: totalLimitWords(total.op, total.value) })}</Text> : null}
           {total && totalBad ? <Text style={[styles.hint, styles.danger]} testID="choice-total-why">{tw(capped || (total.op === '==' && sum > total.value) ? 'st2.totalOver' : 'st2.totalShort')}</Text> : null}
           <CardChoices engine={engine} ids={[...shown, ...Object.keys(left)]} state={state} picked={shown.filter((id) => inPile(id) > 0)}

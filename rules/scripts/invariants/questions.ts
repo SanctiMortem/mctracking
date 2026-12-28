@@ -1,4 +1,5 @@
 /** Question truth: what a player is offered can be chosen, what they are asked after is shown to them, and it can be taken back. */
+import { skipsAsks } from '../../engine/asks';
 import { apply } from '@/game/core';
 import type { TableEvent, TableState } from '@/game/types';
 import { rngOf } from '@/rules/ai/types';
@@ -53,7 +54,8 @@ export const questionTruth: Check = {
     if (q.kind === 'choose_objects') {
       if (new Set(q.among).size !== q.among.length) say('the same thing offered twice', head);
       if (q.among.length < q.min) say('fewer choices than must be chosen', `${head}: ${q.among.length} for ${q.min}`);
-      if (!q.among.length) say('nothing to choose from', head);
+      // (Of a hand it is asked all the same, or the others read off it that nothing there fits; unless the one asked chose to skip those: engine/asks.ts.)
+      if (!q.among.length && !(q.min === 0 && !skipsAsks(s.now, p.seat) && /\bhands?\b/.test(q.text))) say('nothing to choose from', head);
     }
     if (q.kind === 'choose_option' && !q.piles) { const two = q.options.find((o, i) => q.options.indexOf(o) !== i); if (two !== undefined) say('two choices that read the same', `${head}: "${two}" twice`); }
     if (q.kind === 'order_items') { const two = q.items.find((x, i) => q.items.findIndex((y) => y.label === x.label) !== i); if (two && new Set(q.items.map((x) => x.label)).size === 1) say('an order asked of things that read the same', `${head}: "${two.label}"`); }

@@ -12,6 +12,7 @@ import { logTextFor } from '@/game/logText';
 import { redact, viewFor, type Viewer } from '@/game/view';
 import type { CardDef, TableEvent, TableState } from '@/game/types';
 import { rngOf } from '@/rules/ai/types';
+import { skipsAsks } from '@/rules/engine/asks';
 import { charsFor } from '@/rules/engine/characteristics';
 import { rulesStep, snapshotOf, type RulesAction } from '@/rules/engine/live';
 import type { BehaviourOf } from '@/rules/engine/run';
@@ -97,13 +98,18 @@ function playedOut(p: Played, b: BehaviourOf): Played {
   }
   return { before: p.before, events, tables };
 }
-/** The questions the owner decided about (docs/ENGINE_SECRETS.md, "Known and left"): skipped with nothing to choose, until each player can set it. Any other question skipped is a new leak. */
-export const KNOWN_SKIPS = /^asked or not: (revealToEnter|revealTappedAnyway|do|thenAlso|castOneFree|openingExile|withHow|dig\w*)$/;
+/**
+ * What is left for the owner (docs/ENGINE_SECRETS.md): a card that may begin the game on the battlefield is asked about only when it is
+ * held. Every other question skipped is a leak, unless its player chose "Skip what I can't do" (rules/engine/asks.ts).
+ */
+export const KNOWN_SKIPS = /^asked or not: openingExile$/;
 function compare(one: Played, two: Played, v: Viewer, sort: string, say: Report, how: string, /** The cards in question, and what plays them: shown to `v` before this is over, they were no secret. */ of?: { ids: Set<string>; b: BehaviourOf; b2?: BehaviourOf }): boolean {
   const x = noIds(one, v, sent(one, v)), y = noIds(two, v, sent(two, v)), who = called(one.before, v), a = waitsFor(one), b = waitsFor(two);
   // (Asked with these cards, not asked with those: the wait tells something, whatever the words are.)
   if (x.log === y.log && x.events === y.events && x.view === y.view) return true;
   if (of && a.asked === b.asked && a.asked !== null && (shownTo(playedOut(one, of.b), v, of.ids) || shownTo(playedOut(two, of.b2 ?? of.b), v, of.ids))) return true;
+  const asker = a.asked ?? b.asked;
+  if ((a.asked !== b.asked || a.key !== b.key) && asker !== null && skipsAsks(snapshotOf(one.before), asker)) return true;
   if (a.asked !== b.asked && (x.view !== y.view || x.log !== y.log)) { say(`asked or not: ${a.asked !== null ? a.what.split(':')[0] : b.what.split(':')[0]}`, `${who} sees ${a.what} | ${how}: ${b.what}`); return false; }
   // (Both wait for the same player, one in the middle of what the other has already resolved without a question: the same thing.)
   const left = (p: Played) => (p.tables[p.tables.length - 1].rules as { stack?: { items?: unknown[] } } | undefined)?.stack?.items?.length ?? 0;

@@ -1432,7 +1432,12 @@
       "endAlways": "Always",
       "endAlwaysHint": "Every turn, until you turn it off",
       "endOnceA11y": "Hold before the turn ends: once",
-      "endAlwaysA11y": "Hold before the turn ends: always"
+      "endAlwaysA11y": "Hold before the turn ends: always",
+      "asks": "When nothing in my hand fits",
+      "asksAlways": "Always ask me",
+      "asksAlwaysHint": "One extra tap now and then, and nobody can tell what you hold",
+      "asksSkip": "Skip what I can't do",
+      "asksSkipHint": "Faster, but the others can tell from it that you hold nothing that fits"
     },
     "mayPlay": {
       "one_cast": "You may cast {{name}}",
@@ -2027,6 +2032,7 @@
       "table": "Table ⌄",
       "n": "Choose {{n}}",
       "range": "Choose {{min}} to {{max}}",
+      "nothingFits": "You have nothing that fits. The others don't see that",
       "atLeast": "Choose at least {{n}}",
       "any": "Choose any number",
       "upTo": "Choose up to {{n}}",

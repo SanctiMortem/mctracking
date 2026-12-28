@@ -170,7 +170,7 @@ it('the end of the turn and what is picked under it: both still there after anot
   expect(setting()).toBe('Pass all');
   fireEvent.press(screen.getByTestId('pass-setting'));
   const on = screen.getAllByRole('button').filter((b) => b.props.accessibilityState?.selected).map((b) => b.props.accessibilityLabel);
-  expect(on).toEqual(['Pass everything, even aimed at me', 'Hold before the turn ends: always']);
+  expect(on).toEqual(['Pass everything, even aimed at me', 'Hold before the turn ends: always', 'When nothing in my hand fits: Always ask me']);
   expect(a.snap.holdEnd).toEqual({ '1': 'always' });
 });
 

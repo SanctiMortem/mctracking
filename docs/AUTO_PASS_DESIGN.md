@@ -381,6 +381,7 @@ whichever is picked; the end of the turn is apart from all of them.
 | 4 | Hold when I could answer | `holdCould` | §9.2 |
 | 5 | Hold every priority | `holdAll` | every priority |
 | – | Hold before the turn ends: once / always | `holdEnd` (`endStop`) | every player's end step, below |
+| – | When nothing in my hand fits: always ask me / skip what I can't do | `skipAsks` | nothing: which questions are asked (`docs/ENGINE_SECRETS.md`) |
 
 *Stop when I could respond* (`respond`) isn't on his list: it stays where it was, against the computer only (its default
 there), as a last row. The computer's own level (`computer`) is never shown.

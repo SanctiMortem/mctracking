@@ -3125,3 +3125,14 @@ Read one by one (27 December): where "the table came out different" it is the wo
   - turn 14, beginning_of_combat, line 130 (answer, seat 1): something out of sight came out different: rules.private.1.question.items.0.iid, rules.private.1.question.items.1.iid, rules.private.1.question.items.2.iid, rules.private.1.question.items.3.iid, rules.private.1.question.items.4.iid, rules.private.1.question.items.5.iid; back on course at line 130
 - two-5036 (Henzie "Toolbox" Torre v Ingris Stingerquill): 1 difference; the recorded actions still stand
   - turn 13, beginning_of_combat, line 92 (answer, seat 1): something out of sight came out different: rules.private.1.question.items.0.iid, rules.private.1.question.items.1.iid; back on course at line 92
+
+## 2026-12-27: With nothing in the hand that fits (or on top of the library), the question is asked all the same, so that nobody can tell: 'Always ask me' is how every game begins (rules/engine/asks.ts). The computer answers none, and the game goes on as before
+
+- four-6022 (Kaalia of the Vast v Fynn v Skullbriar v Captain Kirk): 1 difference; the computer plays on from line 106
+  - turn 12, main1, line 105 (pass, seat 1): the table came out different; back on course at line 109
+- four-6023 (Galadriel v Tannuk v Captain Howler v Kolodin): 1 difference; the computer plays on from line 156
+  - turn 19, main1, line 155 (play_land, seat 2): the table came out different; back on course at line 167
+- two-5036 (Henzie "Toolbox" Torre v Ingris Stingerquill): 1 difference; the computer plays on from line 11
+  - turn 1, main1, line 10 (play_land, seat 1): the table came out different; back on course at line 12
+- two-5050 (Yarus v Tyvar the Bellicose): 1 difference; the computer plays on from line 16
+  - turn 2, main1, line 15 (play_land, seat 1): the table came out different; back on course at line 17

@@ -160,7 +160,7 @@ it('what is on is what it shows: the choice, a Hold next on top of it, and the e
   const again = () => v.rerender(<Bars g={g} c={controls(g, act)} />);
   const open = () => { if (!screen.queryByTestId('pass-pop')) fireEvent.press(screen.getByTestId('pass-setting')); };
   const tap = (l: string) => { open(); fireEvent.press(screen.getByLabelText(l)); again(); };
-  const on = () => { open(); return screen.getAllByRole('button').filter((b) => b.props.accessibilityState?.selected).map((b) => b.props.accessibilityLabel); };
+  const on = () => { open(); return screen.getAllByRole('button').filter((b) => b.props.accessibilityState?.selected).map((b) => b.props.accessibilityLabel).filter((l) => !/^When nothing in my hand fits/.test(l)); };
   const ALL = 'Pass everything, even aimed at me', NEXT = 'Hold next priority (once)', ONCE = 'Hold before the turn ends: once', ALWAYS = 'Hold before the turn ends: always';
   expect(on()).toEqual([ALL]);
   expect(screen.getByText(/You give up your responses/)).toBeTruthy();
@@ -189,4 +189,19 @@ it("another player's hold before the turn ends is a raised hand like any other",
   render(<Bars g={g} c={controls(g)} />);
   expect(screen.getByText(/Hand raised: /)).toBeTruthy();
   expect(screen.queryByText(/before each turn ends/)).toBeNull();
+});
+
+it('"When nothing in my hand fits": always ask is marked at first; the other choice is sent, and marked once it is on', () => {
+  const g = table(), act = jest.fn();
+  const v = render(<Bars g={g} c={controls(g, act)} />);
+  fireEvent.press(screen.getByTestId('pass-setting'));
+  const row = (name: string) => screen.getByLabelText(`When nothing in my hand fits: ${name}`);
+  expect(row('Always ask me').props.accessibilityState?.selected).toBe(true);
+  fireEvent.press(row('Always ask me'));
+  expect(act).not.toHaveBeenCalled();
+  fireEvent.press(row("Skip what I can't do"));
+  expect(act).toHaveBeenCalledWith({ kind: 'ask_setting', seat: 0, skip: true });
+  g.act({ kind: 'ask_setting', seat: 0, skip: true });
+  v.rerender(<Bars g={g} c={controls(g, act)} />);
+  expect(row("Skip what I can't do").props.accessibilityState?.selected).toBe(true);
 });
