@@ -39,14 +39,16 @@ import { JudgeTable, type Spec } from '../rules/judgeSimTable';
 
 const ME = 0;
 const NAMES = Array.from({ length: 14 }, (_, k) => `Beast ${k}`);
-const CARDS = Object.fromEntries(NAMES.map((n): [string, Spec] => [n, ['Creature — Beast', '{1}{G}', ['2', '2'], '']]));
+/** The third player's: more kinds than their part of the lane holds. */
+const CROWD = Array.from({ length: 70 }, (_, k) => `Crowd ${k}`);
+const CARDS = Object.fromEntries([...NAMES, ...CROWD].map((n): [string, Spec] => [n, ['Creature — Beast', '{1}{G}', ['2', '2'], '']]));
 const none = async () => [];
 const DECK = { name: 'D', commanders: [] };
 const undo = () => {};
 const dispatch = () => true;
 
-function phone(names = NAMES) {
-  const t = new JudgeTable(CARDS, [0, 1, 2].map(() => ({ battlefield: [...names, 'Forest', 'Forest', 'Forest', 'Island', 'Island'], hand: ['Forest', 'Island'] })));
+function phone(names = NAMES, crowd = false) {
+  const t = new JudgeTable(CARDS, [0, 1, 2].map((seat) => ({ battlefield: [...names, ...(crowd && seat === 2 ? CROWD : []), 'Forest', 'Forest', 'Forest', 'Island', 'Island'], hand: ['Forest', 'Island'] })));
   const gate = new AliasedTable(t.engine, rngOf(9));
   for (const s of [1, 2]) gate.welcome(s);
   let view = JSON.parse(JSON.stringify((gate.welcome(ME) as Extract<ServerMessage, { t: 'welcome' }>).view)) as TableState;
@@ -141,7 +143,7 @@ it('your turn: a place per opponent; lift two, send them at one; one comes home;
 });
 
 it('sent: a drag is answered with what comes next and moves nothing; their blockers stand beyond your attackers', async () => {
-  const p = phone(NAMES.slice(0, 5));
+  const p = phone(NAMES.slice(0, 5), true);
   await p.settle();
   const snap = () => p.t.t.rules as unknown as RulesSnapshot;
   const field = (seat: number) => p.t.t.players[seat].zones.battlefield.filter((id) => /Beast/.test(p.t.t.defs[p.t.t.cards[id].defId].name));
@@ -193,6 +195,18 @@ it('sent: a drag is answered with what comes next and moves nothing; their block
   expect(screen.queryByTestId(`lane-dies-${mineA}-1`)).toBeNull();
   expect(drag(own()[3])).toBe(true);
   expect(screen.getByTestId('lane-note')).toHaveTextContent(/Blocks are declared\.\s*Next: combat damage\./);
+  // The one nobody attacks has more creatures than their part holds: a tap on the number shows the whole table with that
+  // board the large one, every creature on it (the small boards have no room for pictures now). The link puts it back.
+  const theirs = (seat: number) => p.shown.players[seat].zones.battlefield.filter((id) => mockTaps[id]).length;
+  expect(screen.getByTestId('their-name')).not.toHaveTextContent(p.shown.players[2].name);
+  const large = theirs(2);
+  fireEvent.press(screen.getAllByLabelText(/more\. Show the whole table/).slice(-1)[0]);
+  expect(screen.getByTestId('their-name')).toHaveTextContent(p.shown.players[2].name);
+  expect(large).toBe(0);
+  expect(theirs(2)).toBeGreaterThanOrEqual(14);
+  expect(screen.queryByLabelText(/more\. Show the whole table/)).toBeNull();
+  fireEvent.press(screen.getByLabelText('Whole table: see the boards as usual'));
+  expect(screen.getAllByLabelText(/more\. Show the whole table/).length).toBeGreaterThan(0);
   // The combat's rows wait until they are asked for, on a tablet too; and the turn's pill leaves the step to the track.
   expect(screen.queryByTestId('combat-panel')).toBeNull();
   expect(screen.getByText(/^Your turn \d+$/)).toBeTruthy();

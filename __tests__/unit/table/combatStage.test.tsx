@@ -160,9 +160,10 @@ it('ten pictures in a part with room for six: "+N" counts the creatures behind i
   expect(screen.queryByTestId(`lane-card-${pictures[9]}`)).toBeNull();
   // The number is where the eye is: a tap on it is a tap on "Whole table".
   fireEvent.press(screen.getByTestId('lane-more-2'));
-  expect(onWhole).toHaveBeenCalledTimes(1);
+  expect(onWhole.mock.calls).toEqual([[2]]);
   // Only the number itself takes the tap, and a card let go on it still goes to that player.
-  expect(screen.getByTestId('lane-more-2').props.hitSlop).toBeUndefined();
+  const button = () => screen.queryByLabelText(/more\. Show the whole table/);
+  expect(button()!.props.hitSlop).toBeUndefined();
   const more = stageLayout({ ...m.input, width: 320, height: 608, line: 294 }).more[0];
   expect(hits.current!.hit(more.x, more.y)).toMatchObject({ target: 'p2', inside: true });
   rerender(at(true));
@@ -172,6 +173,7 @@ it('ten pictures in a part with room for six: "+N" counts the creatures behind i
   rerender(<CombatStage state={t} model={{ ...m, picking: 'attack' }} width={320} height={608} line={294} homeOf={() => null} onCard={() => {}} onWhole={onWhole} onTarget={calls.target} />);
   const through = (n: ReturnType<typeof screen.getByTestId> | null): boolean => !!n && (n.props.pointerEvents === 'none' || through(n.parent));
   expect(through(screen.getByTestId('lane-more-2'))).toBe(true);
+  expect(button()).toBeNull();
   fireEvent.press(screen.getByTestId('lane-more-2'));
   expect(onWhole).not.toHaveBeenCalled();
 });
