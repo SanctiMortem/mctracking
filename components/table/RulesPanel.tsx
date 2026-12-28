@@ -38,6 +38,7 @@ import { CostPips, manaName, Pip, PoolPips, SourcePips } from './ManaPips';
 import { likeHand } from './handOrder';
 import { manaAmountWords } from './manaAmount';
 import { ManaText } from './ManaText';
+import { offeredOf, oneMoreOf } from './pilePick';
 import { draftAmounts, draftKeyOf, drafts, setDraftAmounts } from './questionDraft';
 import { passAction, type PassTurn } from './usePassTurn';
 import { poolStays, tiedLabel, tiedOf } from './tiedMana';
@@ -1284,7 +1285,8 @@ export function CountPrompt({ rules }: { rules: RulesControls }) {
   const styles = useThemedStyles(createStyles);
   const ask = rules.countAsk;
   const [n, setN] = useState(1);
-  useEffect(() => setN(ask?.max ?? 1), [ask]);
+  // (What is given up starts at one, never at the whole pile: "All" is one tap away.)
+  useEffect(() => setN(ask && !ask.gives && ask.what !== 'sacrifice' ? ask.max : 1), [ask]);
   if (!ask) return null;
   return (
     <Panel visible title={ask.what === 'sacrifice' ? tw('stackSheet.sacrificeAsk') : tw('stackSheet.activateAsk', { what: ask.label ?? '' })} subtitle={tw('whyNot.identical', { n: ask.max })} onClose={() => rules.askCount(null)}>
@@ -1431,13 +1433,15 @@ export function tableChoices(snap: RulesControls['snap']): Set<string> | null {
   const q = snap.pending?.seat === SEAT ? (snap.private[String(SEAT)]?.question as Question | undefined) : undefined;
   return q?.kind === 'choose_objects' ? new Set(q.among) : null;
 }
-/** A tap on a card on the table while a question asks to pick among them: it goes into the question's picks. */
-export function pickOnTable(snap: RulesControls['snap'], iid: string): boolean {
+/** A tap on a card on the table while a question asks to pick among them: it goes into the question's picks (of a pile, one more each time). */
+export function pickOnTable(snap: RulesControls['snap'], iid: string, state?: TableState): boolean {
   const q = snap.pending?.seat === SEAT ? (snap.private[String(SEAT)]?.question as Question | undefined) : undefined;
   const key = draftKeyOf(snap);
-  if (!key || q?.kind !== 'choose_objects' || !q.among.includes(iid)) return false;
+  if (!key || q?.kind !== 'choose_objects') return false;
+  const pile = offeredOf(state, q.among, iid);
+  if (!pile.length) return false;
   const d = drafts.get(key) ?? { picked: q.preset?.filter((x) => q.among.includes(x)) ?? [], away: [], num: '0' };
-  const picked = d.picked.includes(iid) ? d.picked : q.max === 1 ? [iid] : d.picked.length < q.max ? [...d.picked, iid] : d.picked;
+  const picked = q.distinct && pile.some((x) => d.picked.includes(x)) ? d.picked : oneMoreOf(pile, d.picked, q.max ?? Infinity);
   drafts.set(key, { ...d, picked });
   if (drafts.size > 8) drafts.delete(drafts.keys().next().value as string);
   return true;
@@ -1790,13 +1794,24 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
       const among = q.kind === 'search' ? [...q.among, ...q.unsure] : likeHand(state, SEAT, q.among);
       const max = q.max;
       const min = q.kind === 'search' ? q.min ?? 0 : q.min;
-      // Identical tokens (one pile on the board) stay one pile here: a tap asks how many of them.
-      const piles = q.kind === 'choose_objects' && max > 1 ? twinsAmong(state, among) : null;
+      // Identical tokens (one pile on the board) stay one pile here: a tap picks one of them, the next tap one more.
+      const piles = q.kind === 'choose_objects' ? twinsAmong(state, among) : null;
       const pileOf = (id: string) => piles?.get(id) ?? [id];
       const shown = piles ? [...piles.keys()] : among;
       const inPile = (id: string) => pileOf(id).filter((x) => picked.includes(x)).length;
       const setPile = (id: string, n: number) => setPicked((p) => { const g = pileOf(id); const rest = p.filter((x) => !g.includes(x)); return [...rest, ...g.slice(0, Math.max(0, Math.min(n, g.length, max - rest.length)))]; });
-      const pile = pileOpen && piles?.has(pileOpen) ? pileOpen : null;
+      const pile = max > 1 && pileOpen && piles?.has(pileOpen) ? pileOpen : null;
+      const nextIn = (id: string) => pileOf(id).find((x) => !picked.includes(x)) ?? id;
+      const tapPile = (id: string) => {
+        if (max === 1) { setPicked(inPile(id) ? [] : [pileOf(id)[0]]); return; }
+        setPileOpen(id);
+        const next = nextIn(id);
+        if (!over(next) && !twin(next)) setPicked((p) => oneMoreOf(pileOf(id), p, max));
+      };
+      // "1 of your 2 Saproling tokens": what is being picked out of piles, said again beside Confirm.
+      const said = shown.filter((id) => inPile(id) > 0);
+      const giving = q.kind === 'choose_objects' && q.gives === 'sacrifice';
+      const partWords = (id: string) => (pileOf(id).length > 1 ? tw(state.cards[id]?.controller === SEAT ? 'ask.pilePartYours' : 'ask.pilePart', { n: inPile(id), total: pileOf(id).length, name: label(id) }) : label(id));
       // "Any number with total mana value 6 or less" / collect evidence: the running total, and what would break it.
       const total = q.total;
       const sum = total ? picked.reduce((n, id) => n + (total.of[id] ?? 0), 0) : 0;
@@ -1822,20 +1837,21 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
           {total ? <Text style={styles.hint} testID="choice-total">{tw(power ? 'ask.totalPower' : 'choice.totalMv', { n: sum, limit: totalLimitWords(total.op, total.value) })}</Text> : null}
           {total && totalBad ? <Text style={[styles.hint, styles.danger]} testID="choice-total-why">{tw(capped || (total.op === '==' && sum > total.value) ? 'st2.totalOver' : 'st2.totalShort')}</Text> : null}
           <CardChoices engine={engine} ids={[...shown, ...Object.keys(left)]} state={state} picked={shown.filter((id) => inPile(id) > 0)}
-            onToggle={(id) => (left[id] ? undefined : pileOf(id).length > 1 ? setPileOpen((o) => (o === id ? null : id)) : toggle(id, max))}
+            onToggle={(id) => (left[id] ? undefined : pileOf(id).length > 1 ? tapPile(id) : toggle(id, max))}
             label={(id) => (pileOf(id).length > 1 ? `${label(id)} ×${pileOf(id).length}` : label(id))}
-            {...(capped || q.distinct || Object.keys(left).length ? { disabledOf: (id: string) => !!left[id] || over(id) || twin(id) } : {})}
-            hintOf={(id) => (q.kind === 'choose_objects' && q.inOrder && picked.includes(id) ? tw('sa.nth', { n: picked.indexOf(id) + 1 }) : left[id] ? whyWords(plainWords(left[id])) : forced[id] ? tw(picked.includes(id) ? 'duty.required' : 'duty.requiredOff') : pileOf(id).length > 1 ? tw('ask.pileOf', { n: inPile(id), total: pileOf(id).length }) : twin(id) ? tw(q.distinct!.by === 'name' ? 'ask.sameName' : q.distinct!.by === 'mana_value' ? 'ask.sameManaValue' : 'ask.samePlayer') : total && total.of[id] !== undefined ? `${tw(power ? 'ask.power' : 'choice.mv', { n: total.of[id] ?? '?' })}${over(id) ? ` · ${tw('choice.over')}` : ''}${q.kind === 'search' && q.unsure.includes(id) ? ` · ${tw('choice.unsure')}` : ''}` : q.kind === 'search' && q.unsure.includes(id) ? tw('choice.unsure') : undefined)} />
+            {...(capped || q.distinct || Object.keys(left).length ? { disabledOf: (id: string) => !!left[id] || (!inPile(id) && (over(id) || twin(id))) } : {})}
+            hintOf={(id) => (q.kind === 'choose_objects' && q.inOrder && picked.includes(id) ? tw('sa.nth', { n: picked.indexOf(id) + 1 }) : left[id] ? whyWords(plainWords(left[id])) : forced[id] ? tw(picked.includes(id) ? 'duty.required' : 'duty.requiredOff') : pileOf(id).length > 1 ? tw(max > 1 ? 'ask.pileOf' : 'ask.pileChosen', { n: inPile(id), total: pileOf(id).length }) : twin(id) ? tw(q.distinct!.by === 'name' ? 'ask.sameName' : q.distinct!.by === 'mana_value' ? 'ask.sameManaValue' : 'ask.samePlayer') : total && total.of[id] !== undefined ? `${tw(power ? 'ask.power' : 'choice.mv', { n: total.of[id] ?? '?' })}${over(id) ? ` · ${tw('choice.over')}` : ''}${q.kind === 'search' && q.unsure.includes(id) ? ` · ${tw('choice.unsure')}` : ''}` : q.kind === 'search' && q.unsure.includes(id) ? tw('choice.unsure') : undefined)} />
           <NoCast q={q} state={state} />
           {pile ? (
             // The same "how many" stepper as Sacrifice some… / Activate ×N.
             <View style={styles.stepper} testID="pile-stepper">
               <Row label="−" disabled={inPile(pile) <= 0} onPress={() => setPile(pile, inPile(pile) - 1)} />
               <Text style={styles.stepperValue} accessibilityLabel={tw('pay.of', { n: inPile(pile), total: pileOf(pile).length })}>{inPile(pile)}</Text>
-              <Row label="+" disabled={inPile(pile) >= pileOf(pile).length || picked.length >= max} onPress={() => setPile(pile, inPile(pile) + 1)} />
+              <Row label="+" disabled={inPile(pile) >= pileOf(pile).length || picked.length >= max || over(nextIn(pile)) || twin(nextIn(pile))} onPress={() => setPile(pile, inPile(pile) + 1)} />
               <Row label={tw('stackSheet.all')} disabled={inPile(pile) >= pileOf(pile).length || picked.length >= max} onPress={() => setPile(pile, pileOf(pile).length)} />
             </View>
           ) : null}
+          {said.some((id) => pileOf(id).length > 1) ? <Text style={styles.hint} testID="pile-said">{giving ? tw('ask.youSacrifice', { what: said.map(partWords).join(', ') }) : said.map(partWords).join(', ')}</Text> : null}
           {/* Gold only once something is picked: choosing nothing is allowed, never the obvious tap (UX-05). */}
           <PanelFooter>
             <Row primary={picked.length > 0} label={picked.length ? (q.kind === 'choose_objects' && q.reveal ? tw('ask.reveal', { name: label(picked[0]) }) : askKind(q.text) === 'attack' ? tw('ask.attackWith', { n: picked.length }) : askKind(q.text) === 'block' ? tw('ask.blockWith', { n: picked.length }) : tw('ask.confirmN', { n: picked.length }))

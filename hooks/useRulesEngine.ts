@@ -261,6 +261,8 @@ export interface CountAsk {
   iid: string;
   max: number;
   what: 'sacrifice' | 'activate';
+  /** Each one activated is given up for it (Treasures). */
+  gives?: true;
   /** For 'activate': the ability (index in the card's record) and its words. */
   index?: number;
   label?: string;
@@ -438,6 +440,8 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     }
     if (r.error) {
       g.soloLog?.refused(g.state, 'you', action, r.error, Date.now() - from);
+      // Not what the open question asks for (two of a pile, when one is to be sacrificed): it isn't moved by hand either.
+      if (r.asked) { setError(r.error); return false; }
       // An instant or sorcery dragged onto the battlefield is cast; when it can't be cast now, it doesn't land there.
       const e = events[0];
       const tl = e?.type === 'move' && e.to === 'battlefield' && e.iids.length === 1 ? (g.state.defs[g.state.cards[e.iids[0]]?.defId]?.typeLine ?? '') : '';
@@ -1071,7 +1075,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
         // (They came in this order: when neither the oldest nor the newest can, none can.)
         const act1: TimedAction = { kind: 'activate', index, face: card.faceIndex };
         const d = ready > 0 ? why(act1, able[0]) && why(act1, able[ready - 1]) : undefined;
-        if (ready > 0) out.push({ label: `Activate ×N`, hint: text.length > 60 ? `${text.slice(0, 57)}…` : text, disabled: d, onPress: () => setCountAsk({ iid, max: ready, what: 'activate', index, label: text }) });
+        if (ready > 0) out.push({ label: `Activate ×N`, hint: text.length > 60 ? `${text.slice(0, 57)}…` : text, disabled: d, onPress: () => setCountAsk({ iid, max: ready, what: 'activate', index, label: text, ...(a.costs.some((c) => c.kind === 'sacrifice') ? { gives: true as const } : {}) }) });
       });
     }
     // The escape hatch: any of its abilities (or free text) onto the stack, for what the engine missed.

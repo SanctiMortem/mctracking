@@ -1,34 +1,28 @@
 /**
- * SCR-006 — Stats Dashboard.
+ * SCR-006: the Stats page, as the pod's leaderboard (the owner's pick of 2026-12-27: "the podium", decks first).
  *
- * Composes the redesigned stats experience:
- *   - Hero: "Stats" + italic-serif tagline
- *   - Scope chip strip (eye-icon on the active "All my matches" pill)
- *   - Highlights carousel (compass-dial medallions — shipped separately)
- *   - "THE HALL — Top Decks" 3-up podium + ranks 4-5 rows
- *   - "View Matchup" callout
- *   - "THE STANDINGS — Player Ranking"
- *   - "MOST HONOURED — Top Commanders"
+ *   - Title and the scope chips (all my matches, or a pod)
+ *   - The pod's numbers in one band
+ *   - A switch: Decks · Players · Commanders
+ *   - The podium of the best three, then the chase from 4th down, with "All"
+ *   - "Did you know" facts between the sections (components/stats/didYouKnow.ts): never turning by themselves
+ *   - The race (win rates as bars); players' wins vs expected, above and below a line
+ *   - Leaderboards and Matchup
  *
- * Empty state when no completed matches exist yet.
- *
- * HIST-011 (EPIC-04)
+ * Nothing here asks the server for more than the page did before: every part is drawn from the same four answers.
+ * No colour identity is shown. Empty: plain sentences.
  */
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
-import { CommanderRankRow } from '@/components/stats/CommanderRankRow';
-import { DeckRankRow } from '@/components/stats/DeckRankRow';
-import { MatchupCallout } from '@/components/stats/MatchupCallout';
-import { PlayerRankRow } from '@/components/stats/PlayerRankRow';
-import { PodHighlightsCarousel } from '@/components/stats/PodHighlightsCarousel';
-import { SectionHeader } from '@/components/stats/SectionHeader';
+import { SectionHead } from '@/components/home/SectionHead';
+import { factsOf } from '@/components/stats/didYouKnow';
+import { BoldTiles, ChaseRow, FactCard, FactStrip, Headline, LensSwitch, Medallions, Podium, RaceChart, VsExpectedChart, type PodiumEntry } from '@/components/stats/LeaderboardParts';
 import { StatsScopePicker } from '@/components/stats/StatsScopePicker';
-import { TopDecksPodium, type PodiumDeckEntry } from '@/components/stats/TopDecksPodium';
 import { useGlobalStats } from '@/hooks/useGlobalStats';
 import { useGroups } from '@/hooks/useGroups';
 import { useStatsHighlights } from '@/hooks/useStatsHighlights';
@@ -49,11 +43,18 @@ function EmptyState() {
   const { t } = useTranslation();
   return (
     <View style={styles.empty}>
-      <Text style={styles.emptyIcon}>📊</Text>
       <Text style={styles.emptyTitle}>{t('stats.noStatsYet')}</Text>
-      <Text style={styles.emptySubtitle}>{t('stats.completeFirst')}</Text>
+      <Text style={styles.emptySubtitle}>{t('stats.board.emptyHint')}</Text>
     </View>
   );
+}
+
+type Lens = 'decks' | 'players' | 'commanders';
+
+/** "61 h 20 m", "48 m". */
+function playTime(seconds: number): string {
+  const m = Math.round(seconds / 60), h = Math.floor(m / 60);
+  return h ? `${h} h ${m % 60} m` : `${m} m`;
 }
 
 // ─── Screen ───────────────────────────────────────────────────────────────────
@@ -67,9 +68,10 @@ export default function StatsScreen() {
   const { contentMaxWidth, contentPadding } = useResponsive();
   const [scopeGroupId, setScopeGroupId] = useState<string | null>(null);
   const [scopeAutoSet, setScopeAutoSet] = useState(false);
+  const [lens, setLens] = useState<Lens>('decks');
   const { groups } = useGroups();
   const { data, loading, error, refresh } = useGlobalStats(scopeGroupId);
-  const { data: podHighlightsData, loading: podHighlightsLoading } = useStatsHighlights(scopeGroupId);
+  const { data: podHighlightsData } = useStatsHighlights(scopeGroupId);
 
   // LABS — stats v2. v2 decides who is ranked and in what order; the rows
   // themselves are still the current ones. `full` is the current payload
@@ -95,11 +97,6 @@ export default function StatsScreen() {
     { id: null, label: t('stats.scopePersonal') },
     ...groups.map((g) => ({ id: g.group.id, label: g.group.name })),
   ];
-
-  // One subtitle for every scope — the line is doing brand work, not
-  // narrating the data. Scope picker carries the "what am I looking at"
-  // job on its own.
-  const subtitle = t('stats.subtitle');
 
   // Map player → top commander name for the "often [Commander]" subline
   // on the ranking rows. Built off top_player_decks already returned by
@@ -131,11 +128,7 @@ export default function StatsScreen() {
           : undefined,
       ]}
     >
-      <Text style={styles.title}>{t('stats.title')}</Text>
-      <View style={styles.subtitleRow}>
-        <View style={styles.subtitleDash} />
-        <Text style={styles.subtitle}>{subtitle}</Text>
-      </View>
+      <Text style={styles.title} accessibilityRole="header">{t('stats.title')}</Text>
     </View>
   );
 
@@ -178,21 +171,29 @@ export default function StatsScreen() {
   }
 
   const v2Lists = v2.data && full.data && Array.isArray(full.data.top_decks) && Array.isArray(full.data.top_commanders);
-  const topDecks = v2Lists
-    ? orderByRanking(full.data!.top_decks, (e) => e.deck.id, v2.data!.decks).slice(0, 5)
-    : data.top_decks;
-  const topCommanders = v2Lists
-    ? orderByRanking(full.data!.top_commanders, (e) => e.commander.id, v2.data!.commanders).slice(0, 5)
-    : data.top_commanders;
-  const playerRows = mergePlayerRankings(data.player_rankings, v2.data?.players).slice(0, 6);
-  const firstUnranked = playerRows.findIndex((row) => row.unranked);
+  // Every deck and commander the page has (for the race and the facts), and the ranked ones in order.
+  const everyDeck = (full.data && Array.isArray(full.data.top_decks) ? full.data.top_decks : data.top_decks);
+  const everyCommander = (full.data && Array.isArray(full.data.top_commanders) ? full.data.top_commanders : data.top_commanders);
+  const decks = v2Lists ? orderByRanking(full.data!.top_decks, (e) => e.deck.id, v2.data!.decks) : data.top_decks;
+  const commanders = v2Lists ? orderByRanking(full.data!.top_commanders, (e) => e.commander.id, v2.data!.commanders) : data.top_commanders;
+  const players = mergePlayerRankings(data.player_rankings, v2.data?.players);
+  const rankedPlayers = players.filter((p) => !p.unranked);
 
-  const podiumEntries: PodiumDeckEntry[] = topDecks.slice(0, 3).map((e) => ({
-    deck: e.deck,
-    commanders: e.commanders,
-    total_matches: e.total_matches,
-    win_rate_pct: e.win_rate_pct,
-  }));
+  const won = (wins: number, matches: number) => t('stats.board.record', { wins, matches });
+  const artOf = (list: { artCrop: string | null }[]) => list.find((c) => c.artCrop)?.artCrop ?? null;
+  const podium: PodiumEntry[] = lens === 'decks'
+    ? decks.slice(0, 3).map((e) => ({ id: e.deck.id, name: e.deck.name, sub: e.commanders[0]?.name ?? null, art: artOf(e.commanders), pct: e.win_rate_pct, record: won(e.wins, e.total_matches) }))
+    : lens === 'commanders'
+      ? commanders.slice(0, 3).map((e) => ({ id: e.commander.id, name: e.commander.name, art: e.commander.artCrop ?? null, pct: e.win_rate_pct, record: won(e.wins, e.total_matches) }))
+      : rankedPlayers.slice(0, 3).map(({ ranking: r }) => ({ id: r.player.id, name: r.player.name, sub: playerTopCommanderName.get(r.player.id) ?? null, art: artOf(data.top_player_decks?.find((e) => e.playerId === r.player.id)?.commanders ?? []), pct: r.win_rate_pct, record: won(r.wins, r.total_matches) }));
+  const open = (id: string) => router.push(lens === 'decks' ? `/decks/${id}` : lens === 'commanders' ? `/commanders/${id}` : `/players/${id}`);
+  const total = lens === 'decks' ? everyDeck.length : lens === 'commanders' ? everyCommander.length : players.length;
+  const toAll = lens === 'decks' ? navigateToAllDecks : lens === 'commanders' ? navigateToAllCommanders : navigateToAllPlayers;
+
+  const facts = factsOf(podHighlightsData, everyDeck, everyCommander, data, v2.data, t);
+  const race = decks.filter((e) => typeof e.win_rate_pct === 'number').slice(0, 8).map((e) => ({ key: e.deck.id, label: e.deck.name, pct: e.win_rate_pct as number }));
+  const vsRows = rankedPlayers.filter((p) => typeof p.winsVsExpected === 'number').map((p) => ({ key: p.ranking.player.id, name: p.ranking.player.name, n: p.winsVsExpected as number }));
+  const seconds = podHighlightsData?.total_play_time_seconds ?? 0;
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -206,111 +207,61 @@ export default function StatsScreen() {
         ]}
         showsVerticalScrollIndicator={false}
       >
-        {/* Scope chip strip scrolls with the content — keeps the page light
-            and avoids a sticky bar fighting with the carousel underneath. */}
         {scopePicker}
 
-        {/* Highlights carousel — locked design, shipped previously. */}
-        <PodHighlightsCarousel data={podHighlightsData} loading={podHighlightsLoading} />
+        <Headline items={[
+          { value: `${data.total_matches}`, label: t('stats.board.matches', { count: data.total_matches }) },
+          ...(seconds > 0 ? [{ value: playTime(seconds), label: t('stats.board.played') }] : []),
+          { value: `${players.length}`, label: t('stats.board.players', { count: players.length }) },
+          { value: `${everyDeck.length}`, label: t('stats.board.decks', { count: everyDeck.length }) },
+        ]} />
 
-        {/* THE HALL — Top Decks */}
-        {topDecks.length > 0 && (
-          <View style={styles.section}>
-            <SectionHeader
-              eyebrow={t('stats.sectionHallEyebrow')}
-              title={t('stats.topDecks')}
-              onAllPress={navigateToAllDecks}
-            />
-            <TopDecksPodium decks={podiumEntries} onPressDeck={(deck) => router.push(`/decks/${deck.id}`)} />
-            {topDecks.slice(3).map((entry, idx) => (
-              <DeckRankRow
-                key={entry.deck.id}
-                rank={idx + 4}
-                deck={entry.deck}
-                commanders={entry.commanders}
-                matches={entry.total_matches}
-                win_rate_pct={entry.win_rate_pct}
-                ownerName={entry.commanders[0]?.name ?? null}
-                onPress={() => router.push(`/decks/${entry.deck.id}`)}
-              />
+        <LensSwitch<Lens>
+          value={lens}
+          onChange={setLens}
+          options={[{ key: 'decks', label: t('stats.board.lensDecks') }, { key: 'players', label: t('stats.board.lensPlayers') }, { key: 'commanders', label: t('stats.board.lensCommanders') }]}
+        />
+
+        {podium.length > 0 ? <Podium entries={podium} onPress={open} /> : <Text style={styles.emptySubtitle}>{t('stats.board.noneRanked')}</Text>}
+
+        {facts[0] ? <FactCard fact={facts[0]} label={t('stats.board.didYouKnow')} /> : null}
+
+        {/* The chase: from 4th place down. */}
+        {(lens === 'decks' ? decks.length : lens === 'commanders' ? commanders.length : rankedPlayers.length) > 3 ? (
+          <View>
+            <SectionHead title={t('stats.board.chase')} link={t('stats.board.all', { count: total })} onLink={toAll} />
+            {lens === 'decks' ? decks.slice(3, 5).map((e, i) => (
+              <ChaseRow key={e.deck.id} rank={i + 4} name={e.deck.name} sub={e.commanders[0]?.name ?? null} art={artOf(e.commanders)} pct={e.win_rate_pct} record={won(e.wins, e.total_matches)} onPress={() => router.push(`/decks/${e.deck.id}`)} />
+            )) : lens === 'commanders' ? commanders.slice(3, 5).map((e, i) => (
+              <ChaseRow key={e.commander.id} rank={i + 4} name={e.commander.name} art={e.commander.artCrop ?? null} pct={e.win_rate_pct} record={won(e.wins, e.total_matches)} onPress={() => router.push(`/commanders/${e.commander.id}`)} />
+            )) : rankedPlayers.slice(3, 6).map(({ ranking: r }) => (
+              <ChaseRow key={r.player.id} rank={r.rank || null} avatar name={r.player.name} sub={playerTopCommanderName.get(r.player.id) ?? null} pct={r.win_rate_pct} record={won(r.wins, r.total_matches)} onPress={() => router.push(`/players/${r.player.id}`)} />
             ))}
           </View>
-        )}
+        ) : podium.length > 0 ? <SectionHead title={t('stats.board.chase')} link={t('stats.board.all', { count: total })} onLink={toAll} /> : null}
 
-        {/* View Matchup — pivot from deck stats to head-to-head. */}
-        <MatchupCallout
-          title={t('stats.viewMatchup')}
-          subtitle={t('stats.headToHead')}
-          onPress={() => router.push('/stats/matchup')}
-        />
-
-        {/* Leaderboards — one ranking at a time from a dropdown (fastest win, most kills, …). */}
-        <MatchupCallout
-          icon="award"
-          title={t('stats.leaderboards')}
-          subtitle={t('stats.leaderboardsHint')}
-          onPress={() => router.push({ pathname: '/stats/leaderboards', params: allParams })}
-        />
-
-        {/* THE STANDINGS — Player Ranking */}
-        {playerRows.length > 0 && (
+        {facts.length > 1 ? (
           <View style={styles.section}>
-            <SectionHeader
-              eyebrow={t('stats.sectionStandingsEyebrow')}
-              title={t('stats.playerRanking')}
-              onAllPress={navigateToAllPlayers}
-            />
-            <View>
-              {playerRows.map((row, idx) => {
-                const { ranking } = row;
-                const isPodium = ranking.rank >= 1 && ranking.rank <= 3;
-                const podiumDeck = isPodium
-                  ? data.top_player_decks?.find((e) => e.playerId === ranking.player.id) ?? null
-                  : null;
-                return (
-                  <Fragment key={ranking.player.id}>
-                    {idx === firstUnranked && (
-                      <Text style={styles.unrankedLabel}>
-                        {t('stats2.unranked', { count: v2.data?.players.min_matches ?? 3 })}
-                      </Text>
-                    )}
-                    <PlayerRankRow
-                      ranking={ranking}
-                      topDeckArtCrop={podiumDeck?.commanders[0]?.artCrop ?? null}
-                      topCommanderName={playerTopCommanderName.get(ranking.player.id) ?? null}
-                      onPress={() => router.push(`/players/${ranking.player.id}`)}
-                      winsVsExpected={row.winsVsExpected}
-                      unranked={row.unranked}
-                    />
-                  </Fragment>
-                );
-              })}
-            </View>
+            <SectionHead title={t('stats.board.didYouKnow')} />
+            <FactStrip facts={facts.slice(1)} />
           </View>
-        )}
+        ) : null}
 
-        {/* MOST HONOURED — Top Commanders */}
-        {topCommanders.length > 0 && (
+        <RaceChart title={t('stats.board.race')} note={t('stats.board.raceNote')} rows={race} />
+
+        {/* Players come second on a page about decks: their best five, and who beats the odds. */}
+        {lens !== 'players' && rankedPlayers.length > 0 ? (
           <View style={styles.section}>
-            <SectionHeader
-              eyebrow={t('stats.sectionHonouredEyebrow')}
-              title={t('stats.topCommanders')}
-              onAllPress={navigateToAllCommanders}
-            />
-            <View>
-              {topCommanders.map((entry, idx) => (
-                <CommanderRankRow
-                  key={entry.commander.id}
-                  rank={idx + 1}
-                  commander={entry.commander}
-                  matches={entry.total_matches}
-                  win_rate_pct={entry.win_rate_pct}
-                  onPress={() => router.push(`/commanders/${entry.commander.id}`)}
-                />
-              ))}
-            </View>
+            <SectionHead title={t('stats.board.lensPlayers')} link={t('stats.board.all', { count: players.length })} onLink={navigateToAllPlayers} />
+            <Medallions players={rankedPlayers.slice(0, 5).map(({ ranking: r }) => ({ id: r.player.id, name: r.player.name, pct: r.win_rate_pct, rank: r.rank }))} onPress={(id) => router.push(`/players/${id}`)} />
           </View>
-        )}
+        ) : null}
+        <VsExpectedChart title={t('stats.board.vsExpected')} note={t('stats.board.vsNote')} rows={vsRows} />
+
+        <BoldTiles tiles={[
+          { key: 'leaderboards', gold: true, title: t('stats.leaderboards'), sub: t('stats.board.leaderboardsSub'), onPress: () => router.push({ pathname: '/stats/leaderboards', params: allParams }) },
+          { key: 'matchup', title: t('stats.board.matchup'), sub: t('stats.headToHead'), onPress: () => router.push('/stats/matchup') },
+        ]} />
       </ScrollView>
     </SafeAreaView>
   );
@@ -326,7 +277,7 @@ const createStyles = (t: AppTheme) => ({
   content: {
     paddingTop: spacing[3],
     paddingBottom: spacing[8],
-    gap: spacing[6],
+    gap: spacing[4],
   },
   center: {
     flex: 1,
@@ -342,27 +293,10 @@ const createStyles = (t: AppTheme) => ({
   },
   title: {
     color: t.colors.text.primary,
-    fontSize: 40,
-    lineHeight: 46,
-    fontFamily: t.typography.fontFamily.displayItalic,
-    fontStyle: 'italic' as const,
-    fontWeight: t.typography.weight.semibold,
-  },
-  subtitleRow: {
-    flexDirection: 'row' as const,
-    alignItems: 'center' as const,
-    gap: 8,
-  },
-  subtitleDash: {
-    width: 18,
-    height: 1,
-    backgroundColor: t.colors.text.muted,
-  },
-  subtitle: {
-    color: t.colors.text.secondary,
-    fontSize: t.typography.size['body-sm'],
-    fontFamily: t.typography.fontFamily.bodyItalic,
-    fontStyle: 'italic' as const,
+    fontSize: 24,
+    lineHeight: 30,
+    fontFamily: t.typography.fontFamily.headline,
+    fontWeight: t.typography.weight.bold,
   },
 
   // Main scroll fills the remaining viewport — without flex:1 the content
@@ -373,22 +307,11 @@ const createStyles = (t: AppTheme) => ({
 
   section: { gap: spacing[3] },
 
-  // Stats v2 (Labs): divider above the players under the minimum.
-  unrankedLabel: {
-    color: t.colors.text.muted,
-    fontSize: t.typography.size.caption,
-    fontFamily: t.typography.fontFamily.body,
-    letterSpacing: 0.5,
-    textTransform: 'uppercase' as const,
-    paddingTop: spacing[3],
-  },
-
   empty: {
     alignItems: 'center' as const,
     gap: spacing[3],
     paddingVertical: spacing[12],
   },
-  emptyIcon: { fontSize: 48 },
   emptyTitle: {
     color: t.colors.text.primary,
     fontSize: t.typography.size['heading-md'],

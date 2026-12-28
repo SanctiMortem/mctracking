@@ -413,6 +413,8 @@ export interface RulesStepResult {
   /** Apply these in order as one step. Empty with `error` when nothing can happen. */
   events: TableEvent[];
   error?: string;
+  /** With `error`: a move by hand that would have answered the open question wrongly. It isn't to be made without the engine either. */
+  asked?: true;
 }
 
 const MAX_NOTES = 40;
@@ -607,7 +609,7 @@ function badModes(q: Extract<Question, { kind: 'choose_modes' }>, a: unknown[]):
  * and its maximum, whoever sent it (a phone, the table server's client, the computer). The minimum is never more than
  * there is to choose, so a question can always be answered. `asked`: what kind of moment the question belongs to.
  */
-function answerProblem(q: Question, a: Answer, asked: Pending['kind']): string | null {
+export function answerProblem(q: Question, a: Answer, asked: Pending['kind']): string | null {
   if (!fits(q, a)) return "That doesn't answer the question being asked";
   const count = (min: number, max: number) => (min === max ? `${min}` : max === Infinity ? `at least ${min}` : `${min} to ${max}`);
   const whole = (n: unknown, from: number, to: number) => typeof n === 'number' && Number.isInteger(n) && n >= from && n <= to;
@@ -675,6 +677,23 @@ function answerProblem(q: Question, a: Answer, asked: Pending['kind']): string |
       return off ? `Choose ${count(min, max)}: ${q.text}` : null;
     }
   }
+}
+
+/**
+ * 701.21a: a player asked what to sacrifice who moves what is offered to the graveyard by hand (drags it there, "Sacrifice
+ * some…") has answered: it is never one more on top of the answer. Null: the move is about something else, and goes by
+ * hand as always. Not as many as asked for: refused, nothing moves, and the question stays open.
+ */
+function handAnswer(q: Question | undefined, action: RulesAction): { answer: string[] } | { error: string } | null {
+  if (q?.kind !== 'choose_objects' || !q.gives || (action.kind !== 'manual' && action.kind !== 'by_hand') || ('edit' in action && action.edit)) return null;
+  const events = action.events ?? [];
+  if (!events.length || !events.every((e) => e.type === 'move' && e.to === 'graveyard' && e.iids.every((x) => q.among.includes(x)))) return null;
+  const ids = [...new Set(events.flatMap((e) => (e.type === 'move' ? e.iids : [])))];
+  if (!ids.length) return null;
+  const max = q.max ?? Infinity;
+  if (ids.length > max) return { error: `You are asked to sacrifice ${max}, not ${ids.length}: nothing was moved` };
+  if (ids.length < q.min) return { error: `You are asked to sacrifice ${q.min}, not ${ids.length}: nothing was moved` };
+  return { answer: ids };
 }
 
 /** 118.3: "exile a creature you control" names a permanent (109.2: no "card", no zone): the battlefield, never a graveyard. */
@@ -3128,7 +3147,7 @@ class Live {
         return !!o && (o.isToken || /\b(artifact|enchantment)\b/i.test(o.typeLine.split(' — ')[0])) && !rules.cantSacrifice(x);
       }), 'give');
       const bargained = boughtWith(b?.faces[face]?.abilities, 'bargained'), bargainGives = effectsWords(bargained);
-      const a = can.length ? (this.choose({ kind: 'choose_objects', seat, among: can, min: 0, max: 1, none: "Don't bargain", text: `${who}: bargain ${def.name}? Sacrifice an artifact, enchantment or token (702.166a)${bargainGives ? `. Bargained: ${bargainGives}` : ''}`, ask: bargainGives ? askKey('thenAlso', { ask: { said: [askKey('bargain', { card: def.name })], sep: '' }, do: doing(bargained, {}, undefined, bargainGives) }) : askKey('bargain', { card: def.name }) }) as string[]) : [];
+      const a = can.length ? (this.choose({ kind: 'choose_objects', gives: 'sacrifice', seat, among: can, min: 0, max: 1, none: "Don't bargain", text: `${who}: bargain ${def.name}? Sacrifice an artifact, enchantment or token (702.166a)${bargainGives ? `. Bargained: ${bargainGives}` : ''}`, ask: bargainGives ? askKey('thenAlso', { ask: { said: [askKey('bargain', { card: def.name })], sep: '' }, do: doing(bargained, {}, undefined, bargainGives) }) : askKey('bargain', { card: def.name }) }) as string[]) : [];
       const pick = a.find((x) => can.includes(x));
       cast.bargained = !!pick;
       if (pick) bargain.push({ type: 'move', seat, iids: [pick], to: 'graveyard', sacrifice: true });
@@ -3239,7 +3258,7 @@ class Live {
       if (offer.length) {
         // (When only the offering lets it be cast now, there is no casting it without one.)
         const must = !sorcerySpeed && this.table.step !== undefined && !hasFlash(this.view, this.behaviourOf, seat, iid, true);
-        const a = this.choose({ kind: 'choose_objects', seat, among: offer, min: must ? 1 : 0, max: 1, ...(must ? {} : { none: 'No offering' }), text: `${who}: ${def.name} — sacrifice which ${kw('offering')!.param} as its offering? Its mana cost comes off the total (702.48a)`, ask: askKey('offering', { card: def.name, kind: kindOf(kw('offering')!.param ?? '') }) }) as string[];
+        const a = this.choose({ kind: 'choose_objects', gives: 'sacrifice', seat, among: offer, min: must ? 1 : 0, max: 1, ...(must ? {} : { none: 'No offering' }), text: `${who}: ${def.name} — sacrifice which ${kw('offering')!.param} as its offering? Its mana cost comes off the total (702.48a)`, ask: askKey('offering', { card: def.name, kind: kindOf(kw('offering')!.param ?? '') }) }) as string[];
         const pick = a.find((x) => offer.includes(x));
         if (pick) {
           extras.push({ mana: this.table.defs[this.table.cards[pick].copyOf ?? this.table.cards[pick].defId]?.manaCost ?? '', label: `offering: ${nameOfCard(this.table, pick)}`, reduce: true });
@@ -3300,7 +3319,7 @@ class Live {
       const can = all.filter((c) => free.includes(c.iid));
       if (!can.length) throw new Error(`${def.name}: emerge sacrifices a ${altPick.emergeFrom ?? 'creature'} you control, and you have none that can be sacrificed (702.119a)`);
       const asked = cast.emergeWith && can.some((c) => c.iid === cast.emergeWith) ? cast.emergeWith
-        : (this.choose({ kind: 'choose_objects', seat, among: can.map((c) => c.iid), min: 1, max: 1, text: `${who}: emerge ${def.name} — sacrifice which ${altPick.emergeFrom ?? 'creature'}? Its mana value comes off the cost (702.119a)`, ask: askKey('emerge', { card: def.name, kind: kindOf(altPick.emergeFrom ?? 'creature') }) }) as string[]).find((x) => can.some((c) => c.iid === x));
+        : (this.choose({ kind: 'choose_objects', gives: 'sacrifice', seat, among: can.map((c) => c.iid), min: 1, max: 1, text: `${who}: emerge ${def.name} — sacrifice which ${altPick.emergeFrom ?? 'creature'}? Its mana value comes off the cost (702.119a)`, ask: askKey('emerge', { card: def.name, kind: kindOf(altPick.emergeFrom ?? 'creature') }) }) as string[]).find((x) => can.some((c) => c.iid === x));
       const pick = can.find((c) => c.iid === asked);
       if (!pick) throw new Error(`${def.name}: emerge — choose the ${altPick.emergeFrom ?? 'creature'} to sacrifice (702.119c)`);
       cast.emergeWith = pick.iid;
@@ -4052,7 +4071,7 @@ class Live {
       const among = can.length ? can : fits.slice(0, able ? n : undefined);
       if (among.length <= n) return among;
       const distinct = spec.differentNames ? { distinct: { by: 'name' as const, of: Object.fromEntries(among.map((y) => [y, chars(y)?.name || y])) } } : {};
-      const a = this.choose({ kind: 'choose_objects', seat, among, min: n, max: n, ...distinct, text: `${who}: ${verb} for ${name}`, ask }) as string[];
+      const a = this.choose({ kind: 'choose_objects', seat, among, min: n, max: n, ...distinct, ...(/^sacrifice\b/.test(verb) ? { gives: 'sacrifice' as const } : {}), text: `${who}: ${verb} for ${name}`, ask }) as string[];
       return a.filter((x) => among.includes(x)).slice(0, n);
     };
     const manual: string[] = [];
@@ -4091,7 +4110,7 @@ class Live {
             if (among.length < min) throw new Error(`${name}: nothing to sacrifice for it`);
             if (!among.length) break;
             const words = specWords({ ...c.what, quantifier: 'a', controller: undefined }, true);
-            const a = this.choose({ kind: 'choose_objects', seat, among, min, max: among.length, ...(min ? {} : { none: 'None' }), text: `${who}: ${name} — sacrifice ${min ? 'one or more' : 'any number of'} ${words} as an additional cost?`, ask: askKey(min ? 'sacrificeOneOrMore' : 'sacrificeAnyNumber', { card: name, what: { en: words, spec: { ...c.what, quantifier: 'a', controller: undefined }, many: true } }) }) as string[];
+            const a = this.choose({ kind: 'choose_objects', gives: 'sacrifice', seat, among, min, max: among.length, ...(min ? {} : { none: 'None' }), text: `${who}: ${name} — sacrifice ${min ? 'one or more' : 'any number of'} ${words} as an additional cost?`, ask: askKey(min ? 'sacrificeOneOrMore' : 'sacrificeAnyNumber', { card: name, what: { en: words, spec: { ...c.what, quantifier: 'a', controller: undefined }, many: true } }) }) as string[];
             const ids = [...new Set((a ?? []).filter((x) => among.includes(x)))];
             if (ids.length < min) throw new Error(`${name}: choose at least one to sacrifice`);
             if (ids.length) out.push({ type: 'move', seat, iids: ids, to: 'graveyard', sacrifice: true });
@@ -6312,6 +6331,11 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
     // It was asked while another question waited (a mana ability's colour, 2 life for a Phyrexian symbol): that one is asked again.
     if (p.under?.kind === 'resolve' && !raw.length) return runStep({ ...table, rules: snap as unknown as NonNullable<TableState['rules']> }, action, behaviourOf, [], current, rng);
     return { events: [...raw, { type: 'rules', seat: action.seat, state: snap as unknown as NonNullable<TableState['rules']> }] };
+  }
+  if (current?.pending && (action.kind === 'manual' || action.kind === 'by_hand') && current.pending.seat === action.seat) {
+    const byHand = handAnswer(current.private?.[String(action.seat)]?.question, action);
+    if (byHand && 'error' in byHand) return { events: [], error: byHand.error, asked: true };
+    if (byHand) action = { kind: 'answer', seat: action.seat, answer: byHand.answer };
   }
   // Every answer is checked against its question before anything happens (a refused one leaves the question open).
   // (A withdrawn question, 800.4, has no answer to check.)
