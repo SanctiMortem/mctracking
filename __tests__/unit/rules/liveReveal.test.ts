@@ -65,11 +65,17 @@ describe('reveal lands at a live table', () => {
     expect(g.snap.revealed).toBeUndefined();
   });
 
-  it('no Forest or Swamp in hand: not asked, enters tapped', () => {
+  it('no Forest or Swamp in hand: asked all the same (nobody can tell), enters tapped; not asked of a player who skips', () => {
     const g = setup(['Island']);
+    const skips = setup(['Island']).act({ kind: 'ask_setting', seat: 0, skip: true });
     g.act({ kind: 'play_land', seat: 0, iid: g.hand('Grove') });
-    expect(g.snap.pending).toBeUndefined();
-    expect(g.t.cards[g.field('Grove')[0]].tapped).toBe(true);
+    expect(g.question).toMatchObject({ kind: 'choose_objects', among: [], min: 0 });
+    g.act({ kind: 'answer', seat: 0, answer: [] });
+    skips.act({ kind: 'play_land', seat: 0, iid: skips.hand('Grove') });
+    for (const x of [g, skips]) {
+      expect(x.snap.pending).toBeUndefined();
+      expect(x.t.cards[x.field('Grove')[0]].tapped).toBe(true);
+    }
   });
 
   it('"Reveal a Forest card from your hand" as an activation cost: only Forests, the card stays in hand', () => {

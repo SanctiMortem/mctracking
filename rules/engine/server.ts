@@ -14,7 +14,7 @@ import { rulesStep, snapshotOf, type RulesAction, type RulesSnapshot } from './l
 import { ACT_FOR_WAIT_MS, actForAction, actForByHand, actForNote, actForRefusal, goingOnWithout, hostFrom, withoutEndedAbsences } from './actFor';
 
 /** Every action a seat takes for itself (all of `RulesAction` but start and stop): a phone can't send one in another seat's name. */
-const SEAT_ACTIONS = new Set(['manual', 'cast', 'activate', 'pass', 'answer', 'advance', 'fix', 'play_land', 'cancel', 'put_ability', 'activate_many', 'resume', 'resolve_all', 'modify', 'turn_face_up', 'unlock', 'hold', 'hold_end', 'pass_level', 'exile_top', 'let_play', 'by_hand']);
+const SEAT_ACTIONS = new Set(['manual', 'cast', 'activate', 'pass', 'answer', 'advance', 'fix', 'play_land', 'cancel', 'put_ability', 'activate_many', 'resume', 'resolve_all', 'modify', 'turn_face_up', 'unlock', 'hold', 'hold_end', 'ask_setting', 'pass_level', 'exile_top', 'let_play', 'by_hand']);
 const HOST_ACTIONS = new Set(['start', 'stop', 'act_for']);
 
 /** What the table knows about who is away (the Durable Object's presence), for `act_for`. */

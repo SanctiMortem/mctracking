@@ -14,6 +14,7 @@
  * Where a cast spell is: its card stays where it was cast from (hand, command zone, graveyard)
  * while its item is on the stack, then moves when it resolves, is countered or fizzles.
  */
+import { askSettingsNow, withSkipAsks } from './asks';
 import { thatOne, type ThatOne } from '../stack/thatOne';
 import { watch } from '../stack/watch';
 import { castWords } from '@/game/describe';
@@ -203,6 +204,10 @@ export interface RulesSnapshot {
   holdEnd?: Record<string, 'once' | 'always'>;
   /** Seats whose 'once' has stopped them in the end step going on now: it goes on for the rest of this step, and is over with it. */
   endStop?: number[];
+  /** "Skip what I can't do": the seats that aren't asked what nothing in their hand can answer (rules/engine/asks.ts). The others always are, so that nobody can tell. */
+  skipAsks?: number[];
+  /** `skipAsks` as it will be when the question asked now is over. */
+  skipAsksNext?: number[];
   /** The seat standing at the stop its "Hold: Next" gave it, until it does something there: if the host passes that stop for it while it is away, the hold is given back (rules/engine/server.ts). */
   handStop?: number;
   /**
@@ -329,6 +334,8 @@ export type RulesAction =
   | { kind: 'hold'; seat: SeatId; on?: boolean; mode?: 'next' | 'all' | 'could' }
   /** "Hold before the turn ends" (`holdEnd`): for the next end step, for every one, or not. Its own kind: a table server that doesn't know it refuses it and changes nothing. */
   | { kind: 'hold_end'; seat: SeatId; when: 'once' | 'always' | 'off' }
+  /** "Always ask me" (`skip` false, how every game begins) or "Skip what I can't do" (`skipAsks`). Its own kind, as `hold_end`. */
+  | { kind: 'ask_setting'; seat: SeatId; skip: boolean }
   /** The seat's pass level, kept for the game: 'casts' (pass everything) or 'targeted' (also stop when targeted). */
   | { kind: 'pass_level'; seat: SeatId; level: PassLevel }
   | { kind: 'answer'; seat: SeatId; answer: Answer }
@@ -4210,7 +4217,7 @@ class Live {
         case 'reveal': {
           // "Reveal a … card from your hand" as a cost (701.20): only fitting cards; it stays in hand.
           if (c.what.zone && c.what.zone !== 'hand') { manual.push('reveal the card'); break; }
-          const r = revealFromHand(this.table, seat, iid, c.what, `for ${name}`, "I can't (cancel)", { key: 'revealFor', card: name }, { choose: this.choose });
+          const r = revealFromHand(this.table, seat, iid, c.what, `for ${name}`, "I can't (cancel)", { key: 'revealFor', card: name }, { choose: this.choose }, true);
           if (r === 'none') throw new Error(`${name}: you have no ${revealWords(c.what)} in hand to reveal`);
           if (r === 'unasked' || !r.length) throw new Error(`${name}: reveal ${revealWords(c.what, true)} to pay for it`);
           out.push({ type: 'reveal', seat, iids: r });
@@ -6235,12 +6242,12 @@ function onlyWhatHappened(table: TableState, events: TableEvent[]): TableEvent[]
 }
 
 /** A player's own setting, not a move: it can be changed at any time and nothing goes on because of it. */
-const isSetting = (a: RulesAction) => a.kind === 'hold' || a.kind === 'hold_end' || a.kind === 'pass_level';
+const isSetting = (a: RulesAction) => a.kind === 'hold' || a.kind === 'hold_end' || a.kind === 'ask_setting' || a.kind === 'pass_level';
 
 /** An earlier snapshot with every seat's hold and pass setting as they are now: taking back one player's spell never undoes what another chose meanwhile. */
 function withPassSettings(before: RulesSnapshot, now: RulesSnapshot): RulesSnapshot {
-  const { holds: _h, holdAll: _a, holdCould: _c, holdEnd: _e, endStop: _s, passLevel: _p, awayPass: _w, ...rest } = before;
-  void _h; void _a; void _c; void _e; void _s; void _p; void _w;
+  const { holds: _h, holdAll: _a, holdCould: _c, holdEnd: _e, endStop: _s, skipAsks: _k, skipAsksNext: _n, passLevel: _p, awayPass: _w, ...rest } = before;
+  void _h; void _k; void _n; void _a; void _c; void _e; void _s; void _p; void _w;
   return {
     ...rest,
     ...(now.holds ? { holds: now.holds } : {}),
@@ -6248,6 +6255,8 @@ function withPassSettings(before: RulesSnapshot, now: RulesSnapshot): RulesSnaps
     ...(now.holdCould ? { holdCould: now.holdCould } : {}),
     ...(now.holdEnd ? { holdEnd: now.holdEnd } : {}),
     ...(now.endStop ? { endStop: now.endStop } : {}),
+    ...(now.skipAsks ? { skipAsks: now.skipAsks } : {}),
+    ...(now.skipAsksNext ? { skipAsksNext: now.skipAsksNext } : {}),
     ...(now.passLevel ? { passLevel: now.passLevel } : {}),
     ...(now.awayPass ? { awayPass: now.awayPass } : {}),
   };
@@ -6368,6 +6377,11 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
   if (action.kind === 'answer' && isPaidFact(action.answer)) return { events: [], error: 'That is not an answer' };
   // While a player is being asked mid-action, only answers, hand moves, stack fixes and stop go through.
   // (A hand may be raised while attackers, blockers or combat damage are being asked: it is for the priority that follows, 510.3.)
+  // "Always ask me" or "Skip…", chosen on the sheet while an action's own question is open: it stays asked, and the choice counts from the next one.
+  if (action.kind === 'ask_setting' && current?.pending?.kind === 'replay') {
+    if (!table.players[action.seat] || typeof action.skip !== 'boolean') return { events: [], error: 'No such setting' };
+    return { events: [{ type: 'rules', seat: action.seat, state: withSkipAsks(current, action.seat, action.skip) as unknown as NonNullable<TableState['rules']> }] };
+  }
   if ((current?.pending?.kind === 'replay' || current?.pending?.kind === 'combat') && !['manual', 'by_hand', 'fix', 'start', 'answer'].includes(action.kind) && !(isSetting(action) && current.pending.kind === 'combat')) return { events: [], error: 'Answer the question first' };
   return runStep(table, action, behaviourOf, [], current, rng);
 }
@@ -6378,7 +6392,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
   const used: number[] = [];
   const rng: Rng = () => { const n = used.length < rolls.length ? rolls[used.length] : dice(); used.push(n); return n; };
   if (action.kind === 'stop') return { events: [{ type: 'rules', seat: table.activeSeat, state: null }] };
-  const prior = action.kind === 'start' ? startSnapshot(table, action.flow) : snapshotOf(table);
+  const found = action.kind === 'start' ? startSnapshot(table, action.flow) : snapshotOf(table), prior = found && askSettingsNow(found);
   if (!prior) return { events: [], error: 'The rules engine is off at this table' };
   const live = new Live(table, prior, behaviourOf, [...answers], rng);
   const lead: TableEvent[] = [];
@@ -6452,6 +6466,11 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
         case 'hold': live.hold(action.seat, action.on ?? true, action.mode); if (prior.pending) live.snap.private = { ...prior.private }; live.reaskCombat(); break;
         case 'pass_level': live.setPassLevel(action.seat, action.level); if (prior.pending) live.snap.private = { ...prior.private }; break;
         case 'hold_end': live.setHoldEnd(action.seat, action.when); if (prior.pending) live.snap.private = { ...prior.private }; break;
+        case 'ask_setting':
+          if (!live.table.players[action.seat] || typeof action.skip !== 'boolean') throw new Error('No such setting');
+          live.snap = withSkipAsks({ ...live.snap, ...(prior.pending ? { pending: prior.pending } : {}) }, action.seat, action.skip);
+          if (prior.pending) live.snap.private = { ...prior.private };
+          break;
         case 'resolve_all': {
           // At a table every player gets priority for each item (117.3d): solo only.
           if (live.table.players.length > 1) throw new Error('Resolve all is for a solo table: everyone gets priority for each item');
@@ -6983,6 +7002,8 @@ export function swapSnapshotSeats(snap: RulesSnapshot, a: SeatId, b: SeatId): Ru
     ...(snap.holdCould ? { holdCould: snap.holdCould.map(sw) } : {}),
     ...(snap.holdEnd ? { holdEnd: Object.fromEntries(Object.entries(snap.holdEnd).map(([k, v]) => [String(sw(Number(k))), v])) } : {}),
     ...(snap.endStop ? { endStop: snap.endStop.map(sw) } : {}),
+    ...(snap.skipAsks ? { skipAsks: snap.skipAsks.map(sw) } : {}),
+    ...(snap.skipAsksNext ? { skipAsksNext: snap.skipAsksNext.map(sw) } : {}),
     ...(snap.handStop !== undefined ? { handStop: sw(snap.handStop) } : {}),
     ...(snap.awayPass ? { awayPass: Object.fromEntries(Object.entries(snap.awayPass).map(([k, v]) => [String(sw(Number(k))), v])) } : {}),
     ...(snap.stopAfter ? { stopAfter: snap.stopAfter.map(sw) } : {}),
@@ -7080,7 +7101,7 @@ export function swapActionSeats(action: RulesAction, a: SeatId, b: SeatId): Rule
     case 'manual': return { ...action, seat: sw(action.seat), events: action.events.map(ev) };
     case 'cast': return { ...action, seat: sw(action.seat), ...(action.targets ? { targets: swapTargets(action.targets, a, b) } : {}) };
     case 'activate': return { ...action, seat: sw(action.seat), ...(action.targets ? { targets: swapTargets(action.targets, a, b) } : {}) };
-    case 'pass': case 'hold': case 'hold_end': case 'pass_level': return { ...action, seat: sw(action.seat) };
+    case 'pass': case 'hold': case 'hold_end': case 'ask_setting': case 'pass_level': return { ...action, seat: sw(action.seat) };
     case 'answer': return { ...action, seat: sw(action.seat), answer: swapPlayerIds(action.answer, a, b) as Answer };
     case 'advance': return { ...action, seat: sw(action.seat), ...(action.attackers ? { attackers: action.attackers.map((x) => ({ ...x, defender: sw(x.defender) })) } : {}) };
     case 'fix': {

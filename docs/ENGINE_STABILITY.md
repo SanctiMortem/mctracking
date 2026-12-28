@@ -115,9 +115,9 @@ Every step is played twice with only one secret changed, and what the other seat
 npx tsx rules/scripts/invariants/corpus.ts seams --deep --every 1 --show 60 --only "a private choice stays private,what lies hidden,chance nobody sees,nothing is said beside,the order of a library"
 ```
 
-The same with `library` in place of `seams`. Read every line it prints; it doesn't fail by itself. Two kinds of line are known: "asked or not" (on the owner's list in ENGINE_SECRETS.md), and "chance" where what the random numbers changed is a card everybody sees (four-6022: cards revealed until a land after a shuffle, which then enters). Anything else is a leak until shown otherwise.
+The same with `library` in place of `seams`. Read every line it prints; it doesn't fail by itself. Two kinds of line are known: "asked or not: openingExile" (a card that may begin the game on the battlefield, ENGINE_SECRETS.md), and "chance" where what the random numbers changed is a card everybody sees (four-6022: cards revealed until a land after a shuffle, which then enters). Anything else is a leak until shown otherwise.
 
-**What the 300 games count and don't fail on:** a question of the kinds on that list that was skipped ("asked or not"). The report gives the number, and `--game` names each. Any other question skipped fails. The exception goes when each player can choose between always being asked and skipping (decided 27 December).
+**What the 300 games count and don't fail on:** a card that may begin the game on the battlefield, asked about only when it is held ("asked or not: openingExile"). Any other question skipped fails, unless its player chose "Skip what I can't do" (`docs/ENGINE_SECRETS.md`).
 
 **Going in circles:** a game fails after 1,500 moves in one step, plus three for each thing on the stack at its highest, counted from the moment the stack was last smaller than ever in that step. A pile that runs down is not a circle: five lands with a creature that doubles for each make over a thousand triggers, and all of them resolve. A game with more than 1,000 permanents counts as played to its limit, like one at the turn limit.
 

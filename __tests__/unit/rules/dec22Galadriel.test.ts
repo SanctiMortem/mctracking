@@ -194,10 +194,11 @@ describe('PG-03 / PG-04 / PG-07 / PG-08: what the table is told', () => {
     expect(addsWords('You', { G: 1 })).toBe('You add {G}');
   });
 
-  it('PG-07: nothing to take: no question, and the table is told where the card went (not which card)', () => {
+  it('PG-07: nothing to take, for a player who skips what they can\'t do: no question, and the table is told where the card went (not which card)', () => {
     const g = new LiveTable(CARDS, [['Peek', 'Cub'], ['Ox']], records);
     g.t = apply(g.t, { type: 'move', seat: 0, iids: [g.hand('Cub')], to: 'library', where: 'top' });
     g.act({ kind: 'start' });
+    g.act({ kind: 'ask_setting', seat: 0, skip: true });
     g.act({ kind: 'cast', seat: 0, iid: g.hand('Peek'), pay: { self: true } }); drive(g);
     expect(g.snap.pending).toBeFalsy();
     expect(g.t.players[0].zones.hand.map((x) => g.t.defs[g.t.cards[x].defId].name)).toContain('Cub');
