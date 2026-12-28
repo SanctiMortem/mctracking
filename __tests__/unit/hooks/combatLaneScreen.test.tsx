@@ -8,10 +8,11 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
 jest.mock('@expo/vector-icons', () => ({ Feather: () => null, Ionicons: () => null }));
 const mockTaps: Record<string, (iid: string) => void> = {};
 const mockDrags: Record<string, boolean> = {};
+const mockAims: Record<string, boolean> = {};
 const mockDrag: { onDrop?: (d: unknown) => void; carry?: unknown } = {};
 jest.mock('@/components/table/DragLayer', () => ({
   DragProvider: ({ children, onDrop, carry }: { children: unknown; onDrop: (d: unknown) => void; carry?: unknown }) => { mockDrag.onDrop = onDrop; mockDrag.carry = carry; return children; },
-  DraggableCard: ({ children, iid, onTap, draggable }: { children: unknown; iid: string; onTap: (iid: string) => void; draggable?: boolean }) => { mockTaps[iid] = onTap; mockDrags[iid] = draggable !== false; return children; },
+  DraggableCard: ({ children, iid, onTap, draggable, aim }: { children: unknown; iid: string; onTap: (iid: string) => void; draggable?: boolean; aim?: boolean }) => { mockTaps[iid] = onTap; mockAims[iid] = !!aim; mockDrags[iid] = draggable !== false; return children; },
   useDrag: () => ({ registerZone: () => {}, measureZone: () => {} }),
 }));
 jest.mock('react-native-reanimated', () => ({ runOnJS: (f: unknown) => f, useAnimatedReaction: () => {} }));
@@ -27,6 +28,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import { COMBAT_TIMES } from '@/components/table/combatTimes';
+import type { BoardLock } from '@/components/table/padlock';
 import { TableBoard, type BoardGame } from '@/components/table/GoldfishTable';
 import { AliasedTable } from '@/game/alias';
 import type { ServerMessage } from '@/game/engine';
@@ -157,4 +159,30 @@ it('attacked: the lane shows what comes at you, a block picked stands in front o
   expect(Math.max(...Object.values(log))).toBeLessThanOrEqual(1);
   // eslint-disable-next-line no-console
   console.log('LANE REDRAWS', JSON.stringify(log));
+});
+
+it("another player's attackers step, the padlock open: your creature is held all the same, and a drag of it is answered", async () => {
+  const p = phone();
+  await p.settle();
+  const snap = () => p.t.t.rules as unknown as RulesSnapshot;
+  const mine = p.shown.players[0].zones.battlefield.filter((id) => /Beast/.test(p.shown.defs[p.shown.cards[id].defId]?.name ?? ''));
+  const padlock = () => screen.getByTestId('line-padlock').props as { locked: boolean; fixed: string | null; lock: BoardLock };
+  act(() => padlock().lock.turn());
+  expect({ on: padlock().lock.on(), locked: padlock().locked, drags: mockDrags[mine[0]] }).toEqual({ on: false, locked: false, drags: true });
+  for (let i = 0; i < 20 && !(snap().pending?.seat === 0 && snap().pending?.kind === 'combat'); i++) {
+    const q = snap().pending, who = snap().stack.priority;
+    if (q) p.send(q.seat, { kind: 'answer', seat: q.seat, answer: [] } as RulesAction); else p.send(who ?? 0, { kind: 'pass', seat: who ?? 0 });
+  }
+  // They are choosing: nobody is attacked, so no combat of yours exists yet; but the lane is open.
+  expect(snap().pending).toMatchObject({ seat: 0, kind: 'combat' });
+  expect(snap().overlay.combat?.attackers.length ?? 0).toBe(0);
+  expect(screen.getByTestId('step-track')).toBeTruthy();
+  expect(padlock()).toMatchObject({ locked: true, fixed: 'Held during combat' });
+  expect([mockDrags[mine[0]], mockAims[mine[0]]]).toEqual([false, true]);
+  let stopped = false;
+  act(() => { stopped = (mockDrag.carry as { not: (iid: string) => boolean }).not(mine[0]); });
+  expect(stopped).toBe(true);
+  expect(screen.getByTestId('lane-note')).toHaveTextContent(/^Not yet\..*still choosing attackers.*You block next/);
+  // The padlock is as it was left, for afterwards.
+  expect(padlock().lock.on()).toBe(false);
 });
