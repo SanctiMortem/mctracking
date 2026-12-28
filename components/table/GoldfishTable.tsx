@@ -39,10 +39,10 @@ import { SoloLogEntry } from './SoloLogEntry';
 import { useRulesEngine, type RulesControls } from '@/hooks/useRulesEngine';
 import type { TableCatalog } from '@/rules/engine/catalog';
 
-import { BoardCard, CardBack, CARD_RATIO, drawnAlike, faceOf } from './BoardCard';
+import { BoardCard, CardBack, CARD_RATIO, CardRing, drawnAlike, faceOf } from './BoardCard';
 import { tokenGroups } from './tokenGroups';
 import { Z } from './layers';
-import { CombatLook, DamageHits, useCombatLookSetting, useDamageHits } from './combatLook';
+import { CombatLook, FloatingHits, useCombatLookSetting } from './combatLook';
 import { ptOf, type PtView } from './pt';
 import { causeChip, creatureNow } from './creatureNow';
 import { iconLines, keywordIcons, typeChips, type KeywordIcon, type TypeChip } from './cardIcons';
@@ -125,6 +125,7 @@ import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { bothClosed, SectionLabel, SheetAction, Sheet, tableStyles, useTableColors } from './Sheet';
 import { firstRollWords } from './firstRoll';
+import { createTold } from './told';
 import { CardByHandSheet, PlayerByHandSheet, StackByHandSheet } from './ByHandSheet';
 import { deckPictures, usePicturesAhead } from './pictures';
 import { useTokenArt, type FindTokenArt } from './tokenArt';
@@ -568,7 +569,6 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
 
   // Labs "Combat damage display": calm (default) floats each hit's damage over what was hit.
   const combatLook = useCombatLookSetting();
-  const allHits = useDamageHits(state, !!rules && combatLook === 'calm');
   // What the board acts out (showRule.ts, the "•••" menu): what stops you and a recap a turn, everything, or nothing.
   const [showMode, setShowMode] = useState<BoardShowMode>('off');
   useEffect(() => { let live = true; void getBoardShow().then((v) => live && setShowMode(v)); return () => { live = false; }; }, []);
@@ -576,8 +576,6 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   // "Recap when I come back" (useAwayRecap.ts), a table game's.
   const [recapOn, setRecapOn] = useState(true);
   useEffect(() => { let live = true; void getAwayRecap().then((v) => live && setRecapOn(v)); return () => { live = false; }; }, []);
-  // (The show says a player's damage itself: not twice.)
-  const hits = useMemo(() => (showMode === 'all' ? new Map([...allHits].filter(([k]) => !k.startsWith('seat:'))) : showOn ? new Map([...allHits].filter(([k]) => k !== 'seat:0')) : allHits), [allHits, showMode, showOn]);
   const lookup = useCallback(
     (iid: string) => {
       const card = state.cards[iid];
@@ -1013,7 +1011,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   return (
     <Outside.Provider value={outside.taps}>
     <CombatLook.Provider value={combatLook}>
-    <DamageHits.Provider value={hits}>
+    <FloatingHits state={state} on={!!rules && combatLook === 'calm'} show={showMode}>
     <DragProvider lookup={lookup} onDrop={onDrop}>
       <View key={`board-${net.viewKey}`} style={[styles.screen, wide && styles.screenWide]} onTouchStart={(e) => { boardShow.touch(); net.onTouchStart(); outside.onTouchStart(e); }} onTouchEnd={(e) => { boardShow.rest(); outside.onTouchEnd(e); }} onTouchCancel={(e) => { boardShow.rest(); outside.onTouchCancel(e); }} testID="board">
         {wide ? (
@@ -1369,7 +1367,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
       {/* A card's details come up over every other sheet (rendered last; see layers.ts). */}
       {rules ? <CardPeek state={state} rules={rules} lines={(iid) => [...(ptFor(iid)?.lines.filter((l) => l.startsWith('=')) ?? []), ...layeredLines(state, iid, ptEngine, SEAT).map(sourcedText), ...detailLines(iid), ...(notKnown?.(iid) ? [tw('card.notKnown')] : [])]} onHost={(h) => { rules.showPeek(null); setFocus(h); }} /> : null}
     </DragProvider>
-    </DamageHits.Provider>
+    </FloatingHits>
     </CombatLook.Provider>
     </Outside.Provider>
   );
@@ -1632,7 +1630,8 @@ function Table({ state, table, camera, home, fields, oneTap, onRead, focused, ch
   const fight = useMemo(() => new Map([...combatMarks(state, SEAT, dying), ...(picks ?? [])]), [state, picks, dying]);
   // A drop anywhere on the table is a drop on my board.
   const zone = useZoneRef('battlefield');
-  const same = { state, marks, focused, choices, chosen, onTap, onLongPress, stackTokens, ptFor, fight, sick, kwFor, typesFor, onTucked, onRead, held, picking, aiming, away };
+  const ringed = useMemo(() => new Set([...(choices ?? []), ...(focused ? [focused] : [])]), [choices, focused]);
+  const same = { state, marks, chosen, onTap, onLongPress, stackTokens, ptFor, fight, sick, kwFor, typesFor, onTucked, onRead, held, picking, aiming, away };
   const mine = <BoardPane {...same} world={table} camera={camera} home={home} mat={table.mats.find((m) => m.seat === SEAT)!} field={fields.get(SEAT)!} mine oneTap={oneTap} forward={forward} />;
   const them = split ? state.players[split.mat.seat] : null;
   const theirs = split && them ? (
@@ -1651,9 +1650,11 @@ function Table({ state, table, camera, home, fields, oneTap, onRead, focused, ch
 
   return (
     <View ref={zone.ref} onLayout={zone.onLayout} collapsable={false} style={styles.tableArea}>
+      <Ringed.Provider value={ringed}>
       {split && theirs ? (
         <SplitPanes axis={split.axis} size={split.size} share={split.share} onHold={split.onHold} onAuto={split.onAuto} cameras={{ theirs: split.camera, mine: camera }} theirs={theirs} mine={mine} locked={held} lane={lane} />
       ) : mine}
+      </Ringed.Provider>
       {/* Whose turn and who must act, in words, sharp at any zoom (it replaced the glow on the mats). */}
       <TurnLabel state={state} noActing={!!split} onComingUp={onComingUp} />
       {/* (Nothing to look at yet while deciding on the opening hand.) */}
@@ -1717,8 +1718,6 @@ function Mat({
   onRead,
   state,
   mine,
-  focused,
-  choices,
   chosen,
   sharp,
   badge,
@@ -1748,9 +1747,7 @@ function Mat({
   onRead?: (iid: string) => void;
   state: TableState;
   mine: boolean;
-  focused: string | null;
-  choices?: Set<string> | null;
-  /** Those of them picked so far. */
+  /** The cards picked so far in the open question. */
   chosen?: Set<string>;
   sharp: boolean;
   badge: number;
@@ -1821,11 +1818,11 @@ function Mat({
               const own = state.cards[aid].controller === SEAT;
               return (
                 <View key={aid} style={[styles.attached, { top: peekDir * (attached.length - i) * CARD_W * 0.3 }]} testID={`attached-${aid}`}>
-                  <FieldCard card={state.cards[aid]} def={shownDef(state, state.cards[aid])} selected={aid === focused || !!choices?.has(aid)} sharp={sharp} badge={badge} draggable={mine && own && !held} onTap={own ? onTap : onLongPress} onLongPress={onLongPress} pt={ptFor?.(aid)} combat={fight?.get(aid)} sick={sick?.get(aid)} keywords={kwFor?.(aid)} types={typesFor?.(aid)} />
+                  <FieldCard card={state.cards[aid]} def={shownDef(state, state.cards[aid])} sharp={sharp} badge={badge} draggable={mine && own && !held} onTap={own ? onTap : onLongPress} onLongPress={onLongPress} pt={ptFor?.(aid)} combat={fight?.get(aid)} sick={sick?.get(aid)} keywords={kwFor?.(aid)} types={typesFor?.(aid)} />
                 </View>
               );
             })}
-            <FieldCard peekName={card.faceDown && card.controller === SEAT && seesFace(state, id, SEAT) ? shownDef(state, card)?.name : undefined} card={card} def={shownDef(state, card)} selected={id === focused || !!choices?.has(id)} sharp={sharp} badge={badge} draggable={mine && !isPhased(id) && !held} aim={mine && !!aiming && !isPhased(id) && (aiming.has(id) || !!groups.get(id)?.some((x) => aiming.has(x)))} onTap={mine && !isPhased(id) ? (land ? oneTap! : onTap) : picking && !isPhased(id) ? onTap : onLongPress} onLongPress={land && onRead ? onRead : onLongPress} count={gone(id) && gone(id) < (groups.get(id)?.length ?? 1) ? groups.get(id)!.length - gone(id) : o.count ?? groups.get(id)?.length} chosen={chosen?.size ? (groups.get(id) ?? []).filter((x) => chosen.has(x)).length : 0} pt={isPhased(id) ? null : ptFor?.(id)} combat={pileMarks.get(id) ?? fight?.get(id)} sick={sick?.get(id)} keywords={isPhased(id) ? undefined : kwFor?.(id)} types={isPhased(id) ? undefined : typesFor?.(id)} />
+            <FieldCard peekName={card.faceDown && card.controller === SEAT && seesFace(state, id, SEAT) ? shownDef(state, card)?.name : undefined} card={card} def={shownDef(state, card)} sharp={sharp} badge={badge} draggable={mine && !isPhased(id) && !held} aim={mine && !!aiming && !isPhased(id) && (aiming.has(id) || !!groups.get(id)?.some((x) => aiming.has(x)))} onTap={mine && !isPhased(id) ? (land ? oneTap! : onTap) : picking && !isPhased(id) ? onTap : onLongPress} onLongPress={land && onRead ? onRead : onLongPress} count={gone(id) && gone(id) < (groups.get(id)?.length ?? 1) ? groups.get(id)!.length - gone(id) : o.count ?? groups.get(id)?.length} chosen={chosen?.size ? (groups.get(id) ?? []).filter((x) => chosen.has(x)).length : 0} pt={isPhased(id) ? null : ptFor?.(id)} combat={pileMarks.get(id) ?? fight?.get(id)} sick={sick?.get(id)} keywords={isPhased(id) ? undefined : kwFor?.(id)} types={isPhased(id) ? undefined : typesFor?.(id)} />
           </View>
         );
       })}
@@ -1847,10 +1844,18 @@ function cardLabel(card: CardInstance, def: TableState['defs'][string] | undefin
   return [name, on.count && on.count > 1 ? `×${on.count}` : '', card.tapped ? tw('card.tapped') : '', on.pt ? `${on.pt.power}/${on.pt.toughness}` : '', on.combat ? (on.combat.role === 'attacker' ? tw('card.attacking', { what: on.combat.label }) : on.combat.label) : '', on.sick === 'sick' ? tw('card.sick') : ''].filter(Boolean).join(', ');
 }
 
+/**
+ * The cards ringed in gold: the one being read, and those a tap would pick now. While blockers are chosen the ring moves
+ * from all your creatures to the attackers and back at every tap: each card's frame hears of its own, no card is drawn.
+ */
+const Ringed = createTold<ReadonlySet<string>>(new Set());
+function Ring({ iid }: { iid: string }) {
+  return Ringed.useTold((on) => on.has(iid)) ? <CardRing width={CARD_W} /> : null;
+}
+
 const FieldCard = memo(function FieldCard({
   card,
   def,
-  selected,
   sharp,
   badge,
   draggable,
@@ -1868,7 +1873,6 @@ const FieldCard = memo(function FieldCard({
 }: {
   card: CardInstance;
   def: TableState['defs'][string] | undefined;
-  selected: boolean;
   sharp: boolean;
   badge: number;
   draggable: boolean;
@@ -1900,7 +1904,8 @@ const FieldCard = memo(function FieldCard({
         accessibilityActions={[{ name: 'activate' }, { name: 'longpress' }]}
         onAccessibilityAction={(e) => (e.nativeEvent.actionName === 'longpress' ? onLongPress(card.iid) : onTap(card.iid))}
       >
-        <BoardCard def={def} card={card} width={CARD_W} selected={selected} sharp={sharp} badge={badge} pt={pt} combat={combat} sick={sick} keywords={keywords} types={types} doors />
+        <BoardCard def={def} card={card} width={CARD_W} sharp={sharp} badge={badge} pt={pt} combat={combat} sick={sick} keywords={keywords} types={types} doors />
+        <Ring iid={card.iid} />
         {count && count > 1 ? (
           <View style={[styles.countBadge, card.tapped ? styles.countBadgeTurned : styles.countBadgeUpright, badge !== 1 && { transform: [...(card.tapped ? [{ rotate: '-90deg' as const }] : []), { scale: badge }] }]} accessibilityLabel={chosen ? tw('ask.pileChosen', { n: chosen, total: count }) : tw('sheets.ofThem', { n: count })}>
             <Text style={styles.countBadgeText}>{chosen ? tw('pay.of', { n: chosen, total: count }) : `×${count}`}</Text>
