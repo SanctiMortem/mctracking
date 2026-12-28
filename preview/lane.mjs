@@ -233,6 +233,16 @@ export async function lane({ size, width, height, open, ev, send, say, press, bu
       await press('[data-testid="whole-table"]'); await sleep(1200); keep(`more-${n}-whole`, await grab()); await more('the link pressed'); await press('[data-testid="whole-table"]'); await sleep(1000); await more('and again');
       if (m.number[0]) { const [x, y, w, h] = m.number[0].at; for (const by of ['finger', 'mouse']) { if (by === 'finger') await finger(x + w / 2, y + h / 2); else { await mouse('mouseMoved', x + w / 2, y + h / 2); await mouse('mousePressed', x + w / 2, y + h / 2, true); await sleep(50); await mouse('mouseReleased', x + w / 2, y + h / 2); } await sleep(1200); await more(`a ${by} tap on the number`); keep(`more-${n}-tapped-${by}`, await grab()); await press('[data-testid="whole-table"]'); await sleep(1000); await more('the link turns it off'); } }
     }
+    // While he chooses: a creature lifted by a tap, then a tap on the number; and the number alone, nothing lifted.
+    for (const by of ['finger', 'mouse']) for (const lift of [true, false]) {
+      await start('crowd'); await button('Next step'); for (let i = 0; i < 12 && !(await ev('__tp.asked(0)')); i++) { await ev('window.__still=false,window.__ask=false,__others()'); await sleep(200); } await ev('window.__still=true'); await sleep(1500);
+      const tap = async (x, y) => { if (by === 'finger') return finger(x, y); await mouse('mouseMoved', x, y); await mouse('mousePressed', x, y, true); await sleep(50); await mouse('mouseReleased', x, y); };
+      const tag = `more-lift-${by}${lift ? '' : '-nothing'}`;
+      if (lift) { const r = await ev(`__tp.rectOf(__tp.find(0,'Centaur Courser')[0])`); await tap(r.x, r.y); await sleep(900); say(`  ${by}: lifted`, JSON.stringify((await ev('__words()')).bar), await ev(`document.querySelector('[data-testid="combat-pick"]')?.innerText??''`)); keep(`${tag}-1`, await grab()); }
+      const [x, y, w, h] = (await ev(MORE)).number[0].at; say('  what is under the point:', await ev(`(()=>{let e=document.elementFromPoint(${x + w / 2},${y + h / 2});const t=[];for(;e&&t.length<4;e=e.parentElement)if(e.dataset?.testid||e.getAttribute('aria-label'))t.push(e.dataset?.testid??e.getAttribute('aria-label'));return t.join(' < ')})()`));
+      await tap(x + w / 2, y + h / 2); await sleep(1200); const is = await ev(MORE);
+      say(`  TAPPED the number by ${by}, ${lift ? 'Courser lifted' : 'nothing lifted'}: whole table ${is.wholeTable}, lane: ${JSON.stringify(is.sent.filter((q) => +q.split(' at ')[1].split(',')[1] > 300))}`); await words('then'); keep(`${tag}-2`, await grab());
+    }
     // While he chooses: a card dropped at and about the number.
     if (!process.env.QUICK) for (const [dx, dy] of [[0, 0], [0, 10], [0, -10], [-10, 0], [10, 0], [0, 30]]) {
       await start('crowd'); await button('Next step'); for (let i = 0; i < 12 && !(await ev('__tp.asked(0)')); i++) { await ev('window.__still=false,window.__ask=false,__others()'); await sleep(200); } await ev('window.__still=true'); await sleep(1500);
