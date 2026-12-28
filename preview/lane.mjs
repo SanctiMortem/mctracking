@@ -34,7 +34,8 @@ export async function lane({ size, width, height, open, ev, send, say, press, bu
   const keep = (name, data) => { const f = path.join(out, `real-${real}-${name}.png`); fs.writeFileSync(f, Buffer.from(data, 'base64')); taken.push(f); };
   const start = async (m) => { await open(m); await ev(PAGE); await ev('window.__still=true,window.__ask=false,window.__blocks=null,__hold()'); };
   const words = async (what) => say(`  ${what}:`, JSON.stringify(await ev('__words()')));
-  const still = async (name, what) => { const d = await grab(); keep(`still-${name}`, d); await words(what); };
+  const still = async (name, what) => { const d = await grab(); keep(`still-${name}`, d); await words(what);
+    if (width >= 700) say('  sizes:', JSON.stringify(await ev(`(()=>{const w=[...document.querySelectorAll('[data-testid^="stage-card-"]')].map((e)=>Math.round((e.querySelector('img')??e).getBoundingClientRect().width*10)/10),b=(s)=>{const e=document.querySelector('[data-testid="'+s+'"]');if(!e)return null;const r=e.getBoundingClientRect();return[r.y,r.height].map(Math.round)},l=__look();return{pictures:w.length,narrowest:Math.min(...w),widest:Math.max(...w),line:l.line,ofTheScreen:Math.round(l.line/innerHeight*1000)/10,theirs:b('pane-theirs'),mine:b('pane-mine'),upper:l.upper}})()`))); };
   /** From here the clock is stepped until `until`, then the frames are taken from that moment. */
   const film = async (name, act, until, marks, again) => {
     await ev('__clock.stop()'); const before = await grab(); await ev('__hold(),void __look()');
@@ -239,8 +240,26 @@ export async function lane({ size, width, height, open, ev, send, say, press, bu
     { h = await mid(); const a = await ev(LOCK); await tapAt(h.x, h.y); await sleep(-0); await tapAt(h.x, h.y); await sleep(900); const b = await ev(LOCK); say(`  two quick taps: ${a.closed ? 'closed' : 'open'} -> ${b.closed ? 'closed' : 'open'}, line ${a.line} -> ${b.line}`); }
     await start('a'); await lock('he chooses attackers'); h = await mid(); await tapAt(h.x, h.y); await lock('tapped in his combat'); keep('lock-combat-tap', await grab()); await sleep(1500); await lock('1.7 s later');
     await start('y'); say(await ev('__tp.where()')); await lock('a question asks for a creature'); await still('lock-asked-before', 'the question'); h = await mid(); say('  what a finger on the handle meets:', await ev(`(()=>{const e=document.elementFromPoint(${h.x},${h.y});return e?.closest('[data-testid]')?.dataset.testid})()`)); await tapAt(h.x, h.y); await lock('tapped while it asks'); keep('lock-asked-tap', await grab());
-    await start('w'); await lock('Ana chooses attackers'); h = await mid(); await tapAt(h.x, h.y); await sleep(400); await lock('tapped then'); keep('lock-ana-tap', await grab()); await sleep(1500);
-    const up = { x: width / 2, y: await ev('(()=>{const l=__look();return (l.line+l.upper)/2})()') }; await pull('Grizzly Bears', up, 'lock-ana-drag');
+    // Another player's attackers step, the board opened before it.
+    await start('n'); say(await ev('__tp.where()')); await lock("Ana's main phase"); h = await mid(); await tapAt(h.x, h.y); await sleep(500); await lock('opened then');
+    await ev(`void __tp.game.act(1,{kind:'advance',seat:1,until:'declare_attackers'}),void __tp.game.until(()=>__tp.asked(1))`); await sleep(1800); say(await ev('__tp.where()')); await lock('Ana chooses attackers, the board left open'); await still('lock-wrong-step', 'she chooses');
+    { const was = await pos('Grizzly Bears'), up = { x: width / 2, y: await ev('(()=>{const l=__look();return (l.line+l.upper)/2})()') }; await pull('Grizzly Bears', up, 'lock-ana-drag'); const is = await pos('Grizzly Bears'); say('  on the table', JSON.stringify(was), '->', JSON.stringify(is)); }
+    h = await mid(); await tapAt(h.x, h.y); await sleep(300); await lock('the padlock tapped then'); keep('lock-ana-tap', await grab()); await sleep(2500); await lock('later');
+    await ev(`void __tp.game.act(1,{kind:'answer',seat:1,answer:[]})`); await sleep(2500); say(await ev('__tp.where()')); await lock('her combat over'); await still('lock-after-combat', 'her combat over');
+    // Locked: one finger from a card, slowly. When does the camera start.
+    for (const [n, dx, dy] of [['Plains', 0, -1], ['Plains', 1, 0], ['Centaur Courser', 0, 1], ['Centaur Courser', -1, 0]]) for (const by of ['finger', 'mouse']) {
+      await start('m'); const r = await ev(`(()=>{const l=__tp.find(0,${JSON.stringify(n)});return __tp.rectOf(l.find((i)=>__tp.rectOf(i)?.free)??l[0])})()`), was = await pos(n), seen = [];
+      const T = (type, d) => send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: r.x + dx * d, y: r.y + dy * d, id: 1 }] });
+      if (by === 'finger') await T('touchStart', 0); else { await mouse('mouseMoved', r.x, r.y); await sleep(60); await mouse('mousePressed', r.x, r.y, true); } await sleep(40);
+      for (let d = 2; d <= 60; d += 2) { if (by === 'finger') await T('touchMove', d); else await mouse('mouseMoved', r.x + dx * d, r.y + dy * d, true); await sleep(45); const c = (await pos(n)).ring; seen.push(`${d}:${Math.round((dx ? c[0] - was.ring[0] : c[1] - was.ring[1]) * 10) / 10}`); }
+      if (by === 'finger') keep(`lock-${n.split(' ')[0].toLowerCase()}-${dx ? 'side' : 'up'}-mid`, await grab());
+      if (by === 'finger') await T('touchEnd', 0); else await mouse('mouseReleased', r.x + dx * 60, r.y + dy * 60); await sleep(900); const is = await pos(n);
+      say(`  LOCKED, a ${by} from ${n} by ${dx * 60},${dy * 60}: how far it went, how far the board did`, seen.join(' '), '| on the table', JSON.stringify(was.it.state), '->', JSON.stringify(is.it.state), '| Sol Ring', was.ring.join(), '->', is.ring.join());
+    }
+    // The handle, slowly: 2 points at a time, a frame of each around the catch-up.
+    { await start('m'); h = await mid(); const l0 = (await ev(LOCK)).line, seen = [], frames = []; const T = (type, d) => send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: h.x, y: h.y + d, id: 1 }] });
+      await T('touchStart', 0); await sleep(60); for (let d = 2; d <= 44; d += 2) { await T('touchMove', d); await sleep(180); seen.push(`${d}:${Math.round(((await ev(LOCK)).line - l0) * 10) / 10}`); if (d >= 20 && d <= 30) { const f = await grab(); keep(`lock-slow-${d}`, f); frames.push([String(d), f]); } }
+      await T('touchEnd', 0); await sleep(900); say('  SLOW, a finger on the handle: how far it went, how far the line did', seen.join(' '), '| after', (await ev(LOCK)).line - l0); strips.push(['real-812-lock-slow-strip', frames]); }
   }
   if (want('sheet') && height === 812) {
     const dir = path.join(path.dirname(out), 'lane-b50b08eb'), has = fs.readdirSync(dir);
