@@ -271,7 +271,7 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
           const wide = Math.max(words * 0.7 + 4, Math.min(Math.max(26, words + 18), room)), fit = Math.min(1, (wide - 4) / words);
           const press = () => p.onPart?.(f.attacker.iids[0], k);
           things.push(label(`num:${key}:${k}`, s ? s.x + s.w / 2 : c.past, s ? c.number : c.pastTop, (
-            <Pressable onPress={press} hitSlop={{ top: s ? s.w * CARD_RATIO + 4 : 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel={a11y} testID={`lane-part-${key}-${k}`} style={({ pressed }) => [s ? styles.num : styles.past, s && { width: wide }, pressed && styles.pressed]}>
+            <Pressable onPress={press} hitSlop={s ? { top: 3, bottom: 8, left: 1, right: 1 } : { top: 8, bottom: 8, left: 2, right: 6 }} accessibilityRole="button" accessibilityLabel={a11y} testID={`lane-part-${key}-${k}`} style={({ pressed }) => [s ? styles.num : styles.past, s && { width: wide }, pressed && styles.pressed]}>
               {s ? null : <Text style={styles.pastWord} numberOfLines={1}>{tw('stage.past')}</Text>}
               <Text style={s ? [styles.numText, fit < 1 && { fontSize: 13 * fit }] : styles.pastN} numberOfLines={1} maxFontSizeMultiplier={1} testID={`lane-amount-${key}-${k}`}>{n}{kills && s ? <Ionicons name="skull" size={13 * fit} color={T.text} accessibilityLabel={tw('pick.dies')} testID={`lane-dies-${key}-${k}`} /> : null}</Text>
               {s ? null : <Text style={styles.pastWord} numberOfLines={1}>{tw('stage.to', { name: m.totals.find((t) => t.part !== null && m.input.parts.some((q) => q.seat === t.part && q.groups.some((g) => g.key === t.key && g.fights.some((x) => x.key === key))))?.name ?? '' })}</Text>}

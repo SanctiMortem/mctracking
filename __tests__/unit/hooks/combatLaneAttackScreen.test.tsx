@@ -193,6 +193,12 @@ it('sent: a drag is answered with what comes next and moves nothing; their block
   expect(parts[1]).toHaveTextContent('0');
   expect(screen.getByTestId(`lane-dies-${mineA}-0`)).toBeTruthy();
   expect(screen.queryByTestId(`lane-dies-${mineA}-1`)).toBeNull();
+  // A tap on a blocker's own picture gives it one more, on every device, and opens nothing.
+  const shares = () => [0, 1].map((k) => Number(screen.getByTestId(`lane-amount-${mineA}-${k}`).props.children[0]));
+  p.tap(`lane:${foes[1]}`);
+  expect(shares()).toEqual([1, 1]);
+  p.tap(`lane:${foes[0]}`);
+  expect(shares()).toEqual([2, 0]);
   expect(drag(own()[3])).toBe(true);
   expect(screen.getByTestId('lane-note')).toHaveTextContent(/Blocks are declared\.\s*Next: combat damage\./);
   // The one nobody attacks has more creatures than their part holds: a tap on the number shows the whole table with that
