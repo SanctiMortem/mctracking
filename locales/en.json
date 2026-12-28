@@ -1905,6 +1905,7 @@
       "attackYou": "Must attack you"
     },
     "split": {
+      "locked": "Cards stay where they are during combat",
       "handle": "Line between the boards",
       "handleHint": "Drag it to give a board more room. Double tap: back to automatic",
       "glance": "{{name}}: {{up}} of {{creatures}} creatures untapped, {{landsUp}} of {{lands}} lands untapped",

@@ -1905,6 +1905,7 @@
       "attackYou": "Debe atacarte"
     },
     "split": {
+      "locked": "Las cartas no se mueven durante el combate",
       "handle": "Línea entre los tableros",
       "handleHint": "Arrástrala para dar más espacio a un tablero. Doble toque: vuelve a automático",
       "glance": "{{name}}: {{up}} de {{creatures}} criaturas enderezadas, {{landsUp}} de {{lands}} tierras enderezadas",

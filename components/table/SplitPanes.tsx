@@ -8,6 +8,7 @@
  */
 import { type ReactNode, useEffect, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedReaction, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
@@ -24,7 +25,7 @@ const MOVE_MS = 260;
 /** A screen reader's swipe on the handle moves the line this much of the table. */
 const A11Y_STEP = 0.1;
 
-export function SplitPanes({ axis, size, share, theirs, mine, cameras, onHold, onAuto }: {
+export function SplitPanes({ axis, size, share, theirs, mine, cameras, onHold, onAuto, locked }: {
   axis: Axis;
   /** The table's size in points. */
   size: { width: number; height: number };
@@ -37,6 +38,8 @@ export function SplitPanes({ axis, size, share, theirs, mine, cameras, onHold, o
   onHold: (share: number) => void;
   /** Double tap: back to where the table would put it. */
   onAuto: () => void;
+  /** Cards can't be moved now (boardLock.ts): the handle says so with a small padlock. The line itself still drags. */
+  locked?: boolean;
 }) {
   const styles = useThemedStyles(createStyles);
   const across = axis === 'x';
@@ -96,15 +99,19 @@ export function SplitPanes({ axis, size, share, theirs, mine, cameras, onHold, o
             testID="split-handle"
             accessible
             accessibilityRole="adjustable"
-            accessibilityLabel={tw('split.handle')}
+            accessibilityLabel={locked ? `${tw('split.handle')}. ${tw('split.locked')}` : tw('split.handle')}
             accessibilityHint={tw('split.handleHint')}
             accessibilityValue={{ min: 0, max: 100, now: Math.round(share * 100) }}
             accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }, { name: 'activate' }]}
             onAccessibilityAction={(e) => (e.nativeEvent.actionName === 'activate' ? onAuto() : step(e.nativeEvent.actionName === 'increment' ? A11Y_STEP : -A11Y_STEP))}
           >
             <View style={[styles.handle, across && styles.handleX]}>
-              <View style={[styles.rib, across && styles.ribX]} />
-              <View style={[styles.rib, across && styles.ribX]} />
+              {locked ? <Feather name="lock" size={11} color={styles.rib.backgroundColor} testID="split-locked" /> : (
+                <>
+                  <View style={[styles.rib, across && styles.ribX]} />
+                  <View style={[styles.rib, across && styles.ribX]} />
+                </>
+              )}
             </View>
           </View>
         </GestureDetector>
