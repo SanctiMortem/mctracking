@@ -19,6 +19,7 @@ import { CardPicture } from './CardPicture';
 import { Z } from './layers';
 import type { PtView } from './pt';
 import { tableStyles } from './Sheet';
+import { useFolded } from './stageClock';
 import { turnMarks } from './turnMarks';
 import { tw } from './words';
 
@@ -84,7 +85,7 @@ export function glanceSpots(state: TableState, seats: number[], size: { width: n
   return { cards, boards };
 }
 
-export const OpponentGlance = memo(function OpponentGlance({ state, seats, width, height, top, tile, ptFor, isCreature, choices, onShow }: {
+export const OpponentGlance = memo(function OpponentGlance({ state, seats, width, height, top, tile, ptFor, isCreature, choices, fighting: fighters, onShow }: {
   state: TableState;
   seats: number[];
   width: number;
@@ -97,9 +98,13 @@ export const OpponentGlance = memo(function OpponentGlance({ state, seats, width
   isCreature?: (iid: string) => boolean;
   /** What a question lets you pick: the small boards that have some are ringed. */
   choices?: Set<string> | null;
+  /** The combat lane is folded: whoever fights has a gold edge here. */
+  fighting?: ReadonlySet<string>;
   onShow: (seat: number) => void;
 }) {
   const styles = useThemedStyles(createStyles);
+  // (Heard from the fold itself: the table around it may be standing still, for damage that has just arrived.)
+  const fighting = useFolded() ? fighters : undefined;
   const each = eachOf(height, seats.length);
   const fit = glanceFit(width, each, tile);
   const { turn, acting } = turnMarks(state);
@@ -123,7 +128,7 @@ export const OpponentGlance = memo(function OpponentGlance({ state, seats, width
             </View>
             {fit.lines > 0 ? (
               <View style={styles.tiles}>
-                {drawn.map((c) => <Tile key={c.iid} def={shownDef(state, state.cards[c.iid])} on={state.cards[c.iid]} card={c} width={tile} pt={ptFor?.(c.iid) ?? null} />)}
+                {drawn.map((c) => <View key={c.iid}><Tile def={shownDef(state, state.cards[c.iid])} on={state.cards[c.iid]} card={c} width={tile} pt={ptFor?.(c.iid) ?? null} />{fighting?.size && (tokenGroups(state, seat).get(c.iid) ?? [c.iid]).some((x) => fighting.has(x)) ? <View pointerEvents="none" style={[styles.fights, { width: tile, height: Math.round(tile * TILE_RATIO) }]} testID={`fight-edge-${c.iid}`} /> : null}</View>)}
                 {more ? <View style={[styles.more, { height: Math.round(tile * TILE_RATIO) }]}><Text style={styles.moreText} maxFontSizeMultiplier={1.2}>{`+${more}`}</Text></View> : null}
               </View>
             ) : null}
@@ -171,6 +176,7 @@ const createStyles = tableStyles((T) => ({
   tiles: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 3, marginTop: 1, flex: 1, alignContent: 'flex-start' as const },
   tile: { borderRadius: 3, overflow: 'hidden' as const, backgroundColor: T.raised },
   tapped: { opacity: 0.5, transform: [{ rotate: '9deg' as const }] },
+  fights: { position: 'absolute' as const, left: 0, top: 0, borderRadius: 3, borderWidth: 1.5, borderColor: T.accent },
   attacking: { borderWidth: 1.5, borderColor: T.danger },
   tileName: { fontFamily: T.font, color: T.text, fontSize: 6, padding: 1 },
   pt: { position: 'absolute' as const, right: 0, bottom: 0, fontFamily: T.fontNumber, color: T.text, backgroundColor: T.panel, fontSize: 9, lineHeight: 11, paddingHorizontal: 2, borderTopLeftRadius: 3, overflow: 'hidden' as const },

@@ -19,6 +19,12 @@ export function setHoming(ids: ReadonlySet<string>): void {
   onTheWay = ids;
   for (const f of [...tell]) f();
 }
+/** "Whole table": the lane is folded, so whoever fights stands at home with a gold edge. Told to the rows alone (GoldfishTable's mat): no card is drawn for it. */
+let folded = false;
+const hear = new Set<() => void>();
+const hearing = (f: () => void) => { hear.add(f); return () => { hear.delete(f); }; };
+export function setFolded(on: boolean): void { if (folded !== on) { folded = on; for (const f of [...hear]) f(); } }
+export const useFolded = (): boolean => useSyncExternalStore(hearing, () => folded);
 const NOBODY: ReadonlySet<string> = new Set();
 /** Those still travelling, for your row (`mine`); another player's row has none and is never told. */
 export const useHoming = (mine: boolean): ReadonlySet<string> => useSyncExternalStore(listen, () => (mine ? onTheWay : NOBODY));

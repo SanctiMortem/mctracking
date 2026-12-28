@@ -89,6 +89,27 @@ describe('the line under a finger', () => {
     expect(seen.size).toBe(11);
   });
 
+  it('"Whole table": their pane takes the room above the folded lane at once, and gives it back only when it is out of sight', () => {
+    jest.useFakeTimers();
+    const cams = { theirs: camera(), mine: camera() }, nop = () => {}, size = { width: 375, height: 608 };
+    const el = (fold: boolean, open = true) => <SplitPanes axis="y" size={size} share={0.48} onHold={nop} onAuto={nop} cameras={cams} theirs={null} mine={null} lane={{ open, veiled: open && !fold, line: 294, above: fold ? 266 : undefined, node: null }} />;
+    const { rerender } = render(el(false));
+    const h = (id: string) => (StyleSheet.flatten(screen.getByTestId(id, { includeHiddenElements: true }).props.style) as { height: number; top: number });
+    const again = (fold: boolean) => { rerender(el(fold)); rerender(el(fold)); };
+    const mine = h('pane-mine').top;
+    expect(h('pane-theirs').height).toBe(294);
+    again(true);
+    expect(h('pane-theirs').height).toBe(266);
+    expect(h('pane-mine').top).toBe(mine);
+    again(false);
+    expect(h('pane-theirs').height).toBe(266);
+    act(() => { jest.advanceTimersByTime(250); });
+    again(false);
+    expect(h('pane-theirs').height).toBe(294);
+    expect(h('pane-mine').top).toBe(mine);
+    jest.useRealTimers();
+  });
+
   it('a card selected draws the panes again, not the handle', () => {
     const cams = { theirs: camera(), mine: camera() }, nop = () => {};
     let lock!: BoardLock;
