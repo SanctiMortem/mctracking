@@ -168,7 +168,7 @@ ${read('play.css')}</style></head><body><main>
 <h1>Combat: the line opens, face to face</h1>
 <p class="lede">This is the design to approve, playing. The line opens as in A. The lane is divided by opponent, each with their own part in front of you, as in “Face to face”. To attack you drag the card itself to an opponent; to block you draw a line from your creature to the attacker. Yours are always nearest you, theirs beyond. The lane always says which step of combat this is and which comes next.</p>
 <p class="dimw">Nothing here is built. The phone below plays each scene by itself, and it answers to your finger: drag your creatures to attack, draw lines to block, tap the buttons. What you approve here is what gets built, scene by scene, and each scene comes back to you as a pair: this frame beside the real screen.</p>
-<div class="still"><b>Decided</b><span>The opening at 0.96 s · the close three times slower · the blow, a bit slower · the filled skull · a pile sends one token and its count opens in the bottom bar · the board lock on the gold line’s handle, every game starting locked. “One wide” waits until you say.</span></div>
+<div class="still"><b>Still open for you</b><a href="#whole">H · “Whole table” in the middle of a fight: should the lane fold away while you look at the boards?</a><span>Decided: the opening at 0.96 s · the close three times slower · the blow, a bit slower · the filled skull · a pile sends one token and its count opens in the bottom bar · the board lock on the gold line’s handle, every game starting locked. “One wide” waits until you say.</span></div>
 <div id="tabs">${SC.map((s, i) => `<button data-s="${s[0]}"${i ? '' : ' class="on"'}>${s[1]}</button>`).join('')}</div>
 <div class="player">
 <div><div id="main">${dev('d-main', 'open')}</div>
@@ -234,6 +234,12 @@ ${lockFig('2', 'At the corner of your board', 'A small chip at the right end of 
 ${lockFig('3', 'In the bottom bar', 'A square button beside “•••”. The largest target, but it takes room from the bar and is far from the cards.', 'b')}
 </div>
 <p>You picked 1, on the gold line’s handle, to try, and every game starts locked. I read that as: opening it lasts for that game only, and the next game starts locked again. Say so if you would rather it remembered your last choice.</p>
+<h3 id="whole">H. “Whole table” in the middle of a fight <i class="open">open</i></h3>
+<p>Found on the real screen: with two rows in the lane, “Whole table” draws the large board’s cards only 9.5 points wide. You can tell them apart by colour, but you cannot read them, and they are poor targets for a tap. So it answers “which creatures” and not “what do they say”.</p>
+<div class="pair">
+${fig('Proposed', 0, 'The lane folds while you look', 'The lane folds down to its step track; the board gets the room back (about 3.6 times as much on the larger phone, cards up to roughly three times as wide). Whoever is fighting stands at home with a gold edge. Tap “Whole table” again and the lane returns as it was. Lifting a card or damage arriving brings it back by itself. Your half does not move. Try it: tap “Whole table” in scene 5 above.', dev('v-h1', 'wholeStill', { max: 0.62 }))}
+<figure><figcaption><b><i class="alt">As built today</i>The lane stays, the board is small</b><span>The fight stays in view while you look, but the cards on the board are 9.5 points wide on the larger phone: readable only by pinching in, or one tap at a time.</span></figcaption></figure>
+</div>
 <h3>E. The mark for “it dies” <i class="done">decided: filled</i></h3>
 <p>No dagger. A small skull, in the colour of the number it stands beside: next to a blocker’s number when it has lethal, in the hint, and on a creature that fell. Each is shown at the two sizes it is used at. The prototype uses the filled one.</p>
 <div class="marks">${markStrip('In the prototype', 0, false)}${markStrip('The other way', 1, true)}</div>
