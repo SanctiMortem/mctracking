@@ -8,9 +8,11 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
 jest.mock('@expo/vector-icons', () => ({ Feather: () => null, Ionicons: () => null }));
 const mockTaps: Record<string, (iid: string) => void> = {};
 const mockDrags: Record<string, boolean> = {};
+const mockAims: Record<string, boolean> = {};
+const mockDrag: { onDrop?: (d: unknown) => void; carry?: unknown } = {};
 jest.mock('@/components/table/DragLayer', () => ({
-  DragProvider: ({ children }: { children: unknown }) => children,
-  DraggableCard: ({ children, iid, onTap, draggable }: { children: unknown; iid: string; onTap: (iid: string) => void; draggable?: boolean }) => { mockTaps[iid] = onTap; mockDrags[iid] = draggable !== false; return children; },
+  DragProvider: ({ children, onDrop, carry }: { children: unknown; onDrop: (d: unknown) => void; carry?: unknown }) => { mockDrag.onDrop = onDrop; mockDrag.carry = carry; return children; },
+  DraggableCard: ({ children, iid, onTap, draggable, aim }: { children: unknown; iid: string; onTap: (iid: string) => void; draggable?: boolean; aim?: boolean }) => { mockTaps[iid] = onTap; mockAims[iid] = !!aim; mockDrags[iid] = draggable !== false; return children; },
   useDrag: () => ({ registerZone: () => {}, measureZone: () => {} }),
 }));
 jest.mock('react-native-reanimated', () => ({ runOnJS: (f: unknown) => f, useAnimatedReaction: () => {} }));
@@ -23,7 +25,10 @@ const mockDrawn = { cards: 0 };
 jest.mock('@/components/table/combatLook', () => { const real = jest.requireActual('@/components/table/combatLook'); return { ...real, useHit: (id: string) => { mockDrawn.cards++; return real.useHit(id); } }; });
 
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
+import { COMBAT_TIMES } from '@/components/table/combatTimes';
+import type { BoardLock } from '@/components/table/padlock';
 import { TableBoard, type BoardGame } from '@/components/table/GoldfishTable';
 import { AliasedTable } from '@/game/alias';
 import type { ServerMessage } from '@/game/engine';
@@ -78,7 +83,7 @@ function phone() {
   };
 }
 
-it('attacked: the lane shows what comes at you, a block picked stands under its attacker, and it leaves with the combat', async () => {
+it('attacked: the lane shows what comes at you, a block picked stands in front of its attacker, and it leaves with the combat', async () => {
   const p = phone();
   await p.settle();
   const field = (seat: number) => p.t.t.players[seat].zones.battlefield.filter((id) => /Beast/.test(p.t.t.defs[p.t.t.cards[id].defId].name));
@@ -92,7 +97,7 @@ it('attacked: the lane shows what comes at you, a block picked stands under its 
   expect(snap().pending).toMatchObject({ seat: ME, kind: 'combat' });
   // On this phone its own player is seat 0: the group is "At you", two 2/2s coming.
   expect(screen.getByTestId('combat-lane')).toBeTruthy();
-  expect(screen.getByTestId('lane-total-p0')).toHaveTextContent('4');
+  expect(screen.getByTestId('lane-total-p0')).toHaveTextContent('At you4');
   expect(screen.getByText('At you')).toBeTruthy();
   const mine = p.shown.players[0].zones.battlefield.filter((id) => /Beast/.test(p.shown.defs[p.shown.cards[id].defId]?.name ?? ''));
   const theirs = (p.shown.rules as unknown as RulesSnapshot).overlay.combat!.attackers.map((a) => a.iid);
@@ -101,25 +106,83 @@ it('attacked: the lane shows what comes at you, a block picked stands under its 
   const log: Record<string, number> = {};
   log.pick = p.tap(mine[0]);
   mockDrawn.cards = 0;
-  fireEvent.press(screen.getByTestId(`lane-card-${theirs[0]}`));
+  p.tap(`lane:${theirs[0]}`);
   log.laneTap = mockDrawn.cards;
   expect(screen.getByTestId(`lane-card-${mine[0]}`)).toBeTruthy();
+  // (In front of it, nearest you: below it on the screen, in its column.)
+  const at = (iid: string) => StyleSheet.flatten(screen.getByTestId(`stage-card-${iid}`).props.style);
+  expect(at(mine[0]).top).toBeGreaterThan(at(theirs[0]).top + 30);
+  expect(Math.abs(at(mine[0]).left - at(theirs[0]).left)).toBeLessThan(6);
   expect(screen.queryByTestId(`lane-through-${theirs[0]}`)).toBeNull();
-  expect(screen.getByTestId('lane-total-p0')).toHaveTextContent('2');
+  // (Over the lane stays what is coming; the line below says what gets through.)
+  expect(screen.getByTestId('lane-total-p0')).toHaveTextContent('At you4');
+  expect(screen.getByTestId('pick-count')).toHaveTextContent(/4 coming.*2 gets through/);
   // A tap on the blocker in the lane takes it off again.
-  fireEvent.press(screen.getByTestId(`lane-card-${mine[0]}`));
+  p.tap(`lane:${mine[0]}`);
   expect(screen.queryByTestId(`lane-card-${mine[0]}`)).toBeNull();
-  expect(screen.getByTestId('lane-total-p0')).toHaveTextContent('4');
+  expect(screen.getByTestId('lane-total-p0')).toHaveTextContent('At you4');
+  // The same by a line: drawn from your creature to the attacker it steps in front of it, a second one beside it; to your side, home.
+  expect(mockDrag.carry).toMatchObject({ line: true });
+  const rect = { x: 0, y: 50, width: 750, height: 640 };
+  const mid = (iid: string) => at(iid).left + 20;
+  const line = (iid: string, x: number, y: number) => { mockDrawn.cards = 0; act(() => mockDrag.onDrop!({ iid, zone: 'battlefield', x, y: y + 50, rect, aim: true })); return mockDrawn.cards; };
+  const row = at(theirs[1]).top + 60;
+  log.line = line(mine[0], mid(theirs[1]), row);
+  expect(Math.abs(at(mine[0]).left - at(theirs[1]).left)).toBeLessThan(6);
+  log.second = line(mine[1], mid(theirs[1]), row);
+  expect(at(mine[1]).left).toBeGreaterThan(at(mine[0]).left + 20);
+  expect(at(mine[1]).top).toBe(at(mine[0]).top);
+  // (Far above the lane, among their creatures, a line is at nobody.)
+  line(mine[2], mid(theirs[0]), 60);
+  expect(screen.queryByTestId(`lane-card-${mine[2]}`)).toBeNull();
+  log.off = line(`lane:${mine[1]}`, 300, 600);
+  expect(screen.queryByTestId(`lane-card-${mine[1]}`)).toBeNull();
+  line(`lane:${mine[0]}`, 300, 600);
+  // Your own step: a drag from a creature that can block is not refused (its line is drawn); from one that can't, said why.
+  expect((mockDrag.carry as { not: (i: string) => boolean }).not(mine[0])).toBe(false);
   // No blocks; the combat is played out and the lane goes with it.
   p.send(ME, { kind: 'answer', seat: ME, answer: [] } as RulesAction);
-  // (With nobody holding a card the table may play the damage at once: the lane is there exactly as long as the combat.)
-  expect(!!screen.queryByTestId('combat-lane')).toBe(!!snap().overlay.combat);
   for (let i = 0; i < 40 && snap().overlay.combat; i++) {
     const q = snap().pending;
     if (q) p.send(q.seat, { kind: 'answer', seat: q.seat, answer: q.kind === 'combat' ? [] : 0 } as RulesAction); else p.send(snap().stack.priority!, { kind: 'pass', seat: snap().stack.priority! });
   }
+  // The damage: the lane holds for the blow first (its two attackers at you, no blocks), then lets go.
+  expect(screen.getByTestId('step-track')).toBeTruthy();
+  await act(async () => { await new Promise((r) => setTimeout(r, COMBAT_TIMES.blowIn + COMBAT_TIMES.blow + 40)); });
+  expect(screen.getByTestId('lane-says')).toHaveTextContent(/You 40 → 36.*Nothing dies/);
+  await act(async () => { await new Promise((r) => setTimeout(r, COMBAT_TIMES.hold + 40)); });
+  // It closes with its motion: still seen while its edge travels, no question asked in it, then gone.
+  expect(screen.getByTestId('lane-hairline')).toBeTruthy();
+  expect(screen.queryByTestId('step-track')).toBeNull();
+  await act(async () => { await new Promise((r) => setTimeout(r, COMBAT_TIMES.close.edge + 100)); });
   expect(screen.queryByTestId('combat-lane')).toBeNull();
-  expect(Math.max(log.pick, log.laneTap)).toBeLessThanOrEqual(3);
+  expect(Math.max(...Object.values(log))).toBeLessThanOrEqual(1);
   // eslint-disable-next-line no-console
   console.log('LANE REDRAWS', JSON.stringify(log));
+});
+
+it("another player's attackers step, the padlock open: your creature is held all the same, and a drag of it is answered", async () => {
+  const p = phone();
+  await p.settle();
+  const snap = () => p.t.t.rules as unknown as RulesSnapshot;
+  const mine = p.shown.players[0].zones.battlefield.filter((id) => /Beast/.test(p.shown.defs[p.shown.cards[id].defId]?.name ?? ''));
+  const padlock = () => screen.getByTestId('line-padlock').props as { locked: boolean; fixed: string | null; lock: BoardLock };
+  act(() => padlock().lock.turn());
+  expect({ on: padlock().lock.on(), locked: padlock().locked, drags: mockDrags[mine[0]] }).toEqual({ on: false, locked: false, drags: true });
+  for (let i = 0; i < 20 && !(snap().pending?.seat === 0 && snap().pending?.kind === 'combat'); i++) {
+    const q = snap().pending, who = snap().stack.priority;
+    if (q) p.send(q.seat, { kind: 'answer', seat: q.seat, answer: [] } as RulesAction); else p.send(who ?? 0, { kind: 'pass', seat: who ?? 0 });
+  }
+  // They are choosing: nobody is attacked, so no combat of yours exists yet; but the lane is open.
+  expect(snap().pending).toMatchObject({ seat: 0, kind: 'combat' });
+  expect(snap().overlay.combat?.attackers.length ?? 0).toBe(0);
+  expect(screen.getByTestId('step-track')).toBeTruthy();
+  expect(padlock()).toMatchObject({ locked: true, fixed: 'Held during combat' });
+  expect([mockDrags[mine[0]], mockAims[mine[0]]]).toEqual([false, true]);
+  let stopped = false;
+  act(() => { stopped = (mockDrag.carry as { not: (iid: string) => boolean }).not(mine[0]); });
+  expect(stopped).toBe(true);
+  expect(screen.getByTestId('lane-note')).toHaveTextContent(/^Not yet\..*still choosing attackers.*You block next/);
+  // The padlock is as it was left, for afterwards.
+  expect(padlock().lock.on()).toBe(false);
 });

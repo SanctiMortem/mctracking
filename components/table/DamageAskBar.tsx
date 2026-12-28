@@ -13,7 +13,7 @@ import { tableStyles } from './Sheet';
 import type { DamageAsk } from './useDamageAsk';
 import { tw } from './words';
 
-export const DamageAskBar = memo(function DamageAskBar({ dmg }: { dmg: DamageAsk }) {
+export const DamageAskBar = memo(function DamageAskBar({ dmg, reader }: { dmg: DamageAsk; /** A screen reader is on: the list stays at hand. */ reader?: boolean }) {
   const styles = useThemedStyles(createStyles);
   if (!dmg.active) return null;
   const lethal = dmg.rows.some((r) => r.problem === 'lethal');
@@ -29,9 +29,9 @@ export const DamageAskBar = memo(function DamageAskBar({ dmg }: { dmg: DamageAsk
           {/* One line, always there: what a tap does, or what is still missing. The bar never grows while you tap. */}
           <Text style={[styles.hint, (lethal || left > 0) && styles.need]} numberOfLines={1} accessibilityRole={lethal || left ? 'alert' : undefined} accessibilityLabel={left || lethal ? undefined : tw('pick.divideHintA11y')} testID={left ? 'damage-left' : lethal ? 'damage-lethal' : 'damage-hint'}>{left ? tw('pick.divideLeft', { n: left }) : lethal ? tw('pick.divideLethal') : <>{tw('pick.divideHint')} · <Ionicons name="skull" size={12} color={StyleSheet.flatten(styles.hint).color} /> {tw('pick.dies')}</>}</Text>
         </View>
-        <Pressable onPress={dmg.openList} accessibilityRole="button" accessibilityLabel={tw('pick.listA11y')} testID="damage-list" style={({ pressed }) => [styles.list, pressed && styles.pressed]}>
+        {reader ? <Pressable onPress={dmg.openList} accessibilityRole="button" accessibilityLabel={tw('pick.listA11y')} testID="damage-list" style={({ pressed }) => [styles.list, pressed && styles.pressed]}>
           <Text style={styles.listText}>{tw('pick.list')}</Text>
-        </Pressable>
+        </Pressable> : null}
       </View>
       {refused && !lethal ? <Text style={styles.problem} numberOfLines={3} accessibilityRole="alert">{refused}</Text> : null}
     </View>
@@ -42,7 +42,7 @@ export const DamageAskBar = memo(function DamageAskBar({ dmg }: { dmg: DamageAsk
 export function DamageAskButtons({ dmg, compact, stacked }: { dmg: DamageAsk; compact?: boolean; stacked?: boolean }) {
   const styles = useThemedStyles(createStyles);
   return (
-    <View style={[styles.buttons, stacked && styles.buttonsStacked]} testID="damage-buttons">
+    <View style={[styles.buttons, compact && !stacked && styles.buttonsCompact, stacked && styles.buttonsStacked]} testID="damage-buttons">
       <TurnButton compact={compact} label={tw('pick.divideReset')} onPress={dmg.reset} disabled={dmg.sent} />
       <TurnButton big compact={compact} primary={dmg.ok} label={tw('pick.divideDeal')} onPress={dmg.confirm} disabled={!dmg.ok || dmg.sent} />
     </View>
@@ -50,16 +50,18 @@ export function DamageAskButtons({ dmg, compact, stacked }: { dmg: DamageAsk; co
 }
 
 const createStyles = tableStyles((T) => ({
-  bar: { paddingHorizontal: 10, paddingVertical: 8, gap: 6, backgroundColor: T.panel, borderTopWidth: 1, borderTopColor: T.accent },
+  bar: { minHeight: 44, justifyContent: 'center' as const, paddingHorizontal: 12, paddingVertical: 5, backgroundColor: T.panel, borderTopWidth: 1, borderTopColor: T.line },
   row: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
   words: { flex: 1, minWidth: 0 },
-  title: { fontFamily: T.fontMedium, color: T.accent, fontSize: 14 },
-  hint: { fontFamily: T.font, color: T.text, fontSize: 12 },
-  need: { fontFamily: T.fontMedium, color: T.accent, fontSize: 12 },
+  title: { fontFamily: T.fontMedium, color: T.text, fontSize: 13.5, lineHeight: 17 },
+  hint: { fontFamily: T.font, color: T.muted, fontSize: 11.5, lineHeight: 15 },
+  need: { fontFamily: T.fontMedium, color: T.accent },
   problem: { fontFamily: T.fontMedium, color: T.danger, fontSize: 12 },
   list: { minWidth: 44, minHeight: 44, paddingHorizontal: 12, alignItems: 'center' as const, justifyContent: 'center' as const, borderRadius: 8, borderWidth: 1, borderColor: T.line },
   listText: { fontFamily: T.fontMedium, color: T.text, fontSize: 13 },
   buttons: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, flexShrink: 1 },
+  /** As RulesPanel's turnCompact. */
+  buttonsCompact: { flexShrink: 0, flexGrow: 100, justifyContent: 'flex-end' as const, gap: 4 },
   buttonsStacked: { flexDirection: 'column' as const, alignItems: 'stretch' as const },
   pressed: { opacity: 0.6 },
 }));
