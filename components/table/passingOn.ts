@@ -38,13 +38,19 @@ export function thenWhat(state: TableState): string | null {
   if (!overlay.combat?.attackers.length) return null;
   if (state.step === 'declare_attackers') return tw('passingOn.then.blocks');
   if (state.step === 'declare_blockers' || (state.step === 'combat_damage' && needsSecondDamageStep({ table: state, overlay }))) return tw('passingOn.then.damage');
+  // The last damage is dealt: what is passed on is the rest of the combat (510.3, 511).
+  if (state.step === 'combat_damage') return tw('passingOn.then.endOfCombat');
+  if (state.step === 'end_of_combat') return phasesAfter('combat', overlay, [])() === 'main2' ? tw('passingOn.then.main2') : null;
   return null;
 }
 
-/** "Ana's end step: respond or pass, then your turn"; `within`: after what is answered, "in Ana's end step: respond or pass". */
-export function passWords(state: TableState, within = false): string {
+/** What to do at this stop: "respond or pass", or, once combat's last damage is dealt, what the stop is for: "use Trap Door while the attack lasts, or pass". */
+export const askWords = (uses: string[]): string => (uses.length ? tw(uses.length > 2 ? 'passingOn.useMore' : 'passingOn.use', { names: uses.slice(0, 2).join(tw('passingOn.or')), n: uses.length - 2 }) : tw('passingOn.ask'));
+
+/** "Ana's end step: respond or pass, then your turn"; `within`: after what is answered, "in Ana's end step: respond or pass". `uses`: `askWords`. */
+export function passWords(state: TableState, within = false, uses: string[] = []): string {
   const step = stepOf(state);
   if (!step) return tw('event.answerOrPass');
   const then = thenWhat(state);
-  return `${within ? tw('passingOn.in', { step }) : capital(step)}: ${tw('passingOn.ask')}${then ? `, ${then}` : ''}`;
+  return `${within ? tw('passingOn.in', { step }) : capital(step)}: ${askWords(uses)}${then ? `, ${then}` : ''}`;
 }

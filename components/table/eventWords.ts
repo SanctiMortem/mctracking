@@ -17,6 +17,7 @@
 import type { SeatId, TableState } from '@/game';
 import type { RulesControls } from '@/hooks/useRulesEngine';
 import type { Effect, Who } from '@/rules/behaviour/types';
+import { lastCombatUses } from '@/rules/engine/live';
 import type { Question } from '@/rules/stack/resolve';
 import type { StackItem } from '@/rules/stack/stack';
 
@@ -25,7 +26,7 @@ import { attackOnMe } from './attackOnMe';
 import { attackTarget, cardName, combatOf } from './combatMarks';
 import { combatTable } from './combatTable';
 import { seenName, seesFace } from './linked';
-import { capital, passWords, stepOf, thenWhat } from './passingOn';
+import { askWords, capital, passWords, stepOf, thenWhat } from './passingOn';
 import type { Play } from './PlayFeed';
 import { isCalled, questionTitle } from './RulesPanel';
 import { itemDefId, stackInfo, stackInfoLine, stackTargetName } from './stackInfo';
@@ -231,8 +232,9 @@ export function tableEvent(state: TableState, rules: RulesControls | undefined, 
   const goneEvent: TableEvent | null = gone && !(gone.mine && !gone.stopped) ? { kind: 'gone', hold: true, tone: 'calm', title: gone.text, detail: gone.outcome, iid: gone.iid && state.cards[gone.iid] ? gone.iid : null } : null;
   if (goneEvent && gone!.stopped) return goneEvent;
   // What you would let go by: said for every stop, on your own turn too (not in your main phases, where you just play).
-  const own = !!rules && !passing && others && state.activeSeat === SEAT && !rules.snap.pending && rules.snap.stack.priority === SEAT && !!state.step && state.step !== 'main1' && state.step !== 'main2';
-  const stop = called || own ? passWords(state) : '';
+  const uses = rules && !passing ? lastCombatUses(state, rules.catalog?.behaviourOf, SEAT).map((iid) => cardName(state, iid)).filter((n, i, all) => all.indexOf(n) === i) : [];
+  const own = !!rules && !passing && (others || !!uses.length) && state.activeSeat === SEAT && !rules.snap.pending && rules.snap.stack.priority === SEAT && !!state.step && state.step !== 'main1' && state.step !== 'main2';
+  const stop = called || own ? passWords(state, false, uses) : '';
   const attack = rules ? attackEvent(state, rules) : null;
   if (attack) return !stop ? attack : { ...attack, detail: join(attack.detail, stop), ...(attack.names ? { names: { ...attack.names, after: `${attack.names.after} · ${stop}` } } : {}) };
   if (goneEvent) return goneEvent;
@@ -248,7 +250,7 @@ export function tableEvent(state: TableState, rules: RulesControls | undefined, 
   if (combat) return { ...combat, tone, hold: combat.hold || !!stop || !!choosing, detail: choosing ? join(choosing, combat.detail) : join(combat.detail, ask) };
   if (stop) {
     const step = stepOf(state), then = thenWhat(state);
-    return { kind: 'turn', hold: true, tone, title: step ? capital(step) : tw('bar.yourPriority'), detail: step ? `${capital(tw('passingOn.ask'))}${then ? `, ${then}` : ''}` : turn, iid: null };
+    return { kind: 'turn', hold: true, tone, title: step ? capital(step) : tw('bar.yourPriority'), detail: step ? `${capital(askWords(uses))}${then ? `, ${then}` : ''}` : turn, iid: null };
   }
   if (!choosing || !others) return null;
   return { kind: 'turn', hold: true, tone, title: turn || tw('label.yourTurn'), detail: choosing, iid: null };

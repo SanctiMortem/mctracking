@@ -20,6 +20,7 @@ export const GENERAL = {
   log: 'no log line tells of something that did not change, or another number than the table shows, and no line, note, question or option has a hole in it',
   notes: 'no note says something of the table that the table does not show when the play is over',
   jump: 'a jump to a step never runs into a later turn than asked for, passes the step only when it has happened (or nobody attacks), never a main phase nobody asked to skip, and ends where somebody is needed',
+  window: 'after combat damage, and at end of combat, a creature is still attacking: a player of that combat with an ability ready that works on attacking creatures only is given priority before the combat is over, and one with nothing that has to do with combat is not stopped there unasked',
 } as const;
 export type General = keyof typeof GENERAL;
 /** Of docs/ENGINE_INVARIANTS.md, by module, so that an older engine can be held to them too (their index wants all of the app). */
@@ -38,6 +39,56 @@ export function jumpWrong(s: PlayedStep): string[] {
   // (505.1: the active player acts in the main phase after combat, so it never moves on past that by itself.)
   if (past && turns === 0 && STEP_INDEX[until] < STEP_INDEX.main2 && STEP_INDEX[now] > STEP_INDEX.main2) out.push(`asked for ${until}, and the second main phase is over too: it is ${now}`);
   if (sn && !sn.pending && sn.stack.priority === null && now !== until && !s.after.players.some((p) => p.lost)) out.push(`it ended at ${now}, where nobody is needed`);
+  return out;
+}
+
+/** Costs and words of an ability this file can answer for by itself: mana and tapping, and a target that need only be attacking. */
+const PLAIN_SPEC = new Set(['quantifier', 'types', 'is', 'controller']);
+function readyOnAttackers(t: TableState, stage: Stage, seat: SeatId, iid: string): boolean {
+  const c = t.cards[iid], b = stage.behaviourOf(c.copyOf ?? c.defId);
+  if (c.faceDown) return false;
+  const lands = t.players[seat].zones.battlefield.filter((x) => !t.cards[x].tapped && x !== iid && /\bBasic Land\b/.test(t.defs[t.cards[x].defId]?.typeLine ?? '')).length;
+  return (b?.faces[c.faceIndex] ?? b?.faces[0])?.abilities.some((a) => {
+    if (a.kind !== 'activated' || a.isManaAbility || a.timing || a.restriction || (a.zone ?? 'battlefield') !== 'battlefield') return false;
+    // (A creature that came this turn can't tap for it, 302.6: any creature is left out.)
+    if (!a.costs.every((x) => (x.kind === 'mana' && /^\{\d+\}$/.test(x.mana) && Number(x.mana.slice(1, -1)) <= lands) || (x.kind === 'tap' && !c.tapped && !/\bCreature\b/.test(t.defs[c.defId]?.typeLine ?? '')))) return false;
+    const specs = a.effects.flatMap((e) => Object.values(e).filter((v): v is { quantifier: string; is?: string[]; controller?: string } => !!v && typeof v === 'object' && (v as { quantifier?: string }).quantifier === 'target'));
+    return specs.length === 1 && Object.keys(specs[0]).every((k) => PLAIN_SPEC.has(k)) && specs[0].is?.join() === 'attacking' && (specs[0].controller === undefined || (specs[0].controller === 'you' && seat === t.activeSeat));
+  }) ?? false;
+}
+/**
+ * 510.3, 511.1: a moment of priority after combat damage that came and went within one play, though somebody of that combat had a use for it.
+ * Who asked to go on (a jump, "End turn") and who chose not to be stopped are left out. And the other way round: a stop there that nobody
+ * asked for (no raised hand, nothing just done) needs a card on that player's side of the table, or of theirs that everybody sees, that speaks of combat.
+ */
+const SPEAKS_OF_COMBAT = /attacking|blocking|blocked|combat|blocks/i;
+export function windowWrong(s: PlayedStep): string[] {
+  const a = s.action, now = snapshotOf(s.after)?.overlay, was = snapshotOf(s.before), out: string[] = [];
+  if (byHand(a) || (a.kind === 'advance' && a.until !== 'next_turn') || !s.events.some((e) => e.type === 'step' && (e.step === 'combat_damage' || e.step === 'end_of_combat'))) return out;
+  const combat = now?.combat ?? now?.lastCombat ?? was?.overlay.combat;
+  const end = snapshotOf(s.after), who = end?.stack.priority, here = s.after.step;
+  if (end && who !== null && who !== undefined && !end.pending && !end.stack.items.length && end.justActed !== who && (here === 'end_of_combat' || (here === 'combat_damage' && !(end.overlay.combat?.damageSteps === 1 && end.overlay.combat.struckFirst.length)))
+    && ![end.holds, end.holdAll, end.holdCould, was?.holds].some((h) => h?.includes(who))) {
+    const seen = [...s.after.players.flatMap((q) => q.zones.battlefield).filter((x) => s.after.cards[x].controller === who), ...s.after.players[who].zones.graveyard, ...s.after.players[who].zones.command, ...s.after.players.flatMap((q) => q.zones.exile)];
+    if (!seen.some((x) => SPEAKS_OF_COMBAT.test(JSON.stringify(s.stage.behaviourOf(s.after.cards[x].copyOf ?? s.after.cards[x].defId)?.faces ?? '')))) out.push(`${s.after.players[who].name} is stopped in ${here} with nothing there that has to do with combat`);
+  }
+  let t = s.before, open: string | null = null;
+  for (const e of s.events) {
+    if (e.type === 'step') {
+      if (open && combat && !now?.combatEnded && !now?.turnEnded) {
+        const fighting = combat.attackers.filter((x) => t.players[t.activeSeat].zones.battlefield.includes(x.iid));
+        for (const p of fighting.length ? t.players : []) {
+          if (p.lost || (p.seat !== t.activeSeat && !fighting.some((x) => x.defender === p.seat))) continue;
+          if (p.seat === t.activeSeat && (a.kind === 'advance' || was?.endingTurn === t.turn)) continue;
+          if (was?.passLevel?.[String(p.seat)] === 'computer' || (p.seat !== t.activeSeat && was?.passLevel?.[String(p.seat)] === 'casts')) continue;
+          const card = t.players.flatMap((q) => q.zones.battlefield).find((x) => t.cards[x].controller === p.seat && readyOnAttackers(t, s.stage, p.seat, x));
+          if (card) out.push(`${p.name} could use ${t.defs[t.cards[card].defId]?.name} in ${open} and got no priority there`);
+        }
+      }
+      open = e.step === 'combat_damage' || e.step === 'end_of_combat' ? e.step : null;
+    }
+    t = apply(t, e);
+  }
   return out;
 }
 
@@ -107,7 +158,7 @@ export function noteWrong(s: PlayedStep, note: string): string[] | null {
 
 export interface GeneralResult { bad: Record<General, string[]>; questions: number; steps: number; notes: number; notesRead: number }
 export function generalOf(tr: Trace): GeneralResult {
-  const bad: Record<General, string[]> = { asked: [], log: [], notes: [], jump: [] }, memories = new Map<Stage, Memory>();
+  const bad: Record<General, string[]> = { asked: [], log: [], notes: [], jump: [], window: [] }, memories = new Map<Stage, Memory>();
   let notes = 0, notesRead = 0;
   for (const a of tr.asked) for (const w of askedWrong(a.t, a.seat, a.q)) bad.asked.push(`"${a.q.text.slice(0, 90)}": ${w}`);
   // (A script may put the table at another player's turn or step: who has priority there is no word of the engine's.)
@@ -128,6 +179,7 @@ export function generalOf(tr: Trace): GeneralResult {
     acted.set(s.after, memory.actor);
     for (const [c, k] of WATCHED) if (!(c === priority && moved.has(s.stage))) c.run(step, (_, what) => bad[k].push(`${s.words}: ${what}`), memory);
     for (const w of jumpWrong(s)) bad.jump.push(`${s.words}: ${w}`);
+    for (const w of windowWrong(s)) bad.window.push(`${s.words}: ${w}`);
     memory.steps++;
     // (A play that stopped at a question before anything was done still has the words of the play before.)
     if (byHand(s.action) || !s.events.some((e) => e.type !== 'rules') && JSON.stringify(snapshotOf(s.before)?.recent) === JSON.stringify(snapshotOf(s.after)?.recent)) continue;

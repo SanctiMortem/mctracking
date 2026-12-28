@@ -1,0 +1,123 @@
+[
+ {
+  "id": "R11-004",
+  "status": "ok",
+  "setup": "Two seats, your turn 8. You: Reconnaissance, Lab Dragon (5/5), Lab Bear (2/2). Opp: nothing.",
+  "play": [
+   "You attack with both; nobody blocks; combat damage is dealt.",
+   "You take the Dragon out with Reconnaissance, pass, and take the Bear out at end of combat."
+  ],
+  "expect": [
+   {
+    "what": "Combat damage is dealt and you have priority in that step, both creatures still attacking",
+    "rule": "510.3, 506.4"
+   },
+   {
+    "what": "Reconnaissance takes the Dragon out of combat and untaps it; the damage it dealt stays",
+    "rule": "506.4, 120.3a"
+   },
+   {
+    "what": "At end of combat you have priority again, the Bear still attacking, and it can still be taken out",
+    "rule": "511.1, 511.3"
+   },
+   {
+    "what": "Then the second main phase begins, with both creatures untapped",
+    "rule": "511.3, 505.1"
+   }
+  ]
+ },
+ {
+  "id": "R11-005",
+  "status": "ok",
+  "setup": "Two seats. You: Reconnaissance, Fencing Ace (1/1 double strike), Lab Bear.",
+  "play": [
+   "You attack with both; the first-strike damage is dealt.",
+   "You take Fencing Ace out with Reconnaissance; the second damage is dealt."
+  ],
+  "expect": [
+   {
+    "what": "After the first-strike damage you have priority with the double striker still attacking; only it has dealt damage",
+    "rule": "510.4, 702.4b"
+   },
+   {
+    "what": "Taken out of combat there it deals no regular damage, and what it dealt stays: only the Bear deals damage in the second step",
+    "rule": "506.4, 510.1"
+   },
+   {
+    "what": "After the second damage you have priority again, the Bear still attacking",
+    "rule": "510.3, 510.4"
+   }
+  ]
+ },
+ {
+  "id": "R11-006",
+  "status": "ok",
+  "setup": "Three seats. You: Lab Dragon. Opp and Cara: Maze of Ith each.",
+  "play": [
+   "The Dragon attacks Opp; combat damage is dealt.",
+   "Opp uses Maze of Ith on it."
+  ],
+  "expect": [
+   {
+    "what": "The attacked player has priority after the damage, in the combat damage step",
+    "rule": "510.3, 117.3d"
+   },
+   {
+    "what": "Maze of Ith untaps the Dragon that attacked; the damage already dealt isn't prevented",
+    "rule": "506.4, 615.1"
+   }
+  ]
+ },
+ {
+  "id": "R11-007",
+  "status": "ok",
+  "setup": "Two seats. You: Lab Dragon, 4 Mountain, War Room, Scavenger Grounds, Lab Bolt in hand. Opp: 3 Plains, Mind Stone, Eiganjo, Seat of the Empire in hand.",
+  "play": [
+   "The Dragon attacks; combat damage is dealt."
+  ],
+  "expect": [
+   {
+    "what": "The damage is dealt, and nobody has anything that needs the combat (War Room and Scavenger Grounds work as well a moment later, Eiganjo is in a hand): nobody is stopped in what is left of the combat: your second main phase is next",
+    "rule": "510.3, 511.1, 505.1"
+   }
+  ]
+ },
+ {
+  "id": "R11-008",
+  "status": "ok",
+  "setup": "Two seats. You: Glint-Horn Buccaneer, 2 Mountain, a Forest in hand.",
+  "play": [
+   "The Buccaneer attacks; combat damage is dealt.",
+   "You activate its ability, discarding the Forest."
+  ],
+  "expect": [
+   {
+    "what": "\"Activate only if this creature is attacking\": after the damage you have priority with the Buccaneer still attacking",
+    "rule": "510.3, 602.5b"
+   },
+   {
+    "what": "Its ability can be activated there: you discard and draw, and the discard deals 1 to the opponent",
+    "rule": "602.5b, 602.2b"
+   }
+  ]
+ },
+ {
+  "id": "R11-009",
+  "status": "ok",
+  "setup": "Two seats. You: Sorrow's Path, Lab Dragon, Lab Bear. Opp: Wall of Omens (0/4), Lab Ox3 (0/8, reach).",
+  "play": [
+   "You attack with both; the Ox blocks the Dragon, the Wall blocks the Bear; damage is dealt.",
+   "You activate Sorrow's Path on the two blockers."
+  ],
+  "expect": [
+   {
+    "what": "With blocked attackers and an ability that aims at blocking creatures you have priority after the damage; nobody died and the blockers are still blocking",
+    "rule": "510.3, 509.1g"
+   },
+   {
+    "what": "Sorrow's Path can be activated on the two blockers",
+    "rule": "602.2b, 509.1g"
+   }
+  ]
+ }
+]

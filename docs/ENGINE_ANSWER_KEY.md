@@ -4,7 +4,7 @@ Every interaction judged in the audit rounds (`docs/ENGINE_AUDIT.md`), with what
 every change. How it works and how to add to it: `rules/scripts/answer-key/README.md`. The number: `npx tsx rules/scripts/answer-key/score.ts`
 (one to two minutes). The gate: `__tests__/unit/rules/answerKey*.test.ts`.
 
-**State (2026-12-28): round 12 is in too, with the one known fault (R12-020); what follows was true of the first nine. Rounds 1 to 9 are in, and 51 staged scenes (rounds 10 and 11, below). The judged rounds: 2,860 items, 15,434 facts: 15,409 hold, 25 are manual, none is a known fault: no item of the
+**State (2026-12-28): round 12 is in too, with the one known fault (R12-020); what follows was true of the first nine. Rounds 1 to 9 are in, and 57 staged scenes (rounds 10 and 11, below). The judged rounds: 2,860 items, 15,434 facts: 15,409 hold, 25 are manual, none is a known fault: no item of the
 nine rounds is wrong today. Ten were when the key of the first six was made (0.8% of them).**
 
 | Round | Items | Facts | Hold | Known faults | Manual | Items wrong today | The same key on the engine the round measured | Judged wrong then |
@@ -21,9 +21,13 @@ nine rounds is wrong today. Ten were when the key of the first six was made (0.8
 | 12 (the same two decks) | 220 | 1,198 | 1,194 | 3 | 1 | 1 | 1 (0.5%) | 1 |
 | **All** | **3,080** | **16,632** | **16,603** | **3** | **26** | **1** | **252 (8.2%)** | **219** |
 
-Round 11 is not a judged round and isn't in the table: 3 staged scenes, 13 facts, all hold (cards exiled from every player's library at once, and whose each one is said
+Round 11 is not a judged round and isn't in the table: 9 staged scenes, 27 facts, all hold (cards exiled from every player's library at once, and whose each one is said
 to be; cards revealed until enough are found, shown before the order of their triggers is asked). The checks of the first two were written by whoever
 made the repair; those of R11-003 by somebody who hadn't seen the result (two put right afterwards: the stage fills the library up, and `offers` doesn't read a list of triggers).
+
+R11-004 to 009 (28 December, 14 facts) are the owner's report that nothing could be done between combat damage and the second main phase: the damage step and end of combat with an attacker still there, between the
+two damage steps, for the player attacked, and for nobody whose things work as well a moment later. One for each way the cards of the 37 decks have of needing combat on the table: "target attacking creature" (R11-004, 005; Maze of Ith, of no deck, 006), "only if this creature is attacking" (008),
+two target blocking creatures (009). Scenes and checks by whoever made the repair; 11 of the 14 facts fail on the engine before it.
 
 **Round 10** is not a sample: 48 scenes staged for the decks of Seven of Nine and Daredevil, Fearless Fighter: R10-001 to 018 (their commanders' abilities and main combos) and R10-019 to 048
 (where several of their cards meet: damage doubled and redirected in a four-player game, life under 1, triggers while paying, copies, upkeeps). 146 facts, all hold, none manual. Its checks were written by
@@ -78,12 +82,13 @@ rounds 3 to 6; a later change had broken it, and no test saw it. Repaired in `0c
 
 ## General facts, that need no judge
 
-Four for every item (three until 28 December 2026), held against every play and every line of it (`rules/scripts/answer-key/general.ts`). They are counted apart and never enter the rate.
+Five for every item (three until 28 December 2026), held against every play and every line of it (`rules/scripts/answer-key/general.ts`). They are counted apart and never enter the rate.
 
 1. **Every question goes to a player of the game who may answer it**: the seat the engine waits on, still in the game, about a choice and never a fact (from round 7 on), with enough to choose from, nothing offered twice; and whoever acts had priority.
 2. **No log line tells of something that did not change** (an untapped permanent "untapped", a draw of 0, a card leaving a zone it wasn't in), none is unreadable, and nothing changes without a line.
 3. **No note says what the table doesn't bear out** (a type or an ability "gained" that isn't there, a counter that didn't come off).
 4. **A jump to a step never runs into a later turn than asked for**, passes the step only when it has happened (or nobody attacks), never the main phase after it, and ends where somebody is needed. Added on 28 December 2026: "go to combat damage" ran on into the next turn once damage was dealt without a question, and only four items' own facts showed it. The table does move on from a step where nobody has a stop, so "never passes the step" as such is not the fact.
+5. **After combat damage, and at end of combat, a player of that combat gets priority while a creature is still attacking** (510.3, 511.1), if something of theirs that works on attacking creatures only is ready to use. Added on 28 December 2026: the auto-pass went from the damage to the second main phase for everybody who hadn't raised a hand. `general.ts` judges by itself which abilities are ready (mana or tapping, a target that need only be attacking), so what it can't read it doesn't count. And the other way round: a player with nothing on the table that speaks of combat isn't stopped there unless they asked to hold.
 
 All 4,104 of the first three held with round 10, over 60,482 steps and 4,665 questions. On the engines of rounds 1 to 5 between 97 and 140 failed a round, nearly all for one line since repaired (a spell said to leave the hand though it was already
 on the stack). Without that line they caught 41 items, 28 of them among the 144 judged wrong. The other 13 had been judged right: twelve wrong or garbled lines ("noncreature noncreature", -5 defense where 3 were left, an untapped
