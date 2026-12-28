@@ -1,14 +1,14 @@
 /**
  * Every time and distance of the combat lane's motion, in one place (Gabo tunes them after seeing them on his phone).
  * They are the approved board's table "The times, as one table" (docs/design/combat/play.html, branch
- * claude/combat-play-board at 3851fc2c), in milliseconds and points. A tap during any of them ends the motion at once and
+ * claude/combat-play-board at 3bd31276), in milliseconds and points. A tap during any of them ends the motion at once and
  * does what it was for.
  */
 /** One motion: how long its cards travel, its edge (the hairline, the light, the line itself), and what only fades. */
 export interface Motion { cards: number; edge: number; fade: number }
 export const COMBAT_TIMES = {
-  /** The line opens (twice the drawn one: "a bit too fast, slower"). */
-  open: { cards: 560, edge: 640, fade: 400 },
+  /** The line opens (three times the drawn one: "3x speed is good"). */
+  open: { cards: 840, edge: 960, fade: 600 },
   /** The line closes (three times the drawn one). */
   close: { cards: 840, edge: 960, fade: 600 },
   /** A card settling after a drop, stepping back home, a blocker stepping in. */

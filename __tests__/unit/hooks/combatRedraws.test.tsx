@@ -26,6 +26,7 @@ jest.mock('@/components/table/combatLook', () => { const real = jest.requireActu
 
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
+import { COMBAT_TIMES } from '@/components/table/combatTimes';
 import { TableBoard, type BoardGame } from '@/components/table/GoldfishTable';
 import { AliasedTable } from '@/game/alias';
 import type { ServerMessage } from '@/game/engine';
@@ -99,19 +100,19 @@ it('a combat of yours: the start and the end draw your own cards once; a blocker
   const theirs = (p.shown.rules as unknown as RulesSnapshot).overlay.combat!.attackers.map((a) => a.iid);
   // 48 cards lie on the table (three players, 14 creatures and two piles of lands each).
   // The attack: the two attackers change (tapped, marked) and stand in the lane; your own cards stop answering a drag
-  // and get their gold ring ("a tap picks this now") without being drawn.
+  // without being drawn. (With the lane open your half stays plain, as the approved board has it: no rings round everybody.)
   expect(log.attack).toBeLessThanOrEqual(4);
   expect(mockDrags[mine[0]]).toBe(false);
   const rings = () => screen.queryAllByTestId('card-ring').length;
-  expect(rings()).toBe(14);
-  // Picking: the ring moves to the attackers and back; drawn is the creature picked, its attacker, and the one before.
+  expect(rings()).toBe(0);
+  // Picking: the one a tap lifts is edged in gold until it is sent. (Budget 1 since 2026-12-28; it was 3 with the marks on the cards.)
   log.pick1 = p.tap(mine[0]);
-  expect(rings()).toBe(2);
+  expect(rings()).toBe(1);
   log.pickAttacker = p.tap(theirs[0]);
-  expect(rings()).toBe(13);
+  expect(rings()).toBe(0);
   log.pick2 = p.tap(mine[1]);
   log.pickAttacker2 = p.tap(theirs[1]);
-  for (const k of ['pick1', 'pickAttacker', 'pick2', 'pickAttacker2']) expect([k, log[k] <= 3]).toEqual([k, true]);
+  for (const k of ['pick1', 'pickAttacker', 'pick2', 'pickAttacker2']) expect([k, log[k] <= 1]).toEqual([k, true]);
   // The blocks go in, and the combat is played out: nothing on the way draws the whole table.
   const ids = (seatIds: string[]) => seatIds; // (table ids: the gate turns them into each seat's own)
   const blockers = p.t.t.players[ME].zones.battlefield.filter((id) => /Beast/.test(p.t.t.defs[p.t.t.cards[id].defId].name)).slice(0, 2);
@@ -127,17 +128,24 @@ it('a combat of yours: the start and the end draw your own cards once; a blocker
     table = Math.max(table, heard.of('TableBoard'));
   }
   expect(snap().overlay.combat ?? null).toBeNull();
-  log.most = most; log.end = last;
+  log.most = most; log.last = last;
+  // The damage moment: while the lane holds nothing on the table is drawn, whatever lands; all of it comes once, at the close.
+  mockDrawn.cards = 0;
+  drawn(() => {});
+  await act(async () => { await new Promise((r) => setTimeout(r, COMBAT_TIMES.blowIn + COMBAT_TIMES.grow.edge + COMBAT_TIMES.blow + 200)); });
+  log.held = mockDrawn.cards;
+  expect(log.held).toBe(0);
+  expect(seen().of('TableBoard')).toBe(0);
+  drawn(() => {});
+  await act(async () => { await new Promise((r) => setTimeout(r, COMBAT_TIMES.hold)); });
+  log.end = mockDrawn.cards;
+  expect(seen().of('TableBoard')).toBe(1);
   // The end: this phone's own cards answer a drag again (drawn once more), plus what the combat changed.
   expect(mockDrags[mine[2]]).toBe(true);
-  // The damage draws the cards it hit (each hears of its own "−N" only, combatLook useHit), never the table: 6 today.
+  // The damage comes to the cards it changed, at the close (they were drawn once for the damage and once for the end).
+  expect(log.end).toBeLessThanOrEqual(8);
   expect(most).toBeLessThanOrEqual(8);
-  // The numbers come and go over the table without the table being drawn for them (FloatingHits).
   expect(table).toBe(1);
-  drawn(() => {});
-  await act(async () => { await new Promise((r) => setTimeout(r, 1900)); });
-  expect(seen().commits).toBeGreaterThan(0);
-  expect(seen().of('TableBoard')).toBe(0);
   // eslint-disable-next-line no-console
   console.log('REDRAWS', JSON.stringify(log));
 });

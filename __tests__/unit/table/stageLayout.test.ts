@@ -72,6 +72,6 @@ it('the part and the fight under a finger', () => {
   expect(fightAt(new Map(), 5)).toBeNull();
 });
 
-it('the line stands low enough for the lane, the names and one row of pictures', () => {
-  for (const size of ['p812', 'p667', 'ipad']) { const { W, H, L2 } = SCENES[`${size}:open`].g; expect(leastLine(W, H, 1)).toBeLessThanOrEqual(L2); }
+it('where the board draws the line there is room for the lane, one row and two: it moves for neither', () => {
+  for (const size of ['p812', 'p667', 'ipad']) { const { W, H, L2 } = SCENES[`${size}:open`].g; expect(leastLine(W, H)).toBeLessThanOrEqual(L2); }
 });

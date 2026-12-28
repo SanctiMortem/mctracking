@@ -8,8 +8,9 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
 jest.mock('@expo/vector-icons', () => ({ Feather: () => null, Ionicons: () => null }));
 const mockTaps: Record<string, (iid: string) => void> = {};
 const mockDrags: Record<string, boolean> = {};
+const mockDrag: { onDrop?: (d: unknown) => void; carry?: unknown } = {};
 jest.mock('@/components/table/DragLayer', () => ({
-  DragProvider: ({ children }: { children: unknown }) => children,
+  DragProvider: ({ children, onDrop, carry }: { children: unknown; onDrop: (d: unknown) => void; carry?: unknown }) => { mockDrag.onDrop = onDrop; mockDrag.carry = carry; return children; },
   DraggableCard: ({ children, iid, onTap, draggable }: { children: unknown; iid: string; onTap: (iid: string) => void; draggable?: boolean }) => { mockTaps[iid] = onTap; mockDrags[iid] = draggable !== false; return children; },
   useDrag: () => ({ registerZone: () => {}, measureZone: () => {} }),
 }));
@@ -118,18 +119,42 @@ it('attacked: the lane shows what comes at you, a block picked stands in front o
   p.tap(`lane:${mine[0]}`);
   expect(screen.queryByTestId(`lane-card-${mine[0]}`)).toBeNull();
   expect(screen.getByTestId('lane-total-p0')).toHaveTextContent('At you4');
+  // The same by a line: drawn from your creature to the attacker it steps in front of it, a second one beside it; to your side, home.
+  expect(mockDrag.carry).toMatchObject({ line: true });
+  const rect = { x: 0, y: 50, width: 750, height: 640 };
+  const mid = (iid: string) => at(iid).left + 20;
+  const line = (iid: string, x: number, y: number) => { mockDrawn.cards = 0; act(() => mockDrag.onDrop!({ iid, zone: 'battlefield', x, y: y + 50, rect, aim: true })); return mockDrawn.cards; };
+  const row = at(theirs[1]).top + 60;
+  log.line = line(mine[0], mid(theirs[1]), row);
+  expect(Math.abs(at(mine[0]).left - at(theirs[1]).left)).toBeLessThan(6);
+  log.second = line(mine[1], mid(theirs[1]), row);
+  expect(at(mine[1]).left).toBeGreaterThan(at(mine[0]).left + 20);
+  expect(at(mine[1]).top).toBe(at(mine[0]).top);
+  // (Far above the lane, among their creatures, a line is at nobody.)
+  line(mine[2], mid(theirs[0]), 60);
+  expect(screen.queryByTestId(`lane-card-${mine[2]}`)).toBeNull();
+  log.off = line(`lane:${mine[1]}`, 300, 600);
+  expect(screen.queryByTestId(`lane-card-${mine[1]}`)).toBeNull();
+  line(`lane:${mine[0]}`, 300, 600);
+  // Your own step: a drag from a creature that can block is not refused (its line is drawn); from one that can't, said why.
+  expect((mockDrag.carry as { not: (i: string) => boolean }).not(mine[0])).toBe(false);
   // No blocks; the combat is played out and the lane goes with it.
   p.send(ME, { kind: 'answer', seat: ME, answer: [] } as RulesAction);
   for (let i = 0; i < 40 && snap().overlay.combat; i++) {
     const q = snap().pending;
     if (q) p.send(q.seat, { kind: 'answer', seat: q.seat, answer: q.kind === 'combat' ? [] : 0 } as RulesAction); else p.send(snap().stack.priority!, { kind: 'pass', seat: snap().stack.priority! });
   }
+  // The damage: the lane holds for the blow first (its two attackers at you, no blocks), then lets go.
+  expect(screen.getByTestId('step-track')).toBeTruthy();
+  await act(async () => { await new Promise((r) => setTimeout(r, COMBAT_TIMES.blowIn + COMBAT_TIMES.blow + 40)); });
+  expect(screen.getByTestId('lane-says')).toHaveTextContent(/You 40 → 36.*Nothing dies/);
+  await act(async () => { await new Promise((r) => setTimeout(r, COMBAT_TIMES.hold + 40)); });
   // It closes with its motion: still seen while its edge travels, no question asked in it, then gone.
   expect(screen.getByTestId('lane-hairline')).toBeTruthy();
   expect(screen.queryByTestId('step-track')).toBeNull();
   await act(async () => { await new Promise((r) => setTimeout(r, COMBAT_TIMES.close.edge + 100)); });
   expect(screen.queryByTestId('combat-lane')).toBeNull();
-  expect(Math.max(log.pick, log.laneTap)).toBeLessThanOrEqual(3);
+  expect(Math.max(...Object.values(log))).toBeLessThanOrEqual(3);
   // eslint-disable-next-line no-console
   console.log('LANE REDRAWS', JSON.stringify(log));
 });

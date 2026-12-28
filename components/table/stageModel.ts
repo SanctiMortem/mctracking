@@ -8,6 +8,7 @@ import { tokenGroups } from '@/game/tokenGroups';
 import type { RulesSnapshot } from '@/rules/engine/live';
 
 import { askKind } from './askWords';
+import { DAMAGE } from './damageAsk';
 import { attackPlaces, laneGroups, type LaneFight, type LaneGroup } from './laneModel';
 import { glanceOf } from './OpponentGlance';
 import type { StageFight, StageInput, StagePart } from './stageLayout';
@@ -17,6 +18,9 @@ const SEAT = 0;
 
 /** One card on the stage: a creature, or identical ones as one with a count. */
 export interface StageCardInfo { key: string; iids: string[]; role: 'picture' | 'attacker' | 'blocker'; mine: boolean; /** A blocker: whom it blocks. */ of?: string }
+/** The card of a creature that stands a second time, in front of this attacker; and the creature a card's key is about. */
+const blockKey = (iid: string, at: string) => `${iid}@${at}`;
+export const keyCard = (key: string): string => key.split('@')[0];
 export interface StageTotal { key: string; part: number | null; name: string; planeswalker?: string; total: number | null; /** How many more of yours can go there: "+ All". */ more: number; tax?: string }
 export interface StageModel {
   kind: 'attack' | 'defend' | 'watch';
@@ -66,10 +70,12 @@ export function stageModel(state: TableState, snap: RulesSnapshot, look: StageLo
   const picking = look.pick.active && look.pick.ask ? look.pick.ask.kind : null;
   const cards: StageModel['cards'] = new Map(), fightsOf: StageModel['fights'] = new Map(), totals: StageTotal[] = [];
   const mineIs = (iid: string) => state.cards[iid]?.controller === SEAT;
-  const put = (f: LaneFight): StageFight => {
+  const put = (fight: LaneFight): StageFight => {
+    // (A creature that blocks two stands in front of each: the second time under a name of its own, blockKey.)
+    const f = fight.blockers.some((b) => cards.has(b.key)) ? { ...fight, blockers: fight.blockers.map((b) => (cards.has(b.key) ? { ...b, key: blockKey(b.key, fight.attacker.key) } : b)) } : fight;
     fightsOf.set(f.attacker.key, f);
     cards.set(f.attacker.key, { key: f.attacker.key, iids: f.attacker.iids, role: 'attacker', mine: mineIs(f.attacker.key) });
-    for (const b of f.blockers) cards.set(b.key, { key: b.key, iids: b.iids, role: 'blocker', mine: mineIs(b.key), of: f.attacker.key });
+    for (const b of f.blockers) cards.set(b.key, { key: b.key, iids: b.iids, role: 'blocker', mine: mineIs(b.iids[0]), of: f.attacker.key });
     return { key: f.attacker.key, blockers: f.blockers.map((b) => b.key), past: f.blockers.length > 0 && f.attacker.iids.some((x) => !!look.tramples?.(x)) };
   };
 
@@ -127,8 +133,10 @@ export function stageModel(state: TableState, snap: RulesSnapshot, look: StageLo
     return { seat, pictures, groups: byPart.get(seat) ?? [] };
   });
 
-  const at = state.step === 'combat_damage' || state.step === 'end_of_combat' ? 2 : state.step === 'declare_blockers' || asked?.kind === 'block' ? 1 : 0;
-  const choosing = asked && asked.seat !== SEAT && (asked.kind !== 'other' || at < 2) ? asked.seat : null;
+  // (The engine asks how damage is divided before the step has turned: on the track that is the damage already.)
+  const dividing = DAMAGE.has(snap.pending?.ask?.key ?? '');
+  const at = dividing || state.step === 'combat_damage' || state.step === 'end_of_combat' ? 2 : state.step === 'declare_blockers' || asked?.kind === 'block' ? 1 : 0;
+  const choosing = asked && asked.seat !== SEAT && (asked.kind !== 'other' || at < 2 || dividing) ? asked.seat : null;
   const blocked = !!combat && at >= 1 && asked?.kind !== 'block' && !(asked && at === 1);
   // (One row until there are blocks to stand in the other; the player attacked has both at once, to block in.)
   const two = kind === 'defend' || blocked;

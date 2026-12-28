@@ -21,6 +21,9 @@ import { ManaText } from './ManaText';
 import type { PtView } from './pt';
 import { TurnButton } from './RulesPanel';
 import { tableStyles } from './Sheet';
+import { useBlowNow } from './blowClock';
+import type { Blow } from './combatBlow';
+import { blowWords } from './laneWords';
 import type { CombatPick } from './useCombatPick';
 import { tw } from './words';
 
@@ -154,6 +157,13 @@ export const LaneSays = memo(function LaneSays({ title, does, onPress, onFlag }:
     </Pressable>
   );
 });
+
+/** The damage moment's sentences: the beat under way, then what it came to, until the lane has closed. */
+export function BlowSays({ said }: { said: Blow }) {
+  const b = useBlowNow(), done = !b || b.landed >= b.blow.beats.length - 1;
+  const { title, does } = blowWords(b?.blow ?? said, b?.beat ?? 0, done);
+  return <LaneSays title={title} does={does} />;
+}
 
 /** What the lane says, over the table's foot like the event line: the hand rides up with it, the boards keep their size. */
 export function LaneStrip({ onHeight, children }: { onHeight: (height: number) => void; children: ReactNode }) {

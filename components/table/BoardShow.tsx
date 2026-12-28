@@ -89,7 +89,7 @@ const newTurn = (start: TableState) => ({ start, missed: false, seen: new Set<st
 /** After a touch the board may have moved: the stop's picture comes back, measured again, once it rests this long. */
 const REST_MS = 900;
 
-export function useBoardShow(state: TableState, places: Places, { on, hold, mode = on ? 'all' : 'off', stop: stopped = null, quiet = false }: {
+export function useBoardShow(state: TableState, places: Places, { on, hold, mode = on ? 'all' : 'off', stop: stopped = null, quiet = false, lane = false }: {
   on: boolean; hold: boolean;
   /** What is acted out (showRule.ts). Without it: everything, as `on` says. */
   mode?: ShowMode;
@@ -97,6 +97,8 @@ export function useBoardShow(state: TableState, places: Places, { on, hold, mode
   stop?: Stop | null;
   /** Catching up after being away: none of it is news here (the away recap tells it). */
   quiet?: boolean;
+  /** The combat lane shows the damage itself (blowClock.ts): it is not told a second time. */
+  lane?: boolean;
 }) {
   const [queue, setQueue] = useState<Shown[]>([]);
   /** Where the cards that left stood: what died is shown there, and what still triggers after it. */
@@ -125,7 +127,7 @@ export function useBoardShow(state: TableState, places: Places, { on, hold, mode
     }
     const t = turn.current;
     const over = state.turn !== was.state.turn;
-    const fresh = quiet ? [] : momentsBetween(was.state, state).map((moment) => ({ moment, before: was.state, after: state }));
+    const fresh = quiet ? [] : momentsBetween(was.state, state).filter((x) => !lane || x.kind !== 'combat').map((moment) => ({ moment, before: was.state, after: state }));
     const now = hold ? [] : fresh.filter((x) => livesNow(x.moment, was.state, { mode, seen: t.seen }));
     if (fresh.some((x) => !now.includes(x) && !plain(x.moment))) t.missed = true;
     // What was acted out is not told again as the turn ends.
