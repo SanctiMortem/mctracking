@@ -100,6 +100,6 @@ export function laneGroups(state: TableState, combat: CombatState, viewer: SeatI
  */
 export function laneHeight(tableHeight: number, kind: 'attack' | 'fight'): number {
   const short = tableHeight < 380;
-  if (kind === 'attack') return short ? 92 : 112;
-  return short ? 108 : Math.max(118, Math.min(150, Math.round(tableHeight * 0.25)));
+  if (kind === 'attack') return short ? 104 : 124;
+  return short ? 120 : Math.max(130, Math.min(162, Math.round(tableHeight * 0.27)));
 }

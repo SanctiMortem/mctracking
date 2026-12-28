@@ -156,10 +156,10 @@ it('without the lane (a table with no second board) the taps are as before', () 
 });
 
 it('the band: one row while attackers are chosen, two rows for the combat, lower on a short table', () => {
-  expect(laneHeight(600, 'fight')).toBe(150);
-  expect(laneHeight(400, 'fight')).toBe(118);
-  expect(laneHeight(600, 'attack')).toBe(112);
+  expect(laneHeight(600, 'fight')).toBe(162);
+  expect(laneHeight(400, 'fight')).toBe(130);
+  expect(laneHeight(600, 'attack')).toBe(124);
   // A short table (a small phone with its bars up): a lower band, so the two boards keep some room.
-  expect(laneHeight(330, 'fight')).toBe(108);
-  expect(laneHeight(330, 'attack')).toBe(92);
+  expect(laneHeight(330, 'fight')).toBe(120);
+  expect(laneHeight(330, 'attack')).toBe(104);
 });

@@ -109,7 +109,7 @@ export const CombatLane = memo(function CombatLane({ state, height, places, grou
   const arrive = { opacity: seen, transform: [{ translateY: seen.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) }] };
   if (places) {
     // One row: the names, then the cards. Their width follows the band's height.
-    const width = Math.max(30, Math.min(46, Math.floor((height - 48) / CARD_RATIO)));
+    const width = Math.max(30, Math.min(46, Math.floor((height - 61) / CARD_RATIO)));
     return (
       <Animated.View style={[styles.lane, styles.row, arrive]} accessibilityLabel={tw('pick.laneA11y')} testID="combat-lane">
         {places.map((p) => <Place key={p.key} state={state} place={p} lit={lifted ? false : to === p.key && places.length > 1} asks={lifted > 0} width={width} ptFor={ptFor} onPlace={onPlace} onAll={onAll} onCard={onCard} onRead={onRead} spots={spots} />)}
@@ -118,7 +118,7 @@ export const CombatLane = memo(function CombatLane({ state, height, places, grou
   }
   if (!groups?.length) return null;
   // Two rows: the attackers, and under each its blockers or what gets through.
-  const room = height - 30;
+  const room = height - 43;
   const width = Math.max(30, Math.min(46, Math.floor((room * 0.58) / CARD_RATIO)));
   const under = Math.max(24, Math.min(36, Math.floor((room * 0.42) / CARD_RATIO)));
   return (
@@ -141,7 +141,8 @@ export const CombatLane = memo(function CombatLane({ state, height, places, grou
 });
 
 const createStyles = tableStyles((T) => ({
-  lane: { flex: 1, paddingHorizontal: 8, paddingTop: 4 },
+  // (The foot stays clear: the gold line's handle sits on the lane's near edge.)
+  lane: { flex: 1, paddingHorizontal: 8, paddingTop: 4, paddingBottom: 13 },
   row: { flexDirection: 'row' as const, gap: 6 },
   place: { flexBasis: 0, minWidth: 64, paddingHorizontal: 4, paddingTop: 2, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'transparent' },
   placeSmall: { flexGrow: 0, flexBasis: 'auto' as const, minWidth: 56 },

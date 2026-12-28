@@ -978,7 +978,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
     const mine: Box = !split ? { x: 0, y: 0, width: handW, height: h } : across ? { x: 0, y: 0, width: handW - theirSpan, height: h } : { x: 0, y: splitAt + laneH, width: handW, height: h - splitAt - laneH };
     const column = small && split ? { x: handW - 6 - small.width, y: TABLE_TOP_INSET } : null;
     let little: ReturnType<typeof glanceSpots> | null = null;
-    const glance = () => (little ??= column ? glanceSpots(state, others, { width: small!.width, height: (across ? packedH : theirSpan) - TABLE_TOP_INSET - (across ? 8 : LINE_INSET), tile: small!.tile }, { ptFor, isCreature: rules ? (iid) => !!creatureFor(iid) : undefined }) : null);
+    const glance = () => (little ??= column ? glanceSpots(state, others, { width: small!.width, height: (across ? packedH : splitRef.current || theirSpan) - TABLE_TOP_INSET - (across ? 8 : LINE_INSET), tile: small!.tile }, { ptFor, isCreature: rules ? (iid) => !!creatureFor(iid) : undefined }) : null);
     const by = (b: Box | undefined): Box | null => (b && column ? { ...b, x: b.x + column.x, y: b.y + column.y } : null);
     return {
       strip: split && !across ? splitAt : 58,
@@ -1075,7 +1075,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
                 mat: theirMat, camera: theirCamera, home: theirBox, height: across ? packedH : theirSpan,
                 watching: watching !== null, onZones: () => (watching !== null ? unwatch() : watch(theirMat.seat)),
                 onRailZone: (seat, zone) => setSheet({ kind: 'zone', zone, seat }), onRailCommander: (seat, iid) => setSheet({ kind: 'player', seat, read: iid }),
-                glance: small ? <OpponentGlance state={state} seats={others} width={small.width} tile={small.tile} top={TABLE_TOP_INSET} height={(across ? packedH : theirSpan) - TABLE_TOP_INSET - (across ? 8 : LINE_INSET)} ptFor={ptFor} isCreature={rules ? (iid) => !!creatureFor(iid) : undefined} choices={questionChoices} onShow={showSmall} /> : null,
+                glance: small ? <OpponentGlance state={state} seats={others} width={small.width} tile={small.tile} top={TABLE_TOP_INSET} height={(across ? packedH : splitRef.current || theirSpan) - TABLE_TOP_INSET - (across ? 8 : LINE_INSET)} ptFor={ptFor} isCreature={rules ? (iid) => !!creatureFor(iid) : undefined} choices={questionChoices} onShow={showSmall} /> : null,
               } : null} />
           )}
           {/* A screen reader is on: the list, one tap away. */}
