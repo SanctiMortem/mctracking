@@ -100,6 +100,9 @@ it('one more: from what lies past first, then from the part with the most to spa
   expect(oneMore(row, [4, 1, 1], 1)).toEqual([4, 2, 0]);
   expect(oneMore(row, [4, 2, 0], 0)).toEqual([5, 1, 0]);
   expect(oneMore(row, [6, 0, 0], 0)).toEqual([6, 0, 0]);
+  // A point given to nobody (the sheet was left with 5 of 6): a tap gives it, taking from no one.
+  expect(oneMore(row, [3, 2, 0], 1)).toEqual([3, 3, 0]);
+  expect(rowProblem(row, [3, 2, 0])).toBe('sum');
   expect(rowProblem(row, [3, 1, 2])).toBe('lethal');
   expect(rowProblem(row, [4, 1, 2])).toBe('sum');
   const state = { turn: 3 } as TableState;

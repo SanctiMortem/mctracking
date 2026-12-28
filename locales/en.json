@@ -2479,6 +2479,7 @@
       "divideDeal": "Deal damage",
       "divideReset": "Start over",
       "dividePast": "past",
+      "divideLeft": "{{n}} still to give: tap who takes it",
       "hintAttacker": "Now tap the attacker",
       "refused": "Not allowed: {{why}}",
       "more": "and {{n}} more",

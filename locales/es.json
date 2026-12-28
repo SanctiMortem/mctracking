@@ -2479,6 +2479,7 @@
       "divideDeal": "Hacer daño",
       "divideReset": "Reiniciar",
       "dividePast": "pasa",
+      "divideLeft": "Faltan {{n}} por dar: toca quién lo recibe",
       "hintAttacker": "Ahora toca al atacante",
       "refused": "No se puede: {{why}}",
       "more": "y {{n}} más",
