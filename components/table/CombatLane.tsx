@@ -94,8 +94,13 @@ const Fight = memo(function Fight({ state, fight, width, under, ptFor, onCard, o
           <View key={b.key} style={i ? { marginLeft: fight.blockers.length > 2 ? -under * 0.35 : 2 } : undefined}>
             <One state={state} card={b} width={under} pt={ptFor?.(b.iids[0])} onCard={onCard} onRead={onRead} label={cardName(state, b.iids[0])} />
           </View>
-        )) : fight.blocked ? <Text style={styles.blocked} numberOfLines={1}>{tw('pick.laneBlocked')}</Text>
-          : fight.through !== null ? <Text style={[styles.through, !fight.through && styles.throughNone]} testID={`lane-through-${fight.attacker.key}`}>{fight.through}</Text> : null}
+        )) : (
+          // Nobody under it: the empty place of a blocker, with what gets through written in it (or that it is blocked still).
+          <View style={[styles.slot, { width: under, height: under * CARD_RATIO }]}>
+            {fight.blocked ? <Text style={styles.blocked} numberOfLines={2}>{tw('pick.laneBlocked')}</Text>
+              : fight.through !== null ? <Text style={[styles.through, !fight.through && styles.throughNone]} testID={`lane-through-${fight.attacker.key}`}>{fight.through}</Text> : null}
+          </View>
+        )}
       </View>
     </View>
   );
@@ -161,9 +166,10 @@ const createStyles = tableStyles((T) => ({
   fights: { flexDirection: 'row' as const, gap: 8, alignItems: 'flex-start' as const },
   fight: { alignItems: 'center' as const, gap: 3 },
   under: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, minWidth: 30 },
-  through: { fontFamily: T.fontNumber, color: T.text, fontSize: 18 },
+  slot: { borderRadius: 3, borderWidth: StyleSheet.hairlineWidth, borderColor: T.line, alignItems: 'center' as const, justifyContent: 'center' as const },
+  through: { fontFamily: T.fontNumber, color: T.text, fontSize: 17 },
   throughNone: { color: T.muted },
-  blocked: { fontFamily: T.font, color: T.muted, fontSize: 10 },
+  blocked: { fontFamily: T.font, color: T.muted, fontSize: 8, textAlign: 'center' as const },
   count: { position: 'absolute' as const, right: 1, top: 1, minWidth: 18, height: 15, borderRadius: 8, paddingHorizontal: 3, backgroundColor: T.accent, alignItems: 'center' as const, justifyContent: 'center' as const },
   countText: { fontFamily: T.fontMedium, color: T.onAccent, fontSize: 10 },
   faint: { opacity: 0.4 },

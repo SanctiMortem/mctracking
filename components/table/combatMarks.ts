@@ -19,6 +19,8 @@ export interface CombatMark {
   label: string;
   /** The words already count a whole pile (picking blockers): nothing to add to them. */
   pile?: boolean;
+  /** Two or three signs, not words ("→ ?" on a creature lifted and not sent yet): drawn larger, so they read at a glance. */
+  big?: boolean;
 }
 
 export function combatOf(state: TableState): CombatState | null {

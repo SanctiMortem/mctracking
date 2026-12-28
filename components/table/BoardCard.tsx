@@ -276,7 +276,7 @@ function CombatBadge({ combat, badge: k, width, radius, name }: { badge: number;
     <>
       {attacker ? <View style={[styles.attackFrame, calm && styles.attackFrameCalm, { borderRadius: radius }]} pointerEvents="none" testID={calm ? 'attack-frame-calm' : 'attack-frame'} /> : <View style={[styles.blockFrame, calm && styles.blockFrameCalm, { borderRadius: radius }]} pointerEvents="none" />}
       <View style={[styles.combatBadge, attacker ? (calm ? styles.attackBadgeCalm : styles.attackBadge) : (calm ? styles.blockBadgeCalm : styles.blockBadge)]} pointerEvents="none" accessibilityLabel={`${name}: ${attacker ? `${tw('creatureNow.attacking')}, ` : ''}${combat.label}`}>
-        <Text style={[styles.combatText, attacker && styles.attackText, calm && attacker && styles.attackTextCalm, { fontSize: Math.max(7, Math.min(11, width * 0.13)) * k }]} numberOfLines={combat.pile ? 5 : 3}>
+        <Text style={[styles.combatText, attacker && styles.attackText, calm && attacker && styles.attackTextCalm, { fontSize: Math.max(7, Math.min(11, width * 0.13)) * k * (combat.big ? 1.8 : 1) }]} numberOfLines={combat.pile ? 5 : 3}>
           {`${attacker ? '⚔ ' : '🛡 '}${combat.label}`}
         </Text>
       </View>
