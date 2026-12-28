@@ -2,7 +2,7 @@
  * Virtual table — the sheets the board opens: card menu, zone browser,
  * library tools, tokens, counters, dice and the game log.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, Share, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
 import {
@@ -30,7 +30,7 @@ import { copyText } from './gameStateText';
 import { tokenArtQuery, tokenFits, type TokenArtResult } from '@/services/tokenArt';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
-import { Chip, ChipRow, SectionLabel, Sheet, SheetAction, tableStyles, useTableColors } from './Sheet';
+import { bothClosed, Chip, ChipRow, SectionLabel, Sheet, SheetAction, tableStyles, useTableColors } from './Sheet';
 import { rowWords } from './focusActions';
 
 const SEAT = 0;
@@ -604,7 +604,7 @@ interface TokenSheetProps {
   searchTokens: (q: string) => Promise<TokenResult[]>;
 }
 
-export function TokenSheet({ visible, onClose, dispatch, searchTokens }: TokenSheetProps) {
+export const TokenSheet = memo(function TokenSheet({ visible, onClose, dispatch, searchTokens }: TokenSheetProps) {
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
   const { width } = useWindowDimensions();
@@ -702,7 +702,7 @@ export function TokenSheet({ visible, onClose, dispatch, searchTokens }: TokenSh
       />
     </Sheet>
   );
-}
+}, bothClosed);
 
 // ─── Token art ────────────────────────────────────────────────────────────────
 
@@ -795,7 +795,7 @@ export function TokenArtSheet({ state, defId, dispatch, find, onPlain, onKeep, o
 
 // ─── Dice ─────────────────────────────────────────────────────────────────────
 
-export function DiceSheet({ visible, last, onRoll, onClose }: { visible: boolean; last: string | null; onRoll: (sides: number) => void; onClose: () => void }) {
+export const DiceSheet = memo(function DiceSheet({ visible, last, onRoll, onClose }: { visible: boolean; last: string | null; onRoll: (sides: number) => void; onClose: () => void }) {
   const styles = useThemedStyles(createStyles);
   return (
     <Sheet visible={visible} title={tw('sheets.dice')} onClose={onClose}>
@@ -808,11 +808,11 @@ export function DiceSheet({ visible, last, onRoll, onClose }: { visible: boolean
       </ChipRow>
     </Sheet>
   );
-}
+}, bothClosed);
 
 // ─── Log ──────────────────────────────────────────────────────────────────────
 
-export function LogSheet({ visible, log, from, onAll, onCombat, onClose, copyState, revealLine, onRevealLine, onFlag }: { visible: boolean; log: LogLine[]; /** Only the lines from this turn on, until `onAll`. */ from?: number; onAll?: () => void; /** The last combat's rows, while there are some. */ onCombat?: () => void; onClose: () => void; /** The game's exact position as text ("Copy game state"). */ copyState?: () => string;
+export const LogSheet = memo(function LogSheet({ visible, log, from, onAll, onCombat, onClose, copyState, revealLine, onRevealLine, onFlag }: { visible: boolean; log: LogLine[]; /** Only the lines from this turn on, until `onAll`. */ from?: number; onAll?: () => void; /** The last combat's rows, while there are some. */ onCombat?: () => void; onClose: () => void; /** The game's exact position as text ("Copy game state"). */ copyState?: () => string;
   /** The line of the reveal that is still current (reveals.tsx): a tap shows its cards again. */
   revealLine?: (line: LogLine) => boolean; onRevealLine?: () => void;
   /** A long press on a line: "this was wrong" about it (ReportSheet.tsx). */
@@ -859,7 +859,7 @@ export function LogSheet({ visible, log, from, onAll, onCombat, onClose, copySta
       />
     </Sheet>
   );
-}
+}, bothClosed);
 
 const createStyles = tableStyles((T) => ({
   preview: { alignItems: 'center', marginBottom: 4 },

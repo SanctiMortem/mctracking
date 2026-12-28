@@ -36,9 +36,11 @@ const TIERS = def('Tiers', 'Instant', '{1}', 1);
 const TWIN = def('Twin', 'Sorcery', '{1}', 1);
 const WASTES = def('Wastes', 'Basic Land', '', 0);
 const RAID = def('Raid', 'Sorcery', '{1}', 1);
+/** A stand-in for Cyclonic Rift: {1}, or Overload {3}. */
+const RIFT = def('Rift', 'Instant', '{1}', 1);
 /** "You may play cards exiled with this; if you cast a spell this way, pay life equal to its mana value rather than pay its mana cost." */
 const EATER = def('Eater', 'Enchantment', '{4}', 4);
-const ALL = [EATER, GIANT, BEAR, EMERGER, JUMPER, PLOTTER, SPREE, LADDER, TIERS, TWIN, WASTES, RAID];
+const ALL = [EATER, GIANT, BEAR, EMERGER, JUMPER, PLOTTER, SPREE, LADDER, TIERS, TWIN, WASTES, RAID, RIFT];
 const gain = (n: number) => [{ kind: 'gain_life', who: 'you', amount: n }];
 const RECORDS: CouncilRecords = {
   Eater: { name: 'Eater', faces: [{ name: 'Eater', abilities: [{ kind: 'static', effect: { kind: 'play_from', who: 'you', what: { quantifier: 'a', noun: 'card', exiledWith: 'this' }, zone: 'exile', mode: 'play', lifeForCost: true } }] }] },
@@ -55,6 +57,7 @@ const RECORDS: CouncilRecords = {
   Twin: { name: 'Twin', faces: [{ name: 'Twin', abilities: [{ kind: 'keyword', name: 'entwine', param: '{2}' }, { kind: 'spell', effects: [{ kind: 'choose_modes', min: 1, max: 1, modes: [gain(1), gain(2)] }] }] }] },
   // Spree: + {1}: gain 1 life; + {2}: destroy target creature.
   Raid: { name: 'Raid', faces: [{ name: 'Raid', abilities: [{ kind: 'keyword', name: 'spree' }, { kind: 'spell', effects: [{ kind: 'choose_modes', min: 1, max: 2, modeCosts: ['{1}', '{2}'], modes: [gain(1), [{ kind: 'destroy', what: { quantifier: 'target', types: ['creature'] } }]] }] }] }] },
+  Rift: { name: 'Rift', faces: [{ name: 'Rift', abilities: [{ kind: 'keyword', name: 'overload', param: '{3}' }, { kind: 'spell', effects: gain(1) }] }] },
   Wastes: { name: 'Wastes', faces: [{ name: 'Wastes', abilities: [{ kind: 'activated', costs: [{ kind: 'tap' }], effects: [{ kind: 'add_mana', produces: ['{C}'] }], isManaAbility: true }] }] },
 } as never;
 
@@ -267,3 +270,37 @@ it('118.9: a card cast for life equal to its mana value: the row says so, no pay
   expect([t.g().state.players[0].life, tappedCount(t)]).toEqual([33, 0]);
   expect(t.g().state.players[0].zones.battlefield).toContain(card);
 });
+
+it('two ways to cast it (Cast, Overload): Cast opens the mana sheet with both to choose from, even when the mana is already there', () => {
+  const t = table(['Wastes', 'Wastes', 'Wastes'], ['Rift', 'Bear']);
+  const rift = t.inHand[0];
+  const rows = () => t.r().cardActions(rift).filter((a) => /^Cast( |$)/.test(a.label));
+  expect(rows().map((a) => a.label)).toEqual(['Cast', 'Cast · Overload {3}']);
+  // Mana enough for either is floating: a card with one way would be cast by the tap. This one asks how.
+  for (const w of t.onField) act(() => { t.r().act({ kind: 'activate', seat: 0, iid: w, index: 0 }); });
+  act(() => { rows()[0].onPress(); });
+  expect(t.r().payAsk).toMatchObject({ kind: 'cast', iid: rift, way: 'Cast', total: 1 });
+  expect(t.r().snap.stack.items).toHaveLength(0);
+  const v = render(<PaySheet state={t.g().state} rules={t.r()} />);
+  expect(screen.getByTestId('pay-ways')).toBeTruthy();
+  expect(screen.getByText(/● Cast/)).toBeTruthy();
+  // The other way, chosen on the sheet: the sheet is now for Overload, with its cost.
+  fireEvent.press(screen.getByText(/○ Overload/));
+  v.unmount();
+  expect(t.r().payAsk).toMatchObject({ kind: 'cast', iid: rift, way: 'Cast · Overload {3}', total: 3 });
+  expect(t.r().payAsk?.alt?.alt).toBe('overload');
+  // Paying casts it that way.
+  act(() => { t.r().pay(t.r().payAsk!, { sources: [] }); });
+  expect(t.r().payAsk).toBeNull();
+  expect(t.r().snap.stack.items).toHaveLength(1);
+});
+
+it('one way to cast it: as before, one tap casts when the mana is there, and no sheet opens', () => {
+  const t = table(['Wastes', 'Wastes'], ['Bear']);
+  for (const w of t.onField) act(() => { t.r().act({ kind: 'activate', seat: 0, iid: w, index: 0 }); });
+  const cast = t.r().cardActions(t.inHand[0]).find((a) => a.label === 'Cast')!;
+  act(() => { cast.onPress(); });
+  expect(t.r().payAsk).toBeNull();
+  expect(t.r().snap.stack.items).toHaveLength(1);
+});
+

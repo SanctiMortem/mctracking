@@ -28,12 +28,32 @@ function getBaseUrl(): string {
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
-export async function apiFetch<T = unknown>(
+/**
+ * Questions on their way, by account token and address: two parts of the app asking the same thing at the same moment
+ * share one answer (Home, its pods and a tab opened together each ask for the pods). Nothing is kept once it is
+ * answered, and nothing asked before a write is shared after it.
+ */
+const onTheWay = new Map<string, Promise<unknown>>();
+
+export function apiFetch<T = unknown>(
   path: string,
   method: Method = 'GET',
   body?: unknown,
   token?: string,
 ): Promise<T> {
+  if (method !== 'GET') {
+    onTheWay.clear();
+    return ask<T>(path, method, body, token).finally(() => onTheWay.clear());
+  }
+  const key = `${token ?? ''} ${path}`;
+  const same = onTheWay.get(key);
+  if (same) return same as Promise<T>;
+  const answer = ask<T>(path, method, body, token).finally(() => { if (onTheWay.get(key) === answer) onTheWay.delete(key); });
+  onTheWay.set(key, answer);
+  return answer;
+}
+
+async function ask<T>(path: string, method: Method, body: unknown, token: string | undefined): Promise<T> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
   };
