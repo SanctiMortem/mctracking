@@ -2149,7 +2149,6 @@ const createStyles = (t: AppTheme) => ({
   rollResult: { color: t.colors.accent.primary, fontSize: 18, fontWeight: '700' as const, textAlign: 'center' as const },
   stepper: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
   stepperValue: { color: t.colors.text.primary, fontSize: 28, fontWeight: '800' as const, minWidth: 48, textAlign: 'center' as const },
-  costMath: { color: t.colors.text.primary, fontSize: 15, fontWeight: '700' as const },
   barPool: { marginTop: 2, alignSelf: 'flex-start' as const, flexDirection: 'row' as const, flexWrap: 'wrap' as const, alignItems: 'center' as const, gap: 6 },
   tied: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 4, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 10, borderWidth: 1, borderColor: t.colors.accent.primary, backgroundColor: t.colors.background.elevated, maxWidth: 260 },
   tiedText: { color: t.colors.text.secondary, fontSize: 11, flexShrink: 1 },
