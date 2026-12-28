@@ -264,6 +264,62 @@ export async function lane({ size, width, height, open, ev, send, say, press, bu
       return tiles.map((e)=>{const a=R(e),near=(l)=>l.map((c)=>({what:c.what,gap:n(c.l-a.r),beside:c.t<a.b&&a.t<c.b})).filter((c)=>c.gap>-20).sort((x,y)=>x.gap-y.gap).slice(0,2),left=(l)=>l.map((c)=>({what:c.what,gap:n(a.l-c.r)})).filter((c)=>c.gap>-20).sort((x,y)=>x.gap-y.gap)[0];return{text:e.innerText.replace(/\\s+/g,' '),box:[a.l,a.t,a.r,a.b].map(n),cardsRight:near(cards),numbersRight:near(nums),cardLeft:left(cards),numberLeft:left(nums),lines:[...e.querySelectorAll('[dir]')].map((x)=>({t:x.innerText,shows:x.clientWidth,needs:x.scrollWidth}))}})})()`);
     say(`TILE ${m}:`, JSON.stringify(t)); if (t[0]) { const [l, y, r2, b] = t[0].box; keep(`tile-${m}-crop`, (await send('Page.captureScreenshot', { format: 'png', clip: { x: Math.max(0, l - 70), y: y - 45, width: 250, height: b - y + 90, scale: 4 } })).data); }
   }
+  // "Whole table" folds the lane (94a653ce): fold, foldlift, folddmg, foldblow.
+  if (['fold', 'foldlift', 'folddmg', 'foldblow'].some(want)) {
+    const FOLD = `(()=>{const n=(x)=>Math.round(x*10)/10,q=(s)=>document.querySelector('[data-testid="'+s+'"]'),o=(e)=>{let v=1;for(let x=e;x&&x!==document.body;x=x.parentElement)v*=+getComputedStyle(x).opacity;return Math.round(v*100)/100},R=(e)=>{const r=e.getBoundingClientRect();return[r.x,r.y,r.width,r.height].map(n)},nm=(i)=>__tp.view.defs[__tp.view.cards[i]?.defId]?.name??i,l=__look();
+      const own=__tp.view.players[0].zones.battlefield.map((i)=>[i,__tp.elementOf(i)]).filter((x)=>x[1]).map(([i,e])=>({i,n:nm(i),r:R(e),o:o(e)}));window.__own??=own;const was=new Map(window.__own.map((c)=>[c.i,c]));
+      const moved=own.filter((c)=>was.has(c.i)&&c.r.some((v,k)=>Math.abs(v-was.get(c.i).r[k])>.2)).map((c)=>c.n+' '+was.get(c.i).r+' > '+c.r),faded=own.filter((c)=>was.has(c.i)&&c.o!==was.get(c.i).o).map((c)=>c.n+' '+c.o),came=own.filter((c)=>!was.has(c.i)).map((c)=>c.n+' '+c.o),went=window.__own.filter((c)=>!own.some((x)=>x.i===c.i)).map((c)=>c.n);
+      const wide=(s)=>{const w=__tp.view.players[s].zones.battlefield.filter((i)=>/Creature/.test(__tp.view.defs[__tp.view.cards[i].defId]?.typeLine??'')).map((i)=>__tp.elementOf(i)).filter(Boolean).map((e)=>[R(e)[2],R(e)[3],o(e)]);return w.length?{cards:w.length,w:Math.min(...w.map((x)=>x[0])),h:Math.min(...w.map((x)=>x[1])),seen:Math.max(...w.map((x)=>x[2]))}:null};
+      const edges=[...document.querySelectorAll('[data-testid^="fight-edge-"]')].map((e)=>{const i=e.dataset.testid.slice(11),r=R(e);return nm(i)+(__tp.view.cards[i]?.controller?' (hers)':' (his)')+' '+r+' edge '+n(parseFloat(getComputedStyle(e).borderTopWidth)*(e.offsetWidth?Math.min(e.getBoundingClientRect().width/e.offsetWidth,e.getBoundingClientRect().width/e.offsetHeight*1):1)*10)/10+' o'+o(e)});
+      const cards=[...document.querySelectorAll('[data-testid^="lane-card-"]')].map((e)=>{const i=e.dataset.testid.slice(10).split('@')[0];return nm(i)+(__tp.view.cards[i]?.controller?' (hers)':' (his)')+' '+R(e)+' o'+o(e)});
+      const link=q('whole-table'),says=q('lane-says');
+      return{upper:l.upper,line:l.line,lane:n(l.line-l.upper),track:q('step-track')&&[R(q('step-track')),o(q('step-track'))],light:[l.light,l.lightSeen],moved,faded,came,went,large:wide(1),edges,cards,board:l.theirBoard,link:link&&[getComputedStyle(link.querySelector('[dir]')??link).color,link.getAttribute('aria-selected'),R(link)],strip:says?.innerText.replace(/\\n/g,' / ')??q('event-line')?.innerText??null,cut:__words().cut}})()`.replace(/\\\\/g, '\\');
+    const log = (ms, x) => console.log(`    ${String(ms).padStart(7)}: upper ${x.upper} lane ${x.lane} line ${x.line} track ${JSON.stringify(x.track)} light ${x.light} | moved ${x.moved.length}${x.moved.length ? ` (${x.moved.slice(0, 3).join('; ')})` : ''} faded [${x.faded}] came [${x.came}] went [${x.went}] | large ${JSON.stringify(x.large)} board ${x.board} | edges ${x.edges.length}: ${x.edges.join('; ')} | cards ${x.cards.length}: ${x.cards.join('; ')}`);
+    /** Stepped from the press: a frame and a measure at each mark. */
+    const steps = async (name, act, marks = [0, 50, 100, 140, 200, 240, 280, 340, 420, 600]) => {
+      await ev('__clock.stop()'); await ev('window.__own=null,__hold(),void 0'); const b = await ev(FOLD); say(`STEPS ${name}`); log('before', b); const frames = [['before', await grab()]]; const t = await ev('__clock.now()'); await act();
+      for (const ms of [...marks, 3000]) { await ev(`__clock.to(${t + 17 + ms})`); log(ms === 3000 ? 'settled' : ms, await ev(FOLD)); const d = await grab(), k = ms === 3000 ? 'settled' : String(ms).padStart(4, '0'); frames.push([k, d]); keep(`${name}-${k}`, d); }
+      const x = await ev(FOLD); say('  settled:', JSON.stringify({ link: x.link, strip: x.strip, cut: x.cut })); say('  nodes in his half:', await ev('window.__new.length')); await ev('__clock.go()'); grids.push([`real-${real}-${name}-steps`, frames]); return x;
+    };
+    const crop = async (name, r, scale = 4) => keep(`${name}-crop`, (await send('Page.captureScreenshot', { format: 'png', clip: { x: Math.max(0, r[0]), y: Math.max(0, r[1]), width: Math.min(r[2], width - Math.max(0, r[0])), height: r[3], scale } })).data);
+    const scene5 = async () => { await start('m'); await through(); await ev(`void __tp.game.anaBlocksBy([['Hill Giant','Centaur Courser'],['Boggart Brute','Youthful Knight']])`); await ev('window.__still=false,window.__ask=false'); for (let i = 0; i < 40 && !((await ev('__tp.game.snap.stack.priority')) === 0 && !(await ev('__tp.game.snap.pending'))); i++) { await ev('__others()'); await sleep(200); } await ev('window.__still=true'); await sleep(1500); say('SCENE 5', await ev('__tp.where()')); };
+    const link = () => press('[data-testid="whole-table"]'), fold = async () => { await link(); await sleep(1200); const x = await ev(FOLD); say('  folded:', x.lane === 28, 'lane', x.lane, 'link', JSON.stringify(x.link)); return x; };
+    if (want('fold')) {
+      await scene5(); await words('blocks in'); const x = await steps('fold', link), y = x.upper;
+      await crop('fold-theirs', [0, y - 230, width, 270]); await crop('fold-his', [0, x.line - 10, width, 170]); await words('folded'); await measure('folded');
+      await steps('unfold', link); await words('unfolded');
+      const at = await ev(`(()=>{const r=document.querySelector('[data-testid="whole-table"]').getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2}})()`); await finger(at.x, at.y); await sleep(1200); say('  by a finger: lane', (await ev(FOLD)).lane); await finger(at.x, at.y); await sleep(1200); say('  again: lane', (await ev(FOLD)).lane);
+    }
+    if (want('foldlift')) {
+      const spot = (what) => ev(`(()=>{const l=__tp.find(0,${JSON.stringify(what)});const i=l.find((i)=>__tp.rectOf(i)?.free)??l[0];return __tp.rectOf(i)})()`);
+      const tapped = async (name, what) => { const r = await spot(what); say(`TAP while folded on ${what}`, JSON.stringify(r)); await steps(name, async () => { await mouse('mouseMoved', r.x, r.y); await mouse('mousePressed', r.x, r.y, true); await ev('__clock.to(__clock.now()+50)'); await mouse('mouseReleased', r.x, r.y); }, [0, 50, 100, 150, 200, 280, 420]); await words('after the tap'); say('  the card is open:', await ev(`/Battlefield · /.test(document.body.innerText)`), await ev('__tp.where()')); };
+      /** A drag that takes `took` ms to its end, let go there. */
+      const dragged = async (name, what, end, took = 300) => {
+        const r = await spot(what); if (!r || !end) return say(`DRAG ${what}: card ${!!r}, end ${!!end}`); say(`DRAG while folded: ${what} from ${Math.round(r.x)},${Math.round(r.y)} to ${Math.round(end.x)},${Math.round(end.y)} in ${took} ms`);
+        await ev('__clock.stop()'); await ev('window.__own=null,__hold(),void 0'); const t = await ev('__clock.now()'), frames = [], n = Math.round(took / 20); log('before', await ev(FOLD));
+        await mouse('mouseMoved', r.x, r.y); await mouse('mousePressed', r.x, r.y, true); await ev(`__clock.to(${t + 40})`);
+        for (let i = 1; i <= n; i++) { const y = r.y + ((end.y - r.y) * i) / n; await mouse('mouseMoved', r.x + ((end.x - r.x) * i) / n, y, true); await ev(`__clock.to(${t + 40 + i * 20})`); const x = await ev(FOLD); console.log(`      ${i * 20} ms: finger at y ${Math.round(y)}, lane ${x.lane}, upper ${x.upper}, line ${x.line}, moved ${x.moved.length}`); if (i % 3 === 0 || i === n) { const d = await grab(); frames.push([String(i * 20), d]); keep(`${name}-${String(i * 20).padStart(4, '0')}`, d); } }
+        await ev(`__clock.to(${t + 40 + took + 300})`); const h = await grab(); frames.push(['held', h]); keep(`${name}-held`, h); log('held', await ev(FOLD)); await mouse('mouseReleased', end.x, end.y); await ev(`__clock.to(${t + took + 900})`); await ev('__clock.go()'); await sleep(1500); const d = await grab(); frames.push(['settled', d]); keep(`${name}-settled`, d); log('settled', await ev(FOLD)); await words('after the drop'); await totals('after the drop'); say('  ', await ev('__tp.where()')); grids.push([`real-${real}-${name}-steps`, frames]);
+      };
+      const part = (seat) => ev(`(()=>{const e=document.querySelector('[data-testid="lane-place-p${seat}"]');if(!e)return null;const b=e.getBoundingClientRect();return{x:b.x+b.width/2,y:b.y+b.height*0.6}})()`);
+      const onto = (name) => ev(`(()=>{for(const i of __tp.find(1,${JSON.stringify(name)})){const e=document.querySelector('[data-testid="lane-card-'+i+'"]');if(e){const b=e.getBoundingClientRect();return{x:b.x+b.width/2,y:b.y+b.height/2}}}return null})()`);
+      await scene5(); const mid = await part(1) ?? { x: width / 6, y: await ev('(()=>{const l=__look();return(l.line+l.upper)/2})()') }; await fold(); await tapped('lift5-tap', 'Grizzly Bears');
+      await scene5(); await fold(); await dragged('lift5-drag', 'Grizzly Bears', mid);
+      await start('a'); await sleep(500); await carry('Centaur Courser', 1); const p2 = await part(2); await fold(); keep('lifta-folded', await grab()); await tapped('lifta-tap', 'Serra Angel'); const t2 = await part(2); if (t2) { await finger(t2.x, t2.y); await sleep(1200); await totals('then a tap on the second part'); keep('lifta-tap-sent', await grab()); }
+      await start('a'); await sleep(500); await carry('Centaur Courser', 1); await fold(); await dragged('lifta-drag', 'Serra Angel', p2);
+      await start('b'); await sleep(800); const g = await onto('Wind Drake'); await fold(); keep('liftb-folded', await grab()); await dragged('liftb-drag', 'Serra Angel', g);
+      await start('b'); await sleep(800); await fold(); await tapped('liftb-tap', 'Serra Angel');
+    }
+    if (want('folddmg')) {
+      await scene5(); await fold(); await burst('fold-damage', () => button('Next step'));
+      await start('t'); await sleep(800); await fold(); await film('fold-divide', async () => {}, '__tp.asked(0)', [0, 100, 200, 280], async () => { if ((await ev('__tp.game.snap.stack.priority')) === 0) await button('Next step'); }); log('dividing', await ev(FOLD)); await words('asked to divide');
+      const x = await fold(); keep('fold-while-dividing', await grab()); say('  strip', x.strip); await words('folded while dividing');
+    }
+    if (want('foldblow')) {
+      await start('k'); await sleep(500);
+      await burst('blow', () => button('Next step'));
+    }
+  }
   if (want('bar') || want('steps') || want('pile')) {
     const BAR = `(()=>{const n=(x)=>Math.round(x*10)/10,B=document.querySelector('[data-testid="bottom-bar"]'),b=B.getBoundingClientRect(),W=innerWidth,pile=document.querySelector('[data-testid="pile-bar"]');
       const seen=(e)=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&e.getAttribute('aria-hidden')!=='true'};let els=[...B.querySelectorAll('[role="button"]')];if(pile)els=[...new Set([...els,...pile.children])];els=els.filter(seen).filter((e,i,a)=>!a.some((o)=>o!==e&&o.contains(e)&&o!==pile));
