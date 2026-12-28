@@ -2473,6 +2473,7 @@
       "hintLifted": "{{n}} levantadas: toca a quién atacan",
       "homeA11y": "{{name}}: toca para que vuelva",
       "tapWhom": "Toca a quién atacan",
+      "divideTitleMany": "{{k}} atacantes: {{n}} de daño por repartir",
       "divideTitle": "{{name}}: {{n}} por repartir",
       "divideHint": "Toca quién recibe uno más",
       "dies": "muere",

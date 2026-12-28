@@ -2473,6 +2473,7 @@
       "hintLifted": "{{n}} lifted: tap whom they attack",
       "homeA11y": "{{name}}: tap to bring it home",
       "tapWhom": "Tap whom they attack",
+      "divideTitleMany": "{{k}} attackers: {{n}} damage to divide",
       "divideTitle": "{{name}}: {{n}} to divide",
       "divideHint": "Tap who takes one more",
       "dies": "it dies",

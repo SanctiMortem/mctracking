@@ -24,7 +24,8 @@ export const DamageAskBar = memo(function DamageAskBar({ dmg }: { dmg: DamageAsk
     <View style={styles.bar} testID="damage-ask" accessibilityLiveRegion="polite">
       <View style={styles.row}>
         <View style={styles.words}>
-          <Text style={styles.title} numberOfLines={1}>{dmg.rows.map((r) => tw('pick.divideTitle', { name: r.row.name, n: r.row.total })).join(' · ')}</Text>
+          {/* Several attackers at once: their names stand with them in the lane; here, how many and how much (two names were cut at 375 wide). */}
+          <Text style={styles.title} numberOfLines={1} testID="damage-title">{dmg.rows.length > 1 ? tw('pick.divideTitleMany', { k: dmg.rows.length, n: dmg.rows.reduce((t, r) => t + r.row.total, 0) }) : tw('pick.divideTitle', { name: dmg.rows[0]?.row.name ?? '', n: dmg.rows[0]?.row.total ?? 0 })}</Text>
           {/* One line, always there: what a tap does, or what is still missing. The bar never grows while you tap. */}
           <Text style={[styles.hint, (lethal || left > 0) && styles.need]} numberOfLines={1} accessibilityRole={lethal || left ? 'alert' : undefined} accessibilityLabel={left || lethal ? undefined : tw('pick.divideHintA11y')} testID={left ? 'damage-left' : lethal ? 'damage-lethal' : 'damage-hint'}>{left ? tw('pick.divideLeft', { n: left }) : lethal ? tw('pick.divideLethal') : <>{tw('pick.divideHint')} · <Ionicons name="skull" size={12} color={StyleSheet.flatten(styles.hint).color} /> {tw('pick.dies')}</>}</Text>
         </View>
