@@ -9,7 +9,7 @@
  * Tap a battlefield card to tap it, long-press for its menu, drag to move it.
  */
 import { Feather } from '@expo/vector-icons';
-import { memo, type MutableRefObject, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, type MutableRefObject, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { runOnJS, useAnimatedReaction } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -1952,7 +1952,17 @@ function Mat({
   const pileMarks = useMemo(() => pileMarksOf(groups, fight), [fight, groups]);
   // Standing in the combat lane: how many of this card (a pile counts each) are away from their row.
   const homing = useHoming(mine);
-  const gone = (id: string) => (away?.size || homing.size ? (groups.get(id) ?? [id]).filter((x) => away?.has(x) || homing.has(x)).length : 0);
+  // The lane says who walks home only once this drawing is done, and a phone may show it before the next one: those that
+  // leave the lane now stay out of the row until it has spoken.
+  const [left, setLeft] = useState<{ away?: Set<string>; ids: ReadonlySet<string> | null }>({ away, ids: null });
+  let leaving = left.ids;
+  if (left.away !== away) {
+    const ids = mine && left.away ? [...left.away].filter((x) => !away?.has(x)) : [];
+    leaving = ids.length ? new Set(ids) : null;
+    setLeft({ away, ids: leaving });
+  }
+  useLayoutEffect(() => { if (left.ids) setLeft((l) => ({ ...l, ids: null })); }, [left.ids]);
+  const gone = (id: string) => (away?.size || homing.size || leaving ? (groups.get(id) ?? [id]).filter((x) => away?.has(x) || homing.has(x) || leaving?.has(x)).length : 0);
   /** Nobody is left at this place: it is kept, as a faint dashed outline. */
   const empty = (id: string) => gone(id) >= (groups.get(id)?.length ?? 1);
   // Hideaway (702.75): the card each permanent exiled face down, tucked under it, face down on every screen (its owner looks at it from the card's menu).
@@ -1964,7 +1974,7 @@ function Mat({
         <Text style={[styles.matName, mat.mirrored ? { bottom: 18 } : { top: 18 }]}>{player.name}</Text>
         {ids.length === 0 && mine ? <Text style={styles.emptyField}>{tw('board.empty')}</Text> : null}
       </View>
-      {mine && (away?.size || homing.size) ? field.order.map((id) => { const o = field.spots.get(id); return o && empty(id) ? <View key={`empty-${id}`} style={[styles.slot, styles.emptySeat, { left: o.x, top: o.y }]} pointerEvents="none" testID={`empty-seat-${id}`} /> : null; }) : null}
+      {mine && (away?.size || homing.size || leaving) ? field.order.map((id) => { const o = field.spots.get(id); return o && empty(id) ? <View key={`empty-${id}`} style={[styles.slot, styles.emptySeat, { left: o.x, top: o.y }]} pointerEvents="none" testID={`empty-seat-${id}`} /> : null; }) : null}
       {field.order.map((id) => {
         const card = state.cards[id];
         const o = field.spots.get(id);
