@@ -45,30 +45,43 @@ export function blockWhyNot(state: TableState, overlay: RulesOverlay, behaviourO
   return keyword ? keyword[1][0].toUpperCase() + keyword[1].slice(1) : whyWords(plain);
 }
 
-export function blockCount(state: TableState, overlay: RulesOverlay, behaviourOf: BehaviourOf, pairs: Pairs, seat: SeatId = 0): BlockCount | null {
+/** One run of the engine's declaration and damage plan for these blocks. `problems`: it is not a declaration yet. */
+function taken(state: TableState, overlay: RulesOverlay, behaviourOf: BehaviourOf, seat: SeatId, decl: BlockDecl[]): { problems: string[]; damage?: number; life?: number; lethal?: boolean } | null {
+  const r = declareBlockers({ table: state, overlay }, behaviourOf, decl, undefined, { defenders: [seat] });
+  if (r.problems.length) return { problems: r.problems };
+  const f = forecast(state, r.overlayEvents.reduce(applyOverlay, overlay), behaviourOf);
+  if (!f) return null;
+  const me = state.players[seat];
+  return { problems: [], damage: f.lines.reduce((n, l) => n + ('seat' in l.to && l.to.seat === seat ? l.amount : 0), 0), life: f.after.find((p) => p.seat === seat)?.life ?? me.life, lethal: f.lethal.has(seat) };
+}
+
+/** What comes at this player with nothing blocked: the same for the whole question, so worked out once (useCombatPick keeps it). */
+export function blockComing(state: TableState, overlay: RulesOverlay, behaviourOf: BehaviourOf, seat: SeatId = 0): Omit<BlockCount, 'needs'> | null {
   const me = state.players[seat];
   if (!overlay.combat || !me) return null;
-  const view = { table: state, overlay };
-  const taken = (decl: BlockDecl[]) => {
-    const r = declareBlockers(view, behaviourOf, decl, undefined, { defenders: [seat] });
-    if (r.problems.length) return { problems: r.problems };
-    const f = forecast(state, r.overlayEvents.reduce(applyOverlay, overlay), behaviourOf);
-    if (!f) return null;
-    const after = f.after.find((p) => p.seat === seat);
-    return { problems: [], damage: f.lines.reduce((n, l) => n + ('seat' in l.to && l.to.seat === seat ? l.amount : 0), 0), life: after?.life ?? me.life, lethal: f.lethal.has(seat) };
-  };
   try {
-    const none = taken([]);
-    if (!none || none.damage === undefined) return null;
-    const decl = [...pairs].flatMap(([blocker, attackers]) => attackers.map((attacker) => ({ blocker, attacker })));
-    let now = decl.length ? taken(decl) : none;
+    const none = taken(state, overlay, behaviourOf, seat, []);
+    return none?.damage === undefined ? null : { coming: none.damage, through: none.damage, lifeBefore: me.life, life: none.life!, lethal: !!none.lethal };
+  } catch { return null; }
+}
+
+/**
+ * The count for the blocks picked so far. `coming`: blockComing's answer for this question; given, a pick costs ONE run
+ * of the engine's damage plan (none at all with nothing picked), not two.
+ */
+export function blockCount(state: TableState, overlay: RulesOverlay, behaviourOf: BehaviourOf, pairs: Pairs, seat: SeatId = 0, coming: Omit<BlockCount, 'needs'> | null = blockComing(state, overlay, behaviourOf, seat)): BlockCount | null {
+  if (!coming) return null;
+  const decl = [...pairs].flatMap(([blocker, attackers]) => attackers.map((attacker) => ({ blocker, attacker })));
+  if (!decl.length) return { ...coming, needs: [] };
+  try {
+    let now = taken(state, overlay, behaviourOf, seat, decl);
     let needs: string[] = [];
     if (now?.problems.length) {
       // Not a declaration yet (one blocker on a creature with menace): counted as the engine would settle it.
       needs = [...new Set(now.problems.map(need))];
-      now = taken(legalBlocks(view, behaviourOf, decl, seat));
+      now = taken(state, overlay, behaviourOf, seat, legalBlocks({ table: state, overlay }, behaviourOf, decl, seat));
     }
     if (!now || now.damage === undefined) return null;
-    return { coming: none.damage, through: now.damage, lifeBefore: me.life, life: now.life, lethal: now.lethal, needs };
+    return { coming: coming.coming, through: now.damage, lifeBefore: coming.lifeBefore, life: now.life!, lethal: !!now.lethal, needs };
   } catch { return null; }
 }

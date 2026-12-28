@@ -9,7 +9,7 @@ import type { TableState } from '@/game';
 import { groupOf } from '@/game/tokenGroups';
 import type { RulesControls } from '@/hooks/useRulesEngine';
 
-import { blockCount, blockWhyNot, type BlockCount } from './blockCount';
+import { blockComing, blockCount, blockWhyNot, type BlockCount } from './blockCount';
 import { countsOf, declared, followUp, oneMore, openingPairs, type Pairs, pileAmong, pileOptions, type Plan, questionOf, readCombat, setPile, tapAttacker, type CombatAsk, withCount } from './combatPick';
 import { cardName, type CombatMark } from './combatMarks';
 import { draftKeyOf, draftPicks, setDraftAmounts, setDraftPicks } from './questionDraft';
@@ -268,7 +268,10 @@ export function useCombatPick(state: TableState, rules: RulesControls | null): C
     return new Set(ask.targets.length > 1 ? at : [...at, ...home]);
   }, [active, ask, now?.blocker, pairs, spread]);
 
-  const count = useMemo(() => (active && ask?.kind === 'block' && snap && behaviourOf ? blockCount(state, snap.overlay, behaviourOf, pairs) : null), [active, ask?.kind, snap, behaviourOf, state, pairs]);
+  // What comes with nothing blocked is worked out once for the question; each pick then costs one run of the damage plan.
+  const blocking = active && ask?.kind === 'block' && !!snap && !!behaviourOf;
+  const coming = useMemo(() => (blocking ? blockComing(state, snap!.overlay, behaviourOf!) : null), [blocking, snap, behaviourOf, state]);
+  const count = useMemo(() => (blocking && coming ? blockCount(state, snap!.overlay, behaviourOf!, pairs, SEAT, coming) : null), [blocking, coming, snap, behaviourOf, state, pairs]);
 
   return {
     count,
