@@ -10,6 +10,12 @@ import { Watch } from '../../../rules/scripts/invariants';
 import { LAB } from '../../../rules/scripts/seams/kit';
 import { orderSecret } from '../../../rules/scripts/invariants/twin';
 
+/** A leak planted on purpose: the line of a move into a library says the order its owner chose. */
+let mockPlanted = false;
+jest.mock('../../../game/logText', () => {
+  const real = jest.requireActual('../../../game/logText');
+  return { ...real, logTextFor: (t: never, n: { cards: Record<string, { defId: string }>; players: { zones: { library: string[] } }[] }, e: { type: string; to?: string }, p: never) => real.logTextFor(t, n, e, p) + (mockPlanted && e.type === 'move' && e.to === 'library' ? ` ${n.players.map((x) => x.zones.library.map((c) => n.cards[c].defId))}` : '') };
+});
 jest.setTimeout(120000);
 beforeAll(() => { jest.spyOn(console, 'log').mockImplementation(() => undefined); });
 afterAll(() => { jest.restoreAllMocks(); });
@@ -40,6 +46,10 @@ describe('the order cards go into a library in (401.4)', () => {
     expect(a.pile).toEqual([...b.pile].reverse());
     for (const p of [1, 2]) { expect(a.logs[p]).toEqual(b.logs[p]); expect(a.logs[p].join()).toMatch(/Lab Bear, Lab Dragon(?:,| and) Lab Elf/); }
     expect(a.found).toEqual([]);
+  });
+  it.each([false, true])('the check finds it when the log tells the order, also when a question comes before the cards move (a commander among them: %s)', (boss) => {
+    mockPlanted = true;
+    try { expect(run((l) => l, true, boss).found.join()).toMatch(/with the other order/); } finally { mockPlanted = false; }
   });
   it.each([true, false])('nor when a commander among them goes to the command zone instead (903.9b; top: %s)', (top) => {
     const said: string[][] = [], a = run((l) => { said.push(l); return l; }, top, true), b = run((l) => [...l].reverse(), top, true);
