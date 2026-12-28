@@ -47,7 +47,7 @@ import type { ReplaceCtx, UsedShield } from './replace';
 import { conditionWords, effectsWords, effectWords, specWords, whoWords } from '../stack/words';
 import { boughtWith } from '../stack/costGives';
 import { lastsNamed, lastsTheir } from '../stack/durations';
-import { overlayLines, toldToAll, type SaidWith } from './overlayWords';
+import { overlayLines, toldToAll, toYou, type SaidWith } from './overlayWords';
 import { toldOnce } from './toldOnce';
 import { askKey, kindOf, colourAsk, doing, publicAsk, thingsOf, word, type Ask, type AskData } from '../stack/ask';
 import { sameShown, shownGroups, type ShownGroup } from './shown';
@@ -4902,7 +4902,7 @@ class Live {
     const sentOff = r.stackEvents.flatMap((e) => (e.type === 'counter' && !e.exiled ? [this.stack.items.find((x) => x.id === e.id) ?? this.stack.history.find((h) => h.item.id === e.id)?.item] : []));
     const settled = sentOff.length > 0 && sentOff.every((x) => x?.kind === 'spell' && this.exiledOffStack(x));
     this.note(...r.manual.filter((m) => !(settled && /: (?:if that spell is countered this way, )?put (?:it|that card|that spell) [^.]*\binstead\b/i.test(m))).map(asInstruction));
-    this.note(...mayPlayWords(this.table, r, top.source.name));
+    this.note(...mayPlayWords(this.table, r, top.source.name).map(toYou));
     // 603.7: a delayed trigger about cards that aren't where it looks for them any more: said, so nobody waits for it.
     if (r.outcome === 'resolved' && top.kind === 'triggered' && top.context?.iids?.length && didNothing(r)) {
       const [iid, more] = top.context.iids;

@@ -82,13 +82,14 @@ rounds 3 to 6; a later change had broken it, and no test saw it. Repaired in `0c
 
 ## General facts, that need no judge
 
-Five for every item (three until 28 December 2026), held against every play and every line of it (`rules/scripts/answer-key/general.ts`). They are counted apart and never enter the rate.
+Six for every item (three until 28 December 2026), held against every play and every line of it (`rules/scripts/answer-key/general.ts`). They are counted apart and never enter the rate.
 
 1. **Every question goes to a player of the game who may answer it**: the seat the engine waits on, still in the game, about a choice and never a fact (from round 7 on), with enough to choose from, nothing offered twice; and whoever acts had priority.
 2. **No log line tells of something that did not change** (an untapped permanent "untapped", a draw of 0, a card leaving a zone it wasn't in), none is unreadable, and nothing changes without a line.
 3. **No note says what the table doesn't bear out** (a type or an ability "gained" that isn't there, a counter that didn't come off).
 4. **A jump to a step never runs into a later turn than asked for**, passes the step only when it has happened (or nobody attacks), never the main phase after it, and ends where somebody is needed. Added on 28 December 2026: "go to combat damage" ran on into the next turn once damage was dealt without a question, and only four items' own facts showed it. The table does move on from a step where nobody has a stop, so "never passes the step" as such is not the fact.
 5. **After combat damage, and at end of combat, a player of that combat gets priority while a creature is still attacking** (510.3, 511.1), if something of theirs that works on attacking creatures only is ready to use. Added on 28 December 2026: the auto-pass went from the damage to the second main phase for everybody who hadn't raised a hand. `general.ts` judges by itself which abilities are ready (mana or tapping, a target that need only be attacking), so what it can't read it doesn't count. And the other way round: a player with nothing on the table that speaks of combat isn't stopped there unless they asked to hold.
+6. **A note about what a card leaves behind for a while says until when**, if it has an end (611.2a, 603.7b): a delayed trigger, a change of size, something given to a permanent or a player, a prevention. Added on 28 December 2026 after D-31: a delayed trigger that happens once lost its "this turn" on the way to its note, so the player who had to choose between casting now and keeping the spell wasn't told what that turns on.
 
 All 4,104 of the first three held with round 10, over 60,482 steps and 4,665 questions. On the engines of rounds 1 to 5 between 97 and 140 failed a round, nearly all for one line since repaired (a spell said to leave the hand though it was already
 on the stack). Without that line they caught 41 items, 28 of them among the 144 judged wrong. The other 13 had been judged right: twelve wrong or garbled lines ("noncreature noncreature", -5 defense where 3 were left, an untapped

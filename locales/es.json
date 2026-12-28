@@ -2840,6 +2840,7 @@
       "graveyardOrder": "{{card}} iría al cementerio y varios efectos lo reemplazan. ¿Cuál se aplica?",
       "entersPlayers": "{{card}} entra: elige {{x}} jugadores",
       "entersWord": "{{card}} entra: elige {{what}}",
+      "entersCopyMayTurn": "¿{{card}} entra como copia de qué permanente, hasta el final del turno? (si no eliges, entra como {{card}})",
       "entersCopyMay": "¿{{card}} entra como copia de qué permanente? (si no eliges, entra como {{card}})",
       "entersAttach": "{{card}} entra: ¿a qué se anexa?",
       "revealTappedAnyway": "¿Mostrar {{what}} de tu mano mientras {{card}} entra? (entra girada de todos modos)",
