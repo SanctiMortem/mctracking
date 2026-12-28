@@ -12,6 +12,7 @@ import { createRef, type MutableRefObject } from 'react';
 
 import { CombatStage, type StageHandle } from '@/components/table/CombatStage';
 import { COMBAT_TIMES } from '@/components/table/combatTimes';
+import { stageLayout } from '@/components/table/stageLayout';
 import type { StageCardInfo, StageModel } from '@/components/table/stageModel';
 import { apply, createTable, type CardDef, type TableState } from '@/game';
 
@@ -148,8 +149,8 @@ it('ten pictures in a part with room for six: "+N" counts the creatures behind i
   const m: StageModel = { ...model([], null), input: { kind: 'attack', two: true, sent: true, parts: [
     { seat: 1, pictures: [], groups: [{ key: 'p1', fights: mine.map((key, i) => ({ key, blockers: [foes[i]] })) }] }, { seat: 2, pictures, groups: [] }] },
   cards: new Map([...mine.map((k) => info(k, 'attacker', true)), ...foes.map((k) => info(k, 'blocker')), ...pictures.map((k) => info(k, 'picture'))]) };
-  const at = (whole: boolean) => <CombatStage state={t} model={m} width={320} height={608} line={294} homeOf={() => null} onCard={() => {}} whole={whole} onWhole={onWhole} />;
-  const onWhole = jest.fn();
+  const at = (whole: boolean) => <CombatStage state={t} model={m} width={320} height={608} line={294} homeOf={() => null} onCard={() => {}} whole={whole} onWhole={onWhole} handle={hits} />;
+  const onWhole = jest.fn(), hits = createRef<StageHandle | null>() as MutableRefObject<StageHandle | null>;
   const { rerender } = render(at(false));
   const lit = () => pictures.filter((k) => (StyleSheet.flatten(screen.getByTestId(`stage-card-${k}`, { includeHiddenElements: true }).props.style) as { opacity: number }).opacity === 1);
   const seen = lit().length;
@@ -160,6 +161,10 @@ it('ten pictures in a part with room for six: "+N" counts the creatures behind i
   // The number is where the eye is: a tap on it is a tap on "Whole table".
   fireEvent.press(screen.getByTestId('lane-more-2'));
   expect(onWhole).toHaveBeenCalledTimes(1);
+  // Only the number itself takes the tap, and a card let go on it still goes to that player.
+  expect(screen.getByTestId('lane-more-2').props.hitSlop).toBeUndefined();
+  const more = stageLayout({ ...m.input, width: 320, height: 608, line: 294 }).more[0];
+  expect(hits.current!.hit(more.x, more.y)).toMatchObject({ target: 'p2', inside: true });
   rerender(at(true));
   expect(screen.queryByTestId('lane-more-2')).toBeNull();
 });

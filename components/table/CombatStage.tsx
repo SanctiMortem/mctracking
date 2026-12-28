@@ -226,8 +226,8 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
     if (!p.whole) for (const q of layout.more) {
       const n = q.ids.reduce((k, id) => k + (m.cards.get(id)?.iids.length ?? 0), 0);
       things.push(label(`more:${q.seat}`, q.x, q.y - 7, (
-        // (There only while "Whole table" is off, so the same toggle turns it on.)
-        <Pressable onPress={p.onWhole} hitSlop={{ top: 12, bottom: 8, left: 2, right: 8 }} accessibilityRole="button" accessibilityLabel={tw('stage.moreA11y', { n })} testID={`lane-more-${q.seat}`}>
+        // (There only while "Whole table" is off, so the same toggle turns it on. No room around it: beside it lies the player attackers are sent to.)
+        <Pressable onPress={p.onWhole} style={styles.moreN} accessibilityRole="button" accessibilityLabel={tw('stage.moreA11y', { n })} testID={`lane-more-${q.seat}`}>
           <Text style={styles.small} numberOfLines={1} maxFontSizeMultiplier={1}>+{n}</Text>
         </Pressable>
       ), { w: 30, touch: true }));
@@ -446,6 +446,7 @@ const createStyles = tableStyles((T) => ({
   pastN: { fontFamily: T.fontNumber, color: T.text, fontSize: 15, lineHeight: 18 },
   pastWord: { fontFamily: T.font, color: T.muted, fontSize: 8.5, lineHeight: 10 },
   wait: { fontFamily: T.fontMedium, color: T.muted, fontSize: 12, lineHeight: 16 },
+  moreN: { alignSelf: 'center' as const },
   whole: { fontFamily: T.fontMedium, color: T.muted, fontSize: 11, lineHeight: 16, textDecorationLine: 'underline' as const },
   track: { flexDirection: 'row' as const, alignItems: 'center' as const, height: 20, paddingHorizontal: 3, borderRadius: 10, backgroundColor: T.bg, borderWidth: 1, borderColor: T.line },
   stepRow: { flexDirection: 'row' as const, alignItems: 'center' as const },
