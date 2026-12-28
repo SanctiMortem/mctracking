@@ -132,8 +132,6 @@ it('blocks: tap your creature, then the attacker; nothing is asked twice', () =>
   for (let i = 0; i < 40 && !(g.t.activeSeat === 1 && g.snap.pending); i++) { const q = g.snap.pending; if (q) g.act({ kind: 'answer', seat: q.seat, answer: [] }); else g.act({ kind: 'pass', seat: g.snap.stack.priority! }); }
   g.act({ kind: 'answer', seat: 1, answer: [g.field('Ash', 1)[0], g.field('Birch', 1)[0]] });
   for (let i = 0; i < 10 && !g.snap.pending; i++) g.act({ kind: 'pass', seat: g.snap.stack.priority! });
-  // (The attacker holds priority: nobody divides this damage, so it would be dealt at once.)
-  g.act({ kind: 'hold', seat: 1, on: true });
   const p = phone(g);
   expect(p.pick().ask?.kind).toBe('block');
   const [oak] = g.field('Oak'); const [pine] = g.field('Pine'); const [birch] = g.field('Birch', 1); const [ash] = g.field('Ash', 1);

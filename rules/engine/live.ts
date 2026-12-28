@@ -31,7 +31,7 @@ import { boardSoFar, type Made } from './soFar';
 import { applyOverlay, emptyOverlay, modesEverUsed, modesUsedThisTurn, withModesUsed, type CombatState, type MayPlay, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 import {
   orPlayerCovers, resolveItem, spellAsCast, stackAlts, stackItemFits, stackItemFrom, stormTrigger, targetLegal, targetSlots, triggerItems,
-  isPaidFact, sameTwice, type Answer, type ChoiceDistinct, type ChoiceTotal, type DamageDivision, type ManaAsk, type PaidFact, type PayAnswer, type Question, type Resolution, type TargetSlot, type TaxAsk,
+  isPaidFact, sameTwice, type Answer, type ChoiceDistinct, type ChoiceTotal, type ManaAsk, type PaidFact, type PayAnswer, type Question, type Resolution, type TargetSlot, type TaxAsk,
   sourceName, type CastFor, givesUp,
 } from '../stack/resolve';
 import { afterTiedMana, autoPayment, manaCover, usableSource, withoutPhyrexian } from './manaSources';
@@ -81,7 +81,7 @@ import { describeCost } from './altCosts';
 import { dividedPart, targetKey } from '../stack/division';
 import { applyPayHelp, costChoices, offeringChoices, payHelps, spellCost, spellPart, unlockCost, type ExtraCost } from './costs';
 import { addPool, asSnow, manaCostValue, MANA_KEYS, poolOf, poolTotal, snowTotal, spendPool, splitSnow, withSnow, type ManaKey, type ManaPool, type SnowPool } from './mana';
-import { attackChoices, attackersLeftOut, blockChoices, blockDuties, blockersLeftOut, mustBlockAttacker, blocksAllowed, damagePlan, declareAttackers, declareBlockers, legalAttack, legalBlocks, blockRoom, mayExert, needsSecondDamageStep, type AttackChoice, type AttackDecl, type Assignment, type BlockDecl } from './combat';
+import { attackChoices, attackersLeftOut, blockChoices, blockDuties, blockersLeftOut, mustBlockAttacker, blocksAllowed, damageAsk, damagePlan, damageWords, declareAttackers, declareBlockers, legalAttack, legalBlocks, blockRoom, mayExert, needsSecondDamageStep, plannedDamage, type AttackChoice, type AttackDecl, type Assignment, type BlockDecl } from './combat';
 import { playerUntargetable } from './protection';
 import { GOLDFISH } from '../state/overlay';
 import { asItLeft, lastKnown, onceKey, seqOf, sourceWas, type LastKnown } from '../state/lastKnown';
@@ -559,12 +559,6 @@ class AskNeeded extends Error {
   constructor(readonly question: Question) { super(question.text); }
 }
 
-/**
- * For the judged plays of docs/ENGINE_ANSWER_KEY.md alone (rules/scripts/answer-key/damagePause.ts): a question asked right before damage
- * that nobody has to divide, so that their checks can read the table at that moment. Never set in a game: nothing is asked then.
- */
-export const beforeDamage: { ask?: (view: EngineView, behaviourOf: BehaviourOf, chars: ReturnType<typeof charsFor>, name: (iid: string) => string, seatName: (seat: SeatId) => string) => Question | null } = {};
-
 /** In place of an answer: the player asked has left the game (800.4f–h); what was being done goes on with the answers so far. Never sent by a phone. */
 const WITHDRAWN = { withdrawn: true } as unknown as Answer;
 
@@ -576,14 +570,10 @@ function fits(q: Question, a: Answer): boolean {
     case 'choose_option': return typeof a === 'number' || (!!q.names && Array.isArray(a));
     case 'number': case 'roll': return typeof a === 'number';
     case 'choose_objects': case 'search': case 'choose_modes': case 'order_items': return Array.isArray(a);
-    case 'divide': return Array.isArray(a) && (eachRow(q, a) || (a.length === q.parts.length && a.every((n) => typeof n === 'number')));
+    case 'divide': return Array.isArray(a) && a.length === q.parts.length && a.every((n) => typeof n === 'number');
     case 'order_library': case 'dig': return typeof a === 'object' && a !== null && !Array.isArray(a);
   }
 }
-
-/** A row of numbers for every creature whose combat damage is divided. */
-const eachRow = (q: Extract<Question, { kind: 'divide' }>, a: unknown): a is number[][] =>
-  !!q.all && Array.isArray(a) && a.length === q.all.length && a.every((row, k) => Array.isArray(row) && row.length === q.all![k].parts.length && row.every((n) => typeof n === 'number'));
 
 /** An answer to a question that asks for mana: which sources, X, or "I paid another way". */
 const isPayAnswer = (a: Answer): a is PayAnswer => typeof a === 'object' && a !== null && !Array.isArray(a) && !('top' in a) && !isPaidFact(a) && !('withdrawn' in a);
@@ -645,10 +635,6 @@ export function answerProblem(q: Question, a: Answer, asked: Pending['kind']): s
       return ids.length === q.items.length && new Set(ids).size === ids.length && q.items.every((i) => ids.includes(i.id)) ? null : 'Put each of them in order, once';
     }
     case 'divide': {
-      if (eachRow(q, a)) {
-        const k = a.findIndex((row, i) => !row.every((n) => whole(n, 0, q.all![i].total)) || row.reduce((s, n) => s + n, 0) !== q.all![i].total);
-        return k < 0 ? null : `${q.all![k].name}: divide exactly ${q.all![k].total}`;
-      }
       const parts = a as number[];
       if (!parts.every((n) => whole(n, q.least ?? 0, q.total)) || parts.reduce((t, n) => t + n, 0) !== q.total) return `Divide exactly ${q.total}${q.least ? `, at least ${q.least} each (601.2d)` : ''}`;
       return null;
@@ -4655,9 +4641,7 @@ class Live {
       return;
     }
     // (A withdrawn question, 800.4: what was being done goes on with the answers so far.)
-    // (A game saved at the "Deal combat damage" button, which nobody is asked any more: there is nothing in it to answer.)
-    const button = !beforeDamage.ask && p.kind === 'combat' && /^combat(Damage|First)$/.test(p.ask?.key ?? '');
-    const given = answer === WITHDRAWN || button ? p.answers : [...p.answers, answer];
+    const given = answer === WITHDRAWN ? p.answers : [...p.answers, answer];
     if (p.kind === 'combat') { this.nextStep([], p.attackers ? { attackers: p.attackers } : {}, given); return; }
     if (p.kind === 'resolve') {
       this.unchecked = [...(p.unchecked ?? [])];
@@ -5966,8 +5950,8 @@ class Live {
    * player is asked (510.1c: an attacker blocked by two or more divides its damage among them as
    * its controller chooses, in any amounts — there is no damage assignment order any more;
    * 702.19b: a trampler assigns lethal to each blocker before the rest goes past; 510.1d: a
-   * blocker blocking several divides too). Each player is asked once, for all of theirs together
-   * (`all`). With no division to make nobody is asked: the phones work out the damage to come themselves.
+   * blocker blocking several divides too). With no division to make, the attacking player sees
+   * the plan and deals it, so every phone sees the blocks and the damage before it happens.
    */
   private askDamage(): Record<string, Assignment> {
     const combat = this.snap.overlay.combat;
@@ -5975,59 +5959,50 @@ class Live {
     const chars = charsFor(this.view, this.behaviourOf);
     const name = (iid: string) => nameOfCard(this.table, iid);
     const seatName = (s: SeatId) => (s === GOLDFISH ? 'the goldfish' : this.table.players[s]?.name ?? `Seat ${s + 1}`);
+    // What will be dealt, after what changes it ("that much plus 2"), not what is assigned (120.4b).
+    const dealt = (a: Record<string, Assignment>) => plannedDamage(this.view, this.behaviourOf, { chars, assign: a });
     const assign: Record<string, Assignment> = {};
+    let asked = false;
     const tries: Record<string, number> = {};
-    // What was sent and isn't allowed, by creature: said beside it when they are asked again.
-    let sent: Record<string, Assignment> = {};
     for (let guard = 0; guard < 24; guard++) {
       tick('dividing combat damage');
       const plan = damagePlan(this.view, this.behaviourOf, { chars, assign });
-      const open = plan.choices.filter((c) => !(c.iid in assign));
-      if (!open.length) {
-        const pause = !guard && beforeDamage.ask?.(this.view, this.behaviourOf, chars, name, seatName);
-        if (pause) this.askCombat(pause);
-        break;
-      }
-      // 510.1: all of a player's damage is assigned together; the attacking player's first.
-      const mine = open.filter((c) => c.seat === open[0].seat);
-      const refused = Object.keys(sent).length ? damagePlan(this.view, this.behaviourOf, { chars, assign: { ...assign, ...sent } }).refused : {};
-      const all = mine.map((c): DamageDivision => ({
-        iid: c.iid, name: name(c.iid), total: c.power, preset: c.preset,
-        parts: c.options.map((to, i) => ('seat' in to
-          ? { id: `p${to.seat}`, label: seatName(to.seat), past: true }
-          : { id: to.iid, label: `${name(to.iid)}${chars(to.iid)?.toughness !== undefined ? ` (${chars(to.iid)!.power}/${chars(to.iid)!.toughness})` : ''}`, ...(c.trample && i < c.lethal.length ? { need: c.lethal[i] } : {}), ...(c.trample && i >= c.lethal.length ? { past: true } : {}) })),
-        ...(c.trample ? { trample: true as const } : {}), ...(c.free ? { free: true as const } : {}),
-        ...(refused[c.iid] ? { problem: refused[c.iid] } : {}), ...(sent[c.iid] ? { was: sent[c.iid].map((x) => x.amount) } : {}),
-      }));
-      const [next] = mine, [top] = all, who = this.table.players[next.seat]?.name ?? '';
-      const problem = all.find((x) => x.problem)?.problem;
+      const next = plan.choices.find((c) => !(c.iid in assign));
+      if (!next) break;
+      const who = this.table.players[next.seat]?.name ?? '';
+      const problem = tries[next.iid] ? damagePlan(this.view, this.behaviourOf, { chars, assign: { ...assign, [next.iid]: this.lastDivide! } }).problems[0] : null;
+      const parts = next.options.map((to, i) => ('seat' in to
+        ? { id: `p${to.seat}`, label: seatName(to.seat), past: true }
+        : { id: to.iid, label: `${name(to.iid)}${chars(to.iid)?.toughness !== undefined ? ` (${chars(to.iid)!.power}/${chars(to.iid)!.toughness})` : ''}`, ...(next.trample && i < next.lethal.length ? { need: next.lethal[i] } : {}), ...(next.trample && i >= next.lethal.length ? { past: true } : {}) }));
       const rule = next.trample ? 'trample: lethal to each blocker first, the rest as you like (702.19b)' : next.free ? `among its blockers, or ${next.tramples ? 'past them' : 'all of it to what it attacks'} as though it weren't blocked (510.1c)` : 'in any amounts you like (510.1c)';
-      const q: Extract<Question, { kind: 'divide' }> = {
-        kind: 'divide', seat: next.seat, total: top.total, parts: top.parts, preset: top.preset,
-        text: `${problem ? `Not allowed: ${problem}. ` : ''}${who}: divide ${top.name}'s ${top.total} damage — ${rule}`, ask: askKey(next.trample ? 'divideTrample' : next.free ? 'divideFree' : 'divideDamage', { card: top.name, x: top.total }, problem ? { refused: problem } : {}), all,
-      };
-      const a = this.askCombat(q);
-      // (The numbers of the first alone: a phone, or a game saved, from before they were asked together.)
-      const rows = eachRow(q, a) ? a : [a as number[]];
-      const said = Object.fromEntries(rows.map((row, k) => [mine[k].iid, mine[k].options.map((to, i) => ({ to, amount: Math.max(0, Math.floor(Number(row[i]) || 0)) }))]));
-      sent = {};
-      // Judged together: what one assigns counts toward lethal for another (702.19b).
-      const wrong = damagePlan(this.view, this.behaviourOf, { chars, assign: { ...assign, ...said } }).refused;
-      if (!Object.keys(wrong).length) { Object.assign(assign, said); continue; }
-      const bad = Object.keys(said).find((x) => wrong[x]) ?? next.iid;
-      if ((tries[bad] = (tries[bad] ?? 0) + 1) < 3) { sent = said; continue; }
-      for (const c of mine.slice(0, rows.length)) assign[c.iid] = c.options.map((to, i) => ({ to, amount: c.preset[i] }));
-      this.note(`${Object.keys(said).map(name).join(', ')}: its damage was divided the usual way`);
+      const a = this.askCombat({
+        kind: 'divide', seat: next.seat, total: next.power, parts, preset: next.preset,
+        text: `${problem ? `Not allowed: ${problem}. ` : ''}${who}: divide ${name(next.iid)}'s ${next.power} damage — ${rule}`, ask: askKey(next.trample ? 'divideTrample' : next.free ? 'divideFree' : 'divideDamage', { card: name(next.iid), x: next.power }, problem ? { refused: problem } : {}),
+        plan: dealt(assign).filter((l) => l.source !== next.iid).map((l) => damageWords(l, name, seatName)),
+      }) as number[];
+      asked = true;
+      const asg: Assignment = next.options.map((to, i) => ({ to, amount: Math.max(0, Math.floor(Number(a[i]) || 0)) }));
+      const ok = !damagePlan(this.view, this.behaviourOf, { chars, assign: { ...assign, [next.iid]: asg } }).problems.length;
+      tries[next.iid] = (tries[next.iid] ?? 0) + 1;
+      if (ok) assign[next.iid] = asg;
+      else if (tries[next.iid] >= 3) { assign[next.iid] = next.options.map((to, i) => ({ to, amount: next.preset[i] })); this.note(`${name(next.iid)}: its damage was divided the usual way`); }
+      else this.lastDivide = asg;
+    }
+    if (!asked) {
+      // Nothing to divide: the attacking player sees the plan and deals it.
+      // When nobody deals damage (every attacker blocked by nothing it can hurt, all 0 power) there is nothing to see: no question.
+      const plan = damagePlan(this.view, this.behaviourOf, { chars, assign });
+      const lines = dealt(assign);
+      if (plan.lines.length) this.askCombat({ kind: 'choose_option', seat: combat.attackingSeat, options: ['Deal combat damage'], text: `Combat damage${plan.firstStrike ? ' (first strike)' : ''}: ${lines.map((l) => damageWords(l, name, seatName)).join(' · ')}`, ask: askKey(plan.firstStrike ? 'combatFirst' : 'combatDamage', { lines: { said: lines.map((l) => damageAsk(l, name, seatName)), sep: ' · ' } }), optionAsks: [askKey('opt.dealDamage')] });
     }
     return assign;
   }
+  private lastDivide: Assignment | null = null;
 
   /** Everyone passes until `until` (or the next turn's main phase), stopping as soon as a player is needed. */
   advance(seat: SeatId, until: Step | 'next_turn' = 'next_turn', combat: { attackers?: AttackDecl[]; blockers?: BlockDecl[] } = {}) {
     const startTurn = this.table.turn;
     if (this.table.players.length > 1 && seat !== this.table.activeSeat) throw new Error('Only the active player moves the turn on');
-    // The step asked for is still to come in this turn (else it is the next turn's).
-    const ahead = until !== 'next_turn' && this.table.step !== undefined && STEP_INDEX[until] > STEP_INDEX[this.table.step];
     if (until === 'next_turn' && !combat.attackers && this.table.step !== undefined) {
       // End turn: the active player passes through the rest of it; step triggers still fire and
       // anyone who could act still gets their real stop (then the turn carries on by itself).
@@ -6063,10 +6038,8 @@ class Live {
       this.nextStep([], next === 'beginning_of_combat' ? { attackers: combat.attackers ?? (skip ? [] : undefined) } : next === 'declare_attackers' ? { blockers: combat.blockers ?? (skip ? [] : undefined) } : {});
       const now = this.table.step;
       if (until === 'next_turn' ? this.table.turn > startTurn && now === 'main1' : now === until) return;
-      // The step asked for came and went by itself (a combat nobody could block or answer, damage nobody divides): stop here, never in a later turn.
-      const passed = until !== 'next_turn' && now !== undefined && STEP_INDEX[now] > STEP_INDEX[until];
-      if (until !== 'next_turn' && now !== undefined && (combat.attackers || ahead) && (this.table.turn > startTurn || passed)) return;
-      if (!ahead && passed && this.table.turn > startTurn) return;
+      // The step asked for came and went by itself (a combat nobody could block or answer): stop here, never in a later turn.
+      if (until !== 'next_turn' && now !== undefined && combat.attackers && (this.table.turn > startTurn || STEP_INDEX[now] > STEP_INDEX[until])) return;
     }
     void seat;
   }

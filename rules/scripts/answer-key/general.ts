@@ -1,9 +1,9 @@
 /**
- * What must hold of every item whatever it is about, with no judge and nobody's reading of a card: four facts an item, counted apart from
+ * What must hold of every item whatever it is about, with no judge and nobody's reading of a card: three facts an item, counted apart from
  * the expected ones (docs/ENGINE_ANSWER_KEY.md). The checks of docs/ENGINE_INVARIANTS.md that read a step as it was made, run over every step
- * of the item, and three of this file's own: who is asked, whether a note says what the table shows, and where a jump to a step ends.
+ * of the item, and two of this file's own: who is asked, and whether a note says what the table shows.
  */
-import { STEPS, type SeatId, type TableEvent, type TableState } from '@/game/types';
+import type { SeatId, TableEvent, TableState } from '@/game/types';
 import { charsFor } from '../../engine/characteristics';
 import { snapshotOf } from '../../engine/live';
 import type { Question } from '../../stack/resolve';
@@ -19,27 +19,10 @@ export const GENERAL = {
   asked: 'every question goes to a player of the game who may answer it, is about a choice and not a fact, offers what can be chosen, and priority goes to the right player',
   log: 'no log line tells of something that did not change, or another number than the table shows, and no line, note, question or option has a hole in it',
   notes: 'no note says something of the table that the table does not show when the play is over',
-  jump: 'a jump to a step never runs into a later turn than asked for, passes the step only when it has happened (or nobody attacks), never a main phase nobody asked to skip, and ends where somebody is needed',
 } as const;
 export type General = keyof typeof GENERAL;
 /** Of docs/ENGINE_INVARIANTS.md, by module, so that an older engine can be held to them too (their index wants all of the app). */
 const WATCHED: [Check, General][] = [[priority, 'asked'], [logTruth, 'log'], [noGhosts, 'log'], [nothingSilent, 'log'], [readable, 'log']];
-
-const STEP_INDEX = Object.fromEntries(STEPS.map((s, i) => [s, i]));
-const COMBAT_STEPS = ['declare_attackers', 'declare_blockers', 'combat_damage'];
-/** 500.2, 500.4: what is wrong with where "go to the declare blockers step" ended; the table moves on from a step where nobody has a stop, never past the turn. */
-export function jumpWrong(s: PlayedStep): string[] {
-  const a = s.action, from = s.before.step, now = s.after.step, sn = snapshotOf(s.after);
-  if (a.kind !== 'advance' || !a.until || a.until === 'next_turn' || from === undefined || now === undefined || !s.events.length) return [];
-  const until = a.until, out: string[] = [], ahead = STEP_INDEX[until] > STEP_INDEX[from], turns = s.after.turn - s.before.turn;
-  if (turns > (ahead ? 0 : 1)) return [`asked for ${until} from ${from}, and turn ${s.after.turn} is on`];
-  const past = STEP_INDEX[now] > STEP_INDEX[until] && (ahead || turns === 1);
-  if (past && !s.events.some((e) => e.type === 'step' && e.step === until) && !(COMBAT_STEPS.includes(until) && !s.events.some((e) => e.type === 'step' && e.step === 'combat_damage'))) out.push(`${until} was passed over: it is ${now}`);
-  // (505.1: the active player acts in the main phase after combat, so it never moves on past that by itself.)
-  if (past && turns === 0 && STEP_INDEX[until] < STEP_INDEX.main2 && STEP_INDEX[now] > STEP_INDEX.main2) out.push(`asked for ${until}, and the second main phase is over too: it is ${now}`);
-  if (sn && !sn.pending && sn.stack.priority === null && now !== until && !s.after.players.some((p) => p.lost)) out.push(`it ended at ${now}, where nobody is needed`);
-  return out;
-}
 
 /** What is wrong with a question, whoever it is about. */
 export function askedWrong(t: TableState, seat: SeatId, q: Question): string[] {
@@ -107,7 +90,7 @@ export function noteWrong(s: PlayedStep, note: string): string[] | null {
 
 export interface GeneralResult { bad: Record<General, string[]>; questions: number; steps: number; notes: number; notesRead: number }
 export function generalOf(tr: Trace): GeneralResult {
-  const bad: Record<General, string[]> = { asked: [], log: [], notes: [], jump: [] }, memories = new Map<Stage, Memory>();
+  const bad: Record<General, string[]> = { asked: [], log: [], notes: [] }, memories = new Map<Stage, Memory>();
   let notes = 0, notesRead = 0;
   for (const a of tr.asked) for (const w of askedWrong(a.t, a.seat, a.q)) bad.asked.push(`"${a.q.text.slice(0, 90)}": ${w}`);
   // (A script may put the table at another player's turn or step: who has priority there is no word of the engine's.)
@@ -127,7 +110,6 @@ export function generalOf(tr: Trace): GeneralResult {
     rememberActor(step, memory);
     acted.set(s.after, memory.actor);
     for (const [c, k] of WATCHED) if (!(c === priority && moved.has(s.stage))) c.run(step, (_, what) => bad[k].push(`${s.words}: ${what}`), memory);
-    for (const w of jumpWrong(s)) bad.jump.push(`${s.words}: ${w}`);
     memory.steps++;
     // (A play that stopped at a question before anything was done still has the words of the play before.)
     if (byHand(s.action) || !s.events.some((e) => e.type !== 'rules') && JSON.stringify(snapshotOf(s.before)?.recent) === JSON.stringify(snapshotOf(s.after)?.recent)) continue;

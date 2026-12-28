@@ -30,7 +30,7 @@ export function offered(q: Question): Answer[] {
     case 'dig': { const take = (x: string[]) => ({ top: x, away: q.cards.filter((c) => !x.includes(c)) }); return [plain, take(q.fit.slice(0, Math.min(q.max, q.fit.length))), take(q.fit.slice(q.fit.length - q.min))]; }
     case 'order_library': return [{ top: q.cards, away: [] }, { top: [], away: q.cards }];
     case 'choose_modes': { const open = q.options.map((_, i) => String(i)).filter((i) => !q.unavailable?.[i]); return [plain, open.slice(0, Math.max(1, q.min)), open.slice(-Math.max(1, q.min))]; }
-    case 'divide': return q.all ? [q.all.map((x) => x.preset), q.preset] : [q.preset];
+    case 'divide': return [q.preset];
     default: return [plain];
   }
 }

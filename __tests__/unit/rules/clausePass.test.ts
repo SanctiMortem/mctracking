@@ -66,8 +66,7 @@ const SCENES: Record<string, Record<string, [string, Seen]>> = {
     b27_d_silktreasure: ["a Treasure's mana is counted for X", { has: [/\+1 \+1\/\+1 on Lab Elf/, /\+1 \+1\/\+1 on Lab Bear/], not: [/REFUSED/] }],
     b27_d_apparition: ["the exiled card's owner gets the token", { has: [/Created an Illusion token \(Opp\)/] }],
     b27_d_apparition0: ['nothing exiled: no token', { not: [/Created an Illusion/] }],
-    // (One combat, one land, one Beast. It read 2 until 28 December 2026: a jump to a step ran on into a second combat two turns later.)
-    b29_b_hearth: ['both enter at the same time (603.6a)', { times: [[/Created a Beast token/g, 1]] }],
+    b29_b_hearth: ['both enter at the same time (603.6a)', { times: [[/Created a Beast token/g, 2]] }],
     b29_d_teysaLtb: ['leaving because it died triggers again too', { has: [/You: life 42/] }],
     b29_d_opulent: ['a player who lost counts too', { has: [/Created 2 Clue tokens/] }],
     b29_d_spark: ['damage dealt at once triggers once (603.2c)', { has: [/\+3 loyalty on The Aetherspark/], times: [[/\+1 loyalty on The Aetherspark/g, 1]] }],

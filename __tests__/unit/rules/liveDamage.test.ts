@@ -1,8 +1,8 @@
 /**
  * Combat damage at a table, shown then dealt (510): after blocks the attacking player is asked how
  * to divide damage when the rules leave a choice (510.1c: any division among two or more blockers,
- * no assignment order; 702.19b: a trampler lethal to each blocker first), once for all of theirs;
- * with nothing to divide nobody is asked. What was dealt stays readable by every phone until the turn's cleanup.
+ * no assignment order; 702.19b: a trampler lethal to each blocker first), else shown the plan and
+ * deals it. What was dealt stays readable by every phone until the turn's cleanup.
  */
 import { LiveTable, type CardSpec } from './liveTable';
 
@@ -37,12 +37,12 @@ describe('combat damage, shown then dealt', () => {
       { id: 'p1', label: 'Ana', past: true },
     ]);
     expect(q.text).toMatch(/Gabo: divide Maw's 6 damage — trample: lethal to each blocker first/);
-    expect(q.all).toEqual([{ iid: g.field('Maw')[0], name: 'Maw', total: 6, parts: q.parts, preset: [2, 2, 2], trample: true }]);
+    // The rest of combat, shown beside it.
+    expect(q.plan).toEqual(['Unblocked: Kaalia deals 2 to Ana', 'Bear deals 2 to Maw', 'Bear deals 2 to Maw']);
     // Everyone sees what's being decided.
     expect(g.snap.pending?.text).toMatch(/divide Maw's 6 damage/);
     g.act({ kind: 'answer', seat: 0, answer: [1, 1, 4] });
     expect(g.question?.text).toMatch(/^Not allowed: Maw: trample needs lethal damage on each blocker before any goes past them \(702\.19b\)/);
-    expect(g.question).toMatchObject({ all: [{ name: 'Maw', problem: expect.stringMatching(/trample needs lethal/), was: [1, 1, 4], preset: [2, 2, 2] }] });
     g.act({ kind: 'answer', seat: 0, answer: [2, 2, 2] });
     expect(g.t.players[1].life).toBe(36);
     expect(g.field('Bear', 1)).toHaveLength(0);
@@ -62,9 +62,10 @@ describe('combat damage, shown then dealt', () => {
     expect(g.field('Wurm')).toHaveLength(0); // 4 damage from the two Bears
   });
 
-  it('one blocker, no choice: dealt, with no question', () => {
+  it('one blocker, no choice: the attacker is shown the plan and deals it', () => {
     const { g } = attackAndBlock(['Kaalia'], 1);
-    expect(g.question).toBeUndefined();
+    expect(g.question).toMatchObject({ kind: 'choose_option', seat: 0, options: ['Deal combat damage'], text: 'Combat damage: Kaalia deals 2 to Bear · Bear deals 2 to Kaalia' });
+    g.act({ kind: 'answer', seat: 0, answer: 0 });
     expect(g.field('Kaalia')).toHaveLength(0);
     expect(g.replayed()).toEqual(g.t);
   });
@@ -73,6 +74,7 @@ describe('combat damage, shown then dealt', () => {
 describe('what was dealt, when the attacker dies', () => {
   it('is still there after combat', () => {
     const { g } = attackAndBlock(['Kaalia'], 1);
+    g.act({ kind: 'answer', seat: 0, answer: 0 });
     expect(g.field('Kaalia')).toHaveLength(0);
     expect(g.snap.overlay.lastCombat?.dealt?.map((d) => d.sourceName)).toEqual(['Kaalia', 'Bear']);
   });

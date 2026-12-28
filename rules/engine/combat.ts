@@ -1046,8 +1046,6 @@ export interface DamagePlan {
   lines: DamageLine[];
   choices: DamageChoice[];
   problems: string[];
-  /** The same by creature. */
-  refused: Record<string, string>;
   warnings: string[];
 }
 
@@ -1060,7 +1058,7 @@ const sameTo = (a: DamageTo, b: DamageTo) => ('seat' in a ? 'seat' in b && a.sea
  * a trampler assigns lethal to every blocker before any to the player).
  */
 export function damagePlan(view: EngineView, behaviourOf: BehaviourOf, opts: { chars?: CharsOf; assign?: Record<string, Assignment> } = {}): DamagePlan {
-  const plan: DamagePlan = { firstStrike: false, lines: [], choices: [], problems: [], refused: {}, warnings: [] };
+  const plan: DamagePlan = { firstStrike: false, lines: [], choices: [], problems: [], warnings: [] };
   const combat = view.overlay.combat;
   if (!combat) return plan;
   const ctx = ctxOf(view, behaviourOf, opts.chars);
@@ -1166,7 +1164,7 @@ export function damagePlan(view: EngineView, behaviourOf: BehaviourOf, opts: { c
     const chosen = opts.assign?.[a.iid];
     if (chosen) {
       const p = check(choice, chosen, ctx.name(a.iid));
-      if (p) { plan.problems.push(p); plan.refused[a.iid] = p; } else asg = chosen;
+      if (p) plan.problems.push(p); else asg = chosen;
     }
     for (const x of asg) push({ source: a.iid, to: x.to, amount: x.amount, kind: 'iid' in x.to && blockers.includes(x.to.iid) ? 'blocked' : 'trample' });
   } };
@@ -1177,7 +1175,7 @@ export function damagePlan(view: EngineView, behaviourOf: BehaviourOf, opts: { c
     if (prior && key(prior) === key(given)) break;
     prior = given;
     given = {};
-    plan.lines.length = 0; plan.choices.length = 0; plan.problems.length = 0; plan.refused = {}; plan.warnings.length = 0;
+    plan.lines.length = 0; plan.choices.length = 0; plan.problems.length = 0; plan.warnings.length = 0;
     attackerPass();
   }
   for (const [b, attackers] of Object.entries(combat.blockers)) {
@@ -1194,7 +1192,7 @@ export function damagePlan(view: EngineView, behaviourOf: BehaviourOf, opts: { c
     const chosen = opts.assign?.[b];
     if (chosen) {
       const p = check(choice, chosen, ctx.name(b));
-      if (p) { plan.problems.push(p); plan.refused[b] = p; } else asg = chosen;
+      if (p) plan.problems.push(p); else asg = chosen;
     }
     for (const x of asg) push({ source: b, to: x.to, amount: x.amount, kind: 'blocker' });
   }

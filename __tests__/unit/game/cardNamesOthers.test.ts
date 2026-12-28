@@ -96,8 +96,6 @@ test('who attacks and who blocks, in the names of whoever reads it', () => {
   g.act(0, { kind: 'answer', seat: 0, answer: [cobra[0]] });
   g.pass(() => !!g.snap(0).pending);
   for (const v of [0, 1]) expect(g.snap(v).overlay.combat!.attackers.map((a) => a.iid)).toEqual([cobra[v]]);
-  // (The attacker holds priority: nobody divides this damage, so it would be dealt at once.)
-  g.act(0, { kind: 'hold', seat: 0, on: true });
   g.act(1, { kind: 'answer', seat: 1, answer: [wall[1]] });
   for (const v of [0, 1]) {
     expect(g.snap(v).overlay.combat!.attackers[0].blockedBy).toEqual([wall[v]]);
