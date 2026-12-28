@@ -27,7 +27,7 @@
   out.handle = show(box(id('split-handle')));
   out.lane = show(box(id('combat-lane-band'))) ?? 'none';
   out.laneCards = q('[data-testid^="lane-card-"]').map((e) => { const i = e.dataset.testid.slice(10), k = tp.view.cards[i]; return `${k ? name(i) : '?'}${k ? ` (seat ${k.controller})` : ''} ${show(box(e))}`; });
-  out.parts = q('[data-testid^="lane-part-"]').map((e) => { const a = e.querySelector('[data-testid^="lane-amount-"]'), g = document.createRange(); g.selectNodeContents(a); return `${e.getAttribute('aria-label')}: ${show(box(e))}, number ${show(box(g))} (${getComputedStyle(a).fontSize})`; });
+  out.parts = q('[data-testid^="lane-part-"]').map((e) => { const a = e.querySelector('[data-testid^="lane-amount-"]'), g = document.createRange(); g.selectNodeContents(a); return `${e.getAttribute('aria-label')}: ${show(box(e))}, card or tile ${show(box(e.lastElementChild))}, number ${show(box(g))} (${getComputedStyle(a).fontSize})`; });
   const hidden = (list) => list.map((c) => ({ c, s: seen(c.e) })).filter((x) => x.s.part < 98).map((x) => `${name(x.c.i)} ${x.s.part}% seen, under: ${x.s.over}`);
   out.ownCovered = hidden(mine); out.theirsCovered = hidden([1, 2, 3].flatMap(drawn));
   const parts = [...q('[data-testid^="lane-card-"],[data-testid^="lane-total-"],[data-testid^="lane-through-"],[data-testid^="lane-all-"],[data-testid^="lane-part-"],[data-testid^="glance-"],[data-testid="damage-buttons"] [role="button"]'), ...['combat-pick', 'pick-buttons', 'pick-list', 'pick-count', 'pick-needs', 'damage-ask', 'damage-list', 'damage-lethal'].map(id).filter(Boolean)];

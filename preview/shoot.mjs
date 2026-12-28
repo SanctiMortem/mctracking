@@ -181,7 +181,7 @@ for (const spec of sizes) {
   // (`--only e`: combat damage divided in the lane. Every step a real click; what the page shows is said after each.)
   if (only.includes('e')) {
     const now = async (when) => { const x = await ev(`(()=>{const T=(s)=>(document.querySelector(s)?.innerText??'').replace(/\\s+/g,' ').trim(),b=document.querySelector('[data-testid="combat-lane-band"]')?.getBoundingClientRect();
-      return{numbers:[...document.querySelectorAll('[data-testid^="lane-amount-"]')].map((e)=>e.innerText).join(' / '),bar:T('[data-testid="damage-ask"]'),buttons:[...document.querySelectorAll('[data-testid="damage-buttons"] [role="button"]')].map((e)=>e.innerText.replace(/\\s+/g,' ')+(e.getAttribute('aria-disabled')==='true'||e.disabled?' (closed)':'')).join(' | '),sheet:!!document.querySelector('[data-testid="prompt-minimise"]'),band:b?Math.round(b.y*10)/10+' to '+Math.round(b.bottom*10)/10+' ('+Math.round(b.height*10)/10+')':'none',bottom:T('[data-testid="bottom-bar"]')}})()`); say(`  ${when}:`, JSON.stringify(x)); return x; };
+      return{at:T('[data-testid^="lane-total-"]')||(document.querySelector('[data-testid="combat-lane"]')?.innerText??'').split('\\n').slice(0,2).join(' '),numbers:[...document.querySelectorAll('[data-testid^="lane-amount-"]')].map((e)=>e.innerText).join(' / '),bar:T('[data-testid="damage-ask"]'),buttons:[...document.querySelectorAll('[data-testid="damage-buttons"] [role="button"]')].map((e)=>e.innerText.replace(/\\s+/g,' ')+(e.getAttribute('aria-disabled')==='true'||e.disabled?' (closed)':'')).join(' | '),sheet:!!document.querySelector('[data-testid="prompt-minimise"]'),band:b?Math.round(b.y*10)/10+' to '+Math.round(b.bottom*10)/10+' ('+Math.round(b.height*10)/10+')':'none',bottom:T('[data-testid="bottom-bar"]')}})()`); say(`  ${when}:`, JSON.stringify(x)); return x; };
     const part = async (k) => {
       const r = await ev(`(()=>{const e=document.querySelector('[data-testid^="lane-part-"][data-testid$="-${k}"]');if(!e)return null;const b=e.getBoundingClientRect(),x=b.x+b.width/2,y=b.y+b.height/2,at=document.elementFromPoint(x,y);let o=at;while(o&&!o.dataset?.testid)o=o.parentElement;return{x,y,t:e.getAttribute('aria-label'),free:e.contains(at),over:o?.dataset.testid??at?.tagName}})()`);
       if (!r) return say(`  part ${k}: not on screen`), false;
@@ -207,15 +207,21 @@ for (const spec of sizes) {
     await part(1); await part(1); await shot('e2-two-more-on-the-second');
     for (let i = 0; i < 6 && !(await ev('!!document.querySelector(\'[data-testid="damage-lethal"]\')')); i++) if (!(await part(2))) break;
     await shot('e3-lethal-first');
-    await button('Deal damage'); await now('clicked the closed "Deal damage"'); say('  the game:', await ev('__tp.where()'));
-    await button('Start over'); await now('after Start over');
-    await button('Deal damage'); await sleep(900); await shot('e4a-just-dealt'); await sleep(4000); await now('after Deal damage'); await shot('e4-after');
+    await button('Deal damage'); await now('clicked the closed "Deal damage"');
+    await button('Start over'); await now('after Start over'); await sleep(2000); await now('two seconds later');
+    // Dealt as tapped, not as it opened.
+    go = await toQuestion(); await go(); await part(1); await part(1); await button('Deal damage'); await sleep(900); await shot('e4a-just-dealt'); await sleep(4000); await now('after Deal damage'); await shot('e4-after');
     say('  the game:', await ev('__tp.where()'), '| left on the battlefield: ' + await ev(`JSON.stringify([[0,'Colossal Dreadmaw'],[1,'Hill Giant'],[1,'Goblin']].map(([s,n])=>n+' x'+__tp.find(s,n).length))`));
-    // The old sheet, in a fresh game. (At the shorter size after one tap, so its numbers are not simply the opening ones.)
-    go = await toQuestion(); await go(); if (height < 700) await part(1);
-    await press('[data-testid="damage-list"]'); await sleep(1200); await now('List pressed'); say('  the sheet:', await ev('[...document.querySelectorAll("[aria-label]")].map((e)=>e.getAttribute("aria-label")).filter((t)=>/^(Hill Giant|Goblin|Ana).*: \\d+$/.test(t)).join(" / ")'));
-    await shot('elist-the-sheet');
-    await press('[data-testid="prompt-minimise"]'); await sleep(1200); await now('the sheet closed'); await shot('elist-closed');
+    // The old sheet, in a fresh game: one point from Ana to the Goblin there, and back to the lane.
+    const sheet = async (when) => say(`  the sheet, ${when}:`, await ev('[...document.querySelectorAll("[aria-label]")].map((e)=>e.getAttribute("aria-label")).filter((t)=>/^(Hill Giant|Goblin|Ana).*: \\d+$/.test(t)&&true).join(" / ")'));
+    const step = async (who, way) => { await press(`[aria-label^="${who}"][aria-label$="${way} 1"]`); await sleep(400); await sheet(`${who} ${way} 1`); };
+    go = await toQuestion(); await go();
+    await press('[data-testid="damage-list"]'); await sleep(1200); await sheet('opened'); await step('Ana', 'minus'); await step('Goblin', 'plus'); await shot('elist-the-sheet');
+    await press('[data-testid="prompt-minimise"]'); await sleep(1500); await now('"Table": back'); await shot('elist-back-on-the-lane');
+    // And left with a point not given to anyone.
+    await press('[data-testid="damage-list"]'); await sleep(1200); await sheet('opened again'); await step('Ana', 'minus');
+    await press('[data-testid="prompt-minimise"]'); await sleep(1500); await now('"Table" with one point short'); await shot('eshort-back-one-short');
+    await part(1); 
   }
   if (only.includes('drag') && size === '375x812') {
     await open('a');
