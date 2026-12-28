@@ -92,12 +92,10 @@ ever adds.
   66, 71 at 124, 188 at 260 on the test board, where the whole board came down in one turn (nearly all of it is that
   memory). Early in a turn it is a few KB. Plan: send only what was added; an older phone must still get the whole.
 
-- **The live show's spark** (only with "Show what happens" on). For 1.0 to 1.4 s each frame sends 7 updates for one spark,
-  22 for three and 43 for six (the most drawn), one by one, to a drawing the size of the table. No React drawing. The
-  app's own part is small (about 0.2 ms a frame for one, 2 ms for six, compiler off); what the phone does with the updates
-  isn't measured, and a busy app thread makes the spark stutter. Plan: the same drawing, with its numbers worked out on
-  the screen's thread (Reanimated's animated props; the library is already in). The spark, its glow and the fades could
-  be plain `transform` and `opacity`; the line that draws itself and the opening ring can't without looking different.
+- **The live show's spark** (only with "Show what happens" on) is moved by the app's own thread for 1.0 to 1.4 s, so a busy
+  moment can make it stutter. Each part is told only while it changes: 2 messages a frame for one spark, 14 for six (they
+  were 7 and 43), at most 26; `sparkQuiet.test.tsx`. Next step, if a phone shows it stutters: the same drawing with its
+  numbers worked out on the screen's thread (Reanimated's animated props). It has to be looked at on a phone first.
 
 ## Not measured
 

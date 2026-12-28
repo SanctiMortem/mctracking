@@ -479,39 +479,7 @@ function Act({ show, places, gone, tableRef, bottom, onDone }: { show: Shown; pl
           {scene.strokes.length ? (
             <Animated.View style={[styles.over, { opacity }]} pointerEvents="none">
             <Svg width="100%" height="100%" style={styles.over} pointerEvents="none" testID="show-strokes">
-              {scene.strokes.map((q) => {
-                const L = q.path.length, ink = q.good ? T.online : sparkGold(T.turn, T.text), end = q.good ? T.online : T.danger;
-                // One after another, a little apart; each lands as its own flight ends.
-                const from = Math.min(0.5, q.order * 0.12), to = Math.min(1, from + 0.5), P = q.path.points, last = P.length - 1;
-                const steps = P.map((_, k) => from + ((to - from) * k) / last);
-                const dash = calm ? 0 : draw.interpolate({ inputRange: [0, from, to, 1].map((v, k) => v + k * 1e-4), outputRange: [L, L, 0, 0] });
-                const there = calm ? 1 : draw.interpolate({ inputRange: [0, to - 0.06, to, 1], outputRange: [0, 0, 1, 1] });
-                // The spark: where it is on the curve, and seen only while it flies.
-                const cx = calm ? q.path.tip.x : draw.interpolate({ inputRange: steps, outputRange: P.map((v) => v.x), extrapolate: 'clamp' });
-                const cy = calm ? q.path.tip.y : draw.interpolate({ inputRange: steps, outputRange: P.map((v) => v.y), extrapolate: 'clamp' });
-                const flying = calm ? 0 : draw.interpolate({ inputRange: [from, from + 0.03, to - 0.02, to + 0.06].map((v, k) => v + k * 1e-4), outputRange: [0, 1, 1, 0], extrapolate: 'clamp' });
-                // Where it lands a fine ring opens once: it goes when the hit is survived, and stays, thin and red, when it kills.
-                const ring = calm ? (q.lethal ? 7 : 0) : draw.interpolate({ inputRange: [0, to - 0.02, Math.min(1, to + 0.2), 1].map((v, k) => v + k * 1e-4), outputRange: [0, 2, q.lethal ? 7 : 10, q.lethal ? 7 : 10] });
-                const ringOn = calm ? (q.lethal ? 1 : 0) : draw.interpolate({ inputRange: [0, to - 0.02, to, Math.min(1, to + 0.2), 1].map((v, k) => v + k * 1e-4), outputRange: [0, 0, 1, q.lethal ? 1 : 0, q.lethal ? 1 : 0] });
-                const { x, y, angle } = q.path.tip, c = Math.cos(angle), sn = Math.sin(angle);
-                return (
-                  <G key={q.key} testID={`show-${q.key}`}>
-                    {/* A soft dark line under it, so the hairline reads over any card. */}
-                    <AnimatedPath d={q.path.line} stroke={T.bg} strokeWidth={3} strokeOpacity={0.4} fill="none" strokeLinecap="round" strokeDasharray={[L, L]} strokeDashoffset={dash} />
-                    {/* The trace: faint where it began, clear where it ends… */}
-                    <AnimatedPath d={q.path.line} stroke={ink} strokeWidth={1} strokeOpacity={0.4} fill="none" strokeLinecap="round" strokeDasharray={[L, L]} strokeDashoffset={dash} />
-                    <AnimatedPath d={q.path.line} stroke={ink} strokeWidth={1} strokeOpacity={there} fill="none" strokeLinecap="round" strokeDasharray={[L * 0.5, L * 2]} strokeDashoffset={-(L / 1.08) * 0.5} />
-                    <Circle cx={q.path.start.x} cy={q.path.start.y} r={1.2} fill={ink} fillOpacity={0.7} />
-                    {/* …in a minute chevron: the still picture says which way. */}
-                    <AnimatedPath d={`M${x - c * 5 + sn * 3} ${y - sn * 5 - c * 3}L${x} ${y}L${x - c * 5 - sn * 3} ${y - sn * 5 + c * 3}`} stroke={ink} strokeWidth={1} strokeOpacity={there} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-                    <AnimatedCircle cx={x} cy={y} r={ring} stroke={end} strokeWidth={0.9} strokeOpacity={ringOn} fill={q.lethal ? T.bg : 'none'} fillOpacity={q.lethal ? Animated.multiply(ringOn, 0.6) : 0} />
-                    {q.lethal ? <AnimatedPath d={`M${x} ${y - 4.2}V${y + 4.4}M${x - 2.6} ${y - 1.4}H${x + 2.6}`} stroke={end} strokeWidth={1} strokeOpacity={there} strokeLinecap="round" fill="none" /> : null}
-                    {/* The spark itself, and its glow. */}
-                    <AnimatedCircle cx={cx} cy={cy} r={4.5} fill={ink} fillOpacity={Animated.multiply(flying, 0.22)} />
-                    <AnimatedCircle cx={cx} cy={cy} r={1.5} fill={T.text} fillOpacity={flying} />
-                  </G>
-                );
-              })}
+              {scene.strokes.map((q) => <Spark key={q.key} q={q} draw={draw} calm={calm} />)}
             </Svg>
             </Animated.View>
           ) : null}
@@ -550,6 +518,58 @@ function Act({ show, places, gone, tableRef, bottom, onDone }: { show: Shown; pl
 
 /** The table's top band (the board's name, the turn label) is left out of the wash. */
 const WASH_TOP = 40;
+
+/** `clock` between two of its moments, and still outside them: what is drawn from it is sent to the screen only in between. */
+export function useSpan(clock: Animated.Value, from: number, to: number): Animated.Value {
+  const [span] = useState(() => new Animated.Value(from));
+  useEffect(() => {
+    let last = from;
+    const id = clock.addListener(({ value }) => {
+      const v = Math.max(from, Math.min(to, value));
+      if (v !== last) span.setValue(last = v);
+    });
+    return () => clock.removeListener(id);
+  }, [clock, from, to, span]);
+  return span;
+}
+
+/** One hit: the line, the spark that flies along it, and what it leaves where it lands. */
+function Spark({ q, draw, calm }: { q: Stroke; draw: Animated.Value; calm: boolean }) {
+  const T = useTableColors();
+  const L = q.path.length, ink = q.good ? T.online : sparkGold(T.turn, T.text), end = q.good ? T.online : T.danger;
+  // One after another, a little apart; each lands as its own flight ends.
+  const from = Math.min(0.5, q.order * 0.12), to = Math.min(1, from + 0.5), P = q.path.points, last = P.length - 1;
+  // Every part is moved by the app's own thread, one message each a frame: so each hears of the clock only while it changes.
+  const line = useSpan(draw, from, to + 0.001), spark = useSpan(draw, from, to + 0.061), mark = useSpan(draw, to - 0.06, to), landed = useSpan(draw, to - 0.02, Math.min(1, to + 0.2) + 0.001);
+  const steps = P.map((_, k) => from + ((to - from) * k) / last);
+  const dash = calm ? 0 : line.interpolate({ inputRange: [0, from, to, 1].map((v, k) => v + k * 1e-4), outputRange: [L, L, 0, 0] });
+  const there = calm ? 1 : mark.interpolate({ inputRange: [0, to - 0.06, to, 1], outputRange: [0, 0, 1, 1] });
+  // The spark: where it is on the curve, and seen only while it flies.
+  const cx = calm ? q.path.tip.x : spark.interpolate({ inputRange: steps, outputRange: P.map((v) => v.x), extrapolate: 'clamp' });
+  const cy = calm ? q.path.tip.y : spark.interpolate({ inputRange: steps, outputRange: P.map((v) => v.y), extrapolate: 'clamp' });
+  const flying = calm ? 0 : spark.interpolate({ inputRange: [from, from + 0.03, to - 0.02, to + 0.06].map((v, k) => v + k * 1e-4), outputRange: [0, 1, 1, 0], extrapolate: 'clamp' });
+  // Where it lands a fine ring opens once: it goes when the hit is survived, and stays, thin and red, when it kills.
+  const ring = calm ? (q.lethal ? 7 : 0) : landed.interpolate({ inputRange: [0, to - 0.02, Math.min(1, to + 0.2), 1].map((v, k) => v + k * 1e-4), outputRange: [0, 2, q.lethal ? 7 : 10, q.lethal ? 7 : 10] });
+  const ringOn = calm ? (q.lethal ? 1 : 0) : landed.interpolate({ inputRange: [0, to - 0.02, to, Math.min(1, to + 0.2), 1].map((v, k) => v + k * 1e-4), outputRange: [0, 0, 1, q.lethal ? 1 : 0, q.lethal ? 1 : 0] });
+  const { x, y, angle } = q.path.tip, c = Math.cos(angle), sn = Math.sin(angle);
+  return (
+    <G testID={`show-${q.key}`}>
+      {/* A soft dark line under it, so the hairline reads over any card. */}
+      <AnimatedPath d={q.path.line} stroke={T.bg} strokeWidth={3} strokeOpacity={0.4} fill="none" strokeLinecap="round" strokeDasharray={[L, L]} strokeDashoffset={dash} />
+      {/* The trace: faint where it began, clear where it ends… */}
+      <AnimatedPath d={q.path.line} stroke={ink} strokeWidth={1} strokeOpacity={0.4} fill="none" strokeLinecap="round" strokeDasharray={[L, L]} strokeDashoffset={dash} />
+      <AnimatedPath d={q.path.line} stroke={ink} strokeWidth={1} strokeOpacity={there} fill="none" strokeLinecap="round" strokeDasharray={[L * 0.5, L * 2]} strokeDashoffset={-(L / 1.08) * 0.5} />
+      <Circle cx={q.path.start.x} cy={q.path.start.y} r={1.2} fill={ink} fillOpacity={0.7} />
+      {/* …in a minute chevron: the still picture says which way. */}
+      <AnimatedPath d={`M${x - c * 5 + sn * 3} ${y - sn * 5 - c * 3}L${x} ${y}L${x - c * 5 - sn * 3} ${y - sn * 5 + c * 3}`} stroke={ink} strokeWidth={1} strokeOpacity={there} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <AnimatedCircle cx={x} cy={y} r={ring} stroke={end} strokeWidth={0.9} strokeOpacity={ringOn} fill={q.lethal ? T.bg : 'none'} fillOpacity={q.lethal ? Animated.multiply(ringOn, 0.6) : 0} />
+      {q.lethal ? <AnimatedPath d={`M${x} ${y - 4.2}V${y + 4.4}M${x - 2.6} ${y - 1.4}H${x + 2.6}`} stroke={end} strokeWidth={1} strokeOpacity={there} strokeLinecap="round" fill="none" /> : null}
+      {/* The spark itself, and its glow. */}
+      <AnimatedCircle cx={cx} cy={cy} r={4.5} fill={ink} fillOpacity={Animated.multiply(flying, 0.22)} />
+      <AnimatedCircle cx={cx} cy={cy} r={1.5} fill={T.text} fillOpacity={flying} />
+    </G>
+  );
+}
 
 /** A soft pool of light under a card: drawn once, then only faded and scaled. */
 function Glow({ color, deep }: { color: string; /** A pool of shade for words to stand on. */ deep?: boolean }) {
