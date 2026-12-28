@@ -57,16 +57,16 @@ const SC = [
     '<span class="brk">Needs a line of its own in the budget.</span> “A combat starting: 4 cards” holds for full cards, but the pictures in the places are new: one per opposing creature, once, never again while you choose.'],
   ['attack', '2 Send attackers', 'Drag a creature to the player it attacks',
     'Dragging the card is for attackers. The card itself follows the finger; the opponent’s part under it lights; let go and it settles in that opponent’s part of the lane, with the total above. A pile is dragged like any card and sends one token; its count then opens in the bottom bar at full button size: − “3 of 7” + All. Dragged at a second player, the pile makes a pile of its own there. Drag a card back to your side, or tap it in the lane, and it goes home (a tap on a pile in the lane opens its count again). “+ All” sends everything that can attack at that player.',
-    'The card is under the finger at once; 0.22 s to settle after the drop', 'One card, on the interface thread, while it is dragged. One light behind the player under it.',
+    'The card is under the finger at once; 0.28 s to settle after the drop', 'One card, on the interface thread, while it is dragged. One light behind the player under it.',
     'Per creature sent: its own card and the place’s total. The empty slot it leaves is already there.',
     'Holds: “one creature picked: 3 cards”. Nothing is asked of the engine while the finger moves; which players can be attacked is known when the question arrives.'],
   ['three', '3 Three at once', 'Everything attacks, at three players',
     'Each opponent’s part takes what is sent there. Cards in a full part overlap from the left and keep their size. “Attack with N” declares; the track stays on Attackers until you press “Next step, to blockers”, and then it moves and names who is choosing.',
-    '0.22 s per creature; the button is one tap', 'As scene 2. “+ All”: every creature that goes travels together, no stagger.',
+    '0.28 s per creature; the button is one tap', 'As scene 2. “+ All”: every creature that goes travels together, no stagger.',
     '“+ All” with 14 creatures: each of them once.', 'Holds: 26 for “+ All here” with 14 creatures, the figure of today.'],
   ['defend', '4 You are attacked', 'Wait for the attackers, then draw a line to block',
     'The line opens when Ana’s attackers step begins, and says so: “Attackers · Ana”, “Ana is choosing attackers, you block next”. A try to block now is answered in the lane: not yet, and what comes first. When she declares, her attackers come down into the far row and the track moves to Blockers. To block you draw a line from your creature to an attacker; the card does not follow the finger. When the line lands, your creature steps into the place in front of that attacker, nearest you. A block that is not allowed is refused with one word; menace shows “needs 2”.',
-    '0.32 s to open; 0.22 s per block; a refusal word stays 1.1 s; the “not yet” answer 2.4 s', 'The opening as scene 1, plus one card per attacker. While you draw: one line, on the interface thread. Then one card steps in.',
+    '0.64 s to open; 0.28 s per block; a refusal word stays 1.1 s; the “not yet” answer 2.4 s', 'The opening as scene 1, plus one card per attacker. While you draw: one line, on the interface thread. Then one card steps in.',
     'Per block: the blocker, the place’s number, the count line. The attackers are not drawn again.',
     'Holds: “one blocker picked: 3 cards”. The engine’s block plan is asked once per change, 3 to 4 ms today.'],
   ['blocked', '5 They block you', 'Their blockers stand beyond your attackers',
@@ -84,7 +84,7 @@ const SC = [
     'Holds: 8 cards as damage lands, and no card is drawn again until the lane closes (the dimming is on the lane’s own holder of the card, not the card). The cost of the longer hold is time: for those 3 seconds every tap must still work, and a tap ends the moment at once.'],
   ['close', '8 The line closes', 'The survivors go home and the line closes',
     'Your attackers go back to their slots, tapped. The opponents’ creatures go back to their boards, the lands return, the two hairlines meet and the handle is back. The strip keeps the result.',
-    'Drawn at 0.28 s. You asked for about three times slower: 0.84 s is preselected', 'The upper hairline, the light, one picture per opposing creature, one card per surviving attacker.',
+    'Drawn at 0.3 s. You asked for about three times slower: 0.9 s is preselected', 'The upper hairline, the light, one picture per opposing creature, one card per surviving attacker.',
     'The table once.', 'Holds: one drawing of the table at the close, the figure measured on the held lane.'],
 ];
 const note = ([id, , title, what, lasts, moves, draws, budget]) => `<div class="note" data-s="${id}"><h3>${title}</h3><p>${what}</p><dl><dt>Lasts</dt><dd>${lasts}</dd><dt>Moves</dt><dd>${moves}</dd><dt>Drawn again</dt><dd>${draws}</dd><dt>Budget</dt><dd>${budget}</dd></dl></div>`;
@@ -104,15 +104,20 @@ const DRIFT = [
 ];
 /** The times, as constants: [what, drawn, to build, his words] */
 const TIMES = [
-  ['The line opens', '0.32 s', '0.64 s', '“a bit too fast, slower would be awesome”'],
-  ['A card settles after a drop', '0.22 s', '0.22 s', '“Sending attackers is great”'],
-  ['The lane grows a row (blocks arrive)', '0.28 s', '0.28 s', 'not mentioned'],
+  ['The line opens: hairline and light', '0.32 s', '0.64 s', '“a bit too fast, slower would be awesome”'],
+  ['The line opens: pictures and cards travelling', '0.28 s', '0.56 s', ''],
+  ['A card settles after a drop; a blocker steps in', '0.28 s', '0.28 s', '“Sending attackers is great”'],
+  ['The lane grows a row (blocks arrive)', '0.32 s line, 0.28 s cards', 'the same', 'not mentioned'],
   ['The blow: first-strike beat', '0.8 s', '1.2 s', '“The blow.. but a bit slower”'],
-  ['The blow: lines and the dead', '0.33 s', '0.5 s', ''],
+  ['The blow: a line, from start to gone', '0.43 s', '0.65 s', ''],
+  ['The blow: the dead dim, lives change', '0.33 s after the lines start', '0.5 s after', ''],
   ['The blow: the hold before closing', '0.9 s', '1.35 s', ''],
-  ['The line closes', '0.28 s', '0.84 s', '“the 4 times is perfect speed maybe 3 times slower”'],
+  ['The line closes: hairline and light', '0.32 s', '0.96 s', '“the 4 times is perfect speed maybe 3 times slower”'],
+  ['The line closes: cards going home', '0.28 s', '0.84 s', ''],
+  ['Anything fading in or out', '0.2 s', '0.2 s (opening 0.4, closing 0.6)', ''],
   ['A refusal word', '1.1 s', '1.1 s', ''],
   ['The answer at the wrong step', '2.4 s', '2.4 s', ''],
+  ['The curve', 'fast start, soft landing (cubic-bezier .2, .8, .2, 1) for everything that travels; fades are even', 'the same', ''],
 ];
 /** A lock placement: the gold line with its handle, a row of your cards, and the mark, locked and open. where: 'h' handle, 'c' corner, 'b' bar. */
 const PAD = (open) => `<svg viewBox="0 0 10 12" width="10" height="12"><path d="${open ? 'M2.5 5V3.5a2.5 2.5 0 0 1 4.6-1.300' : 'M2.5 5V3.5a2.5 2.5 0 0 1 5 0V5'}M1.5 5h7v6h-7z" fill="none" stroke="currentColor" stroke-width="1.300" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
@@ -128,8 +133,8 @@ const BUILD = [
   ['The step track', 'On the upper hairline, all through combat: Attackers › Blockers › Damage (the game’s declare attackers, declare blockers and combat damage steps). The current one is filled gold and carries the name of whoever is choosing when it is not you; the ones behind are dim. Beginning and end of combat have no stop of their own on it.'],
   ['Buttons that say where they lead', '“Next step, to blockers”, “Next step, to combat damage”, “Pass, to combat damage”. When there is nothing for you to do: the button is off and says whom the table waits for (“Waiting for Ana”).'],
   ['Waiting words', 'The strip names who is choosing and what you do next: “Ana is choosing attackers · you block next”, “Ana is choosing her blocks”.'],
-  ['The answer at the wrong step', 'A drag or a tap on your creature when it is not your step is answered in the lane for 2.4 s: “Not yet. Ana is still choosing attackers. You block next.” Nothing moves.'],
-  ['Card drag', 'For attackers only. In combat a drag from one of your creatures carries the card itself (1.14 times its size, with a shadow). Dropped on a player’s place it settles there in 0.22 s; dropped on your side it goes home. Nothing else can be dragged.'],
+  ['The answer at the wrong step', 'A drag on your creature when it is not your step is answered in the lane for 2.4 s (a tap still opens the card to read, as everywhere; the prototype has no card to open, so there a tap answers too): “Not yet. Ana is still choosing attackers. You block next.” Nothing moves.'],
+  ['Card drag', 'For attackers only. In combat a drag from one of your creatures carries the card itself (1.14 times its size, with a shadow). Dropped on a player’s part it settles there in 0.28 s; dropped on your side it goes home. Nothing else can be dragged.'],
   ['Place light', 'The place under the dragged card lights softly; nothing else changes while the finger moves.'],
   ['Place total', 'Above each group: the damage sent there, in gold serif, “at Ana”.'],
   ['+ All', 'Beside each total while you choose: everything that can attack goes at that player.'],
@@ -167,7 +172,7 @@ ${read('play.css')}</style></head><body><main>
 <div class="ctl"><button id="replay">Play again</button><button id="slow">Slow motion, 4 times slower</button></div>
 <div id="opts"><button data-o="1" class="on">1 The blow · your pick</button><button data-o="2">2 Totals only</button><button data-o="3">3 The clash</button></div>
 <div id="speed"><div data-k="open" style="display:none"><span>Opening</span><button data-f="1">as drawn, 0.32 s</button><button data-f="2" class="on">2× slower, 0.64 s</button><button data-f="3">3× slower, 0.96 s</button></div>
-<div data-k="close" style="display:none"><span>Closing</span><button data-f="1">as drawn, 0.28 s</button><button data-f="2">2× slower, 0.56 s</button><button data-f="3" class="on">3× slower, 0.84 s</button></div>
+<div data-k="close" style="display:none"><span>Closing</span><button data-f="1">as drawn, 0.3 s</button><button data-f="2">2× slower, 0.6 s</button><button data-f="3" class="on">3× slower, 0.9 s</button></div>
 <div data-k="blow" style="display:none"><span>The blow</span><button data-f="1">as drawn, 2.0 s</button><button data-f="1.5" class="on">1.5× slower, 3.0 s</button><button data-f="2">2× slower, 4.0 s</button></div></div></div>
 <div>${SC.map(note).join('')}</div>
 </div>
