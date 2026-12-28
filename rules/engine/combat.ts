@@ -1031,6 +1031,8 @@ export interface DamageChoice {
   power: number;
   options: DamageTo[];
   lethal: number[];
+  /** What would kill each creature among the options, in their order (none for what lies past the blockers), counted as `lethal` is; only to be shown, it forbids nothing. */
+  kills: number[];
   trample: boolean;
   /** The engine's division when the player doesn't change it. */
   preset: number[];
@@ -1090,10 +1092,9 @@ export function damagePlan(view: EngineView, behaviourOf: BehaviourOf, opts: { c
     return { amount, deathtouch };
   };
   /** What `source` must still assign to `target` before any of its damage goes past (702.19b, 702.2c). */
-  const lethal = (target: string, self: string, source: Chars) => {
+  const lethal = (target: string, self: string, source: Chars, o = othersOn(target, self)) => {
     const t = ctx.chars(target);
     if (!t || t.toughness === undefined) return 1;
-    const o = othersOn(target, self);
     const left = t.toughness - (view.overlay.damage[target] ?? 0) - o.amount;
     if (o.deathtouch || left <= 0) return 0; // already lethal: marked, or assigned by others this step
     return has(source, 'deathtouch') ? 1 : left; // 702.2c
@@ -1159,7 +1160,7 @@ export function damagePlan(view: EngineView, behaviourOf: BehaviourOf, opts: { c
     const options: DamageTo[] = blockers.map((iid) => ({ iid }));
     if ((trample || through) && defenderTarget) { options.push(defenderTarget); preset.push(left); }
     // As though it weren't blocked: all of it may go past, no lethal first (so not the trample rule).
-    const choice: DamageChoice = { iid: a.iid, seat: src.controller, power, options, lethal: through && !trample ? [] : need, trample: trample && !through && !!defenderTarget, preset, ...(through ? { free: true, ...(trample ? { tramples: true } : {}) } : {}) };
+    const choice: DamageChoice = { iid: a.iid, seat: src.controller, power, options, lethal: through && !trample ? [] : need, kills: need, trample: trample && !through && !!defenderTarget, preset, ...(through ? { free: true, ...(trample ? { tramples: true } : {}) } : {}) };
     // A real choice: two or more blockers, a trampler with damage beyond lethal, or "as though it weren't blocked".
     if (blockers.length > 1 || through || (trample && defenderTarget && power > need[0])) plan.choices.push(choice);
     let asg: Assignment = options.map((to, i) => ({ to, amount: preset[i] }));
@@ -1180,6 +1181,7 @@ export function damagePlan(view: EngineView, behaviourOf: BehaviourOf, opts: { c
     plan.lines.length = 0; plan.choices.length = 0; plan.problems.length = 0; plan.refused = {}; plan.warnings.length = 0;
     attackerPass();
   }
+  const blocking: DamageChoice[] = [];
   for (const [b, attackers] of Object.entries(combat.blockers)) {
     const src = ctx.chars(b);
     if (!src || !dealsNow(b)) continue;
@@ -1188,8 +1190,8 @@ export function damagePlan(view: EngineView, behaviourOf: BehaviourOf, opts: { c
     if (power <= 0 || !live.length) continue; // 510.1d
     const options: DamageTo[] = live.map((iid) => ({ iid }));
     const preset = live.map((_, i) => (i === 0 ? power : 0));
-    const choice: DamageChoice = { iid: b, seat: src.controller, power, options, lethal: [], trample: false, preset };
-    if (live.length > 1) plan.choices.push(choice);
+    const choice: DamageChoice = { iid: b, seat: src.controller, power, options, lethal: [], kills: [], trample: false, preset };
+    if (live.length > 1) { plan.choices.push(choice); blocking.push(choice); }
     let asg: Assignment = options.map((to, i) => ({ to, amount: preset[i] }));
     const chosen = opts.assign?.[b];
     if (chosen) {
@@ -1198,6 +1200,12 @@ export function damagePlan(view: EngineView, behaviourOf: BehaviourOf, opts: { c
     }
     for (const x of asg) push({ source: b, to: x.to, amount: x.amount, kind: 'blocker' });
   }
+  // What the other blockers of the same attacker assign to it counts, as for the attackers above.
+  for (const c of blocking) c.kills = c.options.map((to) => {
+    if (!('iid' in to)) return 1;
+    const others = plan.lines.filter((l) => l.kind === 'blocker' && l.source !== c.iid && 'iid' in l.to && l.to.iid === to.iid);
+    return lethal(to.iid, c.iid, ctx.chars(c.iid)!, { amount: others.reduce((n, l) => n + l.amount, 0), deathtouch: others.some((l) => has(ctx.chars(l.source)!, 'deathtouch')) });
+  });
   return plan;
 }
 

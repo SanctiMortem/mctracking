@@ -559,12 +559,6 @@ class AskNeeded extends Error {
   constructor(readonly question: Question) { super(question.text); }
 }
 
-/**
- * For the judged plays of docs/ENGINE_ANSWER_KEY.md alone (rules/scripts/answer-key/damagePause.ts): a question asked right before damage
- * that nobody has to divide, so that their checks can read the table at that moment. Never set in a game: nothing is asked then.
- */
-export const beforeDamage: { ask?: (view: EngineView, behaviourOf: BehaviourOf, chars: ReturnType<typeof charsFor>, name: (iid: string) => string, seatName: (seat: SeatId) => string) => Question | null } = {};
-
 /** In place of an answer: the player asked has left the game (800.4f–h); what was being done goes on with the answers so far. Never sent by a phone. */
 const WITHDRAWN = { withdrawn: true } as unknown as Answer;
 
@@ -4656,7 +4650,7 @@ class Live {
     }
     // (A withdrawn question, 800.4: what was being done goes on with the answers so far.)
     // (A game saved at the "Deal combat damage" button, which nobody is asked any more: there is nothing in it to answer.)
-    const button = !beforeDamage.ask && p.kind === 'combat' && /^combat(Damage|First)$/.test(p.ask?.key ?? '');
+    const button = p.kind === 'combat' && /^combat(Damage|First)$/.test(p.ask?.key ?? '');
     const given = answer === WITHDRAWN || button ? p.answers : [...p.answers, answer];
     if (p.kind === 'combat') { this.nextStep([], p.attackers ? { attackers: p.attackers } : {}, given); return; }
     if (p.kind === 'resolve') {
@@ -5983,11 +5977,7 @@ class Live {
       tick('dividing combat damage');
       const plan = damagePlan(this.view, this.behaviourOf, { chars, assign });
       const open = plan.choices.filter((c) => !(c.iid in assign));
-      if (!open.length) {
-        const pause = !guard && beforeDamage.ask?.(this.view, this.behaviourOf, chars, name, seatName);
-        if (pause) this.askCombat(pause);
-        break;
-      }
+      if (!open.length) break;
       // 510.1: all of a player's damage is assigned together; the attacking player's first.
       const mine = open.filter((c) => c.seat === open[0].seat);
       const refused = Object.keys(sent).length ? damagePlan(this.view, this.behaviourOf, { chars, assign: { ...assign, ...sent } }).refused : {};
@@ -5995,7 +5985,7 @@ class Live {
         iid: c.iid, name: name(c.iid), total: c.power, preset: c.preset,
         parts: c.options.map((to, i) => ('seat' in to
           ? { id: `p${to.seat}`, label: seatName(to.seat), past: true }
-          : { id: to.iid, label: `${name(to.iid)}${chars(to.iid)?.toughness !== undefined ? ` (${chars(to.iid)!.power}/${chars(to.iid)!.toughness})` : ''}`, ...(c.trample && i < c.lethal.length ? { need: c.lethal[i] } : {}), ...(c.trample && i >= c.lethal.length ? { past: true } : {}) })),
+          : { id: to.iid, label: `${name(to.iid)}${chars(to.iid)?.toughness !== undefined ? ` (${chars(to.iid)!.power}/${chars(to.iid)!.toughness})` : ''}`, ...(i < c.kills.length ? { need: c.kills[i] } : {}), ...(c.trample && i >= c.lethal.length ? { past: true } : {}) })),
         ...(c.trample ? { trample: true as const } : {}), ...(c.free ? { free: true as const } : {}),
         ...(refused[c.iid] ? { problem: refused[c.iid] } : {}), ...(sent[c.iid] ? { was: sent[c.iid].map((x) => x.amount) } : {}),
       }));
@@ -6003,7 +5993,9 @@ class Live {
       const problem = all.find((x) => x.problem)?.problem;
       const rule = next.trample ? 'trample: lethal to each blocker first, the rest as you like (702.19b)' : next.free ? `among its blockers, or ${next.tramples ? 'past them' : 'all of it to what it attacks'} as though it weren't blocked (510.1c)` : 'in any amounts you like (510.1c)';
       const q: Extract<Question, { kind: 'divide' }> = {
-        kind: 'divide', seat: next.seat, total: top.total, parts: top.parts, preset: top.preset,
+        kind: 'divide', seat: next.seat, total: top.total,
+        // (An older phone takes a `need` beside a part marked `past` for the trample rule and would refuse "all of it past them": its row goes without.)
+        parts: next.free ? top.parts.map(({ need: _n, ...x }) => x) : top.parts, preset: top.preset,
         text: `${problem ? `Not allowed: ${problem}. ` : ''}${who}: divide ${top.name}'s ${top.total} damage — ${rule}`, ask: askKey(next.trample ? 'divideTrample' : next.free ? 'divideFree' : 'divideDamage', { card: top.name, x: top.total }, problem ? { refused: problem } : {}), all,
       };
       const a = this.askCombat(q);

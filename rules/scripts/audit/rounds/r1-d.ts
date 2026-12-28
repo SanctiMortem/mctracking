@@ -185,13 +185,14 @@ play({
     const b = s.all('Lab Bear')[0]; if (b) { chars(s, b); s.note(`marked damage by card id (yours is ${b}): ${JSON.stringify((s.snap?.overlay as any)?.damage ?? (s.snap?.overlay as any)?.marked ?? Object.keys(s.snap?.overlay ?? {}))}`); }
   },
   'R1-093': () => {
+    // (Rewritten 2026-12-28: the script leaned on the "Deal combat damage" button, which the game no longer has, to stop here. You keep holding after you pass, so the table stops once Ambusher is there.)
     const s = new Stage('R1-093', [{ battlefield: ['Packsong Pup', ...Array(4).fill('Forest')], hand: ['Nightpack Ambusher'] }, { battlefield: ['Lab Bear'] }]);
     const pup = on(s, 'Packsong Pup'), bear = on(s, 'Lab Bear', 1);
     s.note('setup: the line starts on Opp turn; going there through your turn');
     s.to('next_turn'); s.show("Opp's turn");
     s.will(blockQ, [pup], 0); s.will(/blocks which attacker/i, /Lab Bear/, 0);
     step(s, 'beginning_of_combat');
-    s.act({ kind: 'hold', seat: 0, mode: 'all' }, 'holds priority');
+    s.stays(0);
     s.attack([[bear, 0]]);
     for (let i = 0; i < 6 && !(s.t.step === 'declare_blockers' && s.snap?.stack.priority === 0); i++) { if (s.snap?.pending) s.reply(); else if (s.snap?.stack.priority != null) s.act({ kind: 'pass', seat: s.snap.stack.priority }, 'pass'); else step(s, 'declare_blockers'); }
     s.show('after blocks');
@@ -418,11 +419,12 @@ play({
     s.to('next_turn'); s.show("next turn"); chars(s, mv);
   },
   'R1-108': () => {
+    // (Rewritten 2026-12-28: the script leaned on the "Deal combat damage" button, which the game no longer has, to stop here. You keep holding after you pass, so the table stops once Mother has resolved.)
     const s = new Stage('R1-108', [{ battlefield: ['Mother of Runes', 'Lab Bear', 'Shiny Impetus'] }, { battlefield: ['Lab Dragon'] }]);
     const mo = on(s, 'Mother of Runes'), bear = on(s, 'Lab Bear'), od = on(s, 'Lab Dragon', 1);
     attach(s, on(s, 'Shiny Impetus'), bear); chars(s, bear);
     s.will(blockQ, [od], 1);
-    s.act({ kind: 'hold', seat: 0, mode: 'all' }, 'holds priority');
+    s.stays(0);
     s.attack([bear]); s.show('Impetus trigger'); one(s); s.show('trigger resolved');
     for (let i = 0; i < 8 && !(s.t.step === 'declare_blockers' && s.snap?.stack.priority === 0 && !s.snap.pending); i++) { if (s.snap?.pending) s.reply(); else if (s.snap?.stack.priority != null) s.act({ kind: 'pass', seat: s.snap.stack.priority }, 'pass'); else step(s, 'declare_blockers'); }
     s.show('after blocks');
@@ -432,11 +434,12 @@ play({
     s.to('main2'); s.show('after damage'); damage(s); chars(s, bear);
   },
   'R1-109': () => {
+    // (Rewritten 2026-12-28: the script leaned on the "Deal combat damage" button, which the game no longer has, to stop here. You keep holding after you pass, so the table stops once Cankerbloom has resolved.)
     const s = new Stage('R1-109', [{ battlefield: ['Lab Bear', 'Shiny Impetus', 'Mountain'], hand: ['Legion Leadership // Legion Stronghold'] }, { battlefield: ['Lab Dragon', 'Cankerbloom', 'Forest'] }]);
     const bear = on(s, 'Lab Bear'), od = on(s, 'Lab Dragon', 1), cb = on(s, 'Cankerbloom', 1), imp = on(s, 'Shiny Impetus');
     attach(s, imp, bear); chars(s, bear);
     s.will(blockQ, [od], 1);
-    s.act({ kind: 'hold', seat: 0, mode: 'all' }, 'holds priority');
+    s.stays(0);
     s.attack([bear]); s.show('Impetus trigger'); one(s); s.show('trigger resolved');
     for (let i = 0; i < 8 && !(s.t.step === 'declare_blockers' && s.snap?.stack.priority === 0 && !s.snap.pending); i++) { if (s.snap?.pending) s.reply(); else if (s.snap?.stack.priority != null) s.act({ kind: 'pass', seat: s.snap.stack.priority }, 'pass'); else step(s, 'declare_blockers'); }
     s.show('after blocks');

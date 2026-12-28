@@ -97,12 +97,13 @@ play({
     s.replies(); s.show('after combat');
   },
   'R1-034': () => {
+    // (Rewritten 2026-12-28: the script leaned on the "Deal combat damage" button, which the game no longer has, to stop here. You hold every priority: blocks, first damage and second damage are three stops.)
     const s = new Stage('R1-034', [{ battlefield: ['Keeper of Fables', 'Mirri, Weatherlight Duelist', 'Lab Bear', 'Lab Elf'] }, { battlefield: ['Lab Dragon'] }]);
     s.will(/block with which/i, ['Lab Dragon'], 1); s.will(/blocks which attacker/i, /Keeper/, 1);
     s.attack(['Keeper of Fables', 'Mirri, Weatherlight Duelist', 'Lab Bear', 'Lab Elf']); s.show("Mirri's trigger");
-    one(s); s.reply(); s.reply(); s.show('blocks declared'); s.reply(); s.show('first strike damage dealt'); hand(s);
+    s.stays(0); one(s); s.pass(); s.replies(); s.show('blocks declared'); s.toDamage(); s.show('first strike damage dealt'); hand(s);
     one(s); s.show('after first Keeper trigger'); hand(s);
-    s.reply(); s.show('regular damage dealt'); hand(s);
+    s.toDamage(); s.show('regular damage dealt'); hand(s);
     one(s); s.show('after second Keeper trigger'); hand(s);
   },
   'R1-035': () => {

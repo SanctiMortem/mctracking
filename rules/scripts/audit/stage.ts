@@ -10,7 +10,8 @@ import type { CardDef, SeatId, TableEvent, TableState, ZoneId } from '@/game/typ
 import { fixedRolls } from '@/game/actions';
 import { altCosts } from '../../engine/altCosts';
 import { optionalCosts, optionalExtras, spellCost, spellPart, type OptionalCost } from '../../engine/costs';
-import { anyTypeCost, rulesStep, type RulesAction } from '../../engine/live';
+import { damageWords } from '../../engine/combat';
+import { anyTypeCost, rulesStep, snapshotOf, type RulesAction } from '../../engine/live';
 import { parseCost } from '../../engine/mana';
 import { autoPayment } from '../../engine/manaSources';
 import { withGrantedAbilities } from '../../engine/statics';
@@ -57,15 +58,30 @@ export class Stage extends Scene {
   /** A remark of the script in the transcript. */
   note(l: string) { stageWatch.on?.(this); this.say_(`# ${l}`); return this; }
 
+  /** Seats whose Hold: All stays up when they pass (`stays`). */
+  private keeps = new Set<SeatId>();
+  /** How many combat damage steps have been played in this scene. */
+  damageSteps = 0;
+  /** This player holds every priority from here on, also after passing, until their hand is lowered: the table really stops after a spell resolves in the blocks step and between the damage steps. */
+  stays(seat: SeatId) { this.act({ kind: 'hold', seat, mode: 'all' }, 'raises a hand (every priority, also after passing)'); this.keeps.add(seat); return this; }
+  /** Everybody passes, and what is asked is answered, until the next combat damage step has dealt its damage. */
+  toDamage() {
+    const from = this.damageSteps;
+    for (let i = 0, turn = this.t.turn; i < 60 && this.damageSteps === from && this.t.turn === turn && !this.crashed && !this.snap?.stuck; i++) { if (this.snap?.pending) { this.replies(); continue; } const p = this.snap?.stack.priority; if (p === null || p === undefined || !this.act({ kind: 'pass', seat: p }, 'pass')) break; }
+    if (this.damageSteps === from) this.note('SCRIPT: no combat damage step came');
+    return this;
+  }
+
   override act(a: RulesAction, label: string = a.kind): boolean {
     this.steps++;
+    if (a.kind === 'hold' && a.on === false) this.keeps.delete(a.seat);
     stageWatch.on?.(this);
     let r;
     try {
       const rng = (this as unknown as { rng?: () => number }).rng ?? fixedRolls(20, 1, 1, 1);
       // The scenes were written when a plain Pass turned "Hold: All" into one last "Hold: Next" (until 2026-12-26); now it
       // stays on. They go on as written: the player picks Hold next, lowers Hold: All, then passes.
-      const turned = a.kind === 'pass' && !a.keep && this.snap?.holdAll?.includes(a.seat) ? ([{ mode: 'next' }, { on: false, mode: 'all' }] as const).reduce<TableEvent[]>((done, how) => [...done, ...rulesStep(done.reduce(apply, this.t), { kind: 'hold', seat: a.seat, ...how }, this.behaviourOf, rng).events], []) : [];
+      const turned = a.kind === 'pass' && !a.keep && !this.keeps.has(a.seat) && this.snap?.holdAll?.includes(a.seat) ? ([{ mode: 'next' }, { on: false, mode: 'all' }] as const).reduce<TableEvent[]>((done, how) => [...done, ...rulesStep(done.reduce(apply, this.t), { kind: 'hold', seat: a.seat, ...how }, this.behaviourOf, rng).events], []) : [];
       const events = turned;
       r = rulesStep(events.reduce(apply, this.t), a, this.behaviourOf, rng);
       if (events.length && !r.error) r = { ...r, events: [...events, ...r.events] };
@@ -73,7 +89,8 @@ export class Stage extends Scene {
     this.say_(`> ${'seat' in a ? `${this.t.players[a.seat]?.name}: ` : ''}${label}`);
     if (r.error) { this.errors.push(`${label}: ${r.error}`); this.say_(`  REFUSED: ${r.error}`); return false; }
     const before = this.t;
-    for (const e of r.events) { this.log(e); }
+    const struck = this.struck(before, r.events);
+    for (const e of r.events) { if (e.type === 'step' && e.step === 'combat_damage') { this.damageSteps++; const l = struck.shift(); if (l) this.say_(l); } this.log(e); }
     stageWatch.step?.(this, before, a, r.events, this.t);
     const s = this.snap;
     for (const n of s?.recent ?? []) { if (!this.notes.includes(n)) this.notes.push(n); this.say_(`  note: ${n}`); }
@@ -87,6 +104,25 @@ export class Stage extends Scene {
   private aims(i: { targets?: Record<string, unknown[]> }) {
     const ts = Object.values(i.targets ?? {}).flat() as ({ iid: string } | { seat: SeatId } | { stackId: string })[];
     return ts.length ? ` → ${ts.map((t) => ('iid' in t ? this.name(t.iid) : 'seat' in t ? this.t.players[t.seat]?.name : this.snap?.stack.items.find((x) => x.id === t.stackId)?.source.name ?? t.stackId)).join(', ')}` : '';
+  }
+  /**
+   * What each combat damage step of an action dealt, as the engine recorded it (after prevention, 120.4b): said right before the step's own
+   * events, so the line stands on the table the damage was dealt on. "" for a step that dealt nothing. The engine keeps one combat's record:
+   * where another combat began in the same action, the one before is said to be unknown.
+   */
+  private struck(before: TableState, events: TableEvent[]): string[] {
+    const last = [...events].reverse().find((e) => e.type === 'rules'), o = last ? snapshotOf({ ...before, rules: (last as { state: TableState['rules'] }).state })?.overlay : undefined;
+    const dealt = (o?.combat?.dealt?.length ? o.combat : o?.lastCombat)?.dealt ?? [], steps = events.flatMap((e) => (e.type === 'step' ? [e.step] : []));
+    const begun = steps.lastIndexOf('beginning_of_combat'), out: string[] = [];
+    let k = begun < 0 ? snapshotOf(before)?.overlay.combat?.damageSteps ?? 0 : 0;
+    steps.forEach((step, i) => {
+      if (step !== 'combat_damage') return;
+      if (i < begun) { out.push('  damage: not known (another combat began in the same action)'); return; }
+      k++;
+      const now = dealt.filter((d) => d.step === k);
+      out.push(now.length ? `  damage: Combat damage${now[0].firstStrike ? ' (first strike)' : ''}: ${now.map((d) => damageWords(d, (x) => (x === d.source ? d.sourceName : d.toName) ?? this.name(x), (s) => before.players[s]?.name ?? `seat ${s}`)).join(' · ')}` : '');
+    });
+    return out;
   }
   /** Apply one event, with its log line as seat 0 reads it. */
   private log(e: TableEvent) {
