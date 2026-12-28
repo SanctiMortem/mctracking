@@ -62,7 +62,7 @@ class Stage {
     this.home = {};
     // Outside a combat his row closes its gaps: the dead are gone and the others stand together again. The lane's close
     // and this happen in ONE render, so a survivor walks straight to its new place and the rest glide there with it.
-    const packed = S.mode === 'idle' && this.o.repack !== false, alive = MINE.filter((id) => !S.gone.includes(id));
+    const packed = S.mode === 'idle' && this.o.repack !== false && !(this.o.repack === 'late' && !S.packLate), alive = MINE.filter((id) => !S.gone.includes(id));
     const shift = packed ? (MINE.length - alive.length) * (mw + 8) / 2 : 0;
     MINE.forEach((id, i0) => {
       const i = packed && alive.includes(id) ? alive.indexOf(id) : i0;
@@ -357,7 +357,9 @@ class Stage {
   openDefend() { const S = this.S; S.mode = 'defend'; S.wait = false; S.note = null; S.step = 1; S.who = ''; S.foes = ['shinobi', 'goldspanA', 'celebrant', 'spirit'].filter((id) => this.k[id]); S.other = this.opp.includes('beto') ? [{ id: 'a7', to: 'beto' }] : []; S.label = 'Ana’s turn 7 · Blockers'; S.mine = false; S.bar = 'block'; S.sent = false; this.render(); }
   setSent() { const S = this.S; S.mode = 'attack'; S.atk = { hellkite: { to: 'ana' }, atarka: { to: 'ana' }, tyrant: { to: 'ana' } }; if (this.opp.includes('beto')) S.atk.knight = { to: 'beto' }; S.sent = true; S.step = 1; S.who = 'Ana'; S.label = 'Your turn 7 · Blockers'; S.strip = ['Ana is choosing blocks', 'They show here as soon as they are declared']; S.bar = 'waitAna'; }
   setBlocked() { const S = this.S; this.setSent(); S.blocked = true; S.blocks = { strix: 'hellkite', shinobi: 'tyrant', a7: 'tyrant' }; S.who = ''; S.label = 'Your turn 7 · Blockers'; S.strip = ['Ana blocks two of three', '6 gets through to Ana' + (this.opp.includes('beto') ? ' · 2 to Beto' : '')]; S.bar = 'pass'; }
-  close(step) { const S = this.S; S.tapped = MINE.filter((id) => S.atk[id] && !S.dead.includes(id)); S.gone = S.gone.concat(S.dead); S.dead = []; S.atk = {}; S.atk2 = null; S.blocks = {}; S.foes = []; S.other = []; S.div = null; S.blocked = false; S.sent = false; S.lift = []; S.pile = null; S.wait = false; S.whole = false; S.note = null; S.watch = null; S.mode = 'idle'; S.label = (S.mine ? 'Your turn 7 · ' : 'Ana’s turn 7 · ') + (step || 'Main 2'); S.bar = S.mine ? 'mine2' : 'dim'; this.timed(this.sp.close, () => this.render()); }
+  close(step) { const S = this.S; S.tapped = MINE.filter((id) => S.atk[id] && !S.dead.includes(id)); S.gone = S.gone.concat(S.dead); S.dead = []; S.atk = {}; S.atk2 = null; S.blocks = {}; S.foes = []; S.other = []; S.div = null; S.blocked = false; S.sent = false; S.lift = []; S.pile = null; S.wait = false; S.whole = false; S.note = null; S.watch = null; S.mode = 'idle'; S.label = (S.mine ? 'Your turn 7 · ' : 'Ana’s turn 7 · ') + (step || 'Main 2'); S.bar = S.mine ? 'mine2' : 'dim'; S.packLate = false; this.timed(this.sp.close, () => this.render());
+    // (What is live today, shown honestly: the row re-packs in ONE step just after the survivors have arrived.)
+    if (this.o.repack === 'late') { const t = this.tok; setTimeout(() => { if (t === this.tok) { S.packLate = true; this.render(true); } }, 330 * this.slow * this.sp.close); } }
 
   /* Playing a scene: the finger does what a player would. */
   stop() { this.tok++; this.fg.style.opacity = 0; if (this.th) { this.th.remove(); this.th = null; } if (this.drag) { const e = this.k[this.drag.id]; this.drag = null; e.classList.remove('drag'); e.classList.remove('from'); this.render(); } }
