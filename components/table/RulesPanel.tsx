@@ -43,6 +43,7 @@ import { passAction, type PassTurn } from './usePassTurn';
 import { poolStays, tiedLabel, tiedOf } from './tiedMana';
 import { counterWords, twn } from './stateWords';
 import { hintWords } from './actionWords';
+import { castWays, wayLabel } from './focusActions';
 import { spanish, tw, twHas } from './words';
 import { Z } from './layers';
 import { StackDetails } from './StackDetails';
@@ -974,12 +975,28 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
   const kind = ask.kind === 'cast' ? 'Cast' : ask.kind === 'turn_up' ? 'TurnUp' : ask.kind === 'unlock' ? 'Unlock' : 'Activate';
   const autoPay = ask.suggested;
   const go = () => rules.pay(ask, { sources: picked, colors });
+  // (Only for a cast that was opened to choose its way; the rows are the card's own, so a way that can't be done now says why.)
+  const ways = ask.kind === 'cast' && ask.way ? castWays(rules.cardActions(ask.iid)) : [];
+  // (The plain way is told apart by the card's own cost, as the others are by theirs.)
+  const printed = ways.length ? state.defs[state.cards[ask.iid]?.defId]?.manaCost ?? '' : '';
   const m = ask.modes;
   const modesTitle = !m ? '' : [m.min === m.max ? tw('pay.modes', { n: m.min }) : tw('pay.modesMany', { min: m.min, max: m.max }), m.entwine ? tw('pay.modesEntwine', { cost: m.entwine }) : ''].filter(Boolean).join(' ');
   // Paying waits for the choices that make the total: enough modes, and what emerge sacrifices.
   const waiting = m && m.picked.length < m.min ? tw('pay.chooseModes') : ask.choice && ask.choice.pick === undefined ? tw('pay.chooseCost') : ask.emerge && !ask.emerge.pick ? tw('pay.chooseSacrifice') : null;
   return (
     <Panel visible title={tw(ask.faceDown ? 'pay.titleFaceDown' : `pay.title${kind}`, { name })} subtitle={tw(floating ? 'pay.floatingFirst' : 'pay.sub')} onClose={rules.closePay}>
+      {/* A card with two or more ways to cast it: they are chosen here, on the sheet Cast opens. */}
+      {ways.length >= 2 ? (
+        <View accessibilityRole="radiogroup" accessibilityLabel={tw('pay.ways')} testID="pay-ways">
+          <Text style={styles.hint}>{tw('pay.ways')}</Text>
+          {ways.map((w) => {
+            const on = w.label === ask.way;
+            return (
+              <Row key={w.label} label={`${on ? '● ' : '○ '}${wayLabel(w)}${w.label === 'Cast' && printed ? ` ${printed}` : ''}`} hint={hintWords(w.disabled ?? w.hint)} disabled={!!w.disabled && !on} onPress={on ? () => {} : () => rules.castVia(w)} />
+            );
+          })}
+        </View>
+      ) : null}
       {ask.x !== undefined ? (
         <View style={styles.payLine} accessibilityLabel={tw('paySheet.xIs', { n: ask.x })}>
           <Text style={styles.payCount}>X</Text>
