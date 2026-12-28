@@ -55,7 +55,7 @@ export function SplitPanes({ axis, size, share, theirs, mine, cameras, onHold, o
    * measures nothing again. `line`: where the gold line stands meanwhile, in points (the lane's near edge; it can't be
    * dragged). `veiled`: their board is out of sight.
    */
-  lane?: { open: boolean; veiled: boolean; line: number; /** "Whole table": their board is shown in the room above the lane, this high. */ above?: number; node: ReactNode } | null;
+  lane?: { open: boolean; veiled: boolean; line: number; /** "Whole table": their board is shown in the room above the folded lane, this high. */ above?: number; /** The same, until the lane closes: the small boards' height. */ room?: number; node: ReactNode } | null;
   /** What falls from the line onto your side (TurnSignal): inside your pane, so it goes where the line goes, under the finger too. */
   light?: ReactNode;
 }) {
@@ -69,7 +69,18 @@ export function SplitPanes({ axis, size, share, theirs, mine, cameras, onHold, o
   const pos = useSharedValue(at);
   const above = open && !veiled ? lane!.above ?? 0 : 0;
   const cap = useSharedValue(above);
-  useEffect(() => { cap.value = above; }, [above, cap]);
+  // The room above the folded lane: taken at once as it folds, given back once their board is out of sight again, so the
+  // cards on it never change size on the way out. (The lane closing meanwhile: it goes down with the line.)
+  const capped = useRef(above);
+  useEffect(() => {
+    const was = capped.current;
+    capped.current = above;
+    if (above > 0) { cap.value = above; return; }
+    if (!was) return;
+    if (!open) cap.value = withTiming(at, { duration: COMBAT_TIMES.close.edge, easing: LANE_EASE });
+    const t = setTimeout(() => { cap.value = 0; }, open ? COMBAT_TIMES.settle.fade : COMBAT_TIMES.close.edge);
+    return () => { clearTimeout(t); cap.value = above; };
+  }, [above, cap]); // eslint-disable-line react-hooks/exhaustive-deps
   const from = useSharedValue(at);
   /** Where the finger came down. */
   const down = useSharedValue(0);

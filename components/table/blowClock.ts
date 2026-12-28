@@ -23,9 +23,9 @@ const set = (n: BlowNow | null) => { if (now === n) return; now = n; for (const 
 export const useBlowNow = (): BlowNow | null => useSyncExternalStore(listen, () => now);
 
 /** When each beat's lines go out and land, and when the lane lets go, in ms from the start. */
-export function blowTimes(b: Pick<Blow, 'beats' | 'late'>): { at: number; beat: number; landed: number }[] {
+export function blowTimes(b: Pick<Blow, 'beats' | 'late' | 'wait'>): { at: number; beat: number; landed: number }[] {
   const T = COMBAT_TIMES, out: { at: number; beat: number; landed: number }[] = [];
-  let t: number = T.blowIn + (b.late ? T.grow.edge : 0);
+  let t: number = T.blowIn + Math.max(b.late ? T.grow.edge : 0, b.wait ?? 0);
   b.beats.forEach((x, k) => {
     const last = k === b.beats.length - 1;
     out.push({ at: t, beat: k, landed: k - 1 });
@@ -40,13 +40,13 @@ export function blowTimes(b: Pick<Blow, 'beats' | 'late'>): { at: number; beat: 
  * `open`: the lane is on screen. `modelOf`: the fight as it stood, on the table as it was drawn. `holding` comes in the
  * very drawing the damage arrives with, so the lane never blinks.
  */
-export function useBlow(state: TableState, open: boolean, modelOf: (b: Blow) => StageModel | null): { holding: boolean; end: () => void; /** A finger came down, or the last one lifted. It ends the moment as it lifts: your cards never change places under a touch. */ finger: (down: boolean) => void; /** What it said last, until the lane has closed. */ said: Blow | null } {
+export function useBlow(state: TableState, open: boolean, modelOf: (b: Blow) => StageModel | null, folded = false): { holding: boolean; end: () => void; /** A finger came down, or the last one lifted. It ends the moment as it lifts: your cards never change places under a touch. */ finger: (down: boolean) => void; /** What it said last, until the lane has closed. */ said: Blow | null } {
   const [kept, setKept] = useState<{ state: TableState; open: boolean; blow: Blow | null; model: StageModel | null; said: Blow | null }>({ state, open, blow: null, model: null, said: null });
   let at = kept;
   if (kept.state !== state || kept.open !== open) {
     const next = kept.open && kept.state !== state ? blowOf(kept.state, state) : null, over = kept.blow?.beats[kept.blow.beats.length - 1].dead;
     // (One that lands while another is shown: the lane goes on to the new one, on the table that is still drawn.)
-    const blow = next && kept.blow ? { ...next, before: kept.blow.before, beats: next.beats.map((x) => ({ ...x, dead: new Set([...over!, ...x.dead]) })) } : next;
+    const blow = next && kept.blow ? { ...next, before: kept.blow.before, beats: next.beats.map((x) => ({ ...x, dead: new Set([...over!, ...x.dead]) })) } : next && folded ? { ...next, wait: COMBAT_TIMES.fold.edge } : next;
     const model = blow ? modelOf(blow) : null;
     at = { state, open, blow: model ? blow : kept.blow, model: model ?? kept.model, said: model ? null : kept.said };
     setKept(at);
@@ -83,9 +83,9 @@ export function useBlow(state: TableState, open: boolean, modelOf: (b: Blow) => 
 }
 
 /** What stands still while `on`: it goes on being what it was, and nothing inside is drawn. (No component of its own: it would be drawn with everything.) */
-export function useStill(on: boolean): (node: ReactNode) => ReactNode {
+export function useStill(on: boolean): (node: ReactNode, /** What it stands still as, when that is not what was drawn last. */ as?: ReactNode) => ReactNode {
   const shown = useRef<ReactNode>(null);
-  return (node) => { if (!on || shown.current === null) shown.current = node; return shown.current; };
+  return (node, as) => { if (on && shown.current !== null) return shown.current; shown.current = as ?? node; return node; };
 }
 /** The players' row: the lives change with the beat that lands, not before. */
 export function HeldLives({ on, state, draw }: { on: boolean; state: TableState; draw: (s: TableState) => ReactNode }) {

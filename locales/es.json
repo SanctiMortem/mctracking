@@ -4020,6 +4020,7 @@
       "chooses": "{{name}} está eligiendo",
       "choosesAttackers": "{{name}} está eligiendo atacantes",
       "whole": "Mesa completa",
+      "folded": "El combate está plegado · toca «Mesa completa» para traerlo de vuelta",
       "wholeA11y": "Mesa completa: ver los tableros como siempre",
       "landsUp": "{{n}} tierras sin girar",
       "life": "{{n}} vidas",

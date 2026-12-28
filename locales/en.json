@@ -4020,6 +4020,7 @@
       "chooses": "{{name}} is choosing",
       "choosesAttackers": "{{name}} is choosing attackers",
       "whole": "Whole table",
+      "folded": "The fight is folded away · tap “Whole table” to bring it back",
       "wholeA11y": "Whole table: see the boards as usual",
       "landsUp": "{{n}} lands up",
       "life": "{{n}} life",
