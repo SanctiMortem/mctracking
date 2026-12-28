@@ -5,6 +5,7 @@
 type Handlers = Record<string, (e?: unknown, ok?: boolean) => void> & { kind: string; used: Record<string, unknown> };
 const mockGestures: Handlers[] = [];
 import { drawn } from '../../helpers/renders';
+const mockTimed: [unknown, { duration: number; easing?: unknown }][] = [];
 jest.mock('react-native-gesture-handler', () => {
   const make = (kind: string) => {
     const h = { kind, used: {} } as unknown as Handlers;
@@ -20,7 +21,7 @@ jest.mock('react-native-gesture-handler', () => {
 jest.mock('react-native-reanimated', () => {
   const { View } = require('react-native');
   const { useRef } = require('react');
-  return { __esModule: true, default: { View }, runOnJS: (f: unknown) => f, cancelAnimation: () => {}, withDecay: () => 0, withTiming: (v: unknown) => v, useAnimatedStyle: (f: () => unknown) => f(), useAnimatedReaction: () => {}, useSharedValue: (v: unknown) => useRef({ value: v }).current };
+  return { __esModule: true, default: { View }, runOnJS: (f: unknown) => f, cancelAnimation: () => {}, withDecay: () => 0, withTiming: (v: unknown, o: { duration: number }) => { mockTimed.push([v, o]); return v; }, Easing: { bezier: () => 'lane' }, useAnimatedStyle: (f: () => unknown) => f(), useAnimatedReaction: () => {}, useSharedValue: (v: unknown) => useRef({ value: v }).current };
 });
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }), SafeAreaView: ({ children }: { children: unknown }) => children }));
 jest.mock('@expo/vector-icons', () => ({ Feather: ({ testID }: { testID?: string }) => require('react').createElement(require('react-native').View, { testID }) }));
@@ -134,6 +135,19 @@ describe('the line under a finger', () => {
     rerender(split('y', { open: true, veiled: false, line: 250 }));
     expect(screen.getByTestId('pane-theirs').props.pointerEvents).toBe('auto');
     expect(screen.getByText('the lane')).toBeTruthy();
+  });
+
+  it('the lane closing: the line glides back, also when the table changes height with it or on the way', () => {
+    const at = (open: boolean, height: number) => <SplitPanes axis="y" size={{ width: 375, height }} share={0.4} onHold={() => {}} onAuto={() => {}} cameras={{ theirs: camera(), mine: camera() }} theirs={null} mine={null} lane={{ open, veiled: open, line: 294, node: null }} />;
+    const { rerender } = render(at(true, 608));
+    const lines = () => mockTimed.filter(([, o]) => o.easing === 'lane');
+    mockTimed.length = 0;
+    rerender(at(false, 600));
+    expect(lines()).toEqual([[240, { duration: 960, easing: 'lane' }]]);
+    rerender(at(false, 620));
+    expect(lines().length).toBe(2);
+    expect(lines()[1][0]).toBe(248);
+    expect(lines()[1][1].duration).toBeLessThanOrEqual(960);
   });
 
   it('with the lane open the line is not dragged: a padlock stands for its handle', () => {

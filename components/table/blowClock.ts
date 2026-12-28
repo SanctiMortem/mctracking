@@ -1,6 +1,6 @@
 /**
  * The damage moment under way (combatBlow.ts), told only to what shows it: the lane, the lives in the players' row and the
- * two lines over the table's foot. The table itself stands still meanwhile (Held) and is drawn once, when the lane closes.
+ * two lines over the table's foot. The table itself stands still meanwhile (useStill) and is drawn once, when the lane closes.
  */
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 
@@ -64,11 +64,10 @@ export function useBlow(state: TableState, open: boolean, modelOf: (b: Blow) => 
   return { holding: !!blow, end, said: blow ?? said };
 }
 
-/** What stands still while `on`: it goes on being what it was, and nothing inside is drawn. */
-export function Held({ on, children }: { on: boolean; children: ReactNode }) {
-  const shown = useRef(children);
-  if (!on) shown.current = children;
-  return shown.current;
+/** What stands still while `on`: it goes on being what it was, and nothing inside is drawn. (No component of its own: it would be drawn with everything.) */
+export function useStill(on: boolean): (node: ReactNode) => ReactNode {
+  const shown = useRef<ReactNode>(null);
+  return (node) => { if (!on || shown.current === null) shown.current = node; return shown.current; };
 }
 /** The players' row: the lives change with the beat that lands, not before. */
 export function HeldLives({ on, state, draw }: { on: boolean; state: TableState; draw: (s: TableState) => ReactNode }) {

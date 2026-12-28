@@ -61,16 +61,16 @@ export interface StageLayout {
 }
 
 /**
- * The least the line needs above it: the lane, the names and one row of pictures; and once blocks stand in the lane, its
- * two rows and the names (on a phone the pictures shrink then; a tablet has room for a row of them, at the board's size). One answer for the whole combat: your half never moves in it.
+ * The least the line needs above it: the names, one row of pictures and the lane, with one row of cards and once blocks
+ * stand in it with two. One answer for the whole combat: your half never moves in it.
  */
 export const leastLine = (width: number, height: number): number => {
   const { f, v } = scales(width, height);
   const top = width >= WIDE ? 62 * f : 60;
-  return Math.ceil(Math.max(LANE_ROWS[0] * f * v + top + 15 + 28 * f * v * CARD_TALL, LANE_ROWS[1] * f * v + top + (width >= WIDE ? 20 + 22 * f * v * CARD_TALL : 0)));
+  return Math.ceil(Math.max(LANE_ROWS[0] * f * v + top + 15 + 28 * f * v * CARD_TALL, LANE_ROWS[1] * f * v + top + 20 + 22 * f * v * CARD_TALL));
 };
-/** On a tablet no picture is smaller than this. */
-const LEAST_PICTURE_WIDE = 22;
+/** No picture is smaller than this, on a phone and on a tablet: too many for the room above the lane overlap instead. */
+const LEAST_PICTURE = 15, LEAST_PICTURE_WIDE = 22;
 /** Where the lane's upper edge is, its near one at `line`. */
 export const laneFar = (width: number, height: number, line: number, two: boolean): number => {
   const { f, v } = scales(width, height);
@@ -102,15 +102,16 @@ export function stageLayout(o: StageInput): StageLayout {
   // Their creatures, as large as fits between the name and the lane: smaller pictures before a row runs into it.
   const top = wide ? 62 * f : 60, room = far - top - 15;
   o.parts.forEach((p, j) => {
+    const least = wide ? LEAST_PICTURE_WIDE : LEAST_PICTURE;
     let cw = (o.two ? 22 : 28) * f * v, per = 1, fits = false;
-    for (; cw > (wide ? LEAST_PICTURE_WIDE : 12); cw -= 1) {
+    for (; cw >= least; cw -= 1) {
       per = Math.max(1, Math.floor((dw[j] - 14 + 5) / (cw + 5)));
       if (Math.ceil(p.pictures.length / per) * (cw * CARD_TALL + 5) <= room) { fits = true; break; }
     }
-    // Too many for a tablet even so: they keep the least size and overlap.
     let step = cw + 5;
-    if (!fits && wide) {
-      cw = LEAST_PICTURE_WIDE;
+    if (!fits) {
+      // (A table too low even for one row of those: as high as the room is.)
+      cw = Math.max(8, Math.min(least, room / CARD_TALL));
       per = Math.ceil(p.pictures.length / Math.max(1, Math.floor(room / (cw * CARD_TALL + 5))));
       step = per > 1 ? Math.min(cw + 5, (dw[j] - 14 - cw) / (per - 1)) : cw + 5;
     }
@@ -126,15 +127,21 @@ export function stageLayout(o: StageInput): StageLayout {
     const wOf = (x: StageFight) => (o.kind === 'attack' && x.blockers.length > 1 ? bw * 0.86 : bw);
     const tile = (x: StageFight) => (x.blockers.length && x.past ? 44 : 0);
     const cols = fights.map((x) => Math.max(aw, x.blockers.length * (wOf(x) + 3) - 3 + tile(x)));
-    const need = cols.reduce((a, c) => a + c + 6, -6), full = dw[j] - 8;
-    const fit = k > 1 && need > full ? (full - cols[k - 1]) / (need - cols[k - 1]) : 1;
+    // From one fight to the next: a tile (it reaches 2 past its column) keeps 10 clear of the next fight's cards, or it
+    // reads as part of that one; the others close up first.
+    const steps = fights.slice(0, -1).map((q, i) => cols[i] + (tile(q) ? 12 : 6)), last = cols[k - 1] ?? 0;
+    const all = steps.reduce((a, b) => a + b, 0), kept = steps.reduce((a, b, i) => a + (tile(fights[i]) ? b : 0), 0);
+    const need = all + last, full = dw[j] - 8, room = full - last;
+    const loose = need <= full ? 1 : all > kept ? (room - kept) / (all - kept) : 0;
+    // (Not enough even so: all of them close up alike.)
+    const stepOf = (i: number) => steps[i] * (loose < 0.4 ? room / all : tile(fights[i]) ? 1 : loose);
     let x = dx[j] + dw[j] / 2 - Math.min(need, full) / 2;
     fights.forEach((q, i) => {
       const w = wOf(q), all = q.blockers.length * (w + 3) - 3, mid = x + (cols[i] - tile(q)) / 2;
       spots.set(q.key, { x: mid - aw / 2, y: nearY, w: aw, z: 5 + i });
       q.blockers.forEach((b, n) => spots.set(b, { x: mid - all / 2 + n * (w + 3), y: farY, w, z: 6 }));
       columns.set(q.key, { x: mid, place: farY + bh * 0.3, placeW: bw, word: nearY + ah + 2, number: farY + bh + 4, past: mid + all / 2 + 24, pastTop: farY + bh * 0.1, near: nearY, far: farY });
-      x += (cols[i] + 6) * fit;
+      if (i < k - 1) x += stepOf(i);
     });
     const y = far + 13 * v;
     if (p.groups.length < 2) totals.set(p.groups[0]?.key ?? `p${p.seat}`, { x: dx[j] + dw[j] / 2, y });

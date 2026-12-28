@@ -1394,6 +1394,8 @@
       "step": "Turno {{n}} · {{step}}",
       "next": "sigue: {{step}}",
       "nextTurn": "sigue: fin del turno",
+      "yourTurnOnly": "Tu turno {{n}}",
+      "theirTurnOnly": "Turno {{n}} de {{name}}",
       "yourTurnN": "Tu turno {{n}} · {{step}}",
       "theirTurnN": "Turno {{n}} de {{name}} · {{step}}"
     },
@@ -4035,7 +4037,8 @@
       "tapPlayer": "Toca a un jugador para mandarlas",
       "dragTo": "Arrastra una criatura hacia un jugador",
       "wouldBe": "Quedarías en {{life}}",
-      "drawLine": "traza una línea de tu criatura a un atacante",
+      "drawLine": "traza una línea para bloquear",
+      "dragYours": "Arrastra tus atacantes",
       "xAttacks": "{{who}} ataca a {{name}}",
       "notInIt": "No estás en este combate",
       "blocking": "{{name}} está eligiendo bloqueos",

@@ -178,11 +178,16 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
   if (p.handle) p.handle.current = handle;
 
   const open = !!layout;
+  const wasLine = useRef(line);
+  useEffect(() => { if (!open) wasLine.current = line; }, [open, line]);
   const l = layout ?? now.frame;
   const m = model;
   if (!l) return null;
   const { geo } = l;
   const base = geo.attacker;
+  // Its edges leave from where the gold line was, and close onto where the line goes now: another place, when the phone
+  // came in the middle of the combat or the table's height changed.
+  const shut = open ? wasLine.current : line;
   const nameW = Math.max(60, Math.min(...geo.dw) - 8);
   const crowd = (m?.input.parts.reduce((n, q) => n + q.pictures.length, 0) ?? 0) > TRAVEL_MAX;
   const poseOf = (b: Box | null): Partial<Pose> => (b ? { x: b.x, y: b.y, scale: b.width / base, opacity: 1 } : { opacity: 0 });
@@ -310,11 +315,11 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
           return t ? <Pressable key={`part:${d.seat}`} onPress={() => p.onTarget?.(t.key)} accessibilityRole="button" accessibilityLabel={`${tw('pick.placeA11y', { name: t.name, n: m.input.parts[i].groups.reduce((n, g) => n + g.fights.reduce((k, f) => k + (m.cards.get(f.key)?.iids.length ?? 0), 0), 0), total: t.total ?? 0 })}${t.tax ? `. ${t.tax}` : ''}`} testID={`lane-place-${t.key}`} style={{ position: 'absolute', left: geo.dx[i], top: 30, width: geo.dw[i], height: geo.near - 30 }} /> : null;
         }) : null}
         {/* The light between the two edges: it grows upward from the line. */}
-        <Go edge to={{ x: 0, y: open ? geo.far : geo.near, scaleY: open ? 1 : 0.001, opacity: open ? 1 : 0 }} from={{ y: geo.near, scaleY: 0.001, opacity: 0 }} style={{ width, height: geo.lane }} pointerEvents="none"><Glow width={width} height={geo.lane} color={T.accent} /></Go>
+        <Go edge to={{ x: 0, y: open ? geo.far : shut, scaleY: open ? 1 : 0.001, opacity: open ? 1 : 0 }} from={{ y: shut, scaleY: 0.001, opacity: 0 }} style={{ width, height: geo.lane }} pointerEvents="none"><Glow width={width} height={geo.lane} color={T.accent} /></Go>
         {geo.dx.slice(1).map((x, i) => (
           <Go edge key={`sep:${i}`} to={{ x, y: p.whole ? geo.far + 4 : 34, scaleY: p.whole ? (geo.near - geo.far - 4) / (geo.near - 34) : (m ?? now.model)?.kind === 'defend' ? (geo.far - 44) / (geo.near - 34) : 1, opacity: open ? 0.38 : 0 }} from={{ opacity: 0 }} style={[styles.sep, { height: geo.near - 34 }]} pointerEvents="none" />
         ))}
-        <Go edge to={{ x: 0, y: open ? geo.far : geo.near - 1 }} from={{ y: geo.near - 1 }} style={[styles.hair, { width }]} pointerEvents="none" testID="lane-hairline" />
+        <Go edge to={{ x: 0, y: open ? geo.far : shut - 1 }} from={{ y: shut - 1 }} style={[styles.hair, { width }]} pointerEvents="none" testID="lane-hairline" />
         {m?.picking === 'attack' && !p.whole ? l.doors.map((d, i) => <PartLight key={`light:${d.seat}`} x={geo.dx[i]} width={geo.dw[i]} height={geo.near} color={T.accent} first={!i} last={i === l.doors.length - 1} />) : null}
         {things}
         {blow ? <BlowLines paths={reduce ? [] : pathsOf(blow.blow.beats[blow.beat]?.strokes ?? [])} beat={blow.beat} color={T.accent} light={T.text} /> : null}
@@ -434,11 +439,11 @@ const createStyles = tableStyles((T) => ({
   whole: { fontFamily: T.fontMedium, color: T.muted, fontSize: 11, lineHeight: 16, textDecorationLine: 'underline' as const },
   track: { flexDirection: 'row' as const, alignItems: 'center' as const, height: 20, paddingHorizontal: 3, borderRadius: 10, backgroundColor: T.bg, borderWidth: 1, borderColor: T.line },
   stepRow: { flexDirection: 'row' as const, alignItems: 'center' as const },
-  step: { fontFamily: T.fontMedium, color: T.muted, fontSize: 10.5, lineHeight: 14, paddingHorizontal: 6 },
+  step: { fontFamily: T.fontMedium, color: T.muted, fontSize: 10.5, lineHeight: 14, paddingHorizontal: 5 },
   stepOn: { backgroundColor: T.accent, borderRadius: 8 },
   stepOnText: { color: T.onAccent },
   stepWas: { opacity: 0.6 },
-  chevron: { color: T.muted, fontSize: 10, lineHeight: 14 },
+  chevron: { color: T.muted, fontSize: 10, lineHeight: 14, marginHorizontal: 4 },
   lock: { width: 26, height: 14, borderRadius: 7, borderWidth: 1, borderColor: T.accent, backgroundColor: T.bg, alignItems: 'center' as const, justifyContent: 'center' as const },
   tile: { backgroundColor: T.raised, borderWidth: 1, borderColor: T.line, borderRadius: 3, padding: 2 },
   tileName: { fontFamily: T.fontMedium, color: T.text },

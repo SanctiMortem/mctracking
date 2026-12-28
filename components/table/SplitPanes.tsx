@@ -10,12 +10,12 @@ import { memo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState
 import { StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { type ComposedGesture, Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { runOnJS, useAnimatedReaction, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, runOnJS, useAnimatedReaction, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { LanePadlock } from './CombatStage';
-import { COMBAT_TIMES } from './combatTimes';
+import { COMBAT_EASE, COMBAT_TIMES } from './combatTimes';
 import { Z } from './layers';
 import { tableStyles } from './Sheet';
 import { type BoardLock, useLocked } from './padlock';
@@ -26,6 +26,8 @@ import type { Camera } from './TableCamera';
 import { tw } from './words';
 
 const MOVE_MS = 260;
+/** The line opening and closing keeps step with the lane's own edge (stageMotion.tsx). */
+const LANE_EASE = Easing.bezier(...COMBAT_EASE);
 /** A screen reader's swipe on the handle moves the line this much of the table. */
 const A11Y_STEP = 0.1;
 
@@ -80,14 +82,15 @@ export function SplitPanes({ axis, size, share, theirs, mine, cameras, onHold, o
   }, [veiled, open, seen]);
 
   // A new place from the rules glides there; a new size of the table (a banner, a rotation) is simply taken.
-  const last = useMemo(() => ({ span, other, axis, open }), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const last = useMemo(() => ({ span, other, axis, open, until: 0 }), []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    const same = last.span === span && last.other === other && last.axis === axis;
-    Object.assign(last, { span, other, axis });
+    // (The lane opening or closing always glides, also when the table's height changes with it or on the way.)
+    const now = Date.now(), turned = last.open !== open, laning = turned || now < last.until;
+    const same = last.other === other && last.axis === axis && (last.span === span || laning);
+    Object.assign(last, { span, other, axis, open });
     if (held.value) return;
-    const ms = last.open === open ? (open ? COMBAT_TIMES.grow.edge : MOVE_MS) : open ? COMBAT_TIMES.open.edge : COMBAT_TIMES.close.edge;
-    last.open = open;
-    pos.value = same ? withTiming(at, { duration: ms }) : at;
+    if (turned) last.until = now + (open ? COMBAT_TIMES.open : COMBAT_TIMES.close).edge;
+    pos.value = !same ? at : laning ? withTiming(at, { duration: Math.max(1, last.until - now), easing: LANE_EASE }) : withTiming(at, { duration: open ? COMBAT_TIMES.grow.edge : MOVE_MS });
   }, [at, span, other, axis, last, pos, held, open]);
 
   const { tx: ax, ty: ay, scale: as, vw: aw, vh: ah, intent: ai } = cameras.theirs;

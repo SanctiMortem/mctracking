@@ -14,8 +14,9 @@ jest.mock('@/components/table/DragLayer', () => ({
   useDrag: () => ({ registerZone: () => {}, measureZone: () => {} }),
 }));
 jest.mock('react-native-reanimated', () => ({ runOnJS: (f: unknown) => f, useAnimatedReaction: () => {} }));
+const mockFits: unknown[] = [];
 jest.mock('@/components/table/TableCamera', () => ({
-  useCamera: () => ({ scale: { value: 1 }, x: { value: 0 }, y: { value: 0 }, fit: () => {} }),
+  useCamera: () => ({ scale: { value: 1 }, x: { value: 0 }, y: { value: 0 }, follow: { value: true }, fit: (b: unknown) => { mockFits.push(b); } }),
   TableViewport: ({ children }: { children: unknown }) => require('react').createElement(require('react-native').View, null, children),
 }));
 jest.mock('@/components/table/FocusPanel', () => ({ FocusPanel: () => null }));
@@ -44,8 +45,8 @@ const DECK = { name: 'D', commanders: [] };
 const undo = () => {};
 const dispatch = () => true;
 
-function phone() {
-  const t = new JudgeTable(CARDS, [0, 1, 2].map(() => ({ battlefield: [...NAMES, 'Forest', 'Forest', 'Forest', 'Island', 'Island'], hand: ['Forest', 'Island'] })));
+function phone(names = NAMES) {
+  const t = new JudgeTable(CARDS, [0, 1, 2].map(() => ({ battlefield: [...names, 'Forest', 'Forest', 'Forest', 'Island', 'Island'], hand: ['Forest', 'Island'] })));
   const gate = new AliasedTable(t.engine, rngOf(9));
   for (const s of [1, 2]) gate.welcome(s);
   let view = JSON.parse(JSON.stringify((gate.welcome(ME) as Extract<ServerMessage, { t: 'welcome' }>).view)) as TableState;
@@ -140,7 +141,7 @@ it('your turn: a place per opponent; lift two, send them at one; one comes home;
 });
 
 it('sent: a drag is answered with what comes next and moves nothing; their blockers stand beyond your attackers', async () => {
-  const p = phone();
+  const p = phone(NAMES.slice(0, 5));
   await p.settle();
   const snap = () => p.t.t.rules as unknown as RulesSnapshot;
   const field = (seat: number) => p.t.t.players[seat].zones.battlefield.filter((id) => /Beast/.test(p.t.t.defs[p.t.t.cards[id].defId].name));
@@ -192,10 +193,14 @@ it('sent: a drag is answered with what comes next and moves nothing; their block
   expect(screen.queryByTestId(`lane-dies-${mineA}-1`)).toBeNull();
   expect(drag(own()[3])).toBe(true);
   expect(screen.getByTestId('lane-note')).toHaveTextContent(/Blocks are declared\.\s*Next: combat damage\./);
+  // The combat's rows wait until they are asked for, on a tablet too; and the turn's pill leaves the step to the track.
+  expect(screen.queryByTestId('combat-panel')).toBeNull();
+  expect(screen.getByText(/^Your turn \d+$/)).toBeTruthy();
   // Dealt: the lane holds for the blow. A line per fight and per player hit, then the dead dim with the skull and the life
   // changes; the table stands still until the lane closes.
   const life = () => screen.getByTestId('player-1').props.accessibilityLabel as string;
   const was = life();
+  mockFits.length = 0;
   log.deal = p.send(ME, { kind: 'answer', seat: ME, answer: (p.t.question as { all?: { preset: number[] }[]; preset: number[] }).all?.map((r) => r.preset) ?? [2, 0] } as unknown as RulesAction);
   expect(screen.getByTestId('combat-lane')).toBeTruthy();
   expect(life()).toBe(was);
@@ -215,10 +220,14 @@ it('sent: a drag is answered with what comes next and moves nothing; their block
   expect(screen.getByTestId('lane-says')).toHaveTextContent(/→ 38.*You lose Beast 0/);
   log.blow = mockDrawn.cards;
   expect(log.blow).toBe(0);
+  // Your half does not move for the dead before the close (its camera followed them, 667 high: 31 points up under the line).
+  expect(mockFits).toHaveLength(0);
+  expect(screen.queryByTestId('combat-panel')).toBeNull();
   mockDrawn.cards = 0;
   await wait(COMBAT_TIMES.hold + 40);
   log.closed = mockDrawn.cards;
   expect(screen.queryByTestId('step-track')).toBeNull();
+  expect(mockFits.length).toBeGreaterThan(0);
   await wait(COMBAT_TIMES.close.edge + 80);
   expect(screen.queryByTestId('combat-lane')).toBeNull();
   // (Those that changed: tapped, hurt, gone. Once, at the close.)

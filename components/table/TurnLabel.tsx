@@ -71,13 +71,15 @@ const extraTurn = (state: TableState) => snapshotOf(state)?.overlay.orderFrom !=
  * What is drawn: one line, "Your turn 3 · Main 1" (UX-02: three pills took 158 x 94 pt over the opponent's cards).
  * Where Next step goes is on the button itself, and "Your priority" is the bar's; only someone ELSE to act keeps a pill.
  */
-function drawnWords(state: TableState, words: ReturnType<typeof turnLabelWords>): { line: string | null; mine: boolean; acting: string | null; hands: string | null } {
+function drawnWords(state: TableState, words: ReturnType<typeof turnLabelWords>, lane?: boolean): { line: string | null; mine: boolean; acting: string | null; hands: string | null } {
   const snap = snapshotOf(state);
   const hands = raisedHands(snap).filter((s) => s !== SEAT).map((s) => state.players[s]?.name).filter(Boolean).join(', ');
   const solo = state.players.length < 2;
   const mine = !solo && turnMarks(state).turn === SEAT;
   const step = words.step && state.step ? stepName(state.step) : null;
+  // (With the combat lane open its track names the step, and says it better: two names for one moment were a riddle.)
   const said = !step ? words.turn
+    : lane && !solo && words.turn ? (mine ? tw('label.yourTurnOnly', { n: state.turn }) : tw('label.theirTurnOnly', { name: state.players[state.activeSeat]?.name ?? '', n: state.turn }))
     : solo || !words.turn ? tw('label.step', { n: state.turn, step })
     : mine ? tw('label.yourTurnN', { n: state.turn, step }) : tw('label.theirTurnN', { name: state.players[state.activeSeat]?.name ?? '', n: state.turn, step });
   const line = said && extraTurn(state) ? `${said} · ${tw('sp.extraTurn')}` : said;
@@ -90,13 +92,13 @@ export const TurnLabel = memo(function TurnLabel({ state, noActing, lane, onComi
   const { width: winW } = useWindowDimensions();
   const all = turnLabelWords(state);
   const words = all;
-  const full = drawnWords(state, words);
+  const full = drawnWords(state, words, lane);
   const drawn = noActing ? { ...full, acting: null, ...(lane ? { hands: null } : {}) } : full;
   const pill = onComingUp && !lane ? <ComingUpPill state={state} onPress={onComingUp} /> : null;
   if (!words.turn && !words.acting && !words.step) return pill ? <View style={styles.wrap} pointerEvents="box-none">{pill}</View> : null;
   return (
     <View style={[styles.wrap, lane && styles.wrapLane, { maxWidth: Math.min(300, Math.round((winW - 24) * 0.62)) }]} pointerEvents="box-none">
-    <View style={styles.inner} pointerEvents="none" testID="turn-label" accessibilityRole="text" accessibilityLabel={[words.turn, choosingWords(state) ?? words.acting, words.step].filter(Boolean).join(', ')}>
+    <View style={styles.inner} pointerEvents="none" testID="turn-label" accessibilityRole="text" accessibilityLabel={[words.turn, choosingWords(state) ?? words.acting, lane ? drawn.line : words.step].filter(Boolean).join(', ')}>
       {drawn.line ? <Text style={[styles.pill, lane && styles.pillLane, drawn.mine ? styles.turn : styles.step]} numberOfLines={1} maxFontSizeMultiplier={lane ? 1 : 1.3}>{drawn.line}</Text> : null}
       {drawn.acting ? <Text style={[styles.pill, styles.acting]} numberOfLines={snapshotOf(state)?.overlay.combat ? 1 : 2} maxFontSizeMultiplier={1.3}>{drawn.acting}</Text> : null}
       {drawn.hands ? <Text style={[styles.pill, styles.step]} numberOfLines={1} maxFontSizeMultiplier={1.3}>{drawn.hands}</Text> : null}
