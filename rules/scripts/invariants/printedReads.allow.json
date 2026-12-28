@@ -1,4 +1,7 @@
 {
+"game/alias.ts": [
+  {"fn": "AliasedTable.asked", "kind": "owner", "expr": "c.owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""}
+],
 "game/commanderMove.ts": [
   {"fn": "commandersToAsk", "kind": "owner", "expr": "state.cards[iid].owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""}
 ],

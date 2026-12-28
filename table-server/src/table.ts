@@ -19,6 +19,7 @@
  */
 import { DurableObject } from 'cloudflare:workers';
 
+import { AliasedTable } from '../../game/alias';
 import { TableEngine, type ClientAction, type LogEntry, type ServerMessage } from '../../game/engine';
 import type { TableDeck, TableState } from '../../game/types';
 import RECORDS from '../../rules/data/records.json';
@@ -58,6 +59,8 @@ interface Attachment {
   openedAt: number;
   /** The app is in the foreground (the phone says so; true until it says otherwise). */
   fg?: boolean;
+  /** It was sent the table in names of its own (game/alias.ts). Not set: let in before the server did that. */
+  aliased?: boolean;
 }
 
 interface Meta {
@@ -109,6 +112,8 @@ const secureRng = () => {
 export class Table extends DurableObject<Env> {
   private sql: SqlStorage;
   private engine: TableEngine | null = null;
+  /** The gate every message goes through: no phone reads the table's own card ids (game/alias.ts). */
+  private gate: AliasedTable | null = null;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -157,6 +162,7 @@ export class Table extends DurableObject<Env> {
     await this.ctx.storage.deleteAlarm();
     await this.ctx.storage.deleteAll();
     this.engine = null;
+    this.gate = null;
     this.createTables();
     this.put('tombstone', { status, deletedAt: new Date().toISOString() } satisfies Tombstone);
   }
@@ -203,6 +209,7 @@ export class Table extends DurableObject<Env> {
       secureRng,
       this.rules(this.get('initial')!),
     );
+    this.gate = new AliasedTable(this.engine, secureRng, this.get('aliases') ?? {});
     return this.engine;
   }
 
@@ -377,9 +384,11 @@ export class Table extends DurableObject<Env> {
     }
 
     const device = typeof msg.device === 'string' ? msg.device.slice(0, 100) : null;
-    ws.serializeAttachment({ ...att, authed: true, seat: seat.seat, device, fg: true } satisfies Attachment);
+    ws.serializeAttachment({ ...att, authed: true, seat: seat.seat, device, fg: true, aliased: true } satisfies Attachment);
     // Reconnect = a fresh view of the table (always right, whatever was missed).
-    this.send(ws, engine.welcome(seat.seat));
+    const welcome = this.gate!.welcome(seat.seat);
+    this.put('aliases', this.gate!.book);
+    this.send(ws, welcome);
 
     const dirty = this.get<Record<string, SeatConnection>>('seatsDirty') ?? {};
     dirty[seat.seat] = { seat: seat.seat, connectedAt: new Date().toISOString(), device };
@@ -392,17 +401,27 @@ export class Table extends DurableObject<Env> {
 
   private async act(ws: WebSocket, seat: number, msg: Extract<ClientMessage, { t: 'act' }>) {
     const engine = this.load()!;
+    // A phone let in before this server gave out names of its own holds the table's ids: it is sent the table anew first.
+    for (const sock of this.ctx.getWebSockets()) {
+      const a = sock.deserializeAttachment() as Attachment | null;
+      if (!a?.authed || a.seat === null || a.aliased) continue;
+      sock.serializeAttachment({ ...a, aliased: true } satisfies Attachment);
+      const welcome = this.gate!.welcome(a.seat);
+      this.put('aliases', this.gate!.book);
+      this.send(sock, welcome);
+    }
     const id = typeof msg.id === 'string' ? msg.id.slice(0, 80) : '';
     // A phone resends what it had in flight after a reconnect: do it once.
     const acks = this.get<Record<string, string[]>>('acks') ?? {};
     const seen = acks[seat] ?? [];
     if (id && seen.includes(id)) return this.send(ws, { t: 'dup', ack: id });
 
-    const { messages, entries } = engine.handle(seat, msg.action, id);
+    const { messages, entries } = this.gate!.handle(seat, msg.action, id);
     const rejected = messages.get(seat)?.t === 'reject';
     if (!rejected) {
       this.saveEntries(entries, msg.action?.kind === 'undo');
       this.put('peeks', engine.peeksData);
+      this.put('aliases', this.gate!.book);
       const meta = this.meta()!;
       this.put('meta', { ...meta, lastActivity: Date.now() });
       if (id) {
