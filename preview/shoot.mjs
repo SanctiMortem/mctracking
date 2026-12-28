@@ -149,7 +149,7 @@ for (const spec of sizes) {
     if (!end) return say(`DRAG ${label}: no target ${to}`);
     const look = async (when) => say(`  ${when}:`, await ev(`(()=>{const n=(x)=>Math.round(x*10)/10,b=(e)=>{if(!e)return null;const r=e.getBoundingClientRect();return n(r.x)+','+n(r.y)+' '+n(r.width)+'x'+n(r.height)};
       const th=document.querySelector('[data-testid="aim-thread"]'),tip=th?.nextElementSibling,c=__tp.view.cards[${JSON.stringify(iid)}],host=__tp.elementOf(${JSON.stringify(iid)}),lc=document.querySelector('[data-testid="lane-card-${iid}"]');
-      return JSON.stringify({thread:b(th),threadOpacity:th&&getComputedStyle(th).opacity,tip:b(tip),card:b(host),state:c.pos,asked:__tp.asked(0),laneCard:b(lc),inPlace:lc?.closest('[data-testid^="lane-place-"]')?.dataset.testid??null,inFight:lc?.closest('[data-testid^="lane-fight-"]')?.dataset.testid??null,bar:(document.querySelector('[data-testid="combat-pick"]')?.innerText??'').replace(/\\s+/g,' ')})})()`));
+      return JSON.stringify({thread:b(th),threadOpacity:th&&getComputedStyle(th).opacity,tip:b(tip),card:b(host),state:c?.pos,zone:Object.entries(__tp.view.players[0].zones).find(([,l])=>Array.isArray(l)&&l.includes(${JSON.stringify(iid)}))?.[0]??null,ghosts:document.querySelectorAll('[data-testid="zone-pop"]').length,asked:__tp.asked(0),laneCard:b(lc),inPlace:lc?.closest('[data-testid^="lane-place-"]')?.dataset.testid??null,inFight:lc?.closest('[data-testid^="lane-fight-"]')?.dataset.testid??null,bar:(document.querySelector('[data-testid="combat-pick"]')?.innerText??'').replace(/\\s+/g,' ')})})()`));
     const mouse = (type, x, y) => send('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: type === 'mouseMoved' ? 0 : 1 });
     say(`DRAG ${label}: ${name} (${iid}) from ${r.x.toFixed(1)},${r.y.toFixed(1)}${r.free ? '' : ' COVERED'} to ${end.x.toFixed(1)},${end.y.toFixed(1)}`);
     await look('before');
@@ -158,7 +158,7 @@ for (const spec of sizes) {
     const far = Math.hypot(end.x - r.x, end.y - r.y), STEPS = 14;
     for (let i = 1; i <= STEPS; i++) {
       await mouse('mouseMoved', r.x + ((end.x - r.x) * i) / STEPS, r.y + ((end.y - r.y) * i) / STEPS); await sleep(25);
-      if (i === Math.ceil((20 / far) * STEPS)) { await sleep(150); await look(`after ${Math.round((far * i) / STEPS)} points`); }
+      if (i === Math.ceil((20 / far) * STEPS)) { await sleep(1000); await look(`after ${Math.round((far * i) / STEPS)} points`); }
     }
     await sleep(500); await look('held at the end'); if (pics) await shot(`${pics}-mid`);
     await mouse('mouseReleased', end.x, end.y); await sleep(1500); await look('after release'); if (pics) await shot(`${pics}-after`);
@@ -177,7 +177,7 @@ for (const spec of sizes) {
     await sleep(2000);
     await drag('blocks declared, nobody asked, to an empty spot', 0, 'Savannah Lions', { x: 40, y: 500 }, 'cheld');
     await open('m');
-    await drag('main phase, to an empty spot', 0, 'Savannah Lions', { x: 60, y: height - 270 }, 'maindrag');
+    await drag('main phase, to an empty spot', 0, 'Savannah Lions', { x: 270, y: 522 }, 'maindrag');
   }
   if (errs.length) say(`page errors at ${size}:\n` + [...new Set(errs)].slice(0, 12).join('\n---\n'));
 }
