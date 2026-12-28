@@ -108,6 +108,7 @@ const TIMES = [
   ['The line opens: pictures and cards travelling', '0.28 s', '0.84 s', ''],
   ['A card settles after a drop; a blocker steps in', '0.28 s', '0.28 s', '“Sending attackers is great”'],
   ['The lane grows a row (blocks arrive)', '0.32 s line, 0.28 s cards', 'the same', 'not mentioned'],
+  ['Blocks and damage arriving together', 'not drawn', 'the blockers step in first (the lane grows a row), a 0.35 s pause, then the blow', ''],
   ['The blow: first-strike beat', '0.8 s', '1.2 s', '“The blow.. but a bit slower”'],
   ['The blow: a line, from start to gone', '0.43 s', '0.65 s', ''],
   ['The blow: the dead dim, lives change', '0.33 s after the lines start', '0.5 s after', ''],
