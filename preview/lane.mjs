@@ -361,9 +361,9 @@ export async function lane({ size, width, height, open, ev, send, say, press, bu
   }
   if (want('e2')) {
     await start('fs'); say(await ev('__tp.where()')); await goOn(`__tp.asked(0)||__tp.game.question?.kind==='divide'`); await sleep(1500); say(await ev('__tp.where()')); await divided('the first strike'); await words('first strike'); keep('e2-asked', await grab()); await crop('e2-crop', 9);
-    await burst('e2-blow', async () => (await button('Deal')) || (await button('Confirm')) || (await button('Done')));
+    await burst('e2-blow', async () => (await button('Deal')) || (await button('Confirm')) || (await button('Done'))); await ev('window.__still=true'); say('  BETWEEN THE BEATS', await ev('__tp.where()')); await words('between'); keep('e2-between', await grab()); await burst('e2-second', () => button('Next step')); say('  AFTER', await ev('__tp.where()'));
   }
-  if (want('e3')) { await start('nine'); say(await ev('__tp.where()')); await parts('eleven attack'); keep('e3-before', await grab()); await burst('e3-blow', () => button('Next step')); }
+  if (want('e3')) { await start('nine'); say(await ev('__tp.where()')); await parts('eleven attack'); keep('e3-before', await grab()); await burst('e3-first', () => button('Next step')); await ev('window.__still=true'); say('  BETWEEN THE BEATS', await ev('__tp.where()')); await burst('e3-blow', () => button('Next step')); say('  AFTER', await ev('__tp.where()')); }
 
   // The closes, each card followed (9f100e8f and the fix on close-walk): c1 to c5, copen.
   if (['c1', 'c2', 'c3', 'c4', 'c5', 'copen'].some(want)) {
