@@ -3,7 +3,7 @@
  * for each scene, at 375 x 812, 375 x 667 and iPad upright. A difference here is a difference from the design.
  */
 import board from '../../fixtures/combatBoard.json';
-import { fightAt, leastLine, partAt, PAST_W, stageLayout, type StageFight, type StageInput } from '@/components/table/stageLayout';
+import { fightAt, leastLine, partAt, PAST_W, pillRoom, stageLayout, type StageFight, type StageInput } from '@/components/table/stageLayout';
 
 interface Scene { g: { W: number; H: number; L1: number; L2: number; laneH: number; dx: number[]; dw: number[] }; pos: Record<string, { x: number; y: number; w: number; o: number }>; labels: Record<string, { x: number; y: number; text: string }> }
 const SCENES = board as unknown as Record<string, Scene>;
@@ -126,5 +126,21 @@ it('more pictures than fit: at least half of each in sight, the first ones in th
       if (m) expect(m.x - 9).toBeGreaterThanOrEqual(seen[seen.length - 1].x + seen[seen.length - 1].w);
       if (W === 375 && H === 608) expect([n, gone]).toEqual([n, n === 8 ? 0 : n - 6]);
     }
+  }
+});
+
+it.each([[375, 608, 294], [375, 521, 259], [820, 1010, 488]])('dividing: no number covers another or the tile, and each has room to be read (%i x %i)', (width, height, line) => {
+  const pictures = ['p1', 'p2'], other = (seat: number) => ({ seat, pictures, groups: [{ key: `p${seat}`, fights: fights() }] });
+  for (const blockers of [['x'], ['x', 'y']]) {
+    const l = stageLayout({ width, height, line, kind: 'attack', two: true, sent: true, parts: [
+      { seat: 1, pictures, groups: [{ key: 'p1', fights: [{ key: 'a', blockers, past: true }, { key: 'b', blockers: ['v', 'w'], past: false }] }] }, other(2), other(3)] });
+    const xs = [...blockers, 'v', 'w'].map((k) => { const s = l.spots.get(k)!; return s.x + s.w / 2; }), tile = l.columns.get('a')!.past;
+    const rooms = xs.map((x) => pillRoom(x, xs, [tile]));
+    xs.forEach((x, i) => {
+      // ("3" and its skull at their full size take 21, and 4 for the frame.)
+      expect(rooms[i]).toBeGreaterThanOrEqual(24);
+      xs.forEach((y, j) => { if (j > i) expect(Math.abs(y - x) - (rooms[i] + rooms[j]) / 2).toBeGreaterThanOrEqual(1.99); });
+      expect(Math.abs(tile - x) - PAST_W / 2 - rooms[i] / 2).toBeGreaterThanOrEqual(1.99);
+    });
   }
 });

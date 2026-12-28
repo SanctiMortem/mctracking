@@ -75,6 +75,12 @@ export const leastLine = (width: number, height: number): number => {
 const LEAST_PICTURE = 15, LEAST_PICTURE_WIDE = 22;
 /** The tile for what goes past the blockers: this wide whatever it says (a long name is cut). */
 export const PAST_W = 54;
+/**
+ * How wide a number under a blocker may be while damage is divided (`x`: its middle): 2 clear of the numbers beside it
+ * (`others`: their middles) and of every "past them" tile (`tiles`: theirs).
+ */
+export const pillRoom = (x: number, others: readonly number[], tiles: readonly number[]): number =>
+  Math.min(...others.filter((o) => o !== x).map((o) => Math.abs(o - x) - 2), ...tiles.map((t) => 2 * (Math.abs(t - x) - PAST_W / 2 - 2)), 60);
 /** The room of the number at the end of a row that holds no more. */
 const MORE_W = 19;
 /** Where the lane's upper edge is, its near one at `line`. */
