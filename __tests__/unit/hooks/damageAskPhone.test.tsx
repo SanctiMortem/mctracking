@@ -35,7 +35,8 @@ it('the question becomes a row under the attacker; taps move the damage; trample
   const view = () => t.view(0) as TableState;
   const wurm = t.field(0, 'Wurm');
   const ask = readDivide(view(), view().rules as unknown as RulesSnapshot, t.catalog.behaviourOf)!;
-  expect(ask.together).toBe(false);
+  // (Every division of the step comes in one question since 28 December 2026.)
+  expect(ask.together).toBe(true);
   expect(ask.rows.length).toBe(1);
   const row = ask.rows[0];
   expect(row).toMatchObject({ iid: wurm, total: 6, trample: true });

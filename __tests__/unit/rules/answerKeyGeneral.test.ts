@@ -1,11 +1,11 @@
 /** The general facts of the answer key (rules/scripts/answer-key/general.ts) say so when something is wrong: each is shown a play that was tampered with. */
 import type { TableEvent } from '../../../game/types';
-import { askedWrong, generalOf, noteWrong } from '../../../rules/scripts/answer-key/general';
+import { askedWrong, generalOf, jumpWrong, noteWrong } from '../../../rules/scripts/answer-key/general';
 import { playItem, type Trace } from '../../../rules/scripts/answer-key/trace';
 import { snapshotOf } from '../../../rules/engine/live';
 
 jest.setTimeout(60000);
-const nothing = { asked: [], log: [], notes: [] };
+const nothing = { asked: [], log: [], notes: [], jump: [] };
 const good = (id: string): Trace => { const t = playItem(id); expect(generalOf(t).bad).toEqual(nothing); return t; };
 const noted = (t: Trace, re: RegExp) => { const s = t.steps.find((x) => snapshotOf(x.after)?.recent?.some((n) => re.test(n)))!; return { s, note: snapshotOf(s.after)!.recent!.find((n) => re.test(n))! }; };
 
@@ -33,4 +33,12 @@ it('a note the table does not bear out', () => {
   expect(noteWrong({ ...all.s, after: all.s.before }, all.note)).not.toEqual([]);
   // (Not read: null, never "right".)
   expect(noteWrong(stun.s, 'Something else happened')).toBeNull();
+});
+
+it('a jump to a step that runs into the next turn, passes over the step, or ends where nobody is needed', () => {
+  const t = good('R1-052'), s = t.steps.find((x) => x.action.kind === 'advance' && x.action.until === 'combat_damage')!;
+  expect(jumpWrong(s)).toEqual([]);
+  // (What it did on 28 December 2026: on into the next player's combat.)
+  expect(jumpWrong({ ...s, after: { ...s.after, turn: s.after.turn + 1 } }).join()).toMatch(/turn 4 is on/);
+  expect(jumpWrong({ ...s, action: { ...s.action, until: 'main2' } as never, after: { ...s.after, step: 'end' }, events: s.events.filter((e) => e.type !== 'step' || e.step !== 'main2') }).join()).toMatch(/main2 was passed over/);
 });

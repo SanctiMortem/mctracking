@@ -3681,7 +3681,7 @@ export class AiPlayer implements Opponent {
           return out;
         }
         // Its own damage divided among targets (601.2d): enough for each of theirs it can kill, cheapest first, the rest to the last one.
-        if (!/ damage among its targets/.test(q.text)) { set("the engine's division"); return q.preset; }
+        if (!/ damage among its targets/.test(q.text)) { set("the engine's division"); return q.all ? q.all.map((x) => x.preset) : q.preset; }
         const out = q.parts.map(() => 1);
         let left = q.total - out.length;
         const need = q.parts.map((x, k) => { const c = ctl(x.id) !== this.seat && !/^p-?\d+$/.test(x.id) ? chars(x.id) : null; return { k, n: c?.toughness !== undefined ? Math.max(0, c.toughness - (s.overlay.damage?.[x.id] ?? 0) - 1) : null }; });

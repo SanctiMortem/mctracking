@@ -3141,3 +3141,42 @@ Read one by one (27 December): where "the table came out different" it is the wo
 
 - playCouncilDelayed-7 (playCouncilDelayed: PC-49: the other delayed triggers "sacrifice this at the next end step": gone once it dies, nothing goes on the stack): 1 difference; the recorded actions still stand
   - turn 16, end, line 40 (pass, seat 1): something out of sight came out different: rules.private.1.question.gives; back on course at line 40
+
+## 2026-12-28: 510.1-2: combat damage is divided in one question per player, and with nothing to divide it is dealt with no question (the 'Deal combat damage' button is gone)
+
+- four-6011 (Raph & Mikey v Toph v Vihaan v Yedora): 1 difference; the computer plays on from line 241
+  - turn 22, declare_blockers, line 240 (pass, seat 0): the table came out different; back on course at line 246
+- four-6018 (Hearthhull v Errant and Giada v Toph v Arcades): 1 difference; the recorded actions still stand
+  - turn 21, declare_blockers, line 194 (pass, seat 3): the table came out different; back on course at line 197
+- four-6022 (Kaalia of the Vast v Fynn v Skullbriar v Captain Kirk): 2 differences; the computer plays on from line 223
+  - turn 22, declare_blockers, line 222 (answer, seat 3): the table came out different; back on course at line 225
+  - turn 23, declare_blockers, line 239 (answer, seat 1): the table came out different; back on course at line 242
+- four-6023 (Galadriel v Tannuk v Captain Howler v Kolodin): 1 difference; the computer plays on from line 207
+  - turn 22, declare_blockers, line 206 (pass, seat 3): the table came out different; back on course at line 210
+- judgesSba-2 (judgesSba: sba-00: conforming (the first judge's record of what was run) sba-00 510.2 / 120.3f: lifelink gain and combat damage are simultaneous: at 2 life, unblocked Bear deals 2 while the blocking Leech gains 3 → 3, alive): 1 difference; the recorded actions still stand
+  - turn 1, declare_blockers, line 7 (answer, seat 1): the table came out different; back on course at line 8
+- judgesSba-5 (judgesSba: sba-00: conforming (the first judge's record of what was run) sba-00 702.4 + 702.19: double strike trample over a 1/1: 2 then 3 to the player): 1 difference; the recorded actions still stand
+  - turn 1, combat_damage, line 6 (answer, seat 0): the table came out different; back on course at line 7
+- judgesSba-6 (judgesSba: sba-00: conforming (the first judge's record of what was run) sba-00 702.7b: a first striker kills its blocker before it deals damage): 1 difference; the recorded actions still stand
+  - turn 1, declare_blockers, line 5 (answer, seat 1): the table came out different; back on course at line 6
+- keywordTriggers-5 (keywordTriggers: keyword triggers bushido 1 (702.45a): +1/+1 when it becomes blocked): 1 difference; the recorded actions still stand
+  - turn 1, declare_blockers, line 7 (pass, seat 1): the table came out different; back on course at line 7
+- liveCombat-4 (liveCombat: combat at the live table two players: the defender is asked to block; a block trigger goes on the stack): 1 difference; the recorded actions still stand
+  - turn 1, declare_blockers, line 7 (pass, seat 1): the table came out different; back on course at line 8
+- two-5012 (Kitt Kanto v Kaalia of the Vast): 1 difference; the recorded actions still stand
+  - turn 11, declare_blockers, line 102 (pass, seat 0): the table came out different; back on course at line 107
+- two-5017 (Kambal v Skullbriar): 5 differences; the recorded actions still stand
+  - turn 9, declare_blockers, line 89 (pass, seat 0): the table came out different; back on course at line 92
+  - turn 11, declare_blockers, line 124 (pass, seat 0): the table came out different; back on course at line 127
+  - turn 13, declare_blockers, line 148 (pass, seat 0): the table came out different; back on course at line 154
+- two-5018 (Ingris Stingerquill v Skullbriar): 3 differences; the computer plays on from line 61
+  - turn 9, declare_blockers, line 60 (pass, seat 1): the table came out different; back on course at line 66
+  - turn 11, declare_blockers, line 84 (pass, seat 0): the table came out different; back on course at line 86
+  - turn 14, declare_blockers, line 139 (pass, seat 1): the table came out different; back on course at line 144
+- two-5020 (Galadriel v Atla Palani): 1 difference; the recorded actions still stand
+  - turn 14, declare_blockers, line 119 (pass, seat 0): the table came out different; back on course at line 122
+- two-5036 (Henzie "Toolbox" Torre v Ingris Stingerquill): 1 difference; the recorded actions still stand
+  - turn 11, declare_blockers, line 70 (pass, seat 1): the table came out different; back on course at line 74
+- two-5038 (Marisi v Galadriel): 2 differences; the computer plays on from line 97
+  - turn 9, declare_blockers, line 96 (pass, seat 0): the table came out different; back on course at line 104
+  - turn 10, declare_blockers, line 118 (pass, seat 1): the table came out different; back on course at line 127
