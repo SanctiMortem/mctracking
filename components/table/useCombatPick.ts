@@ -9,6 +9,7 @@ import type { TableState } from '@/game';
 import { groupOf } from '@/game/tokenGroups';
 import type { RulesControls } from '@/hooks/useRulesEngine';
 
+import { blockComing, blockCount, blockWhyNot, type BlockCount } from './blockCount';
 import { countsOf, declared, followUp, oneMore, openingPairs, type Pairs, pileAmong, pileOptions, type Plan, questionOf, readCombat, setPile, tapAttacker, type CombatAsk, withCount } from './combatPick';
 import { cardName, type CombatMark } from './combatMarks';
 import { draftKeyOf, draftPicks, setDraftAmounts, setDraftPicks } from './questionDraft';
@@ -18,7 +19,7 @@ const SEAT = 0;
 /** At a table game the server answers: the button waits this long for it before it can be pressed again. */
 const SENT_MS = 4000;
 
-interface Local { key: string; pairs: Pairs; /** Attack: where the next creature goes. */ to: string; /** Block: your creature waiting for its attacker; a pile stays chosen while attackers are added to it. */ blocker: string | null; /** The pile tapped last: its − n + shows. */ pile: string | null; /** The creature tapped last that can't (go there), and why. */ why?: { iid: string; text: string } | null; list: boolean; sent: boolean }
+interface Local { key: string; pairs: Pairs; /** Attack, several to attack (the lane): creatures lifted, waiting to be sent at somebody. */ lifted: string[]; /** Attack: where the next creature goes. */ to: string; /** Block: your creature waiting for its attacker; a pile stays chosen while attackers are added to it. */ blocker: string | null; /** The pile tapped last: its − n + shows. */ pile: string | null; /** The creature tapped last that can't (go there), and why. */ why?: { iid: string; text: string } | null; list: boolean; sent: boolean }
 
 export interface CombatPick {
   ask: CombatAsk | null;
@@ -30,6 +31,12 @@ export interface CombatPick {
   blocker: string | null;
   sent: boolean;
   pile: { iid: string; n: number; of: number } | null;
+  /** Attack, lift then send: the creatures lifted, not sent at anybody yet. */
+  lifted: readonly string[];
+  /** Everything of yours that still can goes at this one. */
+  allHere: (key: string) => void;
+  /** One creature sent comes home. */
+  home: (iid: string) => void;
   /**
    * Blocks: the pile chosen now (or a creature that can block several), how many of it are on each attacker, how many
    * are on none, and which attackers can take one more.
@@ -41,6 +48,8 @@ export interface CombatPick {
   drop: (attacker: string) => void;
   /** Why the creature just tapped can't attack or block (there). */
   why: string | null;
+  /** Blocks: what is coming, what gets through as picked, what the declaration still needs (blockCount.ts). */
+  count: BlockCount | null;
   marks: Map<string, CombatMark>;
   /** Creatures that step forward. */
   forward: Set<string>;
@@ -55,8 +64,9 @@ export interface CombatPick {
 }
 
 const NOTHING: Pairs = new Map();
+const NONE: readonly string[] = [];
 
-export function useCombatPick(state: TableState, rules: RulesControls | null): CombatPick {
+export function useCombatPick(state: TableState, rules: RulesControls | null, /** The lane is on screen (GoldfishTable): with several to attack, a tap lifts and a tap on a place sends. */ lane?: { current: boolean }): CombatPick {
   const snap = rules?.snap ?? null;
   const behaviourOf = rules?.catalog?.behaviourOf;
   const ask = useMemo(() => (snap?.pending && behaviourOf && !rules?.stuck ? readCombat(state, snap, behaviourOf) : null), [state, snap, behaviourOf, rules?.stuck]);
@@ -65,7 +75,7 @@ export function useCombatPick(state: TableState, rules: RulesControls | null): C
   const listed = useRef<Plan | null>(null);
   const [plan, setPlan] = useState<Plan | null>(null);
   const [kept, setLocal] = useState<Local | null>(null);
-  const fresh = useMemo<Local | null>(() => (ask ? { key: ask.key, pairs: openingPairs(ask, lastSent.current), to: ask.targets[0].key, blocker: null, pile: null, list: false, sent: false } : null), [ask?.key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const fresh = useMemo<Local | null>(() => (ask ? { key: ask.key, pairs: openingPairs(ask, lastSent.current), lifted: [], to: ask.targets[0].key, blocker: null, pile: null, list: false, sent: false } : null), [ask?.key]); // eslint-disable-line react-hooks/exhaustive-deps
   const now = ask ? (kept?.key === ask.key ? kept : fresh) : null;
   const nowRef = useRef(now);
   nowRef.current = now;
@@ -128,6 +138,22 @@ export function useCombatPick(state: TableState, rules: RulesControls | null): C
     return () => clearTimeout(t);
   }, [sent, put]);
 
+  /** A place in the lane: what is lifted goes there (what can't stays lifted, with why); with nothing lifted it is where the next ones go. */
+  const sendTo = useCallback((key: string) => {
+    const a = askRef.current;
+    const l = nowRef.current;
+    if (!a || !l) return;
+    if (!l.lifted.length) { put({ to: key }); return; }
+    const pairs = new Map(l.pairs);
+    const stay: string[] = [];
+    let why: Local['why'] = null;
+    for (const x of l.lifted) {
+      if (a.options[x]?.includes(key)) pairs.set(x, [key]);
+      else { stay.push(x); why ??= { iid: x, text: tw('sp.cantGo', { why: a.barred[x]?.[key] ?? '' }) }; }
+    }
+    put({ pairs, lifted: stay, to: key, why });
+  }, [put]);
+
   const tap = useCallback((tapped: string): boolean => {
     const a = askRef.current;
     const l = nowRef.current;
@@ -148,8 +174,19 @@ export function useCombatPick(state: TableState, rules: RulesControls | null): C
     if (a.kind === 'attack') {
       // A planeswalker you could attack: the next ones go at it.
       const pw = a.targets.find((t) => t.planeswalker === iid);
-      if (pw) { put({ to: pw.key }); return true; }
+      if (pw) { sendTo(pw.key); return true; }
       if (!mine) return false;
+      if (lane?.current && a.targets.length > 1) {
+        // Several to attack: a tap lifts (one more of a pile each time), then a tap on a place sends what is lifted.
+        // With all of it lifted the next tap puts it down; one already sent comes home, one creature per tap.
+        const all = pileAmong(st, a, iid);
+        const home = all.filter((x) => !l.pairs.has(x));
+        const up = home.filter((x) => l.lifted.includes(x));
+        if (up.length < home.length) put({ lifted: [...l.lifted, home.find((x) => !l.lifted.includes(x))!], pile: big });
+        else if (up.length) put({ lifted: l.lifted.filter((x) => !all.includes(x)), pile: big });
+        else { const last = [...all].reverse().find((x) => l.pairs.has(x)); put({ pairs: new Map([...l.pairs].filter(([x]) => x !== last)), pile: big }); }
+        return true;
+      }
       const barred = l.pairs.has(iid) ? undefined : a.barred[iid]?.[l.to];
       put({ pairs: tapAttacker(st, a, l.pairs, iid, l.to), pile: big, ...(barred ? { why: { iid, text: tw('sp.cantGo', { why: barred }) } } : {}) });
       return true;
@@ -168,11 +205,20 @@ export function useCombatPick(state: TableState, rules: RulesControls | null): C
       return true;
     }
     // An attacker (or a pile of them: the first nobody blocks yet), for your creature tapped before.
-    if (!l.blocker) return false;
+    // An attacker at you that this creature (or, with none chosen, any of yours) can't block: said in a word, at the
+    // tap. The same tap again opens the card, as a tap always did.
+    const refuse = (blocker: string): boolean => {
+      const r = rulesRef.current;
+      if (!r?.snap?.overlay.combat?.attackers.some((x) => x.iid === iid && x.defender === SEAT) || !r.catalog?.behaviourOf || l.why?.iid === iid) return false;
+      const no = blockWhyNot(st, r.snap.overlay, r.catalog.behaviourOf, blocker, iid);
+      if (no) put({ why: { iid, text: no } });
+      return !!no;
+    };
+    if (!l.blocker) return !a.targets.some((t) => t.key === iid || twin(st, t.key, iid)) && !!a.among[0] && refuse(a.among[0]);
     const who = pileAmong(st, a, l.blocker);
     const legal = pileOptions(a, who);
     const drawn = a.targets.filter((t) => t.key === iid || twin(st, t.key, iid)).map((t) => t.key).filter((x) => legal.includes(x));
-    if (!drawn.length) return false;
+    if (!drawn.length) return refuse(who[0]);
     const taken = new Set([...l.pairs.values()].flat());
     if (who.length === 1 && !a.room[l.blocker]) {
       put({ pairs: new Map([...l.pairs, [l.blocker, [drawn.find((x) => !taken.has(x)) ?? drawn[0]]] as const]), blocker: null });
@@ -189,10 +235,12 @@ export function useCombatPick(state: TableState, rules: RulesControls | null): C
     }
     put({ pairs: drawn.reduce((p, x) => withCount(a, p, who, x, 0), l.pairs) });
     return true;
-  }, [put]);
+  }, [put, sendTo, lane]);
 
   const pileOf = ask && now?.pile ? pileAmong(state, ask, now.pile) : null;
   const pairs = now?.pairs ?? NOTHING;
+  // Lift, then send: the lane is on screen and there is more than one to attack.
+  const lifting = !!lane?.current && ask?.kind === 'attack' && ask.targets.length > 1;
   const active = !!ask && !!now && !now.list;
   const spread = useMemo(() => {
     if (!active || ask?.kind !== 'block' || !now?.blocker) return null;
@@ -243,10 +291,11 @@ export function useCombatPick(state: TableState, rules: RulesControls | null): C
         for (const x of drawn) m.set(x, { role: 'attacker', label: drawn.length > 1 ? tw('pick.blockedSome', { k: hit.length, of: drawn.length, n }) : tw('pick.blockedBy', { n }), pile: drawn.length > 1 });
       }
     }
+    for (const id of now?.lifted ?? []) m.set(id, { role: 'attacker', label: tw('pick.lifted'), big: true });
     if (now?.blocker && !m.has(now.blocker)) for (const x of new Set([now.blocker, ...pileAmong(state, ask, now.blocker), ...groupOf(state, now.blocker)])) m.set(x, { role: 'blocker', label: tw('pick.whom'), pile: true });
     return m;
-  }, [active, ask, pairs, now?.blocker, state]);
-  const forward = useMemo(() => new Set([...(active ? pairs.keys() : []), ...(active && now?.blocker ? [now.blocker] : [])]), [active, pairs, now?.blocker]);
+  }, [active, ask, pairs, now?.blocker, now?.lifted, state]);
+  const forward = useMemo(() => new Set([...(active ? pairs.keys() : []), ...(active ? now?.lifted ?? [] : []), ...(active && now?.blocker ? [now.blocker] : [])]), [active, pairs, now?.blocker, now?.lifted]);
   const ring = useMemo(() => {
     if (!active || !ask) return new Set<string>();
     const home = ask.among.filter((id) => !pairs.has(id));
@@ -256,7 +305,13 @@ export function useCombatPick(state: TableState, rules: RulesControls | null): C
     return new Set(ask.targets.length > 1 ? at : [...at, ...home]);
   }, [active, ask, now?.blocker, pairs, spread]);
 
+  // What comes with nothing blocked is worked out once for the question; each pick then costs one run of the damage plan.
+  const blocking = active && ask?.kind === 'block' && !!snap && !!behaviourOf;
+  const coming = useMemo(() => (blocking ? blockComing(state, snap!.overlay, behaviourOf!) : null), [blocking, snap, behaviourOf, state]);
+  const count = useMemo(() => (blocking && coming ? blockCount(state, snap!.overlay, behaviourOf!, pairs, SEAT, coming) : null), [blocking, coming, snap, behaviourOf, state, pairs]);
+
   return {
+    count,
     why: active ? now?.why?.text ?? null : null,
     ask, active, follows: !!next && refused !== n, pairs, to: now?.to ?? '', blocker: now?.blocker ?? null, sent, marks, forward, ring,
     spread,
@@ -270,10 +325,25 @@ export function useCombatPick(state: TableState, rules: RulesControls | null): C
       const l = nowRef.current;
       if (ask && l?.blocker) put({ why: null, pairs: withCount(ask, l.pairs, pileAmong(state, ask, l.blocker), a, 0) });
     },
-    pile: active && pileOf && pileOf.length > 1 ? { iid: now!.pile!, n: pileOf.filter((x) => pairs.has(x)).length, of: pileOf.length } : null,
+    pile: active && pileOf && pileOf.length > 1 ? (lifting ? { iid: now!.pile!, n: pileOf.filter((x) => now!.lifted.includes(x)).length, of: pileOf.filter((x) => !pairs.has(x)).length } : { iid: now!.pile!, n: pileOf.filter((x) => pairs.has(x)).length, of: pileOf.length }) : null,
     tap,
-    target: (key) => put({ to: key }),
-    setPileCount: (k) => { if (ask && now?.pile) put({ pairs: setPile(state, ask, pairs, now.pile, k, now.to) }); },
+    target: sendTo,
+    lifted: now?.lifted ?? NONE,
+    allHere: (key) => {
+      const l = nowRef.current;
+      if (!ask || !l) return;
+      const go = ask.among.filter((x) => !l.pairs.has(x) && ask.options[x]?.includes(key));
+      put({ why: null, to: key, pairs: new Map([...l.pairs, ...go.map((x) => [x, [key]] as const)]), lifted: l.lifted.filter((x) => !go.includes(x)) });
+    },
+    home: (iid) => {
+      const l = nowRef.current;
+      if (l?.pairs.has(iid)) put({ why: null, pairs: new Map([...l.pairs].filter(([x]) => x !== iid)) });
+    },
+    setPileCount: (k) => {
+      if (!ask || !now?.pile) return;
+      if (lifting) { const all = pileAmong(state, ask, now.pile), home = all.filter((x) => !pairs.has(x)); put({ lifted: [...now.lifted.filter((x) => !all.includes(x)), ...home.slice(0, Math.max(0, k))] }); }
+      else put({ pairs: setPile(state, ask, pairs, now.pile, k, now.to) });
+    },
     confirm: () => send(nowRef.current?.pairs ?? NOTHING),
     none: () => send(NOTHING),
     openList: () => {

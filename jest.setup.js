@@ -7,10 +7,10 @@ process.env.GOOGLE_CLIENT_SECRET = 'test_google_client_secret';
 // The table's two panes need the real gestures and animations, which the board's tests mock away: here they are
 // plain views, both drawn. splitTable.test.tsx tests the real ones.
 jest.mock('@/components/table/SplitPanes', () => ({
-  SplitPanes: ({ theirs, mine }) => {
+  SplitPanes: ({ theirs, mine, lane }) => {
     const React = require('react');
     const { View } = require('react-native');
-    return React.createElement(View, { testID: 'split-table' }, React.createElement(View, { testID: 'pane-theirs' }, theirs), React.createElement(View, { testID: 'pane-mine' }, mine));
+    return React.createElement(View, { testID: 'split-table' }, React.createElement(View, { testID: 'pane-theirs' }, theirs), React.createElement(View, { testID: 'pane-mine' }, mine), lane ? React.createElement(View, { testID: 'combat-lane-band' }, lane.node) : null);
   },
 }));
 

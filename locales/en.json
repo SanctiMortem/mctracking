@@ -1036,7 +1036,6 @@
     "tokenArt": {
       "changeArt": "Change art…",
       "changeArtHint": "another printed token",
-      "title": "Pick the art",
       "subtitle": "Every {{name}} token at the table shows it",
       "searching": "Searching…",
       "error": "Scryfall isn’t answering. Try again later.",
@@ -1270,10 +1269,6 @@
       "noMaxHand": "No maximum hand size"
     },
     "hold": {
-      "button": "Hold",
-      "buttonOn": "Holding",
-      "label": "Hold my next priority: stop for me next time, even if the game would pass",
-      "labelOn": "Holding your next priority. Tap to lower your hand",
       "you": "You'll get a stop at your next priority",
       "others": "Hand raised: {{names}}",
       "youAll": "Holding every priority",
@@ -1331,7 +1326,6 @@
       "showBoard": ". Show their board",
       "again": "Tap again for their details",
       "lookBoard": "Look at their board",
-      "backToMine": "Back to your board",
       "cmdr": "Commander damage dealt to {{name}}",
       "life": "Life {{life}}, poison {{poison}}. Change",
       "mulligan": "Mulligan",
@@ -1347,7 +1341,6 @@
       "commander": "{{name}}'s commander {{card}}: read the card"
     },
     "hand": {
-      "play": "Play",
       "discard": "Discard",
       "more": "More for this card",
       "close": "Close your hand",
@@ -1445,8 +1438,6 @@
       "one_cast": "You may cast {{name}}",
       "one_play": "You may play {{name}}",
       "many": "You may play {{n}} cards from elsewhere",
-      "sheetTitle": "Cards you may play",
-      "sheetSub": "an effect lets you · tap one to cast or play it",
       "you": "You",
       "whoCasts": "{{who}} may cast it",
       "whoPlays": "{{who}} may play it",
@@ -1493,8 +1484,6 @@
       "noLet": "Just exile it",
       "letCast": "I may cast it",
       "letPlay": "I may play it (lands too)",
-      "exileFaceTitle": "Face up or face down?",
-      "exileLetTitle": "May you play it?",
       "onAdventure": "On an adventure",
       "prepared": "While {{name}} is prepared",
       "foretold": "Foretold",
@@ -1728,10 +1717,8 @@
     "attach": {
       "yours": "yours",
       "theirs": "{{name}}'s",
-      "theirOwn": "their own",
       "attached": "Attached: {{name}} · {{whose}}",
-      "on": "On {{name}} · {{whose}}",
-      "onPlayer": "{{name}} enchants this player ({{whose}})"
+      "on": "On {{name}} · {{whose}}"
     },
     "pending": {
       "title": "Coming up",
@@ -1750,7 +1737,6 @@
       "castFree": "May be cast from exile without paying its mana cost",
       "whenLeaves": "when {{name}} leaves the battlefield",
       "whenDies": "when it dies",
-      "whenOther": "when it happens ({{what}})",
       "atNext": "at the next {{step}}",
       "atYourNext": "at your next {{step}}",
       "exileIfLeaves": "Exiled if it would leave",
@@ -1886,7 +1872,8 @@
       "groupA11y": "{{names}}: {{left}} of {{total}} untapped",
       "usedA11y": "{{n}} used",
       "lessA11y": "Use one less {{name}}",
-      "makeA11y": "Make {{colour}}"
+      "makeA11y": "Make {{colour}}",
+      "ways": "How to cast it"
     },
     "duty": {
       "goaded": "Goaded",
@@ -1905,6 +1892,7 @@
       "attackYou": "Must attack you"
     },
     "split": {
+      "locked": "Cards stay where they are during combat",
       "handle": "Line between the boards",
       "handleHint": "Drag it to give a board more room. Double tap: back to automatic",
       "glance": "{{name}}: {{up}} of {{creatures}} creatures untapped, {{landsUp}} of {{lands}} lands untapped",
@@ -2195,8 +2183,6 @@
       "leaves": "{{name}} leaves the table",
       "leave": "{{n}} cards leave the table",
       "combat": "Combat",
-      "hits": "hits {{who}}",
-      "hitsYou": "hits you",
       "away": "While you were away:",
       "out": "{{name}} is out",
       "youOut": "you are out",
@@ -2465,6 +2451,22 @@
       "hintSeveral": "Tap whom to attack, then the creatures that go there",
       "hintBlock": "Tap your creature, then the attacker it blocks",
       "hintBlockOne": "Tap the creatures that block",
+      "count": "{{coming}} coming · {{through}} gets through",
+      "countNone": "{{coming}} coming · nothing gets through",
+      "countLife": "you'd be at {{life}}",
+      "needsTwo": "{{name}} needs 2 blockers",
+      "lifted": "→ ?",
+      "allHere": "+ All here",
+      "atYou": "At you",
+      "atName": "At {{name}}",
+      "laneThrough": "gets through",
+      "laneBlocked": "blocked",
+      "laneA11y": "Combat lane",
+      "placeA11y": "{{name}}: {{n}} attacking, {{total}} damage. Tap to send the lifted creatures here",
+      "hintLift": "Tap creatures to lift them, then tap whom they attack",
+      "hintLifted": "{{n}} lifted: tap whom they attack",
+      "homeA11y": "{{name}}: tap to bring it home",
+      "tapWhom": "Tap whom they attack",
       "hintAttacker": "Now tap the attacker",
       "refused": "Not allowed: {{why}}",
       "more": "and {{n}} more",
