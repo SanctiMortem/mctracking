@@ -688,10 +688,17 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   // The creatures a line may be drawn from: those the open attack or block question is about, with the lane on screen.
   const aimable = useMemo(() => (laneKind && pick.active && pick.ask ? new Set(pick.ask.among) : null), [laneKind, pick.active, pick.ask]);
   const laneForward = useMemo(() => (laneKind === 'attack' ? new Set(pick.lifted) : null), [laneKind, pick.lifted]);
-  const lane = useMemo(() => (laneKind && (lanePlaces || laneFights?.length) ? {
+  const laneNow = useMemo(() => (laneKind && (lanePlaces || laneFights?.length) ? {
     height: laneH,
     node: <CombatLane state={state} height={laneH} places={lanePlaces} groups={laneFights} to={pick.to} lifted={pick.lifted.length} ptFor={ptFor} onPlace={onLanePlace} onAll={onLaneAll} onCard={onLaneCard} onRead={focusCard} spots={laneSpots} dividing={dividing} onPart={onLanePart} />,
   } : null), [laneKind, laneH, lanePlaces, laneFights, state, pick.to, pick.lifted.length, ptFor, onLanePlace, onLaneAll, onLaneCard, focusCard, dividing, onLanePart]);
+  // Held after the damage (useLaneBeat): the lane exactly as it was last drawn while that combat was on, the very
+  // same drawing, so holding it draws no card again. (When blocks and damage came in one update there was none yet:
+  // then it is drawn now, from what the engine keeps of the combat.)
+  const lastLane = useRef<{ key: string; lane: NonNullable<typeof laneNow> } | null>(null);
+  const liveCombat = rules ? combatOf(state) : null;
+  if (!beat.fight && laneKind === 'fight' && laneNow && liveCombat) lastLane.current = { key: `${state.turn}|${liveCombat.attackingSeat}`, lane: laneNow };
+  const lane = beat.fight && lastLane.current?.key === `${state.turn}|${beat.fight.combat.attackingSeat}` && lastLane.current.lane.height === laneH ? lastLane.current.lane : laneNow;
   const sick = useMemo(() => (rules ? creatureTurnMarks(state, rules.catalog.behaviourOf) : undefined), [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
   // Keywords as small icons on each permanent (engine on), temporary ones included; tapping lists them.
   const kwFor = useCallback((iid: string) => keywordIcons(state, iid, ptEngine), [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps

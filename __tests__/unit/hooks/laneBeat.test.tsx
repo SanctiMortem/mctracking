@@ -79,8 +79,9 @@ describe('the hold', () => {
     for (const s of states.slice(1, -1)) act(() => h.rerender({ s }));
     expect(h.result.current.fight).toBeNull();
     act(() => h.rerender({ s: states[states.length - 1] }));
+    // Held in the very drawing in which the combat ends.
     expect(h.result.current.fight?.combat.attackers.length).toBe(1);
-    expect(h.result.current.phase).toBe('rest');
+    expect(h.result.current.phases).toEqual(['rest']);
     act(() => { jest.advanceTimersByTime(BEAT_MS.rest - 1); });
     expect(h.result.current.fight).not.toBeNull();
     act(() => { jest.advanceTimersByTime(2); });
@@ -90,16 +91,14 @@ describe('the hold', () => {
     expect(h.result.current.fight).toBeNull();
   });
 
-  it('blocks and damage came in one update: the blocks are held first', () => {
+  it('blocks and damage came in one update: the blocks are held first, then the first-strike step, then the rest', () => {
     const { t, states } = fought(true);
     const h = mount(t, states[0]);
     act(() => h.rerender({ s: states[states.length - 1] }));
-    expect(h.result.current.phase).toBe('blocks');
-    act(() => { jest.advanceTimersByTime(BEAT_MS.blocks + 1); });
-    expect(h.result.current.phase).toBe('first');
-    act(() => { jest.advanceTimersByTime(BEAT_MS.first + 1); });
-    expect(h.result.current.phase).toBe('rest');
-    act(() => { jest.advanceTimersByTime(BEAT_MS.rest + 1); });
+    expect(h.result.current.phases).toEqual(['blocks', 'first', 'rest']);
+    act(() => { jest.advanceTimersByTime(BEAT_MS.blocks + BEAT_MS.first + BEAT_MS.rest - 1); });
+    expect(h.result.current.fight).not.toBeNull();
+    act(() => { jest.advanceTimersByTime(2); });
     expect(h.result.current.fight).toBeNull();
   });
 

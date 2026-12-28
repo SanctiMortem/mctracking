@@ -137,7 +137,9 @@ it('a combat of yours: the start and the end draw your own cards once; a blocker
   drawn(() => {});
   await act(async () => { await new Promise((r) => setTimeout(r, 1900)); });
   expect(seen().commits).toBeGreaterThan(0);
-  expect(seen().of('TableBoard')).toBe(0);
+  // (One drawing of the table in that time, and it is not the numbers': the lane, held for a moment after the damage,
+  // closes and the two boards take their room back (useLaneBeat). Holding it draws nothing.)
+  expect(seen().of('TableBoard')).toBeLessThanOrEqual(1);
   // eslint-disable-next-line no-console
   console.log('REDRAWS', JSON.stringify(log));
 });
