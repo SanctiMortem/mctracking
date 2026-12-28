@@ -1036,7 +1036,6 @@
     "tokenArt": {
       "changeArt": "Cambiar arte…",
       "changeArtHint": "otra ficha impresa",
-      "title": "Elige el arte",
       "subtitle": "Todas las fichas de {{name}} en la mesa lo muestran",
       "searching": "Buscando…",
       "error": "Scryfall no responde. Inténtalo más tarde.",
@@ -1270,10 +1269,6 @@
       "noMaxHand": "Sin tamaño máximo de mano"
     },
     "hold": {
-      "button": "Esperar",
-      "buttonOn": "Esperando",
-      "label": "Guardar mi próxima prioridad: parar por mí la próxima vez, aunque el juego pasaría",
-      "labelOn": "Guardando tu próxima prioridad. Toca para bajar la mano",
       "you": "Tendrás una parada en tu próxima prioridad",
       "others": "Mano levantada: {{names}}",
       "youAll": "Reteniendo cada prioridad",
@@ -1331,7 +1326,6 @@
       "showBoard": ". Ver su mesa",
       "again": "Toca otra vez para ver sus detalles",
       "lookBoard": "Ver su mesa",
-      "backToMine": "Volver a tu mesa",
       "cmdr": "Daño de comandante hecho a {{name}}",
       "life": "Vida {{life}}, veneno {{poison}}. Cambiar",
       "mulligan": "Mulligan",
@@ -1347,7 +1341,6 @@
       "commander": "Comandante de {{name}}, {{card}}: leer la carta"
     },
     "hand": {
-      "play": "Jugar",
       "discard": "Descartar",
       "more": "Más para esta carta",
       "close": "Cerrar tu mano",
@@ -1445,8 +1438,6 @@
       "one_cast": "Puedes lanzar {{name}}",
       "one_play": "Puedes jugar {{name}}",
       "many": "Puedes jugar {{n}} cartas de otras zonas",
-      "sheetTitle": "Cartas que puedes jugar",
-      "sheetSub": "un efecto te lo permite · toca una para lanzarla o jugarla",
       "you": "Tú",
       "whoCasts": "{{who}} puede lanzarla",
       "whoPlays": "{{who}} puede jugarla",
@@ -1493,8 +1484,6 @@
       "noLet": "Solo exiliarla",
       "letCast": "Puedo lanzarla",
       "letPlay": "Puedo jugarla (también tierras)",
-      "exileFaceTitle": "¿Boca arriba o boca abajo?",
-      "exileLetTitle": "¿Puedes jugarla?",
       "onAdventure": "En una aventura",
       "prepared": "Mientras {{name}} esté preparada",
       "foretold": "Presagiada",
@@ -1728,10 +1717,8 @@
     "attach": {
       "yours": "tuyo",
       "theirs": "de {{name}}",
-      "theirOwn": "suyo",
       "attached": "Anexado: {{name}} · {{whose}}",
-      "on": "Sobre {{name}} · {{whose}}",
-      "onPlayer": "{{name}} encanta a este jugador ({{whose}})"
+      "on": "Sobre {{name}} · {{whose}}"
     },
     "pending": {
       "title": "Lo que viene",
@@ -1750,7 +1737,6 @@
       "castFree": "Se puede lanzar desde el exilio sin pagar su costo de maná",
       "whenLeaves": "cuando {{name}} deje el campo de batalla",
       "whenDies": "cuando muera",
-      "whenOther": "cuando ocurra ({{what}})",
       "atNext": "en el próximo {{step}}",
       "atYourNext": "en tu próximo {{step}}",
       "exileIfLeaves": "Se exilia si fuera a irse",
@@ -1886,7 +1872,8 @@
       "groupA11y": "{{names}}: {{left}} de {{total}} enderezadas",
       "usedA11y": "{{n}} en uso",
       "lessA11y": "Usar una menos de {{name}}",
-      "makeA11y": "Generar {{colour}}"
+      "makeA11y": "Generar {{colour}}",
+      "ways": "Cómo lanzarlo"
     },
     "duty": {
       "goaded": "Provocada",
@@ -2196,8 +2183,6 @@
       "leaves": "{{name}} deja la mesa",
       "leave": "{{n}} cartas dejan la mesa",
       "combat": "Combate",
-      "hits": "golpea a {{who}}",
-      "hitsYou": "te golpea",
       "away": "Mientras no estabas:",
       "out": "{{name}} quedó fuera",
       "youOut": "quedaste fuera",

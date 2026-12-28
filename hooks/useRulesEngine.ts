@@ -99,6 +99,8 @@ export interface RulesControls {
   resolvePay?: (q: Question, x: number) => PayAsk | null;
   /** Pay with these sources (tapped first, then the pool pays), or `self` (paid by hand), and go. */
   pay: (ask: PayAsk, how: PayHow) => void;
+  /** The mana sheet: cast this way instead (the sheet stays, now for that way). */
+  castVia: (row: CardAction) => void;
   /** A spell with {X}: set X on the pay sheet. */
   setPayX: (x: number) => void;
   /** 601.2b: pay an optional additional cost (kicker, squad, …) this many times on the sheet. */
@@ -220,6 +222,8 @@ export interface PayAsk {
   x?: number;
   /** The smallest X allowed ("X can't be 0": 1). */
   xMin?: number;
+  /** The card can be cast more than one way: the label of the way this sheet is for (its row in `cardActions`); the sheet offers the others. */
+  way?: string;
   /** Cast with an alternative cost (118.9): which one. */
   alt?: AltCost;
   /** A split card: the half cast, or both fused (709.3, 702.102). */
@@ -684,10 +688,14 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     setPayAsk((ask) => (!ask?.emerge ? ask : repriced({ ...ask, emerge: { ...ask.emerge, ...(iid ? { pick: iid } : { pick: undefined }) } }, ask.x, ask.extras)));
   }, [repriced]);
 
+  /** Set by a Cast row of a card that can be cast more than one way: the cast that follows opens the mana sheet even when nothing is due, and the sheet offers the ways. */
+  const chosenWay = useRef<string | null>(null);
   const castOrActivate = useCallback((a: { kind: 'cast' | 'activate'; iid: string; index?: number; face?: number; alt?: AltCost; half?: 0 | 1 | 'fuse'; faceDown?: 'morph' | 'megamorph' | 'disguise'; backFace?: boolean }) => {
     const g = gameRef.current;
     const s = snapshotOf(g.state);
     const card = g.state.cards[a.iid];
+    const way = a.kind === 'cast' ? chosenWay.current : null;
+    chosenWay.current = null;
     if (!catalog || !s || !card) return;
     // 702.37c / 702.168a: face down for {3}, nothing else about the card counts.
     if (a.kind === 'cast' && a.faceDown) {
@@ -697,9 +705,9 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       const left = afterTied(fd?.parts ?? parseCost('{3}'), undefined, sources);
       const parts = left.parts;
       const go = () => act({ kind: 'cast', seat: SEAT, iid: a.iid, info: { faceDown: a.faceDown } });
-      if (!costTotal(parts) || payFromPool(poolOf(s, SEAT), parts)) { go(); return; }
+      if (!way && (!costTotal(parts) || payFromPool(poolOf(s, SEAT), parts))) { go(); return; }
       const suggested = suggestSources(poolOf(s, SEAT), parts, sources);
-      setPayAsk({ kind: 'cast', iid: a.iid, faceDown: a.faceDown, cost: '{3}', parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines: ['{3} (face down)', ...(fd && fd.lines.length > 1 ? fd.lines.slice(1) : []), ...left.lines], ...(left.tied.length ? { tied: left.tied } : {}) });
+      setPayAsk({ kind: 'cast', iid: a.iid, ...(way ? { way } : {}), faceDown: a.faceDown, cost: '{3}', parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines: ['{3} (face down)', ...(fd && fd.lines.length > 1 ? fd.lines.slice(1) : []), ...left.lines], ...(left.tied.length ? { tied: left.tied } : {}) });
       return;
     }
     // 712.11b: a modal double-faced card cast as its back face: that face's own name and mana cost.
@@ -718,10 +726,10 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       const sources = manaSources(undefined, payFor);
       const left = afterTied(sc?.parts ?? parseCost(backCost), payFor, sources);
       const lines = [...(sc?.lines ?? [backCost]), ...left.lines];
-      if (xBack === undefined && !taxes?.some((t) => t.mana) && (!costTotal(left.parts) || payFromPool(poolOf(s, SEAT), left.parts))) { go(); return; }
+      if (!way && xBack === undefined && !taxes?.some((t) => t.mana) && (!costTotal(left.parts) || payFromPool(poolOf(s, SEAT), left.parts))) { go(); return; }
       const forIt = sourcesFor({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, left.parts, poolOf(s, SEAT), { payFor });
       const suggested = suggestSources(poolOf(s, SEAT), left.parts, forIt);
-      setPayAsk({ kind: 'cast', iid: a.iid, backFace: { name: back.name }, ...(taxes ? { ifTargets: taxes } : {}), ...(xBack !== undefined ? { x: xBack } : {}), cost: backCost, parts: left.parts, sources: forIt, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(left.parts), lines, ...(left.tied.length ? { tied: left.tied } : {}) });
+      setPayAsk({ kind: 'cast', iid: a.iid, ...(way ? { way } : {}), backFace: { name: back.name }, ...(taxes ? { ifTargets: taxes } : {}), ...(xBack !== undefined ? { x: xBack } : {}), cost: backCost, parts: left.parts, sources: forIt, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(left.parts), lines, ...(left.tied.length ? { tied: left.tied } : {}) });
       return;
     }
     const go = (pay?: { sources?: { iid: string; index: number }[]; self?: boolean }) => (a.kind === 'cast'
@@ -796,14 +804,18 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     parts = left.parts;
     lines = [...lines, ...left.lines];
     // Nothing to pay, or the floating mana covers it: one tap, no sheet.
-    if (!hasX && !extras && !modes && !emerge && !choice && !ifTargets?.some((t) => t.mana) && (!cost || !costTotal(parts) || payFromPool(poolOf(s, SEAT), parts))) { go(); return; }
+    // (…unless the card can be cast more than one way: then the sheet opens, to choose.)
+    if (!way && !hasX && !extras && !modes && !emerge && !choice && !ifTargets?.some((t) => t.mana) && (!cost || !costTotal(parts) || payFromPool(poolOf(s, SEAT), parts))) { go(); return; }
     const suggested = suggestSources(poolOf(s, SEAT), parts, sources);
     const { backFace: _back, ...what } = a; // (the back face took its own path above)
     void _back;
-    setPayAsk({ ...what, cost: cost ?? '', parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines, ...(hasX ? { x: xMin, xMin } : {}), ...(left.tied.length ? { tied: left.tied } : {}), ...(extras ? { extras } : {}), ...(modes ? { modes } : {}), ...(emerge ? { emerge } : {}), ...(choice ? { choice } : {}), ...(ifTargets ? { ifTargets } : {}) });
+    setPayAsk({ ...what, ...(way ? { way } : {}), cost: cost ?? '', parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines, ...(hasX ? { x: xMin, xMin } : {}), ...(left.tied.length ? { tied: left.tied } : {}), ...(extras ? { extras } : {}), ...(modes ? { modes } : {}), ...(emerge ? { emerge } : {}), ...(choice ? { choice } : {}), ...(ifTargets ? { ifTargets } : {}) });
   }, [catalog, act, manaSources, afterTied]);
 
   castOrActivateRef.current = castOrActivate;
+
+  /** A way to cast picked on the mana sheet: the sheet stays, now for that way. */
+  const castVia = useCallback((row: CardAction) => { chosenWay.current = row.label; try { row.onPress(); } finally { chosenWay.current = null; } }, []);
   const pay = useCallback((ask: PayAsk, how: PayHow) => {
     setPayAsk(null);
     const sources = (how.sources ?? []).flatMap((iid) => { const s = ask.sources.find((x) => x.iid === iid); return s ? [{ iid, index: s.index, ...(how.colors?.[iid] ? { color: how.colors[iid] } : {}) }] : []; });
@@ -1081,6 +1093,16 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     // The escape hatch: any of its abilities (or free text) onto the stack, for what the engine missed.
     // From any public zone (a graveyard trigger, a card in exile, the command zone); never from a hand or a library.
     if (zone !== 'hand' && zone !== 'library') out.push({ label: 'Put a trigger on the stack', hint: 'for anything the engine missed', onPress: () => setAbilityPicker(iid) });
+    // Two or more ways to cast it that can be done now: its Cast button opens the mana sheet, which offers them all (the choice is
+    // made there, not behind More). A way picked by name (a menu row, the sheet itself) is that way. One way only: as before, one
+    // tap casts when nothing is left to pay.
+    const ways = out.filter((x) => /^Cast( |$)/.test(x.label));
+    if (ways.filter((x) => !x.disabled).length >= 2) {
+      const first = ways.find((x) => !x.disabled)!;
+      const press = first.onPress;
+      // (Read by the cast it starts, in the same call; cleared after, so nothing is left behind.)
+      first.onPress = () => { chosenWay.current = first.label; try { press(); } finally { chosenWay.current = null; } };
+    }
     return out;
   }, [catalog, act, dispatch, castOrActivate, floatSources, turnFaceUp, unlockDoor]);
 
@@ -1101,8 +1123,8 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
   const several = (state?.players.length ?? 0) > 1;
   const wrapped = useMemo<BoardGame>(() => ({ ...game, dispatch, ...(canStart ? { engineOn: () => { act({ kind: 'start', ...(several ? { flow: 'auto' as const } : {}) }); } } : {}) }), [game, dispatch, canStart, several, act]);
   const rules = useMemo<RulesControls | null>(
-    () => (catalog && snap ? { snap, local, catalog, error, clearError: () => setError(null), act, cardActions, peek, showPeek: setPeek, payAsk, resolvePay, closePay: () => setPayAsk(null), pay, setPayX, setPayExtra, togglePayMode, setPayChoice, togglePayTarget, setPayEmerge, castOrActivate, turnFaceUp, recent: snap.recent && dismissed !== snap ? snap.recent : [], dismissRecent: () => setDismissed(snap), tapPicker, pickTap: setTapPicker, tapAbilities, countAsk, askCount: setCountAsk, doCount, abilityPicker, pickAbility: setAbilityPicker, abilitiesOf, promptHidden, showPrompt: (v: boolean) => setPromptHidden(!v), promptNonce, promptBlocked, reopenPrompt: () => { setPeek(null); setPayAsk(null); setManaSheet(null); setTapPicker(null); setAbilityPicker(null); setCountAsk(null); setPromptHidden(false); setPromptNonce((n) => n + 1); }, stuck: snap.stuck ? stuckWords(snap.stuck.what, snap.stuck.action === 'cancel') : null, resume: () => { act({ kind: 'resume', seat: SEAT }); }, manaSheet, openManaSheet: setManaSheet, floatSources, floatMana } : null),
-    [catalog, snap, local, error, dismissed, act, cardActions, peek, payAsk, pay, setPayX, setPayExtra, togglePayMode, setPayChoice, togglePayTarget, setPayEmerge, castOrActivate, tapPicker, tapAbilities, countAsk, doCount, abilityPicker, abilitiesOf, promptHidden, promptNonce, promptBlocked, manaSheet, floatSources, floatMana, turnFaceUp],
+    () => (catalog && snap ? { snap, local, catalog, error, clearError: () => setError(null), act, cardActions, castVia, peek, showPeek: setPeek, payAsk, resolvePay, closePay: () => setPayAsk(null), pay, setPayX, setPayExtra, togglePayMode, setPayChoice, togglePayTarget, setPayEmerge, castOrActivate, turnFaceUp, recent: snap.recent && dismissed !== snap ? snap.recent : [], dismissRecent: () => setDismissed(snap), tapPicker, pickTap: setTapPicker, tapAbilities, countAsk, askCount: setCountAsk, doCount, abilityPicker, pickAbility: setAbilityPicker, abilitiesOf, promptHidden, showPrompt: (v: boolean) => setPromptHidden(!v), promptNonce, promptBlocked, reopenPrompt: () => { setPeek(null); setPayAsk(null); setManaSheet(null); setTapPicker(null); setAbilityPicker(null); setCountAsk(null); setPromptHidden(false); setPromptNonce((n) => n + 1); }, stuck: snap.stuck ? stuckWords(snap.stuck.what, snap.stuck.action === 'cancel') : null, resume: () => { act({ kind: 'resume', seat: SEAT }); }, manaSheet, openManaSheet: setManaSheet, floatSources, floatMana } : null),
+    [catalog, snap, local, error, dismissed, act, cardActions, castVia, peek, payAsk, pay, setPayX, setPayExtra, togglePayMode, setPayChoice, togglePayTarget, setPayEmerge, castOrActivate, tapPicker, tapAbilities, countAsk, doCount, abilityPicker, abilitiesOf, promptHidden, promptNonce, promptBlocked, manaSheet, floatSources, floatMana, turnFaceUp],
   );
   return { game: catalog ? wrapped : game, rules };
 }

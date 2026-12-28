@@ -43,6 +43,7 @@ import { passAction, type PassTurn } from './usePassTurn';
 import { poolStays, tiedLabel, tiedOf } from './tiedMana';
 import { counterWords, twn } from './stateWords';
 import { hintWords } from './actionWords';
+import { castWays, wayLabel } from './focusActions';
 import { spanish, tw, twHas } from './words';
 import { Z } from './layers';
 import { StackDetails } from './StackDetails';
@@ -960,6 +961,12 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
   const [choosing, setChoosing] = useState<string | null>(null);
   const [confirmShort, setConfirmShort] = useState(false);
   useEffect(() => { setPicked(ask?.suggested ?? []); setColors({}); setChoosing(null); setConfirmShort(false); }, [ask]);
+  // The ways to cast it, only for a cast opened to choose its way. Worked out when the sheet opens for a card and when the
+  // game changes, not at every render (a tap on a mana source redraws the sheet). The rows are the card's own, so a way that
+  // can't be done now says why.
+  const wayOf = ask?.kind === 'cast' && ask.way ? ask.iid : null;
+  const { cardActions } = rules;
+  const ways = useMemo(() => (wayOf ? castWays(cardActions(wayOf)) : []), [wayOf, cardActions, state]);
   if (!ask) return null;
   const floatingPool = poolOf(rules.snap, SEAT);
   const floating = poolTotal(floatingPool) > 0;
@@ -974,12 +981,26 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
   const kind = ask.kind === 'cast' ? 'Cast' : ask.kind === 'turn_up' ? 'TurnUp' : ask.kind === 'unlock' ? 'Unlock' : 'Activate';
   const autoPay = ask.suggested;
   const go = () => rules.pay(ask, { sources: picked, colors });
+  // (The plain way is told apart by the card's own cost, as the others are by theirs.)
+  const printed = ways.length ? state.defs[state.cards[ask.iid]?.defId]?.manaCost ?? '' : '';
   const m = ask.modes;
   const modesTitle = !m ? '' : [m.min === m.max ? tw('pay.modes', { n: m.min }) : tw('pay.modesMany', { min: m.min, max: m.max }), m.entwine ? tw('pay.modesEntwine', { cost: m.entwine }) : ''].filter(Boolean).join(' ');
   // Paying waits for the choices that make the total: enough modes, and what emerge sacrifices.
   const waiting = m && m.picked.length < m.min ? tw('pay.chooseModes') : ask.choice && ask.choice.pick === undefined ? tw('pay.chooseCost') : ask.emerge && !ask.emerge.pick ? tw('pay.chooseSacrifice') : null;
   return (
     <Panel visible title={tw(ask.faceDown ? 'pay.titleFaceDown' : `pay.title${kind}`, { name })} subtitle={tw(floating ? 'pay.floatingFirst' : 'pay.sub')} onClose={rules.closePay}>
+      {/* A card with two or more ways to cast it: they are chosen here, on the sheet Cast opens. */}
+      {ways.length >= 2 ? (
+        <View accessibilityRole="radiogroup" accessibilityLabel={tw('pay.ways')} testID="pay-ways">
+          <Text style={styles.hint}>{tw('pay.ways')}</Text>
+          {ways.map((w) => {
+            const on = w.label === ask.way;
+            return (
+              <Row key={w.label} label={`${on ? '● ' : '○ '}${wayLabel(w)}${w.label === 'Cast' && printed ? ` ${printed}` : ''}`} hint={hintWords(w.disabled ?? w.hint)} disabled={!!w.disabled && !on} onPress={on ? () => {} : () => rules.castVia(w)} />
+            );
+          })}
+        </View>
+      ) : null}
       {ask.x !== undefined ? (
         <View style={styles.payLine} accessibilityLabel={tw('paySheet.xIs', { n: ask.x })}>
           <Text style={styles.payCount}>X</Text>
@@ -2128,7 +2149,6 @@ const createStyles = (t: AppTheme) => ({
   rollResult: { color: t.colors.accent.primary, fontSize: 18, fontWeight: '700' as const, textAlign: 'center' as const },
   stepper: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
   stepperValue: { color: t.colors.text.primary, fontSize: 28, fontWeight: '800' as const, minWidth: 48, textAlign: 'center' as const },
-  costMath: { color: t.colors.text.primary, fontSize: 15, fontWeight: '700' as const },
   barPool: { marginTop: 2, alignSelf: 'flex-start' as const, flexDirection: 'row' as const, flexWrap: 'wrap' as const, alignItems: 'center' as const, gap: 6 },
   tied: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 4, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 10, borderWidth: 1, borderColor: t.colors.accent.primary, backgroundColor: t.colors.background.elevated, maxWidth: 260 },
   tiedText: { color: t.colors.text.secondary, fontSize: 11, flexShrink: 1 },
