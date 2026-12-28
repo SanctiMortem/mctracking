@@ -1,7 +1,7 @@
 /* The playing prototype's script (docs/design/combat/play.html). One Stage per device: a state, a layout worked out
    from it, and every move a transform or an opacity. The cards and the buttons are filled in by play.mjs. */
 (function () {
-const DEF = __DEF__, BARS = __BARS__;
+const DEF = __DEF__, BARS = __BARS__, SK = __SK__;
 const SEAT = { ana: { name: 'Ana', lands: 6 }, beto: { name: 'Beto', lands: 7 }, caro: { name: 'Caro', lands: 6 } };
 const MINE = ['shaman', 'knight', 'hellkite', 'atarka', 'tyrant', 'viper', 'goblin'];
 const THEIR = { ana: ['shinobi', 'goldspanA', 'celebrant', 'strix', 'a7', 'spirit'], beto: ['b1', 'b2', 'b4'], caro: ['c1', 'c2', 'c3'] };
@@ -112,7 +112,7 @@ class Stage {
           if (S.div && S.div.att === id) {
             S.div.parts.forEach((p, q) => {
               if (p === 'past') lab('num-past', cx[id] + bwAll / 2 + 24, farY + bh * 0.1, '<small>past them</small><b>' + S.div.am[q] + '</b><small>to ' + SEAT[s].name + '</small>', 'past ac', () => this.more(q));
-              else lab('num-' + p, pos[p].x + w / 2, farY + bh + 4, S.div.am[q] + (S.div.am[q] >= S.div.need[q] ? '†' : ''), 'num ac', () => this.more(q));
+              else lab('num-' + p, pos[p].x + w / 2, farY + bh + 4, S.div.am[q] + (S.div.am[q] >= S.div.need[q] ? SK : ''), 'num ac', () => this.more(q));
             });
           }
           if (S.pile === id && !S.sent) lab('step', cx[id], nearY + ah - 2, '<u data-s="-">−</u><b>' + n + ' of ' + d.n + '</b><u data-s="+">+</u><u data-s="a">All</u>', 'step ac', (e) => this.stepPile(id, e));
@@ -407,7 +407,7 @@ const SCENES = {
     if (!(await s.fdrag('tyrant', at('shinobi')))) return; s.fg.style.opacity = 0;
   } },
   blocked: { init(s) { s.reset(); s.setSent(); }, async run(s) { if (!(await s.wait(1100))) return; s.setBlocked(); s.render(); } },
-  divide: { init(s) { s.reset(); s.setBlocked(); const S = s.S; S.step = 2; S.div = { att: 'tyrant', parts: ['shinobi', 'a7', 'past'], am: [4, 2, 0], preset: [4, 2, 0], need: [4, 2, null] }; S.label = 'Your turn 7 · Damage'; S.strip = ['Tyrant: 6 to divide', 'Tap who takes one more · † it dies']; S.bar = 'divide'; }, async run(s) {
+  divide: { init(s) { s.reset(); s.setBlocked(); const S = s.S; S.step = 2; S.div = { att: 'tyrant', parts: ['shinobi', 'a7', 'past'], am: [4, 2, 0], preset: [4, 2, 0], need: [4, 2, null] }; S.label = 'Your turn 7 · Damage'; S.strip = ['Tyrant: 6 to divide', 'Tap who takes one more · ' + SK + ' it dies']; S.bar = 'divide'; }, async run(s) {
     if (!(await s.wait(900))) return;
     if (!(await s.ftap(s.center('a7'), () => s.more(1)))) return; if (!(await s.wait(500))) return;
     if (!(await s.ftap(s.center('shinobi'), () => s.more(0)))) return; s.fg.style.opacity = 0;

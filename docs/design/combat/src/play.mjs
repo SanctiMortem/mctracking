@@ -27,6 +27,10 @@ const dev = (id, scene, o = {}, size = 'p375', h = 0) => {
   if (h) html = html.replace(/height:\d+px/, `height:${h}px`);
   return `<div class="dev" id="${id}" data-scene="${scene}" data-o='${JSON.stringify(o)}'><div class="devw" data-max="${o.max ?? 1}">${html}</div></div>`;
 };
+/** The mark for "it dies": a small skull (the owner, 2026-12-28: no dagger). Filled is what the app can ship today (Ionicons "skull"); outline is the other weight. */
+const SKD = 'M8 1.5c-3.3 0-5.5 2.3-5.5 5.2 0 1.8.8 3.1 2 3.9v2.4c0 .6.4 1 1 1h5c.6 0 1-.4 1-1v-2.4c1.2-.8 2-2.1 2-3.9 0-2.9-2.2-5.2-5.5-5.2z', SKE = 'M5.8 6a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8zm4.4 0a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8zM7.3 11.8h1.4L8 10.3z';
+const skull = (w, outline = false) => `<svg class="sk" viewBox="0 0 16 16" width="${w}" height="${w}">${outline ? `<path d="${SKD}" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="${SKE}" fill="currentColor"/>` : `<path fill="currentColor" fill-rule="evenodd" d="${SKD}${SKE}"/>`}</svg>`;
+const markStrip = (label, alt, o) => `<div><figcaption><b><i class="${alt ? 'alt' : ''}">${label}</i>${o ? 'Outline' : 'Filled'}</b></figcaption><span class="chip">4${skull(13, o)}</span><span class="chip" style="font-size:17px;line-height:22px">4${skull(16, o)}</span><span class="hint">Tap who takes one more · ${skull(12, o)} it dies</span><span class="crd" style="color:#e8ecf4">${cd({ k: 'shinobi', pt: '5/4' }, 44)}${skull(24, o)}</span></div>`;
 const B = (s) => bar(`<${s.slice(1)}`);
 const BARS = {
   mine: B('<span class="bt pt">End turn</span><span class="bt go au" data-act="combat"><span>Next step<small>to combat</small></span></span>'),
@@ -69,7 +73,7 @@ const SC = [
     'The lane’s fights once. Your half not at all.',
     '<span class="brk">One drawing of the table when blocks arrive</span> (the far half gives the lane its second row). Today the lane is one height for the whole combat; this costs one layout more per combat.'],
   ['divide', '6 Divide damage', 'The numbers stand on the blockers, the same way round',
-    'A number under each blocker, already filled in so that it is legal. Tap who takes one more; it comes from what goes past first, then from whoever has most to spare. † marks what dies. Everything the damage step asks is on the lane at once, with one button.',
+    'A number under each blocker, already filled in so that it is legal. Tap who takes one more; it comes from what goes past first, then from whoever has most to spare. A small skull marks what dies. Everything the damage step asks is on the lane at once, with one button.',
     'A tap answers at once', 'Nothing travels.', 'No card. The numbers only (measured on the live lane: 0 cards per tap).', 'Holds.'],
   ['damage', '7 The damage', 'Three ways the damage can land, your pick',
     'Choose one under the phone. 1 The blow: a spark both ways in every fight, then the totals. 2 Totals only: what dies dims with a small mark, one spark per player. 3 The clash: the cards strike each other, the lane closes at once, and the strip says who fell. First strike is a beat of its own in 1 and 2.',
@@ -122,7 +126,8 @@ const BUILD = [
   ['Count line', 'The strip above the buttons: “17 coming · 8 gets through · you would be at 26”.'],
   ['Blockers beyond', 'When you attack and blocks arrive: the lane grows to two rows (68 points more, 0.28 s) and each blocker stands beyond the attacker it blocks. Rule for every seat: yours nearest you, theirs beyond yours. A watcher sees the attacker’s side nearest.'],
   ['Through number', 'In the empty far place of an unblocked attacker: what it deals, with a small arrow.'],
-  ['Divide numbers', 'A number under each blocker, † when it has lethal; a dashed “past them” tile for trample. Tap for one more. “Start over” and “Deal damage” in the bar. All of a damage step at once.'],
+  ['Divide numbers', 'A number under each blocker, with the skull when it has lethal; a dashed “past them” tile for trample. Tap for one more. “Start over” and “Deal damage” in the bar. All of a damage step at once.'],
+  ['The mark for “it dies”', 'A small skull, never a dagger: beside a blocker’s number when it has lethal (same height and colour as the number), in the hint (“skull, it dies”), and on a creature that fell while the lane holds. Read aloud as “it dies”.'],
   ['The damage moment', 'The one you pick in scene 7, in this layout.'],
   ['The closing', 'The reverse of the opening, 0.28 s; survivors go home tapped, the dead are gone, the strip keeps the sentence.'],
   ['Small phone (375 × 667)', 'Everything at 0.84 of its size; the hand keeps its row. With two rows in the lane the pictures in the places shrink to about 15 points, too small to read: “Whole table” is how you read them then. Drawn below.'],
@@ -186,6 +191,10 @@ ${fig('In the prototype', 0, 'Yes: tap lifts, a tap on a player sends', 'The dra
 <figure><figcaption><b><i class="alt">The other way</i>Drag only</b><span>A tap on your creature only opens the card to read, in combat as everywhere else. “+ All” stays. Simpler, but there is then no way to attack without dragging.</span></figcaption></figure>
 </div>
 
+<h3>E. The mark for “it dies”</h3>
+<p>No dagger. A small skull, in the colour of the number it stands beside: next to a blocker’s number when it has lethal, in the hint, and on a creature that fell. Each is shown at the two sizes it is used at. The prototype uses the filled one.</p>
+<div class="marks">${markStrip('In the prototype', 0, false)}${markStrip('The other way', 1, true)}</div>
+
 <h2>Where the live lane is not what you picked</h2>
 <p>You picked A, “the line opens”, with attackers chosen as in C, “face to face”. This is where what went live differs, and why.</p>
 <div class="tw"><table><tr><th></th><th>The board showed</th><th>What was built</th><th>Why it drifted</th></tr>${DRIFT.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>
@@ -201,6 +210,6 @@ ${fig('In the prototype', 0, 'Yes: tap lifts, a tap on a player sends', 'The dra
 <li>Not drawn: a planeswalker as a target, four or more opponents, a pile sent at two players, Spanish, what a watcher sees.</li>
 <li>Nothing was tried on a real phone.</li>
 </ul>
-</main><script>${read('play-run.js').replace('__DEF__', JSON.stringify(DEF)).replace('__BARS__', JSON.stringify(BARS))}</script></body></html>`;
+</main><script>${read('play-run.js').replace('__DEF__', JSON.stringify(DEF)).replace('__BARS__', JSON.stringify(BARS)).replace('__SK__', JSON.stringify(skull(13)))}</script></body></html>`;
 fs.writeFileSync(new URL('../play.html', import.meta.url), page);
 console.log('wrote play.html', (page.length / 1024).toFixed(0), 'KB');
