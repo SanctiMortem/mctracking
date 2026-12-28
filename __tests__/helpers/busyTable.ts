@@ -1,7 +1,7 @@
 /**
  * A busy table for measuring what the board draws and what an event costs: real cards from the council's records by
  * name (only type line, cost and size are given; no card text), piles of identical tokens, counters, attachments. Three
- * seats: 51 permanents and up; four: 68.
+ * seats: 66 permanents; four: 88.
  */
 import type { TableEvent } from '@/game/types';
 import { defOf, JudgeTable, type SeatSpec, type Spec } from '../unit/rules/judgeSimTable';
