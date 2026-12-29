@@ -69,7 +69,7 @@ describe.each([['against the computer', true], ['at a table', false]])('%s', (_n
     expect(phone().line).toMatch(/^Nothing of yours can block now\. Respond, or pass without blocking\. · /);
     expect(phone().lane).toBe('Nothing of yours can block now · next: blockers');
     await i18n.changeLanguage('es');
-    expect(phone().line).toMatch(/^Nada tuyo puede bloquear ahora\. Responde, o pasa sin bloquear\. · /);
+    expect(phone().line).toMatch(/^Nada tuyo puede bloquear\. Responde o pasa\. · /);
     await i18n.changeLanguage('en');
     g.act(1, { kind: 'hold', seat: 1, on: true, mode: 'all' });
     market();
@@ -106,7 +106,7 @@ describe.each([['against the computer', true], ['at a table', false]])('the ques
     const r = g.refusal(1, { kind: 'activate', seat: 1, iid: g.field(1, MARKET), index });
     expect(hintWords(r!)).toBe('Choose your blocks first, or declare none. You can respond after.');
     await i18n.changeLanguage('es');
-    expect(hintWords(r!)).toBe('Primero elige tus bloqueos, o no declares ninguno. Después puedes responder.');
+    expect(hintWords(r!)).toBe('Primero elige bloqueos, o no bloquees. Luego puedes responder.');
     expect((g.question as { among: string[] }).among).toContain(bear);
   });
 
