@@ -9,10 +9,12 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
 jest.mock('@expo/vector-icons', () => ({ Feather: () => null, Ionicons: () => null }));
 const mockTaps: Record<string, (iid: string) => void> = {};
 const mockDrags: Record<string, boolean> = {};
+/** While attackers are chosen: the ones a drag sends to the attack. */
+const mockAims: Record<string, boolean> = {};
 const mockDrag: { onDrop?: (d: unknown) => void; carry?: { not: (i: string) => boolean } | null } = {};
 jest.mock('@/components/table/DragLayer', () => ({
   DragProvider: ({ children, onDrop, carry }: { children: unknown; onDrop: (d: unknown) => void; carry?: null }) => { mockDrag.onDrop = onDrop; mockDrag.carry = carry; return children; },
-  DraggableCard: ({ children, iid, onTap, draggable }: { children: unknown; iid: string; onTap: (iid: string) => void; draggable?: boolean }) => { mockTaps[iid] = onTap; mockDrags[iid] = draggable !== false; return children; },
+  DraggableCard: ({ children, iid, onTap, draggable, aim }: { children: unknown; iid: string; onTap: (iid: string) => void; draggable?: boolean; aim?: boolean }) => { mockAims[iid] = !!aim; mockTaps[iid] = onTap; mockDrags[iid] = draggable !== false; return children; },
   useDrag: () => ({ registerZone: () => {}, measureZone: () => {} }),
   useZoneRef: () => ({ ref: () => {}, onLayout: () => {} }),
 }));
@@ -104,7 +106,7 @@ describe.each([['at a table', atTable], ['against the computer', solo]])('%s', (
     on(g, () => asked(g));
     expect(question(g).among).toContain(boss);
     await g.settle();
-    expect(mockDrag.carry?.not(boss)).toBe(false);
+    expect([mockAims[boss], mockDrag.carry?.not(boss)]).toEqual([true, false]);
     if (how === 'tap') { act(() => mockTaps[boss](boss)); fireEvent.press(screen.getByTestId('lane-place-p1')); }
     else act(() => mockDrag.onDrop!({ iid: boss, zone: 'battlefield', x: 200, y: 170, rect: { x: 0, y: 50, width: 390, height: 640 }, aim: true, carried: { x: 200, y: 170, width: 57, height: 80 } }));
     expect(screen.getByTestId('pick-buttons')).toHaveTextContent(/Attack with 1/);
