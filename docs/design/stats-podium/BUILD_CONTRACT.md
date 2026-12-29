@@ -123,7 +123,9 @@ The page's line is 169 components drawn when the list is switched; it stands at 
   level of difference). I check it on the frames, point 8.
 - **The metal is memoised by place and theme, so switching the list redraws none of it.** The pictures' parts are a
   one-time cost when the page opens. **The 169 line is not raised.**
-- Measured numbers: to follow from the builder (on switching the list, and on opening the page). Not measured yet.
+- **Measured by the builder** (its numbers, not rerun by me): switching the list 152 (develop 165), no metal among
+  them. Opening the page 565 (develop 402): +163, once. 56 of those are the test's stand-ins for the phone's own
+  picture parts; the builder reads the real addition as about 107, of which 48 are gradient stops.
 
 **The bloom is the one thing still drawn as a `boxShadow`** (first frame only). Where a phone does not draw it, that
 frame is the "no glow" drawing. Accepted.
