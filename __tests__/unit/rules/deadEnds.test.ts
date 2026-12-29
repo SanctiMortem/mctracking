@@ -19,6 +19,7 @@ const CARDS: Record<string, CardSpec> = {
   Zap: ['Instant', 'Zap deals 3 damage to any target.', undefined, 0, '{0}'], Split: ['Sorcery', 'Split deals 4 damage divided as you choose among one, two, or three targets.', undefined, 0, '{0}'],
   Bolster: ['Sorcery', 'Destroy target creature. You may draw a card.', undefined, 0, '{0}'],
 };
+const MORE: Record<string, CardSpec> = { Rite: ['Sorcery', 'Sacrifice a creature. Scry 2. Draw a card, then discard a card.', undefined, 0, '{0}'] };
 const BEHAVIOURS = { Split: { name: 'Split', faces: [{ name: 'Split', abilities: [{ kind: 'spell', effects: [{ kind: 'damage', to: { quantifier: 'any_number_target', types: ['creature'] }, amount: 4, divided: true }] }] }] } } as unknown as Record<string, CardBehaviour>;
 const pass = (g: LiveTable) => g.act({ kind: 'pass', seat: g.snap.stack.priority! });
 const cast = (name: string) => (g: LiveTable) => {
@@ -72,6 +73,41 @@ it.each(KINDS)('%s is being asked, and a creature is put into the graveyard by h
   if (was === 'combat' || was === 'step') expect(again).toBe(true);
   expect(t.players[seat].life).toBeGreaterThan(life - 7);
   expect(t.players[seat].zones.graveyard).toContain(bear);
+});
+
+it('a creature put onto the battlefield by hand makes an earlier choice a real one: it is asked, never given the answer to another question', () => {
+  const g = new LiveTable({ ...CARDS, ...MORE }, [['Bear', 'Rite', ...Array(12).fill('Elk')], ['Bear']], BEHAVIOURS).put(0, 'Bear').act({ kind: 'start' });
+  cast('Rite')(g);
+  // (One creature to sacrifice: nothing to choose, 609.3. The first question is the scry.)
+  expect(g.question?.text).toMatch(/scry|top/i);
+  g.act({ kind: 'answer', seat: 0, answer: { top: [], away: (g.question as { cards: string[] }).cards } });
+  expect(g.question?.text).toMatch(/discard/i);
+  const elk = g.hand('Elk'), bear = g.field('Bear')[0];
+  g.act({ kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: [elk], to: 'battlefield' }] });
+  const seen: string[] = [];
+  for (let i = 0; i < 8 && g.snap.pending; i++) {
+    const q = g.question!;
+    seen.push(q.text);
+    g.act({ kind: 'answer', seat: 0, answer: q.kind === 'choose_objects' ? [q.among.includes(bear) ? bear : q.among[0]] : { top: [], away: (q as { cards: string[] }).cards } });
+  }
+  expect(seen.some((x) => /sacrifice/i.test(x))).toBe(true);
+  expect(g.t.players[0].zones.graveyard).toContain(bear);
+  expect(g.t.players[0].zones.battlefield).toContain(elk);
+  expect(g.snap.stack.items).toHaveLength(0);
+});
+
+it('moving on to the second main phase from the attack still asks the attacked player for their blocks', () => {
+  const g = new LiveTable(CARDS, [['Wurm', 'Zap', 'Elk'], ['Bear', 'Elk', 'Elk']], BEHAVIOURS).put(0, 'Wurm').put(1, 'Bear').act({ kind: 'start' });
+  attack(g); g.act({ kind: 'answer', seat: 0, answer: [g.field('Wurm')[0]] });
+  // (With something to cast they are stopped here.)
+  expect(g.t.step).toBe('declare_attackers');
+  g.act({ kind: 'advance', seat: 0, until: 'main2' });
+  expect(g.snap.pending?.seat).toBe(1);
+  expect(g.question?.text).toMatch(/block with/);
+  g.act({ kind: 'answer', seat: 1, answer: [] });
+  // (They still have the instant: the next stop is theirs.)
+  expect(g.t.step).toBe('declare_blockers');
+  expect(g.snap.pending).toBeUndefined();
 });
 
 it('the check itself sees a dead end', () => {
