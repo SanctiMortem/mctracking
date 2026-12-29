@@ -13,6 +13,7 @@ import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { CardPicture } from './CardPicture';
 import { counterIcons, isManaGlyph, MANA_FONT, type KeywordIcon, type TypeChip } from './cardIcons';
 import { HitFloat, useCombatLook, useHit } from './combatLook';
+import { MANA_GLYPHS } from './manaGlyphs';
 import { ManaText } from './ManaText';
 import { cardPt, ptSaid, ptText, ptTone } from './pt';
 import { tableStyles } from './Sheet';
@@ -29,6 +30,9 @@ export function otherSide(def: CardDef | undefined, faceIndex: number): number |
   if (at(other) && at(faceIndex)) return at(other) !== at(faceIndex) ? other : null;
   return def.imageNormal || def.imageSmall ? null : other;
 }
+
+/** "{2}{G/W}" in the letters of the mana font, a space between symbols. */
+const costGlyphs = (cost: string) => [...cost.matchAll(/\{([^}]+)\}/g)].map((m) => m[1].split('/').map((k) => MANA_GLYPHS[k.toLowerCase()] ?? k).join('')).join(' ');
 
 export function faceOf(def: CardDef | undefined, faceIndex: number) {
   const face = def?.faces?.[faceIndex];
@@ -137,7 +141,8 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, full
       <Text style={[styles.textName, { fontSize: Math.max(7, width * 0.12) }]} numberOfLines={3}>
         {face.name}
       </Text>
-      {face.manaCost ? <ManaText style={[styles.textType, { fontSize: Math.max(7, width * 0.1) }]} numberOfLines={2}>{face.manaCost}</ManaText> : null}
+      {/* (One line of the mana font, no discs: a whole hand may be without its pictures.) */}
+      {face.manaCost ? <Text style={[styles.textType, { fontFamily: MANA_FONT, fontSize: Math.max(8, width * 0.12) }]} numberOfLines={2} accessibilityLabel={face.manaCost}>{costGlyphs(face.manaCost)}</Text> : null}
       {width > 90 && face.typeLine ? (
         <Text style={[styles.textType, { fontSize: width * 0.07 }]} numberOfLines={2}>
           {face.typeLine}
