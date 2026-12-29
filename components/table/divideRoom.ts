@@ -1,7 +1,7 @@
 /**
  * Whether the lane has room to divide damage in: identical blockers, one card with a count until then, stand one by one,
- * each with its number (laneModel.ts `apart`). Too many for the width, or too close for a finger: the question's own list
- * asks instead (DivideBody), where each has a row. Pure: the lane's own model and layout, worked out once per question.
+ * each with its number (laneModel.ts `apart`). Too many for the width, too close for a finger, or into a part of the lane
+ * that holds cards (another opponent's fights): the question's own list asks instead (DivideBody), where each has a row. Pure: the lane's own model and layout, worked out once per question.
  */
 import type { TableState } from '@/game';
 import type { RulesSnapshot } from '@/rules/engine/live';
@@ -21,12 +21,21 @@ export function roomToDivide(state: TableState, snap: RulesSnapshot, ask: Divide
   if (!piled) return true;
   const m = stageModel(state, snap, { ...look, apart }), at = stageLayout({ ...m.input, width, height, line: height / 2 });
   const xs: number[] = [];
-  for (const f of m.fights.values()) if (apart.has(f.attacker.key)) for (const b of f.blockers) {
-    const s = at.spots.get(b.key);
-    if (!s || s.x < 0 || s.x + s.w > width) return false;
-    xs.push(s.x + s.w / 2);
+  // What each fight's blockers take of the lane's far row, the tile for what goes past them included.
+  const rows = m.input.parts.flatMap((p, part) => p.groups.flatMap((g) => g.fights.map((f) => {
+    const on = f.blockers.flatMap((b) => { const s = at.spots.get(b); return s ? [s] : []; }), c = at.columns.get(f.key);
+    const ends = [...on.flatMap((s) => [s.x, s.x + s.w]), ...(c && f.past ? [c.past - PAST_W / 2, c.past + PAST_W / 2] : [])];
+    if (apart.has(f.key)) xs.push(...on.map((s) => s.x + s.w / 2));
+    return { part, mine: apart.has(f.key), left: Math.min(...ends), right: Math.max(...ends) };
+  })));
+  const over = (a: { left: number; right: number }, left: number, right: number) => a.left < right && a.right > left;
+  for (const r of rows) {
+    if (!r.mine || r.right < r.left) continue;
+    if (r.left < 0 || r.right > width) return false;
+    // Out of its own part only where the lane is empty: never into a part somebody is fought in, nor over another fight of its own.
+    if (m.input.parts.some((p, i) => i !== r.part && p.groups.some((g) => g.fights.length) && over(r, at.geo.dx[i], at.geo.dx[i] + at.geo.dw[i]))) return false;
+    if (rows.some((o) => o !== r && o.part === r.part && o.right > o.left && over(r, o.left, o.right))) return false;
   }
   xs.sort((a, b) => a - b);
-  // (And the tile for what goes past them, on the screen too.)
-  return xs.every((x, i) => !i || x - xs[i - 1] >= LEAST) && [...m.fights.values()].every((f) => { const c = at.columns.get(f.attacker.key); return !c || !f.blockers.length || !look.tramples(f.attacker.key) || c.past + PAST_W / 2 <= width; });
+  return xs.every((x, i) => !i || x - xs[i - 1] >= LEAST);
 }
