@@ -149,7 +149,7 @@ function abilityWords(state: TableState, rules: RulesControls, item: StackItem, 
   return plainWords(words);
 }
 
-function stackEvent(state: TableState, rules: RulesControls, item: StackItem, called: boolean): TableEvent {
+function stackEvent(state: TableState, rules: RulesControls, item: StackItem, called: boolean, why?: string): TableEvent {
   const { snap } = rules;
   const mine = item.controller === SEAT;
   const who = nameOf(state, item.controller);
@@ -167,13 +167,13 @@ function stackEvent(state: TableState, rules: RulesControls, item: StackItem, ca
   const base = { kind: 'stack' as const, hold: true, ...(mine && !choosing && (acting === null || acting === SEAT) && !snap.pending && snap.stack.items.length === 1 ? { soon: true } : {}), tone: called ? 'act' as const : 'calm' as const, title: itemName(state, item), iid: item.source.iid && state.cards[item.source.iid] ? item.source.iid : null };
   if (item.kind === 'spell') {
     const cast = mine ? tw('event.youCast') : tw('event.theyCast', { name: who });
-    return { ...base, detail: join(aim ? `${cast} ${aim}` : cast, choosing, called && !choosing && next, how, !called && !choosing && next) };
+    return { ...base, detail: join(aim ? `${cast} ${aim}` : cast, choosing, called && !choosing && next, called && why, how, !called && !choosing && next) };
   }
   const cause = causeWords(state, rules, item);
   const life = lifeWords(state, item);
-  if (life) return { ...base, detail: join(cause ? tw('event.so', { cause, what: life }) : life, choosing, called && !choosing && next, how) };
+  if (life) return { ...base, detail: join(cause ? tw('event.so', { cause, what: life }) : life, choosing, called && !choosing && next, called && why, how) };
   const words = abilityWords(state, rules, item, info?.words ?? null);
-  return { ...base, detail: join([mine ? '' : who, aim].filter(Boolean).join(' '), called && !choosing && next, choosing ?? words, how, !called && !choosing && !words && next) };
+  return { ...base, detail: join([mine ? '' : who, aim].filter(Boolean).join(' '), called && !choosing && next, called && why, choosing ?? words, how, !called && !choosing && !words && next) };
 }
 
 /** The combat going on or just over, when it isn't one against you: grey. */
@@ -215,7 +215,7 @@ function attackEvent(state: TableState, rules: RulesControls): TableEvent | null
 }
 
 /** The line now. Null: nothing to say, no line. */
-export function tableEvent(state: TableState, rules: RulesControls | undefined, news: { play?: Play | null; gone?: Gone | null; recap?: Recap | null; /** "Pass this turn" is on: the phone answers by itself, nothing waits for you. */ passing?: boolean } = {}): TableEvent | null {
+export function tableEvent(state: TableState, rules: RulesControls | undefined, news: { play?: Play | null; gone?: Gone | null; recap?: Recap | null; /** "Pass this turn" is on: the phone answers by itself, nothing waits for you. */ passing?: boolean; /** Why it stopped for you. */ why?: string } = {}): TableEvent | null {
   if (state.phase !== 'playing') return null;
   const { play, gone, recap, passing } = news;
   const others = state.players.length > 1;
@@ -227,7 +227,7 @@ export function tableEvent(state: TableState, rules: RulesControls | undefined, 
       return { kind: 'ask', hold: true, tone: 'act', title, detail: tw('bar.tapAnswer'), iid: null };
     }
     const top = snap.stack.items[snap.stack.items.length - 1];
-    if (top) return stackEvent(state, rules, top, called);
+    if (top) return stackEvent(state, rules, top, called, news.why);
   }
   const goneEvent: TableEvent | null = gone && !(gone.mine && !gone.stopped) ? { kind: 'gone', hold: true, tone: 'calm', title: gone.text, detail: gone.outcome, iid: gone.iid && state.cards[gone.iid] ? gone.iid : null } : null;
   if (goneEvent && gone!.stopped) return goneEvent;
