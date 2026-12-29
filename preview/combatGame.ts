@@ -58,7 +58,7 @@ export class CombatGame {
   catalog: TableCatalog;
   heard = new Set<() => void>();
 
-  constructor(active: SeatId, quiet: false | 'cards' | 'empty' = false, big: boolean | 'wurm' | 'few' | 'ten' | 'eight' | 'crowd' | 'goblins' | 'grown' | 'late' | 'recon' | 'maze0' | 'maze1' | 'lone' | 'mana' | 'thirteen' | 'show' | 'numbers' | 'hl' | 'hlland' | 'menus' | 'unearth' | 'bolt' | 'mix' | 'three' | 'nil' | `pay${string}` = false) {
+  constructor(active: SeatId, quiet: false | 'cards' | 'empty' = false, big: boolean | 'wurm' | 'few' | 'ten' | 'eight' | 'crowd' | 'goblins' | 'grown' | 'late' | 'recon' | 'maze0' | 'maze1' | 'lone' | 'mana' | 'thirteen' | 'show' | 'numbers' | 'hl' | 'hlland' | 'menus' | 'unearth' | 'bolt' | 'mix' | 'three' | 'nil' | 'sr' | 'srlong' | `pay${string}` = false) {
     const SPECS = quiet ? SEATS.map((s, i) => ({ ...s, hand: quiet === 'empty' ? [] : QUIET[i] })) : [...SEATS];
     if (big === 'few') SPECS.forEach((x, i) => { const at = x.field.indexOf('Sol Ring'); SPECS[i] = { ...x, field: [...x.field.slice(0, 5), ...x.field.slice(at)] }; });
     if (big === 'ten' || big === 'eight') SPECS[3] = { ...SPECS[3], tokens: [], field: [...(big === 'ten' ? ['Centaur Courser', 'Giant Spider'] : []), ...SPECS[3].field] };
@@ -74,6 +74,12 @@ export class CombatGame {
       SPECS[1] = { ...SPECS[1], field: [...SPECS[1].field, 'Grizzly Bears', 'Forest', 'Island', 'Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swamp'], hand: ['Murder', 'Murder', 'Unsummon', 'Prey Upon', 'Shock', 'Lightning Strike', 'Grizzly Bears', 'Mountain'] };
       SPECS[0] = { ...SPECS[0], field: [...SPECS[0].field, 'Mountain'], hand: ['Craw Wurm', 'Forest', 'Shock'] };
       if (big === 'hlland') SPECS[1] = { ...SPECS[1], field: [...SPECS[1].field, 'Island'], hand: ['Boomerang', ...SPECS[1].hand] };
+    }
+    // (The show redesign: every spell of the contract's cases in Ana's hand, a Murder each for Beto and Caro, a Shock for him.)
+    if (big === 'sr' || big === 'srlong') {
+      SPECS[1] = { ...SPECS[1], field: [...SPECS[1].field, 'Grizzly Bears', 'Prodigal Pyromancer', 'Forest', 'Island', 'Island', 'Swamp', 'Swamp', 'Plains', 'Plains', 'Plains', 'Plains'], hand: ['Murder', 'Unsummon', 'Shock', 'Lightning Strike', 'Giant Growth', 'Pressure Point', 'Swords to Plowshares', 'Wrath of God', 'Perilous Voyage', 'Grizzly Bears'] };
+      for (const i of [2, 3]) SPECS[i] = { ...SPECS[i], field: [...SPECS[i].field, 'Swamp', 'Swamp', 'Swamp'], hand: ['Murder', ...SPECS[i].hand] };
+      SPECS[0] = { ...SPECS[0], field: [...(big === 'srlong' ? ['Skithiryx, the Blight Dragon'] : []), ...SPECS[0].field, 'Mountain'], hand: ['Shock', 'Craw Wurm', 'Forest'] };
     }
     if (big === 'menus') { SPECS.length = 3; SPECS[0] = { ...SPECS[0], field: ['Prodigal Pyromancer', 'Holy Strength', 'Grizzly Bears', 'Serra Angel', 'Centaur Courser', 'Sol Ring', 'Plains', 'Plains', 'Mountain', 'Mountain', 'Mountain', 'Forest', 'Forest'], tokens: [['Treasure', 4]], hand: ['Giant Growth', 'Lightning Bolt', 'Craw Wurm', 'Forest', 'Shock'] }; }
     if (big === 'unearth') { SPECS.length = 3; SPECS[0] = { ...SPECS[0], field: ['Dregscape Zombie', 'Grizzly Bears', 'Serra Angel', 'Centaur Courser', 'Sol Ring', 'Plains', 'Plains', 'Swamp', 'Forest', 'Forest'], tokens: [], hand: ['Giant Growth', 'Craw Wurm', 'Forest'] }; }
@@ -97,7 +103,7 @@ export class CombatGame {
     let k = 7;
     const rng = () => { k = (k * 16807) % 2147483647; return k / 2147483647; };
     const plug = rulesPlug(this.catalog, fixedRolls(20, 1, 1, 1));
-    const made = TableEngine.create(decks.map((deck, i) => ({ name: NAMES[i], deck })), rng, plug);
+    const made = TableEngine.create(decks.map((deck, i) => ({ name: big === 'srlong' && i === 1 ? 'Maximiliano' : NAMES[i], deck })), rng, plug);
     let t = made.state;
     SPECS.forEach((s, seat) => {
       const lib = [...t.players[seat].zones.library];
@@ -185,6 +191,18 @@ export class CombatGame {
     }
     return said;
   }
+  /** Any seat that has priority casts it (or uses that creature's ability), aimed by name; nobody passes. */
+  puts(seat: SeatId, name: string, lands: string[], at: ([SeatId, string] | SeatId)[], ability = false) {
+    const from = this.t.players[seat].zones[ability ? 'battlefield' : 'hand'], iid = from.find((i) => this.t.defs[this.t.cards[i].defId].name === name)!, used = new Set<string>(), said: string[] = [], to = [...at];
+    const pay = { sources: lands.map((l) => { const x = this.field(seat, l).find((i) => !this.t.cards[i].tapped && !used.has(i))!; used.add(x); return { iid: x, index: 0 }; }) };
+    this.act(seat, (ability ? { kind: 'activate', seat, iid, index: 0, pay } : { kind: 'cast', seat, iid, pay }) as RulesAction);
+    for (let i = 0; i < 6 && this.snap.pending?.seat === seat; i++) {
+      const q = this.question as unknown as { kind: string; text: string; options?: string[] }, a = to.shift()!;
+      said.push(`${q.kind} "${q.text}"`);
+      this.act(seat, { kind: 'answer', seat, answer: q.kind === 'choose_option' ? q.options!.findIndex((o) => o.startsWith(typeof a === 'number' ? NAMES[a] : a[1])) : [typeof a === 'number' ? `p${a}` : this.field(a[0], a[1])[0]] } as RulesAction);
+    }
+    return said;
+  }
   /** He or anybody casts it at one creature, a land of each name paying, and it resolves. */
   casts(seat: SeatId, name: string, lands: string[], at: [SeatId, string]) {
     const iid = this.t.players[seat].zones.hand.find((i) => this.t.defs[this.t.cards[i].defId].name === name)!, used = new Set<string>();
@@ -264,7 +282,7 @@ const five = (dread: string, nth = 0, empty = false) => {
   g.anaBlocks([['Goblin', 'Centaur Courser', 0], ['Wind Drake', 'Serra Angel', 0], ['Boggart Brute', 'Giant Spider', 0], [dread, 'Hill Giant', nth], ['Craw Wurm', 'Grizzly Bears', 0]].map(([b, x, k]) => [g.field(1, b as string)[k as number], g.field(0, x as string)[0]] as [string, string]));
   return g.until(() => g.t.step === 'declare_blockers' && !g.snap.pending && g.snap.stack.priority === 0);
 };
-const hkOf = (as: 'hl' | 'hlland') => {
+const hkOf = (as: 'hl' | 'hlland' | 'sr') => {
   const g = new CombatGame(0, false, as);
   g.act(0, { kind: 'advance', seat: 0, until: 'declare_blockers', attackers: ['Centaur Courser', 'Grizzly Bears', 'Serra Angel'].map((n) => ({ iid: g.field(0, n)[0], defender: 1 })) } as RulesAction);
   g.until(() => g.t.turn === 5 && g.asked(1) && g.question?.kind === 'choose_objects'); g.anaBlocksBy([['Hill Giant', 'Centaur Courser'], ['Grizzly Bears', 'Grizzly Bears']]);
@@ -290,6 +308,15 @@ export const MOMENTS: Record<string, () => CombatGame> = {
     return g;
   },
   /** The live show. hl: Ana's main phase, her hand full. hm: his own. hk: his Courser, Bears and Angel at Ana, her Giant and Bears block the first two; his to pass, damage next. */
+  /** The show redesign. sr: Ana's main phase. srl: the same, long names. sr0: his own. srk: his Courser, Bears and Angel at Ana, two blocked. srb: Ana attacks him, he has blocked; hers to pass. */
+  sr: () => new CombatGame(1, false, 'sr'), sr2: () => new CombatGame(2, false, 'sr'), sr3: () => new CombatGame(3, false, 'sr'), srl: () => new CombatGame(1, false, 'srlong'), sr0: () => new CombatGame(0, false, 'sr'), srk: () => hkOf('sr'),
+  srb: () => {
+    const g = new CombatGame(1, false, 'sr').anaAttacks(); g.until(() => g.asked(0));
+    const want: Record<string, string> = { 'Serra Angel': 'Wind Drake', 'Grizzly Bears': 'Boggart Brute', 'Centaur Courser': 'Boggart Brute', 'Giant Spider': 'Colossal Dreadmaw' };
+    g.act(0, { kind: 'answer', seat: 0, answer: Object.keys(want).map((n) => g.field(0, n)[0]) } as RulesAction);
+    for (let i = 0; i < 12 && g.asked(0); i++) { const q = g.question as { options?: string[]; text: string }, n = Object.keys(want).find((x) => q.text.includes(`: ${x} blocks`))!; g.act(0, { kind: 'answer', seat: 0, answer: (q.options ?? []).findIndex((o) => o.startsWith(want[n])) } as RulesAction); }
+    return g.until(() => g.t.step === 'declare_blockers' && !g.snap.pending && g.snap.stack.priority === 1);
+  },
   hl: () => new CombatGame(1, false, 'hl'), hm: () => new CombatGame(0, false, 'hl'),
   hk: () => hkOf('hl'), hc: () => hkOf('hlland'),
   /** The lane in two sides: his Courser and Bears at Ana (the Giant blocks the Courser), his Angel and Brute at Beto. */
