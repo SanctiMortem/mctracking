@@ -20,12 +20,13 @@ const mockLaid: { last: { spots: Map<string, { x: number; w: number }> } | null 
 jest.mock('@/components/table/stageLayout', () => { const real = jest.requireActual('@/components/table/stageLayout'); return { ...real, stageLayout: (o: unknown) => (mockLaid.last = real.stageLayout(o)) }; });
 jest.mock('@/components/table/FocusPanel', () => ({ FocusPanel: () => null }));
 
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import { oneMore, readDivide, type DivideRow } from '@/components/table/damageAsk';
 import { roomToDivide } from '@/components/table/divideRoom';
 import { TableBoard, type BoardGame } from '@/components/table/GoldfishTable';
+import { laneGroups } from '@/components/table/laneModel';
 import { DivideBody } from '@/components/table/RulesPanel';
 import type { TableEvent, TableState } from '@/game/types';
 import { swapSeats } from '@/game/view';
@@ -120,6 +121,12 @@ it('a tap on any of them gives that one more, by its number or its card; the eng
   // Dealt: they go on standing one by one, no pile again before the blow.
   p.again();
   for (const id of p.soldiers) expect(screen.getByTestId(`stage-card-${id}`)).toBeTruthy();
+  // And each falls, or not, by its own damage (toughness 2).
+  const fell = p.soldiers.filter((_, k) => last[k] >= 2);
+  expect(fell.length).toBeGreaterThan(0);
+  expect(fell.length).toBeLessThan(3);
+  await waitFor(() => { expect(screen.getByTestId(`lane-fell-${fell[0]}`)).toBeTruthy(); }, { timeout: 5000 });
+  for (const id of p.soldiers) expect(!!screen.queryByTestId(`lane-fell-${id}`)).toBe(fell.includes(id));
 });
 
 it('any division the rules allow can be reached by taps', () => {
@@ -212,6 +219,25 @@ it("a spell's damage divided among creatures alike: a row for each, and each tak
   settle(() => !g.snap.stack.items.length);
   expect(g.field('Bear', 1)).toEqual(three.slice(0, 2));
   expect(three.slice(0, 2).map((id) => g.snap.overlay.damage[id])).toEqual([1, 1]);
+});
+
+it('before the division a hurt one stands out of the pile: its numbers are not said of the others', () => {
+  const t = new JudgeTable(CARDS, [{ battlefield: ['Ogre'] }, {}]), them = tokens(t, 1, 3), s = t.snap;
+  const combat = { attackingSeat: 0, attackers: [{ iid: t.field(0, 'Ogre'), defender: 1, blocked: true, blockedBy: them }], blockers: {} } as never;
+  const blockers = (damage: Record<string, number>) => laneGroups({ ...t.t, rules: { ...s, overlay: { ...s.overlay, damage } } as never }, combat, 0, { damage: () => 0 })[0].fights[0].blockers.map((b) => b.iids);
+  expect(blockers({})).toEqual([them]);
+  expect(blockers({ [them[0]]: 1 })).toEqual([[them[0]], them.slice(1)]);
+});
+
+it('out of its own part of the lane only where the lane is empty: with a fight at another player, eight go to the list, two stand', () => {
+  const room = (n: number, bear: boolean) => {
+    const t = new JudgeTable(CARDS, [{ battlefield: ['Ogre', 'Bear'] }, {}, {}, {}]), them = tokens(t, 1, n), ogre = t.field(0, 'Ogre');
+    t.act(0, { kind: 'advance', seat: 0, attackers: [{ iid: ogre, defender: 1 }, ...(bear ? [{ iid: t.field(0, 'Bear'), defender: 2 }] : [])] } as RulesAction);
+    pass(t, () => t.question?.kind === 'divide', () => (t.question?.kind === 'choose_objects' ? (t.question.seat === 1 ? them : []) : t.question?.kind === 'choose_option' ? 0 : []));
+    const v = t.view(0) as TableState, s = snapshotOf(v)!;
+    return roomToDivide(v, s, readDivide(v, s, t.catalog.behaviourOf)!, 375, 540);
+  };
+  expect([room(8, false), room(8, true), room(2, true)]).toEqual([true, false, true]);
 });
 
 it('on a narrow phone a pile of eight has room in the lane, one of fourteen has not', () => {
