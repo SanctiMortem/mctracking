@@ -121,7 +121,7 @@ it('the damage after first strike, when the table stopped in between: who fell i
 });
 
 it('the approved times: the pause, the beat, the hold', () => {
-  const beat = { firstStrike: false, strokes: [], dead: new Set<string>(), lives: [], hurt: {} };
+  const beat = { firstStrike: false, strokes: [], dead: new Set<string>(), lives: [] };
   expect(blowTimes({ late: false, beats: [beat] }).map((x) => x.at)).toEqual([T.blowIn, T.blowIn + T.blow, T.blowIn + T.blow + T.hold]);
   expect(blowTimes({ late: false, beats: [{ ...beat, firstStrike: true }, beat] }).map((x) => x.at)).toEqual([350, 800, 1550, 2045, 3395]);
   expect(blowTimes({ late: true, beats: [beat] })[0].at).toBe(T.grow.edge + T.blowIn);

@@ -19,14 +19,12 @@ export const StageMotions = createContext<Motions>({ ends: new Set(), still: fal
 const EASE = Easing.bezier(...COMBAT_EASE);
 const BASE = { position: 'absolute' as const, left: 0, top: 0, transformOrigin: 'left top' as const };
 
-export function Go({ to, from, edge, gone = false, style, children, pointerEvents, testID }: {
+export function Go({ to, from, edge, style, children, pointerEvents, testID }: {
   to: Pose;
   /** Where it comes from, the first time it is drawn; null: it is simply there. */
   from?: Partial<Pose> | null;
   /** A part of the lane itself (the hairline, the light, a divider), not something that stands in it. */
   edge?: boolean;
-  /** Not to be seen for now: it fades where it stands and goes nowhere, and once out of sight it comes back at its place of then. */
-  gone?: boolean;
   style?: StyleProp<ViewStyle>;
   children?: ReactNode;
   pointerEvents?: 'none' | 'box-none' | 'auto';
@@ -36,22 +34,8 @@ export function Go({ to, from, edge, gone = false, style, children, pointerEvent
   const { x, y, scale = 1, scaleY = 1, opacity = 1 } = to;
   const start = useRef<Required<Pose>>({ x, y, scale, scaleY, opacity, ...(motions.still ? (from ? { opacity: 0 } : null) : from) }).current;
   const vx = useSharedValue(start.x), vy = useSharedValue(start.y), vs = useSharedValue(start.scale), vsy = useSharedValue(start.scaleY), vo = useSharedValue(start.opacity);
-  const at = useRef(start), hid = useRef(gone);
+  const at = useRef(start);
   useEffect(() => {
-    if (gone) {
-      if (hid.current) return;
-      if (at.current.opacity) { at.current = { ...at.current, opacity: 0 }; vo.value = withTiming(0, { duration: motions.still ? COMBAT_TIMES.still : motions.now.fade, easing: Easing.linear }); }
-      const end = () => { clear(); hid.current = true; vo.value = 0; };
-      const done = setTimeout(end, motions.still ? COMBAT_TIMES.still : motions.now.fade);
-      const clear = () => { clearTimeout(done); motions.ends.delete(end); };
-      motions.ends.add(end);
-      return clear;
-    }
-    if (hid.current) {
-      hid.current = false;
-      at.current = { x, y, scale, scaleY, opacity: 0 };
-      vx.value = x; vy.value = y; vs.value = scale; vsy.value = scaleY; vo.value = 0;
-    }
     const was = at.current;
     at.current = { x, y, scale, scaleY, opacity };
     const travels = was.x !== x || was.y !== y || was.scale !== scale || was.scaleY !== scaleY;
@@ -75,7 +59,7 @@ export function Go({ to, from, edge, gone = false, style, children, pointerEvent
     const clear = () => { clearTimeout(done); motions.ends.delete(end); };
     motions.ends.add(end);
     return clear;
-  }, [x, y, scale, scaleY, opacity, gone]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [x, y, scale, scaleY, opacity]); // eslint-disable-line react-hooks/exhaustive-deps
   const moving = useAnimatedStyle(() => ({ opacity: vo.value, transform: [{ translateX: vx.value }, { translateY: vy.value }, { scale: vs.value }, { scaleY: vsy.value }] }));
   return <Animated.View style={[BASE, style, moving]} pointerEvents={pointerEvents} testID={testID}>{children}</Animated.View>;
 }
