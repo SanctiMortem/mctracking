@@ -51,7 +51,7 @@ export class CombatGame {
     const extra = { recon: [0, 'Reconnaissance'], maze0: [0, 'Maze of Ith'], maze1: [1, 'Maze of Ith'] }[String(big)] as [number, string] | undefined;
     if (extra) SPECS[extra[0]] = { ...SPECS[extra[0]], field: [extra[1], ...SPECS[extra[0]].field] };
     if (big === 'late') SPECS[0] = { ...SPECS[0], field: ['Wall of Wood', ...SPECS[0].field] };
-    if (big === 'mana') SPECS[0] = { ...SPECS[0], field: ['Selesnya Signet', "Seer's Lantern", ...SPECS[0].field] };
+    if (big === 'mana') SPECS[0] = { ...SPECS[0], field: ['Selesnya Signet', "Seer's Lantern", ...SPECS[0].field, 'Swamp'] };
     if (big === 'lone') SPECS[0] = { ...SPECS[0], tokens: [['Soldier', 1]] };
     if (big === 'goblins') SPECS[0] = { ...SPECS[0], tokens: [['Goblin', 12]] };
     if (big === 'wurm') SPECS[1] = { ...SPECS[1], field: [...SPECS[1].field, 'Sandwurm Convergence'] };

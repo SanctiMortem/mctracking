@@ -25,25 +25,35 @@ export async function mana({ size, open, ev, say, click, shot, sleep }) {
   const use = async (name, ability, to) => {
     const r = await ev(`__tp.rectOf(__tp.find(0,${JSON.stringify(name)})[0])`); say(`  ${name}:`, JSON.stringify(r));
     await click(r.x, r.y); await sleep(1200); say('  what can be pressed:', JSON.stringify(await ev(BUTTONS))); await shot(`${to}-card`);
-    if (!(await ev(`!!document.querySelector('[data-testid="spend-count"]')`))) { await onto(word(ability), `the ability ${ability}`); await sleep(1200); }
-    if (!(await ev(`!!document.querySelector('[data-testid="spend-count"]')`))) { say('  NO QUESTION YET; can be pressed:', JSON.stringify(await ev(BUTTONS))); await shot(`${to}-noquestion`); await game('no question'); }
+    const there = () => ev(`!!document.querySelector('[data-testid="spend-count"]')`);
+    for (const [k, re] of ability.entries()) {
+      if (await there()) break;
+      await onto(word(re), `${re}`); await sleep(1300);
+      if (!(await there())) { say('  can be pressed now:', JSON.stringify((await ev(BUTTONS)).slice(-30))); await shot(`${to}-way-${k + 1}`); await game('on the way'); }
+    }
+    if (!(await there())) throw new Error('The question was not reached');
   };
   const float = async (lands) => { for (const l of lands) { const no = await ev(`__tp.act(0,{kind:'activate',seat:0,iid:__tp.find(0,'${l}').find((i)=>!__tp.game.t.cards[i].tapped),index:0})`); if (no) say(`  float ${l} REFUSED: ${no}`); } await sleep(600); await game('mana floated by the script'); };
   const step = async (name, what) => { const x = await look(what); await shot(name); return x; };
 
   say(`== ${size} {1}: Selesnya Signet, {G}{W} floating`);
-  await open('mana'); await float(['Forest', 'Plains']); await use('Selesnya Signet', '/Add/', '1');
+  await open('mana'); await float(['Forest', 'Plains']); await use('Selesnya Signet', ['/^\\S*\\s*Mana$/', '/Selesnya Signet/'], '1');
   let x = await step('1-open', '(1) open'); const ids = x.pips.map((p) => p.id);
   await onto(word('/^(Confirm|Confirmar)$/'), 'Confirm, before any mana'); await look('after that click');
   await pip(ids[0]); await step('2-one-tap', `(2) ${ids[0]} tapped`);
   await pip(ids[1]); await step('3-other-pip', `(3) ${ids[1]} tapped`);
   await onto(word('/^(Confirm|Confirmar)$/'), 'Confirm'); await sleep(1200); await game('(4) confirmed'); await shot('4-confirmed');
 
-  say(`== ${size} {2}: Seer's Lantern, {G}{W}{W} floating`);
-  await open('mana'); await float(['Forest', 'Plains', 'Plains']); await use("Seer's Lantern", '/[Ss]cry/', '5');
-  x = await step('5a-open', '(5) open');
-  await onto(word('/^(Confirm|Confirmar)$/'), 'Confirm, before any mana');
-  const all = x.pips.map((p) => p.id);
-  for (const [k, i] of all.entries()) { await pip(i); await step(`5${'bcd'[k]}-tap-${k + 1}`, `(5) tap ${k + 1}, ${i}`); if (k === 0) { await onto(word('/^(Confirm|Confirmar)$/'), 'Confirm at one of two'); await look('after that click'); } }
-  await onto(word('/^(Confirm|Confirmar)$/'), 'Confirm'); await sleep(1200); await game('(5) confirmed'); await shot('5e-confirmed');
+  const two = async (k, lands, taps) => {
+    say(`== ${size} {2}: Seer's Lantern, ${lands.join(' ')} floating`);
+    await open('mana'); await float(lands); await use("Seer's Lantern", ['/[Ss]cry|\\{2\\}|^\\S*\\s*Use/', '/[Ss]cry/'], k);
+    await step(`${k}-open`, `(${k}) open`);
+    for (const [n, i] of taps.entries()) {
+      await pip(i); await step(`${k}-tap-${n + 1}`, `(${k}) tap ${n + 1}, ${i}`);
+      if (n === 0 && taps.length > 2) { await onto(word('/^(Confirm|Confirmar)$/'), 'Confirm at one of two'); await look('after that click'); }
+    }
+    await onto(word('/^(Confirm|Confirmar)$/'), 'Confirm'); await sleep(1200); await game(`(${k}) confirmed`); await shot(`${k}-confirmed`);
+  };
+  await two('5', ['Forest', 'Plains', 'Swamp'], ['W0', 'B0', 'G0']);
+  await two('6', ['Forest', 'Plains', 'Plains'], ['W1', 'G0']);
 }
