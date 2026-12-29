@@ -1399,6 +1399,9 @@
     },
     "pass": {
       "title": "When the game passes for you",
+      "onceHead": "Just once",
+      "alwaysHead": "Every time",
+      "asksHead": "Questions",
       "casts": "Pass everything, even aimed at me",
       "castsHint": "Stops only on your turn and when the game asks you something, like blocks",
       "respond": "Stop for their spells if I could respond (default against the computer)",
@@ -1425,7 +1428,7 @@
       },
       "castsWarn": "You give up your responses: spells, triggers and attacks aimed at you go by without a stop. Blocks and choices are still asked",
       "end": "Hold before the turn ends",
-      "endHint": "Stops for you in the end step of every player's turn, yours too, whatever is picked above",
+      "endHint": "Stops for you in the end step of every player's turn, yours too, whatever is picked below",
       "endPausedHint": "On, but you ended this turn, so it goes by. It stops for you again after it",
       "endOnce": "Once",
       "endOnceHint": "At the next end step, then it turns off",

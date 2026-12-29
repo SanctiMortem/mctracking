@@ -43,7 +43,7 @@ import { emptyTap, KeyboardScroll, useOutsideTap } from './KeyboardRoom';
 import { ManaText } from './ManaText';
 import { offeredOf, oneMoreOf } from './pilePick';
 import { draftAmounts, draftKeyOf, drafts, setDraftAmounts } from './questionDraft';
-import { bothClosed } from './Sheet';
+import { bothClosed, SectionLabel } from './Sheet';
 import { passAction, type PassTurn } from './usePassTurn';
 import { poolStays, tiedLabel, tiedOf } from './tiedMana';
 import { counterWords, twn } from './stateWords';
@@ -286,6 +286,9 @@ export function passMode(snap: RulesControls['snap'], seat: SeatId = SEAT): Pass
 /** The pass setting as an icon, for a narrow bar (its name stays in the accessibility label and the pop-up). */
 const PASS_ICON: Record<PassMode | 'next', React.ComponentProps<typeof Feather>['name']> = { respond: 'zap', casts: 'fast-forward', targeted: 'crosshair', next: 'pause', could: 'help-circle', all: 'pause-circle' };
 
+/** Wide enough that the ten options stand on a 390 × 844 phone without scrolling, in Spanish too (at 260 they were 720 to 780 tall). */
+const PASS_POP_W = 340;
+
 function PassSetting({ rules, compact, stacked, resting, ending }: { /** Their own End turn is running: it goes past "Hold before the turn ends" too. */ ending?: boolean; /** "Pass this turn" or End turn is running: Hold every priority (or when I could answer) is on, and counts again after this turn. */ resting?: boolean; rules: RulesControls; compact?: boolean; stacked?: boolean }) {
   const styles = useThemedStyles(createStyles);
   const { theme } = useTheme();
@@ -307,30 +310,29 @@ function PassSetting({ rules, compact, stacked, resting, ending }: { /** Their o
   };
   // "Stop when I could respond" reads the hand: only against the computer (rules.local), where nobody learns it from the wait.
   // (Hold when I could answer picks among the stops the table's auto-pass would skip: without it there is nothing to add.)
-  const options: (PassMode | 'next')[] = !flow ? ['casts', 'next', 'all'] : ['targeted', 'casts', 'next', 'could', 'all', ...(rules.local || level === 'respond' ? ['respond' as const] : [])];
+  const standing: PassMode[] = !flow ? ['all', 'casts'] : ['targeted', 'could', ...(rules.local || level === 'respond' ? ['respond' as const] : []), 'all', 'casts'];
   const chooseNext = () => { setOpen(false); rules.act({ kind: 'hold', seat: SEAT, mode: 'next', ...(next ? { on: false } : {}) }); };
   /** What is on, in words: the one stop first, the standing choice, the end of the turn. */
   const said = [next ? tw('pass.next') : '', tw(`pass.${mode}`), paused ? tw('pass.allPausedHint') : '', end ? tw(end === 'once' ? 'pass.endOnceA11y' : 'pass.endAlwaysA11y') : ''].filter(Boolean).join('. ');
   const face = next ? 'next' : mode;
   const insets = useSafeAreaInsets();
-  const { height: winH } = useWindowDimensions();
+  const { width: winW, height: winH } = useWindowDimensions();
   return (
     <View style={stacked && styles.fill}>
       {/* Its own layer (a Modal), anchored bottom right by the button: inside the bar it was clipped by the
           right column's turn area (overflow hidden, 2026-12-12) and drew nothing on the iPad. */}
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)} supportedOrientations={['portrait', 'landscape']}>
         <Pressable style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} onPress={() => setOpen(false)} accessibilityLabel={tw('common.close')} />
-        <View style={[styles.passPop, { right: insets.right + 8, bottom: insets.bottom + 72, maxHeight: winH - insets.top - insets.bottom - 72 - 8 }]} testID="pass-pop">
+        <View style={[styles.passPop, { width: Math.min(PASS_POP_W, winW - insets.left - insets.right - 16), right: insets.right + 8, bottom: insets.bottom + 72, maxHeight: winH - insets.top - insets.bottom - 72 - 8 }]} testID="pass-pop">
           <View style={styles.passPopHead}>
             <Text style={[styles.passPopTitle, styles.fill]}>{tw('pass.title')}</Text>
             <Pressable onPress={() => setOpen(false)} accessibilityRole="button" accessibilityLabel={tw('common.close')} testID="pass-pop-close" style={styles.passPopClose}><Text style={styles.close}>✕</Text></Pressable>
           </View>
           {/* Taller than a small phone in Spanish: the options scroll under the title. */}
           <ScrollView style={styles.scroller} contentContainerStyle={styles.passPopList}>
-          {options.map((m) => m === 'next'
-            ? <PassRow key={m} box on={next} label={tw('pass.next')} hint={tw('pass.nextHint')} onPress={chooseNext} />
-            : <PassRow key={m} on={m === mode} label={tw(`pass.${m}`)} hint={tw(paused && m === mode ? 'pass.allPausedHint' : m === 'casts' && m === mode ? 'pass.castsWarn' : `pass.${m}Hint`)} warn={m === 'casts' && m === mode} onPress={() => choose(m)} />)}
-          {/* Apart from the list above, whatever is picked there. It stays open: the check shows what was set. */}
+          <SectionLabel>{tw('pass.onceHead')}</SectionLabel>
+          <PassRow box on={next} label={tw('pass.next')} hint={tw('pass.nextHint')} onPress={chooseNext} />
+          {/* Apart from the standing choice below, whatever is picked there. It stays open: the check shows what was set. */}
           <View style={styles.passRow}>
             <View style={{ flex: 1 }}>
               <Text style={styles.passRowText}>{tw('pass.end')}</Text>
@@ -341,6 +343,14 @@ function PassSetting({ rules, compact, stacked, resting, ending }: { /** Their o
             <PassRow key={when} box on={end === when} label={tw(when === 'once' ? 'pass.endOnce' : 'pass.endAlways')} hint={tw(when === 'once' ? 'pass.endOnceHint' : 'pass.endAlwaysHint')} a11y={tw(when === 'once' ? 'pass.endOnceA11y' : 'pass.endAlwaysA11y')}
               onPress={() => rules.act({ kind: 'hold_end', seat: SEAT, when: end === when ? 'off' : when })} />
           ))}
+          {/* The standing choice, one of these. Only the chosen one says what it does: with a hint under each the list scrolled. */}
+          <SectionLabel>{tw('pass.alwaysHead')}</SectionLabel>
+          {standing.map((m) => {
+            const on = m === mode, full = tw(`pass.${m}Hint`);
+            const now = !on ? null : paused ? tw('pass.allPausedHint') : m === 'casts' ? tw('pass.castsWarn') : null;
+            return <PassRow key={m} on={on} label={tw(`pass.${m}`)} hint={on ? now ?? full : undefined} full={now ? `${now}. ${full}` : full} warn={on && m === 'casts'} onPress={() => choose(m)} />;
+          })}
+          <SectionLabel>{tw('pass.asksHead')}</SectionLabel>
           {/* What to do with a question nothing in the hand can answer (rules/engine/asks.ts). */}
           <View style={styles.passRow}>
             <View style={{ flex: 1 }}>
@@ -368,16 +378,16 @@ function PassSetting({ rules, compact, stacked, resting, ending }: { /** Their o
 }
 
 /** One line of the pass settings: a round mark for one of the list, a box for what goes on top of it. */
-function PassRow({ on, box, label, hint, warn, a11y, onPress }: { on: boolean; box?: boolean; label: string; hint: string; warn?: boolean; a11y?: string; onPress: () => void }) {
+function PassRow({ on, box, label, hint, full = hint, warn, a11y, onPress }: { on: boolean; box?: boolean; label: string; /** Under the label. */ hint?: string; /** Read out by a screen reader, also when it isn't shown. */ full?: string; warn?: boolean; a11y?: string; onPress: () => void }) {
   const styles = useThemedStyles(createStyles);
   const { theme } = useTheme();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={a11y ?? label}
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={a11y ?? label} accessibilityHint={full}
       style={({ pressed }) => [styles.passRow, on && styles.passRowOn, pressed && styles.pressed]}>
       <Feather name={on ? (box ? 'check-square' : 'check') : box ? 'square' : 'circle'} size={14} color={on ? theme.colors.accent.primary : theme.colors.text.muted} />
       <View style={{ flex: 1 }}>
         <Text style={styles.passRowText}>{label}</Text>
-        <Text style={[styles.hint, warn && { color: theme.colors.status.warning }]}>{hint}</Text>
+        {hint ? <Text style={[styles.hint, warn && { color: theme.colors.status.warning }]}>{hint}</Text> : null}
       </View>
     </Pressable>
   );
@@ -2170,7 +2180,7 @@ const createStyles = (t: AppTheme) => ({
   plainSeeText: { color: t.colors.text.primary, fontSize: 14 },
   minimise: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, borderWidth: 1, borderColor: t.colors.border.strong },
   minimiseText: { color: t.colors.text.primary, fontSize: 14, fontWeight: '600' as const },
-  passPop: { position: 'absolute' as const, right: 0, bottom: 58, width: 260, gap: 4, padding: 8, borderRadius: 12, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.strong, zIndex: Z.pop },
+  passPop: { position: 'absolute' as const, right: 0, bottom: 58, gap: 4, padding: 8, borderRadius: 12, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.strong, zIndex: Z.pop },
   passPopTitle: { color: t.colors.text.secondary, fontSize: 12, fontWeight: '600' as const, paddingHorizontal: 4 },
   passPopHead: { flexDirection: 'row' as const, alignItems: 'center' as const, flexShrink: 0 },
   passPopClose: { width: 44, height: 44, margin: -4, alignItems: 'center' as const, justifyContent: 'center' as const },
