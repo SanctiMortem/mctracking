@@ -713,7 +713,7 @@
       "totalMatches_other": "matches played by the pod, across {{count}} players.",
       "mostActive": "has played the most matches.",
       "topWinner": "wins more often than anyone: {{wins}} of {{matches}}.",
-      "playTime": "of Commander played, all-time.",
+      "playTime": "of Commander played so far.",
       "mostInfect": "has the most wins by infect.",
       "mostCombo": "has the most wins by combo.",
       "biggestHit": "dealt the biggest hit of commander damage.",
