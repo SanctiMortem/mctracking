@@ -250,3 +250,20 @@ spending time on items 1 and 3; item 2 does not depend on it.
 The pass options' behaviour; the lane's gestures and words; "End your turn?" (the board's doubt D1: the designer's
 recommendation, not the owner's answer, is to leave it); Undo's place; the padlock; the Move to chips' own behaviour;
 "Stack ›" / "Log ›" doubling the menu rows; holding the event line to report.
+
+---
+
+## Answers to the builder (2026-12-29): they refine the steps above
+
+- **Order stands**: 7, 1, 9, 6, 8 | 3, 4, 5 | 2 | 10. Start with change 7. Start from develop after the words branch.
+- **Engine off = today** everywhere, except: change 1 (title only), change 6 (words instead of the two icons), change 10 item 2.
+- **1 · Game menu.** "Stops scrolling" holds at 390 × 844; a 667-high phone scrolls as today, no special layout. Engine off: today's rows and order, no › rows. Animations/recap: neither applies → no row; one applies → that row itself in the menu; both → the › row and the sheet. The recap row keeps the sheet open.
+- **2 · Fix this card.** No second level: "Marks ›" and "Goaded… ›" on the picture stand for today's by-hand controls, kept as drawn today inside "What it is" (Create a token copy first, then marks set, the seven marks, Class level, the on/off states, copy rows, Effects to end). Counters: today's stepper rows. The sheet stays open after state changes, counters, control and marks; it closes after a Move to chip and after Attach to a card…. An opponent's permanent: same sheet with their Move list. A creature you control but do not own gets Move and Tap. Only the battlefield changes; hand, graveyard, exile, command zone and the zone browser as today. "More" shows from a fifth engine action, for a token group of 2+, and for Change art…; "Look at the hidden card" leaves More (the panel has it).
+- **3 · Pass sheet.** Each row keeps the control it is today; rows 1, 2 and 8 keep their visible hint; statuses stay where they show today; "Pass everything"'s warning is its hint while chosen; a heading with no row is not drawn.
+- **4.** Icon alone only while the lane is open under 430 pt and you are not choosing; name back afterwards; hold colour and end-of-turn mark stay. Under 350 pt with floating mana: as today.
+- **5 · Pay at once.** Casting only. A needed creature or artifact that only taps: at once. Anything that costs life, sacrifices itself or needs a colour chosen: the sheet. Any floating mana: the sheet. A drag keeps its question; "Cast" there pays at once under the same rule.
+- **6.** Discard is the first row after the engine's own rows, plain, `danger` text colour, no question. A card from elsewhere has none, as today.
+- **7.** Top-card rows stay above Search, Cast / Play gold.
+- **8.** "Stack 1 ›", with the number; also while a question is up, under today's width rule.
+- **9.** Your sheet: Counters and effects…, Reveal my hand (one tap, no question), Fix this player…, commander damage. "Show my hand to" and "Stop showing" stay in Fix this player…. Engine off: unchanged ("Look at their board" stays there).
+- **10.** The right column's "Attack with n" stays, the pile bar's goes (the combat builder's file). Tablet = the app's own test (shorter side 600+). Cast is the only gold button while a card is lifted. A phone held sideways is unchanged.
