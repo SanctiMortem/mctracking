@@ -4,7 +4,7 @@ jest.mock('@/components/table/BoardCard', () => ({ BoardCard: () => null }));
 /**
  * The art chosen for a token is remembered with the deck on this phone (components/table/tokenArtMemory.ts): the next
  * token of that kind, and the next game, come with it; "Plain" stays plain; a kind that got its picture by itself is
- * offered once. The picker lights one to compare and uses it with one button.
+ * offered once. In the picker a tap on one uses it and closes.
  */
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react-native';
 
@@ -91,22 +91,50 @@ it('a phone that cannot keep files still shows tokens with the picture it finds'
   await waitFor(() => expect(sent).toHaveLength(1));
 });
 
-it('the picker: touch one to light it, one button uses it and remembers it; the one in use is marked', async () => {
-  const s0 = table();
-  const s = apply(s0, { type: 'token_art', seat: 0, defId: DRAGON.id, imageNormal: IMG('a'), imageSmall: IMG('as') } as TableEvent);
-  const find: FindTokenArt = jest.fn(async () => ({ best: print('a'), choices: [print('a'), print('b')] }));
-  const dispatch = jest.fn(() => true), onKeep = jest.fn(), onClose = jest.fn();
-  render(<TokenArtSheet state={s} defId={DRAGON.id} dispatch={dispatch as never} find={find} onPlain={() => {}} onKeep={onKeep} onClose={onClose} />);
-  await waitFor(() => expect(screen.getAllByTestId('token-art-tile')).toHaveLength(2));
-  expect(screen.getAllByText(en.table.tokenArt.inUse)).toHaveLength(1);
-  // Nothing lit yet: the button waits.
-  fireEvent.press(screen.getByText(en.table.tokenArt.use));
-  expect(dispatch).not.toHaveBeenCalled();
-  fireEvent.press(screen.getAllByTestId('token-art-tile')[1]);
-  fireEvent.press(screen.getByText(en.table.tokenArt.use));
-  expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'token_art', defId: DRAGON.id, imageNormal: IMG('b') }));
-  expect(onKeep).toHaveBeenCalledWith(DRAGON.id, { imageNormal: IMG('b'), imageSmall: IMG('bs') });
-  expect(onClose).toHaveBeenCalled();
+describe('the picker', () => {
+  const open = async (shown: string | null) => {
+    const s = shown ? apply(table(), { type: 'token_art', seat: 0, defId: DRAGON.id, imageNormal: IMG(shown), imageSmall: IMG(`${shown}s`) } as TableEvent) : table();
+    const find: FindTokenArt = jest.fn(async () => ({ best: print('a'), choices: [print('a'), print('b')] }));
+    const dispatch = jest.fn(() => true), onKeep = jest.fn(), onClose = jest.fn(), onPlain = jest.fn();
+    const sheet = (defId: string | null) => <TokenArtSheet state={s} defId={defId} dispatch={dispatch as never} find={find} onPlain={onPlain} onKeep={onKeep} onClose={onClose} />;
+    const { rerender } = render(sheet(DRAGON.id));
+    await waitFor(() => expect(screen.getAllByTestId('token-art-tile')).toHaveLength(2));
+    return { dispatch, onKeep, onClose, onPlain, reopen: () => { rerender(sheet(null)); rerender(sheet(DRAGON.id)); } };
+  };
+
+  it('marks the one in use; a tap on another uses it, remembers it and closes, once; opened again, another can be chosen', async () => {
+    const p = await open('a');
+    expect(screen.getAllByText(en.table.tokenArt.inUse)).toHaveLength(1);
+    expect(screen.getAllByTestId('token-art-tile').map((x) => x.props.accessibilityState.checked)).toEqual([true, false]);
+    fireEvent.press(screen.getAllByTestId('token-art-tile')[1]);
+    fireEvent.press(screen.getAllByTestId('token-art-tile')[1]);
+    expect(p.dispatch).toHaveBeenCalledTimes(1);
+    expect(p.dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'token_art', defId: DRAGON.id, imageNormal: IMG('b') }));
+    expect(p.onKeep).toHaveBeenCalledWith(DRAGON.id, { imageNormal: IMG('b'), imageSmall: IMG('bs') });
+    expect(p.onClose).toHaveBeenCalledTimes(1);
+    p.reopen();
+    fireEvent.press(await screen.findByTestId('token-art-plain'));
+    expect(p.onPlain).toHaveBeenCalledWith(DRAGON.id);
+    expect(p.dispatch).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'token_art', imageNormal: null }));
+    expect(p.onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it('the one in use just closes: the table is told nothing', async () => {
+    const p = await open('a');
+    fireEvent.press(screen.getAllByTestId('token-art-tile')[0]);
+    expect(p.onClose).toHaveBeenCalledTimes(1);
+    expect(p.dispatch).not.toHaveBeenCalled();
+    // Still the player's choice: the deck remembers it.
+    expect(p.onKeep).toHaveBeenCalledWith(DRAGON.id, { imageNormal: IMG('a'), imageSmall: IMG('as') });
+  });
+
+  it('"Plain card" in use just closes too', async () => {
+    const p = await open(null);
+    expect(screen.getByTestId('token-art-plain').props.accessibilityState.checked).toBe(true);
+    fireEvent.press(screen.getByTestId('token-art-plain'));
+    expect(p.onClose).toHaveBeenCalledTimes(1);
+    expect(p.dispatch).not.toHaveBeenCalled();
+  });
 });
 
 it('has the same words in both languages', () => {
