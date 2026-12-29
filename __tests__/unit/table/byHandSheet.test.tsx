@@ -108,7 +108,7 @@ describe("a card's By hand sheet", () => {
     expect(g.t.cards[ogre].chosen?.color).toBeUndefined();
     g.act({ kind: 'by_hand', seat: 0, events: [{ type: 'move', seat: 0, iids: [ogre], to: 'graveyard' }] });
     rerender(<CardByHandSheet state={g.t} rules={r} iid={ogre} onClose={() => {}} />);
-    fireEvent.press(screen.getByText('Put a trigger on the stack'));
+    fireEvent.press(screen.getByText('Add a missed trigger or ability…'));
     expect(picked).toEqual([ogre]);
   });
 
@@ -117,7 +117,7 @@ describe("a card's By hand sheet", () => {
     render(<CardByHandSheet state={g.t} rules={controls(g)} iid={g.hand('Elf', 1)} onClose={() => {}} />);
     expect(screen.getByText(/This card is hidden from you/)).toBeTruthy();
     expect(screen.queryByTestId('hand-destroy')).toBeNull();
-    expect(screen.queryByText('Put a trigger on the stack')).toBeNull();
+    expect(screen.queryByText('Add a missed trigger or ability…')).toBeNull();
   });
 });
 

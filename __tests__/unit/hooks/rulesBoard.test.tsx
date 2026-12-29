@@ -143,7 +143,7 @@ describe('tokens and spells through the real board (engine on)', () => {
   });
 });
 
-it('"Put a trigger on the stack" → an activated "Pay 2 life" ability pays the life before it goes on the stack', async () => {
+it('"Add a missed trigger or ability…" → an activated "Pay 2 life" ability pays the life before it goes on the stack', async () => {
   const ALTAR = card('Blood Pact Altar', 'Artifact', 'Pay 2 life: Draw a card.');
   const adeck: TableDeck = { deckId: 'a', name: 'A', commanders: [], library: [{ def: ALTAR, quantity: 40 }] };
   render(<GoldfishTable deck={adeck} playerName="You" onExit={() => {}} searchTokens={async () => []} catalog={buildCatalog([{ seat: 0, defs: [ALTAR] }], {})} />);
@@ -156,7 +156,7 @@ it('"Put a trigger on the stack" → an activated "Pay 2 life" ability pays the 
   fireEvent.press(screen.getByText('Resolve'));
   fireEvent.press(screen.getAllByTestId(/^card-/)[0]);
   fireEvent.press(screen.getAllByTestId(/^focus-fix-/)[0]);
-  fireEvent.press(screen.getByText('Put a trigger on the stack'));
+  fireEvent.press(screen.getByText('Add a missed trigger or ability…'));
   expect(screen.getByText('Activated abilities')).toBeTruthy();
   const rows = screen.getAllByText('Pay 2 life: Draw a card.');
   fireEvent.press(rows[rows.length - 1]);

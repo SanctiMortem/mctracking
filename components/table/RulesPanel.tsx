@@ -1355,7 +1355,7 @@ export function CountPrompt({ rules }: { rules: RulesControls }) {
   );
 }
 
-// ─── Put a trigger on the stack by hand ───────────────────────────────────────
+// ─── Add a missed trigger or ability by hand ───────────────────────────────────────
 
 export function AbilityPicker({ state, rules }: { state: TableState; rules: RulesControls }) {
   const styles = useThemedStyles(createStyles);

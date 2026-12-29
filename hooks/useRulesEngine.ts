@@ -82,7 +82,7 @@ export interface RulesControls {
   act: (action: RulesAction) => boolean;
   /** What the engine can do with this card from where it is (Cast, Activate …). */
   cardActions: (iid: string) => CardAction[];
-  /** "Put a trigger on the stack": the card whose abilities are being picked, or null. */
+  /** "Add a missed trigger or ability…": the card whose abilities are being picked, or null. */
   abilityPicker: string | null;
   pickAbility: (iid: string | null) => void;
   /** A card's triggered and activated abilities, as its text says them, for the picker. */
@@ -1111,7 +1111,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     }
     // The escape hatch: any of its abilities (or free text) onto the stack, for what the engine missed.
     // From any public zone (a graveyard trigger, a card in exile, the command zone); never from a hand or a library.
-    if (zone !== 'hand' && zone !== 'library') out.push({ label: 'Put a trigger on the stack', hint: 'for anything the engine missed', onPress: () => setAbilityPicker(iid) });
+    if (zone !== 'hand' && zone !== 'library') out.push({ label: 'Add a missed trigger or ability…', hint: 'for anything the engine missed', onPress: () => setAbilityPicker(iid) });
     // Two or more ways to cast it that can be done now: its Cast button opens the mana sheet, which offers them all (the choice is
     // made there, not behind More). A way picked by name (a menu row, the sheet itself) is that way. One way only: as before, one
     // tap casts when nothing is left to pay.

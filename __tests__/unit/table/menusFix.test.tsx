@@ -103,7 +103,7 @@ describe('Fix this card…', () => {
     expect(rows.filter((r) => r.startsWith('#'))).toEqual(['# Move to', '# Its state', '# Counters', '# Whose it is', '# What it is']);
     expect(rows.slice(0, 11)).toEqual(['# Move to', 'Hand', 'Graveyard', 'Exile', 'Library top', 'Library bottom', '# Its state', 'Tap', 'Turn face down', 'Phase out', 'Attach to a card…']);
     expect(rows[rows.indexOf('# What it is') + 1]).toBe('Create a token copy');
-    expect(rows[rows.length - 1]).toBe('Put a trigger on the stack');
+    expect(rows[rows.length - 1]).toBe('Add a missed trigger or ability…');
     const steps: [string, TableEvent][] = [
       ['Tap', { type: 'tap', seat: 0, iids: [bear], tapped: true }],
       ['Turn face down', { type: 'flip', seat: 0, iid: bear, faceDown: true }],
@@ -179,7 +179,7 @@ const zones = () => fireEvent.press(screen.getByTestId('zones-button'));
 const ana = () => fireEvent.press(screen.getByLabelText(/^Ana, 40 life/));
 const library = () => press(/^Library, \d+ cards/);
 const REPAIRS: Record<string, Way> = {
-  'fix a permanent of yours': { path: (p) => [bearPanel(p), fixIt], has: [['Hand', 3], ['Graveyard', 3], ['Exile', 3], ['Library top', 3], ['Library bottom', 3], ['Tap', 2], ['Turn face down', 3], ['Phase out', 3], ['Attach to a card…', 3], ['+1/+1 +1', 3], ['stun +1', 3], ['To Ana', 3], ['Create a token copy', 3], ['Colour', 3], ['Card name', 3], ['Goaded by me', 3], ['Monstrous', 3], ['Turn this into a copy of…', 3], ['Put a trigger on the stack', 3]] },
+  'fix a permanent of yours': { path: (p) => [bearPanel(p), fixIt], has: [['Hand', 3], ['Graveyard', 3], ['Exile', 3], ['Library top', 3], ['Library bottom', 3], ['Tap', 2], ['Turn face down', 3], ['Phase out', 3], ['Attach to a card…', 3], ['+1/+1 +1', 3], ['stun +1', 3], ['To Ana', 3], ['Create a token copy', 3], ['Colour', 3], ['Card name', 3], ['Goaded by me', 3], ['Monstrous', 3], ['Turn this into a copy of…', 3], ['Add a missed trigger or ability…', 3]] },
   'fix a two-faced one': { path: (p) => [() => { p.panel(p.at('Two Sides')); }, fixIt], has: [['Transform', 3]] },
   'fix one that is attached': { path: (p) => [() => { p.panel(p.at('Old Robe')); }, fixIt], has: [['Unattach', 3]] },
   "fix another player's": { path: (p) => [() => { p.panel(p.at('Ogre', 1)); }, fixIt], has: [['Destroy', 3], ["Owner's hand", 3], ['Tap', 3], ['Mine for good', 3], ['Mine until end of turn', 3]] },
@@ -195,7 +195,7 @@ const REPAIRS: Record<string, Way> = {
   "another player's sheet": { path: () => [ana, ana], has: [['Fix this player…', 3], ["Exile the top card of Ana's library", 3]] },
   'fix another player': { path: () => [ana, ana, () => press('Fix this player…')], has: [['Make the monarch', 4], ['Extra turn after this one', 4]] },
   'the stack': { path: (p) => [() => p.hear(0, { kind: 'put_ability', seat: 0, text: 'a missed trigger' }), menu, () => press('The stack')], has: [['Remove', 4], ['Put something on the stack…', 4]] },
-  'your graveyard': { path: () => [zones, () => press(/^Graveyard, \d+ card/), () => fireEvent.press(screen.getAllByLabelText(/Quiet Bear/).slice(-1)[0])], has: [['Read it', 4], ['Fix this card…', 4], ['Put a trigger on the stack', 4], ['Battlefield', 4], ['Library top', 4]] },
+  'your graveyard': { path: () => [zones, () => press(/^Graveyard, \d+ card/), () => fireEvent.press(screen.getAllByLabelText(/Quiet Bear/).slice(-1)[0])], has: [['Read it', 4], ['Fix this card…', 4], ['Add a missed trigger or ability…', 4], ['Battlefield', 4], ['Library top', 4]] },
   'a hand card': { path: (p) => [() => press('Zoom into your hand'), () => fireEvent.press(screen.getByTestId(`fan-${p.t.hand(0, 'Quiet Bear')}`)), () => press('More for this card')], has: [['Discard', 3], [/^Put onto the battlefield/, 4], [/^Put face down/, 4], [/^Exile face down/, 4], ['Graveyard', 4], ['Fix this card…', 4]] },
 };
 describe('the map: every repair and tool, walked to', () => {

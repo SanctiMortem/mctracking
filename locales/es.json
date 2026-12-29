@@ -1566,7 +1566,7 @@
       "effects": "Efectos que terminar",
       "delayed": "En espera: un disparo retrasado de {{name}}",
       "stack": "La pila",
-      "putTrigger": "Poner un disparo en la pila",
+      "putTrigger": "Añadir un disparo o habilidad que faltó…",
       "putTriggerHint": "uno que el motor no vio, desde cualquier zona",
       "reveal": "Mostrarla",
       "revealHint": "todos la ven",
@@ -2115,7 +2115,7 @@
       "tapAll": "Girar las {{name}}",
       "untapAll": "Enderezar las {{name}}",
       "sacrificeSome": "Sacrificar algunas…",
-      "putTrigger": "Poner un disparo en la pila",
+      "putTrigger": "Añadir un disparo o habilidad que faltó…",
       "notKnown": "El motor de reglas no entiende toda esta carta: haz a mano lo que le falte."
     },
     "zone": {

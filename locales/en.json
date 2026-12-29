@@ -1566,7 +1566,7 @@
       "effects": "Effects to end",
       "delayed": "Waiting: a delayed trigger of {{name}}",
       "stack": "The stack",
-      "putTrigger": "Put a trigger on the stack",
+      "putTrigger": "Add a missed trigger or ability…",
       "putTriggerHint": "one the engine missed, from any zone",
       "reveal": "Reveal it",
       "revealHint": "everyone sees it",
@@ -2115,7 +2115,7 @@
       "tapAll": "Tap all {{name}}",
       "untapAll": "Untap all {{name}}",
       "sacrificeSome": "Sacrifice some…",
-      "putTrigger": "Put a trigger on the stack",
+      "putTrigger": "Add a missed trigger or ability…",
       "notKnown": "The rules engine doesn't understand all of this card: do what it misses by hand."
     },
     "zone": {

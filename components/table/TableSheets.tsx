@@ -134,7 +134,7 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
       {notKnown?.(iid) ? <NotKnownLine /> : null}
       {(permissionLines?.(iid) ?? []).map((line) => <ManaText key={line} style={styles.permission} testID="card-permission">{line}</ManaText>)}
 
-      {(engineActions?.(iid) ?? []).filter((a) => !repairsElsewhere || a.label !== 'Put a trigger on the stack').map((a, i) => (
+      {(engineActions?.(iid) ?? []).filter((a) => !repairsElsewhere || a.label !== 'Add a missed trigger or ability…').map((a, i) => (
         <SheetAction key={`engine-${i}`} primary={i === 0 && !a.disabled} disabled={!!a.disabled} {...rowWords(a)} onPress={() => { a.onPress(); onClose(); }} />
       ))}
 
