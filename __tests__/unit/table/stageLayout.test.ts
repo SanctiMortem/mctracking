@@ -64,6 +64,12 @@ describe.each(['p812', 'p667', 'ipad'])('as the board draws it, %s', (size) => {
     l.doors.forEach((d, i) => near(d, `door-${SEATS[i]}`));
     expect(l.names).toHaveLength(name.startsWith('wide') ? 4 : 0);
     if (size !== 'ipad') for (const q of l.names) near(q, `chip-${q.seat ? SEATS[q.seat - 1] : 'all'}`);
+    // (The design session, 2026-12-29: "All" takes only its own room, the names share the rest alike.)
+    if (l.names.length) {
+      const own = stageLayout({ ...input(s, o), all: 44 }).names;
+      expect(own.map((q) => Math.round(q.width))).toEqual([44, ...own.slice(1).map(() => Math.round((input(s, o).width - 24 - 44) / 3))]);
+      own.slice(1).forEach((q, i) => expect(q.x - q.width / 2).toBeCloseTo(own[i].x + own[i].width / 2, 5));
+    }
     for (const [k, c] of l.columns) {
       const id = k.replace('@', '');
       if (s.labels[`thr-${id}`]) near({ x: c.x, y: c.place }, `thr-${id}`);

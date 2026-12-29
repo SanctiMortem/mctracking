@@ -10,7 +10,7 @@
 export const CARD_TALL = 1.41;
 /** A table lower than this draws everything at 0.84 (the small phone). */
 const SHORT = 560;
-const WIDE = 700;
+export const WIDE = 700;
 /** The lane's height with one row of cards, and with two. */
 export const LANE_ROWS = [114, 182] as const;
 /** "Whole table": all that is left of it, a strip for the step track. */
@@ -42,6 +42,8 @@ export interface StageInput {
   parts: readonly StagePart[];
   /** `attack`: this opponent's part has the whole width; the others wait as names along the top. */
   wide?: number;
+  /** … and how much of that top "All" takes (laneNames.ts). */
+  all?: number;
   /** `defend`: the attackers at you. */
   foes?: readonly StageFight[];
   /** `defend`: attackers at somebody else, by whom they attack. */
@@ -217,7 +219,10 @@ export function stageLayout(o: StageInput): StageLayout {
   }
   return {
     geo: { fold: !!o.fold, f, v, far, near, lane, dx, dw, attacker: aw, blocker: bw }, spots, more, columns, totals, asides,
-    names: o.wide === undefined ? [] : [null, ...o.parts.map((p) => p.seat)].map((seat, i, all) => ({ seat, x: 12 + ((o.width - 24) / all.length) * (i + 0.5), y: wide ? 28 * f : 31, width: (o.width - 24) / all.length })),
+    names: o.wide === undefined ? [] : [null, ...o.parts.map((p) => p.seat)].map((seat, i, all) => {
+      const own = o.all ?? (o.width - 24) / all.length, each = (o.width - 24 - own) / (all.length - 1);
+      return { seat, x: 12 + (i ? own + each * (i - 0.5) : own / 2), y: wide ? 28 * f : 31, width: i ? each : own };
+    }),
     doors: o.wide !== undefined ? [] : o.parts.map((p, j) => ({ seat: p.seat, x: dx[j] + dw[j] / 2, y: wide ? 28 * f : 29, width: dw[j] })),
     track: { x: o.width / 2, y: far - 10 }, note: { x: o.width / 2, y: (far + near) / 2 - 18 },
   };
