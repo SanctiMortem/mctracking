@@ -49,7 +49,7 @@ import { iconLines, keywordIcons, typeChips, type KeywordIcon, type TypeChip } f
 import { Foot, type Lift, useFoot, useLift } from './foot';
 import { EventLine } from './EventLine';
 import { RevealNotice, usePlayFeed } from './PlayFeed';
-import { aimOf, BoardShow, type Places, useBoardShow } from './BoardShow';
+import { aimOf, BoardShow, type Places, UnlessShown, useBoardShow } from './BoardShow';
 import { onPane } from './showSpots';
 import { useAwayRecap, useVisit, type Visit } from './useAwayRecap';
 import { useTurnRecap } from './turnRecap';
@@ -1242,7 +1242,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const { catching, back } = useVisit(state, places, visit, seats?.mySeat ?? 0);
   const boardShow = useBoardShow(state, places, { on: showOn && !!rules, mode: rules ? showMode : 'off', hold: busy || catching, quiet: catching, lane: blow.holding, stop: stopped });
   const { offer: recapOffer } = useAwayRecap(state, places, back, { on: recapOn, hold: busy, show: boardShow, clearFeed: clearPlays });
-  const signal = useTurnSignal(state, { catching, back, showing: !!boardShow.now, busy });
+  const signal = useTurnSignal(state, { catching, back, show: boardShow.store, busy });
   /** Your side of the table, while it is your turn. */
   const turnBox = myTurn(state) !== null && !board.list ? places.board(SEAT) : null;
   // (With the gold line it lies in your pane and rides with it.)
@@ -1371,7 +1371,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
             />
           ) : null}
           {/* (Out of the game it lies over the middle of the table: not while the board is showing something there.) */}
-          {rules && !(me.lost && boardShow.now) ? <CombatPanel open={laneUp ? combatAsked : combatOpen} reread={combatReread === turnKey} onFold={foldCombat} state={state} behaviourOf={rules.catalog.behaviourOf} onOpen={(iid) => rules.showPeek({ iid })} over={overKey !== '' && closedOver !== overKey} onCloseOver={closeOver} /> : null}
+          {rules ? <UnlessShown store={boardShow.store} when={!!me.lost}><CombatPanel open={laneUp ? combatAsked : combatOpen} reread={combatReread === turnKey} onFold={foldCombat} state={state} behaviourOf={rules.catalog.behaviourOf} onOpen={(iid) => rules.showPeek({ iid })} over={overKey !== '' && closedOver !== overKey} onCloseOver={closeOver} /></UnlessShown> : null}
           {turnBox && !paned ? <TurnSignal box={turnBox} say={signal.say} due={signal.due} onSaid={signal.said} /> : null}
           {tokenArt.offer && !noted && !board.list && sheet.kind === 'none' ? <QuietOffer key={tokenArt.offer.defId} text={tw('tokenArt.offer', { name: tokenArt.offer.name })} link={tw('tokenArt.offerLink')} box={places.board(SEAT)} onOpen={() => { const id = tokenArt.offer!.defId; tokenArt.clearOffer(); setSheet({ kind: 'token-art', defId: id }); }} onDone={tokenArt.clearOffer} /> : null}
           {noted && !board.list ? <ReportNote key={noted.n} ok={noted.ok} box={places.board(SEAT)} onList={() => setSheet({ kind: 'report', list: true })} onDone={() => setNoted(null)} /> : null}

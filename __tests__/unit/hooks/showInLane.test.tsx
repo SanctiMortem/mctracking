@@ -301,3 +301,32 @@ it.each(['Bear 0', 'Bear 2'])('the combat ends while a place is still held: the 
   expect({ went, ok: went.length <= (name === 'Bear 2' ? 3 : 2) }).toEqual({ went, ok: true });
   expect(p.shown.players[0].zones.battlefield.includes(mate)).toBe(name === 'Bear 2');
 });
+
+/** Everything of the table that is not the show's own: none of it is drawn when the show comes or goes. */
+const TABLE = ['TableBoard', 'Table', 'BoardPane', 'TableViewport', 'Mat', 'FieldCard', 'LightCard', 'DraggableCard', 'PlayersRow', 'EventLine', 'CombatPanel'];
+const tableDrawn = () => { const n = seen(); return Object.fromEntries(TABLE.filter((x) => n.of(x)).map((x) => [x, n.of(x)])); };
+
+it.each(['no combat', 'the lane open'])('BUDGET, %s: entering and leaving draw nothing of the table', async (where) => {
+  let p: P;
+  if (where === 'no combat') { p = phone(); await p.settle(); await pass(1000); } else p = await fight();
+  murder(p, 1, p.real(0, 'Bear 0'));
+  const id = p.seen(0, 'Bear 0');
+  drawn(() => {});
+  await pass(1200);
+  expect(screen.getByTestId(`show-hit-${id}`)).toBeTruthy();
+  expect(tableDrawn()).toEqual({});
+  // It resolves. (The news itself draws the table, the show's coming does not; the event line says its own a second later.)
+  p.until(() => !p.snap.stack.items.length);
+  drawn(() => {});
+  await pass(900);
+  expect(screen.getByTestId(`show-dead-${id}`)).toBeTruthy();
+  expect(tableDrawn()).toEqual({});
+  await pass(900);
+  drawn(() => {});
+  for (let i = 0; i < 12; i++) await pass(250);
+  expect(screen.queryByTestId(`show-dead-${id}`)).toBeNull();
+  // (In the lane the others now close up into the held place, laneHold.ts: the lane moves them, no card in it is drawn.)
+  const { DraggableCard: moved = 0, ...rest } = tableDrawn();
+  expect(rest).toEqual({});
+  expect(moved).toBeLessThanOrEqual(where === 'no combat' ? 0 : p.shown.players[0].zones.battlefield.length);
+});

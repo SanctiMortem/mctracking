@@ -15,7 +15,7 @@
  * affects, and one sentence in serif type says it, with why the game stopped under it. A result or a turn's recap dims
  * nothing: what died shows as a pale ghost where it stood, on a faint red pool, with the same small mark.
  */
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, G, Path, RadialGradient, Rect, Stop as GradientStop } from 'react-native-svg';
 
@@ -101,6 +101,36 @@ const REST_MS = 900;
 /** The cards gone from the table that these are about. */
 const toldBy = (q: readonly Shown[]) => new Set(q.flatMap(({ moment: m }) => [...m.dies, ...m.leaves]));
 
+/**
+ * What is on, kept beside the table and not in it: the show's own layer (BoardShow) hears of a change, the table is not
+ * drawn again when it enters, moves on or leaves (docs/PERFORMANCE.md). `subscribe` and `now` for the few who need to know.
+ */
+class ShowQueue {
+  items: readonly Shown[] = [];
+  /** A finger is, or just was, on the table: the stop's picture waits. */
+  touched = false;
+  /** Goes up each time that picture comes back: it is measured again. */
+  again = 0;
+  /** The table it is told of. */
+  state: TableState;
+  private n = 0;
+  private heard = new Set<() => void>();
+  constructor(state: TableState) { this.state = state; }
+  subscribe = (f: () => void) => { this.heard.add(f); return () => { this.heard.delete(f); }; };
+  version = () => this.n;
+  get now(): Shown | null { return this.items[0] ?? null; }
+  tell() { this.n++; for (const f of [...this.heard]) f(); }
+  // (Shown, or cut short by a touch: the lane closes up its place.)
+  set(to: (q: readonly Shown[]) => readonly Shown[]) {
+    const next = to(this.items);
+    if (next === this.items) return;
+    this.items = next;
+    setTelling(this.state, toldBy(next));
+    this.tell();
+  }
+}
+export type ShowNews = Pick<ShowQueue, 'subscribe' | 'now'>;
+
 export function useBoardShow(state: TableState, places: Places, { on, hold, mode = on ? 'all' : 'off', stop: stopped = null, quiet = false, lane = false }: {
   on: boolean; hold: boolean;
   /** What is acted out (showRule.ts). Without it: everything, as `on` says. */
@@ -112,20 +142,22 @@ export function useBoardShow(state: TableState, places: Places, { on, hold, mode
   /** The combat lane shows the damage itself (blowClock.ts): it is not told a second time. */
   lane?: boolean;
 }) {
-  const [queue, setQueue] = useState<Shown[]>([]);
+  const [store] = useState(() => new ShowQueue(state));
+  const setQueue = useCallback((to: (q: readonly Shown[]) => readonly Shown[]) => store.set(to), [store]);
   /** Where the cards that left stood: what died is shown there, and what still triggers after it. */
   const gone = useRef(new Map<string, Stood>());
   const last = useRef({ state, places });
   const turn = useRef(newTurn(state));
   /** The turn's recap, kept back by something open. */
   const kept = useRef<Shown | null>(null);
-  const stop = useCallback(() => setQueue((q) => (q.length ? [] : q)), []);
+  const stop = useCallback(() => setQueue((q) => (q.length ? [] : q)), [setQueue]);
   const live = mode !== 'off';
   const seenId = stopped && !hold && live ? stopped.item.id : null;
   if (seenId) turn.current.seen.add(seenId);
   useEffect(() => {
     const was = last.current;
     last.current = { state, places };
+    store.state = state;
     if (was.state === state) return;
     // Undone, or another game: what it was showing never happened.
     if (state.seq <= was.state.seq) { setTelling(state, new Set()); gone.current.clear(); kept.current = null; turn.current = newTurn(state); stop(); return; }
@@ -155,37 +187,39 @@ export function useBoardShow(state: TableState, places: Places, { on, hold, mode
       kept.current = null;
     }
     for (const [iid, at] of left) gone.current.set(iid, at);
-    setTelling(state, toldBy([...queue, ...now]));
     // (A recap is seen to its end: it finishes with the table as it is.)
-    if (now.length) setQueue((q) => (q[0]?.gone ? q : enqueue(q, now)));
+    if (now.length) setQueue((q) => (q[0]?.gone ? q : enqueue([...q], now)));
     if (recap && hold) kept.current = recap;
     else if (recap) { const r = recap; setQueue((q) => [...q.filter((x) => !x.gone).slice(0, 2), r]); }
+    setTelling(state, toldBy(store.items));
   });
-  // (Shown, or cut short by a touch: the lane closes up its place.)
-  useEffect(() => { setTelling(last.current.state, toldBy(queue)); }, [queue]);
   useEffect(() => { if (hold || !live) stop(); }, [hold, live, stop]);
   useEffect(() => {
     const r = kept.current;
     if (hold || !r) return;
     kept.current = null;
     if (r.after.turn === state.turn) setQueue((q) => [...q, r]);
-  }, [hold, state.turn]);
-  const now = queue[0] ?? null;
-  const done = useCallback((id: string) => setQueue((q) => (q[0]?.moment.id === id ? q.slice(1) : q)), []);
+  }, [hold, state.turn, setQueue]);
+  const done = useCallback((id: string) => setQueue((q) => (q[0]?.moment.id === id ? q.slice(1) : q)), [setQueue]);
   /** Plays these now, whatever was on. */
-  const play = useCallback((items: Shown[]) => setQueue(items), []);
+  const play = useCallback((items: Shown[]) => setQueue(() => items), [setQueue]);
   // The stop's picture: gone under a finger (the board may be moving), back once it rests.
-  const [touched, setTouched] = useState(false);
-  const [again, setAgain] = useState(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const touch = useCallback(() => { stop(); if (timer.current) clearTimeout(timer.current); timer.current = null; setTouched(true); }, [stop]);
+  const touch = useCallback(() => { stop(); if (timer.current) clearTimeout(timer.current); timer.current = null; if (!store.touched) { store.touched = true; store.tell(); } }, [stop, store]);
   const rest = useCallback(() => {
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => { timer.current = null; setTouched(false); setAgain((n) => n + 1); }, REST_MS);
-  }, []);
+    timer.current = setTimeout(() => { timer.current = null; store.touched = false; store.again++; store.tell(); }, REST_MS);
+  }, [store]);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
   const aim = useMemo(() => (stopped && live && !hold ? aimOf(stopped, state) : null), [stopped?.item.id, stopped?.why, live, hold, state]); // eslint-disable-line react-hooks/exhaustive-deps
-  return { now, more: queue.length > 1, done, stop, play, gone: now?.gone ?? gone.current, aim: now || touched ? null : aim, aimKey: again, touch, rest };
+  return {
+    store, done, stop, play, touch, rest,
+    // (Read where they are drawn, in the show's layer: the table does not hear of them.)
+    get now() { return store.now; },
+    get gone() { return store.now?.gone ?? gone.current; },
+    get aim() { return store.now || store.touched ? null : aim; },
+    get aimKey() { return store.again; },
+  };
 }
 
 /** The strip's words: whose, and what came of it (the numbers are on the board). */
@@ -415,10 +449,17 @@ export function BoardShow({ show, places, tableRef, bottom }: {
   /** What the event line covers of the table: not dimmed. */
   bottom: number;
 }) {
+  useSyncExternalStore(show.store.subscribe, show.store.version);
   const { now, done, gone, aim } = show;
   if (!now && aim) return <Act key={`${aim.moment.id}:${show.aimKey}`} show={aim} places={places} gone={gone} tableRef={tableRef} bottom={bottom} onDone={() => {}} />;
   if (!now) return null;
   return <Act key={now.moment.id} show={now} places={places} gone={gone} tableRef={tableRef} bottom={bottom} onDone={() => { now.end?.(); done(now.moment.id); }} />;
+}
+
+/** Not while the show is on: only this hears of it, what it holds is not drawn again. */
+export function UnlessShown({ store, when, children }: { store: ShowNews; when: boolean; children: ReactNode }) {
+  const on = useSyncExternalStore(store.subscribe, () => when && !!store.now);
+  return on ? null : <>{children}</>;
 }
 
 function Act({ show, places, gone, tableRef, bottom, onDone }: { show: Shown; places: Places; gone: Map<string, Stood>; tableRef: RefObject<View | null>; bottom: number; onDone: () => void }) {

@@ -125,6 +125,10 @@ ever adds.
   holds them: the line between the boards (`SplitPanes.tsx`) and what rides up over the event line (`foot.tsx`). The show's
   spark is moved by the app's own thread: see below.
 
+- State of the live show in the table screen. What is on is kept beside it (`ShowQueue` in `BoardShow.tsx`): entering at a stop,
+  entering with a result and leaving draw nothing of the table. It used to be 183 components each time it left. A budget of
+  zero, with a combat and without, `showInLane.test.tsx` "BUDGET"; with the lane open the lane itself then closes a dead card's gap.
+
 ## Over budget, known
 
 - **Many triggers in one step.** Two steps of the 300 games are over the budget of 500 ms, for two reasons. A land entering
