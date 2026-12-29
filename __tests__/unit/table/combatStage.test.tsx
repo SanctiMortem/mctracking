@@ -41,9 +41,18 @@ const model = (sent: string[], picking: StageModel['picking'] = 'attack'): Stage
 });
 const handle = createRef<StageHandle | null>() as MutableRefObject<StageHandle | null>;
 const calls = { target: jest.fn(), all: jest.fn(), card: jest.fn() };
-const el = (m: StageModel | null) => <CombatStage state={s} model={m} width={375} height={560} line={290} homeOf={() => ({ x: 10, y: 400, width: 60, height: 84 })} handle={handle} onTarget={calls.target} onAll={calls.all} onCard={calls.card} />;
+const el = (m: StageModel | null) => <CombatStage state={s} model={m} width={375} height={560} line={290} homeOf={() => ({ x: 10, y: 400, width: 60, height: 84 })} handle={handle} onTarget={calls.target} lifting={() => mockLifted} onAll={calls.all} onCard={calls.card} />;
+let mockLifted = false;
+type Node = { props: { style?: unknown }; parent: Node | null };
+/** Where something of the lane stands (or is on its way to), and how much of it is seen: of its own moving part. */
+const pose = (testID: string) => {
+  let n = screen.getByTestId(testID, { includeHiddenElements: true }) as unknown as Node | null;
+  for (; n; n = n.parent) { const f = StyleSheet.flatten(n.props.style as never) as { left?: number; top?: number; opacity?: number; width?: number } | undefined; if (f?.left !== undefined) return { at: { left: f.left, top: f.top }, width: f.width, opacity: f.opacity }; }
+  throw new Error(`${testID} does not move`);
+};
+const place = (iid: string) => pose(`stage-card-${iid}`).at;
 
-beforeEach(() => { jest.useFakeTimers(); Object.values(calls).forEach((f) => f.mockClear()); });
+beforeEach(() => { jest.useFakeTimers(); Object.values(calls).forEach((f) => f.mockClear()); mockLifted = false; });
 afterEach(() => jest.useRealTimers());
 
 it('nothing before the combat; then a part per opponent with their creatures; and it is gone once it has closed', () => {
@@ -84,7 +93,8 @@ it('a creature taken back travels home, and is gone when it is there', () => {
   expect(screen.queryByTestId(`stage-card-${ids[0][0]}`)).toBeNull();
 });
 
-it('a tap on a part, on "+ All", on a card', () => {
+it('with something lifted a tap on a part, on "+ All", on a card is theirs to answer', () => {
+  mockLifted = true;
   render(el(model([])));
   fireEvent.press(screen.getByTestId('lane-place-p2'));
   fireEvent.press(screen.getByTestId('lane-all-p1'));
@@ -253,4 +263,77 @@ it('a token that died is gone from the table at once, and still fades where it f
   expect(screen.getByTestId(`lane-fading-${token}`, { includeHiddenElements: true })).toBeTruthy();
   act(() => { jest.advanceTimersByTime(1000); });
   expect(screen.queryByTestId(`stage-card-${token}`, { includeHiddenElements: true })).toBeNull();
+});
+
+it('nothing lifted: a tap on a side gives it the whole width; a name goes across, "All" goes back; no card is made anew', () => {
+  const attacker = ids[0][0], seen = (id: string) => StyleSheet.flatten(screen.getByTestId(`stage-card-${id}`).props.style).opacity;
+  const { rerender } = render(el(null));
+  rerender(el(model([attacker])));
+  act(() => { jest.advanceTimersByTime(1000); });
+  mockMade.length = 0;
+  expect(screen.queryByTestId('lane-name-all')).toBeNull();
+  fireEvent.press(screen.getByTestId('lane-place-p1'));
+  expect(calls.target).not.toHaveBeenCalled();
+  expect(['all', 1, 2].map((x) => !!screen.queryByTestId(`lane-name-${x}`))).toEqual([true, true, true]);
+  expect([screen.getByTestId('lane-name-1').props.accessibilityState.selected, screen.getByTestId('lane-name-2').props.accessibilityState.selected]).toEqual([true, false]);
+  expect(screen.getByTestId('lane-sent-1')).toHaveTextContent('2');
+  expect([seen(ids[1][0]), seen(ids[2][0]), seen(attacker)]).toEqual([1, 0, 1]);
+  // Anywhere above the line is hers now; the other side can't be touched.
+  expect([handle.current!.hit(10, 100).target, handle.current!.hit(370, 100).target]).toEqual(['p1', 'p1']);
+  expect(screen.queryByTestId('lane-place-p2')).toBeNull();
+  expect(screen.queryByTestId(`lane-card-${ids[2][0]}`)).toBeNull();
+  // Wide, a picture opens its card again.
+  fireEvent.press(screen.getByTestId(`lane-card-${ids[1][0]}`));
+  expect(calls.card.mock.calls).toEqual([[ids[1][0]]]);
+  // Across: what was sent at the other one fades where it stands in the lane, and so do its words. Nothing walks to your rows.
+  fireEvent.press(screen.getByTestId('lane-name-2'));
+  expect([seen(ids[1][0]), seen(ids[2][0]), seen(attacker)]).toEqual([0, 1, 0]);
+  expect(screen.getByTestId(`stage-card-${attacker}`).props.gone).toBe(true);
+  expect(place(attacker).top).toBeLessThan(290);
+  expect(pose('lane-all-p1').opacity).toBe(0);
+  expect(screen.queryByTestId('lane-all-p1')).toBeNull();
+  expect(screen.queryByTestId(`lane-card-${attacker}`)).toBeNull();
+  fireEvent.press(screen.getByTestId('lane-name-all'));
+  expect([seen(ids[1][0]), seen(ids[2][0]), seen(attacker)]).toEqual([1, 1, 1]);
+  expect(screen.queryByTestId('lane-name-all')).toBeNull();
+  expect(mockMade).toEqual([]);
+});
+
+it('a picture tapped with nothing lifted widens its side; the next combat begins with everybody', () => {
+  const { rerender } = render(el(model([])));
+  fireEvent.press(screen.getByTestId(`lane-card-${ids[2][0]}`));
+  expect(calls.card).not.toHaveBeenCalled();
+  expect(screen.getByTestId('lane-name-2').props.accessibilityState.selected).toBe(true);
+  rerender(el(null));
+  act(() => { jest.advanceTimersByTime(3000); });
+  rerender(el(model([])));
+  expect(screen.queryByTestId('lane-name-all')).toBeNull();
+  expect(screen.getByTestId('lane-place-p1')).toBeTruthy();
+});
+
+it('blocks arriving bring everybody back in the one motion that grows the lane its row', () => {
+  const blocked = (m: StageModel): StageModel => ({ ...m, step: 1, picking: null, blocked: true, input: { ...m.input, two: true, sent: true } });
+  const { rerender } = render(el(model([ids[0][0]], null)));
+  act(() => { jest.advanceTimersByTime(1000); });
+  fireEvent.press(screen.getByTestId('lane-side-1'));
+  expect(screen.getByTestId('lane-name-all')).toBeTruthy();
+  act(() => { jest.advanceTimersByTime(1000); });
+  rerender(el(blocked(model([ids[0][0]], null))));
+  expect(screen.queryByTestId('lane-name-all')).toBeNull();
+  // Read again, and it stays: only their arrival brings it back.
+  fireEvent.press(screen.getByTestId('lane-side-2'));
+  rerender(el(blocked(model([ids[0][0]], null))));
+  expect(screen.getByTestId('lane-name-2').props.accessibilityState.selected).toBe(true);
+});
+
+it('the words over a part walk with it: their own box never changes its width, so they are nowhere else for a frame', () => {
+  render(el(model([ids[0][0]])));
+  act(() => { jest.advanceTimersByTime(1000); });
+  const middle = () => { const q = pose('lane-all-p1'); return q.at.left + q.width! / 2; };
+  const all = pose('lane-all-p1'), from = middle();
+  fireEvent.press(screen.getByTestId('lane-place-p1'));
+  expect(pose('lane-all-p1').width).toBe(all.width);
+  expect(middle()).toBeCloseTo(375 / 2, 0);
+  fireEvent.press(screen.getByTestId('lane-name-all'));
+  expect([pose('lane-all-p1').width, middle()]).toEqual([all.width, from]);
 });
