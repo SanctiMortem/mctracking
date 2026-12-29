@@ -204,9 +204,9 @@ export default function LabsScreen() {
             <View style={styles.toggleText}>
               <Text style={styles.cardTitle}>Virtual table</Text>
               <Text style={styles.muted}>
-                On this device only. Adds "Play this deck solo" to the screen of any deck with a list: a virtual
-                board where you shuffle, draw, play, tap and move your cards by hand, with no rules engine. Nothing is
-                saved or shared yet; it is the first step toward playing remotely with your pod.
+                This switch is for this device. Adds "Play this deck solo" to the screen of any deck with a list,
+                and table games with your pod: a virtual board where you shuffle, draw, play, tap and move your
+                cards. A solo game is kept on this device so you can come back to it.
               </Text>
             </View>
             <Switch
@@ -222,7 +222,7 @@ export default function LabsScreen() {
               <View style={styles.toggleText}>
                 <Text style={styles.cardTitle}>Rules engine</Text>
                 <Text style={styles.muted}>
-                  Solo games on this device. The table runs a stack: cast and activate from a card's menu, pass to
+                  For solo games and table games. The table runs a stack: cast and activate from a card's menu, pass to
                   resolve, and the engine works out triggers, state-based actions and the turn's steps, asking you
                   when a card gives you a choice. It only proposes: you can still move anything by hand, and undo
                   works as before. Off, the table is exactly as it was. Takes effect the next time you open a table.

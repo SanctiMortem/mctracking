@@ -15,15 +15,19 @@ three, 88 at a table of four.
 | Components drawn for a tap (3 / 4 players) | 319 / 337 | 245 / 263 | 255 / 273 | `tableRenders.test.tsx` (13 events) |
 | … for a land played | 638 / 674 | 242 / 260 | 252 / 270 | same |
 | … for a card opened to read | 321 / 339 | 204 / 213 | 214 / 223 | same |
+| … for the game menu opened (307 / 316 until its long tail moved to two sheets, 2026-12-29) | | 288 / 297 | 298 / 307 | same |
 | The gold line's handle and its padlock drawn for a card selected or tapped | the handle, each time | not at all; turning the padlock draws the handle only | not at all | `splitTable.test.tsx`, `combatRedraws.test.tsx` |
 | Cards on the battlefield drawn again | the changed ones | the changed ones | the changed ones | same |
 | Cards drawn as combat damage lands (3 players, 48 cards) | 42 | 0 while the lane holds for the blow, 1 as it closes | 0, then 8 | `combatRedraws.test.tsx`, `hitsReach.test.tsx` |
+| … when four are hurt and live (their numbers go red): small cards in the lane as it lands, then cards of the table as it closes | | 4 and 0, then 4 | the hurt ones, each once | `combatRedraws.test.tsx` |
 | One blocker picked, by a line or by taps: cards drawn (same table) | 15 to 17 | 0 | 1 | `combatRedraws.test.tsx`, `combatLaneScreen.test.tsx` |
 | A combat starting: cards drawn | 18 | 2 | 4 | `combatRedraws.test.tsx` |
 | Attackers sent (a drag, a tap, "+ All here" with 14 creatures), moved, taken home: cards drawn | 26 | 0 | 0 | `combatLaneAttackScreen.test.tsx` |
 | Blocks arriving on two attackers: cards drawn | | 2 | 2 | same |
 | "Whole table": the lane folded away, back by the link, back for a lifted card: cards drawn | | 0, 0, 0 | 0, 0, 0 | same |
 | … the lane's own light cards drawn as it folds / comes back (2 fight, 80 small pictures) | about 80 each way | 4, 2 | 4 each way | same |
+| One opponent's side wide, across to another, back to all (17 of yours, 15 of theirs): cards drawn; light cards drawn; everything drawn | | 0; 0; 291, 249, 296 | 0; 0; 300, 255, 320 | `combatLaneWide.test.tsx` |
+| … a creature dropped while it is wide: cards drawn; light cards drawn; everything drawn | | 0; 1; 379 | 0; 1; 410 | same |
 | … components drawn in all, folding / coming back | 1,646 / 1,532 | 372 / 431 | 410 / 475 | same |
 | The board locked or opened with the padlock: cards drawn | | 0 | 19 | `combatRedraws.test.tsx` |
 | The table itself drawn while the lane holds for the blow | | not at all; once as it closes | the same | same |

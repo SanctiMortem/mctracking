@@ -276,7 +276,7 @@ describe('the line under a finger', () => {
     expect(pan.used.minDistance).toBeGreaterThan(0);
   });
 
-  it('with a screen reader: a swipe on the handle moves it, a double tap gives it back', () => {
+  it('with a screen reader: a swipe on the handle moves it, a double tap gives it back (there is no lock here)', () => {
     const { onHold, onAuto } = setup('y');
     const handle = screen.getByLabelText('Line between the boards');
     fireEvent(handle, 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
