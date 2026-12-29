@@ -1,11 +1,11 @@
 /** The general facts of the answer key (rules/scripts/answer-key/general.ts) say so when something is wrong: each is shown a play that was tampered with. */
 import type { TableEvent } from '../../../game/types';
-import { askedWrong, blocksWrong, generalOf, jumpWrong, lastingWrong, letGoAfter, noteWrong, twiceAsked, windowWrong } from '../../../rules/scripts/answer-key/general';
+import { askedWrong, blocksWrong, generalOf, jumpWrong, lastingWrong, letGoAfter, noteWrong, twiceAsked, wayWrong, windowWrong } from '../../../rules/scripts/answer-key/general';
 import { playItem, type Trace } from '../../../rules/scripts/answer-key/trace';
 import { snapshotOf } from '../../../rules/engine/live';
 
 jest.setTimeout(60000);
-const nothing = { asked: [], log: [], notes: [], jump: [], window: [], blocks: [], lasting: [] };
+const nothing = { asked: [], log: [], notes: [], jump: [], window: [], blocks: [], way: [], lasting: [] };
 const good = (id: string): Trace => { const t = playItem(id); expect(generalOf(t).bad).toEqual(nothing); return t; };
 const noted = (t: Trace, re: RegExp) => { const s = t.steps.find((x) => snapshotOf(x.after)?.recent?.some((n) => re.test(n)))!; return { s, note: snapshotOf(s.after)!.recent!.find((n) => re.test(n))! }; };
 
@@ -22,6 +22,15 @@ it('a log line for something that did not change', () => {
   const t = good('R5-090'), s = t.steps.find((x) => x.events.some((e) => e.type === 'tap' && e.tapped))!, tap = s.events.find((e) => e.type === 'tap') as TableEvent;
   const k = s.events.indexOf(tap), twice = { ...s, events: [...s.events.slice(0, k + 1), tap, ...s.events.slice(k + 1)] };
   expect(generalOf({ ...t, steps: t.steps.map((x) => (x === s ? twice : x)) }).bad.log.join()).toMatch(/already so/);
+});
+
+it('a question nobody can go on from', () => {
+  const t = good('R11-019'), s = t.steps.find((x) => (x.after.rules as unknown as { pending?: { kind: string; seat: number } }).pending?.seat === 1)!;
+  expect(wayWrong(s, new Set())).toEqual([]);
+  // (What it did until 28 December 2026: the block question open, and a trigger over it that only a pass resolves. A pass is refused while it is asked.)
+  const rules = s.after.rules as unknown as Record<string, unknown> & { pending: object };
+  const dead = { ...s, after: { ...s.after, rules: { ...rules, pending: { ...rules.pending, kind: 'replay', action: { kind: 'pass', seat: 1 }, answers: [] } } } } as never;
+  expect(wayWrong(dead, new Set()).join()).toMatch(/block with which creatures\?": every answer is refused/);
 });
 
 it('a note the table does not bear out', () => {
