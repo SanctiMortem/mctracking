@@ -124,13 +124,13 @@ it('after combat damage: what the stop is for is named first, with its card; in 
   const door = g.field('Trap Door')[0];
   // First and whole, then the result; the card beside it is the one to use, not one that fought.
   expect(said(g)).toMatchObject({ kind: 'combat', hold: true, iid: door });
-  expect(said(g)!.detail).toMatch(/^Use Trap Door, or pass to end combat · 2 to Ana/);
+  expect(said(g)!.detail).toMatch(/^Use Trap Door, or pass to the end of combat step · 2 to Ana/);
   expect(said(g, last())!.detail).toBe(said(g)!.detail);
   await i18n.changeLanguage('es');
-  expect(said(g, last())!.detail).toMatch(/^Usa Trap Door, o pasa para terminar el combate · /);
+  expect(said(g, last())!.detail).toMatch(/^Usa Trap Door, o pasa al paso de fin de combate · /);
   await i18n.changeLanguage('en');
   g.act({ kind: 'pass', seat: 0 });
   expect(g.t.step).toBe('end_of_combat');
-  expect(said(g, last())!.detail).toMatch(/^Use Trap Door, or pass to end combat · /);
-  expect(said(fight([['Bear', 'Trap Door']]))!.detail).toMatch(/^Use Trap Door, or pass to end combat/);
+  expect(said(g, last())!.detail).toMatch(/^Last chance to use Trap Door, or pass to main phase 2 · /);
+  expect(said(fight([['Bear', 'Trap Door']]))!.detail).toMatch(/^Use Trap Door, or pass to the end of combat step/);
 });

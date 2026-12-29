@@ -1957,7 +1957,7 @@
       "declare_attackers": "attack",
       "declare_blockers": "to blockers",
       "combat_damage": "to combat damage",
-      "end_of_combat": "end combat",
+      "end_of_combat": "to end of combat",
       "main2": "to main 2",
       "end": "to end step",
       "turn": "end the turn"
@@ -3996,8 +3996,11 @@
         "cleanup": "your cleanup"
       },
       "in": "in {{step}}",
-      "use": "Use {{names}}, or pass to end combat",
-      "useMore": "Use {{names}} (or {{n}} more), or pass to end combat",
+      "use": "Use {{names}}, or pass to the end of combat step",
+      "useLast": "Last chance to use {{names}}, or pass to main phase 2",
+      "useLastOnly": "Last chance to use {{names}}, or pass",
+      "useNames": "{{names}}",
+      "useMore": "{{names}} (or {{n}} more)",
       "or": " or ",
       "stop": {
         "attackersAtYouShort": "Respond, or pass to choose your blocks.",

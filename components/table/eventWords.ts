@@ -236,8 +236,8 @@ export function tableEvent(state: TableState, rules: RulesControls | undefined, 
   const uses = [...new Set(last.map((iid) => cardName(state, iid)))];
   const own = !!rules && !passing && (others || !!uses.length) && state.activeSeat === SEAT && !rules.snap.pending && rules.snap.stack.priority === SEAT && !!state.step && state.step !== 'main1' && state.step !== 'main2';
   // In a combat the stop is said plainly and first, so it is never the part cut off: "Attackers declared. Pass to choose your blocks."
-  // (Once its damage is dealt: "Use Reconnaissance, or pass to end combat", with that card beside it.)
-  const plain = called || own ? (uses.length ? lastUseWords(uses) : combatStopWords(state)) : null;
+  // (Once its damage is dealt: "Use Reconnaissance, or pass to the end of combat step", with that card beside it.)
+  const plain = called || own ? (uses.length ? lastUseWords(state, uses) : combatStopWords(state)) : null;
   const stop = called || own ? plain ?? passWords(state) : '';
   const attack = rules ? attackEvent(state, rules) : null;
   // (Under "Ana attacks you" the sentence is the short one: on a phone the long one took both rows and pushed the attackers' names out.)

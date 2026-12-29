@@ -1957,7 +1957,7 @@
       "declare_attackers": "atacar",
       "declare_blockers": "a bloqueadores",
       "combat_damage": "al daño de combate",
-      "end_of_combat": "cerrar combate",
+      "end_of_combat": "a fin de combate",
       "main2": "a principal 2",
       "end": "al paso final",
       "turn": "terminar turno"
@@ -3996,8 +3996,11 @@
         "cleanup": "tu limpieza"
       },
       "in": "en {{step}}",
-      "use": "Usa {{names}}, o pasa para terminar el combate",
-      "useMore": "Usa {{names}} (o {{n}} más), o pasa para terminar el combate",
+      "use": "Usa {{names}}, o pasa al paso de fin de combate",
+      "useLast": "Última oportunidad de usar {{names}}, o pasa a la fase principal 2",
+      "useLastOnly": "Última oportunidad de usar {{names}}, o pasa",
+      "useNames": "{{names}}",
+      "useMore": "{{names}} (o {{n}} más)",
       "or": " o ",
       "stop": {
         "attackersAtYouShort": "Responde, o pasa para elegir tus bloqueos.",
