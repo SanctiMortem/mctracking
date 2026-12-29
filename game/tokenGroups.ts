@@ -24,6 +24,9 @@ function apartNow(state: TableState): Map<string, string> | undefined {
   return m;
 }
 
+/** What sets this token apart from its twins now (the damage on it, an effect of its own), as one word to compare; '' for nothing. */
+export const tokenApart = (state: TableState, iid: string): string => (state.cards[iid]?.isToken ? apartNow(state)?.get(iid) ?? '' : '');
+
 function keyOf(state: TableState, iid: string, hosts: Set<string>, apart?: Map<string, string>): string | null {
   // (A token something is attached to, or attached itself, stands alone.)
   const c = state.cards[iid];
