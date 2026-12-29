@@ -33,6 +33,7 @@ import {
   orPlayerCovers, resolveItem, spellAsCast, stackAlts, stackItemFits, stackItemFrom, stormTrigger, targetLegal, targetSlots, triggerItems,
   isPaidFact, sameTwice, type Answer, type ChoiceDistinct, type ChoiceTotal, type DamageDivision, type ManaAsk, type PaidFact, type PayAnswer, type Question, type Resolution, type TargetSlot, type TaxAsk,
   sourceName, type CastFor, givesUp,
+  answerFits, eachRow, isPayAnswer,
 } from '../stack/resolve';
 import { afterTiedMana, autoPayment, manaCover, usableSource, withoutPhyrexian } from './manaSources';
 import { canPayRest as canPayParts, eachItsOwn } from './payable';
@@ -70,7 +71,7 @@ import { exilersOf, applyTableEvents, detectAndRemember, enchantsPlayer, happene
 import { defaultAnswer } from './sandbox';
 import { shuffleEvents } from './search';
 import { canAdvance, hasPriority, startNextStep } from './turn';
-import { activationKey, activationProblem, activationsThisTurn, hasFlash, restrictionHolds, timingProblem, type TimedAction } from './timing';
+import { activationKey, activationProblem, activationsThisTurn, hasFlash, questionFirst, restrictionHolds, timingProblem, type TimedAction } from './timing';
 import { canAct, canRespond } from './autopass';
 import { couldAnswer, type AnswerOptions } from './couldAnswer';
 import { needsCombat } from './needsCombat';
@@ -570,26 +571,6 @@ class AskNeeded extends Error {
 /** In place of an answer: the player asked has left the game (800.4f–h); what was being done goes on with the answers so far. Never sent by a phone. */
 const WITHDRAWN = { withdrawn: true } as unknown as Answer;
 
-/** Does this answer fit that question? (A replay after the table changed could misalign them.) */
-function fits(q: Question, a: Answer): boolean {
-  switch (q.kind) {
-    case 'may': return typeof a === 'boolean';
-    case 'pay': return typeof a === 'boolean' || ((!!q.mana || !!q.tax) && isPayAnswer(a));
-    case 'choose_option': return typeof a === 'number' || ((!!q.names || !!q.spend) && Array.isArray(a));
-    case 'number': case 'roll': return typeof a === 'number';
-    case 'choose_objects': case 'search': case 'choose_modes': case 'order_items': return Array.isArray(a);
-    case 'divide': return Array.isArray(a) && (eachRow(q, a) || (a.length === q.parts.length && a.every((n) => typeof n === 'number')));
-    case 'order_library': case 'dig': return typeof a === 'object' && a !== null && !Array.isArray(a);
-  }
-}
-
-/** A row of numbers for every creature whose combat damage is divided. */
-const eachRow = (q: Extract<Question, { kind: 'divide' }>, a: unknown): a is number[][] =>
-  !!q.all && Array.isArray(a) && a.length === q.all.length && a.every((row, k) => Array.isArray(row) && row.length === q.all![k].parts.length && row.every((n) => typeof n === 'number'));
-
-/** An answer to a question that asks for mana: which sources, X, or "I paid another way". */
-const isPayAnswer = (a: Answer): a is PayAnswer => typeof a === 'object' && a !== null && !Array.isArray(a) && !('top' in a) && !isPaidFact(a) && !('withdrawn' in a);
-
 type PaySources = { iid: string; index: number }[];
 /** A cost to attack the active player agreed to; with `sources`, what is tapped for it (else it is paid by hand). */
 interface AttackPayment { mana: string | null; what: string; sources?: PaySources }
@@ -623,7 +604,7 @@ function badModes(q: Extract<Question, { kind: 'choose_modes' }>, a: unknown[]):
  * there is to choose, so a question can always be answered. `asked`: what kind of moment the question belongs to.
  */
 export function answerProblem(q: Question, a: Answer, asked: Pending['kind']): string | null {
-  if (!fits(q, a)) return "That doesn't answer the question being asked";
+  if (!answerFits(q, a)) return "That doesn't answer the question being asked";
   const count = (min: number, max: number) => (min === max ? `${min}` : max === Infinity ? `at least ${min}` : `${min} to ${max}`);
   const whole = (n: unknown, from: number, to: number) => typeof n === 'number' && Number.isInteger(n) && n >= from && n <= to;
   switch (q.kind) {
@@ -803,7 +784,7 @@ class Live {
       // 700.2: a list of modes is checked wherever it is asked; the answer just given is refused with the reason.
       const wrong = q.kind === 'choose_modes' && Array.isArray(a) ? badModes(q, a) : null;
       if (wrong && !this.replay.length) throw new Error(wrong);
-      if (fits(q, a) && !wrong) return a;
+      if (answerFits(q, a) && !wrong) return a;
       this.note(`${q.text}: the table changed since you were asked; the engine took the plain choice, fix it by hand if needed`);
       return defaultAnswer(q, this.rng);
     }
@@ -3901,7 +3882,7 @@ class Live {
     const card = this.table.cards[iid];
     if (!card || !card.faceDown || this.zoneOf(iid) !== 'battlefield') throw new Error("That isn't a face-down permanent");
     if (card.controller !== seat) throw new Error('Only its controller can turn it face up');
-    if (this.snap.pending) throw new Error('Answer the question first');
+    if (this.snap.pending) throw new Error(questionFirst(this.snap.pending, seat));
     if (this.stack.priority !== seat) throw new Error('Wait until you have priority (116.2b)');
     const ways = faceUpCost(this.table, this.behaviourOf, iid, this.snap.overlay.castOf?.[iid]?.faceDown);
     if (!ways) throw new Error(`${publicName(this.table, iid)} can't be turned face up: it has no morph or disguise, and it isn't a creature card that was manifested or cloaked (702.37e, 701.40b)`);
@@ -3935,7 +3916,7 @@ class Live {
     const halves = halvesOf(def);
     if (!card || !halves || layoutOf(def) !== 'room' || this.zoneOf(iid) !== 'battlefield' || card.faceDown) throw new Error("That isn't a Room on the battlefield");
     if (card.controller !== seat) throw new Error('Only its controller can unlock a door');
-    if (this.snap.pending) throw new Error('Answer the question first');
+    if (this.snap.pending) throw new Error(questionFirst(this.snap.pending, seat));
     const main = this.table.step === undefined || this.table.step === 'main1' || this.table.step === 'main2';
     if (this.stack.priority !== seat || this.table.activeSeat !== seat || !main || this.stack.items.length || this.stack.pendingTriggers.length) throw new Error('Unlock a door in a main phase of your turn, with priority and an empty stack (709.5e)');
     const locked = [0, 1].filter((d) => card.chosen?.[`door${d}`] !== '1');
@@ -4668,6 +4649,8 @@ class Live {
     // (A game saved at the "Deal combat damage" button, which nobody is asked any more: there is nothing in it to answer.)
     const button = p.kind === 'combat' && /^combat(Damage|First)$/.test(p.ask?.key ?? '');
     const given = answer === WITHDRAWN || button ? p.answers : [...p.answers, answer];
+    // (A game saved while such a question stood over a stack: it goes on from here.)
+    if ((p.kind === 'combat' || p.kind === 'step') && (this.stack.items.length || this.stack.pendingTriggers.length)) { this.withdrawStepQuestion(); return; }
     if (p.kind === 'combat') { this.nextStep([], p.attackers ? { attackers: p.attackers } : {}, given); return; }
     if (p.kind === 'resolve') {
       this.unchecked = [...(p.unchecked ?? [])];
@@ -4760,7 +4743,7 @@ class Live {
     delete this.snap.pending;
     if (!this.unchecked.length) this.unchecked = [...(p.unchecked ?? [])];
     this.rolls = p.rolls ?? [];
-    this.resolveTop(p.answers, held ?? p.held, p.itemId, 'ask_again');
+    this.resolveTop([...p.answers], held ?? p.held, p.itemId, 'ask_again');
   }
 
   /** Can this player pay this mana cost now (118.3)? For the resolution's own questions. */
@@ -4888,7 +4871,7 @@ class Live {
     const shields = { overlayOut: [] as OverlayEvent[], shieldUsed: {} as Record<number, number> };
     // One-shot prevention shields this resolution's damage uses up ("the next time a source would deal damage to you …").
     const usedShields: UsedShield[] = [];
-    const ctx = () => this.resolveCtx(answers, { ...shields, used: usedShields });
+    const ctx = () => ({ ...this.resolveCtx(answers, { ...shields, used: usedShields }), recorded: true as const });
     // 702.174j: an instant or sorcery whose gift was promised gives the gift first, before its other instructions.
     // (It is part of the resolution: what it triggers waits until the spell is done, 603.3 — held as during a payment.)
     if (!begun && top.kind === 'spell' && typeof top.cast?.gift === 'number' && top.source.iid && !this.isPermanentCard(top.source.iid)) {
@@ -5729,9 +5712,15 @@ class Live {
    * question is asked again from the table as it is now (a blocker that left isn't offered, the
    * damage shown is what will be dealt), with the answers given so far.
    */
-  reaskCombat() {
+  reaskStep() {
     const p = this.snap.pending;
-    if (!p || p.kind !== 'combat' || this.stack.items.length || this.stack.pendingTriggers.length || !canAdvance(this.table, this.stack)) return;
+    if (!p || (p.kind !== 'combat' && p.kind !== 'step')) return;
+    // 117.5, 603.3: what the change put on the stack resolves before the next step begins (its declaration, its damage, its discard). The
+    // question is taken back until then (left open it could be neither answered nor passed, and offered what had gone); the step's end asks it anew.
+    if (this.stack.items.length || this.stack.pendingTriggers.length) { this.withdrawStepQuestion(); return; }
+    // (A step's own question whose choices changed is asked again by `askedOnTheTableNow`.)
+    if (p.kind === 'step') return;
+    if (!canAdvance(this.table, this.stack)) return;
     const kept = { snap: this.snap, table: this.table, stack: this.stack };
     try {
       this.snap = { ...this.snap, private: {} };
@@ -5744,6 +5733,12 @@ class Live {
     }
   }
 
+  /** The open question of a step about to begin is taken back, nothing of it kept: it is asked again as the step before it ends (`nextStep`). */
+  private withdrawStepQuestion() {
+    this.snap = { ...this.snap, private: {} };
+    delete this.snap.pending;
+  }
+
   /** The attack and block answers being replayed into the step that's starting (Pending 'combat'). */
   private combatQueue: Answer[] = [];
   private combatUsed: Answer[] = [];
@@ -5751,7 +5746,7 @@ class Live {
     if (this.combatQueue.length) {
       const a = this.combatQueue.shift()!;
       this.combatUsed.push(a);
-      return fits(q, a) ? a : defaultAnswer(q, this.rng);
+      return answerFits(q, a) ? a : defaultAnswer(q, this.rng);
     }
     throw new CombatAsk(q);
   }
@@ -6117,9 +6112,9 @@ class Live {
         }
       }
       const next = this.table.step;
-      // Walking past combat ("Next turn") attacks with nobody unless attackers were given.
+      // Walking past combat ("Next turn") attacks with nobody unless attackers were given. (Blocks are the defenders' to declare: always asked, 509.1.)
       const skip = until === 'next_turn' || STEP_INDEX[until] <= STEP_INDEX.beginning_of_combat || until === 'main2' || STEP_INDEX[until] > STEP_INDEX.end_of_combat;
-      this.nextStep([], next === 'beginning_of_combat' ? { attackers: combat.attackers ?? (skip ? [] : undefined) } : next === 'declare_attackers' ? { blockers: combat.blockers ?? (skip ? [] : undefined) } : {});
+      this.nextStep([], next === 'beginning_of_combat' ? { attackers: combat.attackers ?? (skip ? [] : undefined) } : next === 'declare_attackers' ? { blockers: combat.blockers } : {});
       const now = this.table.step;
       if (until === 'next_turn' ? this.table.turn > startTurn && now === 'main1' : now === until) return;
       // The step asked for came and went by itself (a combat nobody could block or answer, damage nobody divides): stop here, never in a later turn.
@@ -6243,6 +6238,26 @@ export function lastCombatUses(table: TableState, behaviourOf: BehaviourOf, seat
   const snap = snapshotOf(table), out: string[] = [];
   if (!snap || snap.pending || snap.stack.items.length || snap.stack.priority !== seat || needsSecondDamageStep({ table, overlay: snap.overlay })) return out;
   try { new Live(table, snap, behaviourOf).lastUses(seat, out); } catch { return []; }
+  return out;
+}
+
+const blocksOf = new WeakMap<TableState, { seat: SeatId; out: 'yours' | 'none' | 'other' }>();
+/**
+ * In the declare attackers step, for a player attacked: what comes when it ends (509.1a). 'yours': they are asked for their
+ * blocks. 'none': nothing of theirs could block as things stand, so no question comes (a creature that arrives or untaps in
+ * this step changes that; one that does it later is too late). 'other': somebody else chooses them. For the phone's words;
+ * worked out once for a table.
+ */
+export function blocksToCome(table: TableState, behaviourOf: BehaviourOf, seat: SeatId): 'yours' | 'none' | 'other' {
+  const known = blocksOf.get(table);
+  if (known?.seat === seat) return known.out;
+  const snap = snapshotOf(table);
+  let out: 'yours' | 'none' | 'other' = 'yours';
+  if (snap) try {
+    const by = combatChooser(snap.overlay, 'blockers');
+    out = !blockChoices({ table, overlay: snap.overlay }, behaviourOf, seat).size ? 'none' : by !== undefined && by !== null && by !== seat ? 'other' : 'yours';
+  } catch { /* the plain words */ }
+  blocksOf.set(table, { seat, out });
   return out;
 }
 
@@ -6449,7 +6464,10 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
     const { pending: _asked, ...rest } = current;
     void _asked;
     const under: RulesSnapshot = { ...rest, ...underneath(current, p) };
-    return runStep({ ...table, rules: under as unknown as NonNullable<TableState['rules']> }, p.action, behaviourOf, action.answer === WITHDRAWN ? [...p.answers] : [...p.answers, action.answer], current, rng, p.rolls);
+    const from: TableState = { ...table, rules: under as unknown as NonNullable<TableState['rules']> };
+    const r = runStep(from, p.action, behaviourOf, action.answer === WITHDRAWN ? [...p.answers] : [...p.answers, action.answer], current, rng, p.rolls);
+    // (A move by hand that had something to ask first, made under another question: that one is looked at now that the move is made.)
+    return p.under && (p.action.kind === 'manual' || p.action.kind === 'by_hand') ? askedOnTheTableNow(from, r, behaviourOf, rng) : r;
   }
   // What became of a payment is written by the engine, never sent.
   if (action.kind === 'answer' && isPaidFact(action.answer)) return { events: [], error: 'That is not an answer' };
@@ -6460,7 +6478,7 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
     if (!table.players[action.seat] || typeof action.skip !== 'boolean') return { events: [], error: 'No such setting' };
     return { events: [{ type: 'rules', seat: action.seat, state: withSkipAsks(current, action.seat, action.skip) as unknown as NonNullable<TableState['rules']> }] };
   }
-  if ((current?.pending?.kind === 'replay' || current?.pending?.kind === 'combat') && !['manual', 'by_hand', 'fix', 'start', 'answer'].includes(action.kind) && !(isSetting(action) && current.pending.kind === 'combat')) return { events: [], error: 'Answer the question first' };
+  if ((current?.pending?.kind === 'replay' || current?.pending?.kind === 'combat') && !['manual', 'by_hand', 'fix', 'start', 'answer'].includes(action.kind) && !(isSetting(action) && current.pending.kind === 'combat')) return { events: [], error: questionFirst(current.pending, 'seat' in action ? action.seat : undefined) };
   const r = runStep(table, action, behaviourOf, [], current, rng);
   return current?.pending && (action.kind === 'manual' || action.kind === 'by_hand') ? askedOnTheTableNow(table, r, behaviourOf, rng) : r;
 }
@@ -6468,14 +6486,19 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
 /**
  * After a move by hand under an open question: a card it offers that lies elsewhere now (or is tapped, or somebody else's) is
  * offered no longer. The question is asked again on the table as it is, or, with nothing left to ask, what asked it goes on.
+ * What the move put on the stack comes before an action that is only being asked about (nothing of it has happened yet, 117.5, 603.3):
+ * a pass is taken back, so the new item resolves first and what was resolving asks anew after it; anything else is looked at again.
  */
 function askedOnTheTableNow(table: TableState, r: RulesStepResult, behaviourOf: BehaviourOf, rng: Rng): RulesStepResult {
   if (r.error) return r;
   const after = r.events.reduce(apply, table), snap = snapshotOf(after), p = snap?.pending;
-  if (!snap || !p || snap.stuck || p.kind === 'combat' || !offeredChanged(table, after, snap.private[String(p.seat)]?.question)) return r;
+  if (!snap || !p || snap.stuck || p.kind === 'combat') return r;
+  const had = new Set(snapshotOf(table)?.stack.items.map((i) => i.id)), over = p.kind === 'replay' && snap.stack.items.some((i) => !had.has(i.id));
+  if (!over && !offeredChanged(table, after, snap.private[String(p.seat)]?.question)) return r;
   const { pending: _p, ...rest } = snap;
   void _p;
   const under: RulesSnapshot = { ...rest, ...(p.kind === 'replay' ? underneath(snap, p) : {}) };
+  if (over && p.kind === 'replay' && (p.action.kind === 'pass' || p.action.kind === 'advance' || p.action.kind === 'resolve_all')) return { events: [...r.events, { type: 'rules', seat: p.seat, state: under as unknown as NonNullable<TableState['rules']> }] };
   const more = p.kind === 'replay' ? runStep({ ...after, rules: under as unknown as NonNullable<TableState['rules']> }, p.action, behaviourOf, [...p.answers], snap, rng, p.rolls)
     : runStep(after, p.kind === 'step' ? { kind: 'answer', seat: p.seat, answer: WITHDRAWN } : { kind: 'cancel', seat: p.seat }, behaviourOf, [], snap, rng);
   // (What was being announced can't be done any more: it is given up, and the card moved by hand stays where it was put.)
@@ -6549,7 +6572,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
             // An instant or sorcery dragged onto the battlefield: cast it (it never stays there).
             const e = action.events[0] as Extract<TableEvent, { type: 'move' }>;
             live.cast(action.seat, e.iids[0]);
-          } else { live.settleManual(action.events); live.reaskCombat(); }
+          } else { live.settleManual(action.events); live.reaskStep(); }
           break;
         }
         case 'cast': live.cast(action.seat, action.iid, action.targets, action.info, action.modes, false, action.pay); break;
@@ -6560,7 +6583,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
         }
         case 'pass': if (action.one) live.stopAgain(action.seat); live.letGoBy(action.seat); live.pass(action.seat); live.skipIdle(); break;
         // (A question being asked stays asked: its choices are kept for the asked player's phone.)
-        case 'hold': live.hold(action.seat, action.on ?? true, action.mode); if (prior.pending) live.snap.private = { ...prior.private }; live.reaskCombat(); break;
+        case 'hold': live.hold(action.seat, action.on ?? true, action.mode); if (prior.pending) live.snap.private = { ...prior.private }; live.reaskStep(); break;
         case 'pass_level': live.setPassLevel(action.seat, action.level); if (prior.pending) live.snap.private = { ...prior.private }; break;
         case 'hold_end': live.setHoldEnd(action.seat, action.when); if (prior.pending) live.snap.private = { ...prior.private }; break;
         case 'ask_setting':
@@ -6588,7 +6611,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
         case 'advance': live.advance(action.seat, action.until, { attackers: action.attackers, blockers: action.blockers }); break;
         case 'fix': live.fix(action.event); break;
         case 'play_land': live.playLand(action.seat, action.iid, action.face); break;
-        case 'cancel': if (prior.pending?.kind === 'combat') { live.snap.pending = prior.pending; live.snap.private = { ...prior.private }; live.reaskCombat(); break; } live.reask(); live.reaskTargets(); break; // (a question on top of a resolution's was dropped: that one is asked again)
+        case 'cancel': if (prior.pending?.kind === 'combat') { live.snap.pending = prior.pending; live.snap.private = { ...prior.private }; live.reaskStep(); break; } live.reask(); live.reaskTargets(); break; // (a question on top of a resolution's was dropped: that one is asked again)
         case 'activate_many': {
           const go = () => live.activateMany(action.seat, action.iids, action.index, action.face);
           if (prior.pending?.kind === 'resolve') live.manaWhileAsked(go); else go();
@@ -6600,7 +6623,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
         case 'put_ability': live.putAbility(action.seat, action.iid, action.index, action.face, action.text); break;
         case 'exile_top': live.exileTop(action.seat, action.from, !!action.faceDown, action.let, action.mode ?? 'cast'); break;
         case 'let_play': live.letPlay(action.seat, action.iid, action.mode, action.until); break;
-        case 'by_hand': if (prior.pending) { live.snap.pending = prior.pending; live.snap.private = { ...prior.private }; } byHand(live, action.seat, action.events, action.edit); live.reaskCombat(); break;
+        case 'by_hand': if (prior.pending) { live.snap.pending = prior.pending; live.snap.private = { ...prior.private }; } byHand(live, action.seat, action.events, action.edit); live.reaskStep(); break;
       }
       live.settleHeldSba();
       live.putWaiting();

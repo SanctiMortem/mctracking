@@ -61,10 +61,16 @@ export function lastUseWords(state: TableState, uses: string[]): string {
  * waiting for his pass in the attackers step): what was just declared, and what this phone's pass leads to. Null: not
  * such a stop (no attackers, something asked or on the stack, not this phone's priority).
  */
-export function combatStopWords(state: TableState, /** Under a title that already says "Ana attacks you": the short form, so the attackers' names still fit after it. */ short = false): string | null {
+export function combatStopWords(state: TableState, /** Under a title that already says "Ana attacks you": the short form, so the attackers' names still fit after it. */ short = false, /** Whether blocks will be asked of this phone (rules/engine/live.ts blocksToCome). */ toCome?: () => 'yours' | 'none' | 'other'): string | null {
   const snap = snapshotOf(state), combat = snap?.overlay.combat;
   if (!snap || !combat?.attackers.length || snap.pending || snap.stack.items.length || snap.stack.priority !== SEAT) return null;
-  if (state.step === 'declare_attackers') return tw(combat.attackingSeat === SEAT ? 'passingOn.stop.attackersYours' : combat.attackers.some((x) => x.defender === SEAT) ? (short ? 'passingOn.stop.attackersAtYouShort' : 'passingOn.stop.attackersAtYou') : 'passingOn.stop.attackers');
+  if (state.step === 'declare_attackers') {
+    if (combat.attackingSeat === SEAT) return tw('passingOn.stop.attackersYours');
+    // (Nothing of yours could block: no blocks will be asked, so nothing says they will.)
+    const come = combat.attackers.some((x) => x.defender === SEAT) ? toCome?.() ?? 'yours' : 'other';
+    if (come === 'none') return tw('passingOn.stop.noBlockers');
+    return tw(come === 'other' ? 'passingOn.stop.attackers' : short ? 'passingOn.stop.attackersAtYouShort' : 'passingOn.stop.attackersAtYou');
+  }
   if (state.step === 'declare_blockers') return tw('passingOn.stop.blocks');
   return null;
 }

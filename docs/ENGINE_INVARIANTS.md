@@ -46,6 +46,7 @@ For rounds 1 to 4 the last column is by reasoning. For round 5 it is measured: t
 
 | Check | What must hold | Rules | Audit faults it would have caught |
 |---|---|---|---|
+| **there is always a way on** (`wayOn.ts`, deep) | Some answer to what is asked, or the pass of the player with priority, is accepted: as the table is, and beside the game with a creature moved by hand while a question is open, which sets something off. One more creature is put onto the battlefield by hand too: it makes a real choice of what was none ("sacrifice a creature" with a single one), so what was answered since answers another question. The 300 games' stall count can't see such a dead end: the computer never moves a card by hand, so it was never reached | 117.3, 117.5, 603.3 | attackers, blocks, combat damage, the cleanup discard, and choices of something resolving (28 December 2026) |
 | **the engine goes on** | No step ends with the engine stuck | 608.2, 117.5 | none (a fault of this work's own, found by the test suite) |
 | **log truth** | Each line about an object or player matches what the event changed, with the real number | 701.26, 121.4, 122.1, 701.3b, 701.21a | R4-067, 102, 107, 148, 150, 160, 185, and their like; R5-023, 150; and a spell said to leave a hand, in about 150 staged scenes of round 5 |
 | **no replaced event logged** | A replaced event isn't logged beside what happened instead | 614.6 | R3-073 |

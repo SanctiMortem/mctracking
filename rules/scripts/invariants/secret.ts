@@ -17,7 +17,7 @@ import { charsFor } from '@/rules/engine/characteristics';
 import { rulesStep, snapshotOf, type RulesAction } from '@/rules/engine/live';
 import type { BehaviourOf } from '@/rules/engine/run';
 import { defaultAnswer } from '@/rules/engine/sandbox';
-import type { Answer, Question } from '@/rules/stack/resolve';
+import { answerFits, type Answer, type Question } from '@/rules/stack/resolve';
 import { byHand, nameIn, type Check, type Report, type Step } from './types';
 
 interface Played { before: TableState; events: TableEvent[]; tables: TableState[]; error?: string }
@@ -243,8 +243,18 @@ export const placeSecret: Check = {
       const down = t.cards ? Object.values(t.cards).filter((c) => c.owner === p.seat && c.faceDown && !p.zones.battlefield.includes(c.iid) && !used.includes(`"${c.iid}"`) && !p.zones.library.includes(c.iid) && !p.zones.hand.includes(c.iid)).map((c) => c.iid) : [];
       if (down.length) tries.push(['another card face down', { ...t, defs: { ...t.defs, [id]: { ...BLANK, id } }, cards: { ...t.cards, ...Object.fromEntries(down.map((x) => [x, { ...t.cards[x], defId: id }])) } }, down]);
       for (const [what, table, ids, swap] of tries) {
-        const two = play(table, a, behaviourOf), set = new Set(ids);
+        let two = play(table, a, behaviourOf);
+        const set = new Set(ids);
         if (two.error) continue;
+        // (The real card gives its question another shape, "it is a land that can't be played: leave it" for yes and no: the player of the other
+        // card is asked in the same words and says the same thing, "no", in the shape of theirs. What the others are sent has to be the same.)
+        const still = snapshotOf(two.tables[two.tables.length - 1]), q = still?.pending && still.private[String(still.pending.seat)]?.question;
+        if (a.kind === 'answer' && q && still?.pending?.seat === a.seat && still.pending.ask?.key !== undefined && still.pending.ask.key === s.was?.pending?.ask?.key && !answerFits(q, a.answer)) {
+          const no: Answer | null = q.kind === 'may' && a.answer === 0 ? false : q.kind === 'choose_option' && q.options.length === 1 && a.answer === false ? 0 : null;
+          if (no === null) continue;
+          two = play(table, { ...a, answer: no }, behaviourOf);
+          if (two.error) continue;
+        }
         for (const v of viewers(t)) if (v !== p.seat) {
           if (shownTo(one, v, set) || shownTo(two, v, set)) continue;
           if (!compare(one, two, v, what, say, `with ${p.name}'s ${what.replace(/^(the|a|another) /, '')} changed`, { ids: set, b: s.behaviourOf, b2: behaviourOf })) return;
@@ -308,7 +318,8 @@ export const maskedValues: Check = {
       if (!fresh.length) continue;
       // (The kind it is to everybody by an effect they all saw, "it becomes a Forest land": worked out from the face-down object, 708.2a, and not what the card says.)
       const chars = snapshotOf(t) ? charsFor({ table: t, overlay: snapshotOf(t)!.overlay }, s.behaviourOf) : null;
-      const itsOwn = (x: { iid: string; what: string }) => { const now = chars?.(x.iid)?.typeLine, d = t.defs[t.cards[x.iid].defId]; return !(now && now !== d?.typeLine && x.what.endsWith(`typeLine ${JSON.stringify(now)}`)); };
+      // (Its colours the same way: "Forests are green creatures" makes a face-down Forest green for everybody.)
+      const itsOwn = (x: { iid: string; what: string }) => { const colors = chars?.(x.iid)?.colors; if (colors?.length && x.what.endsWith(` colors ${JSON.stringify(colors)}`) && JSON.stringify(colors) !== JSON.stringify(t.defs[t.cards[x.iid].defId]?.colors ?? [])) return false; const now = chars?.(x.iid)?.typeLine, d = t.defs[t.cards[x.iid].defId]; return !(now && now !== d?.typeLine && x.what.endsWith(`typeLine ${JSON.stringify(now)}`)); };
       const step: Played = { before: s.before, events: s.events, tables: [s.before] };
       for (const e of s.events) step.tables.push(apply(step.tables[step.tables.length - 1], e));
       const bad = fresh.filter((x) => itsOwn(x) && !shownTo(step, v, new Set([x.iid])));

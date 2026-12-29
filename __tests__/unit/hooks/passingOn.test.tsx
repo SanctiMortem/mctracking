@@ -90,7 +90,7 @@ it('attacked: the attack is still what it says, with the step after it and the d
   g.act({ kind: 'start', flow: 'auto' }).act({ kind: 'pass', seat: 1 });
   g.act({ kind: 'answer', seat: 1, answer: g.field('Bear', 1) });
   expect([g.t.step, g.snap.stack.priority]).toEqual(['declare_attackers', 0]);
-  expect(said(g)).toMatchObject({ kind: 'attack', title: 'Ana attacks you', detail: expect.stringMatching(/^Respond, or pass to choose your blocks\. · .*2 damage$/) }); // (said plainly and first since 2026-12-28: combatStopWords.test)
+  expect(said(g)).toMatchObject({ kind: 'attack', title: 'Ana attacks you', detail: expect.stringMatching(/^Nothing of yours can block now\. Respond, or pass without blocking\. · .*2 damage$/) }); // (they have a Forest and nothing else) (said plainly and first since 2026-12-28: combatStopWords.test)
   g.act({ kind: 'pass', seat: 0 });
   if (g.snap.pending) g.act({ kind: 'answer', seat: 0, answer: [] });
   if (g.snap.stack.priority === 1) g.act({ kind: 'pass', seat: 1 });

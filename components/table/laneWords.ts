@@ -14,7 +14,7 @@ import { tw } from './words';
 const SEAT = 0;
 const nameOf = (state: TableState, seat: number) => state.players[seat]?.name ?? '';
 
-export function laneWords(state: TableState, snap: RulesSnapshot, m: StageModel): { title: string; does: string } {
+export function laneWords(state: TableState, snap: RulesSnapshot, m: StageModel, /** Whether blocks will be asked of you once attackers are passed. */ toCome?: () => 'yours' | 'none' | 'other'): { title: string; does: string } {
   const yours = snap.stack.priority === SEAT && !snap.pending;
   const then = tw('stage.next', { step: tw(m.step === 0 ? 'stage.nextBlockers' : 'stage.nextDamage') });
   const join = (...s: string[]) => s.filter(Boolean).join(' · ');
@@ -33,7 +33,10 @@ export function laneWords(state: TableState, snap: RulesSnapshot, m: StageModel)
     return { title: tw('stage.blocks', { n: stopped, of }), does: goes ? tw('stage.throughTo', { list: goes }) : tw('event.nothingThrough') };
   }
   const mine = fights.reduce((n, f) => n + f.blockers.reduce((k, b) => k + b.iids.length, 0), 0), gets = fights.reduce((n, f) => n + (f.through ?? 0), 0);
-  if (m.step === 0) return { title: tw('stage.declared'), does: join(yours ? tw('stage.passToBlock') : '', then) };
+  if (m.step === 0) {
+    const come = yours ? toCome?.() ?? 'yours' : 'other';
+    return { title: tw('stage.declared'), does: join(come === 'yours' ? tw('stage.passToBlock') : come === 'none' ? tw('stage.noneBlock') : '', then) };
+  }
   return { title: tw('stage.blocksIn'), does: join(mine ? tw('stage.yoursBlock', { n: mine }) : '', gets ? tw('stage.getsThrough', { n: gets }) : tw('event.nothingThrough'), m.step === 1 ? then : '') };
 }
 
@@ -60,7 +63,9 @@ export function laneNote(state: TableState, m: StageModel, /** The last damage i
   if (dealt) return { why: tw('stage.dealtNote'), next: '' };
   if (m.step === 0 && !m.fights.size) return { why: tw('stage.notYet'), next: tw('stage.notYetAttackers', { name: who }) };
   if (m.step === 1 && who) return { why: tw('stage.notNow'), next: tw('stage.notNowBlocks', { name: who }) };
-  return m.blocked || m.step === 2 || (m.kind === 'defend' && m.step === 1) ? { why: tw('stage.blocksNote'), next: tw('stage.blocksNext') } : { why: tw('stage.declaredNote'), next: tw('stage.declaredNext') };
+  // (In the blockers step: a creature that came or untapped since is too late, 509.1a, and it says so.)
+  if (m.kind === 'defend' && m.step === 1) return { why: tw('stage.blocksNoteNow'), next: tw('stage.blocksNext') };
+  return m.blocked || m.step === 2 ? { why: tw('stage.blocksNote'), next: tw('stage.blocksNext') } : { why: tw('stage.declaredNote'), next: tw('stage.declaredNext') };
 }
 
 /** Whom the table waits for in a combat, when it is not you: the big button says so instead of a Pass that does nothing. */

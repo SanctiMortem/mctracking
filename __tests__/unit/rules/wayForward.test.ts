@@ -9,6 +9,7 @@ import { rulesStep, snapshotOf, type RulesAction } from '@/rules/engine/live';
 import { defaultAnswer } from '@/rules/engine/sandbox';
 import { wayForward } from '@/rules/engine/wayForward';
 import type { Answer, Question } from '@/rules/stack/resolve';
+import { wayOnFrom } from '../../../rules/scripts/invariants/wayOn';
 import { LiveTable, type CardSpec } from './liveTable';
 
 const CARDS: Record<string, CardSpec> = {
@@ -43,6 +44,8 @@ function someAnswer(q: Question, r: () => number): Answer {
 
 /** When the players left, over all the games. */
 const left: Record<string, number> = {};
+/** By the kind of question, the cards moved by hand while it was open. */
+const moved: Record<string, number> = {};
 
 function walk(seed: number, seats: number, steps: number) {
   const r = dice(seed);
@@ -61,7 +64,8 @@ function walk(seed: number, seats: number, steps: number) {
   step({ kind: 'start', flow: r() < 0.5 ? 'auto' : undefined });
   let conceded = 0;
   for (let i = 0; i < steps; i++) {
-    const way = wayForward(t, g.behaviourOf);
+    const way = wayForward(t, g.behaviourOf), on = wayOnFrom(t, g.behaviourOf);
+    if (on && 'why' in on) throw new Error(`seed ${seed}: no way on: ${on.why}\n${trail.slice(-4).join('\n')}`);
     const s = snapshotOf(t);
     if (!way) throw new Error(`seed ${seed}: nobody can act. turn ${t.turn} ${t.step} active ${t.activeSeat} lost ${t.players.map((p) => p.lost ?? '-')} priority ${s?.stack.priority} stuck ${s?.stuck?.what} pending ${JSON.stringify(s?.pending)?.slice(0, 300)}\n${trail.slice(-8).join('\n')}`);
     if (way.by === 'over') return { conceded, turn: t.turn };
@@ -77,6 +81,11 @@ function walk(seed: number, seats: number, steps: number) {
     if (s && !s.pending && !s.stuck && seat !== null && seat !== undefined && r() < 0.5) {
       const hand = t.players[seat].zones.hand;
       if (hand.length && step({ kind: 'cast', seat, iid: hand[Math.floor(r() * hand.length)], pay: { self: true } })) continue;
+    }
+    // A move by hand while something is asked, of a card that may set something off (Mourner, Tide): the question must not be left over it.
+    if (s?.pending && !s.stuck && r() < 0.15) {
+      const who = s.pending.seat, field = t.players[who].zones.battlefield;
+      if (field.length && step({ kind: 'manual', seat: who, events: [{ type: 'move', seat: who, iids: [field[Math.floor(r() * field.length)]], to: 'graveyard' }] })) { moved[s.pending.kind] = (moved[s.pending.kind] ?? 0) + 1; continue; }
     }
     const q = s?.pending ? s.private[String(s.pending.seat)]?.question : undefined;
     if (q && r() < 0.7 && step({ kind: 'answer', seat: s!.pending!.seat, answer: someAnswer(q, r) })) continue;
@@ -95,7 +104,8 @@ it.each([3, 4])('%i players, conceding, undoing, the engine giving up: somebody 
   expect(bad.slice(0, 5).join('\n\n')).toBe('');
   expect(conceded).toBeGreaterThan(3);
   expect(turns).toBeGreaterThan(20);
-  if (process.env.WALKS) console.log(left);
+  expect(Object.values(moved).reduce((n, x) => n + x, 0)).toBeGreaterThan(20);
+  if (process.env.WALKS) console.log(left, moved);
 }, 120_000);
 
 describe('a player leaves while the engine is stopped, then "Try again"', () => {

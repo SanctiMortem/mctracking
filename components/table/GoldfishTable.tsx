@@ -76,7 +76,7 @@ import { FOLD_H, leastLine } from './stageLayout';
 import { declaring, keyCard, type StageModel, stageModel, stageOpen } from './stageModel';
 import { throughBy } from './blockCount';
 import { combatDamageOf } from '@/rules/engine/combat';
-import { snapshotOf } from '@/rules/engine/live';
+import { blocksToCome, snapshotOf } from '@/rules/engine/live';
 import { CombatPanel } from './CombatPanel';
 import { combatDies, combatTable, forecast } from './combatTable';
 import { damageDone } from './steps';
@@ -728,7 +728,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const laneUp = laneOpen || blowOn;
   const laneSums = useMemo(() => (stage?.totals ?? []).map((t) => ({ name: t.name, total: t.total ?? 0 })), [stage]);
   /** The strip's words while there is nothing to pick; a spell on the stack or a question of its own has the event line. */
-  const says = useMemo(() => (stage && rules && !dealtOut && !onBoard && !rules.snap.stack.items.length && rules.snap.pending?.seat !== SEAT ? laneWords(state, rules.snap, stage) : null), [stage, state, rules?.snap, onBoard]); // eslint-disable-line react-hooks/exhaustive-deps
+  const says = useMemo(() => (stage && rules && !dealtOut && !onBoard && !rules.snap.stack.items.length && rules.snap.pending?.seat !== SEAT ? laneWords(state, rules.snap, stage, () => blocksToCome(state, rules.catalog.behaviourOf, SEAT)) : null), [stage, state, rules?.snap, onBoard]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Attackers that one creature can't block alone (menace), with one in front of them so far. */
   const needs = useMemo(() => {
     const m = new Map<string, number>();
