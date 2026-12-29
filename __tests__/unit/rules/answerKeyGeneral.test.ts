@@ -1,6 +1,6 @@
 /** The general facts of the answer key (rules/scripts/answer-key/general.ts) say so when something is wrong: each is shown a play that was tampered with. */
 import type { TableEvent } from '../../../game/types';
-import { askedWrong, blocksWrong, generalOf, jumpWrong, lastingWrong, noteWrong, windowWrong } from '../../../rules/scripts/answer-key/general';
+import { askedWrong, blocksWrong, generalOf, jumpWrong, lastingWrong, letGoAfter, noteWrong, twiceAsked, windowWrong } from '../../../rules/scripts/answer-key/general';
 import { playItem, type Trace } from '../../../rules/scripts/answer-key/trace';
 import { snapshotOf } from '../../../rules/engine/live';
 
@@ -59,6 +59,19 @@ it('blocks that were never asked for, though somebody could block', () => {
   // (Nothing of theirs could, as the step began: nothing to ask.)
   const none = good('R11-018');
   expect(none.steps.flatMap((x) => blocksWrong(x, false))).toEqual([]);
+});
+
+it('asked at end of combat for the very card let go by after the damage, with nothing done since', () => {
+  const t = good('R11-015'), k = t.steps.findIndex((x) => x.action.kind === 'pass' && x.before.step === 'combat_damage'), s = t.steps[k];
+  const letGo = letGoAfter(s, new Map());
+  expect([...letGo.keys()]).toEqual([0]);
+  expect(s.after.step).toBe('main2');
+  expect(twiceAsked(s, letGo)).toEqual([]);
+  // (What it did until 28 December 2026: the same stop once more.)
+  const rules = s.before.rules as { stack: object }, again = { ...s, after: { ...s.before, step: 'end_of_combat', rules: { ...rules, stack: { ...rules.stack, priority: 0, passed: [] } } } } as never;
+  expect(twiceAsked(again, letGo).join()).toMatch(/let go by after the damage/);
+  // (After anything but a pass there is nothing left of it.)
+  expect(letGoAfter({ ...s, action: { kind: 'cast', seat: 1, iid: 'x' } } as never, letGo).size).toBe(0);
 });
 
 it('a note about something that ends, without its end', () => {

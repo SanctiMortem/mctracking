@@ -1957,7 +1957,7 @@
       "declare_attackers": "atacar",
       "declare_blockers": "a bloqueadores",
       "combat_damage": "al daño de combate",
-      "end_of_combat": "a fin de combate",
+      "end_of_combat": "cerrar combate",
       "main2": "a principal 2",
       "end": "al paso final",
       "turn": "terminar turno"
@@ -4008,7 +4008,7 @@
         "cleanup": "tu limpieza"
       },
       "in": "en {{step}}",
-      "use": "Usa {{names}}, o pasa al paso de fin de combate",
+      "use": "Usa {{names}}, o pasa para cerrar combate",
       "useLast": "Última vez para {{names}}, o pasa a principal 2",
       "useLastOnly": "Última vez para {{names}}, o pasa",
       "useNames": "{{names}}",

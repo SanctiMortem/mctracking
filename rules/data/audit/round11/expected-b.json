@@ -5,7 +5,7 @@
   "setup": "Two seats, your turn 8. You: Reconnaissance, Lab Dragon (5/5), Lab Bear (2/2). Opp: nothing.",
   "play": [
    "You attack with both; nobody blocks; combat damage is dealt.",
-   "You take the Dragon out with Reconnaissance, pass, and take the Bear out at end of combat."
+   "You take the Dragon out with Reconnaissance, raise a hand for your next priority, pass, and take the Bear out at end of combat."
   ],
   "expect": [
    {
@@ -117,6 +117,25 @@
    {
     "what": "Sorrow's Path can be activated on the two blockers",
     "rule": "602.2b, 509.1g"
+   }
+  ]
+ },
+ {
+  "id": "R11-015",
+  "status": "ok",
+  "setup": "Two seats, your turn 8. You: Reconnaissance, Lab Dragon (5/5). Opp: nothing.",
+  "play": [
+   "You attack with the Dragon; nobody blocks; combat damage is dealt.",
+   "You pass once, using nothing."
+  ],
+  "expect": [
+   {
+    "what": "After the damage you have priority, the Dragon still attacking",
+    "rule": "510.3"
+   },
+   {
+    "what": "Passed with nothing having happened since, you aren't stopped at end of combat for the same ability again: the second main phase is next, the Dragon still tapped",
+    "rule": "511.1, 511.3, 505.1"
    }
   ]
  }

@@ -45,8 +45,9 @@ export function thenWhat(state: TableState): string | null {
 }
 
 /**
- * Once combat's last damage is dealt, what the stop is for and where a pass really goes: "Use Trap Door, or pass to the end
- * of combat step", and there "Last chance to use Trap Door, or pass to main phase 2". `uses`: the cards that could still be used.
+ * Once combat's last damage is dealt, what the stop is for and where a pass really goes: "Use Trap Door, or pass to end
+ * combat" (nobody is stopped again at end of combat unless something happens in between, `letGo` in rules/engine/live.ts),
+ * and there "Last chance to use Trap Door, or pass to main phase 2". `uses`: the cards that could still be used.
  */
 export function lastUseWords(state: TableState, uses: string[]): string {
   const names = tw(uses.length > 2 ? 'passingOn.useMore' : 'passingOn.useNames', { names: uses.slice(0, 2).join(uses.length > 2 ? ', ' : tw('passingOn.or')), n: uses.length - 2 });
