@@ -43,7 +43,7 @@ export class CombatGame {
   catalog: TableCatalog;
   heard = new Set<() => void>();
 
-  constructor(active: SeatId, quiet: false | 'cards' | 'empty' = false, big: boolean | 'wurm' | 'few' | 'ten' | 'eight' | 'crowd' | 'goblins' | 'grown' | 'late' | 'recon' | 'maze0' | 'maze1' = false) {
+  constructor(active: SeatId, quiet: false | 'cards' | 'empty' = false, big: boolean | 'wurm' | 'few' | 'ten' | 'eight' | 'crowd' | 'goblins' | 'grown' | 'late' | 'recon' | 'maze0' | 'maze1' | 'lone' = false) {
     const SPECS = quiet ? SEATS.map((s, i) => ({ ...s, hand: quiet === 'empty' ? [] : QUIET[i] })) : [...SEATS];
     if (big === 'few') SPECS.forEach((x, i) => { const at = x.field.indexOf('Sol Ring'); SPECS[i] = { ...x, field: [...x.field.slice(0, 5), ...x.field.slice(at)] }; });
     if (big === 'ten' || big === 'eight') SPECS[3] = { ...SPECS[3], tokens: [], field: [...(big === 'ten' ? ['Centaur Courser', 'Giant Spider'] : []), ...SPECS[3].field] };
@@ -51,6 +51,7 @@ export class CombatGame {
     const extra = { recon: [0, 'Reconnaissance'], maze0: [0, 'Maze of Ith'], maze1: [1, 'Maze of Ith'] }[String(big)] as [number, string] | undefined;
     if (extra) SPECS[extra[0]] = { ...SPECS[extra[0]], field: [extra[1], ...SPECS[extra[0]].field] };
     if (big === 'late') SPECS[0] = { ...SPECS[0], field: ['Wall of Wood', ...SPECS[0].field] };
+    if (big === 'lone') SPECS[0] = { ...SPECS[0], tokens: [['Soldier', 1]] };
     if (big === 'goblins') SPECS[0] = { ...SPECS[0], tokens: [['Goblin', 12]] };
     if (big === 'wurm') SPECS[1] = { ...SPECS[1], field: [...SPECS[1].field, 'Sandwurm Convergence'] };
     if (big === true) SPECS[0] = { ...SPECS[0], hand: [...SPECS[0].hand, 'Austere Command'] };
@@ -173,8 +174,8 @@ const sent = (g: CombatGame) => {
   g.act(0, { kind: 'advance', seat: 0, until: 'declare_blockers', attackers: [['Centaur Courser', 1], ['Youthful Knight', 1], ['Serra Angel', 2]].map(([n, defender]) => ({ iid: g.field(0, n as string)[0], defender })) } as RulesAction);
   return g.until(() => g.t.turn === 5 && g.asked(1) && g.question?.kind === 'choose_objects');
 };
-const gap = (first: [string, number], blocks: [string, string][], more?: [string, number]) => {
-  const g = new CombatGame(0);
+const gap = (first: [string, number], blocks: [string, string][], more?: [string, number], big: 'lone' | false = false) => {
+  const g = new CombatGame(0, false, big);
   g.act(0, { kind: 'advance', seat: 0, until: 'declare_blockers', attackers: [first, ...(more ? [more] : []), ['Boggart Brute', 2], ['Giant Spider', 3]].map(([n, defender]) => ({ iid: g.field(0, n as string)[0], defender })) } as RulesAction);
   g.until(() => g.t.turn === 5 && g.asked(1) && g.question?.kind === 'choose_objects'); g.anaBlocksBy(blocks);
   return g.until(() => g.t.step === 'declare_blockers' && !g.snap.pending && g.snap.stack.priority === 0);
@@ -209,6 +210,8 @@ export const MOMENTS: Record<string, () => CombatGame> = {
   g1b: () => gap(['Centaur Courser', 1], [['Craw Wurm', 'Centaur Courser'], ['Colossal Dreadmaw', 'Savannah Lions']], ['Savannah Lions', 1]),
   g2: () => gap(['Typhoid Rats', 1], [['Hill Giant', 'Typhoid Rats']]),
   gp: () => gap(['Centaur Courser', 1], [['Craw Wurm', 'Centaur Courser'], ['Goblin', 'Soldier']], ['Soldier', 1]),
+  /** gl: he has one Soldier; it and the Courser die. */
+  gl: () => gap(['Centaur Courser', 1], [['Craw Wurm', 'Centaur Courser'], ['Goblin', 'Soldier']], ['Soldier', 1], 'lone'),
   /** gq: all four Soldiers attack Ana, a Goblin blocks the front one: it dies, three come home. */
   gq: () => { const g = new CombatGame(0); const s = g.field(0, 'Soldier'); g.act(0, { kind: 'advance', seat: 0, until: 'declare_blockers', attackers: s.map((iid) => ({ iid, defender: 1 })) } as RulesAction); g.until(() => g.t.turn === 5 && g.asked(1) && g.question?.kind === 'choose_objects'); g.anaBlocksBy([['Goblin', 'Soldier']]); return g.until(() => g.t.step === 'declare_blockers' && !g.snap.pending && g.snap.stack.priority === 0); },
   gf: () => gap(['Savannah Lions', 1], [['Youthful Knight', 'Savannah Lions']]),
