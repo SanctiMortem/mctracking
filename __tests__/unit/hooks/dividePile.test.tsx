@@ -214,6 +214,17 @@ it("a spell's damage divided among creatures alike: a row for each, and each tak
   expect(three.slice(0, 2).map((id) => g.snap.overlay.damage[id])).toEqual([1, 1]);
 });
 
+it('out of its own part of the lane only where the lane is empty: with a fight at another player, eight go to the list, two stand', () => {
+  const room = (n: number, bear: boolean) => {
+    const t = new JudgeTable(CARDS, [{ battlefield: ['Ogre', 'Bear'] }, {}, {}, {}]), them = tokens(t, 1, n), ogre = t.field(0, 'Ogre');
+    t.act(0, { kind: 'advance', seat: 0, attackers: [{ iid: ogre, defender: 1 }, ...(bear ? [{ iid: t.field(0, 'Bear'), defender: 2 }] : [])] } as RulesAction);
+    pass(t, () => t.question?.kind === 'divide', () => (t.question?.kind === 'choose_objects' ? (t.question.seat === 1 ? them : []) : t.question?.kind === 'choose_option' ? 0 : []));
+    const v = t.view(0) as TableState, s = snapshotOf(v)!;
+    return roomToDivide(v, s, readDivide(v, s, t.catalog.behaviourOf)!, 375, 540);
+  };
+  expect([room(8, false), room(8, true), room(2, true)]).toEqual([true, false, true]);
+});
+
 it('on a narrow phone a pile of eight has room in the lane, one of fourteen has not', () => {
   const room = (n: number, width: number) => {
     const t = new JudgeTable(CARDS, [{ battlefield: ['Ogre'] }, {}]), them = tokens(t, 1, n), ogre = t.field(0, 'Ogre');
