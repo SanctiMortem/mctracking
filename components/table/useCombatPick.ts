@@ -210,7 +210,7 @@ export function useCombatPick(state: TableState, rules: RulesControls | null, /*
         return true;
       }
       const barred = l.pairs.has(iid) ? undefined : a.barred[iid]?.[l.to];
-      put({ pairs: tapAttacker(st, a, l.pairs, iid, l.to), lifted: [], pile: big, ...(barred ? { why: { iid, text: tw('sp.cantGo', { why: barred }) } } : {}) });
+      put({ pairs: tapAttacker(st, a, l.pairs, iid, l.to), pile: big, ...(barred ? { why: { iid, text: tw('sp.cantGo', { why: barred }) } } : {}) });
       return true;
     }
     if (mine) {
@@ -331,10 +331,10 @@ export function useCombatPick(state: TableState, rules: RulesControls | null, /*
         for (const x of drawn) m.set(x, { role: 'attacker', label: drawn.length > 1 ? tw('pick.blockedSome', { k: hit.length, of: drawn.length, n }) : tw('pick.blockedBy', { n }), pile: drawn.length > 1 });
       }
     }
-    for (const id of lifting ? now?.lifted ?? [] : []) m.set(id, { role: 'attacker', label: tw('pick.lifted'), big: true });
+    for (const id of now?.lifted ?? []) m.set(id, { role: 'attacker', label: tw('pick.lifted'), big: true });
     if (now?.blocker && !m.has(now.blocker)) for (const x of new Set([now.blocker, ...pileAmong(state, ask, now.blocker), ...groupOf(state, now.blocker)])) m.set(x, { role: 'blocker', label: tw('pick.whom'), pile: true });
     return m;
-  }, [active, ask, pairs, now?.blocker, now?.lifted, lifting, state]);
+  }, [active, ask, pairs, now?.blocker, now?.lifted, state]);
   const forward = useMemo(() => new Set([...(active ? pairs.keys() : []), ...(active ? now?.lifted ?? [] : []), ...(active && now?.blocker ? [now.blocker] : [])]), [active, pairs, now?.blocker, now?.lifted]);
   const ring = useMemo(() => {
     if (!active || !ask) return new Set<string>();
@@ -368,8 +368,7 @@ export function useCombatPick(state: TableState, rules: RulesControls | null, /*
     pile: active && pileOf && pileOf.length > 1 ? (lifting ? { iid: now!.pile!, n: pileOf.filter((x) => now!.lifted.includes(x)).length, of: pileOf.filter((x) => !pairs.has(x)).length } : { iid: now!.pile!, n: pileOf.filter((x) => pairs.has(x)).length, of: pileOf.length }) : null,
     tap,
     target: sendTo,
-    // (Lifted in the lane, then the board made a list: nothing waits to be sent there, a tap sends at once.)
-    lifted: (lifting && now?.lifted) || NONE,
+    lifted: now?.lifted ?? NONE,
     allHere: (key) => {
       const l = nowRef.current;
       if (!ask || !l) return;

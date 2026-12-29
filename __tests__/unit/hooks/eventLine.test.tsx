@@ -40,7 +40,7 @@ function bolt() {
   return g;
 }
 
-it("another player's spell: its name, who cast it at whom, what you can do; a tap shows the card, the button the stack", () => {
+it("another player's spell: its name, who cast it at whom, what you can do; a tap shows the card, the button the log", () => {
   const g = bolt();
   const rules = controls(g);
   const f = fns();
@@ -49,9 +49,9 @@ it("another player's spell: its name, who cast it at whom, what you can do; a ta
   expect(screen.getByLabelText("Bolt. Ana casts it → you · in Ana's main 1: respond or pass. Show the card.")).toBeTruthy();
   fireEvent.press(screen.getByTestId('event-stack-item'));
   expect(rules.showPeek).toHaveBeenCalledWith(expect.objectContaining({ name: 'Bolt', caption: 'Bolt (Ana) → you' }));
-  fireEvent.press(screen.getByTestId('event-stack'));
-  expect(f.onStack).toHaveBeenCalled();
-  expect(screen.queryByTestId('event-log')).toBeNull();
+  fireEvent.press(screen.getByTestId('event-log'));
+  expect(f.onLog).toHaveBeenCalled();
+  expect(screen.queryByTestId('event-stack')).toBeNull();
   // "Pass this turn" answers by itself: nothing waits for you, so it is grey and asks nothing.
   screen.rerender(line(g, rules, [], f, true));
   expect(border()).not.toBe(violet);

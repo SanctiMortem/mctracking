@@ -1,5 +1,5 @@
 /**
- * The escape hatch: "Add a missed trigger or ability…" from a permanent's menu (its record's ability,
+ * The escape hatch: "Put a trigger on the stack" from a permanent's menu (its record's ability,
  * resolved by the engine; or free text, resolved by the players), and moving stack items by hand.
  */
 import { LiveTable, type CardSpec } from './liveTable';

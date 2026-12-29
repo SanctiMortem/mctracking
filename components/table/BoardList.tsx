@@ -14,7 +14,6 @@ import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import type { KeywordIcon, TypeChip } from './cardIcons';
 import { cardName, type CombatMark, combatMarks } from './combatMarks';
-import { ComingUpPill } from './ComingUp';
 import type { CreatureNow } from './creatureNow';
 import { seesFace } from './linked';
 import { ptBox, ptSaid, ptText, type PtView } from './pt';
@@ -100,15 +99,13 @@ interface Props {
   onRead: (iid: string) => void;
   onZone: (seat: number, zone: ZoneId) => void;
   onTable: () => void;
-  /** What waits to happen: its pill stands in the top row, as it does under the drawn table's turn. */
-  onComingUp?: () => void;
   /** Kept free under the list for the hand. */
   under: number;
   /** An open card's panel lies over the end of the list: this much more to scroll. */
   covered: number;
 }
 
-export const BoardList = memo(function BoardList({ state, focused, choices, chosen, picks, dying, watching, ptFor, kwFor, typesFor, creatureFor, sick, onTap, onLand, onRead, onZone, onTable, onComingUp, under, covered }: Props) {
+export const BoardList = memo(function BoardList({ state, focused, choices, chosen, picks, dying, watching, ptFor, kwFor, typesFor, creatureFor, sick, onTap, onLand, onRead, onZone, onTable, under, covered }: Props) {
   const T = useTableColors(), styles = useThemedStyles(createStyles);
   const marks = useMemo(() => new Map([...combatMarks(state, 0, dying), ...(picks ?? [])]), [state, picks, dying]);
   const seats = useMemo(() => state.players.map((p) => ({ p, rows: boardRows(state, p.seat, { ptFor, kwFor, typesFor, creatureFor, sick }) })), [state, ptFor, kwFor, typesFor, creatureFor, sick]);
@@ -120,7 +117,6 @@ export const BoardList = memo(function BoardList({ state, focused, choices, chos
     <View style={[styles.root, { marginBottom: under }]} testID="board-list">
       <View style={styles.top}>
         <Text style={styles.turn} numberOfLines={2} accessibilityLiveRegion="polite">{[turn?.turn, turn?.acting, turn?.step].filter(Boolean).join(' · ')}</Text>
-        {onComingUp ? <ComingUpPill state={state} onPress={onComingUp} /> : null}
         <Pressable onPress={onTable} accessibilityRole="button" accessibilityLabel={tw('list.tableA11y')} testID="list-to-table" style={({ pressed }) => [styles.back, pressed && styles.pressed]}>
           <Text style={styles.backText}>{tw('list.back')}</Text>
         </Pressable>

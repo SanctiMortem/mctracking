@@ -3,8 +3,7 @@
  * engine is wrong there must be a by-hand tool"). One entry on a card (its menu, its details, the zone browser)
  * and one on a player opens a tidy sheet:
  *
- *  CardByHandSheet    any public card, anyone's; a permanent's only place for repairs (since 2026-12-29: move, tap, face
- *                     down, transform, phase, attach and token copy came from its menu): counters (on the battlefield and in exile:
+ *  CardByHandSheet    any public card, anyone's: move it, tap it, counters (on the battlefield and in exile:
  *                     suspend's time counters), control, marks (a chosen colour, type, name, player or number,
  *                     Class level, goaded, suspected, monstrous, exerted, saddled, renowned), become a copy,
  *                     end a wrong effect on it, drop a delayed trigger, put a trigger on the stack, reveal it.
@@ -38,8 +37,6 @@ import { Chip, ChipRow, SectionLabel, Sheet, SheetAction, tableStyles, useTableC
 import { seenName } from './linked';
 import { pendingAll } from './pending';
 import { effectKind, fromWords, untilWords } from './stateWords';
-import { faceOf } from './BoardCard';
-import { moveTargets } from './TableSheets';
 import { spanish, tw, twHas } from './words';
 
 const SEAT = 0;
@@ -127,14 +124,7 @@ const COLOURS: [string, string][] = [['W', 'white'], ['U', 'blue'], ['B', 'black
 const FIELD_COUNTERS = ['+1/+1', '-1/-1', 'shield', 'stun'];
 const EXILE_COUNTERS = ['time'];
 
-export function CardByHandSheet({ state, rules, iid, onClose, dispatch, commanderDefIds, onAttachPick }: {
-  state: TableState; rules: RulesControls; iid: string | null; onClose: () => void;
-  /** The table's own moves, for a card of yours (the card's menu had them); without it they go through `by_hand` too. */
-  dispatch?: (e: TableEvent | TableEvent[] | null) => boolean;
-  commanderDefIds?: ReadonlySet<string>;
-  /** Pick on the board what to attach it to. */
-  onAttachPick?: (iid: string) => void;
-}) {
+export function CardByHandSheet({ state, rules, iid, onClose }: { state: TableState; rules: RulesControls; iid: string | null; onClose: () => void }) {
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
   const go = useByHand(rules);
@@ -170,29 +160,14 @@ export function CardByHandSheet({ state, rules, iid, onClose, dispatch, commande
   const isClass = (!card.faceDown && /\bClass\b/.test(def?.typeLine ?? '')) || card.chosen?.level !== undefined;
   const others = livePlayers(state).filter((p) => p.seat !== card.controller);
   const copyables = field ? [...new Map(state.players.flatMap((p) => p.zones.battlefield).filter((x) => x !== iid && !state.cards[x]?.faceDown).map((x) => [state.cards[x].copyOf ?? state.cards[x].defId, x] as const)).entries()].slice(0, 30) : [];
-  // A permanent (phased out too): the one place for its repairs, in groups; elsewhere the sheet is what it was.
-  const permanent = field || zone === 'phased', own = card.owner === SEAT;
-  // What its player's own menu did goes as it went; on another player's card, by hand and logged. The sheet stays, to go on.
-  const set = (e: TableEvent) => { if (mine && dispatch) dispatch(e); else run([e], undefined, false); };
-  const flip = def?.faces && def.faces.length > 1 && !blind ? faceOf(def, (card.faceIndex + 1) % def.faces.length).name : null;
-  const whose = !blind && (card.controller !== SEAT || others.some((p) => p.seat !== SEAT));
   const flag = (key: string, on: boolean, value: string) => (on ? choose(key, null) : choose(key, value));
   return (
     <Sheet visible title={tw('byHand.cardTitle', { name })} subtitle={`${mine ? '' : `${state.players[holder]?.name ?? ''} · `}${tw(`byHand.zone.${zone}`)} · ${tw('byHand.logged')}`} onClose={onClose}>
       {hidden ? <Text style={styles.lineText}>{tw('byHand.hiddenWhy')}</Text> : null}
 
-      {permanent && own ? (
+      {!hidden && !mine && zone !== 'hand' && zone !== 'library' ? (
         <>
-          <SectionLabel>{tw('card.moveTo')}</SectionLabel>
-          <ChipRow>
-            {moveTargets(!!commanderDefIds?.has(card.defId)).filter((t) => t.to !== 'battlefield').map((t) => (
-              <Chip key={t.label} label={t.label} onPress={() => { set({ type: 'move', seat: SEAT, iids: [iid], to: t.to, where: t.where }); onClose(); }} />
-            ))}
-          </ChipRow>
-        </>
-      ) : !hidden && (permanent || !mine) && zone !== 'hand' && zone !== 'library' ? (
-        <>
-          <SectionLabel>{tw(permanent ? 'card.moveTo' : 'byHand.move')}</SectionLabel>
+          <SectionLabel>{tw('byHand.move')}</SectionLabel>
           <View style={styles.iconRow}>
             {field ? <IconChip icon="trash-2" label={tw('byHand.destroy')} onPress={() => move('graveyard', { destroy: true })} testID="hand-destroy" /> : null}
             {zone !== 'graveyard' ? <IconChip icon="archive" label={tw('byHand.toGraveyard')} onPress={() => move('graveyard')} /> : null}
@@ -205,19 +180,10 @@ export function CardByHandSheet({ state, rules, iid, onClose, dispatch, commande
         </>
       ) : null}
 
-      {permanent ? (
-        <>
-          <SectionLabel>{tw('byHand.state')}</SectionLabel>
-          <ChipRow>
-            {field ? <Chip label={tw(card.tapped ? 'card.untap' : 'card.tap')} onPress={() => set({ type: 'tap', seat: SEAT, iids: [iid], tapped: !card.tapped })} testID="hand-tap" /> : null}
-            {/* The engine's own "Turn face up" (with its cost) is on the card; this one is the free way, and says so. */}
-            {field && mine && !blind ? <Chip label={tw(card.faceDown ? 'card.faceUpFree' : 'card.faceDown')} hint={card.faceDown ? tw('card.faceUpFreeHint') : undefined} onPress={() => set({ type: 'flip', seat: SEAT, iid, faceDown: !card.faceDown })} /> : null}
-            {field && flip ? <Chip label={tw('sheets.transform')} hint={flip} onPress={() => set({ type: 'transform', seat: SEAT, iid })} /> : null}
-            <Chip label={tw(field ? 'card.phaseOut' : 'card.phaseIn')} hint={tw(field ? 'sheets.phaseOutHint' : 'sheets.phaseInHint')} onPress={() => set({ type: 'phase', seat: SEAT, iids: [iid], out: field })} />
-            {field && card.attachedTo ? <Chip label={tw('card.unattach')} onPress={() => set({ type: 'attach', seat: SEAT, iid, to: null })} />
-              : field && mine && onAttachPick ? <Chip label={tw('card.attach')} onPress={() => { onClose(); onAttachPick(iid); }} /> : null}
-          </ChipRow>
-        </>
+      {!hidden && field && !mine ? (
+        <View style={styles.iconRow}>
+          <IconChip icon="rotate-cw" label={card.tapped ? tw('byHand.untap') : tw('byHand.tap')} onPress={() => run([{ type: 'tap', seat: SEAT, iids: [iid], tapped: !card.tapped }], undefined, false)} testID="hand-tap" />
+        </View>
       ) : null}
 
       {!hidden && (field || zone === 'exile') ? (
@@ -237,21 +203,20 @@ export function CardByHandSheet({ state, rules, iid, onClose, dispatch, commande
 
       {!hidden && field ? (
         <>
-          {whose ? <SectionLabel>{tw('byHand.whose')}</SectionLabel> : null}
-          {whose ? <View style={styles.iconRow}>
+          {!blind ? <SectionLabel>{tw('byHand.control')}</SectionLabel> : null}
+          {!blind ? <View style={styles.iconRow}>
             {card.controller !== SEAT ? (
               <>
-                <IconChip icon="user-plus" label={tw('byHand.gainControlEot')} onPress={() => run(undefined, { what: 'control', iid, to: SEAT, until: 'end_of_turn' }, false)} testID="hand-steal" />
-                <IconChip icon="user-check" label={tw('byHand.gainControl')} onPress={() => run(undefined, { what: 'control', iid, to: SEAT, until: 'permanent' }, false)} />
+                <IconChip icon="user-plus" label={tw('byHand.gainControlEot')} onPress={() => run(undefined, { what: 'control', iid, to: SEAT, until: 'end_of_turn' })} testID="hand-steal" />
+                <IconChip icon="user-check" label={tw('byHand.gainControl')} onPress={() => run(undefined, { what: 'control', iid, to: SEAT, until: 'permanent' })} />
               </>
             ) : null}
             {others.filter((p) => p.seat !== SEAT).map((p) => (
-              <IconChip key={p.seat} icon="user" label={tw('byHand.giveTo', { name: p.name })} onPress={() => run(undefined, { what: 'control', iid, to: p.seat, until: 'permanent' }, false)} />
+              <IconChip key={p.seat} icon="user" label={tw('byHand.giveTo', { name: p.name })} onPress={() => run(undefined, { what: 'control', iid, to: p.seat, until: 'permanent' })} />
             ))}
           </View> : null}
 
-          <SectionLabel>{tw('byHand.what')}</SectionLabel>
-          {!blind ? <ChipRow><Chip label={tw('card.copy')} onPress={() => { if (dispatch) dispatch({ type: 'copy', seat: SEAT, iid }); onClose(); }} /></ChipRow> : null}
+          <SectionLabel>{tw('byHand.marks')}</SectionLabel>
           {chosen.map(([k, v]) => (
             <EndLine key={k} text={`${tw(CHOICE_KEYS.find((c) => c.key === k)?.label ?? 'byHand.mark.other')}: ${k === 'player' || k === 'opponent' ? playerName(state, Number(v)) : markWords(k, v)}`} onEnd={() => choose(k, null)} />
           ))}
@@ -287,6 +252,7 @@ export function CardByHandSheet({ state, rules, iid, onClose, dispatch, commande
             {isStone ? <IconChip icon="link" label={tw('byHand.harnessed')} active={!!card.chosen?.harnessed} onPress={() => flag('harnessed', !!card.chosen?.harnessed, '1')} /> : null}
           </View>
 
+          {!blind ? <SectionLabel>{tw('byHand.copy')}</SectionLabel> : null}
           {!blind && card.copyOf ? <SheetAction label={tw('byHand.stopCopy')} onPress={() => run([{ type: 'become_copy', seat: SEAT, iid, of: null }])} /> : null}
           {!blind ? <SheetAction label={tw('byHand.becomeCopy')} hint={copying ? undefined : tw('byHand.becomeCopyHint')} onPress={() => setCopying((v) => !v)} /> : null}
           {copying && !blind ? (
@@ -311,7 +277,7 @@ export function CardByHandSheet({ state, rules, iid, onClose, dispatch, commande
 
       {!hidden ? (
         <>
-          {permanent ? null : <SectionLabel>{tw('byHand.stack')}</SectionLabel>}
+          <SectionLabel>{tw('byHand.stack')}</SectionLabel>
           {zone !== 'hand' && zone !== 'library' ? (
             <SheetAction label={tw('byHand.putTrigger')} hint={tw('byHand.putTriggerHint')} onPress={() => { rules.pickAbility(iid); onClose(); }} />
           ) : null}
@@ -414,7 +380,7 @@ export function PlayerByHandSheet({ state, rules, seat, onClose }: { state: Tabl
       {seat === SEAT && (p.zones.hand.length || p.handShownTo?.length) ? (
         <>
           <SectionLabel>{tw('byHand.hand')}</SectionLabel>
-          {/* ("Reveal my hand" is on your own life sheet, one tap nearer.) */}
+          {p.zones.hand.length ? <SheetAction label={tw('byHand.revealHand')} hint={tw('byHand.revealHandHint')} onPress={() => { if (run([{ type: 'reveal', seat: SEAT, iids: [...p.zones.hand] }])) onClose(); }} /> : null}
           {/* "Show my hand to Ana": only to the players picked, until stopped; only the hand's owner can (game/validate.ts). */}
           <Text style={styles.hint}>{tw('byHand.showHandTo')}</Text>
           <ChipRow>

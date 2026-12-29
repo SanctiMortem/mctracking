@@ -35,23 +35,6 @@ import { rowWords } from './focusActions';
 
 const SEAT = 0;
 
-/** Where a card may be moved by hand, as chips (the card's menu, and "Fix this card…" on the battlefield). */
-export const moveTargets = (isCommander: boolean): MoveTarget[] => [
-  { label: tw('zone.hand'), to: 'hand' },
-  { label: tw('zone.battlefield'), to: 'battlefield' },
-  { label: tw('zone.graveyard'), to: 'graveyard' },
-  { label: tw('zone.exile'), to: 'exile' },
-  { label: tw('zone.libraryTop'), to: 'library', where: 'top' },
-  { label: tw('zone.libraryBottom'), to: 'library', where: 'bottom' },
-  ...(isCommander ? [{ label: tw('zone.command'), to: 'command' as ZoneId }] : []),
-];
-
-/** May its player pick another picture for this token here? */
-export const changesArt = (state: TableState, iid: string): boolean => {
-  const card = state.cards[iid];
-  return !!card?.isToken && !card.faceDown && !card.copyOf && card.controller === SEAT && artable(shownDef(state, card));
-};
-
 /** A zone's name in the app's language. 'phased' (rules engine, 702.26) isn't a real zone: it's on the board, faded. */
 export const zoneName = (zone: ZoneId | 'phased'): string => tw(`zone.${zone}`);
 
@@ -92,6 +75,9 @@ interface CardMenuProps {
 export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCounters, onAttachPick, engineActions, onChangeArt, permissionLines, notKnown, onLetPlay, allowedForMe, onByHand }: CardMenuProps) {
   const styles = useThemedStyles(createStyles);
   const width = useCardWidth(300);
+  // Hideaway (702.75): the card exiled face down under this permanent; only its controller may look.
+  const [lookUnder, setLookUnder] = useState(false);
+  useEffect(() => setLookUnder(false), [iid]);
   const card = iid ? state.cards[iid] : undefined;
   const loc = iid ? locate(state, iid) : null;
   if (!iid || !card || !loc) return <Sheet visible={false} onClose={onClose}>{null}</Sheet>;
@@ -99,8 +85,7 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
   const def = shownDef(state, card);
   const face = faceOf(def, card.faceIndex);
   const zone = loc.zone;
-  // Engine on, a permanent: this menu keeps what the rules let it do, a pile of tokens and its picture; every repair is in "Fix this card…" (ByHandSheet.tsx).
-  const repairsElsewhere = !!onByHand && (zone === 'battlefield' || (zone as string) === 'phased');
+  const under = zone === 'battlefield' && card.controller === SEAT ? (state.rules as { overlay?: { hidden?: Record<string, string> } } | undefined)?.overlay?.hidden?.[iid] : undefined;
   const isCommander = commanderDefIds.has(card.defId);
   const run = (e: TableEvent | TableEvent[]) => {
     dispatch(e);
@@ -108,14 +93,21 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
   };
   const move = (to: ZoneId, where?: 'top' | 'bottom') => run({ type: 'move', seat: SEAT, iids: [iid], to, where });
 
+  const allTargets: MoveTarget[] = [
+    { label: tw('zone.hand'), to: 'hand' },
+    { label: tw('zone.battlefield'), to: 'battlefield' },
+    { label: tw('zone.graveyard'), to: 'graveyard' },
+    { label: tw('zone.exile'), to: 'exile' },
+    { label: tw('zone.libraryTop'), to: 'library', where: 'top' },
+    { label: tw('zone.libraryBottom'), to: 'library', where: 'bottom' },
+    ...(isCommander ? [{ label: tw('zone.command'), to: 'command' as ZoneId }] : []),
+  ];
   // Being cast: it leaves the hand as the spell resolves; no hand moves or discard until then.
   const casting = zone === 'hand' && castFromHand(state, loc.seat).has(iid);
-  const targets = moveTargets(isCommander).filter((t) => t.to !== zone || t.to === 'library');
+  const targets = allTargets.filter((t) => t.to !== zone || t.to === 'library');
 
   const tax = zone === 'command' ? commanderTax(state, SEAT, card.defId) : 0;
   const foreign = zone !== 'battlefield' && card.owner !== SEAT && card.controller !== SEAT;
-  const artRow = zone === 'battlefield' && onChangeArt && changesArt(state, iid)
-    ? <SheetAction label={tw('tokenArt.changeArt')} hint={tw('tokenArt.changeArtHint')} onPress={() => { onClose(); onChangeArt(card.defId); }} /> : null;
   // An emblem (114) stays in the command zone for the rest of the game: read it, nothing else.
   if (/^Emblem\b/.test(def?.typeLine ?? '')) {
     return (
@@ -134,19 +126,15 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
       {notKnown?.(iid) ? <NotKnownLine /> : null}
       {(permissionLines?.(iid) ?? []).map((line) => <ManaText key={line} style={styles.permission} testID="card-permission">{line}</ManaText>)}
 
-      {(engineActions?.(iid) ?? []).filter((a) => !repairsElsewhere || a.label !== 'Add a missed trigger or ability…').map((a, i) => (
+      {(engineActions?.(iid) ?? []).map((a, i) => (
         <SheetAction key={`engine-${i}`} primary={i === 0 && !a.disabled} disabled={!!a.disabled} {...rowWords(a)} onPress={() => { a.onPress(); onClose(); }} />
       ))}
 
-      {/* Engine on: a discard by hand is a repair, so it is here and not beside Cast in the bar. */}
-      {zone === 'hand' && engineActions && !casting && !foreign ? <SheetAction danger label={tw('hand.discard')} onPress={() => move('graveyard')} /> : null}
-
-      {(zone as string) === 'phased' && !repairsElsewhere && (
+      {(zone as string) === 'phased' && (
         <SheetAction primary label={tw('card.phaseIn')} hint={tw('sheets.phaseInHint')} onPress={() => run({ type: 'phase', seat: SEAT, iids: [iid], out: false })} />
       )}
 
-      {repairsElsewhere ? artRow : null}
-      {zone === 'battlefield' && !repairsElsewhere && (
+      {zone === 'battlefield' && (
         <>
           <SheetAction primary label={tw(card.tapped ? 'card.untap' : 'card.tap')} onPress={() => run({ type: 'tap', seat: SEAT, iids: [iid], tapped: !card.tapped })} />
           <SheetAction label={tw('card.counters')} onPress={() => { onClose(); onCounters(iid); }} />
@@ -156,7 +144,20 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
             <SheetAction label={tw('sheets.transform')} hint={faceOf(def, (card.faceIndex + 1) % def.faces.length).name} onPress={() => run({ type: 'transform', seat: SEAT, iid })} />
           ) : null}
           <SheetAction label={tw('card.copy')} hint={tw('card.isToken')} onPress={() => run({ type: 'copy', seat: SEAT, iid })} />
-          {artRow}
+          {onChangeArt && card.isToken && !card.faceDown && !card.copyOf && card.controller === SEAT && artable(def) ? (
+            <SheetAction label={tw('tokenArt.changeArt')} hint={tw('tokenArt.changeArtHint')} onPress={() => { onClose(); onChangeArt(def.id); }} />
+          ) : null}
+          {under && state.cards[under] ? (
+            <>
+              <SheetAction label={tw(lookUnder ? 'sheets.hideUnder' : 'sheets.lookUnder')} hint={tw('linked.onlyYou')} onPress={() => setLookUnder((v) => !v)} />
+              {lookUnder ? (
+                <View style={styles.preview}>
+                  <BoardCard def={state.defs[state.cards[under].defId]} card={state.cards[under]} width={Math.min(width, 220)} large peek />
+                  <Text style={styles.oracle}>{state.defs[state.cards[under].defId]?.name ?? ''}</Text>
+                </View>
+              ) : null}
+            </>
+          ) : null}
           {engineActions ? <SheetAction label={tw('card.phaseOut')} hint={tw('sheets.phaseOutHint')} onPress={() => run({ type: 'phase', seat: SEAT, iids: [iid], out: true })} /> : null}
           {card.attachedTo ? (
             <SheetAction label={tw('card.unattach')} onPress={() => run({ type: 'attach', seat: SEAT, iid, to: null })} />
@@ -209,10 +210,10 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
 
       {/* Time counters on a suspended card, void counters (122.1): counters on your card in exile too. */}
       {zone === 'exile' && !foreign ? <SheetAction label={tw('byHand.countersExile')} hint={tw('byHand.countersExileHint')} onPress={() => { onClose(); onCounters(iid); }} /> : null}
-      {onByHand && !repairsElsewhere ? <SheetAction label={tw('byHand.menu')} hint={tw('byHand.menuHint')} onPress={() => { onClose(); onByHand(iid); }} /> : null}
+      {onByHand ? <SheetAction label={tw('byHand.menu')} hint={tw('byHand.menuHint')} onPress={() => { onClose(); onByHand(iid); }} /> : null}
 
       {/* Another player's card outside the battlefield (in their exile, say): moved by its owner, not from here. */}
-      {foreign || casting || repairsElsewhere ? null : (
+      {foreign || casting ? null : (
         <>
           {zone === 'exile' && card.faceDown ? (
             <SheetAction label={tw('card.faceUp')} onPress={() => run({ type: 'flip', seat: SEAT, iid, faceDown: false })} />

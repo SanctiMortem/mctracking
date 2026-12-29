@@ -203,11 +203,10 @@ const Handle = memo(function Handle({ gesture, across, open, held, fixed, lock, 
         accessible
         accessibilityRole="adjustable"
         accessibilityLabel={locked ? `${tw('split.handle')}. ${fixed ?? tw('split.locked')}` : tw('split.handle')}
-        accessibilityHint={tw(lock ? 'split.handleHint' : 'split.handleHintLine')}
+        accessibilityHint={tw('split.handleHint')}
         accessibilityValue={{ min: 0, max: 100, now: Math.round(share * 100) }}
-        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }, { name: 'activate' }, ...(lock ? [{ name: 'lock', label: tw(locked ? 'split.open' : 'split.lock') }] : []), { name: 'auto', label: tw('split.auto') }]}
-        // (Its double tap is a finger's tap: the lock. Without a lock there is only the line to send back.)
-        onAccessibilityAction={({ nativeEvent: { actionName: a } }) => (a === 'lock' || (a === 'activate' && lock) ? turn() : a === 'auto' || a === 'activate' ? onAuto() : step(a === 'increment' ? A11Y_STEP : -A11Y_STEP))}
+        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }, { name: 'activate' }, ...(lock ? [{ name: 'lock', label: tw(locked ? 'split.open' : 'split.lock') }] : [])]}
+        onAccessibilityAction={(e) => (e.nativeEvent.actionName === 'lock' ? turn() : e.nativeEvent.actionName === 'activate' ? onAuto() : step(e.nativeEvent.actionName === 'increment' ? A11Y_STEP : -A11Y_STEP))}
       >
         {open ? <LanePadlock /> : <View style={[styles.handle, across && styles.handleX, !!lock && !locked && styles.handleOpen]}>
           {locked ? <Feather name="lock" size={11} color={styles.rib.backgroundColor} testID="split-locked" /> : lock ? <Feather name="unlock" size={11} color={styles.handle.backgroundColor} testID="split-open" /> : (

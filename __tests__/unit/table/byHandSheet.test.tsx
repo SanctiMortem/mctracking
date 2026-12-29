@@ -108,7 +108,7 @@ describe("a card's By hand sheet", () => {
     expect(g.t.cards[ogre].chosen?.color).toBeUndefined();
     g.act({ kind: 'by_hand', seat: 0, events: [{ type: 'move', seat: 0, iids: [ogre], to: 'graveyard' }] });
     rerender(<CardByHandSheet state={g.t} rules={r} iid={ogre} onClose={() => {}} />);
-    fireEvent.press(screen.getByText('Add a missed trigger or ability…'));
+    fireEvent.press(screen.getByText('Put a trigger on the stack'));
     expect(picked).toEqual([ogre]);
   });
 
@@ -117,7 +117,7 @@ describe("a card's By hand sheet", () => {
     render(<CardByHandSheet state={g.t} rules={controls(g)} iid={g.hand('Elf', 1)} onClose={() => {}} />);
     expect(screen.getByText(/This card is hidden from you/)).toBeTruthy();
     expect(screen.queryByTestId('hand-destroy')).toBeNull();
-    expect(screen.queryByText('Add a missed trigger or ability…')).toBeNull();
+    expect(screen.queryByText('Put a trigger on the stack')).toBeNull();
   });
 });
 
@@ -150,16 +150,15 @@ describe("a player's By hand sheet", () => {
     expect(g.snap.overlay.skips).toEqual([{ seat: 0, what: 'draw' }]);
   });
 
-  it("Ana's hand is never offered; Gabo's own is revealed from his life sheet (menus.test.tsx), and shown to one player from here", () => {
+  it("Ana's hand is never offered; Gabo may reveal his own", () => {
     const g = game();
     const r = controls(g);
     const { unmount } = render(<PlayerByHandSheet state={g.t} rules={r} seat={1} onClose={() => {}} />);
     expect(screen.getByText(/Ana's hand stays hidden/)).toBeTruthy();
     unmount();
     render(<PlayerByHandSheet state={g.t} rules={r} seat={0} onClose={() => {}} />);
-    expect(screen.queryByText('Reveal my hand')).toBeNull();
-    fireEvent.press(screen.getByText('Ana'));
-    expect(g.t.players[0].handShownTo).toEqual([1]);
+    fireEvent.press(screen.getByText('Reveal my hand'));
+    expect(g.log.some((e) => e.type === 'reveal' && e.iids.length === g.t.players[0].zones.hand.length)).toBe(true);
   });
 });
 

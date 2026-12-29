@@ -75,18 +75,15 @@ describe('Rooms on the phone', () => {
 describe('the pay sheet and mana with strings attached', () => {
   it("a source that pays only for creature spells isn't offered for a sorcery, and is for a creature", async () => {
     const t = await game([HEIRLOOM, RITE]);
-    const [heirloom, forest] = t.onto('Heirloom', 'Forest');
+    const [heirloom] = t.onto('Heirloom', 'Forest');
     t.nextTurn();
     const rite = toHand(t, 'Green Rite');
     act(() => t.r().castOrActivate({ kind: 'cast', iid: rite }));
-    // (The Forest is the only payment: cast with it at once, no sheet.)
-    expect(t.r().payAsk).toBeNull();
-    expect([t.g().state.cards[forest].tapped, t.g().state.cards[heirloom].tapped]).toEqual([true, false]);
-    act(() => t.g().undo());
+    expect(t.r().payAsk!.sources.map((s) => s.iid)).not.toContain(heirloom);
+    act(() => t.r().closePay());
     const bear = toHand(t, 'Grizzly Bears');
     act(() => t.r().castOrActivate({ kind: 'cast', iid: bear }));
-    expect(t.r().snap.stack.items.map((i) => i.source.name)).toEqual(['Grizzly Bears']);
-    expect([t.g().state.cards[forest].tapped, t.g().state.cards[heirloom].tapped]).toEqual([true, true]);
+    expect(t.r().payAsk!.sources.map((s) => s.iid)).toContain(heirloom);
   });
 
   it('floating mana tied to creature spells pays first: the sheet shows what is left, or there is no sheet', async () => {
