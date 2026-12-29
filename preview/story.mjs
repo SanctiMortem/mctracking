@@ -43,6 +43,8 @@ window.__lies=()=>{const root=id('board-show');if(!root)return null;const q=(s)=
  const h=id('lane-hairline'),b=id('combat-lane');o.laneTop=b?R(b):null;o.hairline=h?R(h):null;o.wrap=R(id('table-wrap'));o.split=id('split-line')?R(id('split-line')):null;return o};
 window.__boxes=()=>[1,2,3].map((s)=>{const e=id('player-'+s);if(!e)return null;const r=e.getBoundingClientRect();return[n(r.x+r.width/2),n(r.y+r.height/2)]})})()`;
 
+/** The page's clock goes on by this much at a time (a picture each 50 ms all the same): STORY_STEP=10 for the exact times. */
+const STEP = Number(process.env.STORY_STEP ?? 50);
 export async function story(k) {
   const { size, width, height, ev, send, say, sleep, start, click, out, taken, grids, button } = k, tag = process.env.STORY_TAG ?? 'x';
   const asked = (process.env.STORY ?? '1').split(',').filter((x) => CASES[x]);
@@ -73,10 +75,10 @@ export async function story(k) {
     const film = async (phase, end, { most = 8000, marks = [] } = {}) => {
       const from = clock, frames = []; let zero = null, prev = ''; const todo = [...marks];
       while (clock - from < most) {
-        clock = await ev(`__clock.to(${clock}+50,__others)`); const x = await ev('__story()'); x.ms = Math.round(clock - t0); x.phase = phase; rows.push(x);
+        clock = await ev(`__clock.to(${clock}+${STEP},__others)`); const x = await ev('__story()'); x.ms = Math.round(clock - t0); x.phase = phase; rows.push(x);
         const drawn = !!(x.spell || x.cards?.length); if (zero === null && drawn) { zero = clock; if (phase === 'enter' || o.own) { say('   moved before it was drawn:', JSON.stringify(x.rows)); await ev('__base()'); } say(`   ${phase}: first drawn at ${x.ms} ms (${Math.round(clock - from)} after this began)`); }
         const s = short(x); if (s !== prev) console.log(`      ${String(x.ms).padStart(5)}${zero === null ? '' : ' +' + Math.round(clock - zero)}: ${s}`); prev = s;
-        if (drawn || (zero !== null && frames.length < 90)) { const d = await grab(); frames.push([`${Math.round(clock - (zero ?? from))}`, d]); while (todo.length && clock - zero >= todo[0] - 5) save(id, `${phase}-${String(todo.shift()).padStart(4, '0')}`, d); }
+        if (Math.round(clock - from) % 50 < STEP && (drawn || (zero !== null && frames.length < 90))) { const d = await grab(); frames.push([`${Math.round(clock - (zero ?? from))}`, d]); while (todo.length && clock - zero >= todo[0] - 5) save(id, `${phase}-${String(todo.shift()).padStart(4, '0')}`, d); }
         if (end(x, clock - (zero ?? Infinity), clock - from)) break;
       }
       if (zero === null) { say(`   ${phase}: NOTHING DRAWN`, await ev('__tp.where()')); save(id, `${phase}-nothing`, await grab()); }
@@ -89,7 +91,7 @@ export async function story(k) {
     if (o.own) await ev(`__tp.game.snap.stack.priority===${seat}&&__tp.act(${seat},{kind:'pass',seat:${seat}})`);
     await ev('window.__still=false');
     // The way back and the closing up: 700 ms with nothing drawn, or 6 s.
-    let none = 0; const over = (x, z, all) => { none = x.live ? 0 : none + 50; return Number.isFinite(z) && none >= 700; };
+    let none = 0; const over = (x, z, all) => { none = x.live ? 0 : none + STEP; return Number.isFinite(z) && none >= 700; };
     if (o.own) { await film('result', over, { marks: [100, 250, 450, 750, 1000, 1900, 2100] }); }
     else {
       const z = await film('enter', (x, ms) => ms >= 1100, { marks: [0, 100, 200, 300, 450] }); if (z === null) { await ev('__clock.go()'); continue; } await rest('stop');
