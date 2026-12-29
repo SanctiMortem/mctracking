@@ -244,3 +244,22 @@ describe('a lifted hand card', () => {
     expect(bar().getByLabelText('More for this card')).toBeTruthy();
   });
 });
+
+describe('the event line and the stack', () => {
+  test('nothing on it: Log; one item: Stack 1, which opens the stack; two: Stack 2', async () => {
+    const t = table(), p = menuPhone(t);
+    await p.settle();
+    expect(screen.queryByTestId('event-stack')).toBeNull();
+    p.hear(0, { kind: 'cast', seat: 0, iid: t.hand(0, 'Small Study') });
+    // (Your own lone spell gets its line after half a second: most are gone by then.)
+    await act(async () => { await new Promise((r) => setTimeout(r, 600)); });
+    expect(within(screen.getByTestId('event-stack')).getByText('Stack 1 ›')).toBeTruthy();
+    expect(screen.queryByTestId('event-log')).toBeNull();
+    fireEvent.press(screen.getByTestId('event-stack'));
+    expect(screen.getByText('The stack')).toBeTruthy();
+    expect(screen.getByText('Remove')).toBeTruthy();
+    fireEvent.press(screen.getAllByLabelText('Close')[0]);
+    p.hear(0, { kind: 'put_ability', seat: 0, text: 'a missed trigger' });
+    expect(within(screen.getByTestId('event-stack')).getByText('Stack 2 ›')).toBeTruthy();
+  });
+});
