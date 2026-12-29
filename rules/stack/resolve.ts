@@ -584,6 +584,14 @@ export const eachRow = (q: Extract<Question, { kind: 'divide' }>, a: unknown): a
 /** An answer to a question that asks for mana: which sources, X, or "I paid another way". */
 export const isPayAnswer = (a: Answer): a is PayAnswer => typeof a === 'object' && a !== null && !Array.isArray(a) && !('top' in a) && !isPaidFact(a) && !('withdrawn' in a);
 
+/** What an answer names is among what this question offers (another question's answer can have the same shape: a card discarded, a creature sacrificed). */
+const isOffered = (q: Question, a: Answer): boolean => {
+  if (q.kind === 'choose_objects') return (a as unknown[]).every((x) => q.among.includes(String(x)));
+  if (q.kind === 'search') return (a as unknown[]).every((x) => q.among.includes(String(x)) || q.unsure.includes(String(x)));
+  if (q.kind === 'dig' || q.kind === 'order_library') return (a as { top: string[] }).top.every((x) => q.cards.includes(x));
+  return q.kind !== 'choose_option' || typeof a !== 'number' || a < q.options.length;
+};
+
 /** The mana part of a payment being asked for (118.12). Nothing here is hidden, except `cover` (only the asked player's phone gets it). */
 export interface ManaAsk {
   /** "{G}", "{X}{R}": with {X} the player chooses it (107.3f). */
@@ -711,6 +719,8 @@ export interface ResolveContext {
   overlay?: RulesOverlay;
   /** Answers to this item's questions so far, in the order asked. Omit to turn every choice into a manual step. */
   answers?: Answer[];
+  /** The answers were given on a live table, which a move by hand may have changed since: one that is not for the question asked now is asked again. (Without it a caller that answers by itself, with an answer that doesn't fit, would be asked for ever.) */
+  recorded?: true;
   /**
    * A random order for these library cards (701.24a), for a shuffle that a later instruction of the same
    * resolution must see ("you may shuffle. Draw a card", 608.2c). The engine has no randomness: the caller
@@ -1610,7 +1620,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     const q = inPickOrder(given);
     if (asked < ctx.answers.length) {
       const a = ctx.answers[asked];
-      if (answerFits(q, a)) { asked++; tell(q, a); return a; }
+      if (!ctx.recorded || (answerFits(q, a) && isOffered(q, a))) { asked++; tell(q, a); return a; }
       // The table changed by hand under an open question, and this is another question than the one that was answered (a
       // second creature to choose from, where there was one): it and those after it are asked again, never taken for it.
       ctx.answers.length = asked;

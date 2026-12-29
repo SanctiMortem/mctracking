@@ -91,7 +91,7 @@ it('pay-01 phone, in Spanish: the question, the lands and every row are in Spani
     expect(screen.getByLabelText('¿Pagar {G} para robar una carta?')).toBeTruthy();
     expect(screen.getByText('1 en uso  −')).toBeTruthy();
     expect(screen.getByLabelText('Forest: 0 de 1 enderezadas, 1 en uso')).toBeTruthy();
-    expect(screen.getByText('Lo hago a mano')).toBeTruthy();
+    expect(screen.getByText('Pausar las reglas, lo hago a mano')).toBeTruthy();
     const words = screen.UNSAFE_getAllByType(Text).flatMap((x) => (typeof x.props.children === 'string' ? [x.props.children] : []));
     expect(words.filter((w) => /\b(pay|used|which|colour|skip|engine|untapped|tap)\b/i.test(w))).toEqual([]);
     fireEvent.press(screen.getByLabelText('Pagar {G}: girar Forest'));

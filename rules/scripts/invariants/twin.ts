@@ -59,19 +59,24 @@ function without(x: string, kinds: string[]): string {
   return x;
 }
 /** (A trigger waiting for the targets of its spell keeps its card's whole record beside it, the other face too: what it does is said in the trigger itself.) */
-const noRecord = (k: string, v: unknown) => (k === 'behaviour' && v && typeof v === 'object' && 'faces' in v ? undefined : v);
+/** (Nor the last number handed out, kept by the overlay beside its memory: one more note written down is one more number, and nothing reads it but the next note.) */
+function noRecord(this: unknown, k: string, v: unknown) {
+  if (k === 'seq' && this && typeof this === 'object' && 'memory' in this) return undefined;
+  return k === 'behaviour' && v && typeof v === 'object' && 'faces' in v ? undefined : v;
+}
 function essence(t: TableState, p: Played, hideFrom?: Set<number>): { log: string; words: string; next: string } {
   // (The engine numbers what it does: which number doesn't matter, which came first does.)
-  const plain = (x: string) => {
+  const plain = (all: string) => {
+    // (That something was targeted, or whose mana was spent, is written down only where a card on the table could hear of it: left out before the numbers are ranked, its own number with it.)
+    const x = without(all, ['targeted', 'mana_spent']);
     const seqs = [...new Set([...x.matchAll(/"seq":(\d+)/g)].map((m) => Number(m[1])))].sort((a, b) => a - b), rank = new Map(seqs.map((n, i) => [n, i]));
-    // (That something was targeted, or whose mana was spent, is written down only where a card on the table could hear of it.)
-    return without(x, ['targeted', 'mana_spent']).replace(/decoy:[^:"]+:/g, '').replace(/"seq":(\d+)/g, (_, n: string) => `"seq":${rank.get(Number(n))}`);
+    return x.replace(/decoy:[^:"]+:/g, '').replace(/"seq":(\d+)/g, (_, n: string) => `"seq":${rank.get(Number(n))}`);
   };
   let u = t;
   const words: string[] = [];
   for (const e of p.events) { if (e.type !== 'rules') words.push(describe(u, e)); u = apply(u, e); }
   // (What each other player is sent of it: who controls or owns the card may look at it, 708.5.)
-  if (hideFrom) return { log: '', words: words.join('\n'), next: plain(t.players.map((_, k) => (hideFrom.has(k) ? '' : JSON.stringify(viewFor(p.after, k).rules ?? null))).join('\n')) };
+  if (hideFrom) return { log: '', words: words.join('\n'), next: plain(t.players.map((_, k) => (hideFrom.has(k) ? '' : JSON.stringify(viewFor(p.after, k).rules ?? null, noRecord))).join('\n')) };
   return { log: plain(JSON.stringify(p.events.filter((e) => e.type !== 'rules'))), words: words.join('\n'), next: plain(JSON.stringify([p.error ?? null, p.events.filter((e) => e.type === 'rules')], noRecord)) };
 }
 

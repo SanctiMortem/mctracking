@@ -65,6 +65,8 @@ it('blocks that were never asked for, though somebody could block', () => {
   const t = good('R11-017'), s = t.steps.find((x) => x.events.some((e) => e.type === 'step' && e.step === 'declare_blockers'))!;
   expect(blocksWrong(s, true)).toEqual([]);
   expect(blocksWrong(s, false).join()).toMatch(/could block with Ambush Viper and was not asked/);
+  // (A jump over the step is no way around it, attackers named in it or not: until 28 December 2026 it declared no blocks for them, R3-028.)
+  for (const more of [{}, { attackers: [] }]) expect(blocksWrong({ ...s, action: { kind: 'advance', seat: 0, until: 'main2', ...more } } as never, false).join()).toMatch(/was not asked/);
   // (Nothing of theirs could, as the step began: nothing to ask.)
   const none = good('R11-018');
   expect(none.steps.flatMap((x) => blocksWrong(x, false))).toEqual([]);

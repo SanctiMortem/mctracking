@@ -48,32 +48,38 @@ const known = (name: string, abilities: unknown[]) => ({ oracleId: name, name, l
 const WATCHING = known(WATCHER, [{ kind: 'triggered', event: { on: 'dies', what: { quantifier: 'a', types: ['creature'] } }, effects: [{ kind: 'gain_life', who: 'you', amount: 1 }] }]);
 const PLAIN = known(FODDER, []);
 
-/** The table with the watcher and a creature to move beside the seat's own cards, and the behaviours that know them. */
-function watched(t: TableState, seat: SeatId, b: BehaviourOf): { table: TableState; behaviourOf: BehaviourOf } | null {
+/** The table with the watcher beside the seat's own cards and a creature to move, on the battlefield or in hand, and the behaviours that know them. */
+function watched(t: TableState, seat: SeatId, b: BehaviourOf, held = false): { table: TableState; behaviourOf: BehaviourOf } | null {
   const like = Object.values(t.cards)[0];
   if (!like) return null;
   const card = (iid: string) => ({ iid, defId: iid, owner: seat, controller: seat, tapped: true, faceDown: false, counters: {}, faceIndex: 0, enteredTurn: 0 }) as unknown as typeof like;
   return {
     table: { ...t, defs: { ...t.defs, [WATCHER]: plain(WATCHER, '0') as never, [FODDER]: plain(FODDER, '0') as never }, cards: { ...t.cards, [WATCHER]: card(WATCHER), [FODDER]: card(FODDER) },
-      players: t.players.map((p) => (p.seat === seat ? { ...p, zones: { ...p.zones, battlefield: [...p.zones.battlefield, WATCHER, FODDER] } } : p)) },
+      players: t.players.map((p) => (p.seat === seat ? { ...p, zones: { ...p.zones, battlefield: [...p.zones.battlefield, WATCHER, ...(held ? [] : [FODDER])], ...(held ? { hand: [...p.zones.hand, FODDER] } : {}) } } : p)) },
     behaviourOf: (id) => (id === WATCHER ? WATCHING : id === FODDER ? PLAIN : b(id)),
   };
 }
 
-/** What nobody can go on from once the player who is asked has put a creature into the graveyard by hand: one they are not offered, then one they are. */
+/**
+ * What nobody can go on from once the player who is asked has moved a creature by hand: into the graveyard one they are not offered, then
+ * one they are; and onto the battlefield one more, which makes a real choice of what was none ("sacrifice a creature" with a single one),
+ * so that what was answered since answers another question (found by R7b-220, 28 December 2026).
+ */
 export function afterByHand(t: TableState, b: BehaviourOf): string[] {
   const s = snap(t), p = s?.pending, q = p && s.private[String(p.seat)]?.question, w = q ? watched(t, p.seat, b) : null;
   if (!p || !q || !w) return [];
   const own = 'among' in q ? (q.among as string[]).find((x) => w.table.players[p.seat].zones.battlefield.includes(x)) : undefined;
-  return (own ? [FODDER, own] : [FODDER]).flatMap((iid) => {
-    const r = step(w.table, { kind: 'manual', seat: p.seat, events: [{ type: 'move', seat: p.seat, iids: [iid], to: 'graveyard' }] }, w.behaviourOf);
+  const more = watched(t, p.seat, b, true)!;
+  const tries = [[w, FODDER, 'graveyard', 'a creature not offered was put into the graveyard'], ...(own ? [[w, own, 'graveyard', 'a card it offers was put into the graveyard'] as const] : []), [more, FODDER, 'battlefield', 'one more creature was put onto the battlefield']] as const;
+  return tries.flatMap(([on0, iid, to, what]) => {
+    const r = step(on0.table, { kind: 'manual', seat: p.seat, events: [{ type: 'move', seat: p.seat, iids: [iid], to }] }, on0.behaviourOf);
     // (Refused, the table is as it was, and that has its way on.)
     if (r.error) return [];
-    let now = r.events.reduce(apply, w.table);
+    let now = r.events.reduce(apply, on0.table);
     for (let i = 0; i < 6; i++) {
       const on = wayOnFrom(now, w.behaviourOf);
       if (!on) break;
-      if ('why' in on) return [`${on.why.slice(-160)} · "${q.text}" was open, ${iid === FODDER ? 'a creature not offered' : 'a card it offers'} was put into the graveyard by hand, and ${i} later`];
+      if ('why' in on) return [`${on.why.slice(-160)} · "${q.text}" was open, ${what} by hand, and ${i} later`];
       now = on.next;
     }
     return [];
@@ -82,7 +88,7 @@ export function afterByHand(t: TableState, b: BehaviourOf): string[] {
 
 export const wayOn: Check = {
   name: 'there is always a way on', deep: true, rules: '117.3, 117.5, 603.3, 608.2',
-  asserts: 'some answer to what is asked, or the pass of the player with priority, is accepted: as the table is, and after a move by hand of a card, offered or not, that sets something off while a question is open',
+  asserts: 'some answer to what is asked, or the pass of the player with priority, is accepted: as the table is, and after a move by hand while a question is open: of a card, offered or not, that sets something off, and of one more creature onto the battlefield, which can make an earlier choice a real one',
   run: (s, say) => {
     const now = wayOnFrom(s.after, s.behaviourOf), kind = s.now?.pending?.kind ?? 'priority';
     if (now && 'why' in now) say(`no way on: ${kind}`, now.why);

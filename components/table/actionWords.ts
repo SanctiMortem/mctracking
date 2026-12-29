@@ -10,7 +10,7 @@ import { tw } from './words';
 
 const EXACT: Record<string, string> = {
   Cast: 'card.cast', Play: 'card.play', 'Play land': 'card.playLand', Activate: 'card.activate', Mana: 'card.mana', 'Cast fused': 'card.castFused',
-  'Turn face up': 'card.faceUp', 'Use {T} ability': 'card.useTap', Tap: 'card.tap', Untap: 'card.untap', 'Just tap': 'card.justTap', 'Sacrifice some…': 'card.sacrificeSome', 'Put a trigger on the stack': 'card.putTrigger',
+  'Turn face up': 'card.faceUp', 'Use {T} ability': 'card.useTap', Tap: 'card.tap', Untap: 'card.untap', 'Just tap': 'card.justTap', 'Sacrifice some…': 'card.sacrificeSome', 'Add a missed trigger or ability…': 'card.putTrigger',
 };
 const SHAPES: [RegExp, string][] = [
   [/^Play as land: (.+)$/, 'cast.playAsLand'],

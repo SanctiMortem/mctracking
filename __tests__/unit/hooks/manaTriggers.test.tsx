@@ -101,10 +101,9 @@ describe("Mirari's Wake and friends: triggered mana abilities (605.1b)", () => {
     const bear = t.take('Grizzly Bears');
     act(() => { t.g().dispatch({ type: 'move', seat: 0, iids: [bear], to: 'hand' }); });
     act(() => { t.r().castOrActivate({ kind: 'cast', iid: bear }); });
-    const ask = t.r().payAsk!;
-    expect(ask.sources.find((s) => s.iid === forest)?.makes).toEqual({ G: 2 });
-    expect(ask.suggested).toEqual([forest]);
-    act(() => { t.r().pay(ask, { sources: ask.suggested! }); });
+    // (The Forest alone is the only payment: it is paid so at once, no sheet.)
+    expect(t.r().payAsk).toBeNull();
+    expect(t.g().state.cards[forest].tapped).toBe(true);
     expect(t.r().snap.stack.items.map((i) => i.source.name)).toEqual(['Grizzly Bears']);
     expect(t.pool()).toEqual({});
   });
@@ -181,10 +180,9 @@ describe("Mirari's Wake and friends: triggered mana abilities (605.1b)", () => {
     const ogre = t.take('Hill Ogre');
     act(() => { t.g().dispatch({ type: 'move', seat: 0, iids: [ogre], to: 'hand' }); });
     act(() => { t.r().castOrActivate({ kind: 'cast', iid: ogre }); });
-    const ask = t.r().payAsk!;
-    expect(ask.sources.find((x) => x.iid === forest)?.makes).toEqual({ G: 3 });
-    expect(ask.suggested).toEqual([forest]);
-    act(() => { t.r().pay(ask, { sources: ask.suggested! }); });
+    // (The Forest alone is the only payment: it is paid so at once, no sheet.)
+    expect(t.r().payAsk).toBeNull();
+    expect(t.g().state.cards[forest].tapped).toBe(true);
     expect(t.r().snap.stack.items.map((i) => i.source.name)).toContain('Hill Ogre');
     expect(t.pool()).toEqual({});
   });

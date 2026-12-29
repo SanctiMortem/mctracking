@@ -16,8 +16,8 @@ import type { KeywordIcon, TypeChip } from './cardIcons';
 import { cardName, type CombatMark, combatMarks } from './combatMarks';
 import type { CreatureNow } from './creatureNow';
 import { seesFace } from './linked';
-import type { PtView } from './pt';
-import { tableStyles } from './Sheet';
+import { ptBox, ptSaid, ptText, type PtView } from './pt';
+import { tableStyles, useTableColors } from './Sheet';
 import { turnLabelWords } from './TurnLabel';
 import { tw } from './words';
 
@@ -106,7 +106,7 @@ interface Props {
 }
 
 export const BoardList = memo(function BoardList({ state, focused, choices, chosen, picks, dying, watching, ptFor, kwFor, typesFor, creatureFor, sick, onTap, onLand, onRead, onZone, onTable, under, covered }: Props) {
-  const styles = useThemedStyles(createStyles);
+  const T = useTableColors(), styles = useThemedStyles(createStyles);
   const marks = useMemo(() => new Map([...combatMarks(state, 0, dying), ...(picks ?? [])]), [state, picks, dying]);
   const seats = useMemo(() => state.players.map((p) => ({ p, rows: boardRows(state, p.seat, { ptFor, kwFor, typesFor, creatureFor, sick }) })), [state, ptFor, kwFor, typesFor, creatureFor, sick]);
   const scroll = useRef<ScrollView>(null);
@@ -139,7 +139,7 @@ export const BoardList = memo(function BoardList({ state, focused, choices, chos
                 <View key={lane}>
                   <Text style={styles.lane} accessibilityRole="header">{tw(`list.${lane}`)}</Text>
                   {mine.map((r) => {
-                    const pt = ptFor?.(r.iid);
+                    const pt = ptFor?.(r.iid), box = pt && ptBox(T, pt);
                     const going = r.ids.filter((i) => marks.has(i));
                     const mark = going.length ? marks.get(going[0])! : null;
                     const can = !!choices && r.ids.some((i) => choices.has(i));
@@ -147,7 +147,7 @@ export const BoardList = memo(function BoardList({ state, focused, choices, chos
                     const fight = mark ? (r.ids.length > 1 && !mark.pile ? `${mark.label} · ${going.length}` : mark.label) : null;
                     const some = r.ids.length > 1 ? r.ids.filter((i) => chosen?.has(i)).length : 0;
                     const words = [...(some ? [tw('ask.pileChosen', { n: some, total: r.ids.length })] : []), ...(r.tapped ? [tw('list.tapped')] : []), ...r.words];
-                    const label = [name, pt ? `${pt.power}/${pt.toughness}` : null, fight, ...words, can ? tw('list.canPick') : null].filter(Boolean).join(', ');
+                    const label = [name, pt ? ptSaid(pt) : null, fight, ...words, can ? tw('list.canPick') : null].filter(Boolean).join(', ');
                     return (
                       <Pressable key={r.iid} testID={`row-${r.iid}`} onPress={() => (lane === 'land' && p.seat === SEAT && onLand && !r.phased ? onLand : onTap)(r.iid)} onLongPress={() => onRead(r.iid)}
                         accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: !!picks && going.some((i) => picks.has(i)) }}
@@ -157,7 +157,7 @@ export const BoardList = memo(function BoardList({ state, focused, choices, chos
                           {fight ? <Text style={styles.fight}>{fight}</Text> : null}
                           {words.length ? <Text style={styles.words}>{words.join(' · ')}</Text> : null}
                         </View>
-                        {pt ? <Text style={styles.pt}>{`${pt.power}/${pt.toughness}`}</Text> : null}
+                        {pt ? <Text style={[styles.pt, box, box && styles.ptOn]}>{ptText(pt)}</Text> : null}
                       </Pressable>
                     );
                   })}
@@ -194,5 +194,6 @@ const createStyles = tableStyles((T) => ({
   fight: { fontFamily: T.fontMedium, color: T.accent, fontSize: 13 },
   words: { fontFamily: T.font, color: T.muted, fontSize: 12 },
   pt: { fontFamily: T.fontMedium, color: T.text, fontSize: 16 },
+  ptOn: { color: T.onAccent, paddingHorizontal: 5, borderRadius: 5, overflow: 'hidden' as const },
   pressed: { opacity: 0.6 },
 }));

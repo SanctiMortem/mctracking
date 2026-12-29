@@ -2,7 +2,7 @@
  * Virtual table — the sheets the board opens: card menu, zone browser,
  * library tools, tokens, counters, dice and the game log.
  */
-import { memo, useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, Share, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
 import {
@@ -34,6 +34,23 @@ import { bothClosed, Chip, ChipRow, SectionLabel, Sheet, SheetAction, tableStyle
 import { rowWords } from './focusActions';
 
 const SEAT = 0;
+
+/** Where a card may be moved by hand, as chips (the card's menu, and "Fix this card…" on the battlefield). */
+export const moveTargets = (isCommander: boolean): MoveTarget[] => [
+  { label: tw('zone.hand'), to: 'hand' },
+  { label: tw('zone.battlefield'), to: 'battlefield' },
+  { label: tw('zone.graveyard'), to: 'graveyard' },
+  { label: tw('zone.exile'), to: 'exile' },
+  { label: tw('zone.libraryTop'), to: 'library', where: 'top' },
+  { label: tw('zone.libraryBottom'), to: 'library', where: 'bottom' },
+  ...(isCommander ? [{ label: tw('zone.command'), to: 'command' as ZoneId }] : []),
+];
+
+/** May its player pick another picture for this token here? */
+export const changesArt = (state: TableState, iid: string): boolean => {
+  const card = state.cards[iid];
+  return !!card?.isToken && !card.faceDown && !card.copyOf && card.controller === SEAT && artable(shownDef(state, card));
+};
 
 /** A zone's name in the app's language. 'phased' (rules engine, 702.26) isn't a real zone: it's on the board, faded. */
 export const zoneName = (zone: ZoneId | 'phased'): string => tw(`zone.${zone}`);
@@ -75,9 +92,6 @@ interface CardMenuProps {
 export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCounters, onAttachPick, engineActions, onChangeArt, permissionLines, notKnown, onLetPlay, allowedForMe, onByHand }: CardMenuProps) {
   const styles = useThemedStyles(createStyles);
   const width = useCardWidth(300);
-  // Hideaway (702.75): the card exiled face down under this permanent; only its controller may look.
-  const [lookUnder, setLookUnder] = useState(false);
-  useEffect(() => setLookUnder(false), [iid]);
   const card = iid ? state.cards[iid] : undefined;
   const loc = iid ? locate(state, iid) : null;
   if (!iid || !card || !loc) return <Sheet visible={false} onClose={onClose}>{null}</Sheet>;
@@ -85,7 +99,8 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
   const def = shownDef(state, card);
   const face = faceOf(def, card.faceIndex);
   const zone = loc.zone;
-  const under = zone === 'battlefield' && card.controller === SEAT ? (state.rules as { overlay?: { hidden?: Record<string, string> } } | undefined)?.overlay?.hidden?.[iid] : undefined;
+  // Engine on, a permanent: this menu keeps what the rules let it do, a pile of tokens and its picture; every repair is in "Fix this card…" (ByHandSheet.tsx).
+  const repairsElsewhere = !!onByHand && (zone === 'battlefield' || (zone as string) === 'phased');
   const isCommander = commanderDefIds.has(card.defId);
   const run = (e: TableEvent | TableEvent[]) => {
     dispatch(e);
@@ -93,21 +108,14 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
   };
   const move = (to: ZoneId, where?: 'top' | 'bottom') => run({ type: 'move', seat: SEAT, iids: [iid], to, where });
 
-  const allTargets: MoveTarget[] = [
-    { label: tw('zone.hand'), to: 'hand' },
-    { label: tw('zone.battlefield'), to: 'battlefield' },
-    { label: tw('zone.graveyard'), to: 'graveyard' },
-    { label: tw('zone.exile'), to: 'exile' },
-    { label: tw('zone.libraryTop'), to: 'library', where: 'top' },
-    { label: tw('zone.libraryBottom'), to: 'library', where: 'bottom' },
-    ...(isCommander ? [{ label: tw('zone.command'), to: 'command' as ZoneId }] : []),
-  ];
   // Being cast: it leaves the hand as the spell resolves; no hand moves or discard until then.
   const casting = zone === 'hand' && castFromHand(state, loc.seat).has(iid);
-  const targets = allTargets.filter((t) => t.to !== zone || t.to === 'library');
+  const targets = moveTargets(isCommander).filter((t) => t.to !== zone || t.to === 'library');
 
   const tax = zone === 'command' ? commanderTax(state, SEAT, card.defId) : 0;
   const foreign = zone !== 'battlefield' && card.owner !== SEAT && card.controller !== SEAT;
+  const artRow = zone === 'battlefield' && onChangeArt && changesArt(state, iid)
+    ? <SheetAction label={tw('tokenArt.changeArt')} hint={tw('tokenArt.changeArtHint')} onPress={() => { onClose(); onChangeArt(card.defId); }} /> : null;
   // An emblem (114) stays in the command zone for the rest of the game: read it, nothing else.
   if (/^Emblem\b/.test(def?.typeLine ?? '')) {
     return (
@@ -126,15 +134,19 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
       {notKnown?.(iid) ? <NotKnownLine /> : null}
       {(permissionLines?.(iid) ?? []).map((line) => <ManaText key={line} style={styles.permission} testID="card-permission">{line}</ManaText>)}
 
-      {(engineActions?.(iid) ?? []).map((a, i) => (
+      {(engineActions?.(iid) ?? []).filter((a) => !repairsElsewhere || a.label !== 'Add a missed trigger or ability…').map((a, i) => (
         <SheetAction key={`engine-${i}`} primary={i === 0 && !a.disabled} disabled={!!a.disabled} {...rowWords(a)} onPress={() => { a.onPress(); onClose(); }} />
       ))}
 
-      {(zone as string) === 'phased' && (
+      {/* Engine on: a discard by hand is a repair, so it is here and not beside Cast in the bar. */}
+      {zone === 'hand' && engineActions && !casting && !foreign ? <SheetAction danger label={tw('hand.discard')} onPress={() => move('graveyard')} /> : null}
+
+      {(zone as string) === 'phased' && !repairsElsewhere && (
         <SheetAction primary label={tw('card.phaseIn')} hint={tw('sheets.phaseInHint')} onPress={() => run({ type: 'phase', seat: SEAT, iids: [iid], out: false })} />
       )}
 
-      {zone === 'battlefield' && (
+      {repairsElsewhere ? artRow : null}
+      {zone === 'battlefield' && !repairsElsewhere && (
         <>
           <SheetAction primary label={tw(card.tapped ? 'card.untap' : 'card.tap')} onPress={() => run({ type: 'tap', seat: SEAT, iids: [iid], tapped: !card.tapped })} />
           <SheetAction label={tw('card.counters')} onPress={() => { onClose(); onCounters(iid); }} />
@@ -144,20 +156,7 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
             <SheetAction label={tw('sheets.transform')} hint={faceOf(def, (card.faceIndex + 1) % def.faces.length).name} onPress={() => run({ type: 'transform', seat: SEAT, iid })} />
           ) : null}
           <SheetAction label={tw('card.copy')} hint={tw('card.isToken')} onPress={() => run({ type: 'copy', seat: SEAT, iid })} />
-          {onChangeArt && card.isToken && !card.faceDown && !card.copyOf && card.controller === SEAT && artable(def) ? (
-            <SheetAction label={tw('tokenArt.changeArt')} hint={tw('tokenArt.changeArtHint')} onPress={() => { onClose(); onChangeArt(def.id); }} />
-          ) : null}
-          {under && state.cards[under] ? (
-            <>
-              <SheetAction label={tw(lookUnder ? 'sheets.hideUnder' : 'sheets.lookUnder')} hint={tw('linked.onlyYou')} onPress={() => setLookUnder((v) => !v)} />
-              {lookUnder ? (
-                <View style={styles.preview}>
-                  <BoardCard def={state.defs[state.cards[under].defId]} card={state.cards[under]} width={Math.min(width, 220)} large peek />
-                  <Text style={styles.oracle}>{state.defs[state.cards[under].defId]?.name ?? ''}</Text>
-                </View>
-              ) : null}
-            </>
-          ) : null}
+          {artRow}
           {engineActions ? <SheetAction label={tw('card.phaseOut')} hint={tw('sheets.phaseOutHint')} onPress={() => run({ type: 'phase', seat: SEAT, iids: [iid], out: true })} /> : null}
           {card.attachedTo ? (
             <SheetAction label={tw('card.unattach')} onPress={() => run({ type: 'attach', seat: SEAT, iid, to: null })} />
@@ -210,10 +209,10 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
 
       {/* Time counters on a suspended card, void counters (122.1): counters on your card in exile too. */}
       {zone === 'exile' && !foreign ? <SheetAction label={tw('byHand.countersExile')} hint={tw('byHand.countersExileHint')} onPress={() => { onClose(); onCounters(iid); }} /> : null}
-      {onByHand ? <SheetAction label={tw('byHand.menu')} hint={tw('byHand.menuHint')} onPress={() => { onClose(); onByHand(iid); }} /> : null}
+      {onByHand && !repairsElsewhere ? <SheetAction label={tw('byHand.menu')} hint={tw('byHand.menuHint')} onPress={() => { onClose(); onByHand(iid); }} /> : null}
 
       {/* Another player's card outside the battlefield (in their exile, say): moved by its owner, not from here. */}
-      {foreign || casting ? null : (
+      {foreign || casting || repairsElsewhere ? null : (
         <>
           {zone === 'exile' && card.faceDown ? (
             <SheetAction label={tw('card.faceUp')} onPress={() => run({ type: 'flip', seat: SEAT, iid, faceDown: false })} />
@@ -710,7 +709,8 @@ export const TokenSheet = memo(function TokenSheet({ visible, onClose, dispatch,
 
 /**
  * "Change art…" on a token: the printed tokens with its name, the ones that fit (the card that made it links
- * to them, or same size and colours) first. The pick shows on every token of this kind at the table.
+ * to them, or same size and colours) first. A tap on one chooses it and closes, no button to confirm (the owner's
+ * report of 2026-12-28); it shows on every token of this kind at the table.
  */
 export function TokenArtSheet({ state, defId, dispatch, find, onPlain, onKeep, onClose }: {
   state: TableState;
@@ -727,14 +727,14 @@ export function TokenArtSheet({ state, defId, dispatch, find, onPlain, onKeep, o
   const def = defId ? state.defs[defId] : undefined;
   const [result, setResult] = useState<TokenArtResult | null>(null);
   const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle');
-  /** What is lit, to compare before choosing: a printed token's id, or 'plain'. */
-  const [lit, setLit] = useState<string | null>(null);
+  /** Chosen since it opened: a second tap, before it is gone, does nothing. */
+  const done = useRef(false);
+  useEffect(() => { done.current = false; }, [defId]);
   const key = def ? JSON.stringify(tokenArtQuery(def)) : '';
   useEffect(() => {
     if (!def || !find) return;
     let cancelled = false;
     setResult(null);
-    setLit(null);
     setStatus('loading');
     cachedTokenArt(find, { ...tokenArtQuery(def), choices: true })
       .then((r) => { if (!cancelled) { setResult(r); setStatus('idle'); } })
@@ -747,10 +747,12 @@ export function TokenArtSheet({ state, defId, dispatch, find, onPlain, onKeep, o
   // Three across: big enough to judge the art.
   const tileWidth = Math.min(150, Math.floor((Math.min(width, 640) - 32 - 2 * 12 - 4) / 3));
   const choices = result?.choices ?? [];
-  const chosen = lit === 'plain' ? null : choices.find((t) => t.scryfallId === lit) ?? null;
   const use = (print: { imageNormal: string | null; imageSmall: string | null } | null, remember: boolean) => {
+    if (done.current) return;
+    done.current = true;
     if (!print) onPlain(defId);
-    dispatch(tokenArtEvent(SEAT, defId, print));
+    // The one in use: remembered with the deck, but there is nothing to tell the table.
+    if ((print?.imageNormal ?? null) !== (def.imageNormal ?? null)) dispatch(tokenArtEvent(SEAT, defId, print));
     onKeep?.(defId, remember ? { imageNormal: print?.imageNormal ?? null, imageSmall: print?.imageSmall ?? null } : null);
     onClose();
   };
@@ -763,9 +765,8 @@ export function TokenArtSheet({ state, defId, dispatch, find, onPlain, onKeep, o
         {choices.map((t) => {
           const fits = tokenFits(q, t, true);
           const current = t.imageNormal === def.imageNormal;
-          const on = lit === t.scryfallId;
           return (
-            <Pressable key={t.scryfallId} onPress={() => setLit(t.scryfallId)} style={{ width: tileWidth, opacity: lit && !on ? 0.55 : 1 }} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${t.name} ${t.power ?? ''}/${t.toughness ?? ''}`} testID="token-art-tile">
+            <Pressable key={t.scryfallId} onPress={() => use(t, true)} style={{ width: tileWidth }} accessibilityRole="radio" accessibilityState={{ checked: current }} accessibilityLabel={`${t.name} ${t.power ?? ''}/${t.toughness ?? ''}`} testID="token-art-tile">
               <BoardCard def={tokenDef(t)} width={tileWidth} />
               <View style={[styles.tokenRule, current && styles.tokenRuleOn]} />
               <Text style={styles.tokenLabel} numberOfLines={2}>
@@ -777,7 +778,7 @@ export function TokenArtSheet({ state, defId, dispatch, find, onPlain, onKeep, o
           );
         })}
         {choices.length ? (
-          <Pressable onPress={() => setLit('plain')} style={{ width: tileWidth, opacity: lit && lit !== 'plain' ? 0.55 : 1 }} accessibilityRole="radio" accessibilityState={{ checked: lit === 'plain' }} accessibilityLabel={tw('tokenArt.plain')} testID="token-art-plain">
+          <Pressable onPress={() => use(null, true)} style={{ width: tileWidth }} accessibilityRole="radio" accessibilityState={{ checked: !def.imageNormal }} accessibilityLabel={tw('tokenArt.plain')} testID="token-art-plain">
             <View style={[styles.tokenPlain, { width: tileWidth, height: tileWidth * 1.4 }]}><Text style={styles.tokenPlainName}>{def.name}</Text>{def.power ? <Text style={styles.tokenPlainName}>{`${def.power}/${def.toughness}`}</Text> : null}</View>
             <View style={[styles.tokenRule, !def.imageNormal && styles.tokenRuleOn]} />
             <Text style={styles.tokenLabel}>{tw('tokenArt.plain')}</Text>
@@ -785,7 +786,6 @@ export function TokenArtSheet({ state, defId, dispatch, find, onPlain, onKeep, o
           </Pressable>
         ) : null}
       </View>
-      {choices.length ? <SheetAction primary disabled={!lit} label={tw('tokenArt.use')} hint={lit ? (chosen ? (chosen.power ? `${chosen.power}/${chosen.toughness}` : chosen.name) : tw('tokenArt.plain')) : tw('tokenArt.useHint')} onPress={() => use(lit === 'plain' ? null : chosen, true)} /> : null}
       {onKeep && result?.best && result.best.imageNormal !== def.imageNormal ? (
         <Pressable onPress={() => use(result.best, false)} accessibilityRole="button" style={({ pressed }) => [styles.tokenDefault, pressed && { opacity: 0.6 }]} testID="token-art-default">
           <Text style={styles.tokenQuiet}>{tw('tokenArt.default')}</Text>

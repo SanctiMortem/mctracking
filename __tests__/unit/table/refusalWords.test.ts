@@ -29,14 +29,14 @@ it.each(SAID)('%s', async (engine, en, es) => {
 it('an unknown sentence stays as the engine wrote it, without its rule number', async () => {
   await i18n.changeLanguage('es');
   expect(hintWords('Wisp: something nobody translated (100.1a)')).toBe('Wisp: something nobody translated');
-  expect(actionWords('Put a trigger on the stack')).toBe('Poner un disparo en la pila');
+  expect(actionWords('Add a missed trigger or ability…')).toBe('Añadir un disparo o habilidad que faltó…');
   expect(actionWords('Tap all 4')).toBe('Girar las 4');
 });
 
 it("every plain 'why not now' of the engine's timing check has words in Spanish", async () => {
   await i18n.changeLanguage('es');
   const src = readFileSync(join(__dirname, '../../../rules/engine/timing.ts'), 'utf8');
-  const plain = [...src.matchAll(/return '([A-Z][^'\n]{8,})';/g)].map((m) => m[1]);
+  const plain = [...src.matchAll(/(?:return|[?:]) '([A-Z][^'\n]{8,})'(?=;|\n| :)/g)].map((m) => m[1]);
   expect(plain.length).toBeGreaterThan(7);
   expect(plain.filter((s) => hintWords(s) === s.replace(/\s*\(\d{3}[^)]*\)/g, ''))).toEqual([]);
 });

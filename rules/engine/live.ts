@@ -4888,7 +4888,7 @@ class Live {
     const shields = { overlayOut: [] as OverlayEvent[], shieldUsed: {} as Record<number, number> };
     // One-shot prevention shields this resolution's damage uses up ("the next time a source would deal damage to you …").
     const usedShields: UsedShield[] = [];
-    const ctx = () => this.resolveCtx(answers, { ...shields, used: usedShields });
+    const ctx = () => ({ ...this.resolveCtx(answers, { ...shields, used: usedShields }), recorded: true as const });
     // 702.174j: an instant or sorcery whose gift was promised gives the gift first, before its other instructions.
     // (It is part of the resolution: what it triggers waits until the spell is done, 603.3 — held as during a payment.)
     if (!begun && top.kind === 'spell' && typeof top.cast?.gift === 'number' && top.source.iid && !this.isPermanentCard(top.source.iid)) {

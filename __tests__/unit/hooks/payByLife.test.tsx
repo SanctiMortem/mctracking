@@ -158,3 +158,17 @@ it('life that isn\'t there is not offered (119.4), and refused if sent', async (
   act(() => { ok = !!t.r().act({ kind: 'cast', seat: 0, iid: t.iid, pay: { sources: [], byLife: { B: 2 } } }); });
   expect([ok, life(t), t.g().state.players[0].zones.hand.includes(t.iid)]).toEqual([false, 3, true]);
 });
+
+it('pay at once (payAtOnce.ts) keeps off a spell life can pay for: its sheet opens; a plain one with a single way to pay is paid without a sheet', async () => {
+  const PLAIN = def('Test Plain', 'Creature — Soldier', '', ['2', '2'], '{1}{B}');
+  const cast = (t: Game & { iid: string }) => act(() => { t.r().cardActions(t.iid).find((a) => a.label.startsWith('Cast'))!.onPress(); });
+  const lancer = await table([LANCER, SWAMP], ['Swamp', 'Swamp'], 'Test Lancer');
+  cast(lancer);
+  expect(lancer.r().payAsk?.byLife).toEqual([expect.objectContaining({ max: 1, count: 0 })]);
+  expect([tapped(lancer), lancer.r().snap.stack.items.length]).toEqual([0, 0]);
+  const plain = await table([PLAIN, SWAMP], ['Swamp', 'Swamp'], 'Test Plain');
+  const was = life(plain);
+  cast(plain);
+  expect(plain.r().payAsk).toBeNull();
+  expect([tapped(plain), plain.r().snap.stack.items.length, life(plain)]).toEqual([2, 1, was]);
+});
