@@ -42,7 +42,7 @@ export interface Told {
   again: number;
 }
 
-export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, onDone, onAway }: {
+export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, onDone, onFaded, onAway }: {
   told: Told;
   places: Places;
   gone: Map<string, Stood>;
@@ -52,6 +52,8 @@ export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, onDone,
   ptFor?: (iid: string) => PtView | null;
   /** The result was told, or could not be. */
   onDone: () => void;
+  /** On its way back, and out of sight. */
+  onFaded: () => void;
   /** It is back where it came from. */
   onAway: () => void;
 }) {
@@ -62,8 +64,8 @@ export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, onDone,
   const value = (n = 0) => new Animated.Value(n);
   const [v] = useState(() => ({ go: value(), fade: value(), dim: value(), words: value(), land: value(), fly: value(), here: value(1), lift: value() }));
   const { open, result, leaving, hidden, again } = told;
-  const now = useRef({ places, gone, bottom, onDone, onAway, ptFor });
-  now.current = { places, gone, bottom, onDone, onAway, ptFor };
+  const now = useRef({ places, gone, bottom, onDone, onFaded, onAway, ptFor });
+  now.current = { places, gone, bottom, onDone, onFaded, onAway, ptFor };
   const spoken = useMemo(() => (open.aim ? aimWords(open.aim, open.after) : null), [open]);
   const ended = useMemo(() => { if (!result) return null; const w = momentWords(result.moment, result), came = cameWords(result); return came ? { ...w, rest: came } : w; }, [result]);
   const will = useMemo(() => willOf(open), [open]);
@@ -150,8 +152,9 @@ export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, onDone,
     if (!leaving) return;
     if (!calm) run(v.go, 0, SHOW.go, EASE);
     run(v.fade, 0, SHOW.fade); run(v.dim, 0, SHOW.dim); run(v.words, 0, SHOW.words);
-    const t = setTimeout(() => now.current.onAway(), calm ? SHOW.still : SHOW.away);
-    return () => clearTimeout(t);
+    // (The line under the table goes down in what is left of it, not after it: the whole ends together.)
+    const f = setTimeout(() => now.current.onFaded(), calm ? 0 : SHOW.fade), t = setTimeout(() => now.current.onAway(), calm ? SHOW.still : SHOW.away);
+    return () => { clearTimeout(f); clearTimeout(t); };
   }, [leaving]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const harm = will?.tone === 'bad', dies = !!spoken?.dies || will?.word === 'destroy' || will?.word === 'sacrifice';

@@ -25,7 +25,7 @@ import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { BoardCard, CARD_RATIO } from './BoardCard';
-import { setTelling, strike } from './laneHold';
+import { freeLine, setTelling, strike } from './laneHold';
 import { clearOf } from './laneSpots';
 import { Z } from './layers';
 import type { PtView } from './pt';
@@ -121,13 +121,15 @@ class ShowQueue {
   subscribe = (f: () => void) => { this.heard.add(f); return () => { this.heard.delete(f); }; };
   version = () => this.n;
   get now(): Shown | null { return this.items[0] ?? null; }
+  left = () => this.items.length;
   tell() { this.n++; for (const f of [...this.heard]) f(); }
   // (Shown, or cut short by a touch: the lane closes up its place.)
   set(to: (q: readonly Shown[]) => readonly Shown[]) {
     const next = to(this.items);
     if (next === this.items) return;
+    const other = next[0] !== this.items[0];
     this.items = next;
-    setTelling(this.state, toldBy(next), next.length > 0);
+    setTelling(this.state, toldBy(next), next.length > 0, other);
     this.tell();
   }
 }
@@ -475,7 +477,7 @@ export function BoardShow({ show, places, tableRef, bottom, ptFor }: {
     const t = setTimeout(leave, SHOW.linger);
     return () => clearTimeout(t);
   }, [waits, told?.key]);
-  if (told) return <ShowStage key={told.key} told={told} places={places} gone={gone} tableRef={tableRef} bottom={bottom} ptFor={ptFor} onDone={leave} onAway={() => { const r = told.result; if (r) { r.end?.(); done(r.moment.id); } setTold(null); }} />;
+  if (told) return <ShowStage key={told.key} told={told} places={places} gone={gone} tableRef={tableRef} bottom={bottom} ptFor={ptFor} onDone={leave} onFaded={() => { if (told.result && show.store.left() <= 1) freeLine(); }} onAway={() => { const r = told.result; if (r) { r.end?.(); done(r.moment.id); } setTold(null); }} />;
   if (!now || key) return null;
   return <Act key={now.moment.id} show={now} places={places} gone={gone} tableRef={tableRef} onDone={() => { now.end?.(); done(now.moment.id); }} />;
 }

@@ -61,8 +61,11 @@ export const onTelling = listen;
 export const tellsOf = (state: TableState, ids: readonly string[]): boolean => telling.state !== state || ids.some((x) => telling.ids.has(x));
 /** It is telling something now, whether or not a card left for it. */
 let busy = false;
-export const isTelling = (): boolean => busy;
-export function setTelling(state: TableState, ids: ReadonlySet<string>, now = ids.size > 0): void { telling = { state, ids }; busy = now; if (!now) { arrived = new Set(); struck = new Set(); } for (const f of [...tell]) f(); }
+/** What it told last is out of sight, with nothing to tell after it: the line under the table may go, while the show ends unseen. */
+let lineFree = false;
+export const isTelling = (): boolean => busy && !lineFree;
+export function freeLine(): void { if (lineFree) return; lineFree = true; for (const f of [...tell]) f(); }
+export function setTelling(state: TableState, ids: ReadonlySet<string>, now = ids.size > 0, /** Another one is told from here on. */ next = false): void { telling = { state, ids }; busy = now; if (!now || next) lineFree = false; if (!now) { arrived = new Set(); struck = new Set(); } for (const f of [...tell]) f(); }
 /** Of these places, the ones to keep: all of them until the show has seen this table, then those it still tells. (Heard only by a lane that holds one.) */
 export function useStillTold(state: TableState, held: readonly HeldPlace[]): readonly HeldPlace[] {
   const keep = (h: HeldPlace) => tellsOf(state, h.iids);
