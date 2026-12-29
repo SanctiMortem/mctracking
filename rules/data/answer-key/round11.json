@@ -43,5 +43,32 @@
  {"id": "R11-009", "facts": [
   {"what":"With blocked attackers and an ability that aims at blocking creatures you have priority after the damage; nobody died and the blockers are still blocking","rule":"510.3, 509.1g","checks":[{"step":"combat_damage","priority":0,"at":"damage dealt"},{"player":1,"life":40,"at":"damage dealt"},{"card":"Lab Ox3","of":1,"at":"damage dealt","is":{"blocking":true}},{"card":"Wall of Omens","of":1,"at":"damage dealt","is":{"blocking":true}}]},
   {"what":"Sorrow's Path can be activated on the two blockers","rule":"602.2b, 509.1g","checks":[{"allowed":"activates Sorrow's Path"},{"stack":["^Sorrow's Path"],"at":"activated"}]}
+ ]},
+ {"id": "R11-015", "facts": [
+  {"what":"After the damage you have priority, the Dragon still attacking","rule":"510.3","checks":[{"step":"combat_damage","priority":0,"at":"damage dealt"},{"card":"Lab Dragon","of":0,"at":"damage dealt","is":{"attacking":true}}]},
+  {"what":"Passed with nothing having happened since, you aren't stopped at end of combat for the same ability again: the second main phase is next, the Dragon still tapped","rule":"511.1, 511.3, 505.1","checks":[{"step":"main2","active":0,"priority":0,"at":"passed"},{"card":"Lab Dragon","of":0,"at":"passed","is":{"tapped":true}},{"player":1,"life":35,"at":"passed"}]}
+ ]},
+ {"id": "R11-010", "facts": [
+  {"what":"You are asked for each of the two targets, and each question says which part of the spell it is for","rule":"115.7d","checks":[{"asked":0,"text":"new target for Return the Favor in place of Lightning Bolt, for this part: copy target","n":1,"offers":["Deflecting Swat"],"not":["Return the Favor"]},{"asked":0,"text":"new target for Return the Favor in place of Lightning Bolt, for this part: change the target","n":1,"offers":["Deflecting Swat"],"not":["Return the Favor"]}]},
+  {"what":"The target left alone is still Lightning Bolt: the copy is made. The other one is gone when Return the Favor resolves, so nobody is asked to change a target","rule":"115.7d, 608.2b","checks":[{"stack":["^Lightning Bolt","^Lightning Bolt"],"size":2,"at":"Favor resolved"},{"asked":1,"text":"in place of","n":0}]},
+  {"what":"The Bolt and its copy each deal 3 damage to you: 34","rule":"120.3a","checks":[{"player":0,"life":34,"at":"end"},{"player":1,"life":40,"at":"end"}]}
+ ]},
+ {"id": "R11-011", "facts": [
+  {"what":"\"For each other spell and ability\": you are asked for the Bolt's target and for Return the Favor's, and Boltbender's own ability on the stack is offered for the second","rule":"115.7d, 608.2n","checks":[{"asked":0,"text":"new target for Lightning Bolt\\?","n":1,"offers":["Opp","Lab Dragon"]},{"asked":0,"text":"new target for Return the Favor\\?","n":1,"offers":["Boltbender"]}]},
+  {"what":"The Bolt now aims at Opp, Return the Favor still at the Bolt","rule":"115.7d","checks":[{"stack":["^Lightning Bolt.*→ Opp","^Return the Favor.*→ Lightning Bolt"],"size":2,"at":"trigger resolved"}]},
+  {"what":"The copy is dealt to you and the Bolt to Opp: 37 each","rule":"120.3a, 707.10c","checks":[{"player":0,"life":37,"at":"end"},{"player":1,"life":37,"at":"end"}]}
+ ]},
+ {"id": "R11-012", "facts": [
+  {"what":"Return the Favor has a single target, of several sorts, so Bolt Bend may aim at it, and that target has to change: Bolt Bend itself is the one other legal target","rule":"115.7a, 608.2n","checks":[{"asked":0,"text":"target for Bolt Bend","offers":["Return the Favor"],"n":1},{"asked":0,"text":"new target for Return the Favor in place of Lightning Bolt","n":1,"offers":["Bolt Bend"],"not":["Return the Favor"]},{"line":"finds no other legal target","in":"note","n":0}]},
+  {"what":"Its target is gone when Return the Favor would resolve: no copy is made, and only the Bolt deals damage","rule":"608.2b, 120.3a","checks":[{"card":"Return the Favor","of":1,"in":"graveyard","at":"end","n":1},{"player":1,"life":37,"at":"end"},{"player":0,"life":40,"at":"end"}]}
+ ]},
+ {"id": "R11-013", "facts": [
+  {"what":"The Bolt's target changes to the Specimen, with no further question: it is the one target it can get","rule":"115.7a","checks":[{"stack":["^Lightning Bolt.*→ Hydroelectric Specimen"],"size":1,"at":"Bolt moved"},{"asked":0,"text":"new target","n":0}]},
+  {"what":"Return the Favor aims at things on the stack, so a creature is no legal target for it: its target stays, and you are told why","rule":"115.7a","checks":[{"stack":["^Lightning Bolt","^Return the Favor.*→ Lightning Bolt"],"size":2,"at":"Favor stays"},{"line":"Return the Favor keeps its target: Hydroelectric Specimen isn't a legal target","in":"note","n":1}]}
+ ]},
+ {"id": "R11-014", "facts": [
+  {"what":"You are asked for the copy's target, and every other instant on the stack is offered: Lightning Bolt, and the Return the Favor it was copied from","rule":"707.10, 707.10c, 115.5","checks":[{"asked":0,"text":"new target for the copy of Return the Favor","n":1,"offers":["Lightning Bolt","Return the Favor"]},{"line":"new target for the copy of Return the Favor\\? .*Lightning Bolt, Return the Favor, Return the Favor\\]"}]},
+  {"what":"The copy aims at Lightning Bolt; Opp's own Return the Favor still aims at Lab Bolt","rule":"707.10c","checks":[{"stack":["^Lightning Bolt","^Lab Bolt","^Return the Favor \\[Opp\\].*→ Lab Bolt","^Return the Favor \\[You\\].*→ Lightning Bolt"],"size":4,"at":"first Favor resolved"}]},
+  {"what":"Lightning Bolt and its copy deal 3 each to Opp, Lab Bolt and its copy 1 each to you: 38 and 34","rule":"120.3a","checks":[{"player":0,"life":38,"at":"end"},{"player":1,"life":34,"at":"end"}]}
  ]}
 ]

@@ -1,0 +1,150 @@
+[
+ {
+  "id": "R12-114",
+  "verdict": "right",
+  "rule": "702.184a, 302.6, 122.1h, 603.4",
+  "why": "Six then four counters, the Spacecraft is a creature only from ten on, tapping the new God for station was allowed, Vision's controller chose the mode, the God went to exile with no return, and the attack was refused for the right reason. The station rulings (power read on resolution, time on the battlefield counts for attacking) agree."
+ },
+ {
+  "id": "R12-119",
+  "verdict": "right",
+  "rule": "302.6, 702.9b, 601.2f, 603.2",
+  "why": "The Spacecraft that was already there could attack at once, the ground creature could not block it, the trigger returned the four-drop with its counter, the spell cost four with the tapped reducer, and the Drake came before the three cards. Opp 36."
+ },
+ {
+  "id": "R12-124",
+  "verdict": "right",
+  "rule": "702.26b, 506.4, 608.2b, 502.1",
+  "why": "Phased out and removed from combat, the kill spell had no target, the land hit Cara for 3 unblocked, and Vision came back untapped at the start of its controller's next untap step and could attack."
+ },
+ {
+  "id": "R12-129",
+  "verdict": "right",
+  "rule": "603.3c, 113.7a, 509.1a",
+  "why": "The ability did not set Vision off, Opp's own spell did and Opp chose; the trigger resolved with its source dead and tapped Vision, whose block was refused. Opp 37, and Vision untapped in Opp's next turn."
+ },
+ {
+  "id": "R12-134",
+  "verdict": "right",
+  "rule": "104.3b, 702.7b, 702.12b, 702.15b, 704.5h",
+  "why": "No loss at 0 life, the land was manifested face down and sacrificed for the equip, the first-strike step dealt only the Sire's 7 and the second the Angel's deathtouch 6. Life totals 6 and 47.",
+  "words": "The log calls the sacrificed card only a face-down creature; that it was a Mountain shows only in the graveyard, though leaving the battlefield it is revealed to all (708.9)."
+ },
+ {
+  "id": "R12-139",
+  "verdict": "right",
+  "rule": "702.4b, 510.4, 509.1b, 613.4c",
+  "why": "The trigger came from the spell only and offered all three modes, double strike was on before damage; 2 in the first step, then 2, 3 and 3 at once: the Dragon died, The Vision lived with 3 damage, Opp 37."
+ },
+ {
+  "id": "R12-144",
+  "verdict": "right",
+  "rule": "702.111b, 702.7b, 702.19b, 702.15b, 510.4",
+  "why": "The single block was refused, the attacker's controller divided the damage with the right minimums, both blockers died in the first step while the Gatekeeper dealt its 2 back, and nothing was dealt in the second. 35 and 45. The only card in any graveyard was exiled without a question, as no choice existed."
+ },
+ {
+  "id": "R12-149",
+  "verdict": "right",
+  "rule": "608.2c, 608.2h, 704.3, 704.5a",
+  "why": "The response resolved first, the counters went to four before X was read, both players got four tokens before the damage, and Opp lost before anyone could act. You at 2.",
+  "words": "'You wins the game' is clumsy."
+ },
+ {
+  "id": "R12-154",
+  "verdict": "right",
+  "rule": "122.7, 605.3a, 702.26d, 608.2n",
+  "why": "The twelfth counter set off the last ability, the Clock paid for the spell in response, Vision left as a 5/5 and returned with both counters, and 2 + 4 cards were shuffled in before seven were drawn: 29 left, the Clock exiled in the same resolution. The Clock's rulings agree.",
+  "words": "The log names the two hand cards that were shuffled in. As You's own view that is fine; if Opp's log carries the same names it would tell a hidden hand, which this transcript cannot show.",
+  "unsure": true
+ },
+ {
+  "id": "R12-159",
+  "verdict": "right",
+  "rule": "405.5, 702.2b, 702.15b, 101.2",
+  "why": "The life-gain stop resolved first, the 1 deathtouch damage killed the Dragon, You lost 1 and gained nothing, and the Vortex hit its own controller in the next upkeep. 39 each.",
+  "words": "'You's life total can't go up' is clumsy."
+ },
+ {
+  "id": "R12-164",
+  "verdict": "right",
+  "rule": "700.2a, 704.5f, 608.2b, 514.2",
+  "why": "The mode without a target was refused, the shrink killed the Bear and left both Dragons 2/2, the tap spell still worked on the remaining target, the tapped Dragon could not block, Opp 38, and both were 5/5 the next turn."
+ },
+ {
+  "id": "R12-169",
+  "verdict": "right",
+  "rule": "701.6a, 702.26b, 608.2b, 702.26d, 613.4c",
+  "why": "The counter war resolved top down, the land got its counter and left combat, the kill spell had no target, and the land returned as a plain untapped land with the counter, then a 4/3 that could attack: Opp 36. The ruling on phasing agrees.",
+  "words": "After the only attacker had left combat, the declare blockers step went by without a round of priority and the players next acted in the damage step. Attackers had been declared, so priority was due there (508.8, 509.2). It cost nobody anything here.",
+  "unsure": true
+ },
+ {
+  "id": "R12-174",
+  "verdict": "right",
+  "rule": "101.4, 608.2c, 111.7, 608.2h",
+  "why": "The modes ran in order, the choices went round in turn order with the earlier ones shown, everything unchosen left together, and only the two players with more cards were counted: You ended with 5. Your one permanent was the only choice, so no question was due.",
+  "words": "In Opp's question the token and the card stand under the same name with nothing in the words to tell them apart."
+ },
+ {
+  "id": "R12-179",
+  "verdict": "right",
+  "rule": "113.6m, 122.1b, 702.15f, 704.5f",
+  "why": "Both cards used from graveyard and hand were moved as costs, the counters made an 8/8, the sweep killed only the Bear, lifelink gave 8 once, and without the Equipment the Germ stayed a 4/4 with its keyword counters."
+ },
+ {
+  "id": "R12-184",
+  "verdict": "right",
+  "rule": "608.2d, 603.2, 113.6m, 205.2b",
+  "why": "The land shared no type and hurt nobody, the artifact and the creature spell each cost their caster 2 before resolving, the token and the sorcery cost nothing, and the exiled card's ability was refused. 40, 38, 38."
+ },
+ {
+  "id": "R12-189",
+  "verdict": "right",
+  "rule": "702.136a, 101.2, 701.6a, 400.7",
+  "why": "The riot choice came as it entered, the counterspell could target but did nothing, and the shuffled creature came back untapped as a fresh 4/4 for its owner without riot. The ruling on targeting spells that can't be countered agrees.",
+  "words": "The log puts a second 'Shuffled the library' after the reveal and the entering, which reads as if the shuffle came last."
+ },
+ {
+  "id": "R12-194",
+  "verdict": "right",
+  "rule": "700.17, 118.12a, 701.6a, 702.24a",
+  "why": "Opp's modal spell set off only the draw enchantment, Opp had nothing to pay with and You drew; your own two-mode spell gave one drain, 38 for each opponent and 42 for You, then countered the Charm and tapped the Ox. The second age counter came only in your upkeep with a correct price of two mana. The rulings on one dilemma per spell agree.",
+  "words": "Opp's inability to pay appears as 'didn't pay', noted after the draw."
+ },
+ {
+  "id": "R12-199",
+  "verdict": "right",
+  "rule": "603.3c, 101.4, 608.2h, 509.1a",
+  "why": "The landfall mode and target were chosen by You, the keepers were chosen in turn order with earlier choices shown, the rest left together, only Cara had more cards so You drew one, and the tapped Dragon could not block. Opp 37.",
+  "words": "The question to You says 'a nonland permanent that player controls', which is unclear for one's own choice."
+ },
+ {
+  "id": "R12-204",
+  "verdict": "right",
+  "rule": "700.2a, 614.12a, 603.2, 202.3",
+  "why": "The mode with no legal spell was refused and none could have been chosen, the Relic left before Uhura entered with the number chosen, each casting of the Signet gave one card and your own spell none, the Signet went from the stack to Cara's hand with the mana spent, and it entered the second time.",
+  "words": "'whenever an opponent cast a spell with mana value equal to the number chosen' is clumsy."
+ },
+ {
+  "id": "R12-209",
+  "verdict": "right",
+  "rule": "502.3, 118.12, 122.1b, 702.15b, 107.14",
+  "why": "Two energy, 7 in the air, the Angel stayed tapped while the lands untapped, one energy bought the untap and the chosen lifelink counter, and in the second attack it killed the Dragon, took 5 and gave You 7. 47 and 33."
+ },
+ {
+  "id": "R12-214",
+  "verdict": "right",
+  "rule": "700.2a, 704.5n, 113.7a, 609.3, 702.6a",
+  "why": "The counter mode and the colourless target were refused, the creature died and its Equipment stayed unattached, the trigger still offered the payment and did nothing with it, and the later equip made the Ox 6/6 with one energy left.",
+  "words": "The payment question still promises to untap the equipped creature and give it a counter though there is none any more, and after the payment no line says that nothing happened. The board shows the Equipment unattached, so I count it as a remark.",
+  "unsure": true
+ },
+ {
+  "id": "R12-219",
+  "verdict": "right",
+  "rule": "702.88a, 611.2a, 608.2d, 603.6a, 712.11a",
+  "why": "The God came back as a tapped land with three counters and set off landfall, the attackers' owner chose top or bottom, the creature at home stayed, and the spell kept rebound after the God was gone, was offered once in the next upkeep and stayed in exile when declined. The ruling that the owner chooses agrees.",
+  "words": "After the decline the note says there is nothing for the trigger to do, which hides that You declined; 'at the beginning of their next upkeep' is meant for You. With the attackers gone the declare blockers step again passed without a round of priority (508.8, 509.2), at no cost here.",
+  "unsure": true
+ }
+]

@@ -1,0 +1,146 @@
+[
+ {
+  "id": "R12-004",
+  "verdict": "right",
+  "rule": "700.2a, 707.10, 707.10b, 607.3, 305.1",
+  "why": "Three mana paid, the untargetable mode refused, copy resolves first and both exile a card for 2 damage each (40, 38, 36). Land refused while the stack is full, then allowed; the card exiled by the copy still flips the permanent, and the second card is cast without a new trigger. The rulings on playing lands under normal timing and on unselectable modes agree."
+ },
+ {
+  "id": "R12-009",
+  "verdict": "right",
+  "rule": "118.12a, 603.3b, 702.24a, 119.3",
+  "why": "Tax asked of the caster on resolution, paid once (no draw), unpayable the second time (opponent is asked and draws to 4). Trigger order follows turn order. Life 42/38, then 41 after the loyalty ability; 6 cards in graveyard, 2 in hand. Two age counters priced all or nothing, as the ruling says.",
+  "words": "The age counter is logged only after the payment, though the question already counts it."
+ },
+ {
+  "id": "R12-014",
+  "verdict": "right",
+  "rule": "701.40c, 708.8, 120.4b, 120.4c, 903.10a",
+  "why": "Manifested card is 4/4, then 2/3 face up for the morph price with no stack use. 7 damage takes life only from 3 to 1, and the damage trigger still carries 7, matching the rulings that the amount of damage dealt is unchanged. Opponent 33, then 30, with 3 commander damage."
+ },
+ {
+  "id": "R12-019",
+  "verdict": "right",
+  "rule": "601.2f, 608.2h, 603.2, 704.5g",
+  "why": "5 and 4 damage from the sorcery; reduction 4 counts only damage to the opponent, leaving two mana. The pinger triggers the creature once, for 1, with the only legal target, which dies. 34/35 is correct.",
+  "words": "Damage marked on a creature gets no log line of its own."
+ },
+ {
+  "id": "R12-024",
+  "verdict": "right",
+  "rule": "700.17, 603.3c, 603.3b, 601.2b, 903.9a, 702.4b",
+  "why": "Free cast offered with a commander out; choosing the trigger's mode is a dilemma and draws first. The removal still resolves after the commander left. Commander move asked of its owner. Used mode refused on the second cast, no extra draw. Two damage steps of 2: 36."
+ },
+ {
+  "id": "R12-029",
+  "verdict": "right",
+  "rule": "701.10g, 120.6, 603.4, 117.1b",
+  "why": "4 undoubled plus 1 kills the 5/5. With no creature the end-step trigger happens, can be answered with another activation, and the condition still holds on resolution. Life 38 each, enchantment sacrificed.",
+  "words": "The 4 damage to the creature leaves no log line."
+ },
+ {
+  "id": "R12-034",
+  "verdict": "right",
+  "rule": "603.4, 702.21a, 120.3f, 702.2b",
+  "why": "Trigger targets, ward asks for 7 life and is paid (33), damage is optional on resolution: 2 to the player and 2 to the creature with 4 gained gives 35, deathtouch kills. Combat: 37 and 38.",
+  "words": "The may-question words the damage as first the target, then you; it is one simultaneous event. The log also shows the gain before the loss. No effect here."
+ },
+ {
+  "id": "R12-039",
+  "verdict": "right",
+  "rule": "603.3b, 603.7b, 608.2c, 707.10",
+  "why": "Player orders both triggers; seventh counter removes all seven and deals 20. The exile trigger goes above the copy trigger and happens once this turn. The copy adds no counter, being not cast as the ruling says. 12/32, and the exiled land uses the land play.",
+  "words": "The note about copying the next spell leaves out that it lasts only this turn."
+ },
+ {
+  "id": "R12-044",
+  "verdict": "right",
+  "rule": "903.4, 702.8a, 608.2g, 118.9, 614.1a",
+  "why": "Only the commander's two colours are offered although it sits in the command zone. Flash creature paid with six sources; the instant is cast free during resolution with mode and target chosen then, exiles the attacker, and is itself exiled. No damage."
+ },
+ {
+  "id": "R12-049",
+  "verdict": "right",
+  "rule": "202.3e, 603.2, 603.3b, 608.2h",
+  "why": "Both spells count as mana value 3, so 2 damage each time. Four damage triggers, ordered by their controller, including for the two dead creatures. Finals 32, 36, 34, 38 are correct.",
+  "words": "The ordering question appears before the damage lines in the log."
+ },
+ {
+  "id": "R12-054",
+  "verdict": "right",
+  "rule": "608.2c, 603.2, 120.3f, 702.15b, 903.10a",
+  "why": "Counter first, then 1 damage, then control changes. 7 to oneself with 7 gained, trigger for 7 with 7 gained, combat 7 with 7 gained: 54/25. The opponent's activation deals 2 while the opponent still controls the source, so no trigger; control returns afterwards.",
+  "words": "'You now controls' is ungrammatical."
+ },
+ {
+  "id": "R12-059",
+  "verdict": "right",
+  "rule": "700.17, 603.3b, 702.88a, 613.4c, 509.1b",
+  "why": "Both triggers resolve before the spell, order asked. Card exiled by rebound, offered in the next upkeep with a new mode and target; dilemma draws again, no second rebound since it was not cast from hand. Ends in graveyard; 5 damage makes 35.",
+  "words": "The illegal block is refused because of flying; the spell's own restriction would also be a reason."
+ },
+ {
+  "id": "R12-064",
+  "verdict": "right",
+  "rule": "702.92a, 701.40b, 601.2c, 601.2h, 704.5n, 702.15f",
+  "why": "The token is made and equipped in one resolution. The face-down noncreature card can't be turned up. Target chosen, then the wearer sacrificed as cost, as the ruling allows, with no mana. Token 3/3 with all three keywords; 37/43.",
+  "words": "The sacrifice line still says only 'Face-down creature 1'; the card is visible in the graveyard but naming it in the log would help."
+ },
+ {
+  "id": "R12-069",
+  "verdict": "right",
+  "rule": "701.10g, 614.5, 120.4b, 903.10a",
+  "why": "3 undoubled from the artifact (37); 2 doubled to 4 on oneself (36); the trigger sees 4 and that new event is doubled to 8 (29); combat 3 doubled to 6 (23), and only this counts as commander damage."
+ },
+ {
+  "id": "R12-074",
+  "verdict": "right",
+  "rule": "614.1d, 603.3c, 700.2, 121.1, 502.3",
+  "why": "Land enters untapped with three others, so its trigger happens and the creature card is drawn next turn. Artifact enters tapped and is refused for mana. Second upkeep blocks the used mode and makes two tokens. Payment leaves one basic untapped.",
+  "words": "The upkeep mode question comes up while the table still shows the end of the previous turn."
+ },
+ {
+  "id": "R12-079",
+  "verdict": "right",
+  "rule": "608.2d, 101.4, 614.1a, 701.10g",
+  "why": "Each player chooses without any trace of the other's number on their phone; both revealed after. 5 doubled to 10 on the highest chooser only, who discards two and draws seven; the lowest chooser keeps four cards.",
+  "words": "The question does not say that 0 is allowed, nor that the damage will be doubled."
+ },
+ {
+  "id": "R12-084",
+  "verdict": "right",
+  "rule": "614.1d, 202.3, 707.5, 614.12a, 603.2, 608.2b",
+  "why": "Land tapped and surveil asked. Opponent's trigger draws before the copy spell resolves. Copy is a 2/4 with the added type and its own chosen number, which the ruling on 'as enters' abilities supports. It draws on the opponent's two-drop; being targeted sacrifices it and the spell has no legal target.",
+  "words": "The number question does not say what the number is for, and target lists name the copy by its printed card."
+ },
+ {
+  "id": "R12-089",
+  "verdict": "right",
+  "rule": "614.1d, 118.3, 602.2b, 601.2h, 502.3",
+  "why": "Both permanents enter tapped and are refused that turn, untap later. The land can't pay for its own ability; paid with the four other sources, it is sacrificed as a cost and one card is drawn."
+ },
+ {
+  "id": "R12-094",
+  "verdict": "right",
+  "rule": "101.2, 702.15f, 704.5a, 603.7a, 400.7",
+  "why": "No loss at -2 while the creature is there. 5 damage and 5 life once despite two lifelink sources: 35/3. Its death leaves the player at 3; it returns at the end step as a fresh 4/4 with no Equipment, as the ruling on the delayed trigger describes."
+ },
+ {
+  "id": "R12-099",
+  "verdict": "right",
+  "rule": "603.2, 613.4b, 613.4c, 302.6, 509.1b, 514.2",
+  "why": "A token arrives before each spell resolves. 3/2, then 5/5 since base values apply before the boost. New token can't attack, block refused, 5 damage makes 35. Back to 2/2 after cleanup."
+ },
+ {
+  "id": "R12-104",
+  "verdict": "right",
+  "rule": "603.2b, 702.19b, 101.2, 702.15b, 514.2",
+  "why": "Upkeep damage hits the right player each time. Trample split 2 and 2 is legal. No life gained while the restriction applies, and only for the opponent of its controller; it has ended two turns later. 39, 38, 37, 38, then 33/42."
+ },
+ {
+  "id": "R12-109",
+  "verdict": "right",
+  "rule": "613.4b, 613.4c, 702.88a, 601.2c, 514.2, 702.15b",
+  "why": "Animated land is a legal target, 5/4 with lifelink, unblockable: 35/45. Card exiled by rebound. In the next upkeep the land is no creature and is refused as target, yet keeps its counters. Animated again it is 5/4 without lifelink; 11 damage, 6 gained: 24/51."
+ }
+]

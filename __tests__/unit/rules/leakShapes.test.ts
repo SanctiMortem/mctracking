@@ -20,7 +20,10 @@ const withRules = (t: TableState, more: Rules): TableState => ({ ...t, rules: { 
 /** What seat 1 is reported to have been told, when `after` is what it is sent and nothing more is shown for as long as the checker waits. */
 function reported(before: TableState, after: TableState, seat = 1): string[] {
   const c = new LeakCheck(before).withApply((t) => t), out = c.step(before, [], after);
+  // (And the same when the game ends right there.)
+  const e = new LeakCheck(before).withApply((t) => t), at = [...e.step(before, [], after), ...e.end(after)];
   for (let i = 0; i < 15; i++) out.push(...c.step(after, [], after));
+  expect([...new Set(at)].sort()).toEqual([...new Set(out)].sort());
   return out.filter((x) => x.startsWith(`seat ${seat}:`));
 }
 const named = (before: TableState, after: TableState, s: Stage) => new Watch(s.behaviourOf, [faceDownNamed]).step(before, null, [], after).map((v) => v.what);
@@ -93,5 +96,34 @@ describe('a face-down permanent', () => {
       // But a line that says which face-down permanent it is, in other words, still counts.
       expect(w.step(s.t, null, [], say(s.t, 'Ana turns Lab Dragon sideways')).map((v) => v.what).join()).toMatch(/names Lab Dragon/);
     }
+  });
+});
+
+describe('a name read just before the game ends', () => {
+  const told = (t: TableState, line: string) => { const c = new LeakCheck(t).withApply((x) => x), after = say(t, line); return [...c.step(t, [], after), ...c.end(after)].filter((x) => x.startsWith('seat 1: it reads')).join(); };
+  const hand = () => new Stage('t', [{ hand: ['Lab Dragon'] }, {}]).t;
+  /** That card on the stack as a spell, still lying in the hand (601.2a). */
+  const spell = (t: TableState, faceDown: boolean): TableState => {
+    const iid = t.players[0].zones.hand[0], r = t.rules as unknown as { stack: object };
+    return withRules(faceDown ? { ...t, cards: { ...t.cards, [iid]: { ...t.cards[iid], faceDown: true } } } : t, { stack: { ...r.stack, items: [{ id: 's1', kind: 'spell', controller: 0, source: { iid, oracleId: null, name: faceDown ? 'Face-down spell' : 'Lab Dragon' }, ability: null, targets: {}, effects: [], text: '', cast: { from: 'hand', ...(faceDown ? { faceDown: 'morph' } : {}) } }] } });
+  };
+  it('is a leak, though nothing follows', () => { expect(told(hand(), 'Gabo cast Lab Dragon')).toMatch(/it reads "Lab Dragon"/); });
+  it('is none for a spell on the stack, and one for a spell cast face down', () => {
+    expect(told(spell(hand(), false), 'Gabo cast Lab Dragon')).toBe('');
+    expect(told(spell(hand(), true), 'Gabo cast Lab Dragon')).toMatch(/it reads "Lab Dragon"/);
+  });
+  it('is none for a spell announced and taken back, and one for the same announced face down', () => {
+    const asked = (faceDown?: string) => {
+      const t = hand(), then = withRules(t, { pending: { kind: 'replay', seat: 0, text: 'Gabo: choose 1 for Lab Dragon', answers: [], action: { kind: 'cast', seat: 0, iid: t.players[0].zones.hand[0], ...(faceDown ? { info: { from: 'hand', faceDown } } : {}) } } });
+      const c = new LeakCheck(t).withApply((x) => x);
+      return [...c.step(t, [], then), ...c.step(then, [], t), ...c.end(t)].filter((x) => x.startsWith('seat 1: it reads')).join();
+    };
+    expect(asked()).toBe('');
+    expect(asked('morph')).toMatch(/it reads "Lab Dragon"/);
+  });
+  it('is none of a player who has left the game, unless somebody still playing holds the same card', () => {
+    const out = (t: TableState) => ({ ...t, players: t.players.map((p) => (p.seat === 0 ? { ...p, lost: true } : p)) }) as unknown as TableState;
+    expect(told(out(hand()), 'Gabo cast Lab Dragon')).toBe('');
+    expect(told(out(new Stage('t', [{ hand: ['Lab Dragon'] }, {}, { hand: ['Lab Dragon'] }]).t), 'Gabo cast Lab Dragon')).toMatch(/it reads "Lab Dragon"/);
   });
 });

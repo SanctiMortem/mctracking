@@ -185,3 +185,12 @@ export function stackTargetName(state: TableState, snap: RulesSnapshot | undefin
   const whose = it.controller === viewer ? tw('stackInfo.yourItem', { name: it.source.name }) : tw('stackInfo.theirItem', { who: state.players[it.controller]?.name ?? '', name: it.source.name });
   return it.kind === 'spell' ? whose : `${whose} (${tw('stackInfo.ability')})`;
 }
+
+/** Something on the stack as a choice: "Counterspell (spell on the stack)", and whose it is when another there has the same name. Null: not on the stack. */
+export function stackChoiceName(state: TableState, snap: RulesSnapshot | undefined, id: string, viewer: SeatId = 0): string | null {
+  const items = snap?.stack.items ?? [], it = items.find((x) => x.id === id);
+  if (!it) return null;
+  const twin = items.some((x) => x.id !== id && x.source.name === it.source.name);
+  const name = !twin ? it.source.name : it.controller === viewer ? tw('stackInfo.yourItem', { name: it.source.name }) : tw('stackInfo.theirItem', { who: state.players[it.controller]?.name ?? '', name: it.source.name });
+  return tw(it.kind === 'spell' ? 'choice.spellOnStack' : 'choice.abilityOnStack', { name });
+}

@@ -36,6 +36,7 @@ Remote Commander games on a virtual table, plus a rules engine that runs them. B
 - AI-vs-AI sim on the real app decks: `npx tsx rules/scripts/ai-sim.ts --games 62 --turns 40` (`--seed`, `--decks "A,B"`, `TRACE=1`). Needs `rules/data/generated` (app-decks.json + oracle bulk; gitignored, symlink it from the main checkout).
 - A game someone sent ("Game log for debugging"): `npx tsx rules/scripts/replay-solo-log.ts <file> --list` (see "Solo game logs" at the end).
 - Table smoke: `table-server/scripts/rules-smoke.cts` (see ship step 2).
+- **All gates at once: `bash rules/scripts/gates.sh <folder for the outputs> [types replay jest key phones games seams library smoke]`.** Each ends with one line that says how much it looked at ("GATE jest: ok, 2412 tests passed"), and one that looked at nothing fails. Quote those lines in a hand-over, with their numbers. `GATES_IN=<worktree>` runs them on another worktree.
 - Judge-sim and bench data exports are gitignored; borrow from `.claude/worktrees/judge-sim-6e496f/rules/data/generated` and `.claude/worktrees/relaxed-lewin-7e7ba5` if missing.
 
 ## Ship checklist (every finished batch)
@@ -51,7 +52,7 @@ Node first: `export PATH="/Users/gabrielasse/.local/node-v22.16.0-darwin-x64/bin
      Nothing may FAIL, general facts included, and **the count of known faults may only go down**: a repair that makes one hold takes its `known_fault` mark off
      (`rules/data/answer-key/`) and its row out of `docs/ENGINE_ANSWER_KEY.md`. Every audited or seam scene judged from now on goes into the key the same
      way (`rules/scripts/answer-key/README.md`), with a fact for each fault its judges found.
-   - `cd table-server && (npx wrangler dev --port 8788 --ip 127.0.0.1 &) ; ../node_modules/.bin/tsx scripts/rules-smoke.cts` prints ALL GOOD; then kill wrangler and workerd.
+   - `cd table-server && (npx wrangler dev --port 8788 --ip 127.0.0.1 &) ; ../node_modules/.bin/tsx scripts/rules-smoke.cts` prints "139 checks made, 139 expected" and ALL GOOD (another number fails: `EXPECTED` in the script changes with the checks); then kill wrangler and workerd.
 3. Push (repo SanctiMortem/mctracking; GaboAs gets 403): `gh auth switch --user SanctiMortem`, `git -c http.postBuffer=524288000 push origin develop`, `gh auth switch --user GaboAs`.
 4. `cd table-server && npx wrangler deploy`: every time `game/` or `rules/` changed, or table games run stale logic.
 5. Wait for Vercel: `gh api repos/SanctiMortem/mctracking/commits/<sha>/status --jq .state` reads `success`.

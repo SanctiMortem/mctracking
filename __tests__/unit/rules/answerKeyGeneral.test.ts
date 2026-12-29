@@ -1,11 +1,11 @@
 /** The general facts of the answer key (rules/scripts/answer-key/general.ts) say so when something is wrong: each is shown a play that was tampered with. */
 import type { TableEvent } from '../../../game/types';
-import { askedWrong, generalOf, jumpWrong, noteWrong, windowWrong } from '../../../rules/scripts/answer-key/general';
+import { askedWrong, generalOf, jumpWrong, lastingWrong, letGoAfter, noteWrong, twiceAsked, windowWrong } from '../../../rules/scripts/answer-key/general';
 import { playItem, type Trace } from '../../../rules/scripts/answer-key/trace';
 import { snapshotOf } from '../../../rules/engine/live';
 
 jest.setTimeout(60000);
-const nothing = { asked: [], log: [], notes: [], jump: [], window: [] };
+const nothing = { asked: [], log: [], notes: [], jump: [], window: [], lasting: [] };
 const good = (id: string): Trace => { const t = playItem(id); expect(generalOf(t).bad).toEqual(nothing); return t; };
 const noted = (t: Trace, re: RegExp) => { const s = t.steps.find((x) => snapshotOf(x.after)?.recent?.some((n) => re.test(n)))!; return { s, note: snapshotOf(s.after)!.recent!.find((n) => re.test(n))! }; };
 
@@ -50,4 +50,27 @@ it('a moment after combat damage that came and went though somebody had a use fo
   const on = { ...s, events: [...s.events, { type: 'step', seat: 0, step: 'end_of_combat' }, { type: 'step', seat: 0, step: 'main2' }] } as never;
   expect(windowWrong(on).join()).toMatch(/Reconnaissance in combat_damage.*Reconnaissance in end_of_combat/);
   expect(windowWrong({ ...(on as typeof s), action: { kind: 'advance', seat: 0, until: 'next_turn' } })).toEqual([]);
+});
+
+it('asked at end of combat for the very card let go by after the damage, with nothing done since', () => {
+  const t = good('R11-015'), k = t.steps.findIndex((x) => x.action.kind === 'pass' && x.before.step === 'combat_damage'), s = t.steps[k];
+  const letGo = letGoAfter(s, new Map());
+  expect([...letGo.keys()]).toEqual([0]);
+  expect(s.after.step).toBe('main2');
+  expect(twiceAsked(s, letGo)).toEqual([]);
+  // (What it did until 28 December 2026: the same stop once more.)
+  const rules = s.before.rules as { stack: object }, again = { ...s, after: { ...s.before, step: 'end_of_combat', rules: { ...rules, stack: { ...rules.stack, priority: 0, passed: [] } } } } as never;
+  expect(twiceAsked(again, letGo).join()).toMatch(/let go by after the damage/);
+  // (After anything but a pass there is nothing left of it.)
+  expect(letGoAfter({ ...s, action: { kind: 'cast', seat: 1, iid: 'x' } } as never, letGo).size).toBe(0);
+});
+
+it('a note about something that ends, without its end', () => {
+  const { s, note } = noted(good('R12-039'), /copy it/);
+  expect(note).toMatch(/^Cursed Recording: the next time you cast an instant or sorcery spell this turn, copy it/);
+  expect(lastingWrong(s)).toEqual([]);
+  // (What it said until 28 December 2026.)
+  const rules = s.after.rules as unknown as { state: Record<string, unknown> } & Record<string, unknown>;
+  const shorter = (o: unknown): unknown => JSON.parse(JSON.stringify(o).split(' this turn, copy it').join(', copy it'));
+  expect(lastingWrong({ ...s, after: { ...s.after, rules: shorter(rules) } } as never).join()).toMatch(/delayed trigger of Cursed Recording ends \(end of turn\)/);
 });

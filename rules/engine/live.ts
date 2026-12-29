@@ -48,6 +48,7 @@ import { conditionWords, effectsWords, effectWords, specWords, whoWords } from '
 import { boughtWith } from '../stack/costGives';
 import { lastsNamed, lastsTheir } from '../stack/durations';
 import { overlayLines, toldToAll, type SaidWith } from './overlayWords';
+import { toYou } from '../stack/secondPerson';
 import { toldOnce } from './toldOnce';
 import { askKey, kindOf, colourAsk, doing, publicAsk, thingsOf, word, type Ask, type AskData } from '../stack/ask';
 import { sameShown, shownGroups, type ShownGroup } from './shown';
@@ -77,7 +78,7 @@ import { mark, PART } from '../stack/parts';
 import { compare as compareNumbers, creatureTypes, fitsObject, groupWords, lastSize, objInfo, type ObjInfo, type SpellTarget } from './objects';
 import type { Ability, Amount, CardBehaviour, Cost, Effect, ObjectSpec, StaticEffect } from '../behaviour/types';
 import { addsWords, bestYield, costTotal, matchUnits, parseCost, partsText, payFromPool, payLots, payPartly, poolSymbols, poolText, poolUnits, settledYield, sourcesCover, unitsOf, settleYields, leftoverWays, splitOptions, type CostParts, type ManaYield, type TiedMana, pickAlike, yieldUnits } from './mana';
-import { leftovers } from './manaLeft';
+import { leftovers, spendAsk, wayOf } from './manaLeft';
 import { describeCost } from './altCosts';
 import { dividedPart, targetKey } from '../stack/division';
 import { applyPayHelp, costChoices, offeringChoices, payHelps, spellCost, spellPart, unlockCost, type ExtraCost } from './costs';
@@ -183,6 +184,12 @@ export interface RulesSnapshot {
   recent?: string[];
   /** The roll for who goes first (103.1) at a table of two or more: who won and every round's [seat, result] pairs. Shown on every phone during the first turn. */
   firstRoll?: { seat: SeatId; rounds: [SeatId, number][][] };
+  /**
+   * Who passed in this combat's last damage step though they could have used something only this combat allows, and the
+   * cards it was: at end of combat they aren't stopped for the same again (`stopsAfterDamage`). It is dropped as soon as
+   * anybody does anything but pass. Public: these cards lie open on the table.
+   */
+  letGo?: { /** The turn, and how much had been put on the stack. */ at: [number, number]; /** Each attacker with its blockers. */ fight: string[][]; seats: Record<string, string[]> };
   /** The active player chose End turn in this turn: they pass for the rest of it (others still get their stops). */
   endingTurn?: number;
   /**
@@ -568,7 +575,7 @@ function fits(q: Question, a: Answer): boolean {
   switch (q.kind) {
     case 'may': return typeof a === 'boolean';
     case 'pay': return typeof a === 'boolean' || ((!!q.mana || !!q.tax) && isPayAnswer(a));
-    case 'choose_option': return typeof a === 'number' || (!!q.names && Array.isArray(a));
+    case 'choose_option': return typeof a === 'number' || ((!!q.names || !!q.spend) && Array.isArray(a));
     case 'number': case 'roll': return typeof a === 'number';
     case 'choose_objects': case 'search': case 'choose_modes': case 'order_items': return Array.isArray(a);
     case 'divide': return Array.isArray(a) && (eachRow(q, a) || (a.length === q.parts.length && a.every((n) => typeof n === 'number')));
@@ -631,6 +638,7 @@ export function answerProblem(q: Question, a: Answer, asked: Pending['kind']): s
     }
     case 'choose_option':
       if (q.names && Array.isArray(a)) return a.length === 1 && typeof a[0] === 'string' && !!a[0].trim() && a[0].length <= 150 ? null : 'Type the name of a card';
+      if (q.spend && Array.isArray(a)) return wayOf(q.spend, a) >= 0 ? null : 'That mana doesn\'t pay this cost exactly (118.3a)';
       return whole(a, 0, q.options.length - 1) ? null : 'That is not one of the options';
     case 'number': return !whole(a, 0, Number.MAX_SAFE_INTEGER) ? 'Choose a whole number, 0 or more (107.1)' : q.max !== undefined && Number(a) > q.max ? `Choose a number no greater than ${q.max}` : q.min !== undefined && Number(a) < q.min ? `Choose a number no less than ${q.min}` : null;
     case 'roll': return whole(a, 1, q.sides) ? null : `A roll of that die is 1 to ${q.sides} (706.2)`;
@@ -1818,7 +1826,7 @@ class Live {
         out.push({
           kind: 'triggered', controller: c.controller, source: { iid, oracleId: null, name }, ability: null,
           effects: [{ kind: 'unless_pays', who: 'that_player', costs, effects: [{ kind: 'counter_spell', what: { quantifier: 'that' } }] } as Effect],
-          targets: {}, text: `${name} — ward (${w.words}): ${who} pays or ${item.source.name} is countered`, origin: 'engine',
+          targets: {}, text: toYou(`${name} — ward (${w.words}): ${who} pays or ${item.source.name} is countered`), origin: 'engine',
           context: { player: item.controller, stackId: item.id },
         });
       }
@@ -2385,17 +2393,24 @@ class Live {
   private payFloating(seat: SeatId, pool: SnowPool | undefined, cost: CostParts, what: string, before: SnowPool | undefined): SnowPool | null {
     let can = leftovers(pool, cost, before);
     if (!can || can.length === 1) return can && can[0];
+    // (The words and the options say what is kept, as they always have: a phone from before 28 December 2026 shows and answers those. `spend` says
+    // the same as what is spent: a phone that knows it has its player tap that, and answers with it, whole, however many ways there are.)
+    let spent: SnowPool | null = null;
     const pick = (options: string[]): number => {
-      const k = Number(this.choose({ kind: 'choose_option', seat, options, text: `${this.table.players[seat]?.name}: ${what} — keep which mana floating?`, ask: askKey('keepMana', { card: what }) }));
+      const spend = spendAsk(pool!, can!), a = this.choose({ kind: 'choose_option', seat, options, text: `${this.table.players[seat]?.name}: ${what} — keep which mana floating?`, ask: askKey('keepMana', { card: what }), spend });
+      if (Array.isArray(a)) { spent = can![Math.max(0, wayOf(spend, a))]; return 0; }
+      const k = Number(a);
       return Number.isInteger(k) && k >= 0 && k < options.length ? k : 0;
     };
     // (Many ways: one type of mana at a time.)
     for (const k of MANA_KEYS) {
       if (can.length <= 8) break;
       const counts: number[] = [...new Set(can.map((p) => p[k] ?? 0))];
-      if (counts.length > 1) { const n = counts[pick(counts.map((c) => `${c} {${k}}`))]; can = can.filter((p) => (p[k] ?? 0) === n); }
+      if (counts.length > 1) { const n = counts[pick(counts.map((c) => `${c} {${k}}`))]; if (spent) return spent; can = can.filter((p) => (p[k] ?? 0) === n); }
     }
-    return can.length === 1 ? can[0] : can[pick(can.map(poolSymbols))];
+    if (can.length === 1) return can[0];
+    const kept = can[pick(can.map(poolSymbols))];
+    return spent ?? kept;
   }
 
   /** Settle what the sources tapped for this cost make (see `flex`), by what the cost still needs. */
@@ -5516,10 +5531,35 @@ class Live {
     if (passLevelOf(this.snap, seat) === 'computer' || (this.snap.holdCould ?? []).includes(seat)) return false;
     // "Pass everything, even aimed at me": attacks on them too, as after blocks.
     if (seat !== this.table.activeSeat && this.flowOn() && this.levelOf(seat) === 'casts') return false;
-    return this.lastUses(seat);
+    const now: string[] = [];
+    this.lastUses(seat, now);
+    if (!now.length) return false;
+    // The same cards, let go by a moment ago with nothing having happened since: nobody is asked twice in a row.
+    const was = this.table.step === 'end_of_combat' && this.letGoHolds() ? this.snap.letGo?.seats[String(seat)] : undefined;
+    return !was || now.some((x) => !was.includes(x));
   }
 
-  /** What a player of this combat could still use now that only combat allows, after its last damage (`into`: which cards). */
+  /** The combat as it is: the turn, how much has been put on the stack so far, who attacks and who blocks them. */
+  private combatNow(): Pick<NonNullable<RulesSnapshot['letGo']>, 'at' | 'fight'> {
+    return { at: [this.table.turn, this.stack.nextId], fight: (this.snap.overlay.combat?.attackers ?? []).map((a) => [a.iid, ...a.blockedBy]) };
+  }
+
+  /** Nothing went on the stack, and nobody joined or left the fight, since that was let go by. */
+  private letGoHolds(): boolean {
+    const was = this.snap.letGo, now = this.combatNow();
+    return !!was && JSON.stringify([was.at, was.fight]) === JSON.stringify([now.at, now.fight]);
+  }
+
+  /** This player passes in the last damage step: what they let go by is remembered for the end of the combat. */
+  letGoBy(seat: SeatId) {
+    if (this.table.step !== 'combat_damage' || this.stack.items.length || this.stack.priority !== seat || needsSecondDamageStep(this.view)) return;
+    const uses: string[] = [];
+    this.lastUses(seat, uses);
+    if (!uses.length) return;
+    this.snap = { ...this.snap, letGo: { ...this.combatNow(), seats: { ...(this.letGoHolds() ? this.snap.letGo?.seats : {}), [String(seat)]: uses } } };
+  }
+
+  /** What a player of this combat could still use now that only combat allows, after its last damage (`into`: list the cards; the answer is then in the list). */
   lastUses(seat: SeatId, into?: string[]): boolean {
     const step = this.table.step;
     if (step !== 'combat_damage' && step !== 'end_of_combat') return false;
@@ -6518,7 +6558,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
           if (prior.pending?.kind === 'resolve') live.manaWhileAsked(go); else go();
           break;
         }
-        case 'pass': if (action.one) live.stopAgain(action.seat); live.pass(action.seat); live.skipIdle(); break;
+        case 'pass': if (action.one) live.stopAgain(action.seat); live.letGoBy(action.seat); live.pass(action.seat); live.skipIdle(); break;
         // (A question being asked stays asked: its choices are kept for the asked player's phone.)
         case 'hold': live.hold(action.seat, action.on ?? true, action.mode); if (prior.pending) live.snap.private = { ...prior.private }; live.reaskCombat(); break;
         case 'pass_level': live.setPassLevel(action.seat, action.level); if (prior.pending) live.snap.private = { ...prior.private }; break;
@@ -6579,6 +6619,8 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
       // who has no stop, in turn order, each a real pass (logged, undoable).
       if (live.flowOn() && !isSetting(action) && !['start', 'stop', 'fix', 'cancel'].includes(action.kind)) live.skipIdle();
       live.syncTopRevealed();
+      // What was let go by after combat damage counts for this combat, and only while nobody does anything but pass.
+      if (live.snap.letGo && ((action.kind !== 'pass' && !isSetting(action)) || (live.table.step !== 'combat_damage' && live.table.step !== 'end_of_combat'))) { const { letGo: _l, ...rest } = live.snap; void _l; live.snap = rest; }
       // A raised hand is used up once that player has priority with nothing being asked (their stop).
       const at = live.stack.priority;
       if (live.snap.handStop !== undefined && (live.snap.handStop !== at || ('seat' in action && action.seat === at))) delete live.snap.handStop;
@@ -6603,7 +6645,8 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
     // A note already said recently isn't said again (a static's "check whether it affects …" every step).
     const said = new Set((prior.notes ?? []).slice(-30));
     const warning = (n: string) => /check whether|^This may be a loop: |— check it|can't tell whether|the order best for|the engine doesn't (know (this card|part of this card)|run (this ability|these abilities) yet|track day and night)|when that mana is spent/.test(n);
-    const fresh = [...new Set(live.snap.notes)].filter((n) => !(warning(n) && said.has(n)));
+    // (Every note goes out through here, and a player called "You" is spoken to as one: rules/stack/secondPerson.ts.)
+    const fresh = [...new Set(live.snap.notes.map(toYou))].filter((n) => !(warning(n) && said.has(n)));
     // The stack's history and fixes keep the recent ones only (the board shows the last few): a long
     // turn of triggers otherwise grows the snapshot by hundreds of KB, copied on every step.
     const st = live.snap.stack;
@@ -7065,6 +7108,7 @@ export function swapSnapshotSeats(snap: RulesSnapshot, a: SeatId, b: SeatId): Ru
     ...(snap.awayPass ? { awayPass: Object.fromEntries(Object.entries(snap.awayPass).map(([k, v]) => [String(sw(Number(k))), v])) } : {}),
     ...(snap.stopAfter ? { stopAfter: snap.stopAfter.map(sw) } : {}),
     ...(snap.justActed !== undefined ? { justActed: sw(snap.justActed) } : {}),
+    ...(snap.letGo ? { letGo: { ...snap.letGo, seats: Object.fromEntries(Object.entries(snap.letGo.seats).map(([k, v]) => [String(sw(Number(k))), v])) } } : {}),
     ...(snap.passLevel ? { passLevel: Object.fromEntries(Object.entries(snap.passLevel).map(([k, v]) => [String(sw(Number(k))), v])) } : {}),
     ...(snap.keptMana ? { keptMana: Object.fromEntries(Object.entries(snap.keptMana).map(([k, v]) => [String(sw(Number(k))), v])) } : {}),
     overlay: swapOverlaySeats(snap.overlay, sw),

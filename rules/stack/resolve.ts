@@ -19,9 +19,11 @@
  * Rule of the house: anything we can't do exactly goes to `manual`, with a
  * plain-language instruction, never a guess.
  */
+import { toYou, whoseName } from './secondPerson';
 import { chosenOne, thatOne } from './thatOne';
 import { attackedSeat, isBattle } from '../engine/battles';
 import { preparedHost } from '../engine/prepared';
+import type { SpendAsk } from '../engine/manaLeft';
 import { watch } from './watch';
 import { announcedShares } from './division';
 import { enoughOf, inTurnOrder, isPooled, othersSaid, pickCounters, saidOf, turnRank, type Told } from './choices';
@@ -463,7 +465,7 @@ type QuestionKind =
   | { kind: 'choose_objects'; seat: SeatId; among: string[]; min: number; max: number; text: string; /** The words for choosing none ("No blocks"). */ none?: string; /** Shown greyed out with why they can't be chosen (blockers that can't block). */ left?: Record<string, string>; /** Picked already when the question opens (creatures that must attack or block, 508.1d / 509.1c); the player may still change it. */ preset?: string[]; /** Why some of them are required ("attacks each combat if able (Kardur)"): marked on each. */ forced?: Record<string, string>; /** Cards from the asker's hand to reveal: every player sees the one picked (701.20). */ reveal?: boolean; total?: ChoiceTotal; distinct?: ChoiceDistinct; /** What is chosen is kept and the rest is lost ("…, then sacrifices the rest"). */ keep?: true; /** What is chosen is sacrificed or discarded: one of them moved to the graveyard by hand meanwhile is the answer, wherever it ends up (rules/engine/handAnswer.ts). */ gives?: 'sacrifice' | 'discard'; /** They are done in the order picked (spells cast one after another, 608.2g): the answer keeps it, the phone numbers them. */ inOrder?: true; /** A choice that keeps to its limits, when the first ones may not (targets that share a creature type). */ plain?: string[]; /** None of them or `max` of them, nothing between (conspire taps two creatures, 702.78a). */ allOrNone?: true; /** Targets chosen before the spell or ability is on the stack (601.2c): the effect they are for. */ aim?: { effect: Effect; slot: string } }
   /** Scry / surveil: the top cards; answer which stay on top (in order) and which go away. */
   | { kind: 'order_library'; seat: SeatId; cards: string[]; away: 'bottom' | 'graveyard'; text: string }
-  | { kind: 'choose_option'; seat: SeatId; options: string[]; text: string; /** The objects each option stands for (piles, 700.3). */ piles?: string[][]; /** Card names (201.4): any other may be typed, answered as [name]. */ names?: true }
+  | { kind: 'choose_option'; seat: SeatId; options: string[]; text: string; /** The objects each option stands for (piles, 700.3). */ piles?: string[][]; /** Card names (201.4): any other may be typed, answered as [name]. */ names?: true; /** Mana floating for a cost, more of it than the cost takes (118.3a): the options are what may stay; this is the same said as what is spent, and may be answered so: the symbols spent, ["W", "G"] (rules/engine/manaLeft.ts). */ spend?: SpendAsk }
   /**
    * Search a library (701.19): pick up to `max` of `among` (the cards that fit; `unsure` ones
    * the engine couldn't judge). Answer with the chosen ids; the first goes to `to`, the rest
@@ -1581,13 +1583,15 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     return pickOrder === 'said' ? q : { ...q, inOrder: true, text: `${q.text} (the last one you pick ends on ${pickOrder === 'top' ? 'top' : 'the very bottom'})`, ...(q.ask ? { ask: askKey(pickOrder === 'top' ? 'pickedToTop' : 'pickedToBottom', { ask: { said: [q.ask], sep: '' } }) } : {}) };
   };
   /** The next answer; undefined (→ manual step) when no answers were passed at all. */
+  /** A player called "You" is asked as one (./secondPerson.ts); in a question to somebody else "you" is that player, so there it stays a name. */
+  const spoken = (q: Question): Question => { if (whoseName(table.players[q.seat]?.name ?? '') !== 'your') return q; const text = toYou(q.text); return text === q.text ? q : { ...q, text }; };
   const ask = (given: Question): Answer | undefined => {
     if (!ctx.answers) return undefined;
     const q = inPickOrder(given);
     if (asked < ctx.answers.length) { const a = ctx.answers[asked++]; tell(q, a); return a; }
-    const said = following(known(named(q)));
+    const said = spoken(following(known(named(q))));
     // What the others read of a choice about cards they can't see: dressed the same way, from words that don't depend on those cards.
-    if (q.quiet) { const { quiet, ...plain } = q, told = following(known(named({ ...plain, text: quiet.text, ask: quiet.ask } as Question))); throw new NeedsAnswer({ ...said, quiet: { text: told.text, ...(told.ask ? { ask: told.ask } : {}) } } as Question); }
+    if (q.quiet) { const { quiet, ...plain } = q, told = spoken(following(known(named({ ...plain, text: quiet.text, ask: quiet.ask } as Question)))); throw new NeedsAnswer({ ...said, quiet: { text: told.text, ...(told.ask ? { ask: told.ask } : {}) } } as Question); }
     throw new NeedsAnswer(said);
   };
 
@@ -3578,24 +3582,44 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     // The copy is its new controller's: legality is judged for them ("target creature you control"). A spell whose targets
     // are only changed stays its controller's: "you don't control" is read from there (109.5, 115.7d).
     const whose = rule === '115.7' ? target.controller : seat;
-    const asMine: StackItem = { ...target, controller: whose };
+    // (115.5: a spell never targets itself; its copy is another object, which may target the very spell it was copied from, 707.10.)
+    const self = rule === '115.7' ? target.id : '';
+    const asMine: StackItem = { ...target, id: self, controller: whose };
     const idOf = (x: Target) => ('seat' in x ? `p${x.seat}` : 'stackId' in x ? x.stackId : x.iid);
     const wordsOf = (x: Target) => ('seat' in x ? seatName(x.seat) : 'stackId' in x ? ctx.stackItems?.find((it) => it.id === x.stackId)?.source.name ?? 'that spell' : table.cards[x.iid]?.faceDown ? 'the face-down permanent' : publicName(table, x.iid, 'that target'));
     const isOther = (sl: TargetSlot) => sl.kind === 'object' && (sl.spec?.quantifier === 'another_target' || sl.spec?.quantifier === 'up_to_another_target');
     const slots = targetSlots(target.effects);
+    // (Several parts with a target each: the question says what this one's target is for; a share of what is divided goes with it, 601.2d.)
+    const several = slots.filter((sl) => next[sl.slot]?.length).length > 1;
+    const shareOf = (sl: TargetSlot, j: number) => ((next[sl.slot]?.length ?? 0) > 1 && target.division?.[sl.slot]?.[j] !== undefined ? ` (${target.division[sl.slot][j]})` : '');
+    // 115.7b: "change a target of … to this creature": one of them, and with a choice the player says which.
+    let just: { slot: string; j: number } | null = null;
+    if (only !== undefined && !must) {
+      const places = slots.flatMap((sl) => ((next[sl.slot] ?? []).some((x) => idOf(x) === only) || !targetLegal(table, asMine, sl, { iid: only }, live, ctx.onStack ?? [], { overlay: ctx.overlay, charsOf: ctx.charsOf, rules: ctx.rules }) ? [] : (next[sl.slot] ?? []).map((x, j) => ({ sl, j, was: wordsOf(x) + shareOf(sl, j), what: target.effects[sl.effectIndex] }))));
+      if (places.length > 1) {
+        const a = ask({ kind: 'choose_option', seat, options: places.map((x) => (several ? `${x.was}: ${effectWords(x.what)}` : x.was)), text: `${seatName(seat)}: change which target of ${what}? (115.7b)`, ask: askKey('whichTarget', { card: what }), optionAsks: places.map((x) => (several ? askKey('targetPart', { was: x.was, what: doing([x.what], {}, undefined, effectWords(x.what)) }) : askKey('targetWas', { was: x.was }))) });
+        if (a === undefined) return undefined;
+        const at = places[a as number] ?? places[0];
+        just = { slot: at.sl.slot, j: at.j };
+      }
+    }
     for (let k = 0; k < slots.length; k++) {
       const sl = slots[k];
       const current = [...(next[sl.slot] ?? [])];
       if (!current.length) continue;
       const stackNoun = sl.kind === 'object' && STACK_NOUNS.has(sl.spec?.noun ?? '');
-      const pool: Target[] = stackNoun ? (ctx.stackItems ?? []).filter((x) => x.id !== target.id && stackItemFits(table, x, sl.spec!, whose, ctx.charsOf)).map((x) => ({ stackId: x.id })) : [
+      // What its words name on the stack: all of them, or some of their alternatives ("target instant spell, activated ability, or triggered ability").
+      const onStackWords = sl.kind !== 'object' ? [] : stackNoun ? [sl.spec!] : stackAlts(sl.spec);
+      const pool: Target[] = onStackWords.length ? (ctx.stackItems ?? []).filter((x) => x.id !== self && onStackWords.some((w) => stackItemFits(table, x, w, whose, ctx.charsOf))).map((x) => ({ stackId: x.id })) : [];
+      if (!stackNoun) pool.push(
         ...(sl.kind !== 'object' || sl.spec?.orPlayer ? live.map((s) => ({ seat: s })) : []),
         ...(sl.kind !== 'player' ? table.players.flatMap((p) => p.zones[(sl.spec?.zone ?? 'battlefield') as ZoneId] ?? []).map((iid) => ({ iid })) : []),
-      ];
+      );
       const ok = pool.filter((x) => targetLegal(table, asMine, sl, x, live, ctx.onStack ?? [], { overlay: ctx.overlay, charsOf: ctx.charsOf, rules: ctx.rules }));
       // 115.3 / 115.7e: the targets settled so far for the other "target" words this one must differ from.
       const taken = new Set(slots.slice(0, k).filter((o) => isOther(sl) || isOther(o)).flatMap((o) => (next[o.slot] ?? []).map(idOf)));
       for (let j = 0; j < current.length; j++) {
+        if (just && (just.slot !== sl.slot || just.j !== j)) continue;
         const mine = idOf(current[j]);
         const others = new Set(current.filter((_, n) => n !== j).map(idOf));
         const ids = ok.map(idOf).filter((x) => !taken.has(x) && !others.has(x) && x !== mine && (only === undefined || x === only));
@@ -3610,8 +3634,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         // Already that one, or no choice to make: nothing to ask.
         if (only !== undefined && !clash) { current[j] = { iid: only }; next[sl.slot] = [...current]; changed = true; continue; }
         const forced = clash || must;
-        const many = current.length > 1 || slots.length > 1;
-        const a = ask({ kind: 'choose_objects', seat, among: ids, min: forced ? 1 : 0, max: 1, ...(forced ? {} : { none: 'Keep the target' }), text: `${seatName(seat)}: new target for ${what}${many || forced ? ` in place of ${wordsOf(current[j])}` : ''}? (${rule})`, ask: askKey(many || forced ? 'newTargetFor' : 'newTarget', { card: what, ...(many || forced ? { was: wordsOf(current[j]) } : {}) }) });
+        const many = current.length > 1 || slots.length > 1, was = wordsOf(current[j]) + shareOf(sl, j);
+        const part = several ? target.effects[sl.effectIndex] : undefined, does = part ? effectWords(part) : '';
+        const a = ask({ kind: 'choose_objects', seat, among: ids, min: forced ? 1 : 0, max: 1, ...(forced ? {} : { none: 'Keep the target' }), text: `${seatName(seat)}: new target for ${what}${many || forced ? ` in place of ${was}` : ''}${does ? `, for this part: ${does}` : ''}? (${rule})`, ask: part && does ? askKey('newTargetPart', { card: what, was, what: doing([part], {}, undefined, does) }) : askKey(many || forced ? 'newTargetFor' : 'newTarget', { card: what, ...(many || forced ? { was } : {}) }) });
         if (a === undefined) return undefined;
         const pick = (a as string[]).filter((x) => ids.includes(x)).slice(0, 1);
         if (!pick.length) {

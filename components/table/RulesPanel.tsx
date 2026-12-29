@@ -35,6 +35,8 @@ import type { AppTheme } from '@/styles/themes/types';
 import { BoardCard, otherSide } from './BoardCard';
 import { ptOf, type PtEngine } from './pt';
 import { CostPips, manaName, Pip, PoolPips, SourcePips } from './ManaPips';
+import type { SpendAsk } from '@/rules/engine/manaLeft';
+import { canTap, poolOfWay, spendTotal, spentAnswer, surelySpent, tapped, unitsOf, willHave } from './spendMana';
 import { likeHand } from './handOrder';
 import { manaAmountWords } from './manaAmount';
 import { emptyTap, KeyboardScroll, useOutsideTap } from './KeyboardRoom';
@@ -50,7 +52,7 @@ import { castWays, wayLabel } from './focusActions';
 import { spanish, tw, twHas } from './words';
 import { Z } from './layers';
 import { StackDetails } from './StackDetails';
-import { itemDefId, leftWords, stackInfo, stackInfoLine, stackTargetName } from './stackInfo';
+import { itemDefId, leftWords, stackChoiceName, stackInfo, stackInfoLine, stackTargetName } from './stackInfo';
 import type { RulesSnapshot } from '@/rules/engine/live';
 import { peekCardWidth, peekSheetHeight } from './peekSize';
 import { PeekStatus } from './PeekStatus';
@@ -888,7 +890,7 @@ function payFor(q: PayQuestion): string {
 }
 
 /** A question's line wherever it is drawn (its sheet, the call bar, the plain answers): one asking for mana says what the payment is for. */
-export const questionTitle = (q: Question | undefined, text: string, me?: string, ask?: Ask) => (q?.kind === 'pay' && q.mana ? payTitle(q) : askWords(q?.text ?? text, me, q ? q.ask : ask));
+export const questionTitle = (q: Question | undefined, text: string, me?: string, ask?: Ask) => (q?.kind === 'pay' && q.mana ? payTitle(q) : q?.kind === 'choose_option' && q.ask?.key === 'keepMana' && !q.spend ? tw('askq.keepManaOld', { card: String(q.ask.p?.card ?? '') }) : askWords(q?.text ?? text, me, q ? q.ask : ask));
 
 /**
  * A cost asked for while a spell or ability resolves (118.12), inside the question: tap the sources (floating mana is
@@ -1622,13 +1624,14 @@ const resultWords = (r?: [number, number]): string => (!r ? '' : r[0] === r[1] ?
 function plainOptions(state: TableState, q: Question | undefined): PlainOption[] {
   if (!q) return [];
   const player = (id: string) => /^p-?\d+$/.test(id);
-  const name = (id: string) => (player(id) ? (Number(id.slice(1)) === SEAT ? tw('mayPlay.you') : state.players[Number(id.slice(1))]?.name ?? id) : q.calls?.[id] ?? nameOf(state, id));
+  const name = (id: string) => (player(id) ? (Number(id.slice(1)) === SEAT ? tw('mayPlay.you') : state.players[Number(id.slice(1))]?.name ?? id) : stackChoiceName(state, state.rules as never, id, SEAT) ?? q.calls?.[id] ?? nameOf(state, id));
   switch (q.kind) {
     case 'may': return [{ label: tw('common.yes'), answer: true }, { label: tw('common.no'), answer: false }];
     // A-15: kicker, ward, "pay or …": the same two answers as the sheet.
     // (With mana to pay, yes lets the engine pick the sources.)
     case 'pay': return [{ label: payWords(q.costs), answer: true }, { label: tw('ask.dontPay'), answer: false }];
-    case 'choose_option': return q.options.map((o, i) => ({ label: [optionWords(o, q.optionAsks?.[i]), resultWords(q.optionResults?.[i])].filter(Boolean).join(' · '), answer: i }));
+    case 'choose_option': if (q.spend) { const s = q.spend; return s.ways.slice(0, 40).map((w) => { const a = poolOfWay(s, w); return { label: tw('choice.spend', { mana: a.map((k) => `{${k}}`).join('') }), answer: a }; }); }
+      return q.options.map((o, i) => ({ label: [optionWords(o, q.optionAsks?.[i]), resultWords(q.optionResults?.[i])].filter(Boolean).join(' · '), answer: i }));
     case 'choose_objects': return [
       ...(q.min <= 1 && q.max >= 1 ? likeHand(state, SEAT, q.among).map((id) => ({ label: name(id), answer: [id] as string[], ...(player(id) || !state.cards[id] ? {} : { iid: id }) })) : []),
       ...(q.min === 0 ? [{ label: tw('choice.none'), answer: [] as string[] }] : []),
@@ -1741,11 +1744,38 @@ function NoCast({ q, state }: { q: Question; state: TableState }) {
   return q.noCast ? <>{Object.entries(q.noCast).map(([iid, why]) => <ManaText key={iid} style={styles.warn}>{tw(q.kind === 'choose_objects' && q.inOrder ? 'st2.noCastYet' : 'st2.noCast', { name: nameOf(state, iid), why: hintWords(why) ?? why })}</ManaText>)}</> : null;
 }
 
+/** More floating than the cost takes: tap the mana to spend; what stays is written under it (spendMana.ts). */
+function SpendMana({ spend, picked, setPicked, answer }: { spend: SpendAsk; picked: string[]; setPicked: (ids: string[]) => void; answer: (a: Answer) => void }) {
+  const styles = useThemedStyles(createStyles);
+  const done = spentAnswer(spend, picked), left = willHave(spend, picked);
+  return (
+    <>
+      <Text style={styles.hint} testID="spend-count">{tw('choice.spendHint', { n: picked.length, of: spendTotal(spend, picked) })}</Text>
+      <View style={styles.spendRow}>
+        {unitsOf(spend).map(({ id, k }) => {
+          const on = picked.includes(id), can = canTap(spend, picked, id);
+          return (
+            <Pressable key={id} testID={`spend-${id}`} onPress={() => setPicked(tapped(spend, picked, id))} disabled={!can} accessibilityRole="button" accessibilityLabel={tw(on ? 'choice.spentA11y' : 'choice.spendA11y', { mana: manaName(k) })} accessibilityState={{ selected: on, disabled: !can }}
+              style={[styles.spendPip, on && styles.rowSelected]}>
+              <Pip k={k} size={30} dim={!can} />
+            </Pressable>
+          );
+        })}
+      </View>
+      <View style={styles.spendLeft} testID="will-have">
+        <Text style={styles.hint}>{tw(Object.keys(left).length ? 'choice.willHave' : 'choice.willHaveNone')}</Text>
+        <PoolPips pool={left} size={18} />
+      </View>
+      <PanelFooter><Row primary label={tw('common.confirm')} disabled={!done} onPress={() => done && answer(done)} /></PanelFooter>
+    </>
+  );
+}
+
 export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Question; state: TableState; answer: (a: Answer) => void; engine?: PtEngine; /** Keep the picks while the question is set aside (drafts). */ draftKey?: string }) {
   const styles = useThemedStyles(createStyles);
   const draft = draftKey ? drafts.get(draftKey) : undefined;
   // Creatures that must attack or block (508.1d, 509.1c) start picked; the player may still change it.
-  const [picked, setPicked] = useState<string[]>(draft?.picked ?? (q.kind === 'choose_objects' ? q.preset?.filter((x) => q.among.includes(x)) : undefined) ?? []);
+  const [picked, setPicked] = useState<string[]>(draft?.picked ?? (q.kind === 'choose_objects' ? q.preset?.filter((x) => q.among.includes(x)) : q.kind === 'choose_option' && q.spend ? surelySpent(q.spend) : undefined) ?? []);
   const [away, setAway] = useState<string[]>(draft?.away ?? []);
   const [num, setNum] = useState(draft?.num ?? '0');
   /** Which cards go where is said; their order is next (scry's top, the rest on the bottom). */
@@ -1755,13 +1785,10 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
   const [pileOpen, setPileOpen] = useState<string | null>(null);
   const toggle = (id: string, max: number) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length < max ? [...p, id] : max === 1 ? [id] : p));
   const label = useMemo(() => {
-    const stack = (state.rules as unknown as { stack?: { items?: { id: string; kind: string; source: { name: string } }[] } } | undefined)?.stack?.items ?? [];
     return (id: string) => {
       if (id === 'p-1') return tw('status.goldfish');
       if (/^p\d+$/.test(id)) return Number(id.slice(1)) === SEAT ? tw('mayPlay.you') : state.players[Number(id.slice(1))]?.name ?? id;
-      const it = stack.find((x) => x.id === id);
-      if (it) return tw(it.kind === 'spell' ? 'choice.spellOnStack' : 'choice.abilityOnStack', { name: it.source.name });
-      return q.calls?.[id] ?? nameOf(state, id);
+      return stackChoiceName(state, state.rules as never, id, SEAT) ?? q.calls?.[id] ?? nameOf(state, id);
     };
   }, [state, q]);
 
@@ -1771,6 +1798,7 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
     case 'pay':
       return (<><Row primary label={payWords(q.costs)} onPress={() => answer(true)} /><Row label={tw('ask.dontPay')} onPress={() => answer(false)} /></>);
     case 'choose_option':
+      if (q.spend) return <SpendMana spend={q.spend} picked={picked} setPicked={setPicked} answer={answer} />;
       return <OptionList names={q.names} options={q.options} asks={q.optionAsks} results={q.optionResults} state={state} answer={answer} />;
     case 'roll':
       return <RollBody sides={q.sides} then={q.then} answer={answer} />;
@@ -2223,6 +2251,9 @@ const createStyles = (t: AppTheme) => ({
   divideRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, paddingVertical: 4 },
   divideLabel: { color: t.colors.text.primary, fontSize: 14, fontWeight: '600' as const },
   divideNum: { color: t.colors.text.primary, fontSize: 18, fontWeight: '800' as const, minWidth: 28, textAlign: 'center' as const },
+  spendRow: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 6 },
+  spendPip: { width: 44, height: 44, borderRadius: 8, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.default },
+  spendLeft: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, alignItems: 'center' as const, gap: 6, minHeight: 22 },
   stepBtn: { width: 36, height: 36, borderRadius: 8, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.default },
   rowPair: { flexDirection: 'row' as const, gap: 6, flexWrap: 'wrap' as const },
   item: { gap: 4, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: t.colors.border.subtle },

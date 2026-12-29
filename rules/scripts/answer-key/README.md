@@ -7,7 +7,7 @@ engine, on every change, with no judge. Numbers, open faults and what the key ca
 |---|---|
 | `trace.ts` | plays one item alone and returns every line with the table as it stood then, the questions, the refusals, the stack |
 | `checks.ts` | the vocabulary and the one evaluator |
-| `general.ts` | the five facts every item has with nobody writing them: who is asked, what the log says changed, what the notes say, where a jump ends, whether combat's last moments were given. Counted apart |
+| `general.ts` | the six facts every item has with nobody writing them: who is asked, what the log says changed, what the notes say, where a jump ends, whether combat's last moments were given, whether a note says until when. Counted apart |
 | `key.ts` | the key on disk (`rules/data/answer-key/round<N>.json`), a play held against it |
 | `show.ts` | an item for its author: `--blind` (plays, moments, questions, no results) or in full |
 | `draft.ts` | drafts into the key: checks their form, merges them with the auditors' words |
@@ -60,7 +60,7 @@ first line that matches (`"@casts Lab Bolt"`; `"@casts Lab Bolt#2"`), with the t
 | `{"mana":0,"total":3,"is":{"G":3},"at":M}` | mana floating |
 | `{"turn":8,"step":"main1","active":0,"priority":1,"at":M}` | steps: untap, upkeep, draw, main1, beginning_of_combat, declare_attackers, declare_blockers, combat_damage, end_of_combat, main2, end, cleanup |
 | `{"line":"pattern","n":0,"in":"log"}` | lines the players read (log, note, question, action; left out: any). For words and order only; prefer the table |
-| `{"line":"first strike.*Bear deals 3 to Ox","in":"damage"}` | the combat damage of one damage step as it was dealt (after prevention), in one line of the transcript: `damage: Combat damage (first strike): Bear deals 3 to Ox · Unblocked: Elf deals 1 to Opp · Wurm: 2 tramples over to Opp`. As a moment (`"@^  damage: "`, `"@^  damage: #2"`) it is the table right before that damage. Life, zones and counters are always known there; everything the engine keeps itself (damage marked, attackers, blockers, keywords, types, sizes, the stack, mana, priority) only where the script stopped (`Stage.stays`, `Stage.toDamage`): else the check fails and says so. `order` does not read this line |
+| `{"line":"first strike.*Bear deals 3 to Ox","in":"damage"}` | the combat damage of one damage step as it was dealt (after prevention), in one line of the transcript: `damage: Combat damage (first strike): Bear deals 3 to Ox · Unblocked: Elf deals 1 to Opp · Wurm: 2 tramples over to Opp`. As a moment (`"@^  damage: "`, `"@^  damage: #2"`) it is the table right before that damage. Life, zones and counters are always known there; everything the engine keeps itself (damage marked, attackers, blockers, keywords, types, sizes, the stack, mana, priority) only where the script stopped (`Stage.stays`, `Stage.toDamage`): else the check fails and says so. `order` does not read this line. Where the engine keeps no record of a step (two more combats, or the end of the turn, in the same action) the line says `not known`, and a check with `n` over it fails |
 | `{"order":["a","b"]}` | lines in this order |
 | `{"any":[[…],[…]]}` | one of these lists holds, where the rules leave it open |
 

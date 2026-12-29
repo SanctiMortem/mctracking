@@ -1,0 +1,149 @@
+[
+ {
+  "id": "R12-112",
+  "verdict": "right",
+  "rule": "700.2h, 707.10, 608.2h, 510.4",
+  "why": "Mode cost of three mana paid, copy made without being cast (one counter only, as the rulings on copies say) and with the same mode; power 5 when the trigger resolves, so both players go to 35; one first-strike hit takes Opp to 30 and the second damage step deals nothing.",
+  "words": "The target question for Ian's trigger mentions only the damage to the target; the damage to its controller appears first in the later yes/no question."
+ },
+ {
+  "id": "R12-117",
+  "verdict": "right",
+  "rule": "702.92a, 704.5f, 702.15b, 702.15f, 903.10a",
+  "why": "The token dies when the Equipment moves; 8/8 with vigilance stays untapped; 6 to yourself and 6 back, then 6 to Opp and 6 gained, then 8 and 8: 54 and 26. Only the 8 combat damage counts as commander damage."
+ },
+ {
+  "id": "R12-122",
+  "verdict": "right",
+  "rule": "115.4, 120.2, 603.2, 702.19b",
+  "why": "A player outside the combat may be targeted; the noncombat damage to Cara triggers once (the ruling on what combat damage is confirms it), only Cara's creature was a legal target, so it was filled in; trample split 2 and 4, Opp at 33.",
+  "words": "The target question for Ian's trigger leaves out the damage to its own controller; the yes/no question has it."
+ },
+ {
+  "id": "R12-127",
+  "verdict": "right",
+  "rule": "702.15b, 701.27, 509.1a, 702.19b",
+  "why": "Two lost and two gained; playing the exiled land transforms the creature and the Equipment stays; tapped it can't block; later 2 to the blocker and 3 to Opp with 5 life gained: 42 and 37."
+ },
+ {
+  "id": "R12-132",
+  "verdict": "right",
+  "rule": "603.3b, 704.5g, 509.1h, 510.2, 702.15b",
+  "why": "The land's trigger resolves above its own ability, as the ruling says; the Spewer dies to 2 damage; the blocks change places because each could block the other's attacker; the marked 2 damage makes both attackers die; 6 life gained, two different tokens; 43 and 39."
+ },
+ {
+  "id": "R12-137",
+  "verdict": "right",
+  "rule": "603.3c, 700.2, 702.9b, 510.4, 702.4b",
+  "why": "The mode used earlier this turn is shown as off and refused; both triggers resolve before their spells; no legal blocker for either flyer; 3, then 3 and 3: Opp at 31.",
+  "words": "The log names the cards put back on the library; that is right only on the phone of the player who put them back."
+ },
+ {
+  "id": "R12-142",
+  "verdict": "right",
+  "rule": "101.2, 704.5a, 702.19b, 702.15b, 702.12b",
+  "why": "At -1 the player stays in the game, as the ruling on the Angel says; trample split 5 and 2, 7 life gained from -1 gives 6; the indestructible Angel survives 5 damage."
+ },
+ {
+  "id": "R12-147",
+  "verdict": "right",
+  "rule": "602.5d, 601.3, 603.3b, 701.27a, 509.1b, 502.3",
+  "why": "The ability is refused outside a main phase, the exiled instant is castable in combat for its normal cost, and the transformation comes before the spell resolves (the ruling agrees). Dragon and Ox die; untapped two turns later the back face still can't block: 36.",
+  "words": "The refused block gives the creature's own name as its reason, which explains little."
+ },
+ {
+  "id": "R12-152",
+  "verdict": "right",
+  "rule": "405.5, 608.2b, 614.12, 603.3d, 121.2",
+  "why": "The creature is back in hand first, so the exile spell has no target and no life is gained; tapped Islands count, so the land comes untapped and triggers; the instant is put on top and drawn again; the final hand is as required.",
+  "words": "The attacker had been declared, so the declare blockers step should give priority (508.8, 509); the engine runs through it and gives priority only in the combat damage step. Nothing changed in between, so nothing was lost here. The log names the cards put back; right only on their owner's phone.",
+  "unsure": true
+ },
+ {
+  "id": "R12-157",
+  "verdict": "right",
+  "rule": "601.2g, 605.1a, 603.3b, 608.2b, 400.7",
+  "why": "The artifact's own mana helps to pay, as its ruling allows; the twelfth counter's trigger resolves first; 30 + 4 - 7 = 27 cards in the library, 7 in hand, the artifact in exile; the land's trigger has lost its target and does nothing."
+ },
+ {
+  "id": "R12-162",
+  "verdict": "right",
+  "rule": "602.2b, 122.1b, 702.15b, 701.12c",
+  "why": "Exiled as a cost; 5/7 with four keyword counters; 2 to Opp and 3 to you with 5 life gained gives 28 and 12; the exchange uses the totals at resolution and is a gain and a loss of 16, as the ruling says.",
+  "words": "The target question for the Cannoneers leaves out the 3 damage to their controller. The Soul Conduit question carries a \"No one\" answer although exactly two players are needed."
+ },
+ {
+  "id": "R12-167",
+  "verdict": "right",
+  "rule": "700.2b, 603.3b, 702.26, 608.2b",
+  "why": "For the spell mode only Opp's spell came up as a target; the bounce resolves first; the creature gets its counter and phases out, so the exile spell has no target; it phases in before the untap as 8/9 and attacks, as the rulings say."
+ },
+ {
+  "id": "R12-172",
+  "verdict": "right",
+  "rule": "704.5j, 603.3b, 202.3, 701.6a, 603.2",
+  "why": "One copy of the legend for each player is fine; each draw trigger resolves before the spell that caused it (ruling); the countered spell gives no draw; the creature spell was still on the stack and did not trigger: one card drawn each."
+ },
+ {
+  "id": "R12-177",
+  "verdict": "right",
+  "rule": "700.2a, 603.3b, 603.6c, 903.9b",
+  "why": "The mode without a target is off; one draw for each modal spell before it resolves (ruling: one dilemma for each spell); the nontoken creatures leave, the tokens stay, no death trigger; the owner is asked about the command zone before the move; three cards in hand."
+ },
+ {
+  "id": "R12-182",
+  "verdict": "right",
+  "rule": "700.4, 608.2c, 110.5b, 400.7, 506.4",
+  "why": "Both possible reveals were played: the permanent card enters untapped under its owner's control without a choice, not attacking; no land play used, no death trigger, no damage, ten cards in the library.",
+  "words": "As an attacker had been declared, the declare blockers step should give priority (508.8, 509); the engine runs through it and gives priority only in the combat damage step. No play hung on it here.",
+  "unsure": true
+ },
+ {
+  "id": "R12-187",
+  "verdict": "right",
+  "rule": "122.1h, 702.184a, 302.6, 603.2, 608.2c",
+  "why": "The returned creature has its counter, may be tapped for station the turn it came, and adds one counter; destroyed it is exiled and does not trigger; 40 + 3 - 7 = 36 in the library, 7 in hand; the spacecraft is still no creature."
+ },
+ {
+  "id": "R12-192",
+  "verdict": "right",
+  "rule": "603.3b, 101.4, 202.3, 305.1, 603.3d",
+  "why": "Opp's trigger goes on the stack below Dani's, so Dani draws first; the land drop triggers no draw; mode and target belong to the caster and all three opposing creatures are offered with their controllers; a tapped creature still triggers: 2, 0 and 2 cards."
+ },
+ {
+  "id": "R12-197",
+  "verdict": "right",
+  "rule": "101.2, 603.12, 704.3, 704.5a, 800.4a, 800.4j",
+  "why": "The follow-up ability gets its target after the 2 damage; at -1 the player loses in the check right after the Angel has left, before anyone has priority; permanents, hand and the ability on the stack are gone, the Ox is unhurt, and the turn is finished by the other three.",
+  "words": "The script still counts 18 library cards of the player who left, although the note says that everything left; they should be gone too (800.4a). No line shows them to a player and nothing used them.",
+  "unsure": true
+ },
+ {
+  "id": "R12-202",
+  "verdict": "right",
+  "rule": "608.2h, 205.4c, 603.2c, 603.3d, 704.5g",
+  "why": "One, three and two nonbasic lands give 2, 6 and 4 damage, tapped ones included; one trigger for each opponent, ordered by the controller with player and amount shown; each had one legal target; Opp's Dragon dies, Cara's has 4 damage.",
+  "words": "No log line says that the second Dragon was dealt 4 damage."
+ },
+ {
+  "id": "R12-207",
+  "verdict": "right",
+  "rule": "608.2d, 603.2, 614.1a, 701.62a, 702.15b",
+  "why": "The card to exile is chosen on resolution from the graveyards; the trigger hits its controller for a doubled 2; manifesting triggers nothing; the equipped creature is 4/3 with the three keywords; Opp's land is ignored, the artifact costs Opp 4 and gives 4 back: 40 and 36.",
+  "words": "The exile question does not say what the choice matters for. The log does not name the face-down card as it is sacrificed (708.9); the graveyard shows it."
+ },
+ {
+  "id": "R12-212",
+  "verdict": "right",
+  "rule": "603.2, 603.3d, 202.3, 608.2h",
+  "why": "The controller's own spell triggers the enchantment creature; the 2 damage is passed on to Opp before the sorcery resolves; then 4, 5 and 3, with a fresh target for the 4 dealt to you only: 34, 33, 33.",
+  "words": "The target question for Daredevil comes before the damage is in the log, so the life totals shown at that moment are still the old ones."
+ },
+ {
+  "id": "R12-217",
+  "verdict": "right",
+  "rule": "613.4c, 602.2b, 702.9b, 510.1c, 702.15b, 702.12b",
+  "why": "The first Equipment gives no lifelink to a non-Human; the face-down creature pays the cost, as the ruling allows; 9/6 with four keywords; the ground creature is refused as a blocker; 9 damage to the Dragon, none to Cara, 49 life.",
+  "words": "The log does not name the face-down card as it is sacrificed (708.9); the graveyard shows it."
+ }
+]

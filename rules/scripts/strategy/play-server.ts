@@ -367,7 +367,7 @@ class Game {
     const blocks = Object.entries(c?.blockers ?? {}).filter(([i]) => !c0?.blockers[i]);
     if (blocks.length) this.line(`blocks: ${blocks.map(([i, at]) => `${this.label(i)}${this.pt(i)} → ${at.map((x) => this.label(x)).join(' & ')}`).join(', ')}`);
     for (const n of b.recent ?? []) {
-      if (/holds every priority|asks to hold|activated ninjutsu|: ninjutsu — it enters/.test(n) || this.s.notes.includes(n)) continue;
+      if (/holds? every priority|asks? to hold|activated ninjutsu|: ninjutsu — it enters/.test(n) || this.s.notes.includes(n)) continue;
       this.s.notes = [...this.s.notes, n].slice(-60);
       this.line(`· ${cut(n, 170)}`);
     }

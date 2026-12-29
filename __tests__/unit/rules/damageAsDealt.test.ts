@@ -39,7 +39,7 @@ it('the facts that read otherwise now say why', () => {
 });
 
 /** Facts that name an amount of damage in their check: each of them, alone, has to notice one more. */
-const amounts = reread.flatMap((i) => i.facts.flatMap((f) => (f.checks!.some((c) => 'line' in c && c.in === 'damage' && c.n === undefined && /deals \d|\d tramples|deals \(/.test(c.line)) ? [[`${i.id}: ${f.what}`, i.id, f] as const] : [])));
+const amounts = reread.flatMap((i) => i.facts.flatMap((f) => (f.checks!.some((c) => 'line' in c && c.in === 'damage' && c.n !== 0 && /deals \d|\d tramples|deals \(|\*\d+\.\*/.test(c.line)) ? [[`${i.id}: ${f.what}`, i.id, f] as const] : [])));
 
 it('there are such facts', () => { expect(amounts.length).toBeGreaterThan(15); });
 
