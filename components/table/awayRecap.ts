@@ -21,8 +21,9 @@ const field = (t: TableState) => new Set(t.players.flatMap((p) => p.zones.battle
 export function changedSince(before: TableState, after: TableState): Moment | null {
   const on = field(after), had = field(before);
   // (Out of the game: everything went, and that is said in two words.)
-  const lost = after.players[SEAT].lost && !before.players[SEAT].lost ? [] : before.players[SEAT].zones.battlefield.filter((i) => !on.has(i));
-  const buried = new Set(after.players[SEAT].zones.graveyard);
+  const lost = after.players[SEAT].lost && !before.players[SEAT].lost ? [] : [...had].filter((i) => !on.has(i) && (before.cards[i]?.controller === SEAT || before.cards[i]?.owner === SEAT));
+  // (Any graveyard: one you had taken goes to its owner's, 400.3; and yours is told though somebody else had it.)
+  const buried = new Set(after.players.flatMap((p) => p.zones.graveyard));
   const m: Moment = {
     id: `${after.seq}:away`, kind: 'away', sources: [], items: [], name: '', by: null, times: 1, hits: [], aims: [], aimsAt: [],
     life: after.players.map((p) => ({ seat: p.seat, n: p.life - before.players[p.seat].life })).filter((l) => l.n),

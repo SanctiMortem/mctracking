@@ -23,9 +23,12 @@ import { wayOn } from './wayOn';
 import { readable } from './words';
 import { commanderHome, zones } from './zones';
 
-// (A new check goes last: in the games each deep one looks at its own steps, by its place in this list, and one put in between moves all after it.)
 export const CHECKS: Check[] = [goesOn, logTruth, noGhosts, nothingSilent, zones, commanderHome, sba, lastingEnds, nothingDangles, priority, readable, combatSteps, typesTogether, newObject, manaHasColor, ...TWINS, choiceSecret, placeSecret, chanceSecret, maskedValues, triggerOrder, layout, questionTruth, handIsAnswer, takenBack, saysWhatFollows, lastingIsSaid, faceDownNamed, lineForChange, wayOn];
 export type { Check, Violation } from './types';
+
+/** Which steps a check looks at when it looks at one in so many: its own, by its name, so that no other check moves them (one put in the middle of the list once moved all after it, 29 December 2026). */
+export const startOf = (name: string): number => [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 1_000_003, 7);
+export const looksAt = (name: string, step: number, every: number): boolean => every <= 1 || (step * 7 + startOf(name)) % every === 0;
 
 export class Watch {
   private memory: Memory = freshMemory();
@@ -51,8 +54,8 @@ export class Watch {
     if (byHand(action) && action) this.memory.byHand = true;
     rememberActor(s, this.memory);
     const out: Violation[] = [];
-    for (const [k, c] of this.checks.entries()) {
-      if (c.deep && !c.whole && this.every > 1 && (this.memory.steps * 7 + k * 3) % this.every) continue;
+    for (const c of this.checks) {
+      if (c.deep && !c.whole && !looksAt(c.name, this.memory.steps, this.every)) continue;
       try { c.run(s, (sort, what) => out.push({ check: c.name, sort, what }), this.memory); }
       catch (err) { out.push({ check: c.name, sort: 'the check itself fell over', what: (err as Error).stack?.split('\n').slice(0, 4).join(' | ') ?? String(err) }); }
     }

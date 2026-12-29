@@ -287,6 +287,8 @@ function pendingFor(pending: unknown, viewer: Viewer, shown: Record<string, unkn
     ...(p.answers ? { answers: viewer !== null && p.seat === viewer ? p.answers.map(() => null) : [] } : {}),
     // (The random numbers of a shuffle would give away the library's order: the engine's alone.)
     ...('rolls' in p ? { rolls: undefined } : {}),
+    // (Which question is which, for the engine's own answers: made from its cards, one that lies hidden included.)
+    ...('id' in p ? { id: undefined } : {}), ...('ids' in p ? { ids: undefined } : {}),
     ...(p.action ? { action: action() } : {}),
     ...(p.held ? { held: withoutHidden(p.held, shown) } : {}),
     // Mana asked for in the middle of a resolution is the payer's: for a card in a hand it would give away the cost.

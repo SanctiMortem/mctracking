@@ -134,7 +134,7 @@ it('an attack on you: red, who and how much; a tap reads the attacker', () => {
   const f = fns();
   render(line(g, rules, [], f));
   expect(screen.getByText('Ana attacks you')).toBeTruthy();
-  expect(tableEvent(g.t, rules)!.detail).toBe('Respond, or pass to choose your blocks. · 6 damage · Bear, Secret');
+  expect(tableEvent(g.t, rules)!.detail).toBe('Last moment to act before blocks, or pass. · 6 damage · Bear, Secret');
   expect(tableEvent(g.t, rules)!.tone).toBe('attack');
   // Each name opens its own card; with a single attacker the whole line does.
   fireEvent.press(screen.getByLabelText('Tap to see Secret'));
@@ -331,7 +331,7 @@ it('while another player is asked something, the line says who is choosing and w
 it('an attack that would kill you says so', () => {
   const { g, rules } = attack('Bear');
   const low = { ...g.t, players: g.t.players.map((p, i) => (i === 0 ? { ...p, life: 1 } : p)) };
-  expect(tableEvent(low, rules)).toMatchObject({ kind: 'attack', tone: 'attack', detail: expect.stringMatching(/^Respond, or pass to choose your blocks\. · .*· 2 damage · lethal$/) });
+  expect(tableEvent(low, rules)).toMatchObject({ kind: 'attack', tone: 'attack', detail: expect.stringMatching(/^Last moment to act before blocks, or pass\. · .*· 2 damage · lethal$/) });
 });
 
 it('its words exist in English and Spanish, with the same values', () => {

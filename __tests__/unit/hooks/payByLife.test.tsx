@@ -211,8 +211,8 @@ it('the paid way picked with too little: the button says to pick another way, an
   press(t, /^○ Cast/);
   expect(t.r().payAsk!.way).toBe('Cast');
   expect(screen.queryByText(/anyway/)).toBeNull();
-  // (True here: no creature or artifact helps with this one.)
-  expect(screen.getByText("Your untapped sources can't cover it all: pay the rest by hand.")).toBeTruthy();
+  // One way out is said, not two: the button's own words.
+  expect(screen.queryByText(/by hand\.$/)).toBeNull();
   expect(screen.getByText("your mana can't pay 6 this way")).toBeTruthy();
   fireEvent.press(screen.getByText('Pick another way to cast it above'));
   expect([t.r().payAsk !== null, t.r().snap.stack.items.length]).toEqual([true, 0]);
@@ -284,4 +284,21 @@ it('the ways to cast in Spanish: the frame is translated, the card that says so 
   await act(async () => { await i18n.changeLanguage('es'); });
   expect(ways.map(wayWords)).toEqual(['Sin pagar su costo de maná', 'Sin pagar su costo de maná (Dracogenesis)', 'Sin pagar su costo de maná (Omen Machine, una vez por turno)', 'Por {1}{W}', 'Por {0} y pagar 4 vidas', 'Por {W}{U} (Fist of Suns)', 'Overload {6}{U}']);
   expect(actionWords('Cast · Without paying its mana cost (Dracogenesis)')).toContain('Sin pagar su costo de maná (Dracogenesis)');
+});
+
+it('every land in use and the button off: a land can still be taken back, on a phone and in a browser', async () => {
+  const t = await table([DRAGON, DRACO, MOUNTAIN], ['Dracogenesis', 'Mountain', 'Mountain'], 'Test Dragon');
+  open(t, t.iid);
+  press(t, /^○ Cast/);
+  fireEvent.press(screen.getByText('Use 2'));
+  expect(screen.getByText('2 used  −')).toBeTruthy();
+  // (The button at the bottom is off: another way can be paid.)
+  expect(screen.getByText('Pick another way to cast it above')).toBeTruthy();
+  // A browser sends no press to what is inside a disabled button, and the minus is inside the row.
+  let up = screen.getByText('2 used  −').parent;
+  for (; up; up = up.parent) expect(up.props.disabled ?? false).toBe(false);
+  fireEvent.press(screen.getByText('2 used  −'));
+  expect(screen.getByText('1 used  −')).toBeTruthy();
+  fireEvent.press(screen.getByText('1 used  −'));
+  expect(screen.queryByText(/used {2}−/)).toBeNull();
 });

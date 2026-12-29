@@ -169,7 +169,7 @@ function attackCheck(ctx: Ctx, a: AttackDecl, warn: string[]): { problems: strin
   const taxes: AttackTax[] = [];
   const c = ctx.chars(a.iid);
   const n = ctx.name(a.iid);
-  // The table files permanents under their owner; control is what matters (a stolen creature attacks).
+  // Control is what matters, not whose list it is in (a table saved before 2026-12-29 kept a stolen creature in its owner's).
   if (!c || !table.players.some((p) => p.zones.battlefield.includes(a.iid)) || c.controller !== seat) return { problems: [`${n} isn't a creature you control on the battlefield`], taxes };
   if (!isCreature(c)) return { problems: [`${n} isn't a creature`], taxes };
   // Never silently zero: a creature whose power the card data doesn't give (a back face on an older table, a "*" nobody set).

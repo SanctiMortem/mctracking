@@ -262,6 +262,18 @@ function rememberLooker(d: Draft, host: string, seat: SeatId) {
   }
 }
 
+/**
+ * 110.2: a permanent lies on the battlefield of whoever controls it, in a free place there (one that is attached is drawn on
+ * its host wherever that lies, and keeps its place). The same object: nothing about it resets.
+ */
+function lieWithController(d: Draft, iid: string): void {
+  const card = d.card(iid), loc = requireLocation(d.next, iid);
+  if (loc.zone !== 'battlefield' || loc.seat === card.controller) return;
+  d.zone(loc.seat, 'battlefield').splice(loc.index, 1);
+  if (!card.attachedTo) card.pos = autoPlace(d.next, card.controller, card.defId, { faceDown: card.faceDown, faceIndex: card.faceIndex, token: card.isToken, ...(card.copyOf ? { copyOf: card.copyOf } : {}) });
+  d.zone(card.controller, 'battlefield').push(iid);
+}
+
 /** The seat whose battlefield (or phased-out cards) holds this card: the mat it is drawn on. */
 function seatOfField(state: TableState, iid: string): SeatId | null {
   const p = state.players.find((x) => x.zones.battlefield.includes(iid) || (x.zones.phased ?? []).includes(iid));
@@ -493,7 +505,7 @@ export function apply(state: TableState, event: TableEvent): TableState {
       break;
 
     case 'untap_all':
-      // 502.3: the permanents the seat CONTROLS (a card someone else took stays in its owner's list).
+      // 502.3: the permanents the seat CONTROLS (by the card, not by the list: a table saved before 2026-12-29 kept a card somebody took in its owner's).
       for (const iid of state.players.flatMap((p) => p.zones.battlefield)) {
         if (state.cards[iid].controller === event.seat && state.cards[iid].tapped) d.card(iid).tapped = false;
       }
@@ -544,6 +556,8 @@ export function apply(state: TableState, event: TableEvent): TableState {
         const card = d.card(iid);
         if (left.length) card.goadedBy = left; else delete card.goadedBy;
       }
+      // (A table saved before 2026-12-29 kept a permanent somebody had taken in its owner's list: put right as a turn begins.)
+      for (const p of state.players) for (const iid of p.zones.battlefield) if (state.cards[iid].controller !== p.seat) lieWithController(d, iid);
       break;
     }
 
@@ -567,8 +581,8 @@ export function apply(state: TableState, event: TableEvent): TableState {
         if (event.out) {
           if (!owner.zones.phased) owner.zones.phased = [];
           d.zone(owner.seat, 'phased' as ZoneId).push(iid);
-        // (Back on its owner's battlefield list, where a permanent sits whoever controls it: a control effect may have ended meanwhile, 702.26f.)
-        } else d.zone(state.cards[iid].owner, 'battlefield').push(iid);
+        // (With its controller. A control effect that ended meanwhile, 702.26f, moves it on when the engine next looks.)
+        } else d.zone(owner.seat, 'battlefield').push(iid);
         if (isPrepared(state.cards[iid])) keepPreparedCopy(d, iid);
       }
       break;
@@ -711,7 +725,9 @@ export function apply(state: TableState, event: TableEvent): TableState {
         void _r;
         if (Object.keys(chosen).length) d.card(event.iid).chosen = chosen; else delete d.card(event.iid).chosen;
       }
-      d.card(event.iid).controller = event.controller;
+      const card = d.card(event.iid);
+      card.controller = event.controller;
+      lieWithController(d, event.iid);
       break;
     }
 
@@ -891,7 +907,7 @@ export function apply(state: TableState, event: TableEvent): TableState {
       s.activeSeat = event.seat;
       // Untapped and drew: with the engine on, that lands in the first main phase.
       if (s.step !== undefined) s.step = 'main1';
-      // 502.3: the permanents the seat CONTROLS (a card someone else took stays in its owner's list).
+      // 502.3: the permanents the seat CONTROLS (by the card, not by the list: a table saved before 2026-12-29 kept a card somebody took in its owner's).
       for (const iid of state.players.flatMap((p) => p.zones.battlefield)) {
         if (state.cards[iid].controller === event.seat && state.cards[iid].tapped) d.card(iid).tapped = false;
       }

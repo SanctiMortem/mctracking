@@ -18,7 +18,7 @@ import { canSee } from '@/game/view';
 import type { CardBehaviour } from '@/rules/behaviour/types';
 import { cantDo, modeWords, rulesStep, snapshotOf, targetCheck, stuckWords, xCantBeZero, type Payment, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
 import { defaultAnswer } from '@/rules/engine/sandbox';
-import { activationProblem, activationTotal, timingProblem, type TimedAction } from '@/rules/engine/timing';
+import { activationProblem, activationTotal, questionFirst, timingProblem, type TimedAction } from '@/rules/engine/timing';
 import { creatureNow } from '@/components/table/creatureNow';
 import { givenAbilities } from '@/components/table/givenAbilities';
 import { groupOf } from '@/components/table/tokenGroups';
@@ -1146,7 +1146,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     if (zone === 'battlefield' && card.faceDown) {
       const up = faceUpCost(g.state, catalog.behaviourOf, iid, s.overlay.castOf?.[iid]?.faceDown);
       const stopped = up ? cantTurnFaceUp({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, iid) : null;
-      const d = stopped ? `It can't be turned face up (${stopped})` : s.stack.priority !== SEAT ? 'Wait until you have priority (116.2b)' : s.pending ? 'Answer the question first' : !up ? "It can't be turned face up (no morph or disguise; not a creature card)" : undefined;
+      const d = stopped ? `It can't be turned face up (${stopped})` : s.pending ? questionFirst(s.pending, SEAT) : s.stack.priority !== SEAT ? 'Wait until you have priority (116.2b)' : !up ? "It can't be turned face up (no morph or disguise; not a creature card)" : undefined;
       out.push({ label: up ? `Turn face up · ${faceUpWords(up)}` : 'Turn face up', hint: d ?? 'a special action: no stack', disabled: d, onPress: () => turnFaceUp(iid) });
     }
     // Abilities activated from the hand (ninjutsu 702.49a, channel).
@@ -1166,7 +1166,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     if (zone === 'battlefield' && !card.faceDown && layoutOf(def) === 'room') {
       const halves = halvesOf(def)!;
       const main = g.state.step === undefined || g.state.step === 'main1' || g.state.step === 'main2';
-      const d = s.pending ? 'Answer the question first' : s.stack.priority !== SEAT ? 'Wait until you have priority (117)' : g.state.activeSeat !== SEAT ? 'Only on your turn (709.5e)' : !main ? 'Only in a main phase (709.5e)' : s.stack.items.length ? 'Only when the stack is empty (709.5e)' : undefined;
+      const d = s.pending ? questionFirst(s.pending, SEAT) : s.stack.priority !== SEAT ? 'Wait until you have priority (117)' : g.state.activeSeat !== SEAT ? 'Only on your turn (709.5e)' : !main ? 'Only in a main phase (709.5e)' : s.stack.items.length ? 'Only when the stack is empty (709.5e)' : undefined;
       halves.forEach((h, door) => {
         if (card.chosen?.[`door${door}`] === '1') return;
         out.push({ label: `Unlock ${h.name}${h.manaCost ? ` · ${h.manaCost}` : ''}`, hint: d ?? 'a special action: no stack', disabled: d, onPress: () => unlockDoor(iid, door) });

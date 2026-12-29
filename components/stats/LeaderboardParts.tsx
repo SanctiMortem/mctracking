@@ -3,7 +3,7 @@
  *
  *   Headline        the pod's numbers in one band
  *   LensSwitch      Decks · Players · Commanders
- *   Podium          the best three on gold, silver and bronze, with art and the crown on first
+ *   Podium          the best three on dark steps capped in gold, silver and bronze (PodiumMetal.tsx), the crown on first
  *   ChaseRow        a ranking row filled as far as its win rate
  *   FactCard/Pager  "Did you know": a big number and one sentence (didYouKnow.ts). A pager holds the facts about one thing
  *                   (decks, players, the games), one card across the page, swiped by hand, never by itself
@@ -17,7 +17,6 @@
  */
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, FlatList, Image, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, Pressable, Text, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
 
 import { PlayerAvatar } from '@/components/pod/PlayerAvatar';
 import { imageSource } from '@/components/ui/imageSource';
@@ -27,10 +26,8 @@ import { spacing } from '@/styles/tokens';
 import type { AppTheme } from '@/styles/themes/types';
 
 import type { Fact } from './didYouKnow';
+import { BRONZE, Crown, FRAME, FrameMetal, metalOf, RIM, SILVER, STEP_H, StepMetal } from './PodiumMetal';
 
-/** Second and third place: the same in every theme (first is the theme's gold). */
-const SILVER = '#c3ccdb';
-const BRONZE = '#c98a52';
 export const medalColor = (rank: number, gold: string) => (rank === 1 ? gold : rank === 2 ? SILVER : rank === 3 ? BRONZE : gold);
 
 /** 0 → 1 once, as the page opens (1 at once with reduced motion). */
@@ -94,35 +91,25 @@ export interface PodiumEntry {
   record: string;
 }
 
-const BLOCK_H = { 1: 96, 2: 74, 3: 60 } as const;
-const ART = { 1: 96, 2: 76, 3: 68 } as const;
-
-function Crown({ color }: { color: string }) {
-  return (
-    <Svg width={30} height={18} viewBox="0 0 30 18">
-      <Path d="M2 16h26l1.500-11-7.500 5.500L15 1 8 10.500.500 5z" fill={color} />
-    </Svg>
-  );
-}
-
 function PodiumColumn({ entry, rank, onPress }: { entry: PodiumEntry | undefined; rank: 1 | 2 | 3; onPress?: (id: string) => void }) {
   const styles = useThemedStyles(createStyles);
   const rise = useGrow(rank === 1 ? 120 : rank === 2 ? 0 : 60);
-  if (!entry) return <View style={styles.podCol} />;
-  const medal = medalColor(rank, styles.gold.color as string);
-  const size = ART[rank];
+  const first = rank === 1, column = first ? styles.podColFirst : styles.podCol;
+  if (!entry) return <View style={column} />;
+  const frame = FRAME[rank], height = STEP_H[rank];
   return (
-    <Pressable onPress={() => onPress?.(entry.id)} accessibilityRole="button" accessibilityLabel={`${rank}. ${entry.name}, ${entry.pct ?? '—'}%, ${entry.record}`} style={({ pressed }) => [styles.podCol, pressed && styles.pressed]} testID={`podium-${rank}`}>
-      {rank === 1 ? <Crown color={medal} /> : <View style={styles.crownGap} />}
-      <View style={[styles.podArt, { width: size, height: size * 0.84, borderColor: medal }]}>
-        {entry.art ? <Image source={imageSource(entry.art)} style={styles.fill} resizeMode="cover" /> : <View style={styles.podAvatar}><PlayerAvatar name={entry.name} size={Math.round(size * 0.56)} /></View>}
-        <View style={[styles.podBadge, { backgroundColor: medal }]}><Text style={styles.podBadgeText}>{rank}</Text></View>
+    <Pressable onPress={() => onPress?.(entry.id)} accessibilityRole="button" accessibilityLabel={`${rank}. ${entry.name}, ${entry.pct ?? '—'}%, ${entry.record}`} style={({ pressed }) => [column, pressed && styles.pressed]} testID={`podium-${rank}`}>
+      {first ? <Crown /> : <View style={styles.crownGap} />}
+      <View style={[styles.podFrame, first && styles.podBloom, frame]}>
+        {entry.art ? <Image source={imageSource(entry.art)} style={styles.podArt} resizeMode="cover" /> : <View style={styles.podAvatar}><PlayerAvatar name={entry.name} size={Math.round(frame.width * 0.56)} /></View>}
+        <FrameMetal place={rank} />
       </View>
-      <Text style={[styles.podName, rank === 1 && styles.podNameFirst]} numberOfLines={2}>{entry.name}</Text>
+      <Text style={[styles.podName, first && styles.podNameFirst, !entry.sub && styles.podNameAlone]} numberOfLines={2}>{entry.name}</Text>
       {entry.sub ? <Text style={styles.podSub} numberOfLines={1}>{entry.sub}</Text> : null}
-      <Animated.View style={[styles.podBlock, { height: BLOCK_H[rank], backgroundColor: medal, transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [BLOCK_H[rank], 0] }) }] }]}>
-        <Text style={[styles.podPct, rank === 1 && styles.podPctFirst]} numberOfLines={1}>{entry.pct === null ? '—' : `${Math.round(entry.pct)}%`}</Text>
-        <Text style={styles.podRecord} numberOfLines={1}>{entry.record}</Text>
+      <Animated.View style={[styles.podStep, { height, transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [height, 0] }) }] }]}>
+        <StepMetal place={rank} />
+        <Text style={[styles.podPct, first && styles.podPctFirst, styles[`metal${rank}`]]} numberOfLines={1}>{entry.pct === null ? '—' : `${Math.round(entry.pct)}%`}</Text>
+        <Text style={styles.podRecord} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{entry.record}</Text>
       </Animated.View>
     </Pressable>
   );
@@ -377,23 +364,26 @@ const createStyles = (t: AppTheme) => {
     lensText: { fontFamily: medium, fontSize: 13, color: t.colors.text.muted },
     lensTextOn: { color: t.colors.accent.onPrimary },
 
-    podium: {
-      flexDirection: 'row' as const, alignItems: 'flex-end' as const, gap: 6, paddingHorizontal: spacing[2], paddingTop: spacing[3],
-      borderRadius: 10, overflow: 'hidden' as const, borderWidth: 1, borderColor: t.colors.accent.primaryContainer, backgroundColor: t.colors.background.surface,
-    },
-    podCol: { flex: 1, alignItems: 'center' as const, justifyContent: 'flex-end' as const },
-    crownGap: { height: 18 },
-    podArt: { borderRadius: 8, borderWidth: 2, overflow: 'visible' as const, backgroundColor: t.colors.background.elevated, marginTop: 2 },
-    podAvatar: { flex: 1, alignItems: 'center' as const, justifyContent: 'center' as const },
-    podBadge: { position: 'absolute' as const, top: -8, right: -8, width: 20, height: 20, borderRadius: 10, alignItems: 'center' as const, justifyContent: 'center' as const },
-    podBadgeText: { fontFamily: medium, fontSize: 11, color: '#14161b' },
-    podName: { fontFamily: serif, fontSize: 13, lineHeight: 16, color: t.colors.text.primary, textAlign: 'center' as const, marginTop: 6, minHeight: 32 },
-    podNameFirst: { fontSize: 14, lineHeight: 17 },
-    podSub: { fontFamily: body, fontSize: 11, lineHeight: 14, color: t.colors.text.muted, textAlign: 'center' as const, marginBottom: 4 },
-    podBlock: { alignSelf: 'stretch' as const, borderTopLeftRadius: 6, borderTopRightRadius: 6, alignItems: 'center' as const, justifyContent: 'center' as const, marginTop: 4 },
-    podPct: { fontFamily: serif, fontSize: 24, lineHeight: 28, color: '#14161b' },
-    podPctFirst: { fontSize: 32, lineHeight: 36 },
-    podRecord: { fontFamily: body, fontSize: 11, lineHeight: 14, color: '#14161bcc' },
+    // (Clipped at its bottom edge: the steps rise from under it. The space on top is the room of the first frame's bloom.)
+    podium: { flexDirection: 'row' as const, alignItems: 'flex-end' as const, paddingTop: 12, overflow: 'hidden' as const, width: '100%' as const, maxWidth: 480, alignSelf: 'center' as const },
+    podCol: { flex: 1, minWidth: 0, alignItems: 'center' as const, justifyContent: 'flex-end' as const },
+    podColFirst: { flex: 1.3, minWidth: 0, alignItems: 'center' as const, justifyContent: 'flex-end' as const },
+    crownGap: { height: 20 },
+    // (The picture reaches half a point under the rim, so no line shows between the two.)
+    podFrame: { borderRadius: 9, padding: RIM - 0.5, marginTop: 3 },
+    // (A CSS blur: `shadowRadius: 7` spreads twice as wide. 52: a strength of 0.32.)
+    podBloom: { boxShadow: `0 0 7px ${metalOf(t, 1).metal}52` },
+    metal1: { color: metalOf(t, 1).metal }, metal2: { color: SILVER }, metal3: { color: BRONZE },
+    podArt: { width: '100%' as const, height: '100%' as const, borderRadius: 7, backgroundColor: t.colors.background.elevated },
+    podAvatar: { flex: 1, borderRadius: 7, backgroundColor: t.colors.background.elevated, alignItems: 'center' as const, justifyContent: 'center' as const },
+    podName: { fontFamily: serif, fontSize: 13, lineHeight: 16, color: t.colors.text.primary, textAlign: 'center' as const, marginTop: 8, paddingHorizontal: 3 },
+    podNameFirst: { fontSize: 15, lineHeight: 18 },
+    podNameAlone: { marginBottom: 8 },
+    podSub: { fontFamily: body, fontSize: 11, lineHeight: 14, color: t.colors.text.muted, textAlign: 'center' as const, marginBottom: 8, paddingHorizontal: 3, maxWidth: '100%' as const },
+    podStep: { alignSelf: 'stretch' as const, alignItems: 'center' as const, justifyContent: 'center' as const },
+    podPct: { fontFamily: t.typography.fontFamily.display, fontSize: 26, lineHeight: 30 },
+    podPctFirst: { fontSize: 38, lineHeight: 42 },
+    podRecord: { fontFamily: body, fontSize: 11, lineHeight: 14, color: t.colors.text.muted, maxWidth: '100%' as const, paddingHorizontal: 3 },
 
     chase: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, minHeight: 56, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: t.colors.background.surface, borderRadius: 8, overflow: 'hidden' as const, marginTop: 6 },
     chaseFill: { position: 'absolute' as const, left: 0, top: 0, bottom: 0, backgroundColor: t.colors.accent.primary, opacity: 0.1, transformOrigin: 'left' as const },

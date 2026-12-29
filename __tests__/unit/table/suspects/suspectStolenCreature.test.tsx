@@ -1,5 +1,5 @@
 /**
- * Suspect 2: an opponent's creature that you control (it stays on their side of the table): from its card panel, can you
+ * Suspect 2: an opponent's creature that you control (on your side of the table since 2026-12-29, it lay on theirs before): from its card panel, can you
  * tap it, and can you move it (destroy, exile, return it)? The same creature before you took it, and one of your own, show
  * that the test finds both.
  */
@@ -41,7 +41,7 @@ async function phone(stolen: boolean) {
   if (stolen) {
     p.say(0, { kind: 'by_hand', seat: 0, edit: { what: 'control', iid: ogre, to: 0, until: 'permanent' } } as RulesAction);
     expect(t.t.cards[ogre].controller).toBe(0);
-    expect(t.t.players[1].zones.battlefield).toContain(ogre);
+    expect(t.t.players[0].zones.battlefield).toContain(ogre);
   }
   return { ...p, ogre, wolf: t.field(1, 'Wolf'), bear: t.field(0, 'Bear') };
 }
@@ -96,7 +96,7 @@ it('one you took: a long press on the board taps it', async () => {
 // controls it (no "Tap" either).
 it('one you took: its panel, or "By hand…" behind it, taps it', async () => {
   const p = await phone(true);
-  const way = tapWays(p.ogre, p.wolf);
+  const way = tapWays(p.ogre, p.bear);
   expect({ wayToTap: !!way }).toEqual({ wayToTap: true });
   fireEvent.press(way!);
   expect(p.t.t.cards[p.ogre].tapped).toBe(true);
@@ -105,7 +105,7 @@ it('one you took: its panel, or "By hand…" behind it, taps it', async () => {
 // (Failed until 2026-12-29, step 9 of the menus.) As above for "Move it".
 it('one you took: its panel, or "By hand…" behind it, exiles it', async () => {
   const p = await phone(true);
-  const way = moveWays(p.ogre, p.wolf);
+  const way = moveWays(p.ogre, p.bear);
   expect({ wayToMove: !!way }).toEqual({ wayToMove: true });
   fireEvent.press(way!);
   expect(p.t.t.players[1].zones.exile).toContain(p.ogre);

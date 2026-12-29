@@ -27,7 +27,7 @@ import type { Answer, Question } from '@/rules/stack/resolve';
 import { addPool, asSnow, costTotal, MANA_KEYS, payFromPool, poolOf, poolTotal, snowTotal, sourcesCover, type ManaKey, type ManaPool, type ManaSource, type SnowPool, USED_UP_RANK } from '@/rules/engine/mana';
 import { canAct } from '@/rules/engine/autopass';
 import { skipsAsks } from '@/rules/engine/asks';
-import { passLevelOf, refusedDeclaration, snapshotOf } from '@/rules/engine/live';
+import { blocksToCome, passLevelOf, refusedDeclaration, snapshotOf } from '@/rules/engine/live';
 import { manaStrings } from '@/rules/engine/manaBoost';
 import { withGrantedAbilities } from '@/rules/engine/statics';
 import { defaultAnswer } from '@/rules/engine/sandbox';
@@ -72,7 +72,7 @@ const nameOf = (state: TableState, iid: string) => (state.cards[iid]?.faceDown ?
 
 /** Why the engine says no: as it wrote it in English, in the table's own words in Spanish. */
 function noWords(why: string): string {
-  if (!spanish()) return why;
+  if (!spanish()) return /^Choose your (blocks|attackers) first/.test(why) ? hintWords(why)! : why;
   const sick = why.match(/has summoning sickness\b.*(\{[TQ]\})/);
   return sick ? tw('whyNot.sick', { t: sick[1] }) : hintWords(why) ?? why;
 }
@@ -221,6 +221,8 @@ export function TurnButtons({ state, rules, small = true, quiet, compact, stacke
   // In another player's combat the Pass says where it leads too ("to blocks", "deal damage"): the stop before blocks looked like the blocks.
   const combatStop = !!snap.overlay.combat?.attackers.length && (state.step === 'declare_attackers' || state.step === 'declare_blockers');
   const waits = over ? null : combatWaits(state, snap);
+  // Attacked, and this pass is the last thing before blocks: whether it leads to yours, or to none.
+  const come = combatStop && state.step === 'declare_attackers' && !blocked && notMyTurn && snap.overlay.combat!.attackers.some((a) => a.defender === SEAT) ? blocksToCome(state, rules.catalog.behaviourOf, SEAT) : undefined;
   const bigButton = asking ? (
         <TurnButton big compact={compact} stacked={stacked} primary label={tw('bar.answer')} onPress={rules.reopenPrompt ?? (() => rules.showPrompt(true))} />
       ) : items ? (
@@ -229,7 +231,7 @@ export function TurnButtons({ state, rules, small = true, quiet, compact, stacke
         // In a combat, and it is somebody else's move: said on the button itself, not a Pass that does nothing.
         <TurnButton big compact={compact} stacked={stacked} label={tw('stage.waits', { name: waits })} onPress={pass} disabled />
       ) : (
-        <TurnButton big compact={compact} stacked={stacked} primary={!plain && !quiet} called={called} label={notMyTurn ? tw('bar.pass') : tw('bar.nextStep')} sub={notMyTurn && !combatStop ? undefined : nextStepSub(state.step, { table: state, overlay: snap.overlay })} onPress={pass} disabled={blocked || over} />
+        <TurnButton big compact={compact} stacked={stacked} primary={!plain && !quiet} called={called} label={notMyTurn ? tw('bar.pass') : tw('bar.nextStep')} sub={notMyTurn && !combatStop ? undefined : nextStepSub(state.step, { table: state, overlay: snap.overlay }, come)} onPress={pass} disabled={blocked || over} />
       );
   // With a lifted card's buttons in the bar there is no room for the setting too (UX-06: "N…").
   const setting = table && !plain && withSetting ? <PassSetting rules={rules} iconOnly={settingIcon} compact={compact} stacked={stacked} resting={!!passTurn?.on || (state.activeSeat === SEAT && snap.endingTurn === state.turn)} ending={state.activeSeat === SEAT && snap.endingTurn === state.turn} /> : null;
@@ -827,7 +829,8 @@ function SourceGroups({ state, engine, sources, picked, need, setPicked, setColo
         return (
           <View key={g.key}>
             {groupHeading(g, all[at - 1]) ? <Text style={styles.manaSection}>{groupHeading(g, all[at - 1])}</Text> : null}
-            <Pressable onPress={() => use(g)} disabled={!left} accessibilityRole="button" accessibilityLabel={`${tw('pay.groupA11y', { names: g.names.join(', '), left, total: g.sources.length })}${g.alive ? `, ${creatureWords(g.alive)}` : ''}${g.strings ? `, ${g.strings}` : ''}${used ? `, ${tw('pay.usedA11y', { n: used })}` : ''}`}
+            {/* (Never `disabled`: the minus is inside it, and a browser sends no press to what is inside a disabled button.) */}
+            <Pressable onPress={() => use(g)} accessibilityState={{ disabled: !left }} accessibilityRole="button" accessibilityLabel={`${tw('pay.groupA11y', { names: g.names.join(', '), left, total: g.sources.length })}${g.alive ? `, ${creatureWords(g.alive)}` : ''}${g.strings ? `, ${g.strings}` : ''}${used ? `, ${tw('pay.usedA11y', { n: used })}` : ''}`}
               style={({ pressed }) => [styles.payGroup, used > 0 && styles.rowSelected, pressed && styles.pressed, !left && !used && styles.disabled]}>
               <SourcePips makes={g.makes} options={g.options} size={24} countStyle={styles.manaLabel} />
               <Text style={styles.payCount}>{`× ${g.sources.length}`}</Text>
@@ -1155,7 +1158,7 @@ export function PaySheet({ state, rules, held }: { state: TableState; rules: Rul
           <Text style={styles.hint}>{t.pays === 'yes' ? (t.used ? tw('mana.paysFirst', { n: t.used }) : tw('mana.notNeeded')) : t.pays === 'ask' ? tw('mana.willAsk') : tw('mana.cantPay')}</Text>
         </View>
       ))}
-      {autoPay === null && !helped ? <Text style={styles.hint}>{tw('pay.cantCover')}</Text> : null}
+      {autoPay === null && !helped && !elsewhere ? <Text style={styles.hint}>{tw('pay.cantCover')}</Text> : null}
       <SourceGroups state={state} engine={engineOf(rules)} sources={ask.sources} picked={picked} need={ask.total - paid} setPicked={setPicked} setColors={setColors} choosing={choosing} setChoosing={setChoosing} />
       {ask.total || poolTotal(paying) ? <View style={styles.payLine}>
         <Text style={styles.hint}>{covers ? tw('pay.paying') : short ? tw('pay.short', { n: paid, total: ask.total }) : tw('pay.wrongColours')}</Text>
@@ -1908,7 +1911,7 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
       const max = q.max;
       const min = q.kind === 'search' ? q.min ?? 0 : q.min;
       // Identical tokens (one pile on the board) stay one pile here: a tap picks one of them, the next tap one more.
-      const piles = q.kind === 'choose_objects' ? twinsAmong(state, among) : null;
+      const piles = q.kind === 'choose_objects' ? twinsAmong(state, among, true) : null;
       const pileOf = (id: string) => piles?.get(id) ?? [id];
       const shown = piles ? [...piles.keys()] : among;
       const inPile = (id: string) => pileOf(id).filter((x) => picked.includes(x)).length;

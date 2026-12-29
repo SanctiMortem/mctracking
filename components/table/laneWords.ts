@@ -35,9 +35,12 @@ export function laneWords(state: TableState, snap: RulesSnapshot, m: StageModel,
   const mine = fights.reduce((n, f) => n + f.blockers.reduce((k, b) => k + b.iids.length, 0), 0), gets = fights.reduce((n, f) => n + (f.through ?? 0), 0);
   if (m.step === 0) {
     const come = yours ? toCome?.() ?? 'yours' : 'other';
-    return { title: tw('stage.declared'), does: join(come === 'yours' ? tw('stage.passToBlock') : come === 'none' ? tw('stage.noneBlock') : '', then) };
+    // (Blocks are declared as the next step begins, 509.1: what comes back or untaps after this pass is too late.)
+    return come === 'other' ? { title: tw('stage.declared'), does: then } : { title: tw('stage.lastBefore'), does: tw(come === 'yours' ? 'stage.passToBlock' : 'stage.noneBlock') };
   }
-  return { title: tw('stage.blocksIn'), does: join(mine ? tw('stage.yoursBlock', { n: mine }) : '', gets ? tw('stage.getsThrough', { n: gets }) : tw('event.nothingThrough'), m.step === 1 ? then : '') };
+  // (None made: it says so. A blocker that has left since still made one, 509.1h.)
+  const none = fights.every((f) => !f.blocked && !f.blockers.length);
+  return { title: tw(none ? 'stage.noBlocksIn' : 'stage.blocksIn'), does: join(mine ? tw('stage.yoursBlock', { n: mine }) : '', gets ? tw('stage.getsThrough', { n: gets }) : tw('event.nothingThrough'), m.step === 1 ? then : '') };
 }
 
 const list = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} ${tw('stage.and')} ${names[names.length - 1]}`);

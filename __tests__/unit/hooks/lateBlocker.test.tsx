@@ -64,18 +64,18 @@ describe.each([['against the computer', true], ['at a table', false]])('%s', (_n
     expect(g.find(1, 'Bear', 'graveyard')).toEqual([bear]);
   });
 
-  it('nothing of yours can block: the stop says so, and once one comes back it says "pass to choose your blocks"', async () => {
+  it('nothing of yours can block: the stop says so, and once one comes back it says it is the last moment before blocks', async () => {
     const { g, bear, phone, market, pass } = attacked(solo, true);
-    expect(phone().line).toMatch(/^Nothing of yours can block now\. Respond, or pass without blocking\. · /);
-    expect(phone().lane).toBe('Nothing of yours can block now · next: blockers');
+    expect(phone().line).toMatch(/^Nothing of yours can block now\. Last moment to act before blocks\. · /);
+    expect(phone().lane).toBe('Nothing of yours can block now. Pass: no blocks');
     await i18n.changeLanguage('es');
-    expect(phone().line).toMatch(/^Nada tuyo puede bloquear\. Responde o pasa\. · /);
+    expect(phone().line).toMatch(/^Nada tuyo puede bloquear\. Último momento antes de los bloqueos\. · /);
     await i18n.changeLanguage('en');
     g.act(1, { kind: 'hold', seat: 1, on: true, mode: 'all' });
     market();
     if (g.snap.stack.priority === 0) g.act(0, { kind: 'pass', seat: 0 });
     expect([g.t.step, g.snap.stack.priority, g.snap.pending]).toEqual(['declare_attackers', 1, undefined]);
-    expect(phone().line).toMatch(/^Respond, or pass to choose your blocks\. · /);
+    expect(phone().line).toMatch(/^Last moment to act before blocks, or pass\. · /);
     pass();
     expect((g.question as { among: string[] }).among).toEqual([bear]);
   });
@@ -104,9 +104,9 @@ describe.each([['against the computer', true], ['at a table', false]])('the ques
   it.each([['its mana', 0], ['its ability', 1]])('High Market, %s: refused, told what to do, and still asked', async (_w, index) => {
     const { g, bear } = open();
     const r = g.refusal(1, { kind: 'activate', seat: 1, iid: g.field(1, MARKET), index });
-    expect(hintWords(r!)).toBe('Choose your blocks first, or declare none. You can respond after.');
+    expect(hintWords(r!)).toBe('Choose your blocks first, or none. You can act again right after.');
     await i18n.changeLanguage('es');
-    expect(hintWords(r!)).toBe('Primero elige bloqueos, o no bloquees. Luego puedes responder.');
+    expect(hintWords(r!)).toBe('Primero elige tus bloqueos, o ninguno. Enseguida puedes volver a actuar.');
     expect((g.question as { among: string[] }).among).toContain(bear);
   });
 

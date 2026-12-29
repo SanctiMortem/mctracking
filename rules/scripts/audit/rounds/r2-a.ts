@@ -9,7 +9,7 @@ const cmdr = (s: Stage, name: string, seat = 0) => { s.t.cards[s.findAny(name, s
 const alts = (s: Stage, name: string, seat = 0) => { const iid = s.findAny(name, seat); s.note(`${s.t.players[seat].name}, ${name}: cost ${s.cost(iid, seat)?.lines.join(' ')}; other ways offered: ${JSON.stringify(altCosts({ table: s.t, overlay: s.snap!.overlay }, s.behaviourOf, seat, iid).map((a) => `${a.alt}: ${a.label}`))}`); };
 const lives = (s: Stage) => s.note(`life: ${s.t.players.map((p) => `${p.name} ${p.life}`).join(', ')}`);
 const chars = (s: Stage, iid: string) => { const c = s.chars(iid); s.note(`${s.name(iid)}: ${c.power}/${c.toughness} types ${JSON.stringify(c.types)} colors ${JSON.stringify(c.colors)} kw ${JSON.stringify(c.keywords)} name ${JSON.stringify(c.name)}`); };
-const bf = (s: Stage, name: string, seat = 0) => s.t.players[seat].zones.battlefield.find((i) => s.name(i) === name || s.name(i).split(' // ').includes(name));
+const bf = (s: Stage, name: string, seat = 0) => s.onField((i) => s.name(i) === name || s.name(i).split(' // ').includes(name), seat);
 const raw = (s: Stage, answer: unknown, label: string) => { const p = s.snap?.pending; if (p) s.act({ kind: 'answer', seat: p.seat, answer: answer as never }, `answers (unoffered, on purpose): ${label}`); else s.note('nothing asked'); };
 const hurt = (s: Stage, iid: string) => s.snap?.overlay.damage[iid] ?? 0;
 const hand = (s: Stage, seat = 0) => s.note(`${s.t.players[seat].name} hand: ${s.t.players[seat].zones.hand.map((i) => s.name(i)).join(', ')}`);

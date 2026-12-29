@@ -7,10 +7,10 @@ jest.mock('@/hooks/useReduceMotion', () => ({ useReduceMotion: () => true }));
  * said without its numbers; no colour identity is drawn.
  */
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { FlatList } from 'react-native';
+import { FlatList, StyleSheet } from 'react-native';
 
 import { factsOf, groupFacts, listFacts } from '@/components/stats/didYouKnow';
-import { BoldTiles, ChaseRow, FactCard, FactPager, Headline, LensSwitch, Medallions, Podium, RaceChart, VsExpectedChart } from '@/components/stats/LeaderboardParts';
+import { BoldTiles, ChaseRow, FactCard, FactPager, Headline, LensSwitch, medalColor, Medallions, Podium, RaceChart, VsExpectedChart } from '@/components/stats/LeaderboardParts';
 import en from '@/locales/en.json';
 import es from '@/locales/es.json';
 
@@ -96,6 +96,13 @@ describe('the parts', () => {
     expect(onPress).toHaveBeenCalledWith('a');
     fireEvent.press(screen.getByTestId('podium-3'));
     expect(onPress).toHaveBeenLastCalledWith('c');
+  });
+  it('the podium: each place has its number and its size, the percentage in its metal; second and third the same metal as elsewhere', () => {
+    render(<Podium entries={[{ id: 'a', name: 'Dragons', pct: 50, record: '6 of 12 won' }, { id: 'b', name: 'Queen', pct: 40, record: '4 of 10 won' }, { id: 'c', name: 'Storm', pct: null, record: '4 of 11 won' }]} />);
+    for (const n of ['1', '2', '3']) expect(screen.getByText(n)).toBeTruthy();
+    const color = (text: string) => StyleSheet.flatten(screen.getByText(text).props.style).color;
+    expect([color('40%'), color('—')]).toEqual([medalColor(2, ''), medalColor(3, '')]);
+    expect(color('50%')).not.toBe(color('40%'));
   });
   it('a podium with fewer than three stands as it is', () => {
     render(<Podium entries={[{ id: 'a', name: 'Only one', pct: null, record: '0 of 1 won' }]} />);

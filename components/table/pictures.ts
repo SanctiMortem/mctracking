@@ -13,7 +13,12 @@ import { imageSource } from '@/components/ui/imageSource';
 import type { TableState } from '@/game';
 import { shownDef } from '@/game/faceDown';
 
-/** Pictures that came while the app runs: kept by the system since, so asking again costs no download. */
+import { forgetRoads, noneComes, roadCame, type Way } from './pictureRoads';
+
+/**
+ * Pictures that came while the app runs, the system's way: kept by the system since, so asking again costs no download.
+ * (Those that came the other way lie in a file: pictureRoads.ts.)
+ */
 const here = new Set<string>();
 export const hasCome = (uri: string | null | undefined) => !!uri && here.has(uri);
 
@@ -21,9 +26,10 @@ export const hasCome = (uri: string | null | undefined) => !!uri && here.has(uri
 let heardAt = 0;
 export const heard = () => { heardAt = Date.now(); };
 export const lastHeard = () => heardAt;
-export function came(uri: string) {
-  here.add(uri);
+export function came(uri: string, way: Way = 'system') {
+  if (way === 'system') here.add(uri);
   heard();
+  roadCame(way);
 }
 
 /** Pictures on the screen that are still on their way: those go first. */
@@ -49,7 +55,7 @@ function fetchAhead(uri: string): Promise<unknown> {
 }
 
 function pump() {
-  while (running < AT_ONCE && !wanted && queue.length && AppState.currentState !== 'background') {
+  while (running < AT_ONCE && !wanted && !noneComes() && queue.length && AppState.currentState !== 'background') {
     const uri = queue.shift()!;
     if (here.has(uri) || asked.has(uri)) continue;
     asked.add(uri);
@@ -103,4 +109,5 @@ export function usePicturesAhead(state: TableState, own?: string[]) {
 /** For tests: as when the app starts. */
 export function forgetPictures() {
   here.clear(); asked.clear(); queue = []; running = 0; wanted = 0; heardAt = 0;
+  forgetRoads();
 }

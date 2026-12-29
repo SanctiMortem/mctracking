@@ -2003,6 +2003,8 @@
       "cleanup": "Limpieza"
     },
     "nextSub": {
+      "yourBlocks": "a tus bloqueos",
+      "noBlocks": "sin bloquear",
       "upkeep": "al mantenimiento",
       "draw": "a robar",
       "main1": "a principal 1",
@@ -2192,7 +2194,7 @@
       "ontoStack": "va a la pila",
       "special": "sucede de inmediato",
       "question": "Primero contesta la pregunta pendiente",
-      "blocksFirst": "Primero elige bloqueos, o no bloquees. Luego puedes responder.",
+      "blocksFirst": "Primero elige tus bloqueos, o ninguno. Enseguida puedes volver a actuar.",
       "attackersFirst": "Primero elige atacantes, o no ataques. Luego puedes responder.",
       "priority": "Espera a que te toque actuar",
       "yourTurn": "Solo en tu turno",
@@ -4080,12 +4082,13 @@
       "useMore": "{{names}} (o {{n}} más)",
       "or": " o ",
       "stop": {
-        "noBlockers": "Nada tuyo puede bloquear. Responde o pasa.",
-        "attackersAtYouShort": "Responde, o pasa para elegir tus bloqueos.",
-        "attackersAtYou": "Atacantes declarados. Responde, o pasa para elegir tus bloqueos.",
+        "noBlockers": "Nada tuyo puede bloquear. Último momento antes de los bloqueos.",
+        "attackersAtYouShort": "Último momento antes de bloquear: actúa o pasa.",
+        "attackersAtYou": "Último momento antes de bloquear: actúa, o pasa y elige.",
         "attackersYours": "Atacantes declarados. Responde, o pasa y los demás eligen bloqueos.",
         "attackers": "Atacantes declarados. Responde, o pasa para ir a los bloqueadores.",
-        "blocks": "Bloqueos declarados. Responde, o pasa para hacer el daño de combate."
+        "blocks": "Bloqueos declarados. Responde, o pasa para hacer el daño de combate.",
+        "noBlocks": "Sin bloqueos. Responde, o pasa para hacer el daño de combate."
       },
       "ask": "responde o pasa",
       "then": {
@@ -4140,6 +4143,7 @@
       "choosesBlocks": "{{name}} está eligiendo bloqueos",
       "showsHere": "Aparecen aquí en cuanto se declaren",
       "declared": "Atacantes declarados",
+      "lastBefore": "Último momento antes de bloquear",
       "respond": "Cualquiera puede responder",
       "next": "sigue: {{step}}",
       "nextBlockers": "bloqueadores",
@@ -4147,8 +4151,9 @@
       "blocks": "{{n}} de {{of}} bloqueadas",
       "throughTo": "Pasa: {{list}}",
       "blocksIn": "Bloqueos declarados",
-      "noneBlock": "Nada tuyo puede bloquear ahora",
-      "passToBlock": "Pasa para elegir tus bloqueos",
+      "noBlocksIn": "Sin bloqueos",
+      "noneBlock": "Nada tuyo puede bloquear. Si pasas, no bloqueas",
+      "passToBlock": "Actúa ahora, o pasa para elegir tus bloqueos",
       "yoursBlock": "Bloqueas con {{n}}",
       "getsThrough": "Pasan {{n}}",
       "waits": "Esperando a {{name}}",

@@ -71,7 +71,7 @@ export function combatStopWords(state: TableState, /** Under a title that alread
     if (come === 'none') return tw('passingOn.stop.noBlockers');
     return tw(come === 'other' ? 'passingOn.stop.attackers' : short ? 'passingOn.stop.attackersAtYouShort' : 'passingOn.stop.attackersAtYou');
   }
-  if (state.step === 'declare_blockers') return tw('passingOn.stop.blocks');
+  if (state.step === 'declare_blockers') return tw(combat.attackers.some((x) => x.blocked || x.blockedBy.length) ? 'passingOn.stop.blocks' : 'passingOn.stop.noBlocks');
   return null;
 }
 

@@ -1101,6 +1101,8 @@ export class AiPlayer implements Opponent {
     }
     const c = view.cards[back];
     if (c.isToken) return gain - 0.7 * (this.P(chars, back) + this.T(chars, back));
+    // (One it took goes to its owner's hand: nothing to cast again. Lost for good, or no loss when it goes home as the turn ends.)
+    if (c.owner !== this.seat) return leaving(this.uctx(view, null), back) === 'back' ? gain : gain - 0.7 * (this.P(chars, back) + this.T(chars, back));
     const enters = (this.bOf(view, back)?.faces[c.faceIndex]?.abilities ?? []).filter((a) => a.kind === 'triggered' && a.event.on === 'enters' && (a.event as { what?: ObjectSpec }).what?.quantifier === 'this');
     const again = enters.reduce((n, a) => n + (a.kind === 'triggered' ? Math.max(0, Math.min(3, worthOf(a.effects, this.wctx(view, back)))) : 0), 0);
     return gain - 0.5 * (defManaValue(view.defs[c.defId]) ?? 0) + again;
@@ -4034,7 +4036,7 @@ export class AiPlayer implements Opponent {
           const makes = (x: string) => new Set<string>(landCard(view, x) || this.manaOf(view, x).next ? handCard(view.defs[view.cards[x].defId], this.bOf(view, x) ?? null, [], []).makes.filter((k) => k !== 'C') : []);
           const others = new Set(me.zones.battlefield.filter((x) => x !== i && !q.among.every((y) => y === x)).flatMap((x) => (view.cards[x] ? [...makes(x)] : [])));
           const alone = [...makes(i)].filter((k) => !others.has(k)).length;
-          return (/sacrifice/i.test(ask) ? this.landKeep(view, this.seat) + 3 * Math.max(0, mana - 1) : mana) + 2 * alone + 0.1 * makes(i).size - (view.cards[i].tapped ? 0.5 : 0) + (this.isCreature(chars, i) ? val(i) * 0.3 : 0);
+          return (/sacrifice/i.test(ask) || view.cards[i].owner !== this.seat /* (returned: to its owner's hand, for good) */ ? this.landKeep(view, this.seat) + 3 * Math.max(0, mana - 1) : mana) + 2 * alone + 0.1 * makes(i).size - (view.cards[i].tapped ? 0.5 : 0) + (this.isCreature(chars, i) ? val(i) * 0.3 : 0);
         };
         // Put onto the battlefield from the hand: what does most on this board, not the biggest.
         const arrives = !losing && q.among.every((i) => me.zones.hand.includes(i)) && /onto the battlefield/i.test(ask);
@@ -5226,7 +5228,7 @@ export class AiPlayer implements Opponent {
     const me = view.players[this.seat];
     const entering = (e: Effect): number | null => {
       if (e.kind === 'reveal_until' && e.to === 'battlefield') {
-        const known = Object.values(me.zones).flat().filter((i) => view.cards[i] && !view.cards[i].isToken && isBeast(i));
+        const known = Object.values(me.zones).flat().filter((i) => view.cards[i] && !view.cards[i].isToken && view.cards[i].owner === this.seat && isBeast(i));
         return known.length ? 0.7 * known.reduce((n, i) => n + body(i), 0) / known.length : 7;
       }
       if (e.kind !== 'move' || e.from !== 'hand' || e.to !== 'battlefield') return null;

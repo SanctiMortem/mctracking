@@ -70,7 +70,7 @@ on a busy laptop): see "Over budget".
 | Everything else in the iOS export (fonts, icon fonts, small pictures) | 41 files, 4.7 MB (was more than 89 files, 22.5 MB) | 6 MB | `startSize.test.ts`, `iconFamilies.test.ts` for what is imported; the export by hand |
 | Icon glyph tables read as the app opens | 41 KB, 2 families (was 531 KB, 15) | the families used | `iconFamilies.test.ts` |
 | The code file of a published iOS update (Hermes bytecode; read from disk as it is needed) | 8.5 MB | 10 MB | by hand: `npx expo export --platform ios --dump-sourcemap` (without `--dump-sourcemap` it carries 4.4 MB of debugging data no phone gets) |
-| Stats: components drawn when the list is switched | 169 (was 327), no fact or chart among them | no fact or chart | `statsRedraws.test.tsx` |
+| Stats: components drawn when the list is switched | 152 (was 327), no fact, chart or podium metal among them | 169; no fact, chart or podium metal | `statsRedraws.test.tsx` |
 | The same question asked twice at once | asked once | asked once | `apiShared.test.ts` |
 
 Asked on opening: Home 5 (pods, account, tables, recent games, running games; 7 with a game running), Decks 1, Players 1,
@@ -96,6 +96,27 @@ happens. A table game doesn't ask: the line stays open, with a small sign of lif
   Apple's own code against a local server), Android reports nothing. So the line moves and doesn't fill.
 - **Cost at launch.** Without an update: one request (17 KB), made by expo-updates; the bar used to make a second one. With an
   update: one check and one download; it used to be three requests and "Downloading" shown twice.
+
+## Card pictures that don't come (29 December 2026)
+
+A white card on the table is our own stand-in: the card's words on a light tile, shown while its picture is not here. Code:
+`pictureRoads.ts` (when it is asked for again, and by which way), `CardPicture.tsx`. Tests: `pictureOutage.test.tsx`.
+Simulated, 40 cards without a picture (12 for the dead connection):
+
+| What | Before | Now | Budget |
+|---|---|---|---|
+| No network for 10 s: all pictures there, after its return | 13 s | 3 s | 32 s |
+| … for 1 or 3 minutes | 8 s | 15 s (by luck of the moment, up to 32) | 32 s |
+| … for 10 minutes | 68 s (up to 120) | 15 s | 32 s; at once when the app is opened again |
+| Requests in those 10 minutes | 360 | 63 | every card once, then one in 30 s for the whole table |
+| The system's connection dead without a word, never mended | never | 16 s; the next cards at once | 16 s |
+| A network on which only small pictures get through, 12 cards wanted sharp | 41 s | 16 s (small first, the sharp one over it when it comes) | 18 s |
+| Requests when all goes well | one a card | the same | one a card, nothing by the other way |
+| Downloads the other way | – | 4 at once, 2 of them for small ones | 4 (16 at most left hanging: they can't be called off) |
+| Files kept the other way | – | 200, about 20 MB, in the cache folder | 200 |
+| Decoded pictures in memory | the system's 20 MB, and those on the screen | the same | the same |
+
+One timer for the whole table, only while a picture is missing. "This was wrong" sends how the pictures went, in numbers.
 
 ## Measuring
 
