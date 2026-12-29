@@ -276,3 +276,24 @@ it('a touch cuts it short: the others close up at once; with the show off they n
     screen.unmount();
   }
 });
+
+it.each(['Bear 0', 'Bear 2'])('the combat ends while a place is still held: the lane closes as ever, and %s closes up once at most (Bear 2 lives, and walks home)', async (name) => {
+  const p = await fight(), mate = p.seen(0, name), stood = inLane(mate);
+  murder(p, 0, p.real(0, 'Bear 1'), true);
+  await pass(300);
+  near(inLane(mate), stood);
+  p.until(() => !p.snap.overlay.combat && !p.snap.pending, () => { const q = p.t.question as { all?: { preset: number[] }[]; preset?: number[] }; return q.all?.map((x) => x.preset) ?? q.preset ?? []; });
+  // Where it is on its way to, every 100 ms, for as long as the lane is there.
+  const went: number[] = [Math.round(stood.x)];
+  for (let i = 0; i < 80; i++) {
+    await pass(100);
+    if (!screen.queryByTestId('combat-lane')) break;
+    if (!screen.queryByTestId(`stage-card-${mate}`)) continue;
+    const x = Math.round(inLane(mate).x);
+    if (x !== went[went.length - 1]) went.push(x);
+  }
+  expect(screen.queryByTestId('combat-lane')).toBeNull();
+  // (Closing up once, then home.)
+  expect({ went, ok: went.length <= (name === 'Bear 2' ? 3 : 2) }).toEqual({ went, ok: true });
+  expect(p.shown.players[0].zones.battlefield.includes(mate)).toBe(name === 'Bear 2');
+});
