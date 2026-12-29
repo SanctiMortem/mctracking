@@ -20,8 +20,10 @@ jest.mock('@/components/table/TableCamera', () => ({
 const mockCalm = { on: false };
 jest.mock('@/hooks/useReduceMotion', () => ({ useReduceMotion: () => mockCalm.on }));
 jest.mock('@/components/table/FocusPanel', () => ({ FocusPanel: () => null }));
+/** How long the phone takes to say where things are. */
+const mockSlow = { ms: 0 };
 // (The camera here never zooms out, so a card's place may fall outside its pane, which is then no place at all: here it is one.)
-jest.mock('@/components/table/showSpots', () => { const real = jest.requireActual('@/components/table/showSpots'); const all = async () => ({ x: 0, y: 0, width: 750, height: 640 }); return { ...real, measured: all, playerBox: async () => null, onPane: (at: { x: number; y: number }, c: { width: number; height: number }, q: { box: { x: number; y: number } }) => real.onPane(at, c, q) ?? { x: q.box.x + at.x, y: q.box.y + at.y, ...c } }; });
+jest.mock('@/components/table/showSpots', () => { const real = jest.requireActual('@/components/table/showSpots'); const all = async () => { if (mockSlow.ms) await new Promise((r) => { setTimeout(r, mockSlow.ms); }); return { x: 0, y: 0, width: 750, height: 640 }; }; return { ...real, measured: all, playerBox: async () => null, onPane: (at: { x: number; y: number }, c: { width: number; height: number }, q: { box: { x: number; y: number } }) => real.onPane(at, c, q) ?? { x: q.box.x + at.x, y: q.box.y + at.y, ...c } }; });
 const mockMode = { now: 'all' };
 jest.mock('@/services/labs/boardShow', () => ({ ...jest.requireActual('@/services/labs/boardShow'), getBoardShow: async () => mockMode.now }));
 const mockStore = new Map<string, string>();
@@ -43,7 +45,7 @@ import { snapshotOf, swapSnapshotSeats, type RulesAction, type RulesSnapshot } f
 import { JudgeTable, type Spec } from '../rules/judgeSimTable';
 
 jest.setTimeout(60_000);
-beforeEach(() => { jest.useFakeTimers(); mockStore.clear(); mockMode.now = 'all'; mockCalm.on = false; });
+beforeEach(() => { jest.useFakeTimers(); mockStore.clear(); mockMode.now = 'all'; mockCalm.on = false; mockSlow.ms = 0; });
 afterEach(() => { jest.useRealTimers(); });
 /** (Step by step: what a timer sets is drawn before the next one runs, as on a phone.) */
 const pass = async (ms: number) => { for (let left = ms; left > 0; left -= 100) await act(async () => { await jest.advanceTimersByTimeAsync(Math.min(100, left)); }); };
@@ -525,10 +527,21 @@ describe('one story, from the stop to its result', () => {
     expect(screen.getByTestId('show-dim')).toBeTruthy();
     expect(spell()).toBeTruthy();
     expect(screen.getByTestId(`show-dead-${id}`)).toBeTruthy();
-    // (300 to settle, then staysFor 2200 and 170 to go: BoardShow.tsx Act.)
-    expect(SHOW.go + SHOW.land + SHOW.hold + SHOW.away).toBeLessThanOrEqual(2200 + 170);
     await pass(1700);
     expect(screen.queryByTestId('show-stage')).toBeNull();
+  });
+
+  it('BUDGET, its whole time: a spell nobody was stopped for is told in no more than it took before the story (2700 ms), counted from the news to the table as it is', async () => {
+    const p = await start(), frame = 1000 / 60;
+    // (Whatever a step waits for a measurement or a drawing is in the sum: three frames each time.)
+    mockSlow.ms = 50;
+    const t0 = Date.now();
+    act(() => { murder(p, 1, p.real(0, 'Bear 0'), true); });
+    let seenIt = 0, over = 0;
+    while (!over && Date.now() - t0 < 4000) { await act(async () => { await jest.advanceTimersByTimeAsync(frame); }); const on = !!screen.queryByTestId('board-show'); if (on) seenIt++; else if (seenIt) over = Date.now() - t0; }
+    // (Before: 300 to settle, 2200 to read and 170 to go, and its own frames between them.)
+    expect(over).toBeGreaterThan(2400);
+    expect(over).toBeLessThanOrEqual(2700);
   });
 
   it('the line under the table stays up for as long as the result is told, then goes down', async () => {
