@@ -25,6 +25,7 @@ import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { BoardCard, CARD_RATIO } from './BoardCard';
+import { setTelling } from './laneHold';
 import { clearOf } from './laneSpots';
 import { Z } from './layers';
 import { enqueue, type Moment, momentsBetween, plain, staysFor } from './moments';
@@ -35,8 +36,8 @@ import { SKULL } from './skull';
 import type { Box } from './tableLayout';
 import { tw, twHas } from './words';
 
-/** A card's place; `lane`: in the combat lane, which is good for as long as that is open. */
-export type Stood = Box & { lane?: true };
+/** A card's place; `lane`: in the combat lane, in this side of it, which is good for as long as that is open. */
+export type Stood = Box & { lane?: { x: number; width: number } };
 /** Where the table is drawn now: a card's place and a player's board, in points from the table's corner. */
 export interface Places {
   /** Where it is drawn: in the combat lane while it stands there (`lane`), else on its board. */
@@ -97,6 +98,9 @@ const newTurn = (start: TableState) => ({ start, missed: false, seen: new Set<st
 /** After a touch the board may have moved: the stop's picture comes back, measured again, once it rests this long. */
 const REST_MS = 900;
 
+/** The cards gone from the table that these are about. */
+const toldBy = (q: readonly Shown[]) => new Set(q.flatMap(({ moment: m }) => [...m.dies, ...m.leaves]));
+
 export function useBoardShow(state: TableState, places: Places, { on, hold, mode = on ? 'all' : 'off', stop: stopped = null, quiet = false, lane = false }: {
   on: boolean; hold: boolean;
   /** What is acted out (showRule.ts). Without it: everything, as `on` says. */
@@ -124,7 +128,7 @@ export function useBoardShow(state: TableState, places: Places, { on, hold, mode
     last.current = { state, places };
     if (was.state === state) return;
     // Undone, or another game: what it was showing never happened.
-    if (state.seq <= was.state.seq) { gone.current.clear(); kept.current = null; turn.current = newTurn(state); stop(); return; }
+    if (state.seq <= was.state.seq) { setTelling(state, new Set()); gone.current.clear(); kept.current = null; turn.current = newTurn(state); stop(); return; }
     if (!live) { turn.current = newTurn(state); return; }
     const here = new Set(state.players.flatMap((p) => p.zones.battlefield));
     const left = new Map<string, Stood>();
@@ -151,11 +155,14 @@ export function useBoardShow(state: TableState, places: Places, { on, hold, mode
       kept.current = null;
     }
     for (const [iid, at] of left) gone.current.set(iid, at);
+    setTelling(state, toldBy([...queue, ...now]));
     // (A recap is seen to its end: it finishes with the table as it is.)
     if (now.length) setQueue((q) => (q[0]?.gone ? q : enqueue(q, now)));
     if (recap && hold) kept.current = recap;
     else if (recap) { const r = recap; setQueue((q) => [...q.filter((x) => !x.gone).slice(0, 2), r]); }
   });
+  // (Shown, or cut short by a touch: the lane closes up its place.)
+  useEffect(() => { setTelling(last.current.state, toldBy(queue)); }, [queue]);
   useEffect(() => { if (hold || !live) stop(); }, [hold, live, stop]);
   useEffect(() => {
     const r = kept.current;
@@ -313,11 +320,11 @@ export function sceneOf(s: Shown, places: Places, stood: Map<string, Stood>, at:
     const w = 58;
     return inside({ x: b.x - at.root.x + b.width / 2 - w / 2, y: b.y - at.root.y + b.height + 5, width: w, height: w * CARD_RATIO });
   };
-  /** Where one that is gone stood. In the combat lane the others may have closed up into its place: just beside them then; and a sum told after the lane has closed does not know the place any more. */
+  /** Where one that is gone stood. In the combat lane its place is held while this is told (laneHold.ts); where it could not be (the lane closed with it, one of a pile), just beside who lies there now; and a sum told after the lane has closed does not know the place any more. */
   const gone = { get: (iid: string): Box | null => {
     const b = stood.get(iid);
     if (!b?.lane) return b ?? null;
-    return (m.kind === 'turn' || m.kind === 'away') && !places.lane?.() ? null : clearOf(b, places.all?.() ?? [], at.table.width);
+    return (m.kind === 'turn' || m.kind === 'away') && !places.lane?.() ? null : clearOf(b, places.all?.() ?? [], b.lane);
   } };
   const looks: Look[] = [];
   const from = new Map<string, Box>();

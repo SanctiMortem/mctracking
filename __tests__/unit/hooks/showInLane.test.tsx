@@ -155,13 +155,17 @@ it('a creature of theirs that does not fight: it is lit in its small picture', a
 
 it('a blocker that dies: shown where it stood, under its attacker, and over nobody', async () => {
   const p = await fight(), wolf = p.seen(1, 'Wolf 0'), stood = inLane(wolf);
+  const mate = p.seen(1, 'Wolf 1'), was = inLane(mate);
   murder(p, 0, p.real(1, 'Wolf 0'), true);
   await pass(1200);
   const at = picture(`show-dead-${wolf}`);
-  expect(at.y).toBeCloseTo(stood.y, 0);
-  // (The other blocker closed up to the middle: it lies beside it.)
-  expect(Math.abs(at.x - inLane(p.seen(0, 'Bear 0')).x)).toBeLessThan(stood.w * 1.6);
+  near(at, stood);
   expect(others(p, wolf).filter((o) => covers(at, o))).toEqual([]);
+  // The other blocker stays where it is until that was told; then it closes up.
+  near(inLane(mate), was);
+  for (let i = 0; i < 5; i++) await pass(1000);
+  expect(screen.queryByTestId(`show-dead-${wolf}`)).toBeNull();
+  expect(inLane(mate).x).not.toBeCloseTo(was.x, 0);
 });
 
 it.each([1, 2])('one side wide (%i): lit where it is drawn; out of sight, everybody comes back for it', async (seat) => {
@@ -185,8 +189,7 @@ it.each([1, 2])('a blocker dies with a side wide (%i)', async (seat) => {
   await pass(1200);
   expect(wideNow()).toBe(seat === 1 ? 1 : null);
   const at = picture(`show-dead-${wolf}`);
-  expect(at.y).toBeCloseTo(wide.y, 0);
-  expect(Math.abs(at.x - wide.x)).toBeLessThan(wide.w * 1.6);
+  near(at, wide);
   expect(others(p, wolf).filter((o) => covers(at, o)).length).toBe(0);
 });
 
@@ -241,4 +244,35 @@ it('the show off: a wide side stays wide, whatever a spell is aimed at and whoev
   await pass(1200);
   expect(p.seen(0, 'Bear 0')).toBeUndefined();
   expect(wideNow()).toBe(2);
+});
+
+it.each([
+  ['the last of your attackers at a player', 0, 'Bear 2'], ['one of two attackers at a player', 0, 'Bear 1'],
+  ['a blocked attacker', 0, 'Bear 0'], ['a creature of hers that does not fight', 1, 'Wolf 2'], ['another player\'s', 3, 'Wolf 1'],
+])('%s dies: shown exactly where it stood, and nobody closes up into it meanwhile', async (_what, seat, name) => {
+  const p = await fight(), id = p.seen(seat, name), stood = inLane(id);
+  const fights = [p.seen(0, 'Bear 0'), p.seen(0, 'Bear 1'), p.seen(0, 'Bear 2'), p.seen(1, 'Wolf 0')].filter((x) => x !== id && (name !== 'Bear 0' || x !== p.seen(1, 'Wolf 0'))), were = fights.map(inLane);
+  murder(p, 0, p.real(seat, name), true);
+  await pass(1200);
+  const at = picture(`show-dead-${id}`);
+  near(at, stood);
+  fights.forEach((x, i) => near(inLane(x), were[i]));
+  expect(others(p, id).filter((o) => covers(at, o))).toEqual([]);
+});
+
+it('a touch cuts it short: the others close up at once; with the show off they never waited', async () => {
+  for (const mode of ['all', 'off']) {
+    mockMode.now = mode;
+    const p = await fight(), mate = p.seen(0, 'Bear 0'), was = inLane(mate);
+    murder(p, 0, p.real(0, 'Bear 1'), true);
+    await pass(1200);
+    if (mode === 'all') {
+      near(inLane(mate), was);
+      // (A finger comes down: everybody over the table hears of it.)
+      act(() => { for (let n: ReturnType<typeof screen.getByTestId> | null = screen.getByTestId('table-wrap'); n; n = n.parent) if (typeof n.type === 'string') (n.props as { onTouchStart?: (e: unknown) => void }).onTouchStart?.({ nativeEvent: { touches: [{}], pageX: 5, pageY: 5 } }); });
+      await pass(100);
+    }
+    expect([mode, Math.abs(inLane(mate).x - was.x) > 5]).toEqual([mode, true]);
+    screen.unmount();
+  }
 });

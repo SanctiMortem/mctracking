@@ -1224,7 +1224,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
       card: (iid) => {
         const v = lane(), b = v?.card(iid);
         // (Neither in the lane nor a picture over it, a land of theirs: their board is out of sight, so it is nowhere.)
-        return b ? { ...b, lane: true as const } : v && !ofMine.has(iid) ? null : rowOf(iid);
+        return b ? { ...b, lane: v!.side(iid) } : v && !ofMine.has(iid) ? null : rowOf(iid);
       },
     };
   })();
