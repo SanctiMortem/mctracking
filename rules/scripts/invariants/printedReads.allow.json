@@ -12,7 +12,6 @@
   {"fn": "apply", "kind": "owner", "expr": "c.owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
   {"fn": "apply", "kind": "field", "expr": "s.defs[card.defId]?.faces", "why": "The physical card's faces and definition: what can be turned over (701.27d), what a copy copies"},
   {"fn": "apply", "kind": "def", "expr": "s.defs[card.defId]", "why": "The physical card's faces and definition: what can be turned over (701.27d), what a copy copies"},
-  {"fn": "apply", "kind": "owner", "expr": "state.cards[iid].owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
   {"fn": "apply", "kind": "field", "expr": "event.def.faces", "why": "The physical card's faces and definition: what can be turned over (701.27d), what a copy copies"},
   {"fn": "apply", "kind": "field", "expr": "state.defs[event.of]?.faces", "why": "The physical card's faces and definition: what can be turned over (701.27d), what a copy copies"},
   {"fn": "apply", "kind": "def", "expr": "s.defs[event.defId]", "why": "The physical card's faces and definition: what can be turned over (701.27d), what a copy copies"}

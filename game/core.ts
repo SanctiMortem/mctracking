@@ -262,6 +262,18 @@ function rememberLooker(d: Draft, host: string, seat: SeatId) {
   }
 }
 
+/**
+ * 110.2: a permanent lies on the battlefield of whoever controls it, in a free place there (one that is attached is drawn on
+ * its host wherever that lies, and keeps its place). The same object: nothing about it resets.
+ */
+function lieWithController(d: Draft, iid: string): void {
+  const card = d.card(iid), loc = requireLocation(d.next, iid);
+  if (loc.zone !== 'battlefield' || loc.seat === card.controller) return;
+  d.zone(loc.seat, 'battlefield').splice(loc.index, 1);
+  if (!card.attachedTo) card.pos = autoPlace(d.next, card.controller, card.defId, { faceDown: card.faceDown, faceIndex: card.faceIndex, token: card.isToken, ...(card.copyOf ? { copyOf: card.copyOf } : {}) });
+  d.zone(card.controller, 'battlefield').push(iid);
+}
+
 /** The seat whose battlefield (or phased-out cards) holds this card: the mat it is drawn on. */
 function seatOfField(state: TableState, iid: string): SeatId | null {
   const p = state.players.find((x) => x.zones.battlefield.includes(iid) || (x.zones.phased ?? []).includes(iid));
@@ -544,6 +556,8 @@ export function apply(state: TableState, event: TableEvent): TableState {
         const card = d.card(iid);
         if (left.length) card.goadedBy = left; else delete card.goadedBy;
       }
+      // (A table saved before 2026-12-29 kept a permanent somebody had taken in its owner's list: put right as a turn begins.)
+      for (const p of state.players) for (const iid of p.zones.battlefield) if (state.cards[iid].controller !== p.seat) lieWithController(d, iid);
       break;
     }
 
@@ -713,14 +727,7 @@ export function apply(state: TableState, event: TableEvent): TableState {
       }
       const card = d.card(event.iid);
       card.controller = event.controller;
-      // 110.2: it lies on the battlefield of whoever controls it now, in a free place there (one that is attached is drawn on
-      // its host wherever that lies, and keeps its place). The same object: nothing about it resets.
-      const loc = requireLocation(d.next, event.iid);
-      if (loc.seat !== event.controller) {
-        d.zone(loc.seat, 'battlefield').splice(loc.index, 1);
-        if (!card.attachedTo) card.pos = autoPlace(d.next, event.controller, card.defId, { faceDown: card.faceDown, faceIndex: card.faceIndex, token: card.isToken, ...(card.copyOf ? { copyOf: card.copyOf } : {}) });
-        d.zone(event.controller, 'battlefield').push(event.iid);
-      }
+      lieWithController(d, event.iid);
       break;
     }
 

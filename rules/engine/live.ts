@@ -3984,7 +3984,7 @@ class Live {
     const chars = charsFor(this.view, this.behaviourOf);
     // Spells on the stack wait in their owner's hand (601.2a): they aren't in the hand to pay with.
     const onStackCards = new Set(this.stack.items.flatMap((it) => (it.kind === 'spell' && it.source.iid ? [it.source.iid] : [])));
-    // (The battlefield is one zone: a permanent you took control of sits in its owner's list, and is yours to pay with.)
+    // (The battlefield is one zone: a permanent you took control of is yours to pay with, whoever's list a table saved before 2026-12-29 kept it in.)
     // 601.2g-h: a mana source that is sacrificed for its mana (a Treasure) is gone before the other costs are paid:
     // it can't also be what is sacrificed, exiled or tapped for this cost (`ledger`).
     return (spec: ObjectSpec, zone: ZoneId) => (zone === 'battlefield' ? controlledBy(this.table, seat) : this.table.players[seat].zones[zone] ?? []).filter((x) => {

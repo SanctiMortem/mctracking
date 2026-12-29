@@ -128,7 +128,7 @@ play({
     s.replies(); dmg(s); s.show('damage, trigger'); s.note(`marked damage: ${JSON.stringify(s.snap?.overlay?.damage)}`); s.settle(); s.show('trigger resolved');
     s.to('main2');
     who(s, 'Sol Ring', 'Lab Relic');
-    s.act({ kind: 'cast', seat: 0, iid: s.find('Mind Stone'), pay: { sources: [{ iid: s.find('Sol Ring', 1, 'battlefield'), index: 0 }] } }, 'casts Mind Stone, tapping Sol Ring'); s.replies(); who(s, 'Sol Ring'); s.settle(); s.show('Mind Stone'); chars(s, s.find('Hellkite Tyrant'));
+    s.act({ kind: 'cast', seat: 0, iid: s.find('Mind Stone'), pay: { sources: [{ iid: s.find('Sol Ring', 0, 'battlefield'), index: 0 }] } }, 'casts Mind Stone, tapping Sol Ring'); s.replies(); who(s, 'Sol Ring'); s.settle(); s.show('Mind Stone'); chars(s, s.find('Hellkite Tyrant'));
     s.to('next_turn'); s.show('next turn'); chars(s, s.find('Hellkite Tyrant'));
   },
   'R1-144': () => {

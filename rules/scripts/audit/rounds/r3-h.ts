@@ -223,7 +223,7 @@ play({
     toMyUpkeep(s); s.show('your upkeep'); s.settle(); s.show('Portal and Dragonhawk triggers resolved'); s.note(`Dragonhawk now: ${JSON.stringify(s.chars(hawk))}`); zone(s, 'exile'); zone(s, 'hand');
     if (s.t.step !== 'main1') s.to('main1'); s.show('after the draw step'); zone(s, 'hand');
     s.put('Anger of the Gods', 0, {}, { from: 'exile', pay: n(3, 'Mountain') }); s.show('Anger cast'); s.settle(); s.show('Anger resolved'); zone(s, 'exile'); zone(s, 'graveyard'); zone(s, 'exile', 1); zone(s, 'exile', 3);
-    const h = bf(s, "Dragonhawk, Fate's Tempest", 2);
+    const h = bf(s, "Dragonhawk, Fate's Tempest");
     s.note('try to attack with Dragonhawk'); if (h) s.attack([h]); else s.note('Dragonhawk is not on the battlefield'); s.show('after the Dragonhawk attack try');
     const off = noAttacks(s); go(s, 'end'); off(); s.show('end step'); s.settle(); s.show('end'); lives(s); zone(s, 'exile');
   },

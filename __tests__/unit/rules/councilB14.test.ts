@@ -126,7 +126,7 @@ describe('B14: a player leaves the game (800.4a)', () => {
     settle(g);
     expect(g.t.cards[where(g, 'Dragon')!.iid].controller).toBe(2);
     concede(g, 1);
-    expect(zone(g, 'Dragon')).toBe('battlefield:0');
+    expect(zone(g, 'Dragon')).toBe('battlefield:2');
     expect(g.t.cards[where(g, 'Dragon')!.iid].controller).toBe(2);
     toTurn(g, 3);
     expect(zone(g, 'Dragon')).toBe('exile:0');

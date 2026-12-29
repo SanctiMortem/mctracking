@@ -250,7 +250,7 @@ describe('B08-12: "for as long as you control this" ends when the source changes
     g.act({ kind: 'advance', seat: 0, until: 'next_turn' });
     settle(g, first);
     play(g, 'Grab', 1, g.field('Thief')[0]);
-    expect(g.t.cards[g.field('Thief')[0]].controller).toBe(1);
+    expect(g.t.cards[g.field('Thief', 1)[0]].controller).toBe(1);
     expect(g.t.cards[relic].controller).toBe(1);
   });
 });

@@ -136,7 +136,7 @@ describe('a player leaving the game (704.6c, 800.4a, 603.6c)', () => {
   it('what leaves with its owner triggers "leaves the battlefield" for those who stay, with its counters', () => {
     const s = table([{ battlefield: ['The Ozolith'], hand: ['Reanimate'] }, { graveyard: ['Lab Ox'] }, {}]);
     s.casts('Reanimate', 0, { at: 'Lab Ox' }); s.all_();
-    s.setup({ type: 'counter', seat: 1, iid: s.one('Lab Ox', 1), kind: '+1/+1', delta: 2 });
+    s.setup({ type: 'counter', seat: 1, iid: s.one('Lab Ox', 0), kind: '+1/+1', delta: 2 });
     s.act({ kind: 'manual', seat: 1, events: [{ type: 'player_lost', seat: 1, reason: 'conceded' }] }, 'concedes'); s.replies();
     expect(s.stack()).toEqual(['The Ozolith']);
     s.all_();
