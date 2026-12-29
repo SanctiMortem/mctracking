@@ -37,7 +37,9 @@ export function laneWords(state: TableState, snap: RulesSnapshot, m: StageModel,
     const come = yours ? toCome?.() ?? 'yours' : 'other';
     return { title: tw('stage.declared'), does: join(come === 'yours' ? tw('stage.passToBlock') : come === 'none' ? tw('stage.noneBlock') : '', then) };
   }
-  return { title: tw('stage.blocksIn'), does: join(mine ? tw('stage.yoursBlock', { n: mine }) : '', gets ? tw('stage.getsThrough', { n: gets }) : tw('event.nothingThrough'), m.step === 1 ? then : '') };
+  // (None made: it says so. A blocker that has left since still made one, 509.1h.)
+  const none = fights.every((f) => !f.blocked && !f.blockers.length);
+  return { title: tw(none ? 'stage.noBlocksIn' : 'stage.blocksIn'), does: join(mine ? tw('stage.yoursBlock', { n: mine }) : '', gets ? tw('stage.getsThrough', { n: gets }) : tw('event.nothingThrough'), m.step === 1 ? then : '') };
 }
 
 const list = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} ${tw('stage.and')} ${names[names.length - 1]}`);

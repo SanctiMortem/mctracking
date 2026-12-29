@@ -4079,7 +4079,8 @@
         "attackersAtYou": "Attackers declared. Respond, or pass to choose your blocks.",
         "attackersYours": "Attackers declared. Respond, or pass and the others choose blocks.",
         "attackers": "Attackers declared. Respond, or pass to go to blockers.",
-        "blocks": "Blocks declared. Respond, or pass to deal combat damage."
+        "blocks": "Blocks declared. Respond, or pass to deal combat damage.",
+        "noBlocks": "No blocks. Respond, or pass to deal combat damage."
       },
       "ask": "respond or pass",
       "then": {
@@ -4141,6 +4142,7 @@
       "blocks": "{{n}} of {{of}} blocked",
       "throughTo": "Gets through: {{list}}",
       "blocksIn": "Blocks declared",
+      "noBlocksIn": "No blocks",
       "noneBlock": "Nothing of yours can block now",
       "passToBlock": "Pass to choose your blocks",
       "yoursBlock": "{{n}} of yours block",

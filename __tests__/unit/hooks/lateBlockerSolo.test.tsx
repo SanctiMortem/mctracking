@@ -81,6 +81,7 @@ it.each([['untapped', false], ['tapped, so nothing of yours could block before',
   expect(screen.getByTestId('pick-buttons')).toHaveTextContent(/Block with 1/);
   fireEvent.press(screen.getByText(/Block with 1/));
   expect(p.snap().overlay.combat!.attackers[0].blockedBy).toEqual([bear]);
+  expect(text()).not.toContain('"No blocks"');
   expect(p.state().players[0].life).toBe(41);
 });
 
@@ -89,7 +90,8 @@ it('passed first with nothing that could block: the screen said so, and High Mar
   expect(text()).toContain('Nothing of yours can block now');
   on(() => p.state().step === 'declare_blockers' && p.snap().stack.priority === 0);
   await p.settle();
-  expect(text()).toContain('Blocks declared');
+  expect(text()).toContain('"No blocks"');
+  expect(text()).not.toContain('Blocks declared');
   expect(text()).toContain('next: combat damage');
   use();
   on(() => p.state().step !== 'declare_blockers');

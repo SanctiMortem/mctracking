@@ -49,12 +49,13 @@ function phone() {
     t,
     async settle() { await act(async () => {}); fireEvent(screen.getByTestId('table-wrap'), 'layout', { nativeEvent: { layout: { height: 640, width: 390, x: 0, y: 0 } } }); },
     /** One step of `seat`, in the table's ids, as this phone hears of it. */
-    step(seat: number, ...events: TableEvent[]) {
+    step(seat: number, ...events: TableEvent[]) { return this.send(seat, { kind: 'manual', seat, events }); },
+    send(seat: number, does: object) {
       const names = gate.book[String(seat)];
-      const action = JSON.parse(JSON.stringify({ kind: 'rules', action: { kind: 'manual', seat, events } }).replace(/"(c\d+)"/g, (_m, id: string) => `"${names[id]?.name ?? id}"`));
+      const action = JSON.parse(JSON.stringify({ kind: 'rules', action: does }).replace(/"(c\d+)"/g, (_m, id: string) => `"${names[id]?.name ?? id}"`));
       const { messages } = gate.handle(seat, action);
-      const m = messages.get(ME)!;
-      if (m.t !== 'update') throw new Error(JSON.stringify(messages.get(seat)));
+      const m = messages.get(ME);
+      if (m?.t !== 'update') throw new Error(JSON.stringify(messages.get(seat)));
       mockDrawn.cards = 0;
       act(() => { view = applyPatch(view, JSON.parse(JSON.stringify(m.patch))); s.rerender(<Phone />); });
       return mockDrawn.cards;
@@ -77,4 +78,10 @@ it('a change draws the cards it changed: before, all forty of them every time', 
   // A land played: itself, and the pile it joins.
   expect(p.step(0, { type: 'move', seat: 0, iids: [p.t.t.players[0].zones.hand[0]], to: 'battlefield' })).toBeLessThanOrEqual(3);
   expect(p.step(ME, { type: 'move', seat: ME, iids: [field(ME)[0]], to: 'hand' })).toBeLessThanOrEqual(2);
+  // A permanent taken, and given back: itself, once each way, whichever board it is drawn on; the rest of both boards stays.
+  const taken = field(0)[5], took = p.send(ME, { kind: 'by_hand', seat: ME, events: [], edit: { what: 'control', iid: taken, to: ME, until: 'permanent' } });
+  expect(field(1)).toContain(taken);
+  const back = p.send(ME, { kind: 'by_hand', seat: ME, events: [], edit: { what: 'control', iid: taken, to: 0, until: 'permanent' } });
+  expect(field(0)).toContain(taken);
+  expect([took, back]).toEqual([1, 1]);
 });

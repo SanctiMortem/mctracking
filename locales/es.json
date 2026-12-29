@@ -4079,7 +4079,8 @@
         "attackersAtYou": "Atacantes declarados. Responde, o pasa para elegir tus bloqueos.",
         "attackersYours": "Atacantes declarados. Responde, o pasa y los demás eligen bloqueos.",
         "attackers": "Atacantes declarados. Responde, o pasa para ir a los bloqueadores.",
-        "blocks": "Bloqueos declarados. Responde, o pasa para hacer el daño de combate."
+        "blocks": "Bloqueos declarados. Responde, o pasa para hacer el daño de combate.",
+        "noBlocks": "Sin bloqueos. Responde, o pasa para hacer el daño de combate."
       },
       "ask": "responde o pasa",
       "then": {
@@ -4141,6 +4142,7 @@
       "blocks": "{{n}} de {{of}} bloqueadas",
       "throughTo": "Pasa: {{list}}",
       "blocksIn": "Bloqueos declarados",
+      "noBlocksIn": "Sin bloqueos",
       "noneBlock": "Nada tuyo puede bloquear ahora",
       "passToBlock": "Pasa para elegir tus bloqueos",
       "yoursBlock": "Bloqueas con {{n}}",
