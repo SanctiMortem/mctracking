@@ -230,14 +230,22 @@ describe('a lifted hand card', () => {
     expect(p.state().players[0].zones.graveyard).toContain(p.iid);
     expect(screen.queryByTestId('hand-card-buttons')).toBeNull();
   });
-  test('engine off: Play, More and Discard, in words, and Discard acts at once', async () => {
-    const p = await lift(false);
-    for (const w of ['Play', 'More', 'Discard']) expect(bar().getByText(w)).toBeTruthy();
-    fireEvent.press(bar().getByText('More'));
+  // (Three buttons and their words do not fit beside Next turn.)
+  test.each([320, 375, 390])('engine off on a phone %i wide: Play in words, More and Discard as their icons, as always; Discard acts at once', async (width) => {
+    const p = await lift(false, width);
+    const icons = () => bar().UNSAFE_getAllByType(require('@expo/vector-icons').Feather).map((f) => f.props.name);
+    expect(icons()).toEqual(['play', 'more-vertical', 'trash-2']);
+    expect(bar().getByText('Play')).toBeTruthy();
+    for (const w of ['More', 'Discard']) expect(bar().queryByText(w)).toBeNull();
+    fireEvent.press(bar().getByLabelText('More for this card'));
     expect(sheetRows()).not.toContain('Discard');
     fireEvent.press(screen.getAllByLabelText('Close')[0]);
-    fireEvent.press(bar().getByText('Discard'));
+    fireEvent.press(bar().getByLabelText('Discard'));
     expect(p.state().players[0].zones.graveyard).toContain(p.iid);
+  });
+  test('engine off on a tablet: Play, More and Discard, in words', async () => {
+    await lift(false, 820);
+    for (const w of ['Play', 'More', 'Discard']) expect(bar().getByText(w)).toBeTruthy();
   });
   test('320 wide: More keeps its icon, there is no room for the word', async () => {
     await lift(true, 320);
