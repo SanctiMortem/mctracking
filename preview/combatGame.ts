@@ -43,7 +43,7 @@ export class CombatGame {
   catalog: TableCatalog;
   heard = new Set<() => void>();
 
-  constructor(active: SeatId, quiet: false | 'cards' | 'empty' = false, big: boolean | 'wurm' | 'few' | 'ten' | 'eight' | 'crowd' | 'goblins' | 'grown' | 'late' | 'recon' | 'maze0' | 'maze1' | 'lone' | 'mana' = false) {
+  constructor(active: SeatId, quiet: false | 'cards' | 'empty' = false, big: boolean | 'wurm' | 'few' | 'ten' | 'eight' | 'crowd' | 'goblins' | 'grown' | 'late' | 'recon' | 'maze0' | 'maze1' | 'lone' | 'mana' | 'thirteen' = false) {
     const SPECS = quiet ? SEATS.map((s, i) => ({ ...s, hand: quiet === 'empty' ? [] : QUIET[i] })) : [...SEATS];
     if (big === 'few') SPECS.forEach((x, i) => { const at = x.field.indexOf('Sol Ring'); SPECS[i] = { ...x, field: [...x.field.slice(0, 5), ...x.field.slice(at)] }; });
     if (big === 'ten' || big === 'eight') SPECS[3] = { ...SPECS[3], tokens: [], field: [...(big === 'ten' ? ['Centaur Courser', 'Giant Spider'] : []), ...SPECS[3].field] };
@@ -52,6 +52,7 @@ export class CombatGame {
     if (extra) SPECS[extra[0]] = { ...SPECS[extra[0]], field: [extra[1], ...SPECS[extra[0]].field] };
     if (big === 'late') SPECS[0] = { ...SPECS[0], field: ['Wall of Wood', ...SPECS[0].field] };
     if (big === 'mana') SPECS[0] = { ...SPECS[0], field: ['Selesnya Signet', "Seer's Lantern", ...SPECS[0].field, 'Swamp'] };
+    if (big === 'thirteen') SPECS[0] = { ...SPECS[0], field: ['Hill Giant', 'Wind Drake', 'Vampire Nighthawk', 'Alaborn Grenadier', ...SPECS[0].field] };
     if (big === 'lone') SPECS[0] = { ...SPECS[0], tokens: [['Soldier', 1]] };
     if (big === 'goblins') SPECS[0] = { ...SPECS[0], tokens: [['Goblin', 12]] };
     if (big === 'wurm') SPECS[1] = { ...SPECS[1], field: [...SPECS[1].field, 'Sandwurm Convergence'] };
@@ -140,10 +141,19 @@ export class CombatGame {
   anaAttacksBy(list: [string, SeatId][]) {
     const used = new Map<string, number>(), who = list.map(([n]) => { const k = used.get(n) ?? 0; used.set(n, k + 1); return this.field(1, n)[k]; });
     this.act(1, { kind: 'answer', seat: 1, answer: who } as RulesAction);
-    for (let i = 0; i < 20 && this.asked(1); i++) {
+    for (let i = 0; i < 20 && this.asked(1); i++) this.anaWhom(list);
+    return this;
+  }
+  /** The same, one answer at each call (a round trip between them). */
+  anaNext(list: [string, SeatId][]) {
+    if (this.question?.kind !== 'choose_objects') return this.anaWhom(list);
+    return this.act(1, { kind: 'answer', seat: 1, answer: list.map(([n]) => this.field(1, n)[0]) } as RulesAction);
+  }
+  private anaWhom(list: [string, SeatId][]) {
+    {
       const q = this.question as { kind: string; options?: string[]; text: string }, k = list.findIndex(([n], j) => q.text.includes(n) && !this.done.has(`${this.t.turn}:${j}`));
-      const split = (q.options ?? []).indexOf('Split them up'); if (split >= 0) { this.act(1, { kind: 'answer', seat: 1, answer: split } as RulesAction); continue; }
-      if (q.kind === 'divide') { const n = Object.keys(CARDS).find((x) => q.text.includes(` ${x} attack`)); this.act(1, { kind: 'answer', seat: 1, answer: [0, 2, 3].map((d) => list.filter((l) => l[0] === n && l[1] === d).length) } as RulesAction); continue; }
+      const split = (q.options ?? []).indexOf('Split them up'); if (split >= 0) { this.act(1, { kind: 'answer', seat: 1, answer: split } as RulesAction); return this; }
+      if (q.kind === 'divide') { const n = Object.keys(CARDS).find((x) => q.text.includes(` ${x} attack`)); this.act(1, { kind: 'answer', seat: 1, answer: [0, 2, 3].map((d) => list.filter((l) => l[0] === n && l[1] === d).length) } as RulesAction); return this; }
       if (q.kind !== 'choose_option' || k < 0) throw new Error(`Ana is asked something else: ${q.kind} ${q.text} ${JSON.stringify(q.options)}`);
       this.done.add(`${this.t.turn}:${k}`); this.act(1, { kind: 'answer', seat: 1, answer: (q.options ?? []).findIndex((o) => o.startsWith(list[k][1] === 0 ? 'Gabo' : NAMES[list[k][1]])) } as RulesAction);
     }
@@ -198,6 +208,10 @@ export const MOMENTS: Record<string, () => CombatGame> = {
   },
   /** Gabo chooses attackers, a pile of twelve Goblins among his; gl: Ana's name a long one. */
   gob: () => { const g = new CombatGame(0, false, 'goblins'); g.act(0, { kind: 'advance', seat: 0, until: 'declare_attackers' }); return g.until(() => g.asked(0)); },
+  /** Gabo chooses attackers, thirteen different ones and a pile of four. wal, wall: Ana's name a long one, a very long one. */
+  wa: () => { const g = new CombatGame(0, false, 'thirteen'); g.act(0, { kind: 'advance', seat: 0, until: 'declare_attackers' }); return g.until(() => g.asked(0)); },
+  wal: () => { NAMES[1] = 'Maximiliano'; return MOMENTS.wa(); },
+  wall: () => { NAMES[1] = 'Maximiliano Fernandez'; return MOMENTS.wa(); },
   gobl: () => { NAMES[1] = 'Maximiliano'; return MOMENTS.gob(); },
   /** As t, Ana's name a long one. */
   tl: () => { NAMES[1] = 'Maximiliano'; return MOMENTS.t(); },

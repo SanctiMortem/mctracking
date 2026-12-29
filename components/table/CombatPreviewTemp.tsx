@@ -39,7 +39,7 @@ export function CombatPreviewTemp() {
     };
     // (until() and the helpers of CombatGame go through the same door.)
     game.refusal = act;
-    return { act, dispatch: ((e) => (e ? act(0, { kind: 'manual', seat: 0, events: Array.isArray(e) ? e : [e] }) === null : false)) as BoardGame['dispatch'], rules: (a: RulesAction) => act(0, a) === null };
+    return { act, dispatch: ((e) => (e ? act(0, { kind: 'manual', seat: 0, events: Array.isArray(e) ? e : [e] }) === null : false)) as BoardGame['dispatch'], rules: (a: RulesAction) => { const lag = (window as unknown as { __lag?: number }).__lag; if (lag) { setTimeout(() => act(0, a), lag); return true; } return act(0, a) === null; } };
   }, [game]);
   const board = useMemo<BoardGame>(() => ({ state: view, log: [], canUndo: false, undo: nothing, dispatch: table.dispatch, rules: table.rules }), [view, table]);
   const { game: wrapped, rules } = useRulesEngine(board, game.catalog);
