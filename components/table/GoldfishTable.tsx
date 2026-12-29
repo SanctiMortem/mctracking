@@ -77,6 +77,7 @@ import { combatDamageOf } from '@/rules/engine/combat';
 import { snapshotOf } from '@/rules/engine/live';
 import { CombatPanel } from './CombatPanel';
 import { combatDies, combatTable, forecast } from './combatTable';
+import { damageDone } from './steps';
 import { commanderDamageLines, CommanderDamageSteppers, enemyCommanders } from './CommanderDamage';
 import { FocusPanel } from './FocusPanel';
 import { HandFan } from './HandFan';
@@ -153,6 +154,7 @@ import {
   ZoneBrowser,
 } from './TableSheets';
 
+const NO_DAMAGE = () => 0;
 /** With the lane open nobody is marked on the boards. */
 const NO_MARKS = new Map<string, CombatMark>();
 /** Nothing is being picked: the fight as it stood in the damage moment. */
@@ -663,7 +665,9 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   // cares (Goro-Goro), a "new" mark on creatures that entered this turn and aren't sick.
   // What stands on the combat stage (stageModel.ts): worked out when the picks or the table change, never at a mere drawing.
   const inCombat = !!fighting?.attackers.some((a) => state.cards[a.iid]);
-  const laneDamage = useMemo(() => (laneOpen && rules?.catalog ? combatDamageOf({ table: state, overlay: rules.snap.overlay }, rules.catalog.behaviourOf) : null), [laneOpen, state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** It is all dealt, and somebody still has the priority of that combat: nothing more comes, and the table's own line says what the stop is for. */
+  const dealtOut = laneOpen && !!rules && damageDone({ table: state, overlay: rules.snap.overlay });
+  const laneDamage = useMemo(() => (dealtOut ? NO_DAMAGE : laneOpen && rules?.catalog ? combatDamageOf({ table: state, overlay: rules.snap.overlay }, rules.catalog.behaviourOf) : null), [laneOpen, state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
   const blockPicking = pick.active && pick.ask?.kind === 'block';
   const laneThrough = useMemo(() => {
     if (!laneOpen || !inCombat || !rules?.catalog) return null;
@@ -677,7 +681,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const kwFor = useCallback((iid: string) => keywordIcons(state, iid, ptEngine), [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
   const has = useCallback((iid: string, key: string) => kwFor(iid).some((k) => k.key === key), [kwFor]);
   const stage = useMemo(() => (laneOpen && rules && laneDamage ? stageModel(state, rules.snap, {
-    pick: { ask: pick.ask, active: pick.active, pairs: pick.pairs, sent: pick.sent, follows: pick.follows }, damage: laneDamage,
+    pick: { ask: pick.ask, active: pick.active, pairs: pick.pairs, sent: pick.sent, follows: pick.follows }, damage: laneDamage, dealt: dealtOut,
     // (While a division is asked for there is no forecast: an attacker nobody blocks still deals all of its damage.)
     through: laneThrough || dmgPast ? (iid) => dmgPast?.get(iid) ?? laneThrough?.[iid] ?? (dmgPast && fighting?.attackers.some((a) => a.iid === iid && !a.blocked && !a.blockedBy.length) ? laneDamage(iid) : null) : undefined, ptFor, tramples: (iid) => has(iid, 'trample'),
   }) : null), [laneOpen, state, rules?.snap, pick.ask, pick.active, pick.pairs, laneDamage, laneThrough, dmgPast, ptFor, has]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -703,7 +707,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const laneUp = laneOpen || blowOn;
   const laneSums = useMemo(() => (stage?.totals ?? []).map((t) => ({ name: t.name, total: t.total ?? 0 })), [stage]);
   /** The strip's words while there is nothing to pick; a spell on the stack or a question of its own has the event line. */
-  const says = useMemo(() => (stage && rules && !onBoard && !rules.snap.stack.items.length && rules.snap.pending?.seat !== SEAT ? laneWords(state, rules.snap, stage) : null), [stage, state, rules?.snap, onBoard]); // eslint-disable-line react-hooks/exhaustive-deps
+  const says = useMemo(() => (stage && rules && !dealtOut && !onBoard && !rules.snap.stack.items.length && rules.snap.pending?.seat !== SEAT ? laneWords(state, rules.snap, stage) : null), [stage, state, rules?.snap, onBoard]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Attackers that one creature can't block alone (menace), with one in front of them so far. */
   const needs = useMemo(() => {
     const m = new Map<string, number>();
@@ -784,10 +788,12 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
     return () => clearTimeout(t);
   }, [note]);
   useEffect(() => { setNote(null); }, [laneMoment]);
+  const dealtRef = useRef(false);
+  dealtRef.current = dealtOut;
   const notNow = useCallback((id: string) => {
     const p = pickRef.current, m = stageNow.current, iid = id.startsWith(LANE_ID) ? keyCard(id.slice(LANE_ID.length)) : id;
     if (p.active && p.ask) return !id.startsWith(LANE_ID) && p.cant(iid);
-    if (m) { setNote(laneNote(stateRef.current, m)); unfold(); }
+    if (m) { setNote(laneNote(stateRef.current, m, dealtRef.current)); unfold(); }
     return true;
   }, [unfold]);
   // (Lifted by a tap: a step forward and a thin gold edge. The rest of your half stays as it always is.)

@@ -36,6 +36,8 @@ export interface StageModel {
   fights: Map<string, LaneFight>;
   /** Blocks are known: what gets through is said. */
   blocked: boolean;
+  /** The last damage is dealt and somebody is still asked something: no number says more is coming. */
+  dealt?: boolean;
   /** `watch`: who attacks. */
   attacker: number | null;
   /** By opponent: how many of their lands are untapped. */
@@ -63,6 +65,7 @@ export interface StageLook {
   ptFor?: (iid: string) => { power: number } | null;
   isCreature?: (iid: string) => boolean;
   tramples?: (iid: string) => boolean;
+  dealt?: boolean;
 }
 
 export function stageModel(state: TableState, snap: RulesSnapshot, look: StageLook): StageModel {
@@ -144,7 +147,7 @@ export function stageModel(state: TableState, snap: RulesSnapshot, look: StageLo
   // (One row until there are blocks to stand in the other; the player attacked has both at once, to block in.)
   const two = kind === 'defend' || blocked;
   return {
-    kind, step: at, choosing, picking, cards, totals, fights: fightsOf, blocked, attacker: attackSeat, lands,
+    kind, step: at, choosing, picking, cards, totals, fights: fightsOf, blocked, attacker: attackSeat, lands, ...(look.dealt ? { dealt: true } : {}),
     input: { kind, two, sent: !!combat, parts, ...(foes || kind === 'defend' ? { foes: foes ?? [] } : {}), ...(others.length ? { others } : {}) },
   };
 }

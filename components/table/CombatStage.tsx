@@ -257,7 +257,7 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
     for (const t of m.totals) {
       const spot = layout.totals.get(t.key) ?? (t.part === null ? layout.asides.get(t.key) ?? (m.kind === 'defend' && !m.input.others?.some((o) => o.key === t.key) ? layout.totals.get('you') : undefined) : undefined);
       if (!spot) continue;
-      if (layout.asides.has(t.key)) { things.push(label(`tot:${t.key}`, spot.x, spot.y, <Text style={styles.aside} numberOfLines={1}>{tw('stage.at', { name: t.name })} <Text style={styles.asideN}>{t.total}</Text></Text>, { w: 74 })); continue; }
+      if (layout.asides.has(t.key)) { things.push(label(`tot:${t.key}`, spot.x, spot.y, <Text style={styles.aside} numberOfLines={1}>{tw('stage.at', { name: t.name })} <Text style={styles.asideN}>{t.total || ''}</Text></Text>, { w: 74 })); continue; }
       const mineToSend = m.picking === 'attack';
       if (!t.total && !(mineToSend && t.more > 0)) continue;
       const red = m.kind !== 'attack';
@@ -299,6 +299,7 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
         });
         continue;
       }
+      if (m.dealt) continue;
       if (m.kind === 'defend') {
         if (!f.blockers.length) things.push(label(`place:${key}`, c.x, c.place, <View style={[styles.place, { width: c.placeW, height: c.placeW * CARD_RATIO }]}><Text style={styles.placeN} testID={`lane-through-${key}`}>{f.blocked ? '–' : f.through ?? ''}</Text></View>, { w: 60 }));
         const need = p.needs?.get(f.attacker.iids[0]);

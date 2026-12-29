@@ -5,6 +5,7 @@
  * damage, life. Before damage the amounts are the engine's plan (`planned`), after it what was dealt.
  * Pure: the same snapshot gives the same table on every phone (the viewer is "you").
  */
+import { damageDone } from './steps';
 import { apply, type SeatId, type TableState } from '@/game';
 import { charsFor } from '@/rules/engine/characteristics';
 import { combatDamage, damagePlan } from '@/rules/engine/combat';
@@ -56,9 +57,11 @@ export interface Forecast { lines: Line[]; /** Who strikes in the first step. */
 /**
  * All the damage this combat is about to deal, as the engine would deal it now: both steps when something has first or
  * double strike (what dies in the first deals nothing in the second), with prevention, trample, infect and commander
- * damage. Divisions still to be chosen are the engine's own. Null when it can't be worked out.
+ * damage. Divisions still to be chosen are the engine's own. Null when it can't be worked out, and once it is all dealt
+ * (a player may still be asked something then).
  */
 export function forecast(state: TableState, overlay: RulesOverlay, behaviourOf: BehaviourOf): Forecast | null {
+  if (damageDone({ table: state, overlay })) return null;
   try {
     let t = state;
     let o = overlay;

@@ -4081,6 +4081,7 @@
       "declaredNext": "Next: blockers.",
       "blocksNote": "Blocks are declared.",
       "blocksNext": "Next: combat damage.",
+      "dealtNote": "The damage is dealt.",
       "watchNote": "You are not in this combat.",
       "divides": "{{name}} is dividing the damage",
       "dividesNext": "Then all of it is dealt at once",
