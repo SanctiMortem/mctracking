@@ -50,7 +50,8 @@ All sizes are points. "First", "second", "third" are places, drawn in the order 
 
 ### Name and line under it
 - Name: the serif as today, 13 / 16 (first: 15 / 18), `text.primary`, centred, at most 2 lines, `marginTop: 8`,
-  `minHeight: 32` (first: 36), 3 of side padding.
+  3 of side padding. No `minHeight` (changed on signing the frames, 2026-12-29): a one-line name keeps its line under
+  it close, and the frame simply sits a line lower.
 - Line under it: 11 / 14, `text.muted`, one line cut with "…", 3 of side padding, `marginBottom: 8`. With no line
   under it, the name gets the `marginBottom: 8`.
 
@@ -68,7 +69,7 @@ Layers, from the back:
    right: dark 0, light 0.28, metal 0.55, dark 1. Along its top, inside, a 1 pt line of white at 0.55 (the lit edge).
    Right under it a 1 pt line of `accent.onPrimary`.
 4. **The figures,** centred in the step: the percentage in the serif, bold, 26 / 30 (first: 38 / 42), in the metal's
-   colour ("—" when there is none); under it the record, 11 / 14, `text.muted`, one line.
+   colour ("—" when there is none); under it the record, 11 / 14, `text.muted`, one line, 3 of side padding.
 
 ## 2. The colours
 
@@ -98,12 +99,12 @@ Layers, from the back:
 ## 4. Sizes and missing things
 
 - **320 wide** (content 288): columns come to about 87, 114, 87. Nothing scales: the 108 frame fits the 114 column,
-  the 76 frame with its coin fits 87. The record gets `adjustsFontSizeToFit` with `minimumFontScale: 0.85` (Spanish
+  the 76 frame with its coin fits 87. The record gets `adjustsFontSizeToFit` with `minimumFontScale: 0.8` (changed on signing the frames; a record of three-digit numbers in Spanish may still end in "…", accepted) (Spanish
   is longer). Prove it on a 320 frame in Spanish.
 - **iPad:** the podium is at most 480 wide, centred in the page's column. Sizes do not grow.
 - **Two ranked:** first in the middle, second on the left, the right column empty (no step, no frame). **One
   ranked:** the middle column alone. As today: an empty column keeps its `flex`.
-- **Long names:** two lines, then "…". The `minHeight` keeps the three frames from jumping.
+- **Long names:** two lines, then "…".
 - **No picture:** see the frame.
 - **No percentage:** "—" in the metal's colour; the record still shows.
 
