@@ -125,7 +125,7 @@ it('a refusal is said under the player it was let go at', () => {
   expect(screen.getByTestId('lane-refused')).toHaveTextContent('Flying');
 });
 
-it('"Whole table": the names and their small pictures leave, the lane and what stands in it stay', () => {
+it('"Whole table": the lane folds to its step track; nobody stands in it, and it comes back as it was', () => {
   const mine = ids[0][0];
   const at = (whole: boolean) => <CombatStage state={s} model={model([mine])} width={375} height={560} line={290} homeOf={() => null} onCard={() => {}} whole={whole} />;
   const { rerender } = render(at(false));
@@ -134,9 +134,11 @@ it('"Whole table": the names and their small pictures leave, the lane and what s
   expect(seen(ids[1][0])).toBe(1);
   rerender(at(true));
   expect(screen.queryAllByLabelText(/40/)).toHaveLength(0);
-  expect(seen(ids[1][0])).toBe(0);
-  expect(seen(mine)).toBe(1);
+  expect(screen.queryAllByTestId(/^lane-card-/)).toHaveLength(0);
   expect(screen.getByTestId('step-track')).toBeTruthy();
+  rerender(at(false));
+  expect(seen(ids[1][0])).toBe(1);
+  expect(seen(mine)).toBe(1);
 });
 
 it('a refusal longer than a word is there whole, inside the screen', () => {
@@ -200,9 +202,12 @@ it('one that fell is gone before the number of what gets through comes up where 
   act(() => { jest.advanceTimersByTime(1000); });
   rerender(at(fell, fight(false)));
   expect(screen.getByTestId(`stage-card-${foe}`)).toHaveStyle({ opacity: 0 });
+  // Its skull goes with it, not before it.
+  expect(screen.getByTestId(`lane-fading-${foe}`)).toBeTruthy();
   expect(screen.queryByTestId(`lane-through-${oak}`)).toBeNull();
   act(() => { jest.advanceTimersByTime(COMBAT_TIMES.settle.cards + 40); });
   expect(screen.queryByTestId(`stage-card-${foe}`)).toBeNull();
+  expect(screen.queryByTestId(`lane-fading-${foe}`)).toBeNull();
   expect(screen.getByTestId(`lane-through-${oak}`)).toHaveTextContent('0');
 });
 

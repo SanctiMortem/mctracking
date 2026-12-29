@@ -4008,8 +4008,8 @@
         "cleanup": "your cleanup"
       },
       "in": "in {{step}}",
-      "use": "use {{names}} while the attack lasts, or pass",
-      "useMore": "use {{names}} (and {{n}} more) while the attack lasts, or pass",
+      "use": "Use {{names}}, or pass to end combat",
+      "useMore": "Use {{names}} (or {{n}} more), or pass to end combat",
       "or": " or ",
       "stop": {
         "attackersAtYouShort": "Respond, or pass to choose your blocks.",
@@ -4037,6 +4037,7 @@
       "chooses": "{{name}} is choosing",
       "choosesAttackers": "{{name}} is choosing attackers",
       "whole": "Whole table",
+      "folded": "The fight is folded away · tap “Whole table” to bring it back",
       "wholeA11y": "Whole table: see the boards as usual",
       "landsUp": "{{n}} lands up",
       "life": "{{n}} life",
@@ -4092,6 +4093,7 @@
       "declaredNext": "Next: blockers.",
       "blocksNote": "Blocks are declared.",
       "blocksNext": "Next: combat damage.",
+      "dealtNote": "The damage is dealt.",
       "watchNote": "You are not in this combat.",
       "divides": "{{name}} is dividing the damage",
       "dividesNext": "Then all of it is dealt at once",

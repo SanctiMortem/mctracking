@@ -12,9 +12,9 @@ three, 88 at a table of four.
 
 | | Before the pass | Now | Budget | Checked by |
 |---|---|---|---|---|
-| Components drawn for a tap (3 / 4 players) | 319 / 337 | 273 / 291 | 279 / 297 | `tableRenders.test.tsx` (13 events) |
-| … for a land played | 638 / 674 | 270 / 288 | 275 / 293 | same |
-| … for a card opened to read | 321 / 339 | 238 / 247 | 248 / 257 | same |
+| Components drawn for a tap (3 / 4 players) | 319 / 337 | 245 / 263 | 255 / 273 | `tableRenders.test.tsx` (13 events) |
+| … for a land played | 638 / 674 | 242 / 260 | 252 / 270 | same |
+| … for a card opened to read | 321 / 339 | 204 / 213 | 214 / 223 | same |
 | The gold line's handle and its padlock drawn for a card selected or tapped | the handle, each time | not at all; turning the padlock draws the handle only | not at all | `splitTable.test.tsx`, `combatRedraws.test.tsx` |
 | Cards on the battlefield drawn again | the changed ones | the changed ones | the changed ones | same |
 | Cards drawn as combat damage lands (3 players, 48 cards) | 42 | 0 while the lane holds for the blow, 1 as it closes | 0, then 8 | `combatRedraws.test.tsx`, `hitsReach.test.tsx` |
@@ -22,8 +22,12 @@ three, 88 at a table of four.
 | A combat starting: cards drawn | 18 | 2 | 4 | `combatRedraws.test.tsx` |
 | Attackers sent (a drag, a tap, "+ All here" with 14 creatures), moved, taken home: cards drawn | 26 | 0 | 0 | `combatLaneAttackScreen.test.tsx` |
 | Blocks arriving on two attackers: cards drawn | | 2 | 2 | same |
+| "Whole table": the lane folded away, back by the link, back for a lifted card: cards drawn | | 0, 0, 0 | 0, 0, 0 | same |
+| … the lane's own light cards drawn as it folds / comes back (2 fight, 80 small pictures) | about 80 each way | 4, 2 | 4 each way | same |
+| … components drawn in all, folding / coming back | 1,646 / 1,532 | 372 / 431 | 410 / 475 | same |
 | The board locked or opened with the padlock: cards drawn | | 0 | 19 | `combatRedraws.test.tsx` |
 | The table itself drawn while the lane holds for the blow | | not at all; once as it closes | the same | same |
+| The rows close up as the lane does: clocks started; cards drawn; anything at the end | | 1 (none when nobody died); the 1 above; nothing | the same | `combatGlide.test.tsx`, `combatLaneAttackScreen.test.tsx`, `combatLaneScreen.test.tsx` |
 | The table itself drawn for a damage number coming or going | twice a beat | not at all | not at all | `combatRedraws.test.tsx` |
 | … and the engine's own block and damage plan, 2 to 14 attackers | | 3 to 4 ms | 10 ms | by hand: `blocker-pick.ts` |
 | Words looked up again for one event | about 240 | 0 to 2 | each word once | `wordsKept.test.ts` |
@@ -36,6 +40,10 @@ three, 88 at a table of four.
 size): each change draws only the ones it moves. The lane's motion is transform and opacity on the UI thread: at most one
 view per creature standing in it while it opens or closes (past 24 opposing creatures theirs fade instead), and eight lines
 on one clock for the blow. Nothing in it runs per frame in JS or loops.
+
+A place in the rows (`Place`) is drawn only when it, or the card in it, changes (`samePlace.ts`); it used to be drawn at every
+change of the game. In your own rows each has one small animated style: it costs its making when the card comes to the board,
+and runs only for the 840 ms of a closing in which a gap is closed. Not measured on a phone.
 
 The processor times are React and the app's own code with node's compiler off (nearer to the phone's engine).
 

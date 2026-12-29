@@ -13,6 +13,8 @@ const SHORT = 560;
 const WIDE = 700;
 /** The lane's height with one row of cards, and with two. */
 export const LANE_ROWS = [114, 182] as const;
+/** "Whole table": all that is left of it, a strip for the step track. */
+export const FOLD_H = 28;
 
 export interface StageFight {
   /** The attacker (a pile: its first). */
@@ -33,6 +35,8 @@ export interface StageInput {
   kind: 'attack' | 'defend' | 'watch';
   /** Two rows (blocks are known, or it is not your attack). */
   two: boolean;
+  /** "Whole table": folded to the strip, nothing stands in it. */
+  fold?: boolean;
   /** Attackers are declared: each part takes the room its fights need. */
   sent?: boolean;
   parts: readonly StagePart[];
@@ -45,7 +49,7 @@ export interface StageInput {
 export interface Spot { x: number; y: number; w: number; z: number }
 /** A fight's column: its middle, and the tops of its rows and marks. */
 export interface Column { x: number; /** Top of the empty place, or of the number that gets through. */ place: number; placeW: number; /** Under the attacker: "needs 2", the refusal's word. */ word: number; /** Under each blocker: its number. */ number: number; /** The tile for what goes past: its middle. */ past: number; pastTop: number; near: number; far: number }
-export interface StageGeo { f: number; v: number; far: number; near: number; lane: number; dx: number[]; dw: number[]; attacker: number; blocker: number }
+export interface StageGeo { /** Folded to the strip. */ fold: boolean; f: number; v: number; far: number; near: number; lane: number; dx: number[]; dw: number[]; attacker: number; blocker: number }
 export interface StageLayout {
   geo: StageGeo;
   spots: Map<string, Spot>;
@@ -83,11 +87,6 @@ export const pillRoom = (x: number, others: readonly number[], tiles: readonly n
   Math.min(...others.filter((o) => o !== x).map((o) => Math.abs(o - x) - 2), ...tiles.map((t) => 2 * (Math.abs(t - x) - PAST_W / 2 - 2)), 60);
 /** The room of the number at the end of a row that holds no more. */
 const MORE_W = 19;
-/** Where the lane's upper edge is, its near one at `line`. */
-export const laneFar = (width: number, height: number, line: number, two: boolean): number => {
-  const { f, v } = scales(width, height);
-  return line - LANE_ROWS[two ? 1 : 0] * v * f;
-};
 const scales = (width: number, height: number) => ({ f: width >= WIDE ? 1.7 : 1, v: height < SHORT ? 0.84 : 1 });
 
 /** The parts' widths: equal while you choose (a target must not move under the finger), then by what stands in them. */
@@ -104,7 +103,7 @@ function widths(o: StageInput, f: number): number[] {
 
 export function stageLayout(o: StageInput): StageLayout {
   const { f, v } = scales(o.width, o.height);
-  const near = o.line, lane = LANE_ROWS[o.two ? 1 : 0] * v * f, far = near - lane;
+  const near = o.line, lane = o.fold ? FOLD_H : LANE_ROWS[o.two ? 1 : 0] * v * f, far = near - lane;
   const dw = widths(o, f), dx = dw.map((_, i) => dw.slice(0, i).reduce((a, b) => a + b, 0));
   const aw = 40 * f * v, ah = aw * CARD_TALL, nearY = near - 10 * v - ah;
   const bw = 34 * f * v, bh = bw * CARD_TALL, farY = far + 32 * v;
@@ -196,7 +195,7 @@ export function stageLayout(o: StageInput): StageLayout {
     });
   }
   return {
-    geo: { f, v, far, near, lane, dx, dw, attacker: aw, blocker: bw }, spots, more, columns, totals, asides,
+    geo: { fold: !!o.fold, f, v, far, near, lane, dx, dw, attacker: aw, blocker: bw }, spots, more, columns, totals, asides,
     doors: o.parts.map((p, j) => ({ seat: p.seat, x: dx[j] + dw[j] / 2, y: wide ? 28 * f : 29, width: dw[j] })),
     track: { x: o.width / 2, y: far - 10 }, note: { x: o.width / 2, y: (far + near) / 2 - 18 },
   };

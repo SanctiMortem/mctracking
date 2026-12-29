@@ -19,6 +19,7 @@ import { CardPicture } from './CardPicture';
 import { Z } from './layers';
 import type { PtView } from './pt';
 import { tableStyles } from './Sheet';
+import { useFolded } from './stageClock';
 import { turnMarks } from './turnMarks';
 import { tw } from './words';
 
@@ -30,7 +31,7 @@ const FOOT_H = 14;
 export interface GlanceCard { iid: string; count: number; tapped: boolean; attacking: boolean; power: number }
 
 /** What a small board says. */
-export function glanceOf(state: TableState, seat: number, look: { ptFor?: (iid: string) => PtView | null; isCreature?: (iid: string) => boolean } = {}) {
+export function glanceOf(state: TableState, seat: number, look: { ptFor?: (iid: string) => PtView | null; isCreature?: (iid: string) => boolean; /** Who fights in the combat lane: before all others, so "+N" never hides them. */ first?: ReadonlySet<string> | null } = {}) {
   const field = state.players[seat].zones.battlefield.filter((id) => state.cards[id]);
   const combat = (state.rules as { overlay?: RulesOverlay } | undefined)?.overlay?.combat;
   const attacking = new Set((combat?.attackers ?? []).map((a) => a.iid));
@@ -42,7 +43,8 @@ export function glanceOf(state: TableState, seat: number, look: { ptFor?: (iid: 
   const cards: GlanceCard[] = mine.filter((id) => !covered.has(id)).map((iid) => ({
     iid, count: groups.get(iid)?.length ?? 1, tapped: !!state.cards[iid].tapped, attacking: attacking.has(iid), power: Number(look.ptFor?.(iid)?.power ?? 0) || 0,
   }));
-  cards.sort((a, b) => Number(b.attacking) - Number(a.attacking) || Number(a.tapped) - Number(b.tapped) || b.power - a.power);
+  const first = (c: GlanceCard) => Number(!!look.first?.size && (groups.get(c.iid) ?? [c.iid]).some((x) => look.first!.has(x)));
+  cards.sort((a, b) => first(b) - first(a) || Number(b.attacking) - Number(a.attacking) || Number(a.tapped) - Number(b.tapped) || b.power - a.power);
   const lands = field.filter((id) => lane(id) === 'land');
   const up = (ids: string[]) => ids.filter((id) => !state.cards[id].tapped).length;
   return { cards, untapped: up(mine), creatures: mine.length, lands: lands.length, landsUp: up(lands), attacked: (combat?.attackers ?? []).some((a) => a.defender === seat) };
@@ -84,7 +86,7 @@ export function glanceSpots(state: TableState, seats: number[], size: { width: n
   return { cards, boards };
 }
 
-export const OpponentGlance = memo(function OpponentGlance({ state, seats, width, height, top, tile, ptFor, isCreature, choices, onShow }: {
+export const OpponentGlance = memo(function OpponentGlance({ state, seats, width, height, top, tile, ptFor, isCreature, choices, fighting: fighters, onShow }: {
   state: TableState;
   seats: number[];
   width: number;
@@ -97,9 +99,13 @@ export const OpponentGlance = memo(function OpponentGlance({ state, seats, width
   isCreature?: (iid: string) => boolean;
   /** What a question lets you pick: the small boards that have some are ringed. */
   choices?: Set<string> | null;
+  /** Whoever fights in the combat lane: first in their row, and with a gold edge while the lane is folded. */
+  fighting?: ReadonlySet<string>;
   onShow: (seat: number) => void;
 }) {
   const styles = useThemedStyles(createStyles);
+  // (Heard from the fold itself: the table around it may be standing still, for damage that has just arrived.)
+  const fighting = useFolded() ? fighters : undefined;
   const each = eachOf(height, seats.length);
   const fit = glanceFit(width, each, tile);
   const { turn, acting } = turnMarks(state);
@@ -107,7 +113,7 @@ export const OpponentGlance = memo(function OpponentGlance({ state, seats, width
     <View style={[styles.column, { width, top }]} pointerEvents="box-none" testID="glance">
       {seats.map((seat) => {
         const p = state.players[seat];
-        const g = glanceOf(state, seat, { ptFor, isCreature });
+        const g = glanceOf(state, seat, { ptFor, isCreature, first: fighters });
         const drawn = drawnOf(g, fit);
         const more = g.cards.slice(drawn.length).reduce((n, c) => n + c.count, 0);
         const pick = choices ? p.zones.battlefield.filter((id) => choices.has(id)).length : 0;
@@ -123,7 +129,7 @@ export const OpponentGlance = memo(function OpponentGlance({ state, seats, width
             </View>
             {fit.lines > 0 ? (
               <View style={styles.tiles}>
-                {drawn.map((c) => <Tile key={c.iid} def={shownDef(state, state.cards[c.iid])} on={state.cards[c.iid]} card={c} width={tile} pt={ptFor?.(c.iid) ?? null} />)}
+                {drawn.map((c) => <Tile key={c.iid} def={shownDef(state, state.cards[c.iid])} on={state.cards[c.iid]} card={c} width={tile} pt={ptFor?.(c.iid) ?? null} fights={!!fighting?.size && (tokenGroups(state, seat).get(c.iid) ?? [c.iid]).some((x) => fighting.has(x))} />)}
                 {more ? <View style={[styles.more, { height: Math.round(tile * TILE_RATIO) }]}><Text style={styles.moreText} maxFontSizeMultiplier={1.2}>{`+${more}`}</Text></View> : null}
               </View>
             ) : null}
@@ -136,7 +142,7 @@ export const OpponentGlance = memo(function OpponentGlance({ state, seats, width
 });
 
 /** A creature as the middle of its picture, its size on it; turned a little when it is tapped. */
-const Tile = memo(function Tile({ def, on: c, card, width, pt }: { def: CardDef | undefined; on: CardInstance; card: GlanceCard; width: number; pt: PtView | null }) {
+const Tile = memo(function Tile({ def, on: c, card, width, pt, fights }: { def: CardDef | undefined; on: CardInstance; card: GlanceCard; width: number; pt: PtView | null; /** In the fight, with the lane folded: a gold edge, under its number. */ fights?: boolean }) {
   const styles = useThemedStyles(createStyles);
   const face = faceOf(def, c.faceIndex ?? 0);
   const uri = c.faceDown ? null : face.imageSmall ?? face.imageNormal;
@@ -144,7 +150,7 @@ const Tile = memo(function Tile({ def, on: c, card, width, pt }: { def: CardDef 
   const w = width * 1.28;
   const words = () => <Text style={styles.tileName} numberOfLines={3}>{face.name}</Text>;
   return (
-    <View style={[styles.tile, { width, height }, card.tapped && !card.attacking && styles.tapped, card.attacking && styles.attacking]}>
+    <View style={[styles.tile, { width, height }, card.tapped && !card.attacking && styles.tapped, card.attacking && styles.attacking, fights && styles.fights]} testID={fights ? `fight-edge-${card.iid}` : undefined}>
       {c.faceDown ? <CardBack width={width} /> : uri
         ? <CardPicture small={face.imageSmall} normal={face.imageNormal} style={{ width: w, height: w * CARD_RATIO, marginLeft: -width * 0.14, marginTop: -width * 0.24 }} words={words} />
         : words()}
@@ -172,6 +178,7 @@ const createStyles = tableStyles((T) => ({
   tile: { borderRadius: 3, overflow: 'hidden' as const, backgroundColor: T.raised },
   tapped: { opacity: 0.5, transform: [{ rotate: '9deg' as const }] },
   attacking: { borderWidth: 1.5, borderColor: T.danger },
+  fights: { borderWidth: 1.5, borderColor: T.accent },
   tileName: { fontFamily: T.font, color: T.text, fontSize: 6, padding: 1 },
   pt: { position: 'absolute' as const, right: 0, bottom: 0, fontFamily: T.fontNumber, color: T.text, backgroundColor: T.panel, fontSize: 9, lineHeight: 11, paddingHorizontal: 2, borderTopLeftRadius: 3, overflow: 'hidden' as const },
   count: { position: 'absolute' as const, right: 0, top: 0, fontFamily: T.fontMedium, color: T.onAccent, backgroundColor: T.accent, fontSize: 8, lineHeight: 10, paddingHorizontal: 2, borderBottomLeftRadius: 3, overflow: 'hidden' as const },
