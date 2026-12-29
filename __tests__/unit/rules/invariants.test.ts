@@ -5,7 +5,7 @@
 import { apply } from '../../../game/core';
 import type { TableEvent, TableState } from '../../../game/types';
 import type { RulesAction, RulesSnapshot } from '../../../rules/engine/live';
-import { CHECKS, Watch, type Violation } from '../../../rules/scripts/invariants';
+import { CHECKS, looksAt, Watch, type Violation } from '../../../rules/scripts/invariants';
 import { Stage, stageWatch } from '../../../rules/scripts/audit/stage';
 
 jest.setTimeout(120000);
@@ -208,4 +208,12 @@ describe('what a player is told', () => {
     expect(says(s, 'a line only for a change', x)).toEqual([]);
     expect(says(s, 'a line only for a change', withEvents(x, [{ type: 'control', iid: bear, controller: 0 } as TableEvent]))).toEqual(['control that changed nothing']);
   });
+});
+
+it('which steps a check looks at is its own affair: another check put into the list moves none of them, and each step has its turn', () => {
+  const seen = (name: string) => Array.from({ length: 80 }, (_, k) => k).filter((k) => looksAt(name, k, 40));
+  for (const c of CHECKS) expect(seen(c.name)).toHaveLength(2);
+  // (By its name alone: nothing of the list goes in. And not all on the same steps.)
+  expect(new Set(CHECKS.map((c) => seen(c.name)[0])).size).toBeGreaterThan(15);
+  expect(looksAt('any', 5, 1)).toBe(true);
 });

@@ -69,7 +69,7 @@ may not know what the one before chose (101.4a), and these checks would not see 
 | A random order nobody sees: a shuffle, cards on the bottom | the caller's random numbers | chance nobody sees is told to nobody | leak repaired 27 Dec (702.85a, 701.24a) |
 | A card discarded at random | the event | public | shown as it is discarded (701.9a) |
 | Cards put on the bottom in a mulligan | table events | `hiddenInfo` tests | how many is public (103.5), which is not sent |
-| Triggers waiting, the engine's own replay state | `waiting`, `rolls`, `held`, `pay` | the view leaves them out | holds |
+| Triggers waiting, the engine's own replay state | `waiting`, `rolls`, `held`, `pay`, and which question each kept answer was given to (`id`, `ids`: made from the cards it speaks of) | the view leaves them out | holds |
 
 ## A question nobody can answer
 
