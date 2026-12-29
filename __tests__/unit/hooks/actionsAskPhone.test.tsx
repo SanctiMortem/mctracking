@@ -170,10 +170,10 @@ it('notes to do by hand: one at a time, each with its card', async () => {
   const onSee = jest.fn(), onDone = jest.fn();
   render(<NoteBanner byHand={['Bear: draw by hand', 'nothing known here: check it']} state={g.t} onSee={onSee} onDone={onDone} />);
   expect(screen.getByText('1 de 2 · Te toca hacerlo a mano: Bear: draw by hand')).toBeTruthy();
-  fireEvent.press(screen.getByText('Abrir su menú'));
+  fireEvent.press(screen.getByText('Ver carta'));
   expect(onSee).toHaveBeenCalledWith(g.field('Bear')[0]);
   fireEvent.press(screen.getByText('Siguiente'));
-  expect(screen.queryByText('Abrir su menú')).toBeNull();
+  expect(screen.queryByText('Ver carta')).toBeNull();
   expect(onDone).not.toHaveBeenCalled();
   fireEvent.press(screen.getByText('OK'));
   expect(onDone).toHaveBeenCalled();

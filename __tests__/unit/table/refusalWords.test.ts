@@ -29,7 +29,7 @@ it.each(SAID)('%s', async (engine, en, es) => {
 it('an unknown sentence stays as the engine wrote it, without its rule number', async () => {
   await i18n.changeLanguage('es');
   expect(hintWords('Wisp: something nobody translated (100.1a)')).toBe('Wisp: something nobody translated');
-  expect(actionWords('Add a missed trigger or ability…')).toBe('Añadir un disparo o habilidad que faltó…');
+  expect(actionWords('Put a trigger on the stack')).toBe('Poner un disparo en la pila');
   expect(actionWords('Tap all 4')).toBe('Girar las 4');
 });
 

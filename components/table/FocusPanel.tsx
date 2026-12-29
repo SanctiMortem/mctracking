@@ -63,8 +63,6 @@ interface Props {
   onByHand?: (iid: string) => void;
   /** Rules engine on: its other actions as buttons (Turn face up, Unlock, Equip, Crew…; in a graveyard or exile all of them, before the by-hand moves). A-16, focusActions.ts. */
   engineMore?: (iid: string) => { label: string; hint?: string; disabled?: string; onPress: () => void }[];
-  /** Rules engine on, a permanent: does its menu hold anything (More is not there when it doesn't)? Without it, it always does. */
-  hasMore?: (iid: string) => boolean;
   /** Show a card large on top (CardPeek): a linked card (the hideaway card under it, the cards exiled with it). */
   onPeek?: (iid: string) => void;
   /** The picture was tapped: read this card large (CardPeek), the side shown here first. */
@@ -115,7 +113,7 @@ export function copyEndsThisTurn(state: TableState, iid: string): boolean {
   return effects.some((e) => e.kind === 'copy' && e.iid === iid && e.until === 'end_of_turn');
 }
 
-export function FocusPanel({ lift, state, iid, mySeat, locked, maxHeight, dispatch, onFocus, onMore, onCounters, ptLines, iconLines, engineMain, onByHand, engineMore, hasMore, onPeek, onRead, sourced, notKnown, wide = false, onHeight }: Props) {
+export function FocusPanel({ lift, state, iid, mySeat, locked, maxHeight, dispatch, onFocus, onMore, onCounters, ptLines, iconLines, engineMain, onByHand, engineMore, onPeek, onRead, sourced, notKnown, wide = false, onHeight }: Props) {
   const foot = useFoot(lift);
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
@@ -276,7 +274,7 @@ export function FocusPanel({ lift, state, iid, mySeat, locked, maxHeight, dispat
 
   // The one gold action goes last, the whole width, right above the bar: where the thumb rests. The others in pairs above it.
   const main = actions.find((a) => a.primary);
-  const others = [...actions.filter((a) => a !== main), ...(mine && !hidden && (!hasMore || hasMore(iid)) ? [{ label: tw('card.more'), icon: 'more-horizontal' as const, run: () => onMore(iid) }] : [])];
+  const others = [...actions.filter((a) => a !== main), ...(mine && !hidden ? [{ label: tw('card.more'), icon: 'more-horizontal' as const, run: () => onMore(iid) }] : [])];
   const hand = onByHand && open && !locked;
   const count = others.length + last.length + (hand ? 1 : 0);
   // Three short ones (Counters, More, By hand…) share a row.

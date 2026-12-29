@@ -5,7 +5,8 @@
  *   LensSwitch      Decks · Players · Commanders
  *   Podium          the best three on gold, silver and bronze, with art and the crown on first
  *   ChaseRow        a ranking row filled as far as its win rate
- *   FactCard/Strip  "Did you know": a big number and one sentence (didYouKnow.ts); swiped by hand, never by itself
+ *   FactCard/Pager  "Did you know": a big number and one sentence (didYouKnow.ts). A pager holds the facts about one thing
+ *                   (decks, players, the games), one card across the page, swiped by hand, never by itself
  *   RaceChart       win rates as bars
  *   VsExpectedChart players' wins above or below what was expected, either side of a line
  *   Medallions      the top players in a row
@@ -14,8 +15,8 @@
  * No colour identity anywhere (the owner: "the color identity is no bueno"). Bars grow once as the page opens, unless the
  * phone asks for less motion. Everything is drawn from what the page already loads.
  */
-import { memo, useEffect, useRef } from 'react';
-import { Animated, Easing, Image, Pressable, ScrollView, Text, View } from 'react-native';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { Animated, Easing, FlatList, Image, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, Pressable, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { PlayerAvatar } from '@/components/pod/PlayerAvatar';
@@ -180,42 +181,67 @@ export function ChaseRow({ rank, name, sub, art, avatar, pct, record, dim, onPre
 
 // ─── Did you know ──────────────────────────────────────────────────────
 
-const toneColor = (t: AppTheme, tone: Fact['tone']) => (tone === 'good' ? t.colors.status.success : tone === 'bad' ? t.colors.status.error : tone === 'gold' ? t.colors.accent.primary : t.colors.text.secondary);
+/** Gold for what the page crowns; every other fact is plain: a number and a sentence, no traffic lights. */
+const toneColor = (t: AppTheme, tone: Fact['tone']) => (tone === 'gold' ? t.colors.accent.primary : t.colors.text.primary);
 
-/** One fact across the page, between two sections. */
-export const FactCard = memo(function FactCard({ fact, label }: { fact: Fact; label: string }) {
+/** One fact across the page. */
+export const FactCard = memo(function FactCard({ fact, label, width }: { fact: Fact; label: string; width?: number }) {
   const styles = useThemedStyles(createStyles);
-  const edge = useThemedStyles((t: AppTheme) => ({ c: { color: toneColor(t, fact.tone) } })).c.color as string;
+  const value = useThemedStyles((t: AppTheme) => ({ c: { color: toneColor(t, fact.tone) } })).c.color as string;
   return (
-    <View style={[styles.fact, { borderLeftColor: edge }]} testID="fact-card" accessible accessibilityLabel={`${label} ${fact.value}. ${fact.name ?? ''} ${fact.text}`}>
-      <Text style={[styles.factValue, { color: edge }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{fact.value}</Text>
+    <View style={[styles.fact, width ? { width } : null]} testID="fact-card" accessible accessibilityLabel={`${label} ${fact.value}. ${fact.name ?? ''} ${fact.text}`}>
+      <Text style={[styles.factValue, { color: value }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{fact.value}</Text>
       <View style={styles.factWords}>
-        <Text style={[styles.factLabel, { color: edge }]}>{label}</Text>
+        <Text style={styles.factLabel}>{label}</Text>
         <Text style={styles.factText} numberOfLines={3}>{fact.name ? <Text style={styles.factName}>{fact.name} </Text> : null}{fact.text}</Text>
       </View>
     </View>
   );
 });
 
-/** Many facts in a row, swiped by hand. */
-export const FactStrip = memo(function FactStrip({ facts }: { facts: Fact[] }) {
+const FACT_GAP = 8;
+const PIPS_UP_TO = 6;
+
+/**
+ * The facts about one thing, under the section they talk about: one card across the page, the next a swipe away. It never
+ * turns by itself. Only the card on screen and its neighbour are drawn (the old strip drew every fact at once).
+ */
+export const FactPager = memo(function FactPager({ facts, label, about, hint, testID }: { facts: Fact[]; label: string; /** "About the decks", read aloud. */ about: string; hint: string; testID: string }) {
   const styles = useThemedStyles(createStyles);
-  const tones = useThemedStyles((t: AppTheme) => ({ gold: { color: toneColor(t, 'gold') }, good: { color: toneColor(t, 'good') }, bad: { color: toneColor(t, 'bad') }, plain: { color: toneColor(t, 'plain') } }));
+  const [width, setWidth] = useState(0);
+  const [at, setAt] = useState(0);
+  const onLayout = useCallback((e: LayoutChangeEvent) => { const w = Math.round(e.nativeEvent.layout.width); setWidth((p) => (Math.abs(p - w) < 1 ? p : w)); }, []);
+  const onEnd = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    if (!width) return;
+    const i = Math.max(0, Math.min(facts.length - 1, Math.round(e.nativeEvent.contentOffset.x / (width + FACT_GAP))));
+    setAt((p) => (p === i ? p : i));
+  }, [width, facts.length]);
+  const renderItem = useCallback(({ item }: { item: Fact }) => <FactCard fact={item} label={label} width={width} />, [label, width]);
+  const getItemLayout = useCallback((_: unknown, index: number) => ({ length: width + FACT_GAP, offset: (width + FACT_GAP) * index, index }), [width]);
   if (!facts.length) return null;
+  const shown = Math.min(at, facts.length - 1);
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip} style={styles.stripOuter} testID="fact-strip">
-      {facts.map((f) => {
-        const c = tones[f.tone].color as string;
-        return (
-          <View key={f.key} style={[styles.tile, { borderTopColor: c }]} accessible accessibilityLabel={`${f.value}. ${f.name ?? ''} ${f.text}`}>
-            <Text style={[styles.tileValue, { color: c }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{f.value}</Text>
-            <Text style={styles.tileText} numberOfLines={4}>{f.name ? <Text style={styles.factName}>{f.name} </Text> : null}{f.text}</Text>
-          </View>
-        );
-      })}
-    </ScrollView>
+    <View testID={testID} onLayout={onLayout} accessibilityLabel={about}>
+      {facts.length === 1 || !width ? <FactCard fact={facts[0]} label={label} /> : (
+        <FlatList
+          horizontal data={facts} keyExtractor={factKey} renderItem={renderItem} getItemLayout={getItemLayout}
+          style={styles.pagerOuter} contentContainerStyle={styles.pager} ItemSeparatorComponent={FactGap}
+          snapToInterval={width + FACT_GAP} snapToAlignment="start" decelerationRate="fast" disableIntervalMomentum
+          showsHorizontalScrollIndicator={false} onMomentumScrollEnd={onEnd} onScrollEndDrag={onEnd}
+          initialNumToRender={2} maxToRenderPerBatch={2} windowSize={3} accessibilityHint={hint}
+        />
+      )}
+      {facts.length > 1 ? (
+        <View style={styles.pagerFoot}>
+          <View style={styles.pips}>{facts.length <= PIPS_UP_TO ? facts.map((f, i) => <View key={f.key} style={[styles.pip, i === shown && styles.pipOn]} />) : null}</View>
+          <Text style={styles.pagerCount} testID={`${testID}-count`}>{`${shown + 1} / ${facts.length}`}</Text>
+        </View>
+      ) : null}
+    </View>
   );
 });
+const factKey = (f: Fact) => f.key;
+function FactGap() { return <View style={{ width: FACT_GAP }} />; }
 
 // ─── Charts ────────────────────────────────────────────────────────────
 
@@ -380,17 +406,20 @@ const createStyles = (t: AppTheme) => {
     chasePct: { fontFamily: serif, fontSize: 20, lineHeight: 24, color: t.colors.text.primary },
     chaseRecord: { fontFamily: body, fontSize: 11, lineHeight: 14, color: t.colors.text.muted },
 
-    fact: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, backgroundColor: t.colors.background.surface, borderRadius: 8, borderLeftWidth: 3, paddingVertical: 10, paddingHorizontal: 12 },
+    fact: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, backgroundColor: t.colors.background.surface, borderRadius: 8, borderWidth: 1, borderColor: t.colors.border.default, paddingVertical: 10, paddingHorizontal: 12 },
     factValue: { fontFamily: serif, fontSize: 30, lineHeight: 36, minWidth: 56, maxWidth: 120, textAlign: 'center' as const },
     factWords: { flex: 1 },
-    factLabel: { fontFamily: medium, fontSize: 11, lineHeight: 14 },
+    factLabel: { fontFamily: medium, fontSize: 11, lineHeight: 14, color: t.colors.accent.primary },
     factText: { fontFamily: body, fontSize: 13, lineHeight: 18, color: t.colors.text.primary },
     factName: { fontFamily: medium, color: t.colors.text.primary },
-    stripOuter: { marginHorizontal: -spacing[4] },
-    strip: { paddingHorizontal: spacing[4], gap: 8 },
-    tile: { width: 132, minHeight: 104, backgroundColor: t.colors.background.surface, borderRadius: 8, borderTopWidth: 3, padding: 10, gap: 4 },
-    tileValue: { fontFamily: serif, fontSize: 26, lineHeight: 30 },
-    tileText: { fontFamily: body, fontSize: 12, lineHeight: 16, color: t.colors.text.secondary },
+    // (The row of cards runs to the screen's edges, so the next card shows a sliver.)
+    pagerOuter: { marginHorizontal: -spacing[4], flexGrow: 0 },
+    pager: { paddingHorizontal: spacing[4] },
+    pagerFoot: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const, marginTop: 6, minHeight: 14 },
+    pips: { flexDirection: 'row' as const, gap: 5 },
+    pip: { width: 5, height: 5, borderRadius: 2.5, backgroundColor: t.colors.border.strong },
+    pipOn: { backgroundColor: t.colors.accent.primary },
+    pagerCount: { fontFamily: medium, fontSize: 11, lineHeight: 14, color: t.colors.text.muted },
 
     chart: { backgroundColor: t.colors.background.surface, borderRadius: 8, padding: 12, gap: 5 },
     chartHead: { flexDirection: 'row' as const, alignItems: 'baseline' as const, justifyContent: 'space-between' as const, gap: 8, marginBottom: 4 },

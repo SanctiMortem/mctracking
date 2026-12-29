@@ -5,7 +5,8 @@
  *   - The pod's numbers in one band
  *   - A switch: Decks · Players · Commanders
  *   - The podium of the best three, then the chase from 4th down, with "All"
- *   - "Did you know" facts between the sections (components/stats/didYouKnow.ts): never turning by themselves
+ *   - "Did you know" facts under the section they talk about (components/stats/didYouKnow.ts): decks under the podium,
+ *     players by the players' graph, the games before the tiles; swiped by hand, never turning by themselves
  *   - The race (win rates as bars); players' wins vs expected, above and below a line
  *   - Leaderboards and Matchup
  *
@@ -20,8 +21,8 @@ import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { SectionHead } from '@/components/home/SectionHead';
-import { factsOf } from '@/components/stats/didYouKnow';
-import { BoldTiles, ChaseRow, FactCard, FactStrip, Headline, LensSwitch, Medallions, Podium, RaceChart, VsExpectedChart, type PodiumEntry } from '@/components/stats/LeaderboardParts';
+import { factsOf, groupFacts } from '@/components/stats/didYouKnow';
+import { BoldTiles, ChaseRow, FactPager, Headline, LensSwitch, Medallions, Podium, RaceChart, VsExpectedChart, type PodiumEntry } from '@/components/stats/LeaderboardParts';
 import { StatsScopePicker } from '@/components/stats/StatsScopePicker';
 import { useGlobalStats } from '@/hooks/useGlobalStats';
 import { useGroups } from '@/hooks/useGroups';
@@ -123,7 +124,7 @@ export default function StatsScreen() {
     const rankedPlayers = players.filter((p) => !p.unranked);
     const facts = factsOf(podHighlightsData, everyDeck, everyCommander, data, v2.data, t);
     return {
-      everyDeck, everyCommander, decks, commanders, players, rankedPlayers, firstFact: facts[0], moreFacts: facts.slice(1),
+      everyDeck, everyCommander, decks, commanders, players, rankedPlayers, facts: groupFacts(facts),
       race: decks.filter((e) => typeof e.win_rate_pct === 'number').slice(0, 8).map((e) => ({ key: e.deck.id, label: e.deck.name, pct: e.win_rate_pct as number })),
       vsRows: rankedPlayers.filter((p) => typeof p.winsVsExpected === 'number').map((p) => ({ key: p.ranking.player.id, name: p.ranking.player.name, n: p.winsVsExpected as number })),
     };
@@ -189,7 +190,8 @@ export default function StatsScreen() {
     );
   }
 
-  const { everyDeck, everyCommander, decks, commanders, players, rankedPlayers, firstFact, moreFacts, race, vsRows } = board;
+  const { everyDeck, everyCommander, decks, commanders, players, rankedPlayers, facts, race, vsRows } = board;
+  const didYouKnow = t('stats.board.didYouKnow'), swipe = t('stats.board.factSwipe');
   const won = (wins: number, matches: number) => t('stats.board.record', { wins, matches });
   const artOf = (list: { artCrop: string | null }[]) => list.find((c) => c.artCrop)?.artCrop ?? null;
   const podium: PodiumEntry[] = lens === 'decks'
@@ -232,7 +234,7 @@ export default function StatsScreen() {
 
         {podium.length > 0 ? <Podium entries={podium} onPress={open} /> : <Text style={styles.emptySubtitle}>{t('stats.board.noneRanked')}</Text>}
 
-        {firstFact ? <FactCard fact={firstFact} label={t('stats.board.didYouKnow')} /> : null}
+        <FactPager testID="fact-pager-decks" facts={facts.decks} label={didYouKnow} about={t('stats.board.factsDecks')} hint={swipe} />
 
         {/* The chase: from 4th place down. */}
         {(lens === 'decks' ? decks.length : lens === 'commanders' ? commanders.length : rankedPlayers.length) > 3 ? (
@@ -248,13 +250,6 @@ export default function StatsScreen() {
           </View>
         ) : podium.length > 0 ? <SectionHead title={t('stats.board.chase')} link={t('stats.board.all', { count: total })} onLink={toAll} /> : null}
 
-        {moreFacts.length > 0 ? (
-          <View style={styles.section}>
-            <SectionHead title={t('stats.board.didYouKnow')} />
-            <FactStrip facts={moreFacts} />
-          </View>
-        ) : null}
-
         <RaceChart title={t('stats.board.race')} note={t('stats.board.raceNote')} rows={race} />
 
         {/* Players come second on a page about decks: their best five, and who beats the odds. */}
@@ -264,7 +259,9 @@ export default function StatsScreen() {
             <Medallions players={rankedPlayers.slice(0, 5).map(({ ranking: r }) => ({ id: r.player.id, name: r.player.name, pct: r.win_rate_pct, rank: r.rank }))} onPress={(id) => router.push(`/players/${id}`)} />
           </View>
         ) : null}
+        <FactPager testID="fact-pager-players" facts={facts.players} label={didYouKnow} about={t('stats.board.factsPlayers')} hint={swipe} />
         <VsExpectedChart title={t('stats.board.vsExpected')} note={t('stats.board.vsNote')} rows={vsRows} />
+        <FactPager testID="fact-pager-games" facts={facts.games} label={didYouKnow} about={t('stats.board.factsGames')} hint={swipe} />
 
         <BoldTiles tiles={[
           { key: 'leaderboards', gold: true, title: t('stats.leaderboards'), sub: t('stats.board.leaderboardsSub'), onPress: () => router.push({ pathname: '/stats/leaderboards', params: allParams }) },

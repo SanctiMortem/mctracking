@@ -79,7 +79,7 @@ const wait = (ms = 50) => act(async () => { await jest.advanceTimersByTimeAsync(
 const setting = () => screen.getByTestId('pass-setting-name').props.children;
 const pick = async (label: string) => { fireEvent.press(screen.getByTestId('pass-setting')); fireEvent.press(screen.getByLabelText(label)); await wait(); };
 const ALL = 'Hold every priority';
-const COULD = 'Hold in any step if I could answer';
+const COULD = 'Hold when I could answer';
 const NEXT = 'Hold next priority (once)';
 /** What the app's screens hear when the phone goes to the background or comes back. */
 let appTo: (s: 'active' | 'background') => void;
@@ -170,7 +170,7 @@ it('the end of the turn and what is picked under it: both still there after anot
   expect(setting()).toBe('Pass all');
   fireEvent.press(screen.getByTestId('pass-setting'));
   const on = screen.getAllByRole('button').filter((b) => b.props.accessibilityState?.selected).map((b) => b.props.accessibilityLabel);
-  expect(on).toEqual(['Hold before the turn ends: always', 'Pass everything, even aimed at me', 'When nothing in my hand fits: Always ask me']);
+  expect(on).toEqual(['Pass everything, even aimed at me', 'Hold before the turn ends: always', 'When nothing in my hand fits: Always ask me']);
   expect(a.snap.holdEnd).toEqual({ '1': 'always' });
 });
 
@@ -186,7 +186,7 @@ it('against the computer: a game saved and resumed has the setting he left', asy
   const v = render(<Solo />);
   fireEvent.press(screen.getByLabelText('keep'));
   await wait();
-  expect(setting()).toBe('If I can respond');
+  expect(setting()).toBe('Ask me');
   await pick(ALL);
   expect(setting()).toBe('Hold all');
   const saved = JSON.parse(JSON.stringify({ v: 1, deckId: 'd', savedAt: '', state, log: [] })) as SavedSolo;

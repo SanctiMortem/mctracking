@@ -44,7 +44,7 @@ it("tapping Fabled Passage on the board offers its ability first: Activate → s
   fireEvent(screen.getByTestId('table-wrap'), 'layout', { nativeEvent: { layout: { width: 400, height: 800 } } });
   fireEvent.press(screen.getByTestId(`card-${passage}`));
   redraw();
-  expect(screen.getByText(/^Tap only/)).toBeTruthy();
+  expect(screen.getByText(/^Just tap/)).toBeTruthy();
   fireEvent.press(screen.getByText("Activate"));
   redraw();
   expect(t.g().state.players[0].zones.graveyard).toContain(passage);
@@ -65,7 +65,7 @@ it('a Forest held open leads with Mana (into the floating pool); Just tap is sti
   fireEvent(screen.getByTestId('table-wrap'), 'layout', { nativeEvent: { layout: { width: 400, height: 800 } } });
   fireEvent(screen.getByTestId(`card-${forest}`), 'longPress');
   ui.rerender(<TableBoard game={t.g()} deck={t.deck} onExit={() => {}} searchTokens={async () => []} rules={t.r()} />);
-  expect(screen.getByText(/^Tap only/)).toBeTruthy();
+  expect(screen.getByText(/^Just tap/)).toBeTruthy();
   // The step line (under the table) has "Mana" too; the focus panel's comes before it.
   const manas = screen.getAllByText("Mana");
   expect(manas).toHaveLength(2);
@@ -92,5 +92,5 @@ it('a pile of Forests: one tap each for mana, the next untapped one always in fr
   expect([tapped().length, green()]).toEqual([2, 2]);
   press(true);
   expect([tapped().length, green()]).toEqual([1, 1]);
-  expect(screen.queryByText(/^Tap only/)).toBeNull();
+  expect(screen.queryByText(/^Just tap/)).toBeNull();
 });
