@@ -58,7 +58,7 @@ export class CombatGame {
   catalog: TableCatalog;
   heard = new Set<() => void>();
 
-  constructor(active: SeatId, quiet: false | 'cards' | 'empty' = false, big: boolean | 'wurm' | 'few' | 'ten' | 'eight' | 'crowd' | 'goblins' | 'grown' | 'late' | 'recon' | 'maze0' | 'maze1' | 'lone' | 'mana' | 'thirteen' | 'srm' | 'show' | 'numbers' | 'hl' | 'hlland' | 'menus' | 'unearth' | 'bolt' | 'mix' | 'three' | 'nil' | 'sr' | 'srlong' | `pile${number}` | `pay${string}` = false) {
+  constructor(active: SeatId, quiet: false | 'cards' | 'empty' = false, big: boolean | 'wurm' | 'few' | 'ten' | 'eight' | 'crowd' | 'goblins' | 'grown' | 'late' | 'recon' | 'maze0' | 'maze1' | 'lone' | 'mana' | 'thirteen' | 'srm' | 'show' | 'numbers' | 'hl' | 'hlland' | 'menus' | 'unearth' | 'bolt' | 'mix' | 'three' | 'nil' | 'sr' | 'srlong' | `pile${number}` | 'hurt5' | `pay${string}` = false) {
     const SPECS = quiet ? SEATS.map((s, i) => ({ ...s, hand: quiet === 'empty' ? [] : QUIET[i] })) : [...SEATS];
     if (big === 'few') SPECS.forEach((x, i) => { const at = x.field.indexOf('Sol Ring'); SPECS[i] = { ...x, field: [...x.field.slice(0, 5), ...x.field.slice(at)] }; });
     if (big === 'ten' || big === 'eight') SPECS[3] = { ...SPECS[3], tokens: [], field: [...(big === 'ten' ? ['Centaur Courser', 'Giant Spider'] : []), ...SPECS[3].field] };
@@ -91,6 +91,8 @@ export class CombatGame {
     if (pay) SPECS[0] = { field: pay.field, tokens: [], hand: [...pay.hand, 'Craw Wurm', 'Forest'] };
     // (Damage divided over a pile: so many identical 2/2 tokens of Ana's, and a 6/4 of his without trample.)
     if (typeof big === 'string' && big.startsWith('pile')) { SPECS[1] = { ...SPECS[1], tokens: [['Zombie', +big.slice(4)]] }; SPECS[0] = { ...SPECS[0], field: ['Craw Wurm', ...SPECS[0].field] }; }
+    // (A pile of five on his board and on Ana's, for the first of each to be hurt.)
+    if (big === 'hurt5') for (const i of [0, 1]) SPECS[i] = { ...SPECS[i], tokens: [['Zombie', 5]] };
     if (big === 'three') SPECS[0] = { ...SPECS[0], tokens: [['Soldier', 3]] };
     if (big === 'lone') SPECS[0] = { ...SPECS[0], tokens: [['Soldier', 1]] };
     if (big === 'goblins') SPECS[0] = { ...SPECS[0], tokens: [['Goblin', 12]] };
@@ -302,7 +304,16 @@ const piled = (n: number, other?: string, hurt = 0, /** Another of his that goes
   if (hurt) { const s = g.snap; (g.engine as unknown as { state: TableState }).state = { ...g.t, rules: { ...s, overlay: { ...s.overlay, damage: { ...s.overlay.damage, [z[0]]: hurt } } } as unknown as TableState['rules'] }; }
   return g.until(() => g.t.step === 'declare_blockers' && !g.snap.pending && g.snap.stack.priority === 0);
 };
+/** 1 damage put by hand on the first Zombie of each of these seats (it lives), as the builder's own test does. */
+const hurtFirst = (g: CombatGame, seats: SeatId[]) => {
+  const s = g.snap, damage = { ...s.overlay.damage }; for (const x of seats) damage[g.field(x, 'Zombie')[0]] = 1;
+  (g.engine as unknown as { state: TableState }).state = { ...g.t, rules: { ...s, overlay: { ...s.overlay, damage } } as unknown as TableState['rules'] };
+  return g;
+};
 export const MOMENTS: Record<string, () => CombatGame> = {
+  /** hpA: his main phase, a pile of five on his board and on Ana's, the first of each hurt. hpB: her three attack him, the first hurt; his stop before blocks. */
+  hpA: () => hurtFirst(new CombatGame(0, false, 'hurt5'), [0, 1]),
+  hpB: () => { const g = hurtFirst(new CombatGame(1, false, 'pile3'), [1]); g.act(1, { kind: 'advance', seat: 1, until: 'declare_attackers', attackers: g.field(1, 'Zombie').map((iid) => ({ iid, defender: 0 })) } as RulesAction); return g.until(() => g.t.step === 'declare_attackers' && !g.snap.pending && g.snap.stack.priority === 0); },
   z2: () => piled(2), z3: () => piled(3), z8: () => piled(8), z2x: () => piled(2, 'Hill Giant'), z14: () => piled(14, undefined, 1),
   z8b: () => piled(8, undefined, 0, 'Centaur Courser'), z2b: () => piled(2, undefined, 0, 'Centaur Courser'), z3h: () => piled(3, undefined, 1),
   /** The menus. me: his main phase, three players. mr: Ana has attacked him, the pass is hers. mb, mx: four Mountains and a Bolt; Mountains, Forests and a red-green creature. m3: he chooses attackers, a pile of three. */

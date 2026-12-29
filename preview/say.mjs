@@ -21,6 +21,8 @@ export async function sayings(k) {
   const card = async (zone, name) => { const i = await ev(`__tp.game.t.players[0].zones.${zone}.find((i)=>__tp.game.t.defs[__tp.game.t.cards[i].defId].name===${JSON.stringify(name)})`), r = await ev(`__tp.rectOf(${JSON.stringify(i)})`); say(`  card ${name}: ${r ? `${Math.round(r.x)},${Math.round(r.y)}${r.free ? '' : ' COVERED'}` : 'NOT DRAWN'}`); if (r?.free) await click(r.x, r.y); else say('    by hand:', await ev(`__tp.tapDirect(${JSON.stringify(i)})`)); await sleep(900); return r; };
   const list = async () => { await hit(t('bar.more'), true); await hit(t('list.show')); for (let i = 0; i < 3 && (await ev(`!!document.querySelector('[aria-modal="true"]')`)); i++) await hit(t('common.close')); await sleep(900); };
 
+  // 0. That stop's three sentences: the strip's two lines and the pass button's.
+  if (want('words')) { await start('r'); await sleep(1200); await look('stop-words', 'stage.lastBefore', 'stage.passToBlock', 'nextSub.yourBlocks'); }
   // 1. The stop after her attack: with creatures that can block, and with all of them tapped; in the lane, and in the list (the event line's own sentence).
   for (const [m, name] of [['r', 'can-block'], ['rn', 'none-block']]) {
     if (!want('stop') && !want('list')) break;
