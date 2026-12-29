@@ -28,6 +28,7 @@ import {
   View,
 } from 'react-native';
 
+import { StatsPreview } from '@/preview/StatsPreview';
 import { CombatPreviewTemp, combatPreview } from '@/components/table/CombatPreviewTemp';
 import { AuthProviderButton } from '@/components/auth/AuthProviderButton';
 import { PasswordResetForm } from '@/components/auth/PasswordResetForm';
@@ -72,7 +73,7 @@ async function bootstrapSession() {
 // PREVIEW ONLY, never merged: /auth?combat=a|b shows the table at a combat moment (preview/README.md).
 const COMBAT = combatPreview();
 export default function AuthOrPreview() {
-  return COMBAT ? <CombatPreviewTemp /> : <AuthScreen />;
+  return COMBAT === 'stats' ? <StatsPreview /> : COMBAT ? <CombatPreviewTemp /> : <AuthScreen />;
 }
 
 function AuthScreen() {
