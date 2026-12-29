@@ -93,7 +93,7 @@ export async function lane({ size, width, height, open, ev, send, say, press, bu
       if (ms) await ev(`__clock.to(${at + ms},__others)`);
       if (press && ms === press.at) { await press.do(); say(`  pressed at ${ms} ms;`, await ev('__tp.where()')); }
       if (follow) {
-        const f = await ev(`(()=>{const n=(x)=>Math.round(x*10)/10,op=(e)=>{let o=1;for(let x=e;x&&x!==document.body;x=x.parentElement)o*=+getComputedStyle(x).opacity;return Math.round(o*100)/100},R=(e)=>{const r=e.getBoundingClientRect();return[r.x,r.y,r.right,r.bottom].map(n)},c=__copies(${JSON.stringify(follow.map((x) => x[1]))}),skull=[...document.querySelectorAll('[data-testid^="lane-fell-"]')].map((e)=>[e.dataset.testid.slice(10),op(e)]),pics=[...document.querySelectorAll('[data-testid="combat-lane"] [data-testid^="lane-card-"],[data-testid="combat-lane"] img')].filter((e)=>e.getBoundingClientRect().width>12&&op(e)>.02).map(R),thr=[...document.querySelectorAll('[data-testid="combat-lane"] [data-testid^="lane-through-"]')].map((e)=>{const b=R(e.parentElement);return{n:e.innerText,o:op(e),box:b,onCard:pics.some((p)=>p[0]<b[2]-1&&b[0]<p[2]-1&&p[1]<b[3]-1&&b[1]<p[3]-1)}});return{dead:${JSON.stringify(follow)}.map(([n,i])=>n+' '+((c[i]??[]).map((x)=>x.in+' o'+x.o).join(' & ')||'gone')),skull,thr,lives:__words().bar&&[...document.querySelectorAll('[data-testid="combat-lane"] *')].filter((e)=>!e.children.length&&/^(Ana|Beto|Caro) \\d+$/.test(e.parentElement?.innerText??'')).map((e)=>e.parentElement.innerText).filter((x,k,a)=>a.indexOf(x)===k),bar:__words().bar.slice(-3)}})()`);
+        const f = await ev(`(()=>{const n=(x)=>Math.round(x*10)/10,op=(e)=>{let o=1;for(let x=e;x&&x!==document.body;x=x.parentElement)o*=+getComputedStyle(x).opacity;return Math.round(o*100)/100},R=(e)=>{const r=e.getBoundingClientRect();return[r.x,r.y,r.right,r.bottom].map(n)},c=__copies(${JSON.stringify(follow.map((x) => x[1]))}),skull=[...document.querySelectorAll('[data-testid^="lane-fell-"],[data-testid^="lane-fading-"]')].map((e)=>[e.dataset.testid.slice(5),op(e)]),pics=[...document.querySelectorAll('[data-testid="combat-lane"] [data-testid^="lane-card-"],[data-testid="combat-lane"] img')].filter((e)=>e.getBoundingClientRect().width>12&&op(e)>.02).map(R),thr=[...document.querySelectorAll('[data-testid="combat-lane"] [data-testid^="lane-through-"]')].map((e)=>{const b=R(e.parentElement);return{n:e.innerText,o:op(e),box:b,onCard:pics.some((p)=>p[0]<b[2]-1&&b[0]<p[2]-1&&p[1]<b[3]-1&&b[1]<p[3]-1)}});return{dead:${JSON.stringify(follow)}.map(([n,i])=>n+' '+((c[i]??[]).map((x)=>x.in+' o'+x.o).join(' & ')||'gone')),skull,thr,lives:__words().bar&&[...document.querySelectorAll('[data-testid="combat-lane"] *')].filter((e)=>!e.children.length&&/^(Ana|Beto|Caro) \\d+$/.test(e.parentElement?.innerText??'')).map((e)=>e.parentElement.innerText).filter((x,k,a)=>a.indexOf(x)===k),bar:__words().bar.slice(-3)}})()`);
         const k = JSON.stringify(f); if (k !== stood) console.log(`      @${ms}: ${k}`); stood = k;
       }
       const b = await ev(BLOW), l = await ev('(({far,...x})=>x)(__look())'); rows.push([ms, b, l]);
@@ -440,7 +440,7 @@ export async function lane({ size, width, height, open, ev, send, say, press, bu
     }
   }
   // "Whole table" folds the lane (94a653ce): fold, foldlift, folddmg, foldblow.
-  if (['fold', 'foldglance', 'foldlift', 'folddmg', 'foldblow'].some(want)) {
+  if (['fold', 'foldglance', 'foldlift', 'folddmg', 'foldblow', 'f1', 'f2', 'f3', 'f4'].some(want)) {
     const FOLD = `(()=>{const n=(x)=>Math.round(x*10)/10,q=(s)=>document.querySelector('[data-testid="'+s+'"]'),o=(e)=>{let v=1;for(let x=e;x&&x!==document.body;x=x.parentElement)v*=+getComputedStyle(x).opacity;return Math.round(v*100)/100},R=(e)=>{const r=e.getBoundingClientRect();return[r.x,r.y,r.width,r.height].map(n)},nm=(i)=>__tp.view.defs[__tp.view.cards[i]?.defId]?.name??i,l=__look();
       const own=__tp.view.players[0].zones.battlefield.map((i)=>[i,__tp.elementOf(i)]).filter((x)=>x[1]).map(([i,e])=>({i,n:nm(i),r:R(e),o:o(e)}));window.__own??=own;const was=new Map(window.__own.map((c)=>[c.i,c]));
       const moved=own.filter((c)=>was.has(c.i)&&c.r.some((v,k)=>Math.abs(v-was.get(c.i).r[k])>.2)).map((c)=>c.n+' '+was.get(c.i).r+' > '+c.r),faded=own.filter((c)=>was.has(c.i)&&c.o!==was.get(c.i).o).map((c)=>c.n+' '+c.o),came=own.filter((c)=>!was.has(c.i)).map((c)=>c.n+' '+c.o),went=window.__own.filter((c)=>!own.some((x)=>x.i===c.i)).map((c)=>c.n);
@@ -467,6 +467,45 @@ export async function lane({ size, width, height, open, ev, send, say, press, bu
     }
     if (want('foldglance')) {
       await scene5(); await fold(); for (const n of [2, 3, 1]) { const at = await ev(`(()=>{const r=document.querySelector('[data-testid="glance-${n}"]')?.getBoundingClientRect();return r&&r.width?{x:r.x+r.width/2,y:r.y+r.height-8}:null})()`); if (!at) { say('no small board', n); continue; } await finger(at.x, at.y); await sleep(1500); const x = await ev(FOLD); say(`SMALL BOARD of ${n} tapped: name ${await ev(`document.querySelector('[data-testid="their-name"]')?.innerText`)}`, JSON.stringify({ lane: x.lane, moved: x.moved.length, edges: x.edges })); keep(`foldglance-${n}`, await grab()); await crop(`foldglance-${n}`, [0, 100, width, x.upper - 90]); if (x.lane > 40) await fold(); }
+    }
+    // Its four changes (f4566773): no words on the cards, the turn on the way, the small boards, the answers off.
+    const TEXTS = `(()=>{const n=(x)=>Math.round(x*10)/10,o=(e)=>{let v=1;for(let x=e;x&&x!==document.body;x=x.parentElement)v*=+getComputedStyle(x).opacity;return v},leaf=(s)=>[...(document.querySelector('[data-testid="'+s+'"]')?.querySelectorAll('[dir="auto"]')??[])].filter((e)=>e.innerText.trim()&&o(e)>.1&&e.getBoundingClientRect().width).map((e)=>{const r=e.getBoundingClientRect();return{t:e.innerText.replace(/\\s+/g,' ').trim(),x:n(r.x),y:n(r.y),w:n(r.width),cut:e.scrollWidth>e.clientWidth+1}}),all=[...leaf('pane-theirs'),...leaf('pane-mine')];
+      return{piles:all.filter((x)=>/^×/.test(x.t)).map((x)=>x.t+' '+x.x+','+x.y+' w'+x.w+(x.cut?' CUT':'')),words:all.filter((x)=>/dies|block|attack|→|lives|deals/i.test(x.t)).map((x)=>x.t),others:[...new Set(all.map((x)=>x.t).filter((t)=>!/^(×\\d+|-?\\d+\\/-?\\d+)$/.test(t)))],small:[1,2,3].map((i)=>document.querySelector('[data-testid="glance-'+i+'"]')).filter((e)=>e&&e.getBoundingClientRect().width).map((e)=>e.dataset.testid+': '+e.innerText.replace(/\\s+/g,' ')+' | pictures '+[...e.querySelectorAll('[data-testid^="glance-tile-"],img')].length)}})()`;
+    const texts = async (what) => { const x = await ev(FOLD); say(`  TEXTS ${what}:`, JSON.stringify(await ev(TEXTS))); say(`    large ${JSON.stringify(x.large)} his ${JSON.stringify(await ev(`(()=>{const w=__tp.view.players[0].zones.battlefield.map((i)=>__tp.elementOf(i)).filter(Boolean).map((e)=>Math.round(e.getBoundingClientRect().width*10)/10);return[Math.min(...w),Math.max(...w)]})()`))} edges ${x.edges.join('; ')} strip ${x.strip}`); return x; };
+    const near = async (name, x) => { await crop(`${name}-theirs`, [0, Math.max(60, x.upper - 330), width, Math.min(330, x.upper - 60) + 30]); await crop(`${name}-his`, [0, x.line - 10, width, 190]); };
+    if (want('f1')) {
+      await scene5(); await fold(); let x = await texts("her blockers, her board large"); keep('f1-blocks', await grab()); await near('f1-blocks', x);
+      await start('b'); await sleep(800); await fold(); x = await texts('Ana attacks him'); keep('f1-ana', await grab()); await near('f1-ana', x);
+    }
+    if (want('f2')) {
+      const EDGES = `[...document.querySelectorAll('[data-testid^="fight-edge-"]')].map((e)=>{let v=1;for(let x=e;x&&x!==document.body;x=x.parentElement)v*=+getComputedStyle(x).opacity;const i=e.dataset.testid.slice(11);return[__tp.view.defs[__tp.view.cards[i].defId].name+(__tp.view.cards[i].controller?' hers':''),Math.round(v*100)/100]}).filter((x)=>x[1]>.02)`;
+      const who = [['Centaur Courser'], ['Youthful Knight'], ['Serra Angel'], ['Hill Giant', 1], ['Boggart Brute', 1]], M = [0, 50, 100, 140, 200, 240, 280, 340, 420];
+      await scene5(); await flight('f2-fold', who, link, 'true', M, { extra: EDGES, all: 600 }); await sleep(500); await flight('f2-unfold', who, link, 'true', M, { extra: EDGES, all: 600 });
+    }
+    if (want('f3')) {
+      const other = async (name) => { const at = await ev(`(()=>{const r=document.querySelector('[data-testid="glance-2"]')?.getBoundingClientRect();return r&&{x:r.x+r.width/2,y:r.y+r.height-8}})()`); await finger(at.x, at.y); await sleep(1500); if ((await ev(FOLD)).lane > 40) await fold(); const x = await texts(`Beto's board large, ${name}`); keep(`f3-${name}`, await grab()); await near(`f3-${name}`, x); };
+      await scene5(); await fold(); await other('two-blockers');
+      await start('t3'); say(await ev('__tp.where()')); await sleep(800); await fold(); await other('three-blockers');
+    }
+    if (want('f4')) {
+      const sent = `JSON.stringify([__tp.game.snap.pending,__tp.game.snap.stack,__tp.game.question??null,__tp.where()])`, bar = async () => (await ev('__words()')).bar.join(' | ');
+      const off = async (name, labels, main) => {
+        await words(`${name}, before the fold`); await fold(); const x = await ev(FOLD); keep(`f4-${name}`, await grab()); say(`  FOLDED ${name}: strip "${x.strip}" cut ${JSON.stringify(x.cut)}; bar ${await bar()}`); const was = await ev(sent);
+        for (const l of labels) {
+          const at = await ev(`(()=>{const e=[...document.querySelectorAll('[data-testid="bottom-bar"] [role="button"]')].find((e)=>e.innerText.replace(/\s+/g,' ').startsWith(${JSON.stringify(l)}));if(!e)return null;const r=e.getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2,off:e.getAttribute('aria-disabled')}})()`);
+          if (!at) { say(`  NO BUTTON ${l}`); continue; } await finger(at.x, at.y); await sleep(700); await mouse('mouseMoved', at.x, at.y); await mouse('mousePressed', at.x, at.y, true); await sleep(60); await mouse('mouseReleased', at.x, at.y); await sleep(700);
+          say(`  pressed "${l}" (off: ${at.off}) by finger and mouse: nothing sent ${(await ev(sent)) === was}, lane ${(await ev(FOLD)).lane}`);
+        }
+        await link(); await sleep(1200); say(`  UNFOLDED ${name}: lane ${(await ev(FOLD)).lane}; bar ${await bar()}; still nothing sent ${(await ev(sent)) === was}`); if (name === 'dividing') await divided('unfolded'); keep(`f4-${name}-unfolded`, await grab());
+        await button(main); await sleep(900); say(`  then "${main}": sent ${(await ev(sent)) !== was}`, await ev('__tp.where()'));
+      };
+      await start('t'); await sleep(800); await goOn(`__tp.asked(0)||__tp.game.question?.kind==='divide'`); await sleep(1500); await divided('asked');
+      const id = await ev(`document.querySelector('[data-testid^="lane-part-"]')?.dataset.testid`); if (id) { const p = await ev(`(()=>{const r=document.querySelector('[data-testid="${id}"]').getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2}})()`); await finger(p.x, p.y); await sleep(600); await divided('one tap on the first'); }
+      await off('dividing', ['Start over', 'Deal'], 'Deal');
+      await start('a'); await sleep(500); await carry('Centaur Courser', 1); await off('attackers', ["Don't attack", 'Attack with'], 'Attack with');
+      await start('b'); await sleep(800); const g = await ev(`(()=>{for(const i of __tp.find(1,'Wind Drake')){const e=document.querySelector('[data-testid="lane-card-'+i+'"]');if(e){const b=e.getBoundingClientRect();return{x:b.x+b.width/2,y:b.y+b.height/2}}}return null})()`), a = await ev(`(()=>{const r=__tp.rectOf(__tp.find(0,'Serra Angel')[0]);return{x:r.x,y:r.y}})()`);
+      await mouse('mouseMoved', a.x, a.y); await mouse('mousePressed', a.x, a.y, true); for (let i = 1; i <= 15; i++) { await mouse('mouseMoved', a.x + ((g.x - a.x) * i) / 15, a.y + ((g.y - a.y) * i) / 15, true); await sleep(20); } await sleep(400); await mouse('mouseReleased', g.x, g.y); await sleep(1200);
+      await off('blocks', ["Don't block", 'Block with'], 'Block with');
     }
     if (want('foldlift')) {
       const spot = (what) => ev(`(()=>{const l=__tp.find(0,${JSON.stringify(what)});const i=l.find((i)=>__tp.rectOf(i)?.free)??l[0];return __tp.rectOf(i)})()`);
