@@ -107,41 +107,35 @@ Layers, from the back:
 - **No picture:** see the frame.
 - **No percentage:** "—" in the metal's colour; the record still shows.
 
-## 5. Cost, and how to build it cheapest
+## 5. Cost, and how it is built
+
+*Changed 2026-12-29, after the builder reported the lead's decision: nobody looks at a phone before the update goes
+out, so the metal is drawn the proven way.*
 
 The page's line is 169 components drawn when the list is switched; it stands at 165. The counter
-(`__tests__/helpers/renders.ts`) counts every component that runs, `View`s and each part of a picture included.
+(`__tests__/helpers/renders.ts`) counts every component that runs, each part of a picture included.
 
-**Correction to what I said on the board** ("about +20 as one picture"): I had not counted a picture's inner parts.
-A gradient drawn with `react-native-svg` costs its `Svg`, `Defs`, the gradient and every stop. Built that way the
-podium is about +70. Do not build it that way unless the first way fails.
+**What is built: `react-native-svg`, as `components/ui/GoldFinish.tsx` does.**
+- One picture per frame, with its coin and the coin's ring.
+- One picture per step: the dark gradient, the side lines, the cap, the lit edge, the dark line and the light.
+- The crown, graded.
+- The light under the cap may be mixed into the step's own gradient (the builder's arithmetic: less than one colour
+  level of difference). I check it on the frames, point 8.
+- **The metal is memoised by place and theme, so switching the list redraws none of it.** The pictures' parts are a
+  one-time cost when the page opens. **The 169 line is not raised.**
+- Measured numbers: to follow from the builder (on switching the list, and on opening the page). Not measured yet.
 
-**Construction 1, the one to build (+8 to +11, so 173 to 176):** gradients as the views' own backgrounds
-(`experimental_backgroundImage: 'linear-gradient(…)'`) and the bloom and lines as `boxShadow`. React Native 0.83 on
-the new architecture has both; this repository has not used either yet.
-- Frame: today's `podArt` view, gradient background, 2.5 padding instead of the border. +0
-- Coin: today's `podBadge`, gradient background. +0
-- Step: today's animated block, gradient background, side borders. +0
-- Bloom: `boxShadow` on the first frame. +0
-- Lit edge and the line under the cap: an inset and an outer `boxShadow` on the cap. +0
-- Cap: one new view per step. +3
-- Light: one new view per step, +3. It may be merged into the step's own background as a second gradient layer, +0,
-  if the frame looks the same.
-- Crown: its gradient adds `Defs`, the gradient and 3 stops. +5
+**The bloom is the one thing still drawn as a `boxShadow`** (first frame only). Where a phone does not draw it, that
+frame is the "no glow" drawing. Accepted.
 
-Raise the line in `docs/PERFORMANCE.md` and `statsRedraws.test.tsx` to exactly the measured number, and say it. These
-are my estimates from reading the code, not measurements.
+**Gradients as the views' own backgrounds** (`experimental_backgroundImage`, fewer parts) are not used now. They may
+be tried at the next native build, when somebody can look at a phone; that version is kept in commit `d319b7d7`.
 
-**What may be merged without changing the look:** the light into the step's background (above); the 1 pt side lines
-as borders. **What may not:** the cap as a plain `borderTop` (it loses the bright band, which is the metal); a flat
+**What may not be simplified:** the cap as a plain `borderTop` (it loses the bright band, which is the metal); a flat
 crown or flat coins; the bloom as `shadowRadius`.
 
-**Construction 2, only if 1 does not draw on a phone:** `react-native-svg`, as `components/ui/GoldFinish.tsx` does.
-One picture per step for cap and light, one per frame. About +70. Stop and tell the lead before building it; the cost
-is a decision.
-
-**Android:** `boxShadow` draws from Android 9; below that there is no bloom and no lit edge, and the podium is the
-"no glow" drawing. Coloured shadows may also come out tighter. Both are accepted.
+**Android:** `boxShadow` draws from Android 9; below that there is no bloom. Coloured shadows may come out tighter.
+Both are accepted.
 
 ## 6. What I compare when I sign
 
@@ -159,11 +153,11 @@ Side by side with `board-2.html`, at 375 wide, both themes, English and Spanish:
 10. Percentages in the metal's colour, 38 for first; records muted; names in two lines at most.
 11. 320 wide in Spanish: nothing cut, nothing overlapping. iPad: 480 wide, centred.
 12. Two ranked, one ranked, a long name, no picture, no percentage: as section 4.
-13. The measured count, and the line raised to it and no further.
+13. The measured count on switching the list: the line stays at 169. And the count on opening the page, said plainly.
 
 **A browser frame cannot prove** (the harness draws through the web, where these always work):
-- that `experimental_backgroundImage` and `boxShadow` draw at all on iPhone and Android. This is the one real risk
-  of construction 1. It needs one look on a phone or simulator before it ships;
+- that the first frame's bloom (`boxShadow`) draws on iPhone and Android. If it does not, that frame is the "no glow"
+  drawing. The gradients no longer depend on anything unproven: they are pictures, as the app's gold buttons are;
 - how the bloom looks on Android, and on Android 8 and older;
 - the bright bands' width (phones blend a little differently) and whether the 0.07 light shows on a dim screen;
 - the rise as the page opens, and that nothing drops frames while the steps move with their shadows;
