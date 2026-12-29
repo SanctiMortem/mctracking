@@ -184,6 +184,12 @@ export interface RulesSnapshot {
   recent?: string[];
   /** The roll for who goes first (103.1) at a table of two or more: who won and every round's [seat, result] pairs. Shown on every phone during the first turn. */
   firstRoll?: { seat: SeatId; rounds: [SeatId, number][][] };
+  /**
+   * Who passed in this combat's last damage step though they could have used something only this combat allows, and the
+   * cards it was: at end of combat they aren't stopped for the same again (`stopsAfterDamage`). It is dropped as soon as
+   * anybody does anything but pass. Public: these cards lie open on the table.
+   */
+  letGo?: { /** The turn, and how much had been put on the stack. */ at: [number, number]; /** Each attacker with its blockers. */ fight: string[][]; seats: Record<string, string[]> };
   /** The active player chose End turn in this turn: they pass for the rest of it (others still get their stops). */
   endingTurn?: number;
   /**
@@ -5525,10 +5531,35 @@ class Live {
     if (passLevelOf(this.snap, seat) === 'computer' || (this.snap.holdCould ?? []).includes(seat)) return false;
     // "Pass everything, even aimed at me": attacks on them too, as after blocks.
     if (seat !== this.table.activeSeat && this.flowOn() && this.levelOf(seat) === 'casts') return false;
-    return this.lastUses(seat);
+    const now: string[] = [];
+    this.lastUses(seat, now);
+    if (!now.length) return false;
+    // The same cards, let go by a moment ago with nothing having happened since: nobody is asked twice in a row.
+    const was = this.table.step === 'end_of_combat' && this.letGoHolds() ? this.snap.letGo?.seats[String(seat)] : undefined;
+    return !was || now.some((x) => !was.includes(x));
   }
 
-  /** What a player of this combat could still use now that only combat allows, after its last damage (`into`: which cards). */
+  /** The combat as it is: the turn, how much has been put on the stack so far, who attacks and who blocks them. */
+  private combatNow(): Pick<NonNullable<RulesSnapshot['letGo']>, 'at' | 'fight'> {
+    return { at: [this.table.turn, this.stack.nextId], fight: (this.snap.overlay.combat?.attackers ?? []).map((a) => [a.iid, ...a.blockedBy]) };
+  }
+
+  /** Nothing went on the stack, and nobody joined or left the fight, since that was let go by. */
+  private letGoHolds(): boolean {
+    const was = this.snap.letGo, now = this.combatNow();
+    return !!was && JSON.stringify([was.at, was.fight]) === JSON.stringify([now.at, now.fight]);
+  }
+
+  /** This player passes in the last damage step: what they let go by is remembered for the end of the combat. */
+  letGoBy(seat: SeatId) {
+    if (this.table.step !== 'combat_damage' || this.stack.items.length || this.stack.priority !== seat || needsSecondDamageStep(this.view)) return;
+    const uses: string[] = [];
+    this.lastUses(seat, uses);
+    if (!uses.length) return;
+    this.snap = { ...this.snap, letGo: { ...this.combatNow(), seats: { ...(this.letGoHolds() ? this.snap.letGo?.seats : {}), [String(seat)]: uses } } };
+  }
+
+  /** What a player of this combat could still use now that only combat allows, after its last damage (`into`: list the cards; the answer is then in the list). */
   lastUses(seat: SeatId, into?: string[]): boolean {
     const step = this.table.step;
     if (step !== 'combat_damage' && step !== 'end_of_combat') return false;
@@ -6527,7 +6558,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
           if (prior.pending?.kind === 'resolve') live.manaWhileAsked(go); else go();
           break;
         }
-        case 'pass': if (action.one) live.stopAgain(action.seat); live.pass(action.seat); live.skipIdle(); break;
+        case 'pass': if (action.one) live.stopAgain(action.seat); live.letGoBy(action.seat); live.pass(action.seat); live.skipIdle(); break;
         // (A question being asked stays asked: its choices are kept for the asked player's phone.)
         case 'hold': live.hold(action.seat, action.on ?? true, action.mode); if (prior.pending) live.snap.private = { ...prior.private }; live.reaskCombat(); break;
         case 'pass_level': live.setPassLevel(action.seat, action.level); if (prior.pending) live.snap.private = { ...prior.private }; break;
@@ -6588,6 +6619,8 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
       // who has no stop, in turn order, each a real pass (logged, undoable).
       if (live.flowOn() && !isSetting(action) && !['start', 'stop', 'fix', 'cancel'].includes(action.kind)) live.skipIdle();
       live.syncTopRevealed();
+      // What was let go by after combat damage counts for this combat, and only while nobody does anything but pass.
+      if (live.snap.letGo && ((action.kind !== 'pass' && !isSetting(action)) || (live.table.step !== 'combat_damage' && live.table.step !== 'end_of_combat'))) { const { letGo: _l, ...rest } = live.snap; void _l; live.snap = rest; }
       // A raised hand is used up once that player has priority with nothing being asked (their stop).
       const at = live.stack.priority;
       if (live.snap.handStop !== undefined && (live.snap.handStop !== at || ('seat' in action && action.seat === at))) delete live.snap.handStop;
@@ -7075,6 +7108,7 @@ export function swapSnapshotSeats(snap: RulesSnapshot, a: SeatId, b: SeatId): Ru
     ...(snap.awayPass ? { awayPass: Object.fromEntries(Object.entries(snap.awayPass).map(([k, v]) => [String(sw(Number(k))), v])) } : {}),
     ...(snap.stopAfter ? { stopAfter: snap.stopAfter.map(sw) } : {}),
     ...(snap.justActed !== undefined ? { justActed: sw(snap.justActed) } : {}),
+    ...(snap.letGo ? { letGo: { ...snap.letGo, seats: Object.fromEntries(Object.entries(snap.letGo.seats).map(([k, v]) => [String(sw(Number(k))), v])) } } : {}),
     ...(snap.passLevel ? { passLevel: Object.fromEntries(Object.entries(snap.passLevel).map(([k, v]) => [String(sw(Number(k))), v])) } : {}),
     ...(snap.keptMana ? { keptMana: Object.fromEntries(Object.entries(snap.keptMana).map(([k, v]) => [String(sw(Number(k))), v])) } : {}),
     overlay: swapOverlaySeats(snap.overlay, sw),

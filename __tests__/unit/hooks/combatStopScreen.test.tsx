@@ -126,17 +126,13 @@ function asked(left: string, what: RegExp) {
   expect(screen.getByText(what)).toBeTruthy();
 }
 
-it('after the damage and at end of combat the lane waits with its player, says what the stop is for, and closes when they pass', async () => {
+it('after the damage the lane waits with its player, says what the stop is for, and one pass ends the combat and closes it', async () => {
   const { p, step, left } = await dealt();
   asked(left, /^Use Reconnaissance, or pass to end combat · /);
   expect(screen.getByText('end combat')).toBeTruthy();
   // A creature dragged then: the damage is dealt, not "next: combat damage".
   act(() => { (mockDrag.carry as { not: (i: string) => boolean }).not(`lane:${left}`); });
   expect(screen.getByTestId('lane-note')).toHaveTextContent('The damage is dealt.');
-  step();
-  expect(p.t.t.step).toBe('end_of_combat');
-  await wait(COMBAT_TIMES.close.edge + 120);
-  asked(left, /^Use Reconnaissance, or pass to end combat · /);
   step();
   expect(p.t.t.step).toBe('main2');
   await wait(COMBAT_TIMES.close.edge + 120);

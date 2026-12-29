@@ -129,7 +129,8 @@ it('after combat damage: what the stop is for is named first, with its card; in 
   await i18n.changeLanguage('es');
   expect(said(g, last())!.detail).toMatch(/^Usa Trap Door, o pasa para terminar el combate · /);
   await i18n.changeLanguage('en');
-  g.act({ kind: 'pass', seat: 0 });
+  // Asked at end of combat too (a raised hand): the same words. Otherwise the pass ends the combat, as they say.
+  g.act({ kind: 'hold', seat: 0, on: true }).act({ kind: 'pass', seat: 0 });
   expect(g.t.step).toBe('end_of_combat');
   expect(said(g, last())!.detail).toMatch(/^Use Trap Door, or pass to end combat · /);
   expect(said(fight([['Bear', 'Trap Door']]))!.detail).toMatch(/^Use Trap Door, or pass to end combat/);
