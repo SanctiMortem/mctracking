@@ -43,7 +43,7 @@ export class CombatGame {
   catalog: TableCatalog;
   heard = new Set<() => void>();
 
-  constructor(active: SeatId, quiet: false | 'cards' | 'empty' = false, big: boolean | 'wurm' | 'few' | 'ten' | 'eight' | 'crowd' | 'goblins' | 'grown' | 'late' | 'recon' | 'maze0' | 'maze1' | 'lone' | 'mana' | 'thirteen' | 'show' | 'numbers' | 'hl' | 'hlland' | 'menus' | 'unearth' | 'bolt' | 'mix' | 'three' = false) {
+  constructor(active: SeatId, quiet: false | 'cards' | 'empty' = false, big: boolean | 'wurm' | 'few' | 'ten' | 'eight' | 'crowd' | 'goblins' | 'grown' | 'late' | 'recon' | 'maze0' | 'maze1' | 'lone' | 'mana' | 'thirteen' | 'show' | 'numbers' | 'hl' | 'hlland' | 'menus' | 'unearth' | 'bolt' | 'mix' | 'three' | 'nil' = false) {
     const SPECS = quiet ? SEATS.map((s, i) => ({ ...s, hand: quiet === 'empty' ? [] : QUIET[i] })) : [...SEATS];
     if (big === 'few') SPECS.forEach((x, i) => { const at = x.field.indexOf('Sol Ring'); SPECS[i] = { ...x, field: [...x.field.slice(0, 5), ...x.field.slice(at)] }; });
     if (big === 'ten' || big === 'eight') SPECS[3] = { ...SPECS[3], tokens: [], field: [...(big === 'ten' ? ['Centaur Courser', 'Giant Spider'] : []), ...SPECS[3].field] };
@@ -91,6 +91,7 @@ export class CombatGame {
     if (big === true) t = apply(t, { type: 'flip', seat: 1, iid: t.players[1].zones.battlefield.find((i) => t.defs[t.cards[i].defId].name === 'Vampire Nighthawk')!, faceDown: true });
     // Everything has been there since an earlier turn (nothing is summoning sick).
     t = { ...t, phase: 'playing', turn: 5 + active, activeSeat: active, players: t.players.map((p, i) => ({ ...p, kept: true, life: [31, 36, 28, 40][i] })) };
+    if (big === 'nil') { const cards = { ...t.cards }; for (const i of t.players[0].zones.battlefield) if (/Creature/.test(t.defs[t.cards[i].defId].typeLine)) cards[i] = { ...cards[i], tapped: true }; t = { ...t, cards }; }
     if (big === 'wurm') { const rat = t.players[0].zones.battlefield.find((i) => t.defs[t.cards[i].defId].name === 'Typhoid Rats')!; t = { ...t, cards: { ...t.cards, [rat]: { ...t.cards[rat], tapped: true } } }; }
     // (His Dreadmaw 14/14 and his Knight 5/4, by counters.)
     if (big === 'grown') { const cards = { ...t.cards }; for (const i of t.players[0].zones.battlefield) { const n = { 'Colossal Dreadmaw': 8, 'Youthful Knight': 3, 'Typhoid Rats': 2 }[t.defs[t.cards[i].defId].name]; if (n) cards[i] = { ...cards[i], counters: { '+1/+1': n } }; } t = { ...t, cards }; }
@@ -376,6 +377,14 @@ export const MOMENTS: Record<string, () => CombatGame> = {
   h: () => { const g = new CombatGame(0, 'cards'); g.act(0, { kind: 'advance', seat: 0, until: 'declare_attackers' }); return g.until(() => g.asked(0)); },
   /** Ana has declared attackers at Gabo, who holds cards: his stop before he is asked to block. */
   r: () => { const g = new CombatGame(1).anaAttacks(); for (let i = 0; i < 12 && !(g.t.step === 'declare_attackers' && g.snap.stack.priority === 0); i++) { const p = g.snap.stack.priority; if (g.snap.pending || p === null || p === 0) break; g.act(p, { kind: 'pass', seat: p }); } return g; },
+  /** The same stop, all his creatures tapped: nothing of his can block. */
+  rn: () => { const g = new CombatGame(1, false, 'nil').anaAttacks(); return g.until(() => g.t.step === 'declare_attackers' && !g.snap.pending && g.snap.stack.priority === 0); },
+  /** Ana attacks him, his Angel blocks the Drake: his stop in the blockers step. */
+  rb: () => {
+    const g = MOMENTS.b(); g.act(0, { kind: 'answer', seat: 0, answer: [g.field(0, 'Serra Angel')[0]] } as RulesAction);
+    for (let i = 0; i < 6 && g.asked(0); i++) { const q = g.question as { options?: string[] }; g.act(0, { kind: 'answer', seat: 0, answer: (q.options ?? []).findIndex((o) => o.startsWith('Wind Drake')) } as RulesAction); }
+    return g.until(() => g.t.step === 'declare_blockers' && !g.snap.pending && g.snap.stack.priority === 0);
+  },
   // (Gabo's own main phase, nobody attacking: a drag moves a card.)
   m: () => new CombatGame(0),
   /** Gabo's Courser at Ana, blocked by her Hill Giant (both die), and Serra Angel at Beto, unblocked: his to pass, damage next. */

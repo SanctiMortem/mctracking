@@ -8,6 +8,7 @@ import { show } from './show.mjs';
 import { highlights } from './hl.mjs';
 import { numbers } from './numbers.mjs';
 import { menus, MENUS } from './menus.mjs';
+import { sayings } from './say.mjs';
 
 export const CLOCK = `(()=>{const P=performance,pn=P.now.bind(P),nR=window.requestAnimationFrame.bind(window),nI=window.setInterval.bind(window),cT=window.clearTimeout.bind(window),cI=window.clearInterval.bind(window),epoch=Date.now()-pn();
 let skew=0,froze=null,id=1e6;const v=()=>froze??pn()-skew,q=new Map();P.now=v;Date.now=()=>Math.round(epoch+v());
@@ -687,6 +688,7 @@ export async function lane({ size, width, height, open, ev, send, say, press, bu
   }
   if (['board', 'lane4', 'tiles', 'list', 'blow', 'blowfs', 'blowtwo', 'past'].some((x) => want('num-' + x))) await numbers({ want, width, height, real, ev, send, say, button, sleep, grab, keep, start, grids, click, words, goOn, fs, path, out });
   if (['creature', 'held', 'folded', 'side', 'mine', 'dies', 'bounce', 'hurt', 'face', 'other', 'fight', 'draw', 'recap', 'away', 'lane', 'blocker', 'tap', 'two', 'last', 'wide', 'small', 'land', 'blow', 'watch'].some((x) => want('hl-' + x))) await highlights({ want, width, height, real, ev, send, say, button, sleep, grab, keep, start, grids, click, words, goOn });
+  if (['stop', 'list', 'note', 'block', 'attack'].some((x) => asks('sy-' + x))) await sayings({ want: asks, size, width, height, ev, send, say, sleep, start, click, out, taken, mouse });
   if (MENUS.some((x) => asks('mn-' + x))) await menus({ want: asks, size, width, height, ev, send, say, sleep, start, click, out, taken });
   if (want('show') || (want('marks') && height > 500)) await show({ want, width, height, real, ev, send, say, button, sleep, grab, keep, start, grids, click });
   await wide({ width, height, real, ev, send, say, press, button, sleep, grab, keep, start, words, grids, mouse, goOn, want, fs, path, out });
