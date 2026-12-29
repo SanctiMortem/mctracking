@@ -71,7 +71,8 @@ import { shuffleEvents } from './search';
 import { canAdvance, hasPriority, startNextStep } from './turn';
 import { activationKey, activationProblem, activationsThisTurn, hasFlash, restrictionHolds, timingProblem, type TimedAction } from './timing';
 import { canAct, canRespond } from './autopass';
-import { couldAnswer } from './couldAnswer';
+import { couldAnswer, type AnswerOptions } from './couldAnswer';
+import { needsCombat } from './needsCombat';
 import { mark, PART } from '../stack/parts';
 import { compare as compareNumbers, creatureTypes, fitsObject, groupWords, lastSize, objInfo, type ObjInfo, type SpellTarget } from './objects';
 import type { Ability, Amount, CardBehaviour, Cost, Effect, ObjectSpec, StaticEffect } from '../behaviour/types';
@@ -5425,9 +5426,9 @@ class Live {
   }
 
   /** Could this seat do anything with its priority now but pass (rules/engine/couldAnswer.ts)? */
-  private couldAnswer(seat: SeatId): boolean {
+  private couldAnswer(seat: SeatId, opts: AnswerOptions = {}): boolean {
     // (`cantDo` tries costs out: on a copy, so nothing of it stays here.)
-    return couldAnswer(this.view, this.behaviourOf, seat, this.snap, (iid, what) => new Live(this.table, this.snap, this.behaviourOf).cantDo(seat, iid, what));
+    return couldAnswer(this.view, this.behaviourOf, seat, this.snap, (iid, what) => new Live(this.table, this.snap, this.behaviourOf).cantDo(seat, iid, what), opts);
   }
 
   /**
@@ -5462,12 +5463,12 @@ class Live {
    * card or could use something on the table. Anything else is "Hold". ("Stop when I could respond", offered only
    * against the computer, reads the hand and adds the opponent's end step.)
    *
-   * Combat damage and end of combat (510.3, 511.1) carry on by themselves unless a hand is raised, except
-   * between the first-strike and the regular damage (510.4): there the players in the combat stop as after blocks.
+   * Between the first-strike and the regular damage (510.4) the players in the combat stop as after blocks. After the
+   * last combat damage and at end of combat (510.3, 511.1): `stopsAfterDamage`.
    */
   stopsHere(seat: SeatId, step: Step): boolean {
     const between = step === 'combat_damage' && needsSecondDamageStep(this.view);
-    if (step === 'end_of_combat' || (step === 'combat_damage' && !between)) return false;
+    if (step === 'end_of_combat' || (step === 'combat_damage' && !between)) return this.stopsAfterDamage(seat);
     const combat = this.snap.overlay.combat;
     const inCombat = !!combat?.attackers.some((a) => a.defender === seat || (a.planeswalker !== undefined && !a.lost && attackedSeat(this.table, a.planeswalker) === seat));
     if (this.flowOn() && passLevelOf(this.snap, seat) === 'computer') {
@@ -5501,6 +5502,32 @@ class Live {
       if (!window) return false;
     }
     return canAct(this.view, this.behaviourOf, seat);
+  }
+
+  /**
+   * 510.3, 511.1: combat damage is dealt and creatures are still attacking, the last moments to do something with one
+   * (take it out of combat untapped; the damage stays dealt). The attacking player and the ones attacked stop there when
+   * an ability of theirs that everybody sees needs this combat (rules/engine/needsCombat.ts, from its record) and could
+   * really be used now: legal, its mana there, a target for it. Anything that works as well one tap later in the main
+   * phase, and a card in hand, is "Hold"'s: so the wait tells nobody what a hand holds. Not the computer (its plays after damage wait for its second main phase), nor somebody holding
+   * "when I could answer", which has said already.
+   */
+  private stopsAfterDamage(seat: SeatId): boolean {
+    if (passLevelOf(this.snap, seat) === 'computer' || (this.snap.holdCould ?? []).includes(seat)) return false;
+    // "Pass everything, even aimed at me": attacks on them too, as after blocks.
+    if (seat !== this.table.activeSeat && this.flowOn() && this.levelOf(seat) === 'casts') return false;
+    return this.lastUses(seat);
+  }
+
+  /** What a player of this combat could still use now that only combat allows, after its last damage (`into`: which cards). */
+  lastUses(seat: SeatId, into?: string[]): boolean {
+    const step = this.table.step;
+    if (step !== 'combat_damage' && step !== 'end_of_combat') return false;
+    const attackers = this.snap.overlay.combat?.attackers;
+    if (!attackers?.length) return false;
+    const mine = seat === this.table.activeSeat;
+    if (!mine && !attackers.some((a) => a.defender === seat || (a.planeswalker !== undefined && !a.lost && attackedSeat(this.table, a.planeswalker) === seat))) return false;
+    return this.couldAnswer(seat, { publicOnly: true, only: (a) => needsCombat(a, step), ...(into ? { into } : {}) });
   }
 
   /**
@@ -5692,7 +5719,7 @@ class Live {
   /**
    * Everyone passes in an empty step (nothing on the stack, nothing asked): the step ends. These steps
    * give priority all the same (508.2, 510.3, 511.1): a raised hand is that player's next priority, and
-   * between first-strike and regular combat damage (510.4) whoever could act gets a real stop.
+   * around combat damage and at end of combat whoever `stopsHere` says gets a real stop.
    */
   private autoPass() {
     tick('passing through empty steps');
@@ -5701,7 +5728,7 @@ class Live {
     const stops = !this.snap.overlay.combatEnded && !this.snap.overlay.turnEnded && (step === 'declare_attackers' || step === 'combat_damage' || step === 'end_of_combat');
     for (let k = 0; k < this.stack.seats.length && this.stack.priority !== null && !this.stack.stepEnded; k++) {
       const p = this.stack.priority;
-      if (stops && (this.holding(p) || (step === 'combat_damage' && (p !== this.table.activeSeat || this.snap.endingTurn !== this.table.turn) && this.stopsHere(p, step)))) return;
+      if (stops && (this.holding(p) || (step !== 'declare_attackers' && (p !== this.table.activeSeat || this.snap.endingTurn !== this.table.turn) && this.stopsHere(p, step)))) return;
       this.stack = applyStack(this.stack, { type: 'pass', seat: p });
     }
     if (this.stack.stepEnded) this.nextStep([]);
@@ -6169,6 +6196,14 @@ export function targetCheck(table: TableState, behaviourOf: BehaviourOf, seat: S
   const snap = snapshotOf(table);
   if (!snap) return { problem: null, unavailable: {} };
   try { return new Live(table, snap, behaviourOf).targetCheck(seat, iid, face, index); } catch { return { problem: null, unavailable: {} }; }
+}
+
+/** Combat's last damage is dealt and this seat has priority: its cards with something only this combat allows (Live.lastUses). Pure; for the phone's words. */
+export function lastCombatUses(table: TableState, behaviourOf: BehaviourOf, seat: SeatId): string[] {
+  const snap = snapshotOf(table), out: string[] = [];
+  if (!snap || snap.pending || snap.stack.items.length || snap.stack.priority !== seat || needsSecondDamageStep({ table, overlay: snap.overlay })) return out;
+  try { new Live(table, snap, behaviourOf).lastUses(seat, out); } catch { return []; }
+  return out;
 }
 
 /** Why casting or activating this would be refused now whatever is chosen (its timing aside), or null: Live.cantDo. Pure; for the phone's buttons. */

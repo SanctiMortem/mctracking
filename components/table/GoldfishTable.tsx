@@ -69,7 +69,7 @@ import { useDamageAsk } from './useDamageAsk';
 import { CombatStage, LANE_ID, LightCard, type StageHandle } from './CombatStage';
 import { pileAmong } from './combatPick';
 import { laneNote, laneWords } from './laneWords';
-import { setFolded, useFolded, useHoming } from './stageClock';
+import { setFolded, useFolded, useHoming, setEdged, useEdged } from './stageClock';
 import { FOLD_H, leastLine } from './stageLayout';
 import { keyCard, stageModel, stageOpen } from './stageModel';
 import { throughBy } from './blockCount';
@@ -77,6 +77,7 @@ import { combatDamageOf } from '@/rules/engine/combat';
 import { snapshotOf } from '@/rules/engine/live';
 import { CombatPanel } from './CombatPanel';
 import { combatDies, combatTable, forecast } from './combatTable';
+import { damageDone } from './steps';
 import { commanderDamageLines, CommanderDamageSteppers, enemyCommanders } from './CommanderDamage';
 import { FocusPanel } from './FocusPanel';
 import { HandFan } from './HandFan';
@@ -153,6 +154,7 @@ import {
   ZoneBrowser,
 } from './TableSheets';
 
+const NO_DAMAGE = () => 0;
 /** With the lane open nobody is marked on the boards. */
 const NO_MARKS = new Map<string, CombatMark>();
 /** Nothing is being picked: the fight as it stood in the damage moment. */
@@ -663,7 +665,9 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   // cares (Goro-Goro), a "new" mark on creatures that entered this turn and aren't sick.
   // What stands on the combat stage (stageModel.ts): worked out when the picks or the table change, never at a mere drawing.
   const inCombat = !!fighting?.attackers.some((a) => state.cards[a.iid]);
-  const laneDamage = useMemo(() => (laneOpen && rules?.catalog ? combatDamageOf({ table: state, overlay: rules.snap.overlay }, rules.catalog.behaviourOf) : null), [laneOpen, state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** It is all dealt, and somebody still has the priority of that combat: nothing more comes, and the table's own line says what the stop is for. */
+  const dealtOut = laneOpen && !!rules && damageDone({ table: state, overlay: rules.snap.overlay });
+  const laneDamage = useMemo(() => (dealtOut ? NO_DAMAGE : laneOpen && rules?.catalog ? combatDamageOf({ table: state, overlay: rules.snap.overlay }, rules.catalog.behaviourOf) : null), [laneOpen, state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
   const blockPicking = pick.active && pick.ask?.kind === 'block';
   const laneThrough = useMemo(() => {
     if (!laneOpen || !inCombat || !rules?.catalog) return null;
@@ -677,7 +681,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const kwFor = useCallback((iid: string) => keywordIcons(state, iid, ptEngine), [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
   const has = useCallback((iid: string, key: string) => kwFor(iid).some((k) => k.key === key), [kwFor]);
   const stage = useMemo(() => (laneOpen && rules && laneDamage ? stageModel(state, rules.snap, {
-    pick: { ask: pick.ask, active: pick.active, pairs: pick.pairs, sent: pick.sent, follows: pick.follows }, damage: laneDamage,
+    pick: { ask: pick.ask, active: pick.active, pairs: pick.pairs, sent: pick.sent, follows: pick.follows }, damage: laneDamage, dealt: dealtOut,
     // (While a division is asked for there is no forecast: an attacker nobody blocks still deals all of its damage.)
     through: laneThrough || dmgPast ? (iid) => dmgPast?.get(iid) ?? laneThrough?.[iid] ?? (dmgPast && fighting?.attackers.some((a) => a.iid === iid && !a.blocked && !a.blockedBy.length) ? laneDamage(iid) : null) : undefined, ptFor, tramples: (iid) => has(iid, 'trample'),
   }) : null), [laneOpen, state, rules?.snap, pick.ask, pick.active, pick.pairs, laneDamage, laneThrough, dmgPast, ptFor, has]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -703,7 +707,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const laneUp = laneOpen || blowOn;
   const laneSums = useMemo(() => (stage?.totals ?? []).map((t) => ({ name: t.name, total: t.total ?? 0 })), [stage]);
   /** The strip's words while there is nothing to pick; a spell on the stack or a question of its own has the event line. */
-  const says = useMemo(() => (stage && rules && !onBoard && !rules.snap.stack.items.length && rules.snap.pending?.seat !== SEAT ? laneWords(state, rules.snap, stage) : null), [stage, state, rules?.snap, onBoard]); // eslint-disable-line react-hooks/exhaustive-deps
+  const says = useMemo(() => (stage && rules && !dealtOut && !onBoard && !rules.snap.stack.items.length && rules.snap.pending?.seat !== SEAT ? laneWords(state, rules.snap, stage) : null), [stage, state, rules?.snap, onBoard]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Attackers that one creature can't block alone (menace), with one in front of them so far. */
   const needs = useMemo(() => {
     const m = new Map<string, number>();
@@ -784,10 +788,12 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
     return () => clearTimeout(t);
   }, [note]);
   useEffect(() => { setNote(null); }, [laneMoment]);
+  const dealtRef = useRef(false);
+  dealtRef.current = dealtOut;
   const notNow = useCallback((id: string) => {
     const p = pickRef.current, m = stageNow.current, iid = id.startsWith(LANE_ID) ? keyCard(id.slice(LANE_ID.length)) : id;
     if (p.active && p.ask) return !id.startsWith(LANE_ID) && p.cant(iid);
-    if (m) { setNote(laneNote(stateRef.current, m)); unfold(); }
+    if (m) { setNote(laneNote(stateRef.current, m, dealtRef.current)); unfold(); }
     return true;
   }, [unfold]);
   // (Lifted by a tap: a step forward and a thin gold edge. The rest of your half stays as it always is.)
@@ -1996,6 +2002,12 @@ function Mat({
   const gone = (id: string) => (out?.size || homing.size || leaving ? (groups.get(id) ?? [id]).filter((x) => out?.has(x) || homing.has(x) || leaving?.has(x)).length : 0);
   /** Nobody is left at this place: it is kept, as a faint dashed outline. */
   const empty = (id: string) => gone(id) >= (groups.get(id)?.length ?? 1);
+  /** The cards that have the gold edge now, told to them alone. */
+  const edged = fighting?.size ? field.order.filter((id) => !empty(id) && (groups.get(id) ?? [id]).some((x) => fighting.has(x))).join(' ') : '';
+  useLayoutEffect(() => {
+    setEdged(mat.seat, edged ? { on: new Set(edged.split(' ')), zoom } : null);
+    return () => setEdged(mat.seat, null);
+  }, [edged, zoom, mat.seat]);
   // Hideaway (702.75): the card each permanent exiled face down, tucked under it, face down on every screen (its owner looks at it from the card's menu).
   const tucked = (state.rules as { overlay?: { hidden?: Record<string, string> } } | undefined)?.overlay?.hidden ?? {};
 
@@ -2014,7 +2026,7 @@ function Mat({
         // (One with something of its own on it, an earthbent Forest, opens instead: a creature is not spent by a stray tap.)
         const land = !!oneTap && !card.faceDown && card.controller === SEAT && !(ptFor?.(id) && Object.values(card.counters).some(Boolean)) && (o.piled && !card.isToken || /\bBasic\b.*\bLand\b/.test(shownDef(state, card)?.typeLine ?? ''));
         return (
-          <View key={id} pointerEvents={empty(id) ? 'none' : 'auto'} style={[styles.slot, { left: o.x, top: o.y }, isPhased(id) && styles.phased, empty(id) && styles.away, steps(id) && { top: o.y + peekDir * CARD_H * TAP_LIFT, zIndex: 5 }]} testID={`slot-${id}`} accessibilityLabel={isPhased(id) ? tw('zone.phased') : undefined}>
+          <View key={id} pointerEvents={empty(id) ? 'none' : 'auto'} style={[styles.slot, { left: o.x, top: o.y }, isPhased(id) && styles.phased, empty(id) && styles.away, !o.piled && (groups.get(id)?.length ?? 1) > 1 && styles.counted, steps(id) && { top: o.y + peekDir * CARD_H * TAP_LIFT, zIndex: 5 }]} testID={`slot-${id}`} accessibilityLabel={isPhased(id) ? tw('zone.phased') : undefined}>
             {tucked[id] && state.cards[tucked[id]] ? (
               <Pressable style={[styles.attached, { top: peekDir * CARD_W * 0.22, left: CARD_W * 0.2 }]} onPress={onTucked ? () => onTucked(id, tucked[id]) : undefined}
                 accessibilityRole="button" testID={`tucked-${id}`}
@@ -2033,7 +2045,6 @@ function Mat({
               );
             })}
             <FieldCard peekName={card.faceDown && card.controller === SEAT && seesFace(state, id, SEAT) ? shownDef(state, card)?.name : undefined} card={card} def={shownDef(state, card)} sharp={sharp} badge={badge} draggable={mine && !isPhased(id) && !held} aim={mine && !!aiming && !isPhased(id) && (aiming.has(id) || !!groups.get(id)?.some((x) => aiming.has(x)))} onTap={mine && !isPhased(id) ? (land ? oneTap! : onTap) : picking && !isPhased(id) ? onTap : onLongPress} onLongPress={land && onRead ? onRead : onLongPress} count={gone(id) && gone(id) < (groups.get(id)?.length ?? 1) ? groups.get(id)!.length - gone(id) : o.count ?? groups.get(id)?.length} chosen={chosen?.size ? (groups.get(id) ?? []).filter((x) => chosen.has(x)).length : 0} pt={isPhased(id) ? null : ptFor?.(id)} combat={pileMarks.get(id) ?? fight?.get(id)} sick={sick?.get(id)} keywords={isPhased(id) ? undefined : kwFor?.(id)} types={isPhased(id) ? undefined : typesFor?.(id)} />
-            {fighting?.size && !empty(id) && (groups.get(id) ?? [id]).some((x) => fighting.has(x)) ? <FightEdge zoom={zoom} turned={!!card.tapped} id={id} /> : null}
           </View>
         );
       })}
@@ -2042,11 +2053,11 @@ function Mat({
 }
 
 /** The gold edge of a creature that fights, while the lane is folded: about as thin on the screen whatever the board's zoom. */
-function FightEdge({ zoom, turned, id }: { zoom?: SharedValue<number>; turned: boolean; id: string }) {
+function FightEdge({ zoom, id }: { zoom?: SharedValue<number>; id: string }) {
   const styles = useThemedStyles(createStyles);
   const [w, setW] = useState(() => edgeFor(zoom?.value ?? 1));
   useAnimatedReaction(() => edgeFor(zoom?.value ?? 1), (now, before) => { if (now !== before) runOnJS(setW)(now); }, [zoom]);
-  return <View pointerEvents="none" style={[styles.fightEdge, { borderWidth: w }, turned && styles.tapped]} testID={`fight-edge-${id}`} />;
+  return <View pointerEvents="none" style={[styles.fightEdge, { borderWidth: w }]} testID={`fight-edge-${id}`} />;
 }
 
 /** On-screen card width (points) above which the battlefield loads the large images. */
@@ -2068,8 +2079,10 @@ function cardLabel(card: CardInstance, def: TableState['defs'][string] | undefin
  * from all your creatures to the attackers and back at every tap: each card's frame hears of its own, no card is drawn.
  */
 const Ringed = createTold<ReadonlySet<string>>(new Set());
+/** (And the gold edge of one that fights: both lie on the picture, under a pile's number, and turn with the card.) */
 function Ring({ iid }: { iid: string }) {
-  return Ringed.useTold((on) => on.has(iid)) ? <CardRing width={CARD_W} /> : null;
+  const ring = Ringed.useTold((on) => on.has(iid)), edge = useEdged<SharedValue<number>>(iid);
+  return ring || edge ? <>{edge ? <FightEdge id={iid} zoom={edge === true ? undefined : edge} /> : null}{ring ? <CardRing width={CARD_W} /> : null}</> : null;
 }
 
 const FieldCard = memo(function FieldCard({
@@ -2607,6 +2620,8 @@ const createStyles = tableStyles((T) => ({
     borderColor: T.line,
   },
   slot: { position: 'absolute' },
+  // (Its number reaches past the card: over the one beside it. A pile of lands keeps its order, turned ones partly behind.)
+  counted: { zIndex: 1 },
   attached: { position: 'absolute', left: 0 },
   tapped: { transform: [{ rotate: '90deg' }] },
   phased: { opacity: 0.3 },

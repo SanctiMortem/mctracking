@@ -178,6 +178,9 @@ A second council, by area. The record is the section of that name in `docs/RULES
   (117.3c, `justActed`). One Pass control: the big button passes; its chevron sets Auto / Targeted /
   Hold next / Hold all. Hold all stays on until the player changes it: Pass passes one priority, Pass this turn and End turn only rest it for the turn (2026-12-26). Hold when I could answer (`holdCould`, rules/engine/couldAnswer.ts) stops only where the seat could do something, mana counted. Every auto-pass is a real `pass`.
   Details in `docs/AUTO_PASS_DESIGN.md` §9; tests `liveFlowPass`, `holdPassBar`, smoke `[flow]`.
+- **After combat damage and at end of combat** (510.3, 511.1; 2026-12-28, `stopsAfterDamage` in `live.ts`): the attacker and the ones attacked stop while a creature is still attacking, only for an ability everybody sees that
+  could be used now and **needs this combat**: `needsCombat.ts` reads that from its record (aims at or asks for attacking or blocking creatures, takes one out of combat, trades blocks, "only during combat"; in the damage step also "this combat" and "at end of combat").
+  What the reader left unread is judged by its words. Anything that works as well one tap later in the main phase, and any card in a hand, is Hold's. The line above the buttons says what the stop is for (`lastCombatUses`, `passingOn.use`). Tests `afterDamageStops`, `needsCombat`, `passingOn`.
 
 ## AI opponent (2026-12-12)
 

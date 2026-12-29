@@ -15,6 +15,11 @@ export function stepAfter(step: Step, now?: { table: TableState; overlay: RulesO
   return STEPS.slice(STEPS.indexOf(step) + 1).find((s) => s !== 'cleanup' && s !== 'untap') ?? null;
 }
 
+/** The last damage of the combat on the table is dealt: its creatures may still be attacking, but nothing more is coming (510.3, 511.1). */
+export function damageDone(now: { table: TableState; overlay: RulesOverlay }): boolean {
+  return (now.overlay.combat?.damageSteps ?? 0) > 0 && !needsSecondDamageStep(now);
+}
+
 /** The few words under "Next step": "to combat", "deal damage", "end the turn". */
 export function nextStepSub(step: Step | null | undefined, now?: { table: TableState; overlay: RulesOverlay }): string | undefined {
   if (!step) return undefined;
