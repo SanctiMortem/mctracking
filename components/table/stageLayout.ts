@@ -40,6 +40,8 @@ export interface StageInput {
   /** Attackers are declared: each part takes the room its fights need. */
   sent?: boolean;
   parts: readonly StagePart[];
+  /** `attack`: this opponent's part has the whole width; the others wait as names along the top. */
+  wide?: number;
   /** `defend`: the attackers at you. */
   foes?: readonly StageFight[];
   /** `defend`: attackers at somebody else, by whom they attack. */
@@ -58,6 +60,8 @@ export interface StageLayout {
   columns: Map<string, Column>;
   /** Names, by part. */
   doors: { seat: number; x: number; y: number; width: number }[];
+  /** One part wide: the names along the top instead, first everybody (null). */
+  names: { seat: number | null; x: number; y: number; width: number }[];
   /** Totals, by group (`defend`: 'you'). */
   totals: Map<string, { x: number; y: number }>;
   /** Attackers at somebody else, in words. */
@@ -87,12 +91,15 @@ export const pillRoom = (x: number, others: readonly number[], tiles: readonly n
   Math.min(...others.filter((o) => o !== x).map((o) => Math.abs(o - x) - 2), ...tiles.map((t) => 2 * (Math.abs(t - x) - PAST_W / 2 - 2)), 60);
 /** The room of the number at the end of a row that holds no more. */
 const MORE_W = 19;
+/** One part wide: an attacker is never drawn narrower than this to have room beside the others (at scale 1). */
+const LEAST_ATTACKER = 26;
 const scales = (width: number, height: number) => ({ f: width >= WIDE ? 1.7 : 1, v: height < SHORT ? 0.84 : 1 });
 
 /** The parts' widths: equal while you choose (a target must not move under the finger), then by what stands in them. */
 function widths(o: StageInput, f: number): number[] {
   const n = o.parts.length;
   if (!n) return [];
+  if (o.wide !== undefined) return o.parts.map((p) => (p.seat === o.wide ? o.width : 0));
   if (o.kind !== 'attack' || !o.sent || n < 2) return o.parts.map(() => o.width / n);
   const wt = o.parts.map((p) => 0.9 + p.groups.reduce((t, g) => t + g.fights.reduce((s, x) => s + Math.max(1, x.blockers.length * 0.8) + (x.blockers.length && x.past ? 0.9 : 0), 0), 0));
   const min = 86 * f, sum = wt.reduce((a, b) => a + b, 0);
@@ -104,17 +111,29 @@ function widths(o: StageInput, f: number): number[] {
 export function stageLayout(o: StageInput): StageLayout {
   const { f, v } = scales(o.width, o.height);
   const near = o.line, lane = o.fold ? FOLD_H : LANE_ROWS[o.two ? 1 : 0] * v * f, far = near - lane;
-  const dw = widths(o, f), dx = dw.map((_, i) => dw.slice(0, i).reduce((a, b) => a + b, 0));
+  const dw = widths(o, f), dx = dw.map((_, i) => (o.wide !== undefined ? (dw[i] ? 0 : o.width) : dw.slice(0, i).reduce((a, b) => a + b, 0)));
+  /** Out of sight while another part is wide. */
+  const waits = (p: StagePart) => o.wide !== undefined && p.seat !== o.wide;
   const aw = 40 * f * v, ah = aw * CARD_TALL, nearY = near - 10 * v - ah;
   const bw = 34 * f * v, bh = bw * CARD_TALL, farY = far + 32 * v;
   const spots = new Map<string, Spot>(), columns = new Map<string, Column>(), totals: StageLayout['totals'] = new Map(), asides: StageLayout['asides'] = new Map();
   const wide = o.width >= WIDE, more: StageLayout['more'] = [];
 
+  /** A wide part with more fights than fit at full size: its cards are smaller, so none covers the next one's numbers. */
+  const roomy = (p: StagePart, full: number) => {
+    const fights = p.groups.flatMap((g) => g.fights);
+    const need = (k: number) => fights.reduce((t, q) => t + Math.max(aw * k, q.blockers.length * (bw * k * (q.blockers.length > 1 ? 0.86 : 1) + 3) - 3 + (q.blockers.length && q.past ? PAST_W + 14 : 0)), 0) + (fights.length - 1);
+    let k = 1;
+    if (o.wide !== undefined && fights.length > 1 && need(1) + 5 * (fights.length - 1) > full) while (aw * k > LEAST_ATTACKER * f * v && need(k) > full) k -= 0.01;
+    return { aw: aw * k, bw: bw * k };
+  };
+
   // Their creatures, as large as fits between the name and the lane: smaller pictures before a row runs into it.
   const top = wide ? 62 * f : 60, room = far - top - 15;
   o.parts.forEach((p, j) => {
+    if (waits(p)) return;
     const least = wide ? LEAST_PICTURE_WIDE : LEAST_PICTURE;
-    let cw = (o.two ? 22 : 28) * f * v, per = 1, fits = false;
+    let cw = (o.wide !== undefined ? 38 : o.two ? 22 : 28) * f * v, per = 1, fits = false;
     for (; cw >= least; cw -= 1) {
       per = Math.max(1, Math.floor((dw[j] - 14 + 5) / (cw + 5)));
       if (Math.ceil(p.pictures.length / per) * (cw * CARD_TALL + 5) <= room) { fits = true; break; }
@@ -147,6 +166,8 @@ export function stageLayout(o: StageInput): StageLayout {
   });
 
   if (o.kind !== 'defend') o.parts.forEach((p, j) => {
+    if (waits(p)) return;
+    const { aw, bw } = roomy(p, dw[j] - 8), ah = aw * CARD_TALL, bh = bw * CARD_TALL, nearY = near - 10 * v - ah;
     // Each fight is a column as wide as what stands in it; a part too full closes its columns up from the left.
     const fights = p.groups.flatMap((g) => g.fights), k = fights.length;
     const wOf = (x: StageFight) => (o.kind === 'attack' && x.blockers.length > 1 ? bw * 0.86 : bw);
@@ -196,13 +217,17 @@ export function stageLayout(o: StageInput): StageLayout {
   }
   return {
     geo: { fold: !!o.fold, f, v, far, near, lane, dx, dw, attacker: aw, blocker: bw }, spots, more, columns, totals, asides,
-    doors: o.parts.map((p, j) => ({ seat: p.seat, x: dx[j] + dw[j] / 2, y: wide ? 28 * f : 29, width: dw[j] })),
+    names: o.wide === undefined ? [] : [null, ...o.parts.map((p) => p.seat)].map((seat, i, all) => ({ seat, x: 12 + ((o.width - 24) / all.length) * (i + 0.5), y: wide ? 28 * f : 31, width: (o.width - 24) / all.length })),
+    doors: o.wide !== undefined ? [] : o.parts.map((p, j) => ({ seat: p.seat, x: dx[j] + dw[j] / 2, y: wide ? 28 * f : 29, width: dw[j] })),
     track: { x: o.width / 2, y: far - 10 }, note: { x: o.width / 2, y: (far + near) / 2 - 18 },
   };
 }
 
 /** Which part of the far half is under this x. */
 export function partAt(dx: readonly number[], x: number): number {
+  // (One part wide: the others lie past the edge.)
+  const only = dx.indexOf(0);
+  if (only > 0) return only;
   let i = dx.length - 1;
   while (i > 0 && x < dx[i]) i--;
   return i;

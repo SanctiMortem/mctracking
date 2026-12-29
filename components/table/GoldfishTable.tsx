@@ -73,7 +73,7 @@ import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { setFolded, useFolded, useHoming, setEdged, useEdged } from './stageClock';
 import { Place, PlaceStill } from './stageMotion';
 import { FOLD_H, leastLine } from './stageLayout';
-import { keyCard, stageModel, stageOpen } from './stageModel';
+import { declaring, keyCard, type StageModel, stageModel, stageOpen } from './stageModel';
 import { throughBy } from './blockCount';
 import { combatDamageOf } from '@/rules/engine/combat';
 import { snapshotOf } from '@/rules/engine/live';
@@ -686,11 +686,15 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const dmgPast = useMemo(() => (dmg.active ? new Map(dmg.rows.map((r) => [r.row.iid!, r.row.parts.reduce((n, part, k) => n + (part.past ? r.amounts[k] ?? 0 : 0), 0)])) : null), [dmg.active, dmg.rows]);
   const kwFor = useCallback((iid: string) => keywordIcons(state, iid, ptEngine), [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
   const has = useCallback((iid: string, key: string) => kwFor(iid).some((k) => k.key === key), [kwFor]);
-  const stage = useMemo(() => (laneOpen && rules && laneDamage ? stageModel(state, rules.snap, {
+  // (Your attack is sent and the engine asks at whom each goes, a message for each in a game on the line: it stands as you sent it.)
+  const sentAs = useRef<StageModel | null>(null);
+  const asSent = laneOpen && declaring(state, rules?.snap) && rules?.snap.pending?.seat === SEAT ? sentAs.current : null;
+  const stage = useMemo(() => asSent ?? (laneOpen && rules && laneDamage ? stageModel(state, rules.snap, {
     pick: { ask: pick.ask, active: pick.active, pairs: pick.pairs, sent: pick.sent, follows: pick.follows }, damage: laneDamage, dealt: dealtOut,
     // (While a division is asked for there is no forecast: an attacker nobody blocks still deals all of its damage.)
     through: laneThrough || dmgPast ? (iid) => dmgPast?.get(iid) ?? laneThrough?.[iid] ?? (dmgPast && fighting?.attackers.some((a) => a.iid === iid && !a.blocked && !a.blockedBy.length) ? laneDamage(iid) : null) : undefined, ptFor, tramples: (iid) => has(iid, 'trample'),
-  }) : null), [laneOpen, state, rules?.snap, pick.ask, pick.active, pick.pairs, laneDamage, laneThrough, dmgPast, ptFor, has]); // eslint-disable-line react-hooks/exhaustive-deps
+  }) : null), [asSent, laneOpen, state, rules?.snap, pick.ask, pick.active, pick.pairs, laneDamage, laneThrough, dmgPast, ptFor, has]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!asSent) sentAs.current = stage?.picking === 'attack' ? { ...stage, picking: null } : null;
   /** "Whole table": the lane is folded to its step track, their board has the room, whoever fights stands at home. */
   const [whole, setWhole] = useState(false);
   /** What brought it back last: a card lifted. */
@@ -755,6 +759,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const onLanePart = useCallback((attacker: string, part: number) => dmgRef.current.tap(attacker, part), []);
   const onLaneAll = useCallback((key: string) => pickRef.current.allHere(key), []);
   const onLaneTarget = useCallback((key: string) => pickRef.current.target(key), []);
+  const lifting = useCallback(() => pickRef.current.active && pickRef.current.lifted.length > 0, []);
   const toggleWhole = useCallback((seat?: number) => { if (seat !== undefined) show(seat); pickRef.current.rest(); setQuick(false); setWhole((w) => !w); }, [show]);
   const unfold = useCallback(() => { setQuick(true); setWhole(false); }, []);
   // Damage arriving, or to be divided, brings it back first, then comes its moment; and so does a card lifted by a tap.
@@ -843,7 +848,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const laneCanOpen = laneOn.current && (tableH > 0 || !!stage);
   const laneAs = (fold: boolean) => (laneCanOpen ? {
     open: !!stage, veiled: !!stage && !fold, line: laneLine, above: fold ? laneLine - FOLD_H : undefined, room: room.current,
-    node: <CombatStage state={state} model={stage} width={handW} height={boardsH} measured={tableH > 0} line={stage ? laneLine : lineAt} ptFor={ptFor} kwFor={kwFor} homeOf={homeOf} handle={stageRef} selected={pick.there?.iid ?? null} refused={pick.refused?.at === 'note' ? null : pick.refused} note={pick.refused?.at === 'note' ? { why: pick.refused.text } : note} onTarget={onLaneTarget} onAll={onLaneAll} onCard={onLaneCard} onRead={focusCard} onWhole={toggleWhole} whole={fold} quick={quick} dividing={dividing} onPart={onLanePart} needs={needs} />,
+    node: <CombatStage state={state} model={stage} width={handW} height={boardsH} measured={tableH > 0} line={stage ? laneLine : lineAt} ptFor={ptFor} kwFor={kwFor} homeOf={homeOf} handle={stageRef} selected={pick.there?.iid ?? null} refused={pick.refused?.at === 'note' ? null : pick.refused} note={pick.refused?.at === 'note' ? { why: pick.refused.text } : note} onTarget={onLaneTarget} lifting={lifting} onAll={onLaneAll} onCard={onLaneCard} onRead={focusCard} onWhole={toggleWhole} whole={fold} quick={quick} dividing={dividing} onPart={onLanePart} needs={needs} />,
   } : null);
   const lane = useMemo(() => laneAs(folded), [laneCanOpen, stage, folded, quick, laneLine, lineAt, handW, boardsH, tableH > 0, state, ptFor, kwFor, homeOf, pick.there?.iid, pick.refused?.text, pick.refused?.at, note, onLaneTarget, onLaneAll, onLaneCard, focusCard, dividing, onLanePart, needs]); // eslint-disable-line react-hooks/exhaustive-deps
   // (Damage that arrives while it is folded: the table stands still for the moment, but with the lane back.)
