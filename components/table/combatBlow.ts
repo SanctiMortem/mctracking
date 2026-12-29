@@ -11,7 +11,7 @@ import { BLOW_LINES } from './combatTimes';
 
 /** One line on the lane: from a creature to the one it fights, or to the player it hits (`p2`) or their planeswalker's card. */
 export interface Stroke { from: string; to: string; seat?: number; n: number }
-export interface Beat { firstStrike: boolean; strokes: Stroke[]; /** All that have fallen by the end of it. */ dead: ReadonlySet<string>; /** Lives by the end of it, by seat. */ lives: readonly number[]; /** The damage marked by the end of it on each creature still standing after all of it, as the engine wrote it down. */ hurt: Readonly<Record<string, number>> }
+export interface Beat { firstStrike: boolean; strokes: Stroke[]; /** All that have fallen by the end of it. */ dead: ReadonlySet<string>; /** Lives by the end of it, by seat. */ lives: readonly number[] }
 export interface Blow {
   /** The table as it was drawn: what the lane goes on showing. */
   before: TableState;
@@ -53,8 +53,6 @@ export function blowOf(before: TableState, now: TableState, drawn: TableState = 
   const then = onField(before), left = onField(now);
   const fell = [...new Set(attackers.flatMap((a) => [a.iid, ...a.blockedBy]))].filter((x) => then.has(x) && !left.has(x));
 
-  // (What it is marked with now, less what a later step dealt it: damage that became counters, was regenerated or prevented is not in it.)
-  const marked = (step: number) => Object.fromEntries(Object.entries(is!.damage).filter(([id]) => left.has(id)).map(([id, n]) => [id, Math.max(was?.damage[id] ?? 0, n - lines.reduce((t, l) => t + (l.step > step && iidOf(l) === id ? l.amount : 0), 0))]));
   const steps = [...new Set(lines.map((l) => l.step))].sort((a, b) => a - b);
   const through: Record<string, number> = {};
   const lives = before.players.map((p) => p.life);
@@ -78,7 +76,7 @@ export function blowOf(before: TableState, now: TableState, drawn: TableState = 
     const last = k === steps.length - 1;
     const later = lines.filter((l) => l.step > step);
     const dead = new Set(last ? fell : fell.filter((x) => lines.some((l) => l.step <= step && iidOf(l) === x) && !later.some((l) => l.source === x || iidOf(l) === x)));
-    return { firstStrike: of.some((l) => l.firstStrike), strokes: [...strokes.values()].sort((a, b) => b.n - a.n).slice(0, BLOW_LINES), dead, lives: last ? now.players.map((p) => p.life) : [...lives], hurt: marked(step) };
+    return { firstStrike: of.some((l) => l.firstStrike), strokes: [...strokes.values()].sort((a, b) => b.n - a.n).slice(0, BLOW_LINES), dead, lives: last ? now.players.map((p) => p.life) : [...lives] };
   });
   const late = attackers.some((a) => a.blockedBy.length) && !live?.attackers.some((a) => a.blocked || a.blockedBy.length);
   return { before, combat: { ...done, attackers, dealt: [] }, beats, late, through };
