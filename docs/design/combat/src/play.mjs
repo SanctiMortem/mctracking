@@ -135,6 +135,8 @@ function fullPart(how) {
   }).join('');
   return `<div class="fp"><div class="fp-t"><b>${how === 'c' ? 27 : 43}</b><span>at Ana</span></div>${cards}${how === 'c' ? '<span class="fp-more">+5</span>' : ''}</div>`;
 }
+const shot = (f) => `data:image/jpeg;base64,${fs.readFileSync(new URL(`../shots/marks/${f}.jpg`, import.meta.url)).toString('base64')}`;
+const markFig = (tag, alt, title, text, f) => `<figure><figcaption><b><i class="${alt ? 'alt' : ''}">${tag}</i>${title}</b><span>${text}</span></figcaption><img class="mk" src="${shot(f)}" alt="${title}" width="240" height="300"></figure>`;
 const fullFig = (tag, alt, title, text, how) => `<figure><figcaption><b><i class="${alt ? 'alt' : ''}">${tag}</i>${title}</b><span>${text}</span></figcaption><div class="fp-z">${fullPart(how)}</div></figure>`;
 /** What will be built, by name. */
 const BUILD = [
@@ -185,7 +187,7 @@ ${read('play.css')}</style></head><body><main>
 <h1>Combat: the line opens, face to face</h1>
 <p class="lede">This is the design to approve, playing. The line opens as in A. The lane is divided by opponent, each with their own part in front of you, as in “Face to face”. To attack you drag the card itself to an opponent; to block you draw a line from your creature to the attacker. Yours are always nearest you, theirs beyond. The lane always says which step of combat this is and which comes next.</p>
 <p class="dimw">Nothing here is built. The phone below plays each scene by itself, and it answers to your finger: drag your creatures to attack, draw lines to block, tap the buttons. What you approve here is what gets built, scene by scene, and each scene comes back to you as a pair: this frame beside the real screen.</p>
-<div class="still"><b>Decided</b><span>The opening at 0.96 s · the close three times slower · the blow, a bit slower · the filled skull · a pile sends one token and its count opens in the bottom bar · the board lock on the gold line’s handle, every game starting locked · “Whole table” folds the lane while you look · after a fight in which one of yours died, your cards close the gap while they walk home · a tap on one opponent’s side makes it take the whole width (this replaces “one wide”).</span></div>
+<div class="still"><b>Still open for you</b><a href="#harm">L · “Show what happens”: what marks a card that is about to be hurt but will not die? Three real pictures.</a><span>Decided: the opening at 0.96 s · the close three times slower · the blow, a bit slower · the filled skull · a pile sends one token and its count opens in the bottom bar · the board lock on the gold line’s handle, every game starting locked · “Whole table” folds the lane while you look · after a fight in which one of yours died, your cards close the gap while they walk home · a tap on one opponent’s side makes it take the whole width (this replaces “one wide”).</span></div>
 <div id="tabs">${SC.map((s, i) => `<button data-s="${s[0]}"${i ? '' : ' class="on"'}>${s[1]}</button>`).join('')}</div>
 <div class="player">
 <div><div id="main">${dev('d-main', 'open')}</div>
@@ -266,6 +268,14 @@ ${fig('As first drawn', 1, 'The gaps stay', 'Survivors keep their old places and
 </div>
 <p><b>What the proposed one costs</b>, as the builder reads the code (an estimate, not measured): your table is drawn once at the start of the close instead of twice, so one drawing fewer than today; no card is drawn again; at most 22 cards glide, by moving only, on one clock. The risk is medium and sits in one place: where two rows become one, your view has to re-zoom in step with the cards, or it wobbles. That case is filmed first. If you had moved or zoomed your own view, it is left alone and only the cards glide.</p>
 <p><b>My recommendation:</b> the proposed one. The jump lands on the moment you are watching, and one motion reads as the fight ending; the gaps staying would be honest to the first drawing but leaves your row looking broken.</p>
+<h3 id="harm">L. “Show what happens”: a mark on a card that is about to be hurt but will not die <i class="open">open</i></h3>
+<p>These are the real screen, not drawings. The show stops before a spell that targets one of your cards and says what will happen. A card that will die now carries the skull, as you asked. The old dagger also sat on cards that would only be hurt (damage, a bounce, exile, a tap); a skull there would be untrue. So what goes on those?</p>
+<div class="pair">
+${markFig('As it will ship now', 0, 'No mark', 'The words above, the purple glow and the raised card say which one. Nothing new to learn.', 'real-e02973c5-mark-none')}
+${markFig('Or', 1, 'A small red diamond', 'Built and set aside. 15 points, the app’s danger colour. It says “this one is the target” at a glance, but it is one more sign to learn.', 'real-402778ea-mark-diamond')}
+${markFig('For comparison', 1, 'The skull, when it will die', 'Decided. “Destroy” and “sacrifice” before they happen, and every death.', 'real-e02973c5-mark-skull')}
+</div>
+<p><b>My recommendation:</b> no mark. The sentence already names the card and what will happen to it, and the card is raised and lit; the skull then means one thing only. One thing the pictures showed: the show never draws a line from the spell to its target before it happens, on any version, so with no mark the words and the glow carry it alone.</p>
 <h3 id="wide">K. Your idea: tap one opponent’s side and it takes the whole width <i class="done">decided: build it as it plays</i></h3>
 <p>Your words: “tap on one of the sides (like on the players battlefield) and it enlarges to cover the whole length of the screen, so you can have an overview of all, or go into each”. Drawn as I read it; it plays, and you can use it: tap an opponent’s side.</p>
 <div class="pair">
