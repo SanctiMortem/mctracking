@@ -4015,6 +4015,7 @@
       "useMore": "{{names}} (o {{n}} más)",
       "or": " o ",
       "stop": {
+        "noBlockers": "Nada tuyo puede bloquear ahora. Responde, o pasa sin bloquear.",
         "attackersAtYouShort": "Responde, o pasa para elegir tus bloqueos.",
         "attackersAtYou": "Atacantes declarados. Responde, o pasa para elegir tus bloqueos.",
         "attackersYours": "Atacantes declarados. Responde, o pasa y los demás eligen bloqueos.",
@@ -4076,6 +4077,7 @@
       "blocks": "{{n}} de {{of}} bloqueadas",
       "throughTo": "Pasa: {{list}}",
       "blocksIn": "Bloqueos declarados",
+      "noneBlock": "Nada tuyo puede bloquear ahora",
       "passToBlock": "Pasa para elegir tus bloqueos",
       "yoursBlock": "Bloqueas con {{n}}",
       "getsThrough": "Pasan {{n}}",
@@ -4094,6 +4096,7 @@
       "notNowBlocks": "{{name}} está eligiendo bloqueos.",
       "declaredNote": "Los atacantes ya están declarados.",
       "declaredNext": "Sigue: bloqueadores.",
+      "blocksNoteNow": "Los bloqueos se declararon al empezar este paso.",
       "blocksNote": "Los bloqueos ya están declarados.",
       "blocksNext": "Sigue: daño de combate.",
       "dealtNote": "El daño ya está hecho.",

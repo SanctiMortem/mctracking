@@ -21,6 +21,7 @@ export const GENERAL = {
   notes: 'no note says something of the table that the table does not show when the play is over',
   jump: 'a jump to a step never runs into a later turn than asked for, passes the step only when it has happened (or nobody attacks), never a main phase nobody asked to skip, and ends where somebody is needed',
   window: 'after combat damage, and at end of combat, a creature is still attacking: a player of that combat with an ability ready that works on attacking creatures only is given priority before the combat is over, and one with nothing that has to do with combat is not stopped there unasked',
+  blocks: 'as the declare blockers step begins, an attacked player with an untapped creature that nothing keeps from blocking has been asked for their blocks, whatever was done with priority before',
   lasting: 'a note about what a card leaves behind for a while (a delayed trigger, something given to a permanent or a player, a prevention) says until when, if it has an end',
 } as const;
 export type General = keyof typeof GENERAL;
@@ -91,6 +92,25 @@ export function windowWrong(s: PlayedStep): string[] {
     t = apply(t, e);
   }
   return out;
+}
+
+/**
+ * 509.1, 509.1a: blocks are declared as the declare blockers step begins, by who was attacked. This file's own small reading of who could: an
+ * untapped creature with power, an attacker with no keyword that keeps blockers away, and nothing in play that speaks of blocking.
+ */
+const EVADES = /flying|menace|shadow|fear|intimidate|skulk|horsemanship|walk|protection|unblockable/i;
+export function blocksWrong(s: PlayedStep, asked: boolean): string[] {
+  const a = s.action, sn = snapshotOf(s.before), at = s.events.findIndex((e) => e.type === 'step' && e.step === 'declare_blockers');
+  const combat = sn?.overlay.combat;
+  if (at < 0 || asked || !sn || !combat || byHand(a) || (a.kind === 'advance' && (a.blockers || a.attackers))) return [];
+  const t = s.events.slice(0, at).reduce(apply, s.before), chars = charsFor({ table: t, overlay: sn.overlay }, s.stage.behaviourOf);
+  const all = t.players.flatMap((p) => p.zones.battlefield);
+  if (sn.overlay.effects?.length || sn.overlay.playerEffects?.length || all.some((x) => /block/i.test(JSON.stringify(s.stage.behaviourOf(t.cards[x].copyOf ?? t.cards[x].defId)?.faces ?? '')))) return [];
+  return t.players.flatMap((p) => {
+    if (p.lost || !combat.attackers.some((x) => x.defender === p.seat && all.includes(x.iid) && !(chars(x.iid)?.keywords ?? []).some((k) => EVADES.test(k)))) return [];
+    const able = all.find((x) => t.cards[x].controller === p.seat && !t.cards[x].tapped && /\bcreature\b/i.test((chars(x)?.typeLine ?? '').split(' — ')[0]));
+    return able ? [`${p.name} could block with ${t.defs[t.cards[able].defId]?.name} and was not asked`] : [];
+  });
 }
 
 /** What is wrong with a question, whoever it is about. */
@@ -189,7 +209,7 @@ export function lastingWrong(s: PlayedStep): string[] {
 
 export interface GeneralResult { bad: Record<General, string[]>; questions: number; steps: number; notes: number; notesRead: number }
 export function generalOf(tr: Trace): GeneralResult {
-  const bad: Record<General, string[]> = { asked: [], log: [], notes: [], jump: [], window: [], lasting: [] }, memories = new Map<Stage, Memory>();
+  const bad: Record<General, string[]> = { asked: [], log: [], notes: [], jump: [], window: [], blocks: [], lasting: [] }, memories = new Map<Stage, Memory>(), blockers = new Map<Stage, Set<string>>();
   let notes = 0, notesRead = 0;
   for (const a of tr.asked) for (const w of askedWrong(a.t, a.seat, a.q)) bad.asked.push(`"${a.q.text.slice(0, 90)}": ${w}`);
   // (A script may put the table at another player's turn or step: who has priority there is no word of the engine's.)
@@ -210,6 +230,11 @@ export function generalOf(tr: Trace): GeneralResult {
     acted.set(s.after, memory.actor);
     for (const [c, k] of WATCHED) if (!(c === priority && moved.has(s.stage))) c.run(step, (_, what) => bad[k].push(`${s.words}: ${what}`), memory);
     for (const w of jumpWrong(s)) bad.jump.push(`${s.words}: ${w}`);
+    const asked = blockers.get(s.stage) ?? new Set<string>(), waits = snapshotOf(s.before)?.pending;
+    if (waits?.kind === 'combat' && waits.ask?.key === 'block') asked.add(`${s.before.turn}`);
+    blockers.set(s.stage, asked);
+    for (const w of blocksWrong(s, asked.has(`${s.before.turn}`))) bad.blocks.push(`${s.words}: ${w}`);
+    if (s.events.some((e) => e.type === 'step' && e.step === 'declare_blockers')) asked.clear();
     for (const w of lastingWrong(s)) bad.lasting.push(`${s.words}: ${w}`);
     for (const w of windowWrong(s)) bad.window.push(`${s.words}: ${w}`);
     memory.steps++;

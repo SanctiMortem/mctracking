@@ -6215,6 +6215,26 @@ export function lastCombatUses(table: TableState, behaviourOf: BehaviourOf, seat
   return out;
 }
 
+const blocksOf = new WeakMap<TableState, { seat: SeatId; out: 'yours' | 'none' | 'other' }>();
+/**
+ * In the declare attackers step, for a player attacked: what comes when it ends (509.1a). 'yours': they are asked for their
+ * blocks. 'none': nothing of theirs could block as things stand, so no question comes (a creature that arrives or untaps in
+ * this step changes that; one that does it later is too late). 'other': somebody else chooses them. For the phone's words;
+ * worked out once for a table.
+ */
+export function blocksToCome(table: TableState, behaviourOf: BehaviourOf, seat: SeatId): 'yours' | 'none' | 'other' {
+  const known = blocksOf.get(table);
+  if (known?.seat === seat) return known.out;
+  const snap = snapshotOf(table);
+  let out: 'yours' | 'none' | 'other' = 'yours';
+  if (snap) try {
+    const by = combatChooser(snap.overlay, 'blockers');
+    out = !blockChoices({ table, overlay: snap.overlay }, behaviourOf, seat).size ? 'none' : by !== undefined && by !== null && by !== seat ? 'other' : 'yours';
+  } catch { /* the plain words */ }
+  blocksOf.set(table, { seat, out });
+  return out;
+}
+
 /** Why casting or activating this would be refused now whatever is chosen (its timing aside), or null: Live.cantDo. Pure; for the phone's buttons. */
 export function cantDo(table: TableState, behaviourOf: BehaviourOf, seat: SeatId, iid: string, what: TimedAction): string | null {
   const snap = snapshotOf(table);

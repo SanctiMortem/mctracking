@@ -1,11 +1,11 @@
 /** The general facts of the answer key (rules/scripts/answer-key/general.ts) say so when something is wrong: each is shown a play that was tampered with. */
 import type { TableEvent } from '../../../game/types';
-import { askedWrong, generalOf, jumpWrong, lastingWrong, noteWrong, windowWrong } from '../../../rules/scripts/answer-key/general';
+import { askedWrong, blocksWrong, generalOf, jumpWrong, lastingWrong, noteWrong, windowWrong } from '../../../rules/scripts/answer-key/general';
 import { playItem, type Trace } from '../../../rules/scripts/answer-key/trace';
 import { snapshotOf } from '../../../rules/engine/live';
 
 jest.setTimeout(60000);
-const nothing = { asked: [], log: [], notes: [], jump: [], window: [], lasting: [] };
+const nothing = { asked: [], log: [], notes: [], jump: [], window: [], blocks: [], lasting: [] };
 const good = (id: string): Trace => { const t = playItem(id); expect(generalOf(t).bad).toEqual(nothing); return t; };
 const noted = (t: Trace, re: RegExp) => { const s = t.steps.find((x) => snapshotOf(x.after)?.recent?.some((n) => re.test(n)))!; return { s, note: snapshotOf(s.after)!.recent!.find((n) => re.test(n))! }; };
 
@@ -50,6 +50,15 @@ it('a moment after combat damage that came and went though somebody had a use fo
   const on = { ...s, events: [...s.events, { type: 'step', seat: 0, step: 'end_of_combat' }, { type: 'step', seat: 0, step: 'main2' }] } as never;
   expect(windowWrong(on).join()).toMatch(/Reconnaissance in combat_damage.*Reconnaissance in end_of_combat/);
   expect(windowWrong({ ...(on as typeof s), action: { kind: 'advance', seat: 0, until: 'next_turn' } })).toEqual([]);
+});
+
+it('blocks that were never asked for, though somebody could block', () => {
+  const t = good('R11-017'), s = t.steps.find((x) => x.events.some((e) => e.type === 'step' && e.step === 'declare_blockers'))!;
+  expect(blocksWrong(s, true)).toEqual([]);
+  expect(blocksWrong(s, false).join()).toMatch(/could block with Ambush Viper and was not asked/);
+  // (Nothing of theirs could, as the step began: nothing to ask.)
+  const none = good('R11-018');
+  expect(none.steps.flatMap((x) => blocksWrong(x, false))).toEqual([]);
 });
 
 it('a note about something that ends, without its end', () => {

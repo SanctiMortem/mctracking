@@ -17,7 +17,7 @@
 import type { SeatId, TableState } from '@/game';
 import type { RulesControls } from '@/hooks/useRulesEngine';
 import type { Effect, Who } from '@/rules/behaviour/types';
-import { lastCombatUses } from '@/rules/engine/live';
+import { blocksToCome, lastCombatUses } from '@/rules/engine/live';
 import type { Question } from '@/rules/stack/resolve';
 import type { StackItem } from '@/rules/stack/stack';
 
@@ -235,13 +235,14 @@ export function tableEvent(state: TableState, rules: RulesControls | undefined, 
   const last = rules && !passing ? lastCombatUses(state, rules.catalog?.behaviourOf, SEAT) : [];
   const uses = [...new Set(last.map((iid) => cardName(state, iid)))];
   const own = !!rules && !passing && (others || !!uses.length) && state.activeSeat === SEAT && !rules.snap.pending && rules.snap.stack.priority === SEAT && !!state.step && state.step !== 'main1' && state.step !== 'main2';
+  const toCome = rules?.catalog && (called || own) ? () => blocksToCome(state, rules.catalog.behaviourOf, SEAT) : undefined;
   // In a combat the stop is said plainly and first, so it is never the part cut off: "Attackers declared. Pass to choose your blocks."
   // (Once its damage is dealt: "Use Reconnaissance, or pass to the end of combat step", with that card beside it.)
-  const plain = called || own ? (uses.length ? lastUseWords(state, uses) : combatStopWords(state)) : null;
+  const plain = called || own ? (uses.length ? lastUseWords(state, uses) : combatStopWords(state, false, toCome)) : null;
   const stop = called || own ? plain ?? passWords(state) : '';
   const attack = rules ? attackEvent(state, rules) : null;
   // (Under "Ana attacks you" the sentence is the short one: on a phone the long one took both rows and pushed the attackers' names out.)
-  const brief = attack && plain ? combatStopWords(state, true) ?? plain : plain;
+  const brief = attack && plain ? combatStopWords(state, true, toCome) ?? plain : plain;
   if (attack && brief) return { ...attack, detail: join(brief, attack.detail), ...(attack.names ? { names: { ...attack.names, before: `${brief} · ${attack.names.before}` } } : {}) };
   if (attack) return !stop ? attack : { ...attack, detail: join(attack.detail, stop), ...(attack.names ? { names: { ...attack.names, after: `${attack.names.after} · ${stop}` } } : {}) };
   if (goneEvent) return goneEvent;

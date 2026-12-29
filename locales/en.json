@@ -4015,6 +4015,7 @@
       "useMore": "{{names}} (or {{n}} more)",
       "or": " or ",
       "stop": {
+        "noBlockers": "Nothing of yours can block now. Respond, or pass without blocking.",
         "attackersAtYouShort": "Respond, or pass to choose your blocks.",
         "attackersAtYou": "Attackers declared. Respond, or pass to choose your blocks.",
         "attackersYours": "Attackers declared. Respond, or pass and the others choose blocks.",
@@ -4076,6 +4077,7 @@
       "blocks": "{{n}} of {{of}} blocked",
       "throughTo": "Gets through: {{list}}",
       "blocksIn": "Blocks declared",
+      "noneBlock": "Nothing of yours can block now",
       "passToBlock": "Pass to choose your blocks",
       "yoursBlock": "{{n}} of yours block",
       "getsThrough": "{{n}} gets through",
@@ -4094,6 +4096,7 @@
       "notNowBlocks": "{{name}} is choosing blocks.",
       "declaredNote": "Attackers are declared.",
       "declaredNext": "Next: blockers.",
+      "blocksNoteNow": "Blocks were declared as this step began.",
       "blocksNote": "Blocks are declared.",
       "blocksNext": "Next: combat damage.",
       "dealtNote": "The damage is dealt.",

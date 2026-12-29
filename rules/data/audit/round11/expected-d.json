@@ -1,0 +1,60 @@
+[
+ {
+  "id": "R11-016",
+  "status": "ok",
+  "setup": "Two seats, turn 8, your turn. You: Lab Ox (2/4). Opp: High Market, Yarus (tapped), a face-down Lab Bear (tapped).",
+  "play": [
+   "You attack Opp with the Ox.",
+   "In the declare attackers step Opp sacrifices the face-down Bear to High Market; Yarus brings it back face up.",
+   "Opp blocks the Ox with it."
+  ],
+  "expect": [
+   {
+    "what": "Priority was used in the declare attackers step, and Opp is asked for their blocks all the same, once, as the declare blockers step begins; the creature that came back untapped is offered, the tapped Yarus is not",
+    "rule": "509.1, 509.1a, 400.7"
+   },
+   {
+    "what": "It blocks: no damage gets through (40 and 1 from High Market), and the Bear dies",
+    "rule": "509.1h, 510.1c"
+   }
+  ]
+ },
+ {
+  "id": "R11-017",
+  "status": "ok",
+  "setup": "Two seats, turn 8, your turn. You: Lab Bear. Opp: two Forests, Ambush Viper in hand (flash).",
+  "play": [
+   "You attack Opp with the Bear.",
+   "In the declare attackers step Opp casts Ambush Viper and blocks with it."
+  ],
+  "expect": [
+   {
+    "what": "A creature cast with flash in the declare attackers step can block: Opp, who had none before, is asked",
+    "rule": "509.1a, 702.8a"
+   },
+   {
+    "what": "It blocks: Opp loses no life, and both creatures die",
+    "rule": "509.1h, 510.1"
+   }
+  ]
+ },
+ {
+  "id": "R11-018",
+  "status": "ok",
+  "setup": "Two seats, turn 8, your turn. You: Lab Ox (2/4). Opp: High Market, Yarus (tapped), a face-down Lab Bear (tapped).",
+  "play": [
+   "You attack Opp with the Ox; Opp passes in the declare attackers step.",
+   "In the declare blockers step Opp sacrifices the face-down Bear to High Market; Yarus brings it back face up."
+  ],
+  "expect": [
+   {
+    "what": "Nothing of Opp's could block as the step began, so no blocks are asked; priority comes to Opp in the declare blockers step",
+    "rule": "509.1a, 509.4"
+   },
+   {
+    "what": "A creature that comes back in the declare blockers step is too late to block: the Ox deals its 2 to Opp (40, 1 from High Market)",
+    "rule": "509.1, 510.1b"
+   }
+  ]
+ }
+]
