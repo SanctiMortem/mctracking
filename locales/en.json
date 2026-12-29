@@ -1304,7 +1304,7 @@
       "zonesLabel": "Your zones: library {{library}}, graveyard {{graveyard}}, exile {{exile}}. Show them",
       "stackOpen": "The stack, {{n}} on it: open the list",
       "stackMenu": "The stack",
-      "stackMenuHint": "what is on it, resolved, or left to you",
+      "stackMenuHint": "what is on it, what resolved, what the engine left to you",
       "allA11y": "Resolve all {{n}}: pass until the stack is empty or something stops you",
       "resolveOneA11y": "Resolve the top item only: you get priority again before the next one",
       "passOneA11y": "Pass for the top item only: you get priority again before the next one",
@@ -2520,7 +2520,7 @@
     },
     "list": {
       "show": "Show the board as a list",
-      "showHint": "names in rows; remembered on this phone",
+      "showHint": "names in rows, easier to read; remembered on this phone",
       "showTable": "Show the table with cards",
       "showTableHint": "the normal view",
       "back": "Cards",

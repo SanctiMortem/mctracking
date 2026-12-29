@@ -14,7 +14,6 @@ import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import type { KeywordIcon, TypeChip } from './cardIcons';
 import { cardName, type CombatMark, combatMarks } from './combatMarks';
-import { ComingUpPill } from './ComingUp';
 import type { CreatureNow } from './creatureNow';
 import { seesFace } from './linked';
 import { ptBox, ptSaid, ptText, type PtView } from './pt';
@@ -100,15 +99,13 @@ interface Props {
   onRead: (iid: string) => void;
   onZone: (seat: number, zone: ZoneId) => void;
   onTable: () => void;
-  /** What waits to happen: its pill stands in the top row, as it does under the drawn table's turn. */
-  onComingUp?: () => void;
   /** Kept free under the list for the hand. */
   under: number;
   /** An open card's panel lies over the end of the list: this much more to scroll. */
   covered: number;
 }
 
-export const BoardList = memo(function BoardList({ state, focused, choices, chosen, picks, dying, watching, ptFor, kwFor, typesFor, creatureFor, sick, onTap, onLand, onRead, onZone, onTable, onComingUp, under, covered }: Props) {
+export const BoardList = memo(function BoardList({ state, focused, choices, chosen, picks, dying, watching, ptFor, kwFor, typesFor, creatureFor, sick, onTap, onLand, onRead, onZone, onTable, under, covered }: Props) {
   const T = useTableColors(), styles = useThemedStyles(createStyles);
   const marks = useMemo(() => new Map([...combatMarks(state, 0, dying), ...(picks ?? [])]), [state, picks, dying]);
   const seats = useMemo(() => state.players.map((p) => ({ p, rows: boardRows(state, p.seat, { ptFor, kwFor, typesFor, creatureFor, sick }) })), [state, ptFor, kwFor, typesFor, creatureFor, sick]);
@@ -119,11 +116,7 @@ export const BoardList = memo(function BoardList({ state, focused, choices, chos
   return (
     <View style={[styles.root, { marginBottom: under }]} testID="board-list">
       <View style={styles.top}>
-        {/* The pill under the turn, as on the drawn table: beside it, it took the room the next step is read in. */}
-        <View style={styles.now}>
-          <Text style={styles.turn} numberOfLines={2} accessibilityLiveRegion="polite">{[turn?.turn, turn?.acting, turn?.step].filter(Boolean).join(' · ')}</Text>
-          {onComingUp ? <ComingUpPill state={state} onPress={onComingUp} /> : null}
-        </View>
+        <Text style={styles.turn} numberOfLines={2} accessibilityLiveRegion="polite">{[turn?.turn, turn?.acting, turn?.step].filter(Boolean).join(' · ')}</Text>
         <Pressable onPress={onTable} accessibilityRole="button" accessibilityLabel={tw('list.tableA11y')} testID="list-to-table" style={({ pressed }) => [styles.back, pressed && styles.pressed]}>
           <Text style={styles.backText}>{tw('list.back')}</Text>
         </Pressable>
@@ -181,8 +174,7 @@ export const BoardList = memo(function BoardList({ state, focused, choices, chos
 const createStyles = tableStyles((T) => ({
   root: { flex: 1 },
   top: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, paddingHorizontal: 12, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: T.line },
-  now: { flex: 1, minWidth: 0, alignItems: 'flex-start' as const, gap: 6 },
-  turn: { fontFamily: T.fontMedium, color: T.accent, fontSize: 13 },
+  turn: { flex: 1, fontFamily: T.fontMedium, color: T.accent, fontSize: 13 },
   back: { minHeight: 44, minWidth: 44, paddingHorizontal: 14, justifyContent: 'center' as const, alignItems: 'center' as const, borderRadius: 8, borderWidth: 1, borderColor: T.line },
   backText: { fontFamily: T.fontMedium, color: T.text, fontSize: 13 },
   head: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, alignItems: 'center' as const, gap: 6, paddingHorizontal: 12, paddingTop: 14, paddingBottom: 4 },

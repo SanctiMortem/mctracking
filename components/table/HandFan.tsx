@@ -15,7 +15,7 @@ import type { TableState } from '@/game';
 import { shownDef } from '@/game/faceDown';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
-import { BoardCard, CARD_RATIO, faceOf } from './BoardCard';
+import { BoardCard, CARD_RATIO } from './BoardCard';
 import { castFromHand } from './castFromHand';
 import { DraggableCard, useDrag } from './DragLayer';
 import { useHandOrder } from './handOrder';
@@ -70,7 +70,6 @@ interface Props {
 }
 
 export { fanCardWidth };
-const SAID_ACTIONS = [{ name: 'activate' }, { name: 'longpress' }];
 const HAND_RULE = { keepOnCard: true, tableOnly: true };
 
 export function HandFan({ state, seat, selected, picks, locked, onClose, onSelect, onPick, onMore, width, wide = false, bigIn, rest = false, others = [], barred, lift }: Props) {
@@ -130,8 +129,6 @@ export function HandFan({ state, seat, selected, picks, locked, onClose, onSelec
 
   const sel = selected && ids.includes(selected) ? selected : null;
   const casting = castFromHand(state, seat);
-  /** "Heal, on the stack": its name, and what is written over it. */
-  const saidOf = (id: string) => [faceOf(shownDef(state, state.cards[id]), state.cards[id].faceIndex ?? 0).name, casting.has(id) ? tw('sr.onStack') : null, tags.get(id), picks ? null : barred?.get(id)].filter(Boolean).join(', ');
 
   return (
     <Foot ref={zoneRef as never} onLayout={onLayout} style={[styles.wrap, foot]} pointerEvents="box-none" testID="hand-fan" {...outside}>
@@ -157,14 +154,10 @@ export function HandFan({ state, seat, selected, picks, locked, onClose, onSelec
               ]}
             >
               <DraggableCard iid={id} width={cardW * 0.7} onTap={onTap} onLongPress={onMore} draggable={!locked} handScroll={handScroll}>
-                {/* Read out as one card, as on the battlefield: its picture has no name in it. */}
-                <View accessible accessibilityRole="button" accessibilityLabel={saidOf(id)} accessibilityState={{ selected: lifted || picked }}
-                  accessibilityActions={SAID_ACTIONS} onAccessibilityAction={(e) => (e.nativeEvent.actionName === 'longpress' ? onMore(id) : onTap(id))}>
                 <BoardCard def={shownDef(state, state.cards[id])} card={state.cards[id]} width={lifted ? bigW : cardW} peek large selected={lifted || picked} dimmed={!picks && (casting.has(id) || barred?.has(id))} />
                 {lifted && !picks && barred?.has(id) ? <View style={styles.barred} pointerEvents="none" testID={`hand-barred-${id}`}><Text style={styles.barredText} numberOfLines={4}>{barred.get(id)}</Text></View> : null}
                 {casting.has(id) ? <View style={styles.onStack} pointerEvents="none" testID={`hand-on-stack-${id}`}><Text style={styles.onStackText} numberOfLines={2}>{tw('sr.onStack')}</Text></View> : null}
                 {tags.has(id) ? <View style={styles.elsewhere} pointerEvents="none" testID={`hand-elsewhere-${id}`}><Text style={styles.elsewhereText} numberOfLines={2}>{tags.get(id)}</Text></View> : null}
-                </View>
               </DraggableCard>
             </View>
           );
