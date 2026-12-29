@@ -702,7 +702,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
     return stageModel({ ...b.before, step: 'combat_damage' }, { ...snap, pending: undefined, overlay: { ...snap.overlay, combat: b.combat } }, {
       pick: NO_PICK, damage: combatDamageOf({ table: b.before, overlay: snap.overlay }, rules.catalog.behaviourOf), through: (iid) => b.through[iid] ?? 0, ptFor, tramples: (iid) => keywordIcons(b.before, iid, ptEngine).some((k) => k.key === 'trample'),
     });
-  }, whole);
+  }, whole, dealtOut);
   standing.current = blow.holding || rowsKept;
   const still = useStill(blow.holding);
   const blowOn = !!blow.said;

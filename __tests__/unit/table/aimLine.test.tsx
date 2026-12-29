@@ -14,11 +14,7 @@ jest.mock('react-native-gesture-handler', () => {
   };
   return { Gesture: { Pan: () => make('Pan'), Tap: () => make('Tap'), LongPress: () => make('LongPress'), Race: () => ({}), Exclusive: () => ({}) }, GestureDetector: ({ children }: { children: unknown }) => children };
 });
-jest.mock('react-native-reanimated', () => {
-  const { View } = require('react-native');
-  const { useRef } = require('react');
-  return { __esModule: true, default: { View }, runOnJS: (f: unknown) => f, cancelAnimation: () => {}, withDecay: () => 0, useAnimatedStyle: (f: () => unknown) => f(), useSharedValue: (v: unknown) => useRef({ value: v }).current };
-});
+jest.mock('react-native-reanimated', () => require('../../helpers/thumb').reanimatedMock());
 jest.mock('@/components/table/TableCamera', () => ({ FINGERS_FRESH_MS: 0, useCameraFingers: () => null, useCameraGestures: () => [], useCameraMoves: () => [] }));
 jest.mock('@/components/table/BoardCard', () => ({ BoardCard: () => null, CARD_RATIO: 1.4 }));
 jest.mock('@/components/table/outside', () => ({ useMark: () => () => {} }));
