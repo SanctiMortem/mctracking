@@ -472,7 +472,7 @@ const Standing = memo(function Standing({ iid, role, aim, turned = false, x, y, 
   const tapped0 = useCallback((id: string) => onTap?.(id.slice(LANE_ID.length)), [onTap]);
   const read0 = useCallback((id: string) => onRead?.(id.slice(LANE_ID.length)), [onRead]);
   const says = `${name}${count > 1 ? ` ×${count}` : ''}${pt ? `, ${ptSaid(pt)}` : ''}${tapped ? `, ${tw('card.tapped')}` : ''}`;
-  const light = <LightCard card={card} def={def} pt={pt} kws={kws} width={base} count={count} tapped={tapped} ring={ring} />;
+  const light = <LightCard card={card} def={def} pt={pt} kws={kws} width={base} count={count} low={role !== 'picture' && !aim} tapped={tapped} ring={ring} />;
   // (Tapped on the board as it leaves for the lane, when the phone comes in the middle of a combat: it turns the other way.)
   const began = useRef(role !== 'picture' && !!card.tapped).current;
   return (
@@ -488,7 +488,7 @@ const Standing = memo(function Standing({ iid, role, aim, turned = false, x, y, 
 /** One that fell, while the lane holds. */
 const DEAD = 0.42;
 /** A card as small as it stands here: its picture, its numbers, what it can do, how many it is. */
-export const LightCard = memo(function LightCard({ card, def, pt, kws, width, count, tapped, ring }: { card: CardInstance; def: CardDef | undefined; pt: PtView | null; kws?: KeywordIcon[]; width: number; count: number; tapped?: boolean; ring?: boolean }) {
+export const LightCard = memo(function LightCard({ card, def, pt, kws, width, count, low, tapped, ring }: { card: CardInstance; def: CardDef | undefined; pt: PtView | null; kws?: KeywordIcon[]; width: number; count: number; /** Words stand right over it: its count stays within its edge. */ low?: boolean; tapped?: boolean; ring?: boolean }) {
   const T = useTableColors(), styles = useThemedStyles(createStyles);
   const height = width * CARD_RATIO, k = width / 44, box = pt && ptBox(T, pt);
   const face = faceOf(def, card.faceIndex ?? 0);
@@ -502,7 +502,7 @@ export const LightCard = memo(function LightCard({ card, def, pt, kws, width, co
       {kws?.length ? <View style={[styles.kws, { top: height * 0.22 }]} pointerEvents="none">{kws.map((x) => <Text key={x.key} style={[styles.kw, { fontSize: 7.5 * k, width: 12 * k, lineHeight: 12 * k, borderRadius: 6 * k }, isManaGlyph(x.glyph) && { fontFamily: MANA_FONT }]}>{x.glyph}</Text>)}</View> : null}
       {pt ? <View style={[styles.pt, box]} pointerEvents="none"><Text style={[styles.ptText, box && styles.ptOn, { fontSize: 12 * k, lineHeight: 14 * k }]} allowFontScaling={false}>{ptText(pt)}</Text></View> : null}
       {ring ? <View style={styles.ring} pointerEvents="none" /> : null}
-      {count > 1 ? <View style={styles.pill} pointerEvents="none"><Text style={[styles.pillText, { fontSize: 11 * k, lineHeight: 15 * k }]} allowFontScaling={false}>×{count}</Text></View> : null}
+      {count > 1 ? <View style={[styles.pill, low && styles.pillLow]} pointerEvents="none"><Text style={[styles.pillText, { fontSize: 11 * k, lineHeight: 15 * k }]} allowFontScaling={false}>×{count}</Text></View> : null}
     </View>
   );
 }, drawnAlike);
@@ -606,6 +606,7 @@ const createStyles = tableStyles((T) => ({
   ptText: { fontFamily: T.fontNumber, color: T.text },
   ptOn: { color: T.onAccent },
   ring: { position: 'absolute' as const, left: -1, top: -1, right: -1, bottom: -1, borderWidth: 1, borderColor: T.accent, borderRadius: 4 },
+  pillLow: { top: 0 },
   pill: { position: 'absolute' as const, right: -6, top: -7, borderRadius: 8, paddingHorizontal: 4, backgroundColor: T.accent },
   pillText: { fontFamily: T.fontMedium, color: T.onAccent },
   pressed: { opacity: 0.6 },
