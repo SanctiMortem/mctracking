@@ -95,7 +95,7 @@ export const pillRoom = (x: number, others: readonly number[], tiles: readonly n
 const MORE_W = 19;
 /** One part wide: an attacker is never drawn narrower than this to have room beside the others (at scale 1). */
 const LEAST_ATTACKER = 26;
-export const scales = (width: number, height: number) => ({ f: width >= WIDE ? 1.7 : 1, v: height < SHORT ? 0.84 : 1 });
+const scales = (width: number, height: number) => ({ f: width >= WIDE ? 1.7 : 1, v: height < SHORT ? 0.84 : 1 });
 
 /** The parts' widths: equal while you choose (a target must not move under the finger), then by what stands in them. */
 function widths(o: StageInput, f: number): number[] {

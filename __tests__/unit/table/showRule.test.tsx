@@ -6,7 +6,6 @@ import { act, renderHook } from '@testing-library/react-native';
 
 import { aimOf, aimWords, momentWords, type Places, sceneOf, useBoardShow } from '@/components/table/BoardShow';
 import { plain, type Moment } from '@/components/table/moments';
-import { stageOf } from '@/components/table/showPlaces';
 import { livesNow, type ShowMode, type Stop, stopOf, turnChanges, willDo } from '@/components/table/showRule';
 import type { TableState } from '@/game';
 import { HIDDEN_DEF_ID } from '@/game/view';
@@ -94,10 +93,10 @@ describe('what it is about to do, in a word', () => {
     const shown = aimOf(stopOf(s)!, s);
     expect(shown.moment).toMatchObject({ kind: 'activated', by: 1, sources: [{ iid: 'elf', gone: false }], aims: ['bear'], aimsAt: [2], items: ['s1'] });
     const places: Places = { strip: 300, board: () => ({ x: 0, y: 0, width: 360, height: 300 }), card: (iid) => (iid === 'bear' ? { x: 200, y: 400, width: 50, height: 70 } : { x: 50, y: 100, width: 50, height: 70 }) };
-    const at = { root: { x: 0, y: 0, width: 360, height: 640 }, table: { x: 0, y: 60, width: 360, height: 460 }, boxes: new Map([[2, { x: 200, y: 10, width: 70, height: 40 }]]) };
-    const stage = stageOf(shown, places, new Map(), at);
-    // Its card is on the table: lit where it lies, at its own size, and no large one; what it is aimed at one step larger.
-    expect([stage.spell, stage.source?.iid, stage.source?.grow, stage.lit.map((k) => [k.iid, k.grow])]).toEqual([null, 'elf', 1, [['bear', 1.2]]]);
+    const scene = sceneOf(shown, places, new Map(), { root: { x: 0, y: 0, width: 360, height: 640 }, table: { x: 0, y: 60, width: 360, height: 460 }, boxes: new Map([[2, { x: 200, y: 10, width: 70, height: 40 }]]), bottom: 60 });
+    expect(scene.looks.map((l) => [l.iid, l.as])).toEqual([['bear', 'hit'], ['elf', 'did']]);
+    // What it is aimed at stands a touch larger than it lies on the table.
+    expect(scene.looks[0].box.width).toBeCloseTo(50 * 1.16);
   });
 });
 
@@ -304,7 +303,7 @@ describe('damage is drawn as a spark and its trace (the owner\'s pick, 2026-12-2
     expect(scene.strokes.map((q) => q.key)).toEqual(['q0:0']);
     expect(scene.strokes[0]).toMatchObject({ lethal: false, good: false });
     const s = table({ rules: { priority: 0, items: [item({ source: { iid: 'elf', oracleId: null, name: 'Elf' }, kind: 'activated', targets: { t0: [{ seat: 0 }] } as never })] } });
-    expect(stageOf(aimOf(stopOf(s)!, s), places, new Map(), at).lines).toEqual([]);
+    expect(sceneOf(aimOf(stopOf(s)!, s), places, new Map(), at).strokes).toEqual([]);
     const sum = turnChanges(table(), table({ seq: 9, turn: 5, life: [38, 40, 42] }))!;
     expect(sceneOf({ moment: sum, before: table(), after: table({ seq: 9, turn: 5, life: [38, 40, 42] }) }, places, new Map(), at).strokes).toEqual([]);
   });

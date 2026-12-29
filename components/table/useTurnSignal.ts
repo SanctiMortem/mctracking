@@ -8,12 +8,11 @@
  * Nothing is news on a phone that was just opened: only a turn that began while this phone looked, or while its player
  * was away (useAwayRecap.ts `back`), is said.
  */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import type { TableState } from '@/game';
 
 import { turnMarks } from './turnMarks';
-import type { ShowNews } from './BoardShow';
 import type { Back } from './useAwayRecap';
 
 const SEAT = 0;
@@ -35,18 +34,16 @@ export function myTurn(s: TableState): number | null {
 /** The game waits for this player and it is not their turn. */
 export const calledUpon = (s: TableState) => s.players.length > 1 && s.phase === 'playing' && !s.players[SEAT].lost && turnMarks(s).acting === SEAT && turnMarks(s).turn !== SEAT;
 
-export function useTurnSignal(state: TableState, { catching = false, back = null, show, busy }: {
+export function useTurnSignal(state: TableState, { catching = false, back = null, showing, busy }: {
   catching?: boolean;
   back?: Back | null;
-  /** The live show or the recap is on the board while it has something `now`. */
-  show: ShowNews;
+  /** The live show or the recap is on the board. */
+  showing: boolean;
   /** A question, a sheet or the open hand. */
   busy: boolean;
 }): { /** The turn to say now. */ say: number | null; /** It is still to be said. */ due: boolean; said: () => void; /** Goes up each time the game begins to wait for you in another's turn. */ beat: number } {
   const turn = myTurn(state);
   const [due, setDue] = useState<number | null>(null);
-  // (Heard only while a turn is to be said: the show entering or leaving draws nothing here otherwise.)
-  const showing = useSyncExternalStore(show.subscribe, () => due !== null && !!show.now);
   /** The last turn of yours this phone knew of, said or not. */
   const known = useRef<number | null | undefined>(undefined);
   const from = useRef<Back | null>(null);
@@ -85,12 +82,12 @@ export function useTurnSignal(state: TableState, { catching = false, back = null
   const [beat, setBeat] = useState(0);
   const called = calledUpon(state) && !catching;
   // (A question that opens by itself needs no more than that.)
-  const quiet = useRef(busy);
-  quiet.current = busy;
+  const quiet = useRef(busy || showing);
+  quiet.current = busy || showing;
   useEffect(() => {
     if (!called) return;
-    const t = setTimeout(() => { if (!quiet.current && !show.now) setBeat((n) => n + 1); }, STAYS_MS);
+    const t = setTimeout(() => { if (!quiet.current) setBeat((n) => n + 1); }, STAYS_MS);
     return () => clearTimeout(t);
-  }, [called, show]);
+  }, [called]);
   return { say: clear && ready ? due : null, due: due !== null, said, beat };
 }

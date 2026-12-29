@@ -3,7 +3,7 @@
  * background, the line down, the screen closed), and once it is back and has caught up, plays awayRecap.ts on the board.
  * If the player has something to do first, or cuts it short, a "Recap" button starts it instead.
  */
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { TableState } from '@/game';
 
@@ -116,7 +116,5 @@ export function useAwayRecap(state: TableState, places: Places, back: Back | nul
     return () => clearTimeout(t);
   }, [items]);
   const start = useCallback(() => { if (items) play(items); }, [items, play]);
-  // (The table hears of the show only while there is something to offer.)
-  const showing = useSyncExternalStore(show.store.subscribe, () => on && !!items && !!show.store.now);
-  return { offer: on && items && !showing ? start : null };
+  return { offer: on && items && !show.now ? start : null };
 }

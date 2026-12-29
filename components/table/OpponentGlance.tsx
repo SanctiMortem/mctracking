@@ -17,7 +17,6 @@ import type { RulesOverlay } from '@/rules/state/overlay';
 import { CardBack, CARD_RATIO, drawnAlike, faceOf } from './BoardCard';
 import { CardPicture } from './CardPicture';
 import { Z } from './layers';
-import { type HeldBoards, type HeldRows, stillHeld, useHeld } from './rowHold';
 import { ptBox, ptText, type PtView } from './pt';
 import { tableStyles, useTableColors } from './Sheet';
 import { useFolded } from './stageClock';
@@ -29,10 +28,10 @@ const PAD = 5;
 const NAME_H = 15;
 const FOOT_H = 14;
 
-export interface GlanceCard { iid: string; count: number; tapped: boolean; attacking: boolean; power: number; /** Nobody: the place of one that left, kept while the live show tells it. */ gap?: boolean }
+export interface GlanceCard { iid: string; count: number; tapped: boolean; attacking: boolean; power: number }
 
 /** What a small board says. */
-export function glanceOf(state: TableState, seat: number, look: { ptFor?: (iid: string) => PtView | null; isCreature?: (iid: string) => boolean; /** Who fights in the combat lane: before all others, so "+N" never hides them. */ first?: ReadonlySet<string> | null; /** The rows hold still (rowHold.ts): the order they had, with the places of those that left. */ kept?: HeldRows | null } = {}) {
+export function glanceOf(state: TableState, seat: number, look: { ptFor?: (iid: string) => PtView | null; isCreature?: (iid: string) => boolean; /** Who fights in the combat lane: before all others, so "+N" never hides them. */ first?: ReadonlySet<string> | null } = {}) {
   const field = state.players[seat].zones.battlefield.filter((id) => state.cards[id]);
   const combat = (state.rules as { overlay?: RulesOverlay } | undefined)?.overlay?.combat;
   const attacking = new Set((combat?.attackers ?? []).map((a) => a.iid));
@@ -46,11 +45,6 @@ export function glanceOf(state: TableState, seat: number, look: { ptFor?: (iid: 
   }));
   const first = (c: GlanceCard) => Number(!!look.first?.size && (groups.get(c.iid) ?? [c.iid]).some((x) => look.first!.has(x)));
   cards.sort((a, b) => first(b) - first(a) || Number(b.attacking) - Number(a.attacking) || Number(a.tapped) - Number(b.tapped) || b.power - a.power);
-  if (look.kept) {
-    const { ids, order } = look.kept, at = new Map(order.map((id, i) => [id, i])), here = new Set(cards.map((c) => c.iid));
-    for (const iid of ids) if (at.has(iid) && !here.has(iid)) cards.push({ iid, count: 0, tapped: false, attacking: false, power: 0, gap: true });
-    cards.sort((a, b) => (at.get(a.iid) ?? order.length) - (at.get(b.iid) ?? order.length));
-  }
   const lands = field.filter((id) => lane(id) === 'land');
   const up = (ids: string[]) => ids.filter((id) => !state.cards[id].tapped).length;
   return { cards, untapped: up(mine), creatures: mine.length, lands: lands.length, landsUp: up(lands), attacked: (combat?.attackers ?? []).some((a) => a.defender === seat) };
@@ -75,7 +69,7 @@ function drawnOf(g: ReturnType<typeof glanceOf>, fit: { perLine: number; lines: 
 const eachOf = (height: number, n: number) => Math.max(16, (height - GAP * (n - 1)) / Math.max(1, n));
 
 /** Where the small boards and their pictures are, from the column's top left corner: what the live show (BoardShow.tsx) points at. */
-export function glanceSpots(state: TableState, seats: number[], size: { width: number; height: number; tile: number }, look: Parameters<typeof glanceOf>[2] = {}, held?: HeldBoards) {
+export function glanceSpots(state: TableState, seats: number[], size: { width: number; height: number; tile: number }, look: Parameters<typeof glanceOf>[2] = {}) {
   const each = eachOf(size.height, seats.length), fit = glanceFit(size.width, each, size.tile), tileH = Math.round(size.tile * TILE_RATIO);
   const cards = new Map<string, { x: number; y: number; width: number; height: number }>();
   const boards = new Map<number, { x: number; y: number; width: number; height: number }>();
@@ -84,9 +78,7 @@ export function glanceSpots(state: TableState, seats: number[], size: { width: n
     boards.set(seat, { x: 0, y, width: size.width, height: each });
     if (fit.lines < 1) return;
     const groups = tokenGroups(state, seat);
-    const h = held?.get(seat);
-    drawnOf(glanceOf(state, seat, stillHeld(state, h) ? { ...look, kept: h } : look), fit).forEach((c, i) => {
-      if (c.gap) return;
+    drawnOf(glanceOf(state, seat, look), fit).forEach((c, i) => {
       const at = { x: PAD + (i % fit.perLine) * (size.tile + 3), y: y + 4 + NAME_H + Math.floor(i / fit.perLine) * (tileH + 3), width: size.tile, height: tileH };
       for (const iid of [c.iid, ...(groups.get(c.iid) ?? [])]) cards.set(iid, at);
     });
@@ -94,9 +86,7 @@ export function glanceSpots(state: TableState, seats: number[], size: { width: n
   return { cards, boards };
 }
 
-export const OpponentGlance = memo(function OpponentGlance({ state, seats, width, height, top, tile, ptFor, isCreature, choices, fighting: fighters, held, onShow }: {
-  /** Those whose pictures hold still while the live show tells what left them. */
-  held?: HeldBoards;
+export const OpponentGlance = memo(function OpponentGlance({ state, seats, width, height, top, tile, ptFor, isCreature, choices, fighting: fighters, onShow }: {
   state: TableState;
   seats: number[];
   width: number;
@@ -116,7 +106,6 @@ export const OpponentGlance = memo(function OpponentGlance({ state, seats, width
   const styles = useThemedStyles(createStyles);
   // (Heard from the fold itself: the table around it may be standing still, for damage that has just arrived.)
   const fighting = useFolded() ? fighters : undefined;
-  const holds = useHeld(state, held, seats).split(',');
   const each = eachOf(height, seats.length);
   const fit = glanceFit(width, each, tile);
   const { turn, acting } = turnMarks(state);
@@ -124,7 +113,7 @@ export const OpponentGlance = memo(function OpponentGlance({ state, seats, width
     <View style={[styles.column, { width, top }]} pointerEvents="box-none" testID="glance">
       {seats.map((seat) => {
         const p = state.players[seat];
-        const g = glanceOf(state, seat, { ptFor, isCreature, first: fighters, kept: holds.includes(String(seat)) ? held!.get(seat) : null });
+        const g = glanceOf(state, seat, { ptFor, isCreature, first: fighters });
         const drawn = drawnOf(g, fit);
         const more = g.cards.slice(drawn.length).reduce((n, c) => n + c.count, 0);
         const pick = choices ? p.zones.battlefield.filter((id) => choices.has(id)).length : 0;
@@ -140,7 +129,7 @@ export const OpponentGlance = memo(function OpponentGlance({ state, seats, width
             </View>
             {fit.lines > 0 ? (
               <View style={styles.tiles}>
-                {drawn.map((c) => (c.gap ? <View key={c.iid} style={{ width: tile, height: Math.round(tile * TILE_RATIO) }} testID={`gap-${c.iid}`} /> : <Tile key={c.iid} def={shownDef(state, state.cards[c.iid])} on={state.cards[c.iid]} card={c} width={tile} pt={ptFor?.(c.iid) ?? null} fights={!!fighting?.size && (tokenGroups(state, seat).get(c.iid) ?? [c.iid]).some((x) => fighting.has(x))} />))}
+                {drawn.map((c) => <Tile key={c.iid} def={shownDef(state, state.cards[c.iid])} on={state.cards[c.iid]} card={c} width={tile} pt={ptFor?.(c.iid) ?? null} fights={!!fighting?.size && (tokenGroups(state, seat).get(c.iid) ?? [c.iid]).some((x) => fighting.has(x))} />)}
                 {more ? <View style={[styles.more, { height: Math.round(tile * TILE_RATIO) }]}><Text style={styles.moreText} maxFontSizeMultiplier={1.2}>{`+${more}`}</Text></View> : null}
               </View>
             ) : null}
