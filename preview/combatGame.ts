@@ -27,6 +27,18 @@ function defOf(name: string): CardDef {
   return { id: `${token ? 'token:' : 't:'}${name}`, name, typeLine: c.typeLine, oracleText: c.text, imageNormal: ART.on ? c.normal : null, imageSmall: ART.on ? c.small : null, faces: null, manaCost: c.manaCost, manaValue: mv, power: c.power, toughness: c.toughness, oracleId: (c as { oracleId?: string }).oracleId ?? null, colors: c.colors };
 }
 
+/** The pay sheet's states: one Phyrexian symbol, none of the mana left, two of the same, a free cast by a card, convoke, a price in life. */
+const PAY: Record<string, { field: string[]; hand: string[]; tapped?: boolean }> = {
+  pay1: { field: ['Centaur Courser', 'Serra Angel', 'Swamp', 'Swamp', 'Forest', 'Forest'], hand: ['Vault Skirge'] },
+  pay1f: { field: ['Centaur Courser', 'Serra Angel', 'Forest', 'Forest'], hand: ['Vault Skirge'] },
+  pay1n: { field: ['Centaur Courser', 'Serra Angel', 'Forest', 'Forest'], hand: ['Mutagenic Growth'], tapped: true },
+  pay2: { field: ['Centaur Courser', 'Serra Angel', 'Swamp', 'Swamp', 'Swamp', 'Forest'], hand: ['Dismember'] },
+  pay2n: { field: ['Goblin Electromancer', 'Centaur Courser', 'Serra Angel', 'Swamp', 'Swamp'], hand: ['Dismember'], tapped: true },
+  pay4: { field: ['Centaur Courser', 'Serra Angel', 'Swamp', 'Swamp'], hand: ['Snuff Out'], tapped: true },
+  payfree: { field: ['Dracogenesis', 'Centaur Courser', 'Serra Angel', 'Mountain', 'Mountain'], hand: ['Shivan Dragon'] },
+  payconv: { field: ['Centaur Courser', 'Serra Angel', 'Savannah Lions', 'Youthful Knight', 'Grizzly Bears', 'Plains', 'Plains'], hand: ['Ledev Guardian'], tapped: true },
+  payconv2: { field: ['Centaur Courser', 'Serra Angel', 'Savannah Lions', 'Youthful Knight', 'Grizzly Bears', 'Plains', 'Plains'], hand: ['Ledev Guardian'] },
+};
 interface SeatSpec { field: string[]; tokens: [string, number][]; hand: string[] }
 const SEATS: SeatSpec[] = [
   { field: ['Serra Angel', 'Boggart Brute', 'Colossal Dreadmaw', 'Youthful Knight', 'Typhoid Rats', 'Grizzly Bears', 'Centaur Courser', 'Giant Spider', 'Savannah Lions', 'Sol Ring', 'Plains', 'Plains', 'Plains', 'Forest', 'Forest', 'Forest'], tokens: [['Soldier', 4]], hand: ['Giant Growth', 'Lightning Bolt', 'Craw Wurm', 'Forest'] },
@@ -43,7 +55,7 @@ export class CombatGame {
   catalog: TableCatalog;
   heard = new Set<() => void>();
 
-  constructor(active: SeatId, quiet: false | 'cards' | 'empty' = false, big: boolean | 'wurm' | 'few' | 'ten' | 'eight' | 'crowd' | 'goblins' | 'grown' | 'late' | 'recon' | 'maze0' | 'maze1' | 'lone' | 'mana' | 'thirteen' | 'show' | 'numbers' | 'hl' | 'hlland' | 'menus' | 'unearth' | 'bolt' | 'mix' | 'three' | 'nil' = false) {
+  constructor(active: SeatId, quiet: false | 'cards' | 'empty' = false, big: boolean | 'wurm' | 'few' | 'ten' | 'eight' | 'crowd' | 'goblins' | 'grown' | 'late' | 'recon' | 'maze0' | 'maze1' | 'lone' | 'mana' | 'thirteen' | 'show' | 'numbers' | 'hl' | 'hlland' | 'menus' | 'unearth' | 'bolt' | 'mix' | 'three' | 'nil' | `pay${string}` = false) {
     const SPECS = quiet ? SEATS.map((s, i) => ({ ...s, hand: quiet === 'empty' ? [] : QUIET[i] })) : [...SEATS];
     if (big === 'few') SPECS.forEach((x, i) => { const at = x.field.indexOf('Sol Ring'); SPECS[i] = { ...x, field: [...x.field.slice(0, 5), ...x.field.slice(at)] }; });
     if (big === 'ten' || big === 'eight') SPECS[3] = { ...SPECS[3], tokens: [], field: [...(big === 'ten' ? ['Centaur Courser', 'Giant Spider'] : []), ...SPECS[3].field] };
@@ -64,6 +76,9 @@ export class CombatGame {
     if (big === 'unearth') { SPECS.length = 3; SPECS[0] = { ...SPECS[0], field: ['Dregscape Zombie', 'Grizzly Bears', 'Serra Angel', 'Centaur Courser', 'Sol Ring', 'Plains', 'Plains', 'Swamp', 'Forest', 'Forest'], tokens: [], hand: ['Giant Growth', 'Craw Wurm', 'Forest'] }; }
     if (big === 'bolt') SPECS[0] = { ...SPECS[0], field: ['Centaur Courser', 'Serra Angel', 'Mountain', 'Mountain', 'Mountain', 'Mountain'], tokens: [], hand: ['Lightning Bolt', 'Craw Wurm', 'Forest'] };
     if (big === 'mix') SPECS[0] = { ...SPECS[0], field: ['Centaur Courser', 'Serra Angel', 'Mountain', 'Mountain', 'Forest', 'Forest'], tokens: [], hand: ['Rip-Clan Crasher', 'Craw Wurm', 'Forest'] };
+    // (The pay sheet: his board and his hand for each state of it. ALL is every other card he has there.)
+    const pay = typeof big === 'string' ? PAY[big] : undefined;
+    if (pay) SPECS[0] = { field: pay.field, tokens: [], hand: [...pay.hand, 'Craw Wurm', 'Forest'] };
     if (big === 'three') SPECS[0] = { ...SPECS[0], tokens: [['Soldier', 3]] };
     if (big === 'lone') SPECS[0] = { ...SPECS[0], tokens: [['Soldier', 1]] };
     if (big === 'goblins') SPECS[0] = { ...SPECS[0], tokens: [['Goblin', 12]] };
@@ -91,6 +106,7 @@ export class CombatGame {
     if (big === true) t = apply(t, { type: 'flip', seat: 1, iid: t.players[1].zones.battlefield.find((i) => t.defs[t.cards[i].defId].name === 'Vampire Nighthawk')!, faceDown: true });
     // Everything has been there since an earlier turn (nothing is summoning sick).
     t = { ...t, phase: 'playing', turn: 5 + active, activeSeat: active, players: t.players.map((p, i) => ({ ...p, kept: true, life: [31, 36, 28, 40][i] })) };
+    if (pay) t = { ...t, players: t.players.map((p, i) => (i ? p : { ...p, life: 40 })), cards: Object.fromEntries(Object.entries(t.cards).map(([i, c]) => [i, pay.tapped && t.players[0].zones.battlefield.includes(i) && /Land/.test(t.defs[c.defId].typeLine) ? { ...c, tapped: true } : c])) };
     if (big === 'nil') { const cards = { ...t.cards }; for (const i of t.players[0].zones.battlefield) if (/Creature/.test(t.defs[t.cards[i].defId].typeLine)) cards[i] = { ...cards[i], tapped: true }; t = { ...t, cards }; }
     if (big === 'wurm') { const rat = t.players[0].zones.battlefield.find((i) => t.defs[t.cards[i].defId].name === 'Typhoid Rats')!; t = { ...t, cards: { ...t.cards, [rat]: { ...t.cards[rat], tapped: true } } }; }
     // (His Dreadmaw 14/14 and his Knight 5/4, by counters.)
@@ -254,6 +270,7 @@ const hkOf = (as: 'hl' | 'hlland') => {
 /** a: Gabo chooses attackers, three opponents. b: Ana attacks, Gabo chooses blockers. c and d go on from b by real taps (preview/shoot.mjs). */
 export const MOMENTS: Record<string, () => CombatGame> = {
   /** The menus. me: his main phase, three players. mr: Ana has attacked him, the pass is hers. mb, mx: four Mountains and a Bolt; Mountains, Forests and a red-green creature. m3: he chooses attackers, a pile of three. */
+  ...Object.fromEntries(Object.keys(PAY).map((k) => [k, () => new CombatGame(0, 'cards', k as `pay${string}`)])),
   me: () => new CombatGame(0, false, 'menus'), mu: () => new CombatGame(0, false, 'unearth').unearths(), mr: () => new CombatGame(1).anaAttacks(), mb: () => new CombatGame(0, false, 'bolt'), mx: () => new CombatGame(0, false, 'mix'),
   m3: () => { const g = new CombatGame(0, false, 'three'); g.act(0, { kind: 'advance', seat: 0, until: 'declare_attackers' }); return g.until(() => g.asked(0)); },
   /** His first main phase, a Selesnya Signet ({1}) and a Seer's Lantern ({2}) on his board, nothing floating yet (preview/mana.mjs floats it). */
