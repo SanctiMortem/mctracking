@@ -620,7 +620,8 @@
       "B"
     ],
     "small": "https://cards.scryfall.io/small/front/7/5/75bbe89f-09af-494e-b58e-271f64bde4b5.jpg?1783938751",
-    "normal": "https://cards.scryfall.io/normal/front/7/5/75bbe89f-09af-494e-b58e-271f64bde4b5.jpg?1783938751"
+    "normal": "https://cards.scryfall.io/normal/front/7/5/75bbe89f-09af-494e-b58e-271f64bde4b5.jpg?1783938751",
+    "oracleId": "324824cb-f938-401c-b9b5-d8908b431ef0"
   },
   "Dracogenesis": {
     "typeLine": "Enchantment",
@@ -632,7 +633,8 @@
       "R"
     ],
     "small": "https://cards.scryfall.io/small/front/0/d/0d5674f9-22b2-45f9-902d-4fd245485c60.jpg?1783907362",
-    "normal": "https://cards.scryfall.io/normal/front/0/d/0d5674f9-22b2-45f9-902d-4fd245485c60.jpg?1783907362"
+    "normal": "https://cards.scryfall.io/normal/front/0/d/0d5674f9-22b2-45f9-902d-4fd245485c60.jpg?1783907362",
+    "oracleId": "9b06f2bf-146d-4b30-b467-e16f1a942253"
   },
   "Shivan Dragon": {
     "typeLine": "Creature — Dragon",

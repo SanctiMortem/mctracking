@@ -327,5 +327,81 @@
     ]
    }
   ]
+ },
+ "9b06f2bf-146d-4b30-b467-e16f1a942253": {
+  "name": "Dracogenesis",
+  "faces": [
+   {
+    "name": "Dracogenesis",
+    "abilities": [
+     {
+      "kind": "static",
+      "effect": {
+       "kind": "free_cast",
+       "who": "you",
+       "what": {
+        "quantifier": "each",
+        "noun": "spell",
+        "subtypes": [
+         "Dragon"
+        ]
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "324824cb-f938-401c-b9b5-d8908b431ef0": {
+  "name": "Snuff Out",
+  "faces": [
+   {
+    "name": "Snuff Out",
+    "abilities": [
+     {
+      "kind": "static",
+      "zone": "stack",
+      "effect": {
+       "kind": "alt_cost",
+       "costs": [
+        {
+         "kind": "pay_life",
+         "amount": 4
+        }
+       ],
+       "condition": {
+        "kind": "controls",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "subtypes": [
+          "Swamp"
+         ]
+        },
+        "atLeast": 1
+       }
+      }
+     },
+     {
+      "kind": "spell",
+      "effects": [
+       {
+        "kind": "destroy",
+        "what": {
+         "quantifier": "target",
+         "types": [
+          "creature"
+         ],
+         "notColors": [
+          "black"
+         ]
+        },
+        "noRegenerate": true
+       }
+      ]
+     }
+    ]
+   }
+  ]
  }
 }
