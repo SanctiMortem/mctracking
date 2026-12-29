@@ -1106,6 +1106,18 @@ describe('PC-62: ninjutsu, the swap weighed for what it gives and gives up', () 
     const r = swap(g, ['Whelp', 'Sneak']);
     expect(r.p.why).toBe('ninjutsu: Shade in for Sneak');
   });
+  it('an attacker it took goes to its owner\'s hand: nothing to cast again, lost for good, or no loss when it goes home as the turn ends', () => {
+    const g = at(['Shade'], ['Forest', 'Sneak']), sneak = g.field('Sneak')[0], shade = g.hand('Shade');
+    type Inside = { swapGain(v: unknown, c: unknown, ninja: string, back: string, all: string[], at: number): number; charsOf(v: unknown): unknown };
+    const gain = (owner: number, turn = false) => {
+      const r = g.t.rules as unknown as { overlay: { effects?: object[] } };
+      const t = { ...g.t, cards: { ...g.t.cards, [sneak]: { ...g.t.cards[sneak], owner } }, rules: { ...r, overlay: { ...r.overlay, effects: turn ? [{ kind: 'control', iid: sneak, controller: 0, until: 'end_of_turn' }] : [] } } } as unknown as typeof g.t;
+      const p = ai(g) as unknown as Inside, v = viewFor(t, 0);
+      return p.swapGain(v, p.charsOf(v), shade, sneak, [sneak], 1);
+    };
+    // Its own costs half its mana value to cast again (0.5); a 1/1 of theirs kept for good is worth 1.4; one going home costs nothing.
+    expect([gain(1, true) - gain(0), gain(1) - gain(0)].map((n) => Math.round(n * 10) / 10)).toEqual([0.5, -0.9]);
+  });
   it('main 1 keeps the mana for it: a spell beside it is cast, one in its place waits for main 2, a far bigger one doesn\'t', () => {
     const say = (hand: string[], forests: number, field = ['Sneak'], theirs: string[] = ['Pup']) => { const g = at(hand, [...Array(forests).fill('Forest'), ...field], theirs); const p = ai(g); const a = decide(g, p); return a?.kind === 'cast' ? p.why : `${a?.kind}: ${p.considered.find((x) => /main 2/.test(x.why ?? ''))?.what}`; };
     expect(say(['Shade', 'Pup'], 2)).toBe('pass: cast Pup');

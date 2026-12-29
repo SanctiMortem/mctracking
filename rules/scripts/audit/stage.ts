@@ -296,7 +296,7 @@ export class Stage extends Scene {
   findAny(name: string, seat: SeatId, zone?: ZoneId): string {
     if (this.t.cards[name]) return name;
     const zs: ZoneId[] = zone ? [zone] : ['hand', 'command', 'battlefield', 'graveyard', 'exile', 'library'];
-    for (const z of zs) { const i = this.t.players[seat].zones[z].find((x) => this.name(x) === name || this.name(x).split(' // ').includes(name)); if (i) return i; }
+    for (const z of zs) { const is = (x: string) => this.name(x) === name || this.name(x).split(' // ').includes(name), i = z === 'battlefield' ? this.onField(is, seat) : this.t.players[seat].zones[z].find(is); if (i) return i; }
     throw new Error(`${name} is not in ${this.t.players[seat].name}'s ${zone ?? 'zones'}`);
   }
   /** The abilities of a card as the engine numbers them, printed (for `use`). */

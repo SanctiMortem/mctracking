@@ -2,6 +2,7 @@
 import { changedSince } from '@/components/table/awayRecap';
 import { apply } from '@/game/core';
 import type { TableEvent, TableState } from '@/game/types';
+import { Scene } from '@/rules/scripts/judge-sim/scene';
 import { LiveTable, type CardSpec } from '../rules/liveTable';
 
 const CARDS: Record<string, CardSpec> = { Forest: ['Basic Land — Forest', ''], Bear: ['Creature — Bear', '', ['2', '2']], Elf: ['Creature — Elf', '', ['1', '1']] };
@@ -54,4 +55,17 @@ it('the recap after an absence: a card you had taken died, not "left"; yours tha
   const theirs = take(t, bear, 1), gone = apply(theirs, { type: 'move', seat: 0, iids: [bear], to: 'graveyard' });
   expect(changedSince(theirs, { ...gone, seq: theirs.seq + 5 })).toMatchObject({ dies: [bear], leaves: [] });
   expect(changedSince(t, { ...take(t, elf), seq: t.seq + 5 })).toBeNull();
+});
+
+it('the scripts of the answer key name a card by whose it was: found wherever it lies now, each player\'s own first', () => {
+  const { t } = table();
+  const [mine, , theirs] = t.players.map((p) => p.zones.battlefield[0]);
+  const on = (x: TableState, seat: number) => Scene.prototype.onField.call({ t: x } as Scene, (i) => x.defs[x.cards[i].defId].name === 'Bear', seat);
+  expect([on(t, 0), on(t, 1), on(t, 2)]).toEqual([mine, undefined, theirs]);
+  // Taken: still seat 2's Bear, and seat 0's own is still the one meant by seat 0's.
+  const taken = take(t, theirs, 0);
+  expect([on(taken, 0), on(taken, 2)]).toEqual([mine, theirs]);
+  // Taken by a player with none of their own: found by either name.
+  const other = take(t, theirs, 1);
+  expect([on(other, 1), on(other, 2)]).toEqual([theirs, theirs]);
 });

@@ -107,10 +107,18 @@ export class Scene {
   get snap(): RulesSnapshot | null { return snapshotOf(this.t); }
   get question(): Question | undefined { const p = this.snap?.pending; return p ? this.snap!.private[String(p.seat)]?.question : undefined; }
   name(iid: string) { return this.t.defs[this.t.cards[iid]?.defId ?? '']?.name ?? iid; }
+  /**
+   * The permanent a script means by "seat's X": one of that seat's own cards wherever it lies now (somebody may have taken
+   * it, 110.2), else one it has. Scripts name a card by whose it was as the scene began, so a change of sides never loses it.
+   */
+  onField(is: (iid: string) => boolean, seat: SeatId): string | undefined {
+    const here = this.t.players[seat].zones.battlefield, all = [...here, ...this.t.players.flatMap((p) => (p.seat === seat ? [] : p.zones.battlefield))];
+    return all.find((x) => this.t.cards[x].owner === seat && is(x)) ?? here.find(is);
+  }
   /** The first card with this name in a seat's zone (any zone when omitted). */
   find(name: string, seat: SeatId = 0, zone?: ZoneId): string {
     const zs: ZoneId[] = zone ? [zone] : ['hand', 'battlefield', 'graveyard', 'exile', 'command', 'library'];
-    for (const z of zs) { const i = this.t.players[seat].zones[z].find((x) => this.name(x) === name); if (i) return i; }
+    for (const z of zs) { const is = (x: string) => this.name(x) === name, i = z === 'battlefield' ? this.onField(is, seat) : this.t.players[seat].zones[z].find(is); if (i) return i; }
     throw new Error(`${name} is not in seat ${seat}'s ${zone ?? 'zones'}`);
   }
   all(name: string, seat: SeatId = 0, zone: ZoneId = 'battlefield') { return this.t.players[seat].zones[zone].filter((x) => this.name(x) === name); }
