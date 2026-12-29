@@ -919,8 +919,12 @@ class Live {
     return out.flatMap((t) => Array.from({ length: times }, (_, copy) => ({ ...t, copy, context: { ...t.context } })));
   }
 
+  /** What a by-hand action's line in the log says, once it is known what became of it (byHand.ts). */
+  private handLine?: (became: TableEvent[]) => string;
   private settleWith(tableEvents: TableEvent[], overlayEvents: Parameters<typeof settle>[2], extraEvents: GameEvent[] = [], copies?: Resolution['copies'], by?: string | null, alsoTriggered: Triggered[] | ((happened: GameEvent[]) => Triggered[]) = []) {
     this.gather(() => {
+    const { handLine } = this;
+    this.handLine = undefined; // (Of this step alone, not of what it sets off.)
     const before = this.table;
     this.ledger.settled(tableEvents);
     const orders = new Map(this.tokenOrders);
@@ -929,7 +933,7 @@ class Live {
     if (this.snap.sbaUnchecked) this.unchecked = [...new Set([...this.unchecked, ...this.snap.sbaUnchecked])];
     if (!this.holdSba && this.snap.sbaHeld) { const { sbaHeld: _h, sbaUnchecked: _u, ...snap } = this.snap; void _h; void _u; this.snap = snap; }
     this.underWay = tableEvents;
-    const s = settle(this.view, tableEvents, overlayEvents, this.behaviourOf, { extraEvents, rng: this.rng, choose: orders.size ? this.tokenOrder(orders) : this.choose, ...(copies ? { copies } : {}), ...(by ? { by } : {}), ...((this as { byHand?: boolean }).byHand ? { byHand: true } : {}), ...(this.midResolution ? { midResolution: true } : {}), ...(this.holdSba ? { noSba: true } : {}), ...(this.unchecked.length ? { unchecked: this.unchecked } : {}) });
+    const s = settle(this.view, tableEvents, overlayEvents, this.behaviourOf, { extraEvents, rng: this.rng, choose: orders.size ? this.tokenOrder(orders) : this.choose, ...(copies ? { copies } : {}), ...(by ? { by } : {}), ...((this as { byHand?: boolean }).byHand ? { byHand: true } : {}), ...(handLine ? { handLine } : {}), ...(this.midResolution ? { midResolution: true } : {}), ...(this.holdSba ? { noSba: true } : {}), ...(this.unchecked.length ? { unchecked: this.unchecked } : {}) });
     this.underWay = [];
     this.table = s.table;
     for (const e of s.happened) {
@@ -7080,12 +7084,13 @@ Live.prototype.settleManual = function settleManual(this: Live, events: TableEve
   try { me.settleWith(events, []); } finally { me.byHand = false; }
 };
 // The "By hand" sheets (rules/engine/byHand.ts): table events and changes beside the table, settled like a move made by hand.
-Live.prototype.settleByHand = function settleByHand(this: Live, events: TableEvent[], overlay: OverlayEvent[]) {
-  const me = this as unknown as { settleWith: (e: TableEvent[], o: OverlayEvent[]) => void; byHand?: boolean };
+Live.prototype.settleByHand = function settleByHand(this: Live, events: TableEvent[], overlay: OverlayEvent[], line?: (became: TableEvent[]) => string) {
+  const me = this as unknown as { settleWith: (e: TableEvent[], o: OverlayEvent[]) => void; byHand?: boolean; handLine?: typeof line };
   me.byHand = true;
-  try { me.settleWith(events, overlay); } finally { me.byHand = false; }
+  me.handLine = line;
+  try { me.settleWith(events, overlay); } finally { me.byHand = false; me.handLine = undefined; }
 };
-interface Live { settleManual(events: TableEvent[]): void; settleByHand(events: TableEvent[], overlay: OverlayEvent[]): void }
+interface Live { settleManual(events: TableEvent[]): void; settleByHand(events: TableEvent[], overlay: OverlayEvent[], line?: (became: TableEvent[]) => string): void }
 
 /** The spell items on the stack whose cards are `iid` (for marking the card in hand). */
 export function onStack(table: TableState): Set<string> {
