@@ -17,8 +17,8 @@ import type { RulesOverlay } from '@/rules/state/overlay';
 import { CardBack, CARD_RATIO, drawnAlike, faceOf } from './BoardCard';
 import { CardPicture } from './CardPicture';
 import { Z } from './layers';
-import { ptBox, ptText, type PtView } from './pt';
-import { tableStyles, useTableColors } from './Sheet';
+import type { PtView } from './pt';
+import { tableStyles } from './Sheet';
 import { useFolded } from './stageClock';
 import { turnMarks } from './turnMarks';
 import { tw } from './words';
@@ -143,19 +143,18 @@ export const OpponentGlance = memo(function OpponentGlance({ state, seats, width
 
 /** A creature as the middle of its picture, its size on it; turned a little when it is tapped. */
 const Tile = memo(function Tile({ def, on: c, card, width, pt, fights }: { def: CardDef | undefined; on: CardInstance; card: GlanceCard; width: number; pt: PtView | null; /** In the fight, with the lane folded: a gold edge, under its number. */ fights?: boolean }) {
-  const T = useTableColors(), styles = useThemedStyles(createStyles);
+  const styles = useThemedStyles(createStyles);
   const face = faceOf(def, c.faceIndex ?? 0);
   const uri = c.faceDown ? null : face.imageSmall ?? face.imageNormal;
   const height = Math.round(width * TILE_RATIO);
   const w = width * 1.28;
-  const box = pt && ptBox(T, pt);
   const words = () => <Text style={styles.tileName} numberOfLines={3}>{face.name}</Text>;
   return (
     <View style={[styles.tile, { width, height }, card.tapped && !card.attacking && styles.tapped, card.attacking && styles.attacking, fights && styles.fights]} testID={fights ? `fight-edge-${card.iid}` : undefined}>
       {c.faceDown ? <CardBack width={width} /> : uri
         ? <CardPicture small={face.imageSmall} normal={face.imageNormal} style={{ width: w, height: w * CARD_RATIO, marginLeft: -width * 0.14, marginTop: -width * 0.24 }} words={words} />
         : words()}
-      {pt ? <Text style={[styles.pt, box, box && styles.ptOn]} maxFontSizeMultiplier={1}>{ptText(pt)}</Text> : null}
+      {pt ? <Text style={styles.pt} maxFontSizeMultiplier={1}>{`${pt.power}/${pt.toughness}`}</Text> : null}
       {card.count > 1 ? <Text style={styles.count} maxFontSizeMultiplier={1}>{`×${card.count}`}</Text> : null}
     </View>
   );
@@ -182,7 +181,6 @@ const createStyles = tableStyles((T) => ({
   fights: { borderWidth: 1.5, borderColor: T.accent },
   tileName: { fontFamily: T.font, color: T.text, fontSize: 6, padding: 1 },
   pt: { position: 'absolute' as const, right: 0, bottom: 0, fontFamily: T.fontNumber, color: T.text, backgroundColor: T.panel, fontSize: 9, lineHeight: 11, paddingHorizontal: 2, borderTopLeftRadius: 3, overflow: 'hidden' as const },
-  ptOn: { color: T.onAccent },
   count: { position: 'absolute' as const, right: 0, top: 0, fontFamily: T.fontMedium, color: T.onAccent, backgroundColor: T.accent, fontSize: 8, lineHeight: 10, paddingHorizontal: 2, borderBottomLeftRadius: 3, overflow: 'hidden' as const },
   more: { justifyContent: 'center' as const, paddingHorizontal: 2 },
   moreText: { fontFamily: T.fontMedium, color: T.muted, fontSize: 11 },
