@@ -68,6 +68,7 @@ import { DamageAskBar, DamageAskButtons } from './DamageAskBar';
 import { useDamageAsk } from './useDamageAsk';
 import { CombatStage, LANE_ID, LightCard, type StageHandle } from './CombatStage';
 import { pileAmong } from './combatPick';
+import { useOnTheWay } from './laneHold';
 import { laneNote, laneWords } from './laneWords';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { type HeldBoards, stillHeld, useHeld, useHeldRows } from './rowHold';
@@ -863,7 +864,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   // What the game stopped this player for, and the cards the live show then points at: in the lane they are never out of sight.
   const stopped = rules ? stopOf(state, passTurn.passing) : null;
   const stopWhy = showOn && stopped ? aimWords(stopped, state).why : undefined;
-  const pointsAt = showOn && stopped ? (({ moment: m }) => [...m.sources.map((s) => s.iid), ...m.aims].join(' '))(aimOf(stopped, state)) : '';
+  const pointsAt = showOn && stopped ? (({ moment: m }) => [...m.sources.map((s) => s.iid), ...m.aims.slice(0, 16)].join(' '))(aimOf(stopped, state)) : '';
   const shows = useMemo(() => (showOn ? new Set(pointsAt.split(' ').filter(Boolean)) : null), [showOn, pointsAt]);
   const laneAs = (fold: boolean) => (laneCanOpen ? {
     open: !!stage, veiled: !!stage && !fold, line: laneLine, above: fold ? laneLine - FOLD_H : undefined, room: room.current,
@@ -1182,6 +1183,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   // one line under the table that closes it (the cards themselves float over the table).
   const handStrip = (
     <Hand
+      told={showOn && !!rules}
       lift={lift}
       state={state}
       picks={choosingBottom ? bottomPicks : null}
@@ -2627,8 +2629,11 @@ function Hand({
   bottomInset = 0,
   barred,
   lift,
+  told,
 }: {
   lift: Lift;
+  /** The live show is on: a card it carries here is not in the hand until it arrives. */
+  told: boolean;
   state: TableState;
   picks: string[] | null;
   draggable: boolean;
@@ -2652,7 +2657,8 @@ function Hand({
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
   const z = useZoneRef('hand');
-  const ids = useHandOrder(state, SEAT);
+  const all = useHandOrder(state, SEAT), coming = useOnTheWay(state, SEAT, told);
+  const ids = coming.size ? all.filter((id) => !coming.has(id)) : all;
   const foot = useFoot(lift);
   const casting = castFromHand(state, SEAT);
   const cardW = given ?? Math.min(110, Math.max(width < TINY_BAR_W ? 50 : 58, width * 0.15));

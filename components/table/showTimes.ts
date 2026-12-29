@@ -1,6 +1,10 @@
 /** The sizes and times of the approved prototype (points on a 375 wide phone; ms). */
 export const SHOW = {
-  spell: 96, corner: 5, overLine: 56, overLane: 44, top: 44, from: 30, plate: 9, lit: 1.2,
+  spell: 96, corner: 5, overLine: 56, top: 44, from: 30, plate: 9, lit: 1.2,
+  /** The plate's foot stays this far over the gold line (or the lane's track); below that line the spell hangs this far under it. */
+  clear: 8, under: 12,
+  /** The plate with one line of words, and what the second adds. */
+  oneLine: 31, line: 17,
   go: 420, fade: 300, dim: 360, words: 200, still: 120, back: 200,
   /** The result: what happened to the card, how long it is held, and when everything is gone after the leave began. */
   land: 330, hold: 1100, away: 520,

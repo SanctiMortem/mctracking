@@ -40,6 +40,16 @@ function bolt() {
   return g;
 }
 
+it('stopped, and told why: the reason is there whole; what gives way is the step, then who cast it, then the target', () => {
+  const g = bolt(), said = (why: string, fits?: (s: string) => boolean) => tableEvent(g.t, controls(g), { why, fits })!.detail;
+  const why = 'Stopped for you: it targets you', upTo = (n: number) => (s: string) => s.length <= n;
+  expect(said(why)).toBe(`Ana casts it → you · respond or pass · ${why}`);
+  expect(said(why, upTo(58))).toBe(`→ you · respond or pass · ${why}`);
+  expect(said(why, upTo(50))).toBe(`respond or pass · ${why}`);
+  expect(said(why, upTo(40))).toBe(why);
+  expect(said(why, upTo(15))).toBe('It targets you');
+});
+
 it("another player's spell: its name, who cast it at whom, what you can do; a tap shows the card, the button the stack", () => {
   const g = bolt();
   const rules = controls(g);

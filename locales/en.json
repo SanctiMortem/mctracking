@@ -2350,6 +2350,7 @@
         "fight": "will fight",
         "pump": "will pump",
         "add_counters": "will put counters on",
+        "shrink": "will give {{what}} to",
         "lose_life": "will take life from",
         "lose_lifeN": "will take {{n}} life from",
         "gain_life": "will give life to",

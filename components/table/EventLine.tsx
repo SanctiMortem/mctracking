@@ -25,6 +25,7 @@ import { combatTable } from './combatTable';
 import { type Gone, itemName, tableEvent, type TableEvent } from './eventWords';
 import { Foot, LINE_MOVE_MS, useSlide } from './foot';
 import { isTelling, onTelling } from './laneHold';
+import { fitsLines } from './lineFit';
 import { ManaText } from './ManaText';
 import { Z } from './layers';
 import type { Play } from './PlayFeed';
@@ -37,6 +38,8 @@ const SEAT = 0;
 /** Another player's play: how long it is the news, and how long when more wait behind it. */
 /** The title's line and two under it (styles.title, styles.detail). */
 const TWO_LINES = 18 + 2 * 15;
+/** What the words don't have of the line's width: its edges, the picture, the button and the gaps (styles.line, main, button). */
+const BESIDE_WORDS = 20 + 40 + 8 + 80;
 const PLAY_MS = 3500;
 const PLAY_SOON_MS = 1400;
 const GONE_MS = 1300;
@@ -154,6 +157,10 @@ export const EventLine = memo(function EventLine({ state, rules, why, passing, p
 }) {
   const styles = useThemedStyles(createStyles);
   const { width } = useWindowDimensions();
+  const { fontScale } = useWindowDimensions();
+  /** The line's own width (sideways it is not the screen's). */
+  const [lineW, setLineW] = useState(width);
+  const fits = (s: string) => fitsLines(s, lineW - BESIDE_WORDS, 12 * (fontScale || 1));
   const gone = useGone(state, rules);
   // You have begun: what came before your turn is old.
   const [begunIn, setBegunIn] = useState('');
@@ -166,7 +173,7 @@ export const EventLine = memo(function EventLine({ state, rules, why, passing, p
     // A card left your hand, or your turn is past its first main phase.
     if (state.activeSeat === SEAT && ((was.turnKey === turnKey && hand < was.hand) || (state.step && !BEFORE.has(state.step)))) setBegunIn(turnKey);
   }, [turnKey, hand, state.activeSeat, state.step]);
-  const said = tableEvent(state, rules, { play: plays[0] ?? null, gone, recap: begunIn === turnKey ? null : recap, passing, why });
+  const said = tableEvent(state, rules, { play: plays[0] ?? null, gone, recap: begunIn === turnKey ? null : recap, passing, why, fits });
   const { event, going } = useLine(said);
   // A play waits its turn while something more important is on the line.
   const now = said?.kind === 'play' && plays.length ? plays[0] : null;
@@ -204,7 +211,7 @@ export const EventLine = memo(function EventLine({ state, rules, why, passing, p
   const shown = event ?? drawn.current;
   if (!shown) return null;
   return (
-    <Foot style={[styles.over, move]} pointerEvents={up ? 'box-none' : 'none'} onLayout={(e) => setBox(Math.round(e.nativeEvent.layout.height))}>
+    <Foot style={[styles.over, move]} pointerEvents={up ? 'box-none' : 'none'} onLayout={(e) => { setBox(Math.round(e.nativeEvent.layout.height)); if (e.nativeEvent.layout.width) setLineW(Math.round(e.nativeEvent.layout.width)); }}>
       <Line event={shown} going={going || !up} state={state} rules={rules} width={width} recap={recap} onStack={onStack} onLog={onLog} onCard={onCard} onCombat={onCombat} onFlag={onFlag} />
     </Foot>
   );

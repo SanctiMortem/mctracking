@@ -68,6 +68,15 @@ describe('what it is about to do, in a word', () => {
     expect(will([{ kind: 'damage', to: {}, amount: { ref: 'x' } }])).toEqual({ word: 'damage', tone: 'bad', each: undefined });
     expect(will([{ kind: 'keyword_action', name: 'earthbend' }])).toMatchObject({ word: 'kw:earthbend', tone: 'aim' });
   });
+  it('a change with a negative number is harm, with its size; a pump that only adds is help', () => {
+    const minus = (power: unknown, toughness: unknown) => { const w = will([{ kind: 'pump', what: {}, power, toughness }])!; return [w.tone, w.shrinks?.what, w.shrinks?.toughness]; };
+    expect(minus(-3, -3)).toEqual(['bad', '−3/−3', 3]);
+    expect(minus(-1, 0)).toEqual(['bad', '−1/−0', 0]);
+    expect(minus({ multiply: 'X', by: -1 }, { multiply: 'X', by: -1 })).toEqual(['bad', '−X/−X', 0]);
+    expect(minus(3, 0)).toEqual(['good', undefined, undefined]);
+    expect(will([{ kind: 'add_counters', what: {}, counter: '-1/-1', amount: 2 }])).toMatchObject({ tone: 'bad', shrinks: { what: '−2/−2', toughness: 2 } });
+    expect(will([{ kind: 'add_counters', what: {}, counter: '+1/+1', amount: 2 }])!.tone).toBe('good');
+  });
   it('an effect it has no word for: "Targets" when it has one, nothing when it has none; no target says who is in it', () => {
     expect(will([{ kind: 'rule' }])).toEqual({ word: 'targets', tone: 'aim' });
     expect(will([{ kind: 'rule' }], [])).toBeNull();
