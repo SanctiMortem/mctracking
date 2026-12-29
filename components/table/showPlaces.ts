@@ -1,0 +1,94 @@
+/**
+ * "Show what happens" as a story (Gabo, 2026-12-29; combat-show-contract.md): where everything of it stands. The table steps
+ * back; the spell has one place, whatever it does and to whom; the cards it is about are lit where they really are; the
+ * words lie on a plate under the spell. ShowStage.tsx draws and moves it. Pure.
+ */
+import type { TableState } from '@/game';
+import { snapshotOf } from '@/rules/engine/live';
+
+import { CARD_RATIO } from './BoardCard';
+import { placer, type Places, type Shown, type Stood } from './BoardShow';
+import { willDo } from './showRule';
+import { SHOW } from './showTimes';
+import { scales } from './stageLayout';
+import type { Box } from './tableLayout';
+
+const MAX_AIMED = 5, MAX_SWEPT = 16, MAX_LINES = 6;
+
+/** What became of a card in the result. */
+export type Fate = 'dead' | 'hand' | 'gone' | 'here';
+export interface Lit { iid: string; /** As it is drawn on the table. */ box: Box; grow: number; /** In the lane it stands upright, whatever it is. */ lane: boolean; from: 'before' | 'after'; fate: Fate; /** Bounced: where it goes. */ to?: { x: number; y: number } }
+export interface Stage {
+  dim: Box;
+  /** Where a spell stands: also what the plate hangs from when there is none. */
+  spot: Box;
+  spell: string | null;
+  /** The middle of where it comes from and goes back to. */
+  home: { x: number; y: number };
+  /** An ability: its card, lit where it lies. */
+  source: Lit | null;
+  lit: Lit[];
+  plate: { y: number; left: number; width: number };
+  lines: { x1: number; y1: number; x2: number; y2: number }[];
+  nums: { key: string; n: number; x: number; y: number }[];
+}
+
+const mid = (b: Box) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
+
+/** What it does to what it is about, as the stack said it before it resolved. */
+const itemOf = (s: Shown) => s.aim?.item ?? snapshotOf(s.before)?.stack.items.find((i) => s.moment.items.includes(i.id));
+export function willOf(s: Shown) {
+  const item = itemOf(s);
+  return item ? willDo(item) : null;
+}
+
+export function stageOf(s: Shown, places: Places, stood: Map<string, Stood>, at: { root: Box; table: Box; boxes: Map<number, Box | null> }, before: Stage | null = null): Stage {
+  const { moment: m } = s, P = placer(s, places, stood, at);
+  const { f, v } = scales(at.table.width, at.table.height), width = SHOW.spell * f * v, height = width * CARD_RATIO;
+  const lane = places.laneTop?.() ?? null;
+  const y = Math.max(SHOW.top, lane === null ? places.strip - SHOW.overLine - height : lane - SHOW.overLane - height);
+  const spot = before?.spot ?? { x: P.ox + (at.table.width - width) / 2, y: P.oy + y, width, height };
+  const on = (t: TableState, iid: string) => t.players.some((p) => p.zones.battlefield.includes(iid));
+
+  const src = m.sources[0]?.iid ?? null, lies = src && on(s.after, src) && m.kind !== 'spell' ? places.card(src) : null;
+  const box = at.boxes.get(m.by ?? -1);
+  // (An opponent whose box is scrolled out of sight: from the nearest edge of the row. Yours comes from your hand.)
+  const home = m.by === 0 || !box ? { x: P.ox + at.table.width / 2, y: m.by === 0 ? P.oy + at.table.height : 0 }
+    : { x: Math.max(0, Math.min(at.root.width, mid(box).x - at.root.x)), y: mid(box).y - at.root.y };
+
+  const buried = (iid: string) => m.dies.includes(iid), will = willOf(s);
+  const fateOf = (iid: string): Fate => (s.aim || on(s.after, iid) ? 'here' : buried(iid) ? 'dead' : m.leaves.includes(iid) ? (will?.word === 'return_to_hand' || s.after.players.some((p) => p.zones.hand.includes(iid)) ? 'hand' : 'gone') : 'here');
+  const hands = (iid: string) => {
+    const owner = s.before.cards[iid]?.owner ?? 0, b = at.boxes.get(owner);
+    return owner === 0 || !b ? { x: P.ox + at.table.width / 2, y: P.oy + at.table.height } : { x: mid(b).x - at.root.x, y: mid(b).y - at.root.y };
+  };
+  const lit: Lit[] = (before?.lit ?? []).map((k) => { const fate = fateOf(k.iid); return { ...k, from: fate === 'here' ? k.from : 'before', fate, ...(fate === 'hand' ? { to: hands(k.iid) } : {}) }; });
+  const has = new Set(lit.map((k) => k.iid));
+  // What it was aimed at, one step larger; what it reaches without aiming stays its own size: they may stand side by side.
+  const aimed = m.aims.slice(0, s.swept ? MAX_SWEPT : MAX_AIMED), reached = s.aim ? [] : [...new Set([...m.dies, ...m.leaves, ...(m.strikes ?? []).map((x) => x.to)])];
+  const meant = new Set([...aimed, ...Object.values(itemOf(s)?.targets ?? {}).flat().flatMap((t) => ('iid' in t && t.iid ? [t.iid] : []))]);
+  for (const iid of [...aimed, ...reached]) {
+    const grow = !s.swept && meant.has(iid) ? SHOW.lit : 1;
+    if (has.has(iid) || iid === src || lit.length >= MAX_SWEPT) continue;
+    const here = on(s.after, iid), was = here ? places.card(iid) : P.stood(iid), b = s.swept ? P.out(was) : P.stands(iid, was, here ? s.after : s.before);
+    if (!b) continue;
+    has.add(iid);
+    const fate = fateOf(iid);
+    lit.push({ iid, box: b, grow, lane: !!was && !!(was as Stood).lane, from: here ? 'after' : 'before', fate, ...(fate === 'hand' ? { to: hands(iid) } : {}) });
+  }
+  const source: Lit | null = before?.source ?? (lies ? { iid: src!, box: P.out(lies)!, grow: 1, lane: !!lies.lane, from: 'after', fate: 'here' } : null);
+
+  // From the spell's foot (an ability: from its card) to each it did something to.
+  const start = source ? mid(source.box) : { x: spot.x + spot.width / 2, y: spot.y + spot.height };
+  const lines: Stage['lines'] = [], nums: Stage['nums'] = [];
+  if (!s.aim) {
+    const to = lit.filter((k) => k.grow > 1 || lit.length <= MAX_LINES).map((k) => mid(k.box));
+    for (const { seat, n } of m.life) { const l = P.landing(seat); if (!l) continue; nums.push({ key: `n${seat}`, n, ...l.num }); to.push(l.tip); }
+    for (const seat of m.aimsAt) { if (m.life.some((l) => l.seat === seat)) continue; const l = P.landing(seat); if (l) to.push(l.tip); }
+    for (const p of to.slice(0, MAX_LINES)) lines.push({ x1: start.x, y1: start.y, x2: p.x, y2: p.y });
+  }
+  return {
+    dim: { x: P.ox, y: P.oy, width: at.table.width, height: at.table.height }, spot, spell: source ? null : src, home, source, lit, lines, nums,
+    plate: { y: spot.y + spot.height + SHOW.plate, left: P.ox + 8, width: at.table.width - 16 },
+  };
+}

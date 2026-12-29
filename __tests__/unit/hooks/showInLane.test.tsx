@@ -17,6 +17,8 @@ jest.mock('@/components/table/TableCamera', () => ({
   useCamera: () => ({ scale: { value: 1 }, x: { value: 0 }, y: { value: 0 }, follow: { value: true }, fit: () => {}, glide: () => {} }),
   TableViewport: ({ children }: { children: unknown }) => require('react').createElement(require('react-native').View, null, children),
 }));
+const mockCalm = { on: false };
+jest.mock('@/hooks/useReduceMotion', () => ({ useReduceMotion: () => mockCalm.on }));
 jest.mock('@/components/table/FocusPanel', () => ({ FocusPanel: () => null }));
 // (The camera here never zooms out, so a card's place may fall outside its pane, which is then no place at all: here it is one.)
 jest.mock('@/components/table/showSpots', () => { const real = jest.requireActual('@/components/table/showSpots'); const all = async () => ({ x: 0, y: 0, width: 750, height: 640 }); return { ...real, measured: all, playerBox: async () => null, onPane: (at: { x: number; y: number }, c: { width: number; height: number }, q: { box: { x: number; y: number } }) => real.onPane(at, c, q) ?? { x: q.box.x + at.x, y: q.box.y + at.y, ...c } }; });
@@ -26,7 +28,7 @@ const mockStore = new Map<string, string>();
 jest.mock('expo-secure-store', () => ({ getItemAsync: async (k: string) => mockStore.get(k) ?? null, setItemAsync: async (k: string, v: string) => { mockStore.set(k, v); }, deleteItemAsync: async () => {} }));
 
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { Animated, StyleSheet } from 'react-native';
 
 import { CARD_RATIO } from '@/components/table/BoardCard';
 import { TableBoard, type BoardGame } from '@/components/table/GoldfishTable';
@@ -40,15 +42,19 @@ import { snapshotOf, swapSnapshotSeats, type RulesAction, type RulesSnapshot } f
 import { JudgeTable, type Spec } from '../rules/judgeSimTable';
 
 jest.setTimeout(60_000);
-beforeEach(() => { jest.useFakeTimers(); mockStore.clear(); mockMode.now = 'all'; });
+beforeEach(() => { jest.useFakeTimers(); mockStore.clear(); mockMode.now = 'all'; mockCalm.on = false; });
 afterEach(() => { jest.useRealTimers(); });
-const pass = (ms: number) => act(async () => { await jest.advanceTimersByTimeAsync(ms); });
+/** (Step by step: what a timer sets is drawn before the next one runs, as on a phone.) */
+const pass = async (ms: number) => { for (let left = ms; left > 0; left -= 100) await act(async () => { await jest.advanceTimersByTimeAsync(Math.min(100, left)); }); };
 
 const ME = 0, W = 750;
 const MINE = ['Bear 0', 'Bear 1', 'Bear 2'], HERS = ['Wolf 0', 'Wolf 1', 'Wolf 2'];
 const CARDS: Record<string, Spec> = {
   ...Object.fromEntries([...MINE, ...HERS].map((n): [string, Spec] => [n, ['Creature — Beast', '{1}{G}', ['2', '2'], '']])),
   'Test Balm': ['Instant', '{0}', null, 'You gain 3 life.'],
+  'Test Recall': ['Instant', '{0}', null, 'Return target creature to its owner\'s hand.'],
+  'Test Growth': ['Instant', '{0}', null, 'Target creature gets +3/+3 until end of turn.'],
+  'Test Bolt': ['Instant', '{0}', null, 'Test Bolt deals 1 damage to target creature.'],
   'Test Murder': ['Instant', '{0}', null, 'Destroy target creature.'],
 };
 const none = async () => [];
@@ -58,7 +64,7 @@ const dispatch = () => true;
 
 function phone() {
   for (const id of Object.keys(mockTaps)) delete mockTaps[id];
-  const t = new JudgeTable(CARDS, [0, 1, 2, 3].map((seat) => ({ battlefield: [...(seat ? HERS : MINE), 'Forest', 'Forest'], hand: ['Test Murder', 'Test Balm', 'Forest'] })));
+  const t = new JudgeTable(CARDS, [0, 1, 2, 3].map((seat) => ({ battlefield: [...(seat ? HERS : MINE), 'Forest', 'Forest'], hand: ['Test Murder', 'Test Balm', 'Test Recall', 'Test Growth', 'Test Bolt', 'Forest'] })));
   const gate = new AliasedTable(t.engine, rngOf(9));
   for (const s of [1, 2, 3]) gate.welcome(s);
   let view = JSON.parse(JSON.stringify((gate.welcome(ME) as Extract<ServerMessage, { t: 'welcome' }>).view)) as TableState;
@@ -122,9 +128,9 @@ async function fight() {
   return p;
 }
 /** `seat` casts Test Murder at this card; `resolve`: and it resolves. */
-function murder(p: P, seat: number, target: string, resolve = false) {
+function murder(p: P, seat: number, target: string, resolve = false, card = 'Test Murder') {
   p.until(() => !p.snap.pending && p.snap.stack.priority === seat);
-  p.send(seat, { kind: 'cast', seat, iid: p.real(seat, 'Test Murder', 'hand') } as RulesAction);
+  p.send(seat, { kind: 'cast', seat, iid: p.real(seat, card, 'hand') } as RulesAction);
   for (let i = 0; i < 4 && p.snap.pending?.seat === seat; i++) p.send(seat, { kind: 'answer', seat, answer: p.t.question?.kind === 'choose_option' ? 0 : [target] } as unknown as RulesAction);
   expect(p.snap.stack.items).toHaveLength(1);
   p.until(() => (resolve ? !p.snap.stack.items.length : p.snap.stack.priority === ME));
@@ -223,7 +229,7 @@ it('the show costs the table nothing: no card of the lane or the boards is drawn
   drawn(() => {});
   await pass(1200);
   const all = seen();
-  expect(all.of('Act')).toBe(1);
+  expect(all.of('ShowStage')).toBeGreaterThan(0);
   expect(['LightCard', 'FieldCard', 'Mat', 'TableBoard'].map((n) => [n, all.of(n)])).toEqual([['LightCard', 0], ['FieldCard', 0], ['Mat', 0], ['TableBoard', 0]]);
 });
 
@@ -393,4 +399,160 @@ it('a small board of theirs: the place of the one that died stays, empty, until 
   expect(screen.getByTestId(`gap-${id}`)).toBeTruthy();
   for (let i = 0; i < 14; i++) await pass(250);
   expect(screen.queryByTestId(`gap-${id}`)).toBeNull();
+});
+
+describe('one story, from the stop to its result', () => {
+  // (The stand-in for the native driver never moves a value: here they are driven where a test can read them.)
+  const timing = Animated.timing;
+  beforeEach(() => { jest.spyOn(Animated, 'timing').mockImplementation((v, c) => timing(v, { ...c, useNativeDriver: false })); });
+  afterEach(() => { (Animated.timing as unknown as jest.SpyInstance).mockRestore(); });
+  const drawnAs = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style) as unknown as { opacity: number; transform: Record<string, number>[] };
+  const start = async () => { const p = phone(); await p.settle(); await pass(1000); return p; };
+  const spell = () => screen.queryByTestId(/^show-spell-/);
+  const touch = (id: string) => act(() => { for (let n: ReturnType<typeof screen.getByTestId> | null = screen.getByTestId(id); n; n = n.parent) if (typeof n.type === 'string') (n.props as { onTouchStart?: (e: unknown) => void }).onTouchStart?.({ nativeEvent: { touches: [{}], pageX: 5, pageY: 5 } }); });
+  const lift = (id: string) => act(() => { for (let n: ReturnType<typeof screen.getByTestId> | null = screen.getByTestId(id); n; n = n.parent) if (typeof n.type === 'string') (n.props as { onTouchEnd?: (e: unknown) => void }).onTouchEnd?.({ nativeEvent: { touches: [], pageX: 5, pageY: 5 } }); });
+  const opacity = () => drawnAs('show-stage').opacity;
+
+  it('the stop: the table dims under the spell, the card and the words; the reason is in the line under the table', async () => {
+    const p = await start(), bear = p.seen(0, 'Bear 0');
+    murder(p, 1, p.real(0, 'Bear 0'));
+    await pass(1200);
+    expect(drawnAs('show-dim').opacity).toBeCloseTo(0.62);
+    // Arrived: in its place, at its size.
+    const at = drawnAs(spell()!.props.testID as string);
+    expect(at.opacity).toBe(1);
+    expect(at.transform.map((t) => Object.values(t)[0])).toEqual([0, 0, 1]);
+    expect(screen.getByTestId(`show-hit-${bear}`)).toBeTruthy();
+    expect(screen.getByTestId('show-aim')).toHaveTextContent(/^\S+'s Test Murder will destroy your Bear 0$/);
+    expect(screen.getByText(/Stopped for you: it targets your card/)).toBeTruthy();
+  });
+
+  it('you pass and it resolves: the same spell in the same place tells it, then goes', async () => {
+    const p = await start(), bear = p.seen(0, 'Bear 0');
+    murder(p, 1, p.real(0, 'Bear 0'));
+    await pass(1200);
+    const was = spell()!.props.testID, place = styleOf(was);
+    p.until(() => !p.snap.stack.items.length);
+    await pass(600);
+    expect(styleOf(was).left).toBe(place.left);
+    expect(screen.getByTestId(`show-dead-${bear}`)).toBeTruthy();
+    expect(screen.getByTestId('show-words')).toHaveTextContent(/Bear 0 dies/);
+    await pass(2200);
+    expect(screen.queryByTestId('show-stage')).toBeNull();
+  });
+
+  it('the others still think: it stays 1.5 s after your pass, goes back, and comes again with the result', async () => {
+    const p = await start(), bear = p.seen(0, 'Bear 0');
+    // (Hers comes to you first: two more are to pass after you.)
+    murder(p, 3, p.real(0, 'Bear 0'));
+    await pass(1200);
+    p.send(ME, { kind: 'pass', seat: ME });
+    expect(p.snap.stack.items).toHaveLength(1);
+    await pass(1300);
+    expect(spell()).toBeTruthy();
+    await pass(1000);
+    expect(spell()).toBeNull();
+    p.until(() => !p.snap.stack.items.length);
+    await pass(1500);
+    expect(spell()).toBeTruthy();
+    expect(screen.getByTestId(`show-dead-${bear}`)).toBeTruthy();
+  });
+
+  it('a finger on the table hides it, and it is back where it was 0.9 s after; one on the buttons does not', async () => {
+    const p = await start();
+    murder(p, 1, p.real(0, 'Bear 0'));
+    await pass(1200);
+    touch('bottom-bar');
+    lift('bottom-bar');
+    await pass(100);
+    expect(opacity()).toBe(1);
+    touch('table-wrap');
+    await pass(100);
+    expect(opacity()).toBe(0);
+    lift('table-wrap');
+    await pass(700);
+    expect(opacity()).toBe(0);
+    await pass(300);
+    // Coming back: it fades in where it stands, with no second travel.
+    expect(opacity()).toBeLessThan(1);
+    expect(drawnAs(spell()!.props.testID as string).transform.map((t) => Object.values(t)[0])).toEqual([0, 0, 1]);
+    await pass(400);
+    expect(opacity()).toBe(1);
+  });
+
+  it('a finger on the table ends a result at once', async () => {
+    const p = await start();
+    murder(p, 1, p.real(0, 'Bear 0'));
+    await pass(1200);
+    p.until(() => !p.snap.stack.items.length);
+    await pass(600);
+    touch('table-wrap');
+    await pass(100);
+    expect(screen.queryByTestId('show-stage')).toBeNull();
+  });
+
+  it.each([['Test Recall', true, null], ['Test Bolt', true, null], ['Test Growth', false, 'show-mark-good'], ['Test Murder', true, 'show-mark-dies']])('%s at your creature: harm has the red edge (%s), and its mark is %s', async (card, harm, mark) => {
+    const p = await start(), bear = p.seen(0, 'Bear 0');
+    murder(p, 1, p.real(0, 'Bear 0'), false, card);
+    await pass(1200);
+    expect(!!screen.queryByTestId(`show-edge-${bear}`)).toBe(harm);
+    expect(screen.queryAllByTestId(/^show-mark-/).map((n) => n.props.testID)).toEqual(mark ? [mark] : []);
+  });
+
+  it('the line under the table stays up for as long as the result is told, then goes down', async () => {
+    const p = await start();
+    murder(p, 1, p.real(0, 'Bear 0'));
+    await pass(1200);
+    p.until(() => !p.snap.stack.items.length);
+    let told = 0;
+    for (let i = 0; i < 40 && screen.queryByTestId('show-stage'); i++) { await pass(100); if (screen.queryByTestId('show-stage')) { told++; expect(screen.getByTestId('event-line')).toBeTruthy(); } }
+    expect(told).toBeGreaterThan(10);
+    await pass(6000);
+    expect(screen.queryByTestId('event-stack-item')).toBeNull();
+  });
+
+  it.each([['Test Recall', 'left'], ['Test Bolt', 'hit'], ['Test Growth', 'hit']])('%s resolves: the same picture tells what came of it, with one line to the card', async (card, now) => {
+    const p = await start(), bear = p.seen(0, 'Bear 0');
+    murder(p, 1, p.real(0, 'Bear 0'), false, card);
+    await pass(1200);
+    expect(screen.queryAllByTestId('blow-line')).toHaveLength(0);
+    p.until(() => !p.snap.stack.items.length);
+    await pass(600);
+    expect(screen.getByTestId(`show-${now}-${bear}`)).toBeTruthy();
+    expect(screen.getAllByTestId('blow-line')).toHaveLength(1);
+    expect(screen.getByTestId(/^show-(words|aim)$/)).toHaveTextContent(card === 'Test Recall' ? /leaves the table/ : /will/);
+    await pass(2200);
+    expect(screen.queryByTestId('show-stage')).toBeNull();
+  });
+
+  it('reduce motion: nothing travels or grows, the same picture fades in', async () => {
+    mockCalm.on = true;
+    const p = await start(), bear = p.seen(0, 'Bear 0');
+    murder(p, 1, p.real(0, 'Bear 0'), false, 'Test Recall');
+    await pass(700);
+    expect(drawnAs(spell()!.props.testID as string)).toMatchObject({ opacity: 1, transform: [] });
+    p.until(() => !p.snap.stack.items.length);
+    await pass(500);
+    expect(screen.getByTestId(`show-left-${bear}`)).toBeTruthy();
+    expect(drawnAs(`show-left-${bear}`).transform).toEqual([{ scale: 1.2 }]);
+    expect(screen.queryAllByTestId('blow-line').every((l) => l.props.accessibilityHint === '-1')).toBe(true);
+  });
+
+  it('BUDGET, the show itself: few drawings from its start to its end, and every motion on the native driver', async () => {
+    (Animated.timing as unknown as jest.SpyInstance).mockRestore();
+    const p = await start(), moves = jest.spyOn(Animated, 'timing');
+    drawn(() => {});
+    murder(p, 1, p.real(0, 'Bear 0'));
+    drawn(() => {});
+    await pass(1200);
+    const first = seen().of('ShowStage');
+    p.until(() => !p.snap.stack.items.length);
+    drawn(() => {});
+    await pass(3000);
+    // In: its frame, its picture, "arrived". The result: said, placed, landed, leaving (the news and the line's height may each add one).
+    expect(first).toBeLessThanOrEqual(5);
+    expect(seen().of('ShowStage')).toBeLessThanOrEqual(8);
+    expect(moves.mock.calls.length).toBeGreaterThan(5);
+    expect(moves.mock.calls.every(([, c]) => c.useNativeDriver)).toBe(true);
+  });
 });

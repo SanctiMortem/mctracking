@@ -49,7 +49,7 @@ import { iconLines, keywordIcons, typeChips, type KeywordIcon, type TypeChip } f
 import { Foot, type Lift, useFoot, useLift } from './foot';
 import { EventLine } from './EventLine';
 import { RevealNotice, usePlayFeed } from './PlayFeed';
-import { aimOf, BoardShow, type Places, UnlessShown, useBoardShow } from './BoardShow';
+import { aimOf, aimWords, BoardShow, type Places, UnlessShown, useBoardShow } from './BoardShow';
 import { onPane } from './showSpots';
 import { useAwayRecap, useVisit, type Visit } from './useAwayRecap';
 import { useTurnRecap } from './turnRecap';
@@ -862,6 +862,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const laneCanOpen = laneOn.current && (tableH > 0 || !!stage);
   // What the game stopped this player for, and the cards the live show then points at: in the lane they are never out of sight.
   const stopped = rules ? stopOf(state, passTurn.passing) : null;
+  const stopWhy = showOn && stopped ? aimWords(stopped, state).why : undefined;
   const pointsAt = showOn && stopped ? (({ moment: m }) => [...m.sources.map((s) => s.iid), ...m.aims].join(' '))(aimOf(stopped, state)) : '';
   const shows = useMemo(() => (showOn ? new Set(pointsAt.split(' ').filter(Boolean)) : null), [showOn, pointsAt]);
   const laneAs = (fold: boolean) => (laneCanOpen ? {
@@ -1200,6 +1201,8 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
 
   // The live show: where each card and board is now, for what it points at.
   const tableRef = useRef<View>(null);
+  /** A finger on the buttons is not one on the table: the show stays (said before the whole screen hears of the touch). */
+  const onBar = useRef(false), markBar = useCallback(() => { onBar.current = true; }, []);
   const splitAt = splitRef.current;
   const rows = useRef<(iid: string) => Box | null>(() => null);
   smallLook.current = { ptFor, isCreature: rules ? isCreatureNow : undefined, first: theirFighters };
@@ -1229,6 +1232,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
     return {
       strip: split && !across ? splitAt : 58,
       lane: () => !!lane(),
+      laneTop: () => lane()?.top ?? null,
       all: () => {
         const v = lane(), on = v ? [...ofMine].filter((x) => !v.card(x)) : state.players.flatMap((q) => q.zones.battlefield);
         return [...(v?.all() ?? []), ...on.flatMap((x) => rowOf(x) ?? [])];
@@ -1281,7 +1285,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
     <FloatingHits state={state} on={!!rules && combatLook === 'calm' && !blow.holding} show={showMode}>
     <BoardHeld.Provider value={lock.held}>
     <DragProvider lookup={lookup} onDrop={onDrop} carry={carry} onBegin={onDragBegin}>
-      <View key={`board-${net.viewKey}`} style={[styles.screen, wide && styles.screenWide]} onTouchStart={(e) => { blow.finger(true); boardShow.touch(); net.onTouchStart(); outside.onTouchStart(e); }} onTouchEnd={(e) => { if (!e.nativeEvent.touches?.length) blow.finger(false); boardShow.rest(); outside.onTouchEnd(e); }} onTouchCancel={(e) => { blow.finger(false); boardShow.rest(); outside.onTouchCancel(e); }} testID="board">
+      <View key={`board-${net.viewKey}`} style={[styles.screen, wide && styles.screenWide]} onTouchStart={(e) => { blow.finger(true); if (!onBar.current) boardShow.touch(); onBar.current = false; net.onTouchStart(); outside.onTouchStart(e); }} onTouchEnd={(e) => { if (!e.nativeEvent.touches?.length) blow.finger(false); boardShow.rest(); outside.onTouchEnd(e); }} onTouchCancel={(e) => { blow.finger(false); boardShow.rest(); outside.onTouchCancel(e); }} testID="board">
         {wide ? (
           <View style={[styles.leftRail, tablet && styles.leftRailLow, { width: LEFT_RAIL_W + insets.left, paddingLeft: insets.left, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 8 }]} testID="left-rail">
             {piles(true)}
@@ -1420,7 +1424,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         </View>
         {/* The one line of what is happening, over the table's foot while it has something to say; choosing attackers or blocks, that bar says it. */}
         {onBoard || mulligan || says || blowOn ? null : (
-          <EventLine after={stripWas.current} onHeight={setLineH} recap={recap} state={state} rules={rules ?? undefined} passing={passTurn.passing} plays={plays} onPlayDone={dropPlay} onStack={openStack} onLog={openLog} onCard={readEvent} onCombat={openCombat} onFlag={REPORT_ENABLED ? flagNow : undefined} />
+          <EventLine after={stripWas.current} onHeight={setLineH} recap={recap} state={state} rules={rules ?? undefined} why={stopWhy} passing={passTurn.passing} plays={plays} onPlayDone={dropPlay} onStack={openStack} onLog={openLog} onCard={readEvent} onCombat={openCombat} onFlag={REPORT_ENABLED ? flagNow : undefined} />
         )}
         {blowOn ? <LaneStrip onHeight={setLineH}><BlowSays said={blow.said!} /></LaneStrip> : strip ? <LaneStrip onHeight={setLineH}>{folded ? <LaneSays title={tw('stage.whole')} does={tw('stage.folded')} /> : says ? <LaneSays title={says.title} does={says.does} onPress={inCombat ? openThisCombat : undefined} onFlag={REPORT_ENABLED ? flagNow : undefined} /> : dmg.active ? <DamageAskBar dmg={dmg} reader={board.reader} /> : <LanePickLines pick={pick} sums={laneSums} reader={board.reader} />}{pileOpen && wide ? <PileBar pick={pick} state={state} sends={false} /> : null}</LaneStrip> : null}
         </View>
@@ -1449,7 +1453,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         {handOpen ? handStrip : null}
 
         {wide ? null : (
-          <View style={[styles.bottomBar, { paddingBottom: insets.bottom + 6 }]} testID="bottom-bar">
+          <View style={[styles.bottomBar, { paddingBottom: insets.bottom + 6 }]} onTouchStart={markBar} testID="bottom-bar">
             {pileOpen ? <PileBar pick={pick} state={state} /> : <>
             {zoneButton}
             {cardButtons && !tablet ? cardButtons : (
@@ -1474,10 +1478,10 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
               {badges}
             </ScrollView>
             {cardButtons ? <View style={styles.rightCard}>{cardButtons}</View> : null}
-            <View style={styles.rightTurn} testID="bottom-bar">{turnArea}</View>
+            <View style={styles.rightTurn} onTouchStart={markBar} testID="bottom-bar">{turnArea}</View>
           </View>
         ) : null}
-        <BoardShow show={boardShow} places={places} tableRef={tableRef} bottom={lineH} />
+        <BoardShow show={boardShow} places={places} tableRef={tableRef} bottom={lineH} ptFor={ptFor} />
       </View>
 
       {/* ── Sheets ── */}
