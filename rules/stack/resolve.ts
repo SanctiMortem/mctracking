@@ -584,6 +584,18 @@ export const eachRow = (q: Extract<Question, { kind: 'divide' }>, a: unknown): a
 /** An answer to a question that asks for mana: which sources, X, or "I paid another way". */
 export const isPayAnswer = (a: Answer): a is PayAnswer => typeof a === 'object' && a !== null && !Array.isArray(a) && !('top' in a) && !isPaidFact(a) && !('withdrawn' in a);
 
+/**
+ * Which question was asked, for the answer kept of it: its kind, whom, its words' key, the cards it speaks of, and (`where`) the instruction
+ * and the time round. Never its text or its numbers: those move with what was paid since, and the question is the same one. '' is not known.
+ * Kept beside the answers in the engine's own state; no seat is sent it (game/view.ts), it can say what lies hidden.
+ */
+export function questionId(kind: string, seat: SeatId, ask: Ask | undefined, where = ''): string {
+  const p = ask?.p as Record<string, unknown> | undefined, all = JSON.stringify([kind, seat, ask?.key ?? '', ask?.src ?? '', p?.card ?? '', p?.other ?? '', where]);
+  let a = 5381, b = 52711;
+  for (let i = 0; i < all.length; i++) { const c = all.charCodeAt(i); a = (a * 33) ^ c; b = (b * 31) ^ c; }
+  return `${(a >>> 0).toString(36)}${(b >>> 0).toString(36)}`;
+}
+
 /** What an answer names is among what this question offers (another question's answer can have the same shape: a card discarded, a creature sacrificed). */
 const isOffered = (q: Question, a: Answer): boolean => {
   if (q.kind === 'choose_objects') return (a as unknown[]).every((x) => q.among.includes(String(x)));
@@ -699,7 +711,7 @@ export function sameTwice(ids: string[], d: ChoiceDistinct): string | null {
 }
 
 class NeedsAnswer {
-  constructor(readonly question: Question) {}
+  constructor(readonly question: Question, /** `questionId` of it. */ readonly id?: string) {}
 }
 
 // ─── Resolution ───────────────────────────────────────────────────────────────
@@ -721,6 +733,8 @@ export interface ResolveContext {
   answers?: Answer[];
   /** The answers were given on a live table, which a move by hand may have changed since: one that is not for the question asked now is asked again. (Without it a caller that answers by itself, with an answer that doesn't fit, would be asked for ever.) */
   recorded?: true;
+  /** Which question each of `answers` was given to (`questionId`), by its place; '' where it isn't known. Kept in step with `answers`. */
+  ids?: string[];
   /**
    * A random order for these library cards (701.24a), for a shuffle that a later instruction of the same
    * resolution must see ("you may shuffle. Draw a card", 608.2c). The engine has no randomness: the caller
@@ -782,6 +796,8 @@ export interface Resolution {
   /** What players must do by hand, in plain language. */
   manual: string[];
   question?: Question;
+  /** With 'needs_answer': which question it is (`questionId`), to keep beside its answer. */
+  questionId?: string;
   /** With 'needs_answer': the table events up to the question. Not to be applied: they say what everyone has seen by then (701.20a). */
   soFar?: TableEvent[];
   /** What everyone is told about payments ("Opp paid {2} for Smothering Tithe", "Opp didn't pay …"). */
@@ -1615,20 +1631,34 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   /** The next answer; undefined (→ manual step) when no answers were passed at all. */
   /** A player called "You" is asked as one (./secondPerson.ts); in a question to somebody else "you" is that player, so there it stays a name. */
   const spoken = (q: Question): Question => { if (whoseName(table.players[q.seat]?.name ?? '') !== 'your') return q; const text = toYou(q.text); return text === q.text ? q : { ...q, text }; };
+  /** This question's own name: the instruction being followed and the time round tell two alike apart. */
+  const idOf = (kind: string, seat: SeatId, words?: Ask) => questionId(kind, seat, words, `${passNo}|${JSON.stringify(effectNow)}`);
+  /** The next kept answer was given to another question (the table changed by hand since): it and those after it are asked again. */
+  const notItsOwn = (id: string): boolean => {
+    const was = ctx.recorded && ctx.answers && asked < ctx.answers.length ? ctx.ids?.[asked] : undefined;
+    if (!was || was === id) return false;
+    askAgain();
+    return true;
+  };
+  const askAgain = () => { ctx.answers!.length = asked; if (ctx.ids && ctx.ids.length > asked) ctx.ids.length = asked; };
+  /** Kept with the answers by the engine itself (a shuffle's order, a payment that can't be made), under the question it stands for. */
+  const keep = (a: Answer, id: string) => { if (ctx.ids) { while (ctx.ids.length < asked) ctx.ids.push(''); ctx.ids[asked] = id; } ctx.answers![asked++] = a; };
   const ask = (given: Question): Answer | undefined => {
     if (!ctx.answers) return undefined;
+    const id = idOf(given.kind, given.seat, given.ask);
+    notItsOwn(id);
     const q = inPickOrder(given);
     if (asked < ctx.answers.length) {
       const a = ctx.answers[asked];
       if (!ctx.recorded || (answerFits(q, a) && isOffered(q, a))) { asked++; tell(q, a); return a; }
       // The table changed by hand under an open question, and this is another question than the one that was answered (a
       // second creature to choose from, where there was one): it and those after it are asked again, never taken for it.
-      ctx.answers.length = asked;
+      askAgain();
     }
     const said = spoken(following(known(named(q))));
     // What the others read of a choice about cards they can't see: dressed the same way, from words that don't depend on those cards.
-    if (q.quiet) { const { quiet, ...plain } = q, told = spoken(following(known(named({ ...plain, text: quiet.text, ask: quiet.ask } as Question)))); throw new NeedsAnswer({ ...said, quiet: { text: told.text, ...(told.ask ? { ask: told.ask } : {}) } } as Question); }
-    throw new NeedsAnswer(said);
+    if (q.quiet) { const { quiet, ...plain } = q, told = spoken(following(known(named({ ...plain, text: quiet.text, ask: quiet.ask } as Question)))); throw new NeedsAnswer({ ...said, quiet: { text: told.text, ...(told.ask ? { ask: told.ask } : {}) } } as Question, id); }
+    throw new NeedsAnswer(said, id);
   };
 
   /**
@@ -1683,8 +1713,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       }
       if (library[seat].length < 2) continue;
       let order: string[];
+      const id = questionId('shuffle', seat, undefined);
+      notItsOwn(id);
       if (asked < ctx.answers.length) order = ctx.answers[asked++] as string[];
-      else { order = ctx.shuffle([...library[seat]]); ctx.answers.push(order); asked++; }
+      else { order = ctx.shuffle([...library[seat]]); keep(order, id); }
       if (!Array.isArray(order) || order.length !== library[seat].length || order.some((x) => !library[seat].includes(x))) continue;
       // "Then shuffle and put that card on top": it is on top for what comes next ("draw three cards").
       const tops = (out.shuffles ?? []).flatMap((x) => (x.seat === seat ? x.thenTop ?? [] : [])).filter((x) => library[seat].includes(x));
@@ -1721,7 +1753,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           ok = evalCondition(item.condition, condEnv({ ...ctx.overlay!, castOf: { ...ctx.overlay!.castOf, [spentOf]: info } }, gone?.was ? { ...item.context, lki: { ...gone, was: { ...gone.was, cast: info } } } : item.context));
         }
       } catch (err) {
-        if (err instanceof NeedsAnswer) return { outcome: 'needs_answer', tableEvents: [], overlayEvents: [], stackEvents: [], manual: [], question: err.question };
+        if (err instanceof NeedsAnswer) return { outcome: 'needs_answer', tableEvents: [], overlayEvents: [], stackEvents: [], manual: [], question: err.question, questionId: err.id };
         throw err;
       }
     }
@@ -1731,7 +1763,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         if (a === undefined) { out.manual.push(`${item.source.name}: only if ${conditionWords(item.condition)} — the engine can't tell, so nothing was done: if it is so, do it by hand`); return out; }
         else ok = a === true;
       } catch (err) {
-        if (err instanceof NeedsAnswer) return { outcome: 'needs_answer', tableEvents: [], overlayEvents: [], stackEvents: [], manual: [], question: err.question };
+        if (err instanceof NeedsAnswer) return { outcome: 'needs_answer', tableEvents: [], overlayEvents: [], stackEvents: [], manual: [], question: err.question, questionId: err.id };
         throw err;
       }
     }
@@ -3249,7 +3281,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       const options = either.options.map((o) => [...rest, ...o]);
       // None of them payable: not asked (118.3).
       if (asked >= ctx.answers.length && options.every((o) => !canPayRest(o, seat) || (!!manaOf(o) && ctx.mana?.(seat, manaOf(o)!, { exclude: [], life: lifeNow(seat) }) === 'no'))) {
-        ctx.answers.push({ paid: false }); asked++;
+        keep({ paid: false }, idOf('pay', seat, q.ask));
         sayPaid(seat, costs, { paid: false });
         return false;
       }
@@ -3269,6 +3301,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       if (r.paid) payRest(costs, seat);
       return r.paid;
     };
+    const id = idOf('pay', seat, words.ask);
+    notItsOwn(id);
     const next = asked < ctx.answers.length ? ctx.answers[asked] : undefined;
     // Settled earlier in this resolution: a fact.
     if (isPaidFact(next) && !next.fresh) { asked++; return done(next); }
@@ -3277,7 +3311,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       if (next.paid && !canPayRest(costs, seat)) throw new Error(`${item.source.name}: after making that mana, you can't ${costSentence(costs.filter((c) => c.kind !== 'mana' && c.kind !== 'mana_amount'), amount)} too (118.3)`);
       const { fresh: _f, ...fact } = next;
       void _f;
-      ctx.answers[asked++] = fact;
+      keep(fact, id);
       return done(fact);
     }
     const mana = manaOf(costs);
@@ -3290,7 +3324,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     // 118.3, 608.2d, 119.4: what can't be paid isn't offered; 800.4f: nor is anything to a player who has left.
     if (q.never || !table.players[seat] || table.players[seat].lost || cover === 'no' || (!again && !canPayRest(costs, seat))) {
       // (In place of a "yes" that can't be kept: left there, it would answer the next question.)
-      ctx.answers[asked++] = { paid: false };
+      keep({ paid: false }, id);
       return done({ paid: false });
     }
     if (next === undefined) {
@@ -3299,10 +3333,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       throw new NeedsAnswer(known({
         kind: 'pay', seat, costs: words.costs, text: words.text, ask: words.ask, ...(q.buys ? { buys: q.buys } : {}),
         ...(mana && ctx.mana ? { mana: { cost: mana, source: item.source.name, iid: item.source.iid, ...(rest.length ? { also: costSentence(rest, amount).replace(/^pay /, '') } : {}), life: spare, ...(used.length ? { exclude: used } : {}), cover } } : {}),
-      }));
+      }), id);
     }
     const fact: PaidFact = { paid: next === true };
-    ctx.answers[asked++] = fact;
+    keep(fact, id);
     return done(fact);
   };
   /**
@@ -3327,19 +3361,21 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       say(r.why ? `${name} isn't cast: ${r.why}` : `${seatName(seat)} didn't cast ${name}${name === item.source.name ? '' : ` for ${item.source.name}`}`);
       return null;
     };
+    const id = questionId('cast', seat, askKey('castNow', { card: name }), `${passNo}|${JSON.stringify(effectNow)}`);
+    notItsOwn(id);
     const next = asked < ctx.answers.length ? ctx.answers[asked] : undefined;
     if (isPaidFact(next)) { asked++; return settled(next); }
     const used = [...new Set([...out.tableEvents.flatMap((ev) => (ev.type === 'move' || (ev.type === 'tap' && ev.tapped) ? ev.iids : [])), ...(out.casts ?? []).flatMap((c) => (c.pay?.sources ?? []).map((s) => s.iid))])];
     const about = ctx.castCost?.(seat, iid, used, alt, face);
-    const refuse = (why?: string) => { const r: PaidFact = { paid: false, ...(why ? { why } : {}) }; ctx.answers![asked++] = r; return settled(r); };
+    const refuse = (why?: string) => { const r: PaidFact = { paid: false, ...(why ? { why } : {}) }; keep(r, id); return settled(r); };
     if (about && 'why' in about) return refuse(about.why);
     const again = !!ctx.reask && next === undefined;
     if (!table.players[seat] || table.players[seat].lost || (about?.cover === 'no' && !again)) return refuse();
     if (next === undefined) {
       const text = `${seatName(seat)}: ${srcName} — cast ${name} now, paying its costs?${after}${then?.length ? ` If you do: ${effectsWords(then)}.` : ''}`;
       const data = askKey(after ? 'castNowExiled' : 'castNow', { card: name === 'that card' ? word('thatCard') : name, more: { said: then?.length ? [askKey('ifDo', { do: doing(then) })] : [] } }, { src: srcName });
-      if (!about?.cost) throw new NeedsAnswer({ kind: 'may', seat, text, ask: data });
-      throw new NeedsAnswer({ kind: 'pay', seat, costs: about.cost, text, ask: data, buys: { pay: true, words: `cast ${name}`, say: { do: 'cast', name } }, mana: { cost: about.cost, source: name, iid, spell: true, life: about.life, ...(used.length ? { exclude: used } : {}), cover: about.cover === 'covered' ? 'covered' : 'unsure' } });
+      if (!about?.cost) throw new NeedsAnswer({ kind: 'may', seat, text, ask: data }, id);
+      throw new NeedsAnswer({ kind: 'pay', seat, costs: about.cost, text, ask: data, buys: { pay: true, words: `cast ${name}`, say: { do: 'cast', name } }, mana: { cost: about.cost, source: name, iid, spell: true, life: about.life, ...(used.length ? { exclude: used } : {}), cover: about.cover === 'covered' ? 'covered' : 'unsure' } }, id);
     }
     const fact: PaidFact = { paid: next === true };
     ctx.answers[asked++] = fact;
@@ -6461,7 +6497,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (step) { const steps = [...all, ...out.overlayEvents]; if (all.some((e) => 'type' in e && (e.type === 'move' || e.type === 'mill' || e.type === 'search_library')) || (all.some((e) => 'type' in e && (e.type === 'counter' || e.type === 'token_create')) && out.overlayEvents.some((e) => e.type === 'effect'))) mark(steps, STEP, step); else unmark(steps, STEP); }
   } catch (err) {
     if (err instanceof NeedsAnswer) {
-      return { outcome: 'needs_answer', tableEvents: [], overlayEvents: [], stackEvents: [], manual: [], question: err.question, soFar: out.tableEvents };
+      return { outcome: 'needs_answer', tableEvents: [], overlayEvents: [], stackEvents: [], manual: [], question: err.question, questionId: err.id, soFar: out.tableEvents };
     }
     throw err;
   }
