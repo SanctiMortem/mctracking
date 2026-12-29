@@ -319,5 +319,10 @@ describe('casting from the hand', () => {
     expect(screen.queryByText(/^Pay to cast/)).toBeNull();
     expect((t.t.rules as unknown as RulesSnapshot).stack.items.map((x) => x.source.name)).toEqual(['Quiet Bear']);
     expect(t.t.players[0].zones.battlefield.filter((x) => t.t.cards[x].tapped)).toHaveLength(2);
+    // One Undo at the table (what the Undo button sends): the card is back in the hand and both lands are untapped.
+    t.engine.handle(0, { kind: 'undo' });
+    expect((t.t.rules as unknown as RulesSnapshot).stack.items).toEqual([]);
+    expect(t.t.players[0].zones.hand).toContain(iid);
+    expect(t.t.players[0].zones.battlefield.filter((x) => t.t.cards[x].tapped)).toEqual([]);
   });
 });

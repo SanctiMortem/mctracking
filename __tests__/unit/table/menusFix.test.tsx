@@ -56,7 +56,7 @@ async function start(engine = true) {
   const two = Object.values(t.t.defs).find((d) => d.name === 'Two Sides')!;
   (two as { faces: unknown }).faces = ['Two Sides', 'Other Side'].map((name) => ({ name, typeLine: 'Creature — Wolf', oracleText: '', imageNormal: null, imageSmall: null, power: '3', toughness: '3' }));
   t.manual(0, [{ type: 'counter', seat: 0, iid: t.field(0, 'Quiet Bear'), kind: '+1/+1', delta: 2 }, { type: 'attach', seat: 0, iid: t.field(0, 'Old Robe'), to: t.field(0, 'Quiet Bear') }, { type: 'token_create', seat: 0, def: TOKEN, count: 3 }] as TableEvent[]);
-  const p = menuPhone(t, { engine });
+  const p = menuPhone(t, { engine, game: { rulesHost: true }, board: { onEnd: () => {}, visit: { id: 'm', here: true } as never } });
   await p.settle();
   const at = (name: string, seat = 0) => t.field(seat, name);
   const imp = t.t.players[0].zones.battlefield.find((x) => t.t.cards[x].isToken)!;
@@ -176,6 +176,7 @@ const bearPanel = (p: Awaited<ReturnType<typeof start>>) => () => { p.panel(p.at
 const fixIt = () => fireEvent.press(screen.getByTestId('focus-by-hand'));
 const menu = () => press(/^More: |^More$|^Game menu/);
 const zones = () => fireEvent.press(screen.getByTestId('zones-button'));
+const ana = () => fireEvent.press(screen.getByLabelText(/^Ana, 40 life/));
 const library = () => press(/^Library, \d+ cards/);
 const REPAIRS: Record<string, Way> = {
   'fix a permanent of yours': { path: (p) => [bearPanel(p), fixIt], has: [['Hand', 3], ['Graveyard', 3], ['Exile', 3], ['Library top', 3], ['Library bottom', 3], ['Tap', 2], ['Turn face down', 3], ['Phase out', 3], ['Attach to a card…', 3], ['+1/+1 +1', 3], ['stun +1', 3], ['To Ana', 3], ['Create a token copy', 3], ['Colour', 3], ['Card name', 3], ['Goaded by me', 3], ['Monstrous', 3], ['Turn this into a copy of…', 3], ['Put a trigger on the stack', 3]] },
@@ -185,10 +186,16 @@ const REPAIRS: Record<string, Way> = {
   "the card's panel": { path: (p) => [bearPanel(p)], has: [['Tap', 2], ['Counters', 2], ['Fix this card…', 2]] },
   "a pile's menu": { path: (p) => [() => { p.panel(p.imp); }, () => press('More')], has: [[/^Tap all/, 3], ['Sacrifice some…', 3]] },
   'the library': { path: () => [zones, library], has: [['Draw 1', 3], ['Draw…', 3], ['Search', 3], ['Look at the top…', 3], ['Shuffle', 3], ['Mill…', 3], ['Exile the top card…', 3], ['Play with the top card revealed', 3]] },
-  'the game menu': { path: () => [menu], has: [['Game log', 2], ['The stack', 2], ['Roll a die or flip a coin…', 2], [/^Show the board as a list/, 2]] },
-  'fix the game by hand': { path: () => [menu, () => press(/^Fix the game by hand/)], has: [['Create a token…', 2], ['Change many creatures at once…', 2], ['Untap all', 2], ['Discard at random', 2]] },
+  'the game menu': { path: () => [menu], has: [['Game log', 2], ['The stack', 2], ['Roll a die or flip a coin…', 2], [/^Show the board as a list/, 2], ['Report a rules mistake', 2], ['Concede…', 2], ['End the game…', 2], ['Leave the table', 2]] },
+  'fix the game by hand': { path: () => [menu, () => press(/^Fix the game by hand/)], has: [['Create a token…', 2], ['Change many creatures at once…', 2], ['Untap all', 2], ['Discard at random', 2], ['Switch the rules engine off', 2]] },
+  'animations and recap': { path: () => [menu, () => press('Animations and recap ›')], has: [[/^Board show: /, 2], [/^Recap when I come back: /, 2]] },
   'your own sheet': { path: () => [() => press(/^Life \d+/)], has: [['Counters and effects…', 2], ['Reveal my hand', 3], ['Fix this player…', 2]] },
   'fix yourself': { path: () => [() => press(/^Life \d+/), () => press('Fix this player…')], has: [['Make the monarch', 3], ['Extra turn after this one', 3], ['Ana', 3]] },
+  'the counters sheet': { path: (p) => [bearPanel(p), () => press('Counters')], has: [['Add a +1/+1 counter', 3], ['Add a charge counter', 3]] },
+  "another player's sheet": { path: () => [ana, ana], has: [['Fix this player…', 3], ["Exile the top card of Ana's library", 3]] },
+  'fix another player': { path: () => [ana, ana, () => press('Fix this player…')], has: [['Make the monarch', 4], ['Extra turn after this one', 4]] },
+  'the stack': { path: (p) => [() => p.hear(0, { kind: 'put_ability', seat: 0, text: 'a missed trigger' }), menu, () => press('The stack')], has: [['Remove', 4], ['Put something on the stack…', 4]] },
+  'your graveyard': { path: () => [zones, () => press(/^Graveyard, \d+ card/), () => fireEvent.press(screen.getAllByLabelText(/Quiet Bear/).slice(-1)[0])], has: [['Read it', 4], ['Fix this card…', 4], ['Put a trigger on the stack', 4], ['Battlefield', 4], ['Library top', 4]] },
   'a hand card': { path: (p) => [() => press('Zoom into your hand'), () => fireEvent.press(screen.getByTestId(`fan-${p.t.hand(0, 'Quiet Bear')}`)), () => press('More for this card')], has: [['Discard', 3], [/^Put onto the battlefield/, 4], [/^Put face down/, 4], [/^Exile face down/, 4], ['Graveyard', 4], ['Fix this card…', 4]] },
 };
 describe('the map: every repair and tool, walked to', () => {
